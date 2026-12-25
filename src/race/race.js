@@ -422,12 +422,13 @@ function loadLocal() {
 // 15 s, 5 on Rapla's kart track)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null }) {
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null, also = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   // Rapla's kart track, the Ahvenisto, the Thunder and the Biķernieki circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js, biklimits.js)
   const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : HEL ? thunderLimits(TRACK) : RIGA ? bikLimits(TRACK) : null;
-  // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js)
+  // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js;
+  // also(): a drift run shows in the lap's panel, away from the lap too: src/race/ahvdriftlap.js)
   const lane = HML ? parts.hameenlinna : null;
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
   if (!GATES) {
@@ -844,7 +845,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       // are ready, src/warm.js; on an iPhone the start boards' first frame waited for four new shaders)
       warm.scope(() => { decor.update(x, z, performance.now() / 1000); landmarks.update(x, z); });
       decor.group.visible = show;
-      panel.classList.toggle('hidden', !show);
+      panel.classList.toggle('hidden', !show && !also?.());
       if (show) {
         setText(elTime, st.running ? fmtTime(time - st.t0 + st.pen) : '0:00.00');
         drift?.frame(car, time, st.running);

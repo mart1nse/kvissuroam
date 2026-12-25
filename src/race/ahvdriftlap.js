@@ -1,0 +1,202 @@
+// Ahvenisto's drift runs on the page (Martin, 25 Dec 2026: "so that both drift and track are dirvable at the same time. add clipping
+// zones and ... the best scoring system you can do"): when a run begins and ends, what the screen shows of it, its lights on the road.
+// What it is worth is src/race/ahvdriftrun.js's; the board and its replays are worker/driftruns.js's and src/net/multiplayer.js's.
+//
+// The timed lap and the drift layout share the main straight, so nothing has to be chosen: every car that comes down it past the
+// gate is written down, ten times a second, and becomes a run once it is sideways by the cone. On a timed lap nothing of that
+// shows, for a lap's own clock stands there; the car that turns off round the loop ends its lap (src/race/ahvdrift.js) and the run
+// takes the place of the clock. From the DRIFT button (or H after it) the run's box stands there from the start.
+//
+// Its walls give a little (`world.softWalls`, src/cars/softwall.js; Martin, the same day: "so there is less of a sudden impact when
+// clipping the rear in the outside barrier ... so you can just get away with a few brushes there") by the course while no timed lap
+// runs: a lap's walls and rails are as hard as they were. A driver who asked for a run and is sideways at the cone is on no lap, so his
+// ends there without a word; one who only came by on a lap keeps it, and its walls, until he turns off round the loop.
+//
+// The box is the drift pill of KART and Vantaa's kart track (src/race/drifthud.js: the points, the combo and its line, the angle, the
+// slide's own points at the bottom, the light under the car, the marks that fly up, the soft sounds) with the nine zones under it, each
+// filling as it was filled, and the judges' score beside them in small. The nine zones' own ground is lit while a run is on: cyan
+// to come, the next one breathing, then by how much of it was filled.
+import * as THREE from 'three';
+import { fogBlack } from '../fogblack.js';
+import { fader } from './fade.js';
+import { setText } from '../settext.js';
+import { dimsOf } from './raplalimits.js';
+import { holdOf } from './driftscore.js';
+import { createDriftHud, driftBest, driftTyres, fmtDrift, DRIFT_ROW, DRIFT_BEST } from './drifthud.js';
+import { driftJudge, onCourse, wayAt, fmtRun, ZONES, GATE, PERFECT, RUN_COMBO } from './ahvdriftrun.js';
+import DRIFT from '../world/hml/ahvenisto-drift.json';
+
+const KEY = 'kvissuroam.driftRuns.hameenlinna', KEPT = 60;
+const STAY = 14, STAY_OVER = 5;           // s the box stays after a finish, after a run that ended early
+const SHOW = 0.6;                         // s into the slide before the box shows to somebody who did not ask for a run
+const FAR = 45, FAR_S = 1.5;              // m from the course for so long: no longer on it
+const X0 = Math.min(...DRIFT.mid.map((p) => p[0])) - FAR, X1 = Math.max(...DRIFT.mid.map((p) => p[0])) + FAR;
+const Z0 = Math.min(...DRIFT.mid.map((p) => p[1])) - FAR, Z1 = Math.max(...DRIFT.mid.map((p) => p[1])) + FAR;
+
+// where the DRIFT button puts the car: in the event's start boxes on the main straight
+const FROM = DRIFT.mid[1], TO = DRIFT.mid[4];
+export const DRIFT_SPAWN = { x: FROM[0], z: FROM[1], yaw: Math.atan2(TO[0] - FROM[0], -(TO[1] - FROM[1])) };
+
+// the nine zones' ground, lit: one piece, a colour a zone, and the next one's own over it (the same lists, another range)
+function zoneLights(scene, world) {
+  const pos = [], idx = [], from = [], count = [], first = [], corners = [];
+  for (const Z of ZONES) {
+    const r = Z.ring.map(([x, z]) => new THREE.Vector2(x, z)), o = pos.length / 3;
+    first.push(o); corners.push(r.length); from.push(idx.length);
+    for (const p of r) pos.push(p.x, world.heightAt(p.x, p.y) + 0.05, p.y);
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(r, [])) idx.push(o + a, o + b, o + c);
+    count.push(idx.length - from[from.length - 1]);
+  }
+  const P = new THREE.Float32BufferAttribute(pos, 3), C = new THREE.BufferAttribute(new Uint8Array(pos.length / 3 * 4), 4, true);
+  const make = (name, index, white) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', P); g.setAttribute('color', C); g.setIndex(index);
+    const m = new THREE.Mesh(g, fogBlack(new THREE.MeshBasicMaterial({ color: white, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })));
+    m.name = name; m.visible = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
+    scene.add(m);
+    return m;
+  };
+  const all = make('drift zones', idx, 0xffffff), next = make('drift zone next', idx.slice(), 0xffffff);
+  const fade = fader(0.6), put = (k, c) => { for (let i = 0; i < corners[k]; i++) C.setXYZW(first[k] + i, c[0], c[1], c[2], 255); C.needsUpdate = true; };
+  let nx = -1;
+  return {
+    put,
+    // k: the zone that comes next (-1 none); t: s, for its breath
+    show(on, k, t) {
+      const f = fade(on);
+      all.visible = f > 0;
+      next.visible = f > 0 && k >= 0;
+      if (!(f > 0)) return;
+      all.material.opacity = 0.5 * f;
+      if (k !== nx) { nx = k; if (k >= 0) next.geometry.setDrawRange(from[k], count[k]); }
+      if (k >= 0) next.material.opacity = f * (0.35 + 0.35 * Math.sin(t * 6));
+    },
+  };
+}
+const TO_COME = [20, 92, 110], FILLS = [[70, 26, 92], [40, 150, 170], [235, 60, 190]];      // (added light: a zone missed, half filled, PERFECT)
+const lit = (v) => (v >= PERFECT ? FILLS[2] : [0, 1, 2].map((j) => Math.round(FILLS[0][j] + (FILLS[1][j] - FILLS[0][j]) * Math.min(1, v / 0.7))));
+
+const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l : []; } catch { return []; } };
+
+// race: the timed lap (src/race/race.js); rec: a recorder of the runs' own (replay.js); racing(): in an online race;
+// onMark(e, ms): 's' a slide has begun, ms after the gate, 'f' the finish, 'x' given up; onRun(run, trace, best): a run came to its finish
+export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chime = null, racing, onMark, onRun, onEvent = null }) {
+  const J = driftJudge(), panel = document.querySelector('#lap'), runs = load();
+  const box = document.createElement('div');
+  box.className = 'lrun';
+  box.innerHTML = `${DRIFT_ROW}<div class="zs">${ZONES.map((z) => `<i class="${z.out ? 'o' : 'n'}"><u></u><b>${z.n}</b></i>`).join('')}</div><div class="jd"><span class="lbl">JUDGES</span><b>0.0</b><span class="of">/100</span></div><div class="pt"></div><div class="rn"></div>${DRIFT_BEST}`;
+  panel.appendChild(box);
+  const cells = [...box.querySelectorAll('.zs i')], fills = cells.map((c) => c.firstChild), elJ = box.querySelector('.jd b'), elP = box.querySelector('.pt'), elN = box.querySelector('.rn');
+  const best = driftBest(box.querySelector('.ldr')), lights = zoneLights(scene, world);
+  let shown = false, armed = false, prev = null, prevT = 0, clock = 0, carT = null, until = 0, farT = 0, slidT = 0, told = false, dims = null, hold = 2, carWas = null, nextWas = -2, judged = -1, judgedAt = 0, note = null, top = null, me = '';
+  let ended = 0, stood = 0;                       // (ended: the last run's points while they stand; stood: 1 finished, 2 over)
+  const tyT = { road: 0, gravel: 0 }, inpT = {};
+  const at = { s: 0, off: 0, i: 0 };
+  // (the pill's own view of the run: what goes on stands still once the run has ended)
+  const score = {
+    step() {}, reset() {},
+    get points() { return J.points; }, get live() { return J.on && J.live; }, get combo() { return J.on || stood ? J.combo : 1; }, get angle() { return J.on ? J.angle : 0; },
+    get lost() { return J.on && J.dropped; }, get spun() { return 0; }, get chain() { return J.on ? J.chain : 0; }, get grace() { return J.on ? J.grace : 1; }, get bestCombo() { return J.bestCombo; },
+  };
+  const hud = createDriftHud({ scene, panel, rec: { get on() { return shown; }, tap() {} }, screenAt, sound, score, comboMax: RUN_COMBO });
+  const events = [];
+  rec.tap((buf, i) => {
+    if (!J.waiting && !J.on) return;
+    J.step(buf[i] / 100, buf[i + 1] / 100, buf[i + 3] / 1000, dims, hold);
+    if (J.zone >= 0) events.push(J.zone, J.gaveOf === 'zone' ? J.gave : 0); else if (J.gaveOf === 'switch') events.push(-1, J.gave);
+  });
+  const say = (t, cls = '') => { const k = t + cls; if (k === note) return; note = k; elN.textContent = t; elN.className = `rn ${cls}`; };
+  const cellPut = (k, v) => { cells[k].classList.toggle('done', v >= 0); cells[k].classList.toggle('full', v >= PERFECT); fills[k].style.transform = `scaleY(${v > 0 ? v.toFixed(2) : 0})`; };
+  const fresh = () => { for (let k = 0; k < ZONES.length; k++) { cellPut(k, -1); lights.put(k, TO_COME); } elP.textContent = ''; judged = -1; ended = 0; stood = 0; };
+  fresh();
+  const giveUp = () => { if (told) onMark('x', 0); told = false; rec.cancel(); J.reset(); events.length = 0; };
+
+  function finish(car, carId, carShort) {
+    const m = J.marks(), pts = J.points, jud = J.judges, trace = rec.cancel(0), was = runs.reduce((a, r) => Math.max(a, r.pts), 0);
+    told = false; ended = pts; stood = 1; until = clock + STAY;
+    if (trace) onMark('f', trace.ms);
+    armed = true;                                  // (he is drifting: the next time round is a run at once, until he drives away)
+    const run = { pts, judges: jud, ms: trace?.ms || Math.round(J.time * 1000), car: carId, carShort, at: new Date().toISOString(), ty: driftTyres(tyT, car.tyres), zones: [...J.zones].map((v) => Math.round(v * 100)), inp: Object.entries(inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || 'kb' };
+    runs.push(run); if (runs.length > KEPT) { runs.sort((a, b) => b.pts - a.pts); runs.length = KEPT - 10; }
+    try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch { /* private mode */ }
+    setText(elJ, fmtRun(jud));
+    elP.textContent = `LINE ${m.line.toFixed(0)} · ANGLE ${m.angle.toFixed(0)} · STYLE ${m.style.toFixed(0)}${m.off ? ` · −${m.off}` : ''}`;
+    const record = pts > was;
+    say(record ? (was ? `YOUR BEST RUN · +${fmtDrift(pts - was)}` : 'YOUR FIRST RUN') : 'RUN DONE', record ? 'good' : '');
+    if (record) chime?.('record');
+    best(runs.map((r) => ({ drift: r.pts })), top, me);
+    onEvent?.('finish', carId);
+    onRun(run, trace, record);
+  }
+
+  return {
+    runs,
+    get armed() { return armed; }, get shown() { return shown; }, get on() { return J.on; },
+    judge: J,
+    // the DRIFT button and H after it: the car stands in the start boxes, the box shows at once
+    begin() { giveUp(); fresh(); armed = true; prev = null; until = 0; farT = 0; say('THE SLIDE BEGINS BY THE CONE'); },
+    // put anywhere else: whatever was on is off
+    off() { giveUp(); armed = false; until = 0; prev = null; },
+    board(list, name = '') { top = list; me = name; best(runs.map((r) => ({ drift: r.pts })), top, me); },
+    // every frame of driving, after the lap's own
+    update(car, carId, carShort, inp = 'kb') {
+      const x = car.x, z = car.z;
+      clock += carT == null ? 0 : Math.max(0, Math.min(0.25, car.time - carT)); carT = car.time;
+      if (carId !== carWas) { if (carWas !== null) giveUp(); carWas = carId; dims = dimsOf(car.spec); hold = holdOf(car.spec); hud.car(car.spec); prev = null; }
+      const near = x > X0 && x < X1 && z > Z0 && z < Z1 && !racing();
+      world.softWalls = near && farT < 1 && !race.running;
+      if (!near) { if (J.on || rec.on) giveUp(); farT = 9; }
+      else {
+        const s0 = at.s, was = prev;
+        onCourse(x, z, at);
+        farT = Math.abs(at.off) > FAR ? farT + (clock - prevT) : 0;
+        if (was && Math.hypot(x - was.x, z - was.z) > 12) { if (J.on || rec.on) giveUp(); }
+        // the gate: forwards over it on the road, along the course, not standing and not in the air
+        else if (was && !J.on && s0 < GATE && at.s >= GATE && at.s - s0 < 12 && Math.abs(at.off) < 6 && Math.cos(car.yaw - wayAt(at.i)) > 0.85 && car.vx > 4) {
+          J.reset(); events.length = 0; told = false; tyT.road = tyT.gravel = 0; for (const k in inpT) inpT[k] = 0;
+          if (armed || until) { fresh(); until = 0; if (armed) say(''); }
+          rec.begin(prevT + (clock - prevT) * (GATE - s0) / (at.s - s0));
+        }
+        prev = was || {}; prev.x = x; prev.z = z;
+      }
+      const ran = rec.on;
+      rec.frame(clock, car);
+      if (ran) {
+        const ty = car.tyres === 'gravel' ? 'gravel' : 'road', dt = Math.min(0.1, clock - prevT);
+        tyT[ty] += dt; inpT[inp] = (inpT[inp] || 0) + dt;
+        if (J.on && !told) { told = true; if (armed) race.cancel('DRIFT LAYOUT · NO LAP', false, 'off', true); slidT = clock; for (let k = 0; k < ZONES.length; k++) { cellPut(k, -1); lights.put(k, TO_COME); } elP.textContent = ''; say(''); stood = 0; onMark('s', Math.round(J.time * 1000)); onEvent?.('start', carId); }
+        // a zone behind the car, a quick change of side: marked in the box and flown up to it
+        for (let j = 0; j < events.length; j += 2) {
+          const k = events[j], g = events[j + 1];
+          if (k < 0) { if (shown) hud.fly(`SWITCH +${fmtDrift(g)}`, car); continue; }
+          const v = J.zones[k];
+          cellPut(k, v); lights.put(k, lit(v));
+          if (shown) { hud.fly(v >= PERFECT ? `PERFECT +${fmtDrift(g)}` : g ? `ZONE ${ZONES[k].n} · ${Math.round(v * 100)}% +${fmtDrift(g)}` : `ZONE ${ZONES[k].n} MISSED`, car); if (v > 0.3) sound?.('step', v >= PERFECT ? 5 : 2); }
+        }
+        events.length = 0;
+        if (J.loss && shown) say(J.loss, 'bad');
+        if (J.finished) finish(car, carId, carShort);
+        else if (J.over) {
+          const why = J.why, seen = shown && told;
+          if (told) onMark('x', 0);
+          rec.cancel();
+          if (told) onEvent?.('over', carId);
+          if (why && seen) { ended = J.points; stood = 2; until = clock + STAY_OVER; say(`RUN OVER · ${why}`, 'bad'); }
+          told = false;
+        }
+      }
+      prevT = clock;
+      if (armed && farT > FAR_S) armed = false;
+      if (until && clock > until) { until = 0; if (!armed) stood = 0; else if (!J.on) { J.reset(); fresh(); say('THE SLIDE BEGINS BY THE CONE'); } }
+      // ---- the box
+      const want = armed || !!until || (J.on && !race.running && clock - slidT > SHOW);
+      if (want !== shown) { shown = want; panel.classList.toggle('run', want); if (want) best(runs.map((r) => ({ drift: r.pts })), top, me); }
+      const next = shown && (J.on || (armed && !stood)) ? J.next : -1;
+      if (next !== nextWas) { if (nextWas >= 0) cells[nextWas].classList.remove('next'); if (next >= 0) cells[next].classList.add('next'); nextWas = next; }
+      lights.show(shown && !stood, next, clock);
+      if (shown && J.on && clock - judgedAt > 0.4) { judgedAt = clock; const j = J.judges; if (j !== judged) { judged = j; setText(elJ, fmtRun(j)); } }
+      else if (shown && !J.on && !stood && judged !== 0) { judged = 0; setText(elJ, '0.0'); }
+      hud.frame(car, clock, shown);
+    },
+  };
+}

@@ -11,7 +11,8 @@
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
 import { api, TARTU, TALLINN, RAPLA, CITY } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
-import { DRIFT_ON, driftLap } from '../race/driftboards.js';
+import { DRIFT_ON, RUNS_ON, driftLap } from '../race/driftboards.js';
+import { RUN_TOP, RUN_LEAST } from '../race/driftruns.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
 import { MOVING } from '../shadowcache.js';
 import * as THREE from 'three';
@@ -1008,6 +1009,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 'db':             // Rapla's drift board changed (worker/index.js takeDrift): its top, the most points first
         if (Array.isArray(m.top)) { drifts = m.top; onDrifts?.(drifts); }
         break;
+      case 'dr':             // Ahvenisto's drift runs' board changed (worker/driftruns.js): as the drift board
+        if (RUNS_ON && Array.isArray(m.top)) { drifts = m.top; onDrifts?.(drifts); }
+        break;
       case 'tb':             // the TV tower terrace's lap board changed (worker/index.js takeTowerLap): its top, quickest first
         if (Array.isArray(m.top)) { towerLaps = m.top; onTowerLaps?.(towerLaps); }
         break;
@@ -1566,17 +1570,17 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // Asked for once in Rapla (then kept up by 'db' messages), so a lap knows whether its score is worth sending.
   let drifts = null, driftsAsked = -Infinity;
   async function loadDrifts(force = false) {
-    if (!DRIFT_ON) return null;
+    if (!DRIFT_ON && !RUNS_ON) return null;
     if (!force && (drifts || performance.now() - driftsAsked < 20000)) return drifts;
     driftsAsked = performance.now();
     try {
-      const r = await fetch(api('/api/drifts'), { cache: 'no-store' });
+      const r = await fetch(api(RUNS_ON ? '/api/runs' : '/api/drifts'), { cache: 'no-store' });
       const j = r.ok ? await r.json() : null;
       if (Array.isArray(j?.top)) { drifts = j.top; onDrifts?.(drifts); }
     } catch { /* offline */ }
     return drifts;
   }
-  if (DRIFT_ON && !STEALTH) nameReady.then(() => loadDrifts());
+  if ((DRIFT_ON || RUNS_ON) && !STEALTH) nameReady.then(() => loadDrifts());
   // a lap's score would be on the board: over this name's line there, or over the last line of a full board
   // (a driver's best in each car is kept, Martin 19 Dec 2026)
   function driftWorth(pts, car) {
@@ -1584,6 +1588,24 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (!drifts) return true;
     const me = myName().toLowerCase(), mine = drifts.find((r) => r.car === car && r.name.toLowerCase() === me);
     return mine ? pts > mine.pts : drifts.length < DRIFT_TOP || pts > drifts[drifts.length - 1].pts;
+  }
+  // ---- Ahvenisto's drift runs (src/race/ahvdriftlap.js, worker/driftruns.js): the server is told as a run's slide begins ('s', ms after
+  // the car went by the gate), as it comes to the finish ('f', the run's own ms) and if it is given up ('x'), and times it itself;
+  // a finished run that would be on the board goes there with its drive, and the server counts it from that
+  function runMark(e, ms) {
+    if (!STEALTH && ws && ws.readyState === 1 && myId) send({ t: 'dm', e, ms: Math.round(ms) });
+  }
+  async function sendRun(run, trace) {
+    if (STEALTH || !RUNS_ON || !ticket || !trace || run.pts < RUN_LEAST) return null;
+    const me = myName().toLowerCase(), mine = drifts?.find((r) => r.car === run.car && r.name.toLowerCase() === me);
+    if (drifts && !(mine ? run.pts > mine.pts : drifts.length < RUN_TOP || run.pts > drifts[drifts.length - 1].pts)) return null;
+    try {
+      const z = await pack(trace, jobs);
+      const r = await postAgain(api('/api/run'), JSON.stringify({ k: ticket, name: myName(), car: run.car, inp: run.inp || undefined, ty: run.ty, z }));
+      const j = r?.ok ? await r.json() : null;
+      if (j?.kept && j.place) onDriftKept?.({ pts: j.pts, place: j.place });
+      return j;
+    } catch { return null; }
   }
   // the lap's drive to the drift board, once the server has the lap; the server counts the score itself
   async function sendDrift(lap, z, pts, ty) {
@@ -1593,12 +1615,12 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   }
   // a drift lap's replay by its id on the board, ready to play as a record lap's (playReplay)
   async function loadDriftReplay(id) {
-    const r = await fetch(api(`/api/drift?id=${encodeURIComponent(id)}`), { cache: 'no-store' });
+    const r = await fetch(api(`/api/${RUNS_ON ? 'run' : 'drift'}?id=${encodeURIComponent(id)}`), { cache: 'no-store' });
     if (!r.ok) return null;
     const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
     const row = drifts?.find((x) => String(x.id) === String(id));
-    const ms = Number(r.headers.get('x-ms'));
-    return { ...rp, track: DRIFT_ON === 'rx' ? 'rx' : 'toomemagi', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, drift: true, tag: `REPLAY · DRIFT ${r.headers.get('x-pts')} · ${fmtTime(ms / 1000)}` };
+    const ms = Number(r.headers.get('x-ms')), of = Number(r.headers.get('x-judges'));
+    return { ...rp, track: RUNS_ON ? 'driftrun' : DRIFT_ON === 'rx' ? 'rx' : 'toomemagi', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, drift: true, tag: `REPLAY · DRIFT ${r.headers.get('x-pts')} · ${RUNS_ON ? `JUDGES ${(of / 10).toFixed(1)}` : fmtTime(ms / 1000)}` };
   }
   // the record lap of a car on a circuit, from the server (null: none kept), or with lap (its id) another of the car's
   // three best drivers' (place: which), whose controller and split times come with it
@@ -2411,6 +2433,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     loadDriftReplay,
     get drifts() { return drifts; },
     loadTowerLaps,
+    runMark,
+    sendRun,
     sendTowerLap,
     loadTowerReplay,
     get towerLaps() { return towerLaps; },

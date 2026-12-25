@@ -1,0 +1,239 @@
+// Ahvenisto's drift runs from the car to the board, and that the timed lap knows nothing of them (Martin, 25 Dec 2026: "go frame by
+// frame and ad all the detail of the ddirft track additions. so that both drift and track are dirvable at the same time. add clipping
+// zones and test driving thorugh it and the best scoring system you can do", then "make the surface of the walls just a touch softer too,
+// so you can just get away with a few brushes there").
+//  rules  (no page, some seconds) two whole drives by the simulated driver (tools/fixtures/ahvenisto-run.json) and what is made of them: a run
+//         driven straight, one stopped, one that spins, one that cuts the loop, a lap's own way past the gate;
+//  day    (no page) nothing solid of the drift day where the lap or the layout is driven, nothing standing in another, no car parked there;
+//  walls  (no page) a tail's brush on a drift wall leaves the slide alive, a crash is as hard as ever, and a wall that is not soft is as it was;
+//  page   on the built game and Hämeenlinna's room: the DRIFT button, a run driven through the nine zones, the box, the server's own count of it, the
+//         board and its replay, a worse run that is not sent, what the server refuses, and the timed lap beside it.
+//   npm run build, then node tools/ahvenisto-run-test.mjs [only=rules,day,walls,page] [port=N]   (starts wrangler dev on 8799 itself; some 5 minutes, the first
+//   three without the build)
+// Run the page's part from a copy nothing edits (git worktree add): wrangler dev builds again when a source file changes.
+import { createRequire, registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { spawn } from 'node:child_process';
+registerHooks({ resolve(s, c, n) { const r = n(s, c); return r.url.endsWith('.json') ? { ...r, importAttributes: { type: 'json' } } : r; } });
+const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
+const ONLY = arg.only ? arg.only.split(',') : ['rules', 'day', 'walls', 'page'];
+const J = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let bad = 0, all = 0;
+const ok = (name, c, more = '') => { all++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${name}${more !== '' ? `  (${more})` : ''}`); return !!c; };
+
+const { runOf, ZONES, GATE } = await import('../src/race/ahvdriftrun.js');
+const { CARS } = await import('../src/cars/specs.js');
+const { dimsOf } = await import('../src/race/raplalimits.js');
+const { holdOf } = await import('../src/race/driftscore.js');
+const DRIFT = J('../src/world/hml/ahvenisto-drift.json'), LAP = J('../src/race/ahvenisto.json'), FIX = J('./fixtures/ahvenisto-run.json');
+// a drive as the rules read it: x, z in cm, heading in thousandths, ten a second
+const judge = (d, car = FIX.car) => { const a = []; for (const [x, z, w] of d) a.push(Math.round(x), Math.round(z), 0, Math.round(w)); return runOf(a, d.length, 4, dimsOf(CARS[car]), holdOf(CARS[car])); };
+const [GOOD, PLAIN] = FIX.drives;
+
+if (ONLY.includes('rules')) {
+  console.log('\nTHE RULES');
+  const a = judge(GOOD), b = judge(PLAIN), m = a.marks();
+  ok('nine zones, five outside and four inside', ZONES.length === 9 && ZONES.filter((z) => z.out).map((z) => z.n).join() === '1,3,5,6,8');
+  ok('a good drive is a whole run', a.finished && a.points > 20000 && a.judges > 600 && a.judges < 700, `${a.points} points at x${a.bestCombo.toFixed(1)}, judges ${a.judges / 10}`);
+  ok('a plain one is a whole run worth far less by both', b.finished && b.points < a.points * 0.5 && b.judges < a.judges * 0.75, `${b.points}, judges ${b.judges / 10}`);
+  ok('the judges\' parts add up to their score', Math.abs(m.line + m.angle + m.style - m.off - a.judges / 10) < 0.11 && m.line <= 60 && m.angle <= 20 && m.style <= 20, JSON.stringify(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, +v.toFixed(1)]))));
+  // the same places driven with the nose along the way: no slide, no run
+  const straight = GOOD.map((q, i) => { const p = GOOD[Math.max(0, i - 1)], n = GOOD[Math.min(GOOD.length - 1, i + 1)]; return [q[0], q[1], 1000 * Math.atan2(n[0] - p[0], -(n[1] - p[1]))]; });
+  const s = judge(straight);
+  ok('the same way driven straight is no run', !s.finished && s.points === 0, `${s.points}`);
+  // turned the other way in the slide: worth nothing in any zone
+  const other = judge(GOOD.map((q, i) => [q[0], q[1], 2 * straight[i][2] - q[2]]));
+  ok('nor with the tail out the wrong way', !other.finished || other.points < a.points * 0.05, `${other.points}`);
+  const stop = judge([...GOOD.slice(0, 150), ...Array.from({ length: 60 }, () => GOOD[149])]);
+  ok('a car that stops half way has ended its run', !stop.finished && stop.over, stop.why);
+  const spin = judge(GOOD.map((q, i) => (i < 140 ? q : [q[0], q[1], q[2] + Math.min(3100, (i - 140) * 260)])));
+  ok('so has one that spins', !spin.finished && spin.over, spin.why);
+  const cut = judge([...GOOD.slice(0, 120), ...Array.from({ length: 30 }, (_, k) => { const p = GOOD[119], n = GOOD[230], f = k / 30; return [p[0] + (n[0] - p[0]) * f, p[1] + (n[1] - p[1]) * f, p[2]]; }), ...GOOD.slice(230)]);
+  ok('and one that cuts across the loop', !cut.finished, cut.why);
+  const hurt = judge(GOOD.map((q, i) => (i >= 60 && i < 75 ? [q[0], q[1], straight[i][2]] : q)));
+  ok('a slide lost and found again goes on, for less', hurt.finished && hurt.points < a.points && hurt.judges < a.judges, `${hurt.points}, judges ${hurt.judges / 10}`);
+}
+
+const corners = (b, more = 0) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), hx = b.hx + more, hz = b.hz + more, o = []; for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) { o.push([b.x + c * hx * i + s * hz * j, b.z - s * hx * i + c * hz * j]); o.push([b.x + c * hx * j + s * hz * i, b.z - s * hx * j + c * hz * i]); } return o; };
+const seg = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], f = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * f, p[1] - a[1] - dz * f); };
+const inside = (b, [x, z]) => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw); return Math.abs(dx * c - dz * s) < b.hx && Math.abs(dx * s + dz * c) < b.hz; };
+const lapFrom = (b) => { let m = 1e9; for (const p of corners(b)) for (let i = 0, n = LAP.pts.length; i < n; i++) if (Math.abs(LAP.pts[i][0] - p[0]) < 40 && Math.abs(LAP.pts[i][1] - p[1]) < 40) m = Math.min(m, seg(p, LAP.pts[i], LAP.pts[(i + 1) % n]) - LAP.hw[i]); return m; };
+if (ONLY.includes('day')) {
+  console.log('\nTHE DRIFT DAY');
+  const { daySolids, dayCars } = await import('../src/world/hml/driftday.js');
+  const S = daySolids(), C = dayCars().map(([x, z, yaw, id]) => ({ x, z, yaw, hx: 1.0, hz: 2.4, id }));
+  // (the arches' two legs by the straight stand nearer, each behind the wall that was there: 0.9 m and 2.3 m past the lap's edge)
+  const near = [...S, ...C].map((b) => [lapFrom(b), b]).filter(([d]) => d < 3);
+  ok('nothing solid within 3 m of the timed lap but the arches\' legs behind its walls', near.length <= 2 && near.every(([d, b]) => d > 0.8 && b.hx < 0.7 && b.hz < 0.7), near.map(([d, b]) => `${d.toFixed(1)} m at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`).join('; '));
+  const E = DRIFT.edge, on = [];
+  // (the drift layout's own tarmac: from the slide's start to the finish and the way back)
+  for (const b of [...S, ...C]) for (const p of corners(b)) { let k = -1, d = 1e9; for (let i = 0; i + 1 < DRIFT.mid.length; i++) { const e = seg(p, DRIFT.mid[i], DRIFT.mid[i + 1]); if (e < d) { d = e; k = i; } } const w = Math.max(...[0, 1].map((q) => (Array.isArray(E[k]?.[q]) ? Math.hypot(E[k][q][0] - DRIFT.mid[k][0], E[k][q][1] - DRIFT.mid[k][1]) : Math.abs(E[k]?.[q] ?? 6)))); if (d < w + 1.0) { on.push(`${b.x.toFixed(0)}, ${b.z.toFixed(0)} ${d.toFixed(1)} of ${w.toFixed(1)}`); break; } }
+  ok('nor on the drift layout or within a metre of it', on.length === 0, on.join('; '));
+  const hit = [];
+  S.forEach((a, i) => { S.forEach((b, j) => { if (j > i && (corners(a).some((p) => inside(b, p)) || corners(b).some((p) => inside(a, p)))) hit.push(`${a.x.toFixed(0)}, ${a.z.toFixed(0)}`); }); for (const c of C) if (corners(c).some((p) => inside(a, p)) || corners(a).some((p) => inside(c, p))) hit.push(`car ${c.id} ${c.x.toFixed(0)}, ${c.z.toFixed(0)}`); });
+  C.forEach((a, i) => C.forEach((b, j) => { if (j > i && corners(a).some((p) => inside(b, p))) hit.push(`cars ${a.x.toFixed(0)}, ${a.z.toFixed(0)}`); }));
+  ok('and no two of its things or cars in each other', hit.length === 0, hit.join('; ') || `${S.length} things, ${C.length} cars`);
+}
+
+if (ONLY.includes('walls')) {
+  console.log('\nTHE SOFT WALLS');
+  const { createCar, stepCar } = await import('../src/cars/physics.js');
+  const R = Math.PI / 180, dt = 1 / 60, wall = { x: 0, z: 0, yaw: 0, hx: 300, hz: 0.14 };
+  const world = (soft) => ({ meta: { riverLevel: -10 }, heightAt: () => 0, surfaceAt: () => 1, sdfAt: () => 100, sdfGrad: (x, z, o) => o, wheelGround: true, oppLock: 85 * R, oppRate: 90 * R, solidsNear: (x, z, r, out) => { out.length = 0; if (Math.abs(z) < r + 0.2) out.push(wall); return out; }, softWalls: soft });
+  const beta = (c) => -Math.atan2(c.vy, Math.max(c.vx, 0.5)) / R;
+  // a right hander's slide, `ang` degrees at `kmh`, its tail coming to a long wall at `into` m/s, a driver on keys at the wheel: how hard the car is
+  // turned at once (deg/s in one step), and the slide a second later
+  const brush = (id, into, soft, kmh = 85, ang = 30) => {
+    const c = createCar(CARS[id], { x: 0, z: 0, yaw: 0 }), w = world(soft); c.tyres = 'gravel';
+    const v = kmh / 3.6, dir = Math.PI / 2 - Math.asin(into / v), yaw = dir + ang * R, tx = Math.sin(dir), tz = -Math.cos(dir), fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = Math.sin(yaw);
+    c.yaw = yaw; c.vx = v * (tx * fx + tz * fz); c.vy = v * (tx * rx + tz * rz); c.yawRate = 0.35;
+    c.z = 0.64 - Math.min(...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([l, s]) => fz * l * c.halfLen + rz * s * c.halfWid));
+    let hit = null, jerk = 0, was = c.yawRate, least = 1e9, v0 = v * 3.6, after = null;
+    for (let t = 0; t < 2.5 && after == null; t += dt) {
+      const b = beta(c);
+      stepCar(c, { up: 1, left: b > ang + 3 || c.yawRate > 0.5 ? 1 : 0, right: b < ang - 6 ? 1 : 0 }, w, dt);
+      jerk = Math.max(jerk, Math.abs(c.yawRate - was)); was = c.yawRate; least = Math.min(least, c.z);
+      if (hit == null && c.hit > 0.05) { hit = t; v0 = Math.hypot(c.vx, c.vy) * 3.6; }
+      if (hit != null && t - hit > 1) after = { slide: Math.round(beta(c)), kmh: Math.round(Math.hypot(c.vx, c.vy) * 3.6) };
+    }
+    return { jerk: Math.round(jerk / R), ...after, least };
+  };
+  for (const id of ['m3', 'gt3rs']) for (const into of [3, 4]) {
+    const h = brush(id, into, false), s = brush(id, into, true);
+    ok(`${id}: the tail brushes the wall at ${into} m/s`, s.jerk <= Math.max(12, h.jerk * 0.5) && Math.abs(s.slide) < 60, `turned ${h.jerk} degrees a second at once by a hard wall, ${s.jerk} by a soft one; a second later sliding ${h.slide} and ${s.slide} degrees at ${h.kmh} and ${s.kmh} km/h`);
+  }
+  const h = brush('m3', 9, false), s = brush('m3', 9, true);
+  ok('a crash into it is a crash', s.jerk > 60 && s.jerk > h.jerk * 0.4, `${h.jerk} and ${s.jerk}`);
+  ok('and nothing goes through it', [2, 3, 5, 9].every((v) => brush('m3', v, true).least > 0.5), '');
+}
+
+if (ONLY.includes('page')) {
+  const PORT = +(arg.port || 8799), base = `http://127.0.0.1:${PORT}`, Q = '?city=hameenlinna';
+  let dev = null;
+  if (!arg.port) {
+    dev = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--inspector-port', String(PORT + 1000), '--persist-to', `/tmp/ahvrun-test-${process.pid}`], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore', detached: true });
+    process.on('exit', () => { try { process.kill(-dev.pid); } catch { /* gone */ } });
+  }
+  for (let t0 = Date.now(); ; await sleep(500)) {
+    try { if ((await fetch(`${base}/api/online`)).ok) break; } catch { /* not yet */ }
+    if (Date.now() - t0 > 180000) throw new Error('wrangler dev did not start');
+  }
+  const { chromium } = createRequire(import.meta.url)('playwright');
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(), errs = [], posts = [];
+  p.on('pageerror', (e) => errs.push(String(e.stack || e.message).slice(0, 400)));
+  p.on('request', (r) => { const u = new URL(r.url()); if (r.method() === 'POST' && u.pathname === '/api/run') posts.push(r.postData() || ''); });
+  await p.addInitScript(() => { if (!localStorage.getItem('kvissuroam.name')) localStorage.setItem('kvissuroam.name', 'RunTest'); });
+  await p.goto(`${base}/?fin=1&city=hameenlinna&q=low&trees=old&rich=0`, { timeout: 240000 });
+  await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
+  await p.evaluate(() => { __game.setCar('m3', true); __game.startDriving(); });
+  await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying && __game.mp().online, null, { timeout: 240000 });
+  // (nothing drawn: a computer without a graphics card draws a frame or two a second)
+  await p.evaluate(() => { window.__draw = __game.renderer.render; __game.renderer.render = () => {}; });
+  await sleep(2500);
+  const box = () => p.evaluate(() => { const e = document.querySelector('.lrun'), r = e.getBoundingClientRect(); return { on: document.querySelector('#lap').classList.contains('run') && r.width > 0, text: e.innerText.replace(/\s+/g, ' ').trim(), done: e.querySelectorAll('.zs i.done').length, right: r.right, lt: document.querySelector('#lap').getBoundingClientRect().right }; });
+
+  console.log('\nTHE DRIFT BUTTON');
+  ok('the city has it beside AHVENISTO', await p.evaluate(() => !!document.querySelector('[data-act="track-drift"]')));
+  ok('the box is not on the screen of somebody who only drives', !(await box()).on);
+  await p.click('[data-act="track-drift"]');
+  await p.waitForFunction(() => !document.querySelector('#getready')?.classList.contains('show'), null, { timeout: 90000 }); await sleep(1500);
+  const st = await p.evaluate(() => [__game.car.x, __game.car.z]);
+  ok('it puts the car in the start boxes', Math.hypot(st[0] - DRIFT.mid[1][0], st[1] - DRIFT.mid[1][1]) < 3, st.map((v) => v.toFixed(1)).join());
+  ok('and the box stands there, nothing in it yet', (await box()).on && (await box()).done === 0, (await box()).text);
+  ok('the walls are soft', await p.evaluate(() => __game.world.softWalls === true));
+
+  // a drive put under the car frame by frame, a curve through its samples; done once the run has ended
+  const drive = (d) => p.evaluate((rec) => new Promise((done) => {
+    const D = __game.driftRuns(), up = D.update, n = rec.length; let t0 = null, was = D.runs.length, most = 0;
+    const at = (t) => { const f = t * 10, i = Math.max(0, Math.min(n - 2, Math.floor(f))), k = f - i, a = rec[i], b = rec[i + 1], P = rec[Math.max(0, i - 1)], Q = rec[Math.min(n - 1, i + 2)]; return [0, 1, 2].map((j) => (i === 0 || i >= n - 2 ? a[j] + (b[j] - a[j]) * k : 0.5 * (2 * a[j] + (b[j] - P[j]) * k + (2 * P[j] - 5 * a[j] + 4 * b[j] - Q[j]) * k * k + (3 * a[j] - P[j] - 3 * b[j] + Q[j]) * k * k * k)) / (j < 2 ? 100 : 1000)); };
+    D.update = (car, ...a) => {
+      if (t0 == null) t0 = car.time + 0.6;
+      const t = Math.min((n - 2) / 10, car.time - t0);
+      if (t < (n - 2.5) / 10) {
+        const q = at(Math.max(0, t)), m = at(Math.max(0, t) + 0.02), dx = (m[0] - q[0]) / 0.02, dz = (m[1] - q[1]) / 0.02, s = Math.sin(q[2]), c = Math.cos(q[2]);
+        car.x = q[0] + dx * Math.min(0, t); car.z = q[1] + dz * Math.min(0, t); car.yaw = q[2]; car.vx = dx * s - dz * c; car.vy = dx * c + dz * s; car.y = __game.world.heightAt(car.x, car.z);
+      }
+      up(car, ...a);
+      most = Math.max(most, D.judge.points);
+      if (D.runs.length > was || car.time - t0 > n / 10 + 6) { D.update = up; done({ run: D.runs.length > was ? D.runs.at(-1) : null, most, why: D.judge.why }); }
+    };
+  }), d);
+  const board = async () => (await (await fetch(`${base}/api/runs${Q}`)).json()).top || [];
+  const refused = async () => (await (await fetch(`${base}/api/replay?refused=1&city=hameenlinna`)).json()).map((r) => `${r.track} ${r.why}`).join(' | ');
+
+  console.log('\nA RUN');
+  const want = judge(GOOD), one = await drive(GOOD);
+  ok('driven through the zones it is a run, worth what the rules say of that drive', one.run && Math.abs(one.run.pts - want.points) < want.points * 0.04 && Math.abs(one.run.judges - want.judges) <= 20, `${one.run?.pts} and ${want.points}, judges ${one.run?.judges / 10} and ${want.judges / 10} ${one.why || ''}`);
+  await sleep(400);
+  const fin = await box();
+  ok('the box shows the points, the nine zones and the judges\' parts', fin.on && fin.done === 9 && fin.text.replace(/[^\d]/g, '').includes(String(one.run?.pts)) && /JUDGES/.test(fin.text) && /LINE \d+ · ANGLE \d+ · STYLE \d+/.test(fin.text) && /YOUR FIRST RUN/.test(fin.text), fin.text);
+  ok('and stays inside its panel', fin.right <= fin.lt + 1, `${fin.right.toFixed(0)} of ${fin.lt.toFixed(0)}`);
+  let top = [];
+  for (let t0 = Date.now(); Date.now() - t0 < 30000 && !top.length; await sleep(700)) top = await board();
+  ok('the server has it on the board', top.length === 1 && top[0].name === 'RunTest' && top[0].car === 'm3', `${JSON.stringify(top)} refused: ${await refused()}`);
+  ok('with the figures the page counted, counted by itself', top[0]?.pts === one.run?.pts && top[0]?.judges === one.run?.judges, `${top[0]?.pts} ${top[0]?.judges}`);
+  ok('the page sent the drive and no score', posts.length === 1 && Object.keys(JSON.parse(posts[0] || '{}')).sort().join().replace('inp,', '') === 'car,k,name,ty,z', Object.keys(JSON.parse(posts[0] || '{}')).join());
+  const rp = top[0] ? await fetch(`${base}/api/run?id=${top[0].id}&city=hameenlinna`) : null;
+  ok('its replay is kept', rp?.ok && rp.headers.get('x-pts') === String(top[0].pts) && (await rp.arrayBuffer()).byteLength > 1000);
+
+  console.log('\nA WORSE ONE');
+  await p.keyboard.press('KeyH'); await sleep(2500);
+  ok('H after it: the start boxes again', await p.evaluate(([x, z]) => Math.hypot(__game.car.x - x, __game.car.z - z) < 3, DRIFT.mid[1]) && (await box()).on, (await box()).text);
+  const two = await drive(PLAIN); await sleep(5000);
+  const top2 = await board();
+  ok('it is counted, shown and not sent', two.run && two.run.pts < one.run.pts && posts.length === 1 && top2.length === 1 && top2[0].pts === one.run.pts, `${two.run?.pts}, ${posts.length} sent`);
+
+  console.log('\nWHAT THE SERVER REFUSES');
+  const sent = JSON.parse(posts[0] || '{}');
+  const post = async (body, q = Q) => { const r = await fetch(`${base}/api/run${q}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return `${r.status} ${(await r.text()).slice(0, 140)}`; };
+  // (the sent drive taken apart as worker/driftruns.js reads it, changed, and packed again)
+  const raw = gunzipSync(Buffer.from(sent.z, 'base64')).toString().split(',').map(Number), F = raw[1], n = raw[3];
+  const changed = (f) => { const v = []; for (let i = 0; i < n; i++) for (let k = 0; k < F; k++) v.push(raw[4 + i * F + k] + (i ? v[(i - 1) * F + k] : 0)); f(v); const o = raw.slice(0, 4); for (let i = 0; i < n; i++) for (let k = 0; k < F; k++) o.push(v[i * F + k] - (i ? v[(i - 1) * F + k] : 0)); return gzipSync(Buffer.from(o.join(','))).toString('base64'); };
+  const turned = await post({ ...sent, z: changed((v) => { for (let i = 0; i < n; i++) v[i * F + 3] -= 260; }) }), r1 = await refused();
+  ok('the drive with every heading turned 15 degrees: the car was not seen so', /^400 .*refused/.test(turned) && /driftrun (seen|rules)/.test(r1), `${turned} ${r1}`);
+  const cutZ = await post({ ...sent, z: changed((v) => { for (let i = 0; i < n; i++) { v[i * F] += 3000; } }) });
+  ok('the drive somewhere else', /^400/.test(cutZ), cutZ);
+  const twice = await post(sent);
+  ok('the same one again is not a second line', /^200 .*"kept":false/.test(twice) && (await board()).length === 1, twice);
+  ok('a run asked of another city\'s room: none there', /^404/.test(await post(sent, '')));
+
+  console.log('\nTHE BOARD');
+  await p.keyboard.press('KeyG'); await p.waitForFunction(() => __game.mode === 'menu', null, { timeout: 15000 });
+  await p.evaluate(() => __game.board().show()); await sleep(800);
+  await p.click('#board [data-tab="drift"]'); await sleep(800);
+  const brd = await p.evaluate(() => { const t = document.querySelector('#board table.drifts'); return { rows: t ? [...t.querySelectorAll('tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ')) : [], best: [...document.querySelectorAll('#board p.today')].map((x) => x.innerText).join(' | ') }; });
+  ok('LAP TIMES lists it on its DRIFT tab, points first and the judges\' score beside', brd.rows.length === 1 && brd.rows[0].includes('RunTest') && brd.rows[0].replace(/\D/g, '').includes(String(one.run.pts)) && brd.rows[0].includes((one.run.judges / 10).toFixed(1)), JSON.stringify(brd));
+  await p.click('#board table.drifts [data-rp]');
+  const seen = await p.waitForFunction(() => document.body.classList.contains('watching'), null, { timeout: 90000 }).then(() => true, () => false);
+  const tag = await p.evaluate(() => __game.mp().replay?.rp?.tag || __game.mp().replay?.tag || '');
+  ok('and its points play the replay', seen && tag.includes(`DRIFT ${one.run.pts}`), tag);
+  await p.keyboard.press('Escape'); await sleep(1500);
+
+  console.log('\nTHE TIMED LAP BESIDE IT');
+  if (await p.evaluate(() => __game.mode === 'menu')) { await p.click('#drive'); await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 120000 }); }
+  await p.click('[data-act="track-toome"]'); await sleep(3000);
+  // along the lap's own line from 60 m before the start over it and on past the gate, the cone and the turn to the loop, at 100 km/h
+  const lap = await p.evaluate((P) => new Promise((done) => {
+    const g = __game, D = g.driftRuns(), up = D.update, N = P.length, S = []; let s = 0, prev = null, t0 = null, soft = 0, boxed = 0, running = 0, frames = 0;
+    for (let k = N - 30; k < N + 260; k++) { const q = P[k % N]; if (prev) s += Math.hypot(q[0] - prev[0], q[1] - prev[1]); S.push([s, q[0], q[1]]); prev = q; }
+    D.update = (car, ...a) => {
+      if (t0 == null) t0 = car.time;
+      const d = (car.time - t0) * 100 / 3.6; let i = 0; while (i < S.length - 2 && S[i + 1][0] < d) i++;
+      const A = S[i], B = S[i + 1], f = Math.min(1, (d - A[0]) / (B[0] - A[0])), yaw = Math.atan2(B[1] - A[1], -(B[2] - A[2]));
+      car.x = A[1] + (B[1] - A[1]) * f; car.z = A[2] + (B[2] - A[2]) * f; car.yaw = yaw; car.vx = 100 / 3.6; car.vy = 0; car.y = g.world.heightAt(car.x, car.z);
+      up(car, ...a);
+      if (g.race().running) { running++; if (g.world.softWalls) soft++; if (document.querySelector('#lap').classList.contains('run')) boxed++; }
+      frames++;
+      if (d >= S.at(-1)[0] - 5) { D.update = up; done({ running, soft, boxed, frames, still: g.race().running, x: car.x, z: car.z }); }
+    };
+  }), LAP.pts);
+  ok('a lap past the gate and the cone goes on, 460 m of it', lap.running > 100 && lap.still, JSON.stringify(lap));
+  ok('its walls are as hard as ever and the run\'s box never shows', lap.soft === 0 && lap.boxed === 0);
+  ok('no page errors', !errs.length, errs.join(' | '));
+  await b.close();
+}
+console.log(`\n${all - bad} of ${all} hold`);
+process.exit(bad ? 1 : 0);

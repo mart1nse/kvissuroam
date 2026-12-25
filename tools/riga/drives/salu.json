@@ -1,0 +1,7 @@
+[
+["Daugava, over the long bridge", 1554.4, 1795.2, 1515.0, 1840.3, {"at": 12.89, "over": 1}],
+["Daugava, back over it", 1512.3, 1864.5, 1551.7, 1819.4, {"at": 12.78, "over": 1}],
+["Daugava, its outer rail stops it", 1587.3, 1757.5, 1569.2, 1754.9, {"at": 12.58, "stop": 14}],
+["Daugava, its middle rail stops it", 1588.2, 1758.2, 1593.0, 1771.7, {"at": 12.58, "stop": 12}],
+["Daugava, over the short bridge", 1148.6, 2259.7, 1109.1, 2304.9, {"at": 10.74, "over": 1}]
+]

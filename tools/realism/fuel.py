@@ -31,8 +31,8 @@ import world
 ROOT = world.ROOT
 TALLINN = world.CITY == 'tallinn'
 S, G0 = world.S, world.G0
-BRANDS = ['circlek', 'neste', 'olerex', 'alexela', 'terminal', 'teboil', 'abc', 'st1', 'closed']   # styles 7..11, 30, 31, 69, 70 in src/world/signs.js
-STYLE_B = {7: 0, 8: 1, 9: 2, 10: 3, 11: 4, 30: 5, 31: 6, 69: 7, 70: 8}
+BRANDS = ['circlek', 'neste', 'olerex', 'alexela', 'terminal', 'teboil', 'abc', 'st1', 'closed'] + (['virsi', 'viada', 'kool', 'straujupite'] if world.CITY == 'riga' else [])   # styles 7..11, 30, 31, 69, 70, Riga's 89..92 in src/world/signs.js
+STYLE_B = {7: 0, 8: 1, 9: 2, 10: 3, 11: 4, 30: 5, 31: 6, 69: 7, 70: 8, **({89: 9, 90: 10, 91: 11, 92: 12} if world.CITY == 'riga' else {})}
 CARPORT = (70, 70, 74)
 
 # dressed by hand already (their own canopies, pumps and pylons): [x, z] of the station
@@ -40,6 +40,7 @@ HAND = {
     'rapla': [],
     'hameenlinna': [],
     'helsinki': [],
+    'riga': [],
     'parnu': [
         [152.79, 839.45],      # Olerex Papsaare, Haapsalu mnt 45 (prn/papsaare.js)
         [387.07, 894.15],      # Circle K Papsaare, Haapsalu mnt 43a (prn/papsaare.js)
@@ -64,7 +65,7 @@ HAND = {
         [6135.0, -4810.0],     # Olerex Aovere (aovere2.js)
     ],
 }
-LINES = {'hameenlinna': [], 'helsinki': [('thunder.json', 300)], 'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'riga': [('bikernieki.json', 300)], 'hameenlinna': [], 'helsinki': [('thunder.json', 300)], 'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def line_pts():
@@ -75,11 +76,16 @@ def line_pts():
     return out
 
 
+# (a city whose roofs on posts are houses like the others gives them itself, tools/riga/shops.py: [[[x, y, z], ...], ...] each roof's corners, its underside's and its top's)
+GIVEN = json.load(open(os.environ['FUEL_ROOFS'])) if os.environ.get('FUEL_ROOFS') else None
 cache = {}
 def roofs(sx, sz):
     """The map's roofed areas (dark grey slabs) of one square: [(points (n, 3), ...)]"""
     if (sx, sz) in cache: return cache[(sx, sz)]
     out = []
+    if GIVEN is not None:
+        cache[(sx, sz)] = out = [np.array(p) for p in GIVEN if (sx, sz) == (int((p[0][0] - G0) // S), int((p[0][2] - G0) // S))]
+        return out
     try:
         H, pq, nq, cq, kind, base = world.read_sector(sx, sz)
     except FileNotFoundError:

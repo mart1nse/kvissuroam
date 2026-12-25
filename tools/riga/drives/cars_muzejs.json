@@ -1,0 +1,10 @@
+[
+["in from the street", 7955.0, -2136.0, 7936.0, -2126.0, {"over": 1}],
+["over the start ramp and under the portal", 7937.2, -2126.6, 7922.6, -2118.6, {"over": 1}],
+["down between the rows", 7923.3, -2134.9, 7913.3, -2106.6, {"over": 1}],
+["past the pumps and out again", 7922.6, -2105.5, 7939.9, -2122.3, {"over": 1}],
+["the portal's post stops it", 7934.0, -2114.0, 7928.0, -2125.0, {"stop": 6.2}],
+["the filling station stops it", 7926.6, -2108.4, 7933.8, -2106.4, {"stop": 6.5}],
+["the coffee counter stops it", 7942.5, -2106.9, 7946.1, -2099.3, {"stop": 8.5}],
+["the wall of enamel plates stops it", 7923.4, -2137.0, 7922.4, -2145.8, {"stop": 8.5}]
+]

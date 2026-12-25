@@ -13,7 +13,7 @@ import { createHouseCells } from './housecells.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
-import { DATA, HEL, HML, RICH_LOOK, RICH_TOWN } from '../city.js';
+import { DATA, HEL, HML, RICH_LOOK, RICH_TOWN, RIGA } from '../city.js';
 import { createStreetForms } from './streetforms.js';
 import { fogBlack } from '../fogblack.js';
 import { addRay, rayCount, rayMesh } from './lightrays.js';
@@ -56,6 +56,10 @@ const WOODLAMP = 60, LETTERS = 61, LETTERROW = 62, WHEELIE = 63;
 const FLAGPOLE = 64;
 // the steel mast that holds a tram's wires or a city street's hung lamps (the same tool): pale grey, 9 m, a wider foot
 const MAST = 65;
+// Riga's (tools/riga/furniture.py, 24 Dec 2026): the trolleybuses' steel pole, the same with a lamp and an arm out over the lane, the lamp that hangs
+// on a wire over the middle of a street and the Old Town's iron lantern on a wall (a car meets neither of the two), the round advertising pillar, the
+// lit poster, parcel lockers in three liveries, a cafe's table under a square umbrella, a planter
+const POLELAMP = 66, HUNG = 68, WALLLAMP = 69, ADPILLAR = 70, POSTER = 71, LOCKER = 72, TERRACE = 73, PLANTER = 74, LOCKER2 = 75, LOCKER3 = 76, FLEXPOST = 77;      // (the last: the red plastic post of a row painted off in a carriageway)
 const isSign = (kind) => kind >= SIGN0 && kind < SIGN0 + FACES;
 
 function part(geo, hex) {
@@ -208,6 +212,34 @@ SHAFT[FLAGPOLE] = { r: 0.055, h: 9, hex: 0xf1efee, sides: 7, top: SOLID[FLAGPOLE
 SHAFT[MAST] = { r: 0.11, h: 9, hex: 0xb4b8bb, sides: 9, top: SOLID[MAST].slice(2), low: SOLID[MAST].slice(1, 2) };
 SHAFT[WOODLAMP] = { r: 0.13, h: 8.9, hex: 0x6b594d, sides: 7, top: SOLID[WOODLAMP].slice(1), glow: GLOW[WOODLAMP] };
 for (const k of [TLIGHT_L, TLIGHT_R]) SHAFT[k] = { r: 0.065, h: 3.9, hex: 0x9a9ea6, sides: 8, top: SOLID[k].slice(1) };
+if (RIGA) {      // Riga's: plain shapes for afar, Blender's near the car (public/data/riga/bake/street.bin, tools/riga/blender/street.py)
+  const SAGE = 0x8f9a96, IRON = 0x26262d, drum = (r0, r1, h, y, hex, n = 8, open = true) => part(new THREE.CylinderGeometry(r1, r0, h, n, 1, open).translate(0, y + h / 2, 0), hex);
+  SOLID[POLELAMP] = [cyl(0.085, 2.4, 0, 7.5, 0, SAGE, 7), beam(8.5, 0, 9.15, 1.9, 0.06, SAGE), box(0.26, 0.1, 0.7, 0, 9.18, 2.15, HEAD)];      // (on a pole that the wires hang from: src/world/hel/rails.js)
+  SOLID[HUNG] = [drum(0.27, 0.1, 0.2, 7.0, 0x5f636d, 10), drum(0.1, 0.08, 0.16, 7.2, 0x4d5059, 6)];
+  SOLID[WALLLAMP] = [box(0.05, 0.62, 0.05, 0, 3.5, 0.03, IRON), beam(3.35, 0.02, 3.42, 0.62, 0.035, IRON), beam(3.75, 0.02, 3.44, 0.5, 0.025, IRON), part(new THREE.CylinderGeometry(0.17, 0.1, 0.4, 6, 1, true).translate(0, 3.68, 0.62), IRON),
+    part(new THREE.ConeGeometry(0.21, 0.2, 6).translate(0, 3.98, 0.62), IRON)];
+  SOLID[ADPILLAR] = [drum(0.68, 0.68, 0.35, 0, 0x5f6470, 14), drum(0.6, 0.6, 2.35, 0.35, 0xe9dfe2, 14), drum(0.74, 0.74, 0.14, 2.7, 0x5f6470, 14, false), drum(0.62, 0.2, 0.42, 2.84, 0x5f6470, 14), part(new THREE.SphereGeometry(0.17, 8, 6).translate(0, 3.38, 0), 0x5f6470),
+    ...[[0, 0xe8a6b4], [1.35, 0x86c4c4], [2.6, 0xf0c98e], [3.9, 0xa9a0d8], [5.1, 0xf3ece9]].map(([a, hex]) => part(new THREE.BoxGeometry(0.62, 1.7, 0.05).translate(0, 1.5, 0.585).rotateY(a), hex))];
+  SOLID[POSTER] = [box(1.32, 1.98, 0.14, 0, 1.55, 0, 0x4a4d57), box(0.16, 0.6, 0.12, 0, 0.3, 0, 0x4a4d57), box(0.7, 0.05, 0.4, 0, 0.025, 0, 0x4a4d57)];
+  for (const [k, hex, pale] of [[LOCKER, 0xf08a3c, 0xf1ede8], [LOCKER2, 0xc9384a, 0xf1ede8], [LOCKER3, 0xf2c33e, 0xe9e7ec]]) SOLID[k] = [box(2.6, 2.05, 0.6, 0, 1.08, 0, pale), box(0.62, 2.05, 0.63, 0, 1.08, 0, hex), box(2.75, 0.12, 0.95, 0, 2.2, 0.12, hex), box(2.6, 0.06, 0.6, 0, 0.03, 0, 0x5a5c66)];
+  const CREAM = 0xf5ead9, chair = (x, z) => [box(0.42, 0.04, 0.42, x, 0.45, z, 0xb58a63), box(0.42, 0.4, 0.04, x, 0.68, z + Math.sign(z) * 0.2, 0xb58a63), box(0.05, 0.43, 0.36, x - 0.17, 0.22, z, 0x4a4650), box(0.05, 0.43, 0.36, x + 0.17, 0.22, z, 0x4a4650)];
+  SOLID[TERRACE] = [drum(0.03, 0.03, 2.35, 0, 0xd8c9b4, 6), part(new THREE.ConeGeometry(2.05, 0.6, 4, 1, true).rotateY(Math.PI / 4).translate(0, 2.62, 0), CREAM), box(2.9, 0.16, 0.02, 0, 2.26, 1.45, CREAM), box(2.9, 0.16, 0.02, 0, 2.26, -1.45, CREAM), box(0.02, 0.16, 2.9, 1.45, 2.26, 0, CREAM), box(0.02, 0.16, 2.9, -1.45, 2.26, 0, CREAM),
+    box(0.8, 0.04, 0.8, 0, 0.74, 0, 0xc79c74), ...chair(0, 0.75), ...chair(0, -0.75)];
+  SOLID[PLANTER] = [part(new THREE.CylinderGeometry(0.5, 0.36, 0.55, 8, 1, true).translate(0, 0.275, 0), 0xa9a4ac), part(new THREE.SphereGeometry(0.46, 7, 4, 0, 7, 0, 1.7).translate(0, 0.52, 0), 0x6f9a62), part(new THREE.SphereGeometry(0.3, 6, 4, 0, 7, 0, 1.5).translate(0.08, 0.72, 0.05), 0xe58fae)];
+  SOLID[FLEXPOST] = [drum(0.045, 0.04, 0.78, 0.03, 0xd8443c, 7), drum(0.047, 0.047, 0.1, 0.48, 0xf4f1ee, 7), drum(0.047, 0.047, 0.1, 0.63, 0xf4f1ee, 7), drum(0.13, 0.1, 0.04, 0, 0x2c2a31, 8, false)];
+  for (const p of SOLID[LIGHT].slice(0, -1)) p.col = part(new THREE.BoxGeometry(), 0x9aa0a8).col;      // (its lamp posts are galvanised, not dark)
+  SHAFT[LIGHT].hex = 0x9aa0a8;
+  GLOW[POLELAMP] = [box(0.2, 0.03, 0.6, 0, 9.12, 2.15, 0xffecd0)];
+  GLOW[HUNG] = [part(new THREE.CylinderGeometry(0.2, 0.24, 0.07, 10).translate(0, 6.97, 0), 0xffe6b8)];
+  GLOW[WALLLAMP] = [part(new THREE.CylinderGeometry(0.135, 0.085, 0.3, 6).translate(0, 3.68, 0.62), 0xffdf9f)];
+  GLOW[POSTER] = [[0, 0xf4c7cf], [1, 0xa9d8dc]].flatMap(([k, hex]) => { const s = k ? -1 : 1; return [box(1.12, 1.76, 0.02, 0, 1.55, s * 0.075, hex), box(1.12, 0.5, 0.02, 0, 1.0, s * 0.08, k ? 0xf6d9a8 : 0x9d8fd6), box(0.6, 0.34, 0.02, s * 0.12, 1.95, s * 0.082, 0xfdf6ee)]; });
+  POOLS[POLELAMP] = part(new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2).translate(0, 0.07, 2.3), 0xffffff);
+  POOLS[HUNG] = part(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2).translate(0, 0.07, 0), 0xffffff);
+  POOLS[WALLLAMP] = part(new THREE.PlaneGeometry(7, 7).rotateX(-Math.PI / 2).translate(0, 0.07, 0.9), 0xffffff);
+  DRAPED[POLELAMP] = part(new THREE.PlaneGeometry(15, 15, 4, 4).rotateX(-Math.PI / 2).translate(0, 0, 2.3), 0xffffff);
+  DRAPED[HUNG] = part(new THREE.PlaneGeometry(14, 14, 4, 4).rotateX(-Math.PI / 2), 0xffffff);
+  DRAPED[WALLLAMP] = part(new THREE.PlaneGeometry(6, 5, 3, 3).rotateX(-Math.PI / 2).translate(0, 0, 2.2), 0xffffff);
+}
 const shaftOf = (kind) => (isSign(kind) ? SHAFT.sign : SHAFT[kind]);
 // the stretch of a shaft between heights y0 and y1 (it tapers to 0.8 of its radius at the top)
 function shaftPiece(sh, y0, y1) {
@@ -272,6 +304,20 @@ function signAtlas() {
   at(23); c.fillStyle = '#18161c'; c.fillRect(-40, -44, 80, 88); c.fillStyle = white; c.fillRect(-37, -41, 74, 82);
   poly([[-16, -32], [-4, -14], [-12, -14], [-12, 32], [-20, 32], [-20, -14], [-28, -14]], '#18161c');
   poly([[20, 32], [12, 32], [12, 4], [-2, -8], [-2, 0], [-10, -18], [10, -20], [4, -14], [20, 0]], '#18161c');
+  if (RIGA) {
+    // Latvia's: the crossing (536), the living zone (533), 70 and 90 km/h and the one-way street where Estonia's zone, hill and lane boards are
+    for (const k of [7, 14, 15, 16, 23]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(k * S, 0, S, S); }
+    at(7); c.fillStyle = blue; c.fillRect(-42, -42, 84, 84); poly([[0, -32], [34, 30], [-34, 30]], white);
+    c.fillStyle = '#18161c'; c.beginPath(); c.arc(1, -13, 4, 0, 7); c.fill();
+    poly([[-3, -8], [4, -8], [6, 3], [11, 14], [7, 15], [2, 6], [-3, 15], [-8, 14], [-3, 3]], '#18161c');
+    for (const bx of [-20, -6, 8]) c.fillRect(bx, 20, 10, 5);
+    at(14); c.fillStyle = blue; c.fillRect(-46, -36, 92, 72); c.fillStyle = white;      // (a grown-up and a child at play, a house, a car)
+    poly([[14, 30], [14, -10], [28, -24], [42, -10], [42, 30]], white); c.fillStyle = blue; c.fillRect(23, -4, 10, 10); c.fillRect(24, 14, 8, 16); c.fillStyle = white;
+    c.beginPath(); c.arc(-28, -20, 5, 0, 7); c.arc(-8, -5, 4, 0, 7); c.fill(); poly([[-34, -13], [-22, -13], [-20, 4], [-23, 26], [-28, 26], [-28, 8], [-31, 26], [-36, 26], [-34, 4]], white); poly([[-13, 0], [-3, 0], [2, 9], [-3, 12], [-3, 25], [-7, 25], [-9, 14], [-14, 24], [-17, 21], [-12, 11]], white);
+    c.beginPath(); c.arc(-1, 28, 3, 0, 7); c.fill();
+    for (const [k, v] of [[15, '70'], [16, '90']]) { at(k); disc(44, red); disc(33, field); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v, 0, 2); }
+    at(23); c.fillStyle = blue; c.fillRect(-42, -42, 84, 84); poly([[0, -32], [22, -6], [8, -6], [8, 32], [-8, 32], [-8, -6], [-22, -6]], white);
+  }
   // Hämeenlinna has no Estonian zone, hill or lane boards: those three columns are its 60, 70 and 80 km/h
   if (HML || HEL) {
     // the crossing: a walker on the white triangle over three bars of a zebra (Finland's E1)
@@ -434,11 +480,12 @@ function head(p) {
   return h;
 }
 // physical guesses per kind: mass (kg) and how far from its centre line the car touches it (m)
-const MASS = { [FLAGPOLE]: 40, [MAST]: 280, [WOODLAMP]: 260, [LETTERS]: 14, [LETTERROW]: 38, [WHEELIE]: 34, [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
-const REACH = { [FLAGPOLE]: 0.08, [MAST]: 0.15, [WOODLAMP]: 0.16, [LETTERS]: 0.35, [LETTERROW]: 0.3, [WHEELIE]: 0.35, [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
+const MASS = { [FLEXPOST]: 3, [ADPILLAR]: 900, [POSTER]: 120, [LOCKER]: 520, [LOCKER2]: 520, [LOCKER3]: 520, [TERRACE]: 38, [PLANTER]: 160, [FLAGPOLE]: 40, [MAST]: 280, [WOODLAMP]: 260, [LETTERS]: 14, [LETTERROW]: 38, [WHEELIE]: 34, [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
+const REACH = { [FLEXPOST]: 0.05, [ADPILLAR]: 0.68, [POSTER]: 0.3, [LOCKER]: 0.4, [LOCKER2]: 0.4, [LOCKER3]: 0.4, [TERRACE]: 0.7, [PLANTER]: 0.45, [FLAGPOLE]: 0.08, [MAST]: 0.15, [WOODLAMP]: 0.16, [LETTERS]: 0.35, [LETTERROW]: 0.3, [WHEELIE]: 0.35, [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
 // long things the car meets along their length, not only at their middle: points in the prop's own frame
 // [x, z, reach] (a 4 m trailer would otherwise be touched as a square)
 const SPAN = {
+  [LOCKER]: [[-0.95, 0, 0.35], [0, 0, 0.35], [0.95, 0, 0.35]], [LOCKER2]: [[-0.95, 0, 0.35], [0, 0, 0.35], [0.95, 0, 0.35]], [LOCKER3]: [[-0.95, 0, 0.35], [0, 0, 0.35], [0.95, 0, 0.35]], [POSTER]: [[-0.4, 0, 0.18], [0.4, 0, 0.18]],
   [KUUNIBENCH]: [[-0.6, 0, 0.4], [0.6, 0, 0.4]],
   [KVASS]: [[0, -1.3, 1.0], [0, 0, 1.0], [0, 1.3, 1.0], [0, 2.9, 0.2]],
   [LETTERROW]: [[-0.8, 0, 0.2], [0, 0, 0.2], [0.8, 0, 0.2]], [WHEELIE]: [[-0.34, 0, 0.3], [0.33, 0.04, 0.3]],
@@ -536,7 +583,7 @@ export function createProps(world, opts = {}) {
       const kind = a[i], x = a[i + 1], z = a[i + 2], yaw = a[i + 3] * Math.PI / 180, extra = a[i + 4];
       // local +z points along the compass bearing "yaw" (0 = north = -z in the world)
       const cs = -Math.cos(yaw), sn = Math.sin(yaw);
-      const y = hAt(x, z);
+      const up = kind === POLELAMP && extra === 1, y = up ? world.topAt(x, z, 1) : hAt(x, z);      // (Riga's: on a pole that stands in a bridge's edge)
       const id = `${sector.sx}_${sector.sz}:${i / data.stride}`;
       if (kind !== ZEBRA) {
         if (cleared.has(id)) continue;
@@ -572,8 +619,9 @@ export function createProps(world, opts = {}) {
         }
         const lay = opts.drape && DRAPED[kind], p0 = pool.pos.length;
         if (opts.pools !== false) pool.add(lay || POOLS[kind], x, y, z, cs, sn);
-        if (lay) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) { const yy = A[j + 1] = hAt(A[j], A[j + 2]) + 0.12; if (yy < pool.lo[1]) pool.lo[1] = yy; if (yy > pool.hi[1]) pool.hi[1] = yy; }
-      } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP) {
+        if (lay && up) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) { const l = Math.min(0, (A[j] - x) * sn + (A[j + 2] - z) * cs); A[j] -= l * sn; A[j + 2] -= l * cs; }      // (its light ends at the bridge's edge)
+        if (lay) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) { const yy = A[j + 1] = (up ? Math.max(world.topAt(A[j], A[j + 2], 1), y - 0.3) : hAt(A[j], A[j + 2])) + 0.12; if (yy < pool.lo[1]) pool.lo[1] = yy; if (yy > pool.hi[1]) pool.hi[1] = yy; }
+      } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP || kind === POSTER) {
         for (const g of [GLOW[kind]].flat()) glow.add(g, x, y, z, cs, sn);
       } else if (kind === TLIGHT_L || kind === TLIGHT_R) {
         // the cars' head (one of its three lit) and the walkers' (the red figure or the green)
@@ -966,7 +1014,7 @@ export function createProps(world, opts = {}) {
         const x0 = G0 + ax * S, z0 = G0 + az * S;
         if (car.x < x0 - 8 || car.x > x0 + S + 8 || car.z < z0 - 8 || car.z > z0 + S + 8) continue;
         for (const e of rec.entries) {
-          if (e.gone) continue;
+          if (e.gone || e.kind === HUNG || e.kind === WALLLAMP || e.kind === POLELAMP) continue;
           const reach = isSign(e.kind) ? REACH.sign : REACH[e.kind] || 0.3;
           if (Math.abs(e.y - car.y) > 3 || !touchesProp(e, reach)) continue;
           hide(rec, e);
@@ -1033,7 +1081,7 @@ export function createProps(world, opts = {}) {
   function feet(s, line) {
     if (!data) return;
     for (const a of [s.vec && s.vec.props, data.sectors[`${s.sx}_${s.sz}`], s.bm && s.bm.lamps]) {
-      if (a) for (let i = 0; i < a.length; i += data.stride) if (a[i] <= SIGNAL || a[i] === BOLLARD || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
+      if (a) for (let i = 0; i < a.length; i += data.stride) if (a[i] <= SIGNAL || a[i] === BOLLARD || a[i] === FLEXPOST || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
     }
   }
   feetBy(feet);

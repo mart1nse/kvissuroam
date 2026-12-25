@@ -4,7 +4,7 @@
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
-import { ATTACHED, BORN_NEW, DATA, TARTU, TOWN_DATA, TOWN_GREEN } from '../city.js';
+import { ATTACHED, BORN_NEW, DATA, RIGA, TARTU, TOWN_DATA, TOWN_GREEN } from '../city.js';
 import { townVectors, withTown } from './attached.js';
 import { askPave } from './tln/pavefile.js';
 import { askCover, mendSurfaces } from './tln/coverfile.js';
@@ -145,6 +145,20 @@ function stampArea(s, t, c0, c1, r0, r1, sn, sres) {
 // props.json's sector lists, signs as { list, texts }, wall colours as walls.json's, lids and grates as marks.json's
 // holes [kind, x, z, yaw, ...] (src/world/tln/centremarks.js), what its houses are built of as facades.json's (centre.js). (Water stays in vectors.json:
 // the sea, lakes and streams are few, and the water's surface and level are made once for the whole map.)
+// Riga's bridges: how far to its side a station's line across leans at a bend (the tangent of half the turn, over 0 where it turns to the pieces' own left). Null: a straight one.
+function mitres(P) {
+  const k = new Float64Array(P.length);
+  let any = false;
+  for (let i = 1; i < P.length - 1; i++) {
+    const ax = P[i][0] - P[i - 1][0], az = P[i][1] - P[i - 1][1], bx = P[i + 1][0] - P[i][0], bz = P[i + 1][1] - P[i][1];
+    const l = Math.sqrt((ax * ax + az * az) * (bx * bx + bz * bz)), c = (ax * bx + az * bz) / l;
+    if (!(c < 0.9995) || c < -0.2) continue;              // (under 2 degrees nobody feels it; a hairpin has no such line)
+    k[i] = (ax * bz - az * bx) / l / (1 + c);
+    any = true;
+  }
+  return any ? k : null;
+}
+
 function sectorVec(v) {
   return {
     roads: v.roads || [], areas: packAreas(v.areas || []),
@@ -852,9 +866,10 @@ export async function loadWorldData(onProgress = () => {}) {
     // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
     // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out); nr: the same, but its piers kept
     // (the Pirita bridge, src/world/tln/piritasild.js)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', ri: 0.25, os: 0, nr: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m, wedges: [], corners: null };
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, mk: RIGA ? mitres(d.pts) : null, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m, wedges: [], corners: null };
   });
-  if (BORN_NEW) for (const d of decks) wedgesOf(d);
+  const WEDGED = BORN_NEW && !RIGA;          // (Riga's bridges have a way of their own past a piece's end: onNext, mitres)
+  if (WEDGED) for (const d of decks) wedgesOf(d);
   function wedgesOf(d) {
     const P = d.pts, n = P.length, E = new Float64Array(n * 4), wide = (i) => (d.ws ? d.ws[i] : d.hw), long = (i) => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
     for (let i = 0; i < n; i++) {                          // (its corners as decks.js draws them)
@@ -871,26 +886,50 @@ export async function loadWorldData(onProgress = () => {}) {
   }
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
+  // Whether the point lies on piece i of a deck too, or on what follows it (its half widths W, or hw all along).
+  function onNext(P, W, hw, i, x, z) {
+    const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz);
+    const s = ((x - a[0]) * dx + (z - a[1]) * dz) / l, lat = Math.abs((z - a[1]) * dx - (x - a[0]) * dz) / l;
+    return s > -(l < 12.49 ? 2.5 : 0.2 * l) && (s < l || i < P.length - 2) && lat < (W ? Math.min(W[i], W[i + 1]) : hw);
+  }
   // Where deck d is over the point: fills "cand" and returns true.
-  function onDeck(d, x, z) {
-    if (BORN_NEW) return onWhole(d, x, z);
+  // (Riga, whose bridges have a station every 6 to 12 m: a point past a piece's end that is on the next piece's own length is that one's, or a
+  // sloping deck is level for a fifth of each piece and then a step of up to 30 cm; and a ramp that goes round over itself has two heights at a
+  // point: the one under yMax. tools/riga/bridgecheck.py. The other cities' records were driven as it is without.)
+  function onDeck(d, x, z, yMax) {
+    if (WEDGED) return onWhole(d, x, z);
     const P = d.pts, W = d.ws;
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i], b = P[i + 1];
       const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
       let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2;
-      if (t < -0.2 || t > 1.2) continue;
+      const wedge = RIGA && l2 < 156 ? 2.5 / Math.sqrt(l2) : 0.2;        // (how far past a piece's end its corner on the outside of a bend goes: 2.5 m in Riga, whose pieces are of 2 to 12 m)
+      if (t < -wedge || t > 1 + wedge) continue;
+      if (RIGA && t > 1 && i < P.length - 2 && (x - b[0]) * (P[i + 2][0] - b[0]) + (z - b[1]) * (P[i + 2][1] - b[1]) >= 0) continue;
+      if (RIGA && t < 0 && i > 0 && (x - a[0]) * (a[0] - P[i - 1][0]) + (z - a[1]) * (a[1] - P[i - 1][1]) <= 0) continue;
       const l = Math.sqrt(l2), nx = -dz / l, nz = dx / l;
       const lat = (x - a[0]) * nx + (z - a[1]) * nz;
       const tc = t < 0 ? 0 : t > 1 ? 1 : t;
       const hw = W ? W[i] + (W[i + 1] - W[i]) * tc : d.hw;           // a deck can change width along its length
       if (lat < -hw || lat > hw) continue;
-      if ((t < 0 && i > 0) || (t > 1 && i < P.length - 2)) { if (t < -0.2 || t > 1.2) continue; }     // on the outside of a bend no segment has it squarely
+      if ((t < 0 && i > 0) || (t > 1 && i < P.length - 2)) { if (t < -wedge || t > 1 + wedge) continue; }     // on the outside of a bend no segment has it squarely
       else if (t < -0.15 || t > 1.15) continue;              // (a hand's breadth past the end: the next deck starts there)
       t = tc;
+      // (Riga: at a bend two pieces meet on the line that halves it, as they are drawn, or a wide sloping bridge had a step of 5 to 20 cm there on its inner side)
+      const K = d.mk;
+      if (K && (K[i] !== 0 || K[i + 1] !== 0)) {
+        const s = l - lat * (K[i] + K[i + 1]);
+        if (s > 0.2 * l) {
+          t = ((x - a[0]) * dx + (z - a[1]) * dz) / l;
+          t = (t - lat * K[i]) / s;
+          if (t > 1 && i < P.length - 2 && onNext(P, W, d.hw, i + 1, x, z)) continue;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+        }
+      }
       // heights run from the left edge to the right edge of the deck
       const m = a.length - 3, f = Math.min(m - 1e-6, ((hw - lat) / (2 * hw)) * m), j = 2 + Math.floor(f), u = f - Math.floor(f);
       const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u;
+      if (RIGA && ya + (yb - ya) * t >= yMax) continue;
       cand.y = ya + (yb - ya) * t; cand.lat = lat; cand.nx = nx; cand.nz = nz; cand.seg = i; cand.hw = hw;
       return true;
     }
@@ -961,8 +1000,8 @@ export async function loadWorldData(onProgress = () => {}) {
     for (let k = 0; k < over.length; k++) {
       const d = over[k];
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
-      if (!onDeck(d, x, z) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
-      if (low && d.kind === 1 && cand.y - t > 1.5) continue;
+      if (!onDeck(d, x, z, yMax) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
+      if (low && d.kind === 1 && cand.y - t > 1.5 && !(RIGA && d.wall)) continue;          // (Riga's highways on dams: no road under them, so their lines and lamps are up there)
       hit.y = cand.y; hit.lat = cand.lat; hit.nx = cand.nx; hit.nz = cand.nz; hit.seg = cand.seg; hit.hw = cand.hw; hit.deck = d;
       found = true;
     }
@@ -985,12 +1024,15 @@ export async function loadWorldData(onProgress = () => {}) {
   // (looked up by the square they stand in: Helsinki's meets, walls and rides have a thousand posts, and every question went over them all)
   const piers = [], piersOver = overSquares(piers, (p, o) => { const m = p[4] + 4; o[0] = p[0] - m; o[1] = p[1] - m; o[2] = p[0] + m; o[3] = p[1] + m; });
   for (const d of decks) {
-    for (const [px, pz] of d.pr || []) {
+    for (const [px, pz, n] of d.pr || []) {
       const P = d.pts;
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, P.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      piers.push([px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * 0.8, Math.min(P[k][2], P[k][P[k].length - 1]), PIER_HALF, 0]);
+      const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, half = (d.ws ? d.ws[k] : d.hw) * (RIGA && d.wall ? 1 : 0.8), top = Math.min(P[k][2], P[k][P[k].length - 1]);
+      if (!n) piers.push([px, pz, ux, uz, half, top, PIER_HALF, 0]);
+      // (n: a row of so many columns across, each met by itself: src/world/riga/bridgelook.js draws them)
+      else for (let j = 0; j < n; j++) { const o = n > 1 ? ((2 * j) / (n - 1) - 1) * (half - PIER_HALF) : 0; piers.push([px - uz * o, pz + ux * o, ux, uz, PIER_HALF, top, PIER_HALF, 0]); }
     }
   }
   function pierPush(x, z, y, r, out) {
@@ -1655,7 +1697,7 @@ export async function loadWorldData(onProgress = () => {}) {
   };
   sdfNear = (x, z) => world.sdfAt(x, z);
   // The retaining walls of ramps are solid for everything, above and below (the obstacle field is flat).
-  const wallBoxes = [];
+  const wallBoxes = [], wallLedges = [];
   for (const d of decks) {
     if (!d.wall || !d.rs) continue;
     const P = d.pts;
@@ -1664,10 +1706,23 @@ export async function loadWorldData(onProgress = () => {}) {
         if (!(d.rs[i] & d.rs[i + 1] & bit)) continue;
         const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
         const hw = (d.ws ? (d.ws[i] + d.ws[i + 1]) / 2 : d.hw) * sg;
-        wallBoxes.push({ x: (a[0] + b[0]) / 2 - (dz / l) * hw, z: (a[1] + b[1]) / 2 + (dx / l) * hw, yaw: Math.atan2(-dz, dx), hx: l / 2 + 0.15, hz: 0.2 });
+        const box = { x: (a[0] + b[0]) / 2 - (dz / l) * hw, z: (a[1] + b[1]) / 2 + (dx / l) * hw, yaw: Math.atan2(-dz, dx), hx: l / 2 + 0.15, hz: 0.2 };
+        // (Riga's ramps lie beside, over and under one another: a dam's wall stops who is beside the dam, not who drives on another deck over it)
+        if (RIGA) { box.yaw += bit === 1 ? Math.PI : 0; box.top = Math.min(...a.slice(2), ...b.slice(2)) - 0.5; wallLedges.push(box); } else wallBoxes.push(box);
       }
     }
   }
+  // (a street tunnel of Riga's, tools/riga/tubes.py: its walls inside, `tube` m to each side of its middle, for who is in it, and the parapets over its two mouths for who is on top)
+  for (const d of RIGA ? decks : []) {
+    if (!d.tube) continue;
+    const P = d.pts, e = P.length - 1, mid = 2 + ((P[0].length - 2) >> 1);
+    for (let i = 0; i < e; i++) {
+      const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      for (const sg of [1, -1]) wallLedges.push({ x: (a[0] + b[0]) / 2 - (dz / l) * (d.tube + 0.3) * sg, z: (a[1] + b[1]) / 2 + (dx / l) * (d.tube + 0.3) * sg, yaw: Math.atan2(-dz, dx) + (sg > 0 ? 0 : Math.PI), hx: l / 2 + 0.15, hz: 0.3, top: Math.min(a[mid], b[mid]) - 0.8 });
+      for (const [p, sg] of [...(i === 0 ? [[a, 1]] : []), ...(i === e - 1 ? [[b, -1]] : [])]) wallLedges.push({ x: p[0], z: p[1], yaw: Math.atan2(-dx * sg, -dz * sg), hx: Math.min(d.hw, d.tube + 3.2), hz: 0.15, low: p[mid] - 0.6, top: p[mid] + 0.85 });
+    }
+  }
   if (wallBoxes.length) world.addSolids(wallBoxes);
+  if (wallLedges.length) world.addLedges(wallLedges);
   return world;
 }

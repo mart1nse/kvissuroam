@@ -207,6 +207,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
           if (a !== e.lb.min.x || b !== e.lb.min.y || c0 !== e.lb.min.z || d0 !== e.lb.max.x || f0 !== e.lb.max.y || h0 !== e.lb.max.z) { e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
         }
       }
+      // (and one a frame whether it still hangs in the scene: a piece goes with the group it stands in, too, and was kept for good then)
+      if (list.length) { const i = frame % list.length, e = list[i]; let q = e.o; while (q.parent) q = q.parent; if (q === scene) e.off = 0; else if ((e.off = (e.off || 0) + 1) > 2) drop(i); }
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (!e.o.parent) { if (++e.gone > 120) drop(i); else { e.box.visible = false; e.out = false; } continue; }

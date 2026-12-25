@@ -162,7 +162,7 @@ const flatWorld = (h) => ({
   const dir = mkdtempSync(join(tmpdir(), 'lr-'));
   // (the work queue runs on the page's frames: here its jobs are run at once)
   writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
-  writeFileSync(join(dir, 'city.mjs'), "export const DATA = '', ATTACHED = '', TOWN_DATA = '';\n");
+  writeFileSync(join(dir, 'city.mjs'), "export const DATA = '', ATTACHED = '', TOWN_DATA = '', RIGA = false, TARTU = false, TOWN_GREEN = false;\n");
   writeWorld(root, dir);
   const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
   const world = await loadWorldData();

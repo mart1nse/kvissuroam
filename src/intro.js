@@ -96,6 +96,11 @@ const DRONE_SHOTS = {
     [7.4, 14, 74.9, 77.5, 2, 196],              // a hairpin with the light through the trees
     [141.8, 14, -126.4, 40.2, 2, -222.8],
   ],
+  riga: [
+    [7916.5, 14, -1115.7, 7835.4, 2, -1203.8],  // the Biķernieki circuit between its pines, the sun ahead (still)
+    [7731, 14, -1297, 7677.8, 2, -1402.5],      // round towards the start straight
+    [7567.8, 14, -1768.1, 7479.8, 2, -1849.7],  // the long straight out in the forest
+  ],
 };
 const DRIFT = 36, DRIFT_S = 80, SWAY = 9, SWAY_S = 47;
 export const droneShots = (city) => DRONE_SHOTS[city];

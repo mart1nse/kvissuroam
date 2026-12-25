@@ -8,7 +8,7 @@ import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, RIGA, BORN_NEW, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -870,7 +870,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             if (G_FINE && eK > 0.0) {
               float eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))), eL1 = max(0.0, eLod - 1.0);
               vec4 rB = textureLod(uRoad, suv, eLod), rN = textureLod(uRoad, suv, eL1);
-              float noKb = (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - gDeck) * (1.0 - stone);
+              ${RIGA ? `// (Riga: how green the road itself is there, not how much road: at the very edge half of the read is no road, and grass
+              // lay over the tarmac all along the kerbstones, round a paved island too)
+              float noKb = (1.0 - smoothstep(0.1, 0.26, mix(rB.g, rB.g / max(rB.r, 0.25), smoothstep(0.05, 0.3, rB.r)))) * (1.0 - gDeck) * (1.0 - stone);` : 'float noKb = (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - gDeck) * (1.0 - stone);'}
               // (the noises only where an edge is near: well inside a lawn or a road all they go into is nothing)
               float eM = 0.0;
               if (rB.b > 0.004 || (road > 0.0 && rB.r < 0.945)) {
@@ -926,7 +928,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // lying in one took its dark blue as its tone: "what are the blue parts in the street ... is it grass but due to
           // some shadow it has been represented as dark blue?", Martin, 22 Dec 2026. The game's own sun casts the shade, so
           // the photo's is taken out of the tone: never darker than lit tarmac's middle, never colder than a touch.)
-          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03 - 0.05 * own), cs = max(shade, 0.92 - 0.47 * own - 0.2 * even); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, 0.92 - 0.47 * own - 0.2 * even);\n          warm = max(warm, -0.03 - 0.05 * own);'}
+          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03 - 0.05 * own), cs = max(shade, 0.92 - 0.47 * own - 0.2 * even); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, ' + (RIGA ? '0.45 - 0.05 * own' : '0.92 - 0.47 * own - 0.2 * even') + ');\n          warm = max(warm, -0.03 - 0.05 * own);'}
           #endif
           vec3 tint = vec3(1.0 + warm, 1.0, 1.0 - warm);
           // (a tone with blue a little above zero marks newer, smoother tarmac laid by hand: finer grain,
@@ -1175,7 +1177,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               feE = feK * (1.0 - smoothstep(${TAPA ? '0.2, 0.29' : '0.045, 0.14'}, feG));
               feS = ${TAPA ? 'mix(1.0, 0.55, smoothstep(0.5, 1.1, (gPh.r - gPh.b) / feY))' : '1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY)'};${TAPA ? '        // (clay with stones in it, the pale banks all rubble)' : ''}
 ${TAPA ? '' : RIGA ? '              feLawn = feK * smoothstep(0.7, 0.8, feG); fWild = min(fWild, 1.0 - 0.95 * feLawn);      // (the verges beside Biķernieki\'s lap, mown to the walls\' foot: the wood\'s moss is duller)' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));'}
-              gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
+${RIGA ? '              if (feLawn > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.1, 0.9, 0.56), 0.42 * feLawn);      // (their green as quiet as the city\'s lawns: under Riga\'s light sky the photo\'s stood out like neon)\n' : ''}              gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
             }
           #endif
           vec4 gA = vec4(0.5), gB = vec4(0.5);
@@ -1194,6 +1196,7 @@ ${TAPA ? '' : RIGA ? '              feLawn = feK * smoothstep(0.7, 0.8, feG); fW
           float dirt = 1.0 - smoothstep(0.06, 0.12, tn.r);
           vec3 earth = vec3(0.2, 0.135, 0.03) * mix(0.86, 1.1, dB) * (0.76 + 0.48 * gGrain) * mix(1.0, gLit, k * 0.25);
           earth = mix(earth, vec3(0.12, 0.08, 0.018) * (0.9 + 0.2 * gGrain), rut * 0.75);
+          ${RIGA ? 'earth = mix(earth, vec3(0.262, 0.222, 0.138) * mix(0.84, 1.12, dB) * (0.72 + 0.5 * gGrain) * mix(1.0, gLit, k * 0.25) * (1.0 - 0.3 * rut), 0.9);        // (Riga lies on sand: a dull grey brown, under its bridges and on its trodden paths)' : ''}
           ${PRN_PREVIEW ? `earth = mix(earth, vec3(0.315, 0.262, 0.125) * mix(0.84, 1.12, dB) * (0.72 + 0.5 * gGrain) * mix(1.0, gLit, k * 0.25) * (1.0 - 0.3 * rut), 0.85);        // (Pärnu's paths lie on sand: trodden, paler and greyer than Tartu's soil)
           earth = mix(earth, vec3(0.45, 0.375, 0.235) * (0.8 + 0.4 * gGrain) * (1.0 - 0.2 * rut), 0.9 * gSand);        // (a path over the beach: trodden sand)` : ''}
           #ifdef RICH_SHEEN
@@ -1300,7 +1303,9 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
               vec2 duv = (vWxz - uDriveRect.xy) * uDriveRect.zw;
               if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
                 vec2 dv = texture2D(uDrive, duv).rg;
-                if (dv.r > mb) { fWild = dv.g; mb = dv.r; }
+                if (dv.r > mb) { fWild = dv.g; mb = dv.r; }${RIGA ? `
+                // (Riga: the picture is of what grows in the whole city, and its blue is where a wood stands, its floor laid there: tools/riga/green.py)
+                wm.r = max(wm.r, texture2D(uDrive, duv).b);` : ''}
               }
             }
             #endif
@@ -1636,7 +1641,10 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
               float gEd = min(min(gSc.x, 1.0 - gSc.x), min(gSc.y, 1.0 - gSc.y));
               float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.03, 0.22, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
               float gFl = gSun * gK, gSh = (1.0 - gSun) * gK;
-              reflectedLight.directDiffuse *= (1.0 + 0.9 * gFl) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, gFl));
+${RIGA ? `              // (Riga: a fleck on a lawn is lit grass, green gold; three times the sun drew it as pale as sand)
+              gFl = mix(gFl, min(gFl, 1.0), finLawn);
+              reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.8, 1.0, 0.55), finLawn * min(1.0, gFl));
+` : ''}              reflectedLight.directDiffuse *= (1.0 + 0.9 * gFl) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, gFl));
               reflectedLight.indirectDiffuse *= 1.0 - 0.32 * gSh;
             }
           }

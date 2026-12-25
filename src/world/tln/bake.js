@@ -19,7 +19,7 @@ import { cardOnlyAttrs } from '../cardonly.js';
 import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
-import { DATA } from '../../city.js';
+import { DATA, RIGA } from '../../city.js';
 import { fogBlack } from '../../fogblack.js';
 import { multiplyMaterial } from './multiply.js';
 
@@ -38,6 +38,10 @@ export function askBake(name) {
   }).then((b) => { got.buf = b; }, (e) => { got.buf = null; console.warn(`${name}: its models could not be loaded (${e.message})`); });
   return got;
 }
+
+// a file asked for ahead that nobody has taken by now (the car turned away before the place): let go, asked for again when it is wanted
+// (true: gone; false: still on its way)
+export function dropBake(name) { if (asked.has(name) && asked.get(name).buf === undefined) return false; asked.delete(name); return true; }
 
 // (how long a place waits for its file, in ms: a slow line or a page busy with its start took over the 15 s this was, and the
 // place then stood without its stones' pictures, or not at all. A file that cannot be had says so at once.)
@@ -118,7 +122,7 @@ export function bakeMat(part, kind = '') {
   // (coated glass that mirrors the sky and the street, src/world/curtain.js: 'curtain novira', the rooms' picture behind it)
   else if (part.startsWith('curtain ')) m = curtain(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'panes'), part.slice(8));
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
-  else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
+  else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), RIGA && part === 'plaster' ? 'render' : part);      // (Riga's plaster clean: src/world/tartu/houses.js, RIGA_CLEAN)
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);
   return m;

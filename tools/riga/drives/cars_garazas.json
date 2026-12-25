@@ -1,0 +1,8 @@
+[
+["in from the cooperative's street and through the lane", 3516.9, 2763.2, 3469.9, 2806.6, {"over": 1}],
+["out towards the river's side", 3469.9, 2806.6, 3516.9, 2763.2, {"over": 1}],
+["into the garage that stands empty", 3504.6, 2771.9, 3511.9, 2779.8, {"over": 1}],
+["the empty garage's back wall stops it", 3504.6, 2771.9, 3516.5, 2784.8, {"stop": 13}],
+["a shut gate stops it", 3475.0, 2798.7, 3482.4, 2806.7, {"stop": 7}],
+["the notice board stops it", 3510.5, 2767.2, 3515.3, 2772.3, {"stop": 7}]
+]

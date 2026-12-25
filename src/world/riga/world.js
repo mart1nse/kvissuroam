@@ -1,14 +1,43 @@
 // Riga, behind ?riga=1 (Martin, 24 Dec 2026: "lets broaden the map. Lets build Riga! New country and new city"). The map is
 // public/data/riga/, baked by tools/riga: x = E - 506000, z = 312000 - N, y = H (EPSG:3059, LAS-2000.5). Here is what the whole
 // city's pages need before the first square is in; each place has a file of its own beside this one.
+import { jobs } from '../../jobs.js';
+import { grassTex } from '../streetkit.js';
+import { marksWorld } from './marks.js';
+import { quaysWorld } from '../hel/quays.js';
+import { riverWorld } from './river.js';
 import { bikWorld } from './bikernieki.js';
 
 export function rigaWorld(world) {
-  bikWorld(world);                                   // (the circuit in the forest: bikernieki.js)
+  marksWorld(world);                 // (what a car meets at the landmarks made in Blender)
+  quaysWorld(world);                 // (the embankments' paving out to their edge)
+  riverWorld(world);                 // (their parapet and steps down to the water)
+  bikWorld(world);                   // (the circuit in the forest: bikernieki.js)
+  // the lawns' picture, 0.1 s of painting in one go: behind the loading bar, not when the first sight with a bed or a lawn comes near
+  jobs.add(function* () { yield 'frame'; grassTex(); }, 'the lawns\' picture');
 }
 
 // the big map's stars, and where a tap on one puts the car
-const PLACES = [];
+// The five points of interest and the places where car people meet (their pictures: node tools/spot-shots.mjs <id,id> city=riga), each on ground a car stands on, facing its sight.
+const PLACES = [
+  { id: 'melngalvji', name: 'House of the Blackheads', sub: 'Town Hall Square · St Peter\'s behind', x: 472, z: 450, to: [497.5, 488] },
+  { id: 'brivibas', name: 'Freedom Monument', sub: 'Milda with her three stars · Bastejkalns, the Opera', x: 868, z: 40, to: [893, 8] },
+  { id: 'tirgus', name: 'Central Market', sub: 'The five zeppelin halls', x: 886, z: 796, to: [952, 852] },
+  { id: 'gaisma', name: 'National Library', sub: 'The Castle of Light by the Daugava', x: -134, z: 1043, to: [-139, 1172] },
+  { id: 'alberta', name: 'Alberta iela', sub: 'The street of Art Nouveau', x: 745, z: -798.8, to: [694.8, -821.7] },
+  // where car people meet (tools/riga/blender/cars_*.py; Martin, 24 Dec 2026: "Oh and car underground culture hotspots too")
+  { id: 'sezona', name: 'Sezona atklāta', sub: 'The season\'s opening · show, bikes, drift course', x: 2838.9, z: 1915.9, to: [2765, 1882] },
+  { id: 'nakts', name: 'Nakts tikšanās', sub: 'Night meet with a TOP 50, Latgales iela', x: 4747.1, z: 2978.1, to: [4787, 3033] },
+  { id: 'dumi', name: 'Dūmi un gumija', sub: 'Smoke and rubber where the bus turns, Lucavsala', x: 1112.2, z: 2772.5, to: [1090, 2747] },
+  { id: 'patilte', name: 'Patilte', sub: 'Night meet under Salu bridge', x: 1055.6, z: 2331.5, to: [1082, 2355.8] },
+  { id: 'garazas', name: 'Garāžas', sub: 'The garage lane, doors open, Krasta iela', x: 3516.9, z: 2763.2, to: [3470, 2806.6] },
+  { id: 'salidojums', name: 'Pavasara salidojums', sub: 'Japanese cars\' spring meet by the big arena', x: 1425.2, z: -1907.9, to: [1420.6, -1918.5] },
+  { id: 'autosovs', name: 'Auto šovs, Ķīpsala', sub: 'Motor show and stunt field', x: -1123, z: -383, to: [-1122.9, -403] },
+  { id: 'retro', name: 'Retro parāde', sub: 'Old cars in the Motor Museum\'s court', x: 7936, z: -2126, to: [7922.5, -2118.5] },
+  { id: 'motosezona', name: 'Motosezona', sub: 'The motorcycles\' spring, on the embankment', x: 172.8, z: 281.5, to: [186.7, 273.5] },
+  { id: 'businu', name: 'Busiņu pagalms', sub: 'Riga\'s own minibuses, off Duntes iela', x: 1996.6, z: -4150.6, to: [1978.7, -4166] },
+  { id: 'kongresu', name: 'Kongresu nams', sub: 'Seven old cars on the square', x: 541.6, z: -404.9, to: [545.5, -392] },
+];
 export function rigaSpots({ lap }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
   const list = [...(lap ? [{ id: 'bikernieki', name: 'Biķernieki', sub: 'the forest circuit · on the start straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : []), ...PLACES];

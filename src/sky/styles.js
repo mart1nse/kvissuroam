@@ -144,6 +144,18 @@ export const STYLES = [
     great: [0, 0, 0, 0, 0.6, 1, 0.75, 0.45],
     fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.42, 1], fxD: [0, 0, 1], hazeA: [0.355, 0.49, 0.585], hazeS: [0.51, 0.622, 0.725], warm: [0.432, 0.565, 0.66], rose: [0.70, 0.98, 1.05],
     sun: [0.66, 0.80, 1.0], sunK: 1.05, hemi: [0.59, 0.743, 0.876], ground: [0.24, 0.32, 0.40], hemiK: 1.5, air: [0.20, 0.36, 0.72] },
+  // a cassette's cover left in the sun: periwinkle over lilac over rose and peach, all of it light, the clouds cream with aqua in their shade. Riga's
+  // (Martin, 24 Dec 2026: "a bit of an artsy vaporwave look ... some hazyenss, fogginess, but not too drastic. Not too dark. Still keep realism")
+  { name: 'ROSE',
+    zen: [0.27, 0.42, 0.74], midA: [0.49, 0.55, 0.84], midS: [0.66, 0.60, 0.84], lowA: [0.78, 0.66, 0.87], lowS: [1.0, 0.74, 0.71],
+    horA: [0.91, 0.69, 0.80], horS: [1.0, 0.82, 0.65], glow: [1.0, 0.60, 0.42],
+    ciA: [0.97, 0.88, 0.95], ciS: [1.0, 0.91, 0.84], ciG: [0.28, 0.18, 0.12],
+    acSun: [2.9, 2.05, 1.65], acA: [0.60, 0.66, 0.92], acS: [1.0, 0.72, 0.72], acB: [0.06, 0.055, 0.085],
+    discL: [1.0, 0.50, 0.52], discH: [1.0, 0.94, 0.70], halo: [1.0, 0.60, 0.50], under: [0.44, 0.36, 0.50],
+    cSun: [3.3, 2.28, 1.80], cOver: [0.46, 0.62, 0.94], cSide: [0.54, 0.42, 0.56], cBase: [0.060, 0.056, 0.086],
+    great: [0, 0, 0, 0, 0, 0.8, 0.35, 0.7],
+    fxB: [0.7, 0.35, 0], hazeA: [0.79, 0.70, 0.86], hazeS: [0.99, 0.80, 0.70], warm: [0.96, 0.74, 0.62], rose: [0.97, 0.74, 0.90],
+    sun: [1.0, 0.87, 0.77], sunK: 1.12, hemi: [0.89, 0.88, 1.0], ground: [0.65, 0.57, 0.63], hemiK: 1.55, air: [1.0, 0.96, 1.0] },
 ];
 
 // what the programs read (a typed list: three.js hands it to the card as it stands, and every material shares the one)

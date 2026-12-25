@@ -8,14 +8,16 @@
 // A car meets the masts, the poles and the bridges' piers, and is carried by the railway's own bridges (one drivable shape for all of them,
 // looked up by squares); tracks are for the eye, and flat where they lie in a street.
 import * as THREE from 'three';
+import { CITY, DATA, RIGA } from '../../city.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { bakeMat } from '../tln/bake.js';
 import { cardOnly } from '../cardonly.js';
+import { thinFade } from '../thinfade.js';
 import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, ZINC_DARK } from '../railkit.js';
 
 const CELL = 160, HEAD = 0.17;                                    // (a rail's top over the railway's ground)
-const GAUGE = 0.76, HALF = 1.8, SMALL = 0.5, SHALF = 1.35;         // (a rail's middle and a strip's edge from the track's middle: the railway's, the trams')
+const GAUGE = 0.76, HALF = 1.8, SMALL = RIGA ? 0.76 : 0.5, SHALF = RIGA ? 1.62 : 1.35;         // (a rail's middle and a strip's edge from the track's middle: the railway's, the trams'; Riga's trams run on the railway's gauge)
 const WIRE = 5.6, HUNG = 7.05;
 const MAIN = 1, YARD = 2, ASPHALT = 4, BALLAST = 8, DECK = 16;
 const SLAB = lin(0xb9b1ab), SLAB_DARK = lin(0x9a928e), RAILING = lin(0x6f7c80), POLE = lin(0x8d9894), POLE_FOOT = lin(0x7a8380), WORN = lin(0xc6c3c4);
@@ -24,7 +26,7 @@ const LIFT = 0.018;                                                // (a tram's 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 200 : 330, FAR = NEAR + 120;
   let R = null, asked = false, bed = null, street = null, _bed = null, _street = null, _wire = null;
-  const cells = squares(scene, world, 'helsinki rails', { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
+  const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], lamps: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
 
   // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
   function track(t) {
@@ -51,7 +53,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   const many = function* (list, f) { for (let i = 0; i < list.length; i++) { f(list[i]); if ((i & 31) === 31 && jobs.late()) yield; } };
   function* load() {
     let d;
-    fetch(`${import.meta.env.BASE_URL}data/hel/rails.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
+    fetch(`${DATA}rails.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
     while (d === undefined) yield 'wait';
     if (!d) return;
     const tracks = [];
@@ -67,15 +69,22 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     // (a length of wire: its two ends, 1 the railway's, with the one it hangs from)
     // (a tram's that ends in a tunnel's mouth hangs under its ceiling there)
     const hung = (x, z, y, big) => { const f = big ? undefined : world.tramTunnel?.(x, z); return f === undefined ? y : f + 3.8; };
-    const wire = (big) => ([x, z, y, a, b, h]) => cell((x + a / 2) / 10, (z + b / 2) / 10).wire.push([x / 10, hung(x / 10, z / 10, y / 100, big), z / 10, (x + a) / 10, hung((x + a) / 10, (z + b) / 10, (y + h) / 100, big), (z + b) / 10, big]);
+    const wire = (big) => ([x, z, y, a, b, h, ...low]) => cell((x + a / 2) / 10, (z + b / 2) / 10).wire.push([x / 10, hung(x / 10, z / 10, y / 100, big), z / 10, (x + a) / 10, hung((x + a) / 10, (z + b) / 10, (y + h) / 100, big), (z + b) / 10, big, ...low]);
     yield* many(d.c, wire(1));
     yield* many(d.s, wire(0));
+    if (d.u) yield* many(d.u, wire(2));                // (Riga's trolleybuses: two of them, 0.6 m apart)
     yield* many(d.h, (h) => cell((h[0] + h[3]) / 20, (h[1] + h[4]) / 20).across.push([h[0] / 10, h[2] / 100, h[1] / 10, h[3] / 10, h[5] / 100, h[4] / 10]));
     yield* many(d.p, (p) => cell(p[0] / 10, p[1] / 10).poles.push([p[0] / 10, p[1] / 10, p[2] / 100, p[3], (p[4] || 0) / 1000, (p[5] || 0) / 10]));
+    if (RIGA) {                                        // (its lamps on wires from house to house, furniture.py's: x, z, the street's way, half the wire's length)
+      d = undefined;
+      fetch(`${DATA}wires.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
+      while (d === undefined) yield 'wait';
+      if (d) yield* many(d.l, (l) => cell(l[0] / 10, l[1] / 10).lamps.push(l));
+    }
     d = null;
     bed = yield* bedPicture(phone ? 256 : 512);
     street = yield* streetPicture(phone ? 256 : 512);
-    world.addSlab({ x0: -8800, x1: 10600, z0: -13000, z1: 13400, at: onDeck });
+    world.addSlab({ x0: RIGA ? -11200 : -8800, x1: RIGA ? 14100 : 10600, z0: -13000, z1: 13400, at: onDeck });
     R = tracks; cells.again();
   }
 
@@ -124,17 +133,18 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
 
   function* build(c) {
     const group = still(new THREE.Group());
-    group.name = 'helsinki rails';
+    group.name = `${CITY} rails`;
     const B = strip(), S = strip(), iron = strip(), steel = strip(), poles = strip(), deck = strip(), wire = [];
     for (const r of c.runs) { if (r.T.kind < ASPHALT || r.T.kind === BALLAST) lay(r, B, iron); else flush(r, S, steel); if (jobs.late()) yield; }
     for (const m of c.masts) { support(m, poles); if (jobs.late()) yield; }
     for (const p of c.poles) { pole(p, poles, wire); if (jobs.late()) yield; }
     for (const D of c.decks) { bridge(D, deck); if (jobs.late()) yield; }
-    for (const w of c.wire) { if (w[6]) hang(w, wire); else sagging(w, 0.12, 3, wire); }
+    for (const w of c.wire) { if (w[6] === 1) hang(w, wire); else if (w[6]) twin(w, wire); else sagging(w, 0.12, 3, wire); }
     for (const w of c.across) sagging(w, 0.35, 4, wire);
+    for (const l of c.lamps) lampWire(l, wire);
     yield;
     const { x0, z0 } = c;
-    const put = (m, within) => { m.position.set(x0, 0, z0); m.userData.within = within; m.userData.ahead = true; m.name = 'helsinki rails'; group.add(m); };
+    const put = (m, within) => { m.position.set(x0, 0, z0); m.userData.within = within; m.userData.ahead = true; m.name = `${CITY} rails`; group.add(m); };
     const solid = (T, mat, within, cast, uv = false) => {
       if (!T.i.length) return;
       const m = new THREE.Mesh(shape(T, x0, z0, uv), mat);
@@ -175,7 +185,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true; }
     return _street;
   }
-  function wireMat() { if (!_wire) { _wire = new THREE.LineBasicMaterial({ color: 0x4c4a58, transparent: true, opacity: 0.7 }); _wire.userData.shared = true; } return _wire; }
+  function wireMat() { if (!_wire) { _wire = new THREE.LineBasicMaterial({ color: 0x4c4a58, transparent: true, opacity: 0.7 }); if (RIGA) thinFade(_wire); _wire.userData.shared = true; } return _wire; }
 
   // how high what a track lies on is at a point beside it: its own bridge, a street's bridge, or the ground
   // (a tram's track ends some way inside Eliel Saarisen tie's tunnel, on its floor, where the tunnel's own rails go on)
@@ -184,7 +194,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   // a length of the railway: its bed (the picture's left half a main line's, its right half a yard's) and its two rails; the trams' on ballast are the
   // same, narrower: their sleepers are as much shorter as their gauge is
   function lay({ T, a, b }, B, iron) {
-    const k = T.kind === BALLAST ? SMALL / GAUGE : 1, gauge = GAUGE * k, u0 = T.kind === YARD ? 0.504 : 0.004, uw = 0.492;
+    const k = T.kind === BALLAST && !RIGA ? SMALL / GAUGE : 1, gauge = GAUGE * k, u0 = T.kind === YARD ? 0.504 : 0.004, uw = 0.492;
     const n = Math.max(1, Math.round((b - a) / STEP));
     let i = 0, had = null;
     for (let e = 0; e <= n; e++) {
@@ -302,8 +312,19 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     let a = [x0, y0, z0];
     for (let i = 1; i <= n; i++) { const f = i / n, b = [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - sag * 4 * f * (1 - f), z0 + (z1 - z0) * f]; out.push(...a, ...b); a = b; }
   }
+  // (a lamp's: from one wall down to it and up to the other)
+  function lampWire([x, z, way, half], out) {
+    const a = way * Math.PI / 180, X = x / 10, Z = z / 10, dx = Math.cos(a) * half / 10, dz = Math.sin(a) * half / 10, y = world.heightAt(X, Z);
+    for (const s of [-1, 1]) sagging([X + s * dx, y + 8.35, Z + s * dz, X, y + 7.48, Z], 0.12, 2, out);
+  }
+  function twin([x0, y0, z0, x1, y1, z1], out) {
+    const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2) || 1, nx = -(z1 - z0) / L * 0.3, nz = (x1 - x0) / L * 0.3;
+    for (const o of [-1, 1]) sagging([x0 + o * nx, y0, z0 + o * nz, x1 + o * nx, y1, z1 + o * nz], 0.12, 2, out);
+  }
   // the railway's: the one over the rails, the one it hangs from, five thin ones between them
-  function hang([x0, a, z0, x1, b, z1], out) {
+  // (under one of Riga's low bridges a short length of them, which says itself how high each hangs over the rail at its two ends, in cm: both, then both)
+  function hang([x0, a, z0, x1, b, z1, , u0, u1, w0, w1], out) {
+    if (u0 !== undefined) { const e = a + HEAD, f = b + HEAD; out.push(x0, e + w0 / 100, z0, x1, f + w1 / 100, z1, x0, e + u0 / 100, z0, x1, f + u1 / 100, z1, x0, e + u0 / 100, z0, x0, e + w0 / 100, z0); return; }
     const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2), sag = Math.min(1.15, L * L / 3000), q = (f, y) => [x0 + (x1 - x0) * f, a + (b - a) * f + HEAD + y, z0 + (z1 - z0) * f], up = (f) => HUNG - sag * 4 * f * (1 - f);
     out.push(...q(0, WIRE), ...q(1, WIRE));
     for (let i = 0; i < 6; i++) out.push(...q(i / 6, up(i / 6)), ...q((i + 1) / 6, up((i + 1) / 6)));
@@ -313,7 +334,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   return {
     update(car) {
       if (!car) return;
-      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, 'helsinki rails'); }
+      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, `${CITY} rails`); }
       if (R) cells.update(car);
     },
     info: () => ({ ...cells.info(), tracks: R && R.length }),
@@ -359,7 +380,7 @@ function* streetPicture(N) {
         al = Math.min(1, Math.max(0, (SHALF - 0.02 - 0.16 * mid - ax) / 0.07));
         const strip_ = Math.min(1, Math.max(0, (0.135 - Math.abs(rail)) / 0.02)); r += (92 - r) * strip_ * 0.85; gr += (88 - gr) * strip_ * 0.85; b += (90 - b) * strip_ * 0.85;      // (the rubber beside the rails)
       } else {
-        const k = 0.94 + 0.09 * big + 0.07 * (mid - 0.5) + 0.05 * (t - 0.5), seam = Math.min(1, Math.min(y, 4.8 - y) / 0.012) * Math.min(1, Math.abs(ax - 1.14) / 0.01); r = 178 * k; gr = 172 * k; b = 170 * k;
+        const k = 0.94 + 0.09 * big + 0.07 * (mid - 0.5) + 0.05 * (t - 0.5), seam = Math.min(1, Math.min(y, 4.8 - y) / 0.012) * Math.min(1, Math.abs(ax - SHALF + 0.21) / 0.01); r = 178 * k; gr = 172 * k; b = 170 * k;
         r *= 0.72 + 0.28 * seam; gr *= 0.72 + 0.28 * seam; b *= 0.72 + 0.28 * seam;
         al = Math.min(1, Math.max(0, (SHALF - 0.04 - ax) / 0.03));
       }
@@ -376,7 +397,7 @@ function* streetPicture(N) {
   yield;
   g.putImageData(im, 0, 0);
   const t = new THREE.CanvasTexture(cv);
-  t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.name = 'helsinki tram tracks';
+  t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.name = `${CITY} tram tracks`;
   yield 'frame';
   jobs.upload(t);
   yield;

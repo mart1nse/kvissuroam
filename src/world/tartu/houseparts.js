@@ -12,7 +12,8 @@ import { KIND, LOOK, EDGE, PLATE, FRAMED, CANOPY, RAIL, WINDOWLESS, SPARSE, FIRE
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
-import { NEW_PREVIEW, TARTU } from '../../city.js';
+import { NEW_PREVIEW, RIGA, TARTU } from '../../city.js';
+import { PIECE } from '../riga/dress.js';
 import { bareTo } from './bare.js';
 import TRACK from '../../race/track.json';
 import STAGE from '../../race/raadi.json';
@@ -33,6 +34,8 @@ const UNITS = [
 ];
 const U = Object.fromEntries(UNITS.map(([n], k) => [n, k]));
 const PIPE = [0x8d9195, 0x8d9195, 0x7a5f52, 0xd9d6cd, 0x5f6f62];
+// (the balconies' sheets on Riga's panel estates, a colour a house: ochre, blue-grey, brick red, sand, grey, as at Imanta, Purvciems and Mezciems)
+const ESTATE = [0xd9b45e, 0xccc9c2, 0x8fa9bb, 0xe0cf9c, 0xb9755c, 0xccc9c2, 0xa9b89a, 0xd7c7b0];
 const CLOTH = [0xb06a72, 0x6c7fa0, 0x7f9a82, 0xb58b5a, 0x8a6f96];
 const BOARD = [0x6f4b57, 0x44546f, 0x4f6a58, 0x8a5c3e, 0x5b4a72, 0x3d3f47];
 const frac = (v) => v - Math.floor(v);
@@ -121,8 +124,8 @@ function partsOf(world, s, D, rows, row0, H, out) {
     }
   }
   for (const w of W) {
-    if (fun || w.bare || w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2) continue;
-    const nx = -w.uz, nz = w.ux, yaw = Math.atan2(nx, nz), sh = w.top / w.nf, kind = w.style & 3, face = (w.style & FRONT) !== 0;
+    if (fun || w.bare || w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2 || RIGA && (w.style & PIECE) === PIECE) continue;
+    const nx = -w.uz, nz = w.ux, yaw = Math.atan2(nx, nz), sh = w.top / w.nf, kind = w.style & 3, face = (w.style & FRONT) !== 0, own = RIGA && classic && face;      // (own: what a Riga tenement wears is src/world/riga/tenements.js's)
     const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, 0, sx, sy, sz, col, solid);
     // ---- mouldings along the wall (none where a place has painted the front by hand: the paint has its own, and
     // src/world/relief.js gives them depth)
@@ -131,14 +134,14 @@ function partsOf(world, s, D, rows, row0, H, out) {
       if (old) for (let j = 1; j < w.nf; j++) at(u, j * sh - 0.04, 'belt', l, 1, 1, trim);
       else {
         if (w.nf > 1) at(u, sh - 0.19, 'string', l, 1, 1, trim);
-        if (w.level) at(u, w.top - 0.02, 'cornice', l, Math.min(1, w.top / 6), 1, trim);
+        if (w.level && !own) at(u, w.top - 0.02, 'cornice', l, Math.min(1, w.top / 6), 1, trim);
       }
     }
     const n = w.nc, bare = (u) => !frontAt(w.ax + w.ux * u, w.az + w.uz * u, nx, nz);
     if (!n || kind === WINDOWLESS || w.L <= 2 * EDGE) continue;
     const cw = (w.L - 2 * EDGE) / n;
     // an old town balcony over the street, on some houses, where no door stands under it
-    const bal = classic && face && w.nf > 1 && n >= 3 && sh > 3.3 && s7 > 0.66 && w.L > 7 && w.door !== n >> 1 && !(w.style & SHOP) ? n >> 1 : -1;
+    const bal = classic && face && !own && w.nf > 1 && n >= 3 && sh > 3.3 && s7 > 0.66 && w.L > 7 && w.door !== n >> 1 && !(w.style & SHOP) ? n >> 1 : -1;
     if (bal >= 0 && bare(EDGE + (bal + 0.5) * cw)) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
     let signed = false;
     for (let i = 0; i < n; i++) {
@@ -156,7 +159,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
         else if (old) {
           if (s5 < 0.34 && x > 1.2 && x < w.L - 1.2) at(x, head + 0.12, 'tinroof', 1, 1, 1, trim); else at(x, 0, 'doorcase', dw / 0.7, head / 2.65, 1, trim);
         } else if (classic) {
-          at(x, 0, 'portal', dw / 0.7, head / 2.9, 1, trim);
+          if (!own || w.nf < 3) at(x, 0, 'portal', dw / 0.7, head / 2.9, 1, trim);
           if (s3 > 0.45) { const u = x + (i < n / 2 ? 1 : -1) * (dw + 0.55); if (u > 0.3 && u < w.L - 0.3) at(u, 2.35, 'lantern', 1, 1, 1, -1); }
         } else if (rec !== KIND.modern && rec !== KIND.office && rec !== KIND.modernwood) at(x, head + 0.05, s3 > 0.5 || flats ? 'glassroof' : 'tinroof', flats ? 1.15 : 1, 1, 1, 0xcfc9bd);
         continue;
@@ -173,11 +176,14 @@ function partsOf(world, s, D, rows, row0, H, out) {
       for (let j = shop ? 1 : 0; j < w.nf; j++) {
         const y = j * sh + LOOK.sill[rec];
         if (old) at(x, y, s3 > 0.6 ? 'casingGable' : 'casing', ow / 1.02, hh / 1.62, 1, trim);
-        else if ((classic && face) || rec === KIND.redbrick) {
+        else if ((classic && face && !own) || rec === KIND.redbrick) {
           at(x, y, 'surround', ow / 1.12, hh / 1.95, 1, classic ? trim : rgb(0, 0.86));
           if (classic && (j === 1 || w.nf === 1) && s7 > 0.3 && i !== bal) at(x, y + hh + 0.17, s5 > 0.55 ? 'pediment' : 'hood', ow / 1.12, 1, 1, trim);
         }
-        if ((rec === KIND.element || rec === KIND.silicate) && j > 0 && w.nf > 2 && w.door === 255 && n > 3 && w.L > 14 && (i + (sd & 1)) % 2 === 0) at(x, j * sh, 'balcSolid', (cw - 0.24) / 3, sh / 2.8, 1, rec === KIND.element ? 0xccc9c2 : base);
+        if ((rec === KIND.element || rec === KIND.silicate) && j > 0 && w.nf > 2 && w.door === 255 && n > 3 && w.L > 14 && (i + (sd & 1)) % 2 === 0) at(x, j * sh, 'balcSolid', (cw - 0.24) / 3, sh / 2.8, 1, rec === KIND.element ? (RIGA ? ESTATE[sd % ESTATE.length] : 0xccc9c2) : base);
+        else if (RIGA && rec === KIND.element && j > 0 && w.nf > 4 && w.door !== 255 && n > 6 && i !== w.door && !further(i, w.door, n, w.style, rec, cw) && (i + (sd & 3)) % 5 === 2) at(x, j * sh, 'balcSolid', (cw - 0.24) / 3, sh / 2.8, 1, ESTATE[sd % ESTATE.length]);
+        // (the stepped towers of the 1980s, series 602 and 119: a stack on every step of the front)
+        else if (RIGA && rec === KIND.element && j > 0 && w.nf > 6 && (w.door === 255 ? n > 1 && w.L > 4.5 && w.L < 10.5 && i === (sd & 1 ? 0 : n - 1) : n > 3 && n < 7 && i === (w.door > n / 2 ? 0 : n - 1))) at(x, j * sh, 'balcSolid', Math.min(1.1, (cw - 0.24) / 3), sh / 2.8, 1, ESTATE[sd % ESTATE.length]);
         else if (rec === KIND.block && j > 0 && w.nf > 2 && w.door !== 255 && n > 4 && i !== w.door && (i === 1 || i === n - 2)) at(x, j * sh, 'balcRail', Math.min(1, (cw - 0.2) / 3), 1, 1, base);
       }
     }
@@ -237,6 +243,28 @@ function partsOf(world, s, D, rows, row0, H, out) {
 }
 
 // ------------------------------------------------------------------ what the game asks for
+// a square's houses, each with where its walls, eaves, chimneys and plates begin; null while it cannot say yet (Riga's fronts ask it too)
+export function squareHouses(houses, s) {
+  const key = `${s.sx}_${s.sz}`, f = houses.has(key) ? houses.ask(key) : null;
+  if (!f) return { l: [] };
+  if (!f.done || (f.D && !f.own)) return null;
+  const D = f.D, l = [];
+  if (!D) return { l };
+  // the walls, eaves and chimneys of a house stand together in the file
+  const first = (n, of) => { const a = new Int32Array(D.houses + 1).fill(-1); for (let i = n - 1; i >= 0; i--) a[of(i)] = i; a[D.houses] = n; for (let h = D.houses - 1; h >= 0; h--) if (a[h] < 0) a[h] = a[h + 1]; return a; };
+  const fw = first(D.walls, (i) => D.w16[i * 7 + 5]), fe = first(D.eaves, (i) => D.e16[i * 13]), fc = first(D.chims, (i) => D.c16[i * 8]), fq = first(D.plates, (i) => D.w16[D.p16[i * 5 + 4] * 7 + 5]);
+  const pt = new Int32Array(D.walls + 1);
+  for (let w = 0; w < D.walls; w++) pt[w + 1] = pt[w] + D.w8[w * 5 + 4];
+  for (let h = 0; h < D.houses; h++) {
+    if (f.own[h] || fw[h] === fw[h + 1]) continue;
+    const x = s.x0 + D.h16[h * 4 + 2] * 0.05, z = s.z0 + D.h16[h * 4 + 3] * 0.05;
+    let r = 0;
+    for (let w = fw[h]; w < fw[h + 1]; w++) r = Math.max(r, Math.hypot(s.x0 + MID + D.w16[w * 7] / SC - x, s.z0 + MID + D.w16[w * 7 + 1] / SC - z));
+    l.push({ x, z, r, h, w0: fw[h], w1: fw[h + 1], p0: pt[fw[h]], e0: fe[h], e1: fe[h + 1], c0: fc[h], c1: fc[h + 1], q0: fq[h], q1: fq[h + 1] });
+  }
+  return { l, D, row0: houses.first[key] };
+}
+
 // houses: what houses.js's builder keeps of the squares (`houses` of createTartuHouses)
 export function createTartuParts(scene, world, houses, { phone = false, shadows = true, send = null } = {}) {
   // a front painted by hand: the frames and hoods of its painted windows (src/world/relief.js)
@@ -251,26 +279,7 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
     if (I) for (const f of kitFronts) if (f.x >= s.x0 && f.x < s.x0 + size && f.z >= s.z0 && f.z < s.z0 + size) I.l.push({ x: f.x, z: f.z, r: f.r, front: f });
     return I;
   }
-  function own(s) {
-    const key = `${s.sx}_${s.sz}`, f = houses.has(key) ? houses.ask(key) : null;
-    if (!f) return { l: [] };
-    if (!f.done || (f.D && !f.own)) return null;
-    const D = f.D, l = [];
-    if (!D) return { l };
-    // the walls, eaves and chimneys of a house stand together in the file
-    const first = (n, of) => { const a = new Int32Array(D.houses + 1).fill(-1); for (let i = n - 1; i >= 0; i--) a[of(i)] = i; a[D.houses] = n; for (let h = D.houses - 1; h >= 0; h--) if (a[h] < 0) a[h] = a[h + 1]; return a; };
-    const fw = first(D.walls, (i) => D.w16[i * 7 + 5]), fe = first(D.eaves, (i) => D.e16[i * 13]), fc = first(D.chims, (i) => D.c16[i * 8]), fq = first(D.plates, (i) => D.w16[D.p16[i * 5 + 4] * 7 + 5]);
-    const pt = new Int32Array(D.walls + 1);
-    for (let w = 0; w < D.walls; w++) pt[w + 1] = pt[w] + D.w8[w * 5 + 4];
-    for (let h = 0; h < D.houses; h++) {
-      if (f.own[h] || fw[h] === fw[h + 1]) continue;
-      const x = s.x0 + D.h16[h * 4 + 2] * 0.05, z = s.z0 + D.h16[h * 4 + 3] * 0.05;
-      let r = 0;
-      for (let w = fw[h]; w < fw[h + 1]; w++) r = Math.max(r, Math.hypot(s.x0 + MID + D.w16[w * 7] / SC - x, s.z0 + MID + D.w16[w * 7 + 1] / SC - z));
-      l.push({ x, z, r, h, w0: fw[h], w1: fw[h + 1], p0: pt[fw[h]], e0: fe[h], e1: fe[h + 1], c0: fc[h], c1: fc[h + 1], q0: fq[h], q1: fq[h + 1] });
-    }
-    return { l, D, row0: houses.first[key] };
-  }
+  const own = (s) => squareHouses(houses, s);
   const parts = createPartCopies(scene, world, {
     units: UNITS, fars: true, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index, send,
     items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },

@@ -1,0 +1,6 @@
+[
+["Elizabetes iela is driven along between 10b and 33", 746.4, -701.3, 790.6, -660.7, {"over": 1}],
+["Elizabetes 10b stops it", 777, -675.4, 762.1, -659.3, {"stop": 11.5}],
+["Elizabetes 10a stops it", 763.0, -686.9, 748.8, -671.4, {"stop": 10.5}],
+["Elizabetes 33 stops it", 751.5, -695.8, 765.7, -711.3, {"stop": 10.5}]
+]

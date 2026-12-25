@@ -1,0 +1,7 @@
+[
+["the yellow warehouse stops it from the tram street", 978.3, 996.0, 985.8, 973.2, {"stop": 17}],
+["the brick one stops it", 1064.1, 1008.2, 1046.9, 994.4, {"stop": 17}],
+["between the brick one and the terracotta one", 1069.0, 952.0, 1049.0, 977.0, {"over": 1}],
+["the terracotta one stops it", 1082.9, 929.4, 1096.1, 940.1, {"stop": 13}],
+["the tall one's platform stops it", 1111.1, 947.5, 1128.2, 961.3, {"stop": 18}]
+]

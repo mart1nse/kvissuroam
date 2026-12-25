@@ -55,7 +55,7 @@ const KIAS = [14, 46, 70, 104, 117];
 const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };
 const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000,
   datsun100a: 680, volvo240: 1350, amazon: 1090, escort2: 900, ae86: 950, saab96: 890, saab900: 1200, evo6: 1360, delta: 1200, belair: 1500, mustang: 1300,
-  e30: 1150, w123: 1390, r32: 1480, kupla: 820, lada: 1030, hiace: 1350,
+  e30: 1150, w123: 1390, r32: 1480, kupla: 820, lada: 1030, hiace: 1350, raf977: 1675, raf2203: 1670, raf2203a: 1750, volga: 1420,
   s14: 1240, s14d: 1220, e36: 1320, e36d: 1210, golf2: 960, supra: 1540, civic: 1020, rx7: 1280, rx7d: 1200, s2: 1420, v940: 1460, v940d: 1360, sierra: 1240 };
 // buses at stops (bus stop places from OpenStreetMap, moved to the kerb seen in the orthophoto):
 // x, z, heading. Ten in the centre and one at Klaose in Kvissentali.
@@ -119,8 +119,8 @@ const HERE_AND_THERE = [
   'ae86 #f0f0ec', 'gt3rs shark', 's14 ~5a3f86', 'lada #6f93ad', 'delta #b80f14', 'audi200 silver', 'supra #efeeea', 'e30 #1a1b1e', 'mustang #16243f', 'datsun100a #7f9a6a',
   'sierra #16264f', 'r32 ~3a3e44', 'w123 #23392c', 'saab96 #b52d0c', 'rx7 #5c0815', 'kupla #e4dfcf', 'impreza blue', 'amazon #650f13', 'golf2 #b01217', 'volvo240 ~9aa2aa',
   'hiace #9a6a3c', 'saab900 ~4a4d50', 'v940 #f1f1ec', 'belair #2f9c9a', 'm3 blue', 'e36 #5a2f94', 'civic #eeeeea'];
-function andLegends(out, every, first) {
-  for (let i = first, k = 0; i < out.length; i += every, k++) { const [id, paint] = HERE_AND_THERE[k % HERE_AND_THERE.length].split(' '); out[i].id = id; out[i].paint = paint; }
+function andLegends(out, every, first, those = HERE_AND_THERE) {
+  for (let i = first, k = 0; i < out.length; i += every, k++) { const [id, paint] = those[k % those.length].split(' '); out[i].id = id; out[i].paint = paint; }
   return out;
 }
 
@@ -132,7 +132,11 @@ function allSpots() {
   // town: src/world/prn/parkedprn.js, and on the Audru circuit's paddock and in its garages: src/world/prn/audrupaddock.js)
   // (Rapla, ?rapla=1: none of Tartu's; the kart track's paddock cars come with it, src/world/rpl/kart.js)
   if (RAPLA) return [];
-  if (RIGA) return [];       // (none yet: tools/riga)
+  if (RIGA) {                // (in the bays and along the centre's kerbs, and where car people meet: src/cities/riga-cars.js)
+    const { STREET_CARS, CAR_LISTS, LEGENDS } = parts.riga, out = andLegends(dealt(STREET_CARS, TLN_MODELS), 11, 4, LEGENDS);
+    for (const [k, list] of CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift }));
+    return out;
+  }
   if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
     const out = andLegends(dealt(parts.helsinki.STREET_CARS, TLN_MODELS), 11, 4);
     for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift, taxi }));

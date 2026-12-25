@@ -261,7 +261,7 @@ function* bedPlants(world, b, phone, out) {
       } else if (style === 2) { const hot = band < 0.4 ? 0 : band < 0.7 ? 0.6 : -0.12; if (r > 0.965 && !edge) bush(CONIFER, x, z, 0.9, 1.5); else bush(FINE, x, z, 1.4, 0.6 + 0.3 * band + (big ? 0.25 : 0), 0, hot); }
       else if (style === 3) sheet(edge ? ASTER : BORDER, x, z, edge ? 0.8 : 1.05, edge ? WHITE : M[Math.floor((v + R) / 1.3) % 3]);
       else if (style === 4) { if (own > 0.56 && r < 0.5 && !edge) sheet(PLUME, x, z, 0.72, 0, 0.1); else if (r < 0.75) sheet(own > 0.34 ? ASTER : GOLDENROD, x, z, own > 0.34 ? 0.95 : 0.6, own > 0.34 ? M[1] : YELLOW); }
-      else if (edge) sheet(HOSTA, x, z, 0.8, WHITE); else bush(HYDRANGEA, x, z, 1.45, 1, own > 0.55 ? M[1] : M[0] === RED ? WHITE : M[0]);
+      else if (edge) sheet(HOSTA, x, z, 0.8, WHITE); else bush(HYDRANGEA, x, z, 1.45, 1, own > 0.55 ? (M[1] === ORANGE ? ROSY : M[1]) : M[0] === RED ? WHITE : M[0]);      // (none is orange)
     }
     if (jobs.late()) yield;
   }

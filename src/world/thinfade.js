@@ -33,8 +33,9 @@ export function thinFade(m) {
     prev.call(this, s, r);
     s.uniforms.uThin = THIN;
     s.vertexShader = VARY + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vThinD = -mvPosition.z;');
-    s.fragmentShader = 'uniform vec2 uThin;\n' + VARY + s.fragmentShader.replace('#include <dithering_fragment>',
-      '#include <dithering_fragment>\n  gl_FragColor.a *= 1.0 - smoothstep(uThin.x, uThin.y, vThinD);');
+    const last = s.fragmentShader.includes('#include <dithering_fragment>') ? '#include <dithering_fragment>' : '#include <premultiplied_alpha_fragment>';      // (a line's material, a wire's, has no dithering)
+    s.fragmentShader = 'uniform vec2 uThin;\n' + VARY + s.fragmentShader.replace(last,
+      last + '\n  gl_FragColor.a *= 1.0 - smoothstep(uThin.x, uThin.y, vThinD);');
   };
   m.customProgramCacheKey = function () { return key.call(this) + '|thin'; };
   return m;

@@ -76,7 +76,7 @@ def read_looks():
             key = tuple(int(v) for v in ln[1:-1].split('_'))
             continue
         f = ln.split()
-        out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=None if f[4] == '-' else hexrgb(f[4]), **{k: hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))
+        out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=None if f[4] == '-' else hexrgb(f[4]), **{k: v if k in 'fw' else float(v) if k == 'p' else hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))      # (f: Riga's fronts, tools/riga/tenements.py; w=0 walls of no windows, p= how high its foot stands, metres: an old tower)
     return out
 
 
@@ -120,10 +120,13 @@ def under_front(laid, x, z, y):
 
 WHOLE = W.frame.CITY in ('parnu', 'rapla') or W.frame.TOWN      # (a whole town, most of its houses on no photograph)
 TALLINN = W.frame.CITY == 'tallinn'
-HELSINKI = W.frame.CITY == 'helsinki'             # (its registers say what each house is: tools/hel/looks.py)
+HELSINKI = W.frame.CITY in ('helsinki', 'riga')   # (its registers say what each house is: tools/hel/looks.py, tools/riga/looks.py)
 if HELSINKI:
     sys.path.insert(0, W.frame.OWN)
     import looks as HL
+RIGA = W.frame.CITY == 'riga'
+if RIGA:
+    import tenements as TM                         # (oriels, gables, corner turrets: tools/riga/tenements.py)
 # Three towers of Tallinn's town wall that the map has as a part of the house beside them: Blender's stand there (tools/tln/blender/citywall.py),
 # so what of that house stands within r of x, z and rises over y is left out here (x, z, r, y)
 STANDS = [(-5830.7, 2575.9, 7.2, 37.0), (-5475.5, 2398.5, 6.2, 34.0), (-5497.3, 2704.6, 6.4, 23.7)] if TALLINN else []
@@ -654,6 +657,44 @@ def odd_walls(s, a, e, used):
     return out
 
 
+def stitched(ws):
+    """Each wall moved in to its own deepest corner (`behind`) and then drawn on to where its neighbour stands: moved one by one, two walls of a house no
+    longer met, and the sky showed as a bright line down the corner. Where they run on in one line a narrow wall closes the step. (Riga's alone.)"""
+    for w in ws:
+        back = max(0.0, w.get('behind', 0) - 0.03)
+        w['behind'], w['was'] = 0.0, (w['x'], w['z'], w['x'] + w['ux'] * w['L'], w['z'] + w['uz'] * w['L'])
+        w['x'] -= w['nx'] * back
+        w['z'] -= w['nz'] * back
+    more = []
+    for w in ws:
+        ex, ez = w['was'][2:]
+        v = w.get('p1') or min((o for o in ws if o is not w and min(o['pts'][0][1], w['pts'][-1][1]) - max(o['foot'], w['foot']) > 0.4), key=lambda o: math.hypot(o['was'][0] - ex, o['was'][1] - ez), default=None)
+        if v is None or math.hypot(v['was'][0] - ex, v['was'][1] - ez) > 0.4:
+            continue
+        ex, ez = w['x'] + w['ux'] * w['L'], w['z'] + w['uz'] * w['L']
+        turn = w['ux'] * v['uz'] - w['uz'] * v['ux']
+        if abs(turn) > 0.25:
+            dx, dz = v['x'] - ex, v['z'] - ez
+            t, b = (dx * v['uz'] - dz * v['ux']) / turn, (dx * w['uz'] - dz * w['ux']) / turn       # (how far along each to where the two lines cross)
+            if abs(t) < 0.7 and abs(b) < 0.7 and w['L'] + t > 0.2 and v['L'] - b > 0.2:
+                w['L'] += t
+                w['pts'] = [q for q in w['pts'][:-1] if q[0] < w['L'] - 0.02] + [(w['L'], w['pts'][-1][1])]
+                v['x'], v['z'], v['L'] = v['x'] + v['ux'] * b, v['z'] + v['uz'] * b, v['L'] - b
+                v['pts'] = [(0.0, v['pts'][0][1])] + [(q[0] - b, q[1]) for q in v['pts'][1:] if q[0] - b > 0.02]
+                continue
+        g = math.hypot(v['x'] - ex, v['z'] - ez)
+        if g < 0.05 and v['L'] > 1:                 # (some centimetres: it starts where the other one ends)
+            fx, fz = v['x'] + v['ux'] * v['L'] - ex, v['z'] + v['uz'] * v['L'] - ez
+            l = math.hypot(fx, fz)
+            v['pts'] = [(q[0] * l / v['L'], q[1]) for q in v['pts']]
+            v['x'], v['z'], v['L'], v['ux'], v['uz'], v['nx'], v['nz'] = ex, ez, l, fx / l, fz / l, -fz / l, fx / l
+        elif 1e-6 < g < 0.8:
+            ux, uz, y = (v['x'] - ex) / g, (v['z'] - ez) / g, min(w['pts'][-1][1], v['pts'][0][1])
+            if y - w['foot'] > 0.5:
+                more.append(dict(x=ex, z=ez, ux=ux, uz=uz, nx=-uz, nz=ux, L=g, foot=min(w['foot'], v['foot']), pts=[(0.0, y), (g, y)], p0=w, p1=v, behind=0.0, odd=w.get('odd', False)))
+    ws += more
+
+
 def corners(ws):
     """Which walls meet: for each wall the one that ends where it begins and the one that begins where it ends."""
     ends = {}
@@ -685,7 +726,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         c0 = s['C'][a:e]
         if (((c0 == [70, 70, 74]).all(1)) | ((c0 == [60, 60, 64]).all(1))).mean() > 0.3:
             continue
-        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws) or HELSINKI and any(a <= fp.centroid.x <= c and b <= fp.centroid.y <= d for a, b, c, d in W.frame.KEEP), base=s['B'][a] * 0.01))
+        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws) or HELSINKI and W.frame.kept(fp.centroid.x, fp.centroid.y), base=s['B'][a] * 0.01))
     # (Tartu's first eleven squares by the rule they were first made by, so they stay as they were looked at)
     wide = WHOLE or not TALLINN and key not in W.frame.FIRST
     all_fp = near['fp']
@@ -726,7 +767,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             h['levels'] = h['reg'] and h['reg'][1] or None
             if HELSINKI:
                 q = h['q'] = etak['rows'][i]
-                h['reg'], h['levels'] = [q['year'], q['n'], 0, HL.WORDS.get(q['mat'], []), [], []], q['n'] or None
+                h['reg'], h['levels'] = [q['year'], q['n'], 0, HL.WORDS.get(q['mat'], []), [], q.get('roof', [])], q['n'] or None
                 h['age'] = bisect.bisect_right((1950, 1981, 2004, 2010), q['year']) if q['year'] else None
         if TALLINN:
             h['age'] = tallinn_age(h)
@@ -749,6 +790,11 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             q = h['P'][:, :, [0, 2]].reshape(-1, 2)
             mx, mz = (q.min(0) + q.max(0)) / 2
             h['seen'] = h['seen'] or next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), None)
+        if RIGA:                                   # (by its place alone: its base moves by some centimetres with each new bake of the ground)
+            q = h['P'][:, :, [0, 2]].reshape(-1, 2)
+            mx, mz = (q.min(0) + q.max(0)) / 2
+            h['seen'] = min(((math.hypot(x - mx, z - mz), rgb) for i in (-1, 0, 1) for j in (-1, 0, 1) for x, z, rgb in near['seen'].get((int(mx // 8) + i, int(mz // 8) + j), ())), default=(9, None), key=lambda a: a[0])
+            h['seen'] = h['seen'][1] if h['seen'][0] < 2.5 else None
         if TALLINN and h['paint'] and not young(h) and in_the_shade(h['paint'][0]):
             h['paint'] = None
         if h['paint'] and h['paint'][1] > 0.55:
@@ -763,6 +809,14 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 d = math.hypot(w['x'] + w['ux'] * w['L'] / 2 - l['x'], w['z'] + w['uz'] * w['L'] / 2 - l['z'])
                 if d < best:
                     best, bh = d, h
+        if bh is None and RIGA:                     # (a front cut in several walls there: the one the point lies on)
+            best = 1.6
+            for h in H:
+                for w in h['ws']:
+                    t = min(max((l['x'] - w['x']) * w['ux'] + (l['z'] - w['z']) * w['uz'], 0), w['L'])
+                    d = math.hypot(w['x'] + w['ux'] * t - l['x'], w['z'] + w['uz'] * t - l['z'])
+                    if d < best:
+                        best, bh = d, h
         if bh is None:
             print('   nobody at', key, l['x'], l['z'])
             continue
@@ -914,6 +968,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 pool.setdefault(h['kind'], []).append(dict(x=h['c'].x, z=h['c'].y, wall=h['seen'], kind=h['kind']))
     tri = np.zeros(s['nv'] // 3, np.uint8)
     hs, wl8, wl16, pts, eav, chim, plates = [], [], [], [], [], [], []
+    facets, facet8 = [], []                        # (Riga's: what stands out of its tenements' fronts)
     for h in H:
         if h['lap']:
             continue
@@ -922,6 +977,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             count['too long'] = count.get('too long', 0) + 1
             continue
         corners(h['ws'])
+        if RIGA:
+            stitched(h['ws'])
         others = [(all_fp[i], *near['tops'][i]) for i in tree.query(h['fp'].buffer(24)) if all_fp[i].intersection(h['fp']).area < 0.6 * all_fp[i].area]
         front = []
         for w in h['ws']:
@@ -989,13 +1046,15 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             if kind == 'shed' and not (air and air['wall'] and W.frame.CITY != 'tartu' and sum(air['wall']) > 180):
                 l = dict(n=None, wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
             elif HELSINKI:
-                l['wall'] = HL.street(h['seen'], kind) or l['wall']
+                l['wall'] = HL.painted(h['seen'], kind, l['wall']) if RIGA else HL.street(h['seen'], kind) or l['wall']
             elif h['seen']:
                 l['wall'] = h['seen']
             elif air and air['wall'] and (kind in ('plaster', 'modern') or W.frame.CITY != 'tartu' and sum(air['wall']) > 180):
                 l['wall'] = air['wall'] if W.frame.CITY == 'tartu' else F.out_of_shade(air['wall']) or l['wall']
             if n_ or wide:                         # (another's storeys are not its own)
                 l['n'] = n_
+        if RIGA and kind == 'hall' and (h.get('q') or {}).get('open') and not l.get('hand'):      # (a roof on posts is nobody's plastered wall: pale steel, its posts and its underside; a station's canopy goes round it, src/world/fuel.js)
+            l = dict(l, wall=[226, 228, 230], hand=1)
         # (the strongest paint a little calmer: the town is in pastel)
         lum = sum(l['wall']) / 3
         ch = max(l['wall']) - min(l['wall'])
@@ -1021,12 +1080,16 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         plinth = pl0 + (pl1 - pl0) * r('pl')
         if h['id'] in shops and kind not in WOOD:
             plinth = 0.12
+        plinth = l.get('p') or plinth
         y0 = h['gr'] + plinth
         nf = l.get('n') or h['levels'] or max(1, int((h['eaves'] - plinth) / st + (0.5 if kind != 'funkis' else 0.3)))
         nf = max(1, min(nf, max(1, int((h['eaves'] - plinth + 0.5) / 2.35))))
         if h['eaves'] - plinth > nf * st * 1.45:
             nf = max(nf, int((h['eaves'] - plinth) / st + 0.5))
         sh = max(2.3, (h['eaves'] - plinth) / nf)
+        church = RIGA and HL.church(h.get('q'), kind, h['eaves'])
+        if church:
+            nf, sh, kind = 1, h['eaves'] - plinth, 'classic' if kind == 'plaster' else kind
         ground_ = l.get('g') or ([150, 146, 139] if kind not in ('modern', 'modernwood', 'office', 'hall') else [120, 122, 124])
         door = l.get('d')
         if not door:
@@ -1041,6 +1104,14 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             over = [int(v * 0.84 + (lum * 0.5 + 95) * 0.16) for v in over]
             count['a gable of boards'] = count.get('a gable of boards', 0) + 1
         spare = bytes([*second, m2, *frame, m1]) + bytes(4) if kind == 'funkis' else bytes([*over, 1]) + bytes(8) if over else bytes(12)
+        pieces = None
+        if church:
+            spare = spare[:4] + bytes([*(max(0, min(255, int(v))) for v in trim), 6 | (8 if kind == 'redbrick' or 1840 < h['q']['year'] < 1912 and r('arch') < 0.6 else 0)]) + bytes(4)
+        elif RIGA and kind == 'classic':
+            pieces, info = TM.compose(h, front, y0, sh, nf, W.eaves_of, r, l, (h['reg'] or [0])[0], math.hypot(h['c'].x - W.frame.OLD[0], h['c'].y - W.frame.OLD[1]) < W.frame.OLD[2], lambda w: max(1, min(90, int((w['L'] - 1.2) / pitch + 0.5))))
+            spare = spare[:4] + bytes([*(max(0, min(255, int(v))) for v in info['second']), info['order']]) + bytes(4)
+            for w in pieces.walls:
+                count['pieces'] = count.get('pieces', 0) + 1
         table.append(bytes([*wall, KIND[kind], *trim, nf, *roof, rk_, *ground_, min(255, int(plinth * 50 + 0.5)), *door, seed]) + spare)
         me = len(hs)
         hs.append((h['a'] // 3, (h['e'] - h['a']) // 3, row, round(y0 * 100), round(h['base'] * 100), round((h['c'].x - s['x0']) * 20), round((h['c'].y - s['z0']) * 20)))
@@ -1049,6 +1120,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         odd = odd_walls(s, h['a'], h['e'], h['used'])
         for w in odd:
             code[w['t']] = 2
+        if RIGA:
+            stitched(odd)
         if any(h['fp'].distance(Point(q[:2])) < 1 for q in STANDS):
             gone = [stood(q) for q in s['P'][h['a']:h['e']].reshape(-1, 3, 3)]
             code[gone] = 2
@@ -1126,6 +1199,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                     n = 2
                 attic = attic and (min(2, up) or 1)
                 dcol = min(dcol, n - 1) if dcol < 255 else 255
+            if church and not style & DORMER:          # (no storeys: its tall windows are the paint's; a door in the front that stands highest)
+                n, wnf, attic, dcol, style = 0, 1, 0, 1 if w in front and L > 4 and w is max(front, key=lambda v: max(p[1] for p in v['pts']) - 0.02 * v['L']) else 255, 0
+            if l.get('w') == '0':
+                n, attic, dcol, style = 0, 0, 255, WINDOWLESS
             style |= attic << 4
             for sx, sz in shops.get(h['id'], []) if kind != 'funkis' else ():
                 t = (sx - w['x']) * w['ux'] + (sz - w['z']) * w['uz']
@@ -1141,6 +1218,16 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             wl16.append((q(w['x'], s['x0']), q(w['z'], s['z0']), q(ex, s['x0']), q(ez, s['z0']), round(ev * 100), me, max(-32000, round((w['foot'] - y0) * 100))))
             wl8.append((n, wnf, dcol, style | (FRONT if w in front and not w.get('odd') else 0), len(w['pts'])))
             pts += [(round(p * 100), round((y - y0) * 100)) for p, y in w['pts']]
+        if pieces:
+            q = lambda v, o: round((v - o - 320) * 80)
+            for w in pieces.walls:
+                up = w.get('tall') or (w['storeys'] * sh if w['storeys'] else w['foot'] - y0)
+                wl16.append((q(w['x'], s['x0']), q(w['z'], s['z0']), q(w['x'] + w['ux'] * w['L'], s['x0']), q(w['z'] + w['uz'] * w['L'], s['z0']), round(up * 100), me, round((w['foot'] - y0) * 100)))
+                wl8.append((w['n'], max(1, w['storeys']), 255, w['style'], len(w['pts'])))
+                pts += [(round(p * 100), round((y - y0) * 100)) for p, y in w['pts']]
+            a16, a8 = TM.rows(pieces, me, s['x0'], s['z0'], q)
+            facets += a16
+            facet8 += a8
         # ---- its roof's edges
         lines = []
         for w in h['ws']:
@@ -1226,8 +1313,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     b += np.array([v[:3] for v in hs], '<i4').tobytes() + np.array([v[3:] for v in hs], '<i2').tobytes()
     b += np.array(wl16, '<i2').tobytes() + np.array(pts, '<i2').tobytes() + np.array(eav, '<i2').tobytes() + np.array(chim, '<i2').tobytes()
     b += np.array(wl8, 'u1').tobytes() + tri.tobytes()
-    if plates:
+    if plates or facets:
         b += bytes(-len(b) % 4) + struct.pack('<I', len(plates)) + np.array([q[:5] for q in plates], '<i2').tobytes() + np.array([q[5:] for q in plates], 'u1').tobytes()
+    if facets:
+        b += bytes(-len(b) % 4) + struct.pack('<I', len(facets)) + np.clip(np.array(facets), -32767, 32767).astype('<i2').tobytes() + bytes(facet8)
     z = gzip.compress(b, 9, mtime=0)
     open(os.path.join(OUT, f'{key[0]}_{key[1]}.bin'), 'wb').write(z)
     print(key, 'houses', len(hs), 'of', len(H), 'walls', len(wl8), 'points', len(pts), 'eaves', len(eav), 'chimneys', len(chim), 'plates', len(plates), f'{len(z) / 1024:.0f} KB', count, 'triangles kept', int((tri == 0).sum()), 'roof', int((tri == 1).sum()), 'dropped', int((tri == 2).sum()), 'odd', int((tri == 3).sum()))
@@ -1325,7 +1414,8 @@ def seen_walls():
         for k, v in json.load(open(W.frame.SEEN)).items():
             k = tuple(int(q) for q in k.split('_'))
             for b, x, z, c in zip(*[iter(v)] * 4):
-                seen.setdefault((k, b), []).append((k[0] * 640 - 800 + x / 10, k[1] * 640 - 800 + z / 10, [c >> 16 & 255, c >> 8 & 255, c & 255]))
+                x, z = k[0] * 640 - 800 + x / 10, k[1] * 640 - 800 + z / 10
+                seen.setdefault((int(x // 8), int(z // 8)) if RIGA else (k, b), []).append((x, z, [c >> 16 & 255, c >> 8 & 255, c & 255]))
     return seen
 
 
@@ -1417,13 +1507,14 @@ def rows_now():
 def main():
     only = {tuple(int(v) for v in a.split('_')) for a in sys.argv[1:]}
     todo = [k for k in SQUARES if not only or k in only]
-    with Pool(4) as pool:
+    side = int(os.environ.get('JOBS', 4))          # (squares side by side)
+    with Pool(side) as pool:
         fp = [q for g in pool.map(feet, sorted({(a + i, b + j) for a, b in todo for i in (-1, 0, 1) for j in (-1, 0, 1)}), chunksize=8) for q in g]
     # (a town at the end of the city's road has its rows in the same table)
     rows = {k: v for k, v in rows_now().items() if only or not W.frame.mine(k)}
     other = [k for k in rows if not W.frame.mine(k)]
     every = other + SQUARES if W.frame.TOWN else SQUARES + other
-    with Pool(min(4, len(todo)), start, (fp,)) as pool:
+    with Pool(min(side, len(todo)), start, (fp,)) as pool:
         for k, t in pool.imap_unordered(square, sorted(todo, key=lambda k: -os.path.getsize(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')))):
             rows[k] = t
     n = [len(rows.get(k, b'')) // 32 for k in every]

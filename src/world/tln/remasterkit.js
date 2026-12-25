@@ -10,7 +10,7 @@ import { RICH_LOOK } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
-import { askBake, bakedMesh, bakedModels } from './bake.js';
+import { askBake, bakedMesh, bakedModels, dropBake } from './bake.js';
 
 const NEAR = RICH_LOOK ? 700 : 2200, ASK = NEAR + 600;       // m from the car to the area's point (the richer look's haze hides what is past 330 m)
 const WITHIN = { metal: 170, sheet: 320, lamp: 420 }, FINE = 200;
@@ -59,13 +59,15 @@ function block(world, [x, z, a, l, w, low, top]) {
   world.addSlab({ x0: x - R, x1: x + R, z0: z - R, z1: z + R, at: (px, pz) => (Math.abs((px - x) * c + (pz - z) * s) < l / 2 && Math.abs((pz - z) * c - (px - x) * s) < w / 2 ? top : -Infinity) });
 }
 
-export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows } = {}) {
+// (rest: m from the car past which a phone lets an area's models go again, and builds them anew from the file as it comes back: a city of seventy such
+// places held every one the car had passed, 100 MB after 26 km through Riga. What a car meets of them is the world's own and stays)
+export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, rest = 0 } = {}) {
   const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
   for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
   if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
   const group = still(new THREE.Group());
   scene.add(group);
-  const areas = Object.entries(AREAS).map(([name, A]) => ({ name, at: A.at, asked: false, built: false, done: false }));
+  const areas = Object.entries(AREAS).map(([name, A]) => ({ name, at: A.at, asked: false, built: false, done: false, own: [], since: 0 }));
 
   function* build(A) {
     const t0 = performance.now(), M = yield* bakedModels(A.name);
@@ -77,11 +79,16 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
         const within = fine || WITHIN[part] || 0;
         const m = bakedMesh(part, geo, { x, y, z, shadows: shadows && !fine && part !== 'sheet', within, name: `${A.name} ${model}` });
         if (within) haze.inAside(m, false);
-        group.add(m);
+        group.add(m); A.own.push(m);
         yield;
       }
     }
     A.done = true; A.ms = Math.round(performance.now() - t0);
+  }
+
+  function* leave(A) {
+    while (A.own.length) { const m = A.own.pop(); group.remove(m); m.geometry.dispose(); if (jobs.late()) yield; }
+    A.built = A.asked = false; A.since = 0;
   }
 
   return {
@@ -90,9 +97,17 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
       if (!car) return;
       for (let i = 0; i < areas.length; i++) {
         const A = areas[i];
-        if (A.built) continue;
+        if (A.built && !(rest && phone && A.done)) continue;
         const d = Math.hypot(car.x - A.at[0], car.z - A.at[2]);
-        if (d > ASK) continue;
+        if (A.built) {
+          if (d < rest) { A.since = 0; continue; }
+          A.since ||= performance.now();
+          if (performance.now() - A.since < 8000) continue;
+          A.done = false;
+          jobs.add(function* () { yield* leave(A); }, `remaster ${A.name} rests`);
+          return;
+        }
+        if (d > ASK) { if (A.asked && d > ASK + 300) A.asked = !dropBake(A.name); continue; }
         if (!A.asked) { A.asked = true; askBake(A.name); }
         if (d > NEAR) continue;
         A.built = true;

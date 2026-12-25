@@ -2,10 +2,11 @@
 // The top is drawn with the ground material of the tile it is in, because the aerial photo shows the
 // topmost surface. The slab under it, the portal beams and the railings are plain concrete.
 import * as THREE from 'three';
-import { BORN_NEW, NEW_PREVIEW, TOOME_PREVIEW } from '../city.js';
+import { BORN_NEW, NEW_PREVIEW, RIGA, TOOME_PREVIEW } from '../city.js';
 import { laid, metres } from '../race/kerblook.js';
 import { askTiles, tiled, tilesReady } from './tiles.js';
 import { slim } from './slim.js';
+import { parts } from '../cities/parts.js';
 
 const LIFT = 0.03, SLAB = 0.7, RAIL = 1.05;
 const mat = (color, extra) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...extra });
@@ -177,6 +178,7 @@ function measure(d) {
   const main = d.b === 'cable' ? Math.min(96, d.len) : d.b === 'steelarch' ? d.len * 0.82 : d.len;
   d.main = [(d.len - main) / 2, (d.len + main) / 2];
   d.piers = [];
+  if (RIGA) return d;                                  // (tools/riga/ends.py says where each of its piers stands: d.pr)
   // (a bridge with sides of its own keeps the piers it had: none on the Lükati bridge, which was lengthened over its banks)
   if (d.w && !d.os) {
     if (d.b === 'arch' || d.b === 'small') d.piers = [];
@@ -202,6 +204,7 @@ function depth(d, i) {
   if (!d.w) return SLAB;
   if (d.b === 'small') return 0.55;
   if (d.b === 'arch' || d.b === 'cable') return 0.55;
+  if (RIGA) return d.hw > 6 ? 1.5 : 0.9;
   if (d.b === 'steelarch') return 1.0;
   let near = Infinity;
   for (const t of d.piers) near = Math.min(near, Math.abs(d.cum[i] - t));
@@ -328,6 +331,13 @@ function wideAt(d, t) {
   return d.ws[i] + (d.ws[i + 1] - d.ws[i]) * Math.min(1, (t - d.cum[i]) / (d.cum[i + 1] - d.cum[i] || 1));
 }
 
+// whether a side of a deck has its railing at a distance along it (1 its left, 2 its right)
+function railedAt(d, t, bit) {
+  let i = 0;
+  while (i < d.cum.length - 2 && d.cum[i + 1] < t) i++;
+  return (d.rs[i] & d.rs[i + 1] & bit) !== 0;
+}
+
 // Everything of a bridge that is not its deck: piers, arches, pylon and cables, lamp posts.
 function structure(world, d, out) {
   const o = [0, 0, 0, 0, 0], q = [0, 0, 0, 0, 0];
@@ -403,6 +413,7 @@ function structure(world, d, out) {
     for (let t = step / 2; t < d.len; t += step) {
       const hw = BORN_NEW && d.ws ? wideAt(d, t) : d.hw;        // (Pasilansilta is twice as wide at one end as at the other)
       for (const side of [-1, 1]) {
+        if (RIGA && d.rs && !railedAt(d, t, side > 0 ? 1 : 2)) continue;           // (none between two halves of one bridge)
         at(d, t, side * (hw - 0.25), o);
         bar(out.dark, [o[0], o[1], o[2]], [o[0], o[1] + h, o[2]], 0.16, 0.16);
         at(d, t, side * (hw - 1.6), q);
@@ -417,7 +428,7 @@ function structure(world, d, out) {
 export function buildDeckBodies(world, s) {
   const S = world.meta.sector.size;
   const out = { concrete: [], rail: [], white: [], steel: [], dark: [], lamp: [], arch: [], red: [], stone: [] };
-  const group = new THREE.Group();
+  const group = new THREE.Group(), dam = RIGA ? { pos: [], col: [] } : null;
   const body = out.concrete, e0 = [0, 0, 0, 0], e1 = [0, 0, 0, 0];
   for (const d of world.decks) {
     if (d.own || d.bare) continue;                       // (bare: only its top is drawn here, the rest is a model's, src/world/hml/life.js)
@@ -438,13 +449,14 @@ export function buildDeckBodies(world, s) {
     const railOn = (i, bit) => (d.rs ? (d.rs[i] & d.rs[i + 1] & bit) !== 0 : d.rail && i >= d.rail[0] && i < d.rail[1]);
     // piers of a long span over dry land: a wall across under the deck, where no road runs below
     // (prOwn: its piers are drawn by whoever set it, the Nõmme footbridge's V legs; their push for a car below stays)
-    for (const [px, pz] of d.prOwn ? [] : d.pr || []) {
+    for (const [px, pz, n] of d.prOwn ? [] : d.pr || []) {
       if (px < s.x0 || px >= s.x0 + S || pz < s.z0 || pz >= s.z0 + S) continue;
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, last)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const top = Math.min(P[k][2], P[k][P[k].length - 1]) - SLAB + 0.05;
-      block(body, px, world.heightAt(px, pz) - 0.6, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, 0.45, (d.ws ? d.ws[k] : d.hw) * 0.8, top);
+      if (RIGA && !d.wall) { parts.riga.pier(dam, world, px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * 0.8, top, n || 0); continue; }      // (src/world/riga/bridgelook.js)
+      block(body, px, world.heightAt(px, pz) - 0.6, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, 0.45, (d.ws ? d.ws[k] : d.hw) * (RIGA && d.wall ? 0.99 : 0.8), top);
     }
     for (const end of ASHORE[d.name] ? [false, true] : []) {
       const i0 = end ? last : 0, { out: reach, in: under } = ASHORE[d.name];
@@ -482,15 +494,21 @@ export function buildDeckBodies(world, s) {
       if (d.wall) {
         // a ramp between retaining walls: solid sides down into the ground, and a parapet on top
         const foot = (p) => Math.min(p[1] - 0.2, world.heightAt(p[0], p[2])) - 0.5;
+        if (RIGA) { edges(d, i, e0, 0.28); edges(d, i + 1, e1, 0.28); }        // (its walls as they are beside a highway: src/world/riga/damwall.js)
         for (const [pa, pb, bit] of [[la, lb, 1], [ra, rb, 2]]) {
+          if (RIGA) { const k = bit === 1 ? 0 : 2; parts.riga.damSide(dam, pa, pb, [e0[k], pa[1], e0[k + 1]], [e1[k], pb[1], e1[k + 1]], foot(pa), foot(pb), railOn(i, bit)); continue; }
           const up = railOn(i, bit) ? 0.85 : 0;
           quad(body, [pa[0], pa[1] + up, pa[2]], [pb[0], pb[1] + up, pb[2]], [pa[0], foot(pa), pa[2]], [pb[0], foot(pb), pb[2]]);
         }
         continue;
       }
-      quad(body, dn(la, ha), dn(ra, ha), dn(lb, hb), dn(rb, hb));          // underside
-      quad(body, la, lb, dn(la, ha), dn(lb, hb));                          // sides
-      quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
+      if (RIGA) parts.riga.slab(dam, la, ra, lb, rb, ha, hb);
+      else {
+        quad(body, dn(la, ha), dn(ra, ha), dn(lb, hb), dn(rb, hb));        // underside
+        quad(body, la, lb, dn(la, ha), dn(lb, hb));                        // sides
+        quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
+      }
+      if (RIGA && d.tube) { parts.riga.tube(dam, out.lamp, world, d, i, ha, hb); continue; }        // (a street tunnel: its walls, mouths and lamps, src/world/riga/damwall.js)
       if (i === 0) beam(0);
       if (i === last - 1) beam(last);
       if (NEW_PREVIEW && i === 0) footing(world, d, false, body);
@@ -517,6 +535,7 @@ export function buildDeckBodies(world, s) {
       }
     }
   }
+  if (RIGA) parts.riga.cast(dam, out.concrete);
   for (const [name, arr] of Object.entries(out)) {
     if (arr.length === 0) continue;
     const geo = new THREE.BufferGeometry();
@@ -528,6 +547,7 @@ export function buildDeckBodies(world, s) {
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
   }
+  if (dam && dam.pos.length) { const m = parts.riga.damMesh(dam); m.matrixAutoUpdate = false; group.add(m); }
   if (group.children.length === 0) return null;
   group.userData.dispose = () => { for (const m of group.children) m.geometry.dispose(); };
   return group;

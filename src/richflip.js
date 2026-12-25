@@ -8,7 +8,7 @@
 const q = new URLSearchParams(location.search);
 
 export function createRichFlip({ pose, line, shown }) {
-  if (!q.has('rich')) return null;
+  if (!q.has('rich') || q.has('lighter')) return null;      // (src/lighter.js put it there, not a person)
   const on = q.get('rich') !== '0';
   const b = document.createElement('button');
   b.textContent = on ? 'RICH · ON' : 'RICH · OFF';

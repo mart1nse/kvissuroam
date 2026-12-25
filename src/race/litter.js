@@ -39,23 +39,24 @@
 //   spare    how many more of it may lie about than the place laid: those a car brings along or that break off
 import * as THREE from 'three';
 import { haze } from '../still.js';
+import { jobs } from '../jobs.js';
 import { PIECE_FX } from '../world/rpl/grassfx.js';
 import { groundOf } from '../world/rpl/splash.js';
 import { layFine, KINDS as FINE } from './litterfine.js';
 
 export const LITTER = typeof location === 'undefined' || !/[?&]litter=0/.test(location.search);
 export const BITS = {
-  roll: { see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, tint: [0xffffff, 0xb4b2ae] },
-  crumb: { see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, tint: [0xffffff, 0xb4b2ae] },
-  shred: { see: 34, lift: 0.8, out: 1, spin: 2, float: 0.5, wind: 0.2, air: 1, sway: 0.03, spare: 0, tint: [0xffffff, 0xa8a6a2] },
+  roll: { see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
+  crumb: { see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
+  shred: { see: 34, lift: 0.8, out: 1, spin: 2, float: 0.5, wind: 0.2, air: 1, sway: 0.03, spare: 0, glow: 0.05, tint: [0xffffff, 0xa8a6a2] },
   stone: { see: 28, lift: 1, out: 0.9, spin: 5, rattle: 1, spare: 60, tint: [0xf0e6d8, 0x9f978d] },
   pebble: { see: 28, lift: 0.8, out: 0.8, spin: 4, rattle: 0.7, spare: 20, phone: 0.3, tint: [0xe6d6bd, 0xa08d78] },
-  clod: { see: 50, lift: 0.35, out: 0.5, spin: 1, breaks: ['soil', 5], spare: 16, phone: 0.6 },
-  soil: { of: 'pebble', see: 30, lift: 0.9, out: 0.9, spin: 4, float: 0.1, spare: 90, tint: [0xb98d63, 0x7a5a40] },
-  turf: { see: 40, lift: 0.5, out: 0.7, spin: 1, float: 0.5, wind: 0.35, air: 1.4, sway: 0.05, spare: 16, shade: 0.5 },
-  needles: { see: 32, lift: 0.55, out: 0.7, spin: 1, float: 1.2, wind: 1, air: 2.2, back: 0.35, sway: 0.1, spare: 30, shade: 0.25 },
-  cone: { see: 38, lift: 0.9, out: 1.3, spin: 4, phone: 0.7 },
-  twig: { see: 34, lift: 0.6, out: 0.8, spin: 1, float: 0.4, wind: 0.25, air: 1.2, phone: 0.3, shade: 0.4 },
+  clod: { see: 50, lift: 0.35, out: 0.5, spin: 1, breaks: ['soil', 5], spare: 16, phone: 0.6, glow: 0.12 },
+  soil: { of: 'pebble', see: 30, lift: 0.9, out: 0.9, spin: 4, float: 0.1, spare: 90, glow: 0.1, tint: [0xb98d63, 0x7a5a40] },
+  turf: { see: 40, lift: 0.5, out: 0.7, spin: 1, float: 0.5, wind: 0.35, air: 1.4, sway: 0.05, spare: 16, shade: 0.5, glow: 0.16 },
+  needles: { see: 32, lift: 0.55, out: 0.7, spin: 1, float: 1.2, wind: 1, air: 2.2, back: 0.35, sway: 0.1, spare: 30, shade: 0.25, glow: 0.16 },
+  cone: { see: 38, lift: 0.9, out: 1.3, spin: 4, phone: 0.7, glow: 0.1 },
+  twig: { see: 34, lift: 0.6, out: 0.8, spin: 1, float: 0.4, wind: 0.25, air: 1.2, phone: 0.3, shade: 0.4, glow: 0.1 },
 };
 
 const S = 16, G = 9.81;                      // figures a bit; the way down
@@ -114,8 +115,8 @@ function bitMaterial(uniform) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uLit = uniform;
     // (looked at a little nearer than it lies, so the road under it, whose corners stand elsewhere, never cuts it)
-    s.vertexShader = FLY + s.vertexShader.replace(START, 'void main() {\n  litPut();').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-  objectNormal = normalize(objectNormal + vec3(0.0, 0.55, 0.0));      // (small and rounded, it takes more of the sky than its flat faces would: as bright as the road round it)`)
+    s.vertexShader = FLY + s.vertexShader.replace(START, 'void main() {\n  litPut();').replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+  transformedNormal = normalize(normalize(transformedNormal) + 0.75 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);      // (small and rounded, it takes more of the sky than its flat faces would, lying or in the air: as bright as the road round it)`)
       .replace('#include <project_vertex>', `#include <project_vertex>
   { vec3 to = normalize(mvPosition.xyz); float low = max(abs(dot(to, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 0.07); gl_Position = projectionMatrix * vec4(mvPosition.xyz - to * (0.012 / low), 1.0); }`);
     s.fragmentShader = 'varying vec4 vLitC;\nvarying vec3 vLitS;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -369,11 +370,11 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     crumbs(iNeedles, 14 * nee * share, x, y, z, v, vx, vz, ux, uz, side, 0.55, dt);
     crumbs(iSoil, 18 * soi * share, x, y, z, v, vx, vz, ux, uz, side, 1, dt);
     const much = 0.75 * dus + 0.9 * gri + 0.8 * soi + 1.3 * pow + 0.15 * nee + 0.12 * rub;
-    if (much < 0.03 || rnd() > Math.min(1, much) * (phone ? 9 : 22) * go * share * level * dt) return;
+    if (much < 0.03 || rnd() > Math.min(1, much) * (phone ? 10 : 26) * go * share * level * dt) return;
     // (the colour of what it comes from: dust off tarmac, soil browner, powder paler; never brighter than what the light gives the road's own grit)
     const s = soi + 0.5 * nee, p = pow * 1.5, d = dus + gri + 0.12 * rub, w = 1 / (s + p + d + 1e-3), keep = 0.18 + 0.3 * rnd(), out = side * (0.2 + 0.9 * rnd()) * (0.4 + go);
-    raise(x - ux * 0.3, y + 0.05, z - uz * 0.3, vx * keep - uz * out, 0.25 + 0.9 * rnd() * go, vz * keep + ux * out, 0.7 + 0.9 * rnd(), 0.18 + 0.14 * rnd(), 0.7 + 1.1 * rnd() * go, (0.1 + 0.26 * Math.min(1, much)) * (0.5 + 0.5 * go),
-      (0.2 * d + 0.13 * s + 0.36 * p) * w, (0.182 * d + 0.1 * s + 0.34 * p) * w, (0.158 * d + 0.07 * s + 0.29 * p) * w, 0.05 + 0.08 * rnd());
+    raise(x - ux * 0.3, y + 0.05, z - uz * 0.3, vx * keep - uz * out, 0.25 + 0.9 * rnd() * go, vz * keep + ux * out, 0.8 + 0.9 * rnd(), 0.26 + 0.2 * rnd(), 1 + 1.3 * rnd() * go, (0.28 + 0.4 * Math.min(1, much)) * (0.5 + 0.5 * go),
+      (0.32 * d + 0.2 * s + 0.44 * p) * w, (0.29 * d + 0.155 * s + 0.415 * p) * w, (0.25 * d + 0.11 * s + 0.36 * p) * w, 0.05 + 0.08 * rnd());
   }
 
   // ---- what a car does in a frame. id: whose (its lap point and what its tyres carry are kept by it)
@@ -481,7 +482,9 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
         const g = new THREE.PlaneGeometry(1, 1); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
         puff = new THREE.InstancedMesh(g, puffMaterial(pic, U, SUN), pn); pa = puff.instanceMatrix.array; pa.fill(0); puff.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         puff.name = 'track dust'; puff.count = 0; puff.matrixAutoUpdate = false; puff.castShadow = false; puff.receiveShadow = true; puff.renderOrder = 3; puff.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-        haze.inAside(puff, false); group.add(puff);
+        haze.inAside(puff, false);
+        yield 'frame'; jobs.sendNow(pic); yield 'frame';        // (nothing else tells the warmer of a picture that only the program's own lines read)
+        group.add(puff);
       }
       made = true;
     },

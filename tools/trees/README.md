@@ -17,6 +17,12 @@ tree alone, 25 to 90 KB, and no picture more on the card) on a tree grown anothe
 leaves at their ends, sky between them. No map says them: `openOf` in `src/trees/index.js` stands about half of a kind's trees open, by their place, neighbours
 alike more often than not. `&opentrees=0` without them. An open lime shades 36 % of its ground where the full one shades 62.
 
+15 and 16 are the **fuller forms** of the pine and the spruce (Martin, 25 Dec 2026: "the less leaves look of the trees is super. occasionally from more far away however you
+might see the tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk, mor on the upperside too
+perhaps?"): the same leaves and bark with sprays close round the stem on every side, more of them the higher up (`mantle` in `crown.py`; the spruce has twigs hanging across
+before its stem at every whorl). A third of the pines and spruces, each by its own place (`FULL` in `src/trees/index.js`), so one stands among others. 26 to 81 KB a file. The spruces right
+beside the Pirita-Kose road, whose boughs are cut short towards it (`byRoad`), are all made of the fuller one: their short side is the one a driver looks at.
+
 A tree with an old number (0 to 6: broad or needle, from a laser scan) is given a kind by its place (`kindOf` in `src/trees/index.js`), and a crown thinner than
 its kind grows is widened there.
 
@@ -32,6 +38,7 @@ its kind grows is widened there.
 In the game (`src/trees/`): `skin.js` and `light.js` the tree near the car; `views.js` its far form, 64 views taken as the page starts, two triangles (a kind's views are a layer of one pile of
 pictures and its colours a row of one list, so a map square's far trees of all kinds are one drawing); `shade.js` its shadow, eight pictures of it as the
 sun sees it, with the round flecks a low sun throws through small gaps; `bushes.js` hedges, bushes and garden shrubs from the same leaves; `grain.js` leaves over a far view near by.
+A fuller form the same way: `<kind>-full` and `full(id, file)`.
 An open form: a line `<kind>-open` in `crown.py` (`open` how far out its leaves start, `lobe` how big a clump is) and `open(id, file)` in `kinds.js`; `build.py` finds the kind's leaves by the name.
 A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`. `tools/leaflab.html` on the dev server shows them alone (`sp=13&cam=0,1.8,17,-3,8,0&back=1` an open oak against the sun, `fleck=` how much sun its shadow lets through).
 

@@ -2112,6 +2112,9 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
+  And a third of the pines and spruces have more leaves close before their stems, the most of them high up (`FULL` there, `mantle` in `tools/trees/crown.py`; Martin, 25 Dec 2026:
+  "occasionally from more far away however you might see the tre trunk from bottom all the way to the top"), each by its own place, so one stands among others.
+  The spruces cut short beside the Pirita-Kose road are all of that form: their stem stood in the driver's view as a line to the top.
 - The sun's rays made anew (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, whose CLOUD SUN RAYS and own strength on the mists do
   nothing here; the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
   trees or near them I would like to see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air", "Make sure that sun angle and sun location in

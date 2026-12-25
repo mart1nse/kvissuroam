@@ -31,6 +31,10 @@ KIND = {
     'oak-open':   dict(H=16, C=14.5, base=2.6, R=6.8, shape=lambda t: np.sin(np.pi * t ** 0.70) ** 0.5, lobes=17, lobe=0.27, up=0.16, stem=0.50, hang=0.05, sprays=(270, 140), size=(1.12, 1.55), crook=0.36, top=0.42, seed=97, open=0.52),
     'maple-open': dict(H=15, C=11.0, base=2.9, R=5.2, shape=lambda t: np.sin(np.pi * t ** 0.86) ** 0.5, lobes=17, lobe=0.30, up=0.40, stem=0.27, hang=0.25, sprays=(250, 130), size=(1.02, 1.42), crook=0.12, top=0.45, seed=101, open=0.45, airy=0.80),
     'pine':   dict(H=20, C=8.0, base=11.2, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.2) ** 0.5, lobes=10, lobe=0.36, up=0.20, stem=0.27, hang=-0.25, sprays=(230, 120), size=(1.05, 1.45), crook=0.26, top=0.93, seed=61, flat=0.45),
+    # and pines and spruces with more leaves before their stems, a third of them or so among the others (Martin, 25 Dec 2026: "occasionally from more far away however you might see the
+    # tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk, mor on the upperside too perhaps?")
+    # mantle: from which share of the height to which, sprays on a computer and on a phone, how far out from the stem they hang (m)
+    'pine-full': dict(H=20, C=8.0, base=9.4, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.1) ** 0.5, lobes=13, lobe=0.40, up=0.20, stem=0.27, hang=-0.20, sprays=(260, 135), size=(1.05, 1.45), crook=0.20, top=0.93, seed=73, flat=0.50, mantle=(0.49, 0.965, 40, 22, 0.55, 1.75)),
 }
 
 
@@ -104,7 +108,7 @@ def grown(name, lite):
         q = lean(N[thin, 1]); out = np.hypot(N[thin, 0] - q[:, 0], N[thin, 2] - q[:, 1]) / np.maximum(0.4, c['R'] * c['shape'](np.clip((N[thin, 1] - c['base']) / (c['H'] - c['base']), 1e-3, 1 - 1e-3)))
         far = np.maximum(out, (N[thin, 1] - c['base']) / (c['H'] - c['base']) * 1.02); ok = far + rng.normal(0, 0.06, len(thin)) > bare; thin, tips = thin[ok], tips[ok]
     order = np.concatenate([rng.permutation(thin[tips]), rng.permutation(thin[~tips])]); A = N[order]
-    lo, hi = 0.05, 3.0
+    lo, hi, over = 0.05, 3.0, None
     for _ in range(16):                                         # the gap between two sprays that leaves as many as wanted
         gap = (lo + hi) / 2; keep = []; T = cKDTree(A); dead = np.zeros(len(A), bool)
         for j in range(len(A)):
@@ -112,7 +116,7 @@ def grown(name, lite):
             keep.append(j); dead[T.query_ball_point(A[j], gap)] = True
         if len(keep) > many: lo, over = gap, keep
         else: hi, best = gap, keep
-    if len(best) < many * 0.85: best = over[:many]                # (the nodes stand 0.4 m apart: a hair's more of a gap can leave half as many)
+    if over and len(best) < many * 0.85: best = over[:many]                # (the nodes stand 0.4 m apart: a hair's more of a gap can leave half as many)
     keep = best; cards = []; mid = c['base'] + (c['H'] - c['base']) * 0.45
     for j in keep:
         i = order[j]; p = N[i]; d = p - N[par[i]]; d /= np.linalg.norm(d) + 1e-9; q = lean(np.array(p[1])); axis = np.array([q[0], mid, q[1]])
@@ -122,6 +126,13 @@ def grown(name, lite):
         # (the bare branches of an airy spray stand towards the stem, the full ones at the outside, where the light is)
         airy = rng.random() < (c.get('airy', 0.62) if bare else 0.12)
         cards.append((p - way * (0.62 if airy else 0.42) * s, way, face, s, int(rng.integers(0, 2)) + (2 if airy else 0), c['hang'] * 0.45 + rng.normal(0.10, 0.12)))
+    if 'mantle' in c:                                           # (leaves close round the stem on every side, more of them higher up)
+        y0, y1, many, few, near, wide = c['mantle']; k = few if lite else many
+        for j in range(k):
+            t = ((j + rng.uniform(0, 1)) / k) ** 0.8; y = c['H'] * (y0 + (y1 - y0) * t); az = j * 2.39996 + rng.normal(0, 0.35); o = np.array([math.cos(az), 0, math.sin(az)]); q = lean(np.array(y))
+            side = np.array([-o[2], 0, o[0]]) * (1 if rng.random() < 0.5 else -1); way = side * rng.uniform(0.35, 1.0) + np.array([0, rng.uniform(0.15, 0.9), 0]) + o * rng.uniform(0.1, 0.5); way /= np.linalg.norm(way)
+            s = size * rng.uniform(0.74, 1.0) * (1 - 0.25 * t); p = np.array([q[0], y, q[1]]) + (o * rng.uniform(near, wide) + side * rng.normal(0, 0.40)) * (1 - 0.55 * t)
+            cards.append((p - way * s, way, o + np.array([0, 0.35, 0]) + rng.normal(0, 0.22, 3), s, int(rng.integers(0, 2)), 0.08))
     return c, limbs, cards, None
 
 
@@ -149,6 +160,10 @@ def spruce(name, lite):
                 elif L > 0.5:                                   # at its end the curtain hangs across it, as a skirt round the tree: what hides the stem from every side
                     ac = np.array([-o[2], 0, o[0]]) * (1 if rng.random() < .5 else -1) + o * rng.normal(0, 0.30); ac /= np.linalg.norm(ac); dn = np.array([0, -1.0, 0]) + o * rng.uniform(0.1, 0.45); dn /= np.linalg.norm(dn)
                     a = max(0.55, s); cards.append((p + way * s * rng.uniform(0.1, 0.7) - ac * a + np.array([0, 0.16, 0]), ac, np.cross(ac, dn), a, 2 + int(rng.integers(0, 2)), 0.0, yy / H))
+        if name == 'spruce-full' and t < 0.93:                  # (twigs hanging across close before the stem, on every side)
+            for j in range(3):
+                az = turn + 0.5 + j / 3 * TAU + rng.normal(0, 0.25); o = np.array([math.cos(az), 0, math.sin(az)]); ac = np.array([-o[2], 0, o[0]]) * (1 if rng.random() < .5 else -1); dn = np.array([0, -1.0, 0]) + o * 0.30; dn /= np.linalg.norm(dn)
+                a = float(np.clip(0.42 * R, 0.42, 1.0)) * rng.uniform(0.85, 1.1); cards.append((np.array([0, y + 0.22, 0]) + o * (0.26 + 0.16 * R * rng.uniform(0.5, 1.2)) - ac * a, ac, np.cross(ac, dn), a, 2 + int(rng.integers(0, 2)), 0.0, y / H))
         y += (0.80 if lite else 0.62) * (1.15 - 0.45 * t); k += 1
     for j in range(3): cards.append((np.array([0, H - 1.50, 0]), np.array([0.03, 1.0, 0.02]), np.array([math.cos(j * 2.1), 0, math.sin(j * 2.1)]), 0.80, 0, 0.0, 1.0, 0.5))      # (its leader: a point, not a tuft)
     # dry stubs under the green of a spruce grown in a wood (shown only there: a negative mark, src/world/realtrees.js WOOD_GROWN)
@@ -164,7 +179,7 @@ BARK = (772.0, 1020.0)
 
 
 def build(name, lite, cover):
-    c, limbs, cards, marks = (spruce if name == 'spruce' else grown)(name, lite); rng = np.random.default_rng(99)
+    c, limbs, cards, marks = (spruce if name.startswith('spruce') else grown)(name, lite); rng = np.random.default_rng(99)
     H, C = c['H'], c['C']; V, UV, N, K, W, F = [], [], [], [], [], []; nv = 0
     mid = c['base'] + (H - c['base']) * 0.42
     for li, (p, r, sides) in enumerate(limbs):
@@ -180,7 +195,7 @@ def build(name, lite, cover):
     leaf0 = nv; area = []
     for cd in cards:
         foot, way, face, s, cell, droop = cd[:6]; side = np.cross(way, face); side /= np.linalg.norm(side) + 1e-9; face = np.cross(side, way)
-        w, h = 1.5 * s * (cd[7] if len(cd) > 7 else 1), 2.0 * s; flip = 1 if rng.random() < 0.5 else -1; rows = 2 if lite or name == 'spruce' or rng.random() < 0.55 else 3
+        w, h = 1.5 * s * (cd[7] if len(cd) > 7 else 1), 2.0 * s; flip = 1 if rng.random() < 0.5 else -1; rows = 2 if lite or name.startswith('spruce') or rng.random() < 0.55 else 3
         x0, y0 = CELL[cell]; v, uv = [], []
         for j in range(rows):
             t = j / (rows - 1); mc = foot + way * h * t - (face * droop * h * t * t) + (np.array([0, -1.0, 0]) * max(0, droop) * h * 0.35 * t * t)
@@ -198,7 +213,7 @@ def build(name, lite, cover):
         t, s = np.meshgrid(np.linspace(0.12, 0.95, 5), np.linspace(0.12, 0.88, 4)); foot0, foot1, e0, e1 = v[0], v[1], v[-2], v[-1]; t, s = t.ravel()[:, None], s.ravel()[:, None]
         q = (foot0 * (1 - s) + foot1 * s) * (1 - t) + (e0 * (1 - s) + e1 * s) * t; i = np.clip(((q - lo) / g).astype(int), 0, dim - 1); np.add.at(D, tuple(i.T), a / 20 / g ** 3)
     D = gaussian_filter(D, 0.7)
-    def through(P, d, k=0.26 if name == 'spruce' else 0.42, far=9.0):
+    def through(P, d, k=0.26 if name.startswith('spruce') else 0.42, far=9.0):
         d = np.asarray(d, float); d /= np.linalg.norm(d); s = np.arange(0.35, far, 0.40); q = (P[:, None] + d * s[None, :, None] - lo) / g - 0.5
         return np.exp(-k * 0.40 * map_coordinates(D, q.reshape(-1, 3).T, order=1, mode='constant').reshape(len(P), -1).sum(1))
     e = 0.30                                                     # (the sun stands some 17 to 30 degrees up: each side's light comes a little from above)

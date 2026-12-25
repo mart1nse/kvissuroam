@@ -924,10 +924,10 @@ export function createTrees(opts, renderer, world, shade = null) {
       if (type > 6 && !real[type]) type = type === 8 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are)
       // A spruce whose boughs would reach over the lap's road (Tallinn; Martin 28 Nov 2026: "a few spruces are in the
       // road. for these who go over the road, make the branches start a bit higher up and perhaps more reduced on
-      // the side of the road"): the roadside spruce, its cut side turned to the road
+      // the side of the road"): the roadside spruce, its cut side turned to the road (16: the fuller spruce of src/trees/kinds.js)
       if (roadTurn) {
         roadTurn[i] = NaN;
-        const by = type === 4 ? lapBeside(rec[i * 6], rec[i * 6 + 2]) : null;
+        const by = type === 4 || type === 16 ? lapBeside(rec[i * 6], rec[i * 6 + 2]) : null;
         if (by && by[0] < rec[i * 6 + 4] / 2 + 0.8) { type = ROADSIDE; roadTurn[i] = Math.atan2(-by[2], by[1]); }
       }
       lists[type].push(i);

@@ -682,12 +682,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       }
       if (jobs.late()) yield;
     }
-    // ---- the drift layout's red and white barrier and its cone (drift.js)
+    // ---- the cone the drift layout's slide begins past (drift.js)
     {
-      const m = driftFence(world, concrete);
-      m.castShadow = shadows; m.receiveShadow = true; m.userData.within = phone ? 260 : 420;
-      haze.inAside(m, false);
-      group.add(m);
       cone = driftCone(group, world, sound);
       for (const c of cone.meshes) { c.castShadow = shadows; haze.inAside(c, false); }
     }
@@ -1027,6 +1023,13 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     yield* buildPaddock(world, group, { shadows, phone });
     // ---- the race weekend: the paddock's tents and vans, flags, boulders, swans (src/world/hml/life.js)
     if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows, side });
+    // (the drift layout's red and white barrier lies among its things; its plain form where they are not, drift.js)
+    if (!life?.blocks) {
+      const m = driftFence(world, concrete);
+      m.castShadow = shadows; m.receiveShadow = true; m.userData.within = phone ? 260 : 420;
+      haze.inAside(m, false);
+      group.add(m);
+    }
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
     if (LEAVES) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)

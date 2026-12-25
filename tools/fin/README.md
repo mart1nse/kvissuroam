@@ -447,6 +447,9 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   softer too, so you can just get away with a few brushes there"): a cushion of 22 cm and a push that turns the car less. A tail that brushes
   the wall at 3 m/s was turned by 72 degrees a second at once and the slide was gone; 7 now, and it goes on. A crash at 9 m/s is a crash. Every other
   wall in every city is as it was, to the last bit (342,000 steps of all cars beside the old file).
+- The red and white barrier outside the loop's left bend is 64 plastic blocks, 0.88 m a piece and half a metre high (the same night; Martin, with four
+  pictures: "the ahvenisto drift white red barrier is more like a plastic one and a bit smaller"; 40 pieces of 1.4 by 0.8 m before). `driftBlocks` in
+  `drift.js` is the one list of them, in the order they stood, for what is drawn and what a car meets; the block itself is `waterblock` in `driftday.py`.
 - What stood round the event is `src/world/hml/driftday.js` (`?driftday=0` without), its units `tools/fin/blender/driftday.py` ->
   `bake/driftday.bin`: the arches over the straight and at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
   stand and the stalls on the top road, the drift cloths on the walls, flags, the big screen, recovery trucks, race control's pad. Its 39 drift

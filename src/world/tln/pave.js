@@ -16,7 +16,7 @@ import { askShape, waitedOut } from '../shapework.js';
 import { offSteps } from '../groundcut.js';
 import { PAVE, paveSquares } from './pavefile.js';
 import { RIGA } from '../../city.js';
-import { RAIN, rainDark } from '../terrain.js';
+import { RAIN } from '../terrain.js';
 import { wetTop } from '../wettop.js';
 import { CAP, CELL, FACE, FALL, G, G0, LAYERS, S, TILE, readTile, tileSteps } from './pavetile.js';
 
@@ -48,9 +48,8 @@ function material(phone) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uTiles;\nvarying vec3 vSt;')
         .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`)
         .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
-      if (RAIN && !phone) wetTop(sh);
+      if (RAIN) wetTop(sh, 0.76, phone);
     };
-    if (phone) rainDark(mat);
     mat.customProgramCacheKey = () => 'pavements';
     made.tex = tex; made.mat = mat; made.ready = true;
   }).catch((e) => { console.warn(`the pavements' pictures could not be loaded (${e.message})`); made.ready = true; });

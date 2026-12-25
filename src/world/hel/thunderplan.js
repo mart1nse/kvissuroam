@@ -29,9 +29,9 @@ export const BEHIND = [
   [-1, 1222, 1250, 'fence'], [1, 1232, 1282, 'fence'], [-1, 1288, 1296, 'fence'], [1, 1316, 1322, 'fence'], [1, 1398, 1444, 'fence'], [1, 1446, 1481, 'fence'],
 ];
 // ---- boards, [model, side, station]: w... screwed on the wall, h... hung on the fence behind it
-// (every other Anderson's board of a side has its name in neon green, the rest in black: Martin, 25 Dec 2026, "try a few also with neon green lettering?
-// every other". A model's green twin has a G at its end; those on the wall, on the fence and on legs of their own take turns each among themselves, so at
-// the last corner, where a row on the fence stands over one on the wall, a green one is over a black one)
+// (every other Anderson's board of a side has its name in teal, the rest in black: Martin, 25 Dec 2026, "try a few also with neon green lettering?
+// every other", then "try more teal instead of green". A model's teal twin has a G at its end; those on the wall, on the fence and on legs of their own take turns each among themselves, so at
+// the last corner, where a row on the fence stands over one on the wall, a teal one is over a black one)
 const inTurn = (list) => {
   const n = {};
   for (const [b, i] of list.map((b, i) => [b, i]).filter(([b]) => /anders$|small$/.test(b[0])).sort((p, q) => p[0][2] - q[0][2])) {

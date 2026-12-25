@@ -478,8 +478,8 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   its own over the loop, there from the start). `src/race/ahvtracks.js` holds the three clocks together: all start at the one line; the circuit's
   lap ends without a word at the first gravel, and the rallycross's (`ahvrxrules.js`, track `rx` of Hämeenlinna's room) goes on with the time since the
   line. An online race is always the circuit. The RALLYCROSS button, H after it and the garage's card are quick ways to its start, on gravel tyres.
-- What stood in its way is left out as the page starts, by one question (`rxground.js`: `inOpen`, `boxBlocks`, `clearRuns`): the rails, 15 blocks of the
-  drift barrier, two teams of the drift day, plants. So a tool that writes those lists needs to know nothing of the rallycross; the grandstand stays, moved
+- What stood in its way is left out as the page starts, by one question (`rxground.js`: `inOpen`, `boxBlocks`, `clearRuns`): the rails, the blocks of the
+  drift barrier in its way (`driftBlocks`), two teams of the drift day, plants. So a tool that writes those lists needs to know nothing of the rallycross; the grandstand stays, moved
   off the arc.
 - What stands beside it (`src/world/hml/rxside.js`, lists by metres along the course; units `tools/fin/blender/rallycross.py` -> `bake/rallycross.bin`) was looked at
   in his three recordings (1995, 1999 and a newer one, for looking at only): tyres laid singly and in stacks, orange whips on yellow feet, white tape on

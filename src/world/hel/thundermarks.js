@@ -14,7 +14,7 @@ import { BLACKED, BLACKED_LINES, across, drifts, iron, own, rubs, width } from '
 
 const W = 2048, H = 1024, CUT = 60, TOP = 1.078, EDGE = 3;                  // (the picture; m a piece; m: the wall's face; px kept clear round a tile)
 
-async function pictures(phone) {
+export async function marksPictures(phone) {
   const k = ktx2Ready();
   if (!k || /[?&]ktx2=0/.test(location.search)) return null;               // (no plain picture beside them: a page without packed ones goes without the wear)
   const [map, relief] = await Promise.all([k.loadAsync(`${DATA}bake/thunder-marks${phone ? '-s' : ''}.ktx2`), phone ? null : k.loadAsync(`${DATA}bake/thunder-marks-n.ktx2`)]);
@@ -33,7 +33,7 @@ function reliefHook(shader, r) {
   THREE.MeshStandardMaterial.prototype.onBeforeCompile?.call(this, shader, r);
   for (const [a, b] of RELIEF) { if (!shader.fragmentShader.includes(a)) console.warn('thunder marks: no', a); shader.fragmentShader = shader.fragmentShader.replace(a, b); }
 }
-function material({ map, relief }) {
+export function marksMaterial({ map, relief }) {
   const o = { map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
   const m = relief ? new THREE.MeshStandardMaterial({ ...o, normalMap: relief, roughness: 1, metalness: 1 }) : new THREE.MeshLambertMaterial(o);
   if (relief) { m.onBeforeCompile = reliefHook; m.customProgramCacheKey = () => 'thunder marks'; }
@@ -66,17 +66,10 @@ class Piece {
 const rect = (name) => { const [x, y, w, h, mw, mh] = MARKS[name]; return { u0: (x + EDGE - 1) / W, u1: (x + w - EDGE + 1) / W, v0: 1 - (y + h - EDGE + 1) / H, v1: 1 - (y + EDGE - 1) / H, mw, mh }; };
 const WHITE = new THREE.Color(1, 1, 1);
 
-// h(x, z): the road's height; slabs: wall()'s numbers with a board before them. Added to `group`; what lies loose under the marks is handed back
-export function* thunderWear({ group, h, boards, phone }) {
-  let got;
-  pictures(phone).then((t) => { got = t; }, (e) => { got = null; console.warn('thunder marks', e?.message || e); });
-  while (got === undefined) yield 'wait';
-  if (!got) return null;
-  yield 'frame';
-  jobs.upload(got.map); yield 'frame';
-  if (got.relief) { jobs.upload(got.relief); yield 'frame'; }
-  const mat = material(got), cells = new Map(), S = wall(), tint = new THREE.Color(), few = phone ? 0.55 : 1;
-  const piece = (x, z) => { const k = `${Math.floor(x / CUT)} ${Math.floor(z / CUT)}`; let p = cells.get(k); if (!p) cells.set(k, (p = new Piece())); return p; };
+// sheets of the picture laid on the ground, merged by squares of `cut` metres (another place that wants these lids: marksPictures, marksMaterial, then this, and cells' own mesh())
+export function sheets(h, cut = CUT) {
+  const cells = new Map();
+  const piece = (x, z) => { const k = `${Math.floor(x / cut)} ${Math.floor(z / cut)}`; let p = cells.get(k); if (!p) cells.set(k, (p = new Piece())); return p; };
   // a tile flat on the ground, its middle at x, z and its right along (rx, rz); nx by nz fields so it lies as the road does; strong(u, v): how strong at a corner
   const flat = (tile, x, z, rx, rz, { long = 1, deep = 1, nx = 2, nz = 2, lift = 0.02, colour = WHITE, a = 1, from = 0, to = 1, strong = null } = {}) => {
     const T = rect(tile), p = piece(x, z), L = T.mw * long, D = T.mh * deep, at = (i, j) => { const u = i / nx, v = j / nz, e = (u - 0.5) * L, f = (v - 0.5) * D, px = x + rx * e + rz * f, pz = z + rz * e - rx * f; return [px, h(px, pz) + lift, pz, T.u0 + (T.u1 - T.u0) * (from + (to - from) * u), T.v0 + (T.v1 - T.v0) * v, strong ? a * strong(u, v) : a]; };
@@ -85,6 +78,19 @@ export function* thunderWear({ group, h, boards, phone }) {
       p.quad(A, B, C, E, [n[0] / l, n[1] / l, n[2] / l], colour, a);
     }
   };
+  return { cells, piece, flat };
+}
+
+// h(x, z): the road's height; slabs: wall()'s numbers with a board before them. Added to `group`; what lies loose under the marks is handed back
+export function* thunderWear({ group, h, boards, phone }) {
+  let got;
+  marksPictures(phone).then((t) => { got = t; }, (e) => { got = null; console.warn('thunder marks', e?.message || e); });
+  while (got === undefined) yield 'wait';
+  if (!got) return null;
+  yield 'frame';
+  jobs.upload(got.map); yield 'frame';
+  if (got.relief) { jobs.upload(got.relief); yield 'frame'; }
+  const mat = marksMaterial(got), S = wall(), tint = new THREE.Color(), few = phone ? 0.55 : 1, { cells, piece, flat } = sheets(h);
   // ---- 4 first (a lid lies over it): bars and dashes in dark paint
   for (const [st, k0, k1, m] of BLACKED) {
     const w = width(st), n = Math.floor((k1 - k0) * w / 1.15), a = across(st - 0.5, 0.5), b = across(st + 0.5, 0.5), l = Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l;

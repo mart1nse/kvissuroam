@@ -32,11 +32,13 @@
 //   wind     how surely the wind of a passing car takes it (0 never, 1 at some 90 km/h beside it), air: m from the car's side it is felt to
 //   back     the share of its way it comes back after (a leaf against a wall: 0.9, so it stirs and settles where it lay)
 //   breaks   [kind, how many] of its crumbs that fly as a wheel goes over it          rattle the sound under the car (0 to 1)
-//   glow     how much of its own colour it gives whatever light there is (0 to 0.45): a thin leaf lets light through and is no black spot in a cold evening
 //   tint     [a, b] two colours its copies' own tint goes between, where the model leaves the colour to it
+//   shade    how dark the spot of shade under it (1 a stone, 0.25 a few needles)
+//   glow     how much of its own colour it gives whatever light there is (0 to 0.45): a thin leaf lets light through and is no black spot in a cold evening
 //   cap      how many of it are ever round a car at once (else counted from what the place laid)
 //   spare    how many more of it may lie about than the place laid: those a car brings along or that break off
 import * as THREE from 'three';
+import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 import { PIECE_FX } from '../world/rpl/grassfx.js';
 import { groundOf } from '../world/rpl/splash.js';
@@ -46,14 +48,15 @@ export const LITTER = typeof location === 'undefined' || !/[?&]litter=0/.test(lo
 export const BITS = {
   roll: { see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, tint: [0xffffff, 0xb4b2ae] },
   crumb: { see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, tint: [0xffffff, 0xb4b2ae] },
-  stone: { see: 28, lift: 1, out: 0.9, spin: 5, rattle: 1, spare: 60, tint: [0x9d968b, 0x6f6a64] },
-  pebble: { see: 28, lift: 0.8, out: 0.8, spin: 4, rattle: 0.7, spare: 20, phone: 0.3, tint: [0xa2947f, 0x77695a] },
+  shred: { see: 34, lift: 0.8, out: 1, spin: 2, float: 0.5, wind: 0.2, air: 1, sway: 0.03, spare: 0, tint: [0xffffff, 0xa8a6a2] },
+  stone: { see: 28, lift: 1, out: 0.9, spin: 5, rattle: 1, spare: 60, tint: [0xf0e6d8, 0x9f978d] },
+  pebble: { see: 28, lift: 0.8, out: 0.8, spin: 4, rattle: 0.7, spare: 20, phone: 0.3, tint: [0xe6d6bd, 0xa08d78] },
   clod: { see: 50, lift: 0.35, out: 0.5, spin: 1, breaks: ['soil', 5], spare: 16, phone: 0.6 },
-  soil: { of: 'crumb', see: 30, lift: 0.9, out: 0.9, spin: 4, float: 0.1, spare: 90, tint: [0x9a7450, 0x6b4e36], own: true },
-  turf: { see: 40, lift: 0.5, out: 0.7, spin: 1, float: 0.5, wind: 0.35, air: 1.4, sway: 0.05, spare: 16 },
-  needles: { see: 32, lift: 0.55, out: 0.7, spin: 1, float: 1.2, wind: 1, air: 2.2, back: 0.35, sway: 0.1, spare: 30 },
+  soil: { of: 'pebble', see: 30, lift: 0.9, out: 0.9, spin: 4, float: 0.1, spare: 90, tint: [0xb98d63, 0x7a5a40] },
+  turf: { see: 40, lift: 0.5, out: 0.7, spin: 1, float: 0.5, wind: 0.35, air: 1.4, sway: 0.05, spare: 16, shade: 0.5 },
+  needles: { see: 32, lift: 0.55, out: 0.7, spin: 1, float: 1.2, wind: 1, air: 2.2, back: 0.35, sway: 0.1, spare: 30, shade: 0.25 },
   cone: { see: 38, lift: 0.9, out: 1.3, spin: 4, phone: 0.7 },
-  twig: { see: 34, lift: 0.6, out: 0.8, spin: 1, float: 0.4, wind: 0.25, air: 1.2, phone: 0.3 },
+  twig: { see: 34, lift: 0.6, out: 0.8, spin: 1, float: 0.4, wind: 0.25, air: 1.2, phone: 0.3, shade: 0.4 },
 };
 
 const S = 16, G = 9.81;                      // figures a bit; the way down
@@ -63,8 +66,8 @@ const t00 = performance.now() / 1000;
 
 // ---------------------------------------------------------------- what flies them: lines before three.js's own, which go on reading `instanceMatrix`
 const FLY = /* glsl */ `
-attribute vec4 aLitC;      // (a corner's colour as square roots, a: 1 where the copy's own tint takes hold)
-attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
+attribute vec4 aLitC;      // (a corner's colour as square roots, a: 1 where the copy's own tint takes hold; at the shade's corners how dark that is)
+attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground, under that its glow; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
 uniform vec4 uLit;         // (the clock; yz: how far a shadow falls over the ground for a metre of height; w how dark)
 varying vec4 vLitC;
 varying vec3 vLitS;
@@ -85,7 +88,7 @@ void litPut() {
     vec2 o = vec2(c * position.x + q * position.z, c * position.z - q * position.x) * size;
     o += uLit.yz * (hop + H * smoothstep(-0.2, 0.8, dot(normalize(o + 1e-6), normalize(uLit.yz + 1e-6))));
     litM = mat4(vec4(1e-3, 0.0, 0.0, 0.0), vec4(0.0, 1e-3, 0.0, 0.0), vec4(0.0, 0.0, 1e-3, 0.0), vec4(at.x + o.x, at.y + dot(o, tip) + 0.003, at.z + o.y, 1.0));
-    vLitS = vec3(normal.xz, 1.0); vLitC = vec4(0.0, 0.0, 0.0, size < 2e-4 ? 0.0 : uLit.w / (1.0 + 12.0 * hop));
+    vLitS = vec3(normal.xz, 1.0); vLitC = vec4(0.0, 0.0, 0.0, size < 2e-4 ? 0.0 : uLit.w * aLitC.a / (1.0 + 12.0 * hop));
     return;
   }
   vLitS = vec3(0.0, 0.0, aLitK.x); vLitC = vec4(aLitC.rgb * aLitC.rgb, 1.0);
@@ -112,11 +115,13 @@ function bitMaterial(uniform) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uLit = uniform;
     // (looked at a little nearer than it lies, so the road under it, whose corners stand elsewhere, never cuts it)
-    s.vertexShader = FLY + s.vertexShader.replace(START, 'void main() {\n  litPut();').replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = FLY + s.vertexShader.replace(START, 'void main() {\n  litPut();').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+  objectNormal = normalize(objectNormal + vec3(0.0, 0.55, 0.0));      // (small and rounded, it takes more of the sky than its flat faces would: as bright as the road round it)`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
   { vec3 to = normalize(mvPosition.xyz); float low = max(abs(dot(to, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 0.07); gl_Position = projectionMatrix * vec4(mvPosition.xyz - to * (0.012 / low), 1.0); }`);
     s.fragmentShader = 'varying vec4 vLitC;\nvarying vec3 vLitS;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   diffuseColor = vLitC;
-  if (vLitS.z > 0.5) { float d = dot(vLitS.xy, vLitS.xy); diffuseColor.a *= (1.0 - d) * (1.0 - d); if (d >= 1.0 || diffuseColor.a < 0.02) discard; }`)
+  if (vLitS.z > 0.5) { float d = dot(vLitS.xy, vLitS.xy); diffuseColor.a *= 1.0 - smoothstep(0.15, 1.0, d); if (d >= 1.0 || diffuseColor.a < 0.02) discard; }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (vLitS.z < 0.5) totalEmissiveRadiance += vLitC.rgb * vLitS.z;');
   };
   m.customProgramCacheKey = () => 'track-litter';
@@ -188,7 +193,7 @@ function shapeOf(u, K) {
     col[i * 4 + 3] = D.getUint8(b + 15); kin.set(k, i * 4);
   }
   ex = 2.1 * Math.sqrt(ex / C); ez = 2.1 * Math.sqrt(ez / C);                   // (its shade as wide as most of it, not as its farthest blade)
-  for (let i = 0; i < 4; i++) { const sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1, q = C + i; pos[q * 3] = sx * ex * 1.25; pos[q * 3 + 2] = sz * ez * 1.25; nor[q * 4] = sx * 127; nor[q * 4 + 2] = sz * 127; kin.set(k, q * 4); kin[q * 4] = 255; }
+  for (let i = 0; i < 4; i++) { const sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1, q = C + i; pos[q * 3] = sx * ex * 1.25; pos[q * 3 + 2] = sz * ez * 1.25; nor[q * 4] = sx * 127; nor[q * 4 + 2] = sz * 127; kin.set(k, q * 4); kin[q * 4] = 255; col[q * 4 + 3] = Math.round(255 * (K.shade ?? 1)); }
   // (the shade first: it lies under the thing, and both write their depth)
   idx.set([C, C + 2, C + 1, C + 1, C + 2, C + 3]); idx.set(new Uint16Array(u.buf.slice(u.at + C * 16, u.at + C * 16 + u.count * 2)), 6);
   const g = new THREE.BufferGeometry();
@@ -206,7 +211,7 @@ const slope = (g) => Math.max(0, Math.min(1023, Math.round(g * 1000) + 512));
 export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26 }) {
   const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, ...kinds[n] })), M = K.length;
   for (const k of K) { if (phone) { k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
-  const U = { value: new THREE.Vector4(0, 0, 0, 0.6) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
+  const U = { value: new THREE.Vector4(0, 0, 0, 0.7) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
   // every bit's figures, as the card reads them: where it left, its size (under 0: gone once down) | where it lies, its turn | when it left, for how long,
   // how high, its turns | the ground's slope there, its tint, a bend in its way (x, z)
   let N = 0, A = null, KIND = null, SLOT = null, NEXT = null, made = false, fine = null, awake = 0, free = null, nFree = 0, here = false;
@@ -477,7 +482,9 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
         const g = new THREE.PlaneGeometry(1, 1); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
         puff = new THREE.InstancedMesh(g, puffMaterial(pic, U, SUN), pn); pa = puff.instanceMatrix.array; pa.fill(0); puff.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         puff.name = 'track dust'; puff.count = 0; puff.matrixAutoUpdate = false; puff.castShadow = false; puff.receiveShadow = true; puff.renderOrder = 3; puff.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-        haze.inAside(puff, false); group.add(puff);
+        haze.inAside(puff, false);
+        yield 'frame'; jobs.sendNow(pic); yield 'frame';                         // (to the card now: its first puff would send it in the middle of a drawing)
+        group.add(puff);
       }
       made = true;
     },
@@ -514,7 +521,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       here = true;
       now = performance.now() / 1000 - t00; hits = 0;
       const h = Math.sqrt(sun.x * sun.x + sun.z * sun.z), l = Math.sqrt(h * h + sun.y * sun.y) || 1, f = -Math.min(3, h / Math.max(0.05 * l, sun.y)) / (h || 1);
-      U.value.set(now, sun.x * f, sun.z * f, 0.6); SUN.value.set(sun.x / l, sun.y / l, sun.z / l);
+      U.value.set(now, sun.x * f, sun.z * f, 0.7); SUN.value.set(sun.x / l, sun.y / l, sun.z / l);
       const lv = PIECE_FX.value, dx = at.x - fx, dz = at.z - fz;
       if (lv !== level) { level = lv; fx = 1e9; if (fine) fine.reach = (phone ? 22 : 42) * (lv < 0.6 ? 0.6 : 1); }
       if (fx > 1e8 || dx * dx + dz * dz > FILL * FILL) fill(at.x, at.z);

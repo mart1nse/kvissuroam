@@ -2515,6 +2515,9 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   printed on pale cloth, never their neon on black, the name black and on every other one teal (`inTurn` in `thunderplan.js`; Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
+- Its wear (26 Dec 2026; Martin: "do 1, 2, 3, 4 in blender of course and just a touch of 4 in some parts of the track"): covers and grates that clunk softly under our wheels, leaves and litter at the walls' foot that
+  swirl up behind a car, scrapes and car paint on the concrete, a few old markings painted over. Where each lies is `src/world/hel/thunderwear.js`, by station; what it looks like `tools/hel/thunder/blender/marks.py`
+  and `tools/race/blender/street.py` (then `marks-pack.sh`). For the eye and the ear alone: nothing of it is felt by a car. Loose things anywhere else go through the same engine, `src/race/litter.js`.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
 - Its walls run as straights and even arcs (Martin, 24 Dec 2026: "review all the barrier placements. in some parts it is somewhat wavy"): `lap.py` sets the drawn edges out anew, so a wave is mended in
   `course.json`, never in the game, and the lap's neon edge lies on that line whatever stands beside it (`fixed` in `src/race/race.js`). What the ground beside it is of is `tools/hel/thunder/patches.py`:

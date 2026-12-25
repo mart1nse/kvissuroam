@@ -6,13 +6,13 @@ import { LITTER, createLitter } from '../../race/litter.js';
 import { GAPS, STANDS, edgeAt, find, wall } from './thunderplan.js';
 import { across, drifts, iron, own } from './thunderwear.js';
 
-const leaf = { see: 38, lift: 1.6, out: 0.8, spin: 3, float: 2.2, sway: 0.2, wind: 1, air: 3.6, back: 0.45, glow: 0.2 };
+const leaf = { see: 38, lift: 1.6, out: 0.8, spin: 3, float: 2.2, sway: 0.2, wind: 1, air: 3.6, back: 0.45, glow: 0.2, shade: 0.75 };
 const splinter = { see: 26, lift: 0.8, out: 1, spin: 4, phone: 0.5 };
 const KINDS = {
   birch: { ...leaf, tint: [0xffd684, 0xe0a050] }, lime: { ...leaf, tint: [0xf4c690, 0xc08a5c] }, maple: { ...leaf, tint: [0xffa468, 0xd47444] },   // (pale and red enough: under the northern lights, which have little red, a brown leaf is black and a yellow one green)
   cup: { see: 48, lift: 0.7, out: 1.1, spin: 3, float: 0.5, wind: 0.55, air: 2.6, back: 0.25, phone: 0.7 },
-  tape: { see: 55, lift: 0.28, out: 0.4, float: 1, sway: 0.08, spin: 0, wind: 0.6, air: 2.2, back: 0.8, phone: 1 },
-  flyer: { see: 48, lift: 0.5, out: 0.8, spin: 1, float: 2, sway: 0.25, wind: 0.9, air: 3, back: 0.4, phone: 0.7, glow: 0.05 },
+  tape: { see: 55, lift: 0.28, out: 0.4, float: 1, sway: 0.08, spin: 0, wind: 0.6, air: 2.2, back: 0.8, phone: 1, shade: 0.3 },
+  flyer: { see: 48, lift: 0.5, out: 0.8, spin: 1, float: 2, sway: 0.25, wind: 0.9, air: 3, back: 0.4, phone: 0.7, glow: 0.05, shade: 0.6 },
   splinta: splinter, splintb: splinter, splintc: splinter, chunk: { see: 26, lift: 0.7, out: 0.8, spin: 5, phone: 0.5, tint: [0xc9c5bc, 0x8f8b84] },
 };
 const LEAVES = ['birch', 'lime', 'birch', 'maple', 'lime', 'birch'], SPLINTERS = ['splinta', 'splintb', 'splintc'];

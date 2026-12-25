@@ -95,7 +95,7 @@ function feelAt(F, x, z) {
   return h;
 }
 
-export function createPave(scene, world, { phone = false, shadows = true } = {}) {
+export function createPave(scene, world, { phone = false, shadows = true, stride = 1 } = {}) {
   if (!PAVE || !paveSquares().length) return null;
   const group = still(new THREE.Group()), near = phone ? NEAR_PHONE : NEAR, keys = paveSquares().map((k) => k.split('_').map(Number));
   group.name = 'pavements';
@@ -121,13 +121,13 @@ export function createPave(scene, world, { phone = false, shadows = true } = {})
     const H = world.groundOf(e.x, e.z, TILE);
     let got = null;
     if (H) {
-      const bytes = sq.view.buffer.slice(rec.at, rec.end), q = { kind: 'pave', bytes, H: H.H, hs: H.hs, hoff: H.hoff, ox: e.x, oz: e.z };
+      const bytes = sq.view.buffer.slice(rec.at, rec.end), q = { kind: 'pave', bytes, H: H.H, hs: H.hs, hoff: H.hoff, ox: e.x, oz: e.z, stride };
       const a = askShape(q, [bytes, H.H.buffer]);
       while (a.got === undefined) { yield 'wait'; waitedOut(a); }
       got = a.got;
     }
     if (live.get(k) !== e) return;                                // (the car has gone on meanwhile)
-    got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, (x, z) => raw(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z))), THREE.ShapeUtils.triangulateShape, jobs.late);
+    got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, (x, z) => raw(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z))), THREE.ShapeUtils.triangulateShape, jobs.late, stride);
     if (world.groundCuts) got.index = yield* offSteps(world.groundCuts(CELL), got.pos, got.index, e.x, e.z, TILE, () => jobs.late());      // (none up a tunnel's front wall)
     const geo = pieceOf(got), { feel } = got;
     if (live.get(k) !== e) { geo.dispose(); return; }             // (the car has gone on meanwhile)

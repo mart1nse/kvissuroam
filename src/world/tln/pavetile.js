@@ -110,8 +110,8 @@ function halve(A, n, c, sign, B) {
 // ------------------------------------------------------------------ a tile's piece and its rise
 // t: readTile's answer; bare(x, z): the ground's height in the game's metres; triangulate(outline, holes) -> [[a, b, c]], three's
 // ShapeUtils' own; late(ms): whether to stop for a frame (never, in the worker). Gives the piece's lists, `feel` for the wheels
-// and the sphere round it.
-export function* tileSteps(t, ox, oz, bare, triangulate, late) {
+// and the sphere round it. stride: how many cells a side of the drawn ground's own triangles takes (a phone's: 2)
+export function* tileSteps(t, ox, oz, bare, triangulate, late, stride = 1) {
   // The ground is drawn as two triangles a cell, the wheels go by a smooth sheet between the cell's corners (heightAt). Where those triangles meet in a ridge they
   // stand over that sheet, a quarter at most of what the corners are off one plane, and the paving sank into the bank there by halves (Helsinki, a tenth
   // of its paving by over 2 cm; 25 Dec 2026): there it is laid on the triangles.
@@ -120,9 +120,23 @@ export function* tileSteps(t, ox, oz, bare, triangulate, late) {
     if (ridges[c] < 0) { const x = c % G * CELL + ox, z = Math.floor(c / G) * CELL + oz; ridges[c] = Math.max(0, bare(x + CELL, z) + bare(x, z + CELL) - bare(x, z) - bare(x + CELL, z + CELL)); }
     return ridges[c];
   };
+  // A phone's ground is drawn from every second of its points (terrainStride): over a hollow between them it stood up to 6 cm over the paving, a wedge of
+  // tarmac among the stones of Helsinki's Market Square (25 Dec 2026). There the paving lies on those larger triangles: they fold where the cells' own do.
+  const W = G / stride, wide = stride > 1 ? new Float32Array((W + 1) * (W + 1)) : null;
+  if (wide) for (let k = 0; k < wide.length; k++) wide[k] = bare(ox + (k % (W + 1)) * CELL * stride, oz + Math.floor(k / (W + 1)) * CELL * stride);
+  const block = (c) => Math.floor(Math.floor(c / G) / stride) * (W + 1) + Math.floor((c % G) / stride);
+  const folds = (c) => {
+    if (ridge(c) > 0.02) return true;
+    if (!wide || (c % G) % stride + Math.floor(c / G) % stride !== stride - 1) return false;      // (the larger one's fold runs through these cells alone)
+    const k = block(c);
+    return wide[k + 1] + wide[k + W + 1] - wide[k] - wide[k + W + 2] > 0.04;
+  };
   const raw = (x, z) => {
     const fx = Math.min(TILE, Math.max(0, x - ox)) / CELL, fz = Math.min(TILE, Math.max(0, z - oz)) / CELL, i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fz)), a = fx - i, b = fz - j;
-    return bare(x, z) + ridge(j * G + i) * Math.min(a * b, (1 - a) * (1 - b));
+    const y = bare(x, z) + ridge(j * G + i) * Math.min(a * b, (1 - a) * (1 - b));
+    if (!wide) return y;
+    const k = block(j * G + i), u = fx / stride - Math.floor(i / stride), v = fz / stride - Math.floor(j / stride), A = wide[k], B = wide[k + 1], C = wide[k + W + 1], D = wide[k + W + 2];
+    return Math.max(y, u + v <= 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v));
   };
   const rise = riseIn(t), P = new List(Float32Array, 9000), N = new List(Int8Array, 12000), C = new List(Uint8Array, 12000), U = new List(Int16Array, 6000), I = new List(Uint32Array, 24000);
   const X = new List(Float32Array, 9000), cellOf = new List(Uint16Array, 8000);                // (a corner's place and rise, a walk's triangle's cell)
@@ -205,7 +219,7 @@ export function* tileSteps(t, ox, oz, bare, triangulate, late) {
           if (e < 3) continue;
           const cell = j * G + i, g = guideAt(cell);
           // (cut along the ridge: its fold is the ground's own)
-          if (ridge(cell) > 0.02) { const c = (i + j + 1) * CELL; for (let s = -1; s < 2; s += 2) lay(PC, halve(PB, e, c, s, PC), cell, g, corner); } else lay(PB, e, cell, g, corner);
+          if (folds(cell)) { const c = (i + j + 1) * CELL; for (let s = -1; s < 2; s += 2) lay(PC, halve(PB, e, c, s, PC), cell, g, corner); } else lay(PB, e, cell, g, corner);
         }
         if (late()) yield;
       }
@@ -315,14 +329,14 @@ export function* tileSteps(t, ox, oz, bare, triangulate, late) {
 }
 
 // ------------------------------------------------------------------ in the worker
-// q: { bytes: the tile's part of the file, H: its 81 x 81 heights as the file has them, hs, hoff, ox, oz }
+// q: { bytes: the tile's part of the file, H: its 81 x 81 heights as the file has them, hs, hoff, ox, oz, stride }
 export function wholeTile(q, triangulate) {
   const { H, hs, hoff, ox, oz } = q, n = G + 1;
   const raw = (x, z) => {
     const fx = Math.min(TILE - 0.001, Math.max(0, x - ox)) / CELL, fz = Math.min(TILE - 0.001, Math.max(0, z - oz)) / CELL, c = Math.floor(fx), r = Math.floor(fz), a = fx - c, b = fz - r, i = r * n + c;
     return ((H[i] * (1 - a) + H[i + 1] * a) * (1 - b) + (H[i + n] * (1 - a) + H[i + n + 1] * a) * b) * hs + hoff;
   };
-  const it = tileSteps(readTile(new DataView(q.bytes), 0), ox, oz, raw, triangulate, () => false);
+  const it = tileSteps(readTile(new DataView(q.bytes), 0), ox, oz, raw, triangulate, () => false, q.stride);
   let r;
   do r = it.next(); while (!r.done);
   return r.value;

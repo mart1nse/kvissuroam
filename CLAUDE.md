@@ -168,6 +168,11 @@ line and again before the PR. The sections under it say why and how; this is wha
   then for the next, before anything is drawn. So whatever is to make many programs on a phone goes through it, never one `renderer.compile` of everything. A phone that lost its
   graphics in the first 75 s starts lighter the next time (`src/early.js`, all phones now), and the screen that says they are off tells where the last page stopped
   (`lastStop` in `src/gfxloss.js`: ask a player for that line) and opens by itself when they are back. `node tools/calm-start-test.mjs [q=]` (dev server, half a minute).
+- And its first drawings bring a little each (`src/careful.js`; `?careful=0`; the same morning, the same phone, with all its programs made: "It goes black for a sec and comes back w the
+  error", the browser's graphics process dead in the first real drawing of the city): 2 megapixels of pictures and 6 programs a warm-up frame, whatever else is new waits for the next. After a
+  page that lost its graphics so (`?careful=1`) every new thing is drawn and waited for by itself, a pixel read back; the one the card dies of is named in the small print, kept in the browser for a week
+  (`kvissuroam.notdrawn`) and not drawn there, and the garage says so in small print. So a phone that stops at one thing opens without it: ask the player for that line, mend the thing, then set `MENDED` to that day.
+  A thing drawn at the start has a `name` that says what it is. `node tools/careful-test.mjs [q=] [kill=<program>]` (dev server, a minute).
 - Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
   of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
   light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`

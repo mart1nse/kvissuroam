@@ -16,6 +16,7 @@
 //   builtUp   the picture built up over several frames (src/temporal.js): a Rapla and a Pärnu computer, and phones that ask for it
 //   rays      the sun's rays through the crowns (src/rays/, Finland's cities and Riga), on a tree-lined street of Helsinki that looks into the
 //             sun: built up, with the frame's own edge smoothing (its depths resolved, which the rays stop at) and as a phone
+//             (under the evening sky: the northern lights Helsinki opens with since 25 Dec 2026 have little sun to light the air with)
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then each numbered option put on in place
@@ -56,9 +57,9 @@ const CASES = [
   ['builtUpTallinn', 'city=tallinn&aatest', false, true, 0, true],
   ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],
   ['builtUpAsked', `${RAPLA}&taa=1`, true, true, 0, true],
-  ['rays', 'city=helsinki&fin=1&aatest', false, true, 0, true],
-  ['raysSmoothed', 'city=helsinki&fin=1&taa=0&aatest', false, true, 4],
-  ['raysPhone', 'city=helsinki&fin=1', true, true, 0, true],
+  ['rays', 'city=helsinki&fin=1&sky=evening&aatest', false, true, 0, true],
+  ['raysSmoothed', 'city=helsinki&fin=1&sky=evening&taa=0&aatest', false, true, 4],
+  ['raysPhone', 'city=helsinki&fin=1&sky=evening', true, true, 0, true],
   ['riga', 'city=riga&riga=1&aatest', false, true, 0, true],
   ['rigaPhone', 'city=riga&riga=1', true, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],

@@ -170,9 +170,15 @@ line and again before the PR. The sections under it say why and how; this is wha
   (`lastStop` in `src/gfxloss.js`: ask a player for that line) and opens by itself when they are back. `node tools/calm-start-test.mjs [q=]` (dev server, half a minute).
 - And its first drawings bring a little each (`src/careful.js`; `?careful=0`; the same morning, the same phone, with all its programs made: "It goes black for a sec and comes back w the
   error", the browser's graphics process dead in the first real drawing of the city): 2 megapixels of pictures and 6 programs a warm-up frame, whatever else is new waits for the next. After a
-  page that lost its graphics so (`?careful=1`) every new thing is drawn and waited for by itself, a pixel read back; the one the card dies of is named in the small print, kept in the browser for a week
-  (`kvissuroam.notdrawn`) and not drawn there, and the garage says so in small print. So a phone that stops at one thing opens without it: ask the player for that line, mend the thing, then set `MENDED` to that day.
-  A thing drawn at the start has a `name` that says what it is. `node tools/careful-test.mjs [q=] [kill=<program>]` (dev server, a minute).
+  page that lost its graphics so (`?careful=1`) every new thing is drawn and waited for by itself, a pixel read back; the one the card dies of is named in the small print with how long the card
+  was at it, kept in the browser for a week (`kvissuroam.notdrawn`), and there a car's or another lit surface is drawn with a plain paint, anything else and what stops it again is left out; the
+  garage says so in small print. So a phone that stops at one thing opens without it: ask the player for that line, mend the thing, then set `MENDED` to that day.
+  A thing drawn at the start has a `name` that says what it is. `node tools/careful-test.mjs [q=] [kill=<program>] [car=]` (dev server, a minute).
+- And when neither is enough it opens all the same (`src/lighter.js`; the same day, "drawing something seen before, up to murcielago_glb": his own car's paint): graphics lost three times in a
+  day in a page's first 75 s take the newest parts out of the page's address (`newlook=0&taa=0`), four times the Blender city and the richer look too (`blender=0&rich=0`), for a day, with a
+  button back to the whole look in the garage. So those switches must go on working in every city, each a page that opens and drives.
+  The car's own paint is the longest program a phone draws and handed over 15 values a corner, all a phone's card has room for: 12 now, the other cars' number. A new one there goes into
+  the free part of a vec4 that is there (`vCarNY`, `vCarAO`), never as a `varying` of its own.
 - Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
   of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
   light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`
@@ -2582,7 +2588,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   What it asks of new things: a see-through thing up in the air with sharp marks on it (a sign, a pill of text) writes its depth
   (`depthWrite`, and `signOver` in `src/world/neonpill.js` where it is to lie over what stands before it), or it is moved with
   what is behind it and its letters smear; a thing that moves by itself and is looked at closely gets a box in `moversPut`
-  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
+  (`src/main.js`, four at most; it takes every other car from `mp.bodies()`, a replay's too, whose paint came out in blotches while it was
+  left out: Martin, 25 Dec 2026, "rapla focus replay looking like this"; `node tools/replay-mover-test.mjs`). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
   result over the frames as the picture is kept (`RAYS_KEPT` in `src/rays/light.js`): what one frame's depths say at a leaf's edge is gone in the next, and it blinks (24 Dec 2026, Martin: "perhaps a touch flickery"). `__game.look.taa = false` compares in place.
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT

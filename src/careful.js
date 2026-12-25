@@ -7,15 +7,26 @@
 //     nobody sees these frames, and the next one takes it up (`end` says whether something was left, and main.js draws that frame again). The shapes
 //     go to the card before any of it, as three.js goes over the scene
 //   - `doing` says what is under way, for the note a page leaves when its graphics are taken away (gfxLoss.lastStop)
-//   - after such a loss (or ?careful=1) every thing drawn for the first time is waited for by itself, a pixel read back: when none comes the card has just
-//     died of that thing. Its name goes into the note, and the browser keeps it: for a week that thing is not drawn there, so the game opens without it.
+//   - after such a loss (or ?careful=1) everything drawn for the first time (a shape, its material, the kind of picture it goes into, a new picture) is waited
+//     for by itself, a pixel read back: when none comes the card has just died of that thing. A program's first use is watched LINGER ms longer. (Until that
+//     noon only a new thing or program was: his phone stopped after "something seen before, up to murcielago_glb", the plate of his own car.) Its name and how
+//     long the card was at it (a crash or a hang) go into the note, and the browser keeps the name for a week: a car's or another lit surface is drawn with a
+//     plain material there, and left out when that stops the card too; anything else is left out. So the game opens the next time.
 // `node tools/careful-test.mjs` (dev server) holds all of it with a card that dies when it is told to.
-const PX = 2e6, KINDS = 6;
+import { MeshLambertMaterial } from 'three';
+
+const PX = 2e6, KINDS = 6, LINGER = 45;
 const KEY = 'kvissuroam.notdrawn', WEEK = 7 * 864e5, MOST = 6;
 const MENDED = 0;              // (what was noted before this time has been mended since: Date.UTC(...) of the day a found thing is put right)
 
 export const notDrawn = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter((c) => Date.now() - c.t < WEEK && c.t > MENDED); } catch { return []; } };
-const keep = (key, say, prog) => { try { localStorage.setItem(KEY, JSON.stringify([...notDrawn().filter((c) => c.key !== key), { key, say, prog, t: Date.now() }].slice(-MOST))); } catch { /* not kept */ } };
+// n: how many times the card died of it; sure: it was the thing under way (false: the last one before something nobody can name)
+const keep = (key, say, prog, sure) => {
+  try {
+    const all = notDrawn(), was = all.find((c) => c.key === key);
+    localStorage.setItem(KEY, JSON.stringify([...all.filter((c) => c !== was), { key, say, prog, n: was && was.sure !== false ? (was.n || 1) + 1 : 1, sure: sure || !!was, t: Date.now() }].slice(-MOST)));
+  } catch { /* not kept */ }
+};
 
 const names = (o) => { const n = []; for (let q = o; q && n.length < 3; q = q.parent) if (q.name) n.push(q.name); return n.join(' < '); };
 const corners = (g) => g?.index?.count || g?.attributes?.position?.count || Object.values(g?.attributes || {})[0]?.count || 0;
@@ -23,9 +34,10 @@ const corners = (g) => g?.index?.count || g?.attributes?.position?.count || Obje
 // send(t): how a picture goes to the card (sendTex in main.js); each: every new thing by itself
 export function createCareful({ renderer, scene, send, each = false }) {
   const gl = renderer.getContext(), P = renderer.properties, plain = renderer.renderBufferDirect;
-  const list = notDrawn(), bad = new Set(list.map((c) => c.key)), badProg = new Set(list.filter((c, i) => c.prog && list.some((q, j) => j < i && q.prog === c.prog)).map((c) => c.prog)), leave = new WeakMap(), left = new Set();
-  const went = new WeakSet(), pairs = new Set(), waited = new WeakMap();
-  let on = false, few = false, dead = false, doing = '', more = 0, px = 0, kinds = 0, frames = 0, loose = '', start = false;
+  const list = notDrawn().filter((c) => c.sure !== false), bad = new Map(list.map((c) => [c.key, c])), leave = new WeakMap(), left = new Map();
+  const badProg = new Set(list.filter((c, i) => c.prog && list.some((q, j) => j < i && q.prog === c.prog)).map((c) => c.prog));
+  const went = new WeakSet(), pairs = new Set(), waited = new WeakMap(), twins = new WeakMap();
+  let on = false, few = false, dead = false, doing = '', more = 0, px = 0, kinds = 0, frames = 0, loose = '', start = false, last = null, t0 = 0, slow = 0, slowest = '';
 
   // a program told from another on the next page too: two things it died of with one program, and nothing is drawn with that one
   const sums = new WeakMap(), progOf = (m) => {
@@ -89,40 +101,97 @@ export function createCareful({ renderer, scene, send, each = false }) {
     }
     return w ? pixel(w, 3) || pixel(w, 4) : ownPixel();
   }
-  const died = (key, say, m) => { dead = true; doing = say; if (key && document.visibilityState === 'visible') keep(key, say, m ? progOf(m) : 0); };      // (put away meanwhile: a phone takes them then whatever is drawn)
+  // (put away meanwhile: a phone takes them then whatever is drawn. Nothing under way: the last new thing before it, which counts from the second time on)
+  function died(key, say, m) {
+    const ms = Math.round(performance.now() - t0), sure = !!key;
+    dead = true;
+    if (!sure && last) { key = last.key; m = last.m; say = `${say}, last new ${last.say}`; }
+    doing = `${say}, after ${ms} ms`;
+    const kind = targetKind();
+    let before = null;
+    try { before = localStorage.getItem(KEY); } catch { /* none kept */ }
+    if (key && document.visibilityState === 'visible') keep(key, say, m ? progOf(m) : 0, sure);
+    // (a card that is there all the same after four seconds: that kind of picture is not one to read a pixel from, and nothing is blamed)
+    setTimeout(() => {
+      if (gl.isContextLost()) return;
+      console.warn('careful: no pixel, but the graphics are there:', doing);
+      try { if (before === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, before); } catch { /* as it is */ }
+      way.set(kind, 0); dead = false; doing = '';
+    }, 4000);
+  }
+  const busy = (ms) => { const to = performance.now() + ms; while (performance.now() < to); };
+  // a car's or another lit surface's plain stand-in: its picture and colour alone
+  function twin(m) {
+    let t = twins.get(m);
+    if (!t) {
+      t = new MeshLambertMaterial({ map: m.map, color: m.color, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, vertexColors: m.vertexColors, depthWrite: m.depthWrite, fog: m.fog });
+      t.name = `plain ${m.name || m.type}`; t.userData.shared = true;
+      twins.set(m, t);
+    }
+    return t;
+  }
+  // how a thing is drawn: 0 as ever, 1 plain, 2 not at all
+  function treat(o, m, g) {
+    let by = leave.get(g);
+    if (!by) leave.set(g, by = new Map());
+    let c = by.get(m);
+    if (c === undefined) { c = bad.get(keyOf(o, m, g)) || null; by.set(m, c); }
+    const all = badProg.size && badProg.has(progOf(m));
+    if (!c && !all) return 0;
+    const how = m.isMeshStandardMaterial && !(c?.n > 1) ? 1 : 2;
+    left.set(c ? c.key : progOf(m), Math.max(how, left.get(c ? c.key : progOf(m)) || 0));
+    return how;
+  }
 
   function draw(cam, sc, g, m, o, group) {
     if (dead) return undefined;
+    const own = m;                                   // (the thing's name goes by its own material)
     if (bad.size) {                                  // (what the card died of before)
-      let no = leave.get(g);
-      if (no === undefined) { no = bad.has(keyOf(o, m, g)); leave.set(g, no); }
-      if (no || (badProg.size && badProg.has(progOf(m)))) { left.add(no ? keyOf(o, m, g) : progOf(m)); return undefined; }
+      const how = treat(o, m, g);
+      if (how === 2) return undefined;
+      if (how === 1) m = twin(m);
     }
     if (!on) return plain.call(renderer, cam, sc, g, m, o, group);
     const kind = targetKind(), pair = `${P.get(m).currentProgram?.id ?? m.uuid}>${kind}`;
     const pics = went.has(o) && !each ? [] : fresh(m), first = !pairs.has(pair), costs = pics.length > 0 || first;
     if (few && sc === scene && costs && !went.has(o) && (px >= PX || kinds >= KINDS)) { more++; return undefined; }
-    const alone = each && (first || !waited.has(o) || waited.get(o) !== g), say = costs || alone ? sayOf(o, m, g) : '';
+    let alone = false;
+    if (each) {
+      const it = `${g.id}.${m.id}.${kind}`;
+      let had = waited.get(o);
+      if (!had) waited.set(o, had = new Set());
+      alone = first || pics.length > 0 || !had.has(it);
+      had.add(it);
+    }
+    const say = costs || alone ? sayOf(o, own, g) + (m === own ? '' : ' plain') : '';
     went.add(o); pairs.add(pair);
     for (const t of pics) px += sizeOf(t);
     if (first) kinds++;
     if (!alone) {
-      if (say) doing = `${doing.length > 90 ? '... ' + doing.slice(-80) : doing}${doing ? ', ' : ''}${nameOf(o, m)}`;
-      loose = nameOf(o, m);
+      if (say) doing = `${doing.length > 90 ? '... ' + doing.slice(-80) : doing}${doing ? ', ' : ''}${nameOf(o, own)}`;
+      if (each && !loose) t0 = performance.now();
+      loose = nameOf(o, own);
       return plain.call(renderer, cam, sc, g, m, o, group);
     }
-    if (start) { start = false; doing = 'the shapes sent to the card'; if (!there(kind)) { died('', doing); return undefined; } }
+    if (start) { start = false; t0 = performance.now(); doing = 'the shapes sent to the card'; if (!there(kind)) { died('', doing); return undefined; } }
     if (loose) { const l = loose; loose = ''; if (!there(kind)) { died('', `something seen before, up to ${l}`); return undefined; } }
+    const key = keyOf(o, own, g);
+    t0 = performance.now();
     for (const t of pics) {
       const i = Array.isArray(t.image) ? t.image[0] : t.image;
       doing = `the picture ${i?.width}x${i?.height}${t.name ? ` ${t.name}` : ''} of ${say}`;
       send(t);
-      if (!there(kind)) { died(keyOf(o, m, g), doing, m); return undefined; }
+      if (!there(kind)) { died(key, doing, own); return undefined; }
     }
     doing = say;
-    waited.set(o, g);
+    t0 = performance.now();
     const r = plain.call(renderer, cam, sc, g, m, o, group);
-    if (there(kind)) doing = ''; else died(keyOf(o, m, g), say, m);
+    if (!there(kind)) { died(key, say, own); return r; }
+    const ms = performance.now() - t0;
+    if (ms > slow) { slow = ms; slowest = nameOf(o, own); }
+    if (first) { busy(LINGER); if (!there(kind)) { died(key, `${say}, a moment after it was drawn`, own); return r; } }
+    last = { key, say, m: own };
+    doing = '';
     return r;
   }
 
@@ -130,10 +199,14 @@ export function createCareful({ renderer, scene, send, each = false }) {
   put();
   return {
     get doing() { return doing; }, get dead() { return dead; }, get on() { return on; }, get each() { return each; }, get frames() { return frames; },
-    // what this page leaves out, in words ('' when nothing)
-    get without() { return list.filter((c) => left.has(c.key) || left.has(c.prog)).map((c) => c.say + (badProg.has(c.prog) ? ' and all of its kind' : '')).join('; '); },
+    // what this page draws plain or leaves out, in words ('' when nothing)
+    get without() {
+      return list.filter((c) => left.has(c.key) || left.has(c.prog)).map((c) => `${c.say}${badProg.has(c.prog) ? ' and all of its kind' : ''}${(left.get(c.key) || left.get(c.prog)) === 1 ? ' (drawn plain)' : ' (left out)'}`).join('; ');
+    },
+    // the thing the card was longest at, for the note
+    get slowest() { return slow >= 100 ? `${slowest} ${Math.round(slow)} ms` : ''; },
     // a warm-up frame begins (few: nobody sees it, so it may leave things for the next one)
-    begin(unseen = true) { on = true; few = unseen; put(); more = px = kinds = 0; doing = ''; loose = ''; start = each; frames++; },
+    begin(unseen = true) { on = true; t0 = performance.now(); few = unseen; put(); more = px = kinds = 0; doing = ''; loose = ''; start = each; frames++; },
     // and ends: true when something was left for the next one
     end() { if (!dead && each && loose && !there(targetKind())) died('', `something seen before, up to ${loose}`); loose = ''; return !dead && more > 0; },
     // no more notes: three.js's own function again (but for what is to be left out); the last frame may still be under way on the card

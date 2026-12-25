@@ -48,8 +48,8 @@ export function carAOBox(group) {
 export function carAOFrame(group) { if (group) CAR_AO_BOX.inv.value.copy(group.matrixWorld).invert(); }
 
 const FRAG = /* glsl */ `
-	if ( vCarOwn > 0.5 ) {
-		float cAO = 1.0 - min( 0.9, carAOk.x * mix( 1.0, carAOLow, vCarLow ) * vCarAO );
+	if ( vCarAO.y > 0.5 ) {
+		float cAO = 1.0 - min( 0.9, carAOk.x * mix( 1.0, carAOLow, vCarAO.z ) * vCarAO.x );
 		float cSh = 1.0;
 		#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 		if ( carAOk.y > 0.0 ) {
@@ -98,10 +98,10 @@ export function carAOShader() {
       shader.uniforms.carAOk = CAR_AO;
       shader.uniforms.carAOInv = CAR_AO_BOX.inv; shader.uniforms.carAOMid = CAR_AO_BOX.mid; shader.uniforms.carAOHalf = CAR_AO_BOX.half; shader.uniforms.carAOLow = CAR_AO_BOX.low;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float carAO;\nvarying float vCarAO;\nvarying float vCarOwn;\nvarying float vCarLow;\nuniform mat4 carAOInv;\nuniform vec3 carAOMid, carAOHalf;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCarAO = carAO;\n\t{ vec3 caL = ( carAOInv * ( modelMatrix * vec4( transformed, 1.0 ) ) ).xyz - carAOMid; vCarOwn = all( lessThan( abs( caL ), carAOHalf ) ) ? 1.0 : 0.0; vCarLow = 1.0 - smoothstep( 0.55, 0.85, caL.y + carAOHalf.y ); }');
+        .replace('#include <common>', '#include <common>\nattribute float carAO;\nvarying vec3 vCarAO;\nuniform mat4 carAOInv;\nuniform vec3 carAOMid, carAOHalf;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n\t{ vec3 caL = ( carAOInv * ( modelMatrix * vec4( transformed, 1.0 ) ) ).xyz - carAOMid; vCarAO = vec3( carAO, all( lessThan( abs( caL ), carAOHalf ) ) ? 1.0 : 0.0, 1.0 - smoothstep( 0.55, 0.85, caL.y + carAOHalf.y ) ); }');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCarAO;\nvarying float vCarOwn;\nvarying float vCarLow;\nuniform vec4 carAOk;\nuniform float carAOLow;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCarAO;\nuniform vec4 carAOk;\nuniform float carAOLow;')
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + FRAG);
     };
   }

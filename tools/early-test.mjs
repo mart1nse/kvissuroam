@@ -1,5 +1,6 @@
 // The rules of src/early.js: which iPhone page starts lighter than the last one, and when it is lifted again; and what such a page says of its
 // last second goes through the statistics' own counting (worker/stats.js `dth`), a made-up line does not.   node tools/early-test.mjs
+// And src/lighter.js: how many lost graphics take how much of the look.
 import { register } from 'node:module';
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
   if (s === 'cloudflare:workers') return { url: 'data:text/javascript,export class DurableObject {}', shortCircuit: true };
@@ -13,6 +14,7 @@ globalThis.location = { search: '' };
 globalThis.HTMLCanvasElement = class { getContext() { return null; } };
 globalThis.document = { addEventListener() {}, visibilityState: 'visible' };
 const { judge, lifted } = await import('../src/early.js');
+const { stepOf, lighterSearch } = await import('../src/lighter.js');
 
 let bad = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad++; };
@@ -42,6 +44,15 @@ let k = { n: 1, need: 5, back: true };
 for (let i = 0; i < 6; i++) k = lifted(judge({ own: dead(30), kept: k, now }).rec);
 check(k.need === 40, 'to 40 minutes at most');
 check(judge({ kept: { n: 9, need: 'x' }, now }).rec.n === 2, 'a spoilt record is read as far as it goes');
+// less of the look after the graphics went several times as a page opened (src/lighter.js)
+const H = 36e5, day = (...h) => h.map((x) => now - x * H);
+check(stepOf(day(1, 2), now) === 0, 'graphics lost twice in a day: the whole look still');
+check(stepOf(day(1, 2, 3), now) === 1 && stepOf(day(1, 2, 3, 4, 5), now) === 2, 'three times: without the newest parts; four and more: the plain page');
+check(stepOf(day(1, 2, 25, 26, 30), now) === 0, 'what is over a day ago does not count');
+check(lighterSearch('?riga=1', 1) === '?riga=1&newlook=0&taa=0&lighter=newlook.taa', 'the switches go into the address, with a note of what was put there');
+check(lighterSearch('?riga=1&newlook=0&taa=0&lighter=newlook.taa', 0) === '?riga=1', 'and out of it again');
+check(lighterSearch('?riga=1&taa=1', 1) === '?riga=1&taa=1&newlook=0&lighter=newlook', 'what a person wrote there stays');
+check(lighterSearch('?set=glow:1,blur:1', 0) === '?set=glow:1,blur:1' && lighterSearch('', 0) === '', 'any other page keeps its address to the letter');
 // the statistics
 const { addBundle } = await import('../worker/stats.js');
 const t = {};

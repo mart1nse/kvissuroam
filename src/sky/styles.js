@@ -143,7 +143,7 @@ export const STYLES = [
     discL: [0.68, 0.73, 0.79], discH: [0.78, 0.79, 0.76], halo: [0.38, 0.52, 0.72], under: [0.05, 0.10, 0.15],
     cSun: [0.540, 0.750, 1.020], cOver: [0.015, 0.090, 0.093], cSide: [0.015, 0.030, 0.051], cBase: [0.002, 0.005, 0.010],
     great: [0, 0, 0, 0, 0.6, 1, 0.75, 0.45],
-    fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.42, 1], fxD: [0, 0, 1], hazeA: [0.355, 0.49, 0.585], hazeS: [0.51, 0.622, 0.725], warm: [0.432, 0.565, 0.66], rose: [0.70, 0.98, 1.05],
+    fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.42, 1], fxD: [1, 0, 1], hazeA: [0.355, 0.49, 0.585], hazeS: [0.51, 0.622, 0.725], warm: [0.432, 0.565, 0.66], rose: [0.70, 0.98, 1.05],
     sun: [0.66, 0.80, 1.0], sunK: 1.05, hemi: [0.59, 0.743, 0.876], ground: [0.24, 0.32, 0.40], hemiK: 1.5, air: [0.20, 0.36, 0.72] },
   // a cassette's cover left in the sun: periwinkle over lilac over rose and peach, all of it light, the clouds cream with aqua in their shade. Riga's
   // (Martin, 24 Dec 2026: "a bit of an artsy vaporwave look ... some hazyenss, fogginess, but not too drastic. Not too dark. Still keep realism")

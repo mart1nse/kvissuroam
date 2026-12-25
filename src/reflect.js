@@ -34,6 +34,7 @@
 import * as THREE from 'three';
 import { TREE_PIC, TREE_SHADE_DECL, TREE_SHADE_OPEN, treeShadeUniforms } from './world/treeshade.js';
 import { createTurn } from './buildroom.js';
+import { LIVE_SKY, LIVE_SKY_GLSL } from './north/shared.js';
 
 const FACES = [0, 1, 2, 4, 5];          // three.js's order: +x, -x, +y, -y, +z, -z; not the one straight down
 const ALL = [0, 1, 2, 3, 4, 5];
@@ -65,6 +66,12 @@ uniform float uGain;          // light for one of the screen's curve undone (0.6
 uniform float uOn;            // 0: the sky alone
 uniform float uMirror;        // how much of it all the paint is given (1: as much light as is there)
 uniform float uRidge;         // the mirror off: a made-up line of woods along the horizon, how much of it (0 none)
+#ifdef LIVE
+// (the sky as it stands now, under Finland's northern lights: src/north/shared.js. Its curtains move over the car's paint, where the sky's own
+// environment holds the second the page began)
+uniform float uLive;          // the copy of it read for this level
+${LIVE_SKY_GLSL}
+#endif
 #ifdef EVEN
 uniform float uEven;          // 1: the look itself written again with its stepped edges evened (calmed, below)
 #endif
@@ -155,7 +162,13 @@ void main() {
   }
   // (the sky only where it shows: a look's lower half is covered whole)
   vec3 sky = vec3(0.0);
-  if (sum.a < 0.998) sky = textureLod(tSky, d, uLod).rgb;
+  if (sum.a < 0.998) {
+    sky = textureLod(tSky, d, uLod).rgb;
+    #ifdef LIVE
+    float edge = 0.01 * exp2(uLod);
+    if (d.y > -edge) sky = mix(sky, textureLod(tLiveSky, skyAt(d), uLive).rgb, smoothstep(-edge, edge, d.y));
+    #endif
+  }
   // (the mirror off: what a look round would mostly hold, made up. A ragged dark line of crowns and roofs from the
   // horizon to some 3 to 12 degrees up and under it the lit ground, both from the sky's own colour at the horizon,
   // softer in each blurred level: what makes paint read as glossy is a sharp edge of light and dark in it, and the
@@ -310,7 +323,7 @@ function physHook() {
 // smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
 // magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true, live = false } = {}) {
   let offKey = NaN;      // (the `mirror` the sky's picture was last written with, the mirror off)
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
@@ -398,10 +411,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   eye.updateMatrixWorld(true);
   const U = {
     tWorld: { value: world.texture }, tSky: { value: sky }, uLod: { value: 0 }, uRead: { value: 0 }, uRing: { value: 0 },
-    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 }, uRidge: { value: 0 }, uEven: { value: 0 },
+    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 }, uRidge: { value: 0 }, uEven: { value: 0 }, uLive: { value: 0 }, tLiveSky: LIVE_SKY,
   };
   const box = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), new THREE.ShaderMaterial({
-    name: 'reflect', defines: calmed ? { EVEN: 1 } : {}, uniforms: U, vertexShader: THREE.ShaderChunk.cube_vert, fragmentShader: FILTER,
+    name: 'reflect', defines: { ...(calmed ? { EVEN: 1 } : {}), ...(live ? { LIVE: 1 } : {}) }, uniforms: U, vertexShader: THREE.ShaderChunk.cube_vert, fragmentShader: FILTER,
     side: THREE.BackSide, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false, fog: false,
   }));
   box.frustumCulled = false;
@@ -431,6 +444,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     U.uLod.value = lod; U.uOn.value = on ? 1 : 0;
     U.uRead.value = Math.max(0, read - shift); U.uRing.value = RING[lod] ?? 0;
     U.uGain.value = 0.6 / renderer.toneMappingExposure;
+    if (live) U.uLive.value = Math.max(0, Math.log2(Math.max(Math.PI / 2 / s, 1.6 * (RING[lod] ?? 0)) * 0.47 * (LIVE_SKY.value.image.width || 1)));
     // (all of the look's `mirror` in the two sharp levels, the clear coat's; under half of it in the blurred ones,
     // the paint's own under the coat, or the whole car has a dull shine over it)
     // (the mirror off, as on: the sky's picture given the same `mirror` in the same levels, with the made-up woods

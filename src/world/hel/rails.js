@@ -87,7 +87,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     P.tx = (T.x[i + 1] - T.x[i]) / L; P.tz = (T.z[i + 1] - T.z[i]) / L; P.i = i;
     return P;
   }
-  const deckOf = (T, s) => { if (T.own) for (let i = 0; i < T.own.length; i++) { const D = T.own[i]; if (s >= D.a - 0.01 && s <= D.b + 0.01) return D; } return null; };
+  // (a bridge says its ends in tenths of a metre: the track that ends with it may be some centimetres longer, and lay down the bank there)
+  const deckOf = (T, s) => { if (T.own) for (let i = 0; i < T.own.length; i++) { const D = T.own[i]; if (s >= D.a - 0.06 && s <= D.b + 0.06) return D; } return null; };
   const deckY = (D, s) => { const n = D.y.length - 1, f = Math.max(0, Math.min(n, (s - D.a) / (D.b - D.a || 1) * n)), i = Math.min(n - 1, Math.floor(f)); return D.y[i] + (D.y[i + 1] - D.y[i]) * (f - i); };
 
   // the railway's own bridges carry a car: which stand over a square of 32 m
@@ -252,7 +253,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
       quad(c(1, -1, top), c(1, 1, top), c(1, 1, foot), c(1, -1, foot), tx, 0, tz, SLAB_DARK); quad(c(-1, 1, top), c(-1, -1, top), c(-1, -1, foot), c(-1, 1, foot), -tx, 0, -tz, SLAB_DARK);
       quad(c(1, 1, top), c(-1, 1, top), c(-1, 1, foot), c(1, 1, foot), nx, 0, nz, SLAB_DARK); quad(c(-1, -1, top), c(1, -1, top), c(1, -1, foot), c(-1, -1, foot), -nx, 0, -nz, SLAB_DARK);
     };
-    block(D.a + 0.4, 0.4, half, deckY(D, D.a) - thick + 0.02); block(D.b - 0.4, 0.4, half, deckY(D, D.b) - thick + 0.02);
+    if (!(D.rail & 4)) block(D.a + 0.4, 0.4, half, deckY(D, D.a) - thick + 0.02);      // (4, 8: it goes on as another bridge there, so no wall down to the ground)
+    if (!(D.rail & 8)) block(D.b - 0.4, 0.4, half, deckY(D, D.b) - thick + 0.02);
     for (const s of D.legs) block(s, 0.45, 1.35, deckY(D, s) - thick + 0.02);
   }
 

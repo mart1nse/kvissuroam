@@ -47,7 +47,8 @@ def line(pts, side, kind, by='photo', **more):
 
 # round the wood: (from m, to m, side: -1 left, 1 right, metres past the edge along it, kind)
 WOOD_RUNS = [
-    (1000, 1240, -1, (4.2, 3.2, 1.4, 0.55, 0.55, 2.6, 4.4, 5.4, 5.3), 'rail', {'deck': 1}),    # and over the bridge
+    (1000, 1130, -1, (4.2, 3.87, 3.53, 3.2, 2.6, 2.0, 1.4, 1.12, 0.83, 0.55, 0.55, 0.55, 0.55, 1.23), 'rail', {'deck': 1}),   # and over the
+    # bridge; the left-hander after it is open grass on its inside (Martin's pictures from the car, 26 Dec 2026)
     (1838, 1942, -1, (6.0, 5.0, 4.0, 3.0, 1.9, 1.5, 1.5), 'rail'),        # and on before the feet of the bridge's legs
     (1922, 1952, 1, (2.2, 1.8, 1.7, 2.2), 'rail', {'paint': 'steel'}),    # the same on the other side, bare steel
     (2100, 2205, -1, (4.0, 4.6, 5.4, 6.0), 'rail'),
@@ -55,7 +56,7 @@ WOOD_RUNS = [
     (748, 840, 1, (3.6, 2.4, 2.0, 2.0, 4.1), 'rail'),
     (896, 965, 1, (5.7, 3.5, 2.4, 3.8), 'rail'),
     (1066, 1132, 1, (4.0, 2.4, 0.55, 0.55, 0.55, 1.6), 'rail', {'deck': 1}),                   # over the bridge
-    (1268, 1508, 1, (2.5, 2.1, 2.0, 2.0, 2.0, 2.4), 'rail'),
+    (1290, 1508, 1, (3.3, 2.5, 2.1, 2.0, 2.0, 2.0, 2.0, 2.0, 2.1, 2.2, 2.4), 'rail'),          # from where the covered tyre wall ends (seen.js)
     (1508, 1568, 1, (4.2, 5.6, 5.8, 4.6), 'wall'),                        # blue and white blocks behind a strip of sand
     (1568, 1800, 1, (5.2, 6.0, 6.0, 4.2, 5.2, 5.3, 4.0, 3.5, 3.9, 4.2), 'rail'),
     (2545, 2596, 1, (5.8, 6.0, 5.5), 'rail'),

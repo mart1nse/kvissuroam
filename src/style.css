@@ -81,6 +81,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* round dots between the parts of the tagline, a bit bigger than a middle dot (the left margin is smaller to make up for the letter spacing after the word) */
 .tag .dot { display: inline-block; width: .42em; height: .42em; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px rgba(47, 243, 255, .8); vertical-align: middle; position: relative; top: -.08em; margin: 0 .95em 0 .65em; }
 .small { margin: 0; font-size: clamp(9px, 1.25vw, 12px); letter-spacing: .08em; opacity: .85; z-index: 1; }
+.small a { color: inherit; }
 .attribution { opacity: .6; }
 .bar { width: min(360px, 60vw); height: 10px; border: 2px solid var(--cyan); border-radius: 999px; overflow: hidden; box-shadow: 0 0 14px rgba(47, 243, 255, .6); z-index: 1; }
 #loadbar { border-radius: 999px; }
@@ -736,6 +737,8 @@ body.touch :is(#lap, #rxlap) .ldr { display: none; }
 #lap .lrun { display: none; }
 #lap.run > :not(.lrun) { display: none; }
 #lap.run .lrun { display: block; }
+/* (sideways on a timed lap: the lap's clock stands over it, until the car turns off round the loop) */
+#lap.run.lapping > .lt { display: block; margin-bottom: .5em; }
 #lap.run .ld { position: static !important; transform: none !important; padding: 0 0 .5em !important; margin: 0; background: none !important; font-size: clamp(13px, 1.5vw, 19px); }
 #lap.run .ld.hidden { display: flex; }
 #lap.run .ld .l1 { position: relative; }

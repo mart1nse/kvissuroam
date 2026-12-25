@@ -17,7 +17,7 @@ import { paintScale } from '../paintscale.js';
 import { TOUCH } from '../../touch.js';
 import AHVENISTO from '../../race/ahvenisto.json';
 import DRIFT from './ahvenisto-drift.json';
-import RAILS from './ahvenisto-rails.json';
+import RAILS from './rails.js';
 
 export const DRIFT_DAY = typeof location === 'undefined' || !/[?&]driftday=0/.test(location.search);
 
@@ -91,7 +91,7 @@ const T = [
   ['van', 36.5, 306.8, [-0.85, -0.53], 0x4f7f6c, 0, 1.05, 2.8], ['saloon', 49.8, 310.2, [-0.97, -0.25], 0x8a8f98, 0, 0.85, 2.15], ['saloon', 56.4, 311.8, [-0.99, -0.15], 0x2f3540, 0, 0.85, 2.15], ['container', -3, 275, [0.6, -0.8], 0x4f9070, 0, 3.05, 1.25],
   ['flood', 33.4, 299, [0.5, -0.86], 0, 0, 0.2, 0.2], ['flood', 54.4, 305.2, [0.2, -0.98], 0, 0, 0.2, 0.2], ['flood', 77.4, 306.8, [0, -1], 0, 0, 0.2, 0.2],
   // (boards on the grass, loudspeakers on the hillside)
-  ['leanboard', 0.6, 118.6, [0.94, -0.34], 0, 0], ['leanboard', -4.4, 152, [0.98, -0.2], 0, 0], ['leanboard', 127.6, 113.6, [-0.86, 0.5], 0, 0], ['leanboard', 146.8, 134.6, [-0.86, 0.5], 0, 0],
+  ['leanboard', 0.6, 118.6, [0.94, -0.34], 0, 0], ['leanboard', -20.4, 152, [0.98, -0.2], 0, 0], ['leanboard', 127.6, 113.6, [-0.86, 0.5], 0, 0], ['leanboard', 146.8, 134.6, [-0.86, 0.5], 0, 0],
   ['speaker', 22.6, 283.6, [0.6, -0.8], 0, 0], ['speaker', 66, 297.6, [0.1, -1], 0, 0], ['speaker', 146.6, 294.6, [-0.5, -0.86], 0, 0], ['speaker', -31.6, 73.4, [0.75, -0.66], 0, 0],
 ];
 // the drift cars set down one by one, [x, z, the way it looks, which]: waiting by the gap in the wall, under the black awning, called up by race control
@@ -240,7 +240,7 @@ export function* layDay({ world, put, cloth, phone, late }) {
   yield;
   // ---- feather flags: [x, z, the way their face looks, design]
   const F = [];
-  for (const [fx, fz, k] of [[-1.4, 201.4, 0], [-3.4, 187, 1], [18.4, 292.6, 0], [30.6, 298.4, 1], [69.6, 308.4, 0], [77.6, 308.6, 1], [73.4, 311.8, 0], [58.4, 312.2, 5], [100.6, 309, 2]]) F.push([fx, fz, Math.PI, k]);
+  for (const [fx, fz, k] of [[-14.6, 201.4, 0], [-16.8, 187, 1], [18.4, 292.6, 0], [30.6, 298.4, 1], [69.6, 308.4, 0], [77.6, 308.6, 1], [73.4, 311.8, 0], [58.4, 312.2, 5], [100.6, 309, 2]]) F.push([fx, fz, Math.PI, k]);
   for (const [fx, fz, k] of [[-39.6, 58, 0], [-43.4, 55.8, 1], [-47.2, 53.6, 0], [-51.2, 51.6, 6], [-55.4, 49.4, 2], [-59.4, 47, 4], [-68.2, 38.6, 0], [-71, 34.6, 6], [-73.2, 30.2, 0], [-74.8, 25.4, 6], [-75.6, 20.4, 0]]) F.push([fx, fz, Math.atan2(0.85, -0.5), k]);
   F.push([-39, 27.4, 0.6, 1], [-36.4, 29.6, 0.6, 0], [83.4, 41, -0.95, 2], [80.4, 38.4, -0.95, 2]);
   // (the long row behind the wall by the paddock's gallery, all colours)

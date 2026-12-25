@@ -150,9 +150,10 @@ bridges (`net.pkl`) is shorter than what `ends.py` draws: no tool goes by that o
   31 degrees (13), and out of a longer one `Under.lies()` cuts what is on the bank's own face within 40 m of a bridge (120 pieces, 3,600 m2: Slavu tilts at (4440, 2950), Jurmalas gatve at
   (-3250, -30)); `pave.py` and `land.py` lay grass there. A river's or a canal's own bank keeps its paving.
   And what no street covers of a bank steeper than 39 degrees within 40 m of a bridge is grass whatever the photo shows (`Under.bank()`, `land.py`): grey from the wall that stands there in
-  life, or from the street above it, it was a lump of rock with green spots beside Kugu iela.
+  life, or from the street above it, it was a lump of rock with green spots beside Kugu iela. Where a carriageway's own outline goes down such a face the tarmac ends at its crest, never in
+  a lane (`Under.lies()` and `off()`, 28 places, 1,800 m2, the largest by Dienvidu tilts at (376, 3133)): `bake.py --streets` and `cover.py`.
 - **The slit beside a street tunnel's lid.** Its trench is a step wider than the lid, and 8 railway tracks ran down into it, up to 5 m, and up again: `rails.py low` (`lids`) takes each over it
-  on a small slab without walls, and puts the metre of a tram's track that lay up on the deck, where another crosses it there, down to the rest of it (3).
+  on a small slab without walls (and one that runs along the lid's slanting edge, a rail of it in the air before Dzirnavu iela's portal), and puts the metre of a tram's track that lay up on the deck, where another crosses it there, down to the rest of it (3).
 - **The bridge's own tarmac as a street below.** The street tool follows tarmac in the air photo, and over a street the photo has the bridge: eight strips of carriageway with kerbs lay on the
   ground under Slavu, Dienvidu, Deglava and Piedrujas' bridges where no street is. `Under.bare()` says where a carriageway cannot be the ground's; `bake.py`, `land.py` and `pave.py` ask it.
 - **The seam at a bridge's end.** A street's outline and the deck's end were up to half a metre apart, and the lawn under both lay across the lanes as a green line. `foot` in `bake.py`

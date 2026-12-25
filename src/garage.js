@@ -6,13 +6,19 @@
 // down (wheel, finger); the left and right keys step to the car before or after, up and down a row.
 // The pictures are renders of the game's own car models (public/cars/: a small one for the tiles, a bigger one only
 // for the picked car), loaded with the garage and let go with it.
-import { TALLINN, PARNU } from './city.js';
+import { CITY } from './city.js';
 const BASE = import.meta.env.BASE_URL;
 const HUE = { EVERYDAY: '#9dffd8', ELECTRIC: '#2ff3ff', PERFORMANCE: '#ff8fc4', 'LOCAL HEROES': '#ffd45e' };
 
+// the bus wears its city's livery (src/cars/models/bus.js, buslivery.js): its picture and the line it says in each city,
+// Tartu's red one where there is none here
+const BUS = {
+  tallinn: ['bus-tln', 'TLT line 38'], parnu: ['bus-prn', 'Pärnu line 6'], rapla: ['bus-rpl', 'GoBus line 37'],
+  hameenlinna: ['bus-hml', 'Länsilinjat line 1'], helsinki: ['bus-hel', 'HSL line 55'], riga: ['bus-rig', 'Rīgas satiksme line 22'],
+}[CITY];
+
 export function createGarage({ root, cars, groups: defs, picked, onPick }) {
-  // (the bus in its city's livery: Tallinn's teal, Pärnu's blue with lindens since 9 Dec 2026, Tartu's red)
-  const pic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' && TALLINN ? 'bus-tln' : id === 'bus' && PARNU ? 'bus-prn' : id}.webp`;
+  const pic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' && BUS ? BUS[0] : id}.webp`;
   // the bars: how a car compares with the strongest, quickest and fastest car here
   const ids = defs.flatMap((d) => d.ids);
   const all = ids.map((id) => cars[id].ref);
@@ -63,7 +69,7 @@ export function createGarage({ root, cars, groups: defs, picked, onPick }) {
     const note = panel.querySelector('.gnote');
     note.textContent = s.note || '';
     note.hidden = !s.note;
-    panel.title = id !== 'bus' ? s.blurb : TALLINN ? s.blurb.replace('GoBus line 8', 'TLT line 38') : PARNU ? s.blurb.replace('GoBus line 8', 'Pärnu line 6') : s.blurb;
+    panel.title = id === 'bus' && BUS ? s.blurb.replace('GoBus line 8', BUS[1]) : s.blurb;
     const [dl0, dl1, dl2] = panel.querySelectorAll('.gfigs > div');
     const b = bars(r);
     dl0.querySelector('dd').innerHTML = `${r.powerKw}<small>kW</small>`;

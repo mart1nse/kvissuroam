@@ -9,7 +9,7 @@
 // running tells the others so (flag 8), wears a glow and a HOTLAP tag on their screens, and no car
 // bumps into it or is bumped by it, on either side, so nobody can spoil a lap in progress. The same for a car
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
-import { api, TARTU, TALLINN, PARNU, RAPLA, CITY } from '../city.js';
+import { api, TARTU, TALLINN, RAPLA, CITY } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
 import { DRIFT_ON, driftLap } from '../race/driftboards.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
@@ -247,7 +247,7 @@ function farCars(scene, max) {
     m.count = 0;
     m.frustumCulled = false;
     m.visible = false;
-    m.userData.paint = new THREE.Color((TALLINN && sd.paintTln) || (PARNU && sd.paintPrn) || sd.paint);   // (Tallinn's buses are teal, Pärnu's blue)
+    m.userData.paint = new THREE.Color(sd.paints?.[CITY] || sd.paint);   // (the bus in its city's colour)
     scene.add(m);
     kinds.set(id, m);
     all.push(m);

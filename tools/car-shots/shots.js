@@ -108,8 +108,10 @@ const rim = new THREE.DirectionalLight(0xff7ad9, 1.4); rim.position.set(7, 4, -6
 const fill = new THREE.DirectionalLight(0x7af6ff, ROOM ? 1.0 : 0.6 * LIT); fill.position.set(6, 2, 8); scene.add(fill);
 const SHOT_BOX = { value: new THREE.Vector2(0, 1) };
 const cam = new THREE.PerspectiveCamera(24, 1200 / 640, 0.1, 200);
+// the bus in each city's livery (Tartu's is `bus`): the ids of the garage's pictures, src/garage.js
+const BUS = { 'bus-tln': 'tallinn', 'bus-prn': 'parnu', 'bus-rpl': 'rapla', 'bus-hml': 'hameenlinna', 'bus-hel': 'helsinki', 'bus-rig': 'riga' };
 window.shot = async (id) => {
-  const T = id.startsWith('bus-') ? buildCarModel('bus', { city: id === 'bus-tln' ? 'tallinn' : 'parnu' }) : buildCarModel(id);
+  const T = BUS[id] ? buildCarModel('bus', { city: BUS[id] }) : buildCarModel(id);
   T.setLights?.({ brake: false, reverse: false, headlights: false });
   if (T.ready) await T.ready;
   const g = T.group; scene.add(g);

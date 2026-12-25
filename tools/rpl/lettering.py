@@ -2,14 +2,20 @@
 in uppercase letters. Everywhere you have written rapla in tha actual rapla map ... use the RAPHA font to write RAPLA"): R, A and P drawn
 anew after that wordmark, measured on a photograph of it (not in the repo), and an L of the same strokes, which the brand's name lacks.
 A narrow upright grotesque of one stroke's width, the ends cut square, the letters set wide. Only these four letters.
+And the same name by hand, as that brand signs with its other logo (he, an hour on: "make the flags round the track use handwritten logo
+stye. and the barrier every other logo hanbdwritten style"): its R, a and p as a round brush writes them, and an l of the same hand, which
+that name lacks. Not letters but the brush's ways (HAND: where its middle goes and how wide it is there), so the whole name is one shape.
 
-    python tools/rpl/lettering.py            # needs fontTools; under a second
+    python tools/rpl/lettering.py            # needs fontTools and shapely (Blender's venv has both); a second
 
--> tools/rpl/blender/rapla.ttf (what tracks.py and places.py write with) and src/world/rpl/lettering.js (the same outlines for a
-painted canvas). After a change here both Blender files run again (tools/rpl/README.md).
+-> tools/rpl/blender/rapla.ttf and rapla-hand.ttf (what tracks.py and places.py write with) and src/world/rpl/lettering.js (the same
+outlines for a painted canvas). After a change here both Blender files run again (tools/rpl/README.md).
 """
 import math
 import os
+
+from shapely.geometry import Point
+from shapely.ops import unary_union
 
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -63,6 +69,54 @@ def places():
     return at, x - GAP[WORD[-1]]
 
 
+# ---------------------------------------------------------------- the name by hand
+# (x, y, how wide): a capital is 1000 high, the letters stand on 0, the l reaches up to 1096 and the p down to -550)
+def small_a(x):
+    return [[(x + a, b, w) for a, b, w in ((424, 394, 122), (345, 438, 122), (244, 446, 128), (116, 386, 128), (32, 287, 128), (0, 183, 130), (20, 107, 136), (84, 72, 133), (177, 90, 128), (278, 157, 145), (383, 275, 133), (475, 420, 133))],
+            [(x + a, b, w) for a, b, w in ((475, 420, 133), (432, 319, 133), (389, 220, 139), (377, 145, 142), (403, 67, 133))]]
+
+
+HAND = [
+    [(104, 629, 145), (154, 719, 130), (255, 829, 119), (406, 910, 113), (609, 942, 116), (771, 870, 139), (841, 719, 162), (791, 562, 142), (667, 441, 110), (449, 359, 96), (377, 339, 58)],  # R: its bowl from the left end round
+    [(357, 493, 99), (281, 371, 116), (183, 212, 139), (75, 64, 154)],                                    # its stem
+    [(391, 458, 87), (394, 313, 125), (443, 154, 133), (551, 64, 133), (667, 87, 128), (771, 168, 93)],    # its leg, over into the a
+    *small_a(814),
+    [(1217, 67, 133), (1325, 101, 107), (1426, 197, 104), (1522, 336, 99), (1603, 467, 96)],              # up to the p
+    [(1603, 467, 96), (1530, 290, 128), (1449, 101, 136), (1316, -180, 139), (1177, -475, 151)],          # p: down
+    [(1493, 139, 87), (1580, 270, 99), (1696, 383, 104), (1814, 464, 133), (1922, 455, 168), (1904, 330, 165), (1788, 186, 157), (1774, 93, 148), (1820, 61, 133), (1913, 104, 122), (2014, 188, 128), (2159, 342, 122), (2261, 472, 110)],  # over, and up to the l
+    [(2545, 1026, 139), (2403, 748, 130), (2275, 481, 130), (2174, 284, 136), (2116, 154, 139), (2122, 70, 139)], [(2122, 70, 139), (2246, 90, 116), (2371, 183, 99)],  # l
+    *small_a(2397),
+    [(2800, 67, 133), (2881, 84, 110), (2919, 107, 96)]]                                                  # its last end
+
+
+def brush(way, n=12):
+    """The ink of one way of the brush: a smooth line through its points (centripetal Catmull-Rom), a disc drawn along it."""
+    ends = [tuple(2 * a - b for a, b in zip(p, q)) for p, q in ((way[0], way[1]), (way[-1], way[-2]))]; W = [ends[0], *way, ends[1]]; dots = []
+    for q in zip(W, W[1:], W[2:], W[3:]):
+        t = [0.0]
+        for a, b in zip(q, q[1:]): t.append(t[-1] + max(1e-6, math.hypot(a[0] - b[0], a[1] - b[1])) ** 0.5)
+        for i in range(n + (q[2] is way[-1])):
+            at = t[1] + (t[2] - t[1]) * i / n; go = lambda a, b, i, j: [(u * (t[j] - at) + v * (at - t[i])) / (t[j] - t[i]) for u, v in zip(a, b)]
+            a, b, c = go(q[0], q[1], 0, 1), go(q[1], q[2], 1, 2), go(q[2], q[3], 2, 3); x, y, w = go(go(a, b, 0, 2), go(b, c, 1, 3), 1, 2); dots.append(Point(x, y).buffer(w / 2, quad_segs=10))
+    return unary_union([a.union(b).convex_hull for a, b in zip(dots, dots[1:])])
+
+
+def by_hand():
+    """The whole name's rings (the outline, then its holes), straight from point to point: within 3 thousandths of a capital of the brush's edge. A nick where two ways meet is filled as ink fills it."""
+    ink = unary_union([brush(w) for w in HAND]).buffer(6).buffer(-12).buffer(6).simplify(3); assert ink.geom_type == 'Polygon', 'the name fell apart'
+    return [[(round(x), round(y)) for x, y in list(r.coords)[:-1]] for r in (ink.exterior, *ink.interiors)]
+
+
+def hand_font(path):
+    # (Blender takes a font's size from how high its glyphs reach together, so the name is drawn 0.832 of the height a capital of rapla.ttf has: h in `letters` is the same kind of
+    # figure for both, and from the p's foot to the l's head this one is 1.37 h. The R is the whole name, the other letters are empty: 'Rapla' is written as any word is)
+    rings = by_hand(); k = EM / (max(y for _, y in rings[0]) - min(y for _, y in rings[0])); pen = TTGlyphPen(None)
+    for ring in rings:
+        pen.moveTo(tuple(round(v * k) for v in ring[0])); [pen.lineTo(tuple(round(v * k) for v in p)) for p in ring[1:]]; pen.closePath()
+    low, high = (round(f(y for _, y in rings[0]) * k) for f in (min, max)); empty = lambda: TTGlyphPen(None).glyph()
+    save(path, 'Rapla Hand', {'.notdef': empty(), 'R': pen.glyph(), 'a': empty(), 'p': empty(), 'l': empty()}, {'.notdef': (0, 0), 'R': (round(max(x for x, _ in rings[0]) * k), 0), 'a': (0, 0), 'p': (0, 0), 'l': (0, 0)}, high, low)
+
+
 def font(path):
     # (the box of a missing letter reaches down as deep as the em: Blender takes a font's size from how high its glyphs reach together)
     box = TTGlyphPen(None); box.moveTo((0, CAP - EM)); box.lineTo((0, CAP)); box.lineTo((STEM, CAP)); box.lineTo((STEM, CAP - EM)); box.closePath()
@@ -77,9 +131,13 @@ def font(path):
                 else: pen.lineTo(p)
             pen.closePath()
         glyphs[c] = pen.glyph(); widths[c] = (w + GAP[c], 0)
-    fb = FontBuilder(EM, isTTF=True); fb.setupGlyphOrder(list(glyphs)); fb.setupCharacterMap({ord(c): c for c in LETTERS}); fb.setupGlyf(glyphs)
-    fb.setupHorizontalMetrics(widths); fb.setupHorizontalHeader(ascent=CAP, descent=CAP - EM)
-    fb.setupNameTable(dict(familyName='Rapla', styleName='Regular')); fb.setupOS2(sTypoAscender=CAP, sTypoDescender=CAP - EM, usWinAscent=CAP, usWinDescent=EM - CAP, sCapHeight=CAP)
+    save(path, 'Rapla', glyphs, widths, CAP, CAP - EM)
+
+
+def save(path, name, glyphs, widths, high, low):
+    fb = FontBuilder(EM, isTTF=True); fb.setupGlyphOrder(list(glyphs)); fb.setupCharacterMap({ord(c): c for c in glyphs if len(c) == 1}); fb.setupGlyf(glyphs)
+    fb.setupHorizontalMetrics(widths); fb.setupHorizontalHeader(ascent=high, descent=low)
+    fb.setupNameTable(dict(familyName=name, styleName='Regular')); fb.setupOS2(sTypoAscender=high, sTypoDescender=low, usWinAscent=high, usWinDescent=-low, sCapHeight=high)
     fb.setupPost(); fb.updateHead(created=0, modified=0); fb.font.recalcTimestamp = False; fb.save(path)
 
 
@@ -92,14 +150,21 @@ def outlines():
 
 
 if __name__ == '__main__':
-    font(os.path.join(ROOT, 'tools', 'rpl', 'blender', 'rapla.ttf')); rings, w = outlines()
+    font(os.path.join(ROOT, 'tools', 'rpl', 'blender', 'rapla.ttf')); hand_font(os.path.join(ROOT, 'tools', 'rpl', 'blender', 'rapla-hand.ttf')); rings, w = outlines(); hand = by_hand(); wide = max(x for x, _ in hand[0])
+    flat = [f"[{', '.join(f'{x}, {-y or 0}' for x, y in ring)}]" for ring in hand]
     with open(os.path.join(ROOT, 'src', 'world', 'rpl', 'lettering.js'), 'w') as fh:
         fh.write(f"""// The word RAPLA in the lettering all of Rapla's map has it in (Martin, 25 Dec 2026: "Everywhere you have written rapla in tha
 // actual rapla map ... use the RAPHA font to write RAPLA"). Written by tools/rpl/lettering.py, which draws the letters and says
-// after what: change them there, not here. RAPLA in another font does not go on that map.
+// after what: change them there, not here. RAPLA in another font does not go on that map. The flags and every other name along the
+// benches' barrier have it by hand (he, an hour on), as that brand's other logo is written: raplaHand.
 const WIDTH = {w};                                     // (a capital is 1000 high)
 const RINGS = [
   {(","  + chr(10) + "  ").join(rings)},
+];
+// (by hand: x, y in turn, the outline and then its two holes; the l reaches up to 1096 and the p down to 550 under the foot)
+const HAND_WIDTH = {wide};
+const HAND = [
+  {(","  + chr(10) + "  ").join(flat)},
 ];
 
 // how long the word is where a capital is h high
@@ -119,5 +184,18 @@ export function raplaWord(c, x, y, h, k = 1) {{
   }}
   c.fill();
 }}
+
+// The same two for the name by hand: h the R's height, y the foot the small letters stand on.
+export const raplaHandWidth = (h) => (h * HAND_WIDTH) / 1000;
+export function raplaHand(c, x, y, h, k = 1) {{
+  const v = h / 1000, u = v * k;
+  c.beginPath();
+  for (const ring of HAND) {{
+    c.moveTo(x + ring[0] * u, y + ring[1] * v);
+    for (let i = 2; i < ring.length; i += 2) c.lineTo(x + ring[i] * u, y + ring[i + 1] * v);
+    c.closePath();
+  }}
+  c.fill();
+}}
 """)
-    print('RAPLA', w / 1000, 'capitals long')
+    print('RAPLA', w / 1000, 'capitals long, by hand', wide / 1000, 'and', sum(map(len, hand)), 'points')

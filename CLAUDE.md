@@ -2619,6 +2619,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   (`src/main.js`, four at most; it takes every other car from `mp.bodies()`, a replay's too, whose paint came out in blotches while it was
   left out: Martin, 25 Dec 2026, "rapla focus replay looking like this"; `node tools/replay-mover-test.mjs`). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
   result over the frames as the picture is kept (`RAYS_KEPT` in `src/rays/light.js`): what one frame's depths say at a leaf's edge is gone in the next, and it blinks (24 Dec 2026, Martin: "perhaps a touch flickery"). `__game.look.taa = false` compares in place.
+  And what is kept evens out only what differs from frame to frame: a pass that goes along a way in steps begins them at another spot in each (`uRayStart` there), or a narrow ray far off, met by one pixel and stepped over by the
+  next, stands as small squares of light for good (25 Dec 2026).
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few

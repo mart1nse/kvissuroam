@@ -27,13 +27,14 @@ export const RAYS = {
   uRaySoft: { value: 1 },                          // how many of the picture's pixels a ray's edge is wide, a figure of height under its crown
   uRaySun: { value: new THREE.Vector3(0, 1, 0) },  // the way to the sun in the camera's axes
   uRayTurn: { value: 0 },                          // which four of the 16 pixels of the frame under one of this pass are asked in this frame (0 to 3)
+  uRayStart: { value: 0 },                         // where along their steps the looks of this frame begin, in fourths (0 to 0.75; see RAYS_KEPT)
   uRayK: { value: new THREE.Vector4(0, 100, 28, 4) },   // how strong (0: none), how far (m), in how many steps, the picture's pixels a metre
 };
 export const RAYS_DECL = /* glsl */ `
 uniform highp sampler2D tDepth, tCanopy;
 uniform vec4 uDepth, uRayBox, uRayTan, uRayK;
 uniform vec3 uRayAt, uRayF, uRayR, uRayU, uRaySun;
-uniform float uRaySoft;
+uniform float uRaySoft, uRayStart;
 uniform int uRayTurn;
 float rayFar = 1.0;      // how far off the rays of this pixel are on the whole: the root of their metres over 128 (none, or the shafts' light alone: far)
 vec3 sunRays(vec2 uv, float j) {
@@ -82,6 +83,10 @@ vec3 sunRays(vec2 uv, float j) {
 // (Martin, 24 Dec 2026, with a recording of Ahvenisto on a phone: "perhaps a touch flickery"). So a frame gives a tenth, and the rest is the light
 // of the frames before, moved to where it stands now by how far off it is on the whole (`rayFar`), three tenths where it moves quickly. What is
 // kept is held inside what the nine pixels round it show now, with some room while the picture stands still.
+// And each frame looks at other spots along its ways than the one before (`uRayStart`). The steps far off are up to 6 m long and a ray there is
+// narrower: one pixel's way met it, its neighbour's stepped over it, and as every frame began at the same spot the frames had nothing to even
+// out: small squares of light in the rays before a wood (25 Dec 2026, the Pirita-Kose lap). Four frames look at every fourth of a step now, each
+// with other pixels of the depths each time round: standing, the light is ten times nearer to that of four times the steps. It costs nothing.
 const RAYS_KEEP = /* glsl */ `
 precision highp float;
 precision highp int;
@@ -134,6 +139,7 @@ export const RAYS_KEPT = {
     u.uRayWas.value.multiplyMatrices(viewWas, camera.matrixWorld).premultiply(projWas);
     u.uRayKeep.value.x = had && eye.distanceToSquared(eyeWas) < 40 * 40 ? 1 : 0; u.uRayKeep.value.w = rough ? 1 : 0;
     u.uRaySeed.value = (no * 5.588238) % 64; RAYS.uRayTurn.value = aside ? no & 3 : 0;
+    RAYS.uRayStart.value = ((no + (no >> 2)) & 3) * 0.25;
     projWas.copy(camera.projectionMatrix); viewWas.copy(camera.matrixWorldInverse); eyeWas.copy(eye);
     had = true;
   },

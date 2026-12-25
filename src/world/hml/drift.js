@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { metreUV } from '../grain.js';
 import { createCones } from '../../race/dragcones.js';
 import DRIFT from './ahvenisto-drift.json';
+import { boxBlocks } from './rxground.js';
 
 export const DRIFT_RUNS = DRIFT.runs;
 // the barrier's blocks from its free end to the concrete wall's: their order as it stood there, how long one is drawn, and a plain
@@ -28,7 +29,8 @@ const REDS = [0xee5d55, 0xe85550, 0xf0685f], WHITES = [0xf0eeea, 0xe8e7e4, 0xf3f
 // the inside zones' numbers in cells, five across and seven down over the 2 m square; the ones left dark
 const DIGIT = { 2: ['111', '001', '111', '100', '111'], 4: ['101', '101', '111', '001', '001'], 7: ['111', '001', '010', '010', '010'], 9: ['111', '101', '111', '001', '111'] };
 
-// { x, z, yaw, hx, hz, c }: each block's middle, the way it lies, half its length and thickness, its colour
+// { x, z, yaw, hx, hz, c }: each block's middle, the way it lies, half its length and thickness, its colour. The barrier has a hole for
+// good where the rallycross comes through it (rxground.js)
 export function driftBlocks() {
   const q = DRIFT.fence, n = ORDER.length, run = [0], out = [];
   for (let k = 1; k < q.length; k++) run.push(run[k - 1] + Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]));
@@ -38,7 +40,7 @@ export function driftBlocks() {
     const a = at(all * k / n), b = at(all * (k + 1) / n), list = ORDER[k] === 'R' ? REDS : WHITES;
     out.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: all / n / 2, hz: 0.17, c: list[(k * 7) % 3] });
   }
-  return out;
+  return out.filter((b) => !boxBlocks(b));
 }
 export const driftSolids = () => driftBlocks().map(({ x, z, yaw, hx, hz }) => ({ x, z, yaw, hx, hz }));
 

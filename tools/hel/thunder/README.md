@@ -67,6 +67,20 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 - The physics of a wall under one of today's bridges is a pier with a top, not a box: a box would stand on the viaduct too. A pier holds a car only while it is
   1.1 m and more under that top, so the wall's is given 1.5 m over its real one.
 
+## The street's own wear (26 Dec 2026)
+Martin, of a list of street-race details: "do 1, 2, 3, 4 in blender of course and just a touch of 4 in some parts of the track", and "make sure that it is videorealistic as much as possible": 1 manhole
+covers and drain grates with a soft clunk, 2 leaves and litter along the walls that swirl up as a car goes by, 3 scrapes and car paint on the walls with splinters under them, 4 old
+markings painted over for the race. (5, the tarmac's seams, he did not pick.) Only for the eye and the ear: the car feels nothing of it, no lap changes.
+- What it looks like: `blender/marks.py` models each lid, grate, scrape and drift of leaves in metres, takes it down from straight above and writes one picture with its relief, gloss and metal (`marks.png`,
+  `marks-n.png`; half a minute, with names only those tiles as a look in /tmp); then `sh tools/hel/thunder/marks-pack.sh <basisu> <python>` makes the three KTX2s the game reads (a phone the
+  colour alone, at half size). `tools/race/blender/street.py` models what lies loose (leaves of three trees, a cup, barrier tape, a handbill, splinters, a chunk of concrete): `public/data/litter/street.bin`.
+- Where it lies: `src/world/hel/thunderwear.js`, by station and side, each thing by its own place: `RUBBED` (where cars touch the wall), `drifted` (how thick the leaves are), `iron()` (a lid in each round
+  patch of newer tarmac and one every 30 to 50 m, grates half a metre from the wall), `BLACKED` and `BLACKED_LINES` (the touch of 4). A wrong one is mended there.
+- `src/world/hel/thundermarks.js` lays the flat ones, a piece a 60 m square, two materials for all; `src/world/hel/thunderlitter.js` the loose ones on the engine of `src/race/litter.js` (what a tyre throws, what a
+  car's wind takes, the bits near the car drawn alone; 15,000 of them, a phone 6,000; some 0.03 ms a frame) and asks which wheel went over which iron: `src/audio-cover.js` is the clunk, a lid, a grate or a cap.
+- No name on a lid but HELSINKI, none on the litter. Under the northern lights, which have little red, a brown leaf is black and a yellow one green: the leaves are paler and redder than they
+  look, and give a little of their own colour (`glow`).
+
 ## The houses and the street beside the lap (24 Dec 2026)
 Martin sent 69 street photographs of 2023 to 2026 ("go pic by pic and "pixel by pixel""). They are for looking at only, as the race's recording; painted walls and murals are our own.
 - `tools/hel/blender/thunder_<part>.py`, a landmark recipe each (`tools/hel/README.md`; 5 s each, no order): `start` and `shore` (the brick warehouses, the white office and the dark

@@ -3,7 +3,7 @@
 // the paddock's buildings and the grandstand's foot, and behind the tyre wall, in stretches of their own with bare ones between.
 // Only the places: plants.js draws them as its own small tufts.
 import AHVENISTO from '../../race/ahvenisto.json';
-import RAILS from './ahvenisto-rails.json';
+import RAILS from './rails.js';
 import { paddockSolids } from './paddock.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw;

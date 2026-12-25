@@ -18,7 +18,7 @@
 //             sun: built up, with the frame's own edge smoothing (its depths resolved, which the rays stop at) and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
-//             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
+//             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then each numbered option put on in place
 // Held for each: the screen shows a picture (its mean brightness and contrast, the HUD hidden: a black frame reads 3 and
 // 2), about as bright as the page without the finish, no graphics error, the frame's picture has the samples the path
 // should give it, and the finish added its own five programs and no more (a material given a second program for the
@@ -242,22 +242,19 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 90 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 90, with the line to send back (${t.line.slice(0, 40)}...)`);
-    // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
-    // option, each lit when it is on, and the haze follows
-    const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);
-    await p.evaluate(() => document.querySelectorAll('#tune, #tune *').forEach((e) => { e.style.visibility = ''; }));     // (hidden with the HUD for the pictures)
-    const o0 = await opt();
-    check(name, o0.on === '1:0 2:0', `a button for each option, neither lit while single values differ (${o0.on})`);
-    await p.click('#tune [data-o="1"]');
-    await p.waitForFunction(() => Math.abs(__game.scene.fog.far - __game.lookGet('haze1')) < 1, null, { timeout: 60000 }).catch(() => {});
-    const o1 = await opt();
-    check(name, o1.on === '1:1 2:0' && alike(o1.values, OPT1) && Math.abs(o1.fogFar - OPT1.haze1) < 1, `button 1 puts the defaults (${o1.on}; haze to ${Math.round(o1.fogFar)} m, glow from ${o1.values.knee})`);
-    await p.click('#tune [data-o="2"]');
-    await p.waitForFunction(() => Math.abs(__game.scene.fog.far - __game.lookGet('haze1')) < 1, null, { timeout: 60000 }).catch(() => {});
-    const o2 = await opt();
-    check(name, o2.on === '1:0 2:1' && alike(o2.values, OPT2) && hazeAt(o2.fogFar, OPT2.haze1, OPT2.haze2), `button 2 puts option 2 (${o2.on}; haze to ${Math.round(o2.fogFar)} m, glow from ${o2.values.knee})`);
-    check(name, o2.free, 'and the keyboard is the game\'s after a button');
+    check(name, t.rows === 91 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 91, with the line to send back (${t.line.slice(0, 40)}...)`);
+    // the numbered options (?opt=N; the panel's buttons for them went on 25 Dec 2026, Martin: "these are not used"): 1 puts the defaults (the
+    // plain page's), 2 the option, and the haze follows
+    const opt = (n) => p.evaluate((n) => __game.lookOpt(n), n);
+    const now = () => p.evaluate((names) => ({ buttons: document.querySelectorAll('#tune [data-o]').length, values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far }), NAMES);
+    const settled = () => p.waitForFunction(() => Math.abs(__game.scene.fog.far - __game.lookGet('haze1')) < 1, null, { timeout: 60000 }).catch(() => {});
+    await opt(1); await settled();
+    const o1 = await now();
+    check(name, !o1.buttons, 'no numbered buttons on the panel');
+    check(name, alike(o1.values, OPT1) && Math.abs(o1.fogFar - OPT1.haze1) < 1, `option 1 puts the defaults (haze to ${Math.round(o1.fogFar)} m, glow from ${o1.values.knee})`);
+    await opt(2); await settled();
+    const o2 = await now();
+    check(name, alike(o2.values, OPT2) && hazeAt(o2.fogFar, OPT2.haze1, OPT2.haze2), `option 2 puts its own (haze to ${Math.round(o2.fogFar)} m, glow from ${o2.values.knee})`);
   }
   await p.close();
 }

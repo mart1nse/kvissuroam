@@ -90,3 +90,6 @@ Each has a star on the map (`PLACES` in `src/world/riga/world.js`).
 The sky, clouds and trees built for Helsinki (`FIN_LOOK`), opening with a sky of Riga's own, ROSE (`src/sky/styles.js`): light, lilac over rose and peach. The towns' look with a lighter fog and
 fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `RIGA_CLEAN` in
 `src/world/tartu/houses.js` for the recipe houses, the grain `render` for `plaster` in `src/world/tln/bake.js` for the landmarks.
+Five themes to pick from beside it (Martin, 25 Dec 2026), by the SKY pill, the RIGA THEME slider of `?tune=1` or the address: `&sky=baltic+amber` (a low honey sun, long
+shadows), `white+night` (lilac over mint, the lamps on), `jugendstil` (cream, sage and dusty gold), `after+rain` (wet streets under a pink sky), `riga+86` (faded film, teal
+shadows). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.

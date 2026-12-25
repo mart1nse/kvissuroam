@@ -22,6 +22,9 @@ import { thinFade } from '../thinfade.js';
 import { DATA, RIGA } from '../../city.js';
 import { fogBlack } from '../../fogblack.js';
 import { multiplyMaterial } from './multiply.js';
+import { TOUCH } from '../../touch.js';
+import { RAIN, rainDark } from '../terrain.js';
+import { wetTop } from '../wettop.js';
 
 const asked = new Map();
 export function askBake(name) {
@@ -90,6 +93,8 @@ export function* bakedModels(name) {
 // the materials, one a part, shared by every model of every file (never disposed with one); copies have their own, with and
 // without colours of their own (three.js works a material's program out again each time it goes between such things)
 const mats = new Map();
+// (what a square is laid of: wet after rain with the street round it, Riga's AFTER RAIN)
+const UNDERFOOT = new Set(['setts', 'cobbles', 'flags', 'slabs', 'pavers', 'tarmac', 'grit']);
 // a place's own picture (its boards and banners): the faces of `part` lie in it, said before its models are set down; a part
 // whose name ends in 'lit' shines by itself (a screen)
 const own = new Map();
@@ -123,6 +128,7 @@ export function bakeMat(part, kind = '') {
   else if (part.startsWith('curtain ')) m = curtain(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'panes'), part.slice(8));
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), RIGA && part === 'plaster' ? 'render' : part);      // (Riga's plaster clean: src/world/tartu/houses.js, RIGA_CLEAN)
+  if (RAIN && UNDERFOOT.has(part)) { if (TOUCH) rainDark(m); else { m.onBeforeCompile = (sh) => wetTop(sh); m.customProgramCacheKey = () => 'wet paving'; } }
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);
   return m;

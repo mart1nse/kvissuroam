@@ -2879,3 +2879,7 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   along the car's length, not a mirrored copy of the other side.
 - Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
   show as patches in the windscreen. Look at the glass from above and in front before the car ships.
+- A car made in Blender that only stands parked (the open 356 at Kvissentali tee 10, 25 Dec 2026; Martin: "a new take on the 356 porsche model ... more
+  relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
+  wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a
+  shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.

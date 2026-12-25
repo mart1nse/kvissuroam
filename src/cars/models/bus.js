@@ -3,8 +3,9 @@
 // drawings of the Tartu skyline, red front corners round a white centre panel, three double doors on the
 // right, the gas tanks under a white fairing on the roof, rabbit-ear mirrors and twin rear wheels.
 import * as THREE from 'three';
-import { Soup, decals, rpoly, rect, grow, box, cyl, tube, fromGeo, canvasTex, drawPlate, plate, assembleCar, tintPaint } from './kit.js';
+import { Soup, decals, rpoly, rect, grow, box, cyl, tube, fromGeo, canvasTex, drawPlate, plate, assembleCar, tintPaint, clipSoup } from './kit.js';
 import { part, lathe, tyreAndRim } from './parts.js';
+import { AW, AH, uvr, flipU, A_FRONT, A_REAR, A_NUM, LIVERIES } from './buslivery.js';
 
 // real bus: 12 000 x 2 550 mm, about 3 300 mm over the gas tanks, wheelbase 5 950,
 // overhangs 2 700 front / 3 350 rear, 275/70 R22.5 tyres, twin wheels at the back.
@@ -21,12 +22,9 @@ const PAINT = 0xf2f3f1;                      // white
 const DOORS = [[ZF + 0.32, ZF + 1.52], [0.95, 2.15], [HZ + 0.72, HZ + 1.92]];
 
 // ---------------------------------------------------------------- textures
-const AW = 2048, AH = 1024;
-const uvr = (x, y, w, h) => [x / AW, 1 - (y + h) / AH, (x + w) / AW, 1 - y / AH];
-const flipU = (r) => [r[2], r[1], r[0], r[3]];
-const A_SIDE = uvr(0, 0, 2048, 160), A_FRONT = uvr(0, 180, 1024, 323), A_REAR = uvr(1040, 180, 1000, 316);
+const A_SIDE = uvr(0, 0, 2048, 160);
 const A_DEST = uvr(0, 520, 1024, 112), A_PLATE = uvr(0, 650, 832, 181), A_RDEST = uvr(1040, 520, 400, 150);
-const A_GREEN = uvr(1460, 520, 560, 150), A_SCANIA = uvr(1040, 700, 500, 90), A_NUM = uvr(1560, 700, 220, 90), A_CNG = uvr(1800, 700, 90, 90);
+const A_GREEN = uvr(1460, 520, 560, 150), A_SCANIA = uvr(1040, 700, 500, 90), A_CNG = uvr(1800, 700, 90, 90);
 const A_GOBUS = uvr(860, 850, 520, 150), A_LOUVRE = uvr(1400, 850, 300, 150);
 const RED = '#d81c2a';
 // Tallinn: TLT's teal, from Martin's photos of the buses (lit: about #4ccac6, in shade #2bb3ad)
@@ -569,9 +567,19 @@ function clipZ(poly, a, b) {
   return out.length >= 3 ? out : null;
 }
 
-// opts.city: 'tallinn' wears TLT's white and teal, anything else GoBus's red (Tartu)
+// polygons (z, y) of the right side, cut out where the doors are
+const GAPS = [-99, ...DOORS.flatMap(([a, b]) => [a - 0.04, b + 0.04]), 99];
+function roundDoors(polys) {
+  const out = [];
+  for (const poly of polys) for (let i = 0; i < GAPS.length; i += 2) { const c = clipZ(poly, GAPS[i], GAPS[i + 1]); if (c) out.push(c); }
+  return out;
+}
+
+// opts.city: 'tallinn' wears TLT's white and teal, 'parnu' its blue, the towns in buslivery.js their own, anything else
+// GoBus's red (Tartu)
 export function buildBus(opts = {}) {
-  const TLN = opts?.city === 'tallinn', PRN = opts?.city === 'parnu';
+  const TLN = opts?.city === 'tallinn', PRN = opts?.city === 'parnu', OWN = LIVERIES[opts?.city] || null;
+  const TRT = !TLN && !PRN && !OWN;
   // --- body: side profile with the raked windscreen, a rounded roof edge and the wheel arches
   const prof = (s, P) => {
     const m = (z, y) => s.moveTo(...P(z, y)), l = (z, y) => s.lineTo(...P(z, y)), q = (cz, cy, z, y) => s.quadraticCurveTo(...P(cz, cy), ...P(z, y));
@@ -598,8 +606,12 @@ export function buildBus(opts = {}) {
     q(zf, yb, zf + 0.12, yb);
   };
   const shell = extrudeSide(prof, DIMS.width, BEV);
-  const paint = new Soup().add(shell), glass = new Soup(), pal = new Soup();
+  const paint = new Soup(), glass = new Soup(), pal = new Soup();
   const tail = new Soup(), reverse = new Soup(), head = new Soup(), atlas = new Soup(), chmsl = new Soup();
+  // (a town's second colour is the shell itself, cut where the colours meet: laid over it as panels, the first colour
+  // showed as dotted hairlines round every corner. In the palette, so the windows and doors still lie over it)
+  if (OWN?.second) { const { at, colour } = OWN.second; paint.add(clipSoup(shell, (q) => -at(q[2], q[1]))); pal.add(clipSoup(shell, (q) => at(q[2], q[1])).pal(colour)); }
+  else paint.add(shell);
   // wheel houses: dark boxes inside the arches so the eye stops there
   for (const [z, r] of [[-HZ, ARF], [HZ, ARR]]) pal.add(box(1.8, r + 0.25, r * 2 - 0.05, { p: [0, YB + (r + 0.25) / 2 - 0.02, z] }, 'well'));
 
@@ -621,7 +633,7 @@ export function buildBus(opts = {}) {
     pal.add(sideL(panes.map((p) => { const zs = p.map((q) => q[0]); return rect(Math.min(...zs), WIN1 - 0.42, Math.max(...zs), WIN1 - 0.4); }), { offset: 0.0065 }).pal('plastic').sym());
   }
   // --- red lower band with the skyline, continuous along each side (the doors are glass over it)
-  if (!TLN) {
+  if (TRT || PRN) {
     const bx = { box: [ZF - 0.05, YB, ZR, WIN0 - 0.02] };
     const segs = [];
     let z = ZF - 0.05;   // (round the front corner, to meet the red of the nose)
@@ -654,10 +666,7 @@ export function buildBus(opts = {}) {
       [[5.7, y0], [ZR - 0.1, y0], [ZR - 0.1, y1], [5.95, y1]],
     ];
     const tealOn = (polys) => sideL(polys, { offset: 0.004, minFacing: 0.2 }).uvRect(A_TEAL);
-    const gaps = [-99, ...DOORS.flatMap(([a, b]) => [a - 0.04, b + 0.04]), 99];
-    const right = [];
-    for (const poly of panels) for (let i = 0; i < gaps.length; i += 2) { const c = clipZ(poly, gaps[i], gaps[i + 1]); if (c) right.push(c); }
-    atlas.add(tealOn(right));
+    atlas.add(tealOn(roundDoors(panels)));
     atlas.add(tealOn(panels).mirrored());
     // fleet number just behind the front wheel arch, under the windows; the tlt mark under and behind it
     atlas.add(sideL(rect(-2.28, 0.93, -1.98, 1.05), { offset: 0.008 }).uvRect(flipU(A_NUM)));
@@ -676,8 +685,21 @@ export function buildBus(opts = {}) {
     atlas.add(sideL(rect(-2.3, 0.94, -1.97, 1.06), { offset: 0.008 }).uvRect(flipU(A_SESE)));
     atlas.add(sideL(rect(-2.3, 0.94, -1.97, 1.06), { offset: 0.008 }).uvRect(A_SESE).mirrored());
   }
+  // Rapla, Hämeenlinna, Helsinki, Riga: their shapes lie on the body as buslivery.js says; `both` puts coloured panels on
+  // both sides, round the doors on the right one
+  if (OWN) {
+    const both = (polys, r, offset = 0.001) => { const o = { offset, minFacing: 0.2 }; atlas.add(sideL(roundDoors(polys), o).uvRect(r), sideL(polys, o).uvRect(r).mirrored()); };
+    // (the wheel arches' insides are dark, not the body's colour: a light rim showed round each wheel)
+    for (const z of [-HZ, HZ]) {
+      const arch = part(shell, (x, y, w) => y > YB + 0.02 && y < AY + ARR + 0.06 && Math.abs(w - z) < ARR + 0.06), N = arch.n, P = arch.p;
+      const lining = new Soup();
+      for (let i = 0; i < P.length; i += 9) if (Math.abs(N[i] + N[i + 3] + N[i + 6]) < 0.9) for (let k = 0; k < 9; k++) { lining.p.push(P[i + k] + N[i + k] * 0.003); lining.n.push(N[i + k]); }
+      pal.add(lining.pal('clad'));
+    }
+    OWN.dress({ sideL, front: dcF.front, top: decals(part(shell, (x, y) => y > 2.7)).top, atlas, both, roundDoors, ZF, ZR, HZ, AY, YB, YR, WIN0, WIN1 });
+  }
   // fleet number, CNG diamond and GoBus logo by the front door, on both sides (Tartu)
-  if (!TLN && !PRN) {
+  if (TRT) {
   atlas.add(sideL(rect(ZF + 1.62, 0.92, ZF + 1.92, 1.04), { offset: 0.008 }).uvRect(flipU(A_NUM)));
   atlas.add(sideL(rect(ZF + 1.62, 0.92, ZF + 1.92, 1.04), { offset: 0.008 }).uvRect(A_NUM).mirrored());
   atlas.add(sideL(rect(ZF + 2.0, 0.92, ZF + 2.12, 1.04), { offset: 0.008 }).uvRect(flipU(A_CNG)));
@@ -754,9 +776,11 @@ export function buildBus(opts = {}) {
       l(ZF + 0.85, y0);
     };
     const fair = extrudeSide(fprof, 2.2, 0.11, 4);
-    paint.add(fair);
+    // (Helsinki's is white from where the body turns pale)
+    if (OWN?.fairing) { const z = OWN.fairing; paint.add(clipSoup(fair, (q) => z - q[2])); pal.add(clipSoup(fair, (q) => q[2] - z).pal(OWN.second.colour)); }
+    else paint.add(fair);
     const dcFa = decals(part(fair, (x) => x > 0.6));
-    if (!TLN && !PRN) {
+    if (TRT) {
       atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(flipU(A_GREEN)));
       atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(A_GREEN).mirrored());
     }
@@ -777,12 +801,14 @@ export function buildBus(opts = {}) {
     // shut lines of the fairing panels
     for (const z of [-3.0, -0.65, 2.1, 4.2]) pal.add(dcFa.side(rect(z, YR - 0.03, z + 0.012, YR + 0.3), { offset: 0.004, minFacing: 0.2 }).pal('line').sym());
     // the black band above the windows, up to the roof edge under the fairing
-    // (Tallinn: it stops under the chequer, which lies on the white)
-    pal.add(sideL(rect(ZF + 0.16, WIN1 - 0.02, ZR - 0.45, TLN ? YR - 0.1 : YR - 0.02, 0.02), { offset: 0.003 }).pal('gloss').sym());
+    // (Tallinn: it stops under the chequer, which lies on the white; Riga's buses are white down to the windows;
+    // Helsinki's ends slanting where the body turns pale)
+    const y0 = WIN1 - 0.02, y1 = TLN ? YR - 0.1 : OWN?.whiteEdge ? WIN1 + 0.02 : YR - 0.02;
+    pal.add(sideL(OWN?.fairing ? [[ZF + 0.16, y0], [2.2, y0], [1.75, y1], [ZF + 0.16, y1]] : rect(ZF + 0.16, y0, ZR - 0.45, y1, 0.02), { offset: 0.003 }).pal('gloss').sym());
   }
 
   const wheelFront = { soup: busWheel(0.478, 0.275, 0.2858, false) };
   const wheel = { soup: busWheel(0.478, 0.27, 0.2858, true) };
-  const car = assembleCar({ id: 'bus', dims: DIMS, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: TLN ? tallinnAtlasTex() : PRN ? parnuAtlasTex() : atlasTex() }, wheel, wheelFront });
-  return tintPaint(car, 'bus', PRN ? PRN_BLUE : PAINT, { metalness: 0.05, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.12 }, PRN ? 'bus.parnu' : 'bus');
+  const car = assembleCar({ id: 'bus', dims: DIMS, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: OWN ? OWN.tex() : TLN ? tallinnAtlasTex() : PRN ? parnuAtlasTex() : atlasTex() }, wheel, wheelFront });
+  return tintPaint(car, 'bus', OWN ? OWN.paint : PRN ? PRN_BLUE : PAINT, { metalness: 0.05, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.12 }, OWN ? `bus.${opts.city}` : PRN ? 'bus.parnu' : 'bus');
 }

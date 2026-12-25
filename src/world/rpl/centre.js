@@ -17,7 +17,8 @@ import * as THREE from 'three';
 import { addHouseColours } from '../streetkit.js';
 import * as plant from '../plantings.js';
 import { RAPLA, RPL_PREVIEW } from '../../city.js';
-import { F, H, n, row, shopWin, looks, mesh, shapes, createSites, ashlar, stoneWall, pillar, GLASS, DGLASS } from './kit.js';
+import { F, H, n, row, shopWin, looks, mesh, shapes, createSites, ashlar, stoneWall, pillar, board, GLASS, DGLASS } from './kit.js';
+import { raplaWidth, raplaWord } from './lettering.js';
 
 // (for tools/rpl/roadfronts.py, which leaves out the blocks hand-made places paint: base: 6307, base: 5869, base: 6026, base: 6088, base: 5978, base: 6292, base: 6024, base: 6602, base: 6175, base: 6144, base: 6028)
 const LIME = [206, 199, 184], ZINC = '#aab2b6', DOORRED = '#8f3a30', KBRICK = [168, 98, 72];
@@ -114,9 +115,16 @@ function health(P, W) {
   }
   if (front && looks(W, 0.43, -0.91) && len > 18) {
     P.door(len / 2 - 0.9, len / 2 + 0.9, 2.4, '#7f93a6', { frame: '#f6f5f2', panels: 1, light: 0.4 });
-    if (P.y1 > top + 1.5) P.text('RAPLA TERVISEKESKUS', len / 2, top + 0.6, 0.42, '#5a5458', '700 %px Arial, sans-serif');
-    else P.text('RAPLA TERVISEKESKUS', len / 2, top - 0.6, 0.42, '#5a5458', '700 %px Arial, sans-serif');
   }
+}
+// its name in letters over the porch, in the middle of the gable, whose two halves are walls of their own (painted on the wings
+// before, it lay over their eaves, where there is no wall): RAPLA in the map's lettering, what the house is in narrow capitals as high
+function* healthName(world, group) {
+  board(group, -2819.93, 1801.5, 67.2, 68.0, 5.5, Math.atan2(0.375, -0.927), 48, (P) => {
+    const c = P.c, h = 0.42, w = raplaWidth(h), x = (P.w - w - 0.26 - 3.6) / 2;
+    c.fillStyle = '#5a5458'; raplaWord(c, P.X(x), P.Y(0.2), h * P.ppm);
+    c.font = `700 ${Math.round(h * P.ppm / 0.716)}px Arial, sans-serif`; c.fillText('TERVISEKESKUS', P.X(x + w + 0.26), P.Y(0.2), 3.6 * P.ppm);
+  }, { alpha: true, both: false, within: 260 });
 }
 
 // Valgre's house: cream boards, white corner boards, grey shutters, brown doors
@@ -262,7 +270,7 @@ const SITES = [
     F('church', '-4_3', 6307, -2719, 1751, 34, church),
   ] },
   { name: 'kivisild', at: [-2749, 1872], need: [[-2749, 1872]], build: bridgeParts },
-  { name: 'health centre', ppm: 9, at: [-2830, 1830], need: [[-2830, 1830], [-2800, 1860]], fronts: [
+  { name: 'health centre', ppm: 9, at: [-2830, 1830], need: [[-2830, 1830], [-2800, 1860]], build: healthName, fronts: [
     F('health centre', '-4_4', 5869, -2832, 1829, 62, health),
   ] },
   { name: 'tallinna mnt 9-14', ppm: 11, at: [-2780, 1960], need: [[-2737, 1934], [-2823, 1983]], fronts: [

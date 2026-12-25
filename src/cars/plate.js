@@ -15,6 +15,8 @@ export const OWN_PLATE = {
   w201: '190 EEE', audi200: '200 QTR', passat: '019 TDI', crv: '207 CRV', enyaq: '823 ENQ', rav4: '369 RAV', mazda6: '006 MAZ', e61: '530 BMW',
   bz4x: '444 BZX', m3: '333 BMW', impreza: '022 STI', focus: '003 WRC', f40: '040 FER', cgt: '001 POR', lfa: '480 LFA', gt3rs: '911 GTR', murcielago: '666 LMB', rocket: '001 RKT', bus: '408 TNS',
 };
+// (the bus's in the cities where it wears another livery than Tartu's, as its picture there has it: cars/models/bus.js, buslivery.js)
+export const BUS_PLATE = { tallinn: '408 TAK', parnu: '446 BTH', rapla: '037 RPL', hameenlinna: 'HML-264', helsinki: 'HSL-155', riga: 'RS-2201' };
 
 const OUT = 0.001;                 // metres out from the plate under it
 // A scanned body without plate sheets of its own (the Carrera GT): its plates are in the body's picture, on flat

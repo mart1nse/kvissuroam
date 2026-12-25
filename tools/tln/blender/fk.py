@@ -53,10 +53,10 @@ class Loc(Kit):
         x, z = self.at(a, b); PLAN.append([round(x, 2), round(z, 2), round(math.atan2(-self.d[1], self.d[0]), 4), round(ha, 2), round(hb, 2)])
 
 
-def letters(k, body, s, y, h, col, P, n, lean=0.0, part='metal', wide=None):
+def letters(k, body, s, y, h, col, P, n, lean=0.0, part='metal', wide=None, font=BOLD):
     """Flat letters h high, their middle at s, their foot at y; P(s, y) a point of the wall, n the way it looks."""
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = body; cu.size = h / 0.73; cu.align_x = 'CENTER'; cu.resolution_u = 3; cu.shear = lean
-    cu.font = bpy.data.fonts.load(BOLD, check_existing=True); ob = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(ob)
+    cu.font = bpy.data.fonts.load(font, check_existing=True); ob = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(ob)
     me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles()
     w = max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices); q = min(1.0, wide / w) if wide else 1.0
     for t in me.loop_triangles: k.face(part, [P(s + me.vertices[i].co.x * q, y + me.vertices[i].co.y) for i in t.vertices], col, n)

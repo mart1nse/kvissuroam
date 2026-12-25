@@ -27,6 +27,7 @@ from shapely.ops import unary_union                               # noqa: E402
 
 M.SEC = os.path.join(ROOT, 'public', 'data', 'rpl', 'sec'); parts.OUT = os.path.join(ROOT, 'public', 'data', 'rpl', 'bake')
 place.LIST = os.path.join(ROOT, 'src', 'world', 'rpl', 'remaster.json')
+RAPLA = os.path.join(HERE, 'rapla.ttf')                           # (the word RAPLA is always in this one: tools/rpl/lettering.py)
 WHITE, IRON = 0xf1ece0, 0x3a3740
 
 
@@ -143,7 +144,7 @@ def portal(PL, k):
     # the poster case, the name's slab, the steps and the benches
     f.box('metal', 0.95, 2.35, 0, 0.09, G + 1.0, G + 2.75, 0x2f2f34, 'b'); f.box('glass', 1.03, 2.27, 0.09, 0.1, G + 1.08, G + 2.67, 0x6a7a90, 'lrtb')
     for i, c in enumerate((0xc98f7a, 0x7d93b0, 0xd9c48a, 0x8fae96)): f.box('plaster', 1.1 + 0.58 * (i % 2), 1.6 + 0.58 * (i % 2), 0.1, 0.107, G + 1.15 + 0.76 * (i // 2), G + 1.82 + 0.76 * (i // 2), c, 'lrtb')
-    f.box('stone', 10.35, 11.75, 0, 0.04, G + 1.35, G + 2.2, 0x4e4f55, ''); f.sign(11.05, G + 1.86, 'RAPLA', 0.13, 0xe8e2d2, 0.012, 'plaster', 0.04); f.sign(11.05, G + 1.58, 'KULTUURIKESKUS', 0.105, 0xe8e2d2, 0.012, 'plaster', 0.04)
+    f.box('stone', 10.35, 11.75, 0, 0.04, G + 1.35, G + 2.2, 0x4e4f55, ''); f.sign(11.05, G + 1.83, 'RAPLA', 0.24, 0xe8e2d2, 0.012, 'plaster', 0.04, font=RAPLA); f.sign(11.05, G + 1.58, 'KULTUURIKESKUS', 0.105, 0xe8e2d2, 0.012, 'plaster', 0.04)
     f.box('concrete', 2.4, 9.8, 0, 1.5, G - 0.4, G + 0.02, 0xb4b0a8, ''); f.box('concrete', 2.1, 10.1, 1.5, 1.86, G - 0.4, G - 0.13, 0xaaa69e, '')
     f.plinth(0.35, 0x8c7a70); f.done()
     # the wings' sides, the raised middle's own sides and back over the roof
@@ -251,7 +252,7 @@ def kultuur():
             if L > 7.5:
                 q = spread(0.6, L - 0.6, max(2, round(L / 3.6)))
                 for s in q: redwin(f, s, 1.25, G + 4.3, G + 5.9)
-                if n[1] > 0.5: redwin(f, 2.6, 0.55, g + 0.9, g + 2.6, (1, 2)); f.sign(L - 1.9, G + 3.0, 'RAPLA', 0.26, 0xe6e4e0, 0.04, 'plaster'); f.sign(L - 1.9, G + 2.6, 'HUVIKOOL', 0.26, 0xe6e4e0, 0.04, 'plaster')
+                if n[1] > 0.5: redwin(f, 2.6, 0.55, g + 0.9, g + 2.6, (1, 2)); f.sign(L - 1.9, G + 3.0, 'RAPLA', 0.42, 0xe6e4e0, 0.04, 'plaster', font=RAPLA); f.sign(L - 1.9, G + 2.6, 'HUVIKOOL', 0.26, 0xe6e4e0, 0.04, 'plaster')
                 else:
                     for s in q: redwin(f, s, 1.25, g + 1.0, g + 2.4)
             elif L > 3.9 and n[1] > 0.5: f.door(L / 2, 1.5, g + 0.05, g + 2.4, col=REDW, frame=REDW, kind='glass'); f.box('metal', L / 2 - 1.1, L / 2 + 1.1, 0, 1.0, g + 2.6, g + 2.7, REDW, '')

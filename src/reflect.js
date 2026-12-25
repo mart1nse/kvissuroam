@@ -732,7 +732,7 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
   if (back) HOOK.back = true;
   HOOK.road = road | 0; HOOK.roadCut = road > 0 && cut; HOOK.dapple = dapple;
   physHook();
-  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n#ifdef CAR_ROAD\nuniform vec4 carRoad;\nuniform vec4 carRoadAt;\nuniform vec4 carRoadWas;\n#endif\n';
+  C.common += '\n#ifdef PHYSICAL\nvarying vec4 vCarNY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n#ifdef CAR_ROAD\nuniform vec4 carRoad;\nuniform vec4 carRoadAt;\nuniform vec4 carRoadWas;\n#endif\n';
   if (road > 1) {
     // (the way the picture is read for a ray that goes down: from where it was taken to where the ray meets the ground)
     const TURN = 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );';
@@ -792,7 +792,7 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 #endif
 `;
   }
-  C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
+  C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarNY = vec4( objectNormal, position.y );\n#endif\n';
   // (Rapla: the woods' long shadows on a car where the sun's own shadow does not reach, read a corner at a time from their
   // one picture, src/world/treeshade.js: a phone's car stood in full sun under the trees)
   if (TREE_PIC) {
@@ -816,13 +816,13 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 	float carRoadDim = 1.0;
 	{
-		vec3 carN = normalize( vCarN );
+		vec3 carN = normalize( vCarNY.xyz );
 		float carSide = smoothstep( 0.55, 0.85, abs( carN.x ) ) * smoothstep( 0.04, 0.22, carN.y );
 		float carRear = max( smoothstep( 0.15, 0.7, carN.z ), 0.5 * smoothstep( 0.12, 0.4, carN.z ) * step( 0.5, carN.y ) );
 		float carGlass = smoothstep( 0.3, 0.5, carN.y ) * smoothstep( 0.22, 0.4, carN.z );
 		float carK = mix( 1.0, ${f(side)}, carSide ) * ( 1.0 + ${f(rear - 1)} * carRear ) * ( 1.0 + ${f(rglass - 1)} * carGlass );
 		// (the back's bottom 30 cm, the bumper's lower half and the diffuser, much less, fading to all of it above)
-		carK *= 1.0 - ${f(1 - low)} * smoothstep( 0.1, 0.5, carN.z ) * ( 1.0 - smoothstep( 0.12, 0.4, vCarY ) );
+		carK *= 1.0 - ${f(1 - low)} * smoothstep( 0.1, 0.5, carN.z ) * ( 1.0 - smoothstep( 0.12, 0.4, vCarNY.w ) );
 		#ifdef CAR_BACK
 			carK *= mix( 1.0, carBack, max( carRear, carGlass ) );
 		#endif

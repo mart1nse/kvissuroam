@@ -3,6 +3,7 @@
 // of all the cities in one file of 7 MB, 2.5 over the wire, to read, keep and never run most of it. Now a city's places
 // are a file of their own (src/cities/), and a page asks for its own city's alone. The game's file is on its way
 // meanwhile (tools/vite-preload.mjs puts it in the page's head), so nothing waits for the other.
+import './lighter.js';
 import { CITY, TAPA, FIN_LOOK } from './city.js';
 import { parts } from './cities/parts.js';
 

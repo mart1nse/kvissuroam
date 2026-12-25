@@ -14,6 +14,7 @@ import { haze, nearby } from '../../still.js';
 import { askBake, bakedMesh, bakedModels, bakeMat } from '../tln/bake.js';
 import { paintScale } from '../paintscale.js';
 import { cardOnly } from '../cardonly.js';
+import { raplaHand, raplaHandWidth } from './lettering.js';
 import PLAN from './trackplan.json';
 
 const SMALL = 1 / 8;                                    // (tracks.py `small`: what has bolts and stones is written eight times its size)
@@ -185,21 +186,22 @@ function flagPicture() {
   bands(128, [['#8a3a48', 33.6], ['#eeedeb', 16.8], ['#8a3a48', 33.6]]);
   bands(256, [['#e3b950', 28], ['#3f8a5c', 28], ['#b84a48', 28]]);
   g.fillStyle = '#efeff0'; g.fillRect(384, 0, 128, 84); g.fillStyle = '#35568f'; g.fillRect(384, 31, 128, 23); g.fillRect(384 + 36, 0, 23, 84);
-  // the game's own, and a chequered one
+  // the track's own, its name by hand as on every flag here with a name (Martin, 25 Dec 2026: "make the flags round the track use handwritten logo stye"), and a chequered one
   g.fillStyle = '#4a3468'; g.fillRect(0, 84, 128, 84); g.fillStyle = '#7fc4cf'; g.fillRect(0, 84 + 64, 128, 7); g.fillStyle = '#ea9cc4'; g.fillRect(0, 84 + 71, 128, 7);
-  g.fillStyle = '#f1ecf6'; g.font = '700 25px Rajdhani, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LINNARING', 64, 84 + 36, 116);
+  g.fillStyle = '#f1ecf6'; raplaHand(g, 64 - raplaHandWidth(35) / 2, 84 + 42, 35);
   for (let y = 0; y < 6; y++) for (let x = 0; x < 9; x++) { g.fillStyle = (x + y) % 2 ? '#2b2a31' : '#ebeae8'; g.fillRect(128 + x * 14.3, 84 + y * 14, 14.6, 14.4); }
-  // three feathers lying along the picture's foot: a ground, slanting bands at the foot, the name along it
-  for (const [i, ground, band, ink, text] of [[0, '#c25a7c', '#4a3468', '#f6eef4', 'KART'], [1, '#4a3468', '#7fc4cf', '#f0b6d8', 'LINNARING'], [2, '#c25a7c', '#e9e6ee', '#f6eef4', 'RAPLA']]) {
-    const x = i * 170; g.fillStyle = ground; g.fillRect(x, 172, 166, 84);
-    g.fillStyle = band; g.beginPath(); g.moveTo(x, 172); g.lineTo(x + 26, 172); g.lineTo(x + 14, 256); g.lineTo(x, 256); g.fill();
-    g.globalAlpha = 0.5; g.beginPath(); g.moveTo(x + 32, 172); g.lineTo(x + 38, 172); g.lineTo(x + 26, 256); g.lineTo(x + 20, 256); g.fill(); g.globalAlpha = 1;
-    g.fillStyle = ink; g.font = '700 38px Rajdhani, "Arial Narrow", sans-serif'; g.fillText(text, x + 96, 216, 118);
+  // three feathers, each lying along the picture: a ground, slanting bands at the foot, the name along it (the cloth is drawn out 1.69 times along its height, the name not)
+  for (const [[x, y], ground, band, ink] of [[FEATHER[0], '#c25a7c', '#4a3468', '#f6eef4'], [FEATHER[1], '#4a3468', '#7fc4cf', '#f0b6d8'], [FEATHER[2], '#c25a7c', '#e9e6ee', '#f6eef4']]) {
+    g.fillStyle = ground; g.fillRect(x, y, 256, 84);
+    g.fillStyle = band; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40, y); g.lineTo(x + 22, y + 84); g.lineTo(x, y + 84); g.fill();
+    g.globalAlpha = 0.5; g.beginPath(); g.moveTo(x + 49, y); g.lineTo(x + 58, y); g.lineTo(x + 40, y + 84); g.lineTo(x + 31, y + 84); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = ink; raplaHand(g, x + 98, y + 54, 46, 0.593);
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
+const FEATHER = [[256, 84], [0, 170], [256, 170]];                  // (each feather's cloth in it, 256 by 84)
 const CELL = { est: [0, 0], lat: [128, 0], ltu: [256, 0], fin: [384, 0], line: [0, 84], chequer: [128, 84] };
 // cloth waves from its pole out, larger towards the free edge, and hangs a little there (aWave: how free, its phase along, whose)
 function waving(m) {
@@ -219,23 +221,28 @@ function waving(m) {
 function* flags(group, feathers, h, { phone }) {
   const pos = [], nor = [], uv = [], wave = [], idx = [];
   let n = 0;
-  // a cloth of nu by nv cells: at(f along the wind, g up it) -> [m along, m up]; rect in the picture (x0, y0 its top, w, h); lying: the cloth's height runs along the picture
-  const cloth = (x, y, z, dir, nu, nv, at, [x0, y0, w, hh], lying) => {
-    const o = pos.length / 3, who = (n++ * 0.37) % 1;
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const f = i / nu, g = j / nv, [u, up] = at(f, g), a = lying ? g : f, b = lying ? f : 1 - g;
-      pos.push(x + dir[0] * u, y + up, z + dir[1] * u); nor.push(-dir[1], 0, dir[0]);
-      uv.push((x0 + 1 + (w - 2) * a) / 512, 1 - (y0 + 1 + (hh - 2) * b) / 256);
-      wave.push(lying ? f * 0.55 : f, lying ? g * 0.7 + f * 0.3 : f, who);
-      if (i < nu && j < nv) { const q = o + j * (nu + 1) + i; idx.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); }
+  // a cloth of nu by nv cells: at(f along the wind, g up it) -> [m along, m up]; rect in the picture (x0, y0 its top, w, h); lying: the cloth's height runs along the picture.
+  // Its two sides are two sheets in one place, each drawn from its own: a flag with a name (`reads`) has it the right way round on both, as the track passes some at their backs.
+  // (the back's normal and how free it is are both turned over, so the two wave as one)
+  const cloth = (x, y, z, dir, nu, nv, at, [x0, y0, w, hh], lying, reads) => {
+    const who = (n++ * 0.37) % 1;
+    for (const s of [1, -1]) {
+      const o = pos.length / 3, turned = s < 0 && reads;
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const f = i / nu, g = j / nv, [u, up] = at(f, g), out = turned ? 1 - f : f, a = lying ? g : out, b = lying ? out : 1 - g;
+        pos.push(x + dir[0] * u, y + up, z + dir[1] * u); nor.push(-dir[1] * s, 0, dir[0] * s);
+        uv.push((x0 + 1 + (w - 2) * a) / 512, 1 - (y0 + 1 + (hh - 2) * b) / 256);
+        wave.push(s * (lying ? f * 0.55 : f), lying ? g * 0.7 + f * 0.3 : f, who);
+        if (i < nu && j < nv) { const q = o + j * (nu + 1) + i, e = q + nu + 1; if (s > 0) idx.push(q, q + 1, e + 1, q, e + 1, e); else idx.push(q, e + 1, q + 1, q, e, e + 1); }
+      }
     }
   };
-  for (const [x, top, z, w, hh, kind] of PLAN.flags) cloth(x + WIND[0] * 0.05, top - hh - 0.12, z + WIND[1] * 0.05, WIND, phone ? 6 : 10, phone ? 2 : 4, (f, g) => [f * w, g * hh], [...CELL[kind], 128, 84], false);
+  for (const [x, top, z, w, hh, kind] of PLAN.flags) cloth(x + WIND[0] * 0.05, top - hh - 0.12, z + WIND[1] * 0.05, WIND, phone ? 6 : 10, phone ? 2 : 4, (f, g) => [f * w, g * hh], [...CELL[kind], 128, 84], false, kind === 'line');
   feathers.forEach(([x, z], i) => {
     // (the rod's bend, tracks.py ROD)
     const ROD = [[0, 0.05], [0, 2.4], [0.05, 3.0], [0.2, 3.5], [0.52, 3.72]], rod = (v) => { let k = 0; while (k < 3 && v > ROD[k + 1][1]) k++; const a = ROD[k], b = ROD[k + 1]; return a[0] + (b[0] - a[0]) * Math.min(1, (v - a[1]) / (b[1] - a[1])); };
     const dir = [Math.cos(1.82), -Math.sin(1.82)];
-    cloth(x, h(x, z), z, dir, 3, 12, (f, g) => { const v = 0.62 + 3.06 * g, a = rod(v); return [a + (0.6 - a * 0.9) * f * Math.min(1, 0.55 + g * 1.4), v - 0.14 * f * (1 - g)]; }, [i * 170, 172, 166, 84], true);
+    cloth(x, h(x, z), z, dir, 3, 12, (f, g) => { const v = 0.62 + 3.06 * g, a = rod(v); return [a + (0.6 - a * 0.9) * f * Math.min(1, 0.55 + g * 1.4), v - 0.14 * f * (1 - g)]; }, [...FEATHER[i], 256, 84], true, true);
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
@@ -246,7 +253,7 @@ function* flags(group, feathers, h, { phone }) {
   const map = flagPicture();
   jobs.upload(map);
   yield;
-  const m = new THREE.Mesh(g, waving(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.14 })));
+  const m = new THREE.Mesh(g, waving(new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.14 })));
   m.name = 'rapla flags'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.onBeforeRender = clock; m.userData.within = phone ? 90 : 240;
   group.add(m);
 }

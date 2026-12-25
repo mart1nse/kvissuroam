@@ -9,7 +9,7 @@
 // running tells the others so (flag 8), wears a glow and a HOTLAP tag on their screens, and no car
 // bumps into it or is bumped by it, on either side, so nobody can spoil a lap in progress. The same for a car
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
-import { api, TARTU, TALLINN, PARNU, RAPLA, CITY } from '../city.js';
+import { api, TARTU, TALLINN, RAPLA, CITY } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
 import { DRIFT_ON, driftLap } from '../race/driftboards.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
@@ -247,7 +247,7 @@ function farCars(scene, max) {
     m.count = 0;
     m.frustumCulled = false;
     m.visible = false;
-    m.userData.paint = new THREE.Color((TALLINN && sd.paintTln) || (PARNU && sd.paintPrn) || sd.paint);   // (Tallinn's buses are teal, Pärnu's blue)
+    m.userData.paint = new THREE.Color(sd.paints?.[CITY] || sd.paint);   // (the bus in its city's colour)
     scene.add(m);
     kinds.set(id, m);
     all.push(m);
@@ -1281,6 +1281,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // Another player's car as the sound, smoke and tyre mark code wants it: the same fields as our own car
   // after its physics step, rebuilt from what that browser sends.
   const fxList = [];
+  const bodyList = [];             // (and those that have nothing new to say too: a replay held still or at its end, a player gone quiet for a moment)
   function effects(o, p, fx, fz) {
     const s = o.spec, r = o.fx || (o.fx = {});
     const sx = -fz, sz = fx, flags = p[20] || 0, has = p[14] !== undefined;
@@ -1907,7 +1908,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       }
     } else placeTimer = 0;
     const W = innerWidth, H = innerHeight;
-    fxList.length = 0;
+    fxList.length = bodyList.length = 0;
     tagList.length = 0;
     const pulse = 0.7 + 0.3 * Math.sin(now * 4.5);
     const ghostMe = hotlap() || fresh() || ours.gated, me = active && car, racingMe = !!myId && racing(myId);
@@ -1940,7 +1941,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (p && car) near2 = Math.min(near2, (p[0] - car.x) ** 2 + (p[1] - car.z) ** 2);
       // (heard, and smoking, even while their car is still being built; past 400 m neither is heard or seen)
       // (a drag replay's two cars always: their sound is blended into the replay's, src/audio.js updateRemotes)
-      if (p && o.live && fd !== 0 && (d < 400 || o.rp?.drag)) { const r = effects(o, p, Math.sin(p[3]), -Math.cos(p[3])); r.mix = !!o.rp?.drag; fxList.push(r); }
+      if (p && fd !== 0 && (d < 400 || o.rp?.drag)) { const r = effects(o, p, Math.sin(p[3]), -Math.cos(p[3])); r.mix = !!o.rp?.drag; bodyList.push(r); if (o.live) fxList.push(r); }
       if (p && lean() && o.live && (racingMe ? racing(o.id) : d < LEAN_POOL)) kindCount.set(o.car, (kindCount.get(o.car) || 0) + 1);
       // (a phone: someone changed to a kind it does not build: the stand-in, not their old car)
       if (o.model && o.modelCar !== o.car && lean() && !kinds.has(o.car) && o.id !== foeId) unModel(o);
@@ -2219,6 +2220,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     present() { const now = performance.now() / 1000; return this.roster().filter((p) => { if (p.w !== 'away') return true; const o = others.get(p.id); return !!(o?.pose || (o?.seen && now - o.seen < AWAY_S - 1)); }); },
     // other players' cars that are sending right now, for sound, smoke and tyre marks (see effects())
     remotes() { return fxList; },
+    // and every other car that stands on the map now, a replay's (paused too) with them: for its shade on the road and for the
+    // picture built up over several frames, which has to know what moves by itself (main.js moversPut)
+    bodies() { return bodyList; },
     // everyone counted as online, as the server counts them for a race vote: on the map, or off it
     // (garage, menu, another tab) for less than AWAY_S
     drivers() { return [...others.entries()].filter(([, o]) => o.pose || (o.seen && performance.now() / 1000 - o.seen < AWAY_S - 1)).map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car, dg: o.dg })); },

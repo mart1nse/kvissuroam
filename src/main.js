@@ -3,6 +3,7 @@ import { createRichFlip, herePose } from './richflip.js';
 import { NEW_IPHONE, IPHONE, IOS } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
 import { EARLY, watchEarly } from './early.js';
+import { LIGHTER, wholeLook } from './lighter.js';
 import './race/forget.js';   // (before the lap lists are read: a car gone live starts clean in this browser)
 import { carKtx2 } from './cars/models/glbbody.js';
 import { PLANTED } from './world/plantings.js';
@@ -142,6 +143,7 @@ import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
+import { createCareful, notDrawn } from './careful.js';
 import { CAR_KINDS, carKindProbes } from './cars/carkinds.js';
 import { TRACK_WOODS, loadTrackWoods, createTrackWoods } from './world/trackwoods.js';
 import { floorFx } from './world/rpl/woodfloor.js';
@@ -386,9 +388,19 @@ const canvas = $('#view');
 // richer look came to Tartu and Tallinn): a reload does not bring them back, a restart of the browser does, and the page
 // after it starts with the plain look (src/city.js PLAIN_WHY).
 const markPlain = (why) => { if (isTouch || params.has('rich') || navigator.webdriver) return; try { if (!localStorage.getItem(PLAIN_KEY)) localStorage.setItem(PLAIN_KEY, why); } catch { /* not kept */ } };
-const noGraphics = () => { markPlain('3D graphics refused'); window.__loadFail?.(isTouch
-  ? 'The browser has turned 3D graphics off for this page. Close this tab and open LINNARING in a new one; if that does not help, close the browser fully (swipe it away) and open it again.'
-  : 'The browser has turned 3D graphics off for this page. Close the browser fully (every window) and open it again: LINNARING then starts with a lighter look. If that does not help, check that hardware acceleration is on in the browser\'s settings.'); };
+const noGraphics = () => {
+  if ($('#laststop')) return;
+  markPlain('3D graphics refused');
+  // (Chrome refuses them to a site that lost them twice, and for a time only: a phone's page looks again and opens by itself, src/gfxloss.js)
+  window.__loadFail?.(isTouch
+    ? 'The browser has turned 3D graphics off for this page for now. Leave it open: it tries again by itself in some two minutes, a little lighter each time. Quicker: close the browser fully (swipe it away) and open LINNARING again.'
+    : 'The browser has turned 3D graphics off for this page. Close the browser fully (every window) and open it again: LINNARING then starts with a lighter look. If that does not help, check that hardware acceleration is on in the browser\'s settings.');
+  const say = document.createElement('p');
+  say.id = 'laststop'; say.className = 'small'; say.style.cssText = 'margin:6px 0 0;max-width:94vw;font-size:10px;line-height:1.3;letter-spacing:.03em;text-transform:none;opacity:.8';
+  say.textContent = gfxLoss.lastStop();
+  $('#loadmsg').after(say);         // (over the button: under it a phone's browser bar cut it off, 25 Dec 2026)
+  if (isTouch) gfxLoss.whenBack();
+};
 if (PLAIN_WHY) console.info('Plain look (no richer look on this computer):', PLAIN_WHY);
 if (gpu.software) markPlain('graphics card not in use');
 if (!gpu.webgl) noGraphics();
@@ -583,10 +595,13 @@ function moversPut() {
   if (model && car) { put(model.group, car.halfWid, car.halfLen); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L); }
   if (!mp) return;
   moverCars.length = 0;
-  const l = mp.remotes(), c = camera.position;
-  for (let i = 0; i < l.length; i++) { const o = l[i]; o.camD = Math.hypot(o.x - c.x, o.z - c.z); if (o.camD < 60) moverCars.push(o); }
+  // (a replay's car, a drag race's two, as well as the players', and the one the camera follows first of all. `remote` knows them all;
+  // `carOf`, asked here from 22 to 25 Dec 2026, knows the players' alone, so a replay's car was laid into the kept picture as if it
+  // stood still: blotches on its paint, torn edges, a doubled number plate. Martin, 25 Dec 2026: "rapla focus replay looking like this")
+  const l = mp.bodies(), c = camera.position, who = watch?.id;
+  for (let i = 0; i < l.length; i++) { const o = l[i], far = Math.hypot(o.x - c.x, o.z - c.z); o.camD = o.id === who ? 0 : far; if (far < 60) moverCars.push(o); }
   if (moverCars.length > 3) moverCars.sort((a, b) => a.camD - b.camD);
-  for (let i = 0; i < moverCars.length && i < 3; i++) put(mp.carOf(moverCars[i].id)?.group, moverCars[i].hw, moverCars[i].hl);
+  for (let i = 0; i < moverCars.length && i < 3; i++) { const o = mp.remote(moverCars[i].id); if (o?.near) put(o.model?.group, moverCars[i].hw, moverCars[i].hl); }
   // (no car that drives throws the corner shade on the road, a far one's stand-in neither: src/corner.js)
   for (let i = 0; small && i < moverCars.length && i < goMats.length; i++) {
     const o = moverCars[i], off = o.a - o.spec.wheelbase / 2, m = goMats[i];
@@ -1676,7 +1691,7 @@ gfxLoss.watch(canvas, {
   lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && RICH_TOWN) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
-  clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures }),
+  clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures, city: CITY, bar: $('#loadbar')?.style.width, p: renderer.info.programs?.length || 0, making: (calm?.doing || '').slice(0, 80), drawing: careful?.doing.slice(0, 260) || '', slow: careful?.slowest || '', less: LIGHTER, card: String(gpu.renderer || '').slice(0, 90), warm: warm < WARM_FRAMES ? warm : 0 }),
 });
 const resume = gfxLoss.resume;   // { drive, pose } when this page was loaded again for that
 if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were away: back in a moment…';
@@ -2336,8 +2351,44 @@ let readyWait = 0;               // when DRIVE was pressed during the warm-up (0
 // drive (24 Nov 2026, /stats: 172 of 235 phone freezes drew new shaders). See firstUse in src/warm.js.
 const WARM_KINDS = params.get('warmkinds') !== '0', CAR_PROBES = params.get('carkinds') !== '0';
 let sceneShaders = null;           // null: not begun; a promise while compiling; true when done
+// A phone asks for them a few at a time, before its warm-up frames and after them (`calm` in src/warm.js; ?calmstart=0 all at once, as before)
+const CALM = isTouch && still && params.get('calmstart') !== '0';
+let calm = null, calmProbes = null;
+// And its first drawings bring a little each, with a note of what is being drawn; after a page that lost its graphics each new thing by itself
+// (src/careful.js; ?careful=0 never, ?careful=1 so from the first page on)
+const careful = !CALM || params.get('careful') === '0' ? null : createCareful({ renderer, scene, send: (t) => sendTex(t), each: params.get('careful') === '1' || !!(gfxLoss.gone && !gfxLoss.gone.away) || (EARLY > 0 && !IOS) || notDrawn().length > 0 });
+window.__careful = careful;                       // (tools/careful-test.mjs)
+// a warm-up frame ends: drawn again when it left something for the next one. (After a loss it goes on noting each new thing until the road opens)
+function warmDone() {
+  if (!careful?.on) return;
+  if (careful.end() && warm > 0) warm--;
+  else if (warm >= WARM_FRAMES) { careful.begin(false); if (!careful.each) careful.stop(); if (careful.without || LIGHTER) sayWithout(careful.without); }
+}
+// what the card died of on an earlier page is drawn plain or not at all, or the page has less of the look (src/lighter.js): said once, small, in the garage (a
+// player can send it on), with a way back to the whole look
+function sayWithout(what) {
+  const p = document.createElement('p');
+  p.id = 'without';
+  p.textContent = [what && `Lighter where this phone's graphics stopped: ${what}`, LIGHTER && 'This phone\'s graphics stopped several times, so the game opens with a simpler look today.'].filter(Boolean).join(' ');
+  p.style.cssText = 'position:fixed;left:8px;right:8px;top:2px;margin:0;z-index:60;font-size:9px;line-height:1.25;color:#fff;opacity:.8;pointer-events:none;text-align:center;text-shadow:0 1px 3px #000';
+  if (LIGHTER) {
+    const b = document.createElement('button');
+    b.textContent = 'TRY THE WHOLE LOOK';
+    b.style.cssText = 'pointer-events:auto;margin-left:8px;padding:4px 10px;border:1px solid currentColor;border-radius:9px;background:rgba(27,15,46,.7);color:inherit;font:inherit;letter-spacing:.05em';
+    b.addEventListener('click', wholeLook, { once: true });
+    p.append(b);
+  }
+  document.body.append(p);
+  const id = setInterval(() => { if (mode === 'drive') { clearInterval(id); p.remove(); } }, 1000);
+}
+function calmFrame() {                       // once a frame until all are made
+  if (!CALM || sceneShaders === true || mode === 'loading' || !world.ready(car.x, car.z)) return;
+  calm ||= warmer.calm(() => (warm < WARM_FRAMES && still ? [scene]      // (the warm-up frames in between, then what is not in the scene)
+    : [scene, ...(calmProbes ||= [WARM_KINDS && kindProbes(), CAR_PROBES && carKindProbes(carModels?.oddKinds?.() || [])].filter(Boolean))]), { each: EARLY ? 1 : 2 });
+  if (calm.step() && calmProbes && (jobs.pending === 0 || !still)) sceneShaders = true;
+}
 function shadersReady() {
-  if (sceneShaders === true) return true;
+  if (CALM || sceneShaders === true) return sceneShaders === true;
   if (!sceneShaders) {
     // (and the kinds of plain material the places along the way bring later: src/warmkinds.js)
     // (and every kind of surface the cars are made of, other players' too: src/cars/carkinds.js)
@@ -4310,6 +4361,7 @@ function startDriving(forced) {
   parked.hold(smallPhone ? 20 : 8);                 // phones: no whole parked cars built while the drive starts (their plain forms stand there: parkedfar.js)
   // (work left for this DRIVE: the garage stays up with DRIVE as its loading bar until the road is ready, driveBar)
   const held = driveBusy();
+  if (!held) careful?.stop();
   if (held) {
     driveHold();
     still = false;                                  // (a phone's still picture stays on the garage meanwhile: its class goes at the end)
@@ -4413,6 +4465,7 @@ function driveHold() {
 }
 function driveOpen() {
   driveBarUp = false; openT = performance.now();
+  careful?.stop();                                  // (what comes from here on is the warmer's, a little a frame)
   if (PARK_NOW) parked?.release?.(false);
   if (smallPhone) parked?.hold(20);                 // (from the open road on, not from the press)
   const dv = $('#drive'), fill = $('#drivefill');
@@ -6964,7 +7017,7 @@ function frame(ts) {
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);
   if (intro) lights.sun.target.position.copy(camLook);
   else lights.sun.target.position.set(tg.x, tg.y, tg.z);
-  carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.remotes() || NO_CARS, parked, camera.position, lights.sunOffset, sunShade(), !isTouch, model?.wheels);
+  carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.bodies() || NO_CARS, parked, camera.position, lights.sunOffset, sunShade(), !isTouch, model?.wheels);
   snapSun(lights.sun);
   lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);
   water.update(elapsed);
@@ -7048,6 +7101,7 @@ function frame(ts) {
   audio.updateRemotes(mp.remotes(), camera, mode === 'drive' && !bigmap.isOpen);
   audio.updateSpace(around(car), car, camera, dt, mode === 'drive' && !bigmap.isOpen && !watch?.active);
 
+  if (CALM) calmFrame();                         // (a phone's graphics programs, a few at a time)
   if (photos?.update(camera, dt)) {
     const hideTrees = photos.mix > 0.5 && params.get('phtrees') !== '1';   // the photo has the real trees in it
     for (const s of world.sectors.values()) if (s.tree) s.tree.group.visible = !hideTrees;
@@ -7059,10 +7113,10 @@ function frame(ts) {
   } else if (bigmap?.isOpen && !dropping) {
     // (the city map covers the whole screen: nothing drawn behind it, so a drag on a phone has the processor and the
     // graphics card to itself, Martin 1 Dec 2026; a jump picked on it draws on as before while its spot is made ready)
-  } else if (!still || (warm < WARM_FRAMES && world.ready(car.x, car.z) && (!warmGate || lag.behind === 0) && (readyWait || ++warmSkip % 4 === 0))) {
+  } else if (!still || (warm < WARM_FRAMES && world.ready(car.x, car.z) && (!CALM || calm?.clear) && (!warmGate || lag.behind === 0) && (readyWait || ++warmSkip % 4 === 0))) {
     // (behind the phones' still menu picture nothing is drawn, but for the warm-up frames: see WARM_FRAMES)
     const far = camera.far;
-    if (still) { warm++; camera.far = 25 + (far - 25) * (warm / WARM_FRAMES) ** 2; camera.updateProjectionMatrix(); }
+    if (still) { warm++; careful?.begin(); camera.far = 25 + (far - 25) * (warm / WARM_FRAMES) ** 2; camera.updateProjectionMatrix(); }
     if (treesHidden) { treesHidden = false; for (const s of world.sectors.values()) if (s.tree) s.tree.group.visible = true; }
     adViews?.update(camera, rawDt, mode === 'drive' && !document.hidden && !bigmap.isOpen);   // the adverts seen (src/adviews.js)
     const d0 = performance.now(), progs0 = renderer.info.programs?.length || 0, tex0 = renderer.info.memory.textures;
@@ -7098,7 +7152,7 @@ function frame(ts) {
     if (PIN_PROGS && (renderer.info.programs?.length || 0) !== pinnedN) pinPrograms();
     lastFrame.tex = renderer.info.memory.textures - tex0;
     part.draw += (lastFrame.draw - part.draw) * 0.05;
-    if (still) camera.far = far;
+    if (still) { camera.far = far; warmDone(); }
     if (still && warm >= WARM_FRAMES && mode === 'menu') shadersReady();
   }
   if (readyWait) { showReady(); if (warmedUp() || performance.now() - readyWait > 40000) startDriving(); }

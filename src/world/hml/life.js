@@ -20,6 +20,7 @@ import { paintScale } from '../paintscale.js';
 import { DATA } from '../../city.js';
 import { bankRail } from './bank.js';
 import { laySeen } from './seen.js';
+import { inOpen } from './rxground.js';
 import { DRIFT_DAY, DAY_PIC, daySolids, layDay, dayPicture } from './driftday.js';
 import { layBlocks } from './drift.js';
 import BRIDGE from './ahvenisto-bridge.json';
@@ -42,8 +43,13 @@ const unitsOf = (file) => fetch(`${DATA}bake/${file}.bin`).then((r) => (r.ok ? r
   }
   return units;
 }).catch((err) => { console.warn('life', err); return null; });
-// (the drift day's units beside the weekend's own: driftday.js; `day`: that file came)
-export const askLife = () => (asked ||= Promise.all([unitsOf('life'), DRIFT_DAY ? unitsOf('driftday') : null]).then(([units, day]) => { if (units && day) { for (const [name, g] of day) units.set(name, g); units.day = true; } return units; }));
+// (the drift day's units beside the weekend's own, driftday.js; `day`: that file came; and the rallycross's, rxside.js)
+export const askLife = () => (asked ||= Promise.all([unitsOf('life'), DRIFT_DAY ? unitsOf('driftday') : null, unitsOf('rallycross')]).then(([units, day, rx]) => {
+  if (!units) return units;
+  for (const more of [day, rx]) if (more) for (const [name, g] of more) units.set(name, g);
+  units.day = !!day;
+  return units;
+}));
 
 // ---- the one program: three.js's Lambert with a few lines before the corner is placed
 const U = { uLife: { value: 0 } };        // (the clock)
@@ -211,8 +217,8 @@ const PITCH = [
 // the rows they stand in: their middle line's two ends (game metres) and which way its aisle lies (+1 east, -1 west)
 const ROWS = [[[59, 109], [111, 189], -1], [[44, 118], [93, 193], 1], [[37.5, 124], [84, 195], -1]];
 
-// d: { world, group, P, HW, NORM, pit (the pit wall's run), posts (the marshals' places), boxes (the buildings'), phone, shadows }
-export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone, shadows }) {
+// d: { world, group, P, HW, NORM, pit (the pit wall's run), posts (the marshals' places), boxes (the buildings'), phone, shadows, side (rxside.js) }
+export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone, shadows, side }) {
   let units; askLife().then((u) => { units = u; });
   const t0 = performance.now();
   while (units === undefined && performance.now() - t0 < 120000) yield 'wait';
@@ -221,7 +227,9 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
   const still = new Map(), solid = [];
   const cell = (map, size, x, z, moving) => { const a = Math.floor(x / size), b = Math.floor(z / size), k = a * 4096 + b; let p = map.get(k); if (!p) map.set(k, (p = new Piece((a + 0.5) * size, (b + 0.5) * size, H((a + 0.5) * size, (b + 0.5) * size), moving))); return p; };
   const pick = (list, r) => list[Math.floor(r * 0.9999 * list.length)];
-  const put = (name, x, z, yaw, c1, c2, y = H(x, z), opt) => cell(still, S, x, z, false).lay(units.get(name), x, y, z, yaw, c1, c2, opt);
+  const set = (name, x, z, yaw, c1, c2, y = H(x, z), opt) => cell(still, S, x, z, false).lay(units.get(name), x, y, z, yaw, c1, c2, opt);
+  // (nothing of the weekend's own stands on the rallycross: rxground.js; what is beside that comes from rxside.js)
+  const put = (name, x, z, ...more) => { if (!inOpen(x, z)) set(name, x, z, ...more); };
   const tip = (x, z) => [(H(x + 1, z) - H(x - 1, z)) / 2, (H(x, z + 1) - H(x, z - 1)) / 2];
   const paved = (x, z) => world.surfaceAt(x, z) === SURFACE.PAVED;
   const free = (x, z, pad = 0.6) => boxes.every((b) => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw); return Math.abs(dx * c - dz * s) > b.hx + pad || Math.abs(dx * s + dz * c) > b.hz + pad; });
@@ -307,6 +315,7 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
     group.add(day.mesh(map, DAY_PIC, 'ahvenisto drift day cloths', phone ? 200 : 420));
     yield;
   }
+  if (side) yield* side.lay({ units, put: set, tip, solid, group, shadows, phone });
   // ---- into the scene
   const mat = alive(new THREE.MeshLambertMaterial({ vertexColors: true }), '');
   const reach = phone ? 200 : 420;

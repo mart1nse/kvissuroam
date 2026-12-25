@@ -10,6 +10,7 @@ import RX from './audrurx.json';
 import SM from './raplasm.json';
 import TAPA_LINE from './tapaline.json';
 import VANTAA_LINE from './vantaaline.json';
+import AHVRX_LINE from './ahvrxline.json';
 import { TAPA_PRACTICE } from './tapapractice.js';
 import { TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, VANTAA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, RIGA_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './stagepath.js';
@@ -47,6 +48,8 @@ const rapla = RAPLA_FLAG ? loopPath(RAPLA_LAP.pts, 1000, 60, 1, true, 16) : null
 const smPath = RAPLA_FLAG ? loopPath([...SM.pts.slice(SM.finish), ...SM.pts.slice(0, SM.finish)], 1000, 60, 1, true, 10) : null;
 // Hämeenlinna's Ahvenisto circuit (?fin=1, 20 Dec 2026): the lap crosses itself, the upper road over the lower one
 const ahvenisto = FIN_FLAG ? loopPath(AHVENISTO.pts, 1000, 60, 2) : null;
+// and its rallycross (Martin 25 Dec 2026), from the line the two share
+const ahvRx = FIN_FLAG ? loopPath(AHVRX_LINE.pts, 1000, 60, 1, true, 14) : null;
 // Helsinki's Thunder street circuit in Sörnäinen (?fin=1, Martin 24 Dec 2026)
 const thunder = FIN_FLAG ? loopPath(THUNDER.pts, 1000, 60, 2) : null;
 // and Vantaa's kart track beside the airport, on the same city's map (Martin 24 Dec 2026), from its line on
@@ -72,6 +75,7 @@ export const TRACK_ICON = {
   // (the Pirita velodrome's oval, Tallinn: src/race/velolap.js)
   rx: TAPA ? `<svg class="trk" viewBox="0 0 ${tapa.w} ${tapa.h}" role="img" aria-label="TAPA"><title>TAPA</title><path d="${tapa.d}"/></svg>`
     : VANTAA ? `<svg class="trk" viewBox="0 0 ${vantaa.w} ${vantaa.h}" role="img" aria-label="VANTAA KART"><title>VANTAA KART</title><path d="${vantaa.d}"/></svg>`
+    : HML && ahvRx ? `<svg class="trk" viewBox="0 0 ${ahvRx.w} ${ahvRx.h}" role="img" aria-label="RALLYCROSS"><title>RALLYCROSS</title><path d="${ahvRx.d}"/></svg>`
     : RAPLA && smPath ? `<svg class="trk" viewBox="0 0 ${smPath.w} ${smPath.h}" role="img" aria-label="SUPERMOTO"><title>SUPERMOTO</title><path d="${smPath.d}"/></svg>`
     : rxPath ? `<svg class="trk" viewBox="0 0 ${rxPath.w} ${rxPath.h}" role="img" aria-label="RALLYCROSS"><title>RALLYCROSS</title><path d="${rxPath.d}"/></svg>` : '',
   velo: '<svg class="trk vl" viewBox="0 0 1000 1000" role="img" aria-label="VELODROME"><title>VELODROME</title><path d="M330 220H670A280 280 0 0 1 670 780H330A280 280 0 0 1 330 220Z"/></svg>',
@@ -112,15 +116,18 @@ const RAPLA_CARD = RAPLA_FLAG && { id: 'toome', name: 'KART', rows: ['RAPLA', 'K
 const SM_CARD = RAPLA_FLAG && { id: 'rx', name: 'SUPERMOTO', rows: ['RAPLA', 'SUPERMOTO'], km: (SM.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL LOOP AND BRIDGE · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: smPath, loop: true, secs: 2 };
 // Hämeenlinna's one track (?fin=1): the Ahvenisto circuit as it was measured, under Toomemägi's id as every city's circuit
 const AHVENISTO_CARD = FIN_FLAG && { id: 'toome', name: 'AHVENISTO', rows: ['AHVENISTO', 'CIRCUIT'], km: (AHVENISTO.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'HÄMEENLINNA · 32 M OF HEIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: ahvenisto, loop: true, secs: 6 };
+// and its rallycross, the room's track 'rx', over the same line (Martin 25 Dec 2026)
+export const AHVRX_MODEL = AHVRX_LINE.model;      // (whose 3D model the course is made after: its licence asks for his name)
+const AHVRX_CARD = FIN_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['AHVENISTO', 'RALLYCROSS'], km: (AHVRX_LINE.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'TARMAC AND GRAVEL · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: ahvRx, loop: true, secs: 3 };
 // Helsinki's (?fin=1): the street circuit of the 1997 touring and GT races, under Toomemägi's id as every city's circuit
 const THUNDER_CARD = FIN_FLAG && { id: 'toome', name: 'HELSINKI THUNDER', rows: ['HELSINKI', 'THUNDER'], km: (THUNDER.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'SÖRNÄINEN · THE 1997 STREET CIRCUIT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: thunder, loop: true, secs: 6 };
 // and its second track, Vantaa's kart track beside the airport (Martin 24 Dec 2026), the room's track 'rx': with Rapla's drift score
 const VANTAA_CARD = FIN_FLAG && { id: 'rx', name: 'VANTAA KART', rows: ['VANTAA', 'KART'], km: (VANTAA_LINE.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'BY THE AIRPORT · KART TRACK', modes: [['', 'TIME ATTACK'], ['drift', 'DRIFT']], drift: true, path: vantaa, loop: true, secs: 4 };
 // Riga's (?riga=1): the Biķernieki circuit (in capitals without the ķ: the game's display letters have none)
 const BIKERNIEKI_CARD = RIGA_FLAG && { id: 'toome', name: 'BIKERNIEKI', km: (BIKERNIEKI.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'RĪGA · THE FOREST CIRCUIT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: bikernieki, loop: true, secs: 6 };
-export const TRACKS = RIGA ? [BIKERNIEKI_CARD] : HEL ? [THUNDER_CARD, ...(VANTAA ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
+export const TRACKS = RIGA ? [BIKERNIEKI_CARD] : HEL ? [THUNDER_CARD, ...(VANTAA ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD, AHVRX_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, VANTAA_CARD] : [], riga: BIKERNIEKI_CARD ? [BIKERNIEKI_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD, AHVRX_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, VANTAA_CARD] : [], riga: BIKERNIEKI_CARD ? [BIKERNIEKI_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose

@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { HML, RICH_LOOK } from '../../city.js';
-import RAILS from './ahvenisto-rails.json';
+import RAILS from './rails.js';
 import { trodden, onTerrace } from './bank.js';
 import { weedSpots } from './weeds.js';
 import { copies } from '../packcopies.js';

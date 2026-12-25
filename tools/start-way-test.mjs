@@ -4,7 +4,7 @@
 // lap running, and the bus must not move (src/race/startlane.js); the same for a car that drove there from elsewhere
 // (src/race/gatezone.js); and out on the lap, away from the line, the standing bus is hit as before.
 // Needs the game served with its server (npm run build && npx wrangler dev --port 8787) and Playwright.
-// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn,tartu,tapa,helsinki,vantaa,riga] [port=8787] [shots=<folder>]
+// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn,tartu,tapa,helsinki,vantaa,hameenlinna,riga] [only=<a track's name there>] [port=8787] [shots=<folder>]
 import { createRequire } from 'module';
 import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -16,7 +16,7 @@ let fails = 0;
 const check = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
 
 // (Tapa's autocross is on Tallinn's map: city=tapa; Helsinki Thunder and Vantaa's kart track on Helsinki's, behind the flag: city=helsinki, city=vantaa)
-const PAGE = { tapa: 'tallinn', helsinki: 'helsinki&fin=1', vantaa: 'helsinki&fin=1', riga: 'riga&riga=1' };
+const PAGE = { tapa: 'tallinn', helsinki: 'helsinki&fin=1', vantaa: 'helsinki&fin=1', hameenlinna: 'hameenlinna&fin=1', riga: 'riga&riga=1' };
 const open = async (city, car) => {
   const b = await chromium.launch({ args }), p = await b.newPage({ viewport: { width: 800, height: 450 } });
   p.on('pageerror', (e) => console.log('PAGEERR', city, car, e.message));
@@ -102,6 +102,13 @@ const WAYS = {
   },
   // (Helsinki is behind the flag too)
   helsinki: () => { const T = J('thunder'), K = T.pts, n = K.length; return [{ name: 'HELSINKI THUNDER', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) }]; },
+  // (Ahvenisto's circuit from the hairpin's exit, and its rallycross from its button's place 100 m before the same line: the lap's clock is the
+  // circuit's until the turn onto the gravel; out on the lap the bus stands where it is level, it rolls off a slope)
+  hameenlinna: () => {
+    const T = J('ahvenisto'), K = T.pts, n = K.length, R = J('ahvrx'), m = R.pts.length;
+    return [{ name: 'AHVENISTO', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 690, 698) },
+      { name: 'RALLYCROSS', pts: along(R.pts, 849, m + R.finish + 16), bus: along(R.pts, m + R.finish - 12, m + R.finish - 11), runs: 'race', put: true, out: along(R.pts, 600, 616) }];
+  },
   // (Riga's Biķernieki behind ?riga=1, 24 Dec 2026)
   riga: () => { const T = J('bikernieki'), K = T.pts, n = K.length; return [{ name: 'BIKERNIEKI', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) }]; },
   // (Majoraadi: its button puts a car on the line at once; driven to, the circle round the line does, so the bus stands before
@@ -124,7 +131,7 @@ for (const city of (arg.city || 'rapla,parnu,tallinn,tartu').split(',')) {
   // (from the spawn: H, or put on the lap's road before the line, as R and the map do)
   const spawn = (w) => A.evaluate((o) => { if (o) __game.place(o); else __game.goHome(); }, w.put === undefined ? null : P(w.pts[0], w.pts[1]));
   const said = (r, moved, w) => `knock ${r.hit}, pushed ${r.push} m, bus moved ${moved.toFixed(2)} m, ${r[w.runs] ? 'at the lap' : 'NOT at the lap'}`;
-  for (const w of await WAYS[city](A)) {
+  for (const w of (await WAYS[city](A)).filter((w) => !arg.only || w.name === arg.only)) {
     await park(B, ...w.bus);
     // (a bus on a slope creeps some 5 cm a second by itself, its handbrake on; one that is hit goes 10 m and more)
     const through = async (pts) => { const b0 = await at(B), r = await drive(A, pts), b = await at(B); return [r, Math.hypot(b.x - b0.x, b.z - b0.z)]; };
@@ -156,7 +163,7 @@ for (const city of (arg.city || 'rapla,parnu,tallinn,tartu').split(',')) {
       const [r, moved] = await through(w.pts.slice(back));
       if (w.runs === 'stage') { await A.waitForTimeout(1500); r.stage = await A.evaluate(() => ['count', 'run'].includes(__game.stage?.()?.phase ?? __game.stage?.phase)); }
       // (r.off: with nothing of its own on that lets it through, no way from a spawn, no lap)
-      check(clean(r, moved) && r.off, `${city} ${w.name}: driven round to it, through the bus across the way: ${said(r, moved, w)}`);
+      check(clean(r, moved) && r.off, `${city} ${w.name}: driven round to it, through the bus across the way: ${said(r, moved, w)}${r.off ? '' : ', not driven round: something of its own was on all the way'}`);
     }
     // out on the lap the bus still stands in the way
     if (w.out) {

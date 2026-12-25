@@ -468,5 +468,43 @@
   },
   "bin": 232473,
   "hash": "a5c207a70bbe"
+ },
+ "rallycross": {
+  "units": {
+   "tyre": [
+    280,
+    197
+   ],
+   "tyrefar": [
+    108,
+    80
+   ],
+   "whip": [
+    176,
+    124
+   ],
+   "tapebay": [
+    77,
+    118
+   ],
+   "whiteedge": [
+    52,
+    102
+   ],
+   "wayboard": [
+    82,
+    158
+   ],
+   "heap": [
+    851,
+    930
+   ],
+   "heaplow": [
+    750,
+    768
+   ]
+  },
+  "bin": 54014,
+  "hash": "f9ff0c3e5d20"
  }
 }

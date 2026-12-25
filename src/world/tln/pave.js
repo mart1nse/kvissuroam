@@ -128,7 +128,7 @@ export function createPave(scene, world, { phone = false, shadows = true } = {})
     }
     if (live.get(k) !== e) return;                                // (the car has gone on meanwhile)
     got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, (x, z) => raw(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z))), THREE.ShapeUtils.triangulateShape, jobs.late);
-    if (world.groundCuts) got.index = offSteps(world.groundCuts(CELL), got.pos, got.index, e.x, e.z, TILE);      // (none up a tunnel's front wall)
+    if (world.groundCuts) got.index = yield* offSteps(world.groundCuts(CELL), got.pos, got.index, e.x, e.z, TILE, () => jobs.late());      // (none up a tunnel's front wall)
     const geo = pieceOf(got), { feel } = got;
     if (live.get(k) !== e) { geo.dispose(); return; }             // (the car has gone on meanwhile)
     const m = new THREE.Mesh(geo, M.mat);

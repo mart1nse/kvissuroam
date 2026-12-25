@@ -48,26 +48,35 @@ function laid(x, z, y) {
 
 // pos (three figures a corner), nor (four, 16 bits), uv: a tile's lists, seg cells to a side; C: the cells of one of its squares (groundlod.js draws those an
 // outline touches by the lists given here, the others by its own). Null where no outline touches it, else its lists with the new corners at their end and
-// `squares`: the triangles of each square touched, by its number.
-export function cutGround(cuts, pos, nor, uv, x0, z0, size, seg, C) {
+// `squares`: the triangles of each square touched, by its number. In steps (late(): the step has had its time), a square in each.
+export function* cutGround(cuts, pos, nor, uv, x0, z0, size, seg, C, late) {
   const Q = cuts.filter((c) => over(c.q, x0, z0, x0 + size, z0 + size));
   if (!Q.length) return null;
-  const P = [], N = [], squares = new Map(), n0 = pos.length / 3, nv = seg + 1, n = seg / C, side = size / n;
+  const P = [], N = [], squares = new Map(), n0 = pos.length / 3, n = seg / C, side = size / n;
   const to = (v, o) => Math.max(0, Math.min(n - 1, Math.floor((v - o) / side)));
   for (const { q } of Q) {
     const i1 = to(Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), x0), j1 = to(Math.max(q[0][1], q[1][1], q[2][1], q[3][1]), z0);
     for (let j = to(Math.min(q[0][1], q[1][1], q[2][1], q[3][1]), z0); j <= j1; j++) for (let i = to(Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), x0); i <= i1; i++) squares.set(j * n + i, null);
   }
   for (const k of squares.keys()) {
-    const I = [], i0 = (k % n) * C, j0 = Math.floor(k / n) * C;
-    for (let j = j0; j < j0 + C; j++) for (let i = i0; i < i0 + C; i++) {
-      const p = j * nv + i;
-      cutOne(Q, pos, nor, p, p + nv, p + 1, n0, P, N, I);
-      cutOne(Q, pos, nor, p + 1, p + nv, p + nv + 1, n0, P, N, I);
-    }
-    squares.set(k, Uint32Array.from(I));
+    if (late()) yield;
+    squares.set(k, cutSquare(Q, pos, nor, seg + 1, (k % n) * C, Math.floor(k / n) * C, C, n0, P, N, x0, z0, side));
   }
-  const m = P.length / 3, pos2 = new Float32Array((n0 + m) * 3), nor2 = new Int16Array((n0 + m) * 4), uv2 = new Float32Array((n0 + m) * 2);
+  if (late()) yield;
+  return joined(P, N, pos, nor, uv, x0, z0, size, squares);
+}
+// one square of a tile: its triangles, asked only of the outlines that reach into it
+function cutSquare(Q, pos, nor, nv, i0, j0, C, n0, P, N, x0, z0, side) {
+  const I = [], x = x0 + (i0 / C) * side, z = z0 + (j0 / C) * side, near = Q.filter((c) => over(c.q, x - 0.01, z - 0.01, x + side + 0.01, z + side + 0.01));
+  for (let j = j0; j < j0 + C; j++) for (let i = i0; i < i0 + C; i++) {
+    const p = j * nv + i;
+    cutOne(near, pos, nor, p, p + nv, p + 1, n0, P, N, I);
+    cutOne(near, pos, nor, p + 1, p + nv, p + nv + 1, n0, P, N, I);
+  }
+  return Uint32Array.from(I);
+}
+function joined(P, N, pos, nor, uv, x0, z0, size, squares) {
+  const n0 = pos.length / 3, m = P.length / 3, pos2 = new Float32Array((n0 + m) * 3), nor2 = new Int16Array((n0 + m) * 4), uv2 = new Float32Array((n0 + m) * 2);
   pos2.set(pos); pos2.set(P, pos.length);
   nor2.set(nor);
   for (let i = 0; i < N.length; i++) nor2[4 * n0 + i] = Math.round(N[i]);
@@ -97,18 +106,24 @@ function cutOne(Q, pos, nor, a, b, c, n0, P, N, I) {
   }
 }
 
-// what lies on the ground by the map's own heights (a pavement, src/world/tln/pave.js; its places from ox, oz) climbs such a step: its triangles without those that do
-export function offSteps(cuts, pos, index, ox, oz, size) {
+// what lies on the ground by the map's own heights (a pavement, src/world/tln/pave.js; its places from ox, oz) climbs such a step: its triangles without those
+// that do. In steps, as above
+export function* offSteps(cuts, pos, index, ox, oz, size, late) {
   const Q = cuts.filter((c) => over(c.q, ox, oz, ox + size, oz + size));
   if (!Q.length) return index;
-  const out = [];
-  for (let t = 0; t < index.length; t += 3) {
-    const a = 3 * index[t], b = 3 * index[t + 1], c = 3 * index[t + 2];
-    if (Math.max(pos[a + 1], pos[b + 1], pos[c + 1]) - Math.min(pos[a + 1], pos[b + 1], pos[c + 1]) > 0.5) {
-      const near = ({ q }) => within(q, ox + (pos[a] + pos[b] + pos[c]) / 3, oz + (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3, 0.5) || [a, b, c].some((k) => within(q, ox + pos[k], oz + pos[k + 2], 0.5));
-      if (Q.some(near)) continue;
-    }
-    out.push(index[t], index[t + 1], index[t + 2]);
-  }
-  return out.length === index.length ? index : new index.constructor(out);
+  if (late()) yield;
+  const out = new index.constructor(index.length);
+  let n = 0;
+  for (let t = 0; t < index.length; t += 6144) { n = kept(Q, pos, index, t, Math.min(index.length, t + 6144), ox, oz, out, n); if (late()) yield; }
+  return n === index.length ? index : out.slice(0, n);
 }
+function kept(Q, pos, index, t, end, ox, oz, out, n) {
+  for (; t < end; t += 3) {
+    const a = 3 * index[t], b = 3 * index[t + 1], c = 3 * index[t + 2], ya = pos[a + 1], yb = pos[b + 1], yc = pos[c + 1];
+    if ((ya - yb > 0.5 || yb - ya > 0.5 || yb - yc > 0.5 || yc - yb > 0.5 || ya - yc > 0.5 || yc - ya > 0.5) && byStep(Q, pos, a, b, c, ox, oz)) continue;
+    out[n++] = index[t]; out[n++] = index[t + 1]; out[n++] = index[t + 2];
+  }
+  return n;
+}
+const byStep = (Q, pos, a, b, c, ox, oz) => Q.some(({ q }) => within(q, ox + (pos[a] + pos[b] + pos[c]) / 3, oz + (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3, 0.5)
+  || within(q, ox + pos[a], oz + pos[a + 2], 0.5) || within(q, ox + pos[b], oz + pos[b + 2], 0.5) || within(q, ox + pos[c], oz + pos[c + 2], 0.5));

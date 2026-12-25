@@ -15,12 +15,15 @@ It works on the finished files, without the downloads. In order:
   - lower(): a street or a path under a bridge goes through as level as it does before and after (the ground model has humps, ditches
     and the bridge's own piers there), and as wide as it is;
   - clip(), land(): no ground comes up through a bridge, and none ends in a step: the ground past its end is raised or cut to it;
+  - stems() (alone, `mend.py stems`): no tree on the tarmac of a street, no post where a tree was felled;
   - rails(): a railing that stood across a street or inside another bridge's top is opened there.
 It is run once on what the steps before it wrote: vectors.json says so afterwards (`mended`), and a second run stops there.
 """
+import gzip
 import json
 import math
 import os
+import struct
 import sys
 
 import numpy as np
@@ -28,10 +31,13 @@ import shapely
 import shapely.ops
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common as C  # noqa: E402
 from under import KEEP, OUT, around, ground, outline, square, top  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 RAILWAY = 'Rada'
+OTHERS = {(2, 14), (3, 13), (3, 14), (4, 13), (1, -12), (0, -12), (0, -13), (1, -13)}       # (the circuits' squares are their own)
+CARS = None                                               # (stems(): the streets' lines)
 NOWHERE = [(675, 10252)]                                  # bridges of the registers that lead nowhere here: a gangway against the wall of the Allas pools' house
 STAIRS = [((-1200, 5664), 9, [-1226.8, 5636.5, 25.72])]    # a footbridge that ended in the air over the tracks: (its beginning, how many of its points stay, where its stairs come down: Ilmala's platform)
 WIRE = 5.5                                                # (the trams' wire over their rails: rails.py)
@@ -1556,9 +1562,105 @@ def dives():
     json.dump(v, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 
 
+def _stems(k):
+    """A square's trees that stand on the tarmac of a street, or right in a car's way where the outlines know no tarmac: which of them."""
+    f = f'{OUT}/sec/{k[0]}_{k[1]}.kvs'
+    x0, z0 = -800 + 640 * k[0], -800 + 640 * k[1]
+    b = gzip.open(f).read()
+    n = struct.unpack_from('<I', b, 20)[0]
+    t = np.frombuffer(b[len(b) - n * 24:], '<f4').reshape(-1, 6)
+    if not n:
+        return []
+    paved = shapely.Point(0, 0).buffer(0)
+    for a in json.load(open(f'{OUT}/bm/{k[0]}_{k[1]}.json'))['drive']:         # (rings one in another, even and odd)
+        if len(a) >= 6:
+            paved = paved.symmetric_difference(shapely.make_valid(shapely.Polygon(np.reshape(a, (-1, 2)) / 10 + (x0, z0))))
+    shapely.prepare(paved)
+    p = shapely.points(t[:, 0], t[:, 2])
+    out = shapely.contains(paved, p) & (shapely.distance(paved.boundary, p) > 0.3)
+    i, j = CARS[0].query(p, predicate='dwithin', distance=1.25)
+    for a, c in zip(i, j):
+        l = CARS[1][c]
+        s = l.project(p[a])
+        q, r = (np.array(l.interpolate(np.clip(s + d, 0, l.length)).coords[0]) for d in (-1, 1))
+        m = np.array([q[1] - r[1], r[0] - q[0]]) / (math.dist(q, r) or 1)
+        side = [shapely.contains_xy(paved, *((q + r) / 2 + m[:, None].T * w * np.arange(2, 9)[:, None]).T).any() for w in (1, -1)]
+        out[a] |= not all(side)                                    # (a street's line down the green between its two carriageways: those trees stay)
+    return [int(v) for v in np.flatnonzero(out)]
+
+
+def _posts(k):
+    """A square's own distances to the nearest wall or stem without what is no longer there: the bytes, how many square metres of it, or None."""
+    import bake
+    import houses as H
+    import walls as W
+    f = f'{OUT}/sec/{k[0]}_{k[1]}.kvs'
+    b = gzip.open(f).read()
+    _, hn, sn, dn, nv, nt = struct.unpack_from('<4s5I', b)
+    o, wide, h, t = 32 + hn * hn * 2 + sn * sn, C.box(*k, 16), [], []
+    for q in [(k[0] + i, k[1] + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+        if os.path.exists(f'{OUT}/sec/{q[0]}_{q[1]}.kvs'):
+            s = W.load(q)
+            for a, e in W.houses(s) if s['nv'] else ():
+                P = s['P'][a:e]
+                if shapely.box(P[:, 0].min(), P[:, 2].min(), P[:, 0].max(), P[:, 2].max()).intersects(wide):
+                    h.append(H.footprint(P.reshape(-1, 3, 3), s['K'][a:e][::3]))
+            c = gzip.open(f'{OUT}/sec/{q[0]}_{q[1]}.kvs').read()
+            n = struct.unpack_from('<I', c, 20)[0]
+            t.append(np.frombuffer(c[len(c) - n * 24:], '<f4').reshape(-1, 6))
+    t = np.concatenate(t)
+    t = t[shapely.contains_xy(wide, t[:, 0], t[:, 2])]
+    old = np.frombuffer(b[o:o + dn * dn], 'u1').reshape(dn, dn)
+    new = bake.walls_near(*k, [g for g in h if g is not None], t[:, [0, 2, 3]], CARS[2])
+    m = (old < 70) & (new.astype(int) - old > 10)                  # (under 0.4 m to something, and it is gone)
+    return (k, np.maximum(old, new).tobytes(), float(m.sum()) / 4) if m.any() else None
+
+
+def stems():
+    """No tree on the tarmac of a street (the laser's trees of 2008 where a street was laid since, the register's a metre off its kerb), and no post
+    that nobody sees: what a tree felled since the bake (slabs.py, here) left in the squares' own distances is taken out. A second run changes nothing."""
+    global CARS
+    from multiprocessing import get_context
+    os.environ['CITY'] = 'helsinki'
+    sys.path += [os.path.join(ROOT, '..', d) for d in ('tartu', 'bake')]
+    v = json.load(open(f'{OUT}/vectors.json'))
+    L = [shapely.LineString([p[:2] for p in r['pts']]) for r in v['roads'] if len(r['pts']) > 1 and r.get('e') != -1 and r['type'] != 'Muu tee' and r.get('w', 4) >= 3]
+    CARS = shapely.STRtree(L), L, C.drivable()
+    sq = [k for k in C.squares() if k not in OTHERS and os.path.exists(f'{OUT}/sec/{k[0]}_{k[1]}.kvs')]
+    n = post = 0
+    with get_context('fork').Pool(3) as pool:
+        for k, out in zip(sq, pool.map(_stems, sq, 8)):
+            if out:
+                f = f'{OUT}/sec/{k[0]}_{k[1]}.kvs'
+                b = bytearray(gzip.open(f).read())
+                nt = struct.unpack_from('<I', b, 20)[0]
+                t = np.frombuffer(bytes(b[len(b) - nt * 24:]), '<f4').reshape(-1, 6)
+                struct.pack_into('<I', b, 20, nt - len(out))
+                b[len(b) - nt * 24:] = np.delete(t, out, 0).tobytes()
+                open(f, 'wb').write(gzip.compress(bytes(b), 6, mtime=0))
+                n += len(out)
+    print(n, 'trees that stood on the tarmac felled', flush=True)
+    done = []
+    with get_context('fork').Pool(3) as pool:
+        for q in pool.imap_unordered(_posts, sq, 4):
+            if q:
+                done.append(q)
+    for k, new, m2 in done:
+        f = f'{OUT}/sec/{k[0]}_{k[1]}.kvs'
+        b = bytearray(gzip.open(f).read())
+        _, hn, sn, dn = struct.unpack_from('<4s3I', b)
+        o = 32 + hn * hn * 2 + sn * sn
+        b[o:o + dn * dn] = new
+        open(f, 'wb').write(gzip.compress(bytes(b), 6, mtime=0))
+        post += m2
+    print(round(post), 'm2 of posts that nobody sees out of', len(done), 'squares')
+
+
 def main():
     if 'dives' in sys.argv:                                # (alone, after bridges.sh)
         return dives()
+    if 'stems' in sys.argv:                                # (alone, after slabs.py, pave.py or any bake)
+        return stems()
     if 'fences' in sys.argv:                               # (alone, after green.py)
         return fences(json.load(open(f'{OUT}/vectors.json'))['roads'])
     if 'platforms' in sys.argv:                            # (alone, after platforms.py)

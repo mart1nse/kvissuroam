@@ -2062,7 +2062,7 @@ export function createTerrain(world, renderer, opts) {
         const kt = world.bumpTops ? yield* world.bumpTops(s.x0 + tx * tile, s.z0 + ty * tile, tile) : null;
         if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
         const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor, box, ball } = tileLists(H, x0, z0, tx * per, ty * per, seg);
-        const cut = world.groundCuts ? cutGround(world.groundCuts(res * stride), pos, nor, uvFor(seg).array, x0, z0, tile, seg, lod.cells(seg)) : null;      // (a tunnel's mouth: src/world/groundcut.js)
+        const cut = world.groundCuts ? yield* cutGround(world.groundCuts(res * stride), pos, nor, uvFor(seg).array, x0, z0, tile, seg, lod.cells(seg), () => jobs.late(4)) : null;      // (a tunnel's mouth: src/world/groundcut.js)
         if (jobs.late(4)) { yield; if (s.chunks === null || s.H !== H) return; }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(cut ? cut.pos : pos, 3));

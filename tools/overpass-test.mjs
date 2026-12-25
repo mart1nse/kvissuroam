@@ -1,6 +1,7 @@
 // Overpass and tunnel check on the real map: node tools/overpass-test.mjs [--drive] [city=hel] [x z radius | box=x0,z0,x1,z1]
 // (city=<folder of public/data>: that city's map, or an attached town's, with the roads of its map squares, sv/*.json;
 // none is Tartu; --tln is city=tln)
+//   node tools/overpass-test.mjs city=riga [--drive|--onoff] [x z radius]: Riga's own way, tools/overpass-riga.mjs
 //
 // Part 1 walks every road that passes over, under or beside a deck (bridge span, walled ramp, tunnel
 // lid) half a metre at a time, on its centre line and 1.2 m to both sides, keeping the height a car
@@ -30,7 +31,7 @@ globalThis.fetch = async (name) => {
 // data.js is written for the browser bundle: give it a base path
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 // (data.js hands long work to the page's work queue, src/jobs.js: here its jobs are run at once)
-writeFileSync(join(dir, 'city.mjs'), `export const DATA = '', ATTACHED = '', TOWN_DATA = '', BORN_NEW = ${['hel', 'riga'].includes(CITY)};\n`);
+writeFileSync(join(dir, 'city.mjs'), `export const DATA = '', ATTACHED = '', TOWN_DATA = '', BORN_NEW = ${['hel', 'riga'].includes(CITY)}, RIGA = ${CITY === 'riga'}, TARTU = false, TOWN_GREEN = false;\n`);
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
@@ -67,6 +68,11 @@ const sectorsNeeded = new Map();
 for (const r of roads) for (const p of r.pts) sectorsNeeded.set(`${Math.floor((p[0] + 800) / 640)}_${Math.floor((p[1] + 800) / 640)}`, p);
 for (const p of sectorsNeeded.values()) await world.loadAround(p[0], p[1], 120);
 
+if (CITY === 'riga') {
+  const { ways } = await import('./overpass-riga.mjs');
+  await ways({ world, roads, ALL, near, resample, DRIVABLE, drive: process.argv.includes('--drive') });
+  process.exit(0);
+}
 const out = [0, 0, 0];
 const issues = [];
 for (const r of roads) {

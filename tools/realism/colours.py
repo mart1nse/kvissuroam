@@ -24,10 +24,10 @@ import world
 
 E0, N0 = world.META['origin']['e'], world.META['origin']['n']
 S, G0 = world.S, world.G0
-T = Transformer.from_crs(4326, 3067 if world.CITY in ('hameenlinna', 'helsinki') else 3301, always_xy=True)          # (Finland's grid, Estonia's)
+T = Transformer.from_crs(4326, {'hameenlinna': 3067, 'helsinki': 3067, 'riga': 3059}.get(world.CITY, 3301), always_xy=True)          # (Finland's grid, Latvia's, Estonia's)
 CAM_H = 1.5          # assumed camera height above the ground
 MAX_D = 42.0
-PER_BUILDING = 5
+PER_BUILDING = int(os.environ.get('PER', 5))          # (photographs a house: fewer for a whole city that is photographed over and over)
 CELL = 16.0
 
 

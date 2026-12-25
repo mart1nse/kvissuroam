@@ -2,6 +2,7 @@
 // models tools/hel/blender/rolling.py). A platform is drawn as what a car stands on: the same triangles, paved with a pale edge along the rails; its ends come down
 // in a ramp, and from the tracks its edge stops a car. In squares of CELL m as the rails beside them (rails.js).
 import * as THREE from 'three';
+import { CITY, DATA, RIGA } from '../../city.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { askTiles, tiled, tilesReady, tileToSend, TILES } from '../tiles.js';
@@ -12,20 +13,22 @@ const CELL = 160, GRID = 16;
 const HIGH = 2.6, BODY = 1;               // m: a platform this far over the ground is a bridge over a street or a path, BODY thick, and what is on it stops nobody who passes under it
 const PAVED = lin(0x9d989c), SLABS = lin(0xcfc9c4), FACE = lin(0xb3aca8), FACE_FOOT = lin(0x857e7d);
 // (half of each car's length and width; the kinds of the file)
-const STOCK = [['endcar', 10.1, 1.6], ['middlecar', 8.6, 1.6], ['tram', 13.8, 1.22]];
+const STOCK = RIGA ? [['vend', 14.1, 1.42], ['vmid', 13, 1.42], ['eend', 9.8, 1.72], ['emid', 9.8, 1.72], ['tram', 15.7, 1.24], ['tatra', 7, 1.25], ['trolley', 9, 1.27], ['bus', 6, 1.27], ['cistern', 6, 1.5], ['hopper', 7.3, 1.58], ['gondola', 7, 1.5]]
+  : [['endcar', 10.1, 1.6], ['middlecar', 8.6, 1.6], ['tram', 13.8, 1.22]];
+const COATS = RIGA ? [0x8a5a4a, 0x6f7a68, 0x9a9690, 0x5d6b7c, 0xb0a48c].map((c) => new THREE.Color(...lin(c))) : null;      // (Riga's goods wagons, each in one of these)
 const THINGS = [['bench', 1.05, 0.42, 130], ['timetable', 1.4, 0.1, 160], ['clock', 0.1, 0.1, 190], ['lamp', 0.1, 0.1, 240]];
 
 export function createStations(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 200 : 330;
   let models = null, asked = false, there = false, top = null, edge = null;
-  const cells = squares(scene, world, 'helsinki stations', { size: CELL, near: NEAR, far: NEAR + 120, build, make: () => ({ paved: [], slabs: [], faces: [], stops: [], stock: STOCK.map(() => []), things: THINGS.map(() => []), ends: [], solid: false }) });
+  const cells = squares(scene, world, `${CITY} stations`, { size: CELL, near: NEAR, far: NEAR + 120, build, make: () => ({ paved: [], slabs: [], faces: [], stops: [], stock: STOCK.map(() => []), things: THINGS.map(() => []), ends: [], solid: false }) });
 
   // the platforms' triangles in one list, nine figures each, and which of them lie over a square of GRID m
   let T = null;
   const over = new Map();
   function* load() {
     let d;
-    fetch(`${import.meta.env.BASE_URL}data/hel/platforms.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
+    fetch(`${DATA}platforms.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
     askTiles(['tarmac', 'slabs']);
     while (d === undefined || !tilesReady(['tarmac', 'slabs'])) yield 'wait';
     if (!d) return;
@@ -34,11 +37,11 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     for (const p of d.p) n += (p[3].length + p[4].length) / 3;
     T = new Float32Array(n * 9); n = 0;
     for (const p of d.p) { n = platform(p, n); if (jobs.late()) yield; }
-    for (const [x, z, y, w, k, rise] of d.w) cells.at(x / 10, z / 10).stock[k].push([x / 10, y / 100, z / 10, -w / 1000, null, 1, rise / 1000]);
+    for (const [x, z, y, w, k, rise, coat = -1] of d.w) cells.at(x / 10, z / 10).stock[k].push([x / 10, y / 100, z / 10, -w / 1000, coat < 0 ? null : COATS[coat], 1, rise / 1000]);
     for (const [x, z, y, w, k] of d.o) cells.at(x / 10, z / 10).things[k].push([x / 10, y / 100, z / 10, -w / 1000]);
     for (const [x, z, y, w] of d.e) cells.at(x / 10, z / 10).ends.push([x / 10, y / 100, z / 10, -w / 1000]);
     d = null;
-    world.addSlab({ x0: -8800, x1: 10600, z0: -13000, z1: 13400, at: height });
+    world.addSlab({ x0: -13200, x1: 14400, z0: -13000, z1: 13400, at: height });
     models = yield* bakedModels('rolling');
     const mat = (kind) => { const m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), kind); m.userData.shared = m.userData.pastel = true; return m; };
     top = mat('tarmac'); edge = mat('slabs');
@@ -119,7 +122,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
 
   function* build(c) {
     const group = still(new THREE.Group()), { x0, z0 } = c;
-    group.name = 'helsinki stations';
+    group.name = `${CITY} stations`;
     const paved = strip(), slabs = strip(), faces = strip();
     flat(c.paved, paved, PAVED, TILES.tarmac.m); if (jobs.late()) yield;
     flat(c.slabs, slabs, SLABS, TILES.slabs.m); if (jobs.late()) yield;
@@ -129,7 +132,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     for (const [S, mat, within] of [[paved, top, NEAR + 60], [slabs, edge, NEAR + 60], [faces, bakeMat('concrete'), phone ? 110 : 200]]) {
       if (!S.i.length) continue;
       const m = new THREE.Mesh(shape(S, x0, z0, S !== faces), mat);
-      m.position.set(x0, 0, z0); m.receiveShadow = shadows; m.userData.within = within; m.userData.ahead = true; m.name = 'helsinki platforms';
+      m.position.set(x0, 0, z0); m.receiveShadow = shadows; m.userData.within = within; m.userData.ahead = true; m.name = `${CITY} platforms`;
       group.add(m); yield;
     }
     if (models) {
@@ -147,7 +150,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
       c.solid = true;
       if (c.stops.length) world.addLedges(c.stops);
       const list = [];
-      for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const q of l) { const b = { x: q[0], z: q[2], yaw: q[3], hx: kinds[k][1], hz: kinds[k][2] }; if (above(q, b.hx)) b.low = q[1] - BODY; list.push(b); } });
+      for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const q of l) { if (RIGA && lies(q[0], q[1], q[2], q[3], kinds[k])) continue; const b = { x: q[0], z: q[2], yaw: q[3], hx: kinds[k][1], hz: kinds[k][2] }; if (above(q, b.hx)) b.low = q[1] - BODY; list.push(b); } });
       for (const [x, , z, yaw] of c.ends) list.push({ x: x + Math.cos(yaw) * 0.5, z: z - Math.sin(yaw) * 0.5, yaw, hx: 1.1, hz: 1.25 });
       yield;
       if (list.length) world.addSolids(list);
@@ -155,10 +158,19 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     return group;
   }
 
+  // What stands under a street's bridge stops a car down there alone (a box has no height of its own: it would stand on the bridge too)
+  function lies(x, y, z, yaw, [, hx, hz]) {
+    const c = Math.cos(yaw), s = -Math.sin(yaw);
+    let up = false;
+    for (let a = -1; a <= 1; a += 0.5) up ||= world.topAt(x + c * hx * a, z + s * hx * a, 1) > y + 2.5;
+    if (up) world.addPiers([[x, z, -s, c, hx, y + 2.6, hz, 0]]);        // (a pier's wide way is along it, its top holds a car on the ground alone)
+    return up;
+  }
+
   return {
     update(car) {
       if (!car) return;
-      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, 'helsinki stations'); }
+      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, `${CITY} stations`); }
       if (there) cells.update(car);
     },
     info: () => cells.info(),

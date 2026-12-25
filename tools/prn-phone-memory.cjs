@@ -24,10 +24,10 @@ const tracker = eval(`(${src.slice(src.indexOf('const tracker = ') + 16, src.ind
 const ROUTES = require('./freeze-routes.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 // (city=hml: Hämeenlinna's centre behind ?fin=1, its town route; 21 Dec 2026)
-// (city=hel: Helsinki's centre and 18 km through the town, behind ?fin=1 too; 24 Dec 2026)
-const HML = process.argv.includes('city=hml'), HEL = process.argv.includes('city=hel');
-const PLACE = HEL ? 'Thunder' : HML ? 'Ahvenisto' : 'Audru';
-const TOWN = arg('routes') ? arg('routes').split(',') : HEL ? ['helcentre', 'heltown'] : HML ? ['hmltown', 'hmlwide'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
+// (city=hel: Helsinki's centre and 18 km through the town, behind ?fin=1 too; city=riga Riga's, 26 km, behind ?riga=1; 24 Dec 2026)
+const HML = process.argv.includes('city=hml'), HEL = process.argv.includes('city=hel'), RIGA = process.argv.includes('city=riga');
+const PLACE = RIGA ? 'Bikernieki' : HEL ? 'Thunder' : HML ? 'Ahvenisto' : 'Audru';
+const TOWN = arg('routes') ? arg('routes').split(',') : RIGA ? ['rigacentre', 'rigatown'] : HEL ? ['helcentre', 'heltown'] : HML ? ['hmltown', 'hmlwide'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
 
 // hops along a line of [x, z]: every `every` metres, facing along it
 function hopsOf(R, every) {
@@ -48,7 +48,7 @@ function thin(R, every) {
 
 // (extra: more of the address, e.g. rich=1 for the Audru circuit's trial of the richer look, 14 Dec 2026)
 async function measure({ port = 5198, part = 'both', extra = '', log = console.log } = {}) {
-  const url = `http://localhost:${port}/?gfx=auto&${HEL ? 'fin=1&city=helsinki' : HML ? 'fin=1&city=hameenlinna' : 'audru=1&city=parnu'}${extra ? '&' + extra : ''}`;
+  const url = `http://localhost:${port}/?gfx=auto&${RIGA ? 'riga=1&city=riga' : HEL ? 'fin=1&city=helsinki' : HML ? 'fin=1&city=hameenlinna' : 'audru=1&city=parnu'}${extra ? '&' + extra : ''}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const out = { when: new Date().toISOString(), errors: [], rows: [], read: {} };
   const row = (what, f, extra = '', key = '') => {

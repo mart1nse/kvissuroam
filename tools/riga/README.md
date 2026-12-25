@@ -1,0 +1,92 @@
+# Riga, the seventh city and the first of Latvia, hidden behind `?riga=1` (from 24 Dec 2026)
+
+Martin, 24 Dec 2026: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades,
+colors, shapes, greenery, pavement ttypes, kerbstones and sidewalks, signage, etc. Main gas stations stores. Add 5 POI points and detail them highly. Lets gor for a bit of an
+artsy vaporwave look. Woudl liek to see llight falling through the trees in a dramatic way, so perhaps some hazyenss, fogginess, but not too drastic. Not too dark. Still keep
+realism". And: "make sure that plaster is not too dirty looking" (first typed "player"). The Bikernieki circuit is a thread of its own (`track.json` its ground, where the city sets nothing down);
+this folder is the city. `?riga=1&city=riga`; `&blender=0` the plain map. No other page knows of it.
+
+**Frame** (`common.py`): x = E - 506000, z = 312000 - N, y = height over the sea (LAS-2000.5), from LKS-92 / Latvia TM (EPSG:3059). 514 squares of 640 m from (-800, -800) round
+`outline.json` (his pink line on a map, 170 km2). Files in `public/data/riga/`, code in `src/world/riga/` and `src/cities/riga.js`. Much of the code is Helsinki's and
+Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), quays, rails, platforms, pavements, recipe houses, fences, plants.
+
+## Where it comes from (all open; `fetch.py` and `register.py` bring it into `RIGA_SRC`, never into the repository)
+
+| what | from | licence |
+|---|---|---|
+| ground, trees, bridges, kerbs, roofs: the laser scan, 5 to 7 points a square metre, flown 2015 to 2018, 258 sheets | Latvian Geospatial Information Agency (LGIA), s3.storage.pub.lvdc.gov.lv | CC0 |
+| air photo, true colour and infrared, 0.25 m | LGIA, the same place | CC0 |
+| 3D houses with their real roofs, 58 neighbourhoods | Riga City, GEO RIGA (LOD2), data.gov.lv | CC BY 4.0 |
+| every building's year, storeys, use, what its walls and roof are of | the State Land Service's land register, data.gov.lv | CC BY 4.0 |
+| old trees with their kinds | Riga City, data.gov.lv | CC BY 4.0 |
+| streets, lanes, surfaces, paths, shops, lamps, benches, rails, fences | OpenStreetMap (`osm.py`) | ODbL |
+| wall colours | Mapillary street photographs, read by `tools/tartu/seen.py` and never kept | CC BY-SA |
+
+## In order (`export RIGA_SRC=...` first; python3 -I)
+
+1. `fetch.py`, `register.py`, `osm.py`; `roads.py` (the streets' net), `scan.py` (some 15 min: ground, plants' tops, bridges' points out of the scan).
+2. `widths.py` (each street's own width and the height of its kerbs, off the scan's step at its edges), then `ground.py` (4 min): ground levelled under the streets, 394 bridges at the scan's heights,
+   a brook that falls down a slope in small pools (`BROOKS`; `brook.py` puts it into squares baked before).
+3. `houses0.py`, `street.py`, `bake.py` (3 s a square: `sec`, `ortho`, `bm`), `lod2.py` and `roofs.py` (houses with their real roofs into the squares), `vectors.py`,
+   `node tools/bake/ortho-ktx2.mjs public/data/riga/ortho`, `python3 tools/bake/overview-small.py public/data/riga/ortho`.
+4. `pave.py` (kerbs and pavements), `looks.py` and `CITY=riga TT=$RIGA_SRC/tt python3 tools/tartu/houses.py` (a recipe a house).
+5. `bake.py --standing` (what stops a car, once `roofs.py` has said which houses of the register stand no longer).
+6. What covers the ground, stands and grows, each with its own tools and its own "run again": `parts/fronts.md` (the houses' fronts and colours),
+   `parts/ground-and-green.md`, `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
+After ANY new bake of squares: 3 (roofs), 4, 5 and 6 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
+
+## Landmarks in Blender (`blender/*.py`)
+
+As Helsinki's (`tools/hel/README.md`): `blender/riga.py` is that kit with Riga's lists. `see.py` brings street photographs of a place to look at, `measure.py` draws the scan and the
+city's 3D model with a metre grid, `lab.mjs` shows a model alone, `CITY=riga node tools/hel/shots.mjs` the place in the game, `CITY=riga node tools/hel/marks-test.mjs only=...` drives at it (`drives/`).
+
+The five map stars and what stands round them (each `.py` a page `public/data/riga/bake/<name>.bin`; what a car meets of it is in `src/world/riga/plan.json`, the map's houses it takes away in `remaster.json`):
+- **House of the Blackheads**: `melngalvji`, `ratslaukums` (with `ratusnams`, `okupacija`, `laukums`), St Peter's `petera`, the cathedral and its square `doms`, `domalaukums`.
+- **Freedom Monument**: `brivibas` (its mass is the city's own 3D model's, `brivibas.npz`), `bastejkalns` (the canal's gardens), `opera`.
+- **Central Market**: `tirgus1` to `tirgus6` (two halls can be driven through), the warehouses beside it `spikeri` to `spikeri5`.
+- **National Library**: `biblioteka` with `biblioteka_square`.
+- **Alberta iela**: `alberta1` to `alberta5`, `elizabetes`; their ornament is `jugend.py`, for any front of the kit.
+And the skyline: `stacija`, `akademija`, `katedrale`, `gertrude`, `jana`, `latvija`, `saulesakmens`, `ztowers`, `tvtornis`; the river's bridges `vansu`, `akmens`, `dzelzcels`, `salu`, `dienvidu`
+(on the decks of `vectors.json`: bake them and `bastejkalns` again after ANY new `vectors.json`, a minute in all).
+Shared: `skykit`, `brickwork`, `squarekit`, `greenkit`, `warekit`, `tirguskit`, `bridgekit`, `statue` and `figurines` (carved and cast figures out of fields of distances), `citypave` (other stone on a stretch of the city's
+pavements, asked by the recipe, so that two layers never lie in one place).
+Learned: a landmark whose map house is on `walls.json`'s list or under a recipe house keeps that one inside it unless `remaster.json` hides both (`hidden.py` says what is not found);
+light stone wants a colour a third darker than the photograph's (the evening's light is strong, or it bleaches to snow); figures and masks want their contact shade held (`parts.hold`).
+
+## Where car people meet (`blender/cars_*.py`)
+
+Martin, 24 Dec 2026: "Oh and car underground culture hotspots too". Helsinki's way (`tools/hel/README.md`, the section of the same name: the kit, the limits, the legends), ten recipes and one row of cars.
+Most are real places where public sources tell of such a day; what a source does not say is made up. No people, no real firm's, club's or person's name, no badge, every plate with a number that begins with 0.
+Each has a star on the map (`PLACES` in `src/world/riga/world.js`).
+
+| recipe | the place | what is told of it | made up |
+|---|---|---|---|
+| `cars_mols` | the open car park of the shopping centre at Krasta iela 46, by the river | motorcyclists open their season there in April (2017, 2018: some thousands); an open-air car show with a fenced drift course at the end of August 2025 | both on one day, a tenth of the size, the course's shape, words, cars |
+| `cars_akropole` | the mall's car park, Latgales iela 257 | the tuned cars' weekly night of autumn 2019, 22:00 to 01:00: 40 cars at first, over 900 at last, judges with a TOP 50 | where on the car park, the portal, every name on the board, cars |
+| `cars_lucavsala` | the end of Lucavsalas iela, where the bus turns | cars sliding there at night without leave, spring 2026 | the container, the mast, words, cars |
+| `cars_patilts` | under Salu tilts on Lucavsala's north tip | nothing: the hangout is invented, only the place is real | all of it |
+| `cars_garazas` | a lane of the garage cooperative between Krasta iela and the Daugava | an article of 2024 on the life between the rows: pits, sofas, games, cats | numbers, colours, sign, whose things and cars |
+| `cars_arena` | the car park before the big arena, Skanstes iela | the Japanese cars' owners opened their season there on 22 May 2022, over 150 cars | words, flags, lanterns, blossom, cars |
+| `cars_kipsala` | the open ground before the exhibition hall, Kipsala | the motor show every spring with prizes for tuned cars; stunt drivers outside it | words, prizes, posters, the ramp and the hoop, cars |
+| `cars_muzejs` | the court beside the motor museum, Sergeja Eizensteina iela | a retro gathering of a hundred and more on 18 August 2018; cars over coffee on 12 September 2021, some 150; the Japanese cars' day that year | the start ramp, the filling station, words, cars |
+| `cars_krastmala` | the parking bays and the green of 11. novembra krastmala | the motorcyclists' season ride ended there on 28 April 2018 with a stage and a concert | the stage's spot, its picture, words, motorcycles of no make |
+| `cars_raf` | a yard off Duntes iela | a works on that street built bus bodies from 1949 and the round minibus from the end of the fifties; the square one came from Jelgava from 1976 | that it stands here (whether the yard's house was one of the halls is not known), the painting shop, the stop, words |
+| no recipe: `kongress` in `src/world/riga/meets.js` | the paved square before the congress house | the old cars' parade shows itself there in the summer | which seven cars |
+
+- A recipe is a few dozen lines on `tools/hel/blender/carlife.py` with `blender/carkit.py` (pens, arches, loudspeaker boots, sofas, the board game, planted tyres) or `blender/meetkit.py` (a stage, blossom,
+  lanterns, easels, posters, enamel plates). `<Blender python> tools/riga/blender/cars_<place>.py` (some 5 s) writes the bake and the place's lines in `remaster.json`, `plan.json` and `meets.json`, never
+  to be edited by hand; then `python3 -I tools/riga/cars.py tidy`, or a street car stands in it. After a new `ground.py` or `vectors.json` near one: bake it again, its things stand on the ground of then
+  (`cars_patilts` first of all: its neon hangs under the bridge's deck).
+- Limits a place: 45 thousand triangles, 700 KB, 25 cars (`cars_arena` and `cars_kipsala` are full: something goes out for whatever comes in), nothing within the circuit's ground (`track.json` and 8 m round it).
+- Light on the ground is added light and Riga's ground is pale: a pool of over 0.2 (`L.pool`), a mast of over 0.05 (`L.flood`) burns out to white. Engine headers in a skin colour read as a hand, round globes as heads.
+- A car that shows a real badge or shield is left out (the Accord's own, the Delta's grille), and what a bus is called is not written over it.
+- Ways in that are not plain from the map: to `cars_raf` from Vitolu iela by the second lane (the first runs through a passage of the long house, which is closed in the game); to `cars_patilts` by the way along
+  the bank of Salu tilts, past the parked rows and round their end.
+- The bays, the way in and every solid are driven at: `CITY=riga node tools/hel/marks-test.mjs only=cars_<place>` (`drives/cars_*.json`; one of them starts at the map's star). The freeze routes `rigacars`,
+  and `rigacentre`, pass most of them.
+
+## The look
+
+The sky, clouds and trees built for Helsinki (`FIN_LOOK`), opening with a sky of Riga's own, ROSE (`src/sky/styles.js`): light, lilac over rose and peach. The towns' look with a lighter fog and
+fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `RIGA_CLEAN` in
+`src/world/tartu/houses.js` for the recipe houses, the grain `render` for `plaster` in `src/world/tln/bake.js` for the landmarks.

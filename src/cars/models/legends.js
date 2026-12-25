@@ -17,6 +17,10 @@ export const LEGENDS = {
   kupla: () => import('./legends/kupla.js').then((m) => m.buildKupla),
   lada: () => import('./legends/lada.js').then((m) => m.buildLada),
   hiace: () => import('./legends/hiace.js').then((m) => m.buildHiace),
+  raf977: () => import('./legends/raf977.js').then((m) => m.buildRaf977),
+  raf2203: () => import('./legends/raf2203.js').then((m) => m.buildRaf2203),
+  raf2203a: () => import('./legends/raf2203.js').then((m) => m.buildRaf2203A),
+  volga: () => import('./legends/volga.js').then((m) => m.buildVolga),
   // the tuners and the drifters (./legends/tuned.js; the second of a pair with a d is the drift car)
   s14: () => import('./legends/s14.js').then((m) => m.buildS14),
   s14d: () => import('./legends/s14.js').then((m) => m.buildS14D),

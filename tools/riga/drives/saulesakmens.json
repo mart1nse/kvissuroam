@@ -1,0 +1,11 @@
+[
+["up onto the parking deck from its west end", -617.0, 248.0, -593.0, 262.0, {"y": 8.0}],
+["and down from it again", -586.0, 258.0, -616.0, 249.0, {"over": 1}],
+["over the parking deck to its round end", -576.0, 258.0, -517.0, 242.0, {"over": 1}],
+["the entrance hall on the deck stops it", -580.0, 254.0, -576.0, 290.0, {"stop": 27}],
+["the deck's parapet stops it", -542.0, 246.0, -534.0, 210.0, {"stop": 18}],
+["the terrace of the restaurant stops it", -542.0, 245.0, -534.0, 280.0, {"stop": 18}],
+["the west side stops it", -622.0, 300.0, -562.0, 300.0, {"stop": 52}],
+["the east side by the river road stops it", -502.0, 300.0, -562.0, 300.0, {"stop": 52}],
+["the south foot stops it", -562.0, 360.0, -562.0, 300.0, {"stop": 52}]
+]

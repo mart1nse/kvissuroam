@@ -1,0 +1,32 @@
+{
+ "tenement": {
+  "units": {
+   "finial": 126,
+   "urn": 124,
+   "sun": 389,
+   "corbel": 80,
+   "rail": 160,
+   "ball": 88,
+   "vane": 70,
+   "arch": 192,
+   "key": 56,
+   "mask": 300,
+   "swag": 148,
+   "pilaster": 118,
+   "drop": 126,
+   "bracket": 114,
+   "balcony": 336,
+   "portal": 438,
+   "shoparch": 186,
+   "jframe": 96,
+   "surround": 96,
+   "hood": 106,
+   "pediment": 87,
+   "cornice": 60
+  },
+  "bin": 209852,
+  "ao": 214264,
+  "aoSize": 512,
+  "hash": "d88cb681e52c"
+ }
+}

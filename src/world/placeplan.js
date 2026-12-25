@@ -1,5 +1,5 @@
-// The places a Blender recipe wrote, as a car meets them and as they are drawn: what Helsinki's (src/world/hel/marks.js) and Hämeenlinna's
-// (src/world/hml/places.js) share. AREAS is the city's remaster.json (what of the map's own houses a place stands instead of: src/world/tln/remasterkit.js),
+// The places a Blender recipe wrote, as a car meets them and as they are drawn: what Helsinki's (src/world/hel/marks.js), Riga's
+// (src/world/riga/marks.js) and Hämeenlinna's (src/world/hml/places.js) share. AREAS is the city's remaster.json (what of the map's own houses a place stands instead of: src/world/tln/remasterkit.js),
 // PLAN its plan.json, both written by tools/hel/blender/hel.py.
 // plan.json, all in the game's metres:
 //   slabs [[y, gx, gz(, top)], x, z, x, z ...]   a floor over that outline: y at its first point and how it rises towards x and z; `top`: a slope that comes

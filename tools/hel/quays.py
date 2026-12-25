@@ -29,6 +29,7 @@ import common as C  # noqa: E402
 SEA, IN, CELL = 0.2, 4.5, 2.0               # the water's height, how far in the ground is carried on (m)
 OLD = [(-2300, 8300, 2400, 11500), (300, 11400, 2600, 14200)]          # the old harbours' granite (x0, z0, x1, z1); Suomenlinna
 NEW = [(-2600, 11150, -650, 12600), (1100, 7200, 3200, 8550)]          # Jätkäsaari and Hernesaari, Kalasatama
+AHEAD = 0.0                                                             # how far before the map's water line the walls stand (Riga's)
 SEC, W = {}, {}
 
 
@@ -128,6 +129,7 @@ def shore():
     polys = [shapely.Polygon(p['outer'], p['holes']) for q in v if q['level'] < 1 for p in q['polys'] if len(p['outer']) > 3]
     polys = [shapely.make_valid(p) for p in polys]
     sea = shapely.union_all(polys)
+    sea = sea.buffer(-AHEAD, join_style='mitre') if AHEAD else sea
     out = []
     for p in getattr(sea, 'geoms', [sea]):
         if p.geom_type != 'Polygon' or p.area < 400:

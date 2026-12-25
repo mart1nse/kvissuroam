@@ -4,7 +4,7 @@ import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 CITY = os.environ.get('CITY', 'tartu')          # Tallinn (28 Nov 2026): CITY=tallinn reads public/data/tln/
-DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn'], 'rapla': ['rpl'], 'hameenlinna': ['hml'], 'helsinki': ['hel']}.get(CITY, [])))
+DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn'], 'rapla': ['rpl'], 'hameenlinna': ['hml'], 'helsinki': ['hel'], 'riga': ['riga']}.get(CITY, [])))
 META = json.load(open(os.path.join(DATA, 'meta.json')))
 S, G0 = META['sector']['size'], META['sector']['grid0']
 CARPORT = (70, 70, 74)
@@ -62,6 +62,8 @@ def buildings(sx, sz):
             a, c2 = xs[i], xs[j]
             if d[i, j] < 0.3: continue          # (a sliver: skip it. It used to drop the whole building, Rannahotell and Mai Selver in Pärnu)
             l = np.hypot(nn[0], nn[2])
+            if CITY == 'riga' and t[:, 1].min() - by > 1.5:         # (its walls are the city's own 3D houses': an upper storey set back begins over a lower roof, and 377 shop signs hung in the air under one)
+                continue
             key = (round(float(min(a[0], c2[0])), 1), round(float(min(a[1], c2[1])), 1), round(float(max(a[0], c2[0])), 1), round(float(max(a[1], c2[1])), 1))
             segs[key] = (a[0] + x0s, a[1] + z0s, c2[0] + x0s, c2[1] + z0s, nn[0] / l, nn[2] / l, t[:, 1].max() - by)
         if not segs: return

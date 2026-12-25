@@ -1,0 +1,8 @@
+[
+["up the steps between the piers of the porch", 1387.4, 907.5, 1406.6, 923.0, {"y": 6.62}],
+["the doors under the porch stop it", 1387.4, 907.5, 1418.5, 932.6, {"stop": 27}],
+["a pier of the porch stops it", 1386.1, 909.1, 1413.4, 931.0, {"stop": 26.5}],
+["the flank of the porch's steps stops it", 1392.4, 901.2, 1415.8, 920.0, {"stop": 24}],
+["along the pavement before the steps", 1411.0, 897.3, 1382.1, 933.2, {"over": 1}],
+["a wing by the street stops it", 1369.0, 930.3, 1400.2, 955.4, {"stop": 38}]
+]

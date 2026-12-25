@@ -8,8 +8,8 @@
 //   .resize((1920, 888), Image.LANCZOS).save('public/menu-still.jpg', quality=88, optimize=True, progressive=True)"
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PAGE = { tartu: 'city=tartu&rich=1', tallinn: 'city=tallinn&rich=1', parnu: 'audru=1&city=parnu&rich=1', rapla: 'audru=1&rapla=1&city=rapla' };
-const FILE = { tartu: 'menu-still', tallinn: 'menu-still-tallinn', parnu: 'menu-still-parnu', rapla: 'menu-still-rapla' };
+const PAGE = { tartu: 'city=tartu&rich=1', tallinn: 'city=tallinn&rich=1', parnu: 'audru=1&city=parnu&rich=1', rapla: 'audru=1&rapla=1&city=rapla', riga: 'riga=1&city=riga' };
+const FILE = { tartu: 'menu-still', tallinn: 'menu-still-tallinn', parnu: 'menu-still-parnu', rapla: 'menu-still-rapla', riga: 'menu-still-riga' };
 const [out, ...names] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const city of names.length ? names : Object.keys(PAGE)) {

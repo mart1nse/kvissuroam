@@ -2,6 +2,19 @@
 // its own, loaded on Riga's pages alone (src/start.js). A new place gets its line here and its name in Riga's list at the top of
 // src/main.js.
 export { rigaWorld, rigaSpots } from '../world/riga/world.js';
+export { createMarks } from '../world/riga/marks.js';
+export { createPave } from '../world/tln/pave.js';
+// (what Helsinki's files draw out of a city's own data: its quays' walls, its railway and trams, its platforms)
+export { createQuays } from '../world/hel/quays.js';
+export { createRails as createHelRails } from '../world/hel/rails.js';
+export { createStations as createHelStations } from '../world/hel/stations.js';
+export { STREET_CARS, CAR_LISTS, LEGENDS } from './riga-cars.js';
+export { createRigaRiver } from '../world/riga/river.js';
+export { damMesh, damSide, tube } from '../world/riga/damwall.js';      // (src/world/decks.js asks for them)
+export { cast, pier, slab } from '../world/riga/bridgelook.js';   // (and for these)
+// (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)
+export { createTenements } from '../world/riga/tenements.js';
+export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)
 export { createBikernieki } from '../world/riga/bikernieki.js';
 
 import BIK from '../race/bikernieki.json';

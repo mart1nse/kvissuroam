@@ -1,0 +1,6 @@
+[
+["the round tower stops it from the south", -1120.0, 530.0, -1120.0, 480.0, {"stop": 45}],
+["the house stops it from the north", -1115.0, 410.0, -1115.0, 480.0, {"stop": 60}],
+["the house stops it from the west", -1182.0, 480.0, -1120.0, 480.0, {"stop": 56}],
+["the house stops it from the east", -1040.0, 480.0, -1120.0, 480.0, {"stop": 72}]
+]

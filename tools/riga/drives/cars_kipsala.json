@@ -1,0 +1,12 @@
+[
+["in from the street", -1143.0, -384.0, -1123.0, -383.0, {"over": 1}],
+["through the gate between the huts and up the lane", -1122.9, -383.0, -1122.5, -431.0, {"over": 1}],
+["up the ramp, through the hoop and down", -1122.1, -437.0, -1122.1, -483.0, {"over": 1}],
+["beside the ramp", -1127.2, -441.0, -1127.2, -485.0, {"over": 1}],
+["out by the lane in the north west", -1125.5, -486.0, -1135.0, -487.0, {"over": 1}],
+["a ticket hut stops it", -1130.5, -389.0, -1130.5, -403.0, {"stop": 11}],
+["a round stage with its car stops it", -1120.5, -421.5, -1109.5, -421.5, {"stop": 8.5}],
+["the car on two wheels stops it", -1108.9, -471.0, -1108.9, -459.0, {"stop": 11}],
+["the stand of seats stops it", -1110.5, -466.0, -1099.9, -466.0, {"stop": 11}],
+["the waffles' trailer stops it", -1112.5, -409.5, -1102.7, -407.6, {"stop": 9}]
+]

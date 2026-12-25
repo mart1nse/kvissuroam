@@ -921,7 +921,7 @@ export function createTrees(opts, renderer, world, shade = null) {
         if (t) { rec[i * 6 + 3] = t[0]; slim = rec[i * 6 + 4] = t[1]; rec[i * 6 + 5] = 16 + type; }
       }
       if (vary) { type = vary(type, rec, i * 6); if (slim) rec[i * 6 + 4] = slim; }
-      if (type > 6 && !real[type]) type = type === 8 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are)
+      if (type > 6 && !real[type]) type = type === 8 || type === 21 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are; Riga's lilacs as its rowans)
       // A spruce whose boughs would reach over the lap's road (Tallinn; Martin 28 Nov 2026: "a few spruces are in the
       // road. for these who go over the road, make the branches start a bit higher up and perhaps more reduced on
       // the side of the road"): the roadside spruce, its cut side turned to the road (16: the fuller spruce of src/trees/kinds.js)

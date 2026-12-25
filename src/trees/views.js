@@ -32,6 +32,11 @@ const APART = `void apart(float k, out float tone, out float l) {
     tone = mix(clamp(k / 0.13, 0.0, 1.0) * 0.12, 0.2 + 0.6 * clamp(0.22 + 0.62 * s, 0.0, 1.0), leaf);
     l = mix(0.85, 0.22 + 1.18 * s, leaf);
   }`;
+// (a kind in bloom, kinds.js: its leaves keep to 0.76 of that scale and its flowers have the top of it, or a far chestnut's candles were young leaves. Lines a page has only with such a kind)
+const KEEP_BLOOM = `float keepBloom(float tone, float l) { float k = keepOf(tone, l); return mix(k < 0.2 ? k : 0.2 + (k - 0.2) * 0.7, 1.0, smoothstep(0.86, 0.92, tone)); }`;
+const APART_BLOOM = `void apartBloom(float k, out float tone, out float l) {
+    float fl = smoothstep(0.78, 0.88, k); apart(k < 0.2 ? k : min(1.0, 0.2 + (k - 0.2) / 0.7), tone, l); tone = mix(tone, 0.96, fl); l = mix(l, 1.25, fl);
+  }`;
 const LOOKS = `
   attribute vec4 la; attribute vec4 lb; uniform float uBig; varying vec2 vPic; varying float vLeaf; varying vec4 vLa; varying float vSky; varying vec3 vSee;
   void main() { vPic = vec2(uv.x, 1.0 - uv.y * 8.0); vLeaf = lb.z; vLa = la; vSky = lb.y; vec4 m = modelViewMatrix * vec4(position * uBig, 1.0); vSee = m.xyz; gl_Position = projectionMatrix * m; }`;
@@ -45,12 +50,12 @@ const target = (side, layers, format, name) => {
 
 // A view is a square's worth of pixels, tall for a kind under half as wide as it is high; a layer holds 8 by 8 square ones, or the
 // tall ones 16 across and 4 up. What a tree's program is told of its kind in one number: its layer, 32 times its row among the figures,
-// and TALL
-const TALL = 1024, slim = (half) => half < 0.27, cellOf = (i, j, tall) => (tall ? [i + N * (j & 1), j >> 1] : [i, j]);
+// TALL, and BLOOM for a kind in flower
+const TALL = 1024, BLOOM = 2048, slim = (half) => half < 0.27, cellOf = (i, j, tall) => (tall ? [i + N * (j & 1), j >> 1] : [i, j]);
 // the drawing of the views of `many` kinds: a big working picture, shared, twice as fine as what is kept
 export function viewMaker(renderer, px, many) {
   const S = N * px, a = target(S, many, THREE.RGFormat, 'far trees: views'), b = target(S / 2, many, THREE.RGBAFormat, "far trees: views' light");
-  const work = new THREE.WebGLRenderTarget(S * 2, S * 2, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), kinds = [], forms = [];
+  const work = new THREE.WebGLRenderTarget(S * 2, S * 2, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), kinds = [], forms = []; let flowers = false;
   // (a kept pixel is the mean of the drawn ones a leaf or wood stands in, and clear air takes the nearest ones' figures: whatever mixes
   // at a crown's rim later is leaf with leaf, or every crown had a dark or a pale line round it. `solo`: the first figure is the cover)
   const down = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, n: { value: 2 }, solo: { value: 1 } }, depthTest: false, depthWrite: false,
@@ -63,9 +68,9 @@ export function viewMaker(renderer, px, many) {
         gl_FragColor = solo > 0 ? vec4(cover, s.g, 0.0, 1.0) : s;
       }` });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), down), flat = new THREE.Scene(), eye = new THREE.Camera(); quad.frustumCulled = false; flat.add(quad);
-  const uni = () => ({ tA: { value: null }, tB: { value: null }, uBig: { value: 1 }, uEdge: { value: 0.34 } });
+  const uni = () => ({ tA: { value: null }, tB: { value: null }, uBig: { value: 1 }, uEdge: { value: 0.34 }, uBloom: { value: 0 } });
   const what = new THREE.ShaderMaterial({ uniforms: uni(), side: THREE.DoubleSide, vertexShader: LOOKS,
-    fragmentShader: `${HEAD} ${KEEP} void main() { if (coverAt() < ${f(CUT)}) discard; float l = texture2D(tA, vPic).g; l = min(1.0, l * l * 1.42) * mix(0.62, 1.0, vSky); gl_FragColor = vec4(1.0, keepOf(vLeaf > 0.5 ? texture2D(tB, vPic).r : min(texture2D(tB, vPic).r, 0.12), l), 0.0, 1.0); }` });
+    fragmentShader: `${HEAD} ${KEEP} ${KEEP_BLOOM} uniform float uBloom; void main() { if (coverAt() < ${f(CUT)}) discard; float l = texture2D(tA, vPic).g; l = min(1.0, l * l * 1.42) * mix(0.62, 1.0, vSky); float t = vLeaf > 0.5 ? texture2D(tB, vPic).r : min(texture2D(tB, vPic).r, 0.12); gl_FragColor = vec4(1.0, uBloom > 0.5 ? keepBloom(t, l) : keepOf(t, l), 0.0, 1.0); }` });
   const shade = new THREE.ShaderMaterial({ uniforms: uni(), side: THREE.DoubleSide, vertexShader: LOOKS,
     fragmentShader: `${HEAD} void main() { if (coverAt() < ${f(CUT)}) discard; gl_FragColor = vLa; }` });
   const scene = new THREE.Scene(), mesh = new THREE.Mesh(new THREE.BufferGeometry(), what), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), C = new THREE.Vector3(0, CY, 0), none = new THREE.Color(0, 0, 0);
@@ -75,12 +80,12 @@ export function viewMaker(renderer, px, many) {
     make(kind, geo, pics, big, half) {
       const no = forms.length, tall = slim(half), pw = tall ? px / 2 : px, ph = tall ? px * 2 : px;
       let row = kinds.findIndex((k) => k.leaf === kind.leaf); if (row < 0) row = kinds.push(kind) - 1;      // (an open form has its kind's figures)
-      forms.push([half, ...kind.grain, no + 32 * row + (tall ? TALL : 0)]);
+      forms.push([half, ...kind.grain, no + 32 * row + (tall ? TALL : 0) + (kind.bloom ? BLOOM : 0)]); flowers ||= !!kind.bloom;
       a.texture.generateMipmaps = b.texture.generateMipmaps = no === many - 1;      // (the smaller copies of all layers, once the last is drawn)
       const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
       renderer.autoClear = false; mesh.geometry = geo;
       for (const [mat, dst, n] of [[what, a, 2], [shade, b, 4]]) {
-        mesh.material = mat; mat.uniforms.tA.value = pics.a.value; mat.uniforms.tB.value = pics.b.value; mat.uniforms.uBig.value = big; mat.uniforms.uEdge.value = kind.edge;
+        mesh.material = mat; mat.uniforms.tA.value = pics.a.value; mat.uniforms.tB.value = pics.b.value; mat.uniforms.uBig.value = big; mat.uniforms.uEdge.value = kind.edge; mat.uniforms.uBloom.value = kind.bloom ? 1 : 0;
         renderer.setRenderTarget(work); work.scissorTest = false; renderer.state.setScissorTest(false); clearFill(renderer, none);
         work.scissorTest = true;
         for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -101,7 +106,7 @@ export function viewMaker(renderer, px, many) {
     // what the far trees are drawn from, once all are made; the working picture goes
     done() {
       work.dispose(); down.dispose(); what.dispose(); shade.dispose(); quad.geometry.dispose();
-      return { a: a.texture, b: b.texture, px, forms: new Float32Array(forms.flat()), many, figures: figuresOf(kinds), rows: kinds.length };
+      return { a: a.texture, b: b.texture, px, forms: new Float32Array(forms.flat()), many, figures: figuresOf(kinds), rows: kinds.length, flowers };
     },
   };
 }
@@ -121,7 +126,7 @@ export function viewsMaterial(v, shared, one = -1) {
   const float IN_ = ${f(N)};
   ${LIGHT_VERT}
   vec3 octDir(vec2 cell) { vec2 q = cell / (IN_ - 1.0) * 2.0 - 1.0; vec3 d = vec3((q.x + q.y) * 0.5, 0.0, (q.x - q.y) * 0.5); d.y = max(0.0, 1.0 - abs(d.x) - abs(d.z)); return normalize(d); }
-  vec2 cellAt(vec2 c, float word) { return word < ${f(TALL)} ? c : vec2(c.x + IN_ * mod(c.y, 2.0), floor(c.y * 0.5)); }
+  vec2 cellAt(vec2 c, float word) { return ${v.flowers ? `mod(word, ${f(BLOOM)})` : 'word'} < ${f(TALL)} ? c : vec2(c.x + IN_ * mod(c.y, 2.0), floor(c.y * 0.5)); }
   vec2 inView(vec2 cell, vec3 p) {
     vec3 d = octDir(cell), rg = abs(d.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), d)), uv = cross(d, rg);
     float e = asin(clamp(d.y, 0.0, 1.0));
@@ -168,11 +173,11 @@ export function viewsMaterial(v, shared, one = -1) {
   uniform highp sampler2DArray tA; uniform highp sampler2DArray tB; uniform sampler2D tGrain; varying vec2 vGrain;
   varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
   varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;
-  ${lightFrag(v.rows)} ${APART}
+  ${lightFrag(v.rows)} ${APART}${v.flowers ? ` ${APART_BLOOM}` : ''}
   vec2 viewPx; float viewLayer;
   vec3 sheet(vec2 cell, vec2 l) { return vec3((cell * viewPx + 4.0 + (clamp(l, -1.0, 1.0) * 0.5 + 0.5) * (viewPx - 8.0)) / ${side}, viewLayer); }`)
       .replace('#include <map_fragment>', `
-  int tellsOf = int(vSide.w + 0.5), kindRow = (tellsOf >> 5) & 31; viewLayer = float(tellsOf & 31); viewPx = tellsOf < ${TALL} ? vec2(${f(v.px)}) : vec2(${f(v.px / 2)}, ${f(v.px * 2)});
+  int tellsOf = int(vSide.w + 0.5), kindRow = (tellsOf >> 5) & 31; viewLayer = float(tellsOf & 31); viewPx = ${v.flowers ? `(tellsOf & ${TALL}) == 0` : `tellsOf < ${TALL}`} ? vec2(${f(v.px)}) : vec2(${f(v.px / 2)}, ${f(v.px * 2)});
   vec3 ua = sheet(vA.xy, vLa), ub = sheet(vB.xy, vLb), uc = sheet(vC.xy, vLc); vec2 tx = ua.xy * ${side}, gx = dFdx(tx), gy = dFdy(tx);
   float mip = min(2.0, max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy)))));      // (no smaller copy than the third: past it the views mix)
   vec3 ww = vec3(vA.z, vB.z, vC.z) * vec3(step(max(abs(vLa.x), abs(vLa.y)), 1.0), step(max(abs(vLb.x), abs(vLb.y)), 1.0), step(max(abs(vLc.x), abs(vLc.y)), 1.0));
@@ -187,7 +192,7 @@ export function viewsMaterial(v, shared, one = -1) {
     if (ww.x > 0.0) s += ww.x * textureLod(tB, ua, max(0.0, mip - 1.0)); if (ww.y > 0.0) s += ww.y * textureLod(tB, ub, max(0.0, mip - 1.0)); if (ww.z > 0.0) s += ww.z * textureLod(tB, uc, max(0.0, mip - 1.0));
     s /= wn; vec4 q = s * s;
     // (a pixel at a crown's rim is a leaf and the clear air mixed: what is there reads as half a leaf's, not as a dark one's)
-    float kk = k.y / wn, tone, l; apart(kk, tone, l); kindIs(kindRow);
+    float kk = k.y / wn, tone, l; ${v.flowers ? `if ((tellsOf & ${BLOOM}) != 0) apartBloom(kk, tone, l); else ` : ''}apart(kk, tone, l); kindIs(kindRow);
     float n = sin(vOwn2.y * 9.0 + vOwn2.x * 40.0) * sin(vOwn2.z * 11.0 + vOwn2.x * 17.0) + 0.5 * sin(vOwn2.w * 14.0 + vOwn2.z * 6.0);
     vec3 c = treeColour(tone, vOwn2.z, vOwn2.x, n * 0.67);
     #if defined(USE_COLOR_ALPHA) || defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
@@ -202,7 +207,7 @@ export function viewsMaterial(v, shared, one = -1) {
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);')
       .replace('#include <lights_lambert_pars_fragment>', LIGHT_FN).replace('#include <lights_fragment_end>', LIGHT_END).replace('#include <fog_fragment>', LIGHT_FOG);
   };
-  mat.customProgramCacheKey = () => `leafviews:${lod ? 'map' : 'young'}:${v.many}`;
+  mat.customProgramCacheKey = () => `leafviews:${lod ? 'map' : 'young'}:${v.many}${v.flowers ? ':bloom' : ''}`;
   return mat;
 }
 export const viewsGeometry = () => {

@@ -14,14 +14,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sprays, bark, crown
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/data/trees'); TMP = '/tmp/trees'
-KINDS = ['lime', 'birch', 'oak', 'aspen', 'spruce', 'pine', 'maple', 'rowan', 'elm', 'ash', 'lime-open', 'birch-open', 'oak-open', 'maple-open', 'pine-full', 'spruce-full']
+KINDS = ['lime', 'birch', 'oak', 'aspen', 'spruce', 'pine', 'maple', 'rowan', 'elm', 'ash', 'lime-open', 'birch-open', 'oak-open', 'maple-open', 'pine-full', 'spruce-full', 'chestnut', 'lilac']
 
 
 def leaves(kind, spp):
     import light
     a = {k: np.zeros((1024, 1024), np.float32) for k in ('cover', 'light', 'tone', 'tilt')}; a['tilt'][:] = 0.5
     for v in range(4):
-        g = sprays.spruce(v) if kind == 'spruce' else sprays.pine(v) if kind == 'pine' else sprays.broad(kind, v)
+        g = sprays.spruce(v) if kind == 'spruce' else sprays.pine(v) if kind == 'pine' else sprays.blooms(kind) if kind in sprays.BLOOM and v == 3 else sprays.broad(kind, v)
         p = light.pictures(*g, spp=spp, tmp=f'{TMP}/{kind}.exr'); x, y = (v % 2) * 384, (v // 2) * 512
         for k, q in zip(('cover', 'light', 'tone', 'tilt'), p): a[k][y:y + 512, x:x + 384] = q
     # the clear pixels take what the leaves nearest them are, or the smaller copies mix black into every edge
@@ -59,4 +59,4 @@ if __name__ == '__main__':
         if ('--mesh' in sys.argv or base != kind) and os.path.exists(f): a = dict(np.load(f))
         else: a = leaves(base, 24 if draft else 96); np.savez(f, **a)
         cover = [float(a['cover'][(v // 2) * 512:(v // 2) * 512 + 512, (v % 2) * 384:(v % 2) * 384 + 384].mean()) for v in range(4)]
-        for small in (False, True): write(f'{OUT}/{kind}{"-s" if small else ""}.bin', a, crown.build(kind, small, cover), small, base == kind)
+        for small in (False, True): write(f'{OUT}/{kind}{"-s" if small else ""}.bin', a, crown.build(kind, small, cover, a['cover']), small, base == kind)

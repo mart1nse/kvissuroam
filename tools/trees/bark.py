@@ -32,8 +32,8 @@ def plates(rng, wide, high, crack):
 
 def bark(kind):
     rng = np.random.default_rng(sum(map(ord, kind)) * 7); fine = noise(rng, 3, 7) * 0.5 + noise(rng, 2, 3) * 0.5; spots = noise(rng, 50, 90)
-    if kind in ('lime', 'maple', 'oak', 'elm', 'ash'):
-        lx, ly, deep = dict(lime=(9, 95, 0.75), maple=(8, 120, 0.6), oak=(15, 110, 1.0), elm=(13, 80, 0.95), ash=(11, 62, 0.8))[kind]
+    if kind in ('lime', 'maple', 'oak', 'elm', 'ash', 'chestnut', 'lilac'):
+        lx, ly, deep = dict(lime=(9, 95, 0.75), maple=(8, 120, 0.6), oak=(15, 110, 1.0), elm=(13, 80, 0.95), ash=(11, 62, 0.8), chestnut=(17, 46, 0.7), lilac=(8, 70, 0.5))[kind]
         h = ridges(rng, lx, ly) * 0.8 + ridges(rng, lx * 0.5, ly * 0.4) * 0.2; h = h + fine * 0.05; tone = np.clip(h * 1.1 + spots * 0.08, 0, 1); rel = 7 * deep
     elif kind == 'pine':
         e, i, r = plates(rng, 23, 58, 6.5); layers = np.sin(noise(rng, 16, 26) * 1.7) * 0.07; h = e ** 0.6 * (0.70 + 0.30 * r[i]) + layers * e + fine * 0.06; tone = np.clip(0.22 + e * (0.36 + 0.40 * r[i]) + layers + spots * 0.05, 0, 1); rel = 6

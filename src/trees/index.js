@@ -6,7 +6,7 @@
 // that sets trees asks nothing new. A phone and the lower levels take the lighter files (`-s`: half the picture, two fifths of the triangles),
 // and its far views are 96 px high for 128, 64 on an iPhone short of memory (`tight`: 20 MB less on its card).
 import * as THREE from 'three';
-import { DATA, TALLINN } from '../city.js';
+import { DATA, TALLINN, RIGA } from '../city.js';
 import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
 import { KINDS } from './kinds.js';
 import { SUN } from './light.js';
@@ -61,7 +61,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
   phone = small; far = tight ? 64 : small ? 96 : 128; sunFrom = sun; if (sun) SUN.value.copy(sun).normalize();
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (ready = Promise.resolve(null));
   const has = (k) => renderer.extensions.has(k), pack = has('EXT_texture_compression_rgtc') ? 'bc5' : has('WEBGL_compressed_texture_etc') ? 'eac' : '';
-  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), wants = (k) => !only || only.includes(+k) || only.some((o) => KINDS[o].leaves === +k), ids = Object.keys(KINDS).filter((k) => wants(k) && (OPEN_ON || +k < 10)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
+  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), wants = (k) => !only || only.includes(+k) || only.some((o) => KINDS[o].leaves === +k), ids = Object.keys(KINDS).filter((k) => wants(k) && (KINDS[k].bloom ? RIGA || !!only : OPEN_ON || +k < 10)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
   ready = new Promise((ok) => {
     const files = {}, left = new Set(ids), hands = Array.from({ length: Math.min(small ? 2 : 3, ids.length) }, () => new Worker(new URL('./trees.worker.js', import.meta.url), { type: 'module' }));
     const end = (v) => { for (const w of hands) w.terminate(); ok(v); };
@@ -88,7 +88,7 @@ export const treesReady = () => ready || Promise.resolve(null);
 // shared out here as Finnish towns plant and grow them, each tree by its own place, six in ten as most of those round it are. And none
 // is narrower for its height than its kind grows: the scan tells crowns that touch apart too thin, and a spruce of 18 m stood 3 m wide,
 // a pole. Written into the tree's own record, so its near form, its far one, its shadow and its sun ray agree.
-const LEAST = { 0: 0.46, 1: 0.36, 2: 0.60, 3: 0.32, 4: 0.30, 5: 0.29, 7: 0.50, 8: 0.50, 9: 0.50 };
+const LEAST = { 0: 0.46, 1: 0.36, 2: 0.60, 3: 0.32, 4: 0.30, 5: 0.29, 7: 0.50, 8: 0.50, 9: 0.50, 20: 0.62, 21: 0.72 };
 const part = (x) => { const f = Math.abs(Math.sin(x) * 43758.5453); return f - Math.floor(f); };
 export function kindOf(type, rec, o) {
   const x = rec[o], z = rec[o + 2], h = rec[o + 3], wide = rec[o + 4], own = part(x * 12.9898 + z * 78.233);

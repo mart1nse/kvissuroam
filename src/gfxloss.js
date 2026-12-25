@@ -106,7 +106,7 @@ export const gfxLoss = {
     if (!g) return '';
     try { sessionStorage.setItem(GONE, JSON.stringify(g)); } catch { /* (TRY AGAIN tells it once more) */ }
     return `The last page lost its graphics ${g.away ? 'in the background' : 'on screen'} ${g.s} s after it opened${c ? ` (${[c.at === 'load' || c.at === 'garage' ? `loading ${c.bar || '?'}` : c.at === 'bar' ? 'DRIVE pressed' : `${c.at} s into the drive`,
-      c.city, c.p && `${c.p} programs`, c.making && `making ${c.making}`, c.w && `building ${c.w}`, c.level != null && `level ${c.level + 1}`, c.e && `lighter start ${c.e}`].filter(Boolean).join(', ')})` : ''}.`;
+      c.city, c.p && `${c.p} programs`, c.making && `making ${c.making}`, c.drawing && `drawing ${c.drawing}`, c.warm && `first pictures ${c.warm}`, c.w && `building ${c.w}`, c.level != null && `level ${c.level + 1}`, c.e && `lighter start ${c.e}`].filter(Boolean).join(', ')})` : ''}.`;
   },
   // the page looks every 8 s whether it may have them again, and then opens by itself: twice in ten minutes at most
   whenBack(go = () => location.reload(), every = 8000) {

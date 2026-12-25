@@ -368,9 +368,9 @@ def spot(C, G, x, z, w, g, mid, most, taken, twins, lap, stay=False, back=BACK):
     ok = shapely.distance(P, g) >= w + back - 0.13
     for j in C.hands.query(box, predicate='intersects'):
         ok &= ~shapely.intersects(C.hand[j], P)                              # (not onto ground a hand-made place has laid)
-    for no in (C.track, C.deck):                                             # (nor onto rails, on a bridge or under one)
-        for j in no.query(box, predicate='intersects'):
-            ok &= ~shapely.dwithin(no.geometries[j], P, 0.3)
+    for no, clear in ((C.track, 0.3), (C.deck, 1.0)):                        # (nor onto rails, on a bridge or under one; a deck is drawn some decimetres wider in its bends)
+        for j in no.query(box, predicate='dwithin', distance=clear):
+            ok &= ~shapely.dwithin(no.geometries[j], P, clear)
     if lap:
         ok &= [not C.by_lap(*p, LAP) for p in zip(X, Z)]
     if not ok.any():

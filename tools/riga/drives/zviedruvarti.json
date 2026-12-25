@@ -1,6 +1,6 @@
 [
-["through the arch out of the old town", 470.7, 30.0, 471.3, 0.5, {"over": 1}],
-["through the arch into the old town", 471.3, 0.5, 470.7, 30.0, {"over": 1}],
+["through the arch out of the old town", 470.7, 30.0, 471.3, 3.6, {"over": 1}],
+["through the arch into the old town", 471.3, 3.6, 470.7, 30.0, {"over": 1}],
 ["the pier west of the arch stops it", 467.6, 2.0, 467.6, 20.0, {"stop": 10}],
 ["the pier east of the arch stops it", 474.4, 26.0, 474.4, 8.0, {"stop": 10}]
 ]

@@ -12,7 +12,7 @@ import { createPartCopies } from '../partkit.js';
 import { squareHouses } from '../tartu/houseparts.js';
 import { DORMER, EDGE, FIREWALL, LOOK, WINDOWLESS } from '../tartu/houses.js';
 import { frontAt } from '../houseskin.js';
-import { GATES, PIECE, coversOf, covered } from './dress.js';
+import { GATES, IRON, PIECE, coversOf, covered } from './dress.js';
 import { haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { cardOnly } from '../cardonly.js';
@@ -37,6 +37,7 @@ const within = (x, z) => {
   for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < (P[j] - P[i]) * (z - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) odd = !odd;
   return odd;
 };
+for (const q of PLAN.signs) IRON.push(q);
 for (const g of PLAN.gates) GATES.push([...g.slice(0, 5), 1e9]);      // (the last figure: the ground there, once it is known)
 
 // the window boxes of a house: one house in three has some, under all windows of its first floor and every other one over it
@@ -67,9 +68,9 @@ function boxes(world, s, D, rows, row0, H, out) {
 // ---------------------------------------------------------------------------------------------- the lines of lights
 // one merged piece a square of 64 m: a wire of three sides and its small lamps, unlit, so the picture's finish lets them glow
 function* strings(scene, cell, lines, phone) {
-  const pos = [], col = [], idx = [], ox = lines[0][0], oz = lines[0][1], every = phone ? 0.9 : 0.62, oy = lines[0][2];
+  const pos = [], col = [], idx = [], ox = lines[0][0], oz = lines[0][1], every = phone ? 0.9 : 0.6, oy = lines[0][2];
   const put = (x, y, z, c) => { pos.push(x - ox, y - oy, z - oz); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
-  const wire = [0.018, 0.016, 0.02], warm = [[1, 0.62, 0.25], [1, 0.7, 0.34], [1, 0.56, 0.2]];
+  const wire = [0.018, 0.016, 0.02], warm = [[1, 0.52, 0.17], [1, 0.6, 0.24], [1, 0.46, 0.13]];
   for (let q = 0; q < lines.length; q++) {
     const [ax, az, ay, bx, bz, by] = lines[q], l = Math.hypot(bx - ax, bz - az), sag = 0.05 * l + 0.12, nx = -(bz - az) / l, nz = (bx - ax) / l, n = 8;
     const at = (t) => [ax + (bx - ax) * t, ay + (by - ay) * t - sag * 4 * t * (1 - t), az + (bz - az) * t];
@@ -81,7 +82,7 @@ function* strings(scene, cell, lines, phone) {
       was = k;
     }
     for (let m = Math.floor(l / every), i = 0; i < m; i++) {
-      const [x, y, z] = at((i + 0.5) / m), r = phone ? 0.05 : 0.036, c = warm[(i * 7 + q) % 3], Y = y - 0.06, t = put(x, Y + r * 1.2, z, c), b = put(x, Y - r * 1.3, z, c);
+      const [x, y, z] = at((i + 0.5) / m), r = phone ? 0.062 : 0.05, c = warm[(i * 7 + q) % 3], Y = y - 0.06, t = put(x, Y + r * 1.2, z, c), b = put(x, Y - r * 1.3, z, c);
       const ring = [[r, 0], [0, r], [-r, 0], [0, -r]].map(([a, d]) => put(x + a, Y, z + d, c));
       for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; idx.push(t, ring[f], ring[e], b, ring[e], ring[f]); }
     }
@@ -92,7 +93,7 @@ function* strings(scene, cell, lines, phone) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeBoundingSphere();
-  const m = new THREE.Mesh(phone ? cardOnly(g) ?? g : g, strings.mat ??= Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 2.6, 2.6) }), { name: 'old town lights' }));
+  const m = new THREE.Mesh(phone ? cardOnly(g) ?? g : g, strings.mat ??= Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.1, 2.1, 2.1) }), { name: 'old town lights' }));
   m.position.set(ox, oy, oz); m.updateMatrix(); m.matrixAutoUpdate = false;
   m.name = 'old town lights'; m.userData.within = phone ? 60 : 130;
   haze.inAside(m, false);

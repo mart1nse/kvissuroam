@@ -135,7 +135,7 @@ class Town:
         w = self.W[i]; n = int(w[7])
         if n < 1 or w[4] <= 2 * EDGE: return [min(max(s, 0.5), w[4] - 0.5)]
         cw = (w[4] - 2 * EDGE) / n
-        return sorted([max(0.32, EDGE * 0.6)] + [EDGE + k * cw for k in range(1, n)] + [w[4] - max(0.32, EDGE * 0.6)], key=lambda q: abs(q - s))
+        return sorted([EDGE + k * cw for k in range(1, n)], key=lambda q: abs(q - s)) + [min(1.05, w[4] / 2), max(w[4] - 1.05, w[4] / 2)]      # (a rain pipe runs down either end)
 
     def at(self, i, s, out=0.0):
         w = self.W[i]
@@ -242,7 +242,7 @@ def main():
             w = T.W[i]; K, sh, n = int(w[11]), w[6] / w[8], int(w[7])
             cw = (w[4] - 2 * EDGE) / n if n else 9
             half = 0.52 if v in ('nBars', 'nKafe', 'nVins', 'nAlus') else 0.33
-            spots = [(q, 2.55) for q in T.piers(i, s + 1.6)[:4]]
+            spots = [(q, 2.55) for q in T.piers(i, s + 1.6)[:-2][:4]]
             if n and cw - WIN[0][K] - 0.24 < 2 * half and not int(w[10]) & SHOP:       # (no room between two windows: over one)
                 y = WIN[2][K] + WIN[1][K] + 0.46
                 spots = [(EDGE + (c + 0.5) * cw, y) for c in sorted(range(n), key=lambda c: abs(EDGE + (c + 0.5) * cw - s - 1.6)) if c != int(w[9])][:4] if y + 0.3 < sh + WIN[2][K] - 0.15 else []

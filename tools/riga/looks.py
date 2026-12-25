@@ -155,12 +155,26 @@ def street(c, k):
 
 
 
+def boards(v, rule):
+    """A wooden wall whose photograph was dark (`street` lifts such a one to 150 at the most): it was taken under the garden's trees, which take the paint's own colour
+    away. The greyer it reads, the more of the rule's paint stands in for it. None where the photograph saw the wall in the light."""
+    m = max(v)
+    if m > 153 or not rule:
+        return None
+    grey = max(0.0, min(1.0, 1.3 - 2.6 * (m - min(v)) / m))
+    a = 0.3 + 0.45 * grey
+    w = [q * 168 / m * (1 - a) + p * a for q, p in zip(v, rule)]
+    return [int(min(236, q * max(1.0, 162 / max(w)))) for q in w]
+
+
 def painted(c, k, rule):
     """The wall's colour from what a photograph says (`street`) and the rule's own. A nearly grey reading is as often a dull day or the street's own
     shade as grey paint: it takes half of the rule's colour, so a street seen on such a day is not a grey one."""
     v = street(c, k)
     if not v or k in ('element', 'silicate', 'office', 'hall'):
         return v or rule
+    if k in ('timber', 'stonetimber') and boards(v, rule):
+        return boards(v, rule)
     grey = max(0.0, min(1.0, 1.6 - 10.0 * (max(v) - min(v)) / max(v))) if v[2] < 1.02 * v[0] else 0.8
     lum = sum(v) / sum(rule)
     return [int(min(240, a * (1 - grey * 0.55) + b * (0.5 + 0.5 * lum) * grey * 0.55)) for a, b in zip(v, rule)]

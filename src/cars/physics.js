@@ -707,10 +707,16 @@ function engineForce(car, throttle, dt) {
   // ignition is cut for a moment and stays off until the revs have fallen back, so an engine held flat
   // out on spinning wheels (a donut, a burnout) bounces off the limiter instead of sitting on it.
   // revCut > 0 is the cut in progress; the sound follows it.
+  // (On tyres that grip the engine cannot drop those revs by itself: it turns with the road, so at top speed it stayed off
+  // until the whole car had slowed that far, the Murciélago for 7 s and 47 km/h. Martin, 25 Dec 2026: "starts dropping its
+  // revs when it hits the limiter at the highest speed". So in top gear, gripping, a cut is over when its time is up, and
+  // the revs stand at the limiter; the Focus keeps its own, revCutTopEven. The lower gears stay as they were: the MANUAL
+  // lever would pull harder there than its laps were driven with. Check: node tools/top-limiter-test.mjs)
+  const topHeld = !launch && !e.revCutTopEven && car.gear >= s.gears.length && !(car.spin > 0);
   if (throttle <= 0) car.revCut = 0;
   else if (car.revCut > 0) {
     car.revCut -= dt;
-    if (car.revCut <= 0) car.revCut = (launch ? car.free : wheelRpm) > e.redline - car.cutDrop ? 1e-4 : 0;
+    if (car.revCut <= 0) car.revCut = (launch ? car.free : wheelRpm) > e.redline - (topHeld ? 0 : car.cutDrop) ? 1e-4 : 0;
   } else if ((launch ? car.free : wheelRpm) >= e.redline) {
     // No two bounces are alike: each cut lasts a little longer or shorter and lets the revs fall a
     // different way before the engine fires again, so the limiter stutters rather than buzzes.

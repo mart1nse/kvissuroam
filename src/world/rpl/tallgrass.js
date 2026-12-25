@@ -16,7 +16,7 @@
 //  - past the band the whole clearing has thin grass of wider tufts with fewer blades, so the band has no end to see.
 // The taller grass also holds the tyres less and drags them more: world.verge in kart.js (GRIP, DRAG below).
 import * as THREE from 'three';
-import { GRASS_FX } from './grassfx.js';
+import { BLADE_TONE, GRASS_FX } from './grassfx.js';
 import { jobs } from '../../jobs.js';
 import { copies } from '../packcopies.js';
 import { DATA } from '../../city.js';
@@ -209,7 +209,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         #endif`);
     };
     mat.customProgramCacheKey = () => `tall grass lit ${WITHIN}`;
-    mat.onBeforeRender = () => { clock.value = (performance.now() / 1000) % 3600; };
+    mat.onBeforeRender = function () { clock.value = (performance.now() / 1000) % 3600; if (own) this.color.fromArray(BLADE_TONE); };      // (`this`: the packed copies draw a twin of it)
   }
   const c = new THREE.Color();
   const rnd = rndOf(31);

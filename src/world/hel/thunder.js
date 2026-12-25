@@ -31,6 +31,7 @@ const ROOM = {
   sanders: [-3, 3, 0, 0.12], sd2: [-1.8, 1.8, 0, 0.12], spartek: [-1.5, 1.5, 0, 0.12], vision: [-3.85, 3.85, 0, 2.6], lampboard: [-0.6, 1.75, 0, 0.7], startlights: [-0.5, 0.5, 0.15, 1.05],
   bottle: [-1.1, 1.1, -1.1, 1.1], cart: [-1.25, 1.25, -0.55, 0.55], lorrya: [-8, 7.9, -1.4, 1.4], lorryb: [-8, 7.9, -1.4, 1.4], lorryc: [-8, 7.9, -1.4, 1.4], crane: [-5.2, 5.2, -2.6, 2.6],
 };
+ROOM.sandersG = ROOM.sanders;
 const box = (x, z, yaw, [u0, u1, v0, v1]) => { const c = Math.cos(yaw), s = Math.sin(yaw), u = (u0 + u1) / 2, v = (v0 + v1) / 2; return { x: x + u * c + v * s, z: z - u * s + v * c, yaw, hx: (u1 - u0) / 2, hz: (v1 - v0) / 2 }; };
 const placed = ([model, side, st, out, turn]) => { const [x, z, ax, az] = edgeAt(side, st, out); return [model, x, z, facing(ax, az) + turn]; };
 // a bridge: the middle of the course at its station, how far each tower's middle stands from it, the way its name is read from
@@ -193,6 +194,7 @@ function slabAt(W, side, st, taken) {
 // how far a board `half` metres to each side of its slab's middle must stand out for the slabs beside it not to cover its ends: in a bend the wall
 // comes round in front of it (up to 8 cm: the name's last letters were in the concrete). A board stands 2.8 cm out by itself (`onwall` in things.py)
 const HALF = { wanders: 2.35, wsmall: 1.1, wd2: 1.58, wpartek: 1.55, werics: 3.3 };
+HALF.wandersG = HALF.wanders; HALF.wsmallG = HALF.wsmall;
 function outOf(W, slab, half) {
   const c = Math.cos(slab.yaw), s = Math.sin(slab.yaw), i = W.indexOf(slab);
   let most = 0;

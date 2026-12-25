@@ -15,6 +15,7 @@ import { createSqueal, createGravel, loadTyreWorklet, setSquealKind, squealKind,
 import { outside } from './hitches.js';
 import { jobs } from './jobs.js';
 import { createKerbRattle } from './audio-kerb.js';
+import { coverClunk } from './audio-cover.js';
 import { rattleAt } from './race/rattle.js';
 
 const ENGINE_LEVEL = 0.4;
@@ -975,6 +976,8 @@ export function createAudio() {
 
   return {
     start, update, updateRemotes, updateSpace, chime, beep, drift, fanfare, portal, putt, smash, plunge, wood, rubber, panel,
+    // (a wheel over a manhole cover or a grate: src/audio-cover.js)
+    cover: (kind, level) => { if (ctx && ctx.state === 'running' && noiseBuf) coverClunk(ctx, noiseBuf, bus, kind, level); },
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     get kerb() { return rattle ? rattle.state : null; },     // (for tests: the kerb rattle's last step)

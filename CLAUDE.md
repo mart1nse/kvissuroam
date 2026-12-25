@@ -2494,7 +2494,7 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   by one is caught by the limits and a hidden gate every 10 m. Everything beside and on the road is a line in `src/world/hel/thunderplan.js`, by station (2 m).
 - Map squares 2_14, 3_13, 3_14 and 4_13 hold the course's own ground: a new bake of the city runs `ground.py` again, and a tool that writes them anew leaves these four.
 - The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's,
-  black on pale cloth, never their neon (Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
+  printed on pale cloth, never their neon on black, the name black and on every other one neon green (`inTurn` in `thunderplan.js`; Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
@@ -2885,3 +2885,7 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   along the car's length, not a mirrored copy of the other side.
 - Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
   show as patches in the windscreen. Look at the glass from above and in front before the car ships.
+- A car made in Blender that only stands parked (the open 356 at Kvissentali tee 10, 25 Dec 2026; Martin: "a new take on the 356 porsche model ... more
+  relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
+  wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a
+  shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.

@@ -7,7 +7,6 @@
 // Road frame: t = map x along Kvissentali tee (west to east), lat = metres sideways, + north, - south.
 import * as THREE from 'three';
 import { roadFrame, wallOf, streetKit, addHouseColours, KIT } from './streetkit.js';
-import { BOX } from '../race/landmarks.js';
 import { buildCarModel, buildCarInWorker } from '../cars/models/index.js';
 import { warm } from '../warm.js';
 import { jobs } from '../jobs.js';
@@ -44,6 +43,12 @@ export function kvissentaliProps() {
   out.push([SIGN_CROSSING, ...KLAOSE.at(-16.6, 5.0), 180], [SIGN_CROSSING, ...KLAOSE.at(-21.6, -5.0), 0]);
   return out;
 }
+
+// the dark navy Porsche 356 before the west house's carport, facing the street (Martin, 18 Nov; 25 Dec 2026, "a new take on the 356
+// ... more realistic. cabrio": a parked car as any other now, src/cars/models/legends/p356.js): x, z, heading, kind, colour, lift
+export const KVISSENTALI_CARS = [
+  [62.71, 1.6, -0.12, 'p356', '#1b2349', 0.03],
+];
 
 export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
   const group = new THREE.Group();
@@ -96,41 +101,16 @@ export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
     piece(C.f1 - 0.2, C.f1, 0, C.w, -0.5, C.h, H.wall);
     // (the slatted stores at the front of the carports are gone: Martin, 18 Nov)
     K.ribbon({ at: (t, lat) => at(t, lat) }, C.f0 - 1, C.f1 - 0.2, 0.05, C.w - 0.25, 'dark', true);
-    // the east carport: the black Mercedes under the roof, nose in, its rear to the street; the navy Porsche
-    // 356 in front of the west house's carport, facing the street (Martin, 18 Nov)
+    // the east carport: the black Mercedes under the roof, nose in, its rear to the street (Martin, 18 Nov; the open Porsche 356
+    // before the west one is a parked car: KVISSENTALI_CARS)
     const [ax, az] = at(0, C.w / 2), [bx, bz] = at(1, C.w / 2);
     if (H.carport === 'W') {
       const [carX, carZ] = at((C.f0 + C.f1) / 2 + 0.4, C.w / 2 - 0.1);
       parked.push({ id: 'w201', x: carX, z: carZ, yaw: Math.atan2(bx - ax, -(bz - az)), hl: 2.25, hw: 0.86, wb: 2.665 });
-    } else {
-      const [px, pz] = at(C.f0 - 2.6, C.w / 2 - 0.1);
-      porsche = { x: px, z: pz, f: [ax - bx, az - bz] };
     }
   }
   const parked = [];
-  let porsche = null;
 
-  // a Porsche 356 coupé from primitives, local +x forward, standing on the ground at y
-  function porsche356(p, x, y, z, fwd, paint) {
-    const yaw = Math.atan2(-fwd[1], fwd[0]), rx = -fwd[1], rz = fwd[0];
-    const put = (geo, hex, l, h, t) => p.add(geo, hex, x + fwd[0] * l + rx * t, y + h, z + fwd[1] * l + rz * t, yaw);
-    const chrome = 0xdcdce6, glass = 0x2c3040;
-    put(new THREE.CapsuleGeometry(0.8, 2.35, 8, 20).rotateZ(Math.PI / 2).scale(1, 0.47, 1.04), paint, 0, 0.62, 0);       // the round tub
-    for (const l of [1.05, -1.05]) for (const t of [-0.6, 0.6]) {
-      put(new THREE.SphereGeometry(0.46, 16, 10).scale(1.45, 0.78, 0.66), paint, l * (l > 0 ? 1.02 : 1), 0.7, t);     // wing over the wheel
-      put(new THREE.CylinderGeometry(0.32, 0.32, 0.17, 18).rotateX(Math.PI / 2), 0x16161b, l, 0.32, t * 1.13);       // tyre
-      put(new THREE.CylinderGeometry(0.17, 0.17, 0.19, 14).rotateX(Math.PI / 2), chrome, l, 0.32, t * 1.13);          // hubcap
-    }
-    put(new THREE.SphereGeometry(1, 20, 12).scale(1.02, 0.37, 0.7), glass, -0.28, 0.97, 0);                            // glasshouse
-    put(new THREE.SphereGeometry(1, 20, 12).scale(0.86, 0.36, 0.64), paint, -0.34, 1.03, 0);                           // roof over it
-    for (const t of [-0.5, 0.5]) {
-      put(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 14).rotateZ(Math.PI / 2), chrome, 1.74, 0.76, t);              // headlamp ring
-      put(new THREE.CylinderGeometry(0.09, 0.09, 0.09, 14).rotateZ(Math.PI / 2), 0xfff4d6, 1.76, 0.76, t);
-      put(BOX(0.05, 0.07, 0.12), 0xd8434f, -1.95, 0.66, t * 0.9);                                                     // tail lamp
-    }
-    put(BOX(0.07, 0.07, 1.42), chrome, 1.98, 0.42, 0); put(BOX(0.07, 0.07, 1.42), chrome, -1.98, 0.42, 0);              // bumpers
-    put(BOX(0.04, 0.16, 0.42), chrome, -1.93, 0.86, 0);                                                                 // engine lid grille
-  }
   // a round trampoline with its safety net
   function trampoline(K, x, z, r = 1.8) {
     const y = K.h(x, z), mat = 0.92;
@@ -190,12 +170,6 @@ export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
       K.box(q[0], q[1], w, hh, 0.38, COL.cabinet, yaw); K.box(q[0], q[1], w + 0.06, 0.06, 0.44, 0xa9a9a6, yaw, hh);
     }
     for (const H of HOUSES) house(K, H);
-    // the dark navy Porsche 356 in front of the west house's carport, facing the street (Martin, 18 Nov)
-    {
-      const { x, z, f } = porsche;
-      porsche356(K.p, x, K.h(x, z) + 0.02, z, f, 0x27325e);
-      world.addSolids([{ x, z, yaw: Math.atan2(-f[1], f[0]), hx: 2.0, hz: 0.84 }]);
-    }
     if (jobs.late()) yield;
     // trampolines in the two back gardens (Martin, 18 Nov)
     trampoline(K, 52.5, 19.0); trampoline(K, 88.0, 17.5);

@@ -24,6 +24,8 @@
 // itself how many of it are ever round a car (`cap`), and then, whenever wanted (a job's step for some hundreds):
 //   const h = litter.add(bits);  ...  litter.drop(h);
 // `most`: how many bits a frame may set off (26; more for leaves: each is some microseconds, the ground's height where it comes down).
+// And the wind that is there without a car (src/world/wind.js): `litter.breeze(gustAt, way)` once a frame lifts a few light ones where a gust passes,
+// `litter.fall(kind, x, y, z, tint, ux, uz)` lets one down from up in a tree.
 //
 // A kind's figures (all optional), so that a paper cup and a stone need no lines of their own here:
 //   see      m it is drawn to (a bit of 2 cm is under a pixel from some 25 m)        phone  the share of them a phone keeps (0.4)
@@ -34,6 +36,9 @@
 //   breaks   [kind, how many] of its crumbs that fly as a wheel goes over it          rattle the sound under the car (0 to 1)
 //   tint     [a, b] two colours its copies' own tint goes between, where the model leaves the colour to it
 //   cap      how many of it are ever round a car at once (else counted from what the place laid)
+//   stay     it never flies itself (moss in a joint); with `breaks` it gives off what it is made of, under a wheel and in a car's wind (a drift of leaves)
+//   shade    how dark its shade on the ground is (1; a drift's leaves lie flat: 0.3)
+//   curl     how far its way bends to one side, of its length (leaves whirl, a stone does not)
 //   spare    how many more of it may lie about than the place laid: those a car brings along or that break off
 import * as THREE from 'three';
 import { haze } from '../still.js';
@@ -62,7 +67,7 @@ const t00 = performance.now() / 1000;
 
 // ---------------------------------------------------------------- what flies them: lines before three.js's own, which go on reading `instanceMatrix`
 const FLY = /* glsl */ `
-attribute vec4 aLitC;      // (a corner's colour as square roots, a: 1 where the copy's own tint takes hold)
+attribute vec4 aLitC;      // (a corner's colour as square roots, a: 1 where the copy's own tint takes hold; a corner of its shade: how dark)
 attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
 uniform vec4 uLit;         // (the clock; yz: how far a shadow falls over the ground for a metre of height; w how dark)
 varying vec4 vLitC;
@@ -84,7 +89,7 @@ void litPut() {
     vec2 o = vec2(c * position.x + q * position.z, c * position.z - q * position.x) * size;
     o += uLit.yz * (hop + H * smoothstep(-0.2, 0.8, dot(normalize(o + 1e-6), normalize(uLit.yz + 1e-6))));
     litM = mat4(vec4(1e-3, 0.0, 0.0, 0.0), vec4(0.0, 1e-3, 0.0, 0.0), vec4(0.0, 0.0, 1e-3, 0.0), vec4(at.x + o.x, at.y + dot(o, tip) + 0.003, at.z + o.y, 1.0));
-    vLitS = vec3(normal.xz, 1.0); vLitC = vec4(0.0, 0.0, 0.0, size < 2e-4 ? 0.0 : uLit.w / (1.0 + 12.0 * hop));
+    vLitS = vec3(normal.xz, 1.0); vLitC = vec4(0.0, 0.0, 0.0, size < 2e-4 ? 0.0 : uLit.w * aLitC.a / (1.0 + 12.0 * hop));
     return;
   }
   vLitS = vec3(0.0); vLitC = vec4(aLitC.rgb * aLitC.rgb, 1.0);
@@ -186,7 +191,7 @@ function shapeOf(u, K) {
     col[i * 4 + 3] = D.getUint8(b + 15); kin.set(k, i * 4);
   }
   ex = 2.1 * Math.sqrt(ex / C); ez = 2.1 * Math.sqrt(ez / C);                   // (its shade as wide as most of it, not as its farthest blade)
-  for (let i = 0; i < 4; i++) { const sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1, q = C + i; pos[q * 3] = sx * ex * 1.25; pos[q * 3 + 2] = sz * ez * 1.25; nor[q * 4] = sx * 127; nor[q * 4 + 2] = sz * 127; kin.set(k, q * 4); kin[q * 4] = 255; }
+  for (let i = 0; i < 4; i++) { const sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1, q = C + i; pos[q * 3] = sx * ex * 1.25; pos[q * 3 + 2] = sz * ez * 1.25; nor[q * 4] = sx * 127; nor[q * 4 + 2] = sz * 127; kin.set(k, q * 4); kin[q * 4] = 255; col[q * 4 + 3] = Math.round(255 * (K.shade ?? 1)); }
   // (the shade first: it lies under the thing, and both write their depth)
   idx.set([C, C + 2, C + 1, C + 1, C + 2, C + 3]); idx.set(new Uint16Array(u.buf.slice(u.at + C * 16, u.at + C * 16 + u.count * 2)), 6);
   const g = new THREE.BufferGeometry();
@@ -202,7 +207,7 @@ const hue = (a, b, t) => { const q = (sh) => { const v = (((a >> sh) & 255) * (1
 const slope = (g) => Math.max(0, Math.min(1023, Math.round(g * 1000) + 512));
 
 export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26 }) {
-  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, ...kinds[n] })), M = K.length;
+  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, shade: 1, stay: false, ...kinds[n] })), M = K.length;
   for (const k of K) { if (phone) { k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
   const U = { value: new THREE.Vector4(0, 0, 0, 0.6) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
   // every bit's figures, as the card reads them: where it left, its size (under 0: gone once down) | where it lies, its turn | when it left, for how long,
@@ -255,6 +260,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     const T = 2 * vy / G * (1 + k.float) + 0.12 + 0.1 * rnd(), go = T * (0.62 - 0.12 * Math.min(1, k.float));
     let dx = vx * go, dz = vz * go, bx = 0, bz = 0;
     if (k.back > 0) { bx = dx * k.back * 0.8; bz = dz * k.back * 0.8; dx *= 1 - k.back; dz *= 1 - k.back; }
+    if (k.curl > 0) { const c = k.curl * (rnd() - 0.5) * 2; bx -= dz * c; bz += dx * c; }
     if (mayLand) for (let q = 0; q < 4 && !mayLand(x0 + dx, z0 + dz, near); q++) { if (q === 3) { dx = dz = 0; break; } dx *= 0.5; dz *= 0.5; }
     const x = x0 + dx, z = z0 + dz;
     unlink(i);
@@ -275,6 +281,15 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     link(i); fly(i, vx, vy, vz);
   }
   const flying = (i) => now < A[i * S + 8] + A[i * S + 9];
+  // some of what a drift is made of, thrown at (vx, vz) and vy up, each a little otherwise; the drift is the smaller for it
+  function shed(i, n, vx, vy, vz) {
+    const k = K[KIND[i]], o = i * S, kb = K[k.br], x = A[o + 4], y = A[o + 5], z = A[o + 6];
+    for (; n > 0; n--) {
+      const a = rnd() * 6.283, r = 0.45 * Math.sqrt(rnd()), f = 0.35 + 1.1 * rnd(), l = Math.sqrt(vx * vx + vz * vz) * 0.3 + 0.4;
+      loose(k.br, x + Math.cos(a) * r, y + 0.02, z + Math.sin(a) * r, 0.75 + 0.4 * rnd(), HUES[k.br][(rnd() * 3) | 0], vx * f + (rnd() - 0.5) * 2 * l, vy * (0.35 + 1.1 * rnd()), vz * f + (rnd() - 0.5) * 2 * l, rnd() < 0.35);
+    }
+    if (A[o + 3] > 0.5) { A[o + 3] *= 0.9; sent(i); }
+  }
 
   // ---- a wheel at (x1, z1), at (x0, z0) a frame ago, `hw` half its width: what lies in its way
   let hits = 0;
@@ -301,7 +316,9 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     const soft = off > 0 ? 0.45 : 1, out = (side < 0 ? -1 : 1) * (0.25 + (0.4 + 2.4 * q) * rnd()) * k.out * soft, up = (0.55 + (0.5 + 2.7 * q) * rnd() * rnd() + 0.35 * Math.min(4, spin) * rnd()) * k.lift * soft;
     // (most are left behind on the road, a few carried along by the tyre; a wheel that spins throws them back)
     const on = v * (0.03 + 0.26 * rnd() * rnd()) * soft - spin * (0.3 + 0.4 * rnd());
+    if (k.stay && k.br < 0) return;
     hits++; thrown++;
+    if (k.stay) { shed(i, Math.max(1, Math.round(k.bn * soft * (0.4 + 0.6 * level) * (0.35 + 0.65 * q))), ux * on - uz * out, up, uz * on + ux * out); return; }
     if (k.rattle > 0 && sound && off <= 0 && now - rattled > 0.07) { rattled = now; sound('pebble', k.rattle * (0.25 + 0.75 * q)); }
     if (k.br >= 0 && off <= 0) {
       const o = i * S, x = A[o + 4], y = A[o + 5], z = A[o + 6], kb = K[k.br];
@@ -328,13 +345,40 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
             if (f > 0 && Math.abs(A[o + 5] - y) < 0.7 && rnd() < k.wind * push * f * 1.3 && !flying(i)) {
               const g = push * (0.35 + 0.65 * f), on = v * (0.05 + 0.16 * rnd()) * f, inn = -Math.sign(side) * (0.2 + 0.9 * rnd()) * g * (off > 0 ? 1 : -0.6);
               hits++; blown++;
-              fly(i, ux * on - uz * inn, (0.35 + 1.5 * rnd() * g) * (0.5 + 0.5 * k.lift), uz * on + ux * inn);
+              if (k.stay) shed(i, k.br < 0 ? 0 : Math.ceil(k.bn * f * 0.5 * level), ux * on - uz * inn, (0.5 + 1.7 * rnd() * g) * (0.5 + 0.5 * K[k.br].lift), uz * on + ux * inn);
+              else fly(i, ux * on - uz * inn, (0.35 + 1.5 * rnd() * g) * (0.5 + 0.5 * k.lift), uz * on + ux * inn);
             }
           }
         }
         i = next;
       }
     }
+  }
+
+  // ---- the wind that goes over the land: a few of the light ones round the camera, picked anew each frame, go along with a gust
+  function breeze(gustAt, wx, wz) {
+    if (!made || !here) return;
+    for (let q = phone ? 4 : 10; q > 0; q--) {
+      const kd = (rnd() * M) | 0, p = pools[kd], k = K[kd];
+      if (!p.n || k.wind < 0.5 || k.stay) continue;
+      const i = p.ids[(rnd() * p.n) | 0], o = i * S;
+      if (A[o + 3] <= 0 || flying(i)) continue;
+      const g = gustAt(A[o + 4], A[o + 6]);
+      if (g < 0.35 || rnd() > g * g * k.wind) continue;
+      const v = 1.2 + 3.4 * g * rnd(), c = (rnd() - 0.5) * 1.4;
+      fly(i, wx * v - wz * c, 0.3 + 1.5 * g * rnd() * rnd(), wz * v + wx * c);
+    }
+  }
+  // one of a kind's spares, from (x, y, z) up in a tree to the ground under it, along with the wind
+  function fall(kind, x, y, z, tint, vx, vz) {
+    const k = NAMES.indexOf(kind);
+    if (!made || !here || k < 0 || !spareN[k]) return;
+    const ground = world.heightAt(x, z), T = Math.max(1.5, (y - ground) / (1.1 + 0.7 * rnd())), i = spare0[k] + spareAt[k], o = i * S; spareAt[k] = (spareAt[k] + 1) % spareN[k];
+    if (A[o] !== 0 || A[o + 4] !== 0) unlink(i);
+    const lx = x + vx * T * 0.7, lz = z + vz * T * 0.7;
+    A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = 0.8 + 0.4 * rnd(); A[o + 4] = lx; A[o + 5] = world.floorAt(lx, lz, y); A[o + 6] = lz; A[o + 7] = rnd() * 6.283;
+    A[o + 8] = now; A[o + 9] = T; A[o + 10] = 0; A[o + 11] = 2 + ((rnd() * 3) | 0); A[o + 12] = 512 + 1024 * 512; A[o + 13] = HUES[k][Math.min(2, (tint * 3) | 0)]; A[o + 14] = (rnd() - 0.5) * 2.4; A[o + 15] = (rnd() - 0.5) * 2.4;
+    link(i); sent(i); if (now + T > awake) awake = now + T;
   }
 
   // ---- dust
@@ -503,6 +547,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
         if (s < l) { const m = p.ids[l]; p.ids[s] = m; SLOT[m] = s; p.a.copyWithin(s * S, l * S, l * S + S); }
       }
     },
+    breeze, fall,
     // at: whom it is drawn round; own: the player's own car, or null (watching, a replay); others: every other car that drives (mp.remotes())
     update(at, own, dt, others) {
       if (!made || !at) return;

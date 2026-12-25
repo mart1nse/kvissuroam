@@ -1121,6 +1121,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   on tarmac with no gravel by it the grass and the litter over its last half metre. Nothing past 95 m or along a kerbed
   street. Lines in the ground's program behind a define: no program, picture or piece more. Screen-space differences
   (`dFdx`) of the blurred read were tried for the side and drew blocks the size of its texels.
+  Hämeenlinna has sharp edges instead (`SHARP_EDGE`; `?sharpedge=0`; Martin, 26 Dec 2026, of Ahvenisto: "some fuzzyness near the road edges"): the tufts take the air
+  photo's colour, and where that is pale old tarmac or concrete beside a track they are a pale mist a metre wide. A new track on such ground wants it too.
   Majoraadi's start is the exception (he, the same day: "make an exceptiont majoraadi start on the gravel to asphalt
   thing ... make this part a bit less severe"): its tarmac is a strip of some 3 m with gravel paths on both sides, so the
   2.4 m read was gravel across all of it and sand covered the whole road; round the stage's points 0 to 35 the spill is
@@ -2920,6 +2922,9 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   along the car's length, not a mirrored copy of the other side.
 - Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
   show as patches in the windscreen. Look at the glass from above and in front before the car ships.
+- A part given a narrow strip of its own in the body picture keeps its own colour for 32 pixels round it (26 Dec 2026, Martin: "audi bumper has a strip in
+  another color"): a car seen from behind is read off that picture's smaller copies, where a strip 16 pixels wide beside the tail lamps took their red. The
+  Audi's bumper reads the scan's own bumper now, by its corners' places in the picture alone; the other scans have none.
 - A car made in Blender that only stands parked (the open 356 at Kvissentali tee 10, 25 Dec 2026; Martin: "a new take on the 356 porsche model ... more
   relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
   wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a

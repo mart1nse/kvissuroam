@@ -1244,7 +1244,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   a photo of a wet street: "uses also a similar small-stoney structure, so it has some darker small bits in it between the stones"): the sun's streak and the glow at its
   mirror point, both smooth past some 6 m where a stone is under a pixel. A glint is far brighter than what lies round it, so the stones' picture is read at the size
   that makes a stone about two pixels wherever it is seen, two sizes going over into one another: two reads, only where the glow is, no picture or program more. No dark spot in it is much wider
-  than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). A new light on the
+  than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). In the shine a stone is
+  a fifth smaller than the road's own (`GLINT_FINE`; 25 Dec: "a little bit more fine grained ... dark spots less stand out. 20% less both"), which takes that much off its dark gaps too. A new light on the
   tarmac is multiplied by `gShine` and leans by `gTip`, or it lies on it like a smooth sheet.
   And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44

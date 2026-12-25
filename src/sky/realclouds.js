@@ -6,7 +6,7 @@
 // Each was grown as a volume of water and the sun's light walked through it (tools/sky/clouds.py), once for each of five ways the
 // sun may stand from it: over it, to its right, its left, behind the eye, behind the cloud. The picture holds those five and how
 // solid it is, so one sheet of two triangles shows the light as it fell through that very cloud for a sun anywhere: here the
-// five are only added up by where the sun stands from this sheet (the squares of the sun's way in the sheet's own frame). Three
+// five are only added up by where the sun stands from this sheet (the squares of the sun's way in the sheet's own frame). A handful of
 // picture reads a pixel and no noise worked out, where the sheets before took a dozen noises: nothing to shimmer, no grain, no
 // squares, and a silver rim where the sun is behind.
 //
@@ -74,6 +74,9 @@ void main() {
   // (and once more, four times as fine: tufts and shreds along it, so no edge is a smooth line)
   vec2 q = abs(fract(vIn * vec2(5.3, 3.4) + vShow.z * 11.0) * 2.0 - 1.0) * 0.94 + 0.03;
   float tuft = texture2D(tA, vec2(0.25 * floor(fract(vShow.z * 13.0) * 4.0) + 0.25 * q.x, 0.875 + 0.125 * q.y)).r;
+  // (where there is only air right under it, it is the cloud's flat foot: what comes through the thin edge there has come down through all of the cloud,
+  // so it is half as bright a line as round its head. Martin, 25 Dec 2026: "reduce just a touch the bottom white parts/frame of the clouds")
+  float foot = 0.5 + 0.5 * texture2D(tA, vUv + vec2(0.0, 0.005), 0.4).r;
   float thin = 1.0 - a.x;
   a.x = clamp(a.x - (0.62 - 0.75 * torn) * thin - (0.55 - 1.1 * tuft) * thin * smoothstep(0.02, 0.4, a.x), 0.0, 1.0);
   // (its edges breathe: the thin parts come and go slowly, the body stays; one that comes or goes begins with its thick parts)
@@ -87,8 +90,8 @@ void main() {
   float sun = vW.x * mix(left, right, vSide.x) + vW.y * mix(0.15 * front, over, vSide.y) + vW.z * mix(front, back, vSide.z);
   // (the brightness round the sun: the droplets throw light on ahead, most where the cloud is thin)
   float f = mu * mu * mu * mu; f *= f;
-  sun *= 1.0 + 0.25 * f * (1.0 - a.x);
-  float side = (right + left + front) * 0.3333;
+  sun *= foot * (1.0 + 0.25 * f * (1.0 - a.x));
+  float side = foot * (right + left + front) * 0.3333;
   vec3 c = T_cSun * mix(vec3(1.0), vec3(1.0, 0.947, 0.787), uAmber * T_fxB.x) * sun + T_cOver * over + T_cSide * side + T_cBase;
   c = pow(1.0 - exp(-1.15 * c), vec3(0.4545));
   c = cloudArt(c, a.x, mu);

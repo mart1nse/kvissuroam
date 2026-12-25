@@ -192,22 +192,29 @@ function runSharp(start, card, seconds = 300, timed = true) {
   check(!mem.get('kvissuroam.alive2') && !tab.get('kvissuroam.alive2'), 'a tab aside keeps no mark');
   q.setAside(false);
   check(!!mem.get('kvissuroam.alive2') && !!tab.get('kvissuroam.alive2'), 'and marks again when it plays');
-  // Android (Martin 2026-11-28): a mark found only in the browser's store, with little script memory, is Android
-  // closing the browser, not a crash; one in this tab, or with a lot held, still is. iPhones and desktops as before.
+  // Android (Martin 2026-11-28): a mark found only in the browser's store is Android closing the browser, not a crash;
+  // one in this tab still is, on a page loaded again (`reloaded`, the last case here). iPhones and desktops as before.
   mem.clear(); tab.clear();
-  const droid = (o) => { const q = createQuality(hooks(), caps, { android: true, ...o }); mem.delete('kvissuroam.alive2'); tab.delete('kvissuroam.alive2'); return q; };
+  const droid = (o) => { const q = createQuality(hooks(), caps, { android: true, reloaded: true, ...o }); mem.delete('kvissuroam.alive2'); tab.delete('kvissuroam.alive2'); return q; };
   mem.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 60000 }));
   const a1 = droid();
   check(a1.cap === null && !a1.crashed && a1.death?.doubtful, `Android: a mark left in the browser's store with 150 MB is no crash (cap ${a1.cap})`);
   mem.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 520, t: Date.now() - 60000 }));
   tab.set('kvissuroam.open', '1');
   const a2 = droid();
-  check(a2.cap === 5 && a2.crashed, `Android: with 520 MB held it is (cap ${a2.cap})`);
+  check(a2.cap === null && !a2.crashed, `Android: nor with 520 MB held (cap ${a2.cap})`);
   mem.clear(); tab.clear();
   tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 12000 }));
   tab.set('kvissuroam.open', '1');
   const a3 = droid();
-  check(a3.cap === 5 && a3.crashed, `Android: a page that reloaded in its own tab is (cap ${a3.cap})`);
+  check(a3.cap === 5 && a3.crashed, `Android: a page that died and was loaded again in its own tab is (cap ${a3.cap})`);
+  // (25 Dec 2026, Martin's Xiaomi: "i think i have not seen it close itself to be honest") all of that is there as well when
+  // Chrome was stopped in the background and opened its tabs again within a minute and a half, but nobody loaded the page again
+  mem.clear(); tab.clear();
+  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 12000 }));
+  tab.set('kvissuroam.open', '1');
+  const a13 = droid({ reloaded: false });
+  check(a13.cap === null && !a13.crashed && a13.death?.doubtful, `Android: Chrome stopped and opened again is no crash (cap ${a13.cap})`);
   // (20 Dec 2026) the same, but the tab's page had closed in the ordinary way (its `pagehide` took the open flag away):
   // Android's storage kept the mark, no crash
   mem.clear(); tab.clear();
@@ -215,12 +222,12 @@ function runSharp(start, card, seconds = 300, timed = true) {
   const a9 = droid();
   check(a9.cap === null && !a9.crashed && a9.death?.doubtful, `Android: a fresh heavy mark in a tab whose page closed is no crash (cap ${a9.cap})`);
   check(tab.get('kvissuroam.open') === '1', 'and the page marks its tab open');
-  // a cap kept from before the open flag is forgotten on Android, one written since is kept; not Android keeps both
+  // a cap kept by one of Android's older rules is forgotten there, one written by today's is kept; not Android keeps both
   mem.clear(); tab.clear();
-  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 2 }));
+  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 3 }));
   const a10 = droid();
   check(a10.cap === null && !mem.get('kvissuroam.gfxCap2'), `Android: an old cap is forgotten (cap ${a10.cap})`);
-  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 3 }));
+  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 4 }));
   const a11 = droid();
   check(a11.cap === 2, `Android: a cap written since is kept (cap ${a11.cap})`);
   mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 2 }));
@@ -248,6 +255,18 @@ function runSharp(start, card, seconds = 300, timed = true) {
   mem.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 60000 }));
   const a4 = visit();
   check(a4.cap === 5, `not Android: the same mark still caps (cap ${a4.cap})`);
+  // a page opened behind another tab was never on screen: no mark until somebody looks at it (25 Dec 2026)
+  mem.clear(); tab.clear();
+  const heard = {}, hear = (t, f) => { (heard[t] ||= []).push(f); }, say = (t) => { for (const f of heard[t] || []) f({}); };
+  globalThis.document = { hidden: true, addEventListener: hear }; globalThis.addEventListener = hear;
+  createQuality(hooks(), caps, {});
+  say('pageshow');
+  check(!mem.get('kvissuroam.alive2') && !tab.get('kvissuroam.alive2'), 'a page opened behind another tab leaves no mark');
+  document.hidden = false; say('visibilitychange');
+  check(!!mem.get('kvissuroam.alive2') && !!tab.get('kvissuroam.alive2'), 'and has one once it is looked at');
+  document.hidden = true; say('visibilitychange');
+  check(!mem.get('kvissuroam.alive2') && !tab.get('kvissuroam.alive2'), 'and none again in the background');
+  delete globalThis.document; delete globalThis.addEventListener;
   // a phone seen for the first time starts on the 4th rung; with a saved level, there
   mem.clear(); tab.clear();
   const p1 = createQuality(hooks(), caps, { phone: true });

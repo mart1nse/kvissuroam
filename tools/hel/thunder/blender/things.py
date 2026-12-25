@@ -33,12 +33,10 @@ BAY = 2.4                                                         # (a wall slab
 
 
 # ---------------------------------------------------------------- faces out of the boards' picture
-LIT = {'anders', 'small'}                                          # (the Anderson's: neon on black, shining a little by itself as Audru's banners do)
 def ad(k, name, at, out, nu=1, nv=1, col=WHITE, part='ads', cut=(0, 1, 0, 1), bulge=None):
     """The board `name` on a face: at(s, t) its point s of the way from the left as it is read, t from its foot; cut: only so much of
     it (s0, s1, t0, t1); bulge(s, t): metres it stands out there (cloth)."""
     x, y, w, h = ADS[name]; e = 1.5; uv = lambda s, t: ((x + e + (w - 2 * e) * (cut[0] + (cut[1] - cut[0]) * s)) / S, 1 - (y + e + (h - 2 * e) * (1 - (cut[2] + (cut[3] - cut[2]) * t))) / S)
-    if name in LIT: part = 'adslit'
     o = Vector(out).normalized(); p = lambda s, t: tuple(Vector(at(s, t)) + o * (bulge(s, t) if bulge else 0))
     def nor(s, t):
         a, b, c, d = (Vector(p(min(1, s + 0.02), t)), Vector(p(max(0, s - 0.02), t)), Vector(p(s, min(1, t + 0.02))), Vector(p(s, max(0, t - 0.02)))); n = (a - b).cross(c - d); n = n.normalized() if n.length else o; return tuple(n if n.dot(o) > 0 else -n)

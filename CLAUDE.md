@@ -170,9 +170,15 @@ line and again before the PR. The sections under it say why and how; this is wha
   (`lastStop` in `src/gfxloss.js`: ask a player for that line) and opens by itself when they are back. `node tools/calm-start-test.mjs [q=]` (dev server, half a minute).
 - And its first drawings bring a little each (`src/careful.js`; `?careful=0`; the same morning, the same phone, with all its programs made: "It goes black for a sec and comes back w the
   error", the browser's graphics process dead in the first real drawing of the city): 2 megapixels of pictures and 6 programs a warm-up frame, whatever else is new waits for the next. After a
-  page that lost its graphics so (`?careful=1`) every new thing is drawn and waited for by itself, a pixel read back; the one the card dies of is named in the small print, kept in the browser for a week
-  (`kvissuroam.notdrawn`) and not drawn there, and the garage says so in small print. So a phone that stops at one thing opens without it: ask the player for that line, mend the thing, then set `MENDED` to that day.
-  A thing drawn at the start has a `name` that says what it is. `node tools/careful-test.mjs [q=] [kill=<program>]` (dev server, a minute).
+  page that lost its graphics so (`?careful=1`) every new thing is drawn and waited for by itself, a pixel read back; the one the card dies of is named in the small print with how long the card
+  was at it, kept in the browser for a week (`kvissuroam.notdrawn`), and there a car's or another lit surface is drawn with a plain paint, anything else and what stops it again is left out; the
+  garage says so in small print. So a phone that stops at one thing opens without it: ask the player for that line, mend the thing, then set `MENDED` to that day.
+  A thing drawn at the start has a `name` that says what it is. `node tools/careful-test.mjs [q=] [kill=<program>] [car=]` (dev server, a minute).
+- And when neither is enough it opens all the same (`src/lighter.js`; the same day, "drawing something seen before, up to murcielago_glb": his own car's paint): graphics lost three times in a
+  day in a page's first 75 s take the newest parts out of the page's address (`newlook=0&taa=0`), four times the Blender city and the richer look too (`blender=0&rich=0`), for a day, with a
+  button back to the whole look in the garage. So those switches must go on working in every city, each a page that opens and drives.
+  The car's own paint is the longest program a phone draws and handed over 15 values a corner, all a phone's card has room for: 12 now, the other cars' number. A new one there goes into
+  the free part of a vec4 that is there (`vCarNY`, `vCarAO`), never as a `varying` of its own.
 - Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
   of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
   light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`
@@ -909,10 +915,14 @@ drawn, whatever each holds. For every city:
   `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
-- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
+- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, 30 frames a second, every frame prepared whole; a part of the perf check,
   `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
   over 33 ms 390 times and 45 (the mean of two), 533 and 118, 829 and 117; over 50 ms 23 and 4, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
   side by side, never with a figure of another hour.
+  Since 25 Dec 2026 the page is slowed to one laptop's pace, not by a fixed 2.5 (`tools/pace.cjs`: a fixed piece of work beside the drive says how fast the rented test machine is just
+  then; the same game was over 33 ms 128 to 1,696 times within an hour before, 31 to 111 since), and the perf check drives it a second time before it says over. `TARGET` there belongs
+  to the drive's limits: after a change to either, `node tools/pace-test.cjs` (dev server, alone on the machine, some 10 minutes) holds that today's game is inside, on a slower machine
+  too, and that a slower game is over.
 - Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
@@ -2395,6 +2405,9 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`&rplrev=0` the town as it 
 `tools/rpl/README.md` has each tool and file.
 - The town: no house, kerb or plant of it within 320 m of the kart track, and neither lap may meet anything else than on the page of before.
   `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches the town or what stands round the laps.
+- The word RAPLA on anything in the map is in one lettering (Martin, 25 Dec 2026: "use the RAPHA font to write RAPLA", the cycling brand's uppercase
+  one): `raplaWord` (`src/world/rpl/lettering.js`) on a canvas, `font=RAPLA` in Blender, both from `tools/rpl/lettering.py`. By the track the flags have it by hand, as that brand's other logo is
+  written, and the benches' barrier in turn with the other (the same day; `raplaHand`, `font=RAPLA_HAND`). Shops' own names, menus and road signs keep theirs.
 - The houses, kerbs, fences, plants and the forge are Pärnu's and Tartu's own code with Rapla's files (`TOWN_FINE`, `TOWN_DIR`): a change
   there is a change here too, and Rapla has no recipe house within 50 m of its laps to be told apart.
 - Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
@@ -2484,8 +2497,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - 3,045 m between concrete walls on today's streets, which stay open to the city's traffic: the wall has gaps where they cross (`GAPS`), and a hot lap that leaves
   by one is caught by the limits and a hidden gate every 10 m. Everything beside and on the road is a line in `src/world/hel/thunderplan.js`, by station (2 m).
 - Map squares 2_14, 3_13, 3_14 and 4_13 hold the course's own ground: a new bake of the city runs `ground.py` again, and a tool that writes them anew leaves these four.
-- The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's
-  (Martin, 24 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
+- The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's,
+  black on pale cloth, never their neon (Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
@@ -2586,7 +2599,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   What it asks of new things: a see-through thing up in the air with sharp marks on it (a sign, a pill of text) writes its depth
   (`depthWrite`, and `signOver` in `src/world/neonpill.js` where it is to lie over what stands before it), or it is moved with
   what is behind it and its letters smear; a thing that moves by itself and is looked at closely gets a box in `moversPut`
-  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
+  (`src/main.js`, four at most; it takes every other car from `mp.bodies()`, a replay's too, whose paint came out in blotches while it was
+  left out: Martin, 25 Dec 2026, "rapla focus replay looking like this"; `node tools/replay-mover-test.mjs`). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
   result over the frames as the picture is kept (`RAYS_KEPT` in `src/rays/light.js`): what one frame's depths say at a leaf's edge is gone in the next, and it blinks (24 Dec 2026, Martin: "perhaps a touch flickery"). `__game.look.taa = false` compares in place.
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT

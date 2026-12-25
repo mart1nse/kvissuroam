@@ -9112,7 +9112,6 @@ Commits merged in the 24 h before the run:
 - f50c065f Tallinn behind fin=1: the TV tower and its garden from Blender (#2347)
 - df06ab4a Tallinn behind fin=1: the seaplane harbour from Blender (#2346)
 
-
 ## 2026-12-25 (main 1297bde3, run 01:23 UTC)
 
 5 OVER: 349 of the 354 judged figures that were measured are within budget. The 18 of the Biķernieki drives (Riga, ?riga=1) could not be measured: Riga's map is not on main yet (PR #2479), so its page has no ground to load.
@@ -9563,6 +9562,24 @@ Commits merged in the 24 h before the run:
 | A car change at the velodrome: frames of 29 ms and more after DRIVE, not judged | 2 | not judged |  |
 | A car change at the velodrome: page errors | 0 | 0 | OK |
 | The machine: processor cores taken by other work during the check, on average (over 0.5: run it again alone), not judged | 0.02 | not judged |  |
+
+What stands behind the figures over (looked at after the run, on the same machine, one drive at a time):
+
+- The office laptop drive (centre, laptop) is over because of the test machine's pace, not because of a merge. It throttles the processor 2.5 times and judges by absolute milliseconds, and this container is slow tonight and changes its pace from hour to hour. The version of 24 Dec 21:02 Tallinn (d6a577b5, #2468, which read 2 to 9 stops over 50 ms and stayed inside on its own machine) and tonight's main were driven in turns:
+
+| Drive (UTC) | p95 ms | over 33 ms | over 50 ms | over 0.1 s |
+|---|---|---|---|---|
+| main 04:00 | 76.6 | 2766 | 1383 | 20 |
+| d6a577b5 04:04 | 77.8 | 2788 | 1441 | 24 |
+| main 04:07 | 70.2 | 2658 | 859 | 14 |
+| d6a577b5 04:10 | 55.7 | 2324 | 314 | 2 |
+| main 04:29, after the machine restarted | 43.3 | 819 | 57 | 1 |
+| d6a577b5 04:32, after the machine restarted | 43.9 | 987 | 40 | 0 |
+
+  The same main read 1383 and 57 stops over 50 ms half an hour apart. The plain desktop drive shows no growth: p95 8.3 ms on main, 8.3 on d6a577b5, 8.4 to 8.6 on last night's 5247d163. So the laptop drive's limits (42 ms, 180, 14, 6) only hold on a machine as quick as the one they were set on. Making them follow the machine's own pace changes the check itself, which is Martin's to decide; nothing was changed.
+- Majoraadi at the lowest level, pieces in a frame 155 of 150: known since 19 Dec (154 last night), from #2363's prop cells and Tartu's new look. A weak computer really gets the plain page there (139).
+- The Biķernieki drives (18 figures) were not measured: Riga's city map is still in PR #2479, so the hidden page has no ground to load. No player reaches it.
+- Boards: Tartu the same 7 Majoraadi records with no drive stored; Tallinn a leftover Tapa lap from before practice mode, and the lap clock's leeway nearly used by ordinary laps; Pärnu and Rapla nothing stands out.
 
 Against the 24 Dec 2026 run: phone total at DRIVE 384 -> 320, through the centre 514 -> 473, at the Raadi stage 342 -> 318. Grew by over 10 %:
 - lowest graphics level at the Riia and Turu junction: triangles in a frame (thousands) 313 -> 485

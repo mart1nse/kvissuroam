@@ -124,6 +124,24 @@ def plasticnet(k):
     k.poly('wall', q, 0xd2562f, (0, 1, 0)); k.poly('wall', [[(u, v - 0.012, y) for u, v, y in f] for f in q], 0xc24c28, (0, -1, 0))
 
 
+def waterblock(k):
+    """One of the red and white plastic blocks outside the loop's left bend, filled with water (Martin, 25 Dec 2026, with four pictures:
+    "more like a plastic one and a bit smaller"): 0.86 m long, half a metre high, a ridge at the foot, a lip along the top, a dark
+    slot for the fork, the filling hole's cap. Its colour is the copy's."""
+    prof = [(0.198, 0.0), (0.203, 0.085), (0.176, 0.112), (0.122, 0.415), (0.142, 0.436), (0.142, 0.492), (0.124, 0.512)]
+    ends = [(-0.432, 0.024), (-0.4, 0.0), (0.4, 0.0), (0.432, 0.024)]            # (its corners round from above, so a joint is a dark line)
+    for s in (-1, 1):
+        for (w0, y0), (w1, y1) in zip(prof, prof[1:]):
+            verts = [(u, s * (w - d), y) for u, d in ends for w, y in ((w0, y0), (w1, y1))]
+            k.parts['wall'].append(('smooth', (verts, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(3)], [((-0.5, 0, 0.5)[i], s * (y1 - y0), w0 - w1) for i in range(3)]), A))
+        k.poly('slats', [[(-0.09, s * 0.206, 0.0), (0.09, s * 0.206, 0.0), (0.075, s * 0.206, 0.055), (-0.075, s * 0.206, 0.055)]], 0x35292b, (0, s, 0))
+    w, y = prof[-1]
+    k.poly('wall', [[(a, -(w - d), y), (a, w - d, y), (b, w - e, y), (b, -(w - e), y)] for (a, d), (b, e) in zip(ends, ends[1:])], A, (0, 0, 1))
+    for u, d in (ends[0], ends[-1]): k.poly('wall', [[(u, -(w0 - d), y0), (u, w0 - d, y0), (u, w1 - d, y1), (u, -(w1 - d), y1)] for (w0, y0), (w1, y1) in zip(prof, prof[1:])], A, (u, 0, 0))
+    cap = [(0.27 + 0.05 * math.cos(math.pi * i / 3), 0.05 * math.sin(math.pi * i / 3), 0.529) for i in range(6)]
+    lathe(k, 'wall', 0.27, 0, [(0.05, 0.51), (0.05, 0.529)], 6, A); k.poly('wall', [cap], A, (0, 0, 1))
+
+
 def tyreroll(k):
     """The black drum of old tyres bolted together that ends a wall of blocks."""
     prof = []
@@ -380,6 +398,6 @@ def screen(k):
 
 
 UNITS = [arch, gatearch, startlight, cone, conelow, crowdfence, leanboard, plasticnet, tyreroll, speaker, flood, truss, coach, semitrailer, awning, tiles,
-         recovery, loader, picker, block, tier, marquee, barbox, parasol, screen]
+         recovery, loader, picker, block, tier, marquee, barbox, parasol, screen, waterblock]
 
 if __name__ == '__main__': main(UNITS, 'driftday', 26.0)

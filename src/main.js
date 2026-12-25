@@ -594,10 +594,13 @@ function moversPut() {
   if (model && car) { put(model.group, car.halfWid, car.halfLen); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L); }
   if (!mp) return;
   moverCars.length = 0;
-  const l = mp.remotes(), c = camera.position;
-  for (let i = 0; i < l.length; i++) { const o = l[i]; o.camD = Math.hypot(o.x - c.x, o.z - c.z); if (o.camD < 60) moverCars.push(o); }
+  // (a replay's car, a drag race's two, as well as the players', and the one the camera follows first of all. `remote` knows them all;
+  // `carOf`, asked here from 22 to 25 Dec 2026, knows the players' alone, so a replay's car was laid into the kept picture as if it
+  // stood still: blotches on its paint, torn edges, a doubled number plate. Martin, 25 Dec 2026: "rapla focus replay looking like this")
+  const l = mp.bodies(), c = camera.position, who = watch?.id;
+  for (let i = 0; i < l.length; i++) { const o = l[i], far = Math.hypot(o.x - c.x, o.z - c.z); o.camD = o.id === who ? 0 : far; if (far < 60) moverCars.push(o); }
   if (moverCars.length > 3) moverCars.sort((a, b) => a.camD - b.camD);
-  for (let i = 0; i < moverCars.length && i < 3; i++) put(mp.carOf(moverCars[i].id)?.group, moverCars[i].hw, moverCars[i].hl);
+  for (let i = 0; i < moverCars.length && i < 3; i++) { const o = mp.remote(moverCars[i].id); if (o?.near) put(o.model?.group, moverCars[i].hw, moverCars[i].hl); }
   // (no car that drives throws the corner shade on the road, a far one's stand-in neither: src/corner.js)
   for (let i = 0; small && i < moverCars.length && i < goMats.length; i++) {
     const o = moverCars[i], off = o.a - o.spec.wheelbase / 2, m = goMats[i];
@@ -7004,7 +7007,7 @@ function frame(ts) {
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);
   if (intro) lights.sun.target.position.copy(camLook);
   else lights.sun.target.position.set(tg.x, tg.y, tg.z);
-  carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.remotes() || NO_CARS, parked, camera.position, lights.sunOffset, sunShade(), !isTouch, model?.wheels);
+  carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.bodies() || NO_CARS, parked, camera.position, lights.sunOffset, sunShade(), !isTouch, model?.wheels);
   snapSun(lights.sun);
   lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);
   water.update(elapsed);

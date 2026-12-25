@@ -1121,6 +1121,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   on tarmac with no gravel by it the grass and the litter over its last half metre. Nothing past 95 m or along a kerbed
   street. Lines in the ground's program behind a define: no program, picture or piece more. Screen-space differences
   (`dFdx`) of the blurred read were tried for the side and drew blocks the size of its texels.
+  Hämeenlinna has sharp edges instead (`SHARP_EDGE`; `?sharpedge=0`; Martin, 26 Dec 2026, of Ahvenisto: "some fuzzyness near the road edges"): the tufts take the air
+  photo's colour, and where that is pale old tarmac or concrete beside a track they are a pale mist a metre wide. A new track on such ground wants it too.
   Majoraadi's start is the exception (he, the same day: "make an exceptiont majoraadi start on the gravel to asphalt
   thing ... make this part a bit less severe"): its tarmac is a strip of some 3 m with gravel paths on both sides, so the
   2.4 m read was gravel across all of it and sand covered the whole road; round the stage's points 0 to 35 the spill is

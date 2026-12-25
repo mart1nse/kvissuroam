@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { metreUV } from '../grain.js';
 import { createCones } from '../../race/dragcones.js';
 import DRIFT from './ahvenisto-drift.json';
+import { boxBlocks } from './rxground.js';
 
 export const DRIFT_RUNS = DRIFT.runs;
 const RED = [0.85, 0.45, 0.42], WHITE = [0.93, 0.92, 0.9];
@@ -25,12 +26,12 @@ const GAP = 0.03;
 // the inside zones' numbers in cells, five across and seven down over the 2 m square; the ones left dark
 const DIGIT = { 2: ['111', '001', '111', '100', '111'], 4: ['101', '101', '111', '001', '001'], 7: ['111', '001', '010', '010', '010'], 9: ['111', '101', '111', '001', '111'] };
 
+const piece = (a, b) => ({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.2 });
+// (the barrier has a hole for good where the rallycross comes through it: rxground.js)
+const standing = (k) => !boxBlocks(piece(DRIFT.fence[k], DRIFT.fence[k + 1]));
 export function driftSolids() {
   const q = DRIFT.fence, out = [];
-  for (let k = 0; k + 1 < q.length; k++) {
-    const a = q[k], b = q[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    out.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: l / 2, hz: 0.2 });
-  }
+  for (let k = 0; k + 1 < q.length; k++) if (standing(k)) out.push(piece(q[k], q[k + 1]));
   return out;
 }
 
@@ -83,6 +84,7 @@ export function driftFence(world, material) {
   const quad = (a, b, c, d, k) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); for (let j = 0; j < 4; j++) col.push(k[0], k[1], k[2]); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const down = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
   for (let k = 0; k + 1 < q.length; k++) {
+    if (!standing(k)) continue;
     const l = Math.hypot(q[k + 1][0] - q[k][0], q[k + 1][1] - q[k][1]), tx = (q[k + 1][0] - q[k][0]) / l, tz = (q[k + 1][1] - q[k][1]) / l, c = k % 2 ? WHITE : RED;
     const A = [q[k][0] + tx * GAP, q[k][1] + tz * GAP], B = [q[k + 1][0] - tx * GAP, q[k + 1][1] - tz * GAP], ya = world.heightAt(A[0], A[1]) - 0.02, yb = world.heightAt(B[0], B[1]) - 0.02;
     const at = (p, y, o, h) => [p[0] - tz * o, y + h, p[1] + tx * o];

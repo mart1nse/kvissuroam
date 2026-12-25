@@ -24,7 +24,7 @@ const LAP = J('../src/race/ahvenisto.json'), DRIFT = J('../src/world/hml/ahvenis
 {
   const s = LAP.pts.map((p) => stadiumShare(p[0], p[1])), n = s.length;
   const step = Math.max(...s.map((v, i) => { const a = LAP.pts[i], b = LAP.pts[(i + 1) % n]; return Math.abs(s[(i + 1) % n] - v) / Math.hypot(b[0] - a[0], b[1] - a[1]); }));
-  check('all of the drift layout has it, and the start', DRIFT.mid.every((p) => stadiumShare(p[0], p[1]) === 1) && s[LAP.spawn] === 1 && s[0] === 1);
+  check('all of the drift layout has it, and the start', DRIFT.mid.every((p) => stadiumShare(p[0], p[1]) === 1) && s[0] === 1);
   check('the lap has it in the stadium and nowhere else', s.filter((v) => v === 1).length > 400 && s.filter((v) => v === 0).length > 800 && s.map((v, i) => v !== s[(i + 1) % n] && (v === 1 || s[(i + 1) % n] === 1)).filter(Boolean).length === 2, `${s.filter((v) => v === 1).length} of ${n} points`);
   check('and it fades over 30 m, with no step', step < 0.034, `${(step * 100).toFixed(1)} % a metre at most`);
 }

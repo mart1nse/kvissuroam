@@ -12,7 +12,7 @@
 import { AHVENISTO } from '../../race/circuit.js';
 import { SURFACE } from '../data.js';
 import SHAPE from './ahvenisto-shape.json';
-import RAILS from './ahvenisto-rails.json';
+import RAILS from './rails.js';
 import { GARAGES, TOWER } from './paddock.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, N = P.length, { L, R, y: Y } = SHAPE;

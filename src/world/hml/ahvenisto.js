@@ -23,7 +23,10 @@ import { cutSquares } from '../cutsquares.js';
 import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import POND from './ahvenisto-pond.json';
-import RAILS from './ahvenisto-rails.json';
+import RAILS from './rails.js';
+import { blocks } from './rxground.js';
+import { rallycrossWorld, rallycrossWear, rallycrossHalo, sharedPart } from './rallycross.js';
+import { rallycrossSide } from './rxside.js';
 import BRIDGE from './ahvenisto-bridge.json';
 import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, nearCone } from './drift.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
@@ -169,7 +172,7 @@ function furniture(world) {
     let out = best ? (best[0] - P[s][0]) * n[0] + (best[1] - P[s][1]) * n[1] + back : HW[s] + 3 + back;
     for (let k = 0; k < 12; k++, out += 1) {
       const x = P[s][0] + n[0] * out, z = P[s][1] + n[1] * out;
-      if (world.surfaceAt(x, z) !== SURFACE.PAVED && clearOfLap(x, z, s)) return [x, z];
+      if (world.surfaceAt(x, z) !== SURFACE.PAVED && clearOfLap(x, z, s) && !blocks(x, z, 1.8)) return [x, z];
     }
     return null;
   };
@@ -228,6 +231,7 @@ function kerbBump(runs) {
   return { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1, at };
 }
 
+let side = null;                       // what stands beside the rallycross (rxside.js)
 export function ahvenistoWorld(world) {
   driftTone(world); seenWorld(world);
   // the bridge: life.js draws it but for its top, its railing holds a car where the rails on it stand, its ends lie on the slopes
@@ -261,6 +265,8 @@ export function ahvenistoWorld(world) {
   };
   world.surfaceAt.map = (x, z, y) => mapAt.call(world, x, z, y);
   world.ahvenistoEdge = edge;
+  rallycrossWorld(world);
+  if (LIFE) side = rallycrossSide(world);
   // what stops a car: every rail and wall, a box a piece
   // (none over a deck: a solid box has no height and would stop a car on the road under it; the deck's own railing
   // holds a car up there)
@@ -344,7 +350,8 @@ function fitWings(world) {
   return out;
 }
 
-// the general spawn: on the main straight some 44 m before the line, facing along the lap
+// the general spawn: out of the last hairpin, 580 m before the line, facing along the lap (Martin, 25 Dec 2026: "in order to have
+// a nice run in to the lap"; on the main straight until then)
 export function ahvenistoHome() {
   const i = AHVENISTO.spawn, a = P[i], b = P[(i + 1) % N];
   return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };
@@ -352,7 +359,7 @@ export function ahvenistoHome() {
 
 export function ahvenistoSpots({ lap }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
-  const list = lap ? [{ id: 'ahvenisto', name: 'Ahvenisto', sub: 'Hämeenlinna · on the main straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : [];
+  const list = lap ? [{ id: 'ahvenisto', name: 'Ahvenisto', sub: 'Hämeenlinna · the circuit, a run-up before the line', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : [];
   // the town (plain since 21 Dec 2026): the market square before the town hall (Raatihuoneenkatu 15), the railway
   // station's forecourt
   // and where the town's car people meet (tools/hel/blender/cars_*.py; Martin, 24 Dec 2026)
@@ -410,6 +417,7 @@ function paintFaces(c) {
 }
 
 export function createAhvenisto(scene, world, { shadows = true, phone = false, sound = null } = {}) {
+  const halo = rallycrossHalo(scene, world, AHVENISTO);
   const group = nearby(new THREE.Group());
   group.name = 'ahvenisto';
   scene.add(group);
@@ -468,7 +476,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
           if (jobs.late()) yield;
         }
       }
-      yield* driftPaint(strip, P);
+      // (the drift course's paint where the rallycross goes over it: an age of 2 more, tarmac.js oldPaint)
+      { const o0 = old.length; yield* driftPaint(strip, P); for (let i = o0; i < old.length; i++) if (sharedPart(pos[i * 3], pos[i * 3 + 2])) old[i] += 2; }
       yield* placeMarks(strip, P, NORM, edgeAt);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -992,6 +1001,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       }
       yield;
     }
+    yield* rallycrossWear(group, world, haze);
     // ---- the tunnel's walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
       WALLS = fitWings(world);
@@ -1016,7 +1026,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     // ---- the stadium's buildings and stands (src/world/hml/paddock.js)
     yield* buildPaddock(world, group, { shadows, phone });
     // ---- the race weekend: the paddock's tents and vans, flags, boulders, swans (src/world/hml/life.js)
-    if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows });
+    if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows, side });
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
     if (LEAVES) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)
@@ -1035,10 +1045,14 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     // (the drift layout's cone: knocked by any car near; up again as a car is put on the line)
     cones(car, dt, others) { if (cone) cone.update(car, dt, car && nearCone(car) ? others() : null); },
     resetCones() { cone?.reset(); },
-    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null }),
+    tick(car, dt, sound, own) { side?.tick(car, dt, sound, own); },          // (its tyres and posts shoved about)
+    mend() { side?.mend(); },
+    halo,                                 // (the rallycross's: src/race/ahvtracks.js says when it shows)
+    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null, side: side?.info() }),
     update(car) {
       if (car && (life || leaves)) { const now = performance.now(); lifeTick(now); leafTick(car, now); }
       if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) line.update(car);
+      if (car && done && Math.abs(car.x) < 700 && Math.abs(car.z) < 700) halo.update(car.x, car.z);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 900) return;
       if (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((q) => world.ready(q[0], q[1]))) return;
       built = true;

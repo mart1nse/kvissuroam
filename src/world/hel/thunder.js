@@ -19,6 +19,8 @@ import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
 import { FACE } from './thunderads.js';
 import { thunderGround } from './thunderground.js';
+import { thunderWear } from './thundermarks.js';
+import { createThunderLitter } from './thunderlitter.js';
 import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
@@ -207,7 +209,7 @@ function outOf(W, slab, half) {
   return Math.max(0, most - 0.018);
 }
 
-export function createThunder(scene, world, { shadows = true, phone = false } = {}) {
+export function createThunder(scene, world, { shadows = true, phone = false, sun = null, clunk = null } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'helsinki thunder';
   scene.add(group);
@@ -226,7 +228,8 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     const { i } = find(x, z);
     return i < 0 ? world.heightAt(x, z) : HEIGHTS[i % N];                  // (never without a height)
   };
-  let built = false, done = false;
+  let built = false, done = false, wear = null;
+  const loose = createThunderLitter({ world, phone, sun, clunk });
   const adBoards = [];                                                       // (the Anderson's boards as they stand: thunderads.js)
   const worn = /[?&]pline=0/.test(location.search) ? null : createThunderLine(group, world);
   function* build() {
@@ -255,12 +258,12 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     for (const t of tyreRows()) { laid(t.model, t.x, t.z, t.yaw, 1.2 * t.k, undefined, [t.k, 1, 1]); laid('tyresfar', t.x, t.z, t.yaw, 1.2 * t.k, undefined, [t.k, 1, 1]); if (jobs.late()) yield; }
     for (const f of behind()) { laid(f.model, f.x, f.z, f.yaw, 1.2 * f.k, undefined, [f.k, 1, 1]); if (jobs.late()) yield; }
     // (a board on the wall lies on the slab nearest its place, one a slab; one on the fence behind follows the wall's way)
-    const taken = new Set();
+    const taken = new Set(), boarded = [];
     for (const [model, side, st] of BOARDS) {
       if (jobs.late()) yield;
       if (model[0] !== 'w') { const [x, z, ax, az] = edgeAt(side, st, wallOut(side, st)); laid(model, x, z, facing(ax, az), 1.2, undefined, 1, 0); continue; }
       const best = slabAt(W, side, st, taken);
-      if (best) { taken.add(best); const out = outOf(W, best, HALF[model] || 1.2); laid(model, best.x - Math.sin(best.yaw) * out, best.z - Math.cos(best.yaw) * out, best.yaw, 1.2 * best.k, undefined, [Math.min(1, best.k), 1, 1], 0); }
+      if (best) { taken.add(best); boarded.push([best, HALF[model] || 1.2]); const out = outOf(W, best, HALF[model] || 1.2); laid(model, best.x - Math.sin(best.yaw) * out, best.z - Math.cos(best.yaw) * out, best.yaw, 1.2 * best.k, undefined, [Math.min(1, best.k), 1, 1], 0); }
     }
     for (const q of THINGS) { const [m, x, z, yaw] = placed(q); put(m, x, h(x, z) - 0.03, z, yaw); if (jobs.late()) yield; }
     yield;
@@ -361,12 +364,21 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     const lines = paint.mesh();
     lines.name = 'thunder paint'; lines.userData.within = 200;
     group.add(lines);
+    yield;
+    // ---- the wear: iron in the road, leaves, what cars left on the wall, old markings (a slab with a board on it, or beside a long one, has none)
+    const hidden = new Set();
+    for (const [s, half] of boarded) { const i = W.indexOf(s), n = Math.max(0, Math.ceil((half - 1.2) / 2.4)); for (let j = i - n; j <= i + n; j++) hidden.add(j); }
+    wear = yield* thunderWear({ group, h, boards: hidden, phone });
+    // (and what lies loose, which a car's wind and wheels stir)
+    yield* loose.build(group, h, wear?.bits ?? []);
     land = null;
     done = true;
   }
   return {
     group, adBoards,
-    info: () => ({ built, done, pieces: group.children.length, line: worn?.info(), boards: adBoards.length }),
+    info: () => ({ built, done, pieces: group.children.length, line: worn?.info(), boards: adBoards.length, marks: wear?.marks ?? 0, bits: wear?.bits.length ?? 0, loose: loose.info() }), loose,
+    // once a frame: round whom, our own car or null, the time, the other cars (what lies loose, and the iron under our wheels)
+    drive(at, car, dt, others) { if (done && at && gap(at.x, at.z) < 200) loose.update(at, car, dt, others); },
     update(car) {
       if (!car || gap(car.x, car.z) > NEAR) return;
       worn?.update(car);

@@ -33,6 +33,7 @@ check(judge({ shared: dead(20, 60000), older: false, now }).died === null, 'and 
 check(judge({ gone: { s: 30 }, now }).rec.n === 1, 'the graphics card taken away 30 s in counts');
 check(judge({ gone: { s: 30, away: true }, now }).died === null, 'taken away in the background does not');
 check(judge({ gone: { s: 300 }, now }).died === null, 'nor after minutes');
+check(judge({ gone: { s: 8 }, kept: { n: 1, need: 5 }, now }).rec.n === 2, 'any other phone by its lost graphics alone: the second time two steps');
 const up = lifted(two.rec);
 check(up.n === 1 && up.back, 'held for its minutes: a step up again');
 const again = judge({ own: dead(30), kept: up, now }).rec;

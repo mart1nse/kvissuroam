@@ -18,7 +18,7 @@
 // ?glreload=0 turns the reload off (the old black picture, for comparison).
 const RESUME = 'kvissuroam.resume';
 const TRIES = 'kvissuroam.glReloads';
-const GONE = 'kvissuroam.glGone';
+const GONE = 'kvissuroam.glGone', AGAIN = 'kvissuroam.glAgain';
 const off = new URLSearchParams(location.search).get('glreload') === '0';
 
 let lost = null;                 // what was lost first: 'webgl' | '2d'
@@ -99,4 +99,29 @@ export const gfxLoss = {
     } catch { return null; }
   })(),
   get lost() { return lost; },
+  // 3D graphics refused to this page (a phone's browser does that after it had to end its graphics process twice: 25 Dec 2026, Martin's Android phone
+  // opening Riga). What the last page was at when it lost them, in small print for a player to send on: '' if it lost none
+  lastStop() {
+    const g = this.gone, c = g?.clue;
+    if (!g) return '';
+    try { sessionStorage.setItem(GONE, JSON.stringify(g)); } catch { /* (TRY AGAIN tells it once more) */ }
+    return `The last page lost its graphics ${g.away ? 'in the background' : 'on screen'} ${g.s} s after it opened${c ? ` (${[c.at === 'load' || c.at === 'garage' ? `loading ${c.bar || '?'}` : c.at === 'bar' ? 'DRIVE pressed' : `${c.at} s into the drive`,
+      c.city, c.p && `${c.p} programs`, c.making && `making ${c.making}`, c.w && `building ${c.w}`, c.level != null && `level ${c.level + 1}`, c.e && `lighter start ${c.e}`].filter(Boolean).join(', ')})` : ''}.`;
+  },
+  // the page looks every 8 s whether it may have them again, and then opens by itself: twice in ten minutes at most
+  whenBack(go = () => location.reload(), every = 8000) {
+    let tries = [];
+    try { tries = JSON.parse(sessionStorage.getItem(AGAIN) || '[]').filter((t) => Date.now() - t < 600e3); } catch { /* none kept */ }
+    if (tries.length >= 2) return;
+    const id = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      let gl = null;
+      try { gl = getContext.call(document.createElement('canvas'), 'webgl2'); } catch { /* still refused */ }
+      if (!gl) return;
+      clearInterval(id);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      try { sessionStorage.setItem(AGAIN, JSON.stringify([...tries, Date.now()])); } catch { return; }
+      go();
+    }, every);
+  },
 };

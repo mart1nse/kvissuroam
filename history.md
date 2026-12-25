@@ -9112,3 +9112,740 @@ Commits merged in the 24 h before the run:
 - f50c065f Tallinn behind fin=1: the TV tower and its garden from Blender (#2347)
 - df06ab4a Tallinn behind fin=1: the seaplane harbour from Blender (#2346)
 
+
+## 2026-12-25 (main 1297bde3, run 01:23 UTC)
+
+5 OVER: 349 of the 354 judged figures that were measured are within budget. The 18 of the Biķernieki drives (Riga, ?riga=1) could not be measured: Riga's map is not on main yet (PR #2479), so its page has no ground to load.
+
+| Check | Figure | Budget | Result |
+|---|---|---|---|
+| Phone canvases at DRIVE | 21 | 230 | OK |
+| Phone graphics card at DRIVE | 93 | 250 | OK |
+| Phone JS heap at DRIVE | 206 | 420 | OK |
+| Phone total at DRIVE | 320 | 820 | OK |
+| Phone peak in the 5 s after DRIVE, garbage included | 341 | 740 | OK |
+| Phone graphics card peak in a map jump | 94 | 280 | OK |
+| Phone graphics card growth after 3 car changes and back to the first car | -1 | 20 | OK |
+| Phone graphics card peak during the car changes | 106 | 250 | OK |
+| New code heavier than the 16 Dec baseline (tools/light-lint.mjs) | 0 | 0 | OK |
+| Phone total after 2 km through the centre | 473 | 870 | OK |
+| Phone graphics card peak through the centre | 166 | 445 | OK |
+| Phone total at the Raadi stage (?raadi=1) | 318 | 560 | OK |
+| Phone graphics card peak at the Raadi stage | 105 | 240 | OK |
+| Phone total along Tallinn's Pirita-Kose lap (?tln=1) | 366 | 630 | OK |
+| Phone graphics card peak along the Pirita-Kose lap | 100 | 200 | OK |
+| Phone total at DRIVE in Tallinn (?city=tallinn) | 312 | 595 | OK |
+| Phone total after 2 km through Tallinn's old town | 480 | 760 | OK |
+| Phone graphics card peak through Tallinn's old town | 172 | 400 | OK |
+| Phone total at DRIVE at Pärnu's Audru circuit (?audru=1&city=parnu) | 240 | 460 | OK |
+| Phone total after hops round the Audru lap and the rallycross | 299 | 550 | OK |
+| Phone graphics card peak round the Audru lap and the rallycross | 130 | 345 | OK |
+| Phone total after 2 km more through Pärnu's centre | 368 | 700 | OK |
+| Phone graphics card peak through Pärnu's centre | 151 | 375 | OK |
+| IPhone after a timed lap of Pirita-Kose (?tln=1): total | 368 | 650 | OK |
+| IPhone on a timed lap of Pirita-Kose: the most on the way, garbage included | 444 | 730 | OK |
+| IPhone after a timed lap of Pärnu's Audru circuit: total | 301 | 630 | OK |
+| IPhone on a timed lap of Audru: the most on the way, garbage included | 343 | 650 | OK |
+| IPhone after a timed lap of Tartu's Toomemägi: total | 458 | 890 | OK |
+| IPhone on a timed lap of Toomemägi: the most on the way, garbage included | 558 | 930 | OK |
+| IPhone through Tartu's centre, out to the ERM and back with H: the most on the way, garbage included | 498 | 750 | OK |
+| IPhone back in the centre with H after the ERM: total | 365 | 630 | OK |
+| IPhone on a 2.3 km jump off the ERM's roof: the most on the way, workers and garbage included | 492 | 700 | OK |
+| IPhone landed from that jump: total, workers included | 357 | 480 | OK |
+| IPhone on that jump: a car worker there in the air (s) | 0 | 3 | OK |
+| Graphics level tests failing (saved level, crash guard) | 0 | 0 | OK |
+| Lowest graphics level at the Riia and Turu junction: pieces drawn in a frame | 330 | 460 | OK |
+| Lowest graphics level at the Riia and Turu junction: triangles in a frame (thousands) | 485 | 760 | OK |
+| Lowest graphics level along the Raadi stage, the heaviest of three views: pieces drawn in a frame | 155 | 150 | OVER |
+| Lowest graphics level along the Raadi stage: triangles in a frame (thousands) | 259 | 440 | OK |
+| Top graphics level (desktop) along the Raadi stage, the heaviest of three views: pieces drawn in a frame | 237 | 800 | OK |
+| Top graphics level along the Raadi stage: triangles in a frame (thousands) | 405 | 3200 | OK |
+| Top graphics level in the Pirita lap's woods (Tallinn), the heaviest of three views: pieces drawn in a frame | 197 | 400 | OK |
+| Top graphics level in the Pirita lap's woods: triangles in a frame (thousands) | 547 | 2100 | OK |
+| Desktop drive through the centre: times the game was busy for over 0.1 s | 0 | 2 | OK |
+| Desktop drive: longest the game was busy without a break (ms) | 30 | 150 | OK |
+| Desktop drive: time in busy stretches over 50 ms (s) | 0 | 1.2 | OK |
+| Desktop drive: gaps between frames over 0.1 s | 0 | 3 | OK |
+| Desktop drive: game code per frame, 95th percentile (ms) | 8.6 | 12 | OK |
+| Desktop drive: page errors | 0 | 0 | OK |
+| Desktop drive: building work queued twice | 0 | 0 | OK |
+| Desktop drive: longest gap between frames (ms), not judged | 84 | not judged |  |
+| Phone drive through the centre: times the game was busy for over 0.1 s | 0 | 2 | OK |
+| Phone drive: longest the game was busy without a break (ms) | 27 | 150 | OK |
+| Phone drive: time in busy stretches over 50 ms (s) | 0 | 1.2 | OK |
+| Phone drive: gaps between frames over 0.1 s | 0 | 3 | OK |
+| Phone drive: game code per frame, 95th percentile (ms) | 7.8 | 10 | OK |
+| Phone drive: page errors | 0 | 0 | OK |
+| Phone drive: building work queued twice | 0 | 0 | OK |
+| Phone drive: longest gap between frames (ms), not judged | 93 | not judged |  |
+| Laptop drive, an office laptop through the centre: times the game was busy for over 33 ms | 2394 | 180 | OVER |
+| Laptop drive: times the game was busy for over 50 ms | 398 | 14 | OVER |
+| Laptop drive: longest the game was busy without a break (ms) | 139 | 140 | OK |
+| Laptop drive: game code per frame, 95th percentile (ms) | 58.5 | 42 | OVER |
+| Laptop drive: gaps between frames over 0.1 s | 18 | 6 | OVER |
+| Laptop drive: page errors | 0 | 0 | OK |
+| Laptop drive: building work queued twice | 0 | 0 | OK |
+| Laptop drive: game code in the middle one of the frames (ms), not judged | 40.1 | not judged |  |
+| Lap drive round the race track: times the game was busy for over 25 ms | 6 | 8 | OK |
+| Lap drive: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Lap drive: longest the game was busy without a break (ms) | 30 | 100 | OK |
+| Lap drive: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Lap drive: house fronts painted on the way (megapixels) | 28.3 | 36 | OK |
+| Lap drive: pictures sent to the graphics card (megapixels) | 20 | 165 | OK |
+| Lap drive: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Lap drive: most megapixels of pictures sent in one frame | 1.05 | 2 | OK |
+| Lap drive: page errors | 0 | 0 | OK |
+| Lap drive: building work queued twice | 0 | 0 | OK |
+| Lap drive: times the game was busy for over 16 ms, not judged | 14 | not judged |  |
+| Lap drive: frames whose game code took over 16.7 ms, not judged | 6 | not judged |  |
+| Lap drive: game code in a frame, the longest (ms), not judged | 25 | not judged |  |
+| Stage drive, a run of the Raadi rally stage: the stage counted the run as finished (runs not finished) | 0 | 0 | OK |
+| Stage drive: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Stage drive: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Stage drive: longest the game was busy without a break (ms) | 21 | 100 | OK |
+| Stage drive: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Stage drive: pictures sent to the graphics card (megapixels) | 7 | 40 | OK |
+| Stage drive: frames that sent over 1.1 megapixels of pictures | 0 | 4 | OK |
+| Stage drive: most megapixels of pictures sent in one frame | 1.05 | 2 | OK |
+| Stage drive: page errors | 0 | 0 | OK |
+| Stage drive: building work queued twice | 0 | 0 | OK |
+| Stage drive: times the game was busy for over 16 ms, not judged | 2 | not judged |  |
+| Stage drive: game code in a frame, the longest (ms), not judged | 13 | not judged |  |
+| Pirita lap drive round Tallinn's race track: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Pirita lap drive: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Pirita lap drive: longest the game was busy without a break (ms) | 24 | 100 | OK |
+| Pirita lap drive: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Pirita lap drive: pictures sent to the graphics card (megapixels) | 35 | 120 | OK |
+| Pirita lap drive: frames that sent over 1.1 megapixels of pictures | 1 | 10 | OK |
+| Pirita lap drive: most megapixels of pictures sent in one frame | 1.38 | 2 | OK |
+| Pirita lap drive: page errors | 0 | 0 | OK |
+| Pirita lap drive: building work queued twice | 0 | 0 | OK |
+| Pirita lap drive: times the game was busy for over 16 ms, not judged | 7 | not judged |  |
+| Pirita lap drive: game code in a frame, the longest (ms), not judged | 27 | not judged |  |
+| Pirita lap drive as a phone: times the game was busy for over 25 ms | 3 | 8 | OK |
+| Pirita lap drive as a phone: times the game was busy for over 33 ms | 2 | 4 | OK |
+| Pirita lap drive as a phone: longest the game was busy without a break (ms) | 35 | 100 | OK |
+| Pirita lap drive as a phone: frames whose game code took over 33 ms | 1 | 2 | OK |
+| Pirita lap drive as a phone: pictures sent to the graphics card (megapixels) | 13 | 165 | OK |
+| Pirita lap drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Pirita lap drive as a phone: most megapixels of pictures sent in one frame | 0.52 | 2 | OK |
+| Pirita lap drive as a phone: page errors | 0 | 0 | OK |
+| Pirita lap drive as a phone: building work queued twice | 0 | 0 | OK |
+| Pirita lap drive as a phone: times the game was busy for over 16 ms, not judged | 7 | not judged |  |
+| Velodrome drive, five laps (Tallinn): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Velodrome drive, five laps (Tallinn): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Velodrome drive, five laps (Tallinn): longest the game was busy without a break (ms) | 9 | 100 | OK |
+| Velodrome drive, five laps (Tallinn): frames whose game code took over 33 ms | 1 | 2 | OK |
+| Velodrome drive, five laps (Tallinn): pictures sent to the graphics card (megapixels) | 0 | 10 | OK |
+| Velodrome drive, five laps (Tallinn): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Velodrome drive, five laps (Tallinn): most megapixels of pictures sent in one frame | 0 | 2 | OK |
+| Velodrome drive, five laps (Tallinn): page errors | 0 | 0 | OK |
+| Velodrome drive, five laps (Tallinn): building work queued twice | 0 | 0 | OK |
+| Velodrome drive, five laps (Tallinn): times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Velodrome drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Velodrome drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Velodrome drive as a phone: longest the game was busy without a break (ms) | 15 | 100 | OK |
+| Velodrome drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Velodrome drive as a phone: pictures sent to the graphics card (megapixels) | 1 | 10 | OK |
+| Velodrome drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Velodrome drive as a phone: most megapixels of pictures sent in one frame | 0.32 | 2 | OK |
+| Velodrome drive as a phone: page errors | 0 | 0 | OK |
+| Velodrome drive as a phone: building work queued twice | 0 | 0 | OK |
+| Velodrome drive as a phone: times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Audru circuit drive, a lap (Pärnu): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Audru circuit drive, a lap (Pärnu): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Audru circuit drive, a lap (Pärnu): longest the game was busy without a break (ms) | 23 | 100 | OK |
+| Audru circuit drive, a lap (Pärnu): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Audru circuit drive, a lap (Pärnu): pictures sent to the graphics card (megapixels) | 18 | 120 | OK |
+| Audru circuit drive, a lap (Pärnu): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Audru circuit drive, a lap (Pärnu): most megapixels of pictures sent in one frame | 1.05 | 2 | OK |
+| Audru circuit drive, a lap (Pärnu): page errors | 0 | 0 | OK |
+| Audru circuit drive, a lap (Pärnu): building work queued twice | 0 | 0 | OK |
+| Audru circuit drive, a lap (Pärnu): times the game was busy for over 16 ms, not judged | 6 | not judged |  |
+| Audru circuit drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Audru circuit drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Audru circuit drive as a phone: longest the game was busy without a break (ms) | 17 | 100 | OK |
+| Audru circuit drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Audru circuit drive as a phone: pictures sent to the graphics card (megapixels) | 6 | 95 | OK |
+| Audru circuit drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Audru circuit drive as a phone: most megapixels of pictures sent in one frame | 0.41 | 2 | OK |
+| Audru circuit drive as a phone: page errors | 0 | 0 | OK |
+| Audru circuit drive as a phone: building work queued twice | 0 | 0 | OK |
+| Audru circuit drive as a phone: times the game was busy for over 16 ms, not judged | 1 | not judged |  |
+| Audru rallycross drive, a lap: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Audru rallycross drive, a lap: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Audru rallycross drive, a lap: longest the game was busy without a break (ms) | 8 | 100 | OK |
+| Audru rallycross drive, a lap: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Audru rallycross drive, a lap: pictures sent to the graphics card (megapixels) | 3 | 45 | OK |
+| Audru rallycross drive, a lap: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Audru rallycross drive, a lap: most megapixels of pictures sent in one frame | 1.05 | 2 | OK |
+| Audru rallycross drive, a lap: page errors | 0 | 0 | OK |
+| Audru rallycross drive, a lap: building work queued twice | 0 | 0 | OK |
+| Audru rallycross drive, a lap: times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Audru rallycross drive as a phone: times the game was busy for over 25 ms | 1 | 8 | OK |
+| Audru rallycross drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Audru rallycross drive as a phone: longest the game was busy without a break (ms) | 27 | 100 | OK |
+| Audru rallycross drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Audru rallycross drive as a phone: pictures sent to the graphics card (megapixels) | 3 | 35 | OK |
+| Audru rallycross drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Audru rallycross drive as a phone: most megapixels of pictures sent in one frame | 0.41 | 2 | OK |
+| Audru rallycross drive as a phone: page errors | 0 | 0 | OK |
+| Audru rallycross drive as a phone: building work queued twice | 0 | 0 | OK |
+| Audru rallycross drive as a phone: times the game was busy for over 16 ms, not judged | 2 | not judged |  |
+| Drag strip drive, there and back (Ülenurme): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Drag strip drive, there and back (Ülenurme): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Drag strip drive, there and back (Ülenurme): longest the game was busy without a break (ms) | 15 | 100 | OK |
+| Drag strip drive, there and back (Ülenurme): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Drag strip drive, there and back (Ülenurme): pictures sent to the graphics card (megapixels) | 7 | 30 | OK |
+| Drag strip drive, there and back (Ülenurme): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Drag strip drive, there and back (Ülenurme): most megapixels of pictures sent in one frame | 1.05 | 2 | OK |
+| Drag strip drive, there and back (Ülenurme): page errors | 0 | 0 | OK |
+| Drag strip drive, there and back (Ülenurme): building work queued twice | 0 | 0 | OK |
+| Drag strip drive, there and back (Ülenurme): times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Drag strip drive as a phone: times the game was busy for over 25 ms | 1 | 8 | OK |
+| Drag strip drive as a phone: times the game was busy for over 33 ms | 1 | 4 | OK |
+| Drag strip drive as a phone: longest the game was busy without a break (ms) | 51 | 100 | OK |
+| Drag strip drive as a phone: frames whose game code took over 33 ms | 1 | 2 | OK |
+| Drag strip drive as a phone: pictures sent to the graphics card (megapixels) | 3 | 20 | OK |
+| Drag strip drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Drag strip drive as a phone: most megapixels of pictures sent in one frame | 0.52 | 2 | OK |
+| Drag strip drive as a phone: page errors | 0 | 0 | OK |
+| Drag strip drive as a phone: building work queued twice | 0 | 0 | OK |
+| Drag strip drive as a phone: times the game was busy for over 16 ms, not judged | 2 | not judged |  |
+| Rapla kart track drive, a lap (Rapla): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Rapla kart track drive, a lap (Rapla): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Rapla kart track drive, a lap (Rapla): longest the game was busy without a break (ms) | 8 | 100 | OK |
+| Rapla kart track drive, a lap (Rapla): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Rapla kart track drive, a lap (Rapla): pictures sent to the graphics card (megapixels) | 0 | 12 | OK |
+| Rapla kart track drive, a lap (Rapla): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Rapla kart track drive, a lap (Rapla): most megapixels of pictures sent in one frame | 0 | 2 | OK |
+| Rapla kart track drive, a lap (Rapla): page errors | 0 | 0 | OK |
+| Rapla kart track drive, a lap (Rapla): building work queued twice | 0 | 0 | OK |
+| Rapla kart track drive, a lap (Rapla): times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Rapla kart track drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Rapla kart track drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Rapla kart track drive as a phone: longest the game was busy without a break (ms) | 12 | 100 | OK |
+| Rapla kart track drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Rapla kart track drive as a phone: pictures sent to the graphics card (megapixels) | 1 | 18 | OK |
+| Rapla kart track drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Rapla kart track drive as a phone: most megapixels of pictures sent in one frame | 0.35 | 2 | OK |
+| Rapla kart track drive as a phone: page errors | 0 | 0 | OK |
+| Rapla kart track drive as a phone: building work queued twice | 0 | 0 | OK |
+| Rapla kart track drive as a phone: times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): longest the game was busy without a break (ms) | 13 | 100 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): pictures sent to the graphics card (megapixels) | 0 | 12 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): most megapixels of pictures sent in one frame | 0 | 2 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): page errors | 0 | 0 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): building work queued twice | 0 | 0 | OK |
+| Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Rapla SUPERMOTO gravel lap drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: longest the game was busy without a break (ms) | 11 | 100 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: pictures sent to the graphics card (megapixels) | 0 | 18 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: most megapixels of pictures sent in one frame | 0.35 | 2 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: page errors | 0 | 0 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: building work queued twice | 0 | 0 | OK |
+| Rapla SUPERMOTO gravel lap drive as a phone: times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): longest the game was busy without a break (ms) | 8 | 100 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): pictures sent to the graphics card (megapixels) | 0 | 12 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): most megapixels of pictures sent in one frame | 0 | 2 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): page errors | 0 | 0 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): building work queued twice | 0 | 0 | OK |
+| Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Ahvenisto circuit drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Ahvenisto circuit drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Ahvenisto circuit drive as a phone: longest the game was busy without a break (ms) | 16 | 100 | OK |
+| Ahvenisto circuit drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Ahvenisto circuit drive as a phone: pictures sent to the graphics card (megapixels) | 4 | 18 | OK |
+| Ahvenisto circuit drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Ahvenisto circuit drive as a phone: most megapixels of pictures sent in one frame | 0.41 | 2 | OK |
+| Ahvenisto circuit drive as a phone: page errors | 0 | 0 | OK |
+| Ahvenisto circuit drive as a phone: building work queued twice | 0 | 0 | OK |
+| Ahvenisto circuit drive as a phone: times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): times the game was busy for over 25 ms | 1 | 8 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): longest the game was busy without a break (ms) | 25 | 100 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): pictures sent to the graphics card (megapixels) | 10 | 12 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): most megapixels of pictures sent in one frame | 1.05 | 2 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): page errors | 0 | 0 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): building work queued twice | 0 | 0 | OK |
+| Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): times the game was busy for over 16 ms, not judged | 3 | not judged |  |
+| Helsinki Thunder circuit drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Helsinki Thunder circuit drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Helsinki Thunder circuit drive as a phone: longest the game was busy without a break (ms) | 22 | 100 | OK |
+| Helsinki Thunder circuit drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Helsinki Thunder circuit drive as a phone: pictures sent to the graphics card (megapixels) | 5 | 18 | OK |
+| Helsinki Thunder circuit drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Helsinki Thunder circuit drive as a phone: most megapixels of pictures sent in one frame | 0.52 | 2 | OK |
+| Helsinki Thunder circuit drive as a phone: page errors | 0 | 0 | OK |
+| Helsinki Thunder circuit drive as a phone: building work queued twice | 0 | 0 | OK |
+| Helsinki Thunder circuit drive as a phone: times the game was busy for over 16 ms, not judged | 2 | not judged |  |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): times the game was busy for over 25 ms | not measured | 8 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): times the game was busy for over 33 ms | not measured | 4 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): longest the game was busy without a break (ms) | not measured | 100 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): frames whose game code took over 33 ms | not measured | 2 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): pictures sent to the graphics card (megapixels) | not measured | 12 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): frames that sent over 1.1 megapixels of pictures | not measured | 10 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): most megapixels of pictures sent in one frame | not measured | 2 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): page errors | not measured | 0 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): building work queued twice | not measured | 0 | not measured |
+| Biķernieki circuit drive, a lap (Riga, ?riga=1): times the game was busy for over 16 ms, not judged | not measured | not judged | not measured |
+| Biķernieki circuit drive as a phone: times the game was busy for over 25 ms | not measured | 8 | not measured |
+| Biķernieki circuit drive as a phone: times the game was busy for over 33 ms | not measured | 4 | not measured |
+| Biķernieki circuit drive as a phone: longest the game was busy without a break (ms) | not measured | 100 | not measured |
+| Biķernieki circuit drive as a phone: frames whose game code took over 33 ms | not measured | 2 | not measured |
+| Biķernieki circuit drive as a phone: pictures sent to the graphics card (megapixels) | not measured | 18 | not measured |
+| Biķernieki circuit drive as a phone: frames that sent over 1.1 megapixels of pictures | not measured | 10 | not measured |
+| Biķernieki circuit drive as a phone: most megapixels of pictures sent in one frame | not measured | 2 | not measured |
+| Biķernieki circuit drive as a phone: page errors | not measured | 0 | not measured |
+| Biķernieki circuit drive as a phone: building work queued twice | not measured | 0 | not measured |
+| Biķernieki circuit drive as a phone: times the game was busy for over 16 ms, not judged | not measured | not judged | not measured |
+| Tapa autocross drive, a lap (on Tallinn's map): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): longest the game was busy without a break (ms) | 10 | 100 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): pictures sent to the graphics card (megapixels) | 0 | 12 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): most megapixels of pictures sent in one frame | 0 | 2 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): page errors | 0 | 0 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): building work queued twice | 0 | 0 | OK |
+| Tapa autocross drive, a lap (on Tallinn's map): times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Tapa autocross drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Tapa autocross drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Tapa autocross drive as a phone: longest the game was busy without a break (ms) | 11 | 100 | OK |
+| Tapa autocross drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Tapa autocross drive as a phone: pictures sent to the graphics card (megapixels) | 1 | 18 | OK |
+| Tapa autocross drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Tapa autocross drive as a phone: most megapixels of pictures sent in one frame | 0.35 | 2 | OK |
+| Tapa autocross drive as a phone: page errors | 0 | 0 | OK |
+| Tapa autocross drive as a phone: building work queued twice | 0 | 0 | OK |
+| Tapa autocross drive as a phone: times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): times the game was busy for over 25 ms | 0 | 8 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): times the game was busy for over 33 ms | 0 | 4 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): longest the game was busy without a break (ms) | 8 | 100 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): frames whose game code took over 33 ms | 0 | 2 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): pictures sent to the graphics card (megapixels) | 0 | 12 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): most megapixels of pictures sent in one frame | 0 | 2 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): page errors | 0 | 0 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): building work queued twice | 0 | 0 | OK |
+| Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Vantaa kart track drive as a phone: times the game was busy for over 25 ms | 0 | 8 | OK |
+| Vantaa kart track drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Vantaa kart track drive as a phone: longest the game was busy without a break (ms) | 15 | 100 | OK |
+| Vantaa kart track drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Vantaa kart track drive as a phone: pictures sent to the graphics card (megapixels) | 0 | 18 | OK |
+| Vantaa kart track drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Vantaa kart track drive as a phone: most megapixels of pictures sent in one frame | 0 | 2 | OK |
+| Vantaa kart track drive as a phone: page errors | 0 | 0 | OK |
+| Vantaa kart track drive as a phone: building work queued twice | 0 | 0 | OK |
+| Vantaa kart track drive as a phone: times the game was busy for over 16 ms, not judged | 0 | not judged |  |
+| Mai and Papiniidu drive as a phone: times the game was busy for over 25 ms | 1 | 8 | OK |
+| Mai and Papiniidu drive as a phone: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Mai and Papiniidu drive as a phone: longest the game was busy without a break (ms) | 29 | 100 | OK |
+| Mai and Papiniidu drive as a phone: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Mai and Papiniidu drive as a phone: pictures sent to the graphics card (megapixels) | 3 | 12 | OK |
+| Mai and Papiniidu drive as a phone: frames that sent over 1.1 megapixels of pictures | 0 | 10 | OK |
+| Mai and Papiniidu drive as a phone: most megapixels of pictures sent in one frame | 0.41 | 2 | OK |
+| Mai and Papiniidu drive as a phone: page errors | 0 | 0 | OK |
+| Mai and Papiniidu drive as a phone: building work queued twice | 0 | 0 | OK |
+| Mai and Papiniidu drive as a phone: times the game was busy for over 16 ms, not judged | 3 | not judged |  |
+| Pirita-Kose hotlap, two timed laps: building jobs queued on the second lap | 0 | 2 | OK |
+| Pirita-Kose hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged | 30.97 | not judged |  |
+| Pirita-Kose hotlap: the map's ground tiles loaded again on the second lap, not judged | 47 | not judged |  |
+| Pirita-Kose hotlap: pieces added to the scene on the second lap | 0 | 30 | OK |
+| Pirita-Kose hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view | 0 | 2000 | OK |
+| Pirita-Kose hotlap: the timed lap running on the second lap (share), not judged | 0 | not judged |  |
+| Pirita-Kose hotlap: on the graphics card after two laps (MB, a desktop), not judged | 296 | not judged |  |
+| Velodrome hotlap, two timed laps: building jobs queued on the second lap | 1 | 2 | OK |
+| Velodrome hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged | 0 | not judged |  |
+| Velodrome hotlap: the map's ground tiles loaded again on the second lap, not judged | 0 | not judged |  |
+| Velodrome hotlap: pieces added to the scene on the second lap | 0 | 30 | OK |
+| Velodrome hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view | 512 | 2000 | OK |
+| Velodrome hotlap: the timed lap running on the second lap (share), not judged | 1 | not judged |  |
+| Velodrome hotlap: on the graphics card after two laps (MB, a desktop), not judged | 245 | not judged |  |
+| Pirita-Kose (a phone) hotlap, two timed laps: building jobs queued on the second lap | 0 | 2 | OK |
+| Pirita-Kose (a phone) hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged | 13.61 | not judged |  |
+| Pirita-Kose (a phone) hotlap: the map's ground tiles loaded again on the second lap, not judged | 40 | not judged |  |
+| Pirita-Kose (a phone) hotlap: pieces added to the scene on the second lap | 5 | 30 | OK |
+| Pirita-Kose (a phone) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view | 0 | 2000 | OK |
+| Pirita-Kose (a phone) hotlap: the timed lap running on the second lap (share), not judged | 0 | not judged |  |
+| Pirita-Kose (a phone) hotlap: on the graphics card after two laps (MB), not judged | 118 | not judged |  |
+| Pirita-Kose (a phone) hotlap: page memory (scripts) after two laps (MB), not judged | 364 | not judged |  |
+| Audru circuit (Pärnu) hotlap, two timed laps: building jobs queued on the second lap | 0 | 2 | OK |
+| Audru circuit (Pärnu) hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping) | 0 | 10 | OK |
+| Audru circuit (Pärnu) hotlap: the map's ground tiles loaded again on the second lap, not judged | 0 | not judged |  |
+| Audru circuit (Pärnu) hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap | 211 | 290 | OK |
+| Audru circuit (Pärnu) hotlap: pieces added to the scene on the second lap | 1 | 30 | OK |
+| Audru circuit (Pärnu) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view | 181 | 2000 | OK |
+| Audru circuit (Pärnu) hotlap: the timed lap running on the second lap (share), not judged | 1 | not judged |  |
+| Audru circuit (Pärnu) hotlap: on the graphics card after two laps (MB, a desktop), not judged | 395 | not judged |  |
+| Audru rallycross (Pärnu) hotlap, two timed laps: building jobs queued on the second lap | 0 | 2 | OK |
+| Audru rallycross (Pärnu) hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping) | 0 | 10 | OK |
+| Audru rallycross (Pärnu) hotlap: the map's ground tiles loaded again on the second lap, not judged | 0 | not judged |  |
+| Audru rallycross (Pärnu) hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap | 67 | 290 | OK |
+| Audru rallycross (Pärnu) hotlap: pieces added to the scene on the second lap | 3 | 30 | OK |
+| Audru rallycross (Pärnu) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view | 0 | 2000 | OK |
+| Audru rallycross (Pärnu) hotlap: the timed lap running on the second lap (share), not judged | 1 | not judged |  |
+| Audru rallycross (Pärnu) hotlap: on the graphics card after two laps (MB, a desktop), not judged | 310 | not judged |  |
+| Rapla kart track (Rapla) hotlap, two timed laps: building jobs queued on the second lap | 0 | 2 | OK |
+| Rapla kart track (Rapla) hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping) | 0 | 10 | OK |
+| Rapla kart track (Rapla) hotlap: the map's ground tiles loaded again on the second lap, not judged | 0 | not judged |  |
+| Rapla kart track (Rapla) hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap | 2 | 290 | OK |
+| Rapla kart track (Rapla) hotlap: pieces added to the scene on the second lap | 0 | 30 | OK |
+| Rapla kart track (Rapla) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view | 0 | 2000 | OK |
+| Rapla kart track (Rapla) hotlap: the timed lap running on the second lap (share), not judged | 1 | not judged |  |
+| Rapla kart track (Rapla) hotlap: on the graphics card after two laps (MB, a desktop), not judged | 271 | not judged |  |
+| Tallinn map spots, a jump to three and 20 s on: most megapixels of pictures sent inside one drawing after GETTING READY | 0.07 | 0.6 | OK |
+| Tallinn map spots: most model sent inside one drawing after GETTING READY (MB) | 0.9 | 6 | OK |
+| Tallinn map spots: shader programs first used inside a drawing after GETTING READY, the three together | 0 | 8 | OK |
+| Tallinn map spots: page errors | 0 | 0 | OK |
+| Tallinn map spots: frames whose game code took over 25 ms after GETTING READY, not judged | 5 | not judged |  |
+| Tallinn map spots: the longest frame under GETTING READY (ms), not judged | 98 | not judged |  |
+| Tallinn map spots: the longest GETTING READY after a jump (s), not judged | 10.3 | not judged |  |
+| The big map dragged (Tallinn, phone, processor x4): the map's own work per frame (ms) | 22.5 | 45 | OK |
+| The big map dragged: the longest frame (ms) | 167 | 350 | OK |
+| The big map dragged: page errors | 0 | 0 | OK |
+| The big map dragged: frames a second, not judged | 19.1 | not judged |  |
+| The big map dragged: a tile painted (ms), not judged | 17.6 | not judged |  |
+| Rapla kart track, a lap with the drawing on: shader programs linked inside a drawing | 0 | 0 | OK |
+| Rapla kart track, a lap with the drawing on: megapixels of pictures sent inside a drawing | 0 | 0 | OK |
+| Rapla kart track, a lap with the drawing on: page errors | 0 | 0 | OK |
+| Rapla kart track, a lap with the drawing on: models sent inside drawings (MB), not judged | 1.8 | not judged |  |
+| Rapla kart track, a lap with the drawing on: the most of them in one frame (KB), not judged | 948 | not judged |  |
+| A lap of Rapla's kart track, the page's biggest function that runs often ((no name)): KB of bytecode | 54.5 | 58 | OK |
+| A lap of Rapla's kart track, the most times one function was thrown out of compiled code (boxPart) | 7 | 40 | OK |
+| Every car arriving as another player's (Hämeenlinna as a phone and a computer, Tallinn as a phone): shader programs made after the start | 0 | 0 | OK |
+| A lap of Rapla's kart track for the fast code: page errors | 0 | 0 | OK |
+| 60 players online: times the online code kept the page busy for over 5 ms in 40 s | 7 | 10 | OK |
+| 60 players online: the online code's most in one stretch (ms) | 6.9 | 12 | OK |
+| 60 players online: page errors | 0 | 0 | OK |
+| 60 players online: the online code per frame (ms), not judged | 0.89 | not judged |  |
+| 60 players online: times the game was busy for over 25 ms, not judged | 0 | not judged |  |
+| A race of 30, 60 online: times the online code kept the page busy for over 5 ms in 30 s | 4 | 10 | OK |
+| A race of 30: the online code's most in one stretch (ms) | 6.9 | 12 | OK |
+| A race of 30: page errors | 0 | 0 | OK |
+| New kinds of car, 60 online: frames that sent over 3 MB of model to the graphics card | 0 | 1 | OK |
+| New kinds of car: page errors | 0 | 0 | OK |
+| New kinds of car: most model in one frame (MB), not judged | 2.04 | not judged |  |
+| New kinds of car: most pictures in one frame (megapixels), not judged | 1.43 | not judged |  |
+| 30 cars arriving at Rapla: shader programs made meanwhile | 0 | 0 | OK |
+| 30 cars arriving at Rapla: frames that sent over 3 MB of model to the graphics card | 0 | 0 | OK |
+| 30 cars arriving at Rapla: times the online code kept the page busy for over 5 ms in 50 s | 22 | 35 | OK |
+| 30 cars arriving at Rapla: the online code's most in one stretch (ms) | 9.2 | 15 | OK |
+| 30 cars arriving at Rapla: drivers missing | 0 | 0 | OK |
+| 30 cars arriving at Rapla: page errors | 0 | 0 | OK |
+| 30 cars arriving at Rapla: times the game was busy for over 25 ms, not judged | 30 | not judged |  |
+| Phone, shaders built the iPhone way: programs first used inside the drawing of a frame after DRIVE | 3 | 5 | OK |
+| Phone, shaders built the iPhone way: most such programs in one frame | 2 | 2 | OK |
+| Phone, shaders built the iPhone way: page errors | 0 | 0 | OK |
+| A new phone's first minutes on AUTO: shadow settings switched while driving | 0 | 0 | OK |
+| A new phone's first minutes: shader programs first used inside a drawing while driving | 0 | 8 | OK |
+| A new phone's first minutes: most megapixels of pictures sent inside one drawing | 0.02 | 0.6 | OK |
+| A new phone's first minutes: the biggest picture sent (megapixels) | 1.05 | 1.1 | OK |
+| A new phone's first minutes: new shader programs while driving, not judged | 0 | not judged |  |
+| A new phone's first minutes: frames of 29 ms and more while driving (each new program waits 40 ms), not judged | 27 | not judged |  |
+| A new phone's first minutes: page errors | 0 | 0 | OK |
+| A car change at the velodrome, as a phone: shader programs first used inside a drawing while driving | 0 | 2 | OK |
+| A car change at the velodrome: megapixels of pictures sent inside drawings from the change on | 1.05 | 2 | OK |
+| A car change at the velodrome: frames of 29 ms and more after DRIVE, not judged | 2 | not judged |  |
+| A car change at the velodrome: page errors | 0 | 0 | OK |
+| The machine: processor cores taken by other work during the check, on average (over 0.5: run it again alone), not judged | 0.02 | not judged |  |
+
+Against the 24 Dec 2026 run: phone total at DRIVE 384 -> 320, through the centre 514 -> 473, at the Raadi stage 342 -> 318. Grew by over 10 %:
+- lowest graphics level at the Riia and Turu junction: triangles in a frame (thousands) 313 -> 485
+- lowest graphics level along the Raadi stage: triangles in a frame (thousands) 206 -> 259
+- top graphics level in the Pirita lap's woods (Tallinn), the heaviest of three views: pieces drawn in a frame 169 -> 197
+- lap drive round the race track: times the game was busy for over 25 ms 2 -> 6
+- lap drive: frames whose game code took over 16.7 ms, not judged 2 -> 6
+- lap drive: game code in a frame, the longest (ms), not judged 20 -> 25
+- stage drive: longest the game was busy without a break (ms) 13 -> 21
+- stage drive: times the game was busy for over 16 ms, not judged 0 -> 2
+- Pirita lap drive: frames that sent over 1.1 megapixels of pictures 0 -> 1
+- Pirita lap drive as a phone: times the game was busy for over 25 ms 2 -> 3
+- Pirita lap drive as a phone: frames whose game code took over 33 ms 0 -> 1
+- Pirita lap drive as a phone: times the game was busy for over 16 ms, not judged 4 -> 7
+- velodrome drive, five laps (Tallinn): frames whose game code took over 33 ms 0 -> 1
+- velodrome drive as a phone: longest the game was busy without a break (ms) 10 -> 15
+- Audru rallycross drive as a phone: times the game was busy for over 25 ms 0 -> 1
+- Audru rallycross drive as a phone: longest the game was busy without a break (ms) 13 -> 27
+- Audru rallycross drive as a phone: times the game was busy for over 16 ms, not judged 0 -> 2
+- drag strip drive as a phone: times the game was busy for over 25 ms 0 -> 1
+- drag strip drive as a phone: times the game was busy for over 33 ms 0 -> 1
+- drag strip drive as a phone: longest the game was busy without a break (ms) 19 -> 51
+- drag strip drive as a phone: frames whose game code took over 33 ms 0 -> 1
+- drag strip drive as a phone: times the game was busy for over 16 ms, not judged 1 -> 2
+- Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): longest the game was busy without a break (ms) 10 -> 13
+- Ahvenisto circuit drive as a phone: longest the game was busy without a break (ms) 14 -> 16
+- Ahvenisto circuit drive as a phone: pictures sent to the graphics card (megapixels) 2 -> 4
+- Mai and Papiniidu drive as a phone: times the game was busy for over 25 ms 0 -> 1
+- Mai and Papiniidu drive as a phone: longest the game was busy without a break (ms) 21 -> 29
+- Mai and Papiniidu drive as a phone: times the game was busy for over 16 ms, not judged 1 -> 3
+- Tallinn map spots: frames whose game code took over 25 ms after GETTING READY, not judged 3 -> 5
+- Tallinn map spots: the longest frame under GETTING READY (ms), not judged 85 -> 98
+- Tallinn map spots: the longest GETTING READY after a jump (s), not judged 8.6 -> 10.3
+- the big map dragged (Tallinn, phone, processor x4): the map's own work per frame (ms) 18.5 -> 22.5
+- the big map dragged: the longest frame (ms) 150 -> 167
+- 60 players online: times the online code kept the page busy for over 5 ms in 40 s 2 -> 7
+- 60 players online: the online code's most in one stretch (ms) 5.5 -> 6.9
+- a race of 30, 60 online: times the online code kept the page busy for over 5 ms in 30 s 3 -> 4
+- 30 cars arriving at Rapla: times the online code kept the page busy for over 5 ms in 50 s 15 -> 22
+- 30 cars arriving at Rapla: times the game was busy for over 25 ms, not judged 15 -> 30
+- a new phone's first minutes: frames of 29 ms and more while driving (each new program waits 40 ms), not judged 6 -> 27
+- a car change at the velodrome: frames of 29 ms and more after DRIVE, not judged 1 -> 2
+
+New figures since then:
+- iPhone on a 2.3 km jump off the ERM's roof: the most on the way, workers and garbage included: 492 (budget 700)
+- iPhone landed from that jump: total, workers included: 357 (budget 480)
+- iPhone on that jump: a car worker there in the air (s): 0 (budget 3)
+- laptop drive, an office laptop through the centre: times the game was busy for over 33 ms: 2394 (budget 180)
+- laptop drive: times the game was busy for over 50 ms: 398 (budget 14)
+- laptop drive: longest the game was busy without a break (ms): 139 (budget 140)
+- laptop drive: game code per frame, 95th percentile (ms): 58.5 (budget 42)
+- laptop drive: gaps between frames over 0.1 s: 18 (budget 6)
+- laptop drive: page errors: 0 (budget 0)
+- laptop drive: building work queued twice: 0 (budget 0)
+- laptop drive: game code in the middle one of the frames (ms), not judged: 40.1 (budget not judged)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): times the game was busy for over 25 ms: 1 (budget 8)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): times the game was busy for over 33 ms: 0 (budget 4)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): longest the game was busy without a break (ms): 25 (budget 100)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): frames whose game code took over 33 ms: 0 (budget 2)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): pictures sent to the graphics card (megapixels): 10 (budget 12)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): frames that sent over 1.1 megapixels of pictures: 0 (budget 10)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): most megapixels of pictures sent in one frame: 1.05 (budget 2)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): page errors: 0 (budget 0)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): building work queued twice: 0 (budget 0)
+- Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1): times the game was busy for over 16 ms, not judged: 3 (budget not judged)
+- Helsinki Thunder circuit drive as a phone: times the game was busy for over 25 ms: 0 (budget 8)
+- Helsinki Thunder circuit drive as a phone: times the game was busy for over 33 ms: 0 (budget 4)
+- Helsinki Thunder circuit drive as a phone: longest the game was busy without a break (ms): 22 (budget 100)
+- Helsinki Thunder circuit drive as a phone: frames whose game code took over 33 ms: 0 (budget 2)
+- Helsinki Thunder circuit drive as a phone: pictures sent to the graphics card (megapixels): 5 (budget 18)
+- Helsinki Thunder circuit drive as a phone: frames that sent over 1.1 megapixels of pictures: 0 (budget 10)
+- Helsinki Thunder circuit drive as a phone: most megapixels of pictures sent in one frame: 0.52 (budget 2)
+- Helsinki Thunder circuit drive as a phone: page errors: 0 (budget 0)
+- Helsinki Thunder circuit drive as a phone: building work queued twice: 0 (budget 0)
+- Helsinki Thunder circuit drive as a phone: times the game was busy for over 16 ms, not judged: 2 (budget not judged)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): times the game was busy for over 25 ms: null (budget 8)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): times the game was busy for over 33 ms: null (budget 4)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): longest the game was busy without a break (ms): null (budget 100)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): frames whose game code took over 33 ms: null (budget 2)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): pictures sent to the graphics card (megapixels): null (budget 12)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): frames that sent over 1.1 megapixels of pictures: null (budget 10)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): most megapixels of pictures sent in one frame: null (budget 2)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): page errors: null (budget 0)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): building work queued twice: null (budget 0)
+- Biķernieki circuit drive, a lap (Riga, ?riga=1): times the game was busy for over 16 ms, not judged: null (budget not judged)
+- Biķernieki circuit drive as a phone: times the game was busy for over 25 ms: null (budget 8)
+- Biķernieki circuit drive as a phone: times the game was busy for over 33 ms: null (budget 4)
+- Biķernieki circuit drive as a phone: longest the game was busy without a break (ms): null (budget 100)
+- Biķernieki circuit drive as a phone: frames whose game code took over 33 ms: null (budget 2)
+- Biķernieki circuit drive as a phone: pictures sent to the graphics card (megapixels): null (budget 18)
+- Biķernieki circuit drive as a phone: frames that sent over 1.1 megapixels of pictures: null (budget 10)
+- Biķernieki circuit drive as a phone: most megapixels of pictures sent in one frame: null (budget 2)
+- Biķernieki circuit drive as a phone: page errors: null (budget 0)
+- Biķernieki circuit drive as a phone: building work queued twice: null (budget 0)
+- Biķernieki circuit drive as a phone: times the game was busy for over 16 ms, not judged: null (budget not judged)
+- Tapa autocross drive, a lap (on Tallinn's map): times the game was busy for over 25 ms: 0 (budget 8)
+- Tapa autocross drive, a lap (on Tallinn's map): times the game was busy for over 33 ms: 0 (budget 4)
+- Tapa autocross drive, a lap (on Tallinn's map): longest the game was busy without a break (ms): 10 (budget 100)
+- Tapa autocross drive, a lap (on Tallinn's map): frames whose game code took over 33 ms: 0 (budget 2)
+- Tapa autocross drive, a lap (on Tallinn's map): pictures sent to the graphics card (megapixels): 0 (budget 12)
+- Tapa autocross drive, a lap (on Tallinn's map): frames that sent over 1.1 megapixels of pictures: 0 (budget 10)
+- Tapa autocross drive, a lap (on Tallinn's map): most megapixels of pictures sent in one frame: 0 (budget 2)
+- Tapa autocross drive, a lap (on Tallinn's map): page errors: 0 (budget 0)
+- Tapa autocross drive, a lap (on Tallinn's map): building work queued twice: 0 (budget 0)
+- Tapa autocross drive, a lap (on Tallinn's map): times the game was busy for over 16 ms, not judged: 0 (budget not judged)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): times the game was busy for over 25 ms: 0 (budget 8)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): times the game was busy for over 33 ms: 0 (budget 4)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): longest the game was busy without a break (ms): 8 (budget 100)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): frames whose game code took over 33 ms: 0 (budget 2)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): pictures sent to the graphics card (megapixels): 0 (budget 12)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): frames that sent over 1.1 megapixels of pictures: 0 (budget 10)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): most megapixels of pictures sent in one frame: 0 (budget 2)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): page errors: 0 (budget 0)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): building work queued twice: 0 (budget 0)
+- Vantaa kart track drive, a lap (on Helsinki's map, ?fin=1): times the game was busy for over 16 ms, not judged: 0 (budget not judged)
+- Vantaa kart track drive as a phone: times the game was busy for over 25 ms: 0 (budget 8)
+- Vantaa kart track drive as a phone: times the game was busy for over 33 ms: 0 (budget 4)
+- Vantaa kart track drive as a phone: longest the game was busy without a break (ms): 15 (budget 100)
+- Vantaa kart track drive as a phone: frames whose game code took over 33 ms: 0 (budget 2)
+- Vantaa kart track drive as a phone: pictures sent to the graphics card (megapixels): 0 (budget 18)
+- Vantaa kart track drive as a phone: frames that sent over 1.1 megapixels of pictures: 0 (budget 10)
+- Vantaa kart track drive as a phone: most megapixels of pictures sent in one frame: 0 (budget 2)
+- Vantaa kart track drive as a phone: page errors: 0 (budget 0)
+- Vantaa kart track drive as a phone: building work queued twice: 0 (budget 0)
+- Vantaa kart track drive as a phone: times the game was busy for over 16 ms, not judged: 0 (budget not judged)
+- a lap of Rapla's kart track, the most times one function was thrown out of compiled code (boxPart): 7 (budget 40)
+
+Boards:
+- BOARDS (Tartu): 36 records (29 drives judged against their car), 13105 laps' split times compared. 7 worth a look:
+- raadi audi200 1:46.74 SCHUMACHER: on the board with no drive stored
+- raadi bz4x 1:48.02 063CCC: on the board with no drive stored
+- raadi crv 1:51.25 SCHUMACHER: on the board with no drive stored
+- raadi enyaq 1:46.90 063CCC: on the board with no drive stored
+- raadi mazda6 1:52.52 SCHUMACHER: on the board with no drive stored
+- raadi passat 1:52.67 SCHUMACHER: on the board with no drive stored
+- raadi rav4 1:50.29 SCHUMACHER: on the board with no drive stored
+- BOARDS (Tallinn): 37 records (37 drives judged against their car), 6949 laps' split times compared. Terrace board: 20 names, best 0:05.55 SynthLagoon (rocket). 2 worth a look:
+- rx impreza 1:11.88 Johnson: THE LAP DOES NOT HOLD by the rallycross's rules (not from the line)
+- BOARDS (Pärnu): 36 records (36 drives judged against their car), 3866 laps' split times compared. Nothing stands out.
+- BOARDS (Rapla): 36 records (36 drives judged against their car), 2978 laps' split times compared. Nothing stands out.
+
+Commits merged in the 24 h before the run:
+- 1297bde3 Bridges in the new cities: streets run smoothly on and off, nothing of a bridge's top on the road below (#2478)
+- ce6b4727 A city's water and far ground behind the haze are not asked after each frame (#2477)
+- 88323c0d The tarmac's shine without its largest dark spots (#2476)
+- 0bc945f9 Merge pull request #2475 from mart1nse/claude/project-thread-e6pv1i
+- 9a05a2d7 The SKY button clear of the race votes and the lap timer on phones; a map square's strips stamped in a third of the time
+- a7c029ff Merge pull request #2474 from mart1nse/claude/project-thread-e6pv1i
+- e8be3b13 Merge remote-tracking branch 'origin/main' into claude/project-thread-e6pv1i
+- eadab9b2 The new look's far trees: one piece a map square whatever their kinds
+- 10f09163 The tarmac's shine lies on its stones (#2473)
+- f489a4ce Merge pull request #2472 from mart1nse/claude/project-thread-e6pv1i
+- b683ea4a Ahvenisto's sky after Martin's sliders: pale scraps for the dark ones, less green on the ground, no lens clouds anywhere
+- 7c7b9a00 Merge pull request #2471 from mart1nse/claude/project-thread-86ajie
+- 766f2806 Car people's places: what is where written down, the test's car meets Keimola's tower head on
+- 54fe8644 The parked cars' files after the merge
+- d94b5412 Merge remote-tracking branch 'origin/main' into claude/project-thread-86ajie
+- 7dc52ebd Car people's places: fourteen stars on the maps, two drift pads, tests and routes past them, softer puddles and lights
+- ce35e702 Merge pull request #2470 from mart1nse/claude/project-thread-e6pv1i
+- 29c27eb1 Merge remote-tracking branch 'origin/main' into claude/project-thread-e6pv1i
+- c2fa9ac8 The longest steps the performance drives found are split or painted behind the bar
+- d6a577b5 Merge pull request #2468 from mart1nse/claude/project-thread-0g4mkt
+- fd961c01 Helsinki, Vantaa and Hämeenlinna: 14 places of the tuner and drift scene
+- 74348dbf Merge remote-tracking branch 'origin/main' into claude/project-thread-0g4mkt
+- a7079520 Merge pull request #2469 from mart1nse/claude/project-thread-e6pv1i
+- c7e6d785 Finland: 13 tuned cars that stand parked, and the pieces tuner and drift places are made of
+- 181faca6 Merge remote-tracking branch 'origin/main' into claude/project-thread-e6pv1i
+- c150ad56 The rays switched on or off are so at once, not over the frames
+- a6469ff7 The sun rays' light kept over the frames: it no longer blinks along the leaves
+- c0e1e9b1 Merge remote-tracking branch 'origin/main' into claude/project-thread-0g4mkt
+- 8dd05575 Merge pull request #2467 from mart1nse/claude/project-thread-jsxeox
+- 13be823e The test hook's list is a function's own, so the main file's start-up code is 55 KB again
+- 6661e99b Merge remote-tracking branch 'origin/main' into claude/project-thread-jsxeox
+- 5c1f3ead Merge remote-tracking branch 'origin/main' into HEAD
+- cdf952c7 The mirrors wait for a frame with room before they draw the scene again
+- ae84b007 Merge pull request #2466 from mart1nse/claude/project-thread-e6pv1i
+- f0bfad78 Finland: no dots round the sun's flecks on a car's paint, the SKY button beside the map
+- 821ce239 Biķernieki: its painted lines go to the card ahead of their first drawing
+- d865abed Biķernieki: how the walls' ground is evened, in the notes
+- 080c140a Biķernieki: straight wall tops, finer creeper, tar seams that wander
+- ad3e57fa Merge remote-tracking branch 'origin/main' into claude/project-thread-0g4mkt
+- a801a13b Office laptops: the start-up lines of a small chip gathered in one function; the pieces test looks at Tallinn too
+- e0e1c00b Merge remote-tracking branch 'origin/main' into claude/project-thread-jsxeox
+- 434ce1d1 Biķernieki: the survey's new keys in its notes
+- 859aa966 Merge pull request #2465 from mart1nse/claude/project-thread-e6pv1i
+- 50be3ae6 Merge remote-tracking branch 'origin/main' into claude/project-thread-jsxeox
+- a4115038 Biķernieki: the driver's-eye pictures held against both recordings, 105 differences gone through
+- d9de6208 Merge remote-tracking branch 'origin/main' into claude/project-thread-0g4mkt
+- 81625d75 Merge remote-tracking branch 'origin/main' into claude/project-thread-e6pv1i
+- 9ac0b5f5 The sun's rays made anew for Finland's cities and Riga: one sun, one picture of the crowns, light through their gaps
+- 6161bc27 Merge pull request #2464 from mart1nse/claude/project-thread-86ajie
+- f2e7fd90 A stop caused by building is told with the picture it made late, and three old tests brought up to date
+- 12be082d The phone memory check drives any route it is told
+- f5301eac Merge remote-tracking branch 'origin/main' into claude/project-thread-jsxeox
+- 4f5804e0 Bikernieki: the ground behind the tunnels' portals level under the wall and the fence, the paths down to them free of trees
+- 04b8268f Merge remote-tracking branch 'origin/main' into HEAD
+- 223fdb3b The old fuel pumps are square cabinets with a lit crown: their round globes read as people from afar
+- 59a3eaec Merge remote-tracking branch 'origin/main' into claude/project-thread-0g4mkt
+- 70aa4573 The laptop's test page is that laptop's page, and two old tests brought up to date
+- 3e0a9bed Tartu: real paint, fences, hedges, kerbs and garden plants on the whole map, villages too (#2463)
+- 8fb1e5db The car culture places: what is still going on and what is history, checked
+- 749b2d3a Merge remote-tracking branch 'origin/main' into HEAD
+- 0dc60a98 Merge remote-tracking branch 'origin/main' into claude/project-thread-0g4mkt
+- c4c7190d An office laptop's drive in the nightly check, and the parked cars' whole forms in the queue (office laptops, part 11)
+- 07770fff Notes for the places where car people meet
+- d4ceea8e Hämeenlinna: the map's edge goes round the Vanaja works, which stood past it
+- 912d5b48 Biķernieki: all four walkers' tunnels under the track, eight portals
+- 67b924c8 Merge remote-tracking branch 'origin/main' into claude/project-thread-jsxeox
+- eb6c6c38 Biķernieki circuit in Riga, behind ?riga=1 (#2462)
+- 813846c5 Map stars with pictures, test drives and docs for the places where car people meet
+- 76cc1cd6 Office laptops, part 10: pictures read less finely along a slant on small graphics chips
+- ad83ff3b Biķernieki: the tunnels' dark right behind their portals, no bank over a wing
+- 37acd058 Biķernieki: the tunnel mouths a step further out, the fence over them level
+- 355f24b7 Biķernieki: the two walkers' tunnels under the track, their mouths and the ground there
+- 2697d72f Finland's car culture: 23 dressed places, 17 parked legends, cars of Hämeenlinna's own car parks (work in progress)
+- 52d9c144 The longest building steps cut up or made cheaper (office laptops, part 9)
+- f65f0d89 A frame's building after its picture (office laptops, part 8)
+- f14d34c8 Biķernieki: the last models mended after their check, bare panels as high as measured
+- 7398b9e2 Biķernieki: the survey's second check taken in, the lake keeps its bed, walls off the course by their own places
+- e4d3201e Biķernieki: kerbs cast block by block and going on into one another, walls as high as the survey has them, hedges, long grass and single trees, a script for after a city bake
+- 047c2b6f Biķernieki racing track in Riga, hidden behind ?riga=1: course, ground, walls, stands, forest, limits (work in progress)
+- 7b939569 The first start weighed on the graphics card, and /stats by the kind of graphics chip (office laptops, part 7)
+- 542c034b A weak computer's map squares painted in the background worker too (office laptops, part 6)
+- ec4db96a A sharper picture on a computer's low rungs for nothing (office laptops, part 5)
+- cb5b0074 A laptop whose screen can be touched is a computer, not a tablet (office laptops, part 4)
+- 15e6b19f Merge remote-tracking branch 'origin/main' into claude/project-thread-0g4mkt
+- 5317c7ad A battery-saving browser told from a slow laptop, and a careful first minute (office laptops, part 3)
+- 49e0a6eb A laptop's graphics chip known by its name, and a lighter ground for small ones (office laptops, part 2)
+- f7efd363 Fewer pieces and less preparing a frame, the same picture (office laptops, part 1)
+- aae1b917 Merge pull request #2461 from mart1nse/claude/project-thread-lckquj
+- 5f0cb7f3 Merge remote-tracking branch 'origin/main' into claude/project-thread-lckquj
+- bca9292f CLAUDE.md: the towers' mirroring glass and the junction's houses
+- b8701e28 Helsinki Thunder: straight barriers, the ground beside the lap, Suvilahti's houses (#2459)
+- b3506722 FRAME RATE AUTO prefers 60 a second on computers (#2460)
+- 6851c1a8 Painted fronts: a big wall's panes found in steps and in a third of the time
+- f0e796a6 Merge pull request #2458 from mart1nse/claude/project-thread-e6pv1i
+- 072c304e Merge remote-tracking branch 'origin/main' into claude/project-thread-lckquj
+- a987bb4c Tartu maantee: Stockmann's corner whole, the map's own signs off the new fronts, the glass never black
+- 6956ba1c Tallinn: the city end of Tartu maantee, its towers in glass that mirrors
+- 9c44a63d Merge main (Riga's switch); Riga keeps the whole new sky, its look comes by newlook.js
+- 444f0f53 The new trees and clouds in Estonia's cities, behind ?fin=1
+- 138a6e96 Riga's switch: a seventh city, of a new country, behind ?riga=1 (map follows) (#2457)
+- 696c4061 More detail round Helsinki's central station (behind ?fin=1) (#2451)
+- ad3c72b8 Merge pull request #2456 from mart1nse/claude/project-thread-e6pv1i
+- 7b5f5455 The start on an older iPhone holds a third less: parked cars from files, smaller pictures, others' cars later (#2455)
+- 5e9b53d7 Aurora a touch lighter at Ahvenisto, the northern lights as they were (behind ?fin=1)
+- 9da3a6de Merge pull request #2454 from mart1nse/claude/project-thread-5uxd0x
+- b3079910 Merge remote-tracking branch 'origin/main' into claude/project-thread-5uxd0x
+- 4dd5a367 Calmer streets and smaller stones in some of the tarmac (#2453)
+- 7f94d273 Merge pull request #2452 from mart1nse/claude/project-thread-e6pv1i
+- 37d4dc7f A car's shade no longer stays on the road in steps at speed
+- 8d8aade8 Aurora is the sky Ahvenisto opens with, with more long thin cloud (behind ?fin=1)
+- 855a206d Helsinki Thunder: Anderson's boards in place of Warsteiner's, with their link (#2450)
+- 3f9ab73d Merge pull request #2449 from mart1nse/claude/project-thread-e6pv1i
+- 39673cf8 Merge remote-tracking branch 'origin/main' into claude/project-thread-e6pv1i
+- 572042ec Merge remote-tracking branch 'origin/main' into claude/project-thread-e6pv1i
+- 83e6788c Trees with their boughs showing, and more sun through them (Finland, behind ?fin=1)
+- 35b067b5 Helsinki Thunder: houses, street things and tarmac after 69 street pictures (hidden, ?fin=1) (#2448)
+- c9021cbb Tarmac of small sharp stones, and streets of different years, in every city (#2447)
+- ba67902e Great clouds in Finland's new sky: storm, supercell, lenses, waves, roll, jellyfish, mares' tails, mother of pearl (behind ?fin=1) (#2446)
+- 8e58a8fd An iPhone's memory on the long ERM jump: 732 to 456 MB in the middle of the flight (#2445)
+- d66b3cc1 Tarmac: mended patches lie along the street, fewer, smaller and fainter (#2444)
+- 237b0824 The old sky's colours back in Finland's new sky, and six skies of their own (behind ?fin=1) (#2443)
+- 0274d924 Helsinki: no grass on the bridges, each one whole slab; the Crown Bridges (#2442)
+- 36d1823f Ahvenisto's bridge stands on open ground, its slanted legs to be seen; no tyres on the road under it (#2441)
+- 03f4c313 The orange train at Tapa's platform again in Blender, after three photographs (#2440)
+- 928d4cbe Rõngu: the Vahe tn 8 house's walls clean and even (#2439)
+- 57ac468e Helsinki: railways, platforms, trains and trams (hidden behind fin=1) (#2438)
+- 8aad292d Helsinki: stadium, Linnanmäki, Oodi, Kiasma, Finlandia Hall, Stockmann and more, and ten stars on the map (hidden) (#2437)
+- 1fb6fd87 Helsinki: Market Square, Parliament, Kallio church, the ferries and where car people meet (hidden, ?fin=1) (#2436)
+- e27417d1 Helsinki: quay walls along the built shore (hidden, ?fin=1) (#2433)
+- accbf218 Helsinki Thunder: the far side's walls stand on the ground (hidden, ?fin=1) (#2434)
+- da8f2fc6 Rõngu: the school with its painted workshop, the sports field, Pargi tn 15; the church's new roof (#2432)
+- 38305fd9 Helsinki: Uspenski cathedral, lawns under the parks' trees, plastered fronts (hidden, ?fin=1) (#2431)
+- 0951c635 Vantaa kart track: a timed lap with a drift score on Helsinki's map (hidden, ?fin=1) (#2430)
+- 7071afd8 Tapa: roofs from the laser, more houses' own windows and colours, generic vehicles on the big yards (#2415)
+- c26f01bc Helsinki: Senate Square and the Central Station in Blender (hidden, ?fin=1) (#2424)
+- ba0155ce Rõngu: Viljandi mnt in Blender (pharmacy, fire station, yellow house, SAPA's yard) (#2429)
+- f7fcc2e3 Old look: the pavement slab at Jakobi and Lai is off the road (#2428)
+- a86c87a8 New look for Finland: real clouds, real trees, sun through the leaves (hidden, ?fin=1) (#2426)
+- 4641ffa3 Helsinki Thunder 1997: the street circuit as a timed lap (hidden, ?fin=1) (#2427)
+- 2eae8b11 Tallinn's new look and Tapa live for everyone (#2425)
+- ba0a3df9 Tartu's new look and Rõngu live for everyone (#2423)
+- c20c0104 Helsinki's base map: 98,000 houses, kerbs, greenery, street furniture and shops (hidden, ?fin=1) (#2422)
+- 60022ff8 Rõngu: the junction and the park: kerbed islands in Blender, lamps and signs at the laser's own posts, the monument, roses (#2421)
+

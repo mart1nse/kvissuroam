@@ -11,6 +11,7 @@
 export const PAD = 0.22;                  // m of cushion before the wall
 const EASY = 3.5, HARD = 8;               // m/s into the wall: forgiven whole up to the first, not at all from the second
 const FIRM = 26, STIFF = 34;              // the cushion: how fast it takes the speed into it (1/s at its full depth), and its push (m/s/s at its full depth)
+export const touch = { on: false };       // (a cushion has pushed the car since somebody last looked: src/race/ahvdriftlap.js)
 export const ARM = 0.7, RUB = 0.29;       // of the lever, and of the rub, left out of a brush
 
 // how much a wall gives for a speed into it: 1 a brush, 0 a crash
@@ -31,6 +32,7 @@ export function cushion(car, m, dt, w) {
   const j = Math.min(-vn, (-vn * FIRM * d + STIFF * d) * dt) / (1 / m + (rn * rn) / car.iz);
   w[0] += j * nx / m; w[1] += j * nz / m;
   car.yawRate += rn * j / car.iz;
+  touch.on = true;
   car.hit = Math.max(car.hit, -vn * 0.4);                        // (heard and felt as a brush)
   return true;
 }

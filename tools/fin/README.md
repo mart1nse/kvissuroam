@@ -324,6 +324,17 @@ ortophoto more of an indication of what is there, but add some more realistic la
   litter the tussocks (`FIN_SWARD` in `src/world/terrain.js`, `?sward=0` without): the field's own picture read again at 17
   and 29 m a side, lit on the sun's side, out to 300 m. A phone reads it once, a computer three times; no picture more.
 
+### The tarmac's edges, sharp (26 Dec 2026, Martin, of two pictures: "general ahvenisto. some fuzzyness near the road edges")
+Every edge had a pale mist a metre wide over the tarmac, the lap's, the paddock's and the access roads'. It was the ground program's own blending of grass into
+tarmac (`EDGES` in `src/world/terrain.js`, made for Pirita): tufts in the air photo's colour, which by this lap is old pale tarmac and concrete.
+- `SHARP_EDGE` there (Hämeenlinna alone; `?sharpedge=0`): the tarmac ends in one line that crumbles by a few centimetres, never thinner than a pixel; small drab
+  tufts here and there; dust at the very edge only; and the metre outside, where the photo smears tarmac into grass, is the field's own grass. Two reads of the noise
+  sheet on the edge's own pixels, no picture or program more. A street with kerbs keeps its own look, past 60 m all is as before.
+- The trodden margin beside the white line and the pale worn stretches are kinds 10 and 11 of `src/world/tln/multiply.js`: grains with a torn far side, where a ribbon
+  soft at both sides read as a brown blur.
+- What is soft there and stays: the lap's pink and mint edges of light, and the shade at the foot of rails and walls.
+- Nothing a wheel feels has changed: the edge for grip and track limits is `trackEdge`'s, as before.
+
 ## The lap's plants and its wear (22 Dec 2026)
 
 Martin: "make sure the grass gets also some randomness. if driving from 100m to the next one, then perhaps the shrubbery, the
@@ -437,9 +448,10 @@ them is in the repository, and no team, driver or sponsor of them. No people.
 - Nothing ends a run but its finish ("run is not canceled when you go off the track or spin or stop"): off the road, round or standing, it waits and
   goes on with the next slide. Metres and zones count once, on the way ahead, so turning back or cutting across the loop earns nothing. One that has
   left the course for good (`LEFT` m from it for `LEFT_S` s) is let go of without a word, and `MAX_S` is the longest a run may be.
-- A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing. The timed lap hears nothing of it
-  (`src/race/ahvdriftlap.js`): on a lap the box does not show, the lap's walls are hard, and a lap ends as it did, by turning off round the
-  loop; only somebody who pressed DRIFT has his lap ended as the slide begins. Its box is under `#lap`, `.lrun`.
+- A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing (`src/race/ahvdriftlap.js`). On a
+  timed lap its box stands beside the lap's clock while the car slides and goes 4 s after the last slide (`REST`); the lap ends by turning off round
+  the loop, the run by going on along the circuit (since the rallycross, below). The walls give on a lap only to somebody who pressed DRIFT, and the
+  first push of one that gave ends his lap (`touch` in `softwall.js`). Its box is under `#lap`, `.lrun`.
 - The board (LAP TIMES, the DRIFT tab; `/api/runs`, `/api/run`): a driver's best in each car by points, with replays. No score is ever sent: the
   server saw the run's clock and the car's places while it was driven, and counts the drive it is sent.
 - The walls give a little while no timed lap runs (`world.softWalls`, `src/cars/softwall.js`; Martin: "make the surface of the walls just a touch
@@ -457,6 +469,37 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   lap and clear of the layout.
 - `node tools/ahvenisto-run-test.mjs only=rules,day,walls` (no page, seconds) after any change to the zones, the rules, the things or the walls;
   the whole of it (after `npm run build`, some 5 minutes) drives a run into the room, its board and replay, and a lap beside it.
+
+## The rallycross, and three tracks on one start line (25 Dec 2026)
+
+Martin, with a 3D model of the place: "ahevinsto rallycross layout. unfortunately it seems to overlap partly with our drift part", then "in the best
+case all of them can still be started just by driving on the map, put lets say if you ar noticably on the gravel part before the drift part, then the
+rallycross portion of the overlapping parts is shown to you as gravel and when you are drifting you see drift. a hole can be make into the drift
+barrier which can be there permanently ... drift score can essentially always start even on a timed regular circuit lap and if you dont turn onto the
+drift part that leaves the main road, you just leave the drift scoring part and overlays. vice versa also when you turn onto the drift corner, then
+your lap time stops ... start whichever trac you want going over the start line and thien yiyu have options where turn by your won. without separate
+modes per se". The model is Timo Korkalainen's drone survey of 2023 on Sketchfab, CC BY 4.0: he is named, with a link, over the rallycross's lap
+times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it stays there). Nothing of the model itself is in the game or here.
+- The course (`python3 tools/fin/ahvenisto-rx.py` -> `src/race/ahvrx.json`, `ahvrxline.json`; a second): 890 m, a point a metre, its gravel's borders
+  read by hand off the model once that was fitted to the two laser scans, its tarmac the circuit's own edges. Two gravels: the arc outside the
+  main straight (74 to 190) and the long one beside the climb, through the hole in the drift barrier and over the loop (484 to 765).
+  Its rings: `always`, gravel for everybody; `soft`, the stretch it shares with the drift loop; `open`, where nothing may stand.
+- Whose ground the shared stretch is goes by the turn taken (`src/race/ahvrxway.js`): 18 m on gravel that is the rallycross's alone and it is gravel to the eye
+  and to the wheels; whoever comes along the circuit or sideways off the climb has the drift loop's tarmac (`src/world/hml/rallycross.js`, a shape of
+  its own over the loop, there from the start). `src/race/ahvtracks.js` holds the three clocks together: all start at the one line; the circuit's
+  lap ends without a word at the first gravel, and the rallycross's (`ahvrxrules.js`, track `rx` of Hämeenlinna's room) goes on with the time since the
+  line. An online race is always the circuit. The RALLYCROSS button, H after it and the garage's card are quick ways to its start, on gravel tyres.
+- What stood in its way is left out as the page starts, by one question (`rxground.js`: `inOpen`, `boxBlocks`, `clearRuns`): the rails, the blocks of the
+  drift barrier in its way (`driftBlocks`), two teams of the drift day, plants. So a tool that writes those lists needs to know nothing of the rallycross; the grandstand stays, moved
+  off the arc.
+- What stands beside it (`src/world/hml/rxside.js`, lists by metres along the course; units `tools/fin/blender/rallycross.py` -> `bake/rallycross.bin`) was looked at
+  in his three recordings (1995, 1999 and a newer one, for looking at only): tyres laid singly and in stacks, orange whips on yellow feet, white tape on
+  sticks, piles of earth, and a board with chevrons at both turns onto the gravel. The tyres and whips are bodies a car shoves (`addTyreWall`); H and the
+  garage stand them up again. Nothing solid within 3 m of the timed lap.
+- The timed lap is as it was, its ground to the last centimetre, but where the car is put: 293 points (586 m) before the line, at the hairpin's exit ("to have a nice
+  run in to the lap, put the spawn in this place in the pic"; `spawn` in `ahvenisto-lap.py`).
+- `node tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `ways`, `things`, a minute or two each) after any change to the course, the ways, the
+  drift runs' box or anything put on the paddock's side: a robot drives all three over the one line.
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
 
@@ -482,10 +525,20 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   A stone is a block with its corners broken off (`shard`), with a grain of a centimetre or two near the camera (`alive` in `life.js`).
 - The rails: where the recordings have one and nowhere else, all of them blue and white; the wall of blocks at 1508 to 1568 m.
 - What stands beside them (`src/world/hml/seen.js`, by metres along the lap and side; units in `tools/fin/blender/life.py`):
-  tyre walls wrapped in tarpaulin, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the
+  tyre walls under covers, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the
   board wall before the first corner (invented boards) and the long pale one on the last wood's bank, the bridge's mesh
   fences, a low dark wall with a white railing and flagpoles, the paddock's gallery, offices and stair tower, a
   container, distance boards, stones and pine roots in the cut banks. What of it a car meets is there too (`seenSolids`).
+- The covered walls and the corner at 1205 to 1291 m (26 Dec 2026; Martin, with four pictures from a car: "the barriers in this corner are a bit
+  different from the incar", "also blender the barrier material, they blue-black parts are quite wavy in the video"). The covers are cloths worked
+  out in Blender (`tools/fin/blender/tarps.py`): a sheet of 4 m thrown over a block, pulled by its cords and pressed by the wind until it
+  rests, thinned to some 860 triangles, its light and shade by its own folds in the corners' colours. Four of them (`tarpa` to `tarpd`), a short
+  end and the tyre stacks are units of `life.py` (run it after a change there). Where which stands is `COVERS` in `src/world/hml/seen.js`: a
+  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets. A car meets a box a sheet.
+  The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
+  a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
+  (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from
+  the bridge on (`WOOD_RUNS` in `ahvenisto-dress.py`), open mown grass. Nothing tall grows before a cover (`COVER_RUNS`, `plants.js`).
 - The bridge (24 Dec 2026; Martin: "some tires under the bridge. also open the land up on both sides under the bridge as in the
   video so that the construction of the posts more visible"). `ahvenisto-bridge.py` makes its deck 36 m long, not 22, on the lap's own
   heights, and lays the ground under it as both scans have it: level behind the rails, then slopes up to the deck's ends, bare earth

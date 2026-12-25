@@ -6,7 +6,8 @@
 //  4 a drain grate in its frame                          5, 6 a tram rail set in the road (steel head, dark groove;
 //                                                           5 has the groove on its uv 0 side, 6 on its uv 1 side)
 //  7 crumbs of rubber beside the racing line             9 a stretch laid anew, no soft edge (its joints are ribbons
-//    of kind 1)                                             (7 and 9 only where Finland's circuit is: src/world/hml/tarmac.js)
+//    of kind 1)                                             (7 to 11 only where Finland's circuit is: src/world/hml/tarmac.js)
+// 10, 11 a worn margin: whole along one side (10 its uv 0 side, 11 its uv 1 side), torn in lumps and grains on the other
 // Ribbons carry uv = (0..1 across, metres along); the lid and the grate are squares with uv 0..1 both ways.
 import * as THREE from 'three';
 import { THIN } from '../thinfade.js';
@@ -55,7 +56,16 @@ void main() {
   float u = vUv.x;
   vec3 fc;
 #ifdef TRACK_MARKS
-  if (vK > 8.5) {
+  if (vK > 9.5) {
+    // (Martin, 26 Dec 2026: "some fuzzyness near the road edges": as a kind 1 ribbon it was an airbrushed brown band beside the white line. A torn
+    // edge as wide as a pixel or two instead, and grains all over it, which go to their mean where they are too fine to see)
+    // (the fine ones by the place within 8 m: far from the map's middle the hash has no figures left for them, and they come out woven)
+    vec2 w = mat2(0.8, 0.6, -0.6, 0.8) * mod(vW, 8.0);
+    float fine = 1.0 - smoothstep(9.0, 26.0, vD), n = 0.5 * vn(vW * 3.3) + 0.3 * vn(w * 11.0) + 0.2 * mix(0.5, vn(w.yx * 37.0), fine);
+    float q = vK > 10.5 ? 1.0 - u : u, sw = clamp(vD * 0.012, 0.05, 0.35);
+    float e = smoothstep(-sw, sw, 0.05 + 1.25 * n - q) * smoothstep(-0.02, 0.06, q);
+    fc = mix(vec3(1.0), vF, e * (0.55 + 0.9 * mix(0.5, vn(w * 53.0), fine)) * (1.0 - smoothstep(uThin.x, uThin.y, vD)));
+  } else if (vK > 8.5) {
     // (new tarmac over old: even close by, its colour a little uneven over metres)
     fc = mix(vec3(1.0), vF, 0.8 + 0.3 * vn(vW * 0.45) + 0.12 * (vn(vW * 5.3) - 0.5));
   } else if (vK > 6.5) {

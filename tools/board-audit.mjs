@@ -18,7 +18,8 @@
 // a line about Tallinn says so. Pärnu's since its launch, 9 Dec 2026: the Audru circuit under 'toomemagi', the rallycross
 // under 'rx' through its own rules again (worker/rxcheck.js) and its gravel judged as loose as the server does.
 // Rapla's since its launch, 19 Dec 2026: KART under 'toomemagi', SUPERMOTO under 'rx' through its own course's rules
-// (worker/rxcheck.js SM_CHECK). --city tartu, --city tallinn, --city parnu, --city rapla or --city hameenlinna (the hidden Ahvenisto circuit, by hand) reads one.
+// (worker/rxcheck.js SM_CHECK). --city tartu, --city tallinn, --city parnu, --city rapla or --city hameenlinna (the hidden Ahvenisto circuit and its
+// rallycross, AHVRX_CHECK, by hand) reads one.
 // Prints one line when all is well, and a line for each thing worth a look. --from reads laps.json and
 // replay-<track>-<car>.gz from a folder instead of the site (the test of this script does).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -116,7 +117,7 @@ async function audit(city) {
       if (row.stage) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE RUN DOES NOT HOLD by the stage's rules (${row.stage})`);
     }
     if (l.track === 'rx') {
-      const { rxCheck, rxLoose } = city === 'rapla' ? RXC.SM_CHECK : RXC;
+      const { rxCheck, rxLoose } = city === 'rapla' ? RXC.SM_CHECK : city === 'hameenlinna' ? RXC.AHVRX_CHECK : RXC;
       row.rx = rxCheck(xs, zs, l.pen || 0);
       if (row.rx) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE LAP DOES NOT HOLD by the ${city === 'rapla' ? 'SUPERMOTO lap' : 'rallycross'}'s rules (${row.rx})`);
       where.loose = rxLoose(xs, zs);

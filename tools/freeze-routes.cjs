@@ -311,4 +311,7 @@ const ROUTES = {
 // q=fin=1&city=hameenlinna; src/world/hml/driftday.js)
 const AHV = require('../src/world/hml/ahvenisto-drift.json').mid.filter((_, i) => i % 3 === 0);
 ROUTES.ahvdrift = [...AHV, ...AHV, [59.4, 109.5], [84, 147], [109.8, 186.5], [128, 214], [118, 262], [100, 300], [80, 311], [52, 308], [20, 288], [-8, 262]];
+// and its rallycross twice round, from the place its button puts a car at (25 Dec 2026, q=fin=1&city=hameenlinna; src/race/ahvrx.json)
+const ARX = require('../src/race/ahvrx.json').pts, ARX1 = [...ARX.slice(848), ...ARX.slice(0, 848)].filter((_, i) => i % 6 === 0);
+ROUTES.ahvrx = [...ARX1, ...ARX1];
 module.exports = ROUTES;

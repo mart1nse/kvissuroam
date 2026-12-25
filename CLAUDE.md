@@ -1121,6 +1121,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   on tarmac with no gravel by it the grass and the litter over its last half metre. Nothing past 95 m or along a kerbed
   street. Lines in the ground's program behind a define: no program, picture or piece more. Screen-space differences
   (`dFdx`) of the blurred read were tried for the side and drew blocks the size of its texels.
+  Hämeenlinna has sharp edges instead (`SHARP_EDGE`; `?sharpedge=0`; Martin, 26 Dec 2026, of Ahvenisto: "some fuzzyness near the road edges"): the tufts take the air
+  photo's colour, and where that is pale old tarmac or concrete beside a track they are a pale mist a metre wide. A new track on such ground wants it too.
   Majoraadi's start is the exception (he, the same day: "make an exceptiont majoraadi start on the gravel to asphalt
   thing ... make this part a bit less severe"): its tarmac is a strip of some 3 m with gravel paths on both sides, so the
   2.4 m read was gravel across all of it and sand covered the whole road; round the stage's points 0 to 35 the spill is
@@ -1242,7 +1244,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   a photo of a wet street: "uses also a similar small-stoney structure, so it has some darker small bits in it between the stones"): the sun's streak and the glow at its
   mirror point, both smooth past some 6 m where a stone is under a pixel. A glint is far brighter than what lies round it, so the stones' picture is read at the size
   that makes a stone about two pixels wherever it is seen, two sizes going over into one another: two reads, only where the glow is, no picture or program more. No dark spot in it is much wider
-  than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). A new light on the
+  than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). In the shine a stone is
+  a fifth smaller than the road's own (`GLINT_FINE`; 25 Dec: "a little bit more fine grained ... dark spots less stand out. 20% less both"), which takes that much off its dark gaps too. A new light on the
   tarmac is multiplied by `gShine` and leans by `gTip`, or it lies on it like a smooth sheet.
   And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
@@ -1999,6 +2002,11 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
   the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
   that one switch. `node tools/ahvenisto-run-test.mjs`.
+- The rallycross there, and three tracks on one start line (25 Dec 2026; Martin: "start whichever trac you want going over the start line and thien yiyu have options where
+  turn by your won. without separate modes per se"; `tools/fin/README.md`, "The rallycross"): circuit, drift course and rallycross (`rx` of Hämeenlinna's room) share the main straight, and the
+  turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
+  asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
+  from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node tools/ahvenisto-rx-test.mjs`.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -2513,6 +2521,9 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   printed on pale cloth, never their neon on black, the name black and on every other one teal (`inTurn` in `thunderplan.js`; Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
+- Its wear (26 Dec 2026; Martin: "do 1, 2, 3, 4 in blender of course and just a touch of 4 in some parts of the track"): covers and grates that clunk softly under our wheels, leaves and litter at the walls' foot that
+  swirl up behind a car, scrapes and car paint on the concrete, a few old markings painted over. Where each lies is `src/world/hel/thunderwear.js`, by station; what it looks like `tools/hel/thunder/blender/marks.py`
+  and `tools/race/blender/street.py` (then `marks-pack.sh`). For the eye and the ear alone: nothing of it is felt by a car. Loose things anywhere else go through the same engine, `src/race/litter.js`.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
 - Its walls run as straights and even arcs (Martin, 24 Dec 2026: "review all the barrier placements. in some parts it is somewhat wavy"): `lap.py` sets the drawn edges out anew, so a wave is mended in
   `course.json`, never in the game, and the lap's neon edge lies on that line whatever stands beside it (`fixed` in `src/race/race.js`). What the ground beside it is of is `tools/hel/thunder/patches.py`:
@@ -2921,6 +2932,9 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   along the car's length, not a mirrored copy of the other side.
 - Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
   show as patches in the windscreen. Look at the glass from above and in front before the car ships.
+- A part given a narrow strip of its own in the body picture keeps its own colour for 32 pixels round it (26 Dec 2026, Martin: "audi bumper has a strip in
+  another color"): a car seen from behind is read off that picture's smaller copies, where a strip 16 pixels wide beside the tail lamps took their red. The
+  Audi's bumper reads the scan's own bumper now, by its corners' places in the picture alone; the other scans have none.
 - A car made in Blender that only stands parked (the open 356 at Kvissentali tee 10, 25 Dec 2026; Martin: "a new take on the 356 porsche model ... more
   relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
   wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a

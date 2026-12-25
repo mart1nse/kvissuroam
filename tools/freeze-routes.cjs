@@ -304,4 +304,8 @@ const ROUTES = {
   // the roundabout (kaardista 23 Nov)
   soinaste: [[224, 6885], [296, 7033], [346, 7235], [392, 7462], [469, 7703], [493, 7776], [558, 7927], [564, 7938], [636, 8043]],
 };
+// Ahvenisto's drift layout twice round, then down the paddock between the drift teams and back past the stalls on the top road (25 Dec 2026, needs
+// q=fin=1&city=hameenlinna; src/world/hml/driftday.js)
+const AHV = require('../src/world/hml/ahvenisto-drift.json').mid.filter((_, i) => i % 3 === 0);
+ROUTES.ahvdrift = [...AHV, ...AHV, [59.4, 109.5], [84, 147], [109.8, 186.5], [128, 214], [118, 262], [100, 300], [80, 311], [52, 308], [20, 288], [-8, 262]];
 module.exports = ROUTES;

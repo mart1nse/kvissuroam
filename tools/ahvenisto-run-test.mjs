@@ -211,6 +211,7 @@ if (ONLY.includes('page')) {
   const tag = await p.evaluate(() => __game.mp().replay?.rp?.tag || __game.mp().replay?.tag || '');
   ok('and its points play the replay', seen && tag.includes(`DRIFT ${one.run.pts}`), tag);
   await p.keyboard.press('Escape'); await sleep(1500);
+  await p.evaluate(() => { document.querySelector('#board:not(.hidden) [data-board="close"]')?.click(); }); await sleep(800);
 
   console.log('\nTHE TIMED LAP BESIDE IT');
   if (await p.evaluate(() => __game.mode === 'menu')) { await p.click('#drive'); await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 120000 }); }

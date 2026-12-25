@@ -152,7 +152,7 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
 // The list's `ok` is false when the profile cannot be used for this: now and then (one drive in ten) the
 // browser's profiler takes no samples while the page is idle, and the whole drive then looks like one
 // busy stretch. (A page that is busy more than half of the time, an office laptop's, tells itself apart by its idle samples, or, busier
-// still, by being in many stretches: with a tenth of idle alone the figures went over to the frames' own at just that load and read twice as high.)
+// still, by a few of them and many stretches: with a tenth of idle alone the figures went over to the frames' own at just that load and read twice as high.)
 function stretches(profile) {
   const nodes = new Map(); for (const n of profile.nodes) nodes.set(n.id, n);
   const parent = new Map(); for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
@@ -174,7 +174,7 @@ function stretches(profile) {
     cur.by.set(key, (cur.by.get(key) || 0) + dt);
   }
   if (cur) runs.push(cur);
-  runs.ok = runs.reduce((a, r) => a + r.dur, 0) < 0.5 * (t - profile.startTime) || idle > 0.1 * (t - profile.startTime) || runs.length > 10 * (t - profile.startTime) / 1e6;
+  runs.ok = runs.reduce((a, r) => a + r.dur, 0) < 0.5 * (t - profile.startTime) || idle > 0.1 * (t - profile.startTime) || (idle > 0.01 * (t - profile.startTime) && runs.length > 10 * (t - profile.startTime) / 1e6);
   return runs;
 }
 

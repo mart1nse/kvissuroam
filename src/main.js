@@ -1893,7 +1893,7 @@ function quietWeigh(now) {
 }
 const weighOff = { mirror: false, water: false, shadow: false };
 const WEIGH_LOOK = [['fshadow', 'FOG SHADOWS'], ['lens', 'LENS STREAK'], ['shaft', 'SUN SHAFTS'], ['dof', 'LENS BLUR'],
-  ['lowc', 'LOW CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
+  ['lowc', 'LOW CLOUDS'], ['ccum', 'HEAPED CLOUDS'], ['calto', 'MEDIUM CLOUDS'], ['ccir', 'HIGH CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
   ['mrays', 'MIST SUN RAYS'], ['cshade', 'CLOUD SHADOWS'], ['dapple', 'SUN DAPPLE'], ['cdapple', 'CAR SUN DAPPLE'],
   ['film', 'TARMAC MIRROR'], ['damp', 'DAMP TARMAC'], ['puddle', 'GRASS PUDDLES'], ['dew', 'DEW'], ['gloss', 'TARMAC GLOSS'],
   ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['feet', "SHADE AT THINGS' FEET"], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],

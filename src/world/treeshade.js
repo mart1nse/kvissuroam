@@ -23,7 +23,7 @@ export const MOVING_PIC = TREE_PIC && NEW_RAYS;
 // (the moving picture's, set by src/rays/canopy.js: u, v a point's place in it, h its height in the picture's figures, the picture's strength
 // and the level of its smaller copies whose texels are a metre wide, box the part of it that is filled, its middle and 1 / half its size)
 export const TREE_SHADE = { tex: { value: null }, at: { value: new THREE.Vector4(0, 0, 0, 0) }, sun: { value: new THREE.Vector4() }, cast: { value: 1 },
-  ...(MOVING_PIC ? { u: { value: new THREE.Vector4() }, v: { value: new THREE.Vector4() }, h: { value: new THREE.Vector4() }, box: { value: new THREE.Vector4(0, 0, 1, 1) } } : {}) };
+  ...(NEW_RAYS ? { u: { value: new THREE.Vector4() }, v: { value: new THREE.Vector4() }, h: { value: new THREE.Vector4() }, box: { value: new THREE.Vector4(0, 0, 1, 1) } } : {}) };      // (?treepic=0 as well: the rays go on, nothing else reads it)
 
 const MOVING_DECL = `
 uniform sampler2D uTreePic;

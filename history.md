@@ -9114,7 +9114,7 @@ Commits merged in the 24 h before the run:
 
 ## 2026-12-25 (main 1297bde3, run 01:23 UTC)
 
-5 OVER: 349 of the 354 judged figures that were measured are within budget. The 18 of the Biķernieki drives (Riga, ?riga=1) could not be measured: Riga's map is not on main yet (PR #2479), so its page has no ground to load.
+5 OVER: 349 of the 354 judged figures that were measured are within budget. The 18 of the Biķernieki drives (Riga, ?riga=1) could not be measured: Riga's map was not on this commit yet (#2479 came to main during the run); driven afterwards, see the note under the table.
 
 | Check | Figure | Budget | Result |
 |---|---|---|---|
@@ -9578,7 +9578,7 @@ What stands behind the figures over (looked at after the run, on the same machin
 
   The same main read 1383 and 57 stops over 50 ms half an hour apart. The plain desktop drive shows no growth: p95 8.3 ms on main, 8.3 on d6a577b5, 8.4 to 8.6 on last night's 5247d163. So the laptop drive's limits (42 ms, 180, 14, 6) only hold on a machine as quick as the one they were set on. Making them follow the machine's own pace changes the check itself, which is Martin's to decide; nothing was changed.
 - Majoraadi at the lowest level, pieces in a frame 155 of 150: known since 19 Dec (154 last night), from #2363's prop cells and Tartu's new look. A weak computer really gets the plain page there (139).
-- The Biķernieki drives (18 figures) were not measured: Riga's city map is still in PR #2479, so the hidden page has no ground to load. No player reaches it.
+- The Biķernieki drives (18 figures) were not measured: Riga's city map came to main at 05:33 Tallinn (#2479), after this run's commit, so the hidden page had no ground to load. Driven alone on main 19f7ce7c at 06:34 to 06:39 Tallinn, both inside in every figure read (limits in brackets): a computer 0 times busy over 25 ms (8), longest 14 ms (100), 1 megapixel sent (18), at most 0.52 in a frame (2), 0 page errors; a phone 1 time over 25 ms (8), 1 over 33 (4), longest 42 ms (100), 4 megapixels (8), at most 0.52 in a frame, 0 page errors. The count of building work queued twice was not read in these two.
 - Boards: Tartu the same 7 Majoraadi records with no drive stored; Tallinn a leftover Tapa lap from before practice mode, and the lap clock's leeway nearly used by ordinary laps; Pärnu and Rapla nothing stands out.
 
 Against the 24 Dec 2026 run: phone total at DRIVE 384 -> 320, through the centre 514 -> 473, at the Raadi stage 342 -> 318. Grew by over 10 %:

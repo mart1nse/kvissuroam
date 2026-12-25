@@ -44,6 +44,13 @@ const LAP = TARTU ? [TRACK, STAGE, DRAG, ERMLAND].flatMap((t) => t.pts.filter((_
 const byLap = (x, z) => { for (let i = 0; i < LAP.length; i++) { const p = LAP[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
 const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
 
+// A wooden house's glazed porch in Riga (src/world/riga/timber.js): true where its door opens on a garden, false where the porch of this file stands
+// there, null where a street or a yard lies before the door
+export function veranda(world, seed, nf, x, z, nx, nz) {
+  if (nf > 2 || fract7(seed, 7.31, 0.13) <= 0.3 || world.surfaceAt(x + nx * 2.6, z + nz * 2.6) !== SURFACE.GRASS || world.surfaceAt(x + nx * 5, z + nz * 5) !== SURFACE.GRASS) return null;
+  return fract7(seed, 3.77, 0.41) > 0.35;
+}
+
 // the granite steps from a door's threshold down to the ground before it; false where the door stands too high or in the ground
 function stepsTo(world, at, out, w, y0, u, y, d, k) {
   const nx = -w.uz, nz = w.ux, x = w.ax + w.ux * u, z = w.az + w.uz * u, g = world.heightAt(x + nx * (d + 0.4), z + nz * (d + 0.4)) - y0;
@@ -64,7 +71,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
   const X = s.x0 + MID, Z = s.z0 + MID, y0 = D.h16[h * 4] * 0.01, sd = rows[o + 19], seed = sd / 255, pl = rows[o + 15] * 0.02;
   const s7 = fract7(seed, 7.31, 0.13), s3 = fract7(seed, 3.77, 0.41), s5 = fract7(seed, 5.19, 0.7);
   const rgb = (a, k = 1) => (Math.round(rows[o + a] * k) << 16) | (Math.round(rows[o + a + 1] * k) << 8) | Math.round(rows[o + a + 2] * k);
-  const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
+  const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, carved = RIGA && old && rec !== KIND.cottage, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
   const pipeCol = rec === KIND.funkis ? rgb(24) : PIPE[sd % PIPE.length];
   const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
   W.length = 0;
@@ -154,10 +161,11 @@ function partsOf(world, s, D, rows, row0, H, out) {
         const wx = w.ax + w.ux * x, wz = w.az + w.uz * x, garden = world.surfaceAt(wx + nx * 2.6, wz + nz * 2.6) === SURFACE.GRASS && world.surfaceAt(wx + nx * 5, wz + nz * 5) === SURFACE.GRASS;
         if (gate) { at(x, 0, 'gatearch', dw / 1.35, dh / 3.1, 1, trim); continue; }
         const porch = garden && !classic && !flats && w.nf < 3 && s7 > 0.3 && !byLap(wx, wz);
-        if (!stepsTo(world, at, out, w, y0, x, th, porch ? 1.35 : 0, dw / 0.7)) continue;
+        const glazed = porch && carved && x > 1.5 && x < w.L - 1.5 && veranda(world, seed, w.nf, wx, wz, nx, nz);
+        if (!stepsTo(world, at, out, w, y0, x, th, glazed ? 1.72 : porch ? 1.35 : 0, dw / 0.7) || glazed) continue;
         if (porch && x > 1.3 && x < w.L - 1.3) at(x, th, 'porch', 1, Math.min(1, (sh - 0.1 - th) / 3.05), 1, old ? trim : 0xd8d2c6, 1.3);
         else if (old) {
-          if (s5 < 0.34 && x > 1.2 && x < w.L - 1.2) at(x, head + 0.12, 'tinroof', 1, 1, 1, trim); else at(x, 0, 'doorcase', dw / 0.7, head / 2.65, 1, trim);
+          if (s5 < 0.34 && x > 1.2 && x < w.L - 1.2) at(x, head + 0.12, 'tinroof', 1, 1, 1, trim); else if (!carved) at(x, 0, 'doorcase', dw / 0.7, head / 2.65, 1, trim);
         } else if (classic) {
           if (!own || w.nf < 3) at(x, 0, 'portal', dw / 0.7, head / 2.9, 1, trim);
           if (s3 > 0.45) { const u = x + (i < n / 2 ? 1 : -1) * (dw + 0.55); if (u > 0.3 && u < w.L - 0.3) at(u, 2.35, 'lantern', 1, 1, 1, -1); }
@@ -175,6 +183,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
       if (ow < 0.4 || hh < 0.5) continue;
       for (let j = shop ? 1 : 0; j < w.nf; j++) {
         const y = j * sh + LOOK.sill[rec];
+        if (carved) continue;                                    // (Riga's: src/world/riga/timber.js)
         if (old) at(x, y, s3 > 0.6 ? 'casingGable' : 'casing', ow / 1.02, hh / 1.62, 1, trim);
         else if ((classic && face && !own) || rec === KIND.redbrick) {
           at(x, y, 'surround', ow / 1.12, hh / 1.95, 1, classic ? trim : rgb(0, 0.86));

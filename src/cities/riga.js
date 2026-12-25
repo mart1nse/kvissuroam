@@ -14,6 +14,8 @@ export { damMesh, damSide, tube } from '../world/riga/damwall.js';      // (src/
 export { cast, pier, slab } from '../world/riga/bridgelook.js';   // (and for these)
 // (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)
 export { createTenements } from '../world/riga/tenements.js';
+// (its wooden houses' carved cases, gables, verandas: src/world/riga/timber.js)
+export { createTimber } from '../world/riga/timber.js';
 export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)
 // (what its SKY pill and the sliders' first line, RIGA THEME, go through: Martin, 25 Dec 2026: "Let's try all? Add a new slide for easier flicking between the new ones")
 export const SKY_THEMES = ['ROSE', 'BALTIC AMBER', 'WHITE NIGHT', 'JUGENDSTIL', 'AFTER RAIN', 'RIGA 86'];

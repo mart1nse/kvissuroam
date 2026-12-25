@@ -33,6 +33,8 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
 5. `bake.py --standing` (what stops a car, once `roofs.py` has said which houses of the register stand no longer).
 6. What covers the ground, stands and grows, each with its own tools and its own "run again": `parts/fronts.md` (the houses' fronts and colours),
    `parts/ground-and-green.md`, `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
+7. Last, `node tools/roadside-dump.mjs riga /tmp/riga.json` and `python3 tools/bake/roadside.py city=riga /tmp/riga.json`: lamps, signs, stops and the poles of the trams' wires that stand on a road as it is
+   drawn go to its side (182 poles between the lanes of a street with trams in its middle stay); then `underdecks.py check`.
 After ANY new bake of squares: 3 (roofs), 4, 5 and 6 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
 
 ## Landmarks in Blender (`blender/*.py`)

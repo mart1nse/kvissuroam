@@ -21,7 +21,7 @@ import { WIND, WIND_GLSL } from './wind.js';
 export const KIND = { cover: 0, drain: 1, chimney: 2, vent: 3, stall: 4, hall: 5 };
 // how far it is seen (m), a phone's; how high it rises, how wide at its foot and its head (m), how far it leans, how thick
 const LOOK = [
-  [95, 48, 4.4, 0.45, 2.3, 1.3, 0.62], [85, 44, 3.4, 0.38, 1.8, 1.1, 0.55], [340, 190, 9.5, 0.45, 4.6, 6.5, 0.66], [70, 0, 2.2, 0.22, 1.4, 1.1, 0.55], [130, 70, 3.6, 0.22, 1.7, 1.6, 0.60], [520, 320, 17.0, 1.5, 9.0, 10.0, 0.70],
+  [95, 48, 4.6, 0.42, 1.5, 1.7, 0.62], [85, 44, 3.6, 0.36, 1.2, 1.4, 0.55], [340, 190, 9.5, 0.42, 3.4, 7.0, 1.10], [70, 0, 2.2, 0.20, 1.0, 1.2, 0.80], [130, 70, 3.8, 0.22, 1.3, 1.8, 1.00], [520, 320, 18.0, 1.6, 6.5, 12.0, 1.80],
 ];
 // what share of the copies a kind may have (a hundred chimneys over the roofs left the street under them none)
 const SHARE = [0.34, 0.22, 0.42, 0.12, 0.10, 0.08];
@@ -70,24 +70,24 @@ varying float vH, vFar;
 void main() {
   float x = vP.x, y = vP.y;
   // (metres, finer near the foot; it climbs quicker there than where it hangs)
-  float m = 0.26 / (0.5 + 0.42 * vP.z), h = pow(y, 0.72) * vH;
+  float m = 0.34 / (0.5 + 0.42 * vP.z), h = pow(y, 0.72) * vH;
   vec3 p = vec3(x * vP.z * m, (h - uTime * 0.95) * m * 0.55, vK.y * 7.0 + uTime * 0.025);
   float a = texture(tNoise, p).r;
   // (its middle wanders, the more the higher)
   x += (a - 0.5) * 1.5 * smoothstep(0.05, 0.6, y);
-  float env = exp(-3.4 * x * x) * (1.0 - smoothstep(0.75, 1.0, abs(vP.x))) * smoothstep(0.0, 0.16, y) * (1.0 - y);
+  float env = exp(-3.0 * x * x) * (1.0 - smoothstep(0.75, 1.0, abs(vP.x))) * smoothstep(0.0, 0.06, y) * (1.0 - 0.62 * y);
   if (env < 0.008) discard;
 #ifdef STEAM_LITE
   float n = a;
 #else
   float b = texture(tNoise, vec3(p.x * 2.7 + (a - 0.5) * 0.5, p.y * 2.3, p.z + 0.37)).r;
-  float n = 0.46 * a + 0.34 * b + 0.20 * texture(tNoise, vec3(p.x * 6.1 + (b - 0.5) * 0.4, p.y * 4.9, p.z + 0.71)).r;
+  float n = 0.40 * a + 0.36 * b + 0.24 * texture(tNoise, vec3(p.x * 6.1 + (b - 0.5) * 0.4, p.y * 4.9, p.z + 0.71)).r;
 #endif
-  // (a full body near its foot, wisps at its head)
-  float o = env * smoothstep(0.32 + 0.16 * y, 0.68 + 0.06 * y, n) * vK.x * (1.0 - 0.94 * smoothstep(uHaze.x, uHaze.y, vFar));
-  o = 1.0 - exp(-3.4 * o);
+  // (a full body near its foot, eaten by the noise from its edges in and up its height: wisps at its head)
+  float o = smoothstep(0.0, 0.62, env + 2.6 * n - 1.72) * min(1.0, env * 2.2) * pow(1.0 - y, 0.7) * vK.x * (1.0 - 0.94 * smoothstep(uHaze.x, uHaze.y, vFar));
+  o = 0.72 * (1.0 - exp(-4.2 * o));
   if (o < 0.004) discard;
-  vec3 c = uCol * (0.80 + 0.42 * n) + uSunCol * vK.w * (1.0 - 0.5 * o) + uLamp * vK.z * (0.75 + 0.5 * n) * (1.0 - 0.45 * y);
+  vec3 c = uCol * (0.55 + 0.70 * n) + uSunCol * vK.w * (1.0 - 0.5 * o) + uLamp * vK.z * (0.75 + 0.5 * n) * (1.0 - 0.45 * y);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -157,10 +157,10 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
     if (!L) return 0;
     let s = 0;
     for (let i = 0; i < L.N; i++) { const a = L.X[i] - x, b = L.Y[i] - y - 1, c = L.Z[i] - z, d = a * a + b * b + c * c; if (d < 400) s += 1 / (1 + d * 0.09); }
-    return Math.min(0.9, s);
+    return Math.min(0.55, s * 0.8);
   }
   // (steam is whiter than the haze it stands in: most of the way to a light of its own brightness)
-  const lift = (c) => { const l = (0.3 * c.r + 0.59 * c.g + 0.11 * c.b) * 1.25; c.r += (l - c.r) * 0.6; c.g += (l - c.g) * 0.6; c.b += (l - c.b) * 0.6; };
+  const lift = (c) => { const l = (0.3 * c.r + 0.59 * c.g + 0.11 * c.b) * 1.25; c.r += (l - c.r) * 0.75; c.g += (l - c.g) * 0.75; c.b += (l - c.b) * 0.75; };
   let tears = false;
   return {
     mesh, get filled() { return filled; }, get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); }, again() { stale = true; }, detail(k) { detail = k; }, uniforms: U,

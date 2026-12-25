@@ -207,7 +207,7 @@ export const STYLES = [
     great: [0, 0, 0, 0, 0, 0.5, 0.5, 1],
     fxB: [0.5, 0.4, 0], hazeA: [0.53, 0.49, 0.65], hazeS: [0.70, 0.48, 0.50], warm: [0.95, 0.68, 0.56], rose: [0.94, 0.70, 0.84],
     sun: [1.0, 0.80, 0.70], sunK: 0.78, hemi: [0.80, 0.84, 1.0], ground: [0.48, 0.45, 0.57], hemiK: 0.94, air: [0.95, 0.78, 0.86],
-    look: { sunh: 20, rain: 1, dof: 0, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.7, bow: 1, lamps: 2, creep: 1, airdeep: 1, airlight: 1, roofmist: 1, steam: 1.2, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.24, tsat: 1.1, feet: 0.8, curve: 0.36, dark: [0.010, 0.009, 0.032] } },
+    look: { sunh: 20, rain: 1, dof: 0, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.7, bow: 1, lamps: 2, creep: 1, airdeep: 1, airlight: 1, roofmist: 1, steam: 1.2, river: 1, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.24, tsat: 1.1, feet: 0.8, curve: 0.36, dark: [0.010, 0.009, 0.032] } },
   // Riga '86: a slide out of a drawer: teal in the shadows, warm reds, faded whites, the film's own grain
   { name: 'RIGA 86', own: 'riga',
     zen: [0.22, 0.46, 0.58], midA: [0.46, 0.64, 0.68], midS: [0.62, 0.73, 0.70], lowA: [0.74, 0.78, 0.72], lowS: [0.90, 0.82, 0.70],

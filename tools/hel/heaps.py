@@ -22,9 +22,34 @@ sys.argv = [sys.argv[0], 'city=hel'] + (['look'] if LOOK else [])
 sys.path.insert(0, os.path.join(HERE, '..', 'bake'))
 import bridge_ends as B                                    # noqa: E402
 
-HEAPS = [(1586, 8904, 1722, 9100, 3.5), (1722, 9006, 1756, 9112, 3.5),                                                      # Nihti
-         (-2390, 11640, -2206, 12030, 3.2), (-2392, 11462, -2262, 11512, 3.2)]                                                # Jätkäsaari
+HEAPS = [(1586, 8904, 1722, 9100, 3.5), (1480, 8966, 1784, 9262, 3.5),                                                      # Nihti
+         (-2390, 11640, -2206, 12030, 3.2), (-2392, 11462, -2262, 11512, 3.2), (-2212, 11780, -2130, 11926, 3.2)]                                                # Jätkäsaari
+# (a street over the edge of a fill that stays, evened along its way: its width, its points)
+WAYS = [(4, [(-2284, 11664), (-2248, 11646), (-2217, 11629), (-2175, 11606)]), (4, [(-2182, 11691), (-2217, 11629)])]          # Haitinkuja, Jamaikankatu
 FOOT = 4                                                   # its foot reaches so many nodes (2 m each) past where it is told by its height
+
+
+def way(w, P):
+    P = np.array(P, float)
+    l = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    u = np.arange(0, l[-1], 1.0)
+    Q = np.c_[np.interp(u, l, P[:, 0]), np.interp(u, l, P[:, 1])]
+    h = np.array([B.height(*q) for q in Q])
+    n = len(u)
+    W = np.full(n, 0.0006)
+    W[:4], W[-4:] = 100, 100
+    D = np.diff(np.eye(n), 2, axis=0)
+    y = np.linalg.solve(40 * D.T @ D + np.diag(W), W * h)
+    if np.abs(y - h).max() < 0.3:
+        return
+    A = B.Patch(Q[:, 0].min() - 12, Q[:, 1].min() - 12, Q[:, 0].max() + 12, Q[:, 1].max() + 12)
+    d = (A.X[..., None] - Q[:, 0]) ** 2 + (A.Z[..., None] - Q[:, 1]) ** 2
+    k, by = d.argmin(-1), np.sqrt(d.min(-1))
+    past = np.maximum(0, by - w / 2 - 1.5) * 0.6
+    on = (by < 12) & ~((k == 0) | (k == n - 1)) | (by < 1)
+    A.h = np.where(on, np.clip(A.h, y[k] - past, y[k] + past), A.h)
+    A.put()
+    print('street at', Q[n // 2].round(), 'steepest', round(np.abs(np.diff(h)).max() * 100), '% before,', round(np.abs(np.diff(y)).max() * 100), 'now')
 
 
 def main():
@@ -56,6 +81,8 @@ def main():
         cut.append((P.X, P.Z, P.h, heap))
         print('heap at', (x0 + x1) // 2, (z0 + z1) // 2, int(heap.sum() * 4), 'm2, up to', round(most, 1), 'm off; the ground there now', np.round(np.percentile(P.h[heap], [0, 50, 100]), 1))
         P.put()
+    for w, P in WAYS:
+        way(w, P)
     f = os.path.join(HERE, '../../public/data/hel/coarse.bin')
     g = json.load(open(os.path.join(HERE, '../../public/data/hel/meta.json')))['coarse']
     H = np.fromfile(f, '<u2').reshape(g['nz'], g['nx'])

@@ -66,6 +66,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     - The street under Redi: `blender/thunder_redi.py` cuts Itäväylä's way through the shopping centre's block (`through()`); it stood across the road as a wall.
     - After `rails.py` also `mend.py pillars` (no railway bridge's pillar in a street's lane), after `platforms.py` `mend.py platforms` (none across a street under the tracks), after `green.py`
       `mend.py fences` (a fence, hedge or bed that lies across a street's lanes is cut there). `mend.py` does all three itself.
+    - Before 13, `heaps.py` (some seconds): the ground model of 2021 has the building sites' earth heaps where Nihti's and Jätkäsaari's new streets and houses stand; they are taken off (`HEAPS`), in the coarse ground too.
 13. Smoothly onto every bridge and off again (the same day; he: "also roads going smoothly onto bridge and back"), the very last, any city's: `sh tools/bake/bridges.sh hel`
     (5 minutes for Helsinki; the numpy, scipy and shapely of the other steps are all it wants). It runs, some of them twice:
     - `bridge_dips.py`: a bridge with one end 0.5 to 6 m down in the cutting or river bank the ground model shows there (69 streets), and the ground before it, brought up to the street's own line. A valley
@@ -82,6 +83,11 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     lies over or under a bridge as the straight way on from it does (some lay on top of the bridge they pass under), a tram on a street's bridge follows it to its edge, a line that dived into the hole under a bridge gets a bridge of its own
     from rim to rim (42), and the wires hang over the track they follow. Then `mend.py pillars`, so none of the new bridges stands in a street.
     Then `quays.py` once more (9 s): the paving it carries out to a quay's edge is so much over the ground of the square as it was, and where a bridge's end was laid anew it stood up in heaps of 2 m.
+14. The road tunnels, once, after all of 13 (`tunnels.py`, 12 s): 14 tubes under the hills (Mestarintunneli, Hagalundintie under Tapiola with its two ramps, Hakamäentie, Teollisuuskatu, Eliel Saarisen
+    tie, Mallaskatu, Maistraatinpuisto, Paloheinä), whose streets ended at a cliff. It writes `src/world/hel/tunnels.json` (each tube's stations: floor, walls, open sides) and lays the ground at each mouth: the
+    street's own floor before the front, the hill at the roof's height behind it. A second run digs into what the first laid: `git checkout` of `sec/` and `vectors.json` as 13 left them first. A tunnel is a line in `TUBES`.
+    What the game does with it: `src/world/hel/tunnels.js` (the clean edge at a front: `world.groundCuts`, `src/world/groundcut.js`). `node tools/hel/tunnels-test.mjs [only=hakW,hakE]` (dev server) drives all of them.
+    Not dug: the ways down into garages, and Veturitie through Tripla.
 
 After ANY new bake of squares (3): 5 to 9 and 11 to 13 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.

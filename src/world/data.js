@@ -1277,6 +1277,14 @@ export async function loadWorldData(onProgress = () => {}) {
       return bumps.length === 0 ? h : h + bumpAt(x, z);
     },
 
+    // The map's own heights alone, no raised shape of any kind on them (for a shape that works its rise out from them: src/world/hel/tunnels.js)
+    rawAt(x, z) {
+      const s = find(x, z);
+      if (s === null) return this.coarseHeight(x, z);
+      const fx = (x - s.x0) / hres, fz = (z - s.z0) / hres, c = Math.min(hn - 2, Math.floor(fx)), r = Math.min(hn - 2, Math.floor(fz)), H = s.H, i = r * hn + c, u = fx - c, v = fz - r;
+      return ((H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + hn] * (1 - u) + H[i + hn + 1] * u) * v) * hs + hoff;
+    },
+
     // The same without the kerbs, what they stand on: heightAt less kerbAt, neither of them asked (a square's walks are laid by
     // tens of thousands of such points)
     bareAt(x, z) {

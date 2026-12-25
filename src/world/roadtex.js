@@ -156,6 +156,8 @@ export function createRoadPainter(world, size) {
     return `rgb(${lum},${warm},${stone ? 255 : 0})`;
   };
   const flat = (pts) => { const a = new Float32Array(pts.length * 2); for (let i = 0; i < pts.length; i++) { a[i * 2] = pts[i][0]; a[i * 2 + 1] = pts[i][1]; } return a; };
+  // (a street that ends at a wall, a tunnel's front in tools/hel/tunnels.py, ends straight across, not in half a disc)
+  const stroke = (ctx, r) => { line(ctx, r.pts); if (r.butt) ctx.lineCap = 'butt'; ctx.stroke(); if (r.butt) ctx.lineCap = 'round'; };
   const line = (ctx, pts) => { if (ctx.road) ctx.road(pts); else roadLine(ctx, flat(pts), 0, pts.length); };
   // (an outline kept as one list of numbers, whole: strokes.js; one of points, a hand-made place's, a point at a time)
   const path = (ctx, r) => { if (ctx.outline && isFlat(r)) ctx.outline(r, 1, 0, 0); else ringPath(ctx, r); };
@@ -328,8 +330,7 @@ export function createRoadPainter(world, size) {
       if (r.s === 2 || r.s === 3 || byBm(r)) continue;
       ctx.strokeStyle = greenKerb(r) ? '#ff0' : '#f00';   // (noKerb: a road through woods, its asphalt ends in sand)
       ctx.lineWidth = r.w;
-      line(ctx, r.pts);
-      ctx.stroke();
+      stroke(ctx, r);
       if (due(ctx)) yield;
     }
     if (e.spans.length) {
@@ -526,8 +527,7 @@ export function createRoadPainter(world, size) {
       const street = dated(r), even = street && plan(r).even;
       tctx.strokeStyle = r.tone || (street ? plan(r).tone : toneOf(r.c, r.s === 1));           // (tone: a road's own, 'rgb(lum, warm, fine)', src/world/tln/pirita.js)
       tctx.lineWidth = r.w + 2.5;
-      line(tctx, r.pts);
-      tctx.stroke();
+      stroke(tctx, r);
       if (due(tctx, mended(r) && !even ? 1 + ways(tctx, r, Math.max(2.5, 1.5 * S / n2)) : 1)) yield;
     }
     if (YEARS) {

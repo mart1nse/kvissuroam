@@ -6,12 +6,14 @@ import { marksWorld } from './marks.js';
 import { thunderWorld, clearOfThunder } from './thunder.js';
 import { metroWorld } from './metro.js';
 import { quaysWorld } from './quays.js';
+import { tunnelsWorld } from './tunnels.js';
 
 export function helsinkiWorld(world) {
   thunderWorld(world);
   metroWorld(world, clearOfThunder);
   marksWorld(world);
   quaysWorld(world);
+  tunnelsWorld(world);
 }
 
 // The city's own places (their pictures: node tools/spot-shots.mjs <id,id> city=helsinki q=fin=1), each on ground a car stands on, facing its sight.

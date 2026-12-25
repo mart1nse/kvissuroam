@@ -28,9 +28,10 @@ void main() {
   vec2 f = abs(fract(p * vec2(1.7, 1.45) + vShape.z * 7.0 + vec2(uTime * 0.0016, 0.0)) * 2.0 - 1.0) * 0.94 + 0.03;
   float fine = texture2D(tA, vec2(0.25 * floor(mod(own + 2.0, 4.0)), 0.875) + of * f).r;
   float cover = clamp(a.x * (0.62 + 0.9 * fine) - 0.10 * (1.0 - fine), 0.0, 1.0);
-  // (one that stands high overhead is so near that its picture is drawn out wide: hardly there, and the clouds over it are seen)
+  // (one that stands high overhead is so near that its picture is drawn out wide: hardly there, and the clouds over it are seen;
+  // and one a car on a jump looks down on is a thin veil with the town through it, whole, it lay there like torn paper)
   vec3 dir = normalize(vView);
-  float k = min(0.94, 1.05 * cover * vA) * (1.0 - 0.85 * smoothstep(0.20, 0.42, dir.y));
+  float k = min(0.94, 1.05 * cover * vA) * (1.0 - 0.85 * smoothstep(0.20, 0.42, dir.y)) * (1.0 - 0.6 * smoothstep(0.06, 0.42, -dir.y));
   if (k < 0.004) discard;
   vec2 b = texture2D(tB, uv).rg, e = texture2D(tC, uv).rg;
   a *= a; b *= b; e *= e;

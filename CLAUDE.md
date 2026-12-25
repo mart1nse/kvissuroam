@@ -1431,7 +1431,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   17 Dec 2026: "fewer fog-shadow shells mid rungs"; `FOG_PATCH.x`, `?fogshells=8` the eight): a Tartu wood 1.2 of 255
   from the eight. The metres driven (`FOG_PATCH.z`) are kept under 72, a whole number of every step that reads them:
   under 24 the 9 m shells jumped 6 m each 24 m driven.
-- Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
+- (These sheets and their cloud beams are the pages' without the new rays now, `&newrays=0`: "The look built for Helsinki" below has what stands in their place.)
+  Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
   Martin, 16 Dec 2026, after the fog shadows' rays read from the shadow picture came out as blobs on the ground: "lets start
   with option 2 indeed"): a beam from a gap at a crown's edge down to the ground along the light that casts the shadows,
   a sheet turning about the beam to face the camera, at trees that stand in a wood, picked by each tree's own place; the
@@ -2065,15 +2066,16 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
-## The look built for Helsinki: real clouds and real trees, behind `?fin=1` (24 Dec 2026)
+## The look built for Helsinki: real clouds, sun rays and real trees (24 Dec 2026)
 Martin: "Research tree types and bushes ... Rays coming trhough small gaps between the leaves and painting the shadows ion the ground ...
 revamp to the low clouds ... actually cloudy like real clouds ... medium clouds based on actual cloud type and heigths ... Priority again smooth
-and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FIN_LOOK` in `src/city.js`; `&newlook=0` without, `&newsky=0` and
-`&newtrees=0` without one of them. `tools/sky/README.md` and `tools/trees/README.md` say how each is made. All of it is one file of the built page
+and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_LOOK` in `src/city.js`; `&newlook=0` without (a live city's page of the day before), `&newsky=0`,
+`&newrays=0` and `&newtrees=0` without one of them. `tools/sky/README.md` and `tools/trees/README.md` say how each is made. All of it is one file of the built page
 (`src/cities/newlook.js`) that `src/start.js` puts beside the city's own on such a page alone: what main.js and the modules want of it they read from `parts[CITY]`.
-- Estonia's cities have it with `?fin=1` alone (the same day; Martin: "put the new realistic and more seehtorugh trees to estonian citys aswell? also replace the
-  clouds with the new clouds (try to more or less give a similar cloud hieght etc as currenlty for a specifc town). lets use it then under fin=1 only for easy
-  testing", and "sky color remains the same in estonia"). A page there without the key draws as it did, to the last shader line. `SKY_KEPT` in `src/city.js`: the
+- Estonia's four cities have the clouds and the sun's rays for everyone since that day (Martin: "switch live the new clouds adn sun rays look in current live worlds, like tartu, tallinn and
+  rapla"), the trees with `?fin=1` alone (`NEW_TREES`; he, the day before: "lets use it then under fin=1 only for easy testing"). Without that key each painted tree gets the eight pictures the rays
+  ask of a kind (`shadePainted` in `src/trees/index.js`: the leafy model itself as the sun sees it), so a new kind of painted tree gets its line in `PAINTED` there. Its sky keeps
+  its colours ("sky color remains the same in estonia"). `SKY_KEPT` in `src/city.js`: the
   gradient, the stars, the slit sun and the evening band's colours are `src/world/sky.js`'s own (`SKY_GRADIENT` and the rest, the same text in both programs, so a
   change of that sky is one change), the haze and the light stay, no styles and no SKY pill; the clouds take rosier tones over `OLD` in `styles.js`.
   The low scraps hang at the town's own CLOUD HEIGHT. A tree's height is never touched there: a trunk's girth is worked out from it, and the laps' records with it.
@@ -2083,7 +2085,8 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
   cleared before. To see what a photo still holds: a picture from above with the copies hidden (their `layers.mask` 0) and the sun's shadow at strength 0.
 - The sky (`src/sky/`): 24 clouds grown as volumes with the light walked through them, one piece of sheets at their true places 2 to 29 km off; altocumulus
   3.6 km up and cirrus 8.5 km up as two layers in the sky's program; the scraps at the treetops are the low clouds' own sheets with another skin. All
-  read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`.
+  read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`. A cloud's flat foot has half the bright
+  line its head has (Martin, 25 Dec 2026: "reduce just a touch the bottom white parts/frame of the clouds"; `foot` in `src/sky/realclouds.js`).
 - Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
   totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
   NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
@@ -2109,14 +2112,15 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
-- The sun's rays made anew, in Finland's cities and Riga alone (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light that Estonia keeps, there with `?fin=1` too;
-  the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
+- The sun's rays made anew (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, whose CLOUD SUN RAYS and own strength on the mists do
+  nothing here; the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
   trees or near them I would like to see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air", "Make sure that sun angle and sun location in
   sky are same"). One sun: the disc in the sky, the light, the shadows and the rays stand one way, and SUN HEIGHT moves them all (`sunTo` in `src/world/sky.js`). One picture of the crowns as that sun
   sees them goes along with the car (`canopy.js`), one pattern of gaps for all of them (`gaps.js`), the houses in it too. The ground, the cars, the mists and the sun's own shadow of a tree
   read it, and the finish's light pass asks it along each pixel's way (`light.js`): so a ray, the gap it comes through and the patch of sun it ends on are one thing. What is to throw shade there is drawn into that
-  picture; nothing gets rays of its own. The ground's program has all of a card's 16 pictures with it: Hämeenlinna gives up the driven roads' for it (`DRIVE_PIC` in `src/world/terrain.js`), so count them after any
-  new one (the test machine takes 32 and says nothing). How it is tuned: `tools/trees/README.md`.
+  picture; nothing gets rays of its own. The ground's program has all of a card's 16 pictures with it (the test machine takes 32 and says nothing: `tools/look-test.mjs` counts them), so a new one there
+  wants another's place. three.js hands every Lambert material the scene's environment by itself: the pools read that one (`envMap`), and a second name for it had cost the driven roads' grass its place.
+  How it is tuned: `tools/trees/README.md`.
 - A phone and the lower levels take the `-s` files; an iPhone short of memory far views of 64 px (`tight`).
 - Before a change here is merged: `node tools/drawn-lap.cjs "q=fin=1&city=hameenlinna" n=120 step=8` (0 programs, 0 pictures in a drawing) and `prn-phone-memory.cjs city=hml`.
 

@@ -251,19 +251,21 @@ export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
 // of an artsy-film like touch"): the sky with real clouds at their real heights (src/sky/), and the trees grown leaf by leaf by their
 // kind (src/trees/). `?newlook=0` without either, `?newsky=0` and `?newtrees=0` without one of them. Riga has it from its
 // first day (Martin, the same day: "llight falling through the trees in a dramatic way ... hazyenss, fogginess, but not too drastic").
-// Estonia's cities have it with ?fin=1 alone (Martin, the same day: "under fin=1, coudl you put the new realistic and more seehtorugh trees
-// to estonian citys aswell? also replace the clouds with the new clouds ... lets use it then under fin=1 only for easy testing", and "sky
-// color remains the same in estonia"): there the clouds stand before the sky those cities have, its colour, its sun, its haze and
-// its light as they were (SKY_KEPT). Its code comes in a file of its own (src/cities/newlook.js), on such a page alone.
-export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || FIN_FLAG) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
+// Estonia's cities had it with ?fin=1 alone for a day (Martin, the same day: "under fin=1, coudl you put the new realistic and more seehtorugh
+// trees to estonian citys aswell? also replace the clouds with the new clouds ... lets use it then under fin=1 only for easy testing", and "sky
+// color remains the same in estonia"): there the clouds stand before the sky those cities have, its colour, its haze and its light as they
+// were (SKY_KEPT). Since 25 Dec 2026 the clouds and the sun's rays are every player's in a launched city (NEW_LOOK; Martin: "switch live the new
+// clouds adn sun rays look in current live worlds, like tartu, tallinn and rapla"); the trees there are the painted ones still, the new ones
+// behind ?fin=1. ?blender=0 and ?rich=0 are pages without all of it. Its code comes in a file of its own (src/cities/newlook.js), on such a page alone.
+export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || FIN_FLAG || NEW_LOOK) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
 export const NEW_SKY = FIN_LOOK && q.get('newsky') !== '0';
 export const SKY_KEPT = NEW_SKY && countryOf(CITY) === 'ee';
-export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';
+export const NEW_TREES = FIN_LOOK && (countryOf(CITY) !== 'ee' || FIN_FLAG) && q.get('newtrees') !== '0';
 // The sun's rays made anew, src/rays/ (Martin, 24 Dec 2026, with a picture from Helsinki whose rays began in thin air and ended half way
 // down: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under trees or near them I would like to
-// see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air ... Only enable in nonlive
-// maps like Finland and Riga"). Never in Estonia's cities, with ?fin=1 neither. `?newrays=0` the sheets of light as they have them.
-export const NEW_RAYS = NEW_TREES && countryOf(CITY) !== 'ee' && q.get('newrays') !== '0';
+// see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air"). Wherever the new clouds are, whichever trees
+// stand there (shadePainted in src/trees/index.js gives the painted ones what they need). `?newrays=0` the sheets of light of before.
+export const NEW_RAYS = FIN_LOOK && q.get('newrays') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 

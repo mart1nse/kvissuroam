@@ -16,6 +16,7 @@
 //   builtUp   the picture built up over several frames (src/temporal.js): a Rapla and a Pärnu computer, and phones that ask for it
 //   rays      the sun's rays through the crowns (src/rays/, Finland's cities and Riga), on a tree-lined street of Helsinki that looks into the
 //             sun: built up, with the frame's own edge smoothing (its depths resolved, which the rays stop at) and as a phone
+//             (under the evening sky: the northern lights Helsinki opens with since 25 Dec 2026 have little sun to light the air with)
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then each numbered option put on in place
@@ -56,9 +57,9 @@ const CASES = [
   ['builtUpTallinn', 'city=tallinn&aatest', false, true, 0, true],
   ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],
   ['builtUpAsked', `${RAPLA}&taa=1`, true, true, 0, true],
-  ['rays', 'city=helsinki&fin=1&aatest', false, true, 0, true],
-  ['raysSmoothed', 'city=helsinki&fin=1&taa=0&aatest', false, true, 4],
-  ['raysPhone', 'city=helsinki&fin=1', true, true, 0, true],
+  ['rays', 'city=helsinki&fin=1&sky=evening&aatest', false, true, 0, true],
+  ['raysSmoothed', 'city=helsinki&fin=1&sky=evening&taa=0&aatest', false, true, 4],
+  ['raysPhone', 'city=helsinki&fin=1&sky=evening', true, true, 0, true],
   ['riga', 'city=riga&riga=1&aatest', false, true, 0, true],
   ['rigaPhone', 'city=riga&riga=1', true, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
@@ -242,7 +243,8 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 92 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 92, with the line to send back (${t.line.slice(0, 40)}...)`);
+    // (ten of them the new sky's own since 25 Dec 2026: the three heights of cloud and the great ones)
+    check(name, t.rows === 102 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 102, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the numbered options (?opt=N; the panel's buttons for them went on 25 Dec 2026, Martin: "these are not used"): 1 puts the defaults (the
     // plain page's), 2 the option, and the haze follows
     const opt = (n) => p.evaluate((n) => __game.lookOpt(n), n);

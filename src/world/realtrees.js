@@ -1254,7 +1254,7 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     const im = imp && cards && lod ? bakeImpostor(renderer, near, atlas, { halfW: sp.halfW, fill: sp.fill, rich: RICH }) : null;
     species[id] = {
       imp: im ? { geo: (impGeo ||= impostorGeometry()), mat: treeTone(impostorMaterial(im, uniforms, { through: sp.through, rich: RICH, lift: RICH && sp.lift || 1, tierNear: TIER_NEAR, tier3: [TIER3_SEEN * 150 / IMP_LEAFY, TIER3_MIN], tone: IMP_TONE[id] ?? IMP_TONE_ELSE }), 'imp') } : null,
-      near: cards ? near : null,
+      near: cards ? near : null, half: sp.halfW,
       stem: near.userData.stem,
       nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: MOSS, wood: !!sp.wood && !!lod }),
       far: flatGeometry(sp.halfW),

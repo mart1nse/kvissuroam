@@ -432,7 +432,7 @@ void gravelLife(vec2 w, float dist, float rut, float edge, float amt, float lit,
 // cobbles and tram rails mirroring the shop signs under a clearing pink sky"): in Riga, whose circuit has no damp picture, these few
 // lines stand in the ground's program where that picture's are, so it reads one picture less than before and is shorter. The damp is
 // the broad noise's: the road dark and glossy, drier islands in it, water standing where the noise is highest, on a stone's top as on
-// tarmac; the lawns a shade darker. Pavements and the trams' track have their own lines for it (wetTop: src/world/tln/pave.js, src/world/hel/rails.js)
+// tarmac (right beside the car dark water and not a mirror: a lime's green in it read as moss on the setts); the lawns a shade darker. Pavements and the trams' track have their own lines for it (wetTop: src/world/tln/pave.js, src/world/hel/rails.js)
 export const RAIN = RICH && RIGA;
 // (what gets darker by its material's colour alone, no line in a program: a phone's pavements; `k` under 0 brighter, a rail's steel)
 const rainDarks = [];
@@ -447,7 +447,7 @@ const RAIN_GLSL = `
               gPool = rW * paved * smoothstep(0.65, 0.68, rN + 0.04 * (grain - 0.75) + 0.05 * (uRain - 1.0)) * 0.85;
               gDampC = 0.4 * rW;
               gFilm = mix(gFilm, paved * (1.0 - 0.25 * stone)RAIN_TOP, rW);
-              diffuseColor.rgb *= (1.0 - 0.52 * rW) * (1.0 - 0.45 * gPool) * (1.0 - 0.14 * min(1.0, uRain) * green * (1.0 - rH));
+              diffuseColor.rgb *= (1.0 - 0.52 * rW) * (1.0 - 0.5 * gPool) * (1.0 - 0.14 * min(1.0, uRain) * green * (1.0 - rH));
               gWet = mix(gWet, 1.5 * (1.0 - 0.65 * stone)RAIN_TOP, rW) * (1.0 - gPool);
               gTar *= 1.0 + 0.5 * rW;
             }`;
@@ -1579,7 +1579,7 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? ' * mix(1.0, gSett, 0.7)' 
 #ifdef DRY_CAP
             gFilmM = mix(gFilmM, min(0.1, max(0.0, gFilm * patches) * 0.11 * clamp(gF3 * gFlat, 0.0, 1.0) * clamp(uFilm, 0.0, 1.0)), uDryK);
 #endif
-            float gMir = max(max(gPud * (0.3 + 0.7 * gF3), dewM), stones * max(gPool * (0.3 + 0.7 * gF3), gFilmM));
+            float gMir = max(max(gPud * (0.3 + 0.7 * gF3), dewM), stones * max(gPool * (${RAIN ? '0.09 + 0.91' : '0.3 + 0.7'} * gF3), gFilmM));
             if (gMir > 0.0) {
               // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
               vec3 rr = wR;

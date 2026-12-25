@@ -81,12 +81,21 @@ export function stir(o) { o.matrixAutoUpdate = true; }
 // For pieces that stay where they were laid and as big as they were (their bounding sphere is kept); a few are looked at
 // again each frame in turn, so one that did change is put right within some seconds. A piece without `within` is always
 // in the list.
+//
+// But in a group that is `hazed`, where such a piece is there only while the haze's own rule below could draw it from here,
+// whichever way the camera looks (25 Dec 2026, Martin's round of every city: "stutters, phone memory, fps smoothnes in
+// all worlds"). A city's water and its far ground are some hundred pieces each, kilometres of them behind the haze, and
+// three.js asked after every one of them each frame, on phones too: 1,002 of the 1,862 things it went over in Tallinn,
+// 860 of 2,568 in Tartu, 694 of 1,808 in Helsinki. What is left out is what that rule leaves out: the same picture. Not
+// for copies: those near the car are laid again as it goes.
 const STEP = 6, TURN = 24, FEW = 24;
 const sparse = [];
-let nearbyOn = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('nearby') === '0');       // (?nearby=0: every piece asked, as before)
-export function nearby(group) {
+// (?nearby=0: every piece asked, as before 22 Dec; ?nearby=1: the `hazed` groups whole, as before 25 Dec)
+let nearbyOn = 2;
+if (typeof location !== 'undefined') { const v = new URLSearchParams(location.search).get('nearby'); if (v === '0' || v === '1') nearbyOn = +v; }
+export function nearby(group, hazed = false) {
   if (sparse.some((s) => s.g === group)) return group;
-  const s = { g: group, all: null, near: [], sph: new Float64Array(0), n: 0, x: 0, y: 0, z: 0, stale: true, turn: 0 };
+  const s = { g: group, hazed, far: 0, wide: 0, all: null, near: [], sph: new Float64Array(0), n: 0, x: 0, y: 0, z: 0, stale: true, turn: 0 };
   still(group);
   const again = () => { s.stale = true; };
   group.addEventListener('childadded', again); group.addEventListener('childremoved', again);
@@ -101,14 +110,15 @@ export function nearby(group) {
   return group;
 }
 const ls = new THREE.Sphere();
+// (a piece's middle and how far off it counts as near; one that goes by the haze: its radius r as -1 - r)
 function sphereAt(s, i, o) {
-  const g = o.geometry, u = o.userData.within;
-  if (!(u > 0) || !g || o.frustumCulled === false || o.children.length) { s.sph[i * 4 + 3] = Infinity; return; }
+  const g = o.geometry, u = o.userData.within, by = !(u > 0);
+  if (!g || o.frustumCulled === false || o.children.length || (by && !(s.hazed && o.isInstancedMesh !== true && inHaze(o.material)))) { s.sph[i * 4 + 3] = Infinity; return; }
   if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); ls.copy(o.boundingSphere); }
   else { if (g.boundingSphere === null) g.computeBoundingSphere(); ls.copy(g.boundingSphere); }
   ls.applyMatrix4(o.matrixWorld);
   s.sph[i * 4] = ls.center.x; s.sph[i * 4 + 1] = ls.center.y; s.sph[i * 4 + 2] = ls.center.z;
-  s.sph[i * 4 + 3] = ls.radius >= 0 ? ls.radius + u : Infinity;
+  s.sph[i * 4 + 3] = ls.radius >= 0 ? (by ? -1 - ls.radius : ls.radius + u) : Infinity;
 }
 function pick(s, x, y, z) {
   const kids = s.g.children, n = kids.length;
@@ -119,24 +129,33 @@ function pick(s, x, y, z) {
     s.n = n; s.stale = false;
   }
   s.x = x; s.y = y; s.z = z; s.near.length = 0;
+  // (room for the haze to thin and the view to widen a little before they are picked again)
+  const far = s.far = s.hazed ? hz.far * 1.15 + 20 : 0, wide = s.wide = s.hazed ? hz.wide * 1.03 : 0, sin = Math.sqrt(1 - 1 / (wide * wide));
   const sph = s.sph;
   for (let i = 0, k = 0; i < n; i++, k += 4) {
-    const dx = sph[k] - x, dy = sph[k + 1] - y, dz = sph[k + 2] - z, r = sph[k + 3] + STEP + 0.5;
+    const q = sph[k + 3], dx = sph[k] - x, dy = sph[k + 1] - y, dz = sph[k + 2] - z;
+    // (the haze is counted along the view, so a piece of radius b in the picture's corner is least deep: at a distance d its
+    // middle lies sqrt(d * d - b * b) / wide - b * sin deep there, and the rule draws it to far + b)
+    let r = q;
+    if (q < 0) { const b = -1 - q, m = (far + b * (1 + sin)) * wide; r = Math.sqrt(b * b + m * m); }
+    r += STEP + 0.5;
     if (dx * dx + dy * dy + dz * dz <= r * r) s.near.push(kids[i]);
   }
 }
 function nearOnly(x, y, z) {
   if (!nearbyOn) return;
   for (let q = 0; q < sparse.length; q++) {
-    const s = sparse[q], g = s.g, n = g.children.length;
-    if (s.all !== null || g.parent === null || !g.visible || n < FEW) continue;
+    const s = sparse[q], g = s.g;
+    if (s.all !== null) { g.children = s.all; s.all = null; }       // (begun for another camera without an end)
+    const n = g.children.length;
+    if (g.parent === null || !g.visible || n < FEW || (s.hazed && nearbyOn < 2)) continue;
     if (!s.stale) for (let k = 0; k < 4; k++) {       // (in turn: is a piece still where it was when its sphere was kept?)
       const i = s.turn = (s.turn + 1) % n, a = s.sph[i * 4], b = s.sph[i * 4 + 2], c = s.sph[i * 4 + 3];
       sphereAt(s, i, g.children[i]);
       if (a !== s.sph[i * 4] || b !== s.sph[i * 4 + 2] || c !== s.sph[i * 4 + 3]) s.x = Infinity;
     }
     const dx = x - s.x, dy = y - s.y, dz = z - s.z;
-    if (s.stale || !(dx * dx + dy * dy + dz * dz <= STEP * STEP)) pick(s, x, y, z);
+    if (s.stale || !(dx * dx + dy * dy + dz * dz <= STEP * STEP) || (s.hazed && (hz.far > s.far || hz.wide > s.wide || hz.far < s.far * 0.6))) pick(s, x, y, z);
     s.all = g.children; g.children = s.near;
   }
 }
@@ -215,7 +234,7 @@ function one(m) {
 // many triangles that is not asked about here), haze.inAside(o, true) shows it in them only (a simple stand-in for
 // that detail, invisible otherwise).
 const plainHit = THREE.Frustum.prototype.intersectsObject;
-const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0, small: 0, leftSmall: 0, side: false, ground: 0, groundFar: 0, sideSmall: 0, marks: false, main: null };
+const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, wide: 1, left: 0, small: 0, leftSmall: 0, side: false, ground: 0, groundFar: 0, sideSmall: 0, marks: false, main: null };
 const asides = [];             // [object, shown in a look aside?, as it was]
 let asidesNew = false;
 function trimAsides() {
@@ -300,6 +319,8 @@ export const haze = {
     camera.updateMatrixWorld();
     from(camera);
     hz.far = fog.far; hz.left = hz.leftSmall = 0; hz.on = true; hz.side = false; hz.main = null;
+    const p = camera.projectionMatrix.elements;     // (how much longer the way to the picture's corners is than straight ahead)
+    hz.wide = p[11] === -1 ? Math.sqrt(1 + 1 / (p[0] * p[0]) + 1 / (p[5] * p[5])) : Infinity;
     nearOnly(hz.x, hz.y, hz.z);
   },
   end() { hz.on = hz.side = false; allAgain(); },
@@ -329,7 +350,7 @@ export const haze = {
   // how many objects the last drawing left out (for tests), and how many of them for being small (see below)
   get left() { return hz.left; },
   // the groups that hold only their near pieces while the frame is drawn (nearby, above): [pieces, near ones]
-  set nearbyOn(v) { nearbyOn = !!v; },
+  set nearbyOn(v) { nearbyOn = v === true ? 2 : +v; },
   get nearby() { return sparse.map((s) => [s.g.name, (s.all || s.g.children).length, s.near.length]); },
   get leftSmall() { return hz.leftSmall; },
   // At speed (src/speedcut.js) a thing whose bounding sphere is under this share of its distance along the view, and

@@ -12,9 +12,12 @@
 //      house fronts are painted at 0.3 for 0.45, the sharp ground reaches 200 m for 300
 //   2  and the map comes in 250 m round the car, and no other player's car is drawn whole
 // Once a page has been driven for `need` minutes the next one starts a step higher again; when that turns out too early the wait doubles.
+// Any other phone the same way since 25 Dec 2026, by its lost graphics alone (Martin's Android phone, Riga: "The browser has turned 3D graphics off
+// for this page"): its browser says when it takes them away, and a page that is gone without a word is as a rule one the player closed.
 // ?early=0, 1 or 2 sets the step of this page alone. `node tools/early-test.mjs` holds the rules.
 import { IOS, NEW_IPHONE } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
+import { TOUCH } from './touch.js';
 
 const KEY = 'kvissuroam.early', ALIVE = 'kvissuroam.alive2';
 const FIRST = 75, NEED = 5, MOST = 40;       // seconds on screen; minutes driven
@@ -39,9 +42,9 @@ let rec = { n: 0, need: NEED, back: false }, forced = null;
 if (typeof location !== 'undefined') {
   const q = new URLSearchParams(location.search).get('early');
   if (q !== null && /^[012]$/.test(q)) forced = +q;
-  if (IOS && !navigator.webdriver) {
+  if ((IOS || TOUCH) && (!navigator.webdriver || /[?&]realearly=1/.test(location.search))) {
     const kept = get(() => localStorage, KEY);
-    const r = judge({ own: get(() => sessionStorage, ALIVE), shared: get(() => localStorage, ALIVE), gone: gfxLoss.gone, kept, older: !NEW_IPHONE });
+    const r = judge(IOS ? { own: get(() => sessionStorage, ALIVE), shared: get(() => localStorage, ALIVE), gone: gfxLoss.gone, kept, older: !NEW_IPHONE } : { gone: gfxLoss.gone, kept });
     rec = r.rec;
     if (r.died !== null) { put(rec); console.warn(`The last page died ${Math.round(r.died)} s after it opened: this one starts lighter (step ${rec.n} of 2)`); }
   }

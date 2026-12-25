@@ -386,9 +386,19 @@ const canvas = $('#view');
 // richer look came to Tartu and Tallinn): a reload does not bring them back, a restart of the browser does, and the page
 // after it starts with the plain look (src/city.js PLAIN_WHY).
 const markPlain = (why) => { if (isTouch || params.has('rich') || navigator.webdriver) return; try { if (!localStorage.getItem(PLAIN_KEY)) localStorage.setItem(PLAIN_KEY, why); } catch { /* not kept */ } };
-const noGraphics = () => { markPlain('3D graphics refused'); window.__loadFail?.(isTouch
-  ? 'The browser has turned 3D graphics off for this page. Close this tab and open LINNARING in a new one; if that does not help, close the browser fully (swipe it away) and open it again.'
-  : 'The browser has turned 3D graphics off for this page. Close the browser fully (every window) and open it again: LINNARING then starts with a lighter look. If that does not help, check that hardware acceleration is on in the browser\'s settings.'); };
+const noGraphics = () => {
+  if ($('#laststop')) return;
+  markPlain('3D graphics refused');
+  // (Chrome refuses them to a site that lost them twice, and for a time only: a phone's page looks again and opens by itself, src/gfxloss.js)
+  window.__loadFail?.(isTouch
+    ? 'The browser has turned 3D graphics off for this page for now. It opens by itself when they are back, which can take a few minutes. Quicker: close the browser fully (swipe it away) and open LINNARING again.'
+    : 'The browser has turned 3D graphics off for this page. Close the browser fully (every window) and open it again: LINNARING then starts with a lighter look. If that does not help, check that hardware acceleration is on in the browser\'s settings.');
+  const say = document.createElement('p');
+  say.id = 'laststop'; say.className = 'small'; say.style.cssText = 'margin:10px 0 0;max-width:94vw;font-size:11px;letter-spacing:.04em;text-transform:none;opacity:.7';
+  say.textContent = gfxLoss.lastStop();
+  $('#retrybtn')?.after(say);
+  if (isTouch) gfxLoss.whenBack();
+};
 if (PLAIN_WHY) console.info('Plain look (no richer look on this computer):', PLAIN_WHY);
 if (gpu.software) markPlain('graphics card not in use');
 if (!gpu.webgl) noGraphics();
@@ -1676,7 +1686,7 @@ gfxLoss.watch(canvas, {
   lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && RICH_TOWN) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
-  clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures }),
+  clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures, city: CITY, bar: $('#loadbar')?.style.width, p: renderer.info.programs?.length || 0, making: (calm?.doing || '').slice(0, 80) }),
 });
 const resume = gfxLoss.resume;   // { drive, pose } when this page was loaded again for that
 if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were away: back in a moment…';
@@ -2336,8 +2346,17 @@ let readyWait = 0;               // when DRIVE was pressed during the warm-up (0
 // drive (24 Nov 2026, /stats: 172 of 235 phone freezes drew new shaders). See firstUse in src/warm.js.
 const WARM_KINDS = params.get('warmkinds') !== '0', CAR_PROBES = params.get('carkinds') !== '0';
 let sceneShaders = null;           // null: not begun; a promise while compiling; true when done
+// A phone asks for them a few at a time, before its warm-up frames and after them (`calm` in src/warm.js; ?calmstart=0 all at once, as before)
+const CALM = isTouch && still && params.get('calmstart') !== '0';
+let calm = null, calmProbes = null;
+function calmFrame() {                       // once a frame until all are made
+  if (!CALM || sceneShaders === true || mode === 'loading' || !world.ready(car.x, car.z)) return;
+  calm ||= warmer.calm(() => (warm < WARM_FRAMES && still ? [scene]      // (the warm-up frames in between, then what is not in the scene)
+    : [scene, ...(calmProbes ||= [WARM_KINDS && kindProbes(), CAR_PROBES && carKindProbes(carModels?.oddKinds?.() || [])].filter(Boolean))]), { each: EARLY ? 1 : 2 });
+  if (calm.step() && calmProbes && (jobs.pending === 0 || !still)) sceneShaders = true;
+}
 function shadersReady() {
-  if (sceneShaders === true) return true;
+  if (CALM || sceneShaders === true) return sceneShaders === true;
   if (!sceneShaders) {
     // (and the kinds of plain material the places along the way bring later: src/warmkinds.js)
     // (and every kind of surface the cars are made of, other players' too: src/cars/carkinds.js)
@@ -7048,6 +7067,7 @@ function frame(ts) {
   audio.updateRemotes(mp.remotes(), camera, mode === 'drive' && !bigmap.isOpen);
   audio.updateSpace(around(car), car, camera, dt, mode === 'drive' && !bigmap.isOpen && !watch?.active);
 
+  if (CALM) calmFrame();                         // (a phone's graphics programs, a few at a time)
   if (photos?.update(camera, dt)) {
     const hideTrees = photos.mix > 0.5 && params.get('phtrees') !== '1';   // the photo has the real trees in it
     for (const s of world.sectors.values()) if (s.tree) s.tree.group.visible = !hideTrees;
@@ -7059,7 +7079,7 @@ function frame(ts) {
   } else if (bigmap?.isOpen && !dropping) {
     // (the city map covers the whole screen: nothing drawn behind it, so a drag on a phone has the processor and the
     // graphics card to itself, Martin 1 Dec 2026; a jump picked on it draws on as before while its spot is made ready)
-  } else if (!still || (warm < WARM_FRAMES && world.ready(car.x, car.z) && (!warmGate || lag.behind === 0) && (readyWait || ++warmSkip % 4 === 0))) {
+  } else if (!still || (warm < WARM_FRAMES && world.ready(car.x, car.z) && (!CALM || calm?.clear) && (!warmGate || lag.behind === 0) && (readyWait || ++warmSkip % 4 === 0))) {
     // (behind the phones' still menu picture nothing is drawn, but for the warm-up frames: see WARM_FRAMES)
     const far = camera.far;
     if (still) { warm++; camera.far = 25 + (far - 25) * (warm / WARM_FRAMES) ** 2; camera.updateProjectionMatrix(); }

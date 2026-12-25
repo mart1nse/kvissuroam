@@ -162,6 +162,12 @@ line and again before the PR. The sections under it say why and how; this is wha
   - A page that finds its last one dead within 75 s, or its graphics taken from it that early, starts lighter by a step, two at most, until it has been driven
     for 5 minutes (`src/early.js`; `?early=1`, `2`; `node tools/early-test.mjs`). What an iPhone's page was at a second before it died is on /stats (`dth`, in the
     card "Pages that died on screen"): read that before guessing.
+- A phone asks for its graphics programs two at a time (25 Dec 2026, Martin's Android phone at Riga's loading bar: "The browser has turned 3D graphics off for this
+  page"). All a browser's tabs and its own screen share one graphics process, and the start asked for 26 programs inside the first warm-up drawing and 43 more in one go after it,
+  in every city. Now `calmStart` (`src/warm.js`, `calmFrame` in `src/main.js`; `?calmstart=0`) asks for two, waits by a marker until the browser is past them, and only
+  then for the next, before anything is drawn. So whatever is to make many programs on a phone goes through it, never one `renderer.compile` of everything. A phone that lost its
+  graphics in the first 75 s starts lighter the next time (`src/early.js`, all phones now), and the screen that says they are off tells where the last page stopped
+  (`lastStop` in `src/gfxloss.js`: ask a player for that line) and opens by itself when they are back. `node tools/calm-start-test.mjs [q=]` (dev server, half a minute).
 - Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
   of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
   light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`

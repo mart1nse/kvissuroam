@@ -316,12 +316,12 @@ const shadeKinds = new Map();    // kind -> its depth material
 const shadeDone = new WeakSet(); // custom depth materials compiled already
 let shadeInto = null, shadePx = null;
 const attrsOf = (g) => { let k = ''; for (const n of ['uv', 'uv1', 'uv2', 'uv3', 'color']) if (g.attributes[n]) k += n; return k + (g.morphAttributes && Object.keys(g.morphAttributes).length ? 'morph' : ''); };
-function shadowPrograms(roots) {
+function shadowPrograms(roots, most = 0) {      // (most: these things themselves, that many kinds at a time: `calmStart` below)
   const mats = [];
   if (!renderer || !renderer.shadowMap.enabled) return mats;
   const vsm = renderer.shadowMap.type === THREE.VSMShadowMap, probes = [];
   const visit = (o) => {
-    if (o.castShadow !== true || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry?.attributes) return;
+    if (o.castShadow !== true || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry?.attributes || (most && probes.length >= most)) return;
     if (o.customDepthMaterial !== undefined) {
       const c = o.customDepthMaterial;
       if (c && !shadeDone.has(c)) { shadeDone.add(c); probes.push(Object.create(o, { material: { value: c } })); mats.push(c); }
@@ -347,7 +347,7 @@ function shadowPrograms(roots) {
       mats.push(d);
     }
   };
-  for (const r of roots) if (r) { if (r.traverse) eachDrawn(r, visit); else visit(r); }
+  for (const r of roots) if (r) { if (r.traverse && !most) eachDrawn(r, visit); else visit(r); }
   if (!probes.length) return mats;
   if (!shadeInto) shadeInto = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, generateMipmaps: false });
   const was = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel(), fog = scene.fog;
@@ -359,7 +359,58 @@ function shadowPrograms(roots) {
   return mats;
 }
 
+// ---- A phone's start, its programs a few at a time (25 Dec 2026, Martin's Android phone opening Riga: "The browser has turned 3D graphics
+// off for this page", stopped "visually roughly at 80%", which is where the programs are made).
+// A phone's browser has one graphics process for all its tabs and for its own screen, and that one works through what is asked in turn. The start
+// asked for some 25 programs inside one drawing (the first of the warm-up frames) and for 50 more in one go after it: a row of several
+// seconds, 100 to 180 KB of source each, in which the browser could not draw even its own bar. A process that gives no sign for some 10 to 15 s,
+// or needs more memory than the phone has free, is ended by the browser, every tab's 3D graphics with it, and after the second time
+// the browser refuses the site 3D graphics for a while. So a phone asks for `each` new programs, puts a marker behind them, waits until the
+// browser is past it (without asking it anything meanwhile), makes their first use, and only then asks for the next ones.
+// roots(): what to go through, asked again each round; step(): once a frame; clear, and what it returns: nothing under them is without its programs
+function calmStart(roots, { each = 2, most = 8000 } = {}) {
+  const went = new WeakSet(), progs = () => renderer.info.programs?.length ?? 0;
+  const compile = (f) => renderer.compile({ traverseVisible() {}, traverse: f }, camera, scene);
+  const built = (m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); };
+  let fence = marker(), t0 = now(), mats = null, list = null, at = 0, clear = false, doing = 'what was asked before', made = 0;
+  return {
+    get clear() { return clear; }, get made() { return made; }, get doing() { return doing; },
+    step() {
+      if (fence) {
+        if (!passed(fence) && now() - t0 < most) return false;
+        dropMarker(fence); fence = null;
+      }
+      if (mats) {                                          // (past the building: their first use, in a frame of its own)
+        if (now() - t0 < most && !mats.every(built)) return false;
+        firstUse(mats); mats = null;
+        return false;
+      }
+      const n0 = progs(), s0 = now(), names = [];
+      if (!list) {
+        list = []; at = 0;
+        for (const r of roots()) eachDrawn(r, (o) => { if (DRAWN(o) && o.material && !went.has(o)) { onePassOf(o); list.push(o); } });
+        clear = !list.length;
+        if (clear) { list = null; return true; }
+      }
+      let set = [];
+      try {
+        if (at < list.length) set = [...compile((f) => {
+          for (let n = n0; at < list.length && n - n0 < each && now() - s0 < 8;) {
+            const o = list[at++]; went.add(o); f(o);
+            if (progs() > n) { n = progs(); names.push(nameOf(o) || [o.material].flat()[0].name || [o.material].flat()[0].type); }
+          }
+        })];
+        else { set = shadowPrograms(list, each); if (set.length) names.push('shadows'); }
+      } catch (err) { console.warn(err); at = list.length; }
+      if (progs() > n0) { made += progs() - n0; doing = names.join(', '); mats = set; fence = marker(); t0 = now(); return false; }
+      if (at >= list.length && !set.length) { list = null; doing = ''; }      // (and round again: what came meanwhile)
+      return false;
+    },
+  };
+}
+
 export const warm = {
+  calm: calmStart,
   // send(texture): puts a picture on the graphics card
   // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
   // modelMB: megabytes of model let into the picture in a frame of 16.7 ms (a phone 1.5: held at 30 a second it let in

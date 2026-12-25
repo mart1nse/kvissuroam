@@ -1,0 +1,52 @@
+// A phone's start asks for its graphics programs a few at a time (calmStart in src/warm.js, `calmFrame` in src/main.js; 25 Dec 2026, Martin's
+// Android phone opening Riga: "The browser has turned 3D graphics off for this page"): behind the loading bar no frame asks for more than MOST,
+// no big one is made inside a drawing, and the page ends with the kinds of program the old way (?calmstart=0) makes. Nothing is drawn, only asked for.
+//   node tools/calm-start-test.mjs [q=riga=1&city=riga]      (dev server on 5198 or PORT; half a minute)
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const q = (process.argv.slice(2).find((a) => a.startsWith('q=')) || 'q=riga=1&city=riga').slice(2), PORT = process.env.PORT || 5198;
+const MOST = 5, BIG = 40000;                        // (an object of several materials brings them at once; a big one: characters of source, the game's surfaces)
+const b = await chromium.launch();
+async function start(extra) {
+  const c = await b.newContext({ viewport: { width: 904, height: 407 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Phone) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' });
+  await c.addInitScript(() => {
+    const links = window.__links = [], P = WebGL2RenderingContext.prototype, text = new WeakMap(), whole = new WeakMap();
+    let frame = 0;
+    const tick = () => { frame++; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[k] = () => {};
+    const { shaderSource, attachShader, linkProgram } = P;
+    P.shaderSource = function (s, t) { text.set(s, t); return shaderSource.call(this, s, t); };
+    P.attachShader = function (p, s) { whole.set(p, (whole.get(p) || '') + text.get(s)); return attachShader.call(this, p, s); };
+    P.linkProgram = function (p) {
+      const t = whole.get(p), st = new Error().stack;
+      let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+      links.push({ frame, h, size: t.length, drawn: /renderBufferDirect/.test(st), bar: parseInt(document.getElementById('loadbar')?.style.width) || 0, name: (/#define SHADER_NAME (\S+)/.exec(t) || [])[1] || '' });
+      return linkProgram.call(this, p);
+    };
+    localStorage.setItem('kvissuroam.gfx', 'high');
+  });
+  const p = await c.newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`http://localhost:${PORT}/?${q}&warmgate=1${extra}`);
+  await p.waitForFunction(() => window.__settled, null, { timeout: 90000 });
+  await p.evaluate(() => __game.startDriving());
+  await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 45000 });
+  await p.waitForTimeout(3000);
+  const r = await p.evaluate(() => ({ links: __links, ms: window.__settled }));
+  await c.close();
+  return { ...r, errs };
+}
+const [now, was] = await Promise.all([start(''), start('&calmstart=0')]);
+await b.close();
+let bad = 0;
+const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad++; };
+const row = (r) => { const n = new Map(); for (const l of r.links) if (l.bar >= 88) n.set(l.frame, (n.get(l.frame) || 0) + 1); return Math.max(...n.values()); };
+const big = now.links.filter((l) => l.drawn && l.bar >= 88 && l.size > BIG);
+const kinds = (r) => new Set(r.links.filter((l) => l.size > BIG).map((l) => l.h)), a = kinds(now), o = kinds(was), missing = [...o].filter((h) => !a.has(h));
+console.log(`${q}: ${now.links.length} programs (${was.links.length} the old way), settled after ${now.ms} ms (${was.ms})`);
+check(!now.errs.length, `no error on the page ${now.errs.join(' | ')}`);
+check(row(now) <= MOST, `at most ${row(now)} programs asked for in one frame behind the bar (${MOST} allowed; ${row(was)} the old way)`);
+check(!big.length, `no big program made inside a drawing ${big.map((l) => l.name).join(', ')}`);
+check(missing.length <= 2, `the same kinds as the old way: ${a.size} and ${o.size}, ${missing.length} not made ahead`);
+process.exit(bad ? 1 : 0);

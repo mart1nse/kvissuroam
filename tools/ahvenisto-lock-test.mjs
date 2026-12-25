@@ -73,7 +73,8 @@ const turn = (p) => p.evaluate(() => {
   c.tyres = tyres; g.place({ x, z, yaw });
   return Math.round(most * 180 / Math.PI);
 });
-const TOWNSQ = [2620, 960];
+// (the start stands at the hairpin's exit since 25 Dec 2026, outside the stadium: the town's lock there, Rapla's a few hundred metres on)
+const TOWNSQ = [2620, 960], LINE = LAP.pts[0], START = stadiumShare(...LAP.pts[LAP.spawn]) === 1 ? AREA : TOWN;
 const garage = async (p) => { for (let k = 0; k < 5 && (await p.evaluate(() => __game.mode)) !== 'menu'; k++) { await p.keyboard.press('KeyG'); await until(p, () => __game.mode === 'menu', 5000); } await sleep(700); };
 const drive = async (p) => { await p.click('#drive'); await driving(p); await settle(p); };
 const jump = async (p, x, z) => { await p.evaluate(([x, z]) => __game.dropAt(x, z), [x, z]); await settle(p); };
@@ -82,23 +83,23 @@ if (ONLY.includes('inplace')) {
   console.log('\nIN PLACE');
   const A = await open('LockA', 'city=hameenlinna', 'm3');
   const see = async (n, want) => { await sleep(300); const l = await lock(A); check(n, l.is === want, at(l)); return l; };
-  await see('at the start: Rapla\'s', AREA);
+  await see('at the start: the place\'s own', START); await jump(A, ...LINE); await see('at the line: Rapla\'s', AREA);
   const wheels = async (car, area, town) => {
     await A.evaluate((c) => __game.setCar(c, true), car); await sleep(500);
-    await A.keyboard.press('KeyH'); await settle(A); const a = await turn(A);
+    await jump(A, ...LINE); const a = await turn(A);
     await jump(A, ...TOWNSQ); const t = await turn(A);
     // (a 4WD car need not swing far enough here to use its last degrees: tools/drift-score-test.mjs drives it to them)
     check(`${car}: the wheels against a slide`, (car === 'impreza' || a > town + 2) && a <= area && t <= town && t > 40, `${a} degrees in the stadium of ${area}, ${t} in the town of ${town}`);
   };
   await wheels('w201', 70, 50); await wheels('impreza', 60, 50); await wheels('m3', 85, 50);
   await see('a jump on the map to the town: the town\'s', TOWN);
-  await A.keyboard.press('KeyH'); await settle(A); await see('H from the town: Rapla\'s again', AREA);
+  await A.keyboard.press('KeyH'); await settle(A); await see('H from the town: the start\'s own', START);
   await jump(A, ...LAP.pts[700]); await see('a jump to the lap\'s far side in the woods: the town\'s', TOWN);
   await A.evaluate(() => __game.sim(0.2)); await A.keyboard.press('KeyR'); await settle(A); await see('R there: still the town\'s', TOWN);
   await garage(A); await drive(A); await see('the garage and DRIVE there: as where the car then stands', stadiumShare(...(await lock(A)).at) === 1 ? AREA : TOWN);
   await jump(A, ...LAP.pts[700]); await garage(A); await A.evaluate(() => __game.setCar('f40')); await sleep(900); await drive(A);
   await see('another car taken there: the same', stadiumShare(...(await lock(A)).at) === 1 ? AREA : TOWN);
-  await A.click('[data-act="track-toome"]'); await settle(A); await see('the AHVENISTO button: Rapla\'s', AREA);
+  await A.click('[data-act="track-toome"]'); await settle(A); await see('the AHVENISTO button: the start\'s own', START);
   await jump(A, ...DRIFT.mid[Math.round(DRIFT.mid.length * 0.4)]); await see('a jump onto the drift loop: Rapla\'s', AREA);
   await A.keyboard.press('KeyR'); await settle(A); await see('R there: Rapla\'s', AREA);
   // over the line on the lap, out and in again, a step at a time as the frame does it
@@ -114,7 +115,7 @@ if (ONLY.includes('inplace')) {
   check('along the lap over the line it goes down and comes back a few degrees at a time', over[0].from === 85 && over[0].to === 50 && over[1].from === 50 && over[1].to === 85 && over.every((o) => o.step < 3), JSON.stringify(over));
   // somebody else out in the town: watching them changes nothing of ours, jumping to them does
   const B = await open('LockB', 'city=hameenlinna', 'w201'); await jump(B, ...TOWNSQ);
-  await A.keyboard.press('KeyH'); await settle(A);
+  await jump(A, ...LINE);
   const id = await B.evaluate(() => __game.mp().id);
   await until(A, (i) => !!__game.mp().poseOf(i), 20000, id);
   await A.evaluate((i) => __game.watch().start(i), id); await until(A, () => __game.watch().active, 10000); await sleep(1500);
@@ -124,7 +125,7 @@ if (ONLY.includes('inplace')) {
   await see('jumping to them: the town\'s', TOWN);
   check('no page errors', !A.errs.length && !B.errs.length, [...A.errs, ...B.errs].join(' | '));
   await A.context().close(); await B.context().close();
-  const C = await open('LockC', 'city=hameenlinna&opprate=0', 'm3'), l = await lock(C);
+  const C = await open('LockC', 'city=hameenlinna&opprate=0', 'm3'); await jump(C, ...LINE); const l = await lock(C);
   check('?opprate=0: the lock alone, the wheels as quick as everywhere else', l.is === '60 70 85 0 0', at(l));
   await C.context().close();
 }
@@ -136,7 +137,7 @@ if (ONLY.includes('rapla')) for (const [q, want] of [['', KART], ['&opprate=0', 
 }
 
 const cityOf = (p) => p.evaluate(() => (['rpl', 'prn', 'tln', 'hml'].find((c) => document.body.classList.contains(c)) || 'trt'));
-const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0 0 0', tallinn: '50 0 0 0 0', parnu: '50 0 0 0 0', rapla: KART, hameenlinna: AREA };
+const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0 0 0', tallinn: '50 0 0 0 0', parnu: '50 0 0 0 0', rapla: KART, hameenlinna: START };
 async function trips(name, from, list) {
   const p = await open(name, `city=${from}`, 'm3');
   let l = await lock(p); check(`${from}: its own lock`, l.is === WANT[from] && (await cityOf(p)) === BODY[from], at(l));
@@ -150,7 +151,7 @@ async function trips(name, from, list) {
     }
     await until(p, () => window.__left === undefined && !!window.__game?.car, 240000); await driving(p); await settle(p); await sleep(500);
     l = await lock(p); check(`to ${to} by the ${how === 'garage' ? 'garage' : 'city button'}`, l.is === WANT[to] && (await cityOf(p)) === BODY[to], at(l));
-    if (to === 'hameenlinna') { await p.keyboard.press('KeyH'); await settle(p); l = await lock(p); check('  and H there', l.is === AREA, at(l)); }
+    if (to === 'hameenlinna') { await p.keyboard.press('KeyH'); await settle(p); l = await lock(p); check('  and H there', l.is === START, at(l)); await jump(p, ...LINE); l = await lock(p); check('  and Rapla\'s at the line', l.is === AREA, at(l)); }
   }
   check(`${name}: no page errors`, !p.errs.length, p.errs.join(' | '));
   await p.context().close();

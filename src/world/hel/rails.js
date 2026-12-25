@@ -67,7 +67,9 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     yield* many(tracks, runs);
     yield* many(d.m, ([x, z, w, y, lo, hi, own]) => cell(x / 10, z / 10).masts.push({ x: x / 10, z: z / 10, w: w / 1000, y: y / 100, lo: lo / 10, hi: hi === null ? null : hi / 10, own: own.map((o) => o / 10) }));
     // (a length of wire: its two ends, 1 the railway's, with the one it hangs from)
-    const wire = (big) => ([x, z, y, a, b, h, ...low]) => cell((x + a / 2) / 10, (z + b / 2) / 10).wire.push([x / 10, y / 100, z / 10, (x + a) / 10, (y + h) / 100, (z + b) / 10, big, ...low]);
+    // (a tram's that ends in a tunnel's mouth hangs under its ceiling there)
+    const hung = (x, z, y, big) => { const f = big ? undefined : world.tramTunnel?.(x, z); return f === undefined ? y : f + 3.8; };
+    const wire = (big) => ([x, z, y, a, b, h, ...low]) => cell((x + a / 2) / 10, (z + b / 2) / 10).wire.push([x / 10, hung(x / 10, z / 10, y / 100, big), z / 10, (x + a) / 10, hung((x + a) / 10, (z + b) / 10, (y + h) / 100, big), (z + b) / 10, big, ...low]);
     yield* many(d.c, wire(1));
     yield* many(d.s, wire(0));
     if (d.u) yield* many(d.u, wire(2));                // (Riga's trolleybuses: two of them, 0.6 m apart)
@@ -186,7 +188,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   function wireMat() { if (!_wire) { _wire = new THREE.LineBasicMaterial({ color: 0x4c4a58, transparent: true, opacity: 0.7 }); if (RIGA) thinFade(_wire); _wire.userData.shared = true; } return _wire; }
 
   // how high what a track lies on is at a point beside it: its own bridge, a street's bridge, or the ground
-  const under = (T, D, s, x, z) => (D ? deckY(D, s) : T.deck ? world.topAt(x, z, 1) : world.heightAt(x, z));
+  // (a tram's track ends some way inside Eliel Saarisen tie's tunnel, on its floor, where the tunnel's own rails go on)
+  const under = (T, D, s, x, z) => (D ? deckY(D, s) : T.deck ? world.topAt(x, z, 1) : (T.kind >= ASPHALT && world.tramTunnel?.(x, z)) || world.heightAt(x, z));
 
   // a length of the railway: its bed (the picture's left half a main line's, its right half a yard's) and its two rails; the trams' on ballast are the
   // same, narrower: their sleepers are as much shorter as their gauge is

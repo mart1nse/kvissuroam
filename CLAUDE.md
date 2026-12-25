@@ -2433,6 +2433,9 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   bake of a city's squares or bridges `sh tools/bake/bridges.sh <folder of public/data>` (`tools/hel/README.md`, 13), then
   `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
   a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); the older cities keep theirs, as their laps were driven.
+- Its 14 road tunnels are open (the same audit; `tools/hel/tunnels.py` -> `src/world/hel/tunnels.json`, `src/world/hel/tunnels.js`): the map's ground stays the hill, and whatever is in a tube asks `world.at(x, y, z)`
+  (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
+  `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.

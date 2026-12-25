@@ -84,7 +84,7 @@ class List {
   room(k) { if (this.n + k > this.a.length) { const b = new this.T(Math.max(this.a.length * 2, this.n + k)); b.set(this.a); this.a = b; } }
   cut() { return this.a.slice(0, this.n); }
 }
-const PA = new Float64Array(64), PB = new Float64Array(64);
+const PA = new Float64Array(64), PB = new Float64Array(64), PC = new Float64Array(64);
 // the part of a shape (n points in A) on one side of a line x = c or z = c (sign 1: over it), into B
 function clip(A, n, ax, c, sign, B) {
   let m = 0;
@@ -96,11 +96,34 @@ function clip(A, n, ax, c, sign, B) {
   return m;
 }
 
+// the same cut along the line x + z = c: a cell of the ground is drawn as two triangles that meet there (indexFor, src/world/terrain.js)
+function halve(A, n, c, sign, B) {
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const j = i + 1 === n ? 0 : i + 1, p = (A[i * 2] + A[i * 2 + 1] - c) * sign, q = (A[j * 2] + A[j * 2 + 1] - c) * sign;
+    if (p >= -1e-9) { B[m * 2] = A[i * 2]; B[m * 2 + 1] = A[i * 2 + 1]; m++; }
+    if ((p > 1e-9 && q < -1e-9) || (p < -1e-9 && q > 1e-9)) { const f = p / (p - q); B[m * 2] = A[i * 2] + (A[j * 2] - A[i * 2]) * f; B[m * 2 + 1] = A[i * 2 + 1] + (A[j * 2 + 1] - A[i * 2 + 1]) * f; m++; }
+  }
+  return m;
+}
+
 // ------------------------------------------------------------------ a tile's piece and its rise
-// t: readTile's answer; raw(x, z): the ground's height in the game's metres; triangulate(outline, holes) -> [[a, b, c]], three's
+// t: readTile's answer; bare(x, z): the ground's height in the game's metres; triangulate(outline, holes) -> [[a, b, c]], three's
 // ShapeUtils' own; late(ms): whether to stop for a frame (never, in the worker). Gives the piece's lists, `feel` for the wheels
 // and the sphere round it.
-export function* tileSteps(t, ox, oz, raw, triangulate, late) {
+export function* tileSteps(t, ox, oz, bare, triangulate, late) {
+  // The ground is drawn as two triangles a cell, the wheels go by a smooth sheet between the cell's corners (heightAt). Where those triangles meet in a ridge they
+  // stand over that sheet, a quarter at most of what the corners are off one plane, and the paving sank into the bank there by halves (Helsinki, a tenth
+  // of its paving by over 2 cm; 25 Dec 2026): there it is laid on the triangles.
+  const ridges = new Float32Array(G * G).fill(-1);
+  const ridge = (c) => {
+    if (ridges[c] < 0) { const x = c % G * CELL + ox, z = Math.floor(c / G) * CELL + oz; ridges[c] = Math.max(0, bare(x + CELL, z) + bare(x, z + CELL) - bare(x, z) - bare(x + CELL, z + CELL)); }
+    return ridges[c];
+  };
+  const raw = (x, z) => {
+    const fx = Math.min(TILE, Math.max(0, x - ox)) / CELL, fz = Math.min(TILE, Math.max(0, z - oz)) / CELL, i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fz)), a = fx - i, b = fz - j;
+    return bare(x, z) + ridge(j * G + i) * Math.min(a * b, (1 - a) * (1 - b));
+  };
   const rise = riseIn(t), P = new List(Float32Array, 9000), N = new List(Int8Array, 12000), C = new List(Uint8Array, 12000), U = new List(Int16Array, 6000), I = new List(Uint32Array, 24000);
   const X = new List(Float32Array, 9000), cellOf = new List(Uint16Array, 8000);                // (a corner's place and rise, a walk's triangle's cell)
   let nv = 0;
@@ -129,6 +152,19 @@ export function* tileSteps(t, ox, oz, raw, triangulate, late) {
     let best = 20, k = -1;
     for (let i = 0; i < Gd.length; i += 5) { const d = Math.sqrt(segDist2(Gd, i, x, z)), q = i < nKerb ? d : 3 + d * 2; if (q < best) { best = q; k = i; } }
     return (near[c] = k);
+  };
+  const lay = (Q, e, cell, g, corner) => {
+    let first = -1, last = -1;
+    for (let q = 0; q < e; q++) {
+      const k = corner(Q[q * 2], Q[q * 2 + 1], g);
+      if (q === 0) first = k;
+      else if (q > 1 && k !== last && k !== first && last !== first) {
+        // (facing up: the corners turning the other way from x to z)
+        const s = (X.a[last * 3] - X.a[first * 3]) * (X.a[k * 3 + 1] - X.a[first * 3 + 1]) - (X.a[last * 3 + 1] - X.a[first * 3 + 1]) * (X.a[k * 3] - X.a[first * 3]);
+        if (Math.abs(s) > 1e-5) { if (s > 0) tri(first, k, last); else tri(first, last, k); cellOf.room(1); cellOf.a[cellOf.n++] = cell; }
+      }
+      last = k;
+    }
   };
   for (const w of t.walks) {
     const rings = w.rings.map((r) => { const q = []; for (let i = 0; i < r.p.length; i += 2) q.push(new Corner(r.p[i], r.p[i + 1])); return q; });
@@ -168,17 +204,8 @@ export function* tileSteps(t, ox, oz, raw, triangulate, late) {
           e = clip(PA, e, 1, (j + 1) * CELL, -1, PB);
           if (e < 3) continue;
           const cell = j * G + i, g = guideAt(cell);
-          let first = -1, last = -1;
-          for (let q = 0; q < e; q++) {
-            const k = corner(PB[q * 2], PB[q * 2 + 1], g);
-            if (q === 0) first = k;
-            else if (q > 1 && k !== last && k !== first && last !== first) {
-              // (facing up: the corners turning the other way from x to z)
-              const s = (X.a[last * 3] - X.a[first * 3]) * (X.a[k * 3 + 1] - X.a[first * 3 + 1]) - (X.a[last * 3 + 1] - X.a[first * 3 + 1]) * (X.a[k * 3] - X.a[first * 3]);
-              if (Math.abs(s) > 1e-5) { if (s > 0) tri(first, k, last); else tri(first, last, k); cellOf.room(1); cellOf.a[cellOf.n++] = cell; }
-            }
-            last = k;
-          }
+          // (cut along the ridge: its fold is the ground's own)
+          if (ridge(cell) > 0.02) { const c = (i + j + 1) * CELL; for (let s = -1; s < 2; s += 2) lay(PC, halve(PB, e, c, s, PC), cell, g, corner); } else lay(PB, e, cell, g, corner);
         }
         if (late()) yield;
       }

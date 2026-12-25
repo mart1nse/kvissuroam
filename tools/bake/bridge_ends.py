@@ -44,8 +44,18 @@ def lap(name, by):
     return shapely.LineString([p[:2] for p in v['pts']]).buffer(by)
 
 
+def tubes():
+    """Helsinki's road tunnels and the open cuttings before them: tools/hel/tunnels.py laid that ground."""
+    f, out = f'{ROOT}/src/world/hel/tunnels.json', []
+    for t in json.load(open(f))['tubes'] if os.path.exists(f) else []:
+        P = np.array([p[:2] for p in t['st']])
+        a, b = (P[0] - P[1]) / np.hypot(*(P[0] - P[1])), (P[-1] - P[-2]) / np.hypot(*(P[-1] - P[-2]))
+        out.append(shapely.LineString([P[0] + a * 36, *P, P[-1] + b * 36]).buffer(max(max(-p[3], p[4]) for p in t['st']) + 3, cap_style='flat'))
+    return out
+
+
 KEEP = {
-    'hel': lambda: [shapely.box(-450, -8800, 550, -8000)] + [shapely.box(G0 + a * S, G0 + b * S, G0 + a * S + S, G0 + b * S + S) for a, b in ((2, 14), (3, 13), (3, 14), (4, 13), (1, -12), (0, -12), (0, -13), (1, -13))],
+    'hel': lambda: [shapely.box(-450, -8800, 550, -8000)] + [shapely.box(G0 + a * S, G0 + b * S, G0 + a * S + S, G0 + b * S + S) for a, b in ((2, 14), (3, 13), (3, 14), (4, 13), (1, -12), (0, -12), (0, -13), (1, -13))] + tubes(),
     'hml': lambda: [lap('ahvenisto', 60)],
     'prn': lambda: [lap('audru', 350), lap('audrurx', 350), shapely.Point(2827.5, -2791.2).buffer(45)],       # (the highway's two carriageways by the Jänesselja path, a metre apart in height: street_kinks.py lays them)
     'rpl': lambda: [lap('rapla', 320), lap('raplasm', 320)],
@@ -149,6 +159,7 @@ class Deck:
         s.line = shapely.LineString(xy)
         s.at = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
         s.t = t
+        s.Y = np.asarray([p[2:] for p in d['pts']], float) if len(d['pts'][0]) > 4 else P[:, 2:]          # (a street's own bridge over an underpass has nine heights across, not two)
 
     def top(s, X, Z, on=False):
         """Its height at points; past an end it goes on as it was going (on: as steep as its last 5 m), or not."""
@@ -158,14 +169,18 @@ class Deck:
         q = shapely.get_coordinates(shapely.line_interpolate_point(s.line, u)).reshape(np.shape(X) + (2,))
         lat = (X - q[..., 0]) * -s.t[i][..., 1] + (Z - q[..., 1]) * s.t[i][..., 0]
         f = np.clip(0.5 - lat / (2 * np.interp(u, s.at, s.W)), -0.2, 1.2)
-        y = np.interp(u, s.at, s.P[:, 2]) * (1 - f) + np.interp(u, s.at, s.P[:, 3]) * f
+        m = s.Y.shape[1] - 1
+        j = np.clip((f * m).astype(int), 0, m - 1)
+        A = np.stack([np.interp(u, s.at, y) for y in s.Y.T])
+        lo, hi = np.take_along_axis(A, j[None], 0)[0], np.take_along_axis(A, j[None] + 1, 0)[0]
+        y = lo + (hi - lo) * (f * m - j)
         if on:
             for e in (0, -1):
                 o = -s.t[0] if e == 0 else s.t[-1]
                 c = shapely.get_coordinates(s.line)[e]
                 over = (X - c[0]) * o[0] + (Z - c[1]) * o[1]
                 r = min(5.0, s.at[-1])
-                m = (s.P[:, 2] + s.P[:, 3]) / 2
+                m = s.Y.mean(1)
                 g = (m[e] - np.interp(r if e == 0 else s.at[-1] - r, s.at, m)) / r
                 y = np.where((over > 0) & (u == (0 if e == 0 else s.line.length)), y + g * over, y)
         return y
@@ -342,12 +357,22 @@ class City:
             if j not in mine and s.R[j].get('e', 0) != 1:
                 other |= shapely.contains_xy(s.L[j].buffer(s.w[j] / 2 + 0.6, cap_style='flat'), P.X, P.Z) & ~roof
         other |= shapely.contains_xy(s.keep, P.X, P.Z)
-        under = on & (shapely.distance(C, at) < 2.95) & ~other & np.isfinite(P.h)
+        # (2.95 m in: whatever square of the ground's heights the edge runs through has all its corners up. Farther where the ground is close under the bridge anyway:
+        # between two bridges side by side, or at a corner cut askew, a hand's breadth of open ground is left, and a wheel found it half a metre down)
+        far_in = shapely.distance(C, at)
+        under = on & ((far_in < 2.95) | (far_in < 6) & (top - P.h < 1.7)) & ~other & np.isfinite(P.h)
         for j in s.ut.query(shapely.box(*C.bounds).buffer(3), 'intersects'):        # (a street, a path or a track that goes by down there keeps its ground)
             l, w = s.under[j]
             for k in near:
                 for q in parts(l.intersection(s.D[k].shape)):
                     p = q.interpolate(0.5, normalized=True)
+                    a, b = np.subtract(q.coords[-1], q.coords[0])
+                    m = s.D[k].t[np.abs(s.D[k].at - s.D[k].line.project(p)).argmin()]
+                    if q.length > 2.5 and abs(a * m[..., 0] + b * m[..., 1]) > 0.9 * q.length:          # (the bridge's own street, where the list does not say that it is on one)
+                        a, b = sorted(l.project(shapely.Point(q.coords[n])) for n in (0, -1))
+                        o = [l.interpolate(v) for v in (a - 3, b + 3) if 0 <= v <= l.length]
+                        if any(abs(height(v.x, v.y) - float(s.D[k].top(v.x, v.y))) < 0.8 for v in o):
+                            continue
                     if q.length > 2.5 and float(s.D[k].top(p.x, p.y)) - height(p.x, p.y) > 1.8:
                         under &= ~shapely.contains_xy(q.buffer(w / 2 + (0.6 if w > 3 else -0.2), cap_style='flat'), P.X, P.Z)
         # (by the bridge the bank stands out a little to each side of the street, or a wheel at its edge is let down at the corner)
@@ -414,9 +439,10 @@ class City:
             had = np.isfinite(r)
             r = np.where(had, r, 99)
             y = P.was[rest] + d * np.clip(1 - (r - 1.5) / 6.5, 0, 1)
-            room = np.maximum(r - 1.5, 0) / 1.4 + 0.05
             moved = np.abs(d) > 0.02
-            P.h[rest] = np.where(had & moved, np.clip(y, np.minimum(hc - room, P.was[rest]), np.maximum(hc + room, P.was[rest])), P.h[rest])
+            # (never past the street's own height: beside ground that came up out of a trench it was sent up with it, and stood as a hump of 0.4 m at the kerb)
+            w = P.was[rest]
+            P.h[rest] = np.where(had & moved, np.clip(y, np.where(d > 0, w, np.minimum(hc, w)), np.where(d > 0, np.maximum(w, hc), w)), P.h[rest])
         street = float(np.abs(P.h - P.was)[free & street].max())
         P.put()
         return street, big

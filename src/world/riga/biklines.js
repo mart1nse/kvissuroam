@@ -29,7 +29,7 @@ export function* lines(group, h, { phone = false } = {}) {
     }
   };
   // ---- a crack somebody poured tar into: it wanders as a crack does, thick here and thin there, its corners round, the tar worn pale and dull in places
-  const tarOf = [0x504f55, 0x57565c, 0x5e5c62, 0x656369];
+  const tarOf = [0x58575d, 0x5f5e64, 0x67656b, 0x6f6d73];
   const seal = (given, wide) => {
     let flat = given;
     for (let r = 0; r < 2; r++) {

@@ -75,8 +75,12 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     - `under_open.py`: earth the ground model kept under a short bridge dug out.
     - `street_kinks.py`: a street that runs by a bridge or under it and has a bank of earth, a drop or a trench across it there laid anew as softly as the bridges let it (18 streets). A trench that
       wants a bridge of its own is a line in `SPAN` (Pärnu's highway over the Jänesselja path); a tunnel's mouth or a real slope one in `LEAVE`.
+    - `track_beds.py`: the foot of a new bank taken off the railway's and the metro's tracks again (it ran out over the rails in the cuttings).
     `node tools/bridge-ends-test.mjs city=hel [list]` walks each lane over each end (step, kink, tilt; a minute) and every street beside the bridges. `node tools/overpass-test.mjs --drive city=hel box=x0,z0,x1,z1` drives a car over and
     under every bridge in the box (the whole city in six boxes, some 6 minutes): what it calls a fail is looked at, not believed (it cuts sharp bends, and does not know the way through Redi).
+    Then the rails over the new ground (Helsinki alone): `joints.py` (15 s a round; `look` writes nothing): where one length of a railway, metro or tram line goes on as the next both lie equally high, a length
+    lies over or under a bridge as the straight way on from it does (some lay on top of the bridge they pass under), a tram on a street's bridge follows it to its edge, a line that dived into the hole under a bridge gets a bridge of its own
+    from rim to rim (42), and the wires hang over the track they follow. Then `mend.py pillars`, so none of the new bridges stands in a street.
     Then `quays.py` once more (9 s): the paving it carries out to a quay's edge is so much over the ground of the square as it was, and where a bridge's end was laid anew it stood up in heaps of 2 m.
 
 After ANY new bake of squares (3): 5 to 9 and 11 to 13 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)

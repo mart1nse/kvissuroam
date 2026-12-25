@@ -32,6 +32,8 @@ from under import KEEP, OUT, around, ground, outline, square, top  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 RAILWAY = 'Rada'
+NOWHERE = [(675, 10252)]                                  # bridges of the registers that lead nowhere here: a gangway against the wall of the Allas pools' house
+STAIRS = [((-1200, 5664), 9, [-1226.8, 5636.5, 25.72])]    # a footbridge that ended in the air over the tracks: (its beginning, how many of its points stay, where its stairs come down: Ilmala's platform)
 WIRE = 5.5                                                # (the trams' wire over their rails: rails.py)
 
 
@@ -1520,6 +1522,16 @@ def fences(R):
     print('fences and hedges across a street:', n, 'cut,', round(m), 'm taken away')
 
 
+def stairs(D):
+    for (x, z), n, (px, pz, y) in STAIRS:
+        for d in D:
+            if math.hypot(d['pts'][0][0] - x, d['pts'][0][1] - z) < 3 and len(d['pts']) > n + 1:
+                d['pts'][n:] = [[px, pz, y, y]]
+                for k in ('ws', 'rs'):
+                    if k in d:
+                        d[k][n + 1:] = []
+
+
 def main():
     if 'fences' in sys.argv:                               # (alone, after green.py)
         return fences(json.load(open(f'{OUT}/vectors.json'))['roads'])
@@ -1530,6 +1542,8 @@ def main():
     c = City()
     if c.v.get('mended'):
         sys.exit('vectors.json has been mended already: begin again from what vectors.py, slabs.py and the bake wrote (README.md, 12)')
+    c.D[:] = [d for d in c.D if not any(math.hypot(d['pts'][0][0] - x, d['pts'][0][1] - z) < 3 for x, z in NOWHERE)]
+    stairs(c.D)
     hand(c)
     underways(c)
     heights(c)

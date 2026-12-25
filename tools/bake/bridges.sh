@@ -4,7 +4,7 @@
 # Then: node tools/bridge-ends-test.mjs city=hel; node tools/overpass-test.mjs --drive city=hel. What each does stands in its own head (tools/hel/README.md, 13).
 set -e
 cd "$(dirname "$0")/../.."
-for t in bridge_dips bridge_gaps bridge_ends under_open bridge_ends under_open street_kinks bridge_ends street_kinks bridge_ends street_kinks; do
+for t in bridge_dips bridge_gaps bridge_ends under_open bridge_ends under_open street_kinks bridge_ends street_kinks bridge_ends street_kinks track_beds; do
   echo "== $t"
   python3 -W ignore tools/bake/$t.py city="$1"
 done

@@ -87,7 +87,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     P.tx = (T.x[i + 1] - T.x[i]) / L; P.tz = (T.z[i + 1] - T.z[i]) / L; P.i = i;
     return P;
   }
-  const deckOf = (T, s) => { if (T.own) for (let i = 0; i < T.own.length; i++) { const D = T.own[i]; if (s >= D.a - 0.01 && s <= D.b + 0.01) return D; } return null; };
+  // (a bridge says its ends in tenths of a metre: the track that ends with it may be some centimetres longer, and lay down the bank there)
+  const deckOf = (T, s) => { if (T.own) for (let i = 0; i < T.own.length; i++) { const D = T.own[i]; if (s >= D.a - 0.06 && s <= D.b + 0.06) return D; } return null; };
   const deckY = (D, s) => { const n = D.y.length - 1, f = Math.max(0, Math.min(n, (s - D.a) / (D.b - D.a || 1) * n)), i = Math.min(n - 1, Math.floor(f)); return D.y[i] + (D.y[i + 1] - D.y[i]) * (f - i); };
 
   // the railway's own bridges carry a car: which stand over a square of 32 m

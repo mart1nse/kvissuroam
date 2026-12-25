@@ -108,7 +108,9 @@ const cars = await drives(r.at);
 await p.evaluate(() => __game.place({ x: -5560, z: 2792, yaw: Math.PI / 2 }));
 await settle(6);
 const d = await p.evaluate(() => {
-  const W = __game.world, off = [];
+  // (what the wheels stand on, and where the ground's two triangles a cell are drawn as a ridge over that, the ridge)
+  const W = __game.world, off = [], own = (x, z) => W.heightAt(x, z) - W.kerbAt(x, z);
+  const under = (x, z) => { const i = Math.floor(x / 2) * 2, j = Math.floor(z / 2) * 2, a = (x - i) / 2, b = (z - j) / 2; return W.heightAt(x, z) + Math.max(0, own(i + 2, j) + own(i, j + 2) - own(i, j) - own(i + 2, j + 2)) * Math.min(a * b, (1 - a) * (1 - b)); };
   let n = 0;
   for (const m of __game.scene.getObjectByName('pavements').children) {
     const P = m.geometry.attributes.position, L = m.geometry.attributes.aLayer;
@@ -117,7 +119,7 @@ const d = await p.evaluate(() => {
       const [a, b, c] = [I.getX(t), I.getX(t + 1), I.getX(t + 2)];
       if (L.getX(a) === 6 || m.geometry.attributes.normal.getY(a) < 0.99) continue;
       if (Math.abs((P.getX(b) - P.getX(a)) * (P.getZ(c) - P.getZ(a)) - (P.getZ(b) - P.getZ(a)) * (P.getX(c) - P.getX(a))) < 0.2) continue;       // (a sliver on the kerb's own 3 cm of face)
-      const x = (P.getX(a) + P.getX(b) + P.getX(c)) / 3 + m.position.x, z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 + m.position.z, e = (P.getY(a) + P.getY(b) + P.getY(c)) / 3 - W.heightAt(x, z);
+      const x = (P.getX(a) + P.getX(b) + P.getX(c)) / 3 + m.position.x, z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 + m.position.z, e = (P.getY(a) + P.getY(b) + P.getY(c)) / 3 - under(x, z);
       n++;
       if (e < -0.02 || e > 0.05) off.push([+x.toFixed(1), +z.toFixed(1), +e.toFixed(3)]);
     }
@@ -125,7 +127,7 @@ const d = await p.evaluate(() => {
   return { n, off: off.length, ex: off.slice(0, 5), info: __game.pave().info() };
 });
 say(r.places.length >= 6 && r.places.every((q) => q[1] > 0.1 && q[1] < 0.13 && q[2] < 0.03), `${r.places.length} kerbs: the pavement up behind each, the street beside it level ${JSON.stringify(r.places)}`);
-say(d.n > 500 && d.off < d.n * 0.02, `what is drawn lies on what the wheels stand on: ${d.off} of ${d.n} triangles off ${JSON.stringify(d.ex)}`);
+say(d.n > 500 && d.off < d.n * 0.02, `what is drawn lies on what the wheels stand on, or the ground's own ridge over it: ${d.off} of ${d.n} triangles off ${JSON.stringify(d.ex)}`);
 // (pavements are laid all over the city: what must be gone is every tile that stood round the first place, 1.5 km back)
 const before = await p.evaluate(() => { const k = __game.pave().info().keys; __game.place({ x: -4000, z: 2737, yaw: 0 }); return k; });
 await p.waitForTimeout(4000);

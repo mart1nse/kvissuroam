@@ -2015,7 +2015,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   `src/world/hml/life.js`, merged by squares of ground and moved by one program from the clock and the car's place: nothing on
   the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; nothing with a
   real name or sponsor. No people at Ahvenisto (Martin, 23 Dec 2026: "remove people over all ahvenisto"): none come back.
-  The film look's `halo` and `print` are 0 in every other city.
+  The film look's `halo` and `print` are 0 outside Finland.
 - What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
   `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
   stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close
@@ -2083,6 +2083,9 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
   NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
+  Helsinki has Ahvenisto's whole look since 25 Dec 2026 (Martin: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too"): that sky, its clouds, the film
+  finish and the trees' colours, one block for both in `LOOK_OPTS` (`HML || HEL`). What keeps a colour of its own there is to be looked at under that light too: it has little red, so
+  a fresh green stands emerald in it (`BLADE_TONE` in `src/world/rpl/grassfx.js`, set by `skyTonePut`, takes it off the tracks' blades).
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
   cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, jellyfish, mares' tails, mother of pearl; and in the
   sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is a
@@ -2380,7 +2383,7 @@ of its files. How each tool works: `tools/tln/README.md`.
   change to such a place's code its piece shows plain until the dump and the bake ran again for it.
 - Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py`: all
   1,500 km of them, none within 1.2 km of the two laps nor where a hand-made place lays its own ground, `handground.json`;
-  `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles), and streets laid in stone show setts in
+  `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles, laid on the ground as the page draws it: a phone's in triangles of 4 m, `stride`), and streets laid in stone show setts in
   rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each runs in the tone picture's green). Never kerbs drawn
   by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn`.

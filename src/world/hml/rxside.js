@@ -23,7 +23,7 @@ const STACKS = [
   // the short gravel's bend, round the post at its inside
   [144, RIGHT, 1.2, 2, R], [147.5, RIGHT, 1.7, 3, K], [156.5, RIGHT, 1.7, 3, K], [160, RIGHT, 1.2, 2, R],
   // the long one's mouth: a slanting row
-  [484, LEFT, 0.9, 3, Y], [487, LEFT, 1.3, 2, Y], [490, LEFT, 1.8, 3, R], [493, LEFT, 2.4, 2, Y], [496, LEFT, 3.1, 3, Y], [499, LEFT, 3.9, 2, K],
+  [484, LEFT, 0.8, 3, Y], [487, LEFT, 1.0, 2, Y], [490, LEFT, 1.2, 3, R], [493, LEFT, 1.4, 2, Y], [496, LEFT, 1.7, 3, Y], [499, LEFT, 2.0, 2, K],
 ];
 // single ones lying: [side, from, to, a step, how far it strays, off, strays, colours to draw from, one in so many stands on its tread]
 const SINGLES = [
@@ -31,10 +31,10 @@ const SINGLES = [
   [RIGHT, 513, 574, 5, 0.8, 0.85, 0.25, [C, Y, C, C, Y]], [RIGHT, 576, 642, 5, 0.8, 0.85, 0.25, [R, R, R, K, C]],
   [LEFT, 506, 645, 8.6, 2.6, 1.0, 0.35, [R, R, C, Y, R, K], 7],
 ];
-const POSTS = [[111, RIGHT, 0.8], [152, RIGHT, 1.0], [505, RIGHT, 0.9], [529, RIGHT, 0.9], [560, LEFT, 0.8], [601, RIGHT, 0.8], [641, LEFT, 0.9]];
+const POSTS = [[111, RIGHT, 0.8], [152, RIGHT, 1.0], [514, RIGHT, 0.9], [529, RIGHT, 0.9], [560, LEFT, 0.8], [601, RIGHT, 0.8], [641, LEFT, 0.9]];
 // what stays: heaps [metre, side, off, size, low], the tape's runs [side, from, to, off], the white edge's, the boards [metre, side, off]
 const HEAPS = [[152, RIGHT, 3.4, 0.8, 1], [534, LEFT, 4.6, 1, 0], [571, LEFT, 4.9, 1.1, 0], [590, RIGHT, 4.2, 0.9, 1], [606, LEFT, 4.4, 0.85, 1], [638, LEFT, 4.6, 0.95, 0]];
-const TAPES = [[LEFT, 505, 636, 3.1], [RIGHT, 108, 142, 3.0]], EDGES = [[RIGHT, 84, 100, 0.35], [RIGHT, 163, 176, 0.35]], BOARDS = [[96, RIGHT, 1.6], [519, RIGHT, 1.6]];
+const TAPES = [[LEFT, 505, 636, 3.1], [RIGHT, 108, 142, 3.0]], EDGES = [[RIGHT, 84, 100, 0.35], [RIGHT, 163, 176, 0.35]], BOARDS = [[96, RIGHT, 1.6], [522, RIGHT, 1.6]];
 const TYRE = { r: 0.5, h: 0.28, mass: 85, bounce: 0.12, slide: 9, most: 2.6, side: 0.4, rock: 0.45, take: 0.7, fly: 1e9, pop: 1e9 }, POST = { r: 0.3, h: 0.47, mass: 16, bounce: 0.05, slide: 6, most: 4, side: 0.3, rock: 0, take: 0.9, fly: 1e9, pop: 1e9 };
 
 const P = COURSE.pts, n = P.length, frac = (v) => v - Math.floor(v), hash = (a, b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
@@ -54,7 +54,7 @@ function toLine(x, z, pts, half, close) {
 }
 const gravel = [within(COURSE.always), within(COURSE.both)], onIt = (x, z) => gravel[0](x, z) || gravel[1](x, z);
 function overIt(x, z, r) { if (onIt(x, z)) return true; for (let k = 0; k < 8; k++) if (onIt(x + r * Math.cos(k * 0.785), z + r * Math.sin(k * 0.785))) return true; return false; }
-const clear = (x, z, r) => !overIt(x, z, r + 0.15) && toLine(x, z, AHVENISTO.pts, AHVENISTO.hw, true) - r > 3 && toLine(x, z, DRIFT.mid, null, false) - r > 9.5;
+const clear = (x, z, r) => !overIt(x, z, r + 0.15) && toLine(x, z, AHVENISTO.pts, AHVENISTO.hw, true) - r > 3 && toLine(x, z, DRIFT.mid, null, false) - r > 7;
 
 // every body: { x, z, bx, bz, m, high, c, stand, yaw, lean, tone, W, k }
 function bodies() {
@@ -145,7 +145,7 @@ export function rallycrossSide(world) {
         put('whiteedge', x, z, Math.atan2(-(z1 - z), x1 - x), 0xffffff, 0, H(x, z) - 0.02, { tip: [(H(x1, z1) - H(x, z)) * (x1 - x) / 4, (H(x1, z1) - H(x, z)) * (z1 - z) / 4] });
       }
       // (a board looks at who comes along the circuit)
-      for (const [m, side, off] of BOARDS) { const [x, z, , , tx, tz] = at(m, side, off); if (clear(x, z, 1.2)) { const yaw = face(-tx, -tz); put('wayboard', x, z, yaw); solid.push({ x, z, yaw, hx: 1.05, hz: 0.06 }); } }
+      for (const [m, side, off] of BOARDS) { const [x, z, , , tx, tz] = at(m, side, off); if (clear(x, z, 0.9)) { const yaw = face(-tx, -tz); put('wayboard', x, z, yaw); solid.push({ x, z, yaw, hx: 1.05, hz: 0.06 }); } }
       yield;
     },
     // car: the one that is met; own: the player's (tyrewall.js notes its hits there); sound: src/audio.js

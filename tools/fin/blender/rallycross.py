@@ -73,15 +73,15 @@ def whiteedge(k):
 
 def wayboard(k):
     """The board at a turn onto the gravel: RX and three chevrons to the copy's left, on two posts."""
-    for u in (-0.95, 0.95): k.box('wall', u - 0.035, u + 0.035, -0.06, 0.0, 0, 1.62, 0x8c7a62)
-    k.box('wall', -1.25, 1.25, 0.0, 0.03, 0.86, 1.56, 0x2a2b33); k.box('wall', -1.28, 1.28, -0.004, 0.034, 1.56, 1.585, 0xd8d5cd); k.box('wall', -1.28, 1.28, -0.004, 0.034, 0.835, 0.86, 0xd8d5cd)
-    f = 0.036; up = (0, 1, 0)
+    for u in (-0.95, 0.95): k.box('wall', u - 0.035, u + 0.035, -0.06, 0.0, 0, 1.97, 0x8c7a62)
+    k.box('wall', -1.25, 1.25, 0.0, 0.03, 1.21, 1.91, 0x2a2b33); k.box('wall', -1.28, 1.28, -0.004, 0.034, 1.91, 1.935, 0xd8d5cd); k.box('wall', -1.28, 1.28, -0.004, 0.034, 1.185, 1.21, 0xd8d5cd)
+    f = 0.036; up = (0, 1, 0); UP = 0.35             # (over the weeds of the verge)
     def bar(p, q, w, col):                         # a stroke from p to q on the board's face
         dx, dy = q[0] - p[0], q[1] - p[1]; l = math.hypot(dx, dy); nx, ny = -dy / l * w / 2, dx / l * w / 2
-        k.poly('slats', [[(p[0] - nx, f, p[1] - ny), (q[0] - nx, f, q[1] - ny), (q[0] + nx, f, q[1] + ny), (p[0] + nx, f, p[1] + ny)]], col, up)
+        k.poly('slats', [[(p[0] - nx, f, UP + p[1] - ny), (q[0] - nx, f, UP + q[1] - ny), (q[0] + nx, f, UP + q[1] + ny), (p[0] + nx, f, UP + p[1] + ny)]], col, up)
     for i in range(3):
         u = -0.5 - i * 0.27; col = (0xe88a4c, 0xe0702f, 0xe88a4c)[i]
-        k.poly('slats', [[(u, f, 1.44), (u + 0.13, f, 1.44), (u - 0.07, f, 1.21), (u - 0.2, f, 1.21)]], col, up); k.poly('slats', [[(u - 0.2, f, 1.21), (u - 0.07, f, 1.21), (u + 0.13, f, 0.98), (u, f, 0.98)]], col, up)
+        k.poly('slats', [[(u, f, UP + 1.44), (u + 0.13, f, UP + 1.44), (u - 0.07, f, UP + 1.21), (u - 0.2, f, UP + 1.21)]], col, up); k.poly('slats', [[(u - 0.2, f, UP + 1.21), (u - 0.07, f, UP + 1.21), (u + 0.13, f, UP + 0.98), (u, f, UP + 0.98)]], col, up)
     W = 0xeceae4
     bar((0.16, 0.98), (0.16, 1.44), 0.1, W); bar((0.12, 1.4), (0.42, 1.4), 0.09, W); bar((0.41, 1.44), (0.41, 1.18), 0.1, W); bar((0.12, 1.21), (0.45, 1.21), 0.09, W); bar((0.26, 1.2), (0.45, 0.98), 0.1, W)
     bar((0.66, 1.44), (1.04, 0.98), 0.11, W); bar((1.04, 1.44), (0.66, 0.98), 0.11, W)

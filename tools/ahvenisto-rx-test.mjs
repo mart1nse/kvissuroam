@@ -112,7 +112,10 @@ if (does('second')) {
 }
 if (does('drift')) {
   const r = await p.evaluate(({ F, C0, N }) => {
-    const g = __game, car = g.car, race = g.race(), w = g.world, D = F.drives[0], out = {};
+    const g = __game, car = g.car, race = g.race(), w = g.world, R = F.drives[0], out = {};
+    // (kept from its gate to its finish: half a second more at either end, straight on, so both lines are driven over)
+    const on = (a, b, k) => [a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k, a[2]], end = R[R.length - 1], pre = R[R.length - 2];
+    const D = [...[5, 4, 3, 2, 1].map((k) => on(R[0], R[1], k)), ...R, ...[1, 2, 3, 4, 5].map((k) => on(end, pre, k))];
     // a drive laid down as it was driven, ten places a second, to place `end`, then on by the robot along `then`
     const lay = (end, then) => {
       const o = { rows: [], both: 0, on: 0, soft: 0 }; T.fresh();

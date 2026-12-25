@@ -62,8 +62,9 @@ export function driftBest(el) {
 
 // lap: the course's { pts, hw } (driftscore.js driftScorer); panel: the lap's box with DRIFT_ROW in it; rec: its replay's recorder
 // (replay.js); screenAt(x, y, z): where a place is on the screen; sound(kind, n): src/audio.js drift. score: a scorer of the
-// caller's own in driftscore.js's shape, with the combo's top (Ahvenisto's drift runs, src/race/ahvdriftlap.js, count their own)
-export function createDriftHud({ scene, panel, rec, lap = null, screenAt = null, sound = null, score = null, comboMax = COMBO_MAX }) {
+// caller's own in driftscore.js's shape, with the combo's top (Ahvenisto's drift runs, src/race/ahvdriftlap.js, count their own),
+// what stands beside the counter at the bottom and before the points a mistake took
+export function createDriftHud({ scene, panel, rec, lap = null, screenAt = null, sound = null, score = null, comboMax = COMBO_MAX, word = 'SLIDE', gone = 'SPIN' }) {
   const drift = score || driftScorer(lap);
   let driftDims, driftHold;    // (the car's wheels, for the track's limits, and how long its combo holds: set each frame of a lap below)
   if (!score) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims, driftHold));
@@ -85,8 +86,9 @@ export function createDriftHud({ scene, panel, rec, lap = null, screenAt = null,
   const slideEl = document.createElement('div');
   let slideShown = -1, slideX = '', slideOn = false, slideGrace = false, slideTick = 0, slideFly = null;
   slideEl.id = 'dslide'; slideEl.className = 'hidden';
-  slideEl.innerHTML = '<b>+0</b><span class="x">×1.0</span><i>SLIDE</i>';
+  slideEl.innerHTML = '<b>+0</b><span class="x">×1.0</span><i></i>';
   document.querySelector('#hud').appendChild(slideEl);
+  slideEl.lastChild.textContent = word;
   const slideB = slideEl.firstChild, slideXe = slideEl.children[1];
   // (a slide that ended in a spin says what it lost and fades on its way, Martin 19 Dec 2026: "throw away"; and it no
   // longer flies up into the score but falls off to the side, tumbling, Martin 20 Dec 2026: "the score counter under
@@ -96,7 +98,7 @@ export function createDriftHud({ scene, panel, rec, lap = null, screenAt = null,
     const from = slideB.getBoundingClientRect(), to = elDrift.getBoundingClientRect();
     if (!(from.width > 0) || (!spin && !(to.width > 0))) return;
     const el = document.createElement('i');
-    el.className = spin ? 'dfly dhome spin' : 'dfly dhome'; el.textContent = spin ? `SPIN −${fmtDrift(spin)}` : '+' + fmtDrift(pts);
+    el.className = spin ? 'dfly dhome spin' : 'dfly dhome'; el.textContent = spin ? `${gone} −${fmtDrift(spin)}` : '+' + fmtDrift(pts);
     el.style.left = `${from.left + from.width / 2}px`; el.style.top = `${from.top + from.height / 2}px`;
     document.body.appendChild(el);
     if (spin) {

@@ -117,6 +117,11 @@ const ROWS = [
   ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05],
   // water: damp tarmac, puddles, wet grass, gravel
   ['rain', 'STREETS WET AFTER RAIN', 0, 1.3, 0.05],
+  ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05],
+  ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05],
+  ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05],
+  ['litwin', 'LIT WINDOWS', 0, 1.5, 0.05],
+  ['bow', 'RAINBOW', 0, 2, 0.05],
   ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05],
   ['puddle', 'GRASS PUDDLES', 0, 1.5, 0.05],
   ['pudamt', 'GRASS PUDDLES (AMOUNT)', 0, 1, 0.05],

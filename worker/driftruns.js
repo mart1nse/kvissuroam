@@ -17,7 +17,7 @@ import { driftSeen, seenOk, SEEN_MS } from './driftcheck.js';
 
 const TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 const LATE = 12000;                       // ms a run may be on before its slide begins and the page tells of it
-const PLACES = 4 * 300;                   // of one run: (MAX_S and more at SEEN_MS apart)
+const PLACES = 4 * Math.ceil((MAX_S + 12) * 1000 / SEEN_MS);      // of one run: MAX_S and more at SEEN_MS apart, four figures each
 const KEEP = 4;                           // runs finished and not yet sent, a player
 const UNDER = 1500, OVER = 3500;          // the server's clock against the run's own, as a lap's
 

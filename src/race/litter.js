@@ -66,7 +66,7 @@ const t00 = performance.now() / 1000;
 // ---------------------------------------------------------------- what flies them: lines before three.js's own, which go on reading `instanceMatrix`
 const FLY = /* glsl */ `
 attribute vec4 aLitC;      // (a corner's colour as square roots, a: 1 where the copy's own tint takes hold; at the shade's corners how dark that is)
-attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground, under that its `glow`; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
+attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground, under that its glow; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
 uniform vec4 uLit;         // (the clock; yz: how far a shadow falls over the ground for a metre of height; w how dark)
 varying vec4 vLitC;
 varying vec3 vLitS;

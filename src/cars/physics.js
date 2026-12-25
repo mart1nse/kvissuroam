@@ -13,6 +13,7 @@ import { rocketState, rocketStep } from './thrust.js';
 import { swims, swim, swimFloor, swimSunk } from './swim.js';
 import { bonnetStep } from './bonnet.js';
 import { crashHit, crashStep } from './crash.js';
+import { PAD, ARM, RUB, giveOf, deep, find, cushion } from './softwall.js';
 import { HANG, CLEAR, TIPPED, edgeStart, edgeStep, edgeFly } from './tip.js';
 
 const G = 9.81;
@@ -2210,14 +2211,15 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     car.x += nx * pen; car.z += nz * pen;
     if (vn >= 0) return;
     crashHit(car, nx, nz, wvx, wvz);          // (fast and square enough, it ends on its roof: crash.js)
-    const rn = ox * nz - oz * nx;
-    const j = (-(1 + 0.15) * vn) / (1 / m + (rn * rn) / car.iz);
+    const give = world.softWalls === true ? giveOf(-vn) : 0;      // (a wall that gives: softwall.js; 0 is every other wall, as it was)
+    const rn = (ox * nz - oz * nx) * (1 - ARM * give);
+    const j = (-(1 + 0.15 * (1 - give)) * vn) / (1 / m + (rn * rn) / car.iz);
     // friction along the obstacle
     const tx = -nz, tz = nx;
     const vt = pvx * tx + pvz * tz;
     const rt = ox * tz - oz * tx;
     let jt = -vt / (1 / m + (rt * rt) / car.iz);
-    const jtMax = 0.35 * j;
+    const jtMax = (0.35 - RUB * give) * j;
     jt = Math.max(-jtMax, Math.min(jtMax, jt));
     wvx += (j * nx + jt * tx) / m; wvz += (j * nz + jt * tz) / m;
     car.yawRate += (rn * j + rt * jt) / car.iz;
@@ -2371,6 +2373,12 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     }
   }
   if (boxes && boxes.length) {
+    if (world.softWalls === true && !high) {
+      deep.d = 0;
+      for (let k = 0; k < boxes.length; k++) boxContact(car, boxes[k], boxes, fx, fz, rx, rz, hl + PAD, hwid + PAD, find);
+      tmpWV[0] = wvx; tmpWV[1] = wvz;
+      if (cushion(car, m, dt, tmpWV)) { wvx = tmpWV[0]; wvz = tmpWV[1]; car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz; }
+    }
     for (let pass = 0; pass < 2; pass++) {
       for (let k = 0; k < boxes.length; k++) boxContact(car, boxes[k], boxes, fx, fz, rx, rz, hl, hwid, contact);
     }

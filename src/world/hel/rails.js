@@ -14,6 +14,8 @@ import { jobs } from '../../jobs.js';
 import { bakeMat } from '../tln/bake.js';
 import { cardOnly } from '../cardonly.js';
 import { thinFade } from '../thinfade.js';
+import { RAIN, rainDark } from '../terrain.js';
+import { wetTop } from '../wettop.js';
 import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, ZINC_DARK } from '../railkit.js';
 
 const CELL = 160, HEAD = 0.17;                                    // (a rail's top over the railway's ground)
@@ -25,7 +27,7 @@ const LIFT = 0.018;                                                // (a tram's 
 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 200 : 330, FAR = NEAR + 120;
-  let R = null, asked = false, bed = null, street = null, _bed = null, _street = null, _wire = null;
+  let R = null, asked = false, bed = null, street = null, _bed = null, _street = null, _steel = null, _wire = null;
   const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], lamps: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
 
   // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
@@ -153,7 +155,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     solid(B, bedMat(), phone ? 190 : 310, false, true); yield;
     solid(S, streetMat(), phone ? 170 : 300, false, true); yield;
     solid(iron, bakeMat('paint'), phone ? 45 : 100, false); yield;
-    solid(steel, bakeMat('line'), phone ? 40 : 90, false); yield;
+    solid(steel, steelMat(), phone ? 40 : 90, false); yield;
     solid(poles, bakeMat('paint'), phone ? 190 : 320, true); yield;
     solid(deck, bakeMat('concrete'), FAR, true); yield;
     if (wire.length) {
@@ -182,8 +184,15 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     return _bed;
   }
   function streetMat() {
-    if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true; }
+    if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true;
+      if (RAIN && !phone) { _street.onBeforeCompile = (sh) => wetTop(sh, 0.34); _street.customProgramCacheKey = () => 'wet track'; } else rainDark(_street); }
     return _street;
+  }
+  // (after rain the rails are the brightest thing in the street: a kind of their own there, the plain line's program)
+  function steelMat() {
+    if (!RAIN) return bakeMat('line');
+    if (!_steel) { _steel = rainDark(thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), -0.9); _steel.userData.shared = true; }
+    return _steel;
   }
   function wireMat() { if (!_wire) { _wire = new THREE.LineBasicMaterial({ color: 0x4c4a58, transparent: true, opacity: 0.7 }); if (RIGA) thinFade(_wire); _wire.userData.shared = true; } return _wire; }
 

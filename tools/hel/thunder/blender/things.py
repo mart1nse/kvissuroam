@@ -414,6 +414,7 @@ def cart():
 def models():
     return dict(slab=lambda: slab(1), slabb=lambda: slab(5), slabfar=slabfar, fence=fence, hoard=hoard, planks=planks, tyres=tyres, tyresb=lambda: tyres(seed=4), tyresfar=tyresfar,
                 wanders=lambda: onwall('anders', 4.7), wd2=lambda: onwall('d2row', 3.15), wpartek=lambda: onwall('partek', 3.1), werics=lambda: onwall('erics', 6.6), wsmall=lambda: onwall('small', 2.2),
+                wandersG=lambda: onwall('andersG', 4.7), wsmallG=lambda: onwall('smallG', 2.2), handersG=lambda: hung('andersG', 6.2, 1.19, 1.62), sandersG=lambda: standing('andersG', 6.0, 1.15, 0.5), bandersG=lambda: band('andersG', 7.8),
                 handers=lambda: hung('anders', 6.2, 1.19, 1.62), hd2=lambda: hung('d2big', 5.4, 2.66, 2.0, 0.5), hd2row=lambda: hung('d2row', 4.6, 1.4, 1.6), herics=lambda: hung('erics', 8.0, 1.16, 1.7),
                 sanders=lambda: standing('anders', 6.0, 1.15, 0.5), sd2=lambda: standing('d2row', 3.6, 1.1, 0.5), gd2=lambda: painted('d2big', 5.0, 3.4), spartek=lambda: standing('partek', 3.0, 0.92, 0.5),
                 deck=deck, deckin=deckin, tower=tower, stairs=stairs, banders=lambda: band('anders', 7.8), berics=lambda: band('erics', 10.4), bd2=lambda: band('d2row', 4.9),

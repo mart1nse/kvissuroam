@@ -16,7 +16,7 @@ import { jobs } from '../jobs.js';
 import { DATA, HEL, HML, RICH_LOOK, RICH_TOWN, RIGA } from '../city.js';
 import { createStreetForms } from './streetforms.js';
 import { fogBlack } from '../fogblack.js';
-import { addRay, rayCount, rayMesh } from './lightrays.js';
+import { addRay, lampMat, rayCount, rayMesh } from './lightrays.js';
 
 const LIGHT = 0, POLE = 1, SIGNAL = 2, BENCH = 3, BIN = 4, RACK = 5, BOX = 6, ZEBRA = 7, BOLLARD = 8, LANTERN = 9, SIGN0 = 10;
 const FACES = 24;
@@ -546,6 +546,7 @@ export function createProps(world, opts = {}) {
   // (the pools of light fade into a near haze towards black: src/fogblack.js; with the fog's colour they lay as pale squares)
   const poolMat = fogBlack(new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   if (opts.poolLight) poolMat.color.setScalar(opts.poolLight);
+  lampMat(glowMat); lampMat(poolMat);
   const hazeMat = LAMP_HAZE;
   // sign plates face one way: from behind they are grey metal, but for the bus stop sign (atlas column 20),
   // which stands across the pavement with its face on both sides

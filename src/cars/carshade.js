@@ -217,7 +217,7 @@ export function createCarShade(scene, { phone = false } = {}) {
         s[0] = at[from * 4 + 1]; s[1] = tilt[from * 4]; s[2] = tilt[from * 4 + 1]; s[3] = tilt[from * 4 + 2];
         box[from * 4 + 3] = fade(Math.hypot(b.x - cam.x, b.z - cam.z));
       } else if (n < MAX) { const s = b.shade; set(n++, b.x, s[0], b.z, b.yaw, b.hw, b.hl, b.s.bus ? 3 : 1.45, fade(Math.hypot(b.x - cam.x, b.z - cam.z)), s[1], s[2], s[3], own); }
-      tyres(at0, b.wb / 2, b.tr / 2, null, b.s.bus ? BUS : null, 0, 0);
+      tyres(at0, b.wb / 2, b.tr / 2, null, b.s.bus ? BUS : b.T.tyres, 0, 0);
     }
   }
   return {

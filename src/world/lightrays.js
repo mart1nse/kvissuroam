@@ -11,11 +11,18 @@
 import * as THREE from 'three';
 import { keepAlpha } from '../fogblack.js';
 
+// how strongly the lamps shine, the look's `lamps` (STREET LAMPS; 1 as they were; Riga's WHITE NIGHT has them stronger than its pale sky:
+// Martin, 25 Dec 2026): the glows and rays here by a uniform, a lit head's and its light on the ground's by their own materials' colour (`lampMat`)
+export const LAMPS = { value: 1 };
+const lampMats = [];
+export function lampMat(m) { const c = m.color.clone(); lampMats.push([m, c]); m.color.copy(c).multiplyScalar(LAMPS.value); return m; }
+export function lampsPut(v) { LAMPS.value = Math.min(4, Math.max(0, v)); for (const [m, c] of lampMats) m.color.copy(c).multiplyScalar(LAMPS.value); }
+
 let shared = null;
 export function rayMaterial() {
   if (shared) return shared;
   shared = keepAlpha(new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+    uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uLamps: LAMPS },
     fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       attribute vec4 corner;          // across (-1..1), down (halo: -1..1; ray: 0 at the head to 1 at the ground), length (0: the halo), half width at the head
@@ -54,7 +61,7 @@ export function rayMaterial() {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 fogColor;
-      uniform float fogNear, fogFar;
+      uniform float fogNear, fogFar, uLamps;
       varying vec4 vC;
       varying vec4 vT;
       varying float vW;
@@ -80,7 +87,7 @@ export function rayMaterial() {
         }
         // (all of it softer since 16 Dec 2026, he: "reduce the lamp rays effects globally": the rays a half, the glow round
         // the head three quarters)
-        a *= vC.z < 0.5 ? 0.75 : 0.5;
+        a *= (vC.z < 0.5 ? 0.75 : 0.5) * uLamps;
         gl_FragColor = vec4(vT.rgb * (a * k * vT.a * vFade), 1.0);
       }`,
   }));

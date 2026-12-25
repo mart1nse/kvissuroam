@@ -427,6 +427,16 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   (`worker/driftruns.js`) both read. POINTS are the board's: metres sideways by angle and speed, zones and quick changes of side, times a
   combo that lives through a change of side. JUDGES out of 100 beside it: line 60, angle 20, style 20, as the real qualifying is judged. A change of
   a figure there raises `RUN_V`, and the server counts its kept runs again.
+- The points are at stake while the combo lives (the same night; Martin: "get it more like the most popular drift games, socring and limitds and
+  run over wise"; Forza Horizon's skill chains, Need for Speed Underground): straight for the seconds a combo lives, or over the finish, and they
+  are BANKED, safe for good. What loses them is his: "perhaps you lose the points not banked when you crash, spin or go more than 1m over the white
+  lines with the closest part of the car to the white line" (`lose`). The corner of the car nearest to the painted edge counts, the body's and not
+  the wheels' (`past`, `OVER`); two wheels over it cost a step of the combo, a brush of a wall nothing. A crash is read off the drive like all the
+  rest, so the server needs to be told of none: the car's velocity changed by over 4.6 m/s within two tenths (`HIT`; some 7 m/s into a wall. Tyres
+  and a brush reach 3.4, the hardest of 211 simulated runs' own driving 4.5). A run without a mistake is worth what it was.
+- Nothing ends a run but its finish ("run is not canceled when you go off the track or spin or stop"): off the road, round or standing, it waits and
+  goes on with the next slide. Metres and zones count once, on the way ahead, so turning back or cutting across the loop earns nothing. One that has
+  left the course for good (`LEFT` m from it for `LEFT_S` s) is let go of without a word, and `MAX_S` is the longest a run may be.
 - A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing. The timed lap hears nothing of it
   (`src/race/ahvdriftlap.js`): on a lap the box does not show, the lap's walls are hard, and a lap ends as it did, by turning off round the
   loop; only somebody who pressed DRIFT has his lap ended as the slide begins. Its box is under `#lap`, `.lrun`.
@@ -436,6 +446,9 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   softer too, so you can just get away with a few brushes there"): a cushion of 22 cm and a push that turns the car less. A tail that brushes
   the wall at 3 m/s was turned by 72 degrees a second at once and the slide was gone; 7 now, and it goes on. A crash at 9 m/s is a crash. Every other
   wall in every city is as it was, to the last bit (342,000 steps of all cars beside the old file).
+- The red and white barrier outside the loop's left bend is 64 plastic blocks, 0.88 m a piece and half a metre high (the same night; Martin, with four
+  pictures: "the ahvenisto drift white red barrier is more like a plastic one and a bit smaller"; 40 pieces of 1.4 by 0.8 m before). `driftBlocks` in
+  `drift.js` is the one list of them, in the order they stood, for what is drawn and what a car meets; the block itself is `waterblock` in `driftday.py`.
 - What stood round the event is `src/world/hml/driftday.js` (`?driftday=0` without), its units `tools/fin/blender/driftday.py` ->
   `bake/driftday.bin`: the arches over the straight and at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
   stand and the stalls on the top road, the drift cloths on the walls, flags, the big screen, recovery trucks, race control's pad. Its 39 drift

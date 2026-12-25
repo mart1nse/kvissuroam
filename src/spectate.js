@@ -426,7 +426,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
       + (d == null ? '' : `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>REC</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</i>`);
   }
   // (the drift line: the score at this moment of the replay, its combo while a slide counts, and the slide's own points
-  // as they build up (+n), held a moment once it ends: banked, the score nods; a spin, SPIN −n. All read off the trail at
+  // as they build up (+n), held a moment once it ends: banked, the score nods; a spin, SPIN −n (a drift run's own word for it: `gone`). All read off the trail at
   // this moment, so the slider and the arrow keys show it right either way; written only when it changes)
   const fmtPts = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   const HOLD_N = 7;                 // samples (0.7 s) a slide's points stay after it ends, as the live pill's fade
@@ -453,7 +453,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (c !== wdCn || k !== wdK) {
       if (k !== wdK) wdC.className = k === 3 ? 'spin' : k === 2 ? 'done' : k === 1 ? 'go' : '';
       wdCn = c; wdK = k;
-      setText(wdC, k === 0 ? '' : k === 3 ? `SPIN −${fmtPts(c)}` : `+${fmtPts(c)}`);
+      setText(wdC, k === 0 ? '' : k === 3 ? `${tr.gone || 'SPIN'} −${fmtPts(c)}` : `+${fmtPts(c)}`);
     }
   }
   // (a lap clock to the hundredth: 1:07.42)

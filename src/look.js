@@ -22,6 +22,7 @@
 // stretching itself: each screen pixel from the frame's four nearest with a little sharpening, the glow smooth by
 // its nature, and the fine grain at the screen's own sharpness, which is what hides the softness.
 import * as THREE from 'three';
+import { WETA } from './wetalpha.js';
 
 const VERT = /* glsl */ `
 precision highp float;
@@ -623,7 +624,7 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
-export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null } = {}) {
+export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, wet = null } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
   let up = 1, shrink = 1, scale = 1, crispUp = 0;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
@@ -633,6 +634,13 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   // with the alpha's factors 0 and 1, for that call only.
   const st = renderer.state, setMat = st.setMaterial;
   st.setMaterial = function (m, cw) {
+    if (WETA.value.x > 0 && m.blending === THREE.AdditiveBlending) {
+      // (light laid over a wet street takes nothing of its mirror: the same alpha's factors, src/wetmirror.js)
+      const s = m.blendSrc, d = m.blendDst, sa = m.blendSrcAlpha, da = m.blendDstAlpha, e = m.blendEquation, ea = m.blendEquationAlpha;
+      m.blending = THREE.CustomBlending; m.blendEquation = m.blendEquationAlpha = THREE.AddEquation;
+      m.blendSrc = m.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
+      try { return setMat.call(this, m, cw); } finally { m.blending = THREE.AdditiveBlending; m.blendSrc = s; m.blendDst = d; m.blendSrcAlpha = sa; m.blendDstAlpha = da; m.blendEquation = e; m.blendEquationAlpha = ea; }
+    }
     if (DOF.x === 0 || !(m.transparent || m.blending === THREE.AdditiveBlending) || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending)) return setMat.call(this, m, cw);
     const b = m.blending, s = m.blendSrc, d = m.blendDst, sa = m.blendSrcAlpha, da = m.blendDstAlpha, e = m.blendEquation, ea = m.blendEquationAlpha;
     m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendEquationAlpha = THREE.AddEquation;
@@ -691,7 +699,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   frame.texture.internalFormat = 'RGBA8';
   // (built up over several frames, src/temporal.js: the frame's depths are kept, in a picture, to say where each point stood)
   // (and the sun's rays stop at what stands there)
-  if (temporal || rays) { frame.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); frame.resolveDepthBuffer = true; }
+  if (temporal || rays || wet) { frame.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); frame.resolveDepthBuffer = true; }
   const small = (n) => Array.from({ length: n }, () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const dn = small(3), upT = small(2), soft = small(2), lightT = small(1)[0];   // (soft: the lens blur's quarter and eighth)          // a quarter, an eighth, a sixteenth; and the way back to a quarter
   // (the kept light: two pictures taken in turn, in half floats where the card can draw into them, for a tenth of a frame is under a step of eight bits)
@@ -720,10 +728,12 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     lightT.setSize(dn[0].width, dn[0].height);
     if (lightK) { for (const k of lightK) k.setSize(dn[0].width, dn[0].height); rays.kept.cut(); }
   }
-  function pass(m, target) {
+  function pass(m, target, over = false) {      // (over: laid on what the picture has, not in its place)
     mesh.material = m;
     renderer.setRenderTarget(target);
-    renderer.render(mesh, cam);
+    const clears = renderer.autoClear;
+    if (over) renderer.autoClear = false;
+    try { renderer.render(mesh, cam); } finally { renderer.autoClear = clears; }
   }
   // The frame's depths are thrown away when the frame is drawn. A phone's card draws a picture in tiles and writes each
   // tile's colours and depths back to memory when another picture is drawn into next: said so, the depths are not
@@ -731,7 +741,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   const gl = renderer.getContext(), DEPTH = [gl.DEPTH_ATTACHMENT];
   // (the clouds' pass, src/cloudvol.js, given by the page with `clouds`: drawn before the scene, which has its sheet)
   let clouds = null;
-  const spent = () => { if (!samples && !temporal && !rays && gl.invalidateFramebuffer) try { gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH); } catch { /* the depths are kept: no harm */ } };
+  const spent = () => { if (!samples && !temporal && !rays && !wet && gl.invalidateFramebuffer) try { gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH); } catch { /* the depths are kept: no harm */ } };
   let on = true, glow = true, t = 0, aa = FXAA;
   const api = {
     get on() { return on; }, set on(v) { on = !!v; },
@@ -814,11 +824,15 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       const built = temporal?.on;
       renderer.setRenderTarget(frame);
       if (built) temporal.begin(camera, w, h);
-      try { renderer.render(scene, camera); } finally { if (built) temporal.end(camera); DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
+      // (a wet street: the ground writes how wet it is into the frame's alpha, src/wetmirror.js; the lens blur has that alpha for itself)
+      const damp = !!wet && !dof && wet.rain > 0, mirror = damp && wet.active;
+      WETA.value.set(damp ? 1 : 0, mirror ? 1 : 0);
+      try { renderer.render(scene, camera); } finally { WETA.value.set(0, 0); if (built) temporal.end(camera); DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
       spent();
       // (the passes: counted with the frame's own pieces, and no shadow pass of their own)
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
       try {
+        if (mirror) wet.draw(frame, camera, pass, w, h, performance.now());
         const done = built ? temporal.resolve(frame, camera, pass) : frame.texture;
         let from = dn[dn.length - 1];
         // (the glow's passes only while something reads them: the glow, the sun's shafts, the lens's streak, the fog's
@@ -902,9 +916,10 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       const dof = look.dof, lens = look.lens, shade = temporal?.shade;
       if (temporal) temporal.shade = 1;
       on = glow = true; look.dof = 1; look.lens = lens || 1;
-      const cOn = clouds ? clouds.on : false;
+      const cOn = clouds ? clouds.on : false, wOn = wet?.on, rain = wet?.rain;
+      if (wet) { wet.on = true; wet.rain = 1; }
       if (clouds) { clouds.on = true; clouds.warming = true; }
-      try { api.render(s, cam); } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
+      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (clouds) { clouds.on = cOn; clouds.warming = false; } }
       on = was; glow = glowed;
       return true;
     },

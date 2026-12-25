@@ -237,6 +237,7 @@ export function carWetShader() {
 
 // the evening's damp: what a car driving on reaches by it alone (rear, top, side, low), and how fast
 const MIST = [0.55, 0.25, 0.4, 0.6], MIST_RATE = [0.03, 0.02, 0.025, 0.035];
+const RAINED = [0.5, 0.62, 0.5, 0.55];       // (what a shower leaves on the back, the top, the sides, the bottoms)
 // how fast the dirt builds up, against the rates below (Martin 16 Dec 2026: "decrease the rate of dirt buildup"; the
 // mud/dust mix and how a puddle washes it off are as they were)
 const DIRT_RATE = 0.5;
@@ -276,12 +277,12 @@ export function createCarWet({ dryTarmac = false, dust: dustK = 1 } = {}) {
       dt = Math.min(dt, 0.1);
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), sx = Math.cos(car.yaw), sz = Math.sin(car.yaw);
       const v = Math.hypot(car.vx, car.vy), fast = sat((v - 3) / 18), high = sat((v - 12) / 15);
-      const ht = car.spec.track / 2, b = car.b ?? car.spec.wheelbase / 2;
+      const ht = car.spec.track / 2, b = car.b ?? car.spec.wheelbase / 2, rainy = DAMP.rain.value;      // (streets wet after rain: Riga's)
       let deep = 0, fine = 0, gravel = 0, gDeep = 0, gFine = 0, wash = 0, spinWet = 0, spinGravel = 0;
       for (let w = 0; w < 4; w++) {
         const along = w < 2 ? car.a : -b, side = w & 1 ? 1 : -1;
         const x = car.x + fx * along + sx * side * ht, z = car.z + fz * along + sz * side * ht;
-        const surf = groundOf(world, x, z), d = dryTarmac && surf === 1 ? NONE : splash?.depth(x, z, surf) || NONE;
+        const surf = groundOf(world, x, z), d = dryTarmac && surf === 1 && !(rainy > 0) ? NONE : splash?.depth(x, z, surf) || NONE;
         const dp = d[0] / 4, fn = d[1] / 4;
         deep += dp; fine += fn;
         const spin = sat((Math.abs((w < 2 ? car.slipVF : car.slipVR) || 0) - 1.2) / 4);
@@ -303,6 +304,8 @@ export function createCarWet({ dryTarmac = false, dust: dustK = 1 } = {}) {
         for (let i = 0; i < 4; i++) if (W[i] < MIST[i]) W[i] += (MIST[i] - W[i]) * k * MIST_RATE[i];
       }
       // and it dries where nothing is thrown, faster in the wind of the car's speed; a car standing keeps its drops
+      // (and out of the rain itself: beads all over it, there within some seconds and staying)
+      if (rainy > 0) for (let i = 0; i < 4; i++) { const to = RAINED[i] * Math.min(1, rainy); if (W[i] < to) W[i] += (to - W[i]) * Math.min(1, dt * 0.5); }
       if (deep + fine < 0.01 && spinWet < 0.01 && (dryTarmac || !(DAMP.film?.value > 0.05))) {
         const dry = dt * (0.002 + 0.008 * fast);
         for (let i = 0; i < 4; i++) W[i] -= W[i] * dry * (i === 1 ? 1.5 : 1);

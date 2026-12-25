@@ -915,10 +915,14 @@ drawn, whatever each holds. For every city:
   `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
-- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
+- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, 30 frames a second, every frame prepared whole; a part of the perf check,
   `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
   over 33 ms 390 times and 45 (the mean of two), 533 and 118, 829 and 117; over 50 ms 23 and 4, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
   side by side, never with a figure of another hour.
+  Since 25 Dec 2026 the page is slowed to one laptop's pace, not by a fixed 2.5 (`tools/pace.cjs`: a fixed piece of work beside the drive says how fast the rented test machine is just
+  then; the same game was over 33 ms 128 to 1,696 times within an hour before, 31 to 111 since), and the perf check drives it a second time before it says over. `TARGET` there belongs
+  to the drive's limits: after a change to either, `node tools/pace-test.cjs` (dev server, alone on the machine, some 10 minutes) holds that today's game is inside, on a slower machine
+  too, and that a slower game is over.
 - Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 
 ## The richer look, tried in Rapla (14 Dec 2026)

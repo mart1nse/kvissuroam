@@ -168,6 +168,10 @@ def main():
         if v['mat'] != 'grass' or v['role'] == 'drive':
             for p in land.polys(land.ok(v['g'])):
                 halves(p, v['role'] == 'drive')
+    L.under.tails()
+    for g in L.under.on:                                                   # (and the carriageways below bridges and in tunnels that street.py has not: a guard rail stood across the ring road's ramp)
+        for p in land.polys(land.ok(g)):
+            halves(p, True)
     htree = shapely.STRtree(hard)
     # (and what is well inside a paved walk: no fence stands there, whatever its line in the map says, nor across a path)
     walks = [p for v in L.street if v['role'] in ('walk', 'path', 'cycle', 'square') and v['mat'] not in ('grass', 'earth') for p in land.polys(shapely.buffer(land.ok(v['g']), -0.6)) if p.area > 1]

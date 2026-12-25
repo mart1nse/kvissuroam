@@ -11,6 +11,7 @@ The decks are the game's own (public/data/riga/vectors.json), as src/world/decks
 import json
 import math
 import os
+import pickle
 import sys
 
 import cv2
@@ -184,7 +185,41 @@ class Under:
                     if R[k]['w'] >= 4 and not R[k].get('s'):
                         self.on.append(shapely.intersection(shapely.intersection(low[k], g.buffer(8)).buffer(R[k]['w'] / 2, cap_style='flat'), whole.buffer(2)))
             self._tails.append(shapely.difference(g, shapely.union_all(off)) if off else g)
+        self.on += self.floors()
         return self._tails
+
+    def floors(self, most=25.0, walks=False):
+        """The streets in tunnels (a deck with `tube`, tools/riga/tubes.py), from wall to wall and out of each mouth to where street.py's carriageway begins: it has none in there, as the photo
+        shows what lies on top, and the railway's gravel lay across Dzirnavu iela and Emilijas Benjaminas iela.
+        `walks`: before a mouth no wider than the carriageway it comes to, for what leaves the pavements beside it (pave.py)."""
+        T = [d for d in self.decks if d.d.get('tube')]
+        if not T:
+            return []
+        lanes, out = shapely.STRtree([s['g'] for s in pickle.load(open(C.work('street.pkl'), 'rb')) if s['role'] == 'drive']), []
+        roads = [shapely.LineString(r['pts'][:, :2]).buffer(r['w'] / 2, cap_style='flat') for r in pickle.load(open(C.work('links.pkl'), 'rb')) if not r['foot'] and r['lvl'] < 0] if walks else []
+        for d in T:
+            w, q = d.d['tube'], [shapely.LineString(d.P).buffer(d.d['tube'], cap_style='flat')]
+            for a, b in ((0, 1), (-1, -2)):
+                v = (d.P[a] - d.P[b]) / max(float(np.hypot(*(d.P[a] - d.P[b]))), 1e-6)
+                n = np.array([-v[1], v[0]]) * w
+                # (either half of it by itself: there is an island between the two, and one may begin further off)
+                far = [next((t for t in np.arange(0.5, most, 0.5) if len(lanes.query(shapely.Point(d.P[a] + v * t + n * k), predicate='intersects'))), 0.0) + 1.0 for k in (-0.5, 0.5)]
+                def mouth(far, l=n, r=n):
+                    return shapely.Polygon([d.P[a] - v - l, d.P[a] - v + r, d.P[a] + v * far[1] + r, d.P[a] + v * far[0] - l])
+                m = mouth(far)
+                if walks:
+                    wide = [1.0, 1.0]
+                    for i, k in enumerate((-1, 1)):
+                        for t in np.arange(0.5, most, 0.5):
+                            on = [u for u in np.arange(0.1, 1.01, 0.1) if len(lanes.query(shapely.Point(d.P[a] + v * t + n * u * k), predicate='intersects'))]
+                            if len(on) > 2:
+                                far[i], wide[i] = t + 1.0, on[-1]
+                                break
+                    # (and the lanes that run into it as OpenStreetMap has them: street.py begins one of Emilijas Benjaminas iela's two carriageways far out)
+                    m = shapely.union(mouth(far, n * wide[0], n * wide[1]), shapely.intersection(m, shapely.union_all([r for r in roads if shapely.intersects(r, q[0])])))
+                q.append(m)
+            out.append(shapely.union_all(q))
+        return out
 
     def bare(self, least=1.5, side=4.5):
         """Where a carriageway in street.pkl is the bridge's own: street.py follows the tarmac in the air photo, and the photo has the bridge there. Under the spans, more

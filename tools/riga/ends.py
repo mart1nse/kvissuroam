@@ -553,6 +553,7 @@ def eased(decks, foot, G, beyond=None):
     cut = [d for d in joints.once(cut) if float(np.max(d['Y'])) > -0.5]        # (a yard way carried on over the harbour's floor, by Eksporta iela)
     joints.smooth(cut, G)                                  # (and runs onto the bridges and off them without a step)
     cut += joints.webs(cut, G)
+    joints.open_lanes(cut, G)
     joints.guarded(cut, G)
     for d in cut:
         if d['q'].get('tube'):
@@ -931,7 +932,7 @@ def rails():
         use.append(d)
         foot.append([False, True, True])
         print('a slit covered at', d['P'][0])
-    got = {id(d['q']) for d in joints.guarded(use, G)} | {id(d['q']) for d in use if d['q'].pop('new', 0)}
+    got = {id(d['q']) for d in joints.open_lanes(use, G)} | {id(d['q']) for d in joints.guarded(use, G)} | {id(d['q']) for d in use if d['q'].pop('new', 0)}
     v['decks'] = [{**d['q'], 'pts': [[round(float(a), 2), round(float(b), 2), *(round(float(y), 2) for y in h)] for (a, b), h in zip(d['P'], d['H'])], 'rs': [int(r) for r in d['rs']],
                    **({'ws': [round(float(w), 2) for w in d['W']]} if 'ws' in d['q'] else {})} if id(d['q']) in got else d['q'] for d in use]
     json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -959,6 +960,7 @@ def settle():
         H = H[:, i] + (H[:, i + 1] - H[:, i]) * (at - i)
         use.append(dict(P=np.array([p[:2] for p in d['pts']], float), H=H, Y=H[:, H.shape[1] // 2].copy(), W=np.array(d.get('ws') or [d['hw']] * len(d['pts']), float), rs=np.array(d['rs'], int), q=d, fw=d.get('fw'), foot=w[0]))
     joints.smooth(use, U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')), again=True)
+    joints.open_lanes(use, U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')))
     joints.guarded(use, U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')))
     v['decks'] = [d['q'] if d['q'].get('tube') else row(d) for d in use]
     json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))

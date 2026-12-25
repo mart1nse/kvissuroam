@@ -122,6 +122,11 @@ A bridge's place is OpenStreetMap's, its height the laser scan's. `ends.py` make
   up to 20 cm at the inner edge of 92 bends. The drawn top (`src/world/decks.js`) meets on that same line.
 - **Railings where a car could drive off.** A railing that stood across a merging lane was taken off a few metres too far, and beside a ramp by Slavu tilts a car could drive off the edge, 10 m down.
   `joints.guarded` (from `ends.py`; `ends.py rails`, 4 s, does it alone) puts one wherever an edge has none and nothing to drive onto lies 0.3 to 0.7 m outside it, over 1.2 m and more of it: 558 m at some 70 bridges, then 96 m at 36.
+- **No railing in a lane.** A footbridge beside a highway is as wide as road and path together (`spans.py`), and its inner railing stood up to 5 m inside the carriageway: a lane of Karla Ulmana gatve
+  was shut off for 270 m one way and 220 m the other. `joints.open_lanes` takes a railing off wherever it stands over 0.9 m within a carriageway and the ground beyond it is as high as the bridge (538 m on
+  14 bridges); the outer railing stays, and between two bridges every railing does. It runs before `guarded` in `ends.py write`, `rails` and `settle`.
+- **An edge beside a bridge at another height.** `guarded` asked only for a drop of 1.2 m: where two carriageways part (Slavu tilts (4822, 2494), G. Zemgala gatve (4160, -1095)) the other one stood 0.35 to
+  1 m higher or lower behind a slit, and a wheel went into it. For 2 m of that and more both edges get their railing (97 m).
 - **Slits between two pieces.** Where two ramps merge, the narrow V between them was open for 1 to 2 m before its railings began, wide enough for a wheel. `WEBS` in `joints.py` is a list of four such places
   (Slavu tilts, Dienvidu tilts twice, Ziepniekkalna iela): a small piece across, its heights those of what lies beside it, and `guarded` gives it a railing on the open side.
 - **By hand.** `BY_HAND` in `through.py` is for a ramp that neither the scan nor the photo has: the one off Ziepniekkalna iela's new bridge at (2116, 5613), down to its street at 7 %; and for the
@@ -174,6 +179,10 @@ bridges (`net.pkl`) is shorter than what `ends.py` draws: no tool goes by that o
   (`decks` in plan.json) have their piers from their own recipes; `WALL` in underdecks.py is the one pier on land that is a wall (it is painted, under Salu tilts).
 - **Hard ground the photo hides.** `TARMAC` in `land.py`: outlines of places that look like sand from above and are paved (the bus turning place under Salu tilts, the big arena's front).
 - **Street tunnels** (`tube`, `tubes.py`) are bridges to all these tools: the ground under them is the street's.
+  Their floor is tarmac from wall to wall and out to where the street begins again (`floors` in `under.py`, read by `bake.py --streets` and `cover.py` by themselves): before, the railway's
+  gravel lay across both streets under the central railway, to the eye and the wheels. `pave.py` takes pavements and kerbs off it (outside a mouth only off the lanes: a raised pavement lay
+  across both ends of Emilijas Benjaminas iela's), `green.py` fences, there and on every carriageway below a bridge (`on`): a guard rail stood in the ring road's ramp. Both must run after
+  the last change of a lid. After a change to a tunnel: `green.py 15_-6 3_2` (40 s), `pave.py 15_-6 3_2` (75 s), `bake.py --streets --only 3_2,15_-6 --workers 1` (25 s), `cover.py 3_2 15_-6` (25 s).
 
 The bridges themselves, after a new bake of the squares, a new scan or street net (the race track's five squares are never touched). `ends.py write` begins anew from the scan each time; what comes
 after it only settles the ground and the ends on each other, twice, for a whole pass more would let them drift:

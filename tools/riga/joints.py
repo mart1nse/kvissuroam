@@ -311,9 +311,60 @@ def webs(decks, G):
     return out
 
 
+def open_lanes(decks, G, least=1.0):
+    """No railing where it stands in a carriageway with the ground at its own height beyond it: a footbridge beside a highway was made as wide as road and path
+    together, and its inner railing shut a lane of Karla Ulmana gatve off for 270 m. Back come the bridges that lost one."""
+    import json
+    import os
+    import common as C
+    R = [r for r in json.load(open(os.path.join(C.OUT, 'vectors.json')))['roads'] if r['type'] not in ('Rada', 'Kergliiklustee') and len(r['pts']) > 1]
+    lines = [shapely.LineString([p[:2] for p in r['pts']]) for r in R]
+    T, half = shapely.STRtree(lines), np.array([r['w'] / 2 for r in R])
+    use = [d for d in decks if len(d['P']) > 1 and not d['q'].get('tube') and not d['q'].get('wall')]
+    D = shapely.STRtree([shapely.LineString(d['P']).buffer(float(np.max(d['W'])) + 2) for d in use])
+    got, long = [], 0.0
+    for k, d in enumerate(use):
+        s, n = np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))], frame(d['P'])[1]
+        x = np.linspace(0, s[-1], max(3, int(s[-1] / 0.5) + 1))
+        i = np.clip(np.searchsorted(s, x, side='right') - 1, 0, len(s) - 2)
+        r = np.asarray(d['rs'], int)
+        by = [use[j] for j in D.query(shapely.LineString(d['P']).buffer(float(np.max(d['W'])) + 2), predicate='intersects') if j != k]
+        runs = []
+        for bit, sg, col in ((1, 1, 0), (2, -1, -1)):
+            edge = d['P'] + n * (sg * d['W'])[:, None]
+            e = np.c_[np.interp(x, s, edge[:, 0]), np.interp(x, s, edge[:, 1])]
+            o = sg * (n[i] + (n[i + 1] - n[i]) * ((x - s[i]) / np.maximum(s[i + 1] - s[i], 1e-9))[:, None])
+            y, free = np.interp(x, s, d['H'][:, col]), (r[i] & r[i + 1] & bit) > 0
+            for far in (0.3, 0.7, 1.3):
+                q = e + o * far
+                free &= np.abs(G.at(q) - y) < 0.2
+                for b in by:
+                    free &= np.isnan(on(b, q))             # (between two bridges the railings stay)
+            for m in np.flatnonzero(free):
+                p = shapely.Point(e[m])
+                J = T.query(p.buffer(12))
+                far = [half[j] - lines[j].distance(p) for j in J if 0 < lines[j].project(p) < lines[j].length]
+                free[m] = bool(far) and max(far) > 0.9
+            f = np.flatnonzero(np.diff(np.r_[0, free.astype(int), 0]))
+            runs += [(bit, float(x[a]), float(x[b - 1])) for a, b in zip(f[::2], f[1::2]) if x[b - 1] - x[a] >= least]
+        if not runs:
+            continue
+        new = np.unique(np.round([v for _, a, b in runs for v in (a, (a + b) / 2, b)], 2))
+        put(d, new[np.abs(new[:, None] - s[None]).min(1) > 0.2])
+        s, rs = np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))], np.asarray(d['rs'], int).copy()
+        for bit, a, b in runs:                             # (a railing stands between two stations that both have it: the ends of what goes keep theirs for what goes on)
+            rs[(s > a + 0.2) & (s < b - 0.2)] &= ~bit
+            long += b - a
+        d['rs'] = rs
+        got.append(d)
+    print('joints:', len(got), 'bridges with no more railing in a level carriageway,', round(long), 'm')
+    return got
+
+
 def guarded(decks, G, least=1.2):
     """A railing wherever an edge has none and there is nothing to drive onto beside it: 1.2 m down and more, for 0.7 m out (a railing that stood across a merging
-    lane was taken off a few metres too far: by Slavu tilts a car could drive off a ramp's edge, 10 m down). Back come the bridges that got one."""
+    lane was taken off a few metres too far: by Slavu tilts a car could drive off a ramp's edge, 10 m down), or another bridge over 0.35 m higher or lower for 2 m
+    along (a wheel went into the slit between the two). Back come the bridges that got one."""
     use = [d for d in decks if len(d['P']) > 1 and not d['q'].get('tube')]
     T = shapely.STRtree([shapely.LineString(d['P']).buffer(float(np.max(d['W'])) + 3) for d in use])
     got, long = [], 0.0
@@ -332,16 +383,20 @@ def guarded(decks, G, least=1.2):
             y = np.interp(x, s, d['H'][:, col])
             free = (r[i] & r[i + 1] & bit) == 0
             free &= (np.gradient(e, axis=0) * np.gradient(np.c_[np.interp(x, s, P[:, 0]), np.interp(x, s, P[:, 1])], axis=0)).sum(1) > 0      # (not where the inner edge of a tight bend turns back)
+            slit = free.copy()
             for far in (0.3, 0.7):                         # (not at the edge itself: of two pieces side by side whose edges are a hand apart neither got one)
                 q = e + o * far
-                h = G.at(q)
+                h, other = G.at(q), np.zeros(len(q), bool)
                 for b in by:
                     with np.errstate(invalid='ignore'):
                         v = on(b, q)
-                        h = np.where((v < y + 1.1) & (v > h), v, h)
+                        up = (v < y + 1.1) & (v > h)
+                    h, other = np.where(up, v, h), other | up
                 free &= h < y - 1.2
-            f = np.flatnonzero(np.diff(np.r_[0, free.astype(int), 0]))
-            runs += [(bit, float(x[a]), float(x[b - 1])) for a, b in zip(f[::2], f[1::2]) if x[b - 1] - x[a] >= least]
+                slit &= (h < y - 1.2) | (other & (np.abs(h - y) > 0.35))
+            for free, most in ((free, least), (slit, 2.0)):
+                f = np.flatnonzero(np.diff(np.r_[0, free.astype(int), 0]))
+                runs += [(bit, float(x[a]), float(x[b - 1])) for a, b in zip(f[::2], f[1::2]) if x[b - 1] - x[a] >= most]
         if not runs:
             continue
         new = np.array([v for _, a, b in runs for v in (a, b)])

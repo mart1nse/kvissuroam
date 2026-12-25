@@ -52,6 +52,9 @@ def city():
     """Every piece of the streets: shape, what it is, what it is laid of, whether it is an island; the houses; the places a kerb is let down at."""
     G, ty, kate, isle = [], [], [], []
     U = under.Under()
+    # (a street in a tunnel has no carriageway in street.py: a pavement lay across both ends of Emilijas Benjaminas iela's, and kerbs of the ring road before the ramp under it)
+    floors = U.floors(walks=True)
+    floor = shapely.union_all(floors)
     B = shapely.STRtree(U.bare())                       # (where a carriageway is the bridge's own top in the photo: no kerb of it on the ground)
 
     def add(g, t, k, i=False):                                       # (cut on the tiles' own borders: a street's outline across a whole block takes long to ask)
@@ -60,7 +63,9 @@ def city():
     for s in pickle.load(open(C.work('street-part.pkl' if PART else 'street.pkl'), 'rb')):
         r, m = s['role'], s['mat']
         g = U.lies(s)
-        if g is None:
+        if g is not None and r not in ('drive', 'lot') and shapely.intersects(g, floor):
+            g = shapely.difference(g, floor)
+        if g is None or shapely.is_empty(g):
             continue
         s = {**s, 'g': g}                                           # (without what would hang on a bridge's bank)
         if r in ('drive', 'lot'):
@@ -75,7 +80,9 @@ def city():
     for h in street.houses():
         for p in street.polys(h):
             add(p, HOUSE, '')
-    low, lanes = [], []
+    for g in floors:
+        add(g, DRIVE, 'A')
+    low, lanes = [g.buffer(0.5) for g in floors], []
     O = osm.read()
     from roads import level
     for q, t, _ in O['w']:

@@ -21,6 +21,7 @@ import { DATA } from '../../city.js';
 import { bankRail } from './bank.js';
 import { laySeen } from './seen.js';
 import { DRIFT_DAY, DAY_PIC, daySolids, layDay, dayPicture } from './driftday.js';
+import { layBlocks } from './drift.js';
 import BRIDGE from './ahvenisto-bridge.json';
 
 export const LIFE = !/[?&]finLife=0/.test(location.search);
@@ -300,6 +301,7 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
     const day = new Cloth(60, 150, H(60, 150), put);
     yield* layDay({ world, put, cloth: day, phone, late: () => jobs.late() });
     solid.push(...daySolids());
+    layBlocks(world, put);
     yield 'frame';
     const map = dayPicture(); jobs.upload(map); yield;
     group.add(day.mesh(map, DAY_PIC, 'ahvenisto drift day cloths', phone ? 200 : 420));
@@ -314,7 +316,7 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
   yield* world.addSolidsSteps(solid);
   yield* buildFlags({ world, group, units, pit, P, mat, put: null, phone, far: reach });
   yield* buildWater({ world, group, units, mat });
-  return { solids: solid.length, pieces: still.size, tents: solid.length };
+  return { solids: solid.length, pieces: still.size, tents: solid.length, blocks: !!units.day };
 }
 
 // ---- flags: tall feather flags along the paddock's side of the pit wall and four on poles, their faces one small picture

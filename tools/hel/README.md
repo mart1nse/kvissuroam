@@ -85,7 +85,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     Then `mend.py dives` (a footbridge's end that lay under the pavement it goes on as, two pits by the airport road) and, for any city, `python3 tools/bake/bridge_corners.py city=hel`
     (6 s a place): `bridge-ends-test` says where a wheel still finds a step, and at each such place the corners of ground that fell away right at the bridge's edge are filled, kept only where the test likes it better.
     `mend.py stems` (3 min, any time): 509 trees stood on the tarmac (the scan's of 2008 where a street was laid since, the register's a metre off its kerb), and where `slabs.py` had felled one
-    its stem was still in the square's own distances: a post nobody sees. After any bake of a square, too. Some 25 streets that run in under a house (Veturitie under Tripla, Esterinportti,
+    its stem was still in the square's own distances: a post nobody sees. After any bake of a square, too; it leaves the two tracks' squares alone unless they are named (`mend.py stems 3_13 4_13`). Some 25 streets that run in under a house (Veturitie under Tripla, Esterinportti,
     Malmin kauppatie ...) end at its wall: the houses are whole blocks here, but for Redi.
     Then `quays.py` once more (9 s): the paving it carries out to a quay's edge is so much over the ground of the square as it was, and where a bridge's end was laid anew it stood up in heaps of 2 m.
 14. The road tunnels, once, after all of 13 (`tunnels.py`, 12 s): 14 tubes under the hills (Mestarintunneli, Hagalundintie under Tapiola with its two ramps, Hakamäentie, Teollisuuskatu, Eliel Saarisen

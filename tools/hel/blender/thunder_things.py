@@ -31,8 +31,9 @@ def ring(k, S, x, z, prof, col, part='metal', n=8): k.lathe(part, *S.uv((x, z)),
 
 
 # ---- the city's footbridges: a deck's line, its half width and its height at each point
-def deck(i):
-    d = DECKS[i]; W = d.get('ws') or [d['hw']] * len(d['pts']); return [(p[0], p[1], (p[2] + p[3]) / 2, w) for p, w in zip(d['pts'], W)]
+def deck(at):
+    """The deck that begins at a place (its number in the list changes with every round of the city's bridges)."""
+    d = min(DECKS, key=lambda d: math.dist(d['pts'][0][:2], at)); assert math.dist(d['pts'][0][:2], at) < 2, f'no deck begins at {at}'; W = d.get('ws') or [d['hw']] * len(d['pts']); return [(p[0], p[1], (p[2] + p[3]) / 2, w) for p, w in zip(d['pts'], W)]
 
 
 def sides(D, o=0.05):
@@ -61,9 +62,9 @@ def along(E, step):
         t += l
 
 
-def plainbridge(S, k, f, i, lo=1.4, col=CONCRETE):
+def plainbridge(S, k, f, at, lo=1.4, col=CONCRETE):
     """A concrete footbridge: its beam deep and pale along both edges, a lip under the railing (the railing is the city's own)."""
-    D = [p for p in deck(i)]
+    D = [p for p in deck(at)]
     for E in sides(D):
         J = [j for j, e in enumerate(E) if e[2] - M.ground(e[0], e[1]) > lo]
         if not J: continue
@@ -71,9 +72,9 @@ def plainbridge(S, k, f, i, lo=1.4, col=CONCRETE):
         for p, q in zip(E[a:b], E[a + 1:b]): k.face('concrete', [(*S.uv((p[0], p[1])), p[2] + 0.12), (*S.uv((q[0], q[1])), q[2] + 0.12), (*S.uv((q[0] + q[3] * 0.12, q[1] + q[4] * 0.12)), q[2] + 0.12), (*S.uv((p[0] + p[3] * 0.12, p[1] + p[4] * 0.12)), p[2] + 0.12)], dim(col, 1.08), (0, 0, 1))
 
 
-def panelbridge(S, k, f, i, words, col=0xe6e6e2):
+def panelbridge(S, k, f, at, words, col=0xe6e6e2):
     """The footbridge in white panels, a dark seam leaning over every metre and a half, a strip of cloth with words on it on each side."""
-    for E in sides(deck(i), 0.12):
+    for E in sides(deck(at), 0.12):
         J = [j for j, e in enumerate(E) if e[2] - M.ground(e[0], e[1]) > 1.2]; a, b = J[0], J[-1] + 1; strip(k, S, E, -0.6, 1.28, lambda u, v, y: dim(col, 0.94 + 0.05 * math.sin(u * 0.5 + v * 0.7)), 'panels', a, b); W = E[a:b]
         strip(k, S, W, 1.2, 1.36, 0xc4c7c8, 'metal', o=0.04); strip(k, S, W, -0.68, -0.54, 0xb4b7b8, 'metal', o=0.04)
         for x, z, y, n, t, _ in along(W, 1.45): q = lambda s, h: (*S.uv((x + n[0] * 0.02 + t[0] * s, z + n[1] * 0.02 + t[1] * s)), y + h); f.face('metal', [q(-0.32, -0.56), q(-0.25, -0.56), q(0.29, 1.22), q(0.22, 1.22)], 0x8d9294, (*n, 0))
@@ -161,13 +162,13 @@ def case(S, k, x, z, deg, a, b, h, col, part='metal', roof=None, foot=None, soli
 
 
 # ---- each neighbourhood's
-def start(S, k, f): plainbridge(S, k, f, 746)
+def start(S, k, f): plainbridge(S, k, f, (962.9, 8638.4))
 
 
 def shore(S, k, f):
     gantry(S, k, f, 606, -1, 11.6, [(2.6, 3.3, 2.6, ('LAHTI', 'KOTKA', 'KALASATAMA'), dict(arrow=0, size=0.4)), (6.3, 3.2, 1.9, ('ITÄKESKUS', 'REDI  METRO'), dict(arrow=0, size=0.36)), (9.9, 2.4, 2.4, ('TUUSULA', 'PASILA'), dict(arrow=1, size=0.36, col=0x2b7d58))])
-    panelbridge(S, k, f, 881, 'KALASATAMA  *  SUVILAHTI'.replace('*', '-'))
-    D = deck(881); st = max(range(630, 660), key=lambda i: -min(math.hypot(R[i][0] - p[0], R[i][1] - p[1]) for p in D)); x, z = off(*edge(-1, st, 1.9), 1.0); y = min(D, key=lambda p: math.hypot(p[0] - x, p[1] - z))[2]; g = M.ground(x, z)
+    panelbridge(S, k, f, (1346.1, 8098.2), 'KALASATAMA  *  SUVILAHTI'.replace('*', '-'))
+    D = deck((1346.1, 8098.2)); st = max(range(630, 660), key=lambda i: -min(math.hypot(R[i][0] - p[0], R[i][1] - p[1]) for p in D)); x, z = off(*edge(-1, st, 1.9), 1.0); y = min(D, key=lambda p: math.hypot(p[0] - x, p[1] - z))[2]; g = M.ground(x, z)
     ring(k, S, x, z, [(0.55, g - 0.3), (0.62, g + 0.6), (1.25, y - 1.5), (1.45, y - 0.7)], 0xb5483a, 'metal', 18); S.post(x, z, 0.75, y - 0.7)      # (its fat red foot, a cone upside down)
     F = Fr(S, (1351.0, 8101.8), (1, 0), (0, 1)); g = M.ground(1351.0, 8101.8)                                                             # (the red frame round its stair)
     for s, t in ((-3.6, -4.2), (3.6, -4.2), (3.6, 4.8), (-3.6, 4.8)): off(*F.xz(s, t), 0.3); k.bar('metal', F.P(s, t, g - 0.3), F.P(s, t, g + 8.4), 0.22, 0.22, 0xb5483a, skip='a')
@@ -177,7 +178,7 @@ def shore(S, k, f):
 
 def trooli(S, k, f):
     bollards(S, k, f, -1, 798, 836, 1.3)
-    D = deck(429); E = max(sides(D, 0.12), key=lambda E: sum(e[4] for e in E))                                                              # (the road signs on the bridge's near beam)
+    D = deck((1553.8, 7937.9)); E = max(sides(D, 0.12), key=lambda E: sum(e[4] for e in E))                                                              # (the road signs on the bridge's near beam)
     for want, w, rows, o in ((1436.5, 2.6, ('PASILA', 'BÖLE'), dict(arrow=1, patch=(0.5, 0.7, 0xb8392f))), (1442.5, 3.0, ('TUUSULA', 'TUSBY'), dict(arrow=1, col=0x2b7d58)), (1449.5, 3.8, ('KALASATAMA', 'FISKEHAMNEN'), dict(arrow=0, col=0xeceae4))):
         P = list(along(E, 0.25)); x, z, y, n, t, _ = min(P, key=lambda p: abs(p[0] - want)); board(S, k, (x + n[0] * 0.12, z + n[1] * 0.12), n, y - 1.25, w, 1.15, rows, size=0.36, **o)
     # lamps on wires over Lautatarhankatu

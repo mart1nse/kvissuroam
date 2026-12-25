@@ -190,6 +190,7 @@ line and again before the PR. The sections under it say why and how; this is wha
   - Every frame and every step without throwaway numbers: `Math.sqrt(x * x + z * z)`, not `Math.hypot`; `track.nearest(x, z, hint, maxD,
     out)` with an answer object of one's own; typed lists of a known size, not `push`. A Toomemägi lap made 3.2 GB of them, 2.0 since.
   - What the places queue is done before the car is put across the map (`jobs.finishPlaces()` in `place`), while their ground is there.
+    Inside `warmer.scope`, as every step of the queue's own: outside it, while driving, neither the warmer nor `sendAhead` knows of it, and its shader is made in the drawing that first shows it.
   - The warmer sends the pictures in a shader material's uniforms ahead too (`texturesOf` in `src/warm.js`; only the material's own fields
     before: the hologram on Küüni sent 2 megapixels in the drawing that first showed it). A thing shown later is put in the scene when it is
     built, through `warm.scope`, never kept there hidden and switched on.

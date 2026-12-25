@@ -283,8 +283,9 @@ def shade(v, f, rays=48, reach=0.05):
     return out
 
 
-def units(what=UNITS, file='units.bin', out=OUT):
-    """what: (name, a function of a random generator that gives points, faces and a colour a face, the seed, 1 where a copy's own tint colours it)."""
+def units(what=None, file='units.bin', out=OUT):
+    """what: (name, a function of a random generator that gives points, faces and a colour a face (or one a corner), the seed, 1 where a copy's own tint colours it)."""
+    what = what or UNITS
     data = bytearray(struct.pack('<I', len(what))); made = {}
     for name, make, seed, tint in what:
         v, f, c = make(np.random.default_rng(seed)); v = np.asarray(v)
@@ -293,11 +294,11 @@ def units(what=UNITS, file='units.bin', out=OUT):
         F, C = [], []
         for q, col in zip(f, c):
             for k in range(1, len(q) - 1):
-                F.append([q[0], q[k], q[k + 1]]); C.append(col)
+                F.append([q[0], q[k], q[k + 1]]); C.append(col if np.ndim(col) == 1 else np.asarray(col)[[0, k, k + 1]])
         sh = shade(v, F); seen = {}; verts = []; index = []
         for t, col, row in zip(F, C, sh):
-            for p, (n, s) in zip(t, row):
-                k = 0.34 + 0.66 * s; rgb8 = tuple(int(round(255 * min(1, max(0, float(x))))) for x in enc(lin(col) * k))
+            for h, (p, (n, s)) in enumerate(zip(t, row)):
+                k = 0.34 + 0.66 * s; rgb8 = tuple(int(round(255 * min(1, max(0, float(x))))) for x in enc(lin(col if np.ndim(col) == 1 else col[h]) * k))
                 key = (p, tuple(int(round(127 * x)) for x in n), rgb8)
                 if key not in seen:
                     seen[key] = len(verts); verts.append(key)

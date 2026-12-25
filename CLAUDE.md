@@ -2026,6 +2026,13 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; nothing with a
   real name or sponsor. No people at Ahvenisto (Martin, 23 Dec 2026: "remove people over all ahvenisto"): none come back.
   The film look's `halo` and `print` are 0 outside Finland.
+- What lies on its tarmac beside the line, and what a car does to it (26 Dec 2026; Martin: "away from the ideal line, there is perhaps a bit of dust, some rubber bits, fine a nd a
+  few coarser. driving over them kicks up the dust and throws the rubber?", then "1, 2, 3 and perhaps a not so dramatci 5 too ... make everything in belnder"; `?litter=0`):
+  `src/race/litter.js` is a kit that knows no track. Its bits are Blender's (`tools/race/blender/litter.py` -> `public/data/litter/`), copies near the car written anew every 6 m, and one that is
+  hit is flown by the graphics card from sixteen figures; the fine ones are strips on the road (`litterfine.js`), the dust a pool of puffs. Three programs, all made with the place. What lies at
+  which metre is the place's own (`src/world/hml/tracklitter.js`: rubber out of the bends off the worn line, stones where cars run wide, earth and turf where they cut in, needles by the
+  woods, two faint powder streaks). Another track gives its own list and, for its own things, a file of units and a kind's figures; never a mesh of its own. Only for the eye: no grip,
+  no lap knows of it. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
 - What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
   `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
   stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close

@@ -34,6 +34,7 @@
 //   breaks   [kind, how many] of its crumbs that fly as a wheel goes over it          rattle the sound under the car (0 to 1)
 //   tint     [a, b] two colours its copies' own tint goes between, where the model leaves the colour to it
 //   shade    how dark the spot of shade under it (1 a stone, 0.25 a few needles)
+//   glow     how much of its own colour it gives whatever light there is (0 to 0.45): a thin leaf lets light through and is no black spot in a cold evening
 //   cap      how many of it are ever round a car at once (else counted from what the place laid)
 //   spare    how many more of it may lie about than the place laid: those a car brings along or that break off
 import * as THREE from 'three';
@@ -65,7 +66,7 @@ const t00 = performance.now() / 1000;
 // ---------------------------------------------------------------- what flies them: lines before three.js's own, which go on reading `instanceMatrix`
 const FLY = /* glsl */ `
 attribute vec4 aLitC;      // (a corner's colour as square roots, a: 1 where the copy's own tint takes hold; at the shade's corners how dark that is)
-attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
+attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground, under that its `glow`; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
 uniform vec4 uLit;         // (the clock; yz: how far a shadow falls over the ground for a metre of height; w how dark)
 varying vec4 vLitC;
 varying vec3 vLitS;
@@ -89,7 +90,7 @@ void litPut() {
     vLitS = vec3(normal.xz, 1.0); vLitC = vec4(0.0, 0.0, 0.0, size < 2e-4 ? 0.0 : uLit.w * aLitC.a / (1.0 + 12.0 * hop));
     return;
   }
-  vLitS = vec3(0.0); vLitC = vec4(aLitC.rgb * aLitC.rgb, 1.0);
+  vLitS = vec3(0.0, 0.0, aLitK.x); vLitC = vec4(aLitC.rgb * aLitC.rgb, 1.0);
   if (aLitC.a > 0.5) { vec3 h = litHue(r[3].y); vLitC.rgb *= h * h; }
   mat3 M = mat3(c, 0.0, -q, 0.0, 1.0, 0.0, q, 0.0, c);
   M = mat3(1.0, tip.x, 0.0, 0.0, 1.0, 0.0, 0.0, tip.y, 1.0) * M;
@@ -119,7 +120,8 @@ function bitMaterial(uniform) {
   { vec3 to = normalize(mvPosition.xyz); float low = max(abs(dot(to, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 0.07); gl_Position = projectionMatrix * vec4(mvPosition.xyz - to * (0.012 / low), 1.0); }`);
     s.fragmentShader = 'varying vec4 vLitC;\nvarying vec3 vLitS;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   diffuseColor = vLitC;
-  if (vLitS.z > 0.5) { float d = dot(vLitS.xy, vLitS.xy); diffuseColor.a *= 1.0 - smoothstep(0.15, 1.0, d); if (d >= 1.0 || diffuseColor.a < 0.02) discard; }`);
+  if (vLitS.z > 0.5) { float d = dot(vLitS.xy, vLitS.xy); diffuseColor.a *= 1.0 - smoothstep(0.15, 1.0, d); if (d >= 1.0 || diffuseColor.a < 0.02) discard; }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (vLitS.z < 0.5) totalEmissiveRadiance += vLitC.rgb * vLitS.z;');
   };
   m.customProgramCacheKey = () => 'track-litter';
   return m;
@@ -182,7 +184,7 @@ function shapeOf(u, K) {
   let lo = 9, hi = -9, ex = 0, ez = 0;
   for (let i = 0; i < C; i++) { const y = D.getInt16(i * 16 + 2, true) / 20000; if (y < lo) lo = y; if (y > hi) hi = y; }
   lo *= 0.8;                                                                   // (what the model has under the ground comes up onto the tarmac, but for a little)
-  const H = hi - lo, k = [0, Math.min(255, Math.round(H / 0.5 * 255)), Math.min(255, Math.round((K.sway || 0) * 255)), Math.min(255, Math.round(K.see * 2.55))];
+  const H = hi - lo, k = [Math.round(Math.min(0.45, K.glow || 0) * 255), Math.min(255, Math.round(H / 0.5 * 255)), Math.min(255, Math.round((K.sway || 0) * 255)), Math.min(255, Math.round(K.see * 2.55))];
   for (let i = 0; i < C; i++) {
     const b = i * 16, x = D.getInt16(b, true) / 20000, z = D.getInt16(b + 4, true) / 20000;
     pos[i * 3] = x; pos[i * 3 + 1] = D.getInt16(b + 2, true) / 20000 - lo; pos[i * 3 + 2] = z; ex += x * x; ez += z * z;
@@ -421,7 +423,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
 
   return {
     NAMES,
-    // what lies where: put(kind, x, y, z, turn, size 1 as modelled, tint 0 to 1, the ground's slope to x and z)
+    // what lies where: put(kind, x, y, z, turn, size 1 as modelled, tint 0 to 1 or a colour of its own, the ground's slope to x and z)
     list() {
       const at = [], kd = [];
       return {
@@ -429,7 +431,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
         put(kind, x, y, z, turn = 0, size = 1, tint = 0.5, gx = 0, gz = 0) {
           const k = NAMES.indexOf(kind);
           if (k < 0 || (phone && rnd() > K[k].phone)) return;
-          at.push(x, y, z, size, turn, slope(gx) + 1024 * slope(gz), K[k].tint ? hue(K[k].tint[0], K[k].tint[1], tint) : 262143); kd.push(k);
+          at.push(x, y, z, size, turn, slope(gx) + 1024 * slope(gz), tint > 1 ? hue(tint, tint, 0) : K[k].tint ? hue(K[k].tint[0], K[k].tint[1], tint) : 262143); kd.push(k);
         },
         at, kd,
       };

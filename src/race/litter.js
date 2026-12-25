@@ -1,0 +1,531 @@
+// What lies on a race track beside the line, and what a car does to it (Martin, 25 Dec 2026: "away from the ideal line, there is
+// perhaps a bit of dust, some rubber bits, fine a nd a few coarser. driving over them kicks up the dust and throws the rubber?", then
+// of more such things "1, 2, 3 and perhaps a not so dramatci 5 too. lets build them. make everything in belnder and make sure that it is
+// videorealistic as much as possible": stones dragged onto the road, clods and grass, pine needles and cones, the powder over an oil spill).
+// `?litter=0` without. Behind ?fin=1: Ahvenisto has it (src/world/hml/tracklitter.js). Only for the eye: no grip, no lap time asks any of it.
+//
+// Three things, three programs, all made with the place that builds them, none while somebody drives:
+//  - the fine bits and the dust lying on the tarmac: strips with pictures of real bits (litterfine.js);
+//  - the coarse ones, each a small model (BITS below, a file of Blender units): one piece of copies a kind, holding those round the car, written
+//    again every few metres driven. A bit a wheel runs over, or the wind of a car takes, flies to where it comes down and lies there from then on. The
+//    graphics card flies it, from its place, where it lands, when it left and how high it goes: the page writes sixteen figures once.
+//    Each has the shade it throws on the road in its own model, a soft spot along the sun's way that stays below as it flies;
+//  - the dust a wheel raises: soft puffs, a picture of sixteen real ones lit from three sides (puffs.webp), flown the same way.
+//
+// This file knows no track. A place makes it once and says what lies where:
+//
+//   const litter = createLitter({ world, phone, sun: lights.sunOffset, kinds: { ...BITS, leaf: {...} }, units: ['data/litter/units.bin', 'data/hel/thunder/litter.bin'],
+//                                 mayLand: (x, z) => !inTheWall(x, z), sound: (kind, level) => ... });
+//   const bits = litter.list();  bits.put('leaf', x, y, z, turn, size, tint);        // as many as wanted, in the place's own build
+//   yield* litter.build(group, bits, fine);                                          // in its queued job; fine: null, or what layFine asks for (litterfine.js)
+//   litter.update(car, own, dt, others);                                             // once a frame: round whom, the player's own car or null, the other cars (mp.remotes())
+//
+// What lies by squares of the ground that come and go with the car (leaves all over a city): `room: 6000` in createLitter keeps places for so many, a kind says
+// itself how many of it are ever round a car (`cap`), and then, whenever wanted (a job's step for some hundreds):
+//   const h = litter.add(bits);  ...  litter.drop(h);
+// `most`: how many bits a frame may set off (26; more for leaves: each is some microseconds, the ground's height where it comes down).
+//
+// A kind's figures (all optional), so that a paper cup and a stone need no lines of their own here:
+//   see      m it is drawn to (a bit of 2 cm is under a pixel from some 25 m)        phone  the share of them a phone keeps (0.4)
+//   lift, out how high and how far aside a tyre throws it, 1 a crumb of rubber       spin   whole turns on its way
+//   float    how long it hangs in the air (0 a stone, 2 a leaf)                      sway   how far it swings to and fro meanwhile, m
+//   wind     how surely the wind of a passing car takes it (0 never, 1 at some 90 km/h beside it), air: m from the car's side it is felt to
+//   back     the share of its way it comes back after (a leaf against a wall: 0.9, so it stirs and settles where it lay)
+//   breaks   [kind, how many] of its crumbs that fly as a wheel goes over it          rattle the sound under the car (0 to 1)
+//   tint     [a, b] two colours its copies' own tint goes between, where the model leaves the colour to it
+//   cap      how many of it are ever round a car at once (else counted from what the place laid)
+//   spare    how many more of it may lie about than the place laid: those a car brings along or that break off
+import * as THREE from 'three';
+import { haze } from '../still.js';
+import { PIECE_FX } from '../world/rpl/grassfx.js';
+import { groundOf } from '../world/rpl/splash.js';
+import { layFine, KINDS as FINE } from './litterfine.js';
+
+export const LITTER = typeof location === 'undefined' || !/[?&]litter=0/.test(location.search);
+export const BITS = {
+  roll: { see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, tint: [0xffffff, 0xb4b2ae] },
+  crumb: { see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, tint: [0xffffff, 0xb4b2ae] },
+  stone: { see: 28, lift: 1, out: 0.9, spin: 5, rattle: 1, spare: 60, tint: [0x9d968b, 0x6f6a64] },
+  pebble: { see: 28, lift: 0.8, out: 0.8, spin: 4, rattle: 0.7, spare: 20, phone: 0.3, tint: [0xa2947f, 0x77695a] },
+  clod: { see: 50, lift: 0.35, out: 0.5, spin: 1, breaks: ['soil', 5], spare: 16, phone: 0.6 },
+  soil: { of: 'crumb', see: 30, lift: 0.9, out: 0.9, spin: 4, float: 0.1, spare: 90, tint: [0x9a7450, 0x6b4e36], own: true },
+  turf: { see: 40, lift: 0.5, out: 0.7, spin: 1, float: 0.5, wind: 0.35, air: 1.4, sway: 0.05, spare: 16 },
+  needles: { see: 32, lift: 0.55, out: 0.7, spin: 1, float: 1.2, wind: 1, air: 2.2, back: 0.35, sway: 0.1, spare: 30 },
+  cone: { see: 38, lift: 0.9, out: 1.3, spin: 4, phone: 0.7 },
+  twig: { see: 34, lift: 0.6, out: 0.8, spin: 1, float: 0.4, wind: 0.25, air: 1.2, phone: 0.3 },
+};
+
+const S = 16, G = 9.81;                      // figures a bit; the way down
+const CELL = 4, HASH = 4096, FILL = 6;       // m a square of the ground bits are looked up by; m driven between two fillings
+const PUFFS = 96, PUFFS_PHONE = 40, FAR = 60, CARS = 6;
+const t00 = performance.now() / 1000;
+
+// ---------------------------------------------------------------- what flies them: lines before three.js's own, which go on reading `instanceMatrix`
+const FLY = /* glsl */ `
+attribute vec4 aLitC;      // (a corner's colour as square roots, a: 1 where the copy's own tint takes hold)
+attribute vec4 aLitK;      // (x 1: a corner of its shade on the ground; y its height, of 0.5 m; z its sway, of 1 m; w how far it is seen, of 100 m)
+uniform vec4 uLit;         // (the clock; yz: how far a shadow falls over the ground for a metre of height; w how dark)
+varying vec4 vLitC;
+varying vec3 vLitS;
+mat4 litM;
+vec3 litHue(float k) { return vec3(mod(k, 64.0), mod(floor(k / 64.0), 64.0), floor(k / 4096.0)) / 63.0; }
+void litPut() {
+  mat4 r = instanceMatrix;
+  float s = clamp((uLit.x - r[2].x) / max(r[2].y, 0.001), 0.0, 1.0), left = 1.0 - s, p = 1.0 - left * sqrt(left), air = 4.0 * s * left;
+  float u = s < 0.72 ? s / 0.72 : (s - 0.72) / 0.28, hop = r[2].z * (s < 0.72 ? 1.0 : 0.14) * 4.0 * u * (1.0 - u);
+  vec3 at = mix(r[0].xyz, r[1].xyz, p);
+  float turn = r[1].w, c = cos(turn), q = sin(turn), swing = aLitK.z * air * sin(s * 17.0 + turn * 3.0);
+  at.xz += r[3].zw * air + vec2(c, -q) * swing;
+  // (gone once it lands: what is only thrown up for the moment; smaller towards where it is not seen any more)
+  float size = max(1e-4, abs(r[0].w) * (r[0].w < 0.0 ? 1.0 - smoothstep(0.75, 1.0, s) : 1.0) * (1.0 - smoothstep(0.7, 1.0, distance(at, cameraPosition) / (aLitK.w * 100.0))));
+  float H = aLitK.y * 0.5 * size;
+  vec2 tip = (vec2(mod(r[3].x, 1024.0), floor(r[3].x / 1024.0)) - 512.0) / 1000.0;
+  if (aLitK.x > 0.5) {
+    vec2 o = vec2(c * position.x + q * position.z, c * position.z - q * position.x) * size;
+    o += uLit.yz * (hop + H * smoothstep(-0.2, 0.8, dot(normalize(o + 1e-6), normalize(uLit.yz + 1e-6))));
+    litM = mat4(vec4(1e-3, 0.0, 0.0, 0.0), vec4(0.0, 1e-3, 0.0, 0.0), vec4(0.0, 0.0, 1e-3, 0.0), vec4(at.x + o.x, at.y + dot(o, tip) + 0.003, at.z + o.y, 1.0));
+    vLitS = vec3(normal.xz, 1.0); vLitC = vec4(0.0, 0.0, 0.0, size < 2e-4 ? 0.0 : uLit.w / (1.0 + 12.0 * hop));
+    return;
+  }
+  vLitS = vec3(0.0); vLitC = vec4(aLitC.rgb * aLitC.rgb, 1.0);
+  if (aLitC.a > 0.5) { vec3 h = litHue(r[3].y); vLitC.rgb *= h * h; }
+  mat3 M = mat3(c, 0.0, -q, 0.0, 1.0, 0.0, q, 0.0, c);
+  M = mat3(1.0, tip.x, 0.0, 0.0, 1.0, 0.0, 0.0, tip.y, 1.0) * M;
+  if (s > 0.0 && s < 1.0 && r[2].w != 0.0) {
+    // whole turns about the axis across its way, so it lies as it did once it is down
+    vec2 way = r[1].xz - r[0].xz + r[3].zw; float l = length(way);
+    vec3 a = l > 1e-3 ? vec3(way.y, 0.0, -way.x) / l : vec3(c, 0.0, -q);
+    float t = 6.2831853 * r[2].w * (1.0 - left * sqrt(sqrt(left))), ct = cos(t), st = sin(t);
+    M = (mat3(ct, a.z * st, 0.0, -a.z * st, ct, a.x * st, 0.0, -a.x * st, ct) + (1.0 - ct) * outerProduct(a, a)) * M;
+  }
+  vec3 mid = vec3(0.0, 0.5 * H, 0.0);
+  at += vec3(0.0, hop, 0.0) + mid - M * mid;
+  litM = mat4(vec4(M[0] * size, 0.0), vec4(M[1] * size, 0.0), vec4(M[2] * size, 0.0), vec4(at, 1.0));
+}
+#define instanceMatrix litM
+`;
+const START = /void\s+main\s*\(\s*\)\s*\{/;
+function bitMaterial(uniform) {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, forceSinglePass: true });
+  m.name = 'track litter';
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uLit = uniform;
+    // (looked at a little nearer than it lies, so the road under it, whose corners stand elsewhere, never cuts it)
+    s.vertexShader = FLY + s.vertexShader.replace(START, 'void main() {\n  litPut();').replace('#include <project_vertex>', `#include <project_vertex>
+  { vec3 to = normalize(mvPosition.xyz); float low = max(abs(dot(to, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 0.07); gl_Position = projectionMatrix * vec4(mvPosition.xyz - to * (0.012 / low), 1.0); }`);
+    s.fragmentShader = 'varying vec4 vLitC;\nvarying vec3 vLitS;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  diffuseColor = vLitC;
+  if (vLitS.z > 0.5) { float d = dot(vLitS.xy, vLitS.xy); diffuseColor.a *= (1.0 - d) * (1.0 - d); if (d >= 1.0 || diffuseColor.a < 0.02) discard; }`);
+  };
+  m.customProgramCacheKey = () => 'track-litter';
+  return m;
+}
+// the puffs of dust: a sheet to the camera, its light from the picture's three sides by where the sun stands
+const PUFF = /* glsl */ `
+uniform vec4 uLit;
+uniform vec3 uLitSun;
+varying vec2 vPuff;
+varying vec4 vPuffL;
+varying vec4 vPuffC;
+mat4 litM;
+void litPut() {
+  mat4 r = instanceMatrix;
+  float age = uLit.x - r[0].w, s = clamp(age / max(r[1].w, 0.01), 0.0, 1.0), k = 2.3, way = (1.0 - exp(-k * max(age, 0.0))) / k;
+  float size = max(1e-4, (r[2].x + r[2].y * sqrt(s)) * step(0.0, age) * step(s, 0.999)), cell = floor(r[2].w), turn = (r[2].w - cell) * 6.2831853 + (mod(cell, 2.0) - 0.5) * 1.3 * s;
+  vec3 at = r[0].xyz + r[1].xyz * vec3(way, way, way) + vec3(0.0, r[3].w * age + 0.22 * size, 0.0);
+  float c = cos(turn), q = sin(turn);
+  vec3 X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+  litM = mat4(vec4((X * c + Y * q) * size, 0.0), vec4((Y * c - X * q) * size, 0.0), vec4(cross(X, Y) * size, 0.0), vec4(at, 1.0));
+  vec3 sun = (viewMatrix * vec4(uLitSun, 0.0)).xyz; sun.xy = vec2(c * sun.x + q * sun.y, c * sun.y - q * sun.x);
+  vPuffL = vec4(max(sun.x, 0.0), max(sun.y, 0.0), max(-sun.x, 0.0), 0.30 * abs(sun.z) + 0.25 * max(-sun.y, 0.0));
+  // (thinner as it spreads, in within a tenth of its life; and none in the camera's eye)
+  float near = smoothstep(0.5, 2.2, distance(at, cameraPosition));
+  vPuffC = vec4(r[3].rgb, r[2].z * smoothstep(0.0, 0.1, s) * (1.0 - s) * sqrt(1.0 - s) * near);
+  vec2 px = vec2(position.x + 0.5, 0.5 - position.y) * 0.98 + 0.01;
+  vPuff = vec2((mod(cell, 4.0) + px.x) * 0.25, (floor(cell * 0.25) + px.y) * 0.125);
+}
+#define instanceMatrix litM
+`;
+function puffMaterial(tex, uniform, sun) {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+  m.name = 'track dust';
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uLit = uniform; s.uniforms.uLitSun = sun; s.uniforms.uPuffs = { value: tex };
+    s.vertexShader = PUFF + s.vertexShader.replace(START, 'void main() {\n  litPut();').replace('#include <project_vertex>', `#include <project_vertex>
+  vNormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);      // (lit as the road it comes from)
+  gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.5, 0.5 * length(litM[0].xyz) / max(length(mvPosition.xyz), 0.1))), 1.0);`);
+    s.fragmentShader = 'uniform sampler2D uPuffs;\nvarying vec2 vPuff;\nvarying vec4 vPuffL;\nvarying vec4 vPuffC;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float thick = texture2D(uPuffs, vPuff + vec2(0.0, 0.5)).r; diffuseColor = vec4(vPuffC.rgb * (0.55 + 0.9 * (dot(texture2D(uPuffs, vPuff).rgb, vPuffL.rgb) + vPuffL.a)), vPuffC.a * thick); if (diffuseColor.a < 0.004) discard; }`);
+  };
+  m.customProgramCacheKey = () => 'track-litter-dust';
+  return m;
+}
+
+// ---------------------------------------------------------------- the Blender units: tools/race/blender/litter.py says how a file is laid out
+const files = new Map();
+const unitFile = (url) => files.get(url) || files.set(url, fetch(import.meta.env.BASE_URL + url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((buf) => {
+  const D = new DataView(buf), out = new Map(), n = D.getUint32(0, true);
+  for (let k = 0, o = 4; k < n; k++) {
+    const l = D.getUint8(o); let name = ''; for (let i = 0; i < l; i++) name += String.fromCharCode(D.getUint8(o + 1 + i));
+    o += 1 + l; const c = D.getUint32(o, true), t = D.getUint32(o + 4, true); o += 8;
+    out.set(name, { buf, at: o, corners: c, count: t }); o += c * 16 + t * 2;
+  }
+  return out;
+})).get(url);
+// a unit's shape as drawn here: its corners, and four more for the shade it throws
+function shapeOf(u, K) {
+  const C = u.corners, D = new DataView(u.buf, u.at), pos = new Float32Array((C + 4) * 3), nor = new Int8Array((C + 4) * 4), col = new Uint8Array((C + 4) * 4), kin = new Uint8Array((C + 4) * 4), idx = new Uint16Array(u.count + 6);
+  let lo = 9, hi = -9, ex = 0, ez = 0;
+  for (let i = 0; i < C; i++) { const y = D.getInt16(i * 16 + 2, true) / 20000; if (y < lo) lo = y; if (y > hi) hi = y; }
+  lo *= 0.8;                                                                   // (what the model has under the ground comes up onto the tarmac, but for a little)
+  const H = hi - lo, k = [0, Math.min(255, Math.round(H / 0.5 * 255)), Math.min(255, Math.round((K.sway || 0) * 255)), Math.min(255, Math.round(K.see * 2.55))];
+  for (let i = 0; i < C; i++) {
+    const b = i * 16, x = D.getInt16(b, true) / 20000, z = D.getInt16(b + 4, true) / 20000;
+    pos[i * 3] = x; pos[i * 3 + 1] = D.getInt16(b + 2, true) / 20000 - lo; pos[i * 3 + 2] = z; ex += x * x; ez += z * z;
+    for (let j = 0; j < 3; j++) { nor[i * 4 + j] = D.getInt8(b + 8 + j); const v = D.getUint8(b + 12 + j) / 255, li = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; col[i * 4 + j] = Math.round(255 * Math.sqrt(li)); }
+    col[i * 4 + 3] = D.getUint8(b + 15); kin.set(k, i * 4);
+  }
+  ex = 2.1 * Math.sqrt(ex / C); ez = 2.1 * Math.sqrt(ez / C);                   // (its shade as wide as most of it, not as its farthest blade)
+  for (let i = 0; i < 4; i++) { const sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1, q = C + i; pos[q * 3] = sx * ex * 1.25; pos[q * 3 + 2] = sz * ez * 1.25; nor[q * 4] = sx * 127; nor[q * 4 + 2] = sz * 127; kin.set(k, q * 4); kin[q * 4] = 255; }
+  // (the shade first: it lies under the thing, and both write their depth)
+  idx.set([C, C + 2, C + 1, C + 1, C + 2, C + 3]); idx.set(new Uint16Array(u.buf.slice(u.at + C * 16, u.at + C * 16 + u.count * 2)), 6);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+  g.setAttribute('aLitC', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aLitK', new THREE.BufferAttribute(kin, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.2);
+  return g;
+}
+
+let seed = 77003;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const hue = (a, b, t) => { const q = (sh) => { const v = (((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) / 255; return Math.round(63 * Math.sqrt(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); }; return q(16) + 64 * q(8) + 4096 * q(0); };
+const slope = (g) => Math.max(0, Math.min(1023, Math.round(g * 1000) + 512));
+
+export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26 }) {
+  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, ...kinds[n] })), M = K.length;
+  for (const k of K) { if (phone) { k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
+  const U = { value: new THREE.Vector4(0, 0, 0, 0.6) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
+  // every bit's figures, as the card reads them: where it left, its size (under 0: gone once down) | where it lies, its turn | when it left, for how long,
+  // how high, its turns | the ground's slope there, its tint, a bend in its way (x, z)
+  let N = 0, A = null, KIND = null, SLOT = null, NEXT = null, made = false, fine = null, awake = 0, free = null, nFree = 0, here = false;
+  let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;   // (the box all of it lies in: nothing is asked with the car away from it)
+  const reachOf = (x, z) => { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (z < bz0) bz0 = z; if (z > bz1) bz1 = z; };
+  const HEAD = new Int32Array(HASH).fill(-1), spare0 = new Int32Array(M), spareN = new Int32Array(M), spareAt = new Int32Array(M);
+  const pools = [], dirty = new Uint8Array(M);
+  let fx = 1e9, fz = 1e9, now = 0, level = 1, thrown = 0, blown = 0, brought = 0, raised = 0, rattled = -1;
+  const cellOf = (x, z) => ((Math.floor(x / CELL) * 73856093) ^ (Math.floor(z / CELL) * 19349663)) & (HASH - 1);
+  function link(i) { const c = cellOf(A[i * S + 4], A[i * S + 6]); NEXT[i] = HEAD[c]; HEAD[c] = i; }
+  function unlink(i) {
+    const c = cellOf(A[i * S + 4], A[i * S + 6]); let j = HEAD[c];
+    if (j === i) { HEAD[c] = NEXT[i]; return; }
+    while (j >= 0) { const n = NEXT[j]; if (n === i) { NEXT[j] = NEXT[i]; return; } j = n; }
+  }
+
+  // ---- the copies round (x, z)
+  function add(i, k) {
+    const p = pools[k];
+    if (p.n >= p.cap) return;
+    const a = p.a, d = p.n * S, o = i * S;
+    for (let q = 0; q < S; q++) a[d + q] = A[o + q];
+    p.ids[p.n] = i; SLOT[i] = p.n++; dirty[k] = 1;
+  }
+  function fill(x, z) {
+    fx = x; fz = z;
+    for (let k = 0; k < M; k++) { const p = pools[k]; for (let j = 0; j < p.n; j++) SLOT[p.ids[j]] = -1; p.n = 0; dirty[k] = 1; }
+    const keep = Math.round(level * 64);
+    for (let i = 0; i < N; i++) {
+      const o = i * S, dx = A[o + 4] - x, dz = A[o + 6] - z, r = pools[KIND[i]].r;
+      if (dx * dx + dz * dz < r * r && A[o] !== 0 && (i & 63) < keep && (A[o + 3] > 0 || now < A[o + 8] + A[o + 9])) add(i, KIND[i]);
+    }
+    for (let k = 0; k < M; k++) { const s = pools[k].im.boundingSphere; s.center.set(x, 0, z); s.radius = 400; }
+  }
+  // a bit's sixteen figures again, for the card
+  function sent(i) {
+    const k = KIND[i], j = SLOT[i];
+    if (j < 0) { add(i, k); return; }
+    const a = pools[k].a, d = j * S, o = i * S;
+    for (let q = 0; q < S; q++) a[d + q] = A[o + q];
+    dirty[k] = 1;
+  }
+
+  // ---- a bit leaves: at (vx, vz) m/s over the ground and vy up; share: how much of the way it comes back
+  let near = -1;                                       // (the lap point the car that moves it is by, for the place's own `mayLand`)
+  function fly(i, vx, vy, vz) {
+    const k = K[KIND[i]], o = i * S, x0 = A[o + 4], y0 = A[o + 5], z0 = A[o + 6];
+    const T = 2 * vy / G * (1 + k.float) + 0.12 + 0.1 * rnd(), go = T * (0.62 - 0.12 * Math.min(1, k.float));
+    let dx = vx * go, dz = vz * go, bx = 0, bz = 0;
+    if (k.back > 0) { bx = dx * k.back * 0.8; bz = dz * k.back * 0.8; dx *= 1 - k.back; dz *= 1 - k.back; }
+    if (mayLand) for (let q = 0; q < 4 && !mayLand(x0 + dx, z0 + dz, near); q++) { if (q === 3) { dx = dz = 0; break; } dx *= 0.5; dz *= 0.5; }
+    const x = x0 + dx, z = z0 + dz;
+    unlink(i);
+    A[o] = x0; A[o + 1] = y0; A[o + 2] = z0;
+    A[o + 4] = x; A[o + 5] = world.floorAt(x, z, y0 + 0.4); A[o + 6] = z;
+    A[o + 8] = now; A[o + 9] = T; A[o + 10] = Math.min(1.6, vy * vy / (2 * G) * (1 + 0.5 * k.float)); A[o + 11] = k.spin * (rnd() < 0.5 ? 1 : 0.5) | 0;
+    A[o + 14] = bx; A[o + 15] = bz;
+    link(i); sent(i);
+    if (now + T > awake) awake = now + T;
+  }
+  // one of a kind's spares, from (x, y, z): what breaks off, falls off a tyre or is only thrown up for the moment (`gone`)
+  function loose(k, x, y, z, size, tint, vx, vy, vz, gone) {
+    if (!spareN[k]) return;
+    const i = spare0[k] + spareAt[k]; spareAt[k] = (spareAt[k] + 1) % spareN[k];
+    const o = i * S;
+    if (A[o] !== 0 || A[o + 4] !== 0) unlink(i);
+    A[o + 3] = gone ? -size : size; A[o + 4] = x; A[o + 5] = y; A[o + 6] = z; A[o + 7] = rnd() * 6.283; A[o + 12] = 512 + 1024 * 512; A[o + 13] = tint;
+    link(i); fly(i, vx, vy, vz);
+  }
+  const flying = (i) => now < A[i * S + 8] + A[i * S + 9];
+
+  // ---- a wheel at (x1, z1), at (x0, z0) a frame ago, `hw` half its width: what lies in its way
+  let hits = 0;
+  function roll(x0, z0, x1, z1, y, hw, v, ux, uz, spin) {
+    const wx = x1 - x0, wz = z1 - z0, l2 = wx * wx + wz * wz, pad = hw + 0.32;
+    const c0 = Math.floor((Math.min(x0, x1) - pad) / CELL), c1 = Math.floor((Math.max(x0, x1) + pad) / CELL), d0 = Math.floor((Math.min(z0, z1) - pad) / CELL), d1 = Math.floor((Math.max(z0, z1) + pad) / CELL);
+    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) {
+      let i = HEAD[((c * 73856093) ^ (d * 19349663)) & (HASH - 1)];
+      while (i >= 0 && hits < most) {
+        const next = NEXT[i], o = i * S, px = A[o + 4] - x0, pz = A[o + 6] - z0;
+        let t = l2 > 1e-6 ? (px * wx + pz * wz) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = px - wx * t, ez = pz - wz * t, e2 = ex * ex + ez * ez;
+        if (e2 < pad * pad && A[o + 3] > 0 && Math.abs(A[o + 5] - y) < 0.5 && !flying(i)) strike(i, Math.sqrt(e2) - hw, ex * -uz + ez * ux, v, ux, uz, spin);
+        i = next;
+      }
+    }
+  }
+  // off: m past the tyre's side (under 0: run over); side: which side of its middle; (ux, uz) the way the car goes
+  function strike(i, off, side, v, ux, uz, spin) {
+    const kd = KIND[i], k = K[kd], q = Math.min(1, v / 30), r = rnd();
+    // (beside the tyre only what is light is blown along a little, and only at speed)
+    if (off > 0 && (v < 12 || k.lift < 0.5 || rnd() > 0.45 * (1 - off / 0.32))) return;
+    if (off <= 0 && r > 0.9) return;
+    const soft = off > 0 ? 0.45 : 1, out = (side < 0 ? -1 : 1) * (0.25 + (0.4 + 2.4 * q) * rnd()) * k.out * soft, up = (0.55 + (0.5 + 2.7 * q) * rnd() * rnd() + 0.35 * Math.min(4, spin) * rnd()) * k.lift * soft;
+    // (most are left behind on the road, a few carried along by the tyre; a wheel that spins throws them back)
+    const on = v * (0.03 + 0.26 * rnd() * rnd()) * soft - spin * (0.3 + 0.4 * rnd());
+    hits++; thrown++;
+    if (k.rattle > 0 && sound && off <= 0 && now - rattled > 0.07) { rattled = now; sound('pebble', k.rattle * (0.25 + 0.75 * q)); }
+    if (k.br >= 0 && off <= 0) {
+      const o = i * S, x = A[o + 4], y = A[o + 5], z = A[o + 6], kb = K[k.br];
+      for (let n = Math.round(k.bn * (0.5 + 0.5 * level)); n > 0; n--) loose(k.br, x + (rnd() - 0.5) * 0.12, y, z + (rnd() - 0.5) * 0.12, 0.6 + 1.3 * rnd() * rnd(), hue(kb.tint?.[0] ?? 0xffffff, kb.tint?.[1] ?? 0xffffff, rnd()),
+        ux * v * 0.2 * rnd() - uz * (rnd() - 0.5) * 3 * (0.3 + q), 0.6 + 2 * q * rnd(), uz * v * 0.2 * rnd() + ux * (rnd() - 0.5) * 3 * (0.3 + q), rnd() < 0.4);
+      A[o + 3] *= 0.86;                                // (and what is left of it is smaller)
+    }
+    fly(i, ux * on - uz * out, up, uz * on + ux * out);
+  }
+  // ---- the wind behind a car, its tail from (x0, z0) to (x1, z1) this frame: light things near its way stir, drawn after it and in towards its middle
+  let widest = 0;
+  function gust(x0, z0, x1, z1, y, half, v, ux, uz) {
+    const wx = x1 - x0, wz = z1 - z0, l2 = wx * wx + wz * wz, pad = half + widest;
+    if (l2 < 1e-6) return;
+    const c0 = Math.floor((Math.min(x0, x1) - pad) / CELL), c1 = Math.floor((Math.max(x0, x1) + pad) / CELL), d0 = Math.floor((Math.min(z0, z1) - pad) / CELL), d1 = Math.floor((Math.max(z0, z1) + pad) / CELL), push = Math.min(1.4, (v / 25) * (v / 25));
+    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) {
+      let i = HEAD[((c * 73856093) ^ (d * 19349663)) & (HASH - 1)];
+      while (i >= 0 && hits < most) {
+        const next = NEXT[i], k = K[KIND[i]], o = i * S;
+        if (k.wind > 0 && A[o + 3] > 0) {
+          const px = A[o + 4] - x0, pz = A[o + 6] - z0, t = (px * wx + pz * wz) / l2;
+          if (t >= 0 && t < 1) {                       // (passed by the tail in this very frame: once a car)
+            const side = px * -uz + pz * ux, off = Math.max(0, Math.abs(side) - half), f = 1 - off / (k.air || 1);
+            if (f > 0 && Math.abs(A[o + 5] - y) < 0.7 && rnd() < k.wind * push * f * 1.3 && !flying(i)) {
+              const g = push * (0.35 + 0.65 * f), on = v * (0.05 + 0.16 * rnd()) * f, inn = -Math.sign(side) * (0.2 + 0.9 * rnd()) * g * (off > 0 ? 1 : -0.6);
+              hits++; blown++;
+              fly(i, ux * on - uz * inn, (0.35 + 1.5 * rnd() * g) * (0.5 + 0.5 * k.lift), uz * on + ux * inn);
+            }
+          }
+        }
+        i = next;
+      }
+    }
+  }
+
+  // ---- dust
+  let puff = null, pa = null, pn = 0, pAt = 0, pLast = -9, pDirty = false;
+  function raise(x, y, z, vx, vy, vz, life, size, grow, alpha, r, g, b, rise) {
+    if (!pa) return;
+    const o = pAt * S; pAt = (pAt + 1) % pn; raised++;
+    pa[o] = x; pa[o + 1] = y; pa[o + 2] = z; pa[o + 3] = now; pa[o + 4] = vx; pa[o + 5] = vy; pa[o + 6] = vz; pa[o + 7] = life;
+    pa[o + 8] = size; pa[o + 9] = grow; pa[o + 10] = alpha; pa[o + 11] = Math.floor(rnd() * 16) + rnd() * 0.99; pa[o + 12] = r; pa[o + 13] = g; pa[o + 14] = b; pa[o + 15] = rise;
+    pDirty = true; if (now + life > pLast) pLast = now + life;
+  }
+  // under a wheel at (x, z): what lies fine there flies up as crumbs seen for a moment and as dust, by how much there is of it
+  const LIES = new Float32Array(FINE), iRoll = NAMES.indexOf('roll'), iCrumb = NAMES.indexOf('crumb'), iStone = NAMES.indexOf('stone'), iSoil = NAMES.indexOf('soil'), iNeedles = NAMES.indexOf('needles'), iClod = NAMES.indexOf('clod'), iTurf = NAMES.indexOf('turf');
+  const tintOf = (i) => (i >= 0 && K[i].tint ? [0, 0.5, 1].map((t) => hue(K[i].tint[0], K[i].tint[1], t)) : [262143, 262143, 262143]), HUES = NAMES.map((_, i) => tintOf(i));
+  function crumbs(k, much, x, y, z, v, vx, vz, ux, uz, side, size, dt) {
+    if (k < 0 || rnd() > much * Math.min(1, v / 18) * dt * level) return;
+    const q = Math.min(1, v / 30), out = side * (0.2 + 2.2 * q * rnd()) + (rnd() - 0.5), on = v * (0.05 + 0.3 * rnd() * rnd());
+    loose(k, x - ux * 0.25 * rnd() + (rnd() - 0.5) * 0.16, y + 0.02, z - uz * 0.25 * rnd() + (rnd() - 0.5) * 0.16, size * (0.45 + 0.4 * rnd()), HUES[k][(rnd() * 3) | 0], ux * on - uz * out, 0.7 + 2.6 * q * rnd(), uz * on + ux * out, true);
+  }
+  function stir(x, y, z, v, vx, vz, ux, uz, side, spin, dt, share) {
+    const go = Math.min(1, Math.max(0, (v - 2) / 20)) + 0.35 * Math.min(1, spin / 4);
+    if (go <= 0) return;
+    const rub = LIES[0], gri = LIES[1], nee = LIES[2], soi = LIES[3], pow = LIES[4], dus = LIES[5];
+    crumbs(rnd() < 0.5 ? iRoll : iCrumb, 20 * rub * share, x, y, z, v, vx, vz, ux, uz, side, 1, dt);
+    crumbs(iStone, 24 * gri * share, x, y, z, v, vx, vz, ux, uz, side, 0.8, dt);
+    crumbs(iNeedles, 14 * nee * share, x, y, z, v, vx, vz, ux, uz, side, 0.55, dt);
+    crumbs(iSoil, 18 * soi * share, x, y, z, v, vx, vz, ux, uz, side, 1, dt);
+    const much = 0.75 * dus + 0.9 * gri + 0.8 * soi + 1.3 * pow + 0.15 * nee + 0.12 * rub;
+    if (much < 0.03 || rnd() > Math.min(1, much) * (phone ? 9 : 22) * go * share * level * dt) return;
+    // (the colour of what it comes from: dust off tarmac, soil browner, powder paler; never brighter than what the light gives the road's own grit)
+    const s = soi + 0.5 * nee, p = pow * 1.5, d = dus + gri + 0.12 * rub, w = 1 / (s + p + d + 1e-3), keep = 0.18 + 0.3 * rnd(), out = side * (0.2 + 0.9 * rnd()) * (0.4 + go);
+    raise(x - ux * 0.3, y + 0.05, z - uz * 0.3, vx * keep - uz * out, 0.25 + 0.9 * rnd() * go, vz * keep + ux * out, 0.7 + 0.9 * rnd(), 0.18 + 0.14 * rnd(), 0.7 + 1.1 * rnd() * go, (0.1 + 0.26 * Math.min(1, much)) * (0.5 + 0.5 * go),
+      (0.2 * d + 0.13 * s + 0.36 * p) * w, (0.182 * d + 0.1 * s + 0.34 * p) * w, (0.158 * d + 0.07 * s + 0.29 * p) * w, 0.05 + 0.08 * rnd());
+  }
+
+  // ---- what a car does in a frame. id: whose (its lap point and what its tyres carry are kept by it)
+  const seats = new Map(), W0 = new Float32Array((CARS + 2) * 8), HAS = new Float32Array((CARS + 2) * 8), LAP = new Int32Array(CARS + 2).fill(-1), WHEN = new Float32Array(CARS + 2).fill(-9);
+  function seat(id) {
+    let s = seats.get(id);
+    if (s === undefined) {
+      let old = 1; for (let k = 1; k < CARS + 2; k++) if (WHEN[k] < WHEN[old]) old = k;
+      for (const [q, k] of seats) if (k === old) { seats.delete(q); break; }
+      seats.set(id, (s = old)); LAP[s] = -1; for (let q = 0; q < 8; q++) { W0[s * 8 + q] = NaN; HAS[s * 8 + q] = 0; }
+    }
+    return s;
+  }
+  function drives(car, s, dt, own) {
+    const sn = Math.sin(car.yaw), cs = Math.cos(car.yaw), hx = sn, hz = -cs, sx = cs, sz = sn, vx = hx * car.vx + sx * car.vy, vz = hz * car.vx + sz * car.vy, v = Math.sqrt(vx * vx + vz * vz), spec = car.spec;
+    const ux = v > 0.5 ? vx / v : hx, uz = v > 0.5 ? vz / v : hz, ht = spec.track / 2, a = car.a, b = car.b ?? spec.wheelbase / 2, tw = spec.tyreWidth, was = s * 8, again = now - WHEN[s] < 0.3;
+    WHEN[s] = now;
+    if (fine) LAP[s] = near = fine.nearest(car.x, car.z, car.y, LAP[s]); else near = -1;
+    for (let w = 0; w < 4; w++) {
+      const along = w < 2 ? a : -b, side = w & 1 ? 1 : -1, x = car.x + hx * along + sx * side * ht, z = car.z + hz * along + sz * side * ht, x0 = W0[was + w * 2], z0 = W0[was + w * 2 + 1];
+      W0[was + w * 2] = x; W0[was + w * 2 + 1] = z;
+      const mx = x - x0, mz = z - z0;
+      if (!again || !(mx * mx + mz * mz < 25)) continue;                       // (put there, or not seen for a while)
+      const spin = Math.min(9, Math.abs((w < 2 ? car.slipVF : car.slipVR) || 0));
+      if (v < 0.6 && spin < 1) continue;
+      roll(x0, z0, x, z, car.y, 0.02 + 0.5 * (tw ? tw[w < 2 ? 0 : 1] : 0.24), v, ux, uz, spin);
+      if (near >= 0) { fine.under(x, z, near, LIES); stir(x, car.y, z, v, vx, vz, ux, uz, side, spin, dt, own ? 1 : 0.5); }
+      if (own && (near >= 0 || !fine)) brings(x, z, car.y, was + w, v, vx, vz, ux, uz, side, dt);
+    }
+    if (v > 7 && widest > 0) { const tail = b + 0.9; gust(car.x - hx * tail - vx * dt, car.z - hz * tail - vz * dt, car.x - hx * tail, car.z - hz * tail, car.y, ht + 0.2, v, ux, uz); }
+  }
+  // a wheel that comes back from the grass or the gravel brings some of it along: earth, tufts and stones fall off it over the next metres
+  // (HAS: 4 wheels, how much; + 4 what: 1 earth, 2 stones)
+  function brings(x, z, y, w, v, vx, vz, ux, uz, side, dt) {
+    const g = groundOf(world, x, z);
+    if (g !== 1) { if (g === 2 || g === 0 || g === 3) { HAS[w + 4] = g === 2 ? 2 : 1; HAS[w] = Math.min(1, HAS[w] + dt * Math.min(1, v / 8) * 2.2); } return; }
+    if (HAS[w] < 0.05) return;
+    const gone = v * dt / 11, much = HAS[w] * gone * 26 * level;
+    HAS[w] *= 1 - Math.min(0.9, gone);
+    if (rnd() > much) return;
+    const r = rnd(), k = HAS[w + 4] === 2 ? iStone : r < 0.12 ? iClod : r < 0.26 ? iTurf : iSoil;
+    if (k < 0) return;
+    const big = k === iClod ? 0.3 + 0.35 * rnd() : k === iTurf ? 0.6 + 0.5 * rnd() : 0.6 + 1.1 * rnd() * rnd(), out = side * rnd() * 1.2 + (rnd() - 0.5) * 0.8, on = 0.12 + 0.3 * rnd();
+    brought++;
+    loose(k, x - ux * 0.3, y + 0.02, z - uz * 0.3, big, HUES[k][(rnd() * 3) | 0], vx * on - uz * out, 0.6 + 1.6 * rnd(), vz * on + ux * out, false);
+  }
+
+  return {
+    NAMES,
+    // what lies where: put(kind, x, y, z, turn, size 1 as modelled, tint 0 to 1, the ground's slope to x and z)
+    list() {
+      const at = [], kd = [];
+      return {
+        get n() { return kd.length; },
+        put(kind, x, y, z, turn = 0, size = 1, tint = 0.5, gx = 0, gz = 0) {
+          const k = NAMES.indexOf(kind);
+          if (k < 0 || (phone && rnd() > K[k].phone)) return;
+          at.push(x, y, z, size, turn, slope(gx) + 1024 * slope(gz), K[k].tint ? hue(K[k].tint[0], K[k].tint[1], tint) : 262143); kd.push(k);
+        },
+        at, kd,
+      };
+    },
+    // in the place's queued job. fineOf: what layFine (litterfine.js) asks for, or null
+    *build(group, bits, fineOf = null) {
+      let got = null, over = false, pic = null;
+      Promise.all(units.map(unitFile)).then((l) => { got = new Map(); for (const m of l) for (const [k, u] of m) got.set(k, u); }).catch((e) => console.warn(`the track's litter could not be loaded (${e.message})`)).finally(() => { over = true; });
+      const img = new Image(); let seen = false; img.onload = () => { pic = new THREE.Texture(img); seen = true; }; img.onerror = () => { seen = true; }; img.src = `${import.meta.env.BASE_URL}data/litter/puffs.webp`;
+      if (fineOf) fine = yield* layFine(group, { ...fineOf, phone });
+      while (!over || !seen) yield 'wait';
+      if (!got) return;
+      const have = K.map((k, i) => got.has(k.of || NAMES[i]));
+      // (in no order: a level that keeps fewer of them leaves out one here and one there)
+      const n0 = bits.kd.length; let n1 = n0; for (let k = 0; k < M; k++) { spare0[k] = n1; spareN[k] = have[k] ? K[k].spare : 0; n1 += spareN[k]; }
+      n1 += room;
+      N = n1; A = new Float32Array(N * S); KIND = new Uint8Array(N); SLOT = new Int32Array(N).fill(-1); NEXT = new Int32Array(N).fill(-1);
+      const step = n0 > 1 ? [7919, 6007, 4909, 104729].find((p) => n0 % p) : 1;
+      for (let j = 0, i = 0; j < n0; j++, i = (i + step) % n0) {
+        const q = i * 7, o = j * S, a = bits.at; KIND[j] = bits.kd[i];
+        A[o] = A[o + 4] = a[q]; A[o + 1] = A[o + 5] = a[q + 1]; A[o + 2] = A[o + 6] = a[q + 2]; A[o + 3] = have[KIND[j]] ? a[q + 3] : 0; A[o + 7] = a[q + 4]; A[o + 12] = a[q + 5]; A[o + 13] = a[q + 6]; A[o + 8] = -9; A[o + 9] = 0.01;
+        link(j);
+      }
+      for (let k = 0; k < M; k++) for (let j = 0; j < spareN[k]; j++) { KIND[spare0[k] + j] = k; A[(spare0[k] + j) * S + 9] = 0.01; }
+      free = new Int32Array(room); nFree = room; for (let j = 0; j < room; j++) free[j] = n1 - 1 - j;
+      for (let j = 0; j < n0; j++) reachOf(A[j * S], A[j * S + 2]);
+      yield;
+      // how many of a kind are ever round a car at once: counted over squares of the ground
+      const mat = bitMaterial(U);
+      for (let k = 0; k < M; k++) {
+        const r = K[k].see + FILL + (phone ? 4 : 7), q = r, cells = new Map(); let lot = 0;
+        for (let j = 0; j < n0; j++) if (KIND[j] === k) { const key = Math.floor(A[j * S] / q) * 65536 + Math.floor(A[j * S + 2] / q); cells.set(key, (cells.get(key) || 0) + 1); }
+        for (const [key, c] of cells) { let t = c; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) t += cells.get(key + a * 65536 + b) || 0; if (t > lot) lot = t; }
+        const cap = Math.max(1, K[k].cap || Math.min(900, Math.ceil(lot * 0.85)) + spareN[k]), g = have[k] ? shapeOf(got.get(K[k].of || NAMES[k]), K[k]) : new THREE.BufferGeometry();
+        const im = new THREE.InstancedMesh(g, mat, cap);
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceMatrix.array.fill(0);
+        im.name = `track litter, ${NAMES[k]}`; im.count = 0; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = true; im.renderOrder = 2.4; im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
+        haze.inAside(im, false);
+        pools.push({ im, a: im.instanceMatrix.array, ids: new Int32Array(cap), n: 0, cap, r });
+        if (K[k].wind > 0 && K[k].air > widest) widest = K[k].air;
+        if (have[k]) group.add(im);
+        yield;
+      }
+      if (pic) {
+        pic.colorSpace = THREE.NoColorSpace; pic.flipY = false; pic.generateMipmaps = false; pic.minFilter = pic.magFilter = THREE.LinearFilter; pic.name = 'track dust'; pic.needsUpdate = true;
+        pn = phone ? PUFFS_PHONE : PUFFS;
+        const g = new THREE.PlaneGeometry(1, 1); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+        puff = new THREE.InstancedMesh(g, puffMaterial(pic, U, SUN), pn); pa = puff.instanceMatrix.array; pa.fill(0); puff.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        puff.name = 'track dust'; puff.count = 0; puff.matrixAutoUpdate = false; puff.castShadow = false; puff.receiveShadow = true; puff.renderOrder = 3; puff.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+        haze.inAside(puff, false); group.add(puff);
+      }
+      made = true;
+    },
+    // bits that lie from now on, by a list as above; and those of a handle gone again, wherever they have flown meanwhile
+    add(bits) {
+      if (!made) return null;
+      const n = Math.min(nFree, bits.kd.length), h = new Int32Array(n), keep = Math.round(level * 64);
+      for (let j = 0; j < n; j++) {
+        const i = h[j] = free[--nFree], q = j * 7, o = i * S, a = bits.at, k = KIND[i] = bits.kd[j];
+        A.fill(0, o, o + S);
+        A[o] = A[o + 4] = a[q]; A[o + 1] = A[o + 5] = a[q + 1]; A[o + 2] = A[o + 6] = a[q + 2]; A[o + 3] = a[q + 3]; A[o + 7] = a[q + 4]; A[o + 12] = a[q + 5]; A[o + 13] = a[q + 6]; A[o + 8] = -9; A[o + 9] = 0.01;
+        link(i); reachOf(a[q], a[q + 2]);
+        const dx = a[q] - fx, dz = a[q + 2] - fz, r = pools[k].r;
+        if (dx * dx + dz * dz < r * r && (i & 63) < keep) add(i, k);
+      }
+      return h;
+    },
+    drop(h) {
+      if (!h) return;
+      for (let j = 0; j < h.length; j++) {
+        const i = h[j], k = KIND[i], p = pools[k], s = SLOT[i];
+        unlink(i); A[i * S] = 0; SLOT[i] = -1; free[nFree++] = i;
+        if (s < 0) continue;
+        const l = --p.n; dirty[k] = 1;
+        if (s < l) { const m = p.ids[l]; p.ids[s] = m; SLOT[m] = s; p.a.copyWithin(s * S, l * S, l * S + S); }
+      }
+    },
+    // at: whom it is drawn round; own: the player's own car, or null (watching, a replay); others: every other car that drives (mp.remotes())
+    update(at, own, dt, others) {
+      if (!made || !at) return;
+      const by = at.x > bx0 - 90 && at.x < bx1 + 90 && at.z > bz0 - 90 && at.z < bz1 + 90;
+      if (!by && !here) return;
+      if (!by) { here = false; fx = 1e9; for (let k = 0; k < M; k++) pools[k].im.count = 0; if (puff) puff.count = 0; return; }
+      here = true;
+      now = performance.now() / 1000 - t00; hits = 0;
+      const h = Math.sqrt(sun.x * sun.x + sun.z * sun.z), l = Math.sqrt(h * h + sun.y * sun.y) || 1, f = -Math.min(3, h / Math.max(0.05 * l, sun.y)) / (h || 1);
+      U.value.set(now, sun.x * f, sun.z * f, 0.6); SUN.value.set(sun.x / l, sun.y / l, sun.z / l);
+      const lv = PIECE_FX.value, dx = at.x - fx, dz = at.z - fz;
+      if (lv !== level) { level = lv; fx = 1e9; if (fine) fine.reach = (phone ? 22 : 42) * (lv < 0.6 ? 0.6 : 1); }
+      if (fx > 1e8 || dx * dx + dz * dz > FILL * FILL) fill(at.x, at.z);
+      if (own && dt > 0 && !own.airborne) drives(own, 0, dt, true);
+      if (others && dt > 0) for (let k = 0, n = 0; k < others.length && n < CARS; k++) { const o = others[k], ox = o.x - at.x, oz = o.z - at.z; if (ox * ox + oz * oz < FAR * FAR && o.spec) { drives(o, seat(o.id), dt, false); n++; } }
+      for (let k = 0; k < M; k++) if (dirty[k]) {
+        const p = pools[k], im = p.im, b = im.instanceMatrix;
+        dirty[k] = 0; im.count = p.n; b.clearUpdateRanges(); b.addUpdateRange(0, p.n * S); b.needsUpdate = true;
+      }
+      if (puff) { if (pDirty) { pDirty = false; puff.instanceMatrix.needsUpdate = true; } puff.count = now < pLast ? pn : 0; }
+    },
+    info: () => ({ made, bits: N, round: pools.map((p, k) => `${NAMES[k]} ${p.n}/${p.cap}`).join(', '), strips: fine?.count || 0, thrown, blown, brought, raised, level }),
+    // (for the tests and the pictures)
+    get clock() { return now; }, fine: () => fine, pools, raise, at: () => A,
+  };
+}

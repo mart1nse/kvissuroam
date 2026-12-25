@@ -17,11 +17,12 @@ import { cardOnlyData, letGo } from '../world/cardonly.js';
 import { slopeLift } from '../world/tln/multiply.js';
 
 export const KINDS = 6;                     // rubber, grit, needles, soil, powder, dust: the order everywhere here
-const LAYERS = 5, TILE = 1.2, SRC = 512;
+const LAYERS = 5, TILE = 1.5, SRC = 512;           // (a picture is 1.2 m of bits, laid a quarter larger: seen from the car they are to be told apart)
 const STRETCH = 24;                         // lap points a mesh
 // a picture's bits and their shadows: the share of the ground they cover when all of them show, and their mean colour (linear)
 const COVER = [0.080, 0.094, 0.125, 0.108, 0.109];
 const MEAN = [[0.020, 0.020, 0.020], [0.081, 0.077, 0.070], [0.080, 0.054, 0.030], [0.040, 0.038, 0.022], [0.115, 0.107, 0.090]];
+const GAIN = [3.2, 1.7, 1.6, 1.8, 1.3];  // (rubber that has lain there is grey with dust: as black as it is made it reads as holes in the road)
 const f3 = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(', ')})`;
 
 let picture = null;                         // { tex, done }
@@ -58,7 +59,7 @@ function material(tex, phone) {
     s.vertexShader = 'attribute vec4 aLit;\nattribute vec4 aLit2;\nvarying vec4 vLit;\nvarying vec2 vLit2;\nvarying vec3 vLitP;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   vLit = aLit; vLit2 = aLit2.xy; vLitP = vec3(position.xz, length(mvPosition.xyz));
   { ${slopeLift(0.05)}  gl_Position = projectionMatrix * mvPosition; }`);
-    const lay = (k, w) => `  if (${w} > 0.004) litOver(texture(uLitPics, vec3(uv, ${k.toFixed(1)})), ${w} * drift, ${COVER[k].toFixed(3)}, ${f3(MEAN[k])}, tiny);\n`;
+    const lay = (k, w) => `  if (${w} > 0.004) litOver(texture(uLitPics, vec3(uv, ${k.toFixed(1)})) * vec4(vec3(${GAIN[k].toFixed(2)}), 1.0), ${w} * drift, ${COVER[k].toFixed(3)}, ${f3(MEAN[k])}, tiny);\n`;
     s.fragmentShader = `uniform highp sampler2DArray uLitPics;
 uniform float uLitReach;
 varying vec4 vLit;

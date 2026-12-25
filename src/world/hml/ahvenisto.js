@@ -30,6 +30,7 @@ import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
 import { POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
+import { createTrackLitter, LITTER } from './tracklitter.js';
 import { furnitureUnit, layRun, placeUnits } from './furnkit.js';
 import { placeMarks } from './marks.js';
 import { WEAR, TILE, wearPicture, worn } from './wear.js';
@@ -409,7 +410,7 @@ function paintFaces(c) {
   { const g = c.createLinearGradient(0, 450, 0, 702); g.addColorStop(0, '#c9707f'); g.addColorStop(0.7, '#b04f62'); g.addColorStop(1, '#8f3f55'); c.fillStyle = g; c.fillRect(342, 448, 170, 256); c.strokeStyle = 'rgba(244,226,226,0.8)'; for (const [r, w] of [[52, 9], [32, 4]]) { c.lineWidth = w; c.beginPath(); c.arc(427, 540, r, 0, 7); c.stroke(); } word('AHVENISTO', 427, 640, 26, '#f3e6e4', 146); for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(30,10,30,0.06)'; c.fillRect(342 + k * 19, 448, 9, 256); } }
 }
 
-export function createAhvenisto(scene, world, { shadows = true, phone = false, sound = null } = {}) {
+export function createAhvenisto(scene, world, { shadows = true, phone = false, sound = null, sun = null, rattle = null } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'ahvenisto';
   scene.add(group);
@@ -418,6 +419,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
 
   // the worn line, the tyre marks and the doughnuts (src/world/hml/tarmac.js), a stretch at a time as the car comes near
   const line = LINE_ON ? createAhvenistoLine(group, world, AHVENISTO, HW, floor) : null;
+
+  // what lies on the tarmac beside the line, and what a car does to it (src/world/hml/tracklitter.js)
+  const litter = LITTER && RICH_LOOK && sun ? createTrackLitter({ world, phone, sun, sound: rattle, P, HW, NORM, Y, floor, kerbs: KERBS, kerbWide: KERB_W, runs: RUNS, line }) : null;
 
   function* build() {
     askBaked(phone); if (LIFE) askLife();
@@ -1022,6 +1026,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     }
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
     if (LEAVES) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
+    // ---- dust, rubber, stones, clods, needles off the line
+    if (litter) yield* litter.build(group);
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)
     // ---- no tufts of grass on the verge: it is mown, and its blades are the ground's own picture (24 Dec 2026, Martin's
     // screenshot: tufts 3 cm high stood on it from 21 Dec on as dark triangles strewn along the white line)
@@ -1038,7 +1044,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     // (the drift layout's cone: knocked by any car near; up again as a car is put on the line)
     cones(car, dt, others) { if (cone) cone.update(car, dt, car && nearCone(car) ? others() : null); },
     resetCones() { cone?.reset(); },
-    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null }),
+    // (at: whom it is drawn round, own: the player's car or null, others: the cars that stir it too)
+    litter(at, own, dt, others) { litter?.update(at, own, dt, others); }, litterOf: () => litter?.litter,
+    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null, litter: litter?.info() }),
     update(car) {
       if (car && (life || leaves)) { const now = performance.now(); lifeTick(now); leafTick(car, now); }
       if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) line.update(car);

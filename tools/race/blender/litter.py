@@ -111,8 +111,8 @@ def blade(p, way, length, wide, droop, col, tip, n=3, up=0.5):
         w = wide * (1 - 0.6 * q) / 2; V += [c - s * w, c + s * w]
     q = 1.0; V.append(np.asarray(p) + np.array([way[0], way[1], 0]) * length * 0.88 + np.array([0, 0, 1]) * length * (up - droop))
     for j in range(n - 1):
-        a = 2 * j; F += [[a, a + 1, a + 3], [a, a + 3, a + 2]]; k = j / (n - 1); C += [col * (1 - k) + tip * k] * 2
-    F.append([2 * n - 2, 2 * n - 1, 2 * n]); C.append(tip)
+        a = 2 * j; F += [[a, a + 3, a + 1], [a, a + 2, a + 3]]; k = j / (n - 1); C += [col * (1 - k) + tip * k] * 2      # (its face to the sky)
+    F.append([2 * n - 1, 2 * n - 2, 2 * n]); C.append(tip)
     return np.array(V), F, C
 
 
@@ -157,7 +157,7 @@ def roll(rnd, L=1.0, r=0.16, seg=7, n=6, curl=1.2, col=None):
         at = at + np.array([math.cos(w), math.sin(w), 0.0]) * L / seg
     p = np.array(p); p -= p.mean(0); p[:, 2] = r * 0.9 + rnd.uniform(0, 0.35, seg + 1) * r
     R = [r * (0.28 + 0.85 * math.sin(math.pi * (0.06 + 0.88 * j / seg)) ** 0.7) * rnd.uniform(0.75, 1.2) for j in range(seg + 1)]
-    return sweep(p, R, n, col if col is not None else rgb(0x2b2a2b), flat=0.8, ragged=0.22, rnd=rnd)
+    return sweep(p, R, n, col if col is not None else rgb(0x726f6b), flat=0.8, ragged=0.22, rnd=rnd)
 
 
 # ------------------------------------------------------------------ the coarse bits
@@ -166,8 +166,13 @@ def u_roll(rnd):
 
 
 def u_crumb(rnd):
-    v, f, c = lump(rnd, 2, 0.75, 1.5, 0.62, rgb(0x2c2b2c), 44)
+    v, f, c = lump(rnd, 2, 0.75, 1.5, 0.62, rgb(0x74716d), 44)
     return moved((v, f, c), 0.0085)
+
+
+def u_shred(rnd):
+    """A strip torn off a tread: long, flat, curled up at one end."""
+    return moved(roll(rnd, 1.0, 0.085, 10, 6, 2.1, rgb(0x6a6764)), 0.085)
 
 
 def u_stone(rnd):
@@ -240,7 +245,7 @@ def u_twig(rnd):
                  sweep([(0.025, 0.001, 0.005), (0.045, -0.014, 0.008), (0.07, -0.022, 0.002)], [0.0018, 0.0014, 0.0008], 4, B * 1.1)])
 
 
-UNITS = [('roll', u_roll, 3, 1), ('crumb', u_crumb, 5, 1), ('stone', u_stone, 8, 1), ('pebble', u_pebble, 11, 1), ('clod', u_clod, 21, 0), ('turf', u_turf, 27, 0),
+UNITS = [('roll', u_roll, 3, 1), ('crumb', u_crumb, 5, 1), ('shred', u_shred, 61, 1), ('stone', u_stone, 8, 1), ('pebble', u_pebble, 11, 1), ('clod', u_clod, 21, 0), ('turf', u_turf, 27, 0),
          ('needles', u_needles, 31, 0), ('cone', u_cone, 41, 0), ('twig', u_twig, 51, 0)]
 
 
@@ -278,9 +283,10 @@ def shade(v, f, rays=48, reach=0.05):
     return out
 
 
-def units():
-    data = bytearray(struct.pack('<I', len(UNITS))); made = {}
-    for name, make, seed, tint in UNITS:
+def units(what=UNITS, file='units.bin', out=OUT):
+    """what: (name, a function of a random generator that gives points, faces and a colour a face, the seed, 1 where a copy's own tint colours it)."""
+    data = bytearray(struct.pack('<I', len(what))); made = {}
+    for name, make, seed, tint in what:
         v, f, c = make(np.random.default_rng(seed)); v = np.asarray(v)
         v[:, 2] -= max(0, v[:, 2].min())
         # triangles alone
@@ -303,8 +309,8 @@ def units():
         data += struct.pack(f'<{len(index)}H', *index)
         print(f'{name:8s} {len(index) // 3:4d} triangles, {len(verts):4d} corners, {np.ptp(v, axis=0) * 100} cm')
         made[name] = (v, F, C)
-    open(os.path.join(OUT, 'units.bin'), 'wb').write(data)
-    print('units.bin', len(data) // 1024, 'KB')
+    os.makedirs(out, exist_ok=True); open(os.path.join(out, file), 'wb').write(data)
+    print(file, len(data) // 1024, 'KB')
     return made
 
 
@@ -494,18 +500,19 @@ def puffs(cell=96):
     print('puffs.webp', os.path.getsize(os.path.join(OUT, 'puffs.webp')) // 1024, 'KB', img.shape)
 
 
-os.makedirs(OUT, exist_ok=True)
-if 'units' in want:
-    made = units()
-    if LOOK:                                                                     # a picture of them side by side
-        sc = fresh(); sc.view_settings.view_transform = 'Standard'; lit = mat('lit', 'lit'); gr = mat('ground', 'ground'); x = 0
-        for name, (v, F, C) in made.items():
-            w = np.ptp(v[:, 0]); s = 0.1 / max(np.ptp(v, axis=0)); x += 0.065; me = bpy.data.meshes.new(name); me.from_pydata((v * s + np.array([x, 0, 0])).tolist(), [], F); a = me.attributes.new('col', 'FLOAT_COLOR', 'FACE')
-            q = np.ones((len(F), 4), np.float32); q[:, :3] = lin(np.array(C)); a.data.foreach_set('color', q.ravel()); me.materials.append(lit); sc.collection.objects.link(bpy.data.objects.new(name, me)); x += 0.065
-        g = bpy.data.meshes.new('g'); g.from_pydata([(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)], [], [(0, 1, 2, 3)]); g.materials.append(gr); sc.collection.objects.link(bpy.data.objects.new('g', g))
-        sun_and_sky(sc); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = x; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); d = Vector((0, -1, 0.9)); co.location = Vector((x / 2, 0, 0.02)) + d * 2; co.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); sc.camera = co
-        sc.render.image_settings.file_format = 'PNG'; sc.render.resolution_x, sc.render.resolution_y = 1700, 300; sc.cycles.samples = 40; sc.render.filepath = os.path.join(LOOK, 'units.png'); bpy.ops.render.render(write_still=True)
-if 'tiles' in want:
-    tiles()
-if 'puffs' in want:
-    puffs()
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    if 'units' in want:
+        made = units()
+        if LOOK:                                                                     # a picture of them side by side
+            sc = fresh(); sc.view_settings.view_transform = 'Standard'; lit = mat('lit', 'lit'); gr = mat('ground', 'ground'); x = 0
+            for name, (v, F, C) in made.items():
+                w = np.ptp(v[:, 0]); s = 0.1 / max(np.ptp(v, axis=0)); x += 0.065; me = bpy.data.meshes.new(name); me.from_pydata((v * s + np.array([x, 0, 0])).tolist(), [], F); a = me.attributes.new('col', 'FLOAT_COLOR', 'FACE')
+                q = np.ones((len(F), 4), np.float32); q[:, :3] = lin(np.array(C)); a.data.foreach_set('color', q.ravel()); me.materials.append(lit); sc.collection.objects.link(bpy.data.objects.new(name, me)); x += 0.065
+            g = bpy.data.meshes.new('g'); g.from_pydata([(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)], [], [(0, 1, 2, 3)]); g.materials.append(gr); sc.collection.objects.link(bpy.data.objects.new('g', g))
+            sun_and_sky(sc); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = x; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); d = Vector((0, -1, 0.9)); co.location = Vector((x / 2, 0, 0.02)) + d * 2; co.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); sc.camera = co
+            sc.render.image_settings.file_format = 'PNG'; sc.render.resolution_x, sc.render.resolution_y = 1700, 300; sc.cycles.samples = 40; sc.render.filepath = os.path.join(LOOK, 'units.png'); bpy.ops.render.render(write_still=True)
+    if 'tiles' in want:
+        tiles()
+    if 'puffs' in want:
+        puffs()

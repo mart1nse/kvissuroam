@@ -914,12 +914,13 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       if (jobs.late()) yield;
       for (let s = rnd() * 10; s < N; s += 6 + rnd() * 20) {    // the edges broken and paler in stretches
         const side = rnd() < 0.5 ? 1 : -1, len = 3 + rnd() * 10;
-        ribbon(along(s, Math.min(N - 1, s + len), (q) => side * (hwAt(q) - 0.3)), 0.45 + rnd() * 0.3, PALE, 1);
+        ribbon(along(s, Math.min(N - 1, s + len), (q) => side * (hwAt(q) - 0.3)), 0.45 + rnd() * 0.3, PALE, side > 0 ? 11 : 10);
       }
       // the worn margin past the white line or a kerb's far side (ChatGPT's dry plan of 21 Dec 2026, #2274: "a narrow worn
       // margin beyond the white line or outer kerb. Break it at asphalt aprons, bridges and pit openings"): dust and
       // trodden grass 0.4 to 0.9 m wide in stretches, only where the map's grass is there at the track's own height (so
-      // not over the paved aprons, the stadium's openings or off the deck), fading in and out with the stretch
+      // not over the paved aprons, the stadium's openings or off the deck). Torn on its far side, in grains (kinds 10 and 11 of
+      // multiply.js, 26 Dec 2026: soft at both sides it read as a blur along the line)
       const DUST = [0.78, 0.73, 0.65];
       const kerbAt = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
       for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbAt[side][i % N] = 1;
@@ -931,10 +932,10 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
             const x = e[0] + NORM[i][0] * side * o, z = e[1] + NORM[i][1] * side * o;
             const ok = !inStadium(i) && world.surfaceAt(x, z) === SURFACE.GRASS && Math.abs(world.heightAt(x, z) - Y[i]) < 0.8;
             if (ok) { pts.push([x, z, i]); continue; }
-            if (pts.length > 3) ribbon(pts, w, DUST, 1);
+            if (pts.length > 3) ribbon(pts, w, DUST, side > 0 ? 10 : 11);
             pts.length = 0;
           }
-          if (pts.length > 3) ribbon(pts, w, DUST, 1);
+          if (pts.length > 3) ribbon(pts, w, DUST, side > 0 ? 10 : 11);
           s += len + 3 + rnd() * 18;
         }
         if (jobs.late()) yield;

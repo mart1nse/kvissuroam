@@ -114,10 +114,12 @@ export function createWetStreaks(scene, { phone = false } = {}) {
   }
   return {
     mesh, uniforms: U,
+    // the lamps picked, for whoever lights the air by them too (src/streetair.js): `keep` on, they are picked in a dry street as well
+    lamps: { N, X, Y, Z, shown }, keep: false,
     info: () => ({ used: used.reduce((a, b) => a + b, 0), sees: sees.reduce((a, b) => a + b, 0) }),
     // k: how strongly (the look's rain by its WET STREAKS), c: the eye, lists: () => the lamps' places near it (src/world/props.js), reach: the haze's end
     update(k, c, world, lists, reach, dt) {
-      if (!(k > 0.01) || !world) { mesh.visible = false; return; }
+      if (!(k > 0.01 || this.keep) || !world) { mesh.visible = false; return; }
       wait -= dt;
       if (wait <= 0 || (c.x - gx) * (c.x - gx) + (c.z - gz) * (c.z - gz) > 64) { wait = 0.7; gx = c.x; gz = c.z; pick(c, lists()); }
       for (let j = 0, left = N; j < 4 && left > 0; left--) { turn = (turn + 1) % N; if (used[turn]) { ask(turn, c, world); j++; } }
@@ -135,7 +137,7 @@ export function createWetStreaks(scene, { phone = false } = {}) {
       }
       aLamp.needsUpdate = aTint.needsUpdate = true;
       U.uK.value = 9 * k * LAMPS.value; U.uFar.value = reach;
-      mesh.visible = any;
+      mesh.visible = any && k > 0.01;
     },
   };
 }

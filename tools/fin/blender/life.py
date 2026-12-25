@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy                                        # noqa: E402
 import bmesh                                      # noqa: E402
 import build as B                                 # noqa: E402
+import tarps                                      # noqa: E402
 from build import Kit, lathe, OUT                 # noqa: E402
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
@@ -497,46 +498,58 @@ def tyresloose(k):
     for u, v, y in ((0, 0, 0), (0.03, 0.02, 0.2), (0.78, 0.2, 0), (-0.72, -0.34, 0), (0.35, 0.86, 0)): ring_tyre(k, u, v, y, 0.32, 0.2, RUBBER if y or u > 0.5 else 0x2a2b2f)
 
 
-def crumple(k, seed, col, ends=0.0, H=1.12, D=0.86):
-    """2 m of a tyre wall wrapped in tarpaulin (from u 0 to 2): the stacks push through as four soft bulges, the sheet sags
-    and creases between them, a strap at each end of the bay where the next one is tied on."""
-    from mathutils import Vector, noise
-    nu, prof = 16, [(-0.5, 0.0), (-0.5, 0.3), (-0.5, 0.62), (-0.47, 0.92), (-0.36, 1.0), (-0.12, 1.02), (0.12, 1.02), (0.36, 1.0), (0.47, 0.92), (0.5, 0.62), (0.5, 0.3), (0.5, 0.0)]
-    verts, faces, outs = [], [], []
-    off = Vector((seed * 5.3, seed * 2.7, 1.3))
-    for i in range(nu + 1):
-        u = 2.0 * i / nu; hold = math.sin(math.pi * i / nu) ** 0.5                         # (0 at the bay's two ends: they meet the next one's)
-        for j, (f, h) in enumerate(prof):
-            v, y = f * D, h * H
-            bulge = 0.05 * math.cos(2 * math.pi * u / 0.5 + math.pi) * (1 if h < 0.95 else 0.4)
-            q = Vector((u * 1.9, v * 2.2, y * 2.4)) + off
-            crease = 0.075 * noise.noise(q) + 0.05 * abs(noise.noise(q * 2.3)) - 0.02
-            out = (bulge * 0.7 + crease * 1.25) * hold - 0.045 * (1 - hold)
-            side_ = 1 if f > 0 else -1
-            if h < 0.95: v += side_ * out * (0.35 if h == 0 else 1)
-            else: y += out * 0.9 - 0.05 * hold * (1 - abs(f) * 2)                           # (the top hangs between the stacks)
-            verts.append((u, v, max(0.0, y)))
+def tarp(k, seed, **how):
+    """4 m of a tyre wall under tarpaulin (u 0 to 4, its front at v 0.45, some 1.05 m high): the sheet is cloth let fall over the stacks
+    (tarps.py), its folds' light and dark and the mud at its hem in its corners' colours; behind it the stacks themselves, dark, for
+    where the hem hangs short or two sheets part, and at the back the rail the wall leans on, its upper edge a hand over the sheet."""
+    pts, faces, look, front, top = tarps.drape(seed, **how)
+    k.parts['wall'].append(('smooth', (pts, faces, [(0, 0, 0)] * len(faces)), A)); k.cloth = {}
+    ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, (x - a) / (b - a))))
+    rnd = random.Random(seed + 7); mud = [rnd.uniform(0.06, 0.2) for _ in range(9)]
+    for (u, v, y), (n, bend) in zip(pts, look):
+        i = max(0.0, min(7.99, u * 2)); hem = mud[int(i)] * (1 - i % 1) + mud[int(i) + 1] * (i % 1)
+        tone = max(0.34, min(1.0, 0.74 + 0.16 * n.z + 5.5 * bend)) * (1 - 0.34 * (1 - ss(0, hem, y - 0.02)))
+        k.cloth[(round(u, 4), round(-v, 4), round(y, 4))] = (n, tone)
+    # the stacks: what is under the sheet, a hand's breadth further in
+    nu, rows = 26, (0.0, 0.34, 0.68, 0.97); vs = [(4.0 * i / nu, front(4.0 * i / nu, h * 0.9) - 0.035 - 0.1 * (h > 0.9), top(4.0 * i / nu) * h) for i in range(nu + 1) for h in rows]
+    fs = [(i * 4 + j, i * 4 + j + 1, i * 4 + j + 5, i * 4 + j + 4) for i in range(nu) for j in range(3)]
+    k.parts['wall'].append(('smooth', (vs, fs, [(0, 1, 0.1)] * len(fs)), 0x1b1c20))
+    k.poly('slats', [[(0, -0.44, 0), (4, -0.44, 0), (4, -0.44, 0.9), (0, -0.44, 0.9)]], 0x232428, (0, -1, 0))
+
+
+def tarpa(k): tarp(k, 11, short=((0.9, 0.5, 0.2),))
+def tarpb(k): tarp(k, 12, gap=(0.65, 1.0), short=((2.6, 0.7, 0.22),))
+def tarpc(k): tarp(k, 21, wind=1.8)
+def tarpd(k): tarp(k, 22, gap=(0.7, 1.2), wind=2.0)
+def tarpend(k):
+    """The end of a covered wall: the sheet taken round the last stack and let hang in folds (closes u 0, looks along -u)."""
+    na, prof = 14, ((0.012, 1.1), (0.3, 1.02), (0.62, 0.97), (0.9, 0.95), (1.03, 0.82), (1.05, 0.4), (1.045, 0.0))
+    verts, faces, outs = [], [], []; rnd = random.Random(5); ph = [rnd.uniform(0, 6.28) for _ in range(3)]
+    for i in range(na + 1):
+        a = math.pi * (i / na - 0.5); hold = math.cos(a) ** 0.6 if 0 < i < na else 0
+        for j, (y, r) in enumerate(prof):
+            f = (0.05 * math.sin(5 * a + ph[0]) + 0.03 * math.sin(9 * a + ph[1] + y)) * hold * (1 - y * 0.7)
+            q = 0.46 * r + f; verts.append((0.03 - (q * 0.62) * math.cos(a), q * math.sin(a), y + (0.02 * math.sin(4 * a + ph[2]) * hold if j == 0 else 0)))
     m = len(prof)
-    for i in range(nu):
+    for i in range(na):
         for j in range(m - 1):
-            a = i * m + j; faces.append((a, a + 1, a + m + 1, a + m)); f0, h0 = prof[j]; f1, h1 = prof[j + 1]
-            outs.append((0, f0 + f1, 1.2 if h0 > 0.9 and h1 > 0.9 else 0.05))
-    k.parts['wall'].append(('smooth', (verts, faces, outs), col))
-    # the strap round the bay's start
-    strap = [(f * D * 0.97, h * H - (0.03 if h > 0.9 else 0)) for f, h in prof]
-    for (v0, y0), (v1, y1) in zip(strap, strap[1:]):
-        o = (0, (v0 + v1), 1 if y0 > 0.9 * H and y1 > 0.9 * H else 0); s = 1.015
-        k.poly('slats', [[(-0.03, v0 * s, y0 + 0.012), (0.03, v0 * s, y0 + 0.012), (0.03, v1 * s, y1 + 0.012), (-0.03, v1 * s, y1 + 0.012)]], 0x55585d, o)
+            x = i * m + j; faces.append((x, x + 1, x + m + 1, x + m)); a = math.pi * ((i + 0.5) / na - 0.5); outs.append((-math.cos(a), math.sin(a), 0.1 if j < 3 else 1.5))
+    k.parts['wall'].append(('smooth', (verts, faces, outs), A))
 
 
-def wrapa(k): crumple(k, 1, A)
-def wrapb(k): crumple(k, 2, A)
-def wrapend(k):
-    """The end of a wrapped wall: the sheet folded in over the last stack (closes u 0, looks along -u)."""
-    prof = [(-0.41, 0.0), (-0.41, 0.35), (-0.4, 0.7), (-0.36, 1.0), (-0.1, 1.06), (0.1, 1.06), (0.36, 1.0), (0.4, 0.7), (0.41, 0.35), (0.41, 0.0)]
-    n = len(prof); verts = [(0, v, y) for v, y in prof] + [(-0.09, v * 0.7, 0.1 + y * 0.74) for v, y in prof]
-    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)] + [tuple(range(n, 2 * n))]
-    k.parts['wall'].append(('smooth', (verts, faces, [(-1, 0, 0.1)] * len(faces)), A))
+def tarprail(k):
+    """4 m of the rail behind a covered wall: of the three beams only the upper edge shows over the sheets, white."""
+    k.box('wall', 0, 4, -0.56, -0.47, 0.86, 1.1, A)
+
+
+def bluetyres(k):
+    """Where the covered wall ends towards the traffic: bare stacks a hand higher than the sheets, across the wall's end (u on past it, +v
+    to the road): their tyres painted blue, three pale ones at the foot of the front one, a black one or two lying before them."""
+    rnd = random.Random(9); blue = (0x4a86bd, 0x3f78ad, 0x5790c4)
+    for u, v, n, foot in ((0.36, 0.2, 6, 3), (0.3, -0.45, 6, 0), (0.36, -1.08, 6, 0), (0.98, -0.12, 2, 9)):
+        for t in range(n):
+            col = blue[(t + round(v * 3)) % 3] if t >= foot else RUBBER if foot == 9 else (0xc9ccc8, 0xbfc1ba, 0xd2d4d0)[t]
+            ring_tyre(k, u + rnd.uniform(-0.03, 0.03), v + rnd.uniform(-0.03, 0.03), t * 0.205, 0.32, 0.205, col, 11, t == n - 1)
 
 
 def shard(k, rnd, u, v, r, cols):
@@ -896,7 +909,7 @@ def boardlegs(k):
 
 UNITS = [tent3, tent6, tent8, van, camper, boxtrailer, flattrailer, saloon, kitpile, table, chair, stall, toilet, mast, pole, feather, piperail, plastic,
          rock1, rock2, rock3, snag, swan,
-         mframe, barrel, container, tpole, tyrebale, tyresloose, wrapa, wrapb, wrapend, screea, screeb, screec, roots, boardsa, boardsb, adwall,
+         mframe, barrel, container, tpole, tyrebale, tyresloose, tarpa, tarpb, tarpc, tarpd, tarpend, tarprail, bluetyres, screea, screeb, screec, roots, boardsa, boardsb, adwall,
          bannerframe, gallery, whiteboard, offices, scaffold, fencehi, fencelo, chainfence, flare, hut, boardlegs, skip, bridge]
 STEP = 14.0
 
@@ -909,14 +922,14 @@ def main(every=UNITS, file='life', STEP=STEP):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.seed = 42
     sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 1.4
-    made = []
+    made, cloth = [], {}
     for i, fn in enumerate(units):
         k = Kit(); fn(k); obs = []
         for kind in ('wall', 'metal', 'slats'):
             if not k.parts[kind]: continue
             ob = B.make_object(f'{fn.__name__}-{kind}', k.parts[kind], -1.0 if fn is swan else -9.0 if fn is bridge else 0.0); ob.location = (i * STEP + (80 if fn is bridge else 0), 0, 0); obs.append((kind, ob))
         if fn is bridge: bridge_ground().location = obs[0][1].location
-        made.append((fn.__name__, obs))
+        made.append((fn.__name__, obs)); cloth[fn.__name__] = getattr(k, 'cloth', None)
     bpy.ops.mesh.primitive_plane_add(size=STEP * len(units) + 40, location=(STEP * len(units) / 2, 0, -0.002))
     ground = bpy.context.active_object
     # the shade into the corners' own colours
@@ -940,6 +953,8 @@ def main(every=UNITS, file='life', STEP=STEP):
                     first = c[0] > 0.99 and c[1] < 0.01 and c[2] > 0.99; second = c[1] > 0.99 and c[0] < 0.01 and c[2] < 0.01
                     # (the shade softened: a corner stands for all the face round it)
                     f = 1.0 if ao is None else 0.42 + 0.58 * min(1, ao[li].color[0]) ** 0.8
+                    own = cloth[name] and first and cloth[name].get((round(p.x, 4), round(p.y, 4), round(p.z, 4)))
+                    if own: n = own[0]; f *= own[1]                      # (a sheet's own folds: the whole cloth's, not the thinned one's)
                     rgb = (255.0,) * 3 if first or second else tuple(round((v * 12.92 if v < 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055) * 255) for v in c[:3])
                     key = (round(p.x * 200), round(p.z * 200), round(-p.y * 200), round(n.x * 20), round(n.z * 20), round(-n.y * 20), rgb, 0 if first else 128 if second else 255)
                     at = verts.get(key)

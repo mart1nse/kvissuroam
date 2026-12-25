@@ -20,6 +20,7 @@ import RAILS from './ahvenisto-rails.json';
 import { trodden, onTerrace } from './bank.js';
 import { weedSpots } from './weeds.js';
 import { copies } from '../packcopies.js';
+import { COVER_RUNS } from './seen.js';
 
 export const FIN_PLANTS = HML && RICH_LOOK && !(typeof location !== 'undefined' && /[?&]finPlants=0/.test(location.search));
 
@@ -144,7 +145,7 @@ function thinning(im, n, within) {
 export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
   const { NC, C, x0, z0, wood } = data, under = data.pictures.under, STEP = phone ? 1.8 : 1.0, REACH = phone ? 45 : 72, lists = KINDS.map(() => []);
   const grass = (x, z) => world.surfaceAt(x, z) === 0;
-  const rails = behindRails(RAILS.runs.filter((r) => r.kind !== 'wall'), (x, z) => { const a = Math.floor((x - x0) / C), b = Math.floor((z - z0) / C); return a < 0 || b < 0 || a >= NC || b >= NC ? 1e9 : dist[b * NC + a]; });
+  const rails = behindRails([...RAILS.runs.filter((r) => r.kind !== 'wall'), ...COVER_RUNS], (x, z) => { const a = Math.floor((x - x0) / C), b = Math.floor((z - z0) / C); return a < 0 || b < 0 || a >= NC || b >= NC ? 1e9 : dist[b * NC + a]; });
   yield;
   const X1 = x0 + NC * C, Z1 = z0 + NC * C;
   for (let z = z0; z < Z1; z += STEP) {

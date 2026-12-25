@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { BOX, rnd, PARKING } from './landmarks.js';
 import { streetKit, wallOf, addHouseColours } from '../world/streetkit.js';
-import { drapeGeometry } from '../world/drape.js';
+import { drapeSteps } from '../world/drape.js';
 import { paintScale } from '../world/paintscale.js';
 import { paintBricks } from '../world/houseskin.js';
 import { reliefFor, covers, notesWindow, notesWall, addRelief, ownEaves } from '../world/relief.js';
@@ -664,7 +664,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
     }
     for (const [list, hex] of [[whites, COL.white], [blues, COL.blue]]) {
       if (jobs.late()) yield;
-      const g = drapeGeometry(world, list, 0.1, 1, 1.5);
+      const g = yield* drapeSteps(world, list, 0.1, 1, 1.5);
       if (g) extra.push([g, new THREE.MeshLambertMaterial({ color: hex, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, side: THREE.DoubleSide })]);
     }
     if (jobs.late()) yield;
@@ -746,7 +746,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe6b0 })));
     }
     if (jobs.late()) yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

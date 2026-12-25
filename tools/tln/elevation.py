@@ -55,6 +55,28 @@ def lonlat(x, z):
     return math.degrees(th / _n + _l0), math.degrees(p)
 
 
+if os.environ.get('CITY') == 'riga':                      # (Latvia's grid, EPSG:3059, a plain transverse Mercator; the game's x = E - 506000, z = 312000 - N: tools/riga)
+    MD.SEC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'data', 'riga', 'sec')
+    _k, _q = 0.9996, _e * _e / (1 - _e * _e)
+
+    def _arc(p):
+        e2, e4, e6 = _e ** 2, _e ** 4, _e ** 6
+        return _a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * p - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * math.sin(2 * p) + (15 * e4 / 256 + 45 * e6 / 1024) * math.sin(4 * p) - 35 * e6 / 3072 * math.sin(6 * p))
+
+    def world(lon, lat):
+        p, l = math.radians(lat), math.radians(lon - 24)
+        n, t, c, A = _a / math.sqrt(1 - (_e * math.sin(p)) ** 2), math.tan(p) ** 2, _q * math.cos(p) ** 2, l * math.cos(p)
+        E = 500000 + _k * n * (A + (1 - t + c) * A ** 3 / 6 + (5 - 18 * t + t * t + 72 * c - 58 * _q) * A ** 5 / 120)
+        N = -6000000 + _k * (_arc(p) + n * math.tan(p) * (A * A / 2 + (5 - t + 9 * c + 4 * c * c) * A ** 4 / 24 + (61 - 58 * t + t * t + 600 * c - 330 * _q) * A ** 6 / 720))
+        return E - 506000, 312000 - N
+
+    def lonlat(x, z):
+        lon, lat = 24.1, 56.95
+        for _ in range(12):
+            X, Z = world(lon, lat); lon += (x - X) / (111320 * math.cos(math.radians(lat))); lat -= (z - Z) / 111320
+        return lon, lat
+
+
 def ask(url):
     return json.loads(subprocess.run(['curl', '-sS', '-m', '60', url], capture_output=True, check=True).stdout)
 

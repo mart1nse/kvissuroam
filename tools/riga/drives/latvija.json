@@ -1,0 +1,7 @@
+[
+["under the hotel's porch between its columns and doors", 1163.0, -352.2, 1141.8, -373.4, {"over": 1}],
+["a column of the porch stops it", 1125.8, -356.6, 1150.5, -381.3, {"stop": 24}],
+["the hotel's doors stop it", 1132.4, -349.9, 1164.2, -381.8, {"stop": 30}],
+["the restaurant's glass box stops it", 1111.9, -370.4, 1136.7, -395.2, {"stop": 22}],
+["the sharp corner by Brivibas stops it", 1188.3, -323.8, 1177.0, -349.2, {"stop": 18}]
+]

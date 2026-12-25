@@ -1,7 +1,8 @@
 // Helsinki's landmarks as a car meets them (src/world/hel/plan.json; vite dev server, a minute):
-//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>]
+//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>] [city=hameenlinna]          (CITY=riga: Riga's, tools/riga/drives/<place>.json, `only` a part of a place's or a drive's name)
 // A line of DRIVES: a car set down at (x, z) and driven straight at (tx, tz). `y`: it gets there and stands at that height; `stop`: it is stopped within that many
-// metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge). A new landmark gets a line for each way up, wall and doorway that matters.
+// metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge); `round: [x, z, r]`: it comes up to that round thing and is never inside it. A new landmark gets a line for each way up, wall and doorway that matters.
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
@@ -75,28 +76,90 @@ export const DRIVES = [
   ['Crown Bridges: up Merihaansilta', 1012.0, 8996.0, 1121.5, 8961.0, { y: 5.25, at: 2.3 }],
   ['Crown Bridges: on over Merihaansilta', 1121.5, 8961.0, 1222.3, 8949.6, { y: 6.4, at: 5.3 }],
   ['Crown Bridges: down Merihaansilta', 1222.3, 8949.6, 1452.0, 8990.0, { over: 1, at: 6.45 }],
+  // bridges and underpasses (mend.py)
+  ['bridges: Itäväylä into the Redi centre, eastwards', 1812.9, 8027.9, 1899.6, 8050.3, { y: 13.6, at: 12.3 }],
+  ['bridges: Itäväylä out of the Redi centre, eastwards', 1917.7, 8054.0, 2016.4, 8078.8, { y: 14.1, at: 14.0 }],
+  ['bridges: Itäväylä through the Redi centre, westwards', 1986.3, 8059.5, 1835.3, 8020.8, { y: 12.5, at: 14.6 }],
+  // where car people meet (blender/cars_*.py): the way in each keeps open, and what stands there
+  ['cars: along the quay of the Market Square', 545, 10203.7, 500, 10203.7, { over: 1 }],
+  ['cars: the band\'s stage on the Market Square stops it', 492, 10201, 477, 10195.8, { stop: 14 }],
+  ['cars: the shore road at Kaivopuisto', 690, 11576.5, 735, 11549.5, { over: 1 }],
+  ['cars: past the Mutteri kiosk', 268, 11509.5, 312, 11541.5, { over: 1 }],
+  ['cars: the Mutteri kiosk stops it', 282, 11534, 296, 11549, { stop: 13 }],
+  ['cars: over Ruoholahdentori', -1720, 10553, -1717, 10502, { over: 1 }],
+  ['cars: over Lepakonaukio', -1773.5, 10421.4, -1741, 10421.4, { over: 1 }],
+  ['cars: down Nordis\' burnout strip', -1146.3, 7550.1, -1101.1, 7522.4, { over: 1 }],
+  ['cars: through the rod builders\' yard', 6611, 574.3, 6657.6, 586.1, { over: 1 }],
+  ['cars: under the gate on Malmi\'s runway', 5686.3, 585.2, 5678.2, 642.7, { over: 1 }],
+  ['cars: down to the garage in the rock', 7320, 267, 7302.5, 297, { over: 1 }],
+  ['cars: the boom across the garage in the rock stops it', 7302.5, 293, 7294.5, 308, { stop: 12 }],
+  ['cars: the Kyläsaari straight', 1664.8, 6931.5, 1633.1, 6892.8, { over: 1 }],
+  ['cars: past the Taivas terrace', -2419.5, 6132, -2419.5, 6180, { over: 1 }],
+  ['cars: through the gate of Haltiala\'s yard', 749.5, -1836.5, 747.5, -1886, { over: 1 }],
+  ['cars: over the exhibition centre\'s forecourt', -386.4, 6340, -391, 6301, { over: 1 }],
+  ['cars: through Heureka\'s car park', 5860, -3056, 5849.2, -3013, { over: 1 }],
+  ['cars: by the hot rods at Ring III', 3241, -3259, 3240.8, -3202, { over: 1 }],
+  ['cars: over the grid at Keimola', -4802, -6383.6, -4757, -6390.1, { over: 1 }],
+  ['cars: round Keimola\'s tower, not through it', -4740, -6400, -4775, -6400, { round: [-4763, -6400, 1.5] }],
+  ['cars: over Vermo\'s drift pad', -5700.5, 4712.2, -5702.5, 4769.2, { over: 1 }],
+  ['cars: over the drift course on Malmi\'s runway', 5672.5, 692, 5665, 741, { over: 1 }],
+  ['cars: past the drift hall\'s door', -338, 6034, -296, 6025.5, { over: 1 }],
+  ['cars: down the techno yard', 3403.9, -5443.5, 3403.9, -5478.5, { over: 1 }],
+  ['cars: the techno lorry stops it', 3403.5, -5479.5, 3384, -5479.5, { stop: 15 }],
+  ['cars: through the straight six yard', -4513.7, -3578.3, -4494.3, -3524.7, { over: 1 }],
+  ['cars: past the rolling road', -4500, 441.8, -4545, 434, { over: 1 }],
+  ['cars: into the import yard', 550.4, -4350, 550.4, -4398, { over: 1 }],
+  ['cars: the import hall stops it', 552.4, -4400, 552.4, -4420, { stop: 18 }],
+  ['cars: through Tammisto\'s Thursday', 1836.6, -2460.9, 1870.6, -2472.6, { over: 1 }],
+  ['cars: through the show in the ice hall\'s yard', -1134.3, 7621.8, -1163.6, 7653.2, { over: 1 }],
+  ['cars: up the lane to the shared garage', 6755, 18.5, 6798.4, 3.3, { over: 1 }],
 ];
-const only = arg('only', '');
+// (city=hameenlinna: its places are recipes of the same kind)
+const HML_DRIVES = [
+  ['cars: down to the drive-in at Kantola', 3888, 2146.2, 3834, 2150, { over: 1 }],
+  ['cars: the drive-in\'s screen stops it', 3820, 2130, 3812, 2106, { stop: 24 }],
+  ['cars: over the market square', 2519.9, 860.5, 2539.8, 915, { over: 1 }],
+  ['cars: through the gate of tyres before the castle', 2306, 232.3, 2344, 236.5, { over: 1 }],
+  ['cars: along the walk at Tiiriö', 31.1, -1193, 4, -1170.8, { over: 1 }],
+  ['cars: between Pulleri\'s halls', 746.8, -163.8, 790.6, -185.7, { over: 1 }],
+  ['cars: into the yard of the Vanaja works', 5499, 2828, 5531, 2864, { over: 1 }],
+  ['cars: along the night garage\'s bays', -457.9, -1493.3, -471.5, -1547.7, { over: 1 }],
+  ['cars: over the gravel lot of 1992', 2032.8, 1043.4, 2073.3, 1027.5, { over: 1 }],
+  ['cars: through Pulleri\'s tuner show', 791.5, -163.8, 832.7, -184.4, { over: 1 }],
+  ['cars: the winner\'s stage stops it', 832.7, -184.4, 845, -190.6, { stop: 12 }],
+  ['cars: through the drift camp', 3890, 2082, 3920.7, 2131.2, { over: 1 }],
+  ['the road out to the works, past the old edge of the map', 5001.8, 2677.8, 5088.5, 2655.5, { over: 1 }],
+  ['cars: the works\' hall stops it', 5535, 2850, 5575, 2845, { stop: 38 }],
+];
+const only = arg('only', ''), city = arg('city', process.env.CITY || 'helsinki'), ROOM = new URL('../riga/drives/', import.meta.url);
+// (Riga's stand beside their recipes, a file a place)
+const LIST = city === 'riga' ? readdirSync(ROOM).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(new URL(f, ROOM))).map((d) => [`${f.slice(0, -5)}: ${d[0]}`, ...d.slice(1)])) : city === 'helsinki' ? DRIVES : HML_DRIVES;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 400, height: 225 } })).newPage(), errors = [];
 p.on('pageerror', (e) => { errors.push(e.message); console.log('error', String(e.stack).split('\n').slice(0, 5).join(' ')); });
-await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=helsinki&fin=1&gfx=low`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=${city}&${city === 'riga' ? 'riga' : 'fin'}=1&gfx=low`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
-for (const [name, x, z, tx, tz, want] of DRIVES.filter((d) => d[0].includes(only))) {
-  const r = await p.evaluate(async ([x, z, tx, tz, y]) => {
+for (const [name, x, z, tx, tz, want] of LIST.filter((d) => d[0].includes(only))) {
+  const r = await p.evaluate(async ([x, z, tx, tz, y, round]) => {
     const g = __game, c = g.car, l = Math.hypot(tx - x, tz - z), ux = (tx - x) / l, uz = (tz - z) / l;
     await g.world.loadAround(x, z, 160);
     g.place({ x, z, yaw: Math.atan2(tx - x, -(tz - z)), y });
     for (let i = 0; i < 40 && (i < 12 || g.jobs.pending); i++) await new Promise((r) => setTimeout(r, 100));          // (what is built, and stops a car, as it comes near)
     g.sim(0.8, {});
-    let far = 0, roll = 0;
-    for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); }
-    return { l: +l.toFixed(1), far: +far.toFixed(1), at: [+c.x.toFixed(1), +c.z.toFixed(1)], y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2) };
-  }, [x, z, tx, tz, want.at]);
+    let far = 0, roll = 0, near = 99;
+    for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); if (round) near = Math.min(near, Math.hypot(c.x - round[0], c.z - round[1])); }
+    return { l: +l.toFixed(1), far: +far.toFixed(1), at: [+c.x.toFixed(1), +c.z.toFixed(1)], y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2), ...(round ? { near: +near.toFixed(2) } : {}) };
+  }, [x, z, tx, tz, want.at, want.round]);
   const there = r.far > r.l - 0.5;
-  say(want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);
+  say(want.round ? r.near > want.round[2] + 0.7 && r.near < want.round[2] + 3.2 : want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);
+}
+// the drift pads' lock (src/race/driftpads.js; all, rear driven, hot, degrees a second): Rapla's in their middle, the town's own on the streets beside them
+if (city === 'helsinki' && 'cars: pads'.includes(only)) {
+  const at = [['Vermo', -5706, 4766, 1], ['Malmi', 5672, 740, 1], ['the street by Vermo', -5612, 4700, 0], ['the kart track', 60, -8290, 1], ['Mannerheimintie', -580, 9598, 0]];
+  const r = await p.evaluate((at) => at.map(([, x, z]) => { const w = __game.world, d = (v) => Math.round((v || 0) * 180 / Math.PI); w.lockZone(x, z); return [w.oppLock, w.oppLockRwd, w.oppLockHot, w.oppRate].map(d); }), at);
+  for (let i = 0; i < at.length; i++) say(String(r[i]) === (at[i][3] ? '60,70,85,70' : '50,50,50,0'), `cars: pads, the wheels' lock at ${at[i][0]} ${r[i]}`);
 }
 say(!errors.length, `no errors ${errors.slice(0, 2)}`);
 await b.close();

@@ -6,6 +6,7 @@ import json
 import os
 
 import numpy as np
+import shapely
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')
@@ -103,6 +104,24 @@ elif CITY == 'helsinki':
     HAND = []
     KEEP = [(-450.0, -8800.0, 550.0, -8000.0)]                     # what its own thread sets down: the kart track (x, z from and to)
     MIX = None                                                     # (tools/hel/looks.py: both cities' registers say what a house is)
+elif CITY == 'riga':
+    E0, N0, H0 = 506000.0, 312000.0, 0.0                           # (EPSG:3059 and LAS-2000.5 there: tools/riga)
+    DATA = os.environ.get('RIGA_OUT') or os.path.join(PUBLIC, 'riga')      # (a trial map elsewhere: tools/riga/common.py)
+    OUT = os.path.join(DATA, 'town')
+    LAPS = ['bikernieki.json']
+    SQUARES = squares_of(DATA, (-17, 23), (-12, 12))
+    SHEETS, YEAR = [], 2017                                        # (its kerbs and pavements: tools/riga/pave.py)
+    KERBS = None
+    KERB_FILE = None
+    LOOKS = os.path.join(HERE, '..', 'riga', 'looks.txt')
+    KINDS, FIRST = [], []
+    PAINTED, LAID = None, []
+    SEEN = os.path.join(HERE, '..', 'riga', 'seen.json')
+    LAP_HOUSES = True
+    OLD = (450.0, 460.0, 520.0)                                    # the Old Town inside its boulevards
+    HAND = []
+    KEEP = []                                                      # (the race track's grounds are a line of their own: kept)
+    MIX = None                                                     # (tools/riga/looks.py: the land register says what a house is)
 elif TOWN:
     # (E0, N0, H0: the city's own less what the town was moved by; the laser flight's sheets there, and its year)
     E0, N0, H0, SHEETS, YEAR = dict(
@@ -140,9 +159,14 @@ else:
     LAPS = ['track.json', 'raadi.json', 'dragpath.json', 'ermland.json']      # (Toomemagi, Majoraadi, the drag strip, where the ERM's jump lands)
     FIRST = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]      # the centre, Karlova and the lap, made first
     SQUARES = FIRST + [k for k in squares_of(DATA, (-11, 13), (-20, 25)) if k not in FIRST]              # and since the same evening the whole map ("feel free to tackle all the rest of the city too")
-    SHEETS = [f'{n}6{e}' for n, es in {466: '52 58 59', 467: '52 53 58 59', 468: '52 57 58 59', 469: '57 58 59', 470: '55 56 57 58 59 60 62 63', 471: '52 54 55 56 57 58 59 60 61 62 63', 472: '55 56 57 58 59 60 61 62 63', 473: '56 57 58 59 60 61 62 63', 474: '56 57 58 59 60 61 62', 475: '56 57 58 59 60', 476: '56 58 59 60', 477: '54 57 58 59 60', 478: '57 60 61', 479: '60 61 62'}.items() for e in es.split()]        # (every sheet with 2 km of streets on it, 21 GB)
-    YEAR = 2024
-    KERBS = (-7000.0, -3500.0, 8000.0, 12000.0)
+    SHEETS = [f'{n}6{e}' for n, es in {465: '59', 466: '51 52 53 54 55 56 57 58 59 60', 467: '51 52 53 54 56 57 58 59 60', 468: '52 53 54 55 56 57 58 59 60', 469: '51 52 53 54 55 56 57 58 59 62 63',
+                                       470: '52 54 55 56 57 58 59 60 61 62 63 64', 471: '52 53 54 55 56 57 58 59 60 61 62 63 64', 472: '53 54 55 56 57 58 59 60 61 62 63 64',
+                                       473: '53 54 55 56 57 58 59 60 61 62 63', 474: '53 54 55 56 57 58 59 60 61 62 63', 475: '54 56 57 58 59 60', 476: '55 56 57 58 59 60', 477: '54 55 57 58 59 60 61',
+                                       478: '57 58 59 60 61', 479: '56 57 59 60 61 62 63', 480: '56 61 62 64 65', 481: '56 59', 482: '55 59 64', 483: '51 53 54 55 56', 484: '52 53 57 59', 485: '56',
+                                       486: '54 55 56 57', 487: '55 56'}.items() for e in es.split()]        # (every sheet with 8 houses or 2 km of streets on it, 42 GB)
+    YEAR = 2024                                                    # (from sheet 480 on, Vahi's fields to Äksi, the flight is of 2022: flown)
+    KERBS = (-8200.0, -13500.0, 9200.0, 12800.0)                   # the whole map, the villages round the city too (24 Dec 2026)
+    GREEN = (-7840.0, -13600.0, 8160.0, 12640.0)                   # the land whose kinds are told apart: all the map's own squares (tools/prn/greens_zones.py)
     KERB_FILE = os.path.join(HERE, 'kerbs.npz')
     LOOKS = os.path.join(HERE, 'looks.txt')
     KINDS = [os.path.join(HERE, 'looks-city.txt')]                 # the same for the rest of the town: kinds read by eye, colours sampled (kinds.py)
@@ -154,7 +178,7 @@ else:
     OLD = (1590.0, 2790.0, 430.0)                                  # the old town (the town hall square's middle), its pavements slabs where nothing says
 
 # what a city knows of its new houses (README, "New houses"): ages.json.gz, plans.txt, slant.json.gz. A file that is not there is not asked
-OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln', helsinki='hel').get(CITY, CITY)) if CITY != 'tartu' else HERE
+OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln', helsinki='hel', riga='riga').get(CITY, CITY)) if CITY != 'tartu' else HERE
 # the slanted photographs (slant/straight.py): which years' flights, how much a lower flight counts (points a metre: 7 cm a pixel from
 # 900 m, 19 from 2500), one before the leaves, from which year on it counts as new, and whether to look 300 m round a cell for them
 # (Rapla: low flights in the Aprils of 2021 and 2022, its centre on those of 2019 alone; the towns by the road the same)
@@ -163,6 +187,13 @@ FLIGHTS, LOW, BARE, NEW, WIDE = (('2019', '2020', '2021', '2022', '2023', '2024'
 # what sources.py takes of the country: the squares and a street more round them, W, S, E, N
 _x, _z = TOWNS[CITY][1:] if TOWN else ([k[0] for k in SQUARES], [k[1] for k in SQUARES])
 BOX = (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
+
+
+def kept(x, z):
+    """Is a place another thread's own, whose houses it sets down by itself? (Helsinki: KEEP; Riga: the grounds of the Bikernieki track)"""
+    if CITY == 'riga':
+        return shapely.contains_xy(shapely.Polygon(json.load(open(os.path.join(OWN, 'track.json')))), x, z)
+    return any(a <= x <= c and b <= z <= d for a, b, c, d in globals().get('KEEP', []))
 
 
 def etak():

@@ -171,11 +171,12 @@ export function leafyPlants(group, shadows = true) {
     bush(x, y + height * 0.28, z, r * 1.6, height * 0.6, c * 1.3 + 2, t);
     bush(x, y + height * 0.58, z, r * 0.9, height * 0.46, c * 1.3 + 4, t);
   };
-  function finish() {
+  // own: the tints stay as they are where a place's paint goes pastel (src/world/pastel.js)
+  function finish(own = false) {
     if (!proto || !list.length) return null;
     const all = copies(list.length);          // (each in 16 bytes: src/world/packcopies.js)
     for (const b of list) all.put(b[0], b[1], b[2], b[6], b[3], b[4], b[7][0], b[7][1], b[7][2], 0, 0, b[5]);
-    const im = all.mesh(proto.geometry, proto.material, { shadows });
+    const im = all.mesh(proto.geometry, proto.material, { shadows, own });
     im.receiveShadow = true;
     // (drawn only when some of them can be in the picture, since 22 Nov 2026: each place's bushes and hedges
     // were drawn in every frame, and again for the shadows, wherever the camera looked. Four places' worth on
@@ -192,6 +193,7 @@ export const KIT = {
   thuja: [0x3f7d55, 0x4a8a5c, 0x376f4e], shrub: [0x5fa565, 0x76b86c, 0x4f9560], bloom: 0xeef3e6,
 };
 
+const FACE_UP = [0, 1, 2, 2, 1, 3], FACE_OVER = [0, 2, 1, 1, 2, 3];       // (a cell's two triangles, by which way its frame runs)
 export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6, asphalt: ASPHALT = 0xaba7ba, offRoads = false } = {}) {
   const p = new Parts(), leafy = leafyPlants(group, shadows);
   const KINDS = {       // ground covers: height above the terrain, texture tile (m), draw order
@@ -288,25 +290,32 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       }
       if (!R.length) R = null;
     }
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const { lift, tile } = KINDS[kind], { pos, uv } = G;
+    // (a corner belongs to four cells: its place and the ground's height there are worked out once, this row's and the next one's
+    // kept. Each cell asked the ground six times, by the lap's kerbs a search along the lap each: a street's covers were 35 ms in
+    // one go on an old laptop, 24 Dec 2026)
+    let here = new Array(m + 1).fill(null), next = new Array(m + 1).fill(null);
+    const corner = (row, t, j) => { let c = row[j]; if (c === null) { const q = F.at(t, L(t, j)); c = row[j] = [q[0], q[1], NaN]; } return c; };
+    for (let i = 0; i < n; i++) {
       const ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n, tm = (ta + tb) / 2;
-      const c = F.at(tm, (L(tm, j) + L(tm, j + 1)) / 2);
-      if (!force && world.sdfAt(c[0], c[1]) < 0.15) continue;
-      const q = [F.at(ta, L(ta, j)), F.at(ta, L(ta, j + 1)), F.at(tb, L(tb, j)), F.at(tb, L(tb, j + 1))];
-      if (R) {
-        // a cell wholly on a road is left out; one across a road's edge has its corners on the road moved out to
-        // the edge, so that the grass ends along the road and not in 1 m steps
-        const o = q.map((p) => offRoad(R, p[0], p[1]));
-        const moved = o.filter((p, k) => !p || p[0] !== q[k][0] || p[1] !== q[k][1]).length;
-        if (moved === 4 || o.includes(null) || (moved === 0 && onRoad(R, c[0], c[1]))) continue;
-        for (let k = 0; k < 4; k++) q[k] = o[k];
+      for (let j = 0; j < m; j++) {
+        const c = F.at(tm, (L(tm, j) + L(tm, j + 1)) / 2);
+        if (!force && world.sdfAt(c[0], c[1]) < 0.15) continue;
+        const q = [corner(here, ta, j), corner(here, ta, j + 1), corner(next, tb, j), corner(next, tb, j + 1)];
+        if (R) {
+          // a cell wholly on a road is left out; one across a road's edge has its corners on the road moved out to
+          // the edge, so that the grass ends along the road and not in 1 m steps
+          const o = q.map((p) => offRoad(R, p[0], p[1]));
+          const same = (p, k) => p[0] === q[k][0] && p[1] === q[k][1], moved = o.filter((p, k) => !p || !same(p, k)).length;
+          if (moved === 4 || o.includes(null) || (moved === 0 && onRoad(R, c[0], c[1]))) continue;
+          for (let k = 0; k < 4; k++) if (!same(o[k], k)) q[k] = [o[k][0], o[k][1], NaN];
+        }
+        for (let k = 0; k < 4; k++) if (q[k][2] !== q[k][2]) q[k][2] = h(q[k][0], q[k][1]);
+        // wound so that the top is the front face, whichever way the frame runs
+        const up = (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) > 0;
+        for (let e = 0; e < 6; e++) { const p = q[(up ? FACE_UP : FACE_OVER)[e]]; pos.push(p[0], p[2] + lift, p[1]); uv.push(p[0] / tile, p[1] / tile); }
       }
-      // wound so that the top is the front face, whichever way the frame runs
-      const up = (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) > 0;
-      for (const k of up ? [0, 1, 2, 2, 1, 3] : [0, 2, 1, 1, 2, 3]) {
-        G.pos.push(q[k][0], h(q[k][0], q[k][1]) + KINDS[kind].lift, q[k][1]);
-        G.uv.push(q[k][0] / KINDS[kind].tile, q[k][1] / KINDS[kind].tile);
-      }
+      [here, next] = [next, here.fill(null)];
     }
   }
 

@@ -1,0 +1,13 @@
+[
+["the Town Hall's front stops it", 492, 440, 470, 425, {"stop": 22.5}],
+["Roland's stone stops it", 485.8, 477, 485.8, 445, {"stop": 22}],
+["over the square past Roland", 470, 447.6, 506, 445.6, {"over": 1}],
+["up the museum's steps to its terrace", 443.4, 523.5, 460.6, 511.4, {"y": 6.2}],
+["through under the copper box", 440.6, 514.2, 477.0, 488.6, {"over": 1}],
+["the museum's stone block stops it", 438.9, 506.6, 462.6, 489.9, {"stop": 22}],
+["the museum's foyer stops it", 453.0, 530.2, 478.4, 512.3, {"stop": 24}],
+["the white house's bed stops it", 473.2, 546.6, 491.2, 533.9, {"stop": 16}],
+["the Riflemen stop it", 434, 549, 434, 518, {"stop": 17}],
+["a white tree box stops it", 446, 470, 460, 481.7, {"stop": 14}],
+["the memorial's wall stops it", 466, 536, 478, 556, {"stop": 16}]
+]

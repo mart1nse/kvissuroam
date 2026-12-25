@@ -227,6 +227,11 @@ void main() {
   gl_FragColor = vec4(sqrt(clamp(more * 0.25, 0.0, 1.0)) + (fract(j + 0.5) - 0.5) / 255.0, 1.0);
 }
 `;
+// (the same pass with the sun's rays through the crowns in it, `rays` of createLook: src/rays/light.js, Finland's cities and Riga. They are written
+// in the newer GLSL, which reads a picture at a size it is told, so the pass is turned into it whole)
+const NEWER = (text) => text.replace(/\btexture2D\b/g, 'texture').replace(/\bgl_FragColor\b/g, 'outLight');
+const lightWith = (rays) => NEWER(LIGHT.replace('precision highp float;', 'precision highp float;\nout vec4 outLight;').replace('varying vec2', 'in vec2').replace('void main() {', `${rays.decl}\nvoid main() {`)
+  .replace("  // (and the eight bits'", "  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n  // (and the eight bits'").replace('/ 255.0, 1.0);', '/ 255.0, rayFar);'));
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -239,6 +244,9 @@ uniform float uDof, uFocus, uLenstype, uBtone, uBgrain, uBgsize; // the lens blu
 uniform float uDahead, uDside; // the lens blur less in an arc ahead of the car, more out to its sides and behind (see kBlur)
 uniform sampler2D tLight;  // the light added, at a quarter of the size (LIGHT_SMALL; see LIGHT)
 uniform vec2 uLightPx;     // one pixel of it
+#ifdef SUN_RAYS
+uniform vec4 uRayK;
+#endif
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
@@ -467,7 +475,11 @@ void main() {
   // (worked out at a quarter of the size: LIGHT)
   // (four reads half a pixel of it apart: together they take each of the four beginnings of its reads alike, wherever
   // between its pixels this one stands, so nothing of that pattern is left)
+#ifdef SUN_RAYS
+  if (uShaft + uLens + uMist + uRayK.x > 0.0) {
+#else
   if (uShaft + uLens + uMist > 0.0) {
+#endif
     vec2 o = uLightPx * 0.5;
     vec3 lq = 0.25 * (texture2D(tLight, vUv + o).rgb + texture2D(tLight, vUv - o).rgb + texture2D(tLight, vUv + vec2(o.x, -o.y)).rgb + texture2D(tLight, vUv + vec2(-o.x, o.y)).rgb);
     more = 4.0 * lq * lq;
@@ -609,9 +621,9 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
-export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null } = {}) {
+export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
-  let up = 1, shrink = 1, scale = 1;
+  let up = 1, shrink = 1, scale = 1, crispUp = 0;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
   // a decal) leaves the frame's alpha as the surface behind it wrote it, so the wood behind a lamp's ray blurs as the
   // wood beside it (he, 16 Dec 2026: "if light is falling, then it blocks the blur of the background"). Blending is
@@ -647,6 +659,13 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
   const lightM = LIGHT_PASS ? mat(LIGHT, { tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}) }, sunTint ? { SUN_TINT: '' } : {}) : null;
+  let keepM = null, lightK = null, lightAt = 0;      // (that light kept over the frames: `kept` of src/rays/light.js)
+  if (lightM && rays) {
+    const newer = { glslVersion: THREE.GLSL3, vertexShader: VERT.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out') };
+    Object.assign(lightM, { ...newer, fragmentShader: lightWith(rays) });
+    Object.assign(lightM.uniforms, rays.uniforms);
+    if (rays.kept) { keepM = mat(rays.kept.frag, rays.kept.uniforms); Object.assign(keepM, newer); }
+  }
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, tLight: { value: null }, uLightPx: v2(), uPx: v2(),
@@ -655,7 +674,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}),
-  }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}) });
+  }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}), ...(rays ? { SUN_RAYS: '' } : {}) });
+  if (rays) fin.uniforms.uRayK = rays.uniforms.uRayK;
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
   // (its depths are of no use once the frame is drawn: not kept, see `spent` below)
@@ -668,9 +688,13 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   // 2026: "whoopsie, black screen". The test machine draws in software and has no edge smoothing: ?aatest gives it some.)
   frame.texture.internalFormat = 'RGBA8';
   // (built up over several frames, src/temporal.js: the frame's depths are kept, in a picture, to say where each point stood)
-  if (temporal) { frame.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); frame.resolveDepthBuffer = true; }
+  // (and the sun's rays stop at what stands there)
+  if (temporal || rays) { frame.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); frame.resolveDepthBuffer = true; }
   const small = (n) => Array.from({ length: n }, () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const dn = small(3), upT = small(2), soft = small(2), lightT = small(1)[0];   // (soft: the lens blur's quarter and eighth)          // a quarter, an eighth, a sixteenth; and the way back to a quarter
+  // (the kept light: two pictures taken in turn, in half floats where the card can draw into them, for a tenth of a frame is under a step of eight bits)
+  const half = !!keepM && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
+  if (keepM) lightK = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: half ? THREE.HalfFloatType : THREE.UnsignedByteType }));
   // (the lens's one pixel, written from the one into the other in turn)
   const lensT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
   let lensAt = 0, lensWhen = 0, lensOn = true;
@@ -692,6 +716,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     upT.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
     soft.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
     lightT.setSize(dn[0].width, dn[0].height);
+    if (lightK) { for (const k of lightK) k.setSize(dn[0].width, dn[0].height); rays.kept.cut(); }
   }
   function pass(m, target) {
     mesh.material = m;
@@ -704,7 +729,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   const gl = renderer.getContext(), DEPTH = [gl.DEPTH_ATTACHMENT];
   // (the clouds' pass, src/cloudvol.js, given by the page with `clouds`: drawn before the scene, which has its sheet)
   let clouds = null;
-  const spent = () => { if (!samples && !temporal && gl.invalidateFramebuffer) try { gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH); } catch { /* the depths are kept: no harm */ } };
+  const spent = () => { if (!samples && !temporal && !rays && gl.invalidateFramebuffer) try { gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH); } catch { /* the depths are kept: no harm */ } };
   let on = true, glow = true, t = 0, aa = FXAA;
   const api = {
     get on() { return on; }, set on(v) { on = !!v; },
@@ -716,6 +741,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // middle and half sizes, all across the frame from 0 to 1 (y up); len how fast, 0 to about 2 (1: 100 km/h);
     // aspect the screen's width over its height. Their strength is the look's `blur`, and they follow the glow's rungs.
     get flowing() { return fin.uniforms.uFlow.value.z; },
+    get rays() { return rays ? rays.uniforms.uRayK.value.x : 0; },      // (how strong the sun's rays through the crowns are in the light pass now; 0: none)
     flow(ex, ey, len, aspect, kx, ky, kw, kh) {
       fin.uniforms.uFlow.value.set(ex, ey, glow ? len * (look.blur || 0) * 0.034 : 0, aspect);
       // (the sides' extra: none to some 50 km/h, 1.9 times at 100 and 2.4 from about 130)
@@ -736,6 +762,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // the picture built up over several frames (null: not on this page), and it off and on again to compare
     temporal, get taa() { return !!temporal?.on; }, set taa(v) { if (temporal) temporal.on = v; },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
+    // more of the built-up picture's sharpening where the canvas itself is smaller than the screen and the browser stretches it (a computer's
+    // low rungs, `canvasDpr` in src/main.js): the four reads it takes are paid for already
+    get crispUp() { return crispUp; }, set crispUp(v) { crispUp = v > 0 ? Math.min(2, v) : 0; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's
     // picture and the glow's are made anew at the next frame, so this changes seldom.
@@ -746,6 +775,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // how much the frame is stretched to the screen now (1: not)
     get stretched() { return up * shrink / scale; },
     frame,
+    // the light added (tests): as this frame has it, and as it is kept (null: not on this page)
+    light: { now: lightT, get kept() { return keepM ? lightK[lightAt] : null; } },
     // The clouds' pass (src/cloudvol.js), given once
     get clouds() { return clouds; },
     set clouds(c) { if (!clouds && c) clouds = c; },
@@ -830,19 +861,23 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = done; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture;
         if (built) fin.uniforms.uPx.value.set(1 / buf.x, 1 / buf.y); else fin.uniforms.uPx.value.set(1 / w, 1 / h);
-        fin.uniforms.uAA.value = aa && !built ? 1 : 0; fin.uniforms.uCrisp.value = built ? look.crisp ?? 0.35 : 0;
+        fin.uniforms.uAA.value = aa && !built ? 1 : 0; fin.uniforms.uCrisp.value = built ? (look.crisp ?? 0.35) + crispUp : 0;
         fin.uniforms.uAir.value = built && glow ? temporal.air : 0; fin.uniforms.tCorner.value = built && temporal.air > 0 ? temporal.corner.texture : null;
         fin.uniforms.uGlow.value = passes ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
         // (the light added, worked out small: only while there is some to add)
-        if (lightM && glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) {
+        // (the rays through the crowns on every level: they read nothing of the glow's)
+        if (rays) rays.uniforms.tDepth.value = frame.depthTexture;
+        if (lightM && ((glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) || rays?.uniforms.uRayK.value.x > 0)) {
           const L = lightM.uniforms, F = fin.uniforms;
           L.tGlow.value = from.texture; L.tBright.value = dn[1].texture; L.tLens.value = lensT[lensAt].texture;
           L.uFlow.value.copy(F.uFlow.value); L.uKeep.value.copy(F.uKeep.value); L.uSun.value.copy(F.uSun.value);
           L.uShaft.value = F.uShaft.value; L.uLens.value = F.uLens.value; L.uMist.value = F.uMist.value;
+          if (keepM) rays.kept.next(camera, built, !half);
           pass(lightM, lightT);
-        }
-        fin.uniforms.tLight.value = lightT.texture; fin.uniforms.uLightPx.value.set(1 / lightT.width, 1 / lightT.height);
+          if (keepM) { const K = keepM.uniforms; K.tRaw.value = lightT.texture; K.tWas.value = lightK[lightAt].texture; lightAt = 1 - lightAt; pass(keepM, lightK[lightAt]); }
+        } else if (keepM) rays.kept.cut();
+        fin.uniforms.tLight.value = (keepM ? lightK[lightAt] : lightT).texture; fin.uniforms.uLightPx.value.set(1 / lightT.width, 1 / lightT.height);
         fin.uniforms.uSharp.value = !built && up * shrink / scale > 1.001 ? Math.max(0.001, look.sharp ?? 0.5) : 0;
         fin.uniforms.uTime.value = (t = (t + 0.618) % 64);
         pass(fin, was);

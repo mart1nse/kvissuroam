@@ -355,8 +355,20 @@ export function ahvenistoSpots({ lap }) {
   const list = lap ? [{ id: 'ahvenisto', name: 'Ahvenisto', sub: 'Hämeenlinna · on the main straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : [];
   // the town (plain since 21 Dec 2026): the market square before the town hall (Raatihuoneenkatu 15), the railway
   // station's forecourt
-  list.push({ id: 'hmltori', name: 'Kauppatori', sub: 'Hämeenlinna · the town hall', x: 2554, z: 911, to: [2565, 940] },
-    { id: 'hmlasema', name: 'Rautatieasema', sub: 'Hämeenlinna · the railway station', x: 3248, z: 312, to: [3278, 284] });
+  // and where the town's car people meet (tools/hel/blender/cars_*.py; Martin, 24 Dec 2026)
+  list.push(
+    { id: 'hmltori', name: 'Kauppatori', sub: 'The truck weekend\'s evening on the square', x: 2530.5, z: 890.7, to: [2560.9, 880.7] },
+    { id: 'hmlasema', name: 'Rautatieasema', sub: 'Hämeenlinna · the railway station', x: 3248, z: 312, to: [3278, 284] },
+    { id: 'hmllinna', name: 'Häme Castle', sub: 'The drift cars\' parade before the races', x: 2346, z: 244.5, to: [2325, 230] },
+    { id: 'kantola', name: 'Kantola', sub: 'Drive-in and swap meet by the lake', x: 3827, z: 2149, to: [3813, 2112] },
+    { id: 'areena', name: 'Pulleri halls', sub: 'Old cars, a dance floor and a jukebox', x: 747.8, z: -164, to: [774.6, -179.7] },
+    { id: 'tiirio', name: 'Tiiriö', sub: 'Thursday evening by the motorway', x: 28.8, z: -1191.1, to: [5, -1158] },
+    { id: 'vanaja', name: 'Vanaja works', sub: 'Where the lorries were built', x: 5476, z: 2813.5, to: [5530, 2822] },
+    { id: 'driftcamp', name: 'Drift camp', sub: 'Where the drivers sleep, or try to', x: 3890, z: 2082, to: [3910.1, 2114.3] },
+    { id: 'pulleri', name: 'Pulleri Viritys', sub: 'The tuner show by the halls', x: 791.5, z: -163.8, to: [839.8, -188] },
+    { id: 'rinksa', name: 'Rinksa 1992', sub: 'The gravel lot between two rounds of town', x: 2040.6, z: 1040, to: [2080.2, 1025.6] },
+    { id: 'tolkki', name: 'Night garage', sub: 'Bays by the half hour, all night long', x: -459.8, z: -1495.4, to: [-459.6, -1520] },
+  );
   return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
 }
 

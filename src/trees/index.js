@@ -117,21 +117,21 @@ function openOf(type, x, z) {
 export function createNewTrees(renderer, { lod = 90 } = {}) {
   if (!got) return null;
   const shared = { uTime: { value: 0 }, uLod: { value: lod } }, species = {}, young = {}, quad = viewsGeometry();
-  const views = viewMaker(renderer, far), shades = shadeMaker(renderer, phone ? 128 : 256);
+  const maker = viewMaker(renderer, far, Object.keys(got).length), shades = shadeMaker(renderer, phone ? 128 : 256);
   const throwing = [];
   for (const id in got) {
     const k = kindBy(id), g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size };
-    const v = views.make(g.geo, pics, g.big, half, k.file, k.edge), shade = shades.make(g.geo, pics, g.big, half, g.C / g.H, k.file, null, g.H, k.fleck);
+    const layer = maker.make(k, g.geo, pics, g.big, half), shade = shades.make(g.geo, pics, g.big, half, g.C / g.H, k.file, null, g.H, k.fleck);
     throwing.push([id, shade, half]);
     species[id] = {
-      imp: { geo: quad, mat: viewsMaterial(k, v, shared) }, near: g.geo, stem: g.stem,
+      layer, near: g.geo, stem: g.stem,
       nearMat: skin(k, pics, shared, { ...o, lod: 1, wood: g.wood }), soloMat: skin(k, pics, shared, { ...o, lod: 0 }), soloDepth: skinDepth(g.a.value, g.big),
-      far: shadeGeometry(half), farMat: new THREE.MeshBasicMaterial({ map: shade.texture, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(shade.texture), sides: SIDES, views: v,
+      far: shadeGeometry(half), farMat: new THREE.MeshBasicMaterial({ map: shade.texture, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(shade.texture), sides: SIDES,
     };
     // (the lists the card has: a phone's page lets its own copies go)
     cardOnlyAttrs(g.geo, ['normal', 'uv', 'la', 'lb']); if (g.geo.index) g.geo.index.onUpload(function () { if (phone) letGo.call(this); });
   }
-  views.dispose(); shades.dispose();
+  const views = maker.done(); shades.dispose();
   let sunWas = SUN.value.clone(), lumpGeo = null, bushGeo = null;
   const low = (id) => {
     const sp = species[id]; if (!sp) return null;
@@ -139,10 +139,11 @@ export function createNewTrees(renderer, { lod = 90 } = {}) {
     return sp.bushMat;
   };
   return {
-    species, imp: true, vary: kindOf, leafy: phone ? 45 : 72,      // (how far the near form goes at most: its far one is a sharper picture than the painted trees' was)
+    species, views, imp: true, vary: kindOf, oneFar: { geometry: quad, material: viewsMaterial(views, shared) },      // (a map square's far trees, all kinds in one piece)
+     leafy: phone ? 45 : 72,      // (how far the near form goes at most: its far one is a sharper picture than the painted trees' was)
     bush: () => { const m = new THREE.Mesh((bushGeo ||= bushGeometry()), low(8)); m.customDepthMaterial = m.material.userData.depth; return m; }, lump: () => ({ geometry: (lumpGeo ||= lumpGeometry()), material: low(0) }),
     // a young tree in a wood: its kind's far views at every distance (two triangles)
-    sapling: (id) => species[id] && { geometry: quad, material: (young[id] ||= viewsMaterial(kindBy(id), species[id].views, shared, { lod: 0 })) },
+    sapling: (id) => species[id] && { geometry: quad, material: (young[id] ||= viewsMaterial(views, shared, species[id].layer)) },
     update(t) {
       shared.uTime.value = t;
       if (!sunFrom) return;

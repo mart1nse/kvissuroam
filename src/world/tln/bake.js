@@ -16,9 +16,12 @@ import { grainy } from '../grain.js';
 import { TILES, askTiles, tileToSend, tiled, tilesReady } from '../tiles.js';
 import { grassTex } from '../streetkit.js';
 import { cardOnlyAttrs } from '../cardonly.js';
+import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
-import { DATA } from '../../city.js';
+import { DATA, RIGA } from '../../city.js';
+import { fogBlack } from '../../fogblack.js';
+import { multiplyMaterial } from './multiply.js';
 
 const asked = new Map();
 export function askBake(name) {
@@ -35,6 +38,10 @@ export function askBake(name) {
   }).then((b) => { got.buf = b; }, (e) => { got.buf = null; console.warn(`${name}: its models could not be loaded (${e.message})`); });
   return got;
 }
+
+// a file asked for ahead that nobody has taken by now (the car turned away before the place): let go, asked for again when it is wanted
+// (true: gone; false: still on its way)
+export function dropBake(name) { if (asked.has(name) && asked.get(name).buf === undefined) return false; asked.delete(name); return true; }
 
 // (how long a place waits for its file, in ms: a slow line or a page busy with its start took over the 15 s this was, and the
 // place then stood without its stones' pictures, or not at all. A file that cannot be had says so at once.)
@@ -58,7 +65,7 @@ export function* bakedModels(name) {
   asked.delete(name);
   const buf = got.buf, n0 = new DataView(buf).getUint32(0, true), out = {};
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
-  const kinds = [...new Set(head.map((q) => q.part))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
+  const kinds = [...new Set(head.map((q) => (q.part.startsWith('curtain ') ? 'panes' : q.part)))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
   askTiles(kinds);
   while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
   for (const k of kinds) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
@@ -71,6 +78,8 @@ export function* bakedModels(name) {
     geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(take(Uint8Array, q.n * 4), 4), 3, 0, true));
     geo.setAttribute('uv', new THREE.Float16BufferAttribute(take(Uint16Array, q.n * 2), 2));
     geo.setIndex(new THREE.BufferAttribute(take(q.n < 65536 ? Uint16Array : Uint32Array, q.t * 3), 1));
+    // (a tyre mark's colour is what it turns the ground's by, and each of its corners says it is one: multiply.js)
+    if (q.part === 'skid') { geo.setAttribute('f', geo.getAttribute('color')); geo.setAttribute('k', new THREE.BufferAttribute(new Float32Array(q.n).fill(2), 1)); }
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...q.at), q.r);
     (out[q.model] ||= []).push({ part: q.part, geo });
     if (jobs.late()) yield;
@@ -105,16 +114,21 @@ export function bakeMat(part, kind = '') {
   else if (part === 'line') m = thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   else if (part === 'mesh' || part === 'twine') m = woven(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), part);
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  // (light lying on the ground and round a neon sign: added, its corners' colours going to nothing at its edge; tyre marks: the ground under them darker)
+  else if (part === 'glow') m = fogBlack(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  else if (part === 'skid') m = multiplyMaterial();
   // (a glass tower's wall: windows with rooms behind them, a picture in its own colours, all of it mirroring)
   else if (part === 'panes') { m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part); m.userData.glassWin = true; }
+  // (coated glass that mirrors the sky and the street, src/world/curtain.js: 'curtain novira', the rooms' picture behind it)
+  else if (part.startsWith('curtain ')) m = curtain(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'panes'), part.slice(8));
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
-  else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
+  else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), RIGA && part === 'plaster' ? 'render' : part);      // (Riga's plaster clean: src/world/tartu/houses.js, RIGA_CLEAN)
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);
   return m;
 }
 
-const NO_SHADOW = new Set(['glass', 'net', 'lamp', 'line', 'mesh', 'twine']);
+const NO_SHADOW = new Set(['glass', 'net', 'lamp', 'line', 'mesh', 'twine', 'glow', 'skid']);
 // a sheet of wires, its uv in metres (the garden fences' own way: partkit.js WEAVE): panels of upright wires every 5 cm and a level one every
 // 20 ('mesh'), or a net of 10 cm squares ('twine'); each wire a pixel wide at least and as much fainter, the sheet gone by 70 m
 const woven = (m, part) => {
@@ -129,7 +143,8 @@ const woven = (m, part) => {
 };
 
 const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
-  m.castShadow = shadows && !NO_SHADOW.has(part); m.receiveShadow = part !== 'lamp';
+  m.castShadow = shadows && !NO_SHADOW.has(part); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid';
+  if (part === 'skid') m.renderOrder = 2;
   if (within) m.userData.within = within;
   if (beyond) m.userData.beyond = beyond;
   m.userData.ahead = true;                                       // (its buffers go to the card before it is first drawn: warm.js)

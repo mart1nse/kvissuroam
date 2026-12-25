@@ -1,4 +1,4 @@
-// Pärnu's green in the preview, and Rapla's and Tallinn's (TOWN_GREEN; `?greens=0` without; Martin, 22 Dec 2026: "greenery aswell, make it rich. use
+// Pärnu's green, and Rapla's, Tallinn's and Tartu's (TOWN_GREEN; `?greens=0` without; Martin, 22 Dec 2026: "greenery aswell, make it rich. use
 // blender in all steps if possible"): what grows in the gardens of the wooden houses and along their walls, in the yards,
 // on the plots nobody mows, on the dunes, in the coastal meadow and on the river's banks, a vine up a wall here and there,
 // and the gardens' hedges where and as high as the laser flight has them (yards.js). Every plant is a cell of one picture made leaf by leaf in Blender
@@ -37,7 +37,7 @@ const PLANT = [
 const FRAYED = new Set([0, 1, 3, 4]);               // (grasses whose foot is frayed, tools/fin/blender/plants.py `footless`: set a little into the ground)
 const LUMPS = new Set([ROSE, HYDRANGEA, SHRUB, FINE, BUCKTHORN, CONIFER]);      // (the cells a bush is made of, round; the others are sheets)
 const SHEET = 0, BUSH = 1, WALL = 2;                 // (the three pieces)
-const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, WOOD = 7, PLOTS = 8, BANK = 9, GRAVES = 11, BUSHES = 12, BOG = 14, PIT = 15;      // (tools/prn/greens_zones.py, tools/tln/green.py; PIT: tools/tapa/cross/green.py)
+const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, WOOD = 7, PLOTS = 8, BANK = 9, GRAVES = 11, BUSHES = 12, BOG = 14, PIT = 15, KEPT = 16;      // (tools/prn/greens_zones.py, tools/tln/green.py; PIT: tools/tapa/cross/green.py; KEPT: a hand-made place's or a lap's own ground in Tartu, nothing grows there)
 const GC = 4;
 const N = 10;                                        // figures a plant: piece, cell, x, y, z, yaw, w, h, leaves' colour, flowers' colour
 const STEP = 7, CHUNK = 32;                          // m driven between two fillings; a chunk of open ground
@@ -199,6 +199,10 @@ function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
         else if (roll < 0.66) own(SHEET, MEADOW, 1.05 + 0.6 * near, FRESH, roll < 0.4 ? BUTTER : CHALK);
         else if (roll < 0.86) own(SHEET, LYME, 0.5 + 0.3 * near, STRAW);
         else if (roll < 0.9) own(SHEET, REEDS, 0.34 + 0.1 * near, FRESH);
+      } else if (TOWN.inland && q === BOG) {
+        // the Emajõgi's flood meadows: tall sedge in broad stands, reeds where it is wettest, low flowers between
+        if (near < 0.34 || !free(x, z, 0.6)) continue;
+        if (broad > 0.55 && roll < 0.6) one(roll < 0.06 ? BULRUSH : REEDS, x, z, 0.52 + 0.3 * near, 0.1); else if (roll < 0.4) one(LYME, x, z, 0.75 + 0.4 * near, -0.05); else if (roll < 0.66) one(roll < 0.44 ? GOLDENROD : MEADOW, x, z, 1.1, 0.08, roll < 0.55 ? WHITE : PINK);
       } else if (TOWN.cityMap && q === BOG) {
         if (near > 0.44 && roll < 0.55 && free(x, z, 0.6)) one(roll < 0.05 ? BULRUSH : MEADOW, x, z, roll < 0.05 ? 0.8 : 1.2, 0.16, WHITE);
       } else if (TOWN.cityMap && q === BUSHES) {
@@ -207,7 +211,7 @@ function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
         if (roll > 0.66 || !free(x, z, 0.9)) continue;
         const kind = hash(Math.floor(x / 21), Math.floor(z / 21), 4), s = 1.5 + 1.3 * broad + 0.7 * hash(z, x, 2);
         bush(kind < 0.62 ? SHRUB : kind < 0.8 ? FINE : ROSE, x, z, s * 1.2, kind < 0.62 ? s : s * 0.75, 0.16 * (broad - 0.5), kind < 0.8 ? 0 : roll < 0.4 ? PINK : WHITE);
-      } else if (TOWN.cityMap && q === WOOD) {
+      } else if ((TOWN.cityMap || TOWN.inland) && q === WOOD) {
         // under the trees: young bushes here and there, thin tufts between them
         if (roll < 0.05 && broad > 0.4) { if (free(x, z, 1)) { const s = 0.9 + 1.1 * hash(z, x, 2); bush(roll < 0.036 ? SHRUB : FINE, x, z, s * 1.15, s, 0.05); } } else if (near > 0.56 && roll < 0.3 && free(x, z, 0.5)) one(MEADOW, x, z, 0.95, 0.06, WHITE);
       } else if (q === GRAVES) {
@@ -257,7 +261,7 @@ function* bedPlants(world, b, phone, out) {
       } else if (style === 2) { const hot = band < 0.4 ? 0 : band < 0.7 ? 0.6 : -0.12; if (r > 0.965 && !edge) bush(CONIFER, x, z, 0.9, 1.5); else bush(FINE, x, z, 1.4, 0.6 + 0.3 * band + (big ? 0.25 : 0), 0, hot); }
       else if (style === 3) sheet(edge ? ASTER : BORDER, x, z, edge ? 0.8 : 1.05, edge ? WHITE : M[Math.floor((v + R) / 1.3) % 3]);
       else if (style === 4) { if (own > 0.56 && r < 0.5 && !edge) sheet(PLUME, x, z, 0.72, 0, 0.1); else if (r < 0.75) sheet(own > 0.34 ? ASTER : GOLDENROD, x, z, own > 0.34 ? 0.95 : 0.6, own > 0.34 ? M[1] : YELLOW); }
-      else if (edge) sheet(HOSTA, x, z, 0.8, WHITE); else bush(HYDRANGEA, x, z, 1.45, 1, own > 0.55 ? M[1] : M[0] === RED ? WHITE : M[0]);
+      else if (edge) sheet(HOSTA, x, z, 0.8, WHITE); else bush(HYDRANGEA, x, z, 1.45, 1, own > 0.55 ? (M[1] === ORANGE ? ROSY : M[1]) : M[0] === RED ? WHITE : M[0]);      // (none is orange)
     }
     if (jobs.late()) yield;
   }
@@ -268,7 +272,7 @@ const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm
 const GARDEN = new Set([KIND.timber, KIND.cottage, KIND.stonetimber, KIND.modernwood, KIND.modern, KIND.plaster]);
 function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
   const o = (row0 + D.h32[H.h * 3 + 2]) * 32, rec = rows[o + 3], seed = hash(H.x, H.z), modern = rec === KIND.funkis && H.r < 17, home = (GARDEN.has(rec) && H.r < 15) || modern, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element, X = s.x0 + MID, Z = s.z0 + MID;
-  if (!home && !flats && rec !== KIND.classic && rec !== KIND.redbrick && rec !== KIND.office) return;
+  if ((!home && !flats && rec !== KIND.classic && rec !== KIND.redbrick && rec !== KIND.office) || zoneAt(H.x, H.z) === KEPT) return;
   const y0 = D.h16[H.h * 4] * 0.01, M = MIXES[Math.floor(seed * 5.99)], style = Math.floor(hash(H.z, H.x, 1) * 8), f = (x, z) => M[Math.floor(hash(x, z, 3) * 2.99)];
   const grass = (x, z) => world.surfaceAt(x, z) === SURFACE.GRASS && world.kerbAt(x, z) === 0, clear = (x, z, r) => grass(x, z) && grass(x + r, z) && grass(x - r, z) && grass(x, z + r) && grass(x, z - r);
   const sheet = (cell, x, z, k, yaw, flo = 0, hot = 0) => { const P = PLANT[cell], v = k * (0.86 + 0.28 * hash(x, z, 6)); out.push(SHEET, cell, x, world.heightAt(x, z) - 0.03, z, yaw, P[0] * v, P[1] * v, leaf(P[3] * (0.86 + 0.28 * hash(x, z, 8)), hot), flo); };
@@ -292,7 +296,7 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
         let shut = false;
         for (let i = p0; i < pl && !shut; i++) { const q = i * 5, c = D.p8[i * 2] & 15; shut = c !== PLATE.panel && (c === PLATE.door || c === PLATE.garage || D.p16[q + 2] < 70) && u > D.p16[q] / 100 - 0.7 && u < D.p16[q + 1] / 100 + 0.7; }
         const x = ax + ux * u + nx * 0.62, z = az + uz * u + nz * 0.62;
-        if (shut || !grass(x, z) || !grass(x + nx * 0.6, z + nz * 0.6) || Math.abs(world.heightAt(x, z) - y0) > 1.6) continue;
+        if (shut || zoneAt(x, z) === KEPT || !grass(x, z) || !grass(x + nx * 0.6, z + nz * 0.6) || Math.abs(world.heightAt(x, z) - y0) > 1.6) continue;
         if (kind === 0) sheet(PLUME, x, z, 0.62, yaw + hash(x, z, 4) - 0.5);
         else if (kind === 1) bush(FINE, x, z, 0.85, 0.75, 0, seed > 0.7 ? 0.4 : 0);
         else if (kind === 2) { sheet(HOSTA, x, z, 0.95, yaw, WHITE); sheet(ASTER, x + ux * 0.5, z + uz * 0.5, 0.8, yaw, VIOLET); }
@@ -317,7 +321,7 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
     for (let u = 0.5 + gap * 0.3; u < L - 0.4; u += gap * (0.9 + 0.2 * hash(u, seed, 2))) {
       if (toDoor(u) < 1.25) continue;
       const off = 0.52 + 0.14 * hash(u, seed, 3), x = ax + ux * u + nx * off, z = az + uz * u + nz * off, r = hash(x, z, 4), fx = x + nx * 0.42, fz = z + nz * 0.42;
-      if (!grass(x, z) || !grass(fx + nx * 0.4, fz + nz * 0.4) || Math.abs(world.heightAt(x, z) - y0) > 1.6) continue;
+      if (zoneAt(x, z) === KEPT || !grass(x, z) || !grass(fx + nx * 0.4, fz + nz * 0.4) || Math.abs(world.heightAt(x, z) - y0) > 1.6) continue;
       if (kind === 1) { bush(HYDRANGEA, x, z, 1.15 + 0.3 * r, 0.9 + 0.35 * r, M[0] === RED ? WHITE : M[Math.floor(seed * 40) % 2]); continue; }
       if (kind === 2) { bush(ROSE, x, z, 1.0 + 0.3 * r, 0.85 + 0.4 * r, f(x, z)); if (r < 0.6) sheet(ASTER, fx + nx * 0.2, fz + nz * 0.2, 0.7, yaw, VIOLET); continue; }
       if (kind === 5) { sheet(HOSTA, x, z, 0.95 + 0.3 * r, yaw, LILAC); if (r < 0.4) sheet(HOSTA, fx, fz, 0.8, yaw + 1, WHITE); continue; }
@@ -597,7 +601,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       }
       if (state !== 2) return;
       uniforms.time.value = performance.now() / 1000;
-      if (filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900))) return;
+      if (filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900)) || TOWN.rests?.(car)) return;
       come = 0; lx = car.x; lz = car.z; filling = true;
       const x = car.x, z = car.z;
       jobs.add(function* () { yield* fill(x, z); }, `${TOWN.name} greens`);

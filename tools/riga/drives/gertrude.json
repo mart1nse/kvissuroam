@@ -1,0 +1,7 @@
+[
+["the tower's portal stops it", 1433.5, -678.8, 1397.8, -713.7, {"stop": 25}],
+["the side door's narrow steps stop it", 1375.5, -711.1, 1384.3, -702.5, {"stop": 9}],
+["the terrace wall behind the choir stops it", 1362.3, -749.0, 1390.9, -721.0, {"stop": 23}],
+["the nave's flank stops it", 1382.8, -681.3, 1406.6, -705.6, {"stop": 28}],
+["round the tower's foot", 1441.9, -704.6, 1408.4, -670.3, {"over": 1}]
+]

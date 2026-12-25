@@ -366,7 +366,7 @@ export function createIglupark(scene, world, { shadows = true } = {}) {
     if (pm) { pm.castShadow = shadows; pm.receiveShadow = true; pm.matrixAutoUpdate = false; group.add(pm); }
     const lm = bulbs.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     if (lm) { lm.matrixAutoUpdate = false; group.add(lm); }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   let built = false;

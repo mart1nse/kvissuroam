@@ -177,12 +177,10 @@ function* asphaltTex(base, seed, old) {
       }
     }
     yield 'frame';
-    // (the 26 000 grains go on in two sheets: drawn one by one they were most of the 0.17 s the car park took. No stop
-    // between a sheet's first grain and its `lay`: all sheets share one list of numbers)
-    grains(g, w, base, r, old, 13000 * k * k);
-    yield 'frame';
-    grains(g, w, base, r, old, 13000 * k * k);
-    yield;
+    // (the 26 000 grains go on in five sheets: drawn one by one they were most of the 0.17 s the car park took, and in two sheets
+    // the first was still 53 ms of an office laptop's frame. No stop between a sheet's first grain and its `lay`: all sheets share
+    // one list of numbers)
+    for (let i = 0; i < 5; i++) { grains(g, w, base, r, old, 5200 * k * k); yield i < 4 ? 'frame' : undefined; }
     if (old) {
       g.strokeStyle = 'rgba(52,48,60,0.5)'; g.lineWidth = Math.max(1, 1.3 * k);
       for (let i = 0; i < 7; i++) {
@@ -353,9 +351,13 @@ export function createKaluri(scene, world, { shadows = true } = {}) {
     layer('patch', yield* asphaltTex([138, 135, 149], 21, false), 5, 0.045, -3.5);
     yield;
     layer('cobble', cobbleTex(), 1.7, 0.05, -4);
+    if (jobs.late()) yield;
     layer('red', paverTex([216, 150, 136], 5), 1.6, 0.05, -4);
+    if (jobs.late()) yield;
     layer('paver', paverTex([206, 204, 216], 3), 1.6, 0.05, -4);
+    if (jobs.late()) yield;
     layer('grass', lawnTex(), 4, 0, -4.5);
+    if (jobs.late()) yield;
     layer('gravel', gravelTex(), 1.4, 0, -4.5);
     yield;
     const vert = (L, s, v, up) => { const [x, z] = F.at(s, v); L.pos.push(x, h(x, z) + L.lift + up, z); L.uv.push(s / L.tile, v / L.tile); };

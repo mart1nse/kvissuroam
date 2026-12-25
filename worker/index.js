@@ -50,6 +50,7 @@ import { audruCuts } from '../src/race/audrucuts.js';
 import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
 import { ahvLimits } from '../src/race/ahvlimits.js';
 import { thunderLimits } from '../src/race/thunderlimits.js';
+import { bikLimits } from '../src/race/biklimits.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
@@ -80,7 +81,7 @@ const DRIVE_NEAR = 10 * 60000;    // ms from a lap's end within which its logged
 // are not limited by the allowed floor"): a quicker honest lap would have been dropped without a word. What holds a
 // made-up fast lap off the board is not this but the rest: a lap among its car's ten best waits for its drive, which
 // must pass the lap gates, the car check, the server's clock and the live check.
-const LAP_MIN = { tartu: 90000, tallinn: 96000, parnu: 58800, rapla: 34800, hameenlinna: 60500, helsinki: 64000, riga: 60000 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s, Audru 45.2 s, Rapla's kart track 26.8 s from the shape alone (27.2 until its edges moved onto the white lines, 13 Dec)
+const LAP_MIN = { tartu: 90000, tallinn: 96000, parnu: 58800, rapla: 34800, hameenlinna: 60500, helsinki: 64000, riga: 61700 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s, Audru 45.2 s, Rapla's kart track 26.8 s from the shape alone (27.2 until its edges moved onto the white lines, 13 Dec)
 // a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap
 // itself; 30 s until 1 Dec 2026, when the velodrome's laps of 11 to 20 s came)
 const MARK_MIN = 5000;
@@ -2311,7 +2312,9 @@ export class Lobby extends DurableObject {
         // (the Ahvenisto circuit: the same, 0.3 m on a bend's inside and 1.5 m more on its outside: ahvlimits.js)
         : this.city === 'hameenlinna' && CARS[car] ? (this.raplaLimits ||= ahvLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4)
         // (and Helsinki's Thunder street circuit: thunderlimits.js)
-        : this.city === 'helsinki' && CARS[car] ? (this.raplaLimits ||= thunderLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4) : 0;
+        : this.city === 'helsinki' && CARS[car] ? (this.raplaLimits ||= thunderLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4)
+        // (and Riga's Biķernieki circuit: biklimits.js)
+        : this.city === 'riga' && CARS[car] ? (this.raplaLimits ||= bikLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4) : 0;
       if (!why && crashPen + cutPen > (lap.pen || 0)) { why = `cut: the drive has ${cutPen} s of corner cuts and ${drive.crashes || 0} crashes, its time ${lap.pen || 0} s of penalty`; told = 'cut'; }
       if (!why) {
         // the car itself: seconds of the drive over what this car can do (the list of refusals gets the figures,

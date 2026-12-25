@@ -262,7 +262,7 @@ export function createDragStrip({ world, scene, shadows = true, sound = null, ph
     }
     const parts = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (parts) { parts.castShadow = shadows; parts.receiveShadow = true; group.add(parts); }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
     yield 'frame';
     const atl = atlas();
     const bm = new THREE.MeshLambertMaterial({ map: atl, side: THREE.DoubleSide });

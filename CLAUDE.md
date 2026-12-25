@@ -23,6 +23,10 @@ line and again before the PR. The sections under it say why and how; this is wha
   frame is drawn it holds only the pieces the camera may be near (looked for again every 6 m), so nothing asks after the rest. Ahvenisto's
   2,079 plants, rails and litter pieces were asked twice a frame, in the town 2 km away too: a computer's work a frame 8.1 to 6.6 ms, a
   phone's in the town 6.5 to 4.0 (22 Dec 2026, Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city").
+  `nearby(group, true)` leaves out its pieces without a `within` too, where the haze's own rule could not draw them from here whichever way the
+  camera looks: the same picture to the pixel. For single pieces that lie still, no copies. A city's water and far ground go so since 25 Dec
+  2026 (`?nearby=1` without): 700 to 1,000 pieces, a third to half of all that three.js went over in a frame, 40 to 100 asked after now; the
+  scene drawn in 9 % less of the page's time in Tallinn, 7 in Helsinki, 4 in Tartu, 13 on a phone in Tallinn (`node tools/fewer-pieces-test.mjs`).
   The same night, for every city: a shape seen only now and then is made when it is about to be drawn (`userData.fill`, its bounds there from the
   start: the far ground's tiles, 10 MB of a phone's page in Hämeenlinna); an outline asked "inside?" every frame or step goes through
   `ringIndex(ring)` (`src/world/ringindex.js`, a lake's shore 17 to 0.4 microseconds); the map's area outlines are lists of numbers, not a
@@ -308,7 +312,7 @@ enough to make that happen at DRIVE.
   call (see `baeristreet.js`, `kaluri.js`). Set the flag before `jobs.add` in every case: a place that
   sets it inside its build is queued again each frame until the job starts and then builds itself
   several times over (the test drives count this as "building work queued twice", limit 0). In a long
-  loop, `if (jobs.late()) yield;` stops only when the step has taken its 5 ms, so a fast device does
+  loop, `if (jobs.late()) yield;` stops only when the step has taken its 5 ms (less where the frame has less left, `src/buildroom.js`), so a fast device does
   not wait a frame for nothing. Whole car models are built in the car worker
   (`buildCarInWorker`, `buildParkedInWorker`), not on the page.
 - Less work before a frame is drawn (`src/still.js`, 21 Nov: on an old laptop the page's own part of
@@ -345,6 +349,7 @@ enough to make that happen at DRIVE.
   follows the level, or the lowest level grows heavier again. `node tools/freeze-profile.cjs
   route=centre slow=5` drives as such a computer (processor 5 times slower, 15 frames a second) and
   also shows how long built things waited to get into the picture.
+  A laptop with an old graphics chip gets that setup from its first visit since 24 Dec 2026 (next section).
 - Other players' cars (25 Nov: stutters with 85 to 95 online that the frame times did not show): a kind of car is
   made ready once, with its scanned body on, and goes to the graphics card ahead of its first drawing, a picture or
   about 2 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
@@ -424,10 +429,10 @@ enough to make that happen at DRIVE.
 - A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 50, 40, 30; Martin, 15 Dec 2026; 50 since 19 Dec: "make it configurable 30, 40, 50", and a 50 or 40 the screen cannot give in whole refreshes is a cap by the clock, `gapMs` and `capMs` in `skipRefresh`): pictures held
   for the same number of refreshes read smoother than a higher rate that jumps. AUTO gives every picture one refresh
   more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing
-  (or, where the card is timed, the card past its pictures' refreshes in a tenth of them: Martin, 19 Dec 2026, Rapla with a
-  crowd, "seems a bit hitchy", the page on time and the card at its limit in 425 of 600 frames; `node tools/crowd-hitch.cjs
-  city=rapla draw count` says what the cars give the card) and no change of graphics level, and tries the faster rate again when the frames show room (longer waits after each
-  try that misses, three and it stays). While held, the detail's governor judges frames as at the faster rate and climbs
+  and no change of graphics level, and tries the faster rate again when the frames show room (longer waits after each
+  try that misses, three and it stays; a computer's rules are the next point). Only a picture that really came late counts:
+  from 19 to 24 Dec 2026 a card past its refresh by its timer did too, after Rapla with a crowd ("seems a bit hitchy"; `node
+  tools/crowd-hitch.cjs city=rapla draw count` says what the cars give the card), and that was wrong. While held, the detail's governor judges frames as at the faster rate and climbs
   nothing, but an Android phone's (`brisk` in `createGovernor`, src/quality.js; Martin, 19 Dec 2026, his Xiaomi held at
   level 4 of 8: "would like android graphics to come higher on auto more quicker ... if I choose full it runs fine") climbs
   while the held frames keep 57 a second, as FULL's would, and leaves a rung whose held frames then miss; Android also
@@ -437,6 +442,25 @@ enough to make that happen at DRIVE.
   that is already fairly fine ... make the high graphics a bit more prio even if you have to force to 40 fps"): a rung
   goes down only when the frames do not keep 36 a second, and held to 40 it climbs while they keep 38; held to 30, or on a
   60 Hz screen, as before. Test runs never steady themselves (`?gfx=auto` lets them). `node tools/pace-test.mjs` holds the rules.
+- On a computer 60 a second comes first (Martin, 24 Dec 2026, his Mac on half a Toomemägi lap: "the auto frame rate dropped me to
+  30fps, however when switching to full it was actually fine. but it was so smoother to be honest. perhaps in more higher perf
+  machines we could prioritize higher fps aswell? ... cannot come on the cost on hitchiness of course"). The players' driving time at
+  60 and more had gone from 72 to 40 % in the nine days of the steady rate. Some of that is the richer look's weight, but two reasons
+  were AUTO's own:
+  - A Mac's card timer reads longer than there is time for (21.5 ms a picture at a true 60 a second, 51 at 30), so the hold, the
+    sharpness steps and AUTO saw a card that was late whatever was given up. `src/cardtrust.js` holds what it reads against the time
+    there was and leaves it out of account for the visit once it is a tenth over that twice in a row. So what goes by the card's
+    time asks `cardNow()` (null then), never `gpuTimer.ms` by itself.
+  - One heavy stretch was for good. A card with time to spare slows its own clock and reads some four fifths busy whatever it
+    has to do, so the "room" for a way back never came. Now the full rate is tried again after 20 s, then after 1, 3 and 10
+    minutes (`judgePc` in `src/pace.js`), a try that misses is over in two or three seconds, and a step of sharpness comes back
+    after 15 calm windows whatever the timer says (`judgePc` in `src/dynres.js`).
+  - Late frames take the sharpness first and the rate 16 s later at most (`easier`); the steady rate begins at full sharpness, the
+    full one where it was left (`paced`). On a fast screen a computer goes by the screen's own refresh (`perCall` in `frame`): a
+    busy card's calls come 17 and 25 ms apart and read as a slower screen's. Phones keep their rules: the graphics come first there.
+  - `node tools/rates-test.mjs` (2 s; `log`, `seed=<n>`) drives the four together on 21 made-up computers and holds the rate and the
+    share of uneven pictures of each; `node tools/rates-page-test.mjs` (dev server, a minute) does two of them on the real page.
+    Run both after any change to `pace.js`, `dynres.js`, `hold.js`, `cardtrust.js` or `ratesFrame` in `src/main.js`.
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. The options window's line ends with the three
@@ -447,7 +471,8 @@ enough to make that happen at DRIVE.
   the car at its end, phones too (`place` in `src/main.js`): its map squares were built for 3 s after it had gone. A frame rate that hops all the time (four or more
   of the last 120 frames late) is shown as an uneven frame rate, not as hitches (26 Nov: a phone on HIGH read 5364
   hitches in 5 minutes), with the frames of 29 ms and more dropped meanwhile counted and named beside it (26 Nov: a Mac at 60 Hz
-  felt constant short hitches while the line said "uneven 41% · no hitches"); `node tools/hitches-test.mjs` holds the rule. Work done on the
+  felt constant short hitches while the line said "uneven 41% · no hitches"); `node tools/hitches-test.mjs` holds the rule. A change of
+  rate on purpose (AUTO from 60 to 30) is no hitch and drops nothing (it read as 87 dropped frames until 24 Dec 2026). Work done on the
   page outside the frame (a message handler, a worker's answer) is timed with `outside.note(what, t0)`.
 - Frames the graphics card had no time for (Martin, 15 Dec 2026, his Mac at GRAPHICS HIGH in Rapla: "when coming to the
   computer, refreshing the page and starting new laps, there are some stutters during the first lap or so ... once I have
@@ -530,13 +555,15 @@ enough to make that happen at DRIVE.
   Before the sharpness, the effects' cheaper ways (Martin, 20 Dec 2026, after his weigh table: no slider's value changes):
   the fog's shadows from four shells, not eight, and the low and medium mist with seven tenths of their patches
   (`fxHoldPut` in `src/main.js`). A step whose effect is off (its look's value at 0: FOG SHADOWS at 0 in every city's look since 20 Dec 2026, Martin: "drop fog shadows every where", FOG DARKNESS 0.1 up in compensation) is gone past at once (the fourth of its `HOLD` line, `idle` in `createHold`), not spent as a step that bought nothing. While the hold still has such a step to take, the sharpness's own steps
-  (`src/dynres.js`) wait (`sharpWaits`), unless the hold found the card late whatever it gives up or is resting.
+  (`src/dynres.js`) wait (`sharpWaits`), unless the hold found the card late whatever it gives up or is resting, or a frame
+  really came late and not only the card's time said so (24 Dec 2026).
 - The frame's sharpness in small steps where the card's pixels are the limit (`src/dynres.js`; `?dynres=0` off; Martin,
   15 Dec 2026, the fifth general win: old laptops with built-in graphics, 4K screens, phones). Wherever the finish runs,
   a phone and a computer whose card cannot be timed too: 5 % of the width at a time down to 70 % (`look.scale`, beside
   the hold's `shrink`, which keeps only the mirror's step while this is on), each step judged by what it bought (a card
   late whatever the frame's size is given its sharpness back and left alone five minutes, doubled each time), given
-  back after four calm seconds when the sharper frame's pixels fit. Both it and AUTO's steady frame rate (`src/pace.js`) read each frame's own card time (`cardNow` in `src/main.js`), not
+  back after four calm seconds when the sharper frame's pixels fit (a computer's steps are judged otherwise, see "60 a second
+  comes first" above). Both it and AUTO's steady frame rate (`src/pace.js`) read each frame's own card time (`cardNow` in `src/main.js`), not
   the card's running average, which never read a beat of one late frame in six as late (an outside review, 20 Dec 2026); a
   cap by the clock's longer gaps are no late frames to it. The governor climbs no rung while it holds the frame
   less sharp. The finish stretches a smaller frame through a Catmull-Rom curve kept inside the four nearest pixels'
@@ -838,6 +865,43 @@ For the nightly run (and anyone reading its result):
   nothing by itself: a lap it points at is for Martin to look at (`hold = 2` takes a lap off the board).
 - Do not change `tools/perf-budget.cjs` or `tools/perf-budget.json` to make a figure pass. If the check
   itself seems to measure wrongly, say so and leave the decision to Martin.
+
+## Ordinary office laptops (24 Dec 2026)
+Martin: "A lot of people have regular work laptops. they might be older t440s lenovo even up to newer dells and HP's ... find 20 items that could be
+optimized to increase the smoothness there, however also while thinkg of as much as the nice graphics as possible. However smooth playin gis nr 1
+priority." Such a laptop has no graphics card, only a small chip inside its processor, and three kinds of it stand on office desks (`src/chips.js`; `?chip=old`,
+`office` or `newer` makes a page think it has one): old (T440s, T450: two cores, at 1 GHz in a T440s once the chip draws too), office (T480, Latitude 7490, EliteBook 840 G5: UHD 620, twice
+that), newer (Iris Xe, Ryzen: six times). On all of them the page's own work a frame is as short as the chip: three quarters of it is preparing the 200 to 700 pieces
+drawn, whatever each holds. For every city:
+- Fewer pieces, and nothing prepared that did not change, the same picture. A piece of copies that holds none now is left out by itself (`src/still.js`; `?empties=1`), and
+  a thing whose place in the world is the last frame's sends no matrix (`?samespot=0`). Solid things are drawn program by program (`src/draworder.js`; `?draworder=0`): a
+  change of program is what costs, so a new material is of a kind that is there already. Far parked cars are copies, one piece a kind (`?parkedcopies=0`); what a lower
+  level keeps of the whole ones is `parked.detail` in `applyFx`. After a change to any of it: `node tools/fewer-pieces-test.mjs` (dev server).
+- The first visit begins on a level the chip can hold (`firstRung`), not at the top; an old chip gets the lighter page at once (`OLD_CHIP` in `src/city.js`) unless this browser
+  has held a level with the richer look, and MEDIUM or HIGH picked by hand is always given. What the name cannot say (battery, heat, one memory module) four views round
+  the car say, drawn some twelve times more behind the bar with the card's timer on (`src/startweigh.js`; `?startweigh=0`, `=1`; not on a Mac). The level held
+  is what the next visit starts on, after one visit.
+- A battery-saving browser (Chrome's Energy Saver, Edge's efficiency mode) hands out 20 to 30 frames a second whatever is drawn: `src/saver.js` finds that in the calm
+  garage and AUTO gives up no graphics for it (`?saver=0`; `node tools/saver-test.mjs`). In a small chip's first minute AUTO asks for more room before it climbs: its boost is short.
+- A laptop whose screen can be touched is a computer (`src/touch.js`, the one place that says so: `isTouch`, `TOUCH`; `?touch=1`, `0`; `node tools/touch-test.mjs`). Never tell a phone from a
+  computer by `'ontouchstart' in window` or `maxTouchPoints` anywhere else.
+- What a small chip reads less of, the picture the same to the eye: the ground's light form (`lightGround` in `src/world/terrain.js`; `?lightground=0`, `1`; a new line in the ground's program says
+  whether the light form has it), and pictures read along a slant 2 or 4 times, not 8 (`ANISO` in `src/main.js`; `?aniso=N`). GRAPHICS HIGH has all of both. Under full
+  sharpness the built-up picture sharpens more (`?lowcrisp=0`), at no cost.
+- Building is a task of its own after the frame has handed its picture over (`buildStep`, `src/buildroom.js`; `?buildlast=0`; computers), and takes what is left of the frame until the next, so
+  `jobs.late()` comes earlier on a busy one: a queued build must stop in all its long loops, not count on 5 ms. What a build may still not do in one go: hand a long list to
+  `world.addSolids` (`yield* world.addSolidsSteps(list)`), drape a long line (`drapeSteps`), lay a wall's or a bend's rows (`wallSteps`, `bentSteps`). Ground without its
+  kerbs is `world.bareAt(x, z)` in a hot loop: `heightAt` less `kerbAt` looks every kerb up twice. A build that ran on past the next refresh is told with the frame it made
+  late (`createOwed`), so a stop has its true name; what wants a frame's whole work reads `__game.lastFrame.all`. `node tools/buildroom-test.mjs`.
+  And what draws the scene once more in a frame (the car's look round, the water's mirror) waits for a frame with room for it, 20 and 8 frames at most (`createTurn` there,
+  `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
+- A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
+- /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
+- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
+  `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
+  over 33 ms 390 times and 45 (the mean of two), 533 and 118, 829 and 117; over 50 ms 23 and 4, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
+  side by side, never with a figure of another hour.
+- Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying
@@ -1152,6 +1216,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   were soft blotches of a hand's width. The gravel's picture is a pile of three now (`sampler2DArray`: gravel, stones, wear; read it by `GRAVEL_READ` and
   `GRIT_READ`), so no sampler more, and three reads stand for six of the sheet's. Each stone has its own grey and leans its own way: the low sun lights them one by
   one, the road's thin mirror and the sun's streak lie on their tops. Each read goes to its mean before its marks are under a pixel.
+  And the shine lies on them (`glint` in `src/world/asphalt.js`, `GLINT` in `src/world/terrain.js`; `?glint=0`; Martin, 24 Dec 2026, of the sun's glow on the road beside
+  a photo of a wet street: "uses also a similar small-stoney structure, so it has some darker small bits in it between the stones"): the sun's streak and the glow at its
+  mirror point, both smooth past some 6 m where a stone is under a pixel. A glint is far brighter than what lies round it, so the stones' picture is read at the size
+  that makes a stone about two pixels wherever it is seen, two sizes going over into one another: two reads, only where the glow is, no picture or program more. No dark spot in it is much wider
+  than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). A new light on the
+  tarmac is multiplied by `gShine` and leans by `gTip`, or it lies on it like a smooth sheet.
   And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
   old, red how light, and a place that knows better paints the same with `vectors.toneOver`. A circuit keeps its own tone but for a stretch or two (Audru, KART); Ahvenisto
@@ -1993,17 +2063,30 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
-  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, lenses, jellyfish, mares' tails, mother of pearl; and in the
-  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is eight
-  figures of its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, jellyfish, mares' tails, mother of pearl; and in the
+  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is a
+  figure each in its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  No smooth saucers one over another: the lens clouds went the same evening (he, with a picture: "lets remove this kind of clouds in general"), and no style has the supercell.
+  And before northern lights what nothing lights is a black blot (he, of the scraps at the treetops: "whats the dark clouds in the pic? ... more light/white clouds seem to
+  fit here better"): those are pale in such a style, the third figure of its `fxD`.
 - The trees (`src/trees/`): ten kinds, their leaves lit by Blender, their crowns grown twig by twig; a map says the kind with 16 + its number in the tree's
   record (`src/trees/kinds.js`), else the tree's own place picks one. How much of the sun reaches each corner is in the shape for five ways of the sun: no
   shadow is read for a crown. Near and far form share the lines of `light.js`, so a change of a tree's colour goes there, never into one of them.
+  A map square's far trees are one piece whatever their kinds (`oneFar`: a kind's views are a layer of one pile of pictures, its colours a row of one list,
+  the kind a byte of the copy: `PK_KINDS` in `src/world/packcopies.js`): a phone's frame at Ahvenisto 269 pieces to 213, the same picture. A new kind is a layer there.
 - A tree's shadow is one sheet with eight pictures of the tree as the sun sees it, taken at the start, with the round flecks of sun in them (`shade.js`). The size of a
   fleck is the sun's own image from the crown's height: smaller ones are lost in the shadow's picture.
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
+- The sun's rays made anew, in Finland's cities and Riga alone (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light that Estonia keeps, there with `?fin=1` too;
+  the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
+  trees or near them I would like to see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air", "Make sure that sun angle and sun location in
+  sky are same"). One sun: the disc in the sky, the light, the shadows and the rays stand one way, and SUN HEIGHT moves them all (`sunTo` in `src/world/sky.js`). One picture of the crowns as that sun
+  sees them goes along with the car (`canopy.js`), one pattern of gaps for all of them (`gaps.js`), the houses in it too. The ground, the cars, the mists and the sun's own shadow of a tree
+  read it, and the finish's light pass asks it along each pixel's way (`light.js`): so a ray, the gap it comes through and the patch of sun it ends on are one thing. What is to throw shade there is drawn into that
+  picture; nothing gets rays of its own. The ground's program has all of a card's 16 pictures with it: Hämeenlinna gives up the driven roads' for it (`DRIVE_PIC` in `src/world/terrain.js`), so count them after any
+  new one (the test machine takes 32 and says nothing). How it is tuned: `tools/trees/README.md`.
 - A phone and the lower levels take the `-s` files; an iPhone short of memory far views of 64 px (`tight`).
 - Before a change here is merged: `node tools/drawn-lap.cjs "q=fin=1&city=hameenlinna" n=120 step=8` (0 programs, 0 pictures in a drawing) and `prn-phone-memory.cjs city=hml`.
 
@@ -2143,8 +2226,14 @@ piece of it asks that. What is merged here everybody drives in now.
   not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps the points
   as bytes and 16-bit steps: what it hands on (`kerbLines(square)`) says its own scales. Something new that a whole city has and only
   matters near the car comes with the map squares the same way: all of Tartu's kerbs at once were 7 MB on a phone that has 8 to spare.
-  And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
-  terrain.js, not in the lap's box).
+  And the air photo's blue and black shadow blots between the houses, and its yards burnt out to white, read as lawn or hard ground here too (`PHOTO_CALM`,
+  `PALE_CALM` in terrain.js, not in the lap's box).
+- The whole map has it, villages out to Äksi and Külitse too (24 Dec 2026; Martin: "Would it be possible to add the blender look with correct facades to everywhere
+  in the map in tartu"; `tools/tartu/README.md`, 7 and "New houses"). Every house's paint is off the slanted air photos (`paint.json.gz`): a colour that is wrong is a
+  line in `looks.txt`, never a change in the game. Its garden fences and hedges are the laser flight's, what grows is by the land's kinds, all set by Pärnu's
+  `yards.js` and `greens.js` (`TOWN` in `src/world/townfine.js`), a file a map square: a new hand-made place runs `yards.py write` again, or a measured fence stands in it
+  (`tools/tartu/handmade.py`: nothing within 1.5 m of its pieces, nor within 50 m of the four laps, whose records mean the road as it was). A street
+  has a kerb where the flight measured one, and no line painted along its edges for one any more (`src/world/tartu/bareedges.js`, not by the laps).
 - The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag`, `lap=erm` the other three), `freeze-profile
   route=karlova | oldtown | tammelinn | annelinn` with `q=city=tartu`, plain and `touch`.
 
@@ -2256,7 +2345,9 @@ of its files. How each tool works: `tools/tln/README.md`.
   `node tools/tln-kadri-test.mjs`. The song festival grounds the same way (`laulu.py`, `lauluplan.json`, `laulublend.js`,
   `node tools/tln-laulu-test.mjs`). Vabaduse väljak the same way (Martin,
   22 Dec: "add some detail and blender wizardry to vabaduse väljak"; `vabaduse.py`, `vabaplan.json`, `vabaduseblend.js`, `node tools/tln-vabaduse-test.mjs`), its houses and St John's church a place's houses
-  (`vabafronts.py`). The airport the same way (`airport.py`, `airportplan.json`, `airportblend.js`, `node tools/airport-test.mjs`), Linnahall (`linnahall.py`, `linnahallplan.json`, `linnahallblend.js`, `node tools/tln-linnahall-test.mjs`), and the seaplane harbour (`lennusadam.py` the hangar, `harbour.py` the ships, quay, pier and square, `harbourplan.json`, `lennusadamblend.js`, `node tools/tln-harbour-test.mjs`: a place that levels a map square writes the square's own steps, `(y - offset) / scale`, not metres), and the TV tower (`tvtower.py`, `teletornblend.js`: only what is drawn, never on a lap, `node tools/tower-glass-test.mjs`). The glass towers on Tartu maantee and Rävala, SKYON with them (newer than the map: `Place.block` gives the car its walls and roof), are `citytowers.py`, on the map houses' own outlines (`walls`, `roofs` there), their glass the picture `panes`; a new tower is a function there. The kart track by Harku lake is `fk.py`, `fkplan.json`, `fkblend.js`. A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
+  (`vabafronts.py`). The airport the same way (`airport.py`, `airportplan.json`, `airportblend.js`, `node tools/airport-test.mjs`), Linnahall (`linnahall.py`, `linnahallplan.json`, `linnahallblend.js`, `node tools/tln-linnahall-test.mjs`), and the seaplane harbour (`lennusadam.py` the hangar, `harbour.py` the ships, quay, pier and square, `harbourplan.json`, `lennusadamblend.js`, `node tools/tln-harbour-test.mjs`: a place that levels a map square writes the square's own steps, `(y - offset) / scale`, not metres), and the TV tower (`tvtower.py`, `teletornblend.js`: only what is drawn, never on a lap, `node tools/tower-glass-test.mjs`). The glass towers on Tartu maantee and Rävala, SKYON with them (newer than the map: `Place.block` gives the car its walls and roof), are `citytowers.py`, on the map houses' own outlines (`walls`, `roofs` there), their glass a program that mirrors
+  the sky, the clouds and the houses across the street (`src/world/curtain.js`, a bake's part `curtain <kind>`; 24 Dec 2026); a new tower is a function there. The houses at that
+  junction are `tartumnt.py` (Stockmann, OlyBet, the Marsh corner ...); a long house of the map wants `reach` in `Place.house`, or its far end stands out of the new one. The kart track by Harku lake is `fk.py`, `fkplan.json`, `fkblend.js`. A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
 - The old town's wall, 17 of its towers and Toompea castle's old walls (`citywall.py`, 13 `muur-` areas in `remaster.json`) are drawn over what a car met there
   before: a height or an arch is a figure in its tables, never a wall in the game. Pikk jalg's gate tower is open (`addFree` in `citywalls.js`): `node tools/tln-wall-test.mjs`.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
@@ -2335,11 +2426,38 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   tracks' own tools for theirs (Thunder: 2_14, 3_13, 3_14, 4_13; Vantaa: 0_-13, 1_-13, 0_-12, 1_-12).
 - Bridges (24 Dec 2026, Martin: "some helsinki bridges seem to have grass on top"): the registers call many a street a bridge and give a strip for each carriageway. `flat.py`
   and `slabs.py` make real ones of them, whole from edge to edge; the ground's program draws every top as tarmac by itself (`gDeck`), so no top is ever painted.
+- Its bridges and underpasses were gone over once more the same day (Martin: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."): `mend.py` (heights,
+  mounds, missing bridges, railings across a street; `underways.json` the underpasses no register has) and `under.py` (what lies UNDER a bridge, painted there in place of its top) run once, last, on what
+  the steps before them wrote (README, 12). A wrong bridge is a line there, never a change in the game. `node tools/overpass-test.mjs city=hel` (any folder of `public/data`; `box=`) drives over and under all of them.
+- Every street runs smoothly onto each bridge and off again (24 Dec 2026, Martin: "also roads going smoothly onto bridge and back"), in Helsinki, Hämeenlinna, Pärnu, Rapla, Tapa and Rõngu: after any
+  bake of a city's squares or bridges `sh tools/bake/bridges.sh <folder of public/data>` (`tools/hel/README.md`, 13), then
+  `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
+  a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); the older cities keep theirs, as their laps were driven.
+- Its 14 road tunnels are open (the same audit; `tools/hel/tunnels.py` -> `src/world/hel/tunnels.json`, `src/world/hel/tunnels.js`): the map's ground stays the hill, and whatever is in a tube asks `world.at(x, y, z)`
+  (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
+  `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki&fin=1`. No people, no screenshots or street photographs in the repository.
+
+## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
+Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
+and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Twenty-four places in Helsinki and Vantaa, ten in
+Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the tools and the limits.
+- A place is a recipe, `tools/hel/blender/cars_<place>.py`, over `carlife.py` (stages, kiosks, neon, trailers, burnt rubber, chairs, cars): it writes the model, what a car
+  meets of it and which cars park there (`src/world/{hel,hml}/{remaster,plan,meets}.json`). Never a mesh or a list in the game. After one changes: `tools/hel/cars.py tidy`
+  or `tools/fin/cars.py` (the street cars keep clear of it) and its line in `tools/hel/marks-test.mjs` (`only=cars:`, `city=hameenlinna`).
+- The 17 legends (`src/cars/models/legends.js`: Datsun 100A, Escort Mk2, Saab 96 and 900, Volvo 240, AE86, Bel Air ...) are parked cars only: no badge or maker's name, plates that begin with a 0 as
+  no real one does. Their far form is a file on computers too (`tools/bake/parked-lods.mjs` after a change), the whole one built only when the player is near.
+- The tuners, drifters and night garages (he, the same evening: "In addition to US stuff, what about tuner and performance and drift scene"): ten more in Helsinki and Vantaa, four in Hämeenlinna, on
+  `tunerlife.py`, with 13 tuned kinds of car (`tuned.js`: 200SX, RX-7, E36, Volvo 940, Supra ...), parked only. Vermo's car park and Malmi's runway are drift pads (`src/race/driftpads.js`): Rapla's lock
+  by place alone, no time taken. Another pad is an outline there and a line in `marks-test.mjs`.
+- Real places and events, invented signs: no club's logo, no person, nobody's address. Nothing solid within a lap or on a street's own lanes.
+- A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
+- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
+  `helpasila`, `helwest` and `hmltuner` the same way.
 
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and
@@ -2403,6 +2521,42 @@ too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.m
   Rapla's by place (`src/race/vantaalock.js`), as Ahvenisto's stadium has its own.
 - `node tools/vantaa-test.mjs` (dev server, 5 minutes) after any change to the course, the walls, the kerbs or a way in or out.
 
+## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
+Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,
+shapes, greenery, pavement ttypes, kerbstones and sidewalks, signage, etc. Main gas stations stores. Add 5 POI points and detail them highly. Lets gor for a bit of an
+artsy vaporwave look ... llight falling through the trees in a dramatic way ... Not too dark. Still keep realism", and (his "player" was a slip for it) "make sure that plaster is not too dirty looking".
+`?riga=1&city=riga`, 514 map squares inside his outline; `RIGA`, `RIGA_FLAG` in `src/city.js` (`&blender=0` the plain map). `tools/riga/README.md` has the frame, every source
+and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin=1` does not show it, and no other page lists it.
+- Made as Helsinki was, of the city's own open data (laser scan, 3D houses, land register, OpenStreetMap), so a fault is mended in a tool or its list and the squares made
+  again, never in the game: a house's look is a line in `tools/riga/looks.txt`, a street's width and kerb height `widths.py`, a brook on a slope `BROOKS` in `ground.py`.
+- Its five points are the House of the Blackheads, the Freedom Monument, the Central Market, the National Library and Alberta iela (stars in `PLACES` in `src/world/riga/world.js`):
+  recipes in `tools/riga/blender/`, what a car meets of them `src/world/riga/plan.json`; `CITY=riga node tools/hel/marks-test.mjs [only=]` drives at them (`tools/riga/drives/`).
+- The Biķernieki circuit's squares and what lies inside `tools/riga/track.json` are that track's own (next section): the city sets nothing down there.
+- Its sky is a style of its own, ROSE (`src/sky/styles.js`), lighter than the others, its fog thin and its colours fresh (the `RIGA` line of `LOOK_OPTS`); its plaster is
+  clean, an even fine nuance and hardly any blotches or streaks of rain (`RIGA_CLEAN` in `src/world/tartu/houses.js`, `render` for `plaster` in `tln/bake.js`): Martin asked for both.
+- The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
+- Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
+  each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything
+  that writes `vectors.json` (`tools/riga/parts/rails.md`). A lip, a hump or a wall at a bridge is mended there. `node tools/overpass-test.mjs city=riga --drive` and `--onoff [x z radius]` (no
+  browser; any city) say what is left; then the river's bridges and `bastejkalns` are baked again.
+- Where car people meet (he: "Oh and car underground culture hotspots too"): ten places, recipes `tools/riga/blender/cars_*.py` over `meetkit.py` and `carkit.py`, and four cars of Riga's own past
+  (`raf977`, `raf2203`, `raf2203a`, `volga`), parked only. Real places and invented words: no club's name, no person, no maker's badge.
+- Checks of a change: `freeze-profile route=rigacentre`, `rigatown` and `rigacars` (and `touch`), `drawn-lap` (0 programs, 0 pictures inside a drawing), `prn-phone-memory.cjs city=riga`,
+  all with `q=city=riga&riga=1`; `look-test.mjs only=riga,rigaPhone` counts the ground program's pictures: 16, all a card takes, so none may be added.
+
+## Biķernieki, the circuit in Riga's forest, behind `?riga=1` (24 Dec 2026)
+Martin: "also create the bikernieki racing track. attaching two inboard videos, go frame by frame to add all the details in blender, as much as you can see,
+implement everything without asking". `?riga=1&city=riga`, the BIKERNIEKI button, the lap `toome` of Riga's room; `tools/riga/bikernieki/README.md` has the frame,
+the sources, the tools in order and the checks.
+- The High Speed Ring, 3,654 m, clockwise, as both recordings drive it; its edges, heights and tilts are the laser flight's (6.5 % in the long rights by the forest).
+  They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
+- What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
+  list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
+- The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
+- The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
+- `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
+  or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
+
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
 new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu and Tallinn since 24 Dec, `?fin=1` elsewhere. Each has a
@@ -2414,7 +2568,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   What it asks of new things: a see-through thing up in the air with sharp marks on it (a sign, a pill of text) writes its depth
   (`depthWrite`, and `signOver` in `src/world/neonpill.js` where it is to lie over what stands before it), or it is moved with
   what is behind it and its letters smear; a thing that moves by itself and is looked at closely gets a box in `moversPut`
-  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. `__game.look.taa = false` compares in place.
+  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
+  result over the frames as the picture is kept (`RAYS_KEPT` in `src/rays/light.js`): what one frame's depths say at a leaf's edge is gone in the next, and it blinks (24 Dec 2026, Martin: "perhaps a touch flickery"). `__game.look.taa = false` compares in place.
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few

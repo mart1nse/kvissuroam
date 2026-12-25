@@ -14,6 +14,8 @@
 //   tartu     the look's light part in Tartu (?rich=1 on a Tartu page: the finish and a town's haze), smoothed and as a phone
 //   tallinn   the same in Tallinn (?rich=1 on a Tallinn page), smoothed and as a phone
 //   builtUp   the picture built up over several frames (src/temporal.js): a Rapla and a Pärnu computer, and phones that ask for it
+//   rays      the sun's rays through the crowns (src/rays/, Finland's cities and Riga), on a tree-lined street of Helsinki that looks into the
+//             sun: built up, with the frame's own edge smoothing (its depths resolved, which the rays stop at) and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
@@ -54,6 +56,11 @@ const CASES = [
   ['builtUpTallinn', 'city=tallinn&aatest', false, true, 0, true],
   ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],
   ['builtUpAsked', `${RAPLA}&taa=1`, true, true, 0, true],
+  ['rays', 'city=helsinki&fin=1&aatest', false, true, 0, true],
+  ['raysSmoothed', 'city=helsinki&fin=1&taa=0&aatest', false, true, 4],
+  ['raysPhone', 'city=helsinki&fin=1', true, true, 0, true],
+  ['riga', 'city=riga&riga=1&aatest', false, true, 0, true],
+  ['rigaPhone', 'city=riga&riga=1', true, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
@@ -90,7 +97,11 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
   await p.waitForTimeout(3000);
   const r = await p.evaluate((names) => {
     const g = __game, gl = g.renderer.getContext(), f = g.look?.frame;
-    return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, mirrors: g.reflect ? { on: g.reflect.on, rounds: g.reflect.rounds, holds: g.reflect.holds } : null, glError: gl.getError(), values: Object.fromEntries(names.map((k) => [k, g.lookGet(k)])) };
+    // (how many pictures the greediest program reads: a graphics card takes 16, this machine 32 and says nothing)
+    const PICS = [gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_CUBE_SHADOW];
+    let pictures = 0;
+    for (const q of g.renderer.info.programs) { let n = 0; for (let i = gl.getProgramParameter(q.program, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const u = gl.getActiveUniform(q.program, i); if (PICS.includes(u.type)) n += u.size; } pictures = Math.max(pictures, n); }
+    return { pictures, look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, mirrors: g.reflect ? { on: g.reflect.on, rounds: g.reflect.rounds, holds: g.reflect.holds } : null, glError: gl.getError(), values: Object.fromEntries(names.map((k) => [k, g.lookGet(k)])) };
   }, NAMES);
   const png = (await p.screenshot({ timeout: 180000 })).toString('base64');
   const read = (b64) => reader.evaluate(async (b64) => {
@@ -117,7 +128,7 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
   out[name] = { ...r, ...pic };
   // the car's paint mirroring the place (src/reflect.js): every city's page with the richer look, so all but ?rich=0 (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
-  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=(parnu|tartu|tallinn)/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=(parnu|tartu|tallinn|helsinki|riga)/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
@@ -125,6 +136,7 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
   // since 16 Dec, reads 24 to 25)
   check(name, pic.mean > 40 && pic.dev > 20, `the screen shows a picture (brightness ${pic.mean.toFixed(1)} over 40, contrast ${pic.dev.toFixed(1)} over 20)`);
   check(name, r.glError === 0, `no graphics error (${r.glError})`);
+  check(name, r.pictures <= 16, `no program reads more pictures than a card takes (${r.pictures} of 16)`);
   check(name, !errs.length, `no page or shader errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
   if (built) {
     // (on, its kept picture the canvas's size, and the frame drawn at 75 % for a while: the kept picture stands, no program more)
@@ -152,6 +164,39 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     check(name, moving && m.flowing > 0.005, `streaks at 100 km/h (${(m.flowing * 100).toFixed(1)} % of the screen's height each way)`);
     check(name, mp.mean > 40 && mp.dev > 20 && m.glError === 0 && !errs.length, `and a picture with them (brightness ${mp.mean.toFixed(1)}, contrast ${mp.dev.toFixed(1)}, graphics error ${m.glError})`);
     await p.evaluate(() => { window.__flow = 0; });
+  }
+  if (name.startsWith('rays')) {
+    // light in the air under the trees with the rays, none of it without, and nothing made for either
+    await p.evaluate(async () => { await __game.world.loadAround(-1613, 8361, 300); __game.place({ x: -1613, z: 8361, yaw: -0.873 }); });
+    await p.waitForTimeout(20000);
+    const lit = async (v) => {
+      await p.evaluate((v) => __game.lookPut('srays', v), v);
+      await p.waitForTimeout(phone ? 5000 : 9000);
+      return { ...(await read((await p.screenshot({ timeout: 180000 })).toString('base64'))), ...(await p.evaluate(() => { const g = __game, gl = g.renderer.getContext(); return { passes: g.renderer.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes('vec3 sunRays(')).length, gl: gl.getError(), k: g.look.rays }; })) };
+    };
+    const on1 = await lit(2.75), off = await lit(0), on2 = await lit(2.75), more = (on1.mean + on2.mean) / 2 - off.mean;
+    check(name, on1.k > 0.5 && off.k === 0 && more > 1.5, `the sun's rays light the air (brightness ${on1.mean.toFixed(1)} and ${on2.mean.toFixed(1)} with them, ${off.mean.toFixed(1)} without)`);
+    check(name, on1.passes === 1 && on2.passes === 1 && !on1.gl && !off.gl && !on2.gl && !errs.length, `one program for them all, no error (${on1.passes} and ${on2.passes}, graphics errors ${on1.gl} ${off.gl} ${on2.gl}${errs.length ? ', ' + errs.slice(0, 2).join(' | ') : ''})`);
+    if (built) {
+      // and it stands still while the car does: each frame is drawn a fraction of a pixel aside, so what one frame works out along the edges of the
+      // leaves blinks, and what the finish is given is that light kept over the frames (24 Dec 2026, `RAYS_KEPT` in src/rays/light.js)
+      const [now, kept] = await p.evaluate(async () => {
+        const L = __game.look.light, R = __game.renderer, W = L.now.width, H = L.now.height, seen = [[], []];
+        const half = (h) => ((h >> 10) & 31 ? 2 ** (((h >> 10) & 31) - 15) * (1 + (h & 1023) / 1024) : (h & 1023) * 2 ** -24);
+        for (let f = 0; f < 9; f++) {
+          const at = R.info.render.frame;
+          while (R.info.render.frame === at) await new Promise((ok) => requestAnimationFrame(ok));
+          [L.now, L.kept].forEach((t, i) => {
+            const fine = t.texture.type === 1016, px = fine ? new Uint16Array(W * H * 4) : new Uint8Array(W * H * 4), light = new Float32Array(W * H);
+            R.readRenderTargetPixels(t, 0, 0, W, H, px);
+            for (let k = 0; k < light.length; k++) light[k] = (fine ? half(px[k * 4]) : px[k * 4] / 255) ** 2 * 1020;
+            seen[i].push(light);
+          });
+        }
+        return seen.map((s) => { let sum = 0; for (let f = 1; f < s.length - 1; f++) for (let k = 0; k < W * H; k++) sum += Math.abs(2 * s[f][k] - s[f - 1][k] - s[f + 1][k]) / 2; return sum / (s.length - 2) / (W * H); });
+      });
+      check(name, kept < now / 3, `the light stands still with the car (it goes back and forth by ${kept.toFixed(2)} of 255 from frame to frame, one frame's own by ${now.toFixed(2)})`);
+    }
   }
   if (name === 'smoothed') {
     // the frame held less sharp for a card at its limit (src/hold.js, the finish's `shrink`): the frame's picture 85 % of

@@ -1,0 +1,12 @@
+{
+ "cars_areena": {"at":[780.0,-10.849999999999994,-160.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_kaivo": {"at":[2057.0,-16.355,1031.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_kantola": {"at":[3840.0,-14.459999999999994,2142.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_leiri": {"at":[3903.0,-14.579999999999998,2108.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_linna": {"at":[2340.0,-18.754999999999995,243.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_pulleri": {"at":[818.0,-11.780000000000001,-172.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_tiirio": {"at":[14.0,-8.399999999999991,-1152.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_tolkki": {"at":[-462.0,-13.61,-1515.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_tori": {"at":[2530.0,-9.89,886.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_vanaja": {"at":[5512.0,-4.840000000000003,2840.0],"models":["main","fine","light"],"houses":[],"walls":[]}
+}

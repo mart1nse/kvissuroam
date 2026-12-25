@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { encodeCoarse, encodeVectors } from '../src/world/vecpack.js';
 
-const DIRS = ['', 'tln/', 'prn/', 'rpl/', 'hml/', 'hel/', 'rongu/', 'tapa/'];  // (rongu, tapa: the towns at the end of a city's road, their far ground's heights alone, tools/attach)
+const DIRS = ['', 'tln/', 'prn/', 'rpl/', 'hml/', 'hel/', 'riga/', 'rongu/', 'tapa/'];  // (rongu, tapa: the towns at the end of a city's road, their far ground's heights alone, tools/attach)
 const MADE = { 'vectors.kvv': 'vectors.json', 'coarse.kvc': 'coarse.bin' };
 const pack = (file, level) => gzipSync(file.endsWith('.json') ? encodeVectors(readFileSync(file, 'utf8')) : encodeCoarse(readFileSync(file), JSON.parse(readFileSync(join(file, '..', 'meta.json'), 'utf8')).coarse.nx), { level });
 
@@ -18,7 +18,7 @@ export function packedVectors() {
     configureServer(server) {
       const kept = new Map();
       server.middlewares.use((req, res, next) => {
-        const m = /\/data\/((?:tln|prn|rpl|hml|hel|rongu|tapa)\/)?(vectors\.kvv|coarse\.kvc)(?:$|\?)/.exec(req.url || '');
+        const m = /\/data\/((?:tln|prn|rpl|hml|hel|riga|rongu|tapa)\/)?(vectors\.kvv|coarse\.kvc)(?:$|\?)/.exec(req.url || '');
         if (!m) return next();
         const file = join(from, 'data', m[1] || '', MADE[m[2]]);
         if (!existsSync(file)) return next();

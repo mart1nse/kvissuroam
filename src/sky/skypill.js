@@ -1,4 +1,4 @@
-// SKY · <its name>: a pill at the screen's left on a page with the new sky (src/city.js NEW_SKY: Finland's cities behind ?fin=1),
+// SKY · <its name>: a pill beside the little map on a page with the new sky (src/city.js NEW_SKY: Finland's cities behind ?fin=1),
 // shown while driving, that goes from one of its styles (styles.js) to the next in place, so skies can be compared on one view
 // (Martin, 24 Dec 2026: "you can think of some totally new artsy styles aswell"). The address keeps the pick (`sky=copper`), so a
 // page loaded again or a link sent on opens with it; `skyold=0.3` is how much of the old sky's colours the evening has.
@@ -18,8 +18,11 @@ export function createSkyPill(sky, { touch = false, shown, first }) {
   const b = document.createElement('button');
   b.id = 'skypill';
   b.title = 'The next sky (with Shift the one before)';
-  // (a phone's left side is its dials and its steering: there it stands beside the little map)
-  const where = touch ? 'left:calc(env(safe-area-inset-left, 0px) + 148px);top:12px;' : 'left:8px;top:calc(50% + 34px);transform:translateY(-50%);';
+  // (beside the little map. On a phone in the gap right of it, under the race button and its line of votes: at the map's top it lay over
+  // that line and against the lap timer. A race's standings stand in that gap, so it is away for a race's lights and its list. On a
+  // computer at the map's foot, where the screen's left is the names online: at the left's middle it lay over them in a small window)
+  const where = touch ? 'left:var(--gapl);top:calc(max(10px, env(safe-area-inset-top, 0px)) + 42px + var(--rbh));'
+    : 'left:calc(max(14px, env(safe-area-inset-left, 0px)) + clamp(170px, 24vw, 280px) + 10px);bottom:max(18px, env(safe-area-inset-bottom, 0px));';
   b.style.cssText = `position:fixed;${where}z-index:60;border:0;border-radius:999px;`
     + 'padding:7px 12px;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;background:rgba(27,15,46,.75);color:#ffd9ef;display:none;';
   const say = () => { const t = `SKY · ${sky.names[sky.get('sky')]}`; if (b.textContent !== t) b.textContent = t; };
@@ -32,6 +35,7 @@ export function createSkyPill(sky, { touch = false, shown, first }) {
     history.replaceState(history.state, '', u);
   });
   document.body.append(b);
-  setInterval(() => { let v = 'none'; try { v = shown() ? '' : 'none'; } catch { /* (before the page has its mode) */ } if (b.style.display !== v) b.style.display = v; if (!v) say(); }, 300);
+  const race = document.body.classList, away = () => touch && (race.contains('racegrid') || race.contains('racelist'));
+  setInterval(() => { let v = 'none'; try { v = shown() && !away() ? '' : 'none'; } catch { /* (before the page has its mode) */ } if (b.style.display !== v) b.style.display = v; if (!v) say(); }, 300);
   return b;
 }

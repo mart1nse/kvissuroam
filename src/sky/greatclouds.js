@@ -4,29 +4,32 @@
 // clouds of realclouds.js were made; here they are sheets of the same kind with a picture of their own (great.bin).
 //
 //   low      ROLLS (volutus, half a km up), STORM and SUPERCELL (from 1 km to the top of the weather, 12 km)
-//   medium   BREAKING WAVES (fluctus, 3 km), LENSES (altocumulus lenticularis, 4.5 km), JELLYFISH (floccus virga, 5 km)
+//   medium   BREAKING WAVES (fluctus, 3 km), JELLYFISH (floccus virga, 5 km)
 //   high     MARES' TAILS (cirrus uncinus, 9 km), MOTHER OF PEARL (polar stratospheric cloud, 20 km)
 //
-// Which of them a sky has is its style's (styles.js `great`, eight figures from 0 to 1 in the order of KINDS), and each has a slider. A
+// (Lens clouds, smooth saucers standing one over another, were among them for a day: Martin, 24 Dec 2026, with a picture of a pile of
+// them: "lets remove this kind of clouds in general". None come back, nor another cloud of smooth plates.)
+//
+// Which of them a sky has is its style's (styles.js `great`, a figure each from 0 to 1 in the order of KINDS), and each has a slider. A
 // storm and its anvil are 43 km across and stand 36 km off: they do not move as one drives, a wave 15 km away hardly. One mesh of
-// some 30 sheets, one program, three picture reads a pixel; behind the heaped clouds and over the sky.
+// 28 sheets, one program, three picture reads a pixel; behind the heaped clouds and over the sky.
 import * as THREE from 'three';
 import { haze } from '../still.js';
 import { sunDirection } from '../world/sky.js';
 import { SKY_TONE, CLOUD_ART } from './realsky.js';
 import { TONES } from './styles.js';
 
-export const KINDS = ['storm', 'mother', 'lens', 'wave', 'roll', 'jelly', 'mares', 'nacre'];
+export const KINDS = ['storm', 'mother', 'wave', 'roll', 'jelly', 'mares', 'nacre'];
+const K = KINDS.length;
 // how frayed its edges are, how fine that is (times over its sheet), mother of pearl, how far it goes to and fro with the wind (m), how
 // much more light it gives back (the thin ones are brighter in life than their few drops say), how much taller than its picture
-const HOW = [[0.55, 5, 0, 0, 1], [0.40, 4, 0, 0, 1], [0.08, 1.3, 0, 0, 1.6], [0.6, 2.6, 0, 900, 0.9], [0.45, 3, 0, 700, 1.15], [0.10, 1, 0, 900, 1.4], [0, 1, 0, 1500, 1], [0, 1, 1, 0, 1, 2.6]];
+const HOW = [[0.55, 5, 0, 0, 1], [0.40, 4, 0, 0, 1], [0.6, 2.6, 0, 900, 0.9], [0.45, 3, 0, 700, 1.15], [0.10, 1, 0, 900, 1.4], [0, 1, 0, 1500, 1], [0, 1, 1, 0, 1, 2.6]];
 
 // each cloud: its picture, degrees round from the sun (to the right over nothing), km off, its picture's foot over the ground (km),
 // how wide (km), its own number: seen once its kind's figure is over it (under nothing: turned over)
 const LIST = [
   ['storm0', -92, 36, -1.4, 43, 0.3], ['storm1', 78, 48, -1.4, 43, -0.75],
   ['mother0', -140, 31, -1.3, 31, 0.3],
-  ['lens0', 42, 19, 2.5, 9, 0.2], ['lens1', 178, 24, 2.6, 11, 0.4], ['lens2', 118, 21, 2.7, 9.5, -0.6], ['lens3', -42, 27, 2.3, 11, 0.8],
   ['wave0', -11, 16, 1.7, 10.5, 0.3], ['wave0', 146, 14.5, 2.0, 9.5, -0.6],
   ['roll0', -128, 12, 0.10, 13, 0.15], ['roll0', -138, 16.5, 0.05, 16, -0.3], ['roll0', -122, 23, 0.0, 20, 0.45], ['roll0', 62, 14, 0.1, 14, -0.65], ['roll0', 55, 20, 0.0, 19, 0.8],
   ...[[84, 12.5, 3.4], [97, 11, 3.8], [106, 14, 3.0], [115, 11.8, 3.5], [91, 17, 3.6], [-62, 12, 3.5], [-71, 14.5, 3.8], [-54, 16, 3.3], [-79, 11.4, 3.0]].map((v, i) => [`jelly${i % 2}`, v[0], v[1], 3.1 + 0.3 * (i % 3), v[2], (i % 4 > 1 ? -1 : 1) * (0.1 + 0.09 * i)]),
@@ -41,8 +44,8 @@ attribute vec4 aCell;       // its cell in the picture (left, top, width, height
 uniform float uTime, uGround, uIn;
 uniform vec2 uFrom;
 uniform vec3 uSun;
-uniform vec4 uKind[8];      // how much of each kind, how frayed, how fine that is, mother of pearl
-uniform vec2 uGo[8];        // how far it goes to and fro, how much light it gives back
+uniform vec4 uKind[${K}];      // how much of each kind, how frayed, how fine that is, mother of pearl
+uniform vec2 uGo[${K}];        // how far it goes to and fro, how much light it gives back
 varying vec2 vUv, vIn;
 varying vec4 vShow;         // how much of it shows, its number, how frayed, mother of pearl
 varying vec2 vFine;         // how fine it is frayed, its light
@@ -117,7 +120,7 @@ export function createGreatClouds(scene) {
     const a = az + off * Math.PI / 180, kind = KINDS.indexOf(cell.slice(0, -1));
     return { cell, kind, km, x: Math.sin(a) * km * 1000, z: -Math.cos(a) * km * 1000, foot: foot * 1000, w: wide * 1000, own: Math.abs(own), turn: own < 0 ? -1 : 1 };
   }).sort((a, b) => b.km - a.km), N = list.length;
-  const place = new Float32Array(N * 4), size = new Float32Array(N * 4), cell = new Float32Array(N * 4), kinds = new Float32Array(32);
+  const place = new Float32Array(N * 4), size = new Float32Array(N * 4), cell = new Float32Array(N * 4), kinds = new Float32Array(K * 4);
   HOW.forEach((h, i) => kinds.set([0, h[0], h[1], h[2]], i * 4));
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
@@ -149,7 +152,7 @@ export function createGreatClouds(scene) {
       there = true;
     },
     update(camera, elapsed, world) {
-      let some = false; for (let i = 0; i < 8; i++) if (kinds[i * 4] > 0.02) some = true;
+      let some = false; for (let i = 0; i < K; i++) if (kinds[i * 4] > 0.02) some = true;
       mesh.visible = there && some;
       const c = camera.position, dt = Math.min(0.1, Math.max(0, elapsed - was)); was = elapsed;
       if (!mesh.visible) return;

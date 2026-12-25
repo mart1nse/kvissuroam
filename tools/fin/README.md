@@ -141,8 +141,11 @@ paint on wrong layers, wideness etc etc. driving around showed some gaps and jum
   is painted on what runs under. Then `python3 tools/bake/under_decks.py public/data/hml` (as Tallinn's): the photo under
   each span over land painted again from the ground beside it, the span's top keeps its own picture, the ground under it
   no longer paved but under the roads below. Run it after `bake.py` and before `ortho-ktx2.mjs`.
-- Check: `OT_DATA=public/data/hml/ node tools/overpass-test.mjs` (207 places before, 78 after; the 4 m "obstacles" left
-  are the map's own edge where a road leaves it).
+- After any bake, last of all (24 Dec 2026; Martin: "also roads going smoothly onto bridge and back"): `sh tools/bake/bridges.sh hml`
+  (`tools/hel/README.md`, 13): the usual step at a bridge's end 14.7 cm before, 1.7 after. The
+  circuit's ground and its bridge are left as they are (`KEEP` in `bridge_ends.py`).
+- Check: `node tools/overpass-test.mjs --drive city=hml` (207 places before, 78 after; the 4 m "obstacles" left
+  are the map's own edge where a road leaves it) and `node tools/bridge-ends-test.mjs city=hml`.
 
 ## Signs, crossings, wear, pond, facades (21 Dec 2026, the realism review's rest)
 - `signs.py` (run by `bake.py` when `FIN_DR` is set; or `python3 tools/fin/signs.py /tmp/fin/dr public/data/hml`): Digiroad's
@@ -452,3 +455,17 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   to a hint.
 - Not built: the tarmac as the recordings show it, light grey with patches and dust (33 and 34). Martin saw pictures of it: "lighter is
   not better in my view, lets leave it".
+
+## Where car people meet, and the cars in the city's car parks (24 Dec 2026)
+Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail
+them in Helsinki and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Six of the twenty are
+here: the market square, the castle's car park, Kantola's drive-in, Pulleri's halls, Tiiriö and the Vanaja lorry works. They are recipes of
+Helsinki's kind (`tools/hel/blender/cars_{tori,linna,kantola,areena,tiirio,vanaja}.py`): how, their limits and the legend cars are told in
+`tools/hel/README.md`, "Where car people meet". What the game reads is `src/world/hml/{remaster,meets,plan}.json`, set down by `src/world/hml/places.js`.
+- `HML_OSM=<pickle> python3 tools/fin/cars.py` after a recipe's cars have changed: 193 cars in the bays of the map's own car parks (`src/world/hml/streetcars.json`),
+  none within the circuit, none where a recipe parks its own.
+- No car of all these stands within 650 m of the lap or the drift layout.
+- `node tools/hel/marks-test.mjs city=hameenlinna` drives through each.
+- The Vanaja works stand half a kilometre past the city's outline, on a map square (9_5) that was baked whole, so only the map's edge kept a car out.
+  `python3 tools/fin/open.py` takes the edge round them (`meta.boundary`, the distance fields of 8_5 and 9_5): run it after a new bake of either square or
+  of meta.json, or nobody gets there.

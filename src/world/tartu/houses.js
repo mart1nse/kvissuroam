@@ -17,7 +17,7 @@
 // (tools/tartu/funkis.py, from the slanted air photographs or by rule), drawn some centimetres before it.
 // Only for the eye: the world's walls, roofs and ground are the map's own (tools/toome-parity.mjs).
 import * as THREE from 'three';
-import { DATA, HOUSE_SQUARES, TOWN_DIR } from '../../city.js';
+import { DATA, HOUSE_SQUARES, RIGA, TOWN_DIR } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
@@ -38,6 +38,7 @@ export const EDGE = 0.6;                         // no window nearer a wall's en
 export const WINDOWLESS = 1, SPARSE = 2, FIREWALL = 3, SHOP = 4, TWODOORS = 8, DORMER = 64, FRONT = 128;      // a wall's style
 const THICK = 0.15;                               // (m) the edge of a roof seen from the side
 // a plate of a new house's front: its code's low four bits, then flags (tools/tartu/funkis.py)
+export const FACET = 32;
 export const PLATE = { window: 0, glass: 1, panel: 2, garage: 3, door: 4, slit: 5 }, FRAMED = 16, CANOPY = 32, RAIL = 64;
 export const hash = (a, b) => { let x = (a * 73 + b * 151 + 17) | 0; x ^= x >> 5; x = (x * 61) & 1023; x ^= x >> 3; return x & 1023; };
 
@@ -60,6 +61,13 @@ function read(buf) {
   o = (o + 3) & ~3;
   D.plates = o + 4 <= buf.byteLength ? new Uint32Array(buf, o, 1)[0] : 0;
   if (D.plates) { o += 4; D.p16 = take(Int16Array, D.plates * 5); D.p8 = take(Uint8Array, D.plates * 2); }
+  // (and one of Riga's with what stands out of its tenements' fronts: tools/riga/tenements.py; a figure of FACET and over is a Blender part's place)
+  if (RIGA) {
+    if (!D.plates) o += 4;
+    o = (o + 3) & ~3;
+    D.facets = o + 4 <= buf.byteLength ? new Uint32Array(buf, o, 1)[0] : 0;
+    if (D.facets) { o += 4; D.f16 = take(Int16Array, D.facets * 13); D.f8 = take(Uint8Array, D.facets); }
+  }
   return D;
 }
 
@@ -74,11 +82,13 @@ function* geometrySteps(sector, D, row0, generic) {
   let more = 0;
   for (let w = 1; w < first.length; w++) first[w] = first[w - 1] + D.w8[w * 5 - 1];
   for (let i = 0; i < D.plates; i++) more += (D.p8[i * 2] & 15) === PLATE.panel ? D.w8[D.p16[i * 5 + 4] * 5 + 4] - 1 : 1;
-  const max = nr * 3 + np * 4 + D.eaves * 12 + D.chims * 20 + more * 4;
+  let sheets = 0;
+  if (RIGA) for (let i = 0; i < D.facets; i++) if (D.f8[i] < FACET) sheets++;
+  const max = nr * 3 + np * 4 + D.eaves * 12 + D.chims * 20 + (more + sheets) * 4;
   const G = {
     n: 0, k: 0, row: 0,
     pos: new Int16Array(max * 4), nor: new Int8Array(max * 4), aW: new Int16Array(max * 4), aN: new Int16Array(max * 4),
-    idx: new (max > 65535 ? Uint32Array : Uint16Array)(nr * 3 + np * 6 + D.eaves * 18 + D.chims * 30 + more * 6),
+    idx: new (max > 65535 ? Uint32Array : Uint16Array)(nr * 3 + np * 6 + D.eaves * 18 + D.chims * 30 + (more + sheets) * 6),
   };
   // ---- roofs and odd bits of wall: the map's own triangles, corners shared along a plane
   for (let h = 0; h < D.houses; h++) {
@@ -103,6 +113,11 @@ function* geometrySteps(sector, D, row0, generic) {
     if (!generic[D.w16[w * 7 + 5]]) plateOf(G, D, i, w, first[w], row0);
     if ((i & 63) === 0 && jobs.late()) yield;
   }
+  if (sheets) for (let i = 0; i < D.facets; i++) {
+    if (D.f8[i] < FACET && !generic[D.f16[i * 13]]) facetOf(G, D, i, row0);
+    if ((i & 63) === 0 && jobs.late()) yield;
+  }
+  if (RIGA && D.facets) marksOf(D, D.facets - sheets);
   yield;
   const g = new THREE.BufferGeometry(), at = new THREE.BufferAttribute(G.pos.slice(0, G.n * 4), 4);
   g.setAttribute('position', at);
@@ -218,6 +233,18 @@ function eaveOf(G, D, e, row0) {
   quad(G, row, 3, ax, ay - t, az, bx, by - t, bz, dx, dy - t, dz, cx, cy - t, cz, L, 40);
 }
 
+// of the sheets only where Blender's parts stand is kept once they are drawn
+function marksOf(D, n) {
+  const a = new Int16Array(n * 13), b = new Uint8Array(n);
+  for (let i = 0, k = 0; i < D.facets; i++) if (D.f8[i] >= FACET) { for (let q = 0; q < 13; q++) a[k * 13 + q] = D.f16[i * 13 + q]; b[k++] = D.f8[i]; }
+  D.marks = n; D.m16 = a; D.m8 = b; D.f16 = D.f8 = null;
+}
+// one sheet of an oriel's foot, a gable's coping, a turret's dome (Riga)
+function facetOf(G, D, i, row0) {
+  const E = D.f16, o = i * 13 + 1, ax = E[o], ay = E[o + 1], az = E[o + 2], bx = E[o + 3], by = E[o + 4], bz = E[o + 5], cx = E[o + 6], cy = E[o + 7], cz = E[o + 8];
+  quad(G, row0 + D.h32[E[o - 1] * 3 + 2], D.f8[i], ax, ay, az, bx, by, bz, cx, cy, cz, E[o + 9], E[o + 10], E[o + 11], Math.hypot(bx - ax, bz - az) / SC * 100, Math.hypot(cx - bx, cy - by, cz - bz) / SC * 100);
+}
+
 function chimneyOf(G, D, c, row0) {
   const C = D.c16, o = c * 8, h = C[o], row = row0 + D.h32[h * 3 + 2], y0 = D.h16[h * 4];
   const x = C[o + 1], z = C[o + 2], y1 = (y0 + C[o + 3]) * 0.8, y2 = (y0 + C[o + 4]) * 0.8, hx = C[o + 5] * 0.8, hz = C[o + 6] * 0.8, a = C[o + 7] / 1000;
@@ -268,7 +295,7 @@ const HEAD = `
     c *= mix(1.0, 0.76 + 0.42 * id, 1.0 - smoothstep(0.03, 0.11, px));
     return mix(c, mortar, max(hLine(h, 0.077, 0.075, eh), hLine(x * 0.26, 0.26, 0.022, eu)) * 0.6);
   }`;
-const E = EDGE.toFixed(1), E2 = (EDGE * 2).toFixed(1);
+const E = RIGA ? 'eg' : EDGE.toFixed(1), E2 = RIGA ? '(eg * 2.0)' : (EDGE * 2).toFixed(1);
 // ---- the new houses (tools/tartu/funkis.py)
 // their plates: a pane, a garage's door, the front door (a panel is drawn as the wall is, in the second stuff)
 const NEW_PLATE = `
@@ -314,6 +341,108 @@ const NEW_WALL = `else if (rec == 14) {
 // a flat roof's sheet of metal along the wall's top
 const NEW_TOP = `
       if (rec == 14 && part == 2 && int(vA.z >> 24) == 0) { c = mix(c, tCol(vB.z) * 0.9 + 0.02, hBox(d, -1.0, 0.09, eh)); c *= 1.0 - 0.25 * hBox(d, 0.09, 0.15, eh); }`;
+// ---- Riga's tenements (tools/riga/tenements.py; 24 Dec 2026, Martin: "go for full realism with blender in terms again of facades, colors, shapes").
+// What stands out of a front is walls and sheets of its house's own; a house's row says its order (0 a grooved ground floor, 1 plain with belts,
+// 2 Art Nouveau, 3 national romanticism, 4 brick between plaster bands, 5 the thirties), 8 faced with glazed brick, 16 panels under its windows
+const RIGA_SHEET = `
+    else if (part >= 6 && part <= 9) {
+      // a moulding, a coping, an oriel's hollowed foot
+      c = part == 7 ? base : part == 8 ? tCol(vB.z) : part == 9 ? mix(base, trim, 0.6) * (0.62 + 0.3 * clamp(wn.y + 1.0, 0.0, 1.0)) : trim * 0.96;
+      c *= 0.955 + 0.06 * hNo(vLP.xz * 3.1 + vLP.y * 2.0 + seed * 40.0);
+    }`;
+const RIGA_WALL = `
+      bool pc = (style & 48) == 48, gab = pc && h > top + 0.02;
+      int ord = int(vB.z >> 24), od = ord & 7;
+      float eg = pc ? 0.14 : 0.6;
+      if (gab && rec == 4) { c = mix(base, trim, 0.25); }`;
+// (Martin, the same day: "make sure that plaster is not too dirty looking": Riga's plaster, sheets and panels keep an even fine nuance; hardly any blotches, streaks
+// of rain and splashes at the foot, which stay on brick and old boards)
+const RIGA_CLEAN = `bool neat = !wood && !fire && rec != 7 && rec != 8 && rec != 0;
+      if (neat) c = pow(max(c, vec3(0.0)), vec3(1.27)) * (0.957 + 0.075 * mo); else `;      // (deeper than the paint is by day: this light bleaches pastel to white)
+const RIGA_FACE = `if (rec == 4) {
+          float f0 = od == 3 ? 0.55 : 1.0;
+          if ((ord & 8) != 0 && !gab && h > sh * f0 && h < top - 0.45) { vec3 fc = tCol(vB.z); c = tBricks(fc, fc * 0.72 + 0.08, u, h, eu, eh, px); body = fc; }
+          if (od == 3 && h < sh * f0) {
+            // rough granite below
+            vec2 sp = vec2(u / 0.9 + floor(h / 0.42) * 0.47, h / 0.42);
+            c = foot * (0.62 + 0.34 * mix(0.5, hR(floor(sp)), near)) * (1.0 - 0.4 * max(hLine(sp.x, 1.0, 0.045, eu / 0.9), hLine(sp.y, 1.0, 0.07, eh / 0.42)));
+          }
+        }
+        `;
+const RIGA_FRONT = `else if (rec == 4 && pc) {
+          // an oriel's or a turret's own mouldings
+          if (!gab) {
+            float y = h - floor(h / sh) * sh, bl = max(hBox(y, 0.02, 0.2, eh), hBox(d, -1.0, 0.24, eh)), cb = max(hBox(u, -1.0, 0.1, eu), hBox(u, L - 0.1, L + 1.0, eu));
+            c = mix(c, trim * (0.94 + 0.08 * mo), max(bl, cb) * 0.85);
+            c *= 1.0 - 0.28 * hBox(y, 0.2, 0.26, eh) - 0.28 * hBox(d, 0.24, 0.31, eh);
+          } else c = mix(c, trim * (0.95 + 0.07 * mo), max(hBox(d, -1.0, 0.13, eh), max(hBox(u, -1.0, 0.13, eu), hBox(u, L - 0.13, L + 1.0, eu))) * 0.8);
+        } else if (rec == 4) {
+          float fl = floor(h / sh), y = h - fl * sh, cw = nc > 0 ? (L - ${E2}) / float(nc) : 9.0, x = nc > 0 ? (fract((u - eg) / cw) - 0.5) * cw : 9.0;
+          float gr = od == 3 ? 0.0 : od == 5 ? 0.0 : od == 0 ? (nf > 4 && s3 > 0.55 ? 2.0 : 1.0) : od == 1 ? step(0.5, s3) : 1.0;
+          if (nf > 1 && fl < gr && h > 0.0) {
+            // grooves: round every stone, or level alone on an Art Nouveau front
+            c *= 1.0 - 0.26 * max(hLine(h, 0.44, 0.06, eh), od == 0 ? hLine(u + 0.45 * mod(floor(h / 0.44), 2.0), 0.9, 0.025, eu) : 0.0);
+          }
+          if ((od == 2 || od == 4) && nc > 1 && fl > 0.0 && h < top - 0.5) {
+            // upright bands from the first floor to the cornice, between the windows or between each two of them
+            float each = s7 > 0.5 ? 1.0 : 2.0, k = floor((u - eg) / cw + 0.5), on = mod(k + (s3 > 0.5 ? 1.0 : 0.0), each) < 0.5 ? 1.0 : 0.0, v = (fract((u - eg) / cw + 0.5) - 0.5) * cw;
+            float li = hBox(v, -0.17, 0.17, eu) * on;
+            c = mix(c, trim * (0.95 + 0.08 * mo), li * 0.8); c *= 1.0 - 0.24 * (hBox(v, 0.17, 0.22, eu) + hBox(v, -0.22, -0.17, eu)) * on;
+          }
+          if ((ord & 16) != 0 && nc > 0 && fl > 0.0 && h < top - 0.6) {
+            // a panel under each window, its field in the second colour with a wave of leaves
+            float pw = min(1.12, cw - 0.46) * 0.5 + 0.06, fy = y - 0.42, pn = hBox(x, -pw, pw, eu) * hBox(fy, -0.27, 0.27, eh), rim = pn - hBox(x, -pw + 0.06, pw - 0.06, eu) * hBox(fy, -0.21, 0.21, eh);
+            float lf = near * (sin(x * 11.0 + s7 * 6.0) * 0.09 - fy), wv = pn * smoothstep(0.05, 0.0, abs(lf)) * near;
+            c = mix(c, mix(tCol(vB.z), trim, 0.35), pn * 0.8); c = mix(c, trim, max(rim, wv * 0.8) * 0.85); c *= 1.0 - 0.2 * pn * hBox(fy, 0.16, 0.27, eh);
+          }
+          float pi = s5 > 0.45 && od != 5 ? max(hBox(u, 0.05, 0.5, eu), hBox(u, L - 0.5, L - 0.05, eu)) * step(sh, h) : 0.0;
+          float b1 = nf > 1 ? hBox(h, sh - 0.2, sh + 0.02, eh) : 0.0, b2 = nf > 3 && od < 2 ? hBox(h, sh * 2.0 - 0.12, sh * 2.0 + 0.06, eh) : 0.0, b3 = nf > 4 && s7 > 0.4 && od != 5 ? hBox(h, top - sh - 0.1, top - sh + 0.12, eh) : 0.0;
+          float bl = max(max(b1, max(b2, b3)), hBox(h, top - (od == 5 ? 0.25 : 0.55), top + 0.02, eh));
+          c = mix(c, trim * (0.94 + 0.08 * mo), max(pi, bl) * 0.85);
+          c *= 1.0 - 0.3 * (od == 5 ? 0.0 : hBox(h, top - 0.64, top - 0.55, eh)) - 0.3 * hBox(h, sh - 0.27, sh - 0.2, eh) * step(1.5, float(nf)) - 0.24 * step(0.01, b3 + float(nf > 4)) * hBox(h, top - sh - 0.17, top - sh - 0.1, eh) * step(0.4, s7);
+          if (od != 5) c *= 1.0 - 0.3 * hBox(h, top - 0.42, top - 0.2, eh) * step(0.5, fract(u / 0.36)) * (1.0 - smoothstep(0.05, 0.15, eu));
+        } `;
+// (Art Nouveau's and the thirties' frames: rounded shoulders that stop half way down, as the Blender part `jframe` near the car; a plain edge)
+const RIGA_FRAME = `
+            if (rec == 4 && od >= 2) cs = od == 5 ? hBox(p.x, -hf.x - 0.07, hf.x + 0.07, eu) * hBox(p.y, -hf.y - 0.07, hf.y + 0.07, eh) * 0.7
+              : fract(seed * 11.3 + 0.29) < 0.7 || od == 3 ? hBox(p.x, -hf.x - 0.15, hf.x + 0.15, eu) * hBox(p.y, -hf.y + 0.62, hf.y + 0.15, eh) * clamp(0.5 - (abs(p.x) + p.y - hf.x - hf.y - 0.13) / px, 0.0, 1.0) : cs;`;
+// (a merchant's house of the Old Town: the middle of each storey was a loading hatch to the store, two leaves of boards under a flat arch)
+const RIGA_HATCH = `else if (rec == 4 && !pc && (ord & 32) != 0 && nc > 2 && nc < 8 && nc % 2 == 1 && ci == nc / 2 && fj > 0) {
+          vec2 q = vec2(x, y - 1.3); float r = q.y - 0.86 + 0.16 * q.x * q.x / 0.3, fa = max(abs(q.x) - 0.58, max(-q.y - 0.9, r));
+          vec3 lf = tCol(vB.x) * (0.86 + 0.22 * hNo(vec2(q.x * 9.0, q.y * 1.3) + seed * 13.0 + float(fj)));
+          lf *= 1.0 - 0.34 * hLine(q.x, 0.145, 0.014, eu) - 0.5 * hBox(q.x, -0.014, 0.014, eu); lf = mix(lf, vec3(0.09, 0.08, 0.085), (hBox(abs(q.y - 0.1), 0.52, 0.58, eh) * step(abs(q.x), 0.5)) * 0.8);
+          c = mix(c, trim * (0.95 + 0.07 * mo), clamp(0.5 - (fa - 0.17) / px, 0.0, 1.0) * 0.9);
+          c = mix(c, lf * (1.0 - 0.45 * smoothstep(-0.2, 0.0, fa)), clamp(0.5 - fa / px, 0.0, 1.0));
+        } `;
+// (an old church: one tall window after another with a round or a pointed head, piers between them; a tower's stages with their openings; its door)
+const RIGA_CHURCH = `
+      if ((rec == 4 || rec == 8) && od == 6 && !plain && !fire && !dormer && h < top - 0.3 && L > 2.2) {
+        bool tow = L < 14.0 && top > L * 2.0 && top > 15.0;
+        float n = tow ? (L > 7.0 ? 2.0 : 1.0) : max(1.0, floor((L - 0.6) / 4.3)), cw = (L - 0.6) / n, x = (fract((u - 0.3) / cw) - 0.5) * cw, st = min(9.0, top * 0.36), t = floor((top - h) / st);
+        vec2 hf = tow ? vec2(min(0.62, cw * 0.27), t < 0.5 ? 1.75 : 1.05) : vec2(clamp(cw * 0.2, 0.42, 0.85), clamp(top * 0.27, 0.8, 3.7)), p = vec2(x, tow ? h - top + (t + 0.5) * st : h - top * 0.54);
+        bool dr = dcol == 1 && abs(u - L * 0.5) < 2.0 && h < 4.6;
+        if (dr) { hf = vec2(1.05, 1.75); p = vec2(u - L * 0.5, h - 1.6); }
+        else if (tow && (dcol == 1 && h < 5.0 || t > 2.5)) p.y = 99.0;
+        // (the window over the door, or the two beside its middle, begin above it: whole windows, by their own middle)
+        else if (!tow && dcol == 1 && abs(u - x - L * 0.5) < cw * 0.75) { float hd = top * 0.54 + hf.y, lo = max(top * 0.54 - hf.y, 5.0); hf.y = (hd - lo) * 0.5; p.y = hd < lo + 2.0 * hf.x + 0.3 ? 99.0 : h - (hd + lo) * 0.5; }
+        float ar = (ord & 8) != 0 ? length(vec2(abs(p.x) + hf.x, max(p.y - hf.y + 1.732 * hf.x, 0.0))) - 2.0 * hf.x : length(vec2(p.x, max(p.y - hf.y + hf.x, 0.0))) - hf.x, fa = max(ar, -p.y - hf.y);
+        vec3 sur = rec == 8 ? tCol(vB.z) * 0.96 : trim;
+        if (tow) { float bt = hBox(top - h - floor((top - h) / st + 0.5) * st, -0.16, 0.16, eh) * step(st * 0.5, top - h); c = mix(c, sur, max(bt, max(hBox(u, 0.05, 0.6, eu), hBox(u, L - 0.6, L - 0.05, eu))) * 0.75); }
+        else if (n > 1.5) { float v = (fract((u - 0.3) / cw + 0.5) - 0.5) * cw, pr = hBox(h, -1.0, top * 0.86, eh); c = mix(c, rec == 8 ? base * 1.08 : sur, hBox(v, -0.32, 0.32, eu) * pr * 0.7); c *= 1.0 - 0.3 * (hBox(v, 0.32, 0.42, eu) + 0.5 * hBox(v, -0.38, -0.32, eu)) * pr; }
+        c = mix(c, sur * (0.95 + 0.07 * mo), clamp(0.5 - (fa - 0.2) / px, 0.0, 1.0) * 0.9); c *= 1.0 - 0.28 * clamp(0.5 - (abs(fa - 0.23) - 0.03) / px, 0.0, 1.0);
+        if (dr) { vec3 lf = tCol(vB.x) * (0.86 + 0.2 * hNo(vec2(p.x * 9.0, p.y * 1.2) + seed * 11.0)) * (1.0 - 0.35 * hLine(p.x, 0.16, 0.05, eu) - 0.6 * hBox(p.x, -0.015, 0.015, eu)); c = mix(c, lf * (1.0 - 0.5 * smoothstep(-0.3, 0.0, fa)), clamp(0.5 - fa / px, 0.0, 1.0)); }
+        else if (fa < 0.0) { win = true; wp = p; wf = hf; wd = 0.24; ws = 2; wc = vec3(0.2, 0.17, 0.15); wr = vec2(0.3, 0.25); }
+      }`;
+const RIGA_GABLE = `else if (gab) {
+        // a gable's own window, round or with an arched head, between two bands
+        if (nc > 0) {
+          float rnd = s3 > 0.62 ? 1.0 : 0.0; vec2 hf = rnd > 0.5 ? vec2(0.55) : vec2(min(0.62, L * 0.16), 0.72), p = vec2(u - L * 0.5, h - top - 1.02);
+          float r = length(vec2(p.x, rnd > 0.5 ? p.y : max(0.0, p.y - hf.y + hf.x))) - hf.x, fa = rnd > 0.5 ? r : max(abs(p.x) - hf.x, max(-p.y - hf.y, r));
+          c = mix(c, trim, clamp(0.5 - (fa - 0.16) / px, 0.0, 1.0) * 0.9); c *= 1.0 - 0.25 * clamp(0.5 - (abs(fa - 0.18) - 0.03) / px, 0.0, 1.0);
+          if (fa < 0.0) { win = true; wp = p; wf = hf; wd = 0.12; ws = 2; wc = vec3(0.5, 0.48, 0.42); wr = vec2(s7, s3); }
+        }
+        c *= 1.0 - 0.2 * hBox(h, top + 0.0, top + 0.12, eh);
+      } `;
 const BODY = `
   {
     int part = vN.w, rec = int(vA.x >> 24);
@@ -371,11 +500,11 @@ const BODY = `
       c *= mix(1.0, 0.5, smoothstep(H - 0.45, H, h)) * (0.85 + 0.25 * hNo(vec2(u, h) * 3.0 + seed * 20.0));
       if (wn.y > 0.5) c = vec3(0.035);
       if (rec == 14) c = vec3(0.32, 0.33, 0.34);
-    }${NEW_PLATE} else {
+    }${NEW_PLATE}${RIGA ? RIGA_SHEET : ''} else {
       // ---- walls: u along, h over the ground floor, d down from its top line, top the eaves
       float u = vW.x * 0.01, h = vW.y * 0.01, L = vW.z * 0.01, d = vW.w * 0.01, top = float(vN.z) * 0.01, pl = float(vA.w >> 24) * 0.02;
       int nc = vN.x & 255, nf = max(1, vN.x >> 8), dcol = vN.y & 255, style = vN.y >> 8, kind = style & 3;
-      bool dormer = (style & 64) != 0, plain = part == 0;${NEW_PANEL}
+      bool dormer = (style & 64) != 0, plain = part == 0;${NEW_PANEL}${RIGA ? RIGA_WALL : ''}
       float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002), near = 1.0 - smoothstep(0.03, 0.1, max(eu, eh));
       px = max(eu, eh);
       float mo = hNo(vec2(u, h) * 0.6 + seed * 50.0) * 0.55 + hFar(vec2(u, h) * 2.7 + seed * 9.0, 2.7, px) * 0.3 + hFar(vec2(u, h) * 11.0, 11.0, px) * 0.15;
@@ -399,7 +528,7 @@ const BODY = `
         if (!up) c *= 1.0 + 0.07 * hBox(fract(h / 0.155), 0.55, 0.95, 0.1) * near;
         // worn paint: bare grey wood low down and in streaks, more on some houses
         float worn = smoothstep(0.62 - 0.2 * s7 * s7, 0.95, hFar(vec2(u * (up ? 9.0 : 1.4), h * (up ? 1.1 : 9.0)) + seed * 70.0, 9.0, up ? eu : eh) * 0.6 + mo * 0.5 + 0.14 * exp(-max(h, 0.0)));
-        c = mix(c, vec3(0.23, 0.215, 0.195), worn * (rec == 11 ? 0.15 : 0.5));
+        c = mix(c, vec3(0.23, 0.215, 0.195), worn * (rec == 11 ? 0.15 : ${RIGA ? '0.18' : '0.5'}));
       } else if (fire && s5 < 0.6) c = tBricks(c, vec3(0.42, 0.4, 0.37), u, h, eu, eh, px);
       else if (rec == 7 || rec == 8) c = tBricks(c, rec == 7 ? base * 0.62 : vec3(0.42, 0.39, 0.35), u, h, eu, eh, px);
       ${NEW_WALL}else if (rec == 12) { c *= 1.0 - 0.17 * hLine(u, 0.2, 0.16, eu); c *= 1.0 - 0.12 * hLine(u, 6.0, 0.006, eu); kRough = -0.25; }
@@ -416,16 +545,16 @@ const BODY = `
       } else {
         c *= 0.965 + (near > 0.0 ? 0.08 * (hNo(vec2(u, h) * 26.0) - 0.4) * near : 0.0);
         // old render: patches of another day
-        if (rec == 4 || rec == 5) c *= 1.0 - 0.07 * smoothstep(0.56, 0.6, hNo(vec2(u * 0.35, h * 0.5) + seed * 40.0)) + 0.035 * s5;
+        ${RIGA ? RIGA_FACE : ''}if (rec == 4 || rec == 5) c *= 1.0 - ${RIGA ? '0.02' : '0.07'} * smoothstep(0.56, 0.6, hNo(vec2(u * 0.35, h * 0.5) + seed * 40.0)) + 0.035 * s5;
       }
-      c *= 0.88 + 0.22 * mo;
+      ${RIGA ? RIGA_CLEAN : ''}c *= 0.88 + 0.22 * mo;
       if (rec == 0) c *= 0.92 + 0.2 * (hNo(vec2(u * 1.1, h * 0.2) + 3.0) - 0.5);
       // the shade under the roof's edge, what rain washed down from it, the splash at the foot
       float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;${NEW_TOP}
-      if (!plain) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
+      if (!plain${RIGA ? ' && !gab' : ''}) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
       float far = smoothstep(0.13, 0.31, px);
-      c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
-      c *= 1.0 - 0.22 * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);
+      c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (${RIGA ? 'neat ? 0.2 : ' : ''}wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
+      c *= 1.0 - ${RIGA ? '(neat ? 0.08 : 0.22)' : '0.22'} * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);
 
       if (!plain && !fire && !dormer) {
         if (old && wood || rec == 2) {
@@ -436,7 +565,7 @@ const BODY = `
           c = mix(c, trim * (0.9 + 0.16 * mo), clamp(max(cb, max(bl, fr)), 0.0, 1.0) * 0.93);
           c *= 1.0 - 0.3 * hBox(h, top - 0.36, top - 0.3, eh) - (nf > 1 && h > sh * 0.5 && h < top - 0.4 ? 0.3 * hBox(y, sh - 0.12, sh - 0.05, eh) : 0.0);
           if (s7 > 0.5) c *= 1.0 - 0.4 * hBox(h, top - 0.24, top - 0.08, eh) * step(0.5, fract(u / 0.34)) * (1.0 - smoothstep(0.06, 0.16, eu));
-        } else if (rec == 4) {
+        } ${RIGA ? RIGA_FRONT : ''}else if (rec == 4) {
           // an old plastered front: a rusticated ground floor on some, pilasters at its ends, a belt, a cornice with teeth
           if (nf > 1 && h < sh - 0.2 && s3 > 0.4) c *= 1.0 - 0.24 * max(hLine(h, 0.44, 0.05, eh), hLine(u + 0.45 * mod(floor(h / 0.44), 2.0), 0.9, 0.022, eu));
           float pi = s5 > 0.45 ? max(hBox(u, 0.05, 0.5, eu), hBox(u, L - 0.5, L - 0.05, eu)) * step(sh, h) : 0.0;
@@ -476,7 +605,7 @@ const BODY = `
           c = mix(c, trim, hBox(p.x, -hf.x - 0.09, hf.x + 0.09, eu) * hBox(p.y, -hf.y - 0.09, hf.y + 0.1, eh) * (old || rec == 5 ? 0.9 : 0.3));
           win = true; wp = p; wf = hf; wd = 0.07; ws = 1; wc = frame; wr = vec2(hR(vec2(floor(u / cw), seed * 7.0)), s3);
         }
-      } else if (h > top + 0.1 && !plain) {
+      } ${RIGA ? RIGA_GABLE : ''}else if (h > top + 0.1 && !plain) {
         int at = (style >> 4) & 3;
         if (at > 0 && !fire) {
           // an attic's window, or two, in the gable
@@ -491,7 +620,7 @@ const BODY = `
         vec2 p = vec2(u - ${E} - (i + 0.5) * cw, h + 0.52), hf = vec2(0.4, 0.2);
         if (int(i) != dcol && !hTwo(int(i), dcol, nc, style, rec, cw)) { win = true; wp = p; wf = hf; wd = 0.12; ws = 1; wc = frame * 0.6; wr = vec2(0.2, 0.9); }
       }
-      if (nc > 0 && kind != 1 && !fire && !dormer && h <= top + 0.1 && (h > -0.35 || rec == 4 && (style & 8) != 0) && u > ${E} && u < L - ${E} && h < top) {
+      ${RIGA ? RIGA_CHURCH : ''}if (nc > 0 && kind != 1 && !fire && !dormer && h <= top + 0.1 && (h > -0.35 || rec == 4 && (style & 8) != 0) && u > ${E} && u < L - ${E} && h < top) {
         float cw = (L - ${E2}) / float(nc);
         int ci = clamp(int(floor((u - ${E}) / cw)), 0, nc - 1), fj = clamp(int(floor(h / sh)), 0, nf - 1);
         float x = u - ${E} - (float(ci) + 0.5) * cw, y = h - float(fj) * sh;
@@ -541,7 +670,7 @@ const BODY = `
           // the stairs' windows, half a storey off the rooms'
           float y2 = h - (floor(h / sh - 0.5) + 0.5) * sh;
           if (h > sh * 0.98 && h < top - sh * 0.3) { win = true; wp = vec2(x, y2 - sh * 0.5); wf = vec2(min(0.65, cw * 0.4), sh * 0.27); wd = tDeep[rec]; ws = 1; wc = frame; wr = vec2(0.1, 0.9); }
-        } else if (!blank && w > 0.3 && !(rec == 12 && sh < 4.0) && !(rec == 0 && fj > 0)) {
+        } ${RIGA ? RIGA_HATCH : ''}else if (!blank && w > 0.3 && !(rec == 12 && sh < 4.0) && !(rec == 0 && fj > 0)) {
           vec2 p = vec2(x, y - yc), hf = vec2(w * 0.5, hy);
           if (old) {
             // a casing of boards, a little cornice over it, a sill board; a cut-out apron under some
@@ -554,9 +683,9 @@ const BODY = `
             c *= 1.0 - 0.3 * hBox(p.x, -hf.x - 0.18, hf.x + 0.18, eu) * hBox(p.y, -hf.y - 0.2, -hf.y - 0.13, eh);
           } else if (rec == 4 || rec == 8) {
             float cs = hBox(p.x, -hf.x - 0.17, hf.x + 0.17, eu) * hBox(p.y, -hf.y - 0.1, hf.y + 0.18, eh);
-            float hd = (fj == 1 || nf == 1) && s7 > 0.3 ? hBox(p.x, -hf.x - 0.28, hf.x + 0.28, eu) * hBox(p.y, hf.y + 0.24, hf.y + 0.36, eh) : 0.0;
+            float hd = (fj == 1 || nf == 1) && s7 > 0.3${RIGA ? ' && od < 2' : ''} ? hBox(p.x, -hf.x - 0.28, hf.x + 0.28, eu) * hBox(p.y, hf.y + 0.24, hf.y + 0.36, eh) : 0.0;${RIGA ? RIGA_FRAME : ''}
             c = mix(c, rec == 8 ? base * 0.8 : trim * (0.92 + 0.14 * mo), max(cs, hd) * 0.85);
-            c *= 1.0 - 0.3 * step(0.01, hd + (fj == 1 || nf == 1 ? step(0.3, s7) : 0.0)) * hBox(p.x, -hf.x - 0.28, hf.x + 0.28, eu) * hBox(p.y, hf.y + 0.18, hf.y + 0.24, eh);
+            c *= 1.0 - 0.3 * step(0.01, hd + ((fj == 1 || nf == 1)${RIGA ? ' && od < 2' : ''} ? step(0.3, s7) : 0.0)) * hBox(p.x, -hf.x - 0.28, hf.x + 0.28, eu) * hBox(p.y, hf.y + 0.18, hf.y + 0.24, eh);
           } else if (rec == 5 && s3 > 0.5) c = mix(c, trim, hBox(p.x, -hf.x - 0.12, hf.x + 0.12, eu) * hBox(p.y, -hf.y - 0.05, hf.y + 0.12, eh) * 0.6);
           if (!old) {
             float un = hBox(p.x, -hf.x - 0.06, hf.x + 0.06, eu);
@@ -673,7 +802,7 @@ export function createTartuHouses(world, rest, send = null) {
     return Object.assign(Object.create(sector), { buildings: { nv: n * 3, buf: out.buffer, offset: 0 } });
   }
 
-  const cells = createHouseCells();
+  const cells = createHouseCells({ houses: true });
 
   function* steps(sector) {
     const key = `${sector.sx}_${sector.sz}`;

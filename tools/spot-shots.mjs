@@ -1,6 +1,6 @@
 // The small pictures of the map spots (Tallinn's src/world/tln/spots.js, Tartu's src/world/spots.js, Pärnu's
 // src/world/prn/spots.js): public/spots/<id>.webp, 384x216.
-//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla|helsinki] [q=fin=1] [port=5173]
+//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla|helsinki|hameenlinna|riga] [q=fin=1] [port=5173]
 // Needs the vite dev server on :5173, Playwright and Python with Pillow (for the webp). Each spot: the car put
 // there, its picture taken from just above and behind it (or from the camera below), with the HUD hidden.
 import { createRequire } from 'module';
@@ -9,7 +9,7 @@ import { mkdirSync } from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = Object.fromEntries(process.argv.slice(2).filter((a) => a.includes('=')).map((a) => a.split('=')));
 const only = process.argv.slice(2).find((a) => !a.includes('='))?.split(',');
-const tartu = arg.city === 'tartu', parnu = arg.city === 'parnu', rapla = arg.city === 'rapla', helsinki = arg.city === 'helsinki';
+const tartu = arg.city === 'tartu', parnu = arg.city === 'parnu', rapla = arg.city === 'rapla', helsinki = arg.city === 'helsinki' || arg.city === 'hameenlinna';
 const out = new URL('../public/spots/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 // a camera of its own: eye and look as [x, height over the car, z]
@@ -42,28 +42,81 @@ const CAM = {
   vantaa: { eye: [50, 5, -8407.7], look: [87.5, 3, -8425.3], fov: 62 },
   // Helsinki: the Cathedral over its steps, the station's stone men, Oodi from the square, the tower from the track, the coaster over its fence, MyStar from the quay
   senaatintori: { eye: [388, 7, 9998], look: [366, 17, 9880], fov: 52 },
-  kauppatori: { eye: [512, 9, 10139], look: [600, 3, 10166], fov: 58 },
   rautatientori: { eye: [-204, 4, 9834], look: [-216, 11, 9780], fov: 62 },
   kansalaistori: { eye: [-462, 6, 9474], look: [-386, 9, 9425], fov: 60 },
   stadion: { eye: [-942, 5, 7878], look: [-990, 21, 8010], fov: 64 },
   linnanmaki: { eye: [-176, 9, 7706], look: [-196, 12, 7790], fov: 62 },
   kallio: { eye: [277, 6, 8386], look: [268, 24, 8300], fov: 62 },
   lansisatama: { eye: [-1785, 12, 11990], look: [-1560, 14, 12010], fov: 58 },
-  heureka: { eye: [5786, 7, -3006], look: [5778, 1, -3080], fov: 58 },
-  malmi: { eye: [5683, 6, 706], look: [5689, 3, 590], fov: 56 },
+  // where car people meet (tools/hel/blender/cars_*.py), Helsinki's and (city=hameenlinna q=fin=1) Hämeenlinna's
+  kauppatori: { eye: [492, 2.2, 10201], look: [478, 2.3, 10196], fov: 60 },
+  heureka: { eye: [5877, 1.5, -3022], look: [5882, 1, -3019], fov: 55 },
+  malmi: { eye: [5688.4, 1.4, 593.2], look: [5685.4, 4.2, 612.4], fov: 62 },
+  ruoholahti: { eye: [-1726, 1.8, 10512.5], look: [-1743, 2.4, 10526], fov: 66 },
+  kaivopuisto: { eye: [683, 2.4, 11580], look: [706, 2.2, 11566], fov: 62 },
+  nordis: { eye: [-1141.7, 1.7, 7569.1], look: [-1160, 3.6, 7578.3], fov: 66 },
+  messu: { eye: [-384, 1.9, 6347], look: [-396, 4, 6318], fov: 58 },
+  taivas: { eye: [-2418.5, 2, 6142], look: [-2406, 3.8, 6151.5], fov: 60 },
+  kylasaari: { eye: [1664.9, 2.6, 6931.6], look: [1630, 6, 6889], fov: 64 },
+  tattarisuo: { eye: [6130, 1.9, 440], look: [6112, 2.3, 424], fov: 62 },
+  hotrod: { eye: [6601, 1.5, 570.5], look: [6640, 2.2, 578], fov: 60 },
+  luola: { eye: [7299.6, 1.7, 295.6], look: [7296.6, 2, 303.5], fov: 66 },
+  haltiala: { eye: [751.5, 2.2, -1831.5], look: [753, 4, -1846], fov: 55 },
+  keha: { eye: [3240.3, 1.5, -3248], look: [3236.4, 0.7, -3244.4], fov: 45 },
+  keimola: { eye: [-4796, 1.8, -6384], look: [-4767, 5.5, -6394], fov: 62 },
+  vermo: { eye: [-5709, 2.2, 4712], look: [-5705, 3.4, 4745], fov: 60 },
+  malmidrift: { eye: [5676, 2, 698], look: [5688, 1.6, 735], fov: 58 },
+  drifthall: { eye: [-309, 2.4, 6031], look: [-303, 3.4, 6058], fov: 62 },
+  tekno: { eye: [3404, 3.4, -5449], look: [3390, 3.2, -5476], fov: 50 },
+  uutis: { eye: [-4513, 2, -3578], look: [-4497, 1.6, -3548], fov: 60 },
+  ohjelma: { eye: [-4501, 1.9, 440], look: [-4516, 1.8, 447], fov: 62 },
+  tuonti: { eye: [550.8, 1.9, -4378], look: [552.2, 2.6, -4415], fov: 52 },
+  tammisto: { eye: [1842.5, 1.8, -2463], look: [1857, 1.2, -2474], fov: 62 },
+  tallifinaali: { eye: [-1137, 1.9, 7624.6], look: [-1158, 1.9, 7647], fov: 60 },
+  kimppa: { eye: [6793, 1.8, 3], look: [6806, 2.1, 1], fov: 60 },
+  hmltori: { eye: [2545.5, 1.6, 892], look: [2553.5, 0.6, 882.5], fov: 66 },
+  hmllinna: { eye: [2309, 1.8, 232.2], look: [2322, 3.2, 234.8], fov: 72 },
+  kantola: { eye: [3826, 1.9, 2147], look: [3813, 4.5, 2112], fov: 62 },
+  areena: { eye: [776.5, 1.5, -174.8], look: [777.3, 1.7, -165.4], fov: 62 },
+  tiirio: { eye: [8.4, 1.6, -1158.5], look: [-1.8, 5.5, -1147.5], fov: 80 },
+  vanaja: { eye: [5545, 1.7, 2858], look: [5553.5, 1.5, 2856], fov: 50 },
+  tolkki: { eye: [-459.5, 1.9, -1503], look: [-463, 1.6, -1530], fov: 62 },
+  rinksa: { eye: [2055, 1.7, 1034.7], look: [2080, 3, 1025.6], fov: 60 },
+  pulleri: { eye: [806, 1.9, -171.2], look: [839.8, 2, -188], fov: 56 },
+  driftcamp: { eye: [3893, 2, 2087], look: [3908, 1.4, 2112], fov: 62 },
   raplaloko: { eye: [-2676, 2.6, 1505], look: [-2665, 1.6, 1494], fov: 52 },
+  // Riga (city=riga): its five sights, and where car people meet (tools/riga/blender/cars_*.py)
+  melngalvji: { eye: [472, 2.5, 452], look: [498, 12, 494], fov: 62 },
+  brivibas: { eye: [858, 4, 51], look: [893, 17, 8], fov: 62 },
+  tirgus: { eye: [880, 6, 790], look: [952, 7, 852], fov: 62 },
+  gaisma: { eye: [-133, 3.4, 1041], look: [-146, 20, 1172], fov: 66 },
+  alberta: { eye: [541, 1.7, -862], look: [538, 11, -845], fov: 64 },
+  sezona: { eye: [2838.9, 2, 1915.9], look: [2765, 2.6, 1882], fov: 62 },
+  nakts: { eye: [4747.1, 2, 2978.1], look: [4787, 2.6, 3033], fov: 62 },
+  dumi: { eye: [1112.2, 2, 2772.5], look: [1090, 2.6, 2747], fov: 62 },
+  patilte: { eye: [1055.6, 2, 2331.5], look: [1082, 2.6, 2355.8], fov: 62 },
+  garazas: { eye: [3516.9, 2, 2763.2], look: [3470, 2.6, 2806.6], fov: 62 },
+  salidojums: { eye: [1425.2, 2, -1907.9], look: [1420.6, 2.6, -1918.5], fov: 62 },
+  autosovs: { eye: [-1123, 2, -383], look: [-1122.9, 2.6, -403], fov: 62 },
+  retro: { eye: [7936, 2, -2126], look: [7922.5, 2.6, -2118.5], fov: 62 },
+  motosezona: { eye: [172.8, 2, 281.5], look: [186.7, 2.6, 273.5], fov: 62 },
+  businu: { eye: [1996.6, 2, -4150.6], look: [1978.7, 2.6, -4166], fov: 62 },
+  kongresu: { eye: [541.6, 2, -404.9], look: [545.5, 2.6, -392], fov: 62 },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : helsinki ? '&city=helsinki' : '&tln=1&city=tallinn'}${arg.q ? `&${process.argv.find((a) => a.startsWith('q=')).slice(2)}` : ''}&q=high`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : helsinki ? `&city=${arg.city}` : arg.city === 'riga' ? '&riga=1&city=riga' : '&tln=1&city=tallinn'}${arg.q ? `&${process.argv.find((a) => a.startsWith('q=')).slice(2)}` : ''}&q=high`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, y, yaw }) => ({ id, x, z, y, yaw })));
+let first = true;
 for (const s of spots) {
   if (only && !only.includes(s.id)) continue;
   await p.evaluate(async (s) => { await __game.world.loadAround(s.x, s.z, 400); __game.place({ x: s.x, z: s.z, y: s.y, yaw: s.yaw }); }, s);
-  await p.waitForTimeout(16000);
+  await p.waitForTimeout(first ? 60000 : 20000); first = false;       // (the first one while the page still sends everything to the card)
+  await p.waitForFunction(() => !(__game.jobs?.pending > 0), null, { timeout: 120000, polling: 500 }).catch(() => console.log('still building at', s.id));       // (a place of its own can take longer than that)
+  await p.waitForTimeout(3000);
   await p.evaluate(([s, c]) => {
     const g = __game, y = g.car.y, fx = Math.sin(s.yaw), fz = -Math.cos(s.yaw);
     window.__cam = c ? [c.eye[0], y + c.eye[1], c.eye[2], c.look[0], y + c.look[1], c.look[2], c.fov || 60]

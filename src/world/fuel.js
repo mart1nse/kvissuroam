@@ -22,11 +22,12 @@ import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { paintScale } from './paintscale.js';
 import { keepColour, softHex, softStyle } from './pastel.js';
-import { DATA } from '../city.js';
+import { DATA, RIGA } from '../city.js';
 import { townFuel, withTown } from './attached.js';
 
 const NEAR = 450, FAR = 800;
 keepColour('#d6150c', '#f2f1ed');                     // (the Circle K red stays red: src/world/pastel.js)
+if (RIGA) keepColour('#d71920', '#1c3f94', '#5fb646');
 
 // band: the fascia; lip: its line (low: under it, else over it); under: the canopy's underside; post: the columns;
 // pump / head: the pumps and their tops; body / top: the price pylon and its head; shop: the band round the shop;
@@ -56,11 +57,26 @@ const KITS = [
     body: '#ffffff', top: '#004b93', shop: '#ffffff', wordBg: '#ffffff', wordFg: '#e2001a', face: ['#ffffff', '#e2001a', '#004b93'] },
   { name: 'closed', word: '', blank: true, band: '#e9e8e4', lip: '#c9c8c4', low: true, under: '#efeeea', post: '#d4d3cf', pump: '#dcdbd7', head: '#b9b8b4',
     body: '#e9e8e4', top: '#c9c8c4', shop: '#e9e8e4', wordBg: '#e9e8e4', wordFg: '#e9e8e4', face: ['#e9e8e4', '#d9d8d4', '#e9e8e4'] },
+  // Riga (24 Dec 2026, read off street photographs: tools/riga/parts/streets.md):
+  //   - Virši: the royal blue fascia with a white line and VIRŠI, the blue pylon with a green badge at its head;
+  //   - Viada: the white fascia with a thin red line and VIADA in red, white columns, the red pylon;
+  //   - KOOL: all black, its line and its pumps green;
+  //   - Straujupīte: the dark green fascia with white letters, the dark pylon with the green head.
+  { name: 'virsi', word: 'VIRŠI', band: '#1c3f94', lip: '#f4f5f7', low: true, under: '#f2f3f5', post: '#e6e7ea', pump: '#eeeff1', head: '#1c3f94',
+    body: '#1c3f94', top: '#5fb646', shop: '#1c3f94', wordBg: '#1c3f94', wordFg: '#ffffff', face: ['#1c3f94', '#5fb646', '#ffffff'] },
+  { name: 'viada', word: 'VIADA', band: '#f4f3f0', lip: '#d71920', low: true, under: '#f4f3f0', post: '#efeeea', pump: '#f0efeb', head: '#d71920',
+    body: '#d71920', top: '#f4f3f0', shop: '#f4f3f0', wordBg: '#f4f3f0', wordFg: '#d71920', face: ['#d71920', '#f4f3f0', '#ffffff'] },
+  { name: 'kool', word: 'KOOL', band: '#1f2123', lip: '#35b558', low: true, under: '#e9eae8', post: '#3a3d40', pump: '#2a2c2f', head: '#35b558',
+    body: '#1f2123', top: '#35b558', shop: '#1f2123', wordBg: '#1f2123', wordFg: '#ffffff', face: ['#1f2123', '#35b558', '#ffffff'] },
+  { name: 'straujupite', word: 'STRAUJUPĪTE', band: '#23573a', lip: '#e9ece6', low: true, under: '#eef0ec', post: '#d9dcd6', pump: '#eceeea', head: '#2f8a4c',
+    body: '#2b2f33', top: '#2f8a4c', shop: '#23573a', wordBg: '#23573a', wordFg: '#ffffff', face: ['#2b2f33', '#2f8a4c', '#ffffff'] },
 ];
 const GREY = { island: 0xb7b4ac, dark: 0x2e3034, foot: 0x8d9096 };
 
 // the picture: a name board per brand (W_WORD x H_WORD) down the left, a pylon face per brand (W_FACE x H_FACE) to the right
-const W_WORD = 512, H_WORD = 48, W_FACE = 96, H_FACE = 248, AW = 1024, AH = 256;
+const W_WORD = 512, H_WORD = 48, W_FACE = 96, H_FACE = 248, AW = 1024;
+let AH = 256;                                         // (twice that for a city of over five brands, Riga: their faces in a second row)
+const faceX = (i) => W_WORD + 8 + (i % 5) * (W_FACE + 4), faceY = (i) => (i < 5 ? 0 : 256);
 
 let loading = null;
 // fuel.json, once for the page (signs.js asks too): null when there is none
@@ -80,13 +96,14 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
   const hex = (c) => { const h = parseInt(c.slice(1), 16); return tallinn ? h : softHex(h); };
   const css = (c) => (tallinn ? c : softStyle(c));
   let list = null, mat = null, decalMat = null, painted = false, tick = 0, lastX = Infinity, lastZ = Infinity;
-  // the kits this page's stations wear, in the picture's order (at most five: the picture's room; a city has three to five)
+  // the kits this page's stations wear, in the picture's order (at most ten: the picture's room; a city has three to six)
   let PAINT = KITS.slice(0, 5);
   loadFuel().then((d) => {
     const names = d?.brands || [];
     const kitOf = (b) => KITS.find((K) => K.name === names[b]) || KITS[b] || KITS[0];
     const used = [...new Set((d?.st || []).map((s) => kitOf(s.b)))];
-    if (used.length) PAINT = used.slice(0, 5);
+    if (used.length) PAINT = used.slice(0, 10);
+    if (PAINT.length > 5) AH = 512;
     list = (d?.st || []).map((s) => ({ ...s, kit: kitOf(s.b), state: 0, group: null, solid: false, cx: s.c ? s.c[0] : s.p[0], cz: s.c ? s.c[1] : s.p[1] }));
   });
 
@@ -115,20 +132,20 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
         fit(K.word, W_WORD * 0.56, y + H_WORD * 0.53, W_WORD * 0.6, H_WORD * 0.7, 900, K.wordFg);
       } else if (K.word) fit(K.word, W_WORD / 2, y + H_WORD * 0.53, W_WORD * 0.86, H_WORD * 0.72, K.name === 'alexela' ? 700 : 900, K.wordFg);
       // the pylon's face: the head with the name, four prices under it
-      const x = W_WORD + 8 + i * (W_FACE + 4), [bg, head, ink] = K.face;
-      c.fillStyle = css(bg); c.fillRect(x, 0, W_FACE, H_FACE);
-      c.fillStyle = css(head); c.fillRect(x, 0, W_FACE, H_FACE * 0.3);
+      const x = faceX(i), oy = faceY(i), [bg, head, ink] = K.face;
+      c.fillStyle = css(bg); c.fillRect(x, oy, W_FACE, H_FACE);
+      c.fillStyle = css(head); c.fillRect(x, oy, W_FACE, H_FACE * 0.3);
       if (K.name === 'circlek') {
-        c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x + W_FACE / 2, H_FACE * 0.15, W_FACE * 0.32, 0, Math.PI * 2); c.fill();
-        fit('K', x + W_FACE / 2, H_FACE * 0.155, W_FACE * 0.4, W_FACE * 0.4, 900, head);
-      } else if (K.word) fit(K.word, x + W_FACE / 2, H_FACE * 0.15, W_FACE * 0.86, H_FACE * 0.1, 900, bg === head ? '#ffffff' : bg);
+        c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x + W_FACE / 2, oy + H_FACE * 0.15, W_FACE * 0.32, 0, Math.PI * 2); c.fill();
+        fit('K', x + W_FACE / 2, oy + H_FACE * 0.155, W_FACE * 0.4, W_FACE * 0.4, 900, head);
+      } else if (K.word) fit(K.word, x + W_FACE / 2, oy + H_FACE * 0.15, W_FACE * 0.86, H_FACE * 0.1, 900, bg === head ? '#ffffff' : bg);
       const prices = ['1.74', '1.69', '1.62', '0.89'];
       for (let j = 0; j < 4; j++) {
-        const py = H_FACE * (0.36 + j * 0.155);
+        const py = oy + H_FACE * (0.36 + j * 0.155);
         c.fillStyle = '#1d1f22'; c.fillRect(x + 8, py, W_FACE - 16, H_FACE * 0.12);
         if (!K.blank) fit(prices[j], x + W_FACE / 2, py + H_FACE * 0.062, W_FACE * 0.7, H_FACE * 0.09, 700, j === 3 ? '#9fe07a' : '#ffb347');
       }
-      if (ink !== bg) { c.fillStyle = css(ink); c.fillRect(x, H_FACE - 6, W_FACE, 6); }
+      if (ink !== bg) { c.fillStyle = css(ink); c.fillRect(x, oy + H_FACE - 6, W_FACE, 6); }
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -206,7 +223,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
       p.box(1.6, 6.4, 0.42, hex(K.body), x, g + 3.4, z, yaw);
       p.box(1.66, 0.3, 0.48, hex(K.top), x, g + 6.55, z, yaw);
       const fy = g + 4.4, fh = 3.6, fw = (fh * W_FACE) / H_FACE;
-      for (const sg of [-1, 1]) board(P, N, U, x + nx * sg * 0.22, fy, z + nz * sg * 0.22, nx * sg, nz * sg, fw, fh, W_WORD + 8 + ki * (W_FACE + 4), 0, W_FACE, H_FACE);
+      for (const sg of [-1, 1]) board(P, N, U, x + nx * sg * 0.22, fy, z + nz * sg * 0.22, nx * sg, nz * sg, fw, fh, faceX(ki), faceY(ki), W_FACE, H_FACE);
       solids.push({ x, z, yaw, hx: 0.8, hz: 0.3, tall: 6.5 });
     }
 
@@ -237,7 +254,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
     }
     s.group = group; s.state = 2; s.job = null;
     scene.add(group);
-    if (!s.solid) { s.solid = true; world.addSolids(solids); }
+    if (!s.solid) { s.solid = true; yield* world.addSolidsSteps(solids); }
   }
 
   function drop(s) {

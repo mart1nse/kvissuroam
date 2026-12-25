@@ -38,13 +38,13 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     for (const [name, t] of greatPics.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); G[`t${name}`].value = t; yield 'frame'; }
     great.ready(info);
   }, 'the great clouds'));
-  const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_lens ...)
+  const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_mares ...)
   const want = { ccum: SKY_KEPT ? 0.9 : 0.7, calto: L.x, ccir: L.y, sky: 0, skyold: 0.6, ...look };
   // (what stands outside the sky and takes its colour from the style: main.js's `skyTonePut`, told by `tones` below)
   let told = null, again = null, heaps = 1;
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
-  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { for (let i = 0; i < 8; i++) great.put(i, t.great[i]); clouds.amount = want.ccum * (heaps = t.great[8]); told?.(t); }, settled: () => again?.() });
+  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
   return {
     clouds, great, scud: scud(pics),
     // the look's values: how much cumulus, altocumulus and cirrus

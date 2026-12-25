@@ -27,9 +27,16 @@ ROOT = world.ROOT
 S, G0 = world.S, world.G0
 # (a word before the name is a store's own name: 'Mai Selver', 'Ranna Selver ABC'; 'Selveri apteek' is not a Selver)
 BRAND = [(re.compile(r'^([\w-]+ )?selver(?!i)', re.I), 0), (re.compile(r'^([\w-]+ )?(coop|konsum|maksimarket)', re.I), 1)]
+BRANDS, PYLON = ['selver', 'coop'], (1, 2)
+RIGA = world.CITY == 'riga'
+if RIGA:                    # (24 Dec 2026: Rimi, Maxima and Lidl; no kit on a house of flats, in the Old Town or in a shopping centre)
+    BRAND = [(re.compile(r'^rimi', re.I), 2), (re.compile(r'^maxima', re.I), 3), (re.compile(r'^lidl', re.I), 4)]
+    BRANDS, PYLON = ['selver', 'coop', 'rimi', 'maxima', 'lidl'], (4, 5, 6)
+OTHERS = r'centrs|akropole|domina|alfa|spice|origo|galerija|molls?\b|depo|jysk|euronics|sportland|k-?senukai|kurši' if RIGA else r'keskus|park|lidl|rimi|maxima|prisma|decathlon|sportland|euronics|rademar|hemtex|sinsay'
 
 # dressed by hand already: [x, z] of the store
 HAND = {
+    'riga': [],
     'rapla': [
         [-369.0, 3664.0],      # Konsum Ehituskeskus on Jaama (src/world/rpl/jaama.js)
     ],
@@ -46,7 +53,7 @@ HAND = {
 EXTRA = {
     'parnu': [[5664.2, 9.0, 3878.9, -134.2, 6.0, 1.4, 'Mai Selver']],       # Mai Selver, its front to the car park
 }
-LINES = {'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'riga': [('bikernieki.json', 300)], 'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def brand_of(text):
@@ -91,7 +98,7 @@ def main():
         for i in range(0, len(a), st):
             text = T[a[i + 7]]
             if a[i] == 0: walls_signs.append((a[i + 1], a[i + 3], text, a[i:i + 7]))
-            if a[i] == 1 and a[i + 8] in (1, 2) and brand_of(text) is not None: pylons.append((a[i + 1], a[i + 3], a[i + 4], brand_of(text)))
+            if a[i] == 1 and a[i + 8] in PYLON and brand_of(text) is not None: pylons.append((a[i + 1], a[i + 3], a[i + 4], brand_of(text)))
     lines = []
     for f, r in LINES[world.CITY]:
         lines.append((np.array(json.load(open(os.path.join(ROOT, 'src', 'race', f)))['pts'], float), r))
@@ -127,10 +134,11 @@ def main():
         others = {s[2].lower() for s in signs if brand_of(s[2]) is None and s[2].lower() not in ('benu', 'apotheka', 'südameapteek', 'euroapteek')}
         if os.environ.get('WHY'): print('WHY', mine[0][2], round(B['h'], 1), round(B['area']), len(B['walls']), sorted(others)[:6])
         # (a café or a pizza kiosk inside is fine; a shopping centre or a row of shops is not)
-        if len(others) > 2 or any(re.search(r'keskus|park|lidl|rimi|maxima|prisma|decathlon|sportland|euronics|rademar|hemtex|sinsay', o) for o in others):
+        if len(others) > 2 or any(re.search(OTHERS, o) for o in others):
             skipped['shared'] += 1; continue
         # (a low hall whose flat roof reads its eaves a little low counts too: two Konsums in Pärnu, 5 Dec)
         if not ((2.8 <= B['eaves'] <= 12 or (2.2 <= B['eaves'] and B['h'] <= 8)) and 150 <= B['area'] <= 12000) or len(B['walls']) > 80: skipped['size'] += 1; continue
+        if RIGA and (B['h'] > 14 or B['area'] < 500 or math.hypot((B['x0'] + B['x1']) / 2 - 500, (B['z0'] + B['z1']) / 2 - 300) < 1100): skipped['size'] += 1; continue      # (its foot is 2 m under the ground)
         x, z, text, raw, k = max(mine, key=lambda s: s[3][5])          # the biggest of its signs
         cx, cz = (B['x0'] + B['x1']) / 2, (B['z0'] + B['z1']) / 2
         if len(hand) and np.hypot(hand[:, 0] - cx, hand[:, 1] - cz).min() < 120: skipped['hand'] += 1; continue
@@ -147,8 +155,9 @@ def main():
         e['c'] = [round(cx, 1), round(cz, 1)]
         out.append(e)
     path = os.path.join(world.DATA, 'stores.json')
-    json.dump({'brands': ['selver', 'coop'], 'st': out}, open(path, 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(f"{world.CITY}: {len(out)} stores ({sum(1 for e in out if e['b'] == 0)} Selver, {sum(1 for e in out if e['b'] == 1)} Coop, "
+    json.dump({'brands': BRANDS, 'st': out}, open(path, 'w'), ensure_ascii=False, separators=(',', ':'))
+    many = ', '.join(f'{n} {b}' for b, n in ((b, sum(e['b'] == i for e in out)) for i, b in enumerate(BRANDS)) if n)
+    print(f"{world.CITY}: {len(out)} stores ({many}, "
           f"{sum(1 for e in out if 'q' in e)} with a pylon, {sum(1 for e in out if e.get('lap'))} by a lap), left out {skipped}; {os.path.getsize(path)} bytes")
     for e in out: print('   ', e['t'], e['c'], len(e['w']), 'walls', 'lap' if e.get('lap') else '')
 

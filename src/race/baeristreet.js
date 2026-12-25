@@ -16,7 +16,7 @@ import { createTrack } from './race.js';
 import { BOX, rnd } from './landmarks.js';
 import { streetKit, wallOf, setHouseColours, grassTex } from '../world/streetkit.js';
 import { facade } from './vallistreet.js';
-import { drapeGeometry } from '../world/drape.js';
+import { drapeSteps } from '../world/drape.js';
 import { jobs } from '../jobs.js';
 import { reliefFor, addRelief, ownEaves } from '../world/relief.js';
 import { noteWall } from '../world/houseskin.js';
@@ -810,11 +810,14 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       for (const s of [4.5, 15.5]) put(W.O1, BOX(0.6, 1.7, 0.6), 0xb0705e, s, W.O1.top - W.O1.y + 1.3, -3.6);
       // the stair with handrails from the street up to Hezeli, on the left before the bend
       stair(T(403, -(hw(403) + 3.0)), T(403.5, -(hw(403) + 12.5)), 1.8);
+      if (jobs.late()) yield;
       // the stair on the right bank near the junction
       stair(T(331, hw(331) + 4.0), T(333, hw(333) + 10.5), 1.6);
+      if (jobs.late()) yield;
       // the road: the crossing by the lanterns, the paved pavement with its granite kerb on the left
       zebra(322);
       pave(292, 330, (i) => -(hw(i) + 0.2), (i) => -(hw(i) + 2.3));
+      if (jobs.late()) yield;
       band(paint.kerb, 292, 330, (i) => -(hw(i) + 0.02), (i) => -(hw(i) + 0.2));
     }
 
@@ -941,35 +944,42 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
         p.add(new THREE.ConeGeometry(0.62, 0.34, 20), 0x7f8a72, x, y + 3.18, z, 0);
         p.add(new THREE.CylinderGeometry(0.78, 0.82, 0.3, 20), 0x9a9792, x, y + 0.15, z, 0);
       }
+      if (jobs.late()) yield;
       stair(T(550.5, hw(550) + 5.0), T(552, hw(552) + 13.5), 2.2);
+      if (jobs.late()) yield;
       // the road: the short-dashed cycle lane line down the left past the tennis courts, the red cycle
       // crossing at the corner, the solid lane lines between the houses, red and grey brick pavements
       for (let i = 470; i < 540; i += 1) band(paint.white, i, i + 0.5, () => -(hw(i) - 1.45), () => -(hw(i) - 1.3), 0.5);
       softLane([...Array(17)].map((_, k) => T(540 + k * 0.6, -(hw(540 + k * 0.6) - 0.95))), 0.75, 2.5);
       for (let i = 541; i < 549; i += 0.5) for (const o of [0.2, 1.55]) band(paint.white, i, i + 0.25, () => -(hw(i) - o), () => -(hw(i) - o - 0.15), 0.25);
+      if (jobs.late()) yield;
       for (const side of [-1, 1]) band(paint.white, 556, 614, (i) => side * (hw(i) - 1.25), (i) => side * (hw(i) - 1.1));
+      if (jobs.late()) yield;
       // the left side past the tennis courts: granite kerb, grass strip (the trees moved into it at load), grey brick footpath
       band(paint.kerb, SIDE.i0, SIDE.i1, (i) => -hw(i), (i) => -(hw(i) + SIDE.kerb));
       pave(SIDE.i0, SIDE.i1, (i) => -(hw(i) + SIDE.kerb), (i) => -(hw(i) + sideGap(i)), 'verge');
+      if (jobs.late()) yield;
       {
         const line = [];
         for (let i = SIDE.i0; i <= SIDE.i1 - 1; i += 0.5) line.push(T(i, -(hw(i) + sideGap(i) + SIDE.path / 2)));
         softLane(line, SIDE.path / 2, 2.5, soft.brick, 0.05);
+        if (jobs.late()) yield;
         // grass along the far side of the footpath, fading out into the bank, so the map's grey path under it is gone
         const out = [];
         for (let i = SIDE.i0; i <= SIDE.i1 - 1; i += 0.5) out.push(T(i, -(hw(i) + sideGap(i) + SIDE.path + 0.6)));
         softLane(out, 1.2, 2.5, soft.grass, 0.9);
+        if (jobs.late()) yield;
       }
       pave(528, 614, (i) => hw(i) + 0.2, (i) => hw(i) + 2.4, 'red');
       { const [x, z] = T(533.4, hw(533) + 3.3); K.box(x, z, 0.34, 0.5, 0.26, COL.bin, 0, 0.75); }
     }
 
     {
-      const deco = (list, lift, tile, opts, f) => { if (!list.length) return; const g = drapeGeometry(world, list, lift, tile, 1.5); if (g) extra.push([g, new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide })]); };
-      deco(paint.gutter, 0.07, 1.6, { map: gutterTex() }, -5);
-      deco(paint.kerb, 0.1, 1, { color: 0xb9b6c0 }, -6);
-      deco(paint.red, 0.08, 1, { color: 0xd98a80 }, -6);
-      deco(paint.white, 0.1, 1, { color: 0xf6f3fa }, -7);
+      const deco = function* (list, lift, tile, opts, f) { if (!list.length) return; const g = yield* drapeSteps(world, list, lift, tile, 1.5); if (g) extra.push([g, new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide })]); };
+      yield* deco(paint.gutter, 0.07, 1.6, { map: gutterTex() }, -5);
+      yield* deco(paint.kerb, 0.1, 1, { color: 0xb9b6c0 }, -6);
+      yield* deco(paint.red, 0.08, 1, { color: 0xd98a80 }, -6);
+      yield* deco(paint.white, 0.1, 1, { color: 0xf6f3fa }, -7);
     }
     yield;
     const softMesh = (list, opts, alpha, f = -6, order = 1, floor = false) => {
@@ -988,7 +998,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
     // (with the richer look the lap's wood and field floor over it: lawnFloorOn in terrain.js)
     softMesh(soft.brick, { map: footpathTex() }, 1, -6, 2);
     yield* K.finishSteps();
-    if (solids.length) world.addSolids(solids);
+    if (solids.length) yield* world.addSolidsSteps(solids);
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); }
     if (reliefs.length) yield* addRelief(group, reliefs, () => jobs.late());      // (Toomemägi's remaster: src/world/relief.js)
     const flat = (G, mat) => {

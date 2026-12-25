@@ -1,0 +1,6 @@
+[
+["Daugava, past a pylon", 3778.5, 3765.8, 3737.3, 3809.5, {"at": 13.45, "over": 1}],
+["Daugava, back past it", 3726.8, 3799.5, 3767.9, 3755.9, {"at": 13.54, "over": 1}],
+["Daugava, the rail in the middle stops it", 3690.0, 3859.7, 3680.0, 3855.8, {"at": 14.01, "stop": 10}],
+["Daugava, the rail by the footway stops it", 3637.6, 3894.2, 3622.3, 3890.7, {"at": 14.32, "stop": 11}]
+]

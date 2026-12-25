@@ -4,13 +4,16 @@
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
-import { ATTACHED, DATA, TOWN_DATA } from '../city.js';
+import { ATTACHED, BORN_NEW, DATA, RIGA, TARTU, TOWN_DATA, TOWN_GREEN } from '../city.js';
 import { townVectors, withTown } from './attached.js';
 import { askPave } from './tln/pavefile.js';
 import { askCover, mendSurfaces } from './tln/coverfile.js';
 import { packAreas } from './rings.js';
 import { COARSE_FILE, VEC_FILE, VEC_PACK, decodeCoarse, decodeVectors } from './vecpack.js';
 const BASE = DATA;              // (this city's map: src/city.js)
+// (eight squares round Kvissentali have hedges and fences of the map's own, half-metre lumps and boards: where Tartu's are measured and
+// Blender's, src/world/prn/yards.js, those stand there instead)
+const OLD_LOWS = !(TARTU && TOWN_GREEN);
 
 // A map file that stops coming is asked for again (Martin, 16 Dec 2026: "the initial game loading screen sometimes get
 // stuck with no progress"). A request can hang with no answer and no error (a connection gone quiet after the phone
@@ -93,27 +96,45 @@ export function surfaceArea(outer, code) {
   for (const [x, z] of outer) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   strips.push({ outer, code, x0, x1, z0, z1 });
 }
-function within(q, x, z) {
-  let c = false;
-  for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
-    if ((q[i][1] > z) !== (q[j][1] > z) && x < ((q[j][0] - q[i][0]) * (z - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) c = !c;
-  }
-  return c;
-}
+// (Each piece of a strip looks only at the metres beside it, and an outline's crossings are worked out once a row: the whole
+// strip asked at every metre of its box was 30 ms in one go as a square with a long path came in by the Pirita-Kose lap, 24 Dec
+// 2026. The metres it changes are the same ones.)
+const crossings = [];
 function stampStrips(s, sn, sres) {
+  const S = s.S;
   for (const t of strips) {
     if (t.x1 < s.x0 || t.x0 > s.x1 || t.z1 < s.z0 || t.z0 > s.z1) continue;
     const c0 = Math.max(0, Math.floor((t.x0 - s.x0) / sres)), c1 = Math.min(sn - 1, Math.floor((t.x1 - s.x0) / sres));
     const r0 = Math.max(0, Math.floor((t.z0 - s.z0) / sres)), r1 = Math.min(sn - 1, Math.floor((t.z1 - s.z0) / sres));
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-      if (s.S[r * sn + c] === SURFACE.WATER) continue;
-      const x = s.x0 + (c + 0.5) * sres, z = s.z0 + (r + 0.5) * sres;
-      if (t.outer) { if (within(t.outer, x, z)) s.S[r * sn + c] = t.code; continue; }
-      for (let i = 0; i < t.pts.length - 1; i++) {
-        const a = t.pts[i], b = t.pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1];
-        const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-        if (Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) <= t.hw) { s.S[r * sn + c] = t.code; break; }
+    if (t.outer) { stampArea(s, t, c0, c1, r0, r1, sn, sres); continue; }
+    for (let i = 0; i < t.pts.length - 1; i++) {
+      const a = t.pts[i], b = t.pts[i + 1], ax = a[0], az = a[1], dx = b[0] - ax, dz = b[1] - az, long = dx * dx + dz * dz || 1;
+      const ca = Math.max(c0, Math.floor((Math.min(ax, b[0]) - t.hw - s.x0) / sres) - 1), cb = Math.min(c1, Math.floor((Math.max(ax, b[0]) + t.hw - s.x0) / sres) + 1);
+      const ra = Math.max(r0, Math.floor((Math.min(az, b[1]) - t.hw - s.z0) / sres) - 1), rb = Math.min(r1, Math.floor((Math.max(az, b[1]) + t.hw - s.z0) / sres) + 1);
+      for (let r = ra; r <= rb; r++) for (let c = ca; c <= cb; c++) {
+        if (S[r * sn + c] === SURFACE.WATER) continue;
+        const x = s.x0 + (c + 0.5) * sres, z = s.z0 + (r + 0.5) * sres;
+        const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / long));
+        if (Math.hypot(x - ax - dx * k, z - az - dz * k) <= t.hw) S[r * sn + c] = t.code;
       }
+    }
+  }
+}
+function stampArea(s, t, c0, c1, r0, r1, sn, sres) {
+  const S = s.S, q = t.outer;
+  for (let r = r0; r <= r1; r++) {
+    const z = s.z0 + (r + 0.5) * sres;
+    let n = 0;
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+      if ((q[i][1] > z) !== (q[j][1] > z)) crossings[n++] = ((q[j][0] - q[i][0]) * (z - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0];
+    }
+    if (n === 0) continue;
+    for (let c = c0; c <= c1; c++) {
+      if (S[r * sn + c] === SURFACE.WATER) continue;
+      const x = s.x0 + (c + 0.5) * sres;
+      let inside = false;
+      for (let k = 0; k < n; k++) if (x < crossings[k]) inside = !inside;
+      if (inside) S[r * sn + c] = t.code;
     }
   }
 }
@@ -124,6 +145,20 @@ function stampStrips(s, sn, sres) {
 // props.json's sector lists, signs as { list, texts }, wall colours as walls.json's, lids and grates as marks.json's
 // holes [kind, x, z, yaw, ...] (src/world/tln/centremarks.js), what its houses are built of as facades.json's (centre.js). (Water stays in vectors.json:
 // the sea, lakes and streams are few, and the water's surface and level are made once for the whole map.)
+// Riga's bridges: how far to its side a station's line across leans at a bend (the tangent of half the turn, over 0 where it turns to the pieces' own left). Null: a straight one.
+function mitres(P) {
+  const k = new Float64Array(P.length);
+  let any = false;
+  for (let i = 1; i < P.length - 1; i++) {
+    const ax = P[i][0] - P[i - 1][0], az = P[i][1] - P[i - 1][1], bx = P[i + 1][0] - P[i][0], bz = P[i + 1][1] - P[i][1];
+    const l = Math.sqrt((ax * ax + az * az) * (bx * bx + bz * bz)), c = (ax * bx + az * bz) / l;
+    if (!(c < 0.9995) || c < -0.2) continue;              // (under 2 degrees nobody feels it; a hairpin has no such line)
+    k[i] = (ax * bz - az * bx) / l / (1 + c);
+    any = true;
+  }
+  return any ? k : null;
+}
+
 function sectorVec(v) {
   return {
     roads: v.roads || [], areas: packAreas(v.areas || []),
@@ -421,14 +456,14 @@ export async function loadWorldData(onProgress = () => {}) {
       if (wallMoves.length) moveWalls(s, buf, o, nv);
       o += nv * 15;
       s.trees = new Float32Array(buf.slice(o, o + nt * 24)); o += nt * 24;
-      s.bushes = new Uint16Array(buf.slice(o, o + nb * 6)); o += nb * 6;      // ix, iz, height dm
+      s.bushes = new Uint16Array(OLD_LOWS ? buf.slice(o, o + nb * 6) : 0); o += nb * 6;      // ix, iz, height dm
       if (bushAdds.size) addBushesTo(s);
-      s.fences = new Uint16Array(buf.slice(o, o + nf * 6));                    // ix, iz, height dm | angle << 8
+      s.fences = new Uint16Array(OLD_LOWS ? buf.slice(o, o + nf * 6) : 0);                    // ix, iz, height dm | angle << 8
       let freed = 0;
       const done = function* () {
         const had = solids.slice(), rev = solidRev;
         for (let i = 0; i < had.length; i++) { stamp(s, had[i]); if (jobs.late()) yield; }
-        for (const f of onGround) { if (jobs.late(2)) yield; f(s); }
+        for (const f of onGround) { if (jobs.late(2)) yield; const more = f(s); if (more?.next) yield* more; }      // (one that takes steps is a generator)
         if (jobs.late(2)) yield;
         // (what came or went between these steps: ground freed, solids added, a shelter's back crashed through)
         if (frees.length > freed) { carve(s, frees.slice(freed)); for (const b of solids) stamp(s, b); }
@@ -630,7 +665,9 @@ export async function loadWorldData(onProgress = () => {}) {
   let exStamp = 0;
   function stamp(s, b) {
     if (b.low !== undefined) return;          // (up over a street that passes under it: met as an exact box, by height)
-    const c = Math.cos(b.yaw), sn = Math.sin(b.yaw), out = dspan + dmin;
+    const out = dspan + dmin, round = b.hx + b.hz + out;      // (a city's thousands of them are asked about each square that comes: most are told by this)
+    if (b.x + round < s.x0 || b.x - round > s.x1 || b.z + round < s.z0 || b.z - round > s.z1) return;
+    const c = Math.cos(b.yaw), sn = Math.sin(b.yaw);
     // (the square round the turned box, not round the circle it fits in: a wall along the map's grid is a few rows of cells)
     const ex = Math.abs(c) * b.hx + Math.abs(sn) * b.hz + out, ez = Math.abs(sn) * b.hx + Math.abs(c) * b.hz + out;
     if (b.x + ex < s.x0 || b.x - ex > s.x1 || b.z + ez < s.z0 || b.z - ez > s.z1) return;
@@ -829,30 +866,124 @@ export async function loadWorldData(onProgress = () => {}) {
     // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
     // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out); nr: the same, but its piers kept
     // (the Pirita bridge, src/world/tln/piritasild.js)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', ri: 0.25, os: 0, nr: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, mk: RIGA ? mitres(d.pts) : null, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m, wedges: [], corners: null };
   });
+  const WEDGED = BORN_NEW && !RIGA;          // (Riga's bridges have a way of their own past a piece's end: onNext, mitres)
+  if (WEDGED) for (const d of decks) wedgesOf(d);
+  function wedgesOf(d) {
+    const P = d.pts, n = P.length, E = new Float64Array(n * 4), wide = (i) => (d.ws ? d.ws[i] : d.hw), long = (i) => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+    for (let i = 0; i < n; i++) {                          // (its corners as decks.js draws them)
+      const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, n - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * wide(i), nz = (b[0] - a[0]) / l * wide(i);
+      E[i * 4] = P[i][0] + nx; E[i * 4 + 1] = P[i][1] + nz; E[i * 4 + 2] = P[i][0] - nx; E[i * 4 + 3] = P[i][1] - nz;
+    }
+    const at = new Set();
+    for (let i = 1; i < n - 1; i++) {
+      const p = long(i - 1), q = long(i), c = ((P[i][0] - P[i - 1][0]) * (P[i + 1][0] - P[i][0]) + (P[i][1] - P[i - 1][1]) * (P[i + 1][1] - P[i][1])) / (p * q || 1);
+      const reach = wide(i) * Math.sqrt(Math.max(0, 1 - c) / Math.max(0.05, 1 + c));                 // (hw times the tangent of half the bend)
+      if (reach > 0.18 * p || reach > 0.18 * q) { at.add(i - 1); at.add(i); }
+    }
+    d.wedges = [...at]; d.corners = at.size ? E : null;
+  }
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
+  // Whether the point lies on piece i of a deck too, or on what follows it (its half widths W, or hw all along).
+  function onNext(P, W, hw, i, x, z) {
+    const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz);
+    const s = ((x - a[0]) * dx + (z - a[1]) * dz) / l, lat = Math.abs((z - a[1]) * dx - (x - a[0]) * dz) / l;
+    return s > -(l < 12.49 ? 2.5 : 0.2 * l) && (s < l || i < P.length - 2) && lat < (W ? Math.min(W[i], W[i + 1]) : hw);
+  }
   // Where deck d is over the point: fills "cand" and returns true.
-  function onDeck(d, x, z) {
+  // (Riga, whose bridges have a station every 6 to 12 m: a point past a piece's end that is on the next piece's own length is that one's, or a
+  // sloping deck is level for a fifth of each piece and then a step of up to 30 cm; and a ramp that goes round over itself has two heights at a
+  // point: the one under yMax. tools/riga/bridgecheck.py. The other cities' records were driven as it is without.)
+  function onDeck(d, x, z, yMax) {
+    if (WEDGED) return onWhole(d, x, z);
     const P = d.pts, W = d.ws;
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i], b = P[i + 1];
       const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
       let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2;
-      if (t < -0.2 || t > 1.2) continue;
+      const wedge = RIGA && l2 < 156 ? 2.5 / Math.sqrt(l2) : 0.2;        // (how far past a piece's end its corner on the outside of a bend goes: 2.5 m in Riga, whose pieces are of 2 to 12 m)
+      if (t < -wedge || t > 1 + wedge) continue;
+      if (RIGA && t > 1 && i < P.length - 2 && (x - b[0]) * (P[i + 2][0] - b[0]) + (z - b[1]) * (P[i + 2][1] - b[1]) >= 0) continue;
+      if (RIGA && t < 0 && i > 0 && (x - a[0]) * (a[0] - P[i - 1][0]) + (z - a[1]) * (a[1] - P[i - 1][1]) <= 0) continue;
       const l = Math.sqrt(l2), nx = -dz / l, nz = dx / l;
       const lat = (x - a[0]) * nx + (z - a[1]) * nz;
       const tc = t < 0 ? 0 : t > 1 ? 1 : t;
       const hw = W ? W[i] + (W[i + 1] - W[i]) * tc : d.hw;           // a deck can change width along its length
       if (lat < -hw || lat > hw) continue;
-      if ((t < 0 && i > 0) || (t > 1 && i < P.length - 2)) { if (t < -0.2 || t > 1.2) continue; }     // on the outside of a bend no segment has it squarely
+      if ((t < 0 && i > 0) || (t > 1 && i < P.length - 2)) { if (t < -wedge || t > 1 + wedge) continue; }     // on the outside of a bend no segment has it squarely
       else if (t < -0.15 || t > 1.15) continue;              // (a hand's breadth past the end: the next deck starts there)
       t = tc;
+      // (Riga: at a bend two pieces meet on the line that halves it, as they are drawn, or a wide sloping bridge had a step of 5 to 20 cm there on its inner side)
+      const K = d.mk;
+      if (K && (K[i] !== 0 || K[i + 1] !== 0)) {
+        const s = l - lat * (K[i] + K[i + 1]);
+        if (s > 0.2 * l) {
+          t = ((x - a[0]) * dx + (z - a[1]) * dz) / l;
+          t = (t - lat * K[i]) / s;
+          if (t > 1 && i < P.length - 2 && onNext(P, W, d.hw, i + 1, x, z)) continue;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+        }
+      }
       // heights run from the left edge to the right edge of the deck
       const m = a.length - 3, f = Math.min(m - 1e-6, ((hw - lat) / (2 * hw)) * m), j = 2 + Math.floor(f), u = f - Math.floor(f);
       const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u;
+      if (RIGA && ya + (yb - ya) * t >= yMax) continue;
       cand.y = ya + (yb - ya) * t; cand.lat = lat; cand.nx = nx; cand.nz = nz; cand.seg = i; cand.hw = hw;
+      return true;
+    }
+    return false;
+  }
+  // The same in the cities made since (the others' bridges are as their laps were driven), as the bridge is drawn: the segment that has the point
+  // squarely, before one that only reaches it past its own end. Each reached a fifth of its length into the next one at its own end's height, so
+  // a 12 m piece on a slope of 4 % ended in a step of 10 cm: 3,700 of over 3 cm on Helsinki's bridges, and a lip before many a bridge's end.
+  function onWhole(d, x, z) {
+    const P = d.pts, W = d.ws, n = P.length - 1;
+    let seg = -1, past = 0, t0 = 0;                                      // (what reaches the point past its end, and how far on the last one had it)
+    for (let i = 0; i < n; i++) {
+      const a = P[i], b = P[i + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+      const t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2;
+      if (seg === i - 1 && past > 0 && t >= 0 && seg !== n - 1) seg = -1;    // (not on the outside of the bend between the two)
+      if (t >= -0.2 && t <= 1.2) {
+        const l = Math.sqrt(l2), lat = ((z - a[1]) * dx - (x - a[0]) * dz) / l, tc = t < 0 ? 0 : t > 1 ? 1 : t;
+        const hw = W ? W[i] + (W[i + 1] - W[i]) * tc : d.hw;
+        if (lat >= -hw && lat <= hw) {
+          if (t === tc) return deckTop(d, i, t, lat, hw, -dz / l, dx / l);
+          if (seg < 0 && (t < 0 ? (i ? t0 > 1 : t >= -0.15) : i < n - 1 || t <= 1.15)) { seg = i; past = t < 0 ? -1 : 1; }
+        }
+      }
+      t0 = t;
+    }
+    if (seg < 0) return d.wedges.length !== 0 && onWedge(d, x, z);
+    const a = P[seg], b = P[seg + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz), t = past < 0 ? 0 : 1;
+    return deckTop(d, seg, t, ((z - a[1]) * dx - (x - a[0]) * dz) / l, W ? W[seg + t] : d.hw, -dz / l, dx / l);
+  }
+  function deckTop(d, i, t, lat, hw, nx, nz) {
+    const a = d.pts[i], b = d.pts[i + 1];
+    const m = a.length - 3, f = Math.min(m - 1e-6, ((hw - lat) / (2 * hw)) * m), j = 2 + Math.floor(f), u = f - Math.floor(f);
+    const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u;
+    cand.y = ya + (yb - ya) * t; cand.lat = lat; cand.nx = nx; cand.nz = nz; cand.seg = i; cand.hw = hw;
+    return true;
+  }
+  // A bridge as wide as Helsinki's streets has metres on the outside of a bend that no segment has squarely, and a wheel fell through the
+  // tarmac drawn there. Where that is, its segments are asked by their drawn corners too.
+  function onWedge(d, x, z) {
+    const P = d.pts, W = d.ws, E = d.corners;
+    for (let k = 0; k < d.wedges.length; k++) {
+      const i = d.wedges[k], e = i * 4, a = P[i], b = P[i + 1];
+      // how far on between its two ends, each a line from corner to corner, then how far across from the left
+      const ax = E[e + 2] - E[e], az = E[e + 3] - E[e + 1], bx = E[e + 6] - E[e + 4], bz = E[e + 7] - E[e + 5];
+      const p = ((x - E[e]) * az - (z - E[e + 1]) * ax) / Math.sqrt(ax * ax + az * az), q = ((x - E[e + 4]) * bz - (z - E[e + 5]) * bx) / Math.sqrt(bx * bx + bz * bz);
+      const s = p - q, t = p / s;
+      if (s === 0 || !(t >= 0 && t <= 1)) continue;
+      const lx = E[e] + (E[e + 4] - E[e]) * t, lz = E[e + 1] + (E[e + 5] - E[e + 1]) * t, rx = E[e + 2] + (E[e + 6] - E[e + 2]) * t - lx, rz = E[e + 3] + (E[e + 7] - E[e + 3]) * t - lz;
+      const f = ((x - lx) * rx + (z - lz) * rz) / (rx * rx + rz * rz);
+      if (!(f >= 0 && f <= 1)) continue;
+      const m = a.length - 3, g = Math.min(m - 1e-6, f * m), j = 2 + Math.floor(g), u = g - Math.floor(g);
+      const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u, l = Math.sqrt(rx * rx + rz * rz);
+      cand.y = ya + (yb - ya) * t; cand.hw = W ? W[i] + (W[i + 1] - W[i]) * t : d.hw; cand.lat = cand.hw * (1 - 2 * f); cand.nx = -rx / l; cand.nz = -rz / l; cand.seg = i;
       return true;
     }
     return false;
@@ -869,8 +1000,8 @@ export async function loadWorldData(onProgress = () => {}) {
     for (let k = 0; k < over.length; k++) {
       const d = over[k];
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
-      if (!onDeck(d, x, z) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
-      if (low && d.kind === 1 && cand.y - t > 1.5) continue;
+      if (!onDeck(d, x, z, yMax) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
+      if (low && d.kind === 1 && cand.y - t > 1.5 && !(RIGA && d.wall)) continue;          // (Riga's highways on dams: no road under them, so their lines and lamps are up there)
       hit.y = cand.y; hit.lat = cand.lat; hit.nx = cand.nx; hit.nz = cand.nz; hit.seg = cand.seg; hit.hw = cand.hw; hit.deck = d;
       found = true;
     }
@@ -890,19 +1021,24 @@ export async function loadWorldData(onProgress = () => {}) {
   // below the deck meets them. give: metres of the car's own margin (the radius it is asked with) taken back, so a thin
   // leg stops a car's side where it is drawn (Rapla's supermoto pylons)
   const PIER_HALF = 0.45;
-  const piers = [];
+  // (looked up by the square they stand in: Helsinki's meets, walls and rides have a thousand posts, and every question went over them all)
+  const piers = [], piersOver = overSquares(piers, (p, o) => { const m = p[4] + 4; o[0] = p[0] - m; o[1] = p[1] - m; o[2] = p[0] + m; o[3] = p[1] + m; });
   for (const d of decks) {
-    for (const [px, pz] of d.pr || []) {
+    for (const [px, pz, n] of d.pr || []) {
       const P = d.pts;
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, P.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      piers.push([px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * 0.8, Math.min(P[k][2], P[k][P[k].length - 1]), PIER_HALF, 0]);
+      const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, half = (d.ws ? d.ws[k] : d.hw) * (RIGA && d.wall ? 1 : 0.8), top = Math.min(P[k][2], P[k][P[k].length - 1]);
+      if (!n) piers.push([px, pz, ux, uz, half, top, PIER_HALF, 0]);
+      // (n: a row of so many columns across, each met by itself: src/world/riga/bridgelook.js draws them)
+      else for (let j = 0; j < n; j++) { const o = n > 1 ? ((2 * j) / (n - 1) - 1) * (half - PIER_HALF) : 0; piers.push([px - uz * o, pz + ux * o, ux, uz, PIER_HALF, top, PIER_HALF, 0]); }
     }
   }
   function pierPush(x, z, y, r, out) {
-    for (let k = 0; k < piers.length; k++) {
-      const p = piers[k];
+    const over = piersOver(x, z);
+    for (let k = 0; k < over.length; k++) {
+      const p = over[k];
       if (Math.abs(x - p[0]) > p[4] + 4 || Math.abs(z - p[1]) > p[4] + 4 || y > p[5] - UNDER) continue;
       const dx = x - p[0], dz = z - p[1];
       const al = dx * p[2] + dz * p[3], ac = -dx * p[3] + dz * p[2];          // along the bridge, across it
@@ -1025,6 +1161,14 @@ export async function loadWorldData(onProgress = () => {}) {
       solids.push(...list);
       for (const b of list) exAdd(b);
       for (const s of sectors.values()) if (s.state === 'ready') for (const b of list) stamp(s, b);
+    },
+    // the same in steps, from a build in the work queue: `yield* world.addSolidsSteps(list)`. A place's two hundred boxes were 40 ms
+    // in one go on an old laptop (24 Dec 2026). The exact ones stop a car at once; a square that comes in meanwhile writes them all in itself
+    *addSolidsSteps(list) {
+      solidRev++;
+      solids.push(...list);
+      for (const b of list) exAdd(b);
+      for (const s of [...sectors.values()]) for (let i = 0; i < list.length && s.state === 'ready'; i++) { stamp(s, list[i]); if ((i & 3) === 3 && jobs.late()) yield; }
     },
     // Stones the cars feel as shapes (src/cars/stones.js): each { x, z, a, b, cs, sn, h, gy }, a dome on an
     // ellipse of half axes a, b turned by (cs, sn), h high at its rim's top scale, on ground at height gy.
@@ -1175,6 +1319,32 @@ export async function loadWorldData(onProgress = () => {}) {
       return bumps.length === 0 ? h : h + bumpAt(x, z);
     },
 
+    // The map's own heights alone, no raised shape of any kind on them (for a shape that works its rise out from them: src/world/hel/tunnels.js)
+    rawAt(x, z) {
+      const s = find(x, z);
+      if (s === null) return this.coarseHeight(x, z);
+      const fx = (x - s.x0) / hres, fz = (z - s.z0) / hres, c = Math.min(hn - 2, Math.floor(fx)), r = Math.min(hn - 2, Math.floor(fz)), H = s.H, i = r * hn + c, u = fx - c, v = fz - r;
+      return ((H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + hn] * (1 - u) + H[i + hn + 1] * u) * v) * hs + hoff;
+    },
+
+    // The same without the kerbs, what they stand on: heightAt less kerbAt, neither of them asked (a square's walks are laid by
+    // tens of thousands of such points)
+    bareAt(x, z) {
+      const s = find(x, z);
+      if (s === null) return this.coarseHeight(x, z);
+      let fx = (x - s.x0) / hres, fz = (z - s.z0) / hres;
+      let c = Math.floor(fx), r = Math.floor(fz);
+      if (c >= hn - 1) c = hn - 2;
+      if (r >= hn - 1) r = hn - 2;
+      fx -= c; fz -= r;
+      const H = s.H, i = r * hn + c;
+      let h = ((H[i] * (1 - fx) + H[i + 1] * fx) * (1 - fz) + (H[i + hn] * (1 - fx) + H[i + hn + 1] * fx) * fz) * hs + hoff;
+      if (bumps.length === 0) return h;
+      const over = bumpsOver(x, z);
+      for (let k = 0; k < over.length; k++) { const b = over[k]; if (b.noKerb && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) h += b.at(x, z); }
+      return h;
+    },
+
     // Small raised shapes on top of the height field (kerbs finer than its 2 m grid): each is
     // { x0, z0, x1, z1, at(x, z) -> metres }.
     addBump(b) { bumps.push(b); },
@@ -1219,11 +1389,11 @@ export async function loadWorldData(onProgress = () => {}) {
     // (a bump marked smooth, a rounded shape such as the Audru rallycross's earth banks, after the others, from
     // out.smoothFrom: the tiles give its triangles shared normals, not flat facets)
     // (in steps, one shape after another: a tile on the Toomemägi lap with 4,000 of their triangles held a frame for 33 ms,
-    // 22 Dec 2026)
+    // 22 Dec 2026; a shape whose top is a generator takes steps of its own)
     *bumpTops(x0, z0, size) {
       const out = [];
       let sm = null;
-      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) { b.top(x0, z0, size, b.smooth ? (sm ||= []) : out); if (jobs.late()) yield; }
+      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) { const more = b.top(x0, z0, size, b.smooth ? (sm ||= []) : out); if (more?.next) yield* more; if (jobs.late()) yield; }
       if (sm?.length) { out.smoothFrom = out.length; for (let i = 0; i < sm.length; i++) out.push(sm[i]); }
       return out.length ? out : null;
     },
@@ -1527,7 +1697,7 @@ export async function loadWorldData(onProgress = () => {}) {
   };
   sdfNear = (x, z) => world.sdfAt(x, z);
   // The retaining walls of ramps are solid for everything, above and below (the obstacle field is flat).
-  const wallBoxes = [];
+  const wallBoxes = [], wallLedges = [];
   for (const d of decks) {
     if (!d.wall || !d.rs) continue;
     const P = d.pts;
@@ -1536,10 +1706,23 @@ export async function loadWorldData(onProgress = () => {}) {
         if (!(d.rs[i] & d.rs[i + 1] & bit)) continue;
         const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
         const hw = (d.ws ? (d.ws[i] + d.ws[i + 1]) / 2 : d.hw) * sg;
-        wallBoxes.push({ x: (a[0] + b[0]) / 2 - (dz / l) * hw, z: (a[1] + b[1]) / 2 + (dx / l) * hw, yaw: Math.atan2(-dz, dx), hx: l / 2 + 0.15, hz: 0.2 });
+        const box = { x: (a[0] + b[0]) / 2 - (dz / l) * hw, z: (a[1] + b[1]) / 2 + (dx / l) * hw, yaw: Math.atan2(-dz, dx), hx: l / 2 + 0.15, hz: 0.2 };
+        // (Riga's ramps lie beside, over and under one another: a dam's wall stops who is beside the dam, not who drives on another deck over it)
+        if (RIGA) { box.yaw += bit === 1 ? Math.PI : 0; box.top = Math.min(...a.slice(2), ...b.slice(2)) - 0.5; wallLedges.push(box); } else wallBoxes.push(box);
       }
     }
   }
+  // (a street tunnel of Riga's, tools/riga/tubes.py: its walls inside, `tube` m to each side of its middle, for who is in it, and the parapets over its two mouths for who is on top)
+  for (const d of RIGA ? decks : []) {
+    if (!d.tube) continue;
+    const P = d.pts, e = P.length - 1, mid = 2 + ((P[0].length - 2) >> 1);
+    for (let i = 0; i < e; i++) {
+      const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      for (const sg of [1, -1]) wallLedges.push({ x: (a[0] + b[0]) / 2 - (dz / l) * (d.tube + 0.3) * sg, z: (a[1] + b[1]) / 2 + (dx / l) * (d.tube + 0.3) * sg, yaw: Math.atan2(-dz, dx) + (sg > 0 ? 0 : Math.PI), hx: l / 2 + 0.15, hz: 0.3, top: Math.min(a[mid], b[mid]) - 0.8 });
+      for (const [p, sg] of [...(i === 0 ? [[a, 1]] : []), ...(i === e - 1 ? [[b, -1]] : [])]) wallLedges.push({ x: p[0], z: p[1], yaw: Math.atan2(-dx * sg, -dz * sg), hx: Math.min(d.hw, d.tube + 3.2), hz: 0.15, low: p[mid] - 0.6, top: p[mid] + 0.85 });
+    }
+  }
   if (wallBoxes.length) world.addSolids(wallBoxes);
+  if (wallLedges.length) world.addLedges(wallLedges);
   return world;
 }

@@ -45,7 +45,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
    where neither city's map says what lies there: by the land cover and the air photo, `bare()`). `green.py`: hedges, shrubs, flower beds, fences (none inside a landmark's `clear`; in
    the old centre's parks the knee-high rail they have).
 8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands.
-9. `quays.py` (40 s, or its squares by name): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
+9. `quays.py` (10 to 40 s, or its squares by name; once more after step 13): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
 10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.
 11. `rails.py` (2.5 min), then `platforms.py` (10 s): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
@@ -55,7 +55,49 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     (`squares` in `src/world/railkit.js`, which Tapa's railway uses too); the trains, trams, benches and boards are `blender/rolling.py`. A car stands on the
     same triangles that are drawn; a platform's edge stops it from the track's side alone. Both tools run again after a bake of the squares or a change of the bridges.
 
-After ANY new bake of squares (3): 5 to 9 and 11 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+12. Over and under the bridges (Martin, 24 Dec 2026: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."), over the finished files, the
+    downloads not needed, the two in this order:
+    - `mend.py` (a minute and a half): each bridge's height where the scan of 2008 took a lamp, a sign or a tree for its road; its ends brought to their streets and the ground to them (never a
+      filling onto a street or a track that goes by below); the humps, ditches and piers' feet the ground model has under it; bridges the registers lack (a carriageway of
+      Länsiväylä was a hole of 94 m; 15 underpasses into which the ground model let the street above them down: `underways.json`, where a wrong one is mended); railings that stood across a street.
+      It leaves the two tracks' squares alone. `--look` only says what it would do. For the clean state to begin from: `git checkout` of `sec/` and `vectors.json`, or steps 3 to 11.
+    - `under.py` (a minute and a half): what lies under each bridge, carried across from both sides into `cover/` (its shapes with 8 in their kind, painted last by `src/world/roadtex.js`):
+      the lower street between its own two edges, its median and verges, gravel where no rain comes. Before it the tarmac of the bridge's top lay on the ground below.
+    - The street under Redi: `blender/thunder_redi.py` cuts Itäväylä's way through the shopping centre's block (`through()`); it stood across the road as a wall.
+    - After `rails.py` also `mend.py pillars` (no railway bridge's pillar in a street's lane), after `platforms.py` `mend.py platforms` (none across a street under the tracks), after `green.py`
+      `mend.py fences` (a fence, hedge or bed that lies across a street's lanes is cut there). `mend.py` does all three itself.
+    - Before 13, `heaps.py` (some seconds): the ground model of 2021 has the building sites' earth heaps where Nihti's and Jätkäsaari's new streets and houses stand; they are taken off (`HEAPS`), in the coarse ground too.
+13. Smoothly onto every bridge and off again (the same day; he: "also roads going smoothly onto bridge and back"), the very last, any city's: `sh tools/bake/bridges.sh hel`
+    (5 minutes for Helsinki; the numpy, scipy and shapely of the other steps are all it wants). It runs, some of them twice:
+    - `bridge_dips.py`: a bridge with one end 0.5 to 6 m down in the cutting or river bank the ground model shows there (69 streets), and the ground before it, brought up to the street's own line. A valley
+      that is real is a line in `REAL` there.
+    - `bridge_gaps.py`: ribbons that do not quite touch get a plate between them (62), and two bridges that meet at one point one height. A bridge that is narrower than its own street is widened the same way (Tuusulanväylä's southbound side over Asesepäntie lacked half).
+    - `bridge_ends.py`: the ground eased onto each bridge at the bridge's own height, slope and tilt. A lap's ground is kept (`KEEP`).
+    - `under_open.py`: earth the ground model kept under a short bridge dug out.
+    - `street_kinks.py`: a street that runs by a bridge or under it and has a bank of earth, a drop or a trench across it there laid anew as softly as the bridges let it (18 streets). A trench that
+      wants a bridge of its own is a line in `SPAN` (Pärnu's highway over the Jänesselja path); a tunnel's mouth or a real slope one in `LEAVE`.
+    - `track_beds.py`: the foot of a new bank taken off the railway's and the metro's tracks again (it ran out over the rails in the cuttings).
+    `node tools/bridge-ends-test.mjs city=hel [list]` walks each lane over each end (step, kink, tilt; a minute) and every street beside the bridges. `node tools/overpass-test.mjs --drive city=hel box=x0,z0,x1,z1` drives a car over and
+    under every bridge in the box (the whole city in six boxes, some 6 minutes): what it calls a fail is looked at, not believed (it cuts sharp bends, and does not know the way through Redi).
+    Then the rails over the new ground (Helsinki alone): `joints.py` (15 s a round; `look` writes nothing): where one length of a railway, metro or tram line goes on as the next both lie equally high, a length
+    lies over or under a bridge as the straight way on from it does (some lay on top of the bridge they pass under), a tram on a street's bridge follows it to its edge, a line that dived into the hole under a bridge gets a bridge of its own
+    from rim to rim (42), and the wires hang over the track they follow. Then `mend.py pillars`, so none of the new bridges stands in a street.
+    Then `mend.py dives` (a footbridge's end that lay under the pavement it goes on as, two pits by the airport road) and, for any city, `python3 tools/bake/bridge_corners.py city=hel`
+    (6 s a place): `bridge-ends-test` says where a wheel still finds a step, and at each such place the corners of ground that fell away right at the bridge's edge are filled, kept only where the test likes it better.
+    `mend.py stems` (3 min, any time): 509 trees stood on the tarmac (the scan's of 2008 where a street was laid since, the register's a metre off its kerb), and where `slabs.py` had felled one
+    its stem was still in the square's own distances: a post nobody sees. After any bake of a square, too. Some 25 streets that run in under a house (Veturitie under Tripla, Esterinportti,
+    Malmin kauppatie ...) end at its wall: the houses are whole blocks here, but for Redi.
+    Then `quays.py` once more (9 s): the paving it carries out to a quay's edge is so much over the ground of the square as it was, and where a bridge's end was laid anew it stood up in heaps of 2 m.
+14. The road tunnels, once, after all of 13 (`tunnels.py`, 12 s): 14 tubes under the hills (Mestarintunneli, Hagalundintie under Tapiola with its two ramps, Hakamäentie, Teollisuuskatu, Eliel Saarisen
+    tie, Mallaskatu, Maistraatinpuisto, Paloheinä), whose streets ended at a cliff. It writes `src/world/hel/tunnels.json` (each tube's stations: floor, walls, open sides) and lays the ground at each mouth: the
+    street's own floor before the front, the hill at the roof's height behind it. A second run digs into what the first laid: `git checkout` of `sec/` and `vectors.json` as 13 left them first. A tunnel is a line in `TUBES`.
+    What the game does with it: `src/world/hel/tunnels.js` (the clean edge at a front: `world.groundCuts`, `src/world/groundcut.js`). `node tools/hel/tunnels-test.mjs [only=hakW,hakE]` (dev server) drives all of them.
+    It also cuts the measured kerbs and paving (`pavecut.py`) where a way or a front now lies; so after a new `pave.py` it runs again too, `pave/` checked out first with the other two.
+    A street that runs on close beside an open cutting (Hakamäentie's slip roads, Teollisuuskatu) stands behind a concrete wall of its own (`sides`, `side` in the json; six of them, 57 to 114 m long):
+    found by itself, as far as the street stays 0.8 m and more over the way.
+    Not dug: the ways down into garages, and Veturitie through Tripla.
+
+After ANY new bake of squares (3): 5 to 9 and 11 to 13 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.
@@ -89,3 +131,70 @@ drawn by nobody else: `d.own` in `marks.js`). Put a car on a bridge with `place(
 
 The ships are recipes too (`ships.py`, on `boats.py`'s `hull`, `liner`, `breaker`): MyStar and Megastar at West Harbour, Viking XPRS at Katajanokka, Silja Serenade at the Olympia
 quay, the six icebreakers at Katajanokka's north side, each at its own berth, length and height. Only looked at: nobody drives there.
+
+## Where car people meet (`blender/cars_*.py`, both Finnish cities)
+
+Martin, 24 Dec 2026: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc.
+Detail them in Helsinki and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts". Real places, told of in
+public sources; what a source does not say is made up and the recipe's head says so. No people, no real firm's, club's or person's name, no badge, no real plate.
+
+| recipe | the place |
+|---|---|
+| `cars_kauppatori` | the Market Square, where the first Friday's cruise ends by the sea |
+| `cars_kaivopuisto`, `cars_mutteri` | the shore road by the sea café, and the round kiosk of the motorcycles |
+| `cars_ruoholahti`, `cars_lepakko` | where the first cruise set off on 2 July 1982, and the rock house over the road |
+| `cars_nordis` | the ice hall's car park of the eighties, with its burnout strip |
+| `cars_messu` | the exhibition centre of the American cars' Easter show |
+| `cars_taivas` | the hamburger hut at the tram's end, Ruskeasuo |
+| `cars_kylasaari` | the night strip beside the old incinerator |
+| `cars_malmi` | the closed airfield's runway: the cruise's pre-party and street races two by two |
+| `cars_tattarisuo`, `cars_hotrod` | the workshop quarter: breakers, garages, rod builders, a swap meet |
+| `cars_luola` | a car club's garage in the rock (Jakomäki; the real ones' addresses are not told) |
+| `cars_haltiala` | the farm of the Wednesday motorcycles |
+| `cars_heureka`, `cars_keha`, `cars_keimola` | Vantaa: the third Friday's car park, the hot rods' coffee run, the race circuit's control tower (moved 1.1 km onto the map) |
+| `cars_tori`, `cars_linna`, `cars_kantola` | Hämeenlinna: the truck weekend on the square, the drift cars' parade before the castle, the event park by the lake |
+| `cars_tiirio`, `cars_areena`, `cars_vanaja` | the service station by the motorway, the old-car show, the works where lorries were built |
+
+The same evening, he: "In addition to US stuff, what about tuner and performance and drift scene". Fourteen more, on `tunerlife.py` (`carlife.py` with barriers, clipping posts, a
+rolling road, a judges' scaffold, paddock tents, wheels, turbos and a car carrier):
+
+| recipe | the place |
+|---|---|
+| `cars_vermo` | the trotting track's car park, Finland's first gymkhana grid (May 2017): two mirrored courses side by side; a drift pad |
+| `cars_malmidrift` | the closed airfield, the drifting championship's third round (6 July 2018): the tandem course, judges, the sixteen best on a board; a drift pad |
+| `cars_halli7` | the back door of the exhibition centre's hall 7 on the evening the drift teams build their hall for the Easter show (2024, 2025) |
+| `cars_xtreme` | the ice hall's yard at the tuning show that closed the season (about 2007 to 2009) |
+| `cars_kimppa` | Tattarisuo: the garage hobbyists hire by the hour behind the workshops |
+| `cars_ohjelma` | a rolling road's evening by the railway, Kannelmäki |
+| `cars_tekno` | the fuel station of Ruskeasanta, where hundreds of the young come on weekend nights |
+| `cars_uutis` | the straight sixes' autumn meet in a parts house's yard, and two rows of garages let by the half hour |
+| `cars_tammisto` | the first Thursday of the rotary cars |
+| `cars_tuonti` | the yard of cars from Japan, Aviapolis (about 2022 to 2025) |
+| `cars_tolkki` | Hämeenlinna: a lane of night garages |
+| `cars_kaivo` | the gravel lot between two rounds of the centre about 1992, its cassette in neon |
+| `cars_pulleri` | the tuners' side of the season's last show |
+| `cars_leiri` | the drivers' camp at the European championship's round, by the event park |
+
+- Still going on of these: the drift hall, the shared and the night garages, the rolling road, the techno station, the autumn meet, the first Thursday, the camp. History: Vermo, Malmi, the tuning show, the
+  import yard, the gravel lot. What a drift course looked like is not told anywhere, so both are laid out by hand; every name, number and prize on a sign is made up.
+- The tuned cars (13 kinds of the legends: 200SX, E36, RX-7 and Volvo 940 each as a street car and as a drift car, Supra, Civic, Golf 2, S2, Sierra; `tuned.js` has the cage, wings, wide arches and
+  wheels they share). A start number is never 14, 18, 88 or 1488. They stand among the cars of the castle, Heureka, Malmi, the Market Square and Kaivopuisto too.
+- A drift pad (`src/race/driftpads.js`): an outline on open tarmac inside which the wheels have Rapla's lock against a slide, as Vantaa's kart track has; past it the town's own within 15 m. By place alone,
+  nobody's time is taken there. `marks-test.mjs only=cars:` asks the lock on both and beside them.
+- A great hall the map takes for flats by its height: `L.S.house(...)` and then `L.S.houses[-1]['style'] = 2` (`src/world/scenery.js` has the styles), as `cars_halli7` does.
+- Light on uneven ground: `L.pool` goes from ring to ring and a swell of the ground cuts it (`cars_kaivo` lays its own over each swell); a car on a lift or a trailer says how high (`L.car(..., lift)`).
+- The places were checked against what is written of them (organisers' pages, Mobilisti's history of the cruising, news; 24 Dec 2026). Still going on: the Market Square, Heureka, Malmi's pre-party, Haltiala,
+  the ring road station, Tattarisuo with its swap meet, the show in Messukeskus; Tiiriö, the square, the castle's evening and Pulleri in Hämeenlinna. History: Kantola (2018 and 2019), Ruoholahti and Lepakko (1982), Kaivopuisto, Nordis, Kyläsaari, the
+  burger hut, Keimola (1966 to 1978), the lorry works (1945 to 1971). Weakest: the riders at Mutteri rest on forum posts, the burger hut on one article, and which street Kyläsaari's straight was is a guess.
+- A recipe is a few dozen lines on `carlife.py` (its head says how): grill kiosks, neon, strings of bulbs, tyre marks, halls with lifts, stages, pumps, mopeds. `carbikes.py` has light
+  motorcycles, `lorry.py` the show lorries. `<Blender python> tools/hel/blender/cars_<place>.py` (some 10 s) writes the bake, the place's line in `remaster.json`, what a car
+  meets in `plan.json`, and its parked cars in `meets.json` (`L.car`, `L.row`: a car that is met and pushed as any parked car is). Hämeenlinna's go to `src/world/hml/` and are laid by
+  `src/world/hml/places.js`; its map houses cannot be hidden.
+- Limits a place: 45 thousand triangles, 700 KB, 25 cars; what is small goes in the `fine` model (seen within 200 m, a phone's 90). Neon and light on the ground are added light: a pool of light is
+  a pale stain on pale ground, keep it low.
+- A colour given as a function to `T.face` or `T.box` is asked in the recipe's own frame, not in the turned one.
+- The legends (`src/cars/models/legends/`, 17 kinds: Datsun 100A, Volvo 240 and Amazon, Saab 96 and 900, Escort Mk2, AE86, Evo 6, Delta, Bel Air, Mustang, E30, W123, R32, Beetle,
+  Lada, HiAce; and the 13 tuned ones) only ever stand parked. Each is a file of its own that the car worker alone fetches; from afar it is `public/data/parked/<kind>.bin`, on a computer too, and it is built whole when the player
+  is near one. After a change: `node tools/bake/parked-lods.mjs <kind>`. `tools/car-viewer/index.html?car=<kind>` shows one.
+- One street car in eleven is such a car, or a quick one (`HERE_AND_THERE` in `src/world/parked.js`), in Hämeenlinna one in six of the car parks' cars (`tools/fin/cars.py`; none by the circuit).
+- After a new recipe or a moved car: `python3 tools/hel/cars.py tidy` (Helsinki), `python3 tools/fin/cars.py` (Hämeenlinna), or a street car stands in it.

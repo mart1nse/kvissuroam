@@ -7,16 +7,16 @@
 //   granite ones, rubber fenders on the harbours' concrete. A square's wall and coping are a piece each, their materials shared by all, nothing of it worked at in a frame.
 // `&quays=0` without them.
 import * as THREE from 'three';
-import { HEL_PREVIEW } from '../../city.js';
+import { DATA as CITY_DATA, NEW_PREVIEW, RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { TILES, askTiles, tiled, tilesReady } from '../tiles.js';
 import { unpacked } from '../tln/greenfile.js';
 import { cardOnly } from '../cardonly.js';
 
-const DATA = `${import.meta.env.BASE_URL}data/hel/quays/`, S = 640, G0 = -800;
+const DATA = `${CITY_DATA}quays/`, S = 640, G0 = -800;
 const C = 4, N = S / C;                                                      // (m: the cells its triangles are looked up by)
-export const QUAYS = HEL_PREVIEW && typeof location !== 'undefined' && !/[?&]quays=0/.test(location.search);
+export const QUAYS = NEW_PREVIEW && typeof location !== 'undefined' && !/[?&]quays=0/.test(location.search);
 const HANG = 160, NEAR = 130;
 const KINDS = ['ashlar', 'slabs', 'kerb', 'boards'], SEA = 0.2, FOOT = -0.9;
 
@@ -153,12 +153,28 @@ class Soup {
 }
 const rgb = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
-const WALL = [rgb(0x9c8f88), rgb(0xa5a39e)], COPE = [rgb(0xb7aba3), rgb(0xb2b0ab)], WOOD = rgb(0x6d6156), RUBBER = rgb(0x26262a), IRON = rgb(0x3b3f44), SIGNAL = rgb(0xc9a13a);
+const WALL = [rgb(0x9c8f88), rgb(0xa5a39e)], COPE = [rgb(0xb7aba3), rgb(0xb2b0ab)], WOOD = rgb(0x6d6156), RUBBER = rgb(0x26262a), IRON = rgb(0x3b3f44), SIGNAL = rgb(0xc9a13a), STONE = rgb(0xa8a19a);
+
+// Riga's city canal: the low edging of stones along its grass banks (tools/riga/quays.py), its outer side in the water
+function edging(p, n, cope) {
+  const mk = TILES.kerb.m;
+  let u = 0;
+  for (let i = 0; i + 1 < n; i++) {
+    const x0 = p[i * 3], z0 = p[i * 3 + 1], x1 = p[i * 3 + 3], z1 = p[i * 3 + 4], l = Math.hypot(x1 - x0, z1 - z0);
+    if (l < 0.05) continue;
+    const dx = (x1 - x0) / l, dz = (z1 - z0) / l, P = (e, s, y) => (e ? [x1 - dz * s, y, z1 + dx * s] : [x0 - dz * s, y, z0 + dx * s]), t = p[i * 3 + 2], e = p[i * 3 + 5], u0 = u / mk, u1 = (u += l) / mk, c = STONE;
+    // (the land is to the left of the way, its side minus here as the coping's)
+    cope.quad(P(0, 0.12, -0.5), P(1, 0.12, -0.5), P(1, 0.12, e), P(0, 0.12, t), -dz, 0, dx, c, 0.4, 0.86, u0, u1, 0.1, 0.35);
+    cope.quad(P(0, 0.12, t), P(1, 0.12, e), P(1, -0.3, e), P(0, -0.3, t), 0, 1, 0, c, 1, 0.98, u0, u1, 0.35, 0.5);
+    cope.quad(P(0, -0.3, t), P(1, -0.3, e), P(1, -0.3, e - 0.35), P(0, -0.3, t - 0.35), dz, 0, -dx, c, 0.8, 0.6, u0, u1, 0.5, 0.62);
+  }
+}
 
 // a square's lines as two soups: the wall with its coping, and what hangs on it
 function* walls(q, wall, cope, hang) {
   for (const L of q.lines) {
     const { p, n, kind } = L, len = new Float32Array(n), out = [];
+    if (kind === 3) { edging(p, n, cope); if (jobs.late()) yield; continue; }
     for (let i = 1; i < n; i++) len[i] = len[i - 1] + Math.hypot(p[i * 3] - p[i * 3 - 3], p[i * 3 + 1] - p[i * 3 - 2]);
     const way = (i) => { const l = len[i + 1] - len[i] || 1; return [(p[i * 3 + 3] - p[i * 3]) / l, (p[i * 3 + 4] - p[i * 3 + 1]) / l]; };
     for (let i = 0; i < n; i++) {                                              // (out over the water, the corners mitred)
@@ -184,7 +200,7 @@ function* walls(q, wall, cope, hang) {
     }
     if (jobs.late()) yield;
     // what hangs on it: timber on the old ones where boats lie (half of them), rubber on the new, a ladder now and then
-    const seed = hash(q.x0 + p[0], q.z0 + p[1]), timber = kind === 0 && seed < 0.55;
+    const seed = hash(q.x0 + p[0], q.z0 + p[1]), timber = kind === 0 && seed < 0.55 && !RIGA;     // (Riga's granite embankment is bare)
     for (let i = 0; i + 1 < n; i++) {
       const [dx, dz] = way(i), l = len[i + 1] - len[i], t = Math.min(p[i * 3 + 2], p[i * 3 + 5]);
       if (l < 3.5 || t < 1.15) continue;
@@ -228,7 +244,7 @@ export function createQuays(scene, world, { phone = false } = {}) {
       while (!tilesReady(KINDS)) yield 'wait';
       const q = squares.get(key);
       if (!q || live.get(key) !== e) return;
-      const soups = [new Soup(), new Soup()], cells = new Map(), stone = q.lines.filter((l) => l.kind === 0).length * 2 >= q.lines.length;
+      const soups = [new Soup(), new Soup()], cells = new Map(), stone = q.lines.filter((l) => l.kind === 0).length * 2 >= q.lines.filter((l) => l.kind < 3).length;
       // (what hangs on it by squares of 160 m, each drawn from near alone)
       yield* walls(q, ...soups, (x, z) => { const k = Math.floor(x / HANG) * 8 + Math.floor(z / HANG); let c = cells.get(k); if (!c) { cells.set(k, (c = new Soup())); soups.push(c); } return c; });
       for (let i = 0; i < soups.length; i++) {

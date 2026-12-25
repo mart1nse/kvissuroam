@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { TIER_NEAR } from '../world/realtrees.js';
 import { DIS_VERT, DIS_FRAG_NEAR } from '../world/treefade.js';
-import { LIGHT_VERT, LIGHT_FRAG, LIGHT_FN, LIGHT_END, LIGHT_FOG, uniformsOf } from './light.js';
+import { LIGHT_VERT, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, uniformsOf } from './light.js';
 
 const WOOD_CUT = 0.36;
 export const CUT = 112 / 255;
@@ -57,7 +57,7 @@ export function skin(kind, pics, shared, { lod = 1, wood = false, big = 1, size 
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
   uniform sampler2D tA; uniform sampler2D tB; uniform float uPx;
   varying vec2 vPic; varying vec4 vShare; varying vec3 vOwn; varying vec3 vObj; ${lod ? 'varying vec2 vDis;' : ''}
-  ${LIGHT_FRAG}
+  ${lightFrag()}
   ${EDGE_ON}`)
       .replace('#include <map_fragment>', `
   vec2 pa = texture2D(tA, vPic).rg;

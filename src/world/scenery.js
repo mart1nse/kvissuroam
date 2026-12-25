@@ -14,6 +14,7 @@ import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
 import { ringIndex } from './ringindex.js';
 import { copies } from './packcopies.js';
+import { nearby } from '../still.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -542,6 +543,15 @@ function spreadFrom(d, k, MAX, buckets, dist, cost, nc) {
   }
   return k;
 }
+// (what each cell costs to cross, and the open ground the ways start from: cells i0 to i1)
+function crossings(i0, i1, nc, area, trees, open, cost, dist, from) {
+  for (let i = i0; i < i1; i++) {
+    cost[i] = Math.min(255, Math.round(DEPTH_CELL * Math.sqrt(trees[i] / area) * DEPTH_Q));
+    const r = (i / nc) | 0, c = i - r * nc;
+    const edge = r === 0 || c === 0 || r === nc - 1 || c === nc - 1;
+    if (open[i] !== 0 || (edge && cost[i] === 0)) { dist[i] = 0; from.push(i); }
+  }
+}
 export function* treeDepths(world, sector, n) {
   const tier = new Uint8Array(n);
   if (!world.openGround || n < 50) return tier;
@@ -569,13 +579,7 @@ export function* treeDepths(world, sector, n) {
   const MAX = Math.ceil(TIER_AT[2] * DEPTH_Q), cost = new Uint8Array(N), dist = new Uint8Array(N).fill(255);
   const buckets = [];
   for (let d = 0; d <= MAX; d++) buckets.push([]);
-  for (let i = 0; i < N; i++) {
-    cost[i] = Math.min(255, Math.round(DEPTH_CELL * Math.sqrt(cnt[i] / AREA) * DEPTH_Q));
-    const r = (i / nc) | 0, c = i - r * nc;
-    const edge = r === 0 || c === 0 || r === nc - 1 || c === nc - 1;
-    if (open[i] !== 0 || (edge && cost[i] === 0)) { dist[i] = 0; buckets[0].push(i); }
-  }
-  if (jobs.late()) yield;
+  for (let i = 0; i < N; i += 8192) { crossings(i, Math.min(N, i + 8192), nc, AREA, cnt, open, cost, dist, buckets[0]); if (jobs.late()) yield; }
   // (2,000 cells at a time in a plain function: a wood's edge is one bucket of 20 thousand, a step of up to 27 ms, 22 Dec 2026)
   for (let d = 0; d <= MAX; d++) {
     const b = buckets[d];
@@ -929,12 +933,14 @@ export function createTrees(opts, renderer, world) {
     }
     sector.treeKind = kind; sector.treeLook = look; sector.treeTier = tier;
     if (pools) pools.touch();
+    // (the new look's far trees are one piece whatever their kinds: src/trees/views.js)
+    const mixed = realTrees?.oneFar ? copies(n) : null;
     for (let type = 0; type < lists.length; type++) {
       const list = lists[type];
       if (!list.length) continue;
       const sp = real[type];
       // (a textured tree's place in 16 bytes: src/world/packcopies.js)
-      const all = sp ? copies(list.length) : null;
+      const all = sp ? mixed || copies(list.length) : null;
       let im = sp ? null : new THREE.InstancedMesh(far[type], mat, list.length);
       list.forEach((i, k) => {
         const h = rec[i * 6 + 3], c = rec[i * 6 + 4];
@@ -947,10 +953,11 @@ export function createTrees(opts, renderer, world) {
         else col.setRGB(v * (1 + warm), v * (0.95 + rnd() * 0.1), v * (0.9 - warm * 0.6));
         if (look) { look[i * 4] = turn; look[i * 4 + 1] = col.r; look[i * 4 + 2] = col.g; look[i * 4 + 3] = col.b; }
         if (sp && tier) col.r += tier[i] * 4;           // (the tier rides in the tint: realtrees.js)
-        if (all) { all.put(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2], turn, c, h, col.r, col.g, col.b); return; }
+        if (all) { all.put(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2], turn, c, h, col.r, col.g, col.b, mixed ? sp.layer : 0); return; }
         im.setMatrixAt(k, m.compose(p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]), q.setFromAxisAngle(up, turn), s.set(c, h, c)));
         im.setColorAt(k, col);
       });
+      if (all && all === mixed) continue;
       if (all) im = all.mesh(sp.imp ? sp.imp.geo : sp.far, sp.imp ? sp.imp.mat : sp.farMat);
       else { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
       im.matrixAutoUpdate = false;
@@ -974,6 +981,7 @@ export function createTrees(opts, renderer, world) {
         nearMeshes.push(im2);
       }
     }
+    if (mixed?.n) { const im = mixed.mesh(realTrees.oneFar.geometry, realTrees.oneFar.material); group.add(im); alwaysMeshes.push(im); }
     // (Tallinn: the trees by the lap stand in straw sacks, as for the races of the 2000s: tln/treebags.js)
     if (TALLINN) {
       const bags = treeBags(rec, n, (i) => bagKind[i] !== 255, (i) => (real[bagKind[i]] && real[bagKind[i]].stem) || null, bagTurn);
@@ -1405,7 +1413,8 @@ function waterTiles(P, I, level, TILE = 320, o = 0) {
 }
 
 export function createWater(world, { clear = false, shore = false } = {}) {
-  const group = new THREE.Group();
+  const group = nearby(new THREE.Group(), true);      // (a city's water is 600 pieces and more, all but a few behind the haze)
+  group.name = 'water';
   const normalMap = clear ? swirlTexture() : ripplesTexture();
   normalMap.repeat.set(0.06, 0.06);
   const mat = clear ? null : new THREE.MeshPhysicalMaterial({

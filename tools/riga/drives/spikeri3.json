@@ -1,0 +1,7 @@
+[
+["the brick one's platform stops it", 1137.5, 914.4, 1154.6, 928.2, {"stop": 18}],
+["the one with the crosses stops it", 1212.6, 894.5, 1193.9, 879.4, {"stop": 18}],
+["the shops before it stop it", 1172.9, 908.7, 1182.9, 896.2, {"stop": 12}],
+["the stalls before the yellow office stop it", 1213.8, 833.3, 1199.7, 822.0, {"stop": 14}],
+["along Spikeru iela", 1161.0, 891.0, 1126.0, 931.0, {"over": 1}]
+]

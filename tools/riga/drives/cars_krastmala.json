@@ -1,0 +1,11 @@
+[
+["off the street into the bays", 128.0, 216.0, 140.1, 225.2, {"over": 1}],
+["through the arch and past the ranks", 140.7, 227.1, 163.8, 268.6, {"over": 1}],
+["past the stage and out onto the street", 162.2, 269.5, 166.6, 290.7, {"over": 1}],
+["back onto the street", 181.6, 302.8, 185.7, 318.9, {"over": 1}],
+["a foot of the arch stops it", 138.7, 228.3, 144.7, 238.6, {"stop": 9}],
+["the rank of motorcycles stops it", 147.9, 248.4, 156.1, 243.6, {"stop": 8.2}],
+["the stage stops it", 172.8, 281.5, 186.7, 273.5, {"stop": 13}],
+["the grill stops it", 176.3, 286.3, 182.3, 296.7, {"stop": 11.5}],
+["the kvass barrel stops it", 170.6, 295.7, 178.4, 291.2, {"stop": 7.5}]
+]

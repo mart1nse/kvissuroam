@@ -17,7 +17,7 @@ module.exports = () => {
       const a = pts[seg], b = pts[seg + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
       const x = a[0] + ux * d, z = a[1] + uz * d;
       __flyStat.dist += step; __flyStat.x = x; __flyStat.z = z;
-      g.place({ x, z, yaw: Math.atan2(ux, -uz) });
+      g.place({ x, z, yaw: Math.atan2(ux, -uz), y: g.world.tunnelFloor?.(x, z) });      // (through a Helsinki tunnel, not over its hill)
     }
     tick();
   };

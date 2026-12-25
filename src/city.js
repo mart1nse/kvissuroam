@@ -7,6 +7,8 @@
 // choice of city on). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
 import { COARSE_FILE, VEC_FILE, VEC_PACK } from './world/vecpack.js';
+import { CHIP } from './chips.js';
+import { TOUCH as TOUCH_PAGE } from './touch.js';
 const q = new URLSearchParams(location.search);
 const KEY = 'kvissuroam.city';
 const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -113,7 +115,11 @@ export const PLAIN_KEY = 'kvissuroam.plainLook';
 // ... Extract the plain-path decision into a pure function ... Match real browser state explicitly in tests"), so
 // tools/plain-why-test.mjs holds every case. `webdriver` (a test browser) skips the stored marks unless the page asks
 // `?realplain=1`: a test can then see the page a computer with GRAPHICS LOW saved really gets.
-export function plainWhy({ rich = false, touch = false, webdriver = false, realPlain = false, mark = '', cores = 0, memory = 0, gfx = '', xlow = '' } = {}) {
+// `chip`: the graphics chip's kind (src/chips.js); `held`: this browser has held a level with the effects on a page with the richer
+// look (24 Dec 2026, Martin: "a lot of people have regular work laptops ... smooth playin gis nr 1 priority"): built-in graphics of up to some
+// 2015, a ThinkPad T440s's, get the lighter page from their first visit, not after one that crawled; what such a computer has shown it
+// can carry it keeps, and MEDIUM or HIGH picked by hand is the player's word.
+export function plainWhy({ rich = false, touch = false, webdriver = false, realPlain = false, mark = '', cores = 0, memory = 0, gfx = '', xlow = '', chip = '', held = false } = {}) {
   if (rich) return '';
   if (touch) return '';
   if (webdriver && !realPlain) return '';
@@ -122,15 +128,21 @@ export function plainWhy({ rich = false, touch = false, webdriver = false, realP
   if (memory > 0 && memory <= 4) return `${memory} GB of memory`;
   if (gfx === 'low') return 'graphics set low';
   if (xlow) return 'slow last time';
+  if (chip === 'old' && !held && (!gfx || gfx === 'auto')) return 'old graphics chip';
   return '';
 }
-const TOUCH = typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self;   // (as src/main.js isTouch; a worker too)
+// (the level AUTO last held here, src/quality.js: the fourth rung and up have the effects; `plain`: held on a page without the richer look;
+// trees to 70 m in the ladder's name is a phone's ladder: a laptop with a touch screen had that one until 24 Dec 2026, src/touch.js)
+export function heldBefore(saved) { try { const r = JSON.parse(saved || 'null'); return !!r && r.level >= 3 && !r.plain && !/\/70\/\d+$/.test(r.ladder || ''); } catch { return false; } }
+const TOUCH = typeof matchMedia !== 'function' || TOUCH_PAGE;   // (as src/main.js isTouch: src/touch.js; a worker too)
+export const OLD_CHIP = 'old graphics chip';
 export const PLAIN_WHY = (() => {
   try {
     return plainWhy({
       rich: q.has('rich'), touch: TOUCH,
-      webdriver: !!navigator.webdriver, realPlain: q.get('realplain') === '1', mark: localStorage.getItem(PLAIN_KEY) || '',
+      webdriver: !!navigator.webdriver, realPlain: q.get('realplain') === '1' || q.has('chip'), mark: localStorage.getItem(PLAIN_KEY) || '',
       cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, gfx: localStorage.getItem('kvissuroam.gfx') || '', xlow: localStorage.getItem('kvissuroam.xlow') || '',
+      chip: CHIP, held: heldBefore(localStorage.getItem('kvissuroam.gfxAuto3')),
     });
   } catch { return ''; }   // (no storage, or the car worker: nothing of the look there)
 })();
@@ -184,7 +196,7 @@ export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || NEW_PREV
 export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
 export const TOWN_DIR = PARNU || TALLINN || RAPLA || BORN_NEW ? 'town' : 'tartu';
 // (a city whose own base map says what every metre of its ground is: pavements, cover and green by the square, src/world/tln/{pave,cover,green}file.js)
-export const BASEMAP = TLN_PREVIEW || HEL_PREVIEW;
+export const BASEMAP = TLN_PREVIEW || NEW_PREVIEW;
 // Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
 // skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that goes with
 // NEW_LOOK, live where a city is launched and with ?fin=1 elsewhere, each with its own switch to compare with. CLAUDE.md has them.
@@ -198,8 +210,9 @@ export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || RIGA || F
 export const CALM_SHADOW = NEW_LOOK && q.get('calmshadow') !== '0';
 //   GROUND_FEET shade, earth and long grass where things meet the ground (src/world/feet.js; ?feet=0 without)
 export const GROUND_FEET = NEW_LOOK && q.get('feet') !== '0';
-//   SQUARE_WORKER a map square's roads and ground mask painted in a background worker (src/world/groundfar.js; ?bgsquares=0 without)
-export const SQUARE_WORKER = NEW_LOOK && q.get('bgsquares') !== '0';
+//   SQUARE_WORKER a map square's roads and ground mask painted in a background worker (src/world/groundfar.js; ?bgsquares=0 without). A weak
+//               computer's page too since 24 Dec 2026: the same picture to the pixel, and of all pages that one's processor has least to spare
+export const SQUARE_WORKER = OPENED && q.get('bgsquares') !== '0';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
@@ -245,6 +258,11 @@ export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || FIN_FLAG) && (RICH
 export const NEW_SKY = FIN_LOOK && q.get('newsky') !== '0';
 export const SKY_KEPT = NEW_SKY && countryOf(CITY) === 'ee';
 export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';
+// The sun's rays made anew, src/rays/ (Martin, 24 Dec 2026, with a picture from Helsinki whose rays began in thin air and ended half way
+// down: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under trees or near them I would like to
+// see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air ... Only enable in nonlive
+// maps like Finland and Riga"). Never in Estonia's cities, with ?fin=1 neither. `?newrays=0` the sheets of light as they have them.
+export const NEW_RAYS = NEW_TREES && countryOf(CITY) !== 'ee' && q.get('newrays') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 
@@ -269,9 +287,9 @@ export const TAPA = ATTACHED === 'tapa';
 // tools/hel/vantaa/README.md): as hidden as the city is; ?vantaa=0 the city without it
 export const VANTAA = HEL && q.get('vantaa') !== '0';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
-// (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, and Rõngu's on
-// Tartu's page, whose own squares have none)
-export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || (RONGU && NEW_LOOK) || HEL_PREVIEW;
+// (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, Rõngu's on Tartu's page,
+// and since 24 Dec 2026 all of Tartu's own and its villages': Martin, "to everywhere in the map in tartu")
+export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || TOOME_PREVIEW || (RONGU && NEW_LOOK) || NEW_PREVIEW;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {

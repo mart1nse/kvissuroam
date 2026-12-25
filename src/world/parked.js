@@ -9,8 +9,9 @@
 //    whose paint colour is a uniform, so every colour shares the same geometry.
 import * as THREE from 'three';
 import { fadeInto } from '../reflect.js';
-import { buildCarModel, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker, carWorkerWorks } from '../cars/models/index.js';
-import { takeParts, takePartsSteps, mergeNear, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
+import { buildCarModel, legendReady, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker, carWorkerWorks } from '../cars/models/index.js';
+import { takeParts, takePartsSteps, mergeNearSteps, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
+import { LEGENDS } from '../cars/models/legends.js';
 import { PARKED_OPTS as OPTS, PHONE_TRIS, PHONE_LOW, farName, unpackFar } from './parkedfar.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
@@ -19,7 +20,7 @@ import { CEED_GREEN } from '../cars/models/ceed.js';
 import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
 import { PARKING, rnd } from '../race/landmarks.js';
-import { still, stir } from '../still.js';
+import { still, stir, haze } from '../still.js';
 import { CITY, TALLINN, PARNU, RAPLA, HML, HEL, RIGA } from '../city.js';
 import { parts } from '../cities/parts.js';
 import { onTopOf } from '../cars/tops.js';
@@ -33,6 +34,8 @@ const PAINT = {
   sage: [CEED_GREEN],                          // Kia's Experience Green, a muted grey-green
   shark: [0x1f4f9e], python: [0x5f9a3c], guards: [0xb0141c],   // GT3 RS colours under the Audru paddock's tents (9 Dec 2026)
 };
+// a colour by its name above, or an old car's own: '#c98a2b' plain enamel, '~8a9aa0' metallic
+const paintOf = (name) => PAINT[name] || [new THREE.Color(`#${name.slice(1)}`), name[0] === '#'];
 // the mix Martin asked for: mostly Passat, Mazda and RAV4, a few bZ4X and BMW, and (19 Nov) Tesla Model 3 and
 // 2010 Honda Accord saloons
 const MODELS = [['passat', 22], ['mazda6', 21], ['rav4', 21], ['bz4x', 7], ['f31', 7], ['model3', 9], ['accord', 9]];
@@ -50,7 +53,10 @@ const KIAS = [14, 46, 70, 104, 117];
 // models with a scanned body (a GLB): a parked one wears it on a desktop and the lighter drawn body on a phone;
 // TINT: the scan's paint is plain white in its picture, so it can be given any colour
 const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };
-const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000 };
+const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000,
+  datsun100a: 680, volvo240: 1350, amazon: 1090, escort2: 900, ae86: 950, saab96: 890, saab900: 1200, evo6: 1360, delta: 1200, belair: 1500, mustang: 1300,
+  e30: 1150, w123: 1390, r32: 1480, kupla: 820, lada: 1030, hiace: 1350, raf977: 1675, raf2203: 1670, raf2203a: 1750, volga: 1420,
+  s14: 1240, s14d: 1220, e36: 1320, e36d: 1210, golf2: 960, supra: 1540, civic: 1020, rx7: 1280, rx7d: 1200, s2: 1420, v940: 1460, v940d: 1360, sierra: 1240 };
 // buses at stops (bus stop places from OpenStreetMap, moved to the kerb seen in the orthophoto):
 // x, z, heading. Ten in the centre and one at Klaose in Kvissentali.
 const BUS_STOPS = [
@@ -104,6 +110,20 @@ function dealt(out, models) {
   return out;
 }
 
+// The old and the quick ones among Finland's street cars (Martin, 24 Dec 2026: "Add some performance and local legend cars parking here and there"): what the
+// country's car people drive and tell of (the legends: src/cars/models/legends), one street car in so many, each street another. And its tuners' cars among them (the same day:
+// "what about tuner and performance and drift scene").
+const HERE_AND_THERE = [
+  'volvo240 #14233f', 'datsun100a #d8a13a', 'golf2 #0f4d38', 'e30 ~b9bdc1', 'saab96 #4f6b3a', 'm3 white', 'v940 #16382c', 'kupla #7fa6c2', 'w123 #d8c59c', 'evo6 ~b9bcc0',
+  'civic #c21a20', 'lada #a8201a', 'amazon #9fb6c4', 'w201 black', 'e36 #b01217', 'hiace #2f5f95', 'saab900 #0b0c0e', 'escort2 #eeeeea', 's2 ~c4c8cc', 'volvo240 #6b1a1c',
+  'ae86 #f0f0ec', 'gt3rs shark', 's14 ~5a3f86', 'lada #6f93ad', 'delta #b80f14', 'audi200 silver', 'supra #efeeea', 'e30 #1a1b1e', 'mustang #16243f', 'datsun100a #7f9a6a',
+  'sierra #16264f', 'r32 ~3a3e44', 'w123 #23392c', 'saab96 #b52d0c', 'rx7 #5c0815', 'kupla #e4dfcf', 'impreza blue', 'amazon #650f13', 'golf2 #b01217', 'volvo240 ~9aa2aa',
+  'hiace #9a6a3c', 'saab900 ~4a4d50', 'v940 #f1f1ec', 'belair #2f9c9a', 'm3 blue', 'e36 #5a2f94', 'civic #eeeeea'];
+function andLegends(out, every, first, those = HERE_AND_THERE) {
+  for (let i = first, k = 0; i < out.length; i += every, k++) { const [id, paint] = those[k % those.length].split(' '); out[i].id = id; out[i].paint = paint; }
+  return out;
+}
+
 // (each city's own lists come with its code: src/cities/tartu-cars.js, tallinn-cars.js)
 // every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
 function allSpots() {
@@ -112,13 +132,23 @@ function allSpots() {
   // town: src/world/prn/parkedprn.js, and on the Audru circuit's paddock and in its garages: src/world/prn/audrupaddock.js)
   // (Rapla, ?rapla=1: none of Tartu's; the kart track's paddock cars come with it, src/world/rpl/kart.js)
   if (RAPLA) return [];
-  if (RIGA) return [];       // (none yet: tools/riga)
-  if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
-    const out = dealt(parts.helsinki.STREET_CARS, TLN_MODELS);
-    for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, taxi }));
+  if (RIGA) {                // (in the bays and along the centre's kerbs, and where car people meet: src/cities/riga-cars.js)
+    const { STREET_CARS, CAR_LISTS, LEGENDS } = parts.riga, out = andLegends(dealt(STREET_CARS, TLN_MODELS), 11, 4, LEGENDS);
+    for (const [k, list] of CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift }));
     return out;
   }
-  if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
+  if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
+    const out = andLegends(dealt(parts.helsinki.STREET_CARS, TLN_MODELS), 11, 4);
+    for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift, taxi }));
+    return out;
+  }
+  // (none along Ahvenisto's straight: Martin, 20 Dec 2026, "remove parking cars on straight". Since 24 Dec those in the town's own car parks and of the places
+  // where car people meet, off the circuit: src/cities/hameenlinna-cars.js)
+  if (HML) {
+    const out = andLegends(dealt(parts.hameenlinna.STREET_CARS, MODELS), 6, 2);
+    for (const [k, list] of parts.hameenlinna.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift }));
+    return out;
+  }
   if (PARNU) {
     const { PRN_ROWS, PRN_BUSES, AUDRU_ROWS, AUDRU_CARS } = parts.parnu;
     const out = rowSpots(PRN_ROWS, MODELS);
@@ -142,28 +172,41 @@ function allSpots() {
   return out;
 }
 
-// far material: vertex colours, with the paint colour and its finish as uniforms
-const lodMats = new Map();
-function lodMaterial(name, own = null) {
-  let m = lodMats.get(name);
-  if (m) return m;
-  m = new THREE.MeshStandardMaterial({ vertexColors: true });
-  const uPaint = { value: new THREE.Color() }, uFinish = { value: new THREE.Vector2(0.34, 0.55) };
-  if (own) { uPaint.value.copy(own.color); uFinish.value.set(own.roughness, own.metalness); }   // the model's own paint (bus livery)
-  else { uPaint.value.set(PAINT[name][0]); if (PAINT[name][1]) uFinish.value.set(0.38, 0.05); }
+// a paint's colour and finish as the far forms wear it (own: the model's own paint, a bus's livery)
+const worn = new Map();
+function wornPaint(name, own = null) {
+  let w = worn.get(name);
+  if (w) return w;
+  w = { paint: new THREE.Color(), finish: new THREE.Vector2(0.34, 0.55) };
+  if (own) { w.paint.copy(own.color); w.finish.set(own.roughness, own.metalness); }
+  else { const [c, solid] = paintOf(name); w.paint.set(c); if (solid) w.finish.set(0.38, 0.05); }
+  worn.set(name, w);
+  return w;
+}
+// far material: vertex colours, with the paint colour and its finish as uniforms (w), or each copy's own where a kind's far
+// cars are one piece (w null)
+function wear(m, w) {
   m.onBeforeCompile = (s) => {
     fadeInto(s, 2);     // (a hook of its own: the mirror's fade between rounds as every car has it, src/reflect.js)
-    s.uniforms.uPaint = uPaint; s.uniforms.uFinish = uFinish;
-    s.vertexShader = `attribute vec3 aMat;\nuniform vec3 uPaint;\nuniform vec2 uFinish;\nvarying vec2 vFinish;\n${s.vertexShader}`
+    if (w) { s.uniforms.uPaint = { value: w.paint }; s.uniforms.uFinish = { value: w.finish }; }
+    const from = w ? 'uniform' : 'attribute';
+    s.vertexShader = `attribute vec3 aMat;\n${from} vec3 uPaint;\n${from} vec2 uFinish;\nvarying vec2 vFinish;\n${s.vertexShader}`
       .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = mix( vColor.rgb, uPaint, aMat.x );\nvFinish = mix( aMat.yz, uFinish, aMat.x );');
     s.fragmentShader = `varying vec2 vFinish;\n${s.fragmentShader}`
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vFinish.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vFinish.y;');
   };
-  m.customProgramCacheKey = () => 'parked-lod';
-  lodMats.set(name, m);
+  m.customProgramCacheKey = () => (w ? 'parked-lod' : 'parked-copies');
   return m;
 }
+const lodMats = new Map();
+function lodMaterial(name, own = null) {
+  let m = lodMats.get(name);
+  if (!m) lodMats.set(name, m = wear(new THREE.MeshStandardMaterial({ vertexColors: true }), wornPaint(name, own)));
+  return m;
+}
+let copyMat = null;
+const copyMaterial = () => (copyMat ||= wear(new THREE.MeshStandardMaterial({ vertexColors: true }), null));
 
 const FAR_FILES = typeof location === 'undefined' || !/[?&]parkedfiles=0/.test(location.search);
 const templates = new Map();
@@ -221,15 +264,16 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
     ownPaint: parts.find((p) => p.paint)?.mat || { color: new THREE.Color(0xffffff), roughness: 0.4, metalness: 0.3 },
     paintMat: paintPart?.mat, tinted: !!paintPart?.tint,
   };
-  // the near version is put together the first time a car of this model is close enough to need it
-  T.needNear = () => {
-    if (T.near) return;
-    const { near, mats } = mergeNear(T.parts);
-    T.near = near;
+  // the near version, put together in the queue once the far ones stand (24 Dec 2026: it was in the frame in which the first car of the model came near, 8 ms, 20 on
+  // an office laptop). Until it is there the plain one is shown
+  T.nearSteps = function* () {
+    const { near, mats } = yield* mergeNearSteps(T.parts);
     T.nearMats = mats;
     T.paintAt = mats.indexOf(T.paintMat);
+    T.near = near;
     T.parts = null;
   };
+  T.awake = () => !!T.near;
   return withMaterials(T);
 }
 function letArrayGo() { this.array = null; }
@@ -259,7 +303,6 @@ function farTemplate(id, u) {
     ownPaint: u.own ? { color: new THREE.Color().fromArray(u.own.color), roughness: u.own.roughness, metalness: u.own.metalness } : { color: new THREE.Color(0xffffff), roughness: 0.4, metalness: 0.3 },
     paintMat: undefined, tinted: false,
   };
-  T.needNear = () => {};
   if (parts.helsinki) T.roof = roofOf(u.lod);
   onceSent(u.lod, u.low);
   return withMaterials(T);
@@ -317,7 +360,7 @@ function withMaterials(T) {
     if (!name || T.paintAt < 0) return T.nearMats;
     let l = T.paints.get(name);
     if (!l) {
-      const [hex, solid] = PAINT[name];
+      const [hex, solid] = paintOf(name);
       let m = T.nearMats[T.paintAt];
       if (!T.tinted) {
         m = m.clone();
@@ -407,10 +450,11 @@ export function createParked(scene, world, opts = {}) {
   let building = false, holdUntil = touch ? Infinity : 0, quick = false;   // (quick: DRIVE's bar is up, see release)
   const gap = touch ? 1200 : 150;
   const tries = {};
+  // (a legend of Finland's comes as a file on a computer too: 17 kinds more, each built whole only once the player is near one)
   function want(id) {
     if (templates.has(id)) return templates.get(id);
     templates.set(id, null);
-    const file = touch && FAR_FILES && farName(id, CITY), build = () => { queue.push(id); pump(); };
+    const file = (touch || LEGENDS[id]) && FAR_FILES && farName(id, CITY), build = () => { queue.push(id); pump(); };
     if (!file) { build(); return null; }
     fetch(`${import.meta.env.BASE_URL}data/parked/${file}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))))
       .then((buf) => jobs.add(() => {
@@ -448,6 +492,7 @@ export function createParked(scene, world, opts = {}) {
           try {
             if (!idx) { yield 'frame'; idx = thin(st.index, st.vp, st.target); yield; }
             T.lod = bakeLodBack(st, idx); if (parts.helsinki) T.roof = roofOf(T.lod); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
+            if (tune.nearMax) { yield 'frame'; yield* T.nearSteps(); }
           } catch (e) { fail(e); return; }
           next();
         }, 'parked');
@@ -458,10 +503,7 @@ export function createParked(scene, world, opts = {}) {
       }, 'parked'), touch ? 300 : 120);
       // all of it on the page, where there is no worker
       const here = () => {
-        try {
-          const T = buildTemplate(id, !touch);
-          if (T.then) T.then(bake, fail); else bake(T);
-        } catch (e) { fail(e); }
+        legendReady(id).then(() => buildTemplate(id, !touch)).then(bake).catch(fail);
       };
       const scanned = !!SCANNED[id] && !touch;
       if (scanned) {
@@ -519,6 +561,7 @@ export function createParked(scene, world, opts = {}) {
     b.g.quaternion.copy(qTilt).multiply(qYaw);
     b.y = (fl + fr + rl + rr) / 4;
     b.g.position.set(b.x, b.y + b.lift, b.z);
+    b.g.updateMatrix(); b.posed++;
     stir(b.g);
   }
 
@@ -552,7 +595,7 @@ export function createParked(scene, world, opts = {}) {
       s, T, x: s.x, z: s.z, yaw: s.yaw, hl: T.hl, hw: T.hw, wb: T.wb, tr: T.tr, mass: T.mass,
       inertia: T.mass * ((2 * T.hl) ** 2 + (2 * T.hw) ** 2) / 12,
       vx: 0, vz: 0, w: 0, moving: false, y: 0, lift: s.lift || 0, moved: false,
-      g: new THREE.Group(), far: null, near: null, isNear: false, isLow: false,
+      g: new THREE.Group(), far: null, near: null, isNear: false, isLow: false, copy: false, posed: 0, worn: s.paint ? wornPaint(s.paint) : wornPaint(`own.${T.id}`, T.ownPaint),
     };
     const at = saved[s.key];
     if (at && Number.isFinite(at[0])) { b.x = at[0]; b.z = at[1]; b.yaw = at[2]; b.moved = true; }
@@ -572,7 +615,6 @@ export function createParked(scene, world, opts = {}) {
     b.T.showing = (b.T.showing || 0) + (on ? 1 : -1);
     if (!on && !b.T.showing) b.T.letGo?.();
     if (on && !b.near) {
-      b.T.needNear();
       b.near = new THREE.Mesh(b.T.near, b.T.materials(b.s.paint));
       b.near.castShadow = !!opts.shadows; b.near.receiveShadow = true;
       b.near.renderOrder = b.s.order || 0;
@@ -581,6 +623,65 @@ export function createParked(scene, world, opts = {}) {
     if (b.near) b.near.visible = on;
     // (a detailed body just made is still on its way to the graphics card, unseen (warm.js): the plain one stays till then)
     if (on && warm.holding(b.near)) { b.far.visible = true; if (!swapping.includes(b)) swapping.push(b); } else b.far.visible = !on;
+  }
+  // A kind's cars past LOW are one piece of copies, not a thing each (24 Dec 2026, office laptops: at Tartu's start 64 of the
+  // 600 pieces a frame drew were parked cars a hundred metres and more off, 40 pixels long, and what such a laptop's frame
+  // goes on is the number of pieces, not their triangles). The same shape, place, paint and finish. Filled five times a second,
+  // and as the camera turns, with those it may see: its own view and some 20 degrees to each side, up to the haze's end.
+  // Those pushed and sliding, and those drawn in an order of their own, stay a thing each. (?parkedcopies=0: all do)
+  let COPIES = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('parkedcopies') === '0');
+  const kinds = [];                 // the models with a piece of copies
+  function copiesOf(T) {
+    const n = spots.reduce((k, s) => k + (s.id === T.id ? 1 : 0), 0), g = new THREE.BufferGeometry(), low = T.low;
+    for (const k in low.attributes) g.setAttribute(k, low.attributes[k]);
+    if (low.index) g.setIndex(low.index);
+    const list = (size) => new THREE.InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('uPaint', list(3)); g.setAttribute('uFinish', list(2));
+    const im = new THREE.InstancedMesh(g, copyMaterial(), n);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.name = `parked ${T.id}`; im.count = 0; im.receiveShadow = true;
+    g.boundingSphere = im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), VIEW + 20);      // (round the camera: `fill` picks what is in view)
+    haze.inAside(im, false);          // (small things that far are in no mirror)
+    T.copies = im; T.held = new Int32Array(n).fill(-1);
+    group.add(im);
+    kinds.push(T);
+  }
+  let seenFrom = 0, seenLow = false;
+  function fill(ex, ez) {
+    const cam = opts.camera, e = cam?.matrixWorld.elements, l = e ? Math.sqrt(e[8] * e[8] + e[10] * e[10]) : 0;
+    const fx = l > 0 ? -e[8] / l : 0, fz = l > 0 ? -e[10] / l : 0, ahead = l > 0.8;        // (looking down on the town: all round)
+    const wide = ahead ? Math.cos(Math.min(3, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.4)) : -2, far = scene.fog?.far ?? Infinity;
+    seenFrom = Math.atan2(fx, fz); seenLow = !ahead;
+    for (let k = 0; k < kinds.length; k++) {
+      const T = kinds[k], im = T.copies, held = T.held, M = im.instanceMatrix.array, P = im.geometry.attributes.uPaint.array, F = im.geometry.attributes.uFinish.array;
+      let n = 0, fresh = false;
+      for (let i = 0; i < bodies.length; i++) {
+        const b = bodies[i];
+        if (!b.copy || b.T !== T) continue;
+        const dx = b.x - ex, dz = b.z - ez, along = dx * fx + dz * fz;
+        if (ahead && (along < wide * b.d || along > far + 15)) continue;
+        const as = i * 1024 + (b.posed & 1023);        // (this car, where it was last put)
+        if (held[n] !== as) {
+          held[n] = as; fresh = true;
+          b.g.matrix.toArray(M, n * 16);
+          b.worn.paint.toArray(P, n * 3); b.worn.finish.toArray(F, n * 2);
+        }
+        n++;
+      }
+      im.count = n; im.visible = n > 0;
+      im.boundingSphere.center.set(ex, cam?.position.y ?? 0, ez);
+      if (fresh) { im.instanceMatrix.needsUpdate = im.geometry.attributes.uPaint.needsUpdate = im.geometry.attributes.uFinish.needsUpdate = true; }
+    }
+  }
+  // (the camera has turned some 10 degrees since they were picked, or tipped to look down)
+  function turned() {
+    const e = opts.camera?.matrixWorld.elements;
+    if (!e || !kinds.length) return false;
+    const l = Math.sqrt(e[8] * e[8] + e[10] * e[10]);
+    if ((l <= 0.8) !== seenLow) return true;
+    if (seenLow) return false;
+    const d = Math.abs(Math.atan2(-e[8], -e[10]) - seenFrom);
+    return Math.min(d, 2 * Math.PI - d) > 0.18;
   }
   const swapping = [];
   function swaps() {
@@ -743,16 +844,20 @@ export function createParked(scene, world, opts = {}) {
       order.length = 0;
       for (const b of bodies) {
         const ax = b.x - ex, az = b.z - ez, d = Math.sqrt(ax * ax + az * az);
-        b.g.visible = d < VIEW;
         b.d = d;
-        const low = d > LOW * (b.isLow ? 0.9 : 1);
-        if (low !== b.isLow) { b.isLow = low; b.far.geometry = low ? b.T.low : b.T.lod; }
+        const low = d > LOW * (b.isLow ? 0.9 : 1), T = b.T;
+        if (low !== b.isLow) { b.isLow = low; b.far.geometry = low ? T.low : T.lod; }
+        if (low && COPIES && !T.copies) copiesOf(T);
+        // (a thing of its own till the warmer has let its kind's copies in)
+        b.copy = low && COPIES && d < VIEW && !b.moving && !b.s.order && !warm.holding(T.copies);
+        b.g.visible = d < VIEW && !b.copy;
         if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
         else showNear(b, false);
       }
       order.sort((a, b) => a.d - b.d);
       order.forEach((b, i) => showNear(b, i < tune.nearMax));
-    }
+      fill(ex, ez);
+    } else if (turned()) fill(ex, ez);
   }
   // no new models for s seconds from now (phones only; the first call, at DRIVE, lets them start)
   const hold = (s) => {
@@ -763,6 +868,11 @@ export function createParked(scene, world, opts = {}) {
   // another with a short pause, and the bar waits for them (`busy`). `fast` false: the usual pause again.
   const release = (fast = true) => { quick = fast; if (touch && fast) holdUntil = performance.now(); };
   return { update, bodies, spots, group, templates, tune, hold, release,
+    // (for the test that holds both ways alike: tools/fewer-pieces-test.mjs)
+    get copies() { return COPIES; }, set copies(v) { COPIES = !!v; lodIn = 0; },
+    // how many stand there whole, and how near, by the graphics level (k: a rung's `fx`; a whole one is ten pieces of the frame and
+    // more, its plain form is one): a computer's, whose light setup and phones have few from the start
+    set detail(k) { if (!touch && !opts.plain) { tune.near = k === 1 ? 45 : k >= 0.6 ? 36 : 28; tune.nearMax = k === 1 ? 10 : k >= 0.6 ? 6 : 3; } },
     // (models still to be built, not held back: the garage waits for them behind the loading bar, main.js settleBehindBar)
     get busy() { return (building || queue.length > 0) && holdUntil <= performance.now(); } };
 }

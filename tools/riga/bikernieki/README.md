@@ -1,0 +1,59 @@
+# The Biķernieki circuit in Riga
+
+The forest circuit as a timed lap of the Riga page (`?riga=1&city=riga`; Martin, 24 Dec 2026: "also create the bikernieki racing track. attaching two inboard videos,
+go frame by frame to add all the details in blender, as much as you can see, implement everything without asking"). Both recordings show the High Speed Ring, 3,654 m
+driven clockwise, so that is the layout. They, the street photographs and the air photo are for looking at and measuring only: no frame of them is in the repository or
+the build. Nobody stands beside the track, and nothing carries a real firm's name.
+
+Frame: EPSG:3059 and LAS-2000.5, x = E - 506000, z = 312000 - N, y = H (metres), squares of 640 m from -800. Along the lap `m` is metres from the start line (a station is
+2 m) and `q` metres right of the middle between the two borders; a border is the outer side of the white line. `box.json` is the ground that is the track's: inside it the
+city's tools leave houses with looks, kerbs, fences, plants and street furniture out. Squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1.
+
+Data: Latvia's Geospatial Information Agency's laser flight (sheets 4311-33-33 to -55, 2016) and air photos (sheet 4311-33_4: colour and infrared, 0.25 m), open data under
+CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in a Python with numpy, scipy, shapely, pillow, laspy, rasterio and, for the models, `bpy`.
+
+1. `laser.py <folder of .las> heights.npz`: the laser flight as grids (ground, tops, plants, what grows between 1 and 6 m).
+2. `lap.py heights.npz` writes the lap `src/race/bikernieki.json` and `src/world/riga/bikernieki-shape.json` (both borders, height and tilt at each station) from
+   `course.json`, the borders read off the air photo a point a metre. After a change: every step below, and `node tools/race/pace-geometric.mjs bikernieki`.
+3. `trees.py heights.npz cir.tif trees.npz`: the forest tree by tree, 12,661 of them, each with the height, crown and kind it has.
+4. `plan.py` makes `src/world/riga/bikernieki-plan.json` out of `survey/sec*.json` (below), `things/graffiti.json` and the models' files: runs, things, kerbs, lines, tarmac,
+   beds, and the boxes a car meets. It tells what it had to move off the tarmac and which model it does not have. A wall or a thing that is wrong is mended in the
+   survey, never in the game (`survey/sec_more.json` and `sec_back.json`: small things and what stands behind the track, made after the first seven; a note `in place of the X` takes the
+   older entry away). The stands, the pit and the posts stand where `things/*.json` have them, set by the laser flight (`settled`). It also writes `marks.json` for steps 5 and 7 (what the game does not need). The bushes that hang
+   over walls and fences, single trees, tall broadleaves among the pines (`leafy`) and the rings where the laser's trees are gone or were lamps and wires (`felled`) are `plants.json`'s.
+5. `ground.py heights.npz trees.npz` after every bake of those five squares by the city, and after a change of the plan's beds or houses: across the track one even curve a
+   station fitted to the laser's points (a bend keeps the bank it has), the forest's own ground beside it, what a wheel is on, the trees, the plain blocks of the
+   houses the track has models for taken away. Then `python3 tools/race/track-woods.py bikernieki` (the forest floor's plants).
+6. `paint.py heights.npz rgb.tif`: the ground picture there anew, four tiles a square (a forest from above is a dark carpet under trees that stand there themselves), and
+   the colours the tall grass takes. After `ground.py`.
+7. `line.py`: the worn line, the grid's launches, the tyre marks and the sealed cracks (`public/data/riga/bikernieki-line.json`). The drives are made up until laps are logged.
+8. `kerb.py`, `graffiti.py`: the two pictures (a metre of kerb a square; six painted panels of the yard's wall and five pieces, all invented, no letters or names).
+   `blender/<file>.py` with the venv's Python: `walls`, `fences`, `pit`, `posts`, `stands`, `graffiti`, `back`, `more` -> `public/data/riga/bake/bik<file>.bin` (`bik.py` is their kit).
+   `node tools/riga/bikernieki/lab.mjs` takes pictures of single models.
+
+After any new bake of the five squares by the city, before their photos are packed: `PY=<venv python> sh tools/riga/bikernieki/again.sh /mnt/project-files/riga/bikernieki/data` (a minute: steps 4 to 7 with the woods between them). The squares have one ground picture each until then, four after.
+
+## The survey
+`survey/sec0.json` to `sec6.json`, stretches of the lap that begin at m 0, 420, 860, 1330, 1800, 2300 and 2780. Each was read off both recordings frame by frame, against the air photo
+and the laser flight:
+- `kerbs`: side, m0, m1, w (wide), d (its inner side's distance outside the border), block (metres a colour), style (redwhite, white, worn, bare, yellow), rise, flat;
+- `runs`: a model laid bay by bay along a line of [m, q]; `things`: a model at [m, q], yaw = degrees clockwise from the driving direction to the way its front looks;
+- `areas`: rings of [m, q], gravel | sand | earth | dust (sandy, but hard) | paved | mown | leaves (`straight`: corner to corner over the ground, for a ring no metres along the lap reach round;
+  the verge between the line and the first wall is mown lawn by itself, `verge` in `paint.py`); `lines`: white | yellow | hatch | check | stopline | pale and tar (narrow repairs); `tarmac`: m0, m1, q0, q1 and what is laid there;
+- `missing`: what was seen and has no model. Each entry's `note` says what it was read from and how sure it is.
+
+The ground under each wall, rail and fence is evened along its line (`footings` in `ground.py`, how far for which kind: `LEVEL`): the laser's ground there has the wall itself, weeds and heaps in it, and a straight wall's top ran in waves. A new kind of run gets its place in that list.
+Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 and 3158): their portals are `tunnelmouth` and `tunnelwide` in `blender/back.py`, and `mouths` in `ground.py` keeps the shoulder level right up to them.
+
+## In the game
+- `src/world/riga/bikernieki.js` sets it down: `bikWorld` before the squares load (tarmac, beds, solids, the exact edge, kerbs a wheel feels), `createBikernieki` what is drawn, in the
+  work queue as the car comes within 500 m. `biktrack.js` the lap's own measure, `bikkerbs.js` kerbs, `biklines.js` the white lines, `biksides.js` runs and things.
+- Rules: `src/race/biklimits.js` (all four wheels over the white line and 0.3 m: +2 s, a metre further +5 s, 1.5 m more on the outside of a bend; a hidden gate every 10 m), the same in the room (`worker/follow.js`).
+- A run in a squares' pieces: fine bays near the car, a tenth of the triangles past that, which also cast the shadows. The far squares are not in the page as it is built, so the
+  heights beside the lap are a small file of its own (`bake/bikernieki-ground.bin`, step 5).
+- The rays through the trees are worked out from the map's trees by the light's own code: nothing of it here.
+
+## Checks
+`node tools/bikernieki-test.mjs` (dev server; `only=road`, `only=walls from= to=`, `only=laps`, side by side), `node tools/bikernieki-shots.mjs <dir> [views]`,
+`node tools/freeze-profile.cjs route=lap "q=riga=1&city=riga"` (and `touch`), `node tools/phone-lap-memory.cjs track=bikernieki`,
+`node tools/drawn-lap.cjs "q=riga=1&city=riga"`, `node tools/start-way-test.mjs city=riga`.

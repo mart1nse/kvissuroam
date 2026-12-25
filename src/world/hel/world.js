@@ -6,26 +6,52 @@ import { marksWorld } from './marks.js';
 import { thunderWorld, clearOfThunder } from './thunder.js';
 import { metroWorld } from './metro.js';
 import { quaysWorld } from './quays.js';
+import { tunnelsWorld } from './tunnels.js';
 
 export function helsinkiWorld(world) {
   thunderWorld(world);
   metroWorld(world, clearOfThunder);
   marksWorld(world);
   quaysWorld(world);
+  tunnelsWorld(world);
 }
 
 // The city's own places (their pictures: node tools/spot-shots.mjs <id,id> city=helsinki q=fin=1), each on ground a car stands on, facing its sight.
 const PLACES = [
   { id: 'senaatintori', name: 'Senate Square', sub: 'The Cathedral and its great steps', x: 372, z: 9972, to: [366, 9900] },
-  { id: 'kauppatori', name: 'Market Square', sub: 'Harbour, ferries, SkyWheel · car meet', x: 536, z: 10151.2, to: [600, 10151.2] },
+  { id: 'kauppatori', name: 'Market Square', sub: 'Cruising Night ends here · harbour, SkyWheel', x: 515.5, z: 10203.9, to: [480, 10196.5] },
   { id: 'rautatientori', name: 'Central Station', sub: 'The four stone men with their lamps', x: -214, z: 9826, to: [-214, 9780] },
   { id: 'kansalaistori', name: 'Citizens\' Square', sub: 'Oodi, Parliament, Kiasma', x: -448, z: 9462, to: [-386, 9425] },
   { id: 'stadion', name: 'Olympic Stadium', sub: 'On the running track', x: -962, z: 7880, to: [-955, 7990] },
   { id: 'linnanmaki', name: 'Linnanmäki', sub: 'The wooden coaster on its hill', x: -183, z: 7722, to: [-205, 7790] },
   { id: 'kallio', name: 'Kallio Church', sub: 'At the top of Siltasaarenkatu', x: 268, z: 8360, to: [268, 8300] },
   { id: 'lansisatama', name: 'West Harbour', sub: 'The ships to Tallinn', x: -1763, z: 12005, to: [-1650, 12060] },
-  { id: 'heureka', name: 'Heureka', sub: 'Vantaa Cruising · car meet', x: 5790, z: -3040, to: [5770, -3110] },
-  { id: 'malmi', name: 'Malmi Airport', sub: 'Cruising Night · car meet', x: 5686, z: 690, to: [5692, 610] },
+  { id: 'heureka', name: 'Heureka', sub: 'Vantaa Cruising · every third Friday', x: 5880.2, z: -3056.5, to: [5872, -3010] },
+  { id: 'malmi', name: 'Malmi Airport', sub: 'Street drags on the old runway', x: 5687.1, z: 579.3, to: [5685.3, 611.4] },
+  // (where car people meet: tools/hel/blender/cars_*.py; Martin, 24 Dec 2026)
+  { id: 'ruoholahti', name: 'Ruoholahdentori', sub: 'Where the cruising began in 1982', x: -1726, z: 10512.5, to: [-1743, 10526] },
+  { id: 'kaivopuisto', name: 'Kaivopuisto shore', sub: 'The cruisers\' road by the sea', x: 683, z: 11580, to: [706, 11566] },
+  { id: 'nordis', name: 'Nordis', sub: 'The ice hall\'s car park of the eighties', x: -1141.7, z: 7569.1, to: [-1160, 7578.3] },
+  { id: 'messu', name: 'Messukeskus', sub: 'The American cars\' Easter show', x: -386.8, z: 6337, to: [-397, 6308] },
+  { id: 'taivas', name: 'Taivas, Ruskeasuo', sub: 'Burgers in the tram drivers\' hut', x: -2417.5, z: 6130.5, to: [-2406, 6151.5] },
+  { id: 'kylasaari', name: 'Kyläsaari straight', sub: 'The night strip by the old incinerator', x: 1660.1, z: 6925.7, to: [1634.7, 6894.8] },
+  { id: 'tattarisuo', name: 'Tattarisuo', sub: 'Breakers, garages, open doors', x: 6024, z: 441, to: [6110, 421] },
+  { id: 'hotrod', name: 'Romu & Rauta', sub: 'Hot rod yard and swap meet', x: 6601, z: 570.5, to: [6640, 578] },
+  { id: 'luola', name: 'Luola, Jakomäki', sub: 'A car club\'s garage in the rock', x: 7306.3, z: 290.3, to: [7298.6, 302.4] },
+  { id: 'haltiala', name: 'Haltiala farm', sub: 'Wednesday\'s motorcycles', x: 750.8, z: -1837.5, to: [757, -1862] },
+  { id: 'keha', name: 'Ring III coffee run', sub: 'Hot rods on a Wednesday', x: 3240.6, z: -3264.5, to: [3238.4, -3230] },
+  { id: 'keimola', name: 'Keimola tower', sub: 'The old race circuit\'s control tower', x: -4796, z: -6383.8, to: [-4766, -6395] },
+  // (and the tuners, the drifters and the night garages; the same evening)
+  { id: 'vermo', name: 'Vermon parkkis', sub: 'Drift pad · cones, tyres, two clocks', x: -5705.4, z: 4710.5, to: [-5706.4, 4739] },
+  { id: 'malmidrift', name: 'Malmi drift', sub: 'Drift pad · tandem pairs on the old runway', x: 5676, z: 694, to: [5688, 735] },
+  { id: 'drifthall', name: 'Drift hall', sub: 'The Easter show\'s back door, Pasila', x: -318, z: 6024, to: [-304, 6056] },
+  { id: 'tallifinaali', name: 'Tallifinaali', sub: 'The tuners\' last show of the season', x: -1135, z: 7622.5, to: [-1157.5, 7646.6] },
+  { id: 'kimppa', name: 'Kimppatalli', sub: 'The shared garage at the end of the lane', x: 6766.2, z: 14.2, to: [6806.5, 3] },
+  { id: 'ohjelma', name: 'Dyno evening', sub: 'A rolling road by the railway, four in the queue', x: -4498.5, z: 438.5, to: [-4513, 446] },
+  { id: 'tammisto', name: 'Tammiston torstai', sub: 'The first Thursday of the month', x: 1842.5, z: -2462.9, to: [1859.5, -2475] },
+  { id: 'tuonti', name: 'Tuonnin piha', sub: 'The Japanese import yard', x: 550.6, z: -4374, to: [552.4, -4415] },
+  { id: 'uutis', name: 'Straight six yard', sub: 'BMW evening, garages by the half hour', x: -4515, z: -3583, to: [-4498.5, -3550] },
+  { id: 'tekno', name: 'Tekno station', sub: 'Saturday night on the lorry yard', x: 3406, z: -5446, to: [3390, -5476] },
 ];
 
 // the big map's stars, and where a tap on one puts the car

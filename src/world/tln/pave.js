@@ -13,7 +13,9 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { askShape, waitedOut } from '../shapework.js';
+import { offSteps } from '../groundcut.js';
 import { PAVE, paveSquares } from './pavefile.js';
+import { RIGA } from '../../city.js';
 import { CAP, CELL, FACE, FALL, G, G0, LAYERS, S, TILE, readTile, tileSteps } from './pavetile.js';
 
 const NEAR = 230, NEAR_PHONE = 110;                                         // m from the car to a tile
@@ -42,7 +44,8 @@ function material(phone) {
         // (a kerb a hand nearer to the eye than it is: the ground under it and under the pavement is cut at other points)
         .replace('#include <project_vertex>', '#include <project_vertex>\nif (aLayer > 5.5) gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 / max(1.0, length(mvPosition.xyz))), 1.0);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uTiles;\nvarying vec3 vSt;')
-        .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`);
+        .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`)
+        .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
     };
     mat.customProgramCacheKey = () => 'pavements';
     made.tex = tex; made.mat = mat; made.ready = true;
@@ -93,7 +96,7 @@ function feelAt(F, x, z) {
 }
 
 export function createPave(scene, world, { phone = false, shadows = true } = {}) {
-  if (!PAVE) return null;
+  if (!PAVE || !paveSquares().length) return null;
   const group = still(new THREE.Group()), near = phone ? NEAR_PHONE : NEAR, keys = paveSquares().map((k) => k.split('_').map(Number));
   group.name = 'pavements';
   scene.add(group);
@@ -125,6 +128,7 @@ export function createPave(scene, world, { phone = false, shadows = true } = {})
     }
     if (live.get(k) !== e) return;                                // (the car has gone on meanwhile)
     got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, (x, z) => raw(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z))), THREE.ShapeUtils.triangulateShape, jobs.late);
+    if (world.groundCuts) got.index = yield* offSteps(world.groundCuts(CELL), got.pos, got.index, e.x, e.z, TILE, () => jobs.late());      // (none up a tunnel's front wall)
     const geo = pieceOf(got), { feel } = got;
     if (live.get(k) !== e) { geo.dispose(); return; }             // (the car has gone on meanwhile)
     const m = new THREE.Mesh(geo, M.mat);

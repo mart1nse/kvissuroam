@@ -2395,6 +2395,8 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`&rplrev=0` the town as it 
 `tools/rpl/README.md` has each tool and file.
 - The town: no house, kerb or plant of it within 320 m of the kart track, and neither lap may meet anything else than on the page of before.
   `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches the town or what stands round the laps.
+- The word RAPLA on anything in the map is in one lettering (Martin, 25 Dec 2026: "use the RAPHA font to write RAPLA", the cycling brand's uppercase
+  one): `raplaWord` (`src/world/rpl/lettering.js`) on a canvas, `font=RAPLA` in Blender, both from `tools/rpl/lettering.py`. Shops' own names, menus and road signs keep theirs.
 - The houses, kerbs, fences, plants and the forge are Pärnu's and Tartu's own code with Rapla's files (`TOWN_FINE`, `TOWN_DIR`): a change
   there is a change here too, and Rapla has no recipe house within 50 m of its laps to be told apart.
 - Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and

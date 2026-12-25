@@ -6,7 +6,11 @@
 //
 //   npx vite --port 5198 &  then  PORT=5198 node tools/hel/thunder/andersons.mjs      -> tools/hel/thunder/andersons.png
 //
-// 1024 x 308: the long banner (1024 x 196) and under it the small one (256 x 112), the drop over the name.
+// And every other board has its name in neon green (he, the same day: "try a few also with neon green lettering? every other, if does not stand out from the
+// grey then make the neon green a touch darker"; which ones: `inTurn` in src/world/hel/thunderplan.js). Of eight greens looked at on the course (GREEN=#...
+// tries another) this is the brightest that stands out from the cloth: under that violet sky a bluer one reads as teal, a brighter one goes into the cloth.
+// 1024 x 296, the top of the boards' picture (ADS in boards.py): the long banner (764 x 146) in black and under it in green, beside them the small one
+// (256 x 112), the drop over the name, in both.
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -15,26 +19,28 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const url = `http://127.0.0.1:${process.env.PORT || 5198}`;
 const browser = await chromium.launch(), page = await browser.newPage();
 await page.goto(`${url}/tools/bakelab.html`, { waitUntil: 'domcontentloaded' });
-const png = await page.evaluate(async () => {
+const png = await page.evaluate(async (GREEN) => {
   const { DROP, FONT, drawMark, loadFont } = await import('/src/world/hologram.js');
   await loadFont();
-  const INK = '#222024', CLOTH = '#efefec';
+  const CLOTH = '#efefec', INKS = ['#222024', GREEN];
   const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = 1024; c.height = 308;
+  c.width = 1024; c.height = 296;
   // the drop `high` px high, its middle at x, its tip at y
-  const drop = (x, y, high) => { const s = high / (1120 - DROP.tip); g.save(); g.translate(x - DROP.cx * s, y - DROP.tip * s); g.scale(s, s); drawMark(g, 1, INK); g.restore(); };
+  const drop = (x, y, high, ink) => { const s = high / (1120 - DROP.tip); g.save(); g.translate(x - DROP.cx * s, y - DROP.tip * s); g.scale(s, s); drawMark(g, 1, ink); g.restore(); };
   // the name with its middle at x, y, `wide` px wide
-  const name = (x, y, wide, size) => {
+  const name = (x, y, wide, size, ink) => {
     g.save();
     g.font = `700 ${size}px ${FONT}, sans-serif`; g.letterSpacing = `${size * 0.024}px`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.translate(x, y); g.scale(wide / g.measureText("ANDERSON'S").width, 1);
-    g.fillStyle = INK; g.fillText("ANDERSON'S", 0, 0);
+    g.fillStyle = ink; g.fillText("ANDERSON'S", 0, 0);
     g.restore();
   };
-  g.fillStyle = CLOTH; g.fillRect(0, 0, 1024, 308);
-  drop(108, 16, 166); name(588, 104, 770, 138);
-  drop(128, 200, 73); name(128, 288, 222, 32);
+  g.fillStyle = CLOTH; g.fillRect(0, 0, c.width, c.height);
+  INKS.forEach((ink, i) => {
+    g.save(); g.translate(0, 150 * i); g.scale(764 / 1024, 146 / 196); drop(108, 16, 166, ink); name(588, 104, 770, 138, ink); g.restore();
+    g.save(); g.translate(768, 116 * i); drop(128, 4, 73, ink); name(128, 92, 222, 32, ink); g.restore();
+  });
   return c.toDataURL('image/png');
-});
+}, process.env.GREEN || '#14e650');
 await browser.close();
-writeFileSync(fileURLToPath(new URL('./andersons.png', import.meta.url)), Buffer.from(png.split(',')[1], 'base64'));
+writeFileSync(process.env.OUT || fileURLToPath(new URL('./andersons.png', import.meta.url)), Buffer.from(png.split(',')[1], 'base64'));

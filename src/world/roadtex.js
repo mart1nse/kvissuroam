@@ -82,7 +82,7 @@ const NEW = 68, OLD = 44;
 const YEARS = !(typeof location !== 'undefined' && /[?&](years|grit)=0/.test(location.search));
 const chance = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); h = Math.imul(h ^ (h >>> 16), 2246822519); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 const nameSum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
-const fresh = (u) => `rgb(${Math.round(98 + 26 * u)},${Math.round(121 + 6 * u)},${NEW})`, worn = (u) => `rgb(${Math.round((RIGA ? 150 : 198) + 16 * u)},${Math.round(135 + 9 * u)},${OLD})`;
+const fresh = (u) => `rgb(${Math.round(98 + 26 * u)},${Math.round(121 + 6 * u)},${NEW})`, worn = (u) => `rgb(${Math.round((RIGA ? 132 : 198) + 16 * u)},${Math.round(135 + 9 * u)},${OLD})`;
 // (tarmac streets of the map's own, no bridge, nothing with a tone somebody gave it)
 const dated = (r) => YEARS && !r.s && !r.tone && !r.e && r.w >= 4 && STREET.has(r.type);
 // And some parts of a city are laid alike (the same day, of those: "Perhaps in some cases make the color more unified in some city
@@ -150,8 +150,10 @@ export function createRoadPainter(world, size) {
   for (const e of bySector.values()) e.roads.sort((p, q) => p.w - q.w);         // wide roads are painted last
 
   const toneOf = (c, stone) => {
-    if (!c) return `rgb(${TONE0[0]},${TONE0[1]},${stone ? 255 : 0})`;
-    const lum = Math.round((c[0] + c[1] + c[2]) / 3), warm = Math.max(0, Math.min(255, 128 + (c[0] - c[2])));
+    if (!c) return `rgb(${RIGA && !stone ? 100 : TONE0[0]},${TONE0[1]},${stone ? 255 : 0})`;
+    let lum = Math.round((c[0] + c[1] + c[2]) / 3);
+    if (RIGA && !stone) lum = Math.round(Math.max(88, Math.min(116, 100 + 0.3 * (lum - 150))));       // (car parks and yards as dark as its streets: they stood near white in the sun)
+    const warm = Math.max(0, Math.min(255, 128 + (c[0] - c[2])));
     return `rgb(${lum},${warm},${stone ? 255 : 0})`;
   };
   const flat = (pts) => { const a = new Float32Array(pts.length * 2); for (let i = 0; i < pts.length; i++) { a[i * 2] = pts[i][0]; a[i * 2 + 1] = pts[i][1]; } return a; };
@@ -200,8 +202,8 @@ export function createRoadPainter(world, size) {
       p.even = alike ? !r.name || chance(id, 1, 2) < 0.82 : !!r.name && chance(id, 1, 2) < 0.3;
       p.fresh = alike && !p.even;
       p.small = yard ? RAPLA : r.name ? chance(id, 5, 6) < (r.w < 9 ? 0.7 : 0.25) : alike && broad(m[0], m[1], 700, 24) < (r.w < 9 ? 0.6 : 0.35);
-      if (p.even) { p.lum = Math.round((RIGA ? 108 : 138) + (RIGA ? 28 : 40) * broad(m[0], m[1], 900, 22) + 8 * chance(id, 7, 8)); p.warm = Math.round(130 + 5 * broad(m[0], m[1], 900, 23)); }
-      else if (RIGA) p.lum = Math.round(Math.max(114, Math.min(152, TONE0[0] - 16 + 0.4 * (p.lum - 150))));       // (darker by a fifth than the other cities' under its light sky; its 18 thousand ways through yards too, which the photo has from near black under trees to white)
+      if (p.even) { p.lum = Math.round((RIGA ? 100 : 138) + (RIGA ? 20 : 40) * broad(m[0], m[1], 900, 22) + 8 * chance(id, 7, 8)); p.warm = Math.round(130 + 5 * broad(m[0], m[1], 900, 23)); }
+      else if (RIGA) p.lum = Math.round(Math.max(104, Math.min(134, TONE0[0] - 30 + 0.35 * (p.lum - 150))));       // (darker by a fifth than the other cities' under its light sky; its 18 thousand ways through yards too, which the photo has from near black under trees to white)
       else if (!yard) p.lum = Math.round(Math.max(142, Math.min(206, 178 + 0.5 * (p.lum - 178))));
     }
     p.tone = `rgb(${p.lum},${p.warm},${p.even ? (p.small ? 28 : 34) : p.small ? 25 : 0})`;

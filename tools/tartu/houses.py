@@ -76,7 +76,7 @@ def read_looks():
             key = tuple(int(v) for v in ln[1:-1].split('_'))
             continue
         f = ln.split()
-        out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=None if f[4] == '-' else hexrgb(f[4]), **{k: v if k == 'f' else hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))      # (f: Riga's fronts, tools/riga/tenements.py)
+        out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=None if f[4] == '-' else hexrgb(f[4]), **{k: v if k in 'fw' else float(v) if k == 'p' else hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))      # (f: Riga's fronts, tools/riga/tenements.py; w=0 walls of no windows, p= how high its foot stands, metres: an old tower)
     return out
 
 
@@ -1080,6 +1080,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         plinth = pl0 + (pl1 - pl0) * r('pl')
         if h['id'] in shops and kind not in WOOD:
             plinth = 0.12
+        plinth = l.get('p') or plinth
         y0 = h['gr'] + plinth
         nf = l.get('n') or h['levels'] or max(1, int((h['eaves'] - plinth) / st + (0.5 if kind != 'funkis' else 0.3)))
         nf = max(1, min(nf, max(1, int((h['eaves'] - plinth + 0.5) / 2.35))))
@@ -1200,6 +1201,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 dcol = min(dcol, n - 1) if dcol < 255 else 255
             if church and not style & DORMER:          # (no storeys: its tall windows are the paint's; a door in the front that stands highest)
                 n, wnf, attic, dcol, style = 0, 1, 0, 1 if w in front and L > 4 and w is max(front, key=lambda v: max(p[1] for p in v['pts']) - 0.02 * v['L']) else 255, 0
+            if l.get('w') == '0':
+                n, attic, dcol, style = 0, 0, 255, WINDOWLESS
             style |= attic << 4
             for sx, sz in shops.get(h['id'], []) if kind != 'funkis' else ():
                 t = (sx - w['x']) * w['ux'] + (sz - w['z']) * w['uz']

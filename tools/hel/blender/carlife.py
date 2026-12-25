@@ -240,7 +240,7 @@ class Life:
         self.neon(T, 0, b - 0.3, top + 0.42, name, 0.62, neon, solid=mixed(neon, 0x2a2030, 0.72)); F.bar('metal', (-a * 0.85, b - 0.32, top + 0.4), (a * 0.85, b - 0.32, top + 0.4), 0.05, 0.05, DARK)
         if sausage: self.sausage(T, 0.0, b - 0.95, top + 1.45, 2.4)
         T.box('wood', -0.45, 0.45, -b - 0.03, -b, y + 0.14, y + 2.15, dim(trim, 0.85), 'bs'); F.box('metal', a + 0.02, a + 0.5, -b + 0.2, -b + 0.7, y, y + 0.8, 0xdadcda); F.lathe('paint', a + 0.8, -b + 0.5, [(0.15, y), (0.16, y + 0.05), (0.16, y + 0.55), (0.1, y + 0.66), (0.05, y + 0.7)], 0xd98a3a, 9)
-        self.solid(T, -a, a, -b, b + 0.2, top); x1, z1 = self.xz(T, 0, b + 1.4); self.pool(x1, z1, 2.4, WARM, 0.32, oval=1.5, deg=deg); self.pool(x1, z1, 3.6, neon, 0.12, oval=1.3, deg=deg)
+        self.solid(T, -a, a, -b, b + 0.2, top); x1, z1 = self.xz(T, 0, b + 1.4); self.pool(x1, z1, 2.4, WARM, 0.2, oval=1.5, deg=deg); self.pool(x1, z1, 3.6, neon, 0.12, oval=1.3, deg=deg)
 
     def sausage(self, T, u, v, y, l=2.0):
         """A sausage in a bun with its mustard, l metres long, lying along u."""
@@ -272,7 +272,7 @@ class Life:
         F.box('metal', u0 + 0.15, u0 + 0.6, d - 0.62, d - 0.25, h0, h0 + 0.36, 0xb9bec6, 'b'); self.tube(T, [(-a + 0.45, d + 0.03, top - 0.1), (a - 0.45, d + 0.03, top - 0.1)], neon)
         for s in (-1, 1): self.wheel(F, -0.2, s * (d + 0.02), y + 0.3, 0.3, 0.16, spokes=5)
         T.box('metal', -a + 0.1, a - 0.1, -d + 0.1, d - 0.1, y + 0.28, b0, DARK, ''); T.bar('metal', (a, 0, y + 0.42), (a + 1.1, 0, y + 0.42), 0.09, 0.09, STEEL); F.lathe('metal', a + 0.85, 0, [(0.05, y), (0.03, y + 0.05), (0.03, y + 0.55)], STEEL, 6); hold(1.0)
-        self.solid(T, -a, a, -d, d, top); x1, z1 = self.xz(T, (u0 + u1) / 2, d + 1.3); self.pool(x1, z1, 2.2, WARM, 0.3, oval=1.3, deg=deg)
+        self.solid(T, -a, a, -d, d, top); x1, z1 = self.xz(T, (u0 + u1) / 2, d + 1.3); self.pool(x1, z1, 2.2, WARM, 0.2, oval=1.3, deg=deg)
 
     def picnic(self, x, z, deg, col=WOOD):
         T = self.T(x, z, deg); y = self.gy(T); t = T.small()
@@ -333,7 +333,7 @@ class Life:
         for i in range(10): a = 2 * math.pi * i / 10 + 0.2; t.face('lamp', [(0.302 * math.cos(a - 0.09), 0.302 * math.sin(a - 0.09), y + 0.14), (0.302 * math.cos(a + 0.09), 0.302 * math.sin(a + 0.09), y + 0.14), (0.302 * math.cos(a + 0.09), 0.302 * math.sin(a + 0.09), y + 0.2), (0.302 * math.cos(a - 0.09), 0.302 * math.sin(a - 0.09), y + 0.2)], 0xff8a38, (math.cos(a), math.sin(a), 0), True)
         for i in range(7):                                          # (tongues of flame, each a leaning point)
             a = 0.9 * i; r = 0.13 * (i > 0); h = 0.62 - 0.07 * (i % 4) - 0.1 * (i > 0); c, s = r * math.cos(a), r * math.sin(a); t.lathe('lamp', c, s, [(0.1, y + 0.74), (0.075, y + 0.74 + h * 0.4), (0.0, y + 0.74 + h)], (0xffb24d, 0xff8438, 0xffd98a)[i % 3], 5, cap=False)
-        hold(1.0); self.pool(x, z, 3.4, 0xff9a4a, 0.42)
+        hold(1.0); self.pool(x, z, 3.2, 0xff9a4a, 0.2)
 
     # ---- the workshop
     def tyres(self, x, z, n=4, r=0.31, h=0.2, solid=True):
@@ -377,7 +377,7 @@ class Life:
         """An engine on its stand: block, rocker cover, headers."""
         T = self.T(x, z, deg); y = self.gy(T); F = T.small(); F.bar('metal', (-0.4, -0.45, y + 0.06), (-0.4, 0.45, y + 0.06), 0.06, 0.06, 0xc8453e); F.bar('metal', (-0.4, 0, y + 0.06), (0.5, 0, y + 0.06), 0.06, 0.06, 0xc8453e); F.bar('metal', (-0.4, 0, y + 0.06), (-0.4, 0, y + 0.85), 0.07, 0.07, 0xc8453e)
         T.box('metal', -0.34, 0.24, -0.17, 0.17, y + 0.55, y + 0.95, col, ''); hold(0.45); T.box('paint', -0.3, 0.2, -0.1, 0.1, y + 0.95, y + 1.06, 0xc8453e, 'b'); hold(1.0); F.box('metal', -0.3, 0.2, -0.13, 0.13, y + 0.43, y + 0.55, dim(col, 0.7), 't')
-        for i in range(4): F.tube('metal', [(-0.24 + i * 0.13, 0.17, y + 0.86), (-0.24 + i * 0.13, 0.3, y + 0.82), (-0.18 + i * 0.08, 0.34, y + 0.6), (-0.05, 0.33, y + 0.42)], 0.025, 0xb89a80, 5)
+        for i in range(4): F.tube('metal', [(-0.24 + i * 0.13, 0.17, y + 0.86), (-0.24 + i * 0.13, 0.3, y + 0.82), (-0.18 + i * 0.08, 0.34, y + 0.6), (-0.05, 0.33, y + 0.42)], 0.025, 0x5f4b48, 5)          # (dark: in tan they read as a hand)
         F.lathe('metal', 0.29, 0.0, [(0.11, y + 0.6), (0.11, y + 0.64)], 0x55565e, 8); self.S.post(x, z, 0.45, y + 1)
 
     def jack(self, x, z, deg=0, col=0xc8453e):

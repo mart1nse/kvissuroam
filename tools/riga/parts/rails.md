@@ -24,13 +24,16 @@ the air photo and the laser scan were looked at for shapes and colours only. Nob
 
     python3 -I tools/riga/ends.py                         some 12 minutes, 0.5 GB; after ground.py, only if the net of bridges changed (it finds an end
                                                           that moved by up to 5 m by itself). `ends.py further`, 3 minutes: the long ways alone
-    python3 -I tools/riga/vectors.py                      (the map's lists: the bridges come into vectors.json there; `ends.py write`, 10 s, puts them alone anew)
+    python3 -I tools/riga/vectors.py                      (the map's lists: the bridges come into vectors.json there; `ends.py write`, 90 s, puts them alone anew)
     python3 -I tools/riga/spans.py                        30 s; the scan along each street's bridge (after ends.py)
     python3 -I tools/riga/lower.py banks                  2 to 3 minutes; the dams into the ground, the tunnels' floors. `look` as a last word writes nothing, here and in the next
     python3 -I tools/riga/ends.py write                   90 s; the bridges on that ground
     python3 -I tools/riga/lower.py                        60 s; the streets and tracks under them, the ground at the bridges' feet
     python3 -I tools/riga/ends.py write                   90 s; once more, their ends on the ground as it is now
-    (and those two four times more, 11 minutes: a foot and a bridge's end lay themselves to each other; `--onoff` below says how many places are not smooth yet: 29, 25 and 20 after the second, third and fourth)
+    python3 -I tools/riga/lower.py feet                   70 s; the ground at the bridges' feet alone
+    python3 -I tools/riga/ends.py settle                  20 s; the bridges as they stand, their ends alone laid to it
+    (and those two once more: a foot and a bridge's end lay themselves to each other. Not `ends.py write` again: it finds each end anew, and a place that was good may break.
+                                                          `settle` reads `work/foot.json`, which `ends.py write` leaves: which bridges are footbridges)
     python3 -I tools/riga/clear.py all                    2 minutes; after anything that writes sec/*.kvs
     python3 -I tools/riga/underdecks.py roads             6 s; after every ends.py write
     node tools/overpass-test.mjs city=riga --drive        3 minutes: a car along every street over and under a bridge, both ways
@@ -101,16 +104,21 @@ A bridge's place is OpenStreetMap's, its height the laser scan's. `ends.py` make
   a brook's (3 m) and Ogres iela over a walkers' tunnel (1.5 m), because the net has those as water or as a way below. A street at a dam's foot keeps its own roadway (`beside`, `keeps`).
 - **The street below.** `ground.py` brought the ground up to a bridge's end as wide as the bridge, and a street right behind that end was lifted with it (11. novembra krastmala by 4 m, Lacplesa
   iela under the railway by 3.3 m: a hump with 2.1 m left under the slab). `lower.py` lays every street, yard way and track with a bridge over it at the scan's height, straight on where the
-  scan could not see it, 45 m each way; `OPEN` is a list of ways the scan sees lower than the street net has them.
+  scan could not see it, 45 m each way, and fills a short ditch beside or between two bridges (water the scan saw on the road, J. Cakstes gatve's ramp); `OPEN` is a list of ways the scan sees lower than the street net has them.
 - **Tunnels.** Three streets run through a dam: Dzirnavu iela (95 m) and Emilijas Benjaminas iela (67 m) under the railway, and a ramp under the ring road at (8957, -4372) (36 m).
   `tubes.py` lays their floor and makes the lid a bridge with `tube: 1`: what goes over it drives on it, a railing stands over each mouth, and `src/world/riga/damwall.js` (`tube`) draws the walls and
   the ceiling. The other ways the map calls level -1 need nothing: they lie on the ground as it is (their tops are not built, or are houses), or are a house's car park.
 - **The joints.** `joints.py` (from `ends.py`) gives every bridge five heights across, a station every 1.5 m near its ends, and lays its end to what goes on there: the same height, tilt and slope, over
   some 8 m. `feet.py` (from `lower.py`) lays the ground at its foot the same way, 14 m out, the roadway and a metre to each side, and fills the slits a slanting end leaves over the
-  ground's 2 m grid. A row of vectors.json has two heights or five then; every reader takes the mean of what is there.
-  Where the drop beside a slanting end reaches back into the roadway the bridge goes on over it, 3 m at most, to firm ground (`joints.over_slits`, 90 ends); where the bank laid up to a bridge breaks
+  ground's 2 m grid. A row of vectors.json has two heights or five then, nine or thirteen where a bridge is wider than 16 or 28 m; every reader takes the mean of what is there.
+  The pieces one bridge is cut in (a dam, then the span) are smoothed as one; a joint gets no tilt over 5 % (ground and bridge had tilted one another a little more with every run); a wide
+  roadway's end that turned off into the street beside it ends straight (`unhooked` in `ends.py`); strips of one roadway that ran up to half a metre apart are closed (`seams`: a wheel fell through).
+  Where the drop beside a slanting end reaches back into the roadway the bridge goes on over it, 3 m at most, to firm ground (`joints.over_slits`, 123 ends); where the bank laid up to a bridge breaks
   off further out (Mukusalas iela), the ground is eased up to 28 m out.
   `feet.through` puts the ground under a bridge's top wherever it came up through the roadway (Slokas iela 0.4 m, Salu tilts 13 cm across the whole road: 160 bridges had such places).
+- **Bends.** At a bend two pieces of a bridge meet on the line that halves it (`mitres` in `src/world/data.js`, `on` in `joints.py`). A piece used to reach 2.5 m into the next one, a step of
+  up to 20 cm at the inner edge of 92 bends. The drawn top (`src/world/decks.js`) meets on that same line.
+- **By hand.** `BY_HAND` in `through.py` is for a ramp that neither the scan nor the photo has: the one off Ziepniekkalna iela's new bridge at (2116, 5613), down to its street at 7 %.
 - **A bridge that lies there twice** (OpenStreetMap's two ways over one slab, or a short piece on a longer one) is there once (`joints.once`).
 
 How it is looked at: `node tools/overpass-test.mjs city=riga --drive [x z radius]` (`tools/overpass-riga.mjs`: a car along every street that has a bridge over, under or within reach, both ways; `TRACE=1`
@@ -132,8 +140,10 @@ bridges (`net.pkl`) is shorter than what `ends.py` draws: no tool goes by that o
 - **The bridge's own tarmac as a street below.** The street tool follows tarmac in the air photo, and over a street the photo has the bridge: eight strips of carriageway with kerbs lay on the
   ground under Slavu, Dienvidu, Deglava and Piedrujas' bridges where no street is. `Under.bare()` says where a carriageway cannot be the ground's; `bake.py`, `land.py` and `pave.py` ask it.
 - **The seam at a bridge's end.** A street's outline and the deck's end were up to half a metre apart, and the lawn under both lay across the lanes as a green line. `foot` in `bake.py`
-  draws the street 1.5 m in under the deck.
-- **The wheels.** `cover.py` says tarmac, gravel or earth under a bridge, not the top's tarmac.
+  draws the street 1.5 m in under the deck (164 of the city's bridge ends had such a gap, 4 have one now). And `street.py`'s carriageway ends there with an edge across the lanes, where the scan of a
+  kerb near by put a kerbstone: `Under.feet()` says where the streets come onto the bridges, and `pave.py` lays no kerb across there.
+- **The wheels.** `cover.py` says tarmac, gravel or earth under a bridge, not the top's tarmac. Grey ground round a bridge of the suburbs is trodden ground more often than a
+  yard, so between its lower streets gravel lies there, not a yard's tarmac with an edge (`land.py`).
 - **Wires and poles.** `rails.py`: a trolleybus's wire goes up onto the bridge its street goes up onto (they hung over the river), its poles stand in the bridge's outer edges (two decks side
   by side are one bridge), and a wire below somebody else's bridge hangs 0.3 m under its slab. The railway's two wires come down under a low one together (`rail`): such a length has four
   figures more, how high both hang over the rail at its two ends (`src/world/hel/rails.js`, `hang`).

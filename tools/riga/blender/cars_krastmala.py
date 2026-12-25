@@ -136,7 +136,7 @@ for i in range(18):                                                 # (embroider
 hold(1.0); L.word(f, 0, 0.045, y + 1.84, 'UZŠUVES', 0.17, 0x6a2f4c); L.solid(t, -1.1, 1.1, -0.1, 0.1, y + 2)
 FL = ((0xe8506a, CREAM_, 0xf0b05a), (0x5fb0ac, CREAM_, 0xf0a83c), (0x8f7fc0, ROSE, CREAM_), (0xf0c63e, 0x3f4a6a, CREAM_))
 for i, u in enumerate((-46.0, -34.5, -23.0, 24.0, 35.0, 46.0, 57.0)): A.do('flags', u, EDGE(u) - 0.55, 6.6, FL[i % 4], math.radians(D) + 1.0 + 0.12 * noise(i), 0.85, 2.7)
-L.lights([(*A.w(-8.2, 7.9), 4.0), (*A.w(-3.4, 1.4), 4.9), (*A.w(5.8, 1.4), 4.9), (*A.w(11.0, 7.9), 4.0)], posts=(0, 3), step=0.7, glow=0.08)
+L.lights([(*A.w(-8.2, 7.9), 4.0), (*A.w(-3.4, 1.4), 4.9), (*A.w(5.8, 1.4), 4.9), (*A.w(11.0, 7.9), 4.0)], posts=(0, 3), step=0.7, glow=0.045)
 L.bunting([A.w(-8.2, 8.0), A.w(11.0, 8.0)], 4.05, (ROSE, CREAM_, TEAL, 0xf0c063), sag=0.75, posts=False, step=0.55)
 
 # ---- three cars that came along, marks of somebody's joy before the stage

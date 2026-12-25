@@ -39,6 +39,10 @@ export function askBake(name) {
   return got;
 }
 
+// a file asked for ahead that nobody has taken by now (the car turned away before the place): let go, asked for again when it is wanted
+// (true: gone; false: still on its way)
+export function dropBake(name) { if (asked.has(name) && asked.get(name).buf === undefined) return false; asked.delete(name); return true; }
+
 // (how long a place waits for its file, in ms: a slow line or a page busy with its start took over the 15 s this was, and the
 // place then stood without its stones' pictures, or not at all. A file that cannot be had says so at once.)
 const WAIT = 60000;

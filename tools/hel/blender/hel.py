@@ -45,7 +45,9 @@ def note(path, name, value):
     D = json.load(open(path)) if os.path.exists(path) else {}
     if value: D[name] = value
     else: D.pop(name, None)
-    with open(path, 'w') as fh: fh.write('{\n' + ',\n'.join(f' {json.dumps(n)}: {json.dumps(v, separators=(",", ":"))}' for n, v in sorted(D.items())) + '\n}\n')
+    text = '{\n' + ',\n'.join(f' {json.dumps(n)}: {json.dumps(v, separators=(",", ":"))}' for n, v in sorted(D.items())) + '\n}\n'
+    if os.path.exists(path) and open(path).read() == text: return          # (written for nothing it would reload every page of the dev server)
+    with open(path, 'w') as fh: fh.write(text)
 R2 = lambda a: [round(float(v), 2) for v in a]
 # colours as they are in daylight (parts.soft takes them to the game's pastels)
 WHITE, STONE, GRANITE, RED_GRANITE, COPPER, GOLD, IRON, TIN = 0xf4f1e9, 0xd9d2c4, 0xa9a29a, 0xb39c8c, 0x9cc4b4, 0xe9bd55, 0x35343a, 0x6d7076

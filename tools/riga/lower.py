@@ -217,10 +217,16 @@ def lows(decks, links, G):
         off = np.where((off > -0.1) & (off < 0.4) & (side > 0.4), side, off)
         near &= ~shapely.contains_xy(own, *p.T)
         use = cov | near & ~np.isfinite(top) & (off > 0) | (top == 999.0) & (far > OFF)      # (past the bridge only what was lifted there: links.pkl may be too high itself)
+        lab, n = ndimage.label(near & ~np.isfinite(top) & (off < -0.1))
+        dip = np.zeros(len(a), bool)
+        for k in range(1, n + 1):                          # (but a short ditch beside or between bridges, right at its height before and after: the water the scan saw there)
+            i = np.flatnonzero(lab == k)
+            if i[0] > 0 and i[-1] < len(a) - 1 and i[-1] - i[0] < 14 and all(cov[j] or abs(off[j]) < 0.2 for j in (i[0] - 1, i[-1] + 1)):
+                use[i] = dip[i] = True
         if np.abs(off[use]).max() < 0.12:
             continue
         w = float(q['w']) / 2
-        out.append(np.c_[p[use], z[use], np.full(int(use.sum()), w), off[use]])
+        out.append(np.c_[p[use], z[use], np.full(int(use.sum()), w), np.where(dip, 0, off)[use]])      # (0: such a ditch is no guess, below)
         i = np.flatnonzero(use)[np.argmax(np.abs(off[use]))]
         if abs(off[i]) > 0.4:
             said.append((round(float(off[i]), 1), p[i].round().astype(int).tolist(), q['type'] + ' ' + q['name'], round(float(far[i]))))

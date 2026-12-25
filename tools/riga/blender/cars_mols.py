@@ -24,7 +24,7 @@ for u, v in ((-9, 20.4), (22.5, 20)):                                 # (two hea
 for u, v in ((U0 + 1.6, V0 + 1.6), (U0 + 1.6, V1 - 1.6), (U1 - 1.6, V1 - 1.6), (U1 - 1.6, V0 + 1.6)):
     for a, b in ((0, 0), (0.7 if u < 0 else -0.7, 0), (0, 0.7 if v < 20 else -0.7)): heap(L, *G(u + a, v + b), 4, top=0xf2c53d)
 L.cones(g((U1 + 0.6, 14.4), (U1 + 0.6, 26.6), (U1 + 2.4, 13.6), (U1 + 2.4, 27.4), (7, 15.2), (7, 25.8), (-19, 14), (-19, 27)))
-L.car(*G(-14.2, 12.4), D - 128, 'm3 white'); L.car(*G(-10.6, 9.6), D - 118, 'e30 ~2e3b57')
+L.car(*G(-14.2, 12.4), D - 128, 'e36d #18a06a'); L.car(*G(-10.6, 9.6), D - 118, 's14d #f3f1ec')
 for a, b, t in (((-14, V0 - 0.02), (-7.4, V0 - 0.02), 'DRIFTA LAUKUMS'), ((24, V0 - 0.02), (30.4, V0 - 0.02), 'LENĶIS UN DŪMI')):          # (cloth over the barriers, read from the show's side)
     p, q = G(*b), G(*a); T = L.T(*at(p, q, 0.5), D + 180); y = L.gy(T); hold(0.4); T.box('sheet', -3.3, 3.3, -0.05, 0.28, y + 0.1, y + 0.86, 0x7d62b8 if a[0] < 0 else 0x3f8f98, 'b'); L.word(T.small(), 0, 0.3, y + 0.28, t, 0.42, 0xfff3dc); hold(1.0)
 
@@ -70,7 +70,7 @@ L.banner(G(-22.6, -40.6), G(-22.6, -32.4), 4.4, 'VEIKLĪBA', 0.6, 0xf9e2a8, 0x3f
 L.skid([G(-17 + i * 0.6, -36.4 + 2.0 * math.sin((i * 0.6 + 2.3) * math.pi / 4.6)) for i in range(56)], 0.2, 0.62)
 
 # ---- the drift cars' camp outside the open side: a trailer with the spare one on it, wheels, a jack
-q = L.flatbed(*G(46.0, 32.0), D - 90, 5.2); L.car(*G(46.0, 32.0), D, 'ae86 white', q); [heap(L, *G(43.4 + (i % 2) * 0.68, 35.0 + (i // 2) * 0.68), 4 - i % 2) for i in range(4)]; L.jack(*G(43.0, 31.5), D + 40); L.drums(*G(49.2, 33.0), D + 90, 2)
+q = L.flatbed(*G(46.0, 32.0), D - 90, 5.2); L.car(*G(46.0, 32.0), D, 'rx7d #7fd6c6', q); [heap(L, *G(43.4 + (i % 2) * 0.68, 35.0 + (i // 2) * 0.68), 4 - i % 2) for i in range(4)]; L.jack(*G(43.0, 31.5), D + 40); L.drums(*G(49.2, 33.0), D + 90, 2)
 L.gazebo(*G(46.0, 9.0), D - 90, 3.0, 0x8fb7e0, 0x6f8fc0); L.engine(*G(45.4, 9.6), D + 200); T = L.T(*G(46, 9), D - 90); L.cabinet(T, -0.9, -1.0, L.gy(T)); L.wheel(T.small(), 1.0, -1.1, L.gy(T) + 0.31, turn=0.4)
 
 weed(L); L.done()

@@ -68,7 +68,7 @@ hold(1.0); L.solid(T, -1.0, 1.0, -2.4, 2.4, y + 2.1)
 T, y = L.hall(*A.w(13.0, -2.6), D, 6.0, 7.0, 3.9, 1, (0,), 'KRĀSOTAVA', 0xe9d6c4, 0xf4c4cf, 0x8f5f7f, PINK, 'boards', back=False); F = T.small()
 A.car(13.0, -2.9, 0, 'raf977 #c8788e'); hold(0.15)
 for s in (-1, 1): [F.box('lamp', s * 2.8 - 0.03, s * 2.8 + 0.03, v - 0.05, v + 0.05, y + 0.3, y + 2.9, 0xffc4dc, '', True) for v in (-2.2, 0.0, 2.0)]
-hold(1.0); L.pool(*A.w(13.0, 2.4), 4.2, 0xff8fc0, 0.28, oval=1.0, deg=D); L.pool3(T, 0, -0.2, y + 0.014, 2.8, 3.3, 0xff8fc0, 0.35); L.halo(T, 0, 1.6, y + 1.5, 2.6, 2.0, 0xff9fc8, 0.12)
+hold(1.0); L.pool(*A.w(13.0, 2.4), 4.2, 0xff8fc0, 0.2, oval=1.0, deg=D); L.pool3(T, 0, -0.2, y + 0.014, 2.8, 3.3, 0xff8fc0, 0.35); L.halo(T, 0, 1.6, y + 1.5, 2.6, 2.0, 0xff9fc8, 0.12)
 hold(0.5)
 for i, c in enumerate((REDDY, 0xf0b85a, BLUE_, LEAF, ROSE, CREAM_)): t = A.T(16.7 + 0.42 * (i % 3), 1.5 + 0.42 * (i // 3)); g = L.gy(t); t.small().lathe('paint', 0, 0, [(0.15, g), (0.15, g + 0.32), (0.13, g + 0.33)], 0xb9bec8, 9); t.small().lathe('paint', 0, 0, [(0.151, g + 0.08), (0.151, g + 0.24)], c, 9, cap=False)
 
@@ -116,7 +116,7 @@ T = A.T(18.6, 14.6, -80 + 0); F = T.small(); y = L.gy(T); hold(0.35); T.box('pai
 hold(1.0); L.word(F, 0, 0.355, y + 0.62, 'SALDĒJUMS', 0.15, 0xa8324a, font='diner'); L.solid(T, -0.7, 0.7, -0.45, 0.45, y + LOW); A.do('parasol', 18.0, 13.4, ROSE, CREAM_, 1.25, 2.4); A.dd('picnic', 19.6, 11.9, 20); A.do('rubbish', 17.2, 15.6, 0x8fb0a0)
 
 # ---- lights over the yard, flags and a pylon by the way in
-L.lights([(*A.w(6.9, 7.6), 4.4), (*A.w(9.8, 12.2), 4.4), (*A.w(15.2, 13.2), 4.4), (*A.w(16.0, 21.6), 4.4)], posts=(0, 1, 2, 3), step=0.75, glow=0.09)
+L.lights([(*A.w(6.9, 7.6), 4.4), (*A.w(9.8, 12.2), 4.4), (*A.w(15.2, 13.2), 4.4), (*A.w(16.0, 21.6), 4.4)], posts=(0, 1, 2, 3), step=0.75, glow=0.04)
 A.dd('pylon', 21.6, 24.6, -70, 4.8, 2.7, 0x3b3158, [('BUSIŅU', 0.5, PINK, 'neon'), ('PAGALMS', 0.46, CYAN, 'neon'), ('IEEJA BRĪVA', 0.2, CREAM, True)], None, AMBER)
 for u, v, c in ((20.9, 7.4, (0xf3b0be, CREAM_, 0x7fb3a6)), (5.6, 24.9, (0xf3d48a, CREAM_, 0xc8624a)), (14.2, 24.9, (0x8fb4d0, CREAM_, 0xf3b0be))): A.do('flags', u, v, 6.0, c, math.radians(D) + 0.6, 0.8, 2.4)
 for u, v, s in ((9.9, 7.4, 4), (4.2, 28.6, 7)): blossom(L, *A.w(u, v), 3.7, 1.25, s, cols=(0xa9c48a, 0xbdd29a, 0x96b57c, 0xd3dfae), tub=0xd9c3a5, leaves=360, size=0.24, wide=0.52)

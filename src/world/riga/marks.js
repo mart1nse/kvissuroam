@@ -57,4 +57,4 @@ function level(s, l, { n, res, scale, offset }) {
   }
 }
 
-export const createMarks = (scene, world, o) => (RIGA_PREVIEW ? layAreas(AREAS, scene, world, o) : null);
+export const createMarks = (scene, world, o) => (RIGA_PREVIEW ? layAreas(AREAS, scene, world, { rest: 1300, ...o }) : null);

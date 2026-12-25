@@ -16,9 +16,9 @@ YEARS = ('1978', '1984', '1975', '1964', '1968', '1962', '1986', '1985', '1983',
 for i, c in enumerate(W_):
     v = -24.5 + 3.75 * i; A.car(-13.2 + R.uniform(-0.15, 0.15), v, -90 + R.uniform(-1.5, 1.5), c)
     if i % 2 == 0: easel(L, *A.w(-10.0, v - 1.75), D - 62, [(YEARS[i], 0.24, 0xffe2a8), (('ĢIMENES AUTO', 'PIRMAIS', 'ZIEMĀM', 'OZOLKOKS', 'KLUSĀ')[i // 2], 0.09, IVORY)], 0.62, 0.7)
-S_ = ('belair #7fc4c0', 'mustang #b5333a', 'e30 #ece6d8', 'escort2 #e6eef0', 'amazon #e9e2cf', 'delta #a8323a')
+S_ = ('belair #7fc4c0', 'e30 #ece6d8', 'mustang #b5333a', 'amazon #e9e2cf', 'escort2 #e6eef0', 'sierra #16264f')
 for i, c in enumerate(S_): A.car(-3.4 + 4.2 * i, 14.6 + R.uniform(-0.15, 0.15), 180 + R.uniform(-1.5, 1.5), c)
-for i, (y_, t) in enumerate((('1957', 'HROMS'), ('1967', 'LIELAIS CEĻŠ'), ('1971', 'RALLIJS'))): easel(L, *A.w(-1.3 + 8.4 * i, 11.0), D + 180, [(y_, 0.24, 0xffe2a8), (t, 0.09, IVORY)], 0.62, 0.7)
+for i, (y_, t) in enumerate((('1957', 'HROMS'), ('1967', 'LIELAIS CEĻŠ'), ('1977', 'RALLIJS'))): easel(L, *A.w(-1.3 + 8.4 * i, 11.0), D + 180, [(y_, 0.24, 0xffe2a8), (t, 0.09, IVORY)], 0.62, 0.7)
 L.bunting([A.w(-16.0, v) for v in (-27.5, -17.0, -6.5, 4.0, 14.0)], 3.3, (0xf3b0be, 0xa9d3c4, 0xf3d48a, 0xfaf4e6), step=0.6); L.bunting([A.w(-6.2, 17.2), A.w(4.0, 17.4), A.w(14.2, 17.6), A.w(24.0, 18.6)], 3.3, (0xa9d3c4, 0xf3d48a, 0xf3b0be, 0xfaf4e6), step=0.6)
 
 # ---- the start: a low ramp with a chequered edge, a portal of painted timber, its clock, a garland of leaves and flowers
@@ -76,7 +76,7 @@ for (p, r0), (q, r1) in zip((((0.02, -0.18, 1.26), 0.035), ((0.03, -0.02, 1.36),
     for i in range(10): K = lambda c, r, t: (c[0] + r * math.cos(t), c[1] - 0.45 * r * math.sin(t), y + c[2] + 0.88 * r * math.sin(t)); t0, t1 = TAU * i / 10, TAU * (i + 1) / 10; F.face('sheet', [K(p, r0, t0), K(p, r0, t1), K(q, r1, t1), K(q, r1, t0)], (0xe0b84f, 0xd2a63f)[i % 2], (math.cos(t0), 0.2, math.sin(t0)))
 hold(0.55)
 for i, (w, h, c) in enumerate(((0.8, 0.26, 0xb07a52), (0.66, 0.2, 0x7f9f8f), (0.5, 0.18, 0xc8624a))): e = sum((0.26, 0.2, 0.18)[:i]); t = T.turn((1.25, 0.05), 8 * i - 6).small(); t.box('paint', -w / 2, w / 2, -0.24, 0.24, y + e, y + e + h, c, 'b'); [t.box('paint', s * w * 0.3 - 0.02, s * w * 0.3 + 0.02, -0.245, 0.245, y + e - 0.001, y + e + h + 0.004, dim(c, 0.7), 'b') for s in (-1, 1)]; t.box('metal', -0.05, 0.05, 0.24, 0.27, y + e + h * 0.45, y + e + h * 0.6, 0xd9b84a)
-hold(1.0); L.lights([(*A.w(15.6, 1.6), 3.6), (*A.w(20.0, 5.2), 3.6), (*A.w(26.0, 7.8), 3.4), (*A.w(29.6, 9.8), 3.4)], posts=(1, 2, 3), step=0.75)
+hold(1.0); L.lights([(*A.w(15.6, 1.6), 3.6), (*A.w(20.0, 5.2), 3.6), (*A.w(26.0, 7.8), 3.4), (*A.w(29.6, 9.8), 3.4)], posts=(1, 2, 3), step=0.75, glow=0.045)
 
 # ---- a wall of enamel plates where the asphalt runs out in the north
 T = A.T(-10.6, -31.0, 22); F = T.small(); y = L.gy(T); hold(0.65); T.box('boards', -3.4, 3.4, -0.1, 0, y + 0.15, y + 2.9, 0xf2e2cc, 'b'); T.box('wood', -3.5, 3.5, -0.16, 0.1, y + 2.9, y + 3.0, GREEN, ''); [T.box('wood', s * 3.35 - 0.07, s * 3.35 + 0.07, -0.18, 0.06, y - 0.1, y + 2.95, GREEN) for s in (-1, 0, 1)]; hold(1.0); L.solid(T, -3.4, 3.4, -0.2, 0.1, y + 3)

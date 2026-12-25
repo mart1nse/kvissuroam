@@ -2,7 +2,7 @@
 
     python3 -I tools/riga/bridgecheck.py [n]        (a minute; after street.py and ground.py; n: how many of the worst to list, 25)
 
-Every deck of the net (work/net.pkl, as vectors.py writes it into vectors.json) is driven down its middle and two metres to each side of it, from 25 m before one end to 25 m past the other, as the game answers for
+Every deck of vectors.json is driven down its middle and two metres to each side of it, from 25 m before one end to 25 m past the other, as the game answers for
 a wheel (src/world/data.js groundAt: the highest deck less than 1.1 m over the car, else the ground of ground.npy, which bake.py cuts into the squares).
 Said: steps of over 5 cm that the street's own slope does not explain, holes, edges high over the ground without a railing, a deck that nothing leads to.
 Then the big waters: that they are in the list, at their level, and that the ground under them lies lower. `node tools/hel/marks-test.mjs` (CITY=riga,
@@ -25,11 +25,13 @@ UNDER = 1.1
 G = U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r'))
 NET = pickle.load(open(f'{U.WORK}/net.pkl', 'rb'))
 import vectors  # noqa: E402
-import ends  # noqa: E402
 V = vectors.V
-D, FOOT = V.decks(NET), [d['foot'] for d in NET['decks']]
-if 'plain' not in sys.argv:                           # (plain: the net's own, before ends.py)
-    D, FOOT = ends.eased(D, FOOT, G, ends.beyond(U.WORK))
+if 'plain' in sys.argv:                               # (plain: the net's own, before ends.py)
+    D, FOOT = V.decks(NET), [d['foot'] for d in NET['decks']]
+else:                                                 # (what the game drives on; laying them anew here gave other bridges than those, and another foot.json)
+    D, FOOT = json.load(open(C.OUT + '/vectors.json'))['decks'], json.load(open(C.work('foot.json')))
+    assert len(D) == len(FOOT), 'ends.py write first'
+    D, FOOT = [{**d, 'cut': f[1:]} for d, f in zip(D, FOOT)], [f[0] for f in FOOT]
 for d in D:
     d['P'] = np.array([p[:2] for p in d['pts']], float)
     d['Y'] = np.array([p[2:] for p in d['pts']], float)
@@ -195,6 +197,8 @@ def drives():
     """Ten of the biggest and ten small ones, a line each way of it for marks-test.mjs."""
     L = [(shapely.LineString(d['P']).length, k) for k, d in enumerate(D) if d['hw'] > 2.2 and not d.get('tube')]
     L.sort(reverse=True)
+    S = [q for q in pickle.load(open(C.work('links.pkl'), 'rb')) if not q.get('foot') and len(q['pts']) > 1]
+    ways = shapely.STRtree([shapely.LineString(q['pts']) for q in S])
     small = [q for q in L if 14 < q[0] < 60]
     out = []
     for kind, l in (('big', L[:10]), ('small', small[::max(1, len(small) // 10)][:10])):
@@ -214,7 +218,9 @@ def drives():
                     continue
                 way = np.array([t[0] - inn.x, t[1] - inn.y])
                 side = np.array([-way[1], way[0]]) / np.hypot(*way) * (d['hw'] * 0.5 if d['hw'] > 7 else 0)
-                inn, t = shapely.Point(inn.x + side[0], inn.y + side[1]), t + side
+                # (the half that goes on as a street: past Dienvidu tilts the right half of a one-way carriageway is the planted middle)
+                half = next((h for h in (1, 0, -1) if any(shapely.LineString(S[j]['pts']).distance(shapely.Point(t + side * h)) < S[j]['w'] / 2 - 1.3 for j in ways.query(shapely.Point(t + side * h).buffer(12)))), 1)
+                inn, t = shapely.Point(inn.x + side[0] * half, inn.y + side[1] * half), t + side * half
                 y = float(over(d, inn.x, inn.y) or 0)
                 out.append([f"{kind}: {name(d)}, {tag}", round(inn.x, 1), round(inn.y, 1), round(float(t[0]), 1), round(float(t[1]), 1), {'over': 1, 'at': round(y + 0.05, 2), 'smooth': 1}])
     os.makedirs(os.path.join(C.HERE if hasattr(C, 'HERE') else os.path.dirname(os.path.abspath(__file__)), 'drives'), exist_ok=True)

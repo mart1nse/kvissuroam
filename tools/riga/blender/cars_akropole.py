@@ -16,8 +16,8 @@ AX = 6.0                                                           # (the aisle'
 
 # ---- two rows over the aisle: what stands there, the light under it, nose to the aisle (or its tail, a wall of loudspeakers in its boot)
 NEON = (PINK, CYAN, VIOLET, LIME, 0x6f9bff, AMBER)
-ROWS = ((-1, ('evo6 ~b9bcc0', 'e30 #1a1b1e*', 'r32 ~54585f', 'lada #a8201a', 'impreza blue', 'w201 black*', 'ae86 white', 'audi200 silver', 'm3 ~8a1420', 'saab900 #0b0c0e*', 'gt3rs shark')),
-        (1, ('delta #b80f14', 'w201 ~b9bcc0*', 'e30 #e9e9e4', '', '', 'hiace #2f5f95*', 'mustang #0c0c0e', 'volvo240 ~8f979c', 'e30 ~2e3b57*', 'f31 black', 'cgt silver')))
+ROWS = ((-1, ('evo6 ~b9bcc0', 'e30 #1a1b1e*', 'r32 ~54585f', 'lada #a8201a', 'impreza blue', 'w201 black*', 'rx7 #c9ccd0', 'audi200 silver', 'e36 #5a2f94', 'saab900 #0b0c0e*', 'gt3rs shark')),
+        (1, ('golf2 #b01217', 'v940 #14233f*', 'civic #f2b90f', '', '', 'hiace #2f5f95*', 'mustang #0c0c0e', 'volvo240 ~8f979c', 'e30 ~2e3b57*', 'f31 black', 'cgt silver')))
 for s, cars in ROWS:
     for i, c in enumerate(cars):
         if not c: continue
@@ -52,7 +52,7 @@ for s in (0, 180):
     t = L.T(*G(-29.0, AX), D - 90 + s); t.box('metal', -2.75, 2.75, 0.2, 0.26, h - 1.05, h + 1.05, 0x2a2540, ''); L.neon(t, 0, 0.27, h + 0.08, 'NAKTS', 0.78, PINK, halo=0.12); L.neon(t, 0, 0.27, h - 0.82, 'TIKŠANĀS', 0.66, CYAN, halo=0.1)
     for i in (-4, -2, 2, 4): hold(0.2); t.small().box('lamp', i * 1.25 - 0.16, i * 1.25 + 0.16, 0.05, 0.3, h - 1.3, h - 1.12, (PINK, CYAN, AMBER, VIOLET)[i % 4], '', True)
 hold(1.0)
-for i, c in enumerate((PINK, CYAN, AMBER)): L.pool(*G(-29 + 1.6, AX - 3 + 3 * i), 2.4, c, 0.2)
+for i, c in enumerate((PINK, CYAN, AMBER)): L.pool(*G(-29 + 1.6, AX - 3 + 3 * i), 2.4, c, 0.11)
 B = G(-31.5, -5.6); T = L.T(*B, D + 28); y = L.gy(T); hold(0.6)                       # (the board, on two legs)
 for s in (-1, 1): T.box('metal', s * 1.5 - 0.05, s * 1.5 + 0.05, -0.1, 0.0, y - 0.2, y + 3.9, 0x55565e); L.post(T, s * 1.5, 0, 0.15, 3.5)
 T.box('metal', -1.75, 1.75, -0.02, 0.06, y + 0.75, y + 4.05, 0x272238, ''); hold(1.0); L.neon(T, 0, 0.07, y + 3.38, 'TOP 50', 0.44, AMBER, halo=0.12)

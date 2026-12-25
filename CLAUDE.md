@@ -2515,13 +2515,19 @@ artsy vaporwave look ... llight falling through the trees in a dramatic way ... 
 and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin=1` does not show it, and no other page lists it.
 - Made as Helsinki was, of the city's own open data (laser scan, 3D houses, land register, OpenStreetMap), so a fault is mended in a tool or its list and the squares made
   again, never in the game: a house's look is a line in `tools/riga/looks.txt`, a street's width and kerb height `widths.py`, a brook on a slope `BROOKS` in `ground.py`.
-- The five map stars are the House of the Blackheads, the Freedom Monument, the Central Market, the National Library and Alberta iela (`PLACES` in `src/world/riga/world.js`):
+- Its five points are the House of the Blackheads, the Freedom Monument, the Central Market, the National Library and Alberta iela (stars in `PLACES` in `src/world/riga/world.js`):
   recipes in `tools/riga/blender/`, what a car meets of them `src/world/riga/plan.json`; `CITY=riga node tools/hel/marks-test.mjs [only=]` drives at them (`tools/riga/drives/`).
 - The Biķernieki circuit's squares and what lies inside `tools/riga/track.json` are that track's own (next section): the city sets nothing down there.
 - Its sky is a style of its own, ROSE (`src/sky/styles.js`), lighter than the others, its fog thin and its colours fresh (the `RIGA` line of `LOOK_OPTS`); its plaster is
   clean, an even fine nuance and hardly any blotches or streaks of rain (`RIGA_CLEAN` in `src/world/tartu/houses.js`, `render` for `plaster` in `tln/bake.js`): Martin asked for both.
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
-- Checks of a change: `freeze-profile route=rigacentre` and `rigatown` (and `touch`), `drawn-lap` (0 programs, 0 pictures inside a drawing), `prn-phone-memory.cjs city=riga`,
+- Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
+  each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything
+  that writes `vectors.json` (`tools/riga/parts/rails.md`). A lip, a hump or a wall at a bridge is mended there. `node tools/overpass-test.mjs city=riga --drive` and `--onoff [x z radius]` (no
+  browser; any city) say what is left; then the river's bridges and `bastejkalns` are baked again.
+- Where car people meet (he: "Oh and car underground culture hotspots too"): ten places, recipes `tools/riga/blender/cars_*.py` over `meetkit.py` and `carkit.py`, and four cars of Riga's own past
+  (`raf977`, `raf2203`, `raf2203a`, `volga`), parked only. Real places and invented words: no club's name, no person, no maker's badge.
+- Checks of a change: `freeze-profile route=rigacentre`, `rigatown` and `rigacars` (and `touch`), `drawn-lap` (0 programs, 0 pictures inside a drawing), `prn-phone-memory.cjs city=riga`,
   all with `q=city=riga&riga=1`; `look-test.mjs only=riga,rigaPhone` counts the ground program's pictures: 16, all a card takes, so none may be added.
 
 ## Biķernieki, the circuit in Riga's forest, behind `?riga=1` (24 Dec 2026)

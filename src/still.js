@@ -216,12 +216,21 @@ function one(m) {
 // that detail, invisible otherwise).
 const plainHit = THREE.Frustum.prototype.intersectsObject;
 const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0, small: 0, leftSmall: 0, side: false, ground: 0, groundFar: 0, sideSmall: 0, marks: false, main: null };
-const asides = [];             // [object, shown in a look aside?, as it was]
-let asidesNew = false;
+// (held weakly: the list kept every pavement, fence and fine model a place had ever put in it, long after the place had taken them out of
+// the scene. 80 MB of a phone's page after 26 km through Riga, 25 Dec 2026)
+const weakly = typeof WeakRef === 'function' ? (o) => new WeakRef(o) : (o) => ({ deref: () => o });
+const asides = [];             // [the object, weakly; shown in a look aside?; as it was]
+let asidesNew = false, asidesMost = 256;
 function trimAsides() {
   let n = 0;
-  for (const a of asides) if (a[1] || !(a[0].userData.within > 0) || a[0].frustumCulled === false || a[0].children.length) asides[n++] = a;
+  for (const a of asides) { const o = a[0].deref(); if (o && (a[1] || !(o.userData.within > 0) || o.frustumCulled === false || o.children.length)) asides[n++] = a; }
   asides.length = n; asidesNew = false;
+}
+// (where no look is ever drawn, a phone's lower levels: the gone ones out now and then)
+function sweepAsides() {
+  let n = 0;
+  for (const a of asides) if (a[0].deref()) asides[n++] = a;
+  asides.length = n; asidesMost = Math.max(256, 2 * n);
 }
 const hs = new THREE.Sphere();
 const EMPTY_OUT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('empties') === '1');       // (?empties=1: drawn, as before)
@@ -308,7 +317,7 @@ export const haze = {
   set marks(v) { hz.marks = !!v; },
   // `o` in every look aside: left out (shown false), or shown in them alone (true: it is made invisible here)
   // (a piece with a `within` is in none of them by that alone, so it needs no place in the list that every look goes over)
-  inAside(o, shown) { if (shown) o.visible = false; asides.push([o, !!shown, false]); asidesNew = true; },
+  inAside(o, shown) { if (shown) o.visible = false; asides.push([weakly(o), !!shown, false]); asidesNew = true; if (asides.length > asidesMost) sweepAsides(); },
   // draw() as a small look from `camera` (its place in the world worked out already), by the rules at the top;
   // ground: how far the sharp ground is drawn (m), far: how far a 2 km square of the coarse ground (from its nearest
   // edge), small: the share of its distance a thing must be to be drawn.
@@ -319,9 +328,9 @@ export const haze = {
     from(camera);
     hz.side = true; hz.ground = ground; hz.groundFar = far; hz.sideSmall = small;
     if (asidesNew) trimAsides();
-    for (const a of asides) { a[2] = a[0].visible; a[0].visible = a[1]; }
+    for (const a of asides) { const o = a[0].deref(); if (o) { a[2] = o.visible; o.visible = a[1]; } }
     try { draw(); } finally {
-      for (const a of asides) a[0].visible = a[2];
+      for (const a of asides) { const o = a[0].deref(); if (o) o.visible = a[2]; }
       hz.side = false;
       hz.x = kept[0]; hz.y = kept[1]; hz.z = kept[2]; hz.fx = kept[3]; hz.fy = kept[4]; hz.fz = kept[5];
     }

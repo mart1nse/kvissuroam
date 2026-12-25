@@ -378,6 +378,23 @@ def opened(D, roads, G):
     return out, len(cut)
 
 
+# a ramp that leaves a climbing bridge at its side, whose piece between that and the ground was as steep as a stair: [x, z, height] along it, half width
+# (Ziepniekkalna iela's ramp: up with the bridge to where a car's wheels are off it, over a round crest and down at 7 %)
+BY_HAND = [([(2115.1, 5606.0, 11.9), (2115.5, 5608.6, 12.14), (2115.7, 5611.0, 12.31), (2115.95, 5614.0, 12.42), (2116.2, 5617.0, 12.38), (2116.4, 5620.0, 12.22), (2116.45, 5624.0, 11.92),
+             (2116.1, 5628.0, 11.6), (2115.1, 5632.0, 11.3), (2114.0, 5635.5, 11.07)], 2.8)]
+
+
+def by_hand(D, G):
+    """Those pieces in place of the ones plates() laid there."""
+    for pts, w in BY_HAND:
+        P = np.array(pts, float)
+        way = shapely.LineString(P[:, :2]).buffer(3)
+        D = [d for d in D if not (d.get('plate') and shapely.contains_xy(way, *d['P'].T).mean() > 0.6)]
+        D.append(dict(P=P[:, :2], Y=P[:, 2].copy(), W=np.full(len(P), w), rs=np.full(len(P), 3), foot=False, cut=[True, True], plate=1, q={'k': 1, 'land': 1, 'n': '', 'b': 'girder', 'wall': 1}))
+        railed(D[-1], len(D) - 1, Tops(D), G)
+    return D
+
+
 def mend(D, G, say=print):
     """D: the decks of ends.py, cut side by side. Back come the decks and the streets' ways (for the piers)."""
     global DAMS
@@ -398,6 +415,7 @@ def mend(D, G, say=print):
         new = plates(D, smooth(5, L, G, T), G, T)
         did.append(len(new))
         D += new
+    D = by_hand(D, G)
     DAMS = dams()
     rails = []
     for turn in range(2):

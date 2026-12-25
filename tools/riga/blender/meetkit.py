@@ -86,11 +86,11 @@ def table(L, T, u, v, y, w=1.8, d=0.7, h=0.76, cloth=0xf0e6ea, legs=False):
     hold(1.0)
 
 
-def easel(L, x, z, deg, rows, w=0.8, h=1.15, col=0x3a3550, frame=0xb99a78, solid=False):
-    """A board on a wooden easel: rows [(text, height, colour)] from its top; its back has the braces."""
-    T = L.T(x, z, deg); y = L.gy(T); F = T.small(); lean = lambda e: 0.12 - 0.16 * e; Y = lambda e: y + 0.55 + e * h; hold(0.5)
-    for s in (-1, 1): F.bar('wood', (s * w * 0.55, 0.2, y), (s * w * 0.12, -0.16, y + 0.75 + h), 0.045, 0.03, frame, skip='az')
-    F.bar('wood', (0, -0.5, y), (0, -0.15, y + 0.6 + h), 0.045, 0.03, frame, skip='az'); F.bar('wood', (-w / 2, 0.17, Y(-0.02)), (w / 2, 0.17, Y(-0.02)), 0.09, 0.03, frame)
+def easel(L, x, z, deg, rows, w=0.8, h=1.15, col=0x3a3550, frame=0xcfc6da, solid=False):
+    """A board on a wooden easel: rows [(text, height, colour)] from its top; its back has the braces. (Low and in pale wood: tall and tan it read as somebody standing there, seen from its side.)"""
+    T = L.T(x, z, deg); y = L.gy(T); F = T.small(); lean = lambda e: 0.12 - 0.16 * e; Y = lambda e: y + 0.38 + e * h; hold(0.5)
+    for s in (-1, 1): F.bar('wood', (s * w * 0.55, 0.2, y), (s * w * 0.12, -0.16, y + 0.55 + h), 0.045, 0.03, frame, skip='az')
+    F.bar('wood', (0, -0.5, y), (0, -0.15, y + 0.42 + h), 0.045, 0.03, frame, skip='az'); F.bar('wood', (-w / 2, 0.17, Y(-0.02)), (w / 2, 0.17, Y(-0.02)), 0.09, 0.03, frame)
     q = lambda a, e, o=0.0: (a, lean(e) + o, Y(e)); T.face('paint', [q(-w / 2, 0), q(w / 2, 0), q(w / 2, 1), q(-w / 2, 1)], frame, (0, 1, 0.15)); T.face('paint', [q(-w / 2, 0, -0.02), q(w / 2, 0, -0.02), q(w / 2, 1, -0.02), q(-w / 2, 1, -0.02)], dim(frame, 0.8), (0, -1, -0.15)); m = 0.045
     T.face('paint', [q(-w / 2 + m, m / h, 0.008), q(w / 2 - m, m / h, 0.008), q(w / 2 - m, 1 - m / h, 0.008), q(-w / 2 + m, 1 - m / h, 0.008)], col, (0, 1, 0.15)); a = 0.95
     for text, e, c in rows:

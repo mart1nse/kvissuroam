@@ -208,7 +208,7 @@ def level(decks, links, G, on, wet):
                         st_ = np.max([np.asarray(G.at(shapely.get_coordinates(shapely.line_interpolate_point(line, np.clip(m__ + v_, 0, line.length)))), float) for v_ in (-5, 0, 5)], axis=0)
                         y_ = Y.ravel()[cKDTree(o_).query(nd)[1]]
                         # (but what lies in this street's own roadway, from the bridge's end on, is its own: else a slit stays open before the end)
-                        own_ = shapely.distance(shapely.LineString(c[x > -1.1, 2]), shapely.points(nd)) < float(q['w']) / 2 + 0.2
+                        own_ = shapely.contains_xy(shapely.LineString(c[x > -1.1, 2]).buffer(float(q['w']) / 2 + 0.2, cap_style='flat'), *nd.T)
                         never |= {(int(r_), int(c_)) for r_, c_, k_ in zip(gz, gx, (y_ - st_ > 1.8) & ~own_) if k_}
             near_ = np.abs(Y - H0) < 1.5
             if DEBUG is not None and np.hypot(*(p[e] - DEBUG).T).min() < 8:

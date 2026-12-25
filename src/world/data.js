@@ -145,6 +145,20 @@ function stampArea(s, t, c0, c1, r0, r1, sn, sres) {
 // props.json's sector lists, signs as { list, texts }, wall colours as walls.json's, lids and grates as marks.json's
 // holes [kind, x, z, yaw, ...] (src/world/tln/centremarks.js), what its houses are built of as facades.json's (centre.js). (Water stays in vectors.json:
 // the sea, lakes and streams are few, and the water's surface and level are made once for the whole map.)
+// Riga's bridges: how far to its side a station's line across leans at a bend (the tangent of half the turn, over 0 where it turns to the pieces' own left). Null: a straight one.
+function mitres(P) {
+  const k = new Float64Array(P.length);
+  let any = false;
+  for (let i = 1; i < P.length - 1; i++) {
+    const ax = P[i][0] - P[i - 1][0], az = P[i][1] - P[i - 1][1], bx = P[i + 1][0] - P[i][0], bz = P[i + 1][1] - P[i][1];
+    const l = Math.sqrt((ax * ax + az * az) * (bx * bx + bz * bz)), c = (ax * bx + az * bz) / l;
+    if (!(c < 0.9995) || c < -0.2) continue;              // (under 2 degrees nobody feels it; a hairpin has no such line)
+    k[i] = (ax * bz - az * bx) / l / (1 + c);
+    any = true;
+  }
+  return any ? k : null;
+}
+
 function sectorVec(v) {
   return {
     roads: v.roads || [], areas: packAreas(v.areas || []),
@@ -852,10 +866,16 @@ export async function loadWorldData(onProgress = () => {}) {
     // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
     // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out); nr: the same, but its piers kept
     // (the Pirita bridge, src/world/tln/piritasild.js)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, mk: RIGA ? mitres(d.pts) : null, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
   });
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
+  // Whether the point lies on piece i of a deck too, or on what follows it (its half widths W, or hw all along).
+  function onNext(P, W, hw, i, x, z) {
+    const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz);
+    const s = ((x - a[0]) * dx + (z - a[1]) * dz) / l, lat = Math.abs((z - a[1]) * dx - (x - a[0]) * dz) / l;
+    return s > -(l < 12.49 ? 2.5 : 0.2 * l) && (s < l || i < P.length - 2) && lat < (W ? Math.min(W[i], W[i + 1]) : hw);
+  }
   // Where deck d is over the point: fills "cand" and returns true.
   // (Riga, whose bridges have a station every 6 to 12 m: a point past a piece's end that is on the next piece's own length is that one's, or a
   // sloping deck is level for a fifth of each piece and then a step of up to 30 cm; and a ramp that goes round over itself has two heights at a
@@ -878,6 +898,17 @@ export async function loadWorldData(onProgress = () => {}) {
       if ((t < 0 && i > 0) || (t > 1 && i < P.length - 2)) { if (t < -wedge || t > 1 + wedge) continue; }     // on the outside of a bend no segment has it squarely
       else if (t < -0.15 || t > 1.15) continue;              // (a hand's breadth past the end: the next deck starts there)
       t = tc;
+      // (Riga: at a bend two pieces meet on the line that halves it, as they are drawn, or a wide sloping bridge had a step of 5 to 20 cm there on its inner side)
+      const K = d.mk;
+      if (K && (K[i] !== 0 || K[i + 1] !== 0)) {
+        const s = l - lat * (K[i] + K[i + 1]);
+        if (s > 0.2 * l) {
+          t = ((x - a[0]) * dx + (z - a[1]) * dz) / l;
+          t = (t - lat * K[i]) / s;
+          if (t > 1 && i < P.length - 2 && onNext(P, W, d.hw, i + 1, x, z)) continue;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+        }
+      }
       // heights run from the left edge to the right edge of the deck
       const m = a.length - 3, f = Math.min(m - 1e-6, ((hw - lat) / (2 * hw)) * m), j = 2 + Math.floor(f), u = f - Math.floor(f);
       const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u;

@@ -40,7 +40,7 @@ def opened(T, c, col, h, wall=0xe8e2d4, light=0xfff0d2):
         J = T.turn((c + s * 1.5, B - 0.02), -s * (96 + 10 * noise(c, s))); J.box('metal', *sorted((0, -s * 1.46)), -0.025, 0.025, Y + 0.05, Y + GH - 0.03, dim(col, 0.98), 'b'); J.small().bar('metal', (-s * 0.05, 0.034, Y + 0.12), (-s * 1.42, 0.034, Y + GH - 0.1), 0.05, 0.014, dim(col, 0.84)); p, r = L.xz(J, 0, 0), L.xz(J, -s * 1.46, 0); L.S.wall(p, r, top=Y + GH, half=0.06, both=True)
         F.face('plaster', [(s * a, q, Y), (s * a, -0.12, Y), (s * a, -0.12, Y + h), (s * a, q, Y + h)], lambda u, v, e: mixed(wall, 0xb7aa9a, 0.5 if e < Y + 0.5 else 0.0), (-s, 0, 0)); L.S.wall(L.xz(F, s * a, 0.0), L.xz(F, s * a, q), top=Y + h, half=0.07, both=True)
     F.face('plaster', [(-a, q, Y), (a, q, Y), (a, q, Y + h), (-a, q, Y + h)], dim(wall, 0.95), (0, 1, 0)); F.face('concrete', [(-a, q, Y + h - 0.02), (a, q, Y + h - 0.02), (a, 0, Y + h - 0.02), (-a, 0, Y + h - 0.02)], 0xb0aaa0, (0, 0, -1)); F.face('concrete', [(-a, q, Y + 0.02), (a, q, Y + 0.02), (a, 0.3, Y + 0.02), (-a, 0.3, Y + 0.02)], 0x9d9890, (0, 0, 1)); L.S.wall(L.xz(F, -a, q), L.xz(F, a, q), top=Y + h, both=True)
-    hold(0.15); [F.box('lamp', -0.65, 0.65, v - 0.05, v + 0.05, Y + h - 0.12, Y + h - 0.07, light, 't', True) for v in (-1.7, -4.4)]; hold(1.0); L.pool3(F, 0, -2.9, Y + 0.03, 1.6, 2.9, 0xfff0d2, 0.26); L.pool(*L.xz(F, 0, 1.3), 2.0, 0xfff0d2, 0.22, oval=1.0); return F
+    hold(0.15); [F.box('lamp', -0.65, 0.65, v - 0.05, v + 0.05, Y + h - 0.12, Y + h - 0.07, light, 't', True) for v in (-1.7, -4.4)]; hold(1.0); L.pool3(F, 0, -2.9, Y + 0.03, 1.6, 2.9, 0xfff0d2, 0.26); L.pool(*L.xz(F, 0, 1.3), 2.0, 0xfff0d2, 0.12, oval=1.0); return F
 
 
 def row(at, deg, cols, first, rooms, high=()):
@@ -104,7 +104,7 @@ hold(1.0); L.solid(T, -1.1, 1.1, -0.1, 0.1, Y + 2)
 
 # ---- the lane's north-west side: the sofa on its rug, the game, the grill
 rug(L, *G(-3.0, 3.95), D, 3.4, 2.3); T, y = sofa(L, *G(-3.0, 5.2), D + 180, 0x7a4f8a, 2.1); cat(L, *G(-2.45, 5.15), D - 80, 0xd98a4a, Y + 0.52); sofa(L, *G(-5.6, 4.2), D - 118, 0x5f8f86, 0.95); L.reel(*G(-3.2, 3.6), 0.45, 0.5); L.boombox(*G(-3.2, 3.6), D + 175, Y + 0.52)
-T = L.T(*G(-0.9, 5.3), D); F = T.small(); hold(0.3); F.lathe('metal', 0, 0, [(0.16, Y), (0.02, Y + 0.05), (0.015, Y + 1.5)], 0xc9a24a, 8); F.lathe('lamp', 0, 0, [(0.25, Y + 1.46), (0.14, Y + 1.78)], 0xffc98a, 10, cap=False); hold(1.0); L.pool(*G(-0.9, 4.9), 2.6, WARM, 0.32)
+T = L.T(*G(-0.9, 5.3), D); F = T.small(); hold(0.3); F.lathe('metal', 0, 0, [(0.16, Y), (0.02, Y + 0.05), (0.015, Y + 1.5)], 0xc9a24a, 8); F.lathe('lamp', 0, 0, [(0.25, Y + 1.46), (0.14, Y + 1.78)], 0xffc98a, 10, cap=False); hold(1.0); L.pool(*G(-0.9, 4.9), 2.6, WARM, 0.16)
 novuss(L, *G(3.4, 3.9), D + 14); [L.chair(*G(u, v), D + d, c) for u, v, d, c in ((4.9, 4.7, 130, 0xd9a24a), (2.1, 5.0, 210, 0x5f9ea8))]
 L.grill(*G(12.6, 4.7)); L.picnic(*G(10.0, 4.1), D + 4); L.cooler(*G(8.0, 5.2), D + 184, 0xd9584f); L.chair(*G(13.9, 4.3), D + 140, 0xe58f9e); L.pallets(*G(15.6, 5.1), D, 4)
 L.car(*G(-21.0, 4.55), D - 90, 'saab96 #c9b28a'); L.car(*G(-14.2, 4.6), D - 91.5, 'w123 #d9d3bf'); L.car(*G(18.9, 4.4), D + 90, 'raf977 #5d8a78')
@@ -119,7 +119,7 @@ cat(L, *G(-17.2, -6.0), D + 90, 0xd98a4a, Y + H + 0.17); cat(L, *G(18.0, 6.05), 
 # ---- bulbs from roof to roof
 P = [G(-25.5 + i * 7.3, -6.2 if i % 2 else 6.2) for i in range(8)]; hold(0.6)
 for p in P: T = L.T(*p, D); T.box('metal', -0.03, 0.03, -0.03, 0.03, Y + H, Y + 4.3, 0x8c8f96, 'b')
-hold(1.0); L.lights([(*p, 4.25) for p in P], sag=0.65, posts=False, step=0.95, cols=(WARM, WARM, 0xffc9dc), glow=0); [L.pool(*G(-21.8 + i * 7.3, 0), 3.0, WARM, 0.12, oval=1.3, deg=D) for i in range(7)]
+hold(1.0); L.lights([(*p, 4.25) for p in P], sag=0.65, posts=False, step=0.95, cols=(WARM, WARM, 0xffc9dc), glow=0); [L.pool(*G(-21.8 + i * 7.3, 0), 3.8, WARM, 0.045, oval=1.4, deg=D) for i in range(7)]
 
 L.mural(G(-A - 0.02, 6.2), G(-A - 0.02, 18.2), 2.5, 'garaza', y=Y, proud=0.05, low=0.0)          # (the end wall by the street, painted)
 # the rows on either side of these two are the map's own: gates on the walls that look this way

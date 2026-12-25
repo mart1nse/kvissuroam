@@ -246,6 +246,7 @@ class Land:
             wide = np.stack([cv2.resize(cv2.GaussianBlur(low(seen & (k == v)), (0, 0), 4) / np.maximum(w3, 0.01) * np.minimum(w3 / 0.1, 1) + 0.3 * cv2.GaussianBlur(low(seen & (k == v)), (0, 0), 11) / np.maximum(w4, 0.004),
                                         (n, n), interpolation=j[1]) * (0.6 if v == PAVED else 1) + (0.02 if v == EARTH else 0) for v in (GRASS, PAVED, GRAVEL, EARTH)])
             guess = np.where(u.und | u.dam, wide.argmax(0), guess).astype('uint8')
+            guess[(guess == PAVED) & u.und & (wide[1] < 0.66) & ~town] = GRAVEL          # (what is grey round a bridge of the suburbs is trodden ground more often than a yard: no kerb, no slab goes on in there)
         k = np.where(seen, k, guess)
         # ---- somebody drew it: green is green, but where the photo shows it bare in a wide patch
         green = is_(*GREENS)

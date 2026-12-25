@@ -171,6 +171,18 @@ class Under:
                 self._bare += [p for p in shapely.get_parts(shapely.difference(g, shapely.union_all([self.below[i].buffer(self.R[i]['w'] / 2 + side) for i in k]))) if p.area > 4]
         return self._bare
 
+    def feet(self, out=6.0, into=3.0):
+        """Where a street goes on and off a bridge or a dam at the ground's own height: (the ground `out` m before to `into` m past the deck's end over its width, the end's direction).
+        street.py's carriageway stops there, so its edge lies across the lanes: no kerb."""
+        q = []
+        for d in self.decks:
+            for a, b in ((0, 1), (-1, -2)):
+                if d.W[a] < 2 or abs(d.H[a] - float(np.ravel(self.G.at(d.P[a]))[0])) > 0.6:
+                    continue
+                v = (d.P[b] - d.P[a]) / max(float(np.hypot(*(d.P[b] - d.P[a]))), 1e-6)
+                q.append((shapely.Polygon([d.L[a] - v * out, d.R[a] - v * out, d.R[a] + v * into, d.L[a] + v * into]), v))
+        return q
+
     def low(self, least=2.2):
         """Where no street goes on below: the dams whole, and of the spans the pieces less than `least` m over the ground. As decks: pts, hw."""
         out = []

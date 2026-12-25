@@ -85,6 +85,23 @@ const CAM = {
   pulleri: { eye: [806, 1.9, -171.2], look: [839.8, 2, -188], fov: 56 },
   driftcamp: { eye: [3893, 2, 2087], look: [3908, 1.4, 2112], fov: 62 },
   raplaloko: { eye: [-2676, 2.6, 1505], look: [-2665, 1.6, 1494], fov: 52 },
+  // Riga (city=riga): its five sights, and where car people meet (tools/riga/blender/cars_*.py)
+  melngalvji: { eye: [472, 2.5, 452], look: [498, 12, 494], fov: 62 },
+  brivibas: { eye: [858, 4, 51], look: [893, 17, 8], fov: 62 },
+  tirgus: { eye: [880, 6, 790], look: [952, 7, 852], fov: 62 },
+  gaisma: { eye: [-133, 3.4, 1041], look: [-146, 20, 1172], fov: 66 },
+  alberta: { eye: [541, 1.7, -862], look: [538, 11, -845], fov: 64 },
+  sezona: { eye: [2838.9, 2, 1915.9], look: [2765, 2.6, 1882], fov: 62 },
+  nakts: { eye: [4747.1, 2, 2978.1], look: [4787, 2.6, 3033], fov: 62 },
+  dumi: { eye: [1112.2, 2, 2772.5], look: [1090, 2.6, 2747], fov: 62 },
+  patilte: { eye: [1055.6, 2, 2331.5], look: [1082, 2.6, 2355.8], fov: 62 },
+  garazas: { eye: [3516.9, 2, 2763.2], look: [3470, 2.6, 2806.6], fov: 62 },
+  salidojums: { eye: [1425.2, 2, -1907.9], look: [1420.6, 2.6, -1918.5], fov: 62 },
+  autosovs: { eye: [-1123, 2, -383], look: [-1122.9, 2.6, -403], fov: 62 },
+  retro: { eye: [7936, 2, -2126], look: [7922.5, 2.6, -2118.5], fov: 62 },
+  motosezona: { eye: [172.8, 2, 281.5], look: [186.7, 2.6, 273.5], fov: 62 },
+  businu: { eye: [1996.6, 2, -4150.6], look: [1978.7, 2.6, -4166], fov: 62 },
+  kongresu: { eye: [541.6, 2, -404.9], look: [545.5, 2.6, -392], fov: 62 },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });
@@ -93,10 +110,13 @@ await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : 
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, y, yaw }) => ({ id, x, z, y, yaw })));
+let first = true;
 for (const s of spots) {
   if (only && !only.includes(s.id)) continue;
   await p.evaluate(async (s) => { await __game.world.loadAround(s.x, s.z, 400); __game.place({ x: s.x, z: s.z, y: s.y, yaw: s.yaw }); }, s);
-  await p.waitForTimeout(16000);
+  await p.waitForTimeout(first ? 60000 : 20000); first = false;       // (the first one while the page still sends everything to the card)
+  await p.waitForFunction(() => !(__game.jobs?.pending > 0), null, { timeout: 120000, polling: 500 }).catch(() => console.log('still building at', s.id));       // (a place of its own can take longer than that)
+  await p.waitForTimeout(3000);
   await p.evaluate(([s, c]) => {
     const g = __game, y = g.car.y, fx = Math.sin(s.yaw), fz = -Math.cos(s.yaw);
     window.__cam = c ? [c.eye[0], y + c.eye[1], c.eye[2], c.look[0], y + c.look[1], c.look[2], c.fov || 60]

@@ -17,9 +17,9 @@ L.burn(G(-46, -1.4), G(-31, -1.8), 0.5); L.burn(G(12, -2.0), G(-6, -2.6), -0.6, 
 bigword(L, *G(-28.5, 0.2), D - 90, 'LĒNĀM', 1.7, 0xe88fb0, 0.4)                      # ('slowly', as a joke, for whoever comes in from the street)
 
 # ---- the cars at the edge, their wheels, their trailers
-for u, c, n in ((-9.5, 'e30 #55585e', None), (-15.6, 'm3 ~2f6f9f', VIOLET), (8.6, 'volvo240 white', PINK)): L.car(*G(u, 3.9), D + (90 if u > 0 else -90) + R.uniform(-4, 4), c, neon=n)
+for u, c, n in ((-9.5, 'e30 #55585e', None), (-15.6, 'e36d #ef5a1e', VIOLET), (8.6, 'volvo240 white', PINK)): L.car(*G(u, 3.9), D + (90 if u > 0 else -90) + R.uniform(-4, 4), c, neon=n)
 L.jack(*G(-12.5, 3.2), D + 20); L.car(*G(-3.4, 6.2), D - 58, 'w201 ~8f979c'); [heap(L, *G(-12.6 + i * 0.72, 5.5), 3 - i % 2, top=(None, 0xf0c23e)[i % 2]) for i in range(2)]; T = L.T(*G(-6.6, 5.6), D); [L.wheel(T.small(), 0.75 * i, 0.1 * (i % 2), L.gy(T) + 0.31, turn=i) for i in range(2)]
-q = L.flatbed(*G(-24.0, 6.4), D + 180, 5.2); L.car(*G(-24.0, 6.4), D + 90, 'e30 bmwred', q); L.flatbed(*G(-33.0, 6.5), D + 183, 4.8, 0x9fb4c4); T = L.T(*G(-33.0, 6.5), D); [L.wheel(T.small(), -1.4 + 0.7 * i, 0.8, L.gy(T) + 0.92, turn=i, spokes=(5, 6, 4)[i % 3]) for i in range(4)]
+q = L.flatbed(*G(-24.0, 6.4), D + 180, 5.2); L.car(*G(-24.0, 6.4), D + 90, 's14d #f3f1ec', q); L.flatbed(*G(-33.0, 6.5), D + 183, 4.8, 0x9fb4c4); T = L.T(*G(-33.0, 6.5), D); [L.wheel(T.small(), -1.4 + 0.7 * i, 0.8, L.gy(T) + 0.92, turn=i, spokes=(5, 6, 4)[i % 3]) for i in range(4)]
 L.car(*G(-40.4, 4.4), D - 90, 'hiace white'); L.drums(*G(-1.0, 8.2), D + 15, 2); L.engine(*G(-19.0, 6.6), D + 160)
 
 # ---- worn tyres in heaps on the meadow's edge

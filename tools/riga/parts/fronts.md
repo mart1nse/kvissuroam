@@ -47,7 +47,7 @@ Write a line into `looks.txt` under its map square, then run `houses.py` for tha
 
 The point in game metres (any point on or near the house), the kind, its storeys (`-`: as measured), the wall's colour. `t=` the frames, `s=` the second colour
 (ground floor and panels), `r=` the roof, `d=` the door, `g=` the foot. `f=` a letter for the order, `o2` two oriels, `g1` one gable, `t1` a corner turret, `h1` loading
-hatches; `o0` says none. It never needs a change in the game.
+hatches; `o0` says none. An old tower: `w=0` walls of no windows, `p=4.8` its foot of stone so many metres high (the Powder Tower). It never needs a change in the game.
 
 ## Run again
 

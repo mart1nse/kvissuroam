@@ -21,7 +21,7 @@ def hut(u, v, deg, col, word='KASE'):
     for (p, q), (r, s) in zip(C, C[1:] + C[:1]):
         m = ((p + r) / 2, (q + s) / 2)
         for i in range(4): f = lambda t: (p + (r - p) * t, q + (s - q) * t, y + H); c = col if i % 2 else WHITE; T.face('sheet', [f(i / 4), f((i + 1) / 4), (0, 0, y + H + 1.25)], c, (m[0], m[1], 1.0)); g0, g1 = f(i / 4), f((i + 1) / 4); T.face('sheet', [g0, g1, (g1[0], g1[1], y + H - 0.24), (g0[0], g0[1], y + H - 0.24)], dim(c, 0.93), (m[0], m[1], 0))
-    hold(1.0); L.word(F, 0, a + 0.31, y + 2.13, word, 0.17, 0x3b3158); L.solid(T, -a, a, -a, a, y + 3); L.pool(*L.xz(T, 0, 2.0), 1.9, WARM, 0.3)
+    hold(1.0); L.word(F, 0, a + 0.31, y + 2.13, word, 0.17, 0x3b3158); L.solid(T, -a, a, -a, a, y + 3); L.pool(*L.xz(T, 0, 2.0), 1.9, WARM, 0.18)
 V0 = 46.0
 hut(-16.0, V0, -24, 0xf08fb4); hut(-0.6, V0, 24, 0x7fc8c4, 'BIĻETES')
 T = A.T(-8.4, V0 - 2.2); y = L.gy(T); W, H = 5.9, 5.6
@@ -45,7 +45,7 @@ T = A.T(6.6, 45.4, 58); F = T.small(); y = L.gy(T); hold(0.45)
 for u, h, c, n in ((0, 0.75, 0xf0c063, '1'), (-1.25, 0.52, 0xcfd3dc, '2'), (1.25, 0.34, 0xd99a72, '3')):
     T.box('paint', u - 0.6, u + 0.6, -0.55, 0.55, y - 0.05, y + h, c, 'b'); L.word(F, u, 0.565, y + h * 0.5 - 0.13, n, 0.26, 0x4a3a5c)
     r = 0.13 + 0.03 * (h > 0.6); g = y + h; hold(0.6); F.lathe('metal', u, 0, [(r * 0.8, g), (r * 0.7, g + 0.05), (r * 0.2, g + 0.1), (r * 0.2, g + 0.2), (r * 0.8, g + 0.3), (r * 1.1, g + 0.52), (r * 1.05, g + 0.53), (r * 0.6, g + 0.36)], mixed(c, 0xfff0c0, 0.3), 12, cap=False); [F.tube('metal', [(u + s * r * 0.95, 0, g + 0.47), (u + s * r * 1.55, 0, g + 0.43), (u + s * r * 0.75, 0, g + 0.28)], 0.013, c, 4) for s in (-1, 1)]; hold(0.45)
-hold(1.0); L.solid(T, -1.9, 1.9, -0.6, 0.6, y + LOW); truss(T, (-2.6, y), (-2.6, y + 3.3), v=-1.2); truss(T, (2.6, y), (2.6, y + 3.3), v=-1.2); hold(0.4); T.box('sheet', -2.4, 2.4, -1.22, -1.18, y + 0.5, y + 3.2, lambda u, v, q: mixed(0xf5a0b8, 0x7f6fc0, (q - y - 0.5) / 2.7), 'bt'); hold(1.0); L.word(F, 0, -1.16, y + 2.4, 'TŪNINGA BALVA', 0.36, 0xfff3e4, 'lamp', lit=True); L.word(F, 0, -1.16, y + 2.02, 'KRĀSA · SKAŅA · GAISMA', 0.17, 0xffe2b0, 'lamp', lit=True); L.solid(T, -2.8, 2.8, -1.4, -1.0, y + 3); L.pool(*L.xz(T, 0, 1.6), 3.0, 0xffc890, 0.22)
+hold(1.0); L.solid(T, -1.9, 1.9, -0.6, 0.6, y + LOW); truss(T, (-2.6, y), (-2.6, y + 3.3), v=-1.2); truss(T, (2.6, y), (2.6, y + 3.3), v=-1.2); hold(0.4); T.box('sheet', -2.4, 2.4, -1.22, -1.18, y + 0.5, y + 3.2, lambda u, v, q: mixed(0xf5a0b8, 0x7f6fc0, (q - y - 0.5) / 2.7), 'bt'); hold(1.0); L.word(F, 0, -1.16, y + 2.4, 'TŪNINGA BALVA', 0.36, 0xfff3e4, 'lamp', lit=True); L.word(F, 0, -1.16, y + 2.02, 'KRĀSA · SKAŅA · GAISMA', 0.17, 0xffe2b0, 'lamp', lit=True); L.solid(T, -2.8, 2.8, -1.4, -1.0, y + 3); L.pool(*L.xz(T, 0, 1.6), 3.0, 0xffc890, 0.13)
 
 # ---- a wall of printed posters, boards on posts along the east side
 T = A.T(14.2, 21.0, 90); F = T.small(); y = L.gy(T); hold(0.6); T.box('boards', -7.6, 7.6, -0.12, 0, y + 0.35, y + 3.1, 0xe9d9c8, 'b'); T.box('wood', -7.7, 7.7, -0.18, 0.12, y + 3.1, y + 3.2, WHITE, 'b'); [T.box('wood', p - 0.07, p + 0.07, -0.26, -0.12, y - 0.1, y + 3.1, 0xb99a78) for p in (-7.4, -3.7, 0, 3.7, 7.4)]; hold(1.0); L.solid(T, -7.6, 7.6, -0.2, 0.1, y + 3)
@@ -62,11 +62,11 @@ for p in (-5.6, -1.9, 1.9, 5.6): F.bar('metal', (p, 0.1, y + 3.15), (p, 0.62, y 
 
 # ---- the lorry of chrome with a car on its bed, along the east side
 t, y = lorry.lorry(L, *A.w(11.4, 2.0), 0, 'ZIEMEĻVĒJŠ', 0x7a5fb8, 0xf5a7bd, PINK); lorry.trailer(L, t, y, -13.4, -2.2, 1.25); t.box('boards', -13.4, -2.2, -1.24, 1.24, y + 1.13, y + 1.25, 0xb99a78, ''); L.solid(t, -13.4, -2.2, -1.26, 1.26, y + 1.3)
-for q, c in ((-10.6, 'delta #c8d8d4'), (-5.6, 'escort2 #e8c23c')): p = L.xz(t, q, 0); L.car(*p, 0, c, lift=round(y + 1.25 - M.ground(*p), 2))
+for q, c in ((-10.85, 'supra #d4500f'), (-6.1, 'escort2 #e8c23c')): p = L.xz(t, q, 0); L.car(*p, 0, c, lift=round(y + 1.25 - M.ground(*p), 2))
 L.aframe(*A.w(8.2, 6.4), 80, [('NEAIZTIKT', 0.12, 0xffc4d4), ('LŪDZU', 0.12, WHITE)])
 
 # ---- the tuned ones side by side over the way, their noses to it, light under some
-TUNED = ('m3 #e9e4d8', 'e30 #c8453e', 'evo6 ~5a6a8c', '', 'impreza ~8d2436', 'ae86 white', 'volvo240 #e0a83c', '', 'w201 ~2f6f6a', 'audi200 #f0ede4')
+TUNED = ('e36 #5a2f94', 'e30 #c8453e', 'evo6 ~5a6a8c', '', 'golf2 #b01217', 'rx7 #c9ccd0', 'v940 #e0a83c', '', 'w201 ~2f6f6a', 'audi200 #f0ede4')
 for i, c in enumerate(TUNED):
     if c: A.car(-21.4 + R.uniform(-0.2, 0.2), 6.6 + i * 3.1, -90 + R.uniform(-2, 2), c, neon=(PINK, None, CYAN, None, VIOLET, None, AMBER, None, CYAN, None)[i])
 for v, d, c in ((16.0, -80, 0x5f9ea8), (16.9, -100, 0xe58f9e), (28.4, -90, 0x8f7fc0), (29.3, -95, 0xe0b45a)): A.do('chair', -21.0, v, d, c)
@@ -126,6 +126,6 @@ A.car(-11.4, -52.6, 140, 'hiace #f0ede4')
 
 # ---- waffles and coffee by the gate
 L.trailer(*A.w(11.8, 37.4), 90, 'VAFELES', 0xf6d79a, 0xfdf3ea, PINK); L.trailer(*A.w(12.4, 43.2), 96, 'KAFIJA', 0xb5a3dc, 0xfdf3ea, AMBER, 3.6); A.do('picnic', 7.4, 38.8, 20); A.do('parasol', 8.0, 40.9, 0xf08fb4); A.do('rubbish', 9.6, 34.9)
-L.lights([(*A.w(-2.0, 38.6), 4.0), (*A.w(9.2, 36.4), 4.0), (*A.w(9.4, 48.4), 4.0)], posts=(0, 1, 2), step=0.8)
+L.lights([(*A.w(-2.0, 38.6), 4.0), (*A.w(9.2, 36.4), 4.0), (*A.w(9.4, 48.4), 4.0)], posts=(0, 1, 2), step=0.8, glow=0.045)
 L.cones([A.w(u, v) for u, v in ((-12.6, 3.2), (-2.8, 3.2), (-12.6, -2.6), (-2.6, -2.6), (-14.4, -37.6), (-14.4, -47.4))])
 L.done()

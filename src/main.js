@@ -4114,7 +4114,7 @@ function buildMenu() {
 // a still picture of that city's drone shot behind the garage (public/menu-still.jpg, menu-still-tallinn.jpg; style.css
 // body.away), and nothing drawn in 3D behind it. DRIVE carries the same picture over the reload (offTo), so nothing
 // stops moving on the way. Back on this city's own tracks, the moving drone (or the car) again.
-const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg', hameenlinna: 'menu-still-rapla.jpg', helsinki: 'menu-still-tallinn.jpg', riga: 'menu-still-tallinn.jpg' };      // (Hämeenlinna's own still when it has a face to show: Rapla's wood meanwhile, behind ?fin=1)
+const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg', hameenlinna: 'menu-still-rapla.jpg', helsinki: 'menu-still-tallinn.jpg', riga: 'menu-still-riga.jpg' };      // (Hämeenlinna's own still when it has a face to show: Rapla's wood meanwhile, behind ?fin=1)
 let awayPic = null;
 // (a computer's far ground goes from its small photo to the packed one once the garage is up: src/world/terrain.js farPhoto)
 setTimeout(function sharper() { if (!$('#loading').classList.contains('hidden')) setTimeout(sharper, 400); else terrain?.farPhoto(); }, 1000);

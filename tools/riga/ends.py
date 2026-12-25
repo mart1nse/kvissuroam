@@ -2,7 +2,7 @@
 
     python3 -I tools/riga/ends.py          (ten minutes, 0.5 GB; after ground.py: the laser scan past every street bridge's ends -> work/ends.pkl)
     python3 -I tools/riga/ends.py further  (three minutes: only those ends anew whose street is still up in the air there, 900 m on)
-    python3 -I tools/riga/ends.py write    (10 s: the bridges alone put anew into vectors.json)
+    python3 -I tools/riga/ends.py write    (90 s: the bridges alone put anew into vectors.json)
     python3 -I tools/riga/ends.py settle   (20 s: the bridges as they are, their ends once more laid to the ground, after `lower.py feet`)
     python3 -I tools/riga/ends.py lamps    (2 s, after furniture.py: the lamps at a dam's foot set up on it)
 
@@ -398,6 +398,41 @@ def went_on(decks, foot, D, G, beyond):
     return n
 
 
+def unhooked(decks, foot, D, G):
+    """A wide roadway whose middle turns off to the side in its last metres (the map's way goes on into the quay's street, Akmens tilts) ends straight: its edge folded back
+    over itself there, a hand's breadth higher. Only down on the ground: up there another bridge goes on from that very end (Slavu tilts)."""
+    n = []
+    for k, d in enumerate(D):
+        for e in (0, -1):
+            P, W = d['P'], float(d['W'][e])
+            Q = P if e == 0 else P[::-1]
+            s = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]
+            if foot[k] or W < 4 or s[-1] < 25:
+                continue
+            t = np.diff(Q, axis=0)
+            t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
+            near = [j for j in range(1, len(t)) if s[j] <= max(4.0, W * 0.8)]
+            on = next((j for j in reversed(near) if t[0] @ t[j] < 0.94), None)
+            if on is None:
+                continue
+            u = -t[on]                                     # (on: the piece it goes straight on from)
+            far = float((Q[0] - Q[on]) @ u)
+            if far < 0.5 or (np.abs(np.asarray(G.at(np.array([Q[0], Q[on] + u * far])), float) - d['Y'][e]) > 0.9).any():
+                continue
+            m = slice(on, None) if e == 0 else slice(None, len(P) - on)
+            put = (lambda a, v: np.concatenate([[v], a[m]])) if e == 0 else (lambda a, v: np.concatenate([a[m], [v]]))
+            q = decks[k]
+            if q.get('rs'):
+                r = q['rs'][e]
+                q['rs'] = [r, *q['rs'][m]] if e == 0 else [*q['rs'][m], r]
+            if 'dam' in d:
+                d['dam'] = put(d['dam'], d['dam'][e])
+            w = min(W, float(d['W'][on if e == 0 else len(P) - 1 - on]))
+            d['P'], d['Y'], d['W'] = put(P, Q[on] + u * far), put(d['Y'], d['Y'][e]), put(d['W'], w)
+            n.append((q.get('n'), d['P'][e].round().astype(int).tolist()))
+    print('bridges whose end turned off to the side, straight now:', n)
+
+
 def eased(decks, foot, G, beyond=None):
     """decks: vectors.py's; foot: which are footbridges; G: the ground (ground.Ground). Back come those that stay and which of them are footbridges."""
     import spans
@@ -416,6 +451,7 @@ def eased(decks, foot, G, beyond=None):
     D, decks, foot = ([v for k, v in enumerate(q) if k not in on_street] for q in (D, decks, foot))
     young.raised(decks, foot, D, G, onward, crossed())     # (those newer than the scan)
     more = went_on(decks, foot, D, G, beyond) if beyond else 0
+    unhooked(decks, foot, D, G)
     T = shapely.STRtree([shapely.LineString(d['P']).buffer(d['W'].max() + 1) for d in D])
 
     def tops(p, k):
@@ -521,7 +557,7 @@ def eased(decks, foot, G, beyond=None):
     print('bridges:', more, 'ends carried on along the street where the ground was too low;', short, 'ends brought level (', long, 'of them a little further on; the lips were', round(float(np.median(lips)), 2), 'm, a tenth over', round(float(np.percentile(lips, 90)), 2), '),', len(flights), 'flights of steps,', hang, 'end in the air,', lone, 'loose pieces of footbridge left out;', more_, 'bridges became', len(out), 'side by side, with no more railings across a roadway;', stand, 'piers')
     import json
     import common as C
-    json.dump([bool(d['foot']) for d in cut], open(C.work('foot.json'), 'w'))     # (for settle)
+    json.dump([[bool(d['foot']), *map(bool, d.get('cut') or (0, 0))] for d in cut], open(C.work('foot.json'), 'w'))     # (for settle and bridgecheck.py: a footbridge; its start, its end is another bridge's edge)
     return out, [d['foot'] for d in cut]
 
 
@@ -869,10 +905,10 @@ def settle():
     use = []
     for d, w in zip(v['decks'], foot):
         H = np.array([p[2:] for p in d['pts']], float)
-        at = np.linspace(0, H.shape[1] - 1, 5)
+        at = np.linspace(0, H.shape[1] - 1, joints.places(d.get('ws') or [d['hw']]))
         i = np.minimum(at.astype(int), H.shape[1] - 2)
         H = H[:, i] + (H[:, i + 1] - H[:, i]) * (at - i)
-        use.append(dict(P=np.array([p[:2] for p in d['pts']], float), H=H, Y=H[:, 2].copy(), W=np.array(d.get('ws') or [d['hw']] * len(d['pts']), float), rs=np.array(d['rs'], int), q=d, fw=d.get('fw'), foot=w))
+        use.append(dict(P=np.array([p[:2] for p in d['pts']], float), H=H, Y=H[:, H.shape[1] // 2].copy(), W=np.array(d.get('ws') or [d['hw']] * len(d['pts']), float), rs=np.array(d['rs'], int), q=d, fw=d.get('fw'), foot=w[0]))
     joints.smooth(use, U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')), again=True)
     v['decks'] = [d['q'] if d['q'].get('tube') else row(d) for d in use]
     json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -64,6 +64,8 @@ def city():
         elif r == 'path' and m in ('asphalt', 'gravel', 'earth'):
             continue                                                # (the ground's own picture has a park's paths)
         else:
+            if r == 'square' and m == 'asphalt' and street.OLD.contains(s['g'].representative_point()):
+                m = 'setts'                                         # (the map only says "paved" there: the Riflemen's square west of the Blackheads and its like are granite setts, never tarmac)
             add(s['g'], WALK, KATE[m], r == 'isle')
     for h in street.houses():
         for p in street.polys(h):
@@ -165,6 +167,9 @@ def kerbs(b):
     keep = steady(s, keep)
     if len(T.low):
         keep[T.lowtree.query(pt, predicate='within')[0]] = False
+    q, v = T.feet                                                      # (none across the lanes where a street comes onto a bridge)
+    i, j = q.query(pt, predicate='intersects')
+    keep[i[np.abs((e[i] * v[j]).sum(1)) < 0.5 * ln[i]]] = False
     for q in yards():                                                  # (a car park or a row of garages that a recipe has laid level: no kerb before its doors)
         keep &= ~shapely.contains(q, pt)
     s = s[keep]
@@ -254,6 +259,8 @@ def main():
     split_walks()
     T.G, T.ty, T.kate, T.isle, T.low = city()
     T.tree, T.lowtree = shapely.STRtree(T.G), shapely.STRtree(T.low)
+    q = under.Under(rails=False).feet()
+    T.feet = shapely.STRtree([g for g, _ in q]), np.array([v for _, v in q])
     T.K = pickle.load(open(C.work('kerbs.pkl'), 'rb'))
     T.kt = cKDTree(T.K[:, :2])
     print(len(T.G), 'pieces,', len(T.low), 'places where a kerb is let down', flush=True)

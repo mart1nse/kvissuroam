@@ -12,7 +12,7 @@ import shapely
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
-V = np.array([1.0, 0.5, 0.0, -0.5, -1.0])                  # (left to right, as vectors.json has a station's heights)
+V = FIVE = np.array([1.0, 0.5, 0.0, -0.5, -1.0])           # (left to right, as vectors.json has a station's heights)
 NEAR, STEP = 14.0, 1.5                                     # m from an end where it has a station every STEP
 SOFT = 5.0                                                 # m: how far a joint is eased is some twice this
 SAME = 0.75                                                # m: what is further off in height is another way
@@ -45,9 +45,22 @@ def on(d, q):
         ok[:-1] &= ~(b & (t[:-1] > 1))
         c = (q[:, 0][None] - P[1:-1, 0][:, None]) * e[:-1, 0][:, None] + (q[:, 1][None] - P[1:-1, 1][:, None]) * e[:-1, 1][:, None] <= 0
         ok[1:] &= ~(c & (t[1:] < 0))
+    along = t * l
     t = np.clip(t, 0, 1)
     hw = W[:-1, None] + np.diff(W)[:, None] * t
     ok &= np.abs(lat) <= hw
+    if n > 1:                                              # (at a bend two pieces meet on the line that halves it: `mitres` there)
+        d0, d1 = e[:-1] / l[:-1], e[1:] / l[1:]
+        c = (d0 * d1).sum(1)
+        k = np.zeros(n + 1)
+        k[1:-1] = np.where((c < 0.9995) & (c > -0.2), (d0[:, 0] * d1[:, 1] - d0[:, 1] * d1[:, 0]) / np.maximum(1 + c, 0.1), 0)
+        s = l - lat * (k[:-1] + k[1:])[:, None]
+        bent = ((k[:-1] != 0) | (k[1:] != 0))[:, None] & (s > 0.2 * l)
+        tm = np.where(bent, (along - lat * k[:-1, None]) / np.where(bent, s, 1), t)
+        past = ok[:-1] & ok[1:] & (tm[:-1] > 1)
+        ok[1:] &= ~(ok[:-1] & (tm[1:] < 0) & ~past)
+        ok[:-1] &= ~past
+        t = np.clip(tm, 0, 1)
     m = H.shape[1] - 1
     f = np.clip((hw - lat) / (2 * hw), 0, 1 - 1e-9) * m
     j = f.astype(int)
@@ -212,6 +225,77 @@ def seams(use):
     print('joints:', len(n), 'slits between two bridges side by side closed:', sorted(n, reverse=True)[:12])
 
 
+def chained(use):
+    """The pieces one bridge was cut in (a dam between two walls, then the span: ends.py) laid as one: by itself the last piece of three metres had to come down all of the way."""
+    at = {}
+    for k, d in enumerate(use):
+        for e in (0, -1):
+            at.setdefault(tuple(np.round(d['P'][e] * 20).astype(int)), []).append((k, e))
+    after = {}
+    for q in at.values():
+        if len(q) == 2 and {e for _, e in q} == {0, -1} and q[0][0] != q[1][0]:
+            a, b = (q[0][0], q[1][0]) if q[0][1] == -1 else (q[1][0], q[0][0])
+            A, B = use[a], use[b]
+            u, v = A['P'][-1] - A['P'][-2], B['P'][1] - B['P'][0]
+            if min(np.hypot(*np.diff(D['P'], axis=0).T).sum() for D in (A, B)) > 0.5 and u @ v > 0.96 * np.hypot(*u) * np.hypot(*v) and abs(A['W'][-1] - B['W'][0]) < 1 and np.abs(A['H'][-1] - B['H'][0]).max() < 0.5 and bool(A['foot']) == bool(B['foot']) and A['H'].shape == (len(A['P']), B['H'].shape[1]):
+                after[a] = b
+    out, inside = [], set(after.values())
+    for k, d in enumerate(use):
+        if k in inside:
+            continue
+        row = [k]
+        while row[-1] in after and after[row[-1]] not in row:
+            row.append(after[row[-1]])
+        if len(row) == 1:
+            out.append(d)
+            continue
+        for j in row:
+            use[j].setdefault('fix', np.zeros(len(use[j]['P']), bool))
+            use[j]['fix'] = use[j]['fix'].copy()
+            use[j]['fix'][[0, -1]] = True
+        g = [use[j] for j in row]
+        join = lambda n: np.concatenate([g[0][n]] + [q[n][1:] for q in g[1:]])
+        out.append(dict(P=join('P'), H=join('H'), W=join('W'), rs=join('rs'), fix=join('fix'), q=g[0]['q'], foot=g[0]['foot'], parts=g))
+    return out if sum(len(d.get('parts', [0])) for d in out) == len(use) else use      # (a ring of them: each by itself)
+
+
+def parted(d):
+    """The heights of a row of pieces back to each of them, with the stations it needs."""
+    b = 0
+    for q in d['parts']:
+        P, W, r = q['P'], q['W'], np.asarray(q['rs'], int)
+        e = b + 1 + int(np.argmin(np.hypot(*(d['P'][b + 1:] - P[-1]).T)))
+        k = np.arange(b, e + 1)
+        line = shapely.LineString(P)
+        o = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+        x = np.asarray(shapely.line_locate_point(line, shapely.points(d['P'][k])), float)
+        x[0], x[-1] = 0, o[-1]
+        i = np.abs(o[:, None] - x[None]).argmin(0)
+        own = np.abs(o[i] - x) < 1e-3
+        a = np.clip(np.searchsorted(o, x, side='right') - 1, 0, len(o) - 2)
+        q.update(H=d['H'][k], P=d['P'][k].copy(), W=np.interp(x, o, W), rs=np.where(own, r[i], r[a] & r[a + 1]))
+        b = e
+    assert b == len(d['P']) - 1
+
+
+def ends_short(d, most=0.025):
+    """A bridge goes on level a seventh of its last piece past its end (src/world/data.js, onDeck): on a slope that was a step of up to 13 cm down to what goes on, so the last piece there is short."""
+    for e in (0, -1):
+        i, j = (0, 1) if e == 0 else (len(d['P']) - 1, len(d['P']) - 2)
+        l = float(np.hypot(*(d['P'][i] - d['P'][j])))
+        slope = float(np.abs(d['H'][i] - d['H'][j]).max()) / max(l, 1e-6)
+        far = max(1.0, most / 0.15 / max(slope, 1e-6))
+        if l < far * 1.3:
+            continue
+        f, k = far / l, 1 if e == 0 else len(d['P']) - 1
+        put = lambda a: np.insert(a, k, a[i] + (a[j] - a[i]) * f, 0)
+        r = np.asarray(d['rs'], int)
+        d.update(P=put(d['P']), W=put(d['W']), H=put(d['H']), rs=np.insert(r, k, r[i] & r[j]))
+
+
+places = lambda W: 5 if max(W) < 8 else 9 if max(W) < 14 else 13          # (how many heights a bridge has across: every 4 m at most, or a wheel feels its end on another's top)
+
+
 def smooth(decks, G, again=False):
     """again: the bridges have their heights at five places across already and stay where they are (ends.py settle)."""
     if not again:
@@ -221,7 +305,8 @@ def smooth(decks, G, again=False):
         if again:
             d['fix'] = np.ones(len(d['P']), bool)          # (the stations it has stay, or its edges would wander)
         else:
-            d['H'] = np.repeat(np.asarray(d['Y'], float)[:, None], len(V), 1)
+            d['H'] = np.repeat(np.asarray(d['Y'], float)[:, None], places(d['W']), 1)
+    single, use = use, chained(use)
     box = lambda d: shapely.LineString(d['P']).buffer(float(np.max(d['W'])) + 6)
     T = shapely.STRtree([box(d) for d in use])
     size = [float(np.hypot(*np.diff(d['P'], axis=0).T) @ d['W'][1:]) for d in use]
@@ -243,9 +328,9 @@ def smooth(decks, G, again=False):
                 a = np.arange(0, L, 3.0)
                 p = np.c_[np.interp(a, s, d['P'][:, 0]), np.interp(a, s, d['P'][:, 1])]
                 t, n = frame(p)
-                w, y = np.interp(a, s, d['W']), np.interp(a, s, d['H'][:, 2])
+                w, y = np.interp(a, s, d['W']), np.interp(a, s, d['H'][:, d['H'].shape[1] // 2])
                 hit = np.zeros(len(a), bool)
-                for v in (*V, 'l', 'r'):
+                for v in (*FIVE, 'l', 'r'):
                     q = p + n * ((w * v) if not isinstance(v, str) else (w + 0.4) * (1 if v == 'l' else -1))[:, None]
                     for j in over:
                         with np.errstate(invalid='ignore'):
@@ -255,6 +340,7 @@ def smooth(decks, G, again=False):
                 stations(d, np.zeros(0))
             P, W, H0 = d['P'], d['W'], d['H']
             t, n = frame(P)
+            V = np.linspace(1, -1, H0.shape[1])
             N, M = len(P), len(V)
             want, held = np.full((N, M), np.nan), np.zeros((N, M), bool)
             for c, v in enumerate(V):
@@ -270,6 +356,9 @@ def smooth(decks, G, again=False):
             n_ = held.sum(1)
             with np.errstate(invalid='ignore'):
                 want[(n_ < 3)[:, None] & (np.abs(want - H0) > 0.25)] = np.nan
+                # (nor one that leaves it to the side and goes down while the other climbs: its outer edge lay 2 m under its inner one, Ziepniekkalna iela)
+                m_ = np.where(np.isfinite(want[:, M // 2]), want[:, M // 2], H0[:, M // 2])
+                want[np.abs(want - m_[:, None]) > 0.09 * W[:, None] * np.abs(V)[None] + 0.05] = np.nan
             # past its ends
             s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
             ext = []
@@ -289,7 +378,10 @@ def smooth(decks, G, again=False):
                 best = best.reshape(len(OUT), M)
                 with np.errstate(invalid='ignore'):        # (an edge that hangs is the bank's shoulder: the bridge would be tilted to it)
                     for c, i in ((0, 1), (M - 1, M - 2)):
-                        best[best[:, c] < 2 * best[:, i] - best[:, M // 2] - 0.12, c] = np.nan
+                        best[best[:, c] < best[:, M // 2] + (best[:, i] - best[:, M // 2]) * V[c] / V[i] - 0.12, c] = np.nan
+                # (nor a tilt no road has: the ground laid to the bridge and the bridge to the ground tilted one another a little more with every run)
+                with np.errstate(invalid='ignore'):
+                    best[np.abs(best - best[:, M // 2][:, None]) > 0.05 * W[e] * np.abs(V)[None] + 0.03] = np.nan
                 # only as far as it hangs together, and no steeper than a car would take
                 own = (H0[e] - H0[int(np.argmin(np.abs(s - (s[e] - np.sign(s[e] - s[r]) * 6))))]) / 6 if s[-1] > 6 else np.zeros(M)
                 mid = np.nanmedian((best[2] - best[0]) / (OUT[2] - OUT[0])) if np.isfinite(best[2] - best[0]).any() else np.nan
@@ -307,6 +399,10 @@ def smooth(decks, G, again=False):
             F = np.concatenate([ext[0][::-1], want, ext[1]])
             Y0 = np.concatenate([np.tile(H0[0], (K, 1)), H0, np.tile(H0[-1], (K, 1))])
             nn = len(x)
+            # (each of the heights across along its own line: on the inner side of a bend that is shorter, and a slope even along the middle was a step there)
+            C = P[:, None] + n[:, None] * (W[:, None] * V[None])[..., None]
+            C = np.r_[np.zeros((1, M)), np.cumsum(np.maximum(np.hypot(*np.moveaxis(np.diff(C, axis=0), 2, 0)), 0.15), 0)]
+            X = np.concatenate([np.tile(-OUT[::-1, None], (1, M)), C, C[-1] + OUT[:, None]])
             ds = np.gradient(x)
             ds[:K] = ds[-K:] = 0                           # (what is not the bridge has no height of its own)
             I, J, A, B = [], [], [], []
@@ -323,7 +419,7 @@ def smooth(decks, G, again=False):
                     if np.isfinite(F[i, c]):
                         eq([at(i, c)], [1], F[i, c], 60.0)
                     if 0 < i < nn - 1:
-                        a, b = x[i] - x[i - 1], x[i + 1] - x[i]
+                        a, b = X[i, c] - X[i - 1, c], X[i + 1, c] - X[i, c]
                         w = SOFT ** 2 / np.sqrt((a + b) / 2)
                         if not (i <= K and not np.isfinite(F[:K, c]).any()) and not (i >= nn - K - 1 and not np.isfinite(F[-K:, c]).any()):
                             eq([at(i - 1, c), at(i, c), at(i + 1, c)], [1 / a, -1 / a - 1 / b, 1 / b], 0, w)
@@ -339,10 +435,17 @@ def smooth(decks, G, again=False):
             d['H'] = h
     for d in use:
         fewer(d)
-        d['Y'] = d['H'][:, 2].copy()
+        if 'parts' in d:
+            parted(d)
+    use = single
+    for d in use:
+        ends_short(d)
+        d['Y'] = d['H'][:, d['H'].shape[1] // 2].copy()
         if 'dam' in d:
             d.pop('dam')
         d.pop('fix', None)
     seams(use)
+    for d in use:
+        d['Y'] = d['H'][:, d['H'].shape[1] // 2].copy()
     if moved:
         print('joints:', len(use), 'bridges laid to what goes on at their ends; moved by', round(float(np.median(moved)), 3), 'm at most in the middle one, a tenth over', round(float(np.percentile(moved, 90)), 2), ', at most', round(max(moved), 2))

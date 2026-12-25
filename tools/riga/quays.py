@@ -25,7 +25,7 @@ import osm  # noqa: E402
 Q = C.hel('quays')
 Q.AHEAD = 1.6                                                       # (the 2 m ground falls to the river's bed over that much on the far side of the map's water line: mounds stood before the walls)
 Q.OLD, Q.NEW = [(-190, -560, 900, 1130)], []                        # (the granite embankment, 11. novembra krastmala and Eksporta iela)
-LAND = [(77.1, 213.4), (269.8, 529.8), (404.7, 677.8)]              # the embankment's three flights of steps down to the water (river.py): their middle at the edge
+LAND = [(77.1, 213.4), (269.8, 529.8), (404.7, 677.8), (854.4, 72.7), (845.2, 65.0), (835.9, 57.4)]              # the embankment's three flights of steps down to the water (river.py): their middle at the edge
 EDGE = 0.34                                                         # how far the canal's stones stand over the water (m)
 
 

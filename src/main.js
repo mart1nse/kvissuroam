@@ -4799,7 +4799,9 @@ function place(pose, keep = false) {
   const moved = Math.hypot(car.x - pose.x, car.z - pose.z);
   placedAt = performance.now();
   drawnSincePlaced = 0;
-  if (moved > 400) jobs.finishPlaces();            // (while the squares under them are still there)
+  // (while the squares under them are still there; let into the picture by the warmer, or a new shader of theirs is made in the drawing that first
+  // shows it, out on the road: Hanasaari's fence after a jump, 25 Dec 2026)
+  if (moved > 400) warmer.scope(() => jobs.finishPlaces());
   audruFar?.at(pose);                               // (put back at Audru: the circuit is on its way at once, under GETTING READY)
   if (moved > 30) stats.mark(moved > 400 ? 'put across the map' : 'put somewhere near');       // (for a freeze that comes right after: src/stats.js)
   if (!keep) fixBonnet(car);

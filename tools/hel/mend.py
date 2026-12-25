@@ -23,6 +23,7 @@ import gzip
 import json
 import math
 import os
+import re
 import struct
 import sys
 
@@ -1618,7 +1619,8 @@ def _posts(k):
 
 def stems():
     """No tree on the tarmac of a street (the laser's trees of 2008 where a street was laid since, the register's a metre off its kerb), and no post
-    that nobody sees: what a tree felled since the bake (slabs.py, here) left in the squares' own distances is taken out. A second run changes nothing."""
+    that nobody sees: what a tree felled since the bake (slabs.py, here) left in the squares' own distances is taken out. A second run changes nothing.
+    `mend.py stems 2_14 3_13` does the squares it is given, the circuits' too."""
     global CARS
     from multiprocessing import get_context
     os.environ['CITY'] = 'helsinki'
@@ -1626,7 +1628,8 @@ def stems():
     v = json.load(open(f'{OUT}/vectors.json'))
     L = [shapely.LineString([p[:2] for p in r['pts']]) for r in v['roads'] if len(r['pts']) > 1 and r.get('e') != -1 and r['type'] != 'Muu tee' and r.get('w', 4) >= 3]
     CARS = shapely.STRtree(L), L, C.drivable()
-    sq = [k for k in C.squares() if k not in OTHERS and os.path.exists(f'{OUT}/sec/{k[0]}_{k[1]}.kvs')]
+    own = [tuple(map(int, a.split('_'))) for a in sys.argv[1:] if re.fullmatch(r'-?\d+_-?\d+', a)]      # (named squares alone: a circuit's thread its own)
+    sq = own or [k for k in C.squares() if k not in OTHERS and os.path.exists(f'{OUT}/sec/{k[0]}_{k[1]}.kvs')]
     n = post = 0
     with get_context('fork').Pool(3) as pool:
         for k, out in zip(sq, pool.map(_stems, sq, 8)):

@@ -35,7 +35,10 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
    `check` after it only prints. `heights.npz` is `h` (metres, north up), `x0`, `z0`, `step` 1: the WCS layer `avoindata__Korkeusmalli_2021_1m`
    of kartta.hel.fi, read at the game's own metres. Scratch only.
    It also runs `foot.py`: ground beside the course that no height model has. `FEET`, the walk under Itäväylä's bridge, level up to the yellow wall (the 2021 model has a building pit
-   there); `CONES`, the bank of field stones under a bridge's end, an even cone where the model read the deck and the pit in turn and stood up in teeth. Run alone it changes nothing the second time.
+   there); `CONES`, the bank of field stones under a bridge's end, an even cone where the model read the deck and the pit in turn and stood up in teeth. `ROADS` and `DECKS` (25 Dec 2026, from the audit of the city's bridges): Junatie level onto its
+   bridge, no fill through Itäväylä's west end. `SPANS`, the footbridge over the course at station 645 with its own points and heights, 3.1 m and more over the cars: the city's round of
+   footbridges had it 1.2 m over the course's left edge, as it knows today's street alone (`mend` on a bridge keeps that tool off it). Run alone it changes nothing the second time; run
+   it, then `heights.py` and `thunder-test only=road`, after any round over the city's bridges.
 6. `patches.py` writes `src/world/hel/thunder-patches.json`: what the ground beside the course is of (tarmac, gravel, grass, setts, pavers, pale slabs), as rings read off the city's
    5 cm air photo of 2026 along the whole lap, a list a kind there, less the course and its walls. `src/world/hel/thunderground.js` lays them into the game's road picture and
    surface grid as the page starts, so they need no bake and the wheels feel them. Why: the city's register of surfaces says nothing for most ground beside this lap (depots, building sites,

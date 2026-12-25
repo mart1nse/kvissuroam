@@ -54,13 +54,20 @@
 //            go as the car came near. Before the fix (PR #372) the game was busy for over 0.1 s 12 times
 //            on this drive, the longest 379 ms; after it, not once (longest about 70 ms).
 //   an ordinary office laptop through the centre (the same drive, `laptop` in tools/freeze-profile.cjs): four cores and the
-//            small graphics chip inside them (Intel UHD 620, as in a ThinkPad T480 or a Dell Latitude 7490), the processor 2.5
-//            times slower, 30 frames a second, GRAPHICS MEDIUM, every frame made ready piece by piece as in play and only the
-//            card's own drawing left out. Judged: how often the page was busy for over 33 ms without a break (at 30 frames a
+//            small graphics chip inside them (Intel UHD 620, as in a ThinkPad T480 or a Dell Latitude 7490), the processor
+//            slowed to one laptop's pace, 30 frames a second, GRAPHICS MEDIUM, every frame made ready piece by piece as in play and
+//            only the card's own drawing left out. Judged: how often the page was busy for over 33 ms without a break (at 30 frames a
 //            second a picture that comes late) and for over 50, the longest, the game's own time a frame, the gaps over 0.1 s.
 //            Why: Martin, 24 Dec 2026: "A lot of people have regular work laptops. they might be older t440s lenovo even up to
 //            newer dells and HP's ... smooth playing is nr 1 priority". The other drives leave out the preparing of a frame,
 //            which is three quarters of what such a laptop's processor does, so nothing here saw what one more piece costs it.
+//            One laptop's pace, whatever the machine under the check does (25 Dec 2026): 2.5 times slower than a machine that is itself
+//            up to twice as slow from one hour to the next had the same game over 33 ms 128 and 1,696 times within an hour. A fixed piece
+//            of work in a browser of its own says how much slower the page has to be made (tools/pace.cjs, where the pace is written
+//            down). With any figure over its limit it is driven once more at the end of the check, and a figure is over when it is over
+//            both times (a neighbour's burst does not come twice, a slower game does: tools/pace-test.cjs). A drive in which the machine
+//            was too slow for that laptop even with nothing slowed can never say over by itself; if both were, the figures are
+//            shown, not judged, and the printout, the last-run note and the figures' names say so.
 //   a lap of the race track (the same test drive, as a desktop, along the track's own line): the short
 //            hitches. Judged: the stretches in which the page was busy for over 25 and over 33 ms, the longest,
 //            the frames whose game code took over 33 ms, the megapixels of house fronts painted on the way,
@@ -232,6 +239,7 @@ const { fastCode } = require('./fast-code.cjs');
 const { jumpMemory } = require('./phone-jump-memory.cjs');
 const { flightMemory } = require('./phone-flight-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
+const laptop = require('./pace.cjs');
 // The tracks driven for short hitches besides Toomemägi's lap, the Raadi stage and Pirita-Kose: [name in the JSON, route of
 // tools/freeze-profile.cjs, the page's address, metres a frame, name in the printout, 'phone' where only a phone drives it] (10 Dec 2026)
 const TRACK_DRIVES = [
@@ -274,7 +282,7 @@ if (!FORCE) {
     const ago = Date.now() - Date.parse(last.when);
     if (ago >= 0 && ago < EVERY_MS) {
       if (opt('--json') && last.full) fs.writeFileSync(opt('--json'), JSON.stringify(last.full, null, 1));
-      console.log(`perf check skipped: last run ${Math.round(ago / 60000)} min ago at commit ${last.commit}, ${last.over?.length ? 'OVER: ' + last.over.join(', ') : 'all within budget'}${last.total ? ` (phone total at DRIVE ${last.total} MB)` : ''}${last.busy ? '; THE MACHINE WAS BUSY WITH OTHER WORK during that run, so its timing figures read high: run again alone with --force' : ''}. Runs again after 2 h; --force runs it now.`);
+      console.log(`perf check skipped: last run ${Math.round(ago / 60000)} min ago at commit ${last.commit}, ${last.over?.length ? 'OVER: ' + last.over.join(', ') : 'all within budget'}${last.total ? ` (phone total at DRIVE ${last.total} MB)` : ''}${last.full?.laptopTooSlow ? '; the office laptop\'s drive was not judged, the machine was too slow for it' : ''}${last.busy ? '; THE MACHINE WAS BUSY WITH OTHER WORK during that run, so its timing figures read high: run again alone with --force' : ''}. Runs again after 2 h; --force runs it now.`);
       process.exit(last.over?.length || lintOver ? 1 : 0);
     }
   } catch { /* never run, or unreadable: run */ }
@@ -729,7 +737,7 @@ async function waitForServer(url, ms) {
         const how = { port: PORT, route, touch, extra, step, laptop: who === 'laptop' };
         let r = await drive(how);
         if (summarise(r).busyFrom !== 'profile') r = await drive(how);
-        out.drive[who] = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, ...(r.run ? { run: r.run } : {}) };
+        out.drive[who] = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, ...(r.run ? { run: r.run } : {}), ...(r.pace ? { pace: r.pace } : {}) };
         out.driveReport[who] = report(r, 12).slice(3);
       } catch (e) { out.drive[who] = null; out.driveReport[who] = [`the ${who} drive failed: ${e.message}`]; }
     }
@@ -853,6 +861,22 @@ async function waitForServer(url, ms) {
       const r = await carChange({ port: PORT });
       out.carChange = { programsInDrawing: r.programsInDrawing, programsWhere: r.programsWhere, changeMPInDrawing: r.changeMPInDrawing, lateAfter: r.lateAfter, longestAfter: r.longestAfter, errors: r.errs.slice(0, 5) };
     } catch (e) { out.carChange = null; console.warn(`the car change at the velodrome failed: ${e.message}`); }
+    // ---- the office laptop once more, where a figure of its first drive is over or the machine was too slow for it (see the top)
+    const first = out.drive.laptop;
+    if (!laptop.counts(first) || laptop.overIn([first], budget.drive.laptop).length) {
+      try {
+        const go = () => drive({ port: PORT, route: 'centre', laptop: true });
+        let r = await go();
+        if (summarise(r).busyFrom !== 'profile') r = await go();
+        const next = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, pace: r.pace };
+        // (the one that counts is the drive shown everywhere, the other goes beside it; a first drive that broke off is a page error)
+        if (laptop.counts(first) || (first && !laptop.counts(next))) first.again = next;
+        else {
+          if (first) next.again = first; else next.errors.push(out.driveReport.laptop[0]);
+          out.drive.laptop = next; out.driveReport.laptop = report(r, 12).slice(3);
+        }
+      } catch (e) { console.warn(`the second laptop drive failed: ${e.message}`); }
+    }
   } finally {
     await browser?.close();
     vite.kill();
@@ -933,17 +957,21 @@ async function waitForServer(url, ms) {
   }
   {
     // an ordinary office laptop through the centre (see the top)
-    const D = out.drive.laptop, B = budget.drive.laptop;
+    // (the lower of two drives; where neither counts, the figures without a limit)
+    const D = out.drive.laptop, both = [D, D?.again].filter(Boolean), B = budget.drive.laptop, slow = !!D && !both.some(laptop.counts), why = slow ? ' (not judged: the machine was too slow for that laptop)' : '';
+    out.laptopTooSlow = slow;
+    const fig = (k) => (D ? Math.min(...both.map((x) => x[k])) : undefined), max = (k) => (slow ? null : B[laptop.FIGURES[k]]);
     checks.push(
-      ['laptop drive, an office laptop through the centre: times the game was busy for over 33 ms', D?.busy33, B.busyOver33ms],
-      ['laptop drive: times the game was busy for over 50 ms', D?.busy50, B.busyOver50ms],
-      ['laptop drive: longest the game was busy without a break (ms)', D?.busyLongest, B.busyLongestMs],
-      ['laptop drive: game code per frame, 95th percentile (ms)', D?.jsP95, B.jsP95Ms],
-      ['laptop drive: gaps between frames over 0.1 s', D?.pauses100, B.gapsOver100ms],
-      ['laptop drive: page errors', D ? D.errors.length : null, 0],
-      ['laptop drive: building work queued twice', D ? D.doubles : null, 0],
-      // shown, not judged: it goes by the test computer's own pace
+      ['laptop drive, an office laptop through the centre: times the game was busy for over 33 ms' + why, fig('busy33'), max('busy33')],
+      ['laptop drive: times the game was busy for over 50 ms' + why, fig('busy50'), max('busy50')],
+      ['laptop drive: longest the game was busy without a break (ms)' + why, fig('busyLongest'), max('busyLongest')],
+      ['laptop drive: game code per frame, 95th percentile (ms)' + why, fig('jsP95'), max('jsP95')],
+      ['laptop drive: gaps between frames over 0.1 s' + why, fig('pauses100'), max('pauses100')],
+      ['laptop drive: page errors', D ? both.reduce((a, x) => a + x.errors.length, 0) : null, 0],
+      ['laptop drive: building work queued twice', D ? Math.max(...both.map((x) => x.doubles)) : null, 0],
       ['laptop drive: game code in the middle one of the frames (ms), not judged', D?.jsMedian, null],
+      // (1 is a machine only as fast as that laptop: the figure goes down as the machine slows)
+      ['laptop drive: how many times slower the machine was made to stand for that laptop, not judged', D?.pace?.rate, null],
     );
   }
   {
@@ -1177,7 +1205,7 @@ async function waitForServer(url, ms) {
   if (out.code) console.log(out.code.lines.join('\n'));
   for (const who of ['desktop', 'phone', 'laptop', 'lap', 'stage', 'pirita', 'piritaPhone', ...TRACK_DRIVES.flatMap((T) => byDevice(T).map(([k]) => k))]) {
     const D = out.drive[who];
-    if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);
+    if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), ...(D.pace ? { pace: D.pace } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);
     if (D?.errors.length) console.log(`${who} drive errors: ${D.errors.join(' | ')}`);
     // what ran in the busy stretches, when a drive figure is over (or the drive failed)
     const track = TRACK_DRIVES.find(([w]) => who === w || who === w + 'Phone'), phone = who.endsWith('Phone');
@@ -1186,6 +1214,11 @@ async function waitForServer(url, ms) {
   }
   if (out.machine) console.log(`the machine ${JSON.stringify(out.machine)}`);
   if (out.machine?.busy) console.log(`THE MACHINE WAS BUSY WITH OTHER WORK DURING THIS RUN: ${out.machine.othersAvg} of its ${out.machine.cores} processor cores on average, over one core for ${out.machine.busySecs} s. The timing figures (the drives, the online parts) and the phone's memory through the centre read higher than they are. Run the check again alone (--force) before blaming a commit.`);
+  if (out.drive.laptop?.again) {
+    const A = out.drive.laptop.again;
+    console.log(`the laptop's other drive (a figure is over when it is over both times) ${JSON.stringify({ ...Object.fromEntries(Object.keys(laptop.FIGURES).map((k) => [k, A[k]])), busyFrom: A.busyFrom, pace: A.pace, errors: A.errors })}`);
+  }
+  if (out.laptopTooSlow) console.log('THE MACHINE WAS TOO SLOW TO STAND FOR AN OFFICE LAPTOP: the laptop drive\'s figures are shown and not judged. Drive it again at another hour (node tools/freeze-profile.cjs route=centre laptop).');
   if (out.crowd) console.log(`60 players online ${JSON.stringify(out.crowd)}`);
   if (out.crowdRace) console.log(`a race of 30 ${JSON.stringify(out.crowdRace)}`);
   if (out.newCars) console.log(`new kinds of car in a crowd ${JSON.stringify(out.newCars)}`);

@@ -27,3 +27,7 @@ export const KINDS = {
 // get nice shadows as it lets more sun gom through"): the same leaves and bark on limbs that are bare to where the light is.
 const open = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.6, ...o });
 Object.assign(KINDS, { 11: open(0, 'lime-open'), 12: open(1, 'birch-open'), 13: open(2, 'oak-open'), 14: open(7, 'maple-open') });
+// And pines and spruces with more leaves close before their stems, the most of them high up (Martin, 25 Dec 2026: "occasionally from more far away however you might
+// see the tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk").
+const full = (id, file) => ({ ...KINDS[id], file, leaves: id });
+Object.assign(KINDS, { 15: full(5, 'pine-full'), 16: full(4, 'spruce-full') });

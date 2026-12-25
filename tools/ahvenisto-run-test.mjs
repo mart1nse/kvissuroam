@@ -54,6 +54,19 @@ if (ONLY.includes('rules')) {
   ok('and one that cuts across the loop', !cut.finished, cut.why);
   const hurt = judge(GOOD.map((q, i) => (i >= 60 && i < 75 ? [q[0], q[1], straight[i][2]] : q)));
   ok('a slide lost and found again goes on, for less', hurt.finished && hurt.points < a.points && hurt.judges < a.judges, `${hurt.points}, judges ${hurt.judges / 10}`);
+  // what is at stake (25 Dec 2026, "more like the most popular drift games"): sample by sample, what was made safe and what was lost
+  const { driftJudge, HIT } = await import('../src/race/ahvdriftrun.js');
+  const watch = (d) => { const j = driftJudge(), o = { banked: [], spun: [], loss: [], most: 0 }; for (const [x, z, w] of d) { j.step(x / 100, z / 100, w / 1000, dimsOf(CARS[FIX.car]), holdOf(CARS[FIX.car])); if (j.banked) o.banked.push(j.banked); if (j.spun) o.spun.push(j.spun); if (j.loss) o.loss.push(j.loss); if (j.on) o.most = Math.max(o.most, j.chain); } return { ...o, end: j.points, chain: j.chain, fin: j.finished }; };
+  const w0 = watch(GOOD), sum = (l) => l.reduce((p, q) => p + q, 0);
+  ok('a clean run loses nothing and all of it is safe at the finish', w0.fin && !w0.spun.length && w0.chain === 0 && Math.abs(sum(w0.banked) - w0.end) <= w0.banked.length, `at stake ${w0.most} at the most, banked ${w0.banked.join(' + ')}`);
+  // (straight for longer than a combo lives: what was at stake is banked, and nothing is lost by a hit after it)
+  const long = watch(GOOD.map((q, i) => (i >= 150 && i < 176 ? [q[0], q[1], straight[i][2]] : q)));
+  ok('going straight for the seconds a combo lives banks it', long.fin && long.banked.length > w0.banked.length && !long.spun.length && long.banked[0] > 200, `banked ${long.banked.join(' + ')}`);
+  // (a hit: the car stopped short by a wall for two tenths, its way after it moved back by as much)
+  const jolt = (at, v) => { const [p, n] = [GOOD[at], GOOD[at + 1]], l = Math.hypot(n[0] - p[0], n[1] - p[1]), ux = -(n[1] - p[1]) / l, uz = (n[0] - p[0]) / l; return GOOD.map((q, i) => { const m = i <= at ? 0 : i <= at + 8 ? (i - at) * v * 10 : (at + 16 - Math.min(i, at + 16)) * v * 10; return [q[0] + ux * m, q[1] + uz * m, q[2]]; }); };
+  const hard = watch(jolt(150, HIT + 2.6)), soft = watch(jolt(150, 0.8));
+  ok('a hard hit loses what is at stake, and the run goes on', hard.loss.includes('HARD HIT') && hard.spun[0] > 1000 && hard.end < w0.end, `lost ${hard.spun.join(' + ')}, ${hard.end} at the end`);
+  ok('a brush loses nothing', soft.fin && !soft.loss.includes('HARD HIT') && !soft.spun.length, `${soft.end}`);
 }
 
 const corners = (b, more = 0) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), hx = b.hx + more, hz = b.hz + more, o = []; for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) { o.push([b.x + c * hx * i + s * hz * j, b.z - s * hx * i + c * hz * j]); o.push([b.x + c * hx * j + s * hz * i, b.z - s * hx * j + c * hz * i]); } return o; };

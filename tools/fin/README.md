@@ -427,6 +427,12 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   (`worker/driftruns.js`) both read. POINTS are the board's: metres sideways by angle and speed, zones and quick changes of side, times a
   combo that lives through a change of side. JUDGES out of 100 beside it: line 60, angle 20, style 20, as the real qualifying is judged. A change of
   a figure there raises `RUN_V`, and the server counts its kept runs again.
+- The points are at stake while the combo lives (the same night; Martin: "get it more like the most popular drift games, socring and limitds and
+  run over wise"; Forza Horizon's skill chains, Need for Speed Underground): straight for the seconds a combo lives, or over the finish, and they
+  are BANKED. All four wheels off the road or a hard hit lose what is not (`lose`), and the run goes on; two wheels off cost a step of the combo, a
+  brush of a wall nothing. A spin, a stop or the car's middle 4 m off the road is run over, as before. A hard hit is read off the drive like all
+  the rest, so the server needs to be told of none: the car's velocity changed by over 4.6 m/s within two tenths (`HIT`; some 7 m/s into a wall. Tyres
+  and a brush reach 3.4, the hardest of 211 simulated runs' own driving 4.5). A run without a mistake is worth what it was.
 - A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing. The timed lap hears nothing of it
   (`src/race/ahvdriftlap.js`): on a lap the box does not show, the lap's walls are hard, and a lap ends as it did, by turning off round the
   loop; only somebody who pressed DRIFT has his lap ended as the slide begins. Its box is under `#lap`, `.lrun`.

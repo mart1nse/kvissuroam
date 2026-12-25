@@ -13,7 +13,7 @@
 // ends there without a word; one who only came by on a lap keeps it, and its walls, until he turns off round the loop.
 //
 // The box is the drift pill of KART and Vantaa's kart track (src/race/drifthud.js: the points, the combo and its line, the angle, the
-// slide's own points at the bottom, the light under the car, the marks that fly up, the soft sounds) with the nine zones under it, each
+// points at stake at the bottom, the light under the car, the marks that fly up, the soft sounds) with the nine zones under it, each
 // filling as it was filled, and the judges' score beside them in small. The nine zones' own ground is lit while a run is on: cyan
 // to come, the next one breathing, then by how much of it was filled.
 import * as THREE from 'three';
@@ -23,7 +23,7 @@ import { setText } from '../settext.js';
 import { dimsOf } from './raplalimits.js';
 import { holdOf } from './driftscore.js';
 import { createDriftHud, driftBest, driftTyres, fmtDrift, DRIFT_ROW, DRIFT_BEST } from './drifthud.js';
-import { driftJudge, onCourse, wayAt, fmtRun, ZONES, GATE, PERFECT, RUN_COMBO } from './ahvdriftrun.js';
+import { driftJudge, onCourse, wayAt, fmtRun, ZONES, GATE, PERFECT, RUN_COMBO, RUN_V } from './ahvdriftrun.js';
 import DRIFT from '../world/hml/ahvenisto-drift.json';
 
 const KEY = 'kvissuroam.driftRuns.hameenlinna', KEPT = 60;
@@ -76,7 +76,8 @@ function zoneLights(scene, world) {
 const TO_COME = [20, 92, 110], FILLS = [[70, 26, 92], [40, 150, 170], [235, 60, 190]];      // (added light: a zone missed, half filled, PERFECT)
 const lit = (v) => (v >= PERFECT ? FILLS[2] : [0, 1, 2].map((j) => Math.round(FILLS[0][j] + (FILLS[1][j] - FILLS[0][j]) * Math.min(1, v / 0.7))));
 
-const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l : []; } catch { return []; } };
+// (his runs by the rules of now: points of others do not compare)
+const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter((r) => r.v === RUN_V) : []; } catch { return []; } };
 
 // race: the timed lap (src/race/race.js); rec: a recorder of the runs' own (replay.js); racing(): in an online race;
 // onMark(e, ms): 's' a slide has begun, ms after the gate, 'f' the finish, 'x' given up; onRun(run, trace, best): a run came to its finish
@@ -89,6 +90,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   const cells = [...box.querySelectorAll('.zs i')], fills = cells.map((c) => c.firstChild), elJ = box.querySelector('.jd b'), elP = box.querySelector('.pt'), elN = box.querySelector('.rn');
   const best = driftBest(box.querySelector('.ldr')), lights = zoneLights(scene, world);
   let shown = false, armed = false, prev = null, prevT = 0, clock = 0, carT = null, until = 0, farT = 0, slidT = 0, told = false, dims = null, hold = 2, carWas = null, nextWas = -2, judged = -1, judgedAt = 0, note = null, top = null, me = '';
+  let lostN = 0, bankedN = 0, loss = '';          // (since the last frame: points lost, made safe, and what went wrong)
   let ended = 0, stood = 0;                       // (ended: the last run's points while they stand; stood: 1 finished, 2 over)
   const tyT = { road: 0, gravel: 0 }, inpT = {};
   const at = { s: 0, off: 0, i: 0 };
@@ -96,13 +98,16 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   const score = {
     step() {}, reset() {},
     get points() { return J.points; }, get live() { return J.on && J.live; }, get combo() { return J.on || stood ? J.combo : 1; }, get angle() { return J.on ? J.angle : 0; },
-    get lost() { return J.on && J.dropped; }, get spun() { return 0; }, get chain() { return J.on ? J.chain : 0; }, get grace() { return J.on ? J.grace : 1; }, get bestCombo() { return J.bestCombo; },
+    get lost() { return J.on && J.dropped; }, get spun() { return J.on ? J.spun : 0; }, get chain() { return J.on ? J.chain : 0; }, get grace() { return J.on ? J.grace : 1; }, get bestCombo() { return J.bestCombo; },
   };
-  const hud = createDriftHud({ scene, panel, rec: { get on() { return shown; }, tap() {} }, screenAt, sound, score, comboMax: RUN_COMBO });
+  const hud = createDriftHud({ scene, panel, rec: { get on() { return shown; }, tap() {} }, screenAt, sound, score, comboMax: RUN_COMBO, word: 'AT STAKE', gone: 'LOST' });
   const events = [];
   rec.tap((buf, i) => {
     if (!J.waiting && !J.on) return;
     J.step(buf[i] / 100, buf[i + 1] / 100, buf[i + 3] / 1000, dims, hold);
+    if (J.spun > lostN) lostN = J.spun;
+    if (J.banked) bankedN = J.banked;
+    if (J.loss) loss = J.loss;
     if (J.zone >= 0) events.push(J.zone, J.gaveOf === 'zone' ? J.gave : 0); else if (J.gaveOf === 'switch') events.push(-1, J.gave);
   });
   const say = (t, cls = '') => { const k = t + cls; if (k === note) return; note = k; elN.textContent = t; elN.className = `rn ${cls}`; };
@@ -116,7 +121,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
     told = false; ended = pts; stood = 1; until = clock + STAY;
     if (trace) onMark('f', trace.ms);
     armed = true;                                  // (he is drifting: the next time round is a run at once, until he drives away)
-    const run = { pts, judges: jud, ms: trace?.ms || Math.round(J.time * 1000), car: carId, carShort, at: new Date().toISOString(), ty: driftTyres(tyT, car.tyres), zones: [...J.zones].map((v) => Math.round(v * 100)), inp: Object.entries(inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || 'kb' };
+    const run = { v: RUN_V, pts, judges: jud, ms: trace?.ms || Math.round(J.time * 1000), car: carId, carShort, at: new Date().toISOString(), ty: driftTyres(tyT, car.tyres), zones: [...J.zones].map((v) => Math.round(v * 100)), inp: Object.entries(inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || 'kb' };
     runs.push(run); if (runs.length > KEPT) { runs.sort((a, b) => b.pts - a.pts); runs.length = KEPT - 10; }
     try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch { /* private mode */ }
     setText(elJ, fmtRun(jud));
@@ -174,7 +179,9 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
           if (shown) { hud.fly(v >= PERFECT ? `PERFECT +${fmtDrift(g)}` : g ? `ZONE ${ZONES[k].n} · ${Math.round(v * 100)}% +${fmtDrift(g)}` : `ZONE ${ZONES[k].n} MISSED`, car); if (v > 0.3) sound?.('step', v >= PERFECT ? 5 : 2); }
         }
         events.length = 0;
-        if (J.loss && shown) say(J.loss, 'bad');
+        if (loss && shown) say(lostN ? `${loss} · −${fmtDrift(lostN)}` : loss, 'bad');
+        else if (bankedN >= 200 && shown && J.on) say(`BANKED ${fmtDrift(bankedN)}`, 'good');
+        lostN = bankedN = 0; loss = '';
         if (J.finished) finish(car, carId, carShort);
         else if (J.over) {
           const why = J.why, seen = shown && told;

@@ -8,9 +8,13 @@
 // POINTS, the score of the board (Martin, the same day, told that the real event is judged out of 100: "Perhaps still keep the
 // scoring of points w multipliers etc and keep top score with this approach. And add on the side the judges score as additional
 // info"). As the games have it and as KART's here (driftscore.js): every metre driven sideways the right way, by its angle and
-// its speed, times the combo. The combo starts at 1, grows while the slide goes on and with every zone filled, lives through a
-// change of side, and goes when the car straightens for longer, or leaves the road. A clipping zone is worth its own points by
-// how much of it was filled, half again from PERFECT on, times the combo; so is a quick change of side.
+// its speed, times the combo. The combo starts at 1, grows while the slide goes on and with every zone filled, and lives through a
+// change of side. A clipping zone is worth its own points by how much of it was filled, half again from PERFECT on, times the
+// combo; so is a quick change of side.
+// They are at stake while the combo lives (Martin, the same night: "get it more like the most popular drift games, socring and limitds and
+// run over wise"; as Forza Horizon's skill chains and Need for Speed's drifts have it): a car that goes straight for the seconds a combo lives
+// banks them, and so does the finish. A hard hit (HIT) or all four wheels off the road loses what is not banked, and the run goes on;
+// two wheels off cost a step of the combo, and a brush of a wall nothing.
 //
 // JUDGES, out of 100, beside it: as the real thing is judged there (Drift Masters 2026: the round's qualifying briefing and the
 // judging rules; Formula Drift 2026 fills its zones by telemetry the same way).
@@ -21,10 +25,11 @@
 //   ANGLE 20  the slide's angle over every metre between the zones, all of it from FULL degrees, the two changes of side left out.
 //   STYLE 20  the start of the slide 5 (sideways by the cone, then quickly to an angle), the flow 10 (each change of side by how
 //             quick it is, 3 and 3, and 4 for a slide held steady), the speed 5.
-//   Off it    1 each time the slide goes away where there should be one, 1 each time two wheels leave the road and 1 more for all four.
+//   Off it    1 each time the slide goes away where there should be one, 1 each time two wheels leave the road and 1 more for all four, 2 for
+//             a hard hit.
 //
 // A spin, a stop or the car GONE m off the road ends the run: only one driven to its finish is for the board. (The real rules give
-// nothing for three wheels off or for the slide lost once; here such a run goes on and is only worth less.)
+// nothing for three wheels off or for the slide lost once; here such a run goes on.)
 //
 // A run begins by itself: a car that is sideways the right way at the cone by the first bend (the painted lines there are the
 // event's own) is on one, and one that only comes through on a timed lap never hears of it. The lap knows nothing of a run,
@@ -34,7 +39,7 @@ export { RUN_TOP, RUN_LEAST, fmtRun } from './driftruns.js';
 import { DIMS } from './raplalimits.js';
 import { DRIFT_MIN, DRIFT_FULL, DRIFT_K, COMBO_RATE, GRACE_RWD } from './driftscore.js';
 
-export const RUN_V = 1;                                   // the rules' number: the server counts its kept runs again when it changes
+export const RUN_V = 2;                                   // the rules' number: the server counts its kept runs again when it changes
 export const MAX_S = 60;                                  // s: longer than this is no run
 const RAD = Math.PI / 180, STEP = 0.1;
 
@@ -101,6 +106,8 @@ const PACE = [48, 88];                                    // km/h, the mean from
 const CHANGE = [2.4, 0.9];                                // s from one slide to the other: none, all
 const CALM = [62, 24];                                    // degrees a second the angle wanders: none, all
 export const LOST = 1;                                    // points off for each STRAIGHT and OFF
+export const HIT = 4.6;                                   // m/s the car's speed is changed by in two tenths: a hard hit, some 7 m/s into a wall (tyres and a brush of a soft wall: 3.4)
+const HIT_AGAIN = 1;                                      // s before another counts
 
 // ---- the points
 export const RUN_COMBO = 6;                               // the combo's top
@@ -113,11 +120,11 @@ export const ZONE_OUT = 1000, ZONE_IN = 600, SWITCH = 500;// points at combo 1
 export function driftJudge() {
   const fill = ZONES.map((z) => new Float64Array(z.bins)), got = new Float64Array(ZONES.length), done = new Uint8Array(ZONES.length);
   const here = { s: 0, off: 0, i: 0 }, w = { s: 0, off: 0, i: 0 };
-  let has, px, pz, pyaw, hint, t, far, beta, pbeta, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra;
+  let has, px, pz, pyaw, hint, t, far, beta, pbeta, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways;
   const reset = () => {
     has = false; px = pz = pyaw = 0; hint = -1; t = 0; far = 0; beta = pbeta = 0; side = 0; live = false; began = -1; beganT = 0; quick = -1; twice = false; state = 0; why = '';
     ang = wob = wobN = lossN = offN = line = vSum = vN = 0; straight = 0; offOn = 0; offT = 0; spinT = slowT = 0; change = [-1, -1]; sinceSide = 0; lastZone = -1; lastLoss = ''; angNow = 0; best = 0;
-    sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0;
+    sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0; spun = banked = 0; hitN = 0; hitT = 9; vx = vz = wx1 = wz1 = 0; ways = 0;
     for (const f of fill) f.fill(0);
     got.fill(0); done.fill(0);
   };
@@ -135,7 +142,10 @@ export function driftJudge() {
   };
   // points that come at once (a zone, a change of side), times the combo
   function give(p, of) { const g = Math.round(p * combo / 10) * 10; sum += g; chain += g; gave += g; gaveOf = of; }
-  const drop = (to) => { if (combo > to) { dropped = true; combo = Math.max(1, to); slideT = 0; extra = combo - 1; if (combo <= 1) chain = 0; } };
+  const drop = (to) => { if (combo > to) { dropped = true; combo = Math.max(1, to); slideT = 0; extra = combo - 1; } };
+  // what is at stake: safe from here on, or gone
+  const bank = () => { banked = chain; chain = 0; drop(1); };
+  const lose = () => { spun = chain; sum -= chain; chain = 0; drop(1); };
   // the car between two samples: which zones its wheels came through
   function sweep(x, z, yaw, dims) {
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [f, r, h] = dims;
@@ -167,13 +177,13 @@ export function driftJudge() {
     const flow = 3 * (change[0] < 0 ? 0 : ramp(change[0], ...CHANGE)) + 3 * (change[1] < 0 ? 0 : ramp(change[1], ...CHANGE));
     const share = Math.min(1, wobN * STEP / 8), calm = wobN ? 4 * share * ramp(wob / wobN, ...CALM) * Math.max(0, 1 - lossN / 3) : 0;
     const pace = vN ? 5 * Math.min(1, vN * STEP / 8) * ramp(vSum / vN * 3.6, ...PACE) : 0;
-    return { init, flow: flow + calm, pace, style: init + flow + calm + pace, angle: ANGLE_MAX * ang / METRES, line, off: LOST * (lossN + offN) };
+    return { init, flow: flow + calm, pace, style: init + flow + calm + pace, angle: ANGLE_MAX * ang / METRES, line, off: LOST * (lossN + offN + 2 * hitN) };
   }
   return {
     reset,
     step(x, z, yaw, dims = DIMS, hold = GRACE_RWD) {
       if (state > 1) return;
-      lastZone = -1; lastLoss = ''; gave = 0; gaveOf = ''; dropped = false;
+      lastZone = -1; lastLoss = ''; gave = 0; gaveOf = ''; dropped = false; spun = banked = 0;
       if (!has) { place(x, z, 0, NE, here); has = true; px = x; pz = z; pyaw = yaw; far = here.s; hint = here.i; return; }
       t += STEP;
       const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz), v = d / STEP;
@@ -185,6 +195,9 @@ export function driftJudge() {
       const s0 = here.s, n = Math.max(1, Math.ceil(d / 0.25));
       for (let j = 1; j <= n; j++) { const f = j / n; place(px + dx * f, pz + dz * f, hint - 6, hint + 8, here); hint = here.i; sweep(px + dx * f, pz + dz * f, pyaw + turn * f, dims); }
       px = x; pz = z; pyaw = yaw;
+      // (how the car goes against two tenths ago)
+      const ax = dx / STEP, az = dz / STEP, jolt = ways > 1 ? Math.hypot(ax - wx1, az - wz1) : 0;
+      wx1 = vx; wz1 = vz; vx = ax; vz = az; ways++; hitT += STEP;
       const s = here.s, on = Math.max(0, s - Math.max(far, s0)), way = Math.sign(beta), deg = Math.abs(beta);
       if (deg > best && deg < SPIN) best = deg;
       live = deg >= SIDE;
@@ -218,8 +231,9 @@ export function driftJudge() {
         if (m < 9 && Math.abs(here.off) > m + GONE) { over('OFF THE COURSE'); return; }
         // (two wheels off cost once, all four once more)
         const deep = off === 4 ? 2 : off >= 2 ? 1 : 0;
-        if (deep > offOn) { offN += deep - offOn; offOn = deep; drop(deep > 1 ? 1 : combo - 1); lastLoss = deep > 1 ? 'OFF THE ROAD' : 'WHEELS OFF'; }
+        if (deep > offOn) { offN += deep - offOn; offOn = deep; if (deep > 1) lose(); else drop(combo - 1); lastLoss = deep > 1 ? 'OFF THE ROAD' : 'WHEELS OFF'; }
         if (deep) offT = 0; else if (offOn && (offT += STEP) > 0.6) offOn = 0;
+        if (jolt > HIT && hitT > HIT_AGAIN) { hitT = 0; hitN++; lose(); lastLoss = 'HARD HIT'; }
       }
       // ---- the slide: its angle, how steady, its speed, where it went away
       const leg = legAt(s);
@@ -242,7 +256,7 @@ export function driftJudge() {
           combo = Math.min(RUN_COMBO, 1 + slideT * COMBO_RATE + extra);
           const add = on * ramp(deg, DRIFT_MIN, DRIFT_FULL) * Math.max(V_LO, Math.min(V_HI, v / V_REF)) * DRIFT_K * combo;
           sum += add; chain += add;
-        } else if ((gap += STEP) > hold + 1e-9) drop(1);
+        } else if ((gap += STEP) > hold + 1e-9) bank();
         if (combo > topCombo) topCombo = combo;
       }
       // a change of side: from the last of one slide to the first of the other
@@ -256,11 +270,13 @@ export function driftJudge() {
       }
       if (s > far) far = s;
       for (let k = 0; k < ZONES.length; k++) if (!done[k] && s > ZONES[k].s1 + 4) close(k);
-      if (s >= END - 0.05) { for (let k = 0; k < ZONES.length; k++) close(k); state = 2; }
+      if (s >= END - 0.05) { for (let k = 0; k < ZONES.length; k++) close(k); bank(); state = 2; }
     },
     // ---- the points
     get points() { return Math.floor(sum); },
-    get chain() { return Math.floor(chain); },             // since the combo last began
+    get chain() { return Math.floor(chain); },             // of them at stake: since the combo last began
+    get spun() { return Math.floor(spun); },               // lost with the last sample
+    get banked() { return Math.floor(banked); },           // made safe with it
     get combo() { return combo; }, get bestCombo() { return topCombo; },
     get grace() { return gap > 0 && combo > 1 ? Math.max(0, 1 - gap / GRACE_RWD) : 1; },
     get gave() { return gave; }, get gaveOf() { return gaveOf; },     // points the last sample gave at once, and for what: 'zone', 'switch'
@@ -281,7 +297,7 @@ export function driftJudge() {
     marks: judge,
     // the judges' score in tenths of a point (0 to 1000)
     get judges() { const m = judge(); return Math.max(0, Math.min(1000, Math.round((m.line + m.angle + m.style - m.off) * 10))); },
-    get counts() { return { loss: lossN, off: offN, change: [...change], quick, wob: wobN ? wob / wobN : 0, pace: vN ? vSum / vN * 3.6 : 0 }; },
+    get counts() { return { loss: lossN, off: offN, hits: hitN, change: [...change], quick, wob: wobN ? wob / wobN : 0, pace: vN ? vSum / vN * 3.6 : 0 }; },
   };
 }
 
@@ -297,8 +313,8 @@ export function runTrail(frames, dims = DIMS, hold = GRACE_RWD) {
   const J = driftJudge(), n = frames.length, pts = new Int32Array(n), chain = new Int32Array(n), combo = new Uint8Array(n), judges = new Int16Array(n), live = new Uint8Array(n), zones = new Uint8Array(n * ZONES.length).fill(255), spun = new Int32Array(n);
   for (let i = 0; i < n; i++) {
     const q = frames[i]; J.step(q[0], q[1], q[3], dims, hold);
-    pts[i] = J.points; chain[i] = J.chain; combo[i] = Math.round(J.combo * 10); judges[i] = J.judges; live[i] = J.live ? 1 : 0;
+    pts[i] = J.points; chain[i] = J.chain; combo[i] = Math.round(J.combo * 10); judges[i] = J.judges; live[i] = J.live ? 1 : 0; spun[i] = J.spun;
     for (let k = 0; k < ZONES.length; k++) if (J.closed[k]) zones[i * ZONES.length + k] = Math.round(J.zones[k] * 100);
   }
-  return { n, pts, chain, combo, judges, live, zones, spun, step: STEP };
+  return { n, pts, chain, combo, judges, live, zones, spun, gone: 'LOST', step: STEP };
 }

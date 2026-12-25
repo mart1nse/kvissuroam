@@ -16,6 +16,8 @@
 //
 // This module is imported first in main.js, so it sees every canvas the game paints.
 // ?glreload=0 turns the reload off (the old black picture, for comparison).
+import { lostAt } from './lighter.js';
+
 const RESUME = 'kvissuroam.resume';
 const TRIES = 'kvissuroam.glReloads';
 const GONE = 'kvissuroam.glGone', AGAIN = 'kvissuroam.glAgain';
@@ -43,6 +45,7 @@ function note(kind) {
   lost = kind;
   away = document.visibilityState !== 'visible' || performance.now() - backAt < 3000;
   try { onLost(kind); } catch {}
+  if (kind === 'webgl' && !away) lostAt(performance.now() / 1000);
   later();
 }
 // once the page is on screen again (now, if it is): give the browser a moment to say all it lost
@@ -58,7 +61,11 @@ function reload() {
   // never round and round: at most three times in three minutes
   let tries = [];
   try { tries = JSON.parse(sessionStorage.getItem(TRIES) || '[]').filter((t) => Date.now() - t < 180e3); } catch {}
-  if (tries.length >= 3) { console.warn('Graphics lost again: not reloading a fourth time'); return; }
+  if (tries.length >= 3) {
+    console.warn('Graphics lost again: not reloading a fourth time');
+    window.__loadFail?.('The phone\'s browser took the 3D graphics away again. Close the browser fully (swipe it away) and open LINNARING again: it starts lighter each time.');
+    return;
+  }
   reloading = true;
   try {
     tries.push(Date.now());
@@ -106,13 +113,15 @@ export const gfxLoss = {
     if (!g) return '';
     try { sessionStorage.setItem(GONE, JSON.stringify(g)); } catch { /* (TRY AGAIN tells it once more) */ }
     return `The last page lost its graphics ${g.away ? 'in the background' : 'on screen'} ${g.s} s after it opened${c ? ` (${[c.at === 'load' || c.at === 'garage' ? `loading ${c.bar || '?'}` : c.at === 'bar' ? 'DRIVE pressed' : `${c.at} s into the drive`,
-      c.city, c.p && `${c.p} programs`, c.making && `making ${c.making}`, c.drawing && `drawing ${c.drawing}`, c.warm && `first pictures ${c.warm}`, c.w && `building ${c.w}`, c.level != null && `level ${c.level + 1}`, c.e && `lighter start ${c.e}`].filter(Boolean).join(', ')})` : ''}.`;
+      c.city, c.p && `${c.p} programs`, c.making && `making ${c.making}`, c.drawing && `drawing ${c.drawing}`, c.warm && `first pictures ${c.warm}`, c.w && `building ${c.w}`, c.level != null && `level ${c.level + 1}`, c.e && `lighter start ${c.e}`, c.less && `less look ${c.less}`, c.slow && `longest ${c.slow}`, c.card].filter(Boolean).join(', ')})` : ''}.`;
   },
-  // the page looks every 8 s whether it may have them again, and then opens by itself: twice in ten minutes at most
+  // the page looks every 8 s whether it may have them again, and then opens by itself: five times in half an hour at most (each time a little lighter:
+  // src/careful.js, src/early.js, src/lighter.js; Chrome gives them back after some two minutes). The screen stays on meanwhile, where the phone allows it
   whenBack(go = () => location.reload(), every = 8000) {
     let tries = [];
-    try { tries = JSON.parse(sessionStorage.getItem(AGAIN) || '[]').filter((t) => Date.now() - t < 600e3); } catch { /* none kept */ }
-    if (tries.length >= 2) return;
+    try { tries = JSON.parse(sessionStorage.getItem(AGAIN) || '[]').filter((t) => Date.now() - t < 1800e3); } catch { /* none kept */ }
+    if (tries.length >= 5) return;
+    try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* it may go dark */ }
     const id = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       let gl = null;

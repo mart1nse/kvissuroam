@@ -42,18 +42,19 @@ function dropPath(g, s = 1, cut = false) {
 
 // The drop with its A and C in neon, in the logo's own pixels (DROP): the hologram draws it at full size, the
 // drag strip's start arch banner (src/race/dragad.js) scaled down under g's transform, with k its scale (a shadow's blur
-// is in the canvas's own pixels, whatever the transform).
-export function drawMark(g, k = 1) {
+// is in the canvas's own pixels, whatever the transform). With an `ink` it is printed in that colour, no light round it.
+export function drawMark(g, k = 1, ink = '') {
   g.lineJoin = 'round'; g.lineCap = 'round';
   const glow = 'rgba(60,255,206,0.9)', core = '#eafff8', mid = '#7dffe0';
   // every stroke twice: a wide soft glow, then the bright tube
   const neon = (path, w) => {
+    if (ink) { g.strokeStyle = ink; g.lineWidth = w * 1.15; path(); g.stroke(); return; }
     for (const [lw, col, blur] of [[w * 2.6, 'rgba(40,240,190,0.22)', 60], [w * 1.5, glow, 34], [w * 0.8, mid, 12], [w * 0.38, core, 0]]) {
       g.save(); g.shadowColor = 'rgba(40,255,200,1)'; g.shadowBlur = blur * k; g.strokeStyle = col; g.lineWidth = lw; path(); g.stroke(); g.restore();
     }
   };
   // the drop's own faint glass body
-  g.save(); dropPath(g, 1); g.fillStyle = 'rgba(30,140,120,0.22)'; g.fill(); g.restore();
+  if (!ink) { g.save(); dropPath(g, 1); g.fillStyle = 'rgba(30,140,120,0.22)'; g.fill(); g.restore(); }
   neon(() => dropPath(g, 1), 30);
   // the A: two nested peaks under the tip and the cross bar between their legs
   neon(() => dropPath(g, 0.8, true), 22);

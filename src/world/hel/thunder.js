@@ -31,6 +31,7 @@ const ROOM = {
   sanders: [-3, 3, 0, 0.12], sd2: [-1.8, 1.8, 0, 0.12], spartek: [-1.5, 1.5, 0, 0.12], vision: [-3.85, 3.85, 0, 2.6], lampboard: [-0.6, 1.75, 0, 0.7], startlights: [-0.5, 0.5, 0.15, 1.05],
   bottle: [-1.1, 1.1, -1.1, 1.1], cart: [-1.25, 1.25, -0.55, 0.55], lorrya: [-8, 7.9, -1.4, 1.4], lorryb: [-8, 7.9, -1.4, 1.4], lorryc: [-8, 7.9, -1.4, 1.4], crane: [-5.2, 5.2, -2.6, 2.6],
 };
+ROOM.sandersG = ROOM.sanders;
 const box = (x, z, yaw, [u0, u1, v0, v1]) => { const c = Math.cos(yaw), s = Math.sin(yaw), u = (u0 + u1) / 2, v = (v0 + v1) / 2; return { x: x + u * c + v * s, z: z - u * s + v * c, yaw, hx: (u1 - u0) / 2, hz: (v1 - v0) / 2 }; };
 const placed = ([model, side, st, out, turn]) => { const [x, z, ax, az] = edgeAt(side, st, out); return [model, x, z, facing(ax, az) + turn]; };
 // a bridge: the middle of the course at its station, how far each tower's middle stands from it, the way its name is read from
@@ -190,6 +191,21 @@ function slabAt(W, side, st, taken) {
   }
   return best;
 }
+// how far a board `half` metres to each side of its slab's middle must stand out for the slabs beside it not to cover its ends: in a bend the wall
+// comes round in front of it (up to 8 cm: the name's last letters were in the concrete). A board stands 2.8 cm out by itself (`onwall` in things.py)
+const HALF = { wanders: 2.35, wsmall: 1.1, wd2: 1.58, wpartek: 1.55, werics: 3.3 };
+HALF.wandersG = HALF.wanders; HALF.wsmallG = HALF.wsmall;
+function outOf(W, slab, half) {
+  const c = Math.cos(slab.yaw), s = Math.sin(slab.yaw), i = W.indexOf(slab);
+  let most = 0;
+  for (let j = Math.max(0, i - 2); j <= i + 2 && j < W.length; j++) {
+    if (W[j].run !== slab.run) continue;
+    const { a, b } = W[j], ax = a[0] - slab.x, az = a[1] - slab.z, bx = b[0] - slab.x, bz = b[1] - slab.z;
+    const u0 = ax * c - az * s, v0 = ax * s + az * c, du = bx * c - bz * s - u0, dv = bx * s + bz * c - v0;
+    for (const u of [u0, u0 + du, -half, half]) { const t = (u - u0) / (du || 1); if (Math.abs(u) <= half && t > -1e-6 && t < 1 + 1e-6) most = Math.max(most, -(v0 + dv * t)); }
+  }
+  return Math.max(0, most - 0.018);
+}
 
 export function createThunder(scene, world, { shadows = true, phone = false } = {}) {
   const group = nearby(new THREE.Group());
@@ -244,7 +260,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
       if (jobs.late()) yield;
       if (model[0] !== 'w') { const [x, z, ax, az] = edgeAt(side, st, wallOut(side, st)); laid(model, x, z, facing(ax, az), 1.2, undefined, 1, 0); continue; }
       const best = slabAt(W, side, st, taken);
-      if (best) { taken.add(best); laid(model, best.x, best.z, best.yaw, 1.2 * best.k, undefined, [Math.min(1, best.k), 1, 1], 0); }
+      if (best) { taken.add(best); const out = outOf(W, best, HALF[model] || 1.2); laid(model, best.x - Math.sin(best.yaw) * out, best.z - Math.cos(best.yaw) * out, best.yaw, 1.2 * best.k, undefined, [Math.min(1, best.k), 1, 1], 0); }
     }
     for (const q of THINGS) { const [m, x, z, yaw] = placed(q); put(m, x, h(x, z) - 0.03, z, yaw); if (jobs.late()) yield; }
     yield;

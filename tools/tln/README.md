@@ -234,6 +234,9 @@ Check: `freeze-profile route=tlnfk` (and `touch`), `drawn-lap route=tlnfk`.
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over
 Tallinn but for what stands by the Pirita-Kose lap (`plainOnly`).
 
+Where they stand is the survey's (`props.json`, a square's `sv` and `bm`), put off the road as it is drawn by `node tools/roadside-dump.mjs tallinn /tmp/tln.json` and
+`python3 tools/bake/roadside.py city=tallinn /tmp/tln.json` (Tapa's with them): run both after a new survey or a new bake of the streets.
+
 Looking at a model by itself: `tools/bakelab.html?name=start&models=shelter` on the dev server.
 
 Checks: `node tools/tln-parity.mjs` (nothing a car meets differs), `node tools/drawn-lap.cjs "q=city=tallinn" route=velo`

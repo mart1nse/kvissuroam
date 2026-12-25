@@ -41,7 +41,8 @@ const STYLES = [
 const BARE = [['Hedon', 2788.5, 3136.9]];
 const BARE_STOPS = [];
 const isBare = (st) => BARE.some(([n, x, z]) => st.name === n && Math.hypot(st.x - x, st.z - z) < 30);
-const keepShelters = (list) => list.filter((st) => (isBare(st) ? (BARE_STOPS.push(st), false) : true));
+// (one of no length had no place beside its road: tools/bake/roadside.py)
+const keepShelters = (list) => list.filter((st) => (!st.L ? false : isBare(st) ? (BARE_STOPS.push(st), false) : true));
 const stopsOf = (data, from = 0) => keepShelters(data.stops.map(([x, z, yaw, L, gap, side, hw, name, sign, bin], k) => {
   const i = from + k;
   const ux = Math.cos(yaw), uz = -Math.sin(yaw), nx = Math.sin(yaw), nz = Math.cos(yaw);

@@ -55,8 +55,10 @@ const KIAS = [14, 46, 70, 104, 117];
 const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };
 const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000,
   datsun100a: 680, volvo240: 1350, amazon: 1090, escort2: 900, ae86: 950, saab96: 890, saab900: 1200, evo6: 1360, delta: 1200, belair: 1500, mustang: 1300,
-  e30: 1150, w123: 1390, r32: 1480, kupla: 820, lada: 1030, hiace: 1350, raf977: 1675, raf2203: 1670, raf2203a: 1750, volga: 1420,
+  e30: 1150, w123: 1390, r32: 1480, kupla: 820, lada: 1030, hiace: 1350, raf977: 1675, raf2203: 1670, raf2203a: 1750, volga: 1420, p356: 935,
   s14: 1240, s14d: 1220, e36: 1320, e36d: 1210, golf2: 960, supra: 1540, civic: 1020, rx7: 1280, rx7d: 1200, s2: 1420, v940: 1460, v940d: 1360, sierra: 1240 };
+// how wide the front and the rear tyres are where they are far from a car's of today (the shade at their feet: src/cars/carshade.js)
+const TYRES = { p356: [0.163, 0.163] };
 // buses at stops (bus stop places from OpenStreetMap, moved to the kerb seen in the orthophoto):
 // x, z, heading. Ten in the centre and one at Klaose in Kvissentali.
 const BUS_STOPS = [
@@ -146,7 +148,7 @@ function allSpots() {
   // where car people meet, off the circuit: src/cities/hameenlinna-cars.js)
   if (HML) {
     const out = andLegends(dealt(parts.hameenlinna.STREET_CARS, MODELS), 6, 2);
-    for (const [k, list] of parts.hameenlinna.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift }));
+    for (const [k, list, shy] of parts.hameenlinna.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift, shy }));
     return out;
   }
   if (PARNU) {
@@ -260,7 +262,7 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
   const T = {
     id, lod: null, parts, near: null, nearMats: null, paints: new Map(),
     hl: model.size.length / 2, hw: model.size.width / 2, ht: model.size.height || 1.45, wb: model.wheelbase, tr: model.track,
-    mass: MASS[id] || CARS[id]?.mass || 1500,
+    mass: MASS[id] || CARS[id]?.mass || 1500, tyres: TYRES[id] || null,
     ownPaint: parts.find((p) => p.paint)?.mat || { color: new THREE.Color(0xffffff), roughness: 0.4, metalness: 0.3 },
     paintMat: paintPart?.mat, tinted: !!paintPart?.tint,
   };
@@ -299,7 +301,7 @@ function farTemplate(id, u) {
   const T = {
     id, lod: u.lod, low: u.low, parts: null, near: null, nearMats: null, paintAt: -1, paints: new Map(),
     hl: u.size.length / 2, hw: u.size.width / 2, ht: u.size.height || 1.45, wb: u.wheelbase, tr: u.track,
-    mass: MASS[id] || CARS[id]?.mass || 1500,
+    mass: MASS[id] || CARS[id]?.mass || 1500, tyres: TYRES[id] || null,
     ownPaint: u.own ? { color: new THREE.Color().fromArray(u.own.color), roughness: u.own.roughness, metalness: u.own.metalness } : { color: new THREE.Color(0xffffff), roughness: 0.4, metalness: 0.3 },
     paintMat: undefined, tinted: false,
   };
@@ -851,7 +853,7 @@ export function createParked(scene, world, opts = {}) {
         // (a thing of its own till the warmer has let its kind's copies in)
         b.copy = low && COPIES && d < VIEW && !b.moving && !b.s.order && !warm.holding(T.copies);
         b.g.visible = d < VIEW && !b.copy;
-        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
+        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi || b.s.shy ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
         else showNear(b, false);
       }
       order.sort((a, b) => a.d - b.d);

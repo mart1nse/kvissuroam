@@ -217,14 +217,14 @@ export function createCarShade(scene, { phone = false } = {}) {
         s[0] = at[from * 4 + 1]; s[1] = tilt[from * 4]; s[2] = tilt[from * 4 + 1]; s[3] = tilt[from * 4 + 2];
         box[from * 4 + 3] = fade(Math.hypot(b.x - cam.x, b.z - cam.z));
       } else if (n < MAX) { const s = b.shade; set(n++, b.x, s[0], b.z, b.yaw, b.hw, b.hl, b.s.bus ? 3 : 1.45, fade(Math.hypot(b.x - cam.x, b.z - cam.z)), s[1], s[2], s[3], own); }
-      tyres(at0, b.wb / 2, b.tr / 2, null, b.s.bus ? BUS : null, 0, 0);
+      tyres(at0, b.wb / 2, b.tr / 2, null, b.s.bus ? BUS : b.T.tyres, 0, 0);
     }
   }
   return {
     mesh,
     // how strong (the look's cshadow; 0: nothing drawn)
     get k() { return mat.uniforms.uK.value; }, set k(v) { mat.uniforms.uK.value = Math.min(1, Math.max(0, v)); },
-    // each frame: our car (null: not drawn), the others (src/net/multiplayer.js remotes()), the parked cars; `offset` the way
+    // each frame: our car (null: not drawn), the others (src/net/multiplayer.js bodies()), the parked cars; `offset` the way
     // to the sun, `mapped` whether the sun's own shadow is drawn, `parkedCast` whether the parked cars are in it (a phone's are not), `wheels` our
     // own car's as they are drawn
     update(world, car, others, parked, cam, offset, mapped, parkedCast, wheels) {

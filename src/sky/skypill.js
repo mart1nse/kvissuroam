@@ -14,7 +14,17 @@ export function skyPick(params, first) {
   return o;
 }
 
-export function createSkyPill(sky, { touch = false, shown, first }) {
+// the numbers of the styles a city goes through: its own few (`SKY_THEMES` in its src/cities/ file), else all that are no city's own
+export const skyList = (names) => (names ? names.map(at) : STYLES.map((_, i) => i).filter((i) => !STYLES[i].own));
+// the pick in the address, so that the page loaded again or a link sent on opens with it; none for what it opens with anyway
+export function skyKeep(i, first) {
+  const u = new URL(location.href);
+  if (i !== at(first)) u.searchParams.set('sky', STYLES[i].name.toLowerCase()); else u.searchParams.delete('sky');
+  history.replaceState(history.state, '', u);
+}
+
+export function createSkyPill(sky, { touch = false, shown, first, themes }) {
+  const list = skyList(themes);
   const b = document.createElement('button');
   b.id = 'skypill';
   b.title = 'The next sky (with Shift the one before)';
@@ -29,10 +39,8 @@ export function createSkyPill(sky, { touch = false, shown, first }) {
   for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'dblclick']) b.addEventListener(ev, (e) => e.stopPropagation());
   b.addEventListener('click', (e) => {
     e.stopPropagation();
-    const n = sky.names.length, i = (sky.get('sky') + (e.shiftKey ? n - 1 : 1)) % n, u = new URL(location.href);
-    sky.put('sky', i); say(); b.blur();
-    if (i !== at(first)) u.searchParams.set('sky', sky.names[i].toLowerCase()); else u.searchParams.delete('sky');
-    history.replaceState(history.state, '', u);
+    const n = list.length, was = list.indexOf(sky.get('sky')), i = list[was < 0 ? 0 : (was + (e.shiftKey ? n - 1 : 1)) % n];
+    sky.put('sky', i); say(); b.blur(); skyKeep(i, first);
   });
   document.body.append(b);
   const race = document.body.classList, away = () => touch && (race.contains('racegrid') || race.contains('racelist'));

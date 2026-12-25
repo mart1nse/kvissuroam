@@ -38,6 +38,8 @@ M.SEC = os.path.join(ROOT, 'public', 'data', 'rpl', 'sec'); parts.OUT = os.path.
 parts.hold(0.8)
 OX, OY, OZ = 0.0, 65.0, 100.0                                     # the models' own origin on the map
 PLAN = os.path.join(ROOT, 'src', 'world', 'rpl', 'trackplan.json')
+RAPLA = os.path.join(HERE, 'rapla.ttf')                           # (the word RAPLA is always in this one, upright: tools/rpl/lettering.py)
+RAPLA_HAND = os.path.join(HERE, 'rapla-hand.ttf')                 # (or by hand, 'Rapla': the same tool)
 WHITE, STEEL, BLACK, RED, BLUE = 0xe9eae7, 0x9aa1a8, 0x2a2b31, 0xc4493f, 0x3c4f7c
 PINK, CYAN, VIOLET, MINT, SAND = 0xe58ab4, 0x7fb9cc, 0x9a86c4, 0x8fbfa4, 0xd9c39c
 R = random.Random(23)
@@ -265,12 +267,12 @@ def slicks(k):
         k.tube('metal', bent([(s * 0.75, -0.2, 0.08), (s * 0.75, -0.18, 1.05), (s * 0.75, 0.18, 1.05), (s * 0.75, 0.2, 0.08)], 2), 0.018, 0x6d747b, 5); [fk.hoop(k, s * 0.75, v, 0.06, 0.06, 0.04, 7) for v in (-0.2, 0.2)]
 
 
-def banner(k, w, text, col, ink=WHITE, y0=0.15, y1=0.95):
+def banner(k, w, text, col, ink=WHITE, y0=0.15, y1=0.95, foot=0.3, high=0.42, lean=0.12, **o):
     """A stretched banner between two posts, its front along +v, in slight waves."""
     n = max(4, round(w / 0.35)); X = [(-w / 2 + w * i / n, 0.02 * math.sin(i * 1.9) * (0 < i < n)) for i in range(n + 1)]
     for (a, b), (c, d) in zip(X, X[1:]):
         for s in (1, -1): k.face('plaster', [(a, b, y0), (c, d, y0), (c, d, y1), (a, b, y1)] if s > 0 else [(a, b - 0.006, y0), (c, d - 0.006, y0), (c, d - 0.006, y1), (a, b - 0.006, y1)], lambda u, v, y, s=s: dim(col, (0.86 + 0.14 * (y - y0) / (y1 - y0)) * (1 if s > 0 else 0.7)), (0, s, 0))
-    if text: letters(k, text, 0, y0 + (y1 - y0) * 0.3, (y1 - y0) * 0.42, ink, lambda s, y: (s, 0.035, y), (0, 1, 0), 0.12, 'plaster', w * 0.86)
+    if text: letters(k, text, 0, y0 + (y1 - y0) * foot, (y1 - y0) * high, ink, lambda s, y: (s, 0.035, y), (0, 1, 0), lean, 'plaster', w * 0.86, **o)
     for s in (-1, 1): k.lathe('metal', s * w / 2, 0, [(0.022, 0), (0.022, y1 + 0.06), (0.0, y1 + 0.08)], 0x7d858c, 6)
 
 
@@ -285,8 +287,8 @@ def paddock():
     def set_(u, s, o, turn=0.0, box=None, kind=''):
         x, z = at(s, o); put(k, shaded(u) if not getattr(u, 'done', 0) else u, x, z, face + turn)
         if box: solid(x, z, face + turn, *box, kind)
-    def lettered(w, y, h, x, text, ink):                             # (a van's side, both ways)
-        for s in (-1, 1): letters(w, text, 0, y, h, ink, lambda a, b, s=s: (s * (x - max(0, b - 1.1) * 0.115 + 0.012), -0.9 - s * a, b), (s, 0, 0), 0.15, 'plaster', 2.9)
+    def lettered(w, y, h, x, text, ink, lean=0.15, **o):             # (a van's side, both ways)
+        for s in (-1, 1): letters(w, text, 0, y, h, ink, lambda a, b, s=s: (s * (x - max(0, b - 1.1) * 0.115 + 0.012), -0.9 - s * a, b), (s, 0, 0), lean, 'plaster', 2.9, **o)
     # ---- a kart team: a van nose out, a tent of 6 m beside it with two karts up on their trolleys, tools, tyres, a table
     u = Kit(); life(u, LF.van, 0xd7dbe2); lettered(u, 1.42, 0.42, 0.99, 'LINNARING', VIOLET); lettered(u, 1.06, 0.2, 0.99, 'KART TEAM', 0x4a4d57); set_(u, 1.4, 0.7, 0.0, (1.05, 2.8), 'van')
     u = Kit(); life(u, LF.tent6, 0xcfd8ea); u.box('plaster', -2.95, 2.95, -1.45, 1.45, 0.0, 0.02, 0x5b5f68); life(u, LF.kitpile, at=(1.75, -0.95, 0.0), y=0.02); life(u, LF.table, at=(-1.6, -0.95, 0.0), y=0.02); life(u, LF.chair, VIOLET, at=(-2.3, 0.55, 2.7), y=0.02)
@@ -304,7 +306,7 @@ def paddock():
     for s, o, c in ((25.6, 3.9, WHITE), (28.0, 4.3, 0xf0d9c4)): u = Kit(); bistro(u, c); set_(u, s, o, 0.4, (0.32, 0.32), 'table')
     u = Kit(); bench(u); life(u, LF.table, at=(0, 0.75, 0)); join(u, benched(), 0, 1.5, math.pi); set_(u, 31.4, 4.2, 0.2, (1.15, 1.0), 'table')
     # ---- the second team: a dark van, a big tent, a racing saloon under it
-    u = Kit(); life(u, LF.van, 0x59627c); lettered(u, 1.42, 0.42, 0.99, 'RAPLA', WHITE); lettered(u, 1.06, 0.2, 0.99, 'KARTING', CYAN); set_(u, 34.6, 0.9, 0.04, (1.05, 2.8), 'van')
+    u = Kit(); life(u, LF.van, 0x59627c); lettered(u, 1.4, 0.56, 0.99, 'RAPLA', WHITE, 0.0, font=RAPLA); lettered(u, 1.06, 0.2, 0.99, 'KARTING', CYAN, 0.0); set_(u, 34.6, 0.9, 0.04, (1.05, 2.8), 'van')
     u = Kit(); life(u, LF.tent6, CYAN); u.box('plaster', -2.95, 2.95, -1.45, 1.45, 0.0, 0.02, 0x5b5f68); life(u, LF.kitpile, at=(-1.9, -0.95, 0.0), y=0.02); slicks(v := Kit()); join(u, v, 1.6, -1.0, 0.0, 0.02)
     for a, no, c in ((-1.3, 3, (0x2c2e35, CYAN, WHITE)), (0.7, 18, (0x2c2e35, 0xe6e8ea, 0xe88a4e))): v = Kit(); trolley(v); fk.kart(v, 0.4, no, 1, c); join(u, v, a, 0.35, -math.pi / 2 + 0.1)
     set_(u, 39.4, 1.3, 0.0, (3.0, 1.5), 'tent')
@@ -386,7 +388,10 @@ def stand():
     b = vv(4) - 0.6
     for q in (0.3, 0.58, 0.86): k.tube('metal', [(-L / 2 - 0.12, b, top(4) + q), (L / 2 + 0.12, b, top(4) + q)], 0.02, BLUE, 5)
     for j in range(m + 1): a = -L / 2 + L * j / m; k.tube('metal', [(a, b, 0.0), (a, b, top(4) + 0.86)], 0.022, BLUE, 5)
-    n = Kit(); banner(n, 9.0, 'LINNARING', VIOLET, y0=0.12, y1=0.72); join(k, n, -5.6, 1.72, 0.0); n = Kit(); banner(n, 9.0, 'RAPLA', 0x5c8fa6, y0=0.12, y1=0.72); join(k, n, 5.6, 1.72, 0.0)
+    n = Kit(); banner(n, 9.0, 'LINNARING', VIOLET, y0=0.12, y1=0.72); join(k, n, -5.6, 1.72, 0.0); n = Kit(); banner(n, 9.0, '', 0x5c8fa6, y0=0.12, y1=0.72)
+    for i in range(5):                                             # (the track's name along it, every other one by hand: Martin, 25 Dec 2026)
+        text, y, h, f = (('RAPLA', 0.265, 0.315, RAPLA), ('Rapla', 0.335, 0.375, RAPLA_HAND))[i % 2]; letters(n, text, (i - 2) * 1.74, y, h, WHITE, lambda s, y: (s, 0.035, y), (0, 1, 0), 0.0, 'plaster', font=f)
+    join(k, n, 5.6, 1.72, 0.0)
     P = Kit(); life(P, LF.pole, part='metal'); FL = []
     for i in range(8): a = -L / 2 + 0.4 + (L - 0.8) * i / 7; join(k, P, a, b - 0.55, 0.0, -1.6 if i in (0, 7) else -1.2); FL.append((a, b - 0.55, 7.4 - 0.0 if i in (0, 7) else 7.8))
     x, z, yaw = -44.7, 40.8, math.pi / 2 + 0.05; put(shaded_ := Kit(), shaded(k, 1.4, 0.75), x, z, yaw)
@@ -530,7 +535,7 @@ def gantry(x, z, yaw, a, top, cabin_side=0):
         # its outward faces: a black vinyl from 1.2 m up to the beam with the track's name up it, laced to the chords
         for w in (-1, 1):
             v = w * (TD / 2 - 0.05); k.face('plaster', [(c - TW / 2 + 0.12, v, f + 1.15), (c + TW / 2 - 0.12, v, f + 1.15), (c + TW / 2 - 0.12, v, clear - 0.15), (c - TW / 2 + 0.12, v, clear - 0.15)], lambda u, vv, y: dim(0x33343c, 0.85 + 0.15 * min(1, (y - 1) / 2.5)), (0, w, 0)); k.face('plaster', [(c - TW / 2 + 0.12, v - w * 0.01, f + 1.15), (c + TW / 2 - 0.12, v - w * 0.01, f + 1.15), (c + TW / 2 - 0.12, v - w * 0.01, clear - 0.15), (c - TW / 2 + 0.12, v - w * 0.01, clear - 0.15)], 0x1f2025, (0, -w, 0))
-            letters(k, 'RAPLA', 0, 0, 0.52, 0xf0eef4, lambda b, h, w=w, v=v: (c - w * (h - 0.26), v + w * 0.012, (f + 1.15 + clear - 0.15) / 2 - 0.0 + b * 1.0), (0, w, 0), 0.0, 'plaster', 2.4)
+            letters(k, 'RAPLA', 0, 0, 0.72, 0xf0eef4, lambda b, h, w=w, v=v: (c - w * (h - 0.36), v + w * 0.012, (f + 1.15 + clear - 0.15) / 2 + b), (0, w, 0), 0.0, 'plaster', font=RAPLA)
             for i in range(6): y = f + 1.2 + i * (clear - 1.5 - f) / 5; [k.box('plaster', c + q * (TW / 2 - 0.13) - 0.02, c + q * (TW / 2 - 0.13) + 0.02, v - 0.03, v + 0.03, y, y + 0.025, 0xe6e8ea, skip='') for q in (-1, 1)]
     # the beam: its truss from tower to tower, a black board behind each face of the sign, the truss over it all
     m = (clear + top) / 2; truss(k, (-a - 0.1, 0, m), (a + 0.1, 0, m), 0.62, top - clear - 0.16, 0.8)

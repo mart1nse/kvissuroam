@@ -23,7 +23,7 @@ const RED = [0.85, 0.45, 0.42], WHITE = [0.93, 0.92, 0.9];
 const FORM = [[0.24, 0], [0.24, 0.2], [0.12, 0.42], [0.1, 0.8]];
 const GAP = 0.03;
 // the inside zones' numbers in cells, five across and seven down over the 2 m square; the ones left dark
-const DIGIT = { 2: ['111', '001', '111', '100', '111'], 4: ['101', '101', '111', '001', '001'], 7: ['111', '001', '010', '010', '010'] };
+const DIGIT = { 2: ['111', '001', '111', '100', '111'], 4: ['101', '101', '111', '001', '001'], 7: ['111', '001', '010', '010', '010'], 9: ['111', '101', '111', '001', '111'] };
 
 export function driftSolids() {
   const q = DRIFT.fence, out = [];

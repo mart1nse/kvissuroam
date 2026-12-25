@@ -15,7 +15,7 @@ import { bakeMat } from '../tln/bake.js';
 import { cardOnly } from '../cardonly.js';
 import { thinFade } from '../thinfade.js';
 import { RAIN, rainDark } from '../terrain.js';
-import { wetTop } from '../wettop.js';
+import { wetTop, keepWet } from '../wettop.js';
 import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, ZINC_DARK } from '../railkit.js';
 
 const CELL = 160, HEAD = 0.17;                                    // (a rail's top over the railway's ground)
@@ -185,7 +185,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   }
   function streetMat() {
     if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true;
-      if (RAIN && !phone) { _street.onBeforeCompile = (sh) => wetTop(sh, 0.34); _street.customProgramCacheKey = () => 'wet track'; } else rainDark(_street); }
+      if (RAIN && !phone) { _street.onBeforeCompile = (sh) => wetTop(sh, 0.34); _street.customProgramCacheKey = () => 'wet track'; } else rainDark(_street);
+      if (RAIN) keepWet(_street); }
     return _street;
   }
   // (after rain the rails are the brightest thing in the street: a kind of their own there, the plain line's program)

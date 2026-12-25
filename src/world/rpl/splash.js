@@ -170,8 +170,8 @@ export function groundOf(world, x, z) {
 
 // `plain`: a page with no standing water of the track's (every other city): only the plunges below, fewer points, and
 // the water's own cold tint.
-export function createRaplaSplash(scene, { phone = false, plain = false } = {}) {
-  const N = plain ? (phone ? 140 : 320) : phone ? 300 : 900;
+export function createRaplaSplash(scene, { phone = false, plain = false, rain = false } = {}) {
+  const N = plain && !rain ? (phone ? 140 : 320) : phone ? 300 : 900;
   const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), info = new Float32Array(N * 3).fill(-100);
   for (let i = 0; i < N; i++) info[i * 3 + 1] = 0;
   const geo = new THREE.BufferGeometry();
@@ -179,6 +179,7 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
   for (const a of [aPos, aVel, aInfo]) a.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', aPos); geo.setAttribute('aVel', aVel); geo.setAttribute('aInfo', aInfo);
   const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uTint: { value: plain ? new THREE.Color(0.74, 0.78, 0.84) : new THREE.Color(0.7, 0.64, 0.78) } };
+  const DAY = U.uTint.value.clone(), DUSK = new THREE.Color(0.46, 0.43, 0.54);       // (water in the air under Riga's dark sky after rain)
   const mat = new THREE.ShaderMaterial({ name: 'splash', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: false });
   const points = new THREE.Points(geo, mat);
   points.name = 'puddle splashes';
@@ -207,6 +208,12 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
   const out = [0, 0];
   function depth(x, z, surf) {
     out[0] = out[1] = 0;
+    // (Riga's streets after rain: where the ground's program has its puddles, src/world/wetground.js; all else of them wet)
+    if (rain && DAMP.rain.value > 0) {
+      const k = Math.min(1, DAMP.rain.value), n = 0.45 * (detailAt(x * 0.0035 + 0.4, z * 0.0035 + 0.4) * 2 - 1) + 0.55 * (detailAt(z * 0.017 + 0.2, x * 0.017 + 0.2) * 2 - 1);
+      out[0] = surf === 1 ? 0.75 * k * step(0.615, 0.70, n) : 0; out[1] = (surf === 1 ? 0.12 : 0.06) * k;       // (a film, no more: a fine veil behind the car)
+      return out;
+    }
     const r = DAMP.rect.value;
     if (!px || !(r.z > 0)) return out;
     const u = (x - r.x) * r.z, v = (z - r.y) * r.z;
@@ -353,7 +360,8 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
       // (the clock is kept small for the card's sums: every hour it starts again, and what flies then is dropped)
       if (clock > 3600) { clock = 0; last = -10; wkt.fill(-100); wetAt.fill(-100); info.fill(-100); for (let i = 0; i < N; i++) info[i * 3 + 1] = 0; aInfo.clearUpdateRanges?.(); aInfo.needsUpdate = true; }
       U.uTime.value = clock;
-      if (car && px && detail > 0 && !car.airborne && !car.onHigh) wheels(car, world, dt);
+      if (rain) U.uTint.value.copy(DAMP.rain.value > 0 ? DUSK : DAY);
+      if (car && (px || (rain && DAMP.rain.value > 0)) && detail > 0 && !car.airborne && !car.onHigh) wheels(car, world, dt);
       if (hi >= lo) {
         // (only the drops written this frame go to the card)
         aPos.addUpdateRange(lo * 3, (hi - lo + 1) * 3); aPos.needsUpdate = true;      // (three.js empties the ranges once sent)

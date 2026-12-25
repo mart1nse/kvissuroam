@@ -3,27 +3,54 @@
 // lines for it in terrain.js (RAIN); these are the same for a plain (Lambert) material: darker, and on what faces up a mirror as thin
 // as water's, strongest seen flat, on the stones' tops and hardly in their joints (told by the picture's own light and dark), of
 // the picture round the car the paint mirrors. Nothing while it is dry but one question. The material gets a program of its own for it,
-// made with the rest as the piece is let in; so a computer's alone: on a phone such a piece is only darker (rainDark in terrain.js).
+// made with the rest as the piece is let in; a phone has it on the pavements and the stone streets alone, the rest there is only darker (rainDark in terrain.js).
+import * as THREE from 'three';
 import { ENV_FADE } from '../reflect.js';
-import { DAMP } from './terrain.js';
+import { LEAVES, WETA, WET_AIR } from '../wetalpha.js';
+import { DAMP, NOISE } from './terrain.js';
+import { wetGround } from './wetground.js';
 
+// The water, the leaves and how much of a mirror each stone is are the ground's own lines (src/world/wetground.js), so a puddle goes on
+// from the street onto what lies in it.
 // the uniforms, the declarations, and the lines after the colour and after the light of its own
-export function wetTop(sh, dark = 0.55) {
-  sh.uniforms.uRain = DAMP.rain; sh.uniforms.uWetEnv = DAMP.env; sh.uniforms.uWetPrev = ENV_FADE.prev; sh.uniforms.uWetFade = ENV_FADE.k; sh.uniforms.uWetGain = DAMP.gain;
+// (dark: how much darker than dry; lite: a phone's, leaves near by only)
+export function wetTop(sh, dark = 0.55, lite = false) {
+  const [L0, L1] = lite ? ['12.0', '22.0'] : ['26.0', '46.0'];
+  sh.uniforms.uRain = DAMP.rain; sh.uniforms.uWetA = WETA; sh.uniforms.uWetEnv = DAMP.env; sh.uniforms.uWetPrev = ENV_FADE.prev; sh.uniforms.uWetFade = ENV_FADE.k; sh.uniforms.uWetGain = DAMP.gain; sh.uniforms.uWetN = NOISE; sh.uniforms.uLeaves = LEAVES;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWetP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWetP = (modelMatrix * vec4(position, 1.0)).xz;');
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uRain;\nfloat wetT = 0.0, wetU = 0.0;\nuniform samplerCube uWetEnv, uWetPrev;\nuniform float uWetFade, uWetGain;')
+    .replace('#include <common>', `#include <common>\nuniform float uRain;\nuniform vec2 uWetA;\nvarying vec2 vWetP;\nuniform sampler2D uWetN;\nfloat wetT = 0.0, wetU = 0.0, wetP = 0.0;\nuniform samplerCube uWetEnv, uWetPrev;\nuniform float uWetFade, uWetGain;\n${wetGround('uWetN')}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 wtDx = dFdx(vWetP), wtDy = dFdy(vWetP);
       if (uRain > 0.0) {
-        wetT = min(1.0, uRain) * smoothstep(0.02, 0.16, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
+        float wtK = min(1.0, uRain), wtD = length(vViewPosition), wtTop = smoothstep(0.02, 0.16, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
         wetU = smoothstep(0.75, 0.95, (vec4(normalize(vNormal), 0.0) * viewMatrix).y);
-        diffuseColor.rgb *= 1.0 - ${dark.toFixed(2)} * (0.5 + 0.5 * wetU) * min(1.0, uRain);
+        float wtN = wetHollow(vWetP);
+        wetP = wtK * wetU * wetPool(wtN + 0.06 * (uRain - 1.0), wtTop, 0.07);
+        float wetL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        diffuseColor.rgb = max(mix(vec3(wetL), diffuseColor.rgb, 1.0 + 0.35 * wetU * wtK), 0.0) * (1.0 - ${dark.toFixed(2)} * (0.5 + 0.5 * wetU) * wtK) * (1.0 - 0.45 * wetP);
+        float wtLeaf = 0.0;
+        if (wetU > 0.5 && wtD < ${L1}) {
+          vec4 lf = wetLeaves(vWetP, wetDrift(vWetP, wtN), max(length(wtDx), length(wtDy)));
+          wtLeaf = lf.a * (1.0 - smoothstep(${L0}, ${L1}, wtD));
+          diffuseColor.rgb = mix(diffuseColor.rgb, lf.rgb, 0.92 * wtLeaf);
+          wetP *= 1.0 - wtLeaf;
+        }
+        wetT = max(wetP, wtK * wetU * (0.10 + 0.62 * wtTop)) * (1.0 - 0.6 * wtLeaf);
       }`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if (wetT > 0.0) {
+      if (wetT > 0.0 && uWetA.y < 0.5) {
         vec3 wtV = normalize((vec4(vViewPosition, 0.0) * viewMatrix).xyz);
-        float wtF = 1.0 - clamp(wtV.y, 0.0, 1.0), wtM = wetT * wetU * (0.03 + 0.24 * wtF * wtF * wtF * wtF);
+        float wtF = 1.0 - clamp(wtV.y, 0.0, 1.0), wtM = wetT * (0.03 + mix(${lite ? '0.58' : '0.36'}, 0.8, wetP) * wtF * wtF * wtF * wtF);
         vec3 wtR = reflect(-wtV, vec3(0.0, 1.0, 0.0)), wtC = textureLod(uWetEnv, wtR, 1.0).rgb;
         if (uWetFade < 0.999) wtC = mix(textureLod(uWetPrev, wtR, 1.0).rgb, wtC, uWetFade);
         totalEmissiveRadiance += wtC * uWetGain * wtM;
-      }`);
+      }`)
+    // (how wet it is, in the frame's alpha: src/wetmirror.js)
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      #ifdef OPAQUE
+      if (uWetA.x > 0.0 && wetT > 0.0) gl_FragColor.a = 1.0 - wetT * ${WET_AIR};
+      #endif`);
 }
+// What is blended over the wet ground and is as wet as it (the trams' strip): its colour laid as ever, the alpha under it kept. State, no program
+export function keepWet(m) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; return m; }

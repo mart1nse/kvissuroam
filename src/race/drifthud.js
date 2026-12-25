@@ -61,11 +61,12 @@ export function driftBest(el) {
 }
 
 // lap: the course's { pts, hw } (driftscore.js driftScorer); panel: the lap's box with DRIFT_ROW in it; rec: its replay's recorder
-// (replay.js); screenAt(x, y, z): where a place is on the screen; sound(kind, n): src/audio.js drift
-export function createDriftHud({ scene, panel, rec, lap, screenAt = null, sound = null }) {
-  const drift = driftScorer(lap);
+// (replay.js); screenAt(x, y, z): where a place is on the screen; sound(kind, n): src/audio.js drift. score: a scorer of the
+// caller's own in driftscore.js's shape, with the combo's top (Ahvenisto's drift runs, src/race/ahvdriftlap.js, count their own)
+export function createDriftHud({ scene, panel, rec, lap = null, screenAt = null, sound = null, score = null, comboMax = COMBO_MAX }) {
+  const drift = score || driftScorer(lap);
   let driftDims, driftHold;    // (the car's wheels, for the track's limits, and how long its combo holds: set each frame of a lap below)
-  rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims, driftHold));
+  if (!score) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims, driftHold));
   const elDriftRow = panel.querySelector('.ld'), elDrift = panel.querySelector('.ld .s');
   const elDriftX = panel.querySelector('.ld .x');
   const elDriftM = panel.querySelector('.ld .m i'), elDriftC = panel.querySelector('.ld .c');
@@ -141,7 +142,7 @@ export function createDriftHud({ scene, panel, rec, lap, screenAt = null, sound 
     pool.visible = k > 0;
     if (!pool.visible) return;
     pool.material.opacity = 0.45 * k;
-    pool.material.color.copy(poolCol[0]).lerp(poolCol[1], Math.max(0, Math.min(1, (c - 1) / (COMBO_MAX - 1))));
+    pool.material.color.copy(poolCol[0]).lerp(poolCol[1], Math.max(0, Math.min(1, (c - 1) / (comboMax - 1))));
     pool.position.set(car.x, (car.y || 0) + 0.05, car.z);
     pool.rotation.y = -car.yaw;
   };
@@ -154,7 +155,7 @@ export function createDriftHud({ scene, panel, rec, lap, screenAt = null, sound 
       return;
     }
     // (3: the combo's line, drained over the grace second while no slide counts)
-    const gr = drift.grace, m = Math.round((c - 1) / (COMBO_MAX - 1) * gr * 100) / 100;
+    const gr = drift.grace, m = Math.round((c - 1) / (comboMax - 1) * gr * 100) / 100;
     if (m !== driftM) { driftM = m; elDriftM.style.transform = `scaleX(${m})`; }
     const drain = !live && c > 1;
     if (drain !== driftDrain) { driftDrain = drain; elDriftRow.classList.toggle('drain', drain); }
@@ -178,7 +179,7 @@ export function createDriftHud({ scene, panel, rec, lap, screenAt = null, sound 
       if (t > slideTick && ch > 0) sound?.('tick', c);
       slideTick = t;
     }
-    if (x !== slideX) { slideX = x; slideXe.textContent = x; slideEl.classList.toggle('max', c >= COMBO_MAX); }
+    if (x !== slideX) { slideX = x; slideXe.textContent = x; slideEl.classList.toggle('max', c >= comboMax); }
     // (shown from SLIDE_MIN points of a slide on, Martin 19 Dec 2026: "start the counter from a drift over 200 points")
     const sOn = ch >= SLIDE_MIN;
     if (sOn !== slideOn) { slideOn = sOn; slideEl.classList.toggle('hidden', !sOn); }
@@ -220,6 +221,8 @@ export function createDriftHud({ scene, panel, rec, lap, screenAt = null, sound 
     car(spec) { driftDims = dimsOf(spec); driftHold = holdOf(spec); },
     reset() { drift.reset(); },
     get points() { return drift.points; },
+    // (a mark of the caller's own flying up to the pill, as a change of side's; true if it went)
+    fly(text, car) { if (flying) return false; flyUp(text, car); return !!flying; },
     // every frame the lap's panel shows (time: the lap clock; running: a lap is on)
     frame(car, time, running) {
       // (written only when it changes: ten times a second at the most)
@@ -227,7 +230,7 @@ export function createDriftHud({ scene, panel, rec, lap, screenAt = null, sound 
       if (pts !== driftShown) { driftShown = pts; elDriftRow.classList.toggle('hidden', !on); if (on) elDrift.textContent = fmtDrift(pts); }
       if (live !== driftLive) { driftLive = live; elDriftRow.classList.toggle('on', live); }
       if (on) {
-        const c = drift.combo, x = '×' + c.toFixed(1), a = Math.round(Math.min(Math.abs(drift.angle), 99)) + '°', max = c >= COMBO_MAX;
+        const c = drift.combo, x = '×' + c.toFixed(1), a = Math.round(Math.min(Math.abs(drift.angle), 99)) + '°', max = c >= comboMax;
         if (x !== driftX) { driftX = x; elDriftX.textContent = x; }
         if (a !== driftA) { driftA = a; elDriftAt.textContent = a; }
         if (max !== driftMax) { driftMax = max; elDriftX.classList.toggle('max', max); }

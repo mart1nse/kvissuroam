@@ -901,9 +901,10 @@ UNITS = [tent3, tent6, tent8, van, camper, boxtrailer, flattrailer, saloon, kitp
 STEP = 14.0
 
 
-def main():
+def main(every=UNITS, file='life', STEP=STEP):
+    # (the drift day's things are a file of their own, made the same way: driftday.py)
     only = arg('--only', '').split(',') if '--only' in args else None
-    units = [u for u in UNITS if not only or u.__name__ in only]
+    units = [u for u in every if not only or u.__name__ in only]
     samples = int(arg('--samples', '32'))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.seed = 42
@@ -953,10 +954,10 @@ def main():
     if '--look' in args:
         look(sc, made, ground, arg('--look', ''))
     if only: return
-    open(os.path.join(OUT, 'life.bin'), 'wb').write(out)
-    json.dump(FRAME[6], open(os.path.join(OUT, '../../../../src/world/hml/ahvenisto-bridge.json'), 'w'), separators=(',', ':'))
+    open(os.path.join(OUT, file + '.bin'), 'wb').write(out)
+    if FRAME: json.dump(FRAME[6], open(os.path.join(OUT, '../../../../src/world/hml/ahvenisto-bridge.json'), 'w'), separators=(',', ':'))
     man = json.load(open(os.path.join(OUT, 'manifest.json')))
-    man['life'] = {'units': tris, 'bin': len(out), 'hash': hashlib.sha1(bytes(out)).hexdigest()[:12]}
+    man[file] = {'units': tris, 'bin': len(out), 'hash': hashlib.sha1(bytes(out)).hexdigest()[:12]}
     json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 
 

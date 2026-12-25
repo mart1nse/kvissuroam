@@ -1991,6 +1991,12 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
   And there alone the wheels turn against a slide at 90 degrees a second on keys (`QUICK` in `src/main.js`), not some 22: that and not the lock is what
   loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
+- The drift day there (25 Dec 2026; Martin: "ad all the detail of the ddirft track additions. so that both drift and track are dirvable at the same time. add clipping zones ... and
+  the best scoring system"; `tools/fin/README.md`, "The drift day"): nine zones, points with a combo as the score and the judges' 100 beside it, both worked out from the
+  drive alone by one file the page and the server read (`src/race/ahvdriftrun.js`; raise `RUN_V` with any figure), a board of its own in Hämeenlinna's room
+  (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
+  the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
+  that one switch. `node tools/ahvenisto-run-test.mjs`.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street

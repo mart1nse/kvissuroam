@@ -412,7 +412,38 @@ of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A
   a slide held for 5 s 36, 58, 58, 66, 63 in 100; changed over and held 13, 32, 49, 54, 59; ended straight 79, 88, 93, 95, 97; spun
   24, 18, 14, 9, 7. The lock itself hardly counts: at 50 degrees 38 and 12 in 100 with the game's own speed, 69 and 51 with 90. A car
   that does not slide is the same to the last bit.
-- Not built: a scored drift run (zones, line, angle).
+- Next: the runs and the event's own things, the section below.
+
+## The drift day: clipping zones, runs and the event round them (25 Dec 2026)
+
+Martin, with four recordings and three pictures of the drift events there: "ahevnisto drift. go frame by frame and ad all the detail of the
+ddirft track additions. so that both drift and track are dirvable at the same time. add clipping zones and test driving thorugh it and the best
+scoring system you can do. review other games etc", then "Perhaps still keep the scoring of points w multipliers etc and keep top score with
+this approach. And add on the side the judges score as additional info". The recordings and pictures were for looking at only: nothing of
+them is in the repository, and no team, driver or sponsor of them. No people.
+- The nine zones are the briefing's (five outside, 1 3 5 6 8, a painted box each; four inside, 2 4 7 9, a white square each), in
+  `ahvenisto-drift.json` with the marks where the slide is to begin and where it ends (`ahvenisto-drift.py`).
+- A run is judged from the drive alone, the car's place and heading ten times a second: `src/race/ahvdriftrun.js`, one file the page and the server
+  (`worker/driftruns.js`) both read. POINTS are the board's: metres sideways by angle and speed, zones and quick changes of side, times a
+  combo that lives through a change of side. JUDGES out of 100 beside it: line 60, angle 20, style 20, as the real qualifying is judged. A change of
+  a figure there raises `RUN_V`, and the server counts its kept runs again.
+- A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing. The timed lap hears nothing of it
+  (`src/race/ahvdriftlap.js`): on a lap the box does not show, the lap's walls are hard, and a lap ends as it did, by turning off round the
+  loop; only somebody who pressed DRIFT has his lap ended as the slide begins. Its box is under `#lap`, `.lrun`.
+- The board (LAP TIMES, the DRIFT tab; `/api/runs`, `/api/run`): a driver's best in each car by points, with replays. No score is ever sent: the
+  server saw the run's clock and the car's places while it was driven, and counts the drive it is sent.
+- The walls give a little while no timed lap runs (`world.softWalls`, `src/cars/softwall.js`; Martin: "make the surface of the walls just a touch
+  softer too, so you can just get away with a few brushes there"): a cushion of 22 cm and a push that turns the car less. A tail that brushes
+  the wall at 3 m/s was turned by 72 degrees a second at once and the slide was gone; 7 now, and it goes on. A crash at 9 m/s is a crash. Every other
+  wall in every city is as it was, to the last bit (342,000 steps of all cars beside the old file).
+- What stood round the event is `src/world/hml/driftday.js` (`?driftday=0` without), its units `tools/fin/blender/driftday.py` ->
+  `bake/driftday.bin`: the arches over the straight and at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
+  stand and the stalls on the top road, the drift cloths on the walls, flags, the big screen, recovery trucks, race control's pad. Its 39 drift
+  cars are the game's own parked ones, whole only right beside the player (`shy` in `src/world/parked.js`), so a lap going by builds none. Places
+  were read off two drone shots with the camera fitted to the circuit's walls. A thing there is a line in its lists; what is solid keeps 3 m from the
+  lap and clear of the layout.
+- `node tools/ahvenisto-run-test.mjs only=rules,day,walls` (no page, seconds) after any change to the zones, the rules, the things or the walls;
+  the whole of it (after `npm run build`, some 5 minutes) drives a run into the room, its board and replay, and a lap beside it.
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
 

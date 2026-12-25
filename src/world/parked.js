@@ -148,7 +148,7 @@ function allSpots() {
   // where car people meet, off the circuit: src/cities/hameenlinna-cars.js)
   if (HML) {
     const out = andLegends(dealt(parts.hameenlinna.STREET_CARS, MODELS), 6, 2);
-    for (const [k, list] of parts.hameenlinna.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift }));
+    for (const [k, list, shy] of parts.hameenlinna.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift, shy }));
     return out;
   }
   if (PARNU) {
@@ -853,7 +853,7 @@ export function createParked(scene, world, opts = {}) {
         // (a thing of its own till the warmer has let its kind's copies in)
         b.copy = low && COPIES && d < VIEW && !b.moving && !b.s.order && !warm.holding(T.copies);
         b.g.visible = d < VIEW && !b.copy;
-        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
+        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi || b.s.shy ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
         else showNear(b, false);
       }
       order.sort((a, b) => a.d - b.d);

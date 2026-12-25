@@ -9,5 +9,7 @@ export { ahvenistoWorld, ahvenistoSpots, createAhvenisto } from '../world/hml/ah
 export { createClearShade } from '../world/rpl/clearshade.js';
 export { FIN_PLANTS, BERRY_UV, loadPlantPictures, finPlants } from '../world/hml/plants.js';
 export { inLane, LANE_OFF } from '../race/ahvdrift.js';
+export { createDriftRuns, DRIFT_SPAWN } from '../race/ahvdriftlap.js';
+export { runTrail } from '../race/ahvdriftrun.js';
 export { stadiumLock } from '../race/ahvlock.js';
 export const SKY_FIRST = 'AURORA';      // (the sky its pages open with, src/sky/styles.js; Martin, 24 Dec 2026: "for ahjvenisto lets go for aurora default on now")

@@ -82,11 +82,11 @@ function walk(P) {
   for (let i = 0; i < n; i++) { const a = Math.max(0, i - 12), b = Math.min(n, i + 13), x = sx[b] - sx[a], z = sz[b] - sz[a], l = Math.hypot(x, z) || 1; out[i][2] = x / l; out[i][3] = z / l; }
   return out;
 }
-const onto = (x, z, y) => world.decks.some((d) => d.kind === 1 && x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1 && d.pts.some((p) => Math.abs(p[0] - x) < 40 && Math.abs(p[1] - z) < 40)) && world.floorAt(x, z, y + 0.6) > world.heightAt(x, z) + 0.02;
+const onto = (x, z, y) => world.decks.some((d) => x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1 && d.pts.some((p) => Math.abs(p[0] - x) < 40 && Math.abs(p[1] - z) < 40)) && world.floorAt(x, z, y + 0.6) > world.heightAt(x, z) + 0.02;
 
 const found = [], tried = new Set(), sides = new Set(), all = { step: [], kink: [], tilt: [] };
 let streets = 0, bridgeEnds = 0;
-const spans = world.decks.filter((d) => d.kind === 1);
+const spans = world.decks;                                  // (the lids over a tunnel's trench too: a street runs onto one as onto a bridge)
 const over = (p, q) => spans.some((d) => {                 // (a long straight street may have no point of its own by the bridge)
   if (Math.max(p[0], q[0]) < d.x0 || Math.min(p[0], q[0]) > d.x1 || Math.max(p[1], q[1]) < d.z0 || Math.min(p[1], q[1]) > d.z1) return false;
   const c = d.pts[d.pts.length >> 1], x = q[0] - p[0], z = q[1] - p[1], t = Math.min(1, Math.max(0, ((c[0] - p[0]) * x + (c[1] - p[1]) * z) / (x * x + z * z || 1)));
@@ -112,7 +112,7 @@ for (let i = 0; i < ALL.length; i++) {
   let from = -1, best = 1e9;
   for (let k = 0; k < line.length; k++) {
     const q = Math.hypot(line[k][0] - half[0], line[k][1] - half[1]);
-    if (q < best && onMap(line[k][0], line[k][1]) && (r.e === 1 || !world.decks.some((d) => d.kind === 1 && line[k][0] > d.x0 && line[k][0] < d.x1 && line[k][1] > d.z0 && line[k][1] < d.z1) || world.topAt(line[k][0], line[k][1], 1) < world.heightAt(line[k][0], line[k][1]) + 0.05)) { best = q; from = k; }
+    if (q < best && onMap(line[k][0], line[k][1]) && (r.e === 1 || !world.decks.some((d) => line[k][0] > d.x0 && line[k][0] < d.x1 && line[k][1] > d.z0 && line[k][1] < d.z1) || world.topAt(line[k][0], line[k][1], 1) < world.heightAt(line[k][0], line[k][1]) + 0.05)) { best = q; from = k; }
   }
   if (from < 0) continue;
   const lanes = w >= 11 ? [-w / 2 + 2, -w / 6, w / 6, w / 2 - 2] : w >= 5.5 ? [-w / 4, w / 4] : [0];
@@ -120,7 +120,7 @@ for (let i = 0; i < ALL.length; i++) {
     const H = [];
     for (const off of [lane - 0.75, lane + 0.75]) {
       const h = new Float64Array(line.length).fill(NaN), at = (k) => [line[k][0] - line[k][3] * off, line[k][1] + line[k][2] * off];
-      const y0 = r.e === 1 ? world.topAt(...at(from), 1) : world.heightAt(...at(from));
+      const y0 = world.topAt(...at(from), r.e || 0);          // (a street on a bridge, in a tunnel, or on the ground: a tunnel's lid too)
       for (const way of [1, -1]) for (let k = from, y = y0; k >= 0 && k < line.length; k += way) {
         const [x, z] = at(k);
         if (!onMap(x, z) || !world.ready(x, z)) break;

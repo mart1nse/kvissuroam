@@ -18,6 +18,7 @@ import sys
 import numpy as np
 import shapely
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 import bridge_ends as B
 
@@ -29,53 +30,70 @@ NEAR = 0.8                                                # m: this near a stree
 def over(d, X, Z):
     """What the game says (onDeck in src/world/data.js, onWhole in the cities made since): whether the bridge has each point on it, its height there."""
     P, W, n = d.P, d.W, len(d.P)
+    whole = WHOLE or d.d.get('wh') == 1                   # (lids.py: Tartu's and Tallinn's away from their laps)
     y, seg, side, end = np.full(X.shape, np.nan), np.full(X.shape, -1), np.zeros(X.shape), np.zeros(X.shape, bool)
-    T = np.full((n + 1, *X.shape), np.nan)
-    for i in range(n - 1):
-        dx, dz = P[i + 1, 0] - P[i, 0], P[i + 1, 1] - P[i, 1]
-        T[i + 1] = ((X - P[i, 0]) * dx + (Z - P[i, 1]) * dz) / max(dx * dx + dz * dz, 1e-9)
-    for square in ((True, False) if WHOLE else (False,)):     # (first what a piece has squarely, then what only reaches past an end of one)
-        for i in range(n - 1):
-            a, b = P[i], P[i + 1]
-            dx, dz = b[0] - a[0], b[1] - a[1]
-            l = math.hypot(dx, dz)
-            if l < 1e-4:
+    V = np.diff(P[:, :2], axis=0)
+    l = np.hypot(*V.T)
+    ll = np.maximum(l * l, 1e-9)
+
+    def t_(i, k):
+        return ((X[k] - P[i, 0]) * V[i, 0] + (Z[k] - P[i, 1]) * V[i, 1]) / ll[i]
+    # (each piece asks only the points near it: twelve pieces' box first, then its own)
+    out = np.maximum(W[1:], W[:-1]) * 1.01 + l * 0.2 + 0.3
+    lo, hi = np.minimum(P[1:, :2], P[:-1, :2]) - out[:, None], np.maximum(P[1:, :2], P[:-1, :2]) + out[:, None]
+    near = []
+    for a in range(0, n - 1, 12):
+        x0, z0, x1, z1 = *lo[a:a + 12].min(0), *hi[a:a + 12].max(0)
+        some = np.flatnonzero((X >= x0) & (X <= x1) & (Z >= z0) & (Z <= z1))
+        for i in range(a, min(a + 12, n - 1)):
+            k = some[(X[some] >= lo[i, 0]) & (X[some] <= hi[i, 0]) & (Z[some] >= lo[i, 1]) & (Z[some] <= hi[i, 1])] if len(some) else some
+            if len(k):
+                near.append((i, k))
+    for square in ((True, False) if whole else (False,)):     # (first what a piece has squarely, then what only reaches past an end of one)
+        for i, k in near:
+            k = k[seg[k] < 0]
+            if l[i] < 1e-4 or not len(k):
                 continue
-            t = T[i + 1]
-            lat = ((Z - a[1]) * dx - (X - a[0]) * dz) / l
+            a, b, (dx, dz) = P[i], P[i + 1], V[i]
+            t = t_(i, k)
+            lat = ((Z[k] - a[1]) * dx - (X[k] - a[0]) * dz) / l[i]
             tc = np.clip(t, 0, 1)
             hw = W[i] + (W[i + 1] - W[i]) * tc
             if square:
-                m = (seg < 0) & (t == tc) & (np.abs(lat) <= hw)
+                m = (t == tc) & (np.abs(lat) <= hw)
             else:
-                lo, hi = (-0.2 if i > 0 else -0.15), (1.2 if i < n - 2 else 1.15)
-                m = (seg < 0) & (t >= lo) & (t <= hi) & (np.abs(lat) <= hw)
-                if WHOLE:                                     # (on the outside of the bend between two, not over the next one's length)
-                    m &= ((t >= 0) | (i == 0) | (T[i] > 1)) & ((t <= 1) | (i == n - 2) | (T[i + 2] < 0))
+                m = (t >= (-0.2 if i > 0 else -0.15)) & (t <= (1.2 if i < n - 2 else 1.15)) & (np.abs(lat) <= hw)
+                if whole:                                     # (on the outside of the bend between two, not over the next one's length)
+                    m &= ((t >= 0) | (i == 0) | (t_(i - 1, k) > 1)) & ((t <= 1) | (i == n - 2) | (t_(min(i + 1, n - 2), k) < 0))
             if not m.any():
                 continue
+            k, t, tc, lat, hw = k[m], t[m], tc[m], lat[m], hw[m]
             f = (hw - lat) / (2 * hw)
             ya, yb = a[2] + (a[3] - a[2]) * f, b[2] + (b[3] - b[2]) * f
-            y[m], seg[m], side[m] = (ya + (yb - ya) * tc)[m], i, (lat / hw)[m]
-            end[m] = ((i == 0) & (t < 0) | (i == n - 2) & (t > 1))[m]
-    if WHOLE and (r := seg < 0).any():                    # (and as it is drawn, in the cities made since: onWedge)
+            y[k], seg[k], side[k], end[k] = ya + (yb - ya) * tc, i, lat / hw, (i == 0) & (t < 0) | (i == n - 2) & (t > 1)
+    if whole and (seg < 0).any():                         # (and as it is drawn, in the cities made since: onWedge)
         t = np.array([P[min(i + 1, n - 1), :2] - P[max(i - 1, 0), :2] for i in range(n)])
         t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
         N = np.c_[-t[:, 1], t[:, 0]] * W[:, None]
         L, R = P[:, :2] + N, P[:, :2] - N
-        for i in range(n - 1):
+        for i, k in near:
+            k = k[seg[k] < 0]
+            if not len(k):
+                continue
+            x, z = X[k], Z[k]
             a, b = R[i] - L[i], R[i + 1] - L[i + 1]
-            p = ((X - L[i, 0]) * a[1] - (Z - L[i, 1]) * a[0]) / max(np.hypot(*a), 1e-9)
-            q = ((X - L[i + 1, 0]) * b[1] - (Z - L[i + 1, 1]) * b[0]) / max(np.hypot(*b), 1e-9)
+            p = ((x - L[i, 0]) * a[1] - (z - L[i, 1]) * a[0]) / max(np.hypot(*a), 1e-9)
+            q = ((x - L[i + 1, 0]) * b[1] - (z - L[i + 1, 1]) * b[0]) / max(np.hypot(*b), 1e-9)
             with np.errstate(all='ignore'):
                 u = p / (p - q)
                 lx, lz = L[i, 0] + (L[i + 1, 0] - L[i, 0]) * u, L[i, 1] + (L[i + 1, 1] - L[i, 1]) * u
                 rx, rz = R[i, 0] + (R[i + 1, 0] - R[i, 0]) * u - lx, R[i, 1] + (R[i + 1, 1] - R[i, 1]) * u - lz
-                f = ((X - lx) * rx + (Z - lz) * rz) / (rx * rx + rz * rz)
-                m = (seg < 0) & (u >= 0) & (u <= 1) & (f >= 0) & (f <= 1)
+                f = ((x - lx) * rx + (z - lz) * rz) / (rx * rx + rz * rz)
+                m = (u >= 0) & (u <= 1) & (f >= 0) & (f <= 1)
             if m.any():
+                k, u, f = k[m], u[m], f[m]
                 ya, yb = P[i, 2] + (P[i, 3] - P[i, 2]) * f, P[i + 1, 2] + (P[i + 1, 3] - P[i + 1, 2]) * f
-                y[m], seg[m], side[m] = (ya + (yb - ya) * u)[m], i, (1 - 2 * f)[m]
+                y[k], seg[k], side[k] = ya + (yb - ya) * u, i, 1 - 2 * f
     return y, seg, side, end
 
 
@@ -86,7 +104,7 @@ def heights(c, l, k):
     Y = np.full((len(k), len(s)), np.nan)
     for a, j in enumerate(k):
         Y[a] = over(c.D[j], p[:, 0], p[:, 1])[0]
-    g = np.array([B.height(*q) for q in p])
+    g = B.heights(*p.T)
     has = np.flatnonzero(np.isfinite(Y).any(0))
     if not len(has):
         return None
@@ -139,6 +157,7 @@ def look(c):
             continue
         x0, z0, x1, z1 = S.bounds
         X, Z = np.meshgrid((np.arange(math.floor(x0 / C), math.ceil(x1 / C) + 1) + 0.5) * C, (np.arange(math.floor(z0 / C), math.ceil(z1 / C) + 1) + 0.5) * C)
+        shapely.prepare(S)
         m = shapely.contains_xy(S, X, Z)
         X, Z = X[m], Z[m]
         if not len(X):
@@ -149,9 +168,9 @@ def look(c):
         for j in k:
             t = over(c.D[j], X, Z)[0]
             ok |= np.abs(t - y) < NEAR
-        for n in np.flatnonzero(~ok):
-            h = B.height(X[n], Z[n])
-            ok[n] = h != h or abs(h - y[n]) < NEAR        # (past the map's edge there is no ground to miss)
+        n = np.flatnonzero(~ok)
+        g = B.heights(X[n], Z[n])
+        ok[n] = np.isnan(g) | (np.abs(g - y[n]) < NEAR)   # (past the map's edge there is no ground to miss)
         if not ok.all():
             m = ~ok & (shapely.distance(l, shapely.points(X, Z)) < street(c, i) / 2 - 0.4)
             lane |= set(zip((X[m] // C).astype(int).tolist(), (Z[m] // C).astype(int).tolist()))
@@ -353,8 +372,12 @@ def crossed(d, X, Z):
 def plate(c, g, free, grow=0.0, skip=(), sure=False):
     if len(g) * C * C < 0.2:
         return None
-    y0 = float(np.median([free[q] for q in g]))
-    e = np.array([q[:2] for q in g])
+    e, F = np.array([q[:2] for q in g]), np.array([free[q] for q in g])
+    T = cKDTree(e)
+
+    def y0(X, Z):
+        """The street's height there (a plate of 40 m climbs by 3: held against the middle's height its two ends stood flat, a metre and more off their bridge)."""
+        return F[T.query(np.c_[np.ravel(X), np.ravel(Z)] / C - 0.5)[1]]
     n = round(0.5 / C)
 
     def round_(e):
@@ -371,7 +394,7 @@ def plate(c, g, free, grow=0.0, skip=(), sure=False):
     for j in near:
         if j in skip:
             continue
-        m = np.abs(over(c.D[j], X, Z)[0] - y0) < NEAR + 0.4
+        m = np.abs(over(c.D[j], X, Z)[0] - y0(X, Z)) < NEAR + 0.4
         if not m.any():
             continue
         k.add(j)
@@ -382,7 +405,7 @@ def plate(c, g, free, grow=0.0, skip=(), sure=False):
             sides += int(b.sum()) * C
             if a.sum() * C > 0.7:
                 ends[j] = q[a]
-    ground = np.array([abs(B.height(x, z) - y0) < NEAR for x, z in zip(X, Z)])
+    ground = np.abs(B.heights(X, Z) - y0(X, Z)) < NEAR
     share = float((hold | ground).mean())
     if not k or share < 0.6 and not ends and sides < 1.5 and not sure:            # (it runs along a railing: the street in the list is wider than its bridge)
         return None
@@ -425,10 +448,10 @@ def plate(c, g, free, grow=0.0, skip=(), sure=False):
 
     def level(x):
         """As high as the bridge it is nearest to."""
-        z = shapely.Point(x)
-        q = sorted((round(d.shape.distance(z), 1), abs(float(d.top(*x)) - y0), float(d.top(*x))) for d in D)
+        z, y = shapely.Point(x), float(y0(*x)[0])
+        q = sorted((round(d.shape.distance(z), 1), abs(float(d.top(*x)) - y), float(d.top(*x))) for d in D)
         q = [v for v in q if v[1] < NEAR + 0.6]
-        return q[0][2] - 0.01 if q else y0 - 0.01
+        return q[0][2] - 0.01 if q else y - 0.01
     pts = []
     for i in range(len(s)):
         o = P[min(i + 1, len(s) - 1)] - P[max(i - 1, 0)]
@@ -478,7 +501,7 @@ def railings(near):
                     continue
                 held |= (np.abs(over(r, *o.T)[0] - y) < 0.6) & (np.abs(over(r, *f.T)[0] - y) < 0.6)
             if new:
-                held |= np.array([abs(B.height(*v) - h) < 0.6 for v, h in zip(o, y)])
+                held |= np.abs(B.heights(*o.T) - y) < 0.6
                 gaps[n] = held
             else:
                 gaps[n] = (was & bit == 0) | held
@@ -538,7 +561,7 @@ def closed(c):
                 o = q + nrm * ((w + r) * sg)[:, None]
                 for j in c.dt.query(shapely.box(*(np.r_[o.min(0), o.max(0)])), 'intersects'):
                     held |= np.abs(over(c.D[j], *o.T)[0] - y) < NEAR
-                held |= np.array([abs(B.height(*v) - h) < NEAR for v, h in zip(o, y)])
+                held |= np.abs(B.heights(*o.T) - y) < NEAR
             f = (was & bit == 0) & ~held
             e = np.flatnonzero(np.diff(np.r_[False, f, False].astype(int)))
             for a, b in zip(e[::2], e[1::2]):

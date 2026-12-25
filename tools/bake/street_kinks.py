@@ -81,6 +81,9 @@ def stands(c, x, z, y):
         t = float(c.D[j].top(x, z))
         if t < y + 0.6 and not t < g:
             g, k = t, j
+    t = B.lid(x, z)                                                       # (or the lid of a tunnel's trench)
+    if t is not None and t < y + 0.6 and not t < g:
+        g, k = t, -1
     return g, k
 
 
@@ -143,7 +146,7 @@ def main():
                 up |= (shapely.distance(c.L[j], pt) < 0.1) & (shapely.distance(l, pt) > 0.5)
         y, on = np.full(len(p), np.nan), np.zeros(len(p), bool)
         for o in (1, -1):
-            h = B.height(*p[j0])
+            h = max(B.height(*p[j0]), B.lid(*p[j0]) or -1e3)
             for j in range(j0, len(p) if o > 0 else -1, o):
                 t, w = stands(c, *p[j], h + (2.5 if up[j] else 0))
                 if t != t:

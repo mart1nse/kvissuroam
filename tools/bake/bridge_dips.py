@@ -37,6 +37,9 @@ class Map(B.City):
     def top(s, x, z, y):
         """The street's height at a point: a bridge's or the ground's, whichever is nearer to y, and which bridge."""
         g, out = B.height(x, z), (math.inf, None, None)
+        l = B.lid(x, z)                                                   # (over a tunnel's trench its lid is the ground)
+        if l is not None and abs(l - y) < abs(g - y):
+            g = l
         for k in s.dt.query(shapely.Point(x, z), 'intersects'):
             t = float(s.D[k].top(x, z))
             out = min(out, (abs(t - y), t, int(k)), key=lambda v: v[0])
@@ -150,6 +153,12 @@ def main():
             continue
         up = np.where((np.arange(len(y)) >= e[0]) & (np.arange(len(y)) <= e[1]), new - y, 0)
         s = np.arange(len(y), dtype=float)
+        l = np.array([v if v is not None else np.nan for v in (B.lid(*q) for q in p)], float)
+        if (np.abs(l - y) < 0.3).any():                               # (a tunnel's lid stays, and so the street comes down to it)
+            w = np.clip(np.abs(s[:, None] - s[np.abs(l - y) < 0.3]).min(1) / 20, 0, 1)
+            up *= w * w * (3 - 2 * w)
+            if up.max() < 0.1:
+                continue
         n += 1
         text = f'   {c.R[i]["name"] or "-"} at ({m.x:.0f},{m.y:.0f}): up by {up.max():.1f} m at ({p[s0][0]:.0f},{p[s0][1]:.0f}), {e[1] - e[0]} m of it'
         # its bridges

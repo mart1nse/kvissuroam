@@ -112,7 +112,7 @@ def corners(C, box, found, way):
 
 
 def main():
-    C = B.City()
+    C = B.City(True)
     C.L = Some(C.L)
     G = []
     for v in sorted((v for v in test(*BOX)[0] if v['step'] > LIM or v['kink'] > 25), key=lambda v: -v['step']):

@@ -55,3 +55,5 @@ place in `LIST` is kilometres: a storm stands 36 km off and does not move as one
 
 Colours: `src/sky/styles.js` has all of them, one set a style (`&sky=pearl`, `copper`, `ember`, `neon`, `red+sun`, `aurora`; the SKY pill while driving; `&skyold=`
 how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna and Helsinki AURORA, Riga ROSE), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
+A style may bring values of the look with it (`look: { sunh: 20, ... }`, the names of the sliders of `?tune=1`; `src/sky/themes.js` puts them on and gives the page's own back) and
+belong to one city (`own: 'riga'`; Riga's five themes, picked by its `SKY_THEMES`): then it is a theme, and other cities' SKY pills go past it.

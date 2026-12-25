@@ -1708,11 +1708,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
   defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
   A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
-  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it, and the panel has a button for each
-  option (1 the defaults), lit while the values are that option's and there on a phone's folded panel too, so two
-  looks are had one after the other on the same view. At 16:37 he sent a second line ("save these settings now under
+  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it (`__game.lookOpt(2)` in place; the panel's buttons 1 to 4 for
+  them went on 25 Dec 2026, he: "you can remove the number 1 to 4 near copy button as these are not used"). At 16:37 he sent a second line ("save these settings now under
   option 2 and make 2 default that appears"): a Rapla page opens with option 2 (`LOOK_START`), and option 1, the
-  values as the code has them, is `?opt=1` and the panel's button 1. The line
+  values as the code has them, is `?opt=1`. The line
   stands again in `tools/look-test.mjs` (`OPT2`).
 - RICH · ON / OFF (`src/richflip.js`, shown while driving only: in the garage it stood over the city list; Martin, 16 Dec 2026: "a toggle under rich 1 from where I could quickly compare with
   prerich looks"): a pill at the screen's left on a page whose address names `rich`, which reloads the same address with
@@ -1753,7 +1752,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   we're there. launch the rich look in trt and tln"; `?rich=0` the page as it was) (a computer with two cores or 4 GB or less, the extra low setup, or a card lost while on screen or refused keeps the plain look: `PLAIN_WHY` in `src/city.js`, 19 Dec 2026, an older laptop that could no longer start; `?rich=1` or GRAPHICS HIGH gives it back) (`RICH_TARTU` in `src/city.js`; `LIGHT_LOOK` in `src/main.js` is what a Tartu
   page takes: the finish, a town's haze, the sky's clouds and warmth, the fog's values, the fuller crowns). Nothing of
   the tracks' heavier parts (mirror, damp, gloss, dust, wet car) and no damp in any of its looks. Its looks to pick
-  one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn), buttons on `?tune=1`; when he picks,
+  one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn); when he picks,
   that one becomes `LOOK_START` and the others go. Every look keeps the haze thick by 650 m at most and far things
   kept to 900, so a computer draws to 1 km where it drew 5.2 (pieces in a frame a third fewer at seven views, triangles
   a fifth); a phone loads 520 m anyway, so its memory does not drop (iPhone trip across town 740 / 717 MB at most,
@@ -2562,6 +2561,13 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
 - The Biķernieki circuit's squares and what lies inside `tools/riga/track.json` are that track's own (next section): the city sets nothing down there.
 - Its sky is a style of its own, ROSE (`src/sky/styles.js`), lighter than the others, its fog thin and its colours fresh (the `RIGA` line of `LOOK_OPTS`); its plaster is
   clean, an even fine nuance and hardly any blotches or streaks of rain (`RIGA_CLEAN` in `src/world/tartu/houses.js`, `render` for `plaster` in `tln/bake.js`): Martin asked for both.
+- It has five themes beside ROSE (25 Dec 2026; Martin, of five ideas: "Let's try all? Add a new slide for easier flicking between the new ones"): BALTIC AMBER, WHITE NIGHT,
+  JUGENDSTIL, AFTER RAIN, RIGA 86, on the SKY pill, on a slider of their own over the others of `?tune=1` (RIGA THEME) and by `&sky=after+rain`. A theme is a sky style whose
+  `look` holds a few of the sliders' values (`src/sky/themes.js`): they come in with the sky and the page's own come back with the next one, so a theme makes no program, picture or
+  drawing of its own and never touches how far the haze reaches (a phone would load more). `own: 'riga'` keeps it off other cities' pills; which ones a city goes through is
+  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with ROSE until he picks. The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
+  tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the pavements and tram strips; a phone only darkens those), for the eye alone:
+  the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
 - Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
   each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything

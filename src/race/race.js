@@ -422,13 +422,14 @@ function loadLocal() {
 // 15 s, 5 on Rapla's kart track)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null, also = null }) {
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null, also = null, silent = () => false }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   // Rapla's kart track, the Ahvenisto, the Thunder and the Biķernieki circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js, biklimits.js)
   const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : HEL ? thunderLimits(TRACK) : RIGA ? bikLimits(TRACK) : null;
   // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js;
-  // also(): a drift run shows in the lap's panel, away from the lap too: src/race/ahvdriftlap.js)
+  // also(): a drift run shows in the lap's panel, away from the lap too: src/race/ahvdriftlap.js; silent(): the car is on the
+  // rallycross's way, whose own clock is on the screen: src/race/ahvtracks.js)
   const lane = HML ? parts.hameenlinna : null;
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
   if (!GATES) {
@@ -689,7 +690,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
           const add = deep && !(st.cutDeep & bit) ? (st.cut & bit ? LIM_PEN - LIM_LIGHT : LIM_PEN) : !deep && !(st.cut & bit) ? LIM_LIGHT : 0;
           if (add) { st.cut |= bit; if (deep) st.cutDeep |= bit; st.pen += add; st.cutPen += add; st.hush += add; }
         }
-        if (st.hush && !lane?.inLane(x, z)) { toast(`TRACK LIMITS · +${st.hush} S`, 2600); st.hush = 0; }
+        if (st.hush && !silent() && !lane?.inLane(x, z) && !lane?.nearGravel(x, z)) { toast(`TRACK LIMITS · +${st.hush} S`, 2600); st.hush = 0; }
       } else st.cutH = -1;
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
@@ -793,7 +794,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   if (!pb && !own) toast(`LAP · ${fmtTime(total)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}`, 4000, dpts != null ? { jump: true } : undefined);
                   onLap?.(lap, { rec: pb, prev: b, own, trace });
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
-              } else toast('GO!', 1200);
+              } else if (!silent()) toast('GO!', 1200);
               onEvent?.('start');
               st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; drift?.reset(); rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.hush = 0; st.dims = null; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap

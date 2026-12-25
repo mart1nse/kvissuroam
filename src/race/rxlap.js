@@ -29,8 +29,10 @@ export function tyresOf(tyT, now) {
 // names for the panel, the browser's key its laps are kept under, and own(x, z, y): is a car there on this lap's own ground
 // (a course that crosses another track on a bridge: the panel is not for those driving under it)
 // drift: { scene, lap, screenAt, sound }: the lap has a drift score of its own (src/race/drifthud.js createDriftHud; Vantaa's kart track)
+// quiet(): the lap's clock runs, but nothing is said or shown of it and nobody is told: the car is on the way of another track that shares its
+// line (Ahvenisto, where every clock starts at the one line and the turn taken settles which it is: src/race/ahvtracks.js)
 export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false,
-  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false, drift: driftOf = null }) {
+  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false, drift: driftOf = null, quiet = () => false }) {
   const { WHEELS, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } = rules;
   let laps = [];
   // (practice: the laps are timed and judged, but they are this visit's alone, neither read from the browser nor kept in it,
@@ -81,6 +83,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     const at = (l) => (k === 'ms' ? l?.ms : l?.cps?.[k]) ?? null;
     const own = at(ref?.own), recT = at(ref?.rec);
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
+    if (quiet()) return;
     onSplit?.(t, recT != null ? recT / 1000 : null, k === 'ms');   // (for those watching this car: main.js mp.lapTell)
     const r = panel.getBoundingClientRect(), top = splitTop(panel);   // (read before the write)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
@@ -103,7 +106,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     const part = rec?.cancel(onPart ? RX_PART_S * 10 : Infinity);     // (10 samples a second)
     if (part) onPart(part, /SHORT CUT|CORNER CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
     hideSplit();
-    if (loud) { say(`${why} · LAP CANCELLED`, 2.6); onEvent?.('cancel', why); }
+    if (loud && !quiet()) { say(`${why} · LAP CANCELLED`, 2.6); onEvent?.('cancel', why); }
   }
   function best(id) {
     let mine = null, today = null;
@@ -139,9 +142,10 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   }
 
   return {
-    get running() { return st.running; },
+    get running() { return st.running && !quiet(); },
+    get counting() { return st.running; },        // (its clock runs, said or not)
     // on the course or just beside it
-    get on() { return st.on; },
+    get on() { return st.on && !quiet(); },
     get laps() { return laps; },
     get _lastTrace() { return lastTrace; },
     get cps() { return st.cps; },                // (this lap's checkpoint times, ms: tests)
@@ -213,7 +217,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
             }
             const ev = judgeStep(st.j, x, z, Math.max(0, time - st.prevT), car.yaw, st.dims);
             if (ev?.cancel) cancel(ev.cancel);
-            else if (ev?.pen) { say(`${ev.limits ? 'TRACK LIMITS' : ev.cut ? 'PENALTY' : ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
+            else if (ev?.pen && !quiet()) { say(`${ev.limits ? 'TRACK LIMITS' : ev.cut ? 'PENALTY' : ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
           }
           const f = crossed(st.prev.x, st.prev.z, x, z);
           if (f >= 0) {
@@ -254,10 +258,9 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
             }
             // (no lap from the air: a Rocket's kickflip; and none in a race. An Audru circuit hotlap on gives way to it: main.js
             // cancels that one at the 'start', Martin 9 Dec 2026)
-            if (car.rocket?.flight) { if (!st.running) say('LAND FIRST · NO LAP FROM THE AIR'); }
+            if (car.rocket?.flight) { if (!st.running && !quiet()) say('LAND FIRST · NO LAP FROM THE AIR'); }
             else if (canStart()) {
-              if (!st.running) onEvent?.('start');
-              onEvent?.('lap');
+              if (!quiet()) { if (!st.running) onEvent?.('start'); onEvent?.('lap'); }
               st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.tyT = {}; st.j = newLap(); st.cps = []; st.ref = null;
               drift?.reset(); rec?.begin(tc); st.lapCar = carId; if (WHEELS) st.dims = dimsOf(car.spec);
             }
@@ -269,7 +272,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
       rec?.frame(time, car);
       drift?.frame(car, time, st.running);
 
-      const show = (st.on || st.running) && !hidden();
+      const show = (st.on || st.running) && !hidden() && !quiet();
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);

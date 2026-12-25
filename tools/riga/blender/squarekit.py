@@ -30,15 +30,16 @@ def gy(x, z):
         return float(_far.at([(x, z)])[0])
 
 
-def drape(S, k, G, col, part='setts', cell=2.5, dy=0.03, deg=0.0, at=(0.0, 0.0), y=None, tone=0.05, seed=1):
-    """An outline (points (x, z), or a shapely figure) laid with stone in squares of `cell` metres, its grid turned by deg about `at`; y: at one height, not on the ground."""
+def drape(S, k, G, col, part='setts', cell=2.5, dy=0.03, deg=0.0, at=(0.0, 0.0), y=None, tone=0.05, seed=1, over=None):
+    """An outline (points (x, z), or a shapely figure) laid with stone in squares of `cell` metres, its grid turned by deg about `at`; y: at one height, not on the ground;
+    over(x, z): how much higher than the map's ground the ground is drawn there (citypave.py: a block between kerbs is lifted, its lawns too)."""
     G = G if hasattr(G, 'geom_type') else Polygon(G); c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg)); r = random.Random(seed)
     into = lambda p: np.c_[(p[:, 0] - at[0]) * c + (p[:, 1] - at[1]) * s, -(p[:, 0] - at[0]) * s + (p[:, 1] - at[1]) * c]; back = lambda u, v: (at[0] + u * c - v * s, at[1] + u * s + v * c)
     Q = shapely.transform(G, into); x0, z0, x1, z1 = Q.bounds; h = {}
 
     def H(u, v):
         q = (round(u, 3), round(v, 3))
-        if q not in h: X = back(u, v); h[q] = (*S.uv(X), y if y is not None else gy(*X) + dy)
+        if q not in h: X = back(u, v); h[q] = (*S.uv(X), y if y is not None else gy(*X) + dy + (over(*X) if over else 0.0))
         return h[q]
     nx, nz = max(1, round((x1 - x0) / cell)), max(1, round((z1 - z0) / cell)); shapely.prepare(Q)
     for i in range(nx):

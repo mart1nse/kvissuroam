@@ -72,5 +72,6 @@
  "vansu5": {"at":[-421.8,12.04,126.4],"models":["main","fine"],"houses":[],"walls":[]},
  "vansu6": {"at":[-280.2,40.0,76.2],"models":["main","fine"],"houses":[],"walls":[]},
  "vansu7": {"at":[-447.0,40.0,135.4],"models":["main","fine"],"houses":[],"walls":[]},
+ "ziedi": {"at":[1193.5,6.608750000000004,-121.0],"models":["main","fine","light"],"houses":[{"base":640,"x":1175.8,"z":-116.5,"wall":14209734,"reach":19,"hide":1},{"base":657,"x":1211.0,"z":-123.2,"wall":14209734,"reach":17,"hide":1}],"walls":[]},
  "ztowers": {"at":[-1120.0,4.0,480.0],"models":["main","fine"],"houses":[{"base":221,"x":-1123.6,"z":477.9,"wall":14209734,"hide":1,"sq":"-1_2"}],"walls":[]}
 }

@@ -283,6 +283,43 @@ def joints(c):
     return out
 
 
+def meet(c):
+    """Two bridges of one street end to end: where the way turns there, or they end a hand's breadth apart, a wedge was open at the outer lane and a wheel fell 4.6 m through it for a moment
+    (Pärnu maantee's viaduct in Tallinn). One of them goes on under the other for as much as the wedge is wide."""
+    E = [(i, e) for i, d in enumerate(c.D) for e in (0, -1) if d.W[e] > 2.5 and not c.keep.intersects(d.shape)]
+    if not E:
+        return
+    p = np.array([c.D[i].P[e, :2] for i, e in E])
+    way = np.array([c.D[i].t[e] * (1 if e else -1) for i, e in E])          # (the way out of it)
+    T, n, done = shapely.STRtree(shapely.points(p)), 0, set()
+    for a, (i, e) in enumerate(E):
+        d = c.D[i]
+        for b in T.query(shapely.points(p[a]), 'dwithin', 1.6):
+            q = c.D[E[b][0]]
+            turn = -float(way[a] @ way[b])
+            if E[b][0] == i or a in done or b in done or turn < 0.85 or d.W[e] > q.W[E[b][1]] + 0.01 or abs(d.P[e, 2:4].mean() - q.P[E[b][1], 2:4].mean()) > 0.15:
+                continue
+            far = float((p[b] - p[a]) @ way[a]) + 0.25 + min(1.0, d.W[e] * math.sqrt(1 - min(turn, 1) ** 2))
+            if far < 0.15:
+                continue
+            A, o = d.d['pts'], 1 if e == 0 else -2
+            s = math.dist(A[e][:2], A[o][:2])
+            y = [round(v + (v - w) * min(far / max(s, 0.5), 0.5), 2) for v, w in zip(A[e][2:], A[o][2:])]
+            at = 0 if e == 0 else len(A)
+            A.insert(at, [round(float(v), 2) for v in p[a] + way[a] * far] + y)
+            if d.d.get('ws'):
+                d.d['ws'].insert(at, d.d['ws'][e])
+            if d.d.get('rs'):
+                d.d['rs'].insert(at, 0)                    # (no railing on that piece: it would stand in the other's lane)
+            if e == 0 and d.d.get('rail'):
+                d.d['rail'] = [v + 1 for v in d.d['rail']]
+            done |= {a, b}
+            n += 1
+            print(f'   {d.d.get("n") or "a bridge"} at ({p[a][0]:.0f},{p[a][1]:.0f}) goes {far:.1f} m on under the next one')
+    for i in {E[a][0] for a in done}:
+        c.D[i].__init__(c.D[i].d)
+
+
 def kink(y):
     """The most a height taken each metre bends within 4 m."""
     return float(np.abs(y[8:] - 2 * y[4:-4] + y[:-8]).max() / 4) if len(y) > 8 else 0.0
@@ -327,7 +364,7 @@ def main():
     for a, b in zip(c.D, own):
         a.d = b
     assert len(c.D) == len(own)
-    unfold(c), joints(c), even(c)
+    unfold(c), joints(c), even(c), meet(c)
     c.dt = shapely.STRtree([d.shape.buffer(0.3) for d in c.D])
     n0, n1, left, lost, c.plates = 0, len(c.D), [], 0, []
     for turn in range(4):                                 # (what one plate leaves open the next turn closes)

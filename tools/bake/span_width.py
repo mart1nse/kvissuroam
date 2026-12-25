@@ -58,6 +58,10 @@ def main():
         for f, g in ((np.min, lo), (np.max, hi)):                          # (its new edges without teeth)
             y = np.array([f(g[max(0, i - r):i + r + 1]) for i in range(len(g))])
             g[:] = np.array([y[max(0, i - r):i + r + 1].mean() for i in range(len(y))])
+        whole = 2 * d.W > 0.85 * (hi - lo)                                 # (its fall across where it is whole: half a ribbon's own, drawn out to twice its width, stood 2 m aslant on Vana-Narva maantee)
+        if whole.sum() > 1:
+            s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+            fall = np.interp(s, s[whole], fall[whole])
         for i in range(len(P)):
             a = (lo[i] + hi[i]) / 2
             at = P[i] + side[i] * a

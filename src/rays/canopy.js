@@ -67,7 +67,7 @@ void main() { vec4 q = vec4(position, 1.0); vH = dot(uY, q); gl_Position = vec4(
   side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
 });
 
-// kit(): the trees' kinds as they stand on the map (realTreeKit); houses: the squares whose houses stand (HOUSES in src/world/housecells.js); sunOffset: the
+// kit(): the trees as they stand on the map (realTreeKit; its `casts` are the sheets their kinds throw their shade with, src/trees/shade.js); houses: the squares whose houses stand (HOUSES in src/world/housecells.js); sunOffset: the
 // way to the light, the vector the page keeps; cast: whether the trees throw their shade into the sun's own shadow too
 export function createCanopy(renderer, world, { phone = false, tight = false, sunOffset, kit, houses = null, cast = true } = {}) {
   const NU = phone ? 8 : 12, NV = phone ? 5 : 8, PX = tight ? 96 : 128, N = NU * NV;
@@ -320,7 +320,7 @@ export function createCanopy(renderer, world, { phone = false, tight = false, su
     pictures: () => pics.map((p) => p.rt.texture), get drawn() { return drawn; }, get trees() { return squares; }, get blocks() { return blocks; },
     // x, z: the car's place, y the ground's height there; live: somebody drives and sees the road
     update(x, y, z, live, now) {
-      const species = kit()?.species;
+      const species = kit()?.casts;
       if (!species) return;
       if (rest > 0) rest--;
       const stood = sunOffset.x * 7.3 + sunOffset.y * 3.1 + sunOffset.z;

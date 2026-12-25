@@ -228,9 +228,11 @@ void main() {
 }
 `;
 // (the same pass with the sun's rays through the crowns in it, `rays` of createLook: src/rays/light.js, Finland's cities and Riga. They are written
-// in the newer GLSL, which reads a picture at a size it is told, so the pass is turned into it whole)
+// in the newer GLSL, which reads a picture at a size it is told, so the pass is turned into it whole. That light is kept over the frames, so there
+// the four beginnings change places from frame to frame: `uRayStart`)
 const NEWER = (text) => text.replace(/\btexture2D\b/g, 'texture').replace(/\bgl_FragColor\b/g, 'outLight');
 const lightWith = (rays) => NEWER(LIGHT.replace('precision highp float;', 'precision highp float;\nout vec4 outLight;').replace('varying vec2', 'in vec2').replace('void main() {', `${rays.decl}\nvoid main() {`)
+  .replace('float j = cell.x * 0.5 + cell.y * 0.25 + 0.125;', 'float j = fract(cell.x * 0.5 + cell.y * 0.25 + 0.125 + uRayStart);')
   .replace("  // (and the eight bits'", "  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n  // (and the eight bits'").replace('/ 255.0, 1.0);', '/ 255.0, rayFar);'));
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.

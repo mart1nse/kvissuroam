@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sprays, bark, crown
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/data/trees'); TMP = '/tmp/trees'
-KINDS = ['lime', 'birch', 'oak', 'aspen', 'spruce', 'pine', 'maple', 'rowan', 'elm', 'ash', 'lime-open', 'birch-open', 'oak-open', 'maple-open']
+KINDS = ['lime', 'birch', 'oak', 'aspen', 'spruce', 'pine', 'maple', 'rowan', 'elm', 'ash', 'lime-open', 'birch-open', 'oak-open', 'maple-open', 'pine-full', 'spruce-full']
 
 
 def leaves(kind, spp):

@@ -24,8 +24,9 @@ import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
-import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP, FINE, lightGround } from './world/terrain.js';
-import { GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
+import { LAMPS, lampsPut } from './world/lightrays.js';
+import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP, FINE, RAIN, lightGround, rainPut } from './world/terrain.js';
+import { BLADE_TONE, GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
@@ -64,7 +65,6 @@ import { createRoadMarkings } from './world/roads.js';
 import { buildDeckBodies } from './world/decks.js';
 import { createWalls, stoneWallsReady } from './world/walls.js';
 import { createProps } from './world/props.js';
-import { fixRoadProps, AUDRU_AREA } from './world/roadprops.js';
 import { thinProps, handZones } from './world/propspacing.js';
 import { createParked } from './world/parked.js';
 import { setFrontPacking } from './world/packfront.js';
@@ -109,7 +109,7 @@ import { createKudoNote } from './kudonote.js';
 import { createRecNote } from './recnote.js';
 import { createFullNote } from './fullnote.js';
 import { createBoard } from './race/board.js';
-import { TRACK_ICON, DRAG_MARK } from './race/trackpick.js';
+import { TRACK_ICON, DRAG_MARK, DRIFT_ICON } from './race/trackpick.js';
 import { rattleAt, rattleInfo } from './race/rattle.js';
 import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
@@ -1367,8 +1367,9 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (newSky?.has(k) ? newSky.get(k) : k === 'cshadow' ? carShade?.k : k === 'feet' ? (GROUND_FEET ? FEET.value : undefined) : k === 'corner' ? (temporal?.corner ? cornerK.shade : undefined) : k === 'airsun' ? (temporal?.corner ? cornerK.air : undefined) : k === 'carao' ? CAR_AO.value.x : k === 'carlow' ? carAOLow() : k === 'carshade' ? CAR_AO.value.y : k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE && HAZE.at[1] / HAZE_K : k === 'haze2' ? HAZE && HAZE.keep / HAZE_K : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'drycap' ? (DRY_CAP ? DAMP.dryk.value : undefined) : k === 'filmg' ? look?.values.film : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' || k === 'sroad' || k === 'froad' || k === 'topsky' ? (CAR_ROAD_ON ? CAR_ROAD.k.value[ROAD_KEY[k]] : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'crays' ? sunRays?.cloudAmount : k === 'mrays' ? sunRays?.mistAmount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cdapple' ? (SHEEN_RICH ? dappleK.car : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'mdark' ? (groundMist ? MIST_DARK.value : undefined) : k === 'msat' ? (groundMist ? MIST_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' || k === 'dahead' || k === 'dside' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
+const lookGet = (k) => (newSky?.has(k) ? newSky.get(k) : k === 'cshadow' ? carShade?.k : k === 'feet' ? (GROUND_FEET ? FEET.value : undefined) : k === 'corner' ? (temporal?.corner ? cornerK.shade : undefined) : k === 'airsun' ? (temporal?.corner ? cornerK.air : undefined) : k === 'carao' ? CAR_AO.value.x : k === 'carlow' ? carAOLow() : k === 'carshade' ? CAR_AO.value.y : k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE && HAZE.at[1] / HAZE_K : k === 'haze2' ? HAZE && HAZE.keep / HAZE_K : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'lamps' ? (LIGHT_LOOK ? LAMPS.value : undefined) : k === 'rain' ? (RAIN ? DAMP.rain.value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'drycap' ? (DRY_CAP ? DAMP.dryk.value : undefined) : k === 'filmg' ? look?.values.film : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' || k === 'sroad' || k === 'froad' || k === 'topsky' ? (CAR_ROAD_ON ? CAR_ROAD.k.value[ROAD_KEY[k]] : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'crays' ? sunRays?.cloudAmount : k === 'mrays' ? sunRays?.mistAmount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cdapple' ? (SHEEN_RICH ? dappleK.car : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'mdark' ? (groundMist ? MIST_DARK.value : undefined) : k === 'msat' ? (groundMist ? MIST_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' || k === 'dahead' || k === 'dside' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
+  newSky?.hand(k);      // (a theme's look on its way there lets go of what is set by hand: src/sky/themes.js)
   if (newSky?.has(k)) newSky.put(k, v);
   else if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v * HAZE_K, HAZE.at[0] + 20);
@@ -1410,6 +1411,8 @@ function lookPut(k, v) {
   else if (k === 'bcool') { HAZE_BACK.cool = Math.min(1, Math.max(0, v)); fogPut(); }
   else if (k === 'fgrain') { FOG_GRAIN.value = Math.max(0, v); look?.set({ fogGrain: FOG_GRAIN.value }); }
   else if (k === 'damp') { DAMP_V.value = Math.max(0, v); if (DAMP.tex.value) DAMP.rect.value.w = DAMP_V.value; }
+  else if (k === 'lamps') lampsPut(v);
+  else if (k === 'rain') rainPut(v);      // (Riga's streets after rain: RAIN in src/world/terrain.js)
   else if (k === 'amber') amberPut(Math.min(1, Math.max(0, v)));
   else if (k === 'cloud') sky.material.uniforms.uCloud.value = Math.max(0, v);
   else if (k === 'srays') { if (sunRays) sunRays.amount = Math.min(3, Math.max(0, v)); }
@@ -1536,17 +1539,15 @@ if (RICH_TOWN || HML || BORN_NEW) {
 // tln to Rapla too. Only car mirror parts"): the paint's mirror and its road, side, front and top gains and the car's sun
 // dapple from the towns' lines, a computer's from theirs and a phone's from theirs; the rest of Rapla's line as it was
 if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,cdapple:1' : ',mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,cdapple:0.85';
-// (the sun through the new trees' crowns in bright patches on the ground: Martin, 24 Dec 2026, "to get nice shadows as it lets more
+// (the sun through the crowns in bright patches on the ground: Martin, 24 Dec 2026, "to get nice shadows as it lets more
 // sun gom through"; the towns' 0.25 was picked over the old trees' flat sheets, whose spots of sun were the picture's own)
-if (NEW_TREES && (!isTouch || NEW_RAYS)) LOOK_OPTS[2] += ',dapple:1.3';
+if (NEW_RAYS || (NEW_TREES && !isTouch)) LOOK_OPTS[2] += ',dapple:1.3';
 // Riga's own (Martin, 24 Dec 2026: "a bit of an artsy vaporwave look ... some hazyenss, fogginess, but not too drastic. Not too dark. Still keep realism"): the towns' line, its fog lighter and
 // further off, a thin mist by the ground, the corners of the picture less dark, the colours fresher
 if (RIGA) LOOK_OPTS[2] += ',sat:0.98,vig:0.4,curve:0.3,fdark:0.2,haze1:360,haze2:460,gmist:0.12,amber:0.2,tcon:0.6,tsat:0.62,autumn:0.7';
-// Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
-// softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
-// really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).
-// Buttons on ?tune=1, or ?opt=3 / ?opt=4; option 2 stays what a page opens with.
-if (HML) {
+// Finland's cities: Ahvenisto's own, Helsinki's too since 25 Dec 2026 (Martin: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki
+// too"); the sky they open with is AURORA (`SKY_FIRST` in src/cities/<city>.js)
+if (HML || HEL) {
   // (and the finish as film (Martin, 21 Dec 2026, of Ahvenisto: "think of next 10 ideas to increase realistic film quality
   // look. Implement all"): the grain shaped as film's, a little stronger, and a lens's colour fringe at the frame's edges;
   // Tartu's own values as they are, these two new to the line)
@@ -1558,6 +1559,12 @@ if (HML) {
   // (its clouds as his own sliders had them, 24 Dec 2026, "use cloud settings from here for ahvenisto": the thin high ones whole and no heaps;
   // which great clouds stand there is its sky's, AURORA in src/sky/styles.js)
   if (NEW_SKY) LOOK_OPTS[2] += ',ccum:0,calto:1,ccir:1';
+}
+// Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
+// softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
+// really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).
+// ?opt=3 / ?opt=4; option 2 stays what a page opens with (their buttons on ?tune=1 went on 25 Dec 2026).
+if (HML) {
   LOOK_OPTS[3] = LOOK_OPTS[2] + ',curve:0.48,sat:0.84,green:0.06,vig:0.85,grain:0.006,dof:0.12,sunh:17,amber:0.24,dapple:0.42,carao:0.85,glow:0,mist:0,gmist:0';
   LOOK_OPTS[4] = LOOK_OPTS[3] + ',haze1:340,haze2:440';
 }
@@ -1565,15 +1572,17 @@ if (HML) {
 const LOOK_START = 2;
 const lookPairs = (line) => (line || '').split(',').map((kv) => kv.split(':')).filter(([k, v]) => k && v && Number.isFinite(+v) && typeof lookGet(k) === 'number').map(([k, v]) => [k, +v]);
 // (twice: the haze's two ends hold each other 20 m apart, whichever of them is put first)
-function lookSet(pairs) { for (let i = 0; i < 2; i++) for (const [k, v] of pairs) lookPut(k, v); }
+// (the sky first: a theme's own values, src/sky/themes.js, are the ones a line's come over)
+function lookSet(pairs) { for (const [k, v] of pairs) if (k === 'sky') lookPut(k, v); for (let i = 0; i < 2; i++) for (const [k, v] of pairs) lookPut(k, v); }
 // (option 1: what this page began with, of every value an option names)
 const lookOpts = { 1: [...new Set(Object.values(LOOK_OPTS).flatMap((line) => lookPairs(line).map(([k]) => k)))].map((k) => [k, lookGet(k)]) };
 for (const n of Object.keys(LOOK_OPTS)) lookOpts[n] = lookPairs(LOOK_OPTS[n]);
 function lookOpt(n) { const o = Object.keys(lookOpts).includes(String(n)) ? lookOpts[n] : null; if (o) lookSet(o); return !!o; }
 if (params.get('opt')) lookOpt(params.get('opt')); else if (LIGHT_LOOK) lookOpt(LOOK_START);
+newSky?.dress(lookGet, lookPut);
 lookSet(lookPairs(params.get('set')));
 let tuneUi = null;
-if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => { tuneUi = m.createTune({ get: lookGet, put: lookPut, phone: isTouch, options: lookOpts, pick: lookOpt }); });
+if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => { tuneUi = m.createTune({ get: lookGet, put: lookPut, phone: isTouch, skies: newSky && !SKY_KEPT ? { names: newSky.names, list: parts[CITY].skyList(parts[CITY].SKY_THEMES), label: parts[CITY].SKY_THEMES ? `${CITY} THEME`.toUpperCase() : 'SKY', keep: (i) => parts[CITY].skyKeep(i, parts[CITY].SKY_FIRST) } : null }); });
 // (RICH · ON / OFF: the same spot reloaded with the richer look turned over, on a page whose address names rich; src/richflip.js)
 createRichFlip({ pose: () => (mode === 'drive' ? { x: car.x, z: car.z, yaw: car.yaw } : null), line: () => tuneUi?.text(), shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen });
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more
@@ -1884,7 +1893,7 @@ function quietWeigh(now) {
 }
 const weighOff = { mirror: false, water: false, shadow: false };
 const WEIGH_LOOK = [['fshadow', 'FOG SHADOWS'], ['lens', 'LENS STREAK'], ['shaft', 'SUN SHAFTS'], ['dof', 'LENS BLUR'],
-  ['lowc', 'LOW CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
+  ['lowc', 'LOW CLOUDS'], ['ccum', 'HEAPED CLOUDS'], ['calto', 'MEDIUM CLOUDS'], ['ccir', 'HIGH CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
   ['mrays', 'MIST SUN RAYS'], ['cshade', 'CLOUD SHADOWS'], ['dapple', 'SUN DAPPLE'], ['cdapple', 'CAR SUN DAPPLE'],
   ['film', 'TARMAC MIRROR'], ['damp', 'DAMP TARMAC'], ['puddle', 'GRASS PUDDLES'], ['dew', 'DEW'], ['gloss', 'TARMAC GLOSS'],
   ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['feet', "SHADE AT THINGS' FEET"], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],
@@ -1943,6 +1952,10 @@ function skyTonePut(t) {
   DUSK.sunK = t.sunK; DUSK.hemiK = t.hemiK; duskPut();
   if (SUN_AIR) [SUN_AIR.x, SUN_AIR.y, SUN_AIR.z] = t.air;
   if (sunRays) sunRays.air = t.air;
+  // (a light with less red in it than green, the northern lights' alone so far: a kart track's own fresh blades stood emerald in it beside the grey lawn. Martin
+  // of Ahvenisto, 24 Dec 2026: "reduce just a touch the greenness in the world")
+  const cold = Math.min(1, Math.max(0, 1 - (t.hemi[0] * t.hemiK + t.sun[0] * t.sunK) / (t.hemi[1] * t.hemiK + t.sun[1] * t.sunK)) * 5);
+  BLADE_TONE[0] = 1 + 0.2 * cold; BLADE_TONE[1] = 1 - 0.28 * cold; BLADE_TONE[2] = 1 + 0.3 * cold;
 }
 let skyPic = skyEnv;
 function skyEnvAgain() {
@@ -1951,8 +1964,8 @@ function skyEnvAgain() {
   if (reflect) reflect.skyFrom(next); else scene.environment = DAMP.env.value = next;
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
-// (in Estonia's cities, behind ?fin=1, the clouds alone are the new ones: the sky, the haze and the light keep their colours: SKY_KEPT)
-if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
+// (in Estonia's cities the clouds alone are the new ones: the sky, the haze and the light keep their colours: SKY_KEPT)
+if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, themes: parts[CITY].SKY_THEMES, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -2091,6 +2104,7 @@ let dragLive = null;             // who drag races at Ülenurme now, seen from a
 let dragHist = null;             // the drag strip's last races: a chip at the strip and the ÜLENURME tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
+let driftRuns = null, driftT = -1e9;     // Ahvenisto's drift runs (src/race/ahvdriftlap.js), and when the car was last on one
 let rx = null, rxPlace = null;          // the Audru rallycross's timed lap and its tyres (Pärnu, src/race/rxlap.js, src/world/prn/rallycross.js)
 let onRx = false, rxAt = -1e9;          // (the car on its course last frame: body.onrx hides the circuit's panel; when it was last on it, for H)
 // (Pärnu, for H: when the car was last on the rallycross's own part (rxAt) and on the circuit's own road (circAt), the
@@ -2250,7 +2264,6 @@ const NO_CARS = [];
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, karkna, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
 const withStops = params.get('busstops') !== '0';      // (Tallinn's too since 30 Nov 2026: loadBusStops)
-let roadFix = null;                 // what src/world/roadprops.js moved and left out (for tests)
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
 let SPOTS = [];                   // the big map's named spots (this city's)
 let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
@@ -2667,7 +2680,7 @@ async function boot() {
   if (tartuKerbs) await tartuKerbs.load(walksReady);
   const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height), sendTex) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
   if (NEW_TREES) await treesComing;
-  const buildTrees = createTrees(quality, renderer, world);
+  const buildTrees = createTrees(quality, renderer, world, RAYS_ANEW ? (trees) => parts[CITY].shadePainted(renderer, trees, { small: isTouch || !!xlow, sun: lights.sunOffset }) : null);
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);
   const buildMarks = createRoadMarkings(world);
@@ -2689,32 +2702,21 @@ async function boot() {
       return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 };
     }),
   ];
-  // Pärnu's surveyed signs, lamps and benches standing in the road or in the middle of a cycle path go to the
-  // pavement or are left out (src/world/roadprops.js, 8 Dec 2026); the Audru circuit and rallycross keep theirs
   const parnuClear = (d) => {
     const out = sildClear(d);                     // Kesklinna sild's own lamps and rails are built by hand (src/world/prn/kesklinnasild.js)
     if (PRN_PREVIEW) for (const id of mudClear(d)) out.add(id);   // (the preview's garden has its own lamps and benches)
     for (const id of sandClear(d)) out.add(id);   // the beach's lifeguard tower and a booth (src/world/prn/beach.js)
-    if (params.get('roadprops') !== 'old') {
-      roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: AUDRU_AREA });
-      for (const id of roadFix.cleared) out.add(id);
-    }
-    // (and what stands where a bus shelter now is, as in Tartu and Tallinn: 37 lamps, boxes, benches and signs, 9 Dec 2026;
-    // after the props moved off the road, as Tartu's, so one moved onto a shelter's pavement goes too)
+    // (and what stands where a bus shelter now is, as in Tartu and Tallinn: 37 lamps, boxes, benches and signs, 9 Dec 2026)
     if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
   const raplaClear = (d) => {
     const out = raplaRoadClear(d);                // Viljandi mnt's crossings have their measured zebras (src/world/rpl/roads.js)
-    if (params.get('roadprops') !== 'old') {      // the survey's lamps and signs off the roads and paths, as Pärnu's (never round the kart track)
-      roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: (x, z) => Math.hypot(x - 40, z + 40) < 320 });
-      for (const id of roadFix.cleared) out.add(id);
-    }
     if (RPL_PREVIEW) for (const id of ['-4_4:351', '-4_4:210', '-4_4:272']) out.add(id);      // (a pole, a sign and a second lamp the survey put on the central square)
     if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
-  const attachProps = props = createProps(world, { shadows: !isTouch, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -2776,7 +2778,7 @@ async function boot() {
   toomeLine = TARTU ? createToomeLine(scene, world, { keep: piritaLapping }) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
   centreMarks = TALLINN ? createCentreMarks(scene, world) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
-  pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
+  pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
   remaster = BORN_NEW ? createMarks(scene, world, { shadows: !isTouch }) : HML ? createHmlPlaces(scene, world, { shadows: !isTouch }) : TALLINN || RPL_PREVIEW ? createRemaster(scene, world, { shadows: !isTouch }) : null;     // the places and streets made in Blender (src/world/tln/remaster.js; Helsinki's and Riga's: src/world/{hel,riga}/marks.js, Hämeenlinna's: src/world/hml/places.js)
   raeplats = TALLINN ? createRaeplats(scene, world, { shadows: !isTouch }) : null;     // the town hall's front and tower, the Christmas market (src/world/tln/raeplats.js)
   gates = TALLINN ? createGates(scene, world, { shadows: !isTouch }) : null;           // Viru gate's towers (src/world/tln/gates.js)
@@ -3180,7 +3182,7 @@ async function boot() {
     // (the TV tower terrace's lap board changed: the panel on the terrace, src/world/tln/towerboard.js)
     onTowerLaps: () => towerBoard?.render(),
     // (Rapla's drift board, src/race/driftscore.js: LAP TIMES follows it while open; a lap that got onto it says its place)
-    onDrifts: (top) => { race?.driftBoard?.(top, mp?.name); rx?.driftBoard?.(top, mp?.name); if (board?.open) board.render(); else board?.card?.(); },
+    onDrifts: (top) => { race?.driftBoard?.(top, mp?.name); rx?.driftBoard?.(top, mp?.name); driftRuns?.board(top, mp?.name); if (board?.open) board.render(); else board?.card?.(); },
     onDriftKept: ({ pts, place }) => hud.toast(`DRIFT ${pts} · ${place}${place % 100 >= 11 && place % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][place % 10] || 'TH'} ON THE DRIFT BOARD`, 4200),
     // (other players' cars are copies of one built car of each kind: see instanceCarModel)
     lodOf: (g) => carModels?.carLod?.(g) || null,
@@ -3207,7 +3209,7 @@ async function boot() {
     hotTrack: (x, z) => (PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? (VANTAA && rxBox(x, z, 60) ? 'VANTAA' : 'THUNDER') : RIGA ? 'BIKERNIEKI' : TALLINN ? (veloOval(x, z) ? 'VELODROME' : TAPA && rxBox(x, z) ? 'TAPA' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
     // (a timed lap or stage run on: its start is told to the server again after a lost connection, multiplayer.js lapMark)
     lapOn: () => !!race?.running || !!velo?.running || !!stage?.running || !!rx?.running,
-    hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running || !!rx?.running) && mode === 'drive') || !!raceMode?.ghost,
+    hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running || !!rx?.running || !!driftRuns?.on) && mode === 'drive') || !!raceMode?.ghost,
     // (on the Pirita velodrome, lap clock running or not, Martin 1 Dec 2026: "being on the track makes you invisible so
     // you can always hotlap")
     // just put on the start and still on the lap's road before the line: the same, without the glow (Martin 25 Nov)
@@ -3270,7 +3272,7 @@ async function boot() {
     touch: isTouch, mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
     // (the lap's own json, as race.js's scorer has it: race.track is the lap worked out, without its pts and hw; until 20 Dec
     // 2026 a drift replay's score threw here every frame and never showed)
-    driftTrail: RAPLA || VANTAA ? (rp) => driftTrail(VANTAA ? VANTAA_LAP : LAP_JSON, rp.frames, dimsOf(CARS[rp.car]), holdOf(CARS[rp.car])) : null,
+    driftTrail: HML ? (rp) => parts[CITY].runTrail(rp.frames, dimsOf(CARS[rp.car]), holdOf(CARS[rp.car])) : RAPLA || VANTAA ? (rp) => driftTrail(VANTAA ? VANTAA_LAP : LAP_JSON, rp.frames, dimsOf(CARS[rp.car]), holdOf(CARS[rp.car])) : null,
     busy: () => mode !== 'drive' || !!overlayOpen(),
     // (not in the middle of your own race, nor while the car is being put somewhere)
     canStart: () => {
@@ -3313,6 +3315,7 @@ async function boot() {
     rec: createRecorder(mp.pose),
     // (in a race the tree-gap cut at the start of Baeri gets its NICE CUT! too, src/race/nicecut.js)
     racing: () => !!raceMode?.ghost,
+    also: HML ? () => !!driftRuns?.shown : null,
     // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
     edgesOff: () => !!rx?.running,
     // (where a point of the world is on the screen, for the drift score's fly-up marks; null behind the camera)
@@ -3345,6 +3348,16 @@ async function boot() {
     },
   });
   if (RAPLA) race.driftBoard(mp?.drifts, mp?.name);
+  // Ahvenisto's drift runs, in the lap's own panel (Martin, 25 Dec 2026: "so that both drift and track are dirvable at the same time")
+  if (HML && parts[CITY].createDriftRuns) {
+    driftRuns = parts[CITY].createDriftRuns({
+      scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n), chime: (k) => audio.chime?.(k),
+      racing: () => !!raceMode?.ghost || !!raceMode?.holding,
+      onMark: (e, ms) => mp.runMark(e, ms), onRun: (run, trace) => mp.sendRun(run, trace),
+      onEvent: (k) => { if (k === 'start') timedOn('toome'); },
+    });
+    driftRuns.board(mp?.drifts, mp?.name);
+  }
   // the Pirita velodrome's lap (Martin 1 Dec 2026): over its line, timed, to the server under the track 'velo'
   if (TALLINN) velo = createVeloLap({
     rec: createRecorder(mp.pose),
@@ -3514,7 +3527,7 @@ async function boot() {
       : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, from the start spot by the bridge's far foot">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
       : RIGA ? `<button data-act="track-toome" title="Biķernieki circuit, on the start straight">${mark('toome')}<span>BIKERNIEKI</span></button>`
       : HEL ? `<button data-act="track-toome" title="Helsinki Thunder street circuit, on the start straight">${mark('toome')}<span>HELSINKI THUNDER</span></button>${VANTAA ? `<button data-act="track-rx" title="Vantaa kart track, before the start line (H there: back on it)">${mark('rx')}<span class="lg">VANTAA KART</span><span class="sm">VANTAA</span></button>` : ''}`
-      : HML ? `<button data-act="track-toome" title="Ahvenisto circuit, on the main straight">${mark('toome')}<span>AHVENISTO</span></button>`
+      : HML ? `<button data-act="track-toome" title="Ahvenisto circuit, on the main straight">${mark('toome')}<span>AHVENISTO</span></button><button data-act="track-drift" title="Ahvenisto drift layout, in its start box on the main straight (H there: back in it)">${DRIFT_ICON.replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">')}<span>DRIFT</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>${TAPA ? `<button data-act="track-rx" title="Tapa autocross, on the start straight (H there: back on it)">${mark('rx')}<span>TAPA</span></button>` : ''}`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
       : `${drag ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}`;
@@ -3542,7 +3555,7 @@ async function boot() {
   board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx: RX_PRACTICE ? null : rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
     // (Tartu's last drag races on its ÜLENURME tab seen from the other cities, desktops as there: src/race/draghist.js)
     dragHistAway: DRAG_CALL && TLN_FLAG && !isTouch ? createDragHist({ cars: CARS, me: () => mp.name, city: 'tartu' }) : null,
-    nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
+    nearTrack: boardTrack, driftRuns: () => driftRuns?.runs || [], onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
   // (where the board's longest jump came down: a pastel ring on the ground there, src/world/ermmark.js)
@@ -4844,6 +4857,8 @@ let lapMove = '';
 function place(pose, keep = false) {
   drag?.placed();                                  // (put anywhere but onto the drag strip's line: a drag run is off)
   velo?.teleported();                              // (and a velodrome lap: R too, its laps are short)
+  driftRuns?.off();                                // (and a drift run)
+  if (!keep) driftT = -1e9;
   rx?.teleported();                                // (and a rallycross lap)
   if (!keep) rxAt = circAt = -1e9;
   if (!keep) { veloAt = -1e9; veloRedo = false; }  // (H goes back to the velodrome only from a drive that was on it; R keeps it)
@@ -4885,6 +4900,8 @@ function homeHere() {
   if (stage && mode === 'drive' && atRaadi()) { raceMode?.out('map'); stage.goStart(); }
   else if (mode === 'drive' && RX_FAR && rxBack()) goRx();        // (on Tapa's autocross or Vantaa's kart track: back before its line)
   else if (mode === 'drive' && veloBack()) goVelo();
+  // (Ahvenisto's drift layout: back in its start box while the car is on it, or was some seconds ago; from a timed lap, the lap's start)
+  else if (mode === 'drive' && driftRuns && !race?.running && performance.now() - driftT < 20000) goDrift();
   // (Pärnu: back to the start of the Audru track the car is on or just came off, the rallycross's or the circuit's, as H
   // on Tartu's and Tallinn's laps; anywhere else, the junction by both)
   else if (mode === 'drive' && PARNU) { const b = audruBack(); if (b === 'rx') goRx(); else if (b === 'circuit') goCircuit(); else goHome(); }
@@ -4906,6 +4923,7 @@ let lastTimed = null;                  // { id, t }: the track of the last lap o
 const timedOn = (id) => { lastTimed = { id, t: performance.now() }; };
 function boardTrack() {
   if (mode === 'menu' && trackPicked) return null;
+  if (driftRuns && !race?.running && performance.now() - driftT < 60000) return 'drift';       // (Ahvenisto: off a drift run)
   const dragOn = !!drag;               // (the board's drag tab)
   const watching = !!watch?.active;
   if (!watching) {
@@ -5102,6 +5120,19 @@ function audruBack() {
   return rxAt > circAt ? 'rx' : 'circuit';
 }
 function rxBack() { return audruBack() === 'rx'; }
+// Ahvenisto's DRIFT button: the start box on the main straight, the run's box on the screen at once. The tyres stay as they are:
+// gravel ones slide the easier, road ones the quicker
+function goDrift() {
+  if (!driftRuns || mode !== 'drive') return;
+  lapMove = 'home';
+  watch?.stop();
+  raceMode?.out('start');
+  history.length = 0;
+  wetAt = null;
+  place(parts[CITY].DRIFT_SPAWN);
+  driftRuns.begin();
+  driftT = performance.now();
+}
 // onto the course where the gravel begins after the hook's hairpin, facing down it to the finish line (Martin 8 Dec 2026;
 // the start corridor's painted line until then: rxrules.js spawnPose)
 function goRx() {
@@ -6038,6 +6069,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'track-drag') { if (mode === 'drive') goDrag(); }
   else if (act === 'track-raadi') trackStart('raadi');
   else if (act === 'track-velo') { if (mode === 'drive') goVelo(); }
+  else if (act === 'track-drift') { e.target.closest('[data-act]').blur?.(); goDrift(); }
   else if (act === 'track-rx') { e.target.closest('[data-act]').blur?.(); goRx(); }
   else if (act === 'garage') openGarage();
   else if (act === 'city') switchCity(e.target.closest('[data-act]'));
@@ -6866,6 +6898,7 @@ function frame(ts) {
     }
     if (launch?.done && kmh < 1) launch = null;
     race.update(car, carId, s0Short(), inpNow());
+    if (driftRuns) { driftRuns.update(car, carId, s0Short(), inpNow()); if (driftRuns.shown || driftRuns.armed) driftT = performance.now(); }
     if (rx) {
       rx.update(car, carId, s0Short(), inpNow());
       // (Rapla's SUPERMOTO is a gravel lap with a bridge and a strip of tarmac on it: gravel tyres all round, so the
@@ -7209,7 +7242,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   // time and nothing else, so a page with the Toomemägi remaster and one without can be driven the same and compared)
   step(inp = {}, n = 1) { for (let i = 0; i < n; i++) { stepCar(car, inp, around(car), 1 / 60); trackside.collide(car); props.update(car, 1 / 60); updateShelters(car, 1 / 60, audio); if (orident.info()) orident.update(car, 1 / 60, audio); updateFences(car, 1 / 60, audio); } },
   drawScene, ownLight: () => ownLight, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, tapaCross: () => tapaCross, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
+  skins: () => skinLog, tapaCross: () => tapaCross, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, driftRuns: () => driftRuns, goDrift, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

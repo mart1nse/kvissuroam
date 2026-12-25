@@ -1,7 +1,7 @@
 # The trees and bushes of the new look (24 Dec 2026)
 
 Martin, for Helsinki: "Research tree types and bushes, feel fre to reinvent them to make it phtoorealistic. Rays coming trhough small gaps between
-the leaves and painting the shadows ion the ground." Drawn in every city behind `?fin=1` (`FIN_LOOK`, `NEW_TREES` in `src/city.js`; `&newtrees=0` the painted ones).
+the leaves and painting the shadows ion the ground." Drawn in Finland's cities and Riga behind their keys, and in Estonia's with `?fin=1` (`FIN_LOOK`, `NEW_TREES` in `src/city.js`; `&newtrees=0` the painted ones).
 In Tallinn a spruce by the Pirita-Kose lap whose boughs would reach over the road is the spruce without its lowest boughs, the rest short on the road's side (`byRoad` in `src/trees/index.js`).
 
 Kinds, by the city's own tree statistics (https://www.hel.fi/static/hkr/julkaisut/2007/puutilasto2007.pdf). A map says a kind in a tree's record with
@@ -16,6 +16,12 @@ leaves? To get more texture and also to get nice shadows as it lets more sun gom
 tree alone, 25 to 90 KB, and no picture more on the card) on a tree grown another way. Boughs bare to where the light is and as thick as what they carry, clumps of
 leaves at their ends, sky between them. No map says them: `openOf` in `src/trees/index.js` stands about half of a kind's trees open, by their place, neighbours
 alike more often than not. `&opentrees=0` without them. An open lime shades 36 % of its ground where the full one shades 62.
+
+15 and 16 are the **fuller forms** of the pine and the spruce (Martin, 25 Dec 2026: "the less leaves look of the trees is super. occasionally from more far away however you
+might see the tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk, mor on the upperside too
+perhaps?"): the same leaves and bark with sprays close round the stem on every side, more of them the higher up (`mantle` in `crown.py`; the spruce has twigs hanging across
+before its stem at every whorl). A third of the pines and half the spruces, each by its own place (`FULL` in `src/trees/index.js`), so one stands among others. 26 to 81 KB a file. The spruces right
+beside the Pirita-Kose road, whose boughs are cut short towards it (`byRoad`), are all made of the fuller one: their short side is the one a driver looks at.
 
 A tree with an old number (0 to 6: broad or needle, from a laser scan) is given a kind by its place (`kindOf` in `src/trees/index.js`), and a crown thinner than
 its kind grows is widened there.
@@ -32,6 +38,7 @@ its kind grows is widened there.
 In the game (`src/trees/`): `skin.js` and `light.js` the tree near the car; `views.js` its far form, 64 views taken as the page starts, two triangles (a kind's views are a layer of one pile of
 pictures and its colours a row of one list, so a map square's far trees of all kinds are one drawing); `shade.js` its shadow, eight pictures of it as the
 sun sees it, with the round flecks a low sun throws through small gaps; `bushes.js` hedges, bushes and garden shrubs from the same leaves; `grain.js` leaves over a far view near by.
+A fuller form the same way: `<kind>-full` and `full(id, file)`.
 An open form: a line `<kind>-open` in `crown.py` (`open` how far out its leaves start, `lobe` how big a clump is) and `open(id, file)` in `kinds.js`; `build.py` finds the kind's leaves by the name.
 A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`. `tools/leaflab.html` on the dev server shows them alone (`sp=13&cam=0,1.8,17,-3,8,0&back=1` an open oak against the sun, `fleck=` how much sun its shadow lets through).
 
@@ -39,10 +46,13 @@ A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`
 
 Martin, with a picture from a yard in Helsinki: "in some occasions the tree shadows come into view already upwards of the trees ... Also in this pic they end halfway down ... revamp the sun rays as a whole ... I would like to
 see beautiful rays everywhere with nice shades too if possible on the ground. Emphasis then that they would be in more or less logical places when i see them, start not from thin air if I see them. Only enable in nonlive
-maps like Finland and Riga", then "They can fully extend from the sun itself as well if possible at all. Make sure that sun angle and sun location in sky are same." So in every city of a country other than Estonia (`NEW_RAYS` in
-`src/city.js`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, `&sunrays=0` none). On Riga's pages they come with its trees: a square's trees are all they ask of a map.
+maps like Finland and Riga", then "They can fully extend from the sun itself as well if possible at all. Make sure that sun angle and sun location in sky are same." And on 25 Dec: "switch live the new clouds adn sun rays look in
+current live worlds, like tartu, tallinn and rapla". So in every city now (`NEW_RAYS` in `src/city.js`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, `&sunrays=0` none). A square's trees are all they ask of a map.
 
 Why the sheets could not do it: each was hung at one tree's edge, so its light began where no gap was, its end was a length and not the ground, and the sun in the sky stood a degree from the light, more once SUN HEIGHT moved the one and not the other.
+
+What they ask of a kind of tree is the eight pictures of it as the sun sees it (`shade.js`). Estonia's painted trees (`src/world/realtrees.js`, without `?fin=1`) get theirs from their own leafy models at the
+start (`shadePainted` in `src/trees/index.js`, a line a kind in `PAINTED`), and with them the new trees' own shadow on the ground in place of the flat picture's.
 
 1. `gaps.js`: where the crowns let the sun through, one pattern across the sun's way for all of them (96 m, 512 px, one byte). Holes of a tree's own close each other two trees deep. Thin places 9 m apart (`NET`), so nearly every
    crown has one; 13 % of it is open. The sun's own shadow of a tree reads the same pattern (`src/trees/shade.js`), so the patch of sun is there on a computer too.
@@ -57,6 +67,8 @@ Why the sheets could not do it: each was hung at one tree's edge, so its light b
    fraction of a pixel aside, so what stands at a leaf's edge is near in one frame and far in the next, and the light over the wood behind it blinked with that: soft spots all over the trees, the car standing. A frame gives a tenth
    now and the rest is the light of the frames before, moved to where it stands (its alpha says how far off it is on the whole), three tenths where it moves quickly. Standing, on a phone's page: the light goes back and forth by a
    seventeenth of what it did, the picture as little as with no rays at all. `node tools/look-test.mjs only=rays,raysPhone` holds it.
+   And each frame begins its steps at another spot (`uRayStart`, 25 Dec): begun at the same spot every time, a narrow ray far off was met by one pixel's way and stepped over by its neighbour's in every frame alike, and stood
+   as small squares of light before a wood. What is kept over the frames evens out only what differs from one to the next.
 
 What to look at after a change: rows of trees with the sun beside the street, a lone tree, a park, a street the sun looks straight down (few rays there: they run along the row, hidden by its crowns), a yard behind houses (none, but for what
 the houses let by), the same from a phone. Ahvenisto's AURORA takes its colour from the style (`air` in `src/sky/styles.js`).

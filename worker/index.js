@@ -58,6 +58,7 @@ import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/worl
 import { driftOf, holdOf, DRIFT_TOP, DRIFT_LEAST, DRIFT_V } from '../src/race/driftscore.js';
 const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
+import { DriftRuns } from './driftruns.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
 // within 0.6 s, the page's being up to the crashes' penalty seconds later (it counts them as they happen)
@@ -761,6 +762,8 @@ export class Lobby extends DurableObject {
       this.setMeta('rapla-race4-limits', '1');
     }
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
+    // Ahvenisto's drift runs, Hämeenlinna's room's (worker/driftruns.js; Martin, 25 Dec 2026)
+    this.runs = this.city === 'hameenlinna' ? new DriftRuns(this, { json, gunzip, cleanName, cleanCar, badName }) : null;
     this.initPoses();
     this.initLoad();
   }
@@ -919,6 +922,7 @@ export class Lobby extends DurableObject {
     }
     // (on a lap: where the car is, kept now and then for the judging of a record's drive: livecheck.js)
     if (e.sid) this.lapPlace(e.sid, p[0], p[1], now, id, p[3]);
+    if (e.sid) this.runs?.place(e.sid, p[0], p[1], p[3], now, id);
     if (jump) {
       e.jn = Math.max(0, e.jn - (now - e.jt) / JUMP_LEAK); e.jt = now;
       if (e.jn >= JUMPS_MAX) return;
@@ -2640,6 +2644,15 @@ export class Lobby extends DurableObject {
       if (!r) return json({ error: 'no replay' }, 404);
       return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
     }
+    // (Ahvenisto's drift runs: worker/driftruns.js)
+    if (path === '/api/run' || path === '/api/runs') {
+      if (!this.runs) return json({ error: 'no drift runs here' }, 404);
+      if (req.method === 'POST') return this.runs.take(req, ip);
+      if (this.over(`drb|${ip}`, 60, 60000)) return busy();
+      if (path === '/api/run') return this.runs.replay(Math.round(Number(url.searchParams.get('id'))));
+      await this.runs.rules();
+      return json({ top: this.runs.top() });
+    }
     if (path === '/api/drift' && req.method === 'POST') return this.takeDrift(req, ip);
     if (path === '/api/drifts') { if (this.over(`dfb|${ip}`, 60, 60000)) return busy(); await this.driftRules(); return json({ top: this.drift ? this.driftTop() : [] }); }
     if (path === '/api/drift') {
@@ -2824,6 +2837,8 @@ export class Lobby extends DurableObject {
     if (this.drag.message(ws, me, m)) return;
     // a lap's start or finish, as it happens (see lapMark)
     if (m.t === 'lm') { this.lapMark(me.sid, m.e, m.ms, now, me.id, Number(m.at), m.re === 1); return; }
+    // (a drift run's: worker/driftruns.js)
+    if (m.t === 'dm') { if (this.runs && !me.ghost) { this.runs.mark(me.sid, m.e, m.ms, now, me.id); const pe = this.poses.get(me.id); if (pe && me.sid) pe.sid = me.sid; } return; }
     // the lap clock of a car on a timed lap, for those watching it as spectators and nobody else (Martin 11 Dec 2026:
     // "show also that players lap timer and splits"; src/net/multiplayer.js lapTell). Only passed on, never kept or judged.
     if (m.t === 'lt') { if (!me.ghost) this.lapTold(me.id, m); return; }
@@ -2846,7 +2861,7 @@ export class Lobby extends DurableObject {
       // (another car on a lap voids it: its start mark goes, so its finish is timed by nothing and no record can come
       // of it, "clock: no marks"; Martin 16 Dec 2026 "car change during hotlapping everywhere should void the lap". The
       // page gives the lap up itself too: this is for a page that would not)
-      if ((car && car !== me.car) || hc !== (me.hc || '')) this.lapVoid(me.sid);
+      if ((car && car !== me.car) || hc !== (me.hc || '')) { this.lapVoid(me.sid); this.runs?.void(me.sid); }
       if (hc !== (me.hc || '')) { if (hc) me.hc = hc; else delete me.hc; ws.serializeAttachment(me); }
       if (!car || car === me.car) return;
       me.car = car; ws.serializeAttachment(me);

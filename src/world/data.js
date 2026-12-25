@@ -866,10 +866,11 @@ export async function loadWorldData(onProgress = () => {}) {
     // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
     // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out); nr: the same, but its piers kept
     // (the Pirita bridge, src/world/tln/piritasild.js)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, mk: RIGA ? mitres(d.pts) : null, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m, wedges: [], corners: null };
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, mk: RIGA ? mitres(d.pts) : null, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m, whole: (BORN_NEW && !RIGA) || d.wh === 1, wedges: [], corners: null };
   });
-  const WEDGED = BORN_NEW && !RIGA;          // (Riga's bridges have a way of their own past a piece's end: onNext, mitres)
-  if (WEDGED) for (const d of decks) wedgesOf(d);
+  // whole: a wheel stands on it as it is drawn (onWhole): all of a city made since, and in Tartu and Tallinn those not by a timed lap (tools/bake/lids.py).
+  // (Riga's bridges have a way of their own past a piece's end: onNext, mitres)
+  for (const d of decks) if (d.whole) wedgesOf(d);
   function wedgesOf(d) {
     const P = d.pts, n = P.length, E = new Float64Array(n * 4), wide = (i) => (d.ws ? d.ws[i] : d.hw), long = (i) => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
     for (let i = 0; i < n; i++) {                          // (its corners as decks.js draws them)
@@ -897,7 +898,7 @@ export async function loadWorldData(onProgress = () => {}) {
   // sloping deck is level for a fifth of each piece and then a step of up to 30 cm; and a ramp that goes round over itself has two heights at a
   // point: the one under yMax. tools/riga/bridgecheck.py. The other cities' records were driven as it is without.)
   function onDeck(d, x, z, yMax) {
-    if (WEDGED) return onWhole(d, x, z);
+    if (d.whole) return onWhole(d, x, z);
     const P = d.pts, W = d.ws;
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i], b = P[i + 1];
@@ -935,7 +936,7 @@ export async function loadWorldData(onProgress = () => {}) {
     }
     return false;
   }
-  // The same in the cities made since (the others' bridges are as their laps were driven), as the bridge is drawn: the segment that has the point
+  // The same in the cities made since and away from the older ones' laps (whose bridges are as they were driven), as the bridge is drawn: the segment that has the point
   // squarely, before one that only reaches it past its own end. Each reached a fifth of its length into the next one at its own end's height, so
   // a 12 m piece on a slope of 4 % ended in a step of 10 cm: 3,700 of over 3 cm on Helsinki's bridges, and a lip before many a bridge's end.
   function onWhole(d, x, z) {
@@ -1282,7 +1283,9 @@ export async function loadWorldData(onProgress = () => {}) {
     // A square's pavements (src/world/tln/pave.js): undefined while the square is not in.
     paveOf(sx, sz) {
       const s = sectors.get(key(sx, sz));
-      return s === undefined || s.state === 'failed' ? null : s.H ? s.pave || null : undefined;
+      // (not before the square's ground is whole: a jump across the map does what the places queue at once, and a tile laid while its square was still
+      // on its way took the far ground's heights, a pavement 30 cm over the street on Alberta iela; 25 Dec 2026)
+      return s === undefined || s.state === 'failed' ? null : s.state === 'ready' ? s.pave || null : undefined;
     },
 
     // True when the ground under the point is available in full detail (or never will be).

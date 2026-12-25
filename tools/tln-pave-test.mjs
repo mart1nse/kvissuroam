@@ -2,6 +2,7 @@
 //   node tools/tln-pave-test.mjs [port=5198]
 // - the ground is up by the kerb's height behind a kerb, level on the carriageway and where the kerb is let down;
 // - what is drawn is the ground the wheels stand on;
+// - on a phone, whose ground is drawn in larger triangles, none of the paving lies under them;
 // - a car driven slowly over the kerbs of several streets comes up on the pavement; it is not stopped or thrown;
 // - the pavements left behind go, and `&pave=0` and a plain page have none.
 import { createRequire } from 'node:module';
@@ -43,6 +44,32 @@ await settle(6);
     return out;
   });
   say(r.on && r.used >= 6 && r.tiles > 6 && r.off < 1e-4, `the pieces come from the browser's other core (${r.used} so far) and are the page's own to ${r.off.toExponential(1)}: ${r.tiles} tiles, ${Math.round(r.ms)} ms there, ${Math.round(r.page)} on the page (${r.own} the page makes itself)`);
+}
+{ // a phone draws the ground from every second of its points (terrainStride 2): its paving lies on those larger triangles, nowhere under them
+  const r = await p.evaluate(async () => {
+    const T = await import('/src/world/tln/pavetile.js'), { ShapeUtils } = await import('/node_modules/three/src/extras/ShapeUtils.js');
+    const W = __game.world, c = __game.car, sx = Math.floor((c.x - T.G0) / T.S), sz = Math.floor((c.z - T.G0) / T.S), sq = W.paveOf(sx, sz), out = { m2: 0, under: [0, 0] };
+    for (const rec of sq.tiles) {
+      const ox = T.G0 + sx * T.S + rec.tx * T.TILE, oz = T.G0 + sz * T.S + rec.tz * T.TILE, H = W.groundOf(ox, oz, T.TILE);
+      if (!H) continue;
+      const y = (i, j) => H.H[j * (T.G + 1) + i] * H.hs + H.hoff;
+      const drawn = (x, z) => {
+        const u = Math.min(39.9999, Math.max(0, x / 4)), v = Math.min(39.9999, Math.max(0, z / 4)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+        const A = y(i * 2, j * 2), B = y(i * 2 + 2, j * 2), C = y(i * 2, j * 2 + 2), D = y(i * 2 + 2, j * 2 + 2);
+        return a + b <= 1 ? A + (B - A) * a + (C - A) * b : D + (C - D) * (1 - a) + (B - D) * (1 - b);
+      };
+      for (const stride of [1, 2]) {
+        const { pos: P, index: I, feel } = T.wholeTile({ bytes: sq.view.buffer.slice(rec.at, rec.end), H: H.H, hs: H.hs, hoff: H.hoff, ox, oz, stride }, ShapeUtils.triangulateShape);
+        for (let t = 0; t < feel.tv.length; t += 3) {
+          const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3, m2 = Math.abs((P[b] - P[a]) * (P[d + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[d] - P[a])) / 2;
+          if (stride === 2) out.m2 += m2;
+          if (drawn((P[a] + P[b] + P[d]) / 3, (P[a + 2] + P[b + 2] + P[d + 2]) / 3) > (P[a + 1] + P[b + 1] + P[d + 1]) / 3) out.under[stride - 1] += m2;
+        }
+      }
+    }
+    return out;
+  });
+  say(r.m2 > 5000 && r.under[0] > 0.02 * r.m2 && r.under[1] < 0.001 * r.m2, `on a phone's coarser ground ${Math.round(r.under[1])} of ${Math.round(r.m2)} m2 of paving lie under it (${Math.round(r.under[0])} laid as on a computer's)`);
 }
 // Each kerb driven at from 2.6 to 5 m before it, for four seconds or until the whole car is up. Driven on the plain page
 // too: where a wall or a post stands behind the kerb the car stops on both, and only what differs between the two is the

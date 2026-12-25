@@ -1431,7 +1431,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   17 Dec 2026: "fewer fog-shadow shells mid rungs"; `FOG_PATCH.x`, `?fogshells=8` the eight): a Tartu wood 1.2 of 255
   from the eight. The metres driven (`FOG_PATCH.z`) are kept under 72, a whole number of every step that reads them:
   under 24 the 9 m shells jumped 6 m each 24 m driven.
-- Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
+- (These sheets and their cloud beams are the pages' without the new rays now, `&newrays=0`: "The look built for Helsinki" below has what stands in their place.)
+  Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
   Martin, 16 Dec 2026, after the fog shadows' rays read from the shadow picture came out as blobs on the ground: "lets start
   with option 2 indeed"): a beam from a gap at a crown's edge down to the ground along the light that casts the shadows,
   a sheet turning about the beam to face the camera, at trees that stand in a wood, picked by each tree's own place; the
@@ -1708,11 +1709,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
   defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
   A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
-  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it, and the panel has a button for each
-  option (1 the defaults), lit while the values are that option's and there on a phone's folded panel too, so two
-  looks are had one after the other on the same view. At 16:37 he sent a second line ("save these settings now under
+  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it (`__game.lookOpt(2)` in place; the panel's buttons 1 to 4 for
+  them went on 25 Dec 2026, he: "you can remove the number 1 to 4 near copy button as these are not used"). At 16:37 he sent a second line ("save these settings now under
   option 2 and make 2 default that appears"): a Rapla page opens with option 2 (`LOOK_START`), and option 1, the
-  values as the code has them, is `?opt=1` and the panel's button 1. The line
+  values as the code has them, is `?opt=1`. The line
   stands again in `tools/look-test.mjs` (`OPT2`).
 - RICH · ON / OFF (`src/richflip.js`, shown while driving only: in the garage it stood over the city list; Martin, 16 Dec 2026: "a toggle under rich 1 from where I could quickly compare with
   prerich looks"): a pill at the screen's left on a page whose address names `rich`, which reloads the same address with
@@ -1753,7 +1753,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   we're there. launch the rich look in trt and tln"; `?rich=0` the page as it was) (a computer with two cores or 4 GB or less, the extra low setup, or a card lost while on screen or refused keeps the plain look: `PLAIN_WHY` in `src/city.js`, 19 Dec 2026, an older laptop that could no longer start; `?rich=1` or GRAPHICS HIGH gives it back) (`RICH_TARTU` in `src/city.js`; `LIGHT_LOOK` in `src/main.js` is what a Tartu
   page takes: the finish, a town's haze, the sky's clouds and warmth, the fog's values, the fuller crowns). Nothing of
   the tracks' heavier parts (mirror, damp, gloss, dust, wet car) and no damp in any of its looks. Its looks to pick
-  one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn), buttons on `?tune=1`; when he picks,
+  one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn); when he picks,
   that one becomes `LOOK_START` and the others go. Every look keeps the haze thick by 650 m at most and far things
   kept to 900, so a computer draws to 1 km where it drew 5.2 (pieces in a frame a third fewer at seven views, triangles
   a fifth); a phone loads 520 m anyway, so its memory does not drop (iPhone trip across town 740 / 717 MB at most,
@@ -1992,6 +1992,12 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
   And there alone the wheels turn against a slide at 90 degrees a second on keys (`QUICK` in `src/main.js`), not some 22: that and not the lock is what
   loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
+- The drift day there (25 Dec 2026; Martin: "ad all the detail of the ddirft track additions. so that both drift and track are dirvable at the same time. add clipping zones ... and
+  the best scoring system"; `tools/fin/README.md`, "The drift day"): nine zones, points with a combo as the score and the judges' 100 beside it, both worked out from the
+  drive alone by one file the page and the server read (`src/race/ahvdriftrun.js`; raise `RUN_V` with any figure), a board of its own in Hämeenlinna's room
+  (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
+  the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
+  that one switch. `node tools/ahvenisto-run-test.mjs`.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -2016,7 +2022,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   `src/world/hml/life.js`, merged by squares of ground and moved by one program from the clock and the car's place: nothing on
   the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; nothing with a
   real name or sponsor. No people at Ahvenisto (Martin, 23 Dec 2026: "remove people over all ahvenisto"): none come back.
-  The film look's `halo` and `print` are 0 in every other city.
+  The film look's `halo` and `print` are 0 outside Finland.
 - What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
   `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
   stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close
@@ -2060,15 +2066,16 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
-## The look built for Helsinki: real clouds and real trees, behind `?fin=1` (24 Dec 2026)
+## The look built for Helsinki: real clouds, sun rays and real trees (24 Dec 2026)
 Martin: "Research tree types and bushes ... Rays coming trhough small gaps between the leaves and painting the shadows ion the ground ...
 revamp to the low clouds ... actually cloudy like real clouds ... medium clouds based on actual cloud type and heigths ... Priority again smooth
-and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FIN_LOOK` in `src/city.js`; `&newlook=0` without, `&newsky=0` and
-`&newtrees=0` without one of them. `tools/sky/README.md` and `tools/trees/README.md` say how each is made. All of it is one file of the built page
+and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_LOOK` in `src/city.js`; `&newlook=0` without (a live city's page of the day before), `&newsky=0`,
+`&newrays=0` and `&newtrees=0` without one of them. `tools/sky/README.md` and `tools/trees/README.md` say how each is made. All of it is one file of the built page
 (`src/cities/newlook.js`) that `src/start.js` puts beside the city's own on such a page alone: what main.js and the modules want of it they read from `parts[CITY]`.
-- Estonia's cities have it with `?fin=1` alone (the same day; Martin: "put the new realistic and more seehtorugh trees to estonian citys aswell? also replace the
-  clouds with the new clouds (try to more or less give a similar cloud hieght etc as currenlty for a specifc town). lets use it then under fin=1 only for easy
-  testing", and "sky color remains the same in estonia"). A page there without the key draws as it did, to the last shader line. `SKY_KEPT` in `src/city.js`: the
+- Estonia's four cities have the clouds and the sun's rays for everyone since that day (Martin: "switch live the new clouds adn sun rays look in current live worlds, like tartu, tallinn and
+  rapla"), the trees with `?fin=1` alone (`NEW_TREES`; he, the day before: "lets use it then under fin=1 only for easy testing"). Without that key each painted tree gets the eight pictures the rays
+  ask of a kind (`shadePainted` in `src/trees/index.js`: the leafy model itself as the sun sees it), so a new kind of painted tree gets its line in `PAINTED` there. Its sky keeps
+  its colours ("sky color remains the same in estonia"). `SKY_KEPT` in `src/city.js`: the
   gradient, the stars, the slit sun and the evening band's colours are `src/world/sky.js`'s own (`SKY_GRADIENT` and the rest, the same text in both programs, so a
   change of that sky is one change), the haze and the light stay, no styles and no SKY pill; the clouds take rosier tones over `OLD` in `styles.js`.
   The low scraps hang at the town's own CLOUD HEIGHT. A tree's height is never touched there: a trunk's girth is worked out from it, and the laps' records with it.
@@ -2078,12 +2085,16 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
   cleared before. To see what a photo still holds: a picture from above with the copies hidden (their `layers.mask` 0) and the sun's shadow at strength 0.
 - The sky (`src/sky/`): 24 clouds grown as volumes with the light walked through them, one piece of sheets at their true places 2 to 29 km off; altocumulus
   3.6 km up and cirrus 8.5 km up as two layers in the sky's program; the scraps at the treetops are the low clouds' own sheets with another skin. All
-  read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`.
+  read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`. A cloud's flat foot has half the bright
+  line its head has (Martin, 25 Dec 2026: "reduce just a touch the bottom white parts/frame of the clouds"; `foot` in `src/sky/realclouds.js`).
 - Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
   totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
   NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
+  Helsinki has Ahvenisto's whole look since 25 Dec 2026 (Martin: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too"): that sky, its clouds, the film
+  finish and the trees' colours, one block for both in `LOOK_OPTS` (`HML || HEL`). What keeps a colour of its own there is to be looked at under that light too: it has little red, so
+  a fresh green stands emerald in it (`BLADE_TONE` in `src/world/rpl/grassfx.js`, set by `skyTonePut`, takes it off the tracks' blades).
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
   cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, jellyfish, mares' tails, mother of pearl; and in the
   sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is a
@@ -2101,14 +2112,18 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
-- The sun's rays made anew, in Finland's cities and Riga alone (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light that Estonia keeps, there with `?fin=1` too;
-  the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
+  And a third of the pines and half the spruces have more leaves close before their stems, the most of them high up (`FULL` there, `mantle` in `tools/trees/crown.py`; Martin, 25 Dec 2026:
+  "occasionally from more far away however you might see the tre trunk from bottom all the way to the top"), each by its own place, so one stands among others.
+  The spruces cut short beside the Pirita-Kose road are all of that form: their stem stood in the driver's view as a line to the top.
+- The sun's rays made anew (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, whose CLOUD SUN RAYS and own strength on the mists do
+  nothing here; the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
   trees or near them I would like to see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air", "Make sure that sun angle and sun location in
   sky are same"). One sun: the disc in the sky, the light, the shadows and the rays stand one way, and SUN HEIGHT moves them all (`sunTo` in `src/world/sky.js`). One picture of the crowns as that sun
   sees them goes along with the car (`canopy.js`), one pattern of gaps for all of them (`gaps.js`), the houses in it too. The ground, the cars, the mists and the sun's own shadow of a tree
   read it, and the finish's light pass asks it along each pixel's way (`light.js`): so a ray, the gap it comes through and the patch of sun it ends on are one thing. What is to throw shade there is drawn into that
-  picture; nothing gets rays of its own. The ground's program has all of a card's 16 pictures with it: Hämeenlinna gives up the driven roads' for it (`DRIVE_PIC` in `src/world/terrain.js`), so count them after any
-  new one (the test machine takes 32 and says nothing). How it is tuned: `tools/trees/README.md`.
+  picture; nothing gets rays of its own. The ground's program has all of a card's 16 pictures with it (the test machine takes 32 and says nothing: `tools/look-test.mjs` counts them), so a new one there
+  wants another's place. three.js hands every Lambert material the scene's environment by itself: the pools read that one (`envMap`), and a second name for it had cost the driven roads' grass its place.
+  How it is tuned: `tools/trees/README.md`.
 - A phone and the lower levels take the `-s` files; an iPhone short of memory far views of 64 px (`tight`).
 - Before a change here is merged: `node tools/drawn-lap.cjs "q=fin=1&city=hameenlinna" n=120 step=8` (0 programs, 0 pictures in a drawing) and `prn-phone-memory.cjs city=hml`.
 
@@ -2381,7 +2396,7 @@ of its files. How each tool works: `tools/tln/README.md`.
   change to such a place's code its piece shows plain until the dump and the bake ran again for it.
 - Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py`: all
   1,500 km of them, none within 1.2 km of the two laps nor where a hand-made place lays its own ground, `handground.json`;
-  `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles), and streets laid in stone show setts in
+  `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles, laid on the ground as the page draws it: a phone's in triangles of 4 m, `stride`), and streets laid in stone show setts in
   rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each runs in the tone picture's green). Never kerbs drawn
   by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn`.
@@ -2454,10 +2469,11 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 - Its bridges and underpasses were gone over once more the same day (Martin: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."): `mend.py` (heights,
   mounds, missing bridges, railings across a street; `underways.json` the underpasses no register has) and `under.py` (what lies UNDER a bridge, painted there in place of its top) run once, last, on what
   the steps before them wrote (README, 12). A wrong bridge is a line there, never a change in the game. `node tools/overpass-test.mjs city=hel` (any folder of `public/data`; `box=`) drives over and under all of them.
-- Every street runs smoothly onto each bridge and off again (24 Dec 2026, Martin: "also roads going smoothly onto bridge and back"), in Helsinki, Hämeenlinna, Pärnu, Rapla, Tapa and Rõngu: after any
+- Every street runs smoothly onto each bridge and off again (24 Dec 2026, Martin: "also roads going smoothly onto bridge and back"), in Helsinki, Hämeenlinna, Pärnu, Rapla, Tapa and Rõngu, since 25 Dec in Tartu and Tallinn: after any
   bake of a city's squares or bridges `sh tools/bake/bridges.sh <folder of public/data>` (`tools/hel/README.md`, 13), then
   `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
-  a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); the older cities keep theirs, as their laps were driven.
+  a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); in the older cities on those that say `wh: 1` (`lids.py`: Tartu's and Tallinn's, but for
+  the ones by a lap, which stay as it was driven).
 - Its 14 road tunnels are open (the same audit; `tools/hel/tunnels.py` -> `src/world/hel/tunnels.json`, `src/world/hel/tunnels.js`): the map's ground stays the hill, and whatever is in a tube asks `world.at(x, y, z)`
   (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
   `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.
@@ -2559,6 +2575,13 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
 - The Biķernieki circuit's squares and what lies inside `tools/riga/track.json` are that track's own (next section): the city sets nothing down there.
 - Its sky is a style of its own, ROSE (`src/sky/styles.js`), lighter than the others, its fog thin and its colours fresh (the `RIGA` line of `LOOK_OPTS`); its plaster is
   clean, an even fine nuance and hardly any blotches or streaks of rain (`RIGA_CLEAN` in `src/world/tartu/houses.js`, `render` for `plaster` in `tln/bake.js`): Martin asked for both.
+- It has five themes beside ROSE (25 Dec 2026; Martin, of five ideas: "Let's try all? Add a new slide for easier flicking between the new ones"): BALTIC AMBER, WHITE NIGHT,
+  JUGENDSTIL, AFTER RAIN, RIGA 86, on the SKY pill, on a slider of their own over the others of `?tune=1` (RIGA THEME) and by `&sky=after+rain`. A theme is a sky style whose
+  `look` holds a few of the sliders' values (`src/sky/themes.js`): they come in with the sky and the page's own come back with the next one, so a theme makes no program, picture or
+  drawing of its own and never touches how far the haze reaches (a phone would load more). `own: 'riga'` keeps it off other cities' pills; which ones a city goes through is
+  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with ROSE until he picks. The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
+  tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the pavements and tram strips; a phone only darkens those), for the eye alone:
+  the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
 - Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
   each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything
@@ -2596,6 +2619,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   (`src/main.js`, four at most; it takes every other car from `mp.bodies()`, a replay's too, whose paint came out in blotches while it was
   left out: Martin, 25 Dec 2026, "rapla focus replay looking like this"; `node tools/replay-mover-test.mjs`). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
   result over the frames as the picture is kept (`RAYS_KEPT` in `src/rays/light.js`): what one frame's depths say at a leaf's edge is gone in the next, and it blinks (24 Dec 2026, Martin: "perhaps a touch flickery"). `__game.look.taa = false` compares in place.
+  And what is kept evens out only what differs from frame to frame: a pass that goes along a way in steps begins them at another spot in each (`uRayStart` there), or a narrow ray far off, met by one pixel and stepped over by the
+  next, stands as small squares of light for good (25 Dec 2026).
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
@@ -2792,6 +2817,16 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as
   `raplasm` (route `rplsm`).
 
+## Nothing stands on a road (25 Dec 2026)
+Martin, with a picture of a bench and two signs in the mouth of a street in Tartu: "you can check perhaps other cities too for stuff on road?" Some 15,800 lamps,
+signs, benches, bins and posts and 300 bus shelters of all seven cities went to the side of their road, 3,000 with no place beside it are left out: each survey and tool had held them
+against one idea of where the road is (a middle line at its width, or a carriageway's outline), and what is drawn is wider.
+- After a new survey, a new bake of a city's streets, or a tool that writes its furniture, bus stops or tram wires: `node tools/roadside-dump.mjs <city> /tmp/c.json` (dev server), then
+  `python3 tools/bake/roadside.py city=<city> /tmp/c.json` (`check` writes nothing; under a minute each). It moves things in the data; nothing is moved while the game runs (`roadprops.js` is gone).
+- A thing's number in `props.json` is its name in the game (`clear` lists, a place's own `cleared` ids): never take one out of the middle of a list. One left out has kind -1, a bus stop a length of 0; code that goes
+  over those lists passes them by.
+- It leaves what stands within 20 m of a timed lap and tells how many (41 in Tartu): the records were driven with them.
+
 ## A new track's ground: its real tilt (13 Dec 2026)
 A real track is tilted into its corners, and the map's bake takes that away: it levels every road from side to side
 (`tools/bake/terrain.py` grade_roads), so a track the map data has as a road comes out flat across, with its edges up to
@@ -2876,3 +2911,7 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   along the car's length, not a mirrored copy of the other side.
 - Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
   show as patches in the windscreen. Look at the glass from above and in front before the car ships.
+- A car made in Blender that only stands parked (the open 356 at Kvissentali tee 10, 25 Dec 2026; Martin: "a new take on the 356 porsche model ... more
+  relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
+  wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a
+  shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.

@@ -12,7 +12,7 @@ import { KINDS } from './kinds.js';
 import { SUN } from './light.js';
 import { skin, skinDepth } from './skin.js';
 import { viewMaker, viewsMaterial, viewsGeometry } from './views.js';
-import { shadeMaker, shadeGeometry, shadeDepth, SIDES } from './shade.js';
+import { shadeSet } from './shade.js';
 import { lumpGeometry, bushGeometry } from './bushes.js';
 
 const FILES = 'data/trees/';
@@ -74,7 +74,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
         if (m.a) { files[id].a = { value: texture(m.a, pack, `${name}: cover and light`, small ? 2 : 4) }; files[id].b = { value: texture(m.b, pack, `${name}: tone and tilt`, small ? 1 : 2) }; }
         left.delete(id); if (left.size) return;
         for (const k of ids) { const from = files[KINDS[k].leaves]; if (from) { files[k].a = from.a; files[k].b = from.b; } }      // (an open form wears its kind's leaves)
-        if (TALLINN && files[4]) files[ROADSIDE] = byRoad(files[4]);
+        if (TALLINN && files[4]) files[ROADSIDE] = byRoad(files[16] || files[4]);      // (of the fuller spruce: the road's side is the one we look at)
         end(files);
       };
       w.onerror = (e) => { console.warn('trees: no worker', e.message); end(null); };
@@ -106,8 +106,12 @@ export function kindOf(type, rec, o) {
 // some side by side and the next has none. The elms of a map are its alders, ashes and willows too: some are ashes. Told anew
 // from the tree's place each time, the record says its kind as before. `?opentrees=0` none.
 const OPEN = { 0: [11, 0.45], 1: [12, 0.50], 2: [13, 0.62], 7: [14, 0.42], 9: [10, 0.50] };
+// And the pines and spruces with more leaves before their stems (kinds.js): a third of the pines and half the spruces (a spruce has boughs all the way, so
+// its stem as a line to the top was the plainer to see), each told by its own place, so one stands among others and no stand is all of a sort.
+const FULL = { 4: [16, 0.5], 5: [15, 0.34] };
 const OPEN_ON = !/[?&]opentrees=0/.test(typeof location === 'undefined' ? '' : location.search);
 function openOf(type, x, z) {
+  const full = OPEN_ON && FULL[type]; if (full) return part(x * 5.31 + z * 11.7 + type) < full[1] ? full[0] : type;
   const o = OPEN_ON && OPEN[type]; if (!o) return type;
   const u = part(x * 7.13 + z * 3.97) < 0.5 ? part(Math.floor(x / 38) * 41.3 + Math.floor(z / 38) * 17.9 + type) : part(x * 5.31 + z * 11.7 + type);
   return u < o[1] ? o[0] : type;
@@ -117,29 +121,27 @@ function openOf(type, x, z) {
 export function createNewTrees(renderer, { lod = 90 } = {}) {
   if (!got) return null;
   const shared = { uTime: { value: 0 }, uLod: { value: lod } }, species = {}, young = {}, quad = viewsGeometry();
-  const maker = viewMaker(renderer, far, Object.keys(got).length), shades = shadeMaker(renderer, phone ? 128 : 256);
-  const throwing = [];
+  const maker = viewMaker(renderer, far, Object.keys(got).length), shades = shadeSet(renderer, phone);
   for (const id in got) {
     const k = kindBy(id), g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size };
-    const layer = maker.make(k, g.geo, pics, g.big, half), shade = shades.make(g.geo, pics, g.big, half, g.C / g.H, k.file, null, g.H, k.fleck);
-    throwing.push([id, shade, half]);
+    const layer = maker.make(k, g.geo, pics, g.big, half);
     species[id] = {
       layer, near: g.geo, stem: g.stem,
       nearMat: skin(k, pics, shared, { ...o, lod: 1, wood: g.wood }), soloMat: skin(k, pics, shared, { ...o, lod: 0 }), soloDepth: skinDepth(g.a.value, g.big),
-      far: shadeGeometry(half), farMat: new THREE.MeshBasicMaterial({ map: shade.texture, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(shade.texture), sides: SIDES,
+      ...shades.add({ geo: g.geo, pic: g.a.value, big: g.big, half, wide: g.C / g.H, name: k.file, tall: g.H, thin: k.fleck }),
     };
     // (the lists the card has: a phone's page lets its own copies go)
     cardOnlyAttrs(g.geo, ['normal', 'uv', 'la', 'lb']); if (g.geo.index) g.geo.index.onUpload(function () { if (phone) letGo.call(this); });
   }
-  const views = maker.done(); shades.dispose();
-  let sunWas = SUN.value.clone(), lumpGeo = null, bushGeo = null;
+  const views = maker.done(); shades.done();
+  let lumpGeo = null, bushGeo = null;
   const low = (id) => {
     const sp = species[id]; if (!sp) return null;
     if (!sp.bushMat) { sp.bushMat = skin(KINDS[id], { a: got[id].a, b: got[id].b }, shared, { lod: 0, big: 1, size: got[id].size }); Object.defineProperty(sp.bushMat.userData, 'depth', { value: skinDepth(got[id].a.value) }); }      // (not listed: a material's copy writes its notes out as text)
     return sp.bushMat;
   };
   return {
-    species, views, imp: true, vary: kindOf, oneFar: { geometry: quad, material: viewsMaterial(views, shared) },      // (a map square's far trees, all kinds in one piece)
+    species, casts: species, views, imp: true, vary: kindOf, oneFar: { geometry: quad, material: viewsMaterial(views, shared) },      // (a map square's far trees, all kinds in one piece)
      leafy: phone ? 45 : 72,      // (how far the near form goes at most: its far one is a sharper picture than the painted trees' was)
     bush: () => { const m = new THREE.Mesh((bushGeo ||= bushGeometry()), low(8)); m.customDepthMaterial = m.material.userData.depth; return m; }, lump: () => ({ geometry: (lumpGeo ||= lumpGeometry()), material: low(0) }),
     // a young tree in a wood: its kind's far views at every distance (two triangles)
@@ -148,9 +150,26 @@ export function createNewTrees(renderer, { lod = 90 } = {}) {
       shared.uTime.value = t;
       if (!sunFrom) return;
       SUN.value.copy(sunFrom).normalize();
-      // (SUN HEIGHT moved, a slider: the shadows are taken again as the sun sees the trees now)
-      if (SUN.value.distanceToSquared(sunWas) > 1e-4) { sunWas = SUN.value.clone(); const m = shadeMaker(renderer, phone ? 128 : 256); for (const [id, rt, half] of throwing) m.make(got[id].geo, { a: got[id].a, b: got[id].b }, got[id].big, half, got[id].C / got[id].H, kindBy(id).file, rt, got[id].H, kindBy(id).fleck); m.dispose(); }
+      shades.look();
     },
     setLod(m) { shared.uLod.value = m; },
   };
+}
+
+// The painted trees (src/world/realtrees.js) under the new rays: what each kind throws, as the sun sees it, taken from its own model as the new trees' is, so
+// their shade has gaps and flecks of sun too and a ray through them ends on its patch. Estonia's cities have them so (Martin, 25 Dec 2026: "switch live the new
+// clouds adn sun rays look in current live worlds"), and a page of the other cities whose new trees did not come. sun: the way to the sun over the map, a vector
+// that stays. The far trees go on wearing their own pictures: `casts` is asked by what throws the shade alone.
+const PAINTED = { 0: [15, 9], 1: [16, 9], 2: [14, 11], 3: [22, 6], 4: [18, 7], 5: [20, 8] };      // (how high and how wide a tree of each kind mostly is, m)
+export function shadePainted(renderer, trees, { small = false, sun }) {
+  const toSun = () => SUN.value.copy(sun).normalize(), was = trees.update;
+  toSun();
+  const shades = shadeSet(renderer, small);
+  trees.casts = {};
+  for (const id in trees.species) {
+    const sp = trees.species[id], k = kindBy(id), [H, C] = PAINTED[id] || PAINTED[4];
+    trees.casts[id] = shades.add({ geo: sp.near, pic: sp.nearMat.map, half: sp.half, wide: C / H, name: `${k.file}, painted`, tall: H, thin: k.fleck, painted: true });
+  }
+  shades.done();
+  trees.update = (t) => { was(t); toSun(); shades.look(); };
 }

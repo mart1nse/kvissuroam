@@ -1,4 +1,4 @@
-// The sky of a page with the new look (src/city.js NEW_SKY: Finland's cities behind ?fin=1; Martin, 24 Dec 2026, for Helsinki:
+// The sky of a page with the new look (src/city.js NEW_SKY: every city's since 25 Dec 2026; Martin, 24 Dec 2026, for Helsinki:
 // "more photorealistic and stunning, actually cloudy like real clouds ... in addition to the low clouds add medium clouds based on
 // actual cloud type and heigths they are seen. Also high clouds can be revamped", and of the whole look "somthign between tartu and
 // rapla ... exepctional pohtorealistc immersion, but still keepin a bit of an artsy-film like touch").
@@ -229,7 +229,8 @@ const CLEAR = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 // (one set for every sky of the page: the frame's and the one the cars' paint begins with)
 export const LAYERS = { tL: { value: CLEAR }, tM: { value: CLEAR }, uLay: { value: SKY_KEPT ? new THREE.Vector4(0.86, 1.0, 0, 0) : new THREE.Vector4(0.62, 0.75, 0, 0) } };
 
-export function createRealSky({ amber = 0, rays = false, clouds = false, cloud = 1 } = {}) {
+// (Estonia's evening band by itself, with no line of a look: the old sky's own share of it, src/world/sky.js)
+export function createRealSky({ amber = 0, rays = false, clouds = false, cloud = SKY_KEPT ? 0.7 : 1 } = {}) {
   const mat = new THREE.ShaderMaterial({
     name: 'real sky', vertexShader: VERT, fragmentShader: FRAG, defines: rays ? { FSKY: '' } : {},
     uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null }, uTone: TONES, ...LAYERS },

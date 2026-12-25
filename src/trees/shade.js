@@ -24,12 +24,13 @@ export function shadeGeometry(half) {
 
 export function shadeMaker(renderer, px) {
   const W = px * 4, H = px * 2, work = new THREE.WebGLRenderTarget(W * 2, H * 2, { depthBuffer: false, format: THREE.RedFormat, generateMipmaps: false });
-  const mat = new THREE.ShaderMaterial({
+  // (painted: a tree of src/world/realtrees.js, whose corners say less. The left half of its one picture is leaves, cut out by their cover)
+  const reader = (painted) => new THREE.ShaderMaterial({
     uniforms: { tA: { value: null }, uBig: { value: 1 }, uTurn: { value: new THREE.Vector2(0, 1) }, uSlope: { value: 0.5 }, uHalf: { value: 0.6 }, uSize: { value: new THREE.Vector2(10, 20) }, uThin: { value: 1 } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
-    vertexShader: `attribute vec4 lb; uniform float uBig, uSlope, uHalf; uniform vec2 uTurn; uniform vec2 uSize; varying vec2 vPic; varying float vLeaf; varying vec2 vOn;
+    vertexShader: `${painted ? '' : 'attribute vec4 lb; '}uniform float uBig, uSlope, uHalf; uniform vec2 uTurn; uniform vec2 uSize; varying vec2 vPic; varying float vLeaf; varying vec2 vOn;
       void main() {
         vec3 p = position * uBig; p.xz = vec2(p.x * uTurn.y + p.z * uTurn.x, p.z * uTurn.y - p.x * uTurn.x);
-        vPic = vec2(uv.x, 1.0 - uv.y * 8.0); vLeaf = lb.z;
+        ${painted ? 'vPic = uv; vLeaf = 1.0 - step(0.5, uv.x);' : 'vPic = vec2(uv.x, 1.0 - uv.y * 8.0); vLeaf = lb.z;'}
         // (along the sun's way onto the sheet z = 0: what stands towards the sun falls lower on it)
         vOn = vec2(p.x + uTurn.x * 0.37, p.y - p.z * uSlope) * uSize;
         gl_Position = vec4(p.x / uHalf, (p.y - p.z * uSlope - ${LOW.toFixed(3)}) / ${(HIGH - LOW).toFixed(3)} * 2.0 - 1.0, 0.0, 1.0);
@@ -42,7 +43,7 @@ export function shadeMaker(renderer, px) {
       float wide(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0)), f.x), f.y); }
       void main() {
         if (vLeaf > 0.5) {
-          if (texture2D(tA, vPic).r < ${CUT.toFixed(4)}) discard;
+          if (texture2D(tA, vPic).${painted ? 'a < 0.4' : `r < ${CUT.toFixed(4)}`}) discard;
           float thin = uThin * (1.5 * wide(vOn / 2.6 + 9.0) * wide(vOn / 1.1 + 31.0) + 0.12);
           for (int k = 0; k < 3; k++) {                          // (three sizes, each on a net turned its own way, or they stood in rows)
             float K = float(k), a = 0.4 + K * 1.13; vec2 g = mat2(cos(a), -sin(a), sin(a), cos(a)) * vOn / (0.58 + 0.30 * K) + K * 5.3, c = floor(g);
@@ -55,17 +56,19 @@ export function shadeMaker(renderer, px) {
   });
   const down = new THREE.ShaderMaterial({ uniforms: { t: { value: work.texture } }, depthTest: false, depthWrite: false, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: 'uniform sampler2D t; void main() { ivec2 o = ivec2(gl_FragCoord.xy) * 2; gl_FragColor = vec4((texelFetch(t, o, 0) + texelFetch(t, o + ivec2(1, 0), 0) + texelFetch(t, o + ivec2(0, 1), 0) + texelFetch(t, o + ivec2(1, 1), 0)).r * 0.25, 0.0, 0.0, 1.0); }' });
-  const scene = new THREE.Scene(), mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat), eye = new THREE.Camera(), flat = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), down);
+  const mats = [], scene = new THREE.Scene(), mesh = new THREE.Mesh(), eye = new THREE.Camera(), flat = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), down);
   mesh.frustumCulled = quad.frustumCulled = false; scene.add(mesh); flat.add(quad);
   return {
-    // wide: a tree of this kind's crown against its height, as it mostly is (the sun's slope in the unit tree goes by it); into: the picture to draw again
-    // tall: how high such a tree stands (m); thin: how much of the sun its crown lets through in flecks
-    make(geo, pics, big, half, wide, name, into, tall = 18, thin = 1) {
+    // geo, pic: the tree and the picture its leaves are cut by; big: its corners' measure; half: half the sheet's width, in the tree's own; wide: a tree of
+    // this kind's crown against its height, as it mostly is (the sun's slope in the unit tree goes by it); tall: how high such a tree stands (m); thin: how
+    // much of the sun its crown lets through in flecks; painted: see `reader`. into: the picture to draw again
+    make({ geo, pic, big = 1, half, wide, name, tall = 18, thin = 1, painted = false }, into) {
       const rt = into || new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2 });
       rt.texture.name = `${name}, as the sun sees it`;
       const s = SUN.value, keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
-      const U = mat.uniforms; U.tA.value = pics.a.value; U.uBig.value = big; U.uHalf.value = half; U.uSize.value.set(tall * wide, tall); U.uThin.value = thin; U.uSlope.value = s.y / Math.max(0.05, Math.hypot(s.x, s.z)) * wide;
-      mesh.geometry = geo; renderer.autoClear = false;
+      const mat = (mats[+painted] ||= reader(painted)), U = mat.uniforms;
+      U.tA.value = pic; U.uBig.value = big; U.uHalf.value = half; U.uSize.value.set(tall * wide, tall); U.uThin.value = thin; U.uSlope.value = s.y / Math.max(0.05, Math.hypot(s.x, s.z)) * wide;
+      mesh.geometry = geo; mesh.material = mat; renderer.autoClear = false;
       renderer.setRenderTarget(work); work.scissorTest = false; renderer.state.setScissorTest(false); clearFill(renderer, new THREE.Color(0, 0, 0));
       work.scissorTest = true;
       for (let k = 0; k < SIDES; k++) {
@@ -78,7 +81,29 @@ export function shadeMaker(renderer, px) {
       renderer.setRenderTarget(keep.target); renderer.setClearColor(keep.color, keep.alpha); renderer.autoClear = keep.auto;
       return rt;
     },
-    dispose() { work.dispose(); mat.dispose(); down.dispose(); quad.geometry.dispose(); },
+    dispose() { work.dispose(); for (const m of mats) m?.dispose(); down.dispose(); quad.geometry.dispose(); },
+  };
+}
+
+// The shades of a page's trees: each kind's sheet with its picture, taken now and again whenever the sun is moved (SUN HEIGHT, a slider).
+export function shadeSet(renderer, phone) {
+  const px = phone ? 128 : 256, all = [], stood = SUN.value.clone();
+  let maker = shadeMaker(renderer, px);
+  return {
+    // what: what `make` above is given. What throws the kind's shade, as src/world/scenery.js and src/rays/canopy.js ask for it
+    add(what) {
+      const rt = maker.make(what), map = rt.texture;
+      all.push([what, rt]);
+      return { far: shadeGeometry(what.half), farMat: new THREE.MeshBasicMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(map), sides: SIDES };
+    },
+    done() { maker.dispose(); maker = null; },
+    look() {
+      if (SUN.value.distanceToSquared(stood) <= 1e-4) return;
+      stood.copy(SUN.value);
+      const m = shadeMaker(renderer, px);
+      for (const [what, rt] of all) m.make(what, rt);
+      m.dispose();
+    },
   };
 }
 

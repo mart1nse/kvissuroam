@@ -36,6 +36,7 @@ DIR = [os.path.join(ROOT, 'public', 'data', CITY)] + {'tapa': [os.path.join(ROOT
 S, G0, N = 640, -800, 321
 BIG = 1.3                                                 # m: more than this between a bridge and its street is another fault
 BEND = 0.0075                                             # how much a street's slope may change a metre (0.3 of a per cent in 40 cm)
+DIVE = 2.4                                                # m: a street that far under a bridge's top on both sides of it goes under it
 NOT = ('Rada', 'Raudtee', 'Kergliiklustee')
 
 
@@ -55,6 +56,8 @@ def tubes():
 
 
 KEEP = {
+    '': lambda: [lap('track', 60), lap('raadi', 60), lap('dragpath', 60), lap('ermland', 60), shapely.Point(2738.9, 1050.6).buffer(950)],                  # (the four laps; the ERM jump: its hall and all a car may come down on)
+    'tln': lambda: [lap('pirita', 150), lap('velopath', 150), lap('tapacross', 60)],
     'hel': lambda: [shapely.box(-450, -8800, 550, -8000)] + [shapely.box(G0 + a * S, G0 + b * S, G0 + a * S + S, G0 + b * S + S) for a, b in ((2, 14), (3, 13), (3, 14), (4, 13), (1, -12), (0, -12), (0, -13), (1, -13))] + tubes(),
     'hml': lambda: [lap('ahvenisto', 60)],
     'prn': lambda: [lap('audru', 350), lap('audrurx', 350), shapely.Point(2827.5, -2791.2).buffer(45)],       # (the highway's two carriageways by the Jänesselja path, a metre apart in height: street_kinks.py lays them)
@@ -91,6 +94,13 @@ class Square:
 
 
 SQ = {}
+LIDS = []                                                 # a street over a tunnel's trench goes on a lid (k 0 in the decks: Tartu, Tallinn, Pärnu): the trench under it stays as deep as it is
+
+
+def lid(x, z):
+    """The height of the lid over a point, or none."""
+    return max((float(d.top(x, z)) for d in LIDS if d.box[0] <= x <= d.box[2] and d.box[1] <= z <= d.box[3] and shapely.contains_xy(d.shape, x, z)), default=None)
+
 
 
 def square(k):
@@ -107,6 +117,21 @@ def height(x, z):
     i, j = min(int(w), N - 2), min(int(u), N - 2)
     a, b, H = u - j, w - i, q.H
     return float((H[i, j] * (1 - a) + H[i, j + 1] * a) * (1 - b) + (H[i + 1, j] * (1 - a) + H[i + 1, j + 1] * a) * b)
+
+
+def heights(X, Z):
+    """The same for many points."""
+    X, Z = np.asarray(X, float), np.asarray(Z, float)
+    out, a, b = np.full(X.shape, np.nan), np.floor((X - G0) / S).astype(int), np.floor((Z - G0) / S).astype(int)
+    for k in set(zip(a.ravel().tolist(), b.ravel().tolist())):
+        q = square(k)
+        if q.file:
+            m = (a == k[0]) & (b == k[1])
+            u, w = (X[m] - q.x0) / 2, (Z[m] - q.z0) / 2
+            i, j = np.minimum(w.astype(int), N - 2), np.minimum(u.astype(int), N - 2)
+            f, g, H = u - j, w - i, q.H
+            out[m] = (H[i, j] * (1 - f) + H[i, j + 1] * f) * (1 - g) + (H[i + 1, j] * (1 - f) + H[i + 1, j + 1] * f) * g
+    return out
 
 
 class Patch:
@@ -130,8 +155,14 @@ class Patch:
                 if q.file and a1 >= a0 and b1 >= b0:
                     yield q, np.s_[a0 - s.i0:a1 - s.i0 + 1, b0 - s.j0:b1 - s.j0 + 1], np.s_[a0 - oi:a1 - oi + 1, b0 - oj:b1 - oj + 1]
 
-    def put(s):
+    def put(s, lids=True):
         d = np.where(np.isfinite(s.h), s.h - s.was, 0)
+        for l in LIDS if lids else ():
+            x0, z0, x1, z1 = l.box
+            if x1 >= s.X[0, 0] and x0 <= s.X[0, -1] and z1 >= s.Z[0, 0] and z0 <= s.Z[-1, 0]:
+                f = shapely.contains_xy(l.shape, s.X, s.Z) & (d > 0)
+                if f.any():
+                    d[f & (s.was < l.top(s.X, s.Z) - 0.5)] = 0
         if np.abs(d).max() < 0.015:
             return 0.0
         for q, a, b in s.each():
@@ -156,6 +187,7 @@ class Deck:
         t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
         n = np.c_[-t[:, 1], t[:, 0]] * W[:, None]
         s.shape = shapely.Polygon(np.r_[xy + n, (xy - n)[::-1]]).buffer(0)
+        s.box = s.shape.bounds
         s.line = shapely.LineString(xy)
         s.at = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
         s.t = t
@@ -201,25 +233,99 @@ def parts(g):
     return [v for v in getattr(g, 'geoms', [g]) if v.geom_type == 'LineString' and v.length > 0.05]
 
 
+def onward(L, W, tips, i, f, n=45.0, off=6):
+    """The street on from an end of street i (f 0 its first, 1 its last), the straightest way: its points for n metres and more, and which streets it takes."""
+    c = np.asarray(L[i].coords)[::1 if f else -1]
+    out, seen = c, {int(i)}
+    while n > 0:
+        p, d, best = out[-1], out[-1] - out[-2], None
+        for m in tips.query(shapely.Point(p), 'dwithin', 0.6):            # (tips: every street's two ends in turn)
+            j = int(m) // 2
+            if j in seen or abs(W[j] - W[i]) > off:
+                continue
+            q = np.asarray(L[j].coords)[::-1 if m % 2 else 1]
+            a = (q[1] - q[0]) @ d / max(np.hypot(*(q[1] - q[0])) * np.hypot(*d), 1e-9)
+            if a > 0.7 and (best is None or a > best[0]):
+                best = a, j, q
+        if best is None:
+            break
+        seen.add(best[1])
+        out, n = np.r_[out, best[2][1:]], n - L[best[1]].length
+    return out[len(c):], seen
+
+
 class City:
-    def __init__(s):
+    def __init__(s, lids=False):
         v = json.load(open(f'{DIR[0]}/vectors.json'))
         R = list(v['roads'])
         for d in DIR:
             for f in sorted(glob.glob(f'{d}/sv/*.json')):
                 if d == DIR[0] or not os.path.exists(f'{DIR[0]}/sv/{os.path.basename(f)}'):
                     R += json.load(open(f)).get('roads') or []
-        ALL = R
-        R = [r for r in R if len(r['pts']) > 1 and r['type'] not in NOT and r['w'] >= 3 and r.get('e', 0) != -1]
+        s.D = [Deck(d) for d in v['decks'] if d['k'] == 1 and not d.get('mend') == 'no']
+        LIDS[:] = [Deck(d) for d in v['decks'] if d['k'] == 0]
+        ALL = [r for r in R if len(r['pts']) > 1]
+        R = s.dive(ALL)
+        R = [r for r in R if r['type'] not in NOT and r['w'] >= 3 and r.get('e', 0) != -1]
         s.R, s.L = R, np.array([shapely.LineString([p[:2] for p in r['pts']]) for r in R], object)
         s.w = np.array([r['w'] for r in R], float)
-        s.D = [Deck(d) for d in v['decks'] if d['k'] == 1 and not d.get('mend') == 'no']
-        s.under = [(shapely.LineString([p[:2] for p in r['pts']]), r['w']) for r in ALL if len(r['pts']) > 1 and r.get('e', 0) != 1]
+        s.D += LIDS if lids else []                                                    # (a street runs onto a lid and off it as onto a bridge)
+        U = [r for r in ALL if r.get('e', 0) != 1] + [r for r in s.dug]
+        s.under = [(shapely.LineString([p[:2] for p in r['pts']]), r['w']) for r in U]
+        s.dug = [r.get('e', 0) == -1 for r in U]          # (which of them are a tunnel's)
         s.ut = shapely.STRtree([l for l, _ in s.under])
         s.keep = shapely.union_all(KEEP.get(CITY, lambda: [])()).buffer(0.1)          # (the nodes on its edge too)
         s.rt, s.dt = shapely.STRtree(s.L), shapely.STRtree([d.shape for d in s.D])
         ends = [(shapely.Point(l.coords[e]), i) for i, l in enumerate(s.L) for e in (0, -1)]
         s.ends, s.et = ends, shapely.STRtree([p for p, _ in ends])
+
+    def dive(s, R):
+        """The map calls few streets under a bridge so (e -1). One that lies far under its top on both sides and is no way up onto it goes under it: that
+        much of it is given out as such, or its underpass would be filled in to meet the bridge (Veneküla kogujatee; Järveküla-Jüri tee before its tunnel's mouth, which the lid reaches out over)."""
+        low = [i for i, r in enumerate(R) if r.get('e', 0) != 1]
+        L = np.array([shapely.LineString([p[:2] for p in R[i]['pts']]) for i in low], object)
+        W = [R[i]['w'] for i in low]
+        E = [shapely.Point(l.coords[f]) for l in L for f in (0, -1)]
+        tl, te, cuts = shapely.STRtree(L), shapely.STRtree(E), {}
+        up = shapely.STRtree([shapely.Point(r['pts'][f][:2]) for r in R if r.get('e', 0) == 1 for f in (0, -1)])
+
+        roofs = shapely.union_all([d.shape for d in s.D + LIDS])
+        for d in s.D + LIDS:
+            for i in tl.query(d.shape, 'intersects'):
+                r = R[low[i]]
+                if r['type'] == 'Raudtee' or r['w'] < 2 or r.get('e', 0) == -1:
+                    continue
+                (a, sa), (b, sb) = onward(L, W, te, i, 0), onward(L, W, te, i, 1)
+                g = shapely.LineString(np.r_[a[::-1], np.asarray(L[i].coords), b])
+                x = max(parts(g.intersection(d.shape)), key=lambda q: q.length, default=None)
+                if x is None:
+                    continue
+                u0, u1 = sorted((g.project(shapely.Point(x.coords[0])), g.project(shapely.Point(x.coords[-1]))))
+                near = [sorted((g.project(shapely.Point(q.coords[0])), g.project(shapely.Point(q.coords[-1])))) for q in parts(g.intersection(roofs))]
+                for _ in near:                                            # (what lies over it side by side, a carriageway each, is one bridge here)
+                    for q0, q1 in near:
+                        if q0 < u1 + 9 and q1 > u0 - 9:
+                            u0, u1 = min(u0, q0), max(u1, q1)
+                top, sides = float(np.mean(d.top(*np.asarray(x.coords).T))), 0
+                for u, o in ((u0, -1), (u1, 1)):
+                    room = u if o < 0 else g.length - u
+                    if room < 6:                                          # (it ends there: at the bridge's own street it goes up)
+                        if up.query(g.interpolate(u + o * room), 'dwithin', 0.6).size and not any(R[low[j]].get('e', 0) == -1 for j in sa | sb):
+                            sides = -9
+                        continue
+                    y = [height(*g.interpolate(u + o * v).coords[0]) for v in (6, min(12, room), min(20, room))]
+                    sides += 1 if max(y) < top - DIVE else -9
+                if sides > 0:
+                    cuts.setdefault(low[i], []).append(d.shape.buffer(12))
+        out, s.dug = [], []
+        for i, r in enumerate(R):
+            if i not in cuts:
+                out.append(r)
+                continue
+            l, z = shapely.LineString([p[:2] for p in r['pts']]), shapely.union_all(cuts[i])
+            s.dug += [{**r, 'pts': [list(p) for p in q.coords], 'e': -1} for q in parts(l.intersection(z))]
+            out += [{**r, 'pts': [list(p) for p in q.coords]} for q in parts(l.difference(z))]
+        return out
 
     def over(s, p, y, but=None):
         """The bridge over a point nearest a height."""
@@ -361,7 +467,7 @@ class City:
         # between two bridges side by side, or at a corner cut askew, a hand's breadth of open ground is left, and a wheel found it half a metre down)
         far_in = shapely.distance(C, at)
         under = on & ((far_in < 2.95) | (far_in < 6) & (top - P.h < 1.7)) & ~other & np.isfinite(P.h)
-        for j in s.ut.query(shapely.box(*C.bounds).buffer(3), 'intersects'):        # (a street, a path or a track that goes by down there keeps its ground)
+        for j in s.ut.query(shapely.box(*C.bounds).buffer(14), 'intersects'):        # (a street, a path or a track that goes by down there keeps its ground)
             l, w = s.under[j]
             for k in near:
                 for q in parts(l.intersection(s.D[k].shape)):
@@ -373,7 +479,7 @@ class City:
                         o = [l.interpolate(v) for v in (a - 3, b + 3) if 0 <= v <= l.length]
                         if any(abs(height(v.x, v.y) - float(s.D[k].top(v.x, v.y))) < 0.8 for v in o):
                             continue
-                    if q.length > 2.5 and float(s.D[k].top(p.x, p.y)) - height(p.x, p.y) > 1.8:
+                    if q.length > 2.5 and float(s.D[k].top(p.x, p.y)) - height(p.x, p.y) > (0.5 if s.dug[j] else 1.8):
                         under &= ~shapely.contains_xy(q.buffer(w / 2 + (0.6 if w > 3 else -0.2), cap_style='flat'), P.X, P.Z)
         # (by the bridge the bank stands out a little to each side of the street, or a wheel at its edge is let down at the corner)
         bank = shapely.contains_xy(shapely.union_all([longer(q).buffer(w / 2 + 2.3, cap_style='flat') for q, w, _ in ways]).intersection(first.buffer(max(w for _, w, _ in ways) / 2 + 5)), P.X, P.Z)
@@ -383,6 +489,15 @@ class City:
                 print(a, b, 'ground %.2f top %.2f' % (c, d), 'other' if e else '', '%.1f from the street' % f)
         # no filling beside the bridge where the street is wider than it, and none on a street that goes by lower down
         level = float(np.median([s.D[k].top(p.x, p.y) for *_, k, p, _ in group]))
+        # (a tunnel's own way out in the open before its mouth is no part of the street beside it: the tram's ramp at Ülemiste was filled up to the road's height)
+        well = np.zeros(P.h.shape, bool)
+        for j in s.ut.query(shapely.box(*C.bounds).buffer(14), 'intersects'):
+            if s.dug[j]:
+                well |= shapely.contains_xy(s.under[j][0].buffer(s.under[j][1] / 2 + 0.7, cap_style='flat'), P.X, P.Z)
+        lane = shapely.contains_xy(shapely.union_all([q.buffer(w / 2, cap_style='flat') for q, w, _ in ways]), P.X, P.Z)
+        well &= ~roof & (P.h < level - np.where(lane, 1.2, 0.4))
+        free &= ~well
+        other |= well
         slim = shapely.contains_xy(shapely.union_all([longer(q).buffer(min(w / 2, max(s.D[k].W.max() for k in {g[3] for g in group})) + 2.3, cap_style='flat') for q, w, _ in ways]), P.X, P.Z)
         free &= ~((P.h < level - 1.2) & (other | ~slim))
         fixed = on & (shapely.distance(C, at) < 12) & ~free
@@ -444,12 +559,12 @@ class City:
             w = P.was[rest]
             P.h[rest] = np.where(had & moved, np.clip(y, np.where(d > 0, w, np.minimum(hc, w)), np.where(d > 0, np.maximum(w, hc), w)), P.h[rest])
         street = float(np.abs(P.h - P.was)[free & street].max())
-        P.put()
+        P.put(False)                                                      # (what lies under a lid is minded above, as under a bridge)
         return street, big
 
 
 def main():
-    c = City()
+    c = City(True)
     X = c.crossings()
     if 'box' in ARG:
         b = shapely.box(*map(float, ARG['box'].split(',')))

@@ -706,7 +706,8 @@ function sendFilled(im, n, key) {
   im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true;
   im.instanceColor.clearUpdateRanges(); im.instanceColor.addUpdateRange(0, n * 3); im.instanceColor.needsUpdate = true;
 }
-function treePools(real, world, opts) {
+// (casts: by a kind's number, the sheet it throws its shade with as the sun sees it, src/trees/shade.js; else its flat picture's)
+function treePools(real, world, opts, casts) {
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
@@ -714,10 +715,10 @@ function treePools(real, world, opts) {
   const BINS = opts.treeShadows ? WAYS : 1;
   const pool = {};                     // species -> its pieces, and after them (at BINS) the piece that casts its shadows
   const make = (type, b, cap) => {
-    const sp = real[type], old = pool[type][b], shade = b === BINS;
+    const sp = real[type], old = pool[type][b], shade = b === BINS, sheet = casts?.[type] || sp;
     if (old) { group.remove(old); old.dispose(); }
-    const flat = shade && FLAT_SHADE && sp.far;
-    const im = new THREE.InstancedMesh(flat ? sp.far : sp.near, flat ? sp.farMat : sp.nearMat, cap);
+    const flat = shade && FLAT_SHADE && sheet.far;
+    const im = new THREE.InstancedMesh(flat ? sheet.far : sp.near, flat ? sheet.farMat : sp.nearMat, cap);
     im.count = 0;
     im.castShadow = BINS > 1 ? shade : opts.treeShadows;
     im.frustumCulled = BINS > 1 && !shade;       // (one piece: the instances are all round the camera)
@@ -732,7 +733,7 @@ function treePools(real, world, opts) {
     im.userData.flat = !!flat;
     // (the picture's smaller copies, which the shadow reads, average its boughs with the air between them: cut lower,
     // so the sheet's shadow is as full as the leafy crown's was)
-    if (flat) im.customDepthMaterial = sp.farDepth ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sp.farMat.map, alphaTest: 0.1, side: THREE.DoubleSide });
+    if (flat) im.customDepthMaterial = sheet.farDepth ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sheet.farMat.map, alphaTest: 0.1, side: THREE.DoubleSide });
     if (shade) { im.onBeforeShadow = shadowOnlyNear; im.onAfterShadow = shadowDone; im.name = 'tree shadows'; im.userData.shadowStill = true; }
     // (how far the model reaches for a tree of height 1 and width 1: up, and out from its stem, with the wind's sway)
     if (!sp.near.boundingBox) sp.near.computeBoundingBox();
@@ -802,7 +803,7 @@ function treePools(real, world, opts) {
         if (cast && boxCast && cast.userData.flat) {
           const list = boxFound[type], n = list.length / 2;
           if (n > cast.instanceMatrix.count) cast = make(type, BINS, Math.max(n, cast.instanceMatrix.count * 2));
-          const toSun = Math.atan2(SB.ax, SB.az), sides = real[type].sides || 0;
+          const toSun = Math.atan2(SB.ax, SB.az), sides = casts?.[type]?.sides || 0;
           q.setFromAxisAngle(up, toSun);
           for (let k = 0; k < n; k++) {
             const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees;
@@ -874,15 +875,17 @@ function treePools(real, world, opts) {
 
 // Returns build(sector) -> { group, setNear(bool) } with that sector's trees.
 // build.near is the group with the leafy close trees, if any: add it to the scene.
-export function createTrees(opts, renderer, world) {
+// shade: under the new rays, what gives painted trees their shade as the sun sees it (src/trees/index.js shadePainted)
+export function createTrees(opts, renderer, world, shade = null) {
   if (!treeDistanceSet) nearTrees = opts.treeDetail > 0 ? 150 : 70;          // phones: leafy trees only right around the car
   leafy = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
   // (the trees grown leaf by leaf by their kind, src/trees/, where the page has them)
   realTrees = opts.realTrees ? (NEW_TREES && parts[CITY].createNewTrees(renderer, { lod: leafy })) || createRealTrees(renderer, { cards: true, lod: leafy, imp: IMPOSTORS && opts.treeDetail > 0, px: opts.treePics || 1 }) : null;
+  if (realTrees && !realTrees.casts) shade?.(realTrees);
   leafyShown = leafy;
   if (realTrees && realTrees.imp) { leafy = -1; leafyShown = -1; leafyNow(); }
   const real = realTrees ? realTrees.species : {};
-  pools = realTrees ? treePools(real, world, opts) : null;
+  pools = realTrees ? treePools(real, world, opts, realTrees.casts) : null;
   const near = treeGeometries(opts.treeDetail);
   const far = treeGeometries(0);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -921,10 +924,10 @@ export function createTrees(opts, renderer, world) {
       if (type > 6 && !real[type]) type = type === 8 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are)
       // A spruce whose boughs would reach over the lap's road (Tallinn; Martin 28 Nov 2026: "a few spruces are in the
       // road. for these who go over the road, make the branches start a bit higher up and perhaps more reduced on
-      // the side of the road"): the roadside spruce, its cut side turned to the road
+      // the side of the road"): the roadside spruce, its cut side turned to the road (16: the fuller spruce of src/trees/kinds.js)
       if (roadTurn) {
         roadTurn[i] = NaN;
-        const by = type === 4 ? lapBeside(rec[i * 6], rec[i * 6 + 2]) : null;
+        const by = type === 4 || type === 16 ? lapBeside(rec[i * 6], rec[i * 6 + 2]) : null;
         if (by && by[0] < rec[i * 6 + 4] / 2 + 0.8) { type = ROADSIDE; roadTurn[i] = Math.atan2(-by[2], by[1]); }
       }
       lists[type].push(i);

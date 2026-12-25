@@ -2,8 +2,8 @@
 
 Martin, for Helsinki: "You can make a revamp to the low clouds we are using. They could also be more photorealistic and stunning, actually cloudy
 like real clouds. You can research cloud types and in addition to the low clouds add medium clouds based on actual cloud type and heigths they are
-seen. Also high clouds can be revamped." Drawn in Finland's cities behind `?fin=1` (`FIN_LOOK`, `NEW_SKY` in `src/city.js`; `&newsky=0` without),
-and in Estonia's with that key too, there before the sky those cities have (`SKY_KEPT`: Martin, "sky color remains the same in estonia").
+seen. Also high clouds can be revamped." Drawn in every city with the richer look since 25 Dec 2026 (`FIN_LOOK`, `NEW_SKY` in `src/city.js`; `&newsky=0` without; Martin: "switch live the
+new clouds adn sun rays look in current live worlds"), in Estonia's before the sky those cities have (`SKY_KEPT`: he, "sky color remains the same in estonia").
 
 Heights as the WMO's cloud atlas has them (https://cloudatlas.wmo.int/en/some-useful-concepts-levels.html: low to 2 km, middle 2 to 7, high 5 to 13):
 
@@ -54,4 +54,6 @@ They are asked for last, once the rest of the sky is up, and come in over five s
 place in `LIST` is kilometres: a storm stands 36 km off and does not move as one drives.
 
 Colours: `src/sky/styles.js` has all of them, one set a style (`&sky=pearl`, `copper`, `ember`, `neon`, `red+sun`, `aurora`; the SKY pill while driving; `&skyold=`
-how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna AURORA), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
+how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna and Helsinki AURORA, Riga ROSE), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
+A style may bring values of the look with it (`look: { sunh: 20, ... }`, the names of the sliders of `?tune=1`; `src/sky/themes.js` puts them on and gives the page's own back) and
+belong to one city (`own: 'riga'`; Riga's five themes, picked by its `SKY_THEMES`): then it is a theme, and other cities' SKY pills go past it.

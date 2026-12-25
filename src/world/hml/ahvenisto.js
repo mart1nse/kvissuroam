@@ -33,6 +33,7 @@ import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
 import { POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
+import { FALLEN_EVERYWHERE } from '../fin/nature.js';               // (then the city's own fallen leaves lie here too)
 import { furnitureUnit, layRun, placeUnits } from './furnkit.js';
 import { placeMarks } from './marks.js';
 import { WEAR, TILE, wearPicture, worn } from './wear.js';
@@ -1032,7 +1033,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       group.add(m);
     }
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
-    if (LEAVES) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
+    if (LEAVES && !FALLEN_EVERYWHERE) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)
     // ---- no tufts of grass on the verge: it is mown, and its blades are the ground's own picture (24 Dec 2026, Martin's
     // screenshot: tufts 3 cm high stood on it from 21 Dec on as dark triangles strewn along the white line)

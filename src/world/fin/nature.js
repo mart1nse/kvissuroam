@@ -2,6 +2,7 @@
 // in the cracks, reeds, creeper, birds, "visible wind", "Start builing, use blender. add also to the racetracks which might apply"):
 // this file only holds them together. `?nature=0` without all of it. Each has a file of its own beside this one.
 import * as THREE from 'three';
+import { FIN_LOOK, NEW_LOOK } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { createLitter } from '../../race/litter.js';
@@ -11,13 +12,15 @@ import { createShore } from './shore.js';
 import { FALLEN, LEAVES, MOSS, createFallen } from './fallen.js';
 
 export const NATURE = typeof location === 'undefined' || !/[?&]nature=0/.test(location.search);
+// (whether the whole map has its fallen leaves from here: Ahvenisto's own then stay away)
+export const FALLEN_EVERYWHERE = NATURE && LEAVES && FIN_LOOK && NEW_LOOK;
 
 /** sun: the light's way (lights.sunOffset); sound(kind, level): what is heard under the car, or null. */
 export function createNature(scene, world, { phone = false, sun, sound = null, send = null, road = null }) {
   if (!NATURE) return { update() {}, frame() { windTick(performance.now() / 1000); }, info: () => null };
   const group = still(new THREE.Group()); group.name = 'nature'; scene.add(group);
   const wind = WIND.value;
-  const litter = LEAVES || MOSS ? createLitter({ world, phone, sun, kinds: FALLEN, units: ['data/nature/ground.bin'], room: phone ? 2600 : 6500, most: phone ? 24 : 60, sound }) : null;
+  const litter = LEAVES || MOSS ? createLitter({ world, phone, sun, kinds: FALLEN, units: ['data/nature/ground.bin'], room: phone ? 2600 : 9000, most: phone ? 24 : 60, sound }) : null;
   const fallen = litter ? createFallen(litter, world, { phone, wind }) : null;
   const creeper = createCreeper(group, world, { phone, send, road }), shore = createShore(group, world, { phone, send });
   let ready = false;

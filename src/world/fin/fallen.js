@@ -16,10 +16,10 @@ export const LEAVES = has('leaves'), MOSS = has('moss');
 
 // (calm: straw, ochre and brown, no fire red; Martin, the same evening: "not too dramatic with the gold and red")
 export const FALLEN = {
-  birch: { see: 34, lift: 1.7, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 2.6, wind: 1, air: 2.4, cap: 820, spare: 260, phone: 0.4, tint: [0xf2cf74, 0xc09a52] },
-  lime: { see: 36, lift: 1.6, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 2.6, wind: 1, air: 2.4, cap: 820, spare: 220, phone: 0.4, tint: [0xe0ca76, 0xab925a] },
-  oak: { see: 38, lift: 1.4, out: 1.5, spin: 2, float: 2.0, sway: 0.2, curl: 0.7, whirl: 2.6, wind: 0.9, air: 2.2, cap: 320, spare: 120, phone: 0.4, tint: [0xcfa067, 0x946c48] },
-  maple: { see: 42, lift: 1.5, out: 1.5, spin: 2, float: 2.8, sway: 0.3, curl: 0.9, whirl: 2.6, wind: 1, air: 2.4, cap: 760, spare: 200, phone: 0.4, tint: [0xf0b765, 0xbd7a50] },
+  birch: { see: 34, lift: 1.7, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 2.6, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 260, phone: 0.4, tint: [0xf2cf74, 0xc09a52] },
+  lime: { see: 36, lift: 1.6, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 2.6, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 220, phone: 0.4, tint: [0xe0ca76, 0xab925a] },
+  oak: { see: 38, lift: 1.4, out: 1.5, spin: 2, float: 2.0, sway: 0.2, curl: 0.7, whirl: 2.6, wind: 0.9, air: 2.2, cap: 520, glow: 0.12, spare: 120, phone: 0.4, tint: [0xcfa067, 0x946c48] },
+  maple: { see: 42, lift: 1.5, out: 1.5, spin: 2, float: 2.8, sway: 0.3, curl: 0.9, whirl: 2.6, wind: 1, air: 2.4, cap: 1050, glow: 0.12, spare: 200, phone: 0.4, tint: [0xf0b765, 0xbd7a50] },
   small: { see: 52, stay: true, shade: 0.3, breaks: ['birch', 7], wind: 0.8, air: 1.6, cap: 420, phone: 0.45, tint: [0xf0cd78, 0xbf9c5c] },
   large: { see: 54, stay: true, shade: 0.3, breaks: ['maple', 6], wind: 0.8, air: 1.6, cap: 320, phone: 0.45, tint: [0xeab36c, 0xb98058] },
   smallrow: { see: 52, stay: true, shade: 0, breaks: ['birch', 8], wind: 0.8, air: 1.8, cap: 300, phone: 0.5, tint: [0xf0cd78, 0xbf9c5c] },
@@ -47,10 +47,10 @@ export function createFallen(litter, world, { phone = false, wind, keepOut = nul
   // the leafy trees whose leaves reach the square: x, z, how far they lie round it, its height
   function treesOf(x0, z0) {
     nt = 0;
-    world.treesNear(x0 + C / 2, z0 + C / 2, C * 0.71 + 11, (s, i) => {
+    world.treesNear(x0 + C / 2, z0 + C / 2, C * 0.71 + 13, (s, i) => {
       const r = s.trees, o = i * 6, leaf = LEAF_OF[r[o + 5] & 15];
       if (leaf === undefined || nt >= 64) return;
-      const k = nt * 4; trees[k] = r[o] + wind.x * 1.6; trees[k + 1] = r[o + 2] + wind.y * 1.6; trees[k + 2] = Math.max(2.5, r[o + 4] * 0.5) + 3; trees[k + 3] = r[o + 3]; leafOf[nt++] = leaf;
+      const k = nt * 4; trees[k] = r[o] + wind.x * 2.4; trees[k + 1] = r[o + 2] + wind.y * 2.4; trees[k + 2] = Math.max(2.5, r[o + 4] * 0.5) + 5; trees[k + 3] = r[o + 3]; leafOf[nt++] = leaf;
     });
   }
   let best = -1;
@@ -84,7 +84,7 @@ export function createFallen(litter, world, { phone = false, wind, keepOut = nul
     for (let i = 0; i < N; i++) {
       const p = part(x0 + i * 7.13, z0 + j * 3.71), q = part(z0 + i * 5.3, x0 - j * 9.7), r = part(p * 91.7 + i, q * 57.1 + j);
       const x = x0 + (i + p) * STEP, z = z0 + (j + q) * STEP, w = under(x, z), lot = soft(0.34, 0.72, broad(x, z, 6.5)), here = soft(0.5, 0.85, broad(x + 400, z - 90, 37));
-      const D = w * (0.6 + 0.9 * lot) + 0.16 * here * lot + 0.04;
+      const D = w * (0.75 + 1.1 * lot) + 0.34 * here * lot + 0.09;
       const wall = world.sdfAt(x, z);
       if (wall < 0.08) continue;                                               // (in a house)
       const grass = world.surfaceAt(x, z);
@@ -108,9 +108,9 @@ export function createFallen(litter, world, { phone = false, wind, keepOut = nul
       const y = foot >= 0 ? world.heightAt(lx - G[0] * 0.05, lz - G[1] * 0.05) : world.heightAt(lx, lz), gx = slope(lx, lz, 1, 0), gz = slope(lx, lz, 0, 1);
       if (foot >= 0 ? much > 0.25 : (!hard && r > 0.3) || (w > 0.35 && lot > 0.25)) bits.put(foot >= 0 ? (big ? 'largerow' : 'smallrow') : big ? 'large' : 'small', lx, y, lz, turn, 0.8 + 0.5 * r, part(p, r), gx, gz);
       // and loose ones beside it
-      for (let n = 1 + ((w * 2.2 + r) | 0); n > 0; n--) {
+      for (let n = 1 + ((w * 3.4 + lot * 0.8 + r) | 0); n > 0; n--) {
         const a = part(n + p, q) * 6.283, d = 0.3 + 1.1 * part(q, n * 1.7 + r), ox = foot >= 0 ? lx - G[0] * (0.1 + d * 0.8) + G[1] * Math.cos(a) * d : lx + Math.cos(a) * d, oz = foot >= 0 ? lz - G[1] * (0.1 + d * 0.8) - G[0] * Math.cos(a) * d : lz + Math.sin(a) * d;
-        bits.put(best >= 0 || n > 1 ? leaf : 'birch', ox, world.heightAt(ox, oz), oz, a * 3, 0.75 + 0.45 * part(a, r), part(a, q), gx, gz);
+        bits.put(best >= 0 || n > 1 ? leaf : 'birch', ox, world.heightAt(ox, oz), oz, a * 3, 0.85 + 0.55 * part(a, r), part(a, q), gx, gz);
       }
     }
   }

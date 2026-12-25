@@ -12,6 +12,7 @@
 //   - Things a car would hit are solid (vans, tents, trailers, the stall).
 //   - Built in the garage's work queue. No name or sponsor of a photo is in it.
 // `?finLife=0` without all of it.
+import { WIND, WINDY, WIND_GLSL } from '../wind.js';
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
@@ -61,8 +62,9 @@ const MOVE = /* glsl */ `#include <begin_vertex>
       if (kind < 3.5) {
         // a flag: runs of waves from the pole out, larger towards its free edge
         float a = aLife.w * 9.0;
-        transformed += normal * w * (13.0 * sin(a - t * 5.2 + ph) + 5.0 * sin(a * 2.3 - t * 8.1 + ph * 2.0));
-        transformed.y -= w * w * (9.0 + 4.0 * sin(t * 1.3 + ph));
+        ${WINDY ? 'float blow = 0.3 + 1.1 * gustAt((modelMatrix * vec4(position, 1.0)).xz);' : 'float blow = 1.0;'}      // (a gust that goes over the map takes them one after another: src/world/wind.js)
+        transformed += normal * w * blow * (13.0 * sin(a - t * 5.2 + ph) + 5.0 * sin(a * 2.3 - t * 8.1 + ph * 2.0));
+        transformed.y -= w * w * (9.0 + 4.0 * sin(t * 1.3 + ph)${WINDY ? ' + 46.0 * max(0.0, 0.9 - blow)' : ''});
       } else if (kind < 4.5) {
         // a swan: drifts a few metres to and fro, rocking a little
         transformed.x += 260.0 * sin(t * 0.045 + ph); transformed.z += 180.0 * cos(t * 0.037 + ph);
@@ -80,8 +82,8 @@ function alive(m, key) {
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = function (s, r) {
     prev.call(this, s, r);
-    s.uniforms.uLife = U.uLife;
-    s.vertexShader = 'attribute vec4 aLife;\nuniform float uLife;\nvarying vec3 vLifeAt;\n' + s.vertexShader.replace('#include <begin_vertex>', MOVE).replace('#include <project_vertex>', '#include <project_vertex>\n  vLifeAt = position * 0.01;');
+    s.uniforms.uLife = U.uLife; if (WINDY) s.uniforms.uWind = WIND;
+    s.vertexShader = (WINDY ? WIND_GLSL : '') + 'attribute vec4 aLife;\nuniform float uLife;\nvarying vec3 vLifeAt;\n' + s.vertexShader.replace('#include <begin_vertex>', MOVE).replace('#include <project_vertex>', '#include <project_vertex>\n  vLifeAt = position * 0.01;');
     // (no flat colour: road dust and wear in soft blotches of a hand's and an arm's size; and on what is stone, root or timber, told
     //  by its warm colour, a grain of a centimetre or two, only where it is more than a pixel; the flags have a picture and no
     //  colours at their corners)

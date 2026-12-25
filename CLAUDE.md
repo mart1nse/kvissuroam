@@ -1999,6 +1999,11 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
   the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
   that one switch. `node tools/ahvenisto-run-test.mjs`.
+- The rallycross there, and three tracks on one start line (25 Dec 2026; Martin: "start whichever trac you want going over the start line and thien yiyu have options where
+  turn by your won. without separate modes per se"; `tools/fin/README.md`, "The rallycross"): circuit, drift course and rallycross (`rx` of Hämeenlinna's room) share the main straight, and the
+  turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
+  asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
+  from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node tools/ahvenisto-rx-test.mjs`.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street

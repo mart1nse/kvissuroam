@@ -4,7 +4,8 @@
 // drifting you see drift", "drift score can essentially always start even on a timed regular circuit lap"). On a dev server, a robot in the 190E:
 //  circuit  from the spawn over the line and round the circuit: a lap timed, nothing of the rallycross said, shown or sent;
 //  rx       over the same line and off onto the first gravel: the circuit's lap ends without a word, the rallycross's clock takes its place with
-//           the time since the line, the stretch shared with the drift course is gravel, its lap is timed at the line and the next one runs;
+//           the time since the line, the stretch shared with the drift course is gravel, its lap is timed at the line and the next one runs; the server's
+//           own check (worker/rxcheck.js, src/race/plausible.js) takes that drive and refuses a lap of the circuit in its place;
 //  second   off the circuit by the second gravel alone: the gravel shows, no rallycross lap runs;
 //  drift    a whole drift run (tools/fixtures/ahvenisto-run.json) with a lap on: both clocks on the screen on the straight, the lap gone in the loop,
 //           the shared stretch tarmac all the while; and one that goes on along the circuit instead: the box goes, the lap goes on;
@@ -13,6 +14,9 @@
 //   node tools/ahvenisto-rx-test.mjs [port=5198] [only=circuit,rx,...]        [log=1]        (some 2 minutes in all; Playwright)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { carLimits, judgeDrive } from '../src/race/plausible.js';
+import { dimsOf } from '../src/race/raplalimits.js';
+import { CARS } from '../src/cars/specs.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
 const J = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -45,21 +49,22 @@ await p.evaluate(({ P, RP }) => {
     ring(L, from, to) { const o = []; for (let i = from; i <= to; i++) o.push(L[((i % L.length) + L.length) % L.length]); return o; },
     clocks() { const c = car, id = c.spec.id, s = c.spec.short; g.ways().frame(c, id, s, 'kb', dt, null); document.body.classList.toggle('onrx', g.ways().on); g.race().update(c, id, s, 'kb'); g.driftRuns().update(c, id, s, 'kb'); },
     // along a line at some `lat` m/s2 across, `top` m/s at most; see(i, L): looked at every 15 steps
-    drive(L, { lat = 5, top = 24, see = null, secs = 150 } = {}) {
+    drive(L, { lat = 5, top = 24, see = null, secs = 150, each = null } = {}) {
       L = T.even(L); const n = L.length; let i = 0, t = 0, was = car.vx; const hits = [];
       for (; t < secs && i < n - 2; t += dt) {
         let d = 1e9, j = i; for (let k = i; k <= Math.min(n - 1, i + 5); k++) { const e = Math.hypot(car.x - L[k][0], car.z - L[k][1]); if (e < d) { d = e; j = k; } } i = j;
         let sp = top; for (let a = 1; a < 9; a++) { const u = Math.min(n - 1, i + a); sp = Math.min(sp, Math.sqrt(lat / Math.max(Math.abs(wrap(yawAt(L, Math.min(n - 1, u + 1)) - yawAt(L, u - 1))) / 8, 1e-3) + 2 * 3 * Math.max(0, a - 1) * 4)); }
         const q = L[Math.min(n - 1, i + 2 + Math.round(car.vx / 12))], e = wrap(Math.atan2(q[0] - car.x, -(q[1] - car.z)) - car.yaw);
         g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: car.vx > sp + 1.5 ? 0.8 : 0, steer: Math.max(-1, Math.min(1, e * 2)) });
-        T.clocks();
+        T.clocks(); each?.();
         if (was - car.vx > 1.5) hits.push([Math.round(car.x), Math.round(car.z), +(was - car.vx).toFixed(1)]);
         was = car.vx;
         if (see && Math.round(t / dt) % 15 === 0) see(i, L);
       }
       return { round: i >= n - 2, secs: +t.toFixed(1), hits };
     },
-    at(L, i, vx = 0) { g.place({ x: L[i][0], z: L[i][1], yaw: yawAt(L, i + 1) }); car.vx = vx; },
+    // (what the last part left running goes without a word first)
+    at(L, i, vx = 0) { g.race().cancel('', false, 'off', true); g.place({ x: L[i][0], z: L[i][1], yaw: yawAt(L, i + 1) }); car.vx = vx; },
     now() { return { x: Math.round(car.x), z: Math.round(car.z), on: g.ways().on, lap: g.race().running, rx: g.rx.counting, rxOn: g.rx.running, surface: g.world.surfaceAt(car.x, car.z, car.y), front: 0 }; },
   };
   // what is told and logged meanwhile
@@ -86,13 +91,16 @@ if (does('rx')) {
     const g = __game, race = g.race(), n = T.RP.length, L = [...T.ring(T.P, C0, N - 2), ...T.ring(T.RP, F, F + n + 260)], o = { both: 0, last: '', rows: [] }; T.fresh();
     const l0 = race.laps.length, x0 = g.rx.laps.length, w = g.world;
     T.at(L, 0); g.car.tyres = 'gravel';
-    let was = null;
-    o.d = T.drive(L, { top: 22, lat: 4.2, secs: 200, see: () => { T.look(); const q = T.now(), rl = T.text('#rxlap'), cl = T.text('#lap');
+    let was = null, k6 = 0;
+    // (the lap's places ten a second from the line to the line, as its replay has them)
+    const rec = { x: [], y: [], z: [], yaw: [], roll: [] }, put = () => { const c = g.car; rec.x.push(c.x); rec.y.push(c.y); rec.z.push(c.z); rec.yaw.push(c.yaw); rec.roll.push(c.roll || 0); };
+    const each = () => { if (rec.done || !g.rx.counting) return; const done = g.rx.laps.length > x0; if (done || k6++ % 6 === 0) put(); rec.done = done; };
+    o.d = T.drive(L, { top: 22, lat: 4.2, secs: 200, each, see: () => { T.look(); const q = T.now(), rl = T.text('#rxlap'), cl = T.text('#lap');
       if (rl && cl) o.both++;
       const k = `${q.on}${q.lap}${q.rx}${q.rxOn}`; if (k !== was) { was = k; o.rows.push({ ...q, rl: rl.slice(0, 40), cl: cl.slice(0, 40) }); }
       const [mx, mz] = sh; if (Math.hypot(g.car.x - mx, g.car.z - mz) < 12) { o.shared = { s: w.surfaceAt(g.car.x, g.car.z), t: w.surfaceAt(mx, mz) }; } } });
     g.car.tyres = 'road';
-    return { ...o, laps: race.laps.length - l0, rx: g.rx.laps.slice(x0), told: TOLD.slice(), running: g.rx.running };
+    return { ...o, laps: race.laps.length - l0, rx: g.rx.laps.slice(x0), told: TOLD.slice(), running: g.rx.running, rec };
   }, { F: RX.finish, C0, N, sh: RX.pts[700] });
   for (const q of r.rows) console.log('     ', JSON.stringify(q));
   check(r.d.round && !r.d.hits.length, 'the robot drives the whole rallycross, hitting nothing', `${r.d.secs} s ${JSON.stringify(r.d.hits)}`);
@@ -100,6 +108,14 @@ if (does('rx')) {
   check(!r.told.some((t) => /CANCELLED|NO LAP|OFF TRACK|CIRCUIT/.test(t)), 'the circuit\'s lap went without a word', JSON.stringify(r.told));
   check(r.shared?.s === 2 && r.shared?.t === 2, 'the stretch it shares with the drift course is gravel to its wheels', JSON.stringify(r.shared));
   check(!r.both, 'one clock on the screen at a time', `${r.both} looks with two`);
+  const { build } = createRequire(import.meta.url)('esbuild');
+  const out = await build({ entryPoints: [new URL('../worker/rxcheck.js', import.meta.url).pathname], bundle: true, format: 'esm', write: false, logLevel: 'silent' });
+  const { AHVRX_CHECK: S } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
+  const c = r.rec, dims = dimsOf(CARS.w201), v = c.done ? S.rxCheck(c.x, c.z, 0, c.yaw, dims) : 'no drive recorded', loose = S.rxLoose(c.x, c.z);
+  check(v === '', 'the server\'s check takes the lap', v || `${c.x.length} places, ${Math.round(100 * loose.reduce((a, q) => a + q, 0) / loose.length)} % of them loose ground`);
+  const j = judgeDrive(c.x, c.z, c.y, carLimits(CARS.w201), { roll: c.roll, loose, noGas: true });
+  check(!j.why, 'and the car can drive so', JSON.stringify({ pull: j.pull, grip: j.grip, stop: j.stop, top: j.top }));
+  check(S.rxCheck(LAP.pts.map((q) => q[0]), LAP.pts.map((q) => q[1]), 0) !== '', 'a lap of the circuit in its place is refused');
 }
 if (does('second')) {
   const r = await p.evaluate(({ B }) => {

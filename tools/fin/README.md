@@ -437,9 +437,10 @@ them is in the repository, and no team, driver or sponsor of them. No people.
 - Nothing ends a run but its finish ("run is not canceled when you go off the track or spin or stop"): off the road, round or standing, it waits and
   goes on with the next slide. Metres and zones count once, on the way ahead, so turning back or cutting across the loop earns nothing. One that has
   left the course for good (`LEFT` m from it for `LEFT_S` s) is let go of without a word, and `MAX_S` is the longest a run may be.
-- A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing. The timed lap hears nothing of it
-  (`src/race/ahvdriftlap.js`): on a lap the box does not show, the lap's walls are hard, and a lap ends as it did, by turning off round the
-  loop; only somebody who pressed DRIFT has his lap ended as the slide begins. Its box is under `#lap`, `.lrun`.
+- A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing (`src/race/ahvdriftlap.js`). On a
+  timed lap its box stands beside the lap's clock while the car slides and goes 4 s after the last slide (`REST`); the lap ends by turning off round
+  the loop, the run by going on along the circuit (since the rallycross, below). The walls give on a lap only to somebody who pressed DRIFT, and the
+  first push of one that gave ends his lap (`touch` in `softwall.js`). Its box is under `#lap`, `.lrun`.
 - The board (LAP TIMES, the DRIFT tab; `/api/runs`, `/api/run`): a driver's best in each car by points, with replays. No score is ever sent: the
   server saw the run's clock and the car's places while it was driven, and counts the drive it is sent.
 - The walls give a little while no timed lap runs (`world.softWalls`, `src/cars/softwall.js`; Martin: "make the surface of the walls just a touch
@@ -454,6 +455,37 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   lap and clear of the layout.
 - `node tools/ahvenisto-run-test.mjs only=rules,day,walls` (no page, seconds) after any change to the zones, the rules, the things or the walls;
   the whole of it (after `npm run build`, some 5 minutes) drives a run into the room, its board and replay, and a lap beside it.
+
+## The rallycross, and three tracks on one start line (25 Dec 2026)
+
+Martin, with a 3D model of the place: "ahevinsto rallycross layout. unfortunately it seems to overlap partly with our drift part", then "in the best
+case all of them can still be started just by driving on the map, put lets say if you ar noticably on the gravel part before the drift part, then the
+rallycross portion of the overlapping parts is shown to you as gravel and when you are drifting you see drift. a hole can be make into the drift
+barrier which can be there permanently ... drift score can essentially always start even on a timed regular circuit lap and if you dont turn onto the
+drift part that leaves the main road, you just leave the drift scoring part and overlays. vice versa also when you turn onto the drift corner, then
+your lap time stops ... start whichever trac you want going over the start line and thien yiyu have options where turn by your won. without separate
+modes per se". The model is Timo Korkalainen's drone survey of 2023 on Sketchfab, CC BY 4.0: he is named, with a link, over the rallycross's lap
+times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it stays there). Nothing of the model itself is in the game or here.
+- The course (`python3 tools/fin/ahvenisto-rx.py` -> `src/race/ahvrx.json`, `ahvrxline.json`; a second): 890 m, a point a metre, its gravel's borders
+  read by hand off the model once that was fitted to the two laser scans, its tarmac the circuit's own edges. Two gravels: the arc outside the
+  main straight (74 to 190) and the long one beside the climb, through the hole in the drift barrier and over the loop (484 to 765).
+  Its rings: `always`, gravel for everybody; `soft`, the stretch it shares with the drift loop; `open`, where nothing may stand.
+- Whose ground the shared stretch is goes by the turn taken (`src/race/ahvrxway.js`): 18 m on gravel that is the rallycross's alone and it is gravel to the eye
+  and to the wheels; whoever comes along the circuit or sideways off the climb has the drift loop's tarmac (`src/world/hml/rallycross.js`, a shape of
+  its own over the loop, there from the start). `src/race/ahvtracks.js` holds the three clocks together: all start at the one line; the circuit's
+  lap ends without a word at the first gravel, and the rallycross's (`ahvrxrules.js`, track `rx` of Hämeenlinna's room) goes on with the time since the
+  line. An online race is always the circuit. The RALLYCROSS button, H after it and the garage's card are quick ways to its start, on gravel tyres.
+- What stood in its way is left out as the page starts, by one question (`rxground.js`: `inOpen`, `boxBlocks`, `clearRuns`): the rails, 15 blocks of the
+  drift barrier, two teams of the drift day, plants. So a tool that writes those lists needs to know nothing of the rallycross; the grandstand stays, moved
+  off the arc.
+- What stands beside it (`src/world/hml/rxside.js`, lists by metres along the course; units `tools/fin/blender/rallycross.py` -> `bake/rallycross.bin`) was looked at
+  in his three recordings (1995, 1999 and a newer one, for looking at only): tyres laid singly and in stacks, orange whips on yellow feet, white tape on
+  sticks, piles of earth, and a board with chevrons at both turns onto the gravel. The tyres and whips are bodies a car shoves (`addTyreWall`); H and the
+  garage stand them up again. Nothing solid within 3 m of the timed lap.
+- The timed lap is as it was, its ground to the last centimetre, but where the car is put: 293 points (586 m) before the line, at the hairpin's exit ("to have a nice
+  run in to the lap, put the spawn in this place in the pic"; `spawn` in `ahvenisto-lap.py`).
+- `node tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `ways`, `things`, a minute or two each) after any change to the course, the ways, the
+  drift runs' box or anything put on the paddock's side: a robot drives all three over the one line.
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
 

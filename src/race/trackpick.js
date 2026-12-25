@@ -56,6 +56,8 @@ const bikernieki = RIGA_FLAG ? loopPath(BIKERNIEKI.pts, 1000, 60, 2) : null;
 // Tapa's autocross track, at the end of Tallinn's Narva maantee (TAPA in src/city.js; Martin 23 Dec 2026), from its line on
 const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
+// (a drift board's tab, Ahvenisto's DRIFT button: two lines of tyres)
+export const DRIFT_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="DRIFT"><title>DRIFT</title><path d="M100 880Q160 300 880 160M240 900Q300 480 900 330"/></svg>';
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
   toome: RIGA ? `<svg class="trk" viewBox="0 0 ${bikernieki.w} ${bikernieki.h}" role="img" aria-label="BIKERNIEKI"><title>BIKERNIEKI</title><path d="${bikernieki.d}"/></svg>`

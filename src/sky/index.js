@@ -6,6 +6,7 @@ import { createGreatClouds, KINDS } from './greatclouds.js';
 import { scud } from './scud.js';
 import { skyPics, skyPicsKind } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
+import { createThemeLook } from './themes.js';
 import { SKY_KEPT } from '../city.js';
 import { jobs } from '../jobs.js';
 import { packedSteps } from '../ktx2.js';
@@ -13,7 +14,7 @@ import * as THREE from 'three';
 
 export { createRealSky };
 export { hazeBySun, HAZE_MEAN } from './haze.js';
-export { skyPick, createSkyPill } from './skypill.js';
+export { skyPick, skyList, skyKeep, createSkyPill } from './skypill.js';
 
 const DIR = `${import.meta.env.BASE_URL}data/sky/`;
 const clear = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return { value: t }; };
@@ -41,7 +42,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_mares ...)
   const want = { ccum: SKY_KEPT ? 0.9 : 0.7, calto: L.x, ccir: L.y, sky: 0, skyold: 0.6, ...look };
   // (what stands outside the sky and takes its colour from the style: main.js's `skyTonePut`, told by `tones` below)
-  let told = null, again = null, heaps = 1;
+  let told = null, again = null, heaps = 1, theme = null;
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
   const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
@@ -51,17 +52,20 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     has: (k) => (k in want && !(SKY_KEPT && k.startsWith('sky'))) || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
       if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
-      if (k === 'sky' || k === 'skyold') { styles.set(k === 'sky' ? v : styles.style, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; return; }
+      if (k === 'sky' || k === 'skyold') { const s = styles.style; styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
       want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum * heaps; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
     },
     // the styles' names, and who is told of their colours: change(tone) as they move, settled() when they stand
     names: STYLES.map((s) => s.name), styles,
     tones(change, settled) { told = change; again = settled; styles.tell(); },
+    // what a style changes outside the sky (its `look`, themes.js): the page's values by name, to read and to put; hand(name): somebody puts one himself
+    dress(get, put) { theme = createThemeLook(get, put); theme.wear(styles.style, false); if (STYLES[styles.style].look) styles.again(); },
+    hand(name) { theme?.hand(name); },
     update(camera, elapsed, world, sky) {
       const dt = Math.min(0.1, Math.max(0, elapsed - was)); was = elapsed;
       if (layers && L.z < 1) L.z = Math.min(1, L.z + dt / 1.2);      // (the high clouds come in over a second)
       U.uAmber.value = G.uAmber.value = sky.material.uniforms.uAmber.value;
-      styles.step(dt);
+      theme?.step(dt); styles.step(dt);
       clouds.update(camera, elapsed, world); great.update(camera, elapsed, world);
     },
   };

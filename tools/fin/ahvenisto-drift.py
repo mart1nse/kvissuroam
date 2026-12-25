@@ -29,7 +29,7 @@ What it writes:
 - public/data/hml/sec/*.kvs: tarmac under the wheels in all of the loop (the photo had read lone cells of it as grass).
 The heights are ahvenisto-drift-ground.py's, run after this (the 2026 scan's own ground); nothing is levelled here.
 
-  python3 tools/fin/ahvenisto-drift.py [--look out.jpg]     (after bake.py and ahvenisto-aprons.py; --look, with FIN_SRC: drawn
+  python3 tools/fin/ahvenisto-drift.py [--look out.jpg] [--judge]     (--judge: the json alone; after bake.py and ahvenisto-aprons.py; --look, with FIN_SRC: drawn
                                                               over the photo, nothing written)
 """
 import gzip, json, os, struct, sys
@@ -64,7 +64,8 @@ BOXES = [[(160.9, 188.9), (163.0, 191.8), (161.5, 192.6), (159.7, 190.1)],      
          [(106.3, 286.2), (111.6, 285.2), (112.3, 287.3), (106.8, 288.3)],                       # 3
          [(6.3, 192.4), (8.4, 192.4), (8.4, 200.1), (6.3, 200.1)],                               # 5
          [(14.2, 114.3), (16.2, 114.2), (16.4, 120.7), (14.3, 120.7)]]                           # 6
-SQUARES = [(166.1, 237.6, 2), (36.2, 265.3, 4), (2.1, 80.7, 7)]                                  # the inside zones, 2 m white squares with their number
+SQUARES = [(166.1, 237.6, 2), (36.2, 265.3, 4), (2.1, 80.7, 7),                                  # the inside zones, 2 m white squares with their number
+           (-58.5, 2.5, 9)]                                                                      # (9 is on the event's own map alone, by the inside line a car's length or two before the finish)
 ACROSS = [[(60.2, 55.7), (67.6, 51.0)], [(56.4, 50.0), (59.8, 47.6)],                            # the start boxes: the leading car's line, the chasing one's
           [(141.5, 184.8), (153.3, 176.8)], [(149.2, 195.9), (160.8, 188.6)]]                    # where the slide is to begin, and where it must have
 DASHES = [(123, 150), (151.5, 191.5)]                                                            # the lead-in's middle line, 2 m on and 1.4 off
@@ -142,6 +143,26 @@ out = {
     'squares': [[x, z, round(yaw(x, z), 2), n] for x, z, n in SQUARES],
     'dashes': r2(DASHES), 'cone': list(CONE), 'runs': runs, 'fence': r2(fence), 'mid': r2(mid), 'lane': r2(lane.exterior.coords[:-1]),
 }
+# ---- what a run is judged by (src/race/ahvdriftrun.js): how far the course's road reaches to the left and to the right of `mid` at each
+# of its points up to the finish (the lap's own edges, then the loop's side lines and zone 8's outline), and where along it the slide is to
+# begin, where it must have, and the finish
+turn = np.gradient(mid, axis=0); turn /= np.hypot(*turn.T)[:, None]
+left_ = np.r_[outer, back[::-1] if np.hypot(*(back[0] - outer[-1])) > np.hypot(*(back[-1] - outer[-1])) else back, last]
+at_ = np.r_[0, np.cumsum(np.hypot(*np.diff(mid, axis=0).T))]
+station = lambda q: float(at_[int(np.argmin(np.hypot(*(mid - q).T)))] + (np.array(q) - mid[int(np.argmin(np.hypot(*(mid - q).T)))]) @ turn[int(np.argmin(np.hypot(*(mid - q).T)))])
+def reach(j, side):
+    m, t = mid[j], turn[j]; o = np.array([-t[1], t[0]]) * side; ray = LineString([m, m + o * 14])
+    here = at_[j] < station((10.5, 104))
+    g = LineString(np.array(R_ if side > 0 else L_, float)[[(i0 + k) % N for k in range(-3, (i1 - i0) % N + 12)]]) if here else LineString(inner if side > 0 else left_)
+    q = ray.intersection(g)
+    return 9.0 if q.is_empty else min(Point(m).distance(p) for p in getattr(q, 'geoms', [q]))
+end = station(np.mean(FINISH, axis=0))
+out['edge'] = [[round(reach(j, -1), 2), round(reach(j, 1), 2)] for j in range(len(mid)) if at_[j] < end + 8]
+out['marks'] = [round(station(np.mean(a, axis=0)), 1) for a in ACROSS[2:]] + [round(end, 1)]
+print('  judged:', out['marks'], 'edges', min(out['edge']), max(out['edge']))
+if '--judge' in sys.argv:                            # (the json alone: the ground and the map stay)
+    json.dump(out, open(f'{ROOT}/src/world/hml/ahvenisto-drift.json', 'w'), separators=(',', ':'))
+    sys.exit()
 
 # ---- the tarmac out to the wall's foot
 paved = Polygon(np.r_[curve(FENCE, 1.0), curve(WALL, 1.0)[1:-3], [(-61, -15), FINISH[1]], inner[::-1]]).buffer(0)

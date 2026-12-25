@@ -33,6 +33,8 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
 5. `bake.py --standing` (what stops a car, once `roofs.py` has said which houses of the register stand no longer).
 6. What covers the ground, stands and grows, each with its own tools and its own "run again": `parts/fronts.md` (the houses' fronts and colours),
    `parts/ground-and-green.md`, `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
+7. Last, `node tools/roadside-dump.mjs riga /tmp/riga.json` and `python3 tools/bake/roadside.py city=riga /tmp/riga.json`: lamps, signs, stops and the poles of the trams' wires that stand on a road as it is
+   drawn go to its side (182 poles between the lanes of a street with trams in its middle stay); then `underdecks.py check`.
 After ANY new bake of squares: 3 (roofs), 4, 5 and 6 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
 
 ## Landmarks in Blender (`blender/*.py`)
@@ -90,3 +92,6 @@ Each has a star on the map (`PLACES` in `src/world/riga/world.js`).
 The sky, clouds and trees built for Helsinki (`FIN_LOOK`), opening with a sky of Riga's own, ROSE (`src/sky/styles.js`): light, lilac over rose and peach. The towns' look with a lighter fog and
 fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `RIGA_CLEAN` in
 `src/world/tartu/houses.js` for the recipe houses, the grain `render` for `plaster` in `src/world/tln/bake.js` for the landmarks.
+Five themes to pick from beside it (Martin, 25 Dec 2026), by the SKY pill, the RIGA THEME slider of `?tune=1` or the address: `&sky=baltic+amber` (a low honey sun, long
+shadows), `white+night` (lilac over mint, the lamps on), `jugendstil` (cream, sage and dusty gold), `after+rain` (wet streets under a pink sky), `riga+86` (faded film, teal
+shadows). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.

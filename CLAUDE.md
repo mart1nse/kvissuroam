@@ -1709,11 +1709,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
   defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
   A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
-  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it, and the panel has a button for each
-  option (1 the defaults), lit while the values are that option's and there on a phone's folded panel too, so two
-  looks are had one after the other on the same view. At 16:37 he sent a second line ("save these settings now under
+  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it (`__game.lookOpt(2)` in place; the panel's buttons 1 to 4 for
+  them went on 25 Dec 2026, he: "you can remove the number 1 to 4 near copy button as these are not used"). At 16:37 he sent a second line ("save these settings now under
   option 2 and make 2 default that appears"): a Rapla page opens with option 2 (`LOOK_START`), and option 1, the
-  values as the code has them, is `?opt=1` and the panel's button 1. The line
+  values as the code has them, is `?opt=1`. The line
   stands again in `tools/look-test.mjs` (`OPT2`).
 - RICH · ON / OFF (`src/richflip.js`, shown while driving only: in the garage it stood over the city list; Martin, 16 Dec 2026: "a toggle under rich 1 from where I could quickly compare with
   prerich looks"): a pill at the screen's left on a page whose address names `rich`, which reloads the same address with
@@ -1754,7 +1753,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   we're there. launch the rich look in trt and tln"; `?rich=0` the page as it was) (a computer with two cores or 4 GB or less, the extra low setup, or a card lost while on screen or refused keeps the plain look: `PLAIN_WHY` in `src/city.js`, 19 Dec 2026, an older laptop that could no longer start; `?rich=1` or GRAPHICS HIGH gives it back) (`RICH_TARTU` in `src/city.js`; `LIGHT_LOOK` in `src/main.js` is what a Tartu
   page takes: the finish, a town's haze, the sky's clouds and warmth, the fog's values, the fuller crowns). Nothing of
   the tracks' heavier parts (mirror, damp, gloss, dust, wet car) and no damp in any of its looks. Its looks to pick
-  one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn), buttons on `?tune=1`; when he picks,
+  one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn); when he picks,
   that one becomes `LOOK_START` and the others go. Every look keeps the haze thick by 650 m at most and far things
   kept to 900, so a computer draws to 1 km where it drew 5.2 (pieces in a frame a third fewer at seven views, triangles
   a fifth); a phone loads 520 m anyway, so its memory does not drop (iPhone trip across town 740 / 717 MB at most,
@@ -1993,6 +1992,12 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
   And there alone the wheels turn against a slide at 90 degrees a second on keys (`QUICK` in `src/main.js`), not some 22: that and not the lock is what
   loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
+- The drift day there (25 Dec 2026; Martin: "ad all the detail of the ddirft track additions. so that both drift and track are dirvable at the same time. add clipping zones ... and
+  the best scoring system"; `tools/fin/README.md`, "The drift day"): nine zones, points with a combo as the score and the judges' 100 beside it, both worked out from the
+  drive alone by one file the page and the server read (`src/race/ahvdriftrun.js`; raise `RUN_V` with any figure), a board of its own in Hämeenlinna's room
+  (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
+  the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
+  that one switch. `node tools/ahvenisto-run-test.mjs`.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -2499,7 +2504,7 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   by one is caught by the limits and a hidden gate every 10 m. Everything beside and on the road is a line in `src/world/hel/thunderplan.js`, by station (2 m).
 - Map squares 2_14, 3_13, 3_14 and 4_13 hold the course's own ground: a new bake of the city runs `ground.py` again, and a tool that writes them anew leaves these four.
 - The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's,
-  black on pale cloth, never their neon (Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
+  printed on pale cloth, never their neon on black, the name black and on every other one neon green (`inTurn` in `thunderplan.js`; Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
@@ -2566,6 +2571,13 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
 - The Biķernieki circuit's squares and what lies inside `tools/riga/track.json` are that track's own (next section): the city sets nothing down there.
 - Its sky is a style of its own, ROSE (`src/sky/styles.js`), lighter than the others, its fog thin and its colours fresh (the `RIGA` line of `LOOK_OPTS`); its plaster is
   clean, an even fine nuance and hardly any blotches or streaks of rain (`RIGA_CLEAN` in `src/world/tartu/houses.js`, `render` for `plaster` in `tln/bake.js`): Martin asked for both.
+- It has five themes beside ROSE (25 Dec 2026; Martin, of five ideas: "Let's try all? Add a new slide for easier flicking between the new ones"): BALTIC AMBER, WHITE NIGHT,
+  JUGENDSTIL, AFTER RAIN, RIGA 86, on the SKY pill, on a slider of their own over the others of `?tune=1` (RIGA THEME) and by `&sky=after+rain`. A theme is a sky style whose
+  `look` holds a few of the sliders' values (`src/sky/themes.js`): they come in with the sky and the page's own come back with the next one, so a theme makes no program, picture or
+  drawing of its own and never touches how far the haze reaches (a phone would load more). `own: 'riga'` keeps it off other cities' pills; which ones a city goes through is
+  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with ROSE until he picks. The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
+  tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the pavements and tram strips; a phone only darkens those), for the eye alone:
+  the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
 - Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
   each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything
@@ -2799,6 +2811,16 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as
   `raplasm` (route `rplsm`).
 
+## Nothing stands on a road (25 Dec 2026)
+Martin, with a picture of a bench and two signs in the mouth of a street in Tartu: "you can check perhaps other cities too for stuff on road?" Some 15,800 lamps,
+signs, benches, bins and posts and 300 bus shelters of all seven cities went to the side of their road, 3,000 with no place beside it are left out: each survey and tool had held them
+against one idea of where the road is (a middle line at its width, or a carriageway's outline), and what is drawn is wider.
+- After a new survey, a new bake of a city's streets, or a tool that writes its furniture, bus stops or tram wires: `node tools/roadside-dump.mjs <city> /tmp/c.json` (dev server), then
+  `python3 tools/bake/roadside.py city=<city> /tmp/c.json` (`check` writes nothing; under a minute each). It moves things in the data; nothing is moved while the game runs (`roadprops.js` is gone).
+- A thing's number in `props.json` is its name in the game (`clear` lists, a place's own `cleared` ids): never take one out of the middle of a list. One left out has kind -1, a bus stop a length of 0; code that goes
+  over those lists passes them by.
+- It leaves what stands within 20 m of a timed lap and tells how many (41 in Tartu): the records were driven with them.
+
 ## A new track's ground: its real tilt (13 Dec 2026)
 A real track is tilted into its corners, and the map's bake takes that away: it levels every road from side to side
 (`tools/bake/terrain.py` grade_roads), so a track the map data has as a road comes out flat across, with its edges up to
@@ -2883,3 +2905,7 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   along the car's length, not a mirrored copy of the other side.
 - Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
   show as patches in the windscreen. Look at the glass from above and in front before the car ships.
+- A car made in Blender that only stands parked (the open 356 at Kvissentali tee 10, 25 Dec 2026; Martin: "a new take on the 356 porsche model ... more
+  relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
+  wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a
+  shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.

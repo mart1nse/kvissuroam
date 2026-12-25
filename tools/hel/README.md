@@ -45,6 +45,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
    where neither city's map says what lies there: by the land cover and the air photo, `bare()`). `green.py`: hedges, shrubs, flower beds, fences (none inside a landmark's `clear`; in
    the old centre's parks the knee-high rail they have).
 8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands.
+   After it and after `rails.py` (11): `node tools/roadside-dump.mjs helsinki /tmp/hel.json` and `python3 tools/bake/roadside.py city=helsinki /tmp/hel.json`: what stands on a road as it is drawn goes to its side.
 9. `quays.py` (10 to 40 s, or its squares by name; once more after step 13): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
 10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.

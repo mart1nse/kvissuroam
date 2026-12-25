@@ -39,6 +39,7 @@ parts.hold(0.8)
 OX, OY, OZ = 0.0, 65.0, 100.0                                     # the models' own origin on the map
 PLAN = os.path.join(ROOT, 'src', 'world', 'rpl', 'trackplan.json')
 RAPLA = os.path.join(HERE, 'rapla.ttf')                           # (the word RAPLA is always in this one, upright: tools/rpl/lettering.py)
+RAPLA_HAND = os.path.join(HERE, 'rapla-hand.ttf')                 # (or by hand, 'Rapla': the same tool)
 WHITE, STEEL, BLACK, RED, BLUE = 0xe9eae7, 0x9aa1a8, 0x2a2b31, 0xc4493f, 0x3c4f7c
 PINK, CYAN, VIOLET, MINT, SAND = 0xe58ab4, 0x7fb9cc, 0x9a86c4, 0x8fbfa4, 0xd9c39c
 R = random.Random(23)
@@ -387,7 +388,10 @@ def stand():
     b = vv(4) - 0.6
     for q in (0.3, 0.58, 0.86): k.tube('metal', [(-L / 2 - 0.12, b, top(4) + q), (L / 2 + 0.12, b, top(4) + q)], 0.02, BLUE, 5)
     for j in range(m + 1): a = -L / 2 + L * j / m; k.tube('metal', [(a, b, 0.0), (a, b, top(4) + 0.86)], 0.022, BLUE, 5)
-    n = Kit(); banner(n, 9.0, 'LINNARING', VIOLET, y0=0.12, y1=0.72); join(k, n, -5.6, 1.72, 0.0); n = Kit(); banner(n, 9.0, 'RAPLA', 0x5c8fa6, y0=0.12, y1=0.72, foot=0.22, high=0.56, lean=0.0, font=RAPLA); join(k, n, 5.6, 1.72, 0.0)
+    n = Kit(); banner(n, 9.0, 'LINNARING', VIOLET, y0=0.12, y1=0.72); join(k, n, -5.6, 1.72, 0.0); n = Kit(); banner(n, 9.0, '', 0x5c8fa6, y0=0.12, y1=0.72)
+    for i in range(5):                                             # (the track's name along it, every other one by hand: Martin, 25 Dec 2026)
+        text, y, h, f = (('RAPLA', 0.265, 0.315, RAPLA), ('Rapla', 0.335, 0.375, RAPLA_HAND))[i % 2]; letters(n, text, (i - 2) * 1.74, y, h, WHITE, lambda s, y: (s, 0.035, y), (0, 1, 0), 0.0, 'plaster', font=f)
+    join(k, n, 5.6, 1.72, 0.0)
     P = Kit(); life(P, LF.pole, part='metal'); FL = []
     for i in range(8): a = -L / 2 + 0.4 + (L - 0.8) * i / 7; join(k, P, a, b - 0.55, 0.0, -1.6 if i in (0, 7) else -1.2); FL.append((a, b - 0.55, 7.4 - 0.0 if i in (0, 7) else 7.8))
     x, z, yaw = -44.7, 40.8, math.pi / 2 + 0.05; put(shaded_ := Kit(), shaded(k, 1.4, 0.75), x, z, yaw)

@@ -61,7 +61,7 @@ export const BITS = {
 
 const S = 16, G = 9.81;                      // figures a bit; the way down
 const CELL = 4, HASH = 4096, FILL = 6;       // m a square of the ground bits are looked up by; m driven between two fillings
-const PUFFS = 96, PUFFS_PHONE = 40, FAR = 60, CARS = 6;
+const PUFFS = 160, PUFFS_PHONE = 48, FAR = 60, CARS = 6;
 const t00 = performance.now() / 1000;
 
 // ---------------------------------------------------------------- what flies them: lines before three.js's own, which go on reading `instanceMatrix`
@@ -203,6 +203,9 @@ function shapeOf(u, K) {
   return g;
 }
 
+// the dust a wheel raises: puffs a second where much lies, how thick, how light, how wide, and the share of the car's speed it is drawn along at (the air behind a car goes with it:
+// dust that stood where it was raised was past the camera behind the car in a quarter of a second, and nobody saw it)
+export const DUST = { rate: 40, ratePhone: 14, thick: 1.3, tone: 1.25, wide: 1, along: 0.5 };
 let seed = 77003;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const hue = (a, b, t) => { const q = (sh) => { const v = (((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) / 255; return Math.round(63 * Math.sqrt(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); }; return q(16) + 64 * q(8) + 4096 * q(0); };
@@ -370,11 +373,11 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     crumbs(iNeedles, 14 * nee * share, x, y, z, v, vx, vz, ux, uz, side, 0.55, dt);
     crumbs(iSoil, 18 * soi * share, x, y, z, v, vx, vz, ux, uz, side, 1, dt);
     const much = 0.75 * dus + 0.9 * gri + 0.8 * soi + 1.3 * pow + 0.15 * nee + 0.12 * rub;
-    if (much < 0.03 || rnd() > Math.min(1, much) * (phone ? 10 : 26) * go * share * level * dt) return;
+    if (much < 0.03 || rnd() > Math.min(1, much) * (phone ? DUST.ratePhone : DUST.rate) * go * share * level * dt) return;
     // (the colour of what it comes from: dust off tarmac, soil browner, powder paler; never brighter than what the light gives the road's own grit)
-    const s = soi + 0.5 * nee, p = pow * 1.5, d = dus + gri + 0.12 * rub, w = 1 / (s + p + d + 1e-3), keep = 0.18 + 0.3 * rnd(), out = side * (0.2 + 0.9 * rnd()) * (0.4 + go);
-    raise(x - ux * 0.3, y + 0.05, z - uz * 0.3, vx * keep - uz * out, 0.25 + 0.9 * rnd() * go, vz * keep + ux * out, 0.8 + 0.9 * rnd(), 0.26 + 0.2 * rnd(), 1 + 1.3 * rnd() * go, (0.28 + 0.4 * Math.min(1, much)) * (0.5 + 0.5 * go),
-      (0.32 * d + 0.2 * s + 0.44 * p) * w, (0.29 * d + 0.155 * s + 0.415 * p) * w, (0.25 * d + 0.11 * s + 0.36 * p) * w, 0.05 + 0.08 * rnd());
+    const s = soi + 0.5 * nee, p = pow * 1.5, d = dus + gri + 0.12 * rub, w = 1 / (s + p + d + 1e-3), keep = DUST.along + 0.35 * rnd(), out = side * (0.2 + 0.9 * rnd()) * (0.4 + go);
+    raise(x - ux * 0.3, y + 0.05, z - uz * 0.3, vx * keep - uz * out, 0.25 + 0.9 * rnd() * go, vz * keep + ux * out, 0.8 + 0.9 * rnd(), (0.26 + 0.2 * rnd()) * DUST.wide, (1 + 1.3 * rnd() * go) * DUST.wide, (0.28 + 0.4 * Math.min(1, much)) * (0.5 + 0.5 * go) * DUST.thick,
+      (0.32 * d + 0.2 * s + 0.44 * p) * w * DUST.tone, (0.29 * d + 0.155 * s + 0.415 * p) * w * DUST.tone, (0.25 * d + 0.11 * s + 0.36 * p) * w * DUST.tone, 0.05 + 0.08 * rnd());
   }
 
   // ---- what a car does in a frame. id: whose (its lap point and what its tyres carry are kept by it)

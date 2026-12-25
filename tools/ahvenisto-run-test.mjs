@@ -3,12 +3,13 @@
 // zones and test driving thorugh it and the best scoring system you can do", then "make the surface of the walls just a touch softer too,
 // so you can just get away with a few brushes there").
 //  rules  (no page, some seconds) two whole drives by the simulated driver (tools/fixtures/ahvenisto-run.json) and what is made of them: a run
-//         driven straight, one stopped, one that spins, one that cuts the loop, a lap's own way past the gate;
+//         driven straight, one stopped, one that spins, one that crashes, one over the white line, one that cuts the loop: what is at stake is
+//         banked or lost, and each goes on to the finish;
 //  day    (no page) nothing solid of the drift day where the lap or the layout is driven, nothing standing in another, no car parked there;
 //  walls  (no page) a tail's brush on a drift wall leaves the slide alive, a crash is as hard as ever, and a wall that is not soft is as it was;
 //  page   on the built game and Hämeenlinna's room: the DRIFT button, a run driven through the nine zones, the box, the server's own count of it, the
-//         board and its replay, a worse run that is not sent, what the server refuses, and the timed lap beside it.
-//   npm run build, then node tools/ahvenisto-run-test.mjs [only=rules,day,walls,page] [port=N]   (starts wrangler dev on 8799 itself; some 5 minutes, the first
+//         board and its replay, a worse run that is not sent, what the server refuses, the timed lap beside it, and a run with a spin and a stop in it.
+//   npm run build, then node tools/ahvenisto-run-test.mjs [only=rules,day,walls,page] [port=N]   (starts wrangler dev on 8799 itself; some 6 minutes, the first
 //   three without the build)
 // Run the page's part from a copy nothing edits (git worktree add): wrangler dev builds again when a source file changes.
 import { createRequire, registerHooks } from 'node:module';
@@ -31,6 +32,15 @@ const DRIFT = J('../src/world/hml/ahvenisto-drift.json'), LAP = J('../src/race/a
 // a drive as the rules read it: x, z in cm, heading in thousandths, ten a second
 const judge = (d, car = FIX.car) => { const a = []; for (const [x, z, w] of d) a.push(Math.round(x), Math.round(z), 0, Math.round(w)); return runOf(a, d.length, 4, dimsOf(CARS[car]), holdOf(CARS[car])); };
 const [GOOD, PLAIN] = FIX.drives;
+// (the drive braked to a stand by its sample `at` in two seconds, standing for `hold` s, off again in two; `turn`: turned round by so much on the way to the stand)
+const halt = (at, hold, turn = 0) => {
+  const o = GOOD.slice(0, at), end = GOOD.length - 1; let f = at - 1;
+  const put = (t) => { const i = Math.min(end - 1, Math.floor(f)), k = f - i, p = GOOD[i], n = GOOD[i + 1]; o.push([p[0] + (n[0] - p[0]) * k, p[1] + (n[1] - p[1]) * k, p[2] + (n[2] - p[2]) * k + t]); };
+  for (let k = 1; k <= 20; k++) { f += 1 - k / 20; put(turn * k / 20); }
+  for (let k = 0; k < hold * 10; k++) put(turn);
+  for (let k = 1; f < end; k++) { f = Math.min(end, f + Math.min(1, k / 20)); put(turn); }
+  return o;
+};
 
 if (ONLY.includes('rules')) {
   console.log('\nTHE RULES');
@@ -46,17 +56,13 @@ if (ONLY.includes('rules')) {
   // turned the other way in the slide: worth nothing in any zone
   const other = judge(GOOD.map((q, i) => [q[0], q[1], 2 * straight[i][2] - q[2]]));
   ok('nor with the tail out the wrong way', !other.finished || other.points < a.points * 0.05, `${other.points}`);
-  const stop = judge([...GOOD.slice(0, 150), ...Array.from({ length: 60 }, () => GOOD[149])]);
-  ok('a car that stops half way has ended its run', !stop.finished && stop.over, stop.why);
-  const spin = judge(GOOD.map((q, i) => (i < 140 ? q : [q[0], q[1], q[2] + Math.min(3100, (i - 140) * 260)])));
-  ok('so has one that spins', !spin.finished && spin.over, spin.why);
-  const cut = judge([...GOOD.slice(0, 120), ...Array.from({ length: 30 }, (_, k) => { const p = GOOD[119], n = GOOD[230], f = k / 30; return [p[0] + (n[0] - p[0]) * f, p[1] + (n[1] - p[1]) * f, p[2]]; }), ...GOOD.slice(230)]);
-  ok('and one that cuts across the loop', !cut.finished, cut.why);
   const hurt = judge(GOOD.map((q, i) => (i >= 60 && i < 75 ? [q[0], q[1], straight[i][2]] : q)));
   ok('a slide lost and found again goes on, for less', hurt.finished && hurt.points < a.points && hurt.judges < a.judges, `${hurt.points}, judges ${hurt.judges / 10}`);
   // what is at stake (25 Dec 2026, "more like the most popular drift games"): sample by sample, what was made safe and what was lost
-  const { driftJudge, HIT } = await import('../src/race/ahvdriftrun.js');
-  const watch = (d) => { const j = driftJudge(), o = { banked: [], spun: [], loss: [], most: 0 }; for (const [x, z, w] of d) { j.step(x / 100, z / 100, w / 1000, dimsOf(CARS[FIX.car]), holdOf(CARS[FIX.car])); if (j.banked) o.banked.push(j.banked); if (j.spun) o.spun.push(j.spun); if (j.loss) o.loss.push(j.loss); if (j.on) o.most = Math.max(o.most, j.chain); } return { ...o, end: j.points, chain: j.chain, fin: j.finished }; };
+  const { driftJudge, HIT, MAX_S, onCourse, wayAt } = await import('../src/race/ahvdriftrun.js');
+  const { DIMS } = await import('../src/race/raplalimits.js');
+  const dims = dimsOf(CARS[FIX.car]) || DIMS;
+  const watch = (d) => { const j = driftJudge(), o = { banked: [], spun: [], loss: [], most: 0, at: 0 }; for (const [x, z, w] of d) { j.step(x / 100, z / 100, w / 1000, dims, holdOf(CARS[FIX.car])); if (j.banked) o.banked.push(j.banked); if (j.spun) o.spun.push(j.spun); if (j.loss) o.loss.push(j.loss); if (j.on) { o.most = Math.max(o.most, j.chain); o.at++; } } return { ...o, end: j.points, judges: j.judges, chain: j.chain, fin: j.finished, on: j.on, over: j.over, why: j.why }; };
   const w0 = watch(GOOD), sum = (l) => l.reduce((p, q) => p + q, 0);
   ok('a clean run loses nothing and all of it is safe at the finish', w0.fin && !w0.spun.length && w0.chain === 0 && Math.abs(sum(w0.banked) - w0.end) <= w0.banked.length, `at stake ${w0.most} at the most, banked ${w0.banked.join(' + ')}`);
   // (straight for longer than a combo lives: what was at stake is banked, and nothing is lost by a hit after it)
@@ -65,8 +71,43 @@ if (ONLY.includes('rules')) {
   // (a hit: the car stopped short by a wall for two tenths, its way after it moved back by as much)
   const jolt = (at, v) => { const [p, n] = [GOOD[at], GOOD[at + 1]], l = Math.hypot(n[0] - p[0], n[1] - p[1]), ux = -(n[1] - p[1]) / l, uz = (n[0] - p[0]) / l; return GOOD.map((q, i) => { const m = i <= at ? 0 : i <= at + 8 ? (i - at) * v * 10 : (at + 16 - Math.min(i, at + 16)) * v * 10; return [q[0] + ux * m, q[1] + uz * m, q[2]]; }); };
   const hard = watch(jolt(150, HIT + 2.6)), soft = watch(jolt(150, 0.8));
-  ok('a hard hit loses what is at stake, and the run goes on', hard.loss.includes('HARD HIT') && hard.spun[0] > 1000 && hard.end < w0.end, `lost ${hard.spun.join(' + ')}, ${hard.end} at the end`);
-  ok('a brush loses nothing', soft.fin && !soft.loss.includes('HARD HIT') && !soft.spun.length, `${soft.end}`);
+  ok('a crash loses what is at stake, and the run goes on', hard.loss.includes('CRASH') && hard.spun[0] > 1000 && hard.end < w0.end && (hard.fin || hard.on), `lost ${hard.spun.join(' + ')}, ${hard.end} at the end`);
+  ok('a brush loses nothing', soft.fin && !soft.loss.includes('CRASH') && !soft.spun.length, `${soft.end}`);
+  // "run is not canceled when you go off the track or spin or stop": each of them half way, and the rest of the same drive after it
+  const stop = watch(halt(150, 4));
+  ok('a car that stops half way goes on to the finish, what it had is safe', stop.fin && !stop.spun.length && stop.banked.length > w0.banked.length && stop.end > w0.end * 0.4 && stop.end < w0.end, `${stop.end} of ${w0.end}, banked ${stop.banked.join(' + ')}`);
+  const wait = watch(halt(150, MAX_S));
+  ok('one that never goes on ends in the end', wait.over && wait.why === 'TOO LONG' && Math.abs(wait.end - sum(wait.banked)) < 3, `${wait.why} after ${wait.at / 10} s`);
+  const spin = watch(halt(150, 1, 6283));
+  ok('one that spins loses what is at stake, once, and goes on to the finish', spin.fin && spin.loss.filter((v) => v === 'SPIN').length === 1 && spin.spun.length === 1 && spin.spun[0] > 1000 && spin.end < stop.end, `lost ${spin.spun.join(' + ')}, ${spin.end} at the end`);
+  // the white line: the whole drive moved to the outside for a second and a half, so far that the corner of the car nearest to the line is `far` m past it
+  const at = { s: 0, off: 0, i: 0, d: 0 }, H = { s: 0, off: 0, i: 0, d: 0 };
+  const past = ([x, z, w], side) => { const [f, r, h] = dims, fx = Math.sin(w / 1000), fz = -Math.cos(w / 1000); let m = 1e9; for (const a of [f + 0.85, -r - 0.85]) for (const b of [-h - 0.13, h + 0.13]) { onCourse(x / 100 + fx * a - fz * b, z / 100 + fz * a + fx * b, H); m = Math.min(m, side * H.off - DRIFT.edge[H.i][side < 0 ? 0 : 1]); } return m; };
+  // (how far each sample has to go to the side for that, evened over a second: the edge is read every 4 m)
+  const wide = (from, far) => {
+    const way = GOOD.map((q) => { onCourse(q[0] / 100, q[1] / 100, at); const a = wayAt(at.i); return [Math.cos(a), Math.sin(a)]; });
+    const need = GOOD.map((q, i) => { let m = 0; if (Math.abs(i - from - 7) < 36) while (m < 12 && past([q[0] + way[i][0] * m * 100, q[1] + way[i][1] * m * 100, q[2]], 1) < far) m += 0.05; return m; });
+    return GOOD.map((q, i) => {
+      const u = Math.max(0, Math.min(1, (i - from + 20) / 20, (from + 35 - i) / 20)), k = u * u * (3 - 2 * u);
+      if (!k) return q;
+      const m = need.slice(i - 5, i + 6).reduce((a, b) => a + b, 0) / 11 * k * 100;
+      return [q[0] + way[i][0] * m, q[1] + way[i][1] * m, q[2]];
+    });
+  };
+  const FROM = 138, o1 = watch(wide(FROM, 1.3)), o2 = watch(wide(FROM, 0.6)), o3 = watch(wide(FROM, -0.5));
+  ok('the whole car over 1 m past the white line loses what is at stake, and the run goes on', o1.fin && o1.loss.includes('OFF THE TRACK') && o1.spun.length === 1 && o1.spun[0] > 200, `lost ${o1.spun.join(' + ')}, ${o1.end} at the end (${o1.loss.join(', ')})`);
+  ok('0.6 m past it loses none, only a step of the combo', o2.fin && !o2.spun.length && o2.loss.includes('WHEELS OFF') && o2.end < w0.end, `${o2.end} (${o2.loss.join(', ')})`);
+  ok('nor a car with a part of it still on the road', o3.fin && !o3.spun.length, `${o3.end} (${o3.loss.join(', ')})`);
+  // across the grass of the loop to its other side: what is left out is worth nothing, what is at stake is lost, the rest counts
+  const from = GOOD[119], to = GOOD[230], over = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 100 / 1.5);
+  const cut = watch([...GOOD.slice(0, 120), ...Array.from({ length: over }, (_, k) => [from[0] + (to[0] - from[0]) * (k + 1) / (over + 1), from[1] + (to[1] - from[1]) * (k + 1) / (over + 1), from[2]]), ...GOOD.slice(231)]);
+  ok('one that cuts across the loop earns nothing by it', cut.fin && cut.spun.length > 0 && cut.end < w0.end * 0.5, `${cut.end} of ${w0.end}`);
+  // back the way it came and round again: the same metres and zones once
+  const back = watch([...GOOD.slice(0, 160), ...Array.from({ length: 30 }, () => GOOD[159]), ...GOOD.slice(100, 160).reverse(), ...GOOD.slice(100)]);
+  ok('turning back to drive a part again earns nothing twice', back.fin && back.end <= w0.end, `${back.end} of ${w0.end}`);
+  // away over the paddock for good
+  const gone = watch([...GOOD.slice(0, 150), ...Array.from({ length: 120 }, (_, k) => [GOOD[149][0] - k * 150, GOOD[149][1] - k * 150, GOOD[149][2]])]);
+  ok('one that has left the course for good is on no run any more, without a word', gone.over && gone.why === '', `after ${(gone.at / 10).toFixed(1)} s`);
 }
 
 const corners = (b, more = 0) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), hx = b.hx + more, hz = b.hz + more, o = []; for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) { o.push([b.x + c * hx * i + s * hz * j, b.z - s * hx * i + c * hz * j]); o.push([b.x + c * hx * j + s * hz * i, b.z - s * hx * j + c * hz * i]); } return o; };
@@ -246,6 +287,18 @@ if (ONLY.includes('page')) {
   }), LAP.pts);
   ok('a lap past the gate and the cone goes on, 460 m of it', lap.running > 100 && lap.still, JSON.stringify(lap));
   ok('its walls are as hard as ever and the run\'s box never shows', lap.soft === 0 && lap.boxed === 0);
+
+  console.log('\nA RUN WITH A SPIN AND A STOP IN IT');
+  await p.evaluate(() => __game.setCar('gt3rs', true)); await sleep(1500);
+  await p.click('[data-act="track-drift"]');
+  await p.waitForFunction(() => !document.querySelector('#getready')?.classList.contains('show'), null, { timeout: 90000 }); await sleep(2500);
+  // (what the box says as it goes: each line once)
+  await p.evaluate(() => { const e = document.querySelector('.lrun .rn'), l = window.__said = []; new MutationObserver(() => { if (e.textContent && l.at(-1) !== e.textContent) l.push(e.textContent); }).observe(e, { childList: true, characterData: true, subtree: true }); });
+  const sentN = posts.length, wrong = halt(150, 2, 6283), told = judge(wrong, 'gt3rs'), three = await drive(wrong), said = await p.evaluate(() => window.__said.join(' | '));
+  ok('it goes on to the finish', three.run && Math.abs(three.run.pts - told.points) < told.points * 0.06, `${three.run?.pts} and ${told.points} ${three.why || ''}`);
+  ok('and the box says what the spin cost, and no RUN OVER', /SPIN · −\d/.test(said) && !/RUN OVER/.test(said), said);
+  let gt = null; for (let t0 = Date.now(); Date.now() - t0 < 30000 && !gt; await sleep(700)) gt = (await board()).find((r) => r.car === 'gt3rs');
+  ok('the server takes it as it is', posts.length === sentN + 1 && gt?.pts === three.run?.pts, `${JSON.stringify(gt)} refused: ${await refused()}`);
   ok('no page errors', !errs.length, errs.join(' | '));
   await b.close();
 }

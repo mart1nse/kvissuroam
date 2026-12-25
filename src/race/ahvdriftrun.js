@@ -12,9 +12,10 @@
 // change of side. A clipping zone is worth its own points by how much of it was filled, half again from PERFECT on, times the
 // combo; so is a quick change of side.
 // They are at stake while the combo lives (Martin, the same night: "get it more like the most popular drift games, socring and limitds and
-// run over wise"; as Forza Horizon's skill chains and Need for Speed's drifts have it): a car that goes straight for the seconds a combo lives
-// banks them, and so does the finish. A hard hit (HIT) or all four wheels off the road loses what is not banked, and the run goes on;
-// two wheels off cost a step of the combo, and a brush of a wall nothing.
+// run over wise", then "perhaps you lose the points not banked when you crash, spin or go more than 1m over the white lines with the closest
+// part of the car to the white line"): a car that goes straight for the seconds a combo lives banks them, and so does the finish. A crash (HIT),
+// a spin or the whole car over OVER m past the road's painted edge loses what is not banked; two wheels over the edge cost a step of the
+// combo, and a brush of a wall nothing.
 //
 // JUDGES, out of 100, beside it: as the real thing is judged there (Drift Masters 2026: the round's qualifying briefing and the
 // judging rules; Formula Drift 2026 fills its zones by telemetry the same way).
@@ -25,11 +26,12 @@
 //   ANGLE 20  the slide's angle over every metre between the zones, all of it from FULL degrees, the two changes of side left out.
 //   STYLE 20  the start of the slide 5 (sideways by the cone, then quickly to an angle), the flow 10 (each change of side by how
 //             quick it is, 3 and 3, and 4 for a slide held steady), the speed 5.
-//   Off it    1 each time the slide goes away where there should be one, 1 each time two wheels leave the road and 1 more for all four, 2 for
-//             a hard hit.
+//   Off it    1 each time the slide goes away where there should be one, 1 each time two wheels leave the road and 1 more for the whole car, 2 for
+//             a crash, 5 for a spin.
 //
-// A spin, a stop or the car GONE m off the road ends the run: only one driven to its finish is for the board. (The real rules give
-// nothing for three wheels off or for the slide lost once; here such a run goes on.)
+// Nothing of that ends the run ("run is not canceled when you go off the track or spin or stop"): it goes on to the finish, and only one
+// driven to its finish is for the board. A car that has left the course for good (LEFT m from it for some seconds: on along the circuit,
+// away across the paddock) is on no run any more. Metres and zones count once, on the way ahead: turning back earns nothing.
 //
 // A run begins by itself: a car that is sideways the right way at the cone by the first bend (the painted lines there are the
 // event's own) is on one, and one that only comes through on a timed lap never hears of it. The lap knows nothing of a run,
@@ -39,8 +41,8 @@ export { RUN_TOP, RUN_LEAST, fmtRun } from './driftruns.js';
 import { DIMS } from './raplalimits.js';
 import { DRIFT_MIN, DRIFT_FULL, DRIFT_K, COMBO_RATE, GRACE_RWD } from './driftscore.js';
 
-export const RUN_V = 2;                                   // the rules' number: the server counts its kept runs again when it changes
-export const MAX_S = 60;                                  // s: longer than this is no run
+export const RUN_V = 3;                                   // the rules' number: the server counts its kept runs again when it changes
+export const MAX_S = 180;                                 // s: longer than this is no run (a clean one is some 29)
 const RAD = Math.PI / 180, STEP = 0.1;
 
 const M = DRIFT.mid, E = DRIFT.edge, NE = E.length;
@@ -53,7 +55,7 @@ export const FINISH = END;
 // ---- the nine zones: n its number, out: an outside zone, dir: the slide's way there (+1 a right hander's), s0 to s1 along the course
 const REACH = 2.6, PAST = 1.0, NEAR = 2.6;                // m short of an outside zone, past it, from an inside square: worth nothing from there
 const OUT = 8, IN = 5;
-const at = { s: 0, off: 0, i: 0 };
+const at = { s: 0, off: 0, i: 0, d: 0 };
 // (the nearest place on the course's segments from .. to)
 function place(x, z, from, to, out) {
   let bd = Infinity;
@@ -63,9 +65,10 @@ function place(x, z, from, to, out) {
     // (off: to the right of the way driven)
     if (d < bd) { bd = d; out.s = S[i] + (S[i + 1] - S[i]) * t; out.off = (dx * ez - dz * ex) / Math.sqrt(l2); out.i = i; }
   }
+  out.d = Math.sqrt(bd);
   return out;
 }
-// where a place is by the whole course, up to the finish and 8 m past it: out.s, out.off (to the right), out.i
+// where a place is by the whole course, up to the finish and 8 m past it: out.s, out.off (to the right), out.i, out.d (m from its line)
 export const onCourse = (x, z, out) => place(x, z, 0, NE, out);
 export const wayAt = (i) => Math.atan2(M[i + 1][0] - M[i][0], -(M[i + 1][1] - M[i][1]));       // the course's heading there, as a car's
 const zone = (n, out, dir, ring) => {
@@ -99,14 +102,19 @@ export const SIDE = 12;                                   // degrees: a slide
 const FULL = 38, NONE = 8;                                // degrees: all of the angle's marks, none
 const SLIPS = 9;                                          // under this where a slide is asked for: straight
 const SPIN = 115, SPIN_HOLD = 0.4;
-const SLOW = 3, SLOW_HOLD = 0.8;                          // m/s, s
+const SLOW = 3;                                           // m/s: as good as standing
 const EDGE = 0.35;                                        // m past the road's edge before a wheel is off it
-const GONE = 4;                                           // m past it with the car's middle: the run is over
+const OVER = 1;                                           // m past it with the part of the car nearest to it: off the track
+const NOSE = 0.85, FLANK = 0.13;                          // m of body past the wheels' middles, ahead and behind and to the sides (physics.js halfLen, halfWid)
+const LEFT = 40, LEFT_S = 3;                              // m from the course, s: gone from it for good
+const AHEAD = 0.35;                                       // s without a metre ahead: a slide on the spot earns nothing
 const PACE = [48, 88];                                    // km/h, the mean from the slide's start to the finish: none, all
 const CHANGE = [2.4, 0.9];                                // s from one slide to the other: none, all
 const CALM = [62, 24];                                    // degrees a second the angle wanders: none, all
 export const LOST = 1;                                    // points off for each STRAIGHT and OFF
-export const HIT = 4.6;                                   // m/s the car's speed is changed by in two tenths: a hard hit, some 7 m/s into a wall (tyres and a brush of a soft wall: 3.4)
+const SPUN = 5;                                           // for a spin
+const ACROSS = 70;                                        // degrees: a car that comes to a stand so far round has spun too
+export const HIT = 4.6;                                   // m/s the car's speed is changed by in two tenths: a crash, some 7 m/s into a wall (tyres and a brush of a soft wall: 3.4)
 const HIT_AGAIN = 1;                                      // s before another counts
 
 // ---- the points
@@ -119,12 +127,12 @@ export const ZONE_OUT = 1000, ZONE_IN = 600, SWITCH = 500;// points at combo 1
 // One run. step(x, z, yaw, dims): a sample (m, rad), a tenth of a second after the last; what it is worth is read off the fields
 export function driftJudge() {
   const fill = ZONES.map((z) => new Float64Array(z.bins)), got = new Float64Array(ZONES.length), done = new Uint8Array(ZONES.length);
-  const here = { s: 0, off: 0, i: 0 }, w = { s: 0, off: 0, i: 0 };
-  let has, px, pz, pyaw, hint, t, far, beta, pbeta, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways;
+  const here = { s: 0, off: 0, i: 0, d: 0 }, w = { s: 0, off: 0, i: 0, d: 0 };
+  let has, px, pz, pyaw, hint, t, far, beta, pbeta, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways, spinN, halt, idle, leftT, slid;
   const reset = () => {
     has = false; px = pz = pyaw = 0; hint = -1; t = 0; far = 0; beta = pbeta = 0; side = 0; live = false; began = -1; beganT = 0; quick = -1; twice = false; state = 0; why = '';
     ang = wob = wobN = lossN = offN = line = vSum = vN = 0; straight = 0; offOn = 0; offT = 0; spinT = slowT = 0; change = [-1, -1]; sinceSide = 0; lastZone = -1; lastLoss = ''; angNow = 0; best = 0;
-    sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0; spun = banked = 0; hitN = 0; hitT = 9; vx = vz = wx1 = wz1 = 0; ways = 0;
+    sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0; spun = banked = 0; hitN = 0; hitT = 9; vx = vz = wx1 = wz1 = 0; ways = 0; spinN = 0; halt = slid = false; idle = 0; leftT = 0;
     for (const f of fill) f.fill(0);
     got.fill(0); done.fill(0);
   };
@@ -151,7 +159,7 @@ export function driftJudge() {
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [f, r, h] = dims;
     for (let k = 0; k < ZONES.length; k++) {
       const Z = ZONES[k];
-      if (done[k] || here.s < Z.s0 - 8 || here.s > Z.s1 + 8) continue;
+      if (done[k] || here.s < Z.s0 - 8 || here.s > Z.s1 + 8 || here.s < far - 2 || Math.abs(beta) > SPIN) continue;
       const slide = ramp(beta * Z.dir, 6, 14);
       if (!(slide > 0)) continue;
       // (outside: the rear wheel away from the way it turns; inside: the front wheel on that side)
@@ -177,7 +185,7 @@ export function driftJudge() {
     const flow = 3 * (change[0] < 0 ? 0 : ramp(change[0], ...CHANGE)) + 3 * (change[1] < 0 ? 0 : ramp(change[1], ...CHANGE));
     const share = Math.min(1, wobN * STEP / 8), calm = wobN ? 4 * share * ramp(wob / wobN, ...CALM) * Math.max(0, 1 - lossN / 3) : 0;
     const pace = vN ? 5 * Math.min(1, vN * STEP / 8) * ramp(vSum / vN * 3.6, ...PACE) : 0;
-    return { init, flow: flow + calm, pace, style: init + flow + calm + pace, angle: ANGLE_MAX * ang / METRES, line, off: LOST * (lossN + offN + 2 * hitN) };
+    return { init, flow: flow + calm, pace, style: init + flow + calm + pace, angle: ANGLE_MAX * ang / METRES, line, off: LOST * (lossN + offN + 2 * hitN) + SPUN * spinN };
   }
   return {
     reset,
@@ -194,11 +202,14 @@ export function driftJudge() {
       if (v > 1.5) { const b = pyaw + turn / 2 - Math.atan2(dx, -dz); beta = Math.atan2(Math.sin(b), Math.cos(b)) / RAD; }
       const s0 = here.s, n = Math.max(1, Math.ceil(d / 0.25));
       for (let j = 1; j <= n; j++) { const f = j / n; place(px + dx * f, pz + dz * f, hint - 6, hint + 8, here); hint = here.i; sweep(px + dx * f, pz + dz * f, pyaw + turn * f, dims); }
+      // (off the road and back on it somewhere else: across the grass from one part of the course to another, which are 55 m apart and more)
+      let moved = false;
+      if (here.d > 9) { place(x, z, 0, NE, w); const e = E[w.i]; if (w.d < here.d - 5 && w.s < END - 12 && Math.abs(w.off) < (w.off < 0 ? e[0] : e[1])) { here.s = w.s; here.off = w.off; here.i = w.i; here.d = w.d; hint = w.i; moved = true; } }
       px = x; pz = z; pyaw = yaw;
       // (how the car goes against two tenths ago)
       const ax = dx / STEP, az = dz / STEP, jolt = ways > 1 ? Math.hypot(ax - wx1, az - wz1) : 0;
       wx1 = vx; wz1 = vz; vx = ax; vz = az; ways++; hitT += STEP;
-      const s = here.s, on = Math.max(0, s - Math.max(far, s0)), way = Math.sign(beta), deg = Math.abs(beta);
+      const s = here.s, on = moved ? 0 : Math.max(0, s - Math.max(far, s0)), way = Math.sign(beta), deg = Math.abs(beta);
       if (deg > best && deg < SPIN) best = deg;
       live = deg >= SIDE;
       // ---- the start
@@ -214,45 +225,51 @@ export function driftJudge() {
       if (quick < 0 && way > 0 && deg >= 28) quick = t - beganT;
       if (!twice && s < LINE_B + 40 && quick < 0 && t - beganT > 0.3 && deg < 7) twice = true;
       // ---- what ends it
-      spinT = deg > SPIN && v > 1.5 ? spinT + STEP : 0; slowT = v < SLOW ? slowT + STEP : 0;
-      if (spinT >= SPIN_HOLD) { over('SPUN'); return; }
-      if (slowT >= SLOW_HOLD) { over('STOPPED'); return; }
+      leftT = here.d > LEFT ? leftT + STEP : 0;
+      if (leftT >= LEFT_S) { over(''); return; }
       if (t > MAX_S) { over('TOO LONG'); return; }
+      // ---- a spin, once till he slides on
+      spinT = deg > SPIN && v > 1.5 ? spinT + STEP : 0; slowT = v < SLOW ? slowT + STEP : 0;
+      // (what costs something: a mistake in a slide, or with points at stake. On his way back to one nothing more is counted or said)
+      const costs = slid || chain > 0;
+      if (!halt && (spinT >= SPIN_HOLD || (slowT >= SPIN_HOLD && deg > ACROSS))) { halt = true; if (costs) { spinN++; lose(); lastLoss = 'SPIN'; } slid = false; }
       // ---- the wheels on the road
       {
-        const fx = Math.sin(yaw), fz = -Math.cos(yaw), [f, r, h] = dims; let off = 0;
+        const fx = Math.sin(yaw), fz = -Math.cos(yaw), [f, r, h] = dims, out = here.off < 0 ? 0 : 1; let off = 0, past = Infinity;
+        // (each wheel, and the body's corner out by it: past: how far the corner nearest to the edge is beyond it)
         for (let q = 0; q < 4; q++) {
-          const a = q < 2 ? f : -r, b = q & 1 ? h : -h;
+          const a = q < 2 ? f : -r, b = q & 1 ? h : -h, c = a + (q < 2 ? NOSE : -NOSE), g = b + (q & 1 ? FLANK : -FLANK);
           place(x + fx * a - fz * b, z + fz * a + fx * b, here.i - 4, here.i + 5, w);
           const e = E[w.i], m = w.off < 0 ? e[0] : e[1];
           if (m < 9 && Math.abs(w.off) > m + EDGE) off++;
+          place(x + fx * c - fz * g, z + fz * c + fx * g, here.i - 4, here.i + 5, w);
+          const l = E[w.i][out];
+          past = Math.min(past, l < 9 ? (out ? w.off : -w.off) - l : 0);
         }
-        const e = E[here.i], m = here.off < 0 ? e[0] : e[1];
-        if (m < 9 && Math.abs(here.off) > m + GONE) { over('OFF THE COURSE'); return; }
-        // (two wheels off cost once, all four once more)
-        const deep = off === 4 ? 2 : off >= 2 ? 1 : 0;
-        if (deep > offOn) { offN += deep - offOn; offOn = deep; if (deep > 1) lose(); else drop(combo - 1); lastLoss = deep > 1 ? 'OFF THE ROAD' : 'WHEELS OFF'; }
+        // (two wheels off cost once, the whole car once more)
+        const deep = past > OVER ? 2 : off >= 2 ? 1 : 0;
+        if (deep > offOn) { if (costs) { offN += deep - offOn; if (deep > 1) lose(); else drop(combo - 1); lastLoss = deep > 1 ? 'OFF THE TRACK' : 'WHEELS OFF'; } offOn = deep; if (deep > 1) slid = false; }
         if (deep) offT = 0; else if (offOn && (offT += STEP) > 0.6) offOn = 0;
-        if (jolt > HIT && hitT > HIT_AGAIN) { hitT = 0; hitN++; lose(); lastLoss = 'HARD HIT'; }
+        if (jolt > HIT && hitT > HIT_AGAIN) { hitT = 0; if (costs) { hitN++; lose(); lastLoss = 'CRASH'; } slid = false; }
       }
       // ---- the slide: its angle, how steady, its speed, where it went away
       const leg = legAt(s);
-      vSum += v; vN++;
+      vSum += v; vN++; idle = on > 0 ? 0 : idle + STEP;
       if (leg >= 0) {
         const a = beta * LEGS[leg][2];
         angNow = ramp(a, NONE, FULL);
         ang += on * angNow;
         // (it wanders: by the angle's change from one tenth to the next, the first and last of a stretch left out)
-        if (s > LEGS[leg][0] + 25 && s < LEGS[leg][1] - 6) { wob += Math.abs(beta - pbeta) / STEP; wobN++; }
+        if (s > LEGS[leg][0] + 25 && s < LEGS[leg][1] - 6) { if (v > SLOW) { wob += Math.abs(beta - pbeta) / STEP; wobN++; } }
         straight = a < SLIPS ? straight + STEP : 0;
-        if (straight > 0.35 && straight < 0.35 + STEP + 1e-6 && s > LEGS[leg][0] + 8) { lossN++; lastLoss = 'STRAIGHT'; }
+        if (straight > 0.35 && straight < 0.35 + STEP + 1e-6 && s > LEGS[leg][0] + 8) { if (slid) { lossN++; lastLoss = 'STRAIGHT'; } slid = false; }
         else if (straight > 0.35 && s <= LEGS[leg][0] + 8) straight = 0.3;
       } else { angNow = 0; straight = 0; }
       // the points: as KART's (driftscore.js), the slide the way the course asks for, either way between two slides
       {
-        const good = live && v >= V_MIN && !offOn && (leg < 0 || beta * LEGS[leg][2] > 0);
+        const good = live && deg < SPIN && v >= V_MIN && !offOn && idle < AHEAD && (leg < 0 || beta * LEGS[leg][2] > 0);
         if (good) {
-          gap = 0; slideT += STEP;
+          gap = 0; halt = false; slid = true; slideT += STEP;
           combo = Math.min(RUN_COMBO, 1 + slideT * COMBO_RATE + extra);
           const add = on * ramp(deg, DRIFT_MIN, DRIFT_FULL) * Math.max(V_LO, Math.min(V_HI, v / V_REF)) * DRIFT_K * combo;
           sum += add; chain += add;
@@ -263,14 +280,14 @@ export function driftJudge() {
       if (live) {
         if (way !== side) {
           const k = side > 0 ? 0 : 1;
-          if (change[k] < 0 && s > LEGS[k][1] - 45 && s < LEGS[k + 1][0] + 25) { change[k] = t - sinceSide - STEP; const q = ramp(change[k], ...CHANGE); if (q > 0.05) give(SWITCH * q, 'switch'); }
+          if (change[k] < 0 && !halt && deg < SPIN && s > LEGS[k][1] - 45 && s < LEGS[k + 1][0] + 25) { change[k] = t - sinceSide - STEP; const q = ramp(change[k], ...CHANGE); if (q > 0.05) give(SWITCH * q, 'switch'); }
           side = way;
         }
         sinceSide = t;
       }
       if (s > far) far = s;
       for (let k = 0; k < ZONES.length; k++) if (!done[k] && s > ZONES[k].s1 + 4) close(k);
-      if (s >= END - 0.05) { for (let k = 0; k < ZONES.length; k++) close(k); bank(); state = 2; }
+      if (s >= END - 0.05 && here.d < 15) { for (let k = 0; k < ZONES.length; k++) close(k); bank(); state = 2; }
     },
     // ---- the points
     get points() { return Math.floor(sum); },
@@ -297,7 +314,7 @@ export function driftJudge() {
     marks: judge,
     // the judges' score in tenths of a point (0 to 1000)
     get judges() { const m = judge(); return Math.max(0, Math.min(1000, Math.round((m.line + m.angle + m.style - m.off) * 10))); },
-    get counts() { return { loss: lossN, off: offN, hits: hitN, change: [...change], quick, wob: wobN ? wob / wobN : 0, pace: vN ? vSum / vN * 3.6 : 0 }; },
+    get counts() { return { loss: lossN, off: offN, hits: hitN, spins: spinN, change: [...change], quick, wob: wobN ? wob / wobN : 0, pace: vN ? vSum / vN * 3.6 : 0 }; },
   };
 }
 

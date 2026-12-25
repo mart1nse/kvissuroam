@@ -1994,8 +1994,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
 - The drift day there (25 Dec 2026; Martin: "ad all the detail of the ddirft track additions. so that both drift and track are dirvable at the same time. add clipping zones ... and
   the best scoring system"; `tools/fin/README.md`, "The drift day"): nine zones, points with a combo as the score and the judges' 100 beside it, both worked out from the
-  drive alone by one file the page and the server read (`src/race/ahvdriftrun.js`; raise `RUN_V` with any figure), the points at stake until the slide ends in a straight car (a hard hit or four wheels off loses them, as in
-  the popular drift games), a board of its own in Hämeenlinna's room
+  drive alone by one file the page and the server read (`src/race/ahvdriftrun.js`; raise `RUN_V` with any figure), the points at stake until the slide ends in a straight car (a
+  crash, a spin or the whole car over 1 m past the white line loses them; nothing ends a run but its finish), a board of its own in Hämeenlinna's room
   (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
   the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
   that one switch. `node tools/ahvenisto-run-test.mjs`.

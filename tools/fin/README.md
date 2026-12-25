@@ -429,10 +429,14 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   a figure there raises `RUN_V`, and the server counts its kept runs again.
 - The points are at stake while the combo lives (the same night; Martin: "get it more like the most popular drift games, socring and limitds and
   run over wise"; Forza Horizon's skill chains, Need for Speed Underground): straight for the seconds a combo lives, or over the finish, and they
-  are BANKED. All four wheels off the road or a hard hit lose what is not (`lose`), and the run goes on; two wheels off cost a step of the combo, a
-  brush of a wall nothing. A spin, a stop or the car's middle 4 m off the road is run over, as before. A hard hit is read off the drive like all
-  the rest, so the server needs to be told of none: the car's velocity changed by over 4.6 m/s within two tenths (`HIT`; some 7 m/s into a wall. Tyres
+  are BANKED, safe for good. What loses them is his: "perhaps you lose the points not banked when you crash, spin or go more than 1m over the white
+  lines with the closest part of the car to the white line" (`lose`). The corner of the car nearest to the painted edge counts, the body's and not
+  the wheels' (`past`, `OVER`); two wheels over it cost a step of the combo, a brush of a wall nothing. A crash is read off the drive like all the
+  rest, so the server needs to be told of none: the car's velocity changed by over 4.6 m/s within two tenths (`HIT`; some 7 m/s into a wall. Tyres
   and a brush reach 3.4, the hardest of 211 simulated runs' own driving 4.5). A run without a mistake is worth what it was.
+- Nothing ends a run but its finish ("run is not canceled when you go off the track or spin or stop"): off the road, round or standing, it waits and
+  goes on with the next slide. Metres and zones count once, on the way ahead, so turning back or cutting across the loop earns nothing. One that has
+  left the course for good (`LEFT` m from it for `LEFT_S` s) is let go of without a word, and `MAX_S` is the longest a run may be.
 - A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing. The timed lap hears nothing of it
   (`src/race/ahvdriftlap.js`): on a lap the box does not show, the lap's walls are hard, and a lap ends as it did, by turning off round the
   loop; only somebody who pressed DRIFT has his lap ended as the slide begins. Its box is under `#lap`, `.lrun`.

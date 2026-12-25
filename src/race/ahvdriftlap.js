@@ -29,6 +29,7 @@ import DRIFT from '../world/hml/ahvenisto-drift.json';
 const KEY = 'kvissuroam.driftRuns.hameenlinna', KEPT = 60;
 const STAY = 14, STAY_OVER = 5;           // s the box stays after a finish, after a run that ended early
 const SHOW = 0.6;                         // s into the slide before the box shows to somebody who did not ask for a run
+const BY_CONE = 'THE SLIDE BEGINS BY THE CONE';
 const FAR = 45, FAR_S = 1.5;              // m from the course for so long: no longer on it
 const X0 = Math.min(...DRIFT.mid.map((p) => p[0])) - FAR, X1 = Math.max(...DRIFT.mid.map((p) => p[0])) + FAR;
 const Z0 = Math.min(...DRIFT.mid.map((p) => p[1])) - FAR, Z1 = Math.max(...DRIFT.mid.map((p) => p[1])) + FAR;
@@ -139,7 +140,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
     get armed() { return armed; }, get shown() { return shown; }, get on() { return J.on; },
     judge: J,
     // the DRIFT button and H after it: the car stands in the start boxes, the box shows at once
-    begin() { giveUp(); fresh(); armed = true; prev = null; until = 0; farT = 0; say('THE SLIDE BEGINS BY THE CONE'); },
+    begin() { giveUp(); fresh(); armed = true; prev = null; until = 0; farT = 0; say(BY_CONE); },
     // put anywhere else: whatever was on is off
     off() { giveUp(); armed = false; until = 0; prev = null; },
     board(list, name = '') { top = list; me = name; best(runs.map((r) => ({ drift: r.pts })), top, me); },
@@ -189,12 +190,14 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
           rec.cancel();
           if (told) onEvent?.('over', carId);
           if (why && seen) { ended = J.points; stood = 2; until = clock + STAY_OVER; say(`RUN OVER · ${why}`, 'bad'); }
+          // (gone from the course for good, or through without a slide: the box is ready for the next one)
+          else if (armed) { J.reset(); fresh(); say(BY_CONE); }
           told = false;
         }
       }
       prevT = clock;
       if (armed && farT > FAR_S) armed = false;
-      if (until && clock > until) { until = 0; if (!armed) stood = 0; else if (!J.on) { J.reset(); fresh(); say('THE SLIDE BEGINS BY THE CONE'); } }
+      if (until && clock > until) { until = 0; if (!armed) stood = 0; else if (!J.on) { J.reset(); fresh(); say(BY_CONE); } }
       // ---- the box
       const want = armed || !!until || (J.on && !race.running && clock - slidT > SHOW);
       if (want !== shown) { shown = want; panel.classList.toggle('run', want); if (want) best(runs.map((r) => ({ drift: r.pts })), top, me); }

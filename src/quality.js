@@ -533,11 +533,12 @@ export function createQuality(hooks, caps, opts = {}) {
   // simple ground). So the browser's mark counts only once nobody has written it for 25 s (a page on screen
   // writes it every 10 s); this tab's own counts at once.
   const ALIVE = 'kvissuroam.alive2', CAPKEY = 'kvissuroam.gfxCap2', OPEN = 'kvissuroam.open';
+  const CAP_V = 4;                 // (raised whenever Android's rule below changes: a cap kept by an older one goes there)
   const sess = () => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
   let cap = top, crashed = false, death = null;
   try {
     let c = carry(readLevel(CAPKEY, true), CAPKEY);
-    const oldDroid = (opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || ''))) && !(c?.v >= 3);
+    const oldDroid = (opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || ''))) && !(c?.v >= CAP_V);
     if (c && oldDroid) { try { localStorage.removeItem(CAPKEY); } catch {} c = null; }
     else if (c && c.ladder === ladderId && c.level >= 0) cap = Math.min(top, c.level);
     let alive = null, ownTab = false;
@@ -551,8 +552,8 @@ export function createQuality(hooks, caps, opts = {}) {
     // for a crash (Martin 2026-11-28). The logs of 24 to 28 Nov: of 457 such "deaths" on 8 GB Android phones
     // 95% were found in a new tab, not in the tab reloading itself as it does after running out of memory, 83%
     // under 200 MB, 45 already on the lowest rung. Android stops Chrome in the background before the removal of
-    // the mark is saved, and the cap then took the detail away for nothing. A page that reloads in its own tab,
-    // or held a lot, still counts; iPhones and desktops keep the rule as it was.
+    // the mark is saved, and the cap then took the detail away for nothing. A page that reloads in its own tab still
+    // counts; iPhones and desktops keep the rule as it was.
     // And since 18 Dec 2026 (Martin's Xiaomi, kept at 3 of 8 "after the game closed itself", with no page ever seen
     // to close on any Android phone he has used): Android saves storage to disk a few seconds late, and a phone that
     // stops Chrome in the background (Xiaomi's, Samsung's) loses the removal of the mark in this tab's store too, so a
@@ -565,13 +566,21 @@ export function createQuality(hooks, caps, opts = {}) {
     // set at the start and taken away only by `pagehide` (not by hiding the page, as the mark is), is still there when
     // it loads again. /stats of 16 to 20 Dec: of 109 Android "deaths" 108 came to a tab whose page had closed in the
     // ordinary way (the stats' own flag of the same kind gone). On Android a mark counts only with that flag there,
-    // and a cap kept from before these rules (no `v` of 3) is forgotten: nearly all of those were Android's storage.
+    // and a cap kept from before these rules is forgotten (`CAP_V`): nearly all of those were Android's storage.
+    // And since 25 Dec 2026 (his Xiaomi once more, "kept at 6 or lower": "i think i have not seen it close itself to be
+    // honest"): when Chrome itself is stopped, swiped away or by the phone, and opened again within that minute and a half,
+    // no `pagehide` ever ran and the mark's removal is not saved yet, so all of that is there too. Tried in a real browser:
+    // stopped 1 and 12 s after the game was put in the background, and the page still found its mark and its flag. What
+    // tells the two apart is how the page came to be loaded: one that died in front of somebody leaves the browser's "Aw,
+    // Snap!", whose button loads the page again (`reload`); a browser that opens its tabs again goes back to it
+    // (`back_forward`), and a new tab goes there (`navigate`). On Android a mark counts only on a page loaded again.
     let open = false;
     try { open = sess()?.getItem(OPEN) === '1'; } catch {}
     const android = opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || ''));
     const discarded = opts.discarded ?? (typeof document !== 'undefined' && !!document.wasDiscarded);
     const recent = alive?.t > 0 && Date.now() - alive.t < 90000;
-    const doubtful = android && ((!ownTab && !(alive?.heap >= 400)) || !recent || discarded || !open);
+    const reloaded = opts.reloaded ?? (typeof performance !== 'undefined' && performance.getEntriesByType?.('navigation')[0]?.type === 'reload');
+    const doubtful = android && !(ownTab && open && recent && reloaded && !discarded);
     if (alive && alive.ladder === ladderId && alive.level >= 0 && !opts.headless && doubtful) {
       death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, doubtful: true };
       console.info(`The last visit's mark was left at level ${alive.level + 1}, most likely by Android closing the browser: not taken for a crash`);
@@ -585,7 +594,7 @@ export function createQuality(hooks, caps, opts = {}) {
       // strong phone that lands at the bottom really run out of memory, or is the page killed for
       // something else? Only logged for now; the cap above is the same either way.)
       death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, clue: alive.clue || null };
-      store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap, t: Date.now(), v: 3 }));
+      store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap, t: Date.now(), v: CAP_V }));
       console.warn(`The last visit ended on screen at level ${alive.level + 1} (out of memory?): auto graphics stay at ${cap + 1} or lower`);
     }
   } catch {}
@@ -617,7 +626,9 @@ export function createQuality(hooks, caps, opts = {}) {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => (document.hidden ? markGone() : markAlive()));
     addEventListener('pagehide', () => { markGone(); markOpen(false); });
-    addEventListener('pageshow', () => { markOpen(true); markAlive(); });
+    // (a page opened behind another tab, or whose loading ended with the game already in the background, is not on screen:
+    // its mark stayed there until somebody looked, and another tab of the game took it for a page that had died)
+    addEventListener('pageshow', () => { markOpen(true); if (!document.hidden) markAlive(); });
   }
   let capMs = 0;                   // time on screen at the cap this visit (lifts it by one for the next)
 
@@ -841,7 +852,7 @@ export function createQuality(hooks, caps, opts = {}) {
       stableMs += ms;
       if (cap < top && current === cap && ms < 1000 && (capMs += ms) > 600000) {
         capMs = -Infinity;           // once per visit
-        store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap + 1, v: 3 }));
+        store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap + 1, v: CAP_V }));
       }
       if (stableMs > 30000 && current > heldBest) heldBest = current;
       // (a computer that had room for the rung with the shadow for half a minute and met no moment to take it: the next

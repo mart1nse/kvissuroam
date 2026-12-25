@@ -33,12 +33,10 @@ BAY = 2.4                                                         # (a wall slab
 
 
 # ---------------------------------------------------------------- faces out of the boards' picture
-LIT = {'anders', 'small'}                                          # (the Anderson's: neon on black, shining a little by itself as Audru's banners do)
 def ad(k, name, at, out, nu=1, nv=1, col=WHITE, part='ads', cut=(0, 1, 0, 1), bulge=None):
     """The board `name` on a face: at(s, t) its point s of the way from the left as it is read, t from its foot; cut: only so much of
     it (s0, s1, t0, t1); bulge(s, t): metres it stands out there (cloth)."""
     x, y, w, h = ADS[name]; e = 1.5; uv = lambda s, t: ((x + e + (w - 2 * e) * (cut[0] + (cut[1] - cut[0]) * s)) / S, 1 - (y + e + (h - 2 * e) * (1 - (cut[2] + (cut[3] - cut[2]) * t))) / S)
-    if name in LIT: part = 'adslit'
     o = Vector(out).normalized(); p = lambda s, t: tuple(Vector(at(s, t)) + o * (bulge(s, t) if bulge else 0))
     def nor(s, t):
         a, b, c, d = (Vector(p(min(1, s + 0.02), t)), Vector(p(max(0, s - 0.02), t)), Vector(p(s, min(1, t + 0.02))), Vector(p(s, max(0, t - 0.02)))); n = (a - b).cross(c - d); n = n.normalized() if n.length else o; return tuple(n if n.dot(o) > 0 else -n)
@@ -416,6 +414,7 @@ def cart():
 def models():
     return dict(slab=lambda: slab(1), slabb=lambda: slab(5), slabfar=slabfar, fence=fence, hoard=hoard, planks=planks, tyres=tyres, tyresb=lambda: tyres(seed=4), tyresfar=tyresfar,
                 wanders=lambda: onwall('anders', 4.7), wd2=lambda: onwall('d2row', 3.15), wpartek=lambda: onwall('partek', 3.1), werics=lambda: onwall('erics', 6.6), wsmall=lambda: onwall('small', 2.2),
+                wandersG=lambda: onwall('andersG', 4.7), wsmallG=lambda: onwall('smallG', 2.2), handersG=lambda: hung('andersG', 6.2, 1.19, 1.62), sandersG=lambda: standing('andersG', 6.0, 1.15, 0.5), bandersG=lambda: band('andersG', 7.8),
                 handers=lambda: hung('anders', 6.2, 1.19, 1.62), hd2=lambda: hung('d2big', 5.4, 2.66, 2.0, 0.5), hd2row=lambda: hung('d2row', 4.6, 1.4, 1.6), herics=lambda: hung('erics', 8.0, 1.16, 1.7),
                 sanders=lambda: standing('anders', 6.0, 1.15, 0.5), sd2=lambda: standing('d2row', 3.6, 1.1, 0.5), gd2=lambda: painted('d2big', 5.0, 3.4), spartek=lambda: standing('partek', 3.0, 0.92, 0.5),
                 deck=deck, deckin=deckin, tower=tower, stairs=stairs, banders=lambda: band('anders', 7.8), berics=lambda: band('erics', 10.4), bd2=lambda: band('d2row', 4.9),

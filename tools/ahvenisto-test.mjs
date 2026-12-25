@@ -227,7 +227,7 @@ check('the robot never over 2 m past the tarmac and never stopped', lap.off < 2 
 check('over the bridge and under it every lap', lap.deck > 0 && lap.under > 0, `${lap.deck} steps on the deck, ${lap.under} under it`);
 check('tarmac under the car for 95 % of the way', (lap.surf[1] || 0) / lap.steps > 0.95, JSON.stringify(lap.surf));
 // ---- the race weekend (src/world/hml/life.js): a car driven at 9 m/s at the paddock's food stall and at a van's side stops at
-// it, and drives freely down the aisle between the rows (Martin, 22 Dec 2026: "in all drivable places make sure to make the
+// it, and drives freely down the aisle between the drift teams (src/world/hml/driftday.js; Martin, 22 Dec 2026: "in all drivable places make sure to make the
 // car interact accordingly")
 const life = await p.evaluate(async () => {
   const w = __game.world, here = () => __game.scene.getObjectByName('ahvenisto swans');
@@ -242,7 +242,7 @@ const life = await p.evaluate(async () => {
   };
   // (1 is the thing's own middle, 16 m from where the car sets off)
   const at = (x, z, a) => drive(x - 16 * Math.sin(a), z + 16 * Math.cos(a), x, z, 4);
-  return { built: true, stall: at(118, 203, Math.atan2(0.83, 0.55)), aisle: drive(56, 119, 99, 185, 11) };
+  return { built: true, stall: at(118, 203, Math.atan2(0.83, 0.55)), aisle: drive(59.4, 109.5, 109.8, 186.5, 12.5) };
 });
 check('the race weekend is built', life.built);
 check('the food stall stops a car, the aisle between the teams lets it through', life.stall > 0.5 && life.stall < 0.95 && life.aisle > 0.95, JSON.stringify(life));

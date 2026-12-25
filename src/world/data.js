@@ -1283,7 +1283,9 @@ export async function loadWorldData(onProgress = () => {}) {
     // A square's pavements (src/world/tln/pave.js): undefined while the square is not in.
     paveOf(sx, sz) {
       const s = sectors.get(key(sx, sz));
-      return s === undefined || s.state === 'failed' ? null : s.H ? s.pave || null : undefined;
+      // (not before the square's ground is whole: a jump across the map does what the places queue at once, and a tile laid while its square was still
+      // on its way took the far ground's heights, a pavement 30 cm over the street on Alberta iela; 25 Dec 2026)
+      return s === undefined || s.state === 'failed' ? null : s.state === 'ready' ? s.pave || null : undefined;
     },
 
     // True when the ground under the point is available in full detail (or never will be).

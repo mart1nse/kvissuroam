@@ -16,9 +16,10 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 S = 1024
-ADS = {'anders': (0, 0, 1024, 196), 'erics': (0, 200, 1024, 148), 'd2row': (0, 352, 512, 156), 'partek': (516, 352, 508, 156), 'poseidon': (0, 512, 1024, 92),
-       'd2big': (0, 608, 480, 236), 'vision': (484, 608, 540, 60), 'screen': (484, 672, 256, 172), 'd2road': (744, 672, 280, 172),
-       'cloth': (0, 848, 320, 176), 'belt': (324, 848, 256, 60), 'small': (324, 912, 256, 112), 'slats': (688, 848, 336, 176)}
+ADS = {'anders': (0, 0, 764, 146), 'andersG': (0, 150, 764, 146), 'small': (768, 0, 256, 112), 'smallG': (768, 116, 256, 112), 'belt': (768, 232, 256, 60),
+       'erics': (0, 300, 1024, 148), 'd2row': (0, 452, 512, 156), 'partek': (516, 452, 508, 156), 'poseidon': (0, 612, 1024, 92),
+       'd2big': (0, 708, 480, 236), 'vision': (0, 948, 480, 53), 'screen': (484, 708, 256, 172), 'd2road': (744, 708, 280, 172),
+       'cloth': (484, 884, 300, 140), 'slats': (788, 884, 236, 140)}
 FONT = {'serif': '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', 'sans': '/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf', 'grot': '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
         'grotit': '/usr/share/fonts/truetype/liberation/LiberationSans-BoldItalic.ttf'}
 NAVY, RED, INK = (38, 42, 104), (206, 58, 60), (34, 32, 36)
@@ -50,9 +51,10 @@ def worn(im, seed, seams=0, folds=0.05, dirt=0.12, warm=(1.0, 0.99, 0.965)):
     a = a * f[:, :, None] * np.array(warm); return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def andersons(w, h):
-    """The Anderson's banners in place of the beer the circuit had in 1997 (Martin, 24 Dec 2026): painted by andersons.mjs with the game's own mark."""
-    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'andersons.png')).convert('RGB'); y = 0 if w == 1024 else 196; return im.crop((0, y, w, y + h))
+def andersons(n):
+    """The Anderson's banners in place of the beer the circuit had in 1997 (Martin, 24 Dec 2026), printed on pale cloth as that one's were: painted by
+    andersons.mjs, each where it lies in this picture."""
+    x, y, w, h = ADS[n]; return Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'andersons.png')).convert('RGB').crop((x, y, x + w, y + h))
 
 
 def d2(w, h):
@@ -134,19 +136,20 @@ def cloth(w, h):
 
 def slats(w, h):
     """The clear corrugated plastic of the hoarding along the start: pale green-grey ribs, streaks, what is behind it a dim shape."""
-    x = np.arange(w)[None, :]; y = np.arange(h)[:, None] / h; r = 0.5 + 0.5 * np.cos(x * 2 * math.pi / 12); base = np.array((190, 206, 206), float)
+    x = np.arange(w)[None, :]; y = np.arange(h)[:, None] / h; r = 0.5 + 0.5 * np.cos(x * 2 * math.pi * 28 / w); base = np.array((190, 206, 206), float)
     q = 0.9 + 0.16 * r + 0.1 * noise(w, h, 40, 21) + 0.1 * np.repeat(noise(w, 2, 6, 22)[:1], h, 0) - 0.12 * np.clip(0.25 - y, 0, 1) * 4 * 0.4 - 0.16 * np.clip(y - 0.8, 0, 1) * 5
-    for s in range(84, w, 84): q = q - 0.16 * np.exp(-((x - s) / 1.6) ** 2)
+    for s in (w / 4, w / 2, w * 3 / 4): q = q - 0.16 * np.exp(-((x - s) / 1.6) ** 2)
     return Image.fromarray(np.clip(base * q[:, :, None], 0, 255).astype(np.uint8))
 
 
 def main():
     out = Image.new('RGB', (S, S), (214, 212, 206)); put = lambda n, im: out.paste(im, ADS[n][:2]); z = lambda n: ADS[n][2:]
-    put('anders', worn(andersons(*z('anders')), 1, seams=3, folds=0.07, warm=(1, 1, 1))); put('erics', worn(ericsson(*z('erics')), 11, seams=4, folds=0.09, warm=(1, 1, 1))); put('d2row', worn(privat(*z('d2row'), (242, 238, 230)), 21, seams=1, folds=0.08))
+    put('erics', worn(ericsson(*z('erics')), 11, seams=4, folds=0.09, warm=(1, 1, 1))); put('d2row', worn(privat(*z('d2row'), (242, 238, 230)), 21, seams=1, folds=0.08))
     put('partek', worn(partek(*z('partek')), 31, folds=0.05)); put('poseidon', worn(poseidon(*z('poseidon')), 41, seams=5, folds=0.07, dirt=0.05)); put('d2big', worn(privat(*z('d2big'), (238, 230, 208), 0.6, 0.7), 51, seams=2, dirt=0.06))
     put('vision', vision(*z('vision'))); put('screen', screen(*z('screen'))); r = Image.new('RGB', z('d2road'), (112, 110, 114)); m = d2(236, 128); r.paste(m, (22, 22), m); put('d2road', worn(r, 61, folds=0.2, dirt=0))
     put('cloth', cloth(*z('cloth'))); put('belt', belt(*z('belt')))
-    put('small', worn(andersons(*z('small')), 91, warm=(1, 1, 1))); put('slats', slats(*z('slats')))
+    put('slats', slats(*z('slats')))
+    for i, g in enumerate(('', 'G')): put('anders' + g, worn(andersons('anders' + g), 1 + i, seams=3, warm=(1, 1, 1))); put('small' + g, worn(andersons('small' + g), 91 + i, warm=(1, 1, 1)))
     f = os.path.join(ROOT, 'public', 'data', 'hel', 'bake', 'thunder-ads.jpg'); os.makedirs(os.path.dirname(f), exist_ok=True); out.save(f, quality=90, subsampling=0); print(f, os.path.getsize(f) // 1024, 'KB')
 
 

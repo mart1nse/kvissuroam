@@ -127,6 +127,9 @@ the register another stuff as well: then it was the neighbour's front.
 
 ## Checks
 
+What stands on a road goes to its side (Rõngu with Tartu; Pärnu and Rapla the same way): `node tools/roadside-dump.mjs tartu /tmp/tartu.json`, then
+`python3 tools/bake/roadside.py city=tartu /tmp/tartu.json`, after a new survey, new kerbs or a new bake of the streets.
+
 `npx vite --port 5198`, then `node tools/tartu/walks-test.mjs` (a minute and a half: the kerbs' heights, the car over 24 of
 them, none by the lap, none without the switch), `node tools/toome-parity.mjs` (the lap as it was), `node
 tools/tartu/house-shots.mjs <dir> [names]` (pictures; `DPR=2` for showing), `node tools/freeze-profile.cjs route=karlova (and `oldtown`)

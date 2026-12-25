@@ -5,9 +5,10 @@
 // Loaded only when asked for (main.js imports it then), so nobody else pays for it. The line it writes can be put in
 // the address to see the same again (?set=glow:0.9,haze1:400), and goes into the look's defaults by hand (LOOKS in
 // src/look.js, HAZE in src/main.js, SHEEN in src/world/terrain.js).
-// A whole set of them kept under a number (main.js's LOOK_OPTS; "lets try this as option2", the same day) has a
-// button beside the panel's name, lit while the values are that option's: one press puts them all, so two looks can
-// be had one after the other on the same view. The buttons stay when the panel is folded.
+// A page with several skies has them on a line of its own over the rest, by name, there when the panel is folded too: a city's own
+// themes (RIGA THEME; Martin, 25 Dec 2026: "Add a new slide for easier flicking between the new ones") or all of the styles; dragged,
+// or its two ends' arrows pressed. The buttons 1 to 4 that stood beside the panel's name went the same day (he: "as these are not
+// used"); a page still opens with one of those lines by ?opt=2 (LOOK_OPTS in src/main.js).
 //
 // Its sliders are its own, not the browser's: the page takes every finger's move for itself (no scrolling, no zoom:
 // main.js), which would hold a browser's slider still on a phone.
@@ -45,7 +46,7 @@ const ROWS = [
   ['sunh', 'SUN HEIGHT', 10, 70, 1],
   ['amber', 'SKY WARMTH (AMBER)', 0, 1, 0.05],
   ['cloud', 'CLOUD BAND', 0, 1.2, 0.05],
-  ['sky', 'SKY STYLE', 0, 6, 1],
+  ['lamps', 'STREET LAMPS', 0, 4, 0.1],
   ['skyold', 'OLD SKY COLOURS (STYLE 0)', 0, 1, 0.05],
   ['ccum', 'HEAPED CLOUDS (1 KM UP)', 0, 1, 0.05],
   ['calto', 'MEDIUM CLOUDS (3.6 KM UP)', 0, 1, 0.05],
@@ -115,6 +116,7 @@ const ROWS = [
   ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05],
   ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05],
   // water: damp tarmac, puddles, wet grass, gravel
+  ['rain', 'STREETS WET AFTER RAIN', 0, 1.3, 0.05],
   ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05],
   ['puddle', 'GRASS PUDDLES', 0, 1.5, 0.05],
   ['pudamt', 'GRASS PUDDLES (AMOUNT)', 0, 1, 0.05],
@@ -144,12 +146,12 @@ const ROWS = [
 
 // get(name), put(name, value): the look's values by name (main.js's lookGet and lookPut; a value this page does not
 // have reads undefined and gets no slider); phone: the panel in the middle of the bottom edge, folded (the thumbs have
-// both sides), else down the right; options: { number: [[name, value], ...] } and pick(number), which puts one
-export function createTune({ get, put, phone = false, options = {}, pick = () => {} }) {
+// both sides), else down the right; skies: { names, list, label, keep }, the names of the look's `sky` by number, the numbers this page
+// goes through, what their line is called, and keep(number), which writes the pick into the address
+export function createTune({ get, put, phone = false, skies = null }) {
   const rows = ROWS.filter(([k]) => get(k) !== undefined);
-  const opts = Object.keys(options).filter((n) => options[n].length);
-  const isOn = (n) => options[n].every(([k, v]) => Math.abs(+get(k) - v) < 1e-6);
-  const first = Object.fromEntries(rows.map(([k]) => [k, get(k)]));
+  const sky = skies && get('sky') !== undefined ? skies : null;
+  const first = Object.fromEntries((sky ? ['sky'] : []).concat(rows.map(([k]) => k)).map((k) => [k, get(k)]));
   const digits = (step) => (step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3);
 
   const BACK = 'rgba(20,10,34,.8)';
@@ -162,13 +164,9 @@ export function createTune({ get, put, phone = false, options = {}, pick = () =>
     + 'color:#fff;font-size:10px;letter-spacing:.1em;touch-action:none;user-select:none;-webkit-user-select:none;';
   const head = document.createElement('div');
   head.style.cssText = 'display:flex;align-items:center;gap:4px;padding:6px 10px;flex:none;';
-  const DIM = 'rgba(47,243,255,.18)', LIT = '#ff2bd6';
+  const DIM = 'rgba(47,243,255,.18)';
   const pill = `border:none;border-radius:999px;padding:4px 7px;font-size:9px;letter-spacing:.12em;color:#fff;background:${DIM};`;
-  // (with more than the one look to choose from: a button for each after the name, a finger's size on a phone, where
-  // they are pressed while driving)
-  const optPill = pill + (phone ? 'min-width:36px;padding:8px 10px;font-size:11px;' : 'min-width:24px;');
-  head.innerHTML = `<span style="color:#2ff3ff">${opts.length > 1 ? 'LOOK' : 'LOOK · TRIAL'}</span>`
-    + (opts.length > 1 ? opts.map((n) => `<button data-o="${n}" style="${optPill}">${n}</button>`).join('') : '')
+  head.innerHTML = `<span style="color:#2ff3ff">LOOK</span>`
     + `<span style="flex:1"></span><button data-a="reset" style="${pill}">RESET</button><button data-a="copy" style="${pill}">COPY</button><button data-a="fold" style="${pill}">HIDE</button>`;
   const list = document.createElement('div');
   list.style.cssText = 'overflow:hidden;padding:0 10px 4px;flex:1 1 auto;min-height:0;';
@@ -183,28 +181,35 @@ export function createTune({ get, put, phone = false, options = {}, pick = () =>
   };
   const line = document.createElement('div');
   line.dataset.line = '';
-  line.style.cssText = 'flex:none;padding:6px 10px;font-size:9px;letter-spacing:.02em;line-height:1.35;color:#ffd9f4;word-break:break-word;user-select:text;-webkit-user-select:text;';
-  box.append(head, list, line, mark);
+  // (its first three rows: with a hundred values the whole of it took a laptop's panel and left no room for the sliders; all of it where COPY
+  // could not copy it and it is to be selected by hand)
+  line.style.cssText = 'flex:none;margin:6px 10px;max-height:37px;overflow:hidden;font-size:9px;letter-spacing:.02em;line-height:1.35;color:#ffd9f4;word-break:break-word;user-select:text;-webkit-user-select:text;';
+  // (the skies' line: over the list, not in it, so that it is there however far the list is dragged and when it is folded)
+  const top = document.createElement('div');
+  top.style.cssText = 'flex:none;padding:0 10px 4px;';
+  if (!sky) top.style.display = 'none';
+  box.append(head, top, list, line, mark);
 
   // (the line to send back: it is also what the address takes, ?set=glow:0.9,haze1:400)
-  const text = () => rows.map(([k, , , , step]) => `${k}:${+(+get(k)).toFixed(digits(step))}`).join(',');
+  // (the sky before the rest: a theme's own values come with it, src/sky/themes.js, and the line's over them)
+  const text = () => (sky ? `sky:${get('sky')},` : '') + rows.map(([k, , , , step]) => `${k}:${+(+get(k)).toFixed(digits(step))}`).join(',');
   const draws = [];
   const show = () => {
     for (const d of draws) d();
     line.textContent = text();
-    for (const b of head.querySelectorAll('[data-o]')) { const on = isOn(b.dataset.o); b.style.background = on ? LIT : DIM; b.dataset.on = on ? '1' : '0'; }
   };
-  for (const [k, label, lo, hi, step] of rows) {
+  // a slider in `to`: from lo to hi by step, read and put by its own two functions, `say` what stands at its right
+  function slider(to, label, lo, hi, step, read, write, say) {
     const row = document.createElement('div');
     row.style.cssText = 'padding:3px 0 2px;';
     row.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:2px"><span>${label}</span><span data-v style="color:#2ff3ff"></span></div>`
       + '<div data-t style="position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;cursor:pointer"><div data-f style="position:absolute;left:0;top:0;bottom:0;background:#ff2bd6;border-radius:999px"></div></div>';
     const track = row.querySelector('[data-t]'), fill = row.querySelector('[data-f]'), val = row.querySelector('[data-v]');
-    draws.push(() => { const v = +get(k); fill.style.width = `${Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100))}%`; val.textContent = v.toFixed(digits(step)); });
+    draws.push(() => { const v = read(); fill.style.width = `${Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100))}%`; val.textContent = say(v); });
     const at = (e) => {
       const r = track.getBoundingClientRect();
       const v = lo + Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width))) * (hi - lo);
-      put(k, Math.round(v / step) * step);
+      write(Math.round(v / step) * step);
       show();
     };
     // (while a slider is held the rest of the panel all but goes, so that what it changes is seen behind it)
@@ -212,12 +217,38 @@ export function createTune({ get, put, phone = false, options = {}, pick = () =>
     const hold = (h) => {
       held = h;
       box.style.background = h ? 'rgba(20,10,34,.12)' : BACK;
-      for (const el of [head, line, mark, ...list.children]) if (el !== row) el.style.opacity = h ? '0.1' : '';
+      for (const el of [head, line, mark, ...top.children, ...list.children]) if (el !== row) el.style.opacity = h ? '0.1' : '';
     };
     track.addEventListener('pointerdown', (e) => { hold(true); track.setPointerCapture?.(e.pointerId); at(e); e.preventDefault(); e.stopPropagation(); });
     track.addEventListener('pointermove', (e) => { if (held) at(e); });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) track.addEventListener(ev, () => { if (held) hold(false); });
-    list.append(row);
+    to.append(row);
+    return track;
+  }
+  for (const [k, label, lo, hi, step] of rows) slider(list, label, lo, hi, step, () => +get(k), (v) => put(k, v), (v) => v.toFixed(digits(step)));
+  const pick = (i) => { if (sky.list[i] !== get('sky')) { put('sky', sky.list[i]); skies.keep(sky.list[i]); } };
+  if (sky) {
+    // (a sky's own values come in over a second and a half, here and by the SKY pill, so what the sliders say is written again meanwhile)
+    let seen = get('sky'), till = 0;
+    setInterval(() => { if (get('sky') !== seen) { seen = get('sky'); till = performance.now() + 2500; } if (performance.now() < till) show(); }, 250);
+    const n = sky.list.length, at = () => sky.list.indexOf(get('sky'));
+    const track = slider(top, sky.label, 0, n - 1, 1, at, (i) => pick(i), (i) => sky.names[get('sky')] + (i < 0 ? '' : ` · ${i + 1}/${n}`));
+    track.dataset.sky = '';
+    track.style.height = phone ? '26px' : '20px';
+    // (its stops, and at both ends an arrow to press for the one before and the next, round and round)
+    for (let i = 1; i < n - 1; i++) { const d = document.createElement('div'); d.style.cssText = `position:absolute;top:35%;bottom:35%;width:2px;margin-left:-1px;left:${i / (n - 1) * 100}%;background:rgba(255,255,255,.5);pointer-events:none;`; track.append(d); }
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;align-items:center;gap:6px;';
+    track.replaceWith(wrap);
+    track.style.flex = '1';
+    const arrow = (t, d, say) => {
+      const b = document.createElement('button');
+      b.textContent = t; b.title = say; b.dataset.step = d;
+      b.style.cssText = `${pill}flex:none;letter-spacing:0;font-size:12px;line-height:1;padding:${phone ? '7px 13px' : '4px 9px'};`;
+      b.addEventListener('click', () => { b.blur(); pick((Math.max(0, at()) + d + n) % n); show(); });
+      return b;
+    };
+    wrap.append(arrow('‹', -1, 'The one before'), track, arrow('›', 1, 'The next'));
   }
   // (a long list on a low screen: dragged up and down by its labels)
   let dragY = null;
@@ -233,19 +264,18 @@ export function createTune({ get, put, phone = false, options = {}, pick = () =>
     list.style.display = line.style.display = f ? 'none' : '';
     for (const b of head.querySelectorAll('[data-a="reset"], [data-a="copy"]')) b.style.display = f ? 'none' : '';
     head.querySelector('[data-a="fold"]').textContent = f ? 'SHOW' : 'HIDE';
-    box.style.width = f ? 'auto' : phone ? '270px' : '250px';
+    box.style.width = f && !sky ? 'auto' : phone ? '270px' : '250px';
     bar();
   };
   head.addEventListener('click', (e) => {
-    const a = e.target.closest('button')?.dataset.a, o = e.target.closest('button')?.dataset.o;
+    const a = e.target.closest('button')?.dataset.a;
     // (a button pressed would keep the keyboard: the next Space would press it again, and no key would reach the car)
     e.target.closest('button')?.blur();
-    if (o) { pick(o); show(); }
-    else if (a === 'fold') fold(!folded);
-    else if (a === 'reset') { for (const [k] of rows) put(k, first[k]); show(); }
+    if (a === 'fold') fold(!folded);
+    else if (a === 'reset') { for (const k in first) put(k, first[k]); if (sky) skies.keep(first.sky); show(); }
     else if (a === 'copy') {
       const t = text(), b = e.target.closest('button');
-      (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => { b.textContent = 'COPIED'; }, () => { b.textContent = 'SELECT IT'; }).finally(() => setTimeout(() => { b.textContent = 'COPY'; }, 1400));
+      (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => { b.textContent = 'COPIED'; }, () => { b.textContent = 'SELECT IT'; line.style.maxHeight = 'none'; bar(); }).finally(() => setTimeout(() => { b.textContent = 'COPY'; }, 1400));
     }
     e.stopPropagation();
   });

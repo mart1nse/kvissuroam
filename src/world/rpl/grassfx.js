@@ -3,6 +3,9 @@
 // 19 Dec 2026: on the lowest level at Rapla the blades were a tenth of the card's frame, as thick as on the top one.
 // A module of its own so the page's start does not load the grass for it.
 export const GRASS_FX = { value: 1 };
+// What a sky's light leaves of the green of the blades that keep their own (`own` in tallgrass.js), a share a channel: all of it by day. `skyTonePut` in
+// src/main.js sets it: the northern lights' own light is green and blue, and beside a grey lawn such blades stood emerald.
+export const BLADE_TONE = [1, 1, 1];
 // The share of the other small pieces round the tracks a graphics level keeps (22 Dec 2026, Martin: "smooth playing on a
 // variaety of devices"): the wood floor's ferns, bilberry and scrub (woodfloor.js, every city's laps) and how many of
 // the wrapped bundles and blocks are drawn fine (wraps.js). LOW drew them all as HIGH does: with them 473 thousand triangles

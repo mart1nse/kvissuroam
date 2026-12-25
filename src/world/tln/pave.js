@@ -16,6 +16,8 @@ import { askShape, waitedOut } from '../shapework.js';
 import { offSteps } from '../groundcut.js';
 import { PAVE, paveSquares } from './pavefile.js';
 import { RIGA } from '../../city.js';
+import { RAIN, rainDark } from '../terrain.js';
+import { wetTop } from '../wettop.js';
 import { CAP, CELL, FACE, FALL, G, G0, LAYERS, S, TILE, readTile, tileSteps } from './pavetile.js';
 
 const NEAR = 230, NEAR_PHONE = 110;                                         // m from the car to a tile
@@ -46,7 +48,9 @@ function material(phone) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uTiles;\nvarying vec3 vSt;')
         .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`)
         .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
+      if (RAIN && !phone) wetTop(sh);
     };
+    if (phone) rainDark(mat);
     mat.customProgramCacheKey = () => 'pavements';
     made.tex = tex; made.mat = mat; made.ready = true;
   }).catch((e) => { console.warn(`the pavements' pictures could not be loaded (${e.message})`); made.ready = true; });
@@ -95,7 +99,7 @@ function feelAt(F, x, z) {
   return h;
 }
 
-export function createPave(scene, world, { phone = false, shadows = true } = {}) {
+export function createPave(scene, world, { phone = false, shadows = true, stride = 1 } = {}) {
   if (!PAVE || !paveSquares().length) return null;
   const group = still(new THREE.Group()), near = phone ? NEAR_PHONE : NEAR, keys = paveSquares().map((k) => k.split('_').map(Number));
   group.name = 'pavements';
@@ -121,13 +125,13 @@ export function createPave(scene, world, { phone = false, shadows = true } = {})
     const H = world.groundOf(e.x, e.z, TILE);
     let got = null;
     if (H) {
-      const bytes = sq.view.buffer.slice(rec.at, rec.end), q = { kind: 'pave', bytes, H: H.H, hs: H.hs, hoff: H.hoff, ox: e.x, oz: e.z };
+      const bytes = sq.view.buffer.slice(rec.at, rec.end), q = { kind: 'pave', bytes, H: H.H, hs: H.hs, hoff: H.hoff, ox: e.x, oz: e.z, stride };
       const a = askShape(q, [bytes, H.H.buffer]);
       while (a.got === undefined) { yield 'wait'; waitedOut(a); }
       got = a.got;
     }
     if (live.get(k) !== e) return;                                // (the car has gone on meanwhile)
-    got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, (x, z) => raw(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z))), THREE.ShapeUtils.triangulateShape, jobs.late);
+    got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, (x, z) => raw(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z))), THREE.ShapeUtils.triangulateShape, jobs.late, stride);
     if (world.groundCuts) got.index = yield* offSteps(world.groundCuts(CELL), got.pos, got.index, e.x, e.z, TILE, () => jobs.late());      // (none up a tunnel's front wall)
     const geo = pieceOf(got), { feel } = got;
     if (live.get(k) !== e) { geo.dispose(); return; }             // (the car has gone on meanwhile)

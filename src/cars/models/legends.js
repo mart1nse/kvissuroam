@@ -21,6 +21,8 @@ export const LEGENDS = {
   raf2203: () => import('./legends/raf2203.js').then((m) => m.buildRaf2203),
   raf2203a: () => import('./legends/raf2203.js').then((m) => m.buildRaf2203A),
   volga: () => import('./legends/volga.js').then((m) => m.buildVolga),
+  // (its shapes and its picture are files of their own, fetched before it is built)
+  p356: () => import('./legends/p356.js').then((m) => m.readyP356()),
   // the tuners and the drifters (./legends/tuned.js; the second of a pair with a d is the drift car)
   s14: () => import('./legends/s14.js').then((m) => m.buildS14),
   s14d: () => import('./legends/s14.js').then((m) => m.buildS14D),

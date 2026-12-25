@@ -12,6 +12,7 @@
 // A new style: a line in STYLES. What it leaves out is the natural evening's.
 import { SKY_KEPT } from '../city.js';
 
+export const EASE = 1.5;      // (seconds from one style to the next, its look's too: themes.js)
 export const N = 27;
 const AT = {
   zen: 0,                    // overhead
@@ -156,6 +157,69 @@ export const STYLES = [
     great: [0, 0, 0, 0, 0, 0.8, 0.35, 0.7],
     fxB: [0.7, 0.35, 0], hazeA: [0.79, 0.70, 0.86], hazeS: [0.99, 0.80, 0.70], warm: [0.96, 0.74, 0.62], rose: [0.97, 0.74, 0.90],
     sun: [1.0, 0.87, 0.77], sunK: 1.12, hemi: [0.89, 0.88, 1.0], ground: [0.65, 0.57, 0.63], hemiK: 1.55, air: [1.0, 0.96, 1.0] },
+  // Riga's five themes (Martin, 25 Dec 2026: "Let's try all? Add a new slide for easier flicking between the new ones"): a sky and, in `look`, what goes
+  // with it in the picture, the light and on the ground (themes.js; the names are the sliders' of ?tune=1). None of them dark, the city as real as it
+  // stands, and the haze no further off than the page's own, so none loads or draws more. (`own`: no other city's pill or slider goes through them)
+  // Baltic amber: a low honey sun through the haze off the Daugava, blue going to straw overhead, long shadows
+  { name: 'BALTIC AMBER', own: 'riga',
+    zen: [0.30, 0.45, 0.64], midA: [0.54, 0.62, 0.70], midS: [0.76, 0.72, 0.66], lowA: [0.80, 0.72, 0.65], lowS: [1.0, 0.80, 0.55],
+    horA: [0.93, 0.78, 0.62], horS: [1.0, 0.84, 0.55], glow: [0.90, 0.54, 0.18],
+    ciA: [0.98, 0.90, 0.80], ciS: [1.0, 0.90, 0.68], ciG: [0.32, 0.20, 0.06],
+    acSun: [3.1, 2.05, 1.0], acA: [0.66, 0.64, 0.66], acS: [1.0, 0.76, 0.48], acB: [0.065, 0.052, 0.045],
+    discL: [1.0, 0.62, 0.28], discH: [1.0, 0.95, 0.68], halo: [1.0, 0.66, 0.28], under: [0.48, 0.36, 0.28],
+    cSun: [3.6, 2.30, 1.10], cOver: [0.52, 0.58, 0.68], cSide: [0.60, 0.44, 0.32], cBase: [0.070, 0.055, 0.050],
+    great: [0, 0, 0, 0, 0, 0.7, 0, 0.6],
+    fxB: [0.8, 0, 0], hazeA: [0.83, 0.75, 0.68], hazeS: [1.0, 0.82, 0.58], warm: [0.98, 0.77, 0.50], rose: [1.0, 0.82, 0.62],
+    sun: [1.0, 0.80, 0.54], sunK: 1.25, hemi: [0.96, 0.90, 0.86], ground: [0.68, 0.55, 0.42], hemiK: 1.45, air: [1.1, 0.92, 0.62],
+    look: { sunh: 20, amber: 0.35, shaft: 5, srays: 3, tsat: 0.8, autumn: 1.3, tcon: 0.7, gmist: 0.2, print: 0.25, halo: 0.4, dark: [0.030, 0.014, 0.006], light: [1.05, 1.0, 0.92] } },
+  // white night: Midsummer, when it never gets dark: lilac over mint, a pale peach where the sun has gone under, hardly a shadow, the lamps on
+  { name: 'WHITE NIGHT', own: 'riga',
+    zen: [0.33, 0.35, 0.66], midA: [0.53, 0.54, 0.80], midS: [0.60, 0.62, 0.82], lowA: [0.70, 0.70, 0.88], lowS: [0.72, 0.88, 0.82],
+    horA: [0.80, 0.70, 0.86], horS: [0.96, 0.84, 0.76], glow: [0.50, 0.34, 0.24],
+    ciA: [0.84, 0.82, 0.95], ciS: [1.0, 0.88, 0.84], ciG: [0.18, 0.14, 0.12],
+    acSun: [1.9, 1.35, 1.25], acA: [0.58, 0.66, 0.86], acS: [0.86, 0.76, 0.82], acB: [0.10, 0.10, 0.15],
+    discL: [1.0, 0.66, 0.58], discH: [1.0, 0.90, 0.78], halo: [0.80, 0.52, 0.42], under: [0.40, 0.40, 0.54],
+    cSun: [1.7, 1.28, 1.22], cOver: [0.48, 0.58, 0.80], cSide: [0.56, 0.52, 0.66], cBase: [0.095, 0.10, 0.15],
+    great: [0, 0, 0, 0, 0, 0.7, 0.9, 0.35],
+    fxA: [0.25, 0, 0], fxB: [0.2, 0.7, 0], hazeA: [0.70, 0.68, 0.88], hazeS: [0.79, 0.82, 0.87], warm: [0.93, 0.82, 0.80], rose: [0.88, 0.90, 1.02],
+    sun: [1.0, 0.84, 0.78], sunK: 0.42, hemi: [0.84, 0.86, 1.0], ground: [0.58, 0.57, 0.66], hemiK: 1.6, air: [0.8, 0.9, 1.1],
+    look: { sunh: 14, amber: 0.05, shaft: 3, srays: 1.6, lamps: 2.2, glow: 0.5, knee: 0.88, gmist: 0.32, tsat: 0.55, tfit: 0.3, dark: [0.012, 0.018, 0.045], light: [0.985, 1.0, 1.01] } },
+  // Jugendstil: a printed plate of 1905, cream paper, sage and dusty gold (Alberta iela's fronts)
+  { name: 'JUGENDSTIL', own: 'riga',
+    zen: [0.44, 0.58, 0.56], midA: [0.63, 0.70, 0.62], midS: [0.72, 0.78, 0.66], lowA: [0.80, 0.79, 0.66], lowS: [0.90, 0.88, 0.71],
+    horA: [0.90, 0.82, 0.67], horS: [0.98, 0.90, 0.70], glow: [0.48, 0.32, 0.10],
+    ciA: [0.97, 0.94, 0.84], ciS: [1.0, 0.95, 0.80], ciG: [0.16, 0.12, 0.05],
+    acSun: [2.6, 2.15, 1.45], acA: [0.68, 0.76, 0.68], acS: [0.94, 0.84, 0.62], acB: [0.085, 0.090, 0.075],
+    discL: [0.98, 0.66, 0.34], discH: [1.0, 0.92, 0.66], halo: [0.80, 0.52, 0.24], under: [0.46, 0.46, 0.38],
+    cSun: [3.0, 2.48, 1.70], cOver: [0.56, 0.68, 0.62], cSide: [0.56, 0.53, 0.42], cBase: [0.080, 0.088, 0.075],
+    great: [0, 0, 0, 0, 0, 0.8, 0, 0.8],
+    fxB: [0.4, 0, 0], hazeA: [0.79, 0.79, 0.70], hazeS: [0.93, 0.88, 0.72], warm: [0.94, 0.85, 0.66], rose: [0.98, 0.92, 0.76],
+    sun: [1.0, 0.89, 0.70], sunK: 1.1, hemi: [0.92, 0.95, 0.90], ground: [0.66, 0.62, 0.50], hemiK: 1.55, air: [1.0, 0.94, 0.72],
+    look: { sunh: 24, amber: 0.15, sat: 0.78, green: 0.3, curve: 0.22, tsat: 0.5, autumn: 0.9, grain: 0.022, filmg: 0.7, vig: 0.55, dark: [0.030, 0.042, 0.030], light: [1.03, 1.0, 0.92] } },
+  // after the rain: the front going off in grey and violet, the sky under it washed pink, and every stone of the streets wet
+  { name: 'AFTER RAIN', own: 'riga',
+    zen: [0.26, 0.34, 0.54], midA: [0.40, 0.45, 0.63], midS: [0.68, 0.56, 0.72], lowA: [0.62, 0.55, 0.70], lowS: [1.0, 0.68, 0.66],
+    horA: [0.86, 0.66, 0.74], horS: [1.0, 0.78, 0.64], glow: [1.0, 0.54, 0.42],
+    ciA: [0.84, 0.76, 0.88], ciS: [1.0, 0.80, 0.78], ciG: [0.24, 0.14, 0.10],
+    acSun: [2.7, 1.55, 1.30], acA: [0.36, 0.40, 0.58], acS: [0.92, 0.56, 0.58], acB: [0.045, 0.045, 0.070],
+    discL: [1.0, 0.46, 0.44], discH: [1.0, 0.90, 0.68], halo: [1.0, 0.54, 0.46], under: [0.32, 0.28, 0.40],
+    cSun: [3.1, 1.80, 1.45], cOver: [0.28, 0.35, 0.54], cSide: [0.44, 0.32, 0.42], cBase: [0.042, 0.042, 0.066],
+    great: [0, 0, 0, 0, 0, 0.5, 0.5, 1],
+    fxB: [0.5, 0.4, 0], hazeA: [0.68, 0.63, 0.76], hazeS: [0.98, 0.74, 0.68], warm: [0.96, 0.72, 0.60], rose: [0.98, 0.76, 0.88],
+    sun: [1.0, 0.82, 0.74], sunK: 0.9, hemi: [0.84, 0.86, 1.0], ground: [0.52, 0.48, 0.58], hemiK: 1.32, air: [1.05, 0.88, 0.95],
+    look: { sunh: 20, rain: 1, film: 0.6, patch: 0.4, rough: 0.7, gloss: 1.6, streak: 2, gmist: 0.18, feet: 0.8, curve: 0.36, dark: [0.012, 0.010, 0.034] } },
+  // Riga '86: a slide out of a drawer: teal in the shadows, warm reds, faded whites, the film's own grain
+  { name: 'RIGA 86', own: 'riga',
+    zen: [0.22, 0.46, 0.58], midA: [0.46, 0.64, 0.68], midS: [0.62, 0.73, 0.70], lowA: [0.74, 0.78, 0.72], lowS: [0.90, 0.82, 0.70],
+    horA: [0.90, 0.80, 0.68], horS: [0.99, 0.81, 0.66], glow: [0.88, 0.34, 0.16],
+    ciA: [0.94, 0.92, 0.84], ciS: [1.0, 0.90, 0.72], ciG: [0.28, 0.16, 0.05],
+    acSun: [2.9, 2.0, 1.2], acA: [0.52, 0.68, 0.72], acS: [0.98, 0.76, 0.54], acB: [0.055, 0.070, 0.075],
+    discL: [1.0, 0.48, 0.26], discH: [1.0, 0.92, 0.64], halo: [1.0, 0.50, 0.24], under: [0.34, 0.38, 0.38],
+    cSun: [3.3, 2.25, 1.35], cOver: [0.38, 0.62, 0.70], cSide: [0.52, 0.44, 0.36], cBase: [0.050, 0.070, 0.078],
+    great: [0, 0, 0, 0, 0, 0.6, 0, 0.75],
+    fxB: [0.5, 0, 0], hazeA: [0.71, 0.76, 0.73], hazeS: [0.95, 0.80, 0.68], warm: [0.95, 0.76, 0.60], rose: [1.0, 0.84, 0.72],
+    sun: [1.0, 0.86, 0.70], sunK: 1.15, hemi: [0.86, 0.95, 0.96], ground: [0.60, 0.56, 0.48], hemiK: 1.4, air: [1.1, 0.88, 0.66],
+    look: { sunh: 22, amber: 0.2, sat: 0.92, curve: 0.2, vig: 0.85, grain: 0.034, filmg: 1, print: 0.7, halo: 1, fringe: 0.7, tsat: 0.6, autumn: 1, dark: [0.006, 0.044, 0.050], light: [1.06, 0.98, 0.90] } },
 ];
 
 // what the programs read (a typed list: three.js hands it to the card as it stands, and every material shares the one)
@@ -199,6 +263,7 @@ export function createStyles({ style = 0, old = 0, change = () => {}, settled = 
   now.set(aim()); show();
   return {
     tell() { change(tone); },
+    again() { moved = true; },      // (what is made of the colours once they stand, made once more)
     get style() { return style; }, get old() { return old; },
     // (soft: over a second and a half; else at once)
     set(s, o, soft = true) {
@@ -212,7 +277,7 @@ export function createStyles({ style = 0, old = 0, change = () => {}, settled = 
     step(dt) {
       if (!moved) return;
       if (k < 1) {
-        k = Math.min(1, k + dt / 1.5);
+        k = Math.min(1, k + dt / EASE);
         const e = k * k * (3 - 2 * k);
         for (let i = 0; i < now.length; i++) now[i] = from[i] + (to[i] - from[i]) * e;
         show();

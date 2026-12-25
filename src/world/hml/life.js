@@ -20,6 +20,7 @@ import { paintScale } from '../paintscale.js';
 import { DATA } from '../../city.js';
 import { bankRail } from './bank.js';
 import { laySeen } from './seen.js';
+import { DRIFT_DAY, DAY_PIC, daySolids, layDay, dayPicture } from './driftday.js';
 import BRIDGE from './ahvenisto-bridge.json';
 
 export const LIFE = !/[?&]finLife=0/.test(location.search);
@@ -29,7 +30,7 @@ const LIN = new Uint16Array(256).map((_, i) => { const c = i / 255; return Math.
 
 // ---- the file: name -> { n, at (Int16 x 4), nor (Int8 x 4), col (Uint8 x 4), idx }
 let asked = null;
-export const askLife = () => (asked ||= fetch(`${DATA}bake/life.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`life.bin ${r.status}`)))).then((buf) => {
+const unitsOf = (file) => fetch(`${DATA}bake/${file}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}.bin ${r.status}`)))).then((buf) => {
   const dv = new DataView(buf), units = new Map(), text = new TextDecoder();
   let o = 4;
   for (let k = dv.getUint32(0, true); k > 0; k--) {
@@ -39,7 +40,9 @@ export const askLife = () => (asked ||= fetch(`${DATA}bake/life.bin`).then((r) =
     units.set(name, { n, at: new Int16Array(raw), nor: new Int8Array(raw), col: new Uint8Array(raw), idx: new Uint16Array(buf.slice(o, o + m * 2)) }); o += m * 2;
   }
   return units;
-}).catch((err) => { console.warn('life', err); return null; }));
+}).catch((err) => { console.warn('life', err); return null; });
+// (the drift day's units beside the weekend's own: driftday.js; `day`: that file came)
+export const askLife = () => (asked ||= Promise.all([unitsOf('life'), DRIFT_DAY ? unitsOf('driftday') : null]).then(([units, day]) => { if (units && day) { for (const [name, g] of day) units.set(name, g); units.day = true; } return units; }));
 
 // ---- the one program: three.js's Lambert with a few lines before the corner is placed
 const U = { uLife: { value: 0 } };        // (the clock)
@@ -147,6 +150,45 @@ class Piece {
   }
 }
 
+// ---- cloth and boards with a picture on them, one piece: sheets that wave (feathers, flags) and still ones (a banner on a wall, the
+// drift day's screen), all by the '-flag' program. A `rect` is the picture's box in its own pixels, from its upper left
+const ROD = [[0, 0.08], [0, 2.6], [0.02, 3.5], [0.12, 4.2], [0.36, 4.72], [0.7, 4.92]];              // (the feather's rod, life.py)
+const rodU = (y) => { for (let k = 0; k + 1 < ROD.length; k++) if (y <= ROD[k + 1][1]) return ROD[k][0] + (ROD[k + 1][0] - ROD[k][0]) * (y - ROD[k][1]) / (ROD[k + 1][1] - ROD[k][1]); return 0.7; };
+class Cloth {
+  constructor(x, z, y, put) { this.x = x; this.z = z; this.y = y; this.put = put; this.pos = []; this.nor = []; this.uv = []; this.life = []; this.idx = []; }
+  // nu by nv cells, point(f across, g along) -> [u, y] in the sheet's own plane, turned to yaw; clock: its phase, null for a still one
+  sheet(x, y, z, yaw, nu, nv, point, rect, clock, along = false) {
+    const { pos, nor, uv, life, idx } = this, o = pos.length / 4, c = Math.cos(yaw), s = Math.sin(yaw), still = clock === null;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const f = i / nu, g = j / nv, [u, h] = point(f, g);
+      pos.push((x + c * u - this.x) * 100, (y + h - this.y) * 100, (z - s * u - this.z) * 100, 0); nor.push(s * 127, 0, c * 127, 0);
+      uv.push(rect[0] + (rect[2] - rect[0]) * f, rect[3] + (rect[1] - rect[3]) * g);
+      if (still) life.push(0, 0, 0, 0); else life.push(3, Math.min(255, f * (along ? 90 : 255)), clock * 255, (along ? g * 0.6 + f * 0.3 : f) * 255);
+      if (i < nu && j < nv) { const a = o + j * (nu + 1) + i; idx.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); }
+    }
+  }
+  // four corners [x, y, z]: lower left, lower right, upper right, upper left as one looks at it
+  quad(a, b, c, d, rect) {
+    const { pos, nor, uv, life, idx } = this, o = pos.length / 4, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / l, nz = (b[0] - a[0]) / l;
+    for (const q of [a, b, c, d]) { pos.push((q[0] - this.x) * 100, (q[1] - this.y) * 100, (q[2] - this.z) * 100, 0); nor.push(nx * 127, 0, nz * 127, 0); life.push(0, 0, 0, 0); }
+    uv.push(rect[0], rect[3], rect[2], rect[3], rect[2], rect[1], rect[0], rect[1]); idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  feather(x, y, z, yaw, rect, clock) {
+    this.put('feather', x, z, yaw, 0xffffff, 0, y);
+    this.sheet(x, y, z, yaw, 3, 12, (f, g) => { const h = 1.0 + 3.9 * g, a = rodU(h); return [a + (0.74 - a) * f, h - 0.1 * f * (1 - g)]; }, rect, clock, true);
+  }
+  mesh(map, [w, h], name, far) {
+    const g = new THREE.BufferGeometry(), uv = Float32Array.from(this.uv);
+    for (let i = 0; i < uv.length; i += 2) { uv[i] /= w; uv[i + 1] = 1 - uv[i + 1] / h; }
+    g.setAttribute('position', new THREE.BufferAttribute(Int16Array.from(this.pos), 4)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.nor), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setAttribute('aLife', new THREE.BufferAttribute(Uint8Array.from(this.life), 4, true)); g.setIndex(this.idx); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, alive(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12 }), '-flag'));
+    m.position.set(this.x, this.y, this.z); m.scale.setScalar(0.01); m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = true;
+    m.name = name; m.userData.within = far; haze.inAside(m, false);
+    return m;
+  }
+}
+
 // ---- colours: worn paint and cloth, none loud
 const TENTS = [0xdfe3e8, 0x41618f, 0x9c4a45, 0xe4e2dc, 0x3f6b66, 0x35394a, 0xc9a45c], VANS = [0xe3e2de, 0xb9bec6, 0x54688c, 0xe3e2de, 0x7d4a48, 0x4c5557, 0xd8d3c4];
 const CARS = [0x9e3f3a, 0x3f5f8f, 0xd8c79a, 0x3e6b52, 0xd9d6cf, 0xc27a3e, 0x6c86a5, 0x2f3540];
@@ -184,7 +226,8 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
   const free = (x, z, pad = 0.6) => boxes.every((b) => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw); return Math.abs(dx * c - dz * s) > b.hx + pad || Math.abs(dx * s + dz * c) > b.hz + pad; });
 
   // ---- the paddock: rows of teams, a gap now and then, each row's pitches in turn of their own
-  for (let r = 0; r < ROWS.length; r++) {
+  // (on a drift day the teams' coaches have the two rows by the straight: driftday.js)
+  for (let r = units.day ? 2 : 0; r < ROWS.length; r++) {
     const [a, b, side] = ROWS[r], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
     const fx = side * dz * -1, fz = side * dx, yaw = Math.atan2(fx, fz);             // (+v: to the aisle)
     for (let s = 1, n = 0; s < len; n++) {
@@ -214,7 +257,7 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
       const at = (u, v) => [x + Math.cos(yaw) * u + Math.sin(yaw) * v, z - Math.sin(yaw) * u + Math.cos(yaw) * v];
       for (const u of [5.2, 6.5]) { const [tx, tz] = at(u, -0.4); put('toilet', tx, tz, yaw + 0.05 * u); solid.push({ x: tx, z: tz, yaw, hx: 0.6, hz: 0.6 }); }
     }
-    for (const [mx, mz] of [[72, 118], [100, 160], [52, 168]]) if (free(mx, mz)) { put('mast', mx, mz, 0.6); solid.push({ x: mx, z: mz, yaw: 0, hx: 0.12, hz: 0.12 }); }
+    for (const [mx, mz] of units.day ? [[69.2, 119.8], [99, 165.6], [52, 168]] : [[72, 118], [100, 160], [52, 168]]) if (free(mx, mz)) { put('mast', mx, mz, 0.6); solid.push({ x: mx, z: mz, yaw: 0, hx: 0.12, hz: 0.12 }); }
   }
   yield;
   // ---- the blue pipe railing on the bank outside the wide bend (bank.js)
@@ -252,6 +295,16 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
   yield;
   // ---- what else stands round the lap: marshals' frames, tyre walls, fences, poles, board walls, stones (seen.js)
   yield* laySeen({ world, put, posts, phone, late: () => jobs.late() });
+  // ---- the drift day beside the course (driftday.js)
+  if (units.day) {
+    const day = new Cloth(60, 150, H(60, 150), put);
+    yield* layDay({ world, put, cloth: day, phone, late: () => jobs.late() });
+    solid.push(...daySolids());
+    yield 'frame';
+    const map = dayPicture(); jobs.upload(map); yield;
+    group.add(day.mesh(map, DAY_PIC, 'ahvenisto drift day cloths', phone ? 200 : 420));
+    yield;
+  }
   // ---- into the scene
   const mat = alive(new THREE.MeshLambertMaterial({ vertexColors: true }), '');
   const reach = phone ? 200 : 420;
@@ -291,42 +344,23 @@ function* buildFlags({ world, group, units, pit, P, mat, phone, far }) {
   // (a point s metres along the wall, o metres off it on the paddock's side)
   const mid = [60, 130], at = (s, o) => { let k = 0; while (k + 2 < S.length && S[k + 1] < s) k++; const a = q[k], b = q[k + 1], l = S[k + 1] - S[k] || 1, f = (s - S[k]) / l, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f; let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; if ((mid[0] - x) * nx + (mid[1] - z) * nz < 0) { nx = -nx; nz = -nz; } return [x + nx * o, z + nz * o, Math.atan2(-nx, -nz)]; };
   const L = S[S.length - 1], ref = at(L / 2, 3), rods = new Piece(ref[0], ref[1], H(ref[0], ref[1]), false);
-  const pos = [], nor = [], uv = [], life = [], idx = [];
-  // a sheet of cloth: nu by nv cells, point(f across, g along) -> [u, y] in the flag's own plane, turned to yaw
-  const cloth = (x, y, z, yaw, nu, nv, point, rect, along, clock) => {
-    const o = pos.length / 4, c = Math.cos(yaw), s = Math.sin(yaw);
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const f = i / nu, g = j / nv, [u, h] = point(f, g);
-      pos.push((x + c * u - ref[0]) * 100, (y + h - rods.y) * 100, (z - s * u - ref[1]) * 100, 0); nor.push(s * 127, 0, c * 127, 0);
-      uv.push(rect[0] + (rect[2] - rect[0]) * f, rect[1] + (rect[3] - rect[1]) * g); life.push(3, Math.min(255, f * (along ? 90 : 255)), clock * 255, (along ? g * 0.6 + f * 0.3 : f) * 255);
-      if (i < nu && j < nv) { const a = o + j * (nu + 1) + i; idx.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); }
-    }
-  };
-  // (the rod's bend, life.py feather)
-  const ROD = [[0, 0.08], [0, 2.6], [0.02, 3.5], [0.12, 4.2], [0.36, 4.72], [0.7, 4.92]], rodU = (y) => { for (let k = 0; k + 1 < ROD.length; k++) if (y <= ROD[k + 1][1]) return ROD[k][0] + (ROD[k + 1][0] - ROD[k][0]) * (y - ROD[k][1]) / (ROD[k + 1][1] - ROD[k][1]); return 0.7; };
+  const cloths = new Cloth(ref[0], ref[1], rods.y, (name, x, z, yaw, c1, c2, y) => rods.lay(units.get(name), x, y, z, yaw));
   let n = 0;
   for (let s = 34; s < L - 8; s += phone ? 24 : 12, n++) {
     const [x, z, yaw] = at(s, 2.3), y = H(x, z);
     if (world.roofAt(x, z) > y + 0.5) continue;
-    rods.lay(units.get('feather'), x, y, z, yaw);
-    const cell = n % 3, r = [cell / 8 + 0.004, 0.004, (cell + 1) / 8 - 0.004, 0.996];
-    cloth(x, y, z, yaw, 3, 12, (f, g) => { const h = 1.0 + 3.9 * g, a = rodU(h); return [a + (0.74 - a) * f, h - 0.1 * f * (1 - g)]; }, r, true, hash(n, 3));
+    cloths.feather(x, y, z, yaw, [n % 3 * 64 + 2, 1, n % 3 * 64 + 62, 255], hash(n, 3));
     if (jobs.late()) yield;
   }
   for (let k = 0; k < 4; k++) {
     const [x, z] = at(13 + k * 3.2, 3.6), y = H(x, z), yaw = -0.42;
     rods.lay(units.get('pole'), x, y, z, 0);
-    cloth(x + 0.05, y, z, yaw, 8, 4, (f, g) => [f * 2.35, 7.35 + 1.45 * g], k % 2 ? [0.379, 0.004, 0.996, 0.496] : [0.379, 0.504, 0.996, 0.996], false, hash(k, 9));
+    cloths.sheet(x + 0.05, y, z, yaw, 8, 4, (f, g) => [f * 2.35, 7.35 + 1.45 * g], k % 2 ? [194, 129, 510, 255] : [194, 1, 510, 127], hash(k, 9));
   }
   const rod = rods.mesh(mat, 'ahvenisto flag rods'); rod.userData.within = far; haze.inAside(rod, false); group.add(rod);
   yield 'frame';
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(Int16Array.from(pos), 4)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(nor), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('aLife', new THREE.BufferAttribute(Uint8Array.from(life), 4, true)); g.setIndex(idx); g.computeBoundingSphere();
   const map = flagPicture(); jobs.upload(map);
-  const cloths = new THREE.Mesh(g, alive(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12 }), '-flag'));
-  cloths.position.set(ref[0], rods.y, ref[1]); cloths.scale.setScalar(0.01); cloths.updateMatrix(); cloths.matrixAutoUpdate = false; cloths.receiveShadow = true;
-  cloths.name = 'ahvenisto flags'; cloths.userData.within = far; haze.inAside(cloths, false); group.add(cloths);
+  group.add(cloths.mesh(map, [512, 256], 'ahvenisto flags', far));
 }
 
 // ---- a pair of swans on the pond and a flock over the wood

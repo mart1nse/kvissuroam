@@ -39,34 +39,40 @@ def longer(c, k, line, need):
 
 
 def main():
-    c, n, seen = B.City(), 0, []
-    ends = shapely.STRtree([shapely.Point(l.coords[f]) for l, _ in c.under for f in (0, -1)])
-    for l, w in c.under:
+    c, n, seen = B.City(True), 0, []                                     # (what lies over a tunnel's trench too)
+    roofs = shapely.union_all([d.shape for d in c.D])
+    # (the street on top where no bridge carries it, a slit between two of them or the bank at an end: not to be dug away)
+    near, inner = shapely.union_all([d.shape for d in B.LIDS]).buffer(14), roofs.buffer(-2.05, join_style='mitre')          # (round a lid no street has a word that it lies on top)
+    bank = [(l if r.get('e', 0) == 1 else l.intersection(near), w) for l, w, r in zip(c.L, c.w, c.R)]
+    bank = shapely.union_all([l.difference(inner).buffer(w / 2 + 2.2, cap_style='flat') for l, w in bank if not l.is_empty])
+    U, W = [l for l, _ in c.under], [w for _, w in c.under]
+    ends = shapely.STRtree([shapely.Point(l.coords[f]) for l in U for f in (0, -1)])
+    for i, (l, w) in enumerate(c.under):
         if w < 2:
             continue
         for k in c.dt.query(l, 'intersects'):
             d = c.D[k]
-            if c.keep.intersects(d.shape):
+            if c.keep.intersects(d.shape) or d.d['k'] == 0 and not c.dug[i]:
                 continue
             for q in B.parts(l.intersection(d.shape)):
                 a, b = sorted(l.project(shapely.Point(p)) for p in (q.coords[0], q.coords[-1]))
-                if b - a < 1.5 or a < 1 or b > l.length - 1:
-                    # (a street drawn in two that meet under the bridge: the other half's end)
-                    more = [c.under[m][0] for m in {int(n) // 2 for f in (0, -1) for n in ends.query(shapely.Point(l.coords[f]), 'dwithin', 0.6)} if c.under[m][1] == w and c.under[m][0] is not l and c.under[m][0].distance(d.shape) < 0.1]
-                    whole = [m for m in (shapely.ops.linemerge([l, m]) for m in more) if m.geom_type == 'LineString']
-                    if not whole:
-                        continue
-                    line = max(whole, key=lambda m: m.intersection(d.shape).length)
-                else:
-                    line = l
+                line = l
+                if a < 16 or b > l.length - 16:                           # (a street drawn in pieces that meet under the bridge or by it)
+                    line = shapely.LineString(np.r_[B.onward(U, W, ends, i, 0, 16)[0][::-1], np.asarray(l.coords), B.onward(U, W, ends, i, 1, 16)[0]])
                 x = max(B.parts(line.intersection(d.shape)), key=lambda v: v.length, default=None)
                 mid = shapely.LineString(d.P[:, :2])                          # (or its last metre comes down on the street's far side)
-                if x is None or not line.crosses(mid) and not (line.distance(mid) < 2.5 and x.length < 2.4 * d.W.max() + 1):
+                if x is None or d.d['k'] == 1 and not line.crosses(mid) and not (line.distance(mid) < 2.5 and x.length < 2.4 * d.W.max() + 1):
                     continue
                 a, b = sorted(line.project(shapely.Point(p)) for p in (x.coords[0], x.coords[-1]))
                 a0, b0 = a, b
+                side = [sorted(line.project(shapely.Point(p)) for p in (v.coords[0], v.coords[-1])) for v in B.parts(line.intersection(roofs))]
+                for _ in side:                                        # (the bridges side by side over it, a carriageway each, are one)
+                    for q0, q1 in side:
+                        if q0 < b + 9 and q1 > a - 9:
+                            a, b = min(a, q0), max(b, q1)
+                e0, e1 = a, b
                 for out, hump in OUT:
-                    a, b = a0 - out, b0 + out
+                    a, b = e0 - out, e1 + out
                     if a < 0 or b > line.length:
                         break
                     if out == OUT[0][0]:                                  # (a quick look first: low on both sides at all?)
@@ -95,11 +101,11 @@ def main():
                 at = shapely.points(P.X, P.Z)
                 u, off = shapely.line_locate_point(piece, at), shapely.distance(piece, at)
                 top = np.interp(u, s - a, y) + np.maximum(off - hw, 0) * 4 + 0.02
-                dig = (off < hw + 3) & (u > 0.01) & (u < piece.length - 0.01) & (P.h > top)
+                dig = (off < hw + 3) & (u > 0.01) & (u < piece.length - 0.01) & (P.h > top) & ~shapely.contains_xy(bank, P.X, P.Z)
                 P.h[dig] = top[dig]
                 most = P.put()
                 n += 1
-                more = longer(c, k, line, hw + (t - h[0]) / 4 + (1.0 if w > 3 else 2.6))      # (bridge_ends.py leaves a path less room)
+                more = 0.0 if d.d['k'] == 0 else longer(c, k, line, hw + (t - h[0]) / 4 + (1.0 if w > 3 else 2.6))      # (bridge_ends.py leaves a path less room)
                 print(f'   {d.d.get("n") or "a bridge"} at ({m.x:.0f},{m.y:.0f}): a street of {w} m lay {(h - y).max():.1f} m too high under it, {t - h[0]:.1f} m under its top beside it; dug {most:.1f} m, the bridge {more:.1f} m longer')
     print(f'{B.CITY}: {n} streets dug free under a bridge')
     if n and 'look' not in sys.argv:
@@ -108,7 +114,7 @@ def main():
                 q.write()
         v = json.load(open(f'{B.DIR[0]}/vectors.json'))
         own = [d for d in v['decks'] if d['k'] == 1 and not d.get('mend') == 'no']
-        for a, b in zip(own, c.D):
+        for a, b in zip(own, [q for q in c.D if q.d['k'] == 1]):
             a['pts'] = b.d['pts']
         json.dump(v, open(f'{B.DIR[0]}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 

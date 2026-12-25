@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const ANDERSONS_URL = 'https://andersonbeer.com/', REACH = 140;
 // each model's face: half its width, its foot and its top, how far it stands before its own middle (things.py: onwall, hung, standing, band)
 export const FACE = { wanders: [2.35, 0.09, 1.05, 0.03], wsmall: [1.1, 0.09, 1.05, 0.03], handers: [3.1, 1.62, 2.81, -0.38], sanders: [3, 0.5, 1.65, 0], banders: [3.9, 5.15, 6.65, 1.175] };
-for (const n of Object.keys(FACE)) FACE[`${n}G`] = FACE[n];                        // (the same ones in green: `inTurn` in thunderplan.js)
+for (const n of Object.keys(FACE)) FACE[`${n}G`] = FACE[n];                        // (the same ones in teal: `inTurn` in thunderplan.js)
 
 // boards: [name, x, y, z, yaw] each. The nearest one a ray meets from its front within REACH, or null
 export function boardOn(ray, boards) {

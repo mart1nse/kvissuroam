@@ -190,6 +190,20 @@ function slabAt(W, side, st, taken) {
   }
   return best;
 }
+// how far a board `half` metres to each side of its slab's middle must stand out for the slabs beside it not to cover its ends: in a bend the wall
+// comes round in front of it (up to 8 cm: the name's last letters were in the concrete). A board stands 2.8 cm out by itself (`onwall` in things.py)
+const HALF = { wanders: 2.35, wsmall: 1.1, wd2: 1.58, wpartek: 1.55, werics: 3.3 };
+function outOf(W, slab, half) {
+  const c = Math.cos(slab.yaw), s = Math.sin(slab.yaw), i = W.indexOf(slab);
+  let most = 0;
+  for (let j = Math.max(0, i - 2); j <= i + 2 && j < W.length; j++) {
+    if (W[j].run !== slab.run) continue;
+    const { a, b } = W[j], ax = a[0] - slab.x, az = a[1] - slab.z, bx = b[0] - slab.x, bz = b[1] - slab.z;
+    const u0 = ax * c - az * s, v0 = ax * s + az * c, du = bx * c - bz * s - u0, dv = bx * s + bz * c - v0;
+    for (const u of [u0, u0 + du, -half, half]) { const t = (u - u0) / (du || 1); if (Math.abs(u) <= half && t > -1e-6 && t < 1 + 1e-6) most = Math.max(most, -(v0 + dv * t)); }
+  }
+  return Math.max(0, most - 0.018);
+}
 
 export function createThunder(scene, world, { shadows = true, phone = false } = {}) {
   const group = nearby(new THREE.Group());
@@ -244,7 +258,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
       if (jobs.late()) yield;
       if (model[0] !== 'w') { const [x, z, ax, az] = edgeAt(side, st, wallOut(side, st)); laid(model, x, z, facing(ax, az), 1.2, undefined, 1, 0); continue; }
       const best = slabAt(W, side, st, taken);
-      if (best) { taken.add(best); laid(model, best.x, best.z, best.yaw, 1.2 * best.k, undefined, [Math.min(1, best.k), 1, 1], 0); }
+      if (best) { taken.add(best); const out = outOf(W, best, HALF[model] || 1.2); laid(model, best.x - Math.sin(best.yaw) * out, best.z - Math.cos(best.yaw) * out, best.yaw, 1.2 * best.k, undefined, [Math.min(1, best.k), 1, 1], 0); }
     }
     for (const q of THINGS) { const [m, x, z, yaw] = placed(q); put(m, x, h(x, z) - 0.03, z, yaw); if (jobs.late()) yield; }
     yield;

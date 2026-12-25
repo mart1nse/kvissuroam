@@ -51,7 +51,7 @@ def worn(im, seed, seams=0, folds=0.05, dirt=0.12, warm=(1.0, 0.99, 0.965)):
 
 
 def andersons(w, h):
-    """The Anderson's banners in place of the beer the circuit had in 1997 (Martin, 24 Dec 2026): painted by andersons.mjs with the game's own mark."""
+    """The Anderson's banners in place of the beer the circuit had in 1997 (Martin, 24 Dec 2026), black on pale cloth as that one's were: painted by andersons.mjs."""
     im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'andersons.png')).convert('RGB'); y = 0 if w == 1024 else 196; return im.crop((0, y, w, y + h))
 
 
@@ -142,7 +142,7 @@ def slats(w, h):
 
 def main():
     out = Image.new('RGB', (S, S), (214, 212, 206)); put = lambda n, im: out.paste(im, ADS[n][:2]); z = lambda n: ADS[n][2:]
-    put('anders', worn(andersons(*z('anders')), 1, seams=3, folds=0.07, warm=(1, 1, 1))); put('erics', worn(ericsson(*z('erics')), 11, seams=4, folds=0.09, warm=(1, 1, 1))); put('d2row', worn(privat(*z('d2row'), (242, 238, 230)), 21, seams=1, folds=0.08))
+    put('anders', worn(andersons(*z('anders')), 1, seams=3, warm=(1, 1, 1))); put('erics', worn(ericsson(*z('erics')), 11, seams=4, folds=0.09, warm=(1, 1, 1))); put('d2row', worn(privat(*z('d2row'), (242, 238, 230)), 21, seams=1, folds=0.08))
     put('partek', worn(partek(*z('partek')), 31, folds=0.05)); put('poseidon', worn(poseidon(*z('poseidon')), 41, seams=5, folds=0.07, dirt=0.05)); put('d2big', worn(privat(*z('d2big'), (238, 230, 208), 0.6, 0.7), 51, seams=2, dirt=0.06))
     put('vision', vision(*z('vision'))); put('screen', screen(*z('screen'))); r = Image.new('RGB', z('d2road'), (112, 110, 114)); m = d2(236, 128); r.paste(m, (22, 22), m); put('d2road', worn(r, 61, folds=0.2, dirt=0))
     put('cloth', cloth(*z('cloth'))); put('belt', belt(*z('belt')))

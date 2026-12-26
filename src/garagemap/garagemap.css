@@ -34,7 +34,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap [hidden]{display:none!important}
 #gmap .pill svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gmap .r2{--p:1.6em;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
-#gmap .r2bg{position:absolute;inset:0;background:#1d0b44}#gmap .r2bg .pic{opacity:0;transition:opacity .6s;filter:blur(.4em);transform:scale(1.04)}#gmap .r2bg .pic.in{opacity:.6}#gmap .r2bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(18,6,43,.62),rgba(18,6,43,.34) 40%,rgba(18,6,43,.88))}
+#gmap .r2bg{position:absolute;inset:0;background:#1d0b44}#gmap .r2bg .pic{opacity:0;transition:opacity .6s;filter:blur(.16em);transform:scale(1.02)}#gmap .r2bg .pic.in{opacity:.75}#gmap .r2bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(18,6,43,.62),rgba(18,6,43,.34) 40%,rgba(18,6,43,.5))}
 #gmap .r2h{position:relative;z-index:4;grid-area:1/1;display:flex;align-items:center;gap:2em;padding:1.1em var(--p) .9em;min-height:5em;pointer-events:none}#gmap .r2h>*{pointer-events:auto}
 #gmap .r2m{position:relative;z-index:2;grid-area:2/1;display:grid;min-height:0;padding:0 var(--p)}
 #gmap .r2f{position:relative;z-index:4;grid-area:3/1;display:flex;align-items:center;gap:1.4em;padding:1em var(--p) 1.3em}
@@ -52,7 +52,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .lt{display:flex;align-items:center;gap:.6em;font-weight:700;letter-spacing:.06em;color:#fff;background:color-mix(in srgb,var(--c) 34%,#2a1160);transition:.2s;white-space:nowrap}#gmap .lt:hover{background:color-mix(in srgb,var(--c) 50%,#2a1160)}#gmap .lt.on{background:var(--c);color:#1d0b44;box-shadow:0 0 1.6em color-mix(in srgb,var(--c) 40%,transparent)}
 #gmap .r2lt{display:none}
 #gmap .r2cars{flex:1;min-width:0;display:flex;gap:.6em}
-#gmap .k{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;padding:.35em .4em .55em;border-radius:1.2em;background:rgba(74,40,140,.62);transition:background .2s,transform .2s,box-shadow .2s;text-align:center}#gmap .k:hover{background:rgba(104,62,182,.75)}
+#gmap .k{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;padding:.35em .4em .55em;border-radius:1.2em;background:linear-gradient(165deg,rgba(150,120,225,.4),rgba(72,50,146,.5) 70%);transition:background .2s,transform .2s,box-shadow .2s;text-align:center}#gmap .k:hover{background:linear-gradient(165deg,rgba(166,136,240,.62),rgba(96,66,180,.66) 70%)}
 #gmap .k img{width:100%;height:5.4em;object-fit:contain}#gmap .k b{font-size:.98em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#gmap .k small{font-size:.8em;opacity:.78;white-space:nowrap}
 #gmap .k.on{background:linear-gradient(rgba(205,176,255,.95),rgba(178,140,245,.95));color:#1d0b44;box-shadow:0 0 1.6em rgba(205,176,255,.5)}
 #gmap .k.all .ki{height:5.4em;width:100%;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:0 .1em}#gmap .k.all .ki img{height:2.6em}#gmap .k.all small svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -147,7 +147,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .r2ct .pill{font-weight:700;letter-spacing:.04em;background:color-mix(in srgb,var(--c) 32%,#23104f);color:#fff}#gmap .r2ct .pill:hover{background:color-mix(in srgb,var(--c) 52%,#23104f)}#gmap .r2ct .pill.on{background:var(--c);color:#1d0b44;box-shadow:0 0 1.3em color-mix(in srgb,var(--c) 50%,transparent)}
 #gmap .v-cards .g{padding:.5em .6em .65em;border-radius:1.5em;background:color-mix(in srgb,var(--c) 27%,rgba(18,6,43,.3))}#gmap .v-cards .r2p{padding:.75em}#gmap .v-cards .pg{gap:.7em}#gmap .v-cards .gr{gap:.7em}#gmap .v-cards .g h4{color:var(--c)}#gmap .v-cards .gc{gap:.65em}
 #gmap  .r2cars{gap:.7em;align-items:stretch}
-#gmap .ks{--e:1.6em;flex:1;min-width:0;display:flex;gap:.55em;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;cursor:grab;user-select:none;-webkit-user-select:none;padding:1.2em .1em 1.2em 1.2em;margin:-1.2em 0 -1.2em -1.2em;--l:0em;--r:0em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
+#gmap .ks{--e:1.6em;flex:1;min-width:0;display:flex;gap:.55em;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:1.2em .1em 1.2em 1.2em;margin:-1.2em 0 -1.2em -1.2em;--l:0em;--r:0em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
 #gmap .ks::-webkit-scrollbar{display:none}#gmap .ks:not(.a){--l:2.6em}#gmap .ks:not(.z){--r:2.6em}#gmap .ks.held{cursor:grabbing}#gmap .ks.held .k{pointer-events:none}
 #gmap .ks .k{flex:0 0 auto;width:max-content;min-width:8.5em;padding-inline:.75em;cursor:inherit}#gmap .ks .k img{width:7em}#gmap .ks .k b{overflow:visible;max-width:none}
 #gmap  .k.all{flex:0 0 8em}
@@ -182,9 +182,9 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 /* DRIVE: the live garage's own lettering and colours, wider */
 #gmap .r2h > .logo{grid-area:1/1}#gmap .r2h > :nth-child(2 of :not(#driver)){grid-area:1/2}#gmap .r2h > .gx{grid-area:1/3}
 #gmap .r2h > #driver{grid-area:1/1;justify-self:end;width:8.3em;padding:0 .9em;font-size:.95em;--bh:2.9em}
-#gmap #drive{flex:none;background:linear-gradient(100deg,var(--hot),var(--violet));text-align:center;text-shadow:0 2px 0 rgba(43,10,92,.55);min-width:12.4em;height:auto;align-self:stretch;padding:0;border-radius:1.1em;font-size:1.75em;box-shadow:0 0 1em rgba(255,43,214,.6),inset 0 0 .6em rgba(255,255,255,.28)}
-#gmap #drive small{display:none}
-#gmap #drive:hover{transform:scale(1.02)}#gmap #drive:active{transform:scale(.97)}#gmap #drive.going{transform:none;background:rgba(43,10,92,.88)}
+#gmap #drive{flex:none;background:linear-gradient(100deg,var(--hot),var(--violet));text-align:center;text-shadow:0 2px 0 rgba(43,10,92,.55);min-width:9.6em;height:auto;align-self:stretch;padding:0;border-radius:.78em;font-size:2.26em;font-weight:900;font-style:italic;box-shadow:0 0 .9em rgba(255,43,214,.7),inset 0 0 .5em rgba(255,255,255,.28)}
+#gmap #drive b{font-weight:900}#gmap #drive small{max-width:92%;line-height:1.2;text-align:center;text-wrap:balance}
+#gmap #drive:hover{transform:scale(1.02)}#gmap #drive:active{transform:scale(.97)}#gmap #drive.going{transform:none;background:rgba(43,10,92,.88);box-shadow:0 0 22px rgba(255,43,214,.45),inset 0 0 0 2px rgba(255,43,214,.55)}
 #gmap .lt b{letter-spacing:.02em}
 /* FREE ROAM's cities lie over the map, under the three buttons */
 #gmap .v-cards .r2ct{position:absolute;z-index:4;left:calc(21em + 1.6em + var(--p));top:100%;margin:0;display:flex;gap:.45em}
@@ -195,7 +195,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .v-cards .r2ct{left:calc(16.5em + 1em + var(--p))}
 #gmap .gx{gap:.35em;--bh:2.7em}#gmap .gx > *, #gmap .gx .pair{gap:.35em}
 #gmap .r2h #driver{padding:0 .9em}#gmap .r2h #drivername{width:7.9em}#gmap .r2h #driver .plate{display:none}
-#gmap #drive{font-size:1.45em}
+#gmap #drive{font-size:2.07em;width:8.7em;min-width:0}
 }
 #gmap .gmcars{z-index:9;background-color:var(--ink)}
 #gmap .gmcars .cok{justify-content:center;text-align:center}
@@ -203,17 +203,23 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .live:empty{display:none}#gmap .live{margin-left:.6em}
 #gmap .r2h #drivername{font-size:.86em}
 
-/* (every element has touch-action: none, src/style.css: said of the list alone, a finger on a car in it scrolled nothing) */
-#gmap .ks, #gmap .ks *{touch-action:pan-x}#gmap .ql, #gmap .ql *{touch-action:pan-y}
-#gmap .kp{display:none}
+/* (every element has touch-action: none, src/style.css: said of the list alone, a finger on a car in it scrolled nothing. The row of cars goes by the finger itself: handRow in kit.js) */
+#gmap .ql, #gmap .ql *{touch-action:pan-y}
+/* the car picked: the garage of before's card (src/style.css, .gpick), as wide as its track's card and up over the row; the row holds the others */
+#gmap .r2cars{align-items:flex-end;gap:1.6em}#gmap .r2cars .k.all{margin-left:-1em}#gmap .ks .k.on{display:none}
+#gmap .kp{flex:0 0 21em;height:15em;margin-top:-6.4em;padding:.8em 1.1em .95em;gap:.2em;align-items:stretch;border-radius:1.4em;color:#fff;text-align:left;box-shadow:0 .5em 1.6em rgba(8,2,24,.4);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px)}
+#gmap .kp,#gmap .kp:hover{background:radial-gradient(ellipse 70% 40% at 50% 62%,rgba(255,214,240,.24),transparent 70%),linear-gradient(165deg,rgba(150,120,225,.58),rgba(72,50,146,.62) 62%)}
+#gmap .kp > b{font-size:1.3em;font-weight:800;font-style:italic;line-height:1.12}#gmap .kp > b{position:relative;z-index:1;text-shadow:0 1px 5px rgba(40,18,100,.75)}#gmap .kp > b.lg{font-size:1.12em}#gmap .kp > img{object-position:80%;flex:1;min-height:0;height:auto;width:100%;margin:-1.1em 0 -.1em;filter:drop-shadow(0 .5em .6em rgba(10,2,30,.5))}
+#gmap .kf{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1em}#gmap .kf > span{min-width:0}#gmap .k .kf small{display:block;font-size:.6em;font-weight:600;letter-spacing:.14em;line-height:1.2;color:#ffd6f0;opacity:1}#gmap .kf b{display:block;font-size:.88em;line-height:1.2;overflow:visible}#gmap .kf b i{margin-left:.25em;font-size:.6em;font-style:normal;font-weight:600;opacity:.75}
+#gmap .kf u{display:block;height:3px;margin-top:.2em;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}#gmap .kf u i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#9dffd8,#ffd6f0)}
+#gmap .v-cards .r2big{margin-bottom:6.4em}#gmap .r2.m .r2big{align-self:stretch;width:21em;height:auto;max-height:31em}
 /* a phone (Martin 26 Dec 2026, on his): the car picked twice as wide and half as high again, under its track's card; no TYRES up there;
    SUPPORT in words; FREE ROAM's cities one under another beside the countries */
 @container stage (max-height:480px){
-#gmap .r2cars{gap:1em;align-items:flex-end}
-#gmap .kp{display:flex;justify-content:flex-end;flex:0 0 16.5em;height:8.4em;margin-top:-3em;padding:.3em .6em .55em;border-radius:1.4em}
-#gmap .kp img{flex:1;min-height:0;height:auto;width:100%}#gmap .kp b{font-size:1.12em;line-height:1.15}#gmap .k.kp small{display:block;font-size:.84em;font-weight:600;line-height:1.2}
-#gmap .ks .k.on{display:none}#gmap .k.all{margin-left:-.5em}
-#gmap .v-cards .r2big{margin-bottom:3em}#gmap .r2.m .r2big{height:auto;align-self:stretch;max-height:21em}
+#gmap .r2cars{gap:1em}
+#gmap .kp{flex-basis:16.5em;height:9.4em;margin-top:-4em;padding:.5em .85em .6em;gap:0}#gmap .kp > b{font-size:1.12em}#gmap .kp > b.lg{font-size:.92em}#gmap .kp > img{margin:-.95em 0 -.15em}#gmap .kf{gap:.7em}#gmap .k .kf small{font-size:max(.52em,6px)}#gmap .kf b{font-size:.76em;line-height:1.15}#gmap .kf u{height:2px;margin-top:.15em}
+#gmap .r2cars .k.all{margin-left:-.5em}
+#gmap .v-cards .r2big{margin-bottom:4em}#gmap .r2.m .r2big{width:16.5em;max-height:21em}
 #gmap .gx #tyrebtn{display:none}
 #gmap .gx .pair{flex:none}#gmap .r2h #drivername{width:7em}
 #gmap .gx #kofi{width:auto;padding:0 1em 0 .75em}#gmap .gx #kofi .tx{display:block}#gmap .gx #kofi :is(.nm,.ln){display:none}#gmap .gx #kofi .lb{font:inherit;font-size:.92em;letter-spacing:.06em;color:#fff;text-shadow:none}

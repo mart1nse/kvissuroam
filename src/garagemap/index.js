@@ -6,7 +6,7 @@
 import './garagemap.css';
 import { ALL, CITY, COMPASS, COUNTRY, HOOK, KIND_OF, LANDS, PL, ROUTE, ROWS, S, T, TOWNS, arrow, esc, flag, ico, inCity, inLand, keepTracks, kind, km, live, mainOf, onText, outline, pic, placeName, psPic, spotsOf, src, time, trackOf } from './data.js';
 import { $, $$, doze, handRow, swipe } from './kit.js';
-import { CAR, POP, carPage, carPic, carRow, drove, setCars } from './cars.js';
+import { CAR, POP, carFigs, carPage, carPic, carRow, drove, setCars } from './cars.js';
 import { livingMap } from './livingmap.js';
 import { fetchTown, townMap } from './townmap.js';
 
@@ -73,14 +73,15 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     const l = order ||= carRow(), k = l.join(), was = carsEl.dataset.now, img = (id) => `<img src="${carPic(id)}" alt="" draggable="false">`;
     if (carsEl.dataset.k !== k) {
       carsEl.dataset.k = k; row?.off();
-      carsEl.innerHTML = `<button class="k on kp" data-cars></button><div class="ks" role="group" aria-label="Cars">${l.map((id) => `<button class="k" data-six="${id}" aria-label="${esc(CAR[id].name)}">${img(id)}<b>${esc(CAR[id].short)}</b><small>${CAR[id].kw} kW · ${CAR[id].z} s</small></button>`).join('')}</div><button class="k all" data-cars><span class="ki">${POP.slice(6, 10).map(img).join('')}</span><b>All ${POP.length} cars</b><small>${arrow('r')}</small></button>`;
+      carsEl.innerHTML = `<button class="k kp" data-cars></button><div class="ks" role="group" aria-label="Cars">${l.map((id) => `<button class="k" data-six="${id}" aria-label="${esc(CAR[id].name)}">${img(id)}<b>${esc(CAR[id].short)}</b><small>${CAR[id].kw} kW · ${CAR[id].z} s</small></button>`).join('')}</div><button class="k all" data-cars><span class="ki">${POP.slice(6, 10).map(img).join('')}</span><b>All ${POP.length} cars</b><small>${arrow('r')}</small></button>`;
       row = handRow($('.ks', carsEl));
     } else if (was === S.car) return;
-    // (a phone has the car picked large at the row's left, out of the row: whatever stood beside it there stays under the finger)
-    const c = CAR[S.car], ks = $('.ks', carsEl), mark = $(`.k[data-six="${S.car}"]`, ks), by = mark?.nextElementSibling || mark?.previousElementSibling, x = by?.offsetLeft, kp = $('.kp', carsEl), out = getComputedStyle(kp).display !== 'none';
-    kp.innerHTML = `${img(S.car)}<b>${esc(c.short)}</b><small>${c.kw} kW · ${c.z} s</small>`; kp.setAttribute('aria-label', `${c.name}: all cars`);
-    carsEl.dataset.now = S.car; $$('.k[data-six]', carsEl).forEach((e) => { const o = e.dataset.six === S.car; e.classList.toggle('on', o); if (o && !out) requestAnimationFrame(() => row?.see(e, was === undefined)); });
-    if (out && x !== undefined && was !== undefined && was !== S.car) ks.scrollLeft += by.offsetLeft - x;
+    // the car picked, large at the row's left and out of the row (whatever stood beside it there stays under the finger): the card of the garage of before,
+    // see-through (Martin 26 Dec 2026: "bring back the previous layout and look. So a bit see through background with these texts")
+    const c = CAR[S.car], ks = $('.ks', carsEl), mark = $(`.k[data-six="${S.car}"]`, ks), by = mark?.nextElementSibling || mark?.previousElementSibling, x = by?.offsetLeft, kp = $('.kp', carsEl);
+    kp.innerHTML = `<b${c.short.length > 13 ? ' class="lg"' : ''}>${esc(c.short)}</b><img src="${carPic(S.car, 1)}" alt="" draggable="false"><span class="kf">${carFigs(S.car).map(([k, n, u, w]) => `<span><small>${k}</small><b>${n}<i>${u}</i></b><u><i style="width:${w}%"></i></u></span>`).join('')}</span>`; kp.setAttribute('aria-label', `${c.name}: all cars`);
+    carsEl.dataset.now = S.car; $$('.k[data-six]', carsEl).forEach((e) => { e.classList.toggle('on', e.dataset.six === S.car); });
+    if (x !== undefined && was !== undefined && was !== S.car) ks.scrollLeft += by.offsetLeft - x;
   };
   // what each of the three buttons looks onto: two pictures lie there and take turns
   const modeView = (k, name) => { const p = $(`.mb-${k} .mbp`, v); if (p.dataset.s === name) return; p.dataset.s = name; if (!p.children.length) p.innerHTML = '<img alt="" draggable="false"><img alt="" draggable="false">'; const [a, b] = p.children, next = a.classList.contains('in') ? b : a; next.src = src(name); next.classList.add('in'); (next === a ? b : a).classList.remove('in'); if (k === 'tracks') $('.mbt', v).innerHTML = outline(name.slice(2)); };
@@ -96,9 +97,9 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     modeView('tracks', `t-${t.id}`); modeView('free', `ps-${SPOT[t.city] || mainOf(t.city)}`); modeView('map', 'md-map');
     drawCars(); map?.mark(); count(); word();
   }
-  const word = () => { if (!drive.classList.contains('going')) { const b = $('b', drive), w = !fresh() ? 'CONTINUE' : S.free ? 'JUST DRIVE' : 'DRIVE'; if (b.textContent !== w) b.textContent = w; } };
+  const word = () => { if (!drive.classList.contains('going')) { const b = $('b', drive), w = fresh() ? 'DRIVE' : 'CONTINUE', d = $('#drivecar', drive), one = (x) => x.replace(/ /g, '\u00a0'), to = `${one(CAR[S.car].short)}${fresh() ? ` · ${one(S.free ? PL[S.spot].name : T[S.track].name)}` : ''}`; if (b.textContent !== w) b.textContent = w; if (d && d.textContent !== to) d.textContent = to; } };
   const toLand = (l) => { if (cc() !== l) { const c = T[LAST[l]].city; if (S.mode === 'free') spot(SPOT[c] || mainOf(c)); else pick(LAST[l]); } if (S.mode === 'map') map.go(l); };
-  const takeCar = (id) => { if (id === S.car) return; S.car = id; onCar(id); drawCars(); };
+  const takeCar = (id) => { if (id === S.car) return; S.car = id; onCar(id); drawCars(); word(); };
   const openCars = () => { allEl.hidden = false; all = carPage(allEl, { pick: takeCar, done() { all.off(); all = null; allEl.hidden = true; drawCars(); } }); };
   v.addEventListener('click', (e) => {
     const q = (s) => e.target.closest(s), d = (n) => q(`[data-${n}]`)?.dataset[n]; if (all) return;
@@ -119,7 +120,7 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     // the garage opens after a drive: on the track the car is at, nothing newly picked
     open(c, gid) { S.free = false; if (gid !== '') S.track = trackOf(c, gid || T[S.track].gid); else if (T[S.track].city !== c) S.track = trackOf(c, 'toome'); if (S.mode !== 'tracks') mode('tracks'); wake(true); show(); },
     sleep() { drove(S.car); order = null; wake(false); },
-    word, get place() { return S.free ? PL[S.spot] : null; }, get trackName() { return T[S.track].name; }, get cityName() { return CITY[T[S.track].city].name; },
+    word, get rolls() { return !!row?.busy; }, get place() { return S.free ? PL[S.spot] : null; }, get trackName() { return T[S.track].name; }, get cityName() { return CITY[T[S.track].city].name; },
     key(e) {
       const k = e.key; if (all) return all.key(k);
       const m = mapNow(); if (isMap() && m) { const w = { w: [0, 1], s: [0, -1], a: [1, 0], d: [-1, 0] }[k.toLowerCase()]; if (w) { m.push(...w); return true; } if (k === '+' || k === '=') { m.zoom(.6); return true; } if (k === '-' || k === '_') { m.zoom(1.7); return true; } }

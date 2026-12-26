@@ -236,20 +236,22 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     }
   }
   if (name.startsWith('north')) {
-    // the cars' lamps (src/cars/carlights.js): the ground 14 to 22 m before our car lighter with them than without, and nothing made for either
-    const [made, clip] = await p.evaluate(() => {
+    // the cars' lamps (src/cars/carlights.js): the ground 14 to 22 m before our car lighter with them than without, by one program each
+    const clip = await p.evaluate(() => {
       const g = __game, c = g.car, at = (d) => { const x = c.x + Math.sin(c.yaw) * d, z = c.z - Math.cos(c.yaw) * d, v = g.camera.position.clone().set(x, g.world.heightAt(x, z), z).project(g.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
       const [x, y] = at(22), low = at(14)[1];
-      return [g.renderer.info.programs.length, { x: Math.round(x - innerWidth / 30), y: Math.round(y), width: Math.round(innerWidth / 15), height: Math.max(4, Math.round(low - y)) }];
+      return { x: Math.round(x - innerWidth / 30), y: Math.round(y), width: Math.round(innerWidth / 15), height: Math.max(4, Math.round(low - y)) };
     });
     const road = async (v) => {
       await p.evaluate((v) => __game.lookPut('clights', v), v);
       await p.waitForTimeout(phone ? 5000 : 9000);
       return (await read((await p.screenshot({ timeout: 180000, clip })).toString('base64'))).mean;
     };
-    const lit = await road(1), dark = await road(0), again = await road(1), more = await p.evaluate(() => [__game.renderer.info.programs.length, __game.renderer.getContext().getError(), __game.carLights.count]);
+    const lit = await road(1), dark = await road(0), again = await road(1);
+    // (their two programs alone are counted: the place goes on making its own meanwhile, parked cars and all)
+    const more = await p.evaluate(() => { const g = __game, gl = g.renderer.getContext(), of = (text) => g.renderer.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes(text)).length; return [of('vec3 beam(int'), of('varying vec2 vGlow'), gl.getError(), g.carLights.count]; });
     check(name, Math.min(lit, again) > dark * 1.08, `our car's lamps light the ground before it (brightness ${lit.toFixed(1)} and ${again.toFixed(1)} with them, ${dark.toFixed(1)} without)`);
-    check(name, more[0] === made && !more[1] && more[2] > 0 && !errs.length, `no program for it (${more[0]} for ${made}), graphics error ${more[1]}, ${more[2]} lamps drawn`);
+    check(name, more[0] === 1 && more[1] === 1 && !more[2] && more[3] > 0 && !errs.length, `one program that lays their light on (${more[0]}) and one for the lamps (${more[1]}), graphics error ${more[2]}, ${more[3]} lamps drawn`);
   }
   if (name === 'smoothed') {
     // the frame held less sharp for a card at its limit (src/hold.js, the finish's `shrink`): the frame's picture 85 % of

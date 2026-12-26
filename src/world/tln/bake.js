@@ -29,6 +29,7 @@ import { wetTop } from '../wettop.js';
 import { hasRooms, placeRooms, roomGlass, roomSteps } from '../landrooms.js';
 import { ROOMS } from '../rooms.js';
 import { BLOWN, blown, blowSheets } from '../blown.js';
+import { poolWater } from '../tartu/poolwater.js';
 
 const asked = new Map();
 export function askBake(name) {
@@ -131,6 +132,7 @@ export function bakeMat(part, kind = '') {
   // (its colour is a hair bluer than grey: src/glass.js then gives it a third of a window's mirror, plain along the pane and next to none straight through it)
   else if (part === 'clear') { m = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }); m.color.setRGB(0.062, 0.062, 0.0664); m.userData.glassWin = true; oneGo(m); }
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  else if (part === 'pool') m = poolWater();                      // (a pool's shallow water, in a lit hall)
   // (light lying on the ground and round a neon sign: added, its corners' colours going to nothing at its edge; tyre marks: the ground under them darker)
   else if (part === 'glow') m = fogBlack(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   else if (part === 'skid') m = multiplyMaterial();
@@ -147,7 +149,7 @@ export function bakeMat(part, kind = '') {
   return m;
 }
 
-const NO_SHADOW = new Set(['glass', 'clear', 'net', 'lamp', 'line', 'mesh', 'twine', 'glow', 'skid']);
+const NO_SHADOW = new Set(['glass', 'clear', 'net', 'lamp', 'line', 'mesh', 'twine', 'glow', 'skid', 'pool']);
 // a sheet of wires, its uv in metres (the garden fences' own way: partkit.js WEAVE): panels of upright wires every 5 cm and a level one every
 // 20 ('mesh'), or a net of 10 cm squares ('twine'); each wire a pixel wide at least and as much fainter, the sheet gone by 70 m
 const woven = (m, part) => {
@@ -162,7 +164,7 @@ const woven = (m, part) => {
 };
 
 const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
-  m.castShadow = shadows && !NO_SHADOW.has(part) && !part.startsWith('lit '); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid';
+  m.castShadow = shadows && !NO_SHADOW.has(part) && !part.startsWith('lit '); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid' && part !== 'pool';
   if (part === 'skid') m.renderOrder = 2;
   if (within) m.userData.within = within;
   if (beyond) m.userData.beyond = beyond;

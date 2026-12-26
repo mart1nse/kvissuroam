@@ -17,6 +17,7 @@
 // left out, as the CAR SUN DAPPLE's reads do), the sky's light and the mirror on the paint less (CAR_AO.value.y, the
 // look's `carshade` CAR SHADE DIM, 0.35; 0 nothing changes), four reads of the shadow picture only while it is over 0.
 // `?carao=0` draws the cars without either.
+import { shadowRead } from '../shadowread.js';
 import * as THREE from 'three';
 
 // x CAR SHADING, y CAR SHADE DIM, z the shade's reads apart in the shadow picture, w 2 m of the shadow's depth
@@ -62,10 +63,10 @@ const FRAG = /* glsl */ `
 			#endif
 			if ( caSc.x > 0.02 && caSc.x < 0.98 && caSc.y > 0.02 && caSc.y < 0.98 ) {
 				float caR = carAOk.z, caLit = 0.0;
-				caLit += texture( directionalShadowMap[ 0 ], vec3( caSc.xy + vec2( caR, 0.3 * caR ), caSc.z ) );
-				caLit += texture( directionalShadowMap[ 0 ], vec3( caSc.xy - vec2( caR, 0.3 * caR ), caSc.z ) );
-				caLit += texture( directionalShadowMap[ 0 ], vec3( caSc.xy + vec2( -0.3 * caR, caR ), caSc.z ) );
-				caLit += texture( directionalShadowMap[ 0 ], vec3( caSc.xy - vec2( -0.3 * caR, caR ), caSc.z ) );
+				caLit += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( caSc.xy + vec2( caR, 0.3 * caR ), caSc.z )')};
+				caLit += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( caSc.xy - vec2( caR, 0.3 * caR ), caSc.z )')};
+				caLit += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( caSc.xy + vec2( -0.3 * caR, caR ), caSc.z )')};
+				caLit += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( caSc.xy - vec2( -0.3 * caR, caR ), caSc.z )')};
 				float caEd = min( min( caSc.x, 1.0 - caSc.x ), min( caSc.y, 1.0 - caSc.y ) );
 				float caShade = ( 1.0 - 0.25 * caLit ) * smoothstep( 0.03, 0.22, caEd );
 				cSh = 1.0 - min( 0.85, 0.5 * carAOk.y * caShade );

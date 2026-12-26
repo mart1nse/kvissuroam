@@ -541,10 +541,11 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   tracks start. when i turn left tot he gravel the timer is for rallycross track, if i continue straight, the timer is for the circuit. if i open the drift start
   scoring line, then drift score is shown in addition to the timer. if i continue straight after the first corner and do not turn onto the left drift ... then drift
   score falls away and regular cuircuit lapping is going on. when i turn left to the drift track, then the timer falls off and drift scoring stays"). Both
-  clocks stand in one panel (`.both`, `.lt2`), the one whose road is not taken goes. And the cases he read and agreed to, the whole table at the head of
+  clocks run, and one of them stands on the screen: the circuit's until the car is on the gravel, then the rallycross's with the time since the line (that night, of both one over
+  the other: "You can only stay with one timer when starting a lap, it will be clear soon which is chosen"). And the cases he read and agreed to, the whole table at the head of
   `src/race/ahvtracks.js`: gravel after the drift score opened takes the score away; no score on a rallycross lap, in the shared bend neither; a rallycross left half way
   stops its clock and the circuit's does not come back; the drift score is kept at the line, where both laps' clocks start as for anybody; over the line backwards starts
-  nothing; an online race shows the circuit alone; and sliding wide while both show costs the lap its track limits' seconds, never the lap ("circuit lap gets penaly added when
+  nothing; an online race shows the circuit alone; and sliding wide while both run costs the lap its track limits' seconds, never the lap ("circuit lap gets penaly added when
   going off limits, not cancelled right?").
 - Two bends as his recordings have them (the same day; Martin: "review the last corner. it makes an outside bump and not followng the barrier. this was in the videos too?
   also the first going up tarmac right hander. i think in rallycross videos it did not use the inside / ideall line and had some things to make the cars follow a more outside

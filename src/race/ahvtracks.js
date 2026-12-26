@@ -2,10 +2,12 @@
 // the start line and thien yiyu have options where turn by your won. without separate modes per se").
 //
 // The circuit's lap (race.js), the rallycross's (rxlap.js) and the drift layout's run (ahvdriftlap.js) are all on from the line; the turn the
-// car takes settles which it was. Until the first of them, off to the left onto the gravel, is behind, both laps' clocks stand on the
-// screen, one over the other (Martin, 26 Dec: "timers for both tracks start. when i turn left tot he gravel the timer is for rallycross
-// track, if i continue straight, the timer is for the circuit"). Onto the gravel: the circuit's lap ends without a word, the rallycross's
-// clock, which has run since the line, is the one that stays, and the 120 m the drift layout's new tarmac lies over are gravel. Back onto
+// car takes settles which it was. Both laps' clocks run from the line, and one stands on the screen (Martin, 26 Dec: "timers for both
+// tracks start. when i turn left tot he gravel the timer is for rallycross track, if i continue straight, the timer is for the circuit";
+// that night, with both on it: "You can only stay with one timer when starting a lap, it will be clear soon which is chosen"): the
+// circuit's, LAP, until the car is on the gravel. (Straight on past the turn is far off the rallycross's course, so its unseen clock has
+// seconds for its limits by then; on the screen they were a clock 10 s ahead.) Onto the gravel: the circuit's lap ends without a word, the
+// rallycross's clock, which has run since the line, is the one that stays, and the 120 m the drift layout's new tarmac lies over are gravel. Back onto
 // the circuit half way round it: the gravel goes and that lap is over, with no other in its place until the line. The one start
 // mark a lap needs for the room's own clock is the circuit's, made at the line; whichever lap comes to its end sends the finish.
 //
@@ -20,8 +22,6 @@
 //   the line backwards                         nothing starts     nothing starts        nothing starts
 //   in an online race                          as in every race   never                 never
 import { createRxWay, nearGravel } from './ahvrxway.js';
-import { setText } from '../settext.js';
-import { fmtTime } from './race.js';
 import { rallycrossFront } from '../world/hml/rallycross.js';
 
 export { nearGravel };
@@ -33,15 +33,7 @@ export { nearGravel };
 // while somebody drifts (drifting(): src/race/ahvdriftlap.js), whose own course glows then
 export function createTracks({ race, rx, halo, racing, onGravel, onLeft = null, drifting = null }) {
   const way = createRxWay(race.track), seen = createRxWay(race.track);      // (ours, and that of a car being watched)
-  let looked = null, leaving = false, two = false;
-  // the other lap's clock, under a panel's own: the rallycross's in the circuit's, the circuit's in the rallycross's
-  const lap = document.querySelector('#lap'), rxl = document.querySelector('#rxlap'), name = lap.querySelector('.lt .lbl');
-  const under = (panel, label) => { const e = document.createElement('div'); e.className = 'lt2'; e.innerHTML = `<span class="lbl">${label}</span><b>0:00.00</b>`; panel.querySelector('.lt').after(e); return e.lastChild; };
-  const inLap = under(lap, 'RALLYCROSS'), inRx = under(rxl, 'CIRCUIT');
-  function clocks(on) {
-    if (on !== two) { two = on; lap.classList.toggle('both', on); rxl.classList.toggle('both', on); setText(name, on ? 'CIRCUIT' : 'LAP'); }
-    if (on) setText(way.on ? inRx : inLap, fmtTime(way.on ? race.clock : rx.clock));
-  }
+  let looked = null, leaving = false;
   return {
     get on() { return way.on; },
     get leaving() { return leaving; },            // (the circuit's lap is being ended by the turn onto the gravel, not by its rules)
@@ -59,7 +51,6 @@ export function createTracks({ race, rx, halo, racing, onGravel, onLeft = null, 
         race.cancel('', false, 'off', true);
         leaving = false;
       }
-      clocks(way.open && race.running && rx.counting && !racing());
       const cut = watched !== looked && (looked = watched, seen.put(), true);
       rallycrossFront(watched ? seen.update(watched.x, watched.z, dt) : way.on, dt, cut);
       halo?.mode(way.on ? 'all' : racing() || drifting?.() || (race.running && !way.open) ? 'off' : 'own');

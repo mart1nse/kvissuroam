@@ -1979,6 +1979,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   draws only the box of the frame where the seen water stands, its camera's projection cut to it (`boxOf`; the water
   fades to the look round past it, `uWaterRect`). A Toomemägi lap: 18 mirror drawings in 150 frames before, 2 after.
 
+## The garage of three countries, live with Finland (26 Dec 2026)
+Martin picked it out of clickable drafts ("yep i think we have a winner"): TRACKS, FREE ROAM and MAP over a row of cars and DRIVE. `GARAGE_MAP` in `src/city.js` is the one switch (`&garage=0` the garage of before, which is
+what an older test that clicks `#cards` or `#carlist` wants in its address); `src/garagemap/` has it all, `index.js` the page, `data.js` what it knows.
+- A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` and its pictures in `public/garage/`;
+  `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
+- The page keeps no pick of its own: a press goes through `pick` in `src/main.js`, the track cards of before still say what DRIVE does, and a place picked in another city goes along in the address (`at`).
+- Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
+
 ## Buttons and full screen on phones (26 Dec 2026)
 Martin: "some buttons like options etc some times do not react on iPhone. Also check full screen thing". A browser sends no click at all for a tap while another finger is on the glass (GAS held), nor for one that slides.
 - `src/taps.js` makes the click itself as the finger goes up, for whatever listens for `click`: a new button needs nothing. A new list that a finger scrolls goes into `SCROLLS` there, or a drag in it scrolls nothing.

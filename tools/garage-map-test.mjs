@@ -79,12 +79,12 @@ if (only.includes('other')) {
   const p = await page('city=rapla&fin=1&riga=1');
   await p.click('#gmap [data-mode=free]'); await p.click('#gmap .r2ct [data-town=parnu]'); await until(p, () => document.querySelector('#gmap .pin.on')?.dataset.spot === 'endla');
   await p.click('#drive');
-  ok(await until(p, () => /city=parnu/.test(location.search), null, 60000), 'the page goes to Pärnu');
+  ok(await p.waitForURL(/city=parnu/, { waitUntil: 'commit', timeout: 60000 }).then(() => true, () => false), 'the page goes to Pärnu');
   ok(await drives(p, near(2729, 1796, 90)), `and stands at the theatre: ${await where(p)}`); await onRoad(p);
   ok(!(await p.evaluate(() => new URLSearchParams(location.search).has('at'))), 'the place is not kept in the address');
   await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
   await p.click('#gmap [data-l=fi]'); await p.click('#gmap [data-track=ahvdrift]'); await p.click('#drive');
-  ok(await until(p, () => /city=hameenlinna/.test(location.search), null, 60000), 'the page goes to Hämeenlinna');
+  ok(await p.waitForURL(/city=hameenlinna/, { waitUntil: 'commit', timeout: 60000 }).then(() => true, () => false), 'the page goes to Hämeenlinna');
   ok(await until(p, () => window.__game?.mode === 'drive', null, 200000), `and drives: ${await where(p)}`);
   await p.waitForTimeout(1500);
   ok(await p.evaluate(() => Math.hypot(__game.car.x, __game.car.z) < 400), `on the drift course: ${await where(p)}`);

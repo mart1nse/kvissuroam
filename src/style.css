@@ -31,7 +31,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* The loading screen (Martin, 18 Dec 2026, of six drafts and three rounds on the fourth: "racing bar lodaer seems epic",
    "use the tartu line. move it to the left and move linnaring text to the right. there is a nice gap in the shape of
    the track"): a still of the game behind (the Kose bend through the pines, its soft blur and tone baked into the
-   file: public/load-still.jpg, 100 KB, 0.9 megapixels), the Toomemägi lap as the bar (index.html `__lap`) and the
+   file: public/load-still.jpg, 120 KB, 0.9 megapixels; since 26 Dec 2026 a bend at Ahvenisto under the moon), the Toomemägi lap as the bar (index.html `__lap`) and the
    logo in the lap's gap. Light: one picture, no filter over it, and only transforms move. */
 #loading { background: #12062b; overflow: hidden; }
 #loading::before {

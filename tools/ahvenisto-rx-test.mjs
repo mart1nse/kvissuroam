@@ -197,8 +197,8 @@ if (does('drift')) {
   // whose edges glow (Martin, 26 Dec 2026: "when drift is ongoin, perhaps do not show the rallycross edge halos? show drift course ones instead")
   const e = await p.evaluate(async ({ M, N }) => {
     const g = __game, car = g.car, out = {};
-    // (a fade goes a tenth at most in a frame, and a frame takes this machine a second)
-    const rest = () => new Promise((ok) => { let n = 14; const f = () => (n-- ? requestAnimationFrame(f) : ok()); f(); });
+    // (a fade goes a tenth at most in a frame and takes a second: 14 frames where one takes that long, 1.5 s where nothing is drawn and they are quick)
+    const rest = () => new Promise((ok) => { let n = 14; const t0 = performance.now(), f = () => (n-- > 0 || performance.now() - t0 < 1500 ? requestAnimationFrame(f) : ok()); f(); });
     const glow = () => { const on = (n) => !!g.scene.getObjectByName(n)?.visible; return { rx: on('ahvenisto rallycross halo'), loop: on('ahvenisto drift halo'), all: on('ahvenisto drift halo on the circuit') }; };
     const clean = () => { g.race().cancel('', false, 'off', true); g.driftRuns().off(); }, L = T.ring(T.P, 0, N);
     // the course's middle, 2 m apart, from the first bend's end round the loop and over its finish; no lap on and no slide

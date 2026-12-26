@@ -152,6 +152,10 @@ line and again before the PR. The sections under it say why and how; this is wha
   - A material's own function (`onBeforeCompile`) keeps every list of the function it was written in for the rest of the visit: the big ones are
     set to null at the end (`px` in `src/world/rpl/tallgrass.js`). A picture that is only read comes by `fetch` and `createImageBitmap(blob)`:
     that engine keeps an Image element's unpacked picture.
+  - A picture file of which several pieces are wanted is unpacked once and the pieces are cut out of that (26 Dec 2026, the same phone again, after a jump of 1,100 m; `leafPicture` in
+    `src/world/leafpic.js`, for any picture of leaves with its own smaller copies under it). `createImageBitmap(file, x, y, w, h)` unpacks the whole file for each piece, and that engine
+    keeps every one of those as long as the piece is there: the towns' plants were 60 MB of such a page from its first drive away from a lap, for the 1.7 it draws. light-lint fails
+    another. A phone has a file without the largest copy (`-s.webp`): after a new bake of `greens`, `plants` or `creeper` run `python3 tools/bake/leaf-small.py`.
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.

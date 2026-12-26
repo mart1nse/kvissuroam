@@ -523,7 +523,8 @@ def smaller(rgb, al):
 def save(rgb, al, path, cw, ch, levels=7):
     """The picture and its smaller copies one under the other (each half the last). The game cuts a leaf out at half cover,
     and a plain smaller copy of thin blades never reaches it: a tuft lost its blades a few metres off and stood as a dark
-    bowl. So each copy's cover is stretched, cell by cell (cw x ch dots), until as much of the cell is leaf as in the first."""
+    bowl. So each copy's cover is stretched, cell by cell (cw x ch dots), until as much of the cell is leaf as in the first.
+    After it: python3 tools/bake/leaf-small.py, the phone's file of the same (all but ferns.webp)."""
     H, W = al.shape; rgb = bleed(rgb, al).astype(np.float32); al = al.astype(np.float32)
     want = {(y, x): (al[y * ch:(y + 1) * ch, x * cw:(x + 1) * cw] >= 0.5).mean() for y in range(H // ch) for x in range(W // cw)}
     out = np.zeros((2 * H, W, 4), np.float32); y0 = 0; c, a = rgb, al

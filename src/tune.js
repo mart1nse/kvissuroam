@@ -127,6 +127,7 @@ const ROWS = [
   ['fall', 'STREETS DARKER BELOW', 0, 3, 0.05],
   ['nrails', 'SKY IN THE RAILS', 0, 2, 0.05],
   ['leafy', 'LAMPLIGHT THROUGH LEAVES', 0, 2, 0.05],
+  ['clights', 'CAR LIGHTS', 0, 2, 0.05],
   ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05],
   ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05],
   ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05],

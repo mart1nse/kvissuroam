@@ -80,6 +80,7 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | the window bars' shadow in the light on the pavement | `src/world/alive.js` | `&alive=0` | `rooms` |
 | the moon's shadows sharp near and soft far, the tram wires' too, computers | `SOFT_FAR` in `src/main.js`, `wireShade` in `src/world/hel/rails.js` | `&softfar=0` | `soft` |
 | steam, iron lids, mist on the water | `air.js`, `helair.js`, `hmlair.js` | `&ambience=0` | `steam`, `river` |
+| the lamps of every car that is driven, and what they light | `src/cars/carlights.js`, laid on in `src/temporal.js` (`CARLIT`) | `&carlights=0` | `clights` |
 
 - The town's light is one `LightProbe`: nine colours a page, in the scene from the start (put in later it would give every lit surface another program). Half of the sky's
   even light goes for it, so nothing is lighter for it but goes with the curtains. No bright green lies on the ground: what lies flat takes the curtains' violet and blue,
@@ -101,6 +102,12 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
   Helsinki, 1,400 in Hämeenlinna, the streets nobody photographed by the city's own habit. `src/world/steamplaces.js` says where steam rises, for any city; a thing by hand
   is a row of `own` in `helair.js` or `hmlair.js`. The lids are the Thunder circuit's own, from Blender (`src/world/lids.js`).
 - Low mist comes ashore: `air.js` puts the page's low mist's thicker spot at the nearest bank of mist on the water, or in a hollow (`HOLLOWS`: Vantaa's kart track).
+- The cars' lamps (Martin, 26 Dec: "build also back and front lights to be working on all cars? nothing dramatic"): no light of three.js's, no picture, no second drawing. What
+  they light is worked out in the pass that lays the street lamps' light on, but by itself: a pixel's depth says where it stands before our car and the two others nearest the
+  camera (one on a phone and the middle rungs, on the bottom ones ours alone), and a low beam, a breath of red and the white of the reverse are a few figures of that place
+  (`beam`). It goes along with the cars, so it lies on the frame's own part, and what is kept is brought from the light it was kept in to the light of now (`turned`): laid on at
+  the end, as the street lamps' is, it trailed. A pixel asks only the cars whose light can reach its depth (`uBeamZ`). The lamps themselves are one piece of quads for all cars, by
+  each kind's line in `LAMPS`; their strengths are one list (`S`). How strong the whole is goes by the sky style's haze (`night`).
 - What hangs in the air (steam, mist) takes a little of the curtains' colour and breathes with them.
 - The steam there is a look of its own, Finland's alone (`src/world/steamrise.js`, handed to `src/world/steam.js` as `rise`; Riga keeps the file's own), in three kinds (Martin, 26 Dec: "a
   bit perhaps copy paste and repeating some elementss? ... a prgression ... more milky parts and longer flowing lines? ... 2-3 alternatives"): RISE (jets out of the lid's holes, milk, long

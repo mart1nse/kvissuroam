@@ -108,6 +108,9 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     `node tools/street-bumps-test.mjs [at=x,z] [list]` (half a minute, no dev server) walks them in the game's own code and fails over 720.
     And the quays' paving is drawn and driven on at its own height (`y` of `quays/`), not at the ground's with a rise on it: between two corners the ground falls into the sea, and the rise by itself stood up
     as a hump of 80 cm on Kanavakatu, at the canal bridge.
+16. How worn the streets are (26 Dec 2026): `python3 -I tools/bake/roadwear.py city=hel src=<downloads>` (a minute; `wear/`, `src/world/hel/wearlist.json`): wheel tracks, stopping zones, sealed cracks,
+    dug-up strips and edges without a kerb, after any change to the streets, their lines or their kerbs. Traffic counts: the city's own (kartta.hel.fi, CC BY 4.0) and the state roads' (Fintraffic /
+    Väylävirasto, CC BY 4.0); streets, lights and bus stops: OpenStreetMap (ODbL). CLAUDE.md, "Worn streets".
 
 After ANY new bake of squares (3): 5 to 9 and 11 to 15 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.

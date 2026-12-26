@@ -14,7 +14,7 @@ Written: public/data/<city>/wear/<sx>_<sz>.bin, a map square's file, in tiles of
     crack    along the street: u16 points, u8 kind (0 a sealed one, 1 a joint), u8 seed; i16 x, z
     across   one straight over the street: i16 x, z (its middle), u8 its way (half a turn over 256), u8 half its length (5 cm), u8 seed, u8 kind
     strip    where a pipe was laid: u8 half its width (cm), u8 tone, u16 points; i16 x, z
-    edge     of tarmac without a kerb, the road on its left: u16 points, u8 how broken, u8 seed; i16 x, z
+    edge     of tarmac without a kerb, the road on its right: u16 points, u8 how broken, u8 seed; i16 x, z
 Lanes lie where the painted lines have them (src/world/roads.js, markRoad), and nothing lies on a bridge or in a tunnel, on setts, on gravel, on a street laid anew
 (roadtex.js, YEARS: the same rule is written down here) or by a timed lap: the records were driven on the road as it was.
 """

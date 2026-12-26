@@ -281,6 +281,12 @@ within 1.2 km of the two laps) less the hand-made places' own ground (`handgroun
 `&cover=0` leaves it all out. After `basemap.py`, a new bake of the squares, or a change of `handground.json`, run it again. A yard the
 map has wrong is mended in the tool, never in the game.
 
+## No bump in a street's own ground
+
+The very last after any new bake of the squares (26 Dec 2026): `python3 tools/bake/street_bumps.py city=tln` (some 3 minutes; `tools/hel/README.md`, 15), then
+`node tools/street-bumps-test.mjs city=tallinn`: 3,174 places before, 287 after, some 40 of them at the map's edge. The trams go along with the ground (`tramlines.json`), so it runs after the trams' tools
+(below) too, and their cuts and the tunnel's mouths stay as `railground.py` made them. Nothing within 150 m of the Pirita-Kose lap and the velodrome or 60 m of Tapa's track is touched.
+
 ## The trams
 
 56 trams on the six lines T1 to T6 (26 Dec 2026, Martin: "add trams (tallinn specific) etc to tallinn aswell?"), each where the clock all players share says it

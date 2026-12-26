@@ -10,7 +10,7 @@
 //     opposite her: the race of Ann and Cid starts. Bob's challenge to Ann then: she is busy.
 //  (in 3, Ann's thumbs up after Bob's name on the outcome reaches Bob)
 // Needs the game served with its server: npm run build && npx wrangler dev --port 8787 --persist-to <empty dir>
-//   node tools/drag-challenge-test.mjs [url] [shots=dir]
+//   node --import ./tools/draw-nothing.mjs tools/drag-challenge-test.mjs [url]     (three pages: two minutes so; drawn without a graphics card it never ends)
 import { createRequire } from 'module';
 import assert from 'node:assert/strict';
 import { STRIP_O, STRIP_U } from '../src/race/dragrules.js';
@@ -27,7 +27,7 @@ async function open(name) {
   await page.goto(base);
   await page.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });
   await page.evaluate(() => __game.startDriving());
-  await page.waitForFunction(() => __game.mode === 'drive' && __game.mp().online, null, { timeout: 120000 });
+  await page.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden') && __game.mp().online, null, { timeout: 120000 });
   // (every toast kept, as one may come and go between two looks on this slow machine)
   await page.evaluate(() => { window.__toasts = []; const t = document.querySelector('#toast'); new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true }); });
   return page;

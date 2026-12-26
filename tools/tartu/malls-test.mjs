@@ -1,6 +1,7 @@
 // Tartu's shopping centres and halls one drives into (src/world/tartu/halls.js, tools/tartu/blender/<name>.py): a robot goes in and out by every
 // door, along the ways between them, at every wall it can reach at full throttle, and is dropped on the roofs.
 //   node tools/tartu/malls-test.mjs [name ...] [port=5198] [q=<extra query>] [touch] [only=drives|walls|roofs]
+//     [way=<a drive's words>]
 // (dev server; a page a house, two at once; the drives need no drawing. No name: all of them.)
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -31,6 +32,17 @@ const DRIVES = {
     'the park, straight through, the terrace, Küüni': [[65, 14], [65, 3], [65, -10], [65.2, -30], [65.3, -43], [65.4, -60], [65, -69], [67, -73.6], [71, -75.8], [79, -75.6], [90, -74.4], [101, -74], [110, -73]],
     'under the K, past the stalls, the car park, the park': [[39.5, -92], [39.5, -80], [39.5, -70], [39.5, -56], [37, -44], [24, -43], [21, -36], [21, -24], [30, -15.6], [38.6, -11], [39.1, -3], [39.1, 5], [39.1, 14]],
   },
+  kvartal: {
+    'Turu by Riia, the way, up the ramp, Aleksandri': [[110, -75], [99, -75], [85, -75], [71, -71], [66, -67], [58, -67], [40, -67], [26, -67], [14, -63], [12, -50], [12, -25], [11, -12], [5, -10], [0, -10], [-9, -10]],
+    'the corner of Riia, down the other ramp, the loading gate': [[4.4, -93], [4.4, -82], [5.4, -74], [11, -62], [12, -46], [16, -37], [27, -36], [40, -36], [61, -36], [66.6, -30], [66, -17], [57.5, -13.5], [53.4, -8], [53.2, 0], [53.2, 8]],
+    'Turu by Soola, the way, Riia under the canopy': [[110, -13.5], [99, -13.5], [80, -13.5], [69, -16], [67, -30], [67, -60], [67, -87], [67, -98]],
+  },
+  lounakeskus: {
+    'the eastern portal, the front street, the western portal': [[-26.3, 9], [-26.3, -3], [-25, -13], [-14, -17], [20, -17], [70, -17], [88, -17], [97, -17.6], [99.4, -8], [99.4, 0], [99.4, 9]],
+    'the western portal, round the ice, the back street, the yard': [[99.4, 9], [99.4, -3], [99.4, -20], [101, -29], [106, -30], [114, -33], [119, -41], [128, -41], [150, -34], [169, -36], [172, -44], [160, -49], [140, -46], [125, -42], [117, -45], [112, -53], [106, -53], [99.5, -58], [99.5, -72], [97, -84], [90, -88], [86, -95], [86, -120], [86, -137.9], [86, -150]],
+    'Coop, the tills, the diagonal, the back street, under the deck': [[-82, -53.5], [-72, -53.5], [-60, -53.5], [-30, -53.5], [-20, -54.5], [-14, -66], [-11, -80], [-6, -88], [-4, -95], [-4, -120], [-4, -137.9], [-4, -150]],
+    'up the ramp, round the parking deck': [[-70, -151.8], [-60, -151.8], [-40, -151.8], [-26, -151.4], [-14, -149.5], [40, -149.5], [60, -152], [62, -162], [50, -167], [0, -167], [-30, -167, 46.2]],
+  },
 };
 // (doors with less than the usual run before them: how many metres there are)
 const SHORT = { kaubamaja: { 'the terrace': 4 } };
@@ -40,6 +52,8 @@ const ROOFS = {
   aura: [[27.7, -18, 10], [84, -44, 8.4], [14, -42, 6.7], [68.6, -42, 5.1]],
   ahhaa: [[-12, 38, 8.8], [27, 54, 8.8], [58, 30, 8.8], [56, 55.6, 4.95]],
   kaubamaja: [[50, -38, 21.8], [30, -8, 21.8], [68.3, -19.9, 28.3], [63.5, -62.3, 27.7]],
+  kvartal: [[88, -40, 28.8], [10, -40, 21.4], [63, -45, 21.65], [21, -55, 14.4], [55, -15, 28.8], [80, -96, 9.3]],
+  lounakeskus: [[60, -6, 47.2], [60, -17, 50.1], [60, -50, 47.8], [-55, -60, 47.9], [150, -41, 55.42], [-55, -130, 69.5], [20, -160, 46.2], [60, -100, 57.5], [-45, -151.8, 44.99], [-15, -60, 52.7]],
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let wrong = 0;
@@ -53,11 +67,15 @@ async function test(name) {
   await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 120000 });
   await p.evaluate(async ([x, z, r]) => { __game.renderer.render = () => {}; __game.place({ x: x + r + 12, z, yaw: 0 }); await __game.world.loadAround(x, z, r + 120); }, [...PLAN.c, PLAN.r]);
   await p.waitForTimeout(1500);
-  const R = await p.evaluate(({ PLAN, DRIVES, ROOFS, SHORT, only }) => {
+  const R = await p.evaluate(({ PLAN, DRIVES, ROOFS, SHORT, only, way }) => {
     const g = __game, c = g.car, { o: O, yaw } = PLAN, C = Math.cos(yaw), S = Math.sin(yaw), X = (u, v) => O[0] + u * C + v * S, Z = (u, v) => O[1] - u * S + v * C;
     const uv = () => { const x = c.x - O[0], z = c.z - O[1]; return [x * C - z * S, x * S + z * C]; }, r1 = (q) => q.map((t) => +t.toFixed(1));
     const turn = (tx, tz) => { const a = Math.atan2(tx - c.x, -(tz - c.z)) - c.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
-    const start = (a, to) => { g.place({ x: X(...a), z: Z(...a), yaw: Math.atan2(X(...to) - X(...a), -(Z(...to) - Z(...a))) }); g.sim(0.5, {}); };
+    const start = (a, to) => {
+      g.place({ x: X(...a), z: Z(...a), yaw: Math.atan2(X(...to) - X(...a), -(Z(...to) - Z(...a))) });
+      if (a[2]) { c.airborne = true; c.airTime = 0.1; c.hy = c.y = a[2] + 0.4; }      // (a way that begins up on a deck)
+      g.sim(a[2] ? 1 : 0.5, {});
+    };
     const drive = (W, most = 8) => {
       start(W[0], W[1]);
       let k = 1, t = 0, low = 99, up = -99, tilt = 0;
@@ -73,11 +91,11 @@ async function test(name) {
     const out = { drives: {}, walls: [], roofs: [], tried: 0 };
     const inside = (p, u, v) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > v) !== (b[1] > v) && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) q = !q; } return q; };
     if (!only || only === 'drives') {
-      for (const d of PLAN.doors) {
+      for (const d of way ? [] : PLAN.doors) {
         const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [at(SHORT[d.name] || d.far + 6), at(1), at(-4)];
         out.drives[`the door '${d.name || r1(m)}'`] = [drive(W), drive([...W].reverse())];
       }
-      for (const [n, W] of Object.entries(DRIVES)) out.drives[n] = [drive(W), drive([...W].reverse())];
+      for (const [n, W] of Object.entries(DRIVES)) if (n.includes(way)) out.drives[n] = [drive(W), drive([...W].reverse())];
     }
     // every wall a car can stand before: from 5 m off (or 3), square on, at full throttle for as long as it takes to reach it twice over
     if (!only || only === 'walls') for (const [u0, v0, u1, v1, top, foot] of PLAN.walls) {
@@ -100,7 +118,7 @@ async function test(name) {
       out.roofs.push([u, v, y, +c.y.toFixed(2)]);
     }
     return out;
-  }, { PLAN, DRIVES: DRIVES[name] || {}, ROOFS: ROOFS[name] || [], SHORT: SHORT[name] || {}, only });
+  }, { PLAN, DRIVES: DRIVES[name] || {}, ROOFS: ROOFS[name] || [], SHORT: SHORT[name] || {}, only, way: opt('way', '') });
   for (const [n, L] of Object.entries(R.drives)) L.forEach((r, i) => say(r.got === r.of, 'STUCK', i ? 'back:' : '     ', n, r.got === r.of ? `${r.t} s, floor ${r.y.join(' to ')}` : `${r.got} of ${r.of}, at ${r.at}, ${r.y}`));
   for (const w of R.walls) say(false, 'THROUGH', 'the wall', w.wall.join(','), 'from', w.from.join(','), 'stood at', w.at.join(','), `${-w.past} m past it, ${w.y} high`);
   if (R.tried) say(!R.walls.length, 'WALLS', R.tried, 'walls at full throttle,', R.walls.length, 'driven through');

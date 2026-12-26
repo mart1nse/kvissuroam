@@ -10,17 +10,18 @@
 //    every second or two wherever one looked, and Martin saw windows that flicker: 26 Dec 2026.)
 //  - no drawing, no program and nothing a frame but the clock.
 import * as THREE from 'three';
-import { HEL, HML } from '../city.js';
+import { EE_MORE, HEL, HML } from '../city.js';
 import { jobs } from '../jobs.js';
 import { canvasPage } from './packfront.js';
 
-export const ROOMS = (HML || HEL) && !/[?&]rooms=0\b/.test(typeof location === 'undefined' ? '' : location.search);
+// (and Estonia's cities, calmer: fewer windows lit, their walls worn only a little: Martin, 26 Dec 2026, "lightly yes, and not too dirty")
+export const ROOMS = (HML || HEL || EE_MORE) && !/[?&]rooms=0\b/.test(typeof location === 'undefined' ? '' : location.search);
 
 const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 none.needsUpdate = true;
 // (uRooms: the share of the windows that are lit, the clock in seconds, 1 where the picture is the small one, how worn the walls are: 0.7 since
 // Martin's "reduce the dirtyness effect by a bit", 1 as first made; uFall: how much darker a street is towards its bottom)
-export const ROOM = { tRooms: { value: none }, uRooms: { value: new THREE.Vector4(0.36, 0, 0, 0.7) }, uFall: { value: 1 } };
+export const ROOM = { tRooms: { value: none }, uRooms: { value: EE_MORE ? new THREE.Vector4(0.3, 0, 0, 0.35) : new THREE.Vector4(0.36, 0, 0, 0.7) }, uFall: { value: EE_MORE ? 0.5 : 1 } };
 
 // the picture, once a page: a phone's half as fine
 let asked = false;
@@ -66,6 +67,8 @@ export function hash(a, b) { let x = (Math.imul(a, 374761393) + Math.imul(b, 668
 
 // ------------------------------------------------------------------ what is behind a pane
 // (figures as in tools/hel/blender/rooms.py: a home is 3 by 3 m and 3.8 deep, seen from 3.2 m; a shop 6 by 3 and 5, from 4)
+// (a dark room: black under the northern lights; before Estonia's bright evening a pane still has some of the sky's violet in it, or a street's fronts look full of holes)
+const DARK = EE_MORE ? 'vec3(0.062, 0.05, 0.115)' : 'vec3(0.022, 0.026, 0.034)';
 export const ROOM_GLSL = /* glsl */ `${LIT_GLSL}
   uniform sampler2D tRooms;
   int kWin = 0, kHouse = 0, kKind = 0; float kLit = 0.0;      // (set by whoever asks for a window: which it is, whose, what kind of room)
@@ -81,7 +84,7 @@ export const ROOM_GLSL = /* glsl */ `${LIT_GLSL}
     int h0 = rH(kWin, kHouse * 3 + 1), h1 = rH(kWin + 411, kHouse + 9), h2 = rH(kWin + 97, kHouse + 31);
     float r0 = float(h0) / 1024.0, r1 = float(h1) / 1024.0, tone = float(rH(kHouse, 5)) / 1024.0;
     bool shop = kKind == 3, far = px > 0.05;
-    face = vec3(0.022, 0.026, 0.034);
+    face = ${DARK};
     vec3 glow = vec3(0.0), warm = mix(vec3(1.0, 0.56, 0.23), vec3(1.0, 0.72, 0.42), r1);
     if (kLit > 0.004) {
       vec2 m = shop ? vec2(3.0, 1.5) : vec2(1.5);

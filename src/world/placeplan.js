@@ -10,11 +10,18 @@
 //   posts [x, z, r, top]    free [x, z, degrees, hx, hz] the map's own walls taken from there    drop [base, x0, z0, x1, z1] its roofs
 //   clear [x, z, x, z ...]  no tree or bush of the map's in there
 //   trees [x, z, height, crown, 16 + kind]  a tree set there, after the clearings (src/trees/kinds.js)
+//   ground [kind, x, z, x, z ...]  what the map's own ground is in there, painted and felt (GROUND)
 //   bare [x0, z0, x1, z1, y]  the map's own wall along there is not drawn up to y (src/world/tartu/bare.js): a front of the recipe stands in its place
 import { addBare } from './tartu/bare.js';
+import { SURFACE, surfaceArea } from './data.js';
 import { takeWalls } from './tln/remasterkit.js';
 
 const CREST = 1.4;
+// (as src/world/hel/thunderground.js: the road picture's cover, its tone where it has one, what a wheel feels)
+const GROUND = {
+  gravel: ['#00f', null, SURFACE.GRAVEL], grass: ['#001400', null, SURFACE.GRASS], tarmac: ['#ff4c00', 'rgb(140,132,44)', SURFACE.PAVED],
+  setts: ['#ff4c00', 'rgb(183,132,255)', SURFACE.PAVED], pavers: ['#ff4c00', 'rgb(60,132,255)', SURFACE.PAVED],
+};
 
 function box(P) {
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -67,6 +74,12 @@ export function planWorld(AREAS, PLAN, world) {
     for (const [x, z, r, top] of p.posts || []) posts.push([x, z, 1, 0, r, top, r]);
     for (const [x, z, deg, hx, hz] of p.free || []) free.push({ x, z, yaw: (-deg * Math.PI) / 180, hx, hz });
     for (const [base, x0, z0, x1, z1] of p.drop || []) drop.push({ base, x0, z0, x1, z1 });
+    for (const [kind, ...q] of p.ground || []) {
+      const [cover, tone, feel] = GROUND[kind], outer = Array.from({ length: q.length / 2 }, (_, i) => [q[2 * i], q[2 * i + 1]]);
+      (world.vectors.overPaint ||= []).push({ outer, cover });
+      if (tone) (world.vectors.toneOver ||= []).push({ outer, tone });
+      surfaceArea(outer, feel);
+    }
     if (p.trees) world.addTrees(p.trees);
     for (const c of p.clear || []) { const P = Float64Array.from(c); world.addClearing({ ...box(P), test: (x, z) => inside(P, x, z), bushes: true }); }
   }

@@ -2391,6 +2391,16 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
+## Five sights of Tartu, live (26 Dec 2026)
+Martin: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, Raekoja plats, St John's church, the Snail
+Tower and the railway station with its platforms, each a recipe in `tools/tartu/blender/` over Helsinki's kit (`hel.py`) and a star on the big map (`SIGHTS` in `src/world/spots.js`).
+`tools/tartu/README.md` has the rest.
+- A wrong wall, height or door is mended in the recipe, never in the game: what a car meets of it is `src/world/tartu/plan.json`, which houses of the map it stands in for `remaster.json`.
+- A one-sided wall (`S.wall`) holds whoever comes from one side of its line alone; beside a floor less than a metre up (a platform) its `top` is 0.2 m over that floor, and drive at it from below: with
+  the points the wrong way round a car climbs up onto the platform and nothing else shows it.
+- After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
+- Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
+
 ## The local heroes in Blender, live (26 Dec 2026)
 Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
 discs. do it all in blender". `tools/heroes/README.md` (people, their things), `tools/cars/f31/README.md` (the car). `?heroes=0` the plain figures.
@@ -2398,6 +2408,8 @@ discs. do it all in blender". `tools/heroes/README.md` (people, their things), `
   what they do by the clock and how a car keeps off them stays in the place's own file, whose plain figure also gives the pose. A new person is a recipe there, not shapes in code.
 - After a change to a file in `public/data/heroes` raise `MADE` in `figure.js`. A person's shadow and far form are thinner lists over the same points: no second model.
 - Nobody on foot is ever touched by a car: `node tools/boys-clear-test.mjs <port>`; then `freeze-profile` routes `janese`, `sireli`, `aksi`, `karkna`, plain and `touch`.
+- The twelve houses round the runners in Äksi are recipes too (`tools/heroes/blender/aksi/`, measured on the slanted air photos; the README's last part): a wrong wall is mended there, a plant or a solid in
+  `src/world/aksigardens.js`. No unit of a landmark's file reaches over 16 m from its own `at`: what does is pushed in to that without a word in the game (the bake says `!!`).
 - A car made whole in Blender is two files and a reader (`src/cars/models/legends/baked.js`), named in `legends.js`: it comes only to a page that shows one. `BUILDERS` in
   `src/cars/models/index.js` is for the cars the kit draws.
 
@@ -2683,8 +2695,11 @@ code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places a
   What the page needs is `COURSE` in `src/race/dragcourse.js` (names, marks, the replay's cameras, `choose: true` the three buttons). A third strip is a line in each, a file for its own things (`src/race/malmistrip.js`:
   lamps, halos, boards) and its exports in `src/cities/<city>.js`.
 - Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
+  While somebody waits there the panel has that race and a practice run alone, no choosing of others (Martin, the same evening); a button that moves there takes no click for its first 0.4 s (`showThree`). `node --import ./tools/draw-nothing.mjs tools/drag-choose-test.mjs`, a minute.
 - The runway, gates, boards and what stands beside them are `tools/hel/blender/cars_malmi.py`; nothing of it within 8.6 m of the strip's middle. The drift course begins 57 m behind the line, so R goes back to the line only from the strip itself.
 - Checks: `node tools/drag-malmi-test.mjs` (the rules and the server, seconds), `node tools/drag-launch-test.mjs none limits eighth`, and for both strips `drag-desk-test`, `drag-scenarios-test`, `drag-series-test`, `draglive-test`.
+- Its tests with real pages (`drag-challenge-test`, `drag-replay-test`, `drag-pick-test` and the rest) want `node --import ./tools/draw-nothing.mjs tools/<test>.mjs` on a machine without a graphics card, any test
+  of rules between several players does: with the picture drawn three pages stand still for minutes and the test never ends (26 Dec 2026); without it each takes one to four.
 
 ## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
 Martin, of ten and ten ideas for the northern lights there: "8 definitely, not too dramatic with the gold and red" (warm windows and lanterns), life behind the windows, old shop signs and neon,
@@ -2778,6 +2793,20 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 - Trees bow in that wind near and far alike (`BOW` in `src/trees/skin.js`); their kept shadow stands. The oldest park trees are kinds 17 to 19 (`tools/trees/oldwood.py`, `OLD_TREES`; `&oldtrees=0`), told by a tree's height and width in the scan, never by a list.
   Their bark is one picture for all of them, modelled in Blender (`oldbark.py`), its furrows followed by the eye; the 28 greatest (kinds 22, 23) are picked out of the map by `greats.py`: run it after a new bake of either city.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
+
+## Finland's and Riga's effects in Estonia, behind `?fin=1` (26 Dec 2026)
+Martin, picking 24 of the 40 rows of a table of effects by city: "add the estinia additions currently under fin=1. we can then make a combo launch for new EE features + full finland launch at some point. once
+added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js` is the one switch (`&eemore=0` the live page beside it); a page without it asks for none of the code or files. For whoever adds the next:
+- All of it is one file of the build, `src/cities/estonia.js`, put into `parts[CITY]` beside the city's own; what is Estonia's alone is in `src/world/ee/`. Nothing there is a second copy: Finland's or Riga's own
+  code is asked with other places and values. Their skies stay, their streets stay dry, and every value is calmer than in the dark cities, whose light it was made for (lamps 0.35, shade 0.6, worn walls 0.35).
+- What lies where comes from tools, never from a list written in the game: steam and lids `tools/riga/covers.py` (none by a lap: `tools/north/covers-clear.py`), signs, lines of lights and gateways
+  `CITY=tartu tools/tartu/lanes.py`. Landmarks lit from below are lines in `src/world/ee/floods.js`, their heights measured on what stands there. Run the tools again after a bake of a city's houses.
+- Loose rubber and stones on the laps (`src/world/ee/lapbits.js`; `&lapbits=0`) go into the leaves' one engine and are laid by the worn line's own picture (`LINES` in `src/race/lapline.js`), so another lap with a
+  worn line needs its label there and nothing else. No lap knows of any of it: `toome-parity.mjs` with `on=city=<city>&fin=1` holds that.
+- Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and no rays of them stand in
+  the air anywhere in Estonia: in this light they were pale sheets over the track. The last lines of `src/cities/estonia.js`.
+- Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
+  computer's, but a page with `?fin=1` has that on phones too for now, which no launched Estonian page would.
 
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`

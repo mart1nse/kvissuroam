@@ -11,17 +11,20 @@
 //    fronts and chimneys, the dark timber goods shed beyond the platforms;
 //  - a few cars waiting at the taxi stand before the station.
 // No street name is painted on the road.
+// The station itself, its platforms and the water tower are Blender's with the city's new look (tools/tartu/blender/vaksal.py, src/world/tartu/places.js): what is
+// here of them is what ?blender=0 and weak computers show (FINE leaves it out).
 import * as THREE from 'three';
 import { setHouseColours, addHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { still } from '../still.js';
 import { jobs } from '../jobs.js';
+import { TOOME_PREVIEW } from '../city.js';
 
 const S26 = ['2_6', 480, 3040], S16 = ['1_6', -160, 3040], S27 = ['2_7', 480, 3680];
 // s along the tracks (north-east to south-west is -s), v across them: + towards the platforms, - towards the plaza
 const F = frame([530, 3600], [0.6716, 0.7409]);
-const CENTRE = [520, 3590];
+const CENTRE = [520, 3590], FINE = TOOME_PREVIEW;
 const P2 = (s, v) => F.at(s, v);
 // the porch on the plaza side (s, v), the canopy along the platform side, the island platform's shelter
 const PORCH = { s0: -9.8, s1: 0.2, v0: -21.2, v1: -16.0, roof: 35.4, eaves: 33.0 };
@@ -31,7 +34,7 @@ const TOWER = { x: 660.15, z: 3700.3, top: 57.37, peak: 58.37 };
 
 // [name, sector, base, at, reach, wall, roof]
 const HOUSES = [
-  ['station', S26, 2692, [533.8, 3590.0], 44, 0xc4b68a, 0xb7bdc2],
+  ...FINE ? [] : [['station', S26, 2692, [533.8, 3590.0], 44, 0xc4b68a, 0xb7bdc2]],
   ['house', S26, 2852, [505.9, 3534.2], 22, 0xd9cda7, 0xa2aab1],
   ['hotel', S26, 2845, [586.0, 3622.5], 18, 0xd4c59c, 0x9aa3ab],
 ];
@@ -92,8 +95,8 @@ const PAINT = {
 
 // the chimneys: [x, z, the roof's height there]
 const CHIMNEYS = [
-  [516, 3571, 38.91], [512, 3575, 39.0], [520, 3575, 38.31], [526, 3590, 39.34], [533, 3594, 40.61], [530, 3597, 40.5],
-  [540, 3598, 37.46], [548, 3605, 38.58], [552, 3609, 38.7], [546, 3610, 39.34],
+  ...FINE ? [] : [[516, 3571, 38.91], [512, 3575, 39.0], [520, 3575, 38.31], [526, 3590, 39.34], [533, 3594, 40.61], [530, 3597, 40.5],
+    [540, 3598, 37.46], [548, 3605, 38.58], [552, 3609, 38.7], [546, 3610, 39.34]],
   [500, 3530, 38.64], [510, 3540, 38.99], [585, 3620, 38.44], [590, 3628, 38.68],
 ];
 
@@ -103,11 +106,13 @@ export function createVaksali(scene, world, { shadows = true } = {}) {
   const h = (x, z) => world.heightAt(x, z);
   let built = false;
   // the island shelter and the water tower stand in the way; the porch and its steps too
-  { const [x, z] = P2((ISLAND.s0 + ISLAND.s1) / 2, (ISLAND.sv0 + ISLAND.sv1) / 2);
+  if (!FINE) {
+    const [x, z] = P2((ISLAND.s0 + ISLAND.s1) / 2, (ISLAND.sv0 + ISLAND.sv1) / 2);
     world.addSolids([{ x, z, yaw: F.YAW, hx: (ISLAND.s1 - ISLAND.s0) / 2, hz: (ISLAND.sv1 - ISLAND.sv0) / 2 }]);
     const [px, pz] = P2((PORCH.s0 + PORCH.s1) / 2, (PORCH.v0 - 2.6 + PORCH.v1) / 2);
     world.addSolids([{ x: px, z: pz, yaw: F.YAW, hx: (PORCH.s1 - PORCH.s0) / 2 + 0.3, hz: (PORCH.v1 - PORCH.v0 + 2.6) / 2 }]);
-    world.addSolids([{ x: TOWER.x, z: TOWER.z, yaw: 0, hx: 4.6, hz: 4.6 }]); }
+    world.addSolids([{ x: TOWER.x, z: TOWER.z, yaw: 0, hx: 4.6, hz: 4.6 }]);
+  }
 
   function* build() {
     const houses = HOUSES.map(([name, S, base, at0, r]) => ({ name, sec: S[0], base, at: at0, r, spec: { wall: [200, 200, 200], floors: [], attic: null, eaves: false }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
@@ -119,6 +124,7 @@ export function createVaksali(scene, world, { shadows = true } = {}) {
 
     // ---- the chimneys: red brick with a grey cap
     for (const [x, z, y] of CHIMNEYS) { p.box(0.75, 2.0, 0.6, 0x9a4a36, x, y + 0.4, z, F.YAW); p.box(0.95, 0.14, 0.8, 0x7d7f82, x, y + 1.45, z, F.YAW); }
+    if (FINE) { yield* A.finishSteps(); return; }
     yield;
 
     // ---- the porch: a stone floor up the steps, white posts, the hipped roof over a white fascia

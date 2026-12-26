@@ -38,7 +38,7 @@ SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 CLOTH = (0x2f3140, 0xe8e2d8, 0xb8788a, 0x6d86a6, 0xc9a25e, 0x7d9a7e, 0x8d6f95, 0x454a5c, 0xd9c4ae, 0xa3543f, 0xf3f0ea, 0x5b6472)
 BOLD, HEAVY, SEMI = ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % n for n in ('Bold', 'Black', 'SemiBold'))
 rnd = random.Random(26)
-K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], hide=None)
+K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], ice=[], under=[], hide=None, fat=1.0)      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
 def kit(kind, zone=None): n = f'{kind}_{zone or H.zone}'; return K.setdefault(n, Kit(0.0, 61 + len(K)))
 def lerp(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
 def flat(y): return (lambda u, v: y) if not callable(y) else y          # (a height, or a plane f(u, v))
@@ -456,7 +456,7 @@ def cafe(k, u, v, col, n=3, solid=True, f=None):
 # ---------------------------------------------------------------- shops
 def goods(k, line, s0, s1, o, y, h, w, cols, front=True):
     """A row of things on a shelf: their fronts and a little of their tops."""
-    s = s0; w *= 1.75                                                      # (seen through a shop's glass, from a car: a hand's breadth is a pixel)
+    s = s0; w *= 1.75 * H.fat                                                    # (seen through a shop's glass, from a car: a hand's breadth is a pixel)
     while s < s1 - w * 0.5:
         e = min(s1, s + w * (0.8 + 0.5 * rnd.random())); t = y + h * (0.6 + 0.4 * rnd.random()); c = dim(rnd.choice(cols), 0.86 + 0.24 * rnd.random())
         if rnd.random() < 0.94: line.sheet(k, 'lit render', s + 0.01, e - 0.01, y, t, c, o); k.face('lit render', [line.P(s + 0.01, o, t), line.P(e - 0.01, o, t), line.P(e - 0.01, o - 0.18, t), line.P(s + 0.01, o - 0.18, t)], c, (0, 0, 1)) if t < H.floor + 0.95 else None
@@ -480,7 +480,7 @@ def rack(k, u, v, way, w, cols=None, high=1.55):
     """A rail of clothes."""
     cols = cols or rnd.sample(CLOTH, 4); f = H.floor; l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (-way[1], way[0]))
     for s in (0.02, w - 0.05): l.block(k, 'lit render', s, s + 0.05, -0.25, 0.25, f, f + 0.04, STEEL, 'bio'); l.block(k, 'lit render', s, s + 0.04, -0.02, 0.02, f + 0.04, f + high + 0.05, STEEL, 'tbaz')
-    l.block(k, 'lit render', 0, w, -0.02, 0.02, f + high + 0.01, f + high + 0.05, STEEL, 'baz'); n = max(3, round((w - 0.2) / 0.27)); c = rnd.choice(cols)
+    l.block(k, 'lit render', 0, w, -0.02, 0.02, f + high + 0.01, f + high + 0.05, STEEL, 'baz'); n = max(3, round((w - 0.2) / 0.27 / H.fat)); c = rnd.choice(cols)
     for i in range(n):
         a, b = 0.1 + (w - 0.2) * i / n, 0.1 + (w - 0.2) * (i + 0.9) / n; y0 = f + 0.55 + 0.35 * rnd.random(); y1 = f + high - 0.1
         if rnd.random() < 0.4: c = rnd.choice(cols)
@@ -493,8 +493,8 @@ def counter(k, line, s0, s1, col=OAK, top=WHITE, o0=-0.35, o1=0.35, h=1.0, part=
 def stack(k, u, v, way, w, d, kind):
     """A low table with goods in piles."""
     table(k, u, v, way, w, d, 0xe4d9c8); l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (-way[1], way[0])); h, q, cols = SHELVES.get(kind, SHELVES['home']); f = H.floor + 0.74
-    for a in np.arange(0.1, w - 0.4, 0.52):
-        for o in (-d / 4, d / 4): z = 0.06 + 0.2 * rnd.random(); l.block(k, 'lit render', a, a + 0.42, o - 0.14, o + 0.14, f, f + z, rnd.choice(cols), 'bi' if o > 0 else 'bo')
+    for a in np.arange(0.1, w - 0.4 * H.fat, 0.52 * H.fat):
+        for o in (-d / 4, d / 4): z = 0.06 + 0.2 * rnd.random(); l.block(k, 'lit render', a, a + 0.42 * H.fat, o - 0.14, o + 0.14, f, f + z, rnd.choice(cols), 'bi' if o > 0 else 'bo')
 def tag(k, line, s, y, w, h, col, o=0.03): line.sheet(k, 'lit render', s, s + w, y, y + h, col, o)
 
 
@@ -503,8 +503,8 @@ class Shop:
     looks: what each side is: 'shop' (glass, an entrance between its gates, its name over it), 'plain' a wall to the way, 'wall' a wall
     only seen from inside, '' none (an outer front of glass)."""
 
-    def __init__(self, pts, kind, name, col, ink=0xfff6e6, looks=('shop', 'wall', 'wall', 'wall'), size=0.42, font=BOLD, floor=None, wall=WHITE, gate=None, lamp=1.0):
-        self.p, self.kind, self.name, self.col, self.ink, self.looks, self.size, self.font, self.floor, self.wall, self.gate, self.lamp = pts, kind, name, col, ink, looks, size, font, floor, wall, gate, lamp
+    def __init__(self, pts, kind, name, col, ink=0xfff6e6, looks=('shop', 'wall', 'wall', 'wall'), size=0.42, font=BOLD, floor=None, wall=WHITE, gate=None, lamp=1.0, air=1.0):
+        self.p, self.kind, self.name, self.col, self.ink, self.looks, self.size, self.font, self.floor, self.wall, self.gate, self.lamp, self.air = pts, kind, name, col, ink, looks, size, font, floor, wall, gate, lamp, air      # (air: how far apart its things stand, 1 as usual)
         self.y, self.c, self.zone, self.poly = H.floor, H.ceil, H.zone, Polygon(pts); H.shops.append(self)
 
 
@@ -517,16 +517,17 @@ def arcade(near, far, shops, ends=('wall', 'wall'), back='wall', **o):
         Shop([lerp(*near, a), lerp(*near, b), lerp(*far, b), lerp(*far, a)], kind, name, col, **q)
 
 
-def shopfront(k, l, s):
+def shopfront(k, l, s, turn=(False, False)):
     """The way's side of a shop: glass in thin dark frames, its entrance with the two gates, the band with its name."""
-    L, f, c, T = l.L, s.y, s.c, 0.12; sign = min(c - 0.02, f + 3.55); g = f + 2.75
+    L, f, c, T = l.L, s.y, s.c, 0.12; b0, b1 = (0.05 * bool(q) for q in turn)      # (turn: the next side is a front too, their bands meet at the corner)
+    sign = min(c - 0.02, f + 3.55); g = f + 2.75
     e = s.gate if s.gate is not None else (L / 2 if L < 9 else L * (0.35 + 0.3 * rnd.random())); w = 1.5 if L > 5 else 1.0; e = min(L - w - 0.5, max(w + 0.5, e)) if L > 4 else L / 2
     for a, b in ((0.0, e - w), (e + w, L)):
         if b - a < 0.3: continue
         l.sheet(kit('near'), 'clear', a, b, f + 0.12, g, 0x5a6f74, -T / 2); l.block(k, 'lit render', a, b, -T, 0, f, f + 0.12, STEEL, 'azb'); n = max(1, round((b - a) / 1.9))
         for i in range(n + 1): x = a + (b - a) * i / n; l.block(k, 'lit render', x - 0.025, x + 0.025, -T, 0, f + 0.12, g, STEEL, 'tb')
     for x in (e - 0.62, e + 0.56): l.block(k, 'lit render', x, x + 0.06, -0.75, -0.2, f, f + 1.5, 0xe8e8ea, 'b')
-    l.block(k, 'lit paint', 0, L, -T, 0.05, g, sign, s.col, 'iazt' if sign < c - 0.1 else 'iaz', False)
+    l.block(k, 'lit paint', -b0, L + b1, -T, 0.05, g, sign, s.col, 'iazt' if sign < c - 0.1 else 'iaz', False)
     if s.name:
         h = s.size; w = width(s.name, h, s.font)
         if w > L - 0.8: h *= (L - 0.8) / w
@@ -544,8 +545,8 @@ def furnish(k, s):
     if kind in ('clothes', 'sport'):
         for l, ok in ((left, shut[3]), (right_, shut[1])):
             if ok and D > 3: shelf(k, l, 1.6, D - 1.0, 'clothes', 0.4, 2, H.floor + 1.5, 0.45, ends=False); [rack(k, *l.p(q, 0.3), l.d, 1.9) for q in np.arange(2.7, D - 1.4, 2.1)]
-        for c in np.arange(2.2, D - 1.6, 2.7):
-            for a in np.arange(2.4, W - 1.8, 3.0): rack(k, *f(a + 0.3 * rnd.random(), c), way if rnd.random() < 0.6 else deep, 1.6 + 0.4 * rnd.random()) if rnd.random() < 0.78 else stack(k, *f(a, c), way, 1.5, 0.8, 'clothes')
+        for c in np.arange(2.2, D - 1.6, 2.7 * s.air):
+            for a in np.arange(2.4, W - 1.8, 3.0 * s.air): rack(k, *f(a + 0.3 * rnd.random(), c), way if rnd.random() < 0.6 else deep, 1.6 + 0.4 * rnd.random()) if rnd.random() < 0.78 else stack(k, *f(a, c), way, 1.5, 0.8, 'clothes')
         if shut[2] and W > 4: counter(k, back, W * 0.5 - 1.2, W * 0.5 + 1.2, WHITE, OAK, 1.4, 2.0); shelf(k, back, 0.5, W * 0.5 - 1.8, 'shoes' if kind == 'sport' else 'clothes', 0.4, 4); shelf(k, back, W * 0.5 + 1.8, W - 0.5, 'shoes' if kind == 'sport' else 'clothes', 0.4, 4); back.sheet(k, 'lamp', W * 0.5 - 1.4, W * 0.5 + 1.4, H.floor + 1.5, H.floor + 2.9, lambda u, v, y: mixed(0xf3d9c8, 0xc9cfe8, (y - H.floor - 1.5) / 1.4), 0.05, True)
     elif kind in ('food', 'grocery'):
         if D > 9:
@@ -565,8 +566,8 @@ def furnish(k, s):
             counter(k, back, 0.8, W - 0.8, OAK, 0x3c3e44, 1.3, 1.95, 1.08)
             for i, a in enumerate(np.arange(1.0, W - 2.0, 1.9)): back.sheet(k, 'lamp', a, a + 1.7, H.floor + 2.1, H.floor + 2.95, mixed(s.col, 0xfff0d8, 0.72), 0.06, True)
             goods(k, back, 1.0, W - 1.0, 1.9, H.floor + 1.14, 0.3, 0.45, SHELVES['food'][2])
-        for c in np.arange(1.6, D - 3.0, 2.3):
-            for a in np.arange(1.5, W - 1.0, 2.3): cafe(k, *f(a + 0.3 * rnd.random(), c), SEATS[int(abs(a * 3 + c)) % 6], 3, False)
+        for c in np.arange(1.6, D - 3.0, 2.3 * s.air):
+            for a in np.arange(1.5, W - 1.0, 2.3 * s.air): cafe(k, *f(a + 0.3 * rnd.random(), c), SEATS[int(abs(a * 3 + c)) % 6], 3, False)
     elif kind == 'phones':
         for c in np.arange(2.2, D - 1.6, 2.4):
             for a in np.arange(1.8, W - 1.2, 2.6): q = f(a, c); table(k, *q, way, 1.8, 0.8, 0xefe6d8, 0.95); goods(k, Line(f(a - 0.8, c - 0.1), f(a + 0.8, c - 0.1), (-deep[0], -deep[1])), 0, 1.6, 0, H.floor + 0.95, 0.16, 0.34, SHELVES['phones'][2])
@@ -591,11 +592,11 @@ def shops():
     for s in H.shops:
         with level(s.y, s.c), zone(s.zone):
             k = kit('in'); c = s.poly.centroid
-            tiles(k, 'lit boards' if s.kind in ('clothes', 'books', 'home', 'cafe') else 'lit slabs' if s.kind in ('food', 'grocery', 'sport') else 'lit render', s.poly, s.y, 2.2, s.floor or (0xd8b48a if s.kind in ('clothes', 'books', 'home', 'cafe') else 0xdedad3), 1)
-            if s.kind != 'dark': tiles(k, 'lit render', s.poly, s.c, 2.8, WHITE, -1)
+            tiles(k, 'lit boards' if s.kind in ('clothes', 'books', 'home', 'cafe') else 'lit slabs' if s.kind in ('food', 'grocery', 'sport') else 'lit render', s.poly, s.y, 2.2 * H.fat ** 0.5, s.floor or (0xd8b48a if s.kind in ('clothes', 'books', 'home', 'cafe') else 0xdedad3), 1)
+            if s.kind != 'dark': tiles(k, 'lit render', s.poly, s.c, 2.8 * H.fat ** 0.5, WHITE, -1)
             for j, look in enumerate(s.looks):
                 p, q = s.p[j], s.p[(j + 1) % 4]; m = lerp(p, q, 0.5); out = (m[0] - c.x, m[1] - c.y); l = Line(p, q, out); b = Line(p, q, (-out[0], -out[1]))
-                if look == 'shop': shopfront(k, l, s)
+                if look == 'shop': shopfront(k, l, s, (s.looks[j - 1] == 'shop', s.looks[(j + 1) % 4] == 'shop'))
                 elif look:
                     inner(k, b, 0, b.L, s.y, s.c, 'lit render', s.wall, 2.4, (2.0,), 0.08)
                     if look != 'wall': plainwall(k, l, look, s)
@@ -794,6 +795,11 @@ def finish(ground=None, zones=None, shade=True, power=1.3, free=None, t0=time.ti
         for n, k in K.items():
             if n.startswith('shell'): k.shade(1.8, 12, 0.7, ground=ground)
     parts.OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake'); M = {}
+    # (a corner's place is 16 bits in steps of 5 mm, 160 m each way: a longer house has its shapes set out from its middle)
+    us, vs = ([p[i] for k in K.values() for f in k.f for p in f.p] for i in (0, 2)); H.mid = (round((min(us) + max(us)) / 2), round((min(vs) + max(vs)) / 2)) if max(map(abs, (min(us), max(us), min(vs), max(vs)))) > 160 else None
+    if H.mid:
+        for k in K.values():
+            for f in k.f: f.p = [(p[0] - H.mid[0], p[1], p[2] - H.mid[1]) for p in f.p]
     for name, k in K.items():
         kind, z = name.split('_'); m = M.setdefault(name if kind in ('far', 'near', 'in') and zones else kind, Kit(0.0, 7))
         for f in k.f:
@@ -826,9 +832,11 @@ def plan(zones, free):
     for h in H.halls:
         f = h['plane']; y = [round(q, 5) for q in ((f(0, 0), f(1, 0) - f(0, 0), f(0, 1) - f(0, 0)) if f else (h['floor'], 0, 0))]; floors.append(dict(p=ring_(h['poly']), y=y if any(y[1:]) else y[0])); ceils.append(dict(p=ring_(h['poly']), y=abc(lambda u, v, c=flat(h['y']): c(u, v) - 0.1))) if h['ceil'] is not None else None
     for p, f, c in H.base or [(H.low, H.floor, H.ceil)]: floors.append(dict(p=P(p), y=f)); ceils.append(dict(p=P(p), y=round(c - 0.1, 2)))      # (under the shops too)
+    floors = [f for i, f in enumerate(floors) if f not in floors[:i]]      # (a street is laid twice: once for its floor, once for its ceiling's height)
+    for g, y in H.under: ceils.append(dict(p=ring_(g), y=round(y, 2)))      # (outside, under a deck or a roof one drives beneath)
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
-    out = dict(name=H.name, o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}))
+    out = dict(name=H.name, o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
     with open(os.path.join(ROOT, 'src', 'world', 'tartu', f'{H.name}plan.json'), 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
     print('plan:', len(H.walls), 'walls', len(H.posts), 'posts', len(H.doors), 'doors', len(out['free']), 'boxes')

@@ -36,7 +36,7 @@ async function open(name) {
   await page.goto(base);
   await page.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });
   await page.evaluate(() => __game.startDriving());
-  await page.waitForFunction(() => __game.mode === 'drive', null, { timeout: 120000 });
+  await page.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden'), null, { timeout: 120000 });
   return page;
 }
 async function toLine(page) {

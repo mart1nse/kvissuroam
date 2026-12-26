@@ -1,0 +1,10 @@
+[
+["out of the nave to the west between the towers", 982, 2849.3, 937, 2849.0, {"over": 1}],
+["in from the terrace between the towers and up the nave", 937, 2849.3, 985, 2849.3, {"over": 1}],
+["the north tower stops it", 937, 2838, 958, 2838, {"stop": 10}],
+["the south tower stops it", 937, 2862, 958, 2862, {"stop": 10}],
+["the museum's west wall stops it", 960, 2850, 1010, 2850, {"stop": 32}],
+["in from the south lawn between the pillars", 971, 2880, 971, 2851, {"over": 1}],
+["out again by the next arch", 971, 2850, 971, 2882, {"over": 1}],
+["a pillar of the arcade stops it", 968, 2850, 968, 2880, {"stop": 6}]
+]

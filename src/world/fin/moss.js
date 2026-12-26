@@ -4,9 +4,9 @@
 // joint is where the paving's own picture is dark, and a joint finer than a pixel goes to its mean share of the stone.
 // What stands up out of the joints (cushions, blades of grass) is src/world/fin/fallen.js.
 // GREEN is a warm olive: before northern lights there is little red, and a fresh green stands emerald there.
-import { HEL, HML, FIN_LOOK, NEW_LOOK } from '../../city.js';
+import { EE_MORE, HEL, HML, FIN_LOOK, NEW_LOOK } from '../../city.js';
 
-export const MOSSY = (HML || HEL) && FIN_LOOK && NEW_LOOK && (typeof location === 'undefined' || !/[?&]moss=0/.test(location.search));
+export const MOSSY = (HML || HEL || EE_MORE) && FIN_LOOK && NEW_LOOK && (typeof location === 'undefined' || !/[?&]moss=0/.test(location.search));
 
 // mossy(c, t, w): the paving's colour c, its picture's own light t (some 0.5 on a stone, under 0.2 in a joint), at w on the map
 export const MOSS_GLSL = /* glsl */ `

@@ -646,6 +646,8 @@ def main(units, file):
         k = Kit(); k.parts = {p: [] for p in pieces}; k.at, k.low, k.floor = (0.0, 0.0, 0.0), 0.0, None       # (the unit's own middle, u, y and v: corners reach 16 m from it; the height nothing is seen under; the ground's faces where it is not flat)
         fn(k)
         obs = [(p, make_object(f'{name}-{p}', k.parts[p], k.low)) for p in pieces if k.parts[p]]
+        cut = sum(max(abs(v.co.x - k.at[0]), abs(v.co.z - k.at[1]), abs(v.co.y + k.at[2])) > 16.3 for _, o in obs for v in o.data.vertices)
+        if cut: print(f'!! {name}: {cut} points lie over 16 m from its own `at` and are pushed in to that: make two units of it')
         bake_ao([o for _, o in obs], k.floor)
         unit = {'kinds': kinds, 'pieces': {}, **({'at': k.at} if any(k.at) else {})}
         for p, ob in obs:

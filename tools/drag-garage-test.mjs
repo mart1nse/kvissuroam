@@ -25,7 +25,7 @@ async function open(name, car) {
   await page.goto(base);
   await page.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });
   await page.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
-  await page.waitForFunction(() => __game.mode === 'drive' && __game.mp().online, null, { timeout: 120000 });
+  await page.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden') && __game.mp().online, null, { timeout: 120000 });
   return page;
 }
 const onLine = (p) => p.waitForFunction(() => __game.drag().phase === 'line' && __game.drag().strip.built && !document.querySelector('#getready.show') && __game.drag().lanes.some((l) => l?.id === __game.mp().id && !l.w), null, { timeout: 240000, polling: 500 });
@@ -36,7 +36,7 @@ async function garage(p, car) {
   await p.waitForFunction(() => __game.mode === 'menu', null, { timeout: 10000 });
   if (car) { await p.evaluate((c) => __game.setCar(c), car); await p.waitForTimeout(1200); }
   await p.click('#drive');
-  await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 20000 });
+  await p.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden'), null, { timeout: 20000 });
   await p.waitForFunction(() => !document.querySelector('#getready.show'), null, { timeout: 120000, polling: 500 });
 }
 const where = (p) => p.evaluate(() => ({ phase: __game.drag().phase, lane: __game.drag().lane, car: __game.car.spec.id, x: Math.round(__game.car.x), z: Math.round(__game.car.z), mine: __game.drag().pairs.some((q) => q.some((l) => l?.id === __game.mp().id)) }));
@@ -78,7 +78,8 @@ await garage(A, 'm3');
 await B.waitForFunction(() => __game.drag().duel?.res?.dnf, null, { timeout: 60000 });
 console.log('2) Ann to the garage in the race: Bob has her run as no finish');
 w = await where(A);
-assert.equal(w.phase, 'off', 'the drag off after the car change');
+// (since 4 Dec 2026 her lane is kept for her in the start procedure, so she comes back to a race she never started: done)
+assert.ok(['off', 'done'].includes(w.phase), `the drag over after the car change (${w.phase})`);
 await A.keyboard.press('KeyR');
 await onLine(A);
 const w2 = await where(A);

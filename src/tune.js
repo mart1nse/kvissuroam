@@ -62,6 +62,7 @@ export const GROUPS = [
       ['skyold', 'OLD SKY COLOURS (STYLE 0)', 0, 1, 0.05],
       ['bow', 'RAINBOW', 0, 2, 0.05],
       ['moonf', "MOON'S SEAS AND HILLS", 0, 1.5, 0.05, 'face disc patches craters oceans'],
+      ['moonn', 'NORTHERN LIGHTS BEFORE THE MOON', 0, 1.8, 0.05, 'aurora veil disc front'],
     ]],
     ['SUN AND ITS RAYS', [
       ['sunh', 'SUN HEIGHT', 10, 70, 1, 'shadows'],

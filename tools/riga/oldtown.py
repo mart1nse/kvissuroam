@@ -44,7 +44,7 @@ rnd = lambda *a: (math.sin(a[0] * 12.9898 + (a[1] if len(a) > 1 else 0) * 78.233
 
 # ---------------------------------------------------------------------------------------------------- the houses as they are drawn
 def walls():
-    """[ax, az, ux, uz, L, foot, top, windows a storey, storeys, door, style, kind, house] of every wall in the Old Town no recipe has taken away."""
+    """[ax, az, ux, uz, L, foot, top, windows a storey, storeys, door, style, kind, the ground's height, order] of every wall in the Old Town no recipe has taken away."""
     gone = [(h['base'], h['x'], h['z'], h.get('reach', 45)) for A in json.load(open(os.path.join(C.ROOT, 'src', 'world', 'riga', 'remaster.json'))).values() for h in A['houses']]
     d = gzip.open(f'{C.OUT}/town/houses/looks.bin').read()
     n = struct.unpack_from('<I', d, 4)[0]
@@ -74,7 +74,7 @@ def walls():
                 L = float(np.hypot(*(c - a)))
                 if L < 0.3: continue
                 u = (c - a) / L
-                W.append([a[0], a[1], u[0], u[1], L, q[6] * 0.01, q[4] * 0.01, int(e[0]), max(1, int(e[1])), int(e[2]), int(e[3]), int(rows[first[sx, sz] + h32[h][2]][3]), y0 * 0.01])
+                W.append([a[0], a[1], u[0], u[1], L, q[6] * 0.01, q[4] * 0.01, int(e[0]), max(1, int(e[1])), int(e[2]), int(e[3]), int(rows[first[sx, sz] + h32[h][2]][3]), y0 * 0.01, int(rows[first[sx, sz] + h32[h][2]][27]) & 7])
     return np.array(W)
 
 
@@ -107,7 +107,22 @@ class Town:
             if self.W[i, 6] < 3 or self.W[i, 5] > 4.5: continue
             p = g.intersection(self.tree.geometries[i])
             best = min(best, shapely.distance(shapely.Point(x, z), p))
+        # (the next house's wall, back to back with this one: nobody sees either)
+        for i in self.tree.query(shapely.Point(x, z).buffer(0.45), predicate='intersects'):
+            if self.N[i][0] * nx + self.N[i][1] * nz < -0.9 and self.W[i, 6] > 3: return 0.0
         return best
+
+    def seen(self, x, z, nx, nz, lanes, most=30.0):
+        """Whether somebody on a lane sees a wall: from some place on one within reach, before it, with nothing between."""
+        P, px, pz = shapely.Point(x, z).buffer(most), x + nx * 0.3, z + nz * 0.3
+        for k in lanes.query(P, predicate='intersects'):
+            g = lanes.geometries[k].intersection(P)
+            for s in np.arange(0, g.length + 0.1, 5.0):
+                q = g.interpolate(s); dx, dz = q.x - px, q.y - pz; d = math.hypot(dx, dz)
+                if d < 1 or (dx * nx + dz * nz) / d < 0.3: continue
+                L = shapely.LineString([(px, pz), (q.x, q.y)])
+                if not any(self.W[i, 6] > 3 and self.W[i, 5] < 4.5 for i in self.tree.query(L, predicate='intersects')): return True
+        return False
 
     def spot(self, x, z, need=2.4, most=16.0, face=None):
         """The wall a thing at (x, z) belongs to: the nearest with room before it (towards a street's point if given): (wall, metres along it) or None."""
@@ -287,21 +302,24 @@ def main():
     seats = [(x, z) for k, x, z, _ in pois if k in ('cafe', 'bar', 'pub', 'restaurant', 'ice_cream', 'biergarten')]
     R['strings'] = [e[:6] for e in R['strings'] if min(math.hypot(e[6] - x, e[7] - z) for x, z in seats) < 19]
 
-    # ---- walls for ivy: broad and blind, or a house's end
+    # ---- walls for ivy: broad and blind, or a house's end; none by the churches made by hand, whose map houses still stand inside them
+    marks = [(374, 302, 62), (728, 438, 27), (645, 456, 45), (342, 138, 18), (612, 154, 20), (471, 13, 16)]
     for i in np.flatnonzero(T.ok):
         w = T.W[i]; k = int(w[10])
         x, z = T.at(i, w[4] / 2)
         if not old(x, z) or w[4] < 3 or w[6] < 5: continue
         blind = w[7] == 0 or (k & 3) == 1
-        r = rnd(x, z, 2)
-        if r > (0.2 if blind else 0.012) or T.ahead(x, z, *T.N[i]) < 3 or len(lines.query(shapely.Point(x, z).buffer(16), predicate='intersects')) == 0: continue
+        r, church = rnd(x, z, 2), int(w[13]) == 6 and int(w[11]) == 4                   # (a church's windows begin at some 4 m)
+        if any(math.hypot(x - a, z - b) < q for a, b, q in marks): continue
+        if int(w[11]) not in (1, 2, 3, 4, 5, 8) or r > (0.9 if blind else 0.09) or T.ahead(x, z, *T.N[i]) < 3: continue       # (old houses alone)
+        if not T.seen(x, z, *T.N[i], lines): continue
         if not blind and w[4] < 7: continue
         wide = min(w[4] - 0.5, 3.5 + 5 * rnd(x, z, 4)) if blind else min(2.6, w[4] * 0.3)
-        s = w[4] / 2 if blind else (wide / 2 + 0.2 if r < 0.006 else w[4] - wide / 2 - 0.2)
+        s = w[4] / 2 if blind else (wide / 2 + 0.2 if r < 0.045 else w[4] - wide / 2 - 0.2)
         if not T.free(i, s - wide / 2, s + wide / 2, 0, 3): continue
         x, z = T.at(i, s)
         # (what it grows round: every window and the door under it, metres along the wall from its middle's left and up)
-        holes, n, sh, K = [], int(w[7]), w[6] / w[8], int(w[11])
+        holes, n, sh, K = [], 0 if church else int(w[7]), w[6] / w[8], int(w[11])
         if n and not blind:
             cw = (w[4] - 2 * EDGE) / n
             for c in range(n):
@@ -310,7 +328,7 @@ def main():
                 for j in range(int(w[8])):
                     d = c == int(w[9]) and j == 0
                     holes += [round(u - WIN[0][K] / 2 - 0.12, 2), round(u + WIN[0][K] / 2 + 0.12, 2), 0 if d else round(j * sh + WIN[2][K] - 0.1, 2), round(j * sh + (2.5 if d else WIN[2][K] + WIN[1][K] + 0.12), 2)]
-        R['ivy'].append([round(x, 2), round(z, 2), round(T.yaw(i), 4), round(wide, 1), round(min(w[6] - 0.6, 4 + 6 * rnd(x, z, 6)), 1), int(rnd(x, z, 8) < 0.3), round(w[12], 2), holes])
+        R['ivy'].append([round(x, 2), round(z, 2), round(T.yaw(i), 4), round(wide, 1), round(min(w[6] - 0.6, 4 + 6 * rnd(x, z, 6), 4 if church else 99), 1), int(rnd(x, z, 8) < 0.3), round(w[12], 2), holes])
 
     stand(T, Q, F, R, old)
     print({k: len(v) for k, v in R.items()}, collections.Counter(s[0] for s in R['signs'] + R['neon']))

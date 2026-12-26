@@ -2065,6 +2065,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   which metre is the place's own (`src/world/hml/tracklitter.js`: rubber out of the bends off the worn line, stones where cars run wide, earth and turf where they cut in, needles by the
   woods, two faint powder streaks). Another track gives its own list and, for its own things, a file of units and a kind's figures; never a mesh of its own. Only for the eye: no grip,
   no lap knows of it. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
+  Rubber lies as one uneven ridge just outside the line in a turn, thinner on out to the edge, none on the inside, and the dust a wheel raises grows with the way from the line, a tenth by it,
+  whole from some 5 m (the same day; he, with pictures: "it usually happens in the outer sides of the ideal line in a turn ... but can be a lot less dramatic", "less intense near the ideal
+  line"): both are read off the worn line itself (`low`, `high`, `heap`, `airy` in `tracklitter.js`; `HEAP` how much rubber), so another track with a worn line gets them the same way.
 - What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
   `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
   stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close

@@ -4,8 +4,8 @@
 // is back (src/jobs.js). This holds
 //  jobs     the queue's own rules, without a page: aside, off the count of what is pending, on again where it stopped, in the garage too;
 //  pages    each track that waits on a file, on its own page: the file is held back, the car put away and back, the build set aside meanwhile and
-//           done after; at Ahvenisto the drift marks, the gravel's tracks and the halo's height over the road measured.
-//   node --import ./tools/draw-nothing.mjs tools/ground-wait-test.mjs [port=5198] [only=jobs,ahvenisto,rapla,vantaa,tapa,velodrome] [phone=1]
+//           done after; at Ahvenisto the drift marks, the gravel's tracks and the halo's height over the road measured, at Malmi the start's rubber.
+//   node --import ./tools/draw-nothing.mjs tools/ground-wait-test.mjs [port=5198] [only=jobs,ahvenisto,rapla,vantaa,malmi,tapa,velodrome] [phone=1]
 //   (dev server; some 40 s a page)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -47,6 +47,7 @@ const PAGES = {
   ahvenisto: { q: 'city=hameenlinna', hold: /drift-rubber\.webp/, job: 'ahvenisto circuit', by: [50, 36], away: [2600, 900] },
   rapla: { q: 'city=rapla', hold: /\.woff2/, job: 'rapla kart track', by: at('rapla'), away: [2600, 900] },
   vantaa: { q: 'city=helsinki', hold: /bake\/vantaa\.bin/, job: 'vantaa kart track', by: at('vantaa'), away: [0, 0] },
+  malmi: { q: 'city=helsinki', hold: /malmi-rubber\.webp/, job: 'malmi drag', by: [5690, 583], away: [0, 0] },
   tapa: { q: 'city=tallinn', hold: /bake\/tapacross\.bin/, job: 'tapa autocross', by: at('tapacross'), away: [0, 0] },
   velodrome: { q: 'city=tallinn', hold: /bake\/velodrome\.bin/, job: 'velodroom', by: at('velopath'), away: [2600, 900] },
 };
@@ -93,6 +94,19 @@ if (pages.length) {
         const g = got[kind];
         check(g && g.lo > -0.05 && g.hi < 0.12, `ahvenisto: the ${kind} lie on the road`, g ? `${g.pieces} pieces, ${(g.lo * 100).toFixed(0)} to ${(g.hi * 100).toFixed(0)} cm over it` : 'none');
       }
+    }
+    if (name === 'malmi') {
+      const g = await p.evaluate(() => {
+        let q = null;
+        __game.scene.traverse((m) => {
+          const a = m.name === 'malmi drag rubber' && m.geometry.attributes.position;
+          if (!a) return;
+          q = { lo: 1e9, hi: -1e9 };
+          for (let k = 0; k < a.count; k++) { const d = a.getY(k) - __game.world.heightAt(a.getX(k), a.getZ(k)); q.lo = Math.min(q.lo, d); q.hi = Math.max(q.hi, d); }
+        });
+        return q;
+      });
+      check(g && g.lo > -0.05 && g.hi < 0.12, 'malmi: the rubber at the start lies on the runway', g ? `${(g.lo * 100).toFixed(1)} to ${(g.hi * 100).toFixed(1)} cm over it` : 'none');
     }
     await p.close();
   }

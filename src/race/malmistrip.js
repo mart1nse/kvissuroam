@@ -125,6 +125,8 @@ export function createMalmiStrip({ world, scene, sound = null }) {
   group.name = 'malmi drag'; group.visible = false;
   scene.add(group);
   const col = new THREE.Color(), kinds = [...TREE, ...TREE].map((l) => l[0]).concat('win', 'win'), state = new Array(WIN0 + 2).fill(false);
+  // is the strip's own ground in? (asked before each step of the build too: src/jobs.js `there`)
+  const GROUND = [-30, 0, FINISH / 2, FINISH, FINISH + 24].map((d) => D.at(d, 0)), there = () => { for (let i = 0; i < GROUND.length; i++) if (!world.ready(GROUND[i][0], GROUND[i][1])) return false; return true; };
   let built = false, wanted = false, lamps = null, cones = null, seenD = 1e9, tex = null, ctx = null, scale = 1;
   const halos = [];
   let hist = null, wait = null, painted = null, painting = false, paintAt = 0;
@@ -260,9 +262,9 @@ export function createMalmiStrip({ world, scene, sound = null }) {
       const now = performance.now();
       if (vis && !painting && dm < 420 && now - paintAt > 1500) { paintAt = now; if (signature() !== painted) { painting = true; jobs.add(repaint, 'drag boards'); } }
       if (built || wanted || dm > BUILD_R) return;
-      for (const d of [-30, 0, FINISH / 2, FINISH, FINISH + 24]) if (!world.ready(...D.at(d, 0))) return;
+      if (!there()) return;
       wanted = true;
-      jobs.add(build, 'malmi drag');
+      jobs.add(build, 'malmi drag', there);
     },
   };
 }

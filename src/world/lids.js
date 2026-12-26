@@ -57,7 +57,7 @@ export function createLids(scene, { irons, jobs, tiles = HELSINKI, phone = false
   const at = attr('aAt', 4, Float32Array), way = attr('aWay', 4, Float32Array), tile = attr('aTile', 4, Float32Array), shade = attr('color', 4, Uint8Array, true), all = [at, way, tile, shade];
   g.instanceCount = 0;
   const T = tiles.map((l) => l.map(rect)), R = phone ? 34 : 62;
-  let mesh = null, fx = Infinity, fz = Infinity, seen = -1, n = 0, w = null;
+  let mesh = null, fx = Infinity, fz = Infinity, seen = -1, n = 0, w = null, filling = false;
   jobs.add(function* () {
     let got;
     marksPictures(phone).then((t) => { got = t; }, () => { got = null; });
@@ -100,16 +100,23 @@ export function createLids(scene, { irons, jobs, tiles = HELSINKI, phone = false
     const o = n * 4, C = shade.array; C[o] = C[o + 1] = C[o + 2] = k; C[o + 3] = 255;
     n++;
   };
+  const near = [], note = (x, y, z, drain) => { near.push(x, y, z, drain ? 1 : 0); };
+  function* lay() {
+    near.length = 0; n = 0;
+    irons(fx, fz, R, note);
+    for (let i = 0; i < near.length; i += 4) { if (jobs.late()) yield; put(near[i], near[i + 1], near[i + 2], near[i + 3] > 0); }
+    g.instanceCount = n;
+    for (const b of all) b.needsUpdate = true;
+    mesh.visible = n > 0;
+    filling = false;
+  }
   return {
     get shown() { return mesh ? g.instanceCount : -1; },
-    // (turn: a figure that changes when a square's places came)
+    // (turn: a figure that changes when a square's places came). Laid in the work queue: the lists on the card stay as they were until all of it is there
     update(camera, world, turn) {
-      if (!mesh || (turn === seen && (camera.position.x - fx) ** 2 + (camera.position.z - fz) ** 2 < 144)) return;
-      seen = turn; fx = camera.position.x; fz = camera.position.z; n = 0; w = world;
-      irons(fx, fz, R, put);
-      g.instanceCount = n;
-      for (const b of all) b.needsUpdate = true;
-      mesh.visible = n > 0;
+      if (!mesh || filling || (turn === seen && (camera.position.x - fx) ** 2 + (camera.position.z - fz) ** 2 < 144)) return;
+      seen = turn; fx = camera.position.x; fz = camera.position.z; w = world; filling = true;
+      jobs.add(lay, 'lids near the car');
     },
   };
 }

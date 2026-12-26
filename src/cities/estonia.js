@@ -22,3 +22,6 @@ export { bareStreet } from '../world/wear/bare.js';
 export const wearSquares = { tartu, tallinn, parnu, rapla }[CITY];
 // (Martin, the same day: "head ligths that light the road only rapla, all other car lights in all EE")
 export const CAR_BEAMS = RAPLA ? lamps.CAR_BEAMS : null, CAR_AIR = RAPLA ? lamps.CAR_AIR : null;
+// how dark it is there for a lamp, 0 to 1 (the northern lights are 1): a dusk by the kart track, where at a third the pool of light on the road could not be told, a bright evening elsewhere
+const DARK = RAPLA ? 0.65 : 0.5;
+export const CAR_DARK = () => DARK;

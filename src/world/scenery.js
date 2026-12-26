@@ -671,9 +671,9 @@ export function treesFlat(on) {
 // thousand of a frame's triangles, though its box is 70 m to each side of the sun's line through the car).
 // - Each piece has the ball that holds its trees, so three.js leaves out the pieces the camera does not face.
 // - The pieces cast no shadows. A species' trees that can stand in the shadow's box are written once more into ONE
-//   piece of its own that casts for them (`treeShadowBox`, told the sun's place by main.js; a margin for the way the
-//   car goes before the next fill): it holds no tree in the frame itself (count 0, nothing drawn) and its trees in
-//   the shadow pass alone, so that pass draws a piece a species, as it did, and not one for each way.
+//   piece of its own that casts for them (`treeShadowBox`, told by main.js where the box stands): it holds no tree in the
+//   frame itself (count 0, nothing drawn) and its trees in the shadow pass alone, so that pass draws a piece a species,
+//   as it did, and not one for each way.
 // The same trees are drawn where they are seen and shade what they shaded.
 const WAYS = 8, SHADE_MARGIN = 16;
 // The piece that casts casts from the tree's flat picture (Martin's Mac in fullscreen at Rapla, 15 Dec 2026: the leafy
@@ -688,9 +688,15 @@ const FLAT_SHADE = (RICH_LOOK || RICH_TOWN) && !/[?&]treeshade=leafy/.test(typeo
 // whole at a fill, 20 to 50 m off. Cast from the box, a tree's shadow is there from the box's edge, where the shadow
 // fades in (main.js, `?shadowedge=0`). Only where the casters are flat pictures (FLAT_SHADE): a few triangles a tree,
 // drawn into the kept shadow (src/shadowcache.js) when its box moves. `?boxcast=0` the pool's trees.
+// They are gathered when the box has stepped (src/sunbox.js) or a map square's trees came or went, not with the leafy trees every
+// 6 or 10 m: each of those fills had the kept shadow drawn again (26 Dec 2026, driving round Helsinki).
 const BOX_CAST = !/[?&]boxcast=0/.test(typeof location === 'undefined' ? '' : location.search);
-let shadeBox = null;            // { target, offset, half }: the sun's target (it goes with the car), the sun from there, half the box's width
-export function treeShadowBox(target, offset, half = 70) { shadeBox = target ? { target, offset, half } : null; }
+let shadeBox = null;            // { x, z, offset, half, no }: where the sun's line through the box's middle meets the ground, the sun from there, half the box's width, which place this is
+export function treeShadowBox(at, offset, half = 70) {
+  const b = shadeBox || (shadeBox = { x: NaN, z: NaN, offset, half, up: 0, no: 0 });
+  if (b.x !== at.x || b.z !== at.z || b.offset !== offset || b.up !== offset.y || b.half !== half) { b.x = at.x; b.z = at.z; b.offset = offset; b.up = offset.y; b.half = half; b.no++; }
+  if (pools) pools.cast();
+}
 function shadowOnlyNear() { this.count = this.userData.shade; }
 function shadowDone() { this.count = 0; }
 // What a fill sends to the graphics card (Martin's Mac in fullscreen at Rapla, 15 Dec 2026: stutter that neither the
@@ -752,11 +758,65 @@ function treePools(real, world, opts, casts) {
     for (let b = 0; b < BINS; b++) make(type, b, BINS === 1 ? 256 : 128);
     if (BINS > 1) make(type, BINS, 256);
   }
-  let lx = Infinity, lz = Infinity, dirty = true;
+  let lx = Infinity, lz = Infinity, dirty = true, castStale = true, castNo = -1;
   const found = {}, boxFound = {};
+  // (the shadow's box on the map: 70 m to each side of the sun's line through its middle, and along that line as
+  // far as the box's low and high sides meet the ground, further for a tall tree towards the sun; `up`: for ground
+  // that stands higher or lower than the box's middle does)
+  function shadeArea() {
+    if (BINS === 1 || !shadeBox) return null;
+    const o = shadeBox.offset, hor = Math.hypot(o.x, o.z), len = Math.hypot(hor, o.y);
+    return hor > 1 && o.y > 1 ? { x: shadeBox.x, z: shadeBox.z, ax: o.x / hor, az: o.z / hor, half: shadeBox.half, reach: shadeBox.half * len / o.y + 12 * hor / o.y, cot: hor / o.y, up: 12 } : null;
+  }
+  // The trees that cast, straight from the shadow's box and not from the leafy pool: see BOX_CAST
+  function fillCasters(SB) {
+    const spare = 2;
+    for (const type in pool) (boxFound[type] ||= []).length = 0;
+    const wideR = SB.half + 30 + spare, longR = SB.reach + (45 + SB.up) * SB.cot + spare;
+    world.treesNear(SB.x, SB.z, Math.hypot(wideR, longR), (s, i) => {
+      const list = s.treeKind && boxFound[s.treeKind[i]];
+      if (!list) return;
+      const cu = pool[s.treeKind[i]][BINS].userData, rec = s.trees;
+      if (!cu.flat) return;
+      const x = rec[i * 6], z = rec[i * 6 + 2], h = rec[i * 6 + 3], w = rec[i * 6 + 4];
+      const dx = x - SB.x, dz = z - SB.z, lat = Math.abs(dz * SB.ax - dx * SB.az), along = dx * SB.ax + dz * SB.az, top = h * cu.tall + SB.up;
+      if (lat > SB.half + w * cu.wide + spare || along < -SB.reach - spare || along > SB.reach + top * SB.cot + spare) return;
+      list.push(s, i);
+    });
+    const toSun = Math.atan2(SB.ax, SB.az);
+    for (const type in pool) {
+      let cast = pool[type][BINS];
+      if (!cast.userData.flat) continue;
+      const list = boxFound[type], n = list.length / 2, sides = casts?.[type]?.sides || 0;
+      if (n > cast.instanceMatrix.count) cast = make(type, BINS, Math.max(n, cast.instanceMatrix.count * 2));
+      let key = 0;
+      q.setFromAxisAngle(up, toSun);
+      for (let k = 0; k < n; k++) {
+        const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees;
+        p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]);
+        sc.set(rec[i * 6 + 4], rec[i * 6 + 3], rec[i * 6 + 4]);
+        m.compose(p, q, sc);
+        if (sides) m.elements[3] = ((Math.round((s.treeLook[i * 4] - toSun) * sides / (Math.PI * 2)) % sides) + sides) % sides;      // (which side of the tree the sun sees: src/trees/shade.js)
+        cast.setMatrixAt(k, m);
+        key = (Math.imul(key, 31) + i + Math.imul(p.x * 8 | 0, 7) + Math.imul(p.z * 8 | 0, 13)) | 0;
+      }
+      list.length = 0;                   // do not hold on to sectors
+      cast.userData.shade = n;
+      cast.visible = n > 0;
+      if (n) sendFilled(cast, n, (key + n) | 0);
+    }
+  }
   return {
     group,
-    touch() { dirty = true; },         // a sector came or went
+    touch() { dirty = castStale = true; },         // a sector came or went
+    // the casters anew, when the shadow's box stands elsewhere or other trees do (in the very frame of its step: it is drawn from then)
+    cast() {
+      if (!BOX_CAST || !FLAT_SHADE || BINS === 1 || (!castStale && castNo === shadeBox.no)) return;
+      const SB = shadeArea();
+      if (!SB) return;
+      castNo = shadeBox.no; castStale = false;
+      fillCasters(SB);
+    },
     update(cam) {
       // (filled anew every 6 m the camera moves; at speed, with the leafy distance pulled in, every 10 m: the fill is
       // most of the trees' work in a frame, and 50 m/s asked for it every seventh frame)
@@ -773,54 +833,11 @@ function treePools(real, world, opts, casts) {
         if (t) { const r = reach * TIER_NEAR[t] + 10; if (d2 > r * r) return; }
         bins[BINS === 1 ? 0 : Math.floor((Math.atan2(dz, dx) + Math.PI) * (WAYS / (2 * Math.PI))) % WAYS].push(s, i);
       });
-      // (the shadow's box on the map: 70 m to each side of the sun's line through its target, and along that line as
-      // far as the box's low and high sides meet the ground, further for a tall tree towards the sun; `up`: for ground
-      // that stands higher or lower than the target does)
-      let SB = null;
-      if (BINS > 1 && shadeBox) {
-        const o = shadeBox.offset, hor = Math.hypot(o.x, o.z), len = Math.hypot(hor, o.y);
-        if (hor > 1 && o.y > 1) SB = { x: shadeBox.target.x, z: shadeBox.target.z, ax: o.x / hor, az: o.z / hor, half: shadeBox.half, reach: shadeBox.half * len / o.y + 12 * hor / o.y, cot: hor / o.y, up: 12 };
-      }
-      // (casting from the shadow's box itself, not from the leafy pool: see BOX_CAST)
-      const boxCast = BOX_CAST && SB && FLAT_SHADE;
-      if (boxCast) {
-        for (const type in pool) (boxFound[type] ||= []).length = 0;
-        const wideR = SB.half + 30 + SHADE_MARGIN, longR = SB.reach + (45 + SB.up) * SB.cot + SHADE_MARGIN;
-        world.treesNear(SB.x, SB.z, Math.hypot(wideR, longR), (s, i) => {
-          const list = s.treeKind && boxFound[s.treeKind[i]];
-          if (!list) return;
-          const cu = pool[s.treeKind[i]][BINS].userData, rec = s.trees;
-          if (!cu.flat) return;
-          const x = rec[i * 6], z = rec[i * 6 + 2], h = rec[i * 6 + 3], w = rec[i * 6 + 4];
-          const dx = x - SB.x, dz = z - SB.z, lat = Math.abs(dz * SB.ax - dx * SB.az), along = dx * SB.ax + dz * SB.az, top = h * cu.tall + SB.up;
-          if (lat > SB.half + w * cu.wide + SHADE_MARGIN || along < -SB.reach - SHADE_MARGIN || along > SB.reach + top * SB.cot + SHADE_MARGIN) return;
-          list.push(s, i);
-        });
-      }
+      const SB = shadeArea(), boxCast = BOX_CAST && SB && FLAT_SHADE;        // (casting from the shadow's box itself: fillCasters)
       for (const type in pool) {
         // (the piece that casts this species' shadows: big enough for all its trees found, written as they come)
         let cast = BINS > 1 ? pool[type][BINS] : null, shaded = 0, castKey = 0;
-        if (cast && boxCast && cast.userData.flat) {
-          const list = boxFound[type], n = list.length / 2;
-          if (n > cast.instanceMatrix.count) cast = make(type, BINS, Math.max(n, cast.instanceMatrix.count * 2));
-          const toSun = Math.atan2(SB.ax, SB.az), sides = casts?.[type]?.sides || 0;
-          q.setFromAxisAngle(up, toSun);
-          for (let k = 0; k < n; k++) {
-            const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees;
-            p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]);
-            sc.set(rec[i * 6 + 4], rec[i * 6 + 3], rec[i * 6 + 4]);
-            m.compose(p, q, sc);
-            if (sides) m.elements[3] = ((Math.round((s.treeLook[i * 4] - toSun) * sides / (Math.PI * 2)) % sides) + sides) % sides;      // (which side of the tree the sun sees: src/trees/shade.js)
-            cast.setMatrixAt(shaded++, m);
-            castKey = (Math.imul(castKey, 31) + i + Math.imul(p.x * 8 | 0, 7) + Math.imul(p.z * 8 | 0, 13)) | 0;
-          }
-          list.length = 0;
-          cast = null;                   // (the pool's bins below write no casters)
-          const c = pool[type][BINS];
-          c.userData.shade = shaded;
-          c.visible = shaded > 0;
-          if (shaded) sendFilled(c, shaded, (castKey + shaded) | 0);
-        }
+        if (cast && boxCast && cast.userData.flat) cast = null;      // (the pool's bins below write no casters)
         if (cast) {
           let all = 0;
           for (let b = 0; b < BINS; b++) all += found[type][b].length / 2;

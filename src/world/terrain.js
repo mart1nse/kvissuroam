@@ -1755,8 +1755,9 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
             #else
               gSc.z += directionalLightShadows[0].shadowBias;
             #endif
-            // (and nothing read past 58 m, where it has faded out)
-            if (gSc.x > 0.02 && gSc.x < 0.98 && gSc.y > 0.02 && gSc.y < 0.98 && length(vViewPosition) < 58.0) {
+            // (and nothing read past 58 m, where it has faded out, nor outside what shows of the shadow's box: src/sunbox.js)
+            float gEd = sunWinIn(gSc.xy);
+            if (gEd > 0.014 && length(vViewPosition) < 58.0) {
               float gR = uDapple.y * 2.5, gAr = 0.0;
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z));
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));
@@ -1764,8 +1765,7 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z));
               // (faded in from the shadow's box's edge and with distance, so a stretch of wood coming into the box at speed
               // takes its dapple slowly, not as a patch: Martin, 17 Dec 2026, at Pirita, "perhaps could use a bit of a fade in")
-              float gEd = min(min(gSc.x, 1.0 - gSc.x), min(gSc.y, 1.0 - gSc.y));
-              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.03, 0.22, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
+              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.014, 0.171, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
               float gFl = gSun * gK, gSh = (1.0 - gSun) * gK;
 ${RIGA ? `              // (Riga: a fleck on a lawn is lit grass, green gold; three times the sun drew it as pale as sand)
               gFl = mix(gFl, min(gFl, 1.0), finLawn);

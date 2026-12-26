@@ -25,7 +25,8 @@ import SHAPE from './ahvenisto-shape.json';
 import POND from './ahvenisto-pond.json';
 import RAILS from './rails.js';
 import { blocks } from './rxground.js';
-import { rallycrossWorld, rallycrossWear, rallycrossHalo, sharedPart } from './rallycross.js';
+import { rallycrossTrail, rallycrossTrailPut } from './rxtrail.js';
+import { rallycrossWorld, rallycrossWear, rallycrossHalo, sharedDepth } from './rallycross.js';
 import { rallycrossSide } from './rxside.js';
 import { softCovers, backSolids } from './softcovers.js';
 import { tickTyreWalls, mendTyreWalls } from '../../cars/tyrewall.js';
@@ -45,7 +46,7 @@ import { furnitureUnit, layRun, placeUnits } from './furnkit.js';
 import { placeMarks } from './marks.js';
 import { WEAR, TILE, wearPicture, worn } from './wear.js';
 import { turnAhead, impactPlaces } from './impacts.js';
-import { LINE_ON, createAhvenistoLine, tarmacHistory, paintAge, oldPaint } from './tarmac.js';
+import { LINE_ON, createAhvenistoLine, tarmacHistory, paintAge, oldPaint, underGravel } from './tarmac.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { RICH_LOOK, DATA } from '../../city.js';
 import { gridOf, GRID_LINE, AHV_GRID, ROW_GAP } from '../../race/grid.js';
@@ -510,8 +511,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
           if (jobs.late()) yield;
         }
       }
-      // (the drift course's paint where the rallycross goes over it: an age of 2 more, tarmac.js oldPaint)
-      { const o0 = old.length; yield* driftPaint(strip, P); for (let i = o0; i < old.length; i++) if (sharedPart(pos[i * 3], pos[i * 3 + 2])) old[i] += 2; }
+      // (the drift course's paint where the rallycross goes over it: how far in it lies, tarmac.js oldPaint)
+      { const o0 = old.length; yield* driftPaint(strip, P); for (let i = o0; i < old.length; i++) old[i] += underGravel(sharedDepth(pos[i * 3], pos[i * 3 + 2])); }
       yield* placeMarks(strip, P, NORM, edgeAt);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1000,8 +1001,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       yield;
     }
     if (fork) yield* fork.build(group);
-    if (DRIFT_LINES) yield* driftRubber(group, { top: floor, P, both: sharedPart });
+    if (DRIFT_LINES) yield* driftRubber(group, { top: floor, P, both: sharedDepth });
     yield* rallycrossWear(group, world, haze);
+    yield* rallycrossTrail(group, world, haze);
     // ---- the tunnel's walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
       WALLS = fitWings(world);
@@ -1065,7 +1067,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       clock += dt;
       const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
       own.tyreWallHit = 0;
-      side.tick(car); covers?.tick(dt);
+      side.tick(car); rallycrossTrailPut(); covers?.tick(dt);
       if (!sound?.rubber) return;
       if (hit > 1.2 && clock - thump > 0.15) { thump = clock; sound.rubber('thump', Math.min(1.3, 0.2 + hit / 9)); }
       if (r.kicked && clock - bounce > 0.1) { bounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }

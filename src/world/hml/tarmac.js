@@ -174,13 +174,14 @@ export function paintAge(P, NORM) {
 
 // a painted line's material (already thinFade's) that flakes by its own age (attribute aAge): chips and scratches near the
 // camera, thinner paint farther off, where a chip would only blink
-// (an age of 2 and more: paint of the drift course on what the rallycross shares with it, gone under the gravel while that lies there)
+// (an age of 2 and more: paint of the drift course by the rallycross's gravel, gone under that while it lies there: 2 for each eighth of a metre it lies further in than 4 m outside, `underGravel`)
+export const underGravel = (m) => 2 * Math.round(8 * Math.max(0, Math.min(8, m + 4)));
 export function oldPaint(m) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) {
     prev.call(this, s, r);
     s.uniforms.uRxF = RX_FRONT;
-    s.vertexShader = 'attribute float aAge;\nvarying vec4 vAge;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAge = vec4(position.xz, mod(aAge, 2.0), step(1.5, aAge));');
+    s.vertexShader = 'attribute float aAge;\nvarying vec4 vAge;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAge = vec4(position.xz, mod(aAge, 2.0), floor(aAge * 0.5) * 0.125 - 4.0);');
     s.fragmentShader = `varying vec4 vAge;
 ${RX_FRONT_GLSL}float agh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float agn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(agh(i), agh(i + vec2(1.0, 0.0)), f.x), mix(agh(i + vec2(0.0, 1.0)), agh(i + 1.0), f.x), f.y); }
@@ -189,7 +190,7 @@ float agn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
     float n = 0.5 * agn(vAge.xy * 7.0) + 0.3 * agn(vAge.xy * 23.0) + 0.2 * agn(vAge.xy * 61.0);
     float far = smoothstep(10.0, 34.0, vThinD);
     float left = mix(smoothstep(vAge.z * 0.72, vAge.z * 0.72 + 0.16, n), 1.0 - 0.85 * vAge.z, far);
-    gl_FragColor.a *= left * (1.0 - smoothstep(0.3, 0.7, vAge.w) * rxFront(vAge.xy, 6.0 * (n - 0.5)));
+    gl_FragColor.a *= left * (1.0 - smoothstep(-0.5, 0.4, vAge.w + 1.2 * (n - 0.5)) * rxFront(vAge.xy, 6.0 * (n - 0.5)));
     gl_FragColor.rgb *= 0.94 - 0.12 * vAge.z * agn(vAge.xy * 3.0);
   }`);
   };

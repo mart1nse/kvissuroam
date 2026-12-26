@@ -2817,6 +2817,9 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
 - A picture of stones says how high it stands in a channel nothing used: the Blender ones out of the same models (`tools/tln/blender/tiles.py heights`, run it again after a change to one of the four), a painted
   one as it is painted. A material takes it by `stoneTop(sh, {...})`. The ground's own setts and yards are worked out from the same rule as their colour (`settHigh`, `paverHigh`): a change to one is a change to
   the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
+- How finely that way is followed goes by the frame's own dots (`gDots`; the same evening, Martin: "anything to be done perhaps with the 2-10% uptick of heaviness?"): a stone's top is met at the first or second look, only
+  a joint that shows gets the steps, and nothing is asked where all of it would move under half a dot. A third to six tenths of what the depth cost went, the same picture to the eye. How a street's stone leans is worked out from its
+  shape (`sN` in setts.js), not by looking twice more; a stone of a street is worked out only where one is seen (some 15 to 20 m); and the eight covers' dips are asked all at once first: one after another they were a tenth of a street's drawing.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 - No two streets of stone are laid or worn alike there (the same day; Martin, with three street photographs: "some more depth and variance. different gaps. different levels of worness", wheel tracks, repaired

@@ -11,11 +11,13 @@
 // Only pages whose stones stand up (STONE_3D) and whose streets are laid in rows; the live Estonian cities keep the lines of before in terrain.js.
 import * as THREE from 'three';
 import { RIGA } from '../city.js';
-import { settMarch } from './stone3d.js';
+import { SETT_DEEP, settMarch } from './stone3d.js';
 
 // The covers nearest the camera, for the soft dip in the stones round each (lids.js and irons.js say where they are): x, z, how deep in m, how much
 // water stands in it. Eight; one that is only just the eighth nearest has no dip yet, so none comes at once.
-export const DIPS = { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) };
+// And the same eight places once more as four lists of four (x, z, x, z), which a pixel asks all at once whether any is near: most have none, and one after another
+// they were a tenth of a stone street's drawing.
+export const DIPS = { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) };
 const at = [];       // x, z, deep, water of every cover that lies near and has one
 export function dipsClear() { at.length = 0; }
 export function dipsAdd(x, z) {
@@ -36,11 +38,12 @@ export function dipsPut(px, pz) {
     const d = (at[i] - px) * (at[i] - px) + (at[i + 1] - pz) * (at[i + 1] - pz);
     if (d < far) D[k++].set(at[i], at[i + 1], at[i + 2] * Math.min(1, (far - d) / (far - near)), at[i + 3]);
   }
-  for (; k < 8; k++) D[k].z = 0;
+  for (; k < 8; k++) D[k].set(1e5, 1e5, 0, 0);
+  for (let i = 0; i < 4; i++) { const o = i < 2 ? 0 : 4, c = i % 2 ? 'y' : 'x'; D[8 + i].set(D[o][c], D[o + 1][c], D[o + 2][c], D[o + 3][c]); }
 }
 
 export const SETTS_GLSL = /* glsl */ `
-uniform vec4 uDips[8];
+uniform vec4 uDips[12];
 float sWear = 0.36, sMix = 0.5, sArc = 0.0, sTrack = 0.0, sQuiet = 0.6, sTar = 0.0, sWet = 0.0, sDip = 0.0, gPolish = 0.0;
 vec2 sAl = vec2(0.0, 1.0), sAc = vec2(1.0, 0.0), sTp = vec2(0.0);
 // (a street 10 km from the map's middle counts its stones by the ten thousand, where a card's sine says the same for all of them: so round and round in 1024)
@@ -86,7 +89,9 @@ void settStreet(vec2 uv, vec2 w, float mpt, float px) {
     } else sQuiet = 1.0;
   }
   // the covers near the camera: the stones round them have sunk a little, and water stays
-  for (int j = 0; j < 8; j++) {
+  vec4 dx = w.x - uDips[8], dz = w.y - uDips[9], ex = w.x - uDips[10], ez = w.y - uDips[11];
+  dx = min(dx * dx + dz * dz, ex * ex + ez * ez);
+  if (min(min(dx.x, dx.y), min(dx.z, dx.w)) < 1.9) for (int j = 0; j < 8; j++) {
     vec4 L = uDips[j];
     vec2 e = w - L.xy;
     float r2 = dot(e, e);
@@ -143,19 +148,20 @@ void settCell(vec2 p) {
   sM = vec2(sM.x - t * sM.y, sM.y + t * sM.x);
   sGone = step(fract(sH1 * 47.3 + 0.9), 0.0034 * smoothstep(0.45, 0.95, sWear) * (1.0 - 0.7 * sTrack));      // (one in 300 of an old street's)
 }
-// how far a point is from its stone's edge, + in the joint: the gap, the corners' round
+// how far a point is from its stone's edge, + in the joint: the gap, the corners' round. sN: which way its edge lies
+vec2 sN = vec2(0.0);
 float settEdge() {
   // (hewn by hand: no side of an old one quite straight beside its neighbour's, so a gap opens and closes along it)
   float r = 0.009 + 0.021 * sWear, h = fract(sH1 * 83.9 + 0.47);
   vec2 gap = 0.0045 + sWear * (0.0085 * (0.45 + 1.1 * vec2(h, sH3)) + 0.05 * sM.yx * (vec2(sH3, h) - 0.5) * sign(sM));
-  return length(max(abs(sM) - sB + r + gap, 0.0)) - r;
+  sN = max(abs(sM) - sB + r + gap, 0.0);
+  return length(sN) - r;
 }
 float settHigh(vec2 p) {
   settCell(p);
-  if (sGone > 0.5) { gEdge = 1.0; return 0.0; }
+  if (sGone > 0.5) return 0.0;
   float e = clamp(1.0 + settEdge() / (0.011 + 0.026 * sWear), 0.0, 1.0), rough = sWear * (1.0 - 0.55 * sTrack);
   vec2 m = sM / sB;
-  gEdge = e;
   return (1.0 - e * e) * (1.0 - (0.04 + 0.26 * rough) * (1.0 - sH3) - (0.03 + 0.19 * rough) * dot(m, m));
 }
 ${settMarch('settLaid', 'settHigh')}
@@ -164,35 +170,47 @@ float settDeep() { return (0.62 + 0.85 * sWear) * (1.0 - 0.35 * sTrack); }
 // what is between the stones and on them. p: where the eye meets them, w: on the map; near: how much of them stands up (stone3d.js)
 vec3 settLook(vec2 w, vec2 sFw, float grain, float kerbside, float foot, float near, out float shine, out vec2 lean, out float seen) {
   float W = max(sFw.x, sFw.y);
-  settCell(sTp);
-  float h4 = fract(sH1 * 29.31 + 0.11), h5 = fract(sH1 * 83.9 + 0.47), h2 = fract(sH1 * 17.13 + 0.31), d = settEdge();
   seen = 1.0 - smoothstep(0.055, 0.16, W);
-  // (a stretch laid again, by whole stones: tighter and of another load)
-  float again = sPatch.w < 8.0 ? 1.0 - smoothstep(-0.02, 0.02 + W, sPatch.w - dot(sM, sX)) : 0.0;
-  float top = (1.0 - smoothstep(-0.006 - 0.5 * W, 0.004 + 0.5 * W, d)) * (1.0 - sGone);
-  // the granite: greys, warm and cool; in a mixed street pink, dark red and near black among them
-  vec3 c = mix(vec3(0.298, 0.274, 0.252), vec3(0.262, 0.268, 0.285), smoothstep(0.35, 0.65, h4));
-  float pink = mix(0.05, 0.27, sMix), red = mix(0.015, 0.085, sMix), dark = mix(0.05, 0.17, sMix);
-  if (h5 < 0.10) c = vec3(0.41, 0.392, 0.365);
-  else if (h5 > 1.0 - pink) c = mix(vec3(0.355, 0.255, 0.232), vec3(0.385, 0.30, 0.268), h4);
-  else if (h5 > 1.0 - pink - red) c = vec3(0.262, 0.165, 0.15);
-  else if (h5 > 1.0 - pink - red - dark) c = vec3(0.182, 0.184, 0.196);
-  c *= mix(1.0, 0.72 + 0.56 * sH3, 0.35 + 0.65 * min(1.0, sWear + 0.2)) * mix(1.10, 0.95, sWear);
-  c *= 1.0 + again * mix(-0.2, 0.2, sPatch.x);
-  // (the round of its top, and which way it leans by itself)
-  vec2 m = sM / sB, s = m * smoothstep(-0.05, 0.0, d) * (0.24 + 0.42 * sWear) + (vec2(h2, sH3) - 0.5) * (0.05 + 0.34 * sWear) * (1.0 - 0.5 * sTrack);
-  s = sX * s.x + vec2(-sX.y, sX.x) * s.y;
-  lean = sAc * s.x + sAl * s.y;
-  c *= 1.0 + (0.8 - 0.6 * min(1.0, near)) * dot(lean, normalize(uSunDir.xz));
-  // where the wheels go the stones are dark, smooth and all of a shade, and black in between
-  c = mix(c, vec3(dot(c, vec3(0.3, 0.45, 0.25))) * vec3(0.93, 0.94, 0.98), 0.34 * sTrack) * (1.0 - 0.2 * sTrack);
-  vec3 fill = mix(mix(vec3(0.15, 0.135, 0.118), vec3(0.098, 0.088, 0.078), min(1.0, sWear * 1.4)), vec3(0.06, 0.056, 0.055), sTrack);
   // moss and grass where nobody drives: from the kerbs and the posts' feet inwards, and in a quiet street all over; an olive, no emerald before northern lights
-  float ms = texture2D(uDetail, w * 0.031 + 0.61).r * 2.5 - 1.68 + 0.34 * kerbside + 0.36 * foot + ${RIGA ? '0.24' : '0.42'} * (sQuiet - 0.6) + 0.10 * (sWear - 0.4) - 0.7 * sTrack - 0.5 * (1.0 - smoothstep(0.08, 0.3, sWear)) - 0.4 * again;
-  ms = smoothstep(0.46, 0.72, ms);
-  fill = mix(fill, mix(vec3(0.062, 0.066, 0.023), vec3(0.122, 0.124, 0.043), grain), ms);
-  top *= 1.0 - 0.85 * ms * smoothstep(-0.03, -0.004, d + 0.02 * (grain - 0.5));
-  vec3 close = mix(fill, c, top) * (0.82 + 0.36 * (grain - 0.25) * (1.0 - 0.5 * sTrack));
+  float ms = texture2D(uDetail, w * 0.031 + 0.61).r * 2.5 - 1.68 + 0.34 * kerbside + 0.36 * foot + ${RIGA ? '0.24' : '0.42'} * (sQuiet - 0.6) + 0.10 * (sWear - 0.4) - 0.7 * sTrack - 0.5 * (1.0 - smoothstep(0.08, 0.3, sWear));
+  float again = sPatch.w < 8.0 ? 1.0 - smoothstep(-0.02, 0.02 + W, sPatch.w) : 0.0, top = 0.0;
+  vec3 c, close = vec3(0.0);
+  lean = vec2(0.0);
+  // (the stones themselves only where one is still to be seen: some 15 to 20 m, and most of a street lies further off)
+  if (seen > 0.0) {
+    settCell(sTp);
+    float h4 = fract(sH1 * 29.31 + 0.11), h5 = fract(sH1 * 83.9 + 0.47), h2 = fract(sH1 * 17.13 + 0.31), d = settEdge();
+    // (how steep its round edge falls away there, less of it down at its foot, which stands in its neighbour's shade)
+    if (near > 0.0) {
+      float e = clamp(1.0 + d / (0.011 + 0.026 * sWear), 0.0, 1.0);
+      vec2 g = sN * sign(sM) * (-2.0 * e * (1.0 - e * e) * ${SETT_DEEP} * near / ((0.011 + 0.026 * sWear) * max(length(sN), 1e-4)));
+      gSt.xy = sX * g.x + vec2(-sX.y, sX.x) * g.y;
+    }
+    // (a stretch laid again, by whole stones: tighter and of another load)
+    if (sPatch.w < 8.0) again = 1.0 - smoothstep(-0.02, 0.02 + W, sPatch.w - dot(sM, sX));
+    top = (1.0 - smoothstep(-0.006 - 0.5 * W, 0.004 + 0.5 * W, d)) * (1.0 - sGone);
+    // the granite: greys, warm and cool; in a mixed street pink, dark red and near black among them
+    c = mix(vec3(0.298, 0.274, 0.252), vec3(0.262, 0.268, 0.285), smoothstep(0.35, 0.65, h4));
+    float pink = mix(0.05, 0.27, sMix), red = mix(0.015, 0.085, sMix), dark = mix(0.05, 0.17, sMix);
+    if (h5 < 0.10) c = vec3(0.41, 0.392, 0.365);
+    else if (h5 > 1.0 - pink) c = mix(vec3(0.355, 0.255, 0.232), vec3(0.385, 0.30, 0.268), h4);
+    else if (h5 > 1.0 - pink - red) c = vec3(0.262, 0.165, 0.15);
+    else if (h5 > 1.0 - pink - red - dark) c = vec3(0.182, 0.184, 0.196);
+    c *= mix(1.0, 0.72 + 0.56 * sH3, 0.35 + 0.65 * min(1.0, sWear + 0.2)) * mix(1.10, 0.95, sWear);
+    c *= 1.0 + again * mix(-0.2, 0.2, sPatch.x);
+    // (the round of its top, and which way it leans by itself)
+    vec2 m = sM / sB, s = m * smoothstep(-0.05, 0.0, d) * (0.24 + 0.42 * sWear) + (vec2(h2, sH3) - 0.5) * (0.05 + 0.34 * sWear) * (1.0 - 0.5 * sTrack);
+    s = sX * s.x + vec2(-sX.y, sX.x) * s.y;
+    lean = sAc * s.x + sAl * s.y;
+    c *= 1.0 + (0.8 - 0.6 * min(1.0, near)) * dot(lean, normalize(uSunDir.xz));
+    // where the wheels go the stones are dark, smooth and all of a shade, and black in between
+    c = mix(c, vec3(dot(c, vec3(0.3, 0.45, 0.25))) * vec3(0.93, 0.94, 0.98), 0.34 * sTrack) * (1.0 - 0.2 * sTrack);
+    vec3 fill = mix(mix(vec3(0.15, 0.135, 0.118), vec3(0.098, 0.088, 0.078), min(1.0, sWear * 1.4)), vec3(0.06, 0.056, 0.055), sTrack);
+    ms = smoothstep(0.46, 0.72, ms - 0.4 * again);
+    fill = mix(fill, mix(vec3(0.062, 0.066, 0.023), vec3(0.122, 0.124, 0.043), grain), ms);
+    top *= 1.0 - 0.85 * ms * smoothstep(-0.03, -0.004, d + 0.02 * (grain - 0.5));
+    close = mix(fill, c, top) * (0.82 + 0.36 * (grain - 0.25) * (1.0 - 0.5 * sTrack));
+  } else ms = smoothstep(0.46, 0.72, ms - 0.4 * again);
   // beyond the single stone: courses and patches of a metre, of four and of twenty; a new street is one even shade
   float q0 = texture2D(uDetail, w * vec2(0.055, 0.12) + 0.6).r * 2.0 - 1.0, q1 = texture2D(uDetail, w * vec2(0.013, 0.027)).r * 2.0 - 1.0, q2 = texture2D(uDetail, w * 0.0041 + 0.4).r * 2.0 - 1.0, q3 = texture2D(uDetail, w * 0.0009 + 0.7).r * 2.0 - 1.0;
   float uneven = 0.45 + 0.55 * min(1.0, sWear * 1.5);

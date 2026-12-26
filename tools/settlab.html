@@ -4,7 +4,7 @@
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#222}canvas{display:block}</style></head><body><script type="module">
 import * as THREE from 'three';
 import { makeDetailTexture } from '/src/world/terrain.js';
-import { SETT_HEAD } from '/src/world/stone3d.js';
+import { SETT_HEAD, SETT_SEE } from '/src/world/stone3d.js';
 import { DIPS, SETTS_GLSL } from '/src/world/setts.js';
 const q = new URLSearchParams(location.search), codes = (q.get('codes') || '223,224,225,226').split(',').map(Number), W = 5.6, n = 64, m = 1.25;
 const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
@@ -25,16 +25,15 @@ const mat = new THREE.ShaderMaterial({
 #define G_FINE true
 ${SETT_HEAD} vec4 sTone = vec4(0.0); ${SETTS_GLSL}
 void main() {
-  vec2 sFw = fwidth(vWxz), uv = vWxz / ${size.toFixed(1)};
+  vec2 sGa = dFdx(vWxz), sGb = dFdy(vWxz), sFw = abs(sGa) + abs(sGb), uv = vWxz / ${size.toFixed(1)};
   float grain = texture2D(uDetail, vWxz * 1.7).r * 2.0 - 1.0, px = max(sFw.x, sFw.y);
   settStreet(uv, vWxz, ${m}, px);
-  vec3 sEye = cameraPosition - vec3(vWxz.x, 0.0, vWxz.y);
-  float s3 = stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y)));
-  vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * 0.03 * s3 : vec2(0.0);
+  ${SETT_SEE('vWxz', '0.0')}
   float sK = settDeep(), sShine, sSeen; vec2 sLean;
-  if (s3 > 0.0) { sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, s3 * sK, G_FINE); gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * (1.0 - sWet) * (1.0 - sTar); }
+  if (s3 > 0.0) { gDots *= sK; sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, G_FINE); }
   float kerb = 1.0 - smoothstep(0.0, 0.8, 2.8 - abs(mod(vWxz.x, 5.6) - 2.8 - 0.0));
   vec3 c = settLook(vWxz, sFw, grain, 1.0 - smoothstep(0.1, 0.9, 2.8 - abs(mod(vWxz.x, 5.6) - 2.8)), 0.0, s3, sShine, sLean, sSeen);
+  gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * sK * (1.0 - sWet) * (1.0 - sTar);
   c = mix(c, vec3(0.16, 0.156, 0.16) * (0.85 + 0.3 * grain), sTar);
   vec3 N = normalize(vec3(sLean.x, 1.0, sLean.y) + 1.2 * vec3(gLean.x, 0.0, gLean.y)), V = normalize(sEye), H = normalize(V + uSunDir);
   float f = pow(1.0 - max(dot(N, V), 0.0), 3.0), sky = 0.35 + 0.65 * smoothstep(0.0, 0.6, reflect(-V, N).y);

@@ -158,7 +158,8 @@ for (const city of (arg.city || 'rapla,parnu,tallinn,tartu').split(',')) {
     // driven there from elsewhere (no way from a spawn on), from 14 m before the bus
     const k = near(w.pts, ...w.bus[0]);
     let back = k, d = 0; while (back > 0 && d < 14) { d += Math.hypot(w.pts[back][0] - w.pts[back - 1][0], w.pts[back][1] - w.pts[back - 1][1]); back--; }
-    const round = async (pts) => { await A.evaluate((o) => { __game.goHome(); __game.place(o); __game.lane().end(); }, P(pts[0], pts[1])); await A.waitForTimeout(3000); };
+    // (home first, and a frame there: a lap still on from the drive before is over)
+    const round = async (pts) => { await A.evaluate(() => __game.goHome()); await A.waitForTimeout(500); await A.evaluate((o) => { __game.place(o); __game.lane().end(); }, P(pts[0], pts[1])); await A.waitForTimeout(3000); };
     await round(w.pts.slice(back));
     {
       const [r, moved] = await through(w.pts.slice(back));

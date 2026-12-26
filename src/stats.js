@@ -288,14 +288,14 @@ export const stats = {
     }
     // An iPhone's or iPad's page that died on screen, or whose graphics were taken away there (src/gfxloss.js), in its own words of a second
     // before (24 Dec 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13"; src/main.js deathClue): the screen, the browser,
-    // the system, the lighter start's step (src/early.js), where it was (or how many seconds after DRIVE), how many others were online and
+    // the system, the lighter start's step (src/early.js) and how much less of the look (src/lighter.js), where it was (or how many seconds after DRIVE), how many others were online and
     // how many of their kinds of car drawn whole, and what it was building
     const last = first.os === 'iOS' ? gone && !gone.away ? { ...gone.clue, gl: true } : death?.clue : null;
     if (last) {
       const at = typeof last.at === 'number' ? ['0-5', '5-10', '10-20', '20-40', '40-90', '90+'][[5, 10, 20, 40, 90, Infinity].findIndex((x) => last.at < x)] : last.at || '?';
       const v = (/Version\/(\d+)/.exec(navigator.userAgent) || / OS (\d+)_/.exec(navigator.userAgent) || [0, '?'])[1];
       const o = last.o == null ? '?' : last.o < 1 ? '0' : last.o < 5 ? '1-4' : last.o < 15 ? '5-14' : '15+';
-      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}`, last.gl ? 'card' : 'page', at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
+      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}${last.l ? `l${last.l}` : ''}`, last.gl ? 'card' : 'page', at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
     }
     this.phase('load');
     addEventListener('error', (e) => this.error(`${e.message || 'error'}${e.filename ? ` @ ${e.filename}:${e.lineno}` : ''}`));

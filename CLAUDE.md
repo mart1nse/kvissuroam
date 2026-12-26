@@ -2603,6 +2603,20 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - Puddles, their edges round the stones that stand out of them, and the limes' leaves (`wleaf`) are the same lines for the ground and for what lies on it (`src/world/wetground.js`): change them there alone.
   - Lamps in more rooms and shops (`litwin`, `hWindow` in `src/world/hml/houses.js`), a rainbow across from the sun (`bow`, `src/sky/rainbow.js`; `?bow=0`), beads on the whole car and a veil of water
     behind it (`rain` in `src/world/rpl/splash.js`, `RAINED` in `src/cars/carwet.js`). `node tools/look-test.mjs only=rain,rainPhone` after a change to any of it.
+- What drifts, steams and shines there (26 Dec 2026; Martin, of twenty things "that would add ambience, richness, fullness, interest, stunningness to the city": "Do, 1 2 3 4 5 8 9 ... 17 (BIG YES, try to add ato as
+  many places as possible)", and of his picture of a narrow street after rain: "some kind of a dampness, mist flowing or haning around? Think of 5 ways"). One file makes it all, asks it once a frame and
+  knows its sliders by name (`src/world/riga/ambience.js`; `?ambience=0`, `?air=0` without the street's air); AFTER RAIN has all of it, the other themes less (`look` in `src/sky/styles.js`):
+  - The damp air of a street (`src/streetair.js`, a computer with the effects; `creep`, `airdeep`, `airlight`, `carmist`, `roofmist`): mist along the wet stones, a street in layers, light round lamps and before
+    lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
+    that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
+  - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
+    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`.
+  - Mist on the water (`src/world/hangmist.js`; `river`): a pool of banks round the camera; any city hands it a function that says where water is.
+  - Landmarks lit from below (`src/floodlight.js`; `flood`): no lamp in the scene. What of the frame lies inside a landmark's own bounds is lit by what it is, in the street air's last pass; six at most, those
+    greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.
+  - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
+    of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
+    `src/world/partkit.js`: a line by the unit's name).
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
 - Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
   each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything

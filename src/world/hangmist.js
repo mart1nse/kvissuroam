@@ -64,7 +64,7 @@ void main() {
 #endif
   // (lowest and thickest at the water, its top a line of billows, its ends drawn out thin)
   float side = 1.0 - smoothstep(0.35, 1.0, abs(vP.x)), top = 0.18 + 1.25 * side * smoothstep(0.30, 0.75, n);
-  float o = (1.0 - smoothstep(top * 0.35, top, y)) * smoothstep(-0.05, 0.30 + 0.25 * (1.0 - n), y) * side * (0.45 + 1.1 * smoothstep(0.38, 0.72, n)) * vK.x;
+  float o = (1.0 - smoothstep(top * 0.35, top, y)) * (1.0 - smoothstep(0.72, 1.0, y)) * smoothstep(-0.05, 0.30 + 0.25 * (1.0 - n), y) * side * (0.45 + 1.1 * smoothstep(0.38, 0.72, n)) * vK.x;
   o = 0.80 * (1.0 - exp(-1.9 * o)) * (1.0 - 0.94 * smoothstep(uHaze.x, uHaze.y, vFar));
   if (o < 0.004) discard;
   vec3 c = uCol * (0.74 + 0.48 * n + 0.14 * y) + uSunCol * vK.z * (0.7 + 0.8 * n);

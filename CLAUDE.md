@@ -2097,7 +2097,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
   from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node --import ./tools/draw-nothing.mjs tools/ahvenisto-rx-test.mjs`.
   Ground beside it that costs nothing is `src/race/ahvrxrelax.js` (26 Dec; Martin's green lines); after a change there `node tools/tapa-cuts-test.mjs track=ahvenisto` says whether a short cut pays.
-  Both clocks run from the line and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
+  Both clocks run from the line, one alone is on the screen (the circuit's until the gravel), and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
   table of cases, at the head of `ahvtracks.js`; `ahvturns.js`). What only the rallycross has on tarmac that it shares (tyres and tapes that push its way to the outside, a curved
   tyre wall) comes up out of the road for whoever is on its way and goes down again (`RX_THERE.up`, `W.off` of a tyre wall): nobody on the circuit meets it.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use

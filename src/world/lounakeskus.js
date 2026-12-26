@@ -2,17 +2,12 @@
 // Tartu Teaduspark offices behind it (Martin, 20 Nov: the first batch of his pink outline round southern Tartu),
 // from his Street View screenshots (Aug 2023, Jun 2024) and the Land Board's oblique air photos (Apr 2024).
 // The map's own blocks keep their shapes; every wall gets a painted picture:
-//  - the long front over the north-east car park: the black east half with the Coop Maksimarket band, the grey
-//    TERE TULEMAST entrance with the blue "2", the shop sign band (ILU, Kalev, Salamander, Apranga ...) over
-//    the glass shop fronts, the brown and orange panelled west half with APRANGA and my fitness, RESERVED and
-//    terranova round the corner, the Euronics glass front with Jysk at the west end, Sinsay, Pepco and H&M;
-//  - the black east end with dark fins and the billboard tower on its north corner (H&M, Rimi, Jysk, Takko);
-//  - the south side: the open parking floor under the deck, the white wall with APOLLO and the gold letters;
-//  - Hotel Sophia: white with dark window strips in pairs, black glass at the street, its name on top;
+//  - the western house (Euronics, Jysk, Sinsay, Pepco, H&M) with its brown and orange panels and shop signs;
 //  - the service walls at the back with loading doors;
 //  - Teaduspark: the light green office with its name, the red brick blocks, the grey ribbed halls; Riia 181a.
-// In 3D: the tall sign by the car park entrance, the gold "Lõunakeskus" letters on their frame on the roof, the
-// billboard tower, Rimi Hyper boxes on the roof, the columnar thujas along the front, a few parked cars.
+// In 3D: the tall sign by the car park entrance, Rimi Hyper boxes on the roof, the columnar thujas along the front, a few parked cars.
+// The big house itself, its streets of shops, the ice hall, the parking deck and Hotel Sophia are one drives into: a recipe
+// (tools/tartu/blender/lounakeskus.py) that halls.js sets down (src/world/tartu/malls.js; 26 Dec 2026).
 // No street name is painted on the road.
 import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
@@ -26,7 +21,6 @@ const S9 = ['-1_9', -1440, 4960], S10 = ['-1_10', -1440, 5600];
 // [name, sector, base, at, reach, wall, roof]
 const HOUSES = [
   ['mallW', S9, 3829, [-1280, 5385], 170, 0x5a4a42, 0x5c5e62],
-  ['mallE', S9, 3981, [-1100, 5430], 150, 0x26272b, 0x5c5e62],
   ['ribbed', S9, 4090, [-1201, 5553], 45, 0x9ea3a8, 0x55585c],
   ['ribbed', S9, 4079, [-1214, 5595], 22, 0x8e9398, 0x55585c],
   ['green', S9, 4168, [-1131, 5562], 26, 0xb3cc84, 0x4e5054],
@@ -45,7 +39,7 @@ export function lounakeskusWalls(walls) {
 }
 
 const dot = (W, d) => W.nx * d[0] + W.nz * d[1];
-const NNE = [0.46, -0.89], WNW = [-0.89, -0.46], SSW = [-0.46, 0.89], ESE = [0.89, 0.46];
+const NNE = [0.46, -0.89], WNW = [-0.89, -0.46], ESE = [0.89, 0.46];
 
 // ---------------------------------------------------------------- paint helpers
 function ribs(P, x0, x1, y0, y1, base, rib, step = 0.5) {
@@ -143,96 +137,6 @@ function mallW(P, W) {
   if (dot(W, ESE) > 0.9 && len > 60) sign(P, len * 0.55, 5.5, 9, 1.8, '#e31e24', '#ffffff', 'Rimi', SERIF);
 }
 
-// ---------------------------------------------------------------- the mall, east half (3981) and Hotel Sophia
-const HOTEL_FROM = 16;                                       // a wall stretch taller than this is the hotel
-function hotelStretch(P, W, x0, x1, named) {
-  const top = (x) => W.topAt(x);
-  P.r(x0, 0, x1, 4.4, '#1a1b1e');                             // black glass at the street
-  for (let x = x0 + 1.8; x < x1 - 0.3; x += 1.8) P.r(x - 0.03, 0, x + 0.03, 4.4, '#33363b');
-  P.r(x0, 4.4, x1, P.y1, '#f2f2f0');
-  const t = Math.min(top(x0 + 0.5), top(x1 - 0.5), top((x0 + x1) / 2));
-  for (let x = x0 + 1.4; x < x1 - 1.6; x += 3.1) {             // window strips in pairs
-    P.r(x, 5.6, x + 0.85, t - 2.2, '#1f2834');
-    for (let y = 8.3; y < t - 2.2; y += 3.0) P.r(x, y, x + 0.85, y + 0.08, '#c9ccd0');
-  }
-  if (named && x1 - x0 > 20) {
-    const cx = (x0 + x1) / 2;
-    P.r(cx - 10, t - 2.0, cx + 10, t - 0.4, '#f2f2f0');
-    P.text('HOTELL', cx - 4.6, t - 1.2, 1.3, '#1d1d1f', SANS);
-    P.text('SOPHIA', cx + 4.4, t - 1.2, 1.3, '#c8102e', SANS);
-  }
-}
-function mallE(P, W) {
-  const top = W.peak, len = W.len;
-  // the hotel: wherever the wall runs up past the mall's roof
-  const tall = [];
-  for (let x = 0.25; x < len; x += 0.5) {
-    const up = W.topAt(x) > HOTEL_FROM && W.botAt(x) < 2;
-    if (up && (!tall.length || tall[tall.length - 1][1] < x - 0.6)) tall.push([x - 0.25, x + 0.25]);
-    else if (up) tall[tall.length - 1][1] = x + 0.25;
-  }
-  if (W.foot > 2) {                                           // over the lower roofs
-    if (top > HOTEL_FROM) {
-      P.r(0, P.y0, len, P.y1, '#f2f2f0');
-      for (let x = 1.4; x < len - 1.6; x += 3.1) P.r(x, Math.max(P.y0, 13), x + 0.85, top - 2.2, '#1f2834');
-      if (dot(W, NNE) > 0.9 && len > 20) { P.r(len / 2 - 10, top - 2.0, len / 2 + 10, top - 0.4, '#f2f2f0'); P.text('HOTELL', len / 2 - 4.6, top - 1.2, 1.3, '#1d1d1f', SANS); P.text('SOPHIA', len / 2 + 4.4, top - 1.2, 1.3, '#c8102e', SANS); }
-    }
-    else ribs(P, 0, len, P.y0, P.y1, '#2c2d31', '#26272b', 0.6);
-    return;
-  }
-  if (dot(W, NNE) > 0.9) {                                   // the front over the car park (x = 0 at the east end)
-    P.r(0, P.y0, len, P.y1, '#232428');
-    for (let x = 0; x < len; x += 1.2) P.r(x, 4.4, x + 0.04, top, '#2d2e33');
-    if (len > 140) { P.r(0, top - 1.2, len, top, '#2b2c30'); return; }   // the taller wall behind the front
-    glass(P, 30, len - 2, 0, 3.8, '#56697c');
-    sign(P, 14, top - 3.2, 14, 2.4, null, '#ffffff', 'coop', '700 %px Arial Rounded MT Bold, Arial, sans-serif', 0.95);
-    P.text('Maksimarket', 25.5, top - 3.6, 1.0, '#ffffff', THIN);
-    glass(P, 3, 26, 0, 3.2, '#4e6070');
-    // TERE TULEMAST: the grey entrance portal
-    const e = 62;
-    P.r(e - 5.5, 0, e + 5.5, top + 0.2, '#8e9196');
-    P.r(e - 4.3, 0, e + 4.3, top - 2.6, '#2a2d33');
-    glass(P, e - 4.0, e + 4.0, 0, 3.4, '#6b8096', '#34373c');
-    P.text('TERE TULEMAST!', e, top - 1.3, 1.0, '#e3262e', SANS);
-    sign(P, e + 7.4, top - 3.0, 1.8, 2.2, '#1d4f9a', '#ffffff', '2', SANS, 0.8);
-    P.r(e + 7.4 - 0.08, 0, e + 7.4 + 0.08, top - 4.1, '#9ea2a6');
-    P.r(30, 4.2, e - 6, 5.8, '#1a1b1e'); shopBand(P, 30, e - 6, 5.0, 0.95, 3);
-    P.r(e + 9, 4.2, len, 5.8, '#1a1b1e'); shopBand(P, e + 9, len, 5.0, 0.95, 6);
-    return;
-  }
-  if (dot(W, ESE) > 0.9) {                                   // the black east end with fins (x = 0 at the south)
-    const eh = 10.5;
-    P.r(0, P.y0, len, P.y1, '#1e1f22');
-    for (let x = 1; x < len - 1; x += 3.2) P.poly([[x, 0.6], [x + 1.6, 0.6], [x + 0.4, eh - 0.6]], '#34363b');
-    if (len > 60) {                                          // the screens towards the north corner
-      P.r(len - 30, 3, len - 18, eh - 1, '#d8c9c0'); P.text('H&M', len - 24, eh * 0.55, 3.2, '#e2001a', SERIF);
-      P.r(len - 16, 3, len - 3, eh - 1, '#3a2a4a'); P.arc(len - 9.5, eh * 0.55, 3.2, '#e6b8a8');
-    }
-    tall.forEach(([a, b]) => hotelStretch(P, W, a, b, true));
-    return;
-  }
-  if (dot(W, SSW) > 0.9) {
-    // the south side: the open parking floor under the deck, the white wall above with the cinema's name
-    {
-      P.r(0, P.y0, len, 3.4, '#1d1e21');
-      for (let x = 4; x < len; x += 8) P.r(x - 0.3, 0, x + 0.3, 3.4, '#a9a9a6');
-      P.r(0, 3.4, len, 4.1, '#b8b8b4');
-      for (let x = 0.6; x < len; x += 1.2) P.r(x, 4.1, x + 0.04, 5.1, '#7d8085');
-      P.r(0, 5.06, len, 5.14, '#7d8085');
-      P.r(0, 5.1, len, P.y1, '#ececea');
-      if (dot(W, SSW) > 0.9 && len > 100) {
-        P.text('APOLLO', 26, top - 2.0, 1.8, '#d4202a', '900 %px Arial, sans-serif');
-        P.text('KINO-CINEMA', 26, top - 3.3, 0.6, '#1d1d1f', SANS);
-        P.text('Lõunakeskus', 52, top - 2.4, 2.6, '#c9a24a', '700 %px Georgia, serif');
-      }
-    }
-    tall.forEach(([a, b], i) => hotelStretch(P, W, a, b, i === 0));
-    return;
-  }
-  ribs(P, 0, len, P.y0, P.y1, '#2c2d31', '#26272b', 0.6);
-  tall.forEach(([a, b], i) => hotelStretch(P, W, a, b, i === 0 && dot(W, WNW) < 0.9));
-}
-
 // ---------------------------------------------------------------- Teaduspark and Riia 181a
 function rows(P, W, { y0 = 1.0, storey = 3.3, w = 1.6, pitch = 3.0, frame = '#f4f2ec', glassC = '#4f5e70', band = null } = {}) {
   const top = W.peak;
@@ -270,8 +174,8 @@ function beige(P, W) {
   if (W.len > 4 && W.len < 9 && W.peak > 10) P.r(0.6, 0.8, W.len - 0.6, W.peak - 0.6, '#a9c9a2');   // the light green stair tower
 }
 
-const PAINT = { mallW, mallE, green, brick, ribbed, beige };
-const FRONTS = new Set(['mallW', 'mallE']);
+const PAINT = { mallW, green, brick, ribbed, beige };
+const FRONTS = new Set(['mallW']);
 
 // ---------------------------------------------------------------- the 3D extras
 // the tall sign by the car park: stacked shop boxes on a dark column
@@ -288,22 +192,6 @@ function pylonTex() {
     box(6.4, 1.6, '#ffffff', 'Rimi', '#e31e24', SERIF);
     box(4.7, 1.6, '#1f3f9b', 'EURONICS', '#ffffff', SANS, 0.36);
   });
-}
-// the billboard tower on the north-east corner: four faces of adverts round one picture
-function cubeTex() {
-  return paintTexture(48, 0, 13, 10, (P) => {
-    const face = (x0, draw) => { P.r(x0, 0, x0 + 12, 13, '#16171a'); draw(x0); };
-    face(0, (x) => { P.r(x + 0.4, 0.6, x + 11.6, 12.4, '#efe8e4'); P.text('H&M', x + 6, 9.6, 3.4, '#e2001a', SERIF); P.r(x + 1, 1, x + 5.6, 6.4, '#f6c9b7'); P.r(x + 6.4, 1, x + 11, 6.4, '#ffffff'); P.text('Rimi', x + 8.7, 4.4, 1.4, '#e31e24', SERIF); P.text('eDrinks', x + 8.7, 2.4, 0.9, '#e31e24', SERIF); });
-    face(12, (x) => { P.grad(x + 0.4, 0.6, x + 11.6, 12.4, '#6c4f86', '#d7a6a0'); P.arc(x + 6, 7, 3.4, '#f0c8b4'); P.text('kingitus', x + 6, 2.2, 0.9, '#ffffff', SANS); });
-    face(24, (x) => { P.r(x + 0.4, 0.6, x + 11.6, 12.4, '#e9e9e9'); P.text('H&M', x + 6, 10.2, 2.6, '#e2001a', SERIF); P.text('NEW YORKER', x + 6, 8, 0.9, '#e2001a', SANS); P.r(x + 1, 4.8, x + 11, 6.6, '#1f2a5a'); P.text('SPORTS DIRECT', x + 6, 5.7, 0.8, '#ffffff', SANS); P.text('TAKKO', x + 6, 3, 1.6, '#1d1d1f', SANS); });
-    face(36, (x) => { P.r(x + 0.4, 0.6, x + 11.6, 12.4, '#ffffff'); P.text('JYSK', x + 6, 9, 2.2, '#1b3a8c', SANS); P.text('Rimi', x + 6, 5, 2.2, '#e31e24', SERIF); P.text('kino', x + 6, 2.2, 1.0, '#d4202a', SANS); });
-  });
-}
-function lettersTex() {
-  return paintTexture(30, 0, 4.4, 26, (P) => {
-    P.text('Lõunakeskus', 15, 2.0, 3.6, '#7a5a1e', '700 %px Georgia, serif');
-    P.text('Lõunakeskus', 14.85, 2.15, 3.6, '#d6ae4c', '700 %px Georgia, serif');
-  }, { alpha: true });
 }
 function rimiTex() {
   return paintTexture(9, 0, 3, 20, (P) => {
@@ -334,9 +222,9 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
   const CENTRE = [-1150, 5440];
-  // columnar thujas in the strip along the front and the tall spruces at the hotel's corner
+  // columnar thujas in the strip along the front, none before the entrance at its eastern end, and the tall spruces at the hotel's corner
   const trees = [];
-  for (let s = 6; s < 128; s += 7.5) if (Math.abs(s - 62) > 8) trees.push([...at(s, 4.2), 3.6 + (s % 3) * 0.3, 0.9, 1]);
+  for (let s = 28.5; s < 128; s += 7.5) trees.push([...at(s, 4.2), 3.6 + (s % 3) * 0.3, 0.9, 1]);
   for (const s of [10, 22, 34, 46, 58, 70, 82]) trees.push([...frame([-1151.8, 5318.2], [-0.89, -0.46]).at(s, 4.0), 3.4, 0.9, 1]);
   world.addTrees(trees);
 
@@ -351,7 +239,7 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
     }
     const front = houses.filter((H) => FRONTS.has(H.name)), rest = houses.filter((H) => !FRONTS.has(H.name));
     if (jobs.late()) yield;
-    skinHouses(world, group, front, { label: 'lounakeskus fronts', shadows, ppm: 10, far: 6, faces: (W) => W.foot < 2 && (W.nx * NNE[0] + W.nz * NNE[1] > 0.9 || W.peak > HOTEL_FROM), debug: DEBUG });
+    skinHouses(world, group, front, { label: 'lounakeskus fronts', shadows, ppm: 10, far: 6, faces: (W) => W.foot < 2 && dot(W, NNE) > 0.9, debug: DEBUG });
     skinHouses(world, group, rest, { label: 'lounakeskus fronts', shadows, ppm: 8, far: 5, debug: DEBUG });
 
     const mat = (t, o = {}) => new THREE.MeshLambertMaterial({ map: t, ...o });
@@ -365,22 +253,6 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
       A.pave(BAY, 21, 27, 29.5, 33.5, 'lawn');
       add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 17, 1.4), [dark, dark, dark, dark, mat(t), mat(t)]), x, g + 8.5, z, faceYaw + Math.PI / 2);
     }
-    // the billboard tower on the north-east corner: four faces of one texture
-    {
-      const t = cubeTex(), [x, z] = BAY.at(6.5, -6.5), g = h(...BAY.at(0, 2)), mats = [0, 1, 2, 3].map((k) => { const c = t.clone(); c.repeat.set(0.25, 1); c.offset.set(k * 0.25, 0); c.needsUpdate = true; return mat(c); });
-      add(new THREE.Mesh(new THREE.BoxGeometry(12, 13, 12), [mats[3], mats[1], dark, dark, mats[0], mats[2]]), x, g + 6.5 + 6.2, z, faceYaw);
-    }
-    if (jobs.late()) yield;
-    // the gold letters on their frame over the west half's front
-    {
-      const F = frame([-1156.1, 5333.2], [-0.89, -0.46]), [x, z] = F.at(30, -1.2), g = h(...F.at(30, 6)), R = 13.4;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(30, 4.4), mat(lettersTex(), { transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }));
-      add(m, x, g + R + 2.9, z, faceYaw);
-      for (let s = 16; s <= 44; s += 4) { A.box(F, s, -1.6, 0.12, 0.12, R, R + 5.4, 0x6f7276, g); A.box(F, s, -3.0, 0.12, 2.8, R, R + 0.15, 0x6f7276, g); }
-      A.box(F, 30, -1.6, 28.5, 0.12, R + 0.6, R + 0.75, 0x6f7276, g);
-      A.box(F, 30, -1.6, 28.5, 0.12, R + 5.25, R + 5.4, 0x6f7276, g);
-    }
-    if (jobs.late()) yield;
     // Rimi Hyper: two red boxes on the roof of the west end
     {
       const t = rimiTex(), F = frame([-1330, 5354], [-0.89, -0.46]);

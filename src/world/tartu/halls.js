@@ -6,6 +6,7 @@
 //   them too; its walls are ledges, over the doors with a foot, so a car passes under them; columns, tables, trees and stands are piers.
 // - A pool is a floor whose sides slope down a hand or two, its water a sheet over it (poolwater.js): a car goes through it and throws some up
 //   (`wade`); the map's ground under it, and wherever it stands higher than a floor, is lowered as its square comes (PLAN.dig).
+// - A rink is ice under each wheel (PLAN.ice).
 // - A ceiling over each hall keeps the chase camera inside (driveCam in main.js).
 // - The survey's house is left out inside its outline alone (hollow.js): what else shares it is drawn as it was.
 // - From afar its ground floor is one lit sheet in the halls' warm tones; near it is clear glass with the halls behind it. The halls come as the
@@ -37,13 +38,14 @@ export function hallHouse(PLAN, houses, also = []) {
   for (const f of PLAN.floors) surfaceArea(f.p.map(([u, v]) => [X(u, v), Z(u, v)]), SURFACE.PAVED);      // (its floors are hard ground, whatever the map has there)
 }
 
+const ICE_GRIP = 0.3;       // (of a tyre's grip on tarmac)
 const LOOK = (shadows, touch) => {
   const near = { within: touch ? 25 : 60, ball: 1 };
   return { shell: { shadows }, fine: { within: touch ? 60 : 160 }, sun: { within: touch ? 90 : 300 }, far: { ball: 1 }, near, in: near };
 };
 
 export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null } = {}) {
-  const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `tartu/bake/${name}`;
+  const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `tartu/bake/${name}`, [mu, mv] = PLAN.mid || [0, 0];      // (mid: where a long house's shapes are set out from)
   // ---- what a car meets
   const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
   const doors = PLAN.doors, top = Math.max(...ceils.flatMap((c) => c.p.map(([u, v]) => level(c.y, u, v))));
@@ -88,6 +90,8 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   // no tree, bush, lamp or bench of the map's stands in it, nor within 5 m of a door
   const ways = doors.map((d) => { const u = d.a[0] + d.d[0] * d.w / 2, v = d.a[1] + d.d[1] * d.w / 2; return [X(u, v), Z(u, v), d.w / 2 + 2.5]; }), house = shape(PLAN.hide), inHouse = over((u, v) => (inside(house, u, v) || floorY(u, v) > -Infinity ? 1 : 0));
   world.addClearing({ ...box, test: (px, pz) => inHouse(px, pz) === 1 || ways.some(([a, b, r]) => Math.hypot(px - a, pz - b) < r), bushes: true });
+  // nor do the map's shop signs hang on in the air of its halls, where the survey's walls they were on have gone
+  { const prev = world.signSkip; world.signSkip = (x, z) => inHouse(x, z) === 1 || (prev ? prev(x, z) : false); }
 
   // ---- what is seen of it
   // (the clear glass, the lit sheet that stands for it from afar and the halls behind them come and go together: one ball a zone for all three)
@@ -99,8 +103,8 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     if (!M) return;
     for (const [id, parts] of Object.entries(M)) for (const { part, geo } of parts) {
       const [kind, z = ''] = id.split('_'), { ball, ...o } = looks[kind];
-      if (ball) { const [u, y, v, r] = PLAN.balls[z]; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(u, y, v), r); }
-      const m = bakedMesh(part, geo, { x: O[0], z: O[1], yaw: PLAN.yaw, name: `${name} ${id}`, ...o });
+      if (ball) { const [u, y, v, r] = PLAN.balls[z]; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(u - mu, y, v - mv), r); }
+      const m = bakedMesh(part, geo, { x: X(mu, mv), z: Z(mu, mv), yaw: PLAN.yaw, name: `${name} ${id}`, ...o });
       if (kind !== 'shell' && kind !== 'far') haze.inAside(m, false);
       if (kind === 'far') dark.push(m); else if (kind === 'near' || kind === 'in') room.push(m);
       group.add(m);
@@ -125,6 +129,19 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     if (wade && (!wet || now > next) && car.vx * car.vx + car.vy * car.vy > 4) { wade(car, y, !wet); next = now + 0.16; }
     wet = true;
   }
+  // a rink's ice, under each wheel by itself (physics.js reads it where there is one: no lap goes through here, and Tartu's have none of their own)
+  const rinks = (PLAN.ice || []).map(shape), iceY = rinks.length ? floorY((rinks[0].a + rinks[0].b) / 2, (rinks[0].c + rinks[0].d) / 2) : 0;
+  const ICE = { at(x, z, out, o) {
+    const a = x - O[0], b = z - O[1], u = a * C - b * S, v = a * S + b * C;
+    out[o] = 1; out[o + 1] = out[o + 2] = 0;
+    for (let i = 0; i < rinks.length; i++) if (inside(rinks[i], u, v)) out[o] = ICE_GRIP;
+  } };
+  function skating(car) {
+    const a = car.x - O[0], b = car.z - O[1], u = a * C - b * S, v = a * S + b * C;
+    let on = false;
+    if (Math.abs(car.y - iceY) < 2) for (let i = 0; i < rinks.length; i++) { const q = rinks[i]; if (u > q.a - 4 && u < q.b + 4 && v > q.c - 4 && v < q.d + 4) on = true; }
+    if (on) world.verge = ICE; else if (world.verge === ICE) world.verge = null;
+  }
   const CORNERS = PLAN.hide.filter((_, i) => i % Math.max(1, Math.floor(PLAN.hide.length / 10)) === 0).map(([u, v]) => [X(u, v), Z(u, v)]);
   return {
     info: () => ({ name, shell, halls, n: group.children.length }),
@@ -132,6 +149,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       if (!car) return;
       const d = Math.hypot(car.x - PLAN.c[0], car.z - PLAN.c[1]) - PLAN.r;
       if (pools.length && d < 60) wading(car);
+      if (rinks.length) skating(car);
       if (d > 640) { if (touch && halls && !busyNow && !busy()) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
       if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }

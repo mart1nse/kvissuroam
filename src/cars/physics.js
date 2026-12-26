@@ -123,10 +123,11 @@ const SPLIT_HOLD = 1.2;          // ...the exit's share lasts this long out of t
 const SPLIT_SLIP = [0.4, 1.5];   // ...the rear tread running this much faster than the front's (m/s) begins, and is all of, wheel slip
 const VC_V = 2;                 // a viscous coupling has made its whole shift once one axle runs this far ahead (m/s)
 const PIVOT_KMH = [10, 20];      // a four-wheel-drive hairpin pivot (handbrake, full lock, floored) is all there with the rear axle slower than this, gone past the second (km/h)
-const PIVOT_PUSH = 0.16, PIVOT_YAW = 2, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
-const PIVOT_FROM = 0.3, PIVOT_REVS = 0.85, PIVOT_RISE = 0.9;   // ...starting at this share of it, then coming in at up to 1.5 x this much a second with the revs up to this share of the shift point, half that from idle
+const PIVOT_PUSH = 0.16, PIVOT_YAW = 2.2, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
+const PIVOT_FROM = 0.3, PIVOT_REVS = 0.85, PIVOT_RISE = 1.2;   // ...starting at this share of it, then coming in at up to 1.5 x this much a second with the revs up to this share of the shift point, half that from idle
 const PIVOT_HOLD = 15, PIVOT_HOLD_KMH = [10, 20], PIVOT_HOLD_ACC = 12;   // ...about the inside rear wheel: its tread held still at this rate (1/s), slowed at most this much (m/s2), once it moves slower than the first (km/h), until the pivot ends or it is dragged past the second
-const PIVOT_FREE = 1, PIVOT_DRAG = 4, PIVOT_DRAG_IN = 1.5;   // ...and round that wheel the car turns freely up to the first (rad/s), held back past it by this much of the rest (1/s), all of it this quickly from when the wheel is planted (1/s)
+const PIVOT_FREE = 1.5, PIVOT_BUILD = [2, 0.7];   // ...and round that wheel the car turns freely up to the first (rad/s), let up to it over this long from when the wheel is planted, slowly at first, or down to it if it came in turning faster (s)
+const PIVOT_DRAG = [4, 16], PIVOT_DRAG_SLIP = [2, 5, 10];   // ...held back past that by this much of the rest (1/s), up to the second as the turn begins; less with the fronts slipping under the first (m/s), the beginning's more from the second to the third
 // The donut helper (the yaw push that holds a donut in its band, with its ease-in, softening and wander, and the
 // twin-motor EVs' rear shift in a slide) is off for every car since Martin drove them without it (2026-11-22: the
 // manual cars light their tyres up, so the driver modulates a donut himself, and it felt more natural). ?donut=1
@@ -2077,7 +2078,7 @@ function substep(car, input, world, dt) {
   // The hairpin pivot's pull (see `pivot`): the tyre model has the spinning fronts' sideways bite and the locked rears'
   // scrub fight the swing more than a real car does, so on the spot it turned only 30 degrees in two seconds. While the
   // fronts spin, a push helps them round, as much as their ground's grip allows, easing off as the car turns towards
-  // PIVOT_YAW: an eighth of a turn in the first second from standing still, two fifths in two.
+  // PIVOT_YAW: a twentieth of a turn in the first second from standing still, a quarter in two.
   // (it eases in, Martin 2026-11-27: the push starts at PIVOT_FROM and builds up over about half a second, slower the
   // lower the revs: floored from idle it starts gently and quickens as the engine comes up towards PIVOT_REVS of its
   // shift point. An electric motor counts as revs up. Let go, it is gone in a quarter second.)
@@ -2094,13 +2095,23 @@ function substep(car, input, world, dt) {
   // (Martin 2026-12-26, with a recording of the Murciélago: "make the handrbake on and flooring it with full lock turning
   // effect slower. geenrsal thing". Once under way the spinning fronts dragged the car on past the push's own rate, up to
   // 190 deg/s, a whole turn in 1.9 s and quicker than a donut. The locked outer rear tyre scrubbing round the planted one
-  // holds it back now: 65 to 95 deg/s, a whole turn in some 4 s. Only while the inside rear is planted (car.pivotHold), and
-  // coming in softly, so a handbrake turn on the move is as it was until the car has all but stopped)
-  car.pivotDrag = pivot > 0 && car.pivotHold ? Math.min(1, (car.pivotDrag || 0) + PIVOT_DRAG_IN * dt) : 0;
-  if (car.pivotDrag > 0) {
-    const turn = Math.sign(steerIn), over = car.yawRate * turn - PIVOT_FREE;
-    if (over > 0) MZ -= turn * car.pivotDrag * pivot * PIVOT_DRAG * over * car.iz * load;
-  }
+  // holds it back now. Only while the inside rear is planted (car.pivotHold), so a handbrake turn on the move is as it was
+  // until the car has all but stopped)
+  // (the same evening: "you can actuall increase the turning speed up bit up, but slow down the initial part of the turn,
+  // when it is starting. make this start phase slower". What the car may turn at grows with the square of the time since the
+  // wheel was planted, whichever key came first: the Murciélago 19 degrees round after a second and 90 after two, where it
+  // had been 50 and 145, then 114 deg/s held on for 94. An engine too weak to keep the fronts spinning on dry tarmac
+  // (CR-V, RAV4) is held back less at the start, or it bogs down and the car hardly turns)
+  if (pivot > 0 && car.pivotHold) {
+    const turn = Math.sign(steerIn), have = car.yawRate * turn, slip = car.slipVF || 0;
+    if (!(car.pivotUp >= 0)) { car.pivotUp = 0; car.pivotHad = Math.max(0, have); }
+    const up = car.pivotUp = Math.min(1, car.pivotUp + dt / PIVOT_BUILD[car.pivotHad > PIVOT_FREE ? 1 : 0]);
+    const over = have - car.pivotHad - (PIVOT_FREE - car.pivotHad) * up * up;
+    if (over > 0) {
+      const more = (PIVOT_DRAG[1] - PIVOT_DRAG[0]) * (1 - up) * Math.min(1, Math.max(0, (slip - PIVOT_DRAG_SLIP[1]) / (PIVOT_DRAG_SLIP[2] - PIVOT_DRAG_SLIP[1])));
+      MZ -= turn * pivot * (PIVOT_DRAG[0] + more) * Math.min(1, slip / PIVOT_DRAG_SLIP[0]) * over * car.iz * load;
+    }
+  } else car.pivotUp = -1;
   // At walking pace a real car cannot whip its tail round: the tyres scrub, the body has to roll and
   // the driveline winds up first. The slip-angle model overstates the bite there (and the donut hold
   // adds its own push), so below about 30 km/h the swing is damped, more so for the cars not driven

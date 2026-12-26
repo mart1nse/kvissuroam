@@ -2,11 +2,13 @@
 // (public/data/riga/lines.json, made by tools/riga/lines.py, which also saw to it that no two of them are ever on one place). Every line sends a tram on its way
 // each `every` seconds, so where all of them are follows from the clock the players share and from nothing else: two players look at the same tram.
 // Nothing of three.js here: tools/riga/lines-test.mjs reads this file too.
+// A line that ends where another one begins (Tallinn's main station: a train comes in, stands, and goes out the other way as a train of another line,
+// tools/tln/trainlines.py) says how long it stands at its last node, and that other one its `first`, the node its front begins at: the length of a train on.
 
 export class Line {
   constructor(d) {
     const n = d.v.length, m = d.closed ? n + 1 : n;
-    this.ref = d.ref; this.tram = !!d.tram; this.closed = !!d.closed; this.every = d.every; this.ds = d.ds; this.n = n;
+    this.ref = d.ref; this.tram = !!d.tram; this.closed = !!d.closed; this.every = d.every; this.ds = d.ds; this.n = n; this.first = d.first || 0;
     // the nodes (a closed round has its first once more at the end), its speed there and the second it comes to each
     this.x = new Float32Array(m); this.y = new Float32Array(m); this.z = new Float32Array(m); this.v = new Float32Array(m); this.t = new Float32Array(m); this.wait = new Float32Array(m);
     let x = 0, z = 0, dx = 0, dz = 0, y = 0;
@@ -17,7 +19,8 @@ export class Line {
     for (let i = 0; i < d.stops.length; i += 2) this.wait[d.stops[i]] = d.stops[i + 1];
     if (m > n) { this.x[n] = this.x[0]; this.y[n] = this.y[0]; this.z[n] = this.z[0]; this.v[n] = this.v[0]; }
     let t = 0;
-    for (let i = 1; i < m; i++) { t += this.wait[i - 1] + 2 * d.ds / (this.v[i - 1] + this.v[i]); this.t[i] = t; }
+    for (let i = this.first + 1; i < m; i++) { t += this.wait[i - 1] + 2 * d.ds / (this.v[i - 1] + this.v[i]); this.t[i] = t; }
+    if (!d.closed) t += this.wait[n - 1];
     // how long one is on its way, and how many there are at once
     this.long = t;
     this.count = d.closed ? Math.round(t / d.every) : Math.ceil(t / d.every);
@@ -31,8 +34,8 @@ export class Line {
     let s = (now - this.at + k * this.every) % this.round;
     if (s < 0) s += this.round;
     const t = this.t;
-    if (s > this.long) return this.closed ? this.metres : -1;
     let a = 0, b = t.length - 1;
+    if (s >= t[b]) return this.closed || s <= this.long ? this.metres : -1;
     while (b - a > 1) { const c = (a + b) >> 1; if (t[c] <= s) a = c; else b = c; }
     const u = s - t[a] - this.wait[a];
     if (u <= 0) return a * this.ds;

@@ -1,6 +1,6 @@
 // The height of every metre of Riga's tram and train lines (tools/riga/lines.py), from the world a car drives on: a street's own, a bridge's deck, a railway bridge's.
 //   node tools/riga/lines-heights.mjs        (after lines.py ways: RIGA_SRC/work/lines-ways.json -> lines-heights.json; 20 s)
-//   node tools/riga/lines-heights.mjs city=tln        (Tallinn's, after tools/tln/tramlines.py ways: TLN_SRC/work)
+//   node tools/riga/lines-heights.mjs city=tln        (Tallinn's, after tools/tln/tramlines.py ways: TLN_SRC/work; its trains', after trainlines.py ways: file=train)
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeWorld } from '../world-node.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..'), TLN = process.argv.includes('city=tln'), DATA = join(root, 'public/data', TLN ? 'tln' : 'riga');
+const FILE = process.argv.find((a) => a.startsWith('file='))?.slice(5) || 'lines';
 const work = join(TLN ? process.env.TLN_SRC || '/tmp/tlnsrc' : process.env.RIGA_SRC || '/tmp/riga', 'work');
 globalThis.fetch = async (name) => {
   let buf;
@@ -24,7 +25,7 @@ writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
 const world = await loadWorldData();
 
-const R = JSON.parse(readFileSync(join(DATA, 'rails.json'), 'utf8')), lines = JSON.parse(readFileSync(join(work, 'lines-ways.json'), 'utf8'));
+const R = JSON.parse(readFileSync(join(DATA, 'rails.json'), 'utf8')), lines = JSON.parse(readFileSync(join(work, `${FILE}-ways.json`), 'utf8'));
 // a railway's own bridge, as src/world/hel/rails.js reads it: its heights at even steps along the track
 const own = new Map();
 for (const [t, a, b, , , ...y] of R.b) { if (!own.has(t)) own.set(t, []); own.get(t).push({ a: a / 10, b: b / 10, y: y.map((v) => v / 100) }); }
@@ -54,7 +55,7 @@ for (const list of by.values()) {
     out[i][k] = Math.round(y * 1000) / 1000; kind[i][k] = R.t[t][0];
   }
 }
-writeFileSync(join(work, 'lines-heights.json'), JSON.stringify({ y: out, kind }));
+writeFileSync(join(work, `${FILE}-heights.json`), JSON.stringify({ y: out, kind }));
 lines.forEach((l, i) => {
   let worst = 0, at = 0;
   for (let k = 1; k < out[i].length; k++) { const d = Math.abs(out[i][k] - out[i][k - 1]); if (d > worst) { worst = d; at = k; } }

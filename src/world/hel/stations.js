@@ -1,8 +1,8 @@
 // Helsinki's railway platforms, what stands on them, and the trains and trams that stand still (tools/hel/platforms.py -> public/data/hel/platforms.json, the
-// models tools/hel/blender/rolling.py). A platform is drawn as what a car stands on: the same triangles, paved with a pale edge along the rails; its ends come down
+// models tools/hel/blender/rolling.py); Riga's, and Tallinn's (tools/tln/platforms.py), where nothing stands still. A platform is drawn as what a car stands on: the same triangles, paved with a pale edge along the rails; its ends come down
 // in a ramp, and from the tracks its edge stops a car. In squares of CELL m as the rails beside them (rails.js).
 import * as THREE from 'three';
-import { CITY, DATA, RIGA } from '../../city.js';
+import { CITY, DATA, RIGA, TALLINN } from '../../city.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { askTiles, tiled, tilesReady, tileToSend, TILES } from '../tiles.js';
@@ -22,7 +22,7 @@ const DRAWN = typeof location !== 'undefined' && /[?&]lines=0/.test(location.sea
 const COATS = RIGA ? [0x8a5a4a, 0x6f7a68, 0x9a9690, 0x5d6b7c, 0xb0a48c].map((c) => new THREE.Color(...lin(c))) : null;      // (Riga's goods wagons, each in one of these)
 const THINGS = [['bench', 1.05, 0.42, 130], ['timetable', 1.4, 0.1, 160], ['clock', 0.1, 0.1, 190], ['lamp', 0.1, 0.1, 240]];
 
-export function createStations(scene, world, { phone = false, shadows = true } = {}) {
+export function createStations(scene, world, { phone = false, shadows = true, when = null } = {}) {
   const NEAR = phone ? 200 : 330;
   let models = null, asked = false, there = false, top = null, edge = null;
   const cells = squares(scene, world, `${CITY} stations`, { size: CELL, near: NEAR, far: NEAR + 120, build, make: () => ({ paved: [], slabs: [], faces: [], stops: [], stock: STOCK.map(() => []), things: THINGS.map(() => []), ends: [], solid: false }) });
@@ -46,8 +46,10 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     for (const [x, z, y, w] of d.e) cells.at(x / 10, z / 10).ends.push([x / 10, y / 100, z / 10, -w / 1000]);
     for (const [x, z, y, w, k, rise] of DRAWN.length ? d.w : []) if (DRAWN.includes(STOCK[k][0])) PARKED.push([x / 10, y / 100, z / 10, -w / 1000, rise / 1000, STOCK[k][0]]);
     d = null;
-    world.addSlab({ x0: -13200, x1: 14400, z0: -13000, z1: 13400, at: height });
-    models = yield* bakedModels('rolling');
+    const box = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = 0; i < T.length; i += 3) { box[0] = Math.min(box[0], T[i]); box[1] = Math.max(box[1], T[i]); box[2] = Math.min(box[2], T[i + 2]); box[3] = Math.max(box[3], T[i + 2]); }
+    world.addSlab({ x0: box[0], x1: box[1], z0: box[2], z1: box[3], at: height });
+    models = yield* bakedModels(TALLINN ? '../hel/bake/rolling' : 'rolling');
     const mat = (kind) => { const m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), kind); m.userData.shared = m.userData.pastel = true; return m; };
     top = mat('tarmac'); edge = mat('slabs');
     there = true;
@@ -175,7 +177,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
   return {
     update(car) {
       if (!car) return;
-      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, `${CITY} stations`); }
+      if (!asked && (!when || when(car.x, car.z))) { asked = true; jobs.add(function* () { yield* load(); }, `${CITY} stations`); }
       if (there) cells.update(car);
     },
     info: () => cells.info(),

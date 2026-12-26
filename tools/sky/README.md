@@ -84,7 +84,7 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | the moon's shadows sharp near and soft far, the tram wires' too, computers | `SOFT_FAR` in `src/main.js`, `wireShade` in `src/world/hel/rails.js` | `&softfar=0` | `soft` |
 | steam, iron lids, mist on the water | `air.js`, `helair.js`, `hmlair.js` | `&ambience=0` | `steam`, `river` |
 | the lamps of every car that is driven, and what they light | `src/cars/carlights.js`, laid on in `src/temporal.js` (`CARLIT`) | `&carlights=0`, `&carstone=0` (their light smooth on the road) | `clights` |
-| what shows of the cars' light in the air: faint rays, a breath of red | `CAR_AIR` in `src/cars/carlights.js`, worked out in the light's small pass (`src/look.js`) | `&carrays=0` | `clrays` |
+| what shows of the cars' light in the air: nothing where it is clear, an even glow in mist, steam, smoke, dust and whirled up leaves | `CAR_AIR` in `src/cars/carlights.js`, worked out in the light's small pass (`src/look.js`); how thick the air is: `src/thickair.js` | `&carrays=0` | `clrays` |
 
 - The town's light is one `LightProbe`: nine colours a page, in the scene from the start (put in later it would give every lit surface another program). Half of the sky's
   even light goes for it, so nothing is lighter for it but goes with the curtains. No bright green lies on the ground: what lies flat takes the curtains' violet and blue,

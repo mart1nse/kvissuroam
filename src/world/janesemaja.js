@@ -213,7 +213,7 @@ export function createJaneseMaja(scene, world, { shadows = true } = {}) {
 
     yield;
     // ================= the street =================
-    strip('asphalt', S0, S1, -3.95, 3.95, 0.07);
+    strip('asphalt', S0, S1, -3.95, 3.95, 0.015);           // (on the road itself, its polygon offset keeps it over the tarmac: at 7 cm it lay over the foot of every tyre)
     // north-east side: kerb, slab pavement, grass up to the yellow building
     for (let s = S0; s < S1; s += 1) { const y = gh(s + 0.5, -4.0); box(s, s + 0.97, -4.12, -3.95, y - 0.1, y + 0.13, COL.kerb); }
     strip('slabs', S0, S1, -5.95, -4.12, 0.1, 1.5);

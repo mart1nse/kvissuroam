@@ -1,0 +1,7 @@
+[
+["the town hall's front stops it", 1423, 2859, 1398.2, 2871.7, {"stop": 25}],
+["the fountain stops it", 1445, 2831, 1405, 2852, {"stop": 36}],
+["past the fountain up to the hall", 1450, 2838, 1412, 2857, {"over": 1}],
+["over the square before the Leaning House", 1560, 2806, 1536, 2813.5, {"over": 1}],
+["the Leaning House stops it", 1546, 2810, 1533, 2780, {"stop": 28}]
+]

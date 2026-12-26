@@ -230,11 +230,12 @@ void main() {
 `;
 // (the same pass with the sun's rays through the crowns in it, `rays` of createLook: src/rays/light.js, Finland's cities and Riga. They are written
 // in the newer GLSL, which reads a picture at a size it is told, so the pass is turned into it whole. That light is kept over the frames, so there
-// the four beginnings change places from frame to frame: `uRayStart`)
+// the four beginnings change places from frame to frame: `uRayStart`. And with it what shows in the air of the light of the cars' own lamps, `carAir`:
+// CAR_AIR of src/cars/carlights.js, Finland's cities)
 const NEWER = (text) => text.replace(/\btexture2D\b/g, 'texture').replace(/\bgl_FragColor\b/g, 'outLight');
-const lightWith = (rays) => NEWER(LIGHT.replace('precision highp float;', 'precision highp float;\nout vec4 outLight;').replace('varying vec2', 'in vec2').replace('void main() {', `${rays.decl}\nvoid main() {`)
+const lightWith = (rays, carAir) => NEWER(LIGHT.replace('precision highp float;', 'precision highp float;\nout vec4 outLight;').replace('varying vec2', 'in vec2').replace('void main() {', () => `${rays.decl}${carAir ? carAir.glsl : ''}\nvoid main() {`)
   .replace('float j = cell.x * 0.5 + cell.y * 0.25 + 0.125;', 'float j = fract(cell.x * 0.5 + cell.y * 0.25 + 0.125 + uRayStart);')
-  .replace("  // (and the eight bits'", "  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n  // (and the eight bits'").replace('/ 255.0, 1.0);', '/ 255.0, rayFar);'));
+  .replace("  // (and the eight bits'", `  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n${carAir ? '  if (uLampAir.x > 0.0) lampAir(vUv, j, more, rayFar);\n' : ''}  // (and the eight bits'`).replace('/ 255.0, 1.0);', '/ 255.0, rayFar);'));
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -248,7 +249,7 @@ uniform float uDahead, uDside; // the lens blur less in an arc ahead of the car,
 uniform sampler2D tLight;  // the light added, at a quarter of the size (LIGHT_SMALL; see LIGHT)
 uniform vec2 uLightPx;     // one pixel of it
 #ifdef SUN_RAYS
-uniform vec4 uRayK;
+uniform float uLit;        // 1: that pass has drawn something in this frame
 #endif
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
@@ -482,7 +483,7 @@ void main() {
   // (four reads half a pixel of it apart: together they take each of the four beginnings of its reads alike, wherever
   // between its pixels this one stands, so nothing of that pattern is left)
 #ifdef SUN_RAYS
-  if (uShaft + uLens + uMist + uRayK.x > 0.0) {
+  if (uLit > 0.0) {
 #else
   if (uShaft + uLens + uMist > 0.0) {
 #endif
@@ -627,7 +628,7 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
-export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, wet = null, lamps = null, air = null } = {}) {
+export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, carAir = null, wet = null, lamps = null, air = null } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
   let up = 1, shrink = 1, scale = 1, crispUp = 0;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
@@ -675,9 +676,14 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   let keepM = null, lightK = null, lightAt = 0;      // (that light kept over the frames: `kept` of src/rays/light.js)
   if (lightM && rays) {
     const newer = { glslVersion: THREE.GLSL3, vertexShader: VERT.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out') };
-    Object.assign(lightM, { ...newer, fragmentShader: lightWith(rays) });
+    if (!temporal) carAir = null;      // (the cars' places are that pass's: src/temporal.js)
+    Object.assign(lightM, { ...newer, fragmentShader: lightWith(rays, carAir) });
     Object.assign(lightM.uniforms, rays.uniforms);
-    if (rays.kept) { keepM = mat(rays.kept.frag, rays.kept.uniforms); Object.assign(keepM, newer); }
+    if (rays.kept) {
+      keepM = mat(carAir ? rays.kept.frag.replace('void main() {', () => `${carAir.kept}void main() {`).replace('uRayWas * at;', 'lampWas(at, uRayWas * at);') : rays.kept.frag, rays.kept.uniforms);
+      Object.assign(keepM, newer);
+    }
+    if (carAir) for (const m of [lightM, keepM]) if (m) { Object.assign(m.uniforms, carAir.uniforms); for (const k of carAir.shares) m.uniforms[k] = temporal.mat.uniforms[k]; }
   }
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
@@ -688,7 +694,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}),
   }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}), ...(rays ? { SUN_RAYS: '' } : {}) });
-  if (rays) fin.uniforms.uRayK = rays.uniforms.uRayK;
+  if (rays) fin.uniforms.uLit = { value: 0 };
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
   // (its depths are of no use once the frame is drawn: not kept, see `spent` below)
@@ -757,6 +763,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // aspect the screen's width over its height. Their strength is the look's `blur`, and they follow the glow's rungs.
     get flowing() { return fin.uniforms.uFlow.value.z; },
     get rays() { return rays ? rays.uniforms.uRayK.value.x : 0; },      // (how strong the sun's rays through the crowns are in the light pass now; 0: none)
+    get carAir() { return rays && carAir ? carAir.uniforms.uLampAir.value.x : 0; },      // (and the light of the cars' lamps in the air)
     flow(ex, ey, len, aspect, kx, ky, kw, kh) {
       fin.uniforms.uFlow.value.set(ex, ey, glow ? len * (look.blur || 0) * 0.034 : 0, aspect);
       // (the sides' extra: none to some 50 km/h, 1.9 times at 100 and 2.4 from about 130)
@@ -889,9 +896,12 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         fin.uniforms.uGlow.value = passes ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
         // (the light added, worked out small: only while there is some to add)
-        // (the rays through the crowns on every level: they read nothing of the glow's)
-        if (rays) rays.uniforms.tDepth.value = frame.depthTexture;
-        if (lightM && ((glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) || rays?.uniforms.uRayK.value.x > 0)) {
+        // (the rays through the crowns on every level: they read nothing of the glow's. The cars' lamps where their places are known: in a picture built up)
+        const cars = built && api.carAir > 0;
+        if (rays) { rays.uniforms.tDepth.value = frame.depthTexture; if (cars) rays.eye(camera); else if (carAir) carAir.uniforms.uLampAir.value.x = 0; }
+        const lit = !!lightM && ((glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) || rays?.uniforms.uRayK.value.x > 0 || cars);
+        if (rays) fin.uniforms.uLit.value = lit ? 1 : 0;
+        if (lit) {
           const L = lightM.uniforms, F = fin.uniforms;
           L.tGlow.value = from.texture; L.tBright.value = dn[1].texture; L.tLens.value = lensT[lensAt].texture;
           L.uFlow.value.copy(F.uFlow.value); L.uKeep.value.copy(F.uKeep.value); L.uSun.value.copy(F.uSun.value);

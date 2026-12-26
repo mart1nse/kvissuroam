@@ -41,7 +41,8 @@ export function dragRows(pairs, runs, now, me, near) {
   for (const p of pairs || []) {
     const h = p.filter(Boolean);
     if (!h.length) continue;
-    if (h.some((x) => x.run)) { prog.push({ k: h.length === 2 ? 'run' : 'solo', l: h }); h.forEach((x) => busy.add(x.id)); }
+    // (s: alone for a practice run, about to begin)
+    if (h.some((x) => x.run || x.s)) { prog.push({ k: h.length === 2 ? 'run' : 'solo', l: h }); h.forEach((x) => busy.add(x.id)); }
     else if (h.length === 2) { prog.push({ k: h.some((x) => x.w) ? 're' : 'line', l: h }); h.forEach((x) => busy.add(x.id)); }
     else if (h[0].w) { prog.push({ k: 're', l: h }); busy.add(h[0].id); }
     else wait.push({ id: h[0].id, name: h[0].name, me: h[0].id === me, lane: p[0] ? 0 : 1 });
@@ -59,7 +60,8 @@ export function dragRows(pairs, runs, now, me, near) {
   return { prog: [...prog, ...done], wait, n: new Set(pairs.flatMap((p) => p.filter(Boolean).map((x) => x.id))).size };
 }
 
-export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null, onWatch = null, record = () => null, mine = () => null }) {
+// place: the strip's name
+export function createDragLive({ mp, finish, place: where = 'ÜLENURME', mark = '', cars = {}, onRace = null, onWatch = null, record = () => null, mine = () => null }) {
   const runs = [];                // { run, ids, names, at, e, doneAt, best }
   // The series of back-to-back races between two names (Martin 4 Dec 2026: "show the series standing as just two numbers
   // in the summary pill on the right side that everyone can see, in case there are rematches"): the room's own count,
@@ -166,7 +168,7 @@ export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null
     if (!prog.length && !wait.length) return '';
     const p = prog.slice(0, ROWS_MAX).map(progRow).join('') + more(prog.length - ROWS_MAX);
     const w = wait.slice(0, ROWS_MAX).map(waitRow).join('') + more(wait.length - ROWS_MAX);
-    const head = big ? `<h4 class="dl">${mark} ÜLENURME DRAG</h4>` : `<h5>${mark} ÜLENURME DRAG</h5>`;
+    const head = big ? `<h4 class="dl">${mark} ${where} DRAG</h4>` : `<h5>${mark} ${where} DRAG</h5>`;
     return `${head}<table class="dlt">${prog.length ? sec('IN PROGRESS') + p : ''}${wait.length ? sec('WAITING FOR OPPONENT') + w : ''}</table>`;
   }
   // the clicks, wherever the rows are (the column on the right, the big map)

@@ -4,6 +4,8 @@
 // house's frame: u along its front, v across.
 // - Its floors are slabs, sloped where the way goes from one level to another, with a ramp out of every door, so there is a roof to land on over
 //   them too; its walls are ledges, over the doors with a foot, so a car passes under them; columns, tables, trees and stands are piers.
+// - A pool is a floor whose sides slope down a hand or two, its water a sheet over it (poolwater.js): a car goes through it and throws some up
+//   (`wade`); the map's ground under it, and wherever it stands higher than a floor, is lowered as its square comes (PLAN.dig).
 // - A ceiling over each hall keeps the chase camera inside (driveCam in main.js).
 // - The survey's house is left out inside its outline alone (hollow.js): what else shares it is drawn as it was.
 // - From afar its ground floor is one lit sheet in the halls' warm tones; near it is clear glass with the halls behind it. The halls come as the
@@ -14,6 +16,7 @@ import { jobs } from '../../jobs.js';
 import { askBake, bakedMesh, bakedModels } from '../tln/bake.js';
 import { SURFACE, surfaceArea } from '../data.js';
 import { hollow, within } from './hollow.js';
+import { driftPools } from './poolwater.js';
 
 const frame = (PLAN) => {
   const O = PLAN.o, C = Math.cos(PLAN.yaw), S = Math.sin(PLAN.yaw);
@@ -21,6 +24,8 @@ const frame = (PLAN) => {
 };
 // (an outline with the box round it, asked first)
 const shape = (p) => { const u = p.map((q) => q[0]), v = p.map((q) => q[1]); return { p, a: Math.min(...u), b: Math.max(...u), c: Math.min(...v), d: Math.max(...v) }; };
+// (a height, or a plane [y, a metre of u, a metre of v])
+const level = (y, u, v) => (typeof y === 'number' ? y : y[0] + y[1] * u + y[2] * v);
 const inside = (s, u, v) => u > s.a && u < s.b && v > s.c && v < s.d && within(s.p, u, v);
 
 // said as the page starts, before a map square is built: houses [[square, base (cm)] ...] of the survey that it stands in for, `also` further outlines
@@ -37,21 +42,21 @@ const LOOK = (shadows, touch) => {
   return { shell: { shadows }, fine: { within: touch ? 60 : 160 }, sun: { within: touch ? 90 : 300 }, far: { ball: 1 }, near, in: near };
 };
 
-export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false } = {}) {
+export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null } = {}) {
   const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `tartu/bake/${name}`;
   // ---- what a car meets
   const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
-  const doors = PLAN.doors, top = Math.max(...ceils.map((c) => c.y));
+  const doors = PLAN.doors, top = Math.max(...ceils.flatMap((c) => c.p.map(([u, v]) => level(c.y, u, v))));
   const floorY = (u, v) => {
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i], a = u - d.a[0], b = v - d.a[1], s = a * d.d[0] + b * d.d[1], t = a * d.n[0] + b * d.n[1];
       if (s > 0 && s < d.w && t > -0.1 && t < d.far) return d.y + (d.g - d.y) * Math.max(0, t / d.far);
     }
-    for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (inside(f, u, v)) return typeof f.y === 'number' ? f.y : f.y[0] + f.y[1] * u + f.y[2] * v; }
+    for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (inside(f, u, v)) return level(f.y, u, v); }
     return -Infinity;
   };
-  const roofY = (u, v) => { let y = -Infinity; for (let i = 0; i < roofs.length; i++) if (roofs[i].y > y && inside(roofs[i], u, v)) y = roofs[i].y; return y; };
-  const ceilY = (u, v, y) => { if (y < top) for (let i = 0; i < ceils.length; i++) if (y < ceils[i].y && inside(ceils[i], u, v)) return ceils[i].y; return Infinity; };
+  const roofY = (u, v) => { let y = -Infinity; for (let i = 0; i < roofs.length; i++) if (inside(roofs[i], u, v)) y = Math.max(y, level(roofs[i].y, u, v)); return y; };
+  const ceilY = (u, v, y) => { if (y < top) for (let i = 0; i < ceils.length; i++) if (inside(ceils[i], u, v)) { const c = level(ceils[i].y, u, v); if (y < c) return c; } return Infinity; };
   const xs = PLAN.hide.map(([u, v]) => X(u, v)), zs = PLAN.hide.map(([u, v]) => Z(u, v)), far = Math.max(5, ...doors.map((d) => d.far));
   const box = { x0: Math.min(...xs) - far, x1: Math.max(...xs) + far, z0: Math.min(...zs) - far, z1: Math.max(...zs) + far };
   world.addSlab({ ...box, at: over(floorY) });
@@ -67,6 +72,19 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     return { x: X((u0 + u1) / 2, (v0 + v1) / 2) - nx * 0.1, z: Z((u0 + u1) / 2, (v0 + v1) / 2) - nz * 0.1, yaw: Math.atan2(-nx, -nz), hx: l / 2, hz: 0.1, top: t, low: foot };
   }));
   world.addPiers(PLAN.posts.map(([u, v, hu, hv, t, a, b]) => [X(u, v), Z(u, v), a * C + b * S, -a * S + b * C, hv, t, hu]));            // (a, b: its long way)
+  // (the map's ground under its pools and its lower floors: a node of the map's grid at a time, only those inside; `up`: brought up to a floor that
+  // stands high over it, so that a car put down in there comes to stand on the floor, not in the dark under it)
+  const digs = (PLAN.dig || []).map((d) => { const p = d.p.map(([u, v]) => [X(u, v), Z(u, v)]), s = shape(p); return { ...s, y: d.y, up: d.up }; }), G = world.meta.height;
+  if (digs.length) world.onSectorGround((s) => {
+    const H = s.H, span = (G.n - 1) * G.res;
+    if (!H) return;
+    for (const d of digs) {
+      if (d.a > s.x0 + span || d.b < s.x0 || d.c > s.z0 + span || d.d < s.z0) continue;
+      const raw = Math.round((d.y - G.offset) / G.scale);
+      for (let r = Math.max(0, Math.ceil((d.c - s.z0) / G.res)); r < G.n && s.z0 + r * G.res <= d.d; r++) for (let c = Math.max(0, Math.ceil((d.a - s.x0) / G.res)); c < G.n && s.x0 + c * G.res <= d.b; c++)
+        if ((d.up || H[r * G.n + c] > raw) && within(d.p, s.x0 + c * G.res, s.z0 + r * G.res)) H[r * G.n + c] = raw;
+    }
+  });
   // no tree, bush, lamp or bench of the map's stands in it, nor within 5 m of a door
   const ways = doors.map((d) => { const u = d.a[0] + d.d[0] * d.w / 2, v = d.a[1] + d.d[1] * d.w / 2; return [X(u, v), Z(u, v), d.w / 2 + 2.5]; }), house = shape(PLAN.hide), inHouse = over((u, v) => (inside(house, u, v) || floorY(u, v) > -Infinity ? 1 : 0));
   world.addClearing({ ...box, test: (px, pz) => inHouse(px, pz) === 1 || ways.some(([a, b, r]) => Math.hypot(px - a, pz - b) < r), bushes: true });
@@ -95,12 +113,25 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     for (const m of room) { group.remove(m); m.geometry.dispose(); }
     room.length = 0; halls = false;
   }
+  // a car in a pool: a splash as it goes in, and some thrown up as it goes along
+  const pools = (PLAN.pools || []).map((q) => ({ ...shape(q.p), y: q.y }));
+  let wet = false, next = 0;
+  function wading(car) {
+    const now = performance.now() / 1000, a = car.x - O[0], b = car.z - O[1], u = a * C - b * S, v = a * S + b * C;
+    driftPools(now);
+    let y = null;
+    for (let i = 0; i < pools.length; i++) if (inside(pools[i], u, v) && car.y < pools[i].y + 0.35 && car.y > pools[i].y - 1) y = pools[i].y;
+    if (y === null) { wet = false; return; }
+    if (wade && (!wet || now > next) && car.vx * car.vx + car.vy * car.vy > 4) { wade(car, y, !wet); next = now + 0.16; }
+    wet = true;
+  }
   const CORNERS = PLAN.hide.filter((_, i) => i % Math.max(1, Math.floor(PLAN.hide.length / 10)) === 0).map(([u, v]) => [X(u, v), Z(u, v)]);
   return {
     info: () => ({ name, shell, halls, n: group.children.length }),
     update(car) {
       if (!car) return;
       const d = Math.hypot(car.x - PLAN.c[0], car.z - PLAN.c[1]) - PLAN.r;
+      if (pools.length && d < 60) wading(car);
       if (d > 640) { if (touch && halls && !busyNow && !busy()) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
       if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }

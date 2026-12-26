@@ -31,6 +31,7 @@
 //    heavier frames; ?mirrorspread=0 every level written in the sixth frame, into the environment itself.
 //    The look is taken from where the car will be when it shows.
 // Desktops on the graphics levels with the full shadow only (`applyFx` in main.js); ?reflect=0 without.
+import { shadowRead } from './shadowread.js';
 import * as THREE from 'three';
 import { TREE_PIC, TREE_SHADE_DECL, TREE_SHADE_OPEN, treeShadeUniforms } from './world/treeshade.js';
 import { createTurn } from './buildroom.js';
@@ -792,10 +793,10 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 			float cdFull = saturate( dot( normal, directionalLights[ 0 ].direction ) ) * directionalLights[ 0 ].color.g * RECIPROCAL_PI * max( material.diffuseColor.g, 0.02 );
 			float cdSun = cdFull > 0.0001 ? clamp( reflectedLight.directDiffuse.g / cdFull, 0.0, 1.0 ) : 1.0;
 			float cdR = carDapple.y * 2.5, cdAr = 0.0;
-			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy + vec2( cdR, 0.3 * cdR ), cdSc.z ) );
-			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy - vec2( cdR, 0.3 * cdR ), cdSc.z ) );
-			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy + vec2( -0.3 * cdR, cdR ), cdSc.z ) );
-			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy - vec2( -0.3 * cdR, cdR ), cdSc.z ) );
+			cdAr += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( cdSc.xy + vec2( cdR, 0.3 * cdR ), cdSc.z )')};
+			cdAr += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( cdSc.xy - vec2( cdR, 0.3 * cdR ), cdSc.z )')};
+			cdAr += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( cdSc.xy + vec2( -0.3 * cdR, cdR ), cdSc.z )')};
+			cdAr += ${shadowRead('directionalShadowMap[ 0 ]', 'vec3( cdSc.xy - vec2( -0.3 * cdR, cdR ), cdSc.z )')};
 			float cdK = carDapple.x * smoothstep( 0.9, 0.35, cdAr * 0.25 ) * smoothstep( 0.014, 0.171, cdEd );
 			float cdFl = cdSun * cdK, cdSh = ( 1.0 - cdSun ) * cdK;
 			vec3 cdWarm = ( 1.0 + 0.9 * cdFl ) * mix( vec3( 1.0 ), vec3( 1.06, 0.98, 0.86 ), min( 1.0, cdFl ) );

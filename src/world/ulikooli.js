@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
+import { TOOME_PREVIEW } from '../city.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 
@@ -410,8 +411,8 @@ export function createUlikooli(scene, world, { shadows = true } = {}) {
     }
     yield;
     // ---- the town hall's back wall (the hall itself is raekoda.js): its nine bays of windows between
-    // white pilasters, as on the front
-    {
+    // white pilasters, as on the front (tools/tartu/blender/raekoda.py has its own back where the remaster is on)
+    if (!TOOME_PREVIEW) {
       const fr = (s) => [HALL[0][0] + (HALL[1][0] - HALL[0][0]) * s + 0.2, HALL[0][1] + (HALL[1][1] - HALL[0][1]) * s - 0.1];
       const Y0 = Math.min(h(...fr(0)), h(...fr(1)), h(...fr(0.5)));
       const L = 36.4, win = (s, y0, y1, w) => { A.box(HALL_BACK, s, 0.04, w + 0.28, 0.1, y0 - 0.14, y1 + 0.14, 0xfdfaf8, Y0); A.box(HALL_BACK, s, 0.09, w, 0.08, y0, y1, 0x5d5c7e, Y0); A.box(HALL_BACK, s, 0.13, 0.07, 0.04, y0, y1, 0xfdfaf8, Y0); A.box(HALL_BACK, s, 0.13, w, 0.04, y0 + (y1 - y0) * 0.68, y0 + (y1 - y0) * 0.68 + 0.07, 0xfdfaf8, Y0); };

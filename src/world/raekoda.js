@@ -18,6 +18,8 @@ import { drapeSteps } from './drape.js';
 import { markGround, LOOK } from './groundlook.js';
 import { xmasTree } from './xmastree.js';
 import { jobs } from '../jobs.js';
+import { TOOME_PREVIEW as FINE } from '../city.js';      // the hall, the fountain, the lanterns, benches and bollards come from Blender there (src/world/tartu/places.js)
+import { noteHigh, standUp } from './stone3d.js';
 
 // the town hall front, south corner -> north corner (square on its right); depth back from the front
 const HALL = { a: [1402.65, 2873.9], b: [1386.1, 2841.5], depth: 18.6 };
@@ -49,7 +51,7 @@ const COL = {
 
 // the buildings round the square in their own colours (LOD2 base height in cm, a point inside)
 const HOUSES = [
-  { base: 542, x: 1386.9, z: 2860.5, hide: true },                                  // the town hall: by hand below
+  { base: 542, x: 1386.9, z: 2860.5, hide: true, reach: 32 },                       // the town hall: tools/tartu/blender/raekoda.py, or by hand below
   { base: 412, x: 1436.7, z: 2883.7, wall: 0xf6e4b0, roof: 0xcf8d7c, reach: 40 },   // pale yellow, the portico and flags
   { base: 532, x: 1408.1, z: 2892.3, wall: 0xf5f0e6, roof: 0xcf8d7c, reach: 30 },
   { base: 239, x: 1471.7, z: 2859.7, wall: 0xf4e9cf, roof: 0xc98a7c, reach: 35 },   // the long cream south row
@@ -118,7 +120,7 @@ function rnd(seed) {
 }
 // mixed granite setts, about 11 cm, in pinks, greys and lilacs; one tile is 2 m
 function settTex() {
-  return canvasTex(512, (g, n) => {
+  return noteHigh(canvasTex(512, (g, n) => {
     const r = rnd(5), cols = [[214, 200, 206], [196, 190, 204], [226, 214, 214], [184, 178, 194], [218, 206, 196], [204, 186, 196]];
     g.fillStyle = 'rgb(150,142,158)'; g.fillRect(0, 0, n, n);
     const k = 18, c = n / k;
@@ -129,11 +131,11 @@ function settTex() {
       g.fillRect(i * c + o + 2 + jx, j * c + 2 + jy, c - 4, c - 4);
       if (i === 0 && o) g.fillRect(-c + o + 2 + jx, j * c + 2 + jy, c - 4, c - 4);
     }
-  });
+  }), [150, 142, 158]);
 }
 // big granite slabs, 1 x 0.6 m, pale; one tile is 3 m
 function slabTex() {
-  return canvasTex(256, (g, n) => {
+  return noteHigh(canvasTex(256, (g, n) => {
     const r = rnd(9);
     g.fillStyle = 'rgb(176,170,186)'; g.fillRect(0, 0, n, n);
     const rows = 5, h = n / rows;
@@ -146,7 +148,7 @@ function slabTex() {
         x += w;
       }
     }
-  });
+  }), [176, 170, 186]);
 }
 
 export function createRaekoda(scene, world, { shadows = true } = {}) {
@@ -154,12 +156,8 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function* build() {
-    built = true;
-    const p = new Parts(), glow = new Parts();
-    const h = (x, z) => world.heightAt(x, z);
-    const solids = [];
-
+  // The town hall and the fountain in plain shapes, for a page that does not get the ones made in Blender (tools/tartu/blender/raekoda.py).
+  function* plainHall(p, h, solids) {
     // ================= the town hall
     const F = frame(HALL.a, HALL.b), L = F.len, D = HALL.depth;
     const Y0 = Math.min(h(...F.at(0, 0.5)), h(...F.at(L, 0.5)), h(...F.at(L / 2, 0.5)));
@@ -319,8 +317,8 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       G(new THREE.SphereGeometry(0.22, 10, 8), COL.gold, s, n, y0 + 12.0);
       G(BOX(0.7, 0.3, 0.03), COL.iron, s + 0.3, n, y0 + 13.3);                                                         // weathervane
     }
-
-    if (jobs.late()) yield;
+  }
+  function* plainFountain(p, h, solids) {
     // ================= the Kissing Students fountain
     {
       const { x, z } = FOUNTAIN, y = Math.min(h(x - 6, z), h(x + 6, z), h(x, z - 6), h(x, z + 6));
@@ -348,6 +346,17 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       }
       solids.push({ x, z, yaw: 0, hx: 3.4, hz: 3.4 });
     }
+  }
+
+  function* build() {
+    built = true;
+    const p = new Parts(), glow = new Parts();
+    const h = (x, z) => world.heightAt(x, z);
+    const solids = [];
+
+    const F = frame(HALL.a, HALL.b), L = F.len;
+    if (!FINE) { yield* plainHall(p, h, solids); yield* plainFountain(p, h, solids); }
+    if (jobs.late()) yield;
 
     // ================= the Christmas tree (Martin, 27 Nov): in the middle of the square, below the skating rink
     // round the fountain, on the square's long axis; an 18 m spruce (2026 from Kääpa, 2024 16 m, 2021 18 m)
@@ -395,14 +404,16 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       }
     };
     if (jobs.late()) yield;
-    along(SOUTH, -1, 16, 6, (x, z, nx, nz) => lantern(x + nx * 3.6, z + nz * 3.6));
-    along(NORTH, 1, 16, 6, (x, z, nx, nz) => { if (!TERRACES.some(([a, b]) => x > a - 1 && x < b + 1)) lantern(x + nx * 3.6, z + nz * 3.6); else lantern(x + nx * 1.8, z + nz * 1.8, false); });
-    along(SOUTH, -1, 16, 14, (x, z, nx, nz, yaw) => bench(x + nx * 4.2, z + nz * 4.2, yaw));
-    for (const s of [2.5, 33.9]) { const [x, z] = F.at(s, 4.2); lantern(x, z); }
-    for (const s of [6, 30.4]) { const [x, z] = F.at(s, 5.4); bench(x, z, F.yaw); }
-    if (jobs.late()) yield;
-    // bollards across the mouth of Rüütli, between the hall and the north row
-    for (let k = 0; k <= 4; k++) { const t = k / 4; bollard(1386.8 + (1391.6 - 1386.8) * t + 2.0, 2840.0 + (2831.4 - 2840.0) * t + 1.0); }
+    if (!FINE) {
+      along(SOUTH, -1, 16, 6, (x, z, nx, nz) => lantern(x + nx * 3.6, z + nz * 3.6));
+      along(NORTH, 1, 16, 6, (x, z, nx, nz) => { if (!TERRACES.some(([a, b]) => x > a - 1 && x < b + 1)) lantern(x + nx * 3.6, z + nz * 3.6); else lantern(x + nx * 1.8, z + nz * 1.8, false); });
+      along(SOUTH, -1, 16, 14, (x, z, nx, nz, yaw) => bench(x + nx * 4.2, z + nz * 4.2, yaw));
+      for (const s of [2.5, 33.9]) { const [x, z] = F.at(s, 4.2); lantern(x, z); }
+      for (const s of [6, 30.4]) { const [x, z] = F.at(s, 5.4); bench(x, z, F.yaw); }
+      if (jobs.late()) yield;
+      // bollards across the mouth of Rüütli, between the hall and the north row
+      for (let k = 0; k <= 4; k++) { const t = k / 4; bollard(1386.8 + (1391.6 - 1386.8) * t + 2.0, 2840.0 + (2831.4 - 2840.0) * t + 1.0); }
+    }
 
     // cafe terraces with a deck, white planter fence, square white umbrellas, tables and chairs
     for (const [xa, xb] of TERRACES) {
@@ -478,13 +489,13 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       [circle(FOUNTAIN.x, FOUNTAIN.z, 7.6), circle(FOUNTAIN.x, FOUNTAIN.z, 6.25).reverse()],
       ...[1440, 1468, 1496].map((x) => cross(x, 1.4)).filter(Boolean),
     ];
-    const mat = (map, f) => new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
+    const mat = (map, f, deep) => standUp(new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }), deep);
     const addG = (g, m) => { if (!g) return; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); };
     const square = yield* drapeSteps(world, [[SQUARE]], 0.06, 2, 2), slabG = yield* drapeSteps(world, slabs, 0.075, 3, 2);
     if (jobs.late()) yield;
     markGround(square, LOOK.SETTS, 0.06); markGround(slabG, LOOK.PAVED, 0.075);      // for the tyre marks
-    addG(square, mat(settTex(), -3));
-    addG(slabG, mat(slabTex(), -4));
+    addG(square, mat(settTex(), -3, 0.024));
+    addG(slabG, mat(slabTex(), -4, 0.014));
 
     const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)

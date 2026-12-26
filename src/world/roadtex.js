@@ -8,10 +8,11 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { BORN_NEW, HEL, HML, RAPLA, RIGA } from '../city.js';
+import { BORN_NEW, CITY, EE_MORE, HEL, HML, RAPLA, RIGA } from '../city.js';
+import { parts } from '../cities/parts.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
-import { KINDS, LAID, settKind, squareCode } from './settkinds.js';
+import { KINDS, LAID, settKind, settWay, squareCode } from './settkinds.js';
 import { OTHER, LOOSE, EARTH, STONES, HANDS, FLOOR } from './tln/coverfile.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
@@ -19,7 +20,8 @@ const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee
 export const PAINTED = !HML || /[?&]walks=0/.test(typeof location === 'undefined' ? '' : location.search);
 const STREET = new Set([...KERBED, 'Muu tee']);    // (the roads a base map's carriageways stand for)
 // (a street with the painted kerb along its edge: green laid with its tarmac, and the line where that green ends)
-const greenKerb = (r) => PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb;
+// (`bareStreet`, src/world/wear/bare.js: where the edges of tarmac are broken in Estonia's cities, none is painted)
+const greenKerb = (r) => PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb && !(EE_MORE && parts[CITY]?.bareStreet?.(r));
 // The ground up to a measured kerb line's stones (Tartu's, Pärnu's; src/world/hml/walks.js): the tarmac brought to the stone where
 // the map's is short of it, and the green of the street beside it too, so that its painted kerb lies under the stone and
 // not a second time out on the tarmac. How far that green is out from each point, square to the stone, is looked for; none
@@ -196,8 +198,8 @@ export function createRoadPainter(world, size) {
   const laidTone = (dx, dz) => `rgb(${TONE0[0]},${Math.round(((Math.atan2(dz, dx) / Math.PI + 1) % 1) * 255)},255)`;
   // (and where no two streets of stone are alike, settkinds.js: which kind in the blue, and in the red how far a point is from the street's middle,
   // -7 to 7 m, which is what the ground's program lays the wheels' tracks by)
-  const middleTone = (ctx, ax, az, bx, bz, code) => {
-    const g = Math.round(((Math.atan2(bz - az, bx - ax) / Math.PI + 1) % 1) * 255), a = g / 255 * Math.PI, nx = Math.sin(a) * 7, nz = -Math.cos(a) * 7, mx = (ax + bx) / 2, mz = (az + bz) / 2;
+  const middleTone = (ctx, ax, az, bx, bz, code, g) => {
+    const a = g / 255 * Math.PI, l = Math.hypot(bx - ax, bz - az) || 1, k = Math.sin(a) * (bz - az) + Math.cos(a) * (bx - ax) < 0 ? -7 / l : 7 / l, nx = (bz - az) * k, nz = (ax - bx) * k, mx = (ax + bx) / 2, mz = (az + bz) / 2;
     const t = ctx.createLinearGradient(mx - nx, mz - nz, mx + nx, mz + nz);
     t.addColorStop(0, `rgb(116,${g},${code})`); t.addColorStop(1, `rgb(255,${g},${code})`);
     return t;
@@ -309,7 +311,7 @@ export function createRoadPainter(world, size) {
       const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], l = Math.hypot(bx - ax, bz - az);
       if (l < 0.5) continue;
       const kx = (bx - ax) / l * Math.min(1.5, l), kz = (bz - az) / l * Math.min(1.5, l);        // (a little over its ends: no gap outside a bend)
-      ctx.strokeStyle = KINDS ? middleTone(ctx, ax, az, bx, bz, settKind(r).code) : laidTone(bx - ax, bz - az);
+      ctx.strokeStyle = KINDS ? middleTone(ctx, ax, az, bx, bz, settKind(r).code, settWay(world.vectors.roads, r, ax, az, bx, bz)) : laidTone(bx - ax, bz - az);
       ctx.beginPath(); ctx.moveTo(ax - kx, az - kz); ctx.lineTo(bx + kx, bz + kz); ctx.stroke();
     }
     ctx.restore();

@@ -38,7 +38,7 @@ SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 CLOTH = (0x2f3140, 0xe8e2d8, 0xb8788a, 0x6d86a6, 0xc9a25e, 0x7d9a7e, 0x8d6f95, 0x454a5c, 0xd9c4ae, 0xa3543f, 0xf3f0ea, 0x5b6472)
 BOLD, HEAVY, SEMI = ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % n for n in ('Bold', 'Black', 'SemiBold'))
 rnd = random.Random(26)
-K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], hide=None)
+K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], hide=None)
 def kit(kind, zone=None): n = f'{kind}_{zone or H.zone}'; return K.setdefault(n, Kit(0.0, 61 + len(K)))
 def lerp(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
 def flat(y): return (lambda u, v: y) if not callable(y) else y          # (a height, or a plane f(u, v))
@@ -275,7 +275,7 @@ _text = {}
 def glyphs(text, h, font, space=1.0):
     key = (text, h, font, space)
     if key in _text: return _text[key]
-    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = h / 0.727; cu.align_x = 'CENTER'; cu.resolution_u = 1 if h < 1 else 3; cu.space_character = space
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = h / 0.727; cu.align_x = 'CENTER'; cu.resolution_u = 2 if h < 1 else 3; cu.space_character = space
     cu.font = bpy.data.fonts.load(font, check_existing=True)
     ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); V = [(q.co.x, q.co.y) for q in me.vertices]; T = [list(p.vertices) for p in me.polygons]; E = set()
@@ -380,7 +380,7 @@ def basin(poly, depth=0.45, rim=1.5, col=0x9ad3da, edge=0x6fa6c6, part='lit pave
             for g in getattr(c, 'geoms', [c]):
                 if g.geom_type == 'Polygon' and g.area > 0.01:
                     for m in convexes(g): k.face('pool', [(*p, y - 0.07) for p in m], 0xffffff, (0, 0, 1), uv=[(p[0] / 4, p[1] / 4) for p in m])
-    H.cuts.append(pol.buffer(0.4, join_style=2)); H.dig.append((pol.buffer(1.0, join_style=2), y - depth - 0.3)); return pol
+    H.cuts.append(pol.buffer(0.4, join_style=2)); H.dig.append((pol.buffer(1.0, join_style=2), y - depth - 0.3)); H.pools.append(dict(p=[tuple(round(q, 2) for q in p) for p in P], y=round(y - 0.07, 2))); return pol
 
 
 def strip(k, a, b, y=None, w=0.12, power=1.0, col=0xfff3df):
@@ -503,8 +503,8 @@ class Shop:
     looks: what each side is: 'shop' (glass, an entrance between its gates, its name over it), 'plain' a wall to the way, 'wall' a wall
     only seen from inside, '' none (an outer front of glass)."""
 
-    def __init__(self, pts, kind, name, col, ink=0xfff6e6, looks=('shop', 'wall', 'wall', 'wall'), size=0.42, font=BOLD, floor=None, wall=WHITE, gate=None, lamp=1.0):
-        self.p, self.kind, self.name, self.col, self.ink, self.looks, self.size, self.font, self.floor, self.wall, self.gate, self.lamp = pts, kind, name, col, ink, looks, size, font, floor, wall, gate, lamp
+    def __init__(self, pts, kind, name, col, ink=0xfff6e6, looks=('shop', 'wall', 'wall', 'wall'), size=0.42, font=BOLD, floor=None, wall=WHITE, gate=None, lamp=1.0, air=1.0):
+        self.p, self.kind, self.name, self.col, self.ink, self.looks, self.size, self.font, self.floor, self.wall, self.gate, self.lamp, self.air = pts, kind, name, col, ink, looks, size, font, floor, wall, gate, lamp, air      # (air: how far apart its things stand, 1 as usual)
         self.y, self.c, self.zone, self.poly = H.floor, H.ceil, H.zone, Polygon(pts); H.shops.append(self)
 
 
@@ -526,7 +526,7 @@ def shopfront(k, l, s):
         l.sheet(kit('near'), 'clear', a, b, f + 0.12, g, 0x5a6f74, -T / 2); l.block(k, 'lit render', a, b, -T, 0, f, f + 0.12, STEEL, 'azb'); n = max(1, round((b - a) / 1.9))
         for i in range(n + 1): x = a + (b - a) * i / n; l.block(k, 'lit render', x - 0.025, x + 0.025, -T, 0, f + 0.12, g, STEEL, 'tb')
     for x in (e - 0.62, e + 0.56): l.block(k, 'lit render', x, x + 0.06, -0.75, -0.2, f, f + 1.5, 0xe8e8ea, 'b')
-    l.block(k, 'lit paint', 0, L, -T, 0.05, g, sign, s.col, 'azt' if sign < c - 0.1 else 'az', False)
+    l.block(k, 'lit paint', 0, L, -T, 0.05, g, sign, s.col, 'iazt' if sign < c - 0.1 else 'iaz', False)
     if s.name:
         h = s.size; w = width(s.name, h, s.font)
         if w > L - 0.8: h *= (L - 0.8) / w
@@ -544,8 +544,8 @@ def furnish(k, s):
     if kind in ('clothes', 'sport'):
         for l, ok in ((left, shut[3]), (right_, shut[1])):
             if ok and D > 3: shelf(k, l, 1.6, D - 1.0, 'clothes', 0.4, 2, H.floor + 1.5, 0.45, ends=False); [rack(k, *l.p(q, 0.3), l.d, 1.9) for q in np.arange(2.7, D - 1.4, 2.1)]
-        for c in np.arange(2.2, D - 1.6, 2.7):
-            for a in np.arange(2.4, W - 1.8, 3.0): rack(k, *f(a + 0.3 * rnd.random(), c), way if rnd.random() < 0.6 else deep, 1.6 + 0.4 * rnd.random()) if rnd.random() < 0.78 else stack(k, *f(a, c), way, 1.5, 0.8, 'clothes')
+        for c in np.arange(2.2, D - 1.6, 2.7 * s.air):
+            for a in np.arange(2.4, W - 1.8, 3.0 * s.air): rack(k, *f(a + 0.3 * rnd.random(), c), way if rnd.random() < 0.6 else deep, 1.6 + 0.4 * rnd.random()) if rnd.random() < 0.78 else stack(k, *f(a, c), way, 1.5, 0.8, 'clothes')
         if shut[2] and W > 4: counter(k, back, W * 0.5 - 1.2, W * 0.5 + 1.2, WHITE, OAK, 1.4, 2.0); shelf(k, back, 0.5, W * 0.5 - 1.8, 'shoes' if kind == 'sport' else 'clothes', 0.4, 4); shelf(k, back, W * 0.5 + 1.8, W - 0.5, 'shoes' if kind == 'sport' else 'clothes', 0.4, 4); back.sheet(k, 'lamp', W * 0.5 - 1.4, W * 0.5 + 1.4, H.floor + 1.5, H.floor + 2.9, lambda u, v, y: mixed(0xf3d9c8, 0xc9cfe8, (y - H.floor - 1.5) / 1.4), 0.05, True)
     elif kind in ('food', 'grocery'):
         if D > 9:
@@ -565,8 +565,8 @@ def furnish(k, s):
             counter(k, back, 0.8, W - 0.8, OAK, 0x3c3e44, 1.3, 1.95, 1.08)
             for i, a in enumerate(np.arange(1.0, W - 2.0, 1.9)): back.sheet(k, 'lamp', a, a + 1.7, H.floor + 2.1, H.floor + 2.95, mixed(s.col, 0xfff0d8, 0.72), 0.06, True)
             goods(k, back, 1.0, W - 1.0, 1.9, H.floor + 1.14, 0.3, 0.45, SHELVES['food'][2])
-        for c in np.arange(1.6, D - 3.0, 2.3):
-            for a in np.arange(1.5, W - 1.0, 2.3): cafe(k, *f(a + 0.3 * rnd.random(), c), SEATS[int(abs(a * 3 + c)) % 6], 3, False)
+        for c in np.arange(1.6, D - 3.0, 2.3 * s.air):
+            for a in np.arange(1.5, W - 1.0, 2.3 * s.air): cafe(k, *f(a + 0.3 * rnd.random(), c), SEATS[int(abs(a * 3 + c)) % 6], 3, False)
     elif kind == 'phones':
         for c in np.arange(2.2, D - 1.6, 2.4):
             for a in np.arange(1.8, W - 1.2, 2.6): q = f(a, c); table(k, *q, way, 1.8, 0.8, 0xefe6d8, 0.95); goods(k, Line(f(a - 0.8, c - 0.1), f(a + 0.8, c - 0.1), (-deep[0], -deep[1])), 0, 1.6, 0, H.floor + 0.95, 0.16, 0.34, SHELVES['phones'][2])
@@ -632,6 +632,8 @@ def well(poly, floors, top, deep=3.4, sky=True, rail='glass', cols=None, power=5
                 if y1 + 3.1 < z: l.sheet(k, 'lit render', a, b, y1 + 3.1, z, WHITE, -deep)
                 k.face('lit render', [l.P(a, 0, z), l.P(b, 0, z), l.P(b, -deep, z), l.P(a, -deep, z)], WHITE, (0, 0, -1)); k.face('lit slabs', [l.P(a, 0, y1), l.P(b, 0, y1), l.P(b, -deep, y1), l.P(a, -deep, y1)], SLAB, (0, 0, 1))
                 if names and l.L > 6 and i % 2 == 0: t = names.pop(0); letters(k, l, (a + b) / 2, y1 + 2.62, t, min(0.34, 3.0 / max(1, width(t, 1.0))), 0xfff6e6, -deep + 0.14, 'lamp', 0, BOLD, True)
+            for a, b in ((-deep, 0), (l.L, l.L + deep)): l.sheet(k, 'lit render', a, b, y1, z, WHITE, -deep)       # (the hole's corners: the walls meet there)
+            k.face('lit render', [l.P(a, 0, z), l.P(b, 0, z), l.P(b, -deep, z), l.P(a, -deep, z)], WHITE, (0, 0, -1)); k.face('lit slabs', [l.P(a, 0, y1), l.P(b, 0, y1), l.P(b, -deep, y1), l.P(a, -deep, y1)], SLAB, (0, 0, 1))
             if l.L > 5: strip(k, l.p(0.5, -1.4), l.p(l.L - 0.5, -1.4), z - 0.02, 0.1, 0.8)
             z0 = z
     over = poly.buffer(deep, join_style=2); a0, b0, a1, b1 = over.bounds
@@ -827,6 +829,6 @@ def plan(zones, free):
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
-    out = dict(name=H.name, o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2)) for g, y in H.dig]) if H.dig else {}))
+    out = dict(name=H.name, o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}))
     with open(os.path.join(ROOT, 'src', 'world', 'tartu', f'{H.name}plan.json'), 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
     print('plan:', len(H.walls), 'walls', len(H.posts), 'posts', len(H.doors), 'doors', len(out['free']), 'boxes')

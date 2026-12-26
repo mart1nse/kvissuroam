@@ -1,5 +1,5 @@
 // Helsinki's landmarks as a car meets them (src/world/hel/plan.json; vite dev server, a minute):
-//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>] [city=hameenlinna]          (CITY=riga: Riga's, tools/riga/drives/<place>.json, `only` a part of a place's or a drive's name)
+//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>] [city=hameenlinna]          (CITY=riga or tartu: that city's, tools/<city>/drives/<place>.json, `only` a part of a place's or a drive's name)
 // A line of DRIVES: a car set down at (x, z) and driven straight at (tx, tz). `y`: it gets there and stands at that height; `stop`: it is stopped within that many
 // metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge); `round: [x, z, r]`: it comes up to that round thing and is never inside it. A new landmark gets a line for each way up, wall and doorway that matters.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -51,6 +51,17 @@ export const DRIVES = [
   ['over the stadium\'s pitch', -952, 7930, -944, 7990, { y: 10.14 }],
   ['the stadium\'s first row stops it', -940, 7960, -890, 7960, { stop: 40 }],
   ['the wooden coaster\'s fence stops it', -98, 7829, -135, 7827, { stop: 25 }],
+  // (Linnanmäki: tools/hel/blender/linna*.py)
+  ['park: in by the gate over the striped court', -224, 7708, -249, 7736, { over: 1 }],
+  ['park: the ticket hall\'s front stops it', -240, 7728, -258, 7712, { stop: 20 }],
+  ['park: between the cup carousel and the theatre', -236, 7752, -223, 7769, { over: 1 }],
+  ['park: the brick water tank stops it', -222, 7856, -221, 7890, { stop: 14 }],
+  ['park: the big wheel stops it', -302, 7893, -280, 7878, { stop: 17 }],
+  ['park: up the steps of the round sea world', -103, 7840, -93, 7840, { over: 1 }],
+  ['park: the chain carousel\'s railing stops it', -180, 7847, -164.5, 7835.1, { stop: 15 }],
+  ['park: the ponies\' railing stops it', -162, 7904, -172, 7928, { stop: 18 }],
+  ['park: past the round restaurant towards the rides', -211, 7767, -211, 7793, { over: 1 }],
+  ['park: the covered bridge\'s boards stop a car beneath it', -263, 7936, -245, 7951, { stop: 12 }],
   ['Oodi stops it', -440, 9440, -386, 9425, { stop: 45 }],
   ['the chapel stops it', -527, 9880, -527, 9928, { stop: 42 }],
   ['the Rock Church\'s wall stops it', -1110, 9470, -1110, 9514, { stop: 30 }],
@@ -90,7 +101,11 @@ export const DRIVES = [
   ['cars: over Lepakonaukio', -1773.5, 10421.4, -1741, 10421.4, { over: 1 }],
   ['cars: down Nordis\' burnout strip', -1146.3, 7550.1, -1101.1, 7522.4, { over: 1 }],
   ['cars: through the rod builders\' yard', 6611, 574.3, 6657.6, 586.1, { over: 1 }],
-  ['cars: under the gate on Malmi\'s runway', 5686.3, 585.2, 5678.2, 642.7, { over: 1 }],
+  ['cars: under the gate on Malmi\'s runway', 5678.2, 642.7, 5686.3, 585.2, { over: 1 }],
+  ['cars: Malmi drag strip, the left lane', 5687.1, 579.3, 5711.6, 406, { over: 1 }],
+  ['cars: Malmi drag strip, the left lane, on to the runway\'s end', 5709.5, 420.9, 5741.6, 193.1, { over: 1 }],
+  ['cars: Malmi drag strip, the right lane', 5694.5, 580.3, 5718.9, 407, { over: 1 }],
+  ['cars: Malmi drag strip, the right lane, on to the runway\'s end', 5716.8, 421.9, 5749, 194.1, { over: 1 }],
   ['cars: down to the garage in the rock', 7320, 267, 7302.5, 297, { over: 1 }],
   ['cars: the boom across the garage in the rock stops it', 7302.5, 293, 7294.5, 308, { stop: 12 }],
   ['cars: the Kyläsaari straight', 1664.8, 6931.5, 1633.1, 6892.8, { over: 1 }],
@@ -131,13 +146,13 @@ const HML_DRIVES = [
   ['the road out to the works, past the old edge of the map', 5001.8, 2677.8, 5088.5, 2655.5, { over: 1 }],
   ['cars: the works\' hall stops it', 5535, 2850, 5575, 2845, { stop: 38 }],
 ];
-const only = arg('only', ''), city = arg('city', process.env.CITY || 'helsinki'), ROOM = new URL('../riga/drives/', import.meta.url);
-// (Riga's stand beside their recipes, a file a place)
-const LIST = city === 'riga' ? readdirSync(ROOM).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(new URL(f, ROOM))).map((d) => [`${f.slice(0, -5)}: ${d[0]}`, ...d.slice(1)])) : city === 'helsinki' ? DRIVES : HML_DRIVES;
+const only = arg('only', ''), city = arg('city', process.env.CITY || 'helsinki'), ROOM = new URL(`../${city}/drives/`, import.meta.url);
+// (Riga's and Tartu's stand beside their recipes, a file a place)
+const LIST = city === 'riga' || city === 'tartu' ? readdirSync(ROOM).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(new URL(f, ROOM))).map((d) => [`${f.slice(0, -5)}: ${d[0]}`, ...d.slice(1)])) : city === 'helsinki' ? DRIVES : HML_DRIVES;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 400, height: 225 } })).newPage(), errors = [];
 p.on('pageerror', (e) => { errors.push(e.message); console.log('error', String(e.stack).split('\n').slice(0, 5).join(' ')); });
-await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=${city}&${city === 'riga' ? 'riga' : 'fin'}=1&gfx=low`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=${city}${city === 'tartu' ? '' : city === 'riga' ? '&riga=1' : '&fin=1'}&gfx=low`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };

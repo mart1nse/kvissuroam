@@ -20,7 +20,7 @@ import { RAIN } from '../terrain.js';
 import { wetTop } from '../wettop.js';
 import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
 import { STONE_3D, stoneTop } from '../stone3d.js';
-import { CAP, CELL, FACE, FALL, G, G0, LAYERS, S, TILE, readTile, tileSteps } from './pavetile.js';
+import { CELL, G, G0, LAYERS, S, TILE, feelAt, readTile, tileSteps } from './pavetile.js';
 
 const NEAR = 230, NEAR_PHONE = 110;                                         // m from the car to a tile
 
@@ -61,7 +61,7 @@ function material(phone) {
         .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
       if (high) stoneTop(sh, {
         px: [px, px], uv: 'vSt.xy', head: 'float stL = 0.0;', deep: `(stL < 3.5 ? vec4(${TOP.join(', ')})[int(stL)] : 0.0)`,
-        read: (uv, lod) => `textureLod(uTiles, vec3(${uv}, stL), ${lod}).a`, look: (uv, dx, dy) => `textureGrad(uTiles, vec3(${uv}, stL), ${dx}, ${dy})`, plain: 'texture(uTiles, vec3(stU, stL))',
+        read: (uv, lod) => `textureLod(uTiles, vec3(${uv}, stL), ${lod}).a`, plain: 'texture(uTiles, vec3(stU, stL))',
         first: 'stL = floor(vSt.z + 0.5);', use: `diffuseColor.rgb *= stT.rgb * ${(1 / MEAN).toFixed(3)};`,
       });
       if (RAIN) wetTop(sh, 0.76, phone);
@@ -90,33 +90,6 @@ function pieceOf(d) {
   geo.boundingBox = new THREE.Box3(new THREE.Vector3(B[0], B[1], B[2]), new THREE.Vector3(B[3], B[4], B[5])); geo.userData.boxed = true;
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(d.ball[0], d.ball[1], d.ball[2]), d.ball[3]);
   return geo;
-}
-
-// the rise at a point of a tile (its own metres)
-function feelAt(F, x, z) {
-  const c = Math.min(G - 1, Math.floor(z / CELL)) * G + Math.min(G - 1, Math.floor(x / CELL)), T = F.tv, V = F.xz;
-  let h = 0;
-  for (let i = F.heads[c]; i < F.heads[c + 1]; i++) {
-    const a = T[i * 3] * 3, b = T[i * 3 + 1] * 3, d = T[i * 3 + 2] * 3;
-    const x0 = V[a], z0 = V[a + 1], ux = V[b] - x0, uz = V[b + 1] - z0, wx = V[d] - x0, wz = V[d + 1] - z0, px = x - x0, pz = z - z0, det = ux * wz - uz * wx;
-    const p = (px * wz - pz * wx) / det, q = (ux * pz - uz * px) / det;
-    if (p < -1e-4 || q < -1e-4 || p + q > 1.0001) continue;
-    h = V[a + 2] + (V[b + 2] - V[a + 2]) * p + (V[d + 2] - V[a + 2]) * q;
-    break;
-  }
-  for (let i = F.kHead[c]; i < F.kHead[c + 1]; i++) {
-    const o = F.kItem[i] * 7, K = F.kSeg, ex = K[o + 2] - K[o], ez = K[o + 3] - K[o + 1], l = Math.sqrt(ex * ex + ez * ez);
-    if (l < 1e-3) continue;
-    const px = x - K[o], pz = z - K[o + 1], s = (px * ex + pz * ez) / l;
-    if (s < 0 || s > l) continue;
-    const d = (px * ez - pz * ex) / l;                      // in from the road's edge
-    if (d < 0) continue;
-    if (K[o + 6] === 0) { if (d < FACE) h = Math.min(h, (K[o + 4] + (K[o + 5] - K[o + 4]) * s / l) * d / FACE); continue; }
-    if (d > CAP + FALL) continue;
-    const top = K[o + 4] + (K[o + 5] - K[o + 4]) * s / l, r = d < FACE ? top * d / FACE : d < CAP ? top : top * (1 - (d - CAP) / FALL);
-    if (r > h) h = r;
-  }
-  return h;
 }
 
 export function createPave(scene, world, { phone = false, shadows = true, stride = 1 } = {}) {

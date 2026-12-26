@@ -19,6 +19,7 @@ import { jobs } from '../jobs.js';
 import { RICH_TOWN } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
 import { laid, metres } from './kerblook.js';
+import { standUp } from '../world/stone3d.js';
 
 const BOX = [1370, 2296, 1515, 2440];
 const COL = { cycle: 0xb2a8c8, setts: 0xd9c3cf, red: 0xe9868f, white: 0xfaf8ff };
@@ -97,7 +98,7 @@ export function createLai(world, group) {
   }
 
   const drape = (shapes, lift, tile) => drapeSteps(world, shapes, lift, tile, MAX_EDGE);      // (a job's steps: `yield*` it)
-  const mat = (opts, f) => new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
+  const mat = (opts, f) => standUp(new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }));
   const add = (g, m) => { if (!g) return; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); };
   // thin lines (bike symbols) as 9 cm ribbons
   function ribbons(lines, w) {

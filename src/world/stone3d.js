@@ -11,12 +11,13 @@
 // - The painted pavements (hml/walks.js) and the trams' track (hel/rails.js) note it down as they paint.
 // Only within REACH metres of the eye, and only while a joint is wider than a pixel: past that all of it is as it was, and the way there
 // is let out to nothing, so nothing jumps. A phone takes fewer steps and stops sooner.
-// How deep: the look's `stone` STONE DEPTH (1; 0 flat, and then nothing is asked), less from 45 km/h on and none from 85 or on the bottom graphics levels (`stoneAt`). Hämeenlinna, Helsinki and Riga; `?stone3d=0` without, `=1` in any city.
-import { HEL, HML, RIGA, RICH_LOOK, RICH_TOWN, NEW_LOOK } from '../city.js';
+// How deep: the look's `stone` STONE DEPTH (1; 0 flat, and then nothing is asked), less from 45 km/h on and none from 85 or on the bottom graphics levels (`stoneAt`). Hämeenlinna, Helsinki, Riga, and Estonia's cities with the rest of `EE_MORE`
+// (Martin, 26 Dec 2026: "could this be added to trt and tln and pärnu too? also to tartu racetrack after first corner"); `?stone3d=0` without, `=1` in any city.
+import { EE_MORE, HEL, HML, RIGA, RICH_LOOK, RICH_TOWN, NEW_LOOK } from '../city.js';
 import { TOUCH } from '../touch.js';
 
 const q = typeof location === 'undefined' ? null : /[?&]stone3d=(\d)/.exec(location.search)?.[1];
-export const STONE_3D = (RICH_LOOK || RICH_TOWN) && NEW_LOOK && (HML || HEL || RIGA ? q !== '0' : q === '1');
+export const STONE_3D = (RICH_LOOK || RICH_TOWN) && NEW_LOOK && (HML || HEL || RIGA || EE_MORE ? q !== '0' : q === '1');
 export const STONE = { value: 1 };                   // (what the programs read)
 // what it follows: `k` the slider, `on` the graphics level, and the speed the camera goes at (m/s). From some 45 km/h on it is let out, and at 85 the stones
 // are flat: they stream by then, nobody sees their edges, and that is where a frame has the least time to spare
@@ -114,7 +115,7 @@ float paverHigh(vec2 p, vec2 u) {
 }${laid('paverLaid', 'paverHigh', ', vec2 u', ', u')}`;
 
 // ---------------------------------------------------------------- a surface with a picture of stones: lines for a plain (Lambert) material
-// o.read(uv, lod): GLSL for how high the picture stands there (0 to 1); o.look(uv, dx, dy): GLSL for its colour; o.uv: the picture's place;
+// o.read(uv, lod): GLSL for how high the picture stands there (0 to 1); o.uv: the picture's place;
 // o.deep: GLSL for its depth in m, 0 where nothing stands up; o.px: how many dots the picture has along uv's 1 (two figures); o.hold: GLSL that keeps `stU` where
 // it belongs; o.plain: GLSL for the colour as it was, further off
 // Afterwards `stT` is the picture's colour (vec4) at `stU`.
@@ -134,8 +135,8 @@ export function stoneTop(sh, o) {
         if (stK > 0.0 && stZ > 0.0 && abs(stQ) > 1e-12 && (vec4(normalize(vNormal), 0.0) * viewMatrix).y > 0.8) {
           mat2 stM = mat2(stX, stY) * (mat2(stB.y, -stA.y, -stB.x, stA.x) / stQ);      // (the picture's uv a metre of the map)
           vec2 run = stM * stoneRun(stE / stD) * stZ * stK;
-          const vec2 stP = vec2(${f(o.px[0])}, ${f(o.px[1])});
-          float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = stoneSteps(stK), t = 0.0, b, a = 1.0 - (${o.read('stU', 'lod')});
+          vec2 stP = vec2(${f(o.px[0])}, ${f(o.px[1])});
+          float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = ${o.steps ? `min(${f(o.steps)}, stoneSteps(stK))` : 'stoneSteps(stK)'}, t = 0.0, b, a = 1.0 - (${o.read('stU', 'lod')});
           vec2 u0 = stU;
           float h = 1.0 - a;
           b = 1.0;
@@ -157,10 +158,54 @@ export function stoneTop(sh, o) {
           vec2 g = vec2(${o.read('stU + vec2(e.x, 0.0)', 'lod')}, ${o.read('stU + vec2(0.0, e.y)', 'lod')}) - h;
           g = (g / e) * stM * stZ * stK;                               // (a metre up for a metre along the map)
           stN = -vec3(g.x, 0.0, g.y) * 0.8 * min(1.0, 1.5 / max(length(g), 1e-3));
-          stT = ${o.look('stU', 'stX', 'stY')};
-        } else stT = ${o.plain};
+        }
+        stT = ${o.plain};                                              // (one plain read for all, the card's own measure of a pixel: by explicit slopes it was half the weight of all this)
       }
       ${o.use}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (stN.x != 0.0 || stN.z != 0.0) normal = normalize(normal + (viewMatrix * vec4(stN, 0.0)).xyz);`);
+}
+
+// ---------------------------------------------------------------- paving laid by hand (Martin, 26 Dec 2026, of the Estonian cities: "tiled stone parts ... make sure it
+// does not cost much"): a small painted or Blender picture of stones on a flat strip of the ground. How high its stones stand lies in the picture's own
+// alpha, 128 the joint's bottom to 255 a stone's top, which nothing reads (these surfaces are solid): no picture more. And all of them, whatever their picture, are drawn by one and the same text.
+//
+// noteHigh(map, joint): works the heights out of a painted canvas itself. joint: [r, g, b] it was filled with before the stones; what differs from
+// it is stone, a dot in from its edge it is at its full height, and a lighter stone stands a hair higher than its neighbour. from: another canvas
+// as big that says so, where the picture's own colours do not.
+export function noteHigh(map, joint, from = null) {
+  if (!STONE_3D) return map;
+  const cv = map.image, w = cv.width, h = cv.height, g = cv.getContext('2d'), im = g.getImageData(0, 0, w, h);
+  heights(from ? from.getContext('2d').getImageData(0, 0, w, h).data : im.data, im.data, w, h, joint[0], joint[1], joint[2]);
+  g.putImageData(im, 0, 0);
+  map.userData.high = true;
+  return map;
+}
+function heights(d, out, w, h, r, gr, b) {
+  const up = new Uint8Array(w * h);
+  for (let i = 0, k = 0; k < up.length; i += 4, k++) {
+    const dr = Math.abs(d[i] - r), dg = Math.abs(d[i + 1] - gr), db = Math.abs(d[i + 2] - b), m = dr > dg ? (dr > db ? dr : db) : dg > db ? dg : db;
+    up[k] = m <= 4 ? 0 : m >= 14 ? 104 + (d[i + 1] * 23 >> 8) : (m - 4) * 10;
+  }
+  for (let y = 0, k = 0; y < h; y++) {
+    const a = (y ? y - 1 : h - 1) * w, c = (y + 1 < h ? y + 1 : 0) * w;
+    for (let x = 0; x < w; x++, k++) {
+      const p = up[k - x + (x ? x - 1 : w - 1)], q = up[k - x + (x + 1 < w ? x + 1 : 0)], s = up[a + x], t = up[c + x], u = p < q ? p : q, v = s < t ? s : t, m = u < v ? u : v;
+      out[k * 4 + 3] = 128 + (up[k] + (m < up[k] ? m : up[k]) >> 1);
+    }
+  }
+}
+// standUp(material, deep): a plain material whose picture says so gets its stones' depth, deep m from the joint's bottom to a stone's top
+export function standUp(material, deep = 0.014) {
+  if (!STONE_3D || !material.map?.userData.high) return material;
+  const uDeep = { value: deep };
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uDeep = uDeep;
+    stoneTop(sh, {
+      px: ['float(textureSize(map, 0).x)', 'float(textureSize(map, 0).y)'], uv: 'vMapUv', head: 'uniform float uDeep;', deep: 'uDeep',
+      read: (uv, lod) => `(textureLod(map, ${uv}, ${lod}).a * 2.0 - 1.0)`, plain: 'texture2D(map, stU)', use: 'diffuseColor.rgb *= stT.rgb;', steps: 4,
+    });
+  };
+  material.customProgramCacheKey = () => 'laid by hand, with depth';
+  return material;
 }

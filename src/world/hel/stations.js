@@ -18,7 +18,7 @@ const STOCK = RIGA ? [['vend', 14.1, 1.42], ['vmid', 13, 1.42], ['eend', 9.8, 1.
 // The trams and trains that stand still, [x, y, z, yaw, how much it climbs, kind]: src/world/lines.js draws them with the ones that drive (`&lines=0`: they are drawn here, as
 // they were, from Helsinki's rolling.py or Riga's lines.py). A car meets them as ever, by STOCK's sizes
 export const PARKED = [];
-const DRAWN = typeof location !== 'undefined' && /[?&]lines=0/.test(location.search) ? [] : RIGA ? ['tram', 'tatra'] : ['tram', 'endcar', 'middlecar'];
+const DRAWN = typeof location !== 'undefined' && /[?&]lines=0/.test(location.search) ? [] : RIGA ? ['tram', 'tatra', 'vend', 'vmid', 'eend', 'emid'] : ['tram', 'endcar', 'middlecar'];
 const COATS = RIGA ? [0x8a5a4a, 0x6f7a68, 0x9a9690, 0x5d6b7c, 0xb0a48c].map((c) => new THREE.Color(...lin(c))) : null;      // (Riga's goods wagons, each in one of these)
 const THINGS = [['bench', 1.05, 0.42, 130], ['timetable', 1.4, 0.1, 160], ['clock', 0.1, 0.1, 190], ['lamp', 0.1, 0.1, 240]];
 

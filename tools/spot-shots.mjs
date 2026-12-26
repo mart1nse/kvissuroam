@@ -27,6 +27,12 @@ const CAM = {
   tapajaam: { eye: [15720, 11, 2473], look: [15668, 1.5, 2449], fov: 58 },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
+  // Tartu's five sights: up the ruins' nave; the town hall over the square; the west front with its clay faces; the tower up the street; the station from its yard
+  toomkirik: { eye: [965, 2.2, 2850], look: [1000, 8, 2850], fov: 72 },
+  raekoda: { eye: [1431, 3.6, 2836], look: [1398, 9, 2856], fov: 58 },
+  jaani: { eye: [1229, 3, 2577.5], look: [1258, 14, 2572.5], fov: 74 },
+  tigutorn: { eye: [2160, 5, 3118], look: [2222, 28, 3214], fov: 50 },
+  vaksal: { eye: [543, 5, 3558], look: [534, 5, 3588], fov: 66 },
   // Rõngu: the bakery's pub from across the highway
   rongupagar: { eye: [-8398, 4, 14232], look: [-8374.5, 4.4, 14256], fov: 46 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)
@@ -45,7 +51,7 @@ const CAM = {
   rautatientori: { eye: [-204, 4, 9834], look: [-216, 11, 9780], fov: 62 },
   kansalaistori: { eye: [-462, 6, 9474], look: [-386, 9, 9425], fov: 60 },
   stadion: { eye: [-942, 5, 7878], look: [-990, 21, 8010], fov: 64 },
-  linnanmaki: { eye: [-176, 9, 7706], look: [-196, 12, 7790], fov: 62 },
+  linnanmaki: { eye: [-213.6, 4.6, 7695.2], look: [-232, 7, 7728], fov: 68 },
   kallio: { eye: [277, 6, 8386], look: [268, 24, 8300], fov: 62 },
   lansisatama: { eye: [-1785, 12, 11990], look: [-1560, 14, 12010], fov: 58 },
   // where car people meet (tools/hel/blender/cars_*.py), Helsinki's and (city=hameenlinna q=fin=1) Hämeenlinna's

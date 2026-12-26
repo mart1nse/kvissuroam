@@ -158,6 +158,8 @@ line and again before the PR. The sections under it say why and how; this is wha
     another. A phone has a file without the largest copy (`-s.webp`): after a new bake of `greens`, `plants` or `creeper` run `python3 tools/bake/leaf-small.py`.
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
+  - What the screen has said and is sent only later is kept in the browser until the server has answered it, and what a page did not live to send the next one sends (the same
+    day; `keepJump`, `sendKeptJump` in `src/net/multiplayer.js`): a jump goes to its board some 20 s after its metres are shown, and that player's page was gone before.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
 - The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
   died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
@@ -190,6 +192,8 @@ line and again before the PR. The sections under it say why and how; this is wha
 - And when neither is enough it opens all the same (`src/lighter.js`; the same day, "drawing something seen before, up to murcielago_glb": his own car's paint): graphics lost three times in a
   day in a page's first 75 s take the newest parts out of the page's address (`newlook=0&taa=0`), four times the Blender city and the richer look too (`blender=0&rich=0`), for a day, with a
   button back to the whole look in the garage. So those switches must go on working in every city, each a page that opens and drives.
+  iPhones and iPads the same way since 26 Dec 2026: there every page counts that the browser threw out on screen, however long it had been open (`thrownOut`, by the crash guard's
+  mark in that tab), as it goes for what it holds and loads again without a word; the plain page holds some 85 MB of 380 less. On /stats `dth` says `l1`, `l2` for such a page.
   The car's own paint is the longest program a phone draws and handed over 15 values a corner, all a phone's card has room for: 12 now, the other cars' number. A new one there goes into
   the free part of a vec4 that is there (`vCarNY`, `vCarAO`), never as a `varying` of its own.
   The far trees' program had 17 of them till the night it went live in Estonia, 12 since, packed (`HANDED` in `src/trees/views.js`): `calm-start-test.mjs` holds that no program of a
@@ -376,6 +380,9 @@ enough to make that happen at DRIVE.
   y, z, yaw)`. Ground textures: `groundTextures()` in `arhitekti.js`, shared by all places.
 - `node tools/freeze-profile.cjs route=centre` (dev server on 5198) shows where a drive stands still
   and what ran there; add a route to `tools/freeze-routes.cjs` for a new part of the map.
+  With `touch` (a phone) it is driven off as a player does it since 26 Dec 2026 (Martin: "Start as a player does"): DRIVE once the garage is
+  there, away when the road opens. Before, it pressed DRIVE 2 s into the page's start and counted what the loading bars build as hitches of
+  the first seconds (Biķernieki 17 to 22 over 25 ms on a slow hour, 2 or 3 now). A phone drive's figures from before that day do not compare.
 - Old computers (two processor cores, Intel graphics) get the extra low setup (`xlow` in `src/main.js`:
   the phone's ground, no edge smoothing, the bottom rung of `LADDER` in `src/quality.js` with a 1.5 km
   view). Something new that is seen from far away needs a simple far form or a distance limit that
@@ -1972,6 +1979,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   draws only the box of the frame where the seen water stands, its camera's projection cut to it (`boxOf`; the water
   fades to the look round past it, `uWaterRect`). A Toomemägi lap: 18 mirror drawings in 150 frames before, 2 after.
 
+## Buttons and full screen on phones (26 Dec 2026)
+Martin: "some buttons like options etc some times do not react on iPhone. Also check full screen thing". A browser sends no click at all for a tap while another finger is on the glass (GAS held), nor for one that slides.
+- `src/taps.js` makes the click itself as the finger goes up, for whatever listens for `click`: a new button needs nothing. A new list that a finger scrolls goes into `SCROLLS` there, or a drag in it scrolls nothing.
+  Something held down, not tapped, is a `[data-ctl]` (`src/input.js`).
+- Heights on the screen are `var(--vh)` and widths while driving `var(--vw)` (`src/style.css`, its head), never `vh` and `vw`: an iPhone counts those as if the browser's bars and the notch were not there, and the HUD ran over
+  itself. `node tools/iphone-bars-test.mjs` after a new thing on the driving screen.
+- An iPhone lets no page go to full screen. FULL shows a card there (`src/iphonefull.js`): a swipe up sends the bars away, Add to Home Screen does it for good; /stats counts whether the swipe did (`barsAway`, `barsKept`). For the swipe the page is
+  tall behind a fixed body, so nothing may count on `scrollY` being 0. `node tools/tap-test.mjs`, `node tools/iphone-full-test.mjs` (dev server, under a minute each).
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its
@@ -2192,6 +2208,8 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   one tiling picture of four kinds of leaf, a layer of the ground's gravel pile, says from how much of a crown on a leaf lies there. The sun's shadow picture keeps half of that and half a fixed pattern of 4 x 4 dots,
   out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
   (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
+  A read of the sun's shadow in any program is `shadowRead(map, at)` (`src/shadowread.js`; the same day, Martin: "decrease the cost on graphics card?"), and any other read inside an `if` says its own level (`textureLod`): Windows takes a plain one out
+  of the `if` and does it for every pixel of the screen.
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
@@ -2373,6 +2391,26 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
+## Five sights of Tartu, live (26 Dec 2026)
+Martin: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, Raekoja plats, St John's church, the Snail
+Tower and the railway station with its platforms, each a recipe in `tools/tartu/blender/` over Helsinki's kit (`hel.py`) and a star on the big map (`SIGHTS` in `src/world/spots.js`).
+`tools/tartu/README.md` has the rest.
+- A wrong wall, height or door is mended in the recipe, never in the game: what a car meets of it is `src/world/tartu/plan.json`, which houses of the map it stands in for `remaster.json`.
+- A one-sided wall (`S.wall`) holds whoever comes from one side of its line alone; beside a floor less than a metre up (a platform) its `top` is 0.2 m over that floor, and drive at it from below: with
+  the points the wrong way round a car climbs up onto the platform and nothing else shows it.
+- After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
+- Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
+
+## The local heroes in Blender, live (26 Dec 2026)
+Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
+discs. do it all in blender". `tools/heroes/README.md` (people, their things), `tools/cars/f31/README.md` (the car). `?heroes=0` the plain figures.
+- A person is a recipe in `tools/heroes/blender/people.py` and one file with one picture (`src/world/figure.js`: a skinned mesh, one program for all of them); where they stand,
+  what they do by the clock and how a car keeps off them stays in the place's own file, whose plain figure also gives the pose. A new person is a recipe there, not shapes in code.
+- After a change to a file in `public/data/heroes` raise `MADE` in `figure.js`. A person's shadow and far form are thinner lists over the same points: no second model.
+- Nobody on foot is ever touched by a car: `node tools/boys-clear-test.mjs <port>`; then `freeze-profile` routes `janese`, `sireli`, `aksi`, `karkna`, plain and `touch`.
+- A car made whole in Blender is two files and a reader (`src/cars/models/legends/baked.js`), named in `legends.js`: it comes only to a page that shows one. `BUILDERS` in
+  `src/cars/models/index.js` is for the cars the kit draws.
+
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
@@ -2507,6 +2545,10 @@ of its files. How each tool works: `tools/tln/README.md`.
   eye and for the wheels: lawns are lawn whatever the air photo's colour, yards tarmac, paving stones, gravel or earth, painted into the square's
   road picture by their real outlines (`roadtex.js`). Never a yard's ground laid by hand beside it; a place with ground of its own goes into
   `handground.json` and the tool runs again.
+- Its trams drive (26 Dec 2026; Martin: "add trams (tallinn specific) etc to tallinn aswell?"; `src/world/tln/lines.js`; `&lines=0`, `&rails=0` the tracks and wires too): 56 on T1 to T6, by the clock all
+  players share, as Riga's; made in Blender with Helsinki's kit. What runs again after a bake, and in which order, is in `tools/tln/README.md`, "The trams". Whatever is set down in the city keeps
+  off their tracks (`rails.json`): a post, a shelter, a tree or a wall there is driven through, `node tools/riga/lines-clear.mjs city=tln` finds them. Nothing of them is fetched
+  until the car is within 1.4 km of a line (`tramsNear`), so never on the two laps.
 
 ## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
@@ -2603,6 +2645,16 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
+  And a touch of that light shows in the air (he, the same day: "perhaps just a touch of light "rays" or some visible smallish effect to it?"; `CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR
+  LIGHT RAYS): faint rays before the head lamps, a breath of red beside the tail lamps. It is lines in the pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`),
+  which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, and a pixel its box does not reach asks nothing. It stays off other
+  cars' paint, lies along the road as a low beam does (going up it stood over an open field like a searchlight), and has rays of uneven width: even spokes read as a comic's star.
+  And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney
+  look for the ligth it throws on the tarmac ... some back light on all the time, but of course a lot less intense as the brake lights. do no tlet braek lights and regular rear ligths go over the
+  corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
+  the amber gets its boxes in `tools/bake/car-signals.py` (the Audi 200's and the LFA's, in every city). A white that is to look electric there is written far bluer than it is to be and never up to
+  the picture's top, where the film finish makes it cream; a red over some 0.8 comes out orange. The light lies on the road's own stones (`stoneAt`; `?carstone=0`). A city that hands over
+  `createCarLights` without `CAR_BEAMS` and `CAR_AIR` has the lit lamps alone, and says how dark it is by `night`.
 - Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
   ten strong and the rest anything less (`share`). What reads the small mist noise up a
   column goes askew through it, or the same tuft stands over itself.
@@ -2630,6 +2682,19 @@ Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the
 - A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
 - Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
   `helpasila`, `helwest` and `hmltuner` the same way.
+
+## The drag race on Malmi's runway, behind `?fin=1` (26 Dec 2026)
+Martin, of the old airfield in Helsinki: "a slightly simplified drag race here? no board in the lap times, just showing the last races history in some way ... if there is room extend the track to 1/8 mile", "some halo on the
+ground on either of the start places you are given an option to wait for others, challenge someone or practice run. multiple races can happen simultaneously like in ülenurme. rematch option". One game with two strips: Ülenurme's
+code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places alone, never an `if` on a city elsewhere.
+- What the server judges by is a strip in `src/race/dragrules.js` (`ULENURME`, `MALMI`: line, way, length, lanes, the floor each car's time has; `board: false` no times kept, `any: true` two who wait in one lane race too, the newer put over).
+  What the page needs is `COURSE` in `src/race/dragcourse.js` (names, marks, the replay's cameras, `choose: true` the three buttons). A third strip is a line in each, a file for its own things (`src/race/malmistrip.js`:
+  lamps, halos, boards) and its exports in `src/cities/<city>.js`.
+- Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
+- The runway, gates, boards and what stands beside them are `tools/hel/blender/cars_malmi.py`; nothing of it within 8.6 m of the strip's middle. The drift course begins 57 m behind the line, so R goes back to the line only from the strip itself.
+- Checks: `node tools/drag-malmi-test.mjs` (the rules and the server, seconds), `node tools/drag-launch-test.mjs none limits eighth`, and for both strips `drag-desk-test`, `drag-scenarios-test`, `drag-series-test`, `draglive-test`.
+- Its tests with real pages (`drag-challenge-test`, `drag-replay-test`, `drag-pick-test` and the rest) want `node --import ./tools/draw-nothing.mjs tools/<test>.mjs` on a machine without a graphics card, any test
+  of rules between several players does: with the picture drawn three pages stand still for minutes and the test never ends (26 Dec 2026); without it each takes one to four.
 
 ## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
 Martin, of ten and ten ideas for the northern lights there: "8 definitely, not too dramatic with the gold and red" (warm windows and lanterns), life behind the windows, old shop signs and neon,
@@ -2724,7 +2789,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
   Their bark is one picture for all of them, modelled in Blender (`oldbark.py`), its furrows followed by the eye; the 28 greatest (kinds 22, 23) are picked out of the map by `greats.py`: run it after a new bake of either city.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
 
-## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna and Riga (26 Dec 2026)
+## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`
 (`&stone3d=0` flat; `&stone3d=1` tries it in a live Estonian city; the look's `stone` STONE DEPTH). Setts, slabs, blocks, a yard's paving and the trams' track. For whoever lays stones next:
 - Only the eye's way through the picture is followed, some 1 to 3 cm down: no shape, piece, program or physics more. Near the eye alone (17 m, a phone's 10), let out to nothing before a joint is under a pixel.
@@ -2744,6 +2809,13 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   - What lies flat ON the lit ground wants its dapple too (`dappleTop` in terrain.js), or it stands as if in the shade beside a road in the moon's light: the tram strips did.
   - Domed streets are real ground (`src/world/crown.js`, 6 to 11 cm; `?crown=0`), never by a lap, under rails or on a phone, whose ground is triangles of 4 m. The rumble of old stones (`src/world/settfeel.js`,
     `car.setts`; `?rumble=0`) is the body drawn and the sound alone: no wheel, grip or lap knows of it.
+- Estonia's four cities have all of it behind `?fin=1` with the rest of `EE_MORE` (`src/city.js`; Martin, the same day: "could this be added to trt and tln and pärnu too? also to tartu racetrack after first corner etc. but make sure it
+  does not cost much"), but for the domed streets: hand-made places and laps stand on the measured ground there. What came of it for every city:
+  - A street's rows lie along few ways (`settWay` in `settkinds.js`: pieces of a street within 5 degrees of each other take the longest one's). By each piece's own way a bend drawn in ten points was ten fans of sliced stones.
+  - Paving laid by hand (a painted or Blender picture on a strip: Küüni, Raekoja plats, islands, cobbled gutters) stands up too: `noteHigh(map, [the joint's colour])` once the canvas is painted writes how high its stones
+    stand into the picture's own alpha, and `standUp(material, metres)` reads it; `tiled(material, 'slabs' | 'pavers' | 'setts' | 'flags')` does both by itself. One text for all of them, no picture more. Its uv has to lie flat on the ground.
+  - The picture at the end of the eye's way is read once, plainly, after the branch, never by slopes of one's own (`textureGrad`): with the pictures' slant smoothing that one read was four fifths of what the depth cost. A
+    square full of laid stones (Raekoja plats) was two fifths heavier for the software card with it, a sixteenth since, the same picture; Finland, Riga and Tallinn's pavements too.
 
 ## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
 Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the
@@ -2760,6 +2832,13 @@ riga whichs is wet you can use 4": 3 stopping zones, 4 water in the tracks, 5 ru
 - A square's painted lines go through `world.wornLines` there (`src/world/wear/paint.js`): each knows its place in its lane, so a new painted line needs nothing for it. Elsewhere `roads.js` draws them as ever.
 - Water in the tracks says how wet it is in the frame's alpha (the lesser of two, `MinEquation`), so the wet street's own mirror does the rest; where that pass is not, it mirrors the sky itself.
 - Cracks and broken edges are one picture made in Blender (`tools/bake/blender/roadwear.py`), the loose pieces beside them go through `src/race/litter.js`.
+- Tartu (Rõngu), Tallinn (Tapa), Pärnu and Rapla have the broken edges and their loose pieces alone, behind `?fin=1` until Estonia's additions go live together (the same day; Martin: "The coarse
+  tarmac edges are amazing. I think is Def one thing for other worlds too", then "add the estinia additions currently under fin=1"): some 3,300 km of edges, wherever drawn tarmac ends without a
+  kerb, none within 60 m of a timed lap, and nothing of it felt by a wheel. `EDGES` in `roadwear.js`; after a new bake of a city's streets, kerbs or hand-made ground
+  `node tools/roadside-dump.mjs <city> <dump>` and `python3 -I tools/bake/roadwear.py city=tartu|tln|prn|rpl dump=<dump>`. Two things gave way there: the pale line painted for a kerb where a
+  street has none (`src/world/wear/bare.js`; Tartu's went before) and the pale mist of the photo at the tarmac's edge (`SHARP_EDGE`, the laps too).
+- What Estonia's four get of the Finnish cities' and Riga's richer things asks `EE_MORE` (`src/city.js`; `&eemore=0`) and is exported in `src/cities/estonia.js`, a file that only such a page loads,
+  so the live pages stay as light as they are until Martin says launch.
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,
@@ -2811,7 +2890,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
   where one is near the camera reads `railLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
   And its trams made anew in Blender the same day (Martin: "trams could use perhaps some more detail and blendered look? with shades etc"; `tools/riga/blender/trams.py`, `trampaint.py`): one picture for
-  both kinds with the shade, joints and dirt baked in (`public/data/riga/bake/trams.webp`), three forms by distance, the parked ones too; a wrong colour is mended in the paint, never in the game.
+  both kinds with the shade, joints and dirt baked in (`public/data/riga/bake/trams.webp`), three forms by distance, the parked ones too; a wrong colour is mended in the paint, never in the game. Its two
+  trains the same way since (`trains.py`, `trainpaint.py`, `trains.webp`; the kit is Helsinki's, `tools/hel/blender/carkit.py`), those that stand at the platforms with them.
 - Its pigeons, crows and gulls (the same day, his fourth pick: "Gulls and pigeons that lift off the squares"; `src/world/riga/birds.js`, `&birds=0`): every city's birds (`src/world/birds.js`)
   at Riga's own places, a line each: the squares, the market, the park lawns, the quay's granite posts, rounds over the river; elsewhere the map's rule of Finland's (`flocks.js`). A car or a tram puts
   them up (`scare`: `railLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).

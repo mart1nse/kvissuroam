@@ -2,6 +2,7 @@
 // page of its own, loaded on Tartu's pages alone (src/start.js). The order is the one main.js had them in.
 export { createJanese } from '../world/janese.js';
 export { rowsFile } from '../world/tartu/rows.js';
+export { tartuPlacesWorld, createTartuPlaces } from '../world/tartu/places.js';
 export { bareEdges } from '../world/tartu/bareedges.js';
 export { nearLap } from '../world/tartu/laps.js';
 export { createAksi, aksiProps } from '../world/aksi.js';
@@ -13,7 +14,7 @@ export { createRaekoda, raekodaWalls } from '../world/raekoda.js';
 export { createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns } from '../world/kuuni.js';
 export { createKuperjanovi, kuperjanoviWalls } from '../world/kuperjanovi.js';
 export { createPepleri, pepleriWalls, pepleriProps, pepleriVectors } from '../world/pepleri.js';
-export { createKaubamaja, kaubamajaWalls } from '../world/kaubamaja.js';
+export { createKaubamaja } from '../world/kaubamaja.js';
 export { createWinbaum, winbaumClear } from '../world/winbaum.js';
 export { createKeskus, keskusWalls, keskusProps } from '../world/keskus.js';
 export { createKeskusTee, keskusTeeVectors } from '../world/keskustee.js';
@@ -132,7 +133,9 @@ export { createStage, onStage, stageStart } from '../race/raadi.js';
 export { stageGravel } from '../race/raadi-edge.js';
 export { createDrag } from '../race/drag.js';
 export { createDragLive } from '../race/draglive.js';
-export { MID as DRAG_MID, D as DRAG_FRAME, QUARTER } from '../race/dragstrip.js';
+export { createDragStrip } from '../race/dragstrip.js';
+export { createDragLine as createDragWear } from '../race/dragline.js';
+export { MID as DRAG_MID, D as DRAG_FRAME, FINISH as DRAG_FINISH } from '../race/dragcourse.js';
 export { bindDragBanner } from '../race/dragad.js';
 export { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from '../race/dragreplay.js';
 export { createToomeLine } from '../race/toomeline.js';

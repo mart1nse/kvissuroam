@@ -23,7 +23,7 @@ async function open(name, car, city = '') {
   await page.goto(`${base}?drag=1&audru=1&rapla=0&q=low&trees=old${city ? `&city=${city}` : ''}`);
   await page.waitForFunction(() => window.__game?.mp?.(), null, { timeout: 240000 });
   await page.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
-  await page.waitForFunction(() => __game.mode === 'drive' && __game.mp().online, null, { timeout: 180000 });
+  await page.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden') && __game.mp().online, null, { timeout: 180000 });
   return page;
 }
 const onLine = (p) => p.waitForFunction(() => __game.drag().phase === 'line' && __game.drag().strip.built && !document.querySelector('#getready.show') && __game.drag().lanes.some((l) => l?.id === __game.mp().id && !l.w), null, { timeout: 240000, polling: 500 });
@@ -101,6 +101,8 @@ await D.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 }
 await Promise.all([A, D].map(duel));
 assert.equal(await D.evaluate(() => __game.drag().duel.name), 'Ann');
 {
+  // (the race of two may be on before the blur has thinned)
+  await D.waitForFunction(() => (window.__trace || []).some((e) => e.mode === 'drive' && e.fade < 0.98), null, { timeout: 60000, polling: 100 }).catch(() => {});
   const tr = await D.evaluate(() => window.__trace || []);
   assert.ok(tr.length > 10, 'traced the arrival');
   assert.ok(!tr.some((e) => e.load), 'Tartu: no loading screen on arrival');

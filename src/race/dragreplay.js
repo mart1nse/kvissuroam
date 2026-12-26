@@ -13,7 +13,7 @@
 // Each car's drive is fitted to the race's figures (the server's: R/T, the 60 ft, 330 ft, 1/8, 1000 ft, finish): the
 // moment its nose passed each mark on this page's copy is moved to the moment the timeslip has for it, so the cars
 // cross the line in the replay as the result says, even where the other car's feed came late.
-import { D, QUARTER, EIGHTH, FT60, FT330, FT1000, EDGE_W } from './dragstrip.js';
+import { COURSE, D, FINISH, SPLITS } from './dragcourse.js';
 import { FIELDS, STEP, POSE_DEC, replayAt, pack, unpack, unb64 } from './replay.js';
 
 const HZ = 30;                       // samples a second at most
@@ -80,7 +80,7 @@ function side(buf, n, c, { res, spec }) {
   for (let i = 0; i < n; i++) if (Number.isFinite(buf[i * ROW + off])) { first = i; break; }
   if (first < 0) return null;
   // the moments this page saw the nose pass each mark
-  const marks = [ROLL, FT60, FT330, EIGHTH, FT1000, QUARTER];
+  const marks = [ROLL, ...SPLITS.map((s) => s[1]), FINISH];
   const seen = marks.map(() => null);
   let prevD = null, prevT = 0;
   const p = new Float64Array(FIELDS);
@@ -94,7 +94,7 @@ function side(buf, n, c, { res, spec }) {
   }
   // the timeslip's moments for the same marks (from green: R/T, then R/T plus each split)
   const rt = Number.isFinite(res?.rt) ? res.rt : null;
-  const want = rt == null || res.dnf ? marks.map(() => null) : [rt, ...['t60', 't330', 't8', 't1000', 'et'].map((k) => (Number.isFinite(res[k]) ? rt + res[k] : null))];
+  const want = rt == null || res.dnf ? marks.map(() => null) : [rt, ...[...SPLITS.map((s) => s[0]), 'et'].map((k) => (Number.isFinite(res[k]) ? rt + res[k] : null))];
   // knots of replay time -> time as written down, both rising
   const kn = [[-10, -10]];
   if (!(rt != null && rt < 0)) kn.push([0, 0]);
@@ -103,7 +103,7 @@ function side(buf, n, c, { res, spec }) {
     const [lt, lr] = kn[kn.length - 1];
     if (want[m] > lt + 0.02 && seen[m] > lr + 0.02) kn.push([want[m], seen[m]]);
   }
-  const fin = want[5] != null && seen[5] != null ? want[5] : seen[5];
+  const z = marks.length - 1, fin = want[z] != null && seen[z] != null ? want[z] : seen[z];
   return { col: c, first, kn, fin: fin ?? null };
 }
 // replay time T -> written-down time, and how fast that runs
@@ -179,15 +179,15 @@ const SHOTS = [
   // 1 a long lens from far behind, over both cars to the tree as the ambers run down and it goes green
   { name: 'tree', end: (T) => T >= 0.35 },
   // 2 low by the line on the left, wide: they leave past the camera
-  { name: 'launch', end: (T, lead) => lead >= 34 && T >= 1.4 },
+  { name: 'launch', end: (T, lead) => lead >= COURSE.shots.launch && T >= 1.4 },
   // 3 rolling alongside, low and rising
-  { name: 'dolly', end: (T, lead) => lead >= 118 },
+  { name: 'dolly', end: (T, lead) => lead >= COURSE.shots.dolly },
   // 4 a very long lens head on, from down the strip short of the finish: the two coming at it, squeezed together
-  { name: 'tele', end: (T, lead) => lead >= 205 },
+  { name: 'tele', end: (T, lead) => lead >= COURSE.shots.tele },
   // 5 from high behind, swinging across over them
-  { name: 'heli', end: (T, lead) => lead >= 285 },
+  { name: 'heli', end: (T, lead) => lead >= COURSE.shots.heli },
   // 6 low at the side before the line, a long lens turning with them
-  { name: 'side', end: (T, lead) => lead >= QUARTER - FINISH_CAM_M },
+  { name: 'side', end: (T, lead) => lead >= FINISH - FINISH_CAM_M },
   // 7 past the finish line, higher up, looking back towards the start
   { name: 'finish', end: () => false },
 ];
@@ -228,15 +228,15 @@ export function dragCam(cuts, a, b, specA, specB, T, heightAt, aspect, out) {
   const s = c.s;
   if (s === 0) { P(out.pos, 24 - 5 * ease, -2.6 + 1.2 * ease, 0.4); P(out.look, -2.5, 0.6, 1.1); out.fov = 30; }
   else if (s === 1) { P(out.pos, -30, -1.2 + 2.4 * ease, 1.5); P(out.look, 3.2, 0, 1.75 + 0.1 * ease); out.fov = 19; }
-  else if (s === 2) { P(out.pos, 9, -(EDGE_W + 1.5), 0.4); P(out.look, Math.max(-2, midD), midW * 0.5, 0.6); out.fov = 58; }
-  else if (s === 3) { P(out.pos, midD + 6 - 3 * ease, -(EDGE_W + 6), 0.7 + 2.6 * ease); P(out.look, midD + 1, midW, 0.7); out.fov = 42; }
-  else if (s === 4) { P(out.pos, QUARTER - 25, 1.5, 2.2); P(out.look, midD, midW, 0.8); out.fov = 7; }
+  else if (s === 2) { P(out.pos, ...COURSE.cam.launch, 0.4); P(out.look, Math.max(-2, midD), midW * 0.5, 0.6); out.fov = 58; }
+  else if (s === 3) { P(out.pos, midD + 6 - 3 * ease, COURSE.cam.dolly[0], 0.7 + 2.6 * ease); P(out.look, midD + 1, midW, 0.7); out.fov = COURSE.cam.dolly[1]; }
+  else if (s === 4) { P(out.pos, FINISH - 25, 1.5, 2.2); P(out.look, midD, midW, 0.8); out.fov = 7; }
   else if (s === 5) { P(out.pos, midD - 26 + 6 * ease, -20 + 40 * ease, 15 - 3 * ease); P(out.look, lead + 6, midW, 0); out.fov = 48; }
-  else if (s === 6) { P(out.pos, QUARTER - 62, EDGE_W + 4.5, 0.55); P(out.look, midD, midW, 0.8); out.fov = 30 - 10 * ease; }
+  else if (s === 6) { P(out.pos, FINISH + COURSE.cam.side[0], COURSE.cam.side[1], 0.55); P(out.look, midD, midW, 0.8); out.fov = 30 - 10 * ease; }
   else {
     // (it looks at the line while they come, and follows them a little as they cross it)
-    P(out.pos, QUARTER + FINISH_BACK, -3, 8.5);
-    P(out.look, Math.max(QUARTER - 30, Math.min(QUARTER + 4, midD)), 0, 0.4);
+    P(out.pos, FINISH + FINISH_BACK, -3, 8.5);
+    P(out.look, Math.max(FINISH - 30, Math.min(FINISH + 4, midD)), 0, 0.4);
     out.fov = 50;
   }
   out.shot = s; out.fix = false;

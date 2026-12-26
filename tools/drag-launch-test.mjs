@@ -93,7 +93,8 @@ if (process.argv.includes('band')) {
 }
 
 // with `limits`: each car's quickest quarter mile here less 5 % and its trap speed there and 8 % more: what the server
-// believes of a drag time on the board (DRAG_LIMITS in src/race/dragrules.js)
+// believes of a drag time on the board (DRAG_LIMITS in src/race/dragrules.js); with `eighth` too, of an eighth of a mile
+// (Malmi's strip in Helsinki, 26 Dec 2026)
 if (process.argv.includes('limits')) {
   const out = {};
   for (const spec of Object.values(CARS)) {
@@ -102,7 +103,8 @@ if (process.argv.includes('limits')) {
     const revs = [];
     if (e.type === 'ev') revs.push(0); else for (let r = e.idle; r <= e.redline; r += 250) revs.push(r);
     const res = revs.map((r) => run(spec, r));
-    const tq = Math.min(...res.map((x) => x.tq)), vq = Math.max(...res.map((x) => x.vq));
+    const [end, trap] = process.argv.includes('eighth') ? ['t8', 'v8'] : ['tq', 'vq'];
+    const tq = Math.min(...res.map((x) => x[end])), vq = Math.max(...res.map((x) => x[trap]));
     out[spec.id] = [Math.floor(tq * 0.95 * 100) / 100, Math.ceil(vq * 1.08)];
   }
   console.log(JSON.stringify(out));

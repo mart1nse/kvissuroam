@@ -192,7 +192,7 @@ const PAINT = /* glsl */ `#include <color_fragment>
   } else {
     if (lnKind < 2.5) lnLit = vLive.x > 1.5 ? vec3(2.1, 0.98, 0.26) : vLive.x > 0.5 ? vec3(3.2, 3.0, 2.6) : vLive.x < -0.5 ? vec3(1.55, 0.045, 0.030) : vec3(0.0);
     else if (lnKind < 3.5) lnLit = vLive.x > 1.5 ? (vLoc.z > 0.0 ? vec3(0.03, 0.95, 0.34) : vec3(1.3, 0.05, 0.04)) : vLive.x > 0.5 ? vec3(0.0) : vec3(1.55, 0.045, 0.030);
-    else { lnGlass = 1.0; lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2((vKind.w < 1.5 ? vLoc.z : vLoc.x) - (vKind.z * 0.1 - 12.8), vLoc.y - vKind.y * 0.02 - 0.014) * vec2(vKind.w > 0.5 && vKind.w < 2.5 ? 1.0 : -1.0, 1.0), lnAway * lnEye) : vLive.x == 0.0 ? vec3(0.0) : vec3(0.55, 0.36, 0.14); }
+    else { lnGlass = 1.0; lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2((vKind.w < 1.5 ? vLoc.z : vLoc.x) - (vKind.z * 0.1 - 12.8), vLoc.y - vKind.y * 0.02 - 0.014) * vec2(vKind.w > 0.5 && vKind.w < 2.5 ? 1.0 : -1.0, 1.0), lnAway * lnEye) : vec3(0.0); }
     diffuseColor.rgb = lnKind > 3.5 ? vec3(0.012) : diffuseColor.rgb * 0.45;
   }
 `;
@@ -228,19 +228,23 @@ function lineMaterial(sheet, K) {
   m.customProgramCacheKey = () => `${K.name} lines`;
   return m;
 }
-// the liveries' picture, as sharp as the device wants it, packed for the card
+// the liveries' picture, as sharp as the device wants it (a phone's made half as wide by the browser, beside the page), packed for the card
 function* picture(K, k) {
+  const files = K.pictures || [[K.picture, K.size[1]]];
   let bits;
-  fetch(`${DATA}bake/${K.picture}.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => createImageBitmap(b)).then((b) => { bits = b; }, (e) => { bits = null; console.warn(`${K.name}: the trams' picture could not be loaded (${e.message})`); });
+  Promise.all(files.map(([name, high]) => fetch(`${DATA}bake/${name}.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => createImageBitmap(b, k < 1 ? { resizeWidth: K.size[0] * k, resizeHeight: high * k, resizeQuality: 'high' } : undefined)))).then((b) => { bits = b; }, (e) => { bits = null; console.warn(`${K.name}: the trams' picture could not be loaded (${e.message})`); });
   while (bits === undefined) yield 'wait';
   if (!bits) return white();
   yield 'frame';
   const cv = document.createElement('canvas'), c = cv.getContext('2d', { willReadFrequently: true });
   cv.width = K.size[0] * k; cv.height = K.size[1] * k;
   c.imageSmoothingQuality = 'high';
-  c.drawImage(bits, 0, 0, cv.width, cv.height);
-  bits.close();
-  yield;
+  for (let i = 0, y = 0; i < files.length; i++) {
+    c.drawImage(bits[i], 0, y, cv.width, files[i][1] * k);
+    bits[i].close();
+    y += files[i][1] * k;
+    yield 'frame';
+  }
   return yield* canvasPage(cv);
 }
 function white() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; }
@@ -319,13 +323,13 @@ const CELL = 64, GLOWS = 64, BEAMS = 24, WAKES = 6, ROWS = 12;
 /**
  * `K`, the city's list: `name`; `units` (hl, mid, hw, h: how far a section reaches along and across its own way and up, and where its middle is; `room`: its room's
  * floor, ceiling and half width, where the wall behind its driver stands, the ceiling over the driver if another; `sign`, `side`: how high the sign at its front and at its side writes, and where its middle
- * is; `lamp`, `red`: its lamps, up, out to the side, along; `half`: has a form between the near and the far one; `look`: which of `looks`; `joint`, `gap`: where a
- * middle's joints are and half a bellows; a boat's own, see Riga's), `sets` (train), `long` (how long each is), `looks` (the colours: frag), `models`, `picture`,
- * `size` (the files in the city's bake, the picture's sides), `cast` (sections with a shadow at once), and what there is: `lines` (a generator that hands back
+ * is; `lamp`, `red`: its lamps, up, out to the side, along; `half`: has a form between the near and the far one; `look`: which of `looks`; `joint`, `gap`: where the
+ * joints with bellows of its own are and half a bellows; a boat's own, see Riga's), `sets` (train), `long` (how long each is), `looks` (the colours: frag), `models`, `picture`,
+ * `size` (the files in the city's bake, the picture's sides; `pictures` instead: several, [name, dots high] each, laid one under the other), `cast` (sections with a shadow at once), and what there is: `lines` (a generator that hands back
  * [{ line, set, sign }, ...]) and `parked` ([x, y, z, yaw, climb, kind], its number in the list -> { set, half, sign }: src/world/hel/stations.js).
  * A line says how many it has at once (`count`) and where: `along(k, now)`, m along it, -1 for not there just now; `place(s, into, at)`; `closed`, `metres`.
  */
-export function createLines(scene, K, { phone = false, shadows = true, send = () => {} } = {}) {
+export function createLines(scene, K, { phone = false, shadows = true, send = () => {}, when = null } = {}) {
   if (!LINES_ON) return null;
   const NAMES = Object.keys(K.units);
   const NEAR = phone ? 55 : 95, CLOSE_BY = phone ? 22 : 36, LOOK = 0.5;       // (how far off the simplest form begins, and a tram's middle one)
@@ -454,8 +458,9 @@ export function createLines(scene, K, { phone = false, shadows = true, send = ()
     }
     return true;
   }
-  // how far the sections before and behind a middle are turned against it, for its bellows and its wheels (the last one stands turned round)
-  function bend(c, p, q) { c.a0 = p.on ? Math.atan2(p.dz * c.dx - p.dx * c.dz, p.dx * c.dx + p.dz * c.dz) : 0; c.a1 = q.on ? Math.atan2(q.dx * c.dz - q.dz * c.dx, -q.dx * c.dx - q.dz * c.dz) : 0; }
+  // how far the sections before and behind one with joints are turned against it, for its bellows and its wheels (a last one stands turned round)
+  const turned = (c, p) => { if (!p || !p.on) return 0; const f = p.q[1] > p.q[3] ? -1 : 1; return Math.atan2(f * (p.dz * c.dx - p.dx * c.dz), f * (p.dx * c.dx + p.dz * c.dz)); };
+  function bend(secs) { for (let j = 0; j < secs.length; j++) { const c = secs[j]; if (c.u !== null && c.u.joint) { c.a0 = turned(c, secs[j - 1]); c.a1 = turned(c, secs[j + 1]); } } }
   const lay = (F, o, e, ax, az) => { F[o] = e[0]; F[o + 1] = e[1]; F[o + 2] = e[2]; F[o + 3] = 0; F[o + 4] = e[4]; F[o + 5] = e[5]; F[o + 6] = e[6]; F[o + 7] = 0; F[o + 8] = e[8]; F[o + 9] = e[9]; F[o + 10] = e[10]; F[o + 11] = 0; F[o + 12] = e[12] - ax; F[o + 13] = e[13]; F[o + 14] = e[14] - az; F[o + 15] = 1; };
   function cast(c, ax, az) {
     if (casts.n >= casts.room) return;
@@ -518,8 +523,8 @@ export function createLines(scene, K, { phone = false, shadows = true, send = ()
   const sent = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
 
   const api = {
-    // as a place: builds itself in the queue the first time it is asked
-    update() { if (!started) { started = true; jobs.add(build, 'trams and trains'); } },
+    // as a place: builds itself in the queue the first time it is asked (when: not before the car is somewhere near them)
+    update(car) { if (!started && (!when || (car && when(car.x, car.z)))) { started = true; jobs.add(build, 'trams and trains'); } },
     // every frame, before the drawing: `second` of the clock the players share, the camera, how far the haze lets see
     frame(second, dt, camera, reach) {
       if (!ready) return;
@@ -544,7 +549,7 @@ export function createLines(scene, K, { phone = false, shadows = true, send = ()
         // (one that stands is stood once)
         if (!a.stood) {
           for (let j = 0; j < a.secs.length; j++) a.secs[j].on = stand(a.secs[j], s);
-          if (a.secs.length > 2 && a.secs[1].u?.joint) bend(a.secs[1], a.secs[0], a.secs[2]);
+          bend(a.secs);
           a.stood = a.still;
         }
         for (let j = 0; j < a.secs.length; j++) {

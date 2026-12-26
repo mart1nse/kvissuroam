@@ -56,3 +56,9 @@ Worth knowing
 
 Last of all, after any new bake of the squares: `python3 tools/bake/street_bumps.py city=rpl` (no bump in a street's own ground, 26 Dec 2026; `tools/hel/README.md`, 15), then
 `node tools/street-bumps-test.mjs city=rapla`: 69 places before, 12 after, nothing within 320 m of the two laps.
+
+## Broken edges of tarmac (26 Dec 2026, `?fin=1`)
+
+After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs rapla <dump.json>`, then
+`python3 -I tools/bake/roadwear.py city=rpl dump=<dump.json>` (under a minute; `wear/` and `src/world/rpl/wearlist.json`).
+An edge that lies wrong is mended in that tool, never in the game (its head says how they are found).

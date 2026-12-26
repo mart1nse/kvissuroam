@@ -19,7 +19,7 @@ export { Stats } from './stats.js';
 import { CARS, carHidden } from '../src/cars/specs.js';
 import { RaceDesk, SEEN_EARLY } from './race.js';
 import { DragDesk } from './drag.js';
-import { DRAG_TRACK, stripDW, dragSeries } from '../src/race/dragrules.js';
+import { DRAG_TRACK, dragStripOf, stripDW, dragSeries } from '../src/race/dragrules.js';
 import LAP from '../src/race/track.json';
 import STAGE from '../src/race/raadi.json';
 import { throughGate } from '../src/race/lapgates.js';
@@ -1043,7 +1043,7 @@ export class Lobby extends DurableObject {
       let x = 0, zz = 0;
       for (let i = 0; i < n; i++) {
         x += a[4 + i * f] / 100; zz += a[4 + i * f + 1] / 100;
-        const [d, w] = stripDW(x, zz);
+        const [d, w] = stripDW(x, zz, dragStripOf(this.city));
         if (d < -120 || d > 1300 || Math.abs(w) > 60) return json({ error: 'off the strip' }, 400);
       }
     }
@@ -1060,6 +1060,7 @@ export class Lobby extends DurableObject {
   // And one of a car's three best drivers' best is kept as the laps' are (top_drives, 23 Dec 2026).
   // Returns true when one was kept.
   dragBestKeep(id, data) {
+    if (!dragStripOf(this.city).board) return false;
     let e;
     try { e = JSON.parse(this.sql.exec('SELECT data FROM drag_hist WHERE id = ?', id).toArray()[0]?.data); } catch { return false; }
     if (!Array.isArray(e?.l)) return false;

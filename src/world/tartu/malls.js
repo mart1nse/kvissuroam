@@ -2,9 +2,17 @@
 // plan that writes and the survey's houses it stands in for. What a place had there by hand before goes from that place's own file.
 import { hallHouse, createHall } from './halls.js';
 import TASKU from './taskuplan.json';
+import AURA from './auraplan.json';
+import AHHAA from './ahhaaplan.json';
+import KAUBAMAJA from './kaubamajaplan.json';
+import KVARTAL from './kvartalplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
+  { plan: AURA, houses: [['4_6', -207]] },                  // Aura Keskus, the water centre on Turu
+  { plan: AHHAA, houses: [['4_6', -93]] },                  // AHHAA, the science centre: two silver domes over its halls
+  { plan: KAUBAMAJA, houses: [['3_6', 30]] },               // Tartu Kaubamaja on its hill: two floors, a ramp between them and the car park
+  { plan: KVARTAL, houses: [['4_6', 69], ['4_6', 877]] },   // Kvartal across Turu: the hill inside it, two floors and two ramps (877: the survey's stray plate over its canopy)
 ];
 
 // as the page starts, before a map square is built

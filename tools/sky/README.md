@@ -76,7 +76,7 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | tram and railway rails that mirror the sky | `rails.js`, `src/world/hel/rails.js` | | `nrails` |
 | stars in their magnitudes and the moon with its halo and moon dogs | `stars.js`, `src/sky/realsky.js` | | |
 | the moon's own face: its seas, highlands and craters as they are (`moon.py`) | `src/sky/realsky.js` (`tN`, `uFace`), asked for in `src/sky/index.js` | | `moonf` |
-| the curtains before the moon: its disc takes the colour of the sky beside it where one is (Martin, 26 Dec 2026: "should the northern lights be somewhat before the moon?") | `src/sky/realsky.js` (`uFace.z`) | | `moonn` |
+| the curtains before the moon: its disc takes their colour, strongest a way up and out to nothing at a curtain's foot, whose own edge was a hard line on it (Martin, 26 Dec 2026: "should the northern lights be somewhat before the moon?", then "a fade from top down of the aurora end") | `src/sky/realsky.js` (`uFace.z`), `northVeil` in `src/north/curtains.js` | | `moonn` |
 | the street lamps' light through leaves, computers | `src/lamplight.js`, laid on in `src/temporal.js` | `&lamplight=0` | `leafy` |
 | wide soft shade in the corners, worn edges | `src/corner.js` (`deep`), laid on in `src/temporal.js` | `&deep=0` | `corner`, `deep`, `edges` |
 | streets a little darker towards the bottom | `wFall` in `src/world/rooms.js` | `&rooms=0` | `fall`, `wear` |

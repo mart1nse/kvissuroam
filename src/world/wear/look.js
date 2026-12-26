@@ -18,7 +18,7 @@ import { WEAR_M } from '../asphalt.js';
 import { HALF, RIPPLE, WAVE } from './shape.js';
 
 // the sliders' figures (src/tune.js: ROAD WEAR, WORN PAINT): how strongly the tracks show, how much of the paint is gone; and how far off the tracks and the marks go, m
-export const WEAR = { road: { value: 1 }, paint: { value: 1 }, far: { value: new THREE.Vector2(85, 135) }, near: { value: new THREE.Vector2(45, 75) }, water: { value: 1 } };
+export const WEAR = { road: { value: 1 }, paint: { value: 1 }, far: { value: new THREE.Vector2(85, 135) }, near: { value: new THREE.Vector2(45, 75) }, water: { value: 0.85 } };
 const SUN = { value: sunDirection() }, PILE = { value: null };
 const f = (v) => v.toFixed(4), TURN = (m) => f(Math.PI * 2 / m);
 // a lane's sections, the same as the wheels feel (feelAt in shape.js): how deep across (x) and how it changes along (y)

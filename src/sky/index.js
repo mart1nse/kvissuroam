@@ -39,6 +39,14 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     for (const [name, t] of greatPics.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); G[`t${name}`].value = t; yield 'frame'; }
     great.ready(info);
   }, 'the great clouds'));
+  // (the moon's face, 60 KB, a third of a megabyte on the card: only once a style with a moon in the sun's place is on. It comes in with the disc
+  // as it is; behind the loading bar on a page that opens with one)
+  let moon = false;
+  const moonSoon = () => {
+    if (moon || SKY_KEPT || !STYLES[styles.style].fxC?.[0]) return;
+    moon = true;
+    skyPics(`${DIR}moon${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; send(t); LAYERS.tN.value = t; LAYERS.uFace.value.x = 1; });
+  };
   const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_mares ...)
   const want = { ccum: SKY_KEPT ? 0.9 : 0.7, calto: L.x, ccir: L.y, sky: 0, skyold: 0.6, ...look };
   // (what stands outside the sky and takes its colour from the style: main.js's `skyTonePut`, told by `tones` below)
@@ -46,13 +54,14 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
   const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
+  moonSoon();
   return {
     clouds, great, scud: scud(pics),
     // the look's values: how much cumulus, altocumulus and cirrus
     has: (k) => (k in want && !(SKY_KEPT && k.startsWith('sky'))) || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
       if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
-      if (k === 'sky' || k === 'skyold') { const s = styles.style; styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
+      if (k === 'sky' || k === 'skyold') { const s = styles.style; styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
       want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum * heaps; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
     },
     // the styles' names, and who is told of their colours: change(tone) as they move, settled() when they stand

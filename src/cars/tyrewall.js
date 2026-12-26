@@ -70,7 +70,7 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, ROCK: rock, TAKE: take, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(), ins: f(), foot: f(),
     lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
-    wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
+    wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, off: false, touched: false, stamp: 0, seen: new Int32Array(n),
     // (a soft wall's: how far a point may lie from the next, what holds which to the next, the shaking, the car against it just now)
     SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
   };
@@ -170,6 +170,7 @@ export function tyreWallContacts(world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv
   const walls = world.tyreWalls;
   tmpHit.v = 0; tmpHit.r = 0; tmpHit.f = 0; softHit = 0;
   for (let k = 0; k < walls.length; k++) {
+    if (walls[k].off) continue;
     wallContacts(walls[k], world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv);
     if (softN > 0) softPush(walls[k], car, fx, fz, rx, rz, m, dt, wv);
   }
@@ -542,8 +543,9 @@ function tickFlying(world, car, dt) {
 }
 
 // the garage: every stack back where it stood, whole, and no tyres about
-export function mendTyreWalls(world) {
-  for (const W of world.tyreWalls || []) {
+// (only: one of them alone. A wall that is `off` is not there: no car meets it, Ahvenisto's rows for its rallycross)
+export function mendTyreWalls(world, only = null) {
+  for (const W of only ? [only] : world.tyreWalls || []) {
     for (let i = 0; i < W.n; i++) {
       if (W.dx[i] === 0 && W.dz[i] === 0 && W.tyres[i] === W.tyres0[i] && W.sq[i] === 1 && W.lx[i] === 0 && W.lz[i] === 0 && W.tilt[i] === 0) continue;
       W.dx[i] = W.dz[i] = W.vx[i] = W.vz[i] = W.lx[i] = W.lz[i] = W.tilt[i] = 0;
@@ -553,7 +555,7 @@ export function mendTyreWalls(world) {
     W.wake.length = 0;
     if (W.SOFT) { W.wob.fill(0); W.held.fill(0); W.awake.fill(0); }
   }
-  flying.length = 0;
+  if (!only) flying.length = 0;
 }
 
 // (for the tools)

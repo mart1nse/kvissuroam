@@ -1073,7 +1073,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       if (hit > 1.2 && clock - thump > 0.15) { thump = clock; sound.rubber('thump', Math.min(1.3, 0.2 + hit / 9)); }
       if (r.kicked && clock - bounce > 0.1) { bounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
-    mend() { if (side) mendTyreWalls(world); covers?.mend(); },
+    mend() { if (!side) return; mendTyreWalls(world); side.mend(); covers?.mend(); },
     halo,                                 // (the rallycross's: src/race/ahvtracks.js says when it shows)
     info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null, side: side?.info(), covers: covers?.info(), litter: litter?.info() }),
     update(car) {

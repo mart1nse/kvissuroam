@@ -1283,6 +1283,8 @@ export async function loadWorldData(onProgress = () => {}) {
       return Promise.all(jobs);
     },
 
+    // A loaded map square by its number, null while it is on its way: what came with it lies on it (src/world/roadwear.js).
+    squareOf(sx, sz) { const s = sectors.get(key(sx, sz)); return s !== undefined && s.state === 'ready' ? s : null; },
     // A square's pavements (src/world/tln/pave.js): undefined while the square is not in.
     paveOf(sx, sz) {
       const s = sectors.get(key(sx, sz));

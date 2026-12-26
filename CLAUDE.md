@@ -2056,6 +2056,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
   asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
   from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node tools/ahvenisto-rx-test.mjs`.
+  Both clocks run from the line and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
+  table of cases, at the head of `ahvtracks.js`; `ahvturns.js`). What only the rallycross has on tarmac that it shares (tyres and tapes that push its way to the outside, a curved
+  tyre wall) comes up out of the road for whoever is on its way and goes down again (`RX_THERE.up`, `W.off` of a tyre wall): nobody on the circuit meets it.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -2181,6 +2184,10 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   the kind a byte of the copy: `PK_KINDS` in `src/world/packcopies.js`): a phone's frame at Ahvenisto 269 pieces to 213, the same picture. A new kind is a layer there.
 - A tree's shadow is one sheet with eight pictures of the tree as the sun sees it, taken at the start, with the round flecks of sun in them (`shade.js`). The size of a
   fleck is the sun's own image from the crown's height: smaller ones are lost in the shadow's picture.
+- And its edge is leaves, twigs and needles, not a blur (`src/world/leafedge.js`, `LEAF_EDGE`; `&leafedge=0`; Martin, 26 Dec 2026: "instead of a quick blur transition, thre are leaf like transiitoins more complex"):
+  one tiling picture of four kinds of leaf, a layer of the ground's gravel pile, says from how much of a crown on a leaf lies there. The sun's shadow picture keeps half of that and half a fixed pattern of 4 x 4 dots,
+  out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
+  (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
@@ -2709,6 +2716,22 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
+
+## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
+Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the
+street ... creating some waviness. any other ideas?", then of eight ideas "do all except 4, with maybe more focus on 3, 5 and 7 (7 with even blender if possible? ...). also for
+riga whichs is wet you can use 4": 3 stopping zones, 4 water in the tracks, 5 rubbed paint, 7 broken edges. `src/world/roadwear.js` (`?roadwear=0` none of it; the sliders `rwear`,
+`rpaint`, `rwater`), its shapes, looks and paint in `src/world/wear/`. For whoever does a street next:
+- What is worn where is a file a map square (`public/data/{hel,hml,riga}/wear/`), out of traffic counts, lights, bus stops and the kerbs: `python3 -I tools/bake/roadwear.py city=...`
+  after a new bake of a city's streets or kerbs, or the tracks lie beside the lanes. A wrong one is mended there, never in the game. Another city is its name there and the three exports in its
+  `src/cities/<city>.js`.
+- Nothing of it by a timed lap (`off_laps` in the tool: a new track gets its line there), on a bridge, in a tunnel, on stone or on a street laid anew: the wheels feel it (ruts of 12 mm, ripples of 4 mm
+  before a light, `world.addBump`), and records were driven on the road as it was.
+- All of it multiplies or lies over the road that is there, as see-through pieces near the car (135 m, a phone 90): the ground's program has none of it, its 16 pictures are all in use. The tarmac's
+  own pile of pictures (`gravelPile` in `src/world/terrain.js`) is what tracks, water and paint are broken up by.
+- A square's painted lines go through `world.wornLines` there (`src/world/wear/paint.js`): each knows its place in its lane, so a new painted line needs nothing for it. Elsewhere `roads.js` draws them as ever.
+- Water in the tracks says how wet it is in the frame's alpha (the lesser of two, `MinEquation`), so the wet street's own mirror does the rest; where that pass is not, it mirrors the sky itself.
+- Cracks and broken edges are one picture made in Blender (`tools/bake/blender/roadwear.py`), the loose pieces beside them go through `src/race/litter.js`.
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,

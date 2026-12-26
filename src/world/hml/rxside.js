@@ -5,7 +5,13 @@
 // edge, and at both turns a board that says which way the gravel is. All of it by metres along the course and metres off its gravel's edge.
 //  - A tyre and a post are small bodies a car shoves (src/cars/tyrewall.js), put back by the garage: copies, one piece a stretch, their near shape
 //    from the car's surroundings on. The rest is laid into the weekend's merged pieces (life.js `put`).
-//  - Nothing that a car meets stands on the gravel, within 3 m of the timed lap's edge or on the drift course: `clear`, for whatever the lists say.
+//  - The two rows that shut the insides of the paddock's hairpin stand on the circuit's own tarmac (Martin, 26 Dec 2026: "in rallycross videos it did not
+//    use the inside / ideall line and had some things to make the cars follow a more outside line? review videos"; in 1995 yellow stacks and
+//    an orange post led out from the inner rail at the first right hander and a second row slanted over the road to its kerb, in 1999 black
+//    stacks, posts and a yellow tape between them). And the wall of black tyres the last corner goes round in both recordings, on the nose between the
+//    paddock and the main straight, went when the drift course came (he, the same day: "it makes an outside bump and not followng the barrier").
+//    So these are there for a car on the rallycross alone, seen and met by nobody else (`ROWS`, `NOSE`; RX_THERE).
+//  - Nothing else that a car meets stands on the gravel, within 3 m of the timed lap's edge or on the drift course: `clear`, for whatever the lists say.
 import * as THREE from 'three';
 import COURSE from '../../race/ahvrx.json';
 import AHVENISTO from '../../race/ahvenisto.json';
@@ -16,15 +22,22 @@ import { jobs } from '../../jobs.js';
 import { PIECE_FX } from '../rpl/grassfx.js';
 import { slim } from '../slim.js';
 import { within } from './rxground.js';
+import { RX_THERE } from './rallycross.js';
 
 const Y = 0xecca62, C = 0xefe7cc, R = 0xe08d74, K = 0x43444b, LEFT = 1, RIGHT = -1;
 // stacks: [the course's metre, side, off, how many high, colour]
 const STACKS = [
   // the short gravel's bend, round the post at its inside
   [144, RIGHT, 1.2, 2, R], [147.5, RIGHT, 1.7, 3, K], [156.5, RIGHT, 1.7, 3, K], [160, RIGHT, 1.2, 2, R],
-  // the long one's mouth: a slanting row
-  [484, LEFT, 0.8, 3, Y], [487, LEFT, 1.0, 2, Y], [490, LEFT, 1.2, 3, R], [493, LEFT, 1.4, 2, Y], [496, LEFT, 1.7, 3, Y], [499, LEFT, 2.0, 2, K],
 ];
+// the rows over the circuit's tarmac, on the course's right border there (`ROWS` of tools/fin/ahvenisto-rx.py): the tape between them, and by metre how
+// many tyres high and their colour, 0 a post
+const ROWS = [
+  [0xf0c83c, [223, 2, Y], [229.5, 2, Y], [236, 3, Y], [242.5, 3, Y], [249, 0], [256, 3, K], [263, 3, Y], [270, 0], [277, 3, K], [284, 3, Y], [290.5, 0]],
+  [0xf1efe9, [460, 3, Y], [465, 3, Y], [471.5, 3, R], [478, 3, Y], [484, 0], [490, 3, Y], [496, 3, K]],
+], ROW_OFF = 0.8;
+// the last corner's wall as it stood in the air photo of 2023: its line, a stack a metre and four tyres high, a white strap along its top and some of it painted
+const NOSE = [[-36, -24.6], [-35.9, -26.8], [-35.5, -29.6], [-34.5, -32.5], [-33, -34.9], [-31, -36.6], [-28.6, -37.5], [-26, -37.7], [-23.2, -36.7], [-20, -34.6], [-16, -31.4], [-12, -28], [-7, -23.6]], NOSE_AT = 786;
 // single ones lying: [side, from, to, a step, how far it strays, off, strays, colours to draw from, one in so many stands on its tread]
 const SINGLES = [
   [RIGHT, 100, 140, 6.2, 0.7, 0.85, 0.2, [C, Y, C]], [RIGHT, 163, 172, 5, 0.6, 0.9, 0.2, [C, R]],
@@ -67,27 +80,39 @@ function bodies() {
     add(tyres, m, side, off + (hash(q, 6) - 0.5) * 2 * across, 0.5, { high: 1, c: cols[Math.floor(hash(q, 7) * 0.999 * cols.length)], room: 2.4, stand: !!up && k % up === 3 });
   }
   for (const [m, side, off] of POSTS) add(posts, m, side, off, 0.3, { high: 1, c: 0xffffff, room: 3.6 });
-  return [tyres, posts];
+  // (the rows ask nobody: where they stand is the circuit's road, and only a car off it meets them)
+  const rows = ROWS.map(([tape, ...list]) => ({ tape, of: list.map(([m, high, c]) => { const [x, z, bx, bz] = at(m, RIGHT, ROW_OFF); return { x, z, bx, bz, m, yaw: 6.283 * hash(m, 1), lean: [(hash(m, 2) - 0.5) * 0.12, (hash(m, 3) - 0.5) * 0.12], tone: 0.86 + 0.26 * hash(m, 4), post: !high, high: high || 1, c: c || 0xffffff, room: high ? 1.6 : 3.6 }; }) }));
+  const nose = [];
+  for (let k = 0, over = 0; k < NOSE.length - 1; k++) {
+    const [x0, z0] = NOSE[k], [x1, z1] = NOSE[k + 1], l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
+    for (; over < l; over += 1.03) { const i = nose.length, m = NOSE_AT + i; nose.push({ x: x0 + ux * over, z: z0 + uz * over, bx: -uz, bz: ux, m, yaw: 6.283 * hash(m, 1), lean: [(hash(m, 2) - 0.5) * 0.08, (hash(m, 3) - 0.5) * 0.08], tone: 0.86 + 0.26 * hash(m, 4), post: false, high: 4, c: i % 14 > 9 ? C : K, room: 2.4 }); }
+    over -= l;
+  }
+  rows.push({ tape: 0xf1efe9, wall: true, of: nose });
+  return [tyres, posts, rows];
 }
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _t = new THREE.Quaternion(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
 
 // the bodies as the circuit is set up; `lay` draws all of it (from life.js, with its units), `tick` every frame, `mend` in the garage
 export function rallycrossSide(world) {
-  const [tyres, posts] = bodies(), runs = [];
-  for (const [list, from, to, post] of [[tyres, 0, 300], [tyres, 300, 565], [tyres, 565, n], [posts, 0, 300, 1], [posts, 300, n, 1]]) {
+  const [tyres, posts, rows] = bodies(), runs = [], stand = rows.flatMap((r) => r.of);
+  for (const [list, from, to, post, row] of [[tyres, 0, 300], [tyres, 300, 565], [tyres, 565, 1e4], [posts, 0, 300, 1], [posts, 300, 1e4, 1],
+    [stand.filter((T) => !T.post), 0, 300, 0, 1], [stand.filter((T) => !T.post), 300, 700, 0, 1], [stand.filter((T) => !T.post), 700, 1e4, 0, 1], [stand.filter((T) => T.post), 0, 1e4, 1, 1]]) {
     const of = list.filter((T) => T.m >= from && T.m < to);
     if (!of.length) continue;
     const W = addTyreWall(world, of.map((T) => ({ x: T.x, z: T.z, bx: T.bx, bz: T.bz, room: T.room, tyres: T.high })), { name: 'rallycross', ...(post ? POST : TYRE) });
     const x = of.reduce((s, T) => s + T.x, 0) / of.length, z = of.reduce((s, T) => s + T.z, 0) / of.length;
-    runs.push({ W, of, post: !!post, x, z, far: Math.max(...of.map((T) => Math.hypot(T.x - x, T.z - z))), im: null, near: null, away: null });
+    runs.push({ W, of, post: !!post, x, z, far: Math.max(...of.map((T) => Math.hypot(T.x - x, T.z - z))), im: null, near: null, away: null, row: !!row, down: 0 });
+    of.forEach((T, k) => { T.W = W; T.k = k; });
+    W.off = !!row;
   }
   // body k's j-th tyre now: on its ground, as far as it has been shoved; a post goes over with the first metre
   function pose(R, k, j) {
     const T = R.of[k], W = R.W, dx = W.dx[k], dz = W.dz[k], x = T.x + dx + (j ? (hash(T.m, j + 8) - 0.5) * 0.08 : 0), z = T.z + dz + (j ? (hash(T.m, j + 11) - 0.5) * 0.08 : 0), e = 0.4, h = world.heightAt(x, z);
     _n.set((world.heightAt(x - e, z) - world.heightAt(x + e, z)) / (2 * e) + (R.post ? 0 : T.lean[0] / T.high), 1, (world.heightAt(x, z - e) - world.heightAt(x, z + e)) / (2 * e) + (R.post ? 0 : T.lean[1] / T.high)).normalize();
     _q.setFromUnitVectors(UP, _n);
-    let up = j * 0.275 - (R.post ? 0 : 0.03);
+    let up = j * 0.275 - (R.post ? 0 : 0.03) - R.down;
     if (R.post) { const go = Math.sqrt(dx * dx + dz * dz), a = Math.min(1.42, go * 1.5); if (a > 0.02) { _q.premultiply(_t.setFromAxisAngle(_n.set(dz / go, 0, -dx / go), a)); up += 0.24 * Math.sin(a); } }
     _q.multiply(_t.setFromAxisAngle(UP, T.yaw + j * 1.3));
     if (T.stand) { _q.multiply(_t.setFromEuler(_e.set(Math.PI / 2 - 0.16, 0, 0))); up = 0.3; }          // (on its tread, two fifths of it sunk into the ground)
@@ -102,16 +127,61 @@ export function rallycrossSide(world) {
     }
     R.im.instanceMatrix.needsUpdate = true;
   }
-  let lx = 1e9, lz = 1e9;
+  // ---- the rows: up out of the road as the car takes the gravel, whole again each time, and gone when it is back on the circuit; the tape hangs between
+  // each two, as far as they are shoved, and parts where a car goes through it
+  const spans = rows.flatMap((r) => r.of.slice(1).map((b, k) => ({ a: r.of[k], b, tape: r.tape, lift: r.wall ? 0.05 : -0.09, cut: false, long: Math.hypot(b.x - r.of[k].x, b.z - r.of[k].z) }))), SEG = 6;
+  let ropes = null, there = 0;
+  function hang() {
+    const at = ropes.geometry.attributes.position.array, sink = 1.5 * (1 - there) ** 2;
+    let o = 0;
+    for (const s of spans) {
+      const { a, b } = s, x0 = a.x + a.W.dx[a.k], z0 = a.z + a.W.dz[a.k], x1 = b.x + b.W.dx[b.k], z1 = b.z + b.W.dz[b.k], far = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2);
+      if (far > s.long * 1.15) s.cut = true;
+      const y0 = world.heightAt(x0, z0) + (a.post ? 0.95 : a.high * 0.275 + s.lift) - sink, y1 = world.heightAt(x1, z1) + (b.post ? 0.95 : b.high * 0.275 + s.lift) - sink, sag = 0.136 * s.long;
+      for (let i = 0; i <= SEG; i++) {
+        const f = i / SEG, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f, y = y0 + (y1 - y0) * f - sag * f * (1 - f), w = s.cut ? 0 : 0.045;
+        for (let q = 0; q < 4; q++, o += 3) { at[o] = x; at[o + 1] = y + (q % 2 ? w : -w); at[o + 2] = z; }
+      }
+    }
+    ropes.geometry.attributes.position.needsUpdate = true;
+  }
+  function tapes(mat) {
+    const v = spans.length * (SEG + 1) * 4, g = new THREE.BufferGeometry(), nor = new Float32Array(v * 3), col = new Float32Array(v * 3), idx = [];
+    let o = 0;
+    for (const s of spans) {
+      const nx = (s.b.z - s.a.z) / s.long, nz = -(s.b.x - s.a.x) / s.long;
+      _c.setHex(s.tape);
+      for (let i = 0; i <= SEG; i++) for (let q = 0; q < 4; q++, o++) {
+        const f = q < 2 ? -1 : 1;
+        nor[o * 3] = nx * f; nor[o * 3 + 2] = nz * f; col[o * 3] = _c.r; col[o * 3 + 1] = _c.g; col[o * 3 + 2] = _c.b;
+        if (i < SEG && !q) idx.push(o, o + 5, o + 1, o, o + 4, o + 5, o + 2, o + 3, o + 7, o + 2, o + 7, o + 6);
+      }
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+    g.attributes.color.userData = { pastel: true };
+    const x = stand.reduce((t, T) => t + T.x, 0) / stand.length, z = stand.reduce((t, T) => t + T.z, 0) / stand.length;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, world.heightAt(x, z), z), Math.max(...stand.map((T) => Math.hypot(T.x - x, T.z - z))) + 5);
+    const m = new THREE.Mesh(g, mat);
+    m.name = 'rallycross tapes'; m.matrixAutoUpdate = false; m.userData.within = 130; m.receiveShadow = true;
+    haze.inAside(m, false);
+    return m;
+  }
+  function rise(up) {
+    if (!there) { for (const R of runs) if (R.row) mendTyreWalls(world, R.W); for (const s of spans) s.cut = false; }
+    there = up;
+    for (const R of runs) if (R.row && R.im) { R.W.off = !up; R.down = 1.5 * (1 - up) ** 2; R.W.dirty.fill(1); R.im.count = up ? R.all : 0; moved(R); }
+    if (ropes) { hang(); ropes.geometry.setDrawRange(0, up ? Infinity : 0); }
+  }
+  let sway = false, lx = 1e9, lz = 1e9;
   return {
-    runs, tyres, posts,
+    runs, tyres, posts, stand,
     * lay({ units, put, tip, solid, group, shadows, phone }) {
       if (!units.has('tyre')) return;
       const H = (x, z) => world.heightAt(x, z), mat = new THREE.MeshLambertMaterial({ vertexColors: true }), geo = new Map();
       const shape = (name) => { let g = geo.get(name); if (!g) geo.set(name, (g = plain(units.get(name)))); return g; };
       for (const R of runs) {
         R.away = shape(R.post ? 'whip' : 'tyrefar'); R.near = R.post || phone ? R.away : shape('tyre');
-        const im = new THREE.InstancedMesh(R.away, mat, R.of.reduce((s, T) => s + T.high, 0));
+        const im = new THREE.InstancedMesh(R.away, mat, (R.all = R.of.reduce((s, T) => s + T.high, 0)));
         for (let k = 0, i = 0; k < R.of.length; k++) {
           const T = R.of[k];
           for (let j = 0; j < T.high; j++, i++) { im.setMatrixAt(i, pose(R, k, j)); im.setColorAt(i, _c.setHex(T.c).multiplyScalar(R.post ? 1 : T.tone * (0.94 + 0.1 * hash(T.m, j + 14)))); }
@@ -123,6 +193,9 @@ export function rallycrossSide(world) {
         R.im = im; R.W.anyDirty = true; group.add(im);
         yield;
       }
+      group.add((ropes = tapes(mat)));
+      rise(RX_THERE.up);
+      yield;
       lx = 1e9;
       const face = (x, z) => Math.atan2(x, z);                              // (a unit's front looks along it)
       for (const [m, side, off, s, low] of HEAPS) {
@@ -150,16 +223,28 @@ export function rallycrossSide(world) {
     },
     // (after tickTyreWalls: ahvenisto.js)
     tick(car) {
+      if (ropes && RX_THERE.up !== there) rise(RX_THERE.up);
       if (car.x < -160 || car.x > 260 || car.z < -60 || car.z > 330) return;
       const dx = car.x - lx, dz = car.z - lz, look = dx * dx + dz * dz > 16;
       if (look) { lx = car.x; lz = car.z; }
       for (let k = 0; k < runs.length; k++) {
         const R = runs[k];
         if (!R.im) continue;
-        if (R.W.anyDirty) moved(R);
+        if (R.W.anyDirty) { moved(R); if (R.row) sway = true; }
         if (look && R.near !== R.away) { const ox = R.x - lx, oz = R.z - lz; R.im.geometry = Math.sqrt(ox * ox + oz * oz) - R.far < 34 * PIECE_FX.value ? R.near : R.away; }
       }
+      if (there) {
+        // (the car's middle at a tape: through it)
+        for (let k = 0; k < spans.length; k++) {
+          const s = spans[k], ex = s.b.x - s.a.x, ez = s.b.z - s.a.z, f = ((car.x - s.a.x) * ex + (car.z - s.a.z) * ez) / (s.long * s.long);
+          if (!s.cut && f > 0.05 && f < 0.95 && Math.abs((car.x - s.a.x) * ez - (car.z - s.a.z) * ex) < 1.1 * s.long) s.cut = sway = true;
+        }
+        if (sway) hang();
+      }
+      sway = false;
     },
+    // (the garage, after mendTyreWalls: the tapes whole again)
+    mend() { for (const s of spans) s.cut = false; sway = true; },
     info: () => ({ tyres: tyres.length, posts: posts.length, drawn: runs.map((R) => R.im?.count || 0), moved: runs.reduce((s, R) => s + R.of.filter((_, k) => R.W.dx[k] || R.W.dz[k]).length, 0) }),
   };
 }

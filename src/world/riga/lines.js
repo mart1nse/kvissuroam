@@ -137,13 +137,18 @@ const PAINT = /* glsl */ `#include <color_fragment>
   vec3 lnLit = vec3(0.0);
   if (vKind.x > 0.5) {
     float lnK = 0.35 + 0.65 * min(uLamps, 1.6);
-    if (vKind.x < 1.5) lnLit = lineRoom(vLoc, normalize(vLoc - vLook), vKind.y * 0.02, vKind.z * 0.02, vKind.w * 0.02, lnPx) * vec3(1.0, 0.88, 0.70) * lnK;
+    if (vKind.x < 1.5) lnLit = lineRoom(vLoc, normalize(vLoc - vLook), vKind.y * 0.02, vKind.z * 0.02, vKind.w * 0.02, lnPx) * (vLive.x > 1.5 ? vec3(1.0, 0.70, 0.36) : vec3(1.0, 0.88, 0.70)) * lnK;
     else if (vKind.x < 2.5) lnLit = vLive.x > 1.5 ? vec3(2.1, 0.98, 0.26) : vLive.x > 0.5 ? vec3(3.2, 3.0, 2.6) : vLive.x < -0.5 ? vec3(2.2, 0.10, 0.07) : vec3(0.0);
     else if (vKind.x < 3.5) lnLit = vLive.x > 1.5 ? (vLoc.z > 0.0 ? vec3(0.03, 0.95, 0.34) : vec3(1.3, 0.05, 0.04)) : vLive.x > 0.5 ? vec3(0.0) : vec3(2.2, 0.10, 0.07);
     else lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2(vKind.w > 0.5 ? vLoc.z : -vLoc.z, vLoc.y - vKind.y * 0.02 - 0.014), lnPx) : vec3(0.55, 0.36, 0.14);
     if (vKind.x > 1.5) diffuseColor.rgb = vKind.x > 3.5 ? vec3(0.012) : diffuseColor.rgb * 0.45;
   }
 `;
+// (a lit room and a lamp come through the haze as lights do: a train on the far bridge is a string of them)
+const PIERCE = /* glsl */ `#include <fog_fragment>
+#ifdef USE_FOG
+  gl_FragColor.rgb += min(lnLit, vec3(1.6)) * 0.42 * smoothstep(50.0, 260.0, vFogDepth);
+#endif`;
 function lineMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }), base = m.onBeforeCompile;
   Object.assign(m.userData, { shared: true, pastel: true, glassWin: true });
@@ -153,7 +158,8 @@ function lineMaterial() {
     s.vertexShader = VERT + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   vLoc = position; vKind = aKind; vLive = aLive;
   vLook = (cameraPosition - modelMatrix[3].xyz - instanceMatrix[3].xyz) * mat3(instanceMatrix);`);
-    s.fragmentShader = FRAG + s.fragmentShader.replace('#include <color_fragment>', PAINT).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += lnLit;\n#include <emissivemap_fragment>');
+    s.fragmentShader = FRAG + s.fragmentShader.replace('#include <color_fragment>', PAINT).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += lnLit;\n#include <emissivemap_fragment>')
+      .replace('#include <fog_fragment>', PIERCE);
   };
   m.customProgramCacheKey = () => 'riga lines';
   return m;
@@ -211,8 +217,8 @@ function wakePicture() {
     const a = (y + 0.5) / H, q = (x + 0.5) / W * 2 - 1, u = Math.abs(q), n = 0.6 * noise(q * 7 + 9, a * 60) + 0.4 * noise(q * 15 + 9, a * 127);
     const arm = bump(u - 0.84, 0.05 + 0.05 * a) * (0.55 + 0.45 * Math.sin((a * 30 - u * 9) * 6.283)) + 0.35 * bump(u - 0.62, 0.12) * Math.max(0, Math.sin((a * 24 + u * 3) * 6.283));
     const over = u < 0.8 ? 0.16 * Math.max(0, Math.sin((a * 17 + u * u * 1.1) * 6.283)) : 0, wash = bump(u, 0.3 / (1 + 5 * a)) * (0.35 + 0.9 * n) * 0.8;
-    const k = Math.min(1, a / 0.03) * Math.pow(1 - a, 1.35) * Math.min(1, (1 - u) / 0.06) * Math.min(1, arm * (0.55 + 0.6 * n) + over + wash);
-    px[o] = 226; px[o + 1] = 234; px[o + 2] = 238; px[o + 3] = Math.round(200 * Math.max(0, k));
+    const k = Math.min(1, a / 0.03) * Math.pow(1 - a, 1.1) * Math.min(1, (1 - u) / 0.06) * Math.min(1, 1.5 * arm * (0.55 + 0.6 * n) + over + 1.3 * wash);
+    px[o] = 226; px[o + 1] = 234; px[o + 2] = 238; px[o + 3] = Math.round(235 * Math.max(0, k));
   }
   const t = new THREE.DataTexture(px, W, H);
   t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
@@ -288,19 +294,20 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
     return { mesh, g, pos, tint, at, col, n: 0 };
   }
   function beamPiece() {
-    const n = BEAMS * 4, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), I = [];
+    const n = BEAMS * 4, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2), I = [];
     for (let i = 0; i < BEAMS; i++) { uv.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
-    const at = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', at); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(I); g.setDrawRange(0, 0);
+    const at = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage), tint = new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', at); g.setAttribute('color', tint); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(I); g.setDrawRange(0, 0);
     const map = beamPicture();
     send(map);
-    const mat = lampMat(fogBlack(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })));
+    const mat = lampMat(fogBlack(new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })));
     const mesh = new THREE.Mesh(g, mat);
     mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 2.5; mesh.name = 'line headlights';
     haze.inAside(mesh, false);
-    return { mesh, g, pos, at, n: 0 };
+    return { mesh, g, pos, at, col, tint, n: 0 };
   }
-
+  // (how strong a light on the ground is, and its colour)
+  const tinted = (i, r, g, b) => { const F = beams.col; for (let o = i * 12, k = 0; k < 4; k++) { F[o++] = r; F[o++] = g; F[o++] = b; } };
   function wakePiece() {
     const n = WAKES * ROWS * 2, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), I = [];
     for (let i = 0; i < n; i++) { nor[i * 3 + 1] = 1; uv[i * 2] = i % 2; uv[i * 2 + 1] = Math.floor((i % (ROWS * 2)) / 2) / (ROWS - 1); }
@@ -309,7 +316,7 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
     g.setAttribute('position', at); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(I); g.setDrawRange(0, 0);
     const map = wakePicture();
     send(map);
-    const mesh = new THREE.Mesh(g, keepWet(new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.01, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+    const mesh = new THREE.Mesh(g, keepWet(new THREE.MeshLambertMaterial({ map, color: new THREE.Color(1.7, 1.75, 1.85), transparent: true, alphaTest: 0.01, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
     mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = shadows; mesh.renderOrder = 2.4; mesh.name = 'boat wakes';
     haze.inAside(mesh, false);
     return { mesh, g, pos, at, n: 0 };
@@ -365,6 +372,7 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
   function beam(c, s, ax, az) {
     if (beams.n >= BEAMS) return;
     const line = c.a.line, F = beams.pos;
+    tinted(beams.n, 1, 1, 1);
     let o = beams.n++ * 12;
     line.place(s + 0.6, P, 0); line.place(s + 17, P, 3);
     let dx = P[3] - P[0], dz = P[5] - P[2];
@@ -379,6 +387,7 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
   function pool(c, ax, az) {
     const u = c.u, F = beams.pos, rx = -c.dz, rz = c.dx;
     for (let g = -1; g < 2 && beams.n < BEAMS; g += 2) {
+      tinted(beams.n, 0.42, 0.27, 0.13);
       let o = beams.n++ * 12;
       for (let i = 0; i < 4; i++) {
         const v = g * (i > 1 ? u.hw + u.pool : u.hw * 0.8), w = u.hl * (i > 1 ? 0.95 : 0.7) * (i === 0 || i === 3 ? g : -g);
@@ -462,7 +471,7 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
       glows.g.setDrawRange(0, glows.n * 6); glows.mesh.visible = glows.n > 0;
       if (glows.n) { sent(glows.at, glows.n * 6); sent(glows.col, glows.n * 6); moveTo(glows.mesh, ax, az); }
       beams.g.setDrawRange(0, beams.n * 6); beams.mesh.visible = beams.n > 0;
-      if (beams.n) { sent(beams.at, beams.n * 4); moveTo(beams.mesh, ax, az); }
+      if (beams.n) { sent(beams.at, beams.n * 4); sent(beams.tint, beams.n * 4); moveTo(beams.mesh, ax, az); }
       wakes.g.setDrawRange(0, wakes.n * (ROWS - 1) * 6); wakes.mesh.visible = wakes.n > 0;
       if (wakes.n) { sent(wakes.at, wakes.n * ROWS * 2); moveTo(wakes.mesh, ax, az); }
     },
@@ -509,6 +518,14 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
         car.yawRate += Math.max(-1.5, Math.min(1.5, (lf * nr - lr * nf) * j * 0.15));
         car.hit = Math.max(car.hit, j);
       }
+    },
+    // whether a tram or a train goes by within r metres of a place (a flock of pigeons beside the rails asks: src/world/birds.js)
+    passing(x, z, r) {
+      for (let i = 0; i < close.length; i++) {
+        const c = close[i], u = c.u, dx = x - c.x, dz = z - c.z, along = dx * c.dx + dz * c.dz, over = Math.max(0, Math.abs(along - u.mid) - u.hl), side = Math.max(0, Math.abs(dz * c.dx - dx * c.dz) - u.hw);
+        if (!u.boat && c.a.v > 0.5 && over * over + side * side < r * r) return true;
+      }
+      return false;
     },
     // The boxes the kept picture and the corner shade go by (src/temporal.js, src/corner.js), nearest first: `mover(section, lo, hi, road)`
     close, box(c, lo, hi) { const u = c.u; lo.set(u.mid - u.hl - 0.15, -0.2, -u.hw - 0.25); hi.set(u.mid + u.hl + 0.15, u.h + 0.15, u.hw + 0.25); const r = c.road; r[0] = c.x; r[1] = c.y; r[2] = c.z; const h = c.dx * c.dx + c.dz * c.dz || 1; r[3] = c.dy * c.dx / h; r[4] = c.dy * c.dz / h; return r; },

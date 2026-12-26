@@ -85,7 +85,7 @@ export const STANDS = [[-1, 34, 20, 3.6], [1, 1161, 5, 3.0], [1, 1191, 3, 3.0], 
 // ---- standing alone, [model, side, station, m behind the edge, turned (0: its face to the track, along +v away), colour or none]
 export const THINGS = inTurn([
   ['sanders', -1, 213, 5.6, 0], ['sd2', -1, 152, 2.4, 0], ['sd2', -1, 166, 2.4, 0], ['spartek', -1, 180, 2.2, 0], ['sanders', 1, 1454, 3.4, 0], ['sd2', 1, 1462, 3.2, 0], ['sd2', 1, 1466, 3.2, 0], ['sanders', -1, 726, 4, 0], ['gd2', -1, 966, 3.2, 0],
-  ['vision', -1, 83, 4.2, 0.35], ['lampboard', -1, 1501, 1.6, 0], ['startlights', 1, 1.6, 0.9, 0],
+  ['vision', -1, 83, 4.2, 0.35], ['lampboard', -1, 1501, 1.6, 0], ['startlights', 1, 8, 0.9, 0],
   ['tentblue', 1, 20, 7, 0.2], ['tentyellow', 1, 24, 7.2, 0], ['tentblue', 1, 28, 7, 0.1], ['tentwhite', 1, 12, 7.4, 0], ['tentlong', 1, 6, 7.6, 0], ['tentred', 1, 72, 7.2, 0], ['tentwhite', 1, 78, 7.2, 0.3],
   ['tentred', -1, 338, 7, 0], ['tentyellow', -1, 345, 7.4, 0.2], ['bottle', -1, 331, 6.4, 0], ['tentwhite', -1, 352, 7, 0], ['tentlong', -1, 360, 7.4, 0], ['tentblue', -1, 384, 6, 0], ['tentwhite', -1, 390, 6, 0.4], ['cart', -1, 334.5, 6, 0.4], ['cart', 1, 16, 5.6, 0],
   ['lorrya', -1, 349, 16, 1.5708], ['lorryb', -1, 353, 16, 1.5708], ['lorryc', -1, 357, 16, 1.5708], ['lorrya', -1, 431, 14, 1.4], ['lorryb', -1, 451, 5.6, 0.04],

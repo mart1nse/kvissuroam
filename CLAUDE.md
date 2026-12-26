@@ -2719,12 +2719,16 @@ Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the
   `helpasila`, `helwest` and `hmltuner` the same way.
 
 ## The drag race on Malmi's runway, live since 26 Dec 2026 (26 Dec 2026)
-Martin, of the old airfield in Helsinki: "a slightly simplified drag race here? no board in the lap times, just showing the last races history in some way ... if there is room extend the track to 1/8 mile", "some halo on the
-ground on either of the start places you are given an option to wait for others, challenge someone or practice run. multiple races can happen simultaneously like in ülenurme. rematch option". One game with two strips: Ülenurme's
+Martin, of the old airfield in Helsinki: "a slightly simplified drag race here? ... just showing the last races history in some way ... if there is room extend the track to 1/8 mile", "some halo on the
+ground on either of the start places you are given an option to wait for others, challenge someone or practice run. multiple races can happen simultaneously like in ülenurme. rematch option"; and that evening "actually add then to the lap times part the malmi drag too". One game with two strips: Ülenurme's
 code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places alone, never an `if` on a city elsewhere.
-- What the server judges by is a strip in `src/race/dragrules.js` (`ULENURME`, `MALMI`: line, way, length, lanes, the floor each car's time has; `board: false` no times kept, `any: true` two who wait in one lane race too, the newer put over).
+- What the server judges by is a strip in `src/race/dragrules.js` (`ULENURME`, `MALMI`: line, way, length, lanes, the floor each car's time has; `key` this browser's own bests, `any: true` two who wait in one lane race too, the newer put over).
   What the page needs is `COURSE` in `src/race/dragcourse.js` (names, marks, the replay's cameras, `choose: true` the three buttons). A third strip is a line in each, a file for its own things (`src/race/malmistrip.js`:
   lamps, halos, boards) and its exports in `src/cities/<city>.js`.
+- Its best times are a tab of LAP TIMES in its own city and seen from the others: name, distance and words are the city's line in `DRAG_CARDS` (`src/race/trackpick.js`), by which every list of strips goes. A page with a
+  switch that changes how the car drives (`LAPS_STAY`) sends its run with `nb`: judged, in the history, on no board. `node --import ./tools/draw-nothing.mjs tools/drag-board-test.mjs`, two minutes.
+- A driver on either strip can challenge one in any other city: the yes is a page change onto that strip's line (`dch` in the address), where nothing is chosen while the challenge waits for its answer (`expectCall`).
+  A page that does not know the asking city says no by itself. `node --import ./tools/draw-nothing.mjs tools/drag-cities-test.mjs`, four minutes.
 - Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
   While somebody waits there the panel has that race and a practice run alone, no choosing of others (Martin, the same evening); a button that moves there takes no click for its first 0.4 s (`showThree`). `node --import ./tools/draw-nothing.mjs tools/drag-choose-test.mjs`, a minute.
 - The runway, gates, boards and what stands beside them are `tools/hel/blender/cars_malmi.py`; nothing of it within 8.6 m of the strip's middle. The drift course begins 57 m behind the line, so R goes back to the line only from the strip itself.

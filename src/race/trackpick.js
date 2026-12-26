@@ -80,7 +80,7 @@ export const TRACK_ICON = {
     : RAPLA && smPath ? `<svg class="trk" viewBox="0 0 ${smPath.w} ${smPath.h}" role="img" aria-label="SUPERMOTO"><title>SUPERMOTO</title><path d="${smPath.d}"/></svg>`
     : rxPath ? `<svg class="trk" viewBox="0 0 ${rxPath.w} ${rxPath.h}" role="img" aria-label="RALLYCROSS"><title>RALLYCROSS</title><path d="${rxPath.d}"/></svg>` : '',
   velo: '<svg class="trk vl" viewBox="0 0 1000 1000" role="img" aria-label="VELODROME"><title>VELODROME</title><path d="M330 220H670A280 280 0 0 1 670 780H330A280 280 0 0 1 330 220Z"/></svg>',
-  drag: '<svg class="trk dg" viewBox="0 0 1000 1000" role="img" aria-label="ÜLENURME"><title>ÜLENURME</title><path d="M500 940L500 60M330 940H670"/></svg>',
+  drag: `<svg class="trk dg" viewBox="0 0 1000 1000" role="img" aria-label="${HEL ? 'MALMI DRAG' : 'ÜLENURME'}"><title>${HEL ? 'MALMI DRAG' : 'ÜLENURME'}</title><path d="M500 940L500 60M330 940H670"/></svg>`,
 };
 
 // (The stage is MAJORAADI to the players since 26 Nov 2026, Martin: "rename raadi to majoraadi all across (except the
@@ -201,6 +201,15 @@ export const DRAG_MARK = `<svg class="trk dg" viewBox="0 0 800 1000" aria-hidden
 export const DRAG_CARD = { id: 'drag', name: 'ÜLENURME', km: '0.4', surface: 'ASPHALT', meta: 'DRAG STRIP · 1/4 MILE', modes: [['race', 'DRAG RACE'], ['', 'PRACTICE']], path: DRAG_PATH, secs: 3.6,
   // (a drag strip's time is seconds and thousandths, not a lap's minutes)
   fmt: (ms) => (ms / 1000).toFixed(3) };
+// Each city's drag strip as its tab on LAP TIMES says it, here and seen from the other cities (Martin 26 Dec 2026, of Malmi's in
+// Helsinki: "actually add then to the lap times part the malmi drag too"). where: under the tab seen from another city, for a strip
+// that is no card in the garage
+export const DRAG_CARDS = {
+  tartu: { ...DRAG_CARD, dist: '1/4 MILE', runs: (n) => `${n} clean quarter mile${n === 1 ? '' : 's'} at Ülenurme`,
+    none: 'No drag races yet: pull into a lane at Ülenurme, and race whoever takes the other one.' },
+  helsinki: { ...DRAG_CARD, name: 'MALMI DRAG', km: '0.2', meta: 'DRAG STRIP · 1/8 MILE', dist: '1/8 MILE', runs: (n) => `${n} clean eighth mile${n === 1 ? '' : 's'} on Malmi's runway`,
+    where: 'in Helsinki, on the old airfield at Malmi', none: 'No drag races yet: drive into a halo by the gate on Malmi\'s runway.' },
+};
 
 // A fresh page always opens with Toomemägi picked (Martin 23 Nov: the last pick is not remembered); a link
 // with ?track=raadi opens with that one (?track=drag with the drag strip's card there).

@@ -118,7 +118,7 @@ import { createKudoNote } from './kudonote.js';
 import { createRecNote } from './recnote.js';
 import { createFullNote } from './fullnote.js';
 import { createBoard } from './race/board.js';
-import { TRACK_ICON, DRAG_MARK, DRIFT_ICON, AHVRX_MODEL } from './race/trackpick.js';
+import { TRACK_ICON, DRAG_MARK, DRAG_CARDS, DRIFT_ICON, AHVRX_MODEL } from './race/trackpick.js';
 import { rattleAt, rattleInfo } from './race/rattle.js';
 import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
@@ -1864,7 +1864,9 @@ let waterDt = 1 / 60, waterT = 0;
 function waterMirrorFrame(busy, left) {
   const t = performance.now(); waterDt = waterT ? Math.min(0.25, (t - waterT) / 1000) : 1 / 60; waterT = t;
   waterMirror.on = fxReflect && !watch?.active && !weighOff.water;
-  waterMirror.held = waterHeld;
+  // (on a timed lap of Helsinki Thunder the sea shows only in slits between walls, houses and sheds, and each picture of it was one heavy frame in twelve; Martin,
+  // 26 Dec 2026: "perhaps a bit stuttery or not fully smooth")
+  waterMirror.held = waterHeld || (HEL && !!race?.running && mode === 'drive');
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
   waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did !== 0, waterDt, left);      // (not beside a look round the car)
@@ -2226,18 +2228,18 @@ const RAADI = TARTU && params.get('raadi') !== '0';     // (Tartu's only)
 // the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026, open to everyone since
 // 3 Dec 2026 (Martin: "put drag live"). ?drag=0 leaves it out.
 // And one of its own in Helsinki since 26 Dec 2026, an eighth of a mile on Malmi's old runway (Martin: "perhaps a slightly
-// simplified drag race here? no board in the lap times, just showing the last races history in some way"): src/race/dragcourse.js.
-// DRAG_BOARD: a strip with a tab on LAP TIMES and a card in the garage.
-const DRAG = (TARTU || (HEL && HEL_PREVIEW)) && params.get('drag') !== '0', DRAG_BOARD = DRAG && TARTU;
+// simplified drag race here? ... just showing the last races history in some way"), its best times on LAP TIMES too (the same
+// evening: "actually add then to the lap times part the malmi drag too"): src/race/dragcourse.js.
+const DRAG = (TARTU || (HEL && HEL_PREVIEW)) && params.get('drag') !== '0';
 // (Tallinn has no strip, but a challenge from Tartu's may come: src/race/dragcall.js; and Pärnu the same, 8 Dec 2026)
 const DRAG_CALL = !TARTU && !DRAG && params.get('drag') !== '0';
 // (here after a yes to a challenge from the other city: its key, said to the room on arrival; out of the address so a
 // reload does not say it again)
-let dchKey = DRAG_BOARD && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
+let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
 if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
 let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
-let dragHist = null;             // the drag strip's last races: a chip at the strip and the ÜLENURME tab of LAP TIMES (src/race/draghist.js)
+let dragHist = null;             // the drag strip's last races: a chip at the strip and its tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
 let driftRuns = null, driftT = -1e9;     // Ahvenisto's drift runs (src/race/ahvdriftlap.js), and when the car was last on one
@@ -3661,10 +3663,13 @@ async function boot() {
       return net && (!mine || net.ms <= mine.ms) ? net : mine;
     },
   });
+  // (a challenge from another city's strip taken: as the city button does, the road blurs over and the new page wakes on the
+  // strip's line, Martin 4 Dec 2026: "show here also the fadeout last screen not the main loader ... spawn directly to the line")
+  const goDragCall = (city, k) => { raceMode?.out('map'); stage?.teleported(); offTo(city, 'drag', DRAG_CARDS[city]?.name || '', false, k); };
   if (DRAG) drag = createDrag({
     makeStrip: createDragStrip, makeWear: createDragWear, world, scene, mp,
-    // (each run's drive to the server, for the launches' tyre marks: src/race/laplines.js DRAG_HOUR)
-    rec: createRecorder(mp.pose), sendLine: DRAG_BOARD ? (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r) : null, canDrive: true, touch: isTouch, phone: isTouch || !!xlow, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
+    // (each run's drive to the server, for the launches' tyre marks at Ülenurme: src/race/laplines.js DRAG_HOUR)
+    rec: createRecorder(mp.pose), sendLine: TARTU ? (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r) : null, canDrive: true, touch: isTouch, phone: isTouch || !!xlow, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
     place: (pose) => { const far = Math.hypot(car.x - pose.x, car.z - pose.z) > 900;   // (back from the far end: all still there)
       history.length = 0; place(pose); if (far && mode === 'drive') getReady(true); },
     free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
@@ -3682,15 +3687,14 @@ async function boot() {
     leaveReplay: () => { if (dragRp && watch?.active) watch.stop(); },
     replaying: () => !!dragRp && !!watch?.active,
     // (the other cities' drivers for CHALLENGE on the line: names and cars, from the city buttons' answers; a list
-    // a city heard from)
-    others: () => (TLN_FLAG && DRAG_BOARD ? board?.others() || [] : []),
+    // a city heard from; OTHERS has the Finnish ones where FIN_FLAG is on)
+    others: () => (TLN_FLAG ? board?.others() || [] : []),
+    goAway: goDragCall,
   });
   // the Anderson's banner on the strip's start arch opens the taproom's site, its taps counted as its own (src/race/dragad.js)
   if (drag && bindDragBanner) bindDragBanner(() => drag.strip.banner, camera, canvas, (url) => (adViews ? adViews.open('da', url) : window.open(url, '_blank', 'noopener')));
   if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
-    // (as the city button does: the road blurs over and the new page wakes on the strip's line, Martin 4 Dec 2026: "show
-    // here also the fadeout last screen not the main loader ... spawn directly to the line")
-    go: (city, k) => { raceMode?.out('map'); stage?.teleported(); offTo(city, 'drag', 'ÜLENURME', false, k); } });
+    go: goDragCall });
   // (come over after a yes to a challenge: on the line under the blur, our lane said only once the challenge has its answer)
   if (drag && dchKey) drag.expectCall(12000);
   // (desktop only: Martin 3 Dec 2026, "mobile does not need it")
@@ -3747,9 +3751,9 @@ async function boot() {
     }
     $('#hud').appendChild(tp);
   }
-  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx: RX_PRACTICE ? null : rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: DRAG_BOARD ? drag : null, dragHist: DRAG_BOARD ? dragHist : null,
-    // (Tartu's last drag races on its ÜLENURME tab seen from the other cities, desktops as there: src/race/draghist.js)
-    dragHistAway: !TARTU && params.get('drag') !== '0' && TLN_FLAG && !isTouch ? createDragHist({ cars: CARS, me: () => mp.name, city: 'tartu' }) : null,
+  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx: RX_PRACTICE ? null : rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
+    // (the other cities' last drag races on their strips' tabs seen from this one, desktops: src/race/draghist.js)
+    dragHistAway: params.get('drag') !== '0' && TLN_FLAG && !isTouch ? Object.fromEntries(OTHERS.filter((c) => DRAG_CARDS[c]).map((c) => [c, createDragHist({ cars: CARS, me: () => mp.name, city: c })])) : {},
     nearTrack: boardTrack, driftRuns: () => driftRuns?.runs || [], onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
@@ -4582,6 +4586,12 @@ function startDriving(forced) {
     else if (board.track === 'toome' && (trackPicked || !droveOnce)) tyrePending = { k: 'road', t: performance.now() };
     trackPicked = false;
     droveOnce = true;
+  } else if (!stage && drag && !(raceMode?.holding || raceMode?.ghost) && (dchKey || (board?.track === 'drag' && (trackPicked || !droveOnce)))) {
+    // (Malmi's strip: come over for a challenge taken in another city, or its track picked)
+    if (dchKey) drag.expectCall(20000);             // (nothing to choose on that line under GETTING READY either)
+    goDrag();
+    trackPicked = false;
+    droveOnce = true;
   } else if (!stage && !(raceMode?.holding || raceMode?.ghost) && board?.track === 'velo' && (trackPicked || !droveOnce)) {
     // (Tallinn's VELODROME card picked: onto its back straight, Martin 1 Dec 2026; road tyres there in goVelo)
     goVelo();
@@ -5177,14 +5187,13 @@ const timedOn = (id) => { lastTimed = { id, t: performance.now() }; };
 function boardTrack() {
   if (mode === 'menu' && trackPicked) return null;
   if (driftRuns && (driftRuns.armed || !race?.running) && !ways?.on && performance.now() - driftT < 60000) return 'drift';       // (Ahvenisto: off a drift run)
-  const dragOn = !!drag && DRAG_BOARD;               // (the board's drag tab)
   const watching = !!watch?.active;
   if (!watching) {
     if (stageBusy()) return 'raadi';
     if (velo?.running || velo?.on) return 'velo';          // (on the Pirita velodrome: its own tab)
     if (!RX_PRACTICE && (rx?.running || rx?.on)) return 'rx';                // (on the Audru rallycross: its own tab)
     if (ermJump && ermJump.ago < JUMP_SHOW_S && mode === 'drive') return 'ermjump';     // (on the ERM's roof, or just off it)
-    if (dragOn && drag.busy) return 'drag';
+    if (drag?.busy) return 'drag';
     if (race.running || raceMode?.holding || raceMode?.ghost) return 'toome';
   }
   const at = (watching && watch.focus) || car;
@@ -5196,10 +5205,10 @@ function boardTrack() {
   if (RAADI) d.raadi = Math.max(0, Math.hypot(at.x - 2660, at.z - 470) - 280);
   if (RX_FAR && !RX_PRACTICE) d.rx = rxBox(at.x, at.z) ? 0 : Math.hypot(at.x - RX_P[0][0], at.z - RX_P[0][1]);
   if (velo) d.velo = Math.max(0, Math.hypot(at.x + 849.67, at.z + 9.96) - 80);
-  if (dragOn) d.drag = Math.max(0, Math.hypot(at.x - DRAG_MID[0], at.z - DRAG_MID[1]) - 200);
-  // at one: within the reach that puts the car on it (the stage's 600 m circle, the strip's 2 km one, 300 m of the lap)
+  if (drag) d.drag = Math.max(0, Math.hypot(at.x - DRAG_MID[0], at.z - DRAG_MID[1]) - 200);
+  // at one: within the reach that puts the car on it (the stage's 600 m circle, the strip's 2 km one, Malmi's 900 m, 300 m of the lap)
   if (d.raadi !== undefined && d.raadi < 320) return 'raadi';
-  if (d.drag !== undefined && d.drag < 1800) return 'drag';
+  if (d.drag !== undefined && d.drag < DRAG_COURSE.near - 200) return 'drag';
   if (d.velo !== undefined && d.velo < 40) return 'velo';
   if (d.rx === 0) return 'rx';
   if (d.toome < 300) return 'toome';

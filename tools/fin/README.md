@@ -563,6 +563,9 @@ things "1, 2, 3 and perhaps a not so dramatci 5 too" (stones dragged onto the ro
   their shade) and `puffs.webp` (sixteen puffs of dust lit from three sides). Another track's own things: `units([...], '<file>', out=<folder>)` from a script that imports it.
 - What lies where: `src/world/hml/tracklitter.js`, by the lap's own shape. It reads the bends and apexes (`tarmac.js`), how worn the road is at a spot (`lapline.js`, `worn`: nothing lies on the
   line itself), the kerbs, the trees beside the road and the rails (nothing lands behind one). By hand are only `SAND` (bare ground beside the road) and `POWDER` (two oil spills).
+- Rubber and dust by the worn line (the same day, Martin): each lap point's line has its two sides (`low`, `high`, evened over 14 m); on the outer side of a turn a ridge lies some 0.8 to 1.3 m past
+  it (`heap` for the fine bits, `HEAP` coarse ones a lap point where it is thickest), faded out where the line has taken the whole road; `airy` is how readily dust flies up (`W[6]` of `layFine`,
+  never drawn). In the ridge the fine bits are read a second time, twice as large, and go on as a faint dark streak where they are too small to see (`litterfine.js`).
 - What a car does: `src/race/litter.js` (wheels, the wind behind a car, tyres that bring earth and stones back from the verge) for the player's own car and the six nearest others.
 - `__game.ahv().info().litter` says what lies round the car, and how much was thrown, blown, brought and raised since the page started.
 

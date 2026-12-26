@@ -124,6 +124,37 @@ if (ONLY.includes('rules')) {
   ok('and off onto the rallycross\'s gravel, round the loop by it: the same', byGravel.at > 20 && byGravel.over && !byGravel.fin && byGravel.why === '', `on for ${(byGravel.at / 10).toFixed(1)} s`);
 }
 
+if (ONLY.includes('rules')) {
+  // the server's side of it without a page: a room in memory, the drive's places told to it as a page does (26 Dec 2026)
+  console.log('\nWHOSE RUN IT IS');
+  const { DatabaseSync } = await import('node:sqlite');
+  const { DriftRuns } = await import('../worker/driftruns.js');
+  const { carLimits } = await import('../src/race/plausible.js');
+  const db = new DatabaseSync(':memory:'), meta = new Map();
+  db.exec('CREATE TABLE replay_refused (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, track TEXT, car TEXT, ms INTEGER, name TEXT, why TEXT, bytes INTEGER)');
+  const sql = { exec(q, ...a) { const s = db.prepare(q); let rows = []; if (/^\s*SELECT/i.test(q)) rows = s.all(...a); else s.run(...a); return { toArray: () => rows, one: () => rows[0] }; } };
+  const R = new DriftRuns({ sql, city: 'hameenlinna', over: () => false, meta: (k) => meta.get(k), setMeta: (k, v) => meta.set(k, v), readTicket: async (k) => ({ sid: k }), carLimit: async (c) => carLimits(CARS[c]), broadcast() {} },
+    { json: (o, s = 200) => ({ s, ...o }), gunzip: async (b) => gunzipSync(b).toString(), cleanName: (n) => n || '', cleanCar: (c) => (CARS[c] ? c : null), badName: () => false });
+  const packed = (d) => { const o = [1, 21, (d.length - 1) * 100, d.length]; let p = new Array(21).fill(0); for (const q of d) { const v = new Array(21).fill(0); v[0] = Math.round(q[0]); v[1] = Math.round(q[1]); v[3] = Math.round(q[2]); o.push(...v.map((x, k) => x - p[k])); p = v; } return gzipSync(Buffer.from(o.join(','))).toString('base64'); };
+  let clock = 1e12;
+  const drive = (d, me, end = me) => { const t0 = clock; R.mark('sid', 's', 0, t0, 'c', me); d.forEach((q, i) => R.place('sid', q[0] / 100, q[1] / 100, q[2] / 1000, t0 + i * 100, 'c')); R.mark('sid', 'f', (d.length - 1) * 100, t0 + (d.length - 1) * 100, 'c', end); clock += d.length * 100 + 60000; };
+  const post = (d, name, car) => R.take({ text: async () => JSON.stringify({ k: 'sid', name, car, ty: 'road', z: packed(d) }) }, 'ip');
+  const lines = () => R.top().map((r) => `${r.name} ${r.car} ${r.pts}`).join(', ');
+  const ANNA = { name: 'Anna', car: FIX.car }, pts = judge(GOOD).points;
+  drive(GOOD, ANNA);
+  const other = await post(GOOD, 'Anna', 'focus');
+  ok('a run posted in another car than it was driven in is refused', other.s === 400 && /driver/.test(other.error) && !lines(), JSON.stringify(other));
+  const first = await post(GOOD, 'Bert', FIX.car);
+  ok('it stands under the name the server knew its driver by, not the one it is sent with', first.kept && lines() === `Anna ${FIX.car} ${pts}`, lines());
+  const again = await post(GOOD, 'Anna', FIX.car), cody = await post(GOOD, 'Cody', FIX.car);
+  ok('sent again it is answered and is no second line', again.s === 200 && !again.kept && cody.s === 200 && !cody.kept && lines() === `Anna ${FIX.car} ${pts}`, lines());
+  drive(GOOD, { name: 'Cody', car: FIX.car });
+  ok('driven again by somebody else it is theirs', (await post(GOOD, 'Cody', FIX.car)).kept && R.top().length === 2, lines());
+  drive(GOOD, { name: 'Dora', car: FIX.car }, { name: 'Dora', car: 'focus' });
+  const swapped = await post(GOOD, 'Dora', 'focus');
+  ok('nor does it count for a car that comes only at the finish', swapped.s === 400 && R.top().length === 2, JSON.stringify(swapped));
+}
+
 const corners = (b, more = 0) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), hx = b.hx + more, hz = b.hz + more, o = []; for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) { o.push([b.x + c * hx * i + s * hz * j, b.z - s * hx * i + c * hz * j]); o.push([b.x + c * hx * j + s * hz * i, b.z - s * hx * j + c * hz * i]); } return o; };
 const seg = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], f = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * f, p[1] - a[1] - dz * f); };
 const inside = (b, [x, z]) => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw); return Math.abs(dx * c - dz * s) < b.hx && Math.abs(dx * s + dz * c) < b.hz; };

@@ -12,8 +12,10 @@
 //  cases    what the line opens and what each way on from it leaves: both clocks, the circuit's or the rallycross's alone, the rallycross left half way, the
 //           line backwards, wide of the road, an online race; and the tyre rows that stand on the circuit's tarmac for the rallycross alone;
 //  ways     the RALLYCROSS button, H on it, AHVENISTO from it, R, and the three buttons on the page;
+//  free     on the ground Martin drew beside the course (src/race/ahvrxrelax.js), the circuit's road in it too: no seconds, still its lap;
 //  things   nothing solid on the rallycross's course or within 3 m of the circuit's road where it leaves and joins it.
-//   node tools/ahvenisto-rx-test.mjs [port=5198] [only=circuit,rx,...]        [log=1]        (some 4 minutes in all; Playwright)
+//   node --import ./tools/draw-nothing.mjs tools/ahvenisto-rx-test.mjs [port=5198] [only=circuit,rx,...] [log=1]
+//   (a minute and a half in all; Playwright. Without draw-nothing the pages are drawn too: some 5 minutes)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { carLimits, judgeDrive } from '../src/race/plausible.js';
@@ -37,6 +39,8 @@ await p.goto(`http://localhost:${arg.port || 5198}/?drive&nointro&linelog=0&q=lo
 await p.waitForFunction(() => window.__game?.world && __game.car && __game.ways?.(), null, { timeout: 300000 });
 at('up');
 await p.waitForFunction(() => { const g = __game, w = g.world; return w.ready(g.car.x, g.car.z) && w.ready(-135, 120) && w.ready(100, 100) && g.ahv()?.info().done; }, null, { timeout: 180000 });
+// (and the driving screen itself: behind DRIVE's bar nothing on it can be read)
+await p.waitForFunction(() => document.querySelector('#hud').getBoundingClientRect().width > 0 && !document.body.classList.contains('drivego'), null, { timeout: 60000 });
 at('built');
 
 // the robot and the page's own clocks, a step of the game each (the frame's own order: the ways, the circuit's lap, the drift runs)
@@ -119,6 +123,24 @@ if (does('rx')) {
   check(!j.why, 'and the car can drive so', JSON.stringify({ pull: j.pull, grip: j.grip, stop: j.stop, top: j.top }));
   check(S.rxCheck(LAP.pts.map((q) => q[0]), LAP.pts.map((q) => q[1]), 0) !== '', 'a lap of the circuit in its place is refused');
 }
+if (does('free')) {
+  // (off: looks before it has driven the 18 m that say which track it is on) (0.6 of the way out to each line: the first gravel's outside, then over the circuit's own road beside the second gravel's end)
+  const r = await p.evaluate(async ({ A, SM }) => {
+    const g = __game, w = g.world, N = T.RP.length, { AHVRX_RX: R } = await import('/src/race/ahvrxrules.js'), wide = R.WHEELS.wide, o = {};
+    const far = (i, s) => { let d = 0; for (let e = 1; e < 30; e += 0.5) { const x = R.P[i][0] + R.NX[i] * s * e, z = R.P[i][1] + R.NZ[i] * s * e; if (wide(R.where(x, z, i), x, z) > 0) break; d = e; } return d; };
+    const line = (from, to, a, b, s) => T.ring(T.RP, from, to).map((q, k) => { const i = (from + k + N) % N, u = Math.min(1, Math.max(0, Math.min((from + k - a) / SM, (b - from - k) / SM))), m = u > 0 ? s * u * 0.6 * far(i, s) : 0; return [q[0] + R.NX[i] * m, q[1] + R.NZ[i] * m]; });
+    for (const [k, from, to, a, b, s] of A) {
+      const L = line(from, to, a, b, s); T.fresh(); T.at(L, 0); g.car.tyres = 'gravel';
+      const q = o[k] = { on: 0, off: 0, out: 0, road: 0 };
+      q.d = T.drive(L, { top: 15, lat: 4, secs: 60, see: () => { T.look(); const u = R.where(g.car.x, g.car.z, -1); if (u.out > 2) { q.out++; if (g.ways().on) q.on++; else q.off++; } if (u.out > 2 && w.surfaceAt(g.car.x, g.car.z) !== 2) q.road++; } });
+      q.told = TOLD.slice(); q.end = T.now(); g.car.tyres = 'road';
+    }
+    return o;
+  }, { SM: 12, A: [['first', RX.finish - 60, RX.finish + 190, RX.finish + 25, RX.finish + 140, 1], ['road', RX.gravel[1][0] + 60, RX.finish + 690, RX.finish + 580, RX.finish + 660, -1], ['wide', RX.finish + 440, RX.finish + 500, RX.finish + 400, RX.finish + 540, 1]] });
+  const { wide } = r; delete r.wide;
+  for (const [k, q] of Object.entries(r)) check(q.d.round && q.out > 5 && q.off < 4 && q.end.on && !q.told.some((s) => /\+\d|SHORT|OFF THE|CANCELLED|NO LAP/.test(s)), k === 'first' ? 'out on the free ground beside the first gravel: no seconds, the lap goes on' : 'and over the circuit\'s road beside the second one\'s end: still the rallycross', JSON.stringify(q));
+  check(wide.out > 5 && !wide.on, 'a circuit lap run wide onto the ground beside the long gravel is no rallycross lap', JSON.stringify(wide));
+}
 if (does('second')) {
   const r = await p.evaluate(({ B }) => {
     const g = __game, L = T.ring(T.RP, B[0] - 90, B[1] - 20), o = {}; T.fresh();
@@ -129,7 +151,8 @@ if (does('second')) {
   check(r.d.round && r.on && !r.laps && r.surface === 2, 'off by the second gravel alone: gravel to the end, no lap of it runs', JSON.stringify(r));
 }
 if (does('drift')) {
-  const r = await p.evaluate(({ F, C0, N }) => {
+  const r = await p.evaluate(async ({ F, C0, N }) => {
+    const { resetCar } = await import('/src/cars/physics.js');
     const g = __game, car = g.car, race = g.race(), w = g.world, R = F.drives[0], out = {};
     // (kept from its gate to its finish: half a second more at either end, straight on, so both lines are driven over)
     const on = (a, b, k) => [a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k, a[2]], end = R[R.length - 1], pre = R[R.length - 2];
@@ -150,7 +173,8 @@ if (does('drift')) {
         if (n++ % 10 === 0) { const q = { lap: race.running, rx: g.rx.counting, box: g.driftRuns().shown }, s = `${q.lap}${q.rx}${q.box}`; const t = T.text('#lap .lt b'), z2 = T.text('.lrun'); if (q.lap && t && z2) o.both++; if (s !== was) { was = s; o.rows.push({ i, x: Math.round(x), z: Math.round(z), ...q }); } T.look(); }
         if (Math.hypot(x - 32, z - 157) < 999 && !o.shared && Math.hypot(x - T.RP[700][0], z - T.RP[700][1]) < 8) o.shared = w.surfaceAt(x, z);
       }
-      if (then) { car.vx = 18; car.yaw = T.yawAt(then, 1); o.then = T.drive(then, { top: 18, secs: 40, see: () => T.look() }); o.after = { lap: race.running, box: g.driftRuns().shown }; }
+      if (then) { resetCar(car, { x: car.x, y: car.y, z: car.z, yaw: T.yawAt(then, 1) }); car.vx = 18;       // (the car of the drive laid down knew nothing of its height or its slide)
+        o.then = T.drive(then, { top: 18, secs: 40, see: () => T.look() }); o.after = { lap: race.running, box: g.driftRuns().shown }; }
       return { ...o, told: TOLD.slice(), runs: g.driftRuns().runs.length };
     };
     const n0 = g.driftRuns().runs.length;

@@ -16,7 +16,7 @@
 //   node tools/drift-score-test.mjs
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { driftSeen, seenOk } from '../worker/driftcheck.js';
+import { driftSeen, seenOk, tightOk } from '../worker/driftcheck.js';
 import { dimsOf, raplaLimits, FREE } from '../src/race/raplalimits.js';
 import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE, GRACE_RWD, holdOf, DRIFT_REACH, SPIN_KEEP, SPIN_HOLD, DRIFT_SPIN } from '../src/race/driftscore.js';
 import { CARS } from '../src/cars/specs.js';
@@ -271,6 +271,13 @@ console.log('4. headings edited after the lap');
   const small = driftScorer(LAP);
   for (let i = 0; i < n; i++) small.step(rx[i], rz[i], ry[i] + (i % 2 ? 0.05 : 0), dimsOf(CARS.impreza));
   hold(small.points <= real * 1.02, 'a swing small enough to pass the live headings (0.05 rad) gains next to nothing', `${small.points} against ${real}`);
+  // held to the drive's own line (26 Dec 2026, tightOk): the real lap passes, the same moved a metre to the side or turned 7 degrees
+  // further, which the old check lets by, does not
+  const live = seenOf(rx, rz, ry), near = (x, z, h) => { const c = driftSeen(live, x, z, h); return { old: seenOk(c), tight: tightOk(c), said: `${c.tight} of ${c.n} off its line` }; };
+  const asDriven = near(rx, rz, ry), aside = near(rx.map((x, i) => x + Math.cos(ry[i])), rz.map((z, i) => z + Math.sin(ry[i])), ry), more = near(rx, rz, ry.map((y) => y + 0.12));
+  hold(asDriven.tight, 'a real drift lap passes through the places it was seen at', asDriven.said);
+  hold(aside.old && !aside.tight, 'moved a metre to the side it does not', aside.said);
+  hold(more.old && !more.tight, 'nor turned 7 degrees further', more.said);
   // (a drift replay's score as it plays, spectate.js: counted from the replay's frames, it ends on the lap's own number)
   const tr = driftTrail(LAP, rx.map((x, i) => [x, rz[i], 0, ry[i]]), dimsOf(CARS.impreza));
   let up = true;

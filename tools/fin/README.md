@@ -456,7 +456,9 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   rallycross's gravel the run is over and nothing of it is kept. Until 26 Dec 2026 such a run was still counted beside the circuit and "came to its
   finish" there, 670 m into the lap (`RUN_V` 4). There is none on a lap of the rallycross, nor in an online race. Its box is under `#lap`, `.lrun`.
 - The board (LAP TIMES, the DRIFT tab; `/api/runs`, `/api/run`): a driver's best in each car by points, with replays. No score is ever sent: the
-  server saw the run's clock and the car's places while it was driven, and counts the drive it is sent.
+  server saw the run's clock and the car's places while it was driven, and counts the drive it is sent. It is the run of whoever drove it, once: in the
+  car and under the name the server knew them by, whatever the page says (26 Dec 2026). A page with a steering switch in its address
+  (`SWITCHED` in `src/race/driftboards.js`: `?opplock`, `?rwdlock` ...) counts its scores and sends none; a new switch of that kind gets its name there.
 - The walls give a little while no timed lap runs (`world.softWalls`, `src/cars/softwall.js`; Martin: "make the surface of the walls just a touch
   softer too, so you can just get away with a few brushes there"): a cushion of 22 cm and a push that turns the car less. A tail that brushes
   the wall at 3 m/s was turned by 72 degrees a second at once and the slide was gone; 7 now, and it goes on. A crash at 9 m/s is a crash. Every other
@@ -536,8 +538,15 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   the drift course was built, so the border bent round nothing. The wall is back (`NOSE`), the bend one even arc round it.
   All three stand only for whoever is on the rallycross's way: they come up out of the road and go down into it with it (`RX_THERE.up`, half a second), and while they are down a car
   meets nothing of them (`W.off` of a tyre wall, `src/cars/tyrewall.js`). So the circuit, its records and the drift course never have them on the road. A thing on shared tarmac goes the same way.
-- `node tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `cases`, `ways`, `things`, a minute or two each) after any change to the course, the ways, the
-  drift runs' box or anything put on the paddock's side: a robot drives all three over the one line.
+- Ground beside it that costs nothing (the same day; Martin drew six green lines on a picture of its limits from above: "lets go perhaps for this"): `src/race/ahvrxrelax.js`,
+  four lines of game metres, each from one place on the course's border to another on the same one: 732 m over the start line to 142 m and 205 to 582 m on the left, 578 to 662 m
+  and 696 to 721 m on the right (metres of the lap). His strokes that ended on a wall are joined along it. Between a line and the border nothing is counted, past a line the metres are
+  counted from the line, and the hidden gates, the 20 m and the seconds off the track go by it too (`WHEELS.wide` in `src/race/rxwheels.js`; `drawnGround` in `raplalimits.js`, one
+  code for this and the circuits' `*relax.js`). The page and the server read the one list, so a zone is changed there alone; then `node tools/tapa-cuts-test.mjs track=ahvenisto` (no
+  page, under a minute): laps anywhere on that ground cost nothing, and no short cut over it or from it pays. The third line goes over the circuit's own road, where the car
+  is on the rallycross still; the ground beside the first gravel says "rallycross" as the gravel does; that beside the long one does not, or a circuit lap run wide would be lost.
+- `node --import ./tools/draw-nothing.mjs tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `cases`, `free`, `ways`, `things`, some 40 s each and side by
+  side) after any change to the course, the ways, the drift runs' box or anything put on the paddock's side: a robot drives all three over the one line.
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
 

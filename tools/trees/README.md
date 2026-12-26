@@ -126,6 +126,11 @@ start (`shadePainted` in `src/trees/index.js`, a line a kind in `PAINTED`), and 
    seventeenth of what it did, the picture as little as with no rays at all. `node tools/look-test.mjs only=rays,raysPhone` holds it.
    And each frame begins its steps at another spot (`uRayStart`, 25 Dec): begun at the same spot every time, a narrow ray far off was met by one pixel's way and stepped over by its neighbour's in every frame alike, and stood
    as small squares of light before a wood. What is kept over the frames evens out only what differs from one to the next.
+6. What sweeps is an even light (`uRaySweep` in `light.js`, 26 Dec; Martin, with a recording of a slow drive at Toomemägi: "perhaps the sunrays a touch flickering"). A gap goes over a pixel as quickly as the eye drives across the sun's way,
+   wherever it is: far off that is a thin ray among others and the eye follows it, near by it is a band as wide as a tree, and a dark spruce beside the road went from light to dark and back some twice a second at 20 km/h. So from
+   6 m across the sun's way and 3 more for each m/s (46 at most) inwards, less and less of a gap is a ray and the rest what such rays come to on the whole: the crowns 5 m round are asked how much they let through, in the same read as
+   before. Its strength (0.4) is what leaves the picture as light as it was. Standing, every ray is there as before. Fading the near rays alone was tried: as calm, but a third of the light went at 50 km/h; a coarser read of the
+   crowns too, which left no rays. `node tools/trees/rays-sweep.mjs` drives that stretch and says how much the light swings.
 
 What to look at after a change: rows of trees with the sun beside the street, a lone tree, a park, a street the sun looks straight down (few rays there: they run along the row, hidden by its crowns), a yard behind houses (none, but for what
 the houses let by), the same from a phone. Ahvenisto's AURORA takes its colour from the style (`air` in `src/sky/styles.js`).

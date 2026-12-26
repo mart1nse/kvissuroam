@@ -18,7 +18,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ')));
 p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|WebSocket/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 500)); });
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&fin=1&city=helsinki&track=rx${q ? '&' + q : ''}`);
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&fin=1&city=helsinki${q ? '&' + q : ''}`);
 await p.waitForFunction(() => (window.__game?.world && window.__game.car) || /Could not load/.test(document.body.innerText), null, { timeout: 100000 });
 if (await p.evaluate(() => !window.__game?.car)) { console.log(await p.evaluate(() => document.body.innerText.match(/Could not load[^\n]*/)[0])); process.exit(1); }
 const put = (m) => p.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 400); __game.place({ x, z, yaw }); }, [P[m][0], P[m][1], Math.atan2(P[(m + 3) % N][0] - P[m][0], -(P[(m + 3) % N][1] - P[m][1]))]);

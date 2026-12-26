@@ -2024,7 +2024,7 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
   server) checks phones at 844x390 and 800x304 and a computer at 1280x720 in each city.
 - Many cities in several countries, live with Finland (26 Dec 2026; Martin: "ONLINE TOTAL 50 TARTU 10 and then max 3 cities more", on phones without the three and
   "group the countries and cities to the upper line"; `src/citybar.js`, `CITY_BAR` in `src/city.js`; `?citybar=0`): a new city or country is on it by itself, out of `CITIES`, so nothing is ever listed there by
-  hand and the line grows no longer. A phone shows no names until its online line is pressed. After a new button or line near either: `node tools/city-bar-test.mjs` (dev server, a minute).
+  hand and the line grows no longer. A phone has your name and those that fit between that line and GAS under it (the same night: "add my username back and in cases there is room, others too"), more by a press on it. After a new button or line near either: `node tools/city-bar-test.mjs` (dev server, a minute).
 - What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
   options): a key for a map's things or a room's laps carries the city (`streetlap.knocked.tallinn`,
   `kvissuroam.pendingLaps.tallinn`; Tartu's keep their old names). Both cities number their map squares and their

@@ -3,8 +3,9 @@
 // TOTAL 50 TARTU 10 (tartu is then the city currently selected). on phones group the countries and cities to the upper line together in some clever
 // way ... i do like the pink text though. on computer show ONLINE TOTAL 50 TARTU 10 and then max 3 cities more. keep the players list that goes up").
 //   The online line     everybody, the city you drive in, and on a computer the three busiest others: a press on one of those and the list over it
-//                       shows who is there with the way to go, a press on ONLINE TOTAL and everybody is back. On a phone a press on the line
-//                       shows and hides the names, which it has none of otherwise. src/net/people.js draws and presses it.
+//                       shows who is there with the way to go, a press on ONLINE TOTAL and everybody is back. On a phone your name and
+//                       as many others as fit stand under it, down to GAS (Martin, the same night: "add my username back and in cases there is
+//                       room, others too"), and a press on the line shows more of them. src/net/people.js draws and presses it.
 //   A phone's city row  every country a flag, always in the same order. One of them is open and shows its cities; the others say only how many
 //                       drive there. A press on a flag opens that one instead. (landRow and cityCounts in src/main.js) A computer's row is as it was.
 // `CITY_BAR` in src/city.js is the switch (`?citybar=0`). Only words are made here, so `node tools/city-bar-test.mjs` asks the rules without a page.

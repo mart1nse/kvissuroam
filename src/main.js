@@ -6020,6 +6020,7 @@ if (DRAG) {
 // key, is read before the key list so it shifts down; a car with thrusters keeps the automatic then, see fitBox)
 addEventListener('keydown', (e) => {
   if (e.repeat || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !(drag?.stick || car?.hand) || board.open || overlayOpen()) return;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;      // (typed, in the sliders' search box: src/tune.js)
   gearBy(e.code === 'KeyE' ? 1 : -1);
   e.preventDefault();
 }, true);

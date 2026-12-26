@@ -1753,6 +1753,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
   defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
+  The sliders lie in six groups that fold, under a search box (26 Dec 2026; Martin: "put them into roughly 5-6 collapsale logical groups for
+  eassier navigation with a searchbox on top"): a new row goes into the part it belongs to in `GROUPS` (`src/tune.js`), with the other words
+  somebody may look for it by after its figures. `node tools/tune-test.mjs` (a few seconds, no dev server). And whatever listens for a key
+  before the page does (`capture`) leaves it alone while somebody types: `e.target.closest('input, textarea, ...')`.
   A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
   sliders' line: "lets try this as option2"): `?opt=2` starts a page with it (`__game.lookOpt(2)` in place; the panel's buttons 1 to 4 for
   them went on 25 Dec 2026, he: "you can remove the number 1 to 4 near copy button as these are not used"). At 16:37 he sent a second line ("save these settings now under

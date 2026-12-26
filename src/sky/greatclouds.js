@@ -48,7 +48,7 @@ uniform vec4 uKind[${K}];      // how much of each kind, how frayed, how fine th
 uniform vec2 uGo[${K}];        // how far it goes to and fro, how much light it gives back
 varying vec2 vUv, vIn;
 varying vec4 vShow;         // how much of it shows, its number, how frayed, mother of pearl
-varying vec2 vFine;         // how fine it is frayed, its light
+varying vec3 vFine;         // how fine it is frayed, its light, whether nothing but the night lights it (the jellyfish)
 varying vec3 vW, vDir, vSide;
 void main() {
   int kind = int(aPlace.w); float own = fract(aPlace.w);
@@ -56,7 +56,7 @@ void main() {
   vec2 rel = aPlace.xy + uFrom - cameraPosition.xz + vec2(0.95, 0.31) * uGo[kind].x * sin(uTime * 0.004 + own * 40.0);
   float far2 = dot(rel, rel), way = sqrt(far2);
   float show = uIn * smoothstep(own - 0.08, own + 0.08, K.x) * smoothstep(aSize.z, aSize.z * 1.35, way) * (1.0 - smoothstep(aSize.w * 0.85, aSize.w, way));
-  vShow = vec4(show, own, K.y, K.w); vFine = vec2(K.z, uGo[kind].y);
+  vShow = vec4(show, own, K.y, K.w); vFine = vec3(K.z, uGo[kind].y, kind == 4 ? 1.0 : 0.0);
   if (show <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float y = uGround + aPlace.z - cameraPosition.y - far2 / 1.2742e7;       // (the earth is round: 12742 km across)
   vec3 c = vec3(rel.x, y + aSize.y * 0.5, rel.y), dir = normalize(c), right = normalize(vec3(-dir.z, 0.0, dir.x)), up = cross(right, dir);
@@ -78,7 +78,7 @@ uniform vec3 uSun;
 uniform float uAmber, uTime;
 varying vec2 vUv, vIn;
 varying vec4 vShow;
-varying vec2 vFine;
+varying vec3 vFine;
 varying vec3 vW, vDir, vSide;
 ${SKY_TONE}
 ${CLOUD_ART}
@@ -102,6 +102,8 @@ void main() {
   sun *= 1.0 + 0.25 * f * (1.0 - a.x);
   float side = (right + left + front) * 0.3333;
   vec3 c = T_cSun * mix(vec3(1.0), vec3(1.0, 0.947, 0.787), uAmber * T_fxB.x) * sun + T_cOver * over + T_cSide * side + T_cBase;
+  // (the jellyfish stand away from the moon, a kilometre or two of thick cloud: before northern lights they are pale as the scraps are, scud.js)
+  c += vFine.z * T_fxD.z * (0.30 + 0.9 * over) * mix(T_ciA, T_ciS, 0.6);
   // (a thread or an edge is light all through: little stands before it, and its neighbours shine into it)
   c = pow(1.0 - exp(-1.15 * vFine.y * (1.0 + 0.7 * (1.0 - thick)) * c), vec3(0.4545));
   // (mother of pearl: which colour a thin cloud of even crystals throws on goes by how thick it is there)

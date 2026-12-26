@@ -31,6 +31,8 @@ export { createRainbow } from '../sky/rainbow.js';
 // (its air and light: mist in the streets, steam, one wind; Martin, 26 Dec 2026)
 export { createStreetAir } from '../streetair.js';
 export { createAmbience } from '../world/riga/ambience.js';
+// (the street lamps' light through the crowns, leaf shadows on road and walls: Helsinki's own, Martin's 19 of twenty)
+export { createLampLight } from '../lamplight.js';
 export { createBikernieki } from '../world/riga/bikernieki.js';
 
 import BIK from '../race/bikernieki.json';

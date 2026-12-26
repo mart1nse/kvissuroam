@@ -128,7 +128,7 @@ const big = (o) => { const g = o.geometry; return !!g && !sent.has(g) && !!g.att
 // until the car comes near, so its buffers went to the card in the drawing that first showed it, out on the lap (16 Dec
 // 2026, the night's optimizations: Rapla's tall grass sent 3.9 MB inside the lap's drawings, 0.9 MB in one frame; the
 // wood floors, the undergrowth and the tyre piles go the same way). Its buffers not yet sent, the copies' places and
-// colours too, go ahead with it, about 3 MB a frame with the rest.
+// colours too, go ahead with it, about 1.5 MB a frame with the rest.
 const sentAttr = new WeakSet();
 const arrOf = (a) => (a && !a.isInterleavedBufferAttribute ? a.array : null);
 // (and a list that shares its numbers with others, only of a piece that says `ahead`: the roadside props' packed colours)
@@ -490,7 +490,8 @@ export const warm = {
   // send(texture): puts a picture on the graphics card
   // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
   // modelMB: megabytes of model let into the picture in a frame of 16.7 ms (a phone 1.5: held at 30 a second it let in
-  // 6 MB a frame, inside the drawing that first showed them; the night of 17 Dec 2026)
+  // 6 MB a frame, inside the drawing that first showed them; the night of 17 Dec 2026. A computer 1.5 too since 26 Dec, 3 before: Martin,
+  // driving round Helsinki, "perhaps a bit of stutteriness", and a ground square there went over in one frame)
   // swaps: a computer, where what takes another thing's place in the picture has its programs built first (glbbody.js); a phone makes its
   // programs a few at a time (calmStart)
   init(r, s, c, { on = true, send: f = null, sendBuffer = null, modelMB: mm = 3, swaps = false } = {}) {
@@ -648,8 +649,12 @@ export const warm = {
       return;
     }
     let shownNow = 0, heavy = null, heavyMB = 0, mbNow = 0;
-    for (let mb = 0; S.shown < S.list.length && mb < modelMB * k; S.shown++) {      // into the picture: about 3 MB of model a frame (modelMB)
+    // (and little of it on top of a picture the queue has sent in this frame: what is over that waits for the next, 3 s at the longest. A map
+    // square of Helsinki is one piece of ground with 2.7 MB of lists and pictures of up to 4 MB, 26 Dec 2026)
+    const full = jobs.sentPx > 3e5 && k < 4 && now() - S.t0 < 3000, room = modelMB * k * (full ? 0.25 : 1);
+    for (let mb = 0; S.shown < S.list.length && mb < room; S.shown++) {      // into the picture: about 1.5 MB of model a frame (modelMB)
       const o = S.list[S.shown];
+      if (full && !sent.has(o.geometry) && (big(o) || (!aheadOf(o) && o.geometry && mb + bytesOf(o.geometry) / 1048576 > room))) break;
       // (a model bigger than that by itself, a map square's houses in one piece of 8 to 10 MB: its buffers go ahead a
       // frame each, and it is let in after them; it came into the picture whole, 11 MB in one frame, Tallinn 29 Nov 2026)
       if (sendBuf && big(o) && mb === 0) {
@@ -667,7 +672,7 @@ export const warm = {
           const arr = listOf(a || idx);
           if (!arr) { sentAttr.add(a || idx); continue; }
           const n = arr.byteLength / 1048576;
-          if (mb > 0 && mb + n > modelMB * k) { all = false; break; }
+          if ((mb > 0 || full) && mb + n > room) { all = false; break; }
           try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); }
           sentAttr.add(a || idx); mb += n;
         }

@@ -685,13 +685,14 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
         const jumped = st.cutX == null || Math.hypot(x - st.cutX, z - st.cutZ) > 40;
         const o = limits.over(x, z, car.yaw, st.dims ||= dimsOf(car.spec), jumped ? -1 : st.cutH);
         st.cutH = limits.last;
+        st.within = limits.metres <= LIM_FREE;
         if (o && o[1] > LIM_FREE) {
           const bit = 1 << o[0], deep = o[1] > LIM_FREE + LIM_STEP;
           const add = deep && !(st.cutDeep & bit) ? (st.cut & bit ? LIM_PEN - LIM_LIGHT : LIM_PEN) : !deep && !(st.cut & bit) ? LIM_LIGHT : 0;
           if (add) { st.cut |= bit; if (deep) st.cutDeep |= bit; st.pen += add; st.cutPen += add; st.hush += add; }
         }
         if (st.hush && !silent() && !lane?.inLane(x, z) && !lane?.nearGravel(x, z)) { toast(`TRACK LIMITS · +${st.hush} S`, 2600); st.hush = 0; }
-      } else st.cutH = -1;
+      } else { st.cutH = -1; st.within = false; }
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
       // city map, another tab) counts at the wall clock's pace, so a stop on a lap costs its time (Martin,
@@ -731,8 +732,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       st.along = along;
       st.hint = near.d < 30 ? near.i : -1;
       const hw = track.HW[near.i] ?? 6;
-      const onTrack = near.d < hw + OFF_MARGIN;
-      if (lane && st.running && near.d > hw + lane.LANE_OFF && lane.inLane(x, z) && !racing?.()) cancel('DRIFT LAYOUT · NO LAP', false, 'off', true);
+      // (the ground Martin drew beside a lap is the track's, however wide: ahvrelax.js, raplarelax.js)
+      const onTrack = near.d < hw + OFF_MARGIN || st.within;
+      if (lane && st.running && !st.within && near.d > hw + lane.LANE_OFF && lane.inLane(x, z) && !racing?.()) cancel('DRIFT LAYOUT · NO LAP', false, 'off', true);
       st.near = near.d < hw + NEAR;
 
       if (st.prev) {

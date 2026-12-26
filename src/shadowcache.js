@@ -3,7 +3,7 @@
 //
 // The sun's shadow pass drew the whole scene again every frame: on a Toomemägi lap with ?rich=1, 36 pieces and 167
 // thousand triangles a frame, for a picture whose houses, trees and ground had not moved. Now the still part is drawn
-// when the shadow's box moves (it follows the car in steps of some 6 m, `BIG` in main.js's snapSun) or every REFRESH s
+// when the shadow's box moves (it steps some 16 m at a time ahead of the car, src/sunbox.js) or every REFRESH s
 // (a house the warmer let in, a pushed tyre stack, a tree piece refilled), and kept in a depth buffer of its own on the
 // card. Every other frame that buffer is copied back into the shadow's picture (a blit of its depth, no drawing) and
 // only what moves is drawn over it: our own car, the other players' cars, and what a place marks in MOVING (the
@@ -22,6 +22,13 @@
 // have it: their shadow pass drew every wall, car and pole round the car again in every frame. (Old and new are not faded
 // into one another as in that game: its sun moves, ours stands, and the box moves by whole pixels of its picture, so
 // what stood in both is the same to the pixel, and what comes in does so at the box's edge, where the shadow fades.)
+//
+// And seldom at speed (26 Dec 2026, Martin, driving round Helsinki: "perhaps a bit of stutteriness"): at 130 km/h three frames of
+// every four drew a share. The box steps a third as often now (src/sunbox.js: `shown` is told which box is read in the
+// frame, `ahead` that the kept part is to be drawn again anyway, so the box may step at no cost), and a piece whose copies are only laid
+// anew as the car goes (`userData.shadowStill`: the trees' casters, the houses' parts, the street's lamps) no longer has the
+// kept part drawn again for it at once, but with the next step, half a second later at most. What has to be seen at once says so:
+// `userData.shadowNow = true` for one time (a lamp that was knocked over), `userData.shadowStill = 'now'` always (tyres that are shoved).
 import * as THREE from 'three';
 
 // roots of things that move by themselves and cast the sun's shadow (a place adds its own; gone from the scene, skipped)
@@ -33,10 +40,11 @@ const REFRESH_QUIET = 2;         // (the same with nothing being built and the b
 const REST = 2;
 
 // parts: in how many frames the still part is drawn (1: in one, one kept buffer); calm: seldom while nothing changes
-export function createShadowCache(renderer, sun, scene, { parts = 1, calm = false } = {}) {
+// shown(box): which box's picture this frame reads; ahead(): the still part is about to be drawn again, the box may step (the light's target moved)
+export function createShadowCache(renderer, sun, scene, { parts = 1, calm = false, shown = () => {}, ahead = () => {} } = {}) {
   const sm = renderer.shadowMap, gl = renderer.getContext(), state = renderer.state, props = renderer.properties;
   const orig = sm.render;
-  let armed = false, dirty = true, whole = true, since = 0, dt = 0, player = null, did = false;
+  let armed = false, dirty = true, whole = true, soft = false, since = 0, dt = 0, player = null, did = false;
   let fbo = null, rb = null, w = 0, h = 0, lastMap = null;
   // (the second buffer the next still part is drawn into, a share a frame: `at` is which share comes next, -1 none; it
   // is given to three.js as a target of our own, a framebuffer of depths with no colours, so its own pass draws into it)
@@ -94,8 +102,9 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
       const o = casters[i], k = i * 8;
       if (!moved(o, k)) continue;
       put(o, k);
-      // (a piece filled again now and then, as the trees' shadow piece as the box moves: the kept part again, once)
-      if (o.userData.shadowStill) { dirty = true; why.still++; continue; }
+      // (a piece laid anew now and then, as the trees' shadow piece as the box moves: in the kept part with its next drawing)
+      const still = o.userData.shadowStill;
+      if (still) { if (still === 'now' || o.userData.shadowNow) { o.userData.shadowNow = false; dirty = true; why.still++; } else soft = true; continue; }
       if (!movers.has(o)) { dirty = true; learnt++; why.learn++; }
       movers.set(o, REST);
     }
@@ -159,7 +168,7 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
   }
   // one share of the next still part, with what moves out of it (the shadow on the screen stands meanwhile)
   function drawShare(lights, sc, camera) {
-    if (next.part === 0) { next.at.copy(sun.target.position); share(); }
+    if (next.part === 0) { next.at.copy(sun.target.position); soft = false; share(); }
     const hid = [], map = sun.shadow.map, cam = sun.shadow.camera, clear = renderer.clear, bits = cam.layers.mask;
     for (let i = 0; i < roots.length; i++) if (roots[i].visible) { hid.push(roots[i]); roots[i].visible = false; }
     for (const o of movers.keys()) if (o.visible) { hid.push(o); o.visible = false; }
@@ -195,9 +204,9 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
     moves++;
   }
   sm.render = function (lights, sc, camera) {
-    if (!armed || sc !== scene || dead) return orig.call(sm, lights, sc, camera);
+    if (!armed || sc !== scene || dead) { if (sc === scene && lights.length && sm.enabled && (sm.autoUpdate || sm.needsUpdate)) shown(sun.target.position); return orig.call(sm, lights, sc, camera); }
     armed = false;
-    if (lights.length !== 1 || lights[0] !== sun) { sm.needsUpdate = true; return orig.call(sm, lights, sc, camera); }
+    if (lights.length !== 1 || lights[0] !== sun) { sm.needsUpdate = true; shown(sun.target.position); return orig.call(sm, lights, sc, camera); }
     const rt = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
     gather();
     look();
@@ -220,12 +229,13 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
       if (!mp) return;
       ensure(map);
       blit(mp, fbo);
-      lastMap = map; dirty = whole = false; since = 0; statics++; did = true; next.part = -1;
+      lastMap = map; dirty = whole = soft = false; since = 0; statics++; did = true; next.part = -1;
       // (asked of the card once: one that cannot copy its depths so has three's own pass again, every frame whole)
       if (!checked) { checked = true; if (gl.getError() !== gl.NO_ERROR) { dead = true; console.warn('shadow: this card cannot keep its shadow; drawn whole each frame'); sm.needsUpdate = true; return orig.call(sm, lights, sc, camera); } }
       at.copy(sun.target.position); way.copy(sun.position).sub(sun.target.position);
       record();
     } else blit(fbo, mp);
+    shown(at);
     if (roots.length || movers.size) drawMoving(lights, camera);
     renderer.setRenderTarget(rt, face, mip);
   };
@@ -243,8 +253,8 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
       if (!sm.enabled || !sun.castShadow) { dirty = whole = true; armed = false; return; }
       sm.autoUpdate = false;
       dt = dtNow; since += dtNow;
-      const every = calm && quiet ? REFRESH_QUIET : REFRESH;
-      if (next.part < 0 && since >= every && (!busy || since >= every * 2)) { dirty = true; why.refresh++; }
+      const every = calm && quiet && !soft ? REFRESH_QUIET : REFRESH;
+      if (next.part < 0 && since >= every && (!busy || since >= every * 2)) { dirty = true; why.refresh++; ahead(); }
       else if ((next.part < 0 ? at : next.at).distanceToSquared(sun.target.position) > 1e-4) { dirty = true; why.box++; }
       else { const dx = sun.position.x - sun.target.position.x - way.x, dy = sun.position.y - sun.target.position.y - way.y, dz = sun.position.z - sun.target.position.z - way.z; if (dx * dx + dy * dy + dz * dz > 1e-4) { dirty = whole = true; why.sun++; } }
       armed = true;

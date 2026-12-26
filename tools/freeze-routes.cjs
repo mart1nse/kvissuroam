@@ -292,6 +292,9 @@ const ROUTES = {
   // Narva mnt: from Tasku over Võidu sild, past Kivi, Delta and the Jüri church to Peetri kirik and Raadi Maxima
   // (kaardista 22 Nov)
   narva: [[1905, 3060], [1893, 2950], [1897, 2887], [1877, 2764], [1825, 2693], [1716, 2522], [1646, 2376], [1635, 2255], [1640, 2140], [1667, 1975], [1734, 1774], [1831, 1583], [1874, 1504]],
+  // Delta (26 Dec 2026): up Narva mnt from 500 m off, in at its street door, through the halls to the river, round under the south wing into the
+  // courtyard and out through the foyer to the forecourt and Ujula
+  delta: [[1825, 2693], [1716, 2522], [1660, 2410], [1630, 2197], [1606, 2207], [1591, 2214], [1571, 2229], [1567, 2237], [1568, 2254], [1560, 2263], [1549, 2271], [1537, 2279], [1548, 2299], [1569, 2327], [1588, 2313], [1599, 2305], [1595, 2291], [1583, 2254], [1578, 2242], [1570, 2231], [1561, 2217], [1553, 2206], [1500, 2070], [1460, 2040]],
   // Ujula: off Narva mnt past the Coop Konsum and along the university sports hall's car park (22 Nov)
   ujula: [[1646, 2376], [1635, 2255], [1600, 2160], [1530, 2110], [1500, 2070], [1460, 2040], [1420, 2000], [1440, 1975], [1480, 1940], [1520, 1900]],
   // from Narva mnt at Raadi out to ERM, round its car park and along the museum to its east end (22 Nov)

@@ -101,8 +101,15 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     A street that runs on close beside an open cutting (Hakamäentie's slip roads, Teollisuuskatu) stands behind a concrete wall of its own (`sides`, `side` in the json; six of them, 57 to 114 m long):
     found by itself, as far as the street stays 0.8 m and more over the way.
     Not dug: the ways down into garages, and Veturitie through Tripla.
+15. No bump in a street's own ground (Martin, 26 Dec 2026: "some bumps/jumps in helsinki"), the very last, after 14: `python3 tools/bake/street_bumps.py city=hel` (a minute and a half). A bank, a wall's foot
+    or a cutting's edge beside a street reached in over its outer lane by a node or two of the 2 m ground, 10 to 40 cm of it, at 2,300 places of the 2,800 km. The tool walks every wheel's line and moves the ground least for
+    all of them to be even (100,000 nodes, half of them by under 3 cm); a line that is even stays so, whatever its neighbour asks. The laps, the tunnels, the quays, the landmarks' ground and what a bridge's end was
+    laid to are held. Left are 700, nearly all where the map draws a ramp or a street over the edge of a bridge or a wall beside it (over 4 m to go: the tool says where).
+    `node tools/street-bumps-test.mjs [at=x,z] [list]` (half a minute, no dev server) walks them in the game's own code and fails over 720.
+    And the quays' paving is drawn and driven on at its own height (`y` of `quays/`), not at the ground's with a rise on it: between two corners the ground falls into the sea, and the rise by itself stood up
+    as a hump of 80 cm on Kanavakatu, at the canal bridge.
 
-After ANY new bake of squares (3): 5 to 9 and 11 to 13 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+After ANY new bake of squares (3): 5 to 9 and 11 to 15 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.

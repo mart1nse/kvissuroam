@@ -13,6 +13,10 @@
 // JUMP_AFTER (20 s and more: there is usually more jumping and flying right after) or until it has stood still a
 // while, is put somewhere else or a frame comes late (the server holds each step to the car's top speed): up to about
 // 5 KB, sent once with the jump (send) at that end. A few sums a frame, nothing drawn but the message.
+// A page can go before that end: an iPhone 13's browser threw it out as the car landed (Martin 26 Dec 2026: "landing on the erm jump made a
+// refresh unfortunately. user said the jump was with boing to around 1100m"), and nobody heard of those metres again. So the jump is handed over
+// to be kept (keep) as soon as its metres are said, with the replay as far as it goes, and once more when it has stayed down; what has not
+// reached the server by itself the next page sends (keepJump, sendKeptJump in src/net/multiplayer.js).
 import { POSE_DEC, FIELDS } from '../race/replay.js';
 import { ermSv, SE, ERM_O, JUMP_DROP, JUMP_AIR, JUMP_BEFORE, JUMP_AFTER, JUMP_SAMPLES, JUMP_AIR_MAX, jumpTopSpeed, launchedEarly, JUMP_LAUNCH } from './ermroof.js';
 
@@ -44,10 +48,11 @@ const SC = POSE_DEC.map((d) => 10 ** d);
 
 // roofAt(x, z): the roof's top there (-Infinity off it); show(jump): the message; pose(car, out): the car's values
 // as a replay keeps them (multiplayer.js poseNow); send(jump, trace, spec): to the board, trace { n, ms, data } as a
-// lap replay's, spec the car it was jumped in (nothing sent offline). A Rocket's THRUST and FLIP count (Martin 2 Dec 2026,
+// lap replay's, spec the car it was jumped in (nothing sent offline); keep(jump, trace, spec, at): the same, to be kept until it is sent, at the
+// clock's time of its take-off, which send has too. A Rocket's THRUST and FLIP count (Martin 2 Dec 2026,
 // "let erm jump use thrust and jump aswell"). groundAt(x, z, y): what a car at height y there is over (the ground, a
 // deck, a roof), for a skim; without it only a bounce carries a jump on
-export function createErmJump({ roofAt, show, pose = null, send = null, groundAt = null }) {
+export function createErmJump({ roofAt, show, pose = null, send = null, keep = null, groundAt = null }) {
   let on = null, fly = null, land = null, px = NaN, pz = NaN, t = 0, next = 0, seen = -Infinity, still = 0, vyWas = 0, flipWas = false;
   let best = 0;
   try { best = +localStorage.getItem(BEST) || 0; } catch { /* no storage */ }
@@ -86,24 +91,29 @@ export function createErmJump({ roofAt, show, pose = null, send = null, groundAt
     if (ts.length - k > JUMP_SAMPLES) k = ts.length - JUMP_SAMPLES;
     if (k) drop(k);
   }
-  // the landed jump's replay: the run-up from JUMP_BEFORE before the take-off to JUMP_AFTER after the landing (or
-  // whatever came of that before the car stood still, was put elsewhere or the next jump landed)
-  function finish() {
-    const j = land;
-    land = null;
-    if (!j) return;
-    if (!send || !pose) return;
+  // a jump j that has come down, with its replay as far as that goes now: the run-up from JUMP_BEFORE before the take-off to JUMP_AFTER after the
+  // landing at the end (or whatever came of that before the car stood still, was put elsewhere or the next jump landed); null: too little written down
+  function whole(j) {
+    if (!pose) return null;
     let a = 0;
     while (a < ts.length - 1 && ts[a + 1] <= j.t0 - JUMP_BEFORE) a++;
     let i0 = -1, i1 = -1;
     for (let i = a; i < ts.length; i++) { if (ts[i] <= j.t0 + 1e-6) i0 = i; if (i1 < 0 && ts[i] >= j.t1 - 1e-6) i1 = i; }
-    if (i0 < 0 || i1 < 0) return;
+    if (i0 < 0 || i1 < 0) return null;
     const n = ts.length - a, data = new Int32Array(n * FIELDS);
     for (let i = 0; i < n; i++) data.set(rows[a + i], i * FIELDS);
-    send({ m: j.m, air: Math.round((j.t1 - j.t0) * 1000) / 1000, drop: j.drop, i0: i0 - a, i1: i1 - a, lx: j.lx, lz: j.lz, ...(j.bn ? { bn: j.bn } : {}) }, { n, ms: Math.round((n - 1) * STEP * 1000), data }, j.spec);
+    return [{ m: j.m, air: Math.round((j.t1 - j.t0) * 1000) / 1000, drop: j.drop, i0: i0 - a, i1: i1 - a, lx: j.lx, lz: j.lz, ...(j.bn ? { bn: j.bn } : {}) }, { n, ms: Math.round((n - 1) * STEP * 1000), data }, j.spec, j.at];
   }
+  function finish() {
+    const j = land && send && whole(land);
+    land = null;
+    if (j) send(...j);
+  }
+  function hold(j) { const w = keep && whole(j); if (w) keep(...w); }
   // the message of a touch p: how far, before it is known whether the car stays down there (the best is kept at the landing)
   const metres = (p) => Math.round(Math.hypot(p.x - fly.x, p.z - fly.z) * 10) / 10;
+  // the flight that came down at p, as a jump
+  const jumpTo = (p) => ({ m: metres(p), drop: Math.round(p.fell * 100) / 100, t0: fly.t0, t1: p.t, spec: p.spec, lx: Math.round(p.x * 10) / 10, lz: Math.round(p.z * 10) / 10, bn: fly.bn, at: fly.at });
   function say(p) {
     const m = metres(p);
     p.said = true;
@@ -112,14 +122,15 @@ export function createErmJump({ roofAt, show, pose = null, send = null, groundAt
   }
   // the landing: at the touch p (the first, or the last after the bounces)
   function landed(p) {
-    const m = metres(p), bn = fly.bn;
+    const m = metres(p);
     if (!p.said) say(p);
     // (launched too early, a skylight's throw halfway along the roof: said, not kept, not sent; the replay is let go)
     if (fly.early) { finish(); fly = null; on = null; clear(); return; }
     if (m > best) { best = m; try { localStorage.setItem(BEST, String(m)); } catch { /* no storage */ } }
     finish();                                      // (the one before, if the car flew again within its time)
-    land = { m, drop: Math.round(p.fell * 100) / 100, t0: fly.t0, t1: p.t, spec: p.spec, lx: Math.round(p.x * 10) / 10, lz: Math.round(p.z * 10) / 10, bn };
+    land = jumpTo(p);
     fly = null; on = null;
+    hold(land);
   }
   return {
     // (put elsewhere, by any way: H, R, the map, START, the garage, place in main.js. The board by the roof goes with
@@ -164,14 +175,14 @@ export function createErmJump({ roofAt, show, pose = null, send = null, groundAt
         if (inFlip) { landed(tc); return; }
         if (down) {
           tc.down += dt;
-          if (tc.down > STAY_T) landed(tc); else if (tc.down > SAY_T && !tc.said) say(tc);
+          if (tc.down > STAY_T) landed(tc); else if (tc.down > SAY_T && !tc.said) { say(tc); if (!fly.early) hold(jumpTo(tc)); }
           return;
         }
         if (car.vyUp > BOUNCE_V || (groundAt && car.y - groundAt(car.x, car.z, car.y) > CLEAR)) { fly.bn++; fly.touch = null; }
         return;
       }
       if (!down) {
-        if (!fly && on && t - on.t < KEEP) fly = { x: on.x, z: on.z, y: on.y, t0: on.t, t, bn: 0, touch: null };
+        if (!fly && on && t - on.t < KEEP) fly = { x: on.x, z: on.z, y: on.y, t0: on.t, t, bn: 0, touch: null, at: Date.now() };
         // (climbing over the roof before its last JUMP_LAUNCH metres: launched too early, src/world/ermroof.js)
         if (fly && !fly.early) { const [s, v] = ermSv(car.x, car.z); if (launchedEarly(s, v, car.y)) fly.early = true; }
         if (fly && t - fly.t > JUMP_AIR_MAX) fly = null; // (a Rocket on its thrusters: long gone; 30 s until 20 Dec 2026)

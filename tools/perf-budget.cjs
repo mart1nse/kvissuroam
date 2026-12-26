@@ -738,7 +738,7 @@ async function waitForServer(url, ms) {
         const how = { port: PORT, route, touch, extra, step, laptop: who === 'laptop' };
         let r = await drive(how);
         if (summarise(r).busyFrom !== 'profile') r = await drive(how);
-        out.drive[who] = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, ...(r.run ? { run: r.run } : {}), ...(r.pace ? { pace: r.pace } : {}) };
+        out.drive[who] = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, ...(r.run ? { run: r.run } : {}), ...(r.start ? { start: r.start } : {}), ...(r.pace ? { pace: r.pace } : {}) };
         out.driveReport[who] = report(r, 12).slice(3);
       } catch (e) { out.drive[who] = null; out.driveReport[who] = [`the ${who} drive failed: ${e.message}`]; }
     }

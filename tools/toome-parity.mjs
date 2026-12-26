@@ -38,7 +38,8 @@ const COURSE = {
   audru: { file: 'audru', q: 'audru=1&city=parnu&blender=0', on: 'audru=1&city=parnu', flag: 'PRN_PREVIEW', area: [-460, -470, 420, 640] },
   raadi: { file: 'raadi', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
   drag: { file: 'dragpath', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
-  erm: { file: 'ermjump', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  // (under: the entrance and its hall, open to drive through since 26 Dec 2026, lie under the roof there: the roof's own figure alone is held to)
+  erm: { file: 'ermjump', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW', under: [240, 280, 320] },
   rx: { file: 'audrurx', q: 'audru=1&city=parnu&blender=0', on: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
   kart: { file: 'rapla', q: 'city=rapla&blender=0', on: 'city=rapla', flag: 'RPL_PREVIEW', area: [-240, -260, 260, 220] },
   sm: { file: 'raplasm', q: 'city=rapla&blender=0', on: 'city=rapla', flag: 'RPL_PREVIEW' },
@@ -230,6 +231,10 @@ if (runs.length === 2) {
   for (let k = 0; k < A.stations.length; k++) {
     const sa = A.stations[k], sb = B.stations[k];
     if (sa.hash === sb.hash) continue;
+    if (COURSE.under?.includes(sa.i)) {
+      const roof = (v) => v.slice(v.lastIndexOf(',')), n = sa.rows.filter((v, i) => roof(v) !== roof(sb.rows[i])).length, more = Object.keys(sa.parts).filter((p) => sa.parts[p] !== sb.parts[p] && !/^(ground|things|drive)/.test(p));
+      if (!n && !more.length) { console.log(`ok   station ${sa.i}: its roof the same, the ground floor under it another on purpose`); continue; }
+    }
     diff++;
     const what = Object.keys(sa.parts).filter((p) => sa.parts[p] !== sb.parts[p]);
     if (diff <= 20) console.log(`DIFF station ${sa.i} (lap point ${sa.i}, ${((sa.i * (LAP.length || 0)) / N).toFixed(0)} m): ${what.join(', ')}`);

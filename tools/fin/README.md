@@ -144,6 +144,8 @@ paint on wrong layers, wideness etc etc. driving around showed some gaps and jum
 - After any bake, last of all (24 Dec 2026; Martin: "also roads going smoothly onto bridge and back"): `sh tools/bake/bridges.sh hml`
   (`tools/hel/README.md`, 13): the usual step at a bridge's end 14.7 cm before, 1.7 after. The
   circuit's ground and its bridge are left as they are (`KEEP` in `bridge_ends.py`).
+- And after that the bumps in the streets' own ground (26 Dec 2026): `python3 tools/bake/street_bumps.py city=hml` (half a minute; `tools/hel/README.md`, 15), then
+  `node tools/street-bumps-test.mjs city=hameenlinna`: 347 places before, 12 after, the circuit and its rallycross untouched.
 - Check: `node tools/overpass-test.mjs --drive city=hml` (207 places before, 78 after; the 4 m "obstacles" left
   are the map's own edge where a road leaves it) and `node tools/bridge-ends-test.mjs city=hml`.
 
@@ -552,7 +554,16 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   out in Blender (`tools/fin/blender/tarps.py`): a sheet of 4 m thrown over a block, pulled by its cords and pressed by the wind until it
   rests, thinned to some 860 triangles, its light and shade by its own folds in the corners' colours. Four of them (`tarpa` to `tarpd`), a short
   end and the tyre stacks are units of `life.py` (run it after a change there). Where which stands is `COVERS` in `src/world/hml/seen.js`: a
-  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets. A car meets a box a sheet.
+  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets.
+  They give (the same day; Martin, with a picture of one: "make bumping into these kinds of walls soft and make them transform";
+  `src/world/hml/softcovers.js`; `?softcovers=0` as hard as they were). What a car meets is a `soft` wall of `src/cars/tyrewall.js`: a point every
+  half metre, pushed back as far as the car goes, 0.9 m at most and less where a rail stands close behind, and the ones beside it come along. A
+  hit is a push over that whole way, never a stop at once; three quarters of it stay as a dent until the garage. What is seen is the sheets' own corners moved
+  on the page: the front where the car is, the top hanging on and folding up, long creases out to where the cloth still hangs, the tyres going in under
+  it, the rail over them bowed, the blue stacks shoved. A sheet that is hit gets four times its triangles for that, on a computer. No program, no picture,
+  nothing a frame while nobody hits one. To lean on one is slower than the road at each corner that has them (on the old boxes it was half
+  a second quicker at 704 to 744 m). After any change to it, to where the covers or the rails behind them stand: `node tools/soft-wall-test.mjs` (no page,
+  some seconds; `search` looks for the quickest ways again, 5 minutes a corner).
   The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from
@@ -612,6 +623,7 @@ Nothing of it is met by a car, and no tool of the maps has to run for it: every 
 - **Moss** (`moss.js`): lines in the pavements' own programs (`tln/pave.js`, `hml/walks.js`), by stretches; the cushions and blades that stand up out of a joint are units of `ground.bin`.
 - **Stones with depth** (`src/world/stone3d.js`, `&stone3d=0`; the look's `stone`): Martin, 26 Dec 2026: "so the top of the tiles are just a touch higher than in between". Hämeenlinna's pavements note down how
   high each stone stands as they are painted (`picture` in `hml/walks.js`: the fourth channel from a half up); the squares' setts are the ground's own (`settHigh`). How it works: CLAUDE.md, "Paving stones".
+  Each street of stone is of its own age, wear and colours by its name (`src/world/settkinds.js`), and the yards' setts by where they lie: some new, some old, some in arcs.
 - **Creeper** (`creeper.js`, its pictures `leafcards.js`): the houses near the car say which of their walls it may have (`src/world/housewalls.js`, `WALLS`; asked by the house parts): bare gables of old
   houses most, `HOME` more often (Hämeenlinna's castle and barracks, Suvilahti, Katajanokka). Round every window and door. A wall by hand: `creeper.add([...])` or `creeper.say(key, walls)`.
 - **Reeds** (`shore.js`): along the map's own shores where the land is low and green, never at a quay; a stretch of 64 m is one piece.

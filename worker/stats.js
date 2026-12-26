@@ -80,7 +80,7 @@ const MAPS = {
   // an iPhone's or iPad's page that died on screen (or whose graphics were taken away there: card), by what it noted a second before
   // (src/stats.js start(), from 24 Dec 2026): screen|browser|system|lighter start's step|page or card|where or seconds after DRIVE|others
   // online|their kinds of car drawn whole|what was being built
-  dth: [(k) => /^\d{3,4}x\d{3,4}\|(safari|chrome|other)\|v(\?|\d{1,3})\|e(\?|[0-2])\|(page|card)\|(\?|load|garage|bar|0-5|5-10|10-20|20-40|40-90|90\+)\|o(\?|0|1-4|5-14|15\+)\|k\d\|[\w -]{1,30}$/.test(k), 2],
+  dth: [(k) => /^\d{3,4}x\d{3,4}\|(safari|chrome|other)\|v(\?|\d{1,3})\|e(\?|[0-2])(l[12])?\|(page|card)\|(\?|load|garage|bar|0-5|5-10|10-20|20-40|40-90|90\+)\|o(\?|0|1-4|5-14|15\+)\|k\d\|[\w -]{1,30}$/.test(k), 2],
   // what each freeze of 1 s or more while driving had going on (src/stats.js freeze()): "device:kind:value"
   frz: [(k) => /^(desktop|phone|tablet|other):(why:(game:(build|draw|other)|page:[A-Za-z0-9._:-]{1,40}|paint)|new:(shaders|pictures|none)|kpc:(yes|no)|gc:yes|os:(Windows|macOS|iOS|Android|Linux|ChromeOS|other)|mem:(\?|0\.25|0\.5|1|2|4|8|16|32)|lvl:(\?|1[0-5]|[0-9])|on:(0|1-9|10-29|30\+)|t:(<30s|30s-2m|2-10m|10m\+)|len:(1-3s|3-10s|10s\+)|do:(free|hotlap|race|stage)|kmh:(<5|5-50|50\+)|at:-?\d{1,3},-?\d{1,3})$/.test(k), 8],
   // and what each of them was, in one line: "device|system|what|before|length" (src/stats.js whatWas(), from 23 Dec 2026)
@@ -164,7 +164,7 @@ export function addBundle(t, b, { country = '', hour = 0 } = {}) {
   const dev = FIRST.dev(b.dev) ? b.dev : 'other';
   const tr = b.trouble;
   if (tr && typeof tr === 'object' && !Array.isArray(tr)) {
-    for (const k of ['glLost', 'stall', 'frz1', 'frz3', 'err', 'cap', 'vpWide', 'nan', 'carhide']) { const v = num(tr[k], N); if (v) add((t.trouble ||= {}), `${dev}:${k}`, v); }
+    for (const k of ['glLost', 'stall', 'frz1', 'frz3', 'err', 'cap', 'vpWide', 'nan', 'carhide', 'barsAway', 'barsKept']) { const v = num(tr[k], N); if (v) add((t.trouble ||= {}), `${dev}:${k}`, v); }
   }
   // the seconds driven per kind of device (every bundle names its device), for the Devices card on /stats
   // (Martin 2026-11-25: devices by time spent driving, not only by visits)

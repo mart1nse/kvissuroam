@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { ktx2Ready } from '../ktx2.js';
 import { haze } from '../still.js';
+import { dipsAdd, dipsClear, dipsPut } from './setts.js';
 import MARKS from './hel/thunder-marks.json';
 
 const DIR = `${import.meta.env.BASE_URL}data/hel/bake/thunder-marks`, W = 2048, H = 1024, EDGE = 3;                  // (the picture; px kept clear round a tile)
@@ -105,6 +106,8 @@ export function createLids(scene, { irons, jobs, tiles = HELSINKI, phone = false
     near.length = 0; n = 0;
     irons(fx, fz, R, note);
     for (let i = 0; i < near.length; i += 4) { if (jobs.late()) yield; put(near[i], near[i + 1], near[i + 2], near[i + 3] > 0); }
+    dipsClear();                         // (the stones round a cover have sunk a little: setts.js)
+    for (let i = 0; i < near.length; i += 4) if (!near[i + 3]) dipsAdd(near[i], near[i + 2]);
     g.instanceCount = n;
     for (const b of all) b.needsUpdate = true;
     mesh.visible = n > 0;
@@ -114,6 +117,7 @@ export function createLids(scene, { irons, jobs, tiles = HELSINKI, phone = false
     get shown() { return mesh ? g.instanceCount : -1; },
     // (turn: a figure that changes when a square's places came). Laid in the work queue: the lists on the card stay as they were until all of it is there
     update(camera, world, turn) {
+      dipsPut(camera.position.x, camera.position.z);
       if (!mesh || filling || (turn === seen && (camera.position.x - fx) ** 2 + (camera.position.z - fz) ** 2 < 144)) return;
       seen = turn; fx = camera.position.x; fz = camera.position.z; w = world; filling = true;
       jobs.add(lay, 'lids near the car');

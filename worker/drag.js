@@ -94,7 +94,7 @@ const FEED_LIM = [[-60, 1600], [-40, 40], [-30, 160], [-20, 20], null, [0, 1], [
 // figures the server does not believe: in a race of two such a run did not finish (it won on the pages before, with the history saying otherwise)
 const NOT_BELIEVED = new Set(['clock', 'figures', 'et', 'trap', 'rt', 'splits', 'unseen', 'fast', 'start', 'total']);
 
-import { dragRefused, dragWinner, DRAG_NO_CARS, seenRun, stripDW, SEEN_MIN, DRAG_LANES } from '../src/race/dragrules.js';
+import { dragRefused, dragWinner, DRAG_NO_CARS, dragStripOf, seenRun, stripDW, SEEN_MIN } from '../src/race/dragrules.js';
 
 const INPS = ['kb', 'pad', 'wheel', 'touch'];
 // the car a driver is on the strip in: the one the room took, or one it still hides that the page drives (`hc`, worker/
@@ -130,10 +130,12 @@ export class DragDesk {
       let p = byQ.get(q);
       if (!p) { p = { q, l: [null, null] }; byQ.set(q, p); this.pairs.push(p); }
       if (p.l[a.dl - 1]) continue;
-      p.l[a.dl - 1] = { id: a.id, name: a.name, ip: a.ip, ws, run: a.dr || '', at: a.da || Date.now(), go: a.dg || 0, opp: a.do || '', wait: a.dw || 0, ...(a.dk ? { gar: 1 } : {}) };
+      p.l[a.dl - 1] = { id: a.id, name: a.name, ip: a.ip, ws, run: a.dr || '', at: a.da || Date.now(), go: a.dg || 0, opp: a.do || '', wait: a.dw || 0, ...(a.dk ? { gar: 1 } : {}), ...(a.ds ? { s: 1 } : {}) };
       this.q = Math.max(this.q, q + 1);
     }
   }
+  // the strip of this room's city: Ülenurme's quarter mile, or Malmi's eighth in Helsinki's (src/race/dragrules.js, 26 Dec 2026)
+  get strip() { return dragStripOf(this.lobby.city); }
   // one driver's place on the strip: { p: their pair, k: their lane, e: their entry }, or null
   find(id) {
     for (const p of this.pairs) for (let k = 0; k < 2; k++) if (p.l[k]?.id === id) return { p, k, e: p.l[k] };
@@ -145,10 +147,10 @@ export class DragDesk {
     try {
       const a = ws.deserializeAttachment();
       if (!a?.id) return;
-      delete a.dl; delete a.dq; delete a.dr; delete a.da; delete a.dg; delete a.do; delete a.dw; delete a.dk;
+      delete a.dl; delete a.dq; delete a.dr; delete a.da; delete a.dg; delete a.do; delete a.dw; delete a.dk; delete a.ds;
       const f = this.find(a.id);
       const l = f?.e;
-      if (l && l.ws === ws) { a.dl = f.k + 1; a.dq = f.p.q; if (l.run) { a.dr = l.run; a.da = l.at; a.dg = l.go; } if (l.opp) a.do = l.opp; if (l.wait) { a.dw = l.wait; if (l.gar) a.dk = 1; } }
+      if (l && l.ws === ws) { a.dl = f.k + 1; a.dq = f.p.q; if (l.run) { a.dr = l.run; a.da = l.at; a.dg = l.go; } if (l.opp) a.do = l.opp; if (l.wait) { a.dw = l.wait; if (l.gar) a.dk = 1; } if (l.s) a.ds = 1; }
       ws.serializeAttachment(a);
     } catch { /* closing */ }
   }
@@ -210,16 +212,17 @@ export class DragDesk {
     const id = this.lobby.dragHist?.({ at: new Date(h.at).toISOString(), k: h.k, l: out }, keys);
     if (id) drivers.forEach((s, i) => this.to(s.id, { t: 'drag', op: 'rpk', run, id, k: keys[i] }));
   }
-  // (w: kept for a driver on their way, after a challenge or a rematch question)
+  // (w: kept for a driver on their way, after a challenge or a rematch question; s: theirs alone, for a PRACTICE RUN picked in the
+  // start place at Malmi, so nobody is paired with them: Martin 26 Dec 2026)
   view() {
-    const v = (l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1, ...(l.gar ? { g: 1 } : {}) } : {}) };
+    const v = (l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1, ...(l.gar ? { g: 1 } : {}) } : {}), ...(l.s ? { s: 1 } : {}) };
     return { t: 'drag', op: 'lanes', p: this.pairs.map((p) => p.l.map(v)) };
   }
   tell() { this.match(Date.now()); this.lobby.broadcast(this.view()); }
   // two drivers alone in opposite lanes of two pairs (one's kept opponent never came, one's left): into one pair, the
   // one who waited longer staying, and their race starts
   match(now) {
-    const lone = (p, k) => { const e = p.l[k]; return e && !p.l[1 - k] && !e.run && !e.wait ? e : null; };
+    const lone = (p, k) => { const e = p.l[k]; return e && !p.l[1 - k] && !e.run && !e.wait && !e.s ? e : null; };
     for (let i = 0; i < this.pairs.length; i++) {
       for (let j = i + 1; j < this.pairs.length; j++) {
         const P = this.pairs[i], Q = this.pairs[j];
@@ -235,8 +238,24 @@ export class DragDesk {
           this.tidy();
           return this.match(now);
         }
+        // (both on the same line: at Malmi, where whoever waits is to be raced by whoever waits, the newer one is moved to the other)
+        for (let k = 0; k < 2 && this.strip.any; k++) {
+          const a = lone(P, k), b = lone(Q, k);
+          if (!a || !b || a.id === b.id || a.avoid === b.id || b.avoid === a.id) continue;
+          const [to, from] = a.at <= b.at ? [P, Q] : [Q, P];
+          this.across(to, k, from.l[k], now);
+          from.l[k] = null;
+          this.tidy();
+          return this.match(now);
+        }
       }
     }
+  }
+  // a driver e moved over to the lane opposite the one waiting in lane k of pair p: that lane kept for them, their page told to move
+  across(p, k, e, now) {
+    p.l[1 - k] = { ...e, wait: now + SWAP_KEEP };
+    this.mark(e.ws);
+    this.swap(e.ws, 1 - k, p.l[k]);
   }
   sendTo(ws) { if (this.pairs.length) this.send(ws, this.view()); }
   // lanes on a run for too long are freed, and lanes kept for a driver who did not come
@@ -338,7 +357,7 @@ export class DragDesk {
     const o = this.last.get(id)?.opp;
     if (!o || this.last.get(o)?.opp !== id) return null;
     const g = this.find(o);
-    if (!g || g.e.run || g.e.wait || g.p.l[1 - g.k] || g.e.avoid === id) return null;
+    if (!g || g.e.run || g.e.wait || g.e.s || g.p.l[1 - g.k] || g.e.avoid === id) return null;
     return g;
   }
   // a page told to take lane l instead (its last opponent waits opposite): on the line in the wrong lane, it moves
@@ -349,7 +368,7 @@ export class DragDesk {
   // both lanes of a pair held and free: its race of two
   pair(p, now) {
     const [a, b] = p.l;
-    if (!a || !b || a.run || b.run || a.wait || b.wait || a.id === b.id) return;
+    if (!a || !b || a.run || b.run || a.wait || b.wait || a.s || b.s || a.id === b.id) return;
     // (a car changed for an electric one after taking the line holds no lane: off it, the other waits on)
     for (let k = 0; k < 2; k++) {
       if (!DRAG_NO_CARS.has(this.carOf(p.l[k]))) continue;
@@ -387,6 +406,17 @@ export class DragDesk {
         this.to(avoid, { t: 'drag', op: 'reno', id: me.id, name: me.name });
         f = null;
       }
+      // (PRACTICE RUN picked in the start place: a pair of our own that nobody is put into)
+      if (m.s === 1 && !f?.e.wait) {
+        if (f?.e.s && f.k === m.l && !f.e.run && f.e.ws === ws) { if (changed) this.tell(); return true; }
+        if (f) { if (f.e.run) this.quit(me.id); f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
+        const q = this.held(me.ip) >= IP_LANES ? null : this.make();
+        if (!q) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
+        q.l[m.l] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '', s: 1 };
+        this.mark(ws);
+        this.tell();
+        return true;
+      }
       if (f && f.k === m.l && f.e.wait) {
         // (the driver a lane was kept for, there now: theirs, and the pair's race of two may start)
         f.e.wait = 0; f.e.gar = 0; f.e.ws = ws; f.e.at = now; f.e.away = 0;
@@ -399,7 +429,7 @@ export class DragDesk {
       // whatever pair we were in, as long as they still wait alone on the other line
       const to = typeof m.to === 'string' && m.to.length < 40 ? m.to : '';
       const tg = to && to !== me.id && !(f && f.e.wait) ? this.find(to) : null;
-      if (tg && tg.k === 1 - m.l && !tg.e.run && !tg.e.wait && !tg.p.l[m.l] && tg.e.avoid !== me.id && tg.p !== f?.p) {
+      if (tg && tg.k === 1 - m.l && !tg.e.run && !tg.e.wait && !tg.e.s && !tg.p.l[m.l] && tg.e.avoid !== me.id && tg.p !== f?.p) {
         if (f) { if (f.e.run) this.quit(me.id); f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
         if (this.held(me.ip) >= IP_LANES) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
         tg.p.l[m.l] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '' };
@@ -434,10 +464,23 @@ export class DragDesk {
       const was = this.last.get(me.id)?.opp, rank = (o) => (o.id === was ? -Infinity : o.at);
       for (const x of this.pairs) {
         const o = x.l[1 - m.l];
-        if (x.l[m.l] || !o || o.run || o.wait || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
+        if (x.l[m.l] || !o || o.run || o.wait || o.s || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
         if (!p || rank(o) < rank(p.l[1 - m.l])) p = x;
       }
       if (this.held(me.ip) >= IP_LANES) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
+      // (nobody opposite, but somebody waiting in this very lane, and the strip races whoever waits: we go to the other)
+      if (!p && this.strip.any) {
+        for (const x of this.pairs) {
+          const o = x.l[m.l];
+          if (x.l[1 - m.l] || !o || o.run || o.wait || o.s || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
+          if (!p || rank(o) < rank(p.l[m.l])) p = x;
+        }
+        if (p) {
+          this.across(p, m.l, { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '', ...(avoid ? { avoid } : {}) }, now);
+          this.tell();
+          return true;
+        }
+      }
       p ||= this.make();
       if (!p) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
       p.l[m.l] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '', ...(avoid ? { avoid } : {}) };
@@ -616,7 +659,7 @@ export class DragDesk {
       // (what the server saw of it: a red light, no finish or out of lane by the car's places, whatever the page said)
       // (a run told 'back' after a restart: the room heard only its end, so it is not held against those places, and it
       // goes on no board, 'back' below; the race of two is judged by its figures as the pages have them)
-      const sv = l?.go && !l.back ? seenRun(l.pts || [], f.k, rides(me), l.ps) : null;
+      const sv = l?.go && !l.back ? seenRun(l.pts || [], f.k, rides(me), l.ps, this.strip) : null;
       if (sv && sv.n >= SEEN_MIN) {
         if (sv.red) r.red = 1;
         if (!sv.reach) { r.dnf = 1; r.tot = null; }
@@ -639,13 +682,14 @@ export class DragDesk {
         // (a run given up before it began, no R/T and no ET (pulled out of the box under the tree): no finish, not a
         // clock the server doubts; it was 'clock' and NOT COUNTED, g00ga's side of that same race on 8 Dec 2026)
         const none = r.dnf && r.rt == null && r.et == null;
-        why = !none && (took < need - CLOCK_SLACK || took > TIME_MAX || (!r.dnf && Number.isFinite(r.et) && took > need + CLOCK_OVER)) ? 'clock' : DRAG_NO_CARS.has(rides(me)) ? 'car' : dragRefused(rides(me), r)
+        why = !none && (took < need - CLOCK_SLACK || took > TIME_MAX || (!r.dnf && Number.isFinite(r.et) && took > need + CLOCK_OVER)) ? 'clock' : DRAG_NO_CARS.has(rides(me)) ? 'car' : dragRefused(rides(me), r, this.strip)
           || (!sv ? 'back' : sv.n < SEEN_MIN ? 'unseen' : sv.fast ? 'fast' : d0 < LINE_D[0] || d0 > LINE_D[1] ? 'start' : null)
           || (me.hc ? 'car' : null);
         // (a race of two: figures the server does not believe are no finish on the pages too, as in the history)
         const not = NOT_BELIEVED.has(why) || DRAG_NO_CARS.has(rides(me));
         if (m.run.startsWith('d') && not) { r.dnf = 1; r.tot = null; }
-        if (!why) this.lobby.dragTime?.({ name: me.name, car: me.car, ip: me.ip, inp: m.inp, r });
+        // (Malmi's strip has no board: Martin, 26 Dec 2026: "no board in the lap times, just showing the last races history")
+        if (!why) { if (this.strip.board) this.lobby.dragTime?.({ name: me.name, car: me.car, ip: me.ip, inp: m.inp, r }); }
         else if (why !== 'not clean') this.lobby.dragRefused?.({ ...me, car: rides(me) }, r, why);
         if (why !== 'not clean') this.stat(!why ? { k: 'board' } : { k: 'ref', why });
       }
@@ -726,7 +770,7 @@ export class DragDesk {
     const f = this.find(id);
     if (!f) return;
     const l = f.e, k = f.k;
-    const [d, w] = stripDW(x, z);
+    const [d, w] = stripDW(x, z, this.strip);
     if (l.run && l.go) {
       l.pts ||= [];
       if (l.pts.length < PTS_MAX) {
@@ -742,7 +786,7 @@ export class DragDesk {
         }
       }
     } else if (!l.run && !l.wait) {
-      if (Math.abs(d) < 40 && Math.abs(w - DRAG_LANES[k]) < 20) l.away = 0;
+      if (Math.abs(d) < 40 && Math.abs(w - this.strip.lanes[k]) < 20) l.away = 0;
       else if (!l.away) l.away = now;
       else if (now - l.away > AWAY_MAX) { f.p.l[k] = null; this.mark(l.ws); this.tidy(); this.tell(); }
     }

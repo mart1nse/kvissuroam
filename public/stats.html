@@ -1068,6 +1068,8 @@
       ['glLost', 'Lost the 3D picture', 'The browser or graphics driver took the 3D picture away (WebGL context lost).'],
       ['cap', 'Held at about 30 FPS', 'Visits where less detail did not make the game faster: the browser or the system held the frame rate, most often a battery saver.'],
       ['vpWide', 'Page wider than the screen', 'iPhone in landscape: the browser laid the page out as wide as the whole screen, past the notch, and the game laid it out again (Chrome cut a side off, 22 to 24 Nov). Counted from 25 Nov 2026.'],
+      ['barsAway', 'iPhone: swiped up for full screen, the bars went', 'FULL on an iPhone: a swipe up slid the browser\'s bars out of sight. No trouble by itself, it stands here beside the next row. Counted from 26 Dec 2026.'],
+      ['barsKept', 'iPhone: swiped up, the bars stayed', 'The same swipe, and the browser kept its bars: there only the Home Screen gives the whole screen. Counted from 26 Dec 2026.'],
       ['nan', 'Car state broke (NaN)', 'The car\'s position or speed stopped being a number (the speedo read NaN and the car vanished) and the game put it back at its last good spot. A step of no time after the page was hidden did it (2 Dec 2026). Counted from 2 Dec 2026.'],
       ['carhide', 'Own car not drawn', 'The player\'s own car was found hidden, out of the scene or with a broken place or lean while the game went on, and was put right (the error list says what was wrong). Martin\'s phone on the drag strip, 2 Dec 2026. Counted from 3 Dec 2026.'],
       ['err', 'Visits with a script error', 'Visits where at least one script error happened. The errors themselves are listed at the bottom.'],
@@ -1154,7 +1156,7 @@
       last.map(function (k) {
         var p = k.split('|');
         return '<tr><td>' + esc(p[0] + ', ' + p[1] + ', iOS ' + p[2].slice(1)) + '</td><td>' + (p[4] === 'card' ? 'the graphics' : 'the page') + '</td><td>' + esc({ load: 'loading', garage: 'garage', bar: "DRIVE's loading bar" }[p[5]] || p[5] + ' s') +
-          '</td><td>' + esc(p[6].slice(1)) + '</td><td>' + esc(p[7].slice(1)) + '</td><td>' + esc(p[8]) + '</td><td>' + esc(p[3] === 'e0' ? 'no' : 'step ' + p[3].slice(1)) + '</td><td class="n"><b>' + fmt(d[k]) + '</b></td></tr>';
+          '</td><td>' + esc(p[6].slice(1)) + '</td><td>' + esc(p[7].slice(1)) + '</td><td>' + esc(p[8]) + '</td><td>' + esc((p[3].slice(1, 2) === '0' ? 'no' : 'step ' + p[3].slice(1, 2)) + ({ l1: ', without the newest look', l2: ', the plain look' }[p[3].slice(2)] || '')) + '</td><td class="n"><b>' + fmt(d[k]) + '</b></td></tr>';
       }).join('') + '</tbody></table>';
     return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone\'s or iPad\'s size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. Counted from 24 Nov 2026.', body);
   }

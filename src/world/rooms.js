@@ -145,7 +145,8 @@ export const WEAR_GLSL = /* glsl */ `
   float wN(float x, float k) { float i = floor(x), f = x - i; return mix(hR(vec2(i, k)), hR(vec2(i + 1.0, k)), f * f * (3.0 - 2.0 * f)); }
   // what rain washed down from an edge: at u across, d under it, no longer than \`reach\`
   float wStreak(float u, float d, float reach, float k, float px) {
-    float fine = 1.0 - smoothstep(0.02, 0.07, px), a = wN(u * 3.1, k) * 0.62 + mix(0.5, wN(u * 17.0, k + 3.0), fine) * 0.38;
+    if (d <= 0.0 || d >= reach) return 0.0;      // (the most of a wall lies under none: nothing is worked out there)
+    float fine = 1.0 - smoothstep(0.02, 0.07, px), a = wN(u * 3.1, k) * 0.62 + (fine > 0.0 ? mix(0.5, wN(u * 17.0, k + 3.0), fine) : 0.5) * 0.38;
     return smoothstep(0.5, 0.78, a) * smoothstep(reach * (0.2 + 0.8 * wN(u * 1.3, k + 5.0)), 0.0, d) * step(0.0, d);
   }
   // kind: 0 plaster, 1 brick and stone, 2 boards, 3 sheets of metal; L: the wall's length, d: under the eaves, foot: over the ground
@@ -156,9 +157,11 @@ export const WEAR_GLSL = /* glsl */ `
     c *= 1.0 - (kind == 0 ? 0.3 : kind == 1 ? 0.24 : 0.15) * w * s;
     if (copper) c = mix(c, c * vec3(0.6, 1.04, 0.88), min(1.0, 0.8 * w) * wStreak(u + 7.7, d, 2.6, k + 11.0, px));
     if (kind == 3) return c;
-    // damp that has risen from the ground, its edge as uneven as the wall is
-    float tide = 0.18 + 0.75 * wN(u * 0.7, k + 9.0) + 0.16 * wN(u * 4.3, k + 13.0);
-    c *= 1.0 - 0.2 * w * smoothstep(tide + 0.12, tide - 0.3, foot);
+    // damp that has risen from the ground, its edge as uneven as the wall is (never over 1.21 m)
+    if (foot < 1.21) {
+      float tide = 0.18 + 0.75 * wN(u * 0.7, k + 9.0) + 0.16 * wN(u * 4.3, k + 13.0);
+      c *= 1.0 - 0.2 * w * smoothstep(tide + 0.12, tide - 0.3, foot);
+    }
     if (kind == 0 && L > 4.0 && fract(seed * 5.17 + 0.31) < 0.33 * w && px < 0.14) {
       // the top coat gone in places, most of it low down: an older, paler coat under it, bricks where that went too, and a lip that the low light finds
       // (a wall's ends stay whole, and a wall of a few metres altogether: a round tower is many of them, each beginning anew, and had one patch cut off six times over)
@@ -178,7 +181,7 @@ export const WEAR_GLSL = /* glsl */ `
   // from the ends of a window's sill, and less of it from between them: p from the window's middle, f its halves
   vec3 wSill(vec3 c, vec2 p, vec2 f, float k, float px) {
     float d = -p.y - f.y - 0.05;
-    if (uRooms.w <= 0.0 || d < 0.0 || d > 1.7) return c;
+    if (uRooms.w <= 0.0 || d < 0.0 || d > 1.7 || abs(p.x) > f.x + 0.07 + 2.0 * max(px, 0.02)) return c;
     float side = step(0.0, p.x), l = 0.35 + 1.3 * hR(vec2(k, side + 5.0)), e = max(px, 0.02);
     float s = hBox(abs(p.x), f.x - 0.03 - 0.05 * hR(vec2(k, side)), f.x + 0.07, e * 2.0) * smoothstep(l, 0.0, d) * step(0.3, hR(vec2(k, side + 9.0)));
     s = max(s, 0.5 * hBox(p.x, -f.x, f.x, e) * smoothstep(0.5, 0.8, wN(p.x * 9.0, k)) * smoothstep(l * 0.8, 0.0, d));

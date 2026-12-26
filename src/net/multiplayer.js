@@ -11,7 +11,7 @@
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
 import { api, TARTU, TALLINN, RAPLA, CITY } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
-import { DRIFT_ON, RUNS_ON, driftLap } from '../race/driftboards.js';
+import { DRIFT_ON, RUNS_ON, SWITCHED, driftLap } from '../race/driftboards.js';
 import { RUN_TOP, RUN_LEAST } from '../race/driftruns.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
 import { MOVING } from '../shadowcache.js';
@@ -1616,7 +1616,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // a lap's score would be on the board: over this name's line there, or over the last line of a full board
   // (a driver's best in each car is kept, Martin 19 Dec 2026)
   function driftWorth(pts, car) {
-    if (!DRIFT_ON || !(pts >= DRIFT_LEAST)) return false;
+    if (!DRIFT_ON || SWITCHED || !(pts >= DRIFT_LEAST)) return false;
     if (!drifts) return true;
     const me = myName().toLowerCase(), mine = drifts.find((r) => r.car === car && r.name.toLowerCase() === me);
     return mine ? pts > mine.pts : drifts.length < DRIFT_TOP || pts > drifts[drifts.length - 1].pts;
@@ -1628,7 +1628,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (!STEALTH && ws && ws.readyState === 1 && myId) send({ t: 'dm', e, ms: Math.round(ms) });
   }
   async function sendRun(run, trace) {
-    if (STEALTH || !RUNS_ON || !ticket || !trace || run.pts < RUN_LEAST) return null;
+    if (STEALTH || SWITCHED || !RUNS_ON || !ticket || !trace || run.pts < RUN_LEAST) return null;
     const me = myName().toLowerCase(), mine = drifts?.find((r) => r.car === run.car && r.name.toLowerCase() === me);
     if (drifts && !(mine ? run.pts > mine.pts : drifts.length < RUN_TOP || run.pts > drifts[drifts.length - 1].pts)) return null;
     try {

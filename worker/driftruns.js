@@ -6,7 +6,9 @@
 // came to the finish ('f'), and from the first the lobby keeps the places and headings the car sends, in memory alone. The run's drive
 // comes after ('POST /api/run'), and the score is counted here from that drive, never sent: it must be a whole run by the shared
 // rules, driven in the time the server saw pass, where it saw the car and turned as it saw it turned (worker/driftcheck.js), with no
-// more pull, grip or brakes than the car has (src/race/plausible.js). A server started again in the middle of a run has no marks of
+// more pull, grip or brakes than the car has (src/race/plausible.js). And it is the run of whoever drove it, once (26 Dec 2026, Martin: "Only
+// the three cheats"): in the car the server knew them in from the slide to the finish, under the name they had there, whatever the page says.
+// (One honest drive stood on the board under two names and in seven cars.) A server started again in the middle of a run has no marks of
 // it, and that run is not kept.
 import { CARS } from '../src/cars/specs.js';
 import { judgeDrive } from '../src/race/plausible.js';
@@ -39,22 +41,23 @@ export class DriftRuns {
   // L: the lobby (its tables, tickets, limits and broadcast); tools: its helpers { json, gunzip, cleanName, cleanCar, badName }
   constructor(L, tools) {
     this.L = L; this.t = tools;
-    this.on = new Map();                    // sid: { t0, id, last, ys } the run on now
-    this.done = new Map();                  // sid: [{ ms, took, ys, at }] the last finished
+    this.on = new Map();                    // sid: { t0, id, car, last, ys } the run on now
+    this.done = new Map();                  // sid: [{ ms, took, ys, at, car, name, used }] the last finished
     this.list = null; this.counting = null;
     L.sql.exec('CREATE TABLE IF NOT EXISTS driftruns (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, pts INTEGER NOT NULL, judges INTEGER NOT NULL, ms INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, ty TEXT, hold INTEGER, data BLOB NOT NULL)');
     L.sql.exec('CREATE INDEX IF NOT EXISTS driftruns_pts ON driftruns (pts)');
   }
   // e 's': the slide has begun, ms after the car went by the gate; 'f': the finish, ms after the gate by the run's clock; 'x': given up
-  mark(sid, e, ms, now = Date.now(), id = null) {
+  // (who: the driver as the server knows them, { car, name })
+  mark(sid, e, ms, now = Date.now(), id = null, who = null) {
     if (!sid) return;
     ms = Math.round(Number(ms));
-    if (e === 's') { if (ms >= 0) this.on.set(sid, { t0: now - Math.min(ms, LATE), id, last: 0, ys: [] }); if (this.on.size > 400) this.sweep(now); return; }
+    if (e === 's') { if (ms >= 0) this.on.set(sid, { t0: now - Math.min(ms, LATE), id, car: who?.car, last: 0, ys: [] }); if (this.on.size > 400) this.sweep(now); return; }
     const r = this.on.get(sid);
     this.on.delete(sid);
-    if (e !== 'f' || !r || !(ms > 0 && ms <= (MAX_S + 5) * 1000)) return;
+    if (e !== 'f' || !r || !(ms > 0 && ms <= (MAX_S + 5) * 1000) || r.car !== who?.car) return;
     const l = this.done.get(sid) || [];
-    l.push({ ms, took: now - r.t0, ys: r.ys, at: now });
+    l.push({ ms, took: now - r.t0, ys: r.ys, at: now, car: r.car, name: who?.name });
     if (l.length > KEEP) l.shift();
     this.done.set(sid, l);
     if (this.done.size > 400) this.sweep(now);
@@ -99,7 +102,8 @@ export class DriftRuns {
     if (text.length > 200000) return json({ error: 'too big' }, 413);
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-    const name = cleanName(b?.name), car = cleanCar(b?.car, L.city), tk = await L.readTicket(b?.k);
+    let name = cleanName(b?.name);
+    const car = cleanCar(b?.car, L.city), tk = await L.readTicket(b?.k);
     if (!name || !car || !tk || typeof b?.z !== 'string' || b.z.length > 150000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     let bytes, d = null;
     const refuse = (why, told = why.split(':')[0]) => {
@@ -116,15 +120,21 @@ export class DriftRuns {
     // (the marks: a finished run of that length by the server's clock, and the car seen on this drive, turned as it is)
     const seen = (this.done.get(tk.sid) || []).filter((r) => Math.abs(r.ms - run.ms) <= 150);
     if (!seen.length) return refuse('clock: no marks');
-    const fit = seen.filter((r) => r.took >= run.ms - UNDER && r.took <= run.ms + OVER);
-    if (!fit.length) return refuse(`clock: took ${seen[0].took} ms by the server's clock, ${run.ms} by its own`);
-    let c = null;
-    for (const r of fit) { c = driftSeen(r.ys, xs, zs, yaws, r.took); if (seenOk(c)) break; }
-    if (!seenOk(c)) return refuse(`seen: ${c.miss} of the ${c.n} places the car was seen at are not the drive's`);
+    const own = seen.filter((r) => r.car === car);
+    if (!own.length) return refuse('driver: driven in another car');
+    const fit = own.filter((r) => r.took >= run.ms - UNDER && r.took <= run.ms + OVER);
+    if (!fit.length) return refuse(`clock: took ${own[0].took} ms by the server's clock, ${run.ms} by its own`);
+    let c = null, mark = null;
+    for (const r of fit) { c = driftSeen(r.ys, xs, zs, yaws, r.took); if (seenOk(c)) { mark = r; if (!r.used) break; } }
+    if (!mark) return refuse(`seen: ${c.miss} of the ${c.n} places the car was seen at are not the drive's`);
     let lim = null;
     try { lim = await L.carLimit(car); } catch (err) { console.error('car limits', car, err); }
     const j = judgeDrive(xs, zs, ys, lim, { roll, noGas: true });
     if (j.why) return refuse(`car: ${j.why} (s over: pull ${j.pull}, grip ${j.grip}, stop ${j.stop}, top ${j.top})`);
+    // (one drive is one run: the same one sent again, by a page whose answer was lost, is no second, nor is another drive for it)
+    if (mark.used) return json({ ok: true, kept: false, pts: run.pts, judges: run.judges });
+    mark.used = true;
+    name = cleanName(mark.name) || name;
     if (run.pts < RUN_LEAST) return json({ ok: true, kept: false, pts: run.pts, judges: run.judges });
     // (a name under a racist slur: answered as kept, and not kept)
     if (badName(name)) return json({ ok: true });

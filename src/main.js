@@ -5337,7 +5337,7 @@ function audruBack() {
   return rxAt > circAt ? 'rx' : 'circuit';
 }
 function rxBack() { return audruBack() === 'rx'; }
-// Ahvenisto's DRIFT button: the start box on the main straight, the run's box on the screen at once. The tyres stay as they are:
+// Ahvenisto's DRIFT button: the grid before the line and its gantry, the run's box on the screen at once. The tyres stay as they are:
 // gravel ones slide the easier, road ones the quicker
 function goDrift() {
   if (!driftRuns || mode !== 'drive') return;

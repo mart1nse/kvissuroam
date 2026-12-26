@@ -11,10 +11,13 @@
 // and the box has the place to itself; on along the circuit, or onto the rallycross's gravel, the run is over, the box goes without a
 // word and nothing of it is kept (src/race/ahvturns.js). What the slide costs the lap are its own track limits' seconds. On a lap of the rallycross
 // and in an online race there is no run. From the DRIFT button (or H after it), and round after round, the box stands there from the start.
+// That button puts the car on the grid before the line (he, 26 Dec: "add new spawn places for drift (before the gantry)"), so the laps' clocks
+// begin beside its box as for anybody; but it was the run that was asked for (`asked`), so its edges glow instead of the circuit's until the road parts.
 //
 // Its walls give a little (`world.softWalls`, src/cars/softwall.js; Martin, the same day: "so there is less of a sudden impact when
 // clipping the rear in the outside barrier ... so you can just get away with a few brushes there") by the course while no timed lap
-// runs: a lap's walls and rails are as hard as they were, the circuit's and the rallycross's alike.
+// runs: a lap's walls and rails are as hard as they were, the circuit's and the rallycross's alike. On the run that was asked for they give
+// beside the lap's clock too, but only sideways, and the first that does ends that lap without a word: no lap is ever driven against a soft wall.
 //
 // The box is the drift pill of KART and Vantaa's kart track (src/race/drifthud.js: the points, the combo and its line, the angle, the
 // points at stake at the bottom, the light under the car, the marks that fly up, the soft sounds) with the nine zones under it, each
@@ -45,9 +48,10 @@ const FAR = 45, FAR_S = 1.5;              // m from the course for so long: no l
 const X0 = Math.min(...DRIFT.mid.map((p) => p[0])) - FAR, X1 = Math.max(...DRIFT.mid.map((p) => p[0])) + FAR;
 const Z0 = Math.min(...DRIFT.mid.map((p) => p[1])) - FAR, Z1 = Math.max(...DRIFT.mid.map((p) => p[1])) + FAR;
 
-// where the DRIFT button puts the car: in the event's start boxes on the main straight
-const FROM = DRIFT.mid[1], TO = DRIFT.mid[4];
-export const DRIFT_SPAWN = { x: FROM[0], z: FROM[1], yaw: Math.atan2(TO[0] - FROM[0], -(TO[1] - FROM[1])) };
+// where the DRIFT button puts the car: in the middle of the grid, 20 m before the line and its gantry, where he stood in his picture (in the event's
+// start boxes just past the line until then): straight back along the course's middle, which begins 2 m before the line
+const BACK = 22, [FROM, TO] = [DRIFT.mid[1], DRIFT.mid[16]], WAY = Math.hypot(TO[0] - FROM[0], TO[1] - FROM[1]);
+export const DRIFT_SPAWN = { x: FROM[0] - (TO[0] - FROM[0]) / WAY * BACK, z: FROM[1] - (TO[1] - FROM[1]) / WAY * BACK, yaw: Math.atan2(TO[0] - FROM[0], -(TO[1] - FROM[1])) };
 
 // (his runs by the rules of now: points of others do not compare)
 const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter((r) => r.v === RUN_V) : []; } catch { return []; } };
@@ -63,7 +67,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   panel.appendChild(box);
   const cells = [...box.querySelectorAll('.zs i')], fills = cells.map((c) => c.firstChild), elJ = box.querySelector('.jd b'), elP = box.querySelector('.pt'), elN = box.querySelector('.rn');
   const best = driftBest(box.querySelector('.ldr')), lights = createZoneLights(scene, world);
-  let shown = false, armed = false, prev = null, prevT = 0, clock = 0, carT = null, until = 0, farT = 0, slidT = 0, told = false, dims = null, hold = 2, carWas = null, nextWas = -2, judged = -1, judgedAt = 0, note = null, top = null, me = '';
+  let shown = false, armed = false, asked = false, prev = null, prevT = 0, clock = 0, carT = null, until = 0, farT = 0, slidT = 0, told = false, dims = null, hold = 2, carWas = null, nextWas = -2, judged = -1, judgedAt = 0, note = null, top = null, me = '';
   let lostN = 0, bankedN = 0, loss = '';          // (since the last frame: points lost, made safe, and what went wrong)
   let ended = 0, stood = 0, beside = false, alone = false, held = 0, into = 0;       // (ended: the last run's points while they stand; stood: 1 finished, 2 over; held: s of this run sideways; into: m along the loop with no lap on)
   const tyT = { road: 0, gravel: 0 }, inpT = {};
@@ -98,11 +102,11 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   fresh();
   const giveUp = () => { if (told) onMark('x', 0); told = false; held = 0; rec.cancel(); J.reset(); events.length = 0; };
   // off onto another road, or into a race: whatever was on is gone, its box with it
-  const away = () => { giveUp(); armed = false; until = 0; stood = 0; into = 0; turned.reset(); };
+  const away = () => { giveUp(); armed = asked = false; until = 0; stood = 0; into = 0; turned.reset(); };
 
   function finish(car, carId, carShort) {
     const m = J.marks(), pts = J.points, jud = J.judges, trace = rec.cancel(0), was = runs.reduce((a, r) => Math.max(a, r.pts), 0);
-    told = false; ended = pts; stood = 1; until = clock + STAY;
+    told = asked = false; ended = pts; stood = 1; until = clock + STAY;
     if (trace) onMark('f', trace.ms);
     armed = true;                                  // (he is drifting: the next time round is a run at once, until he drives away)
     const run = { v: RUN_V, pts, judges: jud, ms: trace?.ms || Math.round(J.time * 1000), car: carId, carShort, at: new Date().toISOString(), ty: driftTyres(tyT, car.tyres), zones: [...J.zones].map((v) => Math.round(v * 100)), inp: Object.entries(inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || 'kb' };
@@ -121,11 +125,11 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   return {
     runs,
     get armed() { return armed; }, get shown() { return shown; }, get on() { return J.on; },
-    get alone() { return alone; },                 // (no lap beside it: the circuit's own glowing edges give way to the course's)
+    get alone() { return alone; },                 // (no lap beside it, or one nobody asked for: the circuit's own glowing edges give way to the course's)
     get drifting() { return shown || J.on || alone; },      // (the rallycross's edges are out meanwhile: src/race/ahvtracks.js)
     judge: J,
-    // the DRIFT button and H after it: the car stands in the start boxes, the box shows at once
-    begin() { giveUp(); fresh(); armed = true; prev = null; until = 0; farT = 0; say(BY_CONE); },
+    // the DRIFT button and H after it: the car stands on the grid before the line, the box shows at once
+    begin() { giveUp(); fresh(); armed = asked = true; prev = null; until = 0; farT = 0; say(BY_CONE); },
     // put anywhere else: whatever was on is off
     off() { away(); prev = null; },
     // a lap has begun over the line, which all of it starts from: a run left lying half way is no longer on
@@ -133,12 +137,13 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
     board(list, name = '') { top = list; me = name; best(runs.map((r) => ({ drift: r.pts })), top, me); },
     // every frame of driving, after the lap's own
     update(car, carId, carShort, inp = 'kb') {
-      const x = car.x, z = car.z;
+      const x = car.x, z = car.z, t0 = carT;
       clock += carT == null ? 0 : Math.max(0, Math.min(0.25, car.time - carT)); carT = car.time;
       if (carId !== carWas) { if (carWas !== null) giveUp(); carWas = carId; dims = dimsOf(car.spec); hold = holdOf(car.spec); hud.car(car.spec); prev = null; }
       const other = racing() || silent(), near = x > X0 && x < X1 && z > Z0 && z < Z1 && !other;
       if (other && (armed || until || J.on || rec.on)) away();
-      world.softWalls = near && farT < 1 && !race.running;
+      if (world.softWalls && race.running && car.gaveAt > t0) race.cancel('', false, 'off', true);
+      world.softWalls = near && farT < 1 && (!race.running || (asked && J.on && J.live));
       if (!near) { if (J.on || rec.on) giveUp(); farT = 9; }
       else {
         const s0 = at.s, was = prev;
@@ -189,7 +194,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
         }
       }
       prevT = clock;
-      if (farT > FAR_S) { armed = false; into = 0; }
+      if (farT > FAR_S) { armed = asked = false; into = 0; }
       if (until && clock > until) { until = 0; if (!armed) stood = 0; else if (!J.on) { J.reset(); fresh(); say(BY_CONE); } }
       // ---- the box
       if (J.on && J.live) held += Math.min(0.1, dt);
@@ -202,10 +207,10 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
       if (J.on) touch(J.next);
       // the edges: with no lap on, or on one that has yet to come to the fork, the loop's; with the track to himself all of them
       const here = farT < 1 && !other, early = race.running && at.s < FORK && Math.abs(at.off) < 14;
-      alone = here && !race.running && (shown || into > INTO);
+      alone = here && (race.running ? asked : shown || into > INTO);
       halo?.mode(alone ? 'all' : here && (!race.running || early) ? 'own' : 'off');
       // (the sign over the fork: to whoever comes down to it with the choice still his)
-      sign?.show(here && !alone && at.s > SIGN[0] && at.s < SIGN[1] && Math.abs(at.off) < 14);
+      sign?.show(here && (!alone || race.running) && at.s > SIGN[0] && at.s < SIGN[1] && Math.abs(at.off) < 14);
       lights.show(shown && !stood, here && !race.running, next, clock);
       if (shown && J.on && clock - judgedAt > 0.4) { judgedAt = clock; const j = J.judges; if (j !== judged) { judged = j; setText(elJ, fmtRun(j)); } }
       else if (shown && !J.on && !stood && judged !== 0) { judged = 0; setText(elJ, '0.0'); }

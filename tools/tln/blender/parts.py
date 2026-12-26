@@ -99,7 +99,7 @@ class Kit:
 
     def __init__(self, y0=0.0, seed=7, fine=None):
         self.f, self.y0, self.rnd, self.fine = [], y0, random.Random(seed), fine or {}      # (fine: a part's stones so many times their size)
-        self.atlas = False                       # (true: its faces' uv are places in one picture, 0 to 1, kept as 16 bits a figure: src/world/riga/lines.js)
+        self.atlas = False                       # (true: its faces' uv are places in one picture, 0 to 1, kept as 16 bits a figure: src/world/lines.js)
 
     def face(self, part, pts, col, out, lit=False, uv=None):
         """One flat face: pts [(u, v, y)...] (3 or 4, any way round), col a hex or a function (u, v, y) -> hex, out the way

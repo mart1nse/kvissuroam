@@ -1753,6 +1753,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
   defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
+  The sliders lie in six groups that fold, under a search box (26 Dec 2026; Martin: "put them into roughly 5-6 collapsale logical groups for
+  eassier navigation with a searchbox on top"): a new row goes into the part it belongs to in `GROUPS` (`src/tune.js`), with the other words
+  somebody may look for it by after its figures. `node tools/tune-test.mjs` (a few seconds, no dev server). And whatever listens for a key
+  before the page does (`capture`) leaves it alone while somebody types: `e.target.closest('input, textarea, ...')`.
   A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
   sliders' line: "lets try this as option2"): `?opt=2` starts a page with it (`__game.lookOpt(2)` in place; the panel's buttons 1 to 4 for
   them went on 25 Dec 2026, he: "you can remove the number 1 to 4 near copy button as these are not used"). At 16:37 he sent a second line ("save these settings now under
@@ -2550,6 +2554,9 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
   `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
+- Its trams, commuter trains and metro are Blender's with Riga's own way of drawing them (26 Dec 2026; Martin, of Riga's: "can all the trams etc be revamped in finland aswell?"): shapes `tools/hel/blender/railcars.py`,
+  paint and baked shade `railpaint.py`, which kinds stand where `src/world/hel/lines.js`, what draws them and lights their rooms `src/world/lines.js` for both cities. A wrong colour or line is mended in the
+  paint and run again. They stand still but for the metro (`METRO` in `hel/metro.js`, by the clock all players share); one that is to drive wants Riga's ways and times (`tools/riga/lines.py`).
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
@@ -2754,16 +2761,16 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).
-- Its trams, trains and boats move (26 Dec 2026, Martin, of twenty ideas for the city: "Do, 1 2 3 4 5 8 ..."; `src/world/riga/lines.js`, `&lines=0`; `tools/riga/parts/rails.md`, "Trams,
+- Its trams, trains and boats move (26 Dec 2026, Martin, of twenty ideas for the city: "Do, 1 2 3 4 5 8 ..."; `src/world/lines.js`, `riga/lines.js`, `&lines=0`; `tools/riga/parts/rails.md`, "Trams,
   trains and boats that move"): 129 trams and trains on the city's own rails and 32 boats, each where the clock all players share says it is (`timetable.js`: no message, no list of
   them anywhere), so what changes a way, a speed or a stop goes into the tools and `node tools/riga/lines-test.mjs` holds that no two ever meet. They stop for nothing: a car in
   the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
-  where one is near the camera reads `rigaLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
+  where one is near the camera reads `railLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
   And its trams made anew in Blender the same day (Martin: "trams could use perhaps some more detail and blendered look? with shades etc"; `tools/riga/blender/trams.py`, `trampaint.py`): one picture for
   both kinds with the shade, joints and dirt baked in (`public/data/riga/bake/trams.webp`), three forms by distance, the parked ones too; a wrong colour is mended in the paint, never in the game.
 - Its pigeons, crows and gulls (the same day, his fourth pick: "Gulls and pigeons that lift off the squares"; `src/world/riga/birds.js`, `&birds=0`): every city's birds (`src/world/birds.js`)
   at Riga's own places, a line each: the squares, the market, the park lawns, the quay's granite posts, rounds over the river; elsewhere the map's rule of Finland's (`flocks.js`). A car or a tram puts
-  them up (`scare`: `rigaLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).
+  them up (`scare`: `railLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).
 - The Old Town dressed (26 Dec 2026, Martin, of twenty ideas for the city's ambience: "Do, 1 2 3 4 5 8 9 10 11 12 ..."; `tools/riga/parts/oldtown.md`; `&oldtown=0`): the Cat House, the Three Brothers and the
   Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes, ivy and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
   and the recipe houses' own walls), so a wrong one is mended in the rule, never in its JSON, and it runs again after `houses.py` for an Old Town square. A gateway is a flat arch whose program looks

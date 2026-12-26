@@ -10,7 +10,7 @@
 
 A line's way is OpenStreetMap's, laid onto the tracks as they are drawn (rails.json), so a wheel is on its rail; at each end it goes on round the loop by the tracks
 that are there, and is one closed round. Where that leaves the map (Milgravis, Kengarags) nothing of it is seen. All rounds take a whole number of
-HEADWAY seconds, so the whole net repeats itself every HEADWAY s, and where a tram is follows from the clock alone: src/world/riga/lines.js.
+HEADWAY seconds, so the whole net repeats itself every HEADWAY s, and where a tram is follows from the clock alone: src/world/lines.js.
 """
 import glob
 import heapq

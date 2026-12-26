@@ -214,7 +214,7 @@ Then what stands on and under them. After a change of the bridges, in this order
 
 ## Trams, trains and boats that move (26 Dec 2026)
 
-Martin's picks 1 to 3 of twenty ideas for the city. `src/world/riga/lines.js` draws and moves them (`&lines=0` without), `src/world/riga/timetable.js` says where each is at
+Martin's picks 1 to 3 of twenty ideas for the city. `src/world/lines.js` draws and moves them (Helsinki's stand on the same file; `&lines=0` without), `src/world/riga/lines.js` says which kinds Riga has, `src/world/riga/timetable.js` where each is at
 any second: from the clock all players share and nothing else, so everybody sees the same tram and nothing is sent. In order, after `rails.py` and `platforms.py` ran:
 
     python3 -I tools/riga/lines.py fetch                      once: the lines' routes and stops (OpenStreetMap)
@@ -236,7 +236,7 @@ any second: from the clock all players share and nothing else, so everybody sees
   picture shows which wall). A changed colour or line: both tools; a changed shape that bends no wall: `lines.py` alone.
   Three forms: whole within 36 m of the camera (a phone 22), a simpler one to 95 (55), a plain one past that. 16-bit places in the picture (`Kit.atlas`).
 - A low floor tram's bellows and the blue covers over its wheels under the joints turn with the next section in the corners' program (`lnTurn`, by the two angles in `aLive`).
-- The parked trams, at stops and in the two depots, are the same ones (`PARKED` in `src/world/hel/stations.js`): a line with one place on it. What a car meets of them is the stations' own.
+- The parked trams, at stops and in the two depots, are the same ones (`DRAWN` in `src/world/hel/stations.js`): a line with one place on it. What a car meets of them is the stations' own.
 - All of them are one material and one program: what a corner is of (lacquer, rubber, a window, a lamp, the sign) is in `aKind`. Lacquer and glass mirror what the cars' paint mirrors. Behind a
   window the lit room is worked out in the pixel, by where the eye looks: ceiling lights, seats, yellow poles, the street through the far windows, the dark cab. Nobody sits there.
 - A car that a tram meets is shoved off its rails, takes on some of its speed and can drive on; the tram never stops for it (`tick`). One pinned against a house goes through after a third of a second.

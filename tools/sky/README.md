@@ -71,6 +71,7 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | the sky as it stands now, in one small picture | `livesky.js`, `shared.js` | | |
 | the light the curtains throw on roofs, walls, streets and cars, breathing with them | `glow.js` | | `nglow` |
 | the curtains, stars and the moon's path in the water | `water.js`, `clearWater` in `src/world/scenery.js` | | `nwater` |
+| the colour of the moon's shine on the road: six to pick from, it opens with the first | `moonshine.js`, `SHINE` in `src/world/terrain.js` | | `moonc` |
 | tram and railway rails that mirror the sky | `rails.js`, `src/world/hel/rails.js` | | `nrails` |
 | stars in their magnitudes and the moon with its halo and moon dogs | `stars.js`, `src/sky/realsky.js` | | |
 | the street lamps' light through leaves, computers | `src/lamplight.js`, laid on in `src/temporal.js` | `&lamplight=0` | `leafy` |

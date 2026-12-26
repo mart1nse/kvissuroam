@@ -10,170 +10,229 @@
 // or its two ends' arrows pressed. The buttons 1 to 4 that stood beside the panel's name went the same day (he: "as these are not
 // used"); a page still opens with one of those lines by ?opt=2 (LOOK_OPTS in src/main.js).
 //
+// The rest is in six groups that fold by their names, shut at first, which are open kept in the browser; the name of the group one is in stays at
+// the list's top, to fold it from wherever one is. The box over them finds sliders by the beginnings of words (`words` below): while something is
+// typed only what it finds is there, each under its group's name, which pressed opens that whole group. Enter gives the keys back to the car, Escape
+// empties the box too.
+//
 // Its sliders are its own, not the browser's: the page takes every finger's move for itself (no scrolling, no zoom:
 // main.js), which would hold a browser's slider still on a phone.
 
-// name, label, from, to, step, in groups of what does alike (Martin, 18 Dec 2026: "a logical ordering ... things are
-// next to each other that do similar things"); a low screen shows six and the rest by dragging the list up by its
-// labels, or by the wheel. A new value goes into its group, not at the end.
-const ROWS = [
-  // the picture: grade and glow
-  ['curve', 'CONTRAST', 0, 0.9, 0.02],
-  ['sat', 'COLOUR', 0.7, 1.5, 0.01],
-  ['green', 'CALM THE GREEN', 0, 0.7, 0.02],
-  ['vig', 'DARK CORNERS', 0, 1.4, 0.02],
-  ['grain', 'GRAIN', 0, 0.08, 0.002],
-  ['filmg', 'FILM GRAIN SHAPE', 0, 1, 0.05],
-  ['fringe', 'LENS FRINGE', 0, 2, 0.05],
-  ['halo', 'WARM RIM ROUND LIGHTS (HALATION)', 0, 2, 0.05],
-  ['print', 'CINEMA PRINT COLOURS', 0, 1, 0.05],
-  ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05],
-  ['glow', 'GLOW', 0, 2, 0.05],
-  ['knee', 'GLOW STARTS AT', 0.4, 1, 0.01],
-  ['spread', 'GLOW WIDTH', 0, 1, 0.05],
-  // lens and speed
-  ['blur', 'SPEED BLUR', 0, 2, 0.05],
-  ['dof', 'LENS BLUR', 0, 2, 0.05],
-  ['lenstype', 'LENS TYPE (0 CREAMY, 1 SWIRL, 2 BUBBLES)', 0, 2, 1],
-  ['btone', 'BLUR DARKER', 0, 1, 0.05],
-  ['bgrain', 'BLUR GRAIN', 0, 4, 0.05],
-  ['bgsize', 'BLUR GRAIN SIZE', 0.5, 6, 0.1],
-  ['droad', 'ROAD KEPT SHARPER', 0, 6, 0.25],
-  ['dahead', 'AHEAD KEPT SHARPER', 0, 1, 0.05],
-  ['dside', 'SIDES BLURRED MORE', 0, 2, 0.05],
-  ['lens', 'LENS STREAK', 0, 2, 0.05],
-  // sun and sky
-  ['sunh', 'SUN HEIGHT', 10, 70, 1],
-  ['amber', 'SKY WARMTH (AMBER)', 0, 1, 0.05],
-  ['cloud', 'CLOUD BAND', 0, 1.2, 0.05],
-  ['lamps', 'STREET LAMPS', 0, 4, 0.1],
-  ['skyold', 'OLD SKY COLOURS (STYLE 0)', 0, 1, 0.05],
-  ['ccum', 'HEAPED CLOUDS (1 KM UP)', 0, 1, 0.05],
-  ['calto', 'MEDIUM CLOUDS (3.6 KM UP)', 0, 1, 0.05],
-  ['ccir', 'HIGH CLOUDS (8.5 KM UP)', 0, 1, 0.05],
-  ['g_roll', 'ROLL CLOUDS (0.5 KM UP)', 0, 1, 0.05],
-  ['g_storm', 'STORMS (TO 12 KM)', 0, 1, 0.05],
-  ['g_mother', 'SUPERCELL (TO 12 KM)', 0, 1, 0.05],
-  ['g_wave', 'BREAKING WAVES (3 KM UP)', 0, 1, 0.05],
-  ['g_jelly', 'JELLYFISH CLOUDS (5 KM UP)', 0, 1, 0.05],
-  ['g_mares', "MARES' TAILS (9 KM UP)", 0, 1, 0.05],
-  ['g_nacre', 'MOTHER OF PEARL (20 KM UP)', 0, 1, 0.05],
-  ['shaft', 'SUN SHAFTS', 0, 5, 0.05],
-  ['srays', 'SUN RAYS (TREES ETC)', 0, 3, 0.05],
-  ['crays', 'CLOUD SUN RAYS', 0, 3, 0.05],
-  ['mrays', 'MIST SUN RAYS', 0, 3, 0.05],
-  ['dapple', 'SUN DAPPLE (GROUND)', 0, 2, 0.05],
-  ['cdapple', 'CAR SUN DAPPLE', 0, 2, 0.05],
-  ['carao', 'CAR SHADING (CORNERS, ARCHES)', 0, 2, 0.05],
-  ['carlow', 'CAR SHADING LOW PARTS (BUMPERS, SILLS)', 0, 4, 0.05],
-  ['carshade', 'CAR SHADE DIM (TREES, BRIDGES)', 0, 2, 0.05],
-  ['cshadow', 'SHADE UNDER CARS', 0, 1, 0.05],
-  ['feet', "SHADE AT THINGS' FEET", 0, 1.5, 0.05],
-  ['stone', 'STONE DEPTH (PAVING)', 0, 3, 0.05],
-  ['corner', 'CORNER SHADE', 0, 2, 0.05],
-  ['airsun', 'LIGHT BETWEEN TREES', 0, 4, 0.1],
-  // haze and fog
-  ['haze0', 'HAZE FROM (M)', 0, 200, 5],
-  ['haze1', 'HAZE TO (M)', 80, 1500, 10],
-  ['haze2', 'FAR TREES KEPT TO (M)', 0, 1500, 10],
-  ['ftone', 'FAR ROWS HELD', 0, 0.95, 0.05],
-  ['bhaze', 'BACK-SUN HAZE', 0, 2, 0.05],
-  ['bcool', 'BACK-SUN HAZE COOL', 0, 1, 0.02],
-  ['mist', 'FOG AROUND', 0, 0.8, 0.02],
-  ['fdark', 'FOG DARKNESS', 0, 0.9, 0.05],
-  ['fsat', 'FOG COLOUR (0 GREY)', 0, 1.5, 0.05],
-  ['fgrain', 'FOG GRAIN', 0, 1, 0.05],
-  ['fshadow', 'FOG SHADOWS', 0, 3, 0.05],
-  ['fslit', 'FOG SHADOW LIGHT', 0, 1, 0.05],
-  // low clouds
-  ['lowc', 'LOW CLOUDS', 0, 3, 0.05],
-  ['lowh', 'CLOUD HEIGHT', 5, 120, 1],
-  ['lowt', 'CLOUD SEE-THROUGH', 0, 1, 0.05],
-  ['lowsat', 'CLOUD COLOUR (0 GREY)', 0, 2.5, 0.05],
-  ['cshade', 'CLOUD SHADOWS', 0, 2, 0.05],
-  // low and medium mist
-  ['gmist', 'LOW MIST', 0, 1, 0.05],
-  ['gmsize', 'LOW MIST SIZE', 0.3, 3, 0.05],
-  ['gmwide', 'LOW MIST WIDTH', 0.3, 4, 0.05],
-  ['gmmid', 'MEDIUM MIST', 0, 1, 0.05],
-  ['gmmidh', 'MEDIUM MIST FLOOR', 0, 20, 0.5],
-  ['gmmidv', 'MEDIUM MIST HEIGHT MIX', 0, 1.2, 0.05],
-  ['gmmidsz', 'MEDIUM MIST SIZE', 0.3, 3, 0.05],
-  ['mdark', 'MIST DARKNESS', 0, 0.9, 0.05],
-  ['msat', 'MIST COLOUR (0 GREY)', 0, 2.5, 0.05],
-  // the car paint's mirror
-  ['mirror', 'CAR PAINT MIRRORS', 0, 4, 0.1],
-  ['rroad', 'REAR ROAD MIRROR', 0, 6, 0.1],
-  ['sroad', 'SIDE ROAD MIRROR', 0, 6, 0.1],
-  ['froad', 'FRONT ROAD MIRROR', 0, 6, 0.1],
-  ['topsky', 'TOP SKY MIRROR', 0, 4, 0.05],
-  // tarmac: sheen and thin mirror
-  // the streets' wear, in the cities that have it (src/world/roadwear.js)
-  ['rwear', 'WORN WHEEL TRACKS AND CRACKS', 0, 2, 0.05],
-  ['rpaint', 'WORN ROAD PAINT', 0, 2, 0.05],
-  ['gloss', 'ROAD SHEEN', 0, 5, 0.1],
-  ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05],
-  ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05],
-  ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05],
-  ['drycap', 'DRY ROAD CAP', 0, 1, 0.05],
-  ['line', 'MIRROR ON THE RACING LINE', 0, 2, 0.05],
-  ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05],
-  ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05],
-  // water: damp tarmac, puddles, wet grass, gravel
-  ['rain', 'STREETS WET AFTER RAIN', 0, 1.3, 0.05],
-  // (Finland's two cities under the northern lights: src/north/, src/lamplight.js)
-  ['nglow', 'NORTHERN LIGHT ON THE TOWN', 0, 2.5, 0.05],
-  ['nwater', 'NORTHERN LIGHTS IN THE WATER', 0, 1, 0.05],
-  ['deep', 'WIDE SHADE (STREETS, BARRIERS)', 0, 3, 0.05],
-  ['edges', 'WORN EDGES', 0, 3, 0.05],
-  ['soft', 'FAR SHADOWS SOFTER', 0, 2, 0.05],
-  ['fall', 'STREETS DARKER BELOW', 0, 3, 0.05],
-  ['nrails', 'SKY IN THE RAILS', 0, 2, 0.05],
-  ['leafy', 'LAMPLIGHT THROUGH LEAVES', 0, 2, 0.05],
-  ['clights', 'CAR LIGHTS', 0, 2, 0.05],
-  ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05],
-  ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05],
-  ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05],
-  ['rwater', 'WATER IN THE WHEEL TRACKS', 0, 1, 0.05],
-  ['litwin', 'LIT WINDOWS', 0, 1.5, 0.05],
-  ['rooms', 'LIT WINDOWS (FINLAND)', 0, 1, 0.02],
-  ['wear', 'WORN WALLS', 0, 2, 0.05],
-  ['bow', 'RAINBOW', 0, 2, 0.05],
-  // Riga's damp air (src/streetair.js); its steam and the mist on its water, Finland's too
-  ['creep', 'CREEPING MIST', 0, 3, 0.05],
-  ['airdeep', 'STREET FADES IN LAYERS', 0, 3, 0.05],
-  ['airlight', 'LIGHT IN THE DAMP AIR', 0, 3, 0.05],
-  ['carmist', 'CAR CUTS THE MIST', 0, 1, 0.05],
-  ['roofmist', 'SCARVES OVER THE ROOFS', 0, 3, 0.05],
-  ['steam', 'STEAM', 0, 2.5, 0.05],
-  ['river', 'MIST ON THE WATER', 0, 2.5, 0.05],
-  ['flood', 'FLOODLIGHTS', 0, 2.5, 0.05],
-  ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05],
-  ['puddle', 'GRASS PUDDLES', 0, 1.5, 0.05],
-  ['pudamt', 'GRASS PUDDLES (AMOUNT)', 0, 1, 0.05],
-  ['dew', 'DAMP GRASS', 0, 1.5, 0.05],
-  ['dewamt', 'DAMP GRASS (AMOUNT)', 0, 1, 0.05],
-  ['gravel', 'DAMP GRAVEL (SUPERMOTO)', 0, 1.5, 0.05],
-  ['gpatch', 'GRAVEL CHARACTER', 0, 2, 0.05],
-  // windows
-  ['glass', 'WINDOW MIRRORS', 0, 4, 0.05],
-  ['glasso', 'OTHER GLASSY PARTS', 0, 4, 0.05],
-  // trees
-  ['tcon', 'TREE CONTRAST', 0.3, 1.5, 0.05],
-  ['tsat', 'TREE COLOUR', 0, 1.5, 0.05],
-  ['tfit', 'TREES IN THE AIR', 0, 0.6, 0.02],
-  ['autumn', 'AUTUMN (GOLD LEAVES)', 0, 4, 0.05],
-  ['bare', 'THINNER CROWNS', 0, 1.5, 0.05],
-  // ground greenery
-  ['wfloor', 'FLOOR TO THE TRACK', 0, 2, 0.05],
-  ['mfloor', 'FIELD LITTER', 0, 2, 0.05],
-  ['mgreen', 'MAJORAADI GREEN', 0, 1.5, 0.05],
-  ['mvary', 'TURF VARIETY', 0, 1.5, 0.05],
-  // in the air
-  ['dust', 'DUST AMOUNT', 0, 4, 0.1],
-  ['speck', 'DUST SIZE', 0.1, 1.5, 0.05],
-  ['leaves', 'DRIFTING LEAVES', 0, 1, 0.05],
+// The groups that fold (Martin, 26 Dec 2026: "put them into roughly 5-6 collapsale logical groups for eassier navigation with a searchbox on
+// top"), each with a few small headings in it; a slider: name, label, from, to, step and the words the search box finds it by beside its label
+// and its name; and, where each stop is a kind and no amount, what each is called. A new value goes into the part it belongs to, not at the end (tools/tune-test.mjs: none twice, none without a home).
+export const GROUPS = [
+  ['PICTURE AND LENS', [
+    ['COLOUR', [
+      ['curve', 'CONTRAST', 0, 0.9, 0.02],
+      ['sat', 'COLOUR', 0.7, 1.5, 0.01, 'saturation'],
+      ['green', 'CALM THE GREEN', 0, 0.7, 0.02, 'saturation'],
+      ['print', 'CINEMA PRINT COLOURS', 0, 1, 0.05, 'film'],
+      ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05, 'night brightness exposure'],
+    ]],
+    ['GRAIN AND CORNERS', [
+      ['vig', 'DARK CORNERS', 0, 1.4, 0.02, 'vignette edges'],
+      ['grain', 'GRAIN', 0, 0.08, 0.002],
+      ['filmg', 'FILM GRAIN SHAPE', 0, 1, 0.05],
+      ['fringe', 'LENS FRINGE', 0, 2, 0.05, 'chromatic'],
+    ]],
+    ['GLOW', [
+      ['glow', 'GLOW', 0, 2, 0.05, 'bloom'],
+      ['knee', 'GLOW STARTS AT', 0.4, 1, 0.01],
+      ['spread', 'GLOW WIDTH', 0, 1, 0.05, 'bloom'],
+      ['halo', 'WARM RIM ROUND LIGHTS (HALATION)', 0, 2, 0.05, 'film'],
+      ['lens', 'LENS STREAK', 0, 2, 0.05, 'flare'],
+    ]],
+    ['BLUR', [
+      ['blur', 'SPEED BLUR', 0, 2, 0.05, 'motion'],
+      ['dof', 'LENS BLUR', 0, 2, 0.05, 'depth focus'],
+      ['lenstype', 'LENS TYPE (0 CREAMY, 1 SWIRL, 2 BUBBLES)', 0, 2, 1],
+      ['btone', 'BLUR DARKER', 0, 1, 0.05],
+      ['bgrain', 'BLUR GRAIN', 0, 4, 0.05],
+      ['bgsize', 'BLUR GRAIN SIZE', 0.5, 6, 0.1],
+      ['droad', 'ROAD KEPT SHARPER', 0, 6, 0.25, 'blur focus'],
+      ['dahead', 'AHEAD KEPT SHARPER', 0, 1, 0.05, 'blur focus'],
+      ['dside', 'SIDES BLURRED MORE', 0, 2, 0.05, 'focus'],
+    ]],
+  ]],
+  ['SKY, SUN AND CLOUDS', [
+    ['SKY', [
+      ['amber', 'SKY WARMTH (AMBER)', 0, 1, 0.05, 'colour orange'],
+      ['cloud', 'CLOUD BAND', 0, 1.2, 0.05, 'evening'],
+      ['skyold', 'OLD SKY COLOURS (STYLE 0)', 0, 1, 0.05],
+      ['bow', 'RAINBOW', 0, 2, 0.05],
+    ]],
+    ['SUN AND ITS RAYS', [
+      ['sunh', 'SUN HEIGHT', 10, 70, 1, 'shadows'],
+      ['shaft', 'SUN SHAFTS', 0, 5, 0.05, 'god light'],
+      ['srays', 'SUN RAYS (TREES ETC)', 0, 3, 0.05, 'light'],
+      ['crays', 'CLOUD SUN RAYS', 0, 3, 0.05, 'light'],
+      ['mrays', 'MIST SUN RAYS', 0, 3, 0.05, 'light'],
+      ['airsun', 'LIGHT BETWEEN TREES', 0, 4, 0.1],
+    ]],
+    ['LOW CLOUDS', [
+      ['lowc', 'LOW CLOUDS', 0, 3, 0.05],
+      ['lowh', 'CLOUD HEIGHT', 5, 120, 1, 'low'],
+      ['lowt', 'CLOUD SEE-THROUGH', 0, 1, 0.05, 'transparency'],
+      ['lowsat', 'CLOUD COLOUR (0 GREY)', 0, 2.5, 0.05, 'saturation grey'],
+    ]],
+    ['CLOUDS BY THEIR HEIGHT', [
+      ['g_roll', 'ROLL CLOUDS (0.5 KM UP)', 0, 1, 0.05],
+      ['ccum', 'HEAPED CLOUDS (1 KM UP)', 0, 1, 0.05],
+      ['g_wave', 'BREAKING WAVES (3 KM UP)', 0, 1, 0.05],
+      ['calto', 'MEDIUM CLOUDS (3.6 KM UP)', 0, 1, 0.05],
+      ['g_jelly', 'JELLYFISH CLOUDS (5 KM UP)', 0, 1, 0.05],
+      ['ccir', 'HIGH CLOUDS (8.5 KM UP)', 0, 1, 0.05],
+      ['g_mares', "MARES' TAILS (9 KM UP)", 0, 1, 0.05],
+      ['g_storm', 'STORMS (TO 12 KM)', 0, 1, 0.05],
+      ['g_mother', 'SUPERCELL (TO 12 KM)', 0, 1, 0.05],
+      ['g_nacre', 'MOTHER OF PEARL (20 KM UP)', 0, 1, 0.05],
+    ]],
+  ]],
+  ['FOG, MIST AND STEAM', [
+    ['HAZE', [
+      ['haze0', 'HAZE FROM (M)', 0, 200, 5, 'distance'],
+      ['haze1', 'HAZE TO (M)', 80, 1500, 10, 'distance view reach'],
+      ['haze2', 'FAR TREES KEPT TO (M)', 0, 1500, 10, 'distance view reach'],
+      ['ftone', 'FAR ROWS HELD', 0, 0.95, 0.05, 'trees woods distance'],
+      ['bhaze', 'BACK-SUN HAZE', 0, 2, 0.05],
+      ['bcool', 'BACK-SUN HAZE COOL', 0, 1, 0.02],
+    ]],
+    ['FOG', [
+      ['mist', 'FOG AROUND', 0, 0.8, 0.02],
+      ['fdark', 'FOG DARKNESS', 0, 0.9, 0.05, 'brightness'],
+      ['fsat', 'FOG COLOUR (0 GREY)', 0, 1.5, 0.05, 'saturation'],
+      ['fgrain', 'FOG GRAIN', 0, 1, 0.05],
+      ['fshadow', 'FOG SHADOWS', 0, 3, 0.05],
+      ['fslit', 'FOG SHADOW LIGHT', 0, 1, 0.05],
+    ]],
+    ['LOW AND MEDIUM MIST', [
+      ['gmist', 'LOW MIST', 0, 1, 0.05],
+      ['gmsize', 'LOW MIST SIZE', 0.3, 3, 0.05],
+      ['gmwide', 'LOW MIST WIDTH', 0.3, 4, 0.05],
+      ['gmmid', 'MEDIUM MIST', 0, 1, 0.05],
+      ['gmmidh', 'MEDIUM MIST FLOOR', 0, 20, 0.5],
+      ['gmmidv', 'MEDIUM MIST HEIGHT MIX', 0, 1.2, 0.05],
+      ['gmmidsz', 'MEDIUM MIST SIZE', 0.3, 3, 0.05],
+      ['mdark', 'MIST DARKNESS', 0, 0.9, 0.05, 'brightness'],
+      ['msat', 'MIST COLOUR (0 GREY)', 0, 2.5, 0.05, 'saturation'],
+    ]],
+    ['DAMP AIR AND STEAM', [
+      ['creep', 'CREEPING MIST', 0, 3, 0.05, 'fog'],
+      ['airdeep', 'STREET FADES IN LAYERS', 0, 3, 0.05, 'fog mist air'],
+      ['airlight', 'LIGHT IN THE DAMP AIR', 0, 3, 0.05, 'lamps fog mist'],
+      ['carmist', 'CAR CUTS THE MIST', 0, 1, 0.05],
+      ['roofmist', 'SCARVES OVER THE ROOFS', 0, 3, 0.05, 'mist fog houses'],
+      ['river', 'MIST ON THE WATER', 0, 2.5, 0.05, 'fog sea'],
+      ['steam', 'STEAM', 0, 2.5, 0.05, 'covers drains chimneys smoke'],
+    ]],
+  ]],
+  ['LIGHT, SHADE AND HOUSES', [
+    ['LAMPS AND LIT WINDOWS', [
+      ['lamps', 'STREET LAMPS', 0, 4, 0.1, 'night light'],
+      ['leafy', 'LAMPLIGHT THROUGH LEAVES', 0, 2, 0.05, 'trees shadows'],
+      ['litwin', 'LIT WINDOWS', 0, 1.5, 0.05, 'houses rooms night'],
+      ['rooms', 'LIT WINDOWS (FINLAND)', 0, 1, 0.02, 'houses night'],
+      ['flood', 'FLOODLIGHTS', 0, 2.5, 0.05, 'light landmarks night'],
+      ['nglow', 'NORTHERN LIGHT ON THE TOWN', 0, 2.5, 0.05, 'aurora houses'],
+    ]],
+    ['SUN PATCHES AND SHADE', [
+      ['dapple', 'SUN DAPPLE (GROUND)', 0, 2, 0.05, 'shadows leaves trees'],
+      ['cshade', 'CLOUD SHADOWS', 0, 2, 0.05, 'ground'],
+      ['corner', 'CORNER SHADE', 0, 2, 0.05, 'dark ambient'],
+      ['feet', "SHADE AT THINGS' FEET", 0, 1.5, 0.05, 'dirt dark'],
+      ['deep', 'WIDE SHADE (STREETS, BARRIERS)', 0, 3, 0.05, 'dark corner'],
+      ['fall', 'STREETS DARKER BELOW', 0, 3, 0.05, 'shade houses'],
+      ['soft', 'FAR SHADOWS SOFTER', 0, 2, 0.05, 'shade moon'],
+    ]],
+    ['HOUSES', [
+      ['glass', 'WINDOW MIRRORS', 0, 4, 0.05, 'houses reflection'],
+      ['glasso', 'OTHER GLASSY PARTS', 0, 4, 0.05, 'houses mirrors reflection'],
+      ['wear', 'WORN WALLS', 0, 2, 0.05, 'houses dirt old'],
+      ['edges', 'WORN EDGES', 0, 3, 0.05, 'kerbs houses'],
+    ]],
+  ]],
+  ['CAR, ROAD AND WATER', [
+    ["THE CAR'S MIRROR", [
+      ['mirror', 'CAR PAINT MIRRORS', 0, 4, 0.1, 'reflection'],
+      ['rroad', 'REAR ROAD MIRROR', 0, 6, 0.1, 'car paint back reflection'],
+      ['sroad', 'SIDE ROAD MIRROR', 0, 6, 0.1, 'car paint reflection'],
+      ['froad', 'FRONT ROAD MIRROR', 0, 6, 0.1, 'car paint reflection'],
+      ['topsky', 'TOP SKY MIRROR', 0, 4, 0.05, 'car paint roof bonnet reflection'],
+    ]],
+    ["THE CAR'S LIGHT AND SHADE", [
+      ['clights', 'CAR LIGHTS', 0, 2, 0.05, 'headlights brake lamps'],
+      ['cdapple', 'CAR SUN DAPPLE', 0, 2, 0.05, 'shadows paint'],
+      ['cshadow', 'SHADE UNDER CARS', 0, 1, 0.05, 'cars shadow tyres'],
+      ['carao', 'CAR SHADING (CORNERS, ARCHES)', 0, 2, 0.05, 'dark ambient'],
+      ['carlow', 'CAR SHADING LOW PARTS (BUMPERS, SILLS)', 0, 4, 0.05, 'dark ambient'],
+      ['carshade', 'CAR SHADE DIM (TREES, BRIDGES)', 0, 2, 0.05, 'dark'],
+    ]],
+    ['ROAD', [
+      ['gloss', 'ROAD SHEEN', 0, 5, 0.1, 'tarmac asphalt mirror'],
+      ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05, 'tarmac gloss light'],
+      ['moonc', 'MOON SHINE', 0, 5, 1, 'road colour reflection streak silver blue green violet copper', ['A · WARM CREAM', 'B · SILVER', 'C · SILVER, BLUE', 'D · SILVER, GREEN', 'E · ROSE, VIOLET', 'F · COPPER']],
+      ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05, 'tarmac road gloss race track'],
+      ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05, 'road asphalt reflection wet'],
+      ['line', 'MIRROR ON THE RACING LINE', 0, 2, 0.05, 'road tarmac race track'],
+      ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05, 'road tarmac grit'],
+      ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05, 'road tarmac'],
+      ['drycap', 'DRY ROAD CAP', 0, 1, 0.05, 'tarmac mirror'],
+      ['stone', 'STONE DEPTH (PAVING)', 0, 3, 0.05, 'setts cobbles tiles pavement'],
+      ['rwear', 'WORN WHEEL TRACKS AND CRACKS', 0, 2, 0.05, 'road tarmac asphalt ruts street'],
+      ['rpaint', 'WORN ROAD PAINT', 0, 2, 0.05, 'lines markings zebra street'],
+      ['rwater', 'WATER IN THE WHEEL TRACKS', 0, 1, 0.05, 'rain wet road puddles riga'],
+      ['gravel', 'DAMP GRAVEL (SUPERMOTO)', 0, 1.5, 0.05, 'wet'],
+      ['gpatch', 'GRAVEL CHARACTER', 0, 2, 0.05, 'road patches'],
+      ['nrails', 'SKY IN THE RAILS', 0, 2, 0.05, 'tram train mirror reflection aurora'],
+    ]],
+    ['WET STREETS AND WATER', [
+      ['rain', 'STREETS WET AFTER RAIN', 0, 1.3, 0.05, 'puddles damp road tarmac'],
+      ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05, 'reflection rain road puddles'],
+      ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05, 'lamps streaks rain reflection'],
+      ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05, 'ground rain'],
+      ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05, 'wet road puddles'],
+      ['nwater', 'NORTHERN LIGHTS IN THE WATER', 0, 1, 0.05, 'aurora mirror reflection sea river'],
+    ]],
+  ]],
+  ['TREES, GRASS AND GROUND', [
+    ['TREES', [
+      ['tcon', 'TREE CONTRAST', 0.3, 1.5, 0.05, 'shadows'],
+      ['tsat', 'TREE COLOUR', 0, 1.5, 0.05, 'saturation green'],
+      ['tfit', 'TREES IN THE AIR', 0, 0.6, 0.02, 'haze veil'],
+      ['autumn', 'AUTUMN (GOLD LEAVES)', 0, 4, 0.05, 'trees yellow'],
+      ['bare', 'THINNER CROWNS', 0, 1.5, 0.05, 'trees leaves'],
+    ]],
+    ['GRASS AND GROUND', [
+      ['mgreen', 'MAJORAADI GREEN', 0, 1.5, 0.05, 'grass gravel road'],
+      ['mvary', 'TURF VARIETY', 0, 1.5, 0.05, 'grass colour'],
+      ['dew', 'DAMP GRASS', 0, 1.5, 0.05, 'wet mirror lawn'],
+      ['dewamt', 'DAMP GRASS (AMOUNT)', 0, 1, 0.05, 'wet lawn'],
+      ['puddle', 'GRASS PUDDLES', 0, 1.5, 0.05, 'wet water mirror'],
+      ['pudamt', 'GRASS PUDDLES (AMOUNT)', 0, 1, 0.05, 'wet water'],
+      ['wfloor', 'FLOOR TO THE TRACK', 0, 2, 0.05, 'woods forest undergrowth litter'],
+      ['mfloor', 'FIELD LITTER', 0, 2, 0.05, 'grass'],
+    ]],
+    ['IN THE AIR', [
+      ['leaves', 'DRIFTING LEAVES', 0, 1, 0.05, 'trees falling autumn'],
+      ['dust', 'DUST AMOUNT', 0, 4, 0.1, 'air sun'],
+      ['speck', 'DUST SIZE', 0.1, 1.5, 0.05, 'air'],
+    ]],
+  ]],
 ];
+
+const ROWS = GROUPS.flatMap(([, parts]) => parts.flatMap(([, rows]) => rows));
+
+// What the search box finds: the sliders with a word that begins as each typed one does, in the label, the name or the words beside them; where none
+// has, all of a part (WET STREETS AND WATER) or a group of that name.
+const words = (t) => t.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const begins = (typed, t) => { const has = words(t); return typed.every((w) => has.some((h) => h.startsWith(w))); };
+export function search(typed) {
+  const q = words(typed);
+  const pick = (name) => new Set(GROUPS.flatMap(([g, parts]) => parts.flatMap(([p, rows]) => rows.filter((r) => begins(q, name(r, p, g))).map((r) => r[0]))));
+  for (const name of [(r) => `${r[1]} ${r[0]} ${r[5] || ''}`, (r, p) => p, (r, p, g) => g]) { const found = pick(name); if (found.size) return found; }
+  return new Set();
+}
 
 // get(name), put(name, value): the look's values by name (main.js's lookGet and lookPut; a value this page does not
 // have reads undefined and gets no slider); phone: the panel in the middle of the bottom edge, folded (the thumbs have
@@ -201,6 +260,12 @@ export function createTune({ get, put, phone = false, skies = null }) {
     + `<span style="flex:1"></span><button data-a="reset" style="${pill}">RESET</button><button data-a="copy" style="${pill}">COPY</button><button data-a="fold" style="${pill}">HIDE</button>`;
   const list = document.createElement('div');
   list.style.cssText = 'overflow:hidden;padding:0 10px 4px;flex:1 1 auto;min-height:0;';
+  // (the search box; its text can be typed on an iPhone only where it can be selected)
+  const seek = document.createElement('div');
+  seek.style.cssText = `position:relative;flex:none;margin:${phone ? 9 : 0}px 10px 6px;`;
+  seek.innerHTML = `<style>#tune [data-q]::placeholder{color:rgba(255,255,255,.65)}</style><input data-q type="text" placeholder="SEARCH" aria-label="Search the sliders" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40" style="width:100%;padding:${phone ? '6px 30px 6px 11px' : '5px 28px 5px 11px'};border:1px solid rgba(47,243,255,.35);border-radius:999px;outline:none;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:11px;letter-spacing:.08em;user-select:text;-webkit-user-select:text">`
+    + '<button data-x title="Empty the search box" style="position:absolute;right:2px;top:0;bottom:0;width:26px;border:none;background:none;color:#fff;font-size:15px;line-height:1;padding:0;cursor:pointer;display:none">×</button>';
+  const find = seek.querySelector('[data-q]'), empty = seek.querySelector('[data-x]');
   // (a mark down the list's right edge when there is more of it than shows)
   const mark = document.createElement('div');
   mark.style.cssText = 'position:absolute;right:3px;width:3px;border-radius:2px;background:rgba(47,243,255,.6);pointer-events:none;display:none;';
@@ -213,13 +278,15 @@ export function createTune({ get, put, phone = false, skies = null }) {
   const line = document.createElement('div');
   line.dataset.line = '';
   // (its first three rows: with a hundred values the whole of it took a laptop's panel and left no room for the sliders; all of it where COPY
-  // could not copy it and it is to be selected by hand)
+  // could not copy it and it is to be selected by hand; a phone, a hand's breadth high, shows it only then)
+  let wanted = !phone;
   line.style.cssText = 'flex:none;margin:6px 10px;max-height:37px;overflow:hidden;font-size:9px;letter-spacing:.02em;line-height:1.35;color:#ffd9f4;word-break:break-word;user-select:text;-webkit-user-select:text;';
   // (the skies' line: over the list, not in it, so that it is there however far the list is dragged and when it is folded)
   const top = document.createElement('div');
   top.style.cssText = 'flex:none;padding:0 10px 4px;';
   if (!sky) top.style.display = 'none';
-  box.append(head, top, list, line, mark);
+  // (a phone's panel stands on its head: there the search box comes after the list to be over it)
+  box.append(head, top, ...(phone ? [list, seek] : [seek, list]), line, mark);
 
   // (the line to send back: it is also what the address takes, ?set=glow:0.9,haze1:400)
   // (the sky before the rest: a theme's own values come with it, src/sky/themes.js, and the line's over them)
@@ -248,7 +315,7 @@ export function createTune({ get, put, phone = false, skies = null }) {
     const hold = (h) => {
       held = h;
       box.style.background = h ? 'rgba(20,10,34,.12)' : BACK;
-      for (const el of [head, line, mark, ...top.children, ...list.children]) if (el !== row) el.style.opacity = h ? '0.1' : '';
+      for (const el of [head, seek, line, mark, ...top.children, ...list.querySelectorAll('[data-g], [data-p], [data-k]')]) if (el !== row) el.style.opacity = h ? '0.1' : '';
     };
     track.addEventListener('pointerdown', (e) => { hold(true); track.setPointerCapture?.(e.pointerId); at(e); e.preventDefault(); e.stopPropagation(); });
     track.addEventListener('pointermove', (e) => { if (held) at(e); });
@@ -256,7 +323,85 @@ export function createTune({ get, put, phone = false, skies = null }) {
     to.append(row);
     return track;
   }
-  for (const [k, label, lo, hi, step] of rows) slider(list, label, lo, hi, step, () => +get(k), (v) => put(k, v), (v) => v.toFixed(digits(step)));
+
+  // the groups, each a name to press and under it its parts with their sliders; what this page has none of is left out
+  const OPEN = 'kvissuroam.tuneopen';
+  let open = new Set();
+  try { open = new Set((localStorage.getItem(OPEN) || '').split('|').filter(Boolean)); } catch {}
+  const here = new Set(rows.map(([k]) => k)), groups = [];
+  const div = (to, css) => { const d = document.createElement('div'); d.style.cssText = css; to.append(d); return d; };
+  for (const [name, all] of GROUPS) {
+    const some = all.map(([p, rs]) => [p, rs.filter(([k]) => here.has(k))]).filter(([, rs]) => rs.length);
+    if (!some.length) continue;
+    const el = div(list, '');
+    const cap = div(el, `position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;margin:0 -4px 2px;padding:${phone ? 8 : 5}px 6px ${phone ? 8 : 5}px 8px;border-radius:8px;background:rgb(45,25,72);color:#ff9fd0;cursor:pointer;`);
+    cap.dataset.g = name;
+    cap.innerHTML = `<span style="flex:1">${name}</span><span data-n style="color:#2ff3ff"></span><span data-c style="width:6px;height:6px;margin:0 3px;border:solid #ff9fd0;border-width:0 2px 2px 0"></span>`;
+    const body = div(el, 'padding-bottom:6px;');
+    const parts = some.map(([p, rs]) => {
+      const title = div(body, 'padding:7px 0 1px;font-size:9px;letter-spacing:.16em;color:rgba(255,255,255,.55);');
+      title.textContent = p; title.dataset.p = '';
+      return { title, rows: rs.map(([k, label, lo, hi, step, , says]) => { const r = slider(body, label, lo, hi, step, () => +get(k), (v) => put(k, v), (v) => (says ? says[Math.round(v)] : v.toFixed(digits(step)))).parentElement; r.dataset.k = k; return [k, r]; }) };
+    });
+    groups.push({ name, el, cap, body, parts });
+  }
+  const none = div(list, 'display:none;padding:8px 0 6px;line-height:1.5;color:#ffd9f4;');
+  const asked = () => (words(find.value).length ? find.value : '');
+  // (what of the list shows: the open groups, or while something is typed what it finds)
+  const lay = () => {
+    const q = asked(), all = q ? search(q) : null, found = all && new Set([...all].filter((k) => here.has(k)));
+    for (const g of groups) {
+      let n = 0;
+      for (const p of g.parts) {
+        for (const [k, r] of p.rows) { const on = !found || found.has(k); r.style.display = on ? '' : 'none'; if (on) n++; }
+        p.title.style.display = found ? 'none' : '';
+      }
+      const up = found ? n > 0 : open.has(g.name);
+      g.el.style.display = found && !n ? 'none' : '';
+      g.body.style.display = up ? '' : 'none';
+      g.cap.querySelector('[data-n]').textContent = n;
+      g.cap.querySelector('[data-c]').style.transform = up ? 'translateY(2px) rotate(-135deg)' : 'translateY(-2px) rotate(45deg)';
+    }
+    // (a value of another city's pages has no slider here: said, not only nothing shown)
+    none.style.display = found && !found.size ? '' : 'none';
+    if (found && !found.size) none.textContent = all.size ? `NOT ON THIS CITY'S PAGE: ${ROWS.filter(([k]) => all.has(k)).map(([, label]) => label).slice(0, 6).join(', ')}` : 'NOTHING BY THAT NAME';
+    empty.style.display = find.value ? '' : 'none';
+    bar();
+  };
+  const topOf = (g) => g.el.offsetTop - list.offsetTop;
+  let dragged = false;      // (the list pulled up or down by a group's name: no press of it)
+  list.addEventListener('click', (e) => {
+    const g = groups.find((it) => it.cap.contains(e.target));
+    if (!g || dragged) return;
+    const was = !asked() && open.has(g.name);
+    if (was) open.delete(g.name); else open.add(g.name);
+    try { localStorage.setItem(OPEN, [...open].join('|')); } catch {}
+    find.value = '';
+    lay();
+    list.scrollTop = was ? Math.min(list.scrollTop, topOf(g)) : topOf(g);
+    bar();
+  });
+  const typed = () => { lay(); list.scrollTop = 0; bar(); };
+  find.addEventListener('input', typed);
+  // (what is typed is not the car's; a key let go still is, or one held as the box was pressed would drive on)
+  find.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape' && find.value) { find.value = ''; typed(); }
+    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); find.blur(); }
+  });
+  empty.addEventListener('click', () => { empty.blur(); find.value = ''; typed(); });
+  // (a press anywhere else gives the keys back to the car: a slider's own press would leave them here)
+  addEventListener('pointerdown', (e) => { if (e.target !== find) find.blur(); }, true);
+  // (a phone's keyboard takes the lower half of the screen: the panel is at the top while one types, and goes back once the press that ended it is over)
+  let back = 0;
+  const lift = (up) => {
+    if (!phone) return;
+    box.style.top = up ? '8px' : ''; box.style.bottom = up ? 'auto' : '8px';
+    line.style.display = up || folded || !wanted ? 'none' : '';
+    bar();
+  };
+  find.addEventListener('focus', () => { clearTimeout(back); find.style.borderColor = '#2ff3ff'; lift(true); });
+  find.addEventListener('blur', () => { find.style.borderColor = 'rgba(47,243,255,.35)'; clearTimeout(back); back = setTimeout(lift, 300, false); });
   const pick = (i) => { if (sky.list[i] !== get('sky')) { put('sky', sky.list[i]); skies.keep(sky.list[i]); } };
   if (sky) {
     // (a sky's own values come in over a second and a half, here and by the SKY pill, so what the sliders say is written again meanwhile)
@@ -282,9 +427,9 @@ export function createTune({ get, put, phone = false, skies = null }) {
     wrap.append(arrow('‹', -1, 'The one before'), track, arrow('›', 1, 'The next'));
   }
   // (a long list on a low screen: dragged up and down by its labels)
-  let dragY = null;
-  list.addEventListener('pointerdown', (e) => { if (!e.target.closest('[data-t]')) dragY = e.clientY + list.scrollTop; });
-  list.addEventListener('pointermove', (e) => { if (dragY !== null) { list.scrollTop = dragY - e.clientY; bar(); } });
+  let dragY = null, downY = 0;
+  list.addEventListener('pointerdown', (e) => { dragged = false; downY = e.clientY; if (!e.target.closest('[data-t]')) dragY = e.clientY + list.scrollTop; });
+  list.addEventListener('pointermove', (e) => { if (dragY !== null) { if (Math.abs(e.clientY - downY) > 6) dragged = true; list.scrollTop = dragY - e.clientY; bar(); } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) list.addEventListener(ev, () => { dragY = null; });
   list.addEventListener('wheel', (e) => { list.scrollTop += e.deltaY; bar(); e.stopPropagation(); }, { passive: true });
   addEventListener('resize', bar);
@@ -292,7 +437,9 @@ export function createTune({ get, put, phone = false, skies = null }) {
   let folded = false;
   const fold = (f) => {
     folded = f;
-    list.style.display = line.style.display = f ? 'none' : '';
+    list.style.display = seek.style.display = f ? 'none' : '';
+    line.style.display = f || !wanted ? 'none' : '';
+    if (f) { find.blur(); lift(false); }
     for (const b of head.querySelectorAll('[data-a="reset"], [data-a="copy"]')) b.style.display = f ? 'none' : '';
     head.querySelector('[data-a="fold"]').textContent = f ? 'SHOW' : 'HIDE';
     box.style.width = f && !sky ? 'auto' : phone ? '270px' : '250px';
@@ -306,7 +453,7 @@ export function createTune({ get, put, phone = false, skies = null }) {
     else if (a === 'reset') { for (const k in first) put(k, first[k]); if (sky) skies.keep(first.sky); show(); }
     else if (a === 'copy') {
       const t = text(), b = e.target.closest('button');
-      (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => { b.textContent = 'COPIED'; }, () => { b.textContent = 'SELECT IT'; line.style.maxHeight = 'none'; bar(); }).finally(() => setTimeout(() => { b.textContent = 'COPY'; }, 1400));
+      (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => { b.textContent = 'COPIED'; }, () => { b.textContent = 'SELECT IT'; wanted = true; line.style.display = ''; line.style.maxHeight = 'none'; bar(); }).finally(() => setTimeout(() => { b.textContent = 'COPY'; }, 1400));
     }
     e.stopPropagation();
   });
@@ -314,6 +461,7 @@ export function createTune({ get, put, phone = false, skies = null }) {
   for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick']) box.addEventListener(ev, (e) => e.stopPropagation());
   document.body.append(box);
   show();
+  lay();
   fold(phone);
   return { box, text, fold, show };
 }

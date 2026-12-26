@@ -90,7 +90,8 @@ vec2 ${name}(vec2 p${args}, vec2 run, float k, bool fine) {
   }
   p += run * t;
   gSt = vec3(0.0, 0.0, h);
-  if (gEdge > 0.0) gSt.xy = (vec2(${high}(p + vec2(0.006, 0.0)${call}), ${high}(p + vec2(0.0, 0.006)${call})) - h) * ${f(SETT_DEEP)} / 0.006 * k;
+  // (less of it down at a stone's foot, which stands in its neighbour's shade: lit whole, the joints showed as pale slashes)
+  if (gEdge > 0.0) gSt.xy = (vec2(${high}(p + vec2(0.006, 0.0)${call}), ${high}(p + vec2(0.0, 0.006)${call})) - h) * ${f(SETT_DEEP)} / 0.006 * k * h;
   return p;
 }`;
 export const settGLSL = (rows) => `${RUN_GLSL}

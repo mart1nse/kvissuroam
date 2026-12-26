@@ -363,7 +363,7 @@ vec3 pavers(vec2 w, float a, float px, float grain, float dist) {
   vec2 al = vec2(cos(a), sin(a)), p = vec2(dot(w, al), dot(w, vec2(al.y, -al.x)));
   float slab = 1.0 - step(0.5, mod(floor(a / 3.14159265 * 255.0 + 0.5), 4.0));
   vec2 u = mix(vec2(0.2, 0.1), vec2(0.5), slab), q;
-  ${SETT_3D ? 'if (gNear > 0.0) { p = paverLaid(p, u, vec2(dot(gRun, al), dot(gRun, vec2(al.y, -al.x))), gNear, G_FINE); gLean -= (al * gSt.x + vec2(al.y, -al.x) * gSt.y) * 0.25; }' : ''}
+  ${SETT_3D ? 'if (gNear > 0.0) { p = paverLaid(p, u, vec2(dot(gRun, al), dot(gRun, vec2(al.y, -al.x))), gNear, G_FINE); gLean -= (al * gSt.x + vec2(al.y, -al.x) * gSt.y) * 0.3; }' : ''}
   q = p / u;
   q.x += 0.5 * mod(floor(q.y), 2.0);
   vec2 i = mod(floor(q), 289.0), f = abs(fract(q) - 0.5) * u;
@@ -1157,7 +1157,7 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
           float s3 = stone > 0.5 ? stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y))) : 0.0;
           vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * ${SETT_DEEP} * s3 : vec2(0.0);
           #ifndef TLN_STONE
-          if (s3 > 0.0) { sW = settLaid(vWxz, sRun, s3, G_FINE); gLean -= gSt.xy * 0.25; }
+          if (s3 > 0.0) { sW = settLaid(vWxz, sRun, s3, G_FINE); gLean -= gSt.xy * 0.4; }
           #endif
           vec2 cp = sW * sS;` : 'vec2 cp = vWxz * sS;'}
           float sRow = floor(cp.y);
@@ -1208,7 +1208,7 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
             else {` : ''}
             vec2 tAl = vec2(cos(tA), sin(tA)), tAc = vec2(tAl.y, -tAl.x);
             vec2 tp = vec2(dot(vWxz, tAc), dot(vWxz, tAl)) + 0.11 * (vec2(texture2D(uDetail, vWxz * 0.0021).r, texture2D(uDetail, vWxz.yx * 0.0021 + 0.3).r) * 2.0 - 1.5);
-            ${SETT_3D ? 'if (s3 > 0.0) { tp = settLaid(tp, vec2(dot(sRun, tAc), dot(sRun, tAl)), s3, G_FINE); gLean -= (tAc * gSt.x + tAl * gSt.y) * 0.25; }' : ''}
+            ${SETT_3D ? 'if (s3 > 0.0) { tp = settLaid(tp, vec2(dot(sRun, tAc), dot(sRun, tAl)), s3, G_FINE); gLean -= (tAc * gSt.x + tAl * gSt.y) * 0.4; }' : ''}
             float tRow = floor(tp.y * tS.y), tH = fract(sin(tRow * 91.7) * 4375.85), tLen = tS.x * (0.78 + 0.5 * fract(tH * 7.7));
             tp = vec2(tp.x * tLen + tH, tp.y * tS.y);
             vec2 tI = floor(tp), tF = fract(tp) - 0.5, tHalf = 0.5 / vec2(tLen, tS.y);

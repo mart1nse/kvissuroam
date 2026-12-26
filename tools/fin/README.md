@@ -478,8 +478,10 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   rallycross's gravel where that goes over it. The tool also writes `drift-rubber.json`, the black's two sides, along which `tracklitter.js` heaps the rubber the slides shed
   ("also more marble on the drift parts"): most on the side the tails hang out to, few where the laps themselves go.
 - The course's edges glow, coral on the left, gold on the right (`drifthalo.js` with the rallycross's own `rxhalo.js`; "perhaps show the halo edges for drift track too"): round
-  the loop while no lap has gone another way, a lap that has yet to come to the fork among them, and all round, in the circuit's place, once a run has the track to itself.
-- Over the fork hangs a sign (`forksign.js`, `?forksign=1`, `2`, `3` the three designs, `0` none; "left is dirft and straight is circiut"): in as a car comes out of
+  the loop while no lap has gone another way, a lap that has yet to come to the fork among them, and all round, in the circuit's place, once a run has the track to itself or a car with no lap on
+  has turned into the loop. The rallycross's edges are out for as long as somebody drifts (one ran across the loop's tarmac; "show drift course ones instead"): `drifting` in
+  `src/race/ahvdriftlap.js`, asked by `ahvtracks.js`.
+- Over the fork hangs a sign (`forksign.js`, `?forksign=1`, as it stands, `2`, `3` the three designs, `0` none; "left is dirft and straight is circiut"): in as a car comes out of
   the first bend, gone once it has chosen. Not in a race, on the rallycross or on a run without a lap beside it.
 - The nine zones are lines of light on the road (`src/race/ahvzonelights.js`, one piece, one program; "minimal but still nice UX, some animation small and quick once hit"): so faint
   with no run on that they only say where they are, the next one with a sheen along it; a wheel in it is a flash and one ring that runs outwards, half a second, an outside

@@ -29,8 +29,9 @@ export { nearGravel };
 // race, rx: the two laps; racing(): in an online race, whose track is the circuit; onGravel(timed): the car has left the circuit for the gravel
 // with the circuit's lap on, timed: the rallycross's clock has run since the line (it has not for one that comes in by the second gravel);
 // onLeft(): its lap has been left half way, by another road, with no lap of the circuit's on
-// halo: the rallycross's glowing edges, on its way all round it; on a circuit's lap only until its first turn is behind, never in a race
-export function createTracks({ race, rx, halo, racing, onGravel, onLeft = null }) {
+// halo: the rallycross's glowing edges, on its way all round it; on a circuit's lap only until its first turn is behind, never in a race nor
+// while somebody drifts (drifting(): src/race/ahvdriftlap.js), whose own course glows then
+export function createTracks({ race, rx, halo, racing, onGravel, onLeft = null, drifting = null }) {
   const way = createRxWay(race.track), seen = createRxWay(race.track);      // (ours, and that of a car being watched)
   let looked = null, leaving = false, two = false;
   // the other lap's clock, under a panel's own: the rallycross's in the circuit's, the circuit's in the rallycross's
@@ -61,7 +62,7 @@ export function createTracks({ race, rx, halo, racing, onGravel, onLeft = null }
       clocks(way.open && race.running && rx.counting && !racing());
       const cut = watched !== looked && (looked = watched, seen.put(), true);
       rallycrossFront(watched ? seen.update(watched.x, watched.z, dt) : way.on, dt, cut);
-      halo?.mode(way.on ? 'all' : racing() || (race.running && !way.open) ? 'off' : 'own');
+      halo?.mode(way.on ? 'all' : racing() || drifting?.() || (race.running && !way.open) ? 'off' : 'own');
     },
   };
 }

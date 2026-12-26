@@ -9,9 +9,11 @@
 //  second   off the circuit by the second gravel alone: the gravel shows, no rallycross lap runs;
 //  drift    a whole drift run (tools/fixtures/ahvenisto-run.json) with a lap on: both clocks on the screen on the straight, the lap gone in the loop,
 //           the shared stretch tarmac all the while; and one that goes on along the circuit instead: the box goes, the lap goes on;
+//  cases    what the line opens and what each way on from it leaves: both clocks, the circuit's or the rallycross's alone, the rallycross left half way, the
+//           line backwards, wide of the road, an online race; and the tyre rows that stand on the circuit's tarmac for the rallycross alone;
 //  ways     the RALLYCROSS button, H on it, AHVENISTO from it, R, and the three buttons on the page;
 //  things   nothing solid on the rallycross's course or within 3 m of the circuit's road where it leaves and joins it.
-//   node tools/ahvenisto-rx-test.mjs [port=5198] [only=circuit,rx,...]        [log=1]        (some 2 minutes in all; Playwright)
+//   node tools/ahvenisto-rx-test.mjs [port=5198] [only=circuit,rx,...]        [log=1]        (some 4 minutes in all; Playwright)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { carLimits, judgeDrive } from '../src/race/plausible.js';
@@ -47,7 +49,7 @@ await p.evaluate(({ P, RP }) => {
     // a line of points a metre or two apart as one of `step` m
     even(L, step = 4) { const o = [L[0]]; for (const q of L) if (Math.hypot(q[0] - o[o.length - 1][0], q[1] - o[o.length - 1][1]) >= step) o.push(q); return o; },
     ring(L, from, to) { const o = []; for (let i = from; i <= to; i++) o.push(L[((i % L.length) + L.length) % L.length]); return o; },
-    clocks() { const c = car, id = c.spec.id, s = c.spec.short; g.ways().frame(c, id, s, 'kb', dt, null); document.body.classList.toggle('onrx', g.ways().on); g.race().update(c, id, s, 'kb'); g.driftRuns().update(c, id, s, 'kb'); },
+    clocks() { const c = car, id = c.spec.id, s = c.spec.short; g.ways().frame(c, id, s, 'kb', dt, null); document.body.classList.toggle('onrx', g.ways().on); g.race().update(c, id, s, 'kb'); g.driftRuns().update(c, id, s, 'kb'); g.ahv().tick(false, dt, null, c); },
     // along a line at some `lat` m/s2 across, `top` m/s at most; see(i, L): looked at every 15 steps
     drive(L, { lat = 5, top = 24, see = null, secs = 150, each = null } = {}) {
       L = T.even(L); const n = L.length; let i = 0, t = 0, was = car.vx; const hits = [];
@@ -72,7 +74,7 @@ await p.evaluate(({ P, RP }) => {
   const seen = new Set(), look = () => { for (const q of ['#lapmsg', '#rxlap .msg', '#toast', '.toast', '#rxsplit']) { const t = text(q); if (t && !seen.has(q + t)) { seen.add(q + t); TOLD.push(`${q} ${t}`); } } };
   T.look = look; T.fresh = () => { seen.clear(); TOLD.length = 0; };
   T.P = P; T.RP = RP;
-}, { P: LAP.pts, RP: RX.pts });
+}, { P: LAP.pts, RP: RX.L.map((l, i) => [(l[0] + RX.R[i][0]) / 2, (l[1] + RX.R[i][1]) / 2]) });          // (the middle of the way there is: at the hairpin's rows that is not the course's own middle)
 
 const C0 = LAP.spawn, N = LAP.pts.length;
 if (does('circuit')) {
@@ -145,7 +147,7 @@ if (does('drift')) {
         car.x = x; car.z = z; car.y = w.floorAt(x, z, car.y + 0.5); car.yaw = yaw; car.vx = Math.sin(yaw) * vx - Math.cos(yaw) * vz; car.vy = 0; car.time += 1 / 60;
         T.clocks();
         if (g.ways().on) o.on++;
-        if (n++ % 10 === 0) { const q = { lap: race.running, box: g.driftRuns().shown }, s = `${q.lap}${q.box}`; const t = T.text('#lap .lt b'), z2 = T.text('.lrun'); if (q.lap && t && z2) o.both++; if (s !== was) { was = s; o.rows.push({ i, x: Math.round(x), z: Math.round(z), ...q }); } T.look(); }
+        if (n++ % 10 === 0) { const q = { lap: race.running, rx: g.rx.counting, box: g.driftRuns().shown }, s = `${q.lap}${q.rx}${q.box}`; const t = T.text('#lap .lt b'), z2 = T.text('.lrun'); if (q.lap && t && z2) o.both++; if (s !== was) { was = s; o.rows.push({ i, x: Math.round(x), z: Math.round(z), ...q }); } T.look(); }
         if (Math.hypot(x - 32, z - 157) < 999 && !o.shared && Math.hypot(x - T.RP[700][0], z - T.RP[700][1]) < 8) o.shared = w.surfaceAt(x, z);
       }
       if (then) { car.vx = 18; car.yaw = T.yawAt(then, 1); o.then = T.drive(then, { top: 18, secs: 40, see: () => T.look() }); o.after = { lap: race.running, box: g.driftRuns().shown }; }
@@ -153,19 +155,65 @@ if (does('drift')) {
     };
     const n0 = g.driftRuns().runs.length;
     out.whole = lay(D.length - 1, null); out.whole.runs -= n0;
-    g.driftRuns().off();
+    g.driftRuns().off(); const n1 = g.driftRuns().runs.length;
     // (and one that leaves off at the end of the straight and goes on along the circuit)
     let e = 0; for (let i = 0; i < D.length; i++) { let d = 1e9, at = 0; for (let k = 0; k < 280; k++) { const q = Math.hypot(T.P[k][0] - D[i][0] / 100, T.P[k][1] - D[i][1] / 100); if (q < d) { d = q; at = k; } } if (at <= 170 && d < 6) e = i; }
     out.end = e;
     let at = 0, d = 1e9; for (let k = 0; k < 280; k++) { const q = Math.hypot(T.P[k][0] - D[e][0] / 100, T.P[k][1] - D[e][1] / 100); if (q < d) { d = q; at = k; } }
-    out.part = lay(e, T.ring(T.P, at + 1, at + 190));
+    out.part = lay(e, T.ring(T.P, at + 1, at + 190)); out.part.runs -= n1;
     return out;
   }, { F: FIX, C0, N });
   console.log('     ', JSON.stringify(r.whole.rows)); console.log('     ', JSON.stringify(r.part.rows), JSON.stringify(r.part.then), JSON.stringify(r.part.after));
   check(r.whole.runs === 1 && r.whole.both > 3, 'a drift run begun on a timed lap: its box beside the lap\'s clock, and the run counts', `${r.whole.runs} run, ${r.whole.both} looks with both`);
   check(r.whole.rows[0].lap && !r.whole.rows[r.whole.rows.length - 1].lap, 'round the loop the lap has ended', JSON.stringify(r.whole.told));
   check(r.whole.shared === 1 && !r.whole.on, 'and the loop is tarmac', `surface ${r.whole.shared}, rallycross ${r.whole.on}`);
+  check(!r.whole.rows[r.whole.rows.length - 1].rx && r.whole.rows[r.whole.rows.length - 1].box, 'its score stands there alone after the finish', JSON.stringify(r.whole.rows[r.whole.rows.length - 1]));
+  check(r.part.runs === 0, 'none of a run left for the circuit is kept', `${r.part.runs}`);
   check(r.part.after.lap && !r.part.after.box && !r.part.told.some((t) => /RUN OVER|NO LAP/.test(t)), 'on along the circuit instead: the box goes, the lap goes on', JSON.stringify(r.part.told));
+}
+if (does('cases')) {
+  // what the start line opens and what each way on from it leaves (Martin, 26 Dec 2026: "if i go over the ahvenisto start finish line, all the options should be
+  // available to me: circuit, rallycross and drift. timers for both tracks start ..."), and the tyre rows that stand for the rallycross alone
+  await p.evaluate(() => {
+    const g = __game;
+    T.see = () => ({ lap: g.race().running, rx: g.rx.counting, box: g.driftRuns().shown, two: !!(T.text('#lap .lt2 b') || T.text('#rxlap .lt2 b')), on: g.ways().on, up: g.world.tyreWalls.filter((W) => W.name === 'rallycross').some((W) => !W.off && T.rowed(W)) });
+    // (the rows' walls: the ones that are off while nobody is on the rallycross)
+    const all = g.world.tyreWalls.filter((W) => W.name === 'rallycross' && W.off); T.rows = all; T.rowed = (W) => all.includes(W);
+    T.steps = (L, o) => { const seen = []; let was = ''; const d = T.drive(L, { ...o, see: (i, l) => { T.look(); const q = T.see(), k = JSON.stringify(q); if (k !== was) { was = k; seen.push({ i, ...q }); } o?.see?.(i, l); } }); return { d, seen, end: T.see(), told: TOLD.slice() }; };
+  });
+  const r = await p.evaluate(({ C0, N, F, H }) => {
+    const g = __game, race = g.race(), out = { rows: T.rows.length }, near = (L, [x, z]) => { let d = 1e9, i = 0; L.forEach((q, k) => { const e = Math.hypot(q[0] - x, q[1] - z); if (e < d) { d = e; i = k; } }); return i; };
+    const clean = () => { T.fresh(); race.cancel('', false, 'off', true); g.driftRuns().off(); g.car.tyres = 'road'; };
+    const toLine = T.ring(T.P, N - 50, N + 6);
+    // over the line and straight on, up to the loop's far side
+    clean(); T.at(toLine, 0, 10); out.line = T.steps(toLine, { top: 20 });
+    out.straight = T.steps(T.ring(T.P, 4, 400), { top: 26, lat: 6 });
+    // over the line and onto the gravel; at the hairpin's exit straight on along the circuit instead of the second gravel
+    clean(); T.at(toLine, 0, 10); T.drive(toLine, { top: 18 });
+    out.gravel = T.steps(T.ring(T.RP, F + 8, F + 380), { top: 20, lat: 4.2 });
+    const from = near(T.P, T.RP[F + 380]);
+    out.half = T.steps(T.ring(T.P, from + 1, from + 130), { top: 22, lat: 5 });
+    // the line backwards
+    clean(); const back = T.ring(T.P, N - 40, N + 30).reverse(); T.at(back, 0, 8); out.back = T.steps(back, { top: 14 });
+    // wide of the road by the whole car on a lap of the circuit: seconds, and the lap goes on
+    clean(); T.at(toLine, 0, 10); T.drive(toLine, { top: 20 });
+    const wide = T.ring(T.P, 4, 330).map((q, k) => { const a = T.P[(k + 3) % N], b = T.P[(k + 5) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = Math.max(0, 1 - Math.abs(k - 245) / 30), w = (H[k + 4] + 2.6) * Math.min(1, f * 1.6); return [q[0] + (b[1] - a[1]) / l * w, q[1] - (b[0] - a[0]) / l * w]; });
+    out.wide = T.steps(wide, { top: 22, lat: 5 }); out.wide.pen = race.pen;
+    // in an online race the circuit alone counts
+    clean(); const m = g.raceMode(); Object.defineProperty(m, 'ghost', { get: () => true, configurable: true });
+    T.at(toLine, 0, 10); T.drive(toLine, { top: 18 }); out.race = T.steps(T.ring(T.RP, F + 8, F + 170), { top: 18, lat: 4 }); delete m.ghost;
+    return out;
+  }, { C0, N, F: RX.finish, H: LAP.hw });
+  const s = (q) => JSON.stringify(q), brief = (q) => q.seen.map((v) => Object.entries(v).filter(([k, w]) => k !== 'i' && w).map(([k]) => k).join('+') || '-').join(' > ');
+  if (arg.log) for (const k of ['line', 'straight', 'gravel', 'half', 'back', 'wide', 'race']) console.log('     ', k, brief(r[k]), s(r[k].d), s(r[k].told));
+  check(r.rows === 4, 'the rows for the rallycross are there, and off', `${r.rows} of them`);
+  check(r.line.end.lap && r.line.end.rx && r.line.end.two && !r.line.end.up, 'over the line both clocks run, one over the other', brief(r.line));
+  check(r.straight.end.lap && !r.straight.end.rx && !r.straight.end.two && !r.straight.seen.some((q) => q.on || q.up) && !r.straight.d.hits.length, 'straight on: the circuit\'s alone, no row of tyres in its way', `${brief(r.straight)} ${s(r.straight.d.hits)}`);
+  check(!r.gravel.end.lap && r.gravel.end.rx && !r.gravel.end.two && r.gravel.end.up && !r.gravel.end.box && !r.gravel.d.hits.length, 'onto the gravel: the rallycross\'s alone, and the rows stand', `${brief(r.gravel)} ${s(r.gravel.d.hits)}`);
+  check(!r.half.end.lap && !r.half.end.rx && !r.half.end.on && !r.half.end.up && r.half.d.hits.every((h) => h[2] < 3), 'off it half way, through its row of loose tyres: its clock stops, none comes in its place, the rows go', `${brief(r.half)} ${s(r.half.told)}`);
+  check(!r.back.seen.some((q) => q.lap || q.rx || q.box), 'the line backwards starts nothing', brief(r.back));
+  check(r.wide.end.lap && r.wide.pen > 0, 'wide of the road: seconds on the lap, which goes on', `+${r.wide.pen} s ${s(r.wide.told)}`);
+  check(!r.race.seen.some((q) => q.rx || q.box || q.on || q.up || q.two), 'in an online race nothing of the rallycross or the drift', brief(r.race));
 }
 if (does('ways')) {
   const S = { x: 0, z: 0 };

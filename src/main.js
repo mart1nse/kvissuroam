@@ -3459,7 +3459,7 @@ async function boot() {
     onEvent: (k, cps) => {
       // (Ahvenisto: turned off onto the rallycross's gravel; the clock those watching us see goes on, it is that lap's)
       if (ways?.leaving) { if (!rx.counting) mp.lapTell('x'); stats.lap('off', cps); return; }
-      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); }
+      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); }
       if (k === 'off' || k === 'cut' || k === 'jump' || k === 'reset' || k === 'missed') mp.lapTell('x');
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)
       if (k === 'cp1') { stats.lap('cp1', carId); return; }
@@ -3570,7 +3570,7 @@ async function boot() {
   });
   if (VANTAA) rx.driftBoard?.(mp?.drifts, mp?.name);
   if (HML) ways = createTracks({ race, rx, halo: hmlTrack?.halo, racing: () => !!(raceMode?.ghost || raceMode?.holding || raceMode?.pin),
-    onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } } });
+    onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } }, onLeft: () => mp.lapTell('x') });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({
     phone: isTouch || !!xlow, world, scene, camera, toast: (t, ms) => hud.toast(t, ms),

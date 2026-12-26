@@ -2822,6 +2822,9 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   them, as in Finland only where mist, smoke, dust or whirled leaves hang in it, and weaker by how much brighter that evening is. The last lines of `src/cities/estonia.js`.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's, but a page with `?fin=1` has that on phones too for now, which no launched Estonian page would.
+- A light worked out from the frame's depths asks first whether its pixel can have any (the same day): the lit landmarks are held to their boxes on the screen (`uFloodOn` in `src/floodlight.js`), the lamps' light to one smooth
+  read of its small picture (`lampAt` in `src/temporal.js`), the worn walls to the strip under an eave or a sill (`src/world/rooms.js`). By Tallinn's Viru gate the lit landmarks went from 21 to 8 ms of a frame on the software card, the same
+  picture; what is left of all 24 effects there is some 8 % of a frame, 12 in Pärnu's Rüütli. To weigh a part, hold the sharpness (`&dynres=0&hold=0&gfx=high`), a browser a page, and count pieces and passes: whole frames differ by a third from run to run.
 
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`

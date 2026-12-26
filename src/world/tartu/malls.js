@@ -1,0 +1,19 @@
+// The houses of Tartu that one drives into (halls.js), a line each: a new one is its recipe (tools/tartu/blender/<name>.py, over halls.py), the
+// plan that writes and the survey's houses it stands in for. What a place had there by hand before goes from that place's own file.
+import { hallHouse, createHall } from './halls.js';
+import TASKU from './taskuplan.json';
+
+const MALLS = [
+  { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
+];
+
+// as the page starts, before a map square is built
+export function mallsWalls() { for (const m of MALLS) hallHouse(m.plan, m.houses, m.also); }
+
+export function createMalls(scene, world, options) {
+  const halls = MALLS.map((m) => createHall(scene, world, m.plan, options));
+  return {
+    info: () => halls.map((h) => h.info()),
+    update(car) { for (let i = 0; i < halls.length; i++) halls[i].update(car); },
+  };
+}

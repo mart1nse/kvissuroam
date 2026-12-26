@@ -739,6 +739,16 @@ body.touch :is(#lap, #rxlap) .ldr { display: none; }
 #lap.run .lrun { display: block; }
 /* (sideways on a timed lap: the lap's clock stands over it, until the car turns off round the loop) */
 #lap.run.lapping > .lt { display: block; margin-bottom: .5em; }
+/* Ahvenisto's two laps over the one line, both clocks on until the turn that settles which it is (src/race/ahvtracks.js; Martin, 26 Dec 2026) */
+.lt2 { display: none; }
+:is(#lap, #rxlap).both > .lt2, #lap.run.lapping.both > .lt2 { display: block; }
+:is(#lap, #rxlap).both > :is(.lb, ol, #lapmsg) { display: none; }
+.lt2 .lbl { vertical-align: 30%; }
+body:not(.touch) #lap.both > .lt b { font-size: clamp(32px, 5vw, 58px); }
+.lt2 b { font-size: clamp(24px, 3.7vw, 44px); line-height: 1; font-style: italic; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 var(--violet), 0 0 10px rgba(47, 243, 255, .5); }
+body.touch .lt2 b { font-size: clamp(18px, 3.1vw, 27px); }
+#lap.run.lapping.both > .lt { margin-bottom: 0; }
+#lap.run.lapping.both > .lt2 { margin-bottom: .5em; }
 #lap.run .ld { position: static !important; transform: none !important; padding: 0 0 .5em !important; margin: 0; background: none !important; font-size: clamp(13px, 1.5vw, 19px); }
 #lap.run .ld.hidden { display: flex; }
 #lap.run .ld .l1 { position: relative; }

@@ -94,9 +94,12 @@ vec2 ${name}(vec2 p${args}, vec2 run, float k, bool fine) {
   if (gEdge > 0.0) gSt.xy = (vec2(${high}(p + vec2(0.006, 0.0)${call}), ${high}(p + vec2(0.0, 0.006)${call})) - h) * ${f(SETT_DEEP)} / 0.006 * k * h;
   return p;
 }`;
-export const settGLSL = (rows) => `${RUN_GLSL}
+// (what a street's stones need before their own lines: setts.js, whose streets are no two alike, brings its own `settHigh`)
+export const settMarch = (name, high) => laid(name, high, '', '');
+export const SETT_HEAD = `${RUN_GLSL}
 float gEdge = 0.0;      // (over 0 on a stone's round edge and in the joint)
-vec3 gSt = vec3(0.0, 0.0, 1.0);${HIGH[rows ? 'rows' : 'plain']}${laid('settLaid', 'settHigh', '', '')}`;
+vec3 gSt = vec3(0.0, 0.0, 1.0);`;
+export const settGLSL = (rows) => `${SETT_HEAD}${HIGH[rows ? 'rows' : 'plain']}${settMarch('settLaid', 'settHigh')}`;
 // a yard's blocks and slabs (`pavers` in terrain.js), u: a stone's length and width. Flat on top, with a narrow round edge and half a sett's depth
 export const PAVER_LAID = /* glsl */ `
 vec2 gRun = vec2(0.0);

@@ -175,7 +175,7 @@ def pikajuna():
     for i in range(n):
         u0, u1 = l * i / n, l * (i + 1) / n; w0, w1 = (-4.6, 2.9) if 2 < i < 5 else (-2.6, 2.6); m = 7; A = [(w0 + (w1 - w0) * (1 - math.cos(math.pi * j / m)) / 2, E + 1.25 * math.sin(math.pi * j / m)) for j in range(m + 1)]
         for (v0, y0), (v1, y1) in zip(A, A[1:]): t.face('metal', [(u0 + 0.05, v0, y0), (u1 - 0.05, v0, y0), (u1 - 0.05, v1, y1), (u0 + 0.05, v1, y1)], GRN[i % 2], (0, (v0 + v1) / 2 - (w0 + w1) / 2, 1.2)); t.face('lamp', [(u0, v0, y0 - 0.06), (u1, v0, y0 - 0.06), (u1, v1, y1 - 0.06), (u0, v1, y1 - 0.06)], 0x8a9a7c, (0, (w0 + w1) / 2 - (v0 + v1) / 2, -1.2), True)
-        for u in (u0, u1): [f.bar('paint', (u, v0, y0), (u, v1, y1), 0.14, 0.12, 0xe8e4d8, 'az') for (v0, y0), (v1, y1) in zip(A, A[1:])]
+        for u in (u0, u1) if i in (2, 4, n - 1) else (u0,): [f.bar('paint', (u, v0, y0), (u, v1, y1), 0.14, 0.12, 0xe8e4d8, 'az') for (v0, y0), (v1, y1) in zip(A, A[1:])]
         for v in (w0, w1): t.bar('paint', (u0, v, E), (u1, v, E), 0.14, 0.26, 0x4a6a8a, 'az'); t.tube('paint', [(u0 + 0.1, v, gy(t, u0 + 0.1, v) - 0.3), (u0 + 0.1, v, E)], 0.09, 0x4a6a8a, 6)
         swag(f, (u0, w1, E - 0.15), (u1, w1, E - 0.15), 0.25, 0.4, WARM, wire=False)
     for v in (-2.6, 2.6): t.tube('paint', [(l, v, gy(t, l, v) - 0.3), (l, v, E)], 0.09, 0x4a6a8a, 6)

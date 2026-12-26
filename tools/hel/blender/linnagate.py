@@ -231,7 +231,7 @@ row((-242.3, 7740.8), (-225.2, 7757.7), [(4.7, 41.3, 41.3, '', 0x3c5648, WHITE, 
 # ---------------------------------------------------------------- the two wings behind the fronts
 near = lambda a, b, p, q: min(math.dist(a, p), math.dist(a, q)) < 0.8 and min(math.dist(b, p), math.dist(b, q)) < 0.8
 P = outline(Z, 'eastwing'); W = walls(Z, P, 41.1, 0x8d99a8, 'panels', None, SLATE, trim=0x5a6a7c, skip=range(99))
-hidden = [(E0, E1), ((-235.5, 7733.8), (-242.3, 7740.8)), ((-217.4, 7725.2), (-225.2, 7718.2)), ((-242.3, 7740.8), (-225.2, 7757.7))]
+hidden = [(E0, E1), ((-235.5, 7733.8), (-242.3, 7740.8)), ((-217.4, 7725.2), (-225.2, 7718.2)), ((-242.3, 7740.8), (-225.2, 7757.7)), ((-258.5, 7803.7), (-270.6, 7803.9))]                 # (the last: the terraces stand before it with a front of their own)
 for i, (a, b) in enumerate(W):
     a, b = (a[0] + O[0], a[1] + O[1]), (b[0] + O[0], b[1] + O[1]); l = math.dist(a, b); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
     if l < 0.3 or any(abs((q[0] - p[0]) * (m[1] - p[1]) - (q[1] - p[1]) * (m[0] - p[0])) / math.dist(p, q) < 0.9 and min(math.dist(m, p), math.dist(m, q)) < math.dist(p, q) for p, q in hidden): continue
@@ -311,7 +311,7 @@ def terraces():
     slab(t, Q, top - 0.55, top, SLATE, BROWN, 0x86705a, 'paint'); slab(t, Q, mid - 0.5, mid, 0x8a7a68, BROWN, 0x7a6650, 'paint', 'floor')
     IN = [(-260.5, 7768.3), (-252.6, 7776.1), (-252.1, 7800.7), (-255.5, 7800.8), (-258.5, 7803.7), (-270.6, 7803.9)]
     for i, (a, b) in enumerate(zip(IN, IN[1:])):
-        l = math.dist(a, b); W = front(Z, b, a, 42.8, NAVY, 'paint'); n = max(1, round(l / 3.4)); g = W.yg(l / 2)
+        l = math.dist(a, b); W = front(Z, b, a, 43.5 if i == 4 else 42.8, NAVY, 'paint'); n = max(1, round(l / 3.4)); g = W.yg(l / 2)
         for j in range(n):
             s = l * (j + 0.5) / n; W.shop(s, l / n - 0.35, g, 38.6, 3, 0x2a4a7c, 0.12, 0.25, None, 0.78, False); W.shop(s, l / n - 0.35, mid, 42.4, 3, 0x2a4a7c, 0.12, 0.25, None, 0.78, False)
         done(W)
@@ -339,7 +339,9 @@ def terraces():
 terraces()
 M_ = PLAN['main']
 for i in range(39, 46):
-    b, a = M_[i], M_[i + 1]; l = math.dist(a, b); W = front(Z, a, b, 43.5, 0xc9cbc6, 'panels'); g = W.yg(l / 2)
+    b, a = M_[i], M_[i + 1]; l = math.dist(a, b)
+    if -270.8 < min(a[0], b[0]) and max(a[0], b[0]) < -258 and abs((a[1] + b[1]) / 2 - 7803.8) < 0.5: print('left to the terraces', i, a, b); continue      # (the terraces' own front stands there)
+    W = front(Z, a, b, 43.5, 0xc9cbc6, 'panels'); g = W.yg(l / 2)
     if l > 6:
         for j in range(int(l // 6)): s = l * (j + 0.5) / int(l // 6); W.door(s, 2.2, W.yg(s), W.yg(s) + 2.4, col=0x5a6a78, kind='plank', leaves=2) if j % 2 else win(W, s, 2.6, W.yg(s) + 1.4, W.yg(s) + 2.8, 0x5a6470, (3, 1))
     done(W); W.copings(0x6a6d74, 0.14, 0.12, -0.3, 'paint')

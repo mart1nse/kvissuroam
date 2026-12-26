@@ -266,7 +266,7 @@ def autorata():
     for s in (-1, 1):
         for j in range(4):
             x0, x1 = s * hw * (1 - j / 4), s * hw * (1 - (j + 1) / 4); y0, y1 = ev + (rd - ev) * j / 4, ev + (rd - ev) * (j + 1) / 4
-            for v0, v1 in zip(V, V[1:]): k.face('glass', [(x0, v0, y0 + 0.1), (x0, v1, y0 + 0.1), (x1, v1, y1 + 0.1), (x1, v0, y1 + 0.1)], 0x90a8b8, (s * (rd - ev), 0, hw))
+            for v0, v1 in zip(V, V[1:]): k.face('glass', [(x0, v0, y0 + 0.16), (x0, v1, y0 + 0.16), (x1, v1, y1 + 0.16), (x1, v0, y1 + 0.16)], 0x90a8b8, (s * (rd - ev), 0, hw))
             ks.bar('paint', (x0, V[0], y0 + 0.08), (x0, V[-1], y0 + 0.08), 0.05, 0.08, ST, 'az')
     k.bar('paint', (0, 0.2, rd + 0.1), (0, V[-1] - 0.2, rd + 0.1), 0.14, 0.14, ST, '')
     for i in range(1, 4): swag(k, (-hw, V[i], ev - 0.1), (hw, V[i], ev - 0.1), 0.4, 0.55, WARM)

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
+import { ROOM, ROOMS, ROOM_GLSL, WEAR_GLSL } from '../rooms.js';
 import { cardOnly } from '../cardonly.js';
 import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 
@@ -162,7 +163,7 @@ export const HOUSE_GLSL = `
   float hBox(float x, float a, float b, float e) { return clamp((x - a) / e + 0.5, 0.0, 1.0) * clamp((b - x) / e + 0.5, 0.0, 1.0); }
   // a dark line every p metres, w of p wide, gone before it is under a pixel
   float hLine(float x, float p, float w, float e) { float d = e / p, f = abs(fract(x / p) - 0.5); return (1.0 - smoothstep(w, w + d + 0.02, 0.5 - f)) * (1.0 - smoothstep(0.2, 0.55, d)); }
-  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);${RIGA ? ' uniform float uLit;' : ''}
+  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);${RIGA ? ' uniform float uLit;' : ''}${ROOMS ? ROOM_GLSL + WEAR_GLSL : ''}
 
   // an opening hx by hy (halves) round the middle: p from its middle, d the way of the eye per metre inwards
   // style: 0 one pane, 1 two lights, 2 two lights under a transom, 3 a vent at one side, 4 lights of 0.9 m, 5 six small panes
@@ -176,7 +177,8 @@ export const HOUSE_GLSL = `
     if (max(o.x, o.y) > 0.0) {
       // the jambs, the head (dark) and the sill's flashing (light)
       c = wall * (o.y > o.x ? (q.y > 0.0 ? 0.42 : 0.95) : 0.66);
-      if (o.y > o.x && q.y < 0.0) c = mix(c, vec3(0.5, 0.51, 0.52), 0.6);
+      if (o.y > o.x && q.y < 0.0) c = mix(c, vec3(0.5, 0.51, 0.52), 0.6);${ROOMS ? `
+      kGlow = hole * (c + 0.02) * vec3(1.0, 0.58, 0.26) * (r2 > 8.0 ? 0.5 : 0.34) * kLit;      // (the room's light on them)` : ''}
     } else {
       float fr = 1.0 - hBox(q.x, -hf.x + 0.055, hf.x - 0.055, e) * hBox(q.y, -hf.y + 0.06, hf.y - 0.055, e);
       float bar = 0.0, b2 = 0.045;
@@ -186,7 +188,7 @@ export const HOUSE_GLSL = `
       else if (style == 4) { float n = max(1.0, floor(hf.x * 2.0 / 0.95 + 0.5)), s = (q.x + hf.x) / (hf.x * 2.0) * n, f = abs(fract(s) - 0.5) * hf.x * 2.0 / n; bar = clamp((f - (hf.x / n - b2)) / e + 0.5, 0.0, 1.0); }
       else if (style == 5) bar = max(hBox(q.x, -b2, b2, e), hBox(abs(q.y), hf.y * 0.33 - 0.018, hf.y * 0.33 + 0.018, e));
       fr = max(fr, bar);
-      // the room behind the glass: curtains to the sides, a blind, or dark; now and then a lamp
+      ${ROOMS ? `vec3 room, glow = roomBehind(q, hf, d, px, room);` : `// the room behind the glass: curtains to the sides, a blind, or dark; now and then a lamp
       vec2 rm = q + d * 0.3;
       float cur = r2 < 0.55 ? smoothstep(hf.x * (0.5 + 0.3 * r1), hf.x * (0.55 + 0.32 * r1) + 0.02, abs(rm.x)) : r2 < 0.75 ? step(hf.y * (0.9 - 1.5 * r1), rm.y) : 0.0;
       cur *= step(abs(rm.x), hf.x) * step(abs(rm.y), hf.y);
@@ -208,7 +210,7 @@ export const HOUSE_GLSL = `
         vec3 rc = yt < 4.0 ? (d.y > 0.0 ? vec3(0.5, 0.47, 0.42) + 1.2 * step(0.8, fract(t * 0.8)) : vec3(0.17, 0.15, 0.13))
           : mix(vec3(0.34, 0.31, 0.27), 0.1 + 0.4 * hR(floor(b * vec2(3.1, 3.4)) + r1) * mix(vec3(1.0, 0.82, 0.6), vec3(0.62, 0.72, 0.86), hR(floor(b * vec2(1.1, 3.4)) + 7.0)), step(b.y, 0.35) * step(0.16, fract(b.y * 3.4)));
         room = vec3(0.02); glow = rc * dim * vec3(1.0, 0.86, 0.66) * 0.42${RIGA ? ' * mix(vec3(1.0), vec3(5.4, 3.7, 1.9), uLit)' : ''};
-      }
+      }`}
       room *= 0.55 + 0.45 * smoothstep(hf.y, -hf.y, q.y);
       c = mix(room + vec3(0.05, 0.058, 0.066), frame, fr);
       kGlass = hole * (1.0 - fr);
@@ -232,6 +234,9 @@ const BODY = `
     float seed = vSeed, s7 = fract(seed * 7.31), s3 = fract(seed * 3.77);
     vec3 wn = normalize(vLN), base = vCol.rgb * vCol.rgb * (0.68 + 0.32 * vCol.rgb), c = base;     // (sRGB to light, near enough)
     vec3 dv = vLP - vCam;
+    // (the one opening a point can lie in is only picked under here and drawn once at the end: hWindow is a long function, and
+    // each call of it is another copy of it in the program the card gets)
+    bool win = false; vec2 wp = vec2(0.0), wf = vec2(1.0), wr = vec2(0.0), way = vec2(0.0); float wd = 0.1, px = 0.01, cover = 0.0, shaded = 0.0, railed = 0.0; int ws = 0; vec3 wc = vec3(0.0), rail = vec3(0.0);
     if (part == 1) {
       // ---- roofs
       float g = hNo(vLP.xz * 0.55 + seed * 90.0) * 0.6 + hNo(vLP.xz * 2.3) * 0.4;
@@ -251,7 +256,8 @@ const BODY = `
           float l = hLine(a, 0.6, 0.035, ea);
           c *= 1.0 - 0.3 * l; c *= 1.0 + 0.16 * hLine(a + 0.035, 0.6, 0.03, ea);
           c *= 0.93 + 0.1 * hR(vec2(floor(a / 0.6), floor(s / 3.1)));
-          kRough = -0.42;
+          kRough = -0.42;${ROOMS ? `
+          if ((rec == 6 || rec == 12 || rec == 13) && s7 < 0.5) { c = wCopper(c, a, s, g, seed, ea) * (1.0 - 0.3 * l); kRough = -0.25; }` : ''}
         } else {
           c *= 1.0 - 0.14 * hLine(s, 1.0, 0.02, es);
           c *= 0.95 + 0.1 * hR(floor(vec2(a, s) * 11.0)) * (1.0 - smoothstep(0.03, 0.1, ea));
@@ -266,7 +272,8 @@ const BODY = `
       // ---- walls: u along, h over the ground floor, top the eaves
       float u = vW.x * 0.01, h = vW.y * 0.01, L = vW.z * 0.01, top = vW.w * 0.01;
       int Lc = int(vW.z + 0.5), nx = int(vN.x + 0.5), nc = nx & 127, tw = nx >> 7, nf = max(1, int(vN.y + 0.5)), every = int(vN.z + 0.5), off = int(vN.w + 0.5);
-      float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002), px = max(eu, eh);
+      float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002);
+      px = max(eu, eh);
       float mo = hNo(vec2(u, h) * 0.6 + seed * 50.0) * 0.55 + hNo(vec2(u, h) * 2.7 + seed * 9.0) * 0.3 + hNo(vec2(u, h) * 11.0) * 0.15;
       // (since 1990: slim, dark frames set in the wall and no casings)
       bool slim = rec == 17 || rec == 18 || rec >= 20, small = rec <= 5 || rec >= 15;
@@ -336,11 +343,11 @@ const BODY = `
       if (tw > 0 && (tw & 32) == 0 && part != 4) c *= 1.0 - 0.45 * hBox(h, sh - 0.15, sh - 0.12, eh);
       if (rec != 11 && rec != 0) c = mix(c, stone * (0.8 + 0.35 * mo), pl);
 
-      // ---- openings
+${ROOMS ? `      if (part != 4) c = wWall(c, base, u, L, h, top - h, h + hPl[rec], seed, px, rec == 11 ? 3 : wood ? 2 : brick || rec == 8 ? 1 : 0, (rec == 6 || rec == 12 || rec == 13) && s7 < 0.5);
+` : ''}      // ---- openings
       vec3 T = vec3(wn.z, 0.0, -wn.x);
       float dn = max(-dot(dv, wn), 0.02 * length(dv));
-      vec2 way = vec2(dot(dv, T), dv.y) / dn;
-      float cover = 0.0;
+      way = vec2(dot(dv, T), dv.y) / dn;
       vec3 frame = slim ? vec3(0.055, 0.06, 0.065) : rec >= 15 ? vec3(0.84, 0.835, 0.81) : rec == 3 ? (s3 > 0.5 ? vec3(0.16, 0.1, 0.07) : vec3(0.72)) : rec == 8 ? (s3 > 0.4 ? vec3(0.66) : vec3(0.2, 0.13, 0.09)) : rec == 10 || rec == 12 || rec == 11 || rec == 14 ? (s3 > 0.5 ? vec3(0.09, 0.095, 0.1) : vec3(0.68)) : vec3(0.76, 0.75, 0.71);
       int st = rec == 1 || rec == 6 ? 2 : rec == 2 || rec == 7 ? 1 : rec == 12 || rec == 11 || rec == 13 ? 4 : rec == 14 || slim ? 0 : rec >= 15 ? (s7 < 0.4 ? 5 : s7 < 0.75 ? 1 : 3) : 3;
       if (part == 4) {
@@ -350,7 +357,7 @@ const BODY = `
           vec2 hf = vec2(rec == 1 || rec == 0 ? 0.42 : 0.55, 0.55), p = vec2(x, h - top - 1.05);
           float cs = hBox(p.x, -hf.x - 0.1, hf.x + 0.1, eu) * hBox(p.y, -hf.y - 0.1, hf.y + 0.1, eh);
           if (cased) c = mix(c, trim, cs);
-          c = hWindow(c, p, hf, way, hDeep[rec], slim ? 0 : 1, frame, s7, s3, px, cover);
+          win = true; wp = p; wf = hf; wd = hDeep[rec]; ws = slim ? 0 : 1; wc = frame; wr = vec2(s7, s3);
         }
       } else if (nc > 0 && h > -0.1 && u > ${EDGE.toFixed(1)} && u < L - ${EDGE.toFixed(1)} && h < top) {
         int k8 = hHash(ci, sd) % 8;
@@ -372,7 +379,7 @@ const BODY = `
           float y1 = min(sh - 0.75, 2.75);
           vec3 fas = hR(vec2(floor(float(ci) / 3.0), seed * 9.0)) > 0.5 ? c * 0.55 : vec3(0.1, 0.12, 0.16) + 0.2 * vec3(s3, s7, 0.6);
           c = mix(c, fas, hBox(y, y1 + 0.12, y1 + 0.62, eh));
-          c = hWindow(c, vec2(x, y - (y1 + 0.3) * 0.5), vec2(cw * 0.5 - 0.16, (y1 - 0.3) * 0.5), way, 0.14, 4, vec3(0.1), r1, 9.0, px, cover);
+          win = true; wp = vec2(x, y - (y1 + 0.3) * 0.5); wf = vec2(cw * 0.5 - 0.16, (y1 - 0.3) * 0.5); wd = 0.14; ws = 4; wc = vec3(0.1); wr = vec2(r1, 9.0);
         } else if (door) {
           float dw = block ? 0.85 : rec == 11 ? min(1.7, cw * 0.5 - 0.3) : rec == 0 ? min(0.5 + step(0.6, s7) * 0.75, cw * 0.5) : 0.5, dh = block ? 2.35 : rec == 11 ? min(3.6, top - 0.5) : min(2.1, top - 0.15);
           if (fj == 0) {
@@ -390,8 +397,8 @@ const BODY = `
           } else if (block) {
             // the stairs' windows, half a storey off the rooms'
             float y2 = h - (float(nf) * 0.0 + floor(h / sh - 0.5) + 0.5) * sh;
-            if (h > sh * 0.98 && h < top - sh * 0.3) c = hWindow(c, vec2(x, y2 - sh * 0.5), vec2(min(0.65, cw * 0.4), sh * 0.27), way, hDeep[rec], 1, frame, 0.1, 0.9, px, cover);
-          } else c = hWindow(c, vec2(x, y - yc), vec2(w * 0.5, hy), way, hDeep[rec], st, frame, r1, r2, px, cover);
+            if (h > sh * 0.98 && h < top - sh * 0.3) { win = true; wp = vec2(x, y2 - sh * 0.5); wf = vec2(min(0.65, cw * 0.4), sh * 0.27); wd = hDeep[rec]; ws = 1; wc = frame; wr = vec2(0.1, 0.9);${ROOMS ? ' kKind = 2; kWin = ci + int(floor(h / sh - 0.5)) * 64 + 777;' : ''} }
+          } else { win = true; wp = vec2(x, y - yc); wf = vec2(w * 0.5, hy); wd = hDeep[rec]; ws = st; wc = frame; wr = vec2(r1, r2); }
         } else if (!blank && w > 0.3 && !(rec == 11 && sh < 4.0) && !(rec == 0 && fj > 0)) {
           vec2 p = vec2(x, y - yc), hf = vec2(w * 0.5, hy);
           bool balc = part == 6 && block && fj > 0 && ((ci + (sd & 1)) % 2 == 0 || rec == 10);
@@ -410,18 +417,24 @@ const BODY = `
           }
           // brick houses of the seventies: dark boards between the windows of a storey
           if (rec == 3 && s7 > 0.45 && w > 1.0) c = mix(c, vec3(0.1, 0.06, 0.04) * (0.8 + 0.4 * hR(vec2(floor(u / 0.12), 3.0))), hBox(p.y, -hf.y, hf.y, eh) * hBox(abs(p.x), hf.x, hf.x + 0.5, eu));
-          c = hWindow(c, p, hf, way, hDeep[rec], balc ? 4 : st, frame, r1, r2, px, cover);
+          win = true; wp = p; wf = hf; wd = hDeep[rec]; ws = balc ? 4 : st; wc = frame; wr = vec2(r1, r2);
           if (balc) {
             // a balcony seen from afar: its shade, its floor's edge and its parapet
             float bw = cw * 0.5 - 0.12, inx = hBox(x, -bw, bw, eu);
-            c *= 1.0 - 0.35 * inx * step(1.0, y);
-            vec3 rail = rec == 8 ? mix(vec3(0.62, 0.61, 0.58), vec3(0.36, 0.17, 0.1), step(0.75, s7)) : rec == 10 ? vec3(0.3, 0.34, 0.37) : mix(base, vec3(0.55), 0.4);
+            shaded = 0.35 * inx * step(1.0, y);
+            rail = rec == 8 ? mix(vec3(0.62, 0.61, 0.58), vec3(0.36, 0.17, 0.1), step(0.75, s7)) : rec == 10 ? vec3(0.3, 0.34, 0.37) : mix(base, vec3(0.55), 0.4);
             float pr = inx * hBox(y, -0.02, 1.05, eh) * (uParts > 0.0 ? smoothstep(uParts * 0.86, uParts, length(dv)) : 1.0);
-            c = mix(c, rail * (0.86 + 0.2 * mo) * (1.0 - 0.18 * hLine(u, 0.12, 0.1, eu) * step(9.0, float(rec))), pr);
-            kGlass *= 1.0 - pr; kGlow *= 1.0 - pr;
+            rail *= (0.86 + 0.2 * mo) * (1.0 - 0.18 * hLine(u, 0.12, 0.1, eu) * step(9.0, float(rec))); railed = pr;
           }
         }
-      }
+      }${ROOMS ? `
+      // (which window it is, whose and what kind of room is behind it: src/world/rooms.js)
+      kHouse = sd * 977 + rec; if (kKind == 0) { kWin = ci + fj * 64; kKind = wr.y > 8.0 ? 3 : rec >= 11 && rec <= 13 ? 1 : 0; }
+      kWin += Lc * 1024; if (win) { kLit = roomLit(kWin, kHouse, kKind); if (kKind != 3) c = wSill(c, wp, wf, float(kWin & 1023) + seed * 61.0, px); }` : ''}
+    }
+    if (win) {
+      c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover);
+      c = mix(c * (1.0 - shaded), rail, railed); kGlass *= 1.0 - railed; kGlow *= 1.0 - railed;
     }
     diffuseColor.rgb = c;
   }`;
@@ -431,6 +444,7 @@ export function createHouses(world, hg) {
   mat.onBeforeCompile = (sh) => {
     fadeInto(sh);
     sh.uniforms.uParts = PARTS;
+    if (ROOMS) Object.assign(sh.uniforms, ROOM);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aCol; attribute vec4 aW; attribute vec4 aN;

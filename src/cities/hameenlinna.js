@@ -16,3 +16,4 @@ export { createTracks, nearGravel } from '../race/ahvtracks.js';
 export { createRxLap } from '../race/rxlap.js';
 export { stadiumLock } from '../race/ahvlock.js';
 export const SKY_FIRST = 'AURORA';      // (the sky its pages open with, src/sky/styles.js; Martin, 24 Dec 2026: "for ahjvenisto lets go for aurora default on now")
+export { createAlive } from '../world/alive.js';      // (the light in its houses, on its pavements and in its signs)

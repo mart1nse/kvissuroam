@@ -10,6 +10,9 @@ import { flying } from '../flying.js';
 import { buildRack, buildLifter } from './squatter.js';
 import { buildLiftBoard } from './liftboard.js';
 import { liftClock, liftsAt } from './regulars.js';
+import { jobs } from '../jobs.js';
+import { lifterFine } from './lifterfine.js';
+import { heroFile, heroGear, gearPair, alive } from './heroes.js';
 
 // road centre line 1955.2,1472.2 -> 2026.2,1533.2 (7.6 m wide), heading south-east
 const DIR = [0.758, 0.652], RIGHT = [-0.652, 0.758], ROAD = [1955.2, 1472.2];
@@ -77,13 +80,27 @@ export function createJanese(scene, world, opts = {}) {
   };
   carG.visible = false;
   scene.add(carG);
-  const rack = buildRack(), man = buildLifter();
   const gym = new THREE.Group();
-  gym.add(rack, man.group);
   gym.visible = false;
   gym.rotation.y = -RACK_YAW;
   scene.add(gym);
-  for (const g of [carG, gym]) g.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
+  // (he and his rack come through the work queue when the car is on its way there: as Blender made them (heroes.js), else the plain shapes of squatter.js)
+  let man = null, gymAsked = false;
+  function* buildGym() {
+    const file = yield* heroFile('lifter', opts.shadows), kit = file && (yield* heroGear()), near = opts.shadows ? 30 : 14;
+    if (kit) {
+      const bar = gearPair(kit, [['bar', null]], [['barfar', null]], near, opts.shadows);
+      yield;
+      const rack = gearPair(kit, [['rack', null], ['tree', null], ['floor', null]], [['rackfar', null]], near, opts.shadows);
+      yield;
+      const fine = lifterFine(file, bar, !!opts.shadows);
+      gym.add(rack, alive(fine.group)); man = fine;
+      return;
+    }
+    const rack = buildRack(), plain = buildLifter();
+    for (const g of [rack, plain.group]) g.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
+    gym.add(rack, plain.group); man = plain;
+  }
   // the neon plank on the rack's top bar counting his lifts (liftboard.js), facing the road like him; no shadow
   const board = buildLiftBoard();
   board.mesh.position.set(0, 2.3 + 0.09 + 0.25, -0.62);
@@ -190,12 +207,13 @@ export function createJanese(scene, world, opts = {}) {
     // draw calls for a few pixels, at the two corners where a player felt the stage judder every lap)
     // (not for a car that flies over it)
     if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2 && !flying(car)) { asked = true; buildCarInWorker('f31').then((m) => model(m || buildCarModel('f31'))).catch((err) => console.warn(err)); }
+    if (!gymAsked && dx * dx + dz * dz < (VIEW + 100) ** 2 && !flying(car)) { gymAsked = true; jobs.add(buildGym, 'jänese lifter'); }
     const seen = (bmw.x - car.x) ** 2 + (bmw.z - car.z) ** 2 < VIEW * VIEW || dx * dx + dz * dz < VIEW * VIEW;
     if (carG.visible !== seen) { carG.visible = seen; gym.visible = seen; }
     if (!far) {
       // on the shared clock: every player sees the same squat, and the plank goes up by one as he comes up
       const now = Date.now();
-      man.update(dt, liftClock(now));
+      if (man) { man.man?.far(Math.sqrt(dx * dx + dz * dz)); man.update(dt, liftClock(now)); }
       if (seen) board.set(liftsAt(now));
     }
     if (far && !bmw.moving) return;
@@ -220,5 +238,5 @@ export function createJanese(scene, world, opts = {}) {
       try { sessionStorage.setItem(KEY, JSON.stringify({ x: +bmw.x.toFixed(2), z: +bmw.z.toFixed(2), yaw: +bmw.yaw.toFixed(4) })); } catch { /* private mode */ }
     }
   }
-  return { update, bmw, man, board, home: HOME, rack: RACK };
+  return { update, bmw, get man() { return man; }, board, home: HOME, rack: RACK };
 }

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { buildBoy, BOYS, clearOfCar } from './kids.js';
 import { jobs } from '../jobs.js';
+import { heroBoy } from './heroes.js';
 
 // the pavement south of the road by the middle block (Kakskärkna), from the Land Board's orthophoto and
 // OpenStreetMap's footway; ROAD: the way the road runs there (towards Kärevere, west-north-west)
@@ -29,7 +30,7 @@ export function createKarkna(scene, world, opts = {}) {
 
   function* build() {
     for (let i = 0; i < H.length; i++) {
-      const fig = buildBoy(BOYS[i], { shadows: !!opts.shadows, seed: 3 + i * 2.3 });
+      const o = { shadows: !!opts.shadows, seed: 3 + i * 2.3 }, fig = (yield* heroBoy(i, BOYS[i].stand, o)) || buildBoy(BOYS[i], o);
       fig.group.visible = false;
       scene.add(fig.group);
       boys.push({ fig, ...H[i], ox: 0, oz: 0 });
@@ -75,6 +76,7 @@ export function createKarkna(scene, world, opts = {}) {
         want = w > 0.7 ? Math.atan2(o.x - b.x, -(o.z - b.z)) - b.yaw : w < -0.9 ? 0.7 : 0;
       }
       b.fig.look(-want);
+      b.fig.man?.far(e);
       b.fig.update(dt, 0);
     }
   }

@@ -11,6 +11,8 @@ import { buildBoy, BOYS, STRIDE, clearOfCar } from './kids.js';
 import { jobs } from '../jobs.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { RUN_SPEED } from './regulars.js';
+import { heroFile, heroBoy, alive } from './heroes.js';
+import { runnerFine } from './herofine.js';
 
 const POLE = 1;
 
@@ -95,9 +97,6 @@ export function aksiProps() {
 
 export function createAksi(scene, world, opts = {}) {
   const loop = sampleLoop(loopPoints());
-  const man = buildJogger();
-  man.group.visible = false;
-  scene.add(man.group);
   const decor = new THREE.Group();
   decor.visible = false;
   scene.add(decor);
@@ -201,16 +200,24 @@ export function createAksi(scene, world, opts = {}) {
     r.fig.group.rotation.y = -r.yaw;
     r.fig.group.visible = true;
   }
-  const him = { fig: man, side: dodger(), yaw: null };
+  let him = null;
+  // (how near he is says how finely he is drawn)
+  function asNear(r, car) { if (r.fig.man) { const p = r.fig.group.position, x = p.x - car.x, z = p.z - car.z; r.fig.man.far(Math.sqrt(x * x + z * z)); } }
   const boys = [];
-  let boysQueued = false;
-  // (the boys go through the work queue, a boy a step: see ../jobs.js; the flag is set before it is queued)
-  function* buildBoys() {
+  let runnersQueued = false;
+  // (the three go through the work queue, one a step: see ../jobs.js; the flag is set before it is queued. As Blender made them, heroes.js, else the plain ones)
+  function* buildRunners() {
+    const file = yield* heroFile('jogger', opts.shadows), fig = file ? runnerFine(file, !!opts.shadows) : buildJogger();
+    if (file) alive(fig.group);
+    fig.group.visible = false;
+    scene.add(fig.group);
+    him = { fig, side: dodger(), yaw: null };
+    yield;
     for (let i = 0; i < PACK.length; i++) {
-      const fig = buildBoy(BOYS[i], { shadows: !!opts.shadows, seed: i * 1.7 });
-      fig.group.visible = false;
-      scene.add(fig.group);
-      boys.push({ fig, side: dodger(), yaw: null, ...PACK[i] });
+      const o = { shadows: !!opts.shadows, seed: i * 1.7 }, boy = (yield* heroBoy(i, BOYS[i].stand, o)) || buildBoy(BOYS[i], o);
+      boy.group.visible = false;
+      scene.add(boy.group);
+      boys.push({ fig: boy, side: dodger(), yaw: null, ...PACK[i] });
       yield;
     }
   }
@@ -219,22 +226,25 @@ export function createAksi(scene, world, opts = {}) {
     if (!car) return;
     const dx = car.x - CENTRE[0], dz = car.z - CENTRE[1], near = dx * dx + dz * dz < 420 * 420;
     if (!near || !world.ready(CENTRE[0], CENTRE[1]) || !world.ready(ROAD[9][0], ROAD[9][1])) {
-      man.group.visible = false;
+      if (him) him.fig.group.visible = false;
       for (const b of boys) b.fig.group.visible = false;
       return;
     }
     if (!built) { built = true; jobs.add(build, 'aksi'); }
-    if (!boysQueued) { boysQueued = true; jobs.add(buildBoys, 'aksi boys'); }
+    if (!runnersQueued) { runnersQueued = true; jobs.add(buildRunners, 'aksi runners'); }
+    if (!him) return;
     const dist = window.__joggerS ?? (Date.now() / 1000) * SPEED;       // __joggerS: test hook
     place(him, car, dist, 0, dt);
-    man.update(dt, SPEED, dist % 1720);
+    asNear(him, car);
+    him.fig.update(dt, SPEED, dist % 1720);
     const t = window.__joggerS !== undefined ? 0 : Date.now() / 1000;
     for (let i = 0; i < boys.length; i++) {
       const b = boys[i], s = dist - b.lag - b.drift * Math.sin(t * b.f * 2 * Math.PI + i * 2.1);
       place(b, car, s, b.lat, dt);
+      asNear(b, car);
       b.fig.update(dt, SPEED, ((s % (STRIDE * 1000)) + STRIDE * 1000) % (STRIDE * 1000));
     }
   }
 
-  return { update, man, boys, loop, at, decor };
+  return { update, get man() { return him?.fig; }, boys, loop, at, decor };
 }

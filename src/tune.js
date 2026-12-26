@@ -150,6 +150,7 @@ export const GROUPS = [
     ['HOUSES', [
       ['glass', 'WINDOW MIRRORS', 0, 4, 0.05, 'houses reflection'],
       ['glasso', 'OTHER GLASSY PARTS', 0, 4, 0.05, 'houses mirrors reflection'],
+      ['along', 'WALLS NOT FLAT', 0, 3, 0.05, 'houses shade tone facade'],
       ['wear', 'WORN WALLS', 0, 2, 0.05, 'houses dirt old'],
       ['edges', 'WORN EDGES', 0, 3, 0.05, 'kerbs houses'],
     ]],

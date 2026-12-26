@@ -2832,6 +2832,13 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   read of its small picture (`lampAt` in `src/temporal.js`), the worn walls to the strip under an eave or a sill (`src/world/rooms.js`). By Tallinn's Viru gate the lit landmarks went from 21 to 8 ms of a frame on the software card, the same
   picture; what is left of all 24 effects there is some 8 % of a frame, 12 in Pärnu's Rüütli. To weigh a part, hold the sharpness (`&dynres=0&hold=0&gfx=high`), a browser a page, and count pieces and passes: whole frames differ by a third from run to run.
 
+## Walls that are not one flat tone from end to end, Finland, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
+Martin: "also invlude the shading of buildings that seem quite flat from one end ot the other". `src/world/alongwall.js` (`?alongwall=0`; the look's `along` WALLS NOT FLAT). For whoever makes a wall next:
+- A flat wall has one normal, so sun and sky light all of it alike. Now light lies in soft pools some 20 m wide by the place on the map, so it goes round a corner and on to the next house without a seam; a recipe's long
+  wall is lighter at its end nearer the sun; paint is bleached here and there; and seen flat along it a wall takes a little of the haze's colour. A new wall needs nothing for it: the recipes call `wAlong`, every plain Lambert
+  material has it by the kind's one hook. Only a material with a hook of its own that does not call the kind's is left out.
+- It is two reads of a small noise, no picture or program: 3 to 4 % of what the houses cost. It is laid on after the lines that know a window by its colour (`src/glass.js`): a grey wall in a pool of shade is as blue as a pane.
+
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`
 (`&stone3d=0` flat; `&stone3d=1` tries it in a live Estonian city; the look's `stone` STONE DEPTH). Setts, slabs, blocks, a yard's paving and the trams' track. For whoever lays stones next:

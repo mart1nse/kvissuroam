@@ -1,0 +1,12 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 164960,
+ "hash": "44ebd20a9c2a",
+ "triangles": {
+  "maja": 4786,
+  "tiib": 1170,
+  "aed": 224,
+  "kast": 86
+ }
+}

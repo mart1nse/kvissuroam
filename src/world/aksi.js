@@ -13,6 +13,7 @@ import { Parts, BOX } from '../race/landmarks.js';
 import { RUN_SPEED } from './regulars.js';
 import { heroFile, heroBoy, alive } from './heroes.js';
 import { runnerFine } from './herofine.js';
+import { TOOME_PREVIEW } from '../city.js';
 
 const POLE = 1;
 
@@ -104,6 +105,7 @@ export function createAksi(scene, world, opts = {}) {
 
   function* build() {
     built = true;
+    if (TOOME_PREVIEW) { decor.visible = true; return; }                     // (Blender's, with the houses: aksigardens.js)
     const g = (x, z) => world.heightAt(x, z);
     const solids = [];
     const p = new Parts();

@@ -125,6 +125,6 @@ export function ronguGardens(world) {
     if (G.v && s.z0 === FROM + 23 * S && s.x0 === FROM - 12 * S) for (let j = 72; j < 90; j++) for (let i = 0; i < 24; i++) if (within(LAWN, s.x0 + i * 4 + 2, s.z0 + j * 4 + 2)) G.v[j * CELLS + i] = MOWN;
     for (const l of G.lines) if (at(l, SPRUCE)) l.cell = CONIFER;
     for (const l of LINES) if (mine(l.p[0], l.p[1])) G.lines.push({ ...l, p: Float32Array.from(l.p) });
-    G.plants = PLANTS.filter((p) => mine(p[1], p[2]));
+    G.plants = [...(G.plants || []), ...PLANTS.filter((p) => mine(p[1], p[2]))];
   });
 }

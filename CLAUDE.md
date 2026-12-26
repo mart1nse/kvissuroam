@@ -2408,6 +2408,8 @@ discs. do it all in blender". `tools/heroes/README.md` (people, their things), `
   what they do by the clock and how a car keeps off them stays in the place's own file, whose plain figure also gives the pose. A new person is a recipe there, not shapes in code.
 - After a change to a file in `public/data/heroes` raise `MADE` in `figure.js`. A person's shadow and far form are thinner lists over the same points: no second model.
 - Nobody on foot is ever touched by a car: `node tools/boys-clear-test.mjs <port>`; then `freeze-profile` routes `janese`, `sireli`, `aksi`, `karkna`, plain and `touch`.
+- The twelve houses round the runners in Äksi are recipes too (`tools/heroes/blender/aksi/`, measured on the slanted air photos; the README's last part): a wrong wall is mended there, a plant or a solid in
+  `src/world/aksigardens.js`. No unit of a landmark's file reaches over 16 m from its own `at`: what does is pushed in to that without a word in the game (the bake says `!!`).
 - A car made whole in Blender is two files and a reader (`src/cars/models/legends/baked.js`), named in `legends.js`: it comes only to a page that shows one. `BUILDERS` in
   `src/cars/models/index.js` is for the cars the kit draws.
 

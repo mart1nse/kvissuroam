@@ -32,9 +32,15 @@ def corners(f):
     return w, np.frombuffer(b, '<u4' if head['wide'] else '<u2', head['indices'], at).reshape(-1, 3).astype(int)
 
 
+# What stands in the gardens round the runners in Äksi, x z radius (m): landmark files now (tools/heroes/blender/aksi), no forged pieces.
+GARDENS = ((-1747.2, -13256.8, 3.4), (-1749.7, -13264.6, 2.7), (-1729.5, -13214.3, 8), (-1749, -13240.7, 2.2), (-1722.4, -13216.6, 2.6), (-1815.7, -13306, 2.4),
+           (-1727.2, -13244.8, 2.5), (-1824.1, -13301.5, 2.6), (-1759.6, -13252.4, 4), (-1744.3, -13240.3, 1.2), (-1727.4, -13219.5, 0.9), (-1824.7, -13240.6, 3))
+
+
 def spots():
     """A point in every half metre of the map that a hand-made piece stands over."""
-    out = []
+    out = [np.array([(int(np.floor((x + a / 2) * 2)), int(np.floor((z + b / 2) * 2))) for x, z, r in GARDENS for a in range(-16, 17) for b in range(-16, 17)
+                     if (a * a + b * b) / 4 <= r * r], np.int32)]
     for f in sorted(glob.glob(os.path.join(FORGE, '*.bin'))):
         P, T = corners(f)
         a, b, c = (P[T[:, k]][:, [0, 2]] for k in range(3))

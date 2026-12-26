@@ -1,0 +1,14 @@
+[
+["the yellow house stops it", -1771.2, -13247.2, -1780.4, -13265, {"stop": 14.8}],
+["the white house from its yard stops it", -1770.7, -13279.2, -1761.5, -13289.8, {"stop": 7.8}],
+["the grey house stops it", -1753.2, -13250.9, -1761.3, -13265.8, {"stop": 11.8}],
+["the new white house stops it", -1758.3, -13292.2, -1766.3, -13310.5, {"stop": 11.5}],
+["the barn stops it", -1775, -13232.3, -1760.6, -13243.2, {"stop": 12.8}],
+["the garden wall between barn and wing stops it", -1752.7, -13240.7, -1762.9, -13232.7, {"stop": 8}],
+["the brown house stops it", -1759.5, -13212.9, -1746.9, -13222.8, {"stop": 10.8}],
+["the cream house stops it", -1793.5, -13207.1, -1805.7, -13221.6, {"stop": 12.8}],
+["the house with steps in its roof stops it", -1804.5, -13270.2, -1816.2, -13285.2, {"stop": 13.8}],
+["the blue house stops it", -1786.1, -13293.8, -1798.9, -13305, {"stop": 10.6}],
+["the long greenhouse stops it", -1740, -13206.6, -1727.1, -13216.1, {"stop": 10}],
+["the arched greenhouse stops it", -1740.9, -13249, -1749.1, -13259.1, {"stop": 8}]
+]

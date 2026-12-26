@@ -2671,6 +2671,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   them anywhere), so what changes a way, a speed or a stop goes into the tools and `node tools/riga/lines-test.mjs` holds that no two ever meet. They stop for nothing: a car in
   the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
   where one is near the camera reads `rigaLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
+  And its trams made anew in Blender the same day (Martin: "trams could use perhaps some more detail and blendered look? with shades etc"; `tools/riga/blender/trams.py`, `trampaint.py`): one picture for
+  both kinds with the shade, joints and dirt baked in (`public/data/riga/bake/trams.webp`), three forms by distance, the parked ones too; a wrong colour is mended in the paint, never in the game.
 - Its pigeons, crows and gulls (the same day, his fourth pick: "Gulls and pigeons that lift off the squares"; `src/world/riga/birds.js`, `&birds=0`): every city's birds (`src/world/birds.js`)
   at Riga's own places, a line each: the squares, the market, the park lawns, the quay's granite posts, rounds over the river; elsewhere the map's rule of Finland's (`flocks.js`). A car or a tram puts
   them up (`scare`: `rigaLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).

@@ -4,10 +4,14 @@
 // by tools/riga/boats.py), so everybody looks at the same tram and nothing is sent.
 //
 // - They are made by the section (bake/lines.bin, tools/riga/blender/lines.py) and each section stands on two points of its line, its bogies or its joints, so
-//   a tram bends round a corner as a real one does. All sections of a kind are one piece of copies near the camera and one of a simple form past that; what a
-//   section is of (paint, a window, a lamp, the sign) is told by its corners, so all of them are one material and one program.
-// - Behind each window its lit room is worked out in the pixel, by where the eye looks through the glass: ceiling with its strips of light, seats, poles,
-//   the windows of the other side. Nobody sits there. The front sign writes the line's number.
+//   a tram bends round a corner as a real one does, its bellows and the covers over the wheels between two sections with it. All sections of a kind are one
+//   piece of copies close to the camera, one of a simpler form past that and one from afar; what a section is of (lacquer, rubber, a window, a lamp, the sign)
+//   is told by its corners, so all of them are one material and one program.
+// - The trams' livery with its joints, frames, dirt and the shade where shapes meet, baked in Blender, is one picture for both kinds (bake/trams.webp,
+//   tools/riga/blender/trams.py; Martin, 26 Dec 2026: "trams could use perhaps some more detail and blendered look? with shades etc"), packed for the card.
+// - Lacquer and glass mirror what the car's paint mirrors, the more the flatter they are seen. Behind each window its lit room is worked out in the pixel, by
+//   where the eye looks through the glass: ceiling with its strips of light, seats, poles, the windows of the other side; behind the windscreen the dark cab,
+//   the lit saloon through the door at its back. Nobody sits there. The sign writes the line's number.
 // - A car does not stop them (they go by the clock, and everybody has to see the same tram): it is a wall that moves, and shoves whoever stands in its way
 //   along and off its rails, see `tick`. Each page does that for its own car.
 // - A boat is a section like any other, rocking a little; its wake is laid along the way it came and grows with its speed, and its lanterns' light lies on the
@@ -22,18 +26,24 @@ import { MOVING } from '../../shadowcache.js';
 import { LAMPS, lampMat, rayMaterial } from '../lightrays.js';
 import { keepWet } from '../wettop.js';
 import { bakedModels } from '../tln/bake.js';
+import { canvasPage } from '../packfront.js';
+import { DAMP } from '../terrain.js';
+import { ENV_FADE } from '../../reflect.js';
+import { PARKED } from '../hel/stations.js';
 import { Line } from './timetable.js';
 
 const ON = RIGA_PREVIEW && typeof location !== 'undefined' && !/[?&]lines=0/.test(location.search);
 
-// The sections: how far each reaches along and across its own way and up, where its middle is, its room (floor, ceiling, half width) and its sign's foot.
+// The sections: how far each reaches along and across its own way and up, where its middle is, its room (floor, ceiling, half width; where the wall behind
+// its driver stands), its sign's foot, and its lamps (up, out to the side, along); `half`: has a form between the near and the far one.
+const HEAD = { hl: 5.2, mid: 5.2, hw: 1.24, h: 3.6, room: [0.36, 2.78, 1.2, 7.72], sign: 2.53, lamp: [0.985, 0.83, 10.25], red: [0.475, 0.8, 10.35], half: true };
 const UNITS = {
-  thead: { hl: 5.2, mid: 5.2, hw: 1.24, h: 3.6, room: [0.36, 2.86, 1.2], sign: 2.62, nose: 10.55, lamp: [0.82, 0.72] },
-  tmid: { hl: 5.2, mid: 0, hw: 1.24, h: 3.6, room: [0.36, 2.86, 1.2] },
-  tatra: { hl: 7, mid: 0, hw: 1.25, h: 3.1, room: [0.86, 2.62, 1.2], sign: 2.46, nose: 7.05, lamp: [1.02, 0.62], red: [1.02, 0.72] },
-  vend: { hl: 14.1, mid: 0, hw: 1.42, h: 4.1, room: [0.95, 3.2, 1.36], sign: 3.12, nose: 14.15, lamp: [1.5, 0.72] },
+  thead: HEAD, ttail: { ...HEAD },
+  tmid: { hl: 5.2, mid: 0, hw: 1.24, h: 3.6, room: [0.36, 2.78, 1.2], half: true },
+  tatra: { hl: 7, mid: 0, hw: 1.25, h: 3.1, room: [0.86, 2.62, 1.2, 5.62], sign: 2.515, lamp: [1.02, 0.63, 6.9], red: [1.08, 0.915, -6.75], half: true },
+  vend: { hl: 14.1, mid: 0, hw: 1.42, h: 4.1, room: [0.95, 3.2, 1.36], sign: 3.12, lamp: [1.5, 0.72, 14.15] },
   vmid: { hl: 13, mid: 0, hw: 1.42, h: 4.1, room: [0.95, 3.2, 1.36] },
-  eend: { hl: 9.8, mid: 0, hw: 1.72, h: 4.2, room: [1.2, 3.25, 1.66], nose: 9.85, lamp: [1.44, 0.78] },
+  eend: { hl: 9.8, mid: 0, hw: 1.72, h: 4.2, room: [1.2, 3.25, 1.66], lamp: [1.44, 0.78, 9.85] },
   emid: { hl: 9.8, mid: 0, hw: 1.72, h: 4.2, room: [1.2, 3.25, 1.66] },
   // (a boat: how it rises and rolls; its wake's length at `v` metres a second and how strongly it opens; where its lanterns glow; how far their light reaches)
   launch: { hl: 4.9, mid: 0.1, hw: 1.25, h: 1.7, room: [0.3, 1.6, 1.05], boat: true, rise: 0.02, roll: 0.02, wake: [24, 2, 0.26], lights: [[-3, 1.55, 0.3], [-0.9, 1.55, 0.34], [1.2, 1.55, 0.3]], pool: 4.2 },
@@ -42,7 +52,7 @@ const UNITS = {
 };
 const NAMES = Object.keys(UNITS);
 // What goes on the line together: each section's kind, and two points of it by how far they are behind the front and where they lie in its own shape; 1 it
-// shows its white lamps, -1 those lamps red, -0.25 red ones of its own at its other end, 0 none
+// shows its white lamps, -1 those lamps red, -0.25 red ones of its own, 0 none
 const train = (end, mid, n, H, h, e, m) => {
   const L = [[end, H - e[1], e[1], H - e[0], e[0], 1]];
   let s = 2 * H;
@@ -51,37 +61,44 @@ const train = (end, mid, n, H, h, e, m) => {
   return L;
 };
 const SETS = {
-  low: [['thead', 3.1, 7.4, 10.5, 0, 1], ['tmid', 10.5, 5.2, 20.9, -5.2, 0], ['thead', 28.3, 7.4, 20.9, 0, -1]],
+  low: [['thead', 3.1, 7.4, 10.5, 0, 1], ['tmid', 10.5, 5.2, 20.9, -5.2, 0], ['ttail', 28.3, 7.4, 20.9, 0, -0.25]],
   old: [['tatra', 3.8, 3.2, 10.2, -3.2, 1], ['tatra', 18.6, 3.2, 25, -3.2, -0.25]],
+  one: [['tatra', 3.8, 3.2, 10.2, -3.2, 0]],
   new: train('vend', 'vmid', 2, 14.1, 13, [-12.2, 11.45], 11.1),
   er2: train('eend', 'emid', 3, 10.05, 10.05, [-6.65, 6.65], 6.65),
   launch: [['launch', 1.3, 3.5, 8.3, -3.5, 2]], cruiser: [['cruiser', 6.5, 12, 30.5, -12, 2]], motorboat: [['motor', 1.2, 2.5, 6.2, -2.5, 2]],
 };
-const LONG = { low: 32, old: 30, new: 110, er2: 101, launch: 10, cruiser: 37, motorboat: 8 };
+SETS.stood = SETS.low.map((q) => [...q.slice(0, 5), 0]);
+const LONG = { low: 32, old: 30, one: 14, stood: 32, new: 110, er2: 101, launch: 10, cruiser: 37, motorboat: 8 };
 // (the old four axle trams go on the 10 and, every other one, on the 11 to Mežaparks; of the trains every third is an old one)
 const setOf = (ref, tram, k) => (UNITS[ref] || ref === 'motorboat' ? ref : !tram ? (k % 3 === 1 ? 'er2' : 'new') : ref === '10' || (ref === '11' && k % 2) ? 'old' : 'low');
 
 // ---------------------------------------------------------------- what they are made of
 const DIGIT = ['0110 1001 1001 1001 1001 1001 0110', '0010 0110 0010 0010 0010 0010 0111', '0110 1001 0001 0010 0100 1000 1111', '1110 0001 0001 0110 0001 0001 1110', '0001 0011 0101 1001 1111 0001 0001',
   '1111 1000 1110 0001 0001 1001 0110', '0110 1000 1110 1001 1001 1001 0110', '1111 0001 0010 0010 0100 0100 0100', '0110 1001 1001 0110 1001 1001 0110', '0110 1001 1001 0111 0001 0001 0110'].map((s) => parseInt(s.replace(/ /g, ''), 2));
-const KIND = { paint: 0, glass: 1, lamp: 2, red: 3, sign: 4 };
+const KIND = { paint: 0, glass: 1, lamp: 2, red: 3, sign: 4, screen: 5, matt: 6, folds: 6, truck: 0, truckmatt: 6 };
+const JOINT = 5.2, GAP = 0.46;                      // (where a middle's joints are, half a bellows: trams.py)
 const VERT = /* glsl */ `
-attribute vec4 aKind;      // what this is of; its room's floor, ceiling and half width, or its sign's foot (2 cm a step)
-attribute vec2 aLive;      // 1 white lamps, -1 red ones, 2 a boat's; the line's number
-varying vec3 vLoc, vLook;
-flat varying vec4 vKind;
-flat varying vec2 vLive;
+attribute vec4 aKind;      // what this is of; its room's floor, ceiling and half width, its sign's foot (2 cm a step), or how far it turns with which joint
+attribute vec4 aLive;      // 1 white lamps, -1 red ones, 2 a boat's; the line's number; how far the sections before and behind it are turned
+attribute vec2 aSheet;     // its place in the trams' picture
+varying vec4 vLoc, vLook;
+flat varying vec4 vKind, vLive;
+vec2 lnTurn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 `;
 const FRAG = /* glsl */ `
-uniform float uLamps;
-varying vec3 vLoc, vLook;
-flat varying vec4 vKind;
-flat varying vec2 vLive;
+uniform float uLamps, uLnFade, uLnGain, uLnRain;
+uniform sampler2D uLnSheet;
+uniform samplerCube uLnEnv, uLnWas;
+varying vec4 vLoc, vLook;
+flat varying vec4 vKind, vLive;            // (vLive: its lamps, its line's number, its own way along the ground)
+#define lnWay vLive.zw
 const int DIGIT[10] = int[10](${DIGIT.join(', ')});
-// what the eye sees through the glass at p looking along d: the lit room between floor y0 and ceiling y1, w to each side
-vec3 lineRoom(vec3 p, vec3 d, float y0, float y1, float w, float px) {
-  vec3 far = vec3(0.60, 0.50, 0.37);
-  if (px > 0.22) return far;
+// what the eye sees through the glass at p looking along d: the lit room between floor y0 and ceiling y1, w to each side (away, look: how far the glass is,
+// how wide a pixel looks: what is finer than one goes to its mean)
+vec3 lineRoom(vec3 p, vec3 d, float y0, float y1, float w, float away, float look) {
+  const vec3 far = vec3(0.40, 0.345, 0.265);
+  if (away * look > 0.22) return far;
   p.z = clamp(p.z, -w, w);
   float t = min(d.z > 0.0 ? (w - p.z) / max(d.z, 1e-3) : (w + p.z) / max(-d.z, 1e-3), d.y > 0.0 ? (y1 - p.y) / max(d.y, 1e-3) : (p.y - y0) / max(-d.y, 1e-3));
   t = clamp(t, 0.0, 14.0);
@@ -91,32 +108,62 @@ vec3 lineRoom(vec3 p, vec3 d, float y0, float y1, float w, float px) {
     float q = (n * 0.85 - p.x * su) / max(abs(d.x), 1e-3);
     if (q >= t) break;
     vec3 h = p + d * q;
-    if (h.y < y0 + 1.12 && abs(abs(h.z) - 0.62 * w) < 0.3 * w) { t = q; seat = 1.0; break; }
+    float a = abs(abs(abs(h.z) - 0.62 * w) / (0.15 * w) - 1.0);           // (0 the middle of one seat, 1 where it ends)
+    if (a < 0.95 && h.y < y0 + 1.06 - 0.12 * a * a * a * a) { t = q; seat = 1.0 - a; break; }
     n += 1.0;
   }
   vec3 h = p + d * t, c;
-  float up = clamp((h.y - y0) / (y1 - y0), 0.0, 1.0);
-  if (seat > 0.5) c = mix(vec3(0.16, 0.24, 0.33), vec3(0.30, 0.40, 0.47), smoothstep(0.6, 1.0, (h.y - y0) / 1.12)) * 0.8;
-  else if (h.y > y1 - 0.02) c = vec3(0.62, 0.58, 0.50) + vec3(2.0, 1.85, 1.55) * smoothstep(0.10, 0.06, abs(abs(h.z) - 0.42 * w));
-  else if (h.y < y0 + 0.02) c = vec3(0.17, 0.155, 0.15);
+  float up = clamp((h.y - y0) / (y1 - y0), 0.0, 1.0), px = (away + t) * look;
+  // (how much of the ceiling's light comes down to there: less behind the seats and in the corners)
+  float lit = (0.42 + 0.58 * smoothstep(0.0, 0.75, up)) * (0.72 + 0.28 * smoothstep(0.0, 0.35, w - abs(h.z)));
+  if (seat > 0.0) {
+    // (blue cloth, lit from above, darker down between them; a steel handle along the top)
+    float s = (h.y - y0) / 1.06, a = 1.0 - seat;
+    c = mix(vec3(0.010, 0.015, 0.036), vec3(0.036, 0.060, 0.140), smoothstep(0.42, 0.97, s)) * (1.0 - 0.6 * a * a * a);
+    c = mix(c, vec3(0.17, 0.155, 0.13), smoothstep(0.013 + px, 0.008, abs(s - 0.982 + 0.113 * a * a * a * a)) * min(1.0, 0.012 / max(px, 1e-4)));
+  } else if (h.y > y1 - 0.02) c = vec3(0.27, 0.25, 0.215) + vec3(2.5, 2.3, 1.95) * smoothstep(0.075 + px, 0.05, abs(abs(h.z) - 0.42 * w));
+  else if (h.y < y0 + 0.02) c = vec3(0.10, 0.092, 0.088) * (0.7 + 0.6 * smoothstep(0.5, 0.0, abs(h.z)));
   else {
-    // (the other side: its wall, and its windows with the dusk behind them)
-    float u = abs(fract(h.x / 1.5) - 0.5), win = smoothstep(0.30, 0.33, up) * smoothstep(0.92, 0.89, up) * smoothstep(0.46, 0.44, u);
-    c = mix(vec3(0.66, 0.60, 0.50) * (0.55 + 0.45 * up), vec3(0.13, 0.14, 0.20), win);
+    // (the other side: its wall, and through its windows the street beyond, as the picture round the car has it)
+    float u = abs(fract(h.x / 1.5) - 0.5), win = smoothstep(0.30 - 0.3 * px, 0.32, up) * smoothstep(0.90 + 0.3 * px, 0.88, up) * smoothstep(0.465 + 0.5 * px, 0.445, u);
+    c = vec3(0.42, 0.375, 0.31) * lit * (up > 0.89 ? 1.35 : 1.0);
+    if (win > 0.0) {
+      vec3 e = textureLod(uLnEnv, vec3(d.x * lnWay.x - d.z * lnWay.y, d.y, d.x * lnWay.y + d.z * lnWay.x), 1.0).rgb * uLnGain * 0.4;
+      c = mix(c, vec3(0.018) * lit + e / (1.0 + max(e.r, max(e.g, e.b))), win);
+    }
   }
-  // (the poles beside the way)
+  // (the poles beside the way, and the rails they hold under the ceiling)
   float zp = d.z > 0.0 ? 0.3 * w : -0.3 * w;
   if (vLive.x < 1.5) for (int i = 0; i < 2; i++) {
     float q = (zp - p.z) / (abs(d.z) < 1e-3 ? 1e-3 : d.z);
     if (q > 0.0 && q < t) {
       vec3 g = p + d * q;
-      float a = abs(fract(g.x / 1.7 + 0.25) - 0.5) * 1.7;
-      if (g.y > y0 && g.y < y1) c = mix(c, vec3(0.95, 0.66, 0.14), 0.85 * smoothstep(0.02 + px, 0.012, a));
+      float a = min(abs(fract(g.x / 1.7 + 0.25) - 0.5) * 1.7, abs(g.y - y1 + 0.42)), r = (away + q) * look;
+      if (g.y > y0 && g.y < y1) c = mix(c, vec3(0.62, 0.36, 0.05) * (0.5 + 0.6 * clamp((g.y - y0) / (y1 - y0), 0.0, 1.0)), 0.9 * smoothstep(0.015 + r, 0.010, a) * min(1.0, 0.025 / max(r, 1e-4)));
     }
     zp = -zp;
   }
-  c *= 0.86 + 0.14 * smoothstep(9.0, 2.0, t);
-  return mix(c, far, smoothstep(0.05, 0.22, px));
+  c *= 0.84 + 0.16 * smoothstep(9.0, 2.0, t);
+  return mix(c, far, smoothstep(0.06, 0.22, px));
+}
+// through the windscreen: the dark cab with its desk, the wall behind the driver's empty seat at x, the lit saloon through the glass in that wall
+vec3 lineCab(vec3 p, vec3 d, float x, float y1, float w, float away, float look) {
+  float front = p.x > 0.0 ? 1.0 : -1.0, back = d.x * front < -1e-3 ? (p.x * front - x) / (-d.x * front) : 30.0, desk = d.y < -1e-3 ? (p.y - 1.17) / -d.y : 30.0;
+  float roof = d.y > 1e-3 ? (y1 - p.y) / d.y : 30.0, side = d.z > 0.0 ? (w - p.z) / max(d.z, 1e-3) : (w + p.z) / max(-d.z, 1e-3);
+  vec3 seat = p + d * back * 0.62, h;
+  float t = min(min(back, desk), min(roof, max(side, 0.0))), px = (away + t) * look;
+  h = p + d * t;
+  if (t == back) {
+    vec3 c = vec3(0.030, 0.029, 0.032);
+    float e = 0.02 + px, door = smoothstep(0.34 + e, 0.34, abs(h.z)) * smoothstep(2.28 + e, 2.28, h.y), pane = smoothstep(0.24 + e, 0.24, abs(abs(h.z) - 0.70)) * smoothstep(1.55 - e, 1.55, h.y) * smoothstep(2.28 + e, 2.28, h.y);
+    door = max(door, 0.7 * pane);
+    if (door > 0.01) c = mix(c, lineRoom(h, d, y1 > 2.7 ? 0.36 : 0.86, y1, w, away + t, look), door);
+    float s = smoothstep(0.27 + e, 0.27, abs(seat.z)) * smoothstep(1.66 + e, 1.66, seat.y);
+    return mix(c, vec3(0.018, 0.019, 0.026), s);
+  }
+  if (t == desk) return vec3(0.026, 0.026, 0.030) + vec3(0.05, 0.42, 0.36) * 0.5 * smoothstep(0.03 + px, 0.0, abs(h.x * front - x - 1.35)) * smoothstep(0.22, 0.16, abs(h.z)) * step(0.35, fract(h.z * 9.0));
+  if (t == roof) return vec3(0.040, 0.038, 0.040);
+  return h.y > 1.3 && h.y < 2.35 ? vec3(0.035, 0.042, 0.066) : vec3(0.030, 0.029, 0.032);
 }
 // the sign: the line's number in amber dots
 float lineSign(vec2 q, float px) {
@@ -133,50 +180,90 @@ float lineSign(vec2 q, float px) {
 }
 `;
 const PAINT = /* glsl */ `#include <color_fragment>
-  float lnPx = length(fwidth(vLoc));
-  vec3 lnLit = vec3(0.0);
-  if (vKind.x > 0.5) {
-    float lnK = 0.35 + 0.65 * min(uLamps, 1.6);
-    if (vKind.x < 1.5) lnLit = lineRoom(vLoc, normalize(vLoc - vLook), vKind.y * 0.02, vKind.z * 0.02, vKind.w * 0.02, lnPx) * (vLive.x > 1.5 ? vec3(1.0, 0.70, 0.36) : vec3(1.0, 0.88, 0.70)) * lnK;
-    else if (vKind.x < 2.5) lnLit = vLive.x > 1.5 ? vec3(2.1, 0.98, 0.26) : vLive.x > 0.5 ? vec3(3.2, 3.0, 2.6) : vLive.x < -0.5 ? vec3(2.2, 0.10, 0.07) : vec3(0.0);
-    else if (vKind.x < 3.5) lnLit = vLive.x > 1.5 ? (vLoc.z > 0.0 ? vec3(0.03, 0.95, 0.34) : vec3(1.3, 0.05, 0.04)) : vLive.x > 0.5 ? vec3(0.0) : vec3(2.2, 0.10, 0.07);
-    else lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2(vKind.w > 0.5 ? vLoc.z : -vLoc.z, vLoc.y - vKind.y * 0.02 - 0.014), lnPx) : vec3(0.55, 0.36, 0.14);
-    if (vKind.x > 1.5) diffuseColor.rgb = vKind.x > 3.5 ? vec3(0.012) : diffuseColor.rgb * 0.45;
+  vec3 lnLit = vec3(0.0), lnTo = vLoc.xyz - vLook.xyz, lnSheet = texture2D(uLnSheet, vec2(vLoc.w, 1.0 - vLook.w)).rgb;
+  float lnAway = length(lnTo), lnGlass = 0.0;
+  lnTo /= lnAway;
+  float lnEye = length(fwidth(lnTo)), lnK = 0.35 + 0.65 * min(uLamps, 1.6);
+  if (vKind.x < 0.5 || vKind.x > 5.5) diffuseColor.rgb *= lnSheet * 0.90;
+  else if (vKind.x < 1.5 || vKind.x > 4.5) {
+    // (the picture says of a pane how clear it is, how pale what stands on it is, and whether that is the livery's blue)
+    vec3 g = pow(lnSheet, vec3(0.4545));
+    vec3 on = mix(vec3(0.010, 0.010, 0.013), mix(vec3(0.62, 0.62, 0.64), vec3(0.081, 0.167, 0.480), g.b), g.g * g.g);
+    diffuseColor.rgb *= on * (1.0 - g.r);
+    lnGlass = 1.0;
+    vec3 warm = vLive.x > 1.5 ? vec3(1.35, 0.92, 0.46) : vec3(1.0, 0.89, 0.73);
+    if (g.r > 0.02) lnLit = (vKind.x < 1.5 ? lineRoom(vLoc.xyz, lnTo, vKind.y * 0.02, vKind.z * 0.02, vKind.w * 0.02, lnAway, lnEye) : lineCab(vLoc.xyz, lnTo, vKind.y * 0.05, vKind.z * 0.02, vKind.w * 0.02, lnAway, lnEye)) * warm * (lnK * g.r);
+  } else {
+    if (vKind.x < 2.5) lnLit = vLive.x > 1.5 ? vec3(2.1, 0.98, 0.26) : vLive.x > 0.5 ? vec3(3.2, 3.0, 2.6) : vLive.x < -0.5 ? vec3(1.55, 0.045, 0.030) : vec3(0.0);
+    else if (vKind.x < 3.5) lnLit = vLive.x > 1.5 ? (vLoc.z > 0.0 ? vec3(0.03, 0.95, 0.34) : vec3(1.3, 0.05, 0.04)) : vLive.x > 0.5 ? vec3(0.0) : vec3(1.55, 0.045, 0.030);
+    else { lnGlass = 1.0; lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2(vKind.w > 0.5 ? vLoc.z : -vLoc.z, vLoc.y - vKind.y * 0.02 - 0.014), lnAway * lnEye) : vLive.x == 0.0 ? vec3(0.0) : vec3(0.55, 0.36, 0.14); }
+    diffuseColor.rgb = vKind.x > 3.5 ? vec3(0.012) : diffuseColor.rgb * 0.45;
   }
 `;
+// (what lacquer and glass give back of the picture round the car, the wetter the street the more; rubber, wood and steel nothing)
+const MIRROR = /* glsl */ `if (vKind.x < 5.5) {
+    vec3 lnV = normalize((vec4(vViewPosition, 0.0) * viewMatrix).xyz), lnN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+    float lnC = 1.0 - clamp(dot(lnN, lnV), 0.0, 1.0), lnF = lnC * lnC; lnF *= lnF * lnC;
+    float lnM = lnGlass > 0.5 ? 0.075 + 0.86 * lnF : (0.030 + 0.52 * lnF) * (1.0 + 0.5 * min(1.0, uLnRain)), lnR = lnGlass > 0.5 ? 0.0 : 1.2;
+    vec3 lnW = reflect(-lnV, lnN), lnE = textureLod(uLnEnv, lnW, lnR).rgb;
+    if (uLnFade < 0.999) lnE = mix(textureLod(uLnWas, lnW, lnR).rgb, lnE, uLnFade);
+    outgoingLight = mix(outgoingLight, min(lnE * uLnGain, vec3(5.0)), lnM);
+  }
+  #include <opaque_fragment>`;
 // (a lit room and a lamp come through the haze as lights do: a train on the far bridge is a string of them)
 const PIERCE = /* glsl */ `#include <fog_fragment>
 #ifdef USE_FOG
   gl_FragColor.rgb += min(lnLit, vec3(1.6)) * 0.42 * smoothstep(50.0, 260.0, vFogDepth);
 #endif`;
-function lineMaterial() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }), base = m.onBeforeCompile;
-  Object.assign(m.userData, { shared: true, pastel: true, glassWin: true });
-  m.onBeforeCompile = function (s, r) {
-    base.call(this, s, r);                                    // (the windows' mirror: src/glass.js)
-    s.uniforms.uLamps = LAMPS;
-    s.vertexShader = VERT + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-  vLoc = position; vKind = aKind; vLive = aLive;
-  vLook = (cameraPosition - modelMatrix[3].xyz - instanceMatrix[3].xyz) * mat3(instanceMatrix);`);
+function lineMaterial(sheet) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  Object.assign(m.userData, { shared: true, pastel: true });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uLamps: LAMPS, uLnSheet: { value: sheet }, uLnEnv: DAMP.env, uLnWas: ENV_FADE.prev, uLnFade: ENV_FADE.k, uLnGain: DAMP.gain, uLnRain: DAMP.rain });
+    s.vertexShader = VERT + s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+  float lnJoint = aKind.z < 1.5 ? ${JOINT.toFixed(1)} : -${JOINT.toFixed(1)}, lnBend = aKind.z > 0.5 && (aKind.x < 0.5 || aKind.x > 5.5) ? (aKind.z < 1.5 ? aLive.z : aLive.w) * aKind.y * 0.005 : 0.0;
+  if (lnBend != 0.0) objectNormal.xz = lnTurn(objectNormal.xz, lnBend);`).replace('#include <begin_vertex>', `#include <begin_vertex>
+  if (lnBend != 0.0) { transformed.x -= lnJoint; transformed.xz = lnTurn(transformed.xz, lnBend); transformed.x += lnJoint; }`).replace('#include <project_vertex>', `#include <project_vertex>
+  vLoc = vec4(position, aSheet.x); vKind = aKind; vLive = vec4(aLive.xy, normalize(instanceMatrix[0].xz));
+  vLook = vec4((cameraPosition - modelMatrix[3].xyz - instanceMatrix[3].xyz) * mat3(instanceMatrix), aSheet.y);`);
     s.fragmentShader = FRAG + s.fragmentShader.replace('#include <color_fragment>', PAINT).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += lnLit;\n#include <emissivemap_fragment>')
-      .replace('#include <fog_fragment>', PIERCE);
+      .replace('#include <opaque_fragment>', MIRROR).replace('#include <fog_fragment>', PIERCE);
   };
   m.customProgramCacheKey = () => 'riga lines';
   return m;
 }
+// the trams' picture, as sharp as the device wants it, packed for the card
+function* picture(side) {
+  let bits;
+  fetch(`${DATA}bake/trams.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => createImageBitmap(b)).then((b) => { bits = b; }, (e) => { bits = null; console.warn(`Riga: the trams' picture could not be loaded (${e.message})`); });
+  while (bits === undefined) yield 'wait';
+  if (!bits) return white();
+  yield 'frame';
+  const cv = document.createElement('canvas'), c = cv.getContext('2d', { willReadFrequently: true });
+  cv.width = cv.height = side;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(bits, 0, 0, side, side);
+  bits.close();
+  yield;
+  return yield* canvasPage(cv);
+}
+function white() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; }
 // a section's parts as one shape
 function whole(parts, unit) {
   let n = 0, t = 0;
   for (const { geo } of parts) { n += geo.attributes.position.count; t += geo.index.count; }
-  const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), kind = new Uint8Array(n * 4), idx = new Uint16Array(t);
+  const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), kind = new Uint8Array(n * 4), at = new Uint16Array(n * 2), idx = new Uint16Array(t);
   let o = 0, i = 0;
   for (const { part, geo } of parts) {
-    const p = geo.attributes.position, k = KIND[part] ?? 0, A = geo.attributes.normal, r = unit.room;
-    pos.set(p.array, o * 3); nor.set(A.data.array, o * 4); col.set(geo.attributes.color.data.array, o * 4);
+    const p = geo.attributes.position, X = p.array, k = KIND[part] ?? 0, A = geo.attributes.normal.data.array, r = unit.room, folds = part === 'folds', turns = folds || part.startsWith('truck');
+    pos.set(X, o * 3); nor.set(A, o * 4); col.set(geo.attributes.color.data.array, o * 4); at.set(geo.attributes.uv.array, o * 2);
     for (let j = 0, q = o * 4; j < p.count; j++, q += 4) {
       kind[q] = k;
       if (k === 1) { kind[q + 1] = Math.round(r[0] * 50); kind[q + 2] = Math.round(r[1] * 50); kind[q + 3] = Math.round(r[2] * 50); }
-      else if (k === 4) { kind[q + 1] = Math.round(unit.sign * 50); kind[q + 3] = A.data.array[j * 4] < 0 ? 1 : 0; }
+      else if (k === 5) { kind[q + 1] = Math.round(r[3] * 20); kind[q + 2] = Math.round(r[1] * 50); kind[q + 3] = Math.round(r[2] * 50); }
+      else if (k === 4) { kind[q + 1] = Math.round(unit.sign * 50); kind[q + 3] = A[j * 4] < 0 ? 1 : 0; }
+      // (a joint's bellows turn with the next section, fold by fold from none to all of its way; the wheels and their cover under it half)
+      else if (turns) { const x = X[j * 3]; kind[q + 1] = folds ? Math.round(200 * Math.min(1, Math.max(0, 0.5 + (Math.abs(x) - JOINT) / (2 * GAP)))) : 100; kind[q + 2] = x > 0 ? 1 : 2; }
     }
     const I = geo.index.array;
     for (let j = 0; j < I.length; j++) idx[i++] = I[j] + o;
@@ -188,6 +275,7 @@ function whole(parts, unit) {
   g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nor, 4), 3, 0, true));
   g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(col, 4), 3, 0, true));
   g.setAttribute('aKind', new THREE.BufferAttribute(kind, 4));
+  g.setAttribute('aSheet', new THREE.BufferAttribute(at, 2, true));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6)); g.userData.boxed = true;
   return g;
@@ -230,15 +318,15 @@ const ANYWHERE = new THREE.Sphere(new THREE.Vector3(), 1e7);
 const CELL = 64, GLOWS = 48, BEAMS = 24, WAKES = 6, ROWS = 12;
 export function createRigaLines(scene, { phone = false, shadows = true, send = () => {} } = {}) {
   if (!ON) return null;
-  const NEAR = phone ? 55 : 95, LOOK = 0.5;
-  let lines = null, units = null, casts = null, glows = null, beams = null, wakes = null, started = false, ready = false, clock = 0, wait = 0, now = 0;
-  const all = [], live = [], P = new Float64Array(6), O = new THREE.Vector3();
+  const NEAR = phone ? 55 : 95, CLOSE_BY = phone ? 22 : 36, LOOK = 0.5;       // (how far off the simplest form begins, and a tram's middle one)
+  let lines = null, units = null, casts = null, glows = null, beams = null, wakes = null, started = false, ready = false, clock = 0, wait = 0, now = 0, stood = 0;
+  const all = [], live = [], P = new Float64Array(6), eye = new Float64Array(3), O = new THREE.Vector3();
   const close = [], CLOSE = 8;                 // the sections nearest the camera: the shade under them, the kept picture's boxes (src/temporal.js)
 
   function* build() {
     const get = (name) => fetch(`${DATA}${name}.json`).then((r) => (r.ok ? r.json() : null));
     Promise.all([get('lines'), get('boats')]).then(([a, b]) => { lines = a && b ? [...a, ...b] : false; }, () => { lines = false; });
-    const models = yield* bakedModels('lines');
+    const models = yield* bakedModels('lines'), sheet = yield* picture(phone ? 1024 : 2048);
     while (lines === null) yield 'wait';
     if (!models || !lines) { console.warn('Riga: the trams, trains and boats could not be loaded'); return; }
     const L = [];
@@ -248,13 +336,13 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
       const set = setOf(line.ref, line.tram, k);
       all.push({ line, k, set, long: LONG[set], num: Number(line.ref) || 0, s: -1, was: -1, v: 0, live: false, secs: null });
     }
-    const group = new THREE.Group(), mat = lineMaterial();
+    const group = new THREE.Group(), mat = lineMaterial(sheet);
     group.name = 'trams and trains'; group.matrixAutoUpdate = false;
     const list = {};
     for (const name of NAMES) {
-      const u = UNITS[name], cap = u.boat ? [6, 10] : name[0] === 't' ? [phone ? 14 : 24, phone ? 26 : 44] : [8, 14];
+      const u = UNITS[name], cap = u.boat ? [6, 10] : u.half ? [phone ? 5 : 8, phone ? 26 : 44, phone ? 12 : 20] : [8, 14];
       const make = (key, room) => {
-        const geo = whole(models[key], u), im = new THREE.InstancedMesh(geo, mat, room), on = new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2);
+        const geo = whole(models[key], u), im = new THREE.InstancedMesh(geo, mat, room), on = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4);
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); on.setUsage(THREE.DynamicDrawUsage);
         geo.setAttribute('aLive', on);
         im.count = 0; im.boundingSphere = ANYWHERE; im.matrixAutoUpdate = false; im.receiveShadow = shadows; im.name = `line ${key}`;
@@ -262,16 +350,18 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
         group.add(im);
         return { im, m: im.instanceMatrix.array, on: on.array, live: on, n: 0, room };
       };
-      list[name] = { ...u, fine: make(name, cap[0]), far: make(`${name}far`, cap[1]) };
+      const fine = make(name, cap[0]);
+      yield;
+      list[name] = { ...u, fine, half: u.half ? make(`${name}mid`, cap[2]) : fine, far: make(`${name}far`, cap[1]), by: u.half ? CLOSE_BY : NEAR };
       yield;
     }
     // what throws their shadow: a plain box a section, in the shadow pass alone
     if (shadows) {
-      const g = new THREE.BoxGeometry(1, 1, 1), im = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: false }), 24);
+      const g = new THREE.BoxGeometry(1, 1, 1), im = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: false }), 40);
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       im.count = 0; im.boundingSphere = ANYWHERE; im.matrixAutoUpdate = false; im.castShadow = true; im.userData.shadowOnly = true; im.name = 'line shadows';
       haze.inAside(im, false); group.add(im); MOVING.add(im);
-      casts = { im, m: im.instanceMatrix.array, n: 0, room: 24 };
+      casts = { im, m: im.instanceMatrix.array, n: 0, room: 40 };
     }
     glows = glowPiece(); beams = beamPiece();
     yield;
@@ -322,15 +412,23 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
     return { mesh, g, pos, at, n: 0 };
   }
 
+  // a parked one: a line of its own with one place on it, the front of what stands there, whose middle is at (x, y, z)
+  function parked([x, y, z, yaw, climb, kind]) {
+    const set = kind === 'tatra' ? 'one' : 'stood', half = kind === 'tatra' ? 7 : 15.7, dx = Math.cos(yaw), dz = -Math.sin(yaw);
+    const line = { ref: '', closed: true, along: () => half, place(s, P, o) { P[o] = x + dx * s; P[o + 1] = y + climb * s; P[o + 2] = z + dz * s; } };
+    all.push({ line, k: 0, set, long: LONG[set], num: 0, s: -1, was: -1, v: 0, live: false, secs: null, still: true });
+  }
+
   // which of them are near enough to be asked after in every frame
   function look(cx, cz, reach) {
     live.length = 0;
+    while (stood < PARKED.length) parked(PARKED[stood++]);
     for (let i = 0; i < all.length; i++) {
       const a = all[i], s = a.line.along(a.k, now);
       let is = false;
       if (s >= 0) { a.line.place(s - a.long / 2, P, 0); const dx = P[0] - cx, dz = P[2] - cz, r = reach + a.long / 2 + 15; is = dx * dx + dz * dz < r * r; }
       if (is) {
-        if (!a.live) { a.live = true; a.was = -1; a.v = 0; a.secs ||= SETS[a.set].map((q) => ({ a, q, u: null, x: 0, y: 0, z: 0, dx: 1, dy: 0, dz: 0, on: false, d: 0, met: 0, thru: false, m: new THREE.Matrix4(), g: new THREE.Matrix4(), matrixWorld: null, road: new Float64Array(5) })); for (const c of a.secs) c.matrixWorld = c.m; }
+        if (!a.live) { a.live = true; a.was = -1; a.v = 0; a.secs ||= SETS[a.set].map((q) => ({ a, q, u: null, x: 0, y: 0, z: 0, dx: 1, dy: 0, dz: 0, on: false, d: 0, met: 0, thru: false, m: new THREE.Matrix4(), g: new THREE.Matrix4(), matrixWorld: null, road: new Float64Array(5), a0: 0, a1: 0 })); for (const c of a.secs) c.matrixWorld = c.m; }
         live.push(a);
       } else a.live = false;
     }
@@ -355,6 +453,8 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
     }
     return true;
   }
+  // how far the sections before and behind a middle are turned against it, for its bellows and its wheels (the last one stands turned round)
+  function bend(c, p, q) { c.a0 = p.on ? Math.atan2(p.dz * c.dx - p.dx * c.dz, p.dx * c.dx + p.dz * c.dz) : 0; c.a1 = q.on ? Math.atan2(q.dx * c.dz - q.dz * c.dx, -q.dx * c.dx - q.dz * c.dz) : 0; }
   const lay = (F, o, e, ax, az) => { F[o] = e[0]; F[o + 1] = e[1]; F[o + 2] = e[2]; F[o + 3] = 0; F[o + 4] = e[4]; F[o + 5] = e[5]; F[o + 6] = e[6]; F[o + 7] = 0; F[o + 8] = e[8]; F[o + 9] = e[9]; F[o + 10] = e[10]; F[o + 11] = 0; F[o + 12] = e[12] - ax; F[o + 13] = e[13]; F[o + 14] = e[14] - az; F[o + 15] = 1; };
   function cast(c, ax, az) {
     if (casts.n >= casts.room) return;
@@ -365,7 +465,11 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
   }
   function glow(c, u, y, v, r, g, b, k, ax, az) {
     if (glows.n >= GLOWS || k <= 0.01) return;
-    const e = c.m.elements, x0 = e[12] - ax + e[0] * u + e[4] * y + e[8] * v, y0 = e[13] + e[1] * u + e[5] * y, z0 = e[14] - az + e[2] * u + e[6] * y + e[10] * v, i = glows.n++ * 6;
+    const e = c.m.elements, i = glows.n++ * 6;
+    let x0 = e[12] - ax + e[0] * u + e[4] * y + e[8] * v, y0 = e[13] + e[1] * u + e[5] * y, z0 = e[14] - az + e[2] * u + e[6] * y + e[10] * v;
+    // (brought a little nearer to the eye, or the bulge of the nose beside a lamp would cut its glow off)
+    const X = eye[0] - ax - x0, Y = eye[1] - y0, Z = eye[2] - az - z0, near = Math.min(0.5, 0.8 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1));
+    x0 += X * near; y0 += Y * near; z0 += Z * near;
     for (let j = i; j < i + 6; j++) { const p = j * 3, t = j * 4; glows.pos[p] = x0; glows.pos[p + 1] = y0; glows.pos[p + 2] = z0; glows.tint[t] = r; glows.tint[t + 1] = g; glows.tint[t + 2] = b; glows.tint[t + 3] = k; }
   }
   // the light on the road before a tram: from its nose on along its own way
@@ -423,11 +527,12 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
       clock = Math.abs(off) > 1 ? second : clock + dt + off * Math.min(1, dt * 0.6);
       now = api.at ?? clock;
       const e = camera.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], fx = -e[8], fy = -e[9], fz = -e[10];
+      eye[0] = cx; eye[1] = cy; eye[2] = cz;
       reach = Math.min(reach, 1400);
       wait -= dt;
       if (wait <= 0 || (cx - O.x) * (cx - O.x) + (cz - O.z) * (cz - O.z) > 900) { wait = LOOK; O.set(cx, cy, cz); look(cx, cz, reach); }
       const ax = Math.round(cx / CELL) * CELL, az = Math.round(cz / CELL) * CELL;
-      for (let i = 0; i < NAMES.length; i++) { const u = units[NAMES[i]]; u.fine.n = u.far.n = 0; }
+      for (let i = 0; i < NAMES.length; i++) { const u = units[NAMES[i]]; u.fine.n = u.half.n = u.far.n = 0; }
       glows.n = beams.n = wakes.n = 0; if (casts) casts.n = 0;
       close.length = 0;
       for (let i = 0; i < live.length; i++) {
@@ -435,38 +540,39 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
         if (s < 0) { a.was = -1; for (let j = 0; j < a.secs.length; j++) a.secs[j].on = false; continue; }
         a.v = a.was >= 0 && dt > 0 && s >= a.was && s - a.was < 60 * dt + 0.5 ? (s - a.was) / dt : a.v;
         a.was = a.s = s;
+        for (let j = 0; j < a.secs.length; j++) a.secs[j].on = stand(a.secs[j], s);
+        if (a.set === 'low') bend(a.secs[1], a.secs[0], a.secs[2]);
         for (let j = 0; j < a.secs.length; j++) {
           const c = a.secs[j];
-          c.on = stand(c, s);
           if (!c.on) continue;
           const u = c.u, x = c.x + c.dx * u.mid - cx, y = c.y + 1.5 - cy, z = c.z + c.dz * u.mid - cz, d = c.d = Math.sqrt(x * x + y * y + z * z);
           if (d > reach + u.hl) continue;
           if (casts && d < 95 && !u.boat) cast(c, ax, az);
-          if (d < 70) nearest(c);
+          if (d < 70 && !a.still) nearest(c);
           const lamp = c.q[5];
           if (u.boat && d < 240) { wake(c, s, ax, az); if (u.pool && d < 160) pool(c, ax, az); }
           if (x * fx + y * fy + z * fz < -u.hl - 4) { if (lamp === 1 && d < 60) beam(c, s, ax, az); continue; }
-          const t = d < NEAR && u.fine.n < u.fine.room ? u.fine : u.far;
+          const t = d < u.by && u.fine.n < u.fine.room ? u.fine : d < NEAR && u.half.n < u.half.room ? u.half : u.far;
           if (t.n >= t.room) continue;
-          const o = t.n++;
+          const o = t.n++, w = o * 4;
           lay(t.m, o * 16, c.m.elements, ax, az);
-          t.on[o * 2] = lamp; t.on[o * 2 + 1] = a.num;
+          t.on[w] = lamp; t.on[w + 1] = a.num; t.on[w + 2] = c.a0; t.on[w + 3] = c.a1;
           if (!lamp) continue;
           if (u.boat) {
             if (d < 170) for (let i = 0; i < u.lights.length; i++) { const l = u.lights[i]; glow(c, l[0], l[1], 0, 1, 0.62, 0.26, l[2], ax, az); } else glow(c, u.lights[0][0], u.lights[0][1], 0, 1, 0.62, 0.26, 0.7, ax, az);
             continue;
           }
           // (its lamps as they look towards the eye; a pair near by, one glow far off)
-          const own = lamp > -0.5 && lamp < 0, to = -(x * c.dx + y * c.dy + z * c.dz) / d * (own ? -1 : 1), k = Math.min(1, Math.max(0, (to + 0.05) * 1.6));
-          if (k > 0) {
-            const l = own ? u.red : u.lamp, at = own ? -u.nose : u.nose, w = lamp > 0;
+          const l = lamp > -0.5 && lamp < 0 ? u.red : u.lamp, at = l[2], to = Math.min(1, Math.max(0, ((x * c.dx + y * c.dy + z * c.dz) / d * (at < 0 ? 1 : -1) + 0.05) * 1.6));
+          if (to > 0) {
+            const w = lamp > 0, k = to * (0.4 + 0.6 * Math.min(1, d / 80));          // (close by the lamps themselves are to be seen in it)
             if (d < 110) { glow(c, at, l[0], l[1], 1, w ? 0.9 : 0.16, w ? 0.74 : 0.12, k * (w ? 0.95 : 0.5), ax, az); glow(c, at, l[0], -l[1], 1, w ? 0.9 : 0.16, w ? 0.74 : 0.12, k * (w ? 0.95 : 0.5), ax, az); }
             else glow(c, at, l[0], 0, 1, w ? 0.9 : 0.16, w ? 0.74 : 0.12, k * (w ? 1.5 : 0.8), ax, az);
           }
           if (lamp > 0 && d < 170) beam(c, s, ax, az);
         }
       }
-      for (let i = 0; i < NAMES.length; i++) { const u = units[NAMES[i]]; put(u.fine, ax, az); put(u.far, ax, az); }
+      for (let i = 0; i < NAMES.length; i++) { const u = units[NAMES[i]]; put(u.fine, ax, az); if (u.half !== u.fine) put(u.half, ax, az); put(u.far, ax, az); }
       if (casts) { const im = casts.im; im.count = casts.n; if (casts.n) sent(im.instanceMatrix, casts.n); moveTo(im, ax, az); }
       glows.g.setDrawRange(0, glows.n * 6); glows.mesh.visible = glows.n > 0;
       if (glows.n) { sent(glows.at, glows.n * 6); sent(glows.col, glows.n * 6); moveTo(glows.mesh, ax, az); }

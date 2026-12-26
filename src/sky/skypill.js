@@ -1,9 +1,14 @@
 // SKY · <its name>: a pill beside the little map on a page with the new sky and colours of its own (src/city.js NEW_SKY without SKY_KEPT:
 // Finland's cities and Riga, behind their keys; Estonia's keep their one sky),
-// shown while driving, that goes from one of its styles (styles.js) to the next in place, so skies can be compared on one view
+// shown while driving with `tune=1` in the address, that goes from one of its styles (styles.js) to the next in place, so skies can be compared on one view
 // (Martin, 24 Dec 2026: "you can think of some totally new artsy styles aswell"). The address keeps the pick (`sky=copper`), so a
 // page loaded again or a link sent on opens with it; `skyold=0.3` is how much of the old sky's colours the evening has.
 import { STYLES } from './styles.js';
+
+// Whether this page may have another sky than its city's own: only one with the sliders (`tune=1`), and the test server's. Every player had the pill for
+// an evening (Martin, 27 Dec 2026: "Remove the sky button in live pages"), so an address it left a sky in is not listened to without them:
+// whoever has such a page saved could not change it back.
+export const skyTry = (params) => params.get('tune') === '1' || !!import.meta.env.DEV;
 
 // what a page opens with: its city's own sky (`first`, a style's name: SKY_FIRST in src/cities/<city>.js; the evening where it has
 // none), unless the address asks for another

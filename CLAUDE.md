@@ -2202,7 +2202,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   line its head has (Martin, 25 Dec 2026: "reduce just a touch the bottom white parts/frame of the clouds"; `foot` in `src/sky/realclouds.js`).
 - Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
   totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
-  NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
+  NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving, both with `&tune=1` alone: no player picks a sky). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
   Helsinki has Ahvenisto's whole look since 25 Dec 2026 (Martin: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too"): that sky, its clouds, the film

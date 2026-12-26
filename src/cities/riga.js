@@ -41,3 +41,4 @@ import BIK from '../race/bikernieki.json';
 import { behind } from '../world/riga/biksides.js';
 // (the pines' floor along the Biķernieki lap, its plants behind the walls: src/world/trackwoods.js, tools/race/track-woods.py bikernieki)
 export const BIK_FLOOR = { name: 'bikernieki', laps: [BIK.pts], openNear: 30, okAt: behind };
+export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)

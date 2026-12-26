@@ -2707,6 +2707,22 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 
+## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
+Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the
+street ... creating some waviness. any other ideas?", then of eight ideas "do all except 4, with maybe more focus on 3, 5 and 7 (7 with even blender if possible? ...). also for
+riga whichs is wet you can use 4": 3 stopping zones, 4 water in the tracks, 5 rubbed paint, 7 broken edges. `src/world/roadwear.js` (`?roadwear=0` none of it; the sliders `rwear`,
+`rpaint`, `rwater`), its shapes, looks and paint in `src/world/wear/`. For whoever does a street next:
+- What is worn where is a file a map square (`public/data/{hel,hml,riga}/wear/`), out of traffic counts, lights, bus stops and the kerbs: `python3 -I tools/bake/roadwear.py city=...`
+  after a new bake of a city's streets or kerbs, or the tracks lie beside the lanes. A wrong one is mended there, never in the game. Another city is its name there and the three exports in its
+  `src/cities/<city>.js`.
+- Nothing of it by a timed lap (`off_laps` in the tool: a new track gets its line there), on a bridge, in a tunnel, on stone or on a street laid anew: the wheels feel it (ruts of 12 mm, ripples of 4 mm
+  before a light, `world.addBump`), and records were driven on the road as it was.
+- All of it multiplies or lies over the road that is there, as see-through pieces near the car (135 m, a phone 90): the ground's program has none of it, its 16 pictures are all in use. The tarmac's
+  own pile of pictures (`gravelPile` in `src/world/terrain.js`) is what tracks, water and paint are broken up by.
+- A square's painted lines go through `world.wornLines` there (`src/world/wear/paint.js`): each knows its place in its lane, so a new painted line needs nothing for it. Elsewhere `roads.js` draws them as ever.
+- Water in the tracks says how wet it is in the frame's alpha (the lesser of two, `MinEquation`), so the wet street's own mirror does the rest; where that pass is not, it mirrors the sky itself.
+- Cracks and broken edges are one picture made in Blender (`tools/bake/blender/roadwear.py`), the loose pieces beside them go through `src/race/litter.js`.
+
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,
 shapes, greenery, pavement ttypes, kerbstones and sidewalks, signage, etc. Main gas stations stores. Add 5 POI points and detail them highly. Lets gor for a bit of an

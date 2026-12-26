@@ -657,6 +657,9 @@ function gravelTexture() {
   return (gravelTex = GRIT ? cardOnlyData(t) : t);
 }
 
+// (the pile itself, for a program beside the ground's that wants the tarmac's own stones and wear: src/world/wear/look.js)
+export const gravelPile = () => (GRIT ? gravelTexture() : null);
+
 // the gravel (n px) drawn to the pile's size as the card would between its dots, then the stones and the wear
 function pile(px, n, N) {
   const out = new Uint8Array(N * N * 12), k = n / N, L = N * N * 4;

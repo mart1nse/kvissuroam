@@ -2,9 +2,11 @@
 // a file of its own that knows neither three.js nor the page, so the page can make the same where a worker cannot.
 import { ShapeUtils } from 'three/src/extras/ShapeUtils.js';
 import { wholeTile } from './tln/pavetile.js';
+import { wholeWear } from './wear/shape.js';
 
 const KINDS = {
   pave: (q) => wholeTile(q, ShapeUtils.triangulateShape),
+  wear: wholeWear,
 };
 // every list in an answer goes over whole, not copied
 function lists(o, out) {

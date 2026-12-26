@@ -7,7 +7,7 @@
 // and its far views are 96 px high for 128, 64 on an iPhone short of memory (`tight`: 20 MB less on its card).
 import * as THREE from 'three';
 import { DATA, TALLINN, HML, RIGA, EE_MORE } from '../city.js';
-import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
+import { cardOnlyAttrs, cardOnlyLevels, letGo } from '../world/cardonly.js';
 import { GREAT_ON, KINDS, OLD_TREES, greatAt, leavesOf } from './kinds.js';
 import { SUN } from './light.js';
 import { skin, skinDepth } from './skin.js';
@@ -25,7 +25,7 @@ function texture(levels, kind, name, aniso) {
   t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.flipY = false; t.unpackAlignment = 1;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;      // (up the stem the bark repeats)
   t.name = name; t.needsUpdate = true;
-  return t;
+  return cardOnlyLevels(t);
 }
 function geometry(m, big) {
   const g = new THREE.BufferGeometry(), at = (name, list, size) => g.setAttribute(name, new THREE.BufferAttribute(list, size, true));

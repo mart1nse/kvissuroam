@@ -12,7 +12,8 @@
 // with the stop's name on the fascia; undamaged copies go back into the merged mesh when the car is gone.
 import * as THREE from 'three';
 import DATA from './busstops.json';
-import { ATTACHED, TARTU, DATA as MAP_DIR } from '../city.js';
+import { ATTACHED, CITY, TARTU, DATA as MAP_DIR } from '../city.js';
+import { parts } from '../cities/parts.js';
 import { withTown } from './attached.js';
 import { breakableShelter, shelterSolids } from './shelter.js';
 import { adAtlas, adCell, TIMETABLE, POSTER, POSTER_URL, extraPosters } from './adverts.js';
@@ -77,7 +78,7 @@ index();
 // until then its page had Tartu's stops at Tartu's places). A failed fetch leaves the city without shelters.
 export async function loadBusStops() {
   const had = STOPS.length;
-  if (ATTACHED) await withTown(null, 'busstops.json', (c, t) => { STOPS.push(...stopsOf(t, had)); index(); });        // (the town's at the end of the city's road)
+  if (ATTACHED) await withTown(null, 'busstops.json', (c, t) => { STOPS.push(...stopsOf(t, had).map((st) => Object.assign(st, { town: true }))); index(); });        // (the town's at the end of the city's road)
   if (had) return;
   try {
     const r = await fetch(`${MAP_DIR}busstops.json`);
@@ -241,9 +242,12 @@ function nameMesh(st, y) {
   const g = cv.getContext('2d');
   g.fillStyle = `#${new THREE.Color(st.style.board).getHexString()}`; g.fillRect(0, 0, 512, 40);
   g.fillStyle = '#fff'; g.font = 'bold 28px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const s = st.name.toUpperCase(), m = g.measureText(s).width;
-  if (m > 490) { g.translate(256, 0); g.scale(490 / m, 1); g.translate(-256, 0); }
-  g.fillText(s, 256, 21);
+  // (Tallinn's have Tallinna Transport's badge before the name)
+  const tlt = !st.town && parts[CITY].drawTltName, x = tlt ? 46 : 0;
+  if (tlt) { g.save(); g.beginPath(); g.rect(0, 0, 42, 40); g.clip(); tlt(g, 8, 20, 33, '#fff', g.fillStyle = `#${new THREE.Color(st.style.board).getHexString()}`); g.restore(); }
+  const s = st.name.toUpperCase(), m = g.measureText(s).width, room = 490 - x, mid = 256 + x / 2;
+  if (m > room) { g.translate(mid, 0); g.scale(room / m, 1); g.translate(-mid, 0); }
+  g.fillText(s, mid, 21);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const w = Math.min(st.L - 0.2, 3.2);

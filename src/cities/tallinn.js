@@ -82,5 +82,7 @@ export { createPenaltyLoop } from '../race/penaltyloop.js';
 export { CAR_LISTS, CAR_ROWS } from './tallinn-cars.js';
 export { createRails as createHelRails } from '../world/hel/rails.js';      // (the trams' tracks and wires)
 export { createTlnLines, tramsNear } from '../world/tln/lines.js';
+export { createStations as createHelStations } from '../world/hel/stations.js';
 export { createTramTunnel } from '../world/tln/tramtunnel.js';
+export { drawTltName } from '../cars/models/bus.js';
 export { tramTreeMoves } from '../world/tln/treemoves.js';

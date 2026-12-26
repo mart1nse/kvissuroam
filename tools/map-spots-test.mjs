@@ -1,7 +1,7 @@
 // Tallinn's named spots on the big map (src/world/tln/spots.js, src/bigmap.js): a mouse over a marker shows its card
 // with the picture and stays while the mouse moves onto it, a click (on the marker or the card) puts the car there; a
 // finger's first tap shows the card with DRIVE HERE, a tap on the card goes,
-// and a tap beside an open card only shuts it. Tartu's nine (src/world/spots.js) are clicked too, and Pärnu's
+// and a tap beside an open card only shuts it. Tartu's ten (src/world/spots.js) are clicked too, and Pärnu's
 // (src/world/prn/spots.js) on a computer and on two phones held sideways.
 //   node tools/map-spots-test.mjs [picture dir] [only=tartu,tallinn,parnu]       (vite dev server on :5173)
 import { createRequire } from 'module';
@@ -32,7 +32,7 @@ let p;
 if (part('tartu')) {
 p = await open('tartu', { width: 1280, height: 720 }, false);
 const tspots = await p.evaluate(() => __game.spots.map(({ id, name, x, z, yaw, go }) => ({ id, name, x, z, yaw, go })));
-ok(tspots.map((t) => t.id).join() === 'toome,raadi,drag,erm,toomkirik,raekoda,jaani,tigutorn,vaksal', `Tartu: nine spots (${tspots.map((t) => t.id).join()})`);
+ok(tspots.map((t) => t.id).join() === 'toome,raadi,drag,erm,toomkirik,raekoda,jaani,tigutorn,vaksal,rongupagar', `Tartu: ten spots (${tspots.map((t) => t.id).join()})`);
 for (const id of ['toomkirik', 'raekoda', 'jaani', 'tigutorn', 'vaksal', 'erm', 'drag', 'raadi', 'toome']) {
     const t = tspots.find((q) => q.id === id);
     await p.evaluate(() => __game.openMap());

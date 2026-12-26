@@ -227,7 +227,7 @@ export function createCarShade(scene, { phone = false } = {}) {
     // each frame: our car (null: not drawn), the others (src/net/multiplayer.js bodies()), the parked cars; `offset` the way
     // to the sun, `mapped` whether the sun's own shadow is drawn, `parkedCast` whether the parked cars are in it (a phone's are not), `wheels` our
     // own car's as they are drawn
-    // (`trams`: Riga's sections near by, which stand on the plane of their rails: src/world/riga/lines.js)
+    // (`trams`: the trams' and trains' sections near by, which stand on the plane of their rails: src/world/lines.js)
     update(world, car, others, parked, cam, offset, mapped, parkedCast, wheels, trams) {
       n = 0;
       if (!(mat.uniforms.uK.value > 0) || !world) { geo.instanceCount = 0; mesh.visible = false; return; }

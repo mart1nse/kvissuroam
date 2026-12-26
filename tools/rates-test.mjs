@@ -26,10 +26,10 @@ const STEPS = 5, STEP_GAIN = 0.03;      // the hold's steps before the sharpness
 // that does go by the pixels. timer: what the card's timer reads of each true millisecond (0: there is none). other(seconds): ms
 // another program takes of the card a picture. The browser calls at the screen's refreshes, but not while the page's code runs or
 // two pictures wait for the card; the card slows its clock until it is busy for four fifths of the time, as real ones do.
-function computer({ hz = 60, load, timer = 1, other = null }) {
+function computer({ hz = 60, load, timer = 1, other = null, sixty = true }) {
   const R = 1000 / hz, log = [], shown = [], flight = [], reads = [];
-  const dynres = createDynres({ computer: true }), hold = createHold(timer ? STEPS : 0), trust = createCardTrust();
-  const pace = createPace({ saved: 'auto', store: false, computer: true, easier: () => dynres.helps });
+  const dynres = createDynres({ computer: sixty }), hold = createHold(timer ? STEPS : 0), trust = createCardTrust();
+  const pace = createPace({ saved: 'auto', store: false, computer: sixty, easier: () => dynres.helps });
   let t = 0, tick = 0, last = 0, started = 0, free = 0, clock = 1, busy = 0, busyAt = 0, rafMs = 1000 / 60, held = 0, paceWas = 0, meter = 16.7, peak = -1, mean = null;
   const note = (what) => log.push(`${((t - GARAGE) / 1000).toFixed(1)} s ${what}`);
   // (main.js: holdTo, sharpWaits, timerWrong, paceStepped, cardNow, ratesFrame)
@@ -46,8 +46,8 @@ function computer({ hz = 60, load, timer = 1, other = null }) {
     const card = !timer || trust.wrong ? null : peak >= 0 ? peak : mean, per = pace.known ? pace.refresh : R, judged = t > STEADY;
     peak = -1;
     pace.frame(ms, js, card, judged, base);
-    put(dynres.frame(ms, js, card, per * every, judged, per * (every + 0.5), waits()));
-    if (pace.extra !== paceWas) { paceWas = pace.extra; note(`${Math.round(1000 / (pace.refresh * pace.every(base)))} a second (${pace.why})`); put(dynres.paced(pace.why, paceWas > 0)); }
+    put(dynres.frame(ms, js, card, per * every, judged, per * (sixty ? every + 0.5 : every * 1.5), waits()));
+    if (pace.extra !== paceWas) { paceWas = pace.extra; note(`${Math.round(1000 / (pace.refresh * pace.every(base)))} a second (${pace.why})`); if (sixty) put(dynres.paced(pace.why, paceWas > 0)); }
   }
   function drive(seconds) {
     for (const end = t + seconds * 1000; t < end;) {
@@ -138,6 +138,20 @@ test("the game's own code takes 19 ms", { load: even(19, 4, 5) }, 600, { fps: [2
 test('120 Hz screen, card at 125 % of 60 a second', { hz: 120, load: even(4, 7, 14) }, 300, { fps: [59.7, 60.1], uneven: 0.5, sharp: 0.7 });
 test('120 Hz screen, card at 170 %, not timed', { hz: 120, load: even(4, 9, 19), timer: 0 }, 300, { fps: [39.5, 42], uneven: 5 }, (d) => ok(Math.abs(d.pace.refresh - d.R) < 0.1, `  the refresh is the screen's (${d.pace.refresh.toFixed(2)} ms), though no two calls come one apart`));
 test('144 Hz screen, card at 150 % of 72', { hz: 144, load: even(4, 7, 14) }, 300, { fps: [71.5, 72.2], uneven: 1, sharp: 0.7 });
+// 7. an iPhone (60 Hz, its card not timed; `old`: the phones' rules it had until 26 Dec 2026). Its game code 5 ms a picture, 9 in one of ten, and:
+// a clearing of memory of 10 ms once a second, a street that builds itself (now and then a picture is late), a busy square
+const phone = (more = () => 0, px = 5, town = 0) => (s) => ({ js: 4.5 + town + (rnd() < 0.12 ? 4.5 : 0) + (s % 1 < 0.017 ? 10 : 0) + more(s), geo: 4, px });
+const street = (s) => (s % 40 < 6 && rnd() < 0.08 ? 9 : 0), square = (s) => (s > 40 && s < 62 ? 12 : 0);
+const old = process.argv.includes('old');
+test('an iPhone with room, streets building themselves', { load: phone(street), timer: 0, sixty: !old }, 400, { fps: [59, 60.1], uneven: 2, sharp: 0.95 });
+test('an iPhone, a busy square for 20 s', { load: phone(square), timer: 0, sixty: !old }, 400, { fps: [54, 60.1], uneven: 4, sharp: 0.9 }, (d) => {
+  const r = d.ran(240);
+  ok(r.fps > 59 && r.sharp === 1, `  the last four minutes: ${r.fps.toFixed(1)} a second, ${Math.round(r.sharp * 100)} % sharp`);
+});
+test('an iPhone in a dense town, a busy square for 20 s', { load: phone(square, 5, 2.5), timer: 0, sixty: !old }, 400, { fps: [54, 60.1], uneven: 4, sharp: 0.9 });
+test('an iPhone, a heavy lap', { load: (s) => { const l = lap(1.15)(s); return { ...l, js: phone()(s).js }; }, timer: 0, sixty: !old }, 600, { fps: [56, 60.1], uneven: 3, sharp: 0.85 });
+test('an iPhone whose browser saves the battery, 30 a second', { hz: 30, load: phone(), timer: 0, sixty: !old }, 300, { fps: [29.9, 30.1], uneven: 0.5, sharp: 1 });
+test('an iPhone too weak for 60', { load: phone(() => 0, 42), timer: 0, sixty: !old }, 600, { fps: [29.5, 36], uneven: 5 });
 
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

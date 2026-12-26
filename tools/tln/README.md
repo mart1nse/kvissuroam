@@ -280,3 +280,8 @@ within 1.2 km of the two laps) less the hand-made places' own ground (`handgroun
 
 `&cover=0` leaves it all out. After `basemap.py`, a new bake of the squares, or a change of `handground.json`, run it again. A yard the
 map has wrong is mended in the tool, never in the game.
+
+## No bump in a street's own ground
+
+The very last after any new bake of the squares (26 Dec 2026): `python3 tools/bake/street_bumps.py city=tln` (some 3 minutes; `tools/hel/README.md`, 15), then
+`node tools/street-bumps-test.mjs city=tallinn`: 3,174 places before, 286 after, some 40 of them at the map's edge. Nothing within 150 m of the Pirita-Kose lap and the velodrome or 60 m of Tapa's track is touched.

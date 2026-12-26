@@ -45,7 +45,7 @@ const CAM = {
   rautatientori: { eye: [-204, 4, 9834], look: [-216, 11, 9780], fov: 62 },
   kansalaistori: { eye: [-462, 6, 9474], look: [-386, 9, 9425], fov: 60 },
   stadion: { eye: [-942, 5, 7878], look: [-990, 21, 8010], fov: 64 },
-  linnanmaki: { eye: [-214, 2.6, 7694], look: [-232, 7, 7728], fov: 66 },
+  linnanmaki: { eye: [-213.6, 4.6, 7695.2], look: [-232, 7, 7728], fov: 68 },
   kallio: { eye: [277, 6, 8386], look: [268, 24, 8300], fov: 62 },
   lansisatama: { eye: [-1785, 12, 11990], look: [-1560, 14, 12010], fov: 58 },
   // where car people meet (tools/hel/blender/cars_*.py), Helsinki's and (city=hameenlinna q=fin=1) Hämeenlinna's

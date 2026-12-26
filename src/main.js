@@ -33,6 +33,7 @@ import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY
 import { BLADE_TONE, GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
+import { layUnderLeaves } from './world/leaftop.js';
 import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, START as CARD_START } from './cardframes.js';
 import { createHold } from './hold.js';
@@ -287,6 +288,7 @@ if (/[?&]vp=/.test(location.search)) import('./vpcheck.js').then((m) => m.vpChec
 document.body.classList.toggle('touch', isTouch);
 const params = new URLSearchParams(location.search);
 if (!TARTU && params.get('pastel') !== '0') installPastel(THREE);    // the places' paint in pastel (?pastel=0: as painted), src/world/pastel.js
+layUnderLeaves(THREE);                       // what lies on the ground takes the trees' shade as the ground does, src/world/leaftop.js
 
 const quality = isTouch
   ? { pixelRatio: Math.min(devicePixelRatio, 1.5), shadow: 1024, terrainStride: 2, tileRadius: 380, treeDetail: 0, treeShadows: false, thinTrees: true, anisotropy: 4, far: 2600, loadRadius: 520, xTiles: false, roadTex: 512 }

@@ -621,6 +621,14 @@ export const LOOKS = {
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
 // than the frame drawn (phones; by how much is `up`, set as the graphics level changes, 1: the same)
+// A picture built up over several frames (src/temporal.js) is as sharp as its canvas however large each frame of it is drawn: every frame sees other
+// points between the pixels. So on a computer's canvas of more than this many megapixels a frame is drawn smaller than it (`builtK`), and what
+// a pixel costs, most of a card's time everywhere, goes down by a fifth at 1080p and two fifths at 1440p (27 Dec 2026, Martin, now that Finland is
+// live: "Make any change worth doing up to a 5% cost to the visual look"). `?framemp=N` another figure, 0 every frame as large as the canvas.
+const FRAME_MP = +((typeof location !== 'undefined' && new URLSearchParams(location.search).get('framemp')) ?? 1.6);
+// how many of the canvas's pixels across there are to one of the frame's: 1.11 at 1920 x 1080, 1.35 at 2560 x 1440, 1.5 at 4K. Held against the frame drawn whole, standing and moving, 1.25
+// differs hardly more than two runs of the same view do, and 4 % of the finest detail goes.
+export const builtK = (px, mp = FRAME_MP) => (mp > 0 && px > mp * 1e6 ? Math.min(px > 5e6 ? 1.5 : 1.35, (px / (mp * 1e6)) ** 0.4) : 1);
 const BIG_FRAME = 2.6e6;          // pixels of the frame over which its edge smoothing is two samples (see fit)
 // ?dofshow=1: the frame's distances as grey (white far), to see what the lens blur goes by
 const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(location.search);
@@ -722,7 +730,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   function fit() {
     renderer.getDrawingBufferSize(buf);
     temporal?.size(buf.x, buf.y);
-    const k = up * shrink / scale, fw = Math.max(4, Math.round(buf.x / k)), fh = Math.max(4, Math.round(buf.y / k));
+    // (a phone's canvas is stretched already, `up`; what the steps of the sharpness take off comes on top, half the canvas's width at the least by the two)
+    const s = up * shrink / scale, k = temporal?.on && !stretch ? Math.max(s, Math.min(2, s * builtK(buf.x * buf.y))) : s, fw = Math.max(4, Math.round(buf.x / k)), fh = Math.max(4, Math.round(buf.y / k));
     if (fw === w && fh === h) return;
     w = fw; h = fh;
     // (a big frame takes two samples of edge smoothing, not four: at 2560 x 1440 the four held 117 MB on the card and

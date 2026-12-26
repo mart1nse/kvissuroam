@@ -18,7 +18,8 @@ import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
 import { MIST_LIGHT } from './world/mistlight.js';
 import { createSkyClouds } from './world/skyclouds.js';
-import { createLook, DOF } from './look.js';
+import { createLook, DOF, builtK } from './look.js';
+import { createPlainUniforms } from './uniformcache.js';
 import { LEAVES, LIT } from './wetalpha.js';
 import { ROOM, ROOMS } from './world/rooms.js';
 import { createTemporal, sharperPictures, CARS as MOVERS } from './temporal.js';
@@ -549,7 +550,7 @@ const CAR_LIT = LIGHT_LOOK && params.get('carlights') !== '0' && !!parts[CITY].c
 // (and what of that light shows in the air, in the pass of the sun's rays: two soft beams before each car, a glow in mist, steam, smoke, dust and whirled up leaves: CAR_AIR there; ?carrays=0 without)
 const CAR_RAYS = CAR_LIT && BUILT_UP && params.get('carrays') !== '0' && !!parts[CITY].CAR_BEAMS && !!parts[CITY].CAR_AIR;
 const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0', deep: (NORTH || EE_MORE) && params.get('deep') !== '0', lamps: LAMPLIT, beams: CAR_LIT ? parts[CITY].CAR_BEAMS : null }) : null;
-if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5)));
+if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5 + Math.log2(builtK(innerWidth * innerHeight * quality.pixelRatio ** 2)))));      // (by as much more as a big canvas's frame is drawn smaller)
 // (the light the finish adds round the sun, in the colour of the new sky's style: `skyTonePut` below)
 const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
 // (the sun's rays through the crowns, made anew for Finland's cities and Riga: src/rays/; ?sunrays=0 without)
@@ -2570,6 +2571,7 @@ const warmedUp = () => warm >= WARM_FRAMES && lag.behind === 0 && shadersReady()
 const PIN_PROGS = params.get('pinprogs') !== '0';
 const pinned = new WeakSet();
 let pinnedN = -1;
+const plainUniforms = createPlainUniforms(renderer);      // (src/uniformcache.js)
 function pinPrograms() {
   const ps = renderer.info.programs || [];
   for (const p of ps) if (!pinned.has(p)) { pinned.add(p); p.usedTimes++; }
@@ -7479,6 +7481,7 @@ function frame(ts) {
     lastFrame.progs = (renderer.info.programs?.length || 0) - progs0;
     lastFrame.pnames = lastFrame.progs > 0 ? shaderNames(progs0) : '';
     if (PIN_PROGS && (renderer.info.programs?.length || 0) !== pinnedN) pinPrograms();
+    plainUniforms.frame();
     lastFrame.tex = renderer.info.memory.textures - tex0;
     part.draw += (lastFrame.draw - part.draw) * 0.05;
     if (still) { camera.far = far; warmDone(); }

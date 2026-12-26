@@ -2624,6 +2624,10 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).
+- The Old Town dressed (26 Dec 2026, Martin, of twenty ideas for the city's ambience: "Do, 1 2 3 4 5 8 9 10 11 12 ..."; `tools/riga/parts/oldtown.md`; `&oldtown=0`): the Cat House, the Three Brothers and the
+  Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
+  and the recipe houses' own walls), so a wrong one is mended in the rule, never in its JSON, and it runs again after `houses.py` for an Old Town square. A gateway is a flat arch whose program looks
+  into a lit courtyard made of nine Blender pictures (`lookIn` in `src/world/riga/oldtown.js`): one drawing for all of them, no room behind it. Nothing of it is solid or on a carriageway.
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
 - Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
   each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything

@@ -47,6 +47,7 @@ The five map stars and what stands round them (each `.py` a page `public/data/ri
 - **Freedom Monument**: `brivibas` (its mass is the city's own 3D model's, `brivibas.npz`), `bastejkalns` (the canal's gardens), `opera`.
 - **Central Market**: `tirgus1` to `tirgus6` (two halls can be driven through), the warehouses beside it `spikeri` to `spikeri5`.
 - **National Library**: `biblioteka` with `biblioteka_square`.
+- **The Old Town**: the Cat House `kakunams`, the Three Brothers `trisbrali`, the Swedish Gate `zviedruvarti` (on `oldhouse`), and all that hangs and stands in its lanes: `parts/oldtown.md`.
 - **Alberta iela**: `alberta1` to `alberta5`, `elizabetes`; their ornament is `jugend.py`, for any front of the kit.
 And the skyline: `stacija`, `akademija`, `katedrale`, `gertrude`, `jana`, `latvija`, `saulesakmens`, `ztowers`, `tvtornis`; the river's bridges `vansu`, `akmens`, `dzelzcels`, `salu`, `dienvidu`
 (on the decks of `vectors.json`: bake them and `bastejkalns` again after ANY new `vectors.json`, a minute in all).

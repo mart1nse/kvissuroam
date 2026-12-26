@@ -500,7 +500,8 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   lap and clear of the layout.
 - Over the start and finish line stands the game's black gantry with LINNARING on it (`src/world/hml/gantry.js`; 26 Dec 2026: "remove drift gantry and ad our good old black gantry over the
   whole track"), as over Audru's and Rapla's lines: its left tower behind the rail beyond the rallycross's way off the line, its right one behind the pit wall and its fence.
-  Over LINNARING there is the circuit's own logo (`ahvenistologo.js`, lines traced off the picture he sent; "above linnaring? feel free to incfease the height").
+  Over LINNARING there is the circuit's own logo (`ahvenistologo.js`, lines traced off the picture he sent; "above linnaring? feel free to incfease the height"),
+  centred over it and close, the sun beside the two and as high as both; the sign's figures are at the head of `gantry.js`.
 - `node tools/ahvenisto-run-test.mjs only=rules,day,walls` (no page, seconds) after any change to the zones, the rules, the things or the walls;
   the whole of it (after `npm run build`, some 5 minutes) drives a run into the room, its board and replay, and a lap beside it.
 
@@ -550,6 +551,11 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   the drift course was built, so the border bent round nothing. The wall is back (`NOSE`), the bend one even arc round it.
   All three stand only for whoever is on the rallycross's way: they come up out of the road and go down into it with it (`RX_THERE.up`, half a second), and while they are down a car
   meets nothing of them (`W.off` of a tyre wall, `src/cars/tyrewall.js`). So the circuit, its records and the drift course never have them on the road. A thing on shared tarmac goes the same way.
+- The gravel's edges and its trail (26 Dec 2026; Martin: "make the fade at the pink line, currently stepped", "quite afew meters trailing gravel, like in thge vids"): the drift course's
+  black and its paint go under the shared gravel by how many metres in from its edge each corner lies (`sharedDepth` in `rallycross.js`), never by yes or no a corner, which steps by the net's
+  size. Past both gravels' ends stones and dust lie on over the tarmac for 25 to 40 m in streaks along the driven line (`src/world/hml/rxtrail.js`: two strips, one program, no picture),
+  there for a car on the rallycross alone and for the eye only. A lone black stack and two posts at the inside of the last right hander (`INSIDE` in `rxside.js`, drift ground, so they rise and
+  go as the rows do), a post and two stacks at the inner corner where the short gravel ends (these stay: 3 m clear of the lap).
 - Ground beside it that costs nothing (the same day; Martin drew six green lines on a picture of its limits from above: "lets go perhaps for this"): `src/race/ahvrxrelax.js`,
   four lines of game metres, each from one place on the course's border to another on the same one: 732 m over the start line to 142 m and 205 to 582 m on the left, 578 to 662 m
   and 696 to 721 m on the right (metres of the lap). His strokes that ended on a wall are joined along it. Between a line and the border nothing is counted, past a line the metres are

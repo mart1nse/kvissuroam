@@ -6276,6 +6276,9 @@ function nextView() {
   showCamBtn();
 }
 input.on('KeyC', unlessMap(nextView));
+// how much of the chase camera's way back with speed a phone takes, in both chase views (Martin, 26 Dec 2026: "Only on mobile,
+// don't let the chase cam go out that far with speed. Reduce the max amount by 40%"); standing still it is where it was
+const PULL_BACK = isTouch ? 0.6 : 1;
 let closeMix = camView === 'close' ? 1 : 0;   // 0 = the chase camera's distance, 1 = CLOSE's; eased
 let eyeOn = false;                            // a view from the car itself (BONNET, BUMPER) placed the camera this frame
 // 0 = chase, 1 = drone; slides between them in VIEW_BLEND seconds when C is pressed. Both rigs are worked
@@ -6672,7 +6675,8 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   // (CLOSE a touch further back and higher, and more pull-back with speed, Martin 16 Dec: "the nearer chase cam, lets bring
   // it just a touch higher and more far away. also increase the distance a bit when speed is growing": 0.715 to 0.75 of
   // the distance, the speed's share 0.5 to 0.7 of the chase's, the eye a tenth lower where it was a seventh)
-  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
+  // (PULL_BACK: a phone's share of what the speed adds)
+  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near) * PULL_BACK) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
   const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
   // how steeply the ground falls away ahead (positive downhill), read off the ground itself
   if (!tg.airborne && !tg.inWater) {

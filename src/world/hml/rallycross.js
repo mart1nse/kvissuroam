@@ -42,7 +42,17 @@ export function rallycrossFront(on, dt, now = false) {
   RX_THERE.up = now ? +on : on ? Math.min(1, RX_THERE.up + dt * 2) : Math.max(0, RX_THERE.up - dt * 2);
   if (shared) shared.visible = F.z > 40;
 }
-export const sharedPart = both;
+// how far inside the shared gravel a place is, m (outside it under 0)
+export function sharedDepth(x, z) {
+  let d = 1e9;
+  for (const r of COURSE.both) for (let k = 0, q = r.length - 1; k < r.length; q = k++) {
+    const ax = r[q][0], az = r[q][1], ex = r[k][0] - ax, ez = r[k][1] - az, f = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), dx = x - ax - ex * f, dz = z - az - ez * f;
+    d = Math.min(d, dx * dx + dz * dz);
+  }
+  d = Math.sqrt(d);
+  return both(x, z) ? d : -d;
+}
+export const onGravel = (x, z) => always(x, z) || both(x, z);
 
 // its glowing edges (src/world/prn/rxhalo.js; src/race/ahvtracks.js says when): the gravel's own stretches, and in a piece of their own those on the
 // circuit's road and the drift course's, which show while the car is on the rallycross alone
@@ -57,7 +67,7 @@ export function rallycrossHalo(scene, world, circuit) {
 const PACKED = [0.86, 0.84, 0.82], TRACK = [0.87, 0.85, 0.83], LOOSE = [1.1, 1.08, 1.05];
 let shared = null;
 // (the line: the middle pulled straight like a string, 2 m clear of either border)
-function drivenLine() {
+export function drivenLine() {
   const P = COURSE.pts, L = COURSE.L, R = COURSE.R, n = P.length, nx = new Float64Array(n), nz = new Float64Array(n), wl = new Float64Array(n), wr = new Float64Array(n), x = Float64Array.from(P, (p) => p[0]), z = Float64Array.from(P, (p) => p[1]);
   for (let i = 0; i < n; i++) { const dx = L[i][0] - P[i][0], dz = L[i][1] - P[i][1], l = Math.hypot(dx, dz) || 1; nx[i] = dx / l; nz[i] = dz / l; wl[i] = Math.max(0, l - 2); wr[i] = Math.max(0, Math.hypot(R[i][0] - P[i][0], R[i][1] - P[i][1]) - 2); }
   for (let k = 0; k < 500; k++) for (let i = 0; i < n; i++) {
@@ -76,9 +86,11 @@ export function* rallycrossWear(group, world, haze) {
     const marks = markMesh(y);
     for (const [a, b, sh] of parts) {
       if (sh !== over) continue;
-      const lay = (s, e, o, w, F) => { const pts = []; for (let i = s; i <= e; i += 1.5) pts.push(line.at(Math.round(i), typeof o === 'function' ? o(i) : o)); if (pts.length > 2) marks.ribbon(pts, w, F, 2); };
-      lay(a, b, 0, 5.4, PACKED); lay(a, b, 0.3, 2.6, PACKED);
-      for (const o of [-1.0, 0.85]) lay(a, b, (i) => o + 0.35 * Math.sin(i * 0.05 + o), 0.7, TRACK);
+      const lay = (s, e, o, w, F) => { const pts = []; const way = Math.sign(e - s) || 1; for (let i = s; (e - i) * way >= 0; i += 1.5 * way) pts.push(line.at(Math.round(i), typeof o === 'function' ? o(i) : o)); if ((e - s) % 1.5) pts.push(line.at(Math.round(e), typeof o === 'function' ? o(e) : o)); if (pts.length > 2) marks.ribbon(pts, w, F, 2); };
+      // (each in two halves laid from its ends: a ribbon comes in over its first 3 m and would stop short at its last, a straight edge across the way out)
+      const mid = Math.round((a + b) / 2), halves = (...of) => { lay(a, mid, ...of); lay(b, mid, ...of); };
+      halves(0, 5.4, PACKED); halves(0.3, 2.6, PACKED);
+      for (const o of [-1.0, 0.85]) halves((i) => o + 0.35 * Math.sin(i * 0.05 + o), 0.7, TRACK);
       yield;
       for (let s = a + rnd() * 8; s < b - 10; s += 5 + rnd() * 9) {
         const e = Math.min(b, s + 14 + rnd() * 34), o = (rnd() + rnd() - 1) * 3.4, w = rnd() * 6, k = 0.02 + rnd() * 0.05;

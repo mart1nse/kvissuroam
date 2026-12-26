@@ -55,7 +55,8 @@ void main() {
       w += (1.0 - smoothstep(8.0, 24.0, vP.w)) * w * (1.15 - w) * (vn(q) + 0.6 * vn(q * vec2(2.3, 2.9)) - 0.8);
     }
   #endif
-  if (vP.z > 0.0) w *= 1.0 - smoothstep(0.3, 0.7, vP.z) * rxFront(vP.xy, 0.0);
+  // (gone under the gravel by the metres to its edge, so it follows the edge's own line: by yes or no a corner it ended in steps of 2 m, Martin, 26 Dec 2026)
+  if (vP.z > -1.5 && uRxF.z > -2.2) w *= 1.0 - smoothstep(-0.9, 0.7, vP.z + 1.1 * (vn(vP.xy * 1.9) - 0.5) + 0.5 * (vn(vP.xy * 9.0) - 0.5)) * rxFront(vP.xy, 0.0);
   vec3 f = mix(vec3(1.0), uBlack, clamp(w, 0.0, 1.0));
   #ifdef USE_FOG
     f = mix(f, vec3(1.0), smoothstep(fogNear, fogFar, vFogDepth));
@@ -91,7 +92,7 @@ function middle(s, out) {
   return out;
 }
 
-// top(x, z, i): the road's height by the lap's point i; P: the lap's points; both(x, z): the rallycross's gravel goes over the place
+// top(x, z, i): the road's height by the lap's point i; P: the lap's points; both(x, z): how far inside the rallycross's gravel the place is, m
 export function* driftRubber(group, { top, P, both }) {
   let pic = null, gone = false;
   rubberPicture().then((p) => { pic = p; }, (err) => { gone = true; console.warn('ahvenisto drift lines', err); });
@@ -116,7 +117,7 @@ export function* driftRubber(group, { top, P, both }) {
       for (let j = 0; j <= COLS; j++, k++) {
         const o = (j / COLS - 0.5) * WIDE, x = c[0] + nx * o, z = c[1] + nz * o;
         pos[k * 3] = x; pos[k * 3 + 1] = top(x, z, i) + 0.02; pos[k * 3 + 2] = z;
-        uv[k * 2] = s / LONG; uv[k * 2 + 1] = j / COLS; on[k] = both(x, z) ? 1 : 0;
+        uv[k * 2] = s / LONG; uv[k * 2 + 1] = j / COLS; on[k] = both(x, z);
         if (q < n && j < COLS && pic.some[j * pic.wide + Math.min(pic.wide - 1, Math.floor(s / 4))]) idx.push(k, k + 1, k + COLS + 1, k + 1, k + COLS + 2, k + COLS + 1);
       }
       if (jobs.late()) yield;

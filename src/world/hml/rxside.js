@@ -10,7 +10,7 @@
 //    an orange post led out from the inner rail at the first right hander and a second row slanted over the road to its kerb, in 1999 black
 //    stacks, posts and a yellow tape between them). And the wall of black tyres the last corner goes round in both recordings, on the nose between the
 //    paddock and the main straight, went when the drift course came (he, the same day: "it makes an outside bump and not followng the barrier").
-//    So these are there for a car on the rallycross alone, seen and met by nobody else (`ROWS`, `NOSE`; RX_THERE).
+//    So these are there for a car on the rallycross alone, seen and met by nobody else (`ROWS`, `INSIDE`, `NOSE`; RX_THERE).
 //  - Nothing else that a car meets stands on the gravel, within 3 m of the timed lap's edge or on the drift course: `clear`, for whatever the lists say.
 import * as THREE from 'three';
 import COURSE from '../../race/ahvrx.json';
@@ -29,6 +29,9 @@ const Y = 0xecca62, C = 0xefe7cc, R = 0xe08d74, K = 0x43444b, LEFT = 1, RIGHT = 
 const STACKS = [
   // the short gravel's bend, round the post at its inside
   [144, RIGHT, 1.2, 2, R], [147.5, RIGHT, 1.7, 3, K], [156.5, RIGHT, 1.7, 3, K], [160, RIGHT, 1.2, 2, R],
+  // before the left hander it ends in, short of the post at the inner corner (Martin, 26 Dec 2026: "something to the exit of the first gravel part -
+  // left hander, inner apex placement, check again vids": in 1999 two red ones with some black in them there, and the post)
+  [184.5, LEFT, 0.95, 3, R], [188, LEFT, 0.95, 2, K],
 ];
 // the rows over the circuit's tarmac, on the course's right border there (`ROWS` of tools/fin/ahvenisto-rx.py): the tape between them, and by metre how
 // many tyres high and their colour, 0 a post
@@ -36,6 +39,9 @@ const ROWS = [
   [0xf0c83c, [223, 2, Y], [229.5, 2, Y], [236, 3, Y], [242.5, 3, Y], [249, 0], [256, 3, K], [263, 3, Y], [270, 0], [277, 3, K], [284, 3, Y], [290.5, 0]],
   [0xf1efe9, [460, 3, Y], [465, 3, Y], [471.5, 3, R], [478, 3, Y], [484, 0], [490, 3, Y], [496, 3, K]],
 ], ROW_OFF = 0.8;
+// at the inside of the long gravel's last bend, the right hander on the drift course's loop: a black stack four high and a post, as in the recordings (he, the same
+// day: "to the right hand side of the right hander add some kind of a post or tyre stack"). Drift ground, so there for the rallycross alone, as the rows
+const INSIDE = [[727, 0], [734.5, 4, K], [742, 0]], INSIDE_OFF = 0.9;
 // the last corner's wall as it stood in the air photo of 2023: its line, a stack a metre and four tyres high, a white strap along its top and some of it painted
 const NOSE = [[-36, -24.6], [-35.9, -26.8], [-35.5, -29.6], [-34.5, -32.5], [-33, -34.9], [-31, -36.6], [-28.6, -37.5], [-26, -37.7], [-23.2, -36.7], [-20, -34.6], [-16, -31.4], [-12, -28], [-7, -23.6]], NOSE_AT = 786;
 // single ones lying: [side, from, to, a step, how far it strays, off, strays, colours to draw from, one in so many stands on its tread]
@@ -44,7 +50,7 @@ const SINGLES = [
   [RIGHT, 513, 574, 5, 0.8, 0.85, 0.25, [C, Y, C, C, Y]], [RIGHT, 576, 642, 5, 0.8, 0.85, 0.25, [R, R, R, K, C]],
   [LEFT, 506, 645, 8.6, 2.6, 1.0, 0.35, [R, R, C, Y, R, K], 7],
 ];
-const POSTS = [[111, RIGHT, 0.8], [152, RIGHT, 1.0], [514, RIGHT, 0.9], [529, RIGHT, 0.9], [560, LEFT, 0.8], [601, RIGHT, 0.8], [641, LEFT, 0.9]];
+const POSTS = [[111, RIGHT, 0.8], [152, RIGHT, 1.0], [193, LEFT, 0.75], [514, RIGHT, 0.9], [529, RIGHT, 0.9], [560, LEFT, 0.8], [601, RIGHT, 0.8], [641, LEFT, 0.9]];
 // what stays: heaps [metre, side, off, size, low], the tape's runs [side, from, to, off], the white edge's, the boards [metre, side, off]
 const HEAPS = [[152, RIGHT, 3.4, 0.8, 1], [534, LEFT, 4.6, 1, 0], [571, LEFT, 4.9, 1.1, 0], [590, RIGHT, 4.2, 0.9, 1], [606, LEFT, 4.4, 0.85, 1], [638, LEFT, 4.6, 0.95, 0]];
 const TAPES = [[LEFT, 505, 636, 3.1], [RIGHT, 108, 142, 3.0]], EDGES = [[RIGHT, 84, 100, 0.35], [RIGHT, 163, 176, 0.35]], BOARDS = [[96, RIGHT, 1.6], [522, RIGHT, 1.6]];
@@ -81,7 +87,7 @@ function bodies() {
   }
   for (const [m, side, off] of POSTS) add(posts, m, side, off, 0.3, { high: 1, c: 0xffffff, room: 3.6 });
   // (the rows ask nobody: where they stand is the circuit's road, and only a car off it meets them)
-  const rows = ROWS.map(([tape, ...list]) => ({ tape, of: list.map(([m, high, c]) => { const [x, z, bx, bz] = at(m, RIGHT, ROW_OFF); return { x, z, bx, bz, m, yaw: 6.283 * hash(m, 1), lean: [(hash(m, 2) - 0.5) * 0.12, (hash(m, 3) - 0.5) * 0.12], tone: 0.86 + 0.26 * hash(m, 4), post: !high, high: high || 1, c: c || 0xffffff, room: high ? 1.6 : 3.6 }; }) }));
+  const rows = [...ROWS.map((r) => [ROW_OFF, ...r]), [INSIDE_OFF, 0, ...INSIDE]].map(([off, tape, ...list]) => ({ tape, of: list.map(([m, high, c]) => { const [x, z, bx, bz] = at(m, RIGHT, off); return { x, z, bx, bz, m, yaw: 6.283 * hash(m, 1), lean: [(hash(m, 2) - 0.5) * 0.12, (hash(m, 3) - 0.5) * 0.12], tone: 0.86 + 0.26 * hash(m, 4), post: !high, high: high || 1, c: c || 0xffffff, room: high ? 1.6 : 3.6 }; }) }));
   const nose = [];
   for (let k = 0, over = 0; k < NOSE.length - 1; k++) {
     const [x0, z0] = NOSE[k], [x1, z1] = NOSE[k + 1], l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
@@ -129,7 +135,7 @@ export function rallycrossSide(world) {
   }
   // ---- the rows: up out of the road as the car takes the gravel, whole again each time, and gone when it is back on the circuit; the tape hangs between
   // each two, as far as they are shoved, and parts where a car goes through it
-  const spans = rows.flatMap((r) => r.of.slice(1).map((b, k) => ({ a: r.of[k], b, tape: r.tape, lift: r.wall ? 0.05 : -0.09, cut: false, long: Math.hypot(b.x - r.of[k].x, b.z - r.of[k].z) }))), SEG = 6;
+  const spans = rows.filter((r) => r.tape).flatMap((r) => r.of.slice(1).map((b, k) => ({ a: r.of[k], b, tape: r.tape, lift: r.wall ? 0.05 : -0.09, cut: false, long: Math.hypot(b.x - r.of[k].x, b.z - r.of[k].z) }))), SEG = 6;
   let ropes = null, there = 0;
   function hang() {
     const at = ropes.geometry.attributes.position.array, sink = 1.5 * (1 - there) ** 2;

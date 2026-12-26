@@ -2582,6 +2582,14 @@ too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.m
   Rapla's by place (`src/race/vantaalock.js`), as Ahvenisto's stadium has its own.
 - `node tools/vantaa-test.mjs` (dev server, 5 minutes) after any change to the course, the walls, the kerbs or a way in or out.
 
+## Nature under the northern lights in Hämeenlinna and Helsinki, behind `?fin=1` (26 Dec 2026)
+Martin, of ideas for the northern lights look: "seeing a lot of leaves here and then which play when you drive thorugh them and swirl around", reeds and creeper "also perfect", moss in the cracks, birds, visible wind;
+"Start builing, use blender. add also to the racetracks which might apply". `tools/fin/README.md`, "Nature under the northern lights", has each part, its file and its switch (`&nature=0` all of it).
+- All of it is worked out near the car from what the map has there (trees, kerbs, walls, shores), in the work queue, for the eye alone: no list to keep, nothing to run after a bake. Calm colours, no fire red.
+- Loose things that a car throws up are `src/race/litter.js` everywhere: a new kind is a line of figures, never an engine of its own. `room` is for what comes and goes by squares.
+- One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
+- Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
+
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,
 shapes, greenery, pavement ttypes, kerbstones and sidewalks, signage, etc. Main gas stations stores. Add 5 POI points and detail them highly. Lets gor for a bit of an

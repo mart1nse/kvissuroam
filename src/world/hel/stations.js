@@ -15,6 +15,9 @@ const PAVED = lin(0x9d989c), SLABS = lin(0xcfc9c4), FACE = lin(0xb3aca8), FACE_F
 // (half of each car's length and width; the kinds of the file)
 const STOCK = RIGA ? [['vend', 14.1, 1.42], ['vmid', 13, 1.42], ['eend', 9.8, 1.72], ['emid', 9.8, 1.72], ['tram', 15.7, 1.24], ['tatra', 7, 1.25], ['trolley', 9, 1.27], ['bus', 6, 1.27], ['cistern', 6, 1.5], ['hopper', 7.3, 1.58], ['gondola', 7, 1.5]]
   : [['endcar', 10.1, 1.6], ['middlecar', 8.6, 1.6], ['tram', 13.8, 1.22]];
+// Riga's trams that stand parked, [x, y, z, yaw, how much it climbs, kind]: src/world/riga/lines.js draws them with the ones that drive (`&lines=0`: they are drawn here, as they were)
+export const PARKED = [];
+const DRAWN = RIGA && !(typeof location !== 'undefined' && /[?&]lines=0/.test(location.search)) ? ['tram', 'tatra'] : [];
 const COATS = RIGA ? [0x8a5a4a, 0x6f7a68, 0x9a9690, 0x5d6b7c, 0xb0a48c].map((c) => new THREE.Color(...lin(c))) : null;      // (Riga's goods wagons, each in one of these)
 const THINGS = [['bench', 1.05, 0.42, 130], ['timetable', 1.4, 0.1, 160], ['clock', 0.1, 0.1, 190], ['lamp', 0.1, 0.1, 240]];
 
@@ -40,6 +43,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     for (const [x, z, y, w, k, rise, coat = -1] of d.w) cells.at(x / 10, z / 10).stock[k].push([x / 10, y / 100, z / 10, -w / 1000, coat < 0 ? null : COATS[coat], 1, rise / 1000]);
     for (const [x, z, y, w, k] of d.o) cells.at(x / 10, z / 10).things[k].push([x / 10, y / 100, z / 10, -w / 1000]);
     for (const [x, z, y, w] of d.e) cells.at(x / 10, z / 10).ends.push([x / 10, y / 100, z / 10, -w / 1000]);
+    for (const [x, z, y, w, k, rise] of DRAWN.length ? d.w : []) if (DRAWN.includes(STOCK[k][0])) PARKED.push([x / 10, y / 100, z / 10, -w / 1000, rise / 1000, STOCK[k][0]]);
     d = null;
     world.addSlab({ x0: -13200, x1: 14400, z0: -13000, z1: 13400, at: height });
     models = yield* bakedModels('rolling');
@@ -137,7 +141,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     }
     if (models) {
       STOCK.forEach(([name], k) => {
-        if (!c.stock[k].length) return;
+        if (!c.stock[k].length || DRAWN.includes(name)) return;
         const near = phone ? 32 : 65, fine = bakedCopies(models[name], c.stock[k], { shadows, within: near, name }), far = bakedCopies(models[`${name}far`], c.stock[k], { shadows, beyond: near, within: NEAR + 40, name });
         for (const im of far) im.boundingSphere = fine[0].boundingSphere.clone();              // (one ball for both, so one of the two is always drawn)
         for (const im of [...fine, ...far]) group.add(im);

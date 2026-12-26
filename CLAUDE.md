@@ -2539,7 +2539,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
-- Its steam has a look of its own in three kinds (`src/world/steamrise.js`, the STEAM button; `rise` of `src/world/steam.js`, Riga's is the file's own). What reads the small mist noise up a
+- Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
+  ten strong and the rest anything less (`share`). What reads the small mist noise up a
   column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
@@ -2708,6 +2709,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   them anywhere), so what changes a way, a speed or a stop goes into the tools and `node tools/riga/lines-test.mjs` holds that no two ever meet. They stop for nothing: a car in
   the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
   where one is near the camera reads `rigaLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
+  And its trams made anew in Blender the same day (Martin: "trams could use perhaps some more detail and blendered look? with shades etc"; `tools/riga/blender/trams.py`, `trampaint.py`): one picture for
+  both kinds with the shade, joints and dirt baked in (`public/data/riga/bake/trams.webp`), three forms by distance, the parked ones too; a wrong colour is mended in the paint, never in the game.
 - Its pigeons, crows and gulls (the same day, his fourth pick: "Gulls and pigeons that lift off the squares"; `src/world/riga/birds.js`, `&birds=0`): every city's birds (`src/world/birds.js`)
   at Riga's own places, a line each: the squares, the market, the park lawns, the quay's granite posts, rounds over the river; elsewhere the map's rule of Finland's (`flocks.js`). A car or a tram puts
   them up (`scare`: `rigaLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).

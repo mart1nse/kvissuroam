@@ -225,11 +225,20 @@ any second: from the clock all players share and nothing else, so everybody sees
     python3 -I tools/riga/lines.py clear                      the parked trams and trains on a driven track out of platforms.json, lamps and bins within 1.75 m out of the props; run again after platforms.py
     node tools/riga/lines-test.mjs                            half a minute: no two of them on one place at any second of a round, heights, speeds, stops
     python3 -I tools/riga/boats.py                            15 s: the boats' rounds under the bridges -> public/data/riga/boats.json
-    <venv python> tools/riga/blender/lines.py                 2 s: the sections and the boats, near and far -> public/data/riga/bake/lines.bin
+    <venv python> tools/riga/blender/trams.py                 1 min: the trams' paint, dirt and shade baked into one picture -> public/data/riga/bake/trams.webp
+    <venv python> tools/riga/blender/lines.py                 4 s: the sections and the boats, near, middle and far -> public/data/riga/bake/lines.bin
 
-- A tram is three sections (an old one two cars, a train four or five), each stood on two points of its line: a wrong place is mended in `lines.py`, a wrong shape in `rolling.py`
-  (`lines.py` beside it takes its shapes, with the lit parts told apart). A new kind is a unit there, a line in `UNITS` and one in `SETS`.
-- All of them are one material and one program: what a corner is of (paint, a window, a lamp, the sign) is in `aKind`. Behind a window the lit room is worked out in the pixel. Nobody sits there.
+- A tram is three sections (an old one two cars, a train four or five), each stood on two points of its line: a wrong place is mended in `lines.py`, a wrong shape of a train
+  in `rolling.py` (`lines.py` beside it takes its shapes, with the lit parts told apart), of a boat in `lines.py`. A new kind is a unit there, a line in `UNITS` and one in `SETS`.
+- The trams are `blender/trams.py` (their shapes) and `trampaint.py` (their paint), made anew on 26 Dec (Martin: "trams could use perhaps some more detail and blendered look? with shades
+  etc"), after open street photographs of Riga's own two kinds; no operator's name, number or maker's badge on them. A body is one bent skin (`Skin`: a profile up, a nose) that both files
+  read, so what is painted lies where the shape has it; the windows, doors, joints and dirt are paint with a little height, and Blender works out the shade where shapes meet (`charts`: which part of the
+  picture shows which wall). A changed colour or line: both tools; a changed shape that bends no wall: `lines.py` alone.
+  Three forms: whole within 36 m of the camera (a phone 22), a simpler one to 95 (55), a plain one past that. 16-bit places in the picture (`Kit.atlas`).
+- A low floor tram's bellows and the blue covers over its wheels under the joints turn with the next section in the corners' program (`lnTurn`, by the two angles in `aLive`).
+- The parked trams, at stops and in the two depots, are the same ones (`PARKED` in `src/world/hel/stations.js`): a line with one place on it. What a car meets of them is the stations' own.
+- All of them are one material and one program: what a corner is of (lacquer, rubber, a window, a lamp, the sign) is in `aKind`. Lacquer and glass mirror what the cars' paint mirrors. Behind a
+  window the lit room is worked out in the pixel, by where the eye looks: ceiling lights, seats, yellow poles, the street through the far windows, the dark cab. Nobody sits there.
 - A car that a tram meets is shoved off its rails, takes on some of its speed and can drive on; the tram never stops for it (`tick`). One pinned against a house goes through after a third of a second.
 - The canal's launches are 1.7 m high because the lowest footbridge leaves 1.8 m (361, -483). They turn by the Central Station, where the canal goes underground, and out on the river by the railway bridge.
 

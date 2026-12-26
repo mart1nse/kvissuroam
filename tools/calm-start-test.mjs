@@ -3,6 +3,9 @@
 // no big one is made inside a drawing, and the page ends with the kinds of program the old way (?calmstart=0) makes. Nothing is drawn, only asked for.
 // And none of them hands more than HANDED values from its corners to its pixels (tools/varyings.mjs): a phone's card may have room for 15, not one more, and
 // a program that has more is simply not made there. (26 Dec 2026: 12 in Estonia's cities, 14 in Finland's and Riga, their houses; the far trees had 17.)
+// Nor is one made for a shape without normals, which three.js shades flat by a program of its own: the far ground's tiles, empty until they are first
+// seen, had every start in every city build the ground's program twice, and a map square's trees let go while they waited for their turn (a jump in a
+// phone's first seconds) asked for one that does not even compile (26 Dec 2026).
 //   node tools/calm-start-test.mjs [q=riga=1&city=riga]      (dev server on 5198 or PORT; half a minute)
 import { createRequire } from 'node:module';
 import { handed } from './varyings.mjs';
@@ -38,6 +41,18 @@ async function start(extra) {
   await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 45000 });
   await p.waitForTimeout(3000);
   const r = await p.evaluate(() => ({ links: __links, ms: window.__settled }));
+  // (two things on such a list, each of a kind of its own, the second let go once the first has its program: how many are made)
+  if (!extra) r.made = await p.evaluate(async () => {
+    let like = null;
+    __game.scene.traverse((o) => { if (!like && o.isMesh && !o.isInstancedMesh && o.geometry.attributes.normal?.array?.length && o.geometry.attributes.position?.array?.length && o.material.isMeshLambertMaterial) like = o; });
+    const two = [1, 2].map((n) => { const m = new like.material.constructor(); m.defines = { LET_GO: n }; return new like.constructor(like.geometry.clone(), m); });
+    const calm = __game.warmer.calm(() => two, { each: 1 });
+    for (let i = 0; i < 600 && !calm.step(); i++) {
+      if (calm.made === 1) for (const k in two[1].geometry.attributes) two[1].geometry.deleteAttribute(k);
+      await new Promise(requestAnimationFrame);
+    }
+    return calm.made;
+  });
   await c.close();
   return { ...r, errs };
 }
@@ -54,6 +69,9 @@ const most = row(now);
 check(most.length <= MOST, `at most ${most.length} programs asked for in one frame behind the bar (${MOST} allowed; ${row(was).length} the old way): ${most.map((l) => `${l.name || '?'} ${Math.round(l.size / 1000)}k${l.drawn ? ' drawn' : ''}`).join(', ')}`);
 check(!big.length, `no big program made inside a drawing ${big.map((l) => l.name).join(', ')}`);
 check(missing.length <= 2, `the same kinds as the old way: ${a.size} and ${o.size}, ${missing.length} not made ahead`);
+const flat = now.links.filter((l) => l.name !== 'kind' && l.texts.some((t) => /#define FLAT_SHADED/.test(t)));      // ('kind': a probe that is meant to be, src/warmkinds.js)
+check(!flat.length, `none for a shape without normals ${flat.map((l) => `${l.name || '?'} ${Math.round(l.size / 1000)} KB`).join(', ')}`);
+check(now.made === 1, `a thing let go while it waits for its turn gets no program (${now.made} made for the two, 1 to be)`);
 const told = now.links.map((l) => { const [v, f] = /gl_Position/.test(l.texts[0]) ? l.texts : [l.texts[1], l.texts[0]]; return { name: l.name || '?', names: handed(v, f) }; }).sort((x, y) => y.names.length - x.names.length);
 check(told[0].names.length <= HANDED, `at most ${told[0].names.length} values handed from a program's corners to its pixels (${HANDED} allowed): ${told[0].name}, ${told[0].names.join(' ')}`);
 process.exit(bad ? 1 : 0);

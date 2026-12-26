@@ -321,7 +321,7 @@ function shadowPrograms(roots, most = 0) {      // (most: these things themselve
   if (!renderer || !renderer.shadowMap.enabled) return mats;
   const vsm = renderer.shadowMap.type === THREE.VSMShadowMap, probes = [];
   const visit = (o) => {
-    if (o.castShadow !== true || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry?.attributes || (most && probes.length >= most)) return;
+    if (o.castShadow !== true || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry?.attributes?.position || (most && probes.length >= most)) return;
     if (o.customDepthMaterial !== undefined) {
       const c = o.customDepthMaterial;
       if (c && !shadeDone.has(c)) { shadeDone.add(c); probes.push(Object.create(o, { material: { value: c } })); mats.push(c); }
@@ -396,7 +396,11 @@ function calmStart(roots, { each = 2, most = 8000 } = {}) {
       try {
         if (at < list.length) set = [...compile((f) => {
           for (let n = n0; at < list.length && n - n0 < each && now() - s0 < 8;) {
-            const o = list[at++]; went.add(o); f(o);
+            const o = list[at++]; went.add(o);
+            // (gone since the list was made, its map square let go as the car was put across town: a shape without its lists asks three.js
+            // for a program of another kind, shaded flat, which nothing is ever drawn with and a tree's lines do not even compile in)
+            if (o.geometry && !o.geometry.attributes.position) continue;
+            f(o);
             if (progs() > n) { n = progs(); names.push(nameOf(o) || [o.material].flat()[0].name || [o.material].flat()[0].type); }
           }
         })];

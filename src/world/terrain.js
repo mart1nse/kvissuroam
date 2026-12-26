@@ -1900,6 +1900,9 @@ export function createTerrain(world, renderer, opts) {
       for (let r = r0; r <= r1; r++) for (let k = r * nx + c0; k <= r * nx + c1; k++) { const h = C[k]; if (h < lo) lo = h; if (h > hi) hi = h; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', NOTHING);
+      // (its normals said to be there as well: three.js gives a shape without them a program of its own, shaded flat, so every phone's start
+      // built the ground's program, the longest there is, once more for tiles that are never drawn that way. 26 Dec 2026)
+      geo.setAttribute('normal', NOTHING);
       geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, lo * hs + hoff, z0), new THREE.Vector3(x1, hi * hs + hoff, z1));
       geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(geo, coarseMat);

@@ -172,6 +172,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   then for the next, before anything is drawn. So whatever is to make many programs on a phone goes through it, never one `renderer.compile` of everything. A phone that lost its
   graphics in the first 75 s starts lighter the next time (`src/early.js`, all phones now), and the screen that says they are off tells where the last page stopped
   (`lastStop` in `src/gfxloss.js`: ask a player for that line) and opens by itself when they are back. `node tools/calm-start-test.mjs [q=]` (dev server, half a minute).
+  And none is made for a shape without normals, which three.js shades flat by a program of its own (26 Dec 2026). The far ground's tiles, empty until they are first seen, had every start in
+  every city, a computer's too, build the ground's program, the longest there is, twice; and a map square's trees, let go while they waited for their turn, asked for one that does not even
+  compile. So a shape that is filled later (`userData.fill`) says from the start that it has normals (`NOTHING` in `src/world/terrain.js`), and the list passes by what has gone. The same test.
 - And its first drawings bring a little each (`src/careful.js`; `?careful=0`; the same morning, the same phone, with all its programs made: "It goes black for a sec and comes back w the
   error", the browser's graphics process dead in the first real drawing of the city): 2 megapixels of pictures and 6 programs a warm-up frame, whatever else is new waits for the next. After a
   page that lost its graphics so (`?careful=1`) every new thing is drawn and waited for by itself, a pixel read back; the one the card dies of is named in the small print with how long the card

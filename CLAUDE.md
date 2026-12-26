@@ -2624,6 +2624,11 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).
+- Its trams, trains and boats move (26 Dec 2026, Martin, of twenty ideas for the city: "Do, 1 2 3 4 5 8 ..."; `src/world/riga/lines.js`, `&lines=0`; `tools/riga/parts/rails.md`, "Trams,
+  trains and boats that move"): 129 trams and trains on the city's own rails and 32 boats, each where the clock all players share says it is (`timetable.js`: no message, no list of
+  them anywhere), so what changes a way, a speed or a stop goes into the tools and `node tools/riga/lines-test.mjs` holds that no two ever meet. They stop for nothing: a car in
+  the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
+  where one is near the camera reads `rigaLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
 - The Old Town dressed (26 Dec 2026, Martin, of twenty ideas for the city's ambience: "Do, 1 2 3 4 5 8 9 10 11 12 ..."; `tools/riga/parts/oldtown.md`; `&oldtown=0`): the Cat House, the Three Brothers and the
   Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
   and the recipe houses' own walls), so a wrong one is mended in the rule, never in its JSON, and it runs again after `houses.py` for an Old Town square. A gateway is a flat arch whose program looks

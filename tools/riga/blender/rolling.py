@@ -27,6 +27,8 @@ from station import disc  # noqa: E402
 
 T = H.T
 INK, DARK, GLASS, TYRE, HUB = 0x2b2a31, 0x4a494e, 0x4d5563, 0x35343a, 0x9b989c
+# (which part a sign's face, a red lamp and a far form's row of windows go into: lines.py, whose vehicles drive and are lit, has parts of their own for them)
+SIGN, RED, BAND = 'lamp', 'paint', 'paint'
 SOFT = 0.42                                               # (how much of the game's pastel these take: a yellow and a blue the city is known by)
 STEPS = ((1.25, 0.0), (0.75, 0.62), (0.34, 0.86), (0.1, 0.96))          # (a rounded nose in plan: metres from its tip, how far it has come in)
 
@@ -105,14 +107,14 @@ class Body:
         for i in range(len(u) - 1):
             self.skin(o, [(u[i], lo[i]), (u[i + 1], lo[i + 1]), (u[i + 1], hi[i + 1]), (u[i], hi[i])], col, out)
 
-    def windows(self, o, u0, u1, y0, y1, size, gap=0.08, col=GLASS, out=0.01, frame=None):
+    def windows(self, o, u0, u1, y0, y1, size, gap=0.08, col=GLASS, out=0.01, frame=None, part='glass'):
         n = max(1, round((u1 - u0) / size))
         w = (u1 - u0) / n
         for i in range(n):
             a, b = u0 + w * i + gap / 2, u0 + w * (i + 1) - gap / 2
             if frame is not None:
                 self.pane(o, a - 0.05, b + 0.05, y0 - 0.05, y1 + 0.05, frame, out - 0.003)
-            self.pane(o, a, b, y0, y1, col, out, 'glass')
+            self.pane(o, a, b, y0, y1, col, out, part)
 
 
 def wheels(k, axles, gauge, r, col=0x86807c, box=0.62):
@@ -172,7 +174,7 @@ def lamps(k, x, way, list_, y, r, lean=0.0):
     for v, back, col, lit in list_:
         c = x - way * back
         pts = [(c + way * (0.012 - lean * r * math.sin(2 * math.pi * i / 10)), v + r * math.cos(2 * math.pi * i / 10), y + r * math.sin(2 * math.pi * i / 10)) for i in range(10)]
-        k.face('lamp' if lit else 'paint', pts, col, (way, 0, 0), lit=True)
+        k.face('lamp' if lit else RED, pts, col, (way, 0, 0), lit=True)
 
 
 # ---------------------------------------------------------------- the electric train of 2023
@@ -209,7 +211,7 @@ def vivi(nose, L, doors, fine=True):
                 B.pane(o, h - 3.3, h - 2.05, 2.02, 2.92, GLASS, 0.011, 'glass')
     if not fine:
         for o in (-1, 1):
-            B.pane(o, -h + 0.6, h - (4.0 if nose else 0.6), 2.0, 2.95, INK, 0.004)
+            B.pane(o, -h + 0.6, h - (4.0 if nose else 0.6), 2.0, 2.95, INK if BAND == 'paint' else GLASS, 0.004, BAND)
             for d in doors:
                 B.pane(o, d - 0.7, d + 0.7, 0.72, 3.0, YELLOW, 0.012)
         k.box('paint', -h + 0.8, h - (4.5 if nose else 1.0), -0.95, 0.95, 3.9, 4.3, 0x6f6e75, 'b')
@@ -238,7 +240,7 @@ def vivi(nose, L, doors, fine=True):
         lamps(k, h, 1, [(o * v, b, c, True) for o in (-1, 1) for v, b, c in ((0.62, 0.02, 0xf6f1e2), (0.86, 0.12, 0xf6f1e2))], 1.5, 0.085, 0.05)
         k.box('paint', h - 0.2, h + 0.1, -0.3, 0.3, 0.72, 1.06, INK, '')
         k.box('paint', h - 1.3, h - 0.35, -1.0, 1.0, 0.2, 0.55, 0x4c4b52, 't')
-        k.face('lamp', [(h - 0.93, -0.45, 3.12), (h - 0.93, 0.45, 3.12), (h - 1.06, 0.45, 3.32), (h - 1.06, -0.45, 3.32)], 0xf0a53a, (1, 0, 0.3), lit=True)
+        k.face(SIGN, [(h - 0.815, -0.45, 3.12), (h - 0.815, 0.45, 3.12), (h - 0.965, 0.45, 3.32), (h - 0.965, -0.45, 3.32)], 0xf0a53a, (1, 0, 0.3), lit=True)
     else:
         bow(k, -1.6, 3.98, 5.5)
     k.shade(1.0, 24, 0.7)
@@ -273,7 +275,7 @@ def er2(nose, fine=True):
                 B.pane(o, -h + 0.1, h - (1.6 if nose else 0.1), y, y + 0.022, dim(RIBS, 0.72), 0.004, lit=True)
             B.windows(o, lo, hi, 2.05, 2.98, 1.32, 0.34, frame=CREAM)
         else:
-            B.windows(o, lo, hi, 2.05, 2.98, 2.7, 0.5, col=INK)
+            B.windows(o, lo, hi, 2.05, 2.98, 2.7, 0.5, col=INK, part='glass' if BAND == 'paint' else BAND)
         for d in doors:
             B.pane(o, d - 0.68, d + 0.68, 0.98, 3.1, NAVY, 0.012)
             if fine:
@@ -323,7 +325,11 @@ TTIP = [0.35, 0.06, 0.0, 0.16, 1.3, 1.75, 2.15, 2.6]
 TW = 1.24
 
 
-def lowfloor(fine=True):
+JOINT = 5.2                                               # (how far the low floor tram's joints are from its middle)
+
+
+def lowfloor(fine=True, only=None):
+    """The whole tram, or `only` its 'head' (the nose's section, moved so that its joint is at u 0) or its 'mid' with both joints: lines.py's, which bend."""
     hold(SOFT)
     k = Kit(0.0, 321)
 
@@ -332,21 +338,28 @@ def lowfloor(fine=True):
             return BLUE if y < 0.62 else WHITE if y < 1.02 else INK if y < 3.02 else 0x8f8e95
         return BLUE if y < 0.62 else WHITE if y < 1.02 else INK if y < 2.7 else WHITE if y < 3.26 else 0xb9b8bd
     P = [(-15.7, -5.5, False, True), (-4.9, 4.9, False, False), (5.5, 15.7, True, False)]
+    has = lambda u: only is None or (u > 5.3 if only == 'head' else abs(u) < 5.3)
+    P = [q for q in P if has((q[0] + q[1]) / 2)]
     S = [Body(k, a, b, TW, TRING, col, TTIP, nose=n, tail=t, fine=None if fine else (0, 1, 2, 4, 6, 7)) for a, b, n, t in P]
-    for x in (-5.2, 5.2):
+    for x in filter(has, (-5.2, 5.2)):
         k.box('paint', x - 0.32, x + 0.32, -1.08, 1.08, 0.36, 3.1, 0x5e5550, '')
         if fine:
             for d in (-0.2, 0.0, 0.2):
                 k.box('paint', x + d - 0.03, x + d + 0.03, -1.13, 1.13, 0.34, 3.14, 0x74685f, '')
-    bog = (-12.6, -5.2, 5.2, 12.6)
+    bog = list(filter(has, (-12.6, -5.2, 5.2, 12.6)))
     if not fine:
         for c in bog:
             k.box('paint', c - 1.2, c + 1.2, -0.9, 0.9, 0.02, 0.3, DARK, 'b')
         for a, b in ((-11.5, -6.5), (-3.8, 3.8), (6.5, 11.5)):
-            k.box('paint', a, b, -0.85, 0.85, 3.2, 3.6, 0xc4c3c8, 'b')
+            if has((a + b) / 2):
+                k.box('paint', a, b, -0.85, 0.85, 3.2, 3.6, 0xc4c3c8, 'b')
+        if BAND != 'paint':
+            for o in (-1, 1):
+                for B, (a, b, n, t) in zip(S, P):
+                    B.pane(o, a + (2.6 if t else 0.25), b - (2.6 if n else 0.25), 1.1, 2.6, GLASS, 0.01, BAND)
         k.shade(1.0, 12, 0.7)
-        return k
-    doors = ((-10.2, -7.2), (-2.4, 2.4), (7.2, 10.2))
+        return moved(k, only)
+    doors = [d for d in ((-10.2, -7.2), (-2.4, 2.4), (7.2, 10.2)) if has(sum(d) / 2)]
     for o in (-1, 1):
         for B, (a, b, n, t), dd in zip(S, P, doors):
             for d in dd:
@@ -361,17 +374,25 @@ def lowfloor(fine=True):
                     B.windows(o, q, e, 1.1, 2.6, 1.5, 0.07)
     for c in bog:
         wheels(k, (c - 0.9, c + 0.9), 0.76, 0.31, box=0.4)
-    for w in (1, -1):
+    for w in [w for w in (1, -1) if has(w * 15.0)]:
         x = w * 15.7
         lamps(k, x, w, [(o * 0.72, 0.1, 0xf6f1e2 if w > 0 else 0xc23c3e, w > 0) for o in (-1, 1)], 0.82, 0.1)
         z = x - w * 1.42
-        k.face('lamp', [(z + 0.04 * w, -0.5, 2.62), (z + 0.04 * w, 0.5, 2.62), (z - 0.2 * w, 0.5, 2.82), (z - 0.2 * w, -0.5, 2.82)], 0xf08c3a, (w, 0, 0.6), lit=True)
+        k.face(SIGN, [(z + 0.26 * w, -0.5, 2.62), (z + 0.26 * w, 0.5, 2.62), (z + 0.02 * w, 0.5, 2.82), (z + 0.02 * w, -0.5, 2.82)], 0xf08c3a, (w, 0, 0.6), lit=True)
         k.box('paint', *sorted((x - w * 0.55, x - w * 0.04)), -0.55, 0.55, 0.1, 0.26, DARK, '')
         for o in (-1, 1):
             k.box('paint', *sorted((x - w * 2.2, x - w * 2.05)), *sorted((o * 1.25, o * 1.42)), 2.15, 2.5, INK, '')
-    boxes(k, [(-12.4, -9.4, 3.68), (-9.0, -6.4, 3.62), (-4.2, -1.9, 3.66), (2.0, 4.3, 3.62), (6.4, 9.2, 3.62), (9.6, 12.4, 3.68)], 3.22, 0.86, 0xd2d1d5)
-    bow(k, 0.0, 3.32, 5.45, 0.78)
+    boxes(k, [q for q in ((-12.4, -9.4, 3.68), (-9.0, -6.4, 3.62), (-4.2, -1.9, 3.66), (2.0, 4.3, 3.62), (6.4, 9.2, 3.62), (9.6, 12.4, 3.68)) if has(q[0])], 3.22, 0.86, 0xd2d1d5)
+    if has(0.0):
+        bow(k, 0.0, 3.32, 5.45, 0.78)
     k.shade(1.0, 24, 0.7)
+    return moved(k, only)
+
+
+def moved(k, only):
+    if only == 'head':
+        for f in k.f:
+            f.p = [(u - JOINT, y, v) for u, y, v in f.p]
     return k
 
 
@@ -392,7 +413,7 @@ def tatra(fine=True):
     doors = (4.5, 0.1, -4.3)                                  # (on its right alone)
     if not fine:
         for o in (-1, 1):
-            B.pane(o, -5.2, 5.2, 1.6, 2.36, INK, 0.006)
+            B.pane(o, -5.2, 5.2, 1.6, 2.36, INK if BAND == 'paint' else GLASS, 0.006, BAND)
         for d in doors:
             B.pane(1, d - 0.6, d + 0.6, 0.45, 2.42, WHITE, 0.012)
         for c in (-3.2, 3.2):
@@ -423,7 +444,7 @@ def tatra(fine=True):
         x = w * 7.0
         lamps(k, x, w, [(v, 0.1 + b, c, t) for v, b, c, t in l], 1.02, 0.12)
         z = x - w * 0.8
-        k.face('lamp', [(z + 0.03 * w, -0.42, 2.46), (z + 0.03 * w, 0.42, 2.46), (z - 0.1 * w, 0.42, 2.66), (z - 0.1 * w, -0.42, 2.66)], 0x4fae7c, (w, 0, 0.4), lit=True)
+        k.face(SIGN, [(z - 0.02 * w, -0.42, 2.46), (z - 0.02 * w, 0.42, 2.46), (z - 0.17 * w, 0.42, 2.66), (z - 0.17 * w, -0.42, 2.66)], 0x4fae7c, (w, 0, 0.4), lit=True)
         k.box('paint', *sorted((x - w * 0.3, x + w * 0.12)), -0.09, 0.09, 0.42, 0.56, INK, '')
     for o in (-1, 1):
         k.box('paint', 5.75, 5.85, *sorted((o * 1.3, o * 1.48)), 1.9, 2.25, INK, '')
@@ -492,7 +513,7 @@ def coach(joint, fine=True):
     for w, x in ((1, end), (-1, tail)):
         lamps(k, x, w, [(o * v, b, c, w > 0) for o in (-1, 1) for v, b, c in (((0.92, 0.12, 0xf6f1e2), (0.7, 0.05, 0xf6f1e2)) if w > 0 else ((0.95, 0.13, 0xc23c3e),))], 0.62 if w > 0 else 0.95, 0.09)
         z = x - w * 0.21
-        k.face('lamp', [(z + 0.045 * w, -0.72, 2.66), (z + 0.045 * w, 0.72, 2.66), (z + 0.02 * w, 0.72, 2.83), (z + 0.02 * w, -0.72, 2.83)], 0xf08c3a, (w, 0, 0.2), lit=True)
+        k.face(SIGN, [(z + 0.045 * w, -0.72, 2.66), (z + 0.045 * w, 0.72, 2.66), (z + 0.02 * w, 0.72, 2.83), (z + 0.02 * w, -0.72, 2.83)], 0xf08c3a, (w, 0, 0.2), lit=True)
     for o in (-1, 1):
         k.box('paint', end - 0.18, end + 0.06, *sorted((o * 1.3, o * 1.46)), 2.0, 2.45, INK, '')
     k.face('paint', [(end - 0.02, -0.28, 0.42), (end - 0.02, 0.28, 0.42), (end - 0.0, 0.28, 0.54), (end - 0.0, -0.28, 0.54)], WHITE, (1, 0, 0), lit=True)

@@ -212,6 +212,27 @@ Then what stands on and under them. After a change of the bridges, in this order
     JOBS=2 python3 -I tools/riga/underdecks.py photo          4 to 10 min; then the KTX2 of the tiles in RIGA_SRC/work/underdecks.txt (`node tools/bake/ortho-ktx2.mjs`)
     python3 -I tools/riga/underdecks.py check 20              20 s: everything that reaches a slab, stands on a road below one or lies there and belongs up on it
 
+## Trams, trains and boats that move (26 Dec 2026)
+
+Martin's picks 1 to 3 of twenty ideas for the city. `src/world/riga/lines.js` draws and moves them (`&lines=0` without), `src/world/riga/timetable.js` says where each is at
+any second: from the clock all players share and nothing else, so everybody sees the same tram and nothing is sent. In order, after `rails.py` and `platforms.py` ran:
+
+    python3 -I tools/riga/lines.py fetch                      once: the lines' routes and stops (OpenStreetMap)
+    python3 -I tools/riga/lines.py ways                       40 s: seven tram lines and four train routes laid along the city's own rails
+    python3 -I tools/riga/lines.py apart, ways, gaps, ways    (one after another, once after rails.py: tracks too near one another for two trams moved apart, gaps closed)
+    node tools/riga/lines-heights.mjs                         20 s: the tracks' heights, from the map a car drives on
+    python3 -I tools/riga/lines.py times                      the speeds (bends, stops, what goes before) -> public/data/riga/lines.json
+    python3 -I tools/riga/lines.py clear                      the parked trams and trains on a driven track out of platforms.json, lamps and bins within 1.75 m out of the props; run again after platforms.py
+    node tools/riga/lines-test.mjs                            half a minute: no two of them on one place at any second of a round, heights, speeds, stops
+    python3 -I tools/riga/boats.py                            15 s: the boats' rounds under the bridges -> public/data/riga/boats.json
+    <venv python> tools/riga/blender/lines.py                 2 s: the sections and the boats, near and far -> public/data/riga/bake/lines.bin
+
+- A tram is three sections (an old one two cars, a train four or five), each stood on two points of its line: a wrong place is mended in `lines.py`, a wrong shape in `rolling.py`
+  (`lines.py` beside it takes its shapes, with the lit parts told apart). A new kind is a unit there, a line in `UNITS` and one in `SETS`.
+- All of them are one material and one program: what a corner is of (paint, a window, a lamp, the sign) is in `aKind`. Behind a window the lit room is worked out in the pixel. Nobody sits there.
+- A car that a tram meets is shoved off its rails, takes on some of its speed and can drive on; the tram never stops for it (`tick`). One pinned against a house goes through after a third of a second.
+- The canal's launches are 1.7 m high because the lowest footbridge leaves 1.8 m (361, -483). They turn by the Central Station, where the canal goes underground, and out on the river by the railway bridge.
+
 ## Checked by
 
 `node tools/riga/lab.mjs <dir> river models=vansu ground=0 view:-30,8,95,20,20,0,60` shows a model alone. The game's pictures are `tools/hel/shots.mjs` with `CITY=riga`.

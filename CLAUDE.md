@@ -2072,6 +2072,10 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   have one; everything else is a line in the lists of `src/world/hml/seen.js` by metres along the lap. A recording is for looking at only:
   no frame of it in the repository or the build. The lap's bridge stands on the scans' own ground (`tools/fin/ahvenisto-bridge.py`, then `life.py`'s
   bake); what is put beside one road there asks `clear` (`seen.js`), or it lands on the other (24 Dec 2026: "some tires under the bridge").
+- Ground beside its lap that costs nothing (26 Dec 2026; Martin drew 22 lines on a picture from above: "extend some zones which will not give you a track limits penalty right away"):
+  `src/race/ahvrelax.js`, a line each from one place on the white line to another, the seconds counted from it outwards. The page, the server, the races and the hidden gates all read
+  that list, so a zone is changed there alone; then `node tools/ahvenisto-limits-test.mjs` (`page` for the page's lap timer too) says whether a short cut over it pays, and
+  `node tools/race/pace-geometric.mjs ahvenisto` is run again whenever a gate comes or goes, or a racer who lost the connection is not found again.
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
   every city with the recipe houses, the Blender parts and the bushes:
   - A square's houses (`src/world/tartu/houses.js`, Hämeenlinna's `hml/houses.js`) are one shape seen from afar and 160 m cells of the

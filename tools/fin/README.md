@@ -553,6 +553,17 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
 - Not built: the tarmac as the recordings show it, light grey with patches and dust (33 and 34). Martin saw pictures of it: "lighter is
   not better in my view, lets leave it".
 
+## Ground beside the lap without a penalty (26 Dec 2026)
+Martin asked for a picture of the circuit from above, drew 22 lines on it and sent it back: "extend some zones which will not give you a track limits penalty right away". They are
+`src/race/ahvrelax.js` in game metres (his picture is 8 pixels to the metre), in lap order, each with its stretch and side: L 194 to 430 m, R 402 to 504, and so on to L 2770 to 152 over the
+start line. The deepest is 42 m, over the pond's bank (1272 to 1490 m).
+- Up to a line the ground is the track's: no seconds, and its metres do not count to "OFF TRACK · LAP CANCELLED". Past it 0.3 m is free, then +2 s, a metre further +5 s, once a bend a lap. Where
+  he drew nothing the rule is the one of before (0.3 m past the white line inside a bend, 1.8 m outside). A stroke that stopped a few metres short of the white line runs on to meet it.
+- The hidden gates reach 1.5 m past each line at least (`AHV_OWN` in `lapgates.js`), so nobody misses one on free ground. Beside a hairpin a line can run where the next stretch of road is near: the
+  gate then still belongs to its own stretch.
+- `node tools/ahvenisto-limits-test.mjs` (8 s; `page` a minute more, with the page's own lap timer): 60 laps wandering all over the free ground cost nothing and miss no gate; 0.15, 0.9 and 1.9 m
+  past every line cost 0, 2 and 5 s; of 409,000 straight short cuts none that counts saves its seconds. The most a car can save on free ground alone is 17 m of road, 2220 to 2364 m on the right.
+
 ## What lies on the tarmac beside the line (26 Dec 2026)
 
 Martin: "away from the ideal line, there is perhaps a bit of dust, some rubber bits, fine a nd a few coarser. driving over them kicks up the dust and throws the rubber?", then of more such

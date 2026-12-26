@@ -78,15 +78,16 @@ export class DriftRuns {
     return (this.list ??= this.L.sql.exec("SELECT id, name, car, pts, judges, ms, at, inp, COALESCE(ty, 'road') AS ty FROM driftruns WHERE hold IS NULL ORDER BY pts DESC, id LIMIT ?", RUN_TOP).toArray()
       .map((r) => ({ id: r.id, name: r.name, car: r.car, pts: r.pts, judges: r.judges, ms: r.ms, at: r.at, ty: r.ty, ...(r.inp ? { inp: r.inp } : {}) })));
   }
-  // the rules changed (RUN_V): every kept run is counted again from its drive, once, before the board is read or added to
+  // the rules changed (RUN_V): every kept run is counted again from its drive, once, before the board is read or added to. One that is no whole run by
+  // the new ones leaves the board, its drive kept (hold 2, as a lap taken off its board)
   rules() {
     return (this.counting ??= (async () => {
       const { L } = this;
       if (L.meta('driftrun-rules') === String(RUN_V)) return;
-      for (const r of L.sql.exec('SELECT id, car, pts, judges, data FROM driftruns').toArray()) {
+      for (const r of L.sql.exec('SELECT id, car, pts, judges, data FROM driftruns WHERE hold IS NULL').toArray()) {
         let j = null;
         try { const d = runData(await this.t.gunzip(new Uint8Array(r.data), 800000)); j = d && judged(d, r.car); } catch (err) { console.error('drift run recount', r.id, err); continue; }
-        if (!j || j.pts < RUN_LEAST) L.sql.exec('DELETE FROM driftruns WHERE id = ?', r.id);
+        if (!j || j.pts < RUN_LEAST) L.sql.exec('UPDATE driftruns SET hold = 2 WHERE id = ?', r.id);
         else if (j.pts !== r.pts || j.judges !== r.judges) L.sql.exec('UPDATE driftruns SET pts = ?, judges = ? WHERE id = ?', j.pts, j.judges, r.id);
       }
       L.setMeta('driftrun-rules', String(RUN_V));

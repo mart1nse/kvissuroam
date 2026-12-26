@@ -24,7 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let bad = 0, all = 0;
 const ok = (name, c, more = '') => { all++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${name}${more !== '' ? `  (${more})` : ''}`); return !!c; };
 
-const { runOf, ZONES, GATE } = await import('../src/race/ahvdriftrun.js');
+const { runOf, ZONES, GATE, FINISH } = await import('../src/race/ahvdriftrun.js');
 const { CARS } = await import('../src/cars/specs.js');
 const { dimsOf } = await import('../src/race/raplalimits.js');
 const { holdOf } = await import('../src/race/driftscore.js');
@@ -64,14 +64,14 @@ if (ONLY.includes('rules')) {
   const { driftJudge, HIT, MAX_S, onCourse, wayAt } = await import('../src/race/ahvdriftrun.js');
   const { DIMS } = await import('../src/race/raplalimits.js');
   const dims = dimsOf(CARS[FIX.car]) || DIMS;
-  const watch = (d) => { const j = driftJudge(), o = { banked: [], spun: [], loss: [], most: 0, at: 0 }; for (const [x, z, w] of d) { j.step(x / 100, z / 100, w / 1000, dims, holdOf(CARS[FIX.car])); if (j.banked) o.banked.push(j.banked); if (j.spun) o.spun.push(j.spun); if (j.loss) o.loss.push(j.loss); if (j.on) { o.most = Math.max(o.most, j.chain); o.at++; } } return { ...o, end: j.points, judges: j.judges, chain: j.chain, fin: j.finished, on: j.on, over: j.over, why: j.why }; };
+  const watch = (d) => { const j = driftJudge(), o = { banked: [], spun: [], loss: [], most: 0, at: 0, steps: 0 }; for (const [x, z, w] of d) { if (!j.finished) o.steps++; j.step(x / 100, z / 100, w / 1000, dims, holdOf(CARS[FIX.car])); if (j.banked) o.banked.push(j.banked); if (j.spun) o.spun.push(j.spun); if (j.loss) o.loss.push(j.loss); if (j.on) { o.most = Math.max(o.most, j.chain); o.at++; } } return { ...o, end: j.points, judges: j.judges, chain: j.chain, fin: j.finished, on: j.on, over: j.over, why: j.why }; };
   const w0 = watch(GOOD), sum = (l) => l.reduce((p, q) => p + q, 0);
   ok('a clean run loses nothing and all of it is safe at the finish', w0.fin && !w0.spun.length && w0.chain === 0 && Math.abs(sum(w0.banked) - w0.end) <= w0.banked.length, `at stake ${w0.most} at the most, banked ${w0.banked.join(' + ')}`);
   // (straight for longer than a combo lives: what was at stake is banked, and nothing is lost by a hit after it)
   const long = watch(GOOD.map((q, i) => (i >= 150 && i < 176 ? [q[0], q[1], straight[i][2]] : q)));
   ok('going straight for the seconds a combo lives banks it', long.fin && long.banked.length > w0.banked.length && !long.spun.length && long.banked[0] > 200, `banked ${long.banked.join(' + ')}`);
   // (a hit: the car stopped short by a wall for two tenths, its way after it moved back by as much)
-  const jolt = (at, v) => { const [p, n] = [GOOD[at], GOOD[at + 1]], l = Math.hypot(n[0] - p[0], n[1] - p[1]), ux = -(n[1] - p[1]) / l, uz = (n[0] - p[0]) / l; return GOOD.map((q, i) => { const m = i <= at ? 0 : i <= at + 8 ? (i - at) * v * 10 : (at + 16 - Math.min(i, at + 16)) * v * 10; return [q[0] + ux * m, q[1] + uz * m, q[2]]; }); };
+  const jolt = (at, v, D = GOOD) => { const [p, n] = [D[at], D[at + 1]], l = Math.hypot(n[0] - p[0], n[1] - p[1]), ux = -(n[1] - p[1]) / l, uz = (n[0] - p[0]) / l; return D.map((q, i) => { const m = i <= at ? 0 : i <= at + 8 ? (i - at) * v * 10 : (at + 16 - Math.min(i, at + 16)) * v * 10; return [q[0] + ux * m, q[1] + uz * m, q[2]]; }); };
   const hard = watch(jolt(150, HIT + 2.6)), soft = watch(jolt(150, 0.8));
   ok('a crash loses what is at stake, and the run goes on', hard.loss.includes('CRASH') && hard.spun[0] > 1000 && hard.end < w0.end && (hard.fin || hard.on), `lost ${hard.spun.join(' + ')}, ${hard.end} at the end`);
   ok('a brush loses nothing', soft.fin && !soft.loss.includes('CRASH') && !soft.spun.length, `${soft.end}`);
@@ -104,6 +104,23 @@ if (ONLY.includes('rules')) {
   const from = GOOD[119], to = GOOD[230], over = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 100 / 1.5);
   const cut = watch([...GOOD.slice(0, 120), ...Array.from({ length: over }, (_, k) => [from[0] + (to[0] - from[0]) * (k + 1) / (over + 1), from[1] + (to[1] - from[1]) * (k + 1) / (over + 1), from[2]]), ...GOOD.slice(231)]);
   ok('one that cuts across the loop earns nothing by it', cut.fin && cut.spun.length > 0 && cut.end < w0.end * 0.5, `${cut.end} of ${w0.end}`);
+  // the end of it is the start and finish line (26 Dec 2026: "Perhaps make the drift scoring end at the start finish line?"), the judges' marks the event's finish
+  const TOP = DRIFT.marks[2], sOf = (q) => { onCourse(q[0] / 100, q[1] / 100, at); return at.s; }, top = GOOD.findIndex((q, i) => i > 200 && sOf(q) > TOP + 6);
+  { const l = Math.hypot(LAP.pts[1][0] - LAP.pts[0][0], LAP.pts[1][1] - LAP.pts[0][1]), past = (q) => ((q[0] / 100 - LAP.pts[0][0]) * (LAP.pts[1][0] - LAP.pts[0][0]) + (q[1] / 100 - LAP.pts[0][1]) * (LAP.pts[1][1] - LAP.pts[0][1])) / l;
+    const n = GOOD.length; ok('the run ends with the first tenth of a second over the line', w0.steps === n && past(GOOD[n - 1]) >= -0.05 && past(GOOD[n - 2]) < 0, `${past(GOOD[n - 2]).toFixed(1)} m and ${past(GOOD[n - 1]).toFixed(1)} m, ${(FINISH - TOP).toFixed(0)} m after the event's own finish`); }
+  const early = watch(GOOD.slice(0, top));
+  ok('one that ends at the event\'s finish is not at its end', !early.fin && early.on && early.chain > 0, `${early.chain} still at stake`);
+  const slide = (turn) => GOOD.map((q, i) => (i >= top ? [q[0], q[1], straight[i][2] + turn] : q)), tail = watch(slide(600)), swung = watch(slide(-600)), gone_ = watch(slide(0));
+  ok('a slide held down the straight to the line is worth more, to either side, and is safe there', [tail, swung].every((w) => w.fin && w.end > gone_.end + 200 && w.chain === 0 && !w.spun.length), `${tail.end} and ${swung.end}, ${gone_.end} without`);
+  ok('and nothing to the judges', Math.abs(judge(slide(600)).judges - judge(slide(0)).judges) <= 1, `${judge(slide(600)).judges / 10}`);
+  const wreck = jolt(top + 12, HIT + 2.6, slide(600));
+  const w1 = watch(wreck);
+  ok('a crash on that straight loses what is at stake, and costs the judges nothing', w1.loss.includes('CRASH') && w1.spun.length > 0 && w1.end < gone_.end && Math.abs(judge(wreck).judges - judge(slide(0)).judges) <= 1, `lost ${w1.spun.join(' + ')}, ${w1.end} at the end, judges ${judge(wreck).judges / 10}`);
+  // turned round after the first bend, back over the line the wrong way and over it again: that is no way round
+  const home = GOOD.slice(0, 45), stretch = (a, b, turn) => { const o = [], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 150), w = 1000 * Math.atan2(b[0] - a[0], -(b[1] - a[1])) + turn; for (let k = 1; k <= n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, w]); return o; };
+  const P0 = LAP.pts[0].map((v) => v * 100), dir = [LAP.pts[8][0] - LAP.pts[0][0], LAP.pts[8][1] - LAP.pts[0][1]], dl = Math.hypot(...dir), B = [P0[0] - dir[0] / dl * 3000, P0[1] - dir[1] / dl * 3000];
+  const round = watch([...home, ...[...home].reverse(), ...stretch(home[0], B, 0), ...stretch(B, [P0[0] + dir[0] / dl * 1000, P0[1] + dir[1] / dl * 1000], 0)]);
+  ok('one that turns back and comes over the line from the wrong side is not at its finish', !round.fin, `${round.end}, ${round.on ? 'on' : 'over'}`);
   // back the way it came and round again: the same metres and zones once
   const back = watch([...GOOD.slice(0, 160), ...Array.from({ length: 30 }, () => GOOD[159]), ...GOOD.slice(100, 160).reverse(), ...GOOD.slice(100)]);
   ok('turning back to drive a part again earns nothing twice', back.fin && back.end <= w0.end, `${back.end} of ${w0.end}`);
@@ -159,6 +176,11 @@ if (ONLY.includes('rules')) {
   const redrawn = await post(GOOD.map((q) => [q[0], q[1], q[2] + 120]), 'Edna', FIX.car), aside = await post(GOOD.map((q) => [q[0] + 100, q[1], q[2]]), 'Edna', FIX.car);
   ok('a drive turned 7 degrees further than the car was seen, or a metre beside it, is refused', [redrawn, aside].every((r) => r.s === 400 && /seen/.test(r.error)) && R.top().length === 2, JSON.stringify([redrawn, aside]));
   ok('and the same run as it was driven is kept', (await post(GOOD, 'Edna', FIX.car)).kept && R.top().length === 3, lines());
+  // (the rules' number goes up: a kept run that is a whole one by them stays, one that ended at the event's own finish leaves the board, its drive kept)
+  { const before = R.top().length;
+    db.prepare('INSERT INTO driftruns (name, car, pts, judges, ms, at, data) VALUES (?, ?, ?, ?, ?, ?, ?)').run('Old', FIX.car, 30000, 600, 34000, '', Buffer.from(packed(GOOD.slice(0, 344)), 'base64'));
+    meta.set('driftrun-rules', '5'); R.counting = null; R.list = null; await R.rules();
+    ok('kept runs counted again by new rules: whole ones stay, one that ended at the old finish leaves the board and is not thrown away', R.top().length === before && !/Old/.test(lines()) && db.prepare("SELECT hold FROM driftruns WHERE name = 'Old'").all()[0]?.hold === 2, lines()); }
   const spun = halt(150, 2, 6283);
   drive(spun, { name: 'Finn', car: 'gt3rs' });
   const stood = await post(spun, 'Finn', 'gt3rs');

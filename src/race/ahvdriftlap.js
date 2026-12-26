@@ -33,7 +33,7 @@ import { createDriftHud, driftBest, driftTyres, fmtDrift, DRIFT_ROW, DRIFT_BEST 
 import { otherTurn } from './ahvturns.js';
 import { inLane } from './ahvdrift.js';
 import { createZoneLights } from './ahvzonelights.js';
-import { driftJudge, onCourse, wayAt, fmtRun, ZONES, GATE, PERFECT, RUN_COMBO, RUN_V } from './ahvdriftrun.js';
+import { driftJudge, onCourse, wayAt, fmtRun, ZONES, GATE, FINISH, HOME, PERFECT, RUN_COMBO, RUN_V } from './ahvdriftrun.js';
 import DRIFT from '../world/hml/ahvenisto-drift.json';
 
 const KEY = 'kvissuroam.driftRuns.hameenlinna', KEPT = 60;
@@ -132,8 +132,9 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
     begin() { giveUp(); fresh(); armed = asked = true; prev = null; until = 0; farT = 0; say(BY_CONE); },
     // put anywhere else: whatever was on is off
     off() { away(); prev = null; },
-    // a lap has begun over the line, which all of it starts from: a run left lying half way is no longer on
-    line() { if (!J.on && !rec.on) return; giveUp(); if (armed) { fresh(); say(BY_CONE); } },
+    // a lap has begun over the line, which all of it starts from: a run that has come round to it ends there, by the next tenth of a second of its
+    // drive (its finish is that line); one left lying half way is no longer on
+    line() { if ((!J.on && !rec.on) || (J.on && J.s > FINISH - HOME)) return; giveUp(); if (armed) { fresh(); say(BY_CONE); } },
     board(list, name = '') { top = list; me = name; best(runs.map((r) => ({ drift: r.pts })), top, me); },
     // every frame of driving, after the lap's own
     update(car, carId, carShort, inp = 'kb') {

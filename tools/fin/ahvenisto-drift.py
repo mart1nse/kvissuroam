@@ -146,7 +146,8 @@ out = {
 }
 # ---- what a run is judged by (src/race/ahvdriftrun.js): how far the course's road reaches to the left and to the right of `mid` at each
 # of its points up to the finish (the lap's own edges, the loop's side lines and zone 8's outline, and over the loop's top the blocks on the
-# inside and then the lap's own edges again; 9: none near), and where along it the slide is to begin, where it must have, and the finish
+# inside and then the lap's own edges again; 9: none near), and where along it the slide is to begin, where it must have, the event's own finish
+# and the circuit's start and finish line, where the run ends (`home`: the road's reach from the one to the other)
 turn = np.gradient(mid, axis=0); turn /= np.hypot(*turn.T)[:, None]
 left_ = np.r_[outer, back[::-1] if np.hypot(*(back[0] - outer[-1])) > np.hypot(*(back[-1] - outer[-1])) else back, last]
 at_ = np.r_[0, np.cumsum(np.hypot(*np.diff(mid, axis=0).T))]
@@ -157,13 +158,16 @@ def reach(j, side):
     m, t = mid[j], turn[j]; o = np.array([-t[1], t[0]]) * side; ray = LineString([m, m + o * 14])
     if at_[j] < foot: g = lap_edge(side, i0 - 3, i0 + (i1 - i0) % N + 9)
     elif at_[j] < top: g = LineString(inner if side > 0 else left_)
-    else: g = lap_edge(side, 1318, 1378) if side < 0 else MultiLineString([curve(LINK_IN, 1.0), lap_edge(side, 1352, 1378)])
+    elif at_[j] < end + 8: g = lap_edge(side, 1318, 1378) if side < 0 else MultiLineString([curve(LINK_IN, 1.0), lap_edge(side, 1352, 1378)])
+    else: g = lap_edge(side, 1360, N + 12)
     q = ray.intersection(g)
     return 9.0 if q.is_empty else min(Point(m).distance(p) for p in getattr(q, 'geoms', [q]))
 end = station(np.mean(FINISH, axis=0))
+line = float(at_[-1] + np.hypot(*(mid[0] - mid[-1])) + (np.array(LAP['pts'][0]) - mid[0]) @ turn[0])         # the start and finish line, the course once round
 out['edge'] = [[round(reach(j, -1), 2), round(reach(j, 1), 2)] for j in range(len(mid)) if at_[j] < end + 8]
-out['marks'] = [round(station(np.mean(a, axis=0)), 1) for a in ACROSS[2:]] + [round(end, 1)]
-print('  judged:', out['marks'], 'edges', min(out['edge']), max(out['edge']))
+out['home'] = [[round(reach(j, -1), 2), round(reach(j, 1), 2)] for j in range(len(out['edge']), len(mid))]      # and on from there down the straight
+out['marks'] = [round(station(np.mean(a, axis=0)), 1) for a in ACROSS[2:]] + [round(end, 1), round(line, 1)]
+print('  judged:', out['marks'], 'edges', min(out['edge']), max(out['edge']), 'home', min(out['home']), max(out['home']))
 if '--judge' in sys.argv:                            # (the json alone: the ground and the map stay)
     json.dump(out, open(f'{ROOT}/src/world/hml/ahvenisto-drift.json', 'w'), separators=(',', ':'))
     sys.exit()

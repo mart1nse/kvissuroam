@@ -17,6 +17,8 @@
 //   rays      the sun's rays through the crowns (src/rays/, Finland's cities and Riga), on a tree-lined street of Helsinki that looks into the
 //             sun: built up, with the frame's own edge smoothing (its depths resolved, which the rays stop at) and as a phone
 //             (under the evening sky: the northern lights Helsinki opens with since 25 Dec 2026 have little sun to light the air with)
+//   north     Helsinki's harbour and Hämeenlinna's square under the northern lights (src/north/): the lights in the water, the lamps' light
+//             through the trees laid on where the frame is built up (src/lamplight.js), and as a phone, which has none of the lamps'
 //   rain      Riga after rain (`&sky=after+rain`): the wet streets' mirror and the lamps' streaks (src/wetmirror.js), and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
@@ -61,6 +63,10 @@ const CASES = [
   ['rays', 'city=helsinki&fin=1&sky=evening&aatest', false, true, 0, true],
   ['raysSmoothed', 'city=helsinki&fin=1&sky=evening&taa=0&aatest', false, true, 4],
   ['raysPhone', 'city=helsinki&fin=1&sky=evening', true, true, 0, true],
+  // (Helsinki's harbour under the northern lights: the water that mirrors them, the lamps' light laid on, src/north/, src/lamplight.js)
+  ['north', 'city=helsinki&fin=1&here=515,10190,0&aatest', false, true, 0, true],
+  ['northPhone', 'city=helsinki&fin=1&here=515,10190,0', true, true, 0, true],
+  ['northHml', 'city=hameenlinna&fin=1&here=2560,935,0&aatest', false, true, 0, true],
   ['riga', 'city=riga&riga=1&aatest', false, true, 0, true],
   ['rigaPhone', 'city=riga&riga=1', true, true, 0, true],
   ['rain', 'city=riga&riga=1&aatest&sky=after+rain', false, true, 0, true],        // (the wet streets' own mirror: src/wetmirror.js)

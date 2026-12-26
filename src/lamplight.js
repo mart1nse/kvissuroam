@@ -14,6 +14,7 @@
 //   the lower rungs keep the round spots on the road (src/world/props.js), which draw back where this light has their place (POOLS_NEAR).
 // A city says yes by exporting `createLampLight` in its src/cities/<city>.js; the look's `leafy` LAMP LIGHT THROUGH TREES is how much of it. `?lamplight=0` without.
 import * as THREE from 'three';
+import { jobs } from './jobs.js';
 import { LAMPS } from './world/lightrays.js';
 import { LAMP_MAX } from './temporal.js';
 
@@ -107,13 +108,14 @@ void main() {
   outColor = vec4(l + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn) - 0.5) / 255.0);
 }
 `;
-let leafTex = null;
+let leafTex = null, leafIn = false;
 function leafPicture(url) {
   if (leafTex) return leafTex;
   leafTex = new THREE.Texture();
   leafTex.name = 'leaves before a lamp'; leafTex.format = THREE.RedFormat; leafTex.colorSpace = THREE.NoColorSpace; leafTex.flipY = false; leafTex.unpackAlignment = 1;
   leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping; leafTex.minFilter = THREE.LinearMipmapLinearFilter; leafTex.magFilter = THREE.LinearFilter;
-  fetch(url).then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none' })).then((im) => { leafTex.image = im; leafTex.needsUpdate = true; }).catch((err) => console.warn('lamp light:', err));
+  // (sent in the work queue, not in the drawing that first reads it; no lamp lights anything before that)
+  fetch(url).then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none' })).then((im) => { leafTex.image = im; leafTex.needsUpdate = true; jobs.add(function* () { jobs.sendNow(leafTex); leafIn = true; }, "the lamps' leaves"); }).catch((err) => console.warn('lamp light:', err));
   return leafTex;
 }
 
@@ -190,7 +192,7 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
   }
   const api = {
     on: true, strength: 1, uniforms: U, pic, colour,      // (on: this page and rung have it, applyFx; strength: the look's `leafy`)
-    get active() { return warming > 0 || (api.on && api.strength > 0 && live > 0); },
+    get active() { return warming > 0 || (leafIn && api.on && api.strength > 0 && live > 0); },
     set warm(v) { warming = v ? 1 : 0; },
     near: { N, X, Y, Z },      // (the lamps near the eye, for what stands in their light without being lit by it: src/world/steam.js)
     info: () => ({ lamps: live, used: used.reduce((a, b) => a + b, 0), at: [...X].map((x, i) => [Math.round(x), Math.round(Z[i]), +high[i].toFixed(1), +shown[i].toFixed(2), tree[i * 24 + 3] > 0]) }),

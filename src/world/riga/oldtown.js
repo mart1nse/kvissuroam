@@ -18,7 +18,7 @@ import { jobs } from '../../jobs.js';
 import { cardOnly } from '../cardonly.js';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone, whether it casts
-const sign = (n) => [n, 62, 12, 40, 6, false], neon = (n) => [n, 85, 8, 55, 5, false];
+const sign = (n) => [n, 62, 12, 40, 6, false, null, 'hung'], neon = (n) => [n, 85, 8, 55, 5, false];
 const UNITS = [
   ...['mug', 'pretzel', 'key', 'cat', 'boot', 'fish', 'grapes', 'cup', 'book', 'rooster', 'ship', 'sun', 'mortar', 'clock', 'lampsign'].map(sign),
   ...['nBars', 'nKafe', 'nVins', 'nAlus', 'nGlass', 'nCup', 'nMoon', 'nHeart', 'nNote'].map(neon),

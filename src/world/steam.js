@@ -7,8 +7,9 @@
 //                      kind one of KIND, room how far it may lean (0: a wall stands close down the wind). Its heights are asked once, when it is handed over.
 //   steam.update(t, dt, camera, car)  once a frame; steam.again() where the places have changed; steam.amount the slider; steam.detail(k) the rung
 //   colour: a THREE.Color the page may change each frame (the mists' own)
+//   rise: another look in its place (src/world/steamrise.js, Finland's); sunCol: what the light behind it adds
 //
-// How: one piece of copies of one strip, two corners across and six up, turned about its upright to the camera and bent down the wind (src/world/wind.js)
+// How: one piece of copies of one strip, two corners across and six up (Finland's fourteen), turned about its upright to the camera and bent down the wind (src/world/wind.js)
 // more the higher it is. What it looks like is read twice a pixel from the mist's small body of noise (src/mistnoise.js), wound up the strip, wider and more
 // torn the higher; no picture of its own, one program. Each place breathes by itself: some twenty seconds thick, then thin. The nearest of a kind's reach are
 // kept (`MANY`), filled again in the queue as the camera goes, so nothing is worked out a frame but a car's own wind, which tears what it passes.
@@ -94,8 +95,8 @@ void main() {
   gl_FragColor = vec4(gl_FragColor.rgb * o, o);
 }`;
 
-export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = null, phone = false, many = phone ? 70 : 260, name = 'steam' } = {}) {
-  const N = many, ROWS = 6;
+export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = null, phone = false, many = phone ? 70 : 260, name = 'steam', rise = null, sunCol = [0.30, 0.17, 0.15] } = {}) {
+  const N = many, ROWS = rise?.rows || 6;
   const at = new Float32Array(N * 4), look = new Float32Array(N * 4), own = new Float32Array(N * 4), torn = new Float32Array(N);
   const g = new THREE.InstancedBufferGeometry(), pos = [], idx = [];
   for (let r = 0; r < ROWS; r++) { const y = (r / (ROWS - 1)) ** 1.25; pos.push(-1, y, 0, 1, y, 0); if (r) { const o = r * 2 - 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
@@ -106,9 +107,10 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
   g.instanceCount = 0;
   const U = {
     tNoise: MIST_NOISE, uWind: WIND, uTime: { value: 0 }, uReach: { value: LOOK.map((l) => l[phone ? 1 : 0]) }, uAmt: { value: 1 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunWay }, uCarWay: { value: new THREE.Vector2() },
-    uCol: { value: new THREE.Color() }, uLamp: { value: new THREE.Color(0.95, 0.62, 0.34) }, uSunCol: { value: new THREE.Color(0.30, 0.17, 0.15) }, uHaze: { value: new THREE.Vector2(100, 1000) },
+    uCol: { value: new THREE.Color() }, uLamp: { value: new THREE.Color(0.95, 0.62, 0.34) }, uSunCol: { value: new THREE.Color(...sunCol) }, uHaze: { value: new THREE.Vector2(100, 1000) },
+    ...rise?.uniforms,
   };
-  const mat = new THREE.ShaderMaterial({ name: 'steam', uniforms: U, vertexShader: STEAM_VERT, fragmentShader: STEAM_FRAG, defines: phone ? { STEAM_LITE: 1 } : {}, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
+  const mat = new THREE.ShaderMaterial({ name: 'steam', uniforms: U, vertexShader: rise?.vert(LOOK.length) || STEAM_VERT, fragmentShader: rise?.frag || STEAM_FRAG, defines: phone ? { STEAM_LITE: 1 } : {}, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.visible = false;
@@ -172,6 +174,7 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
       }
       mesh.visible = on && g.instanceCount > 0;
       if (!mesh.visible) return;
+      rise?.tick(dt);
       U.uTime.value = t % 3600; U.uCam.value.copy(camera.position); U.uHaze.value.set(near, far); U.uAmt.value = amount;
       for (let k = 0; k < KINDS; k++) U.uReach.value[k] += (LOOK[k][FAR] * Math.max(0.2, edges[k] * (detail < 1 ? 0.75 : 1)) - U.uReach.value[k]) * Math.min(1, dt * 2);
       U.uCol.value.copy(colour).multiplyScalar(1.25); lift(U.uCol.value);

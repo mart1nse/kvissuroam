@@ -67,6 +67,8 @@ export function hash(a, b) { let x = (Math.imul(a, 374761393) + Math.imul(b, 668
 
 // ------------------------------------------------------------------ what is behind a pane
 // (figures as in tools/hel/blender/rooms.py: a home is 3 by 3 m and 3.8 deep, seen from 3.2 m; a shop 6 by 3 and 5, from 4)
+// (a dark room: black under the northern lights; before Estonia's bright evening a pane still has some of the sky's violet in it, or a street's fronts look full of holes)
+const DARK = EE_MORE ? 'vec3(0.062, 0.05, 0.115)' : 'vec3(0.022, 0.026, 0.034)';
 export const ROOM_GLSL = /* glsl */ `${LIT_GLSL}
   uniform sampler2D tRooms;
   int kWin = 0, kHouse = 0, kKind = 0; float kLit = 0.0;      // (set by whoever asks for a window: which it is, whose, what kind of room)
@@ -82,7 +84,7 @@ export const ROOM_GLSL = /* glsl */ `${LIT_GLSL}
     int h0 = rH(kWin, kHouse * 3 + 1), h1 = rH(kWin + 411, kHouse + 9), h2 = rH(kWin + 97, kHouse + 31);
     float r0 = float(h0) / 1024.0, r1 = float(h1) / 1024.0, tone = float(rH(kHouse, 5)) / 1024.0;
     bool shop = kKind == 3, far = px > 0.05;
-    face = vec3(0.022, 0.026, 0.034);
+    face = ${DARK};
     vec3 glow = vec3(0.0), warm = mix(vec3(1.0, 0.56, 0.23), vec3(1.0, 0.72, 0.42), r1);
     if (kLit > 0.004) {
       vec2 m = shop ? vec2(3.0, 1.5) : vec2(1.5);

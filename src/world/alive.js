@@ -40,6 +40,8 @@ const TRADES = EE_MORE ? [
 ];
 
 // ------------------------------------------------------------------ the sheets of light
+// (before Estonia's bright evening two thirds of what a northern night has: three red shops in a row had the whole of Viru red)
+const EASY = EE_MORE ? ' * 0.65' : '';
 const spillMat = (mul, phone) => {
   const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   fogBlack(m);
@@ -71,7 +73,7 @@ const spillMat = (mul, phone) => {
         if (vS.w > 0.0) bar = max(bar, (1.0 - smoothstep(0.06, 0.3, abs(v - 2.1))) * 0.62);
         e *= 1.0 - 0.8 * bar;
       }
-      diffuseColor = vec4(pow(vC * ${mul ? '1.0' : phone ? '0.48' : '0.4'}, vec3(2.2)) * e, 1.0);`);
+      diffuseColor = vec4(pow(vC * ${mul ? '1.0' : phone ? '0.48' : '0.4'}, vec3(2.2)) * e${EASY}, 1.0);`);
   };
   m.customProgramCacheKey = () => `spill${mul ? 1 : 0}`;
   return m;

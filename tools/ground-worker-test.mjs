@@ -43,7 +43,7 @@ for (const city of cities) {
   const p = await browser.newPage({ viewport: { width: 640, height: 360 } });
   try {
     const warned = []; p.on('console', (m) => { if (/ground worker/.test(m.text())) warned.push(m.text()); });
-    await p.goto(`http://localhost:${port}/?drive&nointro&fin=1&city=${city}`);
+    await p.goto(`http://localhost:${port}/?drive&nointro&${city === 'riga' ? 'riga' : 'fin'}=1&city=${city}`);
     await p.waitForFunction(() => { let k = 0; window.__game?.world?.eachGroundMask?.(() => k++); return k > 1; }, null, { timeout: 120000 });
     await p.evaluate(() => { __game.renderer.render = () => {}; });
     if (arg('at', '')) await p.evaluate(async ([x, z]) => { await __game.world.loadAround(x, z, 400); __game.place({ x, z, yaw: 0 }); }, arg('at').split(',').map(Number));

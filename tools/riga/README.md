@@ -93,10 +93,11 @@ Each has a star on the map (`PLACES` in `src/world/riga/world.js`).
 
 ## The look
 
-The sky, clouds and trees built for Helsinki (`FIN_LOOK`), opening with a sky of Riga's own, ROSE (`src/sky/styles.js`): light, lilac over rose and peach. The towns' look with a lighter fog and
+The sky, clouds and trees built for Helsinki (`FIN_LOOK`), opening with the theme AFTER RAIN since 26 Dec 2026 (Martin: "Riga sky to after rain default"; `SKY_FIRST` in `src/cities/riga.js`). ROSE, the sky before it
+(`src/sky/styles.js`; `&sky=rose`), is light, lilac over rose and peach. The towns' look with a lighter fog and
 fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `RIGA_CLEAN` in
 `src/world/tartu/houses.js` for the recipe houses, the grain `render` for `plaster` in `src/world/tln/bake.js` for the landmarks.
-Five themes to pick from beside it (Martin, 25 Dec 2026), by the SKY pill, the RIGA THEME slider of `?tune=1` or the address: `&sky=baltic+amber` (a low honey sun, long
+Five themes beside ROSE (Martin, 25 Dec 2026), by the SKY pill, the RIGA THEME slider of `?tune=1` or the address: `&sky=baltic+amber` (a low honey sun, long
 shadows), `white+night` (lilac over mint, the lamps on), `jugendstil` (cream, sage and dusty gold), `after+rain` (wet streets under a pink sky), `riga+86` (faded film, teal
 shadows). `after+rain` has wet streets with a mirror of their own, streaks under the lamps, puddles, leaves, lit rooms and a rainbow (`CLAUDE.md`, "And AFTER RAIN"). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.
 What drifts, steams and shines (Martin, 26 Dec 2026) is `src/world/riga/ambience.js`; `CLAUDE.md`, "What drifts, steams and shines there", says how the parts hang together. Its one tool is `covers.py`: the

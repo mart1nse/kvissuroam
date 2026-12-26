@@ -1125,6 +1125,7 @@ export async function loadWorldData(onProgress = () => {}) {
 
   const world = {
     meta, vectors, walls, sectors, coarse: C, decks,
+    squareAt: find,    // the map square a point lies in, once it is loaded; null until then
     onRoof: false,
     topHit: null,      // the vehicle whose top groundAt last gave (see setTops)
     onSectorLoad(f) { onLoad.push(f); },

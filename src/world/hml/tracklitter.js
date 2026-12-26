@@ -9,9 +9,14 @@
 // Rubber builds up on the outer side of the line in a turn (he, 26 Dec 2026, with two pictures: "it usually happens in the outer sides of the ideal line in a
 // turn ... but can be a lot less dramatic"): one uneven ridge just past where the cars go, a few bits on out to the road's edge, none on the inside. And the
 // dust a wheel raises grows with the way from the line ("less intense near the ideal line and use the same intensity when going more far away").
+// And the drift course's own (he, the same evening: "also more marble on the drift parts and the first [corner] near the drift line"): both sides of the black
+// that src/world/hml/driftrubber.js lays there have a heap of it, the side the tails hang out to most, round the paddock's loop too, where no lap goes.
 import { jobs } from '../../jobs.js';
 import { createLitter, LITTER, BITS } from '../../race/litter.js';
 import { bends, apexes } from './tarmac.js';
+import { DRIFT_LINES } from './driftrubber.js';
+import DRIFT from './ahvenisto-drift.json';
+import RUBBER from './drift-rubber.json';
 
 export { LITTER };
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -21,6 +26,7 @@ const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))
 const SAND = [[600, 630, 1], [765, 805, 1], [1037, 1068, 1], [1345, 1395, -1]];
 // the oil spills that somebody has swept powder over (two of tarmac.js's six): lap point, side, m along, how much
 const HEAP = 25;                             // bits of rubber a lap point (2 m) where the ridge is at its thickest
+const DRIFT_HEAP = 10;                       // ... and a metre of the drift course along the side the tails hang out to
 const POWDER = [[425, -1, 19, 0.5], [913, -1, 15, 0.42]];
 
 // d: { P, HW, NORM (the driver's right), Y, floor(x, z, i), kerbs [[side, from, to]], kerbWide, runs (rails and walls: { pts }), line (the worn line, or null) }
@@ -28,7 +34,24 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
   const N = P.length, room = { 1: new Float32Array(N).fill(9), '-1': new Float32Array(N).fill(9) }, F = Float32Array.from(HW);
   let litter = null;
   // (a bit comes down on the road or its verge, never in a wall or behind a rail)
-  const mayLand = (x, z, i) => { if (i < 0) return true; const o = (x - P[i][0]) * NORM[i][0] + (z - P[i][1]) * NORM[i][1]; return Math.abs(o) < Math.min(F[i] + 2.6, room[o > 0 ? 1 : -1][i]); };
+  const inLoop = (x, z) => { for (const c of COURSE) if (c.i < 0 && (c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < 20) return true; return false; };
+  const mayLand = (x, z, i) => { if (i < 0) return true; const o = (x - P[i][0]) * NORM[i][0] + (z - P[i][1]) * NORM[i][1]; return Math.abs(o) < Math.min(F[i] + 2.6, room[o > 0 ? 1 : -1][i]) || inLoop(x, z); };
+  // the drift course a metre at a time: its middle, its way to the right, the black's two sides, how much lies along each, the road's edges, the lap's
+  // point it is by (`by`, for the ground's height; `i` the same where it runs on the lap's own road, or -1)
+  const COURSE = [];
+  if (DRIFT_LINES) {
+    const M = DRIFT.mid, last = RUBBER.sides.length - 1.001;
+    for (let k = 0, s = 0, from = 0; k + 1 < M.length; k++) {
+      const [ax, az] = M[k], dx = M[k + 1][0] - ax, dz = M[k + 1][1] - az, l = Math.sqrt(dx * dx + dz * dz), E = DRIFT.edge[k] || [0, 0];
+      for (; s < from + l; s++) {
+        const u = (s - from) / l, q = Math.min(last, s / RUBBER.step), a = Math.floor(q), f = q - a, A = RUBBER.sides[a], B = RUBBER.sides[a + 1], v = (n) => A[n] + (B[n] - A[n]) * f;
+        const c = { x: ax + dx * u, z: az + dz * u, nx: -dz / l, nz: dx / l, low: v(0), high: v(1), l: v(2), r: v(3), el: Math.min(9, E[0]), er: Math.min(9, E[1]), i: -1, by: 0 };
+        let bd = 1e9; for (let i = 0; i < N; i++) { const d = (P[i][0] - c.x) ** 2 + (P[i][1] - c.z) ** 2; if (d < bd) { bd = d; c.by = i; } }
+        if (c.l + c.r > 0.02) { if (bd < (F[c.by] + 1) ** 2) c.i = c.by; COURSE.push(c); }
+      }
+      from += l;
+    }
+  }
   if (LITTER) litter = createLitter({ world, phone, sun, sound, mayLand, kinds: { ...BITS, roll: { ...BITS.roll, see: 31 }, crumb: { ...BITS.crumb, see: 30 } } });      // (a ridge is to be seen as one along the bend)
 
   function* build(group) {
@@ -99,6 +122,10 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
       const d = r > 0 ? o - high[i] : low[i] - o, q = d - lies[i];
       return Math.abs(r) * step(0.05, 0.5, d) * (1.7 * step(1.0, 0.1, Math.abs(q)) + 0.4 * step(4.2, 0.3, q));
     };
+    // the drift course's black as the lap's points have it: its two sides there and how much lies along each
+    const dLow = new Float32Array(N), dHigh = new Float32Array(N), dL = new Float32Array(N), dR = new Float32Array(N);
+    for (const c of COURSE) if (c.i >= 0) { const o = (c.x - P[c.i][0]) * NORM[c.i][0] + (c.z - P[c.i][1]) * NORM[c.i][1]; dLow[c.i] = o + c.low; dHigh[c.i] = o + c.high; dL[c.i] = c.l; dR[c.i] = c.r; }
+    const shed = (i, o) => { const a = dLow[i] - o, b = o - dHigh[i]; return 0.9 * (dL[i] * step(-0.5, 0.2, a) * step(2.6, 0.3, a) + dR[i] * step(-0.5, 0.2, b) * step(2.6, 0.3, b)); };
     // how readily dust flies up under a wheel there: a tenth by the line, whole from some five metres off its middle
     const airy = (i, o) => 0.08 + 0.92 * step(1.5, 4.8, Math.abs(o - 0.5 * (low[i] + high[i])));
     const powder = (i, o) => {
@@ -114,7 +141,7 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
     // ---- the fine bits: how much of each kind (rubber, grit, needles, soil, powder, dust) lies o metres to the right of lap point i
     const weigh = (i, o, W) => {
       const s = o > 0 ? 1 : -1, a = Math.abs(o), e = F[i] - a, f = a / F[i], c = clear(i, o), blot = 0.45 + 0.9 * swell(i / 7.3, s * 5 + 9), edge = step(2.6, 0.2, e);
-      W[0] = Math.min(1, c * (0.05 + 0.08 * step(0.3, 0.8, f)) * blot + heap(i, o));
+      W[0] = Math.min(1, c * (0.05 + 0.08 * step(0.3, 0.8, f)) * blot + heap(i, o) + shed(i, o));
       W[1] = Math.min(1, c * (0.06 + 0.2 * edge) * blot + (0.35 + 0.65 * c) * 0.85 * wide[s][i] * step(3.4, 0.3, e) * (0.55 + 0.6 * swell(i / 3.1, s + 71)));
       W[2] = Math.min(1, (0.25 + 0.75 * c) * wood[s][i] * (0.95 * step(2.1, 0.15, e) + 0.10 * step(0.2, 0.7, f)));
       W[3] = Math.min(1, (0.45 + 0.55 * c) * (1.0 * cut[s][i] * step(1.9, 0.1, e) + 0.12 * step(0.8, 0.05, e) * blot));
@@ -125,8 +152,9 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
     // ---- the coarse ones
     const list = litter.list(), e = 0.5;
     let q = 0;
-    const lay = (kind, i, o, size, on = 0) => {
-      const t = (hash(++q, i) - 0.5) * 2, x = P[i][0] + NORM[i][0] * o - NORM[i][1] * t, z = P[i][1] + NORM[i][1] * o + NORM[i][0] * t, y = floor(x, z, i);
+    const lay = (kind, i, o, size, on = 0) => { const t = (hash(++q, i) - 0.5) * 2; layAt(kind, i, P[i][0] + NORM[i][0] * o - NORM[i][1] * t, P[i][1] + NORM[i][1] * o + NORM[i][0] * t, size, on); };
+    const layAt = (kind, i, x, z, size, on = 0) => {
+      const y = floor(x, z, i);
       if (Math.abs(y - Y[i]) > 1.2) return;
       const gx = on ? 0 : (floor(x + e, z, i) - floor(x - e, z, i)) / (2 * e), gz = on ? 0 : (floor(x, z + e, i) - floor(x, z - e, i)) / (2 * e);
       list.put(kind, x, y, z, hash(q, 3) * 6.283, size, hash(q, 7), Math.abs(gx) < 0.3 ? gx : 0, Math.abs(gz) < 0.3 ? gz : 0);
@@ -159,6 +187,17 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
         if (w > 0.02) { drop('needles', 5 * w, -0.1, 2.3, 1.8, 0.8, 1.7, 22, 0.2); drop('cone', 0.42 * w, 0, h * 0.7, 1.6, 0.8, 1.5, 23, 0.1); drop('twig', 0.5 * w, 0, h * 0.8, 1.6, 0.6, 1.8, 24, 0.1); }
         if (jobs.late()) yield;
       }
+    }
+    // along the drift course: heaped just past the black on both sides, then thinner out to the road's edge
+    for (const c of COURSE) {
+      for (const s of [-1, 1]) for (let j = some(DRIFT_HEAP * (s < 0 ? c.l : c.r) * (0.35 + 1.1 * swell(c.x / 6 + c.z / 9, s + 95)), c.x, 41 + s); j > 0; j--) {
+        const u = hash(++q, 42), d = u < 0.7 ? 0.25 + 0.6 * (hash(q, 43) + hash(q, 44) - 1) : 0.3 + 3.2 * hash(q, 45) ** 1.6, o = s < 0 ? c.low - d : c.high + d, t = hash(q, 46), k = hash(q, 47);
+        if (o < -c.el || o > c.er) continue;
+        const x = c.x + c.nx * o - c.nz * t, z = c.z + c.nz * o + c.nx * t;
+        if (c.i >= 0 && hash(q, 48) > 0.25 + 0.75 * clear(c.i, (x - P[c.i][0]) * NORM[c.i][0] + (z - P[c.i][1]) * NORM[c.i][1])) continue;      // (few where the laps themselves go)
+        layAt(k < 0.36 ? 'roll' : k < 0.97 ? 'crumb' : 'shred', c.by, x, z, k < 0.97 ? 1.2 + 2.5 * hash(q, 49) ** 1.8 : big(0.7, 1.3, 49));
+      }
+      if (jobs.late()) yield;
     }
     yield* litter.build(group, list, { P, NORM, left: F, right: F, Y, y: floor, weigh });
   }

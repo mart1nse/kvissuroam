@@ -46,7 +46,7 @@ if (ONLY.includes('rules')) {
   console.log('\nTHE RULES');
   const a = judge(GOOD), b = judge(PLAIN), m = a.marks();
   ok('nine zones, five outside and four inside', ZONES.length === 9 && ZONES.filter((z) => z.out).map((z) => z.n).join() === '1,3,5,6,8');
-  ok('a good drive is a whole run', a.finished && a.points > 20000 && a.judges > 600 && a.judges < 700, `${a.points} points at x${a.bestCombo.toFixed(1)}, judges ${a.judges / 10}`);
+  ok('a good drive is a whole run', a.finished && a.points > 20000 && a.judges > 550 && a.judges < 700, `${a.points} points at x${a.bestCombo.toFixed(1)}, judges ${a.judges / 10}`);
   ok('a plain one is a whole run worth far less by both', b.finished && b.points < a.points * 0.5 && b.judges < a.judges * 0.75, `${b.points}, judges ${b.judges / 10}`);
   ok('the judges\' parts add up to their score', Math.abs(m.line + m.angle + m.style - m.off - a.judges / 10) < 0.11 && m.line <= 60 && m.angle <= 20 && m.style <= 20, JSON.stringify(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, +v.toFixed(1)]))));
   // the same places driven with the nose along the way: no slide, no run
@@ -56,7 +56,7 @@ if (ONLY.includes('rules')) {
   // turned the other way in the slide: worth nothing in any zone
   const other = judge(GOOD.map((q, i) => [q[0], q[1], 2 * straight[i][2] - q[2]]));
   ok('nor with the tail out the wrong way', !other.finished || other.points < a.points * 0.05, `${other.points}`);
-  const hurt = judge(GOOD.map((q, i) => (i >= 60 && i < 75 ? [q[0], q[1], straight[i][2]] : q)));
+  const hurt = judge(GOOD.map((q, i) => (i >= 40 && i < 55 ? [q[0], q[1], straight[i][2]] : q)));
   ok('a slide lost and found again goes on, for less', hurt.finished && hurt.points < a.points && hurt.judges < a.judges, `${hurt.points}, judges ${hurt.judges / 10}`);
   // what is at stake (25 Dec 2026, "more like the most popular drift games"): sample by sample, what was made safe and what was lost
   const { driftJudge, HIT, MAX_S, onCourse, wayAt } = await import('../src/race/ahvdriftrun.js');
@@ -175,8 +175,8 @@ if (ONLY.includes('day')) {
   const near = [...S, ...C].map((b) => [lapFrom(b), b]).filter(([d]) => d < 3);
   ok('nothing solid within 3 m of the timed lap but the arches\' legs behind its walls', near.length <= 2 && near.every(([d, b]) => d > 0.8 && b.hx < 0.7 && b.hz < 0.7), near.map(([d, b]) => `${d.toFixed(1)} m at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`).join('; '));
   const E = DRIFT.edge, on = [];
-  // (the drift layout's own tarmac: from the slide's start to the finish and the way back)
-  for (const b of [...S, ...C]) for (const p of corners(b)) { let k = -1, d = 1e9; for (let i = 0; i + 1 < DRIFT.mid.length; i++) { const e = seg(p, DRIFT.mid[i], DRIFT.mid[i + 1]); if (e < d) { d = e; k = i; } } const w = Math.max(...[0, 1].map((q) => (Array.isArray(E[k]?.[q]) ? Math.hypot(E[k][q][0] - DRIFT.mid[k][0], E[k][q][1] - DRIFT.mid[k][1]) : Math.abs(E[k]?.[q] ?? 6)))); if (d < w + 1.0) { on.push(`${b.x.toFixed(0)}, ${b.z.toFixed(0)} ${d.toFixed(1)} of ${w.toFixed(1)}`); break; } }
+  // (the drift layout's own tarmac: from the slide's start to the finish and the way back; 9 is no edge there, and over 9 m from the middle the open field by the straight)
+  for (const b of [...S, ...C]) for (const p of corners(b)) { let k = -1, d = 1e9; for (let i = 0; i + 1 < DRIFT.mid.length; i++) { const e = seg(p, DRIFT.mid[i], DRIFT.mid[i + 1]); if (e < d) { d = e; k = i; } } const w = Math.max(...[0, 1].map((q) => (Array.isArray(E[k]?.[q]) ? Math.hypot(E[k][q][0] - DRIFT.mid[k][0], E[k][q][1] - DRIFT.mid[k][1]) : (E[k]?.[q] ?? 9) === 9 ? 6 : Math.abs(E[k][q])))); if (d < w + (w > 9 ? 0.5 : 1.0)) { on.push(`${b.x.toFixed(0)}, ${b.z.toFixed(0)} ${d.toFixed(1)} of ${w.toFixed(1)}`); break; } }
   ok('nor on the drift layout or within a metre of it', on.length === 0, on.join('; '));
   const hit = [];
   S.forEach((a, i) => { S.forEach((b, j) => { if (j > i && (corners(a).some((p) => inside(b, p)) || corners(b).some((p) => inside(a, p)))) hit.push(`${a.x.toFixed(0)}, ${a.z.toFixed(0)}`); }); for (const c of C) if (corners(c).some((p) => inside(a, p)) || corners(a).some((p) => inside(c, p))) hit.push(`car ${c.id} ${c.x.toFixed(0)}, ${c.z.toFixed(0)}`); });

@@ -35,7 +35,7 @@ The heights are ahvenisto-drift-ground.py's, run after this (the 2026 scan's own
 import gzip, json, os, struct, sys
 import numpy as np
 from scipy.interpolate import splprep, splev
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import MultiLineString, LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely import prepared
 
@@ -54,18 +54,19 @@ OUTER = [(5.3, 100), (4.3, 95.7), (2.8, 90.3), (1.3, 86.8), (-0.3, 83.7), (-3.3,
 WALL = [(-35.7, 57.8), (-40, 55.5), (-44, 53.3), (-48, 51.2), (-52, 48.8), (-56, 46.3), (-60, 44), (-63, 41.7), (-65.7, 39), (-68.7, 35.3), (-71, 31.3),
         (-72.6, 27), (-73.4, 23), (-73.8, 20), (-74, 16), (-73.9, 13.3), (-73.5, 8.3), (-72.6, 4.3), (-71.6, 0.7), (-69.9, -4), (-67.9, -8.3), (-65.6, -12), (-62.8, -16)]
 FENCE = [(2.2, 99.3), (-0.6, 95), (-4, 90), (-8, 84.8), (-12, 80), (-16, 75.4), (-20.7, 70.7), (-24, 67.3), (-27.3, 64.5), (-31.7, 60.7), (-35.7, 57.8)]
-LAST = [(-71.7, 4.5), (-70, 0), (-67, -5.6), (-64, -10), (-59.3, -16)]           # the left line from zone 8's end to the finish
+LAST = [(-71.7, 4.5), (-70, 0), (-67, -5.6), (-64, -10), (-59.3, -16)]           # the left line from zone 8's end to the west wall's
 ZONE8 = [(-62, 39.6), (-64, 37), (-66.3, 34), (-68.5, 30.3), (-70, 26.5), (-70.9, 22.5), (-71.2, 19), (-71.3, 14), (-71.2, 10), (-70.7, 7), (-70.3, 5.2)]
-FINISH = [(-59.3, -16), (-51.8, -8.2)]
+WALL_END = [(-59.3, -16), (-51.8, -8.2)]                                         # across the loop where the west wall ends
 PADDOCK = [(8.5, 42), (0, 33.5), (-5, 27), (-12, 18), (-18, 11), (-24, 4), (-30, -2), (-36, -9), (-41, -14), (-45, -18)]     # the paddock's wall, where it stands
 LINK_IN = [(-44.4, -18.2), (-34.4, -21.9), (-25.6, -24.9), (-18.3, -28)]                          # the blocks on the link's inside
-LINK = [(-57.2, -14.5), (-51.7, -22), (-45, -27.3), (-36.7, -32.2), (-27.8, -34.7), (-20, -36.1), (-11.7, -35.8), (-4.4, -33.9), (3.9, -30.6), (10.6, -26.1), (17.8, -20.6), (24.4, -13.9)]
+LINK = [(-57.2, -14.5), (-51.7, -22), (-45, -27.3), (-36.7, -32.2), (-27.8, -34.7), (-20, -36.1), (-11.7, -35.8), (-4.4, -33.9), (3.9, -30.2), (10, -25.4), (16.4, -19.3), (22.2, -12.7)]
+FINISH = [(21.4, -18.1), (12.3, -10.6)]                                          # the finish: a white line right across the straight where its outer kerb begins
 BOXES = [[(160.9, 188.9), (163.0, 191.8), (161.5, 192.6), (159.7, 190.1)],                       # outside zone 1
          [(106.3, 286.2), (111.6, 285.2), (112.3, 287.3), (106.8, 288.3)],                       # 3
          [(6.3, 192.4), (8.4, 192.4), (8.4, 200.1), (6.3, 200.1)],                               # 5
          [(14.2, 114.3), (16.2, 114.2), (16.4, 120.7), (14.3, 120.7)]]                           # 6
 SQUARES = [(166.1, 237.6, 2), (36.2, 265.3, 4), (2.1, 80.7, 7),                                  # the inside zones, 2 m white squares with their number
-           (-58.5, 2.5, 9)]                                                                      # (9 is on the event's own map alone, by the inside line a car's length or two before the finish)
+           (-19.4, -30.6, 9)]                                                                    # (9 is on the event's own map alone: over the loop's top, by the end of the blocks on its inside)
 ACROSS = [[(60.2, 55.7), (67.6, 51.0)], [(56.4, 50.0), (59.8, 47.6)],                            # the start boxes: the leading car's line, the chasing one's
           [(141.5, 184.8), (153.3, 176.8)], [(149.2, 195.9), (160.8, 188.6)]]                    # where the slide is to begin, and where it must have
 DASHES = [(123, 150), (151.5, 191.5)]                                                            # the lead-in's middle line, 2 m on and 1.4 off
@@ -129,31 +130,34 @@ mid = curve(np.r_[way(i0, i1), loop[:-1], link[1:], way(i2 + 6, i0)], 4.0, 0.35)
 print(f'  the course {np.hypot(*np.diff(np.r_[mid, mid[:1]], axis=0).T).sum():.0f} m round')
 
 yaw = lambda x, z: (lambda q: float(np.arctan2(q[0], -q[1])))(mid[min(len(mid) - 1, int(np.argmin(np.hypot(*(mid - [x, z]).T))) + 1)] - mid[int(np.argmin(np.hypot(*(mid - [x, z]).T)))])
-lane = Polygon(np.r_[fence, wall[1:], [FINISH[1]], inner[::-1]]).buffer(0).difference(lap.buffer(0.5))
+lane = Polygon(np.r_[fence, wall[1:], [WALL_END[1]], inner[::-1]]).buffer(0).difference(lap.buffer(0.5))
 lane = max(getattr(lane, 'geoms', [lane]), key=lambda g: g.area).simplify(0.25)
 # the course's own band of newer tarmac (Martin of the air photo, 21 Dec 2026: "the darker other loop is for drift")
-band = Polygon(np.r_[outer, zone, last[2:], [FINISH[1]], inner[::-1]]).buffer(0)
+band = Polygon(np.r_[outer, zone, last[2:], [WALL_END[1]], inner[::-1]]).buffer(0)
 road = LineString(np.r_[[(-55.5, -12.1)], link[1:]]).buffer(4.6, cap_style=2).buffer(0)
 band = unary_union([band.buffer(0.3), road]).buffer(1.5).buffer(-3.0).buffer(1.5).simplify(0.12)
 band = max(getattr(band, 'geoms', [band]), key=lambda g: g.area)
 out = {
     'fresh': r2(band.exterior.coords[:-1]),
-    'lines': [[0.15, r2(inner)], [0.15, r2(outer)], [0.15, r2(last)], [0.2, r2(curve(FINISH, 1.0))]] + [[0.2, r2(curve(a, 1.0))] for a in ACROSS],
+    'lines': [[0.15, r2(inner)], [0.15, r2(outer)], [0.15, r2(last)], [0.3, r2(curve(FINISH, 1.0))]] + [[0.2, r2(curve(a, 1.0))] for a in ACROSS],
     'boxes': [r2(b) for b in BOXES] + [r2(np.r_[zone, back[::-1]])],
     'squares': [[x, z, round(yaw(x, z), 2), n] for x, z, n in SQUARES],
     'dashes': r2(DASHES), 'cone': list(CONE), 'runs': runs, 'fence': r2(fence), 'mid': r2(mid), 'lane': r2(lane.exterior.coords[:-1]),
 }
 # ---- what a run is judged by (src/race/ahvdriftrun.js): how far the course's road reaches to the left and to the right of `mid` at each
-# of its points up to the finish (the lap's own edges, then the loop's side lines and zone 8's outline), and where along it the slide is to
-# begin, where it must have, and the finish
+# of its points up to the finish (the lap's own edges, the loop's side lines and zone 8's outline, and over the loop's top the blocks on the
+# inside and then the lap's own edges again; 9: none near), and where along it the slide is to begin, where it must have, and the finish
 turn = np.gradient(mid, axis=0); turn /= np.hypot(*turn.T)[:, None]
 left_ = np.r_[outer, back[::-1] if np.hypot(*(back[0] - outer[-1])) > np.hypot(*(back[-1] - outer[-1])) else back, last]
 at_ = np.r_[0, np.cumsum(np.hypot(*np.diff(mid, axis=0).T))]
 station = lambda q: float(at_[int(np.argmin(np.hypot(*(mid - q).T)))] + (np.array(q) - mid[int(np.argmin(np.hypot(*(mid - q).T)))]) @ turn[int(np.argmin(np.hypot(*(mid - q).T)))])
+lap_edge = lambda side, a, b: LineString(np.array(R_ if side > 0 else L_, float)[[k % N for k in range(a, b)]])
+foot, top = station((10.5, 104)), station(np.mean(WALL_END, axis=0))
 def reach(j, side):
     m, t = mid[j], turn[j]; o = np.array([-t[1], t[0]]) * side; ray = LineString([m, m + o * 14])
-    here = at_[j] < station((10.5, 104))
-    g = LineString(np.array(R_ if side > 0 else L_, float)[[(i0 + k) % N for k in range(-3, (i1 - i0) % N + 12)]]) if here else LineString(inner if side > 0 else left_)
+    if at_[j] < foot: g = lap_edge(side, i0 - 3, i0 + (i1 - i0) % N + 9)
+    elif at_[j] < top: g = LineString(inner if side > 0 else left_)
+    else: g = lap_edge(side, 1318, 1378) if side < 0 else MultiLineString([curve(LINK_IN, 1.0), lap_edge(side, 1352, 1378)])
     q = ray.intersection(g)
     return 9.0 if q.is_empty else min(Point(m).distance(p) for p in getattr(q, 'geoms', [q]))
 end = station(np.mean(FINISH, axis=0))
@@ -165,7 +169,7 @@ if '--judge' in sys.argv:                            # (the json alone: the grou
     sys.exit()
 
 # ---- the tarmac out to the wall's foot
-paved = Polygon(np.r_[curve(FENCE, 1.0), curve(WALL, 1.0)[1:-3], [(-61, -15), FINISH[1]], inner[::-1]]).buffer(0)
+paved = Polygon(np.r_[curve(FENCE, 1.0), curve(WALL, 1.0)[1:-3], [(-61, -15), WALL_END[1]], inner[::-1]]).buffer(0)
 if '--look' in sys.argv:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import rasterio

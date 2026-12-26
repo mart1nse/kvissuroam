@@ -316,6 +316,15 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     // the frame rate something outside the game holds it at (a browser's or phone's battery saver gives
     // 30), found when three steps down in detail did not speed it up; 0 when there is no such cap
     get capped() { return capFps; },
+    // a rung less so that the frames keep 40 a second and need not go to 30 (src/pace.js `lighter`; an Android phone): not under `least`, and
+    // barred as a rung that could not hold. { from, to, why } or null
+    lighter(least = 0) {
+      if (pin || level <= Math.max(floor, least)) return null;
+      fails[level]++;
+      barredUntil[level] = clock + Math.min(BAR_MAX, 120000 * 4 ** (fails[level] - 1));
+      flat = 0; preFlat = level - 1; judgeAfter = false;
+      return move(level - 1, 'for 40 a second');
+    },
     // a rung with room for it is waiting behind the gate; take(): climb to it now ({ from, to, why } or null)
     get eager() { return eager >= 0; },
     take() { if (eager < 0) return null; flat = 0; return move(eager, 'room'); },
@@ -878,6 +887,13 @@ export function createQuality(hooks, caps, opts = {}) {
       const ch = gov.rough();
       if (ch) { apply(ch.to); stableMs = 0; }
       return ch;
+    },
+    // (src/pace.js) a level less, the sun's shadow kept, so that an Android phone keeps 40 a second: true when there was one to give
+    lighter() {
+      if (mode !== 'auto' || !auto || !brisk || warmFor !== null || flipMs > 0) return false;
+      const ch = gov.lighter(Math.max(0, levels.findIndex((l) => l.shadow > 0)));
+      if (ch) { apply(ch.to); stableMs = 0; }
+      return !!ch;
     },
     // seconds the level picked by hand has run well (for the readout and the tests)
     get proof() { return mode !== 'auto' && proof.level === current ? Math.round(proof.ms / 1000) : 0; },

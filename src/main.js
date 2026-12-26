@@ -6529,8 +6529,7 @@ let back = null;                 // the half minute after coming back to the tab
 // Screens faster than 90 Hz (120, 144, 165 Hz laptops): only every 2nd (or 3rd) refresh is drawn, except
 // on HIGH. Otherwise the graphics chip of such a laptop runs flat out even on LOW (Martin, 20 Nov: built-in
 // Intel graphics near 100% on LOW). 120 Hz gives 60 frames a second, 144 Hz 72, 165 Hz 82, 240 Hz 80.
-// (A phone that cannot keep up misses refreshes, the measured interval grows and nothing is skipped; a computer goes by the
-// screen's own refresh, `perCall` in frame().)
+// (By the screen's own refresh, not by the calls that came: `perCall` in frame().)
 let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, paceK = 1;
 // Which refreshes are drawn goes by the clock, not by counting them (Martin's Mac in fullscreen, 15 Dec 2026: the same
 // build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
@@ -6592,7 +6591,12 @@ let highWas = false;
 // missing the screen's (src/pace.js; Martin, 15 Dec 2026)
 // (automated test runs, as for the detail: AUTO never steadies their frames, ?gfx=auto lets it)
 // (a computer, an iPhone and an iPad have rules of their own there)
-const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto'), computer: SIXTY, easier: () => !!dynres?.helps });
+const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto'), computer: SIXTY, easier: () => !!dynres?.helps, lighter: () => {
+  const was = gfx.level;
+  if (!gfx.lighter()) return false;
+  console.info(`graphics: rung ${was} -> ${gfx.level} (for 40 a second, not 30)`);
+  return true;
+} });
 // (AUTO's frame rate has changed, or another was picked: a computer's sharpness goes with it, see `paced` in src/dynres.js)
 function paceStepped() {
   paceWas = steadyPace.extra;
@@ -6962,7 +6966,8 @@ function frame(ts) {
   const steadyNow = mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000;
   // (a computer goes by the screen's own refresh, not the calls' mean: a card that cannot keep up misses calls, the mean
   // grew and a 120 Hz screen passed for one of 60, whose pictures of 17 and 25 ms in turn nothing took for uneven, 24 Dec 2026)
-  const perCall = SIXTY && steadyPace.known ? steadyPace.refresh : rafMs;
+  // (phones too since 26 Dec 2026: an Android phone's mean went to and fro over the line between a screen of 60 and one of 120, and its pictures between 30 and 40 a second with it)
+  const perCall = steadyPace.known ? steadyPace.refresh : rafMs;
   const baseEvery = gfx.mode === 'high' ? highPace.feed(gap, ts, steadyNow, gfx.meter.js)
     : Math.max(1, Math.ceil((1000 / perCall - 5) / 90));
   // (a steady rate, src/pace.js: the refreshes each picture stays, counted from the screen's own refresh, not from the
@@ -7264,7 +7269,7 @@ function frame(ts) {
     run: stage?.running ? 'stage' : velo?.running ? 'velo' : rx?.running ? 'rx' : race?.running ? (raceMode?.ghost ? 'race' : 'lap') : teletorn?.lift?.lapOn() ? 'tower' : '' });
   // short hitches (src/hitches.js): was the frame before late, and what was it busy with
   // (since: the time since the drive began or the car was last put somewhere, a race's grid or a stage's start)
-  const hit = hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, placedAt || 0)) / 1000 : 0 }, rafMs, every);
+  const hit = hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, placedAt || 0)) / 1000 : 0 }, perCall, every);
   // (and AUTO, where the card cannot be timed, takes a row of card hitches for a rung too heavy: src/quality.js rough)
   if (hit?.why === 'card') { const ch = gfx.rough(gpuTimer.ms); if (ch) console.info(`graphics level ${ch.from + 1} -> ${ch.to + 1} (${ch.why === 'rough' ? 'hitches from the graphics card' : 'the step down for card hitches bought nothing'})`); }
   lastFrame.net = netMs; lastFrame.car = 0;

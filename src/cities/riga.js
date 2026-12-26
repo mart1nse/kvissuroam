@@ -10,6 +10,7 @@ export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';
 export { STREET_CARS, CAR_LISTS, LEGENDS } from './riga-cars.js';
 export { createRigaRiver } from '../world/riga/river.js';
+export { createRigaLines } from '../world/riga/lines.js';       // (its trams and trains, driving)
 export { damMesh, damSide, tube } from '../world/riga/damwall.js';      // (src/world/decks.js asks for them)
 export { cast, pier, slab } from '../world/riga/bridgelook.js';   // (and for these)
 // (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)
@@ -18,6 +19,8 @@ export { createTenements } from '../world/riga/tenements.js';
 export { createTimber } from '../world/riga/timber.js';
 // (petals under its chestnuts and lilacs: src/world/riga/petals.js)
 export { createPetals } from '../world/riga/petals.js';
+// (the Old Town's iron signs, neon, window boxes, lines of lights and the gateways one looks in through, src/world/riga/oldtown.js)
+export { createOldTown } from '../world/riga/oldtown.js';
 export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)
 // (what its SKY pill and the sliders' first line, RIGA THEME, go through: Martin, 25 Dec 2026: "Let's try all? Add a new slide for easier flicking between the new ones")
 export const SKY_THEMES = ['ROSE', 'BALTIC AMBER', 'WHITE NIGHT', 'JUGENDSTIL', 'AFTER RAIN', 'RIGA 86'];

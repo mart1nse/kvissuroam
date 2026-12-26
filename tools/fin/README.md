@@ -621,6 +621,11 @@ Helsinki's kind (`tools/hel/blender/cars_{tori,linna,kantola,areena,tiirio,vanaj
   `python3 tools/fin/open.py` takes the edge round them (`meta.boundary`, the distance fields of 8_5 and 9_5): run it after a new bake of either square or
   of meta.json, or nobody gets there.
 
+## How worn the city's streets are (26 Dec 2026)
+`python3 -I tools/bake/roadwear.py city=hml src=<downloads>` (some seconds; `wear/`, `src/world/hml/wearlist.json`), after any change to the streets, their lines or their kerbs: wheel tracks, stopping zones,
+sealed cracks, dug-up strips and edges without a kerb. Traffic counts of the state roads: Fintraffic / Väylävirasto, CC BY 4.0; street class, lights and bus stops: OpenStreetMap (ODbL). Nothing of it by
+the circuit. CLAUDE.md, "Worn streets".
+
 ## Lit windows, neon, worn walls and the paddock's lamps (26 Dec 2026)
 
 `tools/hel/README.md`, "Lit rooms, shops, neon and worn walls", has all of it for both cities. Here alone: the paddock's buildings came out of `blender/build.py` with their

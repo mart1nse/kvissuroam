@@ -12,6 +12,9 @@ import { within } from './rxground.js';
 import { lastSandTracks } from './seen.js';
 import { RX_FRONT, MOUTH, REACH, EDGE } from '../rxfront.js';
 import { createRxHalo } from '../prn/rxhalo.js';
+import { createLapLine } from '../../race/lapline.js';
+import { DATA } from '../../city.js';
+import * as THREE from 'three';
 
 const SPEED = 55, AWAY = -20, WHOLE = REACH + 12;          // m/s of the front; where it waits; all of it gravel
 const MEETS = 652;                                       // the course's point at the drift course's barrier
@@ -41,6 +44,7 @@ export function rallycrossFront(on, dt, now = false) {
   F.z = now ? to : on ? Math.min(to, F.z + SPEED * dt) : Math.max(to, F.z - SPEED * dt);
   RX_THERE.up = now ? +on : on ? Math.min(1, RX_THERE.up + dt * 2) : Math.max(0, RX_THERE.up - dt * 2);
   if (shared) shared.visible = F.z > 40;
+  if (sharedLine) sharedLine.visible = F.z > 40;
 }
 // how far inside the shared gravel a place is, m (outside it under 0)
 export function sharedDepth(x, z) {
@@ -65,7 +69,30 @@ export function rallycrossHalo(scene, world, circuit) {
 // ---- what the cars have worn into it: a packed darker way along the line they take and the tracks of single wheels beside it, laid as the circuit's
 // own wear is (src/world/tln/multiply.js, its one program): one piece on what is always gravel, one on the shared stretch, which shows with the gravel
 const PACKED = [0.86, 0.84, 0.82], TRACK = [0.87, 0.85, 0.83], LOOSE = [1.1, 1.08, 1.05];
-let shared = null;
+let shared = null, sharedLine = null;
+// ---- its worn line and tyre marks (Martin, 26 Dec 2026: "Ahven rallycross, add ideal worn line"; tools/fin/ahvenisto-rx-line.py), drawn as every lap's line is
+// (src/race/lapline.js): packed dark gravel where that always lies and rubber on the circuit's road, there for everybody as the circuit's own line is; and on the
+// stretch shared with the drift loop a line of its own that shows with the gravel. `&pline=0` leaves it out, and the drawn way of before stands in its place
+export const RX_LINE = !/[?&](pline|finline)=0/.test(location.search);
+export function createRallycrossLine(group, world) {
+  if (!RX_LINE) return null;
+  let lx = NaN, lz = NaN, hard = 0, loose = 0;
+  // (how much round a point is road and how much gravel, with a little of the grass beside it: four reads half a metre apart)
+  const read = (x, z) => {
+    if (x === lx && z === lz) return;
+    lx = x; lz = z; hard = 0; loose = 0;
+    for (let k = 0; k < 4; k++) {
+      const px = x + (k & 1 ? 0.25 : -0.25), pz = z + (k & 2 ? 0.25 : -0.25);
+      if (always(px, pz)) loose += 0.25; else if (both(px, pz)) continue; else if (world.surfaceAt(px, pz) === SURFACE.PAVED) hard += 0.25; else loose += 0.08;
+    }
+  };
+  const near = (x, z) => (always(x, z) ? 0 : (both(x - 0.25, z) ? 0.25 : 0) + (both(x + 0.25, z) ? 0.25 : 0) + (both(x, z - 0.25) ? 0.25 : 0) + (both(x, z + 0.25) ? 0.25 : 0));
+  const common = { lap: COURSE, url: `${DATA}ahvrx-line.json`, y: (x, z) => world.heightAt(x, z), ready: (x, z) => world.ready(x, z), rubber: [0.66, 0.66, 0.68], tyre: [0.56, 0.56, 0.58], soilTint: [0.47, 0.42, 0.37], soilW: 1, core: 1.3, drop: Infinity };
+  sharedLine = new THREE.Group(); sharedLine.name = 'ahvenisto rallycross line, shared'; sharedLine.visible = F.z > 40; group.add(sharedLine);
+  const lines = [createLapLine(group, { ...common, label: 'ahvenisto rallycross line', share: (x, z) => { read(x, z); return hard; }, soil: (x, z) => { read(x, z); return loose; } }),
+    createLapLine(sharedLine, { ...common, label: 'ahvenisto rallycross line, shared', share: () => 0, soil: near })];
+  return { update(car) { for (const l of lines) l.update(car); }, info: () => lines.map((l) => l.info()) };
+}
 // (the line: the middle pulled straight like a string, 2 m clear of either border)
 export function drivenLine() {
   const P = COURSE.pts, L = COURSE.L, R = COURSE.R, n = P.length, nx = new Float64Array(n), nz = new Float64Array(n), wl = new Float64Array(n), wr = new Float64Array(n), x = Float64Array.from(P, (p) => p[0]), z = Float64Array.from(P, (p) => p[1]);
@@ -89,8 +116,8 @@ export function* rallycrossWear(group, world, haze) {
       const lay = (s, e, o, w, F) => { const pts = []; const way = Math.sign(e - s) || 1; for (let i = s; (e - i) * way >= 0; i += 1.5 * way) pts.push(line.at(Math.round(i), typeof o === 'function' ? o(i) : o)); if ((e - s) % 1.5) pts.push(line.at(Math.round(e), typeof o === 'function' ? o(e) : o)); if (pts.length > 2) marks.ribbon(pts, w, F, 2); };
       // (each in two halves laid from its ends: a ribbon comes in over its first 3 m and would stop short at its last, a straight edge across the way out)
       const mid = Math.round((a + b) / 2), halves = (...of) => { lay(a, mid, ...of); lay(b, mid, ...of); };
-      halves(0, 5.4, PACKED); halves(0.3, 2.6, PACKED);
-      for (const o of [-1.0, 0.85]) halves((i) => o + 0.35 * Math.sin(i * 0.05 + o), 0.7, TRACK);
+      if (!RX_LINE) { halves(0, 5.4, PACKED); halves(0.3, 2.6, PACKED); }
+      if (!RX_LINE) for (const o of [-1.0, 0.85]) halves((i) => o + 0.35 * Math.sin(i * 0.05 + o), 0.7, TRACK);
       yield;
       for (let s = a + rnd() * 8; s < b - 10; s += 5 + rnd() * 9) {
         const e = Math.min(b, s + 14 + rnd() * 34), o = (rnd() + rnd() - 1) * 3.4, w = rnd() * 6, k = 0.02 + rnd() * 0.05;

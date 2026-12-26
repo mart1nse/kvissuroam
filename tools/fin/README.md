@@ -492,6 +492,9 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   `src/race/ahvdriftlap.js`, asked by `ahvtracks.js`.
 - Over the fork hangs a sign (`forksign.js`, `?forksign=0` without; one pill for both ways, his pick of three; "left is dirft and straight is circiut"): in as a car comes out of
   the first bend, gone once it has chosen. Not in a race, on the rallycross or on a run without a lap beside it.
+- Its sister (`START_FORK` in the same file; Martin, 27 Dec 2026: "wonderign if we need the same pills after star ttoo, but showing rallycross and circuit") says RALLYCROSS left and CIRCUIT
+  straight on where the gravel turns off 30 m after the line. It stands 2.4 m over the grass between the two roads, not over a road: any higher and the gantry's beam hides it from the grid.
+  Up from 110 m before the line until the car is past the turn (`fork` in `src/race/ahvrxway.js`), every lap, not in a race.
 - The nine zones are lines of light on the road (`src/race/ahvzonelights.js`, one piece, one program; "minimal but still nice UX, some animation small and quick once hit"): so faint
   with no run on that they only say where they are, the next one with a sheen along it; a wheel in it is a flash and one ring that runs outwards, half a second, an outside
   zone fills behind the wheel, and behind the car each keeps the colour of what it was worth.
@@ -574,6 +577,10 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   `node tools/lap-cheat-test.mjs` (no page, some seconds) after any change to `worker/index.js`, `worker/seenline.js` or a course. The other cities' rooms are as they were.
 - `node --import ./tools/draw-nothing.mjs tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `cases`, `free`, `ways`, `things`, some 40 s each and side by
   side) after any change to the course, the ways, the drift runs' box or anything put on the paddock's side: a robot drives all three over the one line.
+- Its worn line (Martin, 26 Dec 2026: "Ahven rallycross, add ideal worn line"): `CITY=hameenlinna TRACK=rx node tools/race/lap-lines.mjs fetch`, then `python3 tools/fin/ahvenisto-rx-line.py`
+  (numpy, scipy; a minute or two) -> `public/data/hml/ahvrx-line.json`. Forty made up drives (`tools/race/made_line.py`, as the circuit's) that keep off the tyre rows inside the bends, and the real ones laid in, each
+  worth two of those: eight by that night. Run both again when it has seen more laps. `createRallycrossLine` in `src/world/hml/rallycross.js` lays it (`?pline=0` the drawn way of before): packed dark
+  gravel and rubber on the road for everybody, the stretch shared with the drift loop only for whoever sees gravel there. For the eye alone: no grip knows of it.
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
 

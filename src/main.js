@@ -3630,7 +3630,7 @@ async function boot() {
     refFor: (id) => (RX_PRACTICE ? null : mp.refFor(id, RX_CPS.join(','), 'rx')),
   });
   if (VANTAA) rx.driftBoard?.(mp?.drifts, mp?.name);
-  if (HML) ways = createTracks({ race, rx, halo: hmlTrack?.halo, racing: () => !!(raceMode?.ghost || raceMode?.holding || raceMode?.pin),
+  if (HML) ways = createTracks({ race, rx, halo: hmlTrack?.halo, sign: hmlTrack?.startSign, racing: () => !!(raceMode?.ghost || raceMode?.holding || raceMode?.pin),
     onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } }, onLeft: () => mp.lapTell('x'), drifting: () => !!driftRuns?.drifting });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({

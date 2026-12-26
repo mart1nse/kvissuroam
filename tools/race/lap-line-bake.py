@@ -65,6 +65,9 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           # Ahvenisto in Hämeenlinna (Martin 22 Dec 2026, "more life-like"): no drives logged yet, so tools/fin/ahvenisto-line.py
           # makes them up and calls this bake's steps itself; drawn by src/world/hml/ahvenisto.js. A share of 0.02: single slides count
           'ahvenisto': ('src/race/ahvenisto.json', 'public/data/hml/ahvenisto-line.json', '/mnt/project-files/ahvenisto-lines', 1.6, 0.5, 230, 0.02),
+          # Ahvenisto's rallycross (Martin 26 Dec 2026: "Ahven rallycross, add ideal worn line"): eight drives of it by then, so mostly made up
+          # by tools/fin/ahvenisto-rx-line.py, which lays those in (`CITY=hameenlinna TRACK=rx node tools/race/lap-lines.mjs fetch`)
+          'ahvrx': ('src/race/ahvrx.json', 'public/data/hml/ahvrx-line.json', '/mnt/project-files/finland/ahvenisto-rx-lines', 2.2, 0.3, 70, 0.02),
           # Helsinki Thunder (24 Dec 2026), made up the same way by tools/hel/thunder/line.py; drawn by src/world/hel/thunderline.js
           'thunder': ('src/race/thunder.json', 'public/data/hel/thunder-line.json', '/mnt/project-files/thunder-lines', 1.6, 0.5, 200, 0.02),
           # Biķernieki in Riga (24 Dec 2026), made up the same way by tools/riga/bikernieki/line.py; drawn by src/world/riga/bikernieki.js
@@ -72,7 +75,7 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
-MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK in ('audru', 'rapla') else (20.0, 4) if TRACK in ('velo', 'rx', 'sm', 'ahvenisto', 'thunder', 'bikernieki') else None   # (metres, marks) see pick()
+MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK in ('audru', 'rapla') else (20.0, 4) if TRACK in ('velo', 'rx', 'sm', 'ahvenisto', 'ahvrx', 'thunder', 'bikernieki') else None   # (metres, marks) see pick()
 # (the velodrome: nearly every drive slides round both bends, a mark often 80 m long; 140 marks were a black field there,
 # so at most 4 starting in 20 m, 60 in all)
 LAP = json.load(open(ROOT + LAP_FILE))
@@ -101,7 +104,7 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
 
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
-E = 20.0 if TRACK == 'drag' else 9.0 if TRACK in ('rx', 'sm') else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
+E = 20.0 if TRACK == 'drag' else 9.0 if TRACK in ('rx', 'sm', 'ahvrx') else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
                              # the band: metres either side of the lap's line (the fast laps use the pavements, tiles and cuts past
                              # the kerbs: Toomemägi 29 Nov; Pirita 1 Dec 2026, Martin: "make sure to check that they go on sidewalks,
                              # any painted other structures / parts of the tracks and small cutting areas"; it was 7 m there)
@@ -142,7 +145,7 @@ LEAD_M, LEAD_SL = 6.0, 0.5   # a mark reaches back up to LEAD_M before its slide
 FADE_IN, FADE_OUT = 12.0, 5.0   # metres a mark grows over from its start, and dies over before its end
 # pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
 LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
-LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rapla', 'rx', 'sm')   # (not the drag strip: there the launches are the point; the velodrome's
+LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rapla', 'rx', 'sm', 'ahvrx')   # (not the drag strip: there the launches are the point; the velodrome's
                                   # race starts from its grid and pulling away after a spin leave none, as on Pirita)
 COARSE, CAND = 8, 3          # to_lap: every COARSE-th lap point looked at first, the CAND nearest of them searched round
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)

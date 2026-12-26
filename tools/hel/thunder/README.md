@@ -86,6 +86,11 @@ markings painted over for the race. (5, the tarmac's seams, he did not pick.) On
   patch of newer tarmac and one every 30 to 50 m, grates half a metre from the wall), `BLACKED` and `BLACKED_LINES` (the touch of 4). A wrong one is mended there.
 - `src/world/hel/thundermarks.js` lays the flat ones, a piece a 60 m square, two materials for all; `src/world/hel/thunderlitter.js` the loose ones on the engine of `src/race/litter.js` (what a tyre throws, what a
   car's wind takes, the bits near the car drawn alone; 15,000 of them, a phone 6,000; some 0.03 ms a frame) and asks which wheel went over which iron: `src/audio-cover.js` is the clunk, a lid, a grate or a cap.
+- The rubber beside the line (the same day; he: "add marbles to thunder track, feel free ot be generous with them"): `src/world/hel/thundermarbles.js`, `?marbles=0` without. Both sides of the worn line read off its
+  own picture, all the way round: a ridge half a metre to two past it, thickest on the outside of a bend and some 50 m on past it, thicker where they brake, some strewn on to the wall and in the corner
+  at its foot (none across an opening), the line itself clean. 115,000 bits, a phone 40 of 100 of them; `HEAP`, `LOOSE`, `FOOT` are how many. On the dark new tarmac under the northern lights black
+  rubber alone was not to be seen, so they go from black to grey with dust (`pale` of a kind in `litter.js` and of the fine layer in `litterfine.js`). Shapes and pictures are Ahvenisto's
+  (`tools/race/blender/litter.py`). A tyre throws them; no grip, no lap time and no limit knows of them. Look at them from the player's own camera, standing in the walls' shade.
 - No name on a lid but HELSINKI, none on the litter. Under the northern lights, which have little red, a brown leaf is black and a yellow one green: the leaves are paler and redder than they
   look, and give a little of their own colour (`glow`).
 

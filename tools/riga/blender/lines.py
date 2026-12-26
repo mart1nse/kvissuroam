@@ -4,14 +4,14 @@
 
   thead ttail tmid  the low floor tram: its nose with its joint at u 0, its other end (stands turned round), its middle with both joints (+-5.2)
   tatra             the old four axle tram, two of them a set. Both trams are trams.py's, which paints them too (trams.webp: run it after a change there)
-  vend vmid         the electric trains of 2023; eend emid the older ones: rolling.py's own shapes
+  vend vmid         the electric trains of 2023; eend emid the older ones: trains.py's, painted as the trams are (trains.webp: run it after a change there)
   launch            the canal's open wooden boat, its roof low enough for every bridge there (1.8 m at the lowest), a string of lanterns under its edge
   cruiser           the river's white boat with its saloon lit and strings of lights over the open deck; motor a motorboat. y 0 the water, u 0 amidships
-each with a form for afar: its name and `far`; a tram with one between, its name and `mid`. The parts: paint, lacquer that mirrors; matt, what does not (wood,
+each with a form for afar: its name and `far`; a tram and a train with one between, its name and `mid`. The parts: paint, lacquer that mirrors; matt, what does not (wood,
 steel, rubber); glass, a window whose lit room the program draws behind it; screen, the driver's; lamp, white in front and red behind by the copy's own word, a
 boat's amber; red, always red, on a boat red to port and green to starboard; sign, dark glass on which the program writes the line's number; folds, a joint's
-bellows, and truck, truckmatt, an old tram's bogies, which the program turns as the tram bends. Every corner says where it lies in the trams' picture; what is
-not painted there lies on a white dot of it, or on one of clear glass.
+bellows, and truck, truckmatt, an old tram's bogies, which the program turns as the tram bends. Every corner says where it lies in the game's one picture, the
+trams' with the trains' under it (src/world/riga/lines.js lays them so); what is not painted there lies on a white dot of it, or on one of clear glass.
 """
 import math
 import os
@@ -19,12 +19,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import rolling as R  # noqa: E402
 import river as B  # noqa: E402
 import trams as T  # noqa: E402
-
-R.SIGN, R.RED, R.BAND = 'sign', 'red', 'glass'
-
+import trains as V  # noqa: E402
+import parts  # noqa: E402
 
 AMBER, INK = 0xffc46a, 0x2b3340
 
@@ -111,35 +109,40 @@ def motor(fine):
     return k
 
 
-def told(k, foot=0.0):
-    """What of a train or a boat is no lacquer: its wood, and a train's wheels and all else under `foot`."""
+def told(k):
+    """What of a boat is no lacquer: its wood."""
     for fc in k.f:
-        if fc.part == 'wood' or (fc.part == 'paint' and max(p[2] for p in fc.p) < foot): fc.part = 'matt'
+        if fc.part == 'wood': fc.part = 'matt'
         elif fc.part == 'metal': fc.part = 'paint'
     return k
 
 
+def sheet(k, spot, top, tall):
+    """The whole kit's places in the game's picture: `spot` its white and its clear dot, its own part of it from `top` down, `tall` dots high."""
+    T.plainuv(k, spot); k.atlas = True
+    for f in k.f: f.uv = [(u, (top + v * tall) / (T.SIZE + V.TALL)) for u, v in f.uv]
+    return k
+
+
 def main():
-    R.parts.OUT = os.path.join(HERE, '..', '..', '..', 'public', 'data', 'riga', 'bake')
+    parts.OUT = os.path.join(HERE, '..', '..', '..', 'public', 'data', 'riga', 'bake')
     kits = {}
+    T.Chart.wide = T.Chart.tall = T.SIZE
     for fine, q in ((2, ''), (1, 'mid'), (0, 'far')):
         kits['thead' + q] = T.lowhead(fine)
         kits['ttail' + q] = T.mirrored(T.lowhead(fine))
         kits['tmid' + q] = T.lowmid(fine)
         kits['tatra' + q] = T.tatra(fine)
-    for far in (False, True):
-        q = 'far' if far else ''
-        kits['vend' + q] = told(R.vivi(True, 28.2, (-1.2, 8.4), not far), 0.98)
-        kits['vmid' + q] = told(R.vivi(False, 26.0, (-4.6, 4.6), not far), 0.98)
-        kits['eend' + q] = told(R.er2(True, not far), 1.12)
-        kits['emid' + q] = told(R.er2(False, not far), 1.12)
-        kits['launch' + q] = told(launch(not far))
-        kits['cruiser' + q] = told(cruiser(not far))
-        kits['motor' + q] = told(motor(not far))
+    for q in ('', 'far'):
+        kits['launch' + q] = told(launch(not q))
+        kits['cruiser' + q] = told(cruiser(not q))
+        kits['motor' + q] = told(motor(not q))
+    for k in kits.values(): sheet(k, T.SPOT, 0, T.SIZE)
+    for fine, q in ((2, ''), (1, 'mid'), (0, 'far')):
+        for name in ('vend', 'vmid', 'eend', 'emid'): kits[name + q] = sheet(getattr(V, name)(fine), V.SPOT, T.SIZE, V.TALL)
     for name, k in kits.items():
-        T.plainuv(k, T.SPOT); k.atlas = True
         print(name, sum(len(f.p) - 2 for f in k.f), sorted({f.part for f in k.f}))
-    R.parts.write('lines', kits)
+    parts.write('lines', kits)
 
 
 if __name__ == '__main__':

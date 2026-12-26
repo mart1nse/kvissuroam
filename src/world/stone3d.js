@@ -115,7 +115,7 @@ float paverHigh(vec2 p, vec2 u) {
 }${laid('paverLaid', 'paverHigh', ', vec2 u', ', u')}`;
 
 // ---------------------------------------------------------------- a surface with a picture of stones: lines for a plain (Lambert) material
-// o.read(uv, lod): GLSL for how high the picture stands there (0 to 1); o.look(uv, dx, dy): GLSL for its colour; o.uv: the picture's place;
+// o.read(uv, lod): GLSL for how high the picture stands there (0 to 1); o.uv: the picture's place;
 // o.deep: GLSL for its depth in m, 0 where nothing stands up; o.px: how many dots the picture has along uv's 1 (two figures); o.hold: GLSL that keeps `stU` where
 // it belongs; o.plain: GLSL for the colour as it was, further off
 // Afterwards `stT` is the picture's colour (vec4) at `stU`.
@@ -136,7 +136,7 @@ export function stoneTop(sh, o) {
           mat2 stM = mat2(stX, stY) * (mat2(stB.y, -stA.y, -stB.x, stA.x) / stQ);      // (the picture's uv a metre of the map)
           vec2 run = stM * stoneRun(stE / stD) * stZ * stK;
           vec2 stP = vec2(${f(o.px[0])}, ${f(o.px[1])});
-          float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = stoneSteps(stK), t = 0.0, b, a = 1.0 - (${o.read('stU', 'lod')});
+          float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = ${o.steps ? `min(${f(o.steps)}, stoneSteps(stK))` : 'stoneSteps(stK)'}, t = 0.0, b, a = 1.0 - (${o.read('stU', 'lod')});
           vec2 u0 = stU;
           float h = 1.0 - a;
           b = 1.0;
@@ -158,8 +158,8 @@ export function stoneTop(sh, o) {
           vec2 g = vec2(${o.read('stU + vec2(e.x, 0.0)', 'lod')}, ${o.read('stU + vec2(0.0, e.y)', 'lod')}) - h;
           g = (g / e) * stM * stZ * stK;                               // (a metre up for a metre along the map)
           stN = -vec3(g.x, 0.0, g.y) * 0.8 * min(1.0, 1.5 / max(length(g), 1e-3));
-          stT = ${o.look('stU', 'stX', 'stY')};
-        } else stT = ${o.plain};
+        }
+        stT = ${o.plain};                                              // (one plain read for all, the card's own measure of a pixel: by explicit slopes it was half the weight of all this)
       }
       ${o.use}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -203,7 +203,7 @@ export function standUp(material, deep = 0.014) {
     sh.uniforms.uDeep = uDeep;
     stoneTop(sh, {
       px: ['float(textureSize(map, 0).x)', 'float(textureSize(map, 0).y)'], uv: 'vMapUv', head: 'uniform float uDeep;', deep: 'uDeep',
-      read: (uv, lod) => `(textureLod(map, ${uv}, ${lod}).a * 2.0 - 1.0)`, look: (uv, dx, dy) => `textureGrad(map, ${uv}, ${dx}, ${dy})`, plain: 'texture2D(map, stU)', use: 'diffuseColor.rgb *= stT.rgb;',
+      read: (uv, lod) => `(textureLod(map, ${uv}, ${lod}).a * 2.0 - 1.0)`, plain: 'texture2D(map, stU)', use: 'diffuseColor.rgb *= stT.rgb;', steps: 4,
     });
   };
   material.customProgramCacheKey = () => 'laid by hand, with depth';

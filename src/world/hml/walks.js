@@ -424,7 +424,7 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
             if (STONE_3D) stoneTop(sh, {
               px: [w, w * tall / 2], uv: 'vMapUv', head: 'vec2 stB2 = vec2(0.0);', first: `stB2 = vMapUv.y < ${V(8)} ? vec2(${V(4.13)}, ${V(7.99)}) : vec2(${V(8.01)}, ${V(10.23)});`,
               deep: `(vMapUv.y > ${V(4.12)} && vMapUv.y < ${V(10.24)} ? (vMapUv.y < ${V(8)} ? 0.015 : 0.026) : 0.0)`, hold: 'stU.y = clamp(stU.y, stB2.x, stB2.y);',
-              read: (uv, lod) => `(textureLod(map, ${uv}, ${lod}).a * 2.0 - 1.0)`, look: (uv, dx, dy) => `textureGrad(map, ${uv}, ${dx}, ${dy})`, plain: 'texture2D(map, stU)', use: 'diffuseColor.rgb *= stT.rgb;',
+              read: (uv, lod) => `(textureLod(map, ${uv}, ${lod}).a * 2.0 - 1.0)`, plain: 'texture2D(map, stU)', use: 'diffuseColor.rgb *= stT.rgb;',
             });
             if (!MOSSY) return;
             sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMoss;').replace('#include <project_vertex>', '#include <project_vertex>\nvMoss = (modelMatrix * vec4(transformed, 1.0)).xz;');

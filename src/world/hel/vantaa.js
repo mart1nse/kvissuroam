@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
 import { askBake, bakedCopies, bakedMesh, bakedModels } from '../tln/bake.js';
+import { askWallLamps, wallLamps } from '../walllamps.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { createRxHalo } from '../prn/rxhalo.js';
 import { trackEdge } from '../../race/trackedge.js';
@@ -28,6 +29,8 @@ const GRASS_PIC = { url: `${DATA}vantaa-grass.jpg`, x0: -60, z0: -8480, res: 1 }
 // the foot of the rock face, from the north (tools/hel/vantaa/blender/rocks.py FOOT)
 const FOOT = [[50, -8520], [56, -8507.5], [70, -8492.5], [80, -8476], [92.5, -8466], [105, -8454], [117.5, -8441], [127.5, -8430], [137.5, -8415], [147.5, -8402.5], [157.5, -8392.5], [166, -8384], [173, -8376.5], [180, -8370.5]];
 // what a car meets of each building: [middle along its front, middle back from it, half along, half back] in its own frame
+// (the lamps by their doors, a house's own metres: along, out, up)
+const LAMPS = { tower: [[0.1, 2.5, 2.2]], main: [[-3.0, 3.18, 2.2], [5.4, 3.18, 2.2]], box: [[0.2, 2.48, 2.2]], blue: [[0.2, 2.5, 2.2]] };
 const BODY = { tower: [-0.6, -0.6, 3.6, 3], hall: [0, -1, 6.8, 3.6], box: [0, 0, 3, 2.5], terrace: [0, 0, 9.1, 1.5], blue: [0.5, 0, 3.8, 2.5], yard: [0, -0.6, 7.7, 6.9], main: [-3, 0.4, 10.2, 5.3], timing: [0.1, 0.1, 2.4, 1.1], deck: [0.45, -0.55, 3.25, 2.25] };
 // set down by eye in the paddock, on the photo's own dark spots: karts [x, z, yaw], tables [x, z, yaw]
 const LANE = 0.6981;
@@ -142,7 +145,7 @@ export function createVantaa(scene, world, { shadows = true, phone = false } = {
   const listsOf = () => { const map = new Map(); map.put = (name, x, z, yaw, k, sink = 0) => { let l = map.get(name); if (!l) map.set(name, (l = [])); l.push([x, h(x, z) - sink, z, yaw, undefined, k]); }; return map; };
 
   function* build() {
-    askBake('vantaa'); askBake('vantaahouses'); askBake('vantaarocks');
+    askBake('vantaa'); askBake('vantaahouses'); askBake('vantaarocks'); askWallLamps();
     yield* lines(group, h, { phone });
     yield* kerbMeshes(group, bare, { phone });
     yield* pavers(group, h, { phone });
@@ -172,15 +175,17 @@ export function createVantaa(scene, world, { shadows = true, phone = false } = {
       KARTS.forEach(([x, z, yaw], k) => K.put(`kart${(k % 3) + 1}`, x, z, yaw));
       yield* set(M, K, { within: 200, d: 40, far: () => 'kartfar' });
     }
-    const H = yield* bakedModels('vantaahouses');
+    const H = yield* bakedModels('vantaahouses'), lamps = [];
     if (H) for (const { kind, at: [x, z], yaw } of THINGS.houses) {
       // (on the lowest ground under its corners: the paddock is all but level)
       const [, , a, b] = BODY[kind], c = Math.cos(yaw), s = Math.sin(yaw);
       let y = Infinity;
       for (const [u, v] of [[0, 0], [a, b], [-a, b], [a, -b], [-a, -b]]) y = Math.min(y, h(x + u * c + v * s, z - u * s + v * c));
       for (const { part, geo } of H[kind]) group.add(bakedMesh(part, geo, { x, y, z, yaw, shadows, within: phone ? 320 : 640, name: `vantaa ${kind}` }));
+      for (const [u, v, up] of LAMPS[kind] || []) lamps.push(['cage', x + u * c + v * s, y + up, z - u * s + v * c, yaw]);
       if (jobs.late()) yield;
     }
+    yield* wallLamps(group, lamps, { phone, name: 'vantaa lamps' });
     const R = yield* bakedModels('vantaarocks');
     if (R) {
       const d = phone ? 60 : 130;

@@ -272,6 +272,9 @@ export const LEAF_EDGE = NEW_RAYS && !['leafedge', 'sheen', 'grit', 'treepic'].s
 // hämeenlinna and helsinki": "Start builing, use blender. add also to the racetracks which might apply"): Finland's two cities, hidden with
 // them. `?north=0` the sky alone, as it was.
 export const NORTH = NEW_SKY && countryOf(CITY) === 'fi' && q.get('north') !== '0';
+// What Finland and Riga have and Estonia's four cities are to get in one go with Finland's launch (Martin, 26 Dec 2026: "add the estinia additions
+// currently under fin=1. we can then make a combo launch"): on their pages with ?fin=1 alone. `?eemore=0` without any of it.
+export const EE_MORE = FIN_FLAG && NEW_LOOK && countryOf(CITY) === 'ee' && (RICH_LOOK || RICH_TOWN) && q.get('eemore') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 

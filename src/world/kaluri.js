@@ -25,6 +25,7 @@ import { lawnTex, paverTex, leafyPlants } from './streetkit.js';
 import { paintScale } from './paintscale.js';
 import { greyBack } from './signback.js';
 import { Parts, BOX } from '../race/landmarks.js';
+import { noteHigh, standUp } from './stone3d.js';
 
 // s metres along the lane from its Soola end towards AHHAA (the map's own centre line is v = 0), v metres
 // across it: + is the car park side (Circle K, McDonald's), - the Kaluri 2 side
@@ -207,7 +208,7 @@ function grains(g, w, base, r, old, n) {
 // fieldstone cobbles: rounded stones of many greys, browns and dull reds in dark joints; one tile is 1.7 m
 function cobbleTex() {
   const N = 256;
-  return canvasTex(N, N, (g, w) => {
+  return noteHigh(canvasTex(N, N, (g, w) => {
     const r = rng(77);
     g.fillStyle = '#5a5458'; g.fillRect(0, 0, w, w);
     const tones = [[176, 168, 170], [150, 144, 150], [196, 186, 180], [158, 132, 122], [128, 122, 130], [182, 160, 146], [140, 128, 120], [206, 198, 196]];
@@ -224,7 +225,7 @@ function cobbleTex() {
         g.beginPath(); g.ellipse(cx + ox - rx * 0.2, cy + oy - ry * 0.25, rx * 0.5, ry * 0.4, a, 0, 6.3); g.fill();
       }
     }
-  });
+  }), [90, 84, 88]);
 }
 function gravelTex() {
   return canvasTex(128, 128, (g, w) => {
@@ -580,7 +581,7 @@ export function createKaluri(scene, world, { shadows = true } = {}) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(L.pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(L.uv, 2));
       g.setAttribute('normal', upNormals(L.pos.length));
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: L.map, polygonOffset: true, polygonOffsetFactor: L.order, polygonOffsetUnits: L.order, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(g, standUp(new THREE.MeshLambertMaterial({ map: L.map, polygonOffset: true, polygonOffsetFactor: L.order, polygonOffsetUnits: L.order, side: THREE.DoubleSide })));
       m.receiveShadow = true; group.add(m);
     }
     yield;

@@ -578,6 +578,8 @@ Nothing of it is met by a car, and no tool of the maps has to run for it: every 
   `src/race/litter.js`, which the tracks' rubber and litter go through too: a wheel and a car's wind throw them up (`whirl`), a drift gives off leaves and grows smaller (`stay` with `breaks`), a gust takes
   some along (`breeze`) and lets new ones down from the trees (`fall`). Ahvenisto's own leaves of before (`hml/leaves.js`) stay away then.
 - **Moss** (`moss.js`): lines in the pavements' own programs (`tln/pave.js`, `hml/walks.js`), by stretches; the cushions and blades that stand up out of a joint are units of `ground.bin`.
+- **Stones with depth** (`src/world/stone3d.js`, `&stone3d=0`; the look's `stone`): Martin, 26 Dec 2026: "so the top of the tiles are just a touch higher than in between". Hämeenlinna's pavements note down how
+  high each stone stands as they are painted (`picture` in `hml/walks.js`: the fourth channel from a half up); the squares' setts are the ground's own (`settHigh`). How it works: CLAUDE.md, "Paving stones".
 - **Creeper** (`creeper.js`, its pictures `leafcards.js`): the houses near the car say which of their walls it may have (`src/world/housewalls.js`, `WALLS`; asked by the house parts): bare gables of old
   houses most, `HOME` more often (Hämeenlinna's castle and barracks, Suvilahti, Katajanokka). Round every window and door. A wall by hand: `creeper.add([...])` or `creeper.say(key, walls)`.
 - **Reeds** (`shore.js`): along the map's own shores where the land is low and green, never at a quay; a stretch of 64 m is one piece.

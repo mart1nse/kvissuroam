@@ -819,6 +819,13 @@ enough to make that happen at DRIVE.
   shadow picture asks `sunShade()` in `src/main.js`, not `renderer.shadowMap.enabled`: while the shadow rests its picture is an old one.
   `node tools/shadow-rest-test.mjs` (dev server, 40 s; `q=`, `touch`) holds 0 programs both ways, on a page whose graphics process is
   played by the test: each program takes its time and a question about one waits for the whole row, as on the computers that froze.
+- Nothing asks for a program that is still being built (26 Dec 2026; the players' figures two days after the new look went live: 10 of Rapla's 18 freezes of a second and more
+  on computers were "first use of shader physical", 3 to 10 s each, all on Windows, half a minute after DRIVE). Windows takes seconds over a long program, beside the page, and whoever
+  asks about it before it is done, or draws with it, waits that long. So the warmer asks the browser first (`isBuilt` in `src/warm.js`), and what wears an unbuilt one waits unseen
+  while the rest comes in, behind the bars and at a jump too; the own car keeps its simple body until the scan's programs are done (`glbbody.js`). For new code: a thing that takes
+  another's place asks `warm.holding`; a long program that only some places have is made behind the first bar (`addKindProbe` in `src/warmkinds.js`, as the recipe houses'); a small one of
+  a pass's own is made where the pass is made, not at its first drawing (`src/rays/canopy.js`), or it stands in the queue behind the long ones.
+  `node tools/first-use-test.mjs [q=city=...] [jump=<spot>] [glb=1000]` (dev server, a minute) plays such a computer and allows no stop.
 - What a lower level keeps of the tracks' small pieces (`PIECE_FX` in `src/world/rpl/grassfx.js`, set in `applyFx`; the same day): LOW drew
   473 thousand triangles at KART's start where HIGH draws 592. The wood floor's ferns, bilberry and scrub at every city's laps are
   seven tenths and under half of themselves on the lower rungs (`thin` in `woodfloor.js`: a piece's plants stand in a mixed order,
@@ -2641,6 +2648,17 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 - One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
 - Trees bow in that wind near and far alike (`BOW` in `src/trees/skin.js`); their kept shadow stands. The oldest park trees are kinds 17 to 19 (`tools/trees/oldwood.py`, `OLD_TREES`; `&oldtrees=0`), told by a tree's height and width in the scan, never by a list.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
+
+## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna and Riga (26 Dec 2026)
+Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`
+(`&stone3d=0` flat; `&stone3d=1` tries it in a live Estonian city; the look's `stone` STONE DEPTH). Setts, slabs, blocks, a yard's paving and the trams' track. For whoever lays stones next:
+- Only the eye's way through the picture is followed, some 1 to 3 cm down: no shape, piece, program or physics more. Near the eye alone (17 m, a phone's 10), let out to nothing before a joint is under a pixel.
+  At speed they lie flat (let out from 45 km/h, gone at 85) and on the bottom graphics levels too (`stoneAt`, `stoneDepth.on`): a frame full of setts is some 7 % heavier with them.
+- A picture of stones says how high it stands in a channel nothing used: the Blender ones out of the same models (`tools/tln/blender/tiles.py heights`, run it again after a change to one of the four), a painted
+  one as it is painted. A material takes it by `stoneTop(sh, {...})`. The ground's own setts and yards are worked out from the same rule as their colour (`settHigh`, `paverHigh`): a change to one is a change to
+  the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
+- What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
+- A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,

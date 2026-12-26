@@ -19,11 +19,14 @@ import { RIGA } from '../../city.js';
 import { RAIN } from '../terrain.js';
 import { wetTop } from '../wettop.js';
 import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
+import { STONE_3D, stoneTop } from '../stone3d.js';
 import { CAP, CELL, FACE, FALL, G, G0, LAYERS, S, TILE, readTile, tileSteps } from './pavetile.js';
 
 const NEAR = 230, NEAR_PHONE = 110;                                         // m from the car to a tile
 
 const MEAN = 0.52;                                                          // (the pictures' mean in linear light)
+// how high the stones of the first four pictures stand (src/world/stone3d.js): one strip out of the same Blender models, and what its white is, m
+const HIGH = 'heights.webp', TOP = [0.0152, 0.014, 0.0284, 0.0201].map((m, k) => (k === 2 ? m : m * 1.5).toFixed(4));      // (the flat ones a half more, or their fine joints hardly show)
 
 // ------------------------------------------------------------------ the material
 let made = null;
@@ -31,11 +34,18 @@ function material(phone) {
   if (made) return made;
   made = { mat: null, ready: false };
   const px = phone ? 128 : 256;
-  Promise.all(LAYERS.map(([name]) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(name)); im.src = `${import.meta.env.BASE_URL}data/tiles/${name}.jpg`; }))).then((ims) => {
+  const file = (name) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(name)); im.src = `${import.meta.env.BASE_URL}data/tiles/${name}`; });
+  Promise.all([STONE_3D ? file(HIGH).catch(() => null) : null, ...LAYERS.map(([name]) => file(`${name}.jpg`))]).then(([high, ...ims]) => {
     const data = new Uint8Array(px * px * 4 * ims.length), cv = document.createElement('canvas');
     cv.width = cv.height = px;
     const cx = cv.getContext('2d', { willReadFrequently: true });
     ims.forEach((im, k) => { cx.drawImage(im, 0, 0, px, px); data.set(cx.getImageData(0, 0, px, px).data, k * px * px * 4); });
+    // (into the fourth channel, which says 1 where nothing has a height)
+    if (high) for (let k = 0; k < TOP.length; k++) {
+      cx.drawImage(high, 0, k * high.width, high.width, high.width, 0, 0, px, px);
+      const d = cx.getImageData(0, 0, px, px).data, o = k * px * px * 4;
+      for (let i = 0; i < d.length; i += 4) data[o + i + 3] = d[i];
+    }
     const tex = new THREE.DataArrayTexture(data, px, px, ims.length);
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
     tex.generateMipmaps = true; tex.anisotropy = phone ? 2 : 8; tex.name = 'pavements'; tex.needsUpdate = true;
@@ -47,16 +57,21 @@ function material(phone) {
         // (a kerb a hand nearer to the eye than it is: the ground under it and under the pavement is cut at other points)
         .replace('#include <project_vertex>', '#include <project_vertex>\nif (aLayer > 5.5) gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 / max(1.0, length(mvPosition.xyz))), 1.0);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uTiles;\nvarying vec3 vSt;')
-        .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`)
+        .replace('#include <map_fragment>', high ? '#include <map_fragment>' : `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`)
         .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
+      if (high) stoneTop(sh, {
+        px: [px, px], uv: 'vSt.xy', head: 'float stL = 0.0;', deep: `(stL < 3.5 ? vec4(${TOP.join(', ')})[int(stL)] : 0.0)`,
+        read: (uv, lod) => `textureLod(uTiles, vec3(${uv}, stL), ${lod}).a`, look: (uv, dx, dy) => `textureGrad(uTiles, vec3(${uv}, stL), ${dx}, ${dy})`, plain: 'texture(uTiles, vec3(stU, stL))',
+        first: 'stL = floor(vSt.z + 0.5);', use: `diffuseColor.rgb *= stT.rgb * ${(1 / MEAN).toFixed(3)};`,
+      });
       if (RAIN) wetTop(sh, 0.76, phone);
       if (MOSSY) {
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMoss;').replace('#include <project_vertex>', '#include <project_vertex>\nvMoss = (modelMatrix * vec4(transformed, 1.0)).xz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${MOSS_GLSL}`)
-          .replace('#include <color_fragment>', '#include <color_fragment>\nif (vSt.z < 5.5) diffuseColor.rgb = mossy(diffuseColor.rgb, texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).g, vMoss);');
+          .replace('#include <color_fragment>', '#include <color_fragment>\nif (vSt.z < 5.5) diffuseColor.rgb = mossy(diffuseColor.rgb, ' + (high ? 'stT.g' : 'texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).g') + ', vMoss);');
       }
     };
-    mat.customProgramCacheKey = () => 'pavements';
+    mat.customProgramCacheKey = () => (high ? 'pavements with depth' : 'pavements');
     made.tex = tex; made.mat = mat; made.ready = true;
   }).catch((e) => { console.warn(`the pavements' pictures could not be loaded (${e.message})`); made.ready = true; });
   return made;

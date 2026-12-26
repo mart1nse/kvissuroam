@@ -1,0 +1,126 @@
+// The garage of three countries (GARAGE_MAP in src/city.js, src/garagemap/): what is picked there is where DRIVE goes.
+// Run with the dev server on 5198, nothing drawn:
+//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,place,other,riga,phone,plain]
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
+const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,place,other,riga,phone,plain').split(',');
+const browser = await chromium.launch();
+let bad = 0;
+const fail = (m) => { bad++; console.log('  FAIL', m); }, ok = (yes, m) => (yes ? console.log('  ok  ', m) : fail(m));
+const until = (p, fn, arg, ms = 90000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 150 }).then(() => true, () => false);
+const page = async (q, phone) => {
+  const c = await browser.newContext(phone ? { viewport: { width: phone[0], height: phone[1] }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' } : { viewport: { width: 1440, height: 900 } });
+  const p = await c.newPage();
+  p.on('pageerror', (e) => fail(`page error: ${e.message}`));
+  await p.goto(`${base}/?${q}&gfx=low`, { timeout: 90000 });
+  await until(p, () => window.__game?.mode === 'menu' && document.querySelector('#loading').classList.contains('hidden'), null, 150000);
+  return p;
+};
+const word = (p) => p.evaluate(() => document.querySelector('#drive b').textContent.trim());
+const on = (p) => p.evaluate(() => ({ track: document.querySelector('#gmap .tc.on')?.dataset.track, spot: document.querySelector('#gmap .pin.on')?.dataset.spot, mode: document.querySelector('#gmap .mb.on')?.dataset.mode, land: document.querySelector('#gmap .lt.on')?.dataset.l }));
+// (DRIVE's own bar is still up when the game already says drive: a player can do nothing before it has gone)
+const onRoad = (p, ms = 90000) => until(p, () => window.__game?.mode === 'drive' && !document.querySelector('#drive').classList.contains('going') && document.querySelector('#menu').classList.contains('hidden'), null, ms);
+const near = (x, z, r) => ({ x, z, r });
+const drives = (p, at) => until(p, ({ x, z, r }) => window.__game?.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) < r, at, 200000);
+const where = (p) => p.evaluate(() => [Math.round(__game.car.x), Math.round(__game.car.z), __game.mode].join());
+
+if (only.includes('picks')) {
+  console.log('picks, keys and the way back (Tartu, a computer)');
+  const p = await page('city=tartu&fin=1&riga=1');
+  await p.waitForSelector('#gmap .tc');
+  ok((await on(p)).track === 'toome' && (await p.locator('#gmap .tc').count()) >= 9, 'opens on the city\'s own track, all of the country in view');
+  ok(await p.evaluate(() => { document.activeElement?.blur(); return getComputedStyle(document.querySelector('#cards')).display === 'none'; }), 'the garage of before is not seen');
+  await p.click('#gmap [data-l=lv]'); ok((await on(p)).track === 'bikernieki', 'Latvia picks its track');
+  await p.click('#gmap [data-l=ee]');
+  await p.keyboard.press('ArrowDown'); ok((await on(p)).land === 'fi', 'the arrow down goes to the next country');
+  await p.keyboard.press('f'); ok((await on(p)).mode === 'free', 'F is free roam');
+  ok(await until(p, () => document.querySelector('#gmap .pin.on')), 'the town map stands with its places');
+  await p.keyboard.press('m'); ok((await on(p)).mode === 'map', 'M is the map');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); ok((await on(p)).mode === 'tracks', 'Esc goes back to the tracks');
+  await p.click('#gmap [data-l=ee]');
+  await p.click('#gmap [data-cars]'); ok(await p.locator('#gmap .gmcars').isVisible(), 'all cars open');
+  await p.click('#gmap .gmcars [data-car=f40]'); await p.click('#gmap .gmcars [data-done]');
+  ok(await until(p, () => localStorage && document.querySelector('#gmap .k.on')?.dataset.six === 'f40'), 'the car picked there is the one in the row');
+  await p.click('#gmap [data-track=toome]');
+  const s = await p.evaluate(() => [__game.car.x, __game.car.z]);
+  await p.click('#drive');
+  ok(await onRoad(p), 'DRIVE drives');
+  ok(await p.evaluate(() => __game.car.spec.id === 'f40' || __game.carId === 'f40' || /f40/.test(JSON.stringify(Object.keys(__game.car.spec)) + __game.car.spec.name.toLowerCase())), 'in the car picked');
+  ok((await p.evaluate(([x, z]) => Math.hypot(__game.car.x - x, __game.car.z - z), s)) < 60, 'from the lap\'s start');
+  await p.evaluate(() => { __game.car.x += 9; });
+  const a = await where(p);
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  ok(/CONTINUE/.test(await word(p)), `back in the garage nothing is picked: ${await word(p)}`);
+  await p.keyboard.press('Enter'); await onRoad(p);
+  const b = await where(p), d = (u, w) => Math.hypot(u.split(',')[0] - w.split(',')[0], u.split(',')[1] - w.split(',')[1]);
+  ok(d(a, b) < 15, `CONTINUE leaves the car where it was: ${a} and ${b}`);
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  await p.click('#gmap [data-track=raadi]'); ok(/^DRIVE/.test(await word(p)), 'a track picked: DRIVE');
+  await p.click('#drive');
+  ok(await until(p, ([x, z]) => __game.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) > 300, b.split(',').map(Number), 60000), 'Majoraadi goes to its stage');
+  await p.context().close();
+}
+if (only.includes('place')) {
+  console.log('a place of free roam in the same city');
+  const p = await page('city=tartu&fin=1&riga=1');
+  await p.click('#gmap [data-mode=free]'); await until(p, () => document.querySelector('#gmap .pin'));
+  await p.keyboard.press('ArrowRight');
+  ok((await on(p)).spot === 'erm' && /JUST DRIVE/.test(await word(p)), `the next place: ${(await on(p)).spot}, ${await word(p)}`);
+  await p.click('#drive');
+  ok(await drives(p, near(3426, 749, 90)), `the car stands on its runway: ${await where(p)}`); await onRoad(p);
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  await p.click('#gmap [data-track=toome]'); await p.click('#drive');
+  ok(await until(p, () => __game.mode === 'drive' && Math.hypot(__game.car.x - 2800, __game.car.z - 1020) > 800, null, 60000), 'the lap picked after it goes to its start');
+  await p.context().close();
+}
+if (only.includes('other')) {
+  console.log('a place and the drift course in another city');
+  const p = await page('city=rapla&fin=1&riga=1');
+  await p.click('#gmap [data-mode=free]'); await p.click('#gmap .r2ct [data-town=parnu]'); await until(p, () => document.querySelector('#gmap .pin.on')?.dataset.spot === 'endla');
+  await p.click('#drive');
+  ok(await until(p, () => /city=parnu/.test(location.search), null, 60000), 'the page goes to Pärnu');
+  ok(await drives(p, near(2729, 1796, 90)), `and stands at the theatre: ${await where(p)}`); await onRoad(p);
+  ok(!(await p.evaluate(() => new URLSearchParams(location.search).has('at'))), 'the place is not kept in the address');
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  await p.click('#gmap [data-l=fi]'); await p.click('#gmap [data-track=ahvdrift]'); await p.click('#drive');
+  ok(await until(p, () => /city=hameenlinna/.test(location.search), null, 60000), 'the page goes to Hämeenlinna');
+  ok(await until(p, () => window.__game?.mode === 'drive', null, 200000), `and drives: ${await where(p)}`);
+  await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => Math.hypot(__game.car.x, __game.car.z) < 400), `on the drift course: ${await where(p)}`);
+  await p.context().close();
+}
+if (only.includes('riga')) {
+  console.log('without its own key Latvia is nowhere');
+  const p = await page('city=tartu&fin=1');
+  for (const m of ['tracks', 'free', 'map']) {
+    await p.click(`#gmap [data-mode=${m}]`); await p.waitForTimeout(600);
+    const t = await p.evaluate(() => document.querySelector('#gmap').innerHTML.match(/latvij|r[iī]ga|bi[kķ]er|data-l="lv"|\ball 7/i)?.[0] || '');
+    ok(!t, `${m}: ${t || 'nothing of it'}`);
+  }
+  await p.context().close();
+}
+if (only.includes('phone')) {
+  for (const s of [[844, 390], [800, 304]]) {
+    console.log('a phone', s.join(' x '));
+    const p = await page('city=tartu&fin=1&riga=1', s);
+    for (const [how, sel] of [['tracks'], ['free roam', '[data-mode=free]'], ['map', '[data-mode=map]']]) {
+      if (sel) { await p.tap(`#gmap ${sel}`); await p.waitForTimeout(500); }
+      const out = await p.evaluate(() => { const W = innerWidth, H = innerHeight, l = []; for (const e of document.querySelectorAll('#gmap .mb, #gmap .lt, #drive, #driver, #tyrebtn, #boardbtn, #kofi')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1 || r.height < 24)) l.push(`${e.id || e.className} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); } return l; });
+      ok(!out.length, `${how}: every button on the screen ${out.join(' | ')}`);
+    }
+    await p.context().close();
+  }
+}
+if (only.includes('plain')) {
+  for (const q of ['city=tartu', 'city=tartu&fin=1&garage=0']) {
+    console.log('the garage of before:', q);
+    const p = await page(q);
+    await p.waitForTimeout(500);
+    ok(await p.evaluate(() => !document.querySelector('#gmap') && !document.body.classList.contains('gm') && document.querySelector('#cards').getBoundingClientRect().height > 40 && !performance.getEntriesByType('resource').some((r) => /garagemap\/|\/garage\/(m|t|ps|pl)-/.test(r.name))), 'as it was, and none of the new files asked for');
+    await p.context().close();
+  }
+}
+await browser.close();
+console.log(bad ? `${bad} FAILED` : 'all well');
+process.exit(bad ? 1 : 0);

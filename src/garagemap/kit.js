@@ -135,6 +135,6 @@ export function handRow(el) {
   el.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { halt(); return; } if (e.ctrlKey) return; e.preventDefault(); const n = e.deltaY * (e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 300 : 1); v = clamp((raf ? v : 0) + n * 4.6, -3600, 3600); if (CALM.matches) { el.scrollLeft += n; return; } glide(); }, { passive: false });
   const ro = new ResizeObserver(ends); ro.observe(el);
   // whole in the row, with something of its neighbour still showing
-  const see = (t, quick) => { const a = t.offsetLeft, b = a + t.offsetWidth, w = el.clientWidth, m = t.offsetWidth * .45, x = el.scrollLeft; if (a - m < x) to(a - m, quick); else if (b + m > x + w) to(b + m - w, quick); else ends(); };
+  const see = (t, quick) => { if (!t.offsetWidth) { ends(); return; } const a = t.offsetLeft, b = a + t.offsetWidth, w = el.clientWidth, m = t.offsetWidth * .45, x = el.scrollLeft; if (a - m < x) to(a - m, quick); else if (b + m > x + w) to(b + m - w, quick); else ends(); };
   return { see, off() { halt(); ro.disconnect(); } };
 }

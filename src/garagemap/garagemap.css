@@ -202,3 +202,21 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 /* nobody in a city: no lamp for it */
 #gmap .live:empty{display:none}#gmap .live{margin-left:.6em}
 #gmap .r2h #drivername{font-size:.86em}
+
+/* (every element has touch-action: none, src/style.css: said of the list alone, a finger on a car in it scrolled nothing) */
+#gmap .ks, #gmap .ks *{touch-action:pan-x}#gmap .ql, #gmap .ql *{touch-action:pan-y}
+#gmap .kp{display:none}
+/* a phone (Martin 26 Dec 2026, on his): the car picked twice as wide and half as high again, under its track's card; no TYRES up there;
+   SUPPORT in words; FREE ROAM's cities one under another beside the countries */
+@container stage (max-height:480px){
+#gmap .r2cars{gap:1em;align-items:flex-end}
+#gmap .kp{display:flex;justify-content:flex-end;flex:0 0 16.5em;height:8.4em;margin-top:-3em;padding:.3em .6em .55em;border-radius:1.4em}
+#gmap .kp img{flex:1;min-height:0;height:auto;width:100%}#gmap .kp b{font-size:1.12em;line-height:1.15}#gmap .k.kp small{display:block;font-size:.84em;font-weight:600;line-height:1.2}
+#gmap .ks .k.on{display:none}#gmap .k.all{margin-left:-.5em}
+#gmap .v-cards .r2big{margin-bottom:3em}#gmap .r2.m .r2big{height:auto;align-self:stretch;max-height:21em}
+#gmap .gx #tyrebtn{display:none}
+#gmap .gx .pair{flex:none}#gmap .r2h #drivername{width:7em}
+#gmap .gx #kofi{width:auto;padding:0 1em 0 .75em}#gmap .gx #kofi .tx{display:block}#gmap .gx #kofi :is(.nm,.ln){display:none}#gmap .gx #kofi .lb{font:inherit;font-size:.92em;letter-spacing:.06em;color:#fff;text-shadow:none}
+#gmap .v-cards .r2ct{left:auto;right:calc(var(--p) + 4.5em);top:3.6em;flex-direction:column;gap:.35em}#gmap .r2ct .pill{justify-content:center;padding:.62em .85em}
+#gmap .fr .r2out{margin-top:0}
+}

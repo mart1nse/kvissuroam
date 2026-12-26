@@ -2649,7 +2649,7 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
   where one is near the camera reads `rigaLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
 - The Old Town dressed (26 Dec 2026, Martin, of twenty ideas for the city's ambience: "Do, 1 2 3 4 5 8 9 10 11 12 ..."; `tools/riga/parts/oldtown.md`; `&oldtown=0`): the Cat House, the Three Brothers and the
-  Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
+  Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes, ivy and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
   and the recipe houses' own walls), so a wrong one is mended in the rule, never in its JSON, and it runs again after `houses.py` for an Old Town square. A gateway is a flat arch whose program looks
   into a lit courtyard made of nine Blender pictures (`lookIn` in `src/world/riga/oldtown.js`): one drawing for all of them, no room behind it. Nothing of it is solid or on a carriageway.
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.

@@ -277,6 +277,10 @@ export const NORTH = NEW_SKY && countryOf(CITY) === 'fi' && q.get('north') !== '
 // without it is what it was, to the byte it asks for: the code comes in a file of its own (src/cities/estonia.js, src/start.js). `?eemore=0` without. To launch: `FIN_FLAG` out of this line.
 export const EE_MORE = FIN_FLAG && NEW_LOOK && countryOf(CITY) === 'ee' && (RICH_LOOK || RICH_TOWN) && q.get('eemore') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
+export const COUNTRY_TITLE = { ee: 'Estonia', fi: 'Finland', lv: 'Latvia' };
+// The driving screen's online line and a phone's city row for many cities in several countries (src/citybar.js; Martin, 26 Dec 2026), live together
+// with Finland. `?citybar=0` without. To launch: `FIN_FLAG` out of this line.
+export const CITY_BAR = FIN_FLAG && q.get('citybar') !== '0';
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)

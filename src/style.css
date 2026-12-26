@@ -1059,6 +1059,30 @@ body.touch #people .count:has(.split:not(.hidden)) { align-items: flex-end; }
 #people .feed li.leave::before { content: '− '; color: var(--pink); font-weight: 800; }
 #people .feed li.rename::before { content: '~ '; color: var(--sun); }
 #people .feed li.out { opacity: 0; }
+/* many cities in several countries (?fin=1, src/citybar.js; Martin, 26 Dec 2026): ONLINE TOTAL and the city you drive in, joined, then on a
+   computer the three busiest others, each a button */
+#people .count.oline { flex-direction: row; gap: 5px; white-space: nowrap; letter-spacing: .07em; color: #fff; text-shadow: none; }
+#people .count.oline b { pointer-events: auto; cursor: pointer; font-weight: 800; border-radius: 999px; padding: .3em .9em; background: rgba(18, 6, 43, .74); touch-action: manipulation; }
+#people .count.oline em { font-style: normal; margin-left: .35em; color: var(--cyan); font-variant-numeric: tabular-nums; }
+#people .count.oline b.all { display: inline-flex; padding: 0; }
+#people .count.oline b.all span { padding: .3em .8em .3em .9em; }
+#people .count.oline b.all .mine { padding: .3em .9em; border-radius: 999px; background: #cdb0ff; color: #1b0b3f; }
+#people .count.oline b.all .mine em { color: inherit; }
+#people .count.oline b.on { background: rgba(26, 84, 120, .95); box-shadow: 0 0 0 1.5px var(--cyan); }
+#people .who li.go b { color: #fff; border: none; letter-spacing: .1em; padding: .15em .9em; background: linear-gradient(100deg, var(--hot), #7b2bff); }
+body.touch #people .count.oline { font-size: 1.06em; max-width: none; }
+#people .count.oline i { font-style: normal; }
+@media (max-height: 340px) { body.touch #people .count.oline { line-height: 1.2; } body.touch #people .count.oline :is(b.all span, b.all .mine) { padding-top: .1em; padding-bottom: .1em; } }   /* (GAS stands right under it) */
+/* (beside a Rocket's FLIP the line is TOTAL and the city, a little smaller) */
+body.touch.rocketpad #people .count.oline i { display: none; }
+body.touch.rocketpad #people .count.oline { font-size: .96em; }
+/* (the names a press on it shows: a sheet of two columns left of the pedals, read from the right, src/net/people.js fitPhone) */
+body.touch #people .who.side:not(.hidden) { position: absolute; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), 1.45em); justify-items: end; align-items: center; column-gap: 1.2em;
+  direction: rtl; width: max-content; max-width: none; margin: 0; padding: 4px 10px; border-radius: 12px; background: rgba(18, 6, 43, .5); }
+body.touch #people .who.side > li { direction: ltr; height: 1.45em; max-width: 17em; opacity: 1; }
+body.touch #people .who.side > li > .nm { max-width: 14em; }
+body.touch #people .who.side > li.gar { opacity: .6; }
+body.touch #people .who.side small.rec { display: none; }
 @keyframes notein { from { opacity: 0; transform: translateX(-8px); } }
 body:not(.touch) #people .feed { flex-direction: column-reverse; }
 #roster { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); max-height: calc(50 * var(--vh)); overflow: auto; min-width: 150px;
@@ -1661,6 +1685,7 @@ body.touch #stageagain { padding: 6px 12px; font-size: 10px; }
 #trackpills button:active { transform: scale(.96); }
 #trackpills button.here { background: rgba(26, 84, 120, .7); color: #fff; }
 @media (hover: hover) and (pointer: fine) { #trackpills button:hover { background: rgba(26, 84, 120, .75); } }
+@media (hover: hover) and (pointer: fine) { #people .count.oline b:not(.on):hover { background: rgba(26, 84, 120, .85); } }
 /* each circuit's outline before its name (Martin 26 Nov), in the letters' colour: cyan, white on the stage's own pill */
 #trackpills button { display: inline-flex; align-items: center; }
 #trackpills svg.trk { width: 1.5em; height: 1.5em; margin: -.3em .5em -.3em 0; flex: none; }
@@ -3003,3 +3028,20 @@ body.touch #draggap svg { width: 26px; height: 26px; }
 /* the driving screen's country pill (?fin=1): the country's flag before its name, in the city row */
 #trackpills button.land .gflag { width: 1.6em; height: 1.07em; border-radius: .2em; margin: -.2em .5em -.2em 0; }
 #trackpills button.land { color: #fff; }
+/* a phone's city row with every country's flag on it, one of them open with its cities (src/citybar.js; Martin, 26 Dec 2026: "group the countries
+   and cities to the upper line together ... i do like the pink text though"): each country one pill, its buttons plain in it */
+#trackpills.lands .cg { display: flex; pointer-events: auto; border-radius: 999px; background: rgba(18, 6, 43, .7); }
+#trackpills.lands .cg button { background: none; padding: 5px 7px; letter-spacing: .07em; }
+#trackpills.lands .cg button.land { padding: 5px 9px; }
+#trackpills.lands .cg.open button.land { padding-right: 4px; }
+#trackpills.lands .cg.open button:last-child { padding-right: 11px; }
+#trackpills.lands .cg .gflag { margin-right: 0; }
+#trackpills.lands .cg b { margin-left: .5em; font-weight: 800; font-variant-numeric: tabular-nums; }
+#trackpills.lands .cg.open .city:not(.land) { animation: landopen .18s ease-out; }
+/* a computer's row beside it: closer letters, and the flags alone where their names would run under the lap clock */
+#trackpills.tight .crow { gap: 5px; }
+#trackpills.tight .crow button { padding: 6px 10px; letter-spacing: .07em; }
+#trackpills.tight .crow:has(button:nth-child(6)) .land span { display: none; }
+#trackpills.tight .crow:has(button:nth-child(6)) .land .gflag { margin-right: 0; }
+@media (max-width: 1400px) { #trackpills.tight .crow .land span { display: none; } #trackpills.tight .crow .land .gflag { margin-right: 0; } #trackpills.tight .crow button { font-size: 11px; } }
+@keyframes landopen { from { opacity: 0; transform: translateX(-6px); } }

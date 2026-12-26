@@ -21,6 +21,7 @@ import { TOWN } from '../townfine.js';
 import { SURFACE } from '../data.js';
 import { WALLS } from '../housewalls.js';              // (Finland's walls have a creeper of their own: src/world/fin/creeper.js)
 import { WIND, WINDY, WIND_GLSL } from '../wind.js';
+import { leafPicture } from '../leafpic.js';
 import { treeTone } from '../realtrees.js';
 import { KIND, EDGE, DORMER, PLATE, further } from '../tartu/houses.js';
 import { HEDGE, posts } from './yards.js';
@@ -146,17 +147,6 @@ function materials(map, uniforms) {
   };
   d.customProgramCacheKey = () => 'town greens shade';
   return { m, d };
-}
-
-// the picture with its own smaller copies under it in the file (tools/fin/blender/plants.py `save`)
-async function picture(url, from) {
-  const w = 1024, h = 256 * ROWS, file = await fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${url} ${r.status}`)))), list = [];
-  for (let k = 0, y = 0; k < 7; y += h >> k, k++) if (k >= from) list.push(createImageBitmap(file, 0, y, w >> k, h >> k, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-  const levels = await Promise.all(list), t = new THREE.Texture(levels[0]);
-  t.mipmaps = levels; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
-  t.userData.keepImage = true;             // (phonetex.js: its copies are its own)
-  return t;
 }
 
 // ------------------------------------------------------------------ what grows on open ground: a chunk of CHUNK m
@@ -598,7 +588,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       if (state === 0) {
         if (!TOWN.away(car)) return;              // (nothing of it grows at the laps: they ask for none of it)
         state = 1; const g = got = {};
-        picture('/data/prn/bake/greens.webp', phone ? 1 : 0).then((tex) => { g.tex = tex; g.ok = true; }, (err) => { console.warn('greens', err); g.ok = false; });
+        leafPicture('/data/prn/bake/greens.webp', 1024, 256 * ROWS, phone).then((tex) => { g.tex = tex; g.ok = true; }, (err) => { console.warn('greens', err); g.ok = false; });
         jobs.add(build, `${TOWN.name} greens`);
         return;
       }

@@ -90,6 +90,8 @@ import { createSkidMarks } from './skidmarks.js';
 import { createCarShade } from './cars/carshade.js';
 import { STONE_3D, stoneAt, stoneDepth } from './world/stone3d.js';
 import { FEET } from './world/feet.js';
+import { crownStreets } from './world/crown.js';
+import { settFeel, settFeelStart } from './world/settfeel.js';
 import { TREE_PIC, MOVING_PIC, TREE_SHADE } from './world/treeshade.js';
 import { HOUSES } from './world/housecells.js';
 import { createSmoke } from './smoke.js';
@@ -143,7 +145,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { ATTACHED, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes, addKindProbe } from './warmkinds.js';
@@ -176,7 +178,7 @@ const {
   createJanese, rowsFile, tartuPlacesWorld, createTartuPlaces, bareEdges, createAksi, aksiProps, createKarkna, createPootsmani, pootsmaniProps, pootsmaniWalls, createPootsmani12, pootsmani12Walls, createAngerja,
   angerjaWalls, createRaekoda, raekodaWalls, createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns, createKuperjanovi, kuperjanoviWalls, createPepleri,
   pepleriWalls, pepleriProps, pepleriVectors, createKaubamaja, kaubamajaWalls, createWinbaum, winbaumClear, createKeskus, keskusWalls, keskusProps, createKeskusTee,
-  keskusTeeVectors, createOrident, oridentWalls, createDelta, deltaWalls, createKvissentaliTee, kvissentaliProps, kvissentaliWalls, createSireli, sireliWalls, createCoop,
+  keskusTeeVectors, createOrident, oridentWalls, createDelta, deltaWalls, createMalls, mallsWalls, createKvissentaliTee, kvissentaliProps, kvissentaliWalls, createSireli, sireliWalls, createCoop,
   coopWalls, coopProps, coopClear, coopSignSkip, createJaaaeg, jaaaegWalls, jaaaegProps, createDiscGolf, createJaneseMaja, janeseVectors, janeseWalls, createArhitekti,
   arhitektiWalls, arhitektiProps, arhitektiVectors, createElva, elvaWalls, elvaVectors, createVanemuise, vanemuiseWalls, createPepleriVanemuise, pepleriVanemuiseWalls,
   createKorvekula, korveWalls, korveRoads, raadiRoads, raadiClear, raadiClearing, createKorvekula2, korve2Walls, createRiia, riiaWalls, riiaVectors, createTeatripark,
@@ -828,7 +830,7 @@ const SHADOW_PARTS = CALM_SHADOW ? Math.min(3, Math.max(1, +(params.get('shadowp
 const SHADOW_KEPT = (!isTouch || CALM_SHADOW) && params.get('shadowcache') !== '0';
 // Where the box of that shadow stands, and what of it shows (src/sunbox.js): the box steps some 16 m at a time, two or three times a second at speed, and
 // what shows goes along with the car evenly inside it. (`&sunbox=0` in its steps of 6 m, all of it showing, as it was till 26 Dec 2026)
-const sunBox = createSunBox(lights.sun, { keep: SHADOW_KEPT, steps: params.get('sunbox') === '0', parts: SHADOW_PARTS });
+const sunBox = createSunBox(lights.sun, { keep: SHADOW_KEPT, steps: params.get('sunbox') === '0', parts: SHADOW_PARTS, dots: LEAF_EDGE ? 4 : 1 });
 const shadowCache = SHADOW_KEPT ? createShadowCache(renderer, lights.sun, scene, { parts: SHADOW_PARTS, calm: CALM_SHADOW, shown: sunBox.shown, ahead: () => { if (sunBox.ahead()) sunStands(); } }) : null;
 // the light where its box stands, and the trees that throw their shade into it (src/world/scenery.js)
 function sunStands() {
@@ -1621,7 +1623,7 @@ if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,
 if (NEW_RAYS || (NEW_TREES && !isTouch)) LOOK_OPTS[2] += ',dapple:1.3';
 // Riga's own (Martin, 24 Dec 2026: "a bit of an artsy vaporwave look ... some hazyenss, fogginess, but not too drastic. Not too dark. Still keep realism"): the towns' line, its fog lighter and
 // further off, a thin mist by the ground, the corners of the picture less dark, the colours fresher
-if (RIGA) LOOK_OPTS[2] += ',sat:0.98,vig:0.4,curve:0.3,fdark:0.2,haze1:360,haze2:460,gmist:0.12,amber:0.2,tcon:0.6,tsat:0.62,autumn:0.7';
+if (RIGA) LOOK_OPTS[2] += ',sat:0.98,vig:0.4,curve:0.3,fdark:0.2,haze1:360,haze2:460,gmist:0.12,amber:0.2,tcon:0.6,tsat:0.62,autumn:0.7,leafy:0.35';      // (leafy: a street lamp adds little to a bright evening; whole, it drowned the joints between the stones)
 // Finland's cities: Ahvenisto's own, Helsinki's too since 25 Dec 2026 (Martin: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki
 // too"); the sky they open with is AURORA (`SKY_FIRST` in src/cities/<city>.js)
 if (HML || HEL) {
@@ -2153,7 +2155,7 @@ const DRIVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '
 addEventListener('keydown', (e) => { if (DRIVE_KEYS.has(e.code) || (e.code === 'KeyA' && input.wasd)) pads.keyUsed(); }, true);
 let ctl = input.state;           // what drives the car this frame: the keys, or pads.state
 const audio = createAudio();
-let winbaum, adViews, kuperjanovi, kaubamaja, keskus, keskusTee, pepleri, pepVan, orident, delta, kuuni, vabadusLights;
+let winbaum, adViews, kuperjanovi, kaubamaja, keskus, keskusTee, pepleri, pepVan, orident, delta, malls, kuuni, vabadusLights;
 let raceMode = null;               // the online race (src/race/racemode.js)
 let rocketUi = null, plumes = null;               // the thrusters' tank on screen (src/rocketui.js)
 // thumbs up between players: a neon sign in the receiver's back window, then a small thumb in its row there
@@ -2766,6 +2768,7 @@ async function boot() {
   jakobiLaiWalls(world.walls);                  // house colours along Jakobi and Lai
   oridentWalls(world.walls);                    // the Orident house on the Baeri/Jakobi corner is built by hand
   deltaWalls(world.walls);                      // the Delta centre across the river from Lai is built by hand
+  mallsWalls();                                 // the shopping centres one drives into stand in for the survey's houses (src/world/tartu/malls.js)
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
@@ -2871,6 +2874,7 @@ async function boot() {
   keskusTee = hand(createKeskusTee)(scene, world, { shadows: !isTouch });
   orident = hand(createOrident)(scene, world, { shadows: !isTouch });
   delta = hand(createDelta)(scene, world, { shadows: !isTouch });
+  malls = hand(createMalls)(scene, world, { shadows: !isTouch, touch: isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) });
   vabadusLights = hand(createVabadusLights)(scene);
   kvissentali = hand(createKvissentaliTee)(scene, world, { shadows: !isTouch });
   sireli = hand(createSireli)(scene, world, { shadows: !isTouch });
@@ -2895,6 +2899,8 @@ async function boot() {
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
   roadWear = createRoadWear ? createRoadWear(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset, send: sendTex, sound: (kind, level) => audio.rubber?.(kind, level) }) : null;      // wheel tracks, stopping zones, cracks and broken edges of the new cities' streets (src/world/roadwear.js)
   pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
+  crownStreets(world);                                       // a few old streets of stone stand higher in their middle (src/world/crown.js)
+  settFeelStart(world);
   remaster = BORN_NEW ? createMarks(scene, world, { shadows: !isTouch }) : HML ? createHmlPlaces(scene, world, { shadows: !isTouch }) : TALLINN || RPL_PREVIEW ? createRemaster(scene, world, { shadows: !isTouch }) : TOOME_PREVIEW ? createTartuPlaces(scene, world, { shadows: !isTouch }) : null;     // the places and streets made in Blender (src/world/tln/remaster.js; Helsinki's and Riga's: src/world/{hel,riga}/marks.js, Hämeenlinna's: src/world/hml/places.js)
   raeplats = TALLINN ? createRaeplats(scene, world, { shadows: !isTouch }) : null;     // the town hall's front and tower, the Christmas market (src/world/tln/raeplats.js)
   gates = TALLINN ? createGates(scene, world, { shadows: !isTouch }) : null;           // Viru gate's towers (src/world/tln/gates.js)
@@ -3460,7 +3466,7 @@ async function boot() {
     onEvent: (k, cps) => {
       // (Ahvenisto: turned off onto the rallycross's gravel; the clock those watching us see goes on, it is that lap's)
       if (ways?.leaving) { if (!rx.counting) mp.lapTell('x'); stats.lap('off', cps); return; }
-      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); }
+      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); }
       if (k === 'off' || k === 'cut' || k === 'jump' || k === 'reset' || k === 'missed') mp.lapTell('x');
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)
       if (k === 'cp1') { stats.lap('cp1', carId); return; }
@@ -3571,7 +3577,7 @@ async function boot() {
   });
   if (VANTAA) rx.driftBoard?.(mp?.drifts, mp?.name);
   if (HML) ways = createTracks({ race, rx, halo: hmlTrack?.halo, racing: () => !!(raceMode?.ghost || raceMode?.holding || raceMode?.pin),
-    onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } } });
+    onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } }, onLeft: () => mp.lapTell('x') });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({
     phone: isTouch || !!xlow, world, scene, camera, toast: (t, ms) => hud.toast(t, ms),
@@ -6966,7 +6972,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= RIGA ? [bikernieki, helRails, helStations, helQuays, rigaRiver, railLines, pave, roadWear, remaster, tartuParts, rigaParts, rigaOld, rigaTimber, rigaPetals, prnYards, prnGreens, trackWoods, nature, fuel, stores].filter(Boolean) : HEL ? [alive, thunder, helMetro, helRails, helStations, railLines, helTunnels, helQuays, pave, roadWear, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, nature, fuel, stores].filter(Boolean) : HML ? [alive, rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, roadWear, remaster, hmlParts, trackWoods, nature, fuel].filter(Boolean) : RAPLA ? [tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, tartuParts, prnYards, prnGreens, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, ferries, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts, tartuMarks, remaster, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
+      PLACES ||= RIGA ? [bikernieki, helRails, helStations, helQuays, rigaRiver, railLines, pave, roadWear, remaster, tartuParts, rigaParts, rigaOld, rigaTimber, rigaPetals, prnYards, prnGreens, trackWoods, nature, fuel, stores].filter(Boolean) : HEL ? [alive, thunder, helMetro, helRails, helStations, railLines, helTunnels, helQuays, pave, roadWear, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, nature, fuel, stores].filter(Boolean) : HML ? [alive, rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, roadWear, remaster, hmlParts, trackWoods, nature, fuel].filter(Boolean) : RAPLA ? [tartuKerbs, tartuParts, tartuMarks, remaster, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, tartuParts, prnYards, prnGreens, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, ferries, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts, tartuMarks, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, malls, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       if (portal && !PLACES.includes(portal)) PLACES.push(portal);
       if (tapaRails && !PLACES.includes(tapaRails)) PLACES.push(tapaRails);
       for (let k = 0; k < PLACES.length; k++) {
@@ -7136,6 +7142,7 @@ function frame(ts) {
   susK = settleShare(susK, !car.airborne && !car.landOn && !car.tipped && !car.crash && !car.inWater, dt);
   const leanP = car.pitch - car.groundPitch, leanR = car.roll - car.groundRoll, cut = (1 - (s.bodyLean ?? 1)) * susK;
   model.group.rotation.set(car.pitch - cut * leanP, -car.yaw, -(car.roll - cut * leanR));
+  settFeel(world, car, model.group, dt, susK);               // (an old street of stone makes it tremble: src/world/settfeel.js)
   const w = model.wheels;
   settleWheels(w, -leanP * (1 - cut) * susK, leanR * (1 - cut) * susK, car.steer);
   w.fl.spin.rotation.x = w.fr.spin.rotation.x = -car.wheelSpinF;

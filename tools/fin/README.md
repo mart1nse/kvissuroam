@@ -449,9 +449,10 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   goes on with the next slide. Metres and zones count once, on the way ahead, so turning back or cutting across the loop earns nothing. One that has
   left the course for good (`LEFT` m from it for `LEFT_S` s) is let go of without a word, and `MAX_S` is the longest a run may be.
 - A run begins by itself: a car sideways by the cone is on one, from the DRIFT button, after H, or in passing (`src/race/ahvdriftlap.js`). On a
-  timed lap its box stands beside the lap's clock while the car slides and goes 4 s after the last slide (`REST`); the lap ends by turning off round
-  the loop, the run by going on along the circuit (since the rallycross, below). The walls give on a lap only to somebody who pressed DRIFT, and the
-  first push of one that gave ends his lap (`touch` in `softwall.js`). Its box is under `#lap`, `.lrun`.
+  timed lap its box comes up beside the lap's clock once the car has been sideways for half a second (`HELD`) and stays, sliding or not, until the road
+  parts (`src/race/ahvturns.js`; the next section but one has every case): round the loop the lap ends and the run goes on, on along the circuit or onto the
+  rallycross's gravel the run is over and nothing of it is kept. Until 26 Dec 2026 such a run was still counted beside the circuit and "came to its
+  finish" there, 670 m into the lap (`RUN_V` 4). There is none on a lap of the rallycross, nor in an online race. Its box is under `#lap`, `.lrun`.
 - The board (LAP TIMES, the DRIFT tab; `/api/runs`, `/api/run`): a driver's best in each car by points, with replays. No score is ever sent: the
   server saw the run's clock and the car's places while it was driven, and counts the drive it is sent.
 - The walls give a little while no timed lap runs (`world.softWalls`, `src/cars/softwall.js`; Martin: "make the surface of the walls just a touch
@@ -480,7 +481,7 @@ drift part that leaves the main road, you just leave the drift scoring part and 
 your lap time stops ... start whichever trac you want going over the start line and thien yiyu have options where turn by your won. without separate
 modes per se". The model is Timo Korkalainen's drone survey of 2023 on Sketchfab, CC BY 4.0: he is named, with a link, over the rallycross's lap
 times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it stays there). Nothing of the model itself is in the game or here.
-- The course (`python3 tools/fin/ahvenisto-rx.py` -> `src/race/ahvrx.json`, `ahvrxline.json`; a second): 890 m, a point a metre, its gravel's borders
+- The course (`python3 tools/fin/ahvenisto-rx.py` -> `src/race/ahvrx.json`, `ahvrxline.json`; a second; it wants shapely): 888 m, a point a metre, its gravel's borders
   read by hand off the model once that was fitted to the two laser scans, its tarmac the circuit's own edges. Two gravels: the arc outside the
   main straight (74 to 190) and the long one beside the climb, through the hole in the drift barrier and over the loop (484 to 765).
   Its rings: `always`, gravel for everybody; `soft`, the stretch it shares with the drift loop; `open`, where nothing may stand.
@@ -495,10 +496,27 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
 - What stands beside it (`src/world/hml/rxside.js`, lists by metres along the course; units `tools/fin/blender/rallycross.py` -> `bake/rallycross.bin`) was looked at
   in his three recordings (1995, 1999 and a newer one, for looking at only): tyres laid singly and in stacks, orange whips on yellow feet, white tape on
   sticks, piles of earth, and a board with chevrons at both turns onto the gravel. The tyres and whips are bodies a car shoves (`addTyreWall`); H and the
-  garage stand them up again. Nothing solid within 3 m of the timed lap.
+  garage stand them up again. Nothing solid within 3 m of the timed lap but what comes up for the rallycross alone (above).
 - The timed lap is as it was, its ground to the last centimetre, but where the car is put: 293 points (586 m) before the line, at the hairpin's exit ("to have a nice
   run in to the lap, put the spawn in this place in the pic"; `spawn` in `ahvenisto-lap.py`).
-- `node tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `ways`, `things`, a minute or two each) after any change to the course, the ways, the
+- From the line on everything is open (26 Dec 2026; Martin: "if i go over the ahvenisto start finish line, all the options should be available to me ... timers for both
+  tracks start. when i turn left tot he gravel the timer is for rallycross track, if i continue straight, the timer is for the circuit. if i open the drift start
+  scoring line, then drift score is shown in addition to the timer. if i continue straight after the first corner and do not turn onto the left drift ... then drift
+  score falls away and regular cuircuit lapping is going on. when i turn left to the drift track, then the timer falls off and drift scoring stays"). Both
+  clocks stand in one panel (`.both`, `.lt2`), the one whose road is not taken goes. And the cases he read and agreed to, the whole table at the head of
+  `src/race/ahvtracks.js`: gravel after the drift score opened takes the score away; no score on a rallycross lap, in the shared bend neither; a rallycross left half way
+  stops its clock and the circuit's does not come back; after the drift finish the score is kept and nothing runs until the line; over the line backwards starts
+  nothing; an online race shows the circuit alone; and sliding wide while both show costs the lap its track limits' seconds, never the lap ("circuit lap gets penaly added when
+  going off limits, not cancelled right?").
+- Two bends as his recordings have them (the same day; Martin: "review the last corner. it makes an outside bump and not followng the barrier. this was in the videos too?
+  also the first going up tarmac right hander. i think in rallycross videos it did not use the inside / ideall line and had some things to make the cars follow a more outside
+  line?"). It did not: in 1995 yellow tyre stacks and an orange post stood slanting out from the inner rail, in 1999 black stacks, posts and a yellow tape, and a second
+  row at the hairpin's exit pushed the way out onto the long gravel. Both rows stand on the tarmac again (`ROWS` in `rxside.js`, and the course's right border with them: `ROWS` in
+  `ahvenisto-rx.py`). In the last bend the cars went close round a curved wall of black tyres on the nose between the paddock and the straight; it stood until 2023 and was gone when
+  the drift course was built, so the border bent round nothing. The wall is back (`NOSE`), the bend one even arc round it.
+  All three stand only for whoever is on the rallycross's way: they come up out of the road and go down into it with it (`RX_THERE.up`, half a second), and while they are down a car
+  meets nothing of them (`W.off` of a tyre wall, `src/cars/tyrewall.js`). So the circuit, its records and the drift course never have them on the road. A thing on shared tarmac goes the same way.
+- `node tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `cases`, `ways`, `things`, a minute or two each) after any change to the course, the ways, the
   drift runs' box or anything put on the paddock's side: a robot drives all three over the one line.
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
@@ -534,7 +552,16 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   out in Blender (`tools/fin/blender/tarps.py`): a sheet of 4 m thrown over a block, pulled by its cords and pressed by the wind until it
   rests, thinned to some 860 triangles, its light and shade by its own folds in the corners' colours. Four of them (`tarpa` to `tarpd`), a short
   end and the tyre stacks are units of `life.py` (run it after a change there). Where which stands is `COVERS` in `src/world/hml/seen.js`: a
-  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets. A car meets a box a sheet.
+  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets.
+  They give (the same day; Martin, with a picture of one: "make bumping into these kinds of walls soft and make them transform";
+  `src/world/hml/softcovers.js`; `?softcovers=0` as hard as they were). What a car meets is a `soft` wall of `src/cars/tyrewall.js`: a point every
+  half metre, pushed back as far as the car goes, 0.9 m at most and less where a rail stands close behind, and the ones beside it come along. A
+  hit is a push over that whole way, never a stop at once; three quarters of it stay as a dent until the garage. What is seen is the sheets' own corners moved
+  on the page: the front where the car is, the top hanging on and folding up, long creases out to where the cloth still hangs, the tyres going in under
+  it, the rail over them bowed, the blue stacks shoved. A sheet that is hit gets four times its triangles for that, on a computer. No program, no picture,
+  nothing a frame while nobody hits one. To lean on one is slower than the road at each corner that has them (on the old boxes it was half
+  a second quicker at 704 to 744 m). After any change to it, to where the covers or the rails behind them stand: `node tools/soft-wall-test.mjs` (no page,
+  some seconds; `search` looks for the quickest ways again, 5 minutes a corner).
   The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from
@@ -594,6 +621,7 @@ Nothing of it is met by a car, and no tool of the maps has to run for it: every 
 - **Moss** (`moss.js`): lines in the pavements' own programs (`tln/pave.js`, `hml/walks.js`), by stretches; the cushions and blades that stand up out of a joint are units of `ground.bin`.
 - **Stones with depth** (`src/world/stone3d.js`, `&stone3d=0`; the look's `stone`): Martin, 26 Dec 2026: "so the top of the tiles are just a touch higher than in between". Hämeenlinna's pavements note down how
   high each stone stands as they are painted (`picture` in `hml/walks.js`: the fourth channel from a half up); the squares' setts are the ground's own (`settHigh`). How it works: CLAUDE.md, "Paving stones".
+  Each street of stone is of its own age, wear and colours by its name (`src/world/settkinds.js`), and the yards' setts by where they lie: some new, some old, some in arcs.
 - **Creeper** (`creeper.js`, its pictures `leafcards.js`): the houses near the car say which of their walls it may have (`src/world/housewalls.js`, `WALLS`; asked by the house parts): bare gables of old
   houses most, `HOME` more often (Hämeenlinna's castle and barracks, Suvilahti, Katajanokka). Round every window and door. A wall by hand: `creeper.add([...])` or `creeper.say(key, walls)`.
 - **Reeds** (`shore.js`): along the map's own shores where the land is low and green, never at a quay; a stretch of 64 m is one piece.

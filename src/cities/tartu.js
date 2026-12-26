@@ -20,6 +20,7 @@ export { createKeskus, keskusWalls, keskusProps } from '../world/keskus.js';
 export { createKeskusTee, keskusTeeVectors } from '../world/keskustee.js';
 export { createOrident, oridentWalls } from '../world/orident.js';
 export { createDelta, deltaWalls } from '../world/delta.js';
+export { createMalls, mallsWalls } from '../world/tartu/malls.js';
 export { createKvissentaliTee, kvissentaliProps, kvissentaliWalls } from '../world/kvissentalitee.js';
 export { createSireli, sireliWalls } from '../world/sireli.js';
 export { createCoop, coopWalls, coopProps, coopClear, coopSignSkip } from '../world/coop.js';

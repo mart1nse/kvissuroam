@@ -64,6 +64,31 @@ export function createKerbRattle(ctx, noiseBuf, out) {
   };
 }
 
+// The drumming of tyres over a street of setts (Martin, 26 Dec 2026: "older streets shake and sound rougher than new ones"): the kerb's own
+// worklet, a bump a stone and all four wheels on it, far quieter, by how rough the street is (`car.setts`, src/world/settfeel.js). Nothing
+// where there is no worklet, and no node before the first street of stone.
+const SETT = 0.21, SETT_LEVEL = 0.034;      // (m from one row to the next; an old street at speed: some 12 dB under a kerb)
+export function createSettRumble(ctx, out) {
+  let P = null, live = false;
+  tyreWorklet(ctx).then((ok) => {
+    if (!ok) return;
+    try {
+      const node = new AudioWorkletNode(ctx, 'kerb-rattle', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] }), of = (n) => node.parameters.get(n);
+      node.connect(out);
+      of('pitch').value = SETT; of('rough').value = 1.4; of('level').value = 0;
+      P = { mask: of('mask'), speed: of('speed'), level: of('level') };
+    } catch { P = null; }
+  });
+  // (v: m/s; past 18 the bumps would run together into a tone, and the wind is louder than they are)
+  return (t, rough, v) => {
+    if (!P) return;
+    const on = rough > 0.02 && v > 1.5;
+    if (!on && !live) return;
+    P.mask.value = on ? 15 : 0;
+    if (on) { P.speed.setTargetAtTime(v < 18 ? v : 18, t, 0.05); P.level.setTargetAtTime(SETT_LEVEL * rough * Math.sqrt(rough), t, 0.12); }
+    live = on;
+  };
+}
 
 function createPlainRattle(ctx, noiseBuf, out) {
   // a train of narrow bumps: harmonics falling off, every one in phase, so each period is one sharp rise and fall

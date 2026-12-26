@@ -108,6 +108,20 @@ if (ONLY.includes('rules')) {
   // away over the paddock for good
   const gone = watch([...GOOD.slice(0, 150), ...Array.from({ length: 120 }, (_, k) => [GOOD[149][0] - k * 150, GOOD[149][1] - k * 150, GOOD[149][2]])]);
   ok('one that has left the course for good is on no run any more, without a word', gone.over && gone.why === '', `after ${(gone.at / 10).toFixed(1)} s`);
+  // the first bend in a slide and then another road than the layout's (Martin, 26 Dec 2026: "if i continue straight after the first corner and do not turn onto the
+  // left drift additional small loop/corner, then drift score falls away"): over by itself, nothing kept, where it was once taken for a whole run
+  const RX = J('../src/race/ahvrx.json').pts;
+  const along = (way, on, off, v = 2) => {
+    const s = [0], o = []; for (let i = 1; i < way.length; i++) s[i] = s[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
+    for (let m = 0, i = 0; m < s[s.length - 1] - 3; m += v) { while (s[i + 1] < m) i++; const f = (m - s[i]) / (s[i + 1] - s[i]), a = way[i], b = way[i + 1]; o.push([100 * (a[0] + (b[0] - a[0]) * f), 100 * (a[1] + (b[1] - a[1]) * f), 1000 * (Math.atan2(b[0] - a[0], -(b[1] - a[1])) + (m > on && m < off ? 0.44 : 0))]); }
+    return o;
+  };
+  for (const [off, what] of [[190, 'straight again after it'], [560, 'sliding all the way']]) {
+    const w = watch(along(LAP.pts.slice(56, 420), 40, off, 2.5));
+    ok(`the first bend in a slide, then on along the circuit, ${what}: over without a word, nothing kept`, w.at > 20 && w.over && !w.fin && w.why === '', `on for ${(w.at / 10).toFixed(1)} s, ${w.fin ? 'finished' : 'not finished'} ${w.why}`);
+  }
+  const byGravel = watch(along([...LAP.pts.slice(56, 198), ...RX.filter((_, i) => i >= 474 && i < 770 && i % 2 === 0)], 40, 1e9));
+  ok('and off onto the rallycross\'s gravel, round the loop by it: the same', byGravel.at > 20 && byGravel.over && !byGravel.fin && byGravel.why === '', `on for ${(byGravel.at / 10).toFixed(1)} s`);
 }
 
 const corners = (b, more = 0) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), hx = b.hx + more, hz = b.hz + more, o = []; for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) { o.push([b.x + c * hx * i + s * hz * j, b.z - s * hx * i + c * hz * j]); o.push([b.x + c * hx * j + s * hz * i, b.z - s * hx * j + c * hz * i]); } return o; };

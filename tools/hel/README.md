@@ -49,7 +49,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 9. `quays.py` (10 to 40 s, or its squares by name; once more after step 13): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
 10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.
-11. `rails.py` (2.5 min), then `platforms.py` (10 s): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
+11. `rails.py` (2.5 min), then `platforms.py` (10 s) and `tramstreets.py` (2 s, Helsinki's and Riga's streets of stone with rails in them: `src/world/tramstreets.json`): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
     grass or gravel of a track of its own), the wires' masts, and 235 bridges that carry nothing but tracks -> `rails.json` (a tram on a street's bridge: its rails
     from end to end of the deck, its poles in the deck's own edges; after it `blender/kruunu.py`, which takes the Crown Bridge's poles from there); 49 platforms with their paving, what
     stands on them, 20 trains and 58 trams that stand still -> `platforms.json`. Drawn by `src/world/hel/rails.js` and `stations.js` in squares near the car

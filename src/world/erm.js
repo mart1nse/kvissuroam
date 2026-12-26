@@ -8,7 +8,8 @@
 //    grey roof plates each, stepping down into the runway's concrete with the open court between them;
 //  - its walls of pale printed glass in narrow upright panes with darker patches;
 //  - the entrance: the roof runs out over a covered forecourt the width of the hall, 23 m deep, its dark steel
-//    grid ceiling sloping down from the roof's edge to the low glass front with the doors;
+//    grid ceiling sloping down from the roof's edge to the low glass front with the doors (the plain page's: everybody
+//    else has the real one, a deep funnel with the doors open to the hall behind them, made in Blender: ermfront.js);
 //  - the roof: grey membrane in squares, the dark grey part over the entrance, two sunken courts with glass sides,
 //    blue skylights, vents;
 //  - the A car park north-west of it: lamp posts and parked cars;
@@ -25,6 +26,9 @@ import { areaKit, frame } from './handbuilt.js';
 import { still } from '../still.js';
 import { jobs } from '../jobs.js';
 import { createErmFar } from './ermfar.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { askBake, bakedModels } from './tln/bake.js';
+import { KNIFE, SN, canopy, createErmFront } from './ermfront.js';
 // (the roof's west edge, the end of the main roof, the plates' foot, its sides, the court between the east wings, the
 // roof's top: shared with the jump board, ermroof.js)
 import { S0, SM, SE, V0, V1, SLOT, ROOF } from './ermroof.js';
@@ -91,10 +95,11 @@ function toMesh(o, mat, shadows) {
 }
 
 let TEX = null;
-function textures() {
+// (print: the real entrance's own picture of the glass, ermfront.js; the flat front's ceiling is then not painted)
+function textures(print = null) {
   if (TEX) return TEX;
   // the long walls: pale printed glass in panes 1.35 m wide, a transom every 4.05 m, darker patches of the print
-  const glass = paintTexture(21.6, 0, 16.2, 20, (P) => {
+  const glass = print || paintTexture(21.6, 0, 16.2, 20, (P) => {
     let seed = 11; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let y = 0; y < 16.2; y += 4.05) P.grad(0, y, 21.6, y + 4.05, '#e4ecee', '#c6d1d6');
     for (let k = 0; k < 9; k++) {                                     // the denser print, in blocks of panes
@@ -118,14 +123,14 @@ function textures() {
   };
   // the canopy's ceiling (his photos from under it): dark steel grid of 0.8 m panels on beams every 6.4 m, a few
   // lamps and the odd glass panel to the sky
-  const ceiling = paintTexture(12.8, 0, 12.8, 16, (P) => {
+  const ceiling = print ? null : paintTexture(12.8, 0, 12.8, 16, (P) => {
     P.r(0, 0, 12.8, 12.8, '#6a615a');
     for (let q = 0; q < 12.8; q += 0.8) { P.r(q, 0, q + 0.07, 12.8, '#4a433e'); P.r(0, q, 12.8, q + 0.07, '#4a433e'); }
     for (let q = 0; q < 12.8; q += 6.4) { P.r(q, 0, q + 0.18, 12.8, '#857b72'); P.r(0, q, 12.8, q + 0.18, '#857b72'); }
     for (const [x, y] of [[2.0, 3.2], [8.4, 3.2], [5.2, 9.6], [11.6, 9.6]]) P.r(x, y, x + 0.5, y + 0.22, '#fff1d0');
     P.r(3.2, 6.4, 4.8, 8.0, '#a9b8c4');
   });
-  ceiling.wrapS = ceiling.wrapT = THREE.RepeatWrapping;
+  if (ceiling) ceiling.wrapS = ceiling.wrapT = THREE.RepeatWrapping;
   return (TEX = {
     glass, ceiling,
     roof: tile('#d2d5d6', '#b9bdbf', 'rgba(170,174,178,0.35)'),
@@ -143,7 +148,8 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
   // (up: when the hall's last piece was added; the warmer lets it into the picture over the next second, so the far
   // form stays whole two seconds more)
   let upAt = 0;
-  createErmFar(scene, { placeHaze, plainTone, cut: () => (upAt > 0 && performance.now() - upAt > 2000 ? Infinity : 0) });
+  const front = TOOME_PREVIEW ? createErmFront(group, world, { F, shadows }) : null;
+  createErmFar(scene, { placeHaze, plainTone, funnel: !!front, cut: () => (upAt > 0 && performance.now() - upAt > 2000 ? Infinity : 0) });
   const h = (x, z) => world.heightAt(x, z);
   const gAt = (s, v) => { const [x, z] = F.at(s, v); return h(x, z); };
 
@@ -166,6 +172,21 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
   };
   const nOut = (dv, ds) => [F.U[0] * ds + F.V[0] * dv, 0, F.U[1] * ds + F.V[1] * dv];
 
+  // the walls: from a to b (s, v), facing out along (dv, ds), stopping a car below top(s) (and, over the forecourt, above foot(s))
+  const walls = (list) => {
+    const L = [];
+    for (const [a, b, [dv, ds], top, foot] of list) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(len / 6)), n = nOut(dv, ds);
+      for (let i = 0; i < k; i++) {
+        const sa = a[0] + (b[0] - a[0]) * i / k, va = a[1] + (b[1] - a[1]) * i / k, sb = a[0] + (b[0] - a[0]) * (i + 1) / k, vb = a[1] + (b[1] - a[1]) * (i + 1) / k;
+        const [x, z] = F.at((sa + sb) / 2, (va + vb) / 2);
+        L.push({ x: x - n[0] * 0.3, z: z - n[2] * 0.3, yaw: Math.atan2(-n[0], -n[2]), hx: len / k / 2, hz: 0.3, top: Math.min(top(sa), top(sb)), ...(foot ? { low: Math.min(foot(sa), foot(sb)) } : {}) });
+      }
+    }
+    world.addLedges(L.filter((b) => b.top > -Infinity));
+  };
+  const under = (s) => ROOF(s) - SLAB;
+
   let roofOn = false;
   function drivable() {
     roofOn = true;
@@ -181,33 +202,39 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
         return y;
       },
     });
-    // the walls: from a to b (s, v), facing out along (dv, ds), stopping a car below top(s)
-    const L = [];
-    const wall = (a, b, [dv, ds], top) => {
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(len / 6)), n = nOut(dv, ds);
-      for (let i = 0; i < k; i++) {
-        const sa = a[0] + (b[0] - a[0]) * i / k, va = a[1] + (b[1] - a[1]) * i / k, sb = a[0] + (b[0] - a[0]) * (i + 1) / k, vb = a[1] + (b[1] - a[1]) * (i + 1) / k;
-        const [x, z] = F.at((sa + sb) / 2, (va + vb) / 2);
-        L.push({ x: x - n[0] * 0.3, z: z - n[2] * 0.3, yaw: Math.atan2(-n[0], -n[2]), hx: len / k / 2, hz: 0.3, top: Math.min(top(sa), top(sb)) });
-      }
-    };
-    const under = (s) => ROOF(s) - SLAB, low = (v) => (s) => topAt(s, v) - 0.05;
-    wall([S0 + 0.6, WV0], [SM, WV0], [-1, 0], under); wall([S0 + 0.6, WV1], [SM, WV1], [1, 0], under);       // the long walls
-    wall([S0 + 0.6, WV0 + 0.6], [SF, WV0 + 0.6], [1, 0], under); wall([S0 + 0.6, WV1 - 0.6], [SF, WV1 - 0.6], [-1, 0], under);   // their faces to the forecourt
-    wall([SF, WV0], [SF, WV1], [0, -1], () => ceil(SF));                                                    // the glass front
-    wall([SM, V0], [SE, V0], [-1, 0], low(V0 + 0.5)); wall([SM, V1], [SE, V1], [1, 0], low(V1 - 0.5));     // the plates' sides
-    wall([SLOT.s, SLOT.v0], [SE, SLOT.v0], [1, 0], low(SLOT.v0 - 0.5)); wall([SLOT.s, SLOT.v1], [SE, SLOT.v1], [-1, 0], low(SLOT.v1 + 0.5));   // the court
-    wall([SLOT.s, SLOT.v0], [SLOT.s, SLOT.v1], [0, 1], () => ROOF(SLOT.s) - 0.05);
-    world.addLedges(L.filter((b) => b.top > -Infinity));
+    const low = (v) => (s) => topAt(s, v) - 0.05;
+    walls([
+      [[SN, WV0], [SM, WV0], [-1, 0], under], [[S0 + 0.6, WV1], [SM, WV1], [1, 0], under],                    // the long walls
+      [[SM, V0], [SE, V0], [-1, 0], low(V0 + 0.5)], [[SM, V1], [SE, V1], [1, 0], low(V1 - 0.5)],              // the plates' sides
+      [[SLOT.s, SLOT.v0], [SE, SLOT.v0], [1, 0], low(SLOT.v0 - 0.5)], [[SLOT.s, SLOT.v1], [SE, SLOT.v1], [-1, 0], low(SLOT.v1 + 0.5)],   // the court
+      [[SLOT.s, SLOT.v0], [SLOT.s, SLOT.v1], [0, 1], () => ROOF(SLOT.s) - 0.05],
+    ]);
     // the low blocks across the runway in front of the plates
     world.addSolids(BLOCKS.map((v) => { const [x, z] = F.at(SE + 7, v); return { x, z, yaw: F.YAW, hx: 0.85, hz: 0.3 }; }));
+  }
+
+  // the entrance: the funnel and its open doors, or the plain page's flat front under the canopy (and for whom the models do not come)
+  function* entrance() {
+    const M = front ? yield* bakedModels('tartu/bake/erm') : null;
+    if (M) {
+      // (over the open side of the forecourt the long wall's glass is a wedge between the ceiling and the roof)
+      walls([[[KNIFE + 3, WV0], [SN, WV0], [-1, 0], under, canopy]]);
+      return yield* front.build(M);
+    }
+    walls([
+      [[S0 + 0.6, WV0], [SN, WV0], [-1, 0], under],
+      [[S0 + 0.6, WV0 + 0.6], [SF, WV0 + 0.6], [1, 0], under], [[S0 + 0.6, WV1 - 0.6], [SF, WV1 - 0.6], [-1, 0], under],   // the long walls' faces to the forecourt
+      [[SF, WV0], [SF, WV1], [0, -1], () => ceil(SF)],                                                                     // the glass front
+    ]);
+    return null;
   }
 
   let built = false;
 
   function* hall() {
     drivable();
-    const T = textures();
+    const print = yield* entrance(), W0 = print ? SN : S0 + 0.6;       // (the glass's picture of the real entrance, null on the plain page; where the north wall begins)
+    const T = textures(print);
     const roofTop = surf(), darkTop = surf(), plates = surf(), gravel = surf(), slab = surf(), glass = surf(), ceiling = surf(), conc = surf();
     const P3 = (s, v, y) => { const [x, z] = F.at(s, v); return [x, y, z]; };
     const up = [0, 1, 0], down = [0, -1, 0];
@@ -220,7 +247,7 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
         quad(inDark((sa + sb) / 2, (va + vb) / 2) ? darkTop : roofTop, P3(sa, va, ROOF(sa)), P3(sa, vb, ROOF(sa)), P3(sb, vb, ROOF(sb)), P3(sb, va, ROOF(sb)), up, uvs(sa, sb, va, vb));
       }
       // its underside, where there is no canopy ceiling
-      const sa = Math.max(s0, SF);
+      const sa = Math.max(s0, print ? SN : SF);
       quad(slab, P3(sa, v0, ROOF(sa) - SLAB), P3(s1, v0, ROOF(s1) - SLAB), P3(s1, v1, ROOF(s1) - SLAB), P3(sa, v1, ROOF(sa) - SLAB), down, uvs(0, 0, 0, 0));
     }
     // the plates stepping down to the runway: three on each wing, the lowest gravelled
@@ -235,8 +262,8 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
     }
     // the slab's edges along the main roof, and the canopy's front edge
     const edge = (a, b, n, y0 = (s) => ROOF(s) - SLAB) => quad(slab, P3(a[0], a[1], y0(a[0])), P3(b[0], b[1], y0(b[0])), P3(b[0], b[1], ROOF(b[0]) + 0.05), P3(a[0], a[1], ROOF(a[0]) + 0.05), n, uvs(0, 0, 0, 0));
-    edge([S0, V0], [SM, V0], nOut(-1, 0)); edge([S0, V1], [SM, V1], nOut(1, 0));
-    edge([S0, V0], [S0, V1], nOut(0, -1), () => ceil(S0));
+    edge([print ? KNIFE : S0, V0], [SM, V0], nOut(-1, 0)); edge([print ? KNIFE : S0, V1], [SM, V1], nOut(1, 0));
+    if (!print) edge([S0, V0], [S0, V1], nOut(0, -1), () => ceil(S0));
     yield;
     // ---- concrete: the plates' sides down to the ground, the court's walls, in pieces of 4 m that follow the ground
     const side = (o, a, b, n, top, foot = -0.6, k0 = 21.6) => {
@@ -255,27 +282,29 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
     side(conc, [SLOT.s, SLOT.v1], [SE, SLOT.v1], nOut(-1, 0), (s, v) => topAt(s, v + 0.5) + 0.02, -0.3, 6.5);
     side(conc, [SLOT.s, SLOT.v0], [SLOT.s, SLOT.v1], nOut(0, 1), () => ROOF(SLOT.s) + 0.02, 3.6, 6.5);         // over the court's glass doors
     // ---- glass: the long walls up to the slab, the low front under the canopy, the court's doors
-    side(glass, [S0 + 0.6, WV0], [SM, WV0], nOut(-1, 0), (s) => ROOF(s) - SLAB);
+    side(glass, [W0, WV0], [SM, WV0], nOut(-1, 0), (s) => ROOF(s) - SLAB);
     side(glass, [S0 + 0.6, WV1], [SM, WV1], nOut(1, 0), (s) => ROOF(s) - SLAB);
-    side(glass, [SF, WV0], [SF, WV1], nOut(0, -1), () => ceil(SF));
+    if (!print) side(glass, [SF, WV0], [SF, WV1], nOut(0, -1), () => ceil(SF));
     side(glass, [SLOT.s, SLOT.v0], [SLOT.s, SLOT.v1], nOut(0, 1), (s) => gAt(s, 0) + 3.6);
     yield;
     // ---- the canopy's ceiling: from the roof's edge down to the top of the glass front
-    for (let s = S0; s < SF - 0.01; s += 6.4) for (let v = WV0; v < WV1 - 0.01; v += 6.4) {
+    if (!print) for (let s = S0; s < SF - 0.01; s += 6.4) for (let v = WV0; v < WV1 - 0.01; v += 6.4) {
       const sa = s, sb = Math.min(SF, s + 6.4), va = v, vb = Math.min(WV1, v + 6.4);
       quad(ceiling, P3(sa, va, ceil(sa)), P3(sa, vb, ceil(sa)), P3(sb, vb, ceil(sb)), P3(sb, va, ceil(sb)), down, uvs(sa, sb, va, vb, 12.8));
     }
     // its strips outside the walls, at the slab's underside
-    for (const [v0, v1] of [[V0, WV0], [WV1, V1]]) quad(slab, P3(S0, v0, ROOF(S0) - SLAB), P3(SF, v0, ROOF(SF) - SLAB), P3(SF, v1, ROOF(SF) - SLAB), P3(S0, v1, ROOF(S0) - SLAB), down, uvs(0, 0, 0, 0));
+    if (!print) for (const [v0, v1] of [[V0, WV0], [WV1, V1]]) quad(slab, P3(S0, v0, ROOF(S0) - SLAB), P3(SF, v0, ROOF(SF) - SLAB), P3(SF, v1, ROOF(SF) - SLAB), P3(S0, v1, ROOF(S0) - SLAB), down, uvs(0, 0, 0, 0));
     const mat = (o) => new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, ...o });
-    group.add(toMesh(glass, mat({ map: T.glass }), shadows));
+    const panes = mat({ map: T.glass });
+    if (print) panes.userData.glassWin = 1.4;
+    group.add(toMesh(glass, panes, shadows));
     group.add(toMesh(roofTop, mat({ map: T.roof }), shadows));
     group.add(toMesh(darkTop, mat({ map: T.dark }), false));
     group.add(toMesh(plates, mat({ map: T.plate }), shadows));
     group.add(toMesh(gravel, mat({ map: T.gravel }), false));
     group.add(toMesh(conc, mat({ map: T.concrete }), shadows));
     // (lit from below only by the sky: a glow of its own so it reads as his photos' grey grid, not black)
-    group.add(toMesh(ceiling, mat({ map: T.ceiling, emissiveMap: T.ceiling, emissive: 0x6a6a6a }), false));
+    if (!print) group.add(toMesh(ceiling, mat({ map: T.ceiling, emissiveMap: T.ceiling, emissive: 0x6a6a6a }), false));
     group.add(toMesh(slab, mat({ color: 0xd6dadb }), shadows));
     yield;
 
@@ -302,15 +331,15 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
     }
     if (jobs.late()) yield;
     // ---- the entrance under the canopy: the doors with their frames, the ERM sign of panes, the paving
-    for (const v of [-9, 0, 9]) {
+    if (!print) for (const v of [-9, 0, 9]) {
       const [x, z] = F.at(SF - 0.15, v), y = h(x, z);
       p.box(0.25, 3.3, 4.4, 0xc9cfd1, x, y + 1.6, z, F.YAW);
       const [x2, z2] = F.at(SF - 0.3, v);
       p.box(0.1, 2.8, 3.6, 0x8a6a3a, x2, y + 1.4, z2, F.YAW);
     }
-    { const [x, z] = F.at(SF - 0.3, -16), y = h(x, z);                 // the dark diamond on the glass by the doors
+    if (!print) { const [x, z] = F.at(SF - 0.3, -16), y = h(x, z);                 // the dark diamond on the glass by the doors
       p.add(new THREE.BoxGeometry(0.06, 1.3, 1.3).rotateX(Math.PI / 4), 0x3a3f44, x, y + 2.4, z, F.YAW); }
-    A.pave(F, S0 - 10, SF, WV0 + 0.3, WV1 - 0.3, 'concrete');
+    if (!print) A.pave(F, S0 - 10, SF, WV0 + 0.3, WV1 - 0.3, 'concrete');
     A.pave(F, SLOT.s, SE + 14, SLOT.v0, SLOT.v1, 'concrete');
     // the low blocks across the runway, and lamps by the court
     for (const v of BLOCKS) { const [x, z] = F.at(SE + 7, v); p.box(1.7, 0.45, 0.6, 0x7c5a4c, x, h(x, z) + 0.2, z, F.YAW); }
@@ -357,13 +386,16 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
   return {
     // the roof's top under (x, z) once a car can drive on it, -Infinity off it (for src/world/ermjump.js)
     roofAt(x, z) { if (!roofOn) return -Infinity; const [s, v] = F.sv(x, z); return topAt(s, v); },
+    front,
     update(car) {
-      if (built || !car) return;
+      if (!car) return;
+      if (front) front.update(car);
+      if (built) return;
       // (850 m: from the ERM spot on the big map, 500 m down the runway from the plates (src/world/spots.js), 790 m
       // from here, the hall stands ahead when GETTING READY goes)
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 850) return;
       const pts = [F.at(S0, 0), F.at(0, V0), F.at(0, V1), F.at(SE, 0), RUIN.at(RUIN_L / 2, 0), LOT.at(140, 20)];
-      if (pts.every(([x, z]) => world.ready(x, z))) { built = true; jobs.add(function* () { yield* hall(); yield; yield* ruin(); }, 'erm'); }
+      if (pts.every(([x, z]) => world.ready(x, z))) { built = true; if (front) askBake('tartu/bake/erm'); jobs.add(function* () { yield* hall(); yield; yield* ruin(); }, 'erm'); }
     },
   };
 }

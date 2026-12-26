@@ -267,7 +267,7 @@ export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';
 // stand there (shadePainted in src/trees/index.js gives the painted ones what they need). `?newrays=0` the sheets of light of before.
 export const NEW_RAYS = FIN_LOOK && q.get('newrays') !== '0';
 // The trees' shade ends in leaves, twigs and needles, not in a grey going from dark to light (Martin, 26 Dec 2026; src/world/leafedge.js). `?leafedge=0` as it was.
-export const LEAF_EDGE = NEW_RAYS && !['leafedge', 'sheen', 'grit'].some((k) => q.get(k) === '0');      // (its leaves lie in the tarmac's stones' pile)
+export const LEAF_EDGE = NEW_RAYS && !['leafedge', 'sheen', 'grit', 'treepic'].some((k) => q.get(k) === '0');      // (its leaves lie in the tarmac's stones' pile, and the ground tells them by the crowns' picture)
 // What the northern lights do to the town under them (src/north/; Martin, 26 Dec 2026, of ten elements for "the nrothern light settings of
 // hämeenlinna and helsinki": "Start builing, use blender. add also to the racetracks which might apply"): Finland's two cities, hidden with
 // them. `?north=0` the sky alone, as it was.

@@ -266,6 +266,10 @@ export const NEW_TREES = FIN_LOOK && (countryOf(CITY) !== 'ee' || FIN_FLAG) && q
 // see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air"). Wherever the new clouds are, whichever trees
 // stand there (shadePainted in src/trees/index.js gives the painted ones what they need). `?newrays=0` the sheets of light of before.
 export const NEW_RAYS = FIN_LOOK && q.get('newrays') !== '0';
+// What the northern lights do to the town under them (src/north/; Martin, 26 Dec 2026, of ten elements for "the nrothern light settings of
+// hämeenlinna and helsinki": "Start builing, use blender. add also to the racetracks which might apply"): Finland's two cities, hidden with
+// them. `?north=0` the sky alone, as it was.
+export const NORTH = NEW_SKY && countryOf(CITY) === 'fi' && q.get('north') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 

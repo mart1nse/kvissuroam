@@ -57,3 +57,33 @@ Colours: `src/sky/styles.js` has all of them, one set a style (`&sky=pearl`, `co
 how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna and Helsinki AURORA, Riga ROSE), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
 A style may bring values of the look with it (`look: { sunh: 20, ... }`, the names of the sliders of `?tune=1`; `src/sky/themes.js` puts them on and gives the page's own back) and
 belong to one city (`own: 'riga'`; Riga's five themes, picked by its `SKY_THEMES`): then it is a theme, and other cities' SKY pills go past it.
+
+## Under the northern lights (Helsinki and Hämeenlinna, 26 Dec 2026)
+
+Martin, of ten elements "that would bring the jaw dropping eye bleach level up by a mile in the nrothern light settings of hämeenlinna and helsinki": the lights in
+the water, the lights on the town, stars and a moon ("use the same moon location though"), mist off the water, steam out of drains and chimneys, rails that mirror the
+sky "even if not that damp", lamplight through trees, on the race tracks too. All behind `?fin=1` with those cities. `src/north/` is made for the two of them (`NORTH` in
+`src/city.js`); every other city's sky, water and picture are what they were.
+
+| what | where | switch | slider (`?tune=1`) |
+|---|---|---|---|
+| the curtains as figures the page can ask too | `src/north/curtains.js` | `&north=0` for all of these | |
+| the sky as it stands now, in one small picture | `livesky.js`, `shared.js` | | |
+| the light the curtains throw on roofs, walls, streets and cars, breathing with them | `glow.js` | | `nglow` |
+| the curtains, stars and the moon's path in the water | `water.js`, `clearWater` in `src/world/scenery.js` | | `nwater` |
+| tram and railway rails that mirror the sky | `rails.js`, `src/world/hel/rails.js` | | `nrails` |
+| stars in their magnitudes and the moon with its halo and moon dogs | `stars.js`, `src/sky/realsky.js` | | |
+| the street lamps' light through leaves, computers | `src/lamplight.js`, laid on in `src/temporal.js` | `&lamplight=0` | `leafy` |
+| steam, iron lids, mist on the water | `air.js`, `helair.js`, `hmlair.js` | `&ambience=0` | `steam`, `river` |
+
+- The town's light is one `LightProbe`: nine colours a page, in the scene from the start (put in later it would give every lit surface another program). Half of the sky's
+  even light goes for it, so nothing is lighter for it but goes with the curtains. No bright green lies on the ground: what lies flat takes the curtains' violet and blue,
+  walls the teal of their feet (Martin, 24 Dec: "reduce just a touch the greenness in the world (but leave it in the sky etc)").
+- The lamps' light is worked out from the frame's own depths at half its size: the 12 nearest lamps, for each the three trees that stand most in its way (crown and
+  stem as simple bodies, the leaves one picture, `python3 tools/north/leafshade.py`), and the cars that drive. It is laid on where the frame is built up, never on the frame
+  itself, or what is kept over the frames would be lit again and again; what is brighter than a painted surface can be (a lamp, the moon's path) takes little of it.
+- Covers and drains: `tools/riga/covers.py` for either city (its head and `tools/north/covers-clear.py` say how), from open street photographs: 34,000 seen in
+  Helsinki, 1,400 in Hämeenlinna, the streets nobody photographed by the city's own habit. `src/world/steamplaces.js` says where steam rises, for any city; a thing by hand
+  is a row of `own` in `helair.js` or `hmlair.js`. The lids are the Thunder circuit's own, from Blender (`src/world/lids.js`).
+- Low mist comes ashore: `air.js` puts the page's low mist's thicker spot at the nearest bank of mist on the water, or in a hollow (`HOLLOWS`: Vantaa's kart track).
+- What hangs in the air (steam, mist) takes a little of the curtains' colour and breathes with them.

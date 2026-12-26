@@ -8,7 +8,8 @@
 // A car meets the masts, the poles and the bridges' piers, and is carried by the railway's own bridges (one drivable shape for all of them,
 // looked up by squares); tracks are for the eye, and flat where they lie in a street.
 import * as THREE from 'three';
-import { CITY, DATA, RIGA } from '../../city.js';
+import { CITY, DATA, NORTH, RIGA } from '../../city.js';
+import { parts } from '../../cities/parts.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { bakeMat } from '../tln/bake.js';
@@ -186,12 +187,18 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   function streetMat() {
     if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true;
       if (RAIN && !phone) { _street.onBeforeCompile = (sh) => wetTop(sh, 0.34); _street.customProgramCacheKey = () => 'wet track'; } else rainDark(_street);
-      if (RAIN) keepWet(_street); }
+      if (RAIN) keepWet(_street);
+      if (NORTH) { const { railMirror } = parts[CITY]; _street.onBeforeCompile = (sh) => railMirror(sh, { at: SMALL, half: SHALF }); _street.customProgramCacheKey = () => 'track that mirrors the sky'; } }
     return _street;
   }
   // (after rain the rails are the brightest thing in the street: a kind of their own there, the plain line's program)
   function steelMat() {
-    if (!RAIN) return bakeMat('line');
+    if (NORTH && !_steel) {
+      _steel = thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); _steel.userData.shared = true;
+      const fade = _steel.onBeforeCompile, { railMirror } = parts[CITY];
+      _steel.onBeforeCompile = (sh, r) => { fade.call(_steel, sh, r); railMirror(sh); }; _steel.customProgramCacheKey = () => 'rails that mirror the sky';
+    }
+    if (!RAIN) return _steel || bakeMat('line');
     if (!_steel) { _steel = rainDark(thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), -0.9); _steel.userData.shared = true; }
     return _steel;
   }

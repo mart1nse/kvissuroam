@@ -52,7 +52,7 @@ vec3 floodAt(vec3 p, vec3 n) {
       e = max(e, c * mix(1.0, 0.35 + 0.9 * fan, exp(-h / (0.35 * F.w))) * smoothstep(-0.2, 1.5, h));
     }
     float up = (p.y - B.y) / (B.z - B.y);
-    sum += mix(uFloodLow[i], uFloodHigh[i], up) * ((0.16 + e) * clamp(0.80 - 0.85 * n.y, 0.06, 1.25) * B.w * (1.0 - smoothstep(0.88, 1.0, r / B.x)));
+    sum += mix(uFloodLow[i], uFloodHigh[i], up) * ((0.16 + e) * clamp(0.80 - 0.85 * n.y, 0.06, 1.25) * B.w * (1.0 - smoothstep(0.88, 1.0, r / B.x)) * smoothstep(B.y, B.y + 2.5, p.y));
   }
   return sum;
 }

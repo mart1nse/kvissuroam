@@ -21,6 +21,8 @@ import { SKY_KEPT } from '../city.js';
 import { sunDirection, SKY_RAYS_GLSL, SKY_GRADIENT, SKY_SUN, SKY_STARS } from '../world/sky.js';
 import { LOW, LOW_AT, LOW_SAT } from '../lowcloud.js';
 import { TONES, TONES_GLSL } from './styles.js';
+import { CURTAINS } from '../north/curtains.js';
+import { STARS } from '../north/stars.js';
 
 // what the air looks like that way (d: a way out of the eye, s: the way to the sun), as the screen has it; warm: the look's amber
 // (the colours are the style's, src/sky/styles.js: every material that has these lines takes `uTone: TONES`)
@@ -66,27 +68,6 @@ void main() {
   gl_Position.z = gl_Position.w;
 }`;
 
-const NORTHERN = /* glsl */ `// Northern lights: three curtains hung round the sky, each one's foot wandering up and down it, its folds the cirrus's own threads
-// read along it. Every read says its level, as it stands inside a branch.
-vec3 northernLights(vec3 d) {
-  float a = atan(d.z, d.x) * 0.15915494, h = d.y;
-  vec3 sum = vec3(0.0);
-  for (int i = 0; i < 3; i++) {
-    float n = float(i), go = uTime * (0.0011 + 0.0006 * n);
-    float w = sin(6.2832 * (2.0 * a + 0.27 * n + go)) * 0.5 + sin(6.2832 * (5.0 * a + 0.61 * n - 1.7 * go)) * 0.3 + sin(6.2832 * (11.0 * a + 0.13 * n + 2.3 * go)) * 0.12;
-    float foot = 0.13 + 0.14 * n + 0.09 * w, tall = 0.27 + 0.10 * n, up = (h - foot) / tall;
-    if (up < -0.2 || up > 2.4) continue;
-    // (how the curtain is folded: seen along a fold there is more of it before one)
-    float fold = textureLod(tM, vec2(3.0 * a + 0.10 * w + go, 0.17 + 0.31 * n), 4.0).r, ray = textureLod(tM, vec2(7.0 * a + 0.22 * w - go, 0.43 + 0.23 * n + 0.012 * up), 1.5).r;
-    float some = smoothstep(-0.55, 0.55, sin(6.2832 * (a + 0.37 * n + 0.4 * go)) + 0.35);
-    float band = smoothstep(-0.10, 0.10, up) * exp(-1.55 * max(up, 0.0)) * (0.55 + 0.45 * smoothstep(0.35, 0.0, abs(up - 0.05)));
-    vec3 hue = mix(vec3(0.16, 0.92, 0.52), mix(vec3(0.24, 0.58, 0.92), vec3(0.86, 0.26, 0.86), smoothstep(0.45, 1.2, up)), smoothstep(0.12, 0.75, up));
-    sum += hue * band * some * (0.30 + 0.9 * fold + 1.1 * ray * ray) * (1.0 - 0.22 * n);
-  }
-  return sum;
-}
-`;
-
 // (the old sky's band of evening light over the tree line, peach and gold towards the sun, violet away from it: a good part of that sky's
 // colour. Its two colours, its height and its amount as there (the look's `cloud`), its long streaks one read of the cirrus's threads where
 // three steps of noise were. The way round is taken from the side where it does not jump, or a line would stand in the picture there)
@@ -102,7 +83,10 @@ const EVENING_BAND = /* glsl */ `  if (uCloud > 0.0 && uLay.z > 0.0 && h > 0.02 
 
 const NIGHT = /* glsl */ `  // (northern lights and stars, behind every cloud: nothing of either is worked out for a style without them)
   if (T_fxA.z > 0.0 && h > 0.0) { vec3 l = northernLights(d) * T_fxA.z; col = col * (1.0 - 0.35 * min(l.g, 1.0)) + 0.80 * (1.0 - exp(-1.05 * l)); }
-  if (T_fxA.x > 0.0 && uEnv < 0.5 && h > 0.10) {
+  if (T_fxA.x > 0.0 && T_fxA.z > 0.5 && uEnv < 0.5 && h > 0.04) {
+    // (under northern lights a sky's whole night: src/north/stars.js. Fewer near the horizon's haze, before a bright curtain and round the moon)
+    col += northStars(d) * T_fxA.x * smoothstep(0.04, 0.34, h) * (1.0 - 0.8 * smoothstep(0.10, 0.60, col.g)) * (1.0 - 0.75 * smoothstep(0.90, 0.99, mu));
+  } else if (T_fxA.x > 0.0 && uEnv < 0.5 && h > 0.10) {
     vec2 uv = vec2(atan(d.z, d.x) * 60.0, asin(h) * 60.0), cell = floor(uv);
     float r = hash(cell);
     if (r > 0.93) {
@@ -137,13 +121,15 @@ const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 
     float r = ang / R, halo = exp(-1.6 * max(r - 0.9, 0.0));
     col += T_halo * 0.34 * halo * (1.0 - disc) * (1.0 - 0.5 * veil);
   }
+  // (the moon under northern lights: its light in the air reaches further than a sun's glow does here, the ring of ice round it stands in it)
+  if (T_fxA.z > 0.5) col += T_halo * 0.15 * exp(-3.4 * ang) * smoothstep(R, R * 1.6, ang) * (1.0 - 0.5 * veil);
 `;
 
 const FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vDir;
 uniform vec3 uSun;
-uniform float uTime, uEnv, uAmber, uCloud;
+uniform float uTime, uEnv, uAmber, uCloud${SKY_KEPT ? '' : ', uStarPx'};
 uniform vec2 uDof;
 uniform sampler2D tL, tM;      // the layers: how solid the altocumulus and the sun's light on it; the cirrus and the sky's light on the altocumulus
 uniform vec4 uLay;             // how much altocumulus, how much cirrus, how far both have come in (0 until the pictures are there), a phone's 1
@@ -151,7 +137,7 @@ ${SKY_TONE}
 ${CLOUD_ART}
 ${SKY_RAYS_GLSL}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-${SKY_KEPT ? '' : NORTHERN}// how far a way that climbs by y goes to a layer h km up over a round earth (km)
+${SKY_KEPT ? '' : CURTAINS + STARS}// how far a way that climbs by y goes to a layer h km up over a round earth (km)
 float reach(float y, float h) { float b = 6371.0 * y; return sqrt(b * b + 12742.0 * h + h * h) - b; }
 
 void main() {
@@ -229,11 +215,13 @@ const CLEAR = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 // (one set for every sky of the page: the frame's and the one the cars' paint begins with)
 export const LAYERS = { tL: { value: CLEAR }, tM: { value: CLEAR }, uLay: { value: SKY_KEPT ? new THREE.Vector4(0.86, 1.0, 0, 0) : new THREE.Vector4(0.62, 0.75, 0, 0) } };
 
+// (how many radians one of the frame's pixels is, for the stars: src/main.js says it, src/north/index.js)
+export const STAR_PX = { value: 0.0011 };
 // (Estonia's evening band by itself, with no line of a look: the old sky's own share of it, src/world/sky.js)
 export function createRealSky({ amber = 0, rays = false, clouds = false, cloud = SKY_KEPT ? 0.7 : 1 } = {}) {
   const mat = new THREE.ShaderMaterial({
     name: 'real sky', vertexShader: VERT, fragmentShader: FRAG, defines: rays ? { FSKY: '' } : {},
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null }, uTone: TONES, ...LAYERS },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uStarPx: STAR_PX, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null }, uTone: TONES, ...LAYERS },
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat);

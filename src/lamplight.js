@@ -12,13 +12,17 @@
 //   long shadow, and so do the cars that drive (three at most), which turns round them as they pass a lamp.
 // - One small pass, its program made with the finish's (`look.warm`), and no drawing for laying it on; nothing at all while no lamp is near. A computer's rungs with the effects; a phone and
 //   the lower rungs keep the round spots on the road (src/world/props.js), which draw back where this light has their place (POOLS_NEAR).
+// - And what stands by the road throws its shadow too (Finland's two; Martin, the same day, of nine ways to "play more with the light and shade": "do
+//   all 1-9"; `stand`, `?lampshade=0` without): of each lamp the four nearest posts, signs, bins and bollards (its own post first of all) as uprights,
+//   and three boxes, the nearest stretches of a track's barrier (a solid of the world's that says `high`) and parked cars. Sharp at the foot, soft further
+//   off. Looked for once as a lamp comes near and again every few seconds, one lamp in some frames: a post that is knocked over throws none.
 // A city says yes by exporting `createLampLight` in its src/cities/<city>.js; the look's `leafy` LAMP LIGHT THROUGH TREES is how much of it. `?lamplight=0` without.
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
 import { LAMPS } from './world/lightrays.js';
 import { LAMP_MAX } from './temporal.js';
 
-const N = 12, TREES = 3, CARS = 3;
+const N = 12, TREES = 3, CARS = 3, POSTS = 4, BOXES = 3;
 const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
 const HEAD = /* glsl */ `
 precision highp float;
@@ -38,6 +42,10 @@ uniform vec4 uL[${N}], uM[${N}];              // each lamp: its place, how much 
 uniform vec4 uT[${N * TREES}], uS[${N * TREES}];  // its trees: the crown's middle and half width; half its height, the stem's half width, the stem's foot, leaves a metre
 uniform mat4 uCar[${CARS}];
 uniform vec3 uCarBox[${CARS}];
+#ifdef STAND
+uniform vec4 uP[${N * POSTS}];                // what stands upright by each lamp: its place, half its width (under 0: a sign, a plate over a thin post), its top
+uniform vec4 uB[${N * BOXES}], uQ[${N * BOXES}];      // and boxes: the middle, half the length and width (the length under 0: a parked car); the way the length goes, foot, top
+#endif
 vec3 spot(vec2 uv) { float z = textureLod(tDepth, uv, 0.0).r * 2.0 - 1.0; vec4 e = uInv * vec4(uv * 2.0 - 1.0, z, 1.0); return uEye * (e.xyz / e.w); }
 float leaf(vec2 uv, float lod) { float t = textureLod(tLeaf, uv, lod).r; return max(t * t, 0.004); }
 // how many metres of a box the way from o along w goes through before d
@@ -93,6 +101,27 @@ void main() {
       vec2 sway = vec2(sin(uM[i].w + own), cos(uM[i].w * 0.73 + own * 1.7));
       open *= pow(leaf(uv * 0.56 + own * 0.37 + sway * 0.011, lod), min(0.85, m * 0.34)) * pow(leaf(uv.yx * 0.33 + own * 0.71 - sway.yx * 0.017, lod - 0.7), min(0.6, m * 0.16));
     }
+    #ifdef STAND
+    for (int j = i * ${POSTS}; j < i * ${POSTS} + ${POSTS}; j++) {
+      vec4 T = uP[j];
+      if (T.z == 0.0 || open <= 0.01) break;
+      vec2 to = T.xy - uL[i].xz;
+      float l = dot(w.xz, w.xz), t = dot(to, w.xz) / max(l, 1e-4), y = uL[i].y + w.y * t;
+      if (t < 0.1 || t > d - 0.06 || y > T.w) continue;
+      float wide = T.z < 0.0 ? (y > T.w - 0.72 ? -T.z : 0.035) : T.z, soft = 0.012 + 0.11 * (d - t) / d;
+      open *= mix(1.0 - 0.9 * min(1.0, wide / soft), 1.0, smoothstep(wide - soft * 0.7, wide + soft, length(w.xz * t - to)));
+    }
+    for (int j = i * ${BOXES}; j < i * ${BOXES} + ${BOXES}; j++) {
+      vec4 B = uB[j], Q = uQ[j];
+      if (B.w <= 0.0 || open <= 0.01) break;
+      float hx = abs(B.z), foot = Q.z, high = Q.w - Q.z;
+      vec2 a = uL[i].xz - B.xy;
+      vec3 o = vec3(dot(a, Q.xy), uL[i].y - foot, a.y * Q.x - a.x * Q.y), v = vec3(dot(w.xz, Q.xy), w.y, w.z * Q.x - w.x * Q.y), t = o + v * d;
+      if (abs(t.x) < hx + 0.05 && abs(t.z) < B.w + 0.05 && t.y > 0.14) continue;      // (itself)
+      float in0 = B.z < 0.0 ? through(o, v, d, vec3(-hx, 0.22, -B.w), vec3(hx, high * 0.62, B.w)) + through(o, v, d, vec3(-hx * 0.55, high * 0.6, -B.w * 0.8), vec3(hx * 0.3, high, B.w * 0.8)) : through(o, v, d, vec3(-hx, 0.0, -B.w), vec3(hx, high, B.w));
+      open *= 1.0 - smoothstep(0.0, min(0.1 + 0.05 * d, 1.5 * B.w), in0);
+    }
+    #endif
     // the cars that drive
     for (int j = 0; j < uCars; j++) {
       vec3 h = uCarBox[j], o = (uCar[j] * vec4(uL[i].xyz, 1.0)).xyz, v = mat3(uCar[j]) * w, t = o + v * d;
@@ -122,7 +151,7 @@ function leafPicture(url) {
 // (a crown by its tree's kind, src/trees/kinds.js: where its middle stands and half its height, in the tree's; leaves a metre against a lime's)
 const CROWN = { 4: [0.46, 0.46, 1.3, 0.62], 16: [0.46, 0.46, 1.4, 0.62], 5: [0.74, 0.24, 0.8, 0.9], 15: [0.66, 0.32, 0.9, 0.9], 11: [0.62, 0.37, 0.6, 0.95], 12: [0.62, 0.37, 0.5, 0.95], 13: [0.62, 0.37, 0.6, 0.95], 14: [0.62, 0.37, 0.6, 0.95], 1: [0.60, 0.39, 0.7, 0.9] }, LEAFY = [0.60, 0.39, 1, 0.95];
 
-export function createLampLight(renderer, { dir = '/data/' } = {}) {
+export function createLampLight(renderer, { dir = '/data/', stand = false } = {}) {
   const v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4());
   const shared = { tDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uHalf: { value: new THREE.Vector2() }, uOff: { value: new THREE.Vector2() } };
   const mat = (fragmentShader, uniforms, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms: { ...shared, ...uniforms }, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...more });
@@ -130,7 +159,8 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
     tLeaf: { value: leafPicture(dir + 'north/leafshade.webp') }, uEye: { value: new THREE.Matrix3() }, uN: { value: 0 }, uCars: { value: 0 }, uReach: { value: 70 }, uTurn: { value: 0 }, uPix: { value: 0.001 },
     uL: { value: v4(N) }, uM: { value: v4(N) }, uT: { value: v4(N * TREES) }, uS: { value: v4(N * TREES) },
     uCar: { value: Array.from({ length: CARS }, () => new THREE.Matrix4()) }, uCarBox: { value: Array.from({ length: CARS }, () => new THREE.Vector3(1, 1.4, 2.2)) },
-  });
+    ...(stand ? { uP: { value: v4(N * POSTS) }, uB: { value: v4(N * BOXES) }, uQ: { value: v4(N * BOXES) } } : {}),
+  }, stand ? { defines: { STAND: '' } } : {});
   light.name = "lamps' light through the trees";
   const pic = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RedFormat, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   const U = light.uniforms, colour = new THREE.Vector4(4.6, 2.6, 1.05, 0.006), at = new THREE.Vector4();
@@ -176,7 +206,35 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
       tree[o] = r[q]; tree[o + 1] = r[q + 1] + H * c[0]; tree[o + 2] = r[q + 2]; tree[o + 3] = Math.max(0.6, r[q + 4] * 0.5 * c[3]);
       tree[o + 4] = H * c[1]; tree[o + 5] = Math.min(0.34, 0.05 + H * 0.0125); tree[o + 6] = r[q + 1]; tree[o + 7] = c[2];
     }
+    round(i);
     known[i] = 1;
+  }
+  // what else stands by lamp i. things: { posts(x, z, r, fn(x, y, z, half, high)), boxes(x, z, r, fn(x, z, hx, hz, yaw, foot, high)) } (src/main.js)
+  const post = stand ? new Float64Array(N * POSTS * 4) : null, boxed = stand ? new Float64Array(N * BOXES * 8) : null, pd = new Float64Array(POSTS), bd = new Float64Array(BOXES);
+  let things = null, li = 0, lx = 0, lz = 0, turn = 0, soon = 0;
+  const onPost = (x, y, z, half, high) => {
+    const d = (x - lx) * (x - lx) + (z - lz) * (z - lz);
+    if (d >= pd[POSTS - 1] || d < 0.04) return;      // (a lamp right over its own post: the post is its shadow)
+    let j = POSTS - 1;
+    const o = li * POSTS * 4;
+    for (; j > 0 && pd[j - 1] > d; j--) { pd[j] = pd[j - 1]; for (let k = 0; k < 4; k++) post[o + j * 4 + k] = post[o + j * 4 - 4 + k]; }
+    pd[j] = d; const q = o + j * 4; post[q] = x; post[q + 1] = z; post[q + 2] = half; post[q + 3] = y + high;
+  };
+  const onBox = (x, z, hx, hz, yaw, foot, high) => {
+    const c = Math.cos(yaw), s = -Math.sin(yaw), dx = lx - x, dz = lz - z, a = Math.max(0, Math.abs(dx * c + dz * s) - Math.abs(hx)), b = Math.max(0, Math.abs(dz * c - dx * s) - hz), d = a * a + b * b;
+    if (d >= bd[BOXES - 1]) return;
+    let j = BOXES - 1;
+    const o = li * BOXES * 8;
+    for (; j > 0 && bd[j - 1] > d; j--) { bd[j] = bd[j - 1]; for (let k = 0; k < 8; k++) boxed[o + j * 8 + k] = boxed[o + j * 8 - 8 + k]; }
+    bd[j] = d; const q = o + j * 8; boxed[q] = x; boxed[q + 1] = z; boxed[q + 2] = hx; boxed[q + 3] = hz; boxed[q + 4] = c; boxed[q + 5] = s; boxed[q + 6] = foot; boxed[q + 7] = foot + high;
+  };
+  function round(i) {
+    if (!stand || !things) return;
+    li = i; lx = X[i]; lz = Z[i];
+    pd.fill(12 * 12); bd.fill(15 * 15);
+    for (let k = 0; k < POSTS; k++) post[(i * POSTS + k) * 4 + 2] = 0;
+    for (let k = 0; k < BOXES; k++) boxed[(i * BOXES + k) * 8 + 3] = 0;
+    things.posts(lx, lz, 12, onPost); things.boxes(lx, lz, 15, onBox);
   }
   function nearest(s, x, z) {
     const r = s.trees, n = (r.length / 6) | 0;
@@ -194,6 +252,8 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
     on: true, strength: 1, uniforms: U, pic, colour,      // (on: this page and rung have it, applyFx; strength: the look's `leafy`)
     get active() { return warming > 0 || (leafIn && api.on && api.strength > 0 && live > 0); },
     set warm(v) { warming = v ? 1 : 0; },
+    // (what stands by the road, for the shadows it throws: main.js hands it over once the world is there)
+    stands: stand, set stand(v) { things = v; known.fill(0); },
     near: { N, X, Y, Z },      // (the lamps near the eye, for what stands in their light without being lit by it: src/world/steam.js)
     info: () => ({ lamps: live, used: used.reduce((a, b) => a + b, 0), at: [...X].map((x, i) => [Math.round(x), Math.round(Z[i]), +high[i].toFixed(1), +shown[i].toFixed(2), tree[i * 24 + 3] > 0]) }),
     // c: the eye; lists: () => the lamps' places near it (src/world/props.js `heads`); gust: how hard the wind blows there (1 a breath)
@@ -202,6 +262,7 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
       wait -= dt; wind += Math.min(dt, 0.1) * (0.55 + 0.75 * gust);
       if (wait <= 0 || (c.x - gx) * (c.x - gx) + (c.z - gz) * (c.z - gz) > 64) { wait = 0.7; gx = c.x; gz = c.z; pick(c, lists()); }
       for (let i = 0, left = 2; i < N && left > 0; i++) if (used[i] && !known[i]) { look(i, world); left--; }
+      if (stand && (soon -= dt) < 0) { soon = 0.25; turn = (turn + 1) % N; if (used[turn] && known[turn]) round(turn); }
       const ease = Math.min(1, dt * 3);
       live = 0;
       for (let i = 0; i < N; i++) {
@@ -216,6 +277,10 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
           const o = (i * TREES + t) * 8, q = j * TREES + t;
           U.uT.value[q].set(tree[o] - c.x, tree[o + 1] - c.y, tree[o + 2] - c.z, tree[o + 3]);
           U.uS.value[q].set(tree[o + 4], tree[o + 5], tree[o + 6] - c.y, tree[o + 7]);
+        }
+        if (stand) {
+          for (let t = 0; t < POSTS; t++) { const o = (i * POSTS + t) * 4; U.uP.value[j * POSTS + t].set(post[o] - c.x, post[o + 1] - c.z, post[o + 2], post[o + 3] - c.y); }
+          for (let t = 0; t < BOXES; t++) { const o = (i * BOXES + t) * 8, q = j * BOXES + t; U.uB.value[q].set(boxed[o] - c.x, boxed[o + 1] - c.z, boxed[o + 2], boxed[o + 3]); U.uQ.value[q].set(boxed[o + 4], boxed[o + 5], boxed[o + 6] - c.y, boxed[o + 7] - c.y); }
         }
       }
       U.uN.value = live;

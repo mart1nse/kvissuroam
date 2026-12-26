@@ -10,6 +10,7 @@ import { createGlow } from './glow.js';
 import { NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY } from './water.js';
 import { LIVE_SKY } from './shared.js';
 import { RAIL_SKY } from './rails.js';
+import { ROOM } from '../world/rooms.js';
 import { TONES } from '../sky/styles.js';
 import { STAR_PX } from '../sky/realsky.js';
 
@@ -17,8 +18,12 @@ export { railMirror } from './rails.js';
 export { NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY };
 
 // the look's values of its own, by the sliders' names (src/main.js reads and puts them here): how much light the curtains throw on the town, how
-// much of them and of the moon is in the water
-export const NORTH_LOOK = { nglow: 1, nwater: 1, get nrails() { return RAIL_SKY.value; }, set nrails(v) { RAIL_SKY.value = v; } };
+// much of them and of the moon is in the water; and the play of light and shade (Martin, the same day): `deep` WIDE SHADE and `edges` WORN EDGES
+// of src/corner.js, `fall` STREETS DARKER BELOW of src/world/rooms.js
+export const NORTH_LOOK = {
+  nglow: 1, nwater: 1, deep: 1, edges: 1, soft: 1,
+  get nrails() { return RAIL_SKY.value; }, set nrails(v) { RAIL_SKY.value = v; }, get fall() { return ROOM.uFall.value; }, set fall(v) { ROOM.uFall.value = v; },
+};
 
 export function createNorth(renderer, scene, sky, { phone = false } = {}) {
   const live = createLiveSky(renderer, sky, { phone }), glow = createGlow(scene);

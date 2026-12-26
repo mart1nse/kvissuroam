@@ -41,17 +41,18 @@ WHITE3 = (1.0, 1.0, 1.0)
 # ---------------------------------------------------------------- the picture: flat looks at the bodies
 class Chart:
     """A piece of the picture: x, y its corner in dots, a0 a1 and b0 b1 what of the body it shows in metres (across, and up), ppm dots a metre; `see` a point
-    (u, v, y) as it lies in it, `at` the point of the body that a place in it shows."""
+    (u, v, y) as it lies in it, `at` the point of the body that a place in it shows. wide, tall: the whole picture's sides, for all of them."""
+    wide = tall = SIZE
 
     def __init__(self, x, y, a0, a1, b0, b1, ppm, see, at, glass=False):
         self.x, self.y, self.a0, self.a1, self.b0, self.b1, self.ppm, self.see, self.at, self.glass = x, y, a0, a1, b0, b1, ppm, see, at, glass
         self.w, self.h = math.ceil((a1 - a0) * ppm), math.ceil((b1 - b0) * ppm)
-        assert x >= 0 and y >= 0 and x + self.w <= SIZE and y + self.h <= SIZE, (x, y, self.w, self.h)
+        assert x >= 0 and y >= 0 and x + self.w <= Chart.wide and y + self.h <= Chart.tall, (x, y, self.w, self.h)
 
     def uv(self, p):
         a, b = self.see(p)
         a, b = min(self.a1, max(self.a0, a)), min(self.b1, max(self.b0, b))
-        return ((self.x + (a - self.a0) * self.ppm) / SIZE, (self.y + (self.b1 - b) * self.ppm) / SIZE)
+        return ((self.x + (a - self.a0) * self.ppm) / Chart.wide, (self.y + (self.b1 - b) * self.ppm) / Chart.tall)
 
     def grid(self):
         a = self.a0 + (np.arange(self.w) + 0.5) / self.ppm

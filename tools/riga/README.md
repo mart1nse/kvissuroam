@@ -38,6 +38,8 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
 8. No bump in a street's own ground, the very last (26 Dec 2026; Martin: "yes fix riga aswell"): `python3 tools/bake/street_bumps.py city=riga` (a minute and a half; `tools/hel/README.md`, 15), then
    `node tools/street-bumps-test.mjs city=riga` (half a minute): 1,644 places before, 254 after, most of those a street or a ramp drawn over the wall beside it. The circuit's squares and `track.json` are held.
    The rails of `public/data/riga/lines.json` go with the ground by the tool itself; after it `node tools/riga/lines-test.mjs`. To do it anew: `git checkout -q HEAD -- public/data/riga/sec public/data/riga/lines.json` first.
+9. How worn the streets are (26 Dec 2026): `python3 -I tools/bake/roadwear.py city=riga src=<downloads>` (a minute; `wear/`, `src/world/riga/wearlist.json`), after any change to the streets, their lines
+   or their kerbs. All out of OpenStreetMap (ODbL): street class, lights, bus stops. CLAUDE.md, "Worn streets"; the water in the tracks comes with the look's `rain`.
 
 After ANY new bake of squares: 3 (roofs), 4, 5, 6 and 8 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
 

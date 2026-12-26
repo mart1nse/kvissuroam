@@ -383,12 +383,12 @@ function useFirsts(budget) {
 // (WebGLShadowMap getDepthMaterial), compiled as the shadow pass would have it compiled (drawn into a plain picture, not
 // the screen: no tone curve, light as it is; and by a scene without haze, as the shadow pass has none). three.js keeps
 // programs by what they are made of, so its own depth material then finds this one built. One material is kept for
-// each kind met (it is what holds the program), with a one-pixel picture of our own in place of the thing's.
+// each kind met (it is what holds the program), with a one-pixel picture of our own in place of the thing's. A shape without normals is a kind too.
 const SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
 const shadeKinds = new Map();    // kind -> its depth material
 const shadeDone = new WeakSet(); // custom depth materials compiled already
 let shadeInto = null, shadePx = null;
-const attrsOf = (g) => { let k = ''; for (const n of ['uv', 'uv1', 'uv2', 'uv3', 'color']) if (g.attributes[n]) k += n; return k + (g.morphAttributes && Object.keys(g.morphAttributes).length ? 'morph' : ''); };
+const attrsOf = (g) => { let k = g.attributes.normal ? '' : 'bare'; for (const n of ['uv', 'uv1', 'uv2', 'uv3', 'color']) if (g.attributes[n]) k += n; return k + (g.morphAttributes && Object.keys(g.morphAttributes).length ? 'morph' : ''); };
 function shadowPrograms(roots, most = 0) {      // (most: these things themselves, that many kinds at a time: `calmStart` below)
   const mats = [];
   if (!renderer || !renderer.shadowMap.enabled) return mats;

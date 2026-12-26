@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { DATA, TALLINN, HML, RIGA } from '../city.js';
 import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
-import { KINDS, OLD_TREES, greatAt } from './kinds.js';
+import { KINDS, OLD_TREES, greatAt, leavesOf } from './kinds.js';
 import { SUN } from './light.js';
 import { skin, skinDepth } from './skin.js';
 import { viewMaker, viewsMaterial, viewsGeometry } from './views.js';
@@ -155,7 +155,7 @@ export function createNewTrees(renderer, { lod = 90 } = {}) {
     species[id] = {
       ...same, layer, near: g.geo, stem: g.stem,
       nearMat: skin(k, pics, shared, { ...o, lod: 1, wood: g.wood }), soloMat: skin(k, pics, shared, { ...o, lod: 0 }), soloDepth: skinDepth(g.a.value, g.big),
-      ...(same ? null : shades.add({ geo: g.geo, pic: g.a.value, big: g.big, half, wide: g.C / g.H, name: k.file, tall: g.H, thin: k.fleck })),
+      ...(same ? null : shades.add({ geo: g.geo, pic: g.a.value, big: g.big, half, wide: g.C / g.H, name: k.file, tall: g.H, thin: k.fleck, leaves: leavesOf(id) })),
     };
     // (the lists the card has: a phone's page lets its own copies go)
     cardOnlyAttrs(g.geo, ['normal', 'uv', 'la', 'lb']); if (g.geo.index) g.geo.index.onUpload(function () { if (phone) letGo.call(this); });
@@ -195,7 +195,7 @@ export function shadePainted(renderer, trees, { small = false, sun }) {
   trees.casts = {};
   for (const id in trees.species) {
     const sp = trees.species[id], k = kindBy(id), [H, C] = PAINTED[id] || PAINTED[4];
-    trees.casts[id] = shades.add({ geo: sp.near, pic: sp.nearMat.map, half: sp.half, wide: C / H, name: `${k.file}, painted`, tall: H, thin: k.fleck, painted: true });
+    trees.casts[id] = shades.add({ geo: sp.near, pic: sp.nearMat.map, half: sp.half, wide: C / H, name: `${k.file}, painted`, tall: H, thin: k.fleck, leaves: leavesOf(id), painted: true });
   }
   shades.done();
   trees.update = (t) => { was(t); toSun(); shades.look(); };

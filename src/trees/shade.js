@@ -6,8 +6,9 @@ import * as THREE from 'three';
 import { clearFill } from '../world/impostor.js';
 import { CUT } from './skin.js';
 import { SUN } from './light.js';
-import { NEW_RAYS } from '../city.js';
-import { GAPS, gapsReady } from '../rays/gaps.js';
+import { NEW_RAYS, LEAF_EDGE } from '../city.js';
+import { GAP_TILE, GAPS, gapsReady } from '../rays/gaps.js';
+import { LEAF_M, LEAF_LAYER, LEAF_PILE, LEAF_DOTS, LEAF_FLAT } from '../world/leafedge.js';
 
 export const SIDES = 8;
 export const LOW = -0.35, HIGH = 1.40;        // the sheet's foot and top over the ground, in the tree's heights
@@ -90,11 +91,11 @@ export function shadeSet(renderer, phone) {
   const px = phone ? 128 : 256, all = [], stood = SUN.value.clone();
   let maker = shadeMaker(renderer, px);
   return {
-    // what: what `make` above is given. What throws the kind's shade, as src/world/scenery.js and src/rays/canopy.js ask for it
+    // what: what `make` above is given, and `leaves`, which of the four kinds of leaf its shade ends in (src/world/leafedge.js). What throws the kind's shade, as src/world/scenery.js and src/rays/canopy.js ask for it
     add(what) {
       const rt = maker.make(what), map = rt.texture;
       all.push([what, rt]);
-      return { far: shadeGeometry(what.half), farMat: new THREE.MeshBasicMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(map), sides: SIDES };
+      return { far: shadeGeometry(what.half), farMat: new THREE.MeshBasicMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(map, what.leaves), sides: SIDES, leaves: what.leaves || 0 };
     },
     done() { maker.dispose(); maker = null; },
     look() {
@@ -111,14 +112,24 @@ export function shadeSet(renderer, phone) {
 // matrix: src/world/scenery.js puts it there). One program for all kinds.
 // (and where the rays come through the crowns, NEW_RAYS: the gaps all crowns on one line of the sun have in common, src/rays/gaps.js, so the patch of
 // sun a ray ends on is there in the sun's own shadow too)
-export function shadeDepth(texture) {
+// (and what the crown takes of the sun there, more or less, is leaves: LEAF_EDGE, src/world/leafedge.js. How much is half the sheet itself, which keeps the stem and the
+// limbs, and half its own mean over some 30 cm across and twice that up, times what the gaps leave over an arm's length. What a dot of the shadow's picture then says is half the
+// leaf that lies there and half a pattern of 4 x 4 dots, so the ground can tell how much there was: src/world/treeshade.js)
+const LEAFY = /* glsl */ `
+  float lc = (0.45 * texture2D(map, vMapUv).r + 0.55 * texture2D(map, vMapUv, 2.2).r) * texture2D(tGaps, vGap).g;
+  vec2 lp = floor(gl_FragCoord.xy), lq = floor(lp * 0.5);
+  float ld = fract(lp.x * 0.5 + lp.y * lp.y * 0.75) + 0.25 * fract(lq.x * 0.5 + lq.y * lq.y * 0.75) + 0.03125;
+  float lz = log2(fwidth(vGap.x) * ${(GAP_TILE / LEAF_M).toFixed(1)} * float(textureSize(tLeaves, 0).x));
+  diffuseColor.a = lc > mix(dot(textureLod(tLeaves, vec3(vGap * vec2(${(GAP_TILE / LEAF_M).toFixed(1)}, ${(GAP_TILE / LEAF_M * LEAF_FLAT).toFixed(1)}), ${LEAF_LAYER}.0), lz), uLeaves), ld, ${LEAF_DOTS.toFixed(2)}) ? 1.0 : 0.0;`;
+export function shadeDepth(texture, leaves = 0) {
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: texture, alphaTest: 0.42, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     if (NEW_RAYS) {
       gapsReady();
       Object.assign(sh.uniforms, { tGaps: GAPS.tex, uGapU: GAPS.u, uGapV: GAPS.v });
       sh.vertexShader = `uniform vec4 uGapU, uGapV; varying vec2 vGap;\n${sh.vertexShader}`;
-      sh.fragmentShader = `uniform sampler2D tGaps; varying vec2 vGap;\n${sh.fragmentShader}`;
+      sh.fragmentShader = `uniform sampler2D tGaps; varying vec2 vGap;\n${LEAF_EDGE ? 'uniform mediump sampler2DArray tLeaves; uniform vec4 uLeaves;\n' : ''}${sh.fragmentShader}`;
+      if (LEAF_EDGE) Object.assign(sh.uniforms, { tLeaves: LEAF_PILE, uLeaves: { value: new THREE.Vector4().setComponent(leaves, 1) } });
     }
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_INSTANCING
@@ -130,7 +141,7 @@ export function shadeDepth(texture) {
       #endif${NEW_RAYS ? `
       { vec4 gp = modelMatrix * mvPosition; vGap = vec2(dot(uGapU, gp), dot(uGapV, gp)); }` : ''}
       mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', NEW_RAYS ? 'diffuseColor.a = texture2D(tGaps, vGap).r < 0.5 ? 0.0 : texture2D(map, vMapUv).r;' : 'diffuseColor.a = texture2D(map, vMapUv).r;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', LEAF_EDGE ? LEAFY : NEW_RAYS ? 'diffuseColor.a = texture2D(tGaps, vGap).r < 0.5 ? 0.0 : texture2D(map, vMapUv).r;' : 'diffuseColor.a = texture2D(map, vMapUv).r;');
   };
   mat.customProgramCacheKey = () => (NEW_RAYS ? 'leaftree-shade-gaps' : 'leaftree-shade');
   return mat;

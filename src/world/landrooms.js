@@ -12,7 +12,7 @@ const STEPS = 250;                                               // (a corner's 
 // homes on the upper floors (a ship's cabins); elsewhere offices
 const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|kallio|^tori|kappeli|thunder|star$|silja|viking/;
 // trains, trams and what stands at a fair have no rooms
-const NONE = /^(rolling|metro|life|linnanmaki|vantaa)$/;
+const NONE = /^(rolling|railcars|metro|life|linnanmaki|vantaa)$/;
 
 // (a house whose lamps are mostly on: Vantaa's race control)
 const OWN = { vantaahouses: 12 };

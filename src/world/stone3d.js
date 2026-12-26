@@ -163,6 +163,9 @@ export function stoneTop(sh, o) {
         }
         stT = ${o.plain};                                              // (one plain read for all, the card's own measure of a pixel: by explicit slopes it was half the weight of all this)
       }
+      #ifdef USE_MAP
+      vec4 sampledDiffuseColor = stT;                                  // (three.js's own name for it, which a material's other lines may read: the windows' mirror, src/glass.js; without it Tallinn's tram tracks were not drawn)
+      #endif
       ${o.use}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (stN.x != 0.0 || stN.z != 0.0) normal = normalize(normal + (viewMatrix * vec4(stN, 0.0)).xyz);`);

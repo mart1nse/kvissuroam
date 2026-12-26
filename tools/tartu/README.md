@@ -192,7 +192,13 @@ Kvartal (`kvartal.py`) is the fifth, on the same hill: a lower floor open to Tur
 ramps between them. A canopy a car may land on is a roof in the plan (`H.roofs`). The new outline steps out of the survey's old one in places and in from it in others, so
 `H.hide` and `free` are both the union of the two.
 
-Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
+Lõunakeskus (`lounakeskus.py`) is the sixth and the longest, 265 m: more than 160 m from its first corner, so its shapes are set out from the house's middle (`mid` in the plan;
+a corner's place is kept in 16 bits). Its streets are higher than its shops, with windows under their roofs (`way`, `uppers`), Coop is an open hall with its shelves as stands, and
+the rink of the ice hall is ice (`H.ice`): three tenths of a tyre's grip, under each wheel by itself (`world.verge`), only while the car is in there. The parking deck and its ramp
+are roofs in the plan, what is under them a ceiling for the camera (`H.under`). `H.fat` makes the goods in the shops broader and fewer: the house has 90 thousand triangles inside
+with it, 120 without. The survey's house 3829 goes on to the west (Euronics, H&M): the ice hall stands in a hole in it.
+
+Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs] [way=<words>]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.
 

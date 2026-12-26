@@ -61,6 +61,7 @@ export const GROUPS = [
       ['cloud', 'CLOUD BAND', 0, 1.2, 0.05, 'evening'],
       ['skyold', 'OLD SKY COLOURS (STYLE 0)', 0, 1, 0.05],
       ['bow', 'RAINBOW', 0, 2, 0.05],
+      ['moonf', "MOON'S SEAS AND HILLS", 0, 1.5, 0.05, 'face disc patches craters oceans'],
     ]],
     ['SUN AND ITS RAYS', [
       ['sunh', 'SUN HEIGHT', 10, 70, 1, 'shadows'],
@@ -179,6 +180,9 @@ export const GROUPS = [
       ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05, 'road tarmac'],
       ['drycap', 'DRY ROAD CAP', 0, 1, 0.05, 'tarmac mirror'],
       ['stone', 'STONE DEPTH (PAVING)', 0, 3, 0.05, 'setts cobbles tiles pavement'],
+      ['rwear', 'WORN WHEEL TRACKS AND CRACKS', 0, 2, 0.05, 'road tarmac asphalt ruts street'],
+      ['rpaint', 'WORN ROAD PAINT', 0, 2, 0.05, 'lines markings crossings street'],
+      ['rwater', 'WATER IN THE WHEEL TRACKS', 0, 1, 0.05, 'rain wet road puddles riga'],
       ['gravel', 'DAMP GRAVEL (SUPERMOTO)', 0, 1.5, 0.05, 'wet'],
       ['gpatch', 'GRAVEL CHARACTER', 0, 2, 0.05, 'road patches'],
       ['nrails', 'SKY IN THE RAILS', 0, 2, 0.05, 'tram train mirror reflection aurora'],

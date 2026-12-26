@@ -44,7 +44,7 @@ drag strip or where the ERM's jump lands.
    into a file a map square, `public/data/green/`. `handmade.py` says where nothing of it may stand: 1.5 m round every piece a place was built by
    hand with (read off the forged pieces), 50 m round the four laps. `TOWN` in `src/world/townfine.js` has the game's rules for Tartu.
 
-After a new bake of one of the squares: 3 and 6 again. After a new hand-made place: 7's last two. After a change to a street's width or line: 5 and 6.
+After a new bake of one of the squares: 3 and 6 again, and last `python3 tools/bake/street_bumps.py city=` (no bump in a street's own ground: `tools/hel/README.md`, 15). After a new hand-made place: 7's last two. After a change to a street's width or line: 5 and 6.
 
 ## New houses, by the detail plans
 
@@ -145,6 +145,24 @@ Commons, "Tartu Song Festival Grounds"; the boards were painted anew in 2018, th
 shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q=city=tartu` (and
 `touch`), `node tools/phone-lap-memory.cjs track=laululava q=city=tartu`.
 
+## Shopping centres and halls one drives into
+
+Martin, 26 Dec 2026: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus, aura center and lõunakeskus in tartu". The Delta's way as a kit
+for any house: `tools/tartu/blender/halls.py` has the fronts of clear glass with their open doors, the shops with what stands in them, galleries round a
+skylight, escalators, roofs, and the light inside (worked out there, in the corners' colours: no lamp, no picture). A house is a recipe over it
+(`tasku.py` ...): its outline, its doors, where the ways and the shops lie. `<python with bpy> tools/tartu/blender/<name>.py` (15 s) writes
+`public/data/tartu/bake/<name>.bin` (outside, and one lit sheet behind each pane for the halls from afar), `<name>in.bin` (the halls, asked for within 230 m, a
+phone's 130) and `src/world/tartu/<name>plan.json`, what a car meets, in the house's frame (u along its front, y the map's height).
+
+In the game `src/world/tartu/malls.js` is the list, a line a house: its plan and the survey's houses it stands in for. `halls.js` sets it down (floors and roofs
+as slabs, walls as ledges, columns and stands as piers, a ceiling for the camera), `hollow.js` takes the survey's walls out inside the plan's `hide` alone, so a
+neighbour that shares the survey's house keeps its own. What the place had there by hand goes from that place's own file, and its forge piece is dumped and
+forged again. A way in is at least 6 m wide and 3.2 m high, a way between shops 8 m; a column hugs a shop's front; nothing stands before a door.
+
+Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
+roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
+`node tools/coplanar.mjs public/data/tartu/bake <name>`.
+
 ## Delta, open on its ground floor
 
 Martin, 26 Dec 2026: "tartu delta keskus. open up all the entrances to the inside of it so you can drive through it". The university's Delta centre and
@@ -160,6 +178,26 @@ says how much closer the camera may come under it (`close` in `world.addCeiling`
 show through the glass, the rest made up. Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
 tools/freeze-profile.cjs route=delta q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=delta q=city=tartu`, `node tools/coplanar.mjs
 public/data/tartu/bake delta`.
+
+## The ERM's entrance, open to its hall
+
+Martin, 26 Dec 2026: "remodel the erm entrance. it actual is not flat from the frotn ... maek it possible to go in the main doors. do everything in
+blender, make sure that the erm jump though works and looks as beofre". The museum's west end is a deep funnel: its two glass walls run together under one
+dark, falling ceiling of steel mesh to a low front with the doors, open to the north before the long wall begins. The doors stand open, and the white
+hall behind them (the KASSA cube, the library, the cloakroom, the way down to the crossing hall) is driven through.
+
+`<python with bpy> tools/tartu/blender/erm.py <heights.json>` (6 s; the heights by `node tools/tartu/erm-ground.mjs <heights.json>`) writes two files of
+models in `public/data/tartu/bake/`, `erm.bin` (the funnel, the forecourt, what stands before it and the sheets that stand for the rooms from afar) and
+`ermin.bin` (the hall and the rooms behind the glass, asked for within 260 m, a phone's 150, never by a car on the roof or in the air off it), and the
+numbers a car meets (`src/world/tartu/ermplan.json`), all in the frame of `src/world/erm.js` (s along the house, v across, y the map's height).
+`src/world/ermfront.js` sets both down and paints their three pictures (the printed glass, the mesh, the concrete); the hall's light is worked out in
+Blender, as Delta's. A page without the new look, or one the file does not reach, builds the flat front as before (`entrance` in `erm.js`).
+
+The jump off the roof goes by `src/world/ermroof.js`, and neither the roof nor its edges are the recipe's: the funnel is drawn to the game's roof,
+which reaches 4 m further west than the real one, and nothing solid stands before the west edge where a car flies (v -38 to 39). Checks: `node
+tools/tartu/erm-test.mjs` (`touch`; the drives, the walls, the roof, three jumps against the page of before), `node tools/ermjump-test.mjs`, `node
+tools/toome-parity.mjs lap=erm`, `node tools/freeze-profile.cjs route=ermhall q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=ermhall
+q=city=tartu`, `node tools/phone-flight-memory.cjs`, `node tools/coplanar.mjs public/data/tartu/bake erm` (and `ermin`).
 
 ## Another city: Pärnu
 

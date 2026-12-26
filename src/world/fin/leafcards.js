@@ -4,6 +4,7 @@
 // (src/world/wind.js) moves each corner by as many metres as it says itself (`sway`), so nothing of it costs the page a frame.
 import * as THREE from 'three';
 import { WIND, WIND_GLSL } from '../wind.js';
+import { leafPicture } from '../leafpic.js';
 import { treeTone } from '../realtrees.js';
 
 // the picture's cells: column, row from the top, rows high
@@ -13,16 +14,6 @@ export const CELL = {
 };
 // (metres of a cell, as creeper.py has them)
 export const SIZE = { reeds: [1.36, 2.72], straw: [1.36, 2.72], mace: [1.1, 2.2], herb: [1.06, 1.72] };
-
-async function picture(url, from) {
-  const file = await fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${url} ${r.status}`)))), list = [];
-  for (let k = 0, y = 0; k < 7; y += 1024 >> k, k++) if (k >= from) list.push(createImageBitmap(file, 0, y, 1024 >> k, 1024 >> k, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-  const levels = await Promise.all(list), t = new THREE.Texture(levels[0]);
-  t.mipmaps = levels; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false; t.name = 'creeper and reeds';
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
-  t.userData.keepImage = true;             // (phonetex.js: its copies are its own)
-  return t;
-}
 
 function material(map) {
   const m = new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
@@ -48,7 +39,7 @@ export function leafCards(phone, send) {
   if (made) return made;
   made = { mat: null, ok: true };
   if (typeof createImageBitmap !== 'function') { made.ok = false; return made; }
-  picture(`${import.meta.env.BASE_URL}data/nature/creeper.webp`, phone ? 1 : 0).then((t) => { send?.(t); made.mat = material(t); }, (e) => { console.warn('creeper', e.message); made.ok = false; });
+  leafPicture(`${import.meta.env.BASE_URL}data/nature/creeper.webp`, 1024, 1024, phone).then((t) => { t.name = 'creeper and reeds'; send?.(t); made.mat = material(t); }, (e) => { console.warn('creeper', e.message); made.ok = false; });
   return made;
 }
 

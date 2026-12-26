@@ -20,7 +20,7 @@
 //   north     Helsinki's harbour and Hämeenlinna's square under the northern lights (src/north/): the lights in the water, the lamps' light
 //             through the trees laid on where the frame is built up (src/lamplight.js), and as a phone, which has none of the lamps'; and the
 //             ground before our car, which its own lamps light on each of them (src/cars/carlights.js)
-//   rain      Riga after rain (`&sky=after+rain`): the wet streets' mirror and the lamps' streaks (src/wetmirror.js), and as a phone
+//   rain      Riga after rain (the sky it opens with): the wet streets' mirror and the lamps' streaks (src/wetmirror.js), and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then each numbered option put on in place
@@ -68,10 +68,10 @@ const CASES = [
   ['north', 'city=helsinki&fin=1&here=515,10190,0&aatest', false, true, 0, true],
   ['northPhone', 'city=helsinki&fin=1&here=515,10190,0', true, true, 0, true],
   ['northHml', 'city=hameenlinna&fin=1&here=2560,935,0&aatest', false, true, 0, true],
-  ['riga', 'city=riga&riga=1&aatest', false, true, 0, true],
-  ['rigaPhone', 'city=riga&riga=1', true, true, 0, true],
-  ['rain', 'city=riga&riga=1&aatest&sky=after+rain', false, true, 0, true],        // (the wet streets' own mirror: src/wetmirror.js)
-  ['rainPhone', 'city=riga&riga=1&sky=after+rain', true, true, 0, true],
+  ['riga', 'city=riga&riga=1&aatest&sky=rose', false, true, 0, true],
+  ['rigaPhone', 'city=riga&riga=1&sky=rose', true, true, 0, true],
+  ['rain', 'city=riga&riga=1&aatest', false, true, 0, true],        // (the wet streets' own mirror: src/wetmirror.js)
+  ['rainPhone', 'city=riga&riga=1', true, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)

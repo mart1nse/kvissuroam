@@ -2,7 +2,7 @@
 // A `Strokes` stands in for a canvas' 2D context in the code that paints a map square's roads (roadtex.js): the same calls in the
 // same order, so the picture is the page's own whatever a city's roads need, and the code is there once. `replay(ctx, list)`
 // paints it. Only what roadtex.js uses; anything else throws there and then (light, and nothing is left out in silence).
-const [BEGIN, MOVE, LINE, QUAD, CLOSE, RECT, STROKE, FILL, FILL_EO, CLIP, CLIP_EO, SAVE, RESTORE, FILLRECT, FSTYLE, SSTYLE, WIDTH, COMP, CAP, ROAD, RING] = Array(21).keys();
+const [BEGIN, MOVE, LINE, QUAD, CLOSE, RECT, STROKE, FILL, FILL_EO, CLIP, CLIP_EO, SAVE, RESTORE, FILLRECT, FSTYLE, SSTYLE, WIDTH, COMP, CAP, ROAD, RING, GRADE] = Array(22).keys();
 
 // A road's line on a canvas, `P` its points as x, z, x, z ... from `o` on, `n` of them: the kinks of the digitised centre line are
 // rounded off, up to 6 m either side of a vertex.
@@ -52,7 +52,16 @@ export class Strokes {
     if (w > 2) { a[n++] = u; a[n++] = v; }
     this.n = n;
   }
-  word(op, s) { let k = this.at.get(s); if (k === undefined) { this.at.set(s, (k = this.words.length)); this.words.push(s); } this.put(op, 1, k, 0, 0, 0); }
+  index(s) { let k = this.at.get(s); if (k === undefined) { this.at.set(s, (k = this.words.length)); this.words.push(s); } return k; }
+  word(op, s) { this.put(op, 1, this.index(s), 0, 0, 0); }
+  // (from one colour to another, for a stroke's: its two ends and nothing between)
+  createLinearGradient(x0, y0, x1, y1) { const c = []; return { p: [x0, y0, x1, y1], c, addColorStop(at, s) { if (at !== c.length || c.length > 1) throw new Error('strokes: a gradient of two ends'); c.push(s); } }; }
+  grade({ p, c }) {
+    this.room(7);
+    const a = this.a, k = this.n;
+    a[k] = GRADE; a.set(p, k + 1); a[k + 5] = this.index(c[0]); a[k + 6] = this.index(c[1]);
+    this.n = k + 7;
+  }
   beginPath() { this.put(BEGIN, 0, 0, 0, 0, 0); }
   moveTo(x, y) { this.put(MOVE, 2, x, y, 0, 0); }
   lineTo(x, y) { this.put(LINE, 2, x, y, 0, 0); }
@@ -66,7 +75,7 @@ export class Strokes {
   restore() { this.put(RESTORE, 0, 0, 0, 0, 0); }
   fillRect(x, y, w, h) { this.put(FILLRECT, 4, x, y, w, h); }
   set fillStyle(s) { this.word(FSTYLE, s); }
-  set strokeStyle(s) { this.word(SSTYLE, s); }
+  set strokeStyle(s) { if (s.p) this.grade(s); else this.word(SSTYLE, s); }
   set lineWidth(w) { this.put(WIDTH, 1, w, 0, 0, 0); }
   set globalCompositeOperation(s) { this.word(COMP, s); }
   set lineCap(s) { this.word(CAP, s); }
@@ -94,6 +103,7 @@ export function replay(ctx, { ops: a, words }) {
       case FILLRECT: ctx.fillRect(a[i], a[i + 1], a[i + 2], a[i + 3]); i += 4; break;
       case FSTYLE: ctx.fillStyle = words[a[i++]]; break;
       case SSTYLE: ctx.strokeStyle = words[a[i++]]; break;
+      case GRADE: { const g = ctx.createLinearGradient(a[i], a[i + 1], a[i + 2], a[i + 3]); g.addColorStop(0, words[a[i + 4]]); g.addColorStop(1, words[a[i + 5]]); ctx.strokeStyle = g; i += 6; break; }
       case WIDTH: ctx.lineWidth = a[i++]; break;
       case COMP: ctx.globalCompositeOperation = words[a[i++]]; break;
       case CAP: ctx.lineCap = words[a[i++]]; break;

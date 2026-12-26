@@ -220,7 +220,7 @@ const PITCH = [
 const ROWS = [[[59, 109], [111, 189], -1], [[44, 118], [93, 193], 1], [[37.5, 124], [84, 195], -1]];
 
 // d: { world, group, P, HW, NORM, pit (the pit wall's run), posts (the marshals' places), boxes (the buildings'), phone, shadows, side (rxside.js) }
-export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone, shadows, side }) {
+export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone, shadows, side, covers }) {
   let units; askLife().then((u) => { units = u; });
   const t0 = performance.now();
   while (units === undefined && performance.now() - t0 < 120000) yield 'wait';
@@ -321,6 +321,8 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
   // ---- into the scene
   const mat = alive(new THREE.MeshLambertMaterial({ vertexColors: true }), '');
   const reach = phone ? 200 : 420;
+  // (the tyre walls under cloth, which give: each a piece of its own, softcovers.js)
+  if (covers) yield* covers.lay({ units, piece: (x, z, y) => new Piece(x, z, y, false), group, mat, shadows, reach, phone });
   for (const p of still.values()) { const m = p.mesh(mat, 'ahvenisto life'); m.castShadow = shadows; m.userData.within = reach; haze.inAside(m, false); group.add(m); yield; }
   // (the bridge over the lower road, whole and seen from as far as its deck: src/world/decks.js draws only its top)
   if (units.has('bridge')) { const [x, z, y] = BRIDGE.at, p = new Piece(x, z, y, false); p.lay(units.get('bridge'), x, y, z, 0); const m = p.mesh(mat, 'ahvenisto bridge'); m.castShadow = shadows; group.add(m); yield; }

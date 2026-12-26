@@ -32,10 +32,13 @@ export function rallycrossWorld(world) {
 }
 const gravelHere = (x, z) => always(x, z) || (F.z > -EDGE && both(x, z) && Math.sqrt((x - MOUTH[0]) ** 2 + (z - MOUTH[1]) ** 2) < F.z);
 
+// how far the things have come up that stand on the shared tarmac for a car on the rallycross alone (rxside.js): 0 none of them there, 1 up
+export const RX_THERE = { up: 0 };
 // the front a frame on: out while `on`, back in otherwise; `now`: at once (the car was put somewhere)
 export function rallycrossFront(on, dt, now = false) {
   const to = on ? WHOLE : AWAY;
   F.z = now ? to : on ? Math.min(to, F.z + SPEED * dt) : Math.max(to, F.z - SPEED * dt);
+  RX_THERE.up = now ? +on : on ? Math.min(1, RX_THERE.up + dt * 2) : Math.max(0, RX_THERE.up - dt * 2);
   if (shared) shared.visible = F.z > 40;
 }
 export const sharedPart = both;

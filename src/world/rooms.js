@@ -6,7 +6,8 @@
 //    picture it sees: a room with depth for one read. The cloth and the things on the sill are two reads more, only from near.
 //  - which windows are lit is a rule of whole numbers (the window's, the house's) and the clock, the same wherever it is asked: in the
 //    houses' own programs and for the light such a window throws on the pavement (src/world/spill.js). Each window keeps its light on or off
-//    for one to five minutes, so somewhere along a street one goes on or off every few seconds.
+//    for ten to forty minutes: along a whole house one goes on or off some four times a minute. (At one to five minutes, as first made, one went
+//    every second or two wherever one looked, and Martin saw windows that flicker: 26 Dec 2026.)
 //  - no drawing, no program and nothing a frame but the clock.
 import * as THREE from 'three';
 import { HEL, HML } from '../city.js';
@@ -53,9 +54,9 @@ export const LIT_GLSL = /* glsl */ `
     float h = float(rH(win + 3, house * 7 + 5)) / 1024.0;
     if (kind == 3) return h < 0.8 ? 1.0 : 0.12;
     float share = uRooms.x * (kind == 1 ? 0.45 : kind == 2 ? 1.3 : 0.5 + float(rH(house, 77)) / 1024.0) * 1024.0;
-    float P = 60.0 + 240.0 * h, t = uRooms.y / P + h * 37.0, e = floor(t);
+    float P = 600.0 + 1800.0 * h, t = uRooms.y / P + h * 37.0, e = floor(t);
     int n = int(e) & 255;
-    return mix(step(float(rH(win + ((n + 255) & 255) * 29, house * 5 + 1)) + 0.5, share), step(float(rH(win + n * 29, house * 5 + 1)) + 0.5, share), smoothstep(0.0, 0.3, (t - e) * P));
+    return mix(step(float(rH(win + ((n + 255) & 255) * 29, house * 5 + 1)) + 0.5, share), step(float(rH(win + n * 29, house * 5 + 1)) + 0.5, share), smoothstep(0.0, 0.9, (t - e) * P));
   }`;
 // (a mark among the houses' parts, src/world/partkit.js: no part, but a light of the house for src/world/alive.js. Its figures: place, the
 // wall's way, the window's low number, the house's, its width, its LAMP, a colour, less the wall's length in cm)
@@ -95,7 +96,7 @@ export const ROOM_GLSL = /* glsl */ `${LIT_GLSL}
       float l = log2(max(px, 1e-4) * 85.3 / s * k);
       glow = (shop ? rTap(vec2(float(n) * 512.0, 512.0), vec2(512.0, 256.0), uv, l) : rTap(vec2(float(n & 7), float(n >> 3)) * 256.0, vec2(256.0), uv, l));
       glow *= mix(vec3(1.32, 1.12, 0.92), vec3(1.4, 1.24, 1.1), tone);
-      if (n == 7 && !shop) { float e = floor(uRooms.y * 1.7 + r0 * 50.0); glow *= 0.82 + 0.36 * mix(fract(sin(e * 12.99) * 437.5), fract(sin(e * 12.99 + 12.99) * 437.5), smoothstep(0.0, 0.3, fract(uRooms.y * 1.7 + r0 * 50.0))); }      // (a television's pictures)
+      if (n == 7 && !shop) { float e = floor(uRooms.y * 0.7 + r0 * 50.0); glow *= 0.9 + 0.2 * mix(fract(sin(e * 12.99) * 437.5), fract(sin(e * 12.99 + 12.99) * 437.5), smoothstep(0.0, 1.0, fract(uRooms.y * 0.7 + r0 * 50.0))); }      // (a television's pictures)
       if (kKind == 2) glow *= 0.7;
       glow *= kLit;
     }

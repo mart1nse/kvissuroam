@@ -83,20 +83,21 @@ class Side(C.Wall):
             k.face(part, pts, dim(col, c), out)
 
     def pane(self, s0, s1, y0, y1, o, seed=0, frame=WHITE, nx=1, ny=1, fw=0.07, lo=0x9aa5b2, hi=0xd3dae4, kind='panes', cell=1.7, sill=None, glass=GLASS):
-        """What fills a window: its glass with rooms behind, the frame and its bars before it (from near only), a sheet or stone sill."""
+        """What fills a window: its glass with rooms behind, the frame and its bars before it (from near only), a sheet or stone sill. kind 'none': no
+        glass, the opening alone (whoever cuts it fills it, or the sky stands in it): two panes in one plane flicker, each with a room of its own."""
         P = self.P; r = random.Random(f'{self.mid[0]:.0f} {s0:.1f} {y0:.1f} {seed}'); N = self.N
         if kind == 'panes':                                          # (the rooms of the picture: a cell is a window with its spandrel and posts, its glass alone is taken)
             n = max(1, round((s1 - s0) / cell)); b = (s1 - s0) / n
             for i in range(n):
                 c, j = r.randrange(8), r.randrange(8); q = lambda a, v: (c + 0.07 + 0.86 * a, j + 0.17 + 0.68 * v); a, e = s0 + i * b, s0 + (i + 1) * b
                 self.k.face('panes', [P(a, o, y0), P(e, o, y0), P(e, o, y1), P(a, o, y1)], lambda u, v, y: mixed(hi, lo, min(1, max(0, (y - y0) / (y1 - y0))) * 0.85), N, lit=True, uv=[q(0, 0), q(1, 0), q(1, 1), q(0, 1)])
-        else: self.k.face('glass', [P(s0, o, y0), P(s1, o, y0), P(s1, o, y1), P(s0, o, y1)], lambda u, v, y: mixed(glass, 0x7d8b98, (y1 - y) / (y1 - y0) * 0.5), N)
+        elif kind != 'none': self.k.face('glass', [P(s0, o, y0), P(s1, o, y0), P(s1, o, y1), P(s0, o, y1)], lambda u, v, y: mixed(glass, 0x7d8b98, (y1 - y) / (y1 - y0) * 0.5), N)
         if frame is not None:
             q = o + 0.035; g = lambda a, e, c, d: self.f.face('metal', [P(a, q, c), P(e, q, c), P(e, q, d), P(a, q, d)], frame, N)
             g(s0, s1, y0, y0 + fw); g(s0, s1, y1 - fw, y1); g(s0, s0 + fw, y0, y1); g(s1 - fw, s1, y0, y1)
             for i in range(1, nx): s = s0 + (s1 - s0) * i / nx; g(s - fw * 0.45, s + fw * 0.45, y0, y1)
             for i in range(1, ny): y = y0 + (y1 - y0) * i / ny; g(s0, s1, y - fw * 0.45, y + fw * 0.45)
-        if sill is not None: self.small(lambda: self.box('metal', s0 - 0.06, s1 + 0.06, o, o + (0.26 if o < -0.05 else 0.09), y0 - 0.05, y0, sill, ''))
+        if sill is not None: self.small(lambda: self.box('metal', s0 - 0.06, s1 + 0.06, o, o + (0.26 if o < -0.05 else 0.09), y0 - 0.05, y0 + 0.015, sill, ''))      # (over the reveal's own foot, not in its plane)
 
     def small(self, fn):
         """What fn draws goes to the kit drawn from near only."""

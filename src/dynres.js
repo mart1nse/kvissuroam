@@ -20,7 +20,8 @@
 //    to do, and a step back up never seemed to fit: once given up in one heavy street the sharpness stayed at 70 % for the
 //    visit. After a quarter of a minute without late frames a step is tried now whatever the timer says;
 //  - where the card is not timed, two late frames a second go on being two pictures shown twice, and count in time.
-// (Not on a phone, which goes to a steady 40 or 30 at its full sharpness instead: he, 19 Dec 2026, "40-50 is something that is
+// (An iPhone and an iPad have the computer's rules too since 26 Dec 2026: between 60 and 30 their screen has nothing, see src/pace.js.
+// Not on an Android phone, which goes to a steady 40 or 30 at its full sharpness instead: he, 19 Dec 2026, "40-50 is something that is
 // already fairly fine ... make the high graphics a bit more prio".)
 // Nothing here draws or measures: frame() is told each frame and answers with the sharpness to draw at, or null.
 const WINDOW = 60;              // frames judged together

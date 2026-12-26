@@ -109,8 +109,9 @@ const MAPS = {
   wgt: [(k) => /^(Windows|macOS|Linux|ChromeOS|other)\|f(1|0\.6|0\.35)\|[a-z]{2,10}\|(on|off|n)$/.test(k), 200],
   // the computers by the kind of graphics chip in them (src/stats.js chip(), src/chips.js; from 24 Dec 2026): "<kind>|n" visits, "|plain" those with
   // the lighter page, "|<frame rate>" and "|l<level>" seconds driven, "|h" short hitches, "|z" freezes of 1 s and more, "|w" and "|wn" the start weighed on the
-  // card (the sum of its ms a megapixel, and how many), "|sv" visits whose browser holds the pictures back to save the battery
-  chip: [(k) => /^(old|office|newer|other|software)\|(n|plain|h|z|w|wn|sv|<20|20-30|30-45|45-60|60\+|l(1[0-5]|\d))$/.test(k), SEC],
+  // card (the sum of its ms a megapixel, and how many), "|sv" visits whose browser holds the pictures back to save the battery; phones since 26 Dec 2026 (iPhones up
+  // to the 14, newer ones, iPads, the rest), "|uv" seconds of an uneven frame rate, "|held" at AUTO's slower steady one, "|h:<why>" the hitches by their cause
+  chip: [(k) => /^(old|office|newer|other|software|iph|iphn|ipad|andr)\|(n|plain|h|h:(buil|draw|onli|game|card|page)|uv|held|z|w|wn|sv|<20|20-30|30-45|45-60|60\+|l(1[0-5]|\d))$/.test(k), SEC],
 };
 const TIMES = { menu: SEC, drive: SEC, km: KM };
 const ADS = ['wb', 'an', 'tp', 'da', 'aa'];

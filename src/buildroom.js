@@ -11,7 +11,10 @@
 // And it takes what is left of the frame, not a fixed third of it (`room`): a page whose own work fills the frame builds in small bites, so the frame
 // after it is not late, and the bites grow with the time the oldest work has waited, so that a street is there when the car comes.
 //
-// Pure logic but for the message: tools/buildroom-test.mjs holds it. `?buildlast=0` the building before the drawing, as it was (and as phones have it).
+// Phones too since 26 Dec 2026 (an iPhone 13's player: "a bit of stutteriness"). In Safari's engine, on 600 m of the Toomemägi lap, a picture
+// was handed over more than 12 ms into its refresh 2.4 times a second with the building before the drawing, 0.1 times with it after.
+//
+// Pure logic but for the message: tools/buildroom-test.mjs holds it. `?buildlast=0` the building before the drawing, as it was.
 
 // `run` is called once after each ask(), when the browser is through with the frame that asked
 export function createAfter(run) {

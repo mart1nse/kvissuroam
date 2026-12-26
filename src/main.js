@@ -262,6 +262,9 @@ const $ = (s) => document.querySelector(s);
 const isTouch = TOUCH;
 // (a computer, a tablet with Windows too: isTouch is a phone's setup, not a phone)
 const COMPUTER = !IOS && !/Android|Mobi/i.test(navigator.userAgent);
+// (where 60 pictures a second come before the frame's sharpness: a computer since 24 Dec 2026, an iPhone and an iPad since 26 Dec, whose screen
+// has nothing between 60 and 30; an Android phone keeps its detail instead, Martin 19 Dec 2026: src/pace.js, src/dynres.js)
+const SIXTY = COMPUTER || IOS;
 // iPhones and iPads, and phones that say they have under 6 GB: every browser on an iPhone reloads the page when it holds
 // too much, at a limit nobody is told (what is done for them: the lap hold further down, tightRest, and the lines below)
 const tightPhone = isTouch && (/iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
@@ -1822,7 +1825,7 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // phone and a computer whose card cannot be timed too, 5 % of the width at a time down to 70 %, judged by what each
 // step bought, given back when the card has room. The governor climbs no rung while it holds the frame less sharp.
 const DYNRES = !!look && params.get('dynres') !== '0' && !(+params.get('sharp') > 0.5 && +params.get('sharp') < 1);
-const dynres = DYNRES ? createDynres({ computer: COMPUTER }) : null;
+const dynres = DYNRES ? createDynres({ computer: SIXTY }) : null;
 // (and what a place makes late is drawn less sharp from just before it the next time round, src/spotsharp.js; `?spotsharp=0`)
 const spotSharp = DYNRES && params.get('spotsharp') !== '0' ? createSpotSharp() : null;
 function dynresFrame(ms, js, card, budget, judge, lateAt) {
@@ -6400,13 +6403,13 @@ let highWas = false;
 // FRAME RATE in the options: FULL, a steady 40 or 30, or AUTO, which holds the frames to a steady rate once they keep
 // missing the screen's (src/pace.js; Martin, 15 Dec 2026)
 // (automated test runs, as for the detail: AUTO never steadies their frames, ?gfx=auto lets it)
-// (a computer has rules of its own there)
-const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto'), computer: COMPUTER, easier: () => !!dynres?.helps });
+// (a computer, an iPhone and an iPad have rules of their own there)
+const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto'), computer: SIXTY, easier: () => !!dynres?.helps });
 // (AUTO's frame rate has changed, or another was picked: a computer's sharpness goes with it, see `paced` in src/dynres.js)
 function paceStepped() {
   paceWas = steadyPace.extra;
   console.info(`frame rate: ${steadyPace.line(paceBase) || 'full'} (${steadyPace.why || 'picked'})`);
-  if (COMPUTER) dynresPut(dynres?.paced(steadyPace.why, paceWas > 0));
+  if (SIXTY) dynresPut(dynres?.paced(steadyPace.why, paceWas > 0));
 }
 // The frame just drawn, told to all that goes by the frames' times: whether the card's timer can be believed, AUTO's steady
 // rate, the sharpness steps, a tired phone. ms: its length; js: the game's own code in it; every, capMs: how long it was to
@@ -6419,7 +6422,7 @@ function ratesFrame(ms, js, every, capMs, driving, moved) {
   const longest = capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every, budget = Math.max(per * every, capMs);
   // (late is half a refresh past that, and on a phone half the frame's time as it has been, which a picture a refresh late at
   // a steady 30 is not: its steady rate comes before its sharpness, src/dynres.js)
-  dynresFrame(ms, js, card, budget, judged, longest + (COMPUTER ? per : budget) / 2);
+  dynresFrame(ms, js, card, budget, judged, longest + (SIXTY ? per : budget) / 2);
   if (cool) coolFrame(ms, longest, judged, moved);
   if (steadyPace.extra !== paceWas) paceStepped();
 }
@@ -6673,9 +6676,10 @@ function loadAhead() {
   return AHEAD;
 }
 
-// A frame's building. On a computer it comes after the picture (Martin, 24 Dec 2026, of office laptops: "smooth playin gis nr 1 priority"; how
-// and why in src/buildroom.js; `?buildlast=0` before it, as it was): a picture is never held back by it, and it takes what the frame has left.
-const BUILD_LAST = !isTouch && params.get('buildlast') !== '0';
+// A frame's building. It comes after the picture (Martin, 24 Dec 2026, of office laptops: "smooth playin gis nr 1 priority"; phones since 26 Dec,
+// an iPhone 13 reported choppy; how and why in src/buildroom.js; `?buildlast=0` before it, as it was): a picture is never held back by it, and
+// it takes what the frame has left.
+const BUILD_LAST = params.get('buildlast') !== '0';
 // (builtMs: what the building after the last picture took; owed: the part of it that ran past the next refresh, told with the frame after: createOwed)
 let built = true, buildHere = false, frameFrom = 0, frameJs = 0, builtMs = 0;
 const owed = createOwed();
@@ -6769,7 +6773,7 @@ function frame(ts) {
   const steadyNow = mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000;
   // (a computer goes by the screen's own refresh, not the calls' mean: a card that cannot keep up misses calls, the mean
   // grew and a 120 Hz screen passed for one of 60, whose pictures of 17 and 25 ms in turn nothing took for uneven, 24 Dec 2026)
-  const perCall = COMPUTER && steadyPace.known ? steadyPace.refresh : rafMs;
+  const perCall = SIXTY && steadyPace.known ? steadyPace.refresh : rafMs;
   const baseEvery = gfx.mode === 'high' ? highPace.feed(gap, ts, steadyNow, gfx.meter.js)
     : Math.max(1, Math.ceil((1000 / perCall - 5) / 90));
   // (a steady rate, src/pace.js: the refreshes each picture stays, counted from the screen's own refresh, not from the
@@ -7063,7 +7067,7 @@ function frame(ts) {
   if (dragRpKey) dragReplaySend();
   dragHist?.update(mode === 'drive' && atDrag() && !watch?.active && (drag.phase === 'off' || drag.phase === 'done') && !board?.open && !document.body.classList.contains('racelist'));
   stats.frame({ mode, dt, raw: rawDt, felt, car: carId, x: car.x, z: car.z, kmh: Math.abs(speedKmh(car)), inp: inpNow(), view: camView, gfx: gfx.level, others: mp.count, lapCp: race?.passed ?? -1,
-    from: gapFrom, fz: lastFrame, uneven: hitches.uneven, doing: raceMode?.ghost ? 'race' : stage?.running || stage?.phase === 'count' ? 'stage' : race?.running ? 'hotlap' : 'free',
+    from: gapFrom, fz: lastFrame, uneven: hitches.uneven, held: steadyPace.extra > 0, doing: raceMode?.ghost ? 'race' : stage?.running || stage?.phase === 'count' ? 'stage' : race?.running ? 'hotlap' : 'free',
     // (on the clock: a Majoraadi run from green, a Toomemägi lap, the same in an online race, the TV tower's terrace lap
     // from 10 Dec 2026; time and km on /stats)
     run: stage?.running ? 'stage' : velo?.running ? 'velo' : rx?.running ? 'rx' : race?.running ? (raceMode?.ghost ? 'race' : 'lap') : teletorn?.lift?.lapOn() ? 'tower' : '' });

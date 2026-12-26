@@ -69,7 +69,7 @@ for t, i, sg in ((0.0, 0, -1), (1.0, N, 1)):                                    
     y = lambda u, w: P(i, u, w); o = (0, -1, 0) if sg < 0 else (0.38, 0.92, 0); us = [low_u(t) + (E(st(i, 22)) - low_u(t)) * q / 8 for q in range(9)]
     for q in range(8):
         a, b = us[q], us[q + 1]; T.face('glass', [y(a, deck(t) + 0.4), y(b, deck(t) + 0.4), y(b, roof(t) - 0.9), y(a, roof(t) - 0.9)], dim(GLASS, 0.97 + 0.03 * (q % 2)), o)
-        T.face('paint', [y(a, roof(t) - 1.1), y(b, roof(t) - 1.1), y(b, roof(t) + 0.1), y(a, roof(t) + 0.1)], WHITE, o); T.bar('paint', y(a, deck(t) + 0.4), y(a, roof(t) - 0.9), 0.1, 0.1, WHITE, 'az')
+        T.face('paint', [y(a, roof(t) - 0.9), y(b, roof(t) - 0.9), y(b, roof(t) + 0.1), y(a, roof(t) + 0.1)], WHITE, o); T.bar('paint', y(a, deck(t) + 0.4), y(a, roof(t) - 0.9), 0.1, 0.1, WHITE, 'az')
         if sg < 0: T.face('plaster', [y(a, 8.9), y(b, 8.9), y(b, deck(t) + 0.4), y(a, deck(t) + 0.4)], DARK, o); T.face('glass', [y(a, 2.6), y(b, 2.6), y(b, 8.0), y(a, 8.0)], 0x4a5a62, o); T.face('paint', [y(a, 8.0), y(b, 8.0), y(b, 8.9), y(a, 8.9)], 0xb9b6ae, o)
         else:
             lo = lambda u: 5.2 + (8.4 - 5.2) * (u - us[0]) / (us[8] - us[0]); T.face('wood', [y(a, lo(a)), y(b, lo(b)), y(b, deck(t) + 0.4), y(a, deck(t) + 0.4)], dim(OAK, 0.97 + 0.03 * (q % 2)), o)

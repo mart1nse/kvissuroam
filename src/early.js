@@ -14,6 +14,7 @@
 // Once a page has been driven for `need` minutes the next one starts a step higher again; when that turns out too early the wait doubles.
 // Any other phone the same way since 25 Dec 2026, by its lost graphics alone (Martin's Android phone, Riga: "The browser has turned 3D graphics off
 // for this page"): its browser says when it takes them away, and a page that is gone without a word is as a rule one the player closed.
+// Where that is not enough either, src/lighter.js takes parts of the look off the page, the third time in a day.
 // ?early=0, 1 or 2 sets the step of this page alone. `node tools/early-test.mjs` holds the rules.
 import { IOS, NEW_IPHONE } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';

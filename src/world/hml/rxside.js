@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import COURSE from '../../race/ahvrx.json';
 import AHVENISTO from '../../race/ahvenisto.json';
 import DRIFT from './ahvenisto-drift.json';
-import { addTyreWall, mendTyreWalls, tickTyreWalls } from '../../cars/tyrewall.js';
+import { addTyreWall, mendTyreWalls } from '../../cars/tyrewall.js';
 import { haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { PIECE_FX } from '../rpl/grassfx.js';
@@ -172,7 +172,7 @@ export function rallycrossSide(world) {
     for (const R of runs) if (R.row && R.im) { R.W.off = !up; R.down = 1.5 * (1 - up) ** 2; R.W.dirty.fill(1); R.im.count = up ? R.all : 0; moved(R); }
     if (ropes) { hang(); ropes.geometry.setDrawRange(0, up ? Infinity : 0); }
   }
-  let sway = false, clock = 0, thump = -1, bounce = -1, lx = 1e9, lz = 1e9;
+  let sway = false, lx = 1e9, lz = 1e9;
   return {
     runs, tyres, posts, stand,
     * lay({ units, put, tip, solid, group, shadows, phone }) {
@@ -221,13 +221,10 @@ export function rallycrossSide(world) {
       for (const [m, side, off] of BOARDS) { const [x, z, , , tx, tz] = at(m, side, off); if (clear(x, z, 0.9)) { const yaw = face(-tx, -tz); put('wayboard', x, z, yaw); solid.push({ x, z, yaw, hx: 1.05, hz: 0.06 }); } }
       yield;
     },
-    // car: the one that is met; own: the player's (tyrewall.js notes its hits there); sound: src/audio.js
-    tick(car, dt, sound, own) {
+    // (after tickTyreWalls: ahvenisto.js)
+    tick(car) {
       if (ropes && RX_THERE.up !== there) rise(RX_THERE.up);
       if (car.x < -160 || car.x > 260 || car.z < -60 || car.z > 330) return;
-      clock += dt;
-      const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
-      own.tyreWallHit = 0;
       const dx = car.x - lx, dz = car.z - lz, look = dx * dx + dz * dz > 16;
       if (look) { lx = car.x; lz = car.z; }
       for (let k = 0; k < runs.length; k++) {
@@ -245,11 +242,9 @@ export function rallycrossSide(world) {
         if (sway) hang();
       }
       sway = false;
-      if (!sound?.rubber) return;
-      if (hit > 1.2 && clock - thump > 0.15) { thump = clock; sound.rubber('thump', Math.min(1.3, 0.2 + hit / 9)); }
-      if (r.kicked && clock - bounce > 0.1) { bounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
-    mend() { mendTyreWalls(world); for (const s of spans) s.cut = false; sway = true; },
+    // (the garage, after mendTyreWalls: the tapes whole again)
+    mend() { for (const s of spans) s.cut = false; sway = true; },
     info: () => ({ tyres: tyres.length, posts: posts.length, drawn: runs.map((R) => R.im?.count || 0), moved: runs.reduce((s, R) => s + R.of.filter((_, k) => R.W.dx[k] || R.W.dz[k]).length, 0) }),
   };
 }

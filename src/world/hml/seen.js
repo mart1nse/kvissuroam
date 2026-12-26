@@ -64,7 +64,9 @@ const POLES = [[772, 962, 1, 6.6, 36], [1018, 1082, -1, 6.2, 32], [1296, 1500, 1
 // tyre walls under tarpaulin, sheets of some 4 m of real folds (`tarpa` to `tarpd`): { line, parts: [metres, colour, sheets] from the line's
 // start (or two colours in turn, a sheet each), high: of 1.05 m, rail: the rail behind shows over them }
 const TARP = 0x6cb8f0, CHARCOAL = 0x9a9da4, SHEET = 0xffffff;
-const COVERS = [
+// (hit, they give and keep the dent: softcovers.js; `?softcovers=0` as hard as they were)
+export const SOFT = typeof location === 'undefined' || !/[?&]softcovers=0/.test(location.search);
+export const COVERS = [
   { line: [[148.5, 139.5], [148.7, 146], [149.5, 153], [151.3, 161], [153.4, 168.6], [155.2, 174.2]], turn: [SHEET, TARP] },
   { line: run(704, 744, 1, [3.1, 3.1]), turn: [TARP, SHEET] },
   { line: run(940, 1012, -1, [4.6, 4.3, 3.9, 3.1]), turn: [SHEET, TARP] },
@@ -77,7 +79,7 @@ const COVERS = [
     parts: [[3.3, SHEET, 1], [3.6, TARP, 1], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1]], high: 0.8 },
 ];
 // their sheets, each [from, to, colour, its number, the first's start or the last's end]: the parts drawn to the line's own length
-const sheets = COVERS.map(({ line, parts, turn }) => {
+export const sheets = COVERS.map(({ line, parts, turn }) => {
   if (turn) return bays(line, 4).map(([a, b, i]) => [a, b, turn[i % 2]]);
   const S = [0]; for (let k = 1; k < line.length; k++) S.push(S[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
   const total = S[S.length - 1], all = parts.reduce((q, p) => q + p[0], 0), out = [];
@@ -142,14 +144,14 @@ export function seenWorld(world) {
   world.addClearing({ x0: -480, z0: -80, x1: 200, z1: 420, test: (x, z) => x > -480 && x < 200 && z > -80 && z < 420 && (inside(x, z) || boxes.some((b) => { const dx = x - b.x, dz = z - b.z; return Math.abs(dx * b.c - dz * b.s) < b.hx + 0.9 && Math.abs(dx * b.s + dz * b.c) < b.hz + 0.9; })) });
 }
 
-// ---- what a car meets of it (world.addSolids): boxes, hx along, hz across
+// ---- what a car meets of it (world.addSolids): boxes, hx along, hz across (`cover`: a covered wall's, which gives: softcovers.js)
 let solidList = null;
 export function seenSolids() {
   if (solidList) return solidList;
   const out = [], along = (a, b, hz) => out.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.03, hz });
   for (const [i, list] of sheets.entries()) {
-    for (const [a, b] of list) along(a, b, 0.42);
-    if (COVERS[i].tyres) { const [a, b] = list[list.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; out.push({ x: b[0] + ux * 0.35 + uz * 0.44, z: b[1] + uz * 0.35 - ux * 0.44, yaw: Math.atan2(-uz, ux), hx: 0.33, hz: 0.95 }); }
+    for (const [a, b] of list) { along(a, b, 0.42); out[out.length - 1].cover = true; }
+    if (COVERS[i].tyres) { const [a, b] = list[list.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; out.push({ x: b[0] + ux * 0.35 + uz * 0.44, z: b[1] + uz * 0.35 - ux * 0.44, yaw: Math.atan2(-uz, ux), hx: 0.33, hz: 0.95, cover: true }); }
   }
   for (const [a, b] of bays(BOARDS, 4)) along(a, b, 0.12);
   for (const [, x, z, [fx, fz], , hx, hz] of SINGLE) out.push({ x, z, yaw: Math.atan2(fx, fz), hx, hz });
@@ -196,6 +198,22 @@ export function seenFaces(world, face) {
   face(x + fx / l * 0.012, world.heightAt(x, z) + 1.0, z + fz / l * 0.012, fx / l, fz / l, 4.4, 5.36, 'banner', 0);
 }
 
+// covered wall n's units: [name, x, z, yaw, colour, second, y, how it is drawn out, its sheet (-1 the first's end, or past the last)].
+// No two sheets folded alike beside each other, an end taken round the last stack; the rail behind in pieces of half a metre, so it can bow
+export function coverUnits(world, n) {
+  const H = (x, z) => world.heightAt(x, z), out = [], list = sheets[n], { high = 1, rail, tyres } = COVERS[n], last = list.length - 1, a = list[0], b = list[last];
+  const turn = ([p, q]) => Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+  for (const [i, [p, q, colour]] of list.entries()) {
+    const dx = q[0] - p[0], dz = q[1] - p[1], y0 = H(...p), y1 = H(...q), g = (y1 - y0) / (dx * dx + dz * dz), tip = [g * dx, g * dz], long = (Math.hypot(dx, dz) + 0.04) / 4;
+    out.push([['tarpa', 'tarpc', 'tarpb', 'tarpd'][(i + n) % 4], p[0], p[1], turn(list[i]), colour, 0, y0, { tip, long, high }, i]);
+    if (rail) for (let k = 0; k < 8; k++) out.push(['tarprail', p[0] + dx * k / 8, p[1] + dz * k / 8, turn(list[i]), WHITE, 0, y0 + (y1 - y0) * k / 8, { tip, long: long / 8, high }, i]);
+  }
+  if (!rail) out.push(['tarpend', a[0][0], a[0][1], turn(a), a[2], 0, H(...a[0]), { high }, -1]);
+  if (!tyres) out.push(['tarpend', b[1][0], b[1][1], turn(b) + Math.PI, b[2], 0, H(...b[1]), { high }, last + 1]);
+  else out.push(['bluetyres', b[1][0], b[1][1], turn(b), 0xffffff, 0, H(...b[1]), {}, last + 1]);
+  return out;
+}
+
 // ---- the things themselves: put(unit, x, z, yaw, first colour, second, y, { s, tip }) of life.js
 export function* laySeen({ world, put, posts, phone, late }) {
   const H = (x, z) => world.heightAt(x, z), K = phone ? 0.5 : 1;
@@ -210,20 +228,7 @@ export function* laySeen({ world, put, posts, phone, late }) {
   }
   for (const [x, z, yaw] of poles(world)) put('tpole', x, z, yaw, 0xffffff, 0, H(x, z), { tip: [0.02 * (hash(x, z) - 0.5), 0.02 * (hash(z, x) - 0.5)] });
   yield;
-  // (the covered tyre walls: no two sheets folded alike beside each other, an end taken round the last stack)
-  for (const [n, list] of sheets.entries()) {
-    const { high = 1, rail, tyres } = COVERS[n], turnOf = ([a, b]) => Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
-    for (const [i, [a, b, colour]] of list.entries()) {
-      const long = (Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.04) / 4;
-      bay(['tarpa', 'tarpc', 'tarpb', 'tarpd'][(i + n) % 4], a, b, colour, 0, undefined, undefined, { long, high });
-      if (rail) bay('tarprail', a, b, WHITE, 0, undefined, undefined, { long, high });
-      if (late()) yield;
-    }
-    const a = list[0], b = list[list.length - 1];
-    if (!rail) put('tarpend', a[0][0], a[0][1], turnOf(a), a[2], 0, H(...a[0]), { high });
-    if (!tyres) put('tarpend', b[1][0], b[1][1], turnOf(b) + Math.PI, b[2], 0, H(...b[1]), { high });
-    else put('bluetyres', b[1][0], b[1][1], turnOf(b), 0xffffff, 0, H(...b[1]));
-  }
+  if (!SOFT) for (let n = 0; n < COVERS.length; n++) { for (const [name, x, z, yaw, c1, c2, y, more] of coverUnits(world, n)) put(name, x, z, yaw, c1, c2, y, more); if (late()) yield; }
   for (const [m, side, d] of LOOSE) { const [x, z] = at(m, side, d); if (clear(x, z, m)) put('tyresloose', x, z, m, 0xffffff, 0, H(x, z), { tip: tip(x, z) }); }
   for (const [m, side] of FLARES) {
     const r = RAILS.runs.filter((q) => q.side === side && q.kind === 'rail').map((q) => (side > 0 ? q.pts[0] : q.pts[q.pts.length - 1])), c = at(m, side, 3);

@@ -19,7 +19,7 @@ const arg = (k, d = '') => (process.argv.find((a) => a.startsWith(`${k}=`)) || `
 const city = arg('city', 'helsinki'), folder = { helsinki: 'hel', riga: 'riga', hameenlinna: 'hml', parnu: 'prn', rapla: 'rpl', tallinn: 'tln', tartu: '' }[city], root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = process.env.OT_DATA || join(root, 'public/data', folder);          // (OT_DATA: another copy of the city's folder)
 const HUMP = 0.08, STEP = 0.06, KINK = 12, D = 0.25, PARTS = 4;
-const LEFT = { helsinki: 720 };                            // (what no tool can lay even: walls beside a street drawn too wide, two streets on two levels, ground by a bridge's side)
+const LEFT = { helsinki: 720, riga: 270, hameenlinna: 15 };                            // (what no tool can lay even: walls beside a street drawn too wide, two streets on two levels, ground by a bridge's side)
 
 if (!arg('part') && !arg('at')) {
   const found = [];
@@ -64,10 +64,13 @@ async function walk() {
   const world = await (await vite.ssrLoadModule('/src/world/data.js')).loadWorldData();
   if (['hel', 'riga'].includes(folder)) (await vite.ssrLoadModule('/src/world/hel/quays.js')).quaysWorld(world);
 
-  const sv = join(DATA, 'sv');
+  const sv = join(DATA, 'sv'), once = new Set();
   const roads = world.vectors.roads.concat(existsSync(sv) ? readdirSync(sv).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(join(sv, f), 'utf8')).roads || []) : [])
-    .filter((r) => r.pts.length > 1 && r.w >= 3 && !(r.e < 0) && !['Rada', 'Kergliiklustee', 'Raudtee'].includes(r.type));
-  const known = new Map(), onMap = (x, z) => { const k = `${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`; if (!known.has(k)) known.set(k, existsSync(join(DATA, `sec/${k}.kvs`))); return known.get(k); };
+    .filter((r) => r.pts.length > 1 && r.w >= 3 && !(r.e < 0) && !['Rada', 'Kergliiklustee', 'Raudtee'].includes(r.type))
+    .filter((r) => { const k = [r.w, ...r.pts[0], ...r.pts.at(-1)].join(); return !once.has(k) && once.add(k); });              // (a street of two squares stands in both their lists)
+  const known = new Map(), square = (x, z) => { const k = `${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`; if (!known.has(k)) known.set(k, existsSync(join(DATA, `sec/${k}.kvs`))); return known.get(k); };
+  // (the map's last two metres have nothing to go on to: no square there, or an empty one, its heights all nought)
+  const corners = [[-2, -2], [2, -2], [-2, 2], [2, 2]], onMap = (x, z) => corners.every(([a, b]) => square(x + a, z + b)), empty = (x, z) => corners.some(([a, b]) => world.rawAt(x + a, z + b) === 0);
   // each part its own columns of squares, or the streets by one spot
   const [ax, az, ar = 12] = arg('at').split(',').map(Number), part = Number(arg('part')) - 1, column = (r) => Math.floor((r.pts[r.pts.length >> 1][0] + 800) / 640) + 400;
   const by = (r) => r.pts.some((p, k) => { const q = r.pts[k + 1] || p, x = q[0] - p[0], z = q[1] - p[1], t = Math.max(0, Math.min(1, ((ax - p[0]) * x + (az - p[1]) * z) / (x * x + z * z || 1))); return Math.hypot(p[0] + x * t - ax, p[1] + z * t - az) < ar; });
@@ -76,7 +79,7 @@ async function walk() {
   const found = [];
   let km = 0;
   for (const r of mine) {
-    const P = points(r.pts), n = P.length, mid = n >> 1, m = r.w >= 11 ? [-r.w / 2 + 2, -r.w / 6, r.w / 6, r.w / 2 - 2] : r.w >= 5.5 ? [-r.w / 4, r.w / 4] : [0];
+    const P = points(r.pts), n = P.length, mid = n >> 1, m = r.w > 50 ? [0] : r.w >= 11 ? [-r.w / 2 + 2, -r.w / 6, r.w / 6, r.w / 2 - 2] : r.w >= 5.5 ? [-r.w / 4, r.w / 4] : [0];
     if (n < 20) continue;
     for (let k = 0; k < n; k += 200) await world.loadAround(P[k][0], P[k][1], 60);
     await world.loadAround(P[n - 1][0], P[n - 1][1], 60);
@@ -86,7 +89,7 @@ async function walk() {
       const at = (k) => [P[k][0] - P[k][3] * o, P[k][1] + P[k][2] * o], h = new Float64Array(n).fill(NaN);
       for (const way of [1, -1]) for (let k = mid, y = world.topAt(...at(mid), r.e || 0); k >= 0 && k < n; k += way) {
         const [x, z] = at(k);
-        if (!onMap(x, z) || !world.ready(x, z)) break;
+        if (!onMap(x, z) || !world.ready(x, z) || empty(x, z)) break;
         const v = world.groundAt(x, z, y + 0.4);
         if (v === v) h[k] = y = v;
       }

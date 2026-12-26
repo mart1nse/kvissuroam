@@ -5,6 +5,7 @@
 // 2026), ends sooner when the car stands still or is put elsewhere, and passes the rules; its packed size is shown.
 // A bounce off the ground and a skim over a lip carry the jump on (10 and 12 Dec); the landing is where it stays down.
 // A Rocket thrown up by a skylight is taken without a bounce in the roof's last 75 m, refused before them (15 Dec).
+// And a jump is handed over to be kept as its metres are said, 0.3 s after the touch, in case the page goes before it is sent (26 Dec).
 //   node tools/ermjump-test.mjs
 import { jumpRefused, ermAt, ermSv, ROOF, S0, G, JUMP_SAMPLES, RISE_BOUNCE } from '../src/world/ermroof.js';
 import { createErmJump } from '../src/world/ermjump.js';
@@ -132,11 +133,12 @@ check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
 // halfway), a stop, or R; frames of 1/60 s
 const roofAt = (x, z) => { const [s, v] = ermSv(x, z); return s >= S0 && s <= 170 && Math.abs(v) < 38 ? ROOF(s) : -Infinity; };
 // (skim: { drop }: the touch is on a lip, the ground behind it that much lower; bounce.after: down on the ground for that
-// long first, the floor of a pit, before the bank throws it up. sent.said: the messages shown)
+// long first, the floor of a pit, before the bank throws it up. sent.said: the messages shown; sent.kept: what was handed over to be kept)
 async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0, kmh = 100, drop = 16, g = G, top = 210, bounce = null, skim = null, toss = null } = {}) {
   const sent = [];
   sent.said = [];
-  const ej = createErmJump({ roofAt, show: (j) => sent.said.push(j), groundAt: () => ground, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec) => sent.push({ j, tr, spec: spec || car.spec }) });
+  sent.kept = [];
+  const ej = createErmJump({ roofAt, keep: (j, tr, spec, at) => sent.kept.push({ j, tr, spec, at, sent: sent.length }), show: (j) => sent.said.push(j), groundAt: () => ground, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec, at) => sent.push({ j, tr, spec: spec || car.spec, at }) });
   const v = kmh / 3.6, ux = ermAt(-1, 0)[0] - ermAt(0, 0)[0], uz = ermAt(-1, 0)[1] - ermAt(0, 0)[1];
   const car = { x: 0, z: 0, y: 0, vx: 0, vy: 0, vz: 0, airborne: false, spec: { id: 'test', ref: { top } } };
   let s = toss ? toss.s + v * 2 : S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - drop, gx = 0, gz = 0, hop = 0, bounced = false, skimmed = false, roll = 0, tossed = 0;
@@ -255,6 +257,19 @@ for (const [what, opt, lo, hi] of [
   // (put elsewhere half a second after the touch, before it is known to have stayed: it had not flown on, the jump is that)
   const r = await drive({ after: 5, rAt: 0.5 });
   check(r.length === 1 && Math.abs(r[0].j.m - a[0].j.m) < 0.5 && !r[0].j.bn && !rule(r[0]), `R half a second after the landing: the jump is kept, ${r[0]?.j.m.toFixed(1)} m`, rule(r[0]));
+}
+{
+  // a landed jump is handed over to be kept as its metres are said and once it has stayed down (Martin 26 Dec 2026, an iPhone 13: "landing on the erm jump made a refresh
+  // unfortunately. user said the jump was with boing to around 1100m"): what is kept 0.3 s after the touch passes the server's rules as it is, and is the jump sent later
+  const rule = (k, thr) => { const [X, Z, Y] = xs(k.tr); return jumpRefused({ ...k.j, top: k.spec.ref.top }, X, Z, Y, thr); };
+  const a = await drive({ after: 5 }), [k1, k2] = a.kept;
+  check(a.kept.length === 2 && k1.sent === 0 && (k1.tr.n - 1 - k1.j.i1) * 0.1 < 0.6 && !rule(k1) && !rule(k2), `a landing is kept twice before it is sent, the first with ${((k1.tr.n - 1 - k1.j.i1) * 0.1).toFixed(1)} s after the touch in its replay`, rule(k1) || rule(k2));
+  check(a.kept.every((k) => k.at === a[0].at && k.at > 0 && k.j.m === a[0].j.m && k.j.lx === a[0].j.lx), `both are the jump sent later: ${a.kept.map((k) => k.j.m).join(', ')} and ${a[0].j.m} m`, '');
+  const b = await drive({ after: 5, kmh: 300, top: 405, bounce: { v: 25, seen: true, after: 0.6 } });
+  check(b.kept.length === 3 && b.kept[0].j.m < b.kept[1].j.m - 200 && b.kept[1].j.bn === 1 && b.kept.every((k) => k.at === b[0].at && !rule(k, true)) && b.kept[2].j.m === b[0].j.m,
+    `down in a pit, then thrown on: kept with ${b.kept.map((k) => `${k.j.m.toFixed(1)} m`).join(', ')}, one flight`, b.kept.map((k) => rule(k, true)).join(''));
+  const c = await drive({ after: 3, kmh: 370, drop: 22, top: 405, toss: { s: 76, v: 36 } });
+  check(c.kept.length === 0, 'a jump that does not count is not kept', '');
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -61,7 +61,7 @@ function material(tex, phone, pale) {
     s.vertexShader = 'attribute vec4 aLit;\nattribute vec4 aLit2;\nvarying vec4 vLit;\nvarying vec2 vLit2;\nvarying vec3 vLitP;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   vLit = aLit; vLit2 = aLit2.xy; vLitP = vec3(position.xz, length(mvPosition.xyz));
   { ${slopeLift(0.05)}  gl_Position = projectionMatrix * mvPosition; }`);
-    const lay = (k, w) => `  if (${w} > 0.004) litOver(texture(uLitPics, vec3(uv, ${k.toFixed(1)})) * vec4(vec3(${GAIN[k].toFixed(2)}${k ? '' : ' * grey'}), 1.0), ${w} * drift, ${COVER[k].toFixed(3)}, ${f3(MEAN[k])}${k ? '' : ' * greys'}, tiny);\n`;
+    const lay = (k, w) => `  if (${w} > 0.004) litOver(litAt(vec3(uv, ${k.toFixed(1)}), lod, tiny) * vec4(vec3(${GAIN[k].toFixed(2)}${k ? '' : ' * grey'}), 1.0), ${w} * drift, ${COVER[k].toFixed(3)}, ${f3(MEAN[k])}${k ? '' : ' * greys'}, tiny);\n`;
     s.fragmentShader = `uniform highp sampler2DArray uLitPics;
 uniform float uLitReach;
 varying vec4 vLit;
@@ -70,6 +70,9 @@ varying vec3 vLitP;
 vec4 litSum;
 float lith(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float litn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lith(i), lith(i + vec2(1.0, 0.0)), f.x), mix(lith(i + vec2(0.0, 1.0)), lith(i + 1.0), f.x), f.y); }
+// (a picture at a size worked out once for all of them, the mean of the two ways a pixel lies: read plainly each took up to 8 along the slant, and Windows' compiler
+// takes a plain read out of its branch; and none where a bit is under a pixel, as their mean stands there)
+vec4 litAt(vec3 at, float lod, float tiny) { return tiny < 1.0 ? textureLod(uLitPics, at, max(0.0, lod - 0.4)) : vec4(0.0); }
 // (t: a bit's colour and rank; w: how much lies here; share, mean: what stands for them all where one is under a pixel)
 void litOver(vec4 t, float w, float share, vec3 mean, float tiny) {
   w = min(w, 1.0);
@@ -81,6 +84,7 @@ void litOver(vec4 t, float w, float share, vec3 mean, float tiny) {
 }
 ` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   {
+    if (vLit.x + vLit.y + vLit.z + vLit.w + vLit2.x + vLit2.y < 0.004 || vLitP.z > uLitReach) discard;       // (nothing lies here: nothing is worked out)
     vec2 uv = vLitP.xy / ${TILE.toFixed(1)};
     vec2 ax = dFdx(uv) * ${(phone ? 256 : SRC).toFixed(1)}, ay = dFdy(uv) * ${(phone ? 256 : SRC).toFixed(1)};
     float lod = 0.25 * log2(max(dot(ax, ax) * dot(ay, ay), 1e-12)), tiny = smoothstep(0.7, 2.7, lod);
@@ -94,7 +98,8 @@ void litOver(vec4 t, float w, float share, vec3 mean, float tiny) {
     if (vLit.x > 0.3) {
       float much = min(1.0, (vLit.x - 0.3) * 1.6) * (0.55 + 0.45 * min(drift, 1.2));
       litOver(vec4(${f3(MEAN[0])}, 1.0), much, 0.14, ${f3(MEAN[0])} * greys, 1.0);
-      litOver(texture(uLitPics, vec3(uv.yx * 0.53 + 0.37, 0.0)) * vec4(vec3(${GAIN[0].toFixed(2)} * grey), 1.0), much, 0.34, ${f3(MEAN[0])} * greys, smoothstep(0.7, 2.7, lod - 0.9));
+      float far = smoothstep(0.7, 2.7, lod - 0.9);
+      litOver(litAt(vec3(uv.yx * 0.53 + 0.37, 0.0), lod - 0.9, far) * vec4(vec3(${GAIN[0].toFixed(2)} * grey), 1.0), much, 0.34, ${f3(MEAN[0])} * greys, far);
     }
 ${lay(0, 'vLit.x * mix(1.0, max(1.0, drift) / max(drift, 0.01), vLit.x * vLit.x)')}${lay(3, 'vLit.w')}${lay(1, 'vLit.y')}${lay(4, 'vLit2.x')}${lay(2, 'vLit.z')}    litSum.a *= 1.0 - smoothstep(uLitReach * 0.6, uLitReach, vLitP.z);
     if (litSum.a < 0.004) discard;

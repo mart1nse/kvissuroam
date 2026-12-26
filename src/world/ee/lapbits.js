@@ -1,6 +1,6 @@
 // What lies loose on the timed laps of Tartu, Tallinn, Pärnu and Rapla, and what a car does to it (Martin, 26 Dec 2026, of the table's "loose rubber, stones and leaves on the track":
 // "34 (tartu too actually)"): rubber in an uneven ridge past the worn line's outer side in a turn, stones where cars run wide onto bare ground, on the gravel laps stones all over but
-// where the wheels go. The rules are Ahvenisto's (src/world/hml/tracklitter.js), a good deal thinner in Tartu and Tallinn. The leaves are there already, from the trees that stand by.
+// where the wheels go. The rules are Ahvenisto's (src/world/hml/tracklitter.js). The leaves are there already, from the trees that stand by.
 // `?lapbits=0` without.
 //
 // Nothing is made for it: the bits go into the one engine the page's leaves have (createLitter in nature.js), 16 m of a lap at a time as the car comes, in the queue, and are let go of
@@ -12,19 +12,20 @@ import { BITS } from '../../race/litter.js';
 import { LINES } from '../../race/lapline.js';
 
 export const LAP_BITS = typeof location === 'undefined' || !/[?&]lapbits=0/.test(location.search);
-// How much lies there, by the lap: `heap` bits of rubber a metre pair where the ridge is at its thickest (Tartu and Tallinn thinner than the two race tracks), `loose` strewn from the
+// How much lies there, by the lap: `heap` bits of rubber a metre pair where the ridge is at its thickest, `loose` strewn from the
 // ridge to the road's edge all the way round, `line` how much of a ridge lies along the straights too, `fine` how many small grains lie for each larger bit, `after` m past a bend that its ridge
 // runs out over, `small` how seldom a bit is a big one (Martin, 27 Dec 2026: "add a greatful amount of marbling to pärnu. different size marbles. but nnot larger than current ones, add some smaller sizes perhaps too ... also a
 // bit more to rapla"). No bit is larger than BIG times its model, the largest there was before that.
-const FEW = { heap: 9, loose: 0, line: 0, fine: 0, after: 0, small: 1.8 };
+// (Pirita-Kose and Toomemägi: "Ahvenisto amount perhaps but some with smaller grain size": its 25, and grains. Streets: nothing strewn far out, none up on a pavement)
+const STREET = { heap: 25, loose: 0, line: 0.06, fine: 1.2, after: 16, small: 2.2 };
 const MUCH = { 'audru line': { heap: 58, loose: 6, line: 0.34, fine: 1.7, after: 45, small: 3.2 }, 'rapla kart line': { heap: 46, loose: 3, line: 0.16, fine: 1.2, after: 18, small: 2.2 } };
 const BIG = 3.3, PHONE = 0.4;                            // (the share of the rubber a phone has: fewer are laid there, not thrown away again)
 // (`cap`: the most of a kind that are ever round a car). A grain is a crumb a third to nine tenths of its size, drawn only where it is more than a pixel
-const caps = PARNU ? [1300, 2000, 3600] : RAPLA ? [700, 1000, 1800] : [420, 640, 1];
+const caps = PARNU ? [1300, 2000, 3600] : RAPLA ? [700, 1000, 1800] : [600, 900, 1300];
 export const LAP_KINDS = { roll: { ...BITS.roll, phone: 1, cap: caps[0] }, crumb: { ...BITS.crumb, phone: 1, cap: caps[1] }, stone: { ...BITS.stone, cap: 520 }, pebble: { ...BITS.pebble, cap: 300 },
-  ...(PARNU || RAPLA ? { grain: { ...BITS.crumb, of: 'crumb', see: 20, fine: 4, phone: 1, spare: 0, cap: caps[2] } } : {}) };
+  grain: { ...BITS.crumb, of: 'crumb', see: 20, fine: 4, phone: 1, spare: 0, cap: caps[2] } };
 // how many bits the page's one engine keeps places for, beside its leaves
-export const LAP_ROOM = (phone) => (PARNU ? (phone ? 6000 : 14000) : RAPLA ? (phone ? 4000 : 9000) : phone ? 700 : 2000);
+export const LAP_ROOM = (phone) => (PARNU ? (phone ? 6000 : 14000) : RAPLA ? (phone ? 4000 : 9000) : phone ? 2400 : 5500);
 const TARMAC = ['toome line', 'pirita line', 'audru line', 'rapla kart line'], GRAVEL = ['rallycross line', 'rapla supermoto line'];
 const LONG = 16, NEAR = 58;                              // m of a lap a piece; m from the car a piece is laid
 
@@ -44,7 +45,7 @@ export function createLapBits(litter, world, phone = false) {
       if ((!gravel && !TARMAC.includes(l.label)) || laps.some((q) => q.l === l)) continue;
       const P = l.lap.pts, N = P.length, cells = [];
       for (let i = 0, s = l.SS[0]; i < N;) { let j = i + 1; while (j < N && l.SS[j] - s < LONG) j++; const m = P[(i + j) >> 1]; cells.push({ i, j, x: m[0], z: m[1], h: null }); i = j; s = l.SS[j]; }
-      laps.push({ l, P, N, gravel, cells, much: MUCH[l.label] || FEW, read: null });
+      laps.push({ l, P, N, gravel, cells, much: MUCH[l.label] || STREET, read: null });
     }
   }
   // how much a lap turns at a point, over some 14 m each way: + to the right, a figure a metre
@@ -72,7 +73,7 @@ export function createLapBits(litter, world, phone = false) {
     const shares = (i) => {
       let r = 0, q = 0;
       for (let k = 0; k < past; k++) { const t = turn[(i - k + N) % N], w = step(0.006, 0.03, Math.abs(t)) * (1 - k / past); if (t < 0) r = Math.max(r, w); else q = Math.max(q, w); }
-      const blot = (0.5 + 0.7 * swell(S[i] / 11, 91)) * (m.fine ? 0.6 + 0.8 * hash(i, 95) : 1);
+      const blot = (0.5 + 0.7 * swell(S[i] / 11, 91)) * (0.6 + 0.8 * hash(i, 95));
       R[i] = Math.min(1, r + m.line * swell(S[i] / 17, 92)) * blot; Q[i] = Math.min(1, q + m.line * swell(S[i] / 17, 93)) * blot;
       was[i] = step(0.008, 0.03, Math.abs(turn[(i - k14 + N) % N]));
     };
@@ -83,6 +84,7 @@ export function createLapBits(litter, world, phone = false) {
   function put(L, i, bits, kind, o, size, q) {
     const D = L.read, p = L.P[i], along = (hash(q, 5) - 0.5) * (L.l.SS[i + 1] - L.l.SS[i]), x = p[0] + D.nz[i] * along + D.nx[i] * o, z = p[1] - D.nx[i] * along + D.nz[i] * o;
     if (!L.gravel && world.surfaceAt(x, z) !== SURFACE.PAVED) return;
+    if (L.much === STREET && world.kerbAt(x, z) > 0.03) return;                           // (a pavement)
     const y = world.heightAt(x, z), gx = world.heightAt(x + 0.4, z) - y, gz = world.heightAt(x, z + 0.4) - y;
     if (Math.abs(gx) > 0.06 || Math.abs(gz) > 0.06) return;                              // (a kerb's edge)
     bits.put(kind, x, y, z, hash(q, 3) * 6.283, size, hash(q, 7), gx / 0.4, gz / 0.4);
@@ -95,7 +97,7 @@ export function createLapBits(litter, world, phone = false) {
     for (let j = some(m.heap * r * len, i + k0, 26), n = Math.floor(j * (1 + m.fine)), k = 0; k < n; k++) {
       const q = i * 31 + k * 7.3 + k0, u = hash(q, 27), d = u < 0.72 ? 0.9 + 0.8 * (hash(q, 28) + hash(q, 29) - 1) : 0.6 + 3.2 * hash(q, 30) ** 1.7;
       if (d < 0.15) continue;
-      if (k >= j) put(L, i, bits, 'grain', s * (edge + d), grain(q), q); else put(L, i, bits, hash(q, 31) < 0.4 ? 'roll' : 'crumb', s * (edge + d), (m.fine ? 0.7 : 1.2) + (BIG - (m.fine ? 0.7 : 1.2)) * hash(q, 32) ** m.small, q);
+      if (k >= j) put(L, i, bits, 'grain', s * (edge + d), grain(q), q); else put(L, i, bits, hash(q, 31) < 0.4 ? 'roll' : 'crumb', s * (edge + d), 0.7 + (BIG - 0.7) * hash(q, 32) ** m.small, q);
     }
     // and a few on out to the road's edge, wherever that is
     if (m.loose) for (let j = some(m.loose * (0.4 + swell(L.l.SS[i] / 9, 94 + s)) * len, i + k0, 41); j > 0; j--) {

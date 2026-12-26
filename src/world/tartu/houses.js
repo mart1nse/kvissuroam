@@ -24,6 +24,7 @@ import { cardOnly } from '../cardonly.js';
 import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 import { HOUSE_GLSL } from '../hml/houses.js';
 import { LIT } from '../../wetalpha.js';
+import { ROOM, ROOMS } from '../rooms.js';
 import { bareTo } from './bare.js';
 
 // by kind (tools/tartu/houses.py KIND)
@@ -448,7 +449,8 @@ const BODY = `
   {
     int part = vN.w, rec = int(vA.x >> 24);
     uint sd = vB.x >> 24;
-    float seed = float(sd) / 255.0, s7 = fract(seed * 7.31 + 0.13), s3 = fract(seed * 3.77 + 0.41), s5 = fract(seed * 5.19 + 0.7);
+    float seed = float(sd) / 255.0, s7 = fract(seed * 7.31 + 0.13), s3 = fract(seed * 3.77 + 0.41), s5 = fract(seed * 5.19 + 0.7);${ROOMS ? `
+    bool cu = int(vA.z >> 24) == 1 && (rec == 4 || rec == 8) && s5 < 0.4;      // (a copper roof: WEAR_GLSL in src/world/rooms.js)` : ''}
     vec3 wn = normalize(vLN), base = tCol(vA.x), trim = tCol(vA.y), roof = tCol(vA.z), foot = tCol(vA.w), c = base;
     vec3 dv = vDv;
     // (the one opening a point can lie in is only picked under here and drawn once at the end: hWindow is a long function,
@@ -478,7 +480,8 @@ const BODY = `
           c *= 0.92 + 0.12 * hR(vec2(floor(a / 0.58), floor(s / 2.4 + hR(vec2(floor(a / 0.58), 1.0)))));
           c *= 1.0 - 0.16 * hLine(s + 2.4 * hR(vec2(floor(a / 0.58), 1.0)), 2.4, 0.006, es);
           c = mix(c, c * vec3(1.12, 0.9, 0.78), smoothstep(0.6, 0.9, hNo(vec2(a * 1.7, s * 0.5) + seed * 30.0)) * 0.4);      // (rust in streaks)
-          kRough = -0.4;
+          kRough = -0.4;${ROOMS ? `
+          if (cu) { c = wCopper(c, a, s, g, seed, ea) * (1.0 - 0.3 * l); kRough = -0.25; }` : ''}
         } else {
           c *= 1.0 - 0.16 * hLine(s, 1.0, 0.02, es);
           c *= 0.95 + 0.1 * hR(floor(vec2(a, s) * 11.0)) * (1.0 - smoothstep(0.03, 0.1, ea));
@@ -491,7 +494,7 @@ const BODY = `
       bool wood = rec <= 3 || rec == 11;
       c = wn.y < -0.3 ? (wood ? mix(trim, base, 0.4) * 0.5 : trim * 0.45) : wood ? trim * 0.92 : mix(roof, vec3(0.16), 0.35);
       if (wn.y < -0.3) c *= 1.0 - 0.3 * hLine(vW.x * 0.01, wood ? 0.14 : 2.0, 0.06, max(fwidth(vW.x * 0.01), 0.003));
-      c *= 0.9 + 0.2 * hNo(vec2(vW.x * 0.02, vW.y * 0.09) + seed * 9.0);
+${ROOMS ? `      if (cu && wn.y >= -0.3) c = mix(c, vec3(0.12, 0.29, 0.235), min(1.0, uRooms.w * 0.9));\n` : ''}      c *= 0.9 + 0.2 * hNo(vec2(vW.x * 0.02, vW.y * 0.09) + seed * 9.0);
     } else if (part == 4) {
       // ---- a chimney
       float u = vW.x * 0.01, h = vW.y * 0.01, H = vW.w * 0.01, eu = max(fwidth(u), 0.003), eh = max(fwidth(h), 0.003);
@@ -589,7 +592,8 @@ const BODY = `
         }
         c *= 1.0 - 0.25 * hBox(h, -0.07, 0.0, eh) * near;
       }
-
+${ROOMS ? `
+      if (!plain && !dormer) c = wWall(c, body, u, L, h, d, h + pl, seed, px, rec == 12 || rec == 10 || rec == 13 || rec == 14 ? 3 : wood ? 2 : rec == 7 || rec == 8 || rec == 9 || fire ? 1 : 0, cu);` : ''}
       // ---- openings
       bool cellar = nc > 0 && kind != 1 && !dormer && h < -0.1 && s7 > 0.3 && (rec >= 3 && rec <= 6 || rec == 1 || rec == 8);
       vec3 T = vec3(wn.z, 0.0, -wn.x);
@@ -670,7 +674,7 @@ const BODY = `
         } else if (door && block) {
           // the stairs' windows, half a storey off the rooms'
           float y2 = h - (floor(h / sh - 0.5) + 0.5) * sh;
-          if (h > sh * 0.98 && h < top - sh * 0.3) { win = true; wp = vec2(x, y2 - sh * 0.5); wf = vec2(min(0.65, cw * 0.4), sh * 0.27); wd = tDeep[rec]; ws = 1; wc = frame; wr = vec2(0.1, 0.9); }
+          if (h > sh * 0.98 && h < top - sh * 0.3) { win = true; wp = vec2(x, y2 - sh * 0.5); wf = vec2(min(0.65, cw * 0.4), sh * 0.27); wd = tDeep[rec]; ws = 1; wc = frame; wr = vec2(0.1, 0.9);${ROOMS ? ' kKind = 2; kWin = ci + int(floor(h / sh - 0.5)) * 64 + 777;' : ''} }
         } ${RIGA ? RIGA_HATCH : ''}else if (!blank && w > 0.3 && !(rec == 12 && sh < 4.0) && !(rec == 0 && fj > 0)) {
           vec2 p = vec2(x, y - yc), hf = vec2(w * 0.5, hy);
           if (old) {
@@ -695,10 +699,20 @@ const BODY = `
             c *= 1.0 - 0.1 * hBox(abs(p.x), hf.x - 0.05, hf.x + 0.09, 0.05) * smoothstep(-hf.y - 1.0, -hf.y, p.y) * step(p.y, -hf.y);
           }
           if (!win) { win = true; wp = p; wf = hf; wd = tDeep[rec]; ws = st; wc = frame; wr = vec2(r1, r2); }
-        }
+        }${ROOMS ? `
+        if (kKind == 0) kWin = ci + fj * 64;` : ''}
       }
     }
-    if (win) { c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover); if (wr.y > 8.0) kGlow *= 0.72; }
+${ROOMS ? `
+    // (which window it is, whose and what kind of room is behind it: src/world/rooms.js)
+    if (win) {
+      if (wr.y > 8.0) kKind = 3; else if (kKind == 0 && (rec == 12 || rec == 13)) kKind = 1;
+      kHouse = int(sd) * 977 + rec; kWin += (part == 5 ? vN.y * 7 + vN.z : int(vW.z + 0.5)) * 1024;
+      kLit = roomLit(kWin, kHouse, kKind);
+      if (kKind != 3) c = wSill(c, wp, wf, float(kWin & 1023) + seed * 61.0, px);
+      c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover);
+    }` : `
+    if (win) { c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover); if (wr.y > 8.0) kGlow *= 0.72; }`}
     diffuseColor.rgb = c;
   }`;
 
@@ -735,6 +749,7 @@ export function createTartuHouses(world, rest, send = null) {
     fadeInto(sh);
     sh.uniforms.uLooks = uLooks;
     if (RIGA) sh.uniforms.uLit = LIT;
+    if (ROOMS) Object.assign(sh.uniforms, ROOM);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}`)

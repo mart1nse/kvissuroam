@@ -71,8 +71,8 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
     wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, off: false, touched: false, stamp: 0, seen: new Int32Array(n),
-    // (a soft wall's: how far a point may lie from the next, what holds which to the next, the shaking, the car against it just now)
-    SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
+    // (a soft wall's: how far a point may lie from the next, how many times the usual it rubs, what holds which to the next, the shaking, the car against it just now)
+    SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, RUB: soft?.rub || 1, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
   };
   let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
   stacks.forEach((s, i) => {
@@ -365,7 +365,7 @@ function softPush(W, car, fx, fz, rx, rz, m, dt, wv) {
     wv[0] -= (J * nx) / m; wv[1] -= (J * nz) / m;
     car.yawRate -= (rn * J) / iz;
     const tx = -nz, tz = nx, vt = pvx * tx + pvz * tz, rt = wox * tz - woz * tx, av = Math.abs(vt);
-    const jt = Math.sign(vt) * Math.min(av / (1 / m + (rt * rt) / iz), SOFT_RUB * J + ((m * SOFT_DRAG * dt) / n) * Math.min(1, av / 5));
+    const jt = Math.sign(vt) * Math.min(av / (1 / m + (rt * rt) / iz), W.RUB * (SOFT_RUB * J + ((m * SOFT_DRAG * dt) / n) * Math.min(1, av / 5)));
     wv[0] -= (jt * tx) / m; wv[1] -= (jt * tz) / m;
     car.yawRate -= (rt * jt) / iz;
     W.wob[i] = Math.max(W.wob[i], Math.min(0.075, vn * 0.006 + av * 0.0012));

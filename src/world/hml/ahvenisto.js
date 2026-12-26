@@ -43,7 +43,6 @@ import { WEAR, TILE, wearPicture, worn } from './wear.js';
 import { turnAhead, impactPlaces } from './impacts.js';
 import { LINE_ON, createAhvenistoLine, tarmacHistory, paintAge, oldPaint } from './tarmac.js';
 import { tallGrass } from '../rpl/tallgrass.js';
-import { tyrePile, instanced } from '../tln/culture.js';
 import { RICH_LOOK, DATA } from '../../city.js';
 import { gridOf, GRID_LINE, AHV_GRID, ROW_GAP } from '../../race/grid.js';
 import { paintScale } from '../paintscale.js';
@@ -148,10 +147,11 @@ let WALLS = [];
 // before the map squares load (main.js): what each wheel feels, exact at the edge
 // ---- the marshals' places (seen.js: where the recordings of 23 Dec 2026 show them, instead of the plan's guesses of 21 Dec):
 // [metres from the line, the driver's side -1 left 1 right]. One stands 1.4 m behind the rail on its side, or 4.4 m past the
-// edge where none is near, never on tarmac or within 4 m of another stretch of the lap; and the place's name on a board
-// outside the first bend: [station, side, metres behind the rail or edge, width, height, foot, row in the picture, the
-// station it faces]
-const SIGNS = [[100, -1, 3, 8, 2, 1.2, 0, 84]];
+// edge where none is near, never on tarmac or within 4 m of another stretch of the lap; and the great board behind the rail
+// before the first bend's covered tyres, where Martin's recording of 26 Dec 2026 and the drone model have it: its middle, the way it looks
+// (x, z), width, height, foot
+const SIGNS = [[186.95, 232.5, -0.992, 0.126, 11.4, 4.27, 1.15]];
+const legsOf = ({ w }) => { const n = Math.max(1, Math.round(w / 3.7)); return Array.from({ length: n + 1 }, (_, k) => (k / n - 0.5) * (w - 0.6)); };
 let FURN = null;
 function furniture(world) {
   const clearOfLap = (x, z, s) => {
@@ -185,11 +185,7 @@ function furniture(world) {
     const s = Math.round(m / 2), c = x === undefined ? spot(s, side, 1.4) : [x, z];
     if (c) { const l = Math.hypot(P[s][0] - c[0], P[s][1] - c[1]); posts.push({ x: c[0], z: c[1], fx: (P[s][0] - c[0]) / l, fz: (P[s][1] - c[1]) / l, num: k + 1, drums }); }
   });
-  const signs = [];
-  for (const [s, side, back, w, h, foot, row, face] of SIGNS) {
-    const c = spot(s, side, back);
-    if (c) { const l = Math.hypot(P[face][0] - c[0], P[face][1] - c[1]); signs.push({ x: c[0], z: c[1], fx: (P[face][0] - c[0]) / l, fz: (P[face][1] - c[1]) / l, w, h, foot, row }); }
-  }
+  const signs = SIGNS.map(([x, z, fx, fz, w, h, foot]) => ({ x, z, fx, fz, w, h, foot }));
   return { posts, signs };
 }
 
@@ -301,7 +297,7 @@ export function ahvenistoWorld(world) {
   }
   FURN = furniture(world);
   for (const p of FURN.posts) solids.push({ x: p.x - p.fx * 0.5, z: p.z - p.fz * 0.5, yaw: Math.atan2(p.fx, p.fz), hx: 1.28, hz: 0.55 });
-  for (const b of FURN.signs) for (const sg of [-1, 1]) solids.push({ x: b.x - b.fz * sg * (b.w / 2 - 0.3), z: b.z + b.fx * sg * (b.w / 2 - 0.3), yaw: 0, hx: 0.2, hz: 0.2 });
+  for (const b of FURN.signs) for (const u of legsOf(b)) solids.push({ x: b.x - b.fz * u, z: b.z + b.fx * u, yaw: 0, hx: 0.2, hz: 0.2 });
   // (and the stadium's buildings, src/world/hml/paddock.js, and what else stands round the lap, seen.js)
   world.addSolids(solids.concat(paddockSolids(), seenSolids().filter((b) => !(covers && b.cover) && !overDeck(b.x, b.z)), covers ? backSolids() : []));
   // the tunnel's walls and what stands under the bridge stop a car on the road below and never one up on the deck: piers, which
@@ -384,21 +380,19 @@ export function ahvenistoSpots({ lap }) {
   return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
 }
 
-// the faces' picture, 512 wide: the place's name at the top, the boards by the track, the marshals' numbers, the made-up
-// trades of the tall wall before the first corner (two across, three down) and the banner beside them
-const FACE_H = 704, CELL_W = 512 / 6;
-const numberCell = (n) => { const x = ((n - 1) % 6) * CELL_W, y = 256 + Math.floor((n - 1) / 6) * 64; return [x + 2, y + 2, x + CELL_W - 2, y + 62]; };
-const faceCell = (kind, n) => (kind === 'sign' ? [n * 128 + 2, 130, n * 128 + 126, 254] : kind === 'banner' ? [343, 450, 510, 702] : [(n % 2) * 170 + 1, 449 + Math.floor(n / 2) * 85, (n % 2) * 170 + 168, 532 + Math.floor(n / 2) * 85]);
+// the faces' picture, 512 wide: the great board at the top, the marshals' numbers, the made-up trades of the tall wall before
+// the first corner (two across, three down) and the boards by the track beside them
+const FACE_H = 640, CELL_W = 512 / 6;
+const numberCell = (n) => { const x = ((n - 1) % 6) * CELL_W, y = 192 + Math.floor((n - 1) / 6) * 64; return [x + 2, y + 2, x + CELL_W - 2, y + 62]; };
+const faceCell = (kind, n) => (kind === 'sign' ? [344, 385 + n * 85, 426, 467 + n * 85] : [(n % 2) * 170 + 1, 385 + Math.floor(n / 2) * 85, (n % 2) * 170 + 168, 468 + Math.floor(n / 2) * 85]);
 function paintFaces(c) {
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#eef0f2'; c.fillRect(0, 0, 512, 128); c.fillStyle = '#2c5fae'; c.fillRect(0, 102, 512, 26);
-  c.font = 'bold 66px sans-serif'; c.fillText('AHVENISTO', 256, 52, 470);
   const word = (text, x, y, size, ink, w) => { c.fillStyle = ink; c.font = `bold ${size}px "Arial Narrow", sans-serif`; c.fillText(text, x, y, w); };
   // the boards by the track: distance to the first corner, to the last one, the way in
   [['100', '#e3c23c', '#201f1d', 62], ['50', '#e3c23c', '#201f1d', 74], ['ENTRY', '#eceded', '#26282b', 40]].forEach(([text, ground, ink, size], k) => {
-    c.fillStyle = ground; c.fillRect(k * 128, 128, 128, 128); c.strokeStyle = ink; c.lineWidth = 3; c.strokeRect(k * 128 + 6, 134, 116, 116); word(text, k * 128 + 64, 194, size, ink, 104);
+    const y = 384 + k * 85; c.fillStyle = ground; c.fillRect(342, y, 86, 85); c.strokeStyle = ink; c.lineWidth = 2; c.strokeRect(346, y + 4, 78, 77); word(text, 385, y + 44, size * 0.66, ink, 69);
   });
-  c.fillStyle = '#9a9ea3'; c.fillRect(384, 128, 128, 128);
+  greatBoard(c, word);
   for (let n = 1; n <= 18; n++) {
     const [x, y, x1, y1] = numberCell(n);
     c.fillStyle = '#f2f2ef'; c.fillRect(x, y, x1 - x, y1 - y);
@@ -417,8 +411,30 @@ function paintFaces(c) {
     for (let k = 0; k < 14; k++) { c.fillStyle = k % 3 ? 'rgba(70,60,50,0.05)' : 'rgba(255,255,255,0.05)'; c.fillRect(x + (k * 47) % w, y, 3 + (k * 7) % 9, h); }
     c.restore();
   });
-  // the tall banner: rose cloth, a darker foot, two rings
-  { const g = c.createLinearGradient(0, 450, 0, 702); g.addColorStop(0, '#c9707f'); g.addColorStop(0.7, '#b04f62'); g.addColorStop(1, '#8f3f55'); c.fillStyle = g; c.fillRect(342, 448, 170, 256); c.strokeStyle = 'rgba(244,226,226,0.8)'; for (const [r, w] of [[52, 9], [32, 4]]) { c.lineWidth = w; c.beginPath(); c.arc(427, 540, r, 0, 7); c.stroke(); } word('AHVENISTO', 427, 640, 26, '#f3e6e4', 146); for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(30,10,30,0.06)'; c.fillRect(342 + k * 19, 448, 9, 256); } }
+}
+// the great board, 512 by 192: dusk in violet and rose over an uphill road, a coupe of no make sideways in its own smoke
+// (deep colours under the pastel pass's own bound, src/world/pastel.js, or it lifts them all to one pale lilac)
+function greatBoard(c, word) {
+  c.save(); c.beginPath(); c.rect(0, 0, 512, 192); c.clip();
+  let g = c.createLinearGradient(0, 0, 512, 60); for (const [f, k] of [[0, '#9b8168'], [0.16, '#533236'], [0.6, '#372339'], [1, '#5f3d3f']]) g.addColorStop(f, k); c.fillStyle = g; c.fillRect(0, 0, 512, 192);
+  g = c.createLinearGradient(0, 50, 0, 150); g.addColorStop(0, 'rgba(111,98,128,0)'); g.addColorStop(0.5, 'rgba(111,98,128,0.9)'); g.addColorStop(1, 'rgba(65,55,83,1)'); c.fillStyle = g; c.fillRect(0, 50, 512, 142);
+  c.fillStyle = '#1d1727'; c.beginPath(); c.moveTo(0, 158); c.lineTo(512, 138); c.lineTo(512, 192); c.lineTo(0, 192); c.fill();
+  for (let k = 0; k < 40; k++) { const t = k / 40, x = 20 + 170 * t + 26 * Math.sin(k * 2.4), y = 150 - 34 * t * Math.abs(Math.sin(k * 1.7)) - 6 * t, r = 12 + 22 * (1 - t) + 6 * Math.sin(k * 5.1); g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(236,230,242,0.34)'); g.addColorStop(1, 'rgba(236,230,242,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  // the coupe, nose to the right and a little down the road
+  c.translate(176, 164); c.rotate(-0.05);
+  const path = (k, pts) => { c.fillStyle = k; c.beginPath(); pts.forEach((p, i) => (i ? c.quadraticCurveTo(...p) : c.moveTo(...p))); c.closePath(); c.fill(); };
+  path('rgba(20,16,28,0.55)', [[-12, 2], [110, 12, 236, 2], [110, -8, -12, 2]]);
+  path('#efe9ee', [[-8, -12], [-14, -44, 10, -47], [38, -50, 58, -68], [90, -80, 126, -62], [140, -50, 158, -46], [214, -42, 230, -24], [234, -10, 226, -6], [110, 0, -8, -12]]);
+  path('#6e4a4d', [[92, -6], [120, -30, 158, -46], [214, -42, 230, -24], [234, -10, 226, -6], [160, -1, 92, -6]]);
+  path('#181322', [[50, -49], [62, -66, 84, -70], [104, -70, 118, -60], [128, -52, 134, -47], [90, -47, 50, -49]]);
+  path('#efe9ee', [[88, -47], [90, -60, 94, -70], [97, -70, 99, -70], [95, -58, 94, -47], [90, -47, 88, -47]]);
+  path('#181322', [[-16, -50], [-18, -62, -12, -62], [6, -62, 22, -58], [22, -55, 22, -55], [0, -57, -10, -56], [-10, -50, -16, -50]]);
+  path('#e0cfad', [[212, -36], [226, -32, 229, -25], [220, -26, 214, -28], [212, -32, 212, -36]]);
+  for (const [x, k] of [[24, 1], [186, 0.9]]) for (const [r, ink] of [[21, '#1c1922'], [14, '#cdbfd8'], [11, '#4a4452'], [4, '#e6dcea']]) { c.fillStyle = ink; c.beginPath(); c.ellipse(x, -9, r * k, r, 0, 0, 7); c.fill(); }
+  c.restore();
+  c.save(); c.shadowColor = 'rgba(24,18,28,0.75)'; c.shadowOffsetY = 3; word('AHVENISTO', 262, 40, 74, '#f6f1f4', 470); c.restore();
+  word('MÄKI YLÖS, KAASU POHJAAN', 262, 79, 19, '#f3dfe4', 430); word('HÄMEENLINNA   ·   RATA   ·   1967', 256, 181, 13, '#d9cfe0', 380);
+  c.strokeStyle = 'rgba(24,18,28,0.8)'; c.lineWidth = 4; c.strokeRect(1, 1, 510, 190);
 }
 
 export function createAhvenisto(scene, world, { shadows = true, phone = false, sound = null, sun = null, rattle = null } = {}) {
@@ -547,7 +563,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     if (wearTex) { jobs.upload(wearTex); yield; }
     if (FIN_BAKE && !phone) {
       kit.rail = yield* furnitureUnit('rail', 'metal', 2, { kind: 'rail', tex: wearTex }); kit.wall = yield* furnitureUnit('wallblock', 'concrete', 3, { kind: 'wall', tex: wearTex });
-      kit.tyres = yield* furnitureUnit('tyres', 'concrete'); kit.fence = yield* furnitureUnit('fencepost', 'metal');
+      kit.fence = yield* furnitureUnit('fencepost', 'metal');
       kit.lamp = yield* furnitureUnit('lamppost', 'metal');
     }
     hitsAt = hits.map((h) => [h.s, h.run.kind || 'rail', Math.round(h.at)]);
@@ -566,17 +582,17 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     const footAt = (run, x, z) => { const h = world.heightAt(x, z); if (run.deck) for (const f of tops) { const [out, top] = f(x, z); if (out < 1.6) return Math.max(h, top); } return h; };
     for (const run of RUNS) {
       const wall = run.kind === 'wall';
-      if (!(wall ? kit.wall : kit.rail)) { runs.push({ run, pts: run.pts, k0: 0, sec0: 0 }); continue; }
-      let i0 = 0, len = 0, sec0 = 0;
+      if (!(wall ? kit.wall : kit.rail)) { runs.push({ run, pts: run.pts, k0: 0, sec0: 0, m0: 0 }); continue; }
+      let i0 = 0, len = 0, sec0 = 0, m0 = 0;
       for (let i = 1; i < run.pts.length; i++) {
         len += Math.hypot(run.pts[i][0] - run.pts[i - 1][0], run.pts[i][1] - run.pts[i - 1][1]);
         if (len >= STRETCH || i === run.pts.length - 1) {
-          runs.push({ run, pts: run.pts.slice(i0, i + 1), k0: i0, sec0 });
-          sec0 += Math.max(1, Math.round(len / (wall ? 3 : 2))); len = 0; i0 = i;
+          runs.push({ run, pts: run.pts.slice(i0, i + 1), k0: i0, sec0, m0 });
+          sec0 += Math.max(1, Math.round(len / (wall ? 3 : 2))); m0 += len; len = 0; i0 = i;
         }
       }
     }
-    for (const { run, pts: q, k0, sec0 } of runs) {
+    for (const { run, pts: q, k0, sec0, m0 } of runs) {
       const pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = !!run.fence, wood = run.by === 'wood';
       const fix = { pos: [], col: [], idx: [] };          // (what stands at every distance: the catch fence's posts and wires)
       const unitKit = wall ? kit.wall : kit.rail;
@@ -585,11 +601,12 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       // panels of the wall (Martin's photos: three slabs in one colour), 2 m of rail, coloured by twos
       let len = 0;
       for (let i = 1; i < q.length; i++) len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
-      const per = wall ? 1 : 2, step = len / Math.max(1, Math.round(len / (wall ? 3 : 2)));
+      const per = wall || run.cuts ? 1 : 2, step = len / Math.max(1, Math.round(len / (wall ? 3 : 2)));
       const tone = new THREE.Color(), chance = (n) => { const v = Math.sin((n + run.from * 7.7) * 91.7) * 43758.55; return v - Math.floor(v); };
       // (each section sun-bleached and dirty by its own chance; hit: where a car struck, darker in the plain shapes too)
+      // (`cuts`: the metres along the run where its paint changes, as measured on the real one, tools/fin/ahvenisto-dress.py)
       const colourAt = (j) => {
-        const n = Math.floor((sec0 + j) / per + 1e-6), c = run.paint === 'dark' ? DARK : run.paint === 'bare' ? CONCRETE : run.paint === 'steel' ? BARE : run.tone ? (n % 3 ? WHITE : BARE) : n % 2 ? BLUE : WHITE;
+        const n = run.cuts ? run.cuts.filter((m) => m < m0 + (j + 0.5) * step).length : Math.floor((sec0 + j) / per + 1e-6), c = run.paint === 'dark' ? DARK : run.paint === 'bare' ? CONCRETE : run.paint === 'steel' ? BARE : run.tone ? (n % 3 ? WHITE : BARE) : n % 2 ? BLUE : WHITE;
         if (!WEAR) return c;
         const k = 0.86 + 0.14 * chance(n), g = 0.16 * chance(n + 0.5), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         return tone.setRGB((c.r + (l * 1.15 - c.r) * g) * k, (c.g + (l * 1.1 - c.g) * g) * k, (c.b + (l - c.b) * g) * k);
@@ -667,7 +684,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
           const o = mesh.pos.length / 3;
           mesh.pos.push(...at2(A, ya, nx, nz, v, 0.1), ...at2(B, yb, nx, nz, v, 0.1), ...at2(B, yb, nx, nz, v, 3.22), ...at2(A, ya, nx, nz, v, 3.22));
           mesh.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
-          if (k % 6 === 3 && k < 46) lampAt(B, sg, nx, nz);       // (along the pit straight, ~24 m apart)
+          if (wall ? k % 6 === 3 && k < 46 : k % 9 === 7) lampAt(B, sg, nx, nz);       // (along the pit straight, ~24 m apart, and round the first bend's inside)
         }
         along += l;
       }
@@ -721,40 +738,6 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       m.name = 'ahvenisto lamp posts'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
       group.add(m);
     }
-    // ---- a tyre wall in front of the first hairpin's outer rail (ChatGPT's mailbox answer of 21 Dec 2026, from Martin's
-    // photo of the first right and the air photo's dark band along that rail): stacks four high, blue and white in turn,
-    // from 190 to 245 m, against the rail (whose box stops a car), so a car touches tyres first
-    {
-      const run = RAILS.runs.find((r) => r.tyres);
-      if (run) {
-        const list = [], q = run.pts, tyreB = new THREE.Color(0x3d6fc0), tyreW = new THREE.Color(0xe8eaec), D = 0.64;
-        let carry = 0, n = 0;
-        for (let k = 0; k + 1 < q.length; k++) {
-          const a = q[k], b = q[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          if (!l) continue;
-          let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
-          // (towards the track: the side the lap's nearest point is on)
-          let bi = 0, bd = 1e9;
-          for (let i = 80; i < 140; i++) { const d = (P[i][0] - a[0]) ** 2 + (P[i][1] - a[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
-          if ((P[bi][0] - a[0]) * nx + (P[bi][1] - a[1]) * nz < 0) { nx = -nx; nz = -nz; }
-          for (let d = carry; d < l; d += D) {
-            const t = d / l, x = a[0] + (b[0] - a[0]) * t + nx * 0.42, z = a[1] + (b[1] - a[1]) * t + nz * 0.42;
-            const along = Math.hypot(x - P[0][0], z - P[0][1]);       // (only to have a steady seed)
-            list.push([x, world.heightAt(x, z) - 0.02, z, along * 3.1, 2.2, Math.floor(n++ / 2) % 2 ? tyreB : tyreW]);
-          }
-          carry = (carry - l) % D; if (carry < 0) carry += D;
-        }
-        const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });   // (the tyres' own shades are their grain)
-        // (the Blender stacks near, the plain piles beyond, in the same clumps with the same spheres)
-        const fine = kit.tyres ? placeUnits(kit.tyres, list.map(([x, y, z, yaw, , c]) => [x, y, z, yaw, c]), { shadows, within: NEAR, name: 'tyre stacks', per: 60 }) : [];
-        for (const m of fine) group.add(m);
-        instanced(tyrePile(), mat, list, kit.tyres ? 60 : 120).forEach((im, k) => {
-          im.name = 'ahvenisto tyre wall'; im.castShadow = shadows; im.receiveShadow = true; im.userData.within = phone ? 260 : 420;
-          if (fine.length) { im.boundingSphere = fine[k * (fine.length / Math.ceil(list.length / 60))].boundingSphere.clone(); im.userData.beyond = NEAR; }
-          group.add(im);
-        });
-      }
-    }
     // ---- the boards' faces and the marshals' numbers (FURN, placed in ahvenistoWorld, and seen.js): one small picture,
     // painted once: the place's name, three track boards, the numbers, six boards of made-up trades and a banner
     if (FURN && (FURN.posts.length || FURN.signs.length)) {
@@ -784,8 +767,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       for (const b of FURN.signs) {
         const y = world.heightAt(b.x, b.z);
         box(b.x, y + b.foot, b.z, b.w + 0.1, b.h + 0.1, 0.1, GREY, b.fx, b.fz);                    // the panel's back
-        for (const sg of [-1, 1]) box(b.x - b.fz * sg * (b.w / 2 - 0.3), y - 0.3, b.z + b.fx * sg * (b.w / 2 - 0.3), 0.12, b.foot + b.h * 0.8 + 0.3, 0.12, POST, b.fx, b.fz);
-        faceQuad(b.x + b.fx * 0.07, y + b.foot + 0.05, b.z + b.fz * 0.07, b.fx, b.fz, b.w, b.h, 0, 512, b.row * 128, b.row * 128 + 128);
+        for (const u of legsOf(b)) box(b.x - b.fz * u - b.fx * 0.1, y - 0.6, b.z + b.fx * u - b.fz * 0.1, 0.14, b.foot + b.h * 0.9 + 0.6, 0.14, POST, b.fx, b.fz);
+        faceQuad(b.x + b.fx * 0.07, y + b.foot + 0.05, b.z + b.fz * 0.07, b.fx, b.fz, b.w, b.h, 1, 511, 1, 191);
       }
       for (const p of FURN.posts) {
         const y = world.heightAt(p.x, p.z), [u0, t0, u1, t1] = numberCell(p.num);

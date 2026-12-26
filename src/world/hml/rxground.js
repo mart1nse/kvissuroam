@@ -43,5 +43,5 @@ export function clearLine(pts, least = 3) {
 // rails and walls ({ pts, from: the lap's station, side, ... }): the ones that lie clear are handed on as they are
 export const clearRuns = (runs) => runs.flatMap((r) => {
   if (!r.pts.some((p, k) => inOpen(p[0], p[1]) || (k && blocks((p[0] + r.pts[k - 1][0]) / 2, (p[1] + r.pts[k - 1][1]) / 2)))) return [r];
-  return clearLine(r.pts).map((o) => ({ ...r, from: r.from + Math.round(o.from / 2), pts: o.pts }));
+  return clearLine(r.pts).map((o) => ({ ...r, from: r.from + Math.round(o.from / 2), pts: o.pts, ...(r.cuts && { cuts: r.cuts.map((m) => m - o.from) }) }));
 });

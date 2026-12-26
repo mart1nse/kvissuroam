@@ -2,10 +2,10 @@
 // bumping into these kinds of walls soft and make them transform"). No page, some 10 seconds; the walls are the game's own, at their places.
 //  - a hit: cars driven into the wall outside the corner at 1,270 m at five speeds and four angles. The faster the deeper, never through what
 //    stands behind it, never stopped at once, and the wall keeps a dent until the garage;
-//  - each of the six walls, met square at every other place, their ends too: no car comes out behind one;
-//  - leaning on it: the three corners that have them, each by the quickest way found on the road, the quickest along the walls as hard boxes, and along
-//    these (`search <seed> <corner 0 to 2> [car]` looks for all three anew, some 5 minutes; its lists go into PLANS). No way that touches the soft wall may
-//    beat the road (Martin, the same day, of Helsinki's street circuit: "review scenarios of riding the walls fro quicker corner speed").
+//  - each of the walls, met square at every other place, their ends too: no car comes out behind one;
+//  - leaning on it: the four corners that have them, each by the quickest way found on the road, the quickest along the walls as hard boxes, and along
+//    these (`search <seed> <corner 0 to 3> [car]` looks for all three ways anew, some 5 minutes; its lists go into PLANS). No way that touches the soft wall may
+//    beat the road; at the first corner the ground out to the wall is free, so there the road's way is any that touches nothing (Martin, the same day, of Helsinki's street circuit: "review scenarios of riding the walls fro quicker corner speed").
 // Run: node tools/soft-wall-test.mjs [search]
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
@@ -24,12 +24,20 @@ let fails = 0;
 const ok = (c, what) => { if (!c) { fails++; console.log('  FAIL', what); } return c; };
 const at = (i) => ((i % N) + N) % N;
 
+// outside the first corner it is tarmac to the walls' foot (metres left of the lap's middle), and all of it free ground (src/race/ahvrelax.js)
+const RUN_OFF = [[190, 6.5], [200, 8], [214, 15], [234, 16], [250, 12.5], [350, 12.5]], STEP = LAP.length / N;
+function runOff(x, z, i) {
+  const m = i * STEP, k = RUN_OFF.findIndex((q) => q[0] > m); if (k < 1) return false;
+  const [m0, a] = RUN_OFF[k - 1], [m1, b] = RUN_OFF[k], p = P[at(i - 2)], q = P[at(i + 2)], dx = q[0] - p[0], dz = q[1] - p[1];
+  const u = ((x - P[i][0]) * dz - (z - P[i][1]) * dx) / Math.hypot(dx, dz);
+  return u > 0 && u < a + (b - a) * (m - m0) / (m1 - m0);
+}
 // a flat world with the rails, and the covered walls soft, as the hard boxes they were, or not there; the tarmac between the lap's edges
 const railBoxes = RAILS.runs.flatMap(({ pts, kind }) => pts.slice(1).map((b, k) => { const a = pts[k]; return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.05, hz: kind === 'wall' ? 0.14 : 0.1 }; }));
 function worldOf(kind) {
   const C = 8, grid = new Map(), cells = (b, r, f) => { for (let q = Math.floor((b.x - r) / C); q <= Math.floor((b.x + r) / C); q++) for (let e = Math.floor((b.z - r) / C); e <= Math.floor((b.z + r) / C); e++) f(q * 65536 + e); };
   const W = { meta: { riverLevel: -10 }, wheelGround: true, waterLevelAt: () => -100, sdfAt: () => 100, sdfGrad: (x, z, o) => o, heightAt: () => 0, floorAt: () => 0, kerbAt: () => 0,
-    surfaceAt: (x, z) => { let bd = 1e9, bi = 0; for (const i of near.get(Math.round(x / 20) * 4096 + Math.round(z / 20)) || []) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bd < (HW[bi] + 0.6) ** 2 ? 1 : 2; },
+    surfaceAt: (x, z) => { let bd = 1e9, bi = 0; for (const i of near.get(Math.round(x / 20) * 4096 + Math.round(z / 20)) || []) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bd < (HW[bi] + 0.6) ** 2 || (bd < 22 ** 2 && runOff(x, z, bi)) ? 1 : 2; },
     solidsNear(x, z, reach, out) { out.length = 0; const seen = new Set(); cells({ x, z }, reach, (k) => { for (const b of grid.get(k) || []) if (!seen.has(b)) { seen.add(b); if (Math.abs(b.x - x) <= reach + b.hx + b.hz && Math.abs(b.z - z) <= reach + b.hx + b.hz) out.push(b); } }); return out; } };
   const covers = kind === 'soft' ? softCovers(W) : null, list = railBoxes.concat(kind === 'soft' ? backSolids() : kind === 'hard' ? seenSolids().filter((b) => b.cover) : []).map((b) => ({ ...b }));
   for (const b of list) cells(b, Math.hypot(b.hx, b.hz), (k) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); });
@@ -105,8 +113,8 @@ const gapTo = (n, car) => { const { W: T, count } = walls[n]; let b = 1e9; for (
 // looks ahead, how hard it steers. Seconds from point I0 to I1, and 80 m more at the speed it comes out with
 const M = LAP.length / N, wrap = (d) => Math.atan2(Math.sin(d), Math.cos(d));
 const right = (i) => { const a = P[at(i - 2)], b = P[at(i + 2)], dx = b[0] - a[0], dz = b[1] - a[1], m = Math.hypot(dx, dz); return [-dz / m, dx / m]; };
-// [from m, to m, the speed there m/s, its wall, the wall's side (right +)]
-const CORNERS = [[640, 810, 33, 1, 1], [900, 1070, 36, 2, -1], [1120, 1345, 33, 4, 1]];
+// [from m, to m, the speed there m/s, its wall, the wall's side (right +), whether the ground out to the wall is free: then the road's way may use it all]
+const CORNERS = [[640, 810, 33, 1, 1], [900, 1070, 36, 2, -1], [1120, 1345, 33, 4, 1], [150, 330, 36, 6, -1, true]];
 function corner(W, [m0, m1, v0, wall, side], x) {
   const I0 = Math.round(m0 / M), I1 = Math.round(m1 / M);
   const K = 12, la = Math.max(0.12, Math.min(1.2, 0.4 + x[24] * 0.3)), ks = Math.max(0.6, 2 + x[25]), n = P[at(I0 + 2)], p = P[I0], yaw = Math.atan2(n[0] - p[0], -(n[1] - p[1])), r = right(I0), X = p[0] + r[0] * x[0] * (HW[I0] - 1), Z = p[1] + r[1] * x[0] * (HW[I0] - 1);
@@ -151,12 +159,18 @@ const PLANS = [
       0.927329, 0.433884, 0.778602, 0.60929, 0.481405, 0.70139, 0.790355, 0.542468, 0.683124, 0.838471, 1.090308, -0.004938, 0.065697],
     [0.098549, 0.243804, 0.423771, -0.350263, -0.933161, 1.450041, 1.386878, 1.403071, 1.437384, 1.549789, 0.683254, 0.896754, 0.880292,
       0.843725, 0.516276, 0.930329, 0.543919, 0.748833, 0.370254, 1.012508, 0.69017, 0.947023, 0.694068, 1.061068, -0.065333, 0.115087]],
+  [[-0.601574, 0.880431, 0.604121, 0.602678, 0.507891, -0.64098, -0.892718, -0.468231, 0.053212, 0.665034, -0.153438, -0.341691, 0.801865,
+      0.599342, 0.596629, 0.498253, 0.402337, 0.804295, 0.756147, 0.683951, 0.996737, 0.894882, 0.84311, 1.038122, -0.007966, 0.197308],
+    [-1.197641, -0.148666, 0.649856, -0.087498, -1.374483, -0.849462, -0.762261, -1.457856, 0.034657, 0.089639, 0.100538, -1.02169, 1.224013,
+      1.27296, 1.163574, 1.102608, 1.029755, 1.022816, 0.774037, 1.111387, 0.968644, 0.909663, 1.363192, 1.294912, -0.020361, 0.234692],
+    [0.070408, 0.455898, 0.717798, -0.430035, -1.009613, -1.373802, -1.898909, -1.825043, -1.952303, -1.418638, -0.681669, 0.48021, 0.807851,
+      0.676099, 0.468154, 1.143275, 0.81418, 1.11224, 0.856443, 1.128191, 1.044605, 0.854954, 0.941955, 0.837123, -0.650232, 0.394188]],
 ];
 if (process.argv[2] !== 'search') {
   console.log('\nleaning on the wall round a bend, the M3');
   const open = worldOf('open');
   for (const [i, [road, box, cloth]] of PLANS.entries()) {
-    const Q = CORNERS[i], a = corner(open, Q, road), b = corner(hard, Q, box), c = corner(soft, Q, box), d = corner(soft, Q, cloth);
+    const Q = CORNERS[i], a = corner(Q[5] ? hard : open, Q, road), b = corner(hard, Q, box), c = corner(soft, Q, box), d = corner(soft, Q, cloth);
     console.log(`${Q[0]} to ${Q[1]} m: the road ${a.t.toFixed(2)} s, along the hard wall ${b.t.toFixed(2)}, the same way along the soft one ${c.t > 90 ? 'stopped' : c.t.toFixed(2)}, the best way along it ${d.t.toFixed(2)}`);
     ok(a.t < 90 && d.t < 90 && c.t > a.t + 0.1 && d.t > a.t + 0.1, `${Q[0]} m: leaning on the soft wall is slower than the road`);
   }
@@ -166,14 +180,14 @@ if (process.argv[2] === 'search') {
   let seed = +(process.argv[3] || 7); const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(6.2832 * rnd());
   const open = worldOf('open'), Q = CORNERS[+(process.argv[4] || 2)], side = Q[4];
   const look = (W, lean) => {
-    const cost = (x) => { const r = corner(W, Q, x); return lean && r.out > 1.6 ? 60 + r.out : r.t; };
+    const cost = (x) => { const r = corner(W, Q, x); return lean ? (r.out > 1.6 ? 60 + r.out : r.t) : Q[5] && r.hits ? 60 + r.hits : r.t; };
     let pool = [];
-    for (let k = 0; k < 400; k++) { const wide = lean ? 0.8 + rnd() * 1.2 : 1, x = Array.from({ length: 26 }, (_, i) => (i < 12 ? rnd() * 2 - 1 : i < 24 ? 0.45 + rnd() * 0.6 : gauss() * 0.4)); if (lean) { const a = 3 + Math.floor(rnd() * 5); for (let i = a; i < a + 2 + rnd() * 4 && i < 12; i++) x[i] = side * wide; } pool.push([cost(x), x]); }
+    for (let k = 0; k < 400; k++) { const wide = lean ? 0.8 + rnd() * 1.2 : 1, x = Array.from({ length: 26 }, (_, i) => (i < 12 ? rnd() * 2 - 1 + (Q[5] && !lean ? side * rnd() : 0) : i < 24 ? 0.45 + rnd() * 0.6 : gauss() * 0.4)); if (lean) { const a = 3 + Math.floor(rnd() * 5); for (let i = a; i < a + 2 + rnd() * 4 && i < 12; i++) x[i] = side * wide; } pool.push([cost(x), x]); }
     pool.sort((a, b) => a[0] - b[0]); pool = pool.slice(0, 12);
     for (let g = 0, w = 0.25; g < 220; g++, w *= 0.985) { const next = pool.slice(); for (const [, x] of pool) { const y = x.slice(), many = rnd() < 0.5; for (let i = 0; i < 26; i++) if (many || rnd() < 0.2) y[i] += gauss() * w * (i < 12 ? 0.6 : 0.3); next.push([cost(y), y]); } const a = pool[Math.floor(rnd() * 12)][1], b = pool[Math.floor(rnd() * 12)][1], z = a.map((q, i) => (rnd() < 0.5 ? q : b[i])); next.push([cost(z), z]); next.sort((p, q) => p[0] - q[0]); pool = next.slice(0, 12); }
     return pool[0];
   };
-  for (const [name, W, lean] of [['road', open, false], ['hard', hard, true], ['soft', soft, true]]) { const [t, x] = look(W, lean), r = corner(W, Q, x); console.log(`${name} ${Q[0]} to ${Q[1]} m: ${t.toFixed(3)} s, ${r.hits} touches, ${r.out.toFixed(2)} m from the wall's middle, ends ${r.end.toFixed(0)} km/h\n  [${x.map((q) => +q.toFixed(6)).join(', ')}],`); }
+  for (const [name, W, lean] of [['road', Q[5] ? hard : open, false], ['hard', hard, true], ['soft', soft, true]]) { const [t, x] = look(W, lean), r = corner(W, Q, x); console.log(`${name} ${Q[0]} to ${Q[1]} m: ${t.toFixed(3)} s, ${r.hits} touches, ${r.out.toFixed(2)} m from the wall's middle, ends ${r.end.toFixed(0)} km/h\n  [${x.map((q) => +q.toFixed(6)).join(', ')}],`); }
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 await vite.close();

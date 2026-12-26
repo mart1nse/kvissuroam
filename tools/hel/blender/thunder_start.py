@@ -17,7 +17,7 @@ def kaikukatu5():
         street, side = w.looks(20) and w.L > 30, w.looks(-49) and w.L > 30
         col, part = (0xa88573, 'brick') if side or w.looks(-132, 15) else (LIME, 'plaster')
         if w.L < 5: w.face(part, w.poly, w.tone(col)); continue
-        bay = 4.55 if street or side else 4.2; up = w.grid(floor, 4, row, bay, 2.45, 2.35, 0.75, 1.0); low = w.grid(w.g, 1, 5, bay, 2.7, 3.75, 0.12, 1.0)
+        bay = 4.55 if street or side else 4.2; up = w.grid(floor, 4, row, bay, 2.45, 2.35, 0.75, 1.0); h = min(3.75, up[0][2] - w.g - 0.45); low = w.grid(w.g, 1, 5, bay, 2.7, h, 0.12, 1.0) if h > 1.6 else []
         open_ = [r for r in up if r[2] > terrace] if street or side else []; shut = [r for r in up if r not in open_]
         Z = w.poly.difference(box(-1, terrace - 0.6, 99, 99)) if open_ else w.poly
         w.wall(part, col, shut + low, Z=Z, depth=0.55, nx=1, frame=0x6f747a, reveal=dim(col, 0.97), cell=2.4)
@@ -61,7 +61,7 @@ def lintulahdenkuja2():
         street = w.looks(16) or w.looks(25); row = 3.32; floor = eaves - 6 * row
         gable = w.L < 24 and (w.looks(105) or w.looks(-64, 10)); hi = eaves + 0.2 if street else w.y1
         if gable: w.face('brick', w.poly, w.tone(0xd2c4b4)); continue
-        w.face('brick', w.zone(w.y0, floor), w.tone(0xab6a56)); w.shops(w.zone(w.g - 0.5, floor - 0.35), w.g, floor - 0.35 - w.g, 2.4, 0x2f3b3a, 0x3d4c50, fc=0x7f4f42)
+        glass = w.zone(w.g - 0.5, floor - 0.35); w.face('brick', w.zone(w.y0, floor).difference(glass), w.tone(0xab6a56)); w.shops(glass, w.g, floor - 0.35 - w.g, 2.4, 0x2f3b3a, 0x3d4c50, fc=0x7f4f42)
         for i in range(int(w.L / 4.8) + 1): s = min(w.L - 0.4, max(0.4, i * 4.8)); w.pier(s, 0.8, 0.28, w.g - 0.5, floor, 0xb06f5b, 'brick')
         n = 6 if street else 8; piers(w, floor, 6, row, 2.4, brick, 0x8b5f4d, 0.6)
         for i in range(round(w.L / 2.4) + 1): w.pier(min(w.L - 0.1, max(0.1, i * w.L / round(w.L / 2.4))), 0.2, 0.1, floor, eaves, 0xd9cfc2)

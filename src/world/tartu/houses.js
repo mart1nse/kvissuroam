@@ -593,7 +593,7 @@ ${ROOMS ? `      if (cu && wn.y >= -0.3) c = mix(c, vec3(0.12, 0.29, 0.235), min
         c *= 1.0 - 0.25 * hBox(h, -0.07, 0.0, eh) * near;
       }
 ${ROOMS ? `
-      if (!plain && !dormer) c = wWall(c, body, u, h, d, h + pl, seed, px, rec == 12 || rec == 10 || rec == 13 || rec == 14 ? 3 : wood ? 2 : rec == 7 || rec == 8 || rec == 9 || fire ? 1 : 0, cu);` : ''}
+      if (!plain && !dormer) c = wWall(c, body, u, L, h, d, h + pl, seed, px, rec == 12 || rec == 10 || rec == 13 || rec == 14 ? 3 : wood ? 2 : rec == 7 || rec == 8 || rec == 9 || fire ? 1 : 0, cu);` : ''}
       // ---- openings
       bool cellar = nc > 0 && kind != 1 && !dormer && h < -0.1 && s7 > 0.3 && (rec >= 3 && rec <= 6 || rec == 1 || rec == 8);
       vec3 T = vec3(wn.z, 0.0, -wn.x);

@@ -343,7 +343,7 @@ const BODY = `
       if (tw > 0 && (tw & 32) == 0 && part != 4) c *= 1.0 - 0.45 * hBox(h, sh - 0.15, sh - 0.12, eh);
       if (rec != 11 && rec != 0) c = mix(c, stone * (0.8 + 0.35 * mo), pl);
 
-${ROOMS ? `      if (part != 4) c = wWall(c, base, u, h, top - h, h + hPl[rec], seed, px, rec == 11 ? 3 : wood ? 2 : brick || rec == 8 ? 1 : 0, (rec == 6 || rec == 12 || rec == 13) && s7 < 0.5);
+${ROOMS ? `      if (part != 4) c = wWall(c, base, u, L, h, top - h, h + hPl[rec], seed, px, rec == 11 ? 3 : wood ? 2 : brick || rec == 8 ? 1 : 0, (rec == 6 || rec == 12 || rec == 13) && s7 < 0.5);
 ` : ''}      // ---- openings
       vec3 T = vec3(wn.z, 0.0, -wn.x);
       float dn = max(-dot(dv, wn), 0.02 * length(dv));

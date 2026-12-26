@@ -135,8 +135,8 @@ export const WEAR_GLSL = /* glsl */ `
     float fine = 1.0 - smoothstep(0.02, 0.07, px), a = wN(u * 3.1, k) * 0.62 + mix(0.5, wN(u * 17.0, k + 3.0), fine) * 0.38;
     return smoothstep(0.5, 0.78, a) * smoothstep(reach * (0.2 + 0.8 * wN(u * 1.3, k + 5.0)), 0.0, d) * step(0.0, d);
   }
-  // kind: 0 plaster, 1 brick and stone, 2 boards, 3 sheets of metal; d: under the eaves, foot: over the ground
-  vec3 wWall(vec3 c, vec3 base, float u, float h, float d, float foot, float seed, float px, int kind, bool copper) {
+  // kind: 0 plaster, 1 brick and stone, 2 boards, 3 sheets of metal; L: the wall's length, d: under the eaves, foot: over the ground
+  vec3 wWall(vec3 c, vec3 base, float u, float L, float h, float d, float foot, float seed, float px, int kind, bool copper) {
     float w = uRooms.w, k = floor(seed * 255.0);
     if (w <= 0.0) return c;
     float s = wStreak(u, d, 3.6, k, px);
@@ -146,10 +146,11 @@ export const WEAR_GLSL = /* glsl */ `
     // damp that has risen from the ground, its edge as uneven as the wall is
     float tide = 0.18 + 0.75 * wN(u * 0.7, k + 9.0) + 0.16 * wN(u * 4.3, k + 13.0);
     c *= 1.0 - 0.2 * w * smoothstep(tide + 0.12, tide - 0.3, foot);
-    if (kind == 0 && fract(seed * 5.17 + 0.31) < 0.4 * w && px < 0.14) {
+    if (kind == 0 && L > 4.0 && fract(seed * 5.17 + 0.31) < 0.33 * w && px < 0.14) {
       // the top coat gone in places, most of it low down: an older, paler coat under it, bricks where that went too, and a lip that the low light finds
-      vec2 q = vec2(u * 0.8 + k, h * 0.7);
-      float n = hNo(q) * 0.62 + hNo(q * 4.3 + 3.0) * 0.28 + (px < 0.04 ? hNo(q * 17.0) : 0.5) * 0.1, t = 0.72 - 0.1 * exp(-max(foot, 0.0) * 0.6), e = max(0.008, px * 0.6), m = smoothstep(t, t + e, n);
+      // (a wall's ends stay whole, and a wall of a few metres altogether: a round tower is many of them, each beginning anew, and had one patch cut off six times over)
+      vec2 q = vec2(u * 0.8 + k + floor(L * 7.0), h * 0.7);
+      float n = hNo(q) * 0.62 + hNo(q * 4.3 + 3.0) * 0.28 + (px < 0.04 ? hNo(q * 17.0) : 0.5) * 0.1, t = 0.77 - 0.15 * exp(-max(foot, 0.0) * 0.45) + 0.3 * smoothstep(1.3, 0.2, min(u, L - u)), e = max(0.008, px * 0.6), m = smoothstep(t, t + e, n);
       if (n > t - 0.05) {
         vec3 un = mix(base, vec3(0.4, 0.375, 0.335), 0.6) * (0.86 + 0.2 * hNo(vec2(u, h) * 9.0));
         float deep = smoothstep(t + 0.075, t + 0.075 + e, n);

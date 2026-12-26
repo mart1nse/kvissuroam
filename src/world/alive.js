@@ -262,8 +262,8 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
       const now = performance.now();
       roomClock(now);
       if (!car || busy) return;
-      // (again where the car has gone on, or where the houses' parts have been told anew)
-      const n = parts()?.near.length ?? 0, gone = Math.max(Math.abs(car.x - lx), Math.abs(car.z - lz));
+      // (again where the car has gone on, where the houses' parts have been told anew, or where a landmark has told of its shops: those come last)
+      const n = (parts()?.near.length ?? 0) + LIT_PLACES.size * 4096, gone = Math.max(Math.abs(car.x - lx), Math.abs(car.z - lz));
       // (and twice more where it has been put down: the pavement comes after the houses)
       if (gone > 60) late = 2;
       if (gone < STEP && !((n !== seen || !neon.told) && now - last > 1200) && !(late > 0 && now - last > 3500)) return;
@@ -279,7 +279,9 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
 // ------------------------------------------------------------------ neon and painted signs
 // (kind: 0 upright on a wall's end, both sides; 1 round, on an arm, both sides; 2 a word, 3 a board, flat on the wall)
 function createNeon(phone, send) {
-  const MAX = phone ? 26 : 70, V = MAX * 72, P = new Float32Array(V * 3), U = new Float32Array(V * 4), I = new Uint16Array(MAX * 120), far = phone ? 80 : 150;
+  // (room for as many as there may be of the round ones, which want most: 80 corners and 336 places in the list. A list a little too short sends
+  // nothing at all, and the old one then joins the new corners: long beams across the street)
+  const MAX = phone ? 26 : 70, V = MAX * 80, P = new Float32Array(V * 3), U = new Float32Array(V * 4), I = new Uint16Array(MAX * 336);
   const geo = new THREE.BufferGeometry();
   for (const [n, a] of [['position', new THREE.BufferAttribute(P, 3)], ['aU', new THREE.BufferAttribute(U, 4)]]) { a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); }
   geo.setIndex(new THREE.BufferAttribute(I, 1).setUsage(THREE.DynamicDrawUsage));
@@ -355,6 +357,5 @@ function createNeon(phone, send) {
     for (const [k, w] of [['position', 3], ['aU', 4]]) { const a = geo.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, nv * w); a.needsUpdate = true; }
     geo.index.clearUpdateRanges(); geo.index.addUpdateRange(0, ni); geo.index.needsUpdate = true;
   }
-  void far;
   return self;
 }

@@ -8,9 +8,10 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { BASEMAP, BORN_NEW, HEL, HML, RAPLA, RIGA } from '../city.js';
+import { BORN_NEW, HEL, HML, RAPLA, RIGA } from '../city.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
+import { KINDS, LAID, settKind, squareCode } from './settkinds.js';
 import { OTHER, LOOSE, EARTH, STONES, HANDS, FLOOR } from './tln/coverfile.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
@@ -193,6 +194,25 @@ export function createRoadPainter(world, size) {
   // Setts laid in rows across the street (Tallinn behind ?fin=1, TLN_STONE in terrain.js): the way a street runs in the
   // tone's green, which says the photo's warmth on tarmac, half a turn over its 255 steps
   const laidTone = (dx, dz) => `rgb(${TONE0[0]},${Math.round(((Math.atan2(dz, dx) / Math.PI + 1) % 1) * 255)},255)`;
+  // (and where no two streets of stone are alike, settkinds.js: which kind in the blue, and in the red how far a point is from the street's middle,
+  // -7 to 7 m, which is what the ground's program lays the wheels' tracks by)
+  const middleTone = (ctx, ax, az, bx, bz, code) => {
+    const g = Math.round(((Math.atan2(bz - az, bx - ax) / Math.PI + 1) % 1) * 255), a = g / 255 * Math.PI, nx = Math.sin(a) * 7, nz = -Math.cos(a) * 7, mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const t = ctx.createLinearGradient(mx - nx, mz - nz, mx + nx, mz + nz);
+    t.addColorStop(0, `rgb(116,${g},${code})`); t.addColorStop(1, `rgb(255,${g},${code})`);
+    return t;
+  };
+  // (a square of setts: rows along its longest side. q: its corners, k metres each step)
+  const squareTone = (q, k, x0, z0) => {
+    let far = 0, dx = 0, dz = 1, cx = 0, cz = 0, area = 0;
+    for (let i = 0, n = q.length, j = n - 2; i < n; j = i, i += 2) {
+      const ex = q[i] - q[j], ez = q[i + 1] - q[j + 1], l = ex * ex + ez * ez;
+      if (l > far) { far = l; dx = ex; dz = ez; }
+      cx += q[i]; cz += q[i + 1]; area += q[j] * q[i + 1] - q[i] * q[j + 1];
+    }
+    const n = q.length / 2;
+    return `rgb(255,${Math.round(((Math.atan2(dz, dx) / Math.PI + 1.5) % 1) * 255)},${squareCode(x0 + cx * k / n, z0 + cz * k / n, Math.abs(area) * k * k / 2)})`;
+  };
   const wayOf = (a, b) => Math.round((Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI + 1) * 48) % 48;
   const wayTone = (p, way) => `rgb(${Math.min(63, Math.round((p.lum - (way & 3)) / 4)) * 4 + (way & 3)},${p.warm},${1 + (way >> 2) + (p.small ? 12 : 0)})`;
   // how a street is laid (EVEN above), worked out once a road: { lum, warm, tone, yard, even, fresh: all of it new, small }
@@ -289,7 +309,7 @@ export function createRoadPainter(world, size) {
       const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], l = Math.hypot(bx - ax, bz - az);
       if (l < 0.5) continue;
       const kx = (bx - ax) / l * Math.min(1.5, l), kz = (bz - az) / l * Math.min(1.5, l);        // (a little over its ends: no gap outside a bend)
-      ctx.strokeStyle = laidTone(bx - ax, bz - az);
+      ctx.strokeStyle = KINDS ? middleTone(ctx, ax, az, bx, bz, settKind(r).code) : laidTone(bx - ax, bz - az);
       ctx.beginPath(); ctx.moveTo(ax - kx, az - kz); ctx.lineTo(bx + kx, bz + kz); ctx.stroke();
     }
     ctx.restore();
@@ -507,7 +527,7 @@ export function createRoadPainter(world, size) {
       tctx.stroke();
       if (due(tctx)) yield;
     }
-    for (const a of e.areas) { tctx.fillStyle = toneOf(a.c, a.t === 2); ring(tctx, a); tctx.fill('evenodd'); if (due(tctx)) yield; }
+    for (const a of e.areas) { tctx.fillStyle = KINDS && a.t === 2 ? squareTone(isFlat(a.outer) ? a.outer : flat(a.outer), 1, 0, 0) : toneOf(a.c, a.t === 2); ring(tctx, a); tctx.fill('evenodd'); if (due(tctx)) yield; }
     // (Riga's earth yards reach a little further in the tone than in the cover, whose pixels are half as big: a pale rim of gravel lay round each)
     if (RIGA && s.cover) for (const a of s.cover.shapes) if (a.kind === EARTH) {
       shape(tctx, a, s);
@@ -535,7 +555,7 @@ export function createRoadPainter(world, size) {
     }
     for (const r of toned) {
       if (r.s === 2 || r.s === 3) continue;
-      if (BASEMAP && r.s === 1) { if (!s.pave) { laid(tctx, r, r.w + 2.5); if (due(tctx)) yield; } continue; }
+      if (LAID && r.s === 1) { if (!s.pave) { laid(tctx, r, r.w + 2.5); if (due(tctx)) yield; } continue; }
       const street = dated(r), even = street && plan(r).even;
       tctx.strokeStyle = r.tone || (street ? plan(r).tone : toneOf(r.c, r.s === 1));           // (tone: a road's own, 'rgb(lum, warm, fine)', src/world/tln/pirita.js)
       tctx.lineWidth = r.w + 2.5;
@@ -558,6 +578,12 @@ export function createRoadPainter(world, size) {
       // (each street's setts in rows across it, not across the map)
       tctx.save();
       tctx.clip('evenodd');
+      if (KINDS) for (const q of s.pave.stone) {
+        if (q.length < 8) continue;
+        tctx.beginPath(); scaled(tctx, q, 0.02, s.x0, s.z0);
+        tctx.fillStyle = squareTone(q, 0.02, s.x0, s.z0); tctx.fill();
+        if (due(tctx)) yield;
+      }
       for (const r of e.roads) if (r.w >= 3 && STREET.has(r.type)) { laid(tctx, r, r.w + 11); if (due(tctx)) yield; }
       tctx.restore();
     }

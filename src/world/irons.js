@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { haze } from '../still.js';
 import { keepWet } from './wettop.js';
+import { dipsAdd, dipsClear, dipsPut } from './setts.js';
 
 const P = 128;
 function picture() {
@@ -56,13 +57,16 @@ export function createIrons(scene, { irons, phone = false, many = phone ? 48 : 1
     at.setXYZW(n, x, y, z, drain ? 1 : 0);
     way.setXYZW(n, Math.cos(d), Math.sin(d), (w.heightAt(x + 0.3, z) - w.heightAt(x - 0.3, z)) / 0.6, (w.heightAt(x, z + 0.3) - w.heightAt(x, z - 0.3)) / 0.6);
     n++;
+    if (!drain) dipsAdd(x, z);           // (the stones round a cover have sunk a little: setts.js)
   };
   return {
     mesh,
     // (turn: a figure that changes when a square's places came)
     update(camera, world, turn) {
+      dipsPut(camera.position.x, camera.position.z);
       if (turn === seen && (camera.position.x - fx) ** 2 + (camera.position.z - fz) ** 2 < 144) return;
       seen = turn; fx = camera.position.x; fz = camera.position.z; n = 0; w = world;
+      dipsClear();
       irons(fx, fz, R, put);
       g.instanceCount = n; at.needsUpdate = way.needsUpdate = true;
       mesh.visible = n > 0;

@@ -41,6 +41,7 @@ the air photo and the laser scan were looked at for shapes and colours only. Nob
     python3 -I tools/riga/ends.py lamps                   2 s; after furniture.py: the lamps at the foot of a highway's dam set up on it
     python3 -I tools/riga/rails.py                        1 to 2 minutes, 1.1 GB: under the lock; after street.py, ground.py and bake.py
     python3 -I tools/riga/platforms.py                    40 s; after rails.py
+    python3 tools/hel/tramstreets.py                      2 s; after rails.py or pave.py: which streets of stone have rails (src/world/tramstreets.json)
     python3 -I tools/riga/quays.py                        a minute; after bake.py and vectors.py. `quays.py 0_1 1_1` for some squares
     python3 -I tools/riga/river.py                        20 s; after quays.py
     python3 -I tools/riga/bridgecheck.py 60               1 to 2 minutes: what is left

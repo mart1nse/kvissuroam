@@ -2713,6 +2713,16 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
+- No two streets of stone are laid or worn alike there (the same day; Martin, with three street photographs: "some more depth and variance. different gaps. different levels of worness", wheel tracks, repaired
+  patches, "a very few stones missing", "a bit of a domed shape", "a few very new ones", then of eight more ideas "you can do all! not too dramatic with some of them but what makes a nice balance!"). How old a street
+  is comes from its name (`settKind`, `src/world/settkinds.js`; the few told by hand are `KNOWN` there): a street that looks wrong is a line in that list. The tone picture carries it, `src/world/setts.js` draws
+  it: gaps, colours, wheel tracks polished dark, patches of other stones and of tarmac, moss where nobody drives, arcs, sunken spots with a little water round covers. `tools/settlab.html` (dev server) shows
+  every kind side by side without a city. Trams' strips have the same wear and long blocks along the rails (`src/world/hel/rails.js`; which streets: `tools/hel/tramstreets.py`).
+  - Counting stones by the ten thousand, a card's `sin()` says the same for all of them: 10 km from the map's middle every stone was one blue grey, while the lab near its middle showed them mixed. A hash of a
+    stone's number goes round in 1024 (`sHash`), and a new pattern is looked at in a real street far out, not in the lab alone.
+  - What lies flat ON the lit ground wants its dapple too (`dappleTop` in terrain.js), or it stands as if in the shade beside a road in the moon's light: the tram strips did.
+  - Domed streets are real ground (`src/world/crown.js`, 6 to 11 cm; `?crown=0`), never by a lap, under rails or on a phone, whose ground is triangles of 4 m. The rumble of old stones (`src/world/settfeel.js`,
+    `car.setts`; `?rumble=0`) is the body drawn and the sound alone: no wheel, grip or lap knows of it.
 
 ## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
 Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the
@@ -2769,7 +2779,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - Mist on the water (`src/world/hangmist.js`; `river`): a pool of banks round the camera; any city hands it a function that says where water is.
   - Landmarks lit from below (`src/floodlight.js`; `flood`): no lamp in the scene. What of the frame lies inside a landmark's own bounds is lit by what it is, in the street air's last pass; six at most, those
     greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.
-  - The street lamps' light on what stands round them, through the crowns, leaf shadows with it (`src/lamplight.js`, Finland's own; the look's `leafy`): 0.55 after rain, where the wet stones mirror the lamps already.
+  - The street lamps' light on what stands round them, through the crowns, leaf shadows with it (`src/lamplight.js`, Finland's own; the look's `leafy`): 0.55 after rain, where the wet stones mirror the lamps already, 0.35 in its
+    bright evenings, where a lamp as strong as at night hid the joints between the stones and paled the walls.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).

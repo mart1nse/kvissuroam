@@ -115,12 +115,21 @@ export function shadeSet(renderer, phone) {
 // (and what the crown takes of the sun there, more or less, is leaves: LEAF_EDGE, src/world/leafedge.js. How much is half the sheet itself, which keeps the stem and the
 // limbs, and half its own mean over some 30 cm across and twice that up, times what the gaps leave over an arm's length. What a dot of the shadow's picture then says is half the
 // leaf that lies there and half a pattern of 4 x 4 dots, so the ground can tell how much there was: src/world/treeshade.js)
+// (light, 26 Dec 2026, Martin: "any optimization can be done to decrease the cost on graphics card?". Most of a sheet is empty air, and all four pictures were read for each of its
+// dots: the pass was 3.6 times what it was before there were leaves, 1.5 now. The sheet's own mean, one read, says first whether there is a crown at all, and the leaf is read only
+// where it decides. Each read says its mipmap level itself: inside a branch no other is sure, and Windows takes one that does not out of the branch and does it for every dot. The
+// gaps' picture is always drawn larger than it is there, so that one's is 0; 1.4 and 0.8 are what the sheets' slanted reads came to, within 0.3 of 255 on the ground)
 const LEAFY = /* glsl */ `
-  float lc = (0.45 * texture2D(map, vMapUv).r + 0.55 * texture2D(map, vMapUv, 2.2).r) * texture2D(tGaps, vGap).g;
-  vec2 lp = floor(gl_FragCoord.xy), lq = floor(lp * 0.5);
-  float ld = fract(lp.x * 0.5 + lp.y * lp.y * 0.75) + 0.25 * fract(lq.x * 0.5 + lq.y * lq.y * 0.75) + 0.03125;
+  float lm = log2(float(textureSize(map, 0).x) * max(length(dFdx(vMapUv)), length(dFdy(vMapUv))));
   float lz = log2(fwidth(vGap.x) * ${(GAP_TILE / LEAF_M).toFixed(1)} * float(textureSize(tLeaves, 0).x));
-  diffuseColor.a = lc > mix(dot(textureLod(tLeaves, vec3(vGap * vec2(${(GAP_TILE / LEAF_M).toFixed(1)}, ${(GAP_TILE / LEAF_M * LEAF_FLAT).toFixed(1)}), ${LEAF_LAYER}.0), lz), uLeaves), ld, ${LEAF_DOTS.toFixed(2)}) ? 1.0 : 0.0;`;
+  float lb = textureLod(map, vMapUv, lm + 1.4).r;
+  diffuseColor.a = 0.0;
+  if (lb > 0.02) {
+    vec2 lp = floor(gl_FragCoord.xy), lq = floor(lp * 0.5);
+    float ld = fract(lp.x * 0.5 + lp.y * lp.y * 0.75) + 0.25 * fract(lq.x * 0.5 + lq.y * lq.y * 0.75) + 0.03125;
+    float lc = (0.45 * textureLod(map, vMapUv, lm - 0.8).r + 0.55 * lb) * textureLod(tGaps, vGap, 0.0).g - ${LEAF_DOTS.toFixed(2)} * ld;
+    if (lc > 0.0 && lc > ${(1 - LEAF_DOTS).toFixed(2)} * dot(textureLod(tLeaves, vec3(vGap * vec2(${(GAP_TILE / LEAF_M).toFixed(1)}, ${(GAP_TILE / LEAF_M * LEAF_FLAT).toFixed(1)}), ${LEAF_LAYER}.0), lz), uLeaves)) diffuseColor.a = 1.0;
+  }`;
 export function shadeDepth(texture, leaves = 0) {
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: texture, alphaTest: 0.42, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
@@ -129,7 +138,8 @@ export function shadeDepth(texture, leaves = 0) {
       Object.assign(sh.uniforms, { tGaps: GAPS.tex, uGapU: GAPS.u, uGapV: GAPS.v });
       sh.vertexShader = `uniform vec4 uGapU, uGapV; varying vec2 vGap;\n${sh.vertexShader}`;
       sh.fragmentShader = `uniform sampler2D tGaps; varying vec2 vGap;\n${LEAF_EDGE ? 'uniform mediump sampler2DArray tLeaves; uniform vec4 uLeaves;\n' : ''}${sh.fragmentShader}`;
-      if (LEAF_EDGE) Object.assign(sh.uniforms, { tLeaves: LEAF_PILE, uLeaves: { value: new THREE.Vector4().setComponent(leaves, 1) } });
+      // (a Vector4 begins at 0, 0, 0, 1: the fourth kind's leaves lie over every other's. Seen on 26 Dec 2026, after the look was picked with it, so it stays)
+      if (LEAF_EDGE) Object.assign(sh.uniforms, { tLeaves: LEAF_PILE, uLeaves: { value: new THREE.Vector4(0, 0, 0, 1).setComponent(leaves, 1) } });
     }
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_INSTANCING

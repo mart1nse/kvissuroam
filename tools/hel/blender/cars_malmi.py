@@ -1,15 +1,16 @@
 """The old runway of the closed Malmi airfield (24 Dec 2026): the summers' cruising nights in Helsinki begin with a pre-party on it, food, swap and a bar terrace,
-and street legal cars have raced here two by two over an eighth of a mile. The strip is ready for the next pair: burnt rubber down both lanes, a gate of truss with
-the light tree hung in it so that nothing stands in the lanes, a board with the last pair's times; a tent like a small hangar with its bar and a band's things
+and street legal cars have raced here two by two over an eighth of a mile. It is a strip to race on (Martin, 26 Dec 2026: src/race/malmistrip.js, dragcourse.js): the pairs go off to the
+north, burnt rubber down both lanes, a gate of truss with the light tree and two boards hung in it so that nothing stands in the lanes, the finish's gate 201 m on, its board of the
+last pair's times just past it. What changes is the page's (the tree's lamps, what the boards say, the halos in the two start places), the rest is here; a tent like a small hangar with its bar and a band's things
 on a stage of pallets, food trailers, a light aeroplane that never left with chairs under its wing, the windsock, and out on the meadow the birdwatchers' round
 tower of grey slats that does stand there. Cars in two lines, noses to the middle, the fast ones waiting their turn.
     <Blender python> tools/hel/blender/cars_malmi.py"""
 from carlife import AMBER, COOL, CYAN, DARK, LIME, Life, M, PINK, RUBBER, STEEL, WARM, WHITE, WOOD, dim, hold, math, mixed, noise
 from parts import soft
 
-L = Life('cars_malmi', (5688.0, 618.0)); D = 8.03
-R = L.T(5693.6, 560.0, D); at = lambda s, e: L.xz(R, e, s)                                 # (the strip's own frame: s metres down it to the south, e metres to the east of its middle; its edges at 14.5)
-S_, N_, E_, W_ = D, D + 180, D + 270, D + 90                                               # (looking down the strip, up it, east, west)
+L = Life('cars_malmi', (5697.0, 540.0)); D = 188.03
+R = L.T(5679.07, 662.98, D); at = lambda s, e: L.xz(R, e, s)                               # (the strip's own frame: s metres down it to the north, e metres to the left of its middle; its edges at 14.5. The names below are of 24 Dec, when it ran south)
+S_, N_, E_, W_ = D, D + 180, D + 270, D + 90                                               # (looking down the strip, up it, to its left, to its right)
 CREAM, PLUM, ROSE, SKY, MINT = 0xf2e8d5, 0x3a2440, 0xe58fae, 0x9fc9d9, 0x9fd0c2
 X = R.small(); ring = lambda r, n, a=0.0: [(r * math.cos(a + 2 * math.pi * i / n), r * math.sin(a + 2 * math.pi * i / n)) for i in range(n)]
 
@@ -60,20 +61,6 @@ def bale(s, e, deg, y=0.0, col=0xe0bd76):
     T = L.T(*at(s, e), D + deg); g = L.gy(T) + y; hold(0.7); T.box('wood', -0.5, 0.5, -0.24, 0.24, g, g + 0.44, lambda u, v, q: dim(col, 0.86 + 0.2 * noise(int(u * 9), int(q * 9), int(s))), 'b' if not y else ''); hold(1.0); [T.small().box('metal', u - 0.012, u + 0.012, -0.246, 0.246, g, g + 0.446, 0xc06a4a, 'b') for u in (-0.2, 0.2)]
 
 
-SEG = dict(a=(0, 1, 1, 1), b=(1, 0.5, 1, 1), c=(1, 0, 1, 0.5), d=(0, 0, 1, 0), e=(0, 0, 0, 0.5), f=(0, 0.5, 0, 1), g=(0, 0.5, 1, 0.5))
-FIG = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'}
-def figures(T, u, v, y, text, h, col):
-    """Lit figures of seven bars each, from u to the right; the dark bars show a little."""
-    w = h * 0.52; t = h * 0.055; F = T.small()
-    for c in text:
-        if c == '.': hold(0.2); F.face('lamp', [(u - h * 0.1, v, y - t), (u, v, y - t), (u, v, y + t * 1.4), (u - h * 0.1, v, y + t * 1.4)], col, (0, 1, 0), True); hold(1.0); u += h * 0.1; continue
-        for k, (a, b, p, q) in SEG.items():
-            on = k in FIG[c]; A, B = (u + w * a, y + h * b), (u + w * p, y + h * q); g = t * 1.3; up = a == p; hold(0.2)
-            f = [(A[0] - t, A[1] + g), (A[0] + t, A[1] + g), (B[0] + t, B[1] - g), (B[0] - t, B[1] - g)] if up else [(A[0] + g, A[1] - t), (B[0] - g, B[1] - t), (B[0] - g, B[1] + t), (A[0] + g, A[1] + t)]
-            F.face('lamp' if on else 'metal', [(m, v, n) for m, n in f], col if on else 0x37303a, (0, 1, 0), on); hold(1.0)
-        u += w + h * 0.24
-
-
 # ================================================================ the gate over both lanes: LÄHTÖ to those who start, KIITORATA to those who come back, the light tree in its middle
 GS = 52.0; G = L.T(*at(GS, 0), N_); gy = L.gy(G); top = gy + 6.35
 for e in (-8.7, 8.7):
@@ -87,15 +74,19 @@ for s, word in ((1, 'LÄHTÖ'), (-1, 'KIITORATA')):
     for i in range(n): g.face('lamp', [(-4.2 + 8.4 * (i + p) / n, 0.3, top + 0.24 + 1.35 * q) for p, q in ((0, 0), (1, 0), (1, 1), (0, 1))], lambda u, v, y: mixed(0xf7a8a0, 0xd98fd0, (y - top - 0.24) / 1.35), (0, 1, 0), True)
     L.word(g, 0, 0.32, top + 0.44, word, 0.98 if s > 0 else 0.8, PLUM, font='sans', keep=0.3)
 hold(0.6); [G.box('metal', -4.28, 4.28, -0.32, 0.32, q, q + 0.05, 0xece4e8, '') for q in (top + 0.2, top + 1.59)]; [G.box('sheet', *sorted((s * 4.2, s * 4.28)), -0.32, 0.32, top + 0.2, top + 1.6, 0xe9b3c9, '') for s in (-1, 1)]; hold(1.0)
-# the tree: two columns, one a lane: two little stage lamps, three ambers, the green, the red
+# the tree: two columns, one a lane: two little stage lamps, three ambers, the green, the red; all dark here, the page's lamps lie 3 cm before them (src/race/malmistrip.js has the same figures)
 t0 = gy + 3.55; hold(0.4); G.box('metal', -0.5, 0.5, -0.09, 0.09, t0, t0 + 2.55, 0x2a2631, ''); hold(1.0); [G.bar('metal', (s * 0.3, 0, t0 + 2.5), (s * 0.3, 0, top - 0.15), 0.05, 0.05, STEEL) for s in (-1, 1)]; g = G.small()
 for s in (-1, 1):
     g.box('metal', s * 0.5 - 0.03, s * 0.5 + 0.03, 0.09, 0.12, t0, t0 + 2.55, 0xf0c94a, 'b')
-    for i, (c, r, on) in enumerate(((0xffd9a0, 0.055, 1), (0xffd9a0, 0.055, 1), (0xffb040, 0.15, 0), (0xffb040, 0.15, 0), (0xffb040, 0.15, 0), (0x7dff9a, 0.16, 1), (0xff5a5a, 0.15, 0))):
+    for i, (c, r, on) in enumerate(((0xffd9a0, 0.055, 0), (0xffd9a0, 0.055, 0), (0xffb040, 0.15, 0), (0xffb040, 0.15, 0), (0xffb040, 0.15, 0), (0x7dff9a, 0.16, 0), (0xff5a5a, 0.15, 0))):
         y = t0 + (2.38, 2.2, 1.86, 1.47, 1.08, 0.66, 0.25)[i]; hold(0.2)
         for u in ((s * 0.25 - 0.09, s * 0.25 + 0.09) if i < 2 else (s * 0.25,)): g.face('lamp' if on else 'milk', [(u + p, 0.105, y + q) for p, q in ring(r, 10)], c if on else dim(c, 0.5), (0, 1, 0), bool(on))
         hold(0.6); i > 1 and [g.face('sheet', [(s * 0.25 - r - 0.02, 0.09, y + r * 0.7), (s * 0.25 + r + 0.02, 0.09, y + r * 0.7), (s * 0.25 + r - 0.02, 0.26, y + r + 0.03), (s * 0.25 - r + 0.02, 0.26, y + r + 0.03)], 0x3a3642, (0, 0.3, 1))]; hold(1.0)
-L.halo(G, 0, 0.13, t0 + 0.66, 0.62, 0.5, 0x7dff9a, 0.3); L.pool(*at(GS - 2.5, 0), 4.6, 0x7dff9a, 0.1, oval=1.5, deg=D)
+# a board each side of it: the last races, the last pair (their words are the page's)
+for s in (-1, 1):
+    a, b = sorted((s * 1.0, s * 8.0)); hold(0.5); G.box('metal', a, b, -0.07, 0.06, gy + 3.85, gy + 6.05, 0x241f2c, ''); hold(1.0)
+    for u in (s * 1.6, s * 4.5, s * 7.4): G.bar('metal', (u, 0, gy + 6.0), (u, 0, top - 0.15), 0.05, 0.05, STEEL); G.small().bar('metal', (u, -0.1, gy + 3.85), (u, -0.1, gy + 6.05), 0.05, 0.05, dim(STEEL, 0.8))
+L.pool(*at(GS - 4.5, 0), 5.2, 0xffd9b8, 0.1, oval=1.5, deg=D)
 for s, e, d, y in ((GS - 0.9, -8.6, 4, 0), (GS - 0.95, -8.65, 1, 0.44), (GS + 0.95, -8.7, -6, 0), (GS - 0.9, 8.7, -3, 0), (GS + 0.9, 8.6, 5, 0), (GS + 0.92, 8.65, 0, 0.44), (GS - 0.2, -9.6, 88, 0), (GS + 0.2, 9.6, 94, 0)): bale(s, e, d, y)
 
 # ---- both lanes: the start's lines in soft paint, the beam's little boxes, rubber laid down by every pair since May, the wet patch where they warm their tyres
@@ -107,15 +98,28 @@ for e in (-3.7, 3.7):
     stain(30.5, e, 2.3, 0.62, 1.5, int(e)); L.burn(at(29.5, e), at(43.2, e + 0.05), 0.05, 1.5, 0.34); L.burn(at(32, e + 0.4), at(40, e + 0.34), -0.06, 1.5, 0.5)
     for o in (-0.76, 0.76): L.skid([at(43.6 + 76.0 * i / 26, e + o + 0.05 * math.sin(i * 0.9 + e) + 0.012 * i * (1 if e > 0 else -0.4)) for i in range(27)], 0.3, 0.44)
     L.burn(at(44, e - 0.35), at(63, e - 0.6), 0.05, 1.5, 0.52)
-flat('line', SL - 7, SL + 62, -0.05, 0.05, 0xe9dccb, 3.5)
-L.donut(*at(137, 1.5), 4.4, 1.7, 0.6, dark=0.45)
+FS = SL + 201.17                                                     # (an eighth of a mile, 660 ft)
+flat('line', SL - 7, FS, -0.05, 0.05, 0xe9dccb, 3.5); [flat('line', SL - 12, FS + 24, e - 0.06, e + 0.06, c, 3.5) for e, c in ((7.4, 0xf3c9d2), (-7.4, 0xcfe3ea))]
+L.donut(*at(9.0, 4.0), 4.4, 1.7, 0.6, dark=0.45)
 
-# ---- the board at the far end: the last pair's times and speeds
-B = L.T(*at(121.5, 12.6), N_ + 9); by = L.gy(B); b0, b1 = by + 1.7, by + 4.3
+# ---- the finish: its chequers, a lighter gate that says so, a lamp each side for whoever wins (lit by the page)
+for i in range(24):
+    for j in range(2): e = -7.4 + 14.8 * i / 24; flat('line', FS + 0.5 * j, FS + 0.5 * j + 0.5, e, e + 14.8 / 24, 0xf2ece4 if (i + j) % 2 else 0x3a3440, 9, 0.024)
+Y = L.T(*at(FS + 1.2, 0), N_); fy = L.gy(Y); ft = fy + 5.5
+for e in (-8.9, 8.9):
+    truss(Y, (e, 0, fy), (e, 0, ft + 0.2), 0.3, 0xb4b9c2, 7); Y.box('metal', e - 0.5, e + 0.5, -0.5, 0.5, fy - 0.1, fy + 0.05, 0x7b8088, 'b'); L.solid(Y, e - 0.35, e + 0.35, -0.35, 0.35, ft)
+    hold(0.6); Y.box('metal', e - 0.36, e + 0.36, 0.1, 0.24, fy + 3.45, fy + 4.17, 0x2a2631, 'b'); hold(1.0); L.tube(Y, [(e, 0.2, fy + 0.5), (e, 0.2, fy + 3.2)], PINK if e > 0 else CYAN, 0.04)
+truss(Y, (-9.05, 0, ft), (9.05, 0, ft), 0.3, 0xb4b9c2, 22); hold(0.4)
+for s in (1, -1):
+    g = L.T(*at(FS + 1.2, 0), N_ if s > 0 else S_)
+    for i in range(4): g.face('lamp', [(-3.0 + 6.0 * (i + p) / 4, 0.26, ft + 0.2 + 1.2 * q) for p, q in ((0, 0), (1, 0), (1, 1), (0, 1))], lambda u, v, y: mixed(0xa8dcea, 0xf0a9c4, (y - ft - 0.2) / 1.2), (0, 1, 0), True)
+    L.word(g, 0, 0.28, ft + 0.36, 'MAALI', 0.88, PLUM, font='sans', keep=0.3)
+hold(0.6); Y.box('metal', -3.08, 3.08, -0.27, 0.27, ft + 1.4, ft + 1.45, 0xece4e8, ''); hold(1.0)
+
+# ---- the board past the finish: the last pair's times and speeds, as the page has them
+B = L.T(*at(FS + 11.0, 12.8), N_ - 6); by = L.gy(B); b0, b1 = by + 1.7, by + 4.3
 for s in (-1, 1): truss(B, (s * 2.2, -0.25, by), (s * 2.2, -0.25, b1), 0.3); L.solid(B, s * 2.2 - 0.2, s * 2.2 + 0.2, -0.45, -0.05, b1)
 hold(0.5); B.box('metal', -2.75, 2.75, -0.1, 0.08, b0, b1, 0x2a2633, ''); hold(1.0); L.tube(B, [(-2.68, 0.11, b0 + 0.07), (2.68, 0.11, b0 + 0.07), (2.68, 0.11, b1 - 0.07), (-2.68, 0.11, b1 - 0.07), (-2.68, 0.11, b0 + 0.07)], PINK, 0.022)
-for u, w in ((-1.95, 'KAISTA'), (-0.35, 'AIKA'), (1.65, 'KM/H')): L.word(B.small(), u, 0.09, b1 - 0.42, w, 0.21, 0xf6e6d6, font='slim', keep=0.3)
-for i, (n, t, v) in enumerate((('1', '8.42', '134'), ('2', '9.07', '121'))): y = b1 - 1.3 - i * 1.02; figures(B, -2.15, 0.09, y, n, 0.66, (0xffa3c4, 0x9fe6f2)[i]); figures(B, -1.15, 0.09, y, t, 0.74, 0xffb74f); figures(B, 0.95, 0.09, y + 0.04, v, 0.62, 0xffb74f)
 L.halo(B, 0, 0.12, (b0 + b1) / 2, 3.6, 1.7, 0xffb74f, 0.07); L.pool(*L.xz(B, 0, 2.2), 3.0, 0xffa65a, 0.16, oval=1.4, deg=N_)
 
 # ================================================================ the tent, a little hangar of striped cloth, its bar lit, the band out for a smoke
@@ -209,7 +213,7 @@ wx, wz = at(62.0, 19.5); K = L.T(wx, wz, W_ - 30); y = L.gy(K); K.lathe('metal',
 SOCK = [(0.12, 6.0, 0.42), (0.62, 5.93, 0.39), (1.1, 5.76, 0.35), (1.55, 5.5, 0.31), (1.95, 5.16, 0.27), (2.25, 4.76, 0.23)]
 for i in range(5): loft(K, [[(p * 1.0, v + q * (0.15 + 0.13 * j), y + h + q * (1 - 0.08 * j)) for p, q in ring(r, 10)] for j, (v, h, r) in list(enumerate(SOCK))[i:i + 2]], (0xf08a4a, 0xf6efe2)[i % 2], 'sheet', (False, False))
 hold(1.0); L.k.lathe('lamp', *L.S.uv((wx, wz)), [(0.0, y + 6.2), (0.08, y + 6.28), (0.0, y + 6.38)], 0xff5a50, 6)
-for i in range(8):
+for i in range(13):
     for e in (-15.0, 15.0): lx, lz = at(-6 + i * 22, e); u, v = L.S.uv((lx, lz)); y = M.ground(lx, lz); L.f.lathe('paint', u, v, [(0.12, y), (0.1, y + 0.05), (0.035, y + 0.08), (0.035, y + 0.24)], 0xe8a13c, 6); hold(0.15); L.f.lathe('lamp', u, v, [(0.06, y + 0.24), (0.06, y + 0.32), (0.0, y + 0.37)], (0xfff0c8, 0xbfe6ff)[i % 2 == 0], 6); hold(1.0); L.pool(lx, lz, 1.3, (0xffe2a8, 0xa8dcff)[i % 2 == 0], 0.2, 8)
 Z = L.T(*at(6.0, -17.0), N_ - 25); y = L.gy(Z); hold(0.5); Z.box('metal', -1.1, 1.1, -0.12, 0.12, y + 0.25, y + 1.05, 0x33303a, ''); [Z.box('metal', u - 0.04, u + 0.04, -0.04, 0.04, y - 0.1, y + 0.25, STEEL, 'b') for u in (-0.8, 0.8)]
 for s in (0, 180): z = L.T(*at(6.0, -17.0), N_ - 25 + s); z.face('lamp', [(-1.02, 0.13, y + 0.33), (1.02, 0.13, y + 0.33), (1.02, 0.13, y + 0.97), (-1.02, 0.13, y + 0.97)], 0xd9525a, (0, 1, 0), True); L.word(z, 0, 0.145, y + 0.45, '18-36', 0.42, 0xfff4e6, 'lamp', lit=True, keep=0.2)
@@ -244,7 +248,7 @@ for e, s0, s1 in ((-15.7, -8, 30), (15.6, -8, 29), (15.8, 126, 146)):
         if i: (x0, z0), n = P[i - 1], 5; u0, v0 = L.S.uv((x0, z0)); y0 = M.ground(x0, z0); r = lambda t: (u0 + (u - u0) * t, v0 + (v - v0) * t, y0 + (y - y0) * t + 0.52 - 0.3 * (1 - (2 * t - 1) ** 2)); [L.f.bar('wood', r(j / n), r((j + 1) / n), 0.025, 0.025, 0xc9b592, skip='az') for j in range(n)]
 
 # ---- light over the start, the timekeeper's table, tyres and tools where the next pair wait
-L.flood(*at(38.0, -16.2), E_, 8.5, 2, COOL, 10, 0.1); L.flood(*at(58.0, 16.6), W_, 8.5, 2, 0xffe6c4, 10, 0.11); L.flood(*at(98.5, -17.5), E_ - 10, 8.5, 2, 0xffe6c4, 9, 0.1)
+L.flood(*at(38.0, -16.2), E_, 8.5, 2, COOL, 10, 0.1); L.flood(*at(58.0, 16.6), W_, 8.5, 2, 0xffe6c4, 10, 0.11); L.flood(*at(98.5, -17.5), E_ - 10, 8.5, 2, 0xffe6c4, 9, 0.1); L.flood(*at(FS - 6, -16.8), E_, 8.5, 2, COOL, 9, 0.1)
 L.gazebo(*at(45.6, 11.8), W_, 3.0, 0xa991cf, 0x8f7ab8); Q = L.T(*at(45.6, 11.2), W_); y = L.gy(Q); hold(0.6); Q.box('wood', -0.95, 0.95, -0.35, 0.35, y + 0.72, y + 0.76, 0xd9d2c4, ''); [Q.small().bar('metal', (s * 0.8, e * 0.28, y), (s * 0.8, -e * 0.28, y + 0.72), 0.03, 0.03, STEEL, skip='az') for s in (-1, 1) for e in (-1, 1)]
 for u, c in ((-0.45, 0xbfe6ff), (0.2, 0xffd0a0)): q = Q.small(); q.face('sheet', [(u - 0.2, -0.05, y + 0.78), (u + 0.2, -0.05, y + 0.78), (u + 0.2, 0.03, y + 1.06), (u - 0.2, 0.03, y + 1.06)], 0x33303a, (0, 1, 0)); hold(0.2); q.face('lamp', [(u - 0.18, -0.06, y + 0.8), (u + 0.18, -0.06, y + 0.8), (u + 0.18, 0.015, y + 1.04), (u - 0.18, 0.015, y + 1.04)], c, (0, -1, 0), True); hold(0.6)
 hold(1.0); L.solid(Q, -0.95, 0.95, -0.35, 0.35, y + 0.8); L.chair(*at(45.3, 12.5), W_ + 8, 0x5f9ea8); L.speakers(*at(48.6, 12.8), W_ + 30, 2)

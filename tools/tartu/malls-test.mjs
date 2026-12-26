@@ -16,9 +16,17 @@ const DRIVES = {
     'Soola, past the escalators, the curve': [[-10, 24.4], [3, 24.4], [12, 22.6], [36, 22.4], [54, 24], [72, 27], [81, 40.4], [95, 41.8]],
     'Turu by Soola, the way, the yard': [[10, -9], [10, 3], [10, 15], [13, 25], [24, 28.8], [33, 28.8], [40.6, 31.4], [44.2, 38], [44.4, 48], [44.2, 68]],
   },
+  aura: {
+    'Turu, through the pool, the lawn': [[21.5, 9], [21.5, -4], [21.5, -20], [17, -31.6], [10.6, -37.6], [10, -45], [10, -58]],
+    'Turu, along the pool, the foyer, the promenade': [[21.5, 9], [21.5, -2], [27, -5.6], [40, -5.9], [55, -5.8], [64, -5.6], [71, -9], [75.4, -17], [79.5, -27], [82.8, -36], [84, -43], [84, -59]],
+    'the main door, under the slides, along the big pool, the lawn': [[95, -26.4], [85, -31], [79.6, -30], [73.6, -27.6], [69, -22], [60, -18.5], [46, -18.5], [24, -19], [15, -29], [10.6, -37.6], [10, -45], [10, -58]],
+  },
 };
 // (roofs: u, v, how high)
-const ROOFS = { tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]] };
+const ROOFS = {
+  tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],
+  aura: [[27.7, -18, 10], [84, -44, 8.4], [14, -42, 6.7], [68.6, -42, 5.1]],
+};
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let wrong = 0;
 async function test(name) {

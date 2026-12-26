@@ -155,11 +155,12 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
     return best;
   };
 
-  // ---- one house's
-  function houseLights(items, s) {
+  // ---- one house's (in steps: a window's light asks the ground's height at 120 places, a long house has dozens of them, some 20 ms on a busy computer)
+  function* houseLights(items, s) {
     const o = [], rows = [], signs = [], l = signsOf(s) || [];
     for (let i = 0; i < items.length; i += N) {
       if (items[i] !== GLOW) continue;
+      if (jobs.late()) yield;
       const x = items[i + 1], y = items[i + 2], z = items[i + 3], yaw = items[i + 4], win = items[i + 5] - items[i + 10] * 1024, house = items[i + 6], w = items[i + 7], lamp = items[i + 8];
       const h = hash(win & 0xffff, house), nx = Math.sin(yaw), nz = Math.cos(yaw), g = world.topAt(x + nx, z + nz);
       if (lamp === LAMP.shop) rows.push(windowSheet(o, x, z, yaw, w / 2, 0, SHOP, 0.95, win, house, 3), 4);
@@ -241,6 +242,7 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
       if (s.state !== 'ready') { marks.delete(`${s.sx}_${s.sz}`); continue; }
       if (Math.max(s.x0 - x, x - s.x0 - size, s.z0 - z, z - s.z0 - size) > REACH) continue;
       for (const q of signsOf(s) || []) { const d = Math.sqrt((q.x - x) ** 2 + (q.z - z) ** 2); if (d < REACH) near.push({ d, h: null, q }); }
+      if (jobs.late()) yield;                                       // (a square's signs are told the first time it comes near)
     }
     for (const l of LIT_PLACES.values()) for (let i = 0; i < l.length; i++) { const q = l[i], d = Math.sqrt((q.x - x) ** 2 + (q.z - z) ** 2); if (d - q.w / 2 < REACH) near.push({ d, h: null, q }); }
     near.sort((a, b) => a.d - b.d);
@@ -255,7 +257,7 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
         if (!m || sunk(m)) {
           const s = squareOf(e.h.x, e.h.z);
           if (!s) continue;
-          made.set(items, m = houseLights(items, s));
+          made.set(items, m = yield* houseLights(items, s));
         }
       }
       if (e.d < REACH) lay(m);

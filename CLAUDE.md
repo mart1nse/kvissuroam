@@ -2014,7 +2014,7 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
 - With two other cities their buttons are a row of their own under the track buttons (Martin 9 Dec 2026; one row ran
   under the lap clock). A new track button or anything put right under the rows: `node tools/city-row-test.mjs` (dev
   server) checks phones at 844x390 and 800x304 and a computer at 1280x720 in each city.
-- Many cities in several countries, behind `?fin=1` until Finland's launch (26 Dec 2026; Martin: "ONLINE TOTAL 50 TARTU 10 and then max 3 cities more", on phones without the three and
+- Many cities in several countries, live with Finland (26 Dec 2026; Martin: "ONLINE TOTAL 50 TARTU 10 and then max 3 cities more", on phones without the three and
   "group the countries and cities to the upper line"; `src/citybar.js`, `CITY_BAR` in `src/city.js`; `?citybar=0`): a new city or country is on it by itself, out of `CITIES`, so nothing is ever listed there by
   hand and the line grows no longer. A phone shows no names until its online line is pressed. After a new button or line near either: `node tools/city-bar-test.mjs` (dev server, a minute).
 - What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
@@ -2032,16 +2032,17 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
   `src/race/gatezone.js`). A new lap gets its line in both and a way in `node tools/start-way-test.mjs city=...` (two
   browsers, 4 minutes a city).
 
-## Hämeenlinna and the Ahvenisto circuit, behind `?fin=1` (20 Dec 2026)
+## Hämeenlinna and the Ahvenisto circuit, live since 26 Dec 2026 (20 Dec 2026)
 Martin: "Let's go and start building ahvenisto and hämeenlinna ... the circuit deserves exceptional attention to detail ...
 Keep the new city hidden under fin=1 perhaps until we are satisfied with it." The fifth city (`hameenlinna`, `HML` and
 `FIN_FLAG` in `src/city.js`, map `public/data/hml/`, room `hameenlinna`, lap id `toome` as every city's), the first
 outside Estonia. His brief for it (the project's `Linnaring-Finland-Start.md`): no launch, no live record changes, no
 outreach or purchases, nothing from Google Street View or videos, the source pack and reference photographs never in the
 build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the tools in order and the rules.
-- Only a page whose address says `?fin=1` knows the city: no other page lists it, counts it or goes there, its pages send
-  no stats (`src/stats.js`), and the stats take nothing from a city they do not know (`HIDDEN` in `worker/stats.js`:
-  an unknown city's figures went into Tartu's). A test of the other cities needs no pin for it.
+- Live for everyone since the evening of 26 Dec 2026 with Helsinki, `EE_MORE`, the city line and the city map garage (Martin: "switch all FIN=1 additions and
+  the two finland cities live! ... clear best scores/times for finland"): `?fin=0` is a page without all of it, `FIN_FLAG` in `src/city.js` the one switch (the "Riga, behind
+  `?riga=1`" section's city stays hidden). What stood in the two rooms until then went once (`cleanup-fin-launch` in `worker/index.js`). /stats counts them
+  from that day as `hml` and `hel`, the nightly board audit reads both rooms. Tests about four cities or fewer pin `?fin=0`. A comment that says "behind `?fin=1`" is older than this.
 - The lap crosses itself, the upper road on a deck over the lower one. What looks for the car's place on the lap by
   distance alone finds either road there: look only a little behind and ahead of the last place (as the test's robot),
   and keep checkpoints and gates away from the crossing (`tools/fin/ahvenisto-lap.py` picks them 70 m clear).
@@ -2238,7 +2239,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   wants another's place. three.js hands every Lambert material the scene's environment by itself: the pools read that one (`envMap`), and a second name for it had cost the driven roads' grass its place.
   How it is tuned: `tools/trees/README.md`.
 - A phone and the lower levels take the `-s` files; an iPhone short of memory far views of 64 px (`tight`).
-- Before a change here is merged: `node tools/drawn-lap.cjs "q=fin=1&city=hameenlinna" n=120 step=8` (0 programs, 0 pictures in a drawing) and `prn-phone-memory.cjs city=hml`.
+- Before a change here is merged: `node tools/drawn-lap.cjs "q=city=hameenlinna" n=120 step=8` (0 programs, 0 pictures in a drawing) and `prn-phone-memory.cjs city=hml`.
 
 ## The Toomemägi and Tartu remaster, live since 24 Dec 2026 (22 Dec 2026)
 Martin: "check 2291 and create new thread for non-live toomemägi improevments". PR 2291 is ChatGPT's plan (`agents/from-chatgpt.md`,
@@ -2430,13 +2431,13 @@ discs. do it all in blender". `tools/heroes/README.md` (people, their things), `
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
-others, for a page whose address says `?fin=1`. Tartu with Rõngu and Tallinn with Tapa came the night after. Another city is its name in that list and
+others, Riga's with its key. Tartu with Rõngu and Tallinn with Tapa came the night after. Another city is its name in that list and
 its own switch asking `NEW_LOOK`.
 - `?blender=0` shows a launched city as it was, the engine's ideas from Strada (below) off with it; its name out of the list does that for everyone.
 - A computer that cannot carry the richer look (`PLAIN_WHY`) keeps the page of before there, which is the lighter one; but a town at the end of
   the city's road it has too (`OPENED`), with the plain page's houses: the others in its room drive there. A phone has all but the picture built up
   over several frames (`BUILT_UP`; with it the corner shade and the light between trees), which nobody has driven on a real phone: `?taa=1` there.
-- Tallinn since 24 Dec 2026 ("launch tallinn new blendered look (under fin=1 until now) and launch also the tapa extension!"), with Tapa at the end of its road (`?tapa=0` leaves the town out). What is still hidden asks `FIN_FLAG` itself: Hämeenlinna and its country picker, the BMW of the Finnish garage.
+- Tallinn since 24 Dec 2026 ("launch tallinn new blendered look (under fin=1 until now) and launch also the tapa extension!"), with Tapa at the end of its road (`?tapa=0` leaves the town out). Finland since 26 Dec.
 - Copies near the car that are laid again as it goes (`streetforms.js`, `partkit.js`) are laid when something comes into reach, not each 8 m: a filling
   works out how far the car may go before that (`gap`, `free`). A lap in a field had 684 such jobs for a few farms and lamps; a new kind of near copies
   does the same.
@@ -2616,10 +2617,10 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `&r
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
 
-## Helsinki, the sixth city, behind `?fin=1` (24 Dec 2026)
+## Helsinki, the sixth city, live since 26 Dec 2026 (24 Dec 2026)
 Martin: "Start also work on a totalyl new city in finland: Helsinki. Under fin=1 ... Build a realistic city in blender, real kerbs, pavement types, house facades,
 greenery, gardens, barriers, street funriture etc. Correct house heights ... Focus extra on main sightseeing places and of course city center ... We are looking for
-a similar look as in EE. Somthign between tartu and rapla ... Priority again smooth and hitch free". `?fin=1&city=helsinki`, 824 map squares with a part of Vantaa;
+a similar look as in EE. Somthign between tartu and rapla ... Priority again smooth and hitch free". `?city=helsinki`, 824 map squares with a part of Vantaa;
 `HEL`, `HEL_PREVIEW` in `src/city.js` (`&blender=0` the plain map). `tools/hel/README.md` has the frame, every source and all tools in order. No other page lists it.
 - It is made of the cities' own registers, so a fault is mended in a tool or its list and the squares made again, never in the game: a house's look is a line in
   `looks.txt`, a street's kerbs and paving `pave.py`, the ground `cover.py`. After any new bake of squares the later steps run again (README, 5 to 9 and 11), and the
@@ -2648,9 +2649,9 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
-  `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki&fin=1`. No people, no screenshots or street photographs in the repository.
+  `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki`. No people, no screenshots or street photographs in the repository.
 
-## Under the northern lights: Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
+## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)
 Martin, of what would bring those two cities' northern lights up "by a mile": the lights in the water and on the town, "use the same moon location though", mist off the water, steam ("i especially like 5
 (if we have info on the drains and street sewage top caps opoenings etc)"), rails that "can mirror the sky anyway even if not that damp", lamplight through the trees, "use blender. add also to the racetracks which might
 apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, switches and sliders in `tools/sky/README.md`, "Under the northern lights". For whoever builds there next:
@@ -2688,7 +2689,7 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   far off is `SOFT_FAR` (`&softfar=0`; `soft`). So a new wall, step or barrier there gets no dark foot of its own. What is to throw a lamp's shadow is found by `lampStands` in `src/main.js`
   (`&lampshade=0`): a prop, a parked car, a solid beside the road; a solid's `high` (m) says how tall where it is not what it looks.
 
-## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
+## Where car people meet, in Helsinki and Hämeenlinna, live since 26 Dec 2026 (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
 and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Twenty-four places in Helsinki and Vantaa, ten in
 Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the tools and the limits.
@@ -2702,10 +2703,10 @@ Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the
   by place alone, no time taken. Another pad is an outline there and a line in `marks-test.mjs`.
 - Real places and events, invented signs: no club's logo, no person, nobody's address. Nothing solid within a lap or on a street's own lanes.
 - A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
-- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
+- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki`, `route=hmlcars` with `q=city=hameenlinna`, plain and `touch`; the tuners' `heltuner`,
   `helpasila`, `helwest` and `hmltuner` the same way.
 
-## The drag race on Malmi's runway, behind `?fin=1` (26 Dec 2026)
+## The drag race on Malmi's runway, live since 26 Dec 2026 (26 Dec 2026)
 Martin, of the old airfield in Helsinki: "a slightly simplified drag race here? no board in the lap times, just showing the last races history in some way ... if there is room extend the track to 1/8 mile", "some halo on the
 ground on either of the start places you are given an option to wait for others, challenge someone or practice run. multiple races can happen simultaneously like in ülenurme. rematch option". One game with two strips: Ülenurme's
 code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places alone, never an `if` on a city elsewhere.
@@ -2719,7 +2720,7 @@ code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places a
 - Its tests with real pages (`drag-challenge-test`, `drag-replay-test`, `drag-pick-test` and the rest) want `node --import ./tools/draw-nothing.mjs tools/<test>.mjs` on a machine without a graphics card, any test
   of rules between several players does: with the picture drawn three pages stand still for minutes and the test never ends (26 Dec 2026); without it each takes one to four.
 
-## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
+## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)
 Martin, of ten and ten ideas for the northern lights there: "8 definitely, not too dramatic with the gold and red" (warm windows and lanterns), life behind the windows, old shop signs and neon,
 weathered walls; "Start builing, use blender. add also to the racetracks which might apply". `ROOMS` in `src/world/rooms.js` (`&rooms=0` none of it, `&alive=0` without the light on the
 ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `tools/hel/README.md`, "Lit rooms ...", has the tools and what runs again after a bake.
@@ -2732,9 +2733,9 @@ ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `too
 - Colours of light are given as the screen shows them and blended there (the frame is 8 bits a colour as shown), so a figure worked out in linear light comes out pale.
 - Shop signs that hang there by the city's register are the only real names; every neon sign and old board is invented.
 
-## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
+## Helsinki Thunder, the street circuit of 1997, live since 26 Dec 2026 (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and
-buidl them on the current houses/facades ... Go frame by frame and pick up again as many details as possible". `?fin=1&city=helsinki`, the lap `toome` of
+buidl them on the current houses/facades ... Go frame by frame and pick up again as many details as possible". `?city=helsinki`, the lap `toome` of
 Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the frame, the tools in order and the checks.
 - 3,045 m between concrete walls on today's streets, which stay open to the city's traffic: the wall has gaps where they cross (`GAPS`), and a hot lap that leaves
   by one is caught by the limits and a hidden gate every 10 m. Everything beside and on the road is a line in `src/world/hel/thunderplan.js`, by station (2 m).
@@ -2789,10 +2790,10 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 - Plants that are to stay a fresh green on a Tallinn page pass the pastel pass by (`own: true` in `tallGrass` and `copies().mesh`): softened,
   the blades came out frosty white in this light.
 
-## Vantaa's kart track in Helsinki, behind `?fin=1` (24 Dec 2026)
+## Vantaa's kart track in Helsinki, live since 26 Dec 2026 (24 Dec 2026)
 Martin: "Vantaa kart track ... right beside the airport. It's a bit longer than rapla, but perhaps more twistier ... Build again everything
 in blender. Also add drift to Vantaa kart with same approach as in rapla. Rapca steering angles and quickness for the whole kart track
-too." `?city=helsinki&fin=1`, its star on the big map; `tools/hel/vantaa/README.md` has the frame, the tools in order and the checks.
+too." `?city=helsinki`, its star on the big map; `tools/hel/vantaa/README.md` has the frame, the tools in order and the checks.
 - A practice track for now (26 Dec 2026; he: "keep the POI ... keep the timing and even show result for like 5 sec, but it is not saved ... remove vantaa track
   from the list of tracks in the garage and lap times board etc."): `VANTAA_PRACTICE` in `src/race/vantaapractice.js`. No card, button, board, drift board or record
   of it anywhere, nothing kept or sent, by the page or by Helsinki's room; the README says what to do when it ends.
@@ -2808,7 +2809,7 @@ too." `?city=helsinki&fin=1`, its star on the big map; `tools/hel/vantaa/README.
   Rapla's by place (`src/race/vantaalock.js`), as Ahvenisto's stadium has its own.
 - `node tools/vantaa-test.mjs` (dev server, 5 minutes) after any change to the course, the walls, the kerbs or a way in or out.
 
-## Nature under the northern lights in Hämeenlinna and Helsinki, behind `?fin=1` (26 Dec 2026)
+## Nature under the northern lights in Hämeenlinna and Helsinki, live since 26 Dec 2026 (26 Dec 2026)
 Martin, of ideas for the northern lights look: "seeing a lot of leaves here and then which play when you drive thorugh them and swirl around", reeds and creeper "also perfect", moss in the cracks, birds, visible wind;
 "Start builing, use blender. add also to the racetracks which might apply". `tools/fin/README.md`, "Nature under the northern lights", has each part, its file and its switch (`&nature=0` all of it).
 - All of it is worked out near the car from what the map has there (trees, kerbs, walls, shores), in the work queue, for the eye alone: no list to keep, nothing to run after a bake. Calm colours, no fire red.
@@ -2818,7 +2819,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
   Their bark is one picture for all of them, modelled in Blender (`oldbark.py`), its furrows followed by the eye; the 28 greatest (kinds 22, 23) are picked out of the map by `greats.py`: run it after a new bake of either city.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
 
-## Finland's and Riga's effects in Estonia, behind `?fin=1` (26 Dec 2026)
+## Finland's and Riga's effects in Estonia, live since 26 Dec 2026 (26 Dec 2026)
 Martin, picking 24 of the 40 rows of a table of effects by city: "add the estinia additions currently under fin=1. we can then make a combo launch for new EE features + full finland launch at some point. once
 added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js` is the one switch (`&eemore=0` the live page beside it); a page without it asks for none of the code or files. For whoever adds the next:
 - All of it is one file of the build, `src/cities/estonia.js`, put into `parts[CITY]` beside the city's own; what is Estonia's alone is in `src/world/ee/`. Nothing there is a second copy: Finland's or Riga's own
@@ -2826,23 +2827,23 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
 - What lies where comes from tools, never from a list written in the game: steam and lids `tools/riga/covers.py` (none by a lap: `tools/north/covers-clear.py`), signs, lines of lights and gateways
   `CITY=tartu tools/tartu/lanes.py`. Landmarks lit from below are lines in `src/world/ee/floods.js`, their heights measured on what stands there. Run the tools again after a bake of a city's houses.
 - Loose rubber and stones on the laps (`src/world/ee/lapbits.js`; `&lapbits=0`) go into the leaves' one engine and are laid by the worn line's own picture (`LINES` in `src/race/lapline.js`), so another lap with a
-  worn line needs its label there and nothing else. No lap knows of any of it: `toome-parity.mjs` with `on=city=<city>&fin=1` holds that.
+  worn line needs its label there and nothing else. No lap knows of any of it: `toome-parity.mjs` with `on=city=<city>` holds that.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
   them, as in Finland only where mist, smoke, dust or whirled leaves hang in it, and weaker by how much brighter that evening is. The last lines of `src/cities/estonia.js`.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
-  computer's, but a page with `?fin=1` has that on phones too for now, which no launched Estonian page would.
+  computer's (`BUILT_UP` in `src/city.js`; Finland's and Riga's pages have it on phones too).
 - A light worked out from the frame's depths asks first whether its pixel can have any (the same day): the lit landmarks are held to their boxes on the screen (`uFloodOn` in `src/floodlight.js`), the lamps' light to one smooth
   read of its small picture (`lampAt` in `src/temporal.js`), the worn walls to the strip under an eave or a sill (`src/world/rooms.js`). By Tallinn's Viru gate the lit landmarks went from 21 to 8 ms of a frame on the software card, the same
   picture; what is left of all 24 effects there is some 8 % of a frame, 12 in Pärnu's Rüütli. To weigh a part, hold the sharpness (`&dynres=0&hold=0&gfx=high`), a browser a page, and count pieces and passes: whole frames differ by a third from run to run.
 
-## Walls that are not one flat tone from end to end, Finland, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
+## Walls that are not one flat tone from end to end, all seven cities (26 Dec 2026)
 Martin: "also invlude the shading of buildings that seem quite flat from one end ot the other". `src/world/alongwall.js` (`?alongwall=0`; the look's `along` WALLS NOT FLAT). For whoever makes a wall next:
 - A flat wall has one normal, so sun and sky light all of it alike. Now light lies in soft pools some 20 m wide by the place on the map, so it goes round a corner and on to the next house without a seam; a recipe's long
   wall is lighter at its end nearer the sun; paint is bleached here and there; and seen flat along it a wall takes a little of the haze's colour. A new wall needs nothing for it: the recipes call `wAlong`, every plain Lambert
   material has it by the kind's one hook. Only a material with a hook of its own that does not call the kind's is left out.
 - It is two reads of a small noise, no picture or program: 3 to 4 % of what the houses cost. It is laid on after the lines that know a window by its colour (`src/glass.js`): a grey wall in a pool of shade is as blue as a pane.
 
-## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
+## Paving stones that stand up out of their joints, all seven cities (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`
 (`&stone3d=0` flat; `&stone3d=1` tries it in a live Estonian city; the look's `stone` STONE DEPTH). Setts, slabs, blocks, a yard's paving and the trams' track. For whoever lays stones next:
 - Only the eye's way through the picture is followed, some 1 to 3 cm down: no shape, piece, program or physics more. Near the eye alone (17 m, a phone's 10), let out to nothing before a joint is under a pixel.
@@ -2866,7 +2867,7 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   - What lies flat ON the lit ground wants its dapple too (`dappleTop` in terrain.js), or it stands as if in the shade beside a road in the moon's light: the tram strips did.
   - Domed streets are real ground (`src/world/crown.js`, 6 to 11 cm; `?crown=0`), never by a lap, under rails or on a phone, whose ground is triangles of 4 m. The rumble of old stones (`src/world/settfeel.js`,
     `car.setts`; `?rumble=0`) is the body drawn and the sound alone: no wheel, grip or lap knows of it.
-- Estonia's four cities have all of it behind `?fin=1` with the rest of `EE_MORE` (`src/city.js`; Martin, the same day: "could this be added to trt and tln and pärnu too? also to tartu racetrack after first corner etc. but make sure it
+- Estonia's four cities have all of it with the rest of `EE_MORE` (`src/city.js`; Martin, the same day: "could this be added to trt and tln and pärnu too? also to tartu racetrack after first corner etc. but make sure it
   does not cost much"), but for the domed streets: hand-made places and laps stand on the measured ground there. What came of it for every city:
   - A street's rows lie along few ways (`settWay` in `settkinds.js`: pieces of a street within 5 degrees of each other take the longest one's). By each piece's own way a bend drawn in ten points was ten fans of sliced stones.
   - Paving laid by hand (a painted or Blender picture on a strip: Küüni, Raekoja plats, islands, cobbled gutters) stands up too: `noteHigh(map, [the joint's colour])` once the canvas is painted writes how high its stones
@@ -2889,7 +2890,7 @@ riga whichs is wet you can use 4": 3 stopping zones, 4 water in the tracks, 5 ru
 - A square's painted lines go through `world.wornLines` there (`src/world/wear/paint.js`): each knows its place in its lane, so a new painted line needs nothing for it. Elsewhere `roads.js` draws them as ever.
 - Water in the tracks says how wet it is in the frame's alpha (the lesser of two, `MinEquation`), so the wet street's own mirror does the rest; where that pass is not, it mirrors the sky itself.
 - Cracks and broken edges are one picture made in Blender (`tools/bake/blender/roadwear.py`), the loose pieces beside them go through `src/race/litter.js`.
-- Tartu (Rõngu), Tallinn (Tapa), Pärnu and Rapla have the broken edges and their loose pieces alone, behind `?fin=1` until Estonia's additions go live together (the same day; Martin: "The coarse
+- Tartu (Rõngu), Tallinn (Tapa), Pärnu and Rapla have the broken edges and their loose pieces alone, live with the rest of `EE_MORE` (the same day; Martin: "The coarse
   tarmac edges are amazing. I think is Def one thing for other worlds too", then "add the estinia additions currently under fin=1"): some 3,300 km of edges, wherever drawn tarmac ends without a
   kerb, none within 60 m of a timed lap, and nothing of it felt by a wheel. `EDGES` in `roadwear.js`; after a new bake of a city's streets, kerbs or hand-made ground
   `node tools/roadside-dump.mjs <city> <dump>` and `python3 -I tools/bake/roadwear.py city=tartu|tln|prn|rpl dump=<dump>`. Two things gave way there: the pale line painted for a kerb where a
@@ -2986,7 +2987,7 @@ the sources, the tools in order and the checks.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
-new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu and Tallinn since 24 Dec, `?fin=1` elsewhere. Each has a
+new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu and Tallinn since 24 Dec, Finland since 26 Dec. Each has a
 switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
 - The picture built up over several frames (`src/temporal.js`, `BUILT_UP` in `src/city.js`; `&taa=0`): each frame is drawn a
   fraction of a pixel to the side and laid into a picture kept from the frames before, moved to where each point stands now by the

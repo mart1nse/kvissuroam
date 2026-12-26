@@ -230,7 +230,7 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
   // Both cities, the default (Martin 1 Dec 2026): shared cards added together, each city's circuits apart, a map button per
   // city; and Tartu or Tallinn alone ("still leave the toggle options")
   const views = [
-    ['all', ['TARTU, TALLINN, PÄRNU AND RAPLA', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
+    ['all', ['CITY BY CITY', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
       'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE', 'WHERE PEOPLE DRIVE IN TARTU', 'PIRITA-KOSE HOTLAP', 'TOOMEMÄGI HOTLAP', 'STATS · 6 ONLINE', '1 ON A HOTLAP', '47\nGAME VISITS',
       'AUDRU CIRCUIT LAP', 'AUDRU RALLYCROSS', 'RALLYCROSS BOARD, ALL TIME', 'ONLINE RACES IN PÄRNU', 'ONLINE NOW IN PÄRNU', 'PÄRNUPEETER', 'AUDRU HOTLAP', 'RALLYCROSS LAPS FINISHED']],
     ['tartu', ['TOOMEMÄGI LAP', 'MAJORAADI STAGE', 'TARTUTIIT', 'WHERE PEOPLE DRIVE IN TARTU', '30\nGAME VISITS'], ['PIRITA-KOSE', 'VELODROME', 'TALLINNTOM', 'AUDRU', 'PÄRNUPEETER']],
@@ -262,8 +262,8 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
     });
     assert.ok(hl, `${dev} ${cty} ${per}: the hotlapping card`);
     assert.ok(hl.first, `${dev} ${cty}: the hotlapping card first`);
-    const HLR = { tartu: ['Toomemägi', 'Majoraadi stage', 'Drag strip'], tallinn: ['Pirita-Kose', 'Velodrome'], parnu: ['Audru circuit', 'Audru rallycross'], rapla: ['Rapla KART', 'Rapla SUPERMOTO'] };
-    assert.deepEqual(hl.rows, cty === 'all' ? [...HLR.tartu, ...HLR.tallinn, ...HLR.parnu, ...HLR.rapla] : HLR[cty], `${dev} ${cty}: the tracks`);
+    const HLR = { tartu: ['Toomemägi', 'Majoraadi stage', 'Drag strip'], tallinn: ['Pirita-Kose', 'Velodrome'], parnu: ['Audru circuit', 'Audru rallycross'], rapla: ['Rapla KART', 'Rapla SUPERMOTO'], hameenlinna: ['Ahvenisto', 'Ahvenisto rallycross'], helsinki: ['Helsinki Thunder', 'Malmi drag strip'] };
+    assert.deepEqual(hl.rows, cty === 'all' ? [...HLR.tartu, ...HLR.tallinn, ...HLR.parnu, ...HLR.rapla, ...HLR.hameenlinna, ...HLR.helsinki] : HLR[cty], `${dev} ${cty}: the tracks`);
     assert.ok(hl.fill.every((h, i) => (/^0(\.0)?( km)?$/.test(hl.figs[i]) ? h === 0 : Math.abs(h - 200) <= 1)), `${dev} ${cty}: each column filled, an empty one when its total is 0 (${hl.fill}; ${hl.figs})`);
     // (Tartu: 6 Toomemägi laps of 80 s and 4.9 km, 12 started; 2 Majoraadi runs. Tallinn: a Pirita-Kose lap of 75 s, the
     // velodrome's 80 s, the terrace not in the card. Pärnu: an Audru lap of 100 s, the rallycross's 160 s and 2 km)

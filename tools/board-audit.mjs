@@ -229,7 +229,7 @@ async function audit(city) {
   for (const r of room) console.log(`  ${r}`);
   return out;
 }
-const only = arg('city'), cities = FROM ? ['tartu'] : only ? [only] : ['tartu', 'tallinn', 'parnu', 'rapla'], both = cities.length > 1;
+const only = arg('city'), cities = FROM ? ['tartu'] : only ? [only] : ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna', 'helsinki'], both = cities.length > 1;
 const all = [];
 for (const c of cities) all.push(await audit(c));
 // (the first city's answer at the top, each other one under its name)

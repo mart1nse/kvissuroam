@@ -35,7 +35,8 @@ async function open(name, q, car = null) {
   p.on('pageerror', (e) => p.errs.push(String(e.message).slice(0, 300)));
   p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) { p.reqs.push(`${r.method()} ${u.pathname}${u.search}`); if (r.method() === 'POST' && u.pathname === '/api/stats') p.posts.push(r.postData() || ''); } });
   await p.addInitScript((n) => { if (!localStorage.getItem('kvissuroam.name')) localStorage.setItem('kvissuroam.name', n); }, name);
-  await p.goto(`${base}/${q}`, { timeout: 240000 });
+  await p.goto(`${base}/${q.replace('?', '?fin=0&')}`,   // (fin=0: the four cities this test is about, since Finland's launch, 26 Dec 2026)
+    { timeout: 240000 });
   await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
   if (car) {
     await p.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);

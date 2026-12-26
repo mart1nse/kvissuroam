@@ -3,7 +3,7 @@
 // First the rules without a page: which three cities, in which order, the words of the line, a country's flag and cities. Then on pages with a
 // made-up lobby: the line says what it should, a press on a city shows its names and the way there, a press on ONLINE TOTAL brings everybody back,
 // a phone's names come and go by the line, a press on a flag opens that country, nothing lies over the lap clock, the buttons or a pedal; and a page
-// without ?fin=1, or with ?citybar=0, has the line and the row it had.
+// with ?fin=0, or with ?citybar=0, has the line and the row it had.
 //   node tools/city-bar-test.mjs [port=5198] [only=rules,pc,p844,p800,plain] [out=dir for pictures]        (vite dev server, a minute; Playwright)
 import { createRequire, register } from 'module';
 const arg = (k, d) => (process.argv.slice(2).find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
@@ -18,7 +18,7 @@ if (wants('rules')) {
   const { busiest, onlineLine, landLine, firstLand, LANDS } = await import('../src/citybar.js');
   const { CITIES, CITY_BAR, countryOf } = await import('../src/city.js');
   const cs = (l) => l.map((o) => o.city).join(' '), words = (html) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
-  check('the switch is on with ?fin=1', CITY_BAR === true);
+  check('the switch is on', CITY_BAR === true);
   const o = [['tallinn', 3], ['parnu', 0], ['rapla', 2], ['hameenlinna', 1], ['helsinki', 4], ['riga', 2]].map(([city, n]) => ({ city, n }));
   check('the three busiest others, the busiest first', cs(busiest(o)) === 'helsinki tallinn rapla', cs(busiest(o)));
   check('one that is being read stays, whoever has overtaken it', cs(busiest(o, 'hameenlinna')) === 'helsinki tallinn hameenlinna', cs(busiest(o, 'hameenlinna')));
@@ -128,7 +128,7 @@ const jobs = [
   wants('pc') && (() => computer()),
   wants('p844') && (() => phone('p844', 'tartu', 'busy', 'rocket', 'ONLINE TOTAL 84TARTU 34', ' / TALLINN (12) / PÄRNU (5) / RAPLA (9) / 17 / 7', 'fi', '60 /  / HÄMEENLINNA (6) / HELSINKI (11) / 7')),
   wants('p800') && (() => phone('p800', 'hameenlinna', 'few', 'w201', 'ONLINE TOTAL 18HÄMEENLINNA 6', '6 /  / HELSINKI (4) / 2', 'ee', ' / TARTU (1) / TALLINN (3) / PÄRNU (0) / RAPLA (2) / 10 / 2')),
-  wants('plain') && (() => plain('riga=0', 'a page without ?fin=1')),
+  wants('plain') && (() => plain('fin=0', 'a page with ?fin=0')),
   wants('plain') && (() => plain('fin=1&citybar=0', '?citybar=0')),
 ].filter(Boolean);
 // (three pages at a time: each is a whole city)

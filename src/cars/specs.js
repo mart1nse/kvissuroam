@@ -1018,13 +1018,13 @@ export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', '
 // (the Murciélago hidden from 5 Dec, live since 8 Dec, Martin: "do the perf and lets release the car after all looks
 // good!": the server held nothing of it, and a stealth browser forgets its own once, as for the LFA)
 // (the 911 GT3 RS hidden from 6 Dec, live since 20 Dec 2026, Martin: "launch also the 911 gt3 rs": the same way)
-export const HIDDEN_CARS = ['e61'];
-// ...and of those, the ones a page with ?fin=1 (the hidden Finnish city's key, src/city.js FIN_FLAG) shows and drives,
-// in every city it opens (the BMW 530d Touring, Martin, 22 Dec 2026: "add the bmw only under our latest fin=1").
-// Hämeenlinna's room, which only such pages reach, takes the car as any other; the other cities' rooms do not know it:
-// the others see a 190E there, and no lap of it goes on their boards. Its launch: out of both lists, and its line in
-// src/race/forget.js.
-export const FIN_CARS = ['e61'];
+// (the BMW 530d Touring from 22 Dec only on a page with ?fin=1, live since 26 Dec 2026 with Finland, Martin: "switch all
+// FIN=1 additions ... live!": Finland's two rooms, which alone had taken it, were cleared that evening)
+export const HIDDEN_CARS = [];
+// ...and of those, the ones a page of Finland's launch key (src/city.js FIN_FLAG) shows and drives, in every city it opens:
+// Finland's two rooms take such a car as any other, the other cities' do not know it (the others see a 190E there, and no
+// lap of it goes on their boards). None now.
+export const FIN_CARS = [];
 export const carHidden = (id, fin) => HIDDEN_CARS.includes(id) && !(fin && FIN_CARS.includes(id));
 
 // The garage menu shows these side by side, each as a stack the player slides through.

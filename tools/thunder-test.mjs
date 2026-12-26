@@ -29,14 +29,14 @@ const open = async (q) => {
   return p;
 };
 if (!ONLY) {
-  const p = await open('city=helsinki');
-  check('without ?fin=1 the page is Tartu', await p.evaluate(async () => (await import('/src/city.js')).CITY) === 'tartu');
+  const p = await open('fin=0&city=helsinki');
+  check('with ?fin=0 the page is Tartu', await p.evaluate(async () => (await import('/src/city.js')).CITY) === 'tartu');
   await p.close();
 }
-const p = await open('fin=1&city=helsinki');
+const p = await open('city=helsinki');
 {
   const r = await p.evaluate(async () => { const c = await import('/src/city.js'); return { city: c.CITY, data: c.DATA, api: c.api('/api/laps') }; });
-  check('with ?fin=1 it is Helsinki, its own map and its own room', r.city === 'helsinki' && /hel\/$/.test(r.data) && /city=helsinki/.test(r.api), JSON.stringify(r));
+  check('it is Helsinki, its own map and its own room', r.city === 'helsinki' && /hel\/$/.test(r.data) && /city=helsinki/.test(r.api), JSON.stringify(r));
 }
 // the whole course's squares, and what stands beside it
 await p.evaluate(async (P) => { for (let i = 0; i < P.length; i += 75) await __game.world.loadAround(P[i][0], P[i][1], 120); }, LAP.pts);

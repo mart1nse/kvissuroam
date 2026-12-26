@@ -11,8 +11,8 @@
 //       along the straight after the hairpin and the tall boards of the fast left-hander, one advert (Martin: "you can
 //       count the barrier sightings and time into one category"); seen when any of their points is on screen within
 //       140 m with the camera in front of it (long walls have no one middle); taps open('aa', url)
-//   ht  the Anderson's boards round Helsinki Thunder (src/world/hel/thunderads.js, 24 Dec 2026): taps alone for now, open('ht', url), and
-//       nothing counted while Helsinki is hidden (its pages send no stats): the server and /ads get this id when the city opens
+//   ht  the Anderson's boards round Helsinki Thunder (src/world/hel/thunderads.js, 24 Dec 2026), one advert as Audru's: seen when any
+//       of them is on screen within 140 m with the camera before its face; taps open('ht', url); counted since Helsinki opened (26 Dec 2026)
 // An advert is seen while the camera is within its reach, by its size (the Winbaum sign
 // 150 m (100 m until Martin's shots of 27 Nov read it from the Vanemuise lawn and Turuhoone), the 9 x 12.8 m Tasku banner 200 m (130 m until Martin read it from Vabaduse pst by Raeplats, ~190 m, 27 Nov), the 13 x 16 m Anderson's hologram over the roofs 200 m: Martin 27 Nov, it reads
 // well from the Winbaum cabin, 203 m away) and its middle is inside the picture (for the one-sided Tasku banner, from its front). One view: on screen
@@ -34,7 +34,7 @@ const SITES = [['wb', /(^|\.)winbaum\.ee$/], ['an', /(^|\.)andersonbeer\.com$/],
 // is it in the scene and shown (its parents too)?
 const shown = (o) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o.isScene) return true; } return false; };
 
-export function createAdViews({ winbaum, holo, posters, drag = () => null, audru = () => null }) {
+export function createAdViews({ winbaum, holo, posters, drag = () => null, audru = () => null, thunder = () => null }) {
   const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3();
   // each: where its middle is now (into p; false while it is not there), the reach in metres, a front (into n) or none
   const ads = [
@@ -50,6 +50,7 @@ export function createAdViews({ winbaum, holo, posters, drag = () => null, audru
     { id: 'da', reach: 150, at: () => { const m = drag()?.strip?.banner; if (!m || !shown(m)) return false; m.getWorldPosition(p); p.y += 5.1; return true; } },
     // (on screen as a whole: src/world/prn/audru.js adSeen)
     { id: 'aa', look: (camera) => !!audru()?.adSeen?.(camera) },
+    { id: 'ht', look: (camera) => !!thunder()?.adSeen?.(camera) },
   ].map((a) => ({ ...a, onT: 0, offT: GAP, counted: false, seenOnce: false, secs: 0 }));
 
   // taps: whatever opens an advert's site (left as it was for anything else)

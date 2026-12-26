@@ -1,4 +1,4 @@
-// Track limits on the Ahvenisto circuit (Hämeenlinna, behind ?fin=1), shared by the page (race.js), the server's check of
+// Track limits on the Ahvenisto circuit (Hämeenlinna), shared by the page (race.js), the server's check of
 // a lap's replay (worker/index.js) and of a race (worker/follow.js).
 //
 // Martin, 21 Dec 2026: "Add the usual gates and track limits penalties when all 4 wheels more than let's say 30cm over

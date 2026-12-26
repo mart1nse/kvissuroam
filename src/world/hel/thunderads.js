@@ -26,6 +26,20 @@ export function boardOn(ray, boards) {
   return best;
 }
 
+// is any of them on screen: its middle in the picture, within REACH, the camera before its face (src/adviews.js, every frame of a drive)
+const mid = new THREE.Vector3();
+export function boardSeen(boards, camera) {
+  const cx = camera.position.x, cz = camera.position.z;
+  for (let i = 0; i < boards.length; i++) {
+    const b = boards[i], dx = cx - b[1], dz = cz - b[3];
+    if (dx * dx + dz * dz > REACH * REACH || dx * Math.sin(b[4]) + dz * Math.cos(b[4]) >= 0) continue;
+    const f = FACE[b[0]];
+    mid.set(b[1], b[2] + (f[1] + f[2]) / 2, b[3]).project(camera);
+    if (mid.z > -1 && mid.z < 1 && Math.abs(mid.x) < 1 && Math.abs(mid.y) < 1) return true;
+  }
+  return false;
+}
+
 export function bindThunderAds(getBoards, camera, el, open) {
   const caster = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const hit = (x, y) => {

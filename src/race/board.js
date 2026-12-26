@@ -765,5 +765,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); e.stopImmediatePropagation(); } }, true);
 
-  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => OTHERS.map((c) => oc[c].list).filter(Boolean), follow: (id) => picker?.follow(id), card: () => picker?.render(), home: () => picker?.home(), show, reopen, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => OTHERS.map((c) => oc[c].list).filter(Boolean), follow: (id) => picker?.follow(id), card: () => picker?.render(), home: () => picker?.home(),
+    // (for the garage of three countries, src/garagemap/: a track picked, whether a city has it, its record and this browser's best)
+    pick: (city, id) => picker?.pick(city, id), has: (city, id) => !!picker?.has(city, id), rec: (city, id) => (city === CITY ? record(id) : recordOf(city, id)), best: (city, id) => (city === CITY ? mine(id) : mineOf(city, id)), loadOthers: () => loadOther(), show, reopen, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

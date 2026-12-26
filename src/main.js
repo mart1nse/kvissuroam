@@ -546,7 +546,7 @@ function cardStep() {
 const LAMPLIT = LOOK && BUILT_UP && LIGHT_LOOK && !isTouch && params.get('lamplight') !== '0' && !!parts[CITY].createLampLight;
 // (and every car that is driven there has its lamps lit, a phone's page too: src/cars/carlights.js; ?carlights=0 without)
 const CAR_LIT = LIGHT_LOOK && params.get('carlights') !== '0' && !!parts[CITY].createCarLights;
-// (and in mist, steam, smoke, dust and whirled up leaves some of that light shows in the air, in the pass of the sun's rays: CAR_AIR there; ?carrays=0 without)
+// (and what of that light shows in the air, in the pass of the sun's rays: two soft beams before each car, a glow in mist, steam, smoke, dust and whirled up leaves: CAR_AIR there; ?carrays=0 without)
 const CAR_RAYS = CAR_LIT && BUILT_UP && params.get('carrays') !== '0' && !!parts[CITY].CAR_BEAMS && !!parts[CITY].CAR_AIR;
 const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0', deep: (NORTH || EE_MORE) && params.get('deep') !== '0', lamps: LAMPLIT, beams: CAR_LIT ? parts[CITY].CAR_BEAMS : null }) : null;
 if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5)));
@@ -1520,7 +1520,7 @@ function lookPut(k, v) {
   else if (k === 'stone') { stoneDepth.k = v; stoneAt(0); }                                         // (how far paving stones stand out of their joints: src/world/stone3d.js)
   else if (k === 'cshadow') { if (carShade) carShade.k = v; }                        // (the shade under the cars: src/cars/carshade.js)
   else if (k === 'clights') { if (carLights) carLights.k = v; }                      // (the cars' lamps in Helsinki and Hämeenlinna: src/cars/carlights.js)
-  else if (k === 'clrays') { if (carLights) carLights.rays = v; }                    // (and what shows of their light in thick air)
+  else if (k === 'clrays') { if (carLights) carLights.rays = v; }                    // (and what shows of their light in the air)
   else if (k === 'feet') FEET.value = Math.min(1.5, Math.max(0, v));                // (shade, earth and long grass where things meet the ground: src/world/feet.js)
   else if (k === 'corner') cornerK.shade = Math.min(2, Math.max(0, v));             // (the shade in corners and the light between trees: src/corner.js)
   else if (k === 'airsun') cornerK.air = Math.min(4, Math.max(0, v));
@@ -2028,7 +2028,7 @@ const WEIGH_LOOK = [['fshadow', 'FOG SHADOWS'], ['lens', 'LENS STREAK'], ['shaft
   ['lowc', 'LOW CLOUDS'], ['ccum', 'HEAPED CLOUDS'], ['calto', 'MEDIUM CLOUDS'], ['ccir', 'HIGH CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
   ['mrays', 'MIST SUN RAYS'], ['cshade', 'CLOUD SHADOWS'], ['dapple', 'SUN DAPPLE'], ['cdapple', 'CAR SUN DAPPLE'],
   ['wetk', 'WET STREETS MIRROR'], ['wets', 'WET STREETS: LONG LIGHTS'], ['creep', 'CREEPING MIST'], ['airdeep', 'STREET FADES IN LAYERS'], ['airlight', 'LIGHT IN THE DAMP AIR'], ['roofmist', 'SCARVES OVER THE ROOFS'], ['steam', 'STEAM'], ['river', 'MIST ON THE WATER'], ['flood', 'FLOODLIGHTS'], ['film', 'TARMAC MIRROR'], ['damp', 'DAMP TARMAC'], ['puddle', 'GRASS PUDDLES'], ['dew', 'DEW'], ['gloss', 'TARMAC GLOSS'],
-  ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['clights', 'CAR LIGHTS'], ['clrays', 'CAR LIGHT GLOW'], ['feet', "SHADE AT THINGS' FEET"], ['stone', 'STONE DEPTH'], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],
+  ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['clights', 'CAR LIGHTS'], ['clrays', 'CAR LIGHT BEAMS'], ['feet', "SHADE AT THINGS' FEET"], ['stone', 'STONE DEPTH'], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],
   ['fgrain', 'FOG GRAIN'], ['bgrain', 'BLUR GRAIN']];
 function weighList() {
   const L = [];

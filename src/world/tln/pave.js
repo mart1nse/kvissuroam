@@ -26,7 +26,7 @@ const NEAR = 230, NEAR_PHONE = 110;                                         // m
 
 const MEAN = 0.52;                                                          // (the pictures' mean in linear light)
 // how high the stones of the first four pictures stand (src/world/stone3d.js): one strip out of the same Blender models, and what its white is, m
-const HIGH = 'heights.webp', TOP = [0.0152, 0.014, 0.0284, 0.0201];
+const HIGH = 'heights.webp', TOP = [0.0152, 0.014, 0.0284, 0.0201].map((m, k) => (k === 2 ? m : m * 1.5).toFixed(4));      // (the flat ones a half more, or their fine joints hardly show)
 
 // ------------------------------------------------------------------ the material
 let made = null;

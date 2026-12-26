@@ -67,7 +67,8 @@ const LAWN = '#001400', LAWN_BY_HAND = '#000c00';      // cover where the city's
                                              // where that is a hand-made place's, whose own paving stays
 // (what lies under a bridge, carried across from both its sides: tools/hel/under.py, kinds of its own in the same file)
 const BELOW = { 8: '#000', 9: '#00f', 13: '#ff4c00', 14: LAWN };
-const UNDER = { [OTHER]: '#000', [HANDS]: LAWN_BY_HAND, [FLOOR]: '#ff4c00' };
+// (Helsinki's stone paths and forecourts lie beside its streets' own pavements: hard ground, or their stones never showed)
+const UNDER = { [OTHER]: '#000', [HANDS]: LAWN_BY_HAND, [FLOOR]: '#ff4c00', ...(HEL ? { [STONES]: '#ff4c00' } : {}) };
 // The way a street of tarmac runs, for the mended patches the ground's program lays along it (Martin, 24 Dec 2026, of patches lying
 // across a road in zigzags: "regarding such squarey patches in tarmac"; terrain.js, `mend`): half a turn in 48 steps, the quarter of
 // a step in the last two bits of the tone's red, the rest in its blue as 1 to 12, or 13 to 24 where its stones are small (EVEN below),

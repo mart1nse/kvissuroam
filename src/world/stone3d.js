@@ -11,14 +11,21 @@
 // - The painted pavements (hml/walks.js) and the trams' track (hel/rails.js) note it down as they paint.
 // Only within REACH metres of the eye, and only while a joint is wider than a pixel: past that all of it is as it was, and the way there
 // is let out to nothing, so nothing jumps. A phone takes fewer steps and stops sooner.
-// How deep: the look's `stone` STONE DEPTH (1; 0 flat, and then nothing is asked). Hämeenlinna, Helsinki and Riga; `?stone3d=0` without, `=1` in any city.
+// How deep: the look's `stone` STONE DEPTH (1; 0 flat, and then nothing is asked), less from 45 km/h on and none from 85 or on the bottom graphics levels (`stoneAt`). Hämeenlinna, Helsinki and Riga; `?stone3d=0` without, `=1` in any city.
 import { HEL, HML, RIGA, RICH_LOOK, RICH_TOWN, NEW_LOOK } from '../city.js';
 import { TOUCH } from '../touch.js';
 
 const q = typeof location === 'undefined' ? null : /[?&]stone3d=(\d)/.exec(location.search)?.[1];
 export const STONE_3D = (RICH_LOOK || RICH_TOWN) && NEW_LOOK && (HML || HEL || RIGA ? q !== '0' : q === '1');
-export const STONE = { value: 1 };
-export const REACH = TOUCH ? [5, 11] : [9, 20];      // m from the eye: whole, gone
+export const STONE = { value: 1 };                   // (what the programs read)
+// what it follows: `k` the slider, `on` the graphics level, and the speed the camera goes at (m/s). From some 45 km/h on it is let out, and at 85 the stones
+// are flat: they stream by then, nobody sees their edges, and that is where a frame has the least time to spare
+export const stoneDepth = { k: 1, on: true };
+export function stoneAt(v) {
+  const s = stoneDepth.on ? Math.min(1, Math.max(0, (24 - v) / 12)) : 0;
+  STONE.value = s < 0.05 ? 0 : stoneDepth.k * s;
+}
+export const REACH = TOUCH ? [4, 10] : [7, 17];      // m from the eye: whole, gone
 const STEPS = TOUCH ? 3 : 6, RUN = 3.2;              // (looked at flatter than one down in 3.2 along, a way goes no further: there the stones hide their joints anyway)
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
@@ -26,6 +33,7 @@ const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const RUN_GLSL = /* glsl */ `
 uniform float uStone;
 vec2 stoneRun(vec3 v) { vec2 r = -v.xz / max(v.y, 1e-3); return r * min(1.0, ${f(RUN)} / max(length(r), 1e-3)); }
+float stoneSteps(float k) { return ${STEPS > 3 ? `floor(2.5 + ${f(STEPS - 2)} * min(1.0, k))` : f(STEPS)}; }      // (fewer where less of it is left)
 float stoneNear(float d) { return uStone * (1.0 - smoothstep(${f(REACH[0])}, ${f(REACH[1])}, d)); }
 `;
 
@@ -42,6 +50,7 @@ float settHigh(vec2 p) {
   m = vec2(m.x - t * m.y, m.y + t * m.x);
   float d = length(max(abs(m) - b * (0.95 + 0.05 * h3) + 0.034, 0.0)) - 0.028, e = clamp(1.0 + d / 0.030, 0.0, 1.0);
   m /= b;
+  gEdge = e;
   return (1.0 - e * e) * (0.86 + 0.14 * h3 - 0.10 * dot(m, m));
 }`,
   plain: /* glsl */ `
@@ -55,29 +64,50 @@ float settHigh(vec2 p) {
   m = vec2(m.x - t * m.y, m.y + t * m.x);
   float d = length(max(abs(m) - 0.5 / S + 0.036, 0.0)) - 0.030, e = clamp(1.0 + d / 0.030, 0.0, 1.0);
   m *= 2.0 * S;
+  gEdge = e;
   return (1.0 - e * e) * (0.86 + 0.14 * h3 - 0.10 * dot(m, m));
 }`,
 };
 // `settLaid(p, run, k)`: where the eye's way meets the stones, from p on their top plane (run: level metres for all of their depth); in gSt.xy
 // the slope of the stone there, in gSt.z how high it is
 export const SETT_DEEP = 0.03;
-export const settGLSL = (rows) => /* glsl */ `${RUN_GLSL}${HIGH[rows ? 'rows' : 'plain']}
-vec3 gSt = vec3(0.0, 0.0, 1.0);
-vec2 settLaid(vec2 p, vec2 run, float k, bool fine) {
-  float n = fine ? ${f(STEPS)} : 3.0, t = 0.0, a = 1.0 - settHigh(p), b = 0.0;
-  for (int i = 0; i < ${STEPS}; i++) {
-    if (a <= 0.0 || float(i) >= n) break;
-    t += 1.0 / n;
-    b = 1.0 - t - settHigh(p + run * t);
-    if (b <= 0.0) { t -= -b / max(a - b, 1e-4) / n; break; }
-    a = b;
+const laid = (name, high, args, call) => /* glsl */ `
+vec2 ${name}(vec2 p${args}, vec2 run, float k, bool fine) {
+  float t = 0.0, a = 1.0 - ${high}(p${call}), b = 1.0, h = 1.0 - a;
+  // (most ways end on the stone they begin over, a little further on: one look says so)
+  if (a < 0.3) { t = a; h = ${high}(p + run * t${call}); b = abs(1.0 - t - h); }
+  if (b > 0.06) {
+    float n = fine ? stoneSteps(k) : 3.0;
+    t = 0.0;
+    for (int i = 0; i < ${STEPS}; i++) {
+      if (a <= 0.0 || float(i) >= n) break;
+      t += 1.0 / n;
+      b = 1.0 - t - ${high}(p + run * t${call});
+      if (b <= 0.0) { t += b / max(a - b, 1e-4) / n; break; }
+      a = b;
+    }
+    h = ${high}(p + run * t${call});
   }
   p += run * t;
-  float h = settHigh(p);
-  gSt = vec3(vec2(settHigh(p + vec2(0.006, 0.0)), settHigh(p + vec2(0.0, 0.006))) - h, h);
-  gSt.xy *= ${f(SETT_DEEP)} / 0.006 * k;
+  gSt = vec3(0.0, 0.0, h);
+  if (gEdge > 0.0) gSt.xy = (vec2(${high}(p + vec2(0.006, 0.0)${call}), ${high}(p + vec2(0.0, 0.006)${call})) - h) * ${f(SETT_DEEP)} / 0.006 * k;
   return p;
 }`;
+export const settGLSL = (rows) => `${RUN_GLSL}
+float gEdge = 0.0;      // (over 0 on a stone's round edge and in the joint)
+vec3 gSt = vec3(0.0, 0.0, 1.0);${HIGH[rows ? 'rows' : 'plain']}${laid('settLaid', 'settHigh', '', '')}`;
+// a yard's blocks and slabs (`pavers` in terrain.js), u: a stone's length and width. Flat on top, with a narrow round edge and half a sett's depth
+export const PAVER_LAID = /* glsl */ `
+vec2 gRun = vec2(0.0);
+float gNear = 0.0;
+float paverHigh(vec2 p, vec2 u) {
+  vec2 q = p / u;
+  q.x += 0.5 * mod(floor(q.y), 2.0);
+  vec2 g = (0.5 - abs(fract(q) - 0.5)) * u;
+  float k = clamp(1.0 - (min(g.x, g.y) - 0.002) / 0.012, 0.0, 1.0);
+  gEdge = k;
+  return 0.5 + 0.5 * (1.0 - k * k);
+}${laid('paverLaid', 'paverHigh', ', vec2 u', ', u')}`;
 
 // ---------------------------------------------------------------- a surface with a picture of stones: lines for a plain (Lambert) material
 // o.read(uv, lod): GLSL for how high the picture stands there (0 to 1); o.look(uv, dx, dy): GLSL for its colour; o.uv: the picture's place;
@@ -101,19 +131,25 @@ export function stoneTop(sh, o) {
           mat2 stM = mat2(stX, stY) * (mat2(stB.y, -stA.y, -stB.x, stA.x) / stQ);      // (the picture's uv a metre of the map)
           vec2 run = stM * stoneRun(stE / stD) * stZ * stK;
           const vec2 stP = vec2(${f(o.px[0])}, ${f(o.px[1])});
-          float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), t = 0.0, b, a = 1.0 - (${o.read('stU', 'lod')});
+          float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = stoneSteps(stK), t = 0.0, b, a = 1.0 - (${o.read('stU', 'lod')});
           vec2 u0 = stU;
-          for (int i = 0; i < ${STEPS}; i++) {
-            if (a <= 0.0) break;
-            t += ${f(1 / STEPS)};
+          float h = 1.0 - a;
+          b = 1.0;
+          if (a < 0.3) { t = a; stU = u0 + run * t; ${o.hold || ''} h = ${o.read('stU', 'lod')}; b = abs(1.0 - t - h); }      // (most ways end on the stone they begin over)
+          if (b > 0.06) {
+            t = 0.0;
+            for (int i = 0; i < ${STEPS}; i++) {
+              if (a <= 0.0 || float(i) >= n) break;
+              t += 1.0 / n;
+              stU = u0 + run * t; ${o.hold || ''}
+              b = 1.0 - t - (${o.read('stU', 'lod')});
+              if (b <= 0.0) { t += b / max(a - b, 1e-4) / n; break; }
+              a = b;
+            }
             stU = u0 + run * t; ${o.hold || ''}
-            b = 1.0 - t - (${o.read('stU', 'lod')});
-            if (b <= 0.0) { t -= -b / max(a - b, 1e-4) * ${f(1 / STEPS)}; break; }
-            a = b;
+            h = ${o.read('stU', 'lod')};
           }
-          stU = u0 + run * t; ${o.hold || ''}
           vec2 e = 1.2 / stP;
-          float h = ${o.read('stU', 'lod')};
           vec2 g = vec2(${o.read('stU + vec2(e.x, 0.0)', 'lod')}, ${o.read('stU + vec2(0.0, e.y)', 'lod')}) - h;
           g = (g / e) * stM * stZ * stK;                               // (a metre up for a metre along the map)
           stN = -vec3(g.x, 0.0, g.y) * 0.8 * min(1.0, 1.5 / max(length(g), 1e-3));

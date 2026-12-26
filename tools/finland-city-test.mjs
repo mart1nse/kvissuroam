@@ -45,8 +45,10 @@ const one = async (city) => {
   check(`${city}: no page errors`, !p.errs.length, p.errs.join(' | ').slice(0, 300));
   return p;
 };
-const lead = {};
-for (const pair of [['tartu', 'helsinki'], ['tallinn', 'hameenlinna'], ['parnu', 'rapla']]) {
+// (only=row: the way between the cities alone)
+const row = process.argv.includes('only=row'), lead = {};
+if (row) { lead.tartu = await open('', 'In tartu'); await drives(lead.tartu, 'tartu'); }
+else for (const pair of [['tartu', 'helsinki'], ['tallinn', 'hameenlinna'], ['parnu', 'rapla']]) {
   await Promise.all(pair.map(async (c) => { lead[c] = await one(c); if (c !== 'tartu') await lead[c].context().close(); }));
 }
 // from Tartu over the flag to Helsinki, and back
@@ -54,6 +56,8 @@ const p = lead.tartu;
 const pick = (city) => p.evaluate((c) => { const all = [...document.querySelectorAll('[data-city]')].filter((e) => e.offsetParent && !e.closest('#menu')); const t = all.find((e) => e.dataset.city === c); t?.click(); return t ? 'pressed' : all.map((e) => e.dataset.city).join(); }, city);
 const flag = (land) => p.evaluate((l) => { const t = [...document.querySelectorAll('[data-land], [data-country]')].find((e) => e.offsetParent && !e.closest('#menu') && (e.dataset.land || e.dataset.country) === l); t?.click(); return !!t; }, land);
 for (const [land, city] of [['fi', 'helsinki'], ['fi', 'hameenlinna'], ['ee', 'tartu']]) {
+  // (the driving screen comes when DRIVE's own bar is done)
+  await p.waitForFunction(() => !document.body.classList.contains('drivego') && document.querySelector('#trackpills .crow')?.offsetParent, null, { timeout: 60000 }).catch(() => {});
   let r = await pick(city);
   if (r !== 'pressed') { await flag(land); await sleep(400); r = await pick(city); }
   // (a second press where the first only asks)

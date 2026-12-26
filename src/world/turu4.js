@@ -1,8 +1,7 @@
 // Turu tänav, batch 4: Aura, Zeppelin and the flats across Turu (Martin, 20 Nov: kaardista, his Street View
 // shots of Jun/Jul 2023 and Aug 2024, the Land Board's oblique air photos of 2023/2024).
-//  - Aura veekeskus (Turu 10): glass in silver frames over a white band, the roof line rising to the east
-//    over the entrance front, the sloping white band of the stair, the gold letters at the Turu corner, the
-//    row of beige flags with the blue ring by Turu;
+//  - the row of beige flags with the blue ring by Turu, before Aura (the water centre itself is a house one drives into:
+//    tools/tartu/blender/aura.py, src/world/tartu/malls.js);
 //  - Zeppelin (Turu 14): silver ribbed sheet, the huge dark ZEPPELIN letters, the Maxima XX band over the
 //    shop windows, the steel frame front with the shop signs and the green sale banner;
 //  - the car park between them, full of cars;
@@ -24,7 +23,6 @@ const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 // [name, sector, base, at, reach, wall, roof]
 const HOUSES = [
-  ['aura', S6, -207, [2140, 3320], 62, 0xd9dcde, 0x6f7a88],
   ['zep', S6, -198, [2250, 3415], 62, 0xa9adb1, 0x55585c],
   ['zep2', S6, 416, [2229, 3398], 20, 0x4a4f55, 0x55585c],
   ['turu9', S6, -5, [2037, 3341], 26, 0xeeeee9, 0x5d6066],
@@ -46,50 +44,6 @@ export function turu4SignSkip(world) {
 function glassBand(P, x0, x1, y0, y1, top = '#7f97a8', bottom = '#43586a', mull = '#2f3438', bay = 1.5) {
   P.grad(x0, y0, x1, y1, top, bottom);
   for (let x = x0; x <= x1 + 0.01; x += bay) P.r(x - 0.04, y0, x + 0.04, y1, mull);
-}
-
-// ---------------------------------------------------------------- Aura
-function auraGlass(P, W, x0, x1, y0) {
-  // tall panes in silver frames up to the roof line, a transom half way
-  for (let x = x0; x < x1; x += 0.5) {
-    const t = W.topAt(x) - 0.7;
-    if (t > y0 + 0.4) { P.grad(x, y0, Math.min(x1, x + 0.5), t, '#9ab3c4', '#4f6878'); P.r(x, t, Math.min(x1, x + 0.5), t + 0.7, '#e9ebec'); }
-  }
-  for (let x = x0; x < x1; x += 2.4) P.r(x - 0.06, y0, x + 0.06, W.topAt(x) - 0.6, '#c9cdd0');
-  for (let x = x0; x < x1; x += 0.6) { const t = W.topAt(x) - 0.7; if (t > y0 + 2.6) P.r(x, y0 + (t - y0) * 0.5 - 0.05, Math.min(x1, x + 0.6), y0 + (t - y0) * 0.5 + 0.05, '#c9cdd0'); }
-}
-function aura(P, W) {
-  const len = W.len;
-  P.r(0, P.y0, len, P.y1, '#e3e5e6');
-  if (W.foot > 2) { auraGlass(P, W, 0, len, Math.max(P.y0, W.foot)); return; }
-  P.r(0, P.y0, len, 0.35, '#9a9c9e');
-  if (dot(W, [-0.72, 0.69]) > 0.95 && len > 40) {
-    // the Turu front: glass at the ground, a white band, tall glass above; the gold letters at the south corner
-    glassBand(P, 0.3, len - 0.3, 0.35, 3.0, '#7d93a2', '#3f5262', '#c9cdd0', 1.6);
-    P.r(0, 3.0, len, 3.9, '#eceeef');
-    auraGlass(P, W, 0.2, len - 0.2, 3.9);
-    const t = W.topAt(len - 9) - 0.2;
-    P.r(len - 17, t - 1.25, len - 1.5, t + 0.05, '#e9ebec');
-    P.text('AURA VEEKESKUS', len - 9.2, t - 0.6, 0.95, '#c79a2e', SANS);
-    return;
-  }
-  if (dot(W, [0.29, 0.96]) > 0.95 && len > 30) {
-    // the entrance front: the stair's white band sloping up from the west end, the doors in the middle
-    const x1 = len * 0.33;
-    glassBand(P, 0.3, len - 0.3, 0.35, 3.6, '#7d93a2', '#3f5262', '#c9cdd0', 1.5);
-    P.r(x1, 3.6, len, 4.7, '#eceeef');
-    auraGlass(P, W, x1, len - 0.2, 4.7);
-    auraGlass(P, W, 0.2, x1, 3.6);
-    P.poly([[0.6, 0.35], [1.6, 0.35], [x1 + 0.4, 3.6], [x1 + 0.4, 4.7], [x1 - 0.6, 4.7]], '#eceeef');
-    const d = len * 0.55;
-    P.r(d - 2.6, 0.35, d + 2.6, 2.9, '#2d3237');
-    for (const x of [d - 2.5, d - 1.25, d, d + 1.25]) P.grad(x + 0.08, 0.4, x + 1.17, 2.8, '#8aa1b2', '#4a5e6e');
-    P.r(d + 3.2, 1.2, d + 5.4, 2.6, '#1f4f9a'); P.text('AURA', d + 4.3, 2.2, 0.36, '#ffffff', SANS); P.text('VEEKESKUSE PARKLA', d + 4.3, 1.6, 0.16, '#ffffff', SANS);
-    return;
-  }
-  // the back and the north-west end: white panels with a strip of glass
-  for (let x = 0; x < len; x += 1.5) P.r(x, 0.35, x + 0.025, P.y1, '#d3d6d8');
-  if (len > 8) glassBand(P, 1.0, len - 1.0, Math.min(W.peak - 2.4, 4.2), Math.min(W.peak - 0.6, 6.4), '#8fa6b6', '#55697a', '#c9cdd0', 1.6);
 }
 
 // ---------------------------------------------------------------- Zeppelin
@@ -189,7 +143,7 @@ function turu11(P, W) {
   flats(P, W, { wall: '#d58e78', plinth: '#9b7466', balc: dot(W, [0.85, -0.52]) > 0.95 ? '#c4532f' : null, seed: 11 });
 }
 
-const PAINT = { aura, zep, zep2, turu9, turu11 };
+const PAINT = { zep, zep2, turu9, turu11 };
 
 // the car park between Aura and Zeppelin: double rows parallel to Aura's entrance front
 const CP = frame([2138.8, 3362.8], [0.956, -0.293]);                       // v + = away from Aura, toward Zeppelin

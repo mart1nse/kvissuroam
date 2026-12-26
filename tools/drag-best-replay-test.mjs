@@ -32,7 +32,7 @@ for (const [tag, opts] of [['desktop', { viewport: { width: 1280, height: 720 } 
   await P.goto(base);
   await P.waitForFunction(() => window.__game?.drag?.() && __game.mp().board, null, { timeout: 240000 });
   await P.evaluate(() => __game.startDriving());
-  await P.waitForFunction(() => __game.mode === 'drive', null, { timeout: 120000 });
+  await P.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden'), null, { timeout: 120000 });
   await P.waitForTimeout(1500);
   await P.evaluate(() => { __game.board().show(); document.querySelector('#board [data-tab="drag"]').click(); });
   const sel = `#board b.rp.dbp[data-rp="drag|${car}"]`;

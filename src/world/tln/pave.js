@@ -61,7 +61,7 @@ function material(phone) {
         .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
       if (high) stoneTop(sh, {
         px: [px, px], uv: 'vSt.xy', head: 'float stL = 0.0;', deep: `(stL < 3.5 ? vec4(${TOP.join(', ')})[int(stL)] : 0.0)`,
-        read: (uv, lod) => `textureLod(uTiles, vec3(${uv}, stL), ${lod}).a`, look: (uv, dx, dy) => `textureGrad(uTiles, vec3(${uv}, stL), ${dx}, ${dy})`, plain: 'texture(uTiles, vec3(stU, stL))',
+        read: (uv, lod) => `textureLod(uTiles, vec3(${uv}, stL), ${lod}).a`, plain: 'texture(uTiles, vec3(stU, stL))',
         first: 'stL = floor(vSt.z + 0.5);', use: `diffuseColor.rgb *= stT.rgb * ${(1 / MEAN).toFixed(3)};`,
       });
       if (RAIN) wetTop(sh, 0.76, phone);

@@ -27,7 +27,7 @@ if (!process.argv.includes('phones')) {
   await p.goto(`${base}?drag=1&q=low&trees=old`);
   await p.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });
   await p.evaluate(() => { __game.setCar('m3', true); __game.startDriving(); });
-  await p.waitForFunction(() => __game.mode === 'drive' && __game.mp().online && !document.querySelector('#getready.show'), null, { timeout: 180000, polling: 500 });
+  await p.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden') && __game.mp().online && !document.querySelector('#getready.show'), null, { timeout: 180000, polling: 500 });
   await p.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
   await p.waitForFunction(() => __game.drag().phase === 'line' && __game.drag().strip.built && !document.querySelector('#getready.show'), null, { timeout: 240000, polling: 500 });
   await p.waitForFunction(() => __game.drag().lanes.some((l) => l?.id === __game.mp().id), null, { timeout: 20000, polling: 250 });
@@ -88,7 +88,7 @@ for (const [W, H] of [[844, 390], [800, 304]]) {
   await p.goto(`${base}?drag=1&q=low&trees=old`);
   await p.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });
   await p.evaluate(() => { __game.setCar('m3', true); __game.startDriving(); });
-  await p.waitForFunction(() => __game.mode === 'drive' && !document.querySelector('#getready.show'), null, { timeout: 180000, polling: 500 });
+  await p.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden') && !document.querySelector('#getready.show'), null, { timeout: 180000, polling: 500 });
   await p.tap('#trackpills [data-act="track-drag"]');
   await p.waitForFunction(() => __game.drag().phase === 'line' && __game.drag().strip.built && !document.querySelector('#getready.show'), null, { timeout: 240000, polling: 500 });
   await p.waitForTimeout(1500);

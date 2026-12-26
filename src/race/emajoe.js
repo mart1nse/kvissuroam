@@ -20,6 +20,7 @@ import { rowsReady, wallSteps, bentWall, wallCorner, lengthOf, bayOf } from '../
 import { adAtlas, adCell, POSTER, clickablePoster } from '../world/adverts.js';
 import { jobs } from '../jobs.js';
 import { kerbsReady, kerbSkin, kerbStone } from './kerblook.js';
+import { standUp } from '../world/stone3d.js';
 
 const E = { i0: 941, i1: 1032 };                         // the Emajõe stretch of the lap
 const LAI_END = 948;                                      // the Lai junction (src/race/lai.js) has its own lines up to here
@@ -298,7 +299,7 @@ export function createEmajoe(world, group) {
 
   const markMat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide });
   // the pavement: concrete pavers, solid now that it stands up on its kerb
-  const paveMat = new THREE.MeshLambertMaterial({ map: paverTex(COL.paveRGB, 5), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
+  const paveMat = standUp(new THREE.MeshLambertMaterial({ map: paverTex(COL.paveRGB, 5), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }));
   const kerbMat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
   const solidMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const stoneMat = new THREE.MeshLambertMaterial({ map: stoneTex() });

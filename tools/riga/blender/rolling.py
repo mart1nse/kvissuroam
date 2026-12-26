@@ -10,6 +10,7 @@ tops or on the street. Shapes, doors and colours after street photographs of 202
   trolley     the jointed trolleybus, its poles up to the wires; bus: the twelve metre one. White, the blue foot climbing to the tail
   cistern hopper gondola   goods wagons (Tapa's, tools/tapa/blender/rails.py), in each copy's own colour
   bench timetable clock lamp buffer   the platforms' things (Helsinki's, tools/hel/blender/rolling.py)
+(the trams and trains in the game are trams.py's and trains.py's since 26 Dec 2026; these stand there on a page with `&lines=0` alone)
 each vehicle with a form for afar: its name and `far`. src/world/hel/stations.js sets them down by tools/riga/platforms.py's list.
 """
 import importlib.util
@@ -27,7 +28,7 @@ from station import disc  # noqa: E402
 
 T = H.T
 INK, DARK, GLASS, TYRE, HUB = 0x2b2a31, 0x4a494e, 0x4d5563, 0x35343a, 0x9b989c
-# (which part a sign's face, a red lamp and a far form's row of windows go into: lines.py, whose vehicles drive and are lit, has parts of their own for them)
+# (which part a sign's face, a red lamp and a far form's row of windows go into)
 SIGN, RED, BAND = 'lamp', 'paint', 'paint'
 SOFT = 0.42                                               # (how much of the game's pastel these take: a yellow and a blue the city is known by)
 STEPS = ((1.25, 0.0), (0.75, 0.62), (0.34, 0.86), (0.1, 0.96))          # (a rounded nose in plan: metres from its tip, how far it has come in)

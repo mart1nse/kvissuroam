@@ -20,6 +20,7 @@ import { skinHouses } from './houseskin.js';
 import { createHologram } from './hologram.js';
 import { markGround, LOOK } from './groundlook.js';
 import { jobs } from '../jobs.js';
+import { noteHigh, standUp } from './stone3d.js';
 
 // ---- frames
 // the pedestrian stretch: s along the east fronts from the Poe corner towards Raekoja plats, w across to the west
@@ -184,7 +185,7 @@ function canvasTex(n, draw) {
 function rand(seed) { let v = seed; return () => { v = (v * 9301 + 49297) % 233280; return v / 233280; }; }
 // red clay bricks, 20 x 10 cm, in a herringbone; one tile is 1.6 m
 function herringboneTex() {
-  return canvasTex(256, (g, n) => {
+  return noteHigh(canvasTex(256, (g, n) => {
     const r = rand(17), u = 16;
     g.fillStyle = 'rgb(176,116,110)'; g.fillRect(0, 0, n, n);
     const brick = (cx, cy, w, h) => {
@@ -198,11 +199,11 @@ function herringboneTex() {
       brick(x % (n / u), ((y % (n / u)) + n / u) % (n / u), 2, 1);
       brick(x % (n / u), (((y + 1) % (n / u)) + n / u) % (n / u), 1, 2);
     }
-  });
+  }), [176, 116, 110]);
 }
 // rough light granite setts of all sizes; one tile is 2 m
 function graniteTex() {
-  return canvasTex(256, (g, n) => {
+  return noteHigh(canvasTex(256, (g, n) => {
     const r = rand(23);
     g.fillStyle = 'rgb(150,146,158)'; g.fillRect(0, 0, n, n);
     for (let y = 6; y < n + 10; y += 15 + r() * 6) {
@@ -214,7 +215,7 @@ function graniteTex() {
         x += w + 2;
       }
     }
-  });
+  }), [150, 146, 158]);
 }
 function rotateUV(geo, ang) {
   if (!geo) return geo;
@@ -236,7 +237,7 @@ function* pave(world, group) {
     const g = rotateUV(yield* drapeSteps(world, shapes, lift, tile, 1.6), rot);
     if (!g) return;
     markGround(g, LOOK.SETTS, lift);          // block paving and granite: tyre marks broken by the joints
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(g, standUp(new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }), tile === 2 ? 0.02 : 0.014));
     m.receiveShadow = true;
     group.add(m);
   };

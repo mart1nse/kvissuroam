@@ -18,8 +18,9 @@
 // on phones. No line of its code is here. `?taa=0` the frame as before; `__game.look.taa` to compare in place.
 import * as THREE from 'three';
 import { createCorner, CORNER_READ } from './corner.js';
+import { RIGA } from './city.js';
 
-const CARS = 4;                   // boxes of cars at most (the player's first)
+export const CARS = RIGA ? 8 : 4;       // boxes of cars at most (the player's first; Riga's trams go by in sections, src/world/riga/lines.js)
 const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
 const ROAD = 0.04, KERB = 0.2;    // m over the road under a car: what is lower is the road, and up to the second what lies flat is ground too
 // Where a point of the camera's space (v, its depth in the depth picture z) stood on the screen in the frame before, and

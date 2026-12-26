@@ -1,10 +1,11 @@
 // What lies loose on the Helsinki Thunder circuit and stirs as a car goes by (Martin, 26 Dec 2026: "do 1, 2, 3, 4 in blender of course"): dry leaves where
 // the wind has left them at the wall's foot (the thick of them are pictures: thundermarks.js), a paper cup, torn barrier tape and a handbill here and there, splinters of
 // bumper and crumbs of concrete under the scrapes. How a tyre throws them and a car's wind takes them is src/race/litter.js; what they look like tools/race/blender/street.py.
-// And the clunk of our own wheels over the iron in the road (src/audio-cover.js). Only for the eye and the ear: the car feels nothing of either.
+// And the rubber of the races beside the line (thundermarbles.js). And the clunk of our own wheels over the iron in the road (src/audio-cover.js). Only for the eye and the ear: the car feels nothing of either.
 import { LITTER, createLitter } from '../../race/litter.js';
 import { wheelsOff, wheelsOver, wheelsWas } from '../ironclunk.js';
 import { GAPS, STANDS, edgeAt, find, wall } from './thunderplan.js';
+import { MARBLES, RUBBER, layMarbles } from './thundermarbles.js';
 import { across, drifts, iron, own } from './thunderwear.js';
 
 const leaf = { see: 38, lift: 1.6, out: 0.8, spin: 3, float: 2.2, sway: 0.2, wind: 1, air: 3.6, back: 0.45, glow: 0.2, shade: 0.75 };
@@ -15,11 +16,12 @@ const KINDS = {
   tape: { see: 55, lift: 0.28, out: 0.4, float: 1, sway: 0.08, spin: 0, wind: 0.6, air: 2.2, back: 0.8, phone: 1, shade: 0.3 },
   flyer: { see: 48, lift: 0.5, out: 0.8, spin: 1, float: 2, sway: 0.25, wind: 0.9, air: 3, back: 0.4, phone: 0.7, glow: 0.05, shade: 0.6 },
   splinta: splinter, splintb: splinter, splintc: splinter, chunk: { see: 26, lift: 0.7, out: 0.8, spin: 5, phone: 0.5, tint: [0xc9c5bc, 0x8f8b84] },
+  ...(MARBLES ? RUBBER : {}),
 };
 const LEAVES = ['birch', 'lime', 'birch', 'maple', 'lime', 'birch'], SPLINTERS = ['splinta', 'splintb', 'splintc'];
 
 export function createThunderLitter({ world, phone = false, sun, clunk = null }) {
-  const litter = LITTER && sun ? createLitter({ world, phone, sun, kinds: KINDS, units: ['data/litter/street.bin'], mayLand: (x, z) => { const q = find(x, z); return q.i >= 0 && q.out < -0.12; } }) : null;
+  const litter = LITTER && sun ? createLitter({ world, phone, sun, kinds: KINDS, units: ['data/litter/street.bin', ...(MARBLES ? ['data/litter/units.bin'] : [])], mayLand: (x, z) => { const q = find(x, z); return q.i >= 0 && q.out < -0.12; } }) : null;
   let iro = null;
 
   // ---- the clunk: the iron by squares of the ground, asked of the way each of our wheels went since the last frame
@@ -30,8 +32,8 @@ export function createThunderLitter({ world, phone = false, sun, clunk = null })
   }
 
   return {
-    // in the circuit's own queued job. h: the road's height; pieces: what lies under the scrapes (rubs() in thunderwear.js)
-    *build(group, h, pieces) {
+    // in the circuit's own queued job. h: the road's height; pieces: what lies under the scrapes (rubs() in thunderwear.js); line: the worn line, or null
+    *build(group, h, pieces, line) {
       if (clunk) { lids(); yield; }
       if (!litter) return;
       const L = litter.list(), W = wall(), lay = (kind, x, z, turn, size, tint, up = 0) => { const y = h(x, z); L.put(kind, x, y + up, z, turn, size, tint, (h(x + 0.3, z) - y) / 0.3, (h(x, z + 0.3) - y) / 0.3); };
@@ -53,7 +55,7 @@ export function createThunderLitter({ world, phone = false, sun, clunk = null })
       spots.forEach(([side, st], i) => { const [x, z] = edgeAt(side, st, -0.16 - 0.8 * own(i, 216) ** 2), p = own(i, 217); lay(p < 0.44 ? 'cup' : p < 0.72 ? 'flyer' : 'tape', x, z, own(i, 218) * 6.28, 0.9 + 0.2 * own(i, 219), 0); });
       for (const b of pieces) lay(b.kind > 2 ? 'chunk' : SPLINTERS[b.kind], b.x, b.z, b.turn, b.kind > 2 ? 0.45 + 0.4 * b.k : b.k, b.kind > 2 ? own(b.x, b.z) : b.colour);
       yield;
-      yield* litter.build(group, L);
+      yield* litter.build(group, L, MARBLES ? yield* layMarbles(L, h, line, phone) : null);
     },
     // once a frame: round whom it is drawn, our own car or null (watching, a menu), the time, the other cars
     update(at, car, dt, others) {

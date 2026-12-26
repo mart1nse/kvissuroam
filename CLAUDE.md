@@ -2738,6 +2738,9 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - Its wear (26 Dec 2026; Martin: "do 1, 2, 3, 4 in blender of course and just a touch of 4 in some parts of the track"): covers and grates that clunk softly under our wheels, leaves and litter at the walls' foot that
   swirl up behind a car, scrapes and car paint on the concrete, a few old markings painted over. Where each lies is `src/world/hel/thunderwear.js`, by station; what it looks like `tools/hel/thunder/blender/marks.py`
   and `tools/race/blender/street.py` (then `marks-pack.sh`). For the eye and the ear alone: nothing of it is felt by a car. Loose things anywhere else go through the same engine, `src/race/litter.js`.
+  And the rubber beside its line (the same day; he: "add marbles to thunder track, feel free ot be generous with them"; `src/world/hel/thundermarbles.js`; `?marbles=0`): over a hundred thousand bits, so `litter.js` looks
+  up only the squares of ground round the car, the nearest first. What lays that many goes station by station in plain functions, and a phone's share is laid, not thrown away again (`phone`): laid in the generator they
+  put 95 MB on a phone's peak, nothing now. In a dark city such bits are partly grey (`pale`), or nobody sees them.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
 - Its walls run as straights and even arcs (Martin, 24 Dec 2026: "review all the barrier placements. in some parts it is somewhat wavy"): `lap.py` sets the drawn edges out anew, so a wave is mended in
   `course.json`, never in the game, and the lap's neon edge lies on that line whatever stands beside it (`fixed` in `src/race/race.js`). What the ground beside it is of is `tools/hel/thunder/patches.py`:

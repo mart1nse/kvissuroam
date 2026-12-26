@@ -600,3 +600,10 @@ Helsinki's kind (`tools/hel/blender/cars_{tori,linna,kantola,areena,tiirio,vanaj
 - The Vanaja works stand half a kilometre past the city's outline, on a map square (9_5) that was baked whole, so only the map's edge kept a car out.
   `python3 tools/fin/open.py` takes the edge round them (`meta.boundary`, the distance fields of 8_5 and 9_5): run it after a new bake of either square or
   of meta.json, or nobody gets there.
+
+## Lit windows, neon, worn walls and the paddock's lamps (26 Dec 2026)
+
+`tools/hel/README.md`, "Lit rooms, shops, neon and worn walls", has all of it for both cities. Here alone: the paddock's buildings came out of `blender/build.py` with their
+glass as a colour among the metal's (0x232b35), so the game takes those faces out as the building comes (`takeGlass` in `src/world/landrooms.js`, `GLASS` in
+`src/world/hml/paddock.js`) and puts rooms behind them: race control half lit, a café in the south block. A change of that colour in `build.py` is a change there.
+The lamps over the garage doors, at the hall and by race control's doors are `lampsOf` in the same file.

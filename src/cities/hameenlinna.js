@@ -17,3 +17,4 @@ export { createRxLap } from '../race/rxlap.js';
 export { stadiumLock } from '../race/ahvlock.js';
 export const SKY_FIRST = 'AURORA';      // (the sky its pages open with, src/sky/styles.js; Martin, 24 Dec 2026: "for ahjvenisto lets go for aurora default on now")
 export { createNature } from '../world/fin/nature.js';      // (what grows, lies and moves outdoors in both cities of Finland)
+export { createAlive } from '../world/alive.js';      // (the light in its houses, on its pavements and in its signs)

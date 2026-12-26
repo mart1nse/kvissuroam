@@ -158,6 +158,8 @@ line and again before the PR. The sections under it say why and how; this is wha
     another. A phone has a file without the largest copy (`-s.webp`): after a new bake of `greens`, `plants` or `creeper` run `python3 tools/bake/leaf-small.py`.
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
+  - What the screen has said and is sent only later is kept in the browser until the server has answered it, and what a page did not live to send the next one sends (the same
+    day; `keepJump`, `sendKeptJump` in `src/net/multiplayer.js`): a jump goes to its board some 20 s after its metres are shown, and that player's page was gone before.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
 - The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
   died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
@@ -190,6 +192,8 @@ line and again before the PR. The sections under it say why and how; this is wha
 - And when neither is enough it opens all the same (`src/lighter.js`; the same day, "drawing something seen before, up to murcielago_glb": his own car's paint): graphics lost three times in a
   day in a page's first 75 s take the newest parts out of the page's address (`newlook=0&taa=0`), four times the Blender city and the richer look too (`blender=0&rich=0`), for a day, with a
   button back to the whole look in the garage. So those switches must go on working in every city, each a page that opens and drives.
+  iPhones and iPads the same way since 26 Dec 2026: there every page counts that the browser threw out on screen, however long it had been open (`thrownOut`, by the crash guard's
+  mark in that tab), as it goes for what it holds and loads again without a word; the plain page holds some 85 MB of 380 less. On /stats `dth` says `l1`, `l2` for such a page.
   The car's own paint is the longest program a phone draws and handed over 15 values a corner, all a phone's card has room for: 12 now, the other cars' number. A new one there goes into
   the free part of a vec4 that is there (`vCarNY`, `vCarAO`), never as a `varying` of its own.
   The far trees' program had 17 of them till the night it went live in Estonia, 12 since, packed (`HANDED` in `src/trees/views.js`): `calm-start-test.mjs` holds that no program of a
@@ -1975,6 +1979,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   draws only the box of the frame where the seen water stands, its camera's projection cut to it (`boxOf`; the water
   fades to the look round past it, `uWaterRect`). A Toomemägi lap: 18 mirror drawings in 150 frames before, 2 after.
 
+## Buttons and full screen on phones (26 Dec 2026)
+Martin: "some buttons like options etc some times do not react on iPhone. Also check full screen thing". A browser sends no click at all for a tap while another finger is on the glass (GAS held), nor for one that slides.
+- `src/taps.js` makes the click itself as the finger goes up, for whatever listens for `click`: a new button needs nothing. A new list that a finger scrolls goes into `SCROLLS` there, or a drag in it scrolls nothing.
+  Something held down, not tapped, is a `[data-ctl]` (`src/input.js`).
+- Heights on the screen are `var(--vh)` and widths while driving `var(--vw)` (`src/style.css`, its head), never `vh` and `vw`: an iPhone counts those as if the browser's bars and the notch were not there, and the HUD ran over
+  itself. `node tools/iphone-bars-test.mjs` after a new thing on the driving screen.
+- An iPhone lets no page go to full screen. FULL shows a card there (`src/iphonefull.js`): a swipe up sends the bars away, Add to Home Screen does it for good; /stats counts whether the swipe did (`barsAway`, `barsKept`). For the swipe the page is
+  tall behind a fixed body, so nothing may count on `scrollY` being 0. `node tools/tap-test.mjs`, `node tools/iphone-full-test.mjs` (dev server, under a minute each).
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its
@@ -2195,6 +2208,8 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   one tiling picture of four kinds of leaf, a layer of the ground's gravel pile, says from how much of a crown on a leaf lies there. The sun's shadow picture keeps half of that and half a fixed pattern of 4 x 4 dots,
   out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
   (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
+  A read of the sun's shadow in any program is `shadowRead(map, at)` (`src/shadowread.js`; the same day, Martin: "decrease the cost on graphics card?"), and any other read inside an `if` says its own level (`textureLod`): Windows takes a plain one out
+  of the `if` and does it for every pixel of the screen.
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).

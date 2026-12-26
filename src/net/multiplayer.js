@@ -1513,20 +1513,51 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   }
   // A POST that did not get there (no answer, a deploy starting the server again, too many requests) is sent again a
   // few times, 20 s more apart each time, as a held lap's drive is (2 Dec 2026); the answer of the one that got there
+  const answered = (r) => !!r && r.status !== 408 && r.status !== 429 && r.status < 500;
   const postAgain = async (url, body) => {
     for (let k = 0; ; k++) {
       let r = null;
       try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body }); } catch { /* no answer */ }
-      if ((r && r.status !== 408 && r.status !== 429 && r.status < 500) || k >= REPLAY_TRIES) return r;
+      if (answered(r) || k >= REPLAY_TRIES) return r;
       await new Promise((go) => setTimeout(go, REPLAY_WAIT * (k + 1)));
     }
   };
-  async function sendJump(j, trace, car) {
+  async function sendJump(j, trace, car, at) {
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
       const r = await postAgain(api('/api/jump'), JSON.stringify({ k: ticket, name: myName(), car, inp: inp() || undefined, ...j, z }));
+      if (answered(r)) letJumpGo(at);
       return r?.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+  // A landed jump is kept in the browser until the server has answered it (26 Dec 2026, src/world/ermjump.js): one, by the time of its take-off (at). A later touch of
+  // the same flight takes its place, another jump only a shorter one's. What a page did not live to send, or had no connection for, the next one sends, as it was
+  // kept: under the name and in the car it was jumped with
+  const JUMP_KEY = 'kvissuroam.pendingJump';
+  const keptJump = () => { try { const o = JSON.parse(lsGet(JUMP_KEY)); return o?.m > 0 && typeof o.z === 'string' ? o : null; } catch { return null; } };
+  const letJumpGo = (at) => { try { if (keptJump()?.at === at) localStorage.removeItem(JUMP_KEY); } catch { /* private mode */ } };
+  let keeps = 0, keptLast = 0;
+  async function keepJump(j, trace, car, at) {
+    const old = keptJump(), n = ++keeps;
+    if (STEALTH || (old && old.at !== at && old.m > j.m)) return;
+    try {
+      const z = await pack(trace);                  // (at once, a millisecond: the queue is long where a car has just landed, and the page may not live to see its turn)
+      if (n < keptLast) return;                     // (the one after it was packed first)
+      keptLast = n;
+      lsSet(JUMP_KEY, JSON.stringify({ at, name: myName(), car, inp: inp() || undefined, ...j, z }));
+    } catch { /* not kept */ }
+  }
+  async function sendKeptJump() {
+    const o = STEALTH ? null : keptJump();
+    if (!o) return null;
+    await ticketReady;
+    if (!ticket) return null;                       // (no connection: it stays for the next page)
+    const { at, ...j } = o;
+    try {
+      const r = await postAgain(api('/api/jump'), JSON.stringify({ ...j, k: ticket }));
+      if (answered(r)) letJumpGo(at);
+      return r?.ok ? { ...(await r.json()), m: o.m } : null;
     } catch { return null; }
   }
   // a jump's replay by its id on the board, ready to play as a record lap's (playReplay)
@@ -2431,6 +2462,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     loadReplay,
     loadJumps,
     sendJump,
+    keepJump,
+    sendKeptJump,
     loadJumpReplay,
     get jumps() { return jumps; },
     loadDrifts,

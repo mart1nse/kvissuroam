@@ -23,6 +23,7 @@
 // - no halo round what stands out of a wall by a few centimetres (a casing, a sill, a joint): that was what read as dirt;
 // - edges that stand out, a kerb's, a step's, a barrier's top, a house's corner, worn lighter (`edges` WORN EDGES): one more point close by, asked
 //   whether the surface falls away there. It is said in the same channel, over 1.
+import { shadowRead } from './shadowread.js';
 import * as THREE from 'three';
 
 const REACH = 1.1;                // m round a point that shade it
@@ -173,7 +174,7 @@ void main() {
       q.xy += vec2(cos(w), sin(w)) * uSunOn.y * sqrt(fract(n1 * 5.3 + float(i) * 0.37));
       if (q.x < 0.01 || q.y < 0.01 || q.x > 0.99 || q.y > 0.99 || q.z > 1.0) continue;
       seen += 1.0;
-      lit += texture(tSun, vec3(q.xy, q.z - uSunOn.z));
+      lit += ${shadowRead('tSun', 'vec3(q.xy, q.z - uSunOn.z)')};
     }
     if (seen > 0.5) { lit /= seen; air = lit * smoothstep(0.02, 0.5, 1.0 - lit) * (seen / 8.0) * T / ${SPAN.toFixed(1)}; }
   }

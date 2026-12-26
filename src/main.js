@@ -13,6 +13,7 @@ import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection, su
 import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
 import { createSunBox, sunWinLines } from './sunbox.js';
+import { OWN_SLOPES, shadowRead } from './shadowread.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
 import { MIST_LIGHT } from './world/mistlight.js';
@@ -125,6 +126,7 @@ import { createStartWeigh, fitRung } from './startweigh.js';
 import { createAfter, createOwed, room as buildRoom, keep as buildKeep } from './buildroom.js';
 import { createSaver } from './saver.js';
 import { TOUCH, touchChoice } from './touch.js';
+import { touchTaps, SCROLLS } from './taps.js';
 import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
@@ -907,10 +909,11 @@ function wholeCars() {
   return s < (EARLY ? 25 : 12) || EARLY > 1 ? NO_KINDS : EARLY ? ONE_KIND : s < 60 ? TWO_KINDS : null;
 }
 // What an iPhone's page was at, kept by the crash guard's mark every second of its first two minutes and told to the statistics by the next
-// page if this one dies (src/stats.js): where, how many others are online and drawn whole, what is being built, the lighter start's step.
+// page if this one dies (src/stats.js): where, how many others are online and drawn whole, what is being built, the lighter start's step, how much
+// less of the look (src/lighter.js).
 function deathClue() {
   return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
-    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY };
+    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER };
 }
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
@@ -987,7 +990,7 @@ sunWinLines(params.get('shadowedge') !== '0');
 // dots round every fleck of sun that comes through the leaves (the 190E's roof at Ahvenisto, 24 Dec 2026). There nine reads in three rows, the same for
 // each pixel, the middle ones counting for more. Lines in three's own function, the cars' materials alone; no program more. `?carsoft=0` without.
 if (NEW_RAYS && params.get('carsoft') !== '0') {
-  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z ) )`;
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => shadowRead('shadowMap', `vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z )`);
   if (a < 0 || b < a) console.warn('the sun on cars: three\'s shadow lines not found');
   else THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, a)}
 				#ifdef PHYSICAL
@@ -1014,7 +1017,7 @@ if (SOFT_FAR) {
   else {
     const at = (k) => `softRead( shadowMap, shadowCoord.xyz, vogelDiskSample( ${k}, 5, phi ) * wide, slope )`;
     THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, h)}uniform vec3 shadeSoft;
-		float softRead( sampler2DShadow shadowMap, vec3 c, vec2 o, vec2 slope ) { return texture( shadowMap, c + vec3( o, clamp( dot( slope, o ), - 1.6 * shadeSoft.z, 1.6 * shadeSoft.z ) ) ); }
+		float softRead( sampler2DShadow shadowMap, vec3 c, vec2 o, vec2 slope ) { return ${shadowRead('shadowMap', 'c + vec3( o, clamp( dot( slope, o ), - 1.6 * shadeSoft.z, 1.6 * shadeSoft.z ) )')}; }
 		${n0.slice(h, d)}${w}
 			vec3 sx = dFdx( shadowCoord.xyz ), sy = dFdy( shadowCoord.xyz );${n0.slice(d + w.length, a)}float phi = ( interleavedGradientNoise( gl_FragCoord.xy ) + shadeSoft.x ) * PI2;
 				if ( shadeSoft.y > 0.0 ) {
@@ -1029,6 +1032,8 @@ if (SOFT_FAR) {
     THREE.UniformsLib.lights.shadeSoft = { value: SHADE_SOFT };
   }
 }
+// (and three's own five reads, on Windows: src/shadowread.js)
+if (OWN_SLOPES) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/texture\( shadowMap, (vec3\( shadowCoord\.xy \+ vogelDiskSample\( \d, 5, phi \) \* radius, shadowCoord\.z \)) \)/g, (_, at) => shadowRead('shadowMap', at));
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
@@ -1173,7 +1178,7 @@ if (HAZE) {
       c.z -= 0.0015;
       #endif
       bool fsIn = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
-      float fsR = fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
+      float fsR = fsIn ? ${shadowRead('directionalShadowMap[ 0 ]', 'c')} : 1.0;
       fsLit += w * fsR;
       fsWs += w;
     }
@@ -2415,6 +2420,13 @@ function waterPlunge(c) {
   const hard = plunges.plunge(c.x, c.waterLevel, c.z, fx * c.vx + sx * c.vy, fz * c.vx + sz * c.vy, c.waterIn || 0, c.halfLen, c.halfWid, fx, fz);
   if (hard > 0) audio.plunge(hard);
 }
+// (and through a pool's shallow water, src/world/tartu/halls.js: a splash as it goes in, less of one as it goes along)
+function wadeSplash(c, y, first) {
+  if (!plunges) return;
+  const k = first ? 1 : 0.45, fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), sx = Math.cos(c.yaw), sz = Math.sin(c.yaw);
+  const hard = plunges.plunge(c.x, y, c.z, (fx * c.vx + sx * c.vy) * k, (fz * c.vx + sz * c.vy) * k, 0, c.halfLen, c.halfWid, fx, fz);
+  if (first && hard > 0) audio.plunge(hard * 0.6);
+}
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
 const liftCam = { k: 0, a: 0, t: 0, w: 0, dir: 1 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
@@ -2494,7 +2506,7 @@ function warmDone() {
 function sayWithout(what) {
   const p = document.createElement('p');
   p.id = 'without';
-  p.textContent = [what && `Lighter where this phone's graphics stopped: ${what}`, LIGHTER && 'This phone\'s graphics stopped several times, so the game opens with a simpler look today.'].filter(Boolean).join(' ');
+  p.textContent = [what && `Lighter where this phone's graphics stopped: ${what}`, LIGHTER && (IOS ? 'The browser closed the game several times today, so it opens with a simpler look for now.' : 'This phone\'s graphics stopped several times, so the game opens with a simpler look today.')].filter(Boolean).join(' ');
   p.style.cssText = 'position:fixed;left:8px;right:8px;top:2px;margin:0;z-index:60;font-size:9px;line-height:1.25;color:#fff;opacity:.8;pointer-events:none;text-align:center;text-shadow:0 1px 3px #000';
   if (LIGHTER) {
     const b = document.createElement('button');
@@ -2873,7 +2885,7 @@ async function boot() {
   keskusTee = hand(createKeskusTee)(scene, world, { shadows: !isTouch });
   orident = hand(createOrident)(scene, world, { shadows: !isTouch });
   delta = hand(createDelta)(scene, world, { shadows: !isTouch });
-  malls = hand(createMalls)(scene, world, { shadows: !isTouch, touch: isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) });
+  malls = hand(createMalls)(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) });
   vabadusLights = hand(createVabadusLights)(scene);
   kvissentali = hand(createKvissentaliTee)(scene, world, { shadows: !isTouch });
   sireli = hand(createSireli)(scene, world, { shadows: !isTouch });
@@ -3094,11 +3106,12 @@ async function boot() {
     groundAt: (x, z, y) => world.groundAt(x, z, y + 0.4),
     show: (j) => hud.toast(jumpText(j), 4000, { jump: true }),
     pose: (c, out) => mp.pose(c, out),
-    send: (j, tr, spec) => {
+    send: (j, tr, spec, at) => {
       const id = spec?.id;
       if (!id || !mp.online) return;
-      mp.sendJump(j, tr, id).then((r) => { if (r?.kept && r.place) hud.toast(`ERM JUMP ${j.m.toFixed(1)} M · ${ordinalOf(r.place)} ON THE BOARD`, 3500, { jump: true }); });
+      mp.sendJump(j, tr, id, at).then((r) => { if (r?.kept && r.place) hud.toast(`ERM JUMP ${j.m.toFixed(1)} M · ${ordinalOf(r.place)} ON THE BOARD`, 3500, { jump: true }); });
     },
+    keep: (j, tr, spec, at) => { if (spec?.id) mp.keepJump(j, tr, spec.id, at); },
   }) : null;
   // (a lap of the TV tower's terrace to the server's board with its replay, src/world/tln/towerlap.js: sent when it
   // beats this name's line there; the message then says its place)
@@ -3387,6 +3400,15 @@ async function boot() {
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
   if (tabAside) mp.rest();                      // (taken over by another tab while this one loaded)
+  // (a jump off the ERM's roof whose page was gone before it was sent, src/net/multiplayer.js keepJump: sent now, and said once somebody drives)
+  else if (TARTU) mp.sendKeptJump().then((r) => {
+    if (!r?.kept) return;
+    const id = setInterval(() => {
+      if (mode !== 'drive' || driveBarUp) return;
+      clearInterval(id);
+      hud.toast(`ERM JUMP ${r.m.toFixed(1)} M${r.place ? ` · ${ordinalOf(r.place)} ON THE BOARD` : ' SAVED'}`, 5000, { jump: true });
+    }, 1000);
+  });
   people = createPeople({ mp, onFocus: (x, z) => bigmap.focus(x, z), votes: () => raceMode?.voteMarks(),
     onKudos: () => {},
     // (from the big map's list, a second click on a name: the map closes first, then the camera goes to them)
@@ -4675,7 +4697,8 @@ function driveBar() {
 // again from a tap, so any tap while not in full screen asks for it again. That starts with the first
 // tap in the opening menu, where the browser's own bars leave the garage little room.
 // The FULL button in the top bar turns that off and on (and full screen on a computer). An iPhone has no
-// full screen for pages, so it gets no button (Martin 23 Nov); nor does the game started from a Home Screen.
+// full screen for pages: there FULL, and a pill in the garage, tell how to get rid of the browser's bars while they
+// are up (src/iphonefull.js, 26 Dec 2026; no button there before). None in the game started from a Home Screen.
 let wantFull = isTouch, fullAsked = false;
 const fullOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function goFull() {
@@ -4697,7 +4720,12 @@ if (!installed && canFull) {
   document.addEventListener('fullscreenchange', mark);
   document.addEventListener('webkitfullscreenchange', mark);
 }
+let phoneFull = null;
+if (!installed && !canFull && IPHONE) {
+  import('./iphonefull.js').then((m) => { phoneFull = m.createIphoneFull({ btn: fullBtn, menu: $('#menu'), toast: (t, ms) => hud?.toast(t, ms), count: (k) => stats.trouble(k) }); }).catch(() => {});
+}
 function toggleFull() {
+  if (phoneFull) { phoneFull.show(); return; }
   if (fullOn()) {
     wantFull = false;                       // a phone stops asking again on every tap until FULL is pressed again
     (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
@@ -6211,6 +6239,7 @@ renderer.domElement.addEventListener('click', (e) => {
   if (performance.now() - touchTapAt < 800) return;
   canvasTap(e.clientX, e.clientY);
 });
+if (isTouch) touchTaps();      // (a phone's `click`s, also with the other thumb on a pedal: src/taps.js)
 document.addEventListener('click', (e) => {
   const act = e.target.closest?.('[data-act]')?.dataset.act;
   if (!act) return;
@@ -6245,7 +6274,7 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
 }
 // (one finger dragging the row of cars, the lap times board, the options panel, the race standings or the map's list of players is a scroll, and must be left alone)
 document.addEventListener('touchmove', (e) => {
-  if (e.touches.length === 1 && e.target.closest?.('#cards, #board, #options, #rlist .tb, #roster')) return;
+  if (e.touches.length === 1 && (phoneFull?.open || e.target.closest?.(SCROLLS))) return;      // (an iPhone's swipe for full screen too)
   if (e.cancelable) e.preventDefault();
 }, { passive: false });
 document.addEventListener('dblclick', (e) => e.preventDefault());
@@ -6301,21 +6330,23 @@ if (/iPhone|iPod/.test(navigator.userAgent)) {
     if (key) Object.assign(bs, { right: 'auto', bottom: 'auto', width: `${innerWidth}px`, height: `${Math.floor(sh / z)}px`, zoom: z, contain: 'layout' });
     else Object.assign(bs, { right: '', bottom: '', width: '', height: '', zoom: '', contain: '' });
   };
+  // (up and down the page stays where the swipe for full screen took it: src/iphonefull.js)
+  const home = () => { const y = phoneFull?.tall ? scrollY : 0; if (scrollX || scrollY !== y) scrollTo(0, y); };
   const fit = () => {
-    if (scrollX || scrollY) scrollTo(0, 0);
+    home();
     hold();
     if (busy || redo > 5 || total > 30 || !off()) return;   // (a browser it does not help is left alone)
     redo++; total++; busy = true;
     if (!told) { told = true; stats.trouble('vpWide'); }
     vp.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1';
-    requestAnimationFrame(() => requestAnimationFrame(() => { vp.content = content; scrollTo(0, 0); busy = false; hold(); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { vp.content = content; home(); busy = false; hold(); }));
   };
   const soon = () => { redo = 0; for (const ms of [50, 300, 800, 1600, 3000]) setTimeout(fit, ms); };
   for (const ev of ['resize', 'orientationchange', 'pageshow', 'load']) addEventListener(ev, soon);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
-  addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });
+  addEventListener('scroll', home, { passive: true });
   window.visualViewport?.addEventListener('resize', fit);
-  window.visualViewport?.addEventListener('scroll', () => { if (visualViewport.scale <= 1.01 && (visualViewport.offsetLeft || scrollX)) scrollTo(0, 0); });
+  window.visualViewport?.addEventListener('scroll', () => { if (visualViewport.scale <= 1.01 && (visualViewport.offsetLeft || scrollX)) scrollTo(0, phoneFull?.tall ? scrollY : 0); });
   soon();
   setInterval(() => { redo = Math.min(redo, 3); fit(); }, 2000);
 }

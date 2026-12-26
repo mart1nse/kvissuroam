@@ -1,3 +1,4 @@
+import { shadowRead } from '../shadowread.js';
 import * as THREE from 'three';
 import { RAPLA, PARNU, RICH_LOOK, RICH_TOWN, NEW_RAYS } from '../city.js';
 import { DOF } from '../look.js';
@@ -79,7 +80,7 @@ vec3 skyRays(vec3 col, vec3 d) {
     c.z -= 0.0015;
     #endif
     bool inside = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
-    lit += w * (inside ? texture(fsMap, c) : 1.0);
+    lit += w * (inside ? ${shadowRead('fsMap', 'c')} : 1.0);
     ws += w;
   }
   lit -= dFdx(lit) * (q.x - 0.5);

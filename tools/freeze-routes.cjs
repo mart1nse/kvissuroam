@@ -298,6 +298,8 @@ const ROUTES = {
   // Tasku driven through (26 Dec): off the Riia corner along Turu, in by the door there, past the escalators and out to Soola, round the corner,
   // in again by the bus station's door, along the way to the curve and out to Riia
   tasku: [[1827, 3064], [1863, 3098], [1875, 3105], [1885, 3096], [1894, 3087], [1906, 3088], [1922, 3105], [1931, 3113], [1939, 3120], [1946, 3128], [1938, 3140], [1924, 3151], [1909, 3138], [1919, 3128], [1928, 3116], [1928, 3102], [1914, 3088], [1901, 3078], [1889, 3066], [1893, 3054], [1893, 3050], [1886, 3041], [1876, 3048], [1862, 3063]],
+  // Aura driven through (26 Dec): in off Turu, round its halls and through the pools, out and in again by its other doors
+  aura: [[2035, 3281], [2062, 3311], [2083, 3329], [2099, 3333], [2108, 3324], [2120, 3313], [2125, 3302], [2125, 3293], [2130, 3288], [2139, 3279], [2152, 3286], [2168, 3306], [2186, 3325], [2190, 3333], [2179, 3343], [2173, 3347], [2165, 3350], [2161, 3346], [2154, 3346], [2145, 3342], [2135, 3332], [2120, 3322], [2108, 3324], [2099, 3333], [2104, 3353], [2132, 3382], [2159, 3412]],
   // Ujula: off Narva mnt past the Coop Konsum and along the university sports hall's car park (22 Nov)
   ujula: [[1646, 2376], [1635, 2255], [1600, 2160], [1530, 2110], [1500, 2070], [1460, 2040], [1420, 2000], [1440, 1975], [1480, 1940], [1520, 1900]],
   // from Narva mnt at Raadi out to ERM, round its car park and along the museum to its east end (22 Nov)

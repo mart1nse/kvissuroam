@@ -309,10 +309,10 @@ def byte(v):
     return v * 12.92 if v < 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
 
 
-def bake_units(units, name='houseparts', out_dir=OUT, size=512, flush=False):
+def bake_units(units, name='houseparts', out_dir=OUT, size=512, flush=False, alphas=None):
     """These units into <out_dir>/<name>.bin and -ao.png, with a line in its manifest.json (tools/tartu/blender/houseparts.py
     bakes Tartu's own set with it). flush: what lies flat on the wall behind it is left out. A face of the lamps' colour has
-    254 for the last figure of its colour, not 255: the game may light it."""
+    254 for the last figure of its colour, not 255: the game may light it. alphas: that figure for other colours, by (r, g, b)."""
     B.OUT = out_dir
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -361,7 +361,7 @@ def bake_units(units, name='houseparts', out_dir=OUT, size=512, flush=False):
                     rgb = [255 if paint else round(byte(v) * 255) for v in (c[0], c[1], c[2])]
                     rows.append(struct.pack('<hhhh bbbb BBBB HH', round(p.x * 200), round(p.z * 200), round(-p.y * 200), 0,
                                             round(n.x * 127), round(n.z * 127), round(-n.y * 127), 0,
-                                            *rgb, 0 if paint else 254 if rgb == LIT else 255,
+                                            *rgb, 0 if paint else (alphas or {}).get(tuple(rgb), 254 if rgb == LIT else 255),
                                             round(min(1, max(0, q.x)) * 65535), round(min(1, max(0, q.y)) * 65535)))
         tris[unit] = len(rows) // 3
         out += struct.pack('<I', len(rows)) + b''.join(rows)

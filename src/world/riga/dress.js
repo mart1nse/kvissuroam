@@ -51,3 +51,24 @@ export function covered(C, u, half, y0, y1) {
   for (let i = 0; i < C.length; i += 4) if (u + half > C[i] && u - half < C[i + 1] && y1 > C[i + 2] && y0 < C[i + 3]) return true;
   return false;
 }
+
+// The open gateways of the Old Town and its iron signs (oldtown.js puts them here as it loads): [x, z, its way out, half its width, height, the ground's]
+// and [unit, x, z, ...] each. What a house's kit would set on the ground floor where a gateway stands (a window's frame, a door's hood, an awning) is
+// left out, and so are the kit's own hanging boards where iron signs hang (30 m): of the figures `out` holds from `from` on, eleven a part, `board` its number
+export const GATES = [], IRON = [];
+export function ungated(h, out, from = 0, board = -1, gone = 255) {
+  for (let g = 0; g < GATES.length; g++) {
+    const G = GATES[g], dx = G[0] - h.x, dz = G[1] - h.z, r = h.r + 2;
+    if (dx * dx + dz * dz > r * r) continue;
+    const nx = Math.sin(G[2]), nz = Math.cos(G[2]);
+    for (let i = from; i < out.length; i += 11) {
+      const x = out[i + 1] - G[0], z = out[i + 3] - G[1];
+      if (Math.abs(x * nx + z * nz) < 1 && Math.abs(x * nz - z * nx) < G[3] + 0.75 && out[i + 2] < G[5] + G[4] + 0.1) out[i] = gone;
+    }
+  }
+  if (board < 0) return;
+  for (let i = from; i < out.length; i += 11) {
+    if (out[i] !== board) continue;
+    for (let g = 0; g < IRON.length; g++) { const dx = IRON[g][1] - out[i + 1], dz = IRON[g][2] - out[i + 3]; if (dx * dx + dz * dz < 900) { out[i] = gone; break; } }
+  }
+}

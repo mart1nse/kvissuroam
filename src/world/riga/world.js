@@ -25,6 +25,10 @@ const PLACES = [
   { id: 'tirgus', name: 'Central Market', sub: 'The five zeppelin halls', x: 886, z: 796, to: [952, 852] },
   { id: 'gaisma', name: 'National Library', sub: 'The Castle of Light by the Daugava', x: -134, z: 1043, to: [-139, 1172] },
   { id: 'alberta', name: 'Alberta iela', sub: 'The street of Art Nouveau', x: 745, z: -798.8, to: [694.8, -821.7] },
+  // the Old Town's three by hand (tools/riga/parts/oldtown.md; Martin, 26 Dec 2026)
+  { id: 'kakunams', name: 'Cat House', sub: 'Two black cats on its turrets, Meistaru iela', x: 577, z: 143, to: [600, 153] },
+  { id: 'trisbrali', name: 'Three Brothers', sub: 'The oldest houses of the city, Mazā Pils iela', x: 361, z: 122.4, to: [343, 131] },
+  { id: 'zviedruvarti', name: 'Swedish Gate', sub: 'A gate through a house · drive through it', x: 470.7, z: 31, to: [471.1, 14] },
   // where car people meet (tools/riga/blender/cars_*.py; Martin, 24 Dec 2026: "Oh and car underground culture hotspots too")
   { id: 'sezona', name: 'Sezona atklāta', sub: 'The season\'s opening · show, bikes, drift course', x: 2838.9, z: 1915.9, to: [2765, 1882] },
   { id: 'nakts', name: 'Nakts tikšanās', sub: 'Night meet with a TOP 50, Latgales iela', x: 4747.1, z: 2978.1, to: [4787, 3033] },

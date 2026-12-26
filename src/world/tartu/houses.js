@@ -850,6 +850,15 @@ export function createTartuHouses(world, rest, send = null) {
   const build = (sector) => rest(sector);
   build.steps = steps;
   build.material = rest.material;
+  // (a corner of a house, never drawn: its program is the longest of a town's, and is made with the scene's behind the first bar; where a page
+  // starts outside the houses' reach, Rapla's track, it was first asked for some seconds after DRIVE; 26 Dec 2026, src/warmkinds.js)
+  build.probe = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(12), 4)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true));
+    const m = new THREE.Mesh(g, mat);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  };
   build.houses = { has: (key) => HOUSE_SQUARES.has(key), ask, first, rows: () => rows, nearer: cells.nearer };        // (for the parts set on them: houseparts.js)
   return build;
 }

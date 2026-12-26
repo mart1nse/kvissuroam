@@ -145,7 +145,7 @@ import { CROWNS, TREE_LOOK } from './world/realtrees.js';
 import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
-import { kindProbes } from './warmkinds.js';
+import { kindProbes, addKindProbe } from './warmkinds.js';
 import { createCareful, notDrawn } from './careful.js';
 import { CAR_KINDS, carKindProbes } from './cars/carkinds.js';
 import { TRACK_WOODS, loadTrackWoods, createTrackWoods } from './world/trackwoods.js';
@@ -577,7 +577,7 @@ skipHidden(scene);                // hidden places are not walked every frame (s
 scene.fog = new THREE.Fog(FOG_COLOR, 420, 2800);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, quality.far);
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
-warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer, modelMB: isTouch && params.get('phonemb') !== '3' ? 1.5 : 3 });
+warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer, modelMB: isTouch && params.get('phonemb') !== '3' ? 1.5 : 3, swaps: !isTouch });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 // (the cars whose own way the kept picture goes by: ours and the three nearest others, and how high the camera stands.
 // Their boxes hold the whole model: a bumper reaches up to 0.34 m past the length the car meets things with, the
@@ -2475,6 +2475,8 @@ function shadersReady() {
   }
   return sceneShaders === true;
 }
+// (being built still, on a computer whose garage was shown at its bar's cap: DRIVE's own bar waits for them too)
+const shadersLeft = () => !CALM && sceneShaders !== null && sceneShaders !== true;
 const warmedUp = () => warm >= WARM_FRAMES && lag.behind === 0 && shadersReady();
 // A program, once made, is kept for the page's life (the night of 17 Dec 2026, Martin's Xiaomi at Toomemägi: "12 building"
 // hitches, "19 of them in the first 30 s after a start"). three.js lets a program go when the last material that used it
@@ -2537,7 +2539,7 @@ function getReadyStep(now) {
   // (and over the first frames drawn at the new spot: whatever of it was never drawn before goes to the graphics card
   // in them, and a long one of those came just after GETTING READY had gone, a hitch felt in the first seconds; Martin,
   // 29 Nov 2026, a map spot in Tallinn: 817 ms. What can be is sent ahead of that: see sendAhead)
-  const busy = dropping || respawning || left > 0 || drawnSincePlaced < 3 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < readyCap && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
+  const busy = dropping || respawning || left > 0 || drawnSincePlaced < 3 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < readyCap && (jobs.pending > 0 || warmer.waiting > 0 || warmer.unbuilt > 0 || terrain?.pending() > 0));
   // (a far move's last step under it: the scene round the car drawn once each way, as at the start, phones too: see drawRound)
   if (!busy && readyRound && now - readyOn > 600) { readyRound = false; rounded = false; drawRound(true); return; }
   if ((!busy && now - readyOn > 600) || now - readyOn > 20000) { readyOn = 0; readyAll = false; readyRound = false; readyEl.classList.remove('show'); return; }
@@ -2745,6 +2747,7 @@ async function boot() {
   tartuKerbs = TOWN_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, keep: TOOME_HOLD ? byLapKept : null }) : null;      // Tartu's centre and Karlova, Pärnu's town: measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
   if (tartuKerbs) await tartuKerbs.load(walksReady);
   const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height), sendTex) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
+  if (buildBuildings.probe && !isTouch) addKindProbe(buildBuildings.probe());
   if (NEW_TREES) await parts[CITY].treesBy(+params.get('treesby') || 20000);
   const buildTrees = createTrees(quality, renderer, world, RAYS_ANEW ? (trees) => parts[CITY].shadePainted(renderer, trees, { small: isTouch || !!xlow, sun: lights.sunOffset }) : null);
   if (buildTrees.near) scene.add(buildTrees.near);
@@ -4206,6 +4209,7 @@ function setCar(id, now = false) {
     if (CAR_LIGHT !== '0') ownLight = lightCar(m, id, () => model === m); }      // (and fewer triangles where nobody can tell: src/cars/carlight.js)
   if (mp?.plate) setCarPlate(model, mp.plate);       // our own number plate (typed in the garage, src/race/board.js)
   scene.add(model.group);
+  warmer.keep(model.group);
   if (shrinker) { const m = model; m.ready?.then(() => { shrinker.again(m.group); shrinker.scan(m.group); }, () => {}); }   // (a scanned body arrives later, with its own pictures)
   audio.setCar(spec);
   hud.setCar(spec);
@@ -4528,10 +4532,10 @@ let driveBarOn = false, driveBarUp = false, driveT0 = 0;
 // eleven kinds round it, Tallinn's start, is ten seconds of them on a phone; the rest go on after, as before)
 const PARK_NOW = isTouch && !tightPhone && params.get('parkbar') !== '0', PARK_WAIT = 6000;
 const driveBusy = () => DRIVE_BAR && !driveBarOn && !document.documentElement.classList.contains('ghosted') && (readyOn > 0 || jobs.pending > 0
-  || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3
+  || warmer.waiting > 0 || warmer.unbuilt > 0 || shadersLeft() || terrain?.pending() > 0 || !world.ready(car.x, car.z) || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3
   || gfx.switching || dropping || respawning || cardQueue.length > 0 || (PARK_NOW && !!parked?.busy));
 const busyWhat = () => [readyOn > 0 && 'getting ready', jobs.pending > 0 && `queue ${jobs.pending}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
-  terrain?.pending() > 0 && 'ground', !world.ready(car.x, car.z) && 'map square', (shrinker?.pending || 0) > 0 && 'pictures',
+  (warmer.unbuilt > 0 || shadersLeft()) && `shaders ${warmer.unbuilt}`, terrain?.pending() > 0 && 'ground', !world.ready(car.x, car.z) && 'map square', (shrinker?.pending || 0) > 0 && 'pictures',
   gfx.switching && 'graphics level', cardQueue.length > 0 && `to the card ${cardQueue.length}`, parked?.busy && 'parked cars'].filter(Boolean);
 let driveLabel = '';
 // (the garage held: DRIVE as the bar, a computer's last garage frame kept over the road being readied)
@@ -4564,6 +4568,7 @@ function driveHold() {
 function driveOpen() {
   driveBarUp = false; openT = performance.now();
   careful?.stop();                                  // (what comes from here on is the warmer's, a little a frame)
+  if (warmer.unbuilt > 0 || shadersLeft()) warmer.asideUnbuilt();     // (at the bar's cap: what is still being built comes in when it is done)
   if (PARK_NOW) parked?.release?.(false);
   if (smallPhone) parked?.hold(20);                 // (from the open road on, not from the press)
   const dv = $('#drive'), fill = $('#drivefill');
@@ -4590,7 +4595,7 @@ function driveBar() {
   driveBarOn = true;
   const t0 = driveT0 || performance.now(), CAP = 15000, gaps = [];
   let last = t0, round = false;
-  const busyNow = () => readyOn > 0 || jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z)
+  const busyNow = () => readyOn > 0 || jobs.pending > 0 || warmer.waiting > 0 || warmer.unbuilt > 0 || shadersLeft() || terrain?.pending() > 0 || !world.ready(car.x, car.z)
     || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3 || gfx.switching || dropping || respawning
     || cardQueue.length > 0 || (!!parked?.busy && performance.now() - t0 < PARK_WAIT);
   const end = () => { driveBarOn = false; driveOpen(); };

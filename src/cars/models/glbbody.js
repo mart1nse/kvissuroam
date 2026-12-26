@@ -178,6 +178,18 @@ linerMat.userData.shared = true;
 // onLoad(meshes, car): called once the scanned body is on the car (for extras shaped to it); a name in
 // glbHooks, so that a car built in the worker (worker.js) can have its scan put on in the page
 export const glbHooks = {};
+function scanMesh(geometry, material) {
+  const m = new THREE.Mesh(geometry, material);
+  m.castShadow = material.name !== 'lensglass'; m.receiveShadow = true;   // (lensglass: the F40's see-through headlamp covers, no shadow on the lamps under them)
+  return m;
+}
+// the programs of these pieces asked for ahead, on meshes of their own that are never drawn; `done` once each has had its first use
+function askFor(pieces) {
+  const g = new THREE.Group(), asked = { done: false }, end = () => { asked.done = true; };
+  for (const p of pieces) g.add(scanMesh(p.geometry, p.material));
+  try { warm.ready(g).then(end, end); } catch (e) { end(); }
+  return asked;
+}
 const LIT_AS = { lamps: 'glbLamps', headlamps: 'glbHead' };   // (which of car.lit a lit material of the body is; any other: glb)
 export function useGlbBody(car, file, opts = {}) {
   // (no page here, in the worker or in node: the page puts the scan on, see deserializeCar)
@@ -195,47 +207,41 @@ export function useGlbBody(car, file, opts = {}) {
   // steps in the work queue: while somebody drives each liner and the extras get a frame of their own, and behind
   // the menu or in the garage it all runs at once as before. onLoad may be a generator and stop on the way itself.)
   const put = function* (meshes) {
-    let aoProbes = null;
+    // the pieces as they are worn: the lamps' materials each car's own (car.lit), and all of them the player's own car's, which alone takes the
+    // contact shading (car.ownAO, set by setCar in main.js; src/cars/carao.js), so other cars' materials never read the shapes' corners for it.
+    // Marked for it from the start, over corners that say none until they are baked below: one program each, not one now and another then
+    const own = !!car.ownAO, name = `${car.group.name}_glb`;
+    const pieces = meshes.map((src) => {
+      const mine = own || !!src.material.userData.lit, m = scanMesh(src.geometry, mine ? src.material.clone() : src.material), g = src.geometry;
+      if (mine) delete m.material.userData.glb;                  // (freed with the car)
+      if (own && m.material.isMeshStandardMaterial) {
+        m.material.userData.carAO = true;
+        if (!g.attributes.carAO) g.setAttribute('carAO', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count), 1, true));
+      }
+      m.name = name; m.position.y = -lower;
+      return m;
+    });
+    // (the player's own car stands in the picture already: on a computer its scan's programs are built before the stand-in goes, or the drawing
+    // that first shows the scan waits for them, 3 s and more for each on Windows; 26 Dec 2026, /stats. A minute at most. And while somebody
+    // drives the stand-in stays until the warmer lets the scan in, so no moment is without a body)
+    const asked = own ? askFor(pieces) : null;
+    if (asked && warm.swaps(car.group)) for (const t0 = performance.now(); !asked.done && performance.now() - t0 < 60000;) yield 'wait';
+    car.group.add(...pieces);
+    for (let k = 0; k < 240 && pieces.some((m) => warm.holding(m)); k++) yield 'wait';
     if (wheelOut) for (const [k, w] of Object.entries(car.wheels)) w.steer.position.x += Math.sign(w.steer.position.x) * (k[0] === 'f' ? wheelOut.front : wheelOut.rear);
     const keep = new Set(Object.values(car.wheels).map((w) => w.steer));
     for (const o of standIn) if (!keep.has(o)) { o.visible = false; o.userData.under = true; }     // (never drawn again: no programs made for it, src/warm.js)
     car.glbLoaded = true;
-    for (const src of meshes) {
-      const lit = !!src.material.userData.lit;
-      const m = new THREE.Mesh(src.geometry, lit ? src.material.clone() : src.material);
-      if (lit) delete m.material.userData.glb;      // (the lamps' own copy is this car's: freed with it)
-      if (lit) car.lit[LIT_AS[src.material.name] || 'glb'] = m.material;
-      m.name = `${car.group.name}_glb`; m.position.y = -lower; m.castShadow = m.material.name !== 'lensglass'; m.receiveShadow = true;   // (lensglass: the F40's see-through headlamp covers, no shadow on the lamps under them)
-      car.group.add(m);
+    meshes.forEach((src, i) => {
+      if (src.material.userData.lit) car.lit[LIT_AS[src.material.name] || 'glb'] = pieces[i].material;
       car.triangles = (car.triangles || 0) + src.geometry.index.count / 3;
-    }
+    });
     car.setLights();
-    // (its contact shading, the player's own car alone (car.ownAO, set by setCar in main.js): the scan's own picture has
-    // some, so less of it, src/cars/carao.js. The body's shared materials are not marked: this car's own copies are,
-    // freed with it; the corners go on the shared shape once a kind and other cars' materials never read them)
-    if (car.ownAO && meshes.length) {
-      const glb = `${car.group.name}_glb`;
-      car.group.traverse((o) => { if (o.isMesh && o.name === glb && o.material.userData.glb) { o.material = o.material.clone(); delete o.material.userData.glb; } });
-      if (!meshes[0].geometry.attributes.carAO) {
-        const steps = bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === glb, gain: 0.6 });
-        for (;;) { if (steps.next().done) break; if (jobs.late()) yield; }
-      }
-      // (the marked materials' programs made ahead on stand-ins before the mark goes on, so nothing is linked inside a
-      // drawing: the nightly drawn lap of 21 Dec 2026 found the M3's body and plate programs linked in one on Rapla's lap)
-      aoProbes = [];
-      car.group.traverse((o) => {
-        if (!o.isMesh || o.name !== glb || !o.geometry.attributes.carAO) return;
-        const m = o.material.clone(); m.userData.carAO = true;
-        const p = new THREE.Mesh(o.geometry, m); p.castShadow = o.castShadow; p.receiveShadow = o.receiveShadow;
-        aoProbes.push(p);
-      });
-      if (aoProbes.length) {
-        let done = false;
-        const g = new THREE.Group(); for (const p of aoProbes) g.add(p);
-        try { warm.ready(g).then(() => { done = true; }, () => { done = true; }); } catch (e) { done = true; }
-        for (let k = 0; !done && k < 240; k++) yield 'wait';
-      }
-      car.group.traverse((o) => { if (o.isMesh && o.name === glb && o.geometry.attributes.carAO) o.material.userData.carAO = true; });
+    // (its contact shading, once a kind: the scan's own picture has some, so less of it)
+    if (own && meshes.length && !meshes[0].geometry.userData.aoBaked) {
+      const steps = bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === name, gain: 0.6 });
+      for (;;) { if (steps.next().done) break; if (jobs.late()) yield; }
+      meshes[0].geometry.userData.aoBaked = true;
     }
     if (onLoad) {
       yield 'frame';
@@ -251,7 +257,6 @@ export function useGlbBody(car, file, opts = {}) {
       car.group.add(l);
     }
     if (car.ownAO) { aoFill(car.group); carAOBox(car.group); }
-    if (aoProbes) for (const p of aoProbes) p.material.dispose();   // (once the car's own are drawn: pinned programs stay)
   };
   car.ready = load(`${import.meta.env.BASE_URL}models/${file}`).then((meshes) => {
     if (!meshes.length) return undefined;

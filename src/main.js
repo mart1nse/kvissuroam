@@ -4611,8 +4611,8 @@ function startDriving(forced) {
     // (AUDRU CIRCUIT picked again while on the rallycross: back to the start by the circuit)
     goHome();
     trackPicked = false;
-  } else if (!stage && board?.track === 'toome' && trackPicked && (veloBack() || (RX_FAR && rxBack()))) {
-    // (PIRITA-KOSE picked again while at the velodrome, or in Tapa: back to the lap's start)
+  } else if (!stage && board?.track === 'toome' && trackPicked && (veloBack() || atDrag() || (RX_FAR && rxBack()))) {
+    // (PIRITA-KOSE picked again while at the velodrome, or in Tapa, THUNDER on Malmi's runway: back to the lap's start)
     goHome();
     trackPicked = false;
   }
@@ -4833,7 +4833,7 @@ function openGarage() {
   // a timed lap's own track), so that DRIVE leaves it there; a pick in the garage still moves it. Pärnu and Tallinn too
   // (Martin 10 Dec 2026: the Audru circuit driven, the garage still showed the rallycross and DRIVE said RALLYCROSS)
   const here = trackPicked ? null : stage ? (atRaadi() ? 'raadi' : atDrag() ? 'drag' : 'toome')
-    : (PARNU || RAPLA || HML) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : RX_FAR ? (rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo && veloBack() ? 'velo' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
+    : (PARNU || RAPLA || HML) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : atDrag() ? 'drag' : RX_FAR ? (rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo && veloBack() ? 'velo' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
   drivenOnce = true;
   stats.count('garage');
   stats.phase('menu');

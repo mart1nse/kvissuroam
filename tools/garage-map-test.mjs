@@ -1,10 +1,10 @@
 // The garage of three countries (GARAGE_MAP in src/city.js, src/garagemap/): what is picked there is where DRIVE goes.
 // Run with the dev server on 5198, nothing drawn:
-//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,place,other,riga,phone,plain]
+//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,place,other,malmi,riga,phone,plain]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
-const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,place,other,riga,phone,plain').split(',');
+const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,place,other,malmi,riga,phone,plain').split(',');
 const browser = await chromium.launch();
 let bad = 0;
 const fail = (m) => { bad++; console.log('  FAIL', m); }, ok = (yes, m) => (yes ? console.log('  ok  ', m) : fail(m));
@@ -88,6 +88,22 @@ if (only.includes('other')) {
   ok(await until(p, () => window.__game?.mode === 'drive', null, 200000), `and drives: ${await where(p)}`);
   await p.waitForTimeout(1500);
   ok(await p.evaluate(() => Math.hypot(__game.car.x, __game.car.z) < 400), `on the drift course: ${await where(p)}`);
+  await p.context().close();
+}
+if (only.includes('malmi')) {
+  console.log('Malmi\'s drag strip: from another city, and to and from the circuit in its own');
+  const line = near(5685, 619, 60), p = await page('city=rapla&fin=1');
+  await p.click('#gmap [data-l=fi]'); await p.click('#gmap [data-track=malmi]');
+  ok((await on(p)).track === 'malmi', 'the card is picked among Helsinki\'s'); await p.click('#drive');
+  ok(await p.waitForURL(/city=helsinki/, { waitUntil: 'commit', timeout: 60000 }).then(() => true, () => false), 'the page goes to Helsinki');
+  ok(await drives(p, line), `and stands on the strip: ${await where(p)}`); await onRoad(p);
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  ok(await until(p, () => document.querySelector('#gmap .tc.on')?.dataset.track === 'malmi', null, 3000), 'the garage has it picked still');
+  await p.click('#gmap [data-track=thunder]'); await p.click('#drive');
+  ok(await until(p, ({ x, z }) => __game.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) > 2000, line), `Thunder picked there goes to the circuit: ${await where(p)}`); await onRoad(p);
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  await p.click('#gmap [data-track=malmi]'); await p.click('#drive');
+  ok(await drives(p, line), `and Malmi from the circuit to the strip: ${await where(p)}`);
   await p.context().close();
 }
 if (only.includes('riga')) {

@@ -15,7 +15,7 @@ import { jobs } from '../../jobs.js';
 import { bakeMat } from '../tln/bake.js';
 import { cardOnly } from '../cardonly.js';
 import { thinFade } from '../thinfade.js';
-import { RAIN, rainDark } from '../terrain.js';
+import { RAIN, rainDark, dappleTop } from '../terrain.js';
 import { wetTop, keepWet } from '../wettop.js';
 import { STONE_3D, stoneTop } from '../stone3d.js';
 import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, ZINC_DARK } from '../railkit.js';
@@ -35,6 +35,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
   const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], lamps: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
 
   // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
+  let tracksSoFar = 0;
   function track(t, k) {
     const n = (t.length - 1) / 2, x = new Float32Array(n), z = new Float32Array(n), s = new Float32Array(n);
     let a = 0, b = 0;
@@ -42,8 +43,9 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
       a += t[1 + 2 * i]; b += t[2 + 2 * i]; x[i] = a / 10; z[i] = b / 10;
       if (i) { const dx = x[i] - x[i - 1], dz = z[i] - z[i - 1]; s[i] = s[i - 1] + Math.sqrt(dx * dx + dz * dz); }
     }
-    // (`k`: how far its own strip stands over the street, cm in base 36 every 2 m: tools/tln/railpave.mjs)
-    return { kind: t[0] & 15, deck: (t[0] & DECK) !== 0, x, z, s, long: s[n - 1], own: null, up: k ? Uint8Array.from(k, (c) => parseInt(c, 36)) : null };
+    // (off: whole lengths of the picture further on, so no two tracks beside each other have their patches side by side;
+    // `k`: how far its own strip stands over the street, cm in base 36 every 2 m: tools/tln/railpave.mjs)
+    return { off: (tracksSoFar++ * 13) % 97, kind: t[0] & 15, deck: (t[0] & DECK) !== 0, x, z, s, long: s[n - 1], own: null, up: k ? Uint8Array.from(k, (c) => parseInt(c, 36)) : null };
   }
   const STEP = 4;
   function runs(T) {
@@ -200,10 +202,11 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
         _street.onBeforeCompile = (sh, r) => {
           sh.uniforms.uHigh = { value: streetHigh };
           stoneTop(sh, {
-            px: [4 * px, long], uv: 'vMapUv', head: 'uniform sampler2D uHigh;', deep: '(vMapUv.x > 0.25 && vMapUv.x < 0.5 ? 0.033 : 0.0)', hold: 'stU.x = clamp(stU.x, 0.2505, 0.4995);',
-            read: (uv, lod) => `textureLod(uHigh, (${uv}) * vec2(4.0, 1.0) - vec2(1.0, 0.0), ${lod}).r`, look: (uv, dx, dy) => `textureGrad(map, ${uv}, ${dx}, ${dy})`, plain: 'texture2D(map, stU)', use: 'diffuseColor *= stT;',
+            px: [4 * px, long], uv: 'vMapUv', head: 'uniform sampler2D uHigh;\nfloat tkTar = 0.0;', first: PATCHED, deep: '(vMapUv.x > 0.25 && vMapUv.x < 0.5 ? 0.036 * (1.0 - tkTar) : 0.0)', hold: 'stU.x = clamp(stU.x, 0.2505, 0.4995);',
+            read: (uv, lod) => `textureLod(uHigh, (${uv}) * vec2(4.0, 1.0) - vec2(1.0, 0.0), ${lod}).r`, look: (uv, dx, dy) => `textureGrad(map, ${uv}, ${dx}, ${dy})`, plain: 'texture2D(map, stU)', use: 'diffuseColor *= vec4(stT.rgb * 1.14, stT.a); if (tkTar > 0.0) diffuseColor = mix(diffuseColor, vec4(vec3(0.088, 0.085, 0.088) * (0.8 + 1.1 * stT.g), 1.0), tkTar);',
           });
           had.call(_street, sh, r);
+          dappleTop(sh);               // (lit as the road it lies in: that takes more of the light where shade lies round a spot)
         };
         _street.customProgramCacheKey = () => `${key} with depth`;
       } }
@@ -277,7 +280,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
     const u0 = (T.kind - ASPHALT) / 4 + 0.002, uw = 0.246, n = Math.max(1, Math.round((b - a) / 2));
     let i = 0, had = null;
     for (let e = 0; e <= n; e++) {
-      const s = a + (b - a) * e / n, p = at(T, s, i), { x, z, tx, tz } = p, nx = -tz, nz = tx, D = deckOf(T, s), now = [S.n, steel.n], v = s / 4.8;
+      const s = a + (b - a) * e / n, p = at(T, s, i), { x, z, tx, tz } = p, nx = -tz, nz = tx, D = deckOf(T, s), now = [S.n, steel.n], v = s / 4.8 + T.off;
       i = p.i;
       let l = 0, r = 0;
       for (let q = 0; q < 5; q++) {
@@ -399,6 +402,17 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
   };
 }
 
+// Where the stones between two rails were taken up and never laid again: a rough black patch of tarmac (Martin, 26 Dec 2026, with a photo of one: "somen
+// repaired patches"), one in six stretches of 17 m; and a stretch is a little lighter or darker than the next. By the way along the track alone: no list of them
+const PATCHED = `if (vMapUv.x > 0.25 && vMapUv.x < 0.5) {
+          float tkX = fract((vMapUv.x - 0.002) * 4.0) * ${(2 * SHALF / 0.984).toFixed(4)} - ${SHALF.toFixed(3)}, tkY = vMapUv.y * 4.8, tkI = floor(tkY / 17.0), tkH = fract(sin(tkI * 78.233 + 3.1) * 43758.5453);
+          if (tkH < 0.17) {
+            float tkA = fract(tkH * 91.7), tkB = fract(tkH * 371.3);
+            float tkD = max(abs(tkY - (tkI + 0.5) * 17.0 - (tkA - 0.5) * 8.0) - 0.45 - 1.7 * tkB * tkB, abs(tkX) - ${(SMALL - 0.10).toFixed(3)}) + 0.030 * sin(tkX * 21.0 + tkI) + 0.024 * sin(tkX * 57.0 - tkY * 13.0) + 0.018 * sin(tkY * 41.0);
+            tkTar = 1.0 - smoothstep(-0.012, 0.012 + fwidth(tkY), tkD);
+          }
+        }`;
+
 // The trams' one picture: four strips side by side, each 2.7 m across and 4.8 m along, the two grooved rails 1 m apart in all of them: asphalt (see-through
 // but for the rails, the bitumen poured beside them and a paler patch between), granite setts, grass and cast concrete.
 function* streetPicture(N) {
@@ -418,7 +432,32 @@ function* streetPicture(N) {
     out.edge = Math.min(e, f); out.id = id;
     return out;
   }
-  const st = { edge: 0, id: 0 }, high = STONE_3D ? new Uint8Array(one * H) : null;      // (how high each point of the setts stands, 255 a rail's head)
+  // (the same with depth, as such a street is laid: long blocks in rows along the outside of each rail, stones across between the rails and beyond them, no two
+  // rows of a width, all of it hewn by hand; half: a stone's half length and depth, m: a point's place from its middle)
+  const LONG = SMALL > 0.6 ? 1 : 0, OUT = [0.050, 0.205, 0.345];
+  const at = (r) => { const k = ((r % ROWS) + ROWS) % ROWS; return r * deep + 0.045 * (fine[(k * 29 + 5) & 4095] - 0.5); };
+  function laid(x, y, out) {
+    const rail = Math.abs(x) - SMALL, s = x < 0 ? 1 : 0;
+    let mx, my, hx, hy, id;
+    const along = LONG && rail < 0 && rail > -0.245 ? 2 : rail > 0 && rail < OUT[2] ? (rail < OUT[1] ? 0 : 1) : -1;
+    if (along >= 0) {
+      const a = along === 2 ? -0.245 : OUT[along], b = along === 2 ? -0.100 : OUT[along + 1], n = 14, one_ = 4.8 / n, u = y / one_ + 0.37 * along + 0.21 * s, edge = (k) => k + 0.42 * (fine[(((k % n) + n) % n * 17 + along * 211 + s * 97) & 4095] - 0.5);
+      let c = Math.floor(u); if (u < edge(c)) c--; else if (u >= edge(c + 1)) c++;
+      const e0 = edge(c), e1 = edge(c + 1);
+      mx = rail - (a + b) / 2; hx = (b - a) / 2; my = (u - (e0 + e1) / 2) * one_; hy = (e1 - e0) / 2 * one_; id = (((c % n) + n) % n * 37 + along * 1301 + s * 733 + 11) & 4095;
+    } else {
+      const Y = y + (rail < 0 ? 0.035 * (1 - x * x / (SMALL * SMALL)) : 0.012 * Math.sin(x * 9)) + (s ? 0.04 : 0) * (rail > 0 ? 1 : 0);
+      let r = Math.floor(Y / deep); if (Y < at(r)) r--; else if (Y >= at(r + 1)) r++;
+      const k = ((r % ROWS) + ROWS) % ROWS, wide = 0.165 + 0.085 * fine[(k * 41) & 4095], X = (x + 1.7 + fine[(k * 13) & 4095] * 0.2) / wide, c = Math.floor(X), y0 = at(r), y1 = at(r + 1);
+      mx = (X - c - 0.5) * wide; hx = wide / 2; my = Y - (y0 + y1) / 2; hy = (y1 - y0) / 2; id = (k * 97 + c * 31 + 7) & 4095;
+    }
+    const f = fine[id], t = (fine[(id * 5) & 4095] - 0.5) * 0.12, a = mx - t * my, b = my + t * mx, R = 0.026, gap = 0.006 + 0.010 * f, dx = Math.max(0, Math.abs(a) - hx + gap + R), dy = Math.max(0, Math.abs(b) - hy + gap + R);
+    out.edge = dx > 0 || dy > 0 ? R - Math.sqrt(dx * dx + dy * dy) : R + Math.min(hx - gap - R - Math.abs(a), hy - gap - R - Math.abs(b)); out.id = id; out.round = (a * a) / (hx * hx) + (b * b) / (hy * hy);
+    return out;
+  }
+  // (granite: greys, some pink, a few dark red and near black: the setts' own, setts.js)
+  const GRANITE = [[148, 142, 135], [139, 141, 146], [143, 140, 139], [134, 137, 142], [146, 140, 133], [170, 166, 161], [163, 143, 137], [158, 138, 131], [138, 114, 109], [118, 119, 124], [122, 121, 122], [141, 141, 143]];
+  const st = { edge: 0, id: 0, round: 0 }, high = STONE_3D ? new Uint8Array(one * H) : null;      // (how high each point of the setts stands, 255 a rail's head)
   function row(j) {
     for (let i = 0; i < W; i++) {
       const kind = Math.floor(i / one), x = ((i % one) + 0.5) * px - SHALF, y = (j + 0.5) * py, Y = y / 4.8, ax = Math.abs(x), big = soft(x * 2 + kind * 7, Y, 6), mid = soft(x * 9 + kind * 11, Y, 24), t = fine[(i * 131 + j * 71 + ((i * j) & 255)) & 4095], rail = ax - SMALL;       // (rail: over 0 outside the track, under 0 between the rails)
@@ -426,6 +465,11 @@ function* streetPicture(N) {
       if (kind === 0) {
         const k = 0.92 + 0.1 * big + 0.12 * (t - 0.5); r = 132 * k; gr = 127 * k; b = 134 * k;
         al = (ax < SMALL ? 0.34 : 0.34 * Math.max(0, 1 - (ax - SMALL) / (0.42 + 0.25 * big))) * (0.55 + 0.75 * big);
+      } else if (kind === 1 && high) {
+        laid(x, y, st);
+        const q = Math.min(1, Math.max(0, st.edge / 0.010)), c = GRANITE[Math.floor(fine[(st.id * 7 + 3) & 4095] * GRANITE.length)], k = (0.82 + 0.24 * fine[(st.id * 19) & 4095]) * (1.03 - 0.10 * st.round) * (0.90 + 0.2 * mid) * (1 + 0.12 * (t - 0.5)), j_ = 62 + 26 * big;
+        r = j_ + 4 + (c[0] * k - j_ - 4) * q; gr = j_ + (c[1] * k - j_) * q; b = j_ - 3 + (c[2] * k - j_ + 3) * q;
+        al = Math.min(1, Math.max(0, (SHALF - 0.03 - 0.14 * fine[(st.id * 3) & 4095] - ax) / 0.03));
       } else if (kind === 1) {
         sett(x, y, st);
         const q = Math.min(1, Math.max(0, (st.edge - 0.006) / 0.016)), tone = 0.84 + 0.26 * fine[(st.id * 7) & 4095], warm = fine[(st.id * 19) & 4095], dome = 0.86 + 0.14 * Math.min(1, st.edge / 0.05);
@@ -443,13 +487,13 @@ function* streetPicture(N) {
         al = Math.min(1, Math.max(0, (SHALF - 0.04 - ax) / 0.03));
       }
       // the rail: its head 5.6 cm, the groove inside it 4 cm, the lip; what was poured beside it
-      const poured = kind === 2 ? 0 : Math.min(1, Math.max(0, (0.115 - Math.abs(rail + 0.012)) / 0.02));
+      const poured = kind === 2 ? 0 : kind === 1 && high ? Math.min(1, Math.max(0, (0.072 - Math.abs(rail + 0.031)) / 0.012)) : Math.min(1, Math.max(0, (0.115 - Math.abs(rail + 0.012)) / 0.02));
       if (poured > 0) { const a = poured * (kind === 1 ? 0.55 : 0.72); r += (84 - r) * a; gr += (80 - gr) * a; b += (86 - b) * a; al = Math.max(al, 0.85 * poured); }
       if (rail > -0.028 && rail < 0.03) { const k = 0.94 + 0.1 * mid; r = 186 * k; gr = 183 * k; b = 187 * k; al = 1; }
       else if (rail > -0.074 && rail <= -0.028) { r = 52; gr = 49; b = 54; al = 1; }
       else if (rail > -0.092 && rail <= -0.074) { r = 128; gr = 118; b = 116; al = 1; }
       if (high && kind === 1) {
-        const k = Math.min(1, Math.max(0, 1 - (st.edge - 0.004) / 0.026)), stone_ = st.edge < 0.004 ? 0 : (1 - k * k) * (0.8 + 0.16 * fine[(st.id * 23) & 4095]);
+        const k = Math.min(1, Math.max(0, 1 - st.edge / 0.028)), stone_ = st.edge < 0 ? 0 : (1 - k * k) * (0.74 + 0.18 * fine[(st.id * 23) & 4095] - 0.09 * st.round);
         high[(H - 1 - j) * one + (i % one)] = 255 * (rail > -0.028 && rail < 0.03 ? 1 : rail > -0.074 && rail <= -0.028 ? 0 : rail > -0.092 && rail <= -0.074 ? 0.92 : stone_ + (0.72 - stone_) * poured);
       }
       const q = (j * W + i) * 4; D[q] = r; D[q + 1] = gr; D[q + 2] = b; D[q + 3] = 255 * al;

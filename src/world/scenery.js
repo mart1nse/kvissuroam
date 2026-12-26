@@ -15,6 +15,7 @@ import { trimTree } from './tln/treetrim.js';
 import { ringIndex } from './ringindex.js';
 import { copies } from './packcopies.js';
 import { nearby } from '../still.js';
+import { hollowIn } from './tartu/hollow.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -105,6 +106,7 @@ function* buildingGeometrySteps(sector, walls, hg) {
   const gkey = new Float64Array(nv);
   const c = new THREE.Color();
   const groups = new Map();
+  const gone = hollowIn(sector);        // (a place stands in for part of a house: tartu/hollow.js)
   const corners = (t0, t1) => { for (let t = t0; t < t1; t += 3) {
     // one building per triangle: the known building with this base whose centre is nearest
     let e = null;
@@ -119,7 +121,8 @@ function* buildingGeometrySteps(sector, walls, hg) {
     let g = groups.get(key);
     if (!g) groups.set(key, (g = { b: base[t], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, top: -1e9, eaves: 1e9, real: e ? 1 : 0, plain: !!(e && e.plain), stone: !!(e && e.stone), fix: e && e.style !== undefined ? e.style : -1 }));
     // cut: part of a house is modelled by hand (the triangles whose middle the test picks, given their top, foot and kind: 1 the roof)
-    const cut = !!(e && e.cut && e.cut(sector.x0 + (pq[t * 3] + pq[t * 3 + 3] + pq[t * 3 + 6]) * 0.05 / 3, sector.z0 + (pq[t * 3 + 2] + pq[t * 3 + 5] + pq[t * 3 + 8]) * 0.05 / 3,
+    const mx = sector.x0 + (pq[t * 3] + pq[t * 3 + 3] + pq[t * 3 + 6]) * 0.05 / 3, mz = sector.z0 + (pq[t * 3 + 2] + pq[t * 3 + 5] + pq[t * 3 + 8]) * 0.05 / 3;
+    const cut = (gone !== null && gone(base[t], mx, mz)) || !!(e && e.cut && e.cut(mx, mz,
       Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01, Math.min(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01, kind[t]));
     // a post (one of its sides' triangles: two corners at its foot, one at its top or the other way round)
     const post = feet && kind[t] === 0 && cq[t * 3] === 60 && cq[t * 3 + 2] === 64;

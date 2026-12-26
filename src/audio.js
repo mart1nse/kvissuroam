@@ -14,7 +14,7 @@ import { createMotor, motorKind, motorRegen, plainWhine, plainWhineHz, hasFifth,
 import { createSqueal, createGravel, loadTyreWorklet, setSquealKind, squealKind, EV_SQUEAL_TRIM } from './audio-tyres.js';
 import { outside } from './hitches.js';
 import { jobs } from './jobs.js';
-import { createKerbRattle } from './audio-kerb.js';
+import { createKerbRattle, createSettRumble } from './audio-kerb.js';
 import { coverClunk } from './audio-cover.js';
 import { rattleAt } from './race/rattle.js';
 
@@ -465,6 +465,14 @@ export function createAudio() {
     rattle.step(t, mask, v, kind);
   }
 
+  // the drumming of an old street of stone under us (car.setts 0..1: src/world/settfeel.js)
+  let drum = null;
+  function settDrum(car, on, v, t) {
+    const rough = on ? car.setts || 0 : 0;
+    if (!drum) { if (!rough) return; drum = createSettRumble(ctx, bus); }
+    drum(t, rough, v);
+  }
+
   // a low car's floor dragged over a kerb's top, a wheel down in the dip behind it (car.scrape 0..1: the Audru circuit's
   // verge, src/race/audruverge.js): a coarse hiss of the undertray on concrete, flickering as it touches and lifts
   let scr = null;
@@ -498,6 +506,7 @@ export function createAudio() {
     lastKerb = kerb;
     const v = Math.hypot(car.vx, car.vy);
     kerbRattle(car, active && !car.inWater && !car.airborne && !car.crash, v, t);
+    settDrum(car, active && !car.inWater && !car.airborne && !car.crash, v, t);
     scrapeSound(car, active && !car.inWater && !car.airborne && !car.crash, v, t);
     const dead = !active || car.inWater || !!car.crash?.onRoof;      // (on its roof after a crash, crash.js: the engine has stopped)
     ownOn = !dead;

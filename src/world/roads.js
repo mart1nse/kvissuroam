@@ -1,6 +1,7 @@
 // Painted road markings, generated from the road centrelines: a dashed centre line on wider streets,
 // and on four-lane roads a solid centre line with dashed lane lines either side; edge lines where an area asks for them.
 import * as THREE from 'three';
+import { jobs } from '../jobs.js';
 
 const DASH = 3, GAP = 6, WIDTH = 0.13;
 const MAIN = new Set(['Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee']);
@@ -157,8 +158,8 @@ export function createRoadMarkings(world) {
   let matY = null;
   const yellow = () => (matY ||= new THREE.MeshLambertMaterial({ color: 0xe6cf78, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 
-  // build(sector) -> mesh or null
-  return (sector) => {
+  // a square's lines, all of them: x1, z1, x2, z2, level, width (a yellow one's under 0), or null
+  const linesOf = (sector) => {
     const key = `${sector.sx}_${sector.sz}`;
     let a = bySector.get(key);
     // a map square that brought its own roads (src/world/data.js, sv files): each road is in every square it crosses,
@@ -181,8 +182,15 @@ export function createRoadMarkings(world) {
       if (skip && skip.baked) b = left(b);
       if (had) { const all = new Float32Array(had + b.length); all.set(a); all.set(b, had); a = all; } else a = b;
     }
+    return a && a.length ? a : null;
+  };
+  // (clamped: a line stays on its sector's height grid)
+  const topIn = (sector) => { const cl = (v, lo) => Math.min(Math.max(v, lo + 0.01), lo + S - 0.01); return (x, z, lv) => world.topAt(cl(x, sector.x0), cl(z, sector.z0), lv); };
+
+  // build(sector) -> mesh or null
+  const build = (sector, a = linesOf(sector)) => {
     if (!a) return null;
-    const n = a.length / 6;
+    const n = a.length / 6, top = topIn(sector);
     const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), idx = new Uint32Array(n * 6);
     // white lines first, then the yellow ones (a negative width), each a group of the one piece
     let nw = 0;
@@ -192,8 +200,7 @@ export function createRoadMarkings(world) {
       const yl = a[j * 6 + 5] < 0, i = yl ? iy++ : iw++;
       const x1 = a[j * 6], z1 = a[j * 6 + 1], x2 = a[j * 6 + 2], z2 = a[j * 6 + 3], lv = a[j * 6 + 4], w = Math.abs(a[j * 6 + 5]);
       const l = Math.hypot(x2 - x1, z2 - z1) || 1, nx = -(z2 - z1) / l * w / 2, nz = (x2 - x1) / l * w / 2;
-      const cl = (v, lo) => Math.min(Math.max(v, lo + 0.01), lo + S - 0.01);     // stay on this sector's height grid
-      const y1 = world.topAt(cl(x1, sector.x0), cl(z1, sector.z0), lv) + 0.06, y2 = world.topAt(cl(x2, sector.x0), cl(z2, sector.z0), lv) + 0.06;
+      const y1 = top(x1, z1, lv) + 0.06, y2 = top(x2, z2, lv) + 0.06;
       pos.set([x1 - nx, y1, z1 - nz, x1 + nx, y1, z1 + nz, x2 - nx, y2, z2 - nz, x2 + nx, y2, z2 + nz], i * 12);
       for (let k = 0; k < 4; k++) nor[i * 12 + k * 3 + 1] = 1;
       idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
@@ -211,4 +218,10 @@ export function createRoadMarkings(world) {
     mesh.matrixAutoUpdate = false;
     return mesh;
   };
+  // (where a city's streets are worn, src/world/roadwear.js, the lines are rubbed thin under the wheels: src/world/wear/paint.js)
+  build.steps = function* (sector) {
+    const a = linesOf(sector);
+    return a && sector.wear && world.wornLines ? yield* world.wornLines(sector, a, topIn(sector), () => jobs.late()) : build(sector, a);
+  };
+  return build;
 }

@@ -15,6 +15,10 @@
 // - The sun is no point: a ray is sharp under its crown and softer the farther down it comes.
 // - A gap close beside the eye's own line to the sun is a blade as wide as the picture and sweeps over it at speed: it fades by how far across the
 //   sun's way it lies, farther out the quicker the eye goes across it (`uDepth.w`).
+// - Farther out than that a ray still went over a dark tree from end to end several times a second, the tree light and dark in turn, at 20 km/h
+//   already (Martin, 26 Dec 2026, with a recording of Toomemägi: "perhaps the sunrays a touch flickering"). So what goes by quicker than the eye
+//   follows it is given as what it comes to on the whole, an even light as strong as those rays are together (`uRaySweep`): the picture is as
+//   light as with them, the farther rays stand in it as before, and with the car standing every ray does.
 import * as THREE from 'three';
 import { CANOPY } from './canopy.js';
 
@@ -26,6 +30,7 @@ export const RAYS = {
   uRayTan: { value: new THREE.Vector4() },         // the view's half width and height a metre ahead; the ground's height at the car in the picture's figures; how quickly the air thins with height, to a third each 7 m
   uRaySoft: { value: 1 },                          // how many of the picture's pixels a ray's edge is wide, a figure of height under its crown
   uRaySun: { value: new THREE.Vector3(0, 1, 0) },  // the way to the sun in the camera's axes
+  uRaySweep: { value: 6 },                         // from how many metres across the sun's way on a gap is a ray of its own and not a part of the even light (uDepth.w: every one is)
   uRayTurn: { value: 0 },                          // which four of the 16 pixels of the frame under one of this pass are asked in this frame (0 to 3)
   uRayStart: { value: 0 },                         // where along their steps the looks of this frame begin, in fourths (0 to 0.75; see RAYS_KEPT)
   uRayK: { value: new THREE.Vector4(0, 100, 28, 4) },   // how strong (0: none), how far (m), in how many steps at most, the picture's pixels a metre
@@ -34,7 +39,7 @@ export const RAYS_DECL = /* glsl */ `
 uniform highp sampler2D tDepth, tCanopy;
 uniform vec4 uDepth, uRayBox, uRayTan, uRayK;
 uniform vec3 uRayAt, uRayF, uRayR, uRayU, uRaySun;
-uniform float uRaySoft, uRayStart;
+uniform float uRaySoft, uRayStart, uRaySweep;
 uniform int uRayTurn;
 float rayFar = 1.0;      // how far off the rays of this pixel are on the whole: the root of their metres over 128 (none, or the shafts' light alone: far)
 vec3 sunRays(vec2 uv, float j) {
@@ -63,15 +68,18 @@ vec3 sunRays(vec2 uv, float j) {
     vec2 b = abs(q.xy - uRayBox.xy) * uRayBox.zw;
     float in_ = smoothstep(1.0, 0.84, max(b.x, b.y));
     if (in_ <= 0.0) continue;
+    // (how much of a gap here counts at all, and how much of it as a ray; the even light goes by the crowns 5 m round, or it would sweep too)
+    float aside = t * over, part = smoothstep(0.1, 1.0, aside / uDepth.w), keen = smoothstep(0.1, 1.0, aside / uRaySweep);
     // (is there a crown over this spot on the sun's line, how high over it, and more of them round it: a gap in a crown, not the edge of its shade)
-    vec4 soft = textureLod(tCanopy, q.xy, log2(clamp(t * over * 0.35, 1.3, 5.0) * uRayK.w));
+    vec4 soft = textureLod(tCanopy, q.xy, log2(clamp(max(aside * 0.35, 5.0 - 5.0 * keen / max(part, 0.001)), 1.3, 5.0) * uRayK.w));
     float up = soft.g / max(soft.r, 0.01) - q.z, crown = smoothstep(0.5, 0.85, soft.r) * smoothstep(-0.01, 0.03, up);
     if (crown <= 0.0) continue;
     vec4 fine = textureLod(tCanopy, q.xy, log2(max(max(over * uRayK.w * m * 0.3 / uRayK.z, wide * t), max(up * uRaySoft, 1.0))));
-    float lit = smoothstep(0.9, 0.2, fine.r) * (1.0 - smoothstep(0.0, 0.01, fine.b - q.z)) - smoothstep(0.9, 0.0, soft.r) - 0.04;
+    float open = 1.0 - smoothstep(0.0, 0.01, fine.b - q.z), veil = smoothstep(0.9, 0.0, soft.r) + 0.04;
+    float lit = keen * (smoothstep(0.9, 0.2, fine.r) * open - veil), even = 0.4 * (part - keen) * open * max(1.0 - soft.r - veil, 0.0);
     float low = exp(-max(q.z - uRayTan.z, 0.0) * uRayTan.w);      // (the air is thicker over the ground, where the mists drift)
-    lit *= crown * in_ * (0.1 + 1.2 * low) * exp(-t * 0.018) * smoothstep(0.1, 1.0, t * over / uDepth.w) * dt * dot(step(vec4(t), d), vec4(0.25));
-    sum += lit; way += abs(lit) * t; all += abs(lit);
+    float air = crown * in_ * (0.1 + 1.2 * low) * exp(-t * 0.018) * dt * dot(step(vec4(t), d), vec4(0.25));
+    lit *= air; sum += lit + even * air; way += abs(lit) * t; all += abs(lit);
   }
   if (all > 0.0) rayFar = sqrt(min(way / all, 128.0) / 128.0);
   if (sum <= 0.0) return vec3(0.0);
@@ -175,7 +183,7 @@ export function raysPut(camera, k, reach, steps) {
   u.uRayTan.value.z = (c.ground + c.UNDER - c.base) * h; u.uRayTan.value.w = c.SPAN / 7;
   u.uRaySun.value.set(c.S.dot(R), c.S.dot(UP), c.S.dot(F));
   u.uRayBox.value.copy(c.box);
-  u.uDepth.value.w = NEAR + 0.35 * fast;
+  u.uDepth.value.w = NEAR + 0.35 * fast; u.uRaySweep.value = NEAR + Math.min(3 * fast, 40);      // (no farther: at speed too there are rays)
   u.uRaySoft.value = 0.006 * c.SPAN / (c.S.y * c.texel);      // (the sun's own disc would make it 0.009)
   u.tCanopy.value = c.tex;
   return true;

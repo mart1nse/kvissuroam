@@ -32,7 +32,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
    "use the tartu line. move it to the left and move linnaring text to the right. there is a nice gap in the shape of
    the track"): a still of the game behind (the Kose bend through the pines, its soft blur and tone baked into the
    file: public/load-still.jpg, 100 KB, 0.9 megapixels), the Toomemägi lap as the bar (index.html `__lap`) and the
-   logo in the lap's gap. Light: one picture, no filter over it, and only transforms and opacities move. */
+   logo in the lap's gap. Light: one picture, no filter over it, and only transforms move. */
 #loading { background: #12062b; overflow: hidden; }
 #loading::before {
   content: ""; position: absolute; inset: 0;
@@ -54,7 +54,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #loadlap .line { stroke: #fff; stroke-width: 1; }
 #loadlap .lit { position: absolute; inset: 0; filter: drop-shadow(0 0 calc(var(--t) * 1.4) var(--cyan)) drop-shadow(0 0 calc(var(--t) * 3.6) rgba(47, 243, 255, .7)); }
 #loadlap .lit i { position: absolute; height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); padding: 0 calc(var(--t) / 2); box-sizing: content-box;
-  border-radius: 99px; background: var(--cyan); transform-origin: calc(var(--t) / 2) 50%; opacity: 0; }
+  border-radius: 99px; background: var(--cyan); transform-origin: calc(var(--t) / 2) 50%; }
 #loadlap .dotc { position: absolute; inset: 0; pointer-events: none; }
 #loadlap .dotc b { position: absolute; left: 0; top: 0; width: calc(var(--t) * 3.4); height: calc(var(--t) * 3.4); margin: calc(var(--t) * -1.7) 0 0 calc(var(--t) * -1.7);
   border-radius: 50%; background: #fff; box-shadow: 0 0 0 calc(var(--t) * .9) rgba(255, 43, 214, .6), 0 0 calc(var(--t) * 5) var(--hot); }

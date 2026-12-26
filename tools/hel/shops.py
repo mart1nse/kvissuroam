@@ -93,10 +93,13 @@ def main():
     off_landmarks()
 
 
+PARK = [(-345, 7738), (-262, 7702), (-226, 7696), (-160, 7735), (-140, 7702), (-108, 7718), (-12, 7780), (-12, 7845), (-70, 7862), (-90, 7892), (-131, 7932), (-160, 7990), (-345, 7990), (-382, 7850)]      # Linnanmäki: every name there is lettered on its own house (linna*.py)
+
+
 def off_landmarks():
     """No sign where a landmark of Blender's stands: it hung on the map's own house, whose place that took (`shops.py marks` after a new one: this alone)."""
     from shapely.geometry import Point, Polygon
-    P = [Polygon(list(zip(c[::2], c[1::2]))).buffer(0.8) for p in json.load(open(os.path.join(HERE, '..', '..', 'src', 'world', 'hel', 'plan.json'))).values() for c in p.get('clear', [])]
+    P = [Polygon(PARK)] + [Polygon(list(zip(c[::2], c[1::2]))).buffer(0.8) for p in json.load(open(os.path.join(HERE, '..', '..', 'src', 'world', 'hel', 'plan.json'))).values() for c in p.get('clear', [])]
     path = os.path.join(HERE, '..', '..', 'public', 'data', 'hel', 'signs.json'); d = json.load(open(path)); gone = []
     for k, v in d['sectors'].items():
         keep = []

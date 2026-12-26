@@ -23,7 +23,7 @@ const PLACES = [
   { id: 'rautatientori', name: 'Central Station', sub: 'The four stone men with their lamps', x: -214, z: 9826, to: [-214, 9780] },
   { id: 'kansalaistori', name: 'Citizens\' Square', sub: 'Oodi, Parliament, Kiasma', x: -448, z: 9462, to: [-386, 9425] },
   { id: 'stadion', name: 'Olympic Stadium', sub: 'On the running track', x: -962, z: 7880, to: [-955, 7990] },
-  { id: 'linnanmaki', name: 'Linnanmäki', sub: 'The wooden coaster on its hill', x: -183, z: 7722, to: [-205, 7790] },
+  { id: 'linnanmaki', name: 'Linnanmäki', sub: 'In by the gate, among its rides', x: -211, z: 7701, to: [-238, 7730] },
   { id: 'kallio', name: 'Kallio Church', sub: 'At the top of Siltasaarenkatu', x: 268, z: 8360, to: [268, 8300] },
   { id: 'lansisatama', name: 'West Harbour', sub: 'The ships to Tallinn', x: -1763, z: 12005, to: [-1650, 12060] },
   { id: 'heureka', name: 'Heureka', sub: 'Vantaa Cruising · every third Friday', x: 5880.2, z: -3056.5, to: [5872, -3010] },

@@ -25,6 +25,24 @@ const STONE = EDGE + 0.12;    // the kerb stone's top, drawn in stone colour
 const COL = { face: 0xa9a5b5, stone: 0xc9c5d3 };
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
+// The line the stones are drawn along (Martin, 26 Dec 2026, with a picture of the start from above: "some wavy kerbs and lines in
+// toomemägi"). The faces in kerbs.json were read off the map in steps of 10 to 20 cm, and by the start they go 0.9, 0.7, 0.9, 0.7 from
+// one lap index to the next: a kerb that waved by 20 cm every 2 m. So a run with such steps is drawn along the evenest line that stays
+// within EVEN of its own. What a car feels (`at` below) stays where the lap's records were driven. o: the face, metres from the lap's middle
+const EVEN = 0.11, WAVY = 0.06;      // m; m the line may turn from one index to the next before it counts as wavy
+function evened(o) {
+  const n = o.length;
+  let bend = 0;
+  for (let i = 1; i < n - 1; i++) bend = Math.max(bend, Math.abs(o[i - 1] - 2 * o[i] + o[i + 1]));
+  if (bend < WAVY) return null;
+  const y = Float64Array.from(o), to = new Float64Array(n);
+  for (let k = 0; k < 400; k++) {
+    for (let i = 1; i < n - 1; i++) to[i] = i > 1 && i < n - 2 ? (4 * (y[i - 1] + y[i + 1]) - y[i - 2] - y[i + 2]) / 6 : (y[i - 1] + y[i + 1]) / 2;
+    for (let i = 1; i < n - 1; i++) y[i] = Math.max(o[i] - EVEN, Math.min(o[i] + EVEN, (y[i] + to[i]) / 2));
+  }
+  return y;
+}
+
 export function createTrackKerbs(world, scene) {
   const track = createTrack();
   const { P, HW, tan, N } = track;
@@ -44,6 +62,9 @@ export function createTrackKerbs(world, scene) {
   };
   const up = (r, t) => smooth((t - r.i0) / TAPER) * smooth((r.i1 - t) / TAPER);
   const hwAt = (t) => { const i = Math.floor(t), u = t - i; return HW[i] + (HW[Math.min(N - 1, i + 1)] - HW[i]) * u; };
+  for (const r of runs) r.line = evened(r.f.map((f, k) => HW[r.i0 + k] + f));
+  // where a run's face is drawn (metres from the lap's middle)
+  const face = (r, t) => (r.line ? val(r, 'line', t) : hwAt(t) + val(r, 'f', t));
   const at = (t, lat) => {                     // lat + to the right of the direction of travel
     const i = Math.min(N - 2, Math.floor(t)), u = t - i, [ax, az] = P[i], [bx, bz] = P[i + 1];
     const tx = tan[i][0] + (tan[i + 1][0] - tan[i][0]) * u, tz = tan[i][1] + (tan[i + 1][1] - tan[i][1]) * u, l = Math.hypot(tx, tz) || 1;
@@ -86,14 +107,23 @@ export function createTrackKerbs(world, scene) {
     const d = Math.abs(lat) - hwAt(t) - val(r, 'f', t);
     return H * up(r, t) * profile(d, val(r, 'w', t), val(r, 'b', t));
   };
+  const feltAt = (x, z) => {
+    if (!cells.has(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))) return 0;
+    let v = runAt(x, z);
+    for (let k = 0; k < corners.length; k++) v = Math.max(v, cornerAt(corners[k], x, z));     // where a corner and a run meet, the higher
+    return v;
+  };
+  // how high the ground is drawn at (x, z), d metres past run r's face at t: as it is felt, and where the drawn line is an evened one,
+  // the kerb's own rise as it is along that line
+  const drawnAt = (r, t, d, x, z) => {
+    if (!r.line) return world.heightAt(x, z);
+    let v = H * up(r, t) * profile(d, val(r, 'w', t), val(r, 'b', t));
+    for (let k = 0; k < corners.length; k++) v = Math.max(v, cornerAt(corners[k], x, z));
+    return world.heightAt(x, z) - feltAt(x, z) + v;
+  };
   world.addBump({
     x0: x0 - 5, z0: z0 - 5, x1: x1 + 5, z1: z1 + 5,
-    at(x, z) {
-      if (!cells.has(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))) return 0;
-      let v = runAt(x, z);
-      for (let k = 0; k < corners.length; k++) v = Math.max(v, cornerAt(corners[k], x, z));     // where a corner and a run meet, the higher
-      return v;
-    },
+    at: feltAt,
     // the raised ground, for the ground tiles to draw in their own look: quads of half a lap index along
     // and up to a metre across, from the top of the rounded edge to the foot of the back slope
     // (in steps, world.bumpTops: a tile with much of the lap's pavements held an old laptop for 80 ms, 24 Dec 2026)
@@ -103,10 +133,14 @@ export function createTrackKerbs(world, scene) {
       // which look up the nearest piece of the lap: each point's height is worked out once. A map square
       // with kerbs took 20 to 60 ms in one step of its ground tile before, 21 Nov 2026.)
       const seen = new Map();
-      const y = (p) => {
+      // (p[2] and p[3]: a run's point, how far along it and past its face, for `drawnAt`)
+      const y = (p, r = null) => {
         const k = Math.round(p[0] * 64) * 4194304 + Math.round(p[1] * 64);
         let v = seen.get(k);
-        if (v === undefined) seen.set(k, (v = world.heightAt(Math.max(tx0, Math.min(tx0 + size, p[0])), Math.max(tz0, Math.min(tz0 + size, p[1]))) + 0.012));
+        if (v === undefined) {
+          const x = Math.max(tx0, Math.min(tx0 + size, p[0])), z = Math.max(tz0, Math.min(tz0 + size, p[1]));
+          seen.set(k, (v = (r ? drawnAt(r, p[2], p[3], x, z) : world.heightAt(x, z)) + 0.012));
+        }
         return v;
       };
       for (const r of runs) {
@@ -116,9 +150,9 @@ export function createTrackKerbs(world, scene) {
         if (r.box[2] < tx0 - 12 || r.box[0] > tx0 + size + 12 || r.box[3] < tz0 - 12 || r.box[1] > tz0 + size + 12) continue;
         if (!r.mids) {
           r.mids = [];
-          for (let t = r.i0; t < r.i1 - 1e-6; t += 0.5) r.mids.push(skip(r, t) ? null : at((t + Math.min(r.i1, t + 0.5)) / 2, r.s * (hwAt(t) + val(r, 'f', t) + 1)));
+          for (let t = r.i0; t < r.i1 - 1e-6; t += 0.5) r.mids.push(skip(r, t) ? null : at((t + Math.min(r.i1, t + 0.5)) / 2, r.s * (face(r, t) + 1)));
         }
-        const pt = (tt, d) => at(tt, r.s * (hwAt(tt) + val(r, 'f', tt) + d));
+        const pt = (tt, d) => { const p = at(tt, r.s * (face(r, tt) + d)); p.push(tt, d); return p; };
         // (one place along the run, from its edge to the foot of the slope behind)
         const across = (t) => {
           const u = Math.min(r.i1, t + 0.5), w = val(r, 'w', t), b = val(r, 'b', t);
@@ -130,7 +164,7 @@ export function createTrackKerbs(world, scene) {
             if (!inTile([(A[0] + D[0]) / 2, (A[1] + D[1]) / 2])) continue;
             for (const [a, bb, c] of [[A, B, C], [C, B, D]]) {
               const tri = (bb[1] - a[1]) * (c[0] - a[0]) - (bb[0] - a[0]) * (c[1] - a[1]) >= 0 ? [a, bb, c] : [a, c, bb];
-              for (const p of tri) out.push(p[0], y(p), p[1]);
+              for (const p of tri) out.push(p[0], y(p, r), p[1]);
             }
           }
         };
@@ -181,7 +215,7 @@ export function createTrackKerbs(world, scene) {
     const skin = kerbsReady() ? kerbSkin(SKIN, r.i0) : null;
     const pos = [], col = [];
     const quad = (A, B, C, D, c) => { pos.push(...A, ...B, ...C, ...C, ...B, ...D); for (let q = 0; q < 6; q++) col.push(c.r, c.g, c.b); };
-    const P3 = (t, d, lift) => { const [x, z] = at(t, r.s * (hwAt(t) + val(r, 'f', t) + d)); return [x, world.heightAt(x, z) + lift, z]; };
+    const P3 = (t, d, lift) => { const [x, z] = at(t, r.s * (face(r, t) + d)); return [x, drawnAt(r, t, d, x, z) + lift, z]; };
     // the face: from just under the road up the rounded edge as the cars feel it, then the stone on top.
     // (The nine points across the kerb at one place along it are worked out once and shared by the quads
     // before and after: each height asks the kerbs for the nearest piece of the lap, and four points per

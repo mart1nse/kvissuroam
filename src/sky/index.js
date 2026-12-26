@@ -14,7 +14,7 @@ import * as THREE from 'three';
 
 export { createRealSky };
 export { hazeBySun, HAZE_MEAN } from './haze.js';
-export { skyPick, skyList, skyKeep, createSkyPill } from './skypill.js';
+export { skyPick, skyList, skyKeep, skyTry, createSkyPill } from './skypill.js';
 
 const DIR = `${import.meta.env.BASE_URL}data/sky/`;
 const clear = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return { value: t }; };

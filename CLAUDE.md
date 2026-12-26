@@ -501,6 +501,13 @@ enough to make that happen at DRIVE.
   - `node tools/rates-test.mjs` (2 s; `log`, `seed=<n>`) drives the four together on 21 made-up computers and holds the rate and the
     share of uneven pictures of each (and six iPhones; `old`: by the phones' rules); `node tools/rates-page-test.mjs` (dev server, a minute) does two of them on the real page.
     Run both after any change to `pace.js`, `dynres.js`, `hold.js`, `cardtrust.js` or `ratesFrame` in `src/main.js`.
+- An Android phone goes by its screen's own refresh, and gives up a graphics level before it goes from 40 pictures a second to 30 (27 Dec 2026; Martin, his Xiaomi at
+  Ahvenisto on level 8 of 8, 30 a second, the frame 75 % as sharp: "Finished a drift lap in Xiaomi and started lagging"). Its pictures were counted by the mean of the browser's calls,
+  which a busy phone misses, so a screen of 120 Hz passed for one of 60 and back; and at 30 the level judged nothing any more (`lighter` in `src/pace.js`). Ten made-up minutes
+  each in `node tools/rates-test.mjs only=Android` (`old`: before): a light street 42 to 60 a second, a heavy lap 31 to 45. Run it after any change to `pace.js` or `quality.js`.
+- What a big screen's frame is drawn at (`builtK`, `FRAME_MP` in `src/look.js`; the same night, of all that Finland's launch brought; `?framemp=0` as before): the picture built up over several
+  frames is whole from fewer pixels a frame, so a canvas over 1.6 megapixels is drawn 1.1 (1080p) to 1.5 times (4K) smaller each way: 19 to 56 % fewer pixels, some 5 % of the finest detail.
+- three.js's own way of sending matrices and vectors made a quarter of all short-lived memory; `src/uniformcache.js` has functions of one kind each for it (`?plainuniforms=0`).
 - An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
   kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:
   - Work of the queue stood before the drawing, so the picture was handed over late in its refresh: over 12 ms into it 1.45 times a second, 0.06 with the building after it

@@ -158,6 +158,8 @@ line and again before the PR. The sections under it say why and how; this is wha
     another. A phone has a file without the largest copy (`-s.webp`): after a new bake of `greens`, `plants` or `creeper` run `python3 tools/bake/leaf-small.py`.
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
+  - What the screen has said and is sent only later is kept in the browser until the server has answered it, and what a page did not live to send the next one sends (the same
+    day; `keepJump`, `sendKeptJump` in `src/net/multiplayer.js`): a jump goes to its board some 20 s after its metres are shown, and that player's page was gone before.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
 - The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
   died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
@@ -190,6 +192,8 @@ line and again before the PR. The sections under it say why and how; this is wha
 - And when neither is enough it opens all the same (`src/lighter.js`; the same day, "drawing something seen before, up to murcielago_glb": his own car's paint): graphics lost three times in a
   day in a page's first 75 s take the newest parts out of the page's address (`newlook=0&taa=0`), four times the Blender city and the richer look too (`blender=0&rich=0`), for a day, with a
   button back to the whole look in the garage. So those switches must go on working in every city, each a page that opens and drives.
+  iPhones and iPads the same way since 26 Dec 2026: there every page counts that the browser threw out on screen, however long it had been open (`thrownOut`, by the crash guard's
+  mark in that tab), as it goes for what it holds and loads again without a word; the plain page holds some 85 MB of 380 less. On /stats `dth` says `l1`, `l2` for such a page.
   The car's own paint is the longest program a phone draws and handed over 15 values a corner, all a phone's card has room for: 12 now, the other cars' number. A new one there goes into
   the free part of a vec4 that is there (`vCarNY`, `vCarAO`), never as a `varying` of its own.
   The far trees' program had 17 of them till the night it went live in Estonia, 12 since, packed (`HANDED` in `src/trees/views.js`): `calm-start-test.mjs` holds that no program of a
@@ -1972,6 +1976,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   draws only the box of the frame where the seen water stands, its camera's projection cut to it (`boxOf`; the water
   fades to the look round past it, `uWaterRect`). A Toomemägi lap: 18 mirror drawings in 150 frames before, 2 after.
 
+## Buttons and full screen on phones (26 Dec 2026)
+Martin: "some buttons like options etc some times do not react on iPhone. Also check full screen thing". A browser sends no click at all for a tap while another finger is on the glass (GAS held), nor for one that slides.
+- `src/taps.js` makes the click itself as the finger goes up, for whatever listens for `click`: a new button needs nothing. A new list that a finger scrolls goes into `SCROLLS` there, or a drag in it scrolls nothing.
+  Something held down, not tapped, is a `[data-ctl]` (`src/input.js`).
+- Heights on the screen are `var(--vh)` and widths while driving `var(--vw)` (`src/style.css`, its head), never `vh` and `vw`: an iPhone counts those as if the browser's bars and the notch were not there, and the HUD ran over
+  itself. `node tools/iphone-bars-test.mjs` after a new thing on the driving screen.
+- An iPhone lets no page go to full screen. FULL shows a card there (`src/iphonefull.js`): a swipe up sends the bars away, Add to Home Screen does it for good; /stats counts whether the swipe did (`barsAway`, `barsKept`). For the swipe the page is
+  tall behind a fixed body, so nothing may count on `scrollY` being 0. `node tools/tap-test.mjs`, `node tools/iphone-full-test.mjs` (dev server, under a minute each).
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its
@@ -2052,6 +2065,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
   the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
   that one switch. `node tools/ahvenisto-run-test.mjs`.
+- Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
+  `?softcovers=0`), on timed laps too: `soft` of `addTyreWall` (`src/cars/tyrewall.js`), any wall's that says how far each of its points may go. It takes speed as long as a car leans on it, more than the
+  road costs: a wall made soft anywhere else is searched for a quicker way along it first. `node tools/soft-wall-test.mjs` (no page, some seconds).
 - The rallycross there, and three tracks on one start line (25 Dec 2026; Martin: "start whichever trac you want going over the start line and thien yiyu have options where
   turn by your won. without separate modes per se"; `tools/fin/README.md`, "The rallycross"): circuit, drift course and rallycross (`rx` of Hämeenlinna's room) share the main straight, and the
   turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
@@ -2573,7 +2589,8 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   the ones by a lap, which stay as it was driven).
 - No street there has a bump the real one has not (26 Dec 2026, Martin, by the Kanavakatu bridge: "some bumps/jumps in helsinki"): the ground model has walls, quays and other levels right beside a carriageway, and
   the 2 m grid drew them half over it. After any new bake of squares or bridges `python3 tools/bake/street_bumps.py city=hel` (README, 15; a minute and a half, last of all, a lap's ground kept), then
-  `node tools/street-bumps-test.mjs` (no page, half a minute). What lies on the ground and lifts a wheel (a quay's stones, a pavement) is measured from the drawn ground, `world.rawAt`, never from a height of its own beside it.
+  `node tools/street-bumps-test.mjs` (no page, half a minute). Every city had them, so it is the last of each city's bakes: `city=<folder of public/data>`, the test with `city=`; something set down at a height of its own there
+  (a landmark in code, a rail) is held by a circle in `PLACED` or moved along, or it floats. What lies on the ground and lifts a wheel (a quay's stones, a pavement) is measured from the drawn ground, `world.rawAt`, never from a height of its own beside it.
 - Its 14 road tunnels are open (the same audit; `tools/hel/tunnels.py` -> `src/world/hel/tunnels.json`, `src/world/hel/tunnels.js`): the map's ground stays the hill, and whatever is in a tube asks `world.at(x, y, z)`
   (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
   `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.

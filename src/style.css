@@ -6,7 +6,12 @@
   --ink: #12062b;
   --sun: #ffd45e;
   --font: "Avenir Next", "Futura", "Century Gothic", "Trebuchet MS", system-ui, sans-serif;
+  --vw: 1vw; --vh: 1vh;
 }
+/* A hundredth of the height that SHOWS (26 Dec 2026, an iPhone 16 Pro in Safari). A phone's own vh counts the screen with
+   the browser's bars away: 402 px there with 338 to be seen, so the rev counter lay on the map and the online list on GAS.
+   So a height here is `12 * var(--vh)`, never 12vh (tools/iphone-bars-test.mjs). */
+@supports (height: 1dvh) { :root { --vh: 1dvh; } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: none; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: #fff;
@@ -20,7 +25,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 
 .screen {
   position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(6px, 1.6vh, 16px); padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  gap: clamp(6px, 1.6 * var(--vh), 16px); padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   text-align: center; z-index: 10;
 }
 /* The loading screen (Martin, 18 Dec 2026, of six drafts and three rounds on the fourth: "racing bar lodaer seems epic",
@@ -41,7 +46,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 @keyframes loaddrift { from { transform: scale(1.04); } to { transform: scale(1.1) translate(-1%, -.6%); } }
 /* the stage: the lap at its left, the logo from inside the lap's gap out to the right; --lw is its width */
-.lstage { --lw: min(88vw, 124vh); position: relative; z-index: 1; flex: none; width: var(--lw); aspect-ratio: 1051 / 520; }
+.lstage { --lw: min(88vw, 124 * var(--vh)); position: relative; z-index: 1; flex: none; width: var(--lw); aspect-ratio: 1051 / 520; }
 #loadlap { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 7736 / 10000; --t: calc(var(--lw) * .0042); }
 #loadlap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 #loadlap .road { stroke: rgba(13, 4, 32, .35); stroke-width: 2.5; }
@@ -99,7 +104,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* the garage of the city just left, shown again while this city loads (index.html) */
 #ghost { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; background: #12062b; }
 .ghosted #loading { display: none; }
-#loading .about { max-width: min(1100px, 94vw); z-index: 1; margin-top: clamp(2px, 1.2vh, 12px); }
+#loading .about { max-width: min(1100px, 94vw); z-index: 1; margin-top: clamp(2px, 1.2 * var(--vh), 12px); }
 /* (what the game is stays in the page for readers and search engines; on the screen only the safe driving lines: Martin, 18 Dec 2026, "do add the text reg safe driving") */
 #loading .about h2, #loading .about p:not(.safe) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #loading .about h2 { margin: 0 0 .5em; font-size: clamp(10px, 1.4vw, 14px); letter-spacing: .14em; text-transform: uppercase; color: var(--sun); text-shadow: 0 0 10px rgba(255, 212, 94, .5); }
@@ -117,7 +122,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
    own look). Sizes are in the garage's own em, which follows the window; --band is the picker's height. */
 #cards {
   --band: 22.4em;
-  font-size: clamp(10px, min(1.1vw, 1.9vh), 18px);
+  font-size: clamp(10px, min(1.1vw, 1.9 * var(--vh)), 18px);
   display: grid; grid-template-columns: 26em minmax(0, 1fr); gap: 1.1em; flex: none; width: 100%; max-width: calc(132em + 44px); height: calc(var(--band) + 14px);
   margin: auto auto 0; padding: 4px 22px 10px; box-sizing: border-box; overflow: hidden; text-align: left; color: #fff;
 }
@@ -198,19 +203,19 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #hud > * { position: absolute; }
 #topbar { top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
 #topbar button {
-  width: clamp(44px, 6vw, 60px); height: clamp(44px, 6vw, 60px); font-size: clamp(17px, 2.4vw, 24px); line-height: 1; padding: 0;
+  width: clamp(44px, 6 * var(--vw), 60px); height: clamp(44px, 6 * var(--vw), 60px); font-size: clamp(17px, 2.4 * var(--vw), 24px); line-height: 1; padding: 0;
   background: rgba(18, 6, 43, .55); border: none; border-radius: 30%; color: var(--cyan);   /* no border, round corners like START RACE (Martin 22 Nov; 38 % was too round, 23 Nov) */
   text-shadow: 0 0 8px var(--cyan); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
 }
 #topbar button small { font-size: 7px; letter-spacing: .08em; color: #fff; opacity: .8; text-shadow: none; }
 #topbar button.off { opacity: .45; }
 #minimap {
-  top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: clamp(96px, 15vw, 170px); height: clamp(96px, 15vw, 170px);
+  top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: clamp(96px, 15 * var(--vw), 170px); height: clamp(96px, 15 * var(--vw), 170px);
   border-radius: 50%; border: 2px solid var(--hot); box-shadow: 0 0 16px rgba(255, 43, 214, .55); background: rgba(18, 6, 43, .6);
 }
 #street {
-  top: calc(max(8px, env(safe-area-inset-top)) + clamp(96px, 15vw, 170px) + 8px); left: max(10px, env(safe-area-inset-left));
-  font-size: clamp(10px, 1.4vw, 14px); letter-spacing: .14em; text-transform: uppercase; color: var(--sun); text-shadow: 0 0 8px rgba(255, 150, 60, .8), 1px 1px 0 var(--ink);
+  top: calc(max(8px, env(safe-area-inset-top)) + clamp(96px, 15 * var(--vw), 170px) + 8px); left: max(10px, env(safe-area-inset-left));
+  font-size: clamp(10px, 1.4 * var(--vw), 14px); letter-spacing: .14em; text-transform: uppercase; color: var(--sun); text-shadow: 0 0 8px rgba(255, 150, 60, .8), 1px 1px 0 var(--ink);
 }
 #dash { right: max(14px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); --d: clamp(150px, 21vw, 270px); display: flex; flex-direction: column; align-items: center; }
 /* a quick note just above the rev counter (FLIP pressed where it does nothing), a dark pill as #lapsplit and the map's hint */
@@ -340,21 +345,21 @@ body:not(.touch) .touch-only { display: none; }
 @supports (-webkit-touch-callout: none) {
   body.touch #hud > *, body.touch #touch > .pad, body.touch .pad.rocket > button { will-change: transform; }
 }
-.pad { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: clamp(10px, 2vw, 20px); pointer-events: auto; }
+.pad { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: clamp(10px, 2 * var(--vw), 20px); pointer-events: auto; }
 .pad.left { left: max(18px, env(safe-area-inset-left)); }
-.pad.right { right: max(18px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14vh, 110px)); align-items: flex-end; }
+.pad.right { right: max(18px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14 * var(--vh), 110px)); align-items: flex-end; }
 .pad button {
-  width: clamp(72px, 13vw, 118px); height: clamp(72px, 24vh, 118px); font-size: clamp(24px, 4vw, 40px); border-radius: 10px;
+  width: clamp(72px, 13 * var(--vw), 118px); height: clamp(72px, 24 * var(--vh), 118px); font-size: clamp(24px, 4 * var(--vw), 40px); border-radius: 10px;
   background: rgba(18, 6, 43, .42); border: 2px solid rgba(47, 243, 255, .75); color: var(--cyan); text-shadow: 0 0 10px var(--cyan);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; touch-action: none;
 }
 .pad button small { font-size: 8px; letter-spacing: .1em; color: #fff; opacity: .85; text-shadow: none; }
-.pad button.gas { height: clamp(96px, 34vh, 160px); border-color: var(--hot); color: var(--hot); text-shadow: 0 0 10px var(--hot); }
+.pad button.gas { height: clamp(96px, 34 * var(--vh), 160px); border-color: var(--hot); color: var(--hot); text-shadow: 0 0 10px var(--hot); }
 .pad button.brake { border-color: var(--sun); color: var(--sun); text-shadow: 0 0 10px var(--sun); }
 /* phones: the car's name, small, at the bottom edge of the screen under the BRAKE and GAS buttons
    (the pad sits max(14px, safe area) + clamp(60px, 14vh, 110px) up from the bottom) */
 .pad.right #carname { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap;
-  bottom: calc(max(6px, env(safe-area-inset-bottom)) - max(14px, env(safe-area-inset-bottom)) - clamp(60px, 14vh, 110px));
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) - max(14px, env(safe-area-inset-bottom)) - clamp(60px, 14 * var(--vh), 110px));
   font-size: 8px; letter-spacing: .16em; color: #fff; opacity: .5; text-shadow: 1px 1px 0 var(--ink); pointer-events: none; }
 /* The thrusters of a car that has them (the Roadster Rocket, src/rocketui.js). Phones, as Martin drew them on a
    screenshot (25 Nov): BOOST by the left thumb, right of the rev counter and level with its top; FLIP by the
@@ -365,10 +370,10 @@ body:not(.touch) .touch-only { display: none; }
 .pad.rocket button.boost { left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) / 2 + var(--td) / 2 + 5px); bottom: calc(var(--padh) + 6px + var(--td) * 1.08 - var(--rk) / 2); }
 /* (FLIP on BOOST's line, but never nearer than 8px to BRAKE under it: a short phone's rev counter is small) */
 .pad.rocket button.flip { right: calc(var(--flipr) - var(--rk) / 2);
-  bottom: max(calc(var(--padh) + 6px + var(--td) * 1.08 - var(--rk) / 2), calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14vh, 110px) + clamp(72px, 24vh, 118px) + 8px)); }
+  bottom: max(calc(var(--padh) + 6px + var(--td) * 1.08 - var(--rk) / 2), calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14 * var(--vh), 110px) + clamp(72px, 24 * var(--vh), 118px) + 8px)); }
 /* (the street name ends short of BOOST: closer letters, and the longest names are cut; not on a short phone,
    where the name stands over the right steering button) */
-@media (min-height: 341px) { body.touch.rocketpad #street { max-width: calc(var(--padw) / 2 + var(--td) / 2 + 1px); font-size: clamp(9px, 1.2vw, 11px); letter-spacing: .04em;
+@media (min-height: 341px) { body.touch.rocketpad #street { max-width: calc(var(--padw) / 2 + var(--td) / 2 + 1px); font-size: clamp(9px, 1.2 * var(--vw), 11px); letter-spacing: .04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 /* (1 Dec, Martin's iPhone 13: FLIP's ring stood over the count and your line on a short screen, where the two share
    a row) the whole list as narrow as the names: the count and your line each take a row of their own beside FLIP */
@@ -467,24 +472,27 @@ body.away.away-tartu #menu { background-image: linear-gradient(to bottom, rgba(1
    timer top centre next to the top buttons, the race button under the top buttons on the right. The sizes
    of the minimap, the top bar and the pedals as their own rules give them, for the places worked out here. */
 body.touch {
-  --mm: clamp(96px, 15vw, 170px);                                  /* minimap */
-  --tbw: calc(6 * clamp(44px, 6vw, 60px) + 40px);                  /* top bar: six buttons (FULL in place of SOUND since 23 Nov), five gaps */
+  /* a hundredth of the width between the notch and the other rounded side: 874 px on that iPhone with 750 to use, and what
+     was sized by all of it left 25 px for the race line. What stands on the driving screen is sized by it, not by vw */
+  --vw: calc((100vw - max(0px, env(safe-area-inset-left) - 10px) - max(0px, env(safe-area-inset-right) - 10px)) / 100);
+  --mm: clamp(96px, 15 * var(--vw), 170px);                                  /* minimap */
+  --tbw: calc(6 * clamp(44px, 6 * var(--vw), 60px) + 40px);                  /* top bar: six buttons (FULL in place of SOUND since 23 Nov), five gaps */
   --tbr: max(10px, env(safe-area-inset-right));
-  --tbh: calc(max(8px, env(safe-area-inset-top)) + clamp(44px, 6vw, 60px));
-  --padh: calc(max(14px, env(safe-area-inset-bottom)) + clamp(72px, 24vh, 118px));   /* steering buttons, from the bottom */
-  --padw: clamp(72px, 13vw, 118px);
-  --lapw: clamp(170px, 24vw, 230px);
+  --tbh: calc(max(8px, env(safe-area-inset-top)) + clamp(44px, 6 * var(--vw), 60px));
+  --padh: calc(max(14px, env(safe-area-inset-bottom)) + clamp(72px, 24 * var(--vh), 118px));   /* steering buttons, from the bottom */
+  --padw: clamp(72px, 13 * var(--vw), 118px);
+  --lapw: clamp(170px, 24 * var(--vw), 230px);
   --lapr: calc(var(--tbr) + var(--tbw) + 12px);                    /* lap timer's right edge, from the right */
-  --rbw: clamp(77px, 10.4vw, 104px);                               /* race button */
-  --rbh: clamp(35px, 9.6vh, 45px);                                 /* race button's height */
+  --rbw: clamp(77px, 10.4 * var(--vw), 104px);                               /* race button */
+  --rbh: clamp(35px, 9.6 * var(--vh), 45px);                                 /* race button's height */
   --rbt: calc(var(--tbh) + 8px);                                   /* race button's top, the online list's too */
   --gapl: calc(max(10px, env(safe-area-inset-left)) + var(--mm) + 10px);                 /* the gap right of the minimap ... */
   --gapw: calc(100vw - var(--lapr) - var(--lapw) - 8px - var(--gapl));                    /* ... up to the lap timer */
   /* the rev counter: as big as fits between the street name and the steering buttons */
-  --td: clamp(76px, min(31vh, 100vh - max(8px, env(safe-area-inset-top)) - var(--mm) - 26px - var(--padh) - 10px), 150px);
-  --rk: clamp(50px, 15.5vh, 66px);                                 /* a Rocket's BOOST and FLIP buttons */
+  --td: clamp(76px, min(31 * var(--vh), 100 * var(--vh) - max(8px, env(safe-area-inset-top)) - var(--mm) - 26px - var(--padh) - 10px), 150px);
+  --rk: clamp(50px, 15.5 * var(--vh), 66px);                                 /* a Rocket's BOOST and FLIP buttons */
   /* FLIP's middle, from the right: over the middle of BRAKE */
-  --flipr: calc(max(18px, env(safe-area-inset-right)) + 1.5 * var(--padw) + clamp(10px, 2vw, 20px));
+  --flipr: calc(max(18px, env(safe-area-inset-right)) + 1.5 * var(--padw) + clamp(10px, 2 * var(--vw), 20px));
 }
 /* the rev counter centred over the left steering button, as big as fits between the street name and the buttons */
 body.touch #dash { right: auto; top: auto; left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) / 2); bottom: calc(var(--padh) + 6px); transform: translateX(-50%);
@@ -511,7 +519,7 @@ body.touch #topbar button[data-act="laps"] { display: none; }   /* (#topbar butt
   #menu { gap: 4px; }
   .keys { display: none; }
   /* phones on their side: a smaller logo, and a shorter card with only the name and the figures */
-  #menu .logo { font-size: min(9vw, 13vh); }
+  #menu .logo { font-size: min(9vw, 13 * var(--vh)); }
   #menu .tag { display: none; }
   #menu .attribution { font-size: 8px; }
   /* phones on their side: the picked car without its year, smaller tiles */
@@ -534,7 +542,7 @@ body.touch #topbar button[data-act="laps"] { display: none; }   /* (#topbar butt
 }
 /* a phone browser that keeps its address bar on screen (before the first tap takes the game full screen) */
 @media (max-height: 340px) {
-  #menu .logo { font-size: min(8vw, 12vh); }
+  #menu .logo { font-size: min(8vw, 12 * var(--vh)); }
   #menu .attribution { display: none; }
   #cards { --band: 17em; font-size: 9px; }
 }
@@ -854,7 +862,7 @@ body.touch #people :is(.who, .me) small.rec .rc { display: none; }
    middle, and it names the car it will start. The driver's name sits to its left and the lap times
    to its right, both the same height and quieter. */
 #menurow {
-  --bh: clamp(38px, 5.8vh, 52px);
+  --bh: clamp(38px, 5.8 * var(--vh), 52px);
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: clamp(10px, 1.8vw, 24px); width: min(100%, 1100px); z-index: 1;
 }
 #drive {
@@ -989,7 +997,7 @@ body.touch #driver .plate { display: none; }     /* (phones keep each car's own 
 /* phones: your last laps on the left and the five latest laps by everyone beside them */
 @media (max-width: 760px), (max-height: 430px) {
   /* (as wide as the table above, so the two lists line up with its edges) */
-  #board .tablelaps { display: grid; gap: clamp(6px, 1.6vh, 16px); }
+  #board .tablelaps { display: grid; gap: clamp(6px, 1.6 * var(--vh), 16px); }
   #board .lastlaps { gap: 10px 28px; flex-wrap: wrap; justify-content: space-between; }
   #board .mine { font-size: 11px; }
   #board .mine li { white-space: nowrap; }
@@ -1029,7 +1037,7 @@ body.touch #lapback { padding: 6px 12px; font-size: 10px; }
 @keyframes beckon { 0%, 100% { box-shadow: 0 0 0 rgba(47, 243, 255, 0); transform: scale(1); } 50% { box-shadow: 0 0 22px rgba(47, 243, 255, .95); transform: scale(1.14); background: rgba(47, 243, 255, .3); } }
 
 /* ---- who is online, next to the minimap */
-#people { left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15vw, 170px) + 10px); top: max(10px, env(safe-area-inset-top)); max-width: 40vw;
+#people { left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15 * var(--vw), 170px) + 10px); top: max(10px, env(safe-area-inset-top)); max-width: calc(40 * var(--vw));
   font-size: clamp(9px, 1.2vw, 12px); letter-spacing: .1em; text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
 body:not(.touch) #people { top: auto; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(170px, 24vw, 280px) + 34px); }
 #people .count { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--cyan); }
@@ -1051,7 +1059,7 @@ body.touch #people .count:has(.split:not(.hidden)) { align-items: flex-end; }
 #people .feed li.out { opacity: 0; }
 @keyframes notein { from { opacity: 0; transform: translateX(-8px); } }
 body:not(.touch) #people .feed { flex-direction: column-reverse; }
-#roster { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); max-height: 50vh; overflow: auto; min-width: 150px;
+#roster { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); max-height: calc(50 * var(--vh)); overflow: auto; min-width: 150px;
   padding: 10px 16px 12px; background: rgba(18, 6, 43, .78); border: none; border-radius: 16px;
   max-width: min(270px, 42vw); box-sizing: border-box; overflow-x: hidden; }
 /* (Firefox: no ::-webkit-scrollbar; Chrome and Safari would drop the styled one below if these were set) */
@@ -1122,7 +1130,7 @@ body:not(.touch) #people .who > li { flex-shrink: 0; }
 /* (Martin 2026-11-26) those on a timed Majoraadi run: the same rows, under the MAJORAADI pill on the right (src/net/people.js),
    top down, as many as there is room for above the speedometer, the wheel scrolls the rest */
 body:not(.touch) #people .who.st:not(.hidden) { position: fixed; right: max(10px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 68px + 34px);
-  flex-direction: column; align-items: flex-end; margin: 0; max-height: calc(100vh - 102px - clamp(170px, 24vw, 280px) - 70px - var(--dlh, 0px)); }
+  flex-direction: column; align-items: flex-end; margin: 0; max-height: calc(100 * var(--vh) - 102px - clamp(170px, 24vw, 280px) - 70px - var(--dlh, 0px)); }
 #people .up { display: none; }
 body:not(.touch) #people .up:not(.hidden) { display: block; margin: 0 0 1px; color: #fff; opacity: .6; letter-spacing: .08em; white-space: nowrap; }
 body:not(.touch) #people .who.more-up { -webkit-mask-image: linear-gradient(transparent, #000 1.6em); mask-image: linear-gradient(transparent, #000 1.6em); }
@@ -1132,7 +1140,7 @@ body:not(.touch) #people .who.more-up.more-down { -webkit-mask-image: linear-gra
    as many names as fit down to the gas pedal (src/net/people.js counts them), the letters a little smaller on a
    short screen; no joined/left notes. A row is 1.45em high, a name with its lap record under it 2.61em. */
 body.touch #people { display: flex; flex-direction: column; align-items: flex-start; left: auto; right: var(--tbr); top: var(--rbt);
-  width: var(--tbw); max-width: none; font-size: clamp(8.5px, min(1.3vw, 2.9vh), 12px); }
+  width: var(--tbw); max-width: none; font-size: clamp(8.5px, min(1.3 * var(--vw), 2.9 * var(--vh)), 12px); }
 body.touch #people .feed { display: none; }
 body.touch #people .who:not(.hidden) { overflow: hidden; }
 body.touch #people .who > li { flex: none; height: 1.45em; line-height: 1.45em; }
@@ -1176,7 +1184,7 @@ body.touch #people .who li.sep::before { left: 12%; right: 0; top: calc(50% - .5
 /* The track map on the start screen (Martin, 2026-11-18): the lap as a neon tube with a dot lapping
    it, in the room between the title and the cars. Click it for the lap times. */
 #trackmap {
-  flex: 1 1 0; min-height: 0; max-height: min(300px, 30vh); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  flex: 1 1 0; min-height: 0; max-height: min(300px, 30 * var(--vh)); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: none; border: 0; padding: 0; touch-action: manipulation;
 }
 #trackmap svg { flex: 1 1 0; min-height: 0; width: auto; max-width: 90vw; overflow: visible; display: block; }
@@ -1203,7 +1211,7 @@ body.touch #people .who li.sep::before { left: 12%; right: 0; top: calc(50% - .5
 #trackmap:focus-visible { outline: 2px solid var(--sun); outline-offset: 6px; }
 /* a lower window has no room under the title: there it sits beside it, in the top right corner */
 @media (max-height: 860px) {
-  #trackmap { position: absolute; flex: none; top: max(14px, env(safe-area-inset-top)); right: max(3vw, env(safe-area-inset-right)); height: clamp(96px, 17vh, 146px); max-height: none; }
+  #trackmap { position: absolute; flex: none; top: max(14px, env(safe-area-inset-top)); right: max(3vw, env(safe-area-inset-right)); height: clamp(96px, 17 * var(--vh), 146px); max-height: none; }
   #trackmap .cap { font-size: 9px; letter-spacing: .18em; }
 }
 @media (max-height: 430px), (max-width: 1000px) and (max-height: 860px) { #trackmap { display: none; } }
@@ -1218,8 +1226,8 @@ body.touch #people .who li.sep::before { left: 12%; right: 0; top: calc(50% - .5
 #options, #options * { touch-action: pan-y; }
 /* phones (landscape, often only 300-390 px tall): no keyboard or controller rows and no SOUND heading over the first rows, tighter spacing, right under the
    top buttons (clamp(44px, 6vw, 60px) tall), and the pedals step aside while the panel is open so taps reach it */
-body.touch #options { top: calc(max(8px, env(safe-area-inset-top)) + clamp(44px, 6vw, 60px) + 6px); width: min(300px, 60vw); padding: 8px 12px;
-  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - clamp(44px, 6vw, 60px) - 6px - max(6px, env(safe-area-inset-bottom))); }
+body.touch #options { top: calc(max(8px, env(safe-area-inset-top)) + clamp(44px, 6 * var(--vw), 60px) + 6px); width: min(300px, 60 * var(--vw)); padding: 8px 12px;
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - clamp(44px, 6 * var(--vw), 60px) - 6px - max(6px, env(safe-area-inset-bottom))); }
 body.touch #options h3 { margin-bottom: 4px; font-size: 12px; }
 body.touch #options .opthead { padding: 9px 22px 9px 0; }
 body.touch #options .opt small { margin-top: 2px; font-size: 10px; line-height: 1.3; }
@@ -1373,7 +1381,7 @@ body.touch #ctlbtn { display: none; }
 .flag { display: inline-block; width: 1em; height: 1em; vertical-align: -.12em; border: 1px solid rgba(255, 255, 255, .7);
   background: conic-gradient(#fff 0 25%, #12062b 0 50%, #fff 0 75%, #12062b 0) 0 0 / 50% 50%; }
 #rlist { pointer-events: auto; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + clamp(46px, 4.5vw, 80px) + clamp(12px, 1.15vw, 21px) + 26px);
-  width: min(620px, 46vw, calc(50vw - 210px)); max-height: 48vh; overflow: hidden; padding: 12px 18px; border-radius: 18px; background: rgba(18, 6, 43, .55);
+  width: min(620px, 46vw, calc(50vw - 210px)); max-height: calc(48 * var(--vh)); overflow: hidden; padding: 12px 18px; border-radius: 18px; background: rgba(18, 6, 43, .55);
   font-size: clamp(11px, 1vw, 15px); font-variant-numeric: tabular-nums; }
 #rlist .hd { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
 /* desktop: the panel reaches down to the online count (its height set in src/net/people.js); a longer list
@@ -1512,11 +1520,11 @@ body.racesplash :is(#lapsplit, #stagesplit, #velosplit, #rxsplit) { visibility: 
    under the top buttons is the online list's */
 body.touch #racebox { left: var(--gapl); top: max(10px, env(safe-area-inset-top)); width: var(--gapw); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 body.touch #rchip { display: none; }
-body.touch #rbtn { order: 1; width: var(--rbw); height: var(--rbh); white-space: normal; font-size: clamp(13px, 1.9vw, 19px); line-height: .95; padding: 0 4px; letter-spacing: .02em; }
-body.touch #rbtn.long { font-size: clamp(11px, 1.6vw, 16px); }
+body.touch #rbtn { order: 1; width: var(--rbw); height: var(--rbh); white-space: normal; font-size: clamp(13px, 1.9 * var(--vw), 19px); line-height: .95; padding: 0 4px; letter-spacing: .02em; }
+body.touch #rbtn.long { font-size: clamp(11px, 1.6 * var(--vw), 16px); }
 body.touch #rbtn .rtrack { margin-top: 2px; font-size: max(7px, .42em); letter-spacing: .12em; }
 body.touch #rsub { min-height: 2.6em; width: 100%; margin: 0;
-  white-space: normal; overflow-wrap: anywhere; line-height: 1.3; font-size: clamp(9.5px, 1.3vw, 12px); }
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.3; font-size: clamp(9.5px, 1.3 * var(--vw), 12px); }
 /* what the line opens (LIVE RACE, RESULTS) on its own line at the top, the white words between it and the race button
    (Martin 2026-11-25: the two were too close for a thumb); only that top line takes the tap, and its touch area
    reaches up to the screen's edge and a little to the sides, not down */
@@ -1524,7 +1532,7 @@ body.touch #rsub .res { display: block; width: max-content; max-width: 100%; box
   margin: calc(-1 * max(10px, env(safe-area-inset-top))) -12px 0 -8px; padding: max(10px, env(safe-area-inset-top)) 12px 3px 8px; }
 body.touch #rsub.tap .res { pointer-events: auto; }
 /* phones: the race list in the lap timer's place (the lap timer hides while it shows), growing to the left */
-body.touch #rlist { left: auto; right: var(--lapr); top: max(6px, env(safe-area-inset-top)); max-height: 70vh; box-sizing: border-box;
+body.touch #rlist { left: auto; right: var(--lapr); top: max(6px, env(safe-area-inset-top)); max-height: calc(70 * var(--vh)); box-sizing: border-box;
   width: min(380px, 100vw - var(--lapr) - max(10px, env(safe-area-inset-left)) - var(--mm) - 10px);   /* right of the minimap (Martin 22 Nov) */
   padding: 8px 12px; font-size: 10px; border-radius: 14px; }
 body.touch #rlist td.w { display: none; }
@@ -1541,14 +1549,14 @@ body.touch #rlist:not(.live) .tb { flex: 1 1 auto; min-height: 0; overflow-x: hi
    and the standings on the right over the gas pedal, as many rows as fit there, the rest a scroll away */
 body.touch #rlist.live:not(.hidden) { display: contents; }
 body.touch #rlist.live .hd { position: absolute; right: var(--lapr); top: max(6px, env(safe-area-inset-top)); width: var(--lapw); box-sizing: border-box; margin: 0;
-  padding: 3px 5px 3px 12px; gap: 8px; border-radius: 999px; background: rgba(18, 6, 43, .55); font-size: clamp(11px, 1.6vw, 14px); white-space: nowrap; }
+  padding: 3px 5px 3px 12px; gap: 8px; border-radius: 999px; background: rgba(18, 6, 43, .55); font-size: clamp(11px, 1.6 * var(--vw), 14px); white-space: nowrap; }
 body.touch #rlist.live .pos { font-size: 1.9em; }
 body.touch #rlist.live .rt { font-size: 1.3em; }
 body.touch #rlist.live .hd button { width: 1.8em; height: 1.8em; }
 /* the standings (Martin 2026-11-24): between the minimap and rev counter column and the lap timer, under the race
    line and the race button, down to the right steering button */
 body.touch #rlist.live .tb { position: absolute; left: var(--gapl); width: min(200px, var(--gapw)); top: calc(max(10px, env(safe-area-inset-top)) + 36px + var(--rbh) + 6px);
-  --tbroom: min(94px, max(40px, 100vh - max(10px, env(safe-area-inset-top)) - 42px - var(--rbh) - var(--padh) - 6px));   /* 5 rows at most (Martin 25 Nov), yours kept in view */
+  --tbroom: min(94px, max(40px, 100 * var(--vh) - max(10px, env(safe-area-inset-top)) - 42px - var(--rbh) - var(--padh) - 6px));   /* 5 rows at most (Martin 25 Nov), yours kept in view */
   max-height: var(--tbroom); max-height: calc(round(down, var(--tbroom) - 4px, 18px) + 4px);   /* whole rows only */
   box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 2px 4px; border-radius: 10px; background: rgba(18, 6, 43, .55);
   font-size: 10px; scrollbar-width: thin; scrollbar-color: rgba(47, 243, 255, .6) transparent; }
@@ -1577,10 +1585,10 @@ body.touch #rlights { top: 30%; font-size: 13px; }
 /* a phone with its address bar still on screen: no room for the street name under the minimap, so it goes
    above the right steering button, and the rev counter takes the room up to the minimap */
 @media (max-height: 340px) {
-  body.touch #street { top: auto; left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) + clamp(10px, 2vw, 20px)); bottom: calc(var(--padh) + 6px); }
-  body.touch { --td: clamp(76px, min(31vh, 100vh - max(8px, env(safe-area-inset-top)) - var(--mm) - var(--padh) - 14px), 150px); }
+  body.touch #street { top: auto; left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) + clamp(10px, 2 * var(--vw), 20px)); bottom: calc(var(--padh) + 6px); }
+  body.touch { --td: clamp(76px, min(31 * var(--vh), 100 * var(--vh) - max(8px, env(safe-area-inset-top)) - var(--mm) - var(--padh) - 14px), 150px); }
   /* the street name stands over the right steering button here: the standings end above it */
-  body.touch #rlist.live .tb { --tbroom: min(94px, max(36px, 100vh - max(10px, env(safe-area-inset-top)) - 42px - var(--rbh) - var(--padh) - 30px)); }
+  body.touch #rlist.live .tb { --tbroom: min(94px, max(36px, 100 * var(--vh) - max(10px, env(safe-area-inset-top)) - 42px - var(--rbh) - var(--padh) - 30px)); }
 }
 
 /* race vote marks in the player lists (Martin, 2026-11-23): a lit tick for voted, a faint ring for not yet;
@@ -1846,12 +1854,12 @@ body.touch #trackpick .tcity small { font-size: max(7.5px, .72em); }
    the logo on the left with its line centred under it ("remove "the circuit" from it and center under logo"), then in one
    pill the countries' flags (only once two countries have cities), the city tabs, each with how many are online there,
    and MAP, which opens WHERE TO? (src/race/wheremap.js). The cities' column at the tracks' left is gone with it. */
-#ghead { z-index: 2; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: max(12px, 1.9vh) max(22px, 2.6vw) 0; }
+#ghead { z-index: 2; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: max(12px, 1.9 * var(--vh)) max(22px, 2.6vw) 0; }
 #ghead .gbrand { display: flex; flex-direction: column; align-items: center; gap: .6em; flex: none; }
-#menu #ghead .logo { font-size: clamp(40px, min(4.7vw, 7.6vh), 84px); }
+#menu #ghead .logo { font-size: clamp(40px, min(4.7vw, 7.6 * var(--vh)), 84px); }
 #menu #ghead .tag { display: block; font-size: clamp(8px, .75vw, 11px); letter-spacing: .3em; padding-left: .3em; white-space: nowrap; max-width: none; text-align: center; }
 #ghead .tag .dot { margin: 0 .55em 0 .45em; }
-#ghead .gnav { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 22px; background: rgba(20, 8, 50, .5); min-width: 0; font-size: clamp(9px, min(.95vw, 1.55vh), 13px); }
+#ghead .gnav { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 22px; background: rgba(20, 8, 50, .5); min-width: 0; font-size: clamp(9px, min(.95vw, 1.55 * var(--vh)), 13px); }
 #ghead .gnav:empty { display: none; }
 #ghead .gflags, #ghead .tcity { display: flex; gap: 3px; }
 #ghead .gflags button { display: flex; align-items: center; gap: .7em; border: none; border-radius: 999px; padding: .55em 1.1em .55em .7em; font: inherit; color: #fff; background: transparent; opacity: .55; cursor: pointer; }
@@ -1884,7 +1892,7 @@ body.touch #trackpick .tcity small { font-size: max(7.5px, .72em); }
 /* phones and low windows: the logo smaller and the line under it gone, the pill one row; the track pills under it */
 @media (max-height: 520px) {
   #ghead { padding: max(6px, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 0 max(3vw, env(safe-area-inset-left)); gap: 10px; }
-  #menu #ghead .logo { font-size: min(4.4vw, 9.4vh); }
+  #menu #ghead .logo { font-size: min(4.4vw, 9.4 * var(--vh)); }
   #menu #ghead .tag, #ghead .gft b { display: none; }
   #ghead .gnav { font-size: 10px; gap: 4px; padding: 3px; border-radius: 999px; }
   #ghead .gflags button { padding: .3em .7em .3em .4em; gap: .4em; }
@@ -1894,7 +1902,7 @@ body.touch #trackpick .tcity small { font-size: max(7.5px, .72em); }
   #ghead .gmap svg { width: 2.1em; height: 2.1em; }
 }
 body.touch #ghead { padding: max(6px, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 0 max(3vw, env(safe-area-inset-left)); gap: 10px; }
-body.touch #menu #ghead .logo { font-size: min(4.4vw, 9.4vh); }
+body.touch #menu #ghead .logo { font-size: min(4.4vw, 9.4 * var(--vh)); }
 body.touch #menu #ghead .tag, body.touch #ghead .gft b { display: none; }
 body.touch #ghead .gnav { font-size: clamp(9px, 1.25vw, 12px); gap: 4px; padding: 3px; border-radius: 999px; }
 body.touch #ghead .gflags button { padding: .3em .7em .3em .4em; gap: .4em; }
@@ -1905,7 +1913,7 @@ body.touch #ghead .gmap svg { width: 2.1em; height: 2.1em; }
 /* WHERE TO? (the top line's MAP, src/race/wheremap.js): a neon map of the countries with each city's dot and how many
    are online, and beside it every city with its tracks; a phone's fills the screen */
 #where { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(8, 3, 24, .72); backdrop-filter: blur(4px); padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); box-sizing: border-box; }
-#where .wsheet { display: flex; gap: 22px; width: min(1180px, 96vw); height: min(680px, 92vh); box-sizing: border-box; padding: 20px; border-radius: 22px; background: linear-gradient(135deg, rgba(30, 10, 70, .94), rgba(14, 5, 38, .96)); box-shadow: 0 0 0 1px rgba(47, 243, 255, .3), 0 0 40px rgba(255, 43, 214, .25); color: #fff; font: 400 14px var(--font); }
+#where .wsheet { display: flex; gap: 22px; width: min(1180px, 96vw); height: min(680px, 92 * var(--vh)); box-sizing: border-box; padding: 20px; border-radius: 22px; background: linear-gradient(135deg, rgba(30, 10, 70, .94), rgba(14, 5, 38, .96)); box-shadow: 0 0 0 1px rgba(47, 243, 255, .3), 0 0 40px rgba(255, 43, 214, .25); color: #fff; font: 400 14px var(--font); }
 #where .wmap { flex: 1 1 0; min-width: 0; height: 100%; }
 #where .wnear { fill: rgba(120, 90, 190, .12); stroke: rgba(200, 170, 255, .25); stroke-width: 1.5; }
 #where .wfi, #where .wee, #where .wlv { fill: rgba(47, 243, 255, .07); stroke: var(--cyan); stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(47, 243, 255, .7)); }
@@ -2031,10 +2039,33 @@ svg.trk.dg path { stroke: var(--cyan); }      /* the drag strip */
 #board .btab:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
 #board .boards .bcol { min-width: min(640px, 94vw); }
 
-/* FULL: full screen on and off (not on an iPhone, which has no full screen for pages) */
+/* FULL: full screen on and off (an iPhone's: the card further down) */
 #topbar button svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--cyan)); }
 #fullbtn .out, #fullbtn.on .in { display: none; }
 #fullbtn.on .out { display: inline; }
+/* an iPhone's way to it (src/iphonefull.js): a pill in the garage while the browser's bars are up, and a card. `tall`: the page can be swiped up
+   behind it, which is what sends the bars away; nothing on the screen moves with it (the body is fixed) */
+html.tall { height: 200vh; overflow: hidden auto; }
+html.tall, html.tall body, #fullcard, #fullcard * { touch-action: pan-y; }
+#fullpill { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: inline-flex; align-items: center; gap: .6em;
+  padding: .75em 1.2em; border: 1px solid rgba(47, 243, 255, .55); border-radius: 999px; background: rgba(18, 6, 43, .7); color: var(--cyan); font: 800 10px var(--font); letter-spacing: .14em; }
+#fullpill svg { width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+body.gnew #fullpill span { display: none; }      /* (the name stands further left there) */
+#fullcard { position: fixed; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: center; background: rgba(18, 6, 43, .62); }
+#fullcard .fc { position: relative; width: min(430px, 100vw - 40px); box-sizing: border-box; padding: 16px 20px 18px; border: 1px solid rgba(47, 243, 255, .4); border-radius: 22px;
+  background: linear-gradient(135deg, rgba(38, 14, 84, .97), rgba(16, 6, 42, .98)); box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+#fullcard h3 { margin: 0 0 12px; font-size: 14px; letter-spacing: .2em; color: var(--sun); }
+#fullcard .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%; background: none; font-size: 17px; }
+#fullcard .way { display: flex; align-items: center; gap: 14px; margin: 0; }
+#fullcard .way + .way { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); }
+#fullcard .way i { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(47, 243, 255, .12); color: var(--cyan); }
+#fullcard .way svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#fullcard .way .up svg { animation: fullup 1.5s ease-out infinite; }
+@keyframes fullup { 0% { transform: translateY(9px); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-9px); opacity: 0; } }
+#fullcard.kept .way .up { opacity: .35; }
+#fullcard.kept .way .up svg { animation: none; }
+#fullcard .way b { display: block; font-size: 13px; letter-spacing: .08em; }
+#fullcard .way small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.35; opacity: .85; }
 /* phones (Martin 25 Nov, drawn on a screenshot): the tyre switcher stands at the dial's top left corner, just
    outside the ring and under the street name; the gear is back in the middle of the dial's open bottom */
 /* (a small dial has less of a corner: there it stands further round to the left, clear of the minimap above) */
@@ -2066,14 +2097,14 @@ body.touch #tyre::before { inset: -8px -8px -8px -10px; }
 #tyretoast.road .t, #tyretoast.road .g { stroke: var(--cyan); fill: none; } #tyretoast.road .g { stroke-width: 1.5; } #tyretoast.road b { color: var(--cyan); }
 #tyretoast.gravel .t { stroke: #f0b860; } #tyretoast.gravel .b { fill: #f0b860; } #tyretoast.gravel b { color: #f0b860; }
 /* (a touch screen a little taller, up to 520 px, keeps the phone's logo size: the desktop one pushed DRIVE off at 960x435) */
-@media (min-height: 431px) and (max-height: 520px) { body.touch #menu .logo { font-size: min(9vw, 14vh); } body.touch #menu .tag { display: none; } }
+@media (min-height: 431px) and (max-height: 520px) { body.touch #menu .logo { font-size: min(9vw, 14 * var(--vh)); } body.touch #menu .tag { display: none; } }
 /* touch screens: the circuits' row takes all the room left between the logo and the cars (Martin 25 Nov: "if a
    mobile device has more room in the intro screen, then extend the two lap selection to fill the area until the car
    selector, and try to add a bit of the characteristics of the desktop options"). What a card shows follows the
    row's own height, so a tight phone keeps its pills: tiles with the outline big on the left (the picked one with
    its dot lapping, as on desktop), the name, length and surface from 46 px, the mode tag (ONLINE RACES, RALLY
    STAGE) from 80 px, the record and, on the picked one, your best from 104 px. CSS only, nothing redrawn. */
-body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 100%; container: trackrow / size; justify-content: center; align-items: center; gap: clamp(8px, 1.6vw, 18px); margin: 2px 0 0; }
+body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: calc(40 * var(--vh)); width: 100%; container: trackrow / size; justify-content: center; align-items: center; gap: clamp(8px, 1.6vw, 18px); margin: 2px 0 0; }
 @container trackrow (min-height: 46px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { height: 100cqh; width: min(38vw, 400px, 100cqh * 4.6); padding: .5em 1.4em .5em .7em; gap: 1.1em;
     font-size: clamp(7px, 100cqh / 4.4, 15px); border-radius: 1em; }
@@ -2446,43 +2477,43 @@ body.touch #dragask button.x { top: 6px; right: 6px; width: 24px; height: 24px; 
 #dragask p.other:empty { display: none; }
 /* phones on the strip (Martin 2 Dec 2026): UP over DOWN above the right steering button, under START RACE, where he
    drew them; the line's panel between the pedals, its keys and the long line of how-to left out */
-.pad.dragshift { left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) + clamp(10px, 2vw, 20px)); bottom: calc(var(--padh) + 8px); flex-direction: column; gap: 8px; }
-.pad.dragshift button { --c: #6dffb0; width: var(--padw); height: clamp(48px, 17vh, 80px); font-size: clamp(18px, 3vw, 28px); border-color: var(--c); color: var(--c); text-shadow: 0 0 10px var(--c); }
+.pad.dragshift { left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) + clamp(10px, 2 * var(--vw), 20px)); bottom: calc(var(--padh) + 8px); flex-direction: column; gap: 8px; }
+.pad.dragshift button { --c: #6dffb0; width: var(--padw); height: clamp(48px, 17 * var(--vh), 80px); font-size: clamp(18px, 3 * var(--vw), 28px); border-color: var(--c); color: var(--c); text-shadow: 0 0 10px var(--c); }
 /* (colours none of the other buttons has, Martin 2 Dec: mint up, lavender down) */
 .pad.dragshift button.down { --c: #c39bff; }
 .pad.dragshift button.held { background: rgba(109, 255, 176, .3); }
 .pad.dragshift button.down.held { background: rgba(195, 155, 255, .3); }
-body.touch #dragask { width: calc(100vw - 4 * var(--padw) - 2 * max(18px, env(safe-area-inset-left)) - 4 * clamp(10px, 2vw, 20px) - 12px); max-width: 520px; bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 10px 8px; border-radius: 16px; }
+body.touch #dragask { width: calc(100vw - 4 * var(--padw) - 2 * max(18px, env(safe-area-inset-left)) - 4 * clamp(10px, 2 * var(--vw), 20px) - 12px); max-width: 520px; bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 10px 8px; border-radius: 16px; }
 body.touch #dragask h3 { font-size: 13px; margin-bottom: 6px; }
 body.touch #dragask kbd, body.touch #dragask p.how { display: none; }
 body.touch #dragask .btns { gap: 6px; flex-wrap: wrap; }
 body.touch #dragask button { padding: 7px 11px; font-size: 11px; letter-spacing: .08em; }
 body.touch #dragask p { font-size: 10px; margin-top: 5px; }
-body.touch #dragask .pick .rows { max-height: 32vh; }
+body.touch #dragask .pick .rows { max-height: calc(32 * var(--vh)); }
 /* (the player list open: the card a little wider, into its gaps to the pads, and smaller rows, so the names fit instead of
   "Aba…": Martin 3 Dec 2026) */
-body.touch #dragask.picking { width: calc(100vw - 4 * var(--padw) - 2 * max(18px, env(safe-area-inset-left)) - 2 * clamp(10px, 2vw, 20px) - 4px); max-width: 560px; padding-left: 6px; padding-right: 6px; }
+body.touch #dragask.picking { width: calc(100vw - 4 * var(--padw) - 2 * max(18px, env(safe-area-inset-left)) - 2 * clamp(10px, 2 * var(--vw), 20px) - 4px); max-width: 560px; padding-left: 6px; padding-right: 6px; }
 body.touch #dragask .pick .rows button { gap: 6px; padding: 5px 9px; font-size: 10px; letter-spacing: .03em; }
 body.touch #dragask .pick .rows button b { flex: 1 1 auto; min-width: 0; }
 body.touch #dragask .pick .rows button span { flex: 0 0 auto; }
 /* (the tree left of BRAKE, clear of the pedals and the online list; the track pills off while in a lane: the strip's
    shift lights sit where their row is) */
-body.touch #dragtree { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 6px); top: 44%; font-size: 8px; }
+body.touch #dragtree { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2 * var(--vw), 20px) + 6px); top: 44%; font-size: 8px; }
 /* (waiting on the line: above BRAKE, its middle over the button's middle, Martin 3 Dec 2026) */
-body.touch #dragtree.wait { top: auto; transform: translateX(50%); right: calc(max(18px, env(safe-area-inset-right)) + 1.5 * var(--padw) + clamp(10px, 2vw, 20px));
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14vh, 110px) + clamp(72px, 24vh, 118px) + 6px); }
+body.touch #dragtree.wait { top: auto; transform: translateX(50%); right: calc(max(18px, env(safe-area-inset-right)) + 1.5 * var(--padw) + clamp(10px, 2 * var(--vw), 20px));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14 * var(--vh), 110px) + clamp(72px, 24 * var(--vh), 118px) + 6px); }
 @media (max-height: 340px) { body.touch #dragtree.wait { font-size: 5.5px; } }
 body.touch.dragpad #trackpills { display: none; }
 /* (Martin 3 Dec 2026: the shift buttons and the rev counter change places on the strip: UP over DOWN above the left
    steering button, the rev counter over the right one) */
 body.touch.dragpad .pad.dragshift { left: max(18px, env(safe-area-inset-left)); }
-body.touch.dragpad #dash { left: calc(max(18px, env(safe-area-inset-left)) + 1.5 * var(--padw) + clamp(10px, 2vw, 20px)); }
+body.touch.dragpad #dash { left: calc(max(18px, env(safe-area-inset-left)) + 1.5 * var(--padw) + clamp(10px, 2 * var(--vw), 20px)); }
 /* (the round map off meanwhile: UP reaches into it, 800x304, or touches it, 844x390; it shows only the strip, and MAP
    is in the top row) */
 body.touch.dragpad #minimap { display: none; }
-body.touch.dragpad #flipnote { left: calc(50% + 50vw - max(18px, env(safe-area-inset-left)) - 1.5 * var(--padw) - clamp(10px, 2vw, 20px)); }
+body.touch.dragpad #flipnote { left: calc(50% + 50vw - max(18px, env(safe-area-inset-left)) - 1.5 * var(--padw) - clamp(10px, 2 * var(--vw), 20px)); }
 body.touch #dragback kbd, body.touch #dragslip kbd { display: none; }
-body.touch #dragsliptab { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 4px); top: 60%; }
+body.touch #dragsliptab { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2 * var(--vw), 20px) + 4px); top: 60%; }
 body.touch #dragsliptab .open { border-radius: 8px; padding: 10px 6px; font-size: 10px; }
 body.touch #dragslip { right: auto; left: 50%; top: 52%; transform: translate(-50%, -50%) scale(.72); transform-origin: center; }
 @media (max-height: 340px) { body.touch #dragslip { transform: translate(-50%, -50%) scale(.6); } }
@@ -2504,7 +2535,7 @@ body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.85); }
 #dragask button[data-drag="pick"].on { box-shadow: 0 0 0 2px var(--cyan) inset; }
 #dragask .pick { margin-top: 10px; }
 #dragask .pick p.t { margin: 0 0 6px; }
-#dragask .pick .rows { display: flex; flex-direction: column; gap: 4px; max-height: min(34vh, 240px); overflow-y: auto; padding: 2px; }
+#dragask .pick .rows { display: flex; flex-direction: column; gap: 4px; max-height: min(34 * var(--vh), 240px); overflow-y: auto; padding: 2px; }
 /* (Martin 2 Dec 2026: "improve scrollbar") the slim neon one of LAP TIMES and the online list */
 @supports not selector(::-webkit-scrollbar) { #dragask .pick .rows { scrollbar-width: thin; scrollbar-color: rgba(255, 95, 162, .8) transparent; } }
 #dragask .pick .rows::-webkit-scrollbar { width: 5px; }
@@ -2675,14 +2706,14 @@ body.dragrp #dragslip, body.dragrp #dragsliptab, body.dragrp #dragback, body.dra
 body.dragres #dragback, body.touch.dragres #dragsliptab { display: none !important; }
 #dragwin button.sl { display: none; }
 body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) { top: auto; bottom: max(8px, 3%); padding: 6px 18px 10px; }
-body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) h2 { font-size: clamp(30px, 11vh, 48px); }
+body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) h2 { font-size: clamp(30px, 11 * var(--vh), 48px); }
 body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) .by { margin-top: 2px; font-size: 15px; }
 body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) .vs { margin: 3px 0 8px; font-size: 11px; }
 body.touch:not(.dragrp) #dragwin .btns.col { flex-direction: row; align-items: center; gap: 6px; }
 body.touch:not(.dragrp) #dragwin .btns.col button, body.touch:not(.dragrp) #dragwin .btns.col button.no { padding: 8px 14px; font-size: 11px; letter-spacing: .1em; white-space: nowrap; }
 body.touch:not(.dragrp) #dragwin button.sl { display: inline-block; }
 body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) .vs.score { margin: 2px auto 6px; }
-body.touch:not(.dragrp) #dragwin .score .n { font-size: clamp(24px, 8.5vh, 36px); }
+body.touch:not(.dragrp) #dragwin .score .n { font-size: clamp(24px, 8.5 * var(--vh), 36px); }
 body.dragrp #dragwin .vs.score { margin: 2px auto 6px; }
 body.dragrp #dragwin .score .n { font-size: 24px; }
 body.touch:not(.dragrp) #dragwin .vs button.ku { width: 2.6em; height: 2.6em; padding: .55em; margin: -1em -.6em -.9em .2em; }
@@ -2735,7 +2766,7 @@ body.touch:not(.dragrp) #dragwin .btns.col button i { display: none; }   /* (▶
 :is(#jumpbox, #towerbox) p { margin: 2px 0 0; opacity: .7; font-size: .9em; }
 /* (on a phone beside the rev counter, under the minimap's race button: the top right is the online list, the top
    middle the buttons; out of the way of the jump's own message while that shows) */
-body.touch :is(#jumpbox, #towerbox) { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15vw, 170px) + 14px); top: calc(max(8px, env(safe-area-inset-top)) + 92px);
+body.touch :is(#jumpbox, #towerbox) { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15 * var(--vw), 170px) + 14px); top: calc(max(8px, env(safe-area-inset-top)) + 92px);
   min-width: 0; max-width: 30vw; max-height: none; padding: 5px 9px 6px; border-radius: 12px; font-size: 10px; }
 body.touch:has(#toast.jump.show) #jumpbox { visibility: hidden; }
 /* (the ERM jump board in the top middle, where a lap's timer is (Martin 1 Dec 2026, "center the erm jump lap board"); the
@@ -2793,7 +2824,7 @@ body.onrx :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
 #dhchip svg.trk, #dhlist h3 svg.trk { width: 1.2em; height: 1.2em; margin: 0; flex: none; vertical-align: middle; }
 #dhchip svg.trk path, #dhlist h3 svg.trk path { stroke: var(--cyan); stroke-width: 55; }
 #dhlist { pointer-events: auto; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + clamp(46px, 4.5vw, 80px) + clamp(12px, 1.15vw, 21px) + 26px);
-  max-width: min(720px, calc(50vw - 160px)); max-height: 52vh; display: flex; flex-direction: column; padding: 12px 18px; border-radius: 18px; background: rgba(18, 6, 43, .55);
+  max-width: min(720px, calc(50vw - 160px)); max-height: calc(52 * var(--vh)); display: flex; flex-direction: column; padding: 12px 18px; border-radius: 18px; background: rgba(18, 6, 43, .55);
   font-size: clamp(11px, .95vw, 14px); font-variant-numeric: tabular-nums; color: #fff; }
 #dhlist.hidden { display: none; }
 #dhlist .hd { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex: none; }
@@ -2861,7 +2892,7 @@ body.onrx :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
 body.touch #fullnote { font-size: 9px; }
 /* the velodrome race's lap counter, top right under the buttons (Martin 3 Dec 2026): white with the pink neon shadow
    of the record splash, from the grid to the line */
-#vlapc { right: max(12px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + clamp(44px, 6vw, 60px) + 10px);
+#vlapc { right: max(12px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + clamp(44px, 6 * var(--vw), 60px) + 10px);
   display: flex; align-items: baseline; gap: .18em; pointer-events: none; font-family: 'Russo One', var(--font); font-size: clamp(14px, 1.5vw, 24px);
   color: #fff; text-shadow: .08em .08em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #vlapc .ln { display: flex; align-items: baseline; gap: .18em; }
@@ -2892,7 +2923,7 @@ body.touch #rbehind { display: none; }
    speedometer at most; IN PROGRESS rows watch on a click, a waiting driver has RACE. Phones: one line over the online
    list. The big map: the same rows under the players. The ÜLENURME pill: a pink dot while somebody waits. */
 #draglive { position: fixed; z-index: 3; right: max(10px, env(safe-area-inset-right)); top: var(--dlt, 110px); display: flex; flex-direction: column; align-items: flex-end;
-  width: max-content; max-height: min(44vh, calc(100vh - var(--dlt, 110px) - clamp(170px, 24vw, 280px) - 70px)); overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain;
+  width: max-content; max-height: min(44 * var(--vh), calc(100 * var(--vh) - var(--dlt, 110px) - clamp(170px, 24vw, 280px) - 70px)); overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain;
   pointer-events: auto; font-size: clamp(9px, 1.2vw, 12px); letter-spacing: .08em; text-align: right; color: #fff; text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
 #draglive::-webkit-scrollbar { display: none; }
 #draglive.hidden, body.touch #draglive { display: none; }

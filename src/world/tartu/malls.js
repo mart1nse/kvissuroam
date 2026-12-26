@@ -2,9 +2,11 @@
 // plan that writes and the survey's houses it stands in for. What a place had there by hand before goes from that place's own file.
 import { hallHouse, createHall } from './halls.js';
 import TASKU from './taskuplan.json';
+import AURA from './auraplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
+  { plan: AURA, houses: [['4_6', -207]] },                  // Aura Keskus, the water centre on Turu
 ];
 
 // as the page starts, before a map square is built

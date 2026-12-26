@@ -44,7 +44,7 @@ drag strip or where the ERM's jump lands.
    into a file a map square, `public/data/green/`. `handmade.py` says where nothing of it may stand: 1.5 m round every piece a place was built by
    hand with (read off the forged pieces), 50 m round the four laps. `TOWN` in `src/world/townfine.js` has the game's rules for Tartu.
 
-After a new bake of one of the squares: 3 and 6 again. After a new hand-made place: 7's last two. After a change to a street's width or line: 5 and 6.
+After a new bake of one of the squares: 3 and 6 again, and last `python3 tools/bake/street_bumps.py city=` (no bump in a street's own ground: `tools/hel/README.md`, 15). After a new hand-made place: 7's last two. After a change to a street's width or line: 5 and 6.
 
 ## New houses, by the detail plans
 
@@ -158,6 +158,10 @@ In the game `src/world/tartu/malls.js` is the list, a line a house: its plan and
 as slabs, walls as ledges, columns and stands as piers, a ceiling for the camera), `hollow.js` takes the survey's walls out inside the plan's `hide` alone, so a
 neighbour that shares the survey's house keeps its own. What the place had there by hand goes from that place's own file, and its forge piece is dumped and
 forged again. A way in is at least 6 m wide and 3.2 m high, a way between shops 8 m; a column hugs a shop's front; nothing stands before a door.
+
+Tasku was the first, Aura (`aura.py`) the second: a hall with pools instead of shops. Its floor slopes down into the water (`basin`, a level given by three figures), the
+water is a part of its own (`pool`: `src/world/tartu/poolwater.js`, ripples from one small picture and the clock, wheels throw it up), and where the map's ground lies
+higher than such a floor it is dug out under the house (`H.dig`). `H.hide` takes the survey's walls out a little past the outline where some stick out of the new ones.
 
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,

@@ -8,6 +8,7 @@ and how each edge was found, for the place's own file). The lap's points are the
 so a half width is exact on both sides. Nothing is scaled: the length is what the trace measures.
 """
 import json
+import math
 import os
 import sys
 
@@ -36,12 +37,15 @@ def lonely(i):
     k = np.abs(((np.arange(n) - i + n // 2) % n) - n // 2)
     return float(d[k > 40].min())
 cps = [max(range(a, b), key=lonely) for a, b in ((n // 4 - 60, n // 4 + 60), (3 * n // 4 - 60, 3 * n // 4 + 60))]
+# the general spawn: out of the last hairpin, 580 m before the line (Martin, 25 Dec 2026, with a picture of the very spot: "in
+# order to have a nice run in to the lap, put the spawn in this place"; on the main straight, 44 m before the line, until then)
+SPAWN = min(range(n), key=lambda i: math.hypot(mid[i][0] + 400.9, mid[i][1] - 78.9))
 lap = {'name': 'Ahvenisto', 'length': round(length, 1), 'pts': np.round(mid, 2).tolist(), 'hw': np.round(hw, 2).tolist(),
-       'checkpoints': cps, 'spawn': n - 22}
+       'checkpoints': cps, 'spawn': SPAWN}
 json.dump(lap, open(f'{ROOT}/src/race/ahvenisto.json', 'w'), separators=(',', ':'))
 shape = {'L': np.round(left, 2).tolist(), 'R': np.round(right, 2).tolist(), 'y': np.round(h, 2).tolist(),
          'tilt': np.round(np.array(tr['cross']), 4).tolist(), 'upper': iu, 'lower': il,
          'srcL': tr['srcL'], 'srcR': tr['srcR'], 'wood': tr.get('wood', [385, 1312])}
 json.dump(shape, open(f'{ROOT}/src/world/hml/ahvenisto-shape.json', 'w'), separators=(',', ':'))
 print('lap %.1f m, %d points, half width %.2f..%.2f, checkpoints %s (%.0f and %.0f m clear), spawn %d'
-      % (length, n, hw.min(), hw.max(), cps, lonely(cps[0]), lonely(cps[1]), n - 22))
+      % (length, n, hw.min(), hw.max(), cps, lonely(cps[0]), lonely(cps[1]), SPAWN))

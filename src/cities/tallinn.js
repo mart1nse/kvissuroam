@@ -55,6 +55,7 @@ export { lpVectors, createLinnahallPark } from '../world/tln/linnahallpark.js';
 export { createLinnahallGate } from '../world/tln/linnahallgate.js';
 export { aroundWalls, createLinnahallAround } from '../world/tln/linnahallaround.js';
 export { createVegtind } from '../world/tln/vegtind.js';
+export { fyClear, fyVectors, createFerries } from '../world/tln/ferries.js';
 export { estoniaPstWalls, createEstoniaPst } from '../world/tln/estoniapst.js';
 export { ravalaWalls, createRavala } from '../world/tln/ravala.js';
 export { kangaWalls, createKanga } from '../world/tln/kanga.js';

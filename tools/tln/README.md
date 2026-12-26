@@ -180,6 +180,24 @@ the quay's wall and 0.3 m under its setts (`world.onSectorGround`; the car stand
 The pavements of `pave.py` leave the quay out (its outline is the last polygon of `handground.json`).
 Check: `node tools/tln-harbour-test.mjs`, `freeze-profile route=tlnlennu`.
 
+## The ferries at the passenger port
+
+Two ships at their own berths by the D-terminal (Martin, 25 Dec 2026: "add a tallink and a silja line ship to tallinn port aswell, blender
+realism"), live for every Tallinn page: Tallink's Megastar with her bow to the car ramp, and across the quay from her the Silja Europa in
+Silja Line's colours of 2011 (in 2020 her side said TALLINK). Both lay there side by side in the Land Board's laser flight of 2020: where they lie,
+their outlines, decks, funnels and masts are read off it, their windows, boats and colours off photographs, which are not in the repository.
+- `<python with bpy> tools/tln/blender/ferries.py [megastar|silja]` (some 20 s a ship) writes `bake/megastar.bin` and `silja.bin`; the figures it goes by are
+  `ferries.json`, what is painted on a side (bands, letters, the wave, the seal) is `shipskin.py`. The small things (window frames, railings, boats)
+  are parts of their own by where they stand along her, so the game draws only the near ones.
+- `<python with bpy> tools/tln/blender/dquay.py` makes what is between them: the quay's wall and its strip of concrete, fenders, bollards, ropes, mooring
+  towers, the gangways from the terminal to the ships' doors, the ramp up to the Megastar's bow, trailers (no firm's name) (`bake/dquay.bin`), and the
+  numbers a car meets (`src/world/tln/ferryplan.json`). What holds the ramp up is a pier (`PIERS`), never a solid: a solid under a deck stops a
+  car up on it too.
+- `src/world/tln/ferries.js` sets it down in the queue as the car comes within 700 m (no lap passes within 4 km): the ground is levelled to
+  the wall, the ramp is a deck of its own, a ship's side is a row of boxes. The survey's lamps and signs that stood where the ramp is now are
+  left out (`fyClear`). `&ferries=0`: the bare quays, to compare.
+- Check: `node tools/tln-ferries-test.mjs` (45 s), `freeze-profile route=tlnport q=city=tallinn` (and `touch`), `drawn-lap route=tlnport`.
+
 ## The TV tower and its garden
 `<python with bpy> tools/tln/blender/tvtower.py` (12 s) writes two files from the numbers `teletorn.js` and `teletornfront.js` have:
 `tvtower.bin`, the round building (panels, windows let into the wall, balcony, slatted saucer, what stands on its roof), the shaft's

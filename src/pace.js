@@ -33,6 +33,11 @@
 //       Now only a picture that really came late is a late one, on phones too; while less sharpness still helps (`easier`,
 //       src/dynres.js), the rate waits for it, 16 s at most; and 60 is tried again after 20 s at the steady rate, then after
 //       one, three and ten minutes, never given up for the visit. A try that misses is over in two or three seconds.
+//     - an iPhone and an iPad go by the computer's rules since 26 Dec 2026 (Martin, of an iPhone 13's player: "Crashes seem to be a lot better.
+//       However a bit of stutteriness or kaktkendlikkus is reported"). Their screen has nothing between 60 and 30 and their card cannot be timed, so
+//       ten seconds of frames missing in one busy street were a minute at 30 at the least, and three tries that missed the whole visit. A made-up iPhone on a lap with
+//       one heavy stretch (tools/rates-test.mjs): 44 pictures a second by the phones' rules, 59 by these. An Android phone keeps the phones' rules
+//       (he, 19 Dec 2026: "40-50 is something that is already fairly fine ... make the high graphics a bit more prio").
 //
 // Pure logic: tools/pace-test.mjs drives it with made-up refreshes and frames.
 export const PACES = ['auto', 'full', '50', '40', '30'];
@@ -54,7 +59,7 @@ const TRY_WINDOW = 1000;        // ms of a try's pictures judged together, the f
 const TRY_BAD = 0.25;           // of a try's pictures late: over at once (otherwise after two misses in a row)
 const HELD = 60000;             // ms the faster rate has held: one step down is forgotten
 
-// computer: a computer's rules (judgePc), else a phone's; easier(): whether something a player sees less is being given up
+// computer: a computer's rules (judgePc; an iPhone's too), else a phone's; easier(): whether something a player sees less is being given up
 // just now for the frames' sake
 export function createPace({ saved = undefined, store = true, decide = true, computer = false, easier = null } = {}) {
   const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };

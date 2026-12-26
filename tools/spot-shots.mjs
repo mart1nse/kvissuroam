@@ -93,7 +93,7 @@ const CAM = {
   alberta: { eye: [541, 1.7, -862], look: [538, 11, -845], fov: 64 },
   // the Old Town's: the Cat House's turrets, the Three Brothers from across their lane, the gate's arch from the lane that leads out by it
   kakunams: { eye: [583, 2, 133], look: [606, 14, 152], fov: 66 },
-  trisbrali: { eye: [357, 1.8, 125.5], look: [343, 6.5, 137], fov: 72 },
+  trisbrali: { eye: [357, 1.8, 113.5], look: [347.5, 5.2, 131], fov: 56 },
   zviedruvarti: { eye: [470.8, 1.8, 28], look: [470.6, 4.2, 14], fov: 62 },
   sezona: { eye: [2838.9, 2, 1915.9], look: [2765, 2.6, 1882], fov: 62 },
   nakts: { eye: [4747.1, 2, 2978.1], look: [4787, 2.6, 3033], fov: 62 },

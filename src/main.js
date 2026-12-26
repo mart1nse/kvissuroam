@@ -4611,8 +4611,8 @@ function startDriving(forced) {
     // (AUDRU CIRCUIT picked again while on the rallycross: back to the start by the circuit)
     goHome();
     trackPicked = false;
-  } else if (!stage && board?.track === 'toome' && trackPicked && (veloBack() || (RX_FAR && rxBack()))) {
-    // (PIRITA-KOSE picked again while at the velodrome, or in Tapa: back to the lap's start)
+  } else if (!stage && board?.track === 'toome' && trackPicked && (veloBack() || atDrag() || (RX_FAR && rxBack()))) {
+    // (PIRITA-KOSE picked again while at the velodrome, or in Tapa, THUNDER on Malmi's runway: back to the lap's start)
     goHome();
     trackPicked = false;
   }
@@ -4833,7 +4833,7 @@ function openGarage() {
   // a timed lap's own track), so that DRIVE leaves it there; a pick in the garage still moves it. Pärnu and Tallinn too
   // (Martin 10 Dec 2026: the Audru circuit driven, the garage still showed the rallycross and DRIVE said RALLYCROSS)
   const here = trackPicked ? null : stage ? (atRaadi() ? 'raadi' : atDrag() ? 'drag' : 'toome')
-    : (PARNU || RAPLA || HML) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : RX_FAR ? (rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo && veloBack() ? 'velo' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
+    : (PARNU || RAPLA || HML) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : atDrag() ? 'drag' : RX_FAR ? (rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo && veloBack() ? 'velo' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
   drivenOnce = true;
   stats.count('garage');
   stats.phase('menu');
@@ -6280,8 +6280,9 @@ function nextView() {
 }
 input.on('KeyC', unlessMap(nextView));
 // how much of the chase camera's way back with speed a phone takes, in both chase views (Martin, 26 Dec 2026: "Only on mobile,
-// don't let the chase cam go out that far with speed. Reduce the max amount by 40%"); standing still it is where it was
-const PULL_BACK = isTouch ? 0.6 : 1;
+// don't let the chase cam go out that far with speed. Reduce the max amount by 40%"); standing still it is where it was.
+// And CLOSE half of that again (the same evening: "On mobile, reduce the close camera going out with speed once more, now by 50 percent less")
+const PULL_BACK = isTouch ? 0.6 : 1, PULL_CLOSE = isTouch ? 0.5 : 1;
 let closeMix = camView === 'close' ? 1 : 0;   // 0 = the chase camera's distance, 1 = CLOSE's; eased
 let eyeOn = false;                            // a view from the car itself (BONNET, BUMPER) placed the camera this frame
 // 0 = chase, 1 = drone; slides between them in VIEW_BLEND seconds when C is pressed. Both rigs are worked
@@ -6679,7 +6680,7 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   // it just a touch higher and more far away. also increase the distance a bit when speed is growing": 0.715 to 0.75 of
   // the distance, the speed's share 0.5 to 0.7 of the chase's, the eye a tenth lower where it was a seventh)
   // (PULL_BACK: a phone's share of what the speed adds)
-  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near) * PULL_BACK) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
+  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near) * PULL_BACK * (1 + (PULL_CLOSE - 1) * near)) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
   const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
   // how steeply the ground falls away ahead (positive downhill), read off the ground itself
   if (!tg.airborne && !tg.inWater) {

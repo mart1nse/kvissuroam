@@ -475,8 +475,11 @@ them is in the repository, and no team, driver or sponsor of them. No people.
 - The finish is where the event's own map has it, and the recordings too (26 Dec 2026; Martin, with that map: "isnt the drift scorign until the finish
   line?"): over the top of the paddock's loop and out on the main straight, at the beginning of its outer kerb (`FINISH` in `ahvenisto-drift.py`), not the white
   line at the west wall's end, some 93 m before it. Zone 9 stands by the end of the blocks on the inside there. Over that top the road is an open field of tarmac
-  with nothing painted on its outside, so nobody is judged by an edge there. `RUN_V` 5: the server counts what it keeps again, and a drive that ended at the old line is
-  no whole run any more.
+  with nothing painted on its outside, so nobody is judged by an edge there. The painted line stands there and the judges' marks end there.
+- The run itself ends 81 m on, at the circuit's start and finish line under its gantry (the same night; Martin: "Perhaps make the drift scoring end at the start finish
+  line?"; `marks[3]` and `home`, the road's edges down that straight, in the json; `TOP` and `END` in the judge): there every metre sideways goes on counting, to either
+  side, what is at stake is safe at the line, and the laps' clocks start under the run's result. The start stands 20 m before that line and ends nothing by it: a run begins at
+  the gate, 120 m past it. `RUN_V` 6: the server counts what it keeps again, and a drive that ended at the event's finish is off the board, kept as `hold` 2.
 - The black on the road, there whoever drives (the same evening: "bake heavy driftin lines to the drift track, shown at all times ... reference the
   drift build thread pics and videos on how the line exactly looks"): `ahvenisto-drift-rubber.py` (after `ahvenisto-drift.py`, needs numpy, scipy, Pillow) paints one grey picture laid
   out straight along the course, 150 slides through it and 26 starts out of the boxes, the black's place across the road read off the 2026 air photo (`BAND`),
@@ -540,7 +543,7 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   score falls away and regular cuircuit lapping is going on. when i turn left to the drift track, then the timer falls off and drift scoring stays"). Both
   clocks stand in one panel (`.both`, `.lt2`), the one whose road is not taken goes. And the cases he read and agreed to, the whole table at the head of
   `src/race/ahvtracks.js`: gravel after the drift score opened takes the score away; no score on a rallycross lap, in the shared bend neither; a rallycross left half way
-  stops its clock and the circuit's does not come back; after the drift finish the score is kept and nothing runs until the line; over the line backwards starts
+  stops its clock and the circuit's does not come back; the drift score is kept at the line, where both laps' clocks start as for anybody; over the line backwards starts
   nothing; an online race shows the circuit alone; and sliding wide while both show costs the lap its track limits' seconds, never the lap ("circuit lap gets penaly added when
   going off limits, not cancelled right?").
 - Two bends as his recordings have them (the same day; Martin: "review the last corner. it makes an outside bump and not followng the barrier. this was in the videos too?

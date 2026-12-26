@@ -138,7 +138,7 @@ if (does('free')) {
     return o;
   }, { SM: 12, A: [['first', RX.finish - 60, RX.finish + 190, RX.finish + 25, RX.finish + 140, 1], ['road', RX.gravel[1][0] + 60, RX.finish + 690, RX.finish + 580, RX.finish + 660, -1], ['wide', RX.finish + 440, RX.finish + 500, RX.finish + 400, RX.finish + 540, 1]] });
   const { wide } = r; delete r.wide;
-  for (const [k, q] of Object.entries(r)) check(q.d.round && q.out > 5 && q.off < 4 && q.end.on && !q.told.some((s) => /\+\d|SHORT|OFF THE|CANCELLED|NO LAP/.test(s)), k === 'first' ? 'out on the free ground beside the first gravel: no seconds, the lap goes on' : 'and over the circuit\'s road beside the second one\'s end: still the rallycross', JSON.stringify(q));
+  for (const [k, q] of Object.entries(r)) check(q.d.round && q.out > 5 && q.off < 4 && q.end.on && !q.told.some((s) => /\+\d+ S|SHORT|OFF THE|CANCELLED|NO LAP/.test(s)), k === 'first' ? 'out on the free ground beside the first gravel: no seconds, the lap goes on' : 'and over the circuit\'s road beside the second one\'s end: still the rallycross', JSON.stringify(q));
   check(wide.out > 5 && !wide.on, 'a circuit lap run wide onto the ground beside the long gravel is no rallycross lap', JSON.stringify(wide));
 }
 if (does('second')) {

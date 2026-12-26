@@ -93,6 +93,7 @@ const RULES = {
   'fixed-big-canvas': 'A canvas side of 1024 pixels or more written as a number: size painted canvases with paintScale() (0.6 on phones, 0.45 on a tight iPhone), share an atlas. A 2048x2048 canvas is 16 MB on the page and again on the card.',
   'window-size': 'The renderer or the camera sized from innerWidth/innerHeight: the picture\'s size comes from fitView in main.js only (29 Nov).',
   'loose-picture': 'A picture file of over a megapixel in public/ with no .ktx2 beside it: pack it for the card (tools/bake/ortho-ktx2.mjs, basisu) or make it smaller. A JPG is 4 bytes a pixel on the card; KTX2 ETC1S an eighth to a quarter.',
+  'cut-out-of-file': 'A piece cut out of a picture by createImageBitmap(file, x, y, w, h): given a file, each call unpacks the whole of it anew, and Safari\'s engine keeps every one of those as long as the piece is there (the towns\' plants: 60 MB of an iPhone\'s page for the 1.7 it draws, 26 Dec). Unpack the file once, cut the pieces out of that and close it: src/world/leafpic.js.',
   'model-pictures': 'A GLB\'s pictures over its 16 Dec total (a new model: over 6.5 megapixels, or a picture over 2048 on a side). A car body is one 2048 picture and small ones (the car skill); every megapixel is 4 MB on a phone\'s card, and twice while it is unpacked.',
 };
 
@@ -103,6 +104,7 @@ for (const f of SRC) {
   if (!['src/main.js', 'src/warm.js', 'src/world/phonetex.js'].includes(r)) add('send-behind-warmer', r, count(b, /\.initTexture\(/g));
   if (r !== 'src/warm.js') add('compile-in-frame', r, count(b, /\brenderer\.compile\(/g));
   add('fixed-big-canvas', r, count(b, /\.(?:width|height)\s*=\s*(?:\d{5,}|[1-9]\d{3})\s*[;,)\n]/g) + count(b, /new OffscreenCanvas\(\s*[1-9]\d{3}\b/g) + count(b, /\bcanvas\(\s*[1-9]\d{3}\s*[,)]/g));
+  if (r !== 'src/world/leafpic.js') add('cut-out-of-file', r, count(b, /\bcreateImageBitmap\((?:[^,(){}]|\([^()]*\))+(?:,(?:[^,(){}]|\([^()]*\))+){4}/g));
   if (r !== 'src/main.js') add('window-size', r, count(b, /setSize\([^)]*\binner(?:Width|Height)/g) + count(b, /\.aspect\s*=\s*[^;\n]*\binner(?:Width|Height)/g));
   // functions too big for the browser's fast code (any named function whose text is long enough to come near)
   for (const m of b.matchAll(/\b(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/g)) {
@@ -177,6 +179,14 @@ for (const f of walk(PUB, (x) => x.endsWith('.glb'))) {
 // the parked cars' far forms for phones, a file a kind (24 Dec 2026), made from the model as its source has it now, or a car is another one from
 // afar than close up
 for (const k of staleParked()) hard.push(`  public/data/parked/${k}.bin: missing, or that car's model changed since it was made. Run node tools/bake/parked-lods.mjs ${k} (dev server, some seconds) and commit it with tools/bake/parked-lods.json.`);
+
+// a phone's file of each picture of leaves (26 Dec 2026), made from the picture as it is now, or a phone draws the plants of before
+try {
+  for (const [f, was] of Object.entries(JSON.parse(fs.readFileSync(path.join(PUB, 'data', 'leaf-small.json'), 'utf8')))) {
+    const now = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+    if (now !== was || !fs.existsSync(path.join(ROOT, f.replace(/\.webp$/, '-s.webp')))) hard.push(`  ${f}: changed since its phone's file (-s.webp) was made, or that is missing. Run python3 tools/bake/leaf-small.py and commit what it writes.`);
+  }
+} catch (e) { hard.push(`  public/data/leaf-small.json not read (${e.message}): python3 tools/bake/leaf-small.py writes it.`); }
 
 // every track the perf check drives has its two budget lines (12 Dec: without them the check stops after 1.5 h of driving);
 // one driven as a phone alone (its entry ends in 'phone') has the phone's

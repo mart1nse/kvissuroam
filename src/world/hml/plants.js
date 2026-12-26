@@ -20,6 +20,7 @@ import RAILS from './rails.js';
 import { trodden, onTerrace } from './bank.js';
 import { weedSpots } from './weeds.js';
 import { copies } from '../packcopies.js';
+import { leafPicture } from '../leafpic.js';
 import { COVER_RUNS } from './seen.js';
 
 export const FIN_PLANTS = HML && RICH_LOOK && !(typeof location !== 'undefined' && /[?&]finPlants=0/.test(location.search));
@@ -40,18 +41,8 @@ export const cellUv = (k) => [(k % 4) / 4 + IN, 1 - (Math.floor(k / 4) + 1) / 3 
 export const BERRY_UV = [cellUv(0), cellUv(1)];
 
 // the two pictures, fetched with the woods' masks behind the loading bar, each with its smaller copies under it in the
-// file (plants.py `save`: a copy keeps as much of each leaf as the first, where the card's own would lose thin blades), cut
-// out as they are stored, the colour under a see-through dot kept; half: a phone leaves the first copy of the plants out.
+// file (src/world/leafpic.js); half: a phone leaves the first copy of the plants out.
 // And the ground's colours as the tall grass takes them (tools/fin/ahvenisto-grass.py), so a tuft is of its bank.
-async function picture(url, w, h, from) {
-  const file = await fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${url} ${r.status}`)))), jobsOf = [];
-  for (let k = 0, y = 0; k < 7; y += h >> k, k++) if (k >= from) jobsOf.push(createImageBitmap(file, 0, y, w >> k, h >> k, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-  const levels = await Promise.all(jobsOf), t = new THREE.Texture(levels[0]);
-  t.mipmaps = levels; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
-  t.userData.keepImage = true;             // (phonetex.js: its copies are its own)
-  return t;
-}
 export function loadPlantPictures(DATA, half) {
   if (!FIN_PLANTS || typeof createImageBitmap !== 'function') return Promise.resolve(null);
   const ground = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${DATA}ahvenisto-grass.jpg`; }).then((img) => {
@@ -59,7 +50,7 @@ export function loadPlantPictures(DATA, half) {
     g.drawImage(img, 0, 0);
     return { w: img.width, h: img.height, px: g.getImageData(0, 0, img.width, img.height).data };
   });
-  return Promise.all([picture(`${DATA}ferns.webp`, 512, 512, 0), picture(`${DATA}plants.webp`, 1024, 768, half ? 1 : 0), ground])
+  return Promise.all([leafPicture(`${DATA}ferns.webp`, 512, 512), leafPicture(`${DATA}plants.webp`, 1024, 768, half), ground])
     .then(([fern, sheet, under]) => ({ fern, sheet, under })).catch((err) => { console.warn('plant pictures', err); return null; });
 }
 const G_X0 = -500, G_Z0 = -110, G_RES = 2, BRIGHT = 0.2;       // (the ground picture's frame; a plant's mean brightness in plants.webp)

@@ -66,12 +66,12 @@ function contact(a, b) {
 // opts.view: metres from the car within which the BMW, the man and the rack are drawn (the parked cars' distance)
 export function createJanese(scene, world, opts = {}) {
   const VIEW = opts.view ?? 520;
-  const bmw = { ...HOME, hl: HL, hw: HW, vx: 0, vz: 0, w: 0, moving: false };
+  const bmw = { ...HOME, hl: HL, hw: HW, vx: 0, vz: 0, w: 0, moving: false, y: 0, lift: 0, wb: WB, tr: TR, s: {}, T: { tyres: [0.225, 0.225] }, g: null };      // (the last seven for the shade under it: src/cars/carshade.js)
   try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && Number.isFinite(s.x)) Object.assign(bmw, { x: s.x, z: s.z, yaw: s.yaw }); } catch { /* none */ }
 
   // (the BMW's model comes when the car is on its way there, from the car worker: made with every Tartu page it held 6 MB of
   // a phone's for the whole visit, wherever that went, 22 Dec 2026; the box the player's car meets needs none of it)
-  const carG = new THREE.Group();
+  const carG = bmw.g = new THREE.Group();
   let asked = false;
   const model = (m) => {
     m.setLights?.({ headlights: false });
@@ -115,7 +115,7 @@ export function createJanese(scene, world, opts = {}) {
     const [fx, fz, rx, rz] = axes(bmw.yaw);
     const h = (l, t) => world.heightAt(bmw.x + fx * l + rx * t, bmw.z + fz * l + rz * t);
     const fl = h(WB / 2, -TR / 2), fr = h(WB / 2, TR / 2), rl = h(-WB / 2, -TR / 2), rr = h(-WB / 2, TR / 2);
-    const y = (fl + fr + rl + rr) / 4;
+    const y = bmw.y = (fl + fr + rl + rr) / 4;
     const pitch = Math.atan2((fl + fr - rl - rr) / 2, WB), roll = Math.atan2((fr + rr - fl - rl) / 2, TR);
     // normal from the slopes along the car (forward) and across it (right)
     nrm.set(0, 1, 0)

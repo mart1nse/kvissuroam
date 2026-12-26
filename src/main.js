@@ -3294,6 +3294,7 @@ async function boot() {
   } });
   skids = createSkidMarks(world);
   if (CAR_SHADE) carShade = createCarShade(scene, { phone: isTouch });
+  if (carShade && janese) carShade.also.push(janese.bmw);
   skids.setGrass(grassMarks);
   skids.setSun(lights.sunOffset);
   scene.add(skids.mesh);

@@ -29,13 +29,16 @@ export function createKarkna(scene, world, opts = {}) {
   const clear = [0, 0];
 
   function* build() {
+    // (both or none: each looks at the other, and the frame goes on while the second is still being made)
+    const made = [];
     for (let i = 0; i < H.length; i++) {
       const o = { shadows: !!opts.shadows, seed: 3 + i * 2.3 }, fig = (yield* heroBoy(i, BOYS[i].stand, o)) || buildBoy(BOYS[i], o);
       fig.group.visible = false;
       scene.add(fig.group);
-      boys.push({ fig, ...H[i], ox: 0, oz: 0 });
+      made.push({ fig, ...H[i], ox: 0, oz: 0 });
       yield;
     }
+    boys.push(...made);
   }
 
   function update(car, dt) {

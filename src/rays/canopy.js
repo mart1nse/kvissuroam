@@ -6,7 +6,7 @@
 // so a ray begins at the crown it comes through and ends on its own patch of sun.
 //
 // Its metres are a, across the sun's way, and b, up it. Red: how much of the sun the crowns take, green: that times how high the
-// highest of them stands, blue: how high the houses do (0: none). It is made of cells of 32 m, each with one place in the picture wherever the
+// highest of them stands, blue: how high the houses do (0: none), cover: that times which leaves they have (1, 3/4, 1/2 and 1/4, in the order of src/world/leafedge.js). It is made of cells of 32 m, each with one place in the picture wherever the
 // car goes (the picture wraps round), so on a drive only the cells that come into reach are drawn, four at most a frame. There are two such
 // pictures: the one nobody reads is brought up to date, what the other has copied over on the card, then the two change places and it
 // rests some frames, because a card works behind the page and waits where a picture it still reads is written.
@@ -14,6 +14,7 @@
 // Nothing of it goes through the work queue: a step is a few hundred trees looked up in lists (`listTrees`) and one small drawing, and behind a
 // long row of houses to build the shade would come too late.
 import * as THREE from 'three';
+import { LEAF_EDGE } from '../city.js';
 import { clearFill } from '../world/impostor.js';
 import { LOW, HIGH } from '../trees/shade.js';
 import { TREE_SHADE } from '../world/treeshade.js';
@@ -35,7 +36,7 @@ precision highp float;
 uniform vec2 uRect;               // 2 / the cells' size drawn now (m)
 `;
 const treeMat = () => new THREE.RawShaderMaterial({
-  glslVersion: THREE.GLSL3, uniforms: { map: { value: null }, uRect: { value: null }, uRise: { value: 1 } },
+  glslVersion: THREE.GLSL3, uniforms: { map: { value: null }, uRect: { value: null }, uRise: { value: 1 }, uLeaves: { value: 1 }, uFull: { value: 0.6 } },
   vertexShader: VERT + /* glsl */ `
 in vec2 position;                 // the sheet: -1 to 1 across, 0 to 1 up
 in vec4 iAt;                      // its foot in the cells (a, b), half its width and the tree's height as b has it (m)
@@ -49,14 +50,14 @@ void main() {
   gl_Position = vec4((iAt.xy + vec2(position.x * iAt.z, b)) * uRect - 1.0, 0.0, 1.0);
 }`,
   // (the sheet's cover, a step sharper than its size asks: it is much finer across than up)
-  fragmentShader: `precision highp float; uniform sampler2D map; in vec2 vU; in float vH; out vec4 o;
-void main() { float c = smoothstep(0.2, 0.6, texture(map, vU, -1.0).r); o = vec4(c, c * clamp(vH, 0.0, 1.0), 0.0, 0.0); }`,
+  fragmentShader: `precision highp float; uniform sampler2D map; uniform float uLeaves, uFull; in vec2 vU; in float vH; out vec4 o;
+void main() { float c = smoothstep(0.2, uFull, texture(map, vU, -1.0).r); o = vec4(c, c * clamp(vH, 0.0, 1.0), 0.0, c * uLeaves); }`,
   side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
 });
 const gapMat = () => new THREE.RawShaderMaterial({
   glslVersion: THREE.GLSL3, uniforms: { map: GAPS.tex, uGap: { value: new THREE.Vector4() } },
   vertexShader: 'precision highp float; in vec2 position; uniform vec4 uGap; out vec2 vU; void main() { vU = uGap.xy + uGap.zw * vec2(position.x * 0.5 + 0.5, position.y); gl_Position = vec4(position.x, position.y * 2.0 - 1.0, 0.0, 1.0); }',
-  fragmentShader: 'precision highp float; uniform sampler2D map; in vec2 vU; out vec4 o; void main() { o = vec4(vec2(texture(map, vU).r), 1.0, 1.0); }',
+  fragmentShader: 'precision highp float; uniform sampler2D map; in vec2 vU; out vec4 o; void main() { float g = texture(map, vU).r; o = vec4(g, g, 1.0, g); }',
   side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
 });
 const houseMat = () => new THREE.RawShaderMaterial({
@@ -100,7 +101,8 @@ export function createCanopy(renderer, world, { phone = false, tight = false, su
     where.setUsage(THREE.DynamicDrawUsage); more.setUsage(THREE.DynamicDrawUsage);
     g.setIndex(order); g.setAttribute('position', quad); g.setAttribute('iAt', where); g.setAttribute('iMore', more); g.instanceCount = 0;
     const m = p ? p.mesh.material : oneTree.clone();                   // (a picture each, the one program)
-    m.uniforms.map.value = sp.farMat.map; m.uniforms.uRect.value = rect;
+    // (a phone has no other shade of the trees than this picture: its crowns keep more of their thin places, or there is no edge to cut leaves out of, src/world/leafedge.js)
+    m.uniforms.map.value = sp.farMat.map; m.uniforms.uRect.value = rect; m.uniforms.uLeaves.value = 1 - 0.25 * sp.leaves; if (LEAF_EDGE && phone) m.uniforms.uFull.value = 0.95;
     return (pool[k] = { g, where, more, room, n: 0, half: Math.abs(sp.far.attributes.position.getX(0)), mesh: add(g, m, 0) });
   }
   const flat = new THREE.BufferGeometry(); flat.setIndex(order); flat.setAttribute('position', quad);

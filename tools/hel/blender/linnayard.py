@@ -27,7 +27,7 @@ def foodcourt():
             s = l * (i + 0.5) / n; W.shop(s, l / n - 0.7, g, 40.0, 3, BL, 0.14, 0.5, None, 0.8, False); W.awning(s - l / n / 2 + 0.3, s + l / n / 2 - 0.3, 40.35, (0xe8b43a, 0xf0e4c6)[0], 0.9, 0.5, 0xf4efe2)
     house([(x0, z0), (x0, z1), (x1, z1), (x1, z0)], 40.8, 0xece2c8, 'panels', {0: shops, 1: shops}, None, 0.1)
     slab(T, [L(*p) for p in ((x0 - 2.0, z0 - 0.4), (x0 - 2.0, z1 + 2.0), (x1 + 0.4, z1 + 2.0), (x1 + 0.4, z0 - 0.4))], 40.9, y, 0xb8b2a8, 0xf0e6cc, SOFFIT)
-    rail(Z.at(*O), [L(x0 - 1.9, z0 - 0.3), L(x0 - 1.9, z1 + 1.9), L(x1 + 0.3, z1 + 1.9), L(x1 + 0.3, z0)], 1.05, WHITE, 1.7, 2, y=y, pick=0.17); q = [L(x0 - 1.92, z0 - 0.3), L(x0 - 1.92, z1 + 1.92), L(x1 + 0.3, z1 + 1.92)]
+    rail(Z.at(*O), [L(x0 - 1.9, z0 - 0.3), L(x0 - 1.9, z1 + 1.9), L(x1 + 0.3, z1 + 1.9), L(x1 + 0.3, z0)], 1.05, WHITE, 1.7, 2, y=y, pick=0.17, stop=True); q = [L(x0 - 1.92, z0 - 0.3), L(x0 - 1.92, z1 + 1.92), L(x1 + 0.3, z1 + 1.92)]
     for a, b in zip(q, q[1:]): T.bar('paint', (*a, y + 1.05), (*b, y + 1.05), 0.07, 0.07, WHITE, 'az')
     X0, X1, Z0, Z1 = x0 + 0.4, x1, z0, z1 - 0.6                                                      # (the glazed room)
     for a, b in (((X0, Z0), (X0, Z1)), ((X0, Z1), (X1, Z1)), ((X1, Z1), (X1, Z0)), ((X1, Z0), (X0, Z0))):
@@ -435,7 +435,7 @@ def poppis():
         e.tube('paint', [(4.8, 0, y + 0.25), (5.3, 0, y - 0.6), (5.35, 0, y - 2.4), (5.2, 0, g + 2.2)], 0.09, YE, 5)
         for w, q in ((-0.72, 1), (0.72, -1)): c = e.turn((5.2, w), 90.0); blob(c, 'paint', (0, 0, g + 1.55), (0.62, 0.62, 0.5), GR, 9, 4, -math.pi / 2, 0.35); blob(c.small(), 'paint', (0, 0, g + 1.5), (0.5, 0.45, 0.42), 0x9ad24a, 7, 3, -0.2, 0.9); [disc(c.small(), 'paint', (0.62 * math.cos(z) * 0.98, 0.62 * math.sin(z) * 0.98, g + 1.45), (math.cos(z), math.sin(z), -0.2), 0.09, WHITE, 6) for z in (0.4, 1.3, 2.2, 3.1, 4.0, 4.9, 5.8)]
         e.bar('paint', (5.2, -0.72, g + 2.15), (5.2, 0.72, g + 2.15), 0.08, 0.08, YE, '')
-    rail(t, [(7.3 * math.cos(TAU * i / 20), 7.3 * math.sin(TAU * i / 20)) for i in range(20)], 1.05, 0xc23a7c, 1.6, 2, pick=0.28, close=True, y=g); e = Z.face_to(-268.4, 7891.0, -258.0, 7888.0); word(e, 'POPPIS', 0, 0.06, g + 2.7, 0.8, (0x8af05a, 0xff7ab8)); e.box('paint', -2.0, 2.0, -0.08, 0.04, g + 2.5, g + 3.5, 0x6a2a5a); [e.tube('paint', [(u, -0.02, gy(e, u) - 0.2), (u, -0.02, g + 2.5)], 0.07, YE, 5) for u in (-1.7, 1.7)]
+    rail(t, [(7.3 * math.cos(TAU * i / 20), 7.3 * math.sin(TAU * i / 20)) for i in range(20)], 1.05, 0xc23a7c, 1.6, 2, pick=0.28, close=True, y=g, stop=True); e = Z.face_to(-268.4, 7891.0, -258.0, 7888.0); word(e, 'POPPIS', 0, 0.06, g + 2.7, 0.8, (0x8af05a, 0xff7ab8)); e.box('paint', -2.0, 2.0, -0.08, 0.04, g + 2.5, g + 3.5, 0x6a2a5a); [e.tube('paint', [(u, -0.02, gy(e, u) - 0.2), (u, -0.02, g + 2.5)], 0.07, YE, 5) for u in (-1.7, 1.7)]
     S.solid(-275.9, 7893.6, 0.0, 6.9, 3.6, g + 1.0); S.solid(-275.9, 7893.6, 90.0, 6.9, 3.6, g + 1.0); [S.solid(-275.9, 7893.6, d, 5.2, 5.2, g + 1.0) for d in (45.0,)]
 
 

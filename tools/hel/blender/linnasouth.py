@@ -102,7 +102,7 @@ def southgate():
             z = 7963.6 + 2.9 * i + (0.8 if x in (-254.2, -241.2) else 0)
             if math.hypot(x - c[0], z - c[1]) < 11.8 and not (z > 7977 or math.hypot(x - c[0], z - c[1]) > 6.9 and z > 7973.5): S.plant(x, z, 5.0 + 1.6 * ((i * 0.37 + abs(x) * 0.13) % 1), 1.7, 16)
     carpet(Z, [(-252.6, 7979.0), (-245.6, 7979.0), (-244.8, 7986.0), (-247.0, 7991.5), (-255.0, 7992.0), (-254.4, 7986.0)], (0xa49c9c,), part='slabs')
-    rail(T, [L(*p) for p in ((-245.7, 7961.0), (-240.6, 7962.6), (-237.6, 7966.6), (-236.6, 7971.6))], 1.05, LILAC, 1.7, 2, pick=0.2)
+    rail(T, [L(*p) for p in ((-245.7, 7961.0), (-240.6, 7962.6), (-237.6, 7966.6), (-236.6, 7971.6))], 1.05, LILAC, 1.7, 2, pick=0.2, stop=True)
 
 
 def circuskiosk():
@@ -166,7 +166,7 @@ def tulireki():
         n = 15
         for i in range(n): u0 = -3.4 + 6.8 * i / n; w = 6.8 / n * 1.35; y = g + 0.35 * h + 0.65 * h * (0.45 + 0.55 * rr.random()) * (1 - 0.35 * abs(2 * i / n - 1)); s = rr.uniform(-0.25, 0.25); [e.face('lamp', [(u0, v * d, g), (u0 + w, v * d, g), (u0 + w * 0.9, v * d, g + (y - g) * 0.45), (u0 + w / 2 + s, v * d, y)], col, (0, d, 0), True) for d in ((1, -1) if k == 0 else (1,))]
     word(e, 'Tulireki', 0, 0.2, g + 0.35, 1.25, 0x2a1a14, False, 0.12, SERIF); e.box('boards', -3.6, 3.6, -0.2, 0.05, g - 0.5, g + 0.12, 0x4a3024, '')
-    rail(T, [L(*p) for p in ((-320.4, 7888.0), (-318.2, 7892.0), (-321.6, 7898.6), (-326.6, 7901.6))], 1.05, 0x7a6a5c, 1.5, 2); S.wall(*B, B[0], top=Y + 1.0, both=True)
+    rail(T, [L(*p) for p in ((-320.4, 7888.0), (-318.2, 7892.0), (-321.6, 7898.6), (-326.6, 7901.6))], 1.05, 0x7a6a5c, 1.5, 2, stop=True); S.wall(*B, B[0], top=Y + 1.0, both=True)
 
 
 def pikajuna():
@@ -326,6 +326,8 @@ def rapids():
                 e = mix(p, q, s); g = min(G(*e), 34.0) if 0 < i < 4 else G(*e); h = y + (w - y) * s
                 if h - g > 0.6: T.bar('wood', (*L(*e), g - 0.4), (*L(*e), h - 0.3), 0.3, 0.3, 0x54402f, 'az')
         S.wall(a, c_, top=max(y, w) + 1.1, low=min(y, w) - 0.8, both=True); S.wall(b, d, top=max(y, w) + 1.1, low=min(y, w) - 0.8, both=True)
+        if i in (1, len(K) - 2):                                                                                      # (boarded up under the deck where it comes down to the ground, or a car that drove in under it was lifted through it)
+            S.wall(a, b, top=y - 0.06, both=True); T.face('net', [(*L(*a), G(*a) - 0.3), (*L(*b), G(*b) - 0.3), (*L(*b), y - 0.3), (*L(*a), y - 0.3)], 0x4a3a2c, (c_[0] - a[0], c_[1] - a[1], 0))
     m = (-262.5, 7934.2); c0 = L(*m); H = [L(*p) for p in HX]; n = len(H); ey, tp_ = 39.5, 41.3
     for i in range(n):
         a, b = H[i], H[(i + 1) % n]; q = ((a[0] + b[0]) / 2 - c0[0], (a[1] + b[1]) / 2 - c0[1]); s = lambda p: (p[0] * 0.35 + c0[0] * 0.65, p[1] * 0.35 + c0[1] * 0.65, tp_ - 0.35); T.face('pantiles', [(*a, ey), (*b, ey), s(b), s(a)], 0x7a5a44, (*q, 9)); T.face('pantiles', [s(a), s(b), (*c0, tp_ + 0.35)], 0x86644c, (*q, 6)); T.face('paint', [(*a, ey - 0.18), (*b, ey - 0.18), (*b, ey + 0.02), (*a, ey + 0.02)], 0x4a3428, (*q, 0)); T.bar('wood', (*a, min(G(a[0] + O[0], a[1] + O[1]), 34.0) - 0.4), (*a, ey), 0.26, 0.26, 0x5a4232, 'az'); swag(F, (*a, ey - 0.2), (*b, ey - 0.2), 0.2, 0.45, WARM, wire=False)
@@ -371,7 +373,7 @@ def fenced(c, r, h=1.05, col=IRON, gap=(0, 0), step=20):
         if gap[0] < a < gap[1]: P.append([]) if P[-1] else None
         else: P[-1].append(L(c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a))))
     for p in P:
-        if len(p) > 1: rail(T, p, h, col, 1.8, 2, pick=0.25)
+        if len(p) > 1: rail(T, p, h, col, 1.8, 2, pick=0.25, stop=True)
 
 
 def helicopters():
@@ -467,7 +469,7 @@ def core():
     # the steel slides down the bank, the barrel, a fence, the name
     k = Z.at(-219.6, 7940.4); y = gy(k); k.box('boards', -0.7, 0.7, -0.7, 0.7, y - 0.4, y + 1.7, 0x8a6a4a, 'b'); k.box('paint', -0.9, 0.9, -0.9, 0.9, y + 1.7, y + 1.85, 0x7a4a34, '')
     for x0, z0, x1, z1 in ((-220.6, 7940.4, -222.3, 7943.6), (-219.2, 7941.2, -219.6, 7944.8)): P = [(x0, z0), (x0 * 0.7 + x1 * 0.3, z0 * 0.7 + z1 * 0.3), (x0 * 0.35 + x1 * 0.65, z0 * 0.35 + z1 * 0.65), (x1, z1)]; T.tube('metal', [(*L(*p), max(G(*p), 38.6) + q) for p, q in zip(P, (0.95, 0.75, 0.55, 0.45))], 0.42, 0xc8d0d6, 9)
-    a, b = (-230.0, 7938.7), (-230.4, 7941.2); T.tube('boards', [(*L(*a), G(*a) + 0.62), (*L(*b), G(*b) + 0.62)], 0.72, 0xb8855a, 12); T.tube('paint', [(*L(*a), G(*a) + 0.62), (*L(*b), G(*b) + 0.62)], 0.6, 0x4a3024, 10); rail(T, [L(*p) for p in ((-229.4, 7937.6), (-225.4, 7938.2), (-221.4, 7938.2))], 1.0, 0x6a4c3a, 1.6, 2)
+    a, b = (-230.0, 7938.7), (-230.4, 7941.2); T.tube('boards', [(*L(*a), G(*a) + 0.62), (*L(*b), G(*b) + 0.62)], 0.72, 0xb8855a, 12); T.tube('paint', [(*L(*a), G(*a) + 0.62), (*L(*b), G(*b) + 0.62)], 0.6, 0x4a3024, 10); rail(T, [L(*p) for p in ((-229.4, 7937.6), (-225.4, 7938.2), (-221.4, 7938.2))], 1.0, 0x6a4c3a, 1.6, 2, stop=True)
     e = Z.at(-229.0, 7949.6, 200.0); e = Z.at(-227.6, 7950.0, 8.0); y = gy(e); e.box('boards', -1.9, 1.9, -0.06, 0.06, y + 1.6, y + 2.25, 0x7a5a3a, ''); word(e, 'MATKA MAAN YTIMEEN', 0, 0.08, y + 1.82, 0.22, 0xffe08a, both=True); [e.bar('wood', (u, 0, y - 0.2), (u, 0, y + 2.4), 0.13, 0.13, 0x5a4230, 'a') for u in (-1.75, 1.75)]
 
 
@@ -506,7 +508,7 @@ def ponies():
         j = round((i + 0.3) * m / 9) % m; p, q = Q[j], Q[(j + 1) % m]; y = G(p[0] + O[0], p[1] + O[1]); horse(T, p[0], p[1], y + 1.05, math.degrees(math.atan2(q[1] - p[1], q[0] - p[0])), (0x8a5a34, 0xf0ece0, 0xd8c8a8, 0x4a342a)[i % 4], (RED, 0x2f62b8, 0xd8a02c)[i % 3], (0x3a2a20, 0x2a2a2a, 0xf0e8d8)[i % 3], 0.9, None, False); F.bar('paint', (p[0], p[1], y + 0.28), (p[0], p[1], y + 0.95), 0.08, 0.2, 0x5a5c62)
         if i % 4 == 1: [disc(F.turn((p[0], p[1]), math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))), 'paint', (u, 0.155 * k, y + 1.08 + w), (0, k, 0), 0.05, 0x3a2a22, 5) for k in (-1, 1) for u, w in ((-0.3, 0.03), (-0.12, -0.06), (0.1, 0.05), (0.28, -0.03))]
     for x, z in ((-170.6, 7930.4), (-171.6, 7936.6), (-168.8, 7923.4)): p = L(x, z); y = G(x, z); T.lathe('paint', *p, [(0.12, y - 0.1), (0.1, y + 0.75), (0.14, y + 0.8)], 0xf0e8d4, 7, False); T.lathe('paint', *p, [(0.55, y + 0.75), (0.5, y + 1.0), (0.28, y + 1.22), (0.0, y + 1.3)], 0xd83a30, 10, False); T.lathe('lamp', *p, [(0.1, y + 0.74), (0.5, y + 0.76)], WARM, 8, False); dots(F, *p, 0.46, y + 1.06, 0.4, WHITE, 0.08, 7)
-    rail(T, [L(*p) for p in ((-178.2, 7936.0), (-178.0, 7940.6), (-174.2, 7943.4), (-168.4, 7942.0), (-165.6, 7934.2), (-165.4, 7927.2), (-163.6, 7921.2), (-166.4, 7915.8), (-169.6, 7916.6))], 1.0, 0x2f7a5a, 1.7, 2, pick=0.25)
+    rail(T, [L(*p) for p in ((-178.2, 7936.0), (-178.0, 7940.6), (-174.2, 7943.4), (-168.4, 7942.0), (-165.6, 7934.2), (-165.4, 7927.2), (-163.6, 7921.2), (-166.4, 7915.8), (-169.6, 7916.6))], 1.0, 0x2f7a5a, 1.7, 2, pick=0.25, stop=True)
 
 
 def toytrain():

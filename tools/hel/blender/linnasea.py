@@ -80,7 +80,7 @@ def mustekala():
             z.box('paint', -0.58, 0.58, -0.46, 0.0, y + 0.34, y + 0.5, 0x24262c, 'b'); z.tube('paint', [(-0.66, 0.1, y + 0.8), (-0.6, 0.34, y + 0.98), (0.6, 0.34, y + 0.98), (0.66, 0.1, y + 0.8)], 0.035, BLACK, 4)
             z.face('paint', [(-0.6, 0.755, y + 0.3), (0.6, 0.755, y + 0.3), (0.58, 0.775, y + 0.54), (-0.58, 0.775, y + 0.54)], TQ, (0, 1, 0)); z.face('paint', [(-0.58, 0.775, y + 0.54), (0.58, 0.775, y + 0.54), (0.52, 0.71, y + 0.72), (-0.52, 0.71, y + 0.72)], TQ, (0, 1, 0.3)); disc(z, 'paint', (0, 0.79, y + 0.56), (0, 1, 0.1), 0.12, 0xd050b0, 7)
             for q_ in (-1, 1): [z.bar('paint', (0.08 * q_, 0.79, y + 0.52 - 0.03 * j), (q_ * (0.5 - 0.1 * j), 0.785, y + (0.56, 0.44, 0.35)[j]), 0.02, 0.05, 0xd050b0, 'az') for j in range(3)]
-    rail(T, [L(c[0] + 9.2 * math.cos(RAD(a)), c[1] + 9.2 * math.sin(RAD(a))) for a in range(112, 442, 15)], 1.05, 0x3f8a5a, 1.6, 2, y=g)
+    rail(T, [L(c[0] + 9.2 * math.cos(RAD(a)), c[1] + 9.2 * math.sin(RAD(a))) for a in range(112, 442, 15)], 1.05, 0x3f8a5a, 1.6, 2, y=g, stop=True)
     # its board by the rock, the kiosk with round panes and a laughing sun
     e = Z.at(-55.6, 7768.6, 0.0); y = gy(e) + 0.7; word(e, 'mustekala', 0, 0.12, y + 0.35, 1.25, 0xffd86a, font=SCRIPT); word(e, 'mustekala', 0.05, 0.06, y + 0.3, 1.25, 0x8a5a1a, False, font=SCRIPT); [e.bar('paint', (-3.6, 0, y + q), (3.6, 0, y + q), 0.07, 0.07, 0x5a5650, 'az') for q in (0.3, 1.35)]; [e.bar('paint', (u, 0, y - 1.4), (u, 0, y + 1.4), 0.07, 0.07, 0x5a5650, 'a') for u in (-3.4, -1.1, 1.1, 3.4)]
     bulbs(e.small(), [(-3.6 + 0.4 * i, 0.08, y + (0.12, 1.75)[j]) for i in range(19) for j in (0, 1)], BULB, 0.06, (0, 1, 0))
@@ -159,7 +159,7 @@ def hypytin():
     for i in range(4):
         a = TAU * (i + 0.5) / 4; e = t.turn((0, 0), math.degrees(a)); B = [(1.15, -0.55, y + 1.2), (2.35, -1.35, y + 2.0), (2.9, 0.0, y + 1.75), (2.35, 1.35, y + 2.0), (1.15, 0.55, y + 1.2)]; C = [(1.12, -0.4, y + 2.3), (1.7, -0.9, y + 3.0), (2.0, 0.0, y + 3.05), (1.7, 0.9, y + 3.0), (1.12, 0.4, y + 2.3)]
         for j in range(4): o = (B[j][0] + B[j + 1][0], (B[j][1] + B[j + 1][1]) * 0.8, 1.2); q = [B[j], B[j + 1], C[j + 1], C[j]]; e.face('paint', q, (0x2c2826, 0x3a3532)[j % 2], o); e.face('paint', q, 0x1e1c1c, tuple(-x for x in o)); e.small().bar('paint', B[j], B[j + 1], 0.06, 0.06, 0x5a5450, 'az')
-    bulbring(f, 0, 0, 2.58, y + 0.08, 32, WARM, 0.05); rail(t, [(4.1 * math.cos(RAD(a)), 4.1 * math.sin(RAD(a))) for a in range(200, 531, 30)], 1.05, 0x9aa0a6, 1.5, 2, pick=0.24, y=g)
+    bulbring(f, 0, 0, 2.58, y + 0.08, 32, WARM, 0.05); rail(t, [(4.1 * math.cos(RAD(a)), 4.1 * math.sin(RAD(a))) for a in range(200, 531, 30)], 1.05, 0x9aa0a6, 1.5, 2, pick=0.24, y=g, stop=True)
     e = Z.face_to(-86.8, 7829.0, -95.0, 7826.0); h = gy(e); e.box('paint', -0.85, 0.85, -0.05, 0.05, h + 0.75, h + 2.5, WHITE, ''); [e.box('paint', *q, 0.05, 0.08, *w, BL, 'bn') for q, w in (((-0.85, 0.85), (h + 2.4, h + 2.52)), ((-0.85, 0.85), (h + 0.72, h + 0.84)), ((-0.85, -0.74), (h + 0.75, h + 2.5)), ((0.74, 0.85), (h + 0.75, h + 2.5)))]; word(e, 'HYPYTIN', 0, 0.07, h + 1.95, 0.27, BL, False); [e.small().box('paint', -0.6, 0.6 - 0.25 * (i % 2), 0.05, 0.06, h + 1.7 - 0.14 * i, h + 1.75 - 0.14 * i, 0x8a9ab0, 'bn') for i in range(5)]; [e.bar('paint', (u, 0, h - 0.2), (u, 0, h + 0.8), 0.1, 0.1, BL, 'a') for u in (-0.7, 0.7)]
 
 

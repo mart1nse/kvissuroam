@@ -51,7 +51,18 @@ def pipe(t, P, R, side, high, r, col, n=3, closed=True, part='paint'):
     q = [tuple(P[i][j] + R[i][0][j] * side + R[i][1][j] * high for j in range(3)) for i in range(len(P))]; t.tube(part, q + [q[0]] if closed else q, r, col, n)
 
 
+def lowdown(P, wide=1.2):
+    """Where a track lies so near the ground that a car would meet it: a wall along it from both sides."""
+    n = len(P); i = 0; near = [p[2] - 1.0 - G(p[0], p[1]) < 1.2 for p in P]
+    while i < n - 1:
+        if not near[i]: i += 1; continue
+        j = i + 1
+        while j + 1 < n and near[j] and j - i < 4: j += 1
+        a, b = P[i], P[j]; S.wall((O[0] + a[0], O[1] + a[1]), (O[0] + b[0], O[1] + b[1]), top=min(a[2], b[2]) + 0.1, low=min(a[2], b[2]) - 2.6, half=0.5, both=True); i = j
+
+
 def track(P, R, rail, spine, gauge=0.55, deep=0.75, rs=0.24, closed=True, every=1):
+    lowdown(P)
     pipe(T if every == 1 else F, P, R, 0, -deep, rs, spine, 4, closed)
     for s in (-gauge, gauge): pipe(T, P, R, s, 0, 0.085, rail, 3, closed)
     for i in range(0, len(P), every):
@@ -316,7 +327,7 @@ for s in (-1, 1):
     e.face('paint', [(s * 6.4, 0.2, y + 2.6), (s * 7.4, 0.9, y + 2.6), (s * 6.9, 0.4, y + 6.4)], 0x8fa3b8, (0, 1, 0.1)); e.face('paint', [(s * 5.9, 0.9, y + 2.6), (s * 6.4, 0.2, y + 2.6), (s * 6.9, 0.4, y + 6.4)], 0xa9bacb, (-s, 1, 0.1))
     e.box('paint', s * 5.4, s * 7.6, 0.0, 0.9, y + 2.2, y + 2.7, 0x55606e, '')
 word(e, 'LINNUNRATA', -0.6, 0.42, y + 8.3, 1.7, (0xff7ab0, 0xff6f8e, 0xff7a66, 0xff8f4a, 0xffa53c, 0xffb934, 0xffc92f, 0xffd22e, 0xffdc30, 0xffe338), font='/usr/share/fonts/opentype/inter/Inter-ExtraBoldItalic.otf'); word(e, 'eXtra', 4.3, 0.42, y + 6.6, 1.15, (0x9fd4f0, 0xffb02e, 0x9fd4f0, 0x9fd4f0, 0x9fd4f0), font='/usr/share/fonts/opentype/inter/Inter-ExtraBoldItalic.otf')
-rail(T, [(u + 36.2 * math.cos(math.radians(q)), v + 36.2 * math.sin(math.radians(q))) for q in range(-62, 215, 5) if True], 1.1, 0x3fa9a4, 2.0, 2)
+rail(T, [(u + 36.2 * math.cos(math.radians(q)), v + 36.2 * math.sin(math.radians(q))) for q in range(-62, 215, 5)], 1.1, 0x3fa9a4, 2.0, 2, stop=True)
 
 for a, b in POSTS: S.post(O[0] + a, O[1] + b, 0.3, 70.0)
 V_ = [(-150.5, 7831.0), (-116.0, 7838.0), (-111.5, 7817.0), (-160.0, 7737.0), (-181.0, 7737.5), (-184.5, 7752.0), (-150.5, 7831.0)]; S.wall(*V_, top=48.0, both=True)          # (the wooden one's fence)

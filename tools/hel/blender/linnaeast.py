@@ -161,7 +161,7 @@ def swingi():
     # the platform's fence, the hut, the long roof
     hut = Z.at(-181.4, 7857.6, 54.0 + 90); y = gy(hut); hut.box('boards', -1.4, 1.4, -1.6, 1.6, y - 0.4, y + 2.7, CREAM, 'b'); hut.box('paint', -1.75, 1.75, -1.95, 1.95, y + 2.7, y + 2.95, 0x33473c, ''); [hut.box('glass', *q, y + 1.1, y + 2.3, 0x2c343c, 'b') for q in ((-1.1, 1.1, 1.58, 1.63), (-1.1, 1.1, -1.63, -1.58), (1.38, 1.43, -1.2, 1.2))]; S.solid(-181.4, 7857.6, 144, 1.4, 1.6, y + 3)
     hut = Z.at(-162.6, 7859.6, 54.0); y = gy(hut); hut.box('boards', -1.8, 1.8, -1.2, 1.2, y - 0.6, y + 2.7, CREAM, 'b'); hut.box('paint', -2.1, 2.1, -1.5, 1.5, y + 2.7, y + 2.95, 0x33473c, ''); S.solid(-162.6, 7859.6, 54, 1.8, 1.2, y + 3)
-    for a, b in (((-9.2, 6.0), (9.0, 6.0)), ((9.0, 6.0), (9.0, -5.8)), ((9.0, -5.8), (-6.5, -5.8))): rail(t, [a, b], 1.15, 0x2b6a48, 1.5, 2, pick=0.22)
+    for a, b in (((-9.2, 6.0), (9.0, 6.0)), ((9.0, 6.0), (9.0, -5.8)), ((9.0, -5.8), (-6.5, -5.8))): rail(t, [a, b], 1.15, 0x2b6a48, 1.5, 2, pick=0.22, stop=True)
     P = [L(*p) for p in PLAN['swingi']]; y = g + 3.35; q = Z.at(-181.2, 7844.5, -33.0); slab(T, P, y, y + 0.35, 0x5f5a3e, 0x22352b, 0x74905a); s = F
     for a, b in zip(P, P[1:] + P[:1]):
         l = math.dist(a, b); m = max(1, round(l / 0.4)); o = ((b[1] - a[1]) / l, -(b[0] - a[0]) / l); c0 = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); sg = 1 if (a[0] - c0[0]) * o[0] + (a[1] - c0[1]) * o[1] > 0 else -1; o = (o[0] * sg, o[1] * sg)
@@ -193,7 +193,7 @@ def chains():
         a = TAU * (i + 0.5) / m; h, l, tilt = (3.6, 4.3, 0.62) if i % 2 else (3.05, 4.1, 0.56); p = (h * math.cos(a), h * math.sin(a), base + 6.05); r_ = h + l * math.sin(tilt); y = base + 6.05 - l * math.cos(tilt); b = a - 0.1; q = (r_ * math.cos(b), r_ * math.sin(b), y); T_ = (-math.sin(b), math.cos(b)); C_ = (0xb8402e, 0x2f62a8)[i % 2]
         for s in (-1, 1): f.tube('paint', [(p[0] + T_[0] * 0.1 * s, p[1] + T_[1] * 0.1 * s, p[2]), (q[0] + T_[0] * 0.26 * s, q[1] + T_[1] * 0.26 * s, q[2] + 0.55)], 0.018, 0xb9bcc0, 3)
         e = t.turn(q[:2], math.degrees(b) + 90); K = lambda v, w: (0, v, w); tl = tilt; X, Y, N = (1, 0, 0), (0, math.cos(tl), -math.sin(tl)), (0, math.sin(tl), math.cos(tl)); crate(e, 'paint', (0, 0, y), X, Y, N, (0.27, 0.22, 0.03), C_, ''); crate(e, 'paint', tuple(-0.22 * Y[j] + 0.28 * N[j] + (0, 0, y)[j] for j in range(3)), X, Y, N, (0.27, 0.03, 0.27), C_, 'b')
-    rail(t, [(5.6 * math.cos(TAU * i / 20), 5.6 * math.sin(TAU * i / 20)) for i in range(18)], 1.1, 0x2f8a80, 1.7, 2, pick=0.2)
+    rail(t, [(5.6 * math.cos(TAU * i / 20), 5.6 * math.sin(TAU * i / 20)) for i in range(18)], 1.1, 0x2f8a80, 1.7, 2, pick=0.2, stop=True)
     for a in range(0, 330, 30): x, z_ = c[0] + 6.6 * math.cos(math.radians(a + 20)), c[1] + 6.6 * math.sin(math.radians(a + 20)); h = Z.at(x, z_).small(); posy(h, (0, 0, gy(h)), 0.62, ((0xe04a5a, 0xf4d84a), (0xf2efe8, 0xe06aa0))[(a // 30) % 2], 8)
     S.post(*c, 1.3, g + 8); e = Z.face_to(c[0] - 4.4, c[1] + 4.4, c[0] - 9, c[1] + 9); y = gy(e); e.box('paint', -1.5, 1.5, -0.1, 0.1, y + 1.4, y + 2.1, 0x2f8a80, ''); word(e, 'KETJUKARUSELLI', 0, 0.12, y + 1.62, 0.26, 0xffe08a); [e.tube('paint', [(1.3 * s, 0, y - 0.2), (1.3 * s, 0, y + 1.4)], 0.05, IRON, 5) for s in (-1, 1)]
 
@@ -372,7 +372,7 @@ def pellen():
     for x, z_ in ((-111.3, 7874.9), (-108.0, 7872.2)):                                          # (two dark hipped roofs over its way out)
         e = Z.at(x, z_, -31.0); y = gy(e); hoop(e, 'pantiles', 0, 0, 2.75, y + 2.7, 0.05, y + 4.1, 4, (0x3c3e44, 0x45474d), math.pi / 4); hoop(e, 'paint', 0, 0, 2.75, y + 2.55, 2.75, y + 2.7, 4, 0x2f3036, math.pi / 4); ceiling(e, [ANG(0, 0, 2.72, 45 + 90 * i, y + 2.58) for i in range(4)], (0, 0, y + 3.3), 0xa8704a)
         for i in range(4): p = ANG(0, 0, 2.45, 45 + 90 * i, 0); e.bar('wood', (*p[:2], y - 0.2), (*p[:2], y + 2.65), 0.14, 0.14, 0x4a3a30, 'az'); q = e.P(*p[:2]); S.post(q[0] + O[0], q[1] + O[1], 0.14, y + 2.6)
-    lawn = [(-126.2, 7873.6), (-124.5, 7871.6), (-122.4, 7866.4), (-110.4, 7858.9), (-106.4, 7862.6)]; carpet(Z, [(-127.6, 7871.9), (-111.2, 7861.9), (-109.8, 7862.6), (-106.8, 7861.2), (-110.6, 7855.9), (-131.0, 7868.0)] if 0 else [(-125.9, 7873.2), (-107.0, 7861.6), (-110.6, 7855.9), (-129.4, 7867.4)], (0x5f8f3c,), part='lawn'); rail(T, [L(*p) for p in ((-126.4, 7873.4), (-129.7, 7867.6), (-110.7, 7855.6), (-106.6, 7861.4))], 1.0, 0x2f8a68, 1.7, 2, pick=0.2)
+    lawn = [(-126.2, 7873.6), (-124.5, 7871.6), (-122.4, 7866.4), (-110.4, 7858.9), (-106.4, 7862.6)]; carpet(Z, [(-127.6, 7871.9), (-111.2, 7861.9), (-109.8, 7862.6), (-106.8, 7861.2), (-110.6, 7855.9), (-131.0, 7868.0)] if 0 else [(-125.9, 7873.2), (-107.0, 7861.6), (-110.6, 7855.9), (-129.4, 7867.4)], (0x5f8f3c,), part='lawn'); rail(T, [L(*p) for p in ((-126.4, 7873.4), (-129.7, 7867.6), (-110.7, 7855.6), (-106.6, 7861.4))], 1.0, 0x2f8a68, 1.7, 2, pick=0.2, stop=True)
 
 
 # ---------------------------------------------------------------- the magic circus

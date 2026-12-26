@@ -204,9 +204,23 @@ def mast(t, u, v, w, y0, y1, col, step=3.0, r=0.12, tie=0.07, w1=None, sides=4, 
         for i in range(sides): f, g = j / n, (j + 1) / n; a, b = (P(i, f), P(i + 1, g)) if (i + j) % 2 else (P(i + 1, f), P(i, g)); t.tube('paint', [a, b], tie, dcol, 3); s.tube('paint', [P(i, g), P(i + 1, g)], tie, dcol, 3)
 
 
-def rail(t, path, h=1.05, col=WHITE, step=1.6, bars=2, r=0.03, pick=0.0, y=None, close=False, main=False):
-    """A railing along a path [(u, v)] on the ground (or at y): posts, bars, pickets `pick` metres apart. Near only, unless `main`."""
+def barrier(t, path, h, y=None, dev=0.12):
+    """What a car meets of a railing: a wall from both sides along its path, in as few straight pieces as keep within `dev` metres of it."""
+    i = 0
+    while i < len(path) - 1:
+        j = i + 1
+        while j + 1 < len(path) and math.dist(path[i], path[j + 1]) < 9 and all(off(path[q], path[i], path[j + 1]) < dev for q in range(i + 1, j + 1)): j += 1
+        Y = [gy(t, *p) if y is None else y for p in path[i:j + 1]]; p, q = t.P(*path[i]), t.P(*path[j]); i = j
+        HERE[0].S.wall((p[0] + OF[0], p[1] + OF[1]), (q[0] + OF[0], q[1] + OF[1]), top=max(Y) + h, low=min(Y) - 1.2, both=True)
+
+
+def off(p, a, b): l = math.dist(a, b) or 1; return abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l       # (how far p stands from the line a to b)
+
+
+def rail(t, path, h=1.05, col=WHITE, step=1.6, bars=2, r=0.03, pick=0.0, y=None, close=False, main=False, stop=False):
+    """A railing along a path [(u, v)] on the ground (or at y): posts, bars, pickets `pick` metres apart. Near only, unless `main`; stop: a car meets it too."""
     s = t if main else t.small(); path = path + [path[0]] if close else path
+    if stop: barrier(t, path, h, y)
     for a, b in zip(path, path[1:]):
         l = math.dist(a, b); n = max(1, round(l / step)); at = lambda f: (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); Y = lambda f: gy(t, *at(f)) if y is None else y
         for i in range(n):

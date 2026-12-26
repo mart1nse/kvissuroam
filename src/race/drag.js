@@ -821,14 +821,18 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
   // a race of two about to start, still in its hold (see HOLD_S)
   // On a strip that asks first (COURSE.choose), whoever is still choosing stands on the line in no pair, so several may
   // stand in one place: such a car is not drawn for us where it stands in our own (it would be inside our car), nor in
-  // the other one once a race of ours is made. 0 not drawn, null as ever (multiplayer.js)
+  // the other one once a race of ours is made, and while we choose ourselves the one who waits is the one to see there.
+  // 0 not drawn, null as ever (multiplayer.js)
   function crowded(id) {
     if ((st.phase !== 'line' && st.phase !== 'tree' && st.phase !== 'run') || st.duel?.id === id || st.lanes[1 - st.lane]?.id === id) return null;
     const p = mp?.remote(id)?.pose;
     if (!p) return null;
     const [d, s] = D.sv(p[0], p[1]);
-    if (d < -14 || d > HIDE_D || Math.abs(s) > 2 * STRIP.half) return null;
-    return (Math.abs(s - LANES[st.lane]) < STRIP.half) || st.phase !== 'line' ? 0 : null;
+    if (d < -14 || Math.abs(s) > 2 * STRIP.half) return null;
+    if (d > HIDE_D) return paired.has(id) ? FADED : null;
+    if (Math.abs(s - LANES[st.lane]) < STRIP.half || st.phase !== 'line') return 0;
+    const w = st.choose ? waiter() : null;
+    return w && w.id !== id ? 0 : null;
   }
   const holding = () => st.phase === 'tree' && !!st.duel && performance.now() < st.go - HOLD_S * 1000;
   // put away for good: no tab either, until the next run's slip
@@ -1487,7 +1491,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     // HIDE_D down the strip, then faded in (Martin 3 Dec 2026: "try to not show the other pairing on the line at the
     // same time, fade them in from 5m after the start").
     faded(id) {
-      if (COURSE.choose && !paired.has(id)) return crowded(id);
+      if (COURSE.choose && (st.choose || !paired.has(id))) return crowded(id);
       if (!paired.has(id) || (st.phase !== 'line' && st.phase !== 'tree' && st.phase !== 'run' && !(st.phase === 'done' && performance.now() - st.doneAt < ROLLOUT_MS))) return null;
       if (st.duel?.id === id || (st.phase === 'line' && st.lanes[1 - st.lane]?.id === id)) return null;
       // (or once THEIR car is HIDE_D down the strip, while ours still stands on the line: Martin 3 Dec 2026, "also when I

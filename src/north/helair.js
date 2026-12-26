@@ -14,6 +14,6 @@ function thunder() {
   return out;
 }
 // (Vantaa's kart track lies in a hollow of its wood)
-const HOLLOWS = [[92, -8298, 150, 0.45]];
+const HOLLOWS = [[92, -8298, 150, 0.9]];
 
 export const createAmbience = (scene, page) => createNorthAir(scene, page, { base: DATA.replace(/\/$/, ''), own: thunder(), hollows: HOLLOWS });

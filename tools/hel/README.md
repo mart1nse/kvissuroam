@@ -49,7 +49,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 9. `quays.py` (10 to 40 s, or its squares by name; once more after step 13): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
 10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.
-11. `rails.py` (2.5 min), then `platforms.py` (10 s): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
+11. `rails.py` (2.5 min), then `platforms.py` (10 s) and `tramstreets.py` (2 s, Helsinki's and Riga's streets of stone with rails in them: `src/world/tramstreets.json`): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
     grass or gravel of a track of its own), the wires' masts, and 235 bridges that carry nothing but tracks -> `rails.json` (a tram on a street's bridge: its rails
     from end to end of the deck, its poles in the deck's own edges; after it `blender/kruunu.py`, which takes the Crown Bridge's poles from there); 49 platforms with their paving, what
     stands on them, 20 trains and 58 trams that stand still -> `platforms.json`. Drawn by `src/world/hel/rails.js` and `stations.js` in squares near the car
@@ -108,6 +108,12 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     `node tools/street-bumps-test.mjs [at=x,z] [list]` (half a minute, no dev server) walks them in the game's own code and fails over 720.
     And the quays' paving is drawn and driven on at its own height (`y` of `quays/`), not at the ground's with a rise on it: between two corners the ground falls into the sea, and the rise by itself stood up
     as a hump of 80 cm on Kanavakatu, at the canal bridge.
+    Every city has the same bumps, so the same tool is the last of its bakes too (the same day; Martin: "yes fix riga aswell. any other city has them too?"): `city=<folder of public/data>`, then the test with
+    `city=`. How many places it found in each and how many are left stands in `LEFT` of the test. What it holds there besides: the streets under the ground where lids lie over them (`dug`), all that Blender or
+    the forge made at a height of its own (`made`), and what the code sets down at one (`PLACED`: a new place of that kind gets its circle there). An empty square's height 0 past the map's edge is no ground (`blank`).
+    No lane may lean to its side for it by more than it did, or by more than a street does (`LEAN`: a smooth line on each side of a lane is no even lane), and the squares at the seam of Tapa and Rõngu
+    go along in the town's own folder (`seam`).
+    To do a city anew: `git checkout -q HEAD -- public/data/<folder>/sec` first, or it goes over its own work.
 16. How worn the streets are (26 Dec 2026): `python3 -I tools/bake/roadwear.py city=hel src=<downloads>` (a minute; `wear/`, `src/world/hel/wearlist.json`): wheel tracks, stopping zones, sealed cracks,
     dug-up strips and edges without a kerb, after any change to the streets, their lines or their kerbs. Traffic counts: the city's own (kartta.hel.fi, CC BY 4.0) and the state roads' (Fintraffic /
     Väylävirasto, CC BY 4.0); streets, lights and bus stops: OpenStreetMap (ODbL). CLAUDE.md, "Worn streets".

@@ -224,19 +224,19 @@ export async function loadWorldData(onProgress = () => {}) {
   // Houses whose map block is drawn again by hand with no roof where the map has one (a roofless ruin, 29 Nov 2026:
   // the Pirita convent): their triangles are left out of both roof grids, so a car comes down inside them and not
   // on a roof nobody sees. { base, x0, z0, x1, z1 }: the block's base (cm, as in the sector file) and a box in game
-  // x, z its triangles' middles are in (dropRoofs).
+  // x, z its triangles' middles are in (dropRoofs); test(x, z), where it is given, says whether that middle counts.
   const noRoofs = [];
   // (the ones in sector s, in the file's units: 5 cm from the square's corner)
   function noRoofIn(s) {
     const out = [];
     for (const e of noRoofs) {
       if (e.x1 < s.x0 - S || e.x0 > s.x0 + 2 * S || e.z1 < s.z0 - S || e.z0 > s.z0 + 2 * S) continue;
-      out.push([e.base, (e.x0 - s.x0) * 20, (e.z0 - s.z0) * 20, (e.x1 - s.x0) * 20, (e.z1 - s.z0) * 20]);
+      out.push([e.base, (e.x0 - s.x0) * 20, (e.z0 - s.z0) * 20, (e.x1 - s.x0) * 20, (e.z1 - s.z0) * 20, e.test ? (mx, mz) => e.test(s.x0 + mx * 0.05, s.z0 + mz * 0.05) : null]);
     }
     return out;
   }
   const noRoofHit = (list, base, mx, mz) => {
-    for (let k = 0; k < list.length; k++) { const e = list[k]; if (e[0] === base && mx > e[1] && mx < e[3] && mz > e[2] && mz < e[4]) return true; }
+    for (let k = 0; k < list.length; k++) { const e = list[k]; if (e[0] === base && mx > e[1] && mx < e[3] && mz > e[2] && mz < e[4] && (e[5] === null || e[5](mx, mz))) return true; }
     return false;
   };
   function roofGrid(s) {
@@ -1125,6 +1125,7 @@ export async function loadWorldData(onProgress = () => {}) {
 
   const world = {
     meta, vectors, walls, sectors, coarse: C, decks,
+    squareAt: find,    // the map square a point lies in, once it is loaded; null until then
     onRoof: false,
     topHit: null,      // the vehicle whose top groundAt last gave (see setTops)
     onSectorLoad(f) { onLoad.push(f); },
@@ -1374,7 +1375,7 @@ export async function loadWorldData(onProgress = () => {}) {
     },
     // A drivable roof (see slabs): { x0, z0, x1, z1, at(x, z) }.
     addSlab(b) { slabs.push(b); },
-    // Leave a house's roofs out of the roof grids (see noRoofs): [{ base, x0, z0, x1, z1 }]. A square whose grids
+    // Leave a house's roofs out of the roof grids (see noRoofs): [{ base, x0, z0, x1, z1, test }]. A square whose grids
     // are made already gets them made again.
     dropRoofs(list) {
       noRoofs.push(...list);

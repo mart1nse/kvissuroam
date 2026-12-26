@@ -45,6 +45,11 @@ def lap(name, by):
     return shapely.LineString([p[:2] for p in v['pts']]).buffer(by)
 
 
+def spans(town, by):
+    """The bridges of a town attached to a city (src/world/attached.js), with the ground round them: the city's own list has none of them, though the town's squares lie among its own."""
+    return [shapely.LineString([p[:2] for p in d['pts']]).buffer(d['hw'] + by) for d in json.load(open(f'{ROOT}/public/data/{town}/vectors.json'))['decks']]
+
+
 def tubes():
     """Helsinki's road tunnels and the open cuttings before them: tools/hel/tunnels.py laid that ground."""
     f, out = f'{ROOT}/src/world/hel/tunnels.json', []
@@ -56,21 +61,22 @@ def tubes():
 
 
 KEEP = {
-    '': lambda: [lap('track', 60), lap('raadi', 60), lap('dragpath', 60), lap('ermland', 60), shapely.Point(2738.9, 1050.6).buffer(950)],                  # (the four laps; the ERM jump: its hall and all a car may come down on)
-    'tln': lambda: [lap('pirita', 150), lap('velopath', 150), lap('tapacross', 60)],
+    '': lambda: [lap('track', 60), lap('raadi', 60), lap('dragpath', 60), lap('ermland', 60), shapely.Point(2738.9, 1050.6).buffer(950)] + spans('rongu', 40),                  # (the four laps; the ERM jump: its hall and all a car may come down on)
+    'tln': lambda: [lap('pirita', 150), lap('velopath', 150), lap('tapacross', 60)] + spans('tapa', 40),
     'hel': lambda: [shapely.box(-450, -8800, 550, -8000)] + [shapely.box(G0 + a * S, G0 + b * S, G0 + a * S + S, G0 + b * S + S) for a, b in ((2, 14), (3, 13), (3, 14), (4, 13), (1, -12), (0, -12), (0, -13), (1, -13))] + tubes(),
     'hml': lambda: [lap('ahvenisto', 60)],
     'prn': lambda: [lap('audru', 350), lap('audrurx', 350), shapely.Point(2827.5, -2791.2).buffer(45)],       # (the highway's two carriageways by the Jänesselja path, a metre apart in height: street_kinks.py lays them)
     'rpl': lambda: [lap('rapla', 320), lap('raplasm', 320)],
     'tapa': lambda: [lap('tapacross', 60)],
+    'riga': lambda: [lap('bikernieki', 60), shapely.Polygon(json.load(open(f'{ROOT}/tools/riga/track.json'))).buffer(10)] + [shapely.box(G0 + a * S, G0 + b * S, G0 + a * S + S, G0 + b * S + S) for a, b in ((12, -3), (12, -2), (13, -3), (13, -2), (13, -1))],
 }
 
 
 # ------------------------------------------------------------------ the squares
 class Square:
-    def __init__(s, k):
+    def __init__(s, k, file=None):
         s.k, s.x0, s.z0, s.moved = k, G0 + k[0] * S, G0 + k[1] * S, False
-        s.file = next((f for f in ('%s/sec/%d_%d.kvs' % (d, *k) for d in DIR) if os.path.exists(f)), None)
+        s.file = file or next((f for f in ('%s/sec/%d_%d.kvs' % (d, *k) for d in DIR) if os.path.exists(f)), None)
         if s.file:
             s.b = gzip.open(s.file).read()
             s.H = np.frombuffer(s.b, '<u2', N * N, 32).reshape(N, N) * 0.01 - 100

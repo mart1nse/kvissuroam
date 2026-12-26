@@ -231,16 +231,19 @@ def autorata():
         bulbs(f, [P(m, r + 0.07, Y - 0.12)], WARM, 0.09, [(o[0], o[1], 0.0)])
     ring = [P(a0 + (a1 - a0) * i / n, r, 0)[:2] for i in range(n + 1)]; slab(t, ring, Y - 0.12, Y, 0xa59c90, 0xf0e6cc, None, toppart='pavers')
     S.wall(*[(c[0] + r * math.cos(a0 + (a1 - a0) * i / 10), c[1] + r * math.sin(a0 + (a1 - a0) * i / 10)) for i in range(11)], top=Y + 1.0, both=True)
-    # the hall: a dark shining floor, its ceiling's lamps, the cars
-    m = math.radians((D0 + D1) / 2); q = Z.at(c[0] + r * math.cos(m), c[1] + r * math.sin(m), math.degrees(m) - 90.0); qs = q.small(); w = 3.5; fl = max(gy(q, u, v) for u in (-3, 0, 3) for v in (0, -1.2, -2.4)) + 0.06; ce = 41.2
-    q.face('paint', [(-w, 0.4, fl), (w, 0.4, fl), (w, -5.4, fl), (-w, -5.4, fl)], 0x30323c, (0, 0, 1)); q.face('lamp', [(-w, -5.4, fl), (w, -5.4, fl), (w, -5.4, ce), (-w, -5.4, ce)], lambda u, v, y: 0x4a3a8a if y < fl + 1 else 0x8a3a7c, (0, 1, 0), True)
-    for s in (-1, 1): q.face('lamp', [(w * s, 0, fl), (w * s, -5.4, fl), (w * s, -5.4, ce), (w * s, 0, ce)], lambda u, v, y: 0x5a3a78, (-s, 0, 0), True)
-    q.face('lamp', [(-w, 0, ce), (w, 0, ce), (w, -5.4, ce), (-w, -5.4, ce)], 0x24222c, (0, 0, -1), True)
+    # the hall's front, built out before the round (the hill fills what lies behind it): a dark shining floor on a step, the ceiling's lamps, the painted town on the wall, the cars
+    m = math.radians((D0 + D1) / 2); q = Z.at(c[0] + (r + 2.1) * math.cos(m), c[1] + (r + 2.1) * math.sin(m), math.degrees(m) - 90.0); qs = q.small(); w = 3.5; fl = 38.82; ce = 41.2; B = -2.05
+    q.box('paint', -w - 0.9, w + 0.9, B - 0.1, 0.5, 36.9, fl, 0x4a4c56, 'bt'); q.face('paint', [(-w, 0.5, fl), (w, 0.5, fl), (w, B, fl), (-w, B, fl)], 0x30323c, (0, 0, 1)); q.box('paint', -w - 0.95, w + 0.95, 0.46, 0.56, fl - 0.16, fl, YELLOW, 'b')
+    for i in range(3): q.box('concrete', -1.6, 1.6, 0.5 + 0.34 * i, 0.84 + 0.34 * i, 37.2, fl - 0.24 * (i + 1), 0x9a948c, 'bn')
+    for k_ in range(7): u0, u1 = -w + k_, -w + k_ + 1; q.face('lamp', [(u0, B, fl), (u1, B, fl), (u1, B, ce), (u0, B, ce)], lambda u, v, y, k_=k_: dim((0x4a3a8a, 0x2f5a9a)[k_ % 2] if y < fl + 1 else (0x8a3a7c, 0xa84a5a)[k_ % 2], 0.8), (0, 1, 0), True)
+    for i in range(12): u0 = -w + 0.05 + 0.58 * i; qs.face('lamp', [(u0, B + 0.03, fl + 0.25), (u0 + 0.2, B + 0.03, fl + 0.25), (u0 + 0.38, B + 0.03, fl + 0.5), (u0 + 0.2, B + 0.03, fl + 0.75), (u0, B + 0.03, fl + 0.75), (u0 + 0.18, B + 0.03, fl + 0.5)], 0xf0eaf4, (0, 1, 0), True)
+    for u, y, n_, col in ((-2.4, 1.6, 4, 0xffb62e), (-0.9, 1.75, 3, 0xff5a3a), (0.5, 1.6, 9, 0xff4a4a), (2.0, 1.7, 4, 0xffb62e)): disc(qs, 'lamp', (u, B + 0.03, fl + y), (0, 1, 0), 0.42, col, n_, True); disc(qs, 'lamp', (u, B + 0.04, fl + y), (0, 1, 0), 0.27, (0xfff0d8, 0x2a2430)[n_ == 4], n_, True)
+    for s in (-1, 1): q.face('lamp', [(w * s, 0, fl), (w * s, B, fl), (w * s, B, ce), (w * s, 0, ce)], lambda u, v, y: 0x5a3a78, (-s, 0, 0), True); q.face('boards', [((w + 0.85) * s, -0.3, 36.9), ((w + 0.85) * s, B - 0.6, 36.9), ((w + 0.85) * s, B - 0.6, Y), ((w + 0.85) * s, -0.3, Y)], 0xa83428, (s, 0, 0))
+    q.face('lamp', [(-w, 0, ce), (w, 0, ce), (w, B, ce), (-w, B, ce)], 0x24222c, (0, 0, -1), True); q.face('concrete', [(-w - 0.88, -0.2, Y - 0.03), (w + 0.88, -0.2, Y - 0.03), (w + 0.88, B - 1.6, Y - 0.03), (-w - 0.88, B - 1.6, Y - 0.03)], 0x8a8684, (0, 0, 1))
     for i in range(5):
-        for j in range(4): disc(qs, 'lamp', (-2.8 + 1.4 * i, -0.8 - 1.25 * j, ce - 0.03), (0, 0, -1), 0.17, (0xfff0c8, 0xff8ab8, 0x8ac8ff, 0xffd060)[(i + j) % 4], 6, True)
-    for i in range(6): disc(qs, 'lamp', (-3.0 + 1.2 * i, -5.36, fl + 1.5 + 0.3 * (i % 2)), (0, 1, 0), 0.34, RAINBOW[i], 5, True, star=0.45)
-    pole(q, 0.9, -3.0, fl, ce, 0.24, (0xff9ac0, 0xffe08a, 0x8ad0ff), 8, 0.35, 'lamp')
-    for u, v, d, col, dot in ((-2.2, -0.9, 30, ORANGE, None), (-0.3, -1.2, 100, 0x38a8a0, None), (2.0, -1.0, 160, 0xf0eee6, RED), (-1.6, -2.9, -40, 0x5aa03c, 0xe8e04a), (2.3, -3.2, 70, BLUE, 0xf4f0e6), (-0.4, -4.4, 10, RED, None), (0.4, 1.7, 205, 0xf0c22e, None)): toycar(q if v > -2 else qs, u, v, fl if v < 0.5 else gy(q, u, v), d, col, 1.9, 1.15, BLACK, IRON, dot)
+        for j in range(2): disc(qs, 'lamp', (-2.8 + 1.4 * i, -0.6 - 0.9 * j, ce - 0.03), (0, 0, -1), 0.17, (0xfff0c8, 0xff8ab8, 0x8ac8ff, 0xffd060)[(i + j) % 4], 6, True)
+    for u, v, d, col, dot in ((-2.35, -0.95, 62, ORANGE, None), (-0.1, -1.0, 118, 0x38a8a0, None), (2.25, -0.95, 75, 0xf0eee6, RED)): toycar(q, u, v, fl, d, col, 1.9, 1.15, BLACK, IRON, dot); qs.bar('paint', (u, v, fl + 0.5), (u, v, ce), 0.05, 0.05, 0xd8d8dc, 'az')
+    toycar(q, 3.0, 2.1, gy(q, 3.0, 2.1), 205, 0xf0c22e, 1.9, 1.15, BLACK, IRON, None); S.solid(*[q.P(0, -0.8)[k_] + O[k_] for k_ in (0, 1)], math.degrees(m) - 90.0, 4.4, 1.4, 42.0)
     # the way in: a frame like a road, the town's skyline over it, red letters, a traffic light
     q.box('paint', -w - 0.9, -w, -0.3, 0.5, 37.0, 42.4, 0x6e7078); q.box('paint', w, w + 0.9, -0.3, 0.5, 37.0, 42.4, 0x6e7078); q.box('paint', -w - 0.9, w + 0.9, -0.3, 0.5, 41.0, 42.4, 0x6e7078)
     for s in (-1, 1):

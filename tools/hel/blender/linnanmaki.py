@@ -58,7 +58,7 @@ def track(P, R, rail, spine, gauge=0.55, deep=0.75, rs=0.24, closed=True, every=
         a, b, c = (tuple(P[i][j] + R[i][0][j] * s + R[i][1][j] * h for j in range(3)) for s, h in ((-gauge, 0), (gauge, 0), (0, -deep))); d = tuple(P[(i + 1) % len(P)][j] - P[i][j] for j in range(3)); l = math.sqrt(sum(q * q for q in d)) or 1
         for p, q in ((a, c), (b, c), (a, b)):
             w = [x / l * 0.07 for x in d]
-            for o in (1, -1): F.face('paint', [tuple(p[j] - w[j] for j in range(3)), tuple(q[j] - w[j] for j in range(3)), tuple(q[j] + w[j] for j in range(3)), tuple(p[j] + w[j] for j in range(3))], spine, tuple(R[i][1][j] * o + 0.01 for j in range(3)))
+            F.face('net', [tuple(p[j] - w[j] for j in range(3)), tuple(q[j] - w[j] for j in range(3)), tuple(q[j] + w[j] for j in range(3)), tuple(p[j] + w[j] for j in range(3))], spine, tuple(R[i][1][j] + 0.01 for j in range(3)))      # ('net': one face, seen from both sides)
 
 
 POSTS = []
@@ -187,20 +187,20 @@ for i in range(n):
     for s in (-1, 1):
         T.face('wood', [A(i, s, -0.4), A(i + 1, s, -0.4), A(i + 1, s, 0.42), A(i, s, 0.42)], dim(DECK, 1.02), sd(i, s)); T.face('wood', [A(i, s * 0.9, 0), A(i + 1, s * 0.9, 0), A(i + 1, s * 0.9, 0.42), A(i, s * 0.9, 0.42)], dim(DECK, 0.94), sd(i, -s)); T.face('wood', [A(i, s, 0.42), A(i + 1, s, 0.42), A(i + 1, s * 0.9, 0.42), A(i, s * 0.9, 0.42)], HAND, up_(i, 1))
         for h in (0.95, 1.35):
-            for o in (1, -1): F.face('paint', [A(i, s * 1.25, h), A(i + 1, s * 1.25, h), A(i + 1, s * 1.25, h + 0.08), A(i, s * 1.25, h + 0.08)], HAND, sd(i, s * o))
-        F.bar('paint', A(i, s * 1.25, -0.3), A(i, s * 1.25, 1.4), 0.08, 0.08, HAND, 'az')
-        F.tube('paint', [A(i, s * 0.45, 0.06), A(i + 1, s * 0.45, 0.06)], 0.05, 0x77706a, 3)
+            F.face('net', [A(i, s * 1.25, h), A(i + 1, s * 1.25, h), A(i + 1, s * 1.25, h + 0.08), A(i, s * 1.25, h + 0.08)], HAND, sd(i, s))
+        F.tube('paint', [A(i, s * 1.25, -0.3), A(i, s * 1.25, 1.4)], 0.05, HAND, 3)
+        F.face('paint', [A(i, s * 0.41, 0.07), A(i + 1, s * 0.41, 0.07), A(i + 1, s * 0.49, 0.07), A(i, s * 0.49, 0.07)], 0x8a837c, up_(i, 1))
 
 
 def plank(t, a, b, w, out, col=WOOD):
     d = [b[j] - a[j] for j in range(3)]; l = math.sqrt(sum(q * q for q in d)) or 1; o = (d[1] * out[2] - d[2] * out[1], d[2] * out[0] - d[0] * out[2], d[0] * out[1] - d[1] * out[0]); m = math.sqrt(sum(q * q for q in o)) or 1; o = [q / m * w / 2 for q in o]
-    for e in (1, -1): t.face('wood', [tuple(a[j] - o[j] for j in range(3)), tuple(b[j] - o[j] for j in range(3)), tuple(b[j] + o[j] for j in range(3)), tuple(a[j] + o[j] for j in range(3))], col if e > 0 else dim(col, 0.86), tuple(q * e for q in out))
+    t.face('net', [tuple(a[j] - o[j] for j in range(3)), tuple(b[j] - o[j] for j in range(3)), tuple(b[j] + o[j] for j in range(3)), tuple(a[j] + o[j] for j in range(3))], col, tuple(out))
 
 
 for i in range(n):                                                                             # (a trestle every 3 m: two posts, a tie every 3 m of height, its crosses)
     g = [G(*A(i, s)[:2]) - 0.3 for s in (-1.05, 1.05)]; g1 = [G(*A(i + 1, s)[:2]) - 0.3 for s in (-1.05, 1.05)]; y = P[i][2] - 0.4; y1 = P[(i + 1) % n][2] - 0.4; t = (P[(i + 1) % n][0] - P[i][0], P[(i + 1) % n][1] - P[i][1], 0.0)
     for j, s in enumerate((-1.05, 1.05)):
-        a = A(i, s); T.bar('wood', (a[0], a[1], g[j]), (a[0], a[1], y + 0.02), 0.17, 0.17, WOOD, 'az')
+        a = A(i, s); T.tube('net', [(a[0], a[1], g[j]), (a[0], a[1], y + 0.02)], 0.115, WOOD, 3)
     base = 3.0 * math.ceil((max(g + g1) + 1.2) / 3.0); h = base
     while h < min(y, y1) - 0.8:
         a, b, a1, b1 = (A(i, -1.05), A(i, 1.05), A(i + 1, -1.05), A(i + 1, 1.05)); plank(T, (*a[:2], h), (*b[:2], h), 0.2, t)
@@ -248,7 +248,7 @@ for i in range(len(plan)):
 for i in range(4):                                                                             # (the ladders its ring climbs)
     a = TAU * i / 4 + 0.27; e = T.turn((u + 1.32 * math.cos(a), v + 1.32 * math.sin(a)), math.degrees(a))
     for s in (-0.28, 0.28): e.box('paint', 0.1, 0.24, s - 0.05, s + 0.05, g + 9, g + 70, 0xd9cfae, 'bt')
-    for j in range(76): F_ = e.small(); F_.box('paint', 0.12, 0.2, -0.28, 0.28, g + 9.4 + 0.8 * j, g + 9.5 + 0.8 * j, 0xcfc4a2, 'nsw')
+    for j in range(76): F_ = e.small(); F_.face('net', [(0.16, -0.28, g + 9.4 + 0.8 * j), (0.16, 0.28, g + 9.4 + 0.8 * j), (0.16, 0.28, g + 9.5 + 0.8 * j), (0.16, -0.28, g + 9.5 + 0.8 * j)], 0xcfc4a2, (1, 0, 0))
 T.lathe('paint', u, v, [(1.35, g + 70.6), (2.5, g + 71.0), (2.6, g + 71.4), (2.6, g + 73.6), (2.35, g + 74.2), (0.5, g + 75.0)], 0xeceae2, 16); T.lathe('lamp', u, v, [(2.63, g + 72.0), (2.63, g + 72.3)], 0xffd27a, 16, False); bulbring(T, u, v, 2.64, g + 73.2, 16, 0xff5a4a, 0.12); T.tube('paint', [(u, v, g + 74.8), (u, v, g + 78)], 0.05, IRON, 4)
 yb = g + 33.0; BR = 0x8c4a2c                                                                    # (the ring: a brown band with its name in gold, a gold rail over it, the seats' wheel under it)
 T.lathe('paint', u, v, [(1.55, yb + 0.35), (2.95, yb + 0.35), (3.05, yb + 0.6), (3.05, yb + 1.9), (2.95, yb + 2.05), (1.55, yb + 2.05)], BR, 20, False); T.lathe('paint', u, v, [(3.1, yb + 1.8), (3.18, yb + 1.95), (3.1, yb + 2.1)], GOLD, 20, False)
@@ -301,7 +301,13 @@ for i in range(36):                                                             
 S.wall(*[(O[0] + u + 33 * math.cos(TAU * i / 20), O[1] + v + 33 * math.sin(TAU * i / 20)) for i in range(21)], top=58.0, both=True)
 # (Linnunrata's way in, to the west: a grey spaceship's bow over the doors, its name on the brick)
 a = math.radians(-97.0); e = T.turn((u + 33.0 * math.cos(a), v + 33.0 * math.sin(a)), -97.0 - 90.0); y = G(u + 35 * math.cos(a), v + 35 * math.sin(a)); d = e.small(); HULL = 0xc9cdd4
-e.box('paint', -5.2, 5.2, -0.4, 0.5, y - 0.4, y + 3.4, 0x2a2c34, 'bn'); e.box('lamp', -1.6, 1.6, 0.5, 0.53, y, y + 2.5, 0x4f8fd8, 'bnwet', True)
+e.box('paint', -5.2, 5.2, -0.4, 0.5, y - 0.4, y + 3.4, 0x2a2c34, 'bn')
+# (the doors: blue ribs round a lit lock, bars of light, a hatch with hazard stripes, a chart of the planets)
+for s in (-1, 1): e.box('paint', s * 1.2, s * 1.75, 0.5, 0.95, y - 0.3, y + 2.75, 0x2a62c8, 'bn'); e.box('paint', s * 2.0, s * 4.9, 0.5, 0.62, y + 0.15, y + 2.7, 0xe8e6e0, 'bn'); [e.box('paint', s * a_, s * b_, 0.62, 0.68, y + c_, y + d_, 0x3a78d8, 'bn') for a_, b_, c_, d_ in ((2.15, 3.1, 0.35, 0.95), (3.7, 4.75, 0.35, 0.95), (2.15, 3.1, 1.2, 1.95), (3.7, 4.75, 1.2, 1.95), (2.15, 4.75, 2.15, 2.55))]; [d.face('paint', [(s * (3.28 + 0.12 * (i % 2)), 0.64, y + 0.35 + 0.2 * i), (s * (3.46 + 0.12 * (i % 2)), 0.64, y + 0.35 + 0.2 * i), (s * (3.4 + 0.12 * (1 - i % 2)), 0.64, y + 0.55 + 0.2 * i), (s * (3.22 + 0.12 * (1 - i % 2)), 0.64, y + 0.55 + 0.2 * i)], (0xf0c62e, 0x22242a)[i % 2], (0, 1, 0)) for i in range(9)]
+e.box('paint', -1.75, 1.75, 0.5, 0.95, y + 2.5, y + 2.95, 0x2a62c8, 'bn'); e.face('lamp', [(-1.2, 0.52, y), (1.2, 0.52, y), (1.2, 0.52, y + 2.5), (-1.2, 0.52, y + 2.5)], lambda a_, b_, c_: 0x142a5a if c_ < y + 1 else 0x2a68b8, (0, 1, 0), True)
+for i in range(11): [d.face('lamp', [(s * 0.86, 0.54, y + 0.45 + 0.16 * i), (s * 1.12, 0.54, y + 0.45 + 0.16 * i), (s * 1.12, 0.54, y + 0.51 + 0.16 * i), (s * 0.86, 0.54, y + 0.51 + 0.16 * i)], 0xf4f8ff, (0, 1, 0), True) for s in (-1, 1)]
+for r_ in (0.2, 0.42, 0.64): d.tube('lamp', [(r_ * math.cos(TAU * i / 14), 0.55, y + 1.5 + r_ * 1.15 * math.sin(TAU * i / 14)) for i in range(15)], 0.012, 0x7af0d0, 3); [d.box('lamp', r_ * math.cos(r_ * 9) - 0.05, r_ * math.cos(r_ * 9) + 0.05, 0.54, 0.57, y + 1.45 + r_ * 1.15 * math.sin(r_ * 9), y + 1.55 + r_ * 1.15 * math.sin(r_ * 9), 0xc8fff0, 'bn', True)]
+e.box('paint', -0.7, 0.7, 0.5, 0.85, y, y + 0.62, 0xdad8d2, 'bn'); [d.face('lamp', [(u_ - 0.17, 0.87, y + 0.42), (u_ + 0.17, 0.87, y + 0.42), (u_ + 0.17, 0.87, y + 0.6), (u_ - 0.17, 0.87, y + 0.6)], (0xff9a4a, 0xffe07a, 0xe87ad8)[j_], (0, 1, 0), True) for j_, u_ in enumerate((-0.42, 0, 0.42))]
 for s in (-1, 1): e.face('paint', [(0, 4.6, y + 3.9), (s * 5.6, 0.3, y + 3.3), (s * 4.6, 0.3, y + 5.2), (0, 2.2, y + 6.2)], HULL if s > 0 else dim(HULL, 0.88), (s * 0.7, 1, 0.8)); e.face('paint', [(0, 4.6, y + 3.9), (s * 5.6, 0.3, y + 3.3), (0, 0.3, y + 3.2)], 0x3a3d48, (0, 0.1, -1)); e.bar('paint', (s * 4.6, 0.8, y - 0.3), (s * 3.2, 3.0, y + 3.7), 0.2, 0.2, BLACK)
 e.face('paint', [(0, 2.2, y + 6.2), (4.6, 0.3, y + 5.2), (0, 0.1, y + 6.4)], dim(HULL, 1.05), (0.1, 0.2, 1)); e.face('paint', [(0, 2.2, y + 6.2), (-4.6, 0.3, y + 5.2), (0, 0.1, y + 6.4)], dim(HULL, 1.05), (-0.1, 0.2, 1))
 for s in (-1, 1):

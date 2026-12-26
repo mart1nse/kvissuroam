@@ -13,11 +13,11 @@ import { SURFACE } from '../data.js';
 import { PIECE_FX } from '../rpl/grassfx.js';
 import { DAMP } from '../terrain.js';
 import { keepWet } from '../wettop.js';
+import { WIND, WIND_GLSL } from '../wind.js';
 
 export const PETALS = typeof location === 'undefined' || !/[?&]petals=0/.test(location.search);
 const CHESTNUT = 36, LILAC = 37;                  // (a tree's kind in its record: src/trees/kinds.js, 16 more)
 const EACH = 28, STEP = 8, CARS = 3;              // loose petals a patch; m driven between two fillings
-const WIND = [0.86, 0.5];
 const F = 12;                                     // figures a patch: x, y, z, a number of its own | along it (x, z, m), half its width (under 0: a strip's, from the kerb out), the height it falls from | slope x, z, how thick, whose
 const hash = (a, b, c = 0) => { const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return s - Math.floor(s); };
 
@@ -36,23 +36,24 @@ uniform vec4 uCar[${CARS}];                       // (where, and the way it goes
 uniform vec4 uGo;                                 // (how fast each, 0 to 1; the clock)
 varying vec3 vPetal;
 ${COLOURS}
+${WIND_GLSL}
 float ph(float n) { return fract(sin(n) * 43758.5453); }
 vec3 petalAt(out vec3 up) {
   float r = aSeat.w, r2 = ph(aAt.w * 91.7 + r * 311.1), r3 = ph(aAt.w * 47.3 + aSeat.z * 171.7), t = uGo.w, lilac = aHow.w, near = distance(aAt.xyz, cameraPosition), falls = step(0.01, aLie.w);
   // (fewer far off, those a little bigger, so none is under a pixel)
   float size = smoothstep(0.0, 0.06, aHow.z * (1.0 - smoothstep(NEAR, FAR, near)) - aSeat.z + 0.03) * mix(0.036, 0.028, lilac) * (0.75 + 0.6 * r2) * (1.0 + 0.4 * falls + (0.03 + 0.06 * falls) * near), turn = 6.2832 * r3, roll = 0.5 * (r2 - 0.5), lift = 0.014;
-  vec2 along = aLie.xy, over = normalize(along + 1e-5).yx * vec2(-1.0, 1.0), off, wind = vec2(${WIND[0]}, ${WIND[1]});
+  vec2 along = aLie.xy, over = normalize(along + 1e-5).yx * vec2(-1.0, 1.0), off, wind = uWind.xy; float gust = gustAt(aAt.xz);          // (the page's one wind: a gust that bows the trees takes the petals along)
   if (falls > 0.5) {
     // (most from the crown's lower boughs, where they are seen: some 0.6 m a second, swaying, and the further to the side the longer they are in the air)
     float T = aLie.w / (0.5 + 0.3 * r), k = t / T + r2 * 7.0, s = fract(k), n = floor(k), a = 6.2832 * ph(n * 3.7 + r * 91.0 + aAt.w), d = sqrt(ph(n * 5.3 + r3 * 77.0)), hang = aLie.w * (0.35 + 0.65 * ph(n * 7.9 + r2 * 53.0));
-    off = vec2(cos(a), sin(a)) * d * aLie.z + wind * (0.55 * aLie.w * s - 0.6) + 0.28 * vec2(sin(t * 1.9 + r * 40.0), cos(t * 1.6 + r3 * 40.0));
+    off = vec2(cos(a), sin(a)) * d * aLie.z + wind * ((0.45 + 0.25 * gust) * aLie.w * s - 0.6) + 0.28 * vec2(sin(t * 1.9 + r * 40.0), cos(t * 1.6 + r3 * 40.0));
     lift += hang * (1.0 - s); size *= smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.96, 1.0, s)); turn += t * (1.0 + 2.0 * r); roll = 0.8 + 1.1 * sin(t * (2.0 + 2.0 * r2) + r * 30.0);
   } else {
     float b = aLie.z < 0.0 ? 0.5 + 0.5 * aSeat.y : aSeat.y;
     off = along * aSeat.x + over * (aLie.z < 0.0 ? -aLie.z * b * b : aLie.z * b);
     if (aLie.z > 1.2 && r3 > 0.72) {                                      // (one in four on its way over the road, in little hops)
       float s = fract(t * (0.05 + 0.06 * r) + r2);
-      off += wind * (s - 0.5) * 3.4; lift += 0.06 * abs(sin(s * 34.0 + r * 9.0)) * r; turn += 5.0 * sin(s * 11.0); size *= smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.92, 1.0, s));
+      off += wind * (s - 0.5) * 3.4; lift += (0.04 + 0.14 * gust) * abs(sin(s * 34.0 + r * 9.0)) * r; turn += 5.0 * sin(s * 11.0); size *= smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.92, 1.0, s));
     }
   }
   vec3 at = vec3(aAt.x + off.x, aAt.y + (1.0 - falls) * dot(off, aHow.xy), aAt.z + off.y), way = vec3(0.0);
@@ -76,7 +77,7 @@ function looseMaterial(uniforms, near, far) {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   m.name = 'petals, loose';
   m.onBeforeCompile = (s) => {
-    s.uniforms.uCar = uniforms.car; s.uniforms.uGo = uniforms.go;
+    s.uniforms.uCar = uniforms.car; s.uniforms.uGo = uniforms.go; s.uniforms.uWind = WIND;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${LOOSE.replace('NEAR', near.toFixed(1)).replace('FAR', far.toFixed(1))}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal; vec3 petal = petalAt(objectNormal);')
       .replace('#include <begin_vertex>', 'vec3 transformed = petal;')
@@ -203,7 +204,7 @@ export function createPetals(scene, world, { phone = false, pave = null } = {}) 
   // under one tree: discs over what its crown covers and some way down the wind, thinner outwards; and wherever the street's edge runs through that, the gutter
   function* bed(x0, z0, h, wide, whose) {
     out.length = 0;
-    const R = Math.max(1.8, wide * 0.58) + (whose ? 0.8 : 1.8), G = whose ? 1.3 : 2.2, m = Math.ceil(R / G), y0 = world.heightAt(x0, z0), cx = x0 + WIND[0] * R * 0.15, cz = z0 + WIND[1] * R * 0.15;
+    const R = Math.max(1.8, wide * 0.58) + (whose ? 0.8 : 1.8), G = whose ? 1.3 : 2.2, m = Math.ceil(R / G), y0 = world.heightAt(x0, z0), cx = x0 + WIND.value.x * R * 0.15, cz = z0 + WIND.value.y * R * 0.15;
     for (let k = 0; k < (whose ? FALLS / 2 : FALLS); k++) out.push(x0, y0, z0, hash(x0, z0, k + 1), 1, 0, Math.max(0.8, wide * 0.5), whose ? h * 0.8 : Math.min(9, h * 0.6), 0, 0, whose ? 0.35 : 1, whose);
     for (let j = -m; j <= m; j++) {
       for (let i = -m; i <= m; i++) {

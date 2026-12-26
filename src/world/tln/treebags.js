@@ -5,6 +5,7 @@
 // few are in yellow sacks. Built with each square's trees (scenery.js), one instanced mesh per square: no extra build.
 import * as THREE from 'three';
 import { lapBeside } from './lapnear.js';
+import { bagGeometry, bagWaits } from '../treebagshape.js';
 import LAP from '../../race/pirita.json';
 
 const REACH = 4.5;                    // a tree this near the road's edge (m, from the trunk) gets its sacks
@@ -88,7 +89,8 @@ export function treeBags(rec, n, keep, stemOf = () => null, turn = null) {
   }
   if (!list.length) return null;
   if (!geo) { geo = stackGeometry(); mat = new THREE.MeshLambertMaterial({ vertexColors: true }); }
-  const im = new THREE.InstancedMesh(geo, mat, list.length);
+  const im = new THREE.InstancedMesh(bagGeometry() || geo, mat, list.length);
+  bagWaits(im);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const c = new THREE.Color();
   list.forEach((i, k) => {

@@ -164,6 +164,91 @@ def lump(s):
     return None
 
 
+def linear(hexed):
+    c = np.array([hexed >> 16 & 255, hexed >> 8 & 255, hexed & 255]) / 255.0
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def same(col, *hexes): return any(np.abs(srgb(col) - srgb(linear(q))).max() < 0.012 for q in hexes)
+
+
+def drawn_out(c, ax, u, v, a, sec, round_=True):
+    """A section [(across, up, normal across, normal up)] drawn out a metres each way along axis u: smooth where the section's
+    normals are, its two ends closed. Corners run round the section one way."""
+    A, B = ax[u], ax[v]; P, N = [], []; n = len(sec)
+    at = lambda g, q: c + A * g * a + B * q[0] + UP * q[1]
+    nor = lambda q: (B * q[2] + UP * q[3]) / max(1e-9, np.hypot(q[2], q[3]))
+    for i in range(n):
+        p, q = sec[i], sec[(i + 1) % n]
+        if abs(p[0] - q[0]) + abs(p[1] - q[1]) < 1e-6: continue
+        quad = [at(-1, p), at(1, p), at(1, q), at(-1, q)]; ns = [nor(p), nor(p), nor(q), nor(q)]
+        f = np.cross(quad[1] - quad[0], quad[2] - quad[0]); o = (0, 1, 2, 0, 2, 3) if f @ (ns[0] + ns[2]) > 0 else (0, 2, 1, 0, 3, 2)
+        P += [quad[k] for k in o]; N += [ns[k] for k in o]
+    m = c + UP * np.mean([q[1] for q in sec])
+    for g in (-1, 1):
+        for i in range(n):
+            t = [m + A * g * a, at(g, sec[i]), at(g, sec[(i + 1) % n])]; f = np.cross(t[1] - t[0], t[2] - t[0])
+            if np.linalg.norm(f) < 1e-9: continue
+            if f @ (A * g) < 0: t = [t[0], t[2], t[1]]
+            P += t; N += [A * g] * 3
+    return np.array(P), np.array(N)
+
+
+def w_section(low, high, b=0.058, dip=0.03):
+    """A steel guard rail's W seen from its end, on both faces: two ridges and the valley between them."""
+    mid, r = (low + high) / 2, (high - low) / 2; k = np.linspace(-1, 1, 13); y = mid + r * k
+    d = dip + (b - dip) * np.clip(np.sin(np.abs(k) * np.pi / 1.06) ** 0.8, 0, 1); g = np.gradient(d, y)
+    one = [(d[i], y[i], 1.0, -g[i]) for i in range(13)]
+    return one + [(-x, h, -m, q) for x, h, m, q in one[::-1]]
+
+
+def made(Soup, P, N, col, far, kind=''):
+    q = Soup(P, N, np.tile(col, (len(P), 1)), far); q.kind = kind
+    return q
+
+
+def roadside(s, Soup):
+    """What stands along the Pirita-Kose lap, told by its own colours and size (handbuilt.js guardrail, pirita.js, race2005.js):
+    the pieces it becomes, or None where the box is something else."""
+    w, h, d = s.h * 2; u, v = (0, 2) if w >= d else (2, 0); a, b = s.h[u], s.h[v]; near = lambda x, y, e=0.006: abs(x - y) < e
+    if near(h, 0.15) and near(2 * b, 0.06) and same(s.col, 0xc4c8ce):              # the W-beam, both halves of it in one
+        return [made(Soup, *drawn_out(s.c, s.ax, u, v, a + 0.02, w_section(-0.08, 0.23)), s.col, s.far)]
+    if near(h, 0.15) and near(2 * b, 0.07) and same(s.col, 0xb4b8be): return []
+    if near(h, 0.34) and near(2 * b, 0.07) and same(s.col, 0x18171b, 0xeeedea):    # the race years' beam in black and white
+        return [made(Soup, *drawn_out(s.c, s.ax, u, v, a + 0.002, w_section(-0.17, 0.17, 0.062)), s.col, s.far)]
+    if near(h, 0.8) and near(w, 0.12) and near(d, 0.1) and same(s.col, 0x8d9096, 0xe4e3e0):      # its post, a rolled channel
+        out = []
+        for o, x, z in ((-0.045, 0.006, 0.05), (0.0, 0.045, 0.004), (0.045, 0.006, 0.05)):
+            c = s.c + s.ax[0] * o; P, N = rings(c, s.ax, [(-s.h[1] - 0.1, x, z), (s.h[1], x, z)]); out.append(made(Soup, P, N, s.col, s.far))
+        return out
+    if near(h, 0.62) and near(2 * a, 1.8) and near(2 * b, 0.42) and same(s.col, 0xeeeeea):       # a plastic barrier with its broad foot
+        half = [(0.0, -0.31), (0.29, -0.31), (0.31, -0.28), (0.31, -0.13), (0.29, -0.1), (0.205, 0.03), (0.165, 0.27), (0.145, 0.305), (0.0, 0.312)]
+        sec = [(x, y) for x, y in half[1:-1]] + [(-x, y) for x, y in half[1:-1][::-1]]; n = len(sec); full = []
+        for i, (x, y) in enumerate(sec):
+            p, q = sec[i - 1], sec[(i + 1) % n]; t = (q[0] - p[0], q[1] - p[1]); full.append((x, y, t[1], -t[0]))
+        out = [made(Soup, *drawn_out(s.c, s.ax, u, v, a - 0.012, full), s.col, s.far)]
+        for g in (-0.45, 0.45):                                                       # where a fork lifts it, right through the foot
+            for e in (-1, 1):
+                P, N = rings(s.c + s.ax[u] * g + s.ax[v] * e * 0.309, s.ax if u == 0 else s.ax[[2, 1, 0]], [(-0.305, 0.13, 0.003), (-0.2, 0.13, 0.003)])
+                out.append(made(Soup, P, N, s.col * 0.12, s.far))
+        return out
+    if near(h, 0.2) and near(2 * b, 0.62) and same(s.col, 0xe2e2de): return []
+    if near(h, 0.22) and near(d, 0.22) and near(w, 0.04) and same(s.col, 0x3a1416, 0x3a2a12, 0x3cff7a):      # a signal's round lens under its hood
+        ring = [np.array([np.cos(t), np.sin(t)]) for t in np.linspace(0, 2 * np.pi, 15)[:-1]]; P, N, Q, M = [], [], [], []
+        for g in (-1, 1):
+            m = s.c + s.ax[0] * g * 0.028
+            for i in range(14):
+                p, q = ring[i], ring[(i + 1) % 14]; r = [s.c + s.ax[0] * g * 0.012 + s.ax[2] * x[0] * 0.1 + UP * x[1] * 0.1 for x in (p, q)]; t = [m, *r]
+                if np.cross(t[1] - t[0], t[2] - t[0]) @ (s.ax[0] * g) < 0: t = [t[0], t[2], t[1]]
+                P += t; N += [s.ax[0] * g] * 3
+        for i in range(0, 7):                                                          # the hood over it, towards the cars (both ways: thin sheet)
+            p, q = ring[i], ring[i + 1]; r = [s.c + s.ax[0] * k + s.ax[2] * x[0] * 0.115 + UP * x[1] * 0.115 for k, x in ((-0.17, p), (0.0, p), (0.0, q), (-0.17, q))]
+            f = np.cross(r[1] - r[0], r[2] - r[0]); f = f / np.linalg.norm(f)
+            for o, m in (((0, 1, 2, 0, 2, 3), f), ((0, 2, 1, 0, 3, 2), -f)): Q += [r[k] for k in o]; M += [m] * 6
+        return [made(Soup, np.array(P), np.array(N), s.col, s.far), made(Soup, np.array(Q), np.array(M), linear(0x1c1d20), s.far)]
+    return None
+
+
 def refine(shapes, Box, Soup, name):
     if name.startswith('isapoeg'):              # ("Isa ja poeg", the bronze where Küüni turns into Vallikraavi)
         body = [s for s in shapes if isinstance(s, Soup)]
@@ -182,6 +267,8 @@ def refine(shapes, Box, Soup, name):
         if not isinstance(s, Box) or s.ax[1][1] < 0.99:
             if not isinstance(s, Box) and len(s.P): s.kind = kind_of(np.ptp(s.P, axis=0), s.C[0], float(np.ptp(s.P, axis=0).min()))
             out.append(s); continue
+        along = roadside(s, Soup) if name.startswith('tln-') else None
+        if along is not None: out += along; continue
         w, h, d = s.h * 2
         thin, long_, wide = min(w, h, d), max(w, d), min(w, d)
         s.kind = kind_of((long_, h, wide), s.col, thin)

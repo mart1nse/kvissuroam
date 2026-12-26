@@ -13,7 +13,8 @@ export function lapTape(world, group, wood) {
   let last = 0;
   return {
     tape,
-    build(lines) { if (lines.length) tape.build(lines, () => true); },
+    // (stake: Blender's shape of it, lapshapes.js, or none: the plain stick)
+    build(lines, stake) { if (lines.length) tape.build(lines, () => true, stake); },
     update(car) {
       if (!tape.built) return;
       const now = performance.now(), dt = Math.min(0.05, (now - (last || now)) / 1000);

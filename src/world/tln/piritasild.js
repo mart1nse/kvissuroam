@@ -33,6 +33,7 @@
 // walls: one small picture holds the names and the billboard).
 import * as THREE from 'three';
 import { breakableBollards } from './bollards.js';
+import { lapShapes } from './lapshapes.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
@@ -969,7 +970,7 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
     for (const sl of ctx.slabs) world.addSlab(sl);
     if (ctx.bollards.length) {
       yield;
-      const b = breakableBollards(world, group, ctx.bollards, { name: 'pirita sild: bollards' });
+      const b = breakableBollards(world, group, ctx.bollards, { shape: (yield* lapShapes())?.bollard, name: 'pirita sild: bollards' });
       bollards.push(b); site.meshes.push(b.mesh);
     }
   }

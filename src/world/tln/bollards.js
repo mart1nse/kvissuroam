@@ -12,8 +12,8 @@ const SNAP_V = 1.2;                      // m/s: slower than this a car only lea
 
 // list: [{ x, y, z, nx, nz, wall }] each one's foot, and a railing `wall` metres from it the way (nx, nz) if there is one;
 // h its height. Built in the place's queued job.
-export function breakableBollards(world, group, list, { h = 0.95, name = 'bollards' } = {}) {
-  const geo = shape(h);
+export function breakableBollards(world, group, list, { h = 0.95, name = 'bollards', shape: made = null } = {}) {
+  const geo = made || shape(h);              // (made: Blender's, 0.95 m high, lapshapes.js)
   const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), list.length);
   mesh.name = name;
   mesh.castShadow = true;

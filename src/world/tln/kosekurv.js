@@ -25,6 +25,7 @@ import { KOSE_IN } from '../../race/piritaedge.js';
 import { addHopBushes } from '../../cars/bushhop.js';
 import { KOSE_TAPE_DIR } from '../../race/piritacuts.js';
 import { lapTape } from './laptape.js';
+import { lapShapes } from './lapshapes.js';
 
 const APEX = [304.7, 491.7];                                              // the corner, for when to build
 const TREES = [[296.5, 487.5, 11, 6]];                                     // [x, z, height, crown]
@@ -114,7 +115,7 @@ export function createKoseKurv(scene, world, { shadows = true, wood = null } = {
         SHRUBS.forEach(([x, z, w, h], k) => leafy.bush(x, world.heightAt(x, z) - 0.05, z, w, h, k * 1.9, [0.78 + (k % 3) * 0.07, 0.9 + (k % 2) * 0.06, 0.8 + (k % 4) * 0.04]));
         leafy.finish();
         yield;
-        tape.build([TAPE]);
+        tape.build([TAPE], (yield* lapShapes())?.stake);
       }, 'kose kurv');
     },
   };

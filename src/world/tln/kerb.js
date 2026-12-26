@@ -13,6 +13,16 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { markGround, LOOK } from '../groundlook.js';
+import { LAP_BLEND } from '../../city.js';
+import { slimNormals } from '../slim.js';
+import { underLeaves } from '../leaftop.js';
+import { askTiles, tilesReady, tileToSend, tiled, TILES } from '../tiles.js';
+
+// (as granite stones of a metre with their joints and a footway of slabs, out of Blender's pictures: tiles.js; Martin, 27 Dec 2026: "everythign
+// hand drawn like kerbs o nthe track etc etc, redo all in blender". The heights are what they were, drawn and felt.)
+const PICS = ['kerb', 'slabs'];
+if (LAP_BLEND) askTiles(PICS);
+let fineMats = null;
 
 const EDGE = 0.06, TOP = 0.2, BACK = 0.12;      // the stone's rounded face, its top, the fall behind a bare one
 const WALK = 1.8, FALL = 2.5, PAVED = 1.6;      // the raised ground behind the stone, its way down, the footway on it
@@ -150,6 +160,48 @@ export function createKerb(world, group, runs, { H = 0.12, name = 'kerb' } = {})
   });
 
   const stoneMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  function* buildFine(r, j0, j1) {
+    while (!tilesReady(PICS)) yield 'wait';
+    for (const k of PICS) { const map = tileToSend(k); if (map) { jobs.upload(map); yield; } }
+    if (!fineMats) {
+      const lies = (off) => ({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
+      fineMats = [tiled(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'kerb'), underLeaves(tiled(new THREE.MeshLambertMaterial(lies(-1)), 'slabs'))];
+      for (const m of fineMats) m.userData.shared = true;
+    }
+    const paved = r.walk > 0 && !r.grass, pw = Math.min(PAVED, r.walk - 0.1), bare = !(r.walk > 0), total = r.cum[r.length - 1];
+    // across the stone: up its face, round its edge, over its top (and down behind a bare one)
+    const cF = [0.42, 0.4, 0.46], cS = [0.585, 0.56, 0.65], n = bare ? 6 : 5, V = [0, 0.09, 0.115, 0.135, 0.226, 0.24], course = (runs.indexOf(r) & 3) / 4 + 0.006;
+    const pos = [], col = [], uv = [], idx = [], wpos = [], wcol = [], wuv = [], widx = [];
+    for (let j = j0, k = 0; j <= j1; j++, k++) {
+      const nx = r.nrm[j][0], nz = r.nrm[j][1], x = r[j][0], z = r[j][1];
+      const up = H * smooth(r.cum[j] / 2) * smooth((total - r.cum[j]) / 2);
+      const gy = world.heightAt(x - nx * 0.1, z - nz * 0.1) - kerbAt(x - nx * 0.1, z - nz * 0.1);
+      const row = [-0.02, -0.04, 0.006, up * 0.78, 0.018, up * 0.96 + 0.006, EDGE * 0.7, up + 0.01, TOP, up + 0.01, TOP + BACK, -0.02];
+      for (let q = 0; q < n; q++) {
+        const c = q < 2 ? cF : cS;
+        pos.push(x + nx * row[q * 2], gy + row[q * 2 + 1] + 0.012, z + nz * row[q * 2]); col.push(c[0], c[1], c[2]); uv.push(r.cum[j] / TILES.kerb.m, course + V[q] * 0.95);
+        if (k && q) { const b = k * n + q, a = b - n; idx.push(a - 1, b - 1, a, a, b - 1, b); }
+      }
+      if (paved) {
+        const m = TILES.slabs.m;
+        for (let q = 0; q < 3; q++) {
+          const d = TOP + (pw * q) / 2;
+          wpos.push(x + nx * d, q ? world.heightAt(x + nx * d, z + nz * d) + 0.024 : gy + up + 0.024, z + nz * d); wcol.push(0.46, 0.44, 0.49); wuv.push(r.cum[j] / m, (d - TOP) / m);
+          if (k && q) { const b = k * 3 + q, a = b - 3; widx.push(a - 1, b - 1, a, a, b - 1, b); }
+        }
+      }
+      if ((j & 15) === 15 && jobs.late()) yield;
+    }
+    for (const [p, c, t, i, mat] of [[pos, col, uv, idx, fineMats[0]], [wpos, wcol, wuv, widx, fineMats[1]]]) {
+      if (!i.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2));
+      g.setIndex(i); g.computeVertexNormals();
+      const m = new THREE.Mesh(slimNormals(g), mat);
+      m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = `${name}, ${mat === fineMats[0] ? 'stones' : 'slabs'}`;
+      group.add(m);
+    }
+  }
   // the kerb stones of one stretch of a run (about 100 m a mesh)
   function* buildKerb(r, j0, j1) {
     const pos = [], col = [], idx = [];
@@ -191,7 +243,7 @@ export function createKerb(world, group, runs, { H = 0.12, name = 'kerb' } = {})
       for (const pc of pieces) {
         if (pc.built || Math.hypot(pc.m[0] - car.x, pc.m[1] - car.z) > 330 || !world.ready(pc.m[0], pc.m[1])) continue;
         pc.built = true;
-        jobs.add(function* kerbStones() { yield* buildKerb(pc.r, pc.j0, pc.j1); }, name);
+        jobs.add(function* kerbStones() { yield* (LAP_BLEND ? buildFine : buildKerb)(pc.r, pc.j0, pc.j1); }, name);
       }
     },
   };

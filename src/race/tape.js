@@ -41,6 +41,7 @@ function tapeTexture() {
 // there are any (for a tape that is one of many along a lap, not the one tape of a stage); share: materials and
 // shapes kept for every tape with the same options.
 const SHARED = new Map();
+let ownStick = null;                              // (the material of sticks that are a model with colours of its own)
 export function createTape({ world, group, wood, step = STEP0, stick = STICK0, tie: tieAt = TIE0, wide = WIDE0, stickSize = [0.04, 0.028], stickColour = 0xc9a66f, colour = null, cull = false }) {
   const STEP = step, STICK = stick, TIE = tieAt, WIDE = wide;
   const key = [stick, stickSize, stickColour, colour].join(':');
@@ -71,7 +72,7 @@ export function createTape({ world, group, wood, step = STEP0, stick = STICK0, t
     stickMesh.instanceMatrix.needsUpdate = true;
   }
 
-  function build(lines, clear) {
+  function build(lines, clear, shape = null) {
     let seed = 11;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (const line of lines) {
@@ -106,7 +107,7 @@ export function createTape({ world, group, wood, step = STEP0, stick = STICK0, t
 
     // the sticks: sawn softwood, 40 x 28 mm
     const K = kit();
-    stickMesh = new THREE.InstancedMesh(K.sg, K.sm, sticks.length);
+    stickMesh = new THREE.InstancedMesh(shape || K.sg, shape ? (ownStick ||= new THREE.MeshLambertMaterial({ vertexColors: true })) : K.sm, sticks.length);
     stickMesh.frustumCulled = false;
     sticks.forEach(drawStick);
     if (cull) { stickMesh.computeBoundingSphere(); stickMesh.boundingSphere.radius += STICK; stickMesh.frustumCulled = true; }

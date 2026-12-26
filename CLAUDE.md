@@ -2561,12 +2561,16 @@ of its files. How each tool works: `tools/tln/README.md`.
 - The old town's wall, 17 of its towers and Toompea castle's old walls (`citywall.py`, 13 `muur-` areas in `remaster.json`) are drawn over what a car met there
   before: a height or an arch is a figure in its tables, never a wall in the game. Pikk jalg's gate tower is open (`addFree` in `citywalls.js`): `node tools/tln-wall-test.mjs`.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
-  `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
+  `public/data/tln/town/houses`, along the Pirita-Kose lap too since 27 Dec 2026, but without solid porches there): its kind from the map's tags and the part of the city,
   its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a
   model. How old it is and what its walls are finished with is the building register's word (`ehr.json.gz`, 67,000 houses), a new one's style
   its part of the city's plan (`plans.txt`) and its own walls on the slanted air photos where they were read, as in Tartu (23 Dec 2026): a
   style that is wrong is a line there and its square made again. Every hand-made place's boxes and tubes are Blender's (`src/world/forge.js`, Tartu's forge with `city=tallinn`): after a
   change to such a place's code its piece shows plain until the dump and the bake ran again for it.
+- The Pirita-Kose lap in Blender (27 Dec 2026; Martin: "add blendered look to all houses and objects around the pirita kose kloostrimetsa track now aswell ... redo all in blender, make sure that tha track
+  drives the same in terms of lap times"; `LAP_BLEND` in `src/city.js`, `&lapblend=0` the lap's things as before; `tools/tln/README.md`): a height, a solid, a tyre wall's rows and a kerb's line are the old
+  ones, only what is drawn over them is new, and it stays so: `tln-parity.mjs area=lap` whole, `area=velo`, and the lap's tests before a merge there. A thing laid along the lap is a shape in
+  `tools/tln/blender/pirita.py`, asked for by `lapShapes()`; a wall of hundreds of tyres keeps its light form and draws the few nearest stacks fine (`fineStacks` in `tyredraw.js`).
 - Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py`: all
   1,500 km of them, none within 1.2 km of the two laps nor where a hand-made place lays its own ground, `handground.json`;
   `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles, laid on the ground as the page draws it: a phone's in triangles of 4 m, `stride`), and streets laid in stone show setts in

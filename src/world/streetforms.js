@@ -1,7 +1,7 @@
 // Tartu's street furniture as Blender made it, near the car (tools/tartu/blender/street.py; Martin, 22 Dec 2026: "review all
 // the elements that have been created by hand earlier, and use blender to convert these. essentially all of it. start with
 // the toomemägi lap and then continue over all tartu map"). A page with TOOME_PREVIEW (?city=tartu&fin=1), and Tallinn's
-// with TLN_PREVIEW but for what stands by the Pirita-Kose lap.
+// with TLN_PREVIEW; what stands by the Pirita-Kose lap with LAP_BLEND.
 //
 // The map's lamps, poles, signs, benches and the rest stay what they were in src/world/props.js: a map square's plain boxes
 // and tubes in one merged piece, seen from far and in every rule of the physics. Within some 80 m of the car (a phone 40)
@@ -129,7 +129,7 @@ function twinHidden() { this.count = 0; }
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // scene: where the copies stand; plain(kind) the parts of props.js of a kind, [{ pos, nor, col }]; live: its squares
-// plainOnly(x, z): where they stay plain (Tallinn's Pirita-Kose lap)
+// plainOnly(x, z): where they stay plain (Tallinn's Pirita-Kose lap without LAP_BLEND)
 export function createStreetForms(scene, { phone = false, shadows = true, plain, live, meta, kindOf, plainOnly = null }) {
   let units = null, stale = true, busy = false, lx = 1e9, lz = 1e9, fills = 0, free = 0;     // (free: m the car may go from (lx, lz) before a thing comes or goes)
   const kits = {}, mats = {}, group = new THREE.Group();

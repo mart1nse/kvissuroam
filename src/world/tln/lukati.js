@@ -19,6 +19,7 @@
 // not copied, and the street name Google lays over its pictures is never painted.
 import * as THREE from 'three';
 import { paintScale } from '../paintscale.js';
+import { LAP_BLEND } from '../../city.js';
 
 export const LUKATI = 'Lükati sild';
 const HW = 5.55;              // the deck's half width: to the outside of the edge beam
@@ -336,6 +337,7 @@ const SNUG = 0.2;                         // a car's side comes 5 cm from its fa
 // A W-beam along rows of [x, base y, z, out x, out z] (its face towards the road at the point, out from the road):
 // three bands on the face (the middle one set back and darker), its back and its top, one smooth ribbon.
 let beamMat = null;
+const ROLLED = [[0.05, 0, 0.35, -0.94, 0.7], [0.012, 0.03, -0.75, -0.66, 0.9], [0, 0.07, -1, 0, 1], [0.014, 0.108, -0.7, 0.71, 0.95], [0.058, 0.15, -1, 0, 0.66], [0.014, 0.192, -0.7, -0.71, 0.9], [0, 0.23, -1, 0, 1], [0.012, 0.27, -0.75, 0.66, 1.05], [0.05, 0.3, 0.35, 0.94, 1]];
 export function beamMesh(rows) {
   const nor = [], col = [];
   const cA = new THREE.Color(C.galv), cB = new THREE.Color(C.galvDark);
@@ -345,7 +347,16 @@ export function beamMesh(rows) {
   const quad = (p0, p1, p2, p3, n0, n1, c) => {          // p0 p1 along the bottom, p2 p3 above them; normals at the two ends
     for (const [q, n] of [[p0, n0], [p1, n1], [p2, n0], [p2, n0], [p1, n1], [p3, n1]]) { corners.push(q); nor.push(...n); col.push(c.r, c.g, c.b); }
   };
-  for (let i = 0; i < rows.length - 1; i++) {
+  // (the rolled steel's own shape: two round ridges towards the road with a hollow between, one thin sheet seen from both sides; [out, height,
+  // the way it looks there: out, up]. Its face stands where the flat bands stood, and it bends as they did)
+  if (LAP_BLEND) for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i], b = rows[i + 1], way = (r, q) => [r[3] * q[2], q[3], r[4] * q[2]];
+    for (let k = 0; k + 1 < ROLLED.length; k++) {
+      const p = ROLLED[k], q = ROLLED[k + 1], P = [i, p[0], y0 + p[1]], P1 = [i + 1, p[0], y0 + p[1]], Q = [i, q[0], y0 + q[1]], Q1 = [i + 1, q[0], y0 + q[1]];
+      for (const [c, w, g] of [[P, way(a, p), p[4]], [P1, way(b, p), p[4]], [Q, way(a, q), q[4]], [Q, way(a, q), q[4]], [P1, way(b, p), p[4]], [Q1, way(b, q), q[4]]]) { corners.push(c); nor.push(...w); col.push(cA.r * g, cA.g * g, cA.b * g); }
+    }
+  }
+  else for (let i = 0; i < rows.length - 1; i++) {
     const a = rows[i], b = rows[i + 1], A0 = (o, y) => [i, o, y], B0 = (o, y) => [i + 1, o, y];
     const na = [-a[3], 0, -a[4]], nb = [-b[3], 0, -b[4]];
     for (let k = 0; k < 3; k++) {

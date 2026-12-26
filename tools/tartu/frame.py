@@ -149,7 +149,7 @@ elif CITY == 'tallinn':
     KINDS, FIRST = [], []
     PAINTED, LAID = os.path.join(HERE, '..', 'tln', 'painted.txt'), []
     PAINTED = PAINTED if os.path.exists(PAINTED) else None
-    LAP_HOUSES = False
+    LAP_HOUSES = True                                              # (the Pirita-Kose lap's too since 27 Dec 2026)
     OLD = (-5700.0, 2900.0, 520.0)                                 # the walled town and Toompea
     HAND = []                                                      # (its kerbs and walks are the city's own base map's: tools/tln/pave.py)
 else:

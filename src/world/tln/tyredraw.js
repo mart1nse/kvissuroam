@@ -4,7 +4,7 @@
 // for all the loose tyres, drawn with the walls' own material: no new pictures and no new shader.
 import * as THREE from 'three';
 import { addTyreWall, tickTyreWalls, mendTyreWalls, flying, STACK_R, TYRE_H } from '../../cars/tyrewall.js';
-import { tyreMaterial, tyreOne, tyreWallMesh, WHITE, WALL_SEEN } from './tyrewear.js';
+import { seeds, tyreMaterial, tyreOne, tyreStack, tyreWallMesh, WHITE, WALL_SEEN } from './tyrewear.js';
 import { Parts } from '../../race/landmarks.js';
 
 export const ROW = 0.6;                 // m: a row behind the one in front of it
@@ -126,7 +126,7 @@ export function givingWall(world, stacks, name, opts = {}) {
       const im = tyreWallMesh(list, seed, shape, mat);
       // (its stacks may slide a few metres: the bounds take that in)
       im.boundingSphere.radius += 4;
-      walls.push({ W, im, base: list.map((s) => ({ x: s.x, y: s.y, z: s.z, yaw: s.yaw, sy: s.short ? (high - 1) / high : 1 })) });
+      walls.push({ W, im, plain: !shape && !mat, slot: null, base: list.map((s) => ({ x: s.x, y: s.y, z: s.z, yaw: s.yaw, sy: s.short ? (high - 1) / high : 1 })) });
       W.anyDirty = true;
       W.dirty.fill(1);
       return im;
@@ -149,6 +149,7 @@ export function looseTyres(scene) {
   for (let k = 0; k < LOOSE_N; k++) { const a = k * 2.4; wear.setXYZW(k, Math.cos(a), Math.sin(a), 0.6, 0.7); }
   g.setAttribute('aWear', wear);
   g.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(LOOSE_N * 2), 2));
+  g.setAttribute('aSeed', seeds(LOOSE_N));
   loose = new THREE.InstancedMesh(g, tyreMaterial(), LOOSE_N);
   for (let k = 0; k < LOOSE_N; k++) loose.setColorAt(k, WHITE);
   loose.count = 0;
@@ -158,6 +159,82 @@ export function looseTyres(scene) {
   loose.name = 'loose tyres';
   scene.add(loose);
   return loose;
+}
+
+// The stacks round the car as Blender made them (lapshapes.js; the Pirita-Kose lap's): one pool of copies in the walls' own material, so
+// the scrapes, the dirt and the paint of each lie where they lay. While a stack is drawn there its plain one in the wall's mesh has no size;
+// it comes back as the car goes on. Looked for again every few metres; nothing is built or loaded for it.
+let fine = null, slots = null, fineN = 0, near2 = 0, seenX = Infinity, seenZ = 0;
+const NONE = new THREE.Matrix4().makeScale(0, 0, 0), picked = [];
+export function fineStacks(scene, geo, count, near) {
+  if (fine || !geo) return;
+  const g = new THREE.BufferGeometry();
+  g.setIndex(geo.index);
+  for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]);
+  g.setAttribute('aWear', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4));
+  g.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4));
+  g.setAttribute('aSeed', seeds(count));
+  fine = new THREE.InstancedMesh(g, tyreMaterial(), count);
+  for (let k = 0; k < count; k++) { fine.setMatrixAt(k, NONE); fine.setColorAt(k, WHITE); }
+  fine.count = 0; fineN = count; near2 = near * near; slots = new Array(count).fill(null);
+  fine.frustumCulled = false; fine.matrixAutoUpdate = false; fine.castShadow = true; fine.name = 'tyre stacks near the car';
+  fine.userData.shadowStill = true;              // (as many tyres as the plain ones cast: the kept shadow takes them with its box's next step)
+  scene.add(fine);
+}
+const byDistance = (a, b) => a.d - b.d;
+function fineRound(car) {
+  if ((car.x - seenX) ** 2 + (car.z - seenZ) ** 2 < 9) return;
+  seenX = car.x; seenZ = car.z;
+  let n = 0, changed = false;
+  for (const w of walls) {
+    if (!w.plain || !w.im.parent) continue;
+    const s = w.im.boundingSphere, r = s.radius + 30;
+    if ((s.center.x - car.x) ** 2 + (s.center.z - car.z) ** 2 > r * r) continue;
+    // (stacks taken in and out as the car goes are no moving thing to the sun's kept shadow, src/shadowcache.js; a shoved one is told of below)
+    if (!w.slot) { w.slot = new Int16Array(w.base.length).fill(-1); w.im.userData.shadowStill = true; }
+    for (let i = 0; i < w.base.length; i++) {
+      const b = w.base[i], d = (b.x - car.x) ** 2 + (b.z - car.z) ** 2;
+      if (d > near2) continue;
+      const p = (picked[n++] ||= { w: null, i: 0, d: 0 });
+      p.w = w; p.i = i; p.d = d;
+    }
+  }
+  for (let k = n; k < picked.length; k++) { picked[k].w = null; picked[k].d = Infinity; }
+  if (n > fineN) { picked.sort(byDistance); n = fineN; }
+  // those that stay keep their place; the others give it back to the wall's own stack
+  for (let k = 0; k < fineN; k++) {
+    const q = slots[k];
+    if (!q) continue;
+    let stays = false;
+    for (let j = 0; j < n && !stays; j++) stays = picked[j].w === q.w && picked[j].i === q.i;
+    if (stays) continue;
+    q.w.slot[q.i] = -1;
+    q.w.im.setMatrixAt(q.i, stackMatrix(q.w.W, q.i, q.w.base[q.i])); sent(q.w.im, q.i);
+    fine.setMatrixAt(k, NONE); slots[k] = null; changed = true;
+  }
+  let k = 0;
+  for (let j = 0; j < n; j++) {
+    const { w, i } = picked[j];
+    if (w.slot[i] >= 0) continue;
+    while (slots[k]) k++;
+    w.slot[i] = k; slots[k] = { w, i };
+    fine.setMatrixAt(k, stackMatrix(w.W, i, w.base[i]));
+    w.im.getColorAt(i, _c); fine.setColorAt(k, _c);
+    const a = w.im.geometry.attributes.aWear, f = fine.geometry.attributes;
+    f.aWear.setXYZW(k, a.getX(i), a.getY(i), a.getZ(i), a.getW(i)); f.aSeed.setX(k, i);
+    w.im.setMatrixAt(i, NONE); sent(w.im, i);
+    changed = true;
+  }
+  if (!changed) return;
+  const f = fine.geometry.attributes;
+  fine.count = fineN;
+  while (fine.count && !slots[fine.count - 1]) fine.count--;
+  fine.instanceMatrix.needsUpdate = fine.instanceColor.needsUpdate = f.aWear.needsUpdate = f.aSeed.needsUpdate = true;
+}
+// (one stack's place of a wall's few hundred: only that goes to the card)
+function sent(im, i) {
+  im.instanceMatrix.addUpdateRange(i * 16, 16);
+  im.instanceMatrix.needsUpdate = true;
 }
 
 function stackMatrix(W, i, b) {
@@ -192,10 +269,12 @@ export function tickWalls(world, car, dt) {
     for (let i = 0; i < W.n; i++) {
       if (!W.dirty[i]) continue;
       W.dirty[i] = 0;
-      w.im.setMatrixAt(i, stackMatrix(W, i, w.base[i]));
+      if (w.slot) (w.slot[i] >= 0 ? fine : w.im).userData.shadowNow = true;
+      const k = w.slot ? w.slot[i] : -1;
+      if (k >= 0) { fine.setMatrixAt(k, stackMatrix(W, i, w.base[i])); fine.instanceMatrix.needsUpdate = true; } else { w.im.setMatrixAt(i, stackMatrix(W, i, w.base[i])); sent(w.im, i); }
     }
-    w.im.instanceMatrix.needsUpdate = true;
   }
+  if (fine) fineRound(car);
   if (loose) {
     const n = Math.min(LOOSE_N, flying.length);
     let moved = n !== loose.count;

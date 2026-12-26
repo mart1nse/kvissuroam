@@ -42,7 +42,7 @@ change to any of it: `node tools/tln-wall-test.mjs` (dev server, a minute).
 ## The houses of the whole city
 
 Tartu's way (`tools/tartu/README.md`): one recipe a house, one program for all (`src/world/tartu/houses.js`), Blender's parts near the
-car. All of Tallinn and the villages round it, 84,000 houses in 894 squares, but those within 45 m of the Pirita-Kose lap and what is
+car. All of Tallinn and the villages round it, 84,000 houses in 894 squares, the Pirita-Kose lap's own with them since 27 Dec 2026 (`LAP_HOUSES` in `tools/tartu/frame.py`), but not what is
 made by hand. The city's branch is in `tools/tartu/frame.py`; `TT` is a folder for the sources:
 
     python -I tools/tln/asum.py <estonia.osm.pbf>                                       # tools/tln/asum.json: the parts of the city (its head says from what)
@@ -351,3 +351,19 @@ Nothing of it is within 2 km of the two laps, and none of it is fetched there (`
 After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tallinn <dump.json>`, then
 `python3 -I tools/bake/roadwear.py city=tln dump=<dump.json>` (under a minute; `wear/` and `src/world/tln/wearlist.json`, Tapa's with them).
 An edge that lies wrong is mended in that tool, never in the game (its head says how they are found).
+
+## The Pirita-Kose lap in Blender (27 Dec 2026)
+
+Everything that stood beside the lap as plain shapes, and its houses. `&lapblend=0` shows the lap's things as they were, `&blender=0` the houses too. Nothing here changes what a car
+meets: heights, solids, rows and kerb lines stay in the game's own code, and only the drawing asks for these files.
+
+| file | what |
+| --- | --- |
+| `blender/pirita.py` -> `bake/pirita.bin` | the shapes laid along the lap: straw sacks round the trees, tape stakes, a tyre and its stack, padded posts, bollards; `src/world/tln/lapshapes.js` hands them out |
+| `blender/piritakeskus.py` -> `bake/piritakeskus.bin` | the Pirita Keskus by the road, its planters, advert stands and the sign gantry; set down by `src/world/tln/piritakeskus.js` |
+| `bake/forge/tln-pirita-*`, `tln-piritasild-*`, `tln-selver-*`, `tln-tyredraw-*` | rails, start gantry, timing tower, both bridges, the Selver, the boards behind the tyres: the forge's |
+| `src/world/tln/kerb.js` | the kerbs as stones with joints and a paved top, on the same line and at the same height |
+
+After a change to a hand-made place by the lap: `node tools/tartu/forge-dump.mjs <dir> city=tallinn at=pirita`, then `CITY=tallinn <venv python> tools/tartu/blender/forge.py <dir> --only <key>`,
+then `node tools/tartu/forge-check.mjs city=tallinn`. Then the lap itself: `node tools/tln-parity.mjs area=lap` in parts, `area=velo`, `prove=1`, `node tools/pirita-audit.cjs`
+(a second lap builds nothing), `node tools/drawn-lap.cjs q=city=tallinn`.

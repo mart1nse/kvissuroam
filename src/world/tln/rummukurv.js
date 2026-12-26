@@ -20,7 +20,9 @@ import { still } from '../../still.js';
 import { createKerb } from './kerb.js';
 import { RUMMU_IN, rummuBend } from '../../race/piritaedge.js';
 import { roadSideOf, WHITE, BLACK } from './tyrewear.js';
-import { wallRows, wallBack, givingWall, looseTyres, backBoards } from './tyredraw.js';
+import { wallRows, wallBack, givingWall, looseTyres, fineStacks, backBoards } from './tyredraw.js';
+import { bakeMat } from './bake.js';
+import { FINE_NEAR, FINE_STACKS, lapShapes } from './lapshapes.js';
 
 const H = 0.12;                                              // the kerb's height
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -51,13 +53,22 @@ function postKit() {
     gArm: new THREE.BoxGeometry(1.6, 0.07, 0.07).translate(0.8, 7.9, 0), gHead: new THREE.BoxGeometry(0.5, 0.09, 0.22).translate(1.75, 7.86, 0),
   });
 }
-export function postObject(world, post) {
+export function postObject(world, post, shapes = null) {
+  if (shapes) {                                 // (as Blender made it: lapshapes.js)
+    const o = new THREE.Group();
+    for (const { part, geo } of shapes.post) o.add(new THREE.Mesh(geo, bakeMat(part)));
+    o.children[0].castShadow = true;
+    return stood(world, post, o);
+  }
   const K = postKit(), o = new THREE.Group();
   o.add(new THREE.Mesh(K.gPole, K.concrete), new THREE.Mesh(K.gPad, K.pad), new THREE.Mesh(K.gArm, K.concrete), new THREE.Mesh(K.gHead, K.concrete));
   for (const y of [0.45, 1.25]) { const b = new THREE.Mesh(K.gStrap, K.strap); b.position.y = y; o.add(b); }
+  o.children[0].castShadow = true;
+  return stood(world, post, o);
+}
+function stood(world, post, o) {
   o.position.set(post.x, world.heightAt(post.x, post.z) - 0.05, post.z);
   o.rotation.set(0, post.yaw, 0);
-  o.children[0].castShadow = true;
   post.obj = o;
   return o;
 }
@@ -172,7 +183,7 @@ export function createRummuKurv(scene, world, lap, L) {
   function* buildWall() {
     // white and black in turn along it, the first white
     const im = giving.mesh(stacks.map((st, k) => ({ x: st.x + st.jx, z: st.z + st.jz, y: world.heightAt(st.x, st.z) - 0.02, yaw: st.yaw, short: st.short, road: roadSideOf(wall, k, 1), colour: k % 2 ? BLACK : WHITE })), 7);
-    looseTyres(scene);
+    looseTyres(scene); fineStacks(scene, shapes?.tyres, FINE_STACKS, FINE_NEAR);
     yield;
     group.add(im);
     const boards = backBoards(wall, backOf, depth, (x, z) => world.heightAt(x, z), 3, 5);
@@ -183,11 +194,12 @@ export function createRummuKurv(scene, world, lap, L) {
       // (the lamp's arm out over the road: away from the lawn)
       const q = onKerb(post.x, post.z, 0);
       post.yaw = Math.atan2(-(q[1] - post.z), q[0] - post.x);
-      moving.add(postObject(world, post));
+      moving.add(postObject(world, post, shapes));
     }
   }
 
   const C = RUMMU_IN.arc[3];
+  let shapes = null;
   let cornerBuilt = false, clock = 0, last = 0;
   return {
     info: () => ({ runs: runs.length, kerb: pieces.filter((p) => p.built).length, of: pieces.length, corner: cornerBuilt, lean: posts.map((p) => +Math.hypot(p.tx, p.tz).toFixed(2)), wall: wall.length }),
@@ -200,7 +212,7 @@ export function createRummuKurv(scene, world, lap, L) {
       const dC = Math.hypot(C[0] - car.x, C[1] - car.z);
       if (!cornerBuilt && dC < 340 && world.ready(C[0], C[1]) && world.ready(wall[0][0], wall[0][1])) {
         cornerBuilt = true;
-        jobs.add(function* rummuCorner() { buildPosts(); yield; yield* buildWall(); }, 'rummu corner');
+        jobs.add(function* rummuCorner() { shapes = yield* lapShapes(); buildPosts(); yield; yield* buildWall(); }, 'rummu corner');
       }
       if (dC < 40) knockPosts(posts, car, clock);            // a car into a post: it leans a little further
     },

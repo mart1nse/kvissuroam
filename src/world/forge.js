@@ -1,7 +1,7 @@
 // Tartu's hand-made places as Blender made them again (tools/tartu/blender/forge.py; Martin, 22 Dec 2026: "review all the
 // elements that have been created by hand earlier, and use blender to convert these. essentially all of it. start with the
 // toomemägi lap and then continue over all tartu map"). A page with TOOME_PREVIEW (?city=tartu&fin=1; &forge=0 without),
-// and Tallinn's with TLN_PREVIEW: its places the same way, but for the Pirita-Kose lap's own.
+// and Tallinn's with TLN_PREVIEW: its places the same way, the Pirita-Kose lap's own with LAP_BLEND (drawn alone: what a car meets is the old build's).
 //
 // A place still builds itself as it did, its boxes and tubes through Parts (src/race/landmarks.js) into one merged piece,
 // so everything that asks about it (its walls for the car, its lists, its place in the queue) is what it was. That piece is

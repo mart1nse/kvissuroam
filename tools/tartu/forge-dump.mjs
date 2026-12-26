@@ -8,8 +8,8 @@
 // Pärnu's and Rapla's places are written down the same way (their modules are in src/world/prn/ and rpl/). Most of them build with the other small
 // builder, shapes() of src/world/tln/piritasild.js: that one is served to this page with a few lines more, which note what
 // each call made (`calls`: 'box', 'bar', 'post' and their figures), so Blender gets a box as a box and a post as a post.
-// Tallinn's too (city=tallinn; at=places: along its drives of tools/freeze-routes.cjs and round its map spots, a stop each 250 m),
-// but for what stands within 30 m of the Pirita-Kose lap, which stays as it is.
+// Tallinn's too (city=tallinn; at=places: along its drives of tools/freeze-routes.cjs and round its map spots, a stop each 250 m;
+// at=pirita: along the Pirita-Kose lap, whose places are Blender's too since 27 Dec 2026).
 // <dir>/index.json: [{ key, name, n, s: [sums the game knows it by], marks, ground, env }], <dir>/<key>.f32: positions,
 // normals, colours, the walls' triangles. Run it again into the same folder and what is there already stays.
 import { createRequire } from 'node:module';
@@ -51,10 +51,10 @@ function tallinn() {
   while (kept.length) { const [x, z] = way.at(-1); let b = 0; kept.forEach((k, i) => { if (Math.hypot(k[0] - x, k[1] - z) < Math.hypot(kept[b][0] - x, kept[b][1] - z)) b = i; }); way.push(...kept.splice(b, 1)); }
   return way;
 }
-const LAP = TLN ? JSON.parse(readFileSync(here('src/race/pirita.json'))).pts : [], byLap = (r) => LAP.some(([x, z]) => x > r.lo[0] - 30 && x < r.hi[0] + 30 && z > r.lo[2] - 30 && z < r.hi[2] + 30);
 const part = (l) => l.filter((_, i) => i >= +opt('from', 0) && i < +opt('to', l.length));
 if (at === 'list') { const l = places(); console.log(l.map((q) => q.map(Math.round).join(',')).join(' '), l.length); process.exit(0); }
-const stops = at === 'lap' ? part(P).filter((_, i) => i % +opt('every', 60) === 0) : at === 'places' ? part(places()) : at.split(';').map((s) => s.split(',').map(Number));
+const PK = at === 'pirita' ? JSON.parse(readFileSync(here('src/race/pirita.json'))).pts : null;
+const stops = PK ? part(PK).filter((_, i) => i % +opt('every', 80) === 0) : at === 'lap' ? part(P).filter((_, i) => i % +opt('every', 60) === 0) : at === 'places' ? part(places()) : at.split(';').map((s) => s.split(',').map(Number));
 mkdirSync(dir, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext(touch ? { ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 } } : { viewport: { width: 320, height: 180 } });
@@ -196,7 +196,6 @@ for (const [x, z] of stops) {
   });
   for (const r of got) {
     const { data, H, ...e } = r;
-    if (!r.why && byLap(r)) r.why = 'by the lap';
     if (r.why) { left++; console.log(`   left out: ${r.name}:${r.line} ${r.n} corners, ${r.why}`); continue; }
     const bufs = data.map((s) => Buffer.from(s, 'base64'));
     e.key = `${r.name.replace(/\W+/g, '-')}-${createHash('sha1').update(bufs[0]).update(bufs[2]).digest('hex').slice(0, 8)}`;

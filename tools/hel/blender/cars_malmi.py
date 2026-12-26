@@ -89,15 +89,13 @@ for s in (-1, 1):
 L.pool(*at(GS - 4.5, 0), 5.2, 0xffd9b8, 0.1, oval=1.5, deg=D)
 for s, e, d, y in ((GS - 0.9, -8.6, 4, 0), (GS - 0.95, -8.65, 1, 0.44), (GS + 0.95, -8.7, -6, 0), (GS - 0.9, 8.7, -3, 0), (GS + 0.9, 8.6, 5, 0), (GS + 0.92, 8.65, 0, 0.44), (GS - 0.2, -9.6, 88, 0), (GS + 0.2, 9.6, 94, 0)): bale(s, e, d, y)
 
-# ---- both lanes: the start's lines in soft paint, the beam's little boxes, rubber laid down by every pair since May, the wet patch where they warm their tyres
+# ---- both lanes: the start's lines in soft paint, the beam's little boxes, the wet patch where they warm their tyres (the rubber of every pair since May is a picture of its own: tools/hel/malmi-rubber.py)
 SL = 44.0
 for e in (-3.7, 3.7):
     flat('line', SL, SL + 0.14, e - 2.6, e + 2.6, 0xf3c9d2); flat('line', SL - 0.5, SL - 0.42, e - 2.6, e + 2.6, 0xcfe3ea)
     for s in (SL - 0.45, SL + 0.05):
         for o in (-2.75, 2.75): hold(0.5); y = L.gy(R, e + o, s); X.box('paint', e + o - 0.07, e + o + 0.07, s - 0.06, s + 0.06, y, y + 0.16, 0xf0c94a, 'b'); X.box('lamp', e + o - 0.02, e + o + 0.02, s - 0.075, s + 0.075, y + 0.09, y + 0.13, 0xff6a5a, 'bt', True); hold(1.0)
-    stain(30.5, e, 2.3, 0.62, 1.5, int(e)); L.burn(at(29.5, e), at(43.2, e + 0.05), 0.05, 1.5, 0.34); L.burn(at(32, e + 0.4), at(40, e + 0.34), -0.06, 1.5, 0.5)
-    for o in (-0.76, 0.76): L.skid([at(43.6 + 76.0 * i / 26, e + o + 0.05 * math.sin(i * 0.9 + e) + 0.012 * i * (1 if e > 0 else -0.4)) for i in range(27)], 0.3, 0.44)
-    L.burn(at(44, e - 0.35), at(63, e - 0.6), 0.05, 1.5, 0.52)
+    stain(30.5, e, 2.3, 0.62, 1.5, int(e))
 FS = SL + 201.17                                                     # (an eighth of a mile, 660 ft)
 flat('line', SL - 7, FS, -0.05, 0.05, 0xe9dccb, 3.5); [flat('line', SL - 12, FS + 24, e - 0.06, e + 0.06, c, 3.5) for e, c in ((7.4, 0xf3c9d2), (-7.4, 0xcfe3ea))]
 L.donut(*at(9.0, 4.0), 4.4, 1.7, 0.6, dark=0.45)

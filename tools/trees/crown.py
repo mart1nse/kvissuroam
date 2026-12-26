@@ -30,6 +30,14 @@ KIND = {
     'birch-open': dict(H=19, C=8.0, base=5.4, R=3.6, shape=egg, lobes=17, lobe=0.27, up=0.70, stem=0.17, hang=1.00, sprays=(215, 120), size=(1.00, 1.40), crook=0.10, top=0.88, seed=89, open=0.32, airy=0.62),
     'oak-open':   dict(H=16, C=14.5, base=2.6, R=6.8, shape=lambda t: np.sin(np.pi * t ** 0.70) ** 0.5, lobes=17, lobe=0.27, up=0.16, stem=0.50, hang=0.05, sprays=(270, 140), size=(1.12, 1.55), crook=0.36, top=0.42, seed=97, open=0.52),
     'maple-open': dict(H=15, C=11.0, base=2.9, R=5.2, shape=lambda t: np.sin(np.pi * t ** 0.86) ** 0.5, lobes=17, lobe=0.30, up=0.40, stem=0.27, hang=0.25, sprays=(250, 130), size=(1.02, 1.42), crook=0.12, top=0.45, seed=101, open=0.45, airy=0.80),
+    # very old ones of parks and avenues (Martin, 26 Dec 2026, of ten ideas for the northern lights cities: "big old park trees"): a stem of a metre through, boughs as thick as
+    # other trees, a wide crown; `old`: their wood is Blender's (oldwood.py): up to which height, roots and how far they reach, burls, hollows (height, half width, half height, way round)
+    'lime-old':   dict(H=21, C=14.0, base=4.0, R=6.5, shape=dome, lobes=27, lobe=0.33, up=0.36, stem=0.56, hang=0.35, sprays=(400, 195), size=(1.16, 1.66), crook=0.20, top=0.50, seed=127, open=0.26, airy=0.50,
+                       old=dict(top=6.2, roots=8, reach=0.9, burls=7, holes=[(2.15, 0.15, 0.27, 1.1), (0.25, 0.16, 0.55, 3.9)], tris=(900, 360))),
+    'oak-old':    dict(H=19, C=15.5, base=2.9, R=7.2, shape=lambda t: np.sin(np.pi * t ** 0.66) ** 0.5, lobes=23, lobe=0.28, up=0.14, stem=0.62, hang=0.05, sprays=(370, 185), size=(1.22, 1.72), crook=0.40, top=0.40, seed=131, open=0.42, airy=0.60,
+                       old=dict(top=5.4, roots=7, reach=1.1, burls=5, holes=[(2.7, 0.17, 0.24, 4.4), (0.35, 0.20, 0.75, 0.6)], tris=(900, 360))),
+    'maple-old':  dict(H=19, C=14.0, base=3.2, R=6.5, shape=lambda t: np.sin(np.pi * t ** 0.80) ** 0.5, lobes=24, lobe=0.33, up=0.34, stem=0.52, hang=0.28, sprays=(370, 185), size=(1.16, 1.66), crook=0.24, top=0.40, seed=139, open=0.32, airy=0.60,
+                       old=dict(top=4.8, roots=9, reach=0.8, burls=4, holes=[(1.75, 0.13, 0.32, 2.6)], tris=(900, 360))),
     'pine':   dict(H=20, C=8.0, base=11.2, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.2) ** 0.5, lobes=10, lobe=0.36, up=0.20, stem=0.27, hang=-0.25, sprays=(230, 120), size=(1.05, 1.45), crook=0.26, top=0.93, seed=61, flat=0.45),
     # and pines and spruces with more leaves before their stems, a third of them or so among the others (Martin, 25 Dec 2026: "occasionally from more far away however you might see the
     # tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk, mor on the upperside too perhaps?")
@@ -85,6 +93,13 @@ def grown(name, lite):
     ys = N[:trunk, 1]; stem = 0.022 + c['stem'] * np.clip(1 - ys / (c['H'] * c['top']), 0, 1) ** 0.85
     if bare:                                                   # (an open tree's wood is seen: a bough as thick as what it carries, and a stem that keeps its girth until boughs take their share)
         rad = np.minimum(0.0088 * load ** 0.70, c['stem'] * 0.62); stem = (0.022 + c['stem']) * np.sqrt(load[:trunk] / load[0]) * (1 - 0.42 * ys / ys[-1])
+    if 'old' in c:                                             # (an old tree's boughs: thick, and bent slowly, not at every joint)
+        rad = np.minimum(0.0125 * load ** 0.70, c['stem'] * 0.60)
+        for _ in range(5):
+            M = N.copy()
+            for i in range(trunk, n):
+                if kids[i]: M[i] = 0.5 * N[i] + 0.25 * N[par[i]] + 0.25 * N[max(kids[i], key=lambda q: load[q])]
+            N = M
     rad = rad.copy(); rad[:trunk] = np.maximum(rad[:trunk] * 0.8, stem); rad[0] *= 1.40; rad[1] *= 1.06
     # the limbs drawn: chains from fork to fork, the thickest first
     chains = []
@@ -96,12 +111,12 @@ def grown(name, lite):
     for i in todo:
         if seen[i]: continue
         q = chain(i); [seen.__setitem__(k, True) for k in q]; chains.append(q)
-    want = (26 if lite else 84) if bare else 12 if lite else 30
+    want = (24 if lite else 62) if 'old' in c else (26 if lite else 84) if bare else 12 if lite else 30
     chains = [q for q in chains if fine[q[1]] > (0.0086 if bare and not lite else 0.0098 if bare else 0.0105)][:want]
     up = [*range(0, trunk - 2, 3), trunk - 1]; limbs = [(N[up], rad[up], 5 if lite else 8)]
     for q in chains:
-        k = [q[0], *q[1::3 if len(q) > 6 else 2]]; k = k if k[-1] == q[-1] else k + [q[-1]]; rr = rad[k].copy(); rr[0] = rr[1] * 1.1
-        limbs.append((N[k], rr, 3 if rad[q[1]] < 0.075 or lite else 5))
+        k = [q[0], *q[1::(4 if 'old' in c and rad[q[1]] < 0.09 else 3) if len(q) > 6 else 2]]; k = k if k[-1] == q[-1] else k + [q[-1]]; rr = rad[k].copy(); rr[0] = rr[1] * 1.1
+        limbs.append((N[k], rr, 3 if rad[q[1]] < 0.075 or lite else 7 if 'old' in c and rad[q[1]] > 0.13 else 5))
     # the sprays: at the twigs' ends first, then along the thin ones, evenly over the crown
     thin = np.array([i for i in range(trunk, n) if fine[i] < 0.034]); tips = np.array([not kids[i] for i in thin]); many = c['sprays'][1 if lite else 0]; size = c['size'][1 if lite else 0]
     if bare:                                                    # (an open crown: no leaves in its middle, nor on the under side of a limb)
@@ -182,7 +197,10 @@ BARK = (772.0, 1020.0)
 def build(name, lite, cover):
     c, limbs, cards, marks = (spruce if name.startswith('spruce') else grown)(name, lite); rng = np.random.default_rng(99)
     H, C = c['H'], c['C']; V, UV, N, K, W, F = [], [], [], [], [], []; nv = 0
-    mid = c['base'] + (H - c['base']) * 0.42
+    mid = c['base'] + (H - c['base']) * 0.42; line = limbs[0]; wood = None
+    if 'old' in c:                                             # (the stem with the feet of its boughs is one body: oldwood.py)
+        import oldwood
+        wood, limbs = oldwood.old_wood(c, limbs, lite, c['seed'])
     for li, (p, r, sides) in enumerate(limbs):
         p = np.asarray(p, float); r = np.asarray(r, float); d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
         ref = np.where(np.abs(d[:, 1:2]) > 0.9, [[1.0, 0, 0]], [[0, 1.0, 0]]); u = np.cross(ref, d); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(d, u)
@@ -193,6 +211,9 @@ def build(name, lite, cover):
         i, j = np.meshgrid(np.arange(len(p) - 1), np.arange(sides), indexing='ij'); q = nv + i * (sides + 1) + j; q = q.ravel(); s1 = sides + 1
         F.append(np.concatenate([np.stack([q, q + 1, q + s1], 1), np.stack([q + 1, q + s1 + 1, q + s1], 1)]))
         V.append(v.reshape(-1, 3)); UV.append(uv.reshape(-1, 2)); N.append(n.reshape(-1, 3)); K.append(np.zeros(v.shape[0] * v.shape[1])); W.append(np.full(len(K[-1]), marks[li] if marks else 0.0)); nv += len(K[-1])
+    if wood:
+        q = wood; V.append(q['V']); UV.append(np.stack([(BARK[0] + (BARK[1] - BARK[0]) * q['UV'][:, 0]) / A, q['UV'][:, 1]], 1)); N.append(q['N']); W.append(np.zeros(len(q['V']))); F.append(q['F'] + nv)
+        K.append(0.4 * q['moss']); body = slice(nv, nv + len(q['V'])); nv += len(q['V'])      # (under a half it is wood, and how much of it moss and lichen have: src/trees/skin.js)
     leaf0 = nv; area = []
     for cd in cards:
         foot, way, face, s, cell, droop = cd[:6]; side = np.cross(way, face); side /= np.linalg.norm(side) + 1e-9; face = np.cross(side, way)
@@ -225,6 +246,7 @@ def build(name, lite, cover):
     S /= tot
     foot = K < 0.5
     S[foot] = S[foot] * (0.55 + 0.45 * np.clip(V[foot, 1] / 0.7, 0, 1))       # (a stem's foot stands in its own dark)
+    if wood: S[body] *= wood['sky']; L[body] *= wood['side']
     tris = {'all': len(F), 'cards': len(cards), 'limbs': len(limbs)}
-    return dict(V=V / (C, H, C), UV=UV, N=N, K=K, W=W, F=F, L=L, S=S, H=H, C=C, stats=tris, stem=[[*(np.array(q) / (C, H, C)), rr / C] for q, rr in zip(limbs[0][0], limbs[0][1])],
+    return dict(V=V / (C, H, C), UV=UV, N=N, K=K, W=W, F=F, L=L, S=S, H=H, C=C, stats=tris, stem=[[*(np.array(q) / (C, H, C)), rr / C] for q, rr in zip(line[0], line[1])],
                 half=float(np.percentile(np.hypot(V[leaf0:, 0], V[leaf0:, 2]) / C, 99.5)), top=float(V[:, 1].max() / H), marked=marks is not None)

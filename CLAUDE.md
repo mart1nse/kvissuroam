@@ -2620,6 +2620,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 - All of it is worked out near the car from what the map has there (trees, kerbs, walls, shores), in the work queue, for the eye alone: no list to keep, nothing to run after a bake. Calm colours, no fire red.
 - Loose things that a car throws up are `src/race/litter.js` everywhere: a new kind is a line of figures, never an engine of its own. `room` is for what comes and goes by squares.
 - One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
+- Trees bow in that wind near and far alike (`BOW` in `src/trees/skin.js`); their kept shadow stands. The oldest park trees are kinds 17 to 19 (`tools/trees/oldwood.py`, `OLD_TREES`; `&oldtrees=0`), told by a tree's height and width in the scan, never by a list.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)

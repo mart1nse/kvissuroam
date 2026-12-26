@@ -6,9 +6,9 @@
 // that sets trees asks nothing new. A phone and the lower levels take the lighter files (`-s`: half the picture, two fifths of the triangles),
 // and its far views are 96 px high for 128, 64 on an iPhone short of memory (`tight`: 20 MB less on its card).
 import * as THREE from 'three';
-import { DATA, TALLINN } from '../city.js';
+import { DATA, TALLINN, HML } from '../city.js';
 import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
-import { KINDS } from './kinds.js';
+import { KINDS, OLD_TREES } from './kinds.js';
 import { SUN } from './light.js';
 import { skin, skinDepth } from './skin.js';
 import { viewMaker, viewsMaterial, viewsGeometry } from './views.js';
@@ -61,7 +61,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
   phone = small; far = tight ? 64 : small ? 96 : 128; sunFrom = sun; if (sun) SUN.value.copy(sun).normalize();
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (ready = Promise.resolve(null));
   const has = (k) => renderer.extensions.has(k), pack = has('EXT_texture_compression_rgtc') ? 'bc5' : has('WEBGL_compressed_texture_etc') ? 'eac' : '';
-  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), wants = (k) => !only || only.includes(+k) || only.some((o) => KINDS[o].leaves === +k), ids = Object.keys(KINDS).filter((k) => wants(k) && (OPEN_ON || +k < 10)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
+  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), wants = (k) => !only || only.includes(+k) || only.some((o) => KINDS[o].leaves === +k), ids = Object.keys(KINDS).filter((k) => wants(k) && (KINDS[k].old ? OLD_TREES || only : OPEN_ON || +k < 10)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
   ready = new Promise((ok) => {
     const files = {}, left = new Set(ids), hands = Array.from({ length: Math.min(small ? 2 : 3, ids.length) }, () => new Worker(new URL('./trees.worker.js', import.meta.url), { type: 'module' }));
     const end = (v) => { for (const w of hands) w.terminate(); ok(v); };
@@ -97,7 +97,8 @@ export async function treesBy(ms) {
 // a pole. Written into the tree's own record, so its near form, its far one, its shadow and its sun ray agree.
 const LEAST = { 0: 0.46, 1: 0.36, 2: 0.60, 3: 0.32, 4: 0.30, 5: 0.29, 7: 0.50, 8: 0.50, 9: 0.50 };
 const part = (x) => { const f = Math.abs(Math.sin(x) * 43758.5453); return f - Math.floor(f); };
-export function kindOf(type, rec, o) {
+// (deep: how many rows into a wood the tree stands, 0 at its edge or in the open: scenery.js treeDepths)
+export function kindOf(type, rec, o, deep = 0) {
   const x = rec[o], z = rec[o + 2], h = rec[o + 3], wide = rec[o + 4], own = part(x * 12.9898 + z * 78.233);
   if (rec[o + 5] < 16) {
     const pick = part(x * 3.71 + z * 9.13) < 0.6 ? part(Math.floor(x / 42) * 12.99 + Math.floor(z / 42) * 78.23) : own;
@@ -106,8 +107,9 @@ export function kindOf(type, rec, o) {
     else if (type === 3) type = pick < 0.55 ? 3 : 1;
     rec[o + 5] = 16 + type;
   }
-  rec[o + 4] = Math.max(wide, Math.min(13, h * (LEAST[type] || 0.3) * (0.88 + 0.28 * own)));
-  return openOf(type, x, z);
+  const age = deep ? 0 : oldOf(type, x, z, h, wide);
+  rec[o + 4] = age ? Math.max(wide, Math.min(15, h * (0.62 + 0.14 * own))) : Math.max(wide, Math.min(13, h * (LEAST[type] || 0.3) * (0.88 + 0.28 * own)));
+  return age || openOf(type, x, z);
 }
 // Which trees stand open, their boughs to be seen (kinds.js): so many of a kind, half of them told by the 38 m they stand in, so a street has
 // some side by side and the next has none. The elms of a map are its alders, ashes and willows too: some are ashes. Told anew
@@ -122,6 +124,15 @@ function openOf(type, x, z) {
   const o = OPEN_ON && OPEN[type]; if (!o) return type;
   const u = part(x * 7.13 + z * 3.97) < 0.5 ? part(Math.floor(x / 38) * 41.3 + Math.floor(z / 38) * 17.9 + type) : part(x * 5.31 + z * 11.7 + type);
   return u < o[1] ? o[0] : type;
+}
+
+// And which are very old ones (kinds.js OLD_TREES): of the limes, oaks, maples and elms that stand high and wide, as they do in the parks and along the avenues, most. A
+// crown that has had room for a hundred years is wider than the scan saw it among its neighbours, so over an avenue they meet. The stem a car meets goes by the
+// height alone (src/world/data.js), as before. Hämeenlinna's scan has every crown some two thirds as wide as it is (LEAST above).
+const AGED = { 0: 17, 9: 17, 2: 18, 7: 19 }, TALL = HML ? 18.5 : 16.5, BROAD = HML ? 5.9 : 8.6;
+function oldOf(type, x, z, h, wide) {
+  const old = OLD_TREES && AGED[type];
+  return old && h > TALL && wide > BROAD && part(x * 9.17 + z * 6.41 + type) < 0.8 ? old : 0;
 }
 
 // (the same names as createRealTrees gives: src/world/realtrees.js)

@@ -920,7 +920,7 @@ export function createTrees(opts, renderer, world, shade = null) {
         const t = trimTree(rec[i * 6], rec[i * 6 + 2], rec[i * 6 + 3], rec[i * 6 + 4], type);
         if (t) { rec[i * 6 + 3] = t[0]; slim = rec[i * 6 + 4] = t[1]; rec[i * 6 + 5] = 16 + type; }
       }
-      if (vary) { type = vary(type, rec, i * 6); if (slim) rec[i * 6 + 4] = slim; }
+      if (vary) { type = vary(type, rec, i * 6, tier ? tier[i] : 0); if (slim) rec[i * 6 + 4] = slim; }
       if (type > 6 && !real[type]) type = type === 8 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are)
       // A spruce whose boughs would reach over the lap's road (Tallinn; Martin 28 Nov 2026: "a few spruces are in the
       // road. for these who go over the road, make the branches start a bit higher up and perhaps more reduced on

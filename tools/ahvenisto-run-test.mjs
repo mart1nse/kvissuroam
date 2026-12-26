@@ -153,6 +153,14 @@ if (ONLY.includes('rules')) {
   drive(GOOD, { name: 'Dora', car: FIX.car }, { name: 'Dora', car: 'focus' });
   const swapped = await post(GOOD, 'Dora', 'focus');
   ok('nor does it count for a car that comes only at the finish', swapped.s === 400 && R.top().length === 2, JSON.stringify(swapped));
+  drive(GOOD, { name: 'Edna', car: FIX.car });
+  const redrawn = await post(GOOD.map((q) => [q[0], q[1], q[2] + 120]), 'Edna', FIX.car), aside = await post(GOOD.map((q) => [q[0] + 100, q[1], q[2]]), 'Edna', FIX.car);
+  ok('a drive turned 7 degrees further than the car was seen, or a metre beside it, is refused', [redrawn, aside].every((r) => r.s === 400 && /seen/.test(r.error)) && R.top().length === 2, JSON.stringify([redrawn, aside]));
+  ok('and the same run as it was driven is kept', (await post(GOOD, 'Edna', FIX.car)).kept && R.top().length === 3, lines());
+  const spun = halt(150, 2, 6283);
+  drive(spun, { name: 'Finn', car: 'gt3rs' });
+  const stood = await post(spun, 'Finn', 'gt3rs');
+  ok('nor is one that spun to a stand and went on taken for another drive', stood.kept, JSON.stringify(stood));
 }
 
 const corners = (b, more = 0) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), hx = b.hx + more, hz = b.hz + more, o = []; for (let i = -1; i <= 1; i += 0.25) for (const j of [-1, 1]) { o.push([b.x + c * hx * i + s * hz * j, b.z - s * hx * i + c * hz * j]); o.push([b.x + c * hx * j + s * hz * i, b.z - s * hx * j + c * hz * i]); } return o; };
@@ -244,7 +252,8 @@ if (ONLY.includes('page')) {
   ok('and the box stands there, nothing in it yet', (await box()).on && (await box()).done === 0, (await box()).text);
   ok('the walls are soft', await p.evaluate(() => __game.world.softWalls === true));
 
-  // a drive put under the car frame by frame, a curve through its samples; done once the run has ended
+  // a drive put under the car frame by frame, a curve through its samples; done once the run has ended (it turns at the drive's own rate too: the
+  // physics turns it on for a step before the page sends where it is, and with a rate of its own the server saw it turned up to 7 degrees otherwise)
   const drive = (d) => p.evaluate((rec) => new Promise((done) => {
     const D = __game.driftRuns(), up = D.update, n = rec.length; let t0 = null, was = D.runs.length, most = 0;
     const at = (t) => { const f = t * 10, i = Math.max(0, Math.min(n - 2, Math.floor(f))), k = f - i, a = rec[i], b = rec[i + 1], P = rec[Math.max(0, i - 1)], Q = rec[Math.min(n - 1, i + 2)]; return [0, 1, 2].map((j) => (i === 0 || i >= n - 2 ? a[j] + (b[j] - a[j]) * k : 0.5 * (2 * a[j] + (b[j] - P[j]) * k + (2 * P[j] - 5 * a[j] + 4 * b[j] - Q[j]) * k * k + (3 * a[j] - P[j] - 3 * b[j] + Q[j]) * k * k * k)) / (j < 2 ? 100 : 1000)); };
@@ -253,7 +262,7 @@ if (ONLY.includes('page')) {
       const t = Math.min((n - 2) / 10, car.time - t0);
       if (t < (n - 2.5) / 10) {
         const q = at(Math.max(0, t)), m = at(Math.max(0, t) + 0.02), dx = (m[0] - q[0]) / 0.02, dz = (m[1] - q[1]) / 0.02, s = Math.sin(q[2]), c = Math.cos(q[2]);
-        car.x = q[0] + dx * Math.min(0, t); car.z = q[1] + dz * Math.min(0, t); car.yaw = q[2]; car.vx = dx * s - dz * c; car.vy = dx * c + dz * s; car.y = __game.world.heightAt(car.x, car.z);
+        car.x = q[0] + dx * Math.min(0, t); car.z = q[1] + dz * Math.min(0, t); car.yaw = q[2]; car.vx = dx * s - dz * c; car.vy = dx * c + dz * s; car.yawRate = (m[2] - q[2]) / 0.02; car.y = __game.world.heightAt(car.x, car.z);
       }
       up(car, ...a);
       most = Math.max(most, D.judge.points);

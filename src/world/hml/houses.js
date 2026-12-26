@@ -14,6 +14,7 @@ import { RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { ROOM, ROOMS, ROOM_GLSL, WEAR_GLSL } from '../rooms.js';
+import { ALONG, ALONG_GLSL, WALL_ALONG } from '../alongwall.js';
 import { cardOnly } from '../cardonly.js';
 import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 
@@ -163,7 +164,7 @@ export const HOUSE_GLSL = `
   float hBox(float x, float a, float b, float e) { return clamp((x - a) / e + 0.5, 0.0, 1.0) * clamp((b - x) / e + 0.5, 0.0, 1.0); }
   // a dark line every p metres, w of p wide, gone before it is under a pixel
   float hLine(float x, float p, float w, float e) { float d = e / p, f = abs(fract(x / p) - 0.5); return (1.0 - smoothstep(w, w + d + 0.02, 0.5 - f)) * (1.0 - smoothstep(0.2, 0.55, d)); }
-  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);${RIGA ? ' uniform float uLit;' : ''}${ROOMS ? ROOM_GLSL + WEAR_GLSL : ''}
+  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);${RIGA ? ' uniform float uLit;' : ''}${ROOMS ? ROOM_GLSL + WEAR_GLSL : ''}${ALONG ? ALONG_GLSL : ''}
 
   // an opening hx by hy (halves) round the middle: p from its middle, d the way of the eye per metre inwards
   // style: 0 one pane, 1 two lights, 2 two lights under a transom, 3 a vent at one side, 4 lights of 0.9 m, 5 six small panes
@@ -344,6 +345,7 @@ const BODY = `
       if (rec != 11 && rec != 0) c = mix(c, stone * (0.8 + 0.35 * mo), pl);
 
 ${ROOMS ? `      if (part != 4) c = wWall(c, base, u, L, h, top - h, h + hPl[rec], seed, px, rec == 11 ? 3 : wood ? 2 : brick || rec == 8 ? 1 : 0, (rec == 6 || rec == 12 || rec == 13) && s7 < 0.5);
+` : ''}${ALONG ? `      c = wAlong(c, u, L, h, dv, wn, seed, HAZE_AT);
 ` : ''}      // ---- openings
       vec3 T = vec3(wn.z, 0.0, -wn.x);
       float dn = max(-dot(dv, wn), 0.02 * length(dv));
@@ -445,6 +447,7 @@ export function createHouses(world, hg) {
     fadeInto(sh);
     sh.uniforms.uParts = PARTS;
     if (ROOMS) Object.assign(sh.uniforms, ROOM);
+    if (ALONG) sh.uniforms.uAlong = WALL_ALONG;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aCol; attribute vec4 aW; attribute vec4 aN;

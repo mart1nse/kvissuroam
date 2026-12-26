@@ -25,6 +25,7 @@ import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '..
 import { HOUSE_GLSL } from '../hml/houses.js';
 import { LIT } from '../../wetalpha.js';
 import { ROOM, ROOMS } from '../rooms.js';
+import { ALONG, WALL_ALONG } from '../alongwall.js';
 import { bareTo } from './bare.js';
 import { hollowOut } from './hollow.js';
 
@@ -594,7 +595,8 @@ ${ROOMS ? '      if (!dormer) c *= wFall(h, h + d);\n' : ''}      // the shade u
         c *= 1.0 - 0.25 * hBox(h, -0.07, 0.0, eh) * near;
       }
 ${ROOMS ? `
-      if (!plain && !dormer) c = wWall(c, body, u, L, h, d, h + pl, seed, px, rec == 12 || rec == 10 || rec == 13 || rec == 14 ? 3 : wood ? 2 : rec == 7 || rec == 8 || rec == 9 || fire ? 1 : 0, cu);` : ''}
+      if (!plain && !dormer) c = wWall(c, body, u, L, h, d, h + pl, seed, px, rec == 12 || rec == 10 || rec == 13 || rec == 14 ? 3 : wood ? 2 : rec == 7 || rec == 8 || rec == 9 || fire ? 1 : 0, cu);` : ''}${ALONG ? `
+      if (!dormer) c = wAlong(c, u, L, h, dv, wn, seed, HAZE_AT);` : ''}
       // ---- openings
       bool cellar = nc > 0 && kind != 1 && !dormer && h < -0.1 && s7 > 0.3 && (rec >= 3 && rec <= 6 || rec == 1 || rec == 8);
       vec3 T = vec3(wn.z, 0.0, -wn.x);
@@ -751,6 +753,7 @@ export function createTartuHouses(world, rest, send = null) {
     sh.uniforms.uLooks = uLooks;
     if (RIGA) sh.uniforms.uLit = LIT;
     if (ROOMS) Object.assign(sh.uniforms, ROOM);
+    if (ALONG) sh.uniforms.uAlong = WALL_ALONG;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}`)

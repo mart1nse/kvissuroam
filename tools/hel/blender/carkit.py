@@ -229,31 +229,33 @@ def dark(k, a, b, v, y0, y1):
         k.face('matt', [(a, o * v, y0), (b, o * v, y0), (b, o * v, y1), (a, o * v, y1)], 0x141418, (0, o, 0), lit=True)
 
 
-def bogie(k, c, half, r, v, fine, frame=None, out=0.0):
-    """Wheels on two axles `half` to each side of u c, their treads at v; frame (v, y, col): the beam outside them with its springs."""
+def bogie(k, c, half, r, v, fine, frame=None, out=0.0, share=0):
+    """Wheels on two axles `half` to each side of u c, their treads at v; frame (v, y, col): the beam outside them with its springs. share:
+    the half of one under a joint that goes with this car, the half towards u (1) or away from it (-1)."""
+    lo, hi, us = 0 if share > 0 else 1, 0 if share < 0 else 1, (c + half * share,) if share else (c - half, c + half)       # (how much of it there is to each side)
     if not fine:
-        k.box('matt', c - half - r, c + half + r, -v, v, 0.03, r + 0.12, DARK, 'b')
+        k.box('matt', c - (half + r) * lo, c + (half + r) * hi, -v, v, 0.03, r + 0.12, DARK, 'b')
         return
-    for u in (c - half, c + half):
+    for u in us:
         for o in (-1, 1):
             turned(k, 'matt', (u, o * v, r), (0, o, 0), [(r + 0.028, -0.07), (r + 0.026, -0.04), (r, -0.03), (r - 0.005, 0.07), (r - 0.05, 0.075), (r - 0.07, 0.04), (0.14, 0.03), (0.13, 0.09), (0.0, 0.095)] if fine > 1 else [(r + 0.02, -0.06), (r, 0.07), (0.0, 0.06)], RUST, 18 if fine > 1 else 9)
         k.tube('matt', [(u, -v, r), (u, v, r)], 0.07, DARK, 6 if fine > 1 else 4)
-    k.box('matt', c - half - 0.1, c + half + 0.1, -v + 0.08, v - 0.08, r * 0.8, r * 1.7, INK, 'b')
+    k.box('matt', c - (half + 0.1) * lo, c + (half + 0.1) * hi, -v + 0.08, v - 0.08, r * 0.8, r * 1.7, INK, 'b')
     if frame and fine > 1:
         fv, fy, col = frame
         for o in (-1, 1):
             s = lambda a, b: sorted((o * a, o * b))
-            block(k, 'matt', c - half - 0.32, c + half + 0.32, *s(fv - 0.05, fv + 0.06), fy, fy + 0.15, col, 0.03, 2, skip_under=False)
-            for u in (c - half, c + half):                # (the axle's box with its spring)
+            block(k, 'matt', c - (half + 0.32) * lo, c + (half + 0.32) * hi, *s(fv - 0.05, fv + 0.06), fy, fy + 0.15, col, 0.03, 2, skip_under=False)
+            for u in us:                                  # (the axle's box with its spring)
                 block(k, 'matt', u - 0.15, u + 0.15, *s(fv - 0.08, fv + 0.08), r - 0.13, r + 0.13, dim(col, 0.8), 0.03, 2, skip_under=False)
                 turned(k, 'matt', (u, o * (fv + 0.08), r), (0, o, 0), [(0.10, 0.0), (0.09, 0.03), (0.05, 0.035), (0.0, 0.035)], 0x7d7a78, 10)
-            for u in (c - 0.24, c + 0.24):
+            for u in ((c + 0.24 * share,) if share else (c - 0.24, c + 0.24)):
                 turned(k, 'matt', (u, o * fv, fy + 0.13), (0, 0, 1), [(0.10, 0.0), (0.12, 0.035), (0.10, 0.06), (0.12, 0.095), (0.10, 0.12), (0.12, 0.155), (0.10, 0.19)], 0x8b8178, 10, up=(1, 0, 0))
-            block(k, 'matt', c - half * 0.55, c + half * 0.55, *s(v - 0.05, v + 0.05), 0.05, 0.2, 0x6c5d50, 0.02, 1, skip_under=False)       # (its magnet brake)
+            block(k, 'matt', c - half * 0.55 * lo, c + half * 0.55 * hi, *s(v - 0.05, v + 0.05), 0.05, 0.2, 0x6c5d50, 0.02, 1, skip_under=False)       # (its magnet brake)
     elif frame:
         fv, fy, col = frame
         for o in (-1, 1):
-            k.box('matt', c - half - 0.32, c + half + 0.32, *sorted((o * (fv - 0.05), o * (fv + 0.06))), fy - 0.05, fy + 0.18, col, 'b')
+            k.box('matt', c - (half + 0.32) * lo, c + (half + 0.32) * hi, *sorted((o * (fv - 0.05), o * (fv + 0.06))), fy - 0.05, fy + 0.18, col, 'b')
 
 
 def cases(k, list_, y0, fine, ribs=0.42):

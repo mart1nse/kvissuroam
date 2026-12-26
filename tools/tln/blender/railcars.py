@@ -16,8 +16,8 @@ aswell?"), by the section, for src/world/lines.js. What is painted on them, and 
 u along the way with the nose along + u, v to its right, y up from the rails' tops. Three forms each: `fine` 2 near by, 1, and 0 from afar.
 
 How a body is made: tools/hel/blender/carkit.py. The red stripes lean the same way on every side, as in the street, so a tram's other end, which is its front with left
-for right, has the stripes' part of the picture for itself (Tail). Shapes and colours after street photographs of 2022 to 2026, for looking at only; no operator's
-name, number or mark, no tram's own name, no maker's badge, no advertisement.
+for right, has the stripes' part of the picture for itself (Tail). Shapes and colours after street photographs of 2022 to 2026, for looking at only; no tram's
+own name or number, no maker's badge, no advertisement. The city's own Tallinna Transport is on the trams (tltname.py; Martin asked for it), nothing on the train.
 """
 import os
 import sys
@@ -42,12 +42,12 @@ TRAM, TRAIN = 84, 72                                      # (dots a metre along 
 
 
 class Tail:
-    """The other end of a tram: its front's skin and picture but for its lower sides."""
+    """The other end of a tram: its front's skin and picture but for its lower sides (and its front, where a name is on it, which would read backwards)."""
 
-    def __init__(self, name, head):
+    def __init__(self, name, head, own='P'):
         self.__dict__.update(head.__dict__)
         self.name, self.head = name, head
-        self.want = {k: q for k, q in head.want.items() if k[0] == 'P'}
+        self.want = {k: q for k, q in head.want.items() if k[0] in own}
         self.c = {}
 
     chart, at_door, kind, lay = Body.chart, Body.at_door, Body.kind, Body.lay
@@ -90,7 +90,7 @@ KROWS = rows([0.55, 0.66, 0.98, 1.9, 2.3, 2.69, 2.82, 2.93, 3.03, 3.08], [0.75, 
 KD = (0.62, 0.46, 2.50)
 B_KH = Body('KH', KHEAD, 1.38, 2.60, KROWS, TRAM, {1: [-2.70, 1.30]}, KD, 1.34, 2.80, fppm=150, dppm=120)
 B_KM = Body('KM', KMID, 1.05, 2.60, KROWS, TRAM, {1: [-0.3]}, (0.64, 0.44, 2.50), dppm=120)
-B_KT = Tail('KT', B_KH)
+B_KT = Tail('KT', B_KH, 'PF')
 KOPEN = [(-1.20, 0.55, 0.72)]                             # (its opening over the wheels)
 B_RH = Body('RH', KHEAD, 1.38, 2.60, KROWS, TRAM, {1: [-2.70, 1.30]}, KD, 1.34, 2.80, fppm=150, dppm=120)
 
@@ -106,11 +106,12 @@ B_EE = Body('EE', EEND, 1.0, 2.80, EROWS, TRAIN, {o: [-3.5] for o in (1, -1)}, E
 B_EM = Body('EM', EMID, 1.0, 2.80, EROWS, TRAIN, {o: [0.0] for o in (1, -1)}, ED, one=True, dppm=120)
 EOPEN = [(-11.0, -8.0, 0.76), (2.35, 5.45, 0.80)]
 EMOPEN = [(-9.0, -6.55, 0.76), (6.55, 9.0, 0.76)]
-BODIES = [B_CH, B_CT, B_CM, B_PH, B_PT, B_PM, B_KH, B_KT, B_KM, B_RH, B_EE, B_EM]
+B_RT = Tail('RT', B_RH, 'PF')
+BODIES = [B_CH, B_CT, B_CM, B_PH, B_PT, B_PM, B_KH, B_KT, B_KM, B_RH, B_RT, B_EE, B_EM]
 
 
 USED = place_charts(BODIES, WIDE, TALL)
-for b in (B_CT, B_PT, B_KT):
+for b in (B_CT, B_PT, B_KT, B_RT):
     b.c = {**b.head.c, **b.c}
 SPOTS = {'paint': (WIDE - 24, TALL - 24), 'glass': (WIDE - 56, TALL - 24)}
 SPOT = {k: (x / WIDE, y / TALL) for k, (x, y) in SPOTS.items()}
@@ -346,6 +347,7 @@ def eend(fine):
     gangway(k, s.a, -1, fine, EPROF, 0.42, 0.40)
     cases(k, [(-9.0, -6.4, 0.98, 4.44, 0x55595f), (-5.8, -2.6, 0.98, 4.40, 0x63676d), (-1.8, 1.6, 0.98, 4.46, 0x55595f), (2.0, 4.4, 0.92, 4.38, 0x4a4e54)], 4.02, fine)
     bogie(k, 3.9, 1.25, 0.42, 0.80, fine, (1.18, 0.44, 0x4a4a4e))
+    bogie(k, -10.1, 1.25, 0.42, 0.80, fine, (1.18, 0.44, 0x4a4a4e), share=1)        # (the half of the one under the joint that goes with this car)
     if not fine:
         k.shade(1.0, 12, 0.7)
         return k
@@ -390,7 +392,8 @@ def emid(fine):
         gangway(k, w * s.b, w, fine, EPROF, 0.42, 0.40)
     cases(k, [(-7.4, -4.9, 0.98, 4.44, 0x55595f), (-1.4, 2.0, 0.98, 4.42, 0x63676d), (3.0, 7.3, 0.98, 4.44, 0x55595f)], 4.02, fine)
     T.halfbow(k, -3.2, 4.12, 6.05, 1, fine)
-    bogie(k, -8.6, 1.25, 0.42, 0.80, fine, (1.18, 0.44, 0x4a4a4e))        # (one under each joint, shared by two cars: each has the one before it)
+    for w in (-1, 1):
+        bogie(k, w * 8.6, 1.25, 0.42, 0.80, fine, (1.18, 0.44, 0x4a4a4e), share=-w)
     if not fine:
         k.shade(1.0, 12, 0.7)
         return k
@@ -407,7 +410,7 @@ def ctail(fine): return T.mirrored(chead(fine, B_CT))
 def ptail(fine): return T.mirrored(phead(fine, B_PT))
 def ktail(fine): return T.mirrored(khead(fine, B_KT, folds=False))
 def rhead(fine): return khead(fine, B_RH, blue=True)
-def rtail(fine): return T.mirrored(khead(fine, B_RH, folds=False, blue=True))
+def rtail(fine): return T.mirrored(khead(fine, B_RT, folds=False, blue=True))
 
 
 def kits():

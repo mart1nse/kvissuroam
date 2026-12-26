@@ -2539,6 +2539,8 @@ of its files. How each tool works: `tools/tln/README.md`.
   players share, as Riga's; made in Blender with Helsinki's kit. What runs again after a bake, and in which order, is in `tools/tln/README.md`, "The trams". Whatever is set down in the city keeps
   off their tracks (`rails.json`): a post, a shelter, a tree or a wall there is driven through, `node tools/riga/lines-clear.mjs city=tln` finds them. Nothing of them is fetched
   until the car is within 1.4 km of a line (`tramsNear`), so never on the two laps.
+  And its orange trains on the railway (the same day; `tools/tln/README.md`, "The railway and its orange trains"): 250 km of track, 34 platforms, three ways out of the main station. A train that
+  ends there goes out again as a train of the line back (`first` in `src/world/riga/timetable.js`). A wrong bridge or wire is mended in `rails.py`, never in the game.
 
 ## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus

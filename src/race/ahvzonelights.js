@@ -1,0 +1,120 @@
+// The nine clipping zones of Ahvenisto's drift course, lit on the road (Martin, 26 Dec 2026: "also soem highligths for the clipping zones? minimal but
+// still nice UX, some animation small and quick once hit etc"). One piece, one program, no picture:
+//  - a thin line of light round each zone, so faint while nobody drifts that it only says where they are, clearer once a run is on; the next one
+//    clearer still, with a soft sheen going along it the way it is driven;
+//  - a wheel in it: a flash and one ring of light that runs outwards, gone in half a second (POP), and an outside zone fills along its length
+//    behind the wheel that goes through it;
+//  - behind the car it keeps the colour of what it was worth: magenta for PERFECT, cyan for a part of it, a dim violet for a miss.
+// Added light on the road, nothing solid; what a run is worth is ahvdriftrun.js's alone.
+import * as THREE from 'three';
+import { keepAlpha } from '../fogblack.js';
+import { fader } from './fade.js';
+import { onCourse, ZONES, PERFECT } from './ahvdriftrun.js';
+
+const EDGE = 1.7, POP = 0.5;                // m round a zone that the ring has to run out over, s it takes
+const N = ZONES.length;
+
+// a zone as a strip: rows of [left, right] corners along the way it is driven
+function strip(ring) {
+  const h = ring.length / 2, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const r = ring.length === 4 && d(ring[0], ring[1]) < d(ring[1], ring[2]) ? [ring[1], ring[2], ring[3], ring[0]] : ring;
+  const rows = []; for (let i = 0; i < h; i++) rows.push([r[i], r[2 * h - 1 - i]]);
+  const at = {}, s = (row) => onCourse((row[0][0] + row[1][0]) / 2, (row[0][1] + row[1][1]) / 2, at).s;
+  return s(rows[0]) > s(rows[h - 1]) ? rows.reverse() : rows;
+}
+
+const VERT = /* glsl */ `
+#include <common>
+#include <fog_pars_vertex>
+attribute vec4 aBox;       // (m along it and across, its length and width)
+attribute float aZ;
+uniform vec4 uZone[${N}];
+varying vec4 vBox;
+varying vec4 vZ;
+void main() {
+  vBox = aBox; vZ = uZone[int(aZ + 0.5)];
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  #include <fog_vertex>
+  mvPosition.xyz *= max(0.05, 1.0 - 0.35 / max(length(mvPosition.xyz), 0.6));
+  gl_Position = projectionMatrix * mvPosition;
+}`;
+const FRAG = /* glsl */ `
+#include <common>
+#include <fog_pars_fragment>
+varying vec4 vBox;
+varying vec4 vZ;           // (x: 0 only there, 1 to come, 2 the next one, 3 done, eased between; y: how far along it a wheel has filled it, or what it was worth once done; z: s since a wheel came into it; w: 1 where a miss)
+uniform float uOn, uT;
+void main() {
+  vec2 h = vBox.zw * 0.5, q = abs(vBox.xy - h) - h;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+  // (the line never under a pixel wide, fainter for what it is drawn wider)
+  float px = max(length(vec2(dFdx(d), dFdy(d))), 1e-4), w = max(0.055, px * 0.75), line = (1.0 - smoothstep(w * 0.5, w * 1.5, abs(d))) * min(1.0, 0.11 / w + 0.25);
+  float inn = 1.0 - smoothstep(-0.02, px + 0.02, d), halo = exp(-max(d, 0.0) * 4.5) * (1.0 - inn), to = smoothstep(0.0, 1.0, vZ.x), next = clamp(vZ.x - 1.0, 0.0, 1.0) * (1.0 - clamp(vZ.x - 2.0, 0.0, 1.0)), done = clamp(vZ.x - 2.0, 0.0, 1.0);
+  vec3 cyan = vec3(0.18, 0.85, 1.0), hot = vec3(1.0, 0.22, 0.78), miss = vec3(0.42, 0.22, 0.62), warm = vec3(1.0, 0.93, 0.82);
+  // to come, and the next one with its sheen
+  float u = vBox.x / vBox.z, run = fract(uT * 0.55) * 1.7 - 0.35, sheen = exp(-pow((u - run) * vBox.z / 0.9, 2.0));
+  vec3 c = cyan * (line * mix(0.30, 0.62, to) + halo * 0.10 * to + inn * 0.035 * to);
+  c += cyan * next * (line * (0.7 + 1.2 * sheen) + halo * 0.26 + inn * (0.10 + 0.22 * sheen));
+  // filled behind the wheel
+  float full = inn * step(0.001, vZ.y) * (1.0 - smoothstep(vZ.y - 0.02, vZ.y + 0.02, u)) * (1.0 - done);
+  c += hot * full * 0.5;
+  // done: the colour of what it was worth
+  vec3 worth = vZ.w > 0.5 ? miss : mix(cyan, hot, smoothstep(${(PERFECT - 0.35).toFixed(2)}, ${PERFECT.toFixed(2)}, vZ.y));
+  c = mix(c, worth * (line * (vZ.w > 0.5 ? 0.45 : 1.0) + inn * (vZ.w > 0.5 ? 0.05 : 0.12 + 0.30 * vZ.y) + halo * 0.12), done);
+  // the wheel came in: a flash, a ring running out
+  float a = vZ.z / ${POP.toFixed(2)};
+  if (a < 1.0) {
+    float r = ${EDGE.toFixed(1)} * (1.0 - (1.0 - a) * (1.0 - a)) * 0.92, k = (1.0 - a) * (1.0 - a);
+    c += warm * k * (inn * 0.55 + line * 0.8) + mix(hot, warm, k) * (1.0 - smoothstep(0.02, 0.10 + px, abs(d - r))) * k * 1.3;
+  }
+  #ifdef USE_FOG
+    c *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+  #endif
+  gl_FragColor = vec4(c, uOn);
+}`;
+
+export function createZoneLights(scene, world) {
+  const pos = [], box = [], zi = [], idx = [], roof = (x, z) => (world.topAt ? world.topAt(x, z, 1) : world.heightAt(x, z));      // (the first zone lies on the tunnel's deck)
+  ZONES.forEach((Z, k) => {
+    const rows = strip(Z.ring), us = [0], mid = (r) => [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2];
+    for (let i = 1; i < rows.length; i++) { const a = mid(rows[i - 1]), b = mid(rows[i]); us.push(us[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const long = us[us.length - 1], wide = rows.reduce((t, r) => t + Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), 0) / rows.length, all = [];
+    // (a row a margin before it and one after, straight on)
+    const on = (a, b, m) => { const l = Math.hypot(mid(b)[0] - mid(a)[0], mid(b)[1] - mid(a)[1]) || 1; return [0, 1].map((j) => [b[j][0] + (mid(b)[0] - mid(a)[0]) / l * m, b[j][1] + (mid(b)[1] - mid(a)[1]) / l * m]); };
+    all.push([on(rows[1], rows[0], EDGE), -EDGE]); rows.forEach((r, i) => all.push([r, us[i]])); all.push([on(rows[rows.length - 2], rows[rows.length - 1], EDGE), long + EDGE]);
+    const o = pos.length / 3;
+    all.forEach(([[a, b], u], i) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ex = (b[0] - a[0]) / l, ez = (b[1] - a[1]) / l;
+      for (const [x, z, v] of [[a[0] - ex * EDGE, a[1] - ez * EDGE, -EDGE], [a[0], a[1], 0], [b[0], b[1], wide], [b[0] + ex * EDGE, b[1] + ez * EDGE, wide + EDGE]]) { pos.push(x, roof(x, z) + 0.05, z); box.push(u, v, long, wide); zi.push(k); }
+      if (i) for (let j = 0; j < 3; j++) { const p = o + i * 4 + j; idx.push(p - 4, p, p - 3, p - 3, p, p + 1); }
+    });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aBox', new THREE.Float32BufferAttribute(box, 4)); g.setAttribute('aZ', new THREE.Float32BufferAttribute(zi, 1)); g.setIndex(idx);
+  const state = ZONES.map(() => new THREE.Vector4(0, 0, 9, 0)), on = { value: 0 }, time = { value: 0 };
+  const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT, fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
+  const m = new THREE.Mesh(g, mat);
+  m.name = 'drift zones'; m.visible = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
+  scene.add(m);
+  const fade = fader(0.6), want = new Float32Array(N), hit = new Uint8Array(N);
+  let was = 0;
+  return {
+    // nothing driven yet: all of them to come
+    fresh() { for (let k = 0; k < N; k++) { want[k] = 1; hit[k] = 0; state[k].y = 0; state[k].z = 9; state[k].w = 0; } },
+    // zone k is behind the car, worth v (0 to 1)
+    done(k, v) { want[k] = 3; state[k].y = v; state[k].w = v > 0.02 ? 0 : 1; },
+    // a wheel has filled zone k as far as `far` of its length
+    fill(k, far) { if (want[k] === 3 || !(far > 0)) return; if (!hit[k]) { hit[k] = 1; state[k].z = 0; } if (far > state[k].y) state[k].y = far; },
+    hit: (k) => !!hit[k],
+    // every frame: `run` a run is on or waited for, `idle` only to be seen where they are; next: the zone that comes now (-1 none)
+    show(run, idle, next, t) {
+      const f = fade(run || idle), dt = Math.min(0.1, Math.max(0, t - was)); was = t;
+      m.visible = f > 0; on.value = f; time.value = t % 1000;
+      if (!(f > 0)) return;
+      for (let k = 0; k < N; k++) {
+        const s = state[k], to = want[k] === 3 ? 3 : !run ? 0 : k === next ? 2 : 1;
+        s.x += (to - s.x) * Math.min(1, dt * 9); if (s.z < 9) s.z += dt;
+      }
+    },
+  };
+}

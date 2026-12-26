@@ -53,6 +53,3 @@ Worth knowing
 - The central square is warped in the real world too: its slabs lie on the map's own ground (`M.ground`), 5 cm over it, so a car
   drives on what is drawn. The pool is level with the slabs and a car drives through it; its water is a piece of the map's.
 - The churchyard's wall is drawn on the line measured from the flight; a car meets the map's own line, up to 4 m off at the south end.
-
-Last of all, after any new bake of the squares: `python3 tools/bake/street_bumps.py city=rpl` (no bump in a street's own ground, 26 Dec 2026; `tools/hel/README.md`, 15), then
-`node tools/street-bumps-test.mjs city=rapla`: 69 places before, 12 after, nothing within 320 m of the two laps.

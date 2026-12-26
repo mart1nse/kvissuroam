@@ -171,8 +171,7 @@ const bare = await drives(r.at), f2 = (v) => +v.toFixed(2);
 const free = cars.filter((c, i) => bare[i].far > 1.9), whole = free.filter((c) => c.climbed > 0.11 && c.v > 2);
 say(cars.length >= 6 && free.length >= 4 && whole.length === free.length, `of ${cars.length} cars the plain page lets ${free.length} through, and all four wheels of ${whole.length} of those are up on the pavement, still rolling`);
 const lift = cars.map((c, i) => [Math.hypot(c.stand.at[0] - bare[i].stand.at[0], c.stand.at[1] - bare[i].stand.at[1]), c.stand.y - bare[i].stand.y - c.stand.under]);
-// (4.5 cm: on a bank a car rolls back by a hand while it is set down, and one wheel of the four off the paving is a quarter of a kerb's 12 cm: the slope of Sulevimägi, 26 Dec 2026)
-say(lift.every(([d, v]) => d < 0.1 && Math.abs(v) < 0.045), `set down standing there, each stands higher than on the plain page by what is under its wheels, within ${Math.max(...lift.map(([, v]) => Math.abs(v))).toFixed(3)} m (moved ${Math.max(...lift.map(([d]) => d)).toFixed(2)} m apart at most)`);
+say(lift.every(([d, v]) => d < 0.1 && Math.abs(v) < 0.03), `set down standing there, each stands higher than on the plain page by what is under its wheels, within ${Math.max(...lift.map(([, v]) => Math.abs(v))).toFixed(3)} m (moved ${Math.max(...lift.map(([d]) => d)).toFixed(2)} m apart at most)`);
 const row = cars.map((c, i) => [f2(c.far), f2(bare[i].far), f2(c.v), f2(bare[i].v), +c.climbed.toFixed(3), +lift[i][1].toFixed(3)]);
 say(cars.every((c, i) => c.far > bare[i].far - 0.6), 'and none stopped short of where it gets without the kerbs [m past the kerb: with, without; speed: with, without; under the wheels; standing height off] ' + JSON.stringify(row));
 say(cars.every((c) => c.most < 0.3 && c.tilt < 0.25), `nor thrown: ${Math.max(...cars.map((c) => c.most)).toFixed(3)} m up at most, ${Math.max(...cars.map((c) => c.tilt)).toFixed(2)} rad of lean`);

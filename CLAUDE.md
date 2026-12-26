@@ -2726,6 +2726,8 @@ code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places a
   lamps, halos, boards) and its exports in `src/cities/<city>.js`.
 - Its best times are a tab of LAP TIMES in its own city and seen from the others: name, distance and words are the city's line in `DRAG_CARDS` (`src/race/trackpick.js`), by which every list of strips goes. A page with a
   switch that changes how the car drives (`LAPS_STAY`) sends its run with `nb`: judged, in the history, on no board. `node --import ./tools/draw-nothing.mjs tools/drag-board-test.mjs`, two minutes.
+- A driver on either strip can challenge one in any other city: the yes is a page change onto that strip's line (`dch` in the address), where nothing is chosen while the challenge waits for its answer (`expectCall`).
+  A page that does not know the asking city says no by itself. `node --import ./tools/draw-nothing.mjs tools/drag-cities-test.mjs`, four minutes.
 - Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
   While somebody waits there the panel has that race and a practice run alone, no choosing of others (Martin, the same evening); a button that moves there takes no click for its first 0.4 s (`showThree`). `node --import ./tools/draw-nothing.mjs tools/drag-choose-test.mjs`, a minute.
 - The runway, gates, boards and what stands beside them are `tools/hel/blender/cars_malmi.py`; nothing of it within 8.6 m of the strip's middle. The drift course begins 57 m behind the line, so R goes back to the line only from the strip itself.

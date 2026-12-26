@@ -157,10 +157,10 @@ void main() {
         float a = n3(vec3(al * 0.030, h * 0.10 - uWay.z * 0.008, ac * 0.085));
         float r = n3(vec3(al * 0.083 + 0.2, h * 0.55 - uWay.z * 0.020 + 0.3, ac * 0.31));
         r = 1.0 - abs(2.0 * r - 1.0);
-        float cover = smoothstep(0.38, 0.70, a + 0.12 * (g.a - 0.6) + 0.3 * cut.y);
+        float cover = smoothstep(0.47, 0.74, a + 0.12 * (g.a - 0.6) + 0.3 * cut.y);      // (about half of the wet stones stay clear between the tongues)
         float H = (0.10 + 0.60 * cover * (0.35 + 0.65 * r)) * (1.0 + 2.0 * cut.y);
-        float dens = cover * (0.10 + 0.90 * smoothstep(0.35, 0.95, r)) * exp(-h * h / (H * H)) * (0.45 + 0.55 * g.a) * cut.x * (1.0 + 0.9 * cut.y);
-        dens *= 1.25 / (1.0 + s * 0.06);
+        float dens = cover * (0.04 + 0.96 * smoothstep(0.40, 0.95, r)) * exp(-h * h / (H * H)) * (0.45 + 0.55 * g.a) * cut.x * (1.0 + 0.9 * cut.y);
+        dens *= 1.25 / (1.0 + s * 0.08);
         float o = 1.0 - exp(-dens * ds * uAmt.x);
         vec3 lit = low * (0.88 + 0.26 * r) + warm;
         light += through * o * lit; way += through * o * s; whole += through * o; through *= 1.0 - o;

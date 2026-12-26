@@ -400,6 +400,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     const b = e.target.closest('[data-drag]');
     if (!b) return;
     b.blur();
+    if (b.parentElement === three && performance.now() - threeMoved < MOVED_MS) return;
     if (b.dataset.drag === 'pick') showPick(pickEl.classList.contains('hidden'));
     else if (b.dataset.drag === 'practice') practice();
     else if (b.dataset.drag === 'wait') waitHere();
@@ -566,7 +567,11 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     st.phase = 'line'; st.choose = true; st.solo = false; st.said = false; st.go = 0; st.run = '';
     showAsk();
   }
-  let threeSig = '', threeAt = 0;
+  // (while somebody waits there is only that race or a run alone, no choosing of others; Martin the same evening: "if race somebody
+  // option is available then the choosing of someone else is not". The buttons left are wider, so for a moment after they
+  // moved a click is not taken: it was meant for what stood there before)
+  const MOVED_MS = 400;
+  let threeSig = '', threeAt = 0, threeMoved = 0;
   function showThree(now = performance.now()) {
     if (!three) return;
     threeAt = now;
@@ -574,6 +579,11 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     if (sig === threeSig) return;
     threeSig = sig;
     const car = o && CARS[mp?.carIdOf?.(o.id)]?.short?.toUpperCase();
+    if (three.classList.contains('two') !== !!o) {
+      three.classList.toggle('two', !!o);
+      threeMoved = now;
+      if (o) showPick(false);
+    }
     const b = three.children, put = (e, t, sub) => { e.innerHTML = `<b>${t}</b><small>${sub}</small>`; };
     if (o) put(b[0], `RACE ${escapeHtml((o.name || 'THEM').toUpperCase())}`, `WAITING HERE NOW${car ? ` · ${escapeHtml(car)}` : ''}`);
     else put(b[0], 'WAIT FOR OTHERS', on ? 'WHOEVER COMES NEXT RACES YOU' : 'NOT ONLINE NOW');
@@ -638,7 +648,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     if (!c?.stick) return false;
     if (st.phase === 'line') {
       // (nothing runs yet: the car stays in neutral, revving)
-      toast(st.choose ? 'WAIT, CHALLENGE OR PRACTICE FIRST' : st.solo ? 'THE LIGHTS ARE COMING' : 'P FOR PRACTICE · OR WAIT FOR A CAR IN THE OTHER LANE', 2200);
+      toast(st.choose ? waiter() ? 'RACE OR PRACTICE FIRST' : 'WAIT, CHALLENGE OR PRACTICE FIRST' : st.solo ? 'THE LIGHTS ARE COMING' : 'P FOR PRACTICE · OR WAIT FOR A CAR IN THE OTHER LANE', 2200);
       return true;
     }
     if (st.phase === 'tree') {

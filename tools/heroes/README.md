@@ -24,3 +24,18 @@ the queue, `herofine.js` and `lifterfine.js` turn the plain figures' poses into 
 `tools/herolab.html?who=lifter` on the dev server shows one alone, moving.
 
 Checks: `node tools/boys-clear-test.mjs <port>` (no car ever touches them), `freeze-profile` routes `janese`, `sireli`, `aksi`, `karkna`, plain and `touch`.
+
+## The houses round the runners in Äksi
+
+Twelve houses of Angerja tänav with their sheds, decks and gardens (`blender/aksi/`), whole houses of the kit `tools/rongu/blender/homes.py`, each at its own place on
+the map. Measured off the Land Board's slanted air photographs of 2024 (`tools/prn/oblique.py`), tied to the laser scan's roofs; no street photograph shows their
+backs. What an air photograph cannot show (a door's panes, what grows under a wall) is made up, and nothing of who lives there is written down.
+
+- `kit.py`: `Lot(G, O, E, base)` is a house's own frame, s along its front from O to E, r out of it, heights over `base`. `kolla.py` (the yellow house, the white one,
+  the garages, the new white one), `pruun.py` (the brown roofs with the barn), `laane.py`, `pohi.py`, and `aed.py`: greenhouses, trampolines, the children's house.
+  `ground.json` is the ground under them.
+- `python kolla.py --samples 48` writes `public/data/tartu/bake/lm-aksikoll.bin`, a few seconds each; `PLACES` in `src/world/tartu/landmarks.js` sets them down. A
+  corner more than 16 m from its unit's `at` is pushed in to that (the bake says `!!`): make two units of it, as the white house and its yard are.
+- What grows there and what a car meets beside the map's own walls are lists in `src/world/aksigardens.js`, in the houses' frames. The runners' round on the front lawn
+  stays free of both. `src/world/angerja.js` keeps the plain look for `?blender=0`.
+- Checks: `CITY=tartu node tools/hel/marks-test.mjs only=aksi` (`tools/tartu/drives/aksi.json`), then the ones above.

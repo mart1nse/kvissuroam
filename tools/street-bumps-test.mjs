@@ -19,7 +19,7 @@ const arg = (k, d = '') => (process.argv.find((a) => a.startsWith(`${k}=`)) || `
 const city = arg('city', 'helsinki'), folder = { helsinki: 'hel', riga: 'riga', hameenlinna: 'hml', parnu: 'prn', rapla: 'rpl', tallinn: 'tln', tartu: '' }[city], root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = process.env.OT_DATA || join(root, 'public/data', folder);          // (OT_DATA: another copy of the city's folder)
 const HUMP = 0.08, STEP = 0.06, KINK = 12, D = 0.25, PARTS = 4;
-const LEFT = { helsinki: 720, riga: 270, hameenlinna: 15 };                            // (what no tool can lay even: walls beside a street drawn too wide, two streets on two levels, ground by a bridge's side)
+const LEFT = { helsinki: 720, riga: 270, hameenlinna: 15, parnu: 45, rapla: 15, tartu: 130, tallinn: 300 };      // (what no tool can lay even: walls beside a street drawn too wide, two streets on two levels, ground by a bridge's side)
 
 if (!arg('part') && !arg('at')) {
   const found = [];

@@ -2548,10 +2548,13 @@ body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.85); }
 #dragask .pick .rows button span { color: var(--cyan); font-weight: 600; white-space: nowrap; }
 #dragask .pick .rows button i { font-style: normal; color: var(--sun); }
 /* (a strip that asks first, Malmi's, Martin 26 Dec 2026: "given an option to wait for others, challenge someone or practice run":
-   three wide buttons side by side, each with what it means under it; the first turns into RACE <NAME> while somebody waits) */
+   three wide buttons side by side, each with what it means under it; the first turns into RACE <NAME> while somebody waits, and
+   there is no choosing of others then) */
 #dragask.choose { width: min(680px, 90vw); }
 #dragask .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 #dragask .three.hidden { display: none; }
+#dragask .three.two { grid-template-columns: repeat(2, 1fr); }
+#dragask .three.two button[data-drag="pick"] { display: none; }
 #dragask.choose .btns, #dragask.choose p.how, #dragask.choose p.other { display: none; }
 #dragask .three button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 13px 10px 12px; border-radius: 16px; letter-spacing: .06em; line-height: 1.15; }
 #dragask .three button b { font: 400 16px/1.15 'Russo One', var(--font); overflow-wrap: anywhere; }

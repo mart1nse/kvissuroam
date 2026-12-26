@@ -8,7 +8,7 @@
 // The same figures, by name, as Riga's own air (src/world/riga/ambience.js), so src/main.js has one line for either.
 import * as THREE from 'three';
 import { mistNoiseSteps } from '../mistnoise.js';
-import { gustAt, windTick } from '../world/wind.js';
+import { gustAt } from '../world/wind.js';
 import { createSteam } from '../world/steam.js';
 import { createLids } from '../world/lids.js';
 import { createHangMist } from '../world/hangmist.js';
@@ -68,7 +68,7 @@ export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = fals
     detail(k) { steam?.detail(k); river?.detail(k); },
     // once a frame before it is drawn. own: the car we drive ({ car }, null: none in the picture); lights: how bright the curtains stand (1 their usual)
     update(t, dt, camera, world, own, near, reach, lights = 1) {
-      windTick(t);
+      // (the wind's clock is set once a frame by src/world/fin/nature.js; a second one here, from another clock, had every plant jump)
       gust = gustAt(camera.position.x, camera.position.z);
       if (!steam) return;
       // (what hangs in the air takes the lights' own colour a little, and breathes with them)

@@ -25,6 +25,13 @@ perhaps?"): the same leaves and bark with sprays close round the stem on every s
 before its stem at every whorl). A third of the pines and half the spruces, each by its own place (`FULL` in `src/trees/index.js`), so one stands among others. 26 to 81 KB a file. The spruces right
 beside the Pirita-Kose road, whose boughs are cut short towards it (`byRoad`), are all made of the fuller one: their short side is the one a driver looks at.
 
+17 to 19 are the **old ones** of the lime, the oak and the maple (Martin, 26 Dec 2026, of ideas for Hämeenlinna and Helsinki: "big old park trees"): the same leaves again on a tree a hundred years older, and
+its own wood. `oldwood.py` makes that in Blender: one skin over the stem, roots that run out over the ground, ribs up from them, burls, a hollow or two where a bough once was, the cracks of the
+bark cut deeper, and in each corner how dark its corner is and how much moss and lichen it has (roots, hollows, the side away from the sun). `skin.js` (`GROWN`) grows those over the bark: no picture more.
+4,600 triangles a tree (1,900 on a phone) and 58 to 135 KB a file. `oldOf` in `src/trees/index.js` says which: of the limes, elms, oaks and maples the laser saw high and wide, four in five, none within a wood; its crown is
+wider then than the scan has it, up to 15 m, so over an avenue they meet. In Finland's cities alone (`OLD_TREES` in `kinds.js`; `&oldtrees=0`). The stem a car meets goes by the height, as before.
+`build.py --mesh lime-old` makes one again in 15 s; `tools/leaflab.html?sp=17` shows it.
+
 20 and 21 are the two **in bloom**, on Riga's pages alone (Martin, 25 Dec 2026, of twenty ideas for Riga: "Do ... 16"): a horse chestnut with its white candles and a lilac, a bush of 3 to 5 m. Their
 flowers are cards of their own, upright at the twigs' ends (`blooms` in `sprays.py`), coloured by the kind's `dots`; `bloom: true` in `kinds.js` keeps the top fifth of the far views' scale for them
 (`APART_BLOOM` in `views.js`: lines a page has only where such a kind is). Which trees they are: `tools/riga/bloom.py`; the petals under them: `src/world/riga/petals.js`.
@@ -44,9 +51,14 @@ its kind grows is widened there.
 In the game (`src/trees/`): `skin.js` and `light.js` the tree near the car; `views.js` its far form, 64 views taken as the page starts, two triangles (a kind's views are a layer of one pile of
 pictures and its colours a row of one list, so a map square's far trees of all kinds are one drawing); `shade.js` its shadow, eight pictures of it as the
 sun sees it, with the round flecks a low sun throws through small gaps; `bushes.js` hedges, bushes and garden shrubs from the same leaves; `grain.js` leaves over a far view near by.
+An old one: `<kind>-old` with `old=dict(...)` in `crown.py` (girth, roots, burls, hollows, moss) and `aged(id, file, { sway })` in `kinds.js`.
 A fuller form the same way: `<kind>-full` and `full(id, file)`.
 An open form: a line `<kind>-open` in `crown.py` (`open` how far out its leaves start, `lobe` how big a clump is) and `open(id, file)` in `kinds.js`; `build.py` finds the kind's leaves by the name.
 A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`. `tools/leaflab.html` on the dev server shows them alone (`sp=13&cam=0,1.8,17,-3,8,0&back=1` an open oak against the sun, `fleck=` how much sun its shadow lets through).
+
+Where one wind blows over the page (`WINDY` in `src/world/wind.js`: Finland's cities and Riga; `&wind=0`) a tree bows in the very gust that lays the grass and lifts the leaves there, near and far form alike (`BOW` in
+`skin.js`, in the corners' program alone), by its kind's `sway`. Its shadow stands still: the kept shadow is drawn anew every two seconds only, and would jump. Elsewhere trees sway as they did.
+How far the leaves have turned is the look's `autumn` (2.5 in Finland) and what they turn to a list a city may have of its own (`kinds.js`, `HML || HEL`: straw, pale apricot, dull brown; no gold, no fire red).
 
 ## The sun's rays through them (`src/rays/`, 24 Dec 2026)
 

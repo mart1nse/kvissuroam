@@ -585,6 +585,9 @@ Nothing of it is met by a car, and no tool of the maps has to run for it: every 
   up; the page writes a bird's figures only when it goes up or comes down, the way it flies is the corners' program's. A square is a line in `PIGEONS` or `CROWS`.
 - **Wind** (`src/world/wind.js`): one wind for a page, gusts 180 m apart that go over the map at 8.6 m/s. What it moves asks `gustAt(xz)` where it stands: reeds, creeper, borders, tall grass, flags, leaves.
   Something new that sways takes `WIND` and `WIND_GLSL`, never a sine of its own.
+  The trees bow in it too (`BOW` in `src/trees/skin.js`), their shadows stand.
+- **Trees** (`tools/trees/README.md`): the oldest limes, oaks, maples and elms of the parks, the avenues and Ahvenisto's start have roots, burls, hollows and moss (kinds 17 to 19, made in Blender by
+  `tools/trees/oldwood.py`; `&oldtrees=0`), and many leaves have turned, on one tree more than on its neighbour, to straw, pale apricot and brown ("not too dramatic with the gold and red"): the list in `src/trees/kinds.js`, how far by the look's `autumn`.
 - `__game.nature().info()` says what lies, grows and flies round the car.
 
 ## Where car people meet, and the cars in the city's car parks (24 Dec 2026)

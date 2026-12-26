@@ -59,6 +59,7 @@ import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/worl
 import { driftOf, holdOf, DRIFT_TOP, DRIFT_LEAST, DRIFT_V } from '../src/race/driftscore.js';
 const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 import { driftSeen, seenOk, tightOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
+import { heldToLine, paceOf, quicker, LINE_ROOMS } from './seenline.js';
 import { DriftRuns } from './driftruns.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
@@ -537,6 +538,9 @@ export class Lobby extends DurableObject {
     if (!this.sql.exec('PRAGMA table_info(lapseen)').toArray().some((c) => c.name === 'fl')) this.sql.exec('ALTER TABLE lapseen ADD COLUMN fl INTEGER');
     // (and how the car was seen turned along the lap, for Rapla's drift scores: worker/driftcheck.js)
     if (!this.sql.exec('PRAGMA table_info(lapseen)').toArray().some((c) => c.name === 'yaws')) this.sql.exec('ALTER TABLE lapseen ADD COLUMN yaws TEXT');
+    // (and who finished it in what, as the server knew them there: a lap stands in no other car and under no other name in LINE_ROOMS;
+    // and the page's own clock at each heading seen: seenline.js paceOf)
+    for (const c of ['car', 'name', 'pace']) if (!this.sql.exec('PRAGMA table_info(lapseen)').toArray().some((k) => k.name === c)) this.sql.exec(`ALTER TABLE lapseen ADD COLUMN ${c} TEXT`);
     // the laps being driven now: sid -> { t0: the start mark, id: whose connection, last, pts } (lapPlace)
     this.trails = new Map(); this.trailAsked = new Set();
     this.seenClean = 0;
@@ -891,6 +895,7 @@ export class Lobby extends DurableObject {
     try { this.race.seen(id, p, now); } catch (err) { console.error('follow', err); }
     // (a drag racer's place on the strip: worker/drag.js seen)
     this.drag.seen(id, p[0], p[1], now, p[STAMP]);
+    const lost = p[STAMP + 1];
     if (p.length > STAMP + 1) p.length = STAMP + 1;          // (the page's lost time is for the race check only)
     let e = this.poses.get(id);
     // (act: when somebody was last at its controls, t0: on the map since; for idleCars)
@@ -923,7 +928,7 @@ export class Lobby extends DurableObject {
       e.st += dt;
     }
     // (on a lap: where the car is, kept now and then for the judging of a record's drive: livecheck.js)
-    if (e.sid) this.lapPlace(e.sid, p[0], p[1], now, id, p[3]);
+    if (e.sid) this.lapPlace(e.sid, p[0], p[1], now, id, p[3], p[STAMP], lost);
     if (e.sid) this.runs?.place(e.sid, p[0], p[1], p[3], now, id);
     if (jump) {
       e.jn = Math.max(0, e.jn - (now - e.jt) / JUMP_LEAK); e.jt = now;
@@ -1552,8 +1557,8 @@ export class Lobby extends DurableObject {
   // connection, 'lm'; by POST /api/mark when it has none), and the server keeps how long that took by its own
   // clock. A lap that would be a car's best counts only if the two agree (lapClock). A drive that was not driven
   // but made up or copied has to be played out in real time for this, too.
-  // (id: the connection the mark came over, none for a request)
-  lapMark(sid, e, ms, now = Date.now(), id = null, at = null, re = false) {
+  // (id: the connection the mark came over, none for a request; who: whose it is, { car, hc, name })
+  lapMark(sid, e, ms, now = Date.now(), id = null, at = null, re = false, who = null) {
     if (!sid) return;
     if (e === 's') {
       // (at: when the lap started, by the server's clock as the page reckons it from its clock questions. A mark held
@@ -1608,7 +1613,7 @@ export class Lobby extends DurableObject {
     }
     ms = Math.round(Number(ms));
     if (!(ms >= MARK_MIN && ms <= 3600000)) return;
-    this.sql.exec('INSERT INTO lapseen (sid, ms, took, at, trail, fl, yaws) VALUES (?, ?, ?, ?, ?, ?, ?)', sid, ms, now - t0, now, tr?.t0 === t0 && tr.pts.length ? JSON.stringify(tr.pts) : null, tr?.t0 === t0 && tr.fl ? tr.fl : null, tr?.t0 === t0 && tr.ys?.length ? JSON.stringify(tr.ys) : null);
+    this.sql.exec('INSERT INTO lapseen (sid, ms, took, at, car, name, pace, trail, fl, yaws) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', sid, ms, now - t0, now, who?.hc ? null : who?.car || null, who?.name || null, tr?.t0 === t0 && tr.pace?.length ? JSON.stringify(tr.pace) : null, tr?.t0 === t0 && tr.pts.length ? JSON.stringify(tr.pts) : null, tr?.t0 === t0 && tr.fl ? tr.fl : null, tr?.t0 === t0 && tr.ys?.length ? JSON.stringify(tr.ys) : null);
     if (now - this.seenClean > 3600000) {
       this.seenClean = now;
       this.sql.exec('DELETE FROM lapseen WHERE at < ?', now - 3 * DAY); this.sql.exec('DELETE FROM lapmarks WHERE t0 < ?', now - DAY); this.sql.exec('DELETE FROM margins WHERE at < ?', now - 3 * DAY);
@@ -1648,9 +1653,10 @@ export class Lobby extends DurableObject {
   // Where a car on a lap is, as its positions come in (pose) or by a request from a page with no connection: one
   // place every LIVE_MS is kept from the lap's start mark to its finish, and goes into lapseen with the lap. After a
   // restart of the server the lap's start is found again in lapmarks, and the places go on from there.
+  // (stamp, lost: when the page took that position by its own clock, and what its game has lost to long frames, both ms within the minute)
   // (yaw: the car's heading with a position; in Rapla one about every SEEN_MS is kept as well, for the drift scores:
   // worker/driftcheck.js. In memory only: a lap the server started again during has few, and its score is not kept.)
-  lapPlace(sid, x, z, now = Date.now(), id = null, yaw = null) {
+  lapPlace(sid, x, z, now = Date.now(), id = null, yaw = null, stamp = NaN, lost = NaN) {
     let tr = this.trails.get(sid);
     if (!tr) {
       if (this.trailAsked.has(sid)) return;
@@ -1661,9 +1667,11 @@ export class Lobby extends DurableObject {
     }
     // (a second window of the same browser has the same ticket: only the connection the lap was started over counts)
     if (tr.id && id && tr.id !== id) return;
-    if ((this.drift || this.city === 'hameenlinna') && Number.isFinite(yaw) && Number.isFinite(x) && Number.isFinite(z) && now - (tr.lastY || 0) >= SEEN_MS && (tr.ys ||= []).length < 4 * SEEN_MAX) {
+    paceOf(tr, stamp, lost);
+    if ((this.drift || LINE_ROOMS.has(this.city)) && Number.isFinite(yaw) && Number.isFinite(x) && Number.isFinite(z) && now - (tr.lastY || 0) >= SEEN_MS && (tr.ys ||= []).length < 4 * SEEN_MAX) {
       tr.lastY = now;
       tr.ys.push(Math.round((now - tr.t0) / 100), Math.round(x * 10), Math.round(z * 10), Math.round(yaw * 1000));
+      (tr.pace ||= []).push(tr.net == null ? null : Math.round(tr.net));
     }
     if (now - tr.last < LIVE_MS || tr.pts.length >= 3 * LIVE_MAX || !Number.isFinite(x) || !Number.isFinite(z)) return;
     tr.last = now;
@@ -1680,8 +1688,9 @@ export class Lobby extends DurableObject {
   // (drive: the lap's replay { xs, zs }, held against where the car was seen while it was driven: livecheck.js. A
   // lap the car was not seen on at all is from a page that does not send its places when alone, until those are
   // gone: cutover.js)
-  lapClock(sid, ms, drive = null) {
-    const rows = this.sql.exec('SELECT took, trail, fl FROM lapseen WHERE sid = ? AND ms = ?', sid, ms).toArray();
+  // (line: { car, pen, penSeen } in a room of LINE_ROOMS, whose laps are held to the line their car was seen on: seenline.js)
+  lapClock(sid, ms, drive = null, line = null) {
+    const rows = this.sql.exec('SELECT took, trail, fl, yaws, car, pace FROM lapseen WHERE sid = ? AND ms = ?', sid, ms).toArray();
     const fit = rows.filter((r) => r.took >= ms - CLOCK_UNDER && r.took <= ms + CLOCK_OVER);
     if (fit.length && fit.every((r) => r.fl)) return `flight: ${fit[0].fl} kickflip${fit[0].fl > 1 ? 's' : ''} told of during the lap`;
     if (!fit.length) {
@@ -1697,10 +1706,23 @@ export class Lobby extends DurableObject {
       const c = liveCheck(pts, drive.xs, drive.zs, r.took);
       if (c.n < LIVE_MIN) { if (Date.now() < LIVE_FROM) return ''; why ||= 'live: the car was not seen driving the lap'; continue; }
       this.margin('live', c.miss / c.n);
-      if (liveOk(c)) return '';
+      if (liveOk(c)) {
+        const off = !line ? '' : r.car && r.car !== line.car ? `line: driven in ${r.car}` : heldToLine(r, drive, line.penSeen, line.pen);
+        if (!off) return '';
+        why = off;
+        continue;
+      }
       why = `live: ${c.miss} of the ${c.n} places the car was seen at during the lap are not on its drive`;
     }
     return why;
+  }
+
+  // what a lap of this room is held to its seen line by (seenline.js), none outside LINE_ROOMS: its car, the penalty seconds in its time, and
+  // those that places seen earn by the track's own limits
+  lineOf(car, track, pen) {
+    if (!LINE_ROOMS.has(this.city) || !CARS[car] || (track !== TRACK && track !== RX_TRACK)) return null;
+    const dims = dimsOf(CARS[car]);
+    return { car, pen, penSeen: (xs, zs, yaws) => (track === RX_TRACK ? this.rxCheck.rxPen(xs, zs, yaws, dims) : (this.raplaLimits ||= (this.city === 'helsinki' ? thunderLimits : ahvLimits)(this.course.LAP)).penIn(xs, zs, yaws, dims, 0.4)) };
   }
 
   // How near play comes to each of the server's limits (Martin 26 Nov 2026: "check other such places as well to make
@@ -2214,14 +2236,14 @@ export class Lobby extends DurableObject {
     ];
     for (const r of rows) {
       const drv = r.ms - (r.pen || 0) * 1000;
-      for (const s of this.sql.exec('SELECT took, yaws FROM lapseen WHERE sid = ? AND ms = ? AND yaws IS NOT NULL', r.sid, drv).toArray()) {
+      for (const s of this.sql.exec('SELECT took, yaws, pace FROM lapseen WHERE sid = ? AND ms = ? AND yaws IS NOT NULL', r.sid, drv).toArray()) {
         try {
           const a = (await gunzip(new Uint8Array(r.data), 2000000)).split(',').map(Number), f = a[1], n = a[3];
           const xs = new Float64Array(n), zs = new Float64Array(n), yaws = new Float64Array(n);
           for (let i = 0, x = 0, z = 0, w = 0; i < n; i++) { const o = 4 + i * f; xs[i] = (x += a[o]) / 100; zs[i] = (z += a[o + 1]) / 100; yaws[i] = (w += a[o + 3]) / 1000; }
           const off = [], c = driftSeen(JSON.parse(s.yaws), xs, zs, yaws, s.took, 0.1, off);
           const at = (k, p) => { const l = off.map((q) => q[k]).sort((u, v) => u - v); return l.length ? +l[Math.min(l.length - 1, Math.floor(p * l.length))].toFixed(3) : null; };
-          out.push({ k: r.k, id: r.id, car: r.car, pts: r.pts, ms: r.ms, at: r.at, took: s.took, ...c, ok: seenOk(c), tightOk: tightOk(c), m: [at(0, 0.5), at(0, 0.9), at(0, 0.95), at(0, 1)], rad: [at(1, 0.5), at(1, 0.9), at(1, 0.95), at(1, 1)] });
+          out.push({ k: r.k, id: r.id, car: r.car, pts: r.pts, ms: r.ms, at: r.at, took: s.took, ...c, ok: seenOk(c), tightOk: tightOk(c), quicker: s.pace ? Math.round(quicker(JSON.parse(s.yaws), JSON.parse(s.pace), { xs, zs })) : null, m: [at(0, 0.5), at(0, 0.9), at(0, 0.95), at(0, 1)], rad: [at(1, 0.5), at(1, 0.9), at(1, 0.95), at(1, 1)] });
         } catch { out.push({ k: r.k, id: r.id, bad: true }); }
       }
     }
@@ -2382,7 +2404,7 @@ export class Lobby extends DurableObject {
         lap.splits = null; lap.cp = null;
       }
       // the lap by the server's own clock (a stage run: from its green light, without its penalty seconds)
-      if (!why) { const c = this.lapClock(tk.sid, ms - (lap.pen || 0) * 1000, drive); if (c) { why = c; told = c.split(':')[0]; } }
+      if (!why) { const c = this.lapClock(tk.sid, ms - (lap.pen || 0) * 1000, drive, this.lineOf(car, track, lap.pen || 0)); if (c) { why = c; told = c.split(':')[0]; } }
     } catch { why = 'unreadable'; }
     if (why) return refuse(why, lap.name, bytes?.length || 0, told);
     // (the lap as it is now: this waited for the unpacking and perhaps the car's limits, and the same replay sent
@@ -2560,20 +2582,24 @@ export class Lobby extends DurableObject {
       const added = [], ok = [], held = [], tickets = new Map();
       const heldOut = (car, ms, track) => held.push({ car, ms, ...(track !== TRACK ? { track } : {}) });
       for (const l of list) {
-        const name = cleanName(l?.name), car = cleanCar(l?.car, this.city), ms = Math.round(Number(l?.ms)), track = cleanTrack(l?.track);
+        const said = cleanName(l?.name), car = cleanCar(l?.car, this.city), ms = Math.round(Number(l?.ms)), track = cleanTrack(l?.track);
         // (penalty seconds: whole, and the driving itself must still be a believable time)
         // (a stage's own, and on any track CRASH_PEN for each hard crash into a wall: the replay is asked again)
         const pen = Number.isInteger(l?.pen) && l.pen > 0 && l.pen <= 600 ? l.pen : 0;
-        if (!name || !car || !(ms - pen * 1000 >= (track === RX_TRACK ? this.rxMin : STAGES[track] || this.lapMin) && ms <= 3600000)) continue;
+        if (!said || !car || !(ms - pen * 1000 >= (track === RX_TRACK ? this.rxMin : STAGES[track] || this.lapMin) && ms <= 3600000)) continue;
         // (a rallycross lap only in a room that has such a course)
         if (track === RX_TRACK && !RX_ROOMS.has(this.city)) continue;
         // (a practice track's, from a page opened before it was one: answered as saved, so it stops sending it, and not kept)
         if (track === RX_TRACK && RX_PRACTICE.has(this.city)) { ok.push(ms); continue; }
         // a time under a racist slur: answered as saved, so the browser stops sending it, and not kept
-        if (badName(name)) { ok.push(ms); continue; }
+        if (badName(said)) { ok.push(ms); continue; }
         if (!tickets.has(l.k)) tickets.set(l.k, await this.readTicket(l.k));
         const tk = tickets.get(l.k);
         if (!tk) continue;
+        // (in LINE_ROOMS a lap is its driver's as the server knew them at its finish, in the car they were in: seenline.js)
+        const seen = LINE_ROOMS.has(this.city) ? this.sql.exec('SELECT car, name FROM lapseen WHERE sid = ? AND ms = ? ORDER BY at DESC LIMIT 1', tk.sid, ms - pen * 1000).toArray()[0] : null;
+        if (seen?.car && seen.car !== car) { ok.push(ms); continue; }
+        const name = cleanName(seen?.name) || said;
         const dup = this.sql.exec('SELECT hold FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, track).toArray()[0];
         if (dup) { ok.push(ms); if (dup.hold) heldOut(car, ms, track); continue; }
         // when it was driven: it has to fit between the ticket being issued (or the ticket's last
@@ -2864,7 +2890,7 @@ export class Lobby extends DurableObject {
     if (this.race.message(ws, me, m)) return;
     if (this.drag.message(ws, me, m)) return;
     // a lap's start or finish, as it happens (see lapMark)
-    if (m.t === 'lm') { this.lapMark(me.sid, m.e, m.ms, now, me.id, Number(m.at), m.re === 1); return; }
+    if (m.t === 'lm') { this.lapMark(me.sid, m.e, m.ms, now, me.id, Number(m.at), m.re === 1, me); return; }
     // (a drift run's: worker/driftruns.js)
     if (m.t === 'dm') { if (this.runs && !me.ghost) { this.runs.mark(me.sid, m.e, m.ms, now, me.id, me); const pe = this.poses.get(me.id); if (pe && me.sid) pe.sid = me.sid; } return; }
     // the lap clock of a car on a timed lap, for those watching it as spectators and nobody else (Martin 11 Dec 2026:

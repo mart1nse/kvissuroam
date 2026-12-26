@@ -527,6 +527,11 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   code for this and the circuits' `*relax.js`). The page and the server read the one list, so a zone is changed there alone; then `node tools/tapa-cuts-test.mjs track=ahvenisto` (no
   page, under a minute): laps anywhere on that ground cost nothing, and no short cut over it or from it pays. The third line goes over the circuit's own road, where the car
   is on the rallycross still; the ground beside the first gravel says "rallycross" as the gravel does; that beside the long one does not, or a circuit lap run wide would be lost.
+- What a lap is held to on the server, here and in Helsinki (26 Dec 2026; Martin: "do cheating and edge case and innovative approaches checks for ahvenisto rallycross, ahvenisto circuit,
+  helsinki thunder track"): the room keeps where it saw the car while the lap ran (`worker/seenline.js`), and the drive that comes with the lap has to be that one: no place reached earlier than it
+  was seen there, the penalty seconds counted from the places seen too, one lap for the car and the name the server knew. Before, a lap's file could be edited 3 s quicker or have its
+  penalties taken away. A page with a steering or wall switch in its address sends no laps there (`LAPS_STAY`). Freezes and lost seconds of a connection count against nobody.
+  `node tools/lap-cheat-test.mjs` (no page, some seconds) after any change to `worker/index.js`, `worker/seenline.js` or a course. The other cities' rooms are as they were.
 - `node --import ./tools/draw-nothing.mjs tools/ahvenisto-rx-test.mjs` (dev server; `only=circuit,rx`, `second`, `drift`, `cases`, `free`, `ways`, `things`, some 40 s each and side by
   side) after any change to the course, the ways, the drift runs' box or anything put on the paddock's side: a robot drives all three over the one line.
 
@@ -573,6 +578,9 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   nothing a frame while nobody hits one. To lean on one is slower than the road at each corner that has them (on the old boxes it was half
   a second quicker at 704 to 744 m). After any change to it, to where the covers or the rails behind them stand: `node tools/soft-wall-test.mjs` (no page,
   some seconds; `search` looks for the quickest ways again, 5 minutes a corner).
+  The steel rails, the wall of blocks and the bridge's railings do not give, and take speed instead for as long as a car leans on them (`SCRUB` in `src/world/hml/seen.js`, Helsinki
+  Thunder's own way; Martin, the same day: "do cheating and edge case and innovative approaches checks"): leaning on them cost nothing, and an M3 flat out along the rail at 1,400 to 1,600 m
+  was 1.3 s quicker than on the road, a third of a second in the first bend, with no penalty. The same test holds that bend. On a drift run they take nothing.
   The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from

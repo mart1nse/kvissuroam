@@ -11,7 +11,7 @@
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
 import { api, TARTU, TALLINN, RAPLA, CITY } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
-import { DRIFT_ON, RUNS_ON, SWITCHED, driftLap } from '../race/driftboards.js';
+import { DRIFT_ON, RUNS_ON, SWITCHED, LAPS_STAY, driftLap } from '../race/driftboards.js';
 import { RUN_TOP, RUN_LEAST } from '../race/driftruns.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
 import { MOVING } from '../shadowcache.js';
@@ -2446,6 +2446,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     submitLap(lap, trace) {
       // kept in this browser only (race.js); in Pärnu and Rapla its drive still goes to the lines, nameless (STEALTH_LINES)
       if (STEALTH) { if (STEALTH_LINES && lineOn && lineAll(CITY) && !lap.track && trace && ticket) pack(trace, jobs).then((z) => sendLine({ k: ticket, car: lap.car, ms: lap.ms, pen: lap.pen }, z)).catch(() => {}); return; }
+      if (LAPS_STAY) return;                       // (a page whose address changes the car or the walls: driftboards.js)
       const l = { name: myName(), car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
       if (trace && l.k) {
         traces.push({ lap: l, trace, drift: lap.drift, dty: lap.dty });

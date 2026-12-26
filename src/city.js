@@ -67,12 +67,22 @@ try {
 // Hämeenlinna, Finland, the fifth city and the first of another country (Martin 20 Dec 2026: "Let's go and start building
 // ahvenisto and hämeenlinna ... Keep the new city hidden under fin=1 perhaps until we are satisfied with it"): the Ahvenisto
 // circuit first (public/data/hml/, baked by tools/fin from the National Land Survey of Finland's open data), its own room
-// 'hameenlinna'. Only a page whose address says ?fin=1 knows of it: no other page lists it, counts it or can go there.
-export const FIN_FLAG = RAPLA_FLAG && q.get('fin') === '1';
+// 'hameenlinna'. Behind ?fin=1 until the evening of 26 Dec 2026, live for everyone since (Martin: "switch all FIN=1 additions and the
+// two finland cities live! ... clear best scores/times for finland"), and with it Helsinki and whatever else waited behind that key.
+// ?fin=0 is the off switch: a page of Estonia's four cities as it was before that evening.
+export const FIN_FLAG = RAPLA_FLAG && q.get('fin') !== '0';
+// Finland's launch started its boards clean (the two rooms' one-off cleanup-fin-launch in worker/index.js; what was driven before is in the
+// project's finland-launch folder): this browser's own bests, queued laps, drift runs and the records it had seen there go once.
+try {
+  if (localStorage.getItem('kvissuroam.finLaunch') !== '1') {
+    for (const c of ['hameenlinna', 'helsinki']) for (const k of ['laps', 'pendingLaps', 'sentLaps', 'rxLaps', 'driftRuns', 'seenRecords']) localStorage.removeItem(`kvissuroam.${k}.${c}`);
+    localStorage.setItem('kvissuroam.finLaunch', '1');
+  }
+} catch { /* private mode: nothing kept */ }
 // Helsinki with a part of Vantaa, the sixth city (Martin, 24 Dec 2026: "Start also work on a totalyl new city in finland:
 // Helsinki. Under fin=1"): public/data/hel/, baked by tools/hel from the city's, the region's and the state's open data, its
 // own room 'helsinki', the Helsinki Thunder street circuit of 1997 (lap id 'toome', as every city's) and Vantaa's kart track
-// ('rx'). Behind the same ?fin=1: no other page lists it, counts it or can go there.
+// ('rx'). Live since the same evening.
 // Riga, the seventh city and the first of Latvia (Martin, 24 Dec 2026: "lets broaden the map. Lets build Riga! New country and
 // new city. Lets put it under riga=1"): public/data/riga/, baked by tools/riga, its own room 'riga', the Biķernieki circuit as
 // its lap ('toome', as every city's). Behind a key of its own, ?riga=1: no other page lists it, counts it or can go there.
@@ -152,15 +162,15 @@ export const PLAIN_WHY = (() => {
 })();
 // The cities made anew in Blender open to everyone one by one (Martin, 23 Dec 2026: "lets staert rolling out the belnderized
 // cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets switch those new looks live to
-// all!"). NEW_LOOK is every page of a city in LAUNCHED, and of the others a page whose address says ?fin=1. ?blender=0 on a
+// all!"). NEW_LOOK is every page of a city in LAUNCHED (Finland's two since 26 Dec 2026), and Riga's behind its own key. ?blender=0 on a
 // page of a launched city is that city as it was before (the place, and the engine's ideas further down with it); taking a
 // city out of the list does that for everyone. A computer that cannot carry the richer look (PLAIN_WHY) keeps the page as it
 // was here too: it is the lighter one. Tartu since 24 Dec 2026 (Martin: "lets move this whoel tartu new revamp to live! include
 // Rõngu then aswell"), Tallinn the same night ("launch tallinn new blendered look (under fin=1 until now) and
 // launch also the tapa extension!"); OPENED is what such a city has for every page, a weak computer's too: the town at the end of its road.
-const LAUNCHED = ['tartu', 'tallinn', 'parnu', 'rapla'];
-const OPENED = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' : RIGA || FIN_FLAG;
-export const NEW_LOOK = OPENED && (RIGA || FIN_FLAG || !PLAIN_WHY);
+const LAUNCHED = ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna', 'helsinki'];
+const OPENED = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' : RIGA;
+export const NEW_LOOK = OPENED && (RIGA || !PLAIN_WHY);
 // Toomemägi's remaster and with it all of Tartu's, every Tartu page's since 24 Dec 2026 (Martin 22 Dec 2026: "create new
 // thread for non-live toomemägi improvements", of ChatGPT's plan in agents/from-chatgpt.md), free drive and timed laps
 // alike; ?toome=0 is the city as it was with the engine's new ideas kept, ?blender=0 all as it was. Visual only on the laps:
@@ -207,9 +217,9 @@ export const BASEMAP = TLN_PREVIEW || NEW_PREVIEW;
 //   CAR_SHADE   the soft shade under every car (src/cars/carshade.js; ?undercar=0 without)
 export const CAR_SHADE = NEW_LOOK && q.get('undercar') !== '0';
 //   BUILT_UP    the picture built up over several frames (src/temporal.js; ?taa=0 the frame as before), the corner shade and the light
-//               between trees in it. A phone of a launched city has it only when asked (?taa=1, or ?fin=1): its card draws more for it, and
-//               nobody has driven it on a real phone yet
-export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || RIGA || FIN_FLAG || q.get('taa') === '1');
+//               between trees in it. A phone has it in Finland's cities, which were made and measured with it (what our car's lamps light on
+//               the dark road is worked out in it), in Estonia's only when asked (?taa=1): its card draws more for it
+export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || RIGA || HML || HEL || q.get('taa') === '1');
 //   CALM_SHADOW the sun's kept shadow drawn a share a frame, and phones' kept too (src/shadowcache.js; ?calmshadow=0 as before)
 export const CALM_SHADOW = NEW_LOOK && q.get('calmshadow') !== '0';
 //   GROUND_FEET shade, earth and long grass where things meet the ground (src/world/feet.js; ?feet=0 without)
@@ -260,7 +270,7 @@ export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
 // were (SKY_KEPT). Since 25 Dec 2026 the clouds and the sun's rays are every player's in a launched city (NEW_LOOK; Martin: "switch live the new
 // clouds adn sun rays look in current live worlds, like tartu, tallinn and rapla"), and since the night after it the trees too (shown beside the painted
 // ones: "trees ok yes to put live"). ?blender=0 and ?rich=0 are pages without all of it. Its code comes in a file of its own (src/cities/newlook.js), on such a page alone.
-export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || FIN_FLAG || NEW_LOOK) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
+export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || NEW_LOOK) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
 export const NEW_SKY = FIN_LOOK && q.get('newsky') !== '0';
 export const SKY_KEPT = NEW_SKY && countryOf(CITY) === 'ee';
 export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';
@@ -272,17 +282,16 @@ export const NEW_RAYS = FIN_LOOK && q.get('newrays') !== '0';
 // The trees' shade ends in leaves, twigs and needles, not in a grey going from dark to light (Martin, 26 Dec 2026; src/world/leafedge.js). `?leafedge=0` as it was.
 export const LEAF_EDGE = NEW_RAYS && !['leafedge', 'sheen', 'grit', 'treepic'].some((k) => q.get(k) === '0');      // (its leaves lie in the tarmac's stones' pile, and the ground tells them by the crowns' picture)
 // What the northern lights do to the town under them (src/north/; Martin, 26 Dec 2026, of ten elements for "the nrothern light settings of
-// hämeenlinna and helsinki": "Start builing, use blender. add also to the racetracks which might apply"): Finland's two cities, hidden with
-// them. `?north=0` the sky alone, as it was.
+// hämeenlinna and helsinki": "Start builing, use blender. add also to the racetracks which might apply"): Finland's two cities. `?north=0` the sky alone, as it was.
 export const NORTH = NEW_SKY && countryOf(CITY) === 'fi' && q.get('north') !== '0';
 // What Finland's and Riga's pages got after the Estonian cities went live, brought to those four (Martin, 26 Dec 2026, of a table of all of it: "add the estinia additions currently
-// under fin=1. we can then make a combo launch for new EE features + full finland launch at some point"): an Estonian page whose address says ?fin=1, one switch for all of it. A page
-// without it is what it was, to the byte it asks for: the code comes in a file of its own (src/cities/estonia.js, src/start.js). `?eemore=0` without. To launch: `FIN_FLAG` out of this line.
+// under fin=1. we can then make a combo launch for new EE features + full finland launch at some point"): every page of those four since that launch, the evening of 26 Dec 2026, one switch for all of it. A page
+// without it is what it was, to the byte it asks for: the code comes in a file of its own (src/cities/estonia.js, src/start.js). `?eemore=0` without (and ?fin=0).
 export const EE_MORE = FIN_FLAG && NEW_LOOK && countryOf(CITY) === 'ee' && (RICH_LOOK || RICH_TOWN) && q.get('eemore') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
 export const COUNTRY_TITLE = { ee: 'Estonia', fi: 'Finland', lv: 'Latvia' };
 // The driving screen's online line and a phone's city row for many cities in several countries (src/citybar.js; Martin, 26 Dec 2026), live together
-// with Finland. `?citybar=0` without. To launch: `FIN_FLAG` out of this line.
+// with Finland. `?citybar=0` without (and ?fin=0).
 export const CITY_BAR = FIN_FLAG && q.get('citybar') !== '0';
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 

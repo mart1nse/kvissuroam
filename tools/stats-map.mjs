@@ -9,13 +9,15 @@
 import fs from 'node:fs';
 
 const TLN = process.env.CITY === 'tallinn', PRN = process.env.CITY === 'parnu', RPL = process.env.CITY === 'rapla';
+// (Finland's two, at their launch, 26 Dec 2026: stats-map-hml.json with the Ahvenisto circuit and its rallycross, stats-map-hel.json with Helsinki Thunder)
+const HML = process.env.CITY === 'hameenlinna', HEL = process.env.CITY === 'helsinki', BIG = TLN || HEL;
 const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url)));
-const DIR = TLN ? 'public/data/tln/' : PRN ? 'public/data/prn/' : RPL ? 'public/data/rpl/' : 'public/data/';
+const DIR = TLN ? 'public/data/tln/' : PRN ? 'public/data/prn/' : RPL ? 'public/data/rpl/' : HML ? 'public/data/hml/' : HEL ? 'public/data/hel/' : 'public/data/';
 const meta = read(`${DIR}meta.json`);
 const vec = read(`${DIR}vectors.json`);
-const track = read(TLN ? 'src/race/pirita.json' : PRN ? 'src/race/audru.json' : RPL ? 'src/race/rapla.json' : 'src/race/track.json');
+const track = read(TLN ? 'src/race/pirita.json' : PRN ? 'src/race/audru.json' : RPL ? 'src/race/rapla.json' : HML ? 'src/race/ahvenisto.json' : HEL ? 'src/race/thunder.json' : 'src/race/track.json');
 const ring = ({ pts }) => ({ pts: [...pts, pts[0]], start: 0, finish: pts.length });
-const raadi = TLN ? null : PRN ? ring(read('src/race/audrurx.json')) : RPL ? ring(read('src/race/raplasm.json')) : read('src/race/raadi.json');
+const raadi = BIG ? null : HML ? ring(read('src/race/ahvrx.json')) : PRN ? ring(read('src/race/audrurx.json')) : RPL ? ring(read('src/race/raplasm.json')) : read('src/race/raadi.json');
 
 // Douglas-Peucker (a closed ring is done in two halves, or it would fold to its first point)
 function simplify(pts, tol) {
@@ -43,11 +45,11 @@ function simplify(pts, tol) {
 const r = (pts) => pts.map(([x, z]) => [Math.round(x), Math.round(z)]);
 const area = (p) => Math.abs(p.reduce((s, [x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]; return s + x * z2 - x2 * z; }, 0)) / 2;
 
-const PATH = new Set(TLN ? ['Rada', 'Kergliiklustee', 'Muu tee'] : ['Rada', 'Kergliiklustee']);
-const TOL = TLN ? 8 : 4;
+const PATH = new Set(BIG ? ['Rada', 'Kergliiklustee', 'Muu tee'] : ['Rada', 'Kergliiklustee']);
+const TOL = BIG ? 8 : 4;
 const MAJOR = new Set(['Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
 const roads = vec.roads.filter((x) => !PATH.has(x.type)).map((x) => ({ m: MAJOR.has(x.type) ? 1 : 0, p: r(simplify(x.pts, TOL)) })).filter((x) => x.p.length > 1);
-const water = vec.water.flatMap((w) => w.polys.map((p) => p.outer)).filter((p) => area(p) > (TLN ? 20000 : 3000)).map((p) => r(simplify(p, TLN ? 10 : 5)));
+const water = vec.water.flatMap((w) => w.polys.map((p) => p.outer)).filter((p) => area(p) > (BIG ? 20000 : 3000)).map((p) => r(simplify(p, BIG ? 10 : 5)));
 const out = {
   boundary: r(simplify(meta.boundary, 5)),
   start: [meta.start.x, meta.start.z],
@@ -57,6 +59,6 @@ const out = {
   // the Majoraadi stage from its start to its finish (open, not a ring)
   ...(raadi ? { stage: r(simplify(raadi.pts.slice(raadi.start, raadi.finish + 1), 2)).flat() } : {}),
 };
-const FILE = TLN ? 'stats-map-tln.json' : PRN ? 'stats-map-prn.json' : RPL ? 'stats-map-rpl.json' : 'stats-map.json';
+const FILE = TLN ? 'stats-map-tln.json' : PRN ? 'stats-map-prn.json' : RPL ? 'stats-map-rpl.json' : HML ? 'stats-map-hml.json' : HEL ? 'stats-map-hel.json' : 'stats-map.json';
 fs.writeFileSync(new URL(`../public/${FILE}`, import.meta.url), JSON.stringify(out));
 console.log(FILE, (JSON.stringify(out).length / 1024).toFixed(0), 'KB,', roads.length, 'roads,', water.length, 'water');

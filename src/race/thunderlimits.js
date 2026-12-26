@@ -1,4 +1,4 @@
-// Track limits on the Helsinki Thunder street circuit (Helsinki, behind ?fin=1; 24 Dec 2026), shared by the page (race.js), the
+// Track limits on the Helsinki Thunder street circuit (Helsinki; 24 Dec 2026), shared by the page (race.js), the
 // server's check of a lap's replay (worker/index.js) and of a race (worker/follow.js), as the Ahvenisto circuit's.
 //
 // The course is a walled street: its edges are the faces of the concrete wall (src/world/hel/thunderplan.js) and a car can

@@ -21,8 +21,8 @@ const TRACKS = {
   tallinn: { lap: 'PIRITA-KOSE', velo: 'VELODROME', tower: 'TV TOWER TERRACE', ...(TAPA_PRACTICE ? {} : { rx: 'TAPA AUTOCROSS' }) },
   parnu: { lap: 'AUDRU CIRCUIT', rx: 'AUDRU RALLYCROSS' }, // (?audru=0: Pärnu's room is not asked at all)
   rapla: { lap: 'RAPLA KART', rx: 'RAPLA SUPERMOTO', drift: 'RAPLA KART DRIFT' }, // (live since 19 Dec 2026; ?rapla=0 off)
-  hameenlinna: { lap: 'AHVENISTO', rx: 'AHVENISTO RALLYCROSS' }, // (?fin=1 alone knows the city)
-  helsinki: { lap: 'HELSINKI THUNDER', ...(VANTAA_PRACTICE ? {} : { rx: 'VANTAA KART', drift: 'VANTAA KART DRIFT' }) }, // (?fin=1 alone knows the city)
+  hameenlinna: { lap: 'AHVENISTO', rx: 'AHVENISTO RALLYCROSS' }, // (Finland's two, live since 26 Dec 2026)
+  helsinki: { lap: 'HELSINKI THUNDER', ...(VANTAA_PRACTICE ? {} : { rx: 'VANTAA KART', drift: 'VANTAA KART DRIFT' }) },
   riga: { lap: 'BIKERNIEKI' }, // (?riga=1 alone)
 };
 const CITY_WORD = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA', helsinki: 'HELSINKI', riga: 'RĪGA' };

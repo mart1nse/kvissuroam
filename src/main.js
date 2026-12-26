@@ -2904,7 +2904,7 @@ async function boot() {
   winbaum = hand(createWinbaum)(scene, world, { shadows: !isTouch });        // the Winbaum cabin advert by LAP START (?winbaum=0 hides it)
   winbaum.bindClicks(camera, canvas, () => (mode === 'drive' ? car : null));   // tapping the cabin or its sign opens winbaum.ee (after the posters: hover)
   keskus = hand(createKeskus)(scene, world, { shadows: !isTouch });
-  adViews = TARTU ? createAdViews({ winbaum, holo: kuuni.holo, posters: extraPosters, drag: () => drag }) : PARNU ? createAdViews({ audru: () => audruPlace }) : null;   // how often the adverts are seen and tapped, for /ads (src/adviews.js)
+  adViews = TARTU ? createAdViews({ winbaum, holo: kuuni.holo, posters: extraPosters, drag: () => drag }) : PARNU ? createAdViews({ audru: () => audruPlace }) : HEL ? createAdViews({ thunder: () => thunder }) : null;   // how often the adverts are seen and tapped, for /ads (src/adviews.js)
   keskusTee = hand(createKeskusTee)(scene, world, { shadows: !isTouch });
   orident = hand(createOrident)(scene, world, { shadows: !isTouch });
   delta = hand(createDelta)(scene, world, { shadows: !isTouch });

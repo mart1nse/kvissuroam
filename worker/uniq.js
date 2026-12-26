@@ -14,8 +14,8 @@
 export const SLOTS = 4096;
 export const BASE = ['all', 'drive', 'online', 'lap', 'race', 'stage'];
 // and the same per city (Martin 2026-12-01, "make stats also reflect tallinn"), as 'tartu.drive', 'tallinn.lap' ...: counted
-// from 1 Dec 2026 ~20:30 Tallinn time (the plain ones are all cities together, as ever); Pärnu's from its launch, 9 Dec 2026, Rapla's from its launch, 19 Dec 2026
-export const UCITY = ['tartu', 'tallinn', 'parnu', 'rapla'];
+// from 1 Dec 2026 ~20:30 Tallinn time (the plain ones are all cities together, as ever); Pärnu's from its launch, 9 Dec 2026, Rapla's from its launch, 19 Dec 2026, Finland's two from theirs, 26 Dec 2026
+export const UCITY = ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna', 'helsinki'];
 export const UMODES = [...BASE, ...UCITY.flatMap((c) => BASE.map((m) => `${c}.${m}`))];
 const ZERO = 48;                    // stored as one character a slot: '0' empty, '1' rank 1 ... 'P' rank 32
 const POW = Float64Array.from({ length: 34 }, (_, i) => 2 ** -i);

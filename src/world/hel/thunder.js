@@ -17,7 +17,7 @@ import THUNDER from '../../race/thunder.json';
 import { askBake, bakedBytes, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
-import { FACE } from './thunderads.js';
+import { FACE, boardSeen } from './thunderads.js';
 import { thunderGround } from './thunderground.js';
 import { thunderWear } from './thundermarks.js';
 import { createThunderLitter } from './thunderlitter.js';
@@ -378,7 +378,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     done = true;
   }
   return {
-    group, adBoards,
+    group, adBoards, adSeen: (camera) => group.visible && boardSeen(adBoards, camera),
     info: () => ({ built, done, pieces: group.children.length, line: worn?.info(), boards: adBoards.length, marks: wear?.marks ?? 0, bits: wear?.bits.length ?? 0, loose: loose.info() }), loose,
     // once a frame: round whom, our own car or null, the time, the other cars (what lies loose, and the iron under our wheels)
     drive(at, car, dt, others) { if (done && at && gap(at.x, at.z) < 200) loose.update(at, car, dt, others); },

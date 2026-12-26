@@ -139,7 +139,7 @@ const cleanName = (s) => String(s ?? '').normalize('NFC')
 // only cars the game has (anything else, such as "constructor", broke the other browsers)
 // (a car not shown to anyone yet is no car here: not driven online, no laps of it on the board; SHOW_HIDDEN=1
 // in a local test server's variables lets them in, for tools/rocket-online-test.mjs)
-// (`city`: the room's. Hämeenlinna's takes the cars only a page with ?fin=1 shows, FIN_CARS in specs.js: nobody else
+// (`city`: the room's. Finland's two take the cars FIN_CARS in specs.js names, none since 26 Dec 2026: nobody else
 // comes there)
 let showHidden = false;
 const cleanCar = (s, city) => (typeof s === 'string' && Object.hasOwn(CARS, s) && (showHidden || !carHidden(s, city === 'hameenlinna' || city === 'helsinki')) ? s : '');
@@ -333,7 +333,7 @@ export default {
     // the city's lobby (src/city.js api(): ?city=tallinn on every call from a Tallinn page; Tartu's is 'lobby', as ever)
     // (Pärnu's, the Audru circuit, is 'parnu': Martin 5 Dec 2026; Rapla's kart track, 'rapla': 12 Dec, open to all since 19 Dec)
     const cityQ = url.searchParams.get('city');
-    // (Hämeenlinna's, the Ahvenisto circuit, is 'hameenlinna': 20 Dec 2026, asked only by a page with ?fin=1; 46.5 s from the shape alone since the lap goes straight through the apron, 21 Dec)
+    // (Hämeenlinna's, the Ahvenisto circuit, is 'hameenlinna': 20 Dec 2026, open to all since 26 Dec; 46.5 s from the shape alone since the lap goes straight through the apron, 21 Dec)
     const room = cityQ === 'tallinn' || cityQ === 'parnu' || cityQ === 'rapla' || cityQ === 'hameenlinna' || cityQ === 'helsinki' || cityQ === 'riga' ? cityQ : 'lobby';
     if (url.pathname === '/api/ticket') {
       try { return await edgeTicket(env, ip, room); } catch { tkKeys.delete(room); /* the lobby makes it then */ }
@@ -710,6 +710,19 @@ export class Lobby extends DurableObject {
       this.sql.exec('DELETE FROM drag_rp');
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('cleanup-drag-launch', '1');
+    }
+    // One-off (Martin, 26 Dec 2026, at Finland's launch: "switch all FIN=1 additions and the two finland cities live! ... clear best
+    // scores/times for finland"): whatever Hämeenlinna's and Helsinki's rooms kept before was a test while they were tried out behind
+    // ?fin=1 (the laps of Ahvenisto, its rallycross and Helsinki Thunder with their drives, Ahvenisto's drift runs, Malmi's drag races;
+    // a copy is in the project's finland-launch folder). Those two rooms only. The logged drives behind the worn lines (lap_lines,
+    // drag_lines) stay, as Pärnu's and Rapla's did: they are no times and carry no names.
+    if ((this.city === 'hameenlinna' || this.city === 'helsinki') && !this.meta('cleanup-fin-launch')) {
+      this.sql.exec('CREATE TABLE IF NOT EXISTS driftruns (id INTEGER PRIMARY KEY AUTOINCREMENT)');   // (Hämeenlinna's alone, worker/driftruns.js makes it; an empty one here is dropped again)
+      for (const t of ['laps', 'replays', 'top_drives', 'driftlaps', 'replay_refused', 'lapseen', 'lapmarks', 'drag_hist', 'drag_rp']) this.sql.exec(`DELETE FROM ${t}`);
+      this.sql.exec('DROP TABLE driftruns');
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('cleanup-fin-launch', '1');
+      this.dtop = null;
     }
     // One-off (Martin, 3 Dec 2026, "why dnf? i won"): honest quarter miles refused as "fast" after the strip opened,
     // read by the room's clock while the room stood still (src/race/dragrules.js SEEN_LAG). Each such time from the

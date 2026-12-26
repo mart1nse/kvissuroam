@@ -157,10 +157,10 @@ const CITIES = TLN_FLAG ? [
 // switching countries then should show the cities on nearly their usual spot"). A city's country is Estonia unless it
 // says otherwise here; the flags show only once two countries have cities (until then the top line is as it was).
 export const COUNTRIES = [{ id: 'ee', name: COUNTRY_NAMES.ee }, { id: 'fi', name: COUNTRY_NAMES.fi }, { id: 'lv', name: COUNTRY_NAMES.lv }].filter((k) => CITIES.some((c) => countryOf(c.id) === k.id));
-// (the new top line, the WHERE TO? map and the picked card's TOP 5 stay behind ?fin=1 until Finland launches with them:
+// (the new top line, the WHERE TO? map and the picked card's TOP 5 live since Finland launched with them, ?fin=0 without:
 // Martin 20 Dec 2026, "make this stay behind fin=1 ... when launching finland ... the garage and city will go live together")
 // (and behind ?riga=1, which brings Latvia)
-const GNEW = new URLSearchParams(location.search).get('fin') === '1' || RIGA_FLAG;
+const GNEW = FIN_FLAG || RIGA_FLAG;
 // (the MAP button: a folded map with a pin, drawn as the rest of the garage's marks)
 const MAP_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path class="fold" d="M4 11l10-4 12 4 10-4v22l-10 4-12-4-10 4z M14 7v22 M26 11v22"/>'
   + '<path class="pin" d="M26 3c-3.6 0-6 2.6-6 5.8 0 4.2 6 10.2 6 10.2s6-6 6-10.2C32 5.6 29.6 3 26 3z"/><circle cx="26" cy="8.8" r="2"/></svg>';

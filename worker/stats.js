@@ -25,6 +25,9 @@
 // under the row's `prn`: its Audru circuit lap under the laps' keys, its rallycross as `tl` rx:..., counted from its launch.
 // Rapla (Martin 19 Dec 2026, at its launch: "lets switch rapla live to all players") under `rpl`: its KART lap under the
 // laps' keys, its SUPERMOTO lap as `tl` rx:... (the room's second track is 'rx' there too), counted from its launch.
+// Hämeenlinna and Helsinki (Martin 26 Dec 2026, at Finland's launch: "switch all FIN=1 additions and the two finland cities live!")
+// under `hml` and `hel`: the Ahvenisto and Helsinki Thunder laps under the laps' keys, Ahvenisto's rallycross as `tl` rx:..., Malmi's
+// eighth mile as `drag` (in Helsinki's own part alone: never added to Tartu's quarter miles), counted from that launch.
 //
 // One bundle is one row written, far inside the free plan's 100,000 a day. Everything in a bundle is
 // checked against fixed lists and limits, because anyone can post one: a made-up bundle can at worst
@@ -114,12 +117,12 @@ const MAPS = {
   chip: [(k) => /^(old|office|newer|other|software|iph|iphn|ipad|andr)\|(n|plain|h|h:(buil|draw|onli|game|card|page)|uv|held|z|w|wn|sv|<20|20-30|30-45|45-60|60\+|l(1[0-5]|\d))$/.test(k), SEC],
 };
 const TIMES = { menu: SEC, drive: SEC, km: KM };
-const ADS = ['wb', 'an', 'tp', 'da', 'aa'];
-const AD_KEY = /^(wb|an|tp|da|aa):(v|s|u|c)$/;
+const ADS = ['wb', 'an', 'tp', 'da', 'aa', 'ht'];
+const AD_KEY = /^(wb|an|tp|da|aa|ht):(v|s|u|c)$/;
 
 // each other city's part of a stored row (the top level is Tartu)
-export const SUB = { tallinn: 'tln', parnu: 'prn', rapla: 'rpl' };
-// (a city the stats do not know yet, one still hidden behind its key as Hämeenlinna behind ?fin=1 since 20 Dec 2026, is
+export const SUB = { tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml', helsinki: 'hel' };
+// (a city the stats do not know yet, one still hidden behind its key as Riga behind ?riga=1, is
 // counted nowhere: its figures went into Tartu's otherwise)
 export const HIDDEN = (city) => !!city && city !== 'tartu' && !Object.hasOwn(SUB, city);
 const sub = (t, city) => (Object.hasOwn(SUB, city) ? (t[SUB[city]] ||= {}) : HIDDEN(city) ? {} : t);
@@ -386,25 +389,23 @@ export function loadView(L, span) {
 // without regard to capitals and shown as last written.
 export const DRIVERS_DAY = 5000, DRIVERS_HOUR = 1500;      // the most names kept per day and per hour
 const cleanDriver = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) : '');
-// a stored row -> { m: the minute last counted, mt: Tallinn's lobby's, mp: Pärnu's, map: name in small letters -> [name, seconds] }
+const MIN_KEY = { tallinn: 'mt', parnu: 'mp', rapla: 'mr', hameenlinna: 'mh', helsinki: 'me' }, MIN_KEYS = ['m', ...Object.values(MIN_KEY)];
+// a stored row -> { m: the minute last counted, mt: Tallinn's lobby's, mp: Pärnu's (MIN_KEY), map: name in small letters -> [name, seconds] }
 // (the names of both cities share the list: time driven online under a name, in either city)
 export function driversFrom(text) {
-  const t = { m: 0, mt: 0, mp: 0, mr: 0, map: new Map() };
+  const t = { ...Object.fromEntries(MIN_KEYS.map((k) => [k, 0])), map: new Map() };
   try {
     const o = JSON.parse(text);
-    t.m = Number(o.m) || 0;
-    t.mt = Number(o.mt) || 0;
-    t.mp = Number(o.mp) || 0;
-    t.mr = Number(o.mr) || 0;
+    for (const k of MIN_KEYS) t[k] = Number(o[k]) || 0;
     for (const e of o.d) if (Array.isArray(e) && typeof e[0] === 'string' && e[0] && e[1] > 0) t.map.set(e[0].toLowerCase(), [e[0], e[1]]);
   } catch { /* nothing kept yet */ }
   return t;
 }
-export const driversText = (t) => JSON.stringify({ m: t.m, ...(t.mt ? { mt: t.mt } : {}), ...(t.mp ? { mp: t.mp } : {}), ...(t.mr ? { mr: t.mr } : {}), d: [...t.map.values()] });
+export const driversText = (t) => JSON.stringify({ m: t.m, ...Object.fromEntries(MIN_KEYS.filter((k) => k !== 'm' && t[k]).map((k) => [k, t[k]])), d: [...t.map.values()] });
 // one minute (min: minutes since 1970) of the names driving. False when nothing changed: nobody driving, or a
 // minute already counted (after a deploy the lobby starts its minutes afresh and would count one twice).
 export function addDrivers(t, names, min, max, city = 'tartu') {
-  const mk = city === 'tallinn' ? 'mt' : city === 'parnu' ? 'mp' : city === 'rapla' ? 'mr' : 'm';
+  const mk = MIN_KEY[city] || 'm';
   if (!Array.isArray(names) || !(min > t[mk])) return false;
   const seen = new Set();
   for (const raw of names.slice(0, 200)) {
@@ -447,17 +448,18 @@ export function sumDays(rows) {
 
 // ---- One city's figures of a stored row (see the top of this file): Tartu is the row without `tln`, Tallinn its `tln`,
 // and both the two added together, with the most online at once in both cities from `both` (the two lobbies' same minute)
-export const CITIES = ['tartu', 'tallinn', 'parnu', 'rapla'];
+export const CITIES = ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna', 'helsinki'];
 // the first Tartu day and UTC hour wholly counted per city (the deploy of 1 Dec 2026 evening): before them Tartu's different
 // players are the plain count, which had the few Tallinn players of its first hours in it
 const SPLIT_DAY = '2026-12-02', SPLIT_HOUR = '2026-12-01T21';
 export function cityView(d, city) {
   if (Object.hasOwn(SUB, city)) return d[SUB[city]] || {};
-  const { tln, prn, rpl, both, ...tartu } = d;
+  const { tln, prn, rpl, hml, hel, both, ...tartu } = d;
   if (city === 'tartu') return tartu;
   // (map squares are each city's own map's: all together keep Tartu's, the others' are on their own views)
   const away = (x) => x && { ...x, heat: undefined, frz: x.frz && Object.fromEntries(Object.entries(x.frz).filter(([k]) => !k.includes(':at:'))) };
-  const v = sumDays([tartu, away(tln), away(prn), away(rpl)].filter(Boolean));
+  // (Malmi's strip is an eighth of a mile: its runs and best times stay in Helsinki's own figures)
+  const v = sumDays([tartu, away(tln), away(prn), away(rpl), away(hml), hel && { ...away(hel), drag: undefined, dragBest: undefined, dragTrap: undefined, dragWho: undefined }].filter(Boolean));
   if (both && v.load) for (const [k, x] of Object.entries(both)) v.load[k] = Math.max(v.load[k] || 0, x);
   return v;
 }
@@ -478,6 +480,8 @@ const HL_OF = {
   tallinn: (v) => ({ pirita: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], velo: [v.runT?.velo, v.runKm?.velo, v.tl?.['velo:start'], v.tl?.['velo:finish']] }),
   parnu: (v) => ({ audru: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], rx: [v.runT?.rx, v.runKm?.rx, v.tl?.['rx:start'], v.tl?.['rx:finish']] }),
   rapla: (v) => ({ kart: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], sm: [v.runT?.rx, v.runKm?.rx, v.tl?.['rx:start'], v.tl?.['rx:finish']] }),
+  hameenlinna: (v) => ({ ahvenisto: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], ahvrx: [v.runT?.rx, v.runKm?.rx, v.tl?.['rx:start'], v.tl?.['rx:finish']] }),
+  helsinki: (v) => ({ thunder: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], malmi: [v.drag?.etSum, (v.drag?.fin || 0) * 0.201168, v.drag?.runs, v.drag?.fin] }),
 };
 export function hlOf(data, city) {
   const out = {};
@@ -682,8 +686,8 @@ export class Stats extends DurableObject {
   // under 'toomemagi', the rallycross under 'rx')
   async boards(city) {
     const want = (c) => (city === 'all' || city === c ? this.lapBoard(c) : null);
-    const [a, b, c, d] = await Promise.all([want('tartu'), want('tallinn'), want('parnu'), want('rapla')]);
-    return { board: a, boardTln: b, boardPrn: c, boardRpl: d };
+    const [a, b, c, d, e, f] = await Promise.all(CITIES.map(want));
+    return { board: a, boardTln: b, boardPrn: c, boardRpl: d, boardHml: e, boardHel: f };
   }
 
   async fetch(req) {
@@ -754,7 +758,9 @@ export class Stats extends DurableObject {
       }));
       // all cities: Tallinn's and Pärnu's map squares for the map card's own city buttons (Martin 1 Dec 2026: one combined page)
       const heatOf = (datas, k) => (city !== 'all' ? undefined : sumDays(datas.map((x) => ({ heat: x[k]?.heat || {} }))).heat || {});
-      const heats = (datas) => ({ heatTln: heatOf(datas, 'tln'), heatPrn: heatOf(datas, 'prn'), heatRpl: heatOf(datas, 'rpl') });
+      const heats = (datas) => ({ heatTln: heatOf(datas, 'tln'), heatPrn: heatOf(datas, 'prn'), heatRpl: heatOf(datas, 'rpl'), heatHml: heatOf(datas, 'hml'), heatHel: heatOf(datas, 'hel') });
+      // (all cities: a row's columns of each city beside the sum)
+      const parts = (data) => (city !== 'all' ? {} : Object.fromEntries(Object.values(SUB).filter((k) => data[k]).map((k) => [k, colOf(data[k])])));
       if (url.searchParams.get('hours')) {
         // the last 24 hours: this hour so far and the 23 before it
         const hit = this.cache.get('h24|' + city);
@@ -774,7 +780,7 @@ export class Stats extends DurableObject {
         });
         // visits hour by hour, the 24 h tab's columns (the other tabs have them per day); both cities: Tallinn's part too
         const pl = this.players('h', from, city), drivers = this.topDrivers('drive_hours', 'hour', from);
-        const visits = hrs.map((r, i) => ({ at: Date.parse(r.hour + ':00:00Z'), u: pl.per[r.hour] || {}, dn: drivers.per[r.hour] || 0, ...colOf(views[i]), ...(city === 'all' && r.data.tln ? { tln: colOf(r.data.tln) } : {}), ...(city === 'all' && r.data.prn ? { prn: colOf(r.data.prn) } : {}), ...(city === 'all' && r.data.rpl ? { rpl: colOf(r.data.rpl) } : {}) }));
+        const visits = hrs.map((r, i) => ({ at: Date.parse(r.hour + ':00:00Z'), u: pl.per[r.hour] || {}, dn: drivers.per[r.hour] || 0, ...colOf(views[i]), ...parts(r.data) }));
         const body = { days: 1, hours: 24, city, from: from + ':00Z', to: new Date(now).toISOString(), heat: HEAT, total, daily: [], names,
           load: loadView(total.load, loadSpan(total.load, t0, now)), hourly, visits, players: pl.out, drivers: { n: drivers.n, top: drivers.top },
           split: split(hrs.map((r) => r.data), 'h', from, (L) => loadView(L, loadSpan(L, t0, now))), ...heats(hrs.map((r) => r.data)), ...(await this.boards(city)) };
@@ -798,7 +804,7 @@ export class Stats extends DurableObject {
       const views = rows.map((r) => view(r.data));
       const daily = rows.map((r, i) => {
         const v = views[i], lv = loadView(v.load, daySpan(r.day, v.load));
-        return { day: r.day, u: pl.per[r.day] || {}, dn: drivers.per[r.day] || 0, ...colOf(v), peak: v.peak || 0, ...(city === 'all' && r.data.tln ? { tln: colOf(r.data.tln) } : {}), ...(city === 'all' && r.data.prn ? { prn: colOf(r.data.prn) } : {}), ...(city === 'all' && r.data.rpl ? { rpl: colOf(r.data.rpl) } : {}), hl: hlOf(r.data, city),
+        return { day: r.day, u: pl.per[r.day] || {}, dn: drivers.per[r.day] || 0, ...colOf(v), peak: v.peak || 0, ...parts(r.data), hl: hlOf(r.data, city),
           load: lv && { on: lv.on, onMax: lv.onMax, wait: lv.wait, waitMax: lv.waitMax, tot: lv.tot, totMax: lv.totMax, away: lv.away } };
       });
       const names = Object.fromEntries(Object.entries(CARS).map(([id, c]) => [id, c.short || c.name || id]));

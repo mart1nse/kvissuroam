@@ -102,7 +102,7 @@ async function open(name, car, q = Q) {
   p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) p.reqs.push(`${r.method()} ${u.pathname}${u.search}`); });
   await p.addInitScript((n) => { if (!localStorage.getItem('kvissuroam.name')) localStorage.setItem('kvissuroam.name', n); }, name);
   await p.addInitScript(probe);
-  await p.goto(`${base}/${q}`, { timeout: 240000 });
+  await p.goto(`${base}/${q ? `${q}&` : '?'}fin=0`, { timeout: 240000 });   // (fin=0: its four cities and the garage it presses)
   await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
   await p.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
   await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying && __game.mp().online, null, { timeout: 240000 });

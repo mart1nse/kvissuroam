@@ -36,17 +36,17 @@ const open = async (q) => {
   return p;
 };
 
-// ---- the key
+// ---- the key (live since 26 Dec 2026: ?fin=0 the off switch)
 {
-  const p = await open('city=hameenlinna');
+  const p = await open('fin=0&city=hameenlinna');
   const r = await p.evaluate(async () => { const c = await import('/src/city.js'); return { city: c.CITY, n: c.CITIES.length }; });
-  check('without ?fin=1 the page is Tartu and knows four cities', r.city === 'tartu' && r.n === 4, JSON.stringify(r));
+  check('with ?fin=0 the page is Tartu and knows four cities', r.city === 'tartu' && r.n === 4, JSON.stringify(r));
   await p.close();
 }
-const p = await open('fin=1&city=hameenlinna');
+const p = await open('city=hameenlinna');
 {
   const r = await p.evaluate(async () => { const c = await import('/src/city.js'); return { city: c.CITY, n: c.CITIES.length, data: c.DATA, api: c.api('/api/laps') }; });
-  check('with ?fin=1 it is Hämeenlinna, its own map and its own room', r.city === 'hameenlinna' && r.n === 6 && /hml\/$/.test(r.data) && /city=hameenlinna/.test(r.api), JSON.stringify(r));
+  check('it is Hämeenlinna, its own map and its own room', r.city === 'hameenlinna' && r.n === 6 && /hml\/$/.test(r.data) && /city=hameenlinna/.test(r.api), JSON.stringify(r));
 }
 await p.waitForFunction(() => { const w = __game.world; return typeof w.surfaceAt.map === 'function' && w.ready(__game.car.x, __game.car.z) && w.ready(-400, 300) && w.ready(-135, 120) && w.ready(100, 300); }, null, { timeout: 180000 });
 await p.waitForTimeout(6000);

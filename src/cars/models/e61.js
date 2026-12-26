@@ -1,6 +1,6 @@
 // BMW 530d Touring (E61, 2004 on): the estate with the M package, in dark navy, on ten-spoke 19 inch wheels, two
-// round pipes on the left. Shown only on a page with ?fin=1 for now (Martin, 22 Dec 2026: "add the bmw only under our
-// latest fin=1"; FIN_CARS in specs.js).
+// round pipes on the left. Every player's since Finland's launch on 26 Dec 2026 (from 22 Dec only on a
+// page with ?fin=1).
 // The body is a Blender model built from Martin's own photos (4860 mm bumper to bumper where BMW gives 4843, wheelbase
 // 2887 for 2886), made light for the game: public/models/e61.glb, 18.3 thousand triangles, its shut lines, badges and
 // soft shade baked into one 2048 picture and its lamps drawn from the model's own headlights and tail lamps

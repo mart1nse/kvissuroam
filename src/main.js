@@ -13,6 +13,7 @@ import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection, su
 import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
 import { createSunBox, sunWinLines } from './sunbox.js';
+import { OWN_SLOPES, shadowRead } from './shadowread.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
 import { MIST_LIGHT } from './world/mistlight.js';
@@ -134,6 +135,7 @@ import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as velo
 import { VELO_RACE } from './race/veloline.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
+import { COURSE as DRAG_COURSE } from './race/dragcourse.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
@@ -203,8 +205,10 @@ const {
   emajoeVectors, levelEmajoeWall, laiVectors, uueturuVectors, uueturuWalls, playtechWalls, valliWalls, valliStreetWalls, valliStreetProps, baeriStreetWalls,
   baeriStreetProps, tartuSpots,
   // (their laps, runs and what stands along them)
-  createTrackside, clearProps, extraProps, createTrackKerbs, pavedPatches, cornerOverPaint, junctionOverPaint, createStage, onStage, stageStart, stageGravel, createDrag, createDragLive, DRAG_MID, DRAG_FRAME, QUARTER, bindDragBanner, dragCam, dragPlan, dragCheck, dragPack, dragUnpack, createToomeLine, createVabadusLights,
+  createTrackside, clearProps, extraProps, createTrackKerbs, pavedPatches, cornerOverPaint, junctionOverPaint, createStage, onStage, stageStart, stageGravel, createToomeLine, createVabadusLights,
 } = parts.tartu;
+// (a city's drag strip: Tartu's at Ülenurme, Helsinki's at Malmi)
+const { createDrag, createDragStrip, createDragWear, createDragLive, DRAG_MID, DRAG_FRAME, DRAG_FINISH, bindDragBanner, dragCam, dragPlan, dragCheck, dragPack, dragUnpack } = parts[CITY];
 const {
   createTowerLap, createTowerBoard, piritaVectors, piritaPropsFor, createPirita, lukatiDeck, piritaKeskusWalls, piritaSildWalls, piritaSildWorld, centreVectors,
   centreLines, inOldTown, LANDMARKS, centreBushes, centreFacades, facadeIn, createCentreMarks, createCityWalls, raeplatsWalls, raeplatsClear, createRaeplats,
@@ -989,7 +993,7 @@ sunWinLines(params.get('shadowedge') !== '0');
 // dots round every fleck of sun that comes through the leaves (the 190E's roof at Ahvenisto, 24 Dec 2026). There nine reads in three rows, the same for
 // each pixel, the middle ones counting for more. Lines in three's own function, the cars' materials alone; no program more. `?carsoft=0` without.
 if (NEW_RAYS && params.get('carsoft') !== '0') {
-  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z ) )`;
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => shadowRead('shadowMap', `vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z )`);
   if (a < 0 || b < a) console.warn('the sun on cars: three\'s shadow lines not found');
   else THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, a)}
 				#ifdef PHYSICAL
@@ -1016,7 +1020,7 @@ if (SOFT_FAR) {
   else {
     const at = (k) => `softRead( shadowMap, shadowCoord.xyz, vogelDiskSample( ${k}, 5, phi ) * wide, slope )`;
     THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, h)}uniform vec3 shadeSoft;
-		float softRead( sampler2DShadow shadowMap, vec3 c, vec2 o, vec2 slope ) { return texture( shadowMap, c + vec3( o, clamp( dot( slope, o ), - 1.6 * shadeSoft.z, 1.6 * shadeSoft.z ) ) ); }
+		float softRead( sampler2DShadow shadowMap, vec3 c, vec2 o, vec2 slope ) { return ${shadowRead('shadowMap', 'c + vec3( o, clamp( dot( slope, o ), - 1.6 * shadeSoft.z, 1.6 * shadeSoft.z ) )')}; }
 		${n0.slice(h, d)}${w}
 			vec3 sx = dFdx( shadowCoord.xyz ), sy = dFdy( shadowCoord.xyz );${n0.slice(d + w.length, a)}float phi = ( interleavedGradientNoise( gl_FragCoord.xy ) + shadeSoft.x ) * PI2;
 				if ( shadeSoft.y > 0.0 ) {
@@ -1031,6 +1035,8 @@ if (SOFT_FAR) {
     THREE.UniformsLib.lights.shadeSoft = { value: SHADE_SOFT };
   }
 }
+// (and three's own five reads, on Windows: src/shadowread.js)
+if (OWN_SLOPES) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/texture\( shadowMap, (vec3\( shadowCoord\.xy \+ vogelDiskSample\( \d, 5, phi \) \* radius, shadowCoord\.z \)) \)/g, (_, at) => shadowRead('shadowMap', at));
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
@@ -1175,7 +1181,7 @@ if (HAZE) {
       c.z -= 0.0015;
       #endif
       bool fsIn = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
-      float fsR = fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
+      float fsR = fsIn ? ${shadowRead('directionalShadowMap[ 0 ]', 'c')} : 1.0;
       fsLit += w * fsR;
       fsWs += w;
     }
@@ -2204,12 +2210,15 @@ const spot = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, yawRate: 0, hit: 0, halfL
 const RAADI = TARTU && params.get('raadi') !== '0';     // (Tartu's only)
 // the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026, open to everyone since
 // 3 Dec 2026 (Martin: "put drag live"). ?drag=0 leaves it out.
-const DRAG = TARTU && params.get('drag') !== '0';
+// And one of its own in Helsinki since 26 Dec 2026, an eighth of a mile on Malmi's old runway (Martin: "perhaps a slightly
+// simplified drag race here? no board in the lap times, just showing the last races history in some way"): src/race/dragcourse.js.
+// DRAG_BOARD: a strip with a tab on LAP TIMES and a card in the garage.
+const DRAG = (TARTU || (HEL && HEL_PREVIEW)) && params.get('drag') !== '0', DRAG_BOARD = DRAG && TARTU;
 // (Tallinn has no strip, but a challenge from Tartu's may come: src/race/dragcall.js; and Pärnu the same, 8 Dec 2026)
-const DRAG_CALL = !TARTU && params.get('drag') !== '0';
+const DRAG_CALL = !TARTU && !DRAG && params.get('drag') !== '0';
 // (here after a yes to a challenge from the other city: its key, said to the room on arrival; out of the address so a
 // reload does not say it again)
-let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
+let dchKey = DRAG_BOARD && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
 if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
 let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
@@ -2416,6 +2425,13 @@ function waterPlunge(c) {
   const fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), sx = Math.cos(c.yaw), sz = Math.sin(c.yaw);
   const hard = plunges.plunge(c.x, c.waterLevel, c.z, fx * c.vx + sx * c.vy, fz * c.vx + sz * c.vy, c.waterIn || 0, c.halfLen, c.halfWid, fx, fz);
   if (hard > 0) audio.plunge(hard);
+}
+// (and through a pool's shallow water, src/world/tartu/halls.js: a splash as it goes in, less of one as it goes along)
+function wadeSplash(c, y, first) {
+  if (!plunges) return;
+  const k = first ? 1 : 0.45, fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), sx = Math.cos(c.yaw), sz = Math.sin(c.yaw);
+  const hard = plunges.plunge(c.x, y, c.z, (fx * c.vx + sx * c.vy) * k, (fz * c.vx + sz * c.vy) * k, 0, c.halfLen, c.halfWid, fx, fz);
+  if (first && hard > 0) audio.plunge(hard * 0.6);
 }
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
@@ -2875,7 +2891,7 @@ async function boot() {
   keskusTee = hand(createKeskusTee)(scene, world, { shadows: !isTouch });
   orident = hand(createOrident)(scene, world, { shadows: !isTouch });
   delta = hand(createDelta)(scene, world, { shadows: !isTouch });
-  malls = hand(createMalls)(scene, world, { shadows: !isTouch, touch: isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) });
+  malls = hand(createMalls)(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) });
   vabadusLights = hand(createVabadusLights)(scene);
   kvissentali = hand(createKvissentaliTee)(scene, world, { shadows: !isTouch });
   sireli = hand(createSireli)(scene, world, { shadows: !isTouch });
@@ -3625,9 +3641,9 @@ async function boot() {
     },
   });
   if (DRAG) drag = createDrag({
-    world, scene, mp,
+    makeStrip: createDragStrip, makeWear: createDragWear, world, scene, mp,
     // (each run's drive to the server, for the launches' tyre marks: src/race/laplines.js DRAG_HOUR)
-    rec: createRecorder(mp.pose), sendLine: (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r), canDrive: true, touch: isTouch, phone: isTouch || !!xlow, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
+    rec: createRecorder(mp.pose), sendLine: DRAG_BOARD ? (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r) : null, canDrive: true, touch: isTouch, phone: isTouch || !!xlow, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
     place: (pose) => { const far = Math.hypot(car.x - pose.x, car.z - pose.z) > 900;   // (back from the far end: all still there)
       history.length = 0; place(pose); if (far && mode === 'drive') getReady(true); },
     free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
@@ -3646,10 +3662,10 @@ async function boot() {
     replaying: () => !!dragRp && !!watch?.active,
     // (the other cities' drivers for CHALLENGE on the line: names and cars, from the city buttons' answers; a list
     // a city heard from)
-    others: () => (TLN_FLAG ? board?.others() || [] : []),
+    others: () => (TLN_FLAG && DRAG_BOARD ? board?.others() || [] : []),
   });
   // the Anderson's banner on the strip's start arch opens the taproom's site, its taps counted as its own (src/race/dragad.js)
-  if (drag) bindDragBanner(() => drag.strip.banner, camera, canvas, (url) => (adViews ? adViews.open('da', url) : window.open(url, '_blank', 'noopener')));
+  if (drag && bindDragBanner) bindDragBanner(() => drag.strip.banner, camera, canvas, (url) => (adViews ? adViews.open('da', url) : window.open(url, '_blank', 'noopener')));
   if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
     // (as the city button does: the road blurs over and the new page wakes on the strip's line, Martin 4 Dec 2026: "show
     // here also the fadeout last screen not the main loader ... spawn directly to the line")
@@ -3658,7 +3674,7 @@ async function boot() {
   if (drag && dchKey) drag.expectCall(12000);
   // (desktop only: Martin 3 Dec 2026, "mobile does not need it")
   if (drag && !isTouch) {
-    dragLive = createDragLive({ mp, cars: CARS, mark: DRAG_MARK, finish: DRAG_FRAME.at(QUARTER, 0), mine: () => (mode === 'drive' ? car : null),
+    dragLive = createDragLive({ mp, cars: CARS, mark: DRAG_MARK, finish: DRAG_FRAME.at(DRAG_FINISH, 0), place: DRAG_COURSE.name, mine: () => (mode === 'drive' ? car : null),
       // (RACE on a driver waiting: onto the other line of their pair, out of whatever else first; the big map closes)
       onRace: (id) => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); drag.raceWith(id); },
       onWatch: (id) => { if (mode !== 'drive' || id === mp.id) return; if (bigmap?.isOpen) closeMap(); watch?.start(id); },
@@ -3666,7 +3682,9 @@ async function boot() {
       record: () => { const l = mp.board?.drag?.allTime || []; return l.length ? Math.min(...l.map((r) => r.ms)) : null; } });
     dragLive.pairs = () => drag.pairs;
   }
-  if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name, onWatch: watch ? (e) => watchDragHist(e) : null });
+  // (and on phones where the strip's own boards read it: Malmi's, under its gate)
+  if (drag && (!isTouch || drag.strip.boards)) dragHist = createDragHist({ cars: CARS, me: () => mp.name, onWatch: watch ? (e) => watchDragHist(e) : null });
+  drag?.strip.boards?.(dragHist);
   if (stage || TLN_FLAG) {
     // short buttons to either circuit's start, straight from the driving screen
     const tp = document.createElement('div');
@@ -3679,7 +3697,7 @@ async function boot() {
       // (Martin 14 Dec 2026: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO")
       : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, from the start spot by the bridge's far foot">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
       : RIGA ? `<button data-act="track-toome" title="Biķernieki circuit, on the start straight">${mark('toome')}<span>BIKERNIEKI</span></button>`
-      : HEL ? `<button data-act="track-toome" title="Helsinki Thunder street circuit, on the start straight">${mark('toome')}<span>HELSINKI THUNDER</span></button>${VANTAA ? `<button data-act="track-rx" title="Vantaa kart track, before the start line (H there: back on it)">${mark('rx')}<span class="lg">VANTAA KART</span><span class="sm">VANTAA</span></button>` : ''}`
+      : HEL ? `<button data-act="track-toome" title="Helsinki Thunder street circuit, on the start straight">${mark('toome')}<span>HELSINKI THUNDER</span></button>${VANTAA ? `<button data-act="track-rx" title="Vantaa kart track, before the start line (H there: back on it)">${mark('rx')}<span class="lg">VANTAA KART</span><span class="sm">VANTAA</span></button>` : ''}${drag ? `<button data-act="track-drag" title="Drag strip at Malmi, an eighth of a mile (H there: back on the line)">${DRAG_MARK}<span class="lg">MALMI DRAG</span><span class="sm">DRAG</span></button>` : ''}`
       : HML ? `<button data-act="track-toome" title="Ahvenisto circuit, on the main straight">${mark('toome')}<span>AHVENISTO</span></button><button data-act="track-drift" title="Ahvenisto drift layout, in its start box on the main straight (H there: back in it)">${DRIFT_ICON.replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">')}<span>DRIFT</span></button><button data-act="track-rx" title="Ahvenisto rallycross, on the main straight before the line (H there: back on it)">${mark('rx')}<span class="lg">RALLYCROSS</span><span class="sm">RX</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>${TAPA ? `<button data-act="track-rx" title="Tapa autocross, on the start straight (H there: back on it)">${mark('rx')}<span>TAPA</span></button>` : ''}`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
@@ -3705,9 +3723,9 @@ async function boot() {
     }
     $('#hud').appendChild(tp);
   }
-  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx: RX_PRACTICE ? null : rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
+  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx: RX_PRACTICE ? null : rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: DRAG_BOARD ? drag : null, dragHist: DRAG_BOARD ? dragHist : null,
     // (Tartu's last drag races on its ÜLENURME tab seen from the other cities, desktops as there: src/race/draghist.js)
-    dragHistAway: DRAG_CALL && TLN_FLAG && !isTouch ? createDragHist({ cars: CARS, me: () => mp.name, city: 'tartu' }) : null,
+    dragHistAway: !TARTU && params.get('drag') !== '0' && TLN_FLAG && !isTouch ? createDragHist({ cars: CARS, me: () => mp.name, city: 'tartu' }) : null,
     nearTrack: boardTrack, driftRuns: () => driftRuns?.runs || [], onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
@@ -5089,7 +5107,7 @@ const timedOn = (id) => { lastTimed = { id, t: performance.now() }; };
 function boardTrack() {
   if (mode === 'menu' && trackPicked) return null;
   if (driftRuns && (driftRuns.armed || !race?.running) && !ways?.on && performance.now() - driftT < 60000) return 'drift';       // (Ahvenisto: off a drift run)
-  const dragOn = !!drag;               // (the board's drag tab)
+  const dragOn = !!drag && DRAG_BOARD;               // (the board's drag tab)
   const watching = !!watch?.active;
   if (!watching) {
     if (stageBusy()) return 'raadi';
@@ -5155,9 +5173,10 @@ function dragPill() {
   const n = dragLive.count, wt = dragLive.rows.wait.some((w) => !w.me);
   const b = document.querySelector('#trackpills [data-act="track-drag"]');
   if (b) {
-    b.lastChild.textContent = `ÜLENURME${n ? ` (${n})` : ''}`;
+    const many = n ? ` (${n})` : '', sm = b.querySelector('.sm');
+    if (sm) { b.querySelector('.lg').textContent = `${DRAG_COURSE.name} DRAG${many}`; sm.textContent = `DRAG${many}`; } else b.lastChild.textContent = `${DRAG_COURSE.name}${many}`;
     b.classList.toggle('dlw', wt);
-    b.title = `Drag strip at Ülenurme (H there: back on the line)${n ? ` · ${n} on the strip now` : ''}${wt ? ' · somebody waiting for an opponent' : ''}`;
+    b.title = `Drag strip at ${DRAG_COURSE.at} (H there: back on the line)${n ? ` · ${n} on the strip now` : ''}${wt ? ' · somebody waiting for an opponent' : ''}`;
   }
   if (bigmap?.isOpen) people.showRoster();
 }
@@ -5803,7 +5822,7 @@ const keyListEl = $('#opt-keylist');
 let keyListShown = '';
 function showKeyList() {
   if (isTouch || !keyListEl || !optOpen.has('keys') || optEl.classList.contains('hidden')) return;
-  const html = keyListHtml({ wasd: input.wasd, manual: manualBox, drag: DRAG, boost: !!car?.spec.thrusters, fans: !!car?.spec.fanDown, full: canFull, cams: MORE_CAMS });
+  const html = keyListHtml({ wasd: input.wasd, manual: manualBox, drag: DRAG && (DRAG_COURSE.choose ? 'three' : true), boost: !!car?.spec.thrusters, fans: !!car?.spec.fanDown, full: canFull, cams: MORE_CAMS });
   if (html !== keyListShown) keyListEl.innerHTML = keyListShown = html;
 }
 showSections();
@@ -6262,7 +6281,7 @@ document.addEventListener('click', (e) => {
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
   document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
-// (one finger dragging the row of cars, the lap times board, the options panel, the race standings or the map's list of players is a scroll, and must be left alone)
+// (one finger dragging the row of cars, the lap times board, the options panel, the race standings, the map's list of players or a drag race's list of whom to challenge is a scroll, and must be left alone)
 document.addEventListener('touchmove', (e) => {
   if (e.touches.length === 1 && (phoneFull?.open || e.target.closest?.(SCROLLS))) return;      // (an iPhone's swipe for full screen too)
   if (e.cancelable) e.preventDefault();
@@ -7138,7 +7157,7 @@ function frame(ts) {
   }
   // (the last drag races' chip: driving at the strip, off its line and runs, with nothing else in its place top left)
   if (dragRpKey) dragReplaySend();
-  dragHist?.update(mode === 'drive' && atDrag() && !watch?.active && (drag.phase === 'off' || drag.phase === 'done') && !board?.open && !document.body.classList.contains('racelist'));
+  dragHist?.update(!isTouch && mode === 'drive' && atDrag() && !watch?.active && (drag.phase === 'off' || drag.phase === 'done') && !board?.open && !document.body.classList.contains('racelist'));
   stats.frame({ mode, dt, raw: rawDt, felt, car: carId, x: car.x, z: car.z, kmh: Math.abs(speedKmh(car)), inp: inpNow(), view: camView, gfx: gfx.level, others: mp.count, lapCp: race?.passed ?? -1,
     from: gapFrom, fz: lastFrame, uneven: hitches.uneven, held: steadyPace.extra > 0, doing: raceMode?.ghost ? 'race' : stage?.running || stage?.phase === 'count' ? 'stage' : race?.running ? 'hotlap' : 'free',
     // (on the clock: a Majoraadi run from green, a Toomemägi lap, the same in an online race, the TV tower's terrace lap

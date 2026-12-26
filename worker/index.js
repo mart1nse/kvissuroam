@@ -1067,7 +1067,6 @@ export class Lobby extends DurableObject {
   // And one of a car's three best drivers' best is kept as the laps' are (top_drives, 23 Dec 2026).
   // Returns true when one was kept.
   dragBestKeep(id, data) {
-    if (!dragStripOf(this.city).board) return false;
     let e;
     try { e = JSON.parse(this.sql.exec('SELECT data FROM drag_hist WHERE id = ?', id).toArray()[0]?.data); } catch { return false; }
     if (!Array.isArray(e?.l)) return false;

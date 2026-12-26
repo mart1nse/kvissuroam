@@ -1,7 +1,8 @@
 // The drag strip on Malmi's runway in Helsinki, the server's side (worker/drag.js with src/race/dragrules.js MALMI; Martin, 26 Dec
 // 2026: "you are given an option to wait for others, challenge someone or practice run. multiple races can happen simultaneously ...
 // rematch option"): two who wait race whichever line each took, a practice run picked there is nobody's race, the eighth of a mile
-// is what a run is judged over, races go into the history and nothing on a board.
+// is what a run is judged over, races go into the history and clean times on LAP TIMES (Martin, that evening: "actually add then to
+// the lap times part the malmi drag too").
 //   node tools/drag-malmi-test.mjs
 import assert from 'node:assert/strict';
 import { DragDesk } from '../worker/drag.js';
@@ -55,7 +56,7 @@ fresh();
   say(A, { op: 'solo', go: clock + 1500 });
   assert.deepEqual(last('go').l, ['a', null]);
 }
-// 3. a whole race over the eighth of a mile: judged, in the history, on no board; then the rematch in swapped lanes
+// 3. a whole race over the eighth of a mile: judged, in the history, both times for the board; then the rematch in swapped lanes
 fresh();
 {
   const A = sock('a'), B = sock('b', 'm3');
@@ -65,7 +66,7 @@ fresh();
   const place = (rt, et, t) => (t < rt ? 0 : Math.min(S.len + 60, S.len * ((t - rt) / et) ** 1.6));
   for (let t = -1; t < 10; t += 0.1) { clock = go.go + t * 1000; for (const [, id, l, et, , rt] of cars) desk.seen(id, ...at(place(rt, et, t) - 2, S.lanes[l]), clock); }
   for (const [ws, , , et, vq, rt] of cars) say(ws, { op: 'end', run, r: { rt, et, t60: et * 0.25, t330: et * 0.66, vq, red: 0, foul: 0, dnf: 0, tot: rt + et }, inp: 'kb' });
-  assert.deepEqual(refused, [], 'believed'); assert.equal(kept.length, 0, 'no board');
+  assert.deepEqual(refused, [], 'believed'); assert.deepEqual(kept.map((t) => [t.name, t.car, t.r.et]), [['A', 'f40', 7.9], ['B', 'm3', 8.6]], 'on the board');
   assert.equal(hist.length, 1); assert.equal(hist[0].k, 'd'); assert.equal(hist[0].l[0].win, 1); assert.equal(hist[0].l[0].et, 7.9);
   say(A, { op: 'out' }); say(B, { op: 'out' });
   clock += 3000; say(A, { op: 're', id: 'b', l: 1 });
@@ -81,7 +82,17 @@ fresh();
   const go = last('go');
   for (let t = -1; t < 9; t += 0.1) { clock = go.go + t * 1000; desk.seen('a', ...at(t < 0.2 ? -2 : Math.min(260, S.len * ((t - 0.2) / 6) ** 1.6) - 2, S.lanes[0]), clock); }
   say(A, { op: 'end', run: go.run, r: { rt: 0.2, et: 6, t60: 1.6, t330: 4, vq: 170, red: 0, foul: 0, dnf: 0, tot: 6.2 } });
-  assert.equal(refused.length, 1);
+  assert.equal(refused.length, 1); assert.equal(kept.length, 0);
+}
+// (and a clean one of a page whose address changes how the car drives is judged and goes on no board)
+fresh();
+{
+  const A = sock('a', 'w201');
+  say(A, { op: 'in', l: 0, s: 1 }); say(A, { op: 'solo', go: clock + 1500 });
+  const go = last('go');
+  for (let t = -1; t < 13; t += 0.1) { clock = go.go + t * 1000; desk.seen('a', ...at(t < 0.2 ? -2 : Math.min(260, S.len * ((t - 0.2) / 11) ** 1.6) - 2, S.lanes[0]), clock); }
+  say(A, { op: 'end', run: go.run, nb: 1, r: { rt: 0.2, et: 11, t60: 2.9, t330: 7.2, vq: 112, red: 0, foul: 0, dnf: 0, tot: 11.2 } });
+  assert.deepEqual(refused, []); assert.equal(kept.length, 0); assert.equal(hist.length, 1);
 }
 // 5. three races at once, and the ninth and tenth driver wait for each other
 fresh();
@@ -99,4 +110,4 @@ fresh(); lobby.city = 'tartu'; desk = new DragDesk(lobby);
   assert.equal(told(B, 'swap'), undefined); assert.equal(last('lanes').p.length, 2);
 }
 Date.now = T;
-console.log('OK: Malmi\'s drag strip on the server: whoever waits races, a practice alone, the eighth judged, history and no board, rematch, several races at once; Ülenurme as before');
+console.log('OK: Malmi\'s drag strip on the server: whoever waits races, a practice alone, the eighth judged, history and board, rematch, several races at once; Ülenurme as before');

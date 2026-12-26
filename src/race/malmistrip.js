@@ -1,5 +1,5 @@
 // What lives on Malmi's drag strip (26 Dec 2026; Martin, with a picture of the gate on the closed airfield's runway: "perhaps a
-// slightly simplified drag race here? no board in the lap times, just showing the last races history in some way ... some halo on
+// slightly simplified drag race here? ... just showing the last races history in some way ... some halo on
 // the ground on either of the start places"). All that stands still there is the car place's own Blender recipe
 // (tools/hel/blender/cars_malmi.py: the gate with its dark tree and two dark boards, the lines, the finish's gate and board).
 // Here is what changes:

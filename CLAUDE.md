@@ -2057,6 +2057,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
   asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
   from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node tools/ahvenisto-rx-test.mjs`.
+  Both clocks run from the line and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
+  table of cases, at the head of `ahvtracks.js`; `ahvturns.js`). What only the rallycross has on tarmac that it shares (tyres and tapes that push its way to the outside, a curved
+  tyre wall) comes up out of the road for whoever is on its way and goes down again (`RX_THERE.up`, `W.off` of a tyre wall): nobody on the circuit meets it.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -2182,6 +2185,10 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   the kind a byte of the copy: `PK_KINDS` in `src/world/packcopies.js`): a phone's frame at Ahvenisto 269 pieces to 213, the same picture. A new kind is a layer there.
 - A tree's shadow is one sheet with eight pictures of the tree as the sun sees it, taken at the start, with the round flecks of sun in them (`shade.js`). The size of a
   fleck is the sun's own image from the crown's height: smaller ones are lost in the shadow's picture.
+- And its edge is leaves, twigs and needles, not a blur (`src/world/leafedge.js`, `LEAF_EDGE`; `&leafedge=0`; Martin, 26 Dec 2026: "instead of a quick blur transition, thre are leaf like transiitoins more complex"):
+  one tiling picture of four kinds of leaf, a layer of the ground's gravel pile, says from how much of a crown on a leaf lies there. The sun's shadow picture keeps half of that and half a fixed pattern of 4 x 4 dots,
+  out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
+  (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).

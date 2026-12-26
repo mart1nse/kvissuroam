@@ -8,7 +8,7 @@ import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -22,7 +22,8 @@ import { RX_FRONT, RX_FRONT_GLSL, REACH } from './rxfront.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
-import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { LEAF_PILE, LEAF_LAYER, leafSheet } from './leafedge.js';
 import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
@@ -647,13 +648,14 @@ function gravelTexture() {
   if (FIN_EARTH && !TAPA) { const e = earthRelief(n, [SUN.x, SUN.z]); for (let i = 0; i < e.length; i++) px[i * 4 + 3] = e[i]; }
   gravelPx = px;
   // (with tarmac's stones and its wear on top of it, GRIT above: one pile of three, so one picture to the program)
-  const t = GRIT ? new THREE.DataArrayTexture(pile(px, n, GRIT_PX), GRIT_PX, GRIT_PX, 3) : new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  const t = GRIT ? new THREE.DataArrayTexture(pile(px, n, GRIT_PX), GRIT_PX, GRIT_PX, LAYERS) : new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = GRIT ? GRIT_ANISO : 4;
   t.needsUpdate = true;
+  if (LEAF_EDGE) LEAF_PILE.value = t;
   return (gravelTex = GRIT ? cardOnlyData(t) : t);
 }
 
@@ -661,8 +663,9 @@ function gravelTexture() {
 export const gravelPile = () => (GRIT ? gravelTexture() : null);
 
 // the gravel (n px) drawn to the pile's size as the card would between its dots, then the stones and the wear
+const LAYERS = LEAF_EDGE ? 4 : 3;      // (and the leaves the trees' shade ends in: leafedge.js)
 function pile(px, n, N) {
-  const out = new Uint8Array(N * N * 12), k = n / N, L = N * N * 4;
+  const out = new Uint8Array(N * N * 4 * LAYERS), k = n / N, L = N * N * 4;
   if (n === N) out.set(px);
   else for (let y = 0; y < N; y++) {
     const fy = (y + 0.5) * k - 0.5 + n, y0 = Math.floor(fy), b = fy - y0, r0 = (y0 % n) * n, r1 = ((y0 + 1) % n) * n;
@@ -673,6 +676,7 @@ function pile(px, n, N) {
   }
   out.set(stones(N), L);
   out.set(wear(N), 2 * L);
+  if (LEAF_EDGE) out.set(leafSheet(N), LEAF_LAYER * L);
   return out;
 }
 
@@ -764,7 +768,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         if (gDeck > 0.5) gPh = ${BORN_NEW ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (NORTH ? 'uniform vec3 uShineMid, uShineRim;\n' : '') + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (SETT_3D ? settGLSL(TLN_STONE) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
+      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (NORTH ? 'uniform vec3 uShineMid, uShineRim;\n' : '') + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL + LEAF_DECL : '') + GRAVEL_GLSL + (SETT_3D ? settGLSL(TLN_STONE) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
         vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);

@@ -20,6 +20,7 @@ sun stands. So nothing is worked out by noise in a pixel: no grain, no flicker, 
     python3 -m venv /tmp/bv && /tmp/bv/bin/pip install numpy scipy numba pillow
     /tmp/bv/bin/python tools/sky/clouds.py            # half an hour; --draft to look, --only heap0,shred1, --sheet out.png
     /tmp/bv/bin/python tools/sky/layers.py            # some minutes; --sheet out.png
+    python3 tools/sky/moon.py <light map> <height map>   # some seconds; the moon's face, out of NASA's CGI Moon Kit (its head says how)
 
 Out: `public/data/sky/*.bin` (`pack.py`: grey WebP pictures one after another), `-s` half the size for phones. The page fetches and unpacks them in a
 worker and packs them for the card there (`src/sky/rgpack.js`: BC5 on a computer, EAC on a phone).
@@ -74,6 +75,7 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | the colour of the moon's shine on the road: six to pick from, it opens with the first | `moonshine.js`, `SHINE` in `src/world/terrain.js` | | `moonc` |
 | tram and railway rails that mirror the sky | `rails.js`, `src/world/hel/rails.js` | | `nrails` |
 | stars in their magnitudes and the moon with its halo and moon dogs | `stars.js`, `src/sky/realsky.js` | | |
+| the moon's own face: its seas, highlands and craters as they are (`moon.py`) | `src/sky/realsky.js` (`tN`, `uFace`), asked for in `src/sky/index.js` | | `moonf` |
 | the street lamps' light through leaves, computers | `src/lamplight.js`, laid on in `src/temporal.js` | `&lamplight=0` | `leafy` |
 | wide soft shade in the corners, worn edges | `src/corner.js` (`deep`), laid on in `src/temporal.js` | `&deep=0` | `corner`, `deep`, `edges` |
 | streets a little darker towards the bottom | `wFall` in `src/world/rooms.js` | `&rooms=0` | `fall`, `wear` |

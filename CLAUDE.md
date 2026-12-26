@@ -380,6 +380,9 @@ enough to make that happen at DRIVE.
   y, z, yaw)`. Ground textures: `groundTextures()` in `arhitekti.js`, shared by all places.
 - `node tools/freeze-profile.cjs route=centre` (dev server on 5198) shows where a drive stands still
   and what ran there; add a route to `tools/freeze-routes.cjs` for a new part of the map.
+  With `touch` (a phone) it is driven off as a player does it since 26 Dec 2026 (Martin: "Start as a player does"): DRIVE once the garage is
+  there, away when the road opens. Before, it pressed DRIVE 2 s into the page's start and counted what the loading bars build as hitches of
+  the first seconds (Biķernieki 17 to 22 over 25 ms on a slow hour, 2 or 3 now). A phone drive's figures from before that day do not compare.
 - Old computers (two processor cores, Intel graphics) get the extra low setup (`xlow` in `src/main.js`:
   the phone's ground, no edge smoothing, the bottom rung of `LADDER` in `src/quality.js` with a 1.5 km
   view). Something new that is seen from far away needs a simple far form or a distance limit that

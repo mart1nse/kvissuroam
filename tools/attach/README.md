@@ -34,6 +34,7 @@ neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` be
     can run again. Then `zebras.py <town>`, for `highways.py write` drops all paint. Always in this order: highways, street, zebras.
     And last of all the town's bridges: `sh tools/bake/bridges.sh <town>` (`tools/hel/README.md`, 13),
     then `node tools/bridge-ends-test.mjs city=<town>` and `node tools/overpass-test.mjs --drive city=<town>` (Tapa's road under the highway was filled with earth, 24 Dec 2026).
+    The bumps in the streets' own ground go with the whole city's: `python3 tools/bake/street_bumps.py city=tln` (or `city=`) after it (`tools/hel/README.md`, 15); it writes the town's own squares at the seam too.
 11. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front, KEVILI's grain terminal; `src/world/rongu/marks.js`).
     Whole houses after somebody's own pictures: `homes.py` beside it is the kit (walls of boards, bricks and plaster laid round their windows, casements,
     roofs, gutters, chimneys, steps, fences), `places.py` the houses round Vahe tn 8, `centre.py` the community centre with its clock, the market's stalls and flags,

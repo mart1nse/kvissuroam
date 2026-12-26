@@ -180,7 +180,7 @@ export const GROUPS = [
       ['drycap', 'DRY ROAD CAP', 0, 1, 0.05, 'tarmac mirror'],
       ['stone', 'STONE DEPTH (PAVING)', 0, 3, 0.05, 'setts cobbles tiles pavement'],
       ['rwear', 'WORN WHEEL TRACKS AND CRACKS', 0, 2, 0.05, 'road tarmac asphalt ruts street'],
-      ['rpaint', 'WORN ROAD PAINT', 0, 2, 0.05, 'lines markings zebra street'],
+      ['rpaint', 'WORN ROAD PAINT', 0, 2, 0.05, 'lines markings crossings street'],
       ['rwater', 'WATER IN THE WHEEL TRACKS', 0, 1, 0.05, 'rain wet road puddles riga'],
       ['gravel', 'DAMP GRAVEL (SUPERMOTO)', 0, 1.5, 0.05, 'wet'],
       ['gpatch', 'GRAVEL CHARACTER', 0, 2, 0.05, 'road patches'],

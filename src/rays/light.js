@@ -28,7 +28,7 @@ export const RAYS = {
   uRaySun: { value: new THREE.Vector3(0, 1, 0) },  // the way to the sun in the camera's axes
   uRayTurn: { value: 0 },                          // which four of the 16 pixels of the frame under one of this pass are asked in this frame (0 to 3)
   uRayStart: { value: 0 },                         // where along their steps the looks of this frame begin, in fourths (0 to 0.75; see RAYS_KEPT)
-  uRayK: { value: new THREE.Vector4(0, 100, 28, 4) },   // how strong (0: none), how far (m), in how many steps, the picture's pixels a metre
+  uRayK: { value: new THREE.Vector4(0, 100, 28, 4) },   // how strong (0: none), how far (m), in how many steps at most, the picture's pixels a metre
 };
 export const RAYS_DECL = /* glsl */ `
 uniform highp sampler2D tDepth, tCanopy;
@@ -46,15 +46,19 @@ vec3 sunRays(vec2 uv, float j) {
   vec4 d = vec4(texelFetch(tDepth, clamp(p + ivec2(0, (1 + uRayTurn) & 3), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(2, uRayTurn), ivec2(0), size - 1), 0).r,
     texelFetch(tDepth, clamp(p + ivec2(3, (2 + uRayTurn) & 3), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(1, (3 + uRayTurn) & 3), ivec2(0), size - 1), 0).r);
   d = uDepth.x / (uDepth.z - uDepth.y * d) * len;
-  float end = min(max(max(d.x, d.y), max(d.z, d.w)), uRayK.y), t0 = 1.5;
-  if (end < t0 + 1.0) return vec3(0.0);
+  float end = min(max(max(d.x, d.y), max(d.z, d.w)), uRayK.y);
   vec3 dq = (uRayF + e.x * uRayR + e.y * uRayU) / len;
   // (how many metres across the sun's way a metre of this look goes; how many of the picture's pixels one pixel of this pass is wide a metre off)
   float over = length(dq.xy * vec2(textureSize(tCanopy, 0))) / uRayK.w, wide = 8.0 * uRayTan.x / float(size.x) * uRayK.w, sum = 0.0, way = 0.0, all = 0.0;
-  int n = int(uRayK.z);
+  // (from where a gap begins to count, uDepth.w; and a way's looks go by the root of its length: most of a picture is the road and the trees
+  // near by, whose short ways add little light. Half the reads of as many looks on each way, and as near to the light of many more. How wide a
+  // look is goes by the most there are, whatever there are here: fewer, wider ones were a haze between the rays)
+  float t0 = max(1.5, 0.1 * uDepth.w / max(over, 0.0001)), go = end - t0;
+  if (go < 1.0) return vec3(0.0);
+  int n = int(clamp(ceil(uRayK.z * sqrt(go / uRayK.y)), 5.0, uRayK.z));
   for (int i = 0; i < 40; i++) {
     if (i >= n) break;
-    float s = (float(i) + j) / float(n), t = t0 + (end - t0) * s * (0.3 + 0.7 * s), dt = (end - t0) * (0.3 + 1.4 * s) / float(n);
+    float s = (float(i) + j) / float(n), t = t0 + go * s * (0.3 + 0.7 * s), m = go * (0.3 + 1.4 * s), dt = m / float(n);
     vec3 q = uRayAt + dq * t;
     vec2 b = abs(q.xy - uRayBox.xy) * uRayBox.zw;
     float in_ = smoothstep(1.0, 0.84, max(b.x, b.y));
@@ -63,7 +67,7 @@ vec3 sunRays(vec2 uv, float j) {
     vec4 soft = textureLod(tCanopy, q.xy, log2(clamp(t * over * 0.35, 1.3, 5.0) * uRayK.w));
     float up = soft.g / max(soft.r, 0.01) - q.z, crown = smoothstep(0.5, 0.85, soft.r) * smoothstep(-0.01, 0.03, up);
     if (crown <= 0.0) continue;
-    vec4 fine = textureLod(tCanopy, q.xy, log2(max(max(over * uRayK.w * dt * 0.3, wide * t), max(up * uRaySoft, 1.0))));
+    vec4 fine = textureLod(tCanopy, q.xy, log2(max(max(over * uRayK.w * m * 0.3 / uRayK.z, wide * t), max(up * uRaySoft, 1.0))));
     float lit = smoothstep(0.9, 0.2, fine.r) * (1.0 - smoothstep(0.0, 0.01, fine.b - q.z)) - smoothstep(0.9, 0.0, soft.r) - 0.04;
     float low = exp(-max(q.z - uRayTan.z, 0.0) * uRayTan.w);      // (the air is thicker over the ground, where the mists drift)
     lit *= crown * in_ * (0.1 + 1.2 * low) * exp(-t * 0.018) * smoothstep(0.1, 1.0, t * over / uDepth.w) * dt * dot(step(vec4(t), d), vec4(0.25));

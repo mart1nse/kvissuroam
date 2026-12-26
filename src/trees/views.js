@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { clearFill } from '../world/impostor.js';
 import { DIS_VERT, DIS_FRAG_FAR, dis3, FAR3_M } from '../world/treefade.js';
-import { LIGHT_VERT, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, lookOf, figuresOf } from './light.js';
+import { LIGHT_VERT, CAST, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, lookOf, figuresOf } from './light.js';
 import { leafGrain } from './grain.js';
 import { TIER_GLSL, TIER_VERT, CUT, EDGE_ON, BOW } from './skin.js';
 import { WINDY, WIND, WIND_GLSL } from '../world/wind.js';
@@ -107,6 +107,12 @@ export function viewMaker(renderer, px, many) {
   };
 }
 
+// What a far tree hands from its corners to its pixels is packed: a phone's card may have room for 15 such values and no more, three.js takes six of
+// them, and the eleven these once were would have been the most of any program in the game (25 Dec 2026). vIn: where this point lies in the first
+// and the second view, vIn2: in the third, and the shares of the first two (the third has the rest); vAt: its place in the leaves' grain, and which
+// cells of the sheet the first two views are (16 a row); vOwn2: the tree's own number and the point in the tree; vSide: the sun's way
+// along the tree's two level axes (its part from above is the rest), the third view's cell, and what the tree is told of its kind.
+const HANDED = 'varying vec4 vIn; varying vec4 vIn2; varying vec4 vAt; varying vec4 vOwn2; varying vec4 vSide; varying vec2 vDis;';
 // v: what `done` gave. The far trees of the map, each there past its near form's distance, of the kind it says; or, one: the layer of the
 // only kind such a piece holds, at every distance (young trees in a wood)
 export function viewsMaterial(v, shared, one = -1) {
@@ -117,13 +123,11 @@ export function viewsMaterial(v, shared, one = -1) {
     if (WINDY) sh.uniforms.uWind = WIND;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
   uniform float uLod, uOne; uniform vec4 uForms[${v.many}]; float crown;
-  varying vec2 vGrain; varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
-  varying vec3 vA; varying vec3 vB; varying vec3 vC;       // each view: its place in the sheet and its share
-  varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;    // and where this point lies in it (-1 to 1)
+  ${HANDED}
   const float IN_ = ${f(N)};
   ${LIGHT_VERT}${WINDY ? WIND_GLSL + BOW : ''}
   vec3 octDir(vec2 cell) { vec2 q = cell / (IN_ - 1.0) * 2.0 - 1.0; vec3 d = vec3((q.x + q.y) * 0.5, 0.0, (q.x - q.y) * 0.5); d.y = max(0.0, 1.0 - abs(d.x) - abs(d.z)); return normalize(d); }
-  vec2 cellAt(vec2 c, float word) { return word < ${f(TALL)} ? c : vec2(c.x + IN_ * mod(c.y, 2.0), floor(c.y * 0.5)); }
+  float cellAt(vec2 c, float word) { return word < ${f(TALL)} ? c.x + 16.0 * c.y : c.x + IN_ * mod(c.y, 2.0) + 16.0 * floor(c.y * 0.5); }
   vec2 inView(vec2 cell, vec3 p) {
     vec3 d = octDir(cell), rg = abs(d.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), d)), uv = cross(d, rg);
     float e = asin(clamp(d.y, 0.0, 1.0));
@@ -150,14 +154,13 @@ export function viewsMaterial(v, shared, one = -1) {
   vec3 q = rgt * position.x * rw + upv * position.y * rh;
   // (the nearest leads, and one of under a twentieth is left out: an even blend of three is a blur, and each is two reads)
   w = w * w * w; w /= w.x + w.y + w.z; w = max(w - 0.05, 0.0); w /= w.x + w.y + w.z;
-  vA = vec3(cellAt(c0, form.w), w.x); vB = vec3(cellAt(c1, form.w), w.y); vC = vec3(cellAt(c2, form.w), w.z);
-  vLa = inView(c0, q); vLb = inView(c1, q); vLc = inView(c2, q);
-  vGrain = (vec2(position.x * rw * length(M[0].xyz), position.y * rh * length(M[1].xyz)) + root.xz * 0.37) * form.yz;
+  vIn = vec4(inView(c0, q), inView(c1, q)); vIn2 = vec4(inView(c2, q), w.xy);
+  vAt = vec4((vec2(position.x * rw * length(M[0].xyz), position.y * rh * length(M[1].xyz)) + root.xz * 0.37) * form.yz, cellAt(c0, form.w), cellAt(c1, form.w));
   vec4 wp = M * vec4(C + q, 1.0);${WINDY ? '\n  wp.xz += bowAt(root.xz, max(0.0, C.y + q.y), 0.11);      // (as its near form does: skin.js)' : ''}
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
-  float own = ownOf(root), dCam = distance(root.xz, cameraPosition.xz); vOwn = castOf(own); vOwn2 = vec4(own, C + q);
-  vec3 sn = sunIn(M), sw = sn * sn; vSide = vec4(sn.x > 0.0 ? sw.x : -sw.x, sn.z > 0.0 ? sw.z : -sw.z, sw.y, form.w);
+  float own = ownOf(root), dCam = distance(root.xz, cameraPosition.xz); vOwn2 = vec4(own, C + q);
+  vec3 sn = sunIn(M), sw = sn * sn; vSide = vec4(sn.x > 0.0 ? sw.x : -sw.x, sn.z > 0.0 ? sw.z : -sw.z, cellAt(c2, form.w), form.w);
   vNormal = normalize((viewMatrix * vec4(normalize(M * vec4(C + q, 0.0)).xyz + vec3(0.0, 0.25, 0.0), 0.0)).xyz);
   ${lod ? `${TIER_GLSL}${DIS_VERT}
   if (dCam < tL - tB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -167,20 +170,24 @@ export function viewsMaterial(v, shared, one = -1) {
     ${dis3('t3')}
   }` : 'vDis = vec2(2.0, -1.0);'}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-  uniform highp sampler2DArray tA; uniform highp sampler2DArray tB; uniform sampler2D tGrain; varying vec2 vGrain;
-  varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
-  varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;
-  ${lightFrag(v.rows)} ${APART}
+  uniform highp sampler2DArray tA; uniform highp sampler2DArray tB; uniform sampler2D tGrain;
+  ${HANDED}
+  ${lightFrag(v.rows)} ${CAST} ${APART}
   vec2 viewPx; float viewLayer;
-  vec3 sheet(vec2 cell, vec2 l) { return vec3((cell * viewPx + 4.0 + (clamp(l, -1.0, 1.0) * 0.5 + 0.5) * (viewPx - 8.0)) / ${side}, viewLayer); }`)
+  vec3 sheet(float cell, vec2 l) {
+    float no = floor(cell + 0.5), row = floor(no / 16.0);
+    return vec3((vec2(no - 16.0 * row, row) * viewPx + 4.0 + (clamp(l, -1.0, 1.0) * 0.5 + 0.5) * (viewPx - 8.0)) / ${side}, viewLayer);
+  }
+  float inside(vec2 l) { return step(max(abs(l.x), abs(l.y)), 1.0); }`)
       .replace('#include <map_fragment>', `
   int tellsOf = int(vSide.w + 0.5), kindRow = (tellsOf >> 5) & 31; viewLayer = float(tellsOf & 31); viewPx = tellsOf < ${TALL} ? vec2(${f(v.px)}) : vec2(${f(v.px / 2)}, ${f(v.px * 2)});
-  vec3 ua = sheet(vA.xy, vLa), ub = sheet(vB.xy, vLb), uc = sheet(vC.xy, vLc); vec2 tx = ua.xy * ${side}, gx = dFdx(tx), gy = dFdy(tx);
+  vec3 ua = sheet(vAt.z, vIn.xy), ub = sheet(vAt.w, vIn.zw), uc = sheet(vSide.z, vIn2.xy); vec2 tx = ua.xy * ${side}, gx = dFdx(tx), gy = dFdy(tx);
   float mip = min(2.0, max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy)))));      // (no smaller copy than the third: past it the views mix)
-  vec3 ww = vec3(vA.z, vB.z, vC.z) * vec3(step(max(abs(vLa.x), abs(vLa.y)), 1.0), step(max(abs(vLb.x), abs(vLb.y)), 1.0), step(max(abs(vLc.x), abs(vLc.y)), 1.0));
+  float third = 1.0 - vIn2.z - vIn2.w; if (third < 0.001) third = 0.0;      // (under a thousandth: the sum's rounding, no share)
+  vec3 ww = vec3(vIn2.zw, third) * vec3(inside(vIn.xy), inside(vIn.zw), inside(vIn2.xy));
   vec2 k = vec2(0.0);
   if (ww.x > 0.0) k += ww.x * textureLod(tA, ua, mip).rg; if (ww.y > 0.0) k += ww.y * textureLod(tA, ub, mip).rg; if (ww.z > 0.0) k += ww.z * textureLod(tA, uc, mip).rg;
-  vec2 leaf = texture2D(tGrain, vGrain).rg - 0.5;
+  vec2 leaf = texture2D(tGrain, vAt.xy).rg - 0.5;
   diffuseColor.a = k.x * (1.0 + fullOf(kindRow) * (0.2 + mip) + leaf.x * 1.1);      // (a thin top is under half of a small copy's pixel: more so on a needle tree)`)
       .replace('#include <color_fragment>', '')
       .replace('#include <alphatest_fragment>', `${lod ? DIS_FRAG_FAR : ''}#include <alphatest_fragment>
@@ -195,9 +202,9 @@ export function viewsMaterial(v, shared, one = -1) {
     #if defined(USE_COLOR_ALPHA) || defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
       c *= vColor.rgb;
     #endif
-    diffuseColor.rgb = c * mix(vec3(1.0), vOwn, tLeaf) * mix(l, 1.0, 0.18);
+    diffuseColor.rgb = c * mix(vec3(1.0), castOf(vOwn2.x), tLeaf) * mix(l, 1.0, 0.18);
     diffuseColor.rgb *= mix(0.55, 0.76, tLeaf);      // (measured beside the near form: its small dark gaps are not in a view)
-    float mean = dot(q, vec4(0.25)), sun = abs(vSide.x) * (vSide.x > 0.0 ? q.x : q.y) + abs(vSide.y) * (vSide.y > 0.0 ? q.z : q.w) + vSide.z * mean;
+    float mean = dot(q, vec4(0.25)), sun = abs(vSide.x) * (vSide.x > 0.0 ? q.x : q.y) + abs(vSide.y) * (vSide.y > 0.0 ? q.z : q.w) + (1.0 - abs(vSide.x) - abs(vSide.y)) * mean;
     diffuseColor.rgb *= 1.0 + tLeaf * (0.9 * leaf.x + 0.6 * leaf.y);
     treeLit(sun, 0.16 + 0.9 * mean, clamp(kk * 0.9 + 0.02, 0.0, 1.0), 0.55 + 0.2 * mip);
   }`)

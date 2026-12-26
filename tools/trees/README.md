@@ -1,8 +1,10 @@
 # The trees and bushes of the new look (24 Dec 2026)
 
 Martin, for Helsinki: "Research tree types and bushes, feel fre to reinvent them to make it phtoorealistic. Rays coming trhough small gaps between
-the leaves and painting the shadows ion the ground." Drawn in Finland's cities and Riga behind their keys, and in Estonia's with `?fin=1` (`FIN_LOOK`, `NEW_TREES` in `src/city.js`; `&newtrees=0` the painted ones).
+the leaves and painting the shadows ion the ground." Drawn in Finland's cities and Riga behind their keys, and in Estonia's for everyone since 26 Dec 2026 (`FIN_LOOK`, `NEW_TREES` in `src/city.js`; `&newtrees=0` the painted ones).
 In Tallinn a spruce by the Pirita-Kose lap whose boughs would reach over the road is the spruce without its lowest boughs, the rest short on the road's side (`byRoad` in `src/trees/index.js`).
+A page asks for the files as it starts (2.3 MB on a phone, 6.6 on a computer, packed as they are) and waits for them behind its loading bar, 20 s more than for the map at most (`treesBy`): then, or when a file is refused, the painted
+trees stand there. `node tools/trees/late-test.mjs [q=city=tartu]` (dev server, a minute) holds that.
 
 Kinds, by the city's own tree statistics (https://www.hel.fi/static/hkr/julkaisut/2007/puutilasto2007.pdf). A map says a kind in a tree's record with
 **16 + its number** (`src/trees/kinds.js`):
@@ -51,14 +53,16 @@ current live worlds, like tartu, tallinn and rapla". So in every city now (`NEW_
 
 Why the sheets could not do it: each was hung at one tree's edge, so its light began where no gap was, its end was a length and not the ground, and the sun in the sky stood a degree from the light, more once SUN HEIGHT moved the one and not the other.
 
-What they ask of a kind of tree is the eight pictures of it as the sun sees it (`shade.js`). Estonia's painted trees (`src/world/realtrees.js`, without `?fin=1`) get theirs from their own leafy models at the
+What they ask of a kind of tree is the eight pictures of it as the sun sees it (`shade.js`). Estonia's painted trees (`src/world/realtrees.js`, with `&newtrees=0`) get theirs from their own leafy models at the
 start (`shadePainted` in `src/trees/index.js`, a line a kind in `PAINTED`), and with them the new trees' own shadow on the ground in place of the flat picture's.
 
 1. `gaps.js`: where the crowns let the sun through, one pattern across the sun's way for all of them (96 m, 512 px, one byte). Holes of a tree's own close each other two trees deep. Thin places 9 m apart (`NET`), so nearly every
    crown has one; 13 % of it is open. The sun's own shadow of a tree reads the same pattern (`src/trees/shade.js`), so the patch of sun is there on a computer too.
 2. `canopy.js`: the crowns as the sun sees them, 384 x 256 m round the car (a phone 256 x 160), how much they take, how high they stand and how high the houses do. Cells of 32 m, each with one place in the picture wherever the car
    goes; four are drawn a frame at most, into the one of two pictures that nobody reads.
-3. `light.js`: along each pixel's way (30 steps, a phone 22, over a quarter of the frame's width and height) the picture is asked whether the sun comes through a gap to that spot. What each line of it is for stands at its head.
+3. `light.js`: along each pixel's way (32 steps at most, a phone 24, over a quarter of the frame's width and height) the picture is asked whether the sun comes through a gap to that spot. What each line of it is for stands at its head.
+   A way's steps go by the root of its length, 5 at least, and begin where a gap first counts (`uDepth.w`): most of a picture is the road and the trees near by, whose short ways add little light. How wide a step is read goes by the most
+   there are. Under half the reads of 22 on every way, the same rays (25 Dec, Martin, of what the clouds and rays cost a phone: "anything that could be done to optimize hits?").
    The one that mattered most: a spot counts by what comes through there less what comes through round it, and "round it" is as wide as a third of how far it lies across the sun's way. With one width for all an opening by a near tree
    was a pale blade over half the picture.
 4. On a car's paint and glass the edge of a fleck of sun is nine even reads of the sun's shadow picture (`carsoft` in `src/main.js`; `&carsoft=0`): three.js turns its five by a pattern of the screen, and in the clear coat,

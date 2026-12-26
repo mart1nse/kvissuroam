@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
-import { HML } from '../../city.js';
+import { HEL, HML } from '../../city.js';
 import { SURFACE } from '../data.js';
 import { BIRDS, birdUnits, createBirds } from '../birds.js';
 
@@ -15,26 +15,27 @@ const PIGEONS = HML ? [[2490, 976, 22, 9], [2476, 1006, 9, 5], [3262, 300, 12, 6
 const CROWS = HML ? [[2469, 1231, 7, 9], [2084, -10, 8, 12], [2806, 910, 5, 8]]
   : [[80, 10175, 7, 9], [30, 10180, 5, 6], [542, 11382, 9, 14], [105, 9351, 8, 12], [-51, 9012, 7, 10], [-93, 10370, 5, 6], [-370, 10361, 8, 10], [-1727, 8491, 8, 12], [368, 10730, 6, 9]];
 // (the race tracks' own tarmac is no road to the map: no pigeons are looked for there)
-const TRACKS = HML ? [-520, 230, -130, 450] : [780, 1870, 7770, 8760, -450, 550, -8800, -8000];
+const TRACKS = HML ? [-520, 230, -130, 450] : !HEL ? [] : [780, 1870, 7770, 8760, -450, 550, -8800, -8000];
 
 const C = 128, part = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 
-/** rings(): the outlines of the map's waters (shore.js), or null while they are not known; road(x, z, r): the nearest street. */
-export function createFlocks(scene, world, { phone = false, rings = null, road = null } = {}) {
+/** rings(): the outlines of the map's waters (shore.js), or null while they are not known; road(x, z, r): the nearest street. Another city hands over its own
+ *  places and water (createBirds's), what else puts them up, and the boxes [x0, x1, z0, z1, ...] where the map is not asked for any. */
+export function createFlocks(scene, world, { phone = false, rings = null, road = null, places = null, water = [], scare = null, none = [] } = {}) {
   if (!BIRDS) return null;
   const list = (l, kind) => l.map(([x, z, n, r]) => ({ x, z, n: phone ? Math.ceil(n * 0.6) : n, r, kind }));
-  const birds = createBirds(scene, world, { phone, places: [...list(PIGEONS, 'pigeon'), ...list(CROWS, 'crow')] });
+  const birds = createBirds(scene, world, { phone, places: places || [...list(PIGEONS, 'pigeon'), ...list(CROWS, 'crow')], water, scare });
   const group = still(new THREE.Group()), cells = new Map(), NEAR = phone ? 150 : 260; group.name = 'mooring posts'; scene.add(group);
   let lx = 1e9, lz = 1e9, late = false, geo = null, mat = null, posts = 0;
-  const track = (x, z) => { for (let i = 0; i < TRACKS.length; i += 4) if (x > TRACKS[i] && x < TRACKS[i + 1] && z > TRACKS[i + 2] && z < TRACKS[i + 3]) return true; return false; };
+  const inside = (l, x, z) => { for (let i = 0; i < l.length; i += 4) if (x > l[i] && x < l[i + 1] && z > l[i + 2] && z < l[i + 3]) return true; return false; };
 
   function look(c, i, j) {
     const x0 = i * C, z0 = j * C;
     for (let q = 0; q < 3 && c.birds.length < 2; q++) {
-      const a = part(i + q * 7.7, j), b = part(j + q * 3.3, i), x = x0 + a * C, z = z0 + b * C, s = part(x, z); if (s > 0.4 || world.sdfAt(x, z) < 6) continue;
+      const a = part(i + q * 7.7, j), b = part(j + q * 3.3, i), x = x0 + a * C, z = z0 + b * C, s = part(x, z); if (s > 0.4 || inside(none, x, z) || world.sdfAt(x, z) < 6) continue;
       const on = world.surfaceAt(x, z), n = part(z, x);
       if (on === SURFACE.GRASS) c.birds.push(birds.add({ x, z, kind: 'crow', n: 2 + ((n * 4) | 0), r: 3 + 4 * b }));
-      else if (on === SURFACE.PAVED && s < 0.3 && !track(x, z) && !(road && road(x, z, 13))) c.birds.push(birds.add({ x, z, kind: 'pigeon', n: phone ? 5 : 6 + ((n * 9) | 0), r: 3 + 3 * a }));
+      else if (on === SURFACE.PAVED && s < 0.3 && !inside(TRACKS, x, z) && !(road && road(x, z, 13))) c.birds.push(birds.add({ x, z, kind: 'pigeon', n: phone ? 5 : 6 + ((n * 9) | 0), r: 3 + 3 * a }));
     }
   }
   // along one edge of an outline: groups of posts where the land beside it is a quay

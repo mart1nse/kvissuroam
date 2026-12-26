@@ -19,6 +19,7 @@ import { markGround, LOOK } from './groundlook.js';
 import { xmasTree } from './xmastree.js';
 import { jobs } from '../jobs.js';
 import { TOOME_PREVIEW as FINE } from '../city.js';      // the hall, the fountain, the lanterns, benches and bollards come from Blender there (src/world/tartu/places.js)
+import { noteHigh, standUp } from './stone3d.js';
 
 // the town hall front, south corner -> north corner (square on its right); depth back from the front
 const HALL = { a: [1402.65, 2873.9], b: [1386.1, 2841.5], depth: 18.6 };
@@ -119,7 +120,7 @@ function rnd(seed) {
 }
 // mixed granite setts, about 11 cm, in pinks, greys and lilacs; one tile is 2 m
 function settTex() {
-  return canvasTex(512, (g, n) => {
+  return noteHigh(canvasTex(512, (g, n) => {
     const r = rnd(5), cols = [[214, 200, 206], [196, 190, 204], [226, 214, 214], [184, 178, 194], [218, 206, 196], [204, 186, 196]];
     g.fillStyle = 'rgb(150,142,158)'; g.fillRect(0, 0, n, n);
     const k = 18, c = n / k;
@@ -130,11 +131,11 @@ function settTex() {
       g.fillRect(i * c + o + 2 + jx, j * c + 2 + jy, c - 4, c - 4);
       if (i === 0 && o) g.fillRect(-c + o + 2 + jx, j * c + 2 + jy, c - 4, c - 4);
     }
-  });
+  }), [150, 142, 158]);
 }
 // big granite slabs, 1 x 0.6 m, pale; one tile is 3 m
 function slabTex() {
-  return canvasTex(256, (g, n) => {
+  return noteHigh(canvasTex(256, (g, n) => {
     const r = rnd(9);
     g.fillStyle = 'rgb(176,170,186)'; g.fillRect(0, 0, n, n);
     const rows = 5, h = n / rows;
@@ -147,7 +148,7 @@ function slabTex() {
         x += w;
       }
     }
-  });
+  }), [176, 170, 186]);
 }
 
 export function createRaekoda(scene, world, { shadows = true } = {}) {
@@ -488,13 +489,13 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       [circle(FOUNTAIN.x, FOUNTAIN.z, 7.6), circle(FOUNTAIN.x, FOUNTAIN.z, 6.25).reverse()],
       ...[1440, 1468, 1496].map((x) => cross(x, 1.4)).filter(Boolean),
     ];
-    const mat = (map, f) => new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
+    const mat = (map, f, deep) => standUp(new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }), deep);
     const addG = (g, m) => { if (!g) return; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); };
     const square = yield* drapeSteps(world, [[SQUARE]], 0.06, 2, 2), slabG = yield* drapeSteps(world, slabs, 0.075, 3, 2);
     if (jobs.late()) yield;
     markGround(square, LOOK.SETTS, 0.06); markGround(slabG, LOOK.PAVED, 0.075);      // for the tyre marks
-    addG(square, mat(settTex(), -3));
-    addG(slabG, mat(slabTex(), -4));
+    addG(square, mat(settTex(), -3, 0.024));
+    addG(slabG, mat(slabTex(), -4, 0.014));
 
     const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)

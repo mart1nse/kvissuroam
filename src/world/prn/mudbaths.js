@@ -22,6 +22,7 @@ import { kit, BAYS } from './beach.js';
 import { PRN_PREVIEW } from '../../city.js';
 import { askPage, bakedPage, pageMaterial } from './blend.js';
 import { layMud, layGarden, mudCut, mudGround, mudSolids } from './mudfine.js';
+import { standUp } from '../stone3d.js';
 
 const SQ = '5_6', SQX = 2400, SQZ = 3040;
 const PEACH = 0xefcfb9, CREAM = 0xf5ecdd, WHITE = 0xf7f4ee, ROOF = 0xc7ced5, DOME = 0xbfc8d0, STONE = 0xe9e3d8;
@@ -413,7 +414,7 @@ function* garden(world, group, shadows) {
     kerb: new THREE.MeshLambertMaterial({ color: 0xd3d1d6 }),
     pink: new THREE.MeshLambertMaterial({ map: T.pink }), silver: new THREE.MeshLambertMaterial({ map: T.silver }),
     lawn: new THREE.MeshLambertMaterial({ map: grassTex(4), color: 0xb4d6a2, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
-    pave: new THREE.MeshLambertMaterial({ map: paverTex([214, 208, 212], 7), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    pave: standUp(new THREE.MeshLambertMaterial({ map: paverTex([214, 208, 212], 7), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
   };
   for (const [k, a] of Object.entries(geo)) {
     if (!a.length) continue;

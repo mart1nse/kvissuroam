@@ -1,6 +1,6 @@
 """Riga's railway platforms, what stands on them, and the trains, trams, trolleybuses and buses that stand still: public/data/riga/platforms.json.
 
-    python3 -I tools/riga/platforms.py          (2 minutes; after rails.py and street.py)
+    python3 -I tools/riga/platforms.py          (2 minutes; after rails.py and street.py; then `lines.py clear`)
 
 Helsinki's tool (tools/hel/platforms.py: how a platform is made, and what the file's lists are) on Riga's rails; what stands there is Riga's own
 (tools/riga/blender/rolling.py), in `w`: x, z (dm), height (cm), yaw (thousandths), kind, rise (thousandths), and for a goods wagon which of five colours:

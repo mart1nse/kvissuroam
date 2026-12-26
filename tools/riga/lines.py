@@ -4,13 +4,15 @@
     python3 -I tools/riga/lines.py ways          (some 40 s; after rails.py: RIGA_SRC/work/lines-ways.json; pip install numpy scipy pyproj)
     python3 -I tools/riga/lines.py apart, ways, gaps, ways       (once after rails.py: two tracks far enough apart for two trams, and no gap in any)
     node tools/riga/lines-heights.mjs            (20 s: the height of every track there, from the map a car drives on)
-    python3 -I tools/riga/lines.py times         (a minute: public/data/riga/lines.json; what stands still on those tracks out of platforms.json)
+    python3 -I tools/riga/lines.py times         (a minute: public/data/riga/lines.json)
+    python3 -I tools/riga/lines.py clear         (at once; again after platforms.py: what stands still on those tracks out of platforms.json)
     node tools/riga/lines-test.mjs               (half a minute: no two within reach of one another in any second of the round)
 
 A line's way is OpenStreetMap's, laid onto the tracks as they are drawn (rails.json), so a wheel is on its rail; at each end it goes on round the loop by the tracks
 that are there, and is one closed round. Where that leaves the map (Milgravis, Kengarags) nothing of it is seen. All rounds take a whole number of
 HEADWAY seconds, so the whole net repeats itself every HEADWAY s, and where a tram is follows from the clock alone: src/world/riga/lines.js.
 """
+import glob
 import heapq
 import json
 import math
@@ -803,5 +805,37 @@ def save(L):
     print('lines.json', os.path.getsize(f) // 1024, 'KB')
 
 
+def clear():
+    """No tram, train or bus stands where one drives: those on the tracks of lines.json go out of platforms.json, with what a car meets of them. And no lamp, bin or
+    post a tram would drive through: each such goes out of its square's list (bm/<square>.json); what hangs over the street stays."""
+    from scipy.spatial import cKDTree
+    f = os.path.join(C.OUT, 'platforms.json')
+    D = json.load(open(f))
+    on = cKDTree(np.vstack([np.array(l['p'], float).reshape(-1, 2).cumsum(0).cumsum(0) / 100 for l in json.load(open(os.path.join(C.OUT, 'lines.json')))]))
+    HALF = (14.1, 13.0, 9.8, 9.8, 15.7, 7.0, 9.0, 6.0, 6.0, 7.3, 6.95)                      # (platforms.py's kinds, half as long as they are)
+
+    def free(w):
+        a, u = -w[3] / 1000, np.linspace(-HALF[w[4]], HALF[w[4]], 13)
+        return on.query(np.c_[w[0] / 10 + math.cos(a) * u, w[1] / 10 - math.sin(a) * u])[0].min() > 3.2
+    keep = [w for w in D['w'] if free(w)]
+    print(len(D['w']) - len(keep), 'of', len(D['w']), 'standing on the tracks where trams and trains drive: gone')
+    if len(keep) < len(D['w']):
+        D['w'] = keep
+        open(f, 'w').write(json.dumps(D, separators=(',', ':')) + '\n')
+    HUNG, gone = 68, 0
+    for f in sorted(glob.glob(os.path.join(C.OUT, 'bm', '*.json'))):
+        v = json.load(open(f))
+        a = v.get('lamps') or []
+        if not a:
+            continue
+        d = on.query(np.array(a, float).reshape(-1, 5)[:, 1:3])[0]
+        out = [i for i in range(len(d)) if d[i] < 1.75 and a[5 * i] != HUNG]
+        if out:
+            gone += len(out)
+            v['lamps'] = [x for i in range(len(d)) if i not in out for x in a[5 * i:5 * i + 5]]
+            open(f, 'w').write(json.dumps(v, separators=(',', ':')))
+    print(gone, 'lamps, bins and posts in the way of one: gone')
+
+
 if __name__ == '__main__':
-    {'fetch': fetch, 'ways': ways, 'apart': apart, 'gaps': gaps, 'times': times}[sys.argv[1]]()
+    {'clear': clear, 'fetch': fetch, 'ways': ways, 'apart': apart, 'gaps': gaps, 'times': times}[sys.argv[1]]()

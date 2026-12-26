@@ -10,6 +10,7 @@ export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';
 export { STREET_CARS, CAR_LISTS, LEGENDS } from './riga-cars.js';
 export { createRigaRiver } from '../world/riga/river.js';
+export { createRigaLines } from '../world/riga/lines.js';       // (its trams and trains, driving)
 export { damMesh, damSide, tube } from '../world/riga/damwall.js';      // (src/world/decks.js asks for them)
 export { cast, pier, slab } from '../world/riga/bridgelook.js';   // (and for these)
 // (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)

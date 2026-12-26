@@ -104,6 +104,30 @@ export const COVER_RUNS = COVERS.map(({ line }) => ({ pts: line.map(([x, z], k) 
 const SAND = [...[1212, 1218, 1224, 1230, 1236, 1242, 1248, 1254, 1260, 1265].map((m) => at(m, 1, 0.55)), at(1269, 1, 1.6),
   [-475.9, 214.6], [-478.4, 211.8], [-479.7, 208.9], [-482.4, 205.2], [-483.4, 202.1], [-485.6, 198.7], [-486.9, 195.2], [-488.9, 191.6], [-489.9, 188.4], [-491.9, 184.9], [-493.6, 181.2],
   [-492.3, 178.3], [-488.6, 176.6], [-485.2, 174.2], [-479.8, 172.3], [-474.3, 170.1], [-466.8, 168.4], [-459.9, 166.1], [-452.2, 164.9]].map(([x, z]) => [x, z]);
+// and the one outside the last bend (Martin, 26 Dec 2026, with an in-car recording and a picture of the game: "ahvenisto last corner outside - looks to be a
+// sand runoff? go frame by frame"): it begins on a straight line across where the gate's paved bay ends, lies behind the kerb to the foot of the dark
+// wall, the blocks and the rail, leaves a metre and a half of tarmac round the start line and runs on into the rallycross's gravel. The city's map had
+// all of it as the paddock's tarmac. A strip of mown grass is left before the rail.
+const LAST_RAIL = [[2790, 3.6], [2796, 3.4], [2806, 3.3], [2817, 3.2]];
+const lastSand = (kerb, strip) => [[2721.8, kerb], [2740, kerb], [2760, kerb], [2780, kerb], [2793.5, kerb], [2795, strip], [2806, strip], [2811, 0.45], [2817, 0.35],
+  ...LAST_RAIL.toReversed(), [2788, 6.2], [2783.9, 7.5], [2779.6, 8.3], [2775, 8.7], [2766.4, 9.3], [2758.4, 9.7], [2750.3, 9.8], [2742, 10.5], [2733.9, 11.9], [2726, 14.1]].map(([m, d]) => at(m, -1, d).slice(0, 2));
+// (the wheels' squares are a metre and the tone's dots half of one: under the kerb both are sand too, or a pale paved rim shows behind it; to a wheel
+// kerb and tarmac answer by their own edges)
+const LAST_SAND = lastSand(0.55, 1.5), LAST_UNDER = lastSand(0.1, 1.0);
+const LAST_GRASS = [...LAST_RAIL, [2817, 4.5], [2806, 4.6], [2796, 4.7], [2792, 4.8], [2788, 6.2]].map(([m, d]) => at(m, -1, d).slice(0, 2));
+// (grass and weeds along the kerb's outer edge: weeds.js)
+export const KERB_BACK = Array.from({ length: 33 }, (_, k) => at(2724 + k * 2.1, -1, 1.12));
+// what cars have drawn into it: pairs of wheel tracks that leave the road and come back, or run on along it, as the recording's (into the
+// rallycross's own piece of tracks, which begins where this sand ends)
+export function lastSandTracks(marks, F) {
+  for (const [m0, m1, d0, deep, d1] of [[2724, 2768, 1.6, 5.2, 2.2], [2728, 2786, 2.6, 7.4, 2.0], [2738, 2794, 1.5, 3.2, 2.1], [2746, 2812, 2.4, 4.6, 0.9], [2722.6, 2747, 7.5, 9.2, 6.4], [2760, 2790, 5.4, 6.4, 3.4]]) {
+    for (const q of [-0.75, 0.75]) {
+      const pts = [];
+      for (let m = m0; m <= m1; m += 1.5) { const u = (m - m0) / (m1 - m0), w = Math.sin(Math.PI * u) ** 1.3, d = (d0 + (d1 - d0) * u) * (1 - w) + deep * w + q; if (d > 1.15 || m > 2796) pts.push(at(m, -1, Math.max(d, 0.6))); }
+      if (pts.length > 2) marks.ribbon(pts, 0.24 + 0.1 * hash(m0, q), F, 2);
+    }
+  }
+}
 const BALES = [[160.6, 159], [163.8, 165.8], [157.8, 152.4], [9.3, 43.6]], LOOSE = [[1134, -1, 4.6], [1147, -1, 6.4]];
 // the long white board wall on the bank, and the tall wall before the first corner on the edge of the access road's tunnel
 const BOARDS = run(2200, 2620, -1, [6, 10, 15.4, 14, 8.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5]);
@@ -135,7 +159,9 @@ const FLARES = [[748, 1], [896, 1], [1066, 1], [2545, 1], [1130, -1], [1942, -1]
 // what lies on the cuts: [from m, to m, side, from and to past the edge, units, how many]
 const STONES = [[1090, 1212, 1, 7.5, 12.5, ['screea', 'screeb', 'screea'], 34], [1532, 1612, 1, 7, 12.5, ['screea', 'screeb'], 18], [1645, 1760, 1, 7, 13, ['screec'], 15],
   [1980, 2072, 1, 5.5, 12, ['screec', 'screeb'], 18], [2076, 2132, 1, 3.5, 8, ['screeb'], 7], [2230, 2266, 1, 7, 12, ['screea', 'screeb'], 9], [2354, 2392, 1, 7, 12, ['screea', 'screeb'], 9],
-  [302, 388, -1, 6.5, 11, ['screec'], 8], [402, 482, -1, 9, 15, ['screec', 'screeb'], 10]];
+  [302, 388, -1, 6.5, 11, ['screec'], 8], [402, 482, -1, 9, 15, ['screec', 'screeb'], 10],
+  // (at the dark wall's foot behind the last bend, thickest near its end)
+  [2732, 2778, -1, 7.7, 8.7, ['screeb', 'screec'], 5], [2764, 2776, -1, 7.2, 8.4, ['screec', 'screeb'], 4]];
 const ROOTS = [[982, 1014, 1, 11.4, 5], [1100, 1200, 1, 13.4, 7], [1984, 2066, 1, 12.6, 6], [1660, 1750, 1, 13, 4]];
 
 // the boards by the track, their faces in ahvenisto.js's one picture: [m, side, past the edge, over the ground, cell]
@@ -144,8 +170,13 @@ const SIGNS = [[40, 1, 0.72, 1.18, 100, false], [2546, -1, 3.0, 1.0, 50, true], 
 
 // ---- before the map squares: the trees that are not there, the bridge's and the tunnel's own thin railings left out
 export function seenWorld(world) {
-  surfaceArea(SAND, SURFACE.GRAVEL);
-  if (world.vectors) { (world.vectors.overPaint ||= []).push({ outer: SAND, cover: '#00f' }); (world.vectors.toneOver ||= []).push({ outer: SAND, tone: 'rgb(200,134,0)' }); }
+  for (const [outer, under] of [[SAND, SAND], [LAST_SAND, LAST_UNDER]]) {
+    surfaceArea(under, SURFACE.GRAVEL);
+    // (half a blue under the road's red first, as rallycross.js: where the two meet neither was whole, and a rim of the photo's pale concrete showed)
+    if (world.vectors) { (world.vectors.overPaint ||= []).push({ outer: under, cover: 'rgb(0,0,128)', op: 'lighten' }, { outer, cover: '#00f' }); (world.vectors.toneOver ||= []).push({ outer: under, tone: 'rgb(220,134,0)' }); }
+  }
+  surfaceArea(LAST_GRASS, SURFACE.GRASS);
+  if (world.vectors) world.vectors.overPaint.push({ outer: LAST_GRASS, cover: '#000' });
   for (const d of world.decks) if (d.name === 'Ahvenisto' || d.name === 'Ahvenisto tunnel') d.nr = 1;
   // (between the first corner and the hall the photo has grass and a few bushes; and no trunk stands in a wall or a hut)
   const boxes = seenSolids().map((b) => ({ ...b, c: Math.cos(b.yaw), s: Math.sin(b.yaw) }));

@@ -5,6 +5,7 @@
 import AHVENISTO from '../../race/ahvenisto.json';
 import RAILS from './rails.js';
 import { paddockSolids } from './paddock.js';
+import { KERB_BACK } from './seen.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw;
 const hash = (a, b) => { const s = Math.sin(a * 91.7 + b * 247.3) * 24634.6345; return s - Math.floor(s); };
@@ -28,6 +29,7 @@ export function weedSpots(phone) {
     }
   };
   RAILS.runs.forEach((run, k) => { if (run.kind === 'wall') along(run.pts, [-0.36, 0.36], k, 2); });
+  along(KERB_BACK, [-0.1, 0.12], 90);                    // (the sand behind the last bend's kerb)
   paddockSolids().forEach((b, k) => {
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), at = (u, v) => [b.x + c * u + s * v, b.z - s * u + c * v], x = b.hx, z = b.hz;
     along([at(-x, -z), at(x, -z), at(x, z), at(-x, z), at(-x, -z)], [k === 5 ? 0.3 : 0.16, k === 5 ? -0.3 : -0.16], 100 + k);

@@ -610,6 +610,11 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   way on the road (`soft-wall-test.mjs`, its fourth corner).
   The wall's real place is past where the map's bridge over the access road ended, so `ahvenisto-tunnel.py` lays that lid out to the wall and the rail
   (15.2 m wide for 13.5), its top the same tilted plane: the road's heights stay to the last centimetre.
+- The sand outside the last corner (26 Dec 2026; Martin, with a recording from a car and a picture of the game: "ahvenisto last corner outside - looks to be a sand
+  runoff? go frame by frame"): it is one, in the recording and in the 2026 air photo, and the game had tarmac there because the city's map calls all of it the paddock's
+  yard. `LAST_SAND` in `src/world/hml/seen.js`, metres 2722 to 2817 on the left: it begins on a straight line where the gate's paved bay ends, lies behind the kerb to the
+  dark wall's foot, leaves 1.5 m of tarmac round the start line and runs into the rallycross's gravel. Gravel to a wheel; kerb, tarmac, limits and gates as they were. Its
+  colour is the ground program's for a run-off (a tone with a red of 220). Where sand meets tarmac, half a blue goes under the road's red first, or a pale rim of the photo shows.
 - The bridge (24 Dec 2026; Martin: "some tires under the bridge. also open the land up on both sides under the bridge as in the
   video so that the construction of the posts more visible"). `ahvenisto-bridge.py` makes its deck 36 m long, not 22, on the lap's own
   heights, and lays the ground under it as both scans have it: level behind the rails, then slopes up to the deck's ends, bare earth

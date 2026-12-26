@@ -95,7 +95,8 @@ def painted(C, kinds):
     out = []
     for b in C.BODIES:
         paint, glass, door, roof = kinds[b.name[0]]
-        for key, ch in b.c.items():
+        for key in b.want:
+            ch = b.c[key]
             o = -1 if key.endswith('-1') else 1
             if key[0] == 'D':
                 h = b.want[key][1] - 0.03

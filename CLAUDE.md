@@ -2540,6 +2540,10 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
+- Its shade is drawn from the frame's own depths, never painted (Martin: "more shady on edges where road meets wall etc", then "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going
+  that dark"): the broad shade at every foot, nook and kerb and the worn edges are `deep` of `src/corner.js` (`&deep=0`; the look's `deep`, `edges`), the streets' dimmer foot is `fall`, the moon's shadow soft
+  far off is `SOFT_FAR` (`&softfar=0`; `soft`). So a new wall, step or barrier there gets no dark foot of its own. What is to throw a lamp's shadow is found by `lampStands` in `src/main.js`
+  (`&lampshade=0`): a prop, a parked car, a solid beside the road; a solid's `high` (m) says how tall where it is not what it looks.
 
 ## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki

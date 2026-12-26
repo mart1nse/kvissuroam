@@ -29,7 +29,7 @@ const LIFT = 0.018;                                                // (a tram's 
 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 200 : 330, FAR = NEAR + 120;
-  let R = null, asked = false, bed = null, street = null, streetHigh = null, _bed = null, _street = null, _steel = null, _wire = null;
+  let R = null, asked = false, bed = null, street = null, streetHigh = null, _bed = null, _street = null, _steel = null, _wire = null, _shade = null;
   const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], lamps: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
 
   // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
@@ -165,6 +165,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
       for (let i = 0; i < p.length; i += 3) { p[i] = wire[i] - x0; p[i + 1] = wire[i + 1]; p[i + 2] = wire[i + 2] - z0; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeBoundingSphere(); cardOnly(g);
       put(new THREE.LineSegments(g, wireMat()), phone ? 90 : 170);
+      if (NORTH && shadows) { yield; put(wireShade(wire, x0, z0), 95); }
     }
     if (!c.solid) { c.solid = true; stop(c); }
     return group;
@@ -214,6 +215,26 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     if (!RAIN) return _steel || bakeMat('line');
     if (!_steel) { _steel = rainDark(thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), -0.9); _steel.userData.shared = true; }
     return _steel;
+  }
+  // The wires' shadows on the road (Martin, 26 Dec 2026, of the light and shade under the northern lights: "do all 1-9"): a line casts none in three.js, and
+  // 2 cm of wire would be a third of a texel of the moon's picture. So in the shadow pass alone each length is two crossed strips of 9 cm, still, kept with the
+  // rest that stands still (src/shadowcache.js)
+  function wireShade(wire, x0, z0) {
+    const n = wire.length / 6, p = new Float32Array(n * 24), I = n * 8 > 65535 ? new Uint32Array(n * 12) : new Uint16Array(n * 12), W = 0.045;
+    for (let k = 0, o = 0, q = 0; k < n; k++) {
+      const w = k * 6, dx = wire[w + 3] - wire[w], dz = wire[w + 5] - wire[w + 2], l = Math.sqrt(dx * dx + dz * dz) || 1, ax = -dz / l * W, az = dx / l * W, v = o / 3;
+      for (let e = 0; e < 2; e++) for (let c = 0; c < 4; c++, o += 3) {
+        const f = c & 2 ? -1 : 1, i = w + (c & 1) * 3;
+        p[o] = wire[i] - x0 + (e ? 0 : ax * f); p[o + 1] = wire[i + 1] + (e ? W * f : 0); p[o + 2] = wire[i + 2] - z0 + (e ? 0 : az * f);
+      }
+      for (let e = 0; e < 8; e += 4) { I[q++] = v + e; I[q++] = v + e + 1; I[q++] = v + e + 2; I[q++] = v + e + 1; I[q++] = v + e + 3; I[q++] = v + e + 2; }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); cardOnly(g);
+    if (!_shade) { _shade = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); _shade.userData.shared = true; }
+    const m = new THREE.Mesh(g, _shade);
+    m.castShadow = true; m.userData.shadowOnly = true;
+    return m;
   }
   function wireMat() { if (!_wire) { _wire = new THREE.LineBasicMaterial({ color: 0x4c4a58, transparent: true, opacity: 0.7 }); if (RIGA) thinFade(_wire); _wire.userData.shared = true; } return _wire; }
 

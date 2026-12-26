@@ -146,9 +146,10 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
     if (a) for (let i = 0; i < a.length; i += D.stride) if (a[i] === 0 && !world.signSkip?.(a[i + 1], a[i + 3])) l.push({ x: a[i + 1], y: a[i + 2], z: a[i + 3], yaw: a[i + 4] * Math.PI / 180, w: a[i + 5], h: a[i + 6], text: texts[a[i + 7]], style: a[i + 8], sheet: null });
     return l;
   }
-  const trade = (l, x, z) => {
-    let best = null, d0 = 400;
-    for (const q of l) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < d0) { const t = TRADES.find((r) => r[0].test(q.text)); if (t) { best = t; d0 = d; } } }
+  // (in Estonia's narrow lanes by a shop on that very wall: one watchmaker hung a clock on both sides of Pärnu's Rüütli)
+  const trade = (l, x, z, yaw) => {
+    let best = null, d0 = EE_MORE ? 200 : 400;
+    for (const q of l) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < d0 && (!EE_MORE || Math.cos(q.yaw - yaw) > 0.6)) { const t = TRADES.find((r) => r[0].test(q.text)); if (t) { best = t; d0 = d; } } }
     return best;
   };
 
@@ -165,7 +166,7 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
       else if (lamp === LAMP.lantern) rows.push(pool(o, x + nx * 0.7, z + nz * 0.7, 3.4, LANTERN, 0.85, 0, 4), 4, halo(o, x, y, z, yaw, 1.7, LANTERN, 0.8, 0, 4), 4);
       else if (lamp === LAMP.wall) {
         // a wall with shops in it: L m long, its first floor at y
-        const L = w, nf = items[i + 5], ux = nz, uz = -nx, t = trade(l, x, z), r = h / 1024, end = r > 0.5 ? 1 : -1;
+        const L = w, nf = items[i + 5], ux = nz, uz = -nx, t = trade(l, x, z, yaw), r = h / 1024, end = r > 0.5 ? 1 : -1;
         const say = (kind, n, sx, sy, sz, c, k, R) => { signs.push(kind, n, sx, sy, sz, yaw, house + n); rows.push(halo(o, sx - nx * (kind > 1 ? 0.1 : 0), sy, sz - nz * (kind > 1 ? 0.1 : 0), yaw, R, c, k, house + n, 9), 4, pool(o, sx + nx, sz + nz, R * 2.0, c, k * 0.72, house + n, 9), 4); };
         let blade = t ? t[1] : -1;
         if (blade < 0 && L > 9 && nf > 2 && h % 5 === 0) blade = [2, 4, 5, 7][h & 3];

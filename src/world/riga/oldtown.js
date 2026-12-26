@@ -5,7 +5,7 @@
 //
 // A courtyard is no place: a flat arch a hand before nothing, on the house's own wall, whose program looks into a passage and a yard made of nine pictures
 // (tools/riga/blender/courtyard.py): the ray from the eye is followed to the passage's wall, its vault or its floor, or out into the yard, past a tree or a table. All
-// gateways are one drawing of 28 triangles each, one picture (a phone's half as fine), one program. Nothing here is met by a car, and none of it stands on a street.
+// gateways are one drawing of 17 triangles each, one picture (a phone's half as fine), one program. Nothing here is met by a car, and none of it stands on a street.
 import * as THREE from 'three';
 import PLAN from './oldtown.json';
 import { createPartCopies } from '../partkit.js';
@@ -233,6 +233,7 @@ export function createOldTown(scene, world, houses, { phone = false, shadows = t
   let yards = null, state = 0, tex = null;
   const feet = new Map(), lights = new Map();
   for (const q of PLAN.strings) { const k = `${Math.floor(q[0] / 64)}_${Math.floor(q[1] / 64)}`; if (!lights.has(k)) lights.set(k, { x: q[0], z: q[1], lines: [], mesh: null, built: false }); lights.get(k).lines.push(q); }
+  const squares = [...lights.values()];
   const parts = createPartCopies(scene, world, {
     units: UNITS, url: '/data/riga/bake/oldtown', name: 'riga old town', phone, shadows, send, neon: true,
     index(s) {
@@ -258,14 +259,15 @@ export function createOldTown(scene, world, houses, { phone = false, shadows = t
     feet.clear();
   }
   return {
-    info: () => ({ parts: parts.info(), yards: yards?.count ?? 0, lights: [...lights.values()].filter((c) => c.mesh).length }),
+    info: () => ({ parts: parts.info(), yards: yards?.count ?? 0, lights: squares.filter((c) => c.mesh).length }),
     update(car) {
       if (!car) return;
       const far = Math.max(145 - car.x, car.x - 985, -25 - car.z, car.z - 785);
       if (far > 700) return;                                     // (nothing of it is asked for out of the town)
       parts.update(car);
       if (state === 0) { state = 1; jobs.add(yardJob, 'old town courtyards'); }
-      for (const c of lights.values()) {
+      for (let k = 0; k < squares.length; k++) {
+        const c = squares[k];
         if (c.built || Math.abs(c.x - car.x) > 260 || Math.abs(c.z - car.z) > 260) continue;
         c.built = true;
         jobs.add(function* () { yield* strings(scene, c, c.lines, phone); }, 'old town lights');

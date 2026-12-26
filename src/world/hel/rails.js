@@ -17,6 +17,7 @@ import { cardOnly } from '../cardonly.js';
 import { thinFade } from '../thinfade.js';
 import { RAIN, rainDark } from '../terrain.js';
 import { wetTop, keepWet } from '../wettop.js';
+import { STONE_3D, stoneTop } from '../stone3d.js';
 import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, ZINC_DARK } from '../railkit.js';
 
 const CELL = 160, HEAD = 0.17;                                    // (a rail's top over the railway's ground)
@@ -28,7 +29,7 @@ const LIFT = 0.018;                                                // (a tram's 
 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 200 : 330, FAR = NEAR + 120;
-  let R = null, asked = false, bed = null, street = null, _bed = null, _street = null, _steel = null, _wire = null;
+  let R = null, asked = false, bed = null, street = null, streetHigh = null, _bed = null, _street = null, _steel = null, _wire = null;
   const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], lamps: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
 
   // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
@@ -86,7 +87,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     }
     d = null;
     bed = yield* bedPicture(phone ? 256 : 512);
-    street = yield* streetPicture(phone ? 256 : 512);
+    [street, streetHigh] = yield* streetPicture(phone ? 256 : 512);
     world.addSlab({ x0: RIGA ? -11200 : -8800, x1: RIGA ? 14100 : 10600, z0: -13000, z1: 13400, at: onDeck });
     R = tracks; cells.again();
   }
@@ -188,7 +189,19 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true;
       if (RAIN && !phone) { _street.onBeforeCompile = (sh) => wetTop(sh, 0.34); _street.customProgramCacheKey = () => 'wet track'; } else rainDark(_street);
       if (RAIN) keepWet(_street);
-      if (NORTH) { const { railMirror } = parts[CITY]; _street.onBeforeCompile = (sh) => railMirror(sh, { at: SMALL, half: SHALF }); _street.customProgramCacheKey = () => 'track that mirrors the sky'; } }
+      if (NORTH) { const { railMirror } = parts[CITY]; _street.onBeforeCompile = (sh) => railMirror(sh, { at: SMALL, half: SHALF }); _street.customProgramCacheKey = () => 'track that mirrors the sky'; }
+      if (STONE_3D) {                    // (its setts stand up out of their joints, the rails out of their groove: src/world/stone3d.js)
+        const had = _street.onBeforeCompile, key = _street.customProgramCacheKey(), px = streetHigh.image.width, long = streetHigh.image.height;
+        _street.onBeforeCompile = (sh, r) => {
+          sh.uniforms.uHigh = { value: streetHigh };
+          stoneTop(sh, {
+            px: [4 * px, long], uv: 'vMapUv', head: 'uniform sampler2D uHigh;', deep: '(vMapUv.x > 0.25 && vMapUv.x < 0.5 ? 0.033 : 0.0)', hold: 'stU.x = clamp(stU.x, 0.2505, 0.4995);',
+            read: (uv, lod) => `textureLod(uHigh, (${uv}) * vec2(4.0, 1.0) - vec2(1.0, 0.0), ${lod}).r`, look: (uv, dx, dy) => `textureGrad(map, ${uv}, ${dx}, ${dy})`, plain: 'texture2D(map, stU)', use: 'diffuseColor *= stT;',
+          });
+          had.call(_street, sh, r);
+        };
+        _street.customProgramCacheKey = () => `${key} with depth`;
+      } }
     return _street;
   }
   // (after rain the rails are the brightest thing in the street: a kind of their own there, the plain line's program)
@@ -377,7 +390,7 @@ function* streetPicture(N) {
     out.edge = Math.min(e, f); out.id = id;
     return out;
   }
-  const st = { edge: 0, id: 0 };
+  const st = { edge: 0, id: 0 }, high = STONE_3D ? new Uint8Array(one * H) : null;      // (how high each point of the setts stands, 255 a rail's head)
   function row(j) {
     for (let i = 0; i < W; i++) {
       const kind = Math.floor(i / one), x = ((i % one) + 0.5) * px - SHALF, y = (j + 0.5) * py, Y = y / 4.8, ax = Math.abs(x), big = soft(x * 2 + kind * 7, Y, 6), mid = soft(x * 9 + kind * 11, Y, 24), t = fine[(i * 131 + j * 71 + ((i * j) & 255)) & 4095], rail = ax - SMALL;       // (rail: over 0 outside the track, under 0 between the rails)
@@ -407,6 +420,10 @@ function* streetPicture(N) {
       if (rail > -0.028 && rail < 0.03) { const k = 0.94 + 0.1 * mid; r = 186 * k; gr = 183 * k; b = 187 * k; al = 1; }
       else if (rail > -0.074 && rail <= -0.028) { r = 52; gr = 49; b = 54; al = 1; }
       else if (rail > -0.092 && rail <= -0.074) { r = 128; gr = 118; b = 116; al = 1; }
+      if (high && kind === 1) {
+        const k = Math.min(1, Math.max(0, 1 - (st.edge - 0.004) / 0.026)), stone_ = st.edge < 0.004 ? 0 : (1 - k * k) * (0.8 + 0.16 * fine[(st.id * 23) & 4095]);
+        high[(H - 1 - j) * one + (i % one)] = 255 * (rail > -0.028 && rail < 0.03 ? 1 : rail > -0.074 && rail <= -0.028 ? 0 : rail > -0.092 && rail <= -0.074 ? 0.92 : stone_ + (0.72 - stone_) * poured);
+      }
       const q = (j * W + i) * 4; D[q] = r; D[q + 1] = gr; D[q + 2] = b; D[q + 3] = 255 * al;
     }
   }
@@ -418,5 +435,10 @@ function* streetPicture(N) {
   yield 'frame';
   jobs.upload(t);
   yield;
-  return t;
+  if (!high) return [t, null];
+  const h = new THREE.DataTexture(high, one, H, THREE.RedFormat);
+  h.wrapT = THREE.RepeatWrapping; h.magFilter = THREE.LinearFilter; h.minFilter = THREE.LinearMipmapLinearFilter; h.generateMipmaps = true; h.unpackAlignment = 1; h.name = `${CITY} tram setts' height`; h.needsUpdate = true;
+  jobs.upload(h);
+  yield;
+  return [t, h];
 }

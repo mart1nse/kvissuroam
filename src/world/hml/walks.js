@@ -16,6 +16,7 @@
 // the flat ground. A line's marked parts are a neighbour's, reaching in: felt, not drawn.
 import * as THREE from 'three';
 import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
+import { STONE_3D, stoneTop } from '../stone3d.js';
 import { DATA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
@@ -162,11 +163,12 @@ function* picture(phone, more) {
     return (q(i, j) * (1 - fa) + q(i + 1, j) * fa) * (1 - fb) + (q(i, j + 1) * (1 - fa) + q(i + 1, j + 1) * fa) * fb;
   };
   const stone = Array.from({ length: 64 }, rnd);
+  const high = (e, gap, round) => { const k = Math.min(1, Math.max(0, 1 - (e - gap) / round)); return e < gap ? 0 : 1 - k * k; };      // (a stone's height e from its joint's middle: the joint, then its worn round edge)
   const line = (y) => {
     const v = y / h * tall / 8, band = v < 0.067 ? 0 : v < 0.515 ? 1 : v < 1 ? 2 : v < 1.28 ? 3 : 4, my = v * 8;
     for (let x = 0; x < w; x++) {
       const u = x / w, mx = u * 2;
-      let g, warm = 0;
+      let g, warm = 0, up = 1;                      // (up: how high it stands, src/world/stone3d.js)
       if (band === 0) {
         const joint = Math.min(mx % 1, 1 - (mx % 1));
         g = 0.86 + 0.1 * (soft(u, v, 16) - 0.5) + 0.12 * (rnd() - 0.5) - (rnd() < 0.05 ? 0.16 : 0) - (mx < 1 ? 0.05 : 0);
@@ -178,6 +180,7 @@ function* picture(phone, more) {
         g = 0.72 + 0.36 * (stone[(row * 11 + q * 5) & 63] - 0.5) + 0.1 * (rnd() - 0.5);
         warm = 0.05 * (stone[(row * 3 + q * 17 + 5) & 63] - 0.4);
         if (Math.max(jx, jz) > 0.041) g *= 0.55;
+        up = high(0.05 - Math.max(jx, jz), 0.007, 0.018) * (0.84 + 0.16 * stone[(row * 7 + q * 23 + 3) & 63]);
       } else if (band === 4) {                      // short grass: blades light over dark gaps, a paler tuft here and there
         const tuft = soft(u, v, 8);
         g = 0.7 + 0.18 * (tuft - 0.5) + 0.5 * (rnd() - 0.45);         // (more of the tufts and a wide strip shows the picture coming round every 2 m)
@@ -188,9 +191,10 @@ function* picture(phone, more) {
         g = 0.84 + 0.12 * (tint - 0.5) + 0.07 * (soft(u, v, 16) - 0.5) + 0.08 * (rnd() - 0.5);
         warm = 0.02 * (stone[(row * 5 + q * 3 + 11) & 63] - 0.5);
         if (Math.min(jx, jz) < 0.009) g *= 0.6;
+        up = high(Math.min(jx, jz), 0.006, 0.009) * (0.8 + 0.2 * stone[(row * 3 + q * 29 + 17) & 63]);
       }
       const i = (y * w + x) * 4;
-      d[i] = 255 * Math.min(1, g + warm); d[i + 1] = 255 * Math.min(1, g); d[i + 2] = 255 * Math.min(1, g - warm); d[i + 3] = 255;
+      d[i] = 255 * Math.min(1, g + warm); d[i + 1] = 255 * Math.min(1, g); d[i + 2] = 255 * Math.min(1, g - warm); d[i + 3] = STONE_3D ? 128 + 127 * up : 255;
     }
   };
   for (let y = 0; y < h; y++) { line(y); if (jobs.late()) yield; }
@@ -413,13 +417,21 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
     jobs.add(function* () {
       if (!mat) {
         mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: yield* picture(phone, !L || L.v !== null) });
-        if (MOSSY) {
+        if (MOSSY || STONE_3D) {
+          // (the picture is 2 m by `tall` m, its slabs from 4.12 m down and its setts from 8 m; its fourth channel from a half up is how high they stand)
+          const tall = !L || L.v !== null ? 12 : 8, w = mat.map.image.width, V = (m) => (m / tall).toFixed(5);
           mat.onBeforeCompile = (sh) => {
+            if (STONE_3D) stoneTop(sh, {
+              px: [w, w * tall / 2], uv: 'vMapUv', head: 'vec2 stB2 = vec2(0.0);', first: `stB2 = vMapUv.y < ${V(8)} ? vec2(${V(4.13)}, ${V(7.99)}) : vec2(${V(8.01)}, ${V(10.23)});`,
+              deep: `(vMapUv.y > ${V(4.12)} && vMapUv.y < ${V(10.24)} ? (vMapUv.y < ${V(8)} ? 0.015 : 0.026) : 0.0)`, hold: 'stU.y = clamp(stU.y, stB2.x, stB2.y);',
+              read: (uv, lod) => `(textureLod(map, ${uv}, ${lod}).a * 2.0 - 1.0)`, look: (uv, dx, dy) => `textureGrad(map, ${uv}, ${dx}, ${dy})`, plain: 'texture2D(map, stU)', use: 'diffuseColor.rgb *= stT.rgb;',
+            });
+            if (!MOSSY) return;
             sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMoss;').replace('#include <project_vertex>', '#include <project_vertex>\nvMoss = (modelMatrix * vec4(transformed, 1.0)).xz;');
             sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${MOSS_GLSL}`)
-              .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mossy(diffuseColor.rgb, texture2D(map, vMapUv).g, vMoss);');
+              .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mossy(diffuseColor.rgb, ' + (STONE_3D ? 'stT.g' : 'texture2D(map, vMapUv).g') + ', vMoss);');
           };
-          mat.customProgramCacheKey = () => 'mossy walks';
+          mat.customProgramCacheKey = () => `walks ${MOSSY} ${STONE_3D}`;
         }
         yield 'frame';
       }

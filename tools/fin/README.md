@@ -577,6 +577,11 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from
   the bridge on (`WOOD_RUNS` in `ahvenisto-dress.py`), open mown grass. Nothing tall grows before a cover (`COVER_RUNS`, `plants.js`).
+- The sand outside the last corner (26 Dec 2026; Martin, with a recording from a car and a picture of the game: "ahvenisto last corner outside - looks to be a sand
+  runoff? go frame by frame"): it is one, in the recording and in the 2026 air photo, and the game had tarmac there because the city's map calls all of it the paddock's
+  yard. `LAST_SAND` in `src/world/hml/seen.js`, metres 2722 to 2817 on the left: it begins on a straight line where the gate's paved bay ends, lies behind the kerb to the
+  dark wall's foot, leaves 1.5 m of tarmac round the start line and runs into the rallycross's gravel. Gravel to a wheel; kerb, tarmac, limits and gates as they were. Its
+  colour is the ground program's for a run-off (a tone with a red of 220). Where sand meets tarmac, half a blue goes under the road's red first, or a pale rim of the photo shows.
 - The bridge (24 Dec 2026; Martin: "some tires under the bridge. also open the land up on both sides under the bridge as in the
   video so that the construction of the posts more visible"). `ahvenisto-bridge.py` makes its deck 36 m long, not 22, on the lap's own
   heights, and lays the ground under it as both scans have it: level behind the rails, then slopes up to the deck's ends, bare earth

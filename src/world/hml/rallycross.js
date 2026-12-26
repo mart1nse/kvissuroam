@@ -9,6 +9,7 @@ import COURSE from '../../race/ahvrx.json';
 import { SURFACE } from '../data.js';
 import { markMesh } from '../tln/multiply.js';
 import { within } from './rxground.js';
+import { lastSandTracks } from './seen.js';
 import { RX_FRONT, MOUTH, REACH, EDGE } from '../rxfront.js';
 import { createRxHalo } from '../prn/rxhalo.js';
 
@@ -85,6 +86,7 @@ export function* rallycrossWear(group, world, haze) {
         if (rnd() < 0.3) yield;
       }
     }
+    if (!over) lastSandTracks(marks, TRACK);
     const m = marks.mesh();
     if (!m) continue;
     m.name = over ? 'ahvenisto rallycross tracks, shared' : 'ahvenisto rallycross tracks'; m.userData.within = 240;

@@ -1408,7 +1408,7 @@ ${RIGA ? `          #ifdef FIN_EARTH
           #endif
 ` : ''}${HML ? `          #ifdef FIN_EARTH
             // (the rallycross's gravel is a brown grey sand with stones in it; the roads' own crushed stone reads olive in this light)
-            if (loose > 0.0 && max(feQ.x, feQ.y) < 0.0) gravel *= vec3(1.0, 0.89, 1.4);
+            if (loose > 0.0 && max(feQ.x, feQ.y) < 0.0) gravel *= vec3(1.0, 0.89, 1.4) * mix(vec3(1.0), vec3(1.55, 1.34, 1.1), smoothstep(0.8, 0.84, tn.r));      // (and the circuit's run-offs are packed tan sand, paler than any road: their tone says so, src/world/hml/seen.js)
           #endif
 ` : ''}          diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
           #ifdef FIN_EARTH

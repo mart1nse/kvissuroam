@@ -683,9 +683,10 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     update(car) {
       if (car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 900) line.update(car);     // (the worn line and tyre marks, kartline.js)
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
-      if (![[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]))) return;
+      const there = () => [[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]));
+      if (!there()) return;
       built = true;
-      jobs.add(build, 'rapla kart track');
+      jobs.add(build, 'rapla kart track', there);
     },
   };
 }

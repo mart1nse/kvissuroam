@@ -4867,6 +4867,7 @@ function openGarage() {
   pirita?.mend();
   rplKart?.mend();                                    // (and Rapla's wrapped bundles)
   vantaa?.mend();                                     // (and Vantaa's stacks)
+  thunder?.mend();                                    // (and Helsinki Thunder's rows of tyres and its cones)
   hmlTrack?.mend();                                   // (and Ahvenisto's rallycross's)
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
   rplSm?.resetRidges();                               // (and the supermoto loop's ski pyramids)
@@ -6545,6 +6546,8 @@ let saverTold = false;
 const saver = MENU30 && params.get('saver') !== '0' ? createSaver({ told: (f) => { gfx.heldTo(f); if (f && !saverTold) { saverTold = true; stats.chip('sv'); } console.info(f ? `the browser hands out ${f} pictures a second at most (saving the battery?)` : 'the browser hands out the screen\'s own rate again'); } }) : null;
 let menuSlow = false;
 function menuEvery() {
+  // (a phone's row of cars under the finger: the finger first, the town behind it stands still meanwhile and nothing of it is drawn)
+  if (isTouch && mode === 'menu' && gmap?.rolls) { menuSlow = true; return Math.max(1, Math.round(66 / (steadyPace.known ? steadyPace.refresh : rafMs))); }
   menuSlow = MENU30 && mode === 'menu' && !quiet?.running && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
   return menuSlow ? saver?.asking ? 3 : Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
 }
@@ -7097,6 +7100,7 @@ function frame(ts) {
       pirita?.tick(hitCar, dt, audio, car);
       hmlTrack?.tick(hitCar, dt, audio, car);                        // the tyres and posts beside Ahvenisto's rallycross (src/world/hml/rxside.js)
       vantaa?.tick(hitCar, dt, audio, car);                          // Vantaa's 2,100 stacks of tyres (src/world/hel/vantaatyres.js)
+      thunder?.tick(hitCar, dt, audio, car, mp.remotes());           // Helsinki Thunder's tyres and cones (src/world/hel/thundertyres.js)
       rplKart?.tick(hitCar, dt, audio, car);                         // Rapla's wrapped tyre bundles shoved about (src/world/rpl/wraps.js)
       rxPlace?.tick(hitCar, dt, audio, car);                         // the Audru rallycross's lorry tyre walls giving (Pärnu)
       audruPlace?.huts(hitCar, dt, audio);                           // the Audru circuit's marshal posts broken by our car (Pärnu)

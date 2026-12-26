@@ -79,7 +79,7 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     // the car picked, large at the row's left and out of the row (whatever stood beside it there stays under the finger): the card of the garage of before,
     // see-through (Martin 26 Dec 2026: "bring back the previous layout and look. So a bit see through background with these texts")
     const c = CAR[S.car], ks = $('.ks', carsEl), mark = $(`.k[data-six="${S.car}"]`, ks), by = mark?.nextElementSibling || mark?.previousElementSibling, x = by?.offsetLeft, kp = $('.kp', carsEl);
-    kp.innerHTML = `<b${c.name.length > 24 ? ' class="lg"' : ''}>${esc(c.name)}</b><img src="${carPic(S.car, 1)}" alt="" draggable="false"><span class="kf">${carFigs(S.car).map(([k, n, u, w]) => `<span><small>${k}</small><b>${n}<i>${u}</i></b><u><i style="width:${w}%"></i></u></span>`).join('')}</span>`; kp.setAttribute('aria-label', `${c.name}: all cars`);
+    kp.innerHTML = `<b${c.short.length > 13 ? ' class="lg"' : ''}>${esc(c.short)}</b><img src="${carPic(S.car, 1)}" alt="" draggable="false"><span class="kf">${carFigs(S.car).map(([k, n, u, w]) => `<span><small>${k}</small><b>${n}<i>${u}</i></b><u><i style="width:${w}%"></i></u></span>`).join('')}</span>`; kp.setAttribute('aria-label', `${c.name}: all cars`);
     carsEl.dataset.now = S.car; $$('.k[data-six]', carsEl).forEach((e) => { e.classList.toggle('on', e.dataset.six === S.car); });
     if (x !== undefined && was !== undefined && was !== S.car) ks.scrollLeft += by.offsetLeft - x;
   };
@@ -120,7 +120,7 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     // the garage opens after a drive: on the track the car is at, nothing newly picked
     open(c, gid) { S.free = false; if (gid !== '') S.track = trackOf(c, gid || T[S.track].gid); else if (T[S.track].city !== c) S.track = trackOf(c, 'toome'); if (S.mode !== 'tracks') mode('tracks'); wake(true); show(); },
     sleep() { drove(S.car); order = null; wake(false); },
-    word, get place() { return S.free ? PL[S.spot] : null; }, get trackName() { return T[S.track].name; }, get cityName() { return CITY[T[S.track].city].name; },
+    word, get rolls() { return !!row?.busy; }, get place() { return S.free ? PL[S.spot] : null; }, get trackName() { return T[S.track].name; }, get cityName() { return CITY[T[S.track].city].name; },
     key(e) {
       const k = e.key; if (all) return all.key(k);
       const m = mapNow(); if (isMap() && m) { const w = { w: [0, 1], s: [0, -1], a: [1, 0], d: [-1, 0] }[k.toLowerCase()]; if (w) { m.push(...w); return true; } if (k === '+' || k === '=') { m.zoom(.6); return true; } if (k === '-' || k === '_') { m.zoom(1.7); return true; } }

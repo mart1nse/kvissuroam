@@ -9,7 +9,7 @@
 //  second   off the circuit by the second gravel alone: the gravel shows, no rallycross lap runs;
 //  drift    a whole drift run (tools/fixtures/ahvenisto-run.json) with a lap on: both clocks on the screen on the straight, the lap gone in the loop,
 //           the shared stretch tarmac all the while; and one that goes on along the circuit instead: the box goes, the lap goes on;
-//  cases    what the line opens and what each way on from it leaves: both clocks, the circuit's or the rallycross's alone, the rallycross left half way, the
+//  cases    what the line opens and what each way on from it leaves: one clock on the screen all the way, the circuit's or the rallycross's, the rallycross left half way, the
 //           line backwards, wide of the road, an online race; and the tyre rows that stand on the circuit's tarmac for the rallycross alone;
 //  ways     the RALLYCROSS button, H on it, AHVENISTO from it, R, and the three buttons on the page;
 //  free     on the ground Martin drew beside the course (src/race/ahvrxrelax.js), the circuit's road in it too: no seconds, still its lap;
@@ -224,7 +224,7 @@ if (does('cases')) {
   // available to me: circuit, rallycross and drift. timers for both tracks start ..."), and the tyre rows that stand for the rallycross alone
   await p.evaluate(() => {
     const g = __game;
-    T.see = () => ({ lap: g.race().running, rx: g.rx.counting, box: g.driftRuns().shown, two: !!(T.text('#lap .lt2 b') || T.text('#rxlap .lt2 b')), on: g.ways().on, up: g.world.tyreWalls.filter((W) => W.name === 'rallycross').some((W) => !W.off && T.rowed(W)) });
+    T.see = () => ({ lap: g.race().running, rx: g.rx.counting, box: g.driftRuns().shown, two: !!(T.text('#lap .lt b') && T.text('#rxlap .lt b')), one: !!(T.text('#lap .lt b') || T.text('#rxlap .lt b')), on: g.ways().on, up: g.world.tyreWalls.filter((W) => W.name === 'rallycross').some((W) => !W.off && T.rowed(W)) });
     // (the rows' walls: the ones that are off while nobody is on the rallycross)
     const all = g.world.tyreWalls.filter((W) => W.name === 'rallycross' && W.off); T.rows = all; T.rowed = (W) => all.includes(W);
     T.steps = (L, o) => { const seen = []; let was = ''; const d = T.drive(L, { ...o, see: (i, l) => { T.look(); const q = T.see(), k = JSON.stringify(q); if (k !== was) { was = k; seen.push({ i, ...q }); } o?.see?.(i, l); } }); return { d, seen, end: T.see(), told: TOLD.slice() }; };
@@ -255,9 +255,9 @@ if (does('cases')) {
   const s = (q) => JSON.stringify(q), brief = (q) => q.seen.map((v) => Object.entries(v).filter(([k, w]) => k !== 'i' && w).map(([k]) => k).join('+') || '-').join(' > ');
   if (arg.log) for (const k of ['line', 'straight', 'gravel', 'half', 'back', 'wide', 'race']) console.log('     ', k, brief(r[k]), s(r[k].d), s(r[k].told));
   check(r.rows === 4, 'the rows for the rallycross are there, and off', `${r.rows} of them`);
-  check(r.line.end.lap && r.line.end.rx && r.line.end.two && !r.line.end.up, 'over the line both clocks run, one over the other', brief(r.line));
-  check(r.straight.end.lap && !r.straight.end.rx && !r.straight.end.two && !r.straight.seen.some((q) => q.on || q.up) && !r.straight.d.hits.length, 'straight on: the circuit\'s alone, no row of tyres in its way', `${brief(r.straight)} ${s(r.straight.d.hits)}`);
-  check(!r.gravel.end.lap && r.gravel.end.rx && !r.gravel.end.two && r.gravel.end.up && !r.gravel.end.box && !r.gravel.d.hits.length, 'onto the gravel: the rallycross\'s alone, and the rows stand', `${brief(r.gravel)} ${s(r.gravel.d.hits)}`);
+  check(r.line.end.lap && r.line.end.rx && r.line.end.one && !r.line.seen.some((q) => q.two) && !r.line.end.up, 'over the line both clocks run, one of them on the screen', brief(r.line));
+  check(r.straight.end.lap && !r.straight.end.rx && r.straight.end.one && !r.straight.seen.some((q) => q.two || q.on || q.up) && !r.straight.d.hits.length, 'straight on: the circuit\'s alone, no row of tyres in its way', `${brief(r.straight)} ${s(r.straight.d.hits)}`);
+  check(!r.gravel.end.lap && r.gravel.end.rx && r.gravel.end.one && !r.gravel.seen.some((q) => q.two) && r.gravel.end.up && !r.gravel.end.box && !r.gravel.d.hits.length, 'onto the gravel: the rallycross\'s alone, and the rows stand', `${brief(r.gravel)} ${s(r.gravel.d.hits)}`);
   check(!r.half.end.lap && !r.half.end.rx && !r.half.end.on && !r.half.end.up && r.half.d.hits.every((h) => h[2] < 3), 'off it half way, through its row of loose tyres: its clock stops, none comes in its place, the rows go', `${brief(r.half)} ${s(r.half.told)}`);
   check(!r.back.seen.some((q) => q.lap || q.rx || q.box), 'the line backwards starts nothing', brief(r.back));
   check(r.wide.end.lap && r.wide.pen > 0, 'wide of the road: seconds on the lap, which goes on', `+${r.wide.pen} s ${s(r.wide.told)}`);

@@ -124,7 +124,8 @@ if (only.includes('phone')) {
     // (a real finger, not a scroll by script: every element has touch-action none but what says otherwise)
     const cdp = await p.context().newCDPSession(p), now = () => p.evaluate(() => { const k = document.querySelector('#gmap .ks'), r = k.getBoundingClientRect(); return { at: k.scrollLeft, car: document.querySelector('#gmap .r2cars').dataset.now, x: r.right - 40, y: r.top + r.height / 2 }; });
     const a = await now(), finger = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: a.y }] });
-    await finger('touchStart', a.x); for (let i = 1; i <= 12; i++) { await finger('touchMove', a.x - i * 12); await p.waitForTimeout(16); } await finger('touchEnd'); await p.waitForTimeout(700);
+    await finger('touchStart', a.x); await finger('touchMove', a.x - 9); await p.waitForTimeout(120); const at = (await now()).at - a.at; ok(Math.abs(at - 9) < 2, `the row is where the finger is after 9 px: ${at.toFixed(1)}`);
+    for (let i = 1; i <= 12; i++) { await finger('touchMove', a.x - i * 12); await p.waitForTimeout(16); } await finger('touchEnd'); await p.waitForTimeout(700);
     const b = await now(); ok(b.at > a.at + 60 && b.car === a.car, `a finger scrolls the cars and picks none: ${Math.round(a.at)} to ${Math.round(b.at)}`);
     await p.touchscreen.tap(a.x - 80, a.y); await p.waitForTimeout(500);
     const d = await now(); ok(d.car !== b.car && d.at > 60, `a tap picks one and the row stays: ${d.car}, ${Math.round(d.at)}`);

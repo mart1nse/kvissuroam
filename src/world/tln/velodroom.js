@@ -2096,9 +2096,11 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         if (holes.tri && d < 1500 && ++holes.every >= 6) { holes.every = 0; patchHoles(); }
         return;
       }
-      if (buildStarted || d > 480 || !SPOTS.every((q) => world.ready(q[0], q[1]))) return;
+      if (buildStarted || d > 480) return;
+      const there = () => SPOTS.every((q) => world.ready(q[0], q[1]));
+      if (!there()) return;
       buildStarted = true;
-      jobs.add(function* velodroom() { yield* build(); built = true; }, 'velodroom');
+      jobs.add(function* velodroom() { yield* build(); built = true; }, 'velodroom', there);
     },
   };
 }

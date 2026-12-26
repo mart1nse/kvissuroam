@@ -128,33 +128,38 @@ def planks(H=2.45):
 
 
 # ---------------------------------------------------------------- tyres
-def tyres(n=4, high=5, seed=1):
-    """A bay of the tyre wall: stacks of five, slewed on one another, belts of yellow and black rubber screwed along their foot."""
-    k = Kit(); q = random.Random(seed); r, w = 0.3, 0.2; seg = 10; prof = ((0.86, 0.0), (0.99, 0.045), (1.0, 0.1), (0.99, 0.155), (0.86, 0.2))
-    for i in range(n):
-        for j in range(high):
-            u, v, y = -BAY / 2 + 0.3 + 0.6 * i + q.uniform(-0.03, 0.03), 0.34 + q.uniform(-0.035, 0.03), j * w; c = dim(0x3a3b40, q.uniform(0.85, 1.15)); a0 = q.uniform(0, 0.6)
-            top = j == high - 1
-            for s in range(seg):
-                a, b = a0 + 2 * math.pi * s / seg, a0 + 2 * math.pi * (s + 1) / seg; m = (a + b) / 2
-                if math.sin(m) > 0.5 and not top: continue                                  # (the back of the rows nobody sees)
-                for (r0, y0), (r1, y1) in zip(prof, prof[1:]) if top else ((prof[0], prof[1]), (prof[1], prof[3]), (prof[3], prof[4])):
-                    P = [(u + r * r0 * math.cos(a), v + r * r0 * math.sin(a), y + y0), (u + r * r0 * math.cos(b), v + r * r0 * math.sin(b), y + y0), (u + r * r1 * math.cos(b), v + r * r1 * math.sin(b), y + y1), (u + r * r1 * math.cos(a), v + r * r1 * math.sin(a), y + y1)]
-                    l = math.hypot(y1 - y0, (r0 - r1) * r) or 1; nr, ny = (y1 - y0) / l, (r0 - r1) * r / l; k._smooth('paint', P, [(nr * math.cos(t), nr * math.sin(t), ny) for t in (a, b, b, a)], [parts.soft(c)] * 4)
-                if top: k.face('paint', [(u + r * 0.86 * math.cos(a), v + r * 0.86 * math.sin(a), y + 0.2), (u + r * 0.86 * math.cos(b), v + r * 0.86 * math.sin(b), y + 0.2), (u + r * 0.55 * math.cos(b), v + r * 0.55 * math.sin(b), y + 0.17), (u + r * 0.55 * math.cos(a), v + r * 0.55 * math.sin(a), y + 0.17)], dim(c, 1.1), (0, 0, 1)); k.face('paint', [(u + r * 0.55 * math.cos(a), v + r * 0.55 * math.sin(a), y + 0.17), (u + r * 0.55 * math.cos(b), v + r * 0.55 * math.sin(b), y + 0.17), (u, v, y - 0.05)], 0x17181a, (0, 0, 1))
-    f = folds(seed, 0.018, 0.25); ad(k, 'belt', facing(-BAY / 2, BAY / 2, 0.0, 0.05, 0.58), FRONT, 8, 2, bulge=f)
-    k.face('paint', [(-BAY / 2, 0.0, 0.58), (BAY / 2, 0.0, 0.58), (BAY / 2, 0.03, 0.58), (-BAY / 2, 0.03, 0.58)], 0x6b6040, (0, 0, 1)); return k.shade(reach=0.5, rays=26, strength=0.75, ground=0.0)
+def tyre(k, q, u, v, y, top, r=0.3, seg=10):
+    """One tyre lying at (u, v, y); its hole and bead only where it is the top one."""
+    prof = ((0.86, 0.0), (0.99, 0.045), (1.0, 0.1), (0.99, 0.155), (0.86, 0.2)); c = dim(0x3a3b40, q.uniform(0.85, 1.15)); a0 = q.uniform(0, 0.6)
+    for s in range(seg):
+        a, b = a0 + 2 * math.pi * s / seg, a0 + 2 * math.pi * (s + 1) / seg
+        for (r0, y0), (r1, y1) in zip(prof, prof[1:]) if top else ((prof[0], prof[1]), (prof[1], prof[3]), (prof[3], prof[4])):
+            P = [(u + r * r0 * math.cos(a), v + r * r0 * math.sin(a), y + y0), (u + r * r0 * math.cos(b), v + r * r0 * math.sin(b), y + y0), (u + r * r1 * math.cos(b), v + r * r1 * math.sin(b), y + y1), (u + r * r1 * math.cos(a), v + r * r1 * math.sin(a), y + y1)]
+            l = math.hypot(y1 - y0, (r0 - r1) * r) or 1; nr, ny = (y1 - y0) / l, (r0 - r1) * r / l; k._smooth('paint', P, [(nr * math.cos(t), nr * math.sin(t), ny) for t in (a, b, b, a)], [parts.soft(c)] * 4)
+        if top: k.face('paint', [(u + r * 0.86 * math.cos(a), v + r * 0.86 * math.sin(a), y + 0.2), (u + r * 0.86 * math.cos(b), v + r * 0.86 * math.sin(b), y + 0.2), (u + r * 0.55 * math.cos(b), v + r * 0.55 * math.sin(b), y + 0.17), (u + r * 0.55 * math.cos(a), v + r * 0.55 * math.sin(a), y + 0.17)], dim(c, 1.1), (0, 0, 1)); k.face('paint', [(u + r * 0.55 * math.cos(a), v + r * 0.55 * math.sin(a), y + 0.17), (u + r * 0.55 * math.cos(b), v + r * 0.55 * math.sin(b), y + 0.17), (u, v, y - 0.05)], 0x17181a, (0, 0, 1))
 
 
-def tyresfar():
-    k = Kit(); H = 1.0
-    for i in range(4):
-        u = -BAY / 2 + 0.3 + 0.6 * i; P = [(u + 0.3 * math.cos(a), 0.34 + 0.3 * math.sin(a)) for a in (math.pi, 1.33 * math.pi, 1.67 * math.pi, 2 * math.pi)]
-        for a, b in zip(P, P[1:]):
-            n = ((a[0] + b[0]) / 2 - u, (a[1] + b[1]) / 2 - 0.34, 0)
-            for j in range(2, 5): k.face('paint', [(*a, 0.2 * j), (*b, 0.2 * j), (*b, 0.2 * j + 0.2), (*a, 0.2 * j + 0.2)], lambda uu, v, y, j=j: 0x1d1e20 if abs(y - 0.2 * j) < 0.01 else 0x3a3b40, n)
-        k.face('paint', [(u - 0.3, 0.1, H), (u + 0.3, 0.1, H), (u + 0.24, 0.6, H), (u - 0.24, 0.6, H)], 0x2c2d30, (0, 0, 1))
-    ad(k, 'belt', facing(-BAY / 2, BAY / 2, 0.0, 0.05, 0.58), FRONT); return k
+def stack(cut, seed, high=5):
+    """A stack of the tyre wall by itself, its middle at the origin, five tyres slewed on one another, its own 0.6 m of the belt screwed along its foot (cut: which
+    part of the belt's picture, its yellow length or its black one): a car shoves each stack by itself (src/world/hel/thundertyres.js)."""
+    k = Kit(); q = random.Random(seed)
+    for j in range(high): tyre(k, q, q.uniform(-0.03, 0.03), q.uniform(-0.03, 0.03), 0.2 * j, j == high - 1)
+    f = folds(seed, 0.018, 0.5); ad(k, 'belt', facing(-0.3, 0.3, -0.34, 0.05, 0.58), FRONT, 3, 2, cut=(*cut, 0, 1), bulge=f)
+    k.face('paint', [(-0.3, -0.34, 0.58), (0.3, -0.34, 0.58), (0.3, -0.31, 0.58), (-0.3, -0.31, 0.58)], 0x6b6040, (0, 0, 1)); return k.shade(reach=0.5, rays=26, strength=0.75, ground=0.0)
+
+
+def stackfar(belt):
+    """The same from afar: six sides, the belt a plain colour."""
+    k = Kit(); H = 1.0; P = [(0.3 * math.cos(math.pi * i / 3), 0.3 * math.sin(math.pi * i / 3)) for i in range(6)]
+    for i in range(6):
+        a, b = P[i], P[(i + 1) % 6]; n = (a[0] + b[0], a[1] + b[1], 0)
+        for j in range(5): k.face('paint', [(*a, 0.2 * j), (*b, 0.2 * j), (*b, 0.2 * j + 0.2), (*a, 0.2 * j + 0.2)], lambda uu, v, y, j=j: 0x1d1e20 if abs(y - 0.2 * j) < 0.01 else 0x3a3b40, n)
+    k.face('paint', [(*p, H) for p in P], 0x2c2d30, (0, 0, 1)); k.face('paint', [(-0.3, -0.34, 0.05), (0.3, -0.34, 0.05), (0.3, -0.34, 0.58), (-0.3, -0.34, 0.58)], belt, FRONT); return k
+
+
+def onetyre():
+    """A tyre off the top of a stack, its middle at the origin."""
+    k = Kit(); tyre(k, random.Random(5), 0, 0, -0.1, True); k.lathe('paint', 0, 0, [(0.17, -0.07), (0.258, -0.1)], 0x2a2b2e, 10, cap=False); return k.shade(reach=0.3, rays=12, strength=0.5)
 
 
 # ---------------------------------------------------------------- boards and banners
@@ -412,7 +417,7 @@ def cart():
 
 
 def models():
-    return dict(slab=lambda: slab(1), slabb=lambda: slab(5), slabfar=slabfar, fence=fence, hoard=hoard, planks=planks, tyres=tyres, tyresb=lambda: tyres(seed=4), tyresfar=tyresfar,
+    return dict(slab=lambda: slab(1), slabb=lambda: slab(5), slabfar=slabfar, fence=fence, hoard=hoard, planks=planks, stacky=lambda: stack((0.02, 0.24), 1), stackb=lambda: stack((0.53, 0.75), 4), stackyfar=lambda: stackfar(0xc9ab46), stackbfar=lambda: stackfar(0x2e2e33), onetyre=onetyre,
                 wanders=lambda: onwall('anders', 4.7), wd2=lambda: onwall('d2row', 3.15), wpartek=lambda: onwall('partek', 3.1), werics=lambda: onwall('erics', 6.6), wsmall=lambda: onwall('small', 2.2),
                 wandersG=lambda: onwall('andersG', 4.7), wsmallG=lambda: onwall('smallG', 2.2), handersG=lambda: hung('andersG', 6.2, 1.19, 1.62), sandersG=lambda: standing('andersG', 6.0, 1.15, 0.5), bandersG=lambda: band('andersG', 7.8),
                 handers=lambda: hung('anders', 6.2, 1.19, 1.62), hd2=lambda: hung('d2big', 5.4, 2.66, 2.0, 0.5), hd2row=lambda: hung('d2row', 4.6, 1.4, 1.6), herics=lambda: hung('erics', 8.0, 1.16, 1.7),

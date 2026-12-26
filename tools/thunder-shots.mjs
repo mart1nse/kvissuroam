@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const { pts: P } = JSON.parse(readFileSync(new URL('../src/race/thunder.json', import.meta.url))), N = P.length;
-const ALL = ['1504', '60', '200', '330', '470', '640', '700', '780', '850', '945', '1060', '1180', '1270', '1370', '1450', '1488'];
+const ALL = ['1278', '60', '200', '330', '470', '640', '700', '780', '850', '945', '1060', '1180', '1270', '1370', '1450', '1488'];
 const args = process.argv.slice(2), out = args.shift(), opt = (k, d) => (args.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
 const phone = args.includes('phone'), views = args.filter((a) => !a.includes('=') && a !== 'phone');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

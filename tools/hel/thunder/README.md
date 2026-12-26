@@ -73,6 +73,12 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 - The start and finish line has the game's black gantry with LINNARING alone on it (`src/world/hel/thundergantry.js`; he, the same evening), its towers right behind the walls.
 - What the server holds a lap to (`worker/seenline.js`, `node tools/lap-cheat-test.mjs`): `tools/fin/README.md`, "What a lap is held to on the server"; the same for both cities.
 - The run-off that costs nothing (`src/race/thunderrelax.js`): the mouth of the side street behind the opening at 1,574 to 1,587 m, as he drew it.
+- A hard hit and the tyres (Martin, the same night: "Make it bounce or spin so the speed drop is not so severe ... review where the barriers have non concrete parts like tires etc, and have
+  them be soft and bouncy and move etc"). `world.wallSwing` (`SWING_*` and `wallSwing` in `src/cars/physics.js`): from 2.5 m/s into a wall the car is thrown off, turned round and rocked, and
+  what it was spared at once (half of it) goes in the next second. An M3 at 140 km/h and 20 degrees has 80 km/h a quarter of a second later where it had 2. Leaning on a wall is as it was.
+  The 24 rows of tyres are 1,280 bodies (`STACK`, `tyreStacks` in thunderplan.js, `spring`, `home` and `rub` of `addTyreWall`; drawn by `src/world/hel/thundertyres.js`): they give, spring the car
+  off, go back to their places and lose tyres off their tops; the garage mends them. The cones are knocked over. After a change to any of those figures search the bends again: a wall that
+  gives speed back is a brake that costs nothing (with a third in place of the half one car came level with its road line in one bend).
 - Checks: `node tools/thunder-limits-test.mjs` (no page), `node tools/thunder-test.mjs` (dev server: `only=road`, `only=walls from= to=`, `only=laps`, side by side), `node tools/thunder-shots.mjs <dir>`,
   `node tools/freeze-profile.cjs route=lap "q=fin=1&city=helsinki"` (and `touch`), `node tools/phone-lap-memory.cjs track=thunder`. After a change to the course:
   step 2.

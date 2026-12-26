@@ -13,9 +13,14 @@
 // circuit waited so on its banners' font in the garage, 12 s with the garage on screen and no click answered
 // (Martin 9 Dec 2026: "a blankish background with buttons unclickable for a few seconds"). Such a job goes into the
 // queue there and goes on a step a frame until it is done, live or not.
+// `jobs.add(fn, label, there)`: a job that reads the ground's heights and waits on something. While it waits the car may be
+// put across the map and its map squares go; the picture came, the build went on, and `heightAt` answered from the coarse far
+// ground: Ahvenisto's drift marks lay up to 1.9 m over the road for the rest of the visit (Martin, 26 Dec 2026: "marks layer floating
+// in space"). So before each step `there()` is asked whether that ground is in. Where it is not, the job is set aside, out of the
+// queue (nothing waits for it, GETTING READY neither), and goes on where it stopped once the ground is back.
 import { pastel } from './world/pastel.js';
 
-const queue = [];
+const queue = [], aside = [];               // aside: jobs whose ground is not there now (`there` above)
 let live = false, restUntil = 0, uploader = null, doubles = 0, sent = 0, stepAt = Infinity;
 let top = '', topMs = 0;                    // the longest step of the last tick and its job's label (for the hitch account)   // stepAt: when the step now running began (Infinity outside the queue)
 const slow = [];                            // the last steps that took over 20 ms: [label, step, ms] (for looking into pauses)
@@ -32,11 +37,27 @@ function pause(t) {
   const waited = queue.length ? t - queue[0].t : 0;
   return waited > 5000 ? 0 : waited > 2000 ? 30 : 90;
 }
+// is the job's ground gone? Then it is set aside (the caller has taken it off the queue)
+function lost(job) {
+  if (!job.there || job.there()) return false;
+  aside.push(job);
+  return true;
+}
+// those whose ground is back go on
+function back() {
+  for (let i = aside.length - 1; i >= 0; i--) {
+    const job = aside[i];
+    if (!job.done && !job.there()) continue;
+    aside.splice(i, 1);
+    if (!job.done) { job.t = now(); queue.push(job); }
+  }
+}
 function finish(job) {
   const was = pastel.on;
   pastel.on = job.pastel;
   try {
     for (;;) {
+      if (lost(job)) return;
       const r = job.it.next();
       if (r.done) break;
       if (r.value === 'wait') { queue.push(job); return; }      // (on with the queue: see 'wait' above)
@@ -46,14 +67,14 @@ function finish(job) {
 }
 
 export const jobs = {
-  // queue a job; returns a handle: { done, cancel() }
-  add(fn, label = '') {
+  // queue a job; returns a handle: { done, cancel() }. there(): is the ground it stands on in? (see the head)
+  add(fn, label = '', there = null) {
     // (the same function while it still waits or runs: not again. A place whose `built` flag was set only
     // inside its build was queued anew every frame until the queue reached it, and then built that many
     // times over: Katoliku nine times in a test drive as an old computer, 21 Nov 2026. `doubles` counts
     // them for the perf check.)
     if (live) for (const q of queue) if (q.fn === fn && !q.done) { doubles++; if (doubles === 1) console.warn('queued twice:', label); return q; }
-    const job = { fn, it: fn instanceof GEN ? fn() : (function* () { fn(); })(), done: false, label, n: 0, t: now(), pastel: pastel.on,   // (pastel: queued by a place whose paint goes pastel, src/world/pastel.js)
+    const job = { fn, it: fn instanceof GEN ? fn() : (function* () { fn(); })(), done: false, label, there, n: 0, t: now(), pastel: pastel.on,   // (pastel: queued by a place whose paint goes pastel, src/world/pastel.js)
       place: this.place, cancel() { this.done = true; } };
     if (live) queue.push(job); else finish(job);
     return job;
@@ -71,10 +92,11 @@ export const jobs = {
   tick(budget = 4, long = 12, hurry = false, fine = false) {
     const t0 = now(), waits = new Set();
     sent = 0; top = ''; topMs = 0; stepMs = STEP;
+    if (aside.length) back();
     if (t0 < restUntil && !hurry) return;
     while (queue.length) {
       const job = queue[0];
-      if (job.done) { queue.shift(); continue; }
+      if (job.done || lost(job)) { queue.shift(); continue; }
       if (waits.has(job)) break;                 // (round the queue once: every job left waits on something)
       const s0 = stepAt = now();
       if (fine) stepMs = Math.max(1, Math.min(STEP, budget - (s0 - t0)));
@@ -117,6 +139,8 @@ export const jobs = {
   get waited() { while (queue.length && queue[0].done) queue.shift(); return queue.length ? now() - queue[0].t : 0; },
   get live() { return live; },
   get slow() { return slow; },
+  // the labels of the jobs whose ground is not in now
+  get aside() { return aside.map((j) => j.label); },
   // the label of the longest step of the last tick ('' if none ran): what a hitch named "building" was
   get top() { return top; },
   get doubles() { return doubles; },
@@ -131,14 +155,14 @@ export const jobs = {
     if (!v) this.drain();
   },
   // (a job that waits on something ('wait') goes back into the queue: once round, not round and round)
-  drain() { for (const job of queue.splice(0)) if (!job.done) finish(job); },
+  drain() { if (aside.length) back(); for (const job of queue.splice(0)) if (!job.done) finish(job); },
   // A hand-made place is queued once the map squares under it are in (`place`: set by main.js while it asks the places).
   // When the car is then put across the map, those squares go, and a place still waiting its turn would be laid on the
   // coarse ground, up to metres off, for the rest of the visit (Baeri's paving in a test, 23 Dec 2026). So such builds are done
   // first, under GETTING READY. One that waits on something ('wait') stays in the queue.
   place: false,
   finishPlaces() {
-    for (const job of queue.filter((q) => q.place && !q.done)) {
+    for (const job of queue.filter((q) => q.place && !q.done && (!q.there || q.there()))) {
       const was = pastel.on;
       pastel.on = job.pastel;
       try { let r; do r = job.it.next(); while (!r.done && r.value !== 'wait'); job.done = r.done; } catch (err) { console.error(err); job.done = true; } finally { pastel.on = was; }

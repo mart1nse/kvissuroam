@@ -16,6 +16,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   set before `jobs.add`, `if (jobs.late()) yield;` in long loops, `yield 'frame'` before a long step, `yield 'wait'` while
   waiting on something async, hot loops in plain functions the generator calls. Added inside a place's `update`, the queue
   or `warm.scope(...)`, so the warmer makes its programs and sends its pictures ahead. Whole car models in the car worker.
+  And a build that waits on anything (a picture, a font, a bake) and then reads the ground says which ground: `jobs.add(fn, name, there)`, `there()` true while its
+  map squares are in (Martin, 26 Dec 2026, of Ahvenisto: "drift marks layer floating in space"). The car may be put across the map meanwhile; without it the rest is laid on the coarse
+  far ground, up to metres off, for the whole visit. `node tools/ground-wait-test.mjs` (dev server): a new track gets a line in its `PAGES`.
 - Seen only near: `userData.within` (m), or a distance like the parked cars' `VIEW`; seen from far: a simple far form or
   a limit that follows the graphics level. Nothing off a lap builds or loads while lapping (`busy`, `keep`). A far-away
   hand-made area builds when the car comes near, never at start.
@@ -2101,7 +2104,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
   from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node --import ./tools/draw-nothing.mjs tools/ahvenisto-rx-test.mjs`.
   Ground beside it that costs nothing is `src/race/ahvrxrelax.js` (26 Dec; Martin's green lines); after a change there `node tools/tapa-cuts-test.mjs track=ahvenisto` says whether a short cut pays.
-  Both clocks run from the line and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
+  Both clocks run from the line, one alone is on the screen (the circuit's until the gravel), and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
   table of cases, at the head of `ahvtracks.js`; `ahvturns.js`). What only the rallycross has on tarmac that it shares (tyres and tapes that push its way to the outside, a curved
   tyre wall) comes up out of the road for whoever is on its way and goes down again (`RX_THERE.up`, `W.off` of a tyre wall): nobody on the circuit meets it.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
@@ -2784,6 +2787,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day. A hit takes more than a touch, or a slow car's quickest brake is the tyres.
   Since that evening so much only along the outside of the turns (`OUTER` there, `scrubAt(side, station)`; he: "reduce the stickyness of the walls ... in the places it will not gain much time. leave the
   stickyness to to the outer edges of turns"): the other walls, three fifths, take a seventh of it (`SCRUB_LIGHT`). A changed bend moves its line in that list; `thunder-limits-test.mjs` finds an outside left out.
+  And a hard hit there does not stop a car dead (the same night; he: "Make it bounce or spin so the speed drop is not so severe"): `world.wallSwing` throws it off, turns it round and takes the rest in the
+  next second; its rows of tyres are bodies that spring back (`spring`, `home` of `addTyreWall`; `src/world/hel/thundertyres.js`). Another lap that wants either says so by those; with a figure changed, search the bends again.
 - One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
   Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 

@@ -1063,9 +1063,10 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       if (car) halo.update(car.x, car.z);
       if (car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 900) line.update(car);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
-      if (![DP[0], DP[DN >> 1], DP[DN - 1], P[SM.finish]].every((q) => world.ready(q[0], q[1]))) return;
+      const there = () => [DP[0], DP[DN >> 1], DP[DN - 1], P[SM.finish]].every((q) => world.ready(q[0], q[1]));
+      if (!there()) return;
       built = true;
-      jobs.add(build, 'rapla supermoto bridge');
+      jobs.add(build, 'rapla supermoto bridge', there);
     },
   };
 }

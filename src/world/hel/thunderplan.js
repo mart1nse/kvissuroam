@@ -215,30 +215,45 @@ export function wall() {
   return WALL;
 }
 // rows of tyres and what stands behind the wall: { model, x, z, yaw, k, st, a, b }
-export function tyreRows() { const out = []; for (const [side, a, b, model, where] of TYRE_ROWS) bays(side, a, b, () => (where === 'in' ? -TYRES : 0), (p, q, yaw, k, st) => out.push({ model, side, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw, k, st: wrap(st), a: [p[0], p[1]], b: [q[0], q[1]] })); return out; }
 export function behind() {
   const out = [];
   for (const [side, a, b, model] of BEHIND) bays(side, a, b, (st) => wallOut(side, st), (p, q, yaw, k, st) => { if (!inside(GAPS, side, st)) out.push({ model, side, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw, k, st: wrap(st) }); });
   return out;
 }
 
-// what a car runs into, as boxes for world.addSolids: slabs in line brought together, with the tyres before them where they stand.
+// The stacks of those rows, four a bay, each a body a car shoves (src/cars/tyrewall.js; Martin, 26 Dec 2026: "review where the barriers have non concrete parts like
+// tires etc, and have them be soft and bouncy and move etc"): their middles ROW_IN behind the edge, a hand's breadth of room to the wall behind, where they squeeze flat and spring
+// back. A list a row: { x, z, bx, bz (the way back), yaw, st, room, tyres }
+export const ROW_IN = 0.34, STACK = { name: 'thunder tyres', r: 0.3, h: 0.2, mass: 60, bounce: 0.25, slide: 6, most: 1.1, fly: 5, pop: 7, spring: 2.5, home: 40, rub: 0.45, rock: 0.5 };
+export function tyreStacks() {
+  const rows = [];
+  for (const [side, a, b] of TYRE_ROWS) {
+    const row = [];
+    bays(side, a, b, () => 0, (p, q, yaw, k, st) => {
+      const c = Math.cos(yaw), s = Math.sin(yaw), x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2;
+      for (let i = 0; i < 4; i++) { const u = (0.6 * i - 0.9) * k; row.push({ x: x + u * c + ROW_IN * s, z: z - u * s + ROW_IN * c, bx: s, bz: c, yaw, k, st: wrap(st), room: TYRES - ROW_IN - STACK.r, tyres: 5 }); }
+    });
+    rows.push(row);
+  }
+  return rows;
+}
+
+// what a car runs into, as boxes for world.addSolids: slabs in line brought together (the tyres before them are bodies of their own: tyreStacks).
 // Each says its station, for its height where a deck goes over (those are the ground's own piers instead: see thunder.js)
 export function wallBoxes() {
   const out = [], W = wall(), LONG = 11, OFF = 0.04;
-  const thick = (st, side) => { const r = inside(TYRE_ROWS, side, st); return r ? TYRES : 0; };
   let i = 0;
   while (i < W.length) {
-    const s = W[i], t = thick(s.st, s.side), first = s.a;
+    const s = W[i], first = s.a;
     let j = i, last = s.b;
     const pts = [s.b];
-    while (j + 1 < W.length && W[j + 1].run === s.run && thick(W[j + 1].st, s.side) === t) {
+    while (j + 1 < W.length && W[j + 1].run === s.run) {
       const q = W[j + 1].b, dx = q[0] - first[0], dz = q[1] - first[1], l = Math.sqrt(dx * dx + dz * dz);
       if (l > LONG || pts.some((p) => Math.abs((p[0] - first[0]) * dz - (p[1] - first[1]) * dx) / l > OFF)) break;
       j++; last = q; pts.push(q);
     }
-    const dx = last[0] - first[0], dz = last[1] - first[1], l = Math.sqrt(dx * dx + dz * dz), ax = (s.side * dz) / l, az = (-s.side * dx) / l, mid = (THICK - t) / 2;
-    out.push({ x: (first[0] + last[0]) / 2 + ax * mid, z: (first[1] + last[1]) / 2 + az * mid, yaw: Math.atan2(ax, az), hx: l / 2 + 0.03, hz: (THICK + t) / 2, st: s.st, ax, az, scrub: scrubAt(s.side, s.st) });
+    const dx = last[0] - first[0], dz = last[1] - first[1], l = Math.sqrt(dx * dx + dz * dz), ax = (s.side * dz) / l, az = (-s.side * dx) / l, mid = THICK / 2;
+    out.push({ x: (first[0] + last[0]) / 2 + ax * mid, z: (first[1] + last[1]) / 2 + az * mid, yaw: Math.atan2(ax, az), hx: l / 2 + 0.03, hz: THICK / 2, st: s.st, ax, az, scrub: scrubAt(s.side, s.st) });
     i = j + 1;
   }
   return out;

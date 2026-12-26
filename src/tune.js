@@ -69,6 +69,7 @@ const ROWS = [
   ['carshade', 'CAR SHADE DIM (TREES, BRIDGES)', 0, 2, 0.05],
   ['cshadow', 'SHADE UNDER CARS', 0, 1, 0.05],
   ['feet', "SHADE AT THINGS' FEET", 0, 1.5, 0.05],
+  ['stone', 'STONE DEPTH (PAVING)', 0, 3, 0.05],
   ['corner', 'CORNER SHADE', 0, 2, 0.05],
   ['airsun', 'LIGHT BETWEEN TREES', 0, 4, 0.1],
   // haze and fog
@@ -136,6 +137,7 @@ const ROWS = [
   ['carmist', 'CAR CUTS THE MIST', 0, 1, 0.05],
   ['roofmist', 'SCARVES OVER THE ROOFS', 0, 3, 0.05],
   ['steam', 'STEAM', 0, 2.5, 0.05],
+  ['steamkind', 'STEAM KIND (RISE, SILK, MILK)', 0, 2, 1],
   ['river', 'MIST ON THE WATER', 0, 2.5, 0.05],
   ['flood', 'FLOODLIGHTS', 0, 2.5, 0.05],
   ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05],

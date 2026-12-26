@@ -484,10 +484,20 @@ enough to make that happen at DRIVE.
     after 15 calm windows whatever the timer says (`judgePc` in `src/dynres.js`).
   - Late frames take the sharpness first and the rate 16 s later at most (`easier`); the steady rate begins at full sharpness, the
     full one where it was left (`paced`). On a fast screen a computer goes by the screen's own refresh (`perCall` in `frame`): a
-    busy card's calls come 17 and 25 ms apart and read as a slower screen's. Phones keep their rules: the graphics come first there.
+    busy card's calls come 17 and 25 ms apart and read as a slower screen's. An Android phone keeps its rules: the graphics come first there.
   - `node tools/rates-test.mjs` (2 s; `log`, `seed=<n>`) drives the four together on 21 made-up computers and holds the rate and the
-    share of uneven pictures of each; `node tools/rates-page-test.mjs` (dev server, a minute) does two of them on the real page.
+    share of uneven pictures of each (and six iPhones; `old`: by the phones' rules); `node tools/rates-page-test.mjs` (dev server, a minute) does two of them on the real page.
     Run both after any change to `pace.js`, `dynres.js`, `hold.js`, `cardtrust.js` or `ratesFrame` in `src/main.js`.
+- An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
+  kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:
+  - Work of the queue stood before the drawing, so the picture was handed over late in its refresh: over 12 ms into it 1.45 times a second, 0.06 with the building after it
+    (`BUILD_LAST` in `src/main.js`, phones too now). Nothing of a street comes noticeably later, and the page holds no more.
+  - An iPhone and an iPad go by a computer's rules for the rate and the sharpness (`SIXTY`): their screen has nothing between 60 and 30, and by the phones' rules one
+    busy square was a minute at 30 at the least. A made-up one on a lap with a heavy stretch: 59 a second for 44.
+  - /stats counts phones by kind (the fold "iPhones and other phones": older and newer iPhones, iPads, Android): hitches and what each was, the share of the time that was
+    uneven, the share held at a lower rate. Read it before guessing; until that day iPhones were in one sum with everybody.
+  - Weighed and not done: the garbage collector's stops there are 6 to 10 ms every two seconds, a full one 12 to 25 every quarter of a minute; what makes the garbage is many
+    small things (the largest a tenth, a front's walls gathered as it is built), none worth a change by itself. The sun's kept shadow in more parts on an older iPhone buys the page nothing.
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. The options window's line ends with the three
@@ -915,7 +925,7 @@ drawn, whatever each holds. For every city:
 - What a small chip reads less of, the picture the same to the eye: the ground's light form (`lightGround` in `src/world/terrain.js`; `?lightground=0`, `1`; a new line in the ground's program says
   whether the light form has it), and pictures read along a slant 2 or 4 times, not 8 (`ANISO` in `src/main.js`; `?aniso=N`). GRAPHICS HIGH has all of both. Under full
   sharpness the built-up picture sharpens more (`?lowcrisp=0`), at no cost.
-- Building is a task of its own after the frame has handed its picture over (`buildStep`, `src/buildroom.js`; `?buildlast=0`; computers), and takes what is left of the frame until the next, so
+- Building is a task of its own after the frame has handed its picture over (`buildStep`, `src/buildroom.js`; `?buildlast=0`; phones too since 26 Dec 2026), and takes what is left of the frame until the next, so
   `jobs.late()` comes earlier on a busy one: a queued build must stop in all its long loops, not count on 5 ms. What a build may still not do in one go: hand a long list to
   `world.addSolids` (`yield* world.addSolidsSteps(list)`), drape a long line (`drapeSteps`), lay a wall's or a bend's rows (`wallSteps`, `bentSteps`). Ground without its
   kerbs is `world.bareAt(x, z)` in a hot loop: `heightAt` less `kerbAt` looks every kerb up twice. A build that ran on past the next refresh is told with the frame it made
@@ -2517,6 +2527,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   curtains. Their light on the town is one `LightProbe` in the scene from the start; what lies flat takes their violet, not their green ("reduce just a touch the greenness in the world (but leave it in the sky etc)").
 - A street lamp that is to light things is a head in `props.heads`, nothing more: `src/lamplight.js` lights walls, road and cars round the nearest twelve from the frame's own depths, with the trees' leaves
   in between, where the frame is built up (`src/temporal.js`). A new lamp gets no light and no painted pool of its own within 62 m. Computers with the effects; a phone keeps the painted pools.
+- Its steam has a look of its own in three kinds (`src/world/steamrise.js`, the STEAM button; `rise` of `src/world/steam.js`, Riga's is the file's own). What reads the small mist noise up a
+  column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
@@ -2544,6 +2556,8 @@ weathered walls; "Start builing, use blender. add also to the racetracks which m
 ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `tools/hel/README.md`, "Lit rooms ...", has the tools and what runs again after a bake.
 - A room is a tile of one picture read in the window's own pixel, along the eye's way: no shape, piece or program more for a window, whichever it is. A new kind of house or glass asks
   `roomBehind`; which window is lit, and when it goes on or off, is worked out from its number and the clock (`roomLit`), the same in the wall's program, the light on the ground and the script.
+- No glass in the plane of another face (26 Dec 2026, Martin: "some windows flickering"): each pane has its own room, so two in one plane flicker. After a landmark's bake, any city's: `node
+  tools/coplanar.mjs public/data/<city>/bake [name]`, a few seconds. And a window keeps its light for 10 to 40 minutes, or a long house blinks.
 - Light on the ground is never a real light: sheets laid on what is there (`src/world/alive.js`), one shape for all of them, filled in the queue as the car goes. What throws some says so in a list
   (`GLOW` among a house's parts, `LIT_PLACES` for a landmark's shops and a wall's lamp), never by a mesh of its own. A home's pane is dim, a shop's warm: his "not too dramatic".
 - Colours of light are given as the screen shows them and blended there (the frame is 8 bits a colour as shown), so a figure worked out in linear light comes out pale.
@@ -2622,6 +2636,17 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 - One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
 - Trees bow in that wind near and far alike (`BOW` in `src/trees/skin.js`); their kept shadow stands. The oldest park trees are kinds 17 to 19 (`tools/trees/oldwood.py`, `OLD_TREES`; `&oldtrees=0`), told by a tree's height and width in the scan, never by a list.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
+
+## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna and Riga (26 Dec 2026)
+Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`
+(`&stone3d=0` flat; `&stone3d=1` tries it in a live Estonian city; the look's `stone` STONE DEPTH). Setts, slabs, blocks, a yard's paving and the trams' track. For whoever lays stones next:
+- Only the eye's way through the picture is followed, some 1 to 3 cm down: no shape, piece, program or physics more. Near the eye alone (17 m, a phone's 10), let out to nothing before a joint is under a pixel.
+  At speed they lie flat (let out from 45 km/h, gone at 85) and on the bottom graphics levels too (`stoneAt`, `stoneDepth.on`): a frame full of setts is some 7 % heavier with them.
+- A picture of stones says how high it stands in a channel nothing used: the Blender ones out of the same models (`tools/tln/blender/tiles.py heights`, run it again after a change to one of the four), a painted
+  one as it is painted. A material takes it by `stoneTop(sh, {...})`. The ground's own setts and yards are worked out from the same rule as their colour (`settHigh`, `paverHigh`): a change to one is a change to
+  the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
+- What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
+- A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,

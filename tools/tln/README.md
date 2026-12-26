@@ -9,6 +9,7 @@ a minute or less each. The same recipe gives the same file.
 | --- | --- | --- |
 | `blender/parts.py` | | the tool set: `Kit` (faces, boxes, bars, tubes, lathed shapes, any Blender object), `shade` (the dark where shapes meet, kept in the corners' colours), `facade` (a wall with real openings), `write` |
 | `blender/tiles.py [kind ...]` | `public/data/tiles/<kind>.jpg` | fifteen tiling pictures of modelled stones, bricks, tiles, boards, kerb blocks, tarmac and gravel; metres a tile in `src/world/tiles.js` and `GRAIN` in parts.py (keep the two alike) |
+| `blender/tiles.py heights` | `public/data/tiles/heights.webp` | how high the same stones stand (slabs, pavers, setts, flags, one under the other; it prints what white is, in metres: `TOP` in `src/world/tln/pave.js`), for `src/world/stone3d.js`; after a change to one of the four |
 | `blender/things.py` | `public/data/tln/bake/things.bin` | furniture many places share: benches, picnic tables, bins, boulders, a basketball hoop, table tennis, an old lamp post, a notice board |
 | `blender/velodrome.py` | `.../velodrome.bin` | the velodrome's stands, main building, tunnels, goals, benches, masts. `velo-tunnels.json` is the tunnels' and the ground's own lines, written by `node tools/tln/velo-profile.mjs` from the running game: run that first when `velodroom.js` changes them |
 | `blender/start.py` | `.../start.bin` | the kiosk shelter and the curved wall by the laps' start |

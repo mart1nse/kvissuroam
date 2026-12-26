@@ -8,7 +8,7 @@
 // only a slot of 4096 and a small rank made from it (`u`), shared with thousands of others: see worker/uniq.js.
 
 import { CITY } from './city.js';
-import { SCREEN, IOS_BROWSER } from './iphone.js';
+import { SCREEN, IOS_BROWSER, IPHONE, NEW_IPHONE, IOS } from './iphone.js';
 
 const HEAT = 250;                // heat map squares, metres (the same as HEAT in worker/stats.js)
 
@@ -57,7 +57,7 @@ function source() {
   return clean(host) || 'direct';
 }
 
-let chip = '';                   // which kind of graphics chip a computer has (src/chips.js): old, office, newer, other, software; '' on a phone
+let chip = '';                   // which kind of graphics chip a computer has (src/chips.js): old, office, newer, other, software; a phone: iph, iphn, ipad, andr
 let first = null, sent = 0, loadMs = 0, loaded = false, drove = false, peak = 0, lapCp = -1, dev = '', wallAt = 0, perfAt = 0, driveAt = 0, frzN = 0, hitN = 0, onStage = false, lvl;
 const once = new Set();
 const errSeen = new Set();
@@ -241,7 +241,7 @@ const crowd = (n) => bucket(n || 0, [1, 10, 30, 60], ['0', '1-9', '10-29', '30-5
 function hitch(h) {
   const d = dev || 'other';
   if (hitN++ >= 60) return;
-  stats.chip('h');
+  stats.chip('h'); stats.chip(`h:${String(h.why).slice(0, 4)}`);
   const facts = {
     why: h.why, new: h.news, on: crowd(h.others),
     len: bucket(h.ms, [50, 100, 250], ['<50', '50-100', '100-250', '250+']),
@@ -271,7 +271,7 @@ export const stats = {
     try { src = source(); } catch { /* never in the way */ }
     first = { ...device(isTouch), ret, crash, lite: !!lite, sw: !!software, src };
     dev = first.dev;
-    chip = dev !== 'desktop' ? '' : software ? 'software' : kind || 'other';
+    chip = dev !== 'desktop' ? (IPHONE ? (NEW_IPHONE ? 'iphn' : 'iph') : IOS ? 'ipad' : 'andr') : software ? 'software' : kind || 'other';
     this.chip('n'); if (plain) this.chip('plain');
     // The graphics crash guard found that the last visit died on screen (src/quality.js): one line of
     // clues, so /stats can tell a phone out of memory from a page killed for something else (Martin
@@ -333,6 +333,9 @@ export const stats = {
   // `plain` those with the lighter page, <a frame rate> and `l<level>` seconds driven, `h` short hitches, `z` freezes of 1 s and more, `w` and `wn` the start
   // weighed on the card (src/startweigh.js: the sum of its ms a megapixel of the plainest frame, and how many), `sv` visits whose browser holds
   // the pictures back to save the battery (src/saver.js). The kind alone, never the chip's name.
+  // And the phones (26 Dec 2026, Martin, of an iPhone 13's player: "a bit of stutteriness"; until then one figure stood for all phones): `iph` the
+  // iPhones up to the 14, `iphn` the newer (src/iphone.js), `ipad`, `andr` the rest. With `uv` the seconds of an uneven frame rate, `held` those in which AUTO
+  // held a steadier, slower one (src/pace.js), `h:<why>` the short hitches by what the page was busy with (the first four letters).
   chip(k, v = 1) { if (on && chip) inc(b.chip, `${chip}|${k}`, v); },
   count(k, n = 1) { if (on) inc(b.misc, k, n); },
   // something that happens as one drives, for a freeze that comes within 3 s of it (`frw` above)
@@ -460,7 +463,7 @@ export const stats = {
       const f = fpsN / fpsT;
       const step = f < 20 ? '<20' : f < 30 ? '20-30' : f < 45 ? '30-45' : f < 58 ? '45-60' : '60+';
       inc(b.fps, step, fpsT);
-      if (chip) { this.chip(step, fpsT); this.chip(`l${s.gfx}`, fpsT); }
+      if (chip) { this.chip(step, fpsT); this.chip(`l${s.gfx}`, fpsT); if (s.felt && s.uneven) this.chip('uv', fpsT); if (s.held) this.chip('held', fpsT); }
       fpsT = 0; fpsN = 0;
     }
   },

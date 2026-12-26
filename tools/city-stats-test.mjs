@@ -53,6 +53,8 @@ for (let i = 0; i < 30; i++) assert.equal((await post({ v: 1, dev: 'desktop', u:
   ...(i < 2 ? { stage: { start: 1, finish: 1 }, stageCar: { impreza: 1 } } : {}),
   // (four T440s's and a T480 by their graphics chips, src/chips.js; keys nobody sends)
   ...(i < 4 ? { chip: { 'old|n': 1, 'old|plain': 1, 'old|20-30': 150, 'old|60+': 50, 'old|l1': 200, 'old|h': 2, 'old|w': 31.5, 'old|wn': 1, 'old|sv': 1, 'old|nope': 5, 'toaster|n': 1, 'old|l99': 7 } } : {}),
+  // (and an iPhone 13, 26 Dec 2026: src/stats.js `chip`)
+  ...(i === 5 ? { chip: { 'iph|n': 1, 'iph|60+': 140, 'iph|20-30': 60, 'iph|l2': 200, 'iph|h': 5, 'iph|h:buil': 3, 'iph|h:card': 2, 'iph|h:cat': 9, 'iph|uv': 20, 'iph|held': 60 } } : {}),
   ...(i === 4 ? { chip: { 'office|n': 1, 'office|60+': 100, 'office|l3': 100 } } : {}) })).ok, true);
 for (let i = 0; i < 12; i++) assert.equal((await post({ v: 1, city: 'tallinn', dev: 'phone', u: browser(), first: { dev: 'phone', os: 'iOS', br: 'Safari', lang: 'et', src: 'direct' }, menu: 20,
   ...(i < 8 ? { drive: 300, km: 6, drove: true, car: { focus: 300 }, heat: { '-3,-2': 300 } } : {}),
@@ -75,7 +77,7 @@ assert.deepEqual([tar.total.laps.finish, tln.total.laps.finish, all.total.laps.f
 assert.deepEqual(tln.total.tl, { 'velo:start': 4, 'velo:finish': 2, 'velo:x': 2, 'tower:start': 2, 'tower:finish': 1 }, 'the short laps, made-up keys dropped');
 assert.deepEqual(tln.total.tlCar, { 'velo:focus': 2, 'tower:impreza': 1 });
 assert.equal(tar.total.tl, undefined);
-assert.deepEqual(tar.total.chip, { 'old|n': 4, 'old|plain': 4, 'old|20-30': 600, 'old|60+': 200, 'old|l1': 800, 'old|h': 8, 'old|w': 126, 'old|wn': 4, 'old|sv': 4, 'office|n': 1, 'office|60+': 100, 'office|l3': 100 }, 'the computers by their graphics chips, made-up keys dropped (24 Dec 2026)');
+assert.deepEqual(tar.total.chip, { 'old|n': 4, 'old|plain': 4, 'old|20-30': 600, 'old|60+': 200, 'old|l1': 800, 'old|h': 8, 'old|w': 126, 'old|wn': 4, 'old|sv': 4, 'iph|n': 1, 'iph|60+': 140, 'iph|20-30': 60, 'iph|l2': 200, 'iph|h': 5, 'iph|h:buil': 3, 'iph|h:card': 2, 'iph|uv': 20, 'iph|held': 60, 'office|n': 1, 'office|60+': 100, 'office|l3': 100 }, 'the computers by their graphics chips, made-up keys dropped (24 Dec 2026)');
 assert.equal(tln.total.chip, undefined);
 assert.deepEqual([tln.total.runT.tower, tln.total.runKm.tower, tln.total.runT.nope], [30, 0.4, undefined], 'the terrace lap\'s time on the clock (10 Dec 2026)');
 assert.deepEqual(Object.keys(tar.total.heat), ['0,0']);
@@ -309,6 +311,12 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
   assert.deepEqual(chips.map((r) => r[0]), ['Built-in graphics of up to 2015', 'Built-in graphics of 2016 to 2021'], `${dev}: a row for each kind of computer seen`);
   assert.deepEqual(chips[0].slice(1), ['4100% with the lighter page', '0.2', '25%', '0%', '0%', '75%', '0%', '6.0', '0.0', '2100% of the time', '31.54 weighed'], `${dev}: the old laptops' row`);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${dev}: the chips' card, no sideways scroll`);
+  const phones = await p.evaluate(() => { document.querySelector('details[data-fold="phones"]').open = true; return [...document.querySelectorAll('details[data-fold="phones"] tbody tr')].map((r) => [r.dataset.tip, ...[...r.cells].map((c) => c.textContent)]); });
+  assert.equal(phones.length, 1, `${dev}: one kind of phone seen`);
+  assert.deepEqual(phones[0].slice(1), ['iPhone, up to the 14', '1', '0.1', '70%', '0%', '0%', '30%', '0%', '15.0', '0.0', '3100% of the time', '10%', '30%'], `${dev}: the iPhone 13's row`);
+  assert.ok(phones[0][0].endsWith('Short hitches: building 3, graphics card or browser 2'), `${dev}: what its hitches were`);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${dev}: the phones' card, no sideways scroll`);
+  if (out) { await p.waitForTimeout(600); await p.locator('details[data-fold="phones"]').screenshot({ path: `${out}/stats-phones-${dev}.png` }); }
   if (out) { await p.waitForTimeout(600); await p.locator('details[data-fold="chips"]').screenshot({ path: `${out}/stats-chips-${dev}.png` }); }
   await p.goto(`http://localhost:${port}/stats?r=h1`, { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('.hlc .lbl > span', { timeout: 30000 });

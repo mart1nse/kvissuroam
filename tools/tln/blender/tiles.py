@@ -5,6 +5,7 @@ an even sky with a little light from above, so its joints are dark and its stone
 colours give it its colour. One small JPG a kind (256 px, 10 to 30 KB), shared by the whole city (src/world/tiles.js).
 
   /tmp/bv/bin/python tools/tln/blender/tiles.py [kind ...]
+  /tmp/bv/bin/python tools/tln/blender/tiles.py heights      how high the same stones stand, for the pavings' depth (src/world/stone3d.js)
 """
 import math
 import os
@@ -98,6 +99,44 @@ def lay(W, H, stones, joint=(0.42, 0.42, 0.41), jrough=0.006):
     me.materials.append(stone_material())
     ob = bpy.data.objects.new('tile', me); bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+HIGH = {}          # (how high each kind's stones stand, asked for instead of the picture: `heights`)
+
+
+def height_of(name, W):
+    """The same square, but how high every point of it stands: 0 the joint's bottom, 1 a stone's top, in 256 steps."""
+    import numpy as np
+    from PIL import Image
+    sc = bpy.context.scene; ob = bpy.data.objects['tile']; zs = [v.co.z for v in ob.data.vertices]; top = max(zs)
+    m = bpy.data.materials.new('high'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    geo, sep, mul, em, out = (nt.nodes.new(t) for t in ('ShaderNodeNewGeometry', 'ShaderNodeSeparateXYZ', 'ShaderNodeMath', 'ShaderNodeEmission', 'ShaderNodeOutputMaterial'))
+    mul.operation = 'DIVIDE'; mul.inputs[1].default_value = top
+    nt.links.new(geo.outputs['Position'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], mul.inputs[0]); nt.links.new(mul.outputs[0], em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs[0])
+    ob.data.materials.clear(); ob.data.materials.append(m)
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.use_denoising = False; sc.cycles.device = 'CPU'; sc.cycles.max_bounces = 0
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = W
+    co = bpy.data.objects.new('c', cam); co.location = (W / 2, W / 2, 5); sc.collection.objects.link(co); sc.camera = co
+    sc.view_settings.view_transform = 'Raw'; sc.render.resolution_x = sc.render.resolution_y = PX * 2
+    sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '16'; sc.render.image_settings.color_mode = 'BW'
+    tmp = os.path.join(tempfile.gettempdir(), f'high-{name}.png'); sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
+    a = np.asarray(Image.open(tmp)).astype(float); a = a / (65535 if a.max() > 255 else 255)
+    HIGH[name] = (a.reshape(PX, 2, PX, 2).mean((1, 3)), top)
+    print(name, 'top', round(top, 4), 'm, mean', round(float(HIGH[name][0].mean()), 3), flush=True)
+
+
+def heights():
+    """One strip for the pavements' first four pictures and the kerb, in the order of LAYERS (src/world/tln/pavetile.js), what has no joints left flat."""
+    import numpy as np
+    from PIL import Image
+    global shoot
+    was, shoot = shoot, lambda name, W, H, **o: height_of(name, W)
+    order = ('slabs', 'pavers', 'setts', 'flags')
+    for k in order: clean(); KINDS[k]()
+    shoot = was
+    a = np.concatenate([HIGH[k][0] for k in order])
+    path = os.path.join(OUT, 'heights.webp'); Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype('uint8')).convert('RGB').save(path, quality=88, method=6)
+    print('heights', os.path.getsize(path) // 1024, 'KB', {k: round(HIGH[k][1], 4) for k in order})
 
 
 def shoot(name, W, H, sun=1.5, sky=0.55, up=0.9, side=0.25, q=86):
@@ -435,4 +474,5 @@ def panes():
 
 KINDS = dict(panes=panes, straw=straw, punched=punched, panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
 if __name__ == '__main__':
+    if sys.argv[1:] == ['heights']: heights(); sys.exit()
     for k in (sys.argv[1:] or KINDS): clean(); KINDS[k]()

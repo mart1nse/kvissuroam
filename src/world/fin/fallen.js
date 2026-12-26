@@ -99,14 +99,14 @@ export function createFallen(litter, world, { phone = false, wind, keepOut = nul
         bits.put('seam', sx, world.heightAt(sx - G[0] * 0.03, sz - G[1] * 0.03), sz, Math.atan2(-G[0], -G[1]) + (q > 0.5 ? Math.PI : 0), 0.75 + 0.6 * q, 0.5, slope(sx, sz, 1, 0), slope(sx, sz, 0, 1));
         if (p > 0.86) bits.put('tuft', sx - G[0] * 0.05, world.heightAt(sx - G[0] * 0.05, sz - G[1] * 0.05), sz - G[1] * 0.05, q * 6.283, 0.55 + 0.6 * r, 0.5);
       }
-      if (!LEAVES) continue;
+      if (!LEAVES || (nt === 0 && foot < 0 && r > 0.35)) continue;                // (out in the open, no leafy tree within some 20 m: a few that the wind brought, no heaps)
       const much = foot >= 0 ? D * 2.6 + 0.2 * lot : hard ? D * 0.7 : D;
       if (part(r * 37.3, p * 11.9) > much) continue;
       const leaf = best >= 0 ? leafOf[best] : ['birch', 'lime', 'maple'][(q * 3) | 0], big = leaf === 'maple' || leaf === 'oak';
       let lx = x, lz = z, turn = p * 6.283;
       if (foot >= 0) { const to = foot - (wallFoot ? 0.05 : 0.015); lx += G[0] * to; lz += G[1] * to; turn = Math.atan2(-G[0], -G[1]); }
       const y = foot >= 0 ? world.heightAt(lx - G[0] * 0.05, lz - G[1] * 0.05) : world.heightAt(lx, lz), gx = slope(lx, lz, 1, 0), gz = slope(lx, lz, 0, 1);
-      if (foot >= 0 ? much > 0.25 : (!hard && r > 0.3) || (w > 0.35 && lot > 0.25)) bits.put(foot >= 0 ? (big ? 'largerow' : 'smallrow') : big ? 'large' : 'small', lx, y, lz, turn, 0.8 + 0.5 * r, part(p, r), gx, gz);
+      if (foot >= 0 ? much > 0.25 : (!hard && r > 0.3 && nt > 0) || (w > 0.35 && lot > 0.25)) bits.put(foot >= 0 ? (big ? 'largerow' : 'smallrow') : big ? 'large' : 'small', lx, y, lz, turn, 0.8 + 0.5 * r, part(p, r), gx, gz);
       // and loose ones beside it
       for (let n = 1 + ((w * 3.4 + lot * 0.8 + r) | 0); n > 0; n--) {
         const a = part(n + p, q) * 6.283, d = 0.3 + 1.1 * part(q, n * 1.7 + r), ox = foot >= 0 ? lx - G[0] * (0.1 + d * 0.8) + G[1] * Math.cos(a) * d : lx + Math.cos(a) * d, oz = foot >= 0 ? lz - G[1] * (0.1 + d * 0.8) - G[0] * Math.cos(a) * d : lz + Math.sin(a) * d;

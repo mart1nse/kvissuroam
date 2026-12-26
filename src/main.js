@@ -145,7 +145,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes, addKindProbe } from './warmkinds.js';
@@ -1345,7 +1345,7 @@ const MIRROR = { value: 2 };
 // (and in the towns' looks the houses' windows mirror the street too, src/glass.js; he, 16 Dec 2026: "tartu windows and
 // glass to mirror as well?", and of Tartu's look "make sure that this approach is used in tallinn as well"; the look's
 // `glass`, ?glass=0 without; lines in the plain material's program, made before any is)
-const GLASS_ON = REFLECT_ON && RICH_TOWN && params.get('glass') !== '0';
+const GLASS_ON = REFLECT_ON && (RICH_TOWN || EE_MORE) && params.get('glass') !== '0';
 if (GLASS_ON) glassMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain });
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
@@ -1641,6 +1641,8 @@ if (HML || HEL) {
   // (and the shade in nooks and corners stronger, 26 Dec 2026, "do all 1-9 but reduce the dirtyness effect by a bit": src/corner.js, `deep`)
   if (NORTH) LOOK_OPTS[2] += ',corner:1.15';
 }
+// Estonia's cities: what came later and is not live yet (EE_MORE, src/city.js)
+if (EE_MORE) LOOK_OPTS[2] += parts[CITY].LOOK_MORE;
 // Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
 // softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
 // really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).
@@ -2363,7 +2365,7 @@ const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === '
 const STAGE_KEEP = [null, { x: 2650, z: 490, r: 400 }];
 const keepStage = (h) => { if (!stage?.prebuilding) return h; STAGE_KEEP[0] = h; return STAGE_KEEP; };
 let hmlTrack = null, tapaCross = null, vantaa = null, thunder = null, bikernieki = null, helMetro = null, helRails = null, helStations = null, helQuays = null, helTunnels = null, rigaRiver = null, railLines = null;
-let alive = null, hmlTown = null, hmlWalks = null, hmlParts = null, hmlKerbs = null, nature = null;
+let alive = null, hmlTown = null, hmlWalks = null, hmlParts = null, hmlKerbs = null, nature = null, eePlaces = null;
 let tapaRails = null;
 let portal = null;      // (the portal over the highway where the town at a city's end begins, src/world/portal.js: Rõngu past Tartu, under ?fin=1)
 let ronguMarks = null;                             // (Rõngu's church, castle ruin and song stage: src/world/rongu/marks.js, a Tartu page under ?fin=1)
@@ -3025,7 +3027,7 @@ async function boot() {
   hmlWalks = HML ? createKerbWalks(scene, world, { shadows: !isTouch }) : null;      // the raised sidewalks' pilot block (src/world/hml/kerbwalk.js)
   hmlKerbs = HML ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the whole city's kerbs and raised walks (src/world/hml/walks.js)
   if (hmlKerbs) await hmlKerbs.load(walksReady);
-  nature = createNature ? createNature(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset, send: sendTex, road: (x, z, d) => bigmap?.nearestRoad(x, z, d), scare: railLines?.passing }) : null;      // fallen leaves, moss, reeds, birds: Finland's two cities (src/world/fin/nature.js); Riga's birds (src/world/riga/birds.js)
+  nature = createNature ? createNature(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset, send: sendTex, road: (x, z, d) => bigmap?.nearestRoad(x, z, d), scare: railLines?.passing }) : null;      // fallen leaves, moss, reeds, birds: Finland's two cities (src/world/fin/nature.js); Riga's birds (src/world/riga/birds.js); Estonia's four cities with ?fin=1
   hmlTown = HML ? createHmlTown(scene, world, { shadows: !isTouch }) : null;      // the town hall and the station's painted fronts (src/world/hml/town.js)   // the Ahvenisto circuit's lines, rails and pit wall (src/world/hml/ahvenisto.js)
   hmlParts = HML ? createHouseParts(scene, world, world.meta.height, { phone: isTouch || !!xlow, shadows: !isTouch, skip: hmlTown.painted, send: sendTex, nearer: buildBuildings.nearer }) : null;      // porches, balconies, gutters on the houses near the car (src/world/hml/houseparts.js)
   alive = ROOMS ? parts[CITY].createAlive(scene, world, { phone: isTouch || !!xlow, send: sendTex, parts: () => hmlParts || tartuParts }) : null;      // Helsinki's and Hämeenlinna's rooms behind the windows, the light they throw on the pavement, neon (src/world/alive.js)
@@ -6974,6 +6976,7 @@ function frame(ts) {
       PLACES ||= RIGA ? [bikernieki, helRails, helStations, helQuays, rigaRiver, railLines, pave, roadWear, remaster, tartuParts, rigaParts, rigaOld, rigaTimber, rigaPetals, prnYards, prnGreens, trackWoods, nature, fuel, stores].filter(Boolean) : HEL ? [alive, thunder, helMetro, helRails, helStations, railLines, helTunnels, helQuays, pave, roadWear, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, nature, fuel, stores].filter(Boolean) : HML ? [alive, rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, roadWear, remaster, hmlParts, trackWoods, nature, fuel].filter(Boolean) : RAPLA ? [tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, tartuParts, prnYards, prnGreens, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, ferries, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts, tartuMarks, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, malls, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       if (portal && !PLACES.includes(portal)) PLACES.push(portal);
       if (tapaRails && !PLACES.includes(tapaRails)) PLACES.push(tapaRails);
+      if (EE_MORE && !eePlaces) { eePlaces = [nature].filter(Boolean); for (const P of eePlaces) if (!PLACES.includes(P)) PLACES.push(P); }      // (what the Estonian cities got later: src/cities/estonia.js)
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];

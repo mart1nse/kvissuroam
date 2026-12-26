@@ -20,8 +20,8 @@ const TRACKS = HML ? [-520, 230, -130, 450] : !HEL ? [] : [780, 1870, 7770, 8760
 const C = 128, part = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 /** rings(): the outlines of the map's waters (shore.js), or null while they are not known; road(x, z, r): the nearest street. Another city hands over its own
- *  places and water (createBirds's), what else puts them up, and the boxes [x0, x1, z0, z1, ...] where the map is not asked for any. */
-export function createFlocks(scene, world, { phone = false, rings = null, road = null, places = null, water = [], scare = null, none = [] } = {}) {
+ *  places and water (createBirds's), what else puts them up, and the boxes [x0, x1, z0, z1, ...] where the map is not asked for any, or (tracks) for no pigeons. */
+export function createFlocks(scene, world, { phone = false, rings = null, road = null, places = null, water = [], scare = null, none = [], tracks = TRACKS } = {}) {
   if (!BIRDS) return null;
   const list = (l, kind) => l.map(([x, z, n, r]) => ({ x, z, n: phone ? Math.ceil(n * 0.6) : n, r, kind }));
   const birds = createBirds(scene, world, { phone, places: places || [...list(PIGEONS, 'pigeon'), ...list(CROWS, 'crow')], water, scare });
@@ -35,7 +35,7 @@ export function createFlocks(scene, world, { phone = false, rings = null, road =
       const a = part(i + q * 7.7, j), b = part(j + q * 3.3, i), x = x0 + a * C, z = z0 + b * C, s = part(x, z); if (s > 0.4 || inside(none, x, z) || world.sdfAt(x, z) < 6) continue;
       const on = world.surfaceAt(x, z), n = part(z, x);
       if (on === SURFACE.GRASS) c.birds.push(birds.add({ x, z, kind: 'crow', n: 2 + ((n * 4) | 0), r: 3 + 4 * b }));
-      else if (on === SURFACE.PAVED && s < 0.3 && !inside(TRACKS, x, z) && !(road && road(x, z, 13))) c.birds.push(birds.add({ x, z, kind: 'pigeon', n: phone ? 5 : 6 + ((n * 9) | 0), r: 3 + 3 * a }));
+      else if (on === SURFACE.PAVED && s < 0.3 && !inside(tracks, x, z) && !(road && road(x, z, 13))) c.birds.push(birds.add({ x, z, kind: 'pigeon', n: phone ? 5 : 6 + ((n * 9) | 0), r: 3 + 3 * a }));
     }
   }
   // along one edge of an outline: groups of posts where the land beside it is a quay

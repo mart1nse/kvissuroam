@@ -4,7 +4,7 @@
 // are a file of their own (src/cities/), and a page asks for its own city's alone. The game's file is on its way
 // meanwhile (tools/vite-preload.mjs puts it in the page's head), so nothing waits for the other.
 import './lighter.js';
-import { CITY, TAPA, FIN_LOOK } from './city.js';
+import { CITY, TAPA, FIN_LOOK, EE_MORE } from './city.js';
 import { parts } from './cities/parts.js';
 
 const LOAD = {
@@ -32,8 +32,10 @@ async function sure(get) {
 }
 (async () => {
   const look = FIN_LOOK ? sure(() => import('./cities/newlook.js')) : null;      // (the new sky and trees, src/sky/ and src/trees/)
+  const more = EE_MORE ? sure(() => import('./cities/estonia.js')) : null;      // (what the four Estonian cities got later, behind ?fin=1)
   parts[CITY] = await sure(LOAD[CITY]);
   if (look) parts[CITY] = { ...parts[CITY], ...(await look) };
+  if (more) parts[CITY] = { ...parts[CITY], ...(await more) };
   if (TAPA) parts.tapa = await sure(() => import('./cities/tapa.js'));     // (its autocross track, attached to Tallinn's map)
   await sure(() => import('./main.js'));
 })();

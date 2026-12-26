@@ -12,6 +12,7 @@
 //     the wall from its left end as seen from inside (x, z less half the width along (-nz, nx)... see `along`) and m up
 //   creeper.update(car);                       // among the places
 import * as THREE from 'three';
+import { EE_MORE } from '../../city.js';
 import { haze, still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { WALLS } from '../housewalls.js';
@@ -23,6 +24,8 @@ export const CREEPER = typeof location === 'undefined' || !/[?&]creeper=0/.test(
 const part = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 const wave = (t, k) => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return part(i, k) * (1 - u) + part(i + 1, k) * u; };
 const OLIVE = [0.92, 0.8, 0.7];                      // (ivy under the northern lights, which have little red: a fresh green stands emerald in them)
+// (in Estonia's low sun, which has all the red there is, the turned leaves glowed: more of them are still green there, the rest a duller wine and bronze; pastel: Martin, 30 Nov 2026)
+const SUNNY = EE_MORE ? 1 : 0, IVY = SUNNY ? [0.74, 0.84, 0.72] : OLIVE;
 const STEP = 0.4;                                    // m between two clumps
 
 // how far inside a rectangle's rim or outside of it (m, under 0 inside)
@@ -31,7 +34,7 @@ const off = (H, k, u, v) => { const a = Math.max(H[k] - u, u - H[k + 1]), b = Ma
 // w: { x, z (the wall's end the others count from), ux, uz (along it), nx, nz (out of it), L, top, y0, holes, seed, kind, full, tone (an ivy's own colour, else OLIVE) } into the cards C
 export function* grow(world, w, C, phone = false) {
   const { ux, uz, nx, nz, L, top, y0, holes, seed } = w, red = w.kind === 'creeper', clumps = red ? CELL.russet : CELL.ivy, hang = red ? CELL.russetHang : CELL.ivyHang, tip = red ? CELL.russetTip : CELL.ivyTip;
-  const step = phone ? STEP * 1.35 : STEP, size = phone ? 1.25 : 1, full = w.full ?? 0.45 + 0.5 * part(seed, 1.7), tone = w.tone || OLIVE;
+  const step = phone ? STEP * 1.35 : STEP, size = phone ? 1.25 : 1, full = w.full ?? 0.45 + 0.5 * part(seed, 1.7), tone = w.tone || IVY;
   // its roots, each with how wide and high it has grown
   const roots = [], n = Math.max(1, Math.round(L / 7 * full + part(seed, 2.1) * 0.8));
   for (let k = 0; k < n; k++) roots.push(L * (k + 0.2 + 0.6 * part(seed, 3.3 + k)) / n, Math.max(1.6, L / n * (0.42 + 0.4 * full)), Math.min(top - 0.25, top * (0.4 + 0.62 * full) * (0.75 + 0.4 * part(seed, 5.7 + k))));
@@ -78,8 +81,8 @@ export function* grow(world, w, C, phone = false) {
       const r = part(i + seed * 91, j + 3.3), q = part(j + seed * 57, i + 8.1), p = part(i * 1.7 + 5, j * 2.9 + seed * 13);
       const uu = u + (r - 0.5) * step * 0.7 + (j & 1 ? step * 0.5 : 0), vv = v + (q - 0.5) * step * 0.6, m = much[k0], h = clear[k0] - 1000;
       // the shade of its own stretch, a few leaves lighter: ivy olive and dull; the creeper in broad patches turned already, wine and bronze, and still green between them, more of it low down
-      const far = wave(uu * 0.8 + seed, 1.3) - 0.5, lit = 0.74 + 0.36 * p + 0.36 * far, turn = red ? wave(uu * 0.42 + seed, 9.1) + 0.7 * wave(vv * 0.36 + uu * 0.15 + seed, 4.7) + 0.3 * (p - 0.5) + 0.05 * vv : 0, wine = red ? Math.min(1, Math.max(0, (turn - 0.82) * 3.2)) : 0, bronze = red ? Math.min(1, Math.max(0, (turn - 0.6) * 4)) * (1 - wine) : 0, still = 1 - wine - bronze;
-      if (red) { col[0] = lit * (0.96 * still + 1.4 * wine + 1.32 * bronze); col[1] = lit * (0.95 * still + 0.64 * wine + 0.96 * bronze); col[2] = lit * (0.82 * still + 0.74 * wine + 0.72 * bronze); } else { col[0] = lit * tone[0]; col[1] = lit * tone[1]; col[2] = lit * tone[2]; }
+      const far = wave(uu * 0.8 + seed, 1.3) - 0.5, lit = 0.74 + 0.36 * p + 0.36 * far, turn = red ? wave(uu * 0.42 + seed, 9.1) + 0.7 * wave(vv * 0.36 + uu * 0.15 + seed, 4.7) + 0.3 * (p - 0.5) + 0.05 * vv - 0.24 * SUNNY : 0, wine = red ? Math.min(1, Math.max(0, (turn - 0.82) * 3.2)) : 0, bronze = red ? Math.min(1, Math.max(0, (turn - 0.6) * 4)) * (1 - wine) : 0, still = 1 - wine - bronze;
+      if (red && SUNNY) { col[0] = lit * (0.62 * still + 0.98 * wine + 0.96 * bronze); col[1] = lit * (0.9 * still + 0.62 * wine + 0.84 * bronze); col[2] = lit * (0.78 * still + 0.8 * wine + 0.76 * bronze); } else if (red) { col[0] = lit * (0.96 * still + 1.4 * wine + 1.32 * bronze); col[1] = lit * (0.95 * still + 0.64 * wine + 0.96 * bronze); col[2] = lit * (0.82 * still + 0.74 * wine + 0.72 * bronze); } else { col[0] = lit * tone[0]; col[1] = lit * tone[1]; col[2] = lit * tone[2]; }
       const k = size * Math.min(1, 0.5 + h * 0.9, 0.55 + m * 0.7), deep = Math.min(1, m * 0.8), thick = 0.34 * deep * Math.max(0, wave(uu * 0.9 + seed, 2.2) + wave(vv * 0.8 + seed, 8.4) - 0.75) * Math.min(1, h);
       put(uu, vv, 0.03 + 0.05 * r * deep + thick, (q - 0.5) * 1.5, 0.46 * k, 0.92 * k, clumps[p > 0.5 ? 1 : 0], r > 0.5, 0, 0.7, 1.05, 0.006, 0.006, col);
       if (p < (phone ? 0.3 : 0.7) && h > 0.3) put(uu + (p - 0.3) * 0.3, vv - 0.06, 0.1 + 0.1 * deep * q + thick, (r - 0.5) * 0.5, 0.35 * k * (0.85 + 0.4 * q), 0.72 * k * (0.85 + 0.4 * q), hang, q > 0.5, 0.2 + 0.4 * r, 1.3, 0.8, 0.04, 0.008, col);

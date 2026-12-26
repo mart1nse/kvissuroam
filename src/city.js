@@ -272,6 +272,10 @@ export const LEAF_EDGE = NEW_RAYS && !['leafedge', 'sheen', 'grit', 'treepic'].s
 // hämeenlinna and helsinki": "Start builing, use blender. add also to the racetracks which might apply"): Finland's two cities, hidden with
 // them. `?north=0` the sky alone, as it was.
 export const NORTH = NEW_SKY && countryOf(CITY) === 'fi' && q.get('north') !== '0';
+// What Finland's and Riga's pages got after the Estonian cities went live, brought to those four (Martin, 26 Dec 2026, of a table of all of it: "add the estinia additions currently
+// under fin=1. we can then make a combo launch for new EE features + full finland launch at some point"): an Estonian page whose address says ?fin=1, one switch for all of it. A page
+// without it is what it was, to the byte it asks for: the code comes in a file of its own (src/cities/estonia.js, src/start.js). `?eemore=0` without. To launch: `FIN_FLAG` out of this line.
+export const EE_MORE = FIN_FLAG && NEW_LOOK && countryOf(CITY) === 'ee' && (RICH_LOOK || RICH_TOWN) && q.get('eemore') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 

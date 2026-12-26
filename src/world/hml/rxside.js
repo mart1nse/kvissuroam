@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import COURSE from '../../race/ahvrx.json';
 import AHVENISTO from '../../race/ahvenisto.json';
 import DRIFT from './ahvenisto-drift.json';
-import { addTyreWall } from '../../cars/tyrewall.js';
+import { addTyreWall, mendTyreWalls } from '../../cars/tyrewall.js';
 import { haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { PIECE_FX } from '../rpl/grassfx.js';

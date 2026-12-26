@@ -1,11 +1,11 @@
 // Ahvenisto's tyre walls under cloth, which give (src/world/hml/softcovers.js, `soft` in src/cars/tyrewall.js; Martin, 26 Dec 2026: "make
-// bumping into these kinds of walls soft and make them transform"). No page, some 20 seconds; the walls are the game's own, at their places.
+// bumping into these kinds of walls soft and make them transform"). No page, some 10 seconds; the walls are the game's own, at their places.
 //  - a hit: cars driven into the wall outside the corner at 1,270 m at five speeds and four angles. The faster the deeper, never through what
 //    stands behind it, never stopped at once, and the wall keeps a dent until the garage;
 //  - each of the six walls, met square at every other place, their ends too: no car comes out behind one;
-//  - leaning on it: that corner by the quickest way found on the road, the quickest found with the walls as hard boxes, and with these (`search`
-//    looks for all three anew, some minutes). No way that touches the soft wall may beat the road (Martin, the same day, of Helsinki's street
-//    circuit: "review scenarios of riding the walls fro quicker corner speed").
+//  - leaning on it: the three corners that have them, each by the quickest way found on the road, the quickest along the walls as hard boxes, and along
+//    these (`search <seed> <corner 0 to 2> [car]` looks for all three anew, some 5 minutes; its lists go into PLANS). No way that touches the soft wall may
+//    beat the road (Martin, the same day, of Helsinki's street circuit: "review scenarios of riding the walls fro quicker corner speed").
 // Run: node tools/soft-wall-test.mjs [search]
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
@@ -69,18 +69,6 @@ function hit(W, spec, n, k, kmh, angle, on = 0) {
   mendTyreWalls(soft);
   return { deep, jolt, most, left, end, lean: lean * 57.3, up, turn: turn * 57.3, awake, mended: dent(T) === 0, back: gone };
 }
-if (process.argv[2] === 'trace') {
-  const [kmh, angle, id = 'm3'] = process.argv.slice(3), spec = CARS[id], T = walls[1].W, k = 20;
-  for (const W of [soft, hard]) {
-    const k0 = k, bx = T.bx[k0], bz = T.bz[k0], tx = -bz, tz = bx, a = angle * Math.PI / 180, dx = bx * Math.sin(a) + tx * Math.cos(a), dz = bz * Math.sin(a) + tz * Math.cos(a);
-    const car = createCar(spec, { x: 0, z: 0, yaw: Math.atan2(dx, -dz), y: 0 }), far = 0.72 + Math.sin(a) * car.halfLen + Math.cos(a) * car.halfWid; car.crashDice = 0.3;
-    car.x = T.rx[k0] - bx * far - tx * Math.cos(a) * car.halfLen; car.z = T.rz[k0] - bz * far - tz * Math.cos(a) * car.halfLen; car.vx = kmh / 3.6;
-    const y0 = Math.atan2(tx, -tz);
-    for (let t = 0; t < 1.6; t += DT) { stepCar(car, { up: 0.3 }, W, DT); tickTyreWalls(W, car, DT); if (Math.round(t / DT) % 4 === 0) { let n = 0; for (let i = 0; i < T.n; i++) if (T.held[i]) n++; console.log(t.toFixed(2), 'v', (Math.hypot(car.vx, car.vy) * 3.6).toFixed(0), 'into the wall by', ((car.yaw - y0) * 57.3).toFixed(1), 'deg, slides', (Math.atan2(car.vy, car.vx) * 57.3).toFixed(1), 'yaw', (car.yawRate * 57.3).toFixed(0), 'dent', dent(T).toFixed(2), 'points', n); } }
-    mendTyreWalls(soft); console.log();
-  }
-  process.exit(0);
-}
 const show = (h) => `ends ${h.end.toFixed(0).padStart(3)} km/h | ${(h.deep * 100).toFixed(0).padStart(3)} cm in, pushed ${(h.most * 100).toFixed(0).padStart(2)}, stays ${(h.left * 100).toFixed(0).padStart(2)} | ${(h.jolt / 9.81).toFixed(1).padStart(5)} g at most | leans ${h.lean.toFixed(1).padStart(4)}, turned ${h.turn.toFixed(0).padStart(3)} deg`;
 
 if (process.argv[2] !== 'search') for (const id of ['w201', 'murcielago', 'enyaq']) {
@@ -122,7 +110,7 @@ const CORNERS = [[640, 810, 33, 1, 1], [900, 1070, 36, 2, -1], [1120, 1345, 33, 
 function corner(W, [m0, m1, v0, wall, side], x) {
   const I0 = Math.round(m0 / M), I1 = Math.round(m1 / M);
   const K = 12, la = Math.max(0.12, Math.min(1.2, 0.4 + x[24] * 0.3)), ks = Math.max(0.6, 2 + x[25]), n = P[at(I0 + 2)], p = P[I0], yaw = Math.atan2(n[0] - p[0], -(n[1] - p[1])), r = right(I0), X = p[0] + r[0] * x[0] * (HW[I0] - 1), Z = p[1] + r[1] * x[0] * (HW[I0] - 1);
-  const car = createCar(CARS.m3, { x: X, z: Z, yaw, y: 0.02 }); car.crashDice = 0.3;
+  const car = createCar(CARS[process.argv[5] || 'm3'], { x: X, z: Z, yaw, y: 0.02 }); car.crashDice = 0.3;
   const hold = () => { car.x = X; car.z = Z; car.yaw = yaw; car.vx = v0; car.vy = car.yawRate = 0; }; hold(); car.gear = Math.max(1, Math.min(4, Math.round(v0 / 11)));
   for (let k = 0; k < 40; k++) { stepCar(car, { up: 0.6 }, W, DT); hold(); }
   const knot = (o, s) => { const u = Math.max(0, Math.min(K - 1.001, ((s - I0) / (I1 - I0)) * (K - 1))), i = Math.floor(u), f = u - i, e = f * f * (3 - 2 * f); return x[o + i] + (x[o + i + 1] - x[o + i]) * e; };
@@ -145,12 +133,24 @@ function corner(W, [m0, m1, v0, wall, side], x) {
 }
 // each corner's quickest ways as `search` found them: on the road, along the wall as a hard box, along the soft one
 const PLANS = [
-  [[0.568, -0.159, 0.169, -0.43, -0.73, -1.245, -0.643, 0.506, -0.618, -0.751, -0.422, -0.755, 1.291, 0.489, 0.656, 0.615, 0.679, 0.607, 0.958, 0.954, 0.794, 0.933, 0.912, 1.091, 0.101, 0.375],
-    [0.467, 1.277, -0.256, -1.533, 0.796, -0.531, 0.879, 1.74, 1.6, 2.304, 1.755, 1.794, 0.957, 0.814, 1.052, 0.981, 1.024, 0.99, 0.978, 0.879, 0.797, 0.801, 0.984, 1.095, 1.022, 0.116],
-    [0.734, -1.299, -0.879, 1.026, 0.821, -0.47, 0.975, 0.665, 1.015, 0.752, 1.278, -0.71, 0.798, 0.99, 1.004, 1.127, 0.903, 0.791, 0.714, 0.747, 0.876, 0.743, 1.023, 0.85, -0.003, 0.576]],
-  [[-1.202, 0.718, -0.943, -0.91, 0.438, 0.575, 0.297, 1.161, -0.572, 0.439, -0.941, 0.666, 0.962, 1.203, 1.033, 1.249, 1.12, 1.144, 1.341, 1.07, 0.973, 0.978, 0.796, 1.079, 0.151, 0.718],
-    [-1.232, -1.337, -0.234, -0.683, 0.542, -0.779, 1.595, -1.769, -1.582, -0.879, 0.533, 0.625, 1.113, 1.247, 1.142, 1.179, 1.322, 1.123, 1.208, 0.921, 0.852, 1.017, 1.498, 0.785, 0.352, -0.368],
-    [-1.044, 0.055, -0.792, -0.802, -1.008, 1.021, -0.367, -1.043, -0.775, -0.031, 0.114, -0.653, 0.931, 1.02, 1.073, 1.117, 1.095, 1.156, 1.129, 0.745, 0.93, 1.089, 1.001, 0.808, 0.649, 0.166]],
+  [[0.903209, -0.88099, 0.193852, 0.75283, -0.073305, -0.820658, -0.019354, -0.959, 0.702775, 0.123865, -0.262988, 0.501026, 0.649903,
+      0.468674, 0.764362, 0.792333, 0.783919, 0.855989, 1.178565, 1.410913, 0.826227, 0.822856, 1.0201, 1.027185, 0.708435, 0.480235],
+    [0.456957, -0.967974, -1.492903, 0.319194, -0.605975, 0.986396, -0.552862, 1.197082, 1.58272, 1.675767, 1.638801, 1.859193, 1.196624,
+      1.099356, 1.090865, 1.129142, 1.169324, 1.017896, 1.080566, 1.012821, 0.850227, 1.186875, 0.848635, 1.369479, -0.473904, 0.316588],
+    [-0.304521, -0.114539, 0.008886, -0.32369, -0.318026, 0.656971, -0.452358, 1.22116, 0.79964, 1.553035, 1.306436, 1.106627, 0.630038,
+      0.759573, 0.610525, 0.70034, 0.596492, 0.826429, 0.741117, 0.72102, 0.940043, 0.864155, 0.767021, 1.014807, 0.695911, 0.532288]],
+  [[-1.109794, -1.681039, -1.057285, 1.011219, 1.030171, -0.397158, 0.485601, -0.868641, -0.15395, -0.848279, -1.105746, 0.407214, 1.091528,
+      0.958847, 1.396163, 1.105144, 1.276197, 1.133518, 1.266156, 1.010191, 1.031193, 1.15639, 0.919348, 0.822235, -0.901341, 0.054738],
+    [-1.1898, 0.684794, -1.912181, -0.779276, 0.94849, 1.03955, -0.943216, -1.692318, 0.320629, -0.473724, -0.720733, 1.184642, 0.957047,
+      1.225603, 1.110535, 1.159437, 1.10861, 1.216072, 1.145647, 1.140632, 0.855103, 1.073831, 0.912569, 1.208664, -0.037046, 0.140302],
+    [0.417007, 0.60598, -0.923373, -0.04042, -0.016675, 0.825384, -0.360466, -0.75384, -1.001487, -0.716844, 0.421828, 0.460373, 1.211976,
+      1.143084, 1.005204, 1.148707, 1.045934, 1.063983, 1.055252, 1.022614, 0.767245, 0.776669, 0.770974, 0.992059, 0.73023, 0.554573]],
+  [[0.54038, -0.651792, -0.416973, -0.320925, -0.909366, -0.450743, -1.218545, 0.517457, 0.62813, 0.930123, 0.821481, 0.049332, 0.681944,
+      0.790454, 0.443321, 1.067242, 1.14201, 0.716291, 0.599518, 0.995252, 0.790856, 0.670218, 1.016853, 0.717058, -0.366341, -0.018281],
+    [-0.69675, 0.849111, 0.021754, 0.92679, 0.545803, -0.608446, -0.173673, 1.545745, 1.933286, 1.927561, 1.731027, 1.899486, 0.736738,
+      0.927329, 0.433884, 0.778602, 0.60929, 0.481405, 0.70139, 0.790355, 0.542468, 0.683124, 0.838471, 1.090308, -0.004938, 0.065697],
+    [0.098549, 0.243804, 0.423771, -0.350263, -0.933161, 1.450041, 1.386878, 1.403071, 1.437384, 1.549789, 0.683254, 0.896754, 0.880292,
+      0.843725, 0.516276, 0.930329, 0.543919, 0.748833, 0.370254, 1.012508, 0.69017, 0.947023, 0.694068, 1.061068, -0.065333, 0.115087]],
 ];
 if (process.argv[2] !== 'search') {
   console.log('\nleaning on the wall round a bend, the M3');

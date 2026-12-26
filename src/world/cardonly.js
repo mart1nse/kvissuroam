@@ -63,11 +63,19 @@ export function cardOnlyAttrs(geo, names) {
   for (const n of names) { const a = geo.attributes[n]; if (a) (a.isInterleavedBufferAttribute ? a.data : a).onUpload(letGo); }
   return geo;
 }
+// (and the list of triangles, where no other code reads it)
+export function cardOnlyIndex(geo) { if (on && geo?.index) geo.index.onUpload(letGo); return geo; }
 // A picture made as plain numbers on the page (a DataTexture: the trees' pictures, 2 MB a species, 12.6 MB on a Tartu
 // page) is held twice the same way: its numbers are let go once sent. Only one that is never sent again.
 export function cardOnlyData(tex) {
   if (!on || !(tex?.isDataTexture || tex?.isDataArrayTexture) || !tex.image?.data) return tex;
   tex.onUpdate = () => { tex.onUpdate = null; tex.image.data = null; };
+  return tex;
+}
+// The same for a picture that comes with its own smaller copies as plain or packed numbers (the trees' leaves and bark: 9 MB of a phone's
+// page in Helsinki, 27 Dec 2026).
+export function cardOnlyLevels(tex) {
+  tex.onUpdate = () => { tex.onUpdate = null; if (!on) return; for (const m of tex.mipmaps) m.data = null; if (tex.image?.data) tex.image.data = null; };
   return tex;
 }
 // A ground photo unpacked for the graphics card ahead of time (createImageBitmap, src/world/terrain.js) is held twice the

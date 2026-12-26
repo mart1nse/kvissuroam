@@ -2236,10 +2236,10 @@ export function createTerrain(world, renderer, opts) {
   }
   // a tile's corners and their normals (a plain function: inside the generator below its 26,000 corners
   // took up to 11 ms of a frame); c0, r0: its first column and row in the square's heights H
-  function tileLists(H, x0, z0, c0, r0, seg) {
-    let y0 = 1e9, y1 = -1e9;
-    const nv = seg + 1, pos = new Float32Array(nv * nv * 3), nor = new Int16Array(nv * nv * 4);      // (a normal 16 bits a side, four at a time: 8 bytes a corner for 12)
-    for (let j = 0, k = 0; j < nv; j++) {
+  function tileRows(L, H, x0, z0, c0, r0, nv, j0, j1) {
+    const { pos, nor } = L;
+    let { y0, y1 } = L;
+    for (let j = j0, k = j0 * nv; j < j1; j++) {
       const r = r0 + j * stride, ru = Math.max(r - 1, 0) * hn, rd = Math.min(r + 1, hn - 1) * hn, row = r * hn, z = z0 + j * stride * res;
       for (let i = 0; i < nv; i++, k++) {
         const c = c0 + i * stride, cl = Math.max(c - 1, 0), cr = Math.min(c + 1, hn - 1);
@@ -2252,11 +2252,16 @@ export function createTerrain(world, renderer, opts) {
         nor[b] = Math.round(-dx / l); nor[b + 1] = Math.round(1 / l); nor[b + 2] = Math.round(-dz / l);
       }
     }
+    L.y0 = y0; L.y1 = y1;
+  }
+  const newLists = (nv) => ({ pos: new Float32Array(nv * nv * 3), nor: new Int16Array(nv * nv * 4), y0: 1e9, y1: -1e9, box: null, ball: null });      // (a normal 16 bits a side, four at a time: 8 bytes a corner for 12)
+  function tileBounds(L) {
+    const { pos, y0, y1 } = L;
     // (its box and ball here, in one go over the numbers: three.js's own took a vector for each of the 26,000 corners, twice)
     const box = new THREE.Box3(new THREE.Vector3(pos[0], Math.fround(y0), pos[2]), new THREE.Vector3(pos[pos.length - 3], Math.fround(y1), pos[pos.length - 1])), mid = box.getCenter(new THREE.Vector3());
     let far = 0;
     for (let k = 0; k < pos.length; k += 3) { const a = pos[k] - mid.x, b = pos[k + 1] - mid.y, c = pos[k + 2] - mid.z, d = a * a + b * b + c * c; if (d > far) far = d; }
-    return { pos, nor, box, ball: new THREE.Sphere(mid, Math.sqrt(far)) };
+    L.box = box; L.ball = new THREE.Sphere(mid, Math.sqrt(far));
   }
   // the ground of a sector, a tile at a time (each `yield` is a place to stop until the next frame: see jobs.js)
   function* addSectorSteps(s) {
@@ -2270,7 +2275,14 @@ export function createTerrain(world, renderer, opts) {
         // (the raised pavements in this tile first, in steps of their own: they are laid with it below)
         const kt = world.bumpTops ? yield* world.bumpTops(s.x0 + tx * tile, s.z0 + ty * tile, tile) : null;
         if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
-        const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor, box, ball } = tileLists(H, x0, z0, tx * per, ty * per, seg);
+        const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, L = newLists(seg + 1);
+        // (a quarter of the rows at a time: whole they were up to 15 ms of one step in Helsinki, 27 Dec 2026)
+        for (let j = 0; j <= seg; j += 40) {
+          tileRows(L, H, x0, z0, tx * per, ty * per, seg + 1, j, Math.min(j + 40, seg + 1));
+          if (jobs.late(4)) { yield; if (s.chunks === null || s.H !== H) return; }
+        }
+        tileBounds(L);
+        const { pos, nor, box, ball } = L;
         const cut = world.groundCuts ? yield* cutGround(world.groundCuts(res * stride), pos, nor, uvFor(seg).array, x0, z0, tile, seg, lod.cells(seg), () => jobs.late(4)) : null;      // (a tunnel's mouth: src/world/groundcut.js)
         if (jobs.late(4)) { yield; if (s.chunks === null || s.H !== H) return; }
         const geo = new THREE.BufferGeometry();

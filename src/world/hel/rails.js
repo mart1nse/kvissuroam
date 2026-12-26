@@ -175,16 +175,16 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
       put(new THREE.LineSegments(g, wireMat()), phone ? 90 : 170);
       if (NORTH && shadows) { yield; put(wireShade(wire, x0, z0), 95); }
     }
-    if (!c.solid) { c.solid = true; stop(c); }
+    if (!c.solid) { c.solid = true; yield* stop(c); }
     return group;
   }
 
   // what of a square stops a car, said once
-  function stop(c) {
+  function* stop(c) {
     const list = [];
     for (const M of c.masts) for (const o of M.hi === null ? [M.lo] : [M.lo, M.hi]) list.push({ x: M.x - Math.sin(M.w) * o, z: M.z + Math.cos(M.w) * o, yaw: -M.w, hx: 0.22, hz: 0.22 });
     for (const [x, z, , kind] of c.poles) if (kind !== 2) list.push({ x, z, yaw: 0, hx: 0.13, hz: 0.13 });
-    if (list.length) world.addSolids(list);
+    if (list.length) yield* world.addSolidsSteps(list);
     const legs = [];
     for (const D of c.decks) for (const s of D.legs) { const p = at(D.T, s); legs.push([p.x, p.z, p.tx, p.tz, 1.35, deckY(D, s) - 1, 0.45]); }
     if (legs.length) world.addPiers(legs);

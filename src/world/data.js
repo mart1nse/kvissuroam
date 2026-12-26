@@ -192,7 +192,7 @@ export async function loadWorldData(onProgress = () => {}) {
     sectors.set(key(sx, sz), { sx, sz, div, x0, z0, x1: x0 + S, z1: z0 + S, state: 'idle', d: 0 });
   }
   const onLoad = [], onUnload = [], onAsk = [], onGround = [];
-  let last = null, loading = 0;
+  let last = null, loading = 0, upIn = 0, upX = 1e9, upZ = 1e9, upR = 0, upK = 0, upA = null;    // (up...: what `update` was last asked)
   // Map squares that bring their own roads, paved areas, road markings, props, signs and wall colours
   // (sv/{sx}_{sz}.json, the Tallinn suburbs ring, 28 Nov 2026): so that what the page holds grows with the squares
   // round the car and not with the map. They are kept on the square (s.vec) while it is loaded and dropped with it;
@@ -1253,6 +1253,10 @@ export async function loadWorldData(onProgress = () => {}) {
     // "Predict the next turn without expanding memory"): the same squares load and go as before, only their order changes,
     // a square near a point ahead coming before one as near behind the car (80 m of its own distance kept first)
     update(x, z, rLoad, rKeep, hold = null, along = null, keepOnly = false, ahead = null) {
+      // (some 800 squares in Helsinki, two figures written on each: every fourth frame does, as a square is 128 m wide and more, and at
+      // once where the place asked about has gone 8 m or another rule asks; 27 Dec 2026)
+      if (--upIn > 0 && Math.abs(x - upX) + Math.abs(z - upZ) < 8 && Math.abs(upR - rLoad) < 20 && Math.abs(upK - rKeep) < 20 && upA === along) return;
+      upIn = 4; upX = x; upZ = z; upR = rLoad; upK = rKeep; upA = along;
       const want = [];
       for (const s of sectors.values()) {
         s.d = rectDist(s, x, z);

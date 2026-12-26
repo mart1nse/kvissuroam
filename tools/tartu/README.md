@@ -240,4 +240,4 @@ theirs (`frame.mine`) and keep the others' rows and names in the shared table an
 
 After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tartu <dump.json>`, then
 `python3 -I tools/bake/roadwear.py city=tartu dump=<dump.json>` (under a minute; `wear/` and `src/world/tartu/wearlist.json`, Rõngu's with them).
-An edge that lies wrong is mended in that tool, never in the game (its head says how they are found). Pärnu's: `CITY=parnu` is `parnu` and `city=prn` here.
+An edge that lies wrong is mended in that tool, never in the game (its head says how they are found). (Pärnu: `parnu` for the dump, `city=prn` for the bake.)

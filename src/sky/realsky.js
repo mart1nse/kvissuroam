@@ -120,9 +120,12 @@ const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 
     }
     disc *= bar * (1.0 - 0.8 * veil); sunCol *= 1.22;
     // (the northern lights hang before the moon, 100 km up and more. Their light simply added makes so bright a disc pale and no more, so
-    // the disc takes the colour of the sky beside it where a curtain is, and the curtain's foot and folds go on across it)
-    float most = max(north.r, max(north.g, north.b));
-    if (most > 0.02) sunCol = sunCol * mix(vec3(1.0), mix(north / most, col / max(col.r, max(col.g, col.b)), 0.6), min(1.0, 0.55 * uFace.z) * smoothstep(0.02, 0.42, most)) + 0.2 * uFace.z * north;
+    // the disc takes a curtain's colour where one is, its folds and rays with it, fading out towards its foot: northVeil in curtains.js)
+    if (northVeil.a > 0.001) {
+      vec3 hue = northVeil.rgb / northVeil.a; hue /= max(hue.r, max(hue.g, hue.b));
+      float much = 1.0 - exp(-7.0 * northVeil.a * T_fxA.z);
+      sunCol = sunCol * mix(vec3(1.0), mix(hue, vec3(0.30, 0.90, 0.86), 0.5), min(1.0, 0.58 * uFace.z * much)) + 0.10 * uFace.z * much * hue;
+    }
     col = mix(col, sunCol, disc);
     float r = ang / R, halo = exp(-1.6 * max(r - 0.9, 0.0));
     col += T_halo * 0.34 * halo * (1.0 - disc) * (1.0 - 0.5 * veil);

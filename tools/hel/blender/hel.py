@@ -75,7 +75,7 @@ def sides(base, x, z, r=60, long=2.0):
 
 class Site(place.Place):
     def __init__(self, name, origin, y0):
-        super().__init__(name, origin, y0); self.plan = dict(slabs=[], walls=[], posts=[], free=[], drop=[], clear=[], bare=[], boxes=[]); self.cars = []
+        super().__init__(name, origin, y0); self.plan = dict(slabs=[], walls=[], posts=[], free=[], drop=[], clear=[], bare=[], boxes=[], trees=[]); self.cars = []
 
     def turn(self, k, at, deg=0.0, fine=None): return Turn(k, self.uv(at), math.radians(deg), fine)
 
@@ -114,6 +114,7 @@ class Site(place.Place):
     def drop(self, base, x0, z0, x1, z1): self.plan['drop'].append([base, *R2((x0, z0, x1, z1))])
     def off(self, a, b, y): self.plan['bare'].append([*R2((*a, *b)), round(y, 2)])       # (the map's own wall from a to b, a on the left from the street, is not drawn up to y: src/world/tartu/bare.js)
     def clear(self, *poly): self.plan['clear'].append(R2([q for p in poly for q in p]))       # (no tree, bush or lamp of the map's inside)
+    def plant(self, x, z, h, crown, kind): self.plan['trees'].append([*R2((x, z)), round(h, 1), round(crown, 1), 16 + kind])       # (a tree of the map's kinds, its stem met as any: src/trees/kinds.js)
 
     def save(self, kits, name=None, **o):
         with open(os.path.join(tempfile.gettempdir(), 'linnaring-recipes.lock'), 'w') as lock:              # (two recipes run side by side write the same lists)

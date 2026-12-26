@@ -32,6 +32,10 @@ bark cut deeper, and in each corner how dark its corner is and how much moss and
 wider then than the scan has it, up to 15 m, so over an avenue they meet. In Finland's cities alone (`OLD_TREES` in `kinds.js`; `&oldtrees=0`). The stem a car meets goes by the height, as before.
 `build.py --mesh lime-old` makes one again in 15 s; `tools/leaflab.html?sp=17` shows it.
 
+20 and 21 are the two **in bloom**, on Riga's pages alone (Martin, 25 Dec 2026, of twenty ideas for Riga: "Do ... 16"): a horse chestnut with its white candles and a lilac, a bush of 3 to 5 m. Their
+flowers are cards of their own, upright at the twigs' ends (`blooms` in `sprays.py`), coloured by the kind's `dots`; `bloom: true` in `kinds.js` keeps the top fifth of the far views' scale for them
+(`APART_BLOOM` in `views.js`: lines a page has only where such a kind is). Which trees they are: `tools/riga/bloom.py`; the petals under them: `src/world/riga/petals.js`.
+
 A tree with an old number (0 to 6: broad or needle, from a laser scan) is given a kind by its place (`kindOf` in `src/trees/index.js`), and a crown thinner than
 its kind grows is widened there.
 

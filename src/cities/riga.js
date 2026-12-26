@@ -15,6 +15,10 @@ export { damMesh, damSide, tube } from '../world/riga/damwall.js';      // (src/
 export { cast, pier, slab } from '../world/riga/bridgelook.js';   // (and for these)
 // (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)
 export { createTenements } from '../world/riga/tenements.js';
+// (its wooden houses' carved cases, gables, verandas: src/world/riga/timber.js)
+export { createTimber } from '../world/riga/timber.js';
+// (petals under its chestnuts and lilacs: src/world/riga/petals.js)
+export { createPetals } from '../world/riga/petals.js';
 // (the Old Town's iron signs, neon, window boxes, lines of lights and the gateways one looks in through, src/world/riga/oldtown.js)
 export { createOldTown } from '../world/riga/oldtown.js';
 export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)

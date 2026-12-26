@@ -683,3 +683,11 @@
 1966.8 897.7 block 5 a89f94
 [-3_-1]
 -2219.2 -1250.7 timber 2 b8564c t=b9b7ae
+# Kalnciema iela round Melnsila iela, 26 Dec 2026 (the two of tools/riga/blender/kalnciema.py for what is seen of them from afar)
+[-2_2]
+-1705.0 798.1 timber 2 d8a263 t=e9e4d8 r=a86a4e
+-1678.6 826.9 timber 2 d3cba8 t=e8e3d2 r=a4584a
+-1652.0 809.9 timber 3 a9bac6 t=eceeec r=8f969b
+-1714.0 849.4 timber 1 b4604c t=e6e1d6 r=c9764e
+-1737.2 816.2 timber 2 e2c98e t=eeeadf r=8d9296
+-1690.5 847.3 timber 1 a6aaa4 t=e4e2da d=8a4a44

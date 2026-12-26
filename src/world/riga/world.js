@@ -29,6 +29,9 @@ const PLACES = [
   { id: 'kakunams', name: 'Cat House', sub: 'Two black cats on its turrets, Meistaru iela', x: 577, z: 143, to: [600, 153] },
   { id: 'trisbrali', name: 'Three Brothers', sub: 'The oldest houses of the city, Mazā Pils iela', x: 361, z: 122.4, to: [343, 131] },
   { id: 'zviedruvarti', name: 'Swedish Gate', sub: 'A gate through a house · drive through it', x: 470.7, z: 31, to: [471.1, 14] },
+  // what blooms and what is of wood (tools/riga/parts/flowers.md; Martin, 26 Dec 2026)
+  { id: 'ziedi', name: 'Flower market', sub: 'Tērbatas iela · open day and night', x: 1221, z: -139.6, to: [1188, -129.5] },
+  { id: 'kalnciema', name: 'Kalnciema quarter', sub: 'Wooden Riga · the red house, the yellow villa\'s garden', x: -1694, z: 812.3, to: [-1725, 834.5] },
   // where car people meet (tools/riga/blender/cars_*.py; Martin, 24 Dec 2026: "Oh and car underground culture hotspots too")
   { id: 'sezona', name: 'Sezona atklāta', sub: 'The season\'s opening · show, bikes, drift course', x: 2838.9, z: 1915.9, to: [2765, 1882] },
   { id: 'nakts', name: 'Nakts tikšanās', sub: 'Night meet with a TOP 50, Latgales iela', x: 4747.1, z: 2978.1, to: [4787, 3033] },

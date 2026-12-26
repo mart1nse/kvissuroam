@@ -1,0 +1,9 @@
+[
+["the garden's fence along the street stops it", -1732, 846, -1741, 834, {"stop": 11}],
+["the garden's gate stops it", -1724, 840.5, -1734, 829, {"stop": 11}],
+["the garden's fence along the lane stops it", -1770, 834, -1753, 826, {"stop": 15}],
+["the garden's fence to the south stops it", -1714.5, 807, -1728, 818, {"stop": 7}],
+["along Melnsila iela between the villa and the red house", -1762, 868, -1698, 818, {"over": 1}],
+["the first red house stops it", -1692, 822, -1712, 845, {"stop": 24}],
+["a table in the yard stops it", -1701, 845.8, -1688, 847, {"stop": 7}]
+]

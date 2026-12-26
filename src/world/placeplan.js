@@ -9,6 +9,7 @@
 //   boxes [x, z, degrees, hx, hz, top(, low)]    a thing with four sides, a kiosk or a trailer: a car is stopped from all of them, below `top` (and above `low`)
 //   posts [x, z, r, top]    free [x, z, degrees, hx, hz] the map's own walls taken from there    drop [base, x0, z0, x1, z1] its roofs
 //   clear [x, z, x, z ...]  no tree or bush of the map's in there
+//   trees [x, z, height, crown, 16 + kind]  a tree set there, after the clearings (src/trees/kinds.js)
 //   bare [x0, z0, x1, z1, y]  the map's own wall along there is not drawn up to y (src/world/tartu/bare.js): a front of the recipe stands in its place
 import { addBare } from './tartu/bare.js';
 import { takeWalls } from './tln/remasterkit.js';
@@ -66,6 +67,7 @@ export function planWorld(AREAS, PLAN, world) {
     for (const [x, z, r, top] of p.posts || []) posts.push([x, z, 1, 0, r, top, r]);
     for (const [x, z, deg, hx, hz] of p.free || []) free.push({ x, z, yaw: (-deg * Math.PI) / 180, hx, hz });
     for (const [base, x0, z0, x1, z1] of p.drop || []) drop.push({ base, x0, z0, x1, z1 });
+    if (p.trees) world.addTrees(p.trees);
     for (const c of p.clear || []) { const P = Float64Array.from(c); world.addClearing({ ...box(P), test: (x, z) => inside(P, x, z), bushes: true }); }
   }
   world.addLedges(ledges); world.addPiers(posts);

@@ -66,5 +66,27 @@
   "ao": 1022592,
   "aoSize": 1024,
   "hash": "e03bc71ae75d"
+ },
+ "timber": {
+  "units": {
+   "plain": 154,
+   "pilasters": 196,
+   "sunburst": 292,
+   "curled": 326,
+   "shutters": 136,
+   "lace": 172,
+   "barge": 134,
+   "peak": 304,
+   "bracket": 52,
+   "corner": 64,
+   "doorway": 374,
+   "leaves": 214,
+   "veranda": 574,
+   "gallery": 910
+  },
+  "bin": 234180,
+  "ao": 223646,
+  "aoSize": 512,
+  "hash": "c9f9cef9d50d"
  }
 }

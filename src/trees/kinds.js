@@ -9,6 +9,7 @@
 //   thru     how much of the sun comes through its leaves; sway: how far the wind takes its top; edge: how far a spray turns from the eye before it goes; full: how much its cover is made up for in
 //            the far picture's smaller copies; grain: how often a metre the leaves of grain.js come again over a far one, across and up;
 //            leaves: the kind whose leaves and bark it wears (an open form: its file is the tree alone)
+//            bloom: it is in flower (below)
 //            fleck: how much of the sun its shadow lets through in small round spots (shade.js)
 import { HML, HEL } from '../city.js';
 const K = (file, leaf, turn, bark, o) => ({ file, leaf, turn, bark, upper: null, dots: [0.4, 0.09, 0.03], thru: 0.9, sway: 0.13, edge: 0.34, full: 0.45, grain: [0.55, 0.55], fleck: 1, ...o });
@@ -41,3 +42,10 @@ Object.assign(KINDS, { 15: full(5, 'pine-full'), 16: full(4, 'spruce-full') });
 export const OLD_TREES = (HML || HEL) && !(typeof location !== 'undefined' && /[?&]oldtrees=0/.test(location.search));
 const aged = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.4, old: true, ...o });
 Object.assign(KINDS, { 17: aged(0, 'lime-old', { sway: 0.09 }), 18: aged(2, 'oak-old', { sway: 0.06 }), 19: aged(7, 'maple-old', { sway: 0.08 }) });
+// And the two that are in bloom, on Riga's pages alone (`bloom`; Martin, 25 Dec 2026, of twenty ideas for Riga: "Do ... 16", lilac and chestnut in bloom, petals over the road): a horse chestnut
+// with its white candles, and a lilac, a bush of 3 to 5 m. Their flowers are the `dots`, cards of their own upright at the twigs' ends (tools/trees/sprays.py blooms); a kind that says `bloom`
+// keeps their colour in its far views too (views.js), which the others have no room told for. Which of the map's trees they are: tools/riga/bloom.py.
+Object.assign(KINDS, {
+  20: K('chestnut', [[0.030, 0.070, 0.016], [0.112, 0.196, 0.038]], [[0.50, 0.30, 0.03], 0], [[0.032, 0.027, 0.024], [0.25, 0.215, 0.18]], { dots: [0.64, 0.55, 0.44], sway: 0.09, bloom: true }),
+  21: K('lilac', [[0.034, 0.080, 0.022], [0.118, 0.200, 0.058]], [[0.40, 0.30, 0.04], 0], [[0.040, 0.035, 0.030], [0.27, 0.245, 0.21]], { dots: [0.25, 0.125, 0.43], sway: 0.10, fleck: 0.8, bloom: true }),
+});

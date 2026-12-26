@@ -2678,6 +2678,11 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes, ivy and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
   and the recipe houses' own walls), so a wrong one is mended in the rule, never in its JSON, and it runs again after `houses.py` for an Old Town square. A gateway is a flat arch whose program looks
   into a lit courtyard made of nine Blender pictures (`lookIn` in `src/world/riga/oldtown.js`): one drawing for all of them, no room behind it. Nothing of it is solid or on a carriageway.
+- Its wooden houses, its flower market and what blooms (26 Dec 2026, Martin, of the same twenty ideas: "Do, 1 2 3 4 5 8 ... 13 14 15 16 17"; `tools/riga/parts/flowers.md`): the carving of the 4,000 timber
+  houses is units laid by rule over the recipe houses' own windows and gables (`src/world/riga/timber.js`), never a mesh a house; the flower market on Tērbatas and the Kalnciema quarter are recipes
+  (`ziedi.py`, `kalnciema.py`). Horse chestnuts and lilacs in flower are tree kinds 20 and 21 (`src/trees/kinds.js`, on Riga's pages alone), put into the squares by `tools/riga/bloom.py`, which runs
+  again after a new bake of them. Their petals (`src/world/riga/petals.js`; `?petals=0`) are worked out near the car from where those trees stand, go with the page's one wind and
+  need no list. A petal in the air is drawn larger than life, or the picture built up over several frames takes it away. For the eye alone: no grip knows of them.
 - The kit "Basis Universal" was allowed by Martin for Riga's ground photos alone (`public/data/riga/ortho`), not for other pictures or cities.
 - Its bridges (Martin, the same day: "Do in the new cities the usual underpass and overpass audit", "also roads going smoothly onto bridge and back"): every street is laid over and under
   each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything

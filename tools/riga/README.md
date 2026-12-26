@@ -32,7 +32,7 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
 4. `pave.py` (kerbs and pavements), `looks.py` and `CITY=riga TT=$RIGA_SRC/tt python3 tools/tartu/houses.py` (a recipe a house).
 5. `bake.py --standing` (what stops a car, once `roofs.py` has said which houses of the register stand no longer).
 6. What covers the ground, stands and grows, each with its own tools and its own "run again": `parts/fronts.md` (the houses' fronts and colours),
-   `parts/ground-and-green.md`, `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
+   `parts/ground-and-green.md`, `parts/flowers.md` (after a bake of the squares `bloom.py`, after `pave.py` `repave.py`, after `green.py` `unfence.py`), `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
 7. Last, `node tools/roadside-dump.mjs riga /tmp/riga.json` and `python3 tools/bake/roadside.py city=riga /tmp/riga.json`: lamps, signs, stops and the poles of the trams' wires that stand on a road as it is
    drawn go to its side (182 poles between the lanes of a street with trams in its middle stay); then `underdecks.py check`.
 After ANY new bake of squares: 3 (roofs), 4, 5 and 6 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
@@ -48,6 +48,7 @@ The five map stars and what stands round them (each `.py` a page `public/data/ri
 - **Central Market**: `tirgus1` to `tirgus6` (two halls can be driven through), the warehouses beside it `spikeri` to `spikeri5`.
 - **National Library**: `biblioteka` with `biblioteka_square`.
 - **The Old Town**: the Cat House `kakunams`, the Three Brothers `trisbrali`, the Swedish Gate `zviedruvarti` (on `oldhouse`), and all that hangs and stands in its lanes: `parts/oldtown.md`.
+- **The flower market** `ziedi` and **the Kalnciema quarter** `kalnciema`, and with them the wooden houses' carved parts, the chestnuts and lilacs in bloom and their petals: `parts/flowers.md`.
 - **Alberta iela**: `alberta1` to `alberta5`, `elizabetes`; their ornament is `jugend.py`, for any front of the kit.
 And the skyline: `stacija`, `akademija`, `katedrale`, `gertrude`, `jana`, `latvija`, `saulesakmens`, `ztowers`, `tvtornis`; the river's bridges `vansu`, `akmens`, `dzelzcels`, `salu`, `dienvidu`
 (on the decks of `vectors.json`: bake them and `bastejkalns` again after ANY new `vectors.json`, a minute in all).

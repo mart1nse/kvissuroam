@@ -39,6 +39,7 @@
  "gertrude": {"at":[1398.0,9.0,-714.0],"models":["main","fine"],"houses":[{"base":887,"x":1397.9,"z":-711.6,"wall":14209734,"hide":1}],"walls":[]},
  "jana": {"at":[728.0,4.5,438.0],"models":["main","fine"],"houses":[{"base":524,"x":732.5,"z":443.0,"wall":14209734,"hide":1}],"walls":[]},
  "kakunams": {"at":[612.0,4.6,154.0],"models":["main","fine"],"houses":[{"base":426,"x":616.3,"z":155.5,"wall":14209734,"hide":1}],"walls":[]},
+ "kalnciema": {"at":[-1718.0,9.210000000000008,832.0],"models":["main","fine","light"],"houses":[{"base":884,"x":-1713.3,"z":850.1,"wall":14209734,"reach":20,"hide":1},{"base":938,"x":-1736.3,"z":815.4,"wall":14209734,"reach":17,"hide":1}],"walls":[]},
  "katedrale": {"at":[1024.8,7.4,-267.45],"models":["main","fine"],"houses":[{"base":689,"x":1028.4,"z":-264.9,"wall":14209734,"hide":1}],"walls":[]},
  "latvija": {"at":[1160.0,7.0,-386.0],"models":["main","fine"],"houses":[{"base":676,"x":1162.5,"z":-388.2,"wall":14209734,"hide":1},{"base":757,"x":1150.8,"z":-365.7,"wall":14209734,"hide":1},{"base":762,"x":1188.9,"z":-353.7,"wall":14209734,"hide":1}],"walls":[]},
  "melngalvji": {"at":[503,5.4,491],"models":["main","fine"],"houses":[{"base":533,"x":507.1,"z":475.6,"wall":14209734,"reach":10,"hide":1},{"base":527,"x":505.1,"z":494.1,"wall":14209734,"reach":24,"hide":1}],"walls":[],"signs":[[480,466,527,514]]},
@@ -74,6 +75,7 @@
  "vansu5": {"at":[-421.8,12.04,126.4],"models":["main","fine"],"houses":[],"walls":[]},
  "vansu6": {"at":[-280.2,40.0,76.2],"models":["main","fine"],"houses":[],"walls":[]},
  "vansu7": {"at":[-447.0,40.0,135.4],"models":["main","fine"],"houses":[],"walls":[]},
+ "ziedi": {"at":[1193.5,6.608750000000004,-121.0],"models":["main","fine","light"],"houses":[{"base":640,"x":1175.8,"z":-116.5,"wall":14209734,"reach":19,"hide":1},{"base":657,"x":1211.0,"z":-123.2,"wall":14209734,"reach":17,"hide":1}],"walls":[]},
  "ztowers": {"at":[-1120.0,4.0,480.0],"models":["main","fine"],"houses":[{"base":221,"x":-1123.6,"z":477.9,"wall":14209734,"hide":1,"sq":"-1_2"}],"walls":[]},
  "zviedruvarti": {"at":[466.0,5.7,13.0],"models":["main","fine"],"houses":[{"base":498,"x":468.3,"z":14.8,"wall":14209734,"hide":1},{"base":498,"x":483.1,"z":23.1,"wall":14209734,"hide":1}],"walls":[]}
 }

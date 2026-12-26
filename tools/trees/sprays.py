@@ -52,6 +52,11 @@ def outline(kind):
         u = np.linspace(0, 1, 21); w = (0.05 + 0.36 * np.sin(np.pi * u ** 0.9)) * (1 + 0.45 * np.sin(u * 3 * TAU - 0.9)) * (1 - u ** 7)
         r = [(w[i], u[i]) for i in range(1, 20)]
         return np.array([(0, 0.0), *r, (0, 1.0), *[(-x, y) for x, y in r[::-1]]]), 0.5
+    if kind == 'palm':                                       # one of a horse chestnut's five to seven: narrow from the stalk, widest near its end, a short point
+        w = 0.185 * np.interp(t, [0, 0.12, 0.35, 0.60, 0.74, 0.86, 0.94, 1], [0, 0.22, 0.50, 0.90, 1.0, 0.74, 0.30, 0]); w[1::2] *= 1.05
+        return both(w), 0.6
+    if kind == 'petal':                                      # a flower's: round, a little notched
+        w = 0.36 * np.sin(np.pi * t ** 1.5) ** 0.6; return both(w), 0.6
     if kind == 'maple':                                      # five pointed lobes from the stalk's end, each with a shoulder
         p = []
         for a, L in ((-112, 0.50), (-58, 0.86), (0, 1.0), (58, 0.86), (112, 0.50)):
@@ -150,6 +155,10 @@ BROAD = {
     'maple':  dict(leaf='maple', size=(0.09, 0.155), stalk=0.07, gap=0.075, row='op', nod=0.45, twigs=13, twig=0.55, angle=50, flat=0.6, tone=(0.34, 0.68)),
     'elm':    dict(leaf='elm', size=(0.065, 0.115), stalk=0.006, gap=0.036, row='2', nod=0.12, twigs=19, twig=0.62, angle=56, flat=0.35, tone=(0.28, 0.56)),
     'ash':    dict(leaf='pinnate', size=(0.20, 0.30), stalk=0.02, gap=0.12, row='op', nod=0.40, twigs=8, twig=0.52, angle=46, flat=0.7, tone=(0.36, 0.64), pairs=5, wide=1.35, seed=9000),
+    # the two in bloom (Riga; Martin, 25 Dec 2026, of twenty ideas for it: "16", lilac and chestnut in bloom): full of leaves, their flowers cards of their own (`blooms`).
+    # A lilac is grown three times its size (crown.py), so its leaves are three times theirs here
+    'chestnut': dict(leaf='palmate', size=(0.24, 0.36), stalk=0.09, gap=0.17, row='op', nod=0.45, twigs=7, twig=0.56, angle=48, flat=0.7, tone=(0.30, 0.62), seed=11000),
+    'lilac':  dict(leaf='lilac', size=(0.17, 0.27), stalk=0.05, gap=0.13, row='op', nod=0.35, twigs=8, twig=0.55, angle=44, flat=0.7, tone=(0.32, 0.62), seed=12000),
     'rowan':  dict(leaf='pinnate', size=(0.13, 0.19), stalk=0.02, gap=0.060, row='sp', nod=0.3, twigs=13, twig=0.48, angle=48, flat=0.7, tone=(0.38, 0.68), berries=5),
 }
 
@@ -164,6 +173,17 @@ def pinnate(k, at, way, face, L, tone, pairs=6, leaf='leaflet', size=0.30, wide=
             side = np.cross(d, face); w = d * (0.45 if sd else 1) + side * sd * 0.9
             s = L * size * (0.75 + 0.4 * math.sin(math.pi * (0.25 + 0.6 * i / pairs))) * rng.uniform(0.92, 1.08)
             k.leaf(leaf, q, w, face + rng.normal(0, 0.16, 3), s, tone + rng.normal(0, 0.02), rng.uniform(0.9, 1.08), wide=wide)
+
+
+def palmate(k, at, way, face, L, tone, stalk):
+    """A horse chestnut's leaf: five or seven leaflets spread from the end of a long stalk like a hand's fingers, hanging a little from it."""
+    rng = k.rng; way = way / (np.linalg.norm(way) + 1e-9); face = face - way * (face @ way); face /= np.linalg.norm(face) + 1e-9; side = np.cross(way, face)
+    foot = at + way * stalk; k.twig([at, at + way * stalk * 0.5 + face * stalk * 0.08, foot], 0.0024, 0.0020, 0.8, 3)
+    many = 7 if rng.random() < 0.6 else 5
+    for i in range(many):
+        a = (i - (many - 1) / 2) * (0.62 if many == 7 else 0.74) + rng.normal(0, 0.05); mid = 1 - abs(i - (many - 1) / 2) / ((many - 1) / 2)
+        w = way * math.cos(a) + side * math.sin(a) - face * rng.uniform(0.10, 0.42)
+        k.leaf('palm', foot, w, face + (way * math.cos(a) + side * math.sin(a)) * 0.25 + rng.normal(0, 0.10, 3), L * (0.56 + 0.44 * mid) * rng.uniform(0.62, 0.70), tone + rng.normal(0, 0.03), rng.uniform(0.88, 1.1), fold=rng.uniform(0.15, 0.4), curl=rng.uniform(0.0, 0.3))
 
 
 FIRST = ['aspen', 'birch', 'elm', 'lime', 'maple', 'oak', 'rowan']            # (their seeds, whatever kinds come after them)
@@ -214,12 +234,51 @@ def broad(name, variant):
                 tone = rng.uniform(*c['tone']) + 0.10 * young + rng.normal(0, 0.03)
                 if abs(at[0] + w[0] * s * 0.8) > X or not lo < at[1] + w[1] * s * 0.8 < hi: continue
                 if c['leaf'] == 'pinnate': pinnate(k, at, w, f, s, tone, c.get('pairs', 6), wide=c.get('wide', 1.0))
+                elif c['leaf'] == 'palmate': palmate(k, at, w, f, s, tone, c['stalk'] * rng.uniform(0.7, 1.2))
                 else: k.leaf(c['leaf'], at, w, f, s, tone, rng.uniform(0.86, 1.1), stalk=c['stalk'] * rng.uniform(0.7, 1.2))
     for b in range(c.get('berries', 0)):                      # rowan berries, flat bunches at the ends
         p, _ = twigs[rng.integers(0, len(twigs))]; at, d = along(p, 0.97)
         if abs(at[0]) > 0.6 or not 0.15 < at[1] < 1.8: continue
         for _ in range(42):
             q = at + d * 0.03 + np.array([rng.normal(0, 0.030), rng.normal(0, 0.026), 0.05 + rng.normal(0, 0.012)]); k.dot(q, rng.uniform(0.0042, 0.0055), 0.96, rng.uniform(0.75, 1.1))
+    return k.done()
+
+
+BLOOM = ('chestnut', 'lilac')
+
+
+def blooms(name):
+    """The flowers of a kind in bloom, six of them in the fourth cell, three across and two up, each upright in half a metre by one (crown.py sets them at the twigs' ends as
+    cards of their own, or they would lie along the boughs): a horse chestnut's candle, some 25 cm of white flowers on short side stalks, each of four or five petals
+    with its stamens curving out; a lilac's cone of small four-petalled ones, most of them open. Drawn as big as the cell lets them, told by a tone over 0.9."""
+    k = Kit(13000 + BLOOM.index(name)); rng = k.rng
+    for n in range(6):
+        foot = np.array([(n % 3 - 1) * 0.5, (n // 3) * 1.0 + 0.03, 0.0]); lean = rng.normal(0, 0.05); top = 0.90 * rng.uniform(0.90, 1.0)
+        line = path(foot, (lean, 1, rng.normal(0, 0.05)), top, 8, (rng.normal(0, 0.12), 0, 0), rng, 0.02); k.twig(line, 0.013, 0.004, 0.9)
+        if name == 'chestnut':
+            rows, wide = 17, 0.185
+            for i in range(rows):
+                u = 0.12 + 0.86 * i / (rows - 1); at, d = along(line, u); r = wide * min(1, 0.55 + 2.2 * (u - 0.12)) * (1 - u) ** 0.62 + 0.012
+                m = 6 if u < 0.7 else 4
+                for j in range(m):
+                    a = i * 2.4 + j / m * TAU + rng.normal(0, 0.2); o = np.array([math.cos(a), 0.30 + rng.normal(0, 0.14), math.sin(a)]); end = at + o * r * rng.uniform(0.75, 1.1)
+                    k.twig([at, (at + end) / 2 + (0, 0.008, 0), end], 0.004, 0.003, 0.9, 3)
+                    for q in range(2 if r > 0.06 else 1):            # (the flowers along it, the outer one last)
+                        c = at + (end - at) * (1 - 0.42 * q) + rng.normal(0, 0.006, 3); f = o * 0.8 + np.array([0, 0.2, 0.45]) + rng.normal(0, 0.3, 3); f /= np.linalg.norm(f); x = np.cross(f, [0.1, 1, 0.2]); x /= np.linalg.norm(x); y = np.cross(f, x)
+                        for p in range(5):
+                            b = p / 5 * TAU + rng.normal(0, 0.2); w = x * math.cos(b) + y * math.sin(b) + f * 0.45
+                            k.leaf('petal', c, w, f, rng.uniform(0.050, 0.068), 0.97, rng.uniform(1.25, 1.75), fold=0.1, curl=0.35)
+                        k.dot(c + f * 0.006, 0.009, 0.60, 1.3)
+        else:
+            rows, wide = 24, 0.20
+            for i in range(rows):
+                u = 0.08 + 0.91 * i / (rows - 1); at, d = along(line, u); r = wide * min(1, 0.6 + 3.0 * (u - 0.08)) * (1 - u) ** 0.70 * rng.uniform(0.86, 1.1) + 0.014
+                m = max(4, int(r * 150))
+                for j in range(m):
+                    a = i * 2.4 + j / m * TAU + rng.normal(0, 0.25); q = rng.uniform(0.62, 1.06); o = np.array([math.cos(a), 0.22 + rng.normal(0, 0.25), math.sin(a)]); c = at + o * r * q
+                    f = o + np.array([0, 0.15, 0.25]) + rng.normal(0, 0.25, 3); f /= np.linalg.norm(f); x = np.cross(f, [0.1, 1, 0.2]); x /= np.linalg.norm(x); y = np.cross(f, x); s = rng.uniform(0.030, 0.040); b0 = rng.uniform(0, 1.5); lit = rng.uniform(1.05, 1.6)
+                    if u > 0.9 or rng.random() < 0.10: k.dot(c, 0.010, 0.97, lit * 0.7); continue                 # (still a bud)
+                    for p in range(4): k.leaf('petal', c, x * math.cos(b0 + p * TAU / 4) + y * math.sin(b0 + p * TAU / 4) + f * 0.12, f, s, 0.97, lit * rng.uniform(0.92, 1.08), fold=0.25, curl=0.2, wide=1.25)
     return k.done()
 
 

@@ -38,6 +38,10 @@ KIND = {
                        old=dict(top=5.4, roots=7, reach=1.1, burls=5, holes=[(2.7, 0.17, 0.24, 4.4), (0.35, 0.20, 0.75, 0.6)], tris=(900, 360))),
     'maple-old':  dict(H=19, C=14.0, base=3.2, R=6.5, shape=lambda t: np.sin(np.pi * t ** 0.80) ** 0.5, lobes=24, lobe=0.33, up=0.34, stem=0.52, hang=0.28, sprays=(370, 185), size=(1.16, 1.66), crook=0.24, top=0.40, seed=139, open=0.32, airy=0.60,
                        old=dict(top=4.8, roots=9, reach=0.8, burls=4, holes=[(1.75, 0.13, 0.32, 2.6)], tris=(900, 360))),
+    # the two in bloom (Riga). bloom: flowers on a computer and on a phone, how high a card of one is (m), how many at a twig's end, how far they part. grow: a lilac is grown three times
+    # its size, as the steps a twig takes here are a tree's (0.4 m); its boughs part at the ground
+    'chestnut': dict(H=16, C=12.5, base=2.7, R=5.8, shape=lambda t: np.sin(np.pi * t ** 0.80) ** 0.42, lobes=17, lobe=0.50, up=0.36, stem=0.30, hang=0.05, sprays=(330, 165), size=(1.10, 1.55), crook=0.10, top=0.62, seed=107, bloom=(410, 190, 0.66, 1, 0.10)),
+    'lilac':  dict(H=12.6, C=11.4, base=0.8, R=5.0, shape=lambda t: np.sin(np.pi * t ** 0.88) ** 0.42, lobes=15, lobe=0.44, up=0.62, stem=0.20, hang=0.0, sprays=(230, 120), size=(1.05, 1.45), crook=0.16, top=0.16, seed=113, open=0.02, airy=0.22, limbs=(30, 12), bloom=(440, 180, 1.20, 2, 0.42), grow=3),
     'pine':   dict(H=20, C=8.0, base=11.2, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.2) ** 0.5, lobes=10, lobe=0.36, up=0.20, stem=0.27, hang=-0.25, sprays=(230, 120), size=(1.05, 1.45), crook=0.26, top=0.93, seed=61, flat=0.45),
     # and pines and spruces with more leaves before their stems, a third of them or so among the others (Martin, 25 Dec 2026: "occasionally from more far away however you might see the
     # tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk, mor on the upperside too perhaps?")
@@ -80,7 +84,7 @@ def colonise(c, rng):
     return np.array(N), np.array(par), trunk, lean, L
 
 
-def grown(name, lite):
+def grown(name, lite, pic=None):
     c = KIND[name]; rng = np.random.default_rng(c['seed']); N, par, trunk, lean, lobes = colonise(c, rng); n = len(N)
     kids = [[] for _ in range(n)]
     for i in range(1, n):
@@ -111,7 +115,7 @@ def grown(name, lite):
     for i in todo:
         if seen[i]: continue
         q = chain(i); [seen.__setitem__(k, True) for k in q]; chains.append(q)
-    want = (24 if lite else 62) if 'old' in c else (26 if lite else 84) if bare else 12 if lite else 30
+    want = c['limbs'][1 if lite else 0] if 'limbs' in c else (24 if lite else 62) if 'old' in c else (26 if lite else 84) if bare else 12 if lite else 30
     chains = [q for q in chains if fine[q[1]] > (0.0086 if bare and not lite else 0.0098 if bare else 0.0105)][:want]
     up = [*range(0, trunk - 2, 3), trunk - 1]; limbs = [(N[up], rad[up], 5 if lite else 8)]
     for q in chains:
@@ -140,7 +144,28 @@ def grown(name, lite):
         face = out * 0.55 + np.array([0, 0.62, 0]) + rng.normal(0, 0.55, 3); s = size * rng.uniform(0.82, 1.15)
         # (the bare branches of an airy spray stand towards the stem, the full ones at the outside, where the light is)
         airy = rng.random() < (c.get('airy', 0.62) if bare else 0.12)
-        cards.append((p - way * (0.62 if airy else 0.42) * s, way, face, s, int(rng.integers(0, 2)) + (2 if airy else 0), c['hang'] * 0.45 + rng.normal(0.10, 0.12)))
+        cards.append((p - way * (0.62 if airy else 0.42) * s, way, face, s, 2 if airy and 'bloom' in c else int(rng.integers(0, 2)) + (2 if airy else 0), c['hang'] * 0.45 + rng.normal(0.10, 0.12)))
+    if 'bloom' in c:                                            # (the flowers: upright at the ends of the outer twigs and of their side ones, two sheets crossed each, evenly over the crown)
+        many, few, tall, pair, part = c['bloom']; k = few if lite else many; tall *= 1.18 if lite else 1.0; at = []
+        for foot, way, face, s, cell, droop in cards:
+            side = np.cross(way, face); side /= np.linalg.norm(side) + 1e-9
+            for a, b in ((1.80, 0.0), (1.62, 0.16), (1.62, -0.16), (1.45, 0.38), (1.45, -0.38), (1.10, 0.50), (1.10, -0.50), (0.80, 0.42), (0.80, -0.42)):
+                x, y = CELL[cell]; x += 192 + int(b * 256); m = x + 2 * (CELL[cell][0] + 192 - x); y += 512 - int(a * 256)          # (only where the spray has leaves, turned either way)
+                if min(pic[y - 6:y + 7, x - 6:x + 7].mean(), pic[y - 6:y + 7, m - 6:m + 7].mean()) < 0.6: continue
+                t = a / 2; q = foot + way * a * s + side * b * s - face * droop * 2 * s * t * t - np.array([0, 1.0, 0]) * max(0, droop) * 0.7 * s * t * t
+                m = lean(np.array(q[1])); o = q - np.array([m[0], mid, m[1]]); far = np.hypot(o[0], o[2]) / max(0.4, c['R'] * c['shape'](np.clip((q[1] - c['base']) / (c['H'] - c['base']), 1e-3, 1 - 1e-3)))
+                if far > 0.72 or q[1] > c['H'] * 0.86: at.append((q, o / (np.linalg.norm(o) + 1e-9)))
+        P = np.array([q for q, _ in at]); order = rng.permutation(len(P)); T = cKDTree(P); lo, hi = 0.05, 4.0
+        for _ in range(16):
+            gap = (lo + hi) / 2; keep = []; dead = np.zeros(len(P), bool)
+            for j in order:
+                if not dead[j]: keep.append(j); dead[T.query_ball_point(P[j], gap)] = True
+            lo, hi, best = (gap, hi, keep) if len(keep) * pair > k else (lo, gap, keep)
+        for j in best:
+            q, o = at[j]; turn = rng.uniform(0, TAU); s = tall / 2 * rng.uniform(0.78, 1.12)
+            for i in range(pair):
+                r, z = (part * rng.uniform(0.25, 1.1), 1 if not i else rng.uniform(0.55, 0.92)) if pair > 1 else (0, 1); x = np.array([math.cos(turn), 0, math.sin(turn)]) * (r if i else -r); w = np.array([0, 1.0, 0]) + o * np.array([0.34, 0, 0.34]) + x + rng.normal(0, 0.09, 3); w /= np.linalg.norm(w); n = 4 + int(rng.integers(0, 6)); az = rng.uniform(0, TAU)
+                for e in (0, 1): cards.append((q - w * 0.05 * tall, w, np.array([math.cos(az + e * math.pi / 2), 0, math.sin(az + e * math.pi / 2)]), s * z, n, 0.0, 0.0, 2 / 3))
     if 'mantle' in c:                                           # (leaves close round the stem on every side, more of them higher up)
         y0, y1, many, few, near, wide = c['mantle']; k = few if lite else many
         for j in range(k):
@@ -191,11 +216,12 @@ def spruce(name, lite):
 
 # ---- corners: place, where on the picture, which way the crown faces there, light and what it is
 CELL = [(0, 0), (384, 0), (0, 512), (384, 512)]; A = 1024.0; M = 5            # a spray's cell in the picture (px, from its top left)
+CELL += [(384 + n % 3 * 128, 768 - n // 3 * 256) for n in range(6)]          # and the six flowers of a kind in bloom, in its fourth (sprays.py blooms)
 BARK = (772.0, 1020.0)
 
 
-def build(name, lite, cover):
-    c, limbs, cards, marks = (spruce if name.startswith('spruce') else grown)(name, lite); rng = np.random.default_rng(99)
+def build(name, lite, cover, pic=None):
+    c, limbs, cards, marks = spruce(name, lite) if name.startswith('spruce') else grown(name, lite, pic); rng = np.random.default_rng(99)
     H, C = c['H'], c['C']; V, UV, N, K, W, F = [], [], [], [], [], []; nv = 0
     mid = c['base'] + (H - c['base']) * 0.42; line = limbs[0]; wood = None
     if 'old' in c:                                             # (the stem with the feet of its boughs is one body: oldwood.py)
@@ -217,17 +243,18 @@ def build(name, lite, cover):
     leaf0 = nv; area = []
     for cd in cards:
         foot, way, face, s, cell, droop = cd[:6]; side = np.cross(way, face); side /= np.linalg.norm(side) + 1e-9; face = np.cross(side, way)
-        w, h = 1.5 * s * (cd[7] if len(cd) > 7 else 1), 2.0 * s; flip = 1 if rng.random() < 0.5 else -1; rows = 2 if lite or name.startswith('spruce') or rng.random() < 0.55 else 3
-        x0, y0 = CELL[cell]; v, uv = [], []
+        w, h = 1.5 * s * (cd[7] if len(cd) > 7 else 1), 2.0 * s; flip = 1 if rng.random() < 0.5 else -1; rows = 2 if lite or cell > 3 or name.startswith('spruce') or rng.random() < 0.55 else 3
+        x0, y0 = CELL[cell]; wc, hc, m = (192, 512, M) if cell < 4 else (64, 256, 2); v, uv = [], []
         for j in range(rows):
             t = j / (rows - 1); mc = foot + way * h * t - (face * droop * h * t * t) + (np.array([0, -1.0, 0]) * max(0, droop) * h * 0.35 * t * t)
             for sd in (-0.5, 0.5):
-                v.append(mc + side * sd * w * flip); uv.append(((x0 + 192 + sd * 2 * (192 - M)) / A, 1 - (y0 + 512 - M - t * (512 - 2 * M)) / A))
+                v.append(mc + side * sd * w * flip); uv.append(((x0 + wc + sd * 2 * (wc - m)) / A, 1 - (y0 + hc - m - t * (hc - 2 * m)) / A))
         v = np.array(v); b = nv; f = []
         for j in range(rows - 1): f += [(b + 2 * j, b + 2 * j + 1, b + 2 * j + 2), (b + 2 * j + 1, b + 2 * j + 3, b + 2 * j + 2)]
         cr = (v - (0, mid, 0)) * (1, 0.75, 1); cr[:, 1] += 0.22 * c['R']; cr /= np.linalg.norm(cr, axis=1)[:, None]
         V.append(v); UV.append(np.array(uv)); N.append(cr); K.append(np.ones(len(v))); W.append(np.full(len(v), cd[6] if len(cd) > 6 else 0.0)); F.append(np.array(f)); nv += len(v)
-        area.append((v, cover[cell] * w * h, cell))
+        area.append((v, cover[min(cell, 3)] * w * h, cell))
+    if 'bloom' in c: H = max(H, max(float(v[:, 1].max()) for v in V))              # (the topmost flowers stay in the far form's picture)
     V, UV, N, K, W, F = np.vstack(V), np.vstack(UV), np.vstack(N), np.concatenate(K), np.concatenate(W), np.vstack(F)
     # the leaves as a cloud of so many square metres a cubic metre
     g = 0.40; lo = np.array([V[:, 0].min(), 0, V[:, 2].min()]) - 1.2; dim = np.ceil((V.max(0) + 1.2 - lo) / g).astype(int); D = np.zeros(dim)
@@ -248,5 +275,6 @@ def build(name, lite, cover):
     S[foot] = S[foot] * (0.55 + 0.45 * np.clip(V[foot, 1] / 0.7, 0, 1))       # (a stem's foot stands in its own dark)
     if wood: S[body] *= wood['sky']; L[body] *= wood['side']
     tris = {'all': len(F), 'cards': len(cards), 'limbs': len(limbs)}
-    return dict(V=V / (C, H, C), UV=UV, N=N, K=K, W=W, F=F, L=L, S=S, H=H, C=C, stats=tris, stem=[[*(np.array(q) / (C, H, C)), rr / C] for q, rr in zip(line[0], line[1])],
+    k = c.get('grow', 1)
+    return dict(V=V / (C, H, C), UV=UV, N=N, K=K, W=W, F=F, L=L, S=S, H=H / k, C=C / k, stats=tris, stem=[[*(np.array(q) / (C, H, C)), rr / C] for q, rr in zip(line[0], line[1])],
                 half=float(np.percentile(np.hypot(V[leaf0:, 0], V[leaf0:, 2]) / C, 99.5)), top=float(V[:, 1].max() / H), marked=marks is not None)

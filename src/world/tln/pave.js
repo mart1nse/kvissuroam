@@ -149,6 +149,12 @@ export function createPave(scene, world, { phone = false, shadows = true, stride
     if (at && at.x > e.x - 4 && at.x < e.x + TILE + 4 && at.z > e.z - 4 && at.z < e.z + TILE + 4) easing.add(feel); else feel.k = 1;
   }
   return {
+    // whether what lies within r of a point is laid and up (what is put down on a pavement and never asked again waits for that: src/world/riga/petals.js)
+    laid(x, z, r) {
+      if (world.paveOf(Math.floor((x - G0) / S), Math.floor((z - G0) / S)) === undefined) return false;
+      for (const e of live.values()) if (x + r > e.x && x - r < e.x + TILE && z + r > e.z && z - r < e.z + TILE && (!e.mesh || e.feel.k < 1)) return false;
+      return true;
+    },
     info: () => { let tris = 0, n = 0; for (const e of live.values()) if (e.mesh) { n++; tris += e.mesh.geometry.index.count / 3; } return { tiles: live.size, built: n, tris, easing: easing.size, keys: [...live.keys()] }; },
     update(car) {
       if (!car) return;

@@ -1,8 +1,8 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 175900,
- "hash": "e8ddc33f2042",
+ "bytes": 235800,
+ "hash": "ff2435096e31",
  "triangles": {
   "light": 616,
   "polelamp": 344,
@@ -11,8 +11,11 @@
   "adpillar": 1596,
   "poster": 120,
   "locker": 784,
-  "terrace": 986,
+  "terrace": 1678,
   "planter": 672,
+  "bistro": 1246,
+  "menuboard": 148,
+  "tub": 800,
   "lockerred": 784,
   "lockeryellow": 784
  }

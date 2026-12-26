@@ -27,6 +27,7 @@ import { RAIN, rainDark } from '../terrain.js';
 import { wetTop } from '../wettop.js';
 import { hasRooms, placeRooms, roomGlass, roomSteps } from '../landrooms.js';
 import { ROOMS } from '../rooms.js';
+import { BLOWN, blown, blowSheets } from '../blown.js';
 
 const asked = new Map();
 export function askBake(name) {
@@ -90,6 +91,7 @@ export function* bakedModels(name) {
     (out[q.model] ||= []).push({ part: q.part, geo });
     if (jobs.late()) yield;
   }
+  if (BLOWN) yield* blowSheets(out);      // (its flags, awnings and leaves move with the wind: src/world/blown.js)
   return out;
 }
 
@@ -110,6 +112,7 @@ export function bakeMat(part, kind = '') {
   else if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
   // (lacquer, cloth, rubber: no grain, their shade and dirt are in the corners' colours)
   else if (part === 'paint') m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  else if (part === 'sheet' && BLOWN) m = blown(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   else if (part === 'net' || part === 'sheet') m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   // (milky glass with a little light behind it, as the Victory Column stands at dusk; and grass)
   else if (part === 'milk') m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x33453c });

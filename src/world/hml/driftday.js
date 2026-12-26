@@ -220,10 +220,10 @@ export function* layDay({ world, put, cloth, phone, late }) {
   yield;
   { const [a, b, len] = STAND, all = bays([a, b], len), w = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); for (const [p, q] of all) put('tier', p[0], p[1], w, 0xffffff, 0, Math.max(H(...p), H(...q)) + 0.12); }
   yield;
-  // cloths over the walls inside the long bend: the end of the pit wall and the rail after it, on the side of the course
+  // cloths over the walls inside the long bend: the two rails after the pit wall, on the side of the course
   {
     let n = 0;
-    for (const [run, from, to] of [[RAILS.runs.find((r) => r.fence), 0.86, 1], [RAILS.runs.find((r) => r.from === 175), 0, 0.62]]) {
+    for (const [run, from, to] of [[RAILS.runs.find((r) => r.fence && r.kind === 'rail'), 0.66, 1], [RAILS.runs.find((r) => r.from === 175), 0, 0.62]]) {
       const q = run.pts; let a = null, gone = 0;
       for (let i = Math.floor(q.length * from); i < q.length * to; i++) {
         const b = q[i]; if (!a) { a = b; continue; }

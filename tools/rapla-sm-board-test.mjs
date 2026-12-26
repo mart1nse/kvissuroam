@@ -5,7 +5,8 @@
 // the SUPERMOTO course), the board shows KART and SUPERMOTO tabs, a lap quicker than the least believed is refused,
 // and Pärnu's room does not take the lap's drive as its rallycross's.
 //   vite dev server on :5198 (PORT=...), then node tools/rapla-sm-board-test.mjs
-// With `city=helsinki` the same of Vantaa's kart track, Helsinki's room's track 'rx' (behind ?fin=1; src/race/vantaarules.js).
+// With `city=helsinki` the same of Vantaa's kart track, Helsinki's room's track 'rx' (behind ?fin=1; src/race/vantaarules.js), once
+// that is a timed track again: a practice track since 26 Dec 2026, src/race/vantaapractice.js.
 import { register, createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
@@ -21,6 +22,7 @@ const port = process.env.PORT || 5198;
 const root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { Lobby } = await import(root + '/worker/index.js');
 const HEL = process.argv.includes('city=helsinki'), CITY = HEL ? 'helsinki' : 'rapla', NAME = HEL ? 'Helsinki' : 'Rapla';
+if (HEL && (await import(root + '/src/race/vantaapractice.js')).VANTAA_PRACTICE) { console.log('Vantaa\'s kart track is a practice track (src/race/vantaapractice.js): no lap of it is kept. tools/vantaa-test.mjs holds that.'); process.exit(0); }
 const [RULES, KEY, LEAST] = HEL ? ['/src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_LAP_MIN'] : ['/src/race/smrules.js', 'SM_RULES', 'SM_LAP_MIN'];
 const { [KEY]: R, [LEAST]: SM_LAP_MIN } = await import(root + RULES);
 let fails = 0;

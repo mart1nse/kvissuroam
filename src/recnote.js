@@ -7,6 +7,7 @@
 // Light: one small element made at the first record, text and a class changed, the fading done by CSS.
 import { badName } from '../worker/badnames.js';
 import { TAPA_PRACTICE } from './race/tapapractice.js';
+import { VANTAA_PRACTICE } from './race/vantaapractice.js';
 import { fmtTime } from './race/race.js';
 
 const SHOW_MS = 5200;                    // in view this long, then fades (.5 s, style.css)
@@ -21,7 +22,7 @@ const TRACKS = {
   parnu: { lap: 'AUDRU CIRCUIT', rx: 'AUDRU RALLYCROSS' }, // (?audru=0: Pärnu's room is not asked at all)
   rapla: { lap: 'RAPLA KART', rx: 'RAPLA SUPERMOTO', drift: 'RAPLA KART DRIFT' }, // (live since 19 Dec 2026; ?rapla=0 off)
   hameenlinna: { lap: 'AHVENISTO', rx: 'AHVENISTO RALLYCROSS' }, // (?fin=1 alone knows the city)
-  helsinki: { lap: 'HELSINKI THUNDER', rx: 'VANTAA KART', drift: 'VANTAA KART DRIFT' }, // (?fin=1 alone knows the city)
+  helsinki: { lap: 'HELSINKI THUNDER', ...(VANTAA_PRACTICE ? {} : { rx: 'VANTAA KART', drift: 'VANTAA KART DRIFT' }) }, // (?fin=1 alone knows the city)
   riga: { lap: 'BIKERNIEKI' }, // (?riga=1 alone)
 };
 const CITY_WORD = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA', helsinki: 'HELSINKI', riga: 'RĪGA' };

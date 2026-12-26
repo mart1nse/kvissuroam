@@ -38,6 +38,7 @@ import { rxCheck, rxLoose, SM_CHECK, TAPA_CHECK, VANTAA_CHECK, AHVRX_CHECK } fro
 import { SM_RULES, SM_LAP_MIN } from '../src/race/smrules.js';
 import { TAPA_RX, TAPA_LAP_MIN } from '../src/race/taparules.js';
 import { TAPA_PRACTICE } from '../src/race/tapapractice.js';
+import { VANTAA_PRACTICE } from '../src/race/vantaapractice.js';
 import { VANTAA_RX, VANTAA_LAP_MIN } from '../src/race/vantaarules.js';
 import { VANTAA_LAP } from '../src/race/vantaalap.js';
 import { AHVRX_RX, AHVRX_LAP_MIN } from '../src/race/ahvrxrules.js';
@@ -102,8 +103,9 @@ const rxTyres = (t) => (RX_TY.has(t) ? t : null);
 // the rooms whose track 'rx' is a course of their own: Audru's rallycross, Rapla's SUPERMOTO, Tapa's autocross (Tallinn's map),
 // Vantaa's kart track (Helsinki's), Ahvenisto's rallycross (Hämeenlinna's)
 const RX_ROOMS = new Set(['parnu', 'rapla', 'tallinn', 'helsinki', 'hameenlinna']);
-// (Tapa's autocross, Tallinn's, a practice track for now: no lap of it is kept, src/race/tapapractice.js)
-const RX_PRACTICE = new Set(TAPA_PRACTICE ? ['tallinn'] : []);
+// (Tapa's autocross, Tallinn's, and Vantaa's kart track, Helsinki's, practice tracks for now: no lap of them is kept,
+// src/race/tapapractice.js, vantaapractice.js)
+const RX_PRACTICE = new Set([...(TAPA_PRACTICE ? ['tallinn'] : []), ...(VANTAA_PRACTICE ? ['helsinki'] : [])]);
 const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN, [RX_TRACK]: RX_LAP_MIN };
 // New laps from one address in an hour, and laps under one name in a Tartu day (a ticket saved up for hours could
 // post its laps all at once, 50 a request: thousands a minute from one script). A lap takes over 2 minutes, so one
@@ -628,7 +630,7 @@ export class Lobby extends DurableObject {
     this.rxMin = own?.min || RX_LAP_MIN;
     this.lapMin = LAP_MIN[this.city];
     // the room's drift board (takeDrift below): the track whose laps are on it, and that lap's course; none in the others
-    this.drift = { rapla: { track: TRACK, LAP: this.course.LAP }, helsinki: { track: RX_TRACK, LAP: VANTAA_LAP } }[this.city] || null;
+    this.drift = { rapla: { track: TRACK, LAP: this.course.LAP }, ...(VANTAA_PRACTICE ? {} : { helsinki: { track: RX_TRACK, LAP: VANTAA_LAP } }) }[this.city] || null;
     // One-off (Martin, 14 Dec 2026, after watching BmwKätlin's Majoraadi Enyaq record: "definitely do not allow that cut
     // anymore and delete bmw kätlins laps w cutting"). From 7 Dec 14:24 UTC (run 19027) her stage runs left the gravel
     // after the third left-hander's bales and drove the next bow's chord over the grass, round the end of the tape, about

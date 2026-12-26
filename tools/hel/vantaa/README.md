@@ -5,9 +5,17 @@ twistier. It has elevation changes and nice scenery and also quite a lot of trac
 kart, recorded in 2026 so all the detaisl should be nice and recent. Build again everything in blender. Also add drift to Vantaa kart
 with same approach as in rapla. Rapca steering angles and quickness for the whole kart track too."
 
-`?city=helsinki&fin=1`, the VANTAA KART button (or the star on the big map, or H while there); `&track=rx` starts there, `&vantaa=0`
-is the city without it. Its times are track `rx` of Helsinki's room, as the rallycross is Pärnu's. No people, no real firm's name: the
-boards say what the game says.
+`?city=helsinki&fin=1`, its star on the big map (or H while there); `&vantaa=0` is the city without it. Its lap is track `rx` of
+Helsinki's room, as the rallycross is Pärnu's. No people, no real firm's name: the boards say what the game says.
+
+## For practice, for now
+Martin, 26 Dec 2026: "you can keep the POI of vantaa circuit and you can keep the timing and even show result for like 5 sec, but it is
+not saved, hence show a note of Practice under the timing. currently remove vantaa track from the list of tracks in the garage and lap
+times board etc. we will get to it in some lagter phase". One switch, `VANTAA_PRACTICE` in `src/race/vantaapractice.js`. While it is true
+no garage has a card of it (from there DRIVE goes back there), the driving screen has no button of it, LAP TIMES has no VANTAA KART or
+DRIFT tab and no city is told of its records; the lap's panel says PRACTICE under the clock, a finished lap's time and drift score stand
+for 5 s and are gone, and Helsinki's room answers a lap sent by an older page and keeps none. When it ends: make it false, take the
+laps and drift scores of 24 to 26 Dec 2026 out of Helsinki's room (`rx`; hidden, not deleted), and run the two board tests below.
 
 His recording and stills are for looking at only: no frame of them is in the repository or in anything built from it.
 
@@ -56,11 +64,12 @@ A thing of many copies is seen only near (`userData.within`), everything is buil
 builds and sends nothing: its map squares and its sharp ground are kept while lapping (`RX_FAR` in `src/main.js`, as Tapa's).
 
 ## Checks (a dev server on 5198)
-- `node tools/vantaa-test.mjs` (5 minutes; `part=course|ways|laps`): the edges, kerbs, walls and lock; every way in and out; robot
-  laps, penalties, the drift score.
+- `node tools/vantaa-test.mjs` (15 minutes with software drawing; `part=course|ways|laps`): the edges, kerbs, walls and lock; every way in and
+  out; robot laps, penalties, the drift score, and that nothing of them is kept while it is a practice track.
 - `node tools/tapa-cuts-test.mjs track=vantaa`, `node tools/drift-score-test.mjs`: the rules and the score by themselves (no page).
 - `node tools/rapla-sm-board-test.mjs city=helsinki` (a minute), and on the built game `node tools/drift-board-test.mjs city=helsinki`
-  (4 minutes) and `node tools/start-way-test.mjs city=vantaa`: a lap and a drift score onto Helsinki's boards, a bus before the line.
+  (4 minutes): a lap and a drift score onto Helsinki's boards, once it is a timed track again; `node tools/start-way-test.mjs city=vantaa`: a bus
+  before the line.
 - `node tools/freeze-profile.cjs route=vantaa step=0.4 "q=fin=1&city=helsinki"` (and `touch`): 24 Dec 2026, a computer nothing over 16 ms,
   a phone one stretch of 21.
 - `node tools/drawn-lap.cjs route=vantaa "q=fin=1&city=helsinki" n=230 step=6` (and `touch`): 24 Dec 2026, 0 programs and 0 pictures inside a

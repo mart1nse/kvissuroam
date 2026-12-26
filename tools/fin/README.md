@@ -21,6 +21,7 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-lap.py /tmp/track.json            # src/race/ahvenisto.json, src/world/hml/ahvenisto-shape.json
     python3 tools/fin/ahvenisto-dress.py /tmp/track.json          # src/world/hml/ahvenisto-rails.json
     python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
+    python3 tools/fin/ahvenisto-tunnel.py                         # the lid over the access road's tunnel (vectors.json) out to the rails and the wall
     python3 tools/bake/under_decks.py public/data/hml             # the photo under the bridges, their tops (below)
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
     python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
@@ -597,6 +598,18 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from
   the bridge on (`WOOD_RUNS` in `ahvenisto-dress.py`), open mown grass. Nothing tall grows before a cover (`COVER_RUNS`, `plants.js`).
+- The first right hander up the hill, 60 to 480 m (26 Dec 2026; Martin, with a recording from a car: "review first right hand corner barrier location on the
+  hill, make changes accoringly, go frame by frame"). Read off the recording a frame at a time and measured on the drone model of the place that the
+  rallycross came from (its maker is named in the game; nothing of the model is in the repository): `FIRST_WALL`, `FIRST_IN`, `CLIMB_IN`, `FIRST_OUT` and `BANK_FOOT` in
+  `ahvenisto-dress.py`, points of the lap's own frame. Outside, going up: nine covers that come in from the bank to the bridge, a steel rail 1.2 to 1.4 m past the
+  tarmac to 216 m, nine more covers round the bend to 258 m, then a steel rail up the bank's foot. Inside: the concrete wall along its real line, 2 to 3.6 m past the tarmac over the
+  bridge, then a steel rail with the mesh fence on it round the hairpin. Each run says its colours with their own metres (`cuts`). Behind the outer rail the
+  tall board wall (`ADWALL`), two mesh fences and one great board at the bend (`SIGNS` and `greatBoard` in `src/world/hml/ahvenisto.js`: words of our
+  own, a car nobody makes). The covers give as the others do, but they rub twice as hard
+  (`rub` of their line in `COVERS`): all the ground before them is free (`ahvrelax.js`), and thrown at them as a brake a car was half a second quicker round the bend than any
+  way on the road (`soft-wall-test.mjs`, its fourth corner).
+  The wall's real place is past where the map's bridge over the access road ended, so `ahvenisto-tunnel.py` lays that lid out to the wall and the rail
+  (15.2 m wide for 13.5), its top the same tilted plane: the road's heights stay to the last centimetre.
 - The sand outside the last corner (26 Dec 2026; Martin, with a recording from a car and a picture of the game: "ahvenisto last corner outside - looks to be a sand
   runoff? go frame by frame"): it is one, in the recording and in the 2026 air photo, and the game had tarmac there because the city's map calls all of it the paddock's
   yard. `LAST_SAND` in `src/world/hml/seen.js`, metres 2722 to 2817 on the left: it begins on a straight line where the gate's paved bay ends, lies behind the kerb to the

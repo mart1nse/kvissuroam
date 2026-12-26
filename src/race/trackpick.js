@@ -12,6 +12,7 @@ import TAPA_LINE from './tapaline.json';
 import VANTAA_LINE from './vantaaline.json';
 import AHVRX_LINE from './ahvrxline.json';
 import { TAPA_PRACTICE } from './tapapractice.js';
+import { VANTAA_PRACTICE } from './vantaapractice.js';
 import { TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, VANTAA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, RIGA_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './stagepath.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -122,12 +123,13 @@ const AHVRX_CARD = FIN_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['AHVENISTO
 // Helsinki's (?fin=1): the street circuit of the 1997 touring and GT races, under Toomemägi's id as every city's circuit
 const THUNDER_CARD = FIN_FLAG && { id: 'toome', name: 'HELSINKI THUNDER', rows: ['HELSINKI', 'THUNDER'], km: (THUNDER.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'SÖRNÄINEN · THE 1997 STREET CIRCUIT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: thunder, loop: true, secs: 6 };
 // and its second track, Vantaa's kart track beside the airport (Martin 24 Dec 2026), the room's track 'rx': with Rapla's drift score
-const VANTAA_CARD = FIN_FLAG && { id: 'rx', name: 'VANTAA KART', rows: ['VANTAA', 'KART'], km: (VANTAA_LINE.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'BY THE AIRPORT · KART TRACK', modes: [['', 'TIME ATTACK'], ['drift', 'DRIFT']], drift: true, path: vantaa, loop: true, secs: 4 };
+// (no card while it is a practice track: vantaapractice.js)
+const VANTAA_CARD = !VANTAA_PRACTICE && FIN_FLAG && { id: 'rx', name: 'VANTAA KART', rows: ['VANTAA', 'KART'], km: (VANTAA_LINE.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'BY THE AIRPORT · KART TRACK', modes: [['', 'TIME ATTACK'], ['drift', 'DRIFT']], drift: true, path: vantaa, loop: true, secs: 4 };
 // Riga's (?riga=1): the Biķernieki circuit (in capitals without the ķ: the game's display letters have none)
 const BIKERNIEKI_CARD = RIGA_FLAG && { id: 'toome', name: 'BIKERNIEKI', km: (BIKERNIEKI.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'RĪGA · THE FOREST CIRCUIT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: bikernieki, loop: true, secs: 6 };
-export const TRACKS = RIGA ? [BIKERNIEKI_CARD] : HEL ? [THUNDER_CARD, ...(VANTAA ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD, AHVRX_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
+export const TRACKS = RIGA ? [BIKERNIEKI_CARD] : HEL ? [THUNDER_CARD, ...(VANTAA && VANTAA_CARD ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD, AHVRX_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD, AHVRX_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, VANTAA_CARD] : [], riga: BIKERNIEKI_CARD ? [BIKERNIEKI_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD, AHVRX_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, ...(VANTAA_CARD ? [VANTAA_CARD] : [])] : [], riga: BIKERNIEKI_CARD ? [BIKERNIEKI_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose

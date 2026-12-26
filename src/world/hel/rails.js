@@ -17,6 +17,7 @@ import { cardOnly } from '../cardonly.js';
 import { thinFade } from '../thinfade.js';
 import { RAIN, rainDark, dappleTop } from '../terrain.js';
 import { wetTop, keepWet } from '../wettop.js';
+import { LEAF_TOP, underLeaves } from '../leaftop.js';
 import { STONE_3D, stoneTop } from '../stone3d.js';
 import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, ZINC_DARK } from '../railkit.js';
 
@@ -190,7 +191,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
   }
 
   function bedMat() {
-    if (!_bed) { _bed = new THREE.MeshLambertMaterial({ map: bed, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); _bed.userData.shared = true; }
+    if (!_bed) { _bed = new THREE.MeshLambertMaterial({ map: bed, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); _bed.userData.shared = true; underLeaves(_bed); }
     return _bed;
   }
   function streetMat() {
@@ -207,10 +208,11 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
             read: (uv, lod) => `textureLod(uHigh, (${uv}) * vec2(4.0, 1.0) - vec2(1.0, 0.0), ${lod}).r`, plain: 'texture2D(map, stU)', use: 'diffuseColor *= vec4(stT.rgb * 1.14, stT.a); if (tkTar > 0.0) diffuseColor = mix(diffuseColor, vec4(vec3(0.088, 0.085, 0.088) * (0.8 + 1.1 * stT.g), 1.0), tkTar);',
           });
           had.call(_street, sh, r);
-          dappleTop(sh);               // (lit as the road it lies in: that takes more of the light where shade lies round a spot)
+          if (!LEAF_TOP) dappleTop(sh);               // (lit as the road it lies in: that takes more of the light where shade lies round a spot)
         };
         _street.customProgramCacheKey = () => `${key} with depth`;
-      } }
+      }
+      underLeaves(_street); }
     return _street;
   }
   // (after rain the rails are the brightest thing in the street: a kind of their own there, the plain line's program)

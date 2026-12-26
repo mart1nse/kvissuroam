@@ -18,6 +18,7 @@ import { PAVE, paveSquares } from './pavefile.js';
 import { RIGA } from '../../city.js';
 import { RAIN } from '../terrain.js';
 import { wetTop } from '../wettop.js';
+import { underLeaves } from '../leaftop.js';
 import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
 import { STONE_3D, stoneTop } from '../stone3d.js';
 import { CELL, G, G0, LAYERS, S, TILE, feelAt, readTile, tileSteps } from './pavetile.js';
@@ -72,6 +73,7 @@ function material(phone) {
       }
     };
     mat.customProgramCacheKey = () => (high ? 'pavements with depth' : 'pavements');
+    underLeaves(mat);
     made.tex = tex; made.mat = mat; made.ready = true;
   }).catch((e) => { console.warn(`the pavements' pictures could not be loaded (${e.message})`); made.ready = true; });
   return made;

@@ -1,9 +1,11 @@
 // Which cities' rooms keep a drift board, and the track whose laps are on it as the page names them ('toome': the city's own
 // circuit, 'rx': its second course): Rapla's KART (Martin, 14 Dec 2026) and Vantaa's kart track in Helsinki (24 Dec 2026: "add
 // drift to Vantaa kart with same approach as in rapla"). The rooms' own side: worker/index.js this.drift.
+// (none of Vantaa's while it is a practice track: vantaapractice.js)
 import { CITY } from '../city.js';
+import { VANTAA_PRACTICE } from './vantaapractice.js';
 
-export const DRIFT_OF = { rapla: 'toome', helsinki: 'rx' };
+export const DRIFT_OF = { rapla: 'toome', ...(VANTAA_PRACTICE ? {} : { helsinki: 'rx' }) };
 export const DRIFT_ON = DRIFT_OF[CITY] || null;
 // Ahvenisto's drift layout is no lap: its runs have a board of their own in Hämeenlinna's room, by points as the others and with the
 // judges' score out of 100 beside them (src/race/ahvdriftrun.js, worker/driftruns.js; Martin, 25 Dec 2026)

@@ -3,28 +3,45 @@
 // track too"; tools/hel/vantaa/README.md, src/world/hel/vantaa.js, src/race/vantaarules.js, the course src/race/vantaa.json; Helsinki's
 // room's track 'rx', as the rallycross is Pärnu's):
 //  - with &vantaa=0 a Helsinki page has no button of it and asks for none of its files;
-//  - its button puts the car before the line, its panel up; H comes back there; the garage has its card;
+//  - the star on the big map puts the car before the line, its panel up; H comes back there;
+//  - it is a practice track (src/race/vantaapractice.js; Martin, 26 Dec 2026): no button, no card in the garage, no tab on LAP TIMES, a
+//    lap's result up for 5 s under PRACTICE and kept nowhere (a timed track again: its button, card, boards and the post to the room);
 //  - the course: tarmac from line to line, grass a hand's breadth past it or past a kerb, nothing solid on it, no tyre over a line;
 //  - a kerb lifts the car by what is drawn; its ground has the tilt the height model has;
 //  - the tyre walls give when a car drives into them, hold it, and stand where they were after the garage;
 //  - the whole track has Rapla's lock and Rapla's steering speed, the road to the city the town's own;
 //  - its rules on the page: all four wheels past the line cost seconds, the wrong way is told and ends the lap, a cut ends it;
-//  - a robot's laps are timed, its slides counted, both posted to the room;
+//  - a robot's laps are timed, its slides counted, nothing of them kept or sent, and Helsinki's room keeps none sent by an older page;
 //  - every way out (THUNDER's button, H, the garage) ends a lap that is on.
 // (the rules by themselves: node tools/tapa-cuts-test.mjs track=vantaa, the drift score's: node tools/drift-score-test.mjs)
 // Ends with exit code 1 when one does not hold.
 //   vite dev server on :5198 (PORT=...), then node tools/vantaa-test.mjs [part=course|ways|laps]        (about 5 minutes, a part 2)
 import { createRequire, register } from 'node:module';
-register('data:text/javascript,' + encodeURIComponent(`export async function load(u, c, n) {
+import { DatabaseSync } from 'node:sqlite';
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
+  if (s === 'cloudflare:workers') return { url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true };
+  return n(s, c);
+}
+export async function load(u, c, n) {
   if (u.endsWith('.json')) return { format: 'json', source: (await import('node:fs')).readFileSync(new URL(u)), shortCircuit: true };
   return n(u, c);
 }`));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = process.env.PORT || 5198, root = new URL('..', import.meta.url).href.replace(/\/$/, '');
-const { VANTAA_RX: R } = await import(root + '/src/race/vantaarules.js');
+const { VANTAA_RX: R } = await import(root + '/src/race/vantaarules.js'), { VANTAA_PRACTICE: PRACTICE } = await import(root + '/src/race/vantaapractice.js');
 const part = (process.argv.find((a) => a.startsWith('part=')) || '').slice(5), does = (n) => !part || part === n;
 let fails = 0;
 const check = (ok, what, d = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${d ? `  (${d})` : ''}`); };
+
+// Helsinki's room
+const { Lobby } = await import(root + '/worker/index.js');
+globalThis.WebSocketRequestResponsePair = class {};
+const idOf = (n) => ({ n, equals: (o) => o?.n === n }), db = new DatabaseSync(':memory:');
+const cursor = (rows) => ({ toArray: () => rows, one: () => rows[0] });
+const sql = { exec: (q, ...a) => { const st = db.prepare(q); return cursor(/^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...a).map((r) => ({ ...r })) : (st.run(...a), [])); } };
+const L = new Lobby({ id: idOf('helsinki'), storage: { sql, setAlarm: () => Promise.resolve() }, setWebSocketAutoResponse() {}, getWebSockets: () => [], getWebSocketAutoResponseTimestamp: () => null, waitUntil() {}, blockConcurrencyWhile: (f) => f() },
+  { LOBBY: { idFromName: idOf, get: () => null }, STATS: { idFromName: () => 1, get: () => ({ addLoad: () => Promise.resolve(true), addRace: () => Promise.resolve() }) } });
+check(L.city === 'helsinki', 'Helsinki\'s room knows its city', L.city);
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const posted = [], errs = [];
@@ -33,8 +50,12 @@ async function open(q) {
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('kvissuroam.name', 'Martin'); sessionStorage.setItem('seeded', '1'); } });
   await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
   await ctx.route('**/api/**', async (r) => {
-    const at = new URL(r.request().url()).pathname;
+    const u = new URL(r.request().url()), at = u.pathname;
     if (r.request().method() === 'POST') posted.push({ at, body: r.request().postData() || '' });
+    if (u.searchParams.get('city') === 'helsinki' && ['/api/board', '/api/top', '/api/drifts'].includes(at)) {
+      const res = await L.fetch(new Request(`https://www.linnaring.com${at}${u.search}`, { headers: { 'cf-connecting-ip': '10.1.2.3' } }));
+      return r.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() });
+    }
     if (at === '/api/name') return r.fulfill({ json: { name: 'Martin' } });
     if (at === '/api/lap') return r.fulfill({ json: { ok: true, laps: [] } });
     return r.fulfill({ json: {} });
@@ -61,8 +82,12 @@ if (does('ways')) {
 
 // ---- its button, the spawn, H
 const { p } = await open('');
-check(/track-rx:VANTAA KART/.test(await buttons(p)), 'a VANTAA KART button beside HELSINKI THUNDER', await buttons(p));
-await p.click('[data-act="track-rx"]');
+check(/track-toome:HELSINKI THUNDER/.test(await buttons(p)) && /track-rx:VANTAA KART/.test(await buttons(p)) === !PRACTICE, `${PRACTICE ? 'no' : 'a'} VANTAA KART button beside HELSINKI THUNDER`, await buttons(p));
+// (the way there: its star on the big map, as a tap on it goes)
+const toStar = () => p.evaluate(() => { const s = __game.spots.find((q) => q.id === 'vantaa'); if (s) __game.dropAt(s.x, s.z, s); return s?.name || ''; });
+const star = await toStar();
+check(star === 'Vantaa kart track', 'its star on the big map', star);
+await p.waitForFunction(() => __game.rx.on, null, { timeout: 60000 }).catch(() => {});
 await p.waitForFunction(() => __game.vantaa().info().done, null, { timeout: 90000 }).catch(() => {});
 const start = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, on: __game.rx.on, panel: document.querySelector('#rxlap')?.innerText || '', ...__game.vantaa().info() }));
 check(Math.hypot(start.x - R.spawnPose().x, start.z - R.spawnPose().z) < 1.5 && start.on && start.done, 'it puts the car before the line, the lap\'s panel up, the place built', `${start.x.toFixed(1)}, ${start.z.toFixed(1)} ${start.panel.replace(/\s+/g, ' ').slice(0, 60)}`);
@@ -147,7 +172,8 @@ if (does('course')) {
   check(left === 0, 'the garage stands them where they were', `${left} still moved`);
   // the garage: its card, picked while the car is there
   const g = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#trackpick [data-track]')].map((e) => `${e.dataset.track}${e.classList.contains('on') ? '*' : ''}`).join(), all: document.querySelector('#trackpick')?.innerText || '', drive: document.querySelector('#drive')?.innerText || '' }));
-  check(/rx\*/.test(g.cards) && /VANTAA/.test(g.all), 'its card in the garage, lit', `${g.cards} | ${g.all.replace(/\s+/g, ' ').slice(0, 80)} | ${g.drive.replace(/\s+/g, ' ')}`);
+  if (PRACTICE) check(!/rx|\*/.test(g.cards) && /THUNDER/.test(g.all) && !/VANTAA/.test(g.all) && /VANTAA KART/.test(g.drive), 'no card of it in the garage, none lit, and DRIVE says where it goes back to', `${g.cards} | ${g.drive.replace(/\s+/g, ' ')}`);
+  else check(/rx\*/.test(g.cards) && /VANTAA/.test(g.all), 'its card in the garage, lit', `${g.cards} | ${g.all.replace(/\s+/g, ' ').slice(0, 80)} | ${g.drive.replace(/\s+/g, ' ')}`);
   await p.click('#drive'); await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 60000 }).catch(() => {});
   await p.waitForTimeout(2500);
 
@@ -195,7 +221,7 @@ if (does('laps')) {
   check(m > 150, 'the minimap has the track on it', `${m} pixels of its colour`);
 }
 
-// ---- every way out ends a lap that is on, and VANTAA KART brings the car back
+// ---- every way out ends a lap that is on, and its star brings the car back
 if (does('ways')) {
   const begin = async () => {
     await p.evaluate(async () => { const g = __game, { VANTAA_RX: Q } = await import('/src/race/vantaarules.js'), i = Q.FINISH_I + Q.N - 9, a = Q.P[i % Q.N], b = Q.P[(i + 4) % Q.N]; await g.world.loadAround(a[0], a[1], 300); g.place({ x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }); g.car.vx = 14; });
@@ -211,11 +237,11 @@ if (does('ways')) {
   await p.waitForTimeout(1500);
   let o = await seen();
   check(ran && !o.lap && !o.on && !o.panel && o.far > 3000, 'HELSINKI THUNDER in the middle of a lap', say(o));
-  await p.evaluate(() => document.querySelector('[data-act="track-rx"]').click());
+  await toStar();
   await p.waitForFunction(() => __game.rx.on, null, { timeout: 40000 }).catch(() => {});
   await p.waitForTimeout(1500);
   o = await seen();
-  check(o.on && o.far < 3 && !o.lap && o.panel, 'and VANTAA KART from there', say(o));
+  check(o.on && o.far < 3 && !o.lap && o.panel, 'and its star from there', say(o));
   ran = await begin();
   await p.keyboard.press('h'); await p.waitForTimeout(2000);
   o = await seen();
@@ -229,28 +255,60 @@ if (does('ways')) {
   await p.click('#drive'); await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 60000 }).catch(() => {});
 }
 
-// ---- a robot's laps: timed, its slides counted, sent to the room
+// ---- a robot's laps: timed, its slides counted, kept nowhere (or, a timed track, sent to the room)
 if (does('laps')) {
   await p.evaluate(async () => { const { VANTAA_RX: Q } = await import('/src/race/vantaarules.js'); __game.place(Q.spawnPose()); });
   await p.waitForTimeout(1500);
   const lap = await p.evaluate(async () => {
-    const { VANTAA_RX: Q } = await import('/src/race/vantaarules.js'), g = __game, car = g.car, rx = g.rx, dt = 1 / 60, P = Q.P, N = Q.N, laps0 = rx.laps.length;
+    const { VANTAA_RX: Q } = await import('/src/race/vantaarules.js'), g = __game, car = g.car, rx = g.rx, dt = 1 / 60, P = Q.P, N = Q.N, laps = [];
     const K = P.map((_, i) => { const a = P[(i - 5 + N) % N], m = P[i], d = P[(i + 5) % N]; let q = Math.atan2(d[1] - m[1], d[0] - m[0]) - Math.atan2(m[1] - a[1], m[0] - a[0]); while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI; return Math.abs(q) / 10; });
     let i = Q.SPAWN_I, worst = 0, top = 0;
-    for (let k = 0; k < 300 / dt && rx.laps.length < laps0 + 2; k++) {
+    for (let k = 0; k < 300 / dt && laps.length < 2; k++) {
       const w = Q.where(car.x, car.z, i); i = w.i; worst = Math.max(worst, Math.abs(w.off)); top = Math.max(top, car.vx);
       let s = 22; for (let j = 0; j < 80; j += 2) s = Math.min(s, Math.sqrt(3.4 / Math.max(K[(i + j) % N], 1e-3) + 2 * 3.2 * j));
       const t = P[(i + Math.round(3 + Math.abs(car.vx) * 0.32)) % N], slide = Math.hypot(car.vx, car.vy) > 4 ? Math.atan2(car.vy, Math.max(1, car.vx)) : 0;
       let d = Math.atan2(t[0] - car.x, -(t[1] - car.z)) - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
       g.sim(dt, { up: Math.max(0, Math.min(1 - Math.min(0.8, Math.abs(slide) * 1.4), (s - car.vx) * 0.4)), down: car.vx > s + 0.6 ? Math.min(0.9, (car.vx - s) * 0.6) : 0, steer: Math.max(-1, Math.min(1, d * 3 + slide)) });
       rx.update(car, car.spec.id, car.spec.short, 'kb');
+      if (rx.last && rx.last !== laps[laps.length - 1]) laps.push(rx.last);
     }
-    return { laps: rx.laps.slice(laps0), worst, top };
+    // (stood still over the line: the last lap's result is up now, and how long is counted below)
+    car.vx = car.vy = car.yawRate = 0;
+    // (timed against a clock of 5 s started with it: software drawing holds every timer of the page up alike)
+    window.__up = [performance.now(), 0, 0];
+    setTimeout(() => { window.__up[2] = performance.now(); }, 5000);
+    const pill = document.querySelector('#rxsplit'), text = pill.innerText.replace(/\s+/g, ' ');
+    const look = () => { if (pill.classList.contains('hidden')) window.__up[1] = performance.now(); else requestAnimationFrame(look); };
+    look();
+    return { laps, worst, top, text, kept: rx.laps.length };
   });
   check(lap.laps.length >= 2 && lap.laps.every((l) => !l.pen), 'a robot\'s laps are timed, no seconds added', `${lap.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', ')}, ${(lap.top * 3.6).toFixed(0)} km/h at most, ${lap.worst.toFixed(1)} m off the middle at most`);
+  await p.waitForTimeout(1500);
+  const panel = await p.$eval('#rxlap', (e) => e.innerText.replace(/\s+/g, ' '));
+  await p.waitForFunction(() => window.__up[1] && window.__up[2], null, { timeout: 20000 }).catch(() => {});
+  const stood = await p.evaluate(() => (window.__up[1] - window.__up[0]) / 1000), late = await p.evaluate(() => (window.__up[2] - window.__up[0]) / 1000);
+  if (PRACTICE) {
+    check(/^PRACTICE LAP \d:\d\d\.\d\d DRIFT [\d\s]+$/.test(lap.text) && stood > 4.5 && stood < late + 1.5, 'the lap\'s time and drift score stand for some 5 s', `${lap.text}, ${stood.toFixed(1)} s, a clock of 5 s here ${late.toFixed(1)}`);
+    check(/VANTAA KART ?\d:\d\d\.\d\d PRACTICE · TIMES ARE NOT SAVED/.test(panel) && !/BEST|THIS VISIT|RECORD/.test(panel), 'the panel says PRACTICE under the clock and has no best', panel.slice(0, 120));
+  }
   await p.waitForTimeout(6000);
   const mine = posted.filter((q) => q.at === '/api/lap').flatMap((q) => { try { return JSON.parse(q.body).laps || []; } catch { return []; } });
-  check(mine.some((l) => l.track === 'rx'), 'and posted to Helsinki\'s room as its track rx', mine.map((l) => `${l.track} ${l.ms}`).join(', '));
+  if (!PRACTICE) check(mine.some((l) => l.track === 'rx'), 'and posted to Helsinki\'s room as its track rx', mine.map((l) => `${l.track} ${l.ms}`).join(', '));
+  else {
+    const sent = posted.filter((q) => /lap|replay|mark|line|drift/.test(q.at)).map((q) => q.at);
+    const store = await p.evaluate(() => Object.keys(localStorage).filter((k) => /rxLaps/.test(k) || /"rx"/.test(localStorage.getItem(k) || '')));
+    check(!sent.length && !store.length && !lap.kept, 'nothing of them is posted, or kept in the browser or on the page', [...sent, ...store, lap.kept].join(', '));
+    await p.evaluate(() => { __game.mp().refreshBoard?.(); __game.board().show(); });
+    await p.waitForSelector('#board h2', { timeout: 20000 }).catch(() => {});
+    const bd = await p.evaluate(() => ({ tabs: [...document.querySelectorAll('#board .btabs [data-tab]')].map((x) => `${x.dataset.tab}:${x.textContent.trim()}`).join(), all: document.querySelector('#board')?.innerText || '' }));
+    check(bd.all && !/rx|drift/.test(bd.tabs) && !/VANTAA|DRIFT/.test(bd.all) && /THUNDER/.test(bd.all), 'LAP TIMES has no VANTAA KART and no DRIFT tab', `${bd.tabs || 'no tabs'} | ${bd.all.replace(/\s+/g, ' ').slice(0, 90)}`);
+    await p.evaluate(() => __game.board().hide?.());
+    // the room: a lap posted by an older page is answered and not kept, and it has no drift board
+    const body = `${(Date.now() - 600000).toString(36)}.0123456789abcdef`, k = `${body}.${await L.sign(body)}`, ask = (path, o) => L.fetch(new Request(`https://www.linnaring.com${path}?city=helsinki`, { ...o, headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.1.2.6' } }));
+    const res = await ask('/api/lap', { method: 'POST', body: JSON.stringify({ laps: [{ id: 'x1', track: 'rx', name: 'Martin', car: 'm3', ms: 78123, splits: [25000, 52000], cp: R.CPS.join(','), k, ty: 'road', at: new Date().toISOString() }] }) });
+    const kept = db.prepare("SELECT COUNT(*) AS n FROM laps WHERE track = 'rx'").all()[0].n, top = (await (await ask('/api/drifts', {})).json()).top;
+    check(res.status === 200 && !kept && Array.isArray(top) && !top.length, 'Helsinki\'s room answers a posted lap and keeps none, and has no drift board', `${res.status} ${(await res.text()).slice(0, 90)}, ${kept} kept`);
+  }
   // a slide round the wide left hander: counted on the drift score
   const slid = await p.evaluate(async () => {
     const { VANTAA_RX: Q } = await import('/src/race/vantaarules.js'), g = __game, rx = g.rx, was = g.car, car = Object.create(was); let t = was.time + 100, top = 0;

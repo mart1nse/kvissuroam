@@ -2781,7 +2781,10 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 ## Vantaa's kart track in Helsinki, behind `?fin=1` (24 Dec 2026)
 Martin: "Vantaa kart track ... right beside the airport. It's a bit longer than rapla, but perhaps more twistier ... Build again everything
 in blender. Also add drift to Vantaa kart with same approach as in rapla. Rapca steering angles and quickness for the whole kart track
-too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.md` has the frame, the tools in order and the checks.
+too." `?city=helsinki&fin=1`, its star on the big map; `tools/hel/vantaa/README.md` has the frame, the tools in order and the checks.
+- A practice track for now (26 Dec 2026; he: "keep the POI ... keep the timing and even show result for like 5 sec, but it is not saved ... remove vantaa track
+  from the list of tracks in the garage and lap times board etc."): `VANTAA_PRACTICE` in `src/race/vantaapractice.js`. No card, button, board, drift board or record
+  of it anywhere, nothing kept or sent, by the page or by Helsinki's room; the README says what to do when it ends.
 - Track `rx` of Helsinki's room (as Pärnu's rallycross), 1,286 m of tarmac; course `src/race/vantaa.json`, rules `src/race/vantaarules.js`,
   the place `src/world/hel/vantaa*.js`. The city's own tools keep out of x -450..550, z -8800..-8000.
 - After a new bake of the map squares 1_-12, 0_-12, 0_-13 or 1_-13: `tidy.py`, `ground.py`, `paint.py` there, or the lap is flat and the
@@ -2790,7 +2793,7 @@ too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.m
   never a mesh of its own. No people, no real firm's name; his recording is for looking at only.
 - `RX_FAR` in `src/main.js` is what a second track by itself in a corner of its city's map has (Tapa's, this one): its hold while
   lapping, its ground before the first metre on a computer, its line on both maps, H. A third such track joins it there.
-- The drift score is KART's code with a course handed over (`src/race/driftscore.js`), its board the room's own; the steering is
+- The drift score is KART's code with a course handed over (`src/race/driftscore.js`), its board the room's own once it is no practice track; the steering is
   Rapla's by place (`src/race/vantaalock.js`), as Ahvenisto's stadium has its own.
 - `node tools/vantaa-test.mjs` (dev server, 5 minutes) after any change to the course, the walls, the kerbs or a way in or out.
 

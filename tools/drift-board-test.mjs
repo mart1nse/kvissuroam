@@ -12,7 +12,7 @@
 //     asked of another city's room. No request carries a score: there is none to send.
 //   npm run build, then node tools/drift-board-test.mjs [port=N] [verbose=1]
 //   city=helsinki: the same of Vantaa's kart track, Helsinki's room's track 'rx' (behind ?fin=1; Martin, 24 Dec 2026: "add drift to Vantaa
-//   kart with same approach as in rapla")
+//   kart with same approach as in rapla"), once that is a timed track again: a practice track since 26 Dec 2026, src/race/vantaapractice.js
 //   (starts wrangler dev on 8797 itself, with an empty store; port=N uses one already up; about 4 minutes)
 // Run it from a copy nothing edits (git worktree add): wrangler dev builds again when a source file changes.
 import { createRequire } from 'module';
@@ -22,6 +22,7 @@ import { spawn } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
 const HEL = arg.city === 'helsinki', CITY = HEL ? 'helsinki' : 'rapla';
+if (HEL && /VANTAA_PRACTICE = true/.test(fs.readFileSync(new URL('../src/race/vantaapractice.js', import.meta.url), 'utf8'))) { console.log('Vantaa\'s kart track is a practice track (src/race/vantaapractice.js): it has no drift board. tools/vantaa-test.mjs holds that.'); process.exit(0); }
 const PORT = +(arg.port || 8797), base = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

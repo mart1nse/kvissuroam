@@ -1781,7 +1781,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // to Pärnu's lobby; from a stealth page too (STEALTH_LINES: his own drives in the hidden cars)
   let rxOn = LINE_RX;
   async function sendRxLine(trace, car, { ms, pen = 0, part } = {}) {
-    if (!rxOn || !lineOn || (CITY !== 'parnu' && CITY !== 'rapla' && CITY !== 'helsinki') || (STEALTH && !STEALTH_LINES) || !trace || !ticket || (part && !PART_KINDS.includes(part))) return;
+    if (!rxOn || !lineOn || (CITY !== 'parnu' && CITY !== 'rapla' && CITY !== 'helsinki' && CITY !== 'hameenlinna') || (STEALTH && !STEALTH_LINES) || !trace || !ticket || (part && !PART_KINDS.includes(part))) return;
     try {
       const z = await pack(trace, jobs);
       const body = { k: ticket, track: 'rx', car, ms: part ? trace.ms : ms, ...(pen && !part ? { pen } : {}), ...(part ? { part } : {}), z };

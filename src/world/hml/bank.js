@@ -3,7 +3,7 @@
 // steps of the railing's 2 m. What stands along it (life.js) and what keeps off the trodden ground there (plants.js) ask here.
 import AHVENISTO from '../../race/ahvenisto.json';
 import SHAPE from './ahvenisto-shape.json';
-import RAILS from './ahvenisto-rails.json';
+import RAILS from './rails.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, { L, R } = SHAPE;
 const NORM = P.map((_, i) => { const dx = R[i][0] - L[i][0], dz = R[i][1] - L[i][1], d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; });

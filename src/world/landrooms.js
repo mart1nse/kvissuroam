@@ -14,6 +14,9 @@ const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|kallio|^tori|kap
 // trains, trams and what stands at a fair have no rooms
 const NONE = /^(rolling|metro|life|linnanmaki|vantaa)$/;
 
+// (a house whose lamps are mostly on: Vantaa's race control)
+const OWN = { vantaahouses: 12 };
+
 export const hasRooms = (part, name) => ROOMS && (part === 'glass' || part === 'panes') && !NONE.test(name);
 
 const find = (up, i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
@@ -38,15 +41,16 @@ function grow(P, A, i, r, box) {
 }
 
 // a glass shape's windows, for a queued job, before it goes to the card. Its own list `userData.shops`: the ground floor's wide ones as
-// [middle x, foot y, z, the wall's way, width, number, house], for the light they throw on the pavement (src/world/alive.js)
-export function* roomSteps(geo, name) {
+// [middle x, foot y, z, the wall's way, width, number, house], for the light they throw on the pavement (src/world/alive.js).
+// `shopsToo` false: no window of it is a shop's, however wide; `own`: its house's number (which says what shop it is, how many windows are lit)
+export function* roomSteps(geo, name, shopsToo = true, own = 0) {
   const P = geo.attributes.position.array, A = geo.attributes.normal.data.array, I = geo.index.array, n = P.length / 3;
   const up = new Int32Array(n), at = new Map(), box = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { up[i] = i; box[i * 4] = box[i * 4 + 2] = 1e6; box[i * 4 + 1] = box[i * 4 + 3] = -1e6; }
   for (let t = 0; t < I.length; t += 900) { join(P, A, I, t, Math.min(I.length, t + 900), up, at); if (jobs.late()) yield; }
   for (let i = 0; i < n; i++) if (Math.abs(A[i * 4 + 1]) <= 38) grow(P, A, i, find(up, i), box);
   if (jobs.late()) yield;
-  const house = [...name].reduce((h, c) => hash(h, c.charCodeAt(0)), 7) & 1023, home = HOMES.test(name);
+  const house = own || OWN[name] || [...name].reduce((h, c) => hash(h, c.charCodeAt(0)), 7) & 1023, home = HOMES.test(name);
   const pane = new Int16Array(n * 4), room = new Uint16Array(n * 2), shops = [];
   let low = 1e6;
   for (let r = 0; r < n; r++) if (up[r] === r && box[r * 4 + 3] - box[r * 4 + 2] > 1.6 && box[r * 4 + 2] < low) low = box[r * 4 + 2];
@@ -54,7 +58,7 @@ export function* roomSteps(geo, name) {
     const r = find(up, i), q = r * 4, w = box[q + 1] - box[q], h = box[q + 3] - box[q + 2];
     if (!(w > 0.7 && h > 0.95 && w < 120 && h < 60)) continue;
     const l = Math.sqrt(A[i * 4] ** 2 + A[i * 4 + 2] ** 2), nx = A[i * 4] / l, nz = A[i * 4 + 2] / l, um = (box[q] + box[q + 1]) / 2, ym = (box[q + 2] + box[q + 3]) / 2;
-    const kind = box[q + 2] < low + 1.5 && w > 1.7 && h > 1.7 ? 3 : home ? 0 : 1, win = hash(Math.round(um * 7) + 900, Math.round(ym * 5) + 400);
+    const kind = shopsToo && box[q + 2] < low + 1.5 && (w > 1.7 && h > 1.7 || w > 1 && h > 2.2) ? 3 : home ? 0 : 1, win = hash(Math.round(um * 7) + 900, Math.round(ym * 5) + 400);
     pane[i * 4] = (P[i * 3] * nz - P[i * 3 + 2] * nx - um) * STEPS; pane[i * 4 + 1] = (P[i * 3 + 1] - ym) * STEPS;
     pane[i * 4 + 2] = w / 2 * STEPS; pane[i * 4 + 3] = h / 2 * STEPS;
     room[i * 2] = win; room[i * 2 + 1] = house * 4 + kind;
@@ -63,6 +67,32 @@ export function* roomSteps(geo, name) {
   }
   geo.setAttribute('aPane', new THREE.BufferAttribute(pane, 4)); geo.setAttribute('aRoom', new THREE.BufferAttribute(room, 2));
   geo.userData.shops = shops;
+}
+
+// the panes of a shape whose glass is only a colour (Ahvenisto's buildings, src/world/hml/paddock.js: `rgb` its three bytes, `to` the
+// colour they get): taken out of it, whose lists are written shorter, into a shape of their own as roomSteps wants it; null where it has none
+export function takeGlass(geo, rgb, to = rgb) {
+  const L = ['position', 'normal', 'color', 'uv', 'uv1'].map((n) => geo.attributes[n]).filter(Boolean), c = geo.attributes.color.array, n = c.length / 3, out = [];
+  const glass = (i) => { for (let k = 0; k < 3; k++) if (Math.abs(c[i * 3 + k] * 255 - rgb[k]) > 0.6) return false; return true; };
+  let keep = 0;
+  const from = [];
+  for (let i = 0; i < n; i += 3) if (glass(i)) out.push(i); else from.push(i);
+  if (!out.length) return null;
+  const P = geo.attributes.position.array, N = geo.attributes.normal.array, m = out.length * 3, g = new THREE.BufferGeometry();
+  const pos = new Float32Array(m * 3), nor = new Int8Array(m * 4), col = new Uint8Array(m * 4), idx = new Uint16Array(m);
+  for (let i = 0; i < m; i++) {
+    const o = out[(i / 3) | 0] + i % 3;
+    for (let k = 0; k < 3; k++) { pos[i * 3 + k] = P[o * 3 + k]; nor[i * 4 + k] = N[o * 3 + k] * 127; col[i * 4 + k] = to[k]; }
+    col[i * 4 + 3] = 255; idx[i] = i;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nor, 4), 3, 0, true));
+  g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(col, 4), 3, 0, true));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeBoundingSphere();
+  for (const i of from) { for (const a of L) { const z = a.itemSize; a.array.copyWithin(keep * z, i * z, (i + 3) * z); } keep += 3; }
+  for (const a of L) { a.array = a.array.slice(0, keep * a.itemSize); a.count = keep; }
+  return g;
 }
 
 // how many shops side by side a long window is (the program says the same)

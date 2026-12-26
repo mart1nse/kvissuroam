@@ -184,6 +184,12 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
     if (q.y - g < 1.7 && q.y - g > -1.5) for (let i = 0; i < n; i++) { const u = (i + 0.5) * w - q.w / 2; rows.push(windowSheet(o, q.x + nz * u, q.z - nx * u, q.yaw, w / 2, Math.max(0, q.y - g), SHOP, 0.9, q.win + i * 37, q.house, 3), 4); }
     return { o: Float64Array.from(o), rows, signs: [], g: [q.x + nx * 1.2, q.z + nz * 1.2, g] };
   }
+  // (a lamp on a wall beside a track, src/world/walllamps.js: its light on the wall and in a wide pool under it)
+  function lampLights(q) {
+    const o = [], nx = Math.sin(q.yaw), nz = Math.cos(q.yaw), g = world.topAt(q.x + nx, q.z + nz), h = Math.max(1, q.y - g), R = Math.min(6, 1.6 + h * 1.15);
+    const rows = [halo(o, q.x, q.y - 0.1, q.z, q.yaw, 1.6, LANTERN, 0.8, 0, 4), 4, pool(o, q.x + nx * (q.out + R * 0.3), q.z + nz * (q.out + R * 0.3), R, LANTERN, 0.9, 0, 4), 4];
+    return { o: Float64Array.from(o), rows, signs: [], g: [q.x + nx, q.z + nz, g] };
+  }
   function squareOf(x, z) {
     for (const s of world.sectors.values()) if (x >= s.x0 && x < s.x1 && z >= s.z0 && z < s.z1) return s.state === 'ready' ? s : null;
     return null;
@@ -222,7 +228,7 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
     yield;
     for (const e of near) {
       let m = null;
-      if (e.q) m = e.q.sheet !== null && !sunk(e.q.sheet) ? e.q.sheet : e.q.sheet = e.q.win === undefined ? signLights(e.q) : placeLights(e.q);
+      if (e.q) m = e.q.sheet !== null && !sunk(e.q.sheet) ? e.q.sheet : e.q.sheet = e.q.lamp ? lampLights(e.q) : e.q.win === undefined ? signLights(e.q) : placeLights(e.q);
       else {
         const items = e.h.items;
         if (!items) continue;

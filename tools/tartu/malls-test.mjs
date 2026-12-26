@@ -26,12 +26,20 @@ const DRIVES = {
     'the plaza, under both domes, the car park': [[78, 27], [64.5, 30], [56, 30], [47, 27], [41, 23], [33.4, 20.6], [25, 22], [14, 21.4], [4, 20.8], [-4, 21.4], [-12.9, 22.1], [-26, 15.8]],
     'the promenade, past the café, round the globe, the yard': [[12, -9.5], [12, 1], [11.4, 11], [14, 20], [24, 21.6], [33.4, 20.6], [41, 24], [41.6, 32], [36, 41], [28.4, 47.4], [27, 54], [27, 72]],
   },
+  kaubamaja: {
+    'Küüni, the upper floor, down the ramp, Turu': [[112, -21.4], [99, -21.4], [83.6, -21.6], [83.4, -32], [80, -43], [66, -43], [44, -43], [30, -43], [21, -44], [21, -54], [10, -55.8], [0, -55.8], [-9, -55.8]],
+    'the park, straight through, the terrace, Küüni': [[65, 14], [65, 3], [65, -10], [65.2, -30], [65.3, -43], [65.4, -60], [65, -69], [67, -73.6], [71, -75.8], [79, -75.6], [90, -74.4], [101, -74], [110, -73]],
+    'under the K, past the stalls, the car park, the park': [[39.5, -92], [39.5, -80], [39.5, -70], [39.5, -56], [37, -44], [24, -43], [21, -36], [21, -24], [30, -15.6], [38.6, -11], [39.1, -3], [39.1, 5], [39.1, 14]],
+  },
 };
+// (doors with less than the usual run before them: how many metres there are)
+const SHORT = { kaubamaja: { 'the terrace': 4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],
   aura: [[27.7, -18, 10], [84, -44, 8.4], [14, -42, 6.7], [68.6, -42, 5.1]],
   ahhaa: [[-12, 38, 8.8], [27, 54, 8.8], [58, 30, 8.8], [56, 55.6, 4.95]],
+  kaubamaja: [[50, -38, 21.8], [30, -8, 21.8], [68.3, -19.9, 28.3], [63.5, -62.3, 27.7]],
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let wrong = 0;
@@ -45,7 +53,7 @@ async function test(name) {
   await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 120000 });
   await p.evaluate(async ([x, z, r]) => { __game.renderer.render = () => {}; __game.place({ x: x + r + 12, z, yaw: 0 }); await __game.world.loadAround(x, z, r + 120); }, [...PLAN.c, PLAN.r]);
   await p.waitForTimeout(1500);
-  const R = await p.evaluate(({ PLAN, DRIVES, ROOFS, only }) => {
+  const R = await p.evaluate(({ PLAN, DRIVES, ROOFS, SHORT, only }) => {
     const g = __game, c = g.car, { o: O, yaw } = PLAN, C = Math.cos(yaw), S = Math.sin(yaw), X = (u, v) => O[0] + u * C + v * S, Z = (u, v) => O[1] - u * S + v * C;
     const uv = () => { const x = c.x - O[0], z = c.z - O[1]; return [x * C - z * S, x * S + z * C]; }, r1 = (q) => q.map((t) => +t.toFixed(1));
     const turn = (tx, tz) => { const a = Math.atan2(tx - c.x, -(tz - c.z)) - c.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
@@ -66,7 +74,7 @@ async function test(name) {
     const inside = (p, u, v) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > v) !== (b[1] > v) && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) q = !q; } return q; };
     if (!only || only === 'drives') {
       for (const d of PLAN.doors) {
-        const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [at(d.far + 6), at(1), at(-4)];
+        const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [at(SHORT[d.name] || d.far + 6), at(1), at(-4)];
         out.drives[`the door '${d.name || r1(m)}'`] = [drive(W), drive([...W].reverse())];
       }
       for (const [n, W] of Object.entries(DRIVES)) out.drives[n] = [drive(W), drive([...W].reverse())];
@@ -74,12 +82,12 @@ async function test(name) {
     // every wall a car can stand before: from 5 m off (or 3), square on, at full throttle for as long as it takes to reach it twice over
     if (!only || only === 'walls') for (const [u0, v0, u1, v1, top, foot] of PLAN.walls) {
       const l = Math.hypot(u1 - u0, v1 - v0), nu = (v1 - v0) / l, nv = -(u1 - u0) / l, m = [(u0 + u1) / 2, (v0 + v1) / 2];
-      if (l < 1.5 || foot > 1.2 + Math.max(...PLAN.doors.map((d) => d.y))) continue;
+      if (l < 1.5) continue;
       for (const away of [6, 3.4]) {
         const a = [m[0] + nu * away, m[1] + nv * away];
         start(a, m);
         const q = uv();
-        if (Math.hypot(q[0] - a[0], q[1] - a[1]) > 0.4 || c.y > top - 1) continue;                    // (something stands there, or that is a roof)
+        if (Math.hypot(q[0] - a[0], q[1] - a[1]) > 0.4 || c.y > top - 1 || foot > c.y + 1.2) continue;     // (something stands there, that is a roof, or the wall is the one over a door)
         for (let t = 0; t < 2.2; t += 1 / 60) g.sim(1 / 60, { up: 1 });
         const e = uv(), past = (e[0] - m[0]) * nu + (e[1] - m[1]) * nv;
         out.tried++;
@@ -92,7 +100,7 @@ async function test(name) {
       out.roofs.push([u, v, y, +c.y.toFixed(2)]);
     }
     return out;
-  }, { PLAN, DRIVES: DRIVES[name] || {}, ROOFS: ROOFS[name] || [], only });
+  }, { PLAN, DRIVES: DRIVES[name] || {}, ROOFS: ROOFS[name] || [], SHORT: SHORT[name] || {}, only });
   for (const [n, L] of Object.entries(R.drives)) L.forEach((r, i) => say(r.got === r.of, 'STUCK', i ? 'back:' : '     ', n, r.got === r.of ? `${r.t} s, floor ${r.y.join(' to ')}` : `${r.got} of ${r.of}, at ${r.at}, ${r.y}`));
   for (const w of R.walls) say(false, 'THROUGH', 'the wall', w.wall.join(','), 'from', w.from.join(','), 'stood at', w.at.join(','), `${-w.past} m past it, ${w.y} high`);
   if (R.tried) say(!R.walls.length, 'WALLS', R.tried, 'walls at full throttle,', R.walls.length, 'driven through');

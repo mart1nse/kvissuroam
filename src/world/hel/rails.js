@@ -204,7 +204,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
           sh.uniforms.uHigh = { value: streetHigh };
           stoneTop(sh, {
             px: [4 * px, long], uv: 'vMapUv', head: 'uniform sampler2D uHigh;\nfloat tkTar = 0.0;', first: PATCHED, deep: '(vMapUv.x > 0.25 && vMapUv.x < 0.5 ? 0.036 * (1.0 - tkTar) : 0.0)', hold: 'stU.x = clamp(stU.x, 0.2505, 0.4995);',
-            read: (uv, lod) => `textureLod(uHigh, (${uv}) * vec2(4.0, 1.0) - vec2(1.0, 0.0), ${lod}).r`, look: (uv, dx, dy) => `textureGrad(map, ${uv}, ${dx}, ${dy})`, plain: 'texture2D(map, stU)', use: 'diffuseColor *= vec4(stT.rgb * 1.14, stT.a); if (tkTar > 0.0) diffuseColor = mix(diffuseColor, vec4(vec3(0.088, 0.085, 0.088) * (0.8 + 1.1 * stT.g), 1.0), tkTar);',
+            read: (uv, lod) => `textureLod(uHigh, (${uv}) * vec2(4.0, 1.0) - vec2(1.0, 0.0), ${lod}).r`, plain: 'texture2D(map, stU)', use: 'diffuseColor *= vec4(stT.rgb * 1.14, stT.a); if (tkTar > 0.0) diffuseColor = mix(diffuseColor, vec4(vec3(0.088, 0.085, 0.088) * (0.8 + 1.1 * stT.g), 1.0), tkTar);',
           });
           had.call(_street, sh, r);
           dappleTop(sh);               // (lit as the road it lies in: that takes more of the light where shade lies round a spot)

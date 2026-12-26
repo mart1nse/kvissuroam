@@ -10,6 +10,7 @@ import { Parts, BOX } from './landmarks.js';
 import { leafyPlants } from '../world/streetkit.js';
 import { noteWall } from '../world/houseskin.js';
 import { jobs } from '../jobs.js';
+import { STONE_3D, noteHigh, standUp } from '../world/stone3d.js';
 
 const ZEBRAS = [
   { i: 2303.5, w: 4.0 },                                    // across Vanemuise, before the junction
@@ -124,7 +125,11 @@ function diamondTex() {
     }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  // (all of it is small square pavers, 16 dots each: stone3d.js)
+  return STONE_3D ? noteHigh(t, [0, 0, 0], canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#999';
+    for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) g.fillRect(x + 1, y + 1, 15, 15);
+  }).image) : t;
 }
 
 export function uueturuVectors(vectors) {
@@ -276,7 +281,7 @@ export function createUueturu(world, group) {
       const PL = PLAZA;
       lay(PL.i0, D.i0, PL.left, -3, (c, lat) => lat + 1 < -(track.HW[PL.i0] + 0.6) && ULIKOOLI[0] * (c[1] - PL.o[1]) - ULIKOOLI[1] * (c[0] - PL.o[0]) < -PL.clear
         && (PL.edge[1][0] - PL.edge[0][0]) * (c[1] - PL.edge[0][1]) - (PL.edge[1][1] - PL.edge[0][1]) * (c[0] - PL.edge[0][0]) < 0);
-      meshFrom(pos, new THREE.MeshLambertMaterial({ map: diamondTex(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide }), uv);
+      meshFrom(pos, standUp(new THREE.MeshLambertMaterial({ map: diamondTex(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide })), uv);
     }
     // ---- zebras on the lap and over Ülikooli
     const pos = [];

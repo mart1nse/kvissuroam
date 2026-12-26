@@ -15,6 +15,7 @@ import { noteWall } from './houseskin.js';
 import { kerbsReady, laid, metres } from '../race/kerblook.js';
 import { grainy } from './grain.js';
 import { copies } from './packcopies.js';
+import { noteHigh, standUp } from './stone3d.js';
 
 // A road frame over a centre line that runs steadily along one map axis (0: x, 1: z). at(t, lat) gives the
 // point at map coordinate t along that axis, `lat` metres sideways (+: to the left of the direction of travel).
@@ -61,15 +62,16 @@ function rnd(seed) {
 
 // concrete block paving, 20 x 10 cm stones laid in a running bond; one tile is 1.6 m
 export function paverTex(base, seed) {
-  return canvasTex(256, 256, (g, w) => {
-    const r = rnd(seed), [R, G, B] = base;
-    g.fillStyle = `rgb(${R * 0.8 | 0},${G * 0.8 | 0},${B * 0.82 | 0})`; g.fillRect(0, 0, w, w);
+  const [R, G, B] = base, joint = [R * 0.8 | 0, G * 0.8 | 0, B * 0.82 | 0];
+  return noteHigh(canvasTex(256, 256, (g, w) => {
+    const r = rnd(seed);
+    g.fillStyle = `rgb(${joint.join(',')})`; g.fillRect(0, 0, w, w);
     for (let row = 0; row < 16; row++) for (let k = -1; k < 8; k++) {
       const v = 0.93 + r() * 0.14;
       g.fillStyle = `rgb(${Math.min(255, R * v) | 0},${Math.min(255, G * v) | 0},${Math.min(255, B * v) | 0})`;
       g.fillRect(k * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
     }
-  });
+  }), joint);
 }
 // THE grass for every patch of grass laid by hand (Martin, 19 Nov: the painted strips were too contrasty
 // and sharp green). It is the verge of the rebuilt Lai junction (PRs #193, #199): clumps, blades, clover
@@ -384,7 +386,7 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       markGround(ground[kind].pos, LOOKS[kind], KINDS[kind].lift);      // for the tyre marks (groundlook.js)
       const m = new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
       if (fine && grain) (grain === 'tarmac' ? laid : grainy)(m, grain);
-      flat(ground[kind], floor ? lawnFloorOn(m) : m);
+      flat(ground[kind], floor ? lawnFloorOn(m) : standUp(m));
     };
     // (with the richer look a lawn or a verge takes the wood's and the field's floor the ground under it would have:
     // lawnFloorOn in terrain.js)

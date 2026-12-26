@@ -166,6 +166,9 @@ higher than such a floor it is dug out under the house (`H.dig`). `H.hide` takes
 AHHAA (`ahhaa.py`) is the third: two domes one stands under, a rocket before its door, exhibits as the stands a car goes round. The survey's house there was bigger than the
 new outline, so both `H.hide` and `finish(free=...)` reach over all of the old one: with the first alone its walls still stopped a car before the open doors.
 
+Kaubamaja (`kaubamaja.py`) is the fourth, on a slope: two floors 3.25 m apart, each level with the streets it opens to, and a ramp between them (a hall with a `plane`, asked
+`first`). Under a floor that lies over the map's ground the ground is raised to just below it (`H.dig` with a third figure, True), or a car put down there stands in the storey under it.
+
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.

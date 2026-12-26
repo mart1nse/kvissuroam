@@ -45,7 +45,7 @@ function parapet(phone) {
   return out;
 }
 
-/** road(x, z, r): the nearest street; scare(x, z, r): whether a tram or a train goes by (src/world/riga/lines.js). */
+/** road(x, z, r): the nearest street; scare(x, z, r): whether a tram or a train goes by (src/world/lines.js). */
 export function createNature(scene, world, { phone = false, road = null, scare = null }) {
   const list = (l, kind) => l.map(([x, z, n, r]) => ({ x, z, n: phone ? Math.ceil(n * 0.6) : n, r, kind }));
   const flocks = createFlocks(scene, world, {

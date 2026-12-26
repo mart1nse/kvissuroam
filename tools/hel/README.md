@@ -53,7 +53,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     grass or gravel of a track of its own), the wires' masts, and 235 bridges that carry nothing but tracks -> `rails.json` (a tram on a street's bridge: its rails
     from end to end of the deck, its poles in the deck's own edges; after it `blender/kruunu.py`, which takes the Crown Bridge's poles from there); 49 platforms with their paving, what
     stands on them, 20 trains and 58 trams that stand still -> `platforms.json`. Drawn by `src/world/hel/rails.js` and `stations.js` in squares near the car
-    (`squares` in `src/world/railkit.js`, which Tapa's railway uses too); the trains, trams, benches and boards are `blender/rolling.py`. A car stands on the
+    (`squares` in `src/world/railkit.js`, which Tapa's railway uses too); the benches and boards are `blender/rolling.py`, the trains and trams their own (below). A car stands on the
     same triangles that are drawn; a platform's edge stops it from the track's side alone. Both tools run again after a bake of the squares or a change of the bridges.
 
 12. Over and under the bridges (Martin, 24 Dec 2026: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."), over the finished files, the
@@ -165,6 +165,18 @@ home's windows) and `wear` (WORN WALLS, 1) are sliders in `?tune=1`.
   the shop's zone out of its wall. After any landmark is baked, any city's: `node tools/coplanar.mjs public/data/<city>/bake [name]` (seconds, no page).
 - A window keeps its light for 10 to 40 minutes (`roomLit`): with a few minutes each, a long house had one going on or off every second or two.
 - A lamp on a wall by hand: a line in a list for `wallLamps` (`lampsOf` in `src/world/hml/paddock.js`, `LAMPS` in `src/world/hel/vantaa.js`).
+
+## Trams, commuter trains and the metro (26 Dec 2026; Martin, of Riga's new ones: "can all the trams etc be revamped in finland aswell?")
+
+    <venv python> tools/hel/blender/railcars.py               3 min: the paint with the shade where shapes meet -> public/data/hel/bake/railcars.webp, then the shapes -> railcars.bin
+    ... shapes | paint | view <dir> [plain] [names]           the shapes alone; the paint without the shade; pictures of them in a small studio
+
+- Four kinds: the low green tram, the older jointed one with the low middle, the purple commuter train, the orange metro, each its sections in three forms by distance. `railcars.py` has the shapes,
+  `railpaint.py` the paint (dirt, joints, doors, what of a pane is clear); both read one bent skin (Riga's kit, `tools/riga/blender/trams.py`), so paint lies where the shape has it.
+- `src/world/hel/lines.js` says which stands where: the trams and trains of `platforms.json`, two trams in three the low kind and a line number by the place, the trains a letter.
+  `src/world/lines.js` draws them, Riga's as well: one material, one program, the room behind a window worked out in the pixel. What a car meets of one is `stations.js`'s own, as it was.
+- They stand still, but the metro over the Thunder circuit (`METRO` in `src/world/hel/metro.js`: a train a way every 96 s, by the clock all players share). `&lines=0` has the plain ones of `rolling.py` instead.
+- No operator's name, number or badge, nobody in them. Hämeenlinna has no rails in its map and so none of these.
 
 ## Where car people meet (`blender/cars_*.py`, both Finnish cities)
 

@@ -5337,7 +5337,7 @@ function audruBack() {
   return rxAt > circAt ? 'rx' : 'circuit';
 }
 function rxBack() { return audruBack() === 'rx'; }
-// Ahvenisto's DRIFT button: the start box on the main straight, the run's box on the screen at once. The tyres stay as they are:
+// Ahvenisto's DRIFT button: the grid before the line and its gantry, the run's box on the screen at once. The tyres stay as they are:
 // gravel ones slide the easier, road ones the quicker
 function goDrift() {
   if (!driftRuns || mode !== 'drive') return;
@@ -5346,6 +5346,7 @@ function goDrift() {
   raceMode?.out('start');
   history.length = 0;
   wetAt = null;
+  race?.cancel('', false, 'jump', true);             // (a lap begun at the line 20 m ahead ran on, its clock with it, for a car put back within 40 m)
   place(parts[CITY].DRIFT_SPAWN);
   driftRuns.begin();
   driftT = performance.now();

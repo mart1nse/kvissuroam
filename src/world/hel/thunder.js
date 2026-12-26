@@ -370,7 +370,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     for (const [s, half] of boarded) { const i = W.indexOf(s), n = Math.max(0, Math.ceil((half - 1.2) / 2.4)); for (let j = i - n; j <= i + n; j++) hidden.add(j); }
     wear = yield* thunderWear({ group, h, boards: hidden, phone });
     // (and what lies loose, which a car's wind and wheels stir)
-    yield* loose.build(group, h, wear?.bits ?? []);
+    yield* loose.build(group, h, wear?.bits ?? [], worn);
     land = null;
     done = true;
   }

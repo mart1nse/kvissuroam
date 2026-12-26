@@ -774,7 +774,7 @@ export function assembleCar({ id, dims, parts, tex = {}, wheel, wheelFront = nul
     tail: new THREE.MeshStandardMaterial({ map: tex.tailMap || null, emissiveMap: tex.tailGlow || null, emissive: 0xff0000, emissiveIntensity: 0, roughness: 0.22, metalness: 0.1 }),
     chmsl: new THREE.MeshStandardMaterial({ color: 0x4a0505, emissive: 0xff0000, emissiveIntensity: 0, roughness: 0.25 }),
     reverse: new THREE.MeshStandardMaterial({ color: 0xc9cdd0, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.18, metalness: 0.3 }),
-    head: new THREE.MeshStandardMaterial({ map: tex.headMap || null, emissiveMap: tex.headGlow || null, emissive: 0xfff4dd, emissiveIntensity: 0, roughness: 0.12, metalness: 0.5 }),
+    head: new THREE.MeshStandardMaterial({ map: tex.headMap || null, emissiveMap: tex.headGlow || null, emissive: HEAD_LIT, emissiveIntensity: 0, roughness: 0.12, metalness: 0.5 }),
     atlas: new THREE.MeshStandardMaterial({ map: tex.atlas || null, alphaTest: 0.5, roughness: 0.45, metalness: 0.15 }),
   };
   for (const k of ['tail', 'chmsl', 'reverse', 'head', 'atlas']) { mats[k].polygonOffset = true; mats[k].polygonOffsetFactor = -2; mats[k].polygonOffsetUnits = -2; }
@@ -827,20 +827,32 @@ export function assembleCar({ id, dims, parts, tex = {}, wheel, wheelFront = nul
   car.setLights();
   return car;
 }
+const HEAD_LIT = 0xfff4dd;         // (what a lit head lamp of these models is)
 // lamps on or off: o = { brake, reverse, headlights } (missing ones keep their state)
+// `car.night` (src/cars/carlights.js, in a city as dark as Finland's two; undefined elsewhere): { k, how much of it; tail, stop, how bright its red lamps are there all the time and on
+// the brakes, the same on every kind of car, where each was set by itself for a pale evening; red, how red the picture of a scan's lamps is on the whole; head and scan, what colour a
+// model's own head lamps have there, and a scan's, whose picture is multiplied by it; hue, the same for the picture of its red ones }
 export function applyLights(car, o = {}) {
-  const s = Object.assign(car.lights, o), L = car.lit;
-  L.tail.emissiveIntensity = s.brake ? 1.2 : s.headlights ? 0.35 : 0;
-  L.chmsl.emissiveIntensity = s.brake ? 1.2 : 0;
+  const s = Object.assign(car.lights, o), L = car.lit, N = car.night, k = N ? N.k : 0, day = 1 - k;
+  const dark = k > 0 ? (s.brake ? N.stop : s.headlights ? N.tail : 0) * k : 0, scan = k > 0 ? dark / N.red : 0;
+  L.tail.emissiveIntensity = (s.brake ? 1.2 : s.headlights ? 0.35 : 0) * day + dark;
+  L.chmsl.emissiveIntensity = s.brake ? 1.2 * day + dark : 0;
   L.reverse.emissiveIntensity = s.reverse ? 2.2 : 0;
   L.head.emissiveIntensity = s.headlights ? 2.4 : 0;
   // the scanned body's own lamps (its emissive texture): { tail, brake } intensities from useGlbBody.
   // A scan whose tail lamps have a picture of their own (glbLamps) glows there with the lights on, and the
   // body's own glow is then only its high stop lamp: on the brakes alone.
+  // (at night that lamp is no brighter than a full red still is: raised as the darker picture of the lamps is it came out orange)
   const g = car.glbGlow;
-  if (L.glb && g) L.glb.emissiveIntensity = s.brake ? g.brake : s.headlights && !L.glbLamps ? g.tail : 0;
-  if (L.glbLamps && g) L.glbLamps.emissiveIntensity = s.brake ? g.brake : s.headlights ? g.tail : 0;
+  if (L.glb && g) L.glb.emissiveIntensity = s.brake ? g.brake * day + (L.glbLamps ? Math.min(scan, k) : scan) : s.headlights && !L.glbLamps ? g.tail * day + scan : 0;
+  if (L.glbLamps && g) L.glbLamps.emissiveIntensity = s.brake ? g.brake * day + scan : s.headlights ? g.tail * day + scan : 0;
   if (L.glbHead && g) L.glbHead.emissiveIntensity = s.headlights ? g.head ?? 1 : 0;
+  if (N) {
+    L.head.emissive.set(HEAD_LIT).lerp(N.head, k);
+    if (L.glbHead) L.glbHead.emissive.set(0xffffff).lerp(N.scan, k);
+    if (L.glb) L.glb.emissive.set(0xffffff).lerp(N.hue, k);
+    if (L.glbLamps) L.glbLamps.emissive.set(0xffffff).lerp(N.hue, k);
+  }
 }
 
 // ---------------------------------------------------------------- small shared helpers

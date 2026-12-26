@@ -8,7 +8,10 @@
 import * as THREE from 'three';
 import { span, bend } from './squatter.js';
 import { sireliAt as at, sireliDeckY } from './sireli.js';
-import { buildTerraceMum } from './terracemum.js';
+import { buildTerraceMum, sipAt } from './terracemum.js';
+import { jobs } from '../jobs.js';
+import { heroFile, heroGear, gearMesh, gearPair, gearGlass, alive } from './heroes.js';
+import { putterFine, mumFine } from './herofine.js';
 
 const SHIN = 0.455, THIGH = 0.47, TORSO = 0.53, ANKLE = 0.085, UPPER = 0.315, FORE = 0.285, HIP = 0.975;
 const lam = (color) => new THREE.MeshLambertMaterial({ color });
@@ -16,6 +19,7 @@ const SKIN = 0xe9c2a8;
 
 const BASKET = at(-15.4, -1.9);
 const MUM = at(-9.05, 2.75);                      // her armchair on the terrace, turned to the basket
+const TABLE = at(-19.6, 3.1), BAG = at(-25.9, -1.7);     // the garden table with their drinks, and the bag with the spare discs behind the boys
 const TURN = 2.8, THROW = 1.7, RELEASE = 0.6;       // s: one putting turn, the putting move, release point (share of the move)
 const CHAIN_Y = 1.02, TRAY_Y = 0.7;
 // who: where they putt from (house frame), height scale, speed of the disc and of the walk, clothes
@@ -245,22 +249,51 @@ export function createDiscGolf(scene, world, audio, opts = {}) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
-  let mum = null, figures = null, basket = null, discs = null, plan = null, lastT = -1, lastRound = -1, chainHit = -10, solid = false;
+  let mum = null, figures = null, basket = null, discs = null, plan = null, lastT = -1, lastRound = -1, chainHit = -10, queued = false;
   const V = new THREE.Vector3();
   const ground = (x, z) => world.heightAt(x, z);
 
-  function build() {
-    basket = buildBasket();
-    basket.group.position.set(BASKET[0], ground(BASKET[0], BASKET[1]), BASKET[1]);
-    group.add(basket.group);
-    figures = PEOPLE.map((P) => { const f = buildFigure(P); group.add(f.group); return f; });
-    mum = buildTerraceMum(opts.shadows);
-    mum.group.position.set(MUM[0], sireliDeckY(world), MUM[1]);
-    mum.group.rotation.y = -Math.atan2(BASKET[0] - 2 - MUM[0], -(BASKET[1] - MUM[1]));
-    group.add(mum.group);
-    discs = PEOPLE.map((P) => P.discs.map((c) => { const d = buildDisc(c); group.add(d); return d; }));
-    if (!opts.shadows) group.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-    if (!solid) { world.addSolids([{ x: BASKET[0], z: BASKET[1], yaw: 0, hx: 0.25, hz: 0.25 }]); solid = true; }
+  // All of it as Blender made it (heroes.js), whoever's file did not come as the plain figure below; through the work queue, a person a step (../jobs.js)
+  function* build() {
+    const shadows = !!opts.shadows, kit = yield* heroGear(), near = shadows ? 26 : 12, all = [], set = (o, x, y, z, yaw = 0) => { o.position.set(x, y, z); o.rotation.y = -yaw; all.push(o); return o; };
+    const by = ground(BASKET[0], BASKET[1]), hers = Math.atan2(BASKET[0] - 2 - MUM[0], -(BASKET[1] - MUM[1])), plain = (g) => { g.traverse((o) => { if (o.isMesh) o.castShadow = shadows; }); return g; };
+    let b;
+    if (kit) {
+      // (the chains swing about where they hang from)
+      const chains = new THREE.Group(), g = new THREE.Group(), net = gearPair(kit, [['basket', { chains: 0xffffff }]], [['basketfar', { chains: 0xffffff }]], near, shadows);
+      chains.position.y = 1.36; net.position.y = -1.36; chains.add(net);
+      g.add(gearPair(kit, [['basket', { body: 0xffffff }]], [['basketfar', { body: 0xffffff }]], near, shadows), chains);
+      b = { group: g, chains };
+    } else { b = buildBasket(); plain(b.group); }
+    set(b.group, BASKET[0], by, BASKET[1]);
+    yield;
+    const people = [];
+    for (const P of PEOPLE) {
+      const file = kit && (yield* heroFile(P.name, shadows)), f = file ? putterFine(file, P, 0.95 * P.scale + 0.25, shadows) : buildFigure(P);
+      if (file) alive(f.group); else plain(f.group);
+      people.push(f); all.push(f.group);
+      yield;
+    }
+    const held = PEOPLE.map((P) => P.discs.map((c) => { const d = kit ? gearMesh(kit, [['disc', { disc: c, print: 0xffffff }]], shadows) : plain(buildDisc(c)); all.push(d); return d; }));
+    yield;
+    const file = kit && (yield* heroFile('mum', shadows));
+    if (file) {
+      const her = mumFine(file, gearGlass(kit, 'glass', shadows), { scale: 0.95, seat: 0.4 }, shadows), g = new THREE.Group(), table = gearMesh(kit, [['sidetable', null]], shadows);
+      table.position.set(0.78, 0, -0.1);
+      g.add(gearMesh(kit, [['chair', null]], shadows), table, alive(her.group));
+      mum = { group: g, man: her.man, update: (now) => her.pose(sipAt(now), Math.sin(now * 0.23) * 0.3 + Math.sin(now * 0.071) * 0.15, now * 1.6) };
+    } else { mum = buildTerraceMum(shadows); plain(mum.group); }
+    set(mum.group, MUM[0], sireliDeckY(world), MUM[1], hers);
+    yield;
+    const solids = [{ x: BASKET[0], z: BASKET[1], yaw: 0, hx: 0.25, hz: 0.25 }];
+    if (kit) {
+      set(gearGlass(kit, 'drinks', shadows), TABLE[0], ground(...TABLE), TABLE[1], hers + 2.4);
+      set(gearMesh(kit, [['bag', null]], shadows), BAG[0], ground(...BAG), BAG[1], hers + 0.5);
+      solids.push({ x: TABLE[0], z: TABLE[1], yaw: 0, hx: 0.3, hz: 0.3 }, { x: BAG[0], z: BAG[1], yaw: 0, hx: 0.22, hz: 0.22 });
+    }
+    world.addSolids(solids);
+    group.add(...all);
+    figures = people; discs = held; basket = b;
   }
 
   const lerpYaw = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -290,13 +323,14 @@ export function createDiscGolf(scene, world, audio, opts = {}) {
     f.group.position.set(x, ground(x, z), z);
     f.group.rotation.y = -yaw;
     f.pose(q);
-    f.group.updateMatrixWorld(true);
+    if (!f.carry) f.group.updateMatrixWorld(true);
     // his two discs: in the hands, in the air, lying in the cage or on the grass, then back in the left hand
     S.throws.forEach((T, k) => {
       const d = discs[pi][k], by = basket.group.position.y;
       d.rotation.set(0, 0, 0);
       if (t < T.rel) {
         const right = k === 0 || t > S.throws[0].t0 + THROW;      // the second waits in the left hand
+        if (f.carry) { f.carry(right, 0, d); return; }
         f.hand(right, V); d.position.copy(V); d.position.y -= 0.03 * P.scale;
         d.rotation.y = -yaw;
         if (right && q.putt >= 0) d.rotation.x = 0.25;
@@ -311,7 +345,8 @@ export function createDiscGolf(scene, world, audio, opts = {}) {
       } else if (t < T.picked) {
         d.position.set(T.rest[0], by + T.rest[1], T.rest[2]);
         if (T.tilt) d.rotation.set(T.tilt[0], 0, T.tilt[1]);
-      } else {
+      } else if (f.carry) f.carry(false, k, d);
+      else {
         f.hand(false, V); d.position.copy(V); d.position.y -= (0.03 + 0.02 * k) * P.scale;
         d.rotation.y = -yaw;
       }
@@ -341,12 +376,15 @@ export function createDiscGolf(scene, world, audio, opts = {}) {
     if (!car) return;
     const dx = car.x - BASKET[0], dz = car.z - BASKET[1], d2 = dx * dx + dz * dz;
     if (d2 > 300 * 300 || !world.ready(BASKET[0], BASKET[1])) { group.visible = false; return; }
-    if (!basket) build();
+    if (!queued) { queued = true; jobs.add(build, 'disc golf'); }
+    if (!basket) return;
     group.visible = true;
     const now = window.__puttT ?? Date.now() / 1000;                // __puttT: test hook (seconds)
     const { n, t } = roundAt(now);
     if (!plan || plan.n !== n) plan = planRound(n, ground);
-    for (let pi = 0; pi < PEOPLE.length; pi++) person(pi, t);
+    const away = Math.sqrt(d2);
+    for (let pi = 0; pi < PEOPLE.length; pi++) { figures[pi].man?.far(Math.max(0, away - 8)); person(pi, t); }
+    mum.man?.far(Math.max(0, away - 6));
     mum.update(now);
     if (Math.abs(car.y - basket.group.position.y) < 4) {
       for (const f of figures) keepAway(car, f.group.position.x, f.group.position.z, 2.2);

@@ -93,8 +93,11 @@ def lonely(i):
     k = np.abs(((np.arange(N) - i + N // 2) % N) - N // 2); return float(np.hypot(*(mid[k > 40] - mid[i]).T).min())
 
 
+# where START, H and DRIVE put the car: in the bend before the green footbridge by the stand, 496 m from the line (Martin, 26 Dec 2026, his car standing
+# there: "Move thunder track spawn further back"; 44 m before)
+SPAWN = N - 248
 cps = [max(range(a - 90, a + 90), key=lonely) for a in (N // 4, 3 * N // 4)]
-lap = {'name': 'Helsinki Thunder', 'length': round(length, 1), 'pts': np.round(mid, 2).tolist(), 'hw': np.round(hw, 2).tolist(), 'checkpoints': cps, 'spawn': N - 22}
+lap = {'name': 'Helsinki Thunder', 'length': round(length, 1), 'pts': np.round(mid, 2).tolist(), 'hw': np.round(hw, 2).tolist(), 'checkpoints': cps, 'spawn': SPAWN}
 json.dump(lap, open(f'{ROOT}/src/race/thunder.json', 'w'), separators=(',', ':'))
 shape = {'L': np.round(L, 2).tolist(), 'R': np.round(R, 2).tolist(), 'y': np.round(ground(mid), 3).tolist()}
 q = 0.9 * np.minimum(hw, 6.0)[:, None]; shape['tilt'] = np.round(gaussian_filter1d((ground(mid + n * q) - ground(mid - n * q)) / (2 * q[:, 0]), 1.5, mode='wrap'), 4).tolist()

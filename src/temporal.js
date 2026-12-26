@@ -119,8 +119,22 @@ vec3 lampGain(vec3 c, float k) {
   return min(pow(t / (1.0 + t * 0.5 * k / (1.0 + k)) / l, vec3(1.0 / 2.2)), 7.0);
 }
 #endif
+#ifdef CARLIT
+//BEAMS
+// The same for the cars' lamps, as light and by squares, not powers: a pixel in their light asks it up to four times (l: what stands there; s: the light that comes,
+// k: how strong it is in all, w: a little of it whatever is under it)
+vec3 litBy(vec3 l, vec3 s, float k, float w) { vec3 t = l + s * (l / (1.0 + 9.0 * l) + w); return t / (1.0 + t * 0.5 * k / (1.0 + k)); }
+// (what stands right before a car's lamps keeps its colour in their light: held back above by how bright it is altogether, for the most part, not channel by channel)
+vec3 ownLight(vec3 l) { return mix(vec3(1.0), (1.0 + 9.0 * l) / (1.0 + 9.0 * dot(l, vec3(0.3, 0.55, 0.15))), 0.6); }
+#endif
 vec3 toY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 toC(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
+#ifdef CARLIT
+void boxIn(vec3 mid, vec3 h, vec3 g, inout vec3 a, inout vec3 b) {      // the box a..b widened by the box round mid, h to each side, in the light g
+  vec3 m = toY(toC(mid) * g), s = abs(toY(toC(vec3(h.x, 0.0, 0.0)) * g)) + abs(toY(toC(vec3(0.0, h.y, 0.0)) * g)) + abs(toY(toC(vec3(0.0, 0.0, h.z)) * g));
+  a = min(a, m - s); b = max(b, m + s);
+}
+#endif
 void main() {
   // (a texel's middle saw what lies uJit further on, so among the texels this point lies that much back)
   vec2 p = vUv * uSize - uJit;
@@ -162,6 +176,33 @@ void main() {
   // (what is kept has its lamplight in it: taken off with the light of now, so the bounds below are the frame's own, and laid on again at the end)
   float lamp = uLampAt.x > 0.0 && zc < 0.99999 ? lampAt(p / uSize, zc) : 0.0;
   vec3 gain = lamp > 0.0 ? lampGain(wide.rgb, lamp) : vec3(1.0);
+  #endif
+  #ifdef CARLIT
+  // The cars' lamps (src/cars/carlights.js), over the street's. Their light goes along with the cars, so it is laid on the frame's own part and on what bounds
+  // the kept part, and the kept part is brought from the light it was kept in to the light of now (turned): the beams trail nothing behind them, and
+  // a car's outline before the road it lights is as smooth as any (laid on at the end, it would hop from the one light to the other as the frame is set off)
+  vec3 lit = vec3(0.0), litWas = vec3(0.0), glow = vec3(1.0), glowFar = vec3(1.0), turned = vec3(1.0);
+  bool rim = 1.0 - z >= 1.12 * (1.0 - zf);      // (an edge: what stands here and what lies far behind it are lit each their own way)
+  if (zc < uBeams) {
+    #ifdef LAMPLIT
+      vec3 lampS = lamp * uLamp.rgb; float lampK = lamp, dim = uLamp.w;
+    #else
+      const vec3 lampS = vec3(0.0); const float lampK = 0.0, dim = 0.006;
+    #endif
+    vec2 at2 = (vec2(at) + 0.5 + uJit) / uSize * 2.0 - 1.0;
+    vec4 ec = uInv * vec4(at2, zc * 2.0 - 1.0, 1.0);
+    vec3 far = vec3(0.0), farWas;
+    beamsAt(ec.xyz / ec.w, zc, lit, litWas);
+    if (rim && zf > zc && zf < uBeams) { vec4 ef = uInv * vec4(at2, zf * 2.0 - 1.0, 1.0); beamsAt(ef.xyz / ef.w, zf, far, farWas); }
+    if (max(max(lit.r, litWas.r), far.r) > 0.01) {      // (less is under half a step of eight bits)
+      vec3 l = max(wide.rgb * wide.rgb, 1e-5), own = ownLight(l), bare = litBy(l, lampS, lampK, dim), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim);
+      glow = min(sqrt(now3 / bare), 7.0); turned = sqrt(now3 / litBy(l, lampS + litWas * own, lampK + litWas.r, dim));
+      if (far.r > 0.01) glowFar = min(sqrt(litBy(l, lampS + far * own, lampK + far.r, dim) / bare), 7.0);
+      fine.rgb *= glow; wide.rgb *= glow;
+    } else lit = vec3(0.0);
+  }
+  #endif
+  #ifdef LAMPLIT
   wide.rgb *= gain;
   #endif
   // Where the point stood in the frame before (the nearest depth of the nine: an edge moves with what stands before)
@@ -185,6 +226,10 @@ void main() {
   #ifdef LAMPLIT
   h.rgb /= gain;
   #endif
+  #ifdef CARLIT
+  if (onCar > 0.5) turned = vec3(1.0);
+  h.rgb *= turned;
+  #endif
   float go = length((uv - vUv) * uOut), move = clamp(go * 0.5, 0.0, 1.0);
   #ifdef FIVE
     m1 *= 0.2; m2 *= 0.2;
@@ -202,12 +247,25 @@ void main() {
       #ifdef LAMPLIT
       was9 /= gain;
       #endif
-      h.rgb *= mix(vec3(1.0), clamp((toC(m1.xyz) + 0.002) / (was9 + 0.002), 0.2, 5.0), k);
+      vec3 is9 = toC(m1.xyz);
+      #ifdef CARLIT
+      was9 *= turned; is9 *= glow;
+      #endif
+      h.rgb *= mix(vec3(1.0), clamp((is9 + 0.002) / (was9 + 0.002), 0.2, 5.0), k);
     }
   }
   // held inside what is there now
   vec4 s = sqrt(max(m2 - m1 * m1, 0.0)) * mix(2.2, 1.35, move) + 0.004;
-  vec4 y = vec4(toY(h.rgb), h.a), a = max(lo - 0.004, m1 - s), b = min(hi + 0.004, m1 + s), mid = 0.5 * (a + b), half4 = max(0.5 * (b - a), 0.0005), off = y - mid;
+  vec4 y = vec4(toY(h.rgb), h.a), a = max(lo - 0.004, m1 - s), b = min(hi + 0.004, m1 + s), mid = 0.5 * (a + b), half4 = max(0.5 * (b - a), 0.0005);
+  #ifdef CARLIT
+  if (lit.r > 0.0 || glowFar.r > 1.0) {
+    vec3 la = vec3(9.0), lb = vec3(-9.0);
+    boxIn(mid.xyz, half4.xyz, glow, la, lb);
+    if (rim) { boxIn(mid.xyz, half4.xyz, vec3(1.0), la, lb); boxIn(mid.xyz, half4.xyz, glowFar, la, lb); }
+    mid.xyz = 0.5 * (la + lb); half4.xyz = 0.5 * (lb - la);
+  }
+  #endif
+  vec4 off = y - mid;
   vec3 r = abs(off.xyz) / half4.xyz;
   y.xyz = mid.xyz + off.xyz / max(1.0, max(r.x, max(r.y, r.z)));
   h = vec4(toC(y.xyz), clamp(y.a, a.a, b.a));
@@ -234,8 +292,9 @@ export function sharperPictures(steps) {
 }
 
 // five: the pixel and its four neighbours are read, not all nine (phones)
-// corners: with the corner shade and the sun shafts' small pass (src/corner.js); lamps: with the street lamps' light (src/lamplight.js)
-export function createTemporal({ five = false, corners = false, lamps = false } = {}) {
+// corners: with the corner shade and the sun shafts' small pass (src/corner.js); lamps: with the street lamps' light (src/lamplight.js); beams: with the
+// cars' (CAR_BEAMS of src/cars/carlights.js; null: without)
+export function createTemporal({ five = false, corners = false, lamps = false, beams = null } = {}) {
   const m4 = () => Array.from({ length: CARS }, () => new THREE.Matrix4()), v3 = () => Array.from({ length: CARS }, () => new THREE.Vector3());
   const u = {
     tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
@@ -243,15 +302,16 @@ export function createTemporal({ five = false, corners = false, lamps = false } 
     uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
     tLamp: { value: null }, uLamp: { value: new THREE.Vector4() }, uLampAt: { value: new THREE.Vector4() },
     tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
+    ...(beams ? beams.uniforms() : {}),
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}), ...(lamps ? { LAMPLIT: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(beams ? { CARLIT: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const corner = corners ? createCorner({ phone: five, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;
   let e8 = 0, e9 = 0, W = 4, H = 4;
   const proj = new THREE.Matrix4(), projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), placeWas = new THREE.Vector3(), place = new THREE.Vector3();
   // what moves on its own: the object, its box in its own space (lo, hi) and the road under it (a point of it and how much it
-  // rises a metre to the east and to the south: five figures), and each one's place in the last frame
+  // rises a metre to the east and to the south: five figures), what its lamps throw (src/cars/carlights.js `beam`; none: nothing), and each one's place in the last frame
   const movers = [], stood = new WeakMap(), ball = new THREE.Vector4();
   // the part of the screen the first n cars were in in the frame before, each as a ball round its box (none: nowhere)
   function wasIn(n) {
@@ -283,7 +343,7 @@ export function createTemporal({ five = false, corners = false, lamps = false } 
     ground: 2,
     // the cars whose own movement counts in this frame: called before the drawing, nearest first
     clear() { movers.length = 0; },
-    mover(o, lo, hi, road) { if (o && movers.length < CARS * 4) movers.push(o, lo, hi, road); },
+    mover(o, lo, hi, road, beam = null) { if (o && movers.length < CARS * 5) movers.push(o, lo, hi, road, beam); },
     // the camera set off by a part of a pixel for the drawing of a frame of w x h, and set back after it
     begin(camera, w, h) {
       const e = camera.projectionMatrix.elements, fine = (W * H) / (w * h), n = Math.min(32, Math.max(8, Math.ceil(8 * fine)));
@@ -307,8 +367,8 @@ export function createTemporal({ five = false, corners = false, lamps = false } 
       // the level plane `ground` metres under the camera, as the camera sees it: its upright is the world's up in the camera's space
       const c = camera.matrixWorld.elements;
       u.uGround.value.set(c[1], c[5], c[9], Math.max(0.5, api.ground));
-      let n = 0;
-      for (let i = 0; i < movers.length; i += 4) {
+      let n = 0, deep = 0;
+      for (let i = 0; i < movers.length; i += 5) {
         const o = movers[i], w = o.matrixWorld;
         let s = stood.get(o);
         if (!s) stood.set(o, s = { m: new THREE.Matrix4(), at: -9 });
@@ -321,11 +381,13 @@ export function createTemporal({ five = false, corners = false, lamps = false } 
           // (how high a point of the car's space stands over that road, as a plane)
           const r = movers[i + 3], a = -r[3], b = -r[4];
           u.uCarRoad.value[n].set(a * e[0] + e[1] + b * e[2], a * e[4] + e[5] + b * e[6], a * e[8] + e[9] + b * e[10], a * (e[12] - r[0]) + e[13] - r[1] + b * (e[14] - r[2]));
+          if (beams) deep = Math.max(deep, beams.put(u, n, movers[i + 4], s.m, w, camera.matrixWorldInverse, proj));
           n++;
         }
         s.m.copy(w); s.at = frameNo;
       }
       u.uCars.value = n;
+      if (beams) u.uBeams.value = deep;      // (a pixel that stands deeper than any car's lamps reach asks no further)
       const small = corner && corner.on && (api.shade > 0 || api.air > 0);
       if (small) { corner.draw(frame.width, frame.height, camera, pass, frameNo, u.uKeep.value > 0); u.tCorner.value = corner.texture; u.tCarWas.value = corner.before; }
       u.uCorner.value = small ? api.shade : 0;

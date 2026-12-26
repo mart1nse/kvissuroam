@@ -1,0 +1,23 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 1200660,
+ "hash": "53b74dc4ed3c",
+ "triangles": {
+  "phone": 84,
+  "rack": 9620,
+  "tree": 9600,
+  "floor": 1044,
+  "bar": 7816,
+  "rackfar": 7276,
+  "barfar": 2760,
+  "basketfar": 1462,
+  "basket": 8616,
+  "disc": 676,
+  "bag": 1782,
+  "chair": 4310,
+  "sidetable": 372,
+  "glass": 1172,
+  "drinks": 3630
+ }
+}

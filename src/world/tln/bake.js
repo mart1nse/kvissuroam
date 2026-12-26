@@ -15,7 +15,7 @@ import { jobs } from '../../jobs.js';
 import { grainy } from '../grain.js';
 import { TILES, askTiles, tileToSend, tiled, tilesReady } from '../tiles.js';
 import { grassTex } from '../streetkit.js';
-import { cardOnlyAttrs } from '../cardonly.js';
+import { cardOnlyAttrs, cardOnlyIndex } from '../cardonly.js';
 import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
@@ -173,6 +173,7 @@ const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part)
   m.userData.ahead = true;                                       // (its buffers go to the card before it is first drawn: warm.js)
   m.name = `${name} ${part}`.trim();
   cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv', ...(m.geometry.attributes.aPane ? ['aPane', 'aRoom'] : [])]);
+  cardOnlyIndex(m.geometry);
   m.updateMatrix(); m.matrixAutoUpdate = false;
   return m;
 };

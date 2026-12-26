@@ -3,12 +3,17 @@ double track look, also a bit perhaps worn into lower than the other part of the
 
     python3 -I tools/bake/roadwear.py city=hel|hml|riga src=<folder with the three downloads below>      (numpy, scipy, shapely, pyproj; one to three minutes a city)
         png=<folder>: a picture of a few places, to look at
+    Tartu, Tallinn, Pärnu and Rapla have the broken edges alone (Martin, the same afternoon: "The coarse tarmac edges are amazing. I think is Def one thing for other worlds
+    too"), and need no download, but the running game's own list of the city's roads (dev server; a minute and a half a city; under a minute the bake):
+    node tools/roadside-dump.mjs tartu|tallinn|parnu|rapla <dump.json>;  python3 -I tools/bake/roadwear.py city=tartu|tln|prn|rpl dump=<dump.json>
+        an edge is one where the drawn tarmac ends, with no measured kerb, pavement, yard, paving or hand-made thing at it, and 60 m from every timed lap; Rõngu's and
+        Tapa's streets are their cities'. After a new bake of a city's streets, kerbs or hand-made ground.
 
 What it reads beside the city's own public/data/<city>: how much drives where. Traffic counts: Helsinki's own (hel_aadt.json, the city's map service, CC BY 4.0) and the
 state roads' (fi_hel.json, fi_hml.json: Fintraffic / Väylävirasto, CC BY 4.0); and OpenStreetMap's streets with their class, traffic lights and bus stops (osm/<city>_*.json,
 out geom of the Overpass service, c OpenStreetMap contributors, ODbL), which say it alone in Riga. None of the downloads are in the repository.
 
-Written: public/data/<city>/wear/<sx>_<sz>.bin, a map square's file, in tiles of 160 m (all lengths in centimetres from the tile's corner):
+Written: src/world/<city>/wearlist.json, which map squares have a file; and public/data/<city>/wear/<sx>_<sz>.bin, a map square's file, in tiles of 160 m (all lengths in centimetres from the tile's corner):
   u16 tiles; a tile: u8 tx, u8 tz, u16 lanes, u16 cracks, u16 across, u16 strips, u16 edges, u32 bytes that follow
     lane     u16 points, u16 how far along its street it begins (2 m), then a point: i16 x, z, u8 how worn its two tracks are, u8 stopping zone, u8 oil; a pad to an even length
     crack    along the street: u16 points, u8 kind (0 a sealed one, 1 a joint), u8 seed; i16 x, z
@@ -39,9 +44,17 @@ from shapely.geometry.polygon import orient
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 ARG = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a)
 CITY, SRC = ARG['city'], ARG.get('src', '/tmp/dl')
-PUB = os.path.join(ROOT, 'public', 'data', CITY)
+# (the cities whose streets keep the look they have: their broken edges alone. Folder; the town's at the end of the city's road; where the measured kerbs lie; the timed laps)
+ONLY = {
+    'tartu': ('', 'rongu', 'tartu/walks', ['track', 'raadi', 'dragpath', 'ermland']),
+    'tln': ('tln', 'tapa', 'tln/town/walks', ['pirita', 'velopath', 'tapacross']),
+    'prn': ('prn', None, 'prn/town/walks', ['audru', 'audrurx']),
+    'rpl': ('rpl', None, 'rpl/town/walks.bin', ['rapla', 'raplasm']),
+}.get(CITY)
+PUB = os.path.join(ROOT, 'public', 'data', ONLY[0] if ONLY else CITY)
+TOWN = os.path.join(ROOT, 'public', 'data', ONLY[1]) if ONLY and ONLY[1] else None
 S, G0, TILE = 640.0, -800.0, 160.0
-EPSG, FRAME = {'hel': (3067, lambda E, N: (E - 386000, 6682000 - N)), 'hml': (3067, lambda E, N: (E - 360365, 6765950 - N)), 'riga': (3059, lambda E, N: (E - 506000, 312000 - N))}[CITY]
+EPSG, FRAME = {'hel': (3067, lambda E, N: (E - 386000, 6682000 - N)), 'hml': (3067, lambda E, N: (E - 360365, 6765950 - N)), 'riga': (3059, lambda E, N: (E - 506000, 312000 - N))}.get(CITY, (0, None))
 MAIN = {'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee'}
 STREET = MAIN | {'Tänav', 'Ramp või ühenduste', 'Muu tee'}
 # how much drives on a street nobody counted (vehicles a day, both ways)
@@ -176,6 +189,10 @@ def off_laps():
     elif CITY == 'hml':
         g = [LineString(race(n)).buffer(70) for n in ('ahvenisto', 'ahvrx')]
         g += [LineString(json.load(open(f'{ROOT}/src/world/hml/ahvenisto-drift.json'))['mid']).buffer(70)]
+    elif ONLY:
+        g = [LineString(race(n)).buffer(60) for n in ONLY[3]]                # (Tartu's painted kerbs stand that near one: src/world/tartu/bareedges.js)
+        if CITY == 'rpl':
+            g.append(shapely.Point(40, -40).buffer(320))
     else:
         g = [Polygon(json.load(open(f'{ROOT}/tools/riga/track.json'))).buffer(12), LineString(race('bikernieki')).buffer(40)]
     return shapely.union_all([q for q in g if q is not None])
@@ -429,7 +446,7 @@ class Tiles:
         for f in glob.glob(f'{d}/*.bin'):
             os.remove(f)
         n = z = 0
-        have = {tuple(int(v) for v in q[:2]) for q in json.load(open(f'{PUB}/meta.json'))['sector']['list']}
+        have = {tuple(int(v) for v in q[:2]) for q in json.load(open(f'{TOWN or PUB}/meta.json'))['sector']['list']}
         done = []
         for (a, b), ts in sorted(sq.items()):
             if (a, b) not in have:
@@ -442,8 +459,7 @@ class Tiles:
             done.append(f'{a}_{b}')
             n += 1
             z += len(o)
-        out = {'hel': 'hel', 'hml': 'hml', 'riga': 'riga'}[CITY]
-        json.dump(done, open(f'{ROOT}/src/world/{out}/wearlist.json', 'w'), separators=(',', ':'))
+        json.dump(done, open(f'{ROOT}/src/world/{CITY}/wearlist.json', 'w'), separators=(',', ':'))
         print(n, 'squares,', z // 1024, 'KB; the biggest', max(os.path.getsize(f) for f in glob.glob(f'{d}/*.bin')) // 1024, 'KB')
         print('lanes, cracks, across, strips, edges:', [sum(len(l[k]) for l in self.t.values()) for k in range(5)])
 
@@ -463,11 +479,192 @@ def noise(n, m, seed):
     return k[i] * (1 - f) + k[i + 1] * f
 
 
+# ------------------------------------------------------------------ Tartu, Tallinn, Pärnu, Rapla: the edges alone
+def squared(b):
+    """The map squares a box lies in."""
+    i, j = np.meshgrid(*(np.arange(math.floor((b[k] - G0) / S), math.floor((b[k + 2] - G0) / S) + 1) for k in (0, 1)))
+    return shapely.box(G0 + i * S, G0 + j * S, G0 + i * S + S, G0 + j * S + S)
+
+
+def corners(f):
+    """Where a hand-made place's pieces have their corners (tools/tartu/blender/forge.py), a cell of half a metre each."""
+    b = open(f, 'rb').read()
+    n = struct.unpack_from('<I', b, 0)[0]
+    head = json.loads(b[4:4 + n])
+    w = np.frombuffer(b, np.dtype([('p', '<u2', 3), ('o', 'u1', 6)]), head['corners'], 4 + n)['p'][:, ::2].astype(float)
+    i = 0
+    for x, _, z, step, count in head['squares']:
+        w[i:i + count] = w[i:i + count] * step + (x, z)
+        i += count
+    return np.unique(np.round(w * 2), axis=0) / 2
+
+
+def ours(dump):
+    """The edges without a kerb where streets are lines as wide as the map says and, in Tallinn, the city's own carriageways. `dump` is what the running game knows of its
+    roads (tools/roadside-dump.mjs): the ones mended by hand, the ground painted by hand, the bridges, the town at the end of the city's road."""
+    D = json.load(open(dump))
+    M = json.load(open(f'{TOWN or PUB}/meta.json'))['sector']
+    squares = {f'{a}_{b}' for a, b, *_ in M['list']}
+    own = lambda kind, q: TOWN if TOWN and q in M.get('own' if kind == 'sec' else 'ownsv', []) else PUB
+    A = [dict(name=r.get('n') or '', type=r['t'], w=r['w'], s=r.get('s'), e=r.get('e'), pts=r['p']) for r in D['roads']]
+    paint = [a for d in (PUB, TOWN) if d for a in json.load(open(f'{d}/vectors.json'))['areas'] if len(a['outer']) > 2]       # (the town at the road's end has a file of its own)
+    for q in sorted(set(M.get('sv') or []) & squares):
+        f = f'{own("sv", q)}/sv/{q}.json'
+        if os.path.exists(f):
+            f = json.load(open(f))
+            A += f.get('roads', [])
+            paint += [a for a in f.get('areas') or [] if len(a['outer']) > 2]
+    whole = lambda a: Polygon([p[:2] for p in a['outer']], [[p[:2] for p in h] for h in a.get('holes') or [] if len(h) > 2]).buffer(0)
+    A = [r for r in A if len(r['pts']) > 1]
+    for r in A:
+        r['line'] = LineString([p[:2] for p in r['pts']])
+    tree = lambda l: STRtree(np.array([g for g in l if not g.is_empty], object))
+    way = [r for r in A if r['type'] in STREET and r['w'] >= 3 and not r.get('e') and r.get('s') != 4]
+    R = [r for r in way if not r.get('s') and (r['type'] != 'Muu tee' or r.get('name'))]
+    print(len(R), 'pieces of street,', round(sum(r['line'].length for r in R) / 1000), 'km')
+    # what is tarmac there: Tallinn's own carriageways where it has them, elsewhere the lines at their width
+    drive, cov = {}, {}
+    for q in sorted(set(M.get('bm') or []) & squares):
+        a, b = map(int, q.split('_'))
+        m, c = json.load(open(f'{PUB}/bm/{q}.json')), (G0 + a * S, G0 + b * S)
+        at = lambda rs: [np.asarray(r, float).reshape(-1, 2) / 10 + c for r in rs]
+        drive[a, b], cov[a, b] = at(m.get('drive', [])), at(m['cov']) if m.get('cov') else None
+    with Pool(4) as pool:
+        TD = dict(zip(drive, pool.imap(evenodd, drive.values(), 8)))
+    # (what the national map draws as one piece of road: junctions, whole towns' streets, those cut in map squares)
+    lots = [g for a in paint if a['t'] == 1 for g in shapely.get_parts(whole(a))]
+    lots = STRtree([k for g in lots for k in (shapely.get_parts(shapely.intersection(g, squared(g.bounds)).ravel()) if shapely.get_num_coordinates(g) > 400 else [g]) if k.area > 0])
+    TG, inner = STRtree([r['line'].buffer(r['w'] / 2, quad_segs=3) for r in way]), {k: evenodd(c) if c else None for k, c in cov.items()}
+
+    def ground(a, b, x0, z0):
+        got = []
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                q = a + i, b + j
+                x, z = G0 + q[0] * S, G0 + q[1] * S
+                box = shapely.box(max(x, x0 - 20), max(z, z0 - 20), min(x + S, x0 + S + 20), min(z + S, z0 + S + 20))
+                if q not in TD or inner[q] is not None:
+                    k = TG.query(box, predicate='intersects')
+                    if q in TD:                                                # (a street that lies in what the city's map covers is painted from that)
+                        k = np.array([n for n in k if not shapely.covers(inner[q], way[n]['line'])], int)
+                    got += list(shapely.intersection(TG.geometries[k], box))
+                got += list(shapely.intersection(lots.geometries[lots.query(box, predicate='intersects')], box))
+                if q in TD:
+                    got.append(TD[q].intersection(box))
+        return shapely.union_all([shapely.buffer(g, 0.06) for g in got if not g.is_empty]) if got else None
+
+    # what else is hard ground there or made by hand: no edge beside it
+    stone, walks, kerbs, hard, inside = [], [], [], [], []
+    for q in sorted(squares):
+        a, b = map(int, q.split('_'))
+        for l, g in zip((stone, walks, kerbs, hard), paved(q, G0 + a * S, G0 + b * S)):
+            l += g
+    f = os.path.join(ROOT, 'public', 'data', ONLY[2])
+    for f in sorted(glob.glob(f'{f}/*.bin')) or [f]:
+        b = unpacked(f)
+        o = 8
+        for _ in range(struct.unpack_from('<I', b, 4)[0]):
+            x, z, m = struct.unpack_from('<iiH', b, o)
+            d = np.frombuffer(b, np.dtype([('d', '<i2', 2), ('more', 'u1', 4)]), m, o + 16)
+            o += 16 + m * 8
+            if m > 1:
+                l = LineString((np.cumsum(d['d'].astype(int), 0) + (x, z)) / 100)
+                kerbs.append(l)
+                inside.append(l.buffer(7.5, single_sided=True))                # (the tarmac is painted out to a measured stone: src/world/roadtex.js, toTheStone)
+    hard += [whole(a) for a in paint if a['t'] != 1]
+    hard += [r['line'].buffer(r['w'] / 2) for r in A if r['type'] not in STREET or r['w'] < 3 or r.get('s') == 4]
+    hand = [Polygon([p[:2] for p in a['outer']]).buffer(0) for a in D['over'] if len(a['outer']) > 2]
+    hand += [LineString(d['pts']).buffer(max(d.get('ws') or [d['hw']]) + 3) for d in D['decks'] if len(d['pts']) > 1]
+    made = np.concatenate([corners(f) for f in glob.glob(f'{ROOT}/public/data/{ONLY[0] or "tartu"}/bake/forge/*.bin')] or [np.zeros((0, 2))])
+    off = off_laps()
+    shapely.prepare(off)
+    T, km = Tiles(), defaultdict(float)
+    edges(T, km, M, R, off, ground, (
+        (tree(hard + walks + inside), None), (tree(kerbs + [w.exterior for w in walks if not w.is_empty]), 1.3),
+        (tree([Polygon(r).buffer(0) for r in stone if len(r) > 2]), 1.5), (tree(hand), 0.8), (STRtree(shapely.points(made)), 1.6)),
+        tree(kerbs + [r['line'] for r in A if r['type'] == 'Kergliiklustee']))
+    print({k: round(q, 1) for k, q in km.items()})
+    T.write()
+
+
 WORK = {}
 
 
 def edges_in(ab):
     return WORK['edges'](ab)
+
+
+def edges(T, km, M, R, off, ground, clear, between=None):
+    """The edges of tarmac without a kerb: ground(square, its corner) the carriageways there, clear what none lies near ((a tree of shapes, how near or None: on it), ...),
+    between what may not lie between an edge and its street (lines)."""
+    SR = STRtree([r['line'] for r in R])
+
+    def edges_of(ab):
+        a, b = ab
+        got = []
+        x0, z0 = G0 + a * S, G0 + b * S
+        g = ground(a, b, x0, z0)
+        if g is None or g.is_empty:
+            return got
+        shapely.prepare(g)
+        for poly in shapely.get_parts(g):
+            if poly.geom_type != 'Polygon' or poly.area < 60:
+                continue
+            for ring in [orient(poly).exterior, *orient(poly).interiors]:
+                nn = int(ring.length / STEP)
+                if nn < 5 or (ONLY and not ring.is_ccw and Polygon(ring).area < 1200):      # (an island in the street has a kerb, measured or not)
+                    continue
+                s = np.arange(nn + 1) / nn * ring.length
+                P = shapely.get_coordinates(shapely.line_interpolate_point(ring, s % ring.length))
+                D = np.roll(P[:-1], -1, 0) - np.roll(P[:-1], 1, 0)
+                D /= np.maximum(np.hypot(*D.T), 1e-9)[:, None]
+                D = np.r_[D, D[:1]]
+                out = np.c_[D[:, 1], -D[:, 0]]                             # (its inside lies to the left of an outline that turns anticlockwise in x, z)
+                q = shapely.points(P + out * 0.9)
+                ok = ~shapely.intersects(g, q)
+                in_ = (P[:, 0] >= x0) & (P[:, 0] < x0 + S) & (P[:, 1] >= z0) & (P[:, 1] < z0 + S)
+                ok &= in_ & ~shapely.intersects(off, q)
+                if not ok.any():
+                    continue
+                for tr, dist in clear:
+                    if len(tr.geometries):
+                        ok[tr.query(q, predicate='intersects')[0] if dist is None else tr.query(q, predicate='dwithin', distance=dist)[0]] = False
+                # the street it belongs to: how small and how busy
+                i, j = SR.query(shapely.points(P), predicate='dwithin', distance=14)
+                dd = shapely.distance(shapely.points(P[i]), SR.geometries[j]) - np.array([R[k]['w'] / 2 for k in j]) if len(j) else np.zeros(0)
+                near = np.full(len(P), -1)
+                od = np.argsort(-dd)
+                near[i[od]] = j[od]
+                far = np.full(len(P), 99.0)
+                far[i[od]] = dd[od]
+                ok &= (near >= 0) & (far < (3.6 if ONLY else 2.2))
+                if between is not None and ok.any():
+                    k = np.flatnonzero(ok)
+                    ok[k[between.query(shapely.shortest_line(shapely.points(P[k]), SR.geometries[near[k]]), predicate='intersects')[0]]] = False
+                k = 0
+                while k < len(P):
+                    if not ok[k]:
+                        k += 1
+                        continue
+                    m = k
+                    while m < len(P) and ok[m] and near[m] >= 0 and m - k < 100:
+                        m += 1
+                    if m - k > 3:
+                        r = R[near[(k + m) // 2]]
+                        much = 0.45 + 0.4 * chance(name_sum(r.get('name') or 'x') + near[k], 6, 1)
+                        much *= 1.1 if r['w'] < 6.5 else 0.85 if r['w'] < 9 else 0.6
+                        much *= 0.4 if r.get('edges') or r['type'] == 'Põhimaantee' else 0.6 if ONLY and r['type'] == 'Tugimaantee' else 1
+                        q_ = P[k:m]
+                        got.append((q_[keep_points(q_, None, 0.06, most=16)], int(min(1, much) * 255), int(chance(int(P[k, 0] * 10), int(P[k, 1] * 10), 3) * 255), (m - k) * STEP / 1000))
+                    k = m if m > k + 1 else k + 1
+        return got
+
+    WORK['edges'] = edges_of
+    with Pool(4) as pool:
+        for got in pool.imap(edges_in, [q[:2] for q in M['list']], 4):
+            for q, much, seed, l in got:
+                T.edge(q, much, seed)
+                km['edges'] += l
 
 
 def main():
@@ -762,84 +959,23 @@ def main():
         km['stop'] += (l['write'][:, 1] > 100).sum() * STEP / 1000
     print(n, 'of', len(stops), 'bus stops beside a lane')
     # ---- the edges without a kerb
-    streets = [i for i, r in enumerate(R)]
-    SR = STRtree([R[i]['line'] for i in streets])
     if CITY == 'hml':
         soft = [r for r in v['roads'] if r['type'] in STREET and len(r['pts']) > 1 and r['w'] >= 3 and not r.get('e')]
         TG = STRtree([LineString(r['pts']).buffer(r['w'] / 2, quad_segs=3) for r in soft])
     with Pool(4) as pool:                                                     # (a square at a time, on as many cores as there are)
         TD = dict(zip(drive, pool.imap(evenodd, drive.values(), 8)))
 
-    def edges_of(ab):
-        a, b = ab
-        got = []
-        x0, z0 = G0 + a * S, G0 + b * S
+    def ground(a, b, x0, z0):
+        """The carriageways of a square and 20 m round it."""
         if CITY == 'hml':
-            g = shapely.union_all(TG.geometries[TG.query(shapely.box(x0 - 20, z0 - 20, x0 + S + 20, z0 + S + 20))]).intersection(shapely.box(x0 - 20, z0 - 20, x0 + S + 20, z0 + S + 20))
-        else:
-            around = [TD[a + i, b + j] for i in (-1, 0, 1) for j in (-1, 0, 1) if (a + i, b + j) in TD]
-            g = shapely.union_all([shapely.clip_by_rect(q, x0 - 20, z0 - 20, x0 + S + 20, z0 + S + 20).buffer(0.06) for q in around]) if around else None
-        if g is None or g.is_empty:
-            return got
-        shapely.prepare(g)
-        for poly in shapely.get_parts(g):
-            if poly.geom_type != 'Polygon' or poly.area < 60:
-                continue
-            for ring in [orient(poly).exterior, *orient(poly).interiors]:
-                nn = int(ring.length / STEP)
-                if nn < 5:
-                    continue
-                s = np.arange(nn + 1) / nn * ring.length
-                P = shapely.get_coordinates(shapely.line_interpolate_point(ring, s % ring.length))
-                D = np.roll(P[:-1], -1, 0) - np.roll(P[:-1], 1, 0)
-                D /= np.maximum(np.hypot(*D.T), 1e-9)[:, None]
-                D = np.r_[D, D[:1]]
-                out = np.c_[D[:, 1], -D[:, 0]]                             # (its inside lies to the left of an outline that turns anticlockwise in x, z)
-                q = shapely.points(P + out * 0.9)
-                ok = ~shapely.intersects(g, q)
-                in_ = (P[:, 0] >= x0) & (P[:, 0] < x0 + S) & (P[:, 1] >= z0) & (P[:, 1] < z0 + S)
-                ok &= in_ & ~shapely.intersects(off, q)
-                if not ok.any():
-                    continue
-                for tr, dist in ((Thard, None), (Tkerb, 1.3), (Tstone, 1.5)):
-                    if len(tr.geometries):
-                        ok[tr.query(q, predicate='intersects')[0] if dist is None else tr.query(q, predicate='dwithin', distance=dist)[0]] = False
-                # the street it belongs to: how small and how busy
-                i, j = SR.query(shapely.points(P), predicate='dwithin', distance=14)
-                dd = shapely.distance(shapely.points(P[i]), SR.geometries[j]) - np.array([R[k]['w'] / 2 for k in j]) if len(j) else np.zeros(0)
-                near = np.full(len(P), -1)
-                od = np.argsort(-dd)
-                near[i[od]] = j[od]
-                far = np.full(len(P), 99.0)
-                far[i[od]] = dd[od]
-                ok &= (near >= 0) & (far < 2.2)
-                k = 0
-                while k < len(P):
-                    if not ok[k]:
-                        k += 1
-                        continue
-                    m = k
-                    while m < len(P) and ok[m] and near[m] >= 0 and m - k < 100:
-                        m += 1
-                    if m - k > 3:
-                        r = R[near[(k + m) // 2]]
-                        much = 0.45 + 0.4 * chance(name_sum(r.get('name') or 'x') + near[k], 6, 1)
-                        much *= 1.1 if r['w'] < 6.5 else 0.85 if r['w'] < 9 else 0.6
-                        much *= 0.4 if r.get('edges') or r['type'] == 'Põhimaantee' else 1
-                        q_ = P[k:m]
-                        got.append((q_[keep_points(q_, None, 0.06, most=16)], int(min(1, much) * 255), int(chance(int(P[k, 0] * 10), int(P[k, 1] * 10), 3) * 255), (m - k) * STEP / 1000))
-                    k = m if m > k + 1 else k + 1
-        return got
+            return shapely.union_all(TG.geometries[TG.query(shapely.box(x0 - 20, z0 - 20, x0 + S + 20, z0 + S + 20))]).intersection(shapely.box(x0 - 20, z0 - 20, x0 + S + 20, z0 + S + 20))
+        around = [TD[a + i, b + j] for i in (-1, 0, 1) for j in (-1, 0, 1) if (a + i, b + j) in TD]
+        return shapely.union_all([shapely.clip_by_rect(q, x0 - 20, z0 - 20, x0 + S + 20, z0 + S + 20).buffer(0.06) for q in around]) if around else None
 
-    WORK['edges'] = edges_of
-    with Pool(4) as pool:
-        for got in pool.imap(edges_in, [q[:2] for q in M['list']], 4):
-            for q, much, seed, l in got:
-                T.edge(q, much, seed)
-                km['edges'] += l
+    edges(T, km, M, R, off, ground, ((Thard, None), (Tkerb, 1.3), (Tstone, 1.5)))
     print({k: round(q, 1) for k, q in km.items()})
     T.write()
 
 
 if __name__ == '__main__':
-    main()
+    ours(ARG['dump']) if ONLY else main()

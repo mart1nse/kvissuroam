@@ -21,17 +21,35 @@ export const DRAG_LIMITS = {
 const RW_O = [-1231.9, 11083.2], RW_U = [558.3 + 1231.9, 10962.2 - 11083.2], S_LINE = 1110;
 const ru = Math.hypot(RW_U[0], RW_U[1]), RU = [RW_U[0] / ru, RW_U[1] / ru];
 export const STRIP_O = [RW_O[0] + RU[0] * S_LINE, RW_O[1] + RU[1] * S_LINE], STRIP_U = [-RU[0], -RU[1]];
-const SV = [-STRIP_U[1], STRIP_U[0]];
-// [d, w] of a place on the map
-export const stripDW = (x, z) => [(x - STRIP_O[0]) * STRIP_U[0] + (z - STRIP_O[1]) * STRIP_U[1], (x - STRIP_O[0]) * SV[0] + (z - STRIP_O[1]) * SV[1]];
+// [d, w] of a place on the map, on the strip c (below; none: Ülenurme's)
+export const stripDW = (x, z, c = null) => { const o = c ? c.o : STRIP_O, u = c ? c.u : STRIP_U; x -= o[0]; z -= o[1]; return [x * u[0] + z * u[1], -x * u[1] + z * u[0]]; };
 export const DRAG_QUARTER = 402.336, DRAG_LANES = [5.5, -5.5];
 // Out of the lane (Martin 2 Dec 2026: "let me be 2m off the cones with the outer edge to be a line infringement"):
 // the lane runs 5.5 m to either side of its middle (the cones down the middle and along the outer edge), and a car is
 // out once its outer side is over 2 m past that line: its middle over 7.5 m less its half width from the lane's.
 export const DRAG_LANE_HALF = 5.5, DRAG_OUT_PAST = 2;
-export const dragOut = (w, lane, halfWid) => Math.abs(w - DRAG_LANES[lane]) > DRAG_LANE_HALF + DRAG_OUT_PAST - halfWid;
-// (the server knows no car's width: the narrowest car's half width, 0.8 m, and a little for places heard late)
-const SEEN_OUT = DRAG_LANE_HALF + DRAG_OUT_PAST - 0.8 + 0.3;
+export const dragOut = (w, lane, halfWid, c = ULENURME) => Math.abs(w - c.lanes[lane]) > c.half + c.past - halfWid;
+
+// THE STRIPS: Ülenurme's quarter mile, and since 26 Dec 2026 an eighth of a mile on the closed airfield's runway at Malmi,
+// Helsinki (Martin, there: "perhaps a slightly simplified drag race here? no board in the lap times, just showing the last races
+// history in some way. 1/8mile is too long here perhaps?"; it fits). What the page and the room do by the strip reads it from here:
+//   o, u     the middle of the start line on the map, and the way down the strip (a unit vector)
+//   len      the finish, m; lanes: each lane's middle across the strip (0 the right one, 1 the left); half, past: see dragOut
+//   limits   what each car can do over it (`node tools/drag-launch-test.mjs none limits`, with `eighth` for the short one)
+//   board    a clean time goes on LAP TIMES; stop: how much road there is behind the finish, m
+export const ULENURME = { id: 'ulenurme', o: STRIP_O, u: STRIP_U, len: DRAG_QUARTER, lanes: DRAG_LANES, half: DRAG_LANE_HALF, past: DRAG_OUT_PAST, limits: DRAG_LIMITS, board: true, stop: 1100 };
+// (the runway's middle line runs 8.03 degrees off north; its line stands 8 m before the gate, where tools/hel/blender/cars_malmi.py has it)
+const MB = (8.03 * Math.PI) / 180;
+export const MALMI = {
+  id: 'malmi', o: [5685.219, 619.412], u: [Math.sin(MB), -Math.cos(MB)], len: DRAG_QUARTER / 2, lanes: [3.7, -3.7], half: 3.7, past: 1.5, board: false, stop: 430,
+  any: true,          // (whoever waits races whoever waits, both in one lane too: the newer one is put over in the other)
+  limits: {
+    w201: [10.18, 118], crv: [11.66, 109], rav4: [11.3, 112], passat: [11.08, 108], mazda6: [10.76, 114], f40: [7.68, 176], cgt: [7.49, 184], lfa: [7.72, 173], audi200: [9.08, 131],
+    m3: [8.19, 160], impreza: [7.84, 152], focus: [7.27, 163], murcielago: [7.36, 172], e61: [9.49, 131], gt3rs: [7, 179], bus: [16.41, 70],
+  },
+};
+// the strip of a city's room or page
+export const dragStripOf = (city) => (city === 'helsinki' ? MALMI : ULENURME);
 
 // What the server saw of a run (2 Dec 2026, Martin: "find cheat/hacking ways of drag"): the page's figures alone
 // could be made up, a run never driven or a red light left out. pts: [t s after green as the server heard it, d, w,
@@ -64,19 +82,21 @@ function takenAt(pts, ps) {
   }
   return out;
 }
-export function seenRun(pts, lane, car, ps = null) {
+export function seenRun(pts, lane, car, ps = null, c = ULENURME) {
   const o = { n: pts.length / 3, red: false, reach: false, out: false, fast: false };
   if (o.n < SEEN_MIN) return o;
   const tk = takenAt(pts, ps);
   // (the car's middle on the line: its first place heard; a place heard is never earlier than it was, so one heard a
   // quarter second before green really was before green)
-  const d0 = pts[1], lim = DRAG_LIMITS[car];
+  const d0 = pts[1], lim = c.limits[car];
+  // (the server knows no car's width: the narrowest car's half width, 0.8 m, and a little for places heard late)
+  const wide = c.half + c.past - 0.8 + 0.3;
   let j = -3;
   for (let i = 0; i + 2 < pts.length; i += 3) {
     const t = pts[i], d = pts[i + 1], w = pts[i + 2];
     if (t < -0.2 && d - d0 > 0.6) o.red = true;
-    if (d >= DRAG_QUARTER - 25) o.reach = true;
-    if (d > 5 && d < DRAG_QUARTER - 5 && Math.abs(w - DRAG_LANES[lane]) > SEEN_OUT) o.out = true;
+    if (d >= c.len - 25) o.reach = true;
+    if (d > 5 && d < c.len - 5 && Math.abs(w - c.lanes[lane]) > wide) o.out = true;
     // (over a second or more: no faster than the car's trap speed allows, and a fifth more; by when the places were
     // taken, as places come in bunches)
     const u = tk[i / 3];
@@ -93,8 +113,8 @@ export const DRAG_NO_CARS = new Set(['rocket', 'enyaq', 'bz4x']);
 export const DRAG_TRACK = 'drag';
 
 // r: a run's figures as the page sends them (seconds, km/h); null when it may go on the board, else why not
-export function dragRefused(car, r) {
-  const lim = DRAG_LIMITS[car];
+export function dragRefused(car, r, c = ULENURME) {
+  const lim = c.limits[car];
   if (!lim) return 'car';
   if (!r || r.red || r.foul || r.dnf) return 'not clean';
   const { et, rt, vq, t60, t330, t8, t1000 } = r;

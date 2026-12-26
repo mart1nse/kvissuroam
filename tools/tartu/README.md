@@ -178,6 +178,13 @@ as slabs, walls as ledges, columns and stands as piers, a ceiling for the camera
 neighbour that shares the survey's house keeps its own. What the place had there by hand goes from that place's own file, and its forge piece is dumped and
 forged again. A way in is at least 6 m wide and 3.2 m high, a way between shops 8 m; a column hugs a shop's front; nothing stands before a door.
 
+Tasku was the first, Aura (`aura.py`) the second: a hall with pools instead of shops. Its floor slopes down into the water (`basin`, a level given by three figures), the
+water is a part of its own (`pool`: `src/world/tartu/poolwater.js`, ripples from one small picture and the clock, wheels throw it up), and where the map's ground lies
+higher than such a floor it is dug out under the house (`H.dig`). `H.hide` takes the survey's walls out a little past the outline where some stick out of the new ones.
+
+AHHAA (`ahhaa.py`) is the third: two domes one stands under, a rocket before its door, exhibits as the stands a car goes round. The survey's house there was bigger than the
+new outline, so both `H.hide` and `finish(free=...)` reach over all of the old one: with the first alone its walls still stopped a car before the open doors.
+
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.
@@ -254,3 +261,9 @@ it in `frame.py` (origin, laser sheets, year). `sources.py`, `ages.py` and `ehr.
 
 The files go into the city's folders beside the city's own. `houses.py`, `walks.py` and `greensquares.py` write and clear only the squares that are
 theirs (`frame.mine`) and keep the others' rows and names in the shared table and lists, so either can be made again without the other.
+
+## Broken edges of tarmac (26 Dec 2026, `?fin=1`)
+
+After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tartu <dump.json>`, then
+`python3 -I tools/bake/roadwear.py city=tartu dump=<dump.json>` (under a minute; `wear/` and `src/world/tartu/wearlist.json`, Rõngu's with them).
+An edge that lies wrong is mended in that tool, never in the game (its head says how they are found). (Pärnu: `parnu` for the dump, `city=prn` for the bake.)

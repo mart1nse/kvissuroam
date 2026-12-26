@@ -18,6 +18,12 @@ export { VANTAA_LAP } from '../race/vantaalap.js';
 export { kartLock } from '../race/vantaalock.js';
 export { VANTAA_BENDS, VANTAA_RX } from '../race/vantaarules.js';
 export { createRxLap } from '../race/rxlap.js';
+// (its drag strip, an eighth of a mile on Malmi's old runway: src/race/dragcourse.js, malmistrip.js)
+export { createDrag } from '../race/drag.js';
+export { createMalmiStrip as createDragStrip } from '../race/malmistrip.js';
+export { createDragLive } from '../race/draglive.js';
+export { MID as DRAG_MID, D as DRAG_FRAME, FINISH as DRAG_FINISH } from '../race/dragcourse.js';
+export { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from '../race/dragreplay.js';
 // (what its northern lights do to the town, the water and the streets: src/north/)
 export { createLampLight } from '../lamplight.js';
 export { createCarLights, CAR_BEAMS } from '../cars/carlights.js';      // (and every driven car's lamps lit)
@@ -31,3 +37,4 @@ export const VANTAA_FLOOR = { name: 'vantaa', laps: [VK.pts], openNear: 30 };
 export { createNature } from '../world/fin/nature.js';      // (what grows, lies and moves outdoors in both cities of Finland)
 export { createAlive } from '../world/alive.js';      // (the light in its houses, on its pavements and in its signs)
 export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)
+export { default as wearSquares } from '../world/hel/wearlist.json';

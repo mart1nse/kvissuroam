@@ -1,3 +1,4 @@
+import { shadowRead } from '../shadowread.js';
 import * as THREE from 'three';
 import { sharedKtx2, packedSteps } from '../ktx2.js';
 import { sunDirection } from './sky.js';
@@ -8,7 +9,7 @@ import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE, EE_MORE } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -22,7 +23,7 @@ import { RX_FRONT, RX_FRONT_GLSL, REACH } from './rxfront.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
-import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, leafLights, treeShadeGround, treeShadeUniforms } from './treeshade.js';
 import { LEAF_PILE, LEAF_LAYER, leafSheet } from './leafedge.js';
 import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
@@ -115,7 +116,8 @@ const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 // it was a pale mist along every edge, a metre wide on a soft noise. Here the tarmac ends in one line, a few centimetres wide and crumbled by a few more,
 // tufts are small, few and the grass's own drab green, the dust lies only at the very edge, and the metre outside, where the photo smears tarmac into
 // grass, is the field's grass and thatch. Lines in the ground's program: two reads of the noise sheet, on the edge's own pixels alone.
-const SHARP_EDGE = EDGES && HML && !(typeof location !== 'undefined' && /[?&]sharpedge=0/.test(location.search));
+// (Estonia's four with their broken edges, EE_MORE: the same pale mist lay along their streets where the photo has a pale yard or shoulder)
+const SHARP_EDGE = EDGES && (HML || EE_MORE) && !(typeof location !== 'undefined' && /[?&]sharpedge=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // What the shine on the road is coloured by under northern lights: the moon's, at its bright middle and round it (src/north/moonshine.js
 // has them). Everywhere else it is the evening sun's, written in the program.
@@ -144,10 +146,10 @@ const DAPPLE_READ = `if (uDapple.x > 0.0) {
   float gEd = sunWinIn(gSc.xy);
   if (gEd > 0.014 && length(vViewPosition) < 58.0) {
     float gR = uDapple.y * 2.5, gAr = 0.0;
-    gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z));
-    gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));
-    gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(-0.3 * gR, gR), gSc.z));
-    gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z));
+    gAr += ${shadowRead('directionalShadowMap[0]', 'vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z)')};
+    gAr += ${shadowRead('directionalShadowMap[0]', 'vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z)')};
+    gAr += ${shadowRead('directionalShadowMap[0]', 'vec3(gSc.xy + vec2(-0.3 * gR, gR), gSc.z)')};
+    gAr += ${shadowRead('directionalShadowMap[0]', 'vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z)')};
     // (faded in from the shadow's box's edge and with distance, so a stretch of wood coming into the box at speed
     // takes its dapple slowly, not as a patch: Martin, 17 Dec 2026, at Pirita, "perhaps could use a bit of a fade in")
     float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.014, 0.171, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));`;
@@ -789,7 +791,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     mat.userData.top = shader.uniforms.uTop;                 // (a tile that waits for its photo wears the far one, which may be changed for a sharper: farPhoto below)
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(GRIT ? { GRIT: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_STREET || BORN_NEW ? { ONE_TARMAC: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(FIN_EARTH ? { FIN_EARTH: '' } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}), ...(TREE_PIC ? { TREE_PIC: '', ...(MOVING_PIC ? { MOVING_PIC: '' } : {}) } : {}), ...(RAPLA ? {} : { DRIVE_PIC: '' }) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(GRIT ? { GRIT: '' } : {}), ...(LEAF_EDGE && TREE_PIC ? { LEAF_GROUND: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_STREET || BORN_NEW ? { ONE_TARMAC: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(FIN_EARTH ? { FIN_EARTH: '' } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}), ...(TREE_PIC ? { TREE_PIC: '', ...(MOVING_PIC ? { MOVING_PIC: '' } : {}) } : {}), ...(RAPLA ? {} : { DRIVE_PIC: '' }) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;' + (RICH && mask ? `\n${FINE_DECL}uniform vec4 uCloudSh[${CLOUD_SH_N}];\nvarying float vCloud;` : ''))
@@ -1854,6 +1856,8 @@ ${RIGA ? `              // (Riga: a fleck on a lawn is lit grass, green gold; th
           float gHot = pow(max(${GLINT ? '(gH.y + dot(gTip, gH.xz)) / sqrt(1.0 + dot(gTip, gTip))' : GRIT ? 'gH.y + 0.5 * dot(gLean, gH.xz)' : 'gH.y'}, 0.0), 80.0);
           totalEmissiveRadiance += ${NORTH ? 'mix(uShineRim, uShineMid, gHot)' : 'vec3(1.0, 0.6, 0.38)'} * (uStreak * gTar * gSun * gSun * gFr * gHot * 1.7${GLINT ? ' * gShine' : ''});
         #endif`);
+    // (and the leaves the trees' shade ends in, before the sun's light is worked out: src/world/treeshade.js)
+    if (RICH && mask && TREE_PIC) shader.fragmentShader = leafLights(shader.fragmentShader, 'vec3(vWxz.x, vWy, vWxz.y)');
     // (how wet each pixel is, in the frame's alpha while the frame itself is drawn, less in the haze: src/wetmirror.js)
     if (RAIN && mask) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
         if (uWetA.x > 0.0 && gMirK > 0.0) gl_FragColor.a = 1.0 - gMirK * ${WET_AIR};`);

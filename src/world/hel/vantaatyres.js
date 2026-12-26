@@ -107,7 +107,7 @@ export function vantaaTyres(world, { phone = false, shadows = true } = {}) {
       if (far) {
         far.instanceColor = im.instanceColor; far.boundingSphere = im.boundingSphere; far.userData.beyond = WITHIN;
         if (phone) far.userData.within = 260;
-        if (shadows) { far.castShadow = true; far.userData.casts = true; far.userData.shadowStill = true; }        // (the plain column casts for both)
+        if (shadows) { far.castShadow = true; far.userData.casts = true; far.userData.shadowStill = 'now'; }        // (the plain column casts for both; shoved by a car, its shadow goes with it at once)
         group.add(far);
       } else im.boundingSphere.radius += 2;
       R.W.anyDirty = false;

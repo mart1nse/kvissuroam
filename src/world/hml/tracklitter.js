@@ -6,8 +6,11 @@
 // The line itself is swept clean: how worn the road is at each spot is asked of the worn line's own picture of the laps driven here (tarmac.js),
 // so nothing lies where the cars go. The dust is thin and as dark as the road: Ahvenisto's tarmac stays dark (he, 23 Dec: "lighter is not better").
 // Nothing of it is met by a car: a lap with it is a lap without it.
+// Rubber builds up on the outer side of the line in a turn (he, 26 Dec 2026, with two pictures: "it usually happens in the outer sides of the ideal line in a
+// turn ... but can be a lot less dramatic"): one uneven ridge just past where the cars go, a few bits on out to the road's edge, none on the inside. And the
+// dust a wheel raises grows with the way from the line ("less intense near the ideal line and use the same intensity when going more far away").
 import { jobs } from '../../jobs.js';
-import { createLitter, LITTER } from '../../race/litter.js';
+import { createLitter, LITTER, BITS } from '../../race/litter.js';
 import { bends, apexes } from './tarmac.js';
 
 export { LITTER };
@@ -17,6 +20,7 @@ const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))
 // beside the tarmac bare sand and gravel (metres along the lap / 2, the side: + right): what the cars drag in from there (seen in his recordings)
 const SAND = [[600, 630, 1], [765, 805, 1], [1037, 1068, 1], [1345, 1395, -1]];
 // the oil spills that somebody has swept powder over (two of tarmac.js's six): lap point, side, m along, how much
+const HEAP = 25;                             // bits of rubber a lap point (2 m) where the ridge is at its thickest
 const POWDER = [[425, -1, 19, 0.5], [913, -1, 15, 0.42]];
 
 // d: { P, HW, NORM (the driver's right), Y, floor(x, z, i), kerbs [[side, from, to]], kerbWide, runs (rails and walls: { pts }), line (the worn line, or null) }
@@ -25,7 +29,7 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
   let litter = null;
   // (a bit comes down on the road or its verge, never in a wall or behind a rail)
   const mayLand = (x, z, i) => { if (i < 0) return true; const o = (x - P[i][0]) * NORM[i][0] + (z - P[i][1]) * NORM[i][1]; return Math.abs(o) < Math.min(F[i] + 2.6, room[o > 0 ? 1 : -1][i]); };
-  if (LITTER) litter = createLitter({ world, phone, sun, sound, mayLand });
+  if (LITTER) litter = createLitter({ world, phone, sun, sound, mayLand, kinds: { ...BITS, roll: { ...BITS.roll, see: 31 }, crumb: { ...BITS.crumb, see: 30 } } });      // (a ridge is to be seen as one along the bend)
 
   function* build(group) {
     if (!litter) return;
@@ -46,11 +50,11 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
     }
     // ---- the lap read once: its bends, where cars run wide out of them, where they cut in, the trees beside it
     const turn = bends(P), tops = apexes(turn), side = (v) => ({ 1: new Float32Array(N).fill(v), '-1': new Float32Array(N).fill(v) });
-    const wide = side(0), rub = side(0), cut = side(0), wood = side(0), kerb = side(0);
+    const wide = side(0), cut = side(0), wood = side(0), kerb = side(0);
     const spread = (a, from, to, much) => { for (let i = from; i <= to; i++) { const u = (i - from) / (to - from), q = (i + N * 2) % N; a[q] = Math.max(a[q], much * step(0, 0.3, u) * step(1, 0.45, u)); } };
     for (const i of tops) {
       const inn = Math.sign(turn[i]), t = Math.abs(turn[i]), sharp = Math.min(1, 0.35 + t * 1.6);
-      spread(wide[-inn], i + 5, i + 34, sharp); spread(rub[-inn], i - 10, i + 30, sharp); spread(rub[inn], i - 34, i - 9, 0.5 * sharp);
+      spread(wide[-inn], i + 5, i + 34, sharp);
       spread(cut[inn], i - 9, i + 11, sharp);
     }
     for (const [a, b, s] of SAND) spread(wide[s], a - 6, b + 14, 0.8);
@@ -67,6 +71,36 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
     const LEN = new Float32Array(N + 1); for (let i = 0; i < N; i++) { const b = P[(i + 1) % N]; LEN[i + 1] = LEN[i] + Math.sqrt((b[0] - P[i][0]) ** 2 + (b[1] - P[i][1]) ** 2); }
     const known = !!line?.loaded(), worn = (i, o) => (known ? Math.max(line.worn(LEN[i], o), 0.8 * line.worn(LEN[i], o - 0.8), 0.8 * line.worn(LEN[i], o + 0.8)) : 1 - step(0.25, 0.6, Math.abs(o) / F[i]));
     const clear = (i, o) => 1 - step(0.06, 0.34, worn(i, o));
+    // ---- where the line runs at each point, evened over some 14 m: its two sides (metres to the right of the road's middle)
+    const low = new Float32Array(N), high = new Float32Array(N), even = (a) => { const b = a.slice(); for (let i = 0; i < N; i++) { let t = 0; for (let k = -3; k <= 3; k++) t += b[(i + k + N) % N]; a[i] = t / 7; } };
+    for (let i = 0; i < N; i++) {
+      let top = 0, at = 0;
+      for (let o = -F[i]; known && o <= F[i]; o += 0.25) { const w = line.worn(LEN[i], o); if (w > top) { top = w; at = o; } }
+      let a = at, b = at;
+      if (top > 0.1) { while (a > -F[i] && line.worn(LEN[i], a - 0.25) > 0.12) a -= 0.25; while (b < F[i] && line.worn(LEN[i], b + 0.25) > 0.12) b += 0.25; } else { a = -0.35 * F[i]; b = -a; }
+      low[i] = a; high[i] = b;
+      if (jobs.late()) yield;
+    }
+    even(low); even(high);
+    // ---- the rubber the bends leave: how much at each point (to 1), + where it lies to the line's right. A tyre sheds it as it is leaned on, and it comes to
+    // rest a little further on; nothing where the line itself has taken all the road there is on that side
+    const ridge = new Float32Array(N), lies = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      let t = 0;
+      for (let k = -9; k <= 4; k++) t += turn[(i + k + N) % N] / 14;
+      const out = t > 0 ? -1 : 1, left = out > 0 ? F[i] - high[i] : F[i] + low[i];
+      ridge[i] = out * step(0.035, 0.2, Math.abs(t)) * step(0.4, 1.5, left) * (0.5 + 0.7 * swell(i / 5.3, 91));
+      lies[i] = 0.75 + 0.55 * swell(i / 6.7, 93);
+    }
+    // (d: m past the line's outer side. Heaped within half a metre of its middle, then thinner and thinner)
+    const heap = (i, o) => {
+      const r = ridge[i];
+      if (!r) return 0;
+      const d = r > 0 ? o - high[i] : low[i] - o, q = d - lies[i];
+      return Math.abs(r) * step(0.05, 0.5, d) * (1.7 * step(1.0, 0.1, Math.abs(q)) + 0.4 * step(4.2, 0.3, q));
+    };
+    // how readily dust flies up under a wheel there: a tenth by the line, whole from some five metres off its middle
+    const airy = (i, o) => 0.08 + 0.92 * step(1.5, 4.8, Math.abs(o - 0.5 * (low[i] + high[i])));
     const powder = (i, o) => {
       let w = 0;
       for (const [s, sd, long, much] of POWDER) {
@@ -80,12 +114,13 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
     // ---- the fine bits: how much of each kind (rubber, grit, needles, soil, powder, dust) lies o metres to the right of lap point i
     const weigh = (i, o, W) => {
       const s = o > 0 ? 1 : -1, a = Math.abs(o), e = F[i] - a, f = a / F[i], c = clear(i, o), blot = 0.45 + 0.9 * swell(i / 7.3, s * 5 + 9), edge = step(2.6, 0.2, e);
-      W[0] = c * Math.min(1, (0.10 + 0.2 * step(0.3, 0.8, f) + 1.1 * rub[s][i] * step(0.25, 0.6, f) * step(1.02, 0.86, f)) * blot);
+      W[0] = Math.min(1, c * (0.05 + 0.08 * step(0.3, 0.8, f)) * blot + heap(i, o));
       W[1] = Math.min(1, c * (0.06 + 0.2 * edge) * blot + (0.35 + 0.65 * c) * 0.85 * wide[s][i] * step(3.4, 0.3, e) * (0.55 + 0.6 * swell(i / 3.1, s + 71)));
       W[2] = Math.min(1, (0.25 + 0.75 * c) * wood[s][i] * (0.95 * step(2.1, 0.15, e) + 0.10 * step(0.2, 0.7, f)));
       W[3] = Math.min(1, (0.45 + 0.55 * c) * (1.0 * cut[s][i] * step(1.9, 0.1, e) + 0.12 * step(0.8, 0.05, e) * blot));
       W[4] = powder(i, o);
       W[5] = c * Math.min(1, 0.16 + 0.8 * f * f * blot + 0.45 * wide[s][i] * edge + 0.3 * edge * blot);
+      W[6] = airy(i, o);
     };
     // ---- the coarse ones
     const list = litter.list(), e = 0.5;
@@ -102,9 +137,13 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
       for (let i = 0; i < N; i++) {
         const h = F[i], blot = 0.3 + 1.2 * swell(i / 6.1, s * 7 + 3), at = (from, to, p, k) => s * (h - from - (to - from) * hash(q * 1.7 + i, k) ** p);
         const drop = (kind, n, from, to, p, a, b, k, keep = 0) => { for (let j = some(n, i + j0, k); j > 0; j--) { const o = at(from, to, p, k + j); if (hash(q, k + 50) < Math.max(keep, clear(i, o))) lay(kind, i, o, big(a, b, k)); else q++; } }, j0 = s * 0.31;
-        // rubber: a few anywhere off the line, most in a lane out from it where the bends throw it
-        const r = (0.22 + 3.4 * rub[s][i]) * blot;
-        drop('roll', r * 1.2, 0.3, h * 0.72, 1, 0.9, 2.9, 11); drop('crumb', r * 1.5, 0.25, h * 0.78, 1, 0.8, 2.7, 12); drop('shred', 0.012 + 0.16 * rub[s][i], 0.3, h * 0.7, 1, 0.7, 1.3, 25);
+        // rubber: a few anywhere off the line, and the ridge past it in a turn
+        drop('roll', 0.13 * blot, 0.3, h * 0.72, 1, 0.9, 2.4, 11); drop('crumb', 0.17 * blot, 0.25, h * 0.78, 1, 0.8, 2.3, 12); drop('shred', 0.008, 0.3, h * 0.7, 1, 0.7, 1.3, 25);
+        const r = ridge[i] * s;
+        if (r > 0) for (let j = some(HEAP * r, i, 26); j > 0; j--) {
+          const u = hash(q, 27), a = hash(q, 28) + hash(q, 29) - 1, d = u < 0.72 ? lies[i] + 0.75 * a : 0.5 + 4.2 * hash(q, 30) ** 1.7, o = s * ((s > 0 ? high[i] : -low[i]) + d), k = hash(q, 31);
+          if (d > 0.1 && Math.abs(o) < h + 0.1) lay(k < 0.36 ? 'roll' : k < 0.985 ? 'crumb' : 'shred', i, o, k < 0.985 ? 1.3 + 2.5 * hash(q, 32) ** 1.8 : big(0.7, 1.3, 32)); else q++;
+        }
         // stones: dragged in where cars run wide or bare sand lies beside the road
         const g = wide[s][i] * (0.4 + 0.9 * swell(i / 3.1, s + 71));
         drop('stone', 0.10 * blot + 5.5 * g, 0, 3.2, 1.6, 0.7, 2.4, 13); drop('pebble', 0.05 * blot + 2.2 * g, 0, 2.6, 1.7, 0.8, 2.5, 14);

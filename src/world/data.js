@@ -1090,6 +1090,7 @@ export async function loadWorldData(onProgress = () => {}) {
   // there is none }. Like a deck: a car up level with one (or above it) stands on it, one well below it is on the
   // ground under it.
   const slabs = [], slabsOver = overSquares(slabs), ceilings = [];
+  let ceilClose = 1;                             // (of the last ceiling found)
   function slabAt(x, z, yMax) {
     let y = -Infinity;
     const over = slabsOver(x, z);
@@ -1357,7 +1358,9 @@ export async function loadWorldData(onProgress = () => {}) {
     addBump(b) { bumps.push(b); },
     // A ceiling over drivable ground below it, for the camera (a tunnel under a deck: src/world/tln/velodroom.js):
     // { x0, z0, x1, z1, at(x, z, y) -> its height over a point at height y, or Infinity where there is none }.
+    // (close: how much of a tunnel's shorter distance the camera takes there, 1 unless it says so: a wide hall needs little of it)
     addCeiling(b) { ceilings.push(b); },
+    ceilClose: () => ceilClose,
     // The lowest ceiling over (x, z) above height y, Infinity where there is none.
     ceilAt(x, z, y) {
       let c = Infinity;
@@ -1365,7 +1368,7 @@ export async function loadWorldData(onProgress = () => {}) {
         const b = ceilings[k];
         if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
         const t = b.at(x, z, y);
-        if (t > y && t < c) c = t;
+        if (t > y && t < c) { c = t; ceilClose = b.close ?? 1; }
       }
       return c;
     },

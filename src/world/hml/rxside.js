@@ -119,7 +119,7 @@ export function rallycrossSide(world) {
         }
         im.boundingSphere = new THREE.Sphere(new THREE.Vector3(R.x, H(R.x, R.z) + 0.5, R.z), R.far + 5);
         im.castShadow = shadows; im.receiveShadow = true; im.matrixAutoUpdate = false; im.name = `rallycross ${R.post ? 'posts' : 'tyres'}`;
-        im.userData.within = phone ? 130 : R.post ? 260 : 220; im.userData.ahead = true; im.userData.shadowStill = true; haze.inAside(im, false);
+        im.userData.within = phone ? 130 : R.post ? 260 : 220; im.userData.ahead = true; im.userData.shadowStill = 'now'; haze.inAside(im, false);      // (shoved by a car: its shadow with it at once)
         R.im = im; R.W.anyDirty = true; group.add(im);
         yield;
       }

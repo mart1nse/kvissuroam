@@ -145,6 +145,24 @@ Commons, "Tartu Song Festival Grounds"; the boards were painted anew in 2018, th
 shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q=city=tartu` (and
 `touch`), `node tools/phone-lap-memory.cjs track=laululava q=city=tartu`.
 
+## Shopping centres and halls one drives into
+
+Martin, 26 Dec 2026: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus, aura center and lõunakeskus in tartu". The Delta's way as a kit
+for any house: `tools/tartu/blender/halls.py` has the fronts of clear glass with their open doors, the shops with what stands in them, galleries round a
+skylight, escalators, roofs, and the light inside (worked out there, in the corners' colours: no lamp, no picture). A house is a recipe over it
+(`tasku.py` ...): its outline, its doors, where the ways and the shops lie. `<python with bpy> tools/tartu/blender/<name>.py` (15 s) writes
+`public/data/tartu/bake/<name>.bin` (outside, and one lit sheet behind each pane for the halls from afar), `<name>in.bin` (the halls, asked for within 230 m, a
+phone's 130) and `src/world/tartu/<name>plan.json`, what a car meets, in the house's frame (u along its front, y the map's height).
+
+In the game `src/world/tartu/malls.js` is the list, a line a house: its plan and the survey's houses it stands in for. `halls.js` sets it down (floors and roofs
+as slabs, walls as ledges, columns and stands as piers, a ceiling for the camera), `hollow.js` takes the survey's walls out inside the plan's `hide` alone, so a
+neighbour that shares the survey's house keeps its own. What the place had there by hand goes from that place's own file, and its forge piece is dumped and
+forged again. A way in is at least 6 m wide and 3.2 m high, a way between shops 8 m; a column hugs a shop's front; nothing stands before a door.
+
+Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
+roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
+`node tools/coplanar.mjs public/data/tartu/bake <name>`.
+
 ## Delta, open on its ground floor
 
 Martin, 26 Dec 2026: "tartu delta keskus. open up all the entrances to the inside of it so you can drive through it". The university's Delta centre and

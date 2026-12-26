@@ -137,7 +137,6 @@ const ROWS = [
   ['carmist', 'CAR CUTS THE MIST', 0, 1, 0.05],
   ['roofmist', 'SCARVES OVER THE ROOFS', 0, 3, 0.05],
   ['steam', 'STEAM', 0, 2.5, 0.05],
-  ['steamkind', 'STEAM KIND (RISE, SILK, MILK)', 0, 2, 1],
   ['river', 'MIST ON THE WATER', 0, 2.5, 0.05],
   ['flood', 'FLOODLIGHTS', 0, 2.5, 0.05],
   ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05],

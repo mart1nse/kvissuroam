@@ -2527,6 +2527,11 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   curtains. Their light on the town is one `LightProbe` in the scene from the start; what lies flat takes their violet, not their green ("reduce just a touch the greenness in the world (but leave it in the sky etc)").
 - A street lamp that is to light things is a head in `props.heads`, nothing more: `src/lamplight.js` lights walls, road and cars round the nearest twelve from the frame's own depths, with the trees' leaves
   in between, where the frame is built up (`src/temporal.js`). A new lamp gets no light and no painted pool of its own within 62 m. Computers with the effects; a phone keeps the painted pools.
+- Every car that is driven there has its lamps lit, phones too (the same day; Martin: "perhaps for finland darkness build also back and front lights to be working on all cars? nothing dramatic";
+  `src/cars/carlights.js`; `?carlights=0`; the look's `clights` CAR LIGHTS): ours, other players' and a replay's, brighter on the brakes, white in reverse; a parked car's are off. No light of three.js's, no
+  picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
+  its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
+  the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
 - Its steam has a look of its own in three kinds (`src/world/steamrise.js`, the STEAM button; `rise` of `src/world/steam.js`, Riga's is the file's own). What reads the small mist noise up a
   column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or

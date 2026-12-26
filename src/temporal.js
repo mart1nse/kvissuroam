@@ -112,19 +112,18 @@ float lampAt(vec2 at, float d) {
   }
   return ${LAMP_MAX.toFixed(1)} * s / ws;
 }
-#endif
-#if defined(LAMPLIT) || defined(CARLIT)
-// How much brighter each colour gets, from what stands there (l, the mean of the nine, as light). What is dark is taken as dark paint in the evening's light, what is
+// How much brighter each colour gets, from what stands there (the mean of the nine). What is dark is taken as dark paint in the evening's light, what is
 // bright already as a shine, of which a lamp adds little: a road under a lamp is lit, not white, and the moon's path on it stays the moon's
-// (asLight: a colour as light; s: the light that comes there, k: how strong it is in all, w: a little of it whatever is under it)
-vec3 asLight(vec3 c) { return pow(max(c, 0.004), vec3(2.2)); }
-vec3 litGain(vec3 l, vec3 s, float k, float w) {
-  vec3 t = l + s * (l / (1.0 + 9.0 * l) + w);
+vec3 lampGain(vec3 c, float k) {
+  vec3 l = pow(max(c, 0.004), vec3(2.2)), t = l + k * uLamp.rgb * (l / (1.0 + 9.0 * l) + uLamp.w);
   return min(pow(t / (1.0 + t * 0.5 * k / (1.0 + k)) / l, vec3(1.0 / 2.2)), 7.0);
 }
 #endif
 #ifdef CARLIT
 //BEAMS
+// The same for the cars' lamps, as light and by squares, not powers: a pixel in their light asks it up to four times (l: what stands there; s: the light that comes,
+// k: how strong it is in all, w: a little of it whatever is under it)
+vec3 litBy(vec3 l, vec3 s, float k, float w) { vec3 t = l + s * (l / (1.0 + 9.0 * l) + w); return t / (1.0 + t * 0.5 * k / (1.0 + k)); }
 // (what stands right before a car's lamps keeps its colour in their light: held back above by how bright it is altogether, for the most part, not channel by channel)
 vec3 ownLight(vec3 l) { return mix(vec3(1.0), (1.0 + 9.0 * l) / (1.0 + 9.0 * dot(l, vec3(0.3, 0.55, 0.15))), 0.6); }
 #endif
@@ -176,7 +175,7 @@ void main() {
   #ifdef LAMPLIT
   // (what is kept has its lamplight in it: taken off with the light of now, so the bounds below are the frame's own, and laid on again at the end)
   float lamp = uLampAt.x > 0.0 && zc < 0.99999 ? lampAt(p / uSize, zc) : 0.0;
-  vec3 gain = lamp > 0.0 ? litGain(asLight(wide.rgb), lamp * uLamp.rgb, lamp, uLamp.w) : vec3(1.0);
+  vec3 gain = lamp > 0.0 ? lampGain(wide.rgb, lamp) : vec3(1.0);
   #endif
   #ifdef CARLIT
   // The cars' lamps (src/cars/carlights.js), over the street's. Their light goes along with the cars, so it is laid on the frame's own part and on what bounds
@@ -193,18 +192,14 @@ void main() {
     vec2 at2 = (vec2(at) + 0.5 + uJit) / uSize * 2.0 - 1.0;
     vec4 ec = uInv * vec4(at2, zc * 2.0 - 1.0, 1.0);
     vec3 far = vec3(0.0), farWas;
-    beamsAt(ec.xyz / ec.w, lit, litWas);
-    if (rim && zf > zc && zf < uBeams) { vec4 ef = uInv * vec4(at2, zf * 2.0 - 1.0, 1.0); beamsAt(ef.xyz / ef.w, far, farWas); }
-    if (lit.r + litWas.r + far.r > 0.002) {
-      vec3 l = asLight(wide.rgb), own = ownLight(l);
-      lit *= own; litWas *= own; far *= own;
-      glow = litGain(l, lampS + lit, lampK + lit.r, dim); turned = glow / litGain(l, lampS + litWas, lampK + litWas.r, dim);
-      if (far.r > 0.002) glowFar = litGain(l, lampS + far, lampK + far.r, dim);
-      #ifdef LAMPLIT
-      glow /= gain; glowFar = far.r > 0.002 ? glowFar / gain : glowFar;
-      #endif
+    beamsAt(ec.xyz / ec.w, zc, lit, litWas);
+    if (rim && zf > zc && zf < uBeams) { vec4 ef = uInv * vec4(at2, zf * 2.0 - 1.0, 1.0); beamsAt(ef.xyz / ef.w, zf, far, farWas); }
+    if (max(max(lit.r, litWas.r), far.r) > 0.01) {      // (less is under half a step of eight bits)
+      vec3 l = max(wide.rgb * wide.rgb, 1e-5), own = ownLight(l), bare = litBy(l, lampS, lampK, dim), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim);
+      glow = min(sqrt(now3 / bare), 7.0); turned = sqrt(now3 / litBy(l, lampS + litWas * own, lampK + litWas.r, dim));
+      if (far.r > 0.01) glowFar = min(sqrt(litBy(l, lampS + far * own, lampK + far.r, dim) / bare), 7.0);
       fine.rgb *= glow; wide.rgb *= glow;
-    }
+    } else lit = vec3(0.0);
   }
   #endif
   #ifdef LAMPLIT
@@ -263,7 +258,7 @@ void main() {
   vec4 s = sqrt(max(m2 - m1 * m1, 0.0)) * mix(2.2, 1.35, move) + 0.004;
   vec4 y = vec4(toY(h.rgb), h.a), a = max(lo - 0.004, m1 - s), b = min(hi + 0.004, m1 + s), mid = 0.5 * (a + b), half4 = max(0.5 * (b - a), 0.0005);
   #ifdef CARLIT
-  if (lit.r > 0.002 || glowFar.r > 1.0) {
+  if (lit.r > 0.0 || glowFar.r > 1.0) {
     vec3 la = vec3(9.0), lb = vec3(-9.0);
     boxIn(mid.xyz, half4.xyz, glow, la, lb);
     if (rim) { boxIn(mid.xyz, half4.xyz, vec3(1.0), la, lb); boxIn(mid.xyz, half4.xyz, glowFar, la, lb); }
@@ -372,7 +367,7 @@ export function createTemporal({ five = false, corners = false, lamps = false, b
       // the level plane `ground` metres under the camera, as the camera sees it: its upright is the world's up in the camera's space
       const c = camera.matrixWorld.elements;
       u.uGround.value.set(c[1], c[5], c[9], Math.max(0.5, api.ground));
-      let n = 0, beamFar = 0;
+      let n = 0, deep = 0;
       for (let i = 0; i < movers.length; i += 5) {
         const o = movers[i], w = o.matrixWorld;
         let s = stood.get(o);
@@ -386,14 +381,13 @@ export function createTemporal({ five = false, corners = false, lamps = false, b
           // (how high a point of the car's space stands over that road, as a plane)
           const r = movers[i + 3], a = -r[3], b = -r[4];
           u.uCarRoad.value[n].set(a * e[0] + e[1] + b * e[2], a * e[4] + e[5] + b * e[6], a * e[8] + e[9] + b * e[10], a * (e[12] - r[0]) + e[13] - r[1] + b * (e[14] - r[2]));
-          if (beams) { const r = beams.put(u, n, movers[i + 4], s.m, w), v = camera.matrixWorldInverse.elements; if (r) beamFar = Math.max(beamFar, r - (v[2] * e[12] + v[6] * e[13] + v[10] * e[14] + v[14])); }
+          if (beams) deep = Math.max(deep, beams.put(u, n, movers[i + 4], s.m, w, camera.matrixWorldInverse, proj));
           n++;
         }
         s.m.copy(w); s.at = frameNo;
       }
       u.uCars.value = n;
-      // (how deep into the frame the cars' lamps reach at the most, as its depth picture has it: a pixel beyond asks no further)
-      if (beams) u.uBeams.value = beamFar > 1 ? 0.5 - 0.5 * proj.elements[10] + 0.5 * proj.elements[14] / beamFar : 0;
+      if (beams) u.uBeams.value = deep;      // (a pixel that stands deeper than any car's lamps reach asks no further)
       const small = corner && corner.on && (api.shade > 0 || api.air > 0);
       if (small) { corner.draw(frame.width, frame.height, camera, pass, frameNo, u.uKeep.value > 0); u.tCorner.value = corner.texture; u.tCarWas.value = corner.before; }
       u.uCorner.value = small ? api.shade : 0;

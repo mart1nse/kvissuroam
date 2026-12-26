@@ -598,7 +598,7 @@ function roadUnder(out, g, hw, hl) {
   out[0] = x; out[1] = Number.isFinite(m) ? m : -1e4; out[2] = z;
   out[3] = Number.isFinite(m) ? along * s + across * t : 0; out[4] = Number.isFinite(m) ? along * c + across * u : 0;
 }
-const moverCars = [], goMats = Array.from({ length: 7 }, () => new THREE.Matrix4());
+const moverCars = [], byCamD = (a, b) => a.camD - b.camD, goMats = Array.from({ length: 7 }, () => new THREE.Matrix4());
 function moversPut() {
   const small = temporal.corner;
   temporal.clear(); small?.clear();
@@ -620,10 +620,11 @@ function moversPut() {
   // stood still: blotches on its paint, torn edges, a doubled number plate. Martin, 25 Dec 2026: "rapla focus replay looking like this")
   const l = mp.bodies(), c = camera.position, who = watch?.id;
   for (let i = 0; i < l.length; i++) { const o = l[i], far = Math.hypot(o.x - c.x, o.z - c.z); o.camD = o.id === who ? 0 : far; if (far < 60) moverCars.push(o); }
-  if (moverCars.length > 3) moverCars.sort((a, b) => a.camD - b.camD);
-  // (what a car's lamps light goes with its place here: the third's light is gone by the time a fourth comes as near)
-  const left = moverCars.length > 3 ? moverCars[3].camD : 99;
-  for (let i = 0; i < moverCars.length && i < 3; i++) { const m = moverCars[i], o = mp.remote(m.id); if (o?.near) put(o.model?.group, m.hw, m.hl, carLights?.beam(m.id, Math.min(1, (left - m.camD) / 5))); }
+  // (what a car's lamps light goes with its place here, the nearest `most`: the last one's light is gone by the time another comes as near)
+  const most = carLights ? carLights.most : 3;
+  if (moverCars.length > most) moverCars.sort(byCamD);
+  const left = moverCars.length > most ? moverCars[most].camD : 99;
+  for (let i = 0; i < moverCars.length && i < 3; i++) { const m = moverCars[i], o = mp.remote(m.id); if (o?.near) put(o.model?.group, m.hw, m.hl, carLights && i < most ? carLights.beam(m.id, Math.min(1, (left - m.camD) / 5)) : null); }
   // (Riga's trams by their sections, nearest first: src/world/riga/lines.js)
   const trams = rigaLines?.close;
   if (trams) for (let i = 0; i < trams.length; i++) {

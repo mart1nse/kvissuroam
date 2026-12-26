@@ -56,7 +56,7 @@ export function thunderWorld(world) {
   // it would be a wall across the road)
   const under = (b) => decksOver(world, b.x, b.z, b.hx), solids = [], piers = [];
   for (const b of [...wallBoxes(), ...keepOff()]) {
-    if (!under(b)) { solids.push({ x: b.x, z: b.z, yaw: b.yaw, hx: b.hx, hz: b.hz }); continue; }
+    if (!under(b)) { solids.push({ x: b.x, z: b.z, yaw: b.yaw, hx: b.hx, hz: b.hz, high: b.ax === undefined ? 0 : TOP }); continue; }
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), y = HEIGHTS[Math.round(b.st ?? find(b.x, b.z).i) % N] ?? 3;
     piers.push([b.x, b.z, -s, -c, b.hx, y + TOP + 1.5, b.hz, 0]);           // (1.5: a pier holds a car whose wheels are a metre and more under its top)
   }

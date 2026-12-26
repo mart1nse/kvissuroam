@@ -31,6 +31,13 @@ bark cut deeper, and in each corner how dark its corner is and how much moss and
 4,600 triangles a tree (1,900 on a phone) and 58 to 135 KB a file. `oldOf` in `src/trees/index.js` says which: of the limes, elms, oaks and maples the laser saw high and wide, four in five, none within a wood; its crown is
 wider then than the scan has it, up to 15 m, so over an avenue they meet. In Finland's cities alone (`OLD_TREES` in `kinds.js`; `&oldtrees=0`). The stem a car meets goes by the height, as before.
 `build.py --mesh lime-old` makes one again in 15 s; `tools/leaflab.html?sp=17` shows it.
+Their **bark** is a picture of its own since that day (Martin, with a photograph of an old bark: "some inspiration for a few perhaps larger and older trees?"): `/tmp/bv/bin/python tools/trees/oldbark.py`
+models it in Blender (deep furrows between plates, crusts of pale lichen, sage-green lobes, cushions of moss shoot by shoot; some 4 minutes, `--draft` one) and bakes `old-bark{,-s}.bin`: how high, how
+bright, and in which order lichen and moss come. How much of them a spot of a stem has is the mesh's own figure (`oldwood.py`), so one bark serves all old trees; `skin.js` follows the eye's way down into
+the furrows within 16 m (a phone's 9). Its colours are lines there, for a light with little red.
+22 and 23 are the **greatest**, `lime-great` and `oak-great`: 1.7 m through, 23 to 26 m high, with a broken bough or two; 18 in Helsinki, 10 in Hämeenlinna, none within 90 m of a timed lap. Which trees:
+`python3 tools/trees/greats.py` picks them out of the map's own (`src/trees/greats.json`; run it after a new bake of either city's squares). They have the very old ones' crown, far views and shadow (`as`),
+so a kind like them costs a stem's file (60 to 130 KB) and nothing else. A car meets as thick a stem as is drawn (`trunksNear` in `src/world/data.js`).
 
 20 and 21 are the two **in bloom**, on Riga's pages alone (Martin, 25 Dec 2026, of twenty ideas for Riga: "Do ... 16"): a horse chestnut with its white candles and a lilac, a bush of 3 to 5 m. Their
 flowers are cards of their own, upright at the twigs' ends (`blooms` in `sprays.py`), coloured by the kind's `dots`; `bloom: true` in `kinds.js` keeps the top fifth of the far views' scale for them

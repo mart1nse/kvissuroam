@@ -16,10 +16,10 @@ export const LEAVES = has('leaves'), MOSS = has('moss');
 
 // (calm: straw, ochre and brown, no fire red; Martin, the same evening: "not too dramatic with the gold and red")
 export const FALLEN = {
-  birch: { see: 34, lift: 1.7, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 2.6, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 260, phone: 0.4, tint: [0xf2cf74, 0xc09a52] },
-  lime: { see: 36, lift: 1.6, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 2.6, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 220, phone: 0.4, tint: [0xe0ca76, 0xab925a] },
-  oak: { see: 38, lift: 1.4, out: 1.5, spin: 2, float: 2.0, sway: 0.2, curl: 0.7, whirl: 2.6, wind: 0.9, air: 2.2, cap: 520, glow: 0.12, spare: 120, phone: 0.4, tint: [0xcfa067, 0x946c48] },
-  maple: { see: 42, lift: 1.5, out: 1.5, spin: 2, float: 2.8, sway: 0.3, curl: 0.9, whirl: 2.6, wind: 1, air: 2.4, cap: 1050, glow: 0.12, spare: 200, phone: 0.4, tint: [0xf0b765, 0xbd7a50] },
+  birch: { see: 34, lift: 1.7, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 3.8, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 260, phone: 0.4, tint: [0xf2cf74, 0xc09a52] },
+  lime: { see: 36, lift: 1.6, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 3.8, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 220, phone: 0.4, tint: [0xe0ca76, 0xab925a] },
+  oak: { see: 38, lift: 1.4, out: 1.5, spin: 2, float: 2.0, sway: 0.2, curl: 0.7, whirl: 3.8, wind: 0.9, air: 2.2, cap: 520, glow: 0.12, spare: 120, phone: 0.4, tint: [0xcfa067, 0x946c48] },
+  maple: { see: 42, lift: 1.5, out: 1.5, spin: 2, float: 2.8, sway: 0.3, curl: 0.9, whirl: 3.8, wind: 1, air: 2.4, cap: 1050, glow: 0.12, spare: 200, phone: 0.4, tint: [0xf0b765, 0xbd7a50] },
   small: { see: 52, stay: true, shade: 0.3, breaks: ['birch', 7], wind: 0.8, air: 1.6, cap: 420, phone: 0.45, tint: [0xf0cd78, 0xbf9c5c] },
   large: { see: 54, stay: true, shade: 0.3, breaks: ['maple', 6], wind: 0.8, air: 1.6, cap: 320, phone: 0.45, tint: [0xeab36c, 0xb98058] },
   smallrow: { see: 52, stay: true, shade: 0, breaks: ['birch', 8], wind: 0.8, air: 1.8, cap: 300, phone: 0.5, tint: [0xf0cd78, 0xbf9c5c] },

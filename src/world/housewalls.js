@@ -8,6 +8,12 @@ import { HEL, HML, NEW_LOOK } from '../city.js';
 const on = (HML || HEL) && NEW_LOOK && !(typeof location !== 'undefined' && /[?&](creeper|nature)=0/.test(location.search));
 export const WALLS = { grown: on ? (key, walls) => { WALLS.wait.push([key, walls]); } : null, asked: new Set(), wait: [] };
 
+// Old brick and stone the creeper is at home on, x, z, m and how many times as likely there: Hämeenlinna's castle and the prison by it, the mill's
+// yard at Verkatehdas, the old barracks; Helsinki's gasworks and power station at Suvilahti (beside the circuit of 1997), the harbour's stores on
+// Katajanokka, the cable factory, the works at Arabia and by the old rapids.
+const HOME = HML ? [2219, 79, 260, 4, 2769, 1449, 220, 4, 1777, -468, 380, 3] : [1627, 8061, 330, 4, 1298, 10279, 330, 2.5, -2325, 10701, 240, 3, 1862, 5650, 260, 3, 2078, 4765, 240, 3];
+const FEW = HML ? 1.9 : 1;      // (Hämeenlinna's centre is of younger houses: more of its old ones, or a street has none)
+
 const part = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** One house: its walls W ({ ax, az, ux, uz, L, top }), the height they count from; `like(w)`: how likely one is grown over (0 to 1); `holes(w, out)`: its windows and doors as u0, u1, v0, v1, ... */
 export function wallsOf(x, z, y0, W, like, holes) {
@@ -15,7 +21,10 @@ export function wallsOf(x, z, y0, W, like, holes) {
   if (WALLS.asked.has(key)) return;
   WALLS.asked.add(key);
   // (streets of it and streets without: in some parts of a town every third old house, in others none)
-  const here = part(Math.floor(x / 170), Math.floor(z / 170)), much = here < 0.3 ? 0.5 : here < 0.75 ? 1.2 : 2.2, list = [], kind = part(x, z) < 0.55 ? 'ivy' : 'creeper';
+  const here = part(Math.floor(x / 170), Math.floor(z / 170));
+  let much = (here < 0.3 ? 0.5 : here < 0.75 ? 1.2 : 2.2) * FEW;
+  for (let q = 0; q < HOME.length; q += 4) if (Math.hypot(x - HOME[q], z - HOME[q + 1]) < HOME[q + 2]) much = HOME[q + 3];
+  const list = [], kind = part(x, z) < 0.55 ? 'ivy' : 'creeper';
   for (let i = 0, j; i < W.length; i = j) {
     // (a front the map has in several pieces, one on after another within a few centimetres of a line, is one wall)
     const w = W[i], ex = w.ax + w.ux * w.L, ez = w.az + w.uz * w.L; let X = ex, Z = ez, top = w.top, most = like(w), min = most;

@@ -18,7 +18,7 @@ const part = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.54
 function noise(x, z) { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (part(i, j) * (1 - u) + part(i + 1, j) * u) * (1 - v) + (part(i, j + 1) * (1 - u) + part(i + 1, j + 1) * u) * v; }
 
 // every outline of the map's waters: { p: its corners, level, x0, x1, z0, z1, in: 1 where the water is on the left of its way, -1 on the right }
-function* outlines(world) {
+export function* outlines(world) {
   const l = [];
   for (const w of world.vectors.water || []) for (const q of w.polys) {
     if (q.outer.length > 3) l.push(ring(q.outer, w.level, false)); for (const h of q.holes || []) if (h.length > 3) l.push(ring(h, w.level, true));
@@ -101,6 +101,7 @@ export function createShore(scene, world, { phone = false, send = null } = {}) {
   }
   return {
     group,
+    rings: () => rings,
     update(car) {
       if (!car) return;
       if (!asked) { asked = true; jobs.add(function* () { rings = yield* outlines(world); }, 'shores'); }

@@ -32,7 +32,7 @@
 //   lift, out how high and how far aside a tyre throws it, 1 a crumb of rubber       spin   whole turns on its way
 //   float    how long it hangs in the air (0 a stone, 2 a leaf)                      sway   how far it swings to and fro meanwhile, m
 //   wind     how surely the wind of a passing car takes it (0 never, 1 at some 90 km/h beside it), air: m from the car's side it is felt to
-//   whirl    how much higher the wind behind a car throws it than a crumb of its lift (1; leaves 2.6: they stand up in the wake as high as the boot lid)
+//   whirl    how much higher the wind behind a car throws it than a crumb of its lift (1; leaves 3.8: they stand up in the wake as high as the boot lid)
 //   back     the share of its way it comes back after (a leaf against a wall: 0.9, so it stirs and settles where it lay)
 //   breaks   [kind, how many] of its crumbs that fly as a wheel goes over it          rattle the sound under the car (0 to 1)
 //   tint     [a, b] two colours its copies' own tint goes between, where the model leaves the colour to it
@@ -341,7 +341,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
   function gust(x0, z0, x1, z1, y, half, v, ux, uz) {
     const wx = x1 - x0, wz = z1 - z0, l2 = wx * wx + wz * wz, pad = half + widest;
     if (l2 < 1e-6) return;
-    const c0 = Math.floor((Math.min(x0, x1) - pad) / CELL), c1 = Math.floor((Math.max(x0, x1) + pad) / CELL), d0 = Math.floor((Math.min(z0, z1) - pad) / CELL), d1 = Math.floor((Math.max(z0, z1) + pad) / CELL), push = Math.min(1.4, (v / 25) * (v / 25));
+    const c0 = Math.floor((Math.min(x0, x1) - pad) / CELL), c1 = Math.floor((Math.max(x0, x1) + pad) / CELL), d0 = Math.floor((Math.min(z0, z1) - pad) / CELL), d1 = Math.floor((Math.max(z0, z1) + pad) / CELL), push = Math.min(1.4, (v / 25) * (v / 25)), stir = Math.min(1.15, v / 24);
     for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) {
       let i = HEAD[((c * 73856093) ^ (d * 19349663)) & (HASH - 1)];
       while (i >= 0 && hits < most) {
@@ -349,11 +349,11 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
         if (k.wind > 0 && A[o + 3] > 0) {
           const px = A[o + 4] - x0, pz = A[o + 6] - z0, t = (px * wx + pz * wz) / l2;
           if (t >= 0 && t < 1) {                       // (passed by the tail in this very frame: once a car)
-            const side = px * -uz + pz * ux, off = Math.max(0, Math.abs(side) - half), f = 1 - off / (k.air || 1);
-            if (f > 0 && Math.abs(A[o + 5] - y) < 0.7 && rnd() < k.wind * push * f * 1.3 && !flying(i)) {
-              const g = push * (0.35 + 0.65 * f), on = v * (0.05 + 0.16 * rnd()) * f, inn = -Math.sign(side) * (0.2 + 0.9 * rnd()) * g * (off > 0 ? 1 : -0.6);
+            const side = px * -uz + pz * ux, off = Math.max(0, Math.abs(side) - half), f = 1 - off / (k.air || 1), kf = k.stay && k.br >= 0 ? K[k.br] : k, w = kf.whirl > 1 ? stir : push;
+            if (f > 0 && Math.abs(A[o + 5] - y) < 0.7 && rnd() < k.wind * w * f * 1.3 && !flying(i)) {
+              const g = w * (0.35 + 0.65 * f), on = v * (0.05 + 0.16 * rnd()) * f, inn = -Math.sign(side) * (0.2 + 0.9 * rnd()) * g * (off > 0 ? 1 : -0.6);
               hits++; blown++;
-              const kf = k.stay && k.br >= 0 ? K[k.br] : k, r = rnd(), up = (0.35 + 1.5 * r * g + (kf.whirl - 1) * (0.25 + r * r) * g) * (0.5 + 0.5 * kf.lift);
+              const r = rnd(), up = (0.35 + 1.5 * r * g + (kf.whirl - 1) * (0.25 + r * r) * g) * (0.5 + 0.5 * kf.lift);
               if (k.stay) shed(i, k.br < 0 ? 0 : Math.ceil(k.bn * f * 0.5 * level), ux * on - uz * inn, up, uz * on + ux * inn);
               else fly(i, ux * on - uz * inn, up, uz * on + ux * inn);
             }

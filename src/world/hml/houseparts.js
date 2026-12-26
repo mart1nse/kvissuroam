@@ -116,7 +116,7 @@ function partsOf(world, s, hg, D, i0, i1, out) {
   }
 
   // ---- which of its walls something climbs: old brick and stone, the bare gables most (never the shop fronts)
-  if (WALLS.grown && rec !== REC.hall) wallsOf(X + pq[i0 * 3] * 0.05, Z + pq[i0 * 3 + 2] * 0.05, y0, W, (w) => (w.part === 7 ? 0 : (rec === REC.brick ? 0.3 : rec === REC.public || rec === REC.oldblock ? 0.16 : rec === REC.villa ? 0.1 : rec === REC.mbrick || rec === REC.fifties ? 0.08 : 0) * (w.part && w.n ? 0.6 : 1.6)), (w, h) => {
+  if (WALLS.grown && rec !== REC.hall) wallsOf(X + pq[i0 * 3] * 0.05, Z + pq[i0 * 3 + 2] * 0.05, y0, W, (w) => (w.part === 7 || w.nf < 2 && rec !== REC.brick && rec !== REC.villa ? 0 : (rec === REC.brick ? 0.3 : rec === REC.public || rec === REC.oldblock ? 0.16 : rec === REC.villa ? 0.16 : rec === REC.mbrick || rec === REC.fifties ? 0.08 : 0) * (w.part && w.n ? 0.6 : 1.6)), (w, h) => {
     if (!w.part || !w.n) return;
     const [n, every, first] = columnsOf(rec, w.part, w.Lc, seed), sh = w.top / w.nf, hy = Math.min(HOUSE.h[rec], sh - HOUSE.sill[rec] - 0.4);
     for (let i = 0; i < n; i++) {

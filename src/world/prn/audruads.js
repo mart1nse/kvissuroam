@@ -25,7 +25,7 @@ import { DROP, FONT, drawMark, loadFont } from '../hologram.js';
 import { POSTER_URL } from '../adverts.js';
 import { pastel } from '../pastel.js';
 import { drawWinbaumSign } from '../winbaum.js';
-import { PARNU, RAPLA, HML } from '../../city.js';
+import { PARNU, RAPLA, HML, HEL } from '../../city.js';
 import { ledMat } from '../../fogblack.js';
 
 export const ANDERSONS_URL = 'https://andersonbeer.com/';
@@ -584,7 +584,7 @@ export function audruAdsReady() {
   }
   return (fontOk && (posterOk || !PARNU)) || performance.now() - asked > 12000;      // (Rapla's and Ahvenisto's gantries need the font alone)
 }
-if ((PARNU || RAPLA || HML) && typeof document !== 'undefined') audruAdsReady();
+if ((PARNU || RAPLA || HML || HEL) && typeof document !== 'undefined') audruAdsReady();
 
 // ---------------------------------------------------------------- the banners
 // One sponsor's banners: faces added along lines with `strip`, then `mesh()` makes the one mesh of them.

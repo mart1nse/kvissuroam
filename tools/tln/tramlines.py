@@ -28,20 +28,24 @@ L.ROUND = 900
 L.HEADWAY = 300                                 # s from one tram to the next on each line
 L.BESIDE = 2.8                                  # (its trams are 2.3 to 2.4 m wide)
 
-NEAR = 1.7                                      # (m from a tram's middle to that of a post: it is 1.2 m to its side, and its ends reach out in a bend)
+NEAR, FAR = 1.7, 2.5                            # (m from a tram's middle to that of a post: it is 1.2 m to its side, and its ends reach out in a bend; how far a tree is moved)
+RAILWAY = 4                                     # (kinds of track under this are the railway's: tools/hel/rails.py)
+TRAIN = 0.6                                     # (a train needs so much more of each, to each side)
 ZEBRA = 7
 
 
 def greens():
-    """Nothing grows and no fence stands on a tram's track (public/data/tln/green, tools/tln/green.py: run this again after it): the land's kind there none, bushes gone,
+    """Nothing grows and no fence stands on a tram's or a train's track (public/data/tln/green, tools/tln/green.py: run this again after it): the land's kind there none, bushes gone,
     hedges, fences and beds cut at its edge."""
     import gzip
     import struct
     import numpy as np
     import shapely
     t = json.load(open(os.path.join(C.OUT, 'rails.json')))['t']
-    tracks = shapely.union_all([shapely.LineString(np.cumsum(np.reshape(q[1:], (-1, 2)), 0) / 10) for q in t if len(q) > 4])
-    strip, wide, touched = tracks.buffer(1.5), tracks.buffer(3.4), 0
+
+    def beside(m):
+        return shapely.union_all([shapely.LineString(np.cumsum(np.reshape(q[1:], (-1, 2)), 0) / 10).buffer(m + TRAIN * ((q[0] & 15) < RAILWAY)) for q in t if len(q) > 4])
+    strip, wide, touched = beside(1.5), beside(3.4), 0
     shapely.prepare(strip)
     shapely.prepare(wide)
     for name in sorted(os.listdir(os.path.join(C.OUT, 'green'))):
@@ -90,16 +94,20 @@ def greens():
 
 
 def clear():
-    """No post, sign or bin where a tram drives: each such one's kind is -1 (its number is its name, so it stays in the list). A bus shelter that reaches over the track
+    """No post, sign or bin where a tram or a train drives: each such one's kind is -1 (its number is its name, so it stays in the list). A bus shelter that reaches over the track
     is moved off it, a tree too (src/world/tln/tramtrees.json, for treemoves.js), by the shortest way."""
     import numpy as np
     from scipy.spatial import cKDTree
-    way = []
+    way, extra = [], []
     for l in json.load(open(os.path.join(C.OUT, L.NAME))):
         p = np.array(l['p'], float).reshape(-1, 2).cumsum(0).cumsum(0) / 100
         k = np.arange(0, len(p) - 1, 0.05)
         way.append(np.c_[np.interp(k, np.arange(len(p)), p[:, 0]), np.interp(k, np.arange(len(p)), p[:, 1])])
-    way = cKDTree(np.vstack(way))
+        extra.append(np.full(len(k), 0 if l.get('tram') else TRAIN))
+    trams, trains = (cKDTree(np.vstack([w for w, e in zip(way, extra) if (e[0] > 0) == t])) for t in (False, True))
+
+    def room(p):                                # (m from the nearest tram's middle, or a train's less what it is wider)
+        return np.minimum(trams.query(p)[0], trains.query(p)[0] - TRAIN)
 
     def write(f, d):
         open(f + '.new', 'w').write(json.dumps(d, separators=(',', ':'), ensure_ascii=False))
@@ -109,20 +117,20 @@ def clear():
     k, n = d['stride'], 0
     for v in d['sectors'].values():
         a = np.array(v, float).reshape(-1, k)
-        for i in np.flatnonzero((way.query(a[:, 1:3])[0] < NEAR) & (a[:, 0] >= 0) & (a[:, 0] != ZEBRA)):
+        for i in np.flatnonzero((room(a[:, 1:3]) < NEAR) & (a[:, 0] >= 0) & (a[:, 0] != ZEBRA)):
             v[int(i) * k], n = -1, n + 1
     write(f, d)
-    print(n, 'posts, signs and bins in the way of a tram left out')
+    print(n, 'posts, signs and bins in the way of a tram or a train left out')
     f = os.path.join(C.OUT, 'busstops.json')
     d = json.load(open(f))
     for i, s in enumerate(d['stops']):
         x, z, yaw, long = s[:4]
-        if not long or way.query([x, z])[0] > 6:
+        if not long or room([x, z]) > 6:
             continue
         u, v = np.array([np.cos(yaw), -np.sin(yaw)]), np.array([np.sin(yaw), np.cos(yaw)])
 
         def off(o):
-            return way.query([np.array([x, z]) + u * a + v * (b + o) for a in np.linspace(-long / 2, long / 2, 15) for b in (-0.8, -0.4, 0, 0.4, 0.8)])[0].min()
+            return room([np.array([x, z]) + u * a + v * (b + o) for a in np.linspace(-long / 2, long / 2, 15) for b in (-0.8, -0.4, 0, 0.4, 0.8)]).min()
         if off(0) < 1.6:
             o = next((o for o in sorted(np.arange(-3, 3.01, 0.1), key=abs) if off(o) >= 1.6), None)
             print('shelter', i, d['names'][s[7]], (x, z), round(float(off(0)), 2), 'm from a tram:', 'left out' if o is None else f'moved {o:.1f} m')
@@ -134,9 +142,9 @@ def clear():
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'world', 'tln', 'tramtrees.json')
     had = json.load(open(f)) if os.path.exists(f) else []
     for x, z in sorted({tuple(q[4]) for q in json.load(open(sys.argv[2])) if q[0] == 'tree'}):
-        if way.query([x, z])[0] < NEAR:
+        if room([x, z]) < NEAR and not any(q[:2] == [x, z] for q in had):
             a = np.linspace(0, 2 * np.pi, 33)[:-1]
-            q = next(p for r in np.arange(0.3, 9, 0.3) for p in np.c_[x + r * np.cos(a), z + r * np.sin(a)] if way.query(p)[0] >= 2.5)
+            q = next(p for r in np.arange(0.3, 9, 0.3) for p in np.c_[x + r * np.cos(a), z + r * np.sin(a)] if room(p) >= FAR)
             had.append([x, z, round(float(q[0]), 1), round(float(q[1]), 1)])
     write(f, had)
     print(len(had), 'trees beside a track moved off it, at most', max(round(float(np.hypot(a - c, b - e)), 1) for a, b, c, e in had), 'm')

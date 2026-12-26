@@ -2075,7 +2075,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   turn by your won. without separate modes per se"; `tools/fin/README.md`, "The rallycross"): circuit, drift course and rallycross (`rx` of Hämeenlinna's room) share the main straight, and the
   turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
   asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
-  from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node tools/ahvenisto-rx-test.mjs`.
+  from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node --import ./tools/draw-nothing.mjs tools/ahvenisto-rx-test.mjs`.
+  Ground beside it that costs nothing is `src/race/ahvrxrelax.js` (26 Dec; Martin's green lines); after a change there `node tools/tapa-cuts-test.mjs track=ahvenisto` says whether a short cut pays.
   Both clocks run from the line and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
   table of cases, at the head of `ahvtracks.js`; `ahvturns.js`). What only the rallycross has on tarmac that it shares (tyres and tapes that push its way to the outside, a curved
   tyre wall) comes up out of the road for whoever is on its way and goes down again (`RX_THERE.up`, `W.off` of a tyre wall): nobody on the circuit meets it.
@@ -2209,7 +2210,8 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
   (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
   A read of the sun's shadow in any program is `shadowRead(map, at)` (`src/shadowread.js`; the same day, Martin: "decrease the cost on graphics card?"), and any other read inside an `if` says its own level (`textureLod`): Windows takes a plain one out
-  of the `if` and does it for every pixel of the screen.
+  of the `if` and does it for every pixel of the screen. On Martin's Mac one drew thin dotted lines along the `if`'s edge, on both sides
+  of every road, which no picture made here shows (26 Dec 2026, told from his picture and imitated: `rLod` in `src/world/terrain.js`).
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
@@ -2222,7 +2224,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   sky are same"). One sun: the disc in the sky, the light, the shadows and the rays stand one way, and SUN HEIGHT moves them all (`sunTo` in `src/world/sky.js`). One picture of the crowns as that sun
   sees them goes along with the car (`canopy.js`), one pattern of gaps for all of them (`gaps.js`), the houses in it too. The ground, the cars, the mists and the sun's own shadow of a tree
   read it, and the finish's light pass asks it along each pixel's way (`light.js`): so a ray, the gap it comes through and the patch of sun it ends on are one thing. What is to throw shade there is drawn into that
-  picture; nothing gets rays of its own. The ground's program has all of a card's 16 pictures with it (the test machine takes 32 and says nothing: `tools/look-test.mjs` counts them), so a new one there
+  picture; nothing gets rays of its own. A ray near by that sweeps over the picture quicker than the eye follows it is an even light as strong (`uRaySweep`; 26 Dec: "perhaps the sunrays a touch flickering"; `node tools/trees/rays-sweep.mjs`). The ground's program has all of a card's 16 pictures with it (the test machine takes 32 and says nothing: `tools/look-test.mjs` counts them), so a new one there
   wants another's place. three.js hands every Lambert material the scene's environment by itself: the pools read that one (`envMap`), and a second name for it had cost the driven roads' grass its place.
   How it is tuned: `tools/trees/README.md`.
 - A phone and the lower levels take the `-s` files; an iPhone short of memory far views of 64 px (`tight`).
@@ -2318,6 +2320,8 @@ piece of it asks that. What is merged here everybody drives in now.
   - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
     joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
     are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
+    The lap's own kerbs (`src/race/kerbs.json`) step by 20 cm every 2 m: what is drawn of them runs even (`evened` in
+    `src/race/trackkerbs.js`, 11 cm at most to a side), what a wheel feels is the old line to the last figure (`feltAt`).
     GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) is felt on the pavement's side of its line; until 24 Dec 2026 the
     old look (`?blender=0`, weak computers) drew it on the road's.
   - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too
@@ -2551,6 +2555,8 @@ of its files. How each tool works: `tools/tln/README.md`.
   players share, as Riga's; made in Blender with Helsinki's kit. What runs again after a bake, and in which order, is in `tools/tln/README.md`, "The trams". Whatever is set down in the city keeps
   off their tracks (`rails.json`): a post, a shelter, a tree or a wall there is driven through, `node tools/riga/lines-clear.mjs city=tln` finds them. Nothing of them is fetched
   until the car is within 1.4 km of a line (`tramsNear`), so never on the two laps.
+  And its orange trains on the railway (the same day; `tools/tln/README.md`, "The railway and its orange trains"): 250 km of track, 34 platforms, three ways out of the main station. A train that
+  ends there goes out again as a train of the line back (`first` in `src/world/riga/timetable.js`). A wrong bridge or wire is mended in `rails.py`, never in the game.
 
 ## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
@@ -2647,10 +2653,14 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
-  And a touch of that light shows in the air (he, the same day: "perhaps just a touch of light "rays" or some visible smallish effect to it?"; `CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR
-  LIGHT RAYS): faint rays before the head lamps, a breath of red beside the tail lamps. It is lines in the pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`),
-  which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, and a pixel its box does not reach asks nothing. It stays off other
-  cars' paint, lies along the road as a low beam does (going up it stood over an open field like a searchlight), and has rays of uneven width: even spokes read as a comic's star.
+  No rays stand before them in clear air: they had faint ones for an afternoon, and he, that evening: "do not let the front lamps rays be such noticable visible and wide, revert to the intial solution
+  when they just casted light, jjust with a bit of less intensity ... some more unifortm glow if driving through fog and dust and leaves". So the air shows their light only where something hangs in it,
+  as one soft even glow before the nose and a red one behind the tail (`CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR LIGHT GLOW). How thick it is at a place says `thickAt(x, y, z)`
+  (`src/thickair.js`): the mists, the steam, tyre smoke, dust and whirled up leaves each answer for themselves (`thickens`), and so does whatever else is to drift over a road there. It is lines in the
+  pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air
+  goes in there too, has no spokes and no edges, and stays off other cars' paint.
+  And they give less where there is light already ("a bit of less intensity wehn other light mirroring or strong light is available around"): a car a quarter less under a row of street lamps, each spot
+  the less the brighter it is without them (`shyOf` in `src/temporal.js`). A new light meant for the road ahead of a car is held back by the same line.
   And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney
   look for the ligth it throws on the tarmac ... some back light on all the time, but of course a lot less intense as the brake lights. do no tlet braek lights and regular rear ligths go over the
   corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
@@ -2801,8 +2811,8 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   `CITY=tartu tools/tartu/lanes.py`. Landmarks lit from below are lines in `src/world/ee/floods.js`, their heights measured on what stands there. Run the tools again after a bake of a city's houses.
 - Loose rubber and stones on the laps (`src/world/ee/lapbits.js`; `&lapbits=0`) go into the leaves' one engine and are laid by the worn line's own picture (`LINES` in `src/race/lapline.js`), so another lap with a
   worn line needs its label there and nothing else. No lap knows of any of it: `toome-parity.mjs` with `on=city=<city>&fin=1` holds that.
-- Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and no rays of them stand in
-  the air anywhere in Estonia: in this light they were pale sheets over the track. The last lines of `src/cities/estonia.js`.
+- Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
+  them, as in Finland only where mist, smoke, dust or whirled leaves hang in it, and weaker by how much brighter that evening is. The last lines of `src/cities/estonia.js`.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's, but a page with `?fin=1` has that on phones too for now, which no launched Estonian page would.
 

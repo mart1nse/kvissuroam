@@ -22,8 +22,8 @@ export const RX_TRACK = 'rx';
 //   red: { step, pen } a line that costs seconds (audruredline.js); finOutL: the finish gantry's left tower, m past the
 //   border; spawn: the spawn's point (or the file's); spawnAhead: the spawn faces the course this many points on;
 //   fromCorridor: the spawn is on the start corridor's line;
-//   wheels: { free, step } the limits by the car's four wheels on both sides, hidden gates and the wrong way by metres
-//   (rxwheels.js), instead of the middle's metres past a bend's inside and the sectors' wrong way. Tapa's.
+//   wheels: { free, step, relax } the limits by the car's four wheels on both sides, hidden gates and the wrong way by metres
+//   (rxwheels.js; relax: lines drawn further out, whose ground is the course's), instead of the middle's metres past a bend's inside and the sectors' wrong way. Tapa's.
 export function rxRules(RX, O = {}) {
   const P = RX.pts, N = P.length;
   const LEN = N;                      // m (1 m a point)
@@ -238,7 +238,7 @@ export function rxRules(RX, O = {}) {
   const WHEELS = O.wheels ? rxWheels({ RX, P, N, NX, NZ, inCorridor }, O.wheels) : null;
   function judgeWheels(st, x, z, dt, yaw, dims) {
     const from = st.i < 0 ? FINISH_I : st.i, w = where(x, z, st.i), arch = archRoom(w), ease = st.ease || 0;
-    w.out -= ease + arch;
+    w.out = WHEELS.wide(w, x, z) - ease - arch;
     st.i = w.i;
     if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
     const why = WHEELS.along(st, from, w);

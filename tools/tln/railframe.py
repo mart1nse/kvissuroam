@@ -73,6 +73,58 @@ def xz(points):
 
 _T = None
 
+# Where the game has the railway as it was before the building site at Ulemiste (its two platforms as Martin's street pictures show them, src/world/tln/ulemistet1.js):
+# the two main tracks that OpenStreetMap has moved north are laid where the air photo still shows them, {the way's number: points}, and ways that only the site has are out
+HAND = {
+    1317376166: [(-3156.9, 4458.6), (-3100, 4458.3), (-3000, 4457.8), (-2900, 4457.7), (-2790, 4457.6), (-2700, 4456.1), (-2600, 4455.2), (-2400, 4453.7), (-2200, 4452.1), (-2000, 4450.6),
+                 (-1900, 4450.1), (-1800, 4450.1), (-1700, 4452.4), (-1650, 4455.5), (-1600, 4460.0), (-1573.4, 4463.1)],
+    1317376170: [(-1645.3, 4462.6), (-1700, 4458.0), (-1800, 4455.3), (-1900, 4455.3), (-2000, 4455.8), (-2200, 4457.3), (-2400, 4458.9), (-2600, 4460.3), (-2700, 4461.2), (-2790, 4461.7),
+                 (-2900, 4461.8), (-3000, 4462.9), (-3100, 4463.6), (-3186.5, 4464.4)],
+}
+SITE = (-3190, 4405, -1560, 4470)       # (a track without a yard's or a siding's name that lies in there whole: the site's)
+HALTS = {1317376166: (-2838, 4457.65), 1317376170: (-2838, 4461.75)}       # (its platforms, which today's trains go past)
+
+
+def osm(name):
+    """A file of OpenStreetMap's (rails.py fetch) with that mended: where it lies."""
+    from pyproj import Transformer
+    from scipy.interpolate import PchipInterpolator
+    f = os.path.join(SRC, 'osm', name + '.json')
+    back = Transformer.from_crs(EPSG, 4326, always_xy=True)
+
+    def ll(p):
+        lon, lat = back.transform(np.asarray(p)[:, 0] + E0, N0 - np.asarray(p)[:, 1])
+        return [dict(lat=float(b), lon=float(a)) for a, b in zip(lon, lat)]
+    line = {}
+    for k, p in HAND.items():
+        p = np.array(p, float)
+        o = np.argsort(p[:, 0])
+        x = np.linspace(p[:, 0].min(), p[:, 0].max(), 160)
+        q = np.c_[x, PchipInterpolator(*p[o].T)(x)]
+        line[k] = ll(q if p[0, 0] < p[-1, 0] else q[::-1])
+    d = json.load(open(f))
+    out = []
+    for w in d['elements']:
+        t = w.get('tags') or {}
+        if w['type'] == 'way' and w['id'] in line:
+            w['geometry'] = line[w['id']]
+        elif w['type'] == 'way' and t.get('railway') == 'rail' and t.get('service') in (None, 'crossover') and w.get('geometry'):
+            p = xz(w['geometry'])
+            if p[:, 0].min() > SITE[0] and p[:, 0].max() < SITE[2] and p[:, 1].min() > SITE[1] and p[:, 1].max() < SITE[3] and np.ptp(p[:, 0]) > 15:
+                if not (-3300 < p[:, 0].min() < -3199 or p[:, 0].max() > -1570):
+                    print('left out, the building site\'s:', w['id'], p[0].round().tolist(), p[-1].round().tolist())
+                    continue
+        for m in list(w.get('members') or ()):
+            if m['type'] == 'way' and m['ref'] in line:
+                m['geometry'] = line[m['ref']]
+                p = ll([HALTS[m['ref']]])[0]
+                w['members'].append(dict(type='node', ref=0, role='stop', **p))
+        out.append(w)
+    d['elements'] = out
+    f = work(name + '-mended.json')
+    json.dump(d, open(f, 'w'))
+    return f
+
 
 class Square:
     """A map square's file: its heights 2 m apart, what each metre is, its houses' roofs."""

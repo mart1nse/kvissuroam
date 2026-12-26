@@ -43,7 +43,7 @@ for (let now = 0; now < all; now++) {
     id++;
     const s = l.along(k, now);
     if (s < 0) continue;
-    for (let q = 0; q <= (l.tram ? 30.5 : 107); q += 1.5) {
+    for (let q = 0; q <= (l.tram ? 30.5 : TLN ? 75 : 107); q += 1.5) {
       if (s - q < 0 && !l.closed) break;
       l.place(s - q, o, 0);
       for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) {

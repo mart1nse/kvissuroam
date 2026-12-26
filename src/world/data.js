@@ -1156,7 +1156,8 @@ export async function loadWorldData(onProgress = () => {}) {
       }
     },
 
-    // Make boxes solid for the cars ({ x, z, yaw, hx, hz }: centre, rotation of the local x axis, half sizes).
+    // Make boxes solid for the cars ({ x, z, yaw, hx, hz }: centre, rotation of the local x axis, half sizes; `high`: a barrier whose shadow a
+    // street lamp throws, that tall, src/lamplight.js: it says nothing to a car).
     addSolids(list) {
       solidRev++;
       solids.push(...list);

@@ -167,7 +167,10 @@ void main() {
     vec4 ce = uInv * vec4(0.0, 0.0, zc * 2.0 - 1.0, 1.0);
     float dc = -ce.z / ce.w;
     if (dc < 90.0) {
-      float k = 1.0 - uCorner * (1.0 - cornerAt(vUv, dc)) * (1.0 - 0.45 * dot(wide.rgb, vec3(0.299, 0.587, 0.114)));
+      float sh = cornerAt(vUv, dc), k = 1.0 - uCorner * max(1.0 - sh, 0.0) * (1.0 - 0.45 * dot(wide.rgb, vec3(0.299, 0.587, 0.114)));
+      #ifdef DEEP
+      k += max(sh - 1.0, 0.0);      // (a worn edge: lighter)
+      #endif
       fine.rgb *= k; wide.rgb *= k; m1.xyz *= k; m2.xyz *= k * k; lo.xyz *= k; hi.xyz *= k;
     }
   }
@@ -292,9 +295,9 @@ export function sharperPictures(steps) {
 }
 
 // five: the pixel and its four neighbours are read, not all nine (phones)
-// corners: with the corner shade and the sun shafts' small pass (src/corner.js); lamps: with the street lamps' light (src/lamplight.js); beams: with the
+// corners: with the corner shade and the sun shafts' small pass (src/corner.js), deep: its wide shade and worn edges too; lamps: with the street lamps' light (src/lamplight.js); beams: with the
 // cars' (CAR_BEAMS of src/cars/carlights.js; null: without)
-export function createTemporal({ five = false, corners = false, lamps = false, beams = null } = {}) {
+export function createTemporal({ five = false, corners = false, deep = false, lamps = false, beams = null } = {}) {
   const m4 = () => Array.from({ length: CARS }, () => new THREE.Matrix4()), v3 = () => Array.from({ length: CARS }, () => new THREE.Vector3());
   const u = {
     tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
@@ -304,9 +307,9 @@ export function createTemporal({ five = false, corners = false, lamps = false, b
     tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
     ...(beams ? beams.uniforms() : {}),
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(beams ? { CARLIT: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(beams ? { CARLIT: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const corner = corners ? createCorner({ phone: five, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
+  const corner = corners ? createCorner({ phone: five, deep, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;
   let e8 = 0, e9 = 0, W = 4, H = 4;
   const proj = new THREE.Matrix4(), projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), placeWas = new THREE.Vector3(), place = new THREE.Vector3();

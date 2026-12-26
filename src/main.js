@@ -533,7 +533,7 @@ function cardStep() {
 const LAMPLIT = LOOK && BUILT_UP && LIGHT_LOOK && !isTouch && params.get('lamplight') !== '0' && !!parts[CITY].createLampLight;
 // (and every car that is driven there has its lamps lit, a phone's page too: src/cars/carlights.js; ?carlights=0 without)
 const CAR_LIT = LIGHT_LOOK && params.get('carlights') !== '0' && !!parts[CITY].createCarLights;
-const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0', lamps: LAMPLIT, beams: CAR_LIT ? parts[CITY].CAR_BEAMS : null }) : null;
+const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0', deep: NORTH && params.get('deep') !== '0', lamps: LAMPLIT, beams: CAR_LIT ? parts[CITY].CAR_BEAMS : null }) : null;
 if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5)));
 // (the light the finish adds round the sun, in the colour of the new sky's style: `skyTonePut` below)
 const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
@@ -541,7 +541,7 @@ const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null
 const RAYS_ANEW = NEW_RAYS && LIGHT_LOOK && params.get('sunrays') !== '0';
 // (Riga after rain: the street mirrored in its own wet stones, src/wetmirror.js; ?wetmirror=0 the picture round the car alone)
 const wetMirror = LOOK && RAIN && temporal && params.get('wetmirror') !== '0' ? parts[CITY].createWetMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain, noise: NOISE }) : null;
-const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${import.meta.env.BASE_URL}data/` }) : null;
+const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${import.meta.env.BASE_URL}data/`, stand: NORTH && params.get('lampshade') !== '0' }) : null;
 const poolsPut = () => { POOLS_NEAR.value = lampLight.on && lampLight.strength > 0 ? 62 : 0; };
 // (and the damp air of its narrow streets, a computer's: src/streetair.js; ?air=0 without)
 const streetAir = LOOK && RIGA && RAIN && temporal && !isTouch && params.get('air') !== '0' ? parts[CITY].createStreetAir(renderer) : null;
@@ -600,6 +600,19 @@ function roadUnder(out, g, hw, hl) {
   out[3] = Number.isFinite(m) ? along * s + across * t : 0; out[4] = Number.isFinite(m) ? along * c + across * u : 0;
 }
 const moverCars = [], byCamD = (a, b) => a.camD - b.camD, goMats = Array.from({ length: 7 }, () => new THREE.Matrix4());
+// What stands in a street lamp's way (src/lamplight.js, `stand`; Finland's two cities): the posts, signs and bins of the streets, the parked cars and a
+// track's barriers. Handed over once the world, its props and its parked cars are there; asked a lamp at a time
+const boxesBy = [];
+function lampStands() {
+  if (!lampLight?.stands || !props || !parked) return;
+  lampLight.stand = {
+    posts: props.standing,
+    boxes(x, z, r, fn) {
+      for (const b of parked.bodies) if (Math.abs(b.x - x) < r && Math.abs(b.z - z) < r) fn(b.x, b.z, -b.hl, b.hw, Math.PI / 2 - b.yaw, b.y + b.lift, b.T.ht || 1.42);
+      for (const b of world.solidsNear(x, z, r, boxesBy)) { const h = b.high || (b.tall < 2.3 ? b.tall : 0); if (h > 0) fn(b.x, b.z, b.hx, b.hz, b.yaw, world.heightAt(b.x, b.z), h); }
+    },
+  };
+}
 function moversPut() {
   const small = temporal.corner;
   temporal.clear(); small?.clear();
@@ -649,6 +662,7 @@ function cornerPut() {
   if (!c) return;
   const sh = lights?.sun.shadow, map = sh?.map?.depthTexture;
   temporal.shade = cornerOn ? cornerK.shade : 0;
+  if (c.deep) c.deep.set(northLook.deep * 2.4, northLook.edges * 0.45);
   temporal.air = cornerOn && !isTouch && !NEW_RAYS && map && sunShade() && look?.facing > 0 ? cornerK.air : 0;      // (the new rays are that light)
   if (temporal.air > 0) { const d = sh.camera.far - sh.camera.near; c.sun(map, sh.matrix, 1 / (2 * Math.max(1, sh.camera.right)), 0.35 / d, camera); } else c.sun(null, null, 0, 0, camera);
 }
@@ -1003,6 +1017,37 @@ if (NEW_RAYS && params.get('carsoft') !== '0') {
 				#endif
 ${n0.slice(b)}`;
 }
+// A shadow sharp by what throws it and soft further off (Finland's two cities; Martin, 26 Dec 2026, of nine ways to "play more with the light and shade":
+// "do all 1-9"): two reads of the same picture first, some way to each side, ask whether what stands in the light is over 6 m off along it, or over 25, and
+// the five reads after them stand as far apart as the moon's own disc would have them: under a texel for a post or a kerb, some 0.12 m for a wire, 0.3 for a
+// roof across the street. Spread that far, each read goes by the slope of the ground it lands on (the light comes in low, and 0.3 m to the side was a metre
+// deeper in). Their pattern turns from frame to frame and is evened out in the picture kept over several (src/temporal.js), so without that picture, on
+// phones and in the other cities the lines are three's. In three's own function, no program more. `?softfar=0` without.
+// (x: the turn, y: how far apart, 0 as three.js has it, z: a metre along the light in the picture's depth)
+const SHADE_SOFT = { x: 0, y: 0, z: 0 };
+const SOFT_FAR = NORTH && BUILT_UP && !isTouch && params.get('softfar') !== '0';
+if (SOFT_FAR) {
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, i = n0.indexOf('float shadow = 1.0;');
+  const f0 = 'float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', a = n0.indexOf(f0, i), b = n0.indexOf(') * 0.2;', a) + 8, h = n0.lastIndexOf('float getShadow(', i), w = 'shadowCoord.xyz /= shadowCoord.w;', d = n0.indexOf(w, h);
+  if (a < 0 || b < a || d < 0 || d > a) console.warn('soft far shadows: three\'s shadow lines not found');
+  else {
+    const at = (k) => `softRead( shadowMap, shadowCoord.xyz, vogelDiskSample( ${k}, 5, phi ) * wide, slope )`;
+    THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, h)}uniform vec3 shadeSoft;
+		float softRead( sampler2DShadow shadowMap, vec3 c, vec2 o, vec2 slope ) { return texture( shadowMap, c + vec3( o, clamp( dot( slope, o ), - 1.6 * shadeSoft.z, 1.6 * shadeSoft.z ) ) ); }
+		${n0.slice(h, d)}${w}
+			vec3 sx = dFdx( shadowCoord.xyz ), sy = dFdy( shadowCoord.xyz );${n0.slice(d + w.length, a)}float phi = ( interleavedGradientNoise( gl_FragCoord.xy ) + shadeSoft.x ) * PI2;
+				if ( shadeSoft.y > 0.0 ) {
+					float det = sx.x * sy.y - sx.y * sy.x;
+					vec2 slope = abs( det ) > 1e-14 ? vec2( sy.y * sx.z - sx.y * sy.z, sx.x * sy.z - sy.x * sx.z ) / det : vec2( 0.0 ), wide = 2.4 * texelSize, o = vec2( cos( phi ), sin( phi ) );
+					float mid = 1.0 - softRead( shadowMap, shadowCoord.xyz - vec3( 0.0, 0.0, 6.0 * shadeSoft.z ), o * wide, slope ), far = 1.0 - softRead( shadowMap, shadowCoord.xyz - vec3( 0.0, 0.0, 25.0 * shadeSoft.z ), - o * wide * 1.6, slope );
+					wide = ( 0.55 + shadeSoft.y * ( 1.2 * max( mid, far ) + 2.8 * far ) ) * texelSize;
+					shadow = 0.2 * ( ${[0, 1, 2, 3, 4].map(at).join(' + ')} );
+				} else
+				${n0.slice(a + f0.length, b)}${n0.slice(b)}`;
+    for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.directionalLights) u.shadeSoft = { value: SHADE_SOFT }; }
+    THREE.UniformsLib.lights.shadeSoft = { value: SHADE_SOFT };
+  }
+}
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
@@ -1277,6 +1322,7 @@ function placeHaze(x, z) {
   lowCloudPut();
   fogOdo();
   { const c = lights.sun.shadow.camera; FOG_SHADE.y = c.right; FOG_SHADE.z = c.far - c.near; }      // (the fog shadows' reach and depth)
+  if (SOFT_FAR) { SHADE_SOFT.x = (SHADE_SOFT.x + 0.618034) % 1; SHADE_SOFT.y = temporal?.on ? northLook.soft : 0; SHADE_SOFT.z = 1 / FOG_SHADE.z; }
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const e = HAZE.town ? 0 : smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
   const near = HAZE.at[0] + (HAZE.away[0] - HAZE.at[0]) * e;
@@ -1610,6 +1656,8 @@ if (HML || HEL) {
   // (its clouds as his own sliders had them, 24 Dec 2026, "use cloud settings from here for ahvenisto": the thin high ones whole and no heaps;
   // which great clouds stand there is its sky's, AURORA in src/sky/styles.js)
   if (NEW_SKY) LOOK_OPTS[2] += ',ccum:0,calto:1,ccir:1';
+  // (and the shade in nooks and corners stronger, 26 Dec 2026, "do all 1-9 but reduce the dirtyness effect by a bit": src/corner.js, `deep`)
+  if (NORTH) LOOK_OPTS[2] += ',corner:1.15';
 }
 // Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
 // softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
@@ -2991,6 +3039,7 @@ async function boot() {
   hmlTown = HML ? createHmlTown(scene, world, { shadows: !isTouch }) : null;      // the town hall and the station's painted fronts (src/world/hml/town.js)   // the Ahvenisto circuit's lines, rails and pit wall (src/world/hml/ahvenisto.js)
   hmlParts = HML ? createHouseParts(scene, world, world.meta.height, { phone: isTouch || !!xlow, shadows: !isTouch, skip: hmlTown.painted, send: sendTex, nearer: buildBuildings.nearer }) : null;      // porches, balconies, gutters on the houses near the car (src/world/hml/houseparts.js)
   alive = ROOMS ? parts[CITY].createAlive(scene, world, { phone: isTouch || !!xlow, send: sendTex, parts: () => hmlParts || tartuParts }) : null;      // Helsinki's and Hämeenlinna's rooms behind the windows, the light they throw on the pavement, neon (src/world/alive.js)
+  lampStands();
   ambience?.build(world, buildBuildings.houses, lampLight ? () => lampLight.near : null, [groundMist]);      // (the steam and the mist want the houses, the ground and the water; Riga's its houses and its ground)
   rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
   rplHome = RAPLA ? createRaplaHome(scene, world) : null;   // the floating KART and SUPERMOTO pills over Rapla's spawn (src/world/rpl/home.js)

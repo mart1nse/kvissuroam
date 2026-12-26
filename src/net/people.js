@@ -13,7 +13,7 @@
 // rest and "+N MORE" over the names saying how many are above the view; on phones at the bottom, before "+N MORE".
 // On phones (Martin, 2026-11-24) the list sits on the right, beside the race button and down to the gas pedal:
 // the count, your line, then as many names as fit there (a name with a lap record takes its line and a bit),
-// then "+N MORE". No joined/left notes on phones (no room there for them).
+// then "+N MORE". No joined/left notes on phones (no room there for them). Since 26 Dec 2026 two or three names there, more by a press (src/citybar.js).
 // On the big map a list of everyone online; tapping a name centres the map on that car. On desktop (Martin,
 // 2026-11-25) a second click on the same name closes the map and watches that car (src/spectate.js), and a
 // second click on your own line, while watching, takes you back to your car; the picked row says so. The car
@@ -103,11 +103,12 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   // (Martin, 2026-11-23: the count on top, then you, then the others; no light before the count)
   box.innerHTML = '<div class="count hidden"><span></span><small class="split hidden"></small></div><div class="me"></div><ul class="who hidden"></ul><div class="up hidden"></div><ul class="feed"></ul><ul class="who st hidden"></ul>';
   document.querySelector('#hud').appendChild(box);
-  // (?fin=1, src/citybar.js: ONLINE TOTAL, this city and on a computer the three busiest others in place of the count and all the cities under it.
-  // `sel` a computer's city whose names the list shows, `open` whether a phone shows any names. Your own line is one of those there, and stands by
-  // itself only while it has something to say: offline, the queue, watching somebody)
-  if (CITY_BAR) { box.querySelector('.count').classList.add('oline'); box.querySelector('.who').classList.add('side'); }
-  let sel = null, open = !CITY_BAR || !document.body.classList.contains('touch'), lineLast = '';
+  // (src/citybar.js: ONLINE TOTAL, this city and on a computer the three busiest others in place of the count and all the cities under it.
+  // `sel` a computer's city whose names the list shows. A phone has your name under that line and others below it down to GAS (Martin, the same night:
+  // "add my username back and in cases there is room, others too"), and a press on the line shows more of them, `open`. Your own line is one of
+  // those there, and stands by itself only while it has something to say: offline, the queue, watching somebody)
+  let sel = null, open = false, lineLast = '';
+  if (CITY_BAR) box.querySelector('.count').classList.add('oline');
   const elCount = box.querySelector('.count'), elNum = elCount.querySelector('span'), elSplit = elCount.querySelector('.split'), feed = box.querySelector('.feed');
   const elWho = box.querySelector('.who'), elUp = box.querySelector('.up');   // (desktop: "+N MORE" over the names)
   const elSt = box.querySelector('.who.st');
@@ -165,17 +166,24 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     if (push !== phonePush) { phonePush = push; elWho.style.marginTop = push ? `${push + 3}px` : ''; }
     under += push;
     let room = Math.max(0, Math.floor(g.top - 6 - (under + 4)));
-    // (?fin=1: GAS stands close under the online line, so the names a press on it shows are a sheet of two columns to the left of that pedal, or
-    // of a Rocket's FLIP, down to BRAKE; on a short phone, with hardly a row over BRAKE, to the left of that one too)
+    // (many cities: two or three names stand between the online line and GAS, one on a low screen. Where not even yours goes there, they stand to
+    // the left of that pedal, or of a Rocket's FLIP, over BRAKE. And the names a press on the line shows are a sheet of two columns there, down to
+    // BRAKE; on a short phone, with hardly a row over BRAKE, to the left of that one too)
     if (CITY_BAR) {
-      const br = brake?.getBoundingClientRect(), flip = document.querySelector('#rocketpad .flip')?.getBoundingClientRect();
-      let x = flip?.width ? Math.min(flip.left, g.left) : g.left;
-      phoneSide = Math.floor(((br?.top || g.top) - under - 14) / phoneRh);
-      if (phoneSide < 4 && br) { phoneSide = 5; x = Math.min(x, br.left); }
-      room = Math.ceil(phoneSide * phoneRh) + 8;
-      elWho.style.top = `${Math.ceil(under - bx.top + 4)}px`;
-      elWho.style.right = `${Math.ceil(bx.right - x + 8)}px`;
+      const br = brake?.getBoundingClientRect(), flip = document.querySelector('#rocketpad .flip')?.getBoundingClientRect(), down = br?.top || g.top;
+      let x = (flip?.width ? Math.min(flip.left, g.left) : g.left) - 8;
+      if (open) {
+        phoneSide = Math.floor((down - under - 14) / phoneRh);
+        if (phoneSide < 4 && br) { phoneSide = 5; x = Math.min(x, br.left - 8); }
+      } else {
+        phoneSide = Math.floor((g.top - under - 7) / phoneRh);
+        if (phoneSide < 1) phoneSide = Math.max(1, Math.min(3, Math.floor((down - under - 7) / phoneRh))); else x = bx.right;
+      }
+      room = Math.ceil(phoneSide * phoneRh) + (open ? 8 : 0);
+      elWho.style.top = `${Math.ceil(under - bx.top + (open ? 4 : 3))}px`;
+      elWho.style.right = `${Math.ceil(bx.right - x)}px`;
       elWho.style.setProperty('--rows', phoneSide);
+      elWho.classList.toggle('side', open); elWho.classList.toggle('near', !open);
     }
     if (room !== phoneRoom) { phoneRoom = room; elWho.style.maxHeight = `${room}px`; }
   }
@@ -183,7 +191,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   // its name, so that row is 1.8 rows high (src/style.css gives the rows these heights)
   const rowH = (p) => (p.sep ? phoneRh * SEP_EM / 1.45 : phoneRh * (!p.oc && (mp.recordOf(p.name) || mp.hotOf?.(p.id)) ? 1.8 : 1));
   function phoneCap(sorted) {
-    if (CITY_BAR) return phoneSide * 2;
+    if (CITY_BAR) return open ? phoneSide * 2 : phoneSide;
     let h = 0, k = 0;
     for (; k < sorted.length; k++) { const a = rowH(sorted[k]); if (h + a > phoneRoom + 0.5) break; h += a; }
     if (k === sorted.length) return k;
@@ -293,10 +301,10 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   const elMe = box.querySelector('.me');
   let last = '', meLast = '', dirty = false, lookAt = 0;
   function refresh() {
-    if (!touch) fit(); else if (open) fitPhone();
-    const listMax = touch ? (open && phoneRoom >= phoneRh ? 1 : 0) : fitRows;
+    if (!touch) fit(); else fitPhone();
+    const listMax = touch ? (phoneRoom >= phoneRh ? 1 : 0) : fitRows;
     // (stealth, ?off=100: a reminder that nobody else can see us)
-    const myRec = mp.name ? mp.recordOf(mp.name) : '';
+    const recs = !(CITY_BAR && touch), myRec = recs && mp.name ? mp.recordOf(mp.name) : '';     // (a phone's few names are a row each, without their records)
     const nm = mp.name ? `YOU: ${mp.name}` : '';
     const wn = mp.shown ? mp.watchers() : 0, sp = watching();
     const nmMore = `${mp.stealth ? ' · HIDDEN' : ''}${mp.shown ? '' : mp.full ? (mp.queuePos ? ` · SERVER FULL · QUEUE ${mp.queuePos}` : ' · SERVER FULL') : ' · OFFLINE'}${wn ? ` · WATCHED · ${wn}` : ''}${sp ? ' · WATCHING' : ''}`;
@@ -327,7 +335,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     if (sel && !top.some((o) => o.city === sel)) sel = null;
     if (CITY_BAR) elMe.classList.toggle('hidden', touch ? mp.shown && !sp : !!sel);
     if (armed && performance.now() > armedTill) armed = null;
-    const key = `${armed || ''}|${sel || ''}|${open && meHtml}|${listMax}|${phoneRoom}|${n}|${o2.map((o) => o.city + o.n).join(',')}|${ocV(oc)}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
+    const key = `${armed || ''}|${sel || ''}|${open}|${CITY_BAR && meHtml}|${listMax}|${phoneRoom}|${n}|${o2.map((o) => o.city + o.n).join(',')}|${ocV(oc)}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
@@ -350,7 +358,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       if (p.go) return { id: p.id, cls: 'city go', nod: true, html: `<b data-city="${p.city}" title="Drive in ${TITLE[p.city]}">GO TO ${NAMES[p.city]} ›</b>` };
       if (p.head) return { id: p.id, cls: 'city', nod: true, html: `<b data-city="${p.city}" title="Drive in ${TITLE[p.city]}">${NAMES[p.city]} · ${p.n} ⇄</b>` };
       if (p.oc) return { id: p.id, cls: 'gar oc', nod: true, html: row('', '', `${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : ` <small class="at">${p.at === 'watch' ? '(watching)' : '(garage)'}</small>`}`, '') };
-      const r = mp.recordOf(p.name), hot = !r && mp.hotOf?.(p.id), g = !onMap.has(p.id), arm = armed === p.id && !g, cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}${arm ? ' arm' : ''}`.trim();
+      const r = recs && mp.recordOf(p.name), hot = recs && !r && mp.hotOf?.(p.id), g = !onMap.has(p.id), arm = armed === p.id && !g, cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}${arm ? ' arm' : ''}`.trim();
       const at = p.w === 'watch' ? '(watching)' : '(garage)';
       return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p) + (touch ? '' : dchBtn(p))}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${arm ? ' <small class="go">TAP AGAIN TO WATCH</small>' : carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g && !arm ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : hot && !g ? ` ${hotTag(hot)}` : '') };
     };
@@ -372,13 +380,14 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const ocRows = touch ? [] : oc.flatMap((o) => [{ id: ` city${o.city}`, head: true, city: o.city, n: o.n }, ...ocSort(o.list.map((p, i) => ({ ...p, oc: true, id: ` oc${o.city}${i}` })))]);
     // (a computer's city picked on the online line: its names alone, and the way to go next to the line)
     const so = sel && oc.find((o) => o.city === sel);
-    const sorted = so ? [{ id: ' go', head: true, go: true, city: sel }, ...ocSort(so.list.map((p, i) => ({ ...p, oc: true, id: ` oc${sel}${i}` }))).reverse()] : touch ? [...(CITY_BAR && !sp && nm ? [{ id: ' self', self: true }] : []), ...lk, ...sep, ...rest, ...grey, ...ocRows] : [...lk].reverse().concat(sep, [...rest].reverse(), [...grey].reverse(), [...ocRows].reverse());
+    const sorted = so ? [{ id: ' go', head: true, go: true, city: sel }, ...ocSort(so.list.map((p, i) => ({ ...p, oc: true, id: ` oc${sel}${i}` }))).reverse()] : touch ? [...(CITY_BAR && mp.shown && !sp && nm ? [{ id: ' self', self: true }] : []), ...lk, ...sep, ...rest, ...grey, ...ocRows] : [...lk].reverse().concat(sep, [...rest].reverse(), [...grey].reverse(), [...ocRows].reverse());
     // the list of drivers, shown once somebody else is driving
     if (!sorted.length || !listMax) { elWho.classList.add('hidden'); clearRows(); scrolled = 0; if (!touch) edges(); return; }
     // (desktop: every name, scrolled with the wheel; phones: as many as fit, then "+N MORE")
     // (the line is no name: not counted in "+N MORE", and left out when nothing shows under it)
     const cap = touch ? phoneCap(sorted) : LIST_ALL;
-    const head = sorted.slice(0, sorted.length > cap ? cap - 1 : cap);
+    // (where a phone has three rows at most the last is a name too: the online line says how many there are)
+    const head = sorted.slice(0, sorted.length > cap && !(CITY_BAR && touch && !open && cap < 4) ? cap - 1 : cap);
     if (head.length && head[head.length - 1] === SEP) head.pop();
     // (the other city's line is no name either)
     const nameRow = (p) => p !== SEP && !p.head;
@@ -386,7 +395,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const names = sorted.length - sep.length, sp2 = head.includes(SEP) ? SEP_PX + 1 : 0;
     if (!touch && (names !== nNames || sp2 !== sepPx)) { nNames = names; sepPx = sp2; fitAt = 0; }
     const want = head.map(rowOf);
-    if (more) want.push({ id: '', cls: 'more', html: `+${more} MORE` });
+    if (more && head.length < cap) want.push({ id: '', cls: 'more', html: `+${more} MORE` });
     place(want);
     elWho.classList.remove('hidden');
     if (!touch) edges();

@@ -282,7 +282,7 @@ def platform1():
     for a, x in ((A0, -1), (A1, 1)):                                                      # (a ramp down to the ballast at each end)
         e = a + x * 7.0; g = 29.12; p = [(a, -1.2, FL), (a, EDGE + 0.05, FL), (e, EDGE + 0.05, g), (e, -1.2, g)]; t.face('concrete', p, dim(PLAT, 0.96), (0, 0, 1)); t.face('concrete', [(a, EDGE + 0.05, 28.8), (e, EDGE + 0.05, 28.8), (e, EDGE + 0.05, g), (a, EDGE + 0.05, FL)], dim(PLAT, 0.92), (0, 1, 0)); t.face('concrete', [(a, -1.2, 28.6), (e, -1.2, 28.6), (e, -1.2, g), (a, -1.2, FL)], dim(PLAT, 0.92), (0, -1, 0))
         S.slab(W((a - x * 1.4, -1.2), (a - x * 1.4, EDGE + 0.05), (e + x * 0.5, EDGE + 0.05), (e + x * 0.5, -1.2)), [(*P(a, -1.2), FL), (*P(a, EDGE), FL), (*P(e, -1.2), g)], FL)
-    S.wall(*W((A1, EDGE - 0.12), (A0, EDGE - 0.12)), top=FL - 0.12)
+    S.wall(*W((A0, EDGE - 0.12), (A1, EDGE - 0.12)), top=FL + 0.2)          # (0.2 m over the platform's top: with less a car on the rails is only held softly)
     # (a steel rail along the car park, bars between its posts)
     for a, b in ((-104.0, -49.0),):
         n = round((b - a) / 2.2); v = -1.05
@@ -353,7 +353,7 @@ def island():
         for v0, v1, h in ((V0, V0 + 0.4, 0xdcd7cf), (V1 - 0.95, V1 - 0.4, 0xcbc5be), (V1 - 0.4, V1, 0xf2efe8)): t.face('concrete', [(a, v0, FL), (b, v0, FL), (b, v1, FL), (a, v1, FL)], h, (0, 0, 1))
         for v, y in ((V0, -1), (V1, 1)): t.face('concrete', [(a, v, 28.8), (b, v, 28.8), (b, v, FL), (a, v, FL)], dim(0xc9c5bf, 0.97 + 0.05 * ((i * 3) % 5) / 5), (0, y, 0)); q.box('concrete', b - 0.015, b + 0.015, *sorted((v, v + y * 0.006)), 29.1, FL, 0x8d8882, 'tb')
         q.face('paint', [(a, V1 - 0.86, FL + 0.006), (b, V1 - 0.86, FL + 0.006), (b, V1 - 0.72, FL + 0.006), (a, V1 - 0.72, FL + 0.006)], 0xe9c25a, (0, 0, 1))
-    S.slab(W((I0, V0), (I1, V0), (I1, V1), (I0, V1)), FL); S.wall(*W((I0, V0 + 0.12), (I1, V0 + 0.12)), top=FL - 0.12); S.wall(*W((I1, V1 - 0.12), (I0, V1 - 0.12)), top=FL - 0.12)
+    S.slab(W((I0, V0), (I1, V0), (I1, V1), (I0, V1)), FL); S.wall(*W((I1, V0 + 0.12), (I0, V0 + 0.12)), top=FL + 0.2); S.wall(*W((I0, V1 - 0.12), (I1, V1 - 0.12)), top=FL + 0.2)
     for a, x in ((I0, -1), (I1, 1)):
         e = a + x * 7.0; g = 29.12; t.face('concrete', [(a, V0, FL), (a, V1, FL), (e, V1, g), (e, V0, g)], dim(PLAT, 0.96), (0, 0, 1)); [t.face('concrete', [(a, v, 28.8), (e, v, 28.8), (e, v, g), (a, v, FL)], dim(PLAT, 0.92), (0, y, 0)) for v, y in ((V0, -1), (V1, 1))]
         S.slab(W((a - x * 1.4, V0), (a - x * 1.4, V1), (e + x * 0.5, V1), (e + x * 0.5, V0)), [(*P(a, V0), FL), (*P(a, V1), FL), (*P(e, V0), g)], FL)
@@ -481,6 +481,7 @@ def poles():
 def walls():
     """What a car meets of the house, and what of the map's makes room for it."""
     for a, b, v0, v1 in ((-33.7, -24.5, -18.4, -1.4), (14.3, 23.5, -18.4, -1.4), (-24.5, 14.3, -15.7, -1.3)): S.solid(*P((a + b) / 2, (v0 + v1) / 2), DEG, (b - a) / 2 + 0.2, (v1 - v0) / 2 + 0.2, 37.0)
+    S.free(*P(-4, 0.3), DEG, 38, 3.3)                                                     # (the survey's walls stand under the platform's roof, 0.4 m from its posts' line: without this a car cannot get through there)
     S.solid(*P(24.5, -9.9), DEG, 1.2, 0.9, 30.4); S.clear(*W((-160, -2.2), (90, -2.2), (90, 24), (-160, 24))); S.clear(*W((-36, -24), (28, -24), (28, 0), (-36, 0)))
     for b, u, v in ((2692, None, None),): S.house(b, 533.8, 3590.0, hide=True, r=45)
     S.house(3363, 540.6, 3584.0, hide=True, r=9); S.house(3284, 526.9, 3596.9, hide=True, r=45); S.house(3335, 479.6, 3567.4, hide=True, r=84)

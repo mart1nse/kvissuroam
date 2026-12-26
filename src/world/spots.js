@@ -13,8 +13,8 @@
 //    its star on the start line (`go: 'drag'`: onto a free lane's line as the ÜLENURME button puts the car, road tyres);
 //    only while the strip is on (`?drag=0` off).
 //  - the five sights made in Blender (Martin, 26 Dec 2026: "add a few tartu POI's and detail them in high detail, with blender if
-//    possible. Pick 5 spots"; src/world/tartu/places.js): before the cathedral's towers, on the town hall square looking up to the
-//    hall, before St John's west door, by the Snail Tower and on the square before the railway station.
+//    possible. Pick 5 spots"; src/world/tartu/places.js): on the road below the cathedral's south arches, on the town hall square looking up to the
+//    hall, before St John's west door, up the street from the Snail Tower and on the square before the railway station.
 // Each has a small picture, public/spots/<id>.webp (384x216, tools/spot-shots.mjs makes them again).
 import { ermAt, SE as ERM_FOOT } from './ermroof.js';
 
@@ -22,10 +22,10 @@ import { ermAt, SE as ERM_FOOT } from './ermroof.js';
 const ERM_WING = 27;          // the south wing's plates, between the low blocks at v 16 and 38 in front of them (erm.js)
 
 const SIGHTS = [
-  { id: 'toomkirik', name: 'Toomkirik', sub: 'Cathedral ruins: drive in between the towers', x: 912, z: 2850, to: [945, 2850] },
+  { id: 'toomkirik', name: 'Toomkirik', sub: 'Cathedral ruins: drive in under the arches', x: 975.5, z: 2888.5, to: [964, 2860] },
   { id: 'raekoda', name: 'Raekoja plats', sub: 'Town hall and the Kissing Students', x: 1440.7, z: 2834, to: [1394.4, 2857.7] },
-  { id: 'jaani', name: 'Jaani kirik', sub: 'St John\'s church and its clay faces', x: 1236, z: 2580, to: [1262, 2572.4] },
-  { id: 'tigutorn', name: 'Tigutorn', sub: 'The Snail Tower', x: 2270, z: 3180, to: [2223, 3216] },
+  { id: 'jaani', name: 'Jaani kirik', sub: 'St John\'s church and its clay faces', x: 1230, z: 2576.5, to: [1262, 2572.4] },
+  { id: 'tigutorn', name: 'Tigutorn', sub: 'The Snail Tower', x: 2167, z: 3127, to: [2223, 3216] },
   { id: 'vaksal', name: 'Raudteejaam', sub: 'Station, platforms and tracks', x: 534.8, z: 3560.6, to: [538.2, 3585.5] },
 ];
 

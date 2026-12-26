@@ -2386,6 +2386,16 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
+## Five sights of Tartu, live (26 Dec 2026)
+Martin: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, Raekoja plats, St John's church, the Snail
+Tower and the railway station with its platforms, each a recipe in `tools/tartu/blender/` over Helsinki's kit (`hel.py`) and a star on the big map (`SIGHTS` in `src/world/spots.js`).
+`tools/tartu/README.md` has the rest.
+- A wrong wall, height or door is mended in the recipe, never in the game: what a car meets of it is `src/world/tartu/plan.json`, which houses of the map it stands in for `remaster.json`.
+- A one-sided wall (`S.wall`) holds whoever comes from one side of its line alone; beside a floor less than a metre up (a platform) its `top` is 0.2 m over that floor, and drive at it from below: with
+  the points the wrong way round a car climbs up onto the platform and nothing else shows it.
+- After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
+- Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
+
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the

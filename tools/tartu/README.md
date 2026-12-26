@@ -145,6 +145,25 @@ Commons, "Tartu Song Festival Grounds"; the boards were painted anew in 2018, th
 shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q=city=tartu` (and
 `touch`), `node tools/phone-lap-memory.cjs track=laululava q=city=tartu`.
 
+## Five sights of the town, a star each on the big map
+
+Martin, 26 Dec 2026: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, the
+town hall square (the hall, the Kissing Students' fountain, the Leaning House and its neighbours), St John's church, the Snail Tower and the railway station
+with its platforms, tracks, a train and the old water tower. Each is a recipe in `tools/tartu/blender/` (`toomkirik.py`, `raekoda.py` and `viltune.py`,
+`jaani.py`, `tigutorn.py`, `vaksal.py`; 5 to 20 s each) over Helsinki's kit (`tools/hel/blender/hel.py`, set to Tartu's map by `tartu.py`): it
+writes `public/data/tartu/bake/<name>.bin`, what a car meets of it into `src/world/tartu/plan.json` and which houses of the map it stands in for into
+`remaster.json`. `src/world/tartu/places.js` hands both to the shared modules (`placeplan.js`, `remasterkit.js`): a wrong wall, height or door is mended
+in the recipe, never in the game. Bricks and figures are Riga's (`tools/riga/blender/brickwork.py`, `statue.py`), pointed openings `gothic.py`.
+
+Measured on the 2024 laser flight (eaves, ridges, towers, the Snail Tower's spiral every ten degrees), read off street photographs and the slanted air ones.
+The cathedral's nave is open to the sky and driven through: in by the west door between the towers, out under the arches to the south. The station's first
+platform and its island are slabs at 29.9 m with a ramp at each end; `python3 tools/tartu/tracks.py` lays the ground under the tracks level after every new
+bake of squares 1_6 and 2_6. What the older hand-made files had there (`raekoda.js`, `ulikooli.js`, `turu3.js`, `vaksali.js`) is built only on the plain page.
+The stars are `SIGHTS` in `src/world/spots.js`.
+
+Checks: `CITY=tartu node tools/hel/marks-test.mjs [only=<name>]` (`tools/tartu/drives/<name>.json`), `node tools/freeze-profile.cjs route=sights q=city=tartu`
+(and `touch`), `node tools/phone-lap-memory.cjs track=sights q=city=tartu`, `node tools/toome-parity.mjs` (the lap as it was), `node tools/map-spots-test.mjs only=tartu`.
+
 ## Shopping centres and halls one drives into
 
 Martin, 26 Dec 2026: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus, aura center and lõunakeskus in tartu". The Delta's way as a kit

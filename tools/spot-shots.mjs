@@ -27,6 +27,12 @@ const CAM = {
   tapajaam: { eye: [15720, 11, 2473], look: [15668, 1.5, 2449], fov: 58 },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
+  // Tartu's five sights: up the ruins' nave; the town hall over the square; the west front with its clay faces; the tower up the street; the station from its yard
+  toomkirik: { eye: [965, 2.2, 2850], look: [1000, 8, 2850], fov: 72 },
+  raekoda: { eye: [1431, 3.6, 2836], look: [1398, 9, 2856], fov: 58 },
+  jaani: { eye: [1229, 3, 2577.5], look: [1258, 14, 2572.5], fov: 74 },
+  tigutorn: { eye: [2160, 5, 3118], look: [2222, 28, 3214], fov: 50 },
+  vaksal: { eye: [543, 5, 3558], look: [534, 5, 3588], fov: 66 },
   // Rõngu: the bakery's pub from across the highway
   rongupagar: { eye: [-8398, 4, 14232], look: [-8374.5, 4.4, 14256], fov: 46 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)

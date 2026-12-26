@@ -541,7 +541,7 @@ function cardStep() {
 const LAMPLIT = LOOK && BUILT_UP && LIGHT_LOOK && !isTouch && params.get('lamplight') !== '0' && !!parts[CITY].createLampLight;
 // (and every car that is driven there has its lamps lit, a phone's page too: src/cars/carlights.js; ?carlights=0 without)
 const CAR_LIT = LIGHT_LOOK && params.get('carlights') !== '0' && !!parts[CITY].createCarLights;
-// (and some of that light shows in the air, in the pass of the sun's rays: CAR_AIR there; ?carrays=0 without)
+// (and in mist, steam, smoke, dust and whirled up leaves some of that light shows in the air, in the pass of the sun's rays: CAR_AIR there; ?carrays=0 without)
 const CAR_RAYS = CAR_LIT && BUILT_UP && params.get('carrays') !== '0' && !!parts[CITY].CAR_BEAMS && !!parts[CITY].CAR_AIR;
 const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0', deep: (NORTH || EE_MORE) && params.get('deep') !== '0', lamps: LAMPLIT, beams: CAR_LIT ? parts[CITY].CAR_BEAMS : null }) : null;
 if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5)));
@@ -586,7 +586,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 skipHidden(scene);                // hidden places are not walked every frame (src/still.js)
-const carLights = CAR_LIT ? parts[CITY].createCarLights(scene, { phone: isTouch, beams: !!parts[CITY].CAR_BEAMS, night: parts[CITY].CAR_DARK || null }) : null;
+const carLights = CAR_LIT ? parts[CITY].createCarLights(scene, { phone: isTouch, beams: !!parts[CITY].CAR_BEAMS, night: parts[CITY].CAR_DARK || null, heads: () => (props ? props.heads() : NO_HEADS()) }) : null;
 scene.fog = new THREE.Fog(FOG_COLOR, 420, 2800);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, quality.far);
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
@@ -1513,7 +1513,7 @@ function lookPut(k, v) {
   else if (k === 'stone') { stoneDepth.k = v; stoneAt(0); }                                         // (how far paving stones stand out of their joints: src/world/stone3d.js)
   else if (k === 'cshadow') { if (carShade) carShade.k = v; }                        // (the shade under the cars: src/cars/carshade.js)
   else if (k === 'clights') { if (carLights) carLights.k = v; }                      // (the cars' lamps in Helsinki and Hämeenlinna: src/cars/carlights.js)
-  else if (k === 'clrays') { if (carLights) carLights.rays = v; }                    // (and what shows of their light in the air)
+  else if (k === 'clrays') { if (carLights) carLights.rays = v; }                    // (and what shows of their light in thick air)
   else if (k === 'feet') FEET.value = Math.min(1.5, Math.max(0, v));                // (shade, earth and long grass where things meet the ground: src/world/feet.js)
   else if (k === 'corner') cornerK.shade = Math.min(2, Math.max(0, v));             // (the shade in corners and the light between trees: src/corner.js)
   else if (k === 'airsun') cornerK.air = Math.min(4, Math.max(0, v));
@@ -2021,7 +2021,7 @@ const WEIGH_LOOK = [['fshadow', 'FOG SHADOWS'], ['lens', 'LENS STREAK'], ['shaft
   ['lowc', 'LOW CLOUDS'], ['ccum', 'HEAPED CLOUDS'], ['calto', 'MEDIUM CLOUDS'], ['ccir', 'HIGH CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
   ['mrays', 'MIST SUN RAYS'], ['cshade', 'CLOUD SHADOWS'], ['dapple', 'SUN DAPPLE'], ['cdapple', 'CAR SUN DAPPLE'],
   ['wetk', 'WET STREETS MIRROR'], ['wets', 'WET STREETS: LONG LIGHTS'], ['creep', 'CREEPING MIST'], ['airdeep', 'STREET FADES IN LAYERS'], ['airlight', 'LIGHT IN THE DAMP AIR'], ['roofmist', 'SCARVES OVER THE ROOFS'], ['steam', 'STEAM'], ['river', 'MIST ON THE WATER'], ['flood', 'FLOODLIGHTS'], ['film', 'TARMAC MIRROR'], ['damp', 'DAMP TARMAC'], ['puddle', 'GRASS PUDDLES'], ['dew', 'DEW'], ['gloss', 'TARMAC GLOSS'],
-  ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['clights', 'CAR LIGHTS'], ['clrays', 'CAR LIGHT RAYS'], ['feet', "SHADE AT THINGS' FEET"], ['stone', 'STONE DEPTH'], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],
+  ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['clights', 'CAR LIGHTS'], ['clrays', 'CAR LIGHT GLOW'], ['feet', "SHADE AT THINGS' FEET"], ['stone', 'STONE DEPTH'], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],
   ['fgrain', 'FOG GRAIN'], ['bgrain', 'BLUR GRAIN']];
 function weighList() {
   const L = [];
@@ -2859,7 +2859,7 @@ async function boot() {
     if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
-  const attachProps = props = createProps(world, { shadows: !isTouch, heads: !!wetStreaks || !!lampLight, lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, heads: !!wetStreaks || !!lampLight || (!!carLights && !!parts[CITY].CAR_BEAMS), lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls

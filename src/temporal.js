@@ -124,6 +124,9 @@ vec3 lampGain(vec3 c, float k) {
 // The same for the cars' lamps, as light and by squares, not powers: a pixel in their light asks it up to four times (l: what stands there; s: the light that comes,
 // k: how strong it is in all, w: a little of it whatever is under it)
 vec3 litBy(vec3 l, vec3 s, float k, float w) { vec3 t = l + s * (l / (1.0 + 9.0 * l) + w); return t / (1.0 + t * 0.5 * k / (1.0 + k)); }
+// (and how much of a car's light a spot takes, the less the brighter it is already, by a street lamp, a lit window, the sky it mirrors: Martin, 26 Dec 2026, "a bit of less intensity
+// wehn other light mirroring or strong light is available around". b: what it is without the car's lamps)
+float shyOf(vec3 b) { float s = dot(b, vec3(0.3, 0.55, 0.15)); return (1.0 + 9.0 * s) / (1.0 + 9.0 * s + 25.0 * s * s); }
 // (what stands right before a car's lamps keeps its colour in their light: held back above by how bright it is altogether, for the most part, not channel by channel)
 vec3 ownLight(vec3 l) { return mix(vec3(1.0), (1.0 + 9.0 * l) / (1.0 + 9.0 * dot(l, vec3(0.3, 0.55, 0.15))), 0.6); }
 #endif
@@ -199,7 +202,7 @@ void main() {
     beamsAt(ec.xyz / ec.w, zc, lit, litWas);
     if (rim && zf > zc && zf < uBeams) { vec4 ef = uInv * vec4(at2, zf * 2.0 - 1.0, 1.0); beamsAt(ef.xyz / ef.w, zf, far, farWas); }
     if (max(max(lit.r, litWas.r), far.r) > 0.01) {      // (less is under half a step of eight bits)
-      vec3 l = max(wide.rgb * wide.rgb, 1e-5), own = ownLight(l), bare = litBy(l, lampS, lampK, dim), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim), was3 = litBy(l, lampS + litWas * own, lampK + litWas.r, dim);
+      vec3 l = max(wide.rgb * wide.rgb, 1e-5), bare = litBy(l, lampS, lampK, dim), own = ownLight(l) * shyOf(bare), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim), was3 = litBy(l, lampS + litWas * own, lampK + litWas.r, dim);
       glow = min(sqrt(now3 / bare), 7.0); turned = sqrt(now3 / was3);
       if (far.r > 0.01) glowFar = min(sqrt(litBy(l, lampS + far * own, lampK + far.r, dim) / bare), 7.0);
       fine.rgb *= glow; wide.rgb *= glow;

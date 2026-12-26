@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { onRoof } from './cars/crash.js';
 import { NOZ_DOWN, NOZZLES } from './cars/thrust.js';
+import { thickens } from './thickair.js';
 
 const MAX = 700;           // puffs alive at once
 const RUB0 = 2.5;          // m/s of tread sliding before a tyre makes any smoke
@@ -394,6 +395,18 @@ export function createSmoke(world) {
     aPos.needsUpdate = aSize.needsUpdate = aAlpha.needsUpdate = aShade.needsUpdate = true;
     points.visible = alive > 0;
   }
+
+  // how thick it hangs round a place, for whoever asks (src/thickair.js): white smoke, steam and dust; soot gives back little light, a flame is none of it
+  thickens((x, y, z) => {
+    if (!alive) return 0;
+    let k = 0;
+    for (let i = 0; i < MAX; i++) {
+      if (life[i] < 0 || shade[i] > 1.2) continue;
+      const dx = pos[i * 3] - x, dy = pos[i * 3 + 1] - y, dz = pos[i * 3 + 2] - z, r = size[i] * 0.5 + 0.6, q = (dx * dx + dy * dy + dz * dz) / (r * r);
+      if (q < 1) k += alpha[i] * (1 - q) * (shade[i] > 0 ? 1 - 0.8 * shade[i] : 1);
+    }
+    return k;
+  });
 
   return { points, update, get count() { return alive; }, setDetail(k) { thinK = k; far = k < 0.5 ? 90 : k < 1 ? 180 : FAR; } };
 }

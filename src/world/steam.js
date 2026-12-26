@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { haze } from '../still.js';
 import { MIST_NOISE } from '../mistnoise.js';
+import { thickens } from '../thickair.js';
 import { WIND, WIND_GLSL } from './wind.js';
 
 export const KIND = { cover: 0, drain: 1, chimney: 2, vent: 3, stall: 4, hall: 5 };
@@ -167,6 +168,16 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
   // (steam is whiter than the haze it stands in: most of the way to a light of its own brightness)
   const lift = (c) => { const l = (0.3 * c.r + 0.59 * c.g + 0.11 * c.b) * 1.25; c.r += (l - c.r) * 0.75; c.g += (l - c.g) * 0.75; c.b += (l - c.b) * 0.75; };
   let tears = false;
+  // how thick it stands round a place, for whoever asks (src/thickair.js)
+  thickens((x, y, z) => {
+    if (!mesh.visible) return 0;
+    let k = 0;
+    for (let i = 0, n = g.instanceCount; i < n; i++) {
+      const o = i * 4, dx = at[o] - x, dz = at[o + 2] - z, q = (dx * dx + dz * dz) / 8;
+      if (q < 1 && y > at[o + 1] - 0.5 && y < at[o + 1] + look[o]) k += at[o + 3] * own[o + 1] * (1 - q);
+    }
+    return k * Math.min(1, amount);
+  });
   return {
     mesh, get filled() { return filled; }, get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); }, again() { stale = true; }, detail(k) { detail = k; }, uniforms: U,
     update(t, dt, camera, car, near, far) {

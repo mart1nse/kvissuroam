@@ -2655,10 +2655,14 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
-  And a touch of that light shows in the air (he, the same day: "perhaps just a touch of light "rays" or some visible smallish effect to it?"; `CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR
-  LIGHT RAYS): faint rays before the head lamps, a breath of red beside the tail lamps. It is lines in the pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`),
-  which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, and a pixel its box does not reach asks nothing. It stays off other
-  cars' paint, lies along the road as a low beam does (going up it stood over an open field like a searchlight), and has rays of uneven width: even spokes read as a comic's star.
+  No rays stand before them in clear air: they had faint ones for an afternoon, and he, that evening: "do not let the front lamps rays be such noticable visible and wide, revert to the intial solution
+  when they just casted light, jjust with a bit of less intensity ... some more unifortm glow if driving through fog and dust and leaves". So the air shows their light only where something hangs in it,
+  as one soft even glow before the nose and a red one behind the tail (`CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR LIGHT GLOW). How thick it is at a place says `thickAt(x, y, z)`
+  (`src/thickair.js`): the mists, the steam, tyre smoke, dust and whirled up leaves each answer for themselves (`thickens`), and so does whatever else is to drift over a road there. It is lines in the
+  pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air
+  goes in there too, has no spokes and no edges, and stays off other cars' paint.
+  And they give less where there is light already ("a bit of less intensity wehn other light mirroring or strong light is available around"): a car a quarter less under a row of street lamps, each spot
+  the less the brighter it is without them (`shyOf` in `src/temporal.js`). A new light meant for the road ahead of a car is held back by the same line.
   And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney
   look for the ligth it throws on the tarmac ... some back light on all the time, but of course a lot less intense as the brake lights. do no tlet braek lights and regular rear ligths go over the
   corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
@@ -2809,8 +2813,8 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   `CITY=tartu tools/tartu/lanes.py`. Landmarks lit from below are lines in `src/world/ee/floods.js`, their heights measured on what stands there. Run the tools again after a bake of a city's houses.
 - Loose rubber and stones on the laps (`src/world/ee/lapbits.js`; `&lapbits=0`) go into the leaves' one engine and are laid by the worn line's own picture (`LINES` in `src/race/lapline.js`), so another lap with a
   worn line needs its label there and nothing else. No lap knows of any of it: `toome-parity.mjs` with `on=city=<city>&fin=1` holds that.
-- Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and no rays of them stand in
-  the air anywhere in Estonia: in this light they were pale sheets over the track. The last lines of `src/cities/estonia.js`.
+- Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
+  them, as in Finland only where mist, smoke, dust or whirled leaves hang in it, and weaker by how much brighter that evening is. The last lines of `src/cities/estonia.js`.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's, but a page with `?fin=1` has that on phones too for now, which no launched Estonian page would.
 

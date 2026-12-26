@@ -3,8 +3,8 @@
 //   - Kvartal: bays of brick, white render and dark timber over two glazed shop floors, the dark glass top
 //     floor, "Tartu südames" banners, the black canopy along Riia with its letters, steel posts and the
 //     big screen at the corner, the "kvartal" letters on the roof
-//   - Tasku: the curved glass front with its billboard, the stone pylon, the lower wing along Turu, the
-//     letters on the roof, and the glass tower behind it
+//   - Tasku: the TOREPOOD banner at its corner and the glass tower behind it (the shopping centre itself, which
+//     one drives into, is Blender's since 26 Dec 2026: src/world/tartu/malls.js)
 //   - the market hall (Turuhoone): brown render, pilasters and tall small-paned windows over the low plinth storey
 //   - benches, bins, shrubs in planters and young trees around them
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ import { paintScale } from './paintscale.js';
 
 const CENTRE = [1840, 3080];
 const COL = {
-  canopy: 0x2c2c36, steel: 0x8f93a0, kvartal: 0x55555f, tasku: 0x7d93b4, turg: 0xb09284, stone: 0xe6dccb, wood: 0xc79a6a,
+  canopy: 0x2c2c36, steel: 0x8f93a0, kvartal: 0x55555f, tasku: 0x7d93b4, turg: 0xb09284, wood: 0xc79a6a,
   planter: 0x5a5a66, towerCap: 0x8fa3c2,
 };
 
@@ -34,10 +34,7 @@ const KV_TURU = [
   { pts: [[1858.9, 3160.6], [1842.6, 3143.6]], top: 21.4, kind: 'mid' },
   { pts: [[1844.0, 3142.2], [1823.0, 3120.3]], top: 21.4, kind: 'turu' },
 ];
-const TASKU_CURVE = [[1927.1, 3020.3], [1919.2, 3026.3], [1895.6, 3043.0], [1879.8, 3055.4], [1870.0, 3065.8], [1865.9, 3070.8], [1864.1, 3077.2]];
-const TASKU_TURU = [[1877.5, 3092.6], [1896.2, 3111.4]];
 const TASKU_BANNER = [[1866.0, 3070.5], [1864.6, 3079.7]];        // where the curve ends at the corner, from its outside
-const TASKU_LOW = [[1896.2, 3111.4], [1922.8, 3137.8]];
 const TOWER = { a: [1915.2, 3008.5], b: [1947.8, 2981.6], sag: 10.5, top: 52.1 };
 const TURG = { a: [1759.4, 2992.2], b: [1791.0, 2961.6], c: [1810.6, 2983.0], d: [1779.6, 3013.0], y0: 5.4, top: 13.0 };
 
@@ -118,34 +115,6 @@ function kvartal(P, len, gy, { seed = 1, names = [], penthouse = false, shopH = 
   shops(P, 0, len, gy, shopH, names);
 }
 
-// Tasku's glass: floors and mullions, the evening sky in it
-function glassFront(P, len, gy, { board = null, entrance = null } = {}) {
-  const top = P.top, g = P.g;
-  const gr = g.createLinearGradient(0, P.Y(top), 0, P.Y(0));
-  gr.addColorStop(0, '#c9a6e6'); gr.addColorStop(0.35, '#8aa6d6'); gr.addColorStop(1, '#4d6592');
-  g.fillStyle = gr; g.fillRect(0, 0, P.X(len), P.Y(0));
-  const r = rnd(4);
-  for (let s = 0; s < len; s += 1.5) for (let y = 0; y < top; y += 3.6) { const v = r(); if (v < 0.22) P.rect(s, s + 1.5, y, y + 3.6, v < 0.11 ? 'rgba(255,255,255,0.10)' : 'rgba(20,30,70,0.12)'); }
-  for (let s = 0; s <= len; s += 1.5) P.rect(s - 0.04, s + 0.04, 0, top, '#dfe6f2');
-  for (let y = gy(len / 2) + 4.4; y < top; y += 3.6) P.rect(0, len, y - 0.12, y + 0.12, '#cfd8e8');
-  P.rect(0, len, top - 0.5, top, '#e8edf5');
-  for (let s = 0; s < len; s += 1.5) { const y = gy(s + 0.75); P.rect(s, s + 1.5, y - 1.5, y + 0.3, '#7c8296'); }
-  if (entrance) { const [s0, s1] = entrance, y = gy((s0 + s1) / 2); P.rect(s0, s1, y, y + 3.2, '#2b3348'); P.rect(s0 - 0.6, s1 + 0.6, y + 3.2, y + 3.6, '#e8edf5'); for (let s = s0 + 1.2; s < s1; s += 1.2) P.rect(s - 0.04, s + 0.04, y, y + 3.2, '#cfd8e8'); }
-  if (board) {
-    const [s0, s1, a, b] = board, gg = g.createLinearGradient(P.X(s0), 0, P.X(s1), 0);
-    gg.addColorStop(0, '#e2485a'); gg.addColorStop(0.45, '#f08a7c'); gg.addColorStop(1, '#7fb6e6');
-    g.fillStyle = gg; g.fillRect(P.X(s0), P.Y(b), P.X(s1) - P.X(s0), P.Y(a) - P.Y(b));
-    P.disc(s0 + (s1 - s0) * 0.7, (a + b) / 2, (b - a) * 0.3, 'rgba(255,240,225,0.9)');
-  }
-}
-function stoneWing(P, len, gy) {
-  const top = P.top;
-  P.rect(0, len, 0, top, '#eadfce');
-  for (let s = 0; s < len; s += 2.4) P.rect(s, s + 0.03, 0, top, 'rgba(120,100,90,0.3)');
-  for (let y = 0; y < top; y += 1.2) P.rect(0, len, y, y + 0.025, 'rgba(120,100,90,0.25)');
-  shops(P, 0, len, gy, 4.6, [['Rimi', len * 0.3, '#ff6a5c', 0.9], ['Apollo', len * 0.72, '#ffffff', 0.7]]);
-  for (const [s0, s1] of [[len * 0.12, len * 0.3], [len * 0.55, len * 0.7]]) { P.rect(s0, s1, gy(s0) + 6.2, gy(s0) + 10.4, s0 < len / 2 ? '#f0c95a' : '#e2485a'); }
-}
 // the market hall: pilasters and tall small-paned windows
 function hall(P, len) {
   const y0 = TURG.y0, top = P.top;
@@ -325,25 +294,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       }
     }
 
-    // ================= Tasku =================
-    const curve = yield* skin(TASKU_CURVE, 0, 23.8, (P, len, gy) => glassFront(P, len, gy, { board: [len * 0.52, len * 0.52 + 12, 12.5, 18.5], entrance: [len * 0.62, len * 0.62 + 7] }));
-    if (jobs.late()) yield;
-    yield* skin([[1864.6, 3079.7], [1872.8, 3087.6]], 0, 23.8, (P, len, gy) => glassFront(P, len, gy));
-    yield* skin(TASKU_TURU, 0, 23.8, (P, len, gy) => glassFront(P, len, gy, { entrance: [4, 10] }));
-    yield* skin(TASKU_LOW, 0, 12.8, stoneWing);
-    {
-      // the stone pylon between the curve and the Turu face
-      const x = 1870.6, z = 3091.4, y = h(x, z);
-      p.box(6.6, 27 - y, 5.4, COL.stone, x, (y + 27) / 2, z, yawOf(0.72, 0.69));
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 9), new THREE.MeshLambertMaterial({ map: (() => { const P = painter(3.6, 0, 9, 40); P.rect(0, 3.6, 0, 9, '#f1dc8a'); P.disc(1.8, 5.6, 1.3, '#e8a0c0'); P.disc(1.8, 5.6, 0.8, '#f1dc8a'); P.vtext('TASKU', 1.8, 2.2, 0.8, '#5a4a6a', '800'); return P.texture(); })() }));
-      m.position.set(x - 0.69 * 2.76, 14, z + 0.72 * 2.76); m.rotation.y = yawOf(0.72, 0.69);
-      group.add(m);
-      // the letters on the roof over the curve
-      const q = curve.where(curve.len * 0.6, 0.3);
-      sign('tasku', q[0] + q[3] * 0.4, 26.6, q[1] - q[2] * 0.4, 16, 4.6, yawOf(q[2], q[3]), '#bfe9ee', '500');
-      for (const e of [-6, 0, 6]) p.box(0.14, 3.6, 0.14, COL.steel, q[0] + q[3] * 0.7 + q[2] * e, 25.4, q[1] - q[2] * 0.7 + q[3] * e);
-    }
-    if (jobs.late()) yield;
+    // ================= Tasku (the house itself is Blender's: tartu/malls.js) =================
     {
       // the TOREPOOD banner on the corner over the junction (Martin, 25 Nov), clickable like the bus stops' posters:
       // hung flat across the end of the curve on two steel arms, facing Narva mnt (TASKU_BANNER: its two ends)

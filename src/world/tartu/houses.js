@@ -26,6 +26,7 @@ import { HOUSE_GLSL } from '../hml/houses.js';
 import { LIT } from '../../wetalpha.js';
 import { ROOM, ROOMS } from '../rooms.js';
 import { bareTo } from './bare.js';
+import { hollowOut } from './hollow.js';
 
 // by kind (tools/tartu/houses.py KIND)
 export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13, funkis: 14 };
@@ -828,6 +829,7 @@ export function createTartuHouses(world, rest, send = null) {
     while (!f.done) yield 'wait';
     const D = f.D;
     if (!D || D.tris !== sector.buildings.nv / 3) return yield* rest.steps(sector);       // (no file, or one of another bake of the map)
+    hollowOut(sector, D, MID, SC);
     const own = f.own = byHand(sector, key, D, first[key]);
     yield;
     const mesh = new THREE.Mesh(cardOnly(yield* geometrySteps(sector, D, first[key], own)), mat);

@@ -1,0 +1,14 @@
+[
+["up the end ramp onto the first platform", 417.6, 3477.8, 435.1, 3497.1, {"y": 29.9}],
+["up its other ramp", 594.9, 3673.4, 576.1, 3652.7, {"y": 29.9}],
+["along the platform between the house and the posts, first half", 498.7, 3566.29, 524.22, 3594.44, {"y": 29.9}],
+["along the platform between the house and the posts, second half", 521.53, 3591.48, 552.43, 3625.56, {"y": 29.9}],
+["up onto the island platform", 414.6, 3495.4, 424.1, 3508.4, {"y": 29.9}],
+["its other ramp", 541.7, 3638.0, 524.3, 3618.7, {"y": 29.9}],
+["along the island beside the posts", 424.8, 3509.1, 529.6, 3624.7, {"y": 29.9}],
+["the platform's wall stops a car on the tracks", 516.2, 3599.0, 524.0, 3591.9, {"stop": 6}],
+["off the platform down onto the tracks", 523.3, 3592.6, 516.6, 3598.6, {"over": 1}],
+["along the tracks between the platforms", 512.0, 3589.3, 575.8, 3659.7, {"over": 1}],
+["the train stops it", 505.4, 3588.6, 481.9, 3562.7, {"stop": 18}],
+["the house's porch stops it", 551.0, 3575.5, 531.0, 3593.7, {"stop": 20}]
+]

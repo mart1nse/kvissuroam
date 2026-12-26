@@ -49,7 +49,7 @@ import THUNDER from '../race/thunder.json';
 // erm jump landing area ... could use the undergrowth and nice grass. extra important that loading is done perhaps already
 // in advance and memory is not going over board on phones"): an area of its own with plants, built in the garage as the laps'.
 const SPOTS = {
-  tartu: { erm: [3426.2, 749.1] },
+  tartu: { erm: [3426.2, 749.1], tigutorn: [2167, 3127], vaksal: [534.8, 3560.6] },
   tallinn: { oldtown: [-5694, 2905], lennusadam: [-6098, 1238], kadriorg: [-3060, 2790.5], lauluvaljak: [-2135, 2124], teletorn: [2274, -1130], airport: [-2650, 5395], kopli: [-9526, 22.2], nomme: [-9157.8, 8413.2], fkkart: [-12498.7, 6370.1], linnahall: [-5238.9, 1863.2], tartumnt: [-4618, 3460] },
   parnu: { prnmud: [2726.5, 3051], endla: [2729.5, 1796] },
   rapla: { raplakirik: [-2756, 1832], raplajaam: [-562, 3344], raplaloko: [-2669, 1512] },

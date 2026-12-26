@@ -14,6 +14,7 @@
 // The count follows the graphics level (`detail`). One program, made with the rest at the start.
 import * as THREE from 'three';
 import { haze } from '../still.js';
+import { thickens } from '../thickair.js';
 import { sunDirection } from './sky.js';
 import { MIST_LIGHT, MIST_LIGHT_VERT, MIST_LIGHT_FRAG, mistLightAt } from './mistlight.js';
 
@@ -114,7 +115,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // each patch: where it began in the box (0 to 1), how fast it drifts, its weave, and its own number
   const base = new Float32Array(N * 2), speed = new Float32Array(N), own = new Float32Array(N), inHouse = new Uint8Array(N);
-  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4), foot = new Float32Array(N * 4), low = new Float32Array(N);
+  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4), foot = new Float32Array(N * 4), low = new Float32Array(N), full = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     base[i * 2] = rnd(); base[i * 2 + 1] = rnd(); speed[i] = 0.5 + rnd(); own[i] = rnd();
     const k = rnd();
@@ -178,10 +179,11 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       // through them make them disappear more"; never inside a sheet)
       const d = Math.sqrt(dx * dx + dz * dz);
       let a = Math.min(1, (half - Math.max(Math.abs(dx), Math.abs(dz))) / edge);
-      a *= Math.min(1, Math.max(0, (d - 3 - hw * 0.3) / (8 + hw * 0.4)));
       // (in drifting stretches, not evenly: a broad slow pattern over the land says how many of them show there)
       const cl = 0.55 + 0.45 * Math.sin(x * 0.019 + 1.3 + t * 0.004) * Math.sin(z * 0.023 - 0.7);
       a *= Math.min(1, Math.max(0, ((amount + (spot ? spot.add * Math.max(0, 1 - Math.hypot(x - spot.x, z - spot.z) / spot.r) : 0)) * (0.5 + cl) - r) * 6));
+      full[i] = inHouse[i] ? 0 : a;                                   // (what lies there, whoever looks: `thickens` below)
+      a *= Math.min(1, Math.max(0, (d - 3 - hw * 0.3) / (8 + hw * 0.4)));
       if (a <= 0.01 || inHouse[i]) { inst[o + 3] = 0; continue; }     // (no ground asked for one that does not show)
       // (its foot on the ground under each of its five columns, never in it: a sheet put into the ground was cut by it
       // in a straight line, Martin 17 Dec, "the leading edge ... fairly straight cut"; and one level foot over a slope
@@ -211,6 +213,17 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     }
     instAttr.needsUpdate = true; footAttr.needsUpdate = true;
   }
+  // how thick they lie round a place, for whoever asks (src/thickair.js): what hangs there, not the little of it that a camera close by is let see
+  thickens((x, y, z) => {
+    if (!mesh.visible) return 0;
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      if (full[i] < 0.02) continue;
+      const o = i * 4, dx = inst[o] - x, dz = inst[o + 2] - z, r = shape[o] * 0.5, q = (dx * dx + dz * dz) / (r * r);
+      if (q < 1 && (lift < 1 || Math.abs(inst[o + 1] + shape[o + 1] * 0.5 - y) < shape[o + 1] * 0.6 + 0.5)) k += full[i] * (1 - q);
+    }
+    return k * 0.6;
+  });
   return {
     mesh,
     // (the patches as placed this frame, for the sun's beams under the medium mist: foot xyz and how much shows, width,

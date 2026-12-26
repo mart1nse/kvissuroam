@@ -46,6 +46,7 @@
 import * as THREE from 'three';
 import { haze } from '../still.js';
 import { jobs } from '../jobs.js';
+import { thickens } from '../thickair.js';
 import { PIECE_FX } from '../world/rpl/grassfx.js';
 import { groundOf } from '../world/rpl/splash.js';
 import { layFine, KINDS as FINE } from './litterfine.js';
@@ -312,6 +313,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
 
   // ---- a bit leaves: at (vx, vz) m/s over the ground and vy up; share: how much of the way it comes back
   let near = -1;                                       // (the lap point the car that moves it is by, for the place's own `mayLand`)
+  let lofted = 0;                                      // (how much of what the wind takes, leaves above all, has been thrown up so far: `WHIRLS` below)
   function fly(i, vx, vy, vz) {
     const k = K[KIND[i]], o = i * S, x0 = A[o + 4], y0 = A[o + 5], z0 = A[o + 6];
     const T = 2 * vy / G * (1 + k.float) + 0.12 + 0.1 * rnd(), go = T * (0.62 - 0.12 * Math.min(1, k.float));
@@ -325,7 +327,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     A[o + 4] = x; A[o + 5] = world.floorAt(x, z, y0 + 0.4); A[o + 6] = z;
     A[o + 8] = now; A[o + 9] = T; A[o + 10] = Math.min(1.6, vy * vy / (2 * G) * (1 + 0.5 * k.float)); A[o + 11] = k.spin * (rnd() < 0.5 ? 1 : 0.5) | 0;
     A[o + 14] = bx; A[o + 15] = bz;
-    link(i); sent(i);
+    link(i); sent(i); lofted += k.wind;
     if (now + T > awake) awake = now + T;
   }
   // one of a kind's spares, from (x, y, z): what breaks off, falls off a tyre or is only thrown up for the moment (`gone`)
@@ -472,6 +474,32 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       (0.32 * d + 0.2 * s + 0.44 * p) * w * DUST.tone, (0.29 * d + 0.155 * s + 0.415 * p) * w * DUST.tone, (0.25 * d + 0.11 * s + 0.36 * p) * w * DUST.tone, 0.05 + 0.08 * rnd());
   }
 
+  // ---- how thick the air is with it round a place, for whoever asks (src/thickair.js): the dust that hangs there, and the leaves a car has whirled up a moment ago (WHIRLS: where,
+  // when, how many; one for each 0.08 s that a car throws some up, good for 0.9 s)
+  const WHIRLS = new Float32Array(48 * 4).fill(-99), OWED = new Float32Array(CARS + 2), SAID = new Float32Array(CARS + 2).fill(-9);
+  let whirlAt = 0, whirled = -9;
+  function whirls(s, x, z, much) {
+    OWED[s] += much;
+    if (now - SAID[s] < 0.08) return;
+    if (OWED[s] > 0.5) { WHIRLS[whirlAt] = x; WHIRLS[whirlAt + 1] = z; WHIRLS[whirlAt + 2] = whirled = now; WHIRLS[whirlAt + 3] = OWED[s]; whirlAt = (whirlAt + 4) % WHIRLS.length; }
+    OWED[s] = 0; SAID[s] = now;
+  }
+  thickens((x, y, z) => {
+    if (!here) return 0;
+    let k = 0, leaves = 0;
+    if (now < whirled + 0.9) for (let o = 0; o < WHIRLS.length; o += 4) {
+      const s = (now - WHIRLS[o + 2]) / 0.9, dx = WHIRLS[o] - x, dz = WHIRLS[o + 1] - z, q = (dx * dx + dz * dz) / 20;
+      if (s < 1 && q < 1) leaves += WHIRLS[o + 3] * (1 - s) * (1 - q);
+    }
+    if (pa && now < pLast) for (let o = 0; o < pn * S; o += S) {
+      const age = now - pa[o + 3], s = age / pa[o + 7];
+      if (!(s >= 0 && s < 1)) continue;
+      const way = (1 - Math.exp(-2.3 * age)) / 2.3, r = 0.5 * (pa[o + 8] + pa[o + 9] * Math.sqrt(s)) + 0.6, dx = pa[o] + pa[o + 4] * way - x, dy = pa[o + 1] + pa[o + 5] * way + pa[o + 15] * age - y, dz = pa[o + 2] + pa[o + 6] * way - z, q = (dx * dx + dy * dy + dz * dz) / (r * r);
+      if (q < 1) k += pa[o + 10] * Math.min(1, 10 * s) * (1 - s) * Math.sqrt(1 - s) * (1 - q);
+    }
+    return k + Math.min(0.6, leaves * 0.02);      // (however many they are, there is clear air between them)
+  });
+
   // ---- what a car does in a frame. id: whose (its lap point and what its tyres carry are kept by it)
   const seats = new Map(), W0 = new Float32Array((CARS + 2) * 8), HAS = new Float32Array((CARS + 2) * 8), LAP = new Int32Array(CARS + 2).fill(-1), WHEN = new Float32Array(CARS + 2).fill(-9);
   function seat(id) {
@@ -487,6 +515,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     const sn = Math.sin(car.yaw), cs = Math.cos(car.yaw), hx = sn, hz = -cs, sx = cs, sz = sn, vx = hx * car.vx + sx * car.vy, vz = hz * car.vx + sz * car.vy, v = Math.sqrt(vx * vx + vz * vz), spec = car.spec;
     const ux = v > 0.5 ? vx / v : hx, uz = v > 0.5 ? vz / v : hz, ht = spec.track / 2, a = car.a, b = car.b ?? spec.wheelbase / 2, tw = spec.tyreWidth, was = s * 8, again = now - WHEN[s] < 0.3;
     WHEN[s] = now;
+    const before = lofted;
     if (fine) LAP[s] = near = fine.nearest(car.x, car.z, car.y, LAP[s]); else near = -1;
     for (let w = 0; w < 4; w++) {
       const along = w < 2 ? a : -b, side = w & 1 ? 1 : -1, x = car.x + hx * along + sx * side * ht, z = car.z + hz * along + sz * side * ht, x0 = W0[was + w * 2], z0 = W0[was + w * 2 + 1];
@@ -500,6 +529,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       if (own && (near >= 0 || !fine)) brings(x, z, car.y, was + w, v, vx, vz, ux, uz, side, dt);
     }
     if (v > 7 && widest > 0) { const tail = b + 0.9; gust(car.x - hx * tail - vx * dt, car.z - hz * tail - vz * dt, car.x - hx * tail, car.z - hz * tail, car.y, ht + 0.2, v, ux, uz); }
+    whirls(s, car.x - hx * b, car.z - hz * b, lofted - before);
   }
   // a wheel that comes back from the grass or the gravel brings some of it along: earth, tufts and stones fall off it over the next metres
   // (HAS: 4 wheels, how much; + 4 what: 1 earth, 2 stones)

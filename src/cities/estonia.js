@@ -1,6 +1,12 @@
 // What the four Estonian cities got after they went live (Martin, 26 Dec 2026: "add the estinia additions currently under fin=1. we can then make a combo launch for new EE features + full
 // finland launch at some point"): a page asks for this file only while EE_MORE (src/city.js) is on, beside its own city's and into the same list (src/start.js), so a live page is as light as
 // it was. Most of it was built for Finland and Riga and is shared; what is Estonia's own, its places and values, is in src/world/ee/.
+import { CITY } from '../city.js';
+import parnu from '../world/prn/wearlist.json';
+import rapla from '../world/rpl/wearlist.json';
+import tartu from '../world/tartu/wearlist.json';
+import tallinn from '../world/tln/wearlist.json';
+
 export { createNature } from '../world/fin/nature.js';      // (fallen leaves that swirl, moss at the kerbs, birds, creeper on old walls)
 export { createAlive } from '../world/alive.js';             // (lit rooms' light on the pavement, neon and old signs)
 export { createLampLight } from '../lamplight.js';                // (the street lamps' light on what stands round them, through the leaves)
@@ -9,3 +15,6 @@ export { createAmbience } from '../world/ee/air.js';             // (steam, cove
 export { createTimber } from '../world/riga/timber.js';            // (the wooden houses' carved cases, gables and verandas: Tartu, Tallinn, Pärnu)
 export { createOldLanes } from '../world/ee/lanes.js';           // (signs, neon, window boxes, lines of lights, gateways of those three's old towns)
 export { LOOK_MORE, MOTES_AT, NORTH_LOOK } from '../world/ee/look.js';
+export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (the broken edges of tarmac without a kerb, and what lies loose there)
+export { bareStreet } from '../world/wear/bare.js';
+export const wearSquares = { tartu, tallinn, parnu, rapla }[CITY];

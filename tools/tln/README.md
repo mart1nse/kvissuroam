@@ -280,3 +280,9 @@ within 1.2 km of the two laps) less the hand-made places' own ground (`handgroun
 
 `&cover=0` leaves it all out. After `basemap.py`, a new bake of the squares, or a change of `handground.json`, run it again. A yard the
 map has wrong is mended in the tool, never in the game.
+
+## Broken edges of tarmac (26 Dec 2026, `?fin=1`)
+
+After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tallinn <dump.json>`, then
+`python3 -I tools/bake/roadwear.py city=tln dump=<dump.json>` (under a minute; `wear/` and `src/world/tln/wearlist.json`, Tapa's with them).
+An edge that lies wrong is mended in that tool, never in the game (its head says how they are found).

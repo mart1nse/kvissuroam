@@ -134,11 +134,22 @@ a recipe and nothing in the game (after it `shops.py marks`: the shop signs that
 name:ex,up,ez,tx,ty,tz`. A house that needs no recipe of its own but looks wrong is a line in `looks.txt`.
 
 What stands so far: the Senate Square (`senate.py`, `government.py`, `university.py`, `aleksi.py`), `station.py`, `uspenski.py`, the Market Square (`kauppatori.py`, `tori.py`, `halli.py`), `parlamentti.py`, `kallio.py`, the Olympic Stadium (`stadion.py`: one drives in beside the tower and round the track),
-Linnanmäki (`linnanmaki.py`, the coasters' courses off the map and the scan in `linnanmaki.json`), Oodi (`oodi.py`), Kamppi's chapel (`kappeli.py`), the Rock Church (`temppeli.py`),
+Linnanmäki (below), Oodi (`oodi.py`), Kamppi's chapel (`kappeli.py`), the Rock Church (`temppeli.py`),
 the Allas pools with the big wheel (`allas.py`), Kiasma (`kiasma.py`), Finlandia Hall (`finlandia.py`), the National Museum (`museo.py`), Stockmann with the old brick house on Esplanadi's corner (`stockmann.py`), the National Library
 (`kirjasto.py`). A house the recipe hides (`S.house(..., hide=True)`) is still met by a car at its old walls: where one is to drive through them, `S.free(x, z, degrees, hx, hz)`. `blender/shapes.py` has what curves:
 `skin` a net of points with shared normals (a wave of boards, a shell of zinc), `vault`, `curve`, `ring`, `reveal`. A front's outside is on the right of a to b in a frame turned as the map is:
 look at a new one from all four sides, a wall laid the other way is not there at all.
+
+Linnanmäki, the whole park (26 Dec 2026; Martin: "could yu find pics of linnanmäki attractions and all the buildings and model them to be real life looking more? also use blender as always"): every ride and house after
+photographs of 2022 to 2026 (looked at only), their places off the city's 5 cm air photo and the laser scan. Six recipes, a zone each, on `linna.py`'s helpers (`zone`, `at(x, z, degrees)`, `carpet` a yard's paving on the ground, `flag`,
+`bulbs`, `word`, `stall`, `table`, `disc`): `linnanmaki.py` (the coasters by their measured courses in `linnanmaki.json`, the towers, the big wheel, the brick water tower), `linnagate.py` (gate, theatre, cup carousel, round restaurant, terraces, old
+carousel), `linnayard.py` (ghost hotel, food court, Kirnu, Kehrä, bumper cars), `linnasouth.py` (Magia, Hiphop, the rapids, the small coasters, the playground), `linnaeast.py` (Kingi's castle, Swingi, chain carousel, circus castle,
+haunted lane, games) and `linnasea.py` (Mustekala, Pilotti, the sea world, the stage). Outlines read off the air photo are in `linnanmaki-plan.json`. What a new thing there wants to know:
+- Under ten thousand triangles a big ride, 3 MB a zone on the page: a trestle's member, a cable, a handrail is one face of the part `net` (seen from both sides, still), not a box; small things go into `t.small()` (drawn within 200 m).
+- The hill is 16 m high: a floor stands on `gy(...)` where it is asked, not on one height; a hall whose floor would lie in the hill is built out before it, as in life.
+- The park's own name and its rides' names are on their signs; a sponsor's never (their stands have invented words). Nobody stands in it.
+- After any of them: `python3 tools/hel/greenclear.py` (what the map plants on the new paving goes), `shops.py marks` (map shop signs inside the park go), `node tools/coplanar.mjs public/data/hel/bake linnagate` (and the
+  others), `node tools/hel/marks-test.mjs only=park:`, `freeze-profile route=hellinna`.
 
 Round the Central Station (24 Dec 2026, Martin's nine street pictures: "some more details around houses etc near helsinki train station"): `kaivokatu.py` (City-Center, Ylva's white house, the granite hotel),
 `asemaaukio.py` (Sokos and Vaakuna, the Post House, Vltava, the way down to the metro, the bus stops' roof), `asematori.py` (what stands on the squares: the tram stop's glass and railings, the garage ramp one drives

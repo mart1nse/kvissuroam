@@ -171,9 +171,9 @@ if (ONLY.includes('day')) {
   console.log('\nTHE DRIFT DAY');
   const { daySolids, dayCars } = await import('../src/world/hml/driftday.js');
   const S = daySolids(), C = dayCars().map(([x, z, yaw, id]) => ({ x, z, yaw, hx: 1.0, hz: 2.4, id }));
-  // (the arches' two legs by the straight stand nearer, each behind the wall that was there: 0.9 m and 2.3 m past the lap's edge)
+  // (one leg of the arch at the paddock's gate stands nearer, 2.4 m past the lap's edge)
   const near = [...S, ...C].map((b) => [lapFrom(b), b]).filter(([d]) => d < 3);
-  ok('nothing solid within 3 m of the timed lap but the arches\' legs behind its walls', near.length <= 2 && near.every(([d, b]) => d > 0.8 && b.hx < 0.7 && b.hz < 0.7), near.map(([d, b]) => `${d.toFixed(1)} m at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`).join('; '));
+  ok('nothing solid within 3 m of the timed lap but a leg of the gate\'s arch', near.length <= 1 && near.every(([d, b]) => d > 2.3 && b.hx < 0.7 && b.hz < 0.7), near.map(([d, b]) => `${d.toFixed(1)} m at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`).join('; '));
   const E = DRIFT.edge, on = [];
   // (the drift layout's own tarmac: from the slide's start to the finish and the way back; 9 is no edge there, and over 9 m from the middle the open field by the straight)
   for (const b of [...S, ...C]) for (const p of corners(b)) { let k = -1, d = 1e9; for (let i = 0; i + 1 < DRIFT.mid.length; i++) { const e = seg(p, DRIFT.mid[i], DRIFT.mid[i + 1]); if (e < d) { d = e; k = i; } } const w = Math.max(...[0, 1].map((q) => (Array.isArray(E[k]?.[q]) ? Math.hypot(E[k][q][0] - DRIFT.mid[k][0], E[k][q][1] - DRIFT.mid[k][1]) : (E[k]?.[q] ?? 9) === 9 ? 6 : Math.abs(E[k][q])))); if (d < w + (w > 9 ? 0.5 : 1.0)) { on.push(`${b.x.toFixed(0)}, ${b.z.toFixed(0)} ${d.toFixed(1)} of ${w.toFixed(1)}`); break; } }

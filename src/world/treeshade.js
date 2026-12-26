@@ -96,12 +96,10 @@ const LEAVES_LIGHTS = (at) => `
   #if NUM_DIR_LIGHTS > 0
   tpL *= smoothstep(0.08, 0.3, dot(normal, directionalLights[0].direction));
   #endif
-  if (tpL > 0.0) { tpN = textureLod(uTreePic, tpQ.xy, 2.0); tpL *= smoothstep(0.0, 0.1, tpN.r); }
-  if (tpL > 0.0) {
-    tpKind = max(1.0 - abs(tpN.a / tpN.r - vec4(1.0, 0.75, 0.5, 0.25)) * 4.0, 0.0);
-    tpKind /= max(dot(tpKind, vec4(1.0)), 0.01);
-    #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHTS > 0
-    if (tpOpen < 0.99) {
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHTS > 0
+  if (tpOpen < 0.99) {
+    leafNear(tpQ.xy, tpL, tpN, tpKind);
+    if (tpL > 0.0) {
       vec2 tpPx = directionalLightShadows[0].shadowMapSize;
       vec3 tpS3 = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w;
       #ifdef USE_REVERSED_DEPTH_BUFFER
@@ -122,12 +120,15 @@ const LEAVES_LIGHTS = (at) => `
       tpSun = 1.0 - (1.0 - tpOpen) * tpD;
       tpOwn = tpL;
     }
-    #endif
   }
+  #endif
 #endif
 `;
 const LEAVES_GROUND = (at) => LEAF_EDGE ? `
-    if (tpL > 0.0 && tpOpen > 0.01) {
+    // (none where a house has the sun anyway)
+    if (tpOpen <= 0.01 || tpT.y > 0.999) tpL = 0.0;
+    else if (tpN.r <= 0.0) leafNear(tpQ.xy, tpL, tpN, tpKind);          // (not asked yet)
+    if (tpL > 0.0) {
       float tpC = treePicOf(mix(mix(tpP, tpN, 0.5), tpW, 0.35), (${at}).y).x, tpLeaf = tpC > 0.001 ? leafRead(tpU, tpX, tpY, tpKind) : 0.0;
       tpT.x = mix(tpT.x, leafEdge(tpC, tpLeaf) * (1.0 - leafFaint(tpLeaf)), tpL);
     }` : '';
@@ -135,6 +136,14 @@ const LEAF_FAINT = 0.2;       // (and what of the sun still comes through a thic
 const LEAF_FAR = TOUCH ? '0.08' : '0.05';       // (how large a pixel may be, m, before the leaves go into a plain edge: a phone's are larger, and its picture of the crowns is all it has)
 const LEAF_W = 0.2;          // (how soft a leaf's outline is, in shares of the sun)
 export const LEAF_DECL = LEAF_EDGE ? `float leafEdge(float s, float leaf) { return smoothstep(${(-LEAF_W).toFixed(2)}, ${LEAF_W}, s * ${(1 + 2 * LEAF_W).toFixed(2)} - ${LEAF_W} - leaf); }
+// (the crowns near by, a read of their own, asked for only where a leaf may show: how thick they stand, which leaves they have, and l goes to none where there is none)
+void leafNear(vec2 at, inout float l, inout vec4 n, inout vec4 kind) {
+  if (l <= 0.0) return;
+  n = textureLod(uTreePic, at, 2.0); l *= smoothstep(0.0, 0.1, n.r);
+  if (l <= 0.0) return;
+  kind = max(1.0 - abs(n.a / n.r - vec4(1.0, 0.75, 0.5, 0.25)) * 4.0, 0.0);
+  kind /= max(dot(kind, vec4(1.0)), 0.01);
+}
 float leafFaint(float leaf) { return ${LEAF_FAINT} * smoothstep(0.35, 0.8, leaf); }
 // (the leaves at their own fineness: two reads along the way the road slants off, where the card's own way of it takes up to eight; x, y how a pixel lies on them)
 float leafRead(vec3 u, vec2 x, vec2 y, vec4 kind) {
@@ -167,17 +176,21 @@ export const treeShadeGround = (at) => `
   ${LEAF_EDGE ? '' : `${TREE_SHADE_OPEN}
   vec3 tpQ = treePicPlace(${at});`}
   ${MOVING_PIC ? `${LEAF_EDGE ? '' : 'vec4 tpW = tpQ.z > 0.0 ? textureLod(uTreePic, tpQ.xy, uTreePicH.w + 2.3) : vec4(0.0);'}
-  float tpM = log2(max(length(dFdx(tpQ.xy) * vec2(textureSize(uTreePic, 0))), length(dFdy(tpQ.xy) * vec2(textureSize(uTreePic, 0)))));
+  ${LEAF_EDGE ? '' : 'float tpM = log2(max(length(dFdx(tpQ.xy) * vec2(textureSize(uTreePic, 0))), length(dFdy(tpQ.xy) * vec2(textureSize(uTreePic, 0)))));'}
   // (right by the car, where the sun's own shadow has the whole word, nothing of the rest is asked)
   float tpFar = max(tpOpen, smoothstep(28.0, 58.0, length(vViewPosition)));
-  if (tpFar > 0.0 && tpW.r + tpW.b > 0.0) {
+  // (tpK: the evening's contrast. In the box, where that is all this has to say, nothing is asked where only houses stand)
+  float tpK = uTreePicSun.w * tpFar * smoothstep(0.05, 0.5, tpW.r) * min(1.0, tpQ.z * 2.0);
+  if (tpK > 0.0 || (tpOpen > 0.0 && tpW.r + tpW.b > 0.0)) {
+    ${LEAF_EDGE ? `vec2 tpX1 = tpX * vec2(1.0, ${(1 / LEAF_FLAT).toFixed(4)}), tpY1 = tpY * vec2(1.0, ${(1 / LEAF_FLAT).toFixed(4)});
+    float tpM = 0.5 * log2(max(dot(tpX1, tpX1), dot(tpY1, tpY1))) + uTreePicH.w + ${Math.log2(LEAF_M).toFixed(4)};` : ''}
     vec4 tpP = textureLod(uTreePic, tpQ.xy, tpM); vec2 tpT = treePicOf(tpP, (${at}).y);${LEAVES_GROUND(at)}
     tpT *= tpQ.z;
-    float tpS = max(tpT.x, tpT.y), tpA = tpW.r;` : `float tpFar = max(tpOpen, smoothstep(28.0, 58.0, length(vViewPosition)));
+    float tpS = max(tpT.x, tpT.y);` : `float tpFar = max(tpOpen, smoothstep(28.0, 58.0, length(vViewPosition)));
   if (tpQ.z > 0.0) {
     float tpS = tpQ.z * texture2D(uTreePic, tpQ.xy).r;
-    float tpA = textureLod(uTreePic, tpQ.xy, log2(5.0 * uTreePicAt.z * float(textureSize(uTreePic, 0).x))).r;`}
-    float tpK = uTreePicSun.w * tpFar * smoothstep(0.05, 0.5, tpA) * min(1.0, tpQ.z * 2.0);
+    float tpA = textureLod(uTreePic, tpQ.xy, log2(5.0 * uTreePicAt.z * float(textureSize(uTreePic, 0).x))).r;
+    float tpK = uTreePicSun.w * tpFar * smoothstep(0.05, 0.5, tpA) * min(1.0, tpQ.z * 2.0);`}
     float tpF = (1.0 - tpS) * tpK;
     reflectedLight.directDiffuse *= (1.0 - tpOpen * tpS) * (1.0 + 0.9 * tpF) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, tpF));
     reflectedLight.indirectDiffuse *= 1.0 - 0.32 * tpS * tpK;

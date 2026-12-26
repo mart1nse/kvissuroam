@@ -1,9 +1,9 @@
 """What a drift event brings to Ahvenisto, made in Blender (Martin, 25 Dec 2026, with four recordings and three pictures of the
 drift days there: "go frame by frame and ad all the detail of the ddirft track additions. so that both drift and track are
-dirvable at the same time"): the blown-up arches, the coaches with their tents and tiled floors, the crowd's
+dirvable at the same time"): the blown-up arch, the coaches with their tents and tiled floors, the crowd's
 fences, cones, the start light, recovery trucks, the scaffold stand, marquees and boxes.
 
-    /path/to/python-with-bpy tools/fin/blender/driftday.py [--samples 48] [--only arch,coach] [--look out.png]
+    /path/to/python-with-bpy tools/fin/blender/driftday.py [--samples 48] [--only coach,tier] [--look out.png]
 
 Made as life.py's things are (its head says how a unit lies and what its corners take) into public/data/hml/bake/driftday.bin;
 src/world/hml/driftday.js sets them down and has what is written on them. Kinds of things, never a real one: no team's livery, no name, no
@@ -57,22 +57,8 @@ def bars(k, u, a, b, y0, n, h=0.34, gap=0.2, lean=0.26):
             k.poly('slats', [[(u - w, s * (b * 1.055 + 0.012), y + lean), (u + w, s * (b * 1.055 + 0.012), y), (u + w, s * (b * 1.055 + 0.012), y + h), (u - w, s * (b * 1.055 + 0.012), y + h + lean)]], YELLOW, (0, s, 0))
 
 
-def guys(k, u, y, out, feet):
-    for v in (-1, 1):
-        tube(k, [(u, v * 0.3, y), (u + out, v * feet, 0.12)], 0.012, 3, 0xc9c6bd, 'slats')
-        k.box('wall', u + out - 0.24, u + out + 0.24, v * feet - 0.16, v * feet + 0.16, 0, 0.16, 0x8f8672); k.box('wall', u + out - 0.2, u + out + 0.2, v * feet - 0.13, v * feet + 0.13, 0.16, 0.25, 0x9a917b)
-
-
-def arch(k):
-    """The arch over the main straight: 18.5 m from leg to leg, 6.9 m high, so that all of the road goes under it."""
-    S, H, a, b = 18.5, 6.2, 0.68, 0.62
-    blown(k, [(-S / 2, 0), (-S / 2, 3.7), (-S / 2 + 2.7, H), (S / 2 - 2.7, H), (S / 2, 3.7), (S / 2, 0)], a, b, BLACK)
-    for s in (-1, 1): bars(k, s * S / 2, a, b, 0.35, 3); guys(k, s * (S / 2 - 0.4), 5.0, s * 1.6, 3.4)
-    k.box('wall', -S / 2 - 1.5, -S / 2 - 0.95, -0.9, -0.4, 0, 0.5, 0xc7ccd1); lathe(k, 'wall', -S / 2 - 1.22, -0.4, [(0.17, 0.08), (0.19, 0.25), (0.17, 0.42)], 9, DARK)      # (its blower)
-
-
 def gatearch(k):
-    """The smaller one over the paddock's way out to the course."""
+    """The one over the paddock's way out to the course, 7 m from leg to leg."""
     S, H, a, b = 7.0, 4.7, 0.48, 0.45
     blown(k, [(-S / 2, 0), (-S / 2, 3.0), (-S / 2 + 1.5, H), (S / 2 - 1.5, H), (S / 2, 3.0), (S / 2, 0)], a, b, BLACK)
     for s in (-1, 1): bars(k, s * S / 2, a, b, 0.3, 3, 0.27, 0.16, 0.2)
@@ -397,7 +383,7 @@ def screen(k):
     for s in (-1, 1): k.box('wall', s * 2.5, s * 2.95, 0.36, 0.72, 3.9, 5.4, BLACK)
 
 
-UNITS = [arch, gatearch, startlight, cone, conelow, crowdfence, leanboard, plasticnet, tyreroll, speaker, flood, truss, coach, semitrailer, awning, tiles,
+UNITS = [gatearch, startlight, cone, conelow, crowdfence, leanboard, plasticnet, tyreroll, speaker, flood, truss, coach, semitrailer, awning, tiles,
          recovery, loader, picker, block, tier, marquee, barbox, parasol, screen, waterblock]
 
 if __name__ == '__main__': main(UNITS, 'driftday', 26.0)

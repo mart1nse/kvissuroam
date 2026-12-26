@@ -26,6 +26,7 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
     python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
     python3 tools/fin/ahvenisto-drift-ground.py                   # and its ground, out of the 2026 scan alone (last section)
+    python3 tools/fin/ahvenisto-coverfoot.py                      # an even foot under the first corner's two covered walls (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     python3 tools/fin/ahvenisto-earth.py                          # the banks' bare earth and the mown strips (last section)
     python3 tools/fin/ahvenisto-bridge.py                         # the bridge at its length, the ground under it open (last section)
@@ -482,17 +483,19 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   the loop while no lap has gone another way, a lap that has yet to come to the fork among them, and all round, in the circuit's place, once a run has the track to itself or a car with no lap on
   has turned into the loop. The rallycross's edges are out for as long as somebody drifts (one ran across the loop's tarmac; "show drift course ones instead"): `drifting` in
   `src/race/ahvdriftlap.js`, asked by `ahvtracks.js`.
-- Over the fork hangs a sign (`forksign.js`, `?forksign=1`, as it stands, `2`, `3` the three designs, `0` none; "left is dirft and straight is circiut"): in as a car comes out of
+- Over the fork hangs a sign (`forksign.js`, `?forksign=0` without; one pill for both ways, his pick of three; "left is dirft and straight is circiut"): in as a car comes out of
   the first bend, gone once it has chosen. Not in a race, on the rallycross or on a run without a lap beside it.
 - The nine zones are lines of light on the road (`src/race/ahvzonelights.js`, one piece, one program; "minimal but still nice UX, some animation small and quick once hit"): so faint
   with no run on that they only say where they are, the next one with a sheen along it; a wheel in it is a flash and one ring that runs outwards, half a second, an outside
   zone fills behind the wheel, and behind the car each keeps the colour of what it was worth.
 - What stood round the event is `src/world/hml/driftday.js` (`?driftday=0` without), its units `tools/fin/blender/driftday.py` ->
-  `bake/driftday.bin`: the arches over the straight and at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
+  `bake/driftday.bin`: the arch at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
   stand and the stalls on the top road, the drift cloths on the walls, flags, the big screen, recovery trucks, race control's pad. Its 39 drift
   cars are the game's own parked ones, whole only right beside the player (`shy` in `src/world/parked.js`), so a lap going by builds none. Places
   were read off two drone shots with the camera fitted to the circuit's walls. A thing there is a line in its lists; what is solid keeps 3 m from the
   lap and clear of the layout.
+- Over the start and finish line stands the game's black gantry with LINNARING on it (`src/world/hml/gantry.js`; 26 Dec 2026: "remove drift gantry and ad our good old black gantry over the
+  whole track"), as over Audru's and Rapla's lines: its left tower behind the rail beyond the rallycross's way off the line, its right one behind the pit wall and its fence.
 - `node tools/ahvenisto-run-test.mjs only=rules,day,walls` (no page, seconds) after any change to the zones, the rules, the things or the walls;
   the whole of it (after `npm run build`, some 5 minutes) drives a run into the room, its board and replay, and a lap beside it.
 
@@ -616,6 +619,10 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   own, a car nobody makes). The covers give as the others do, but they rub twice as hard
   (`rub` of their line in `COVERS`): all the ground before them is free (`ahvrelax.js`), and thrown at them as a brake a car was half a second quicker round the bend than any
   way on the road (`soft-wall-test.mjs`, its fourth corner).
+  Their tops are one even line from joint to joint (the same evening; Martin, of the picture beside his recording: "the upper parts seem a bit wavy. in the video the upper
+  part moves more evenly onwards"). Two things made them wave. The sheets: these two walls have tight ones of their own (`taut` in `COVERS`; `taut` in `tarps.py`, units
+  `tauta` to `tautd`, the last one short of its end so the dark of the tyres shows, as in the recording). And the ground: they stand in a bank's toe, which the 2 m grid has half a metre
+  high at one node and not at the next, so a joint stood up to 30 cm off its neighbours' line; `ahvenisto-coverfoot.py` lays an even foot under them, nothing within 1.5 m of the lap touched.
   The wall's real place is past where the map's bridge over the access road ended, so `ahvenisto-tunnel.py` lays that lid out to the wall and the rail
   (15.2 m wide for 13.5), its top the same tilted plane: the road's heights stay to the last centimetre.
 - The sand outside the last corner (26 Dec 2026; Martin, with a recording from a car and a picture of the game: "ahvenisto last corner outside - looks to be a sand

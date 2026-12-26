@@ -966,10 +966,12 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
       if (built || asked) return;
       asked = true; early = true;
       world.loadAround(2650, 490, 360);
-      // (a square's data comes first, then its ground and things are made in the queue: wait for them all, 30 s at most)
+      // (a square's data comes first, then its ground and things are made in the queue: wait for them all, 30 s at most. A start slower
+      // than that leaves it to `update`, which asks for the squares again as the car comes near: before 26 Dec 2026 nothing did, and the stage
+      // had no arches, bales or line for that whole visit)
       const t0 = performance.now(), ready = () => groundPts().every(([gx, gz]) => world.ready(gx, gz));
       jobs.add(function* () {
-        while (!built && !ready()) { if (performance.now() - t0 > 30000) { early = false; return; } yield 'wait'; }
+        while (!built && !ready()) { if (performance.now() - t0 > 30000) { early = asked = false; return; } yield 'wait'; }
         if (built) { early = false; return; }
         built = true; shownEarly = true; group.visible = true;
         yield* build();

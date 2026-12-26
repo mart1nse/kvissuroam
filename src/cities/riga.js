@@ -28,6 +28,8 @@ export const SKY_THEMES = ['ROSE', 'BALTIC AMBER', 'WHITE NIGHT', 'JUGENDSTIL', 
 export { createWetMirror } from '../wetmirror.js';
 export { createWetStreaks } from '../world/wetstreaks.js';
 export { createRainbow } from '../sky/rainbow.js';
+// (its pigeons, crows and gulls; Martin, 26 Dec 2026)
+export { createNature } from '../world/riga/birds.js';
 // (its air and light: mist in the streets, steam, one wind; Martin, 26 Dec 2026)
 export { createStreetAir } from '../streetair.js';
 export { createAmbience } from '../world/riga/ambience.js';

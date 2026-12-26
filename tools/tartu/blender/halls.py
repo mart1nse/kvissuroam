@@ -632,6 +632,8 @@ def well(poly, floors, top, deep=3.4, sky=True, rail='glass', cols=None, power=5
                 if y1 + 3.1 < z: l.sheet(k, 'lit render', a, b, y1 + 3.1, z, WHITE, -deep)
                 k.face('lit render', [l.P(a, 0, z), l.P(b, 0, z), l.P(b, -deep, z), l.P(a, -deep, z)], WHITE, (0, 0, -1)); k.face('lit slabs', [l.P(a, 0, y1), l.P(b, 0, y1), l.P(b, -deep, y1), l.P(a, -deep, y1)], SLAB, (0, 0, 1))
                 if names and l.L > 6 and i % 2 == 0: t = names.pop(0); letters(k, l, (a + b) / 2, y1 + 2.62, t, min(0.34, 3.0 / max(1, width(t, 1.0))), 0xfff6e6, -deep + 0.14, 'lamp', 0, BOLD, True)
+            for a, b in ((-deep, 0), (l.L, l.L + deep)): l.sheet(k, 'lit render', a, b, y1, z, WHITE, -deep)       # (the hole's corners: the walls meet there)
+            k.face('lit render', [l.P(a, 0, z), l.P(b, 0, z), l.P(b, -deep, z), l.P(a, -deep, z)], WHITE, (0, 0, -1)); k.face('lit slabs', [l.P(a, 0, y1), l.P(b, 0, y1), l.P(b, -deep, y1), l.P(a, -deep, y1)], SLAB, (0, 0, 1))
             if l.L > 5: strip(k, l.p(0.5, -1.4), l.p(l.L - 0.5, -1.4), z - 0.02, 0.1, 0.8)
             z0 = z
     over = poly.buffer(deep, join_style=2); a0, b0, a1, b1 = over.bounds

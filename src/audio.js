@@ -350,6 +350,9 @@ export function createAudio() {
     } else if (kind === 'bounce') {
       tone(t, 'triangle', 170 + Math.random() * 50, 105, 0.12, 0.16 * L);
       burst(t, 0.06, 'lowpass', 600, 1, 0.1 * L);
+    } else if (kind === 'pebble') {                                                      // a stone flicked up under the floor: a dry tick
+      burst(t, 0.022, 'bandpass', 2300 + Math.random() * 2600, 2.2, 0.05 * L);
+      if (Math.random() < 0.6) tone(t, 'triangle', 700 + Math.random() * 500, 520, 0.03, 0.02 * L);
     } else if (kind === 'post') {
       tone(t, 'square', 520 + Math.random() * 60, 380, 0.09, 0.05 * L);                  // the steel
       tone(t, 'triangle', 1380 + Math.random() * 150, 1250, 0.16, 0.05 * L);

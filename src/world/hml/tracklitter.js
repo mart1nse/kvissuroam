@@ -1,0 +1,127 @@
+// What lies on Ahvenisto's tarmac beside the line, and where (Martin, 25 Dec 2026: "away from the ideal line, there is perhaps a bit of
+// dust, some rubber bits, fine a nd a few coarser", then "1, 2, 3 and perhaps a not so dramatci 5 too": stones dragged onto the road where cars run
+// wide, clods and grass at the inside of the bends, pine needles and cones by the woods, a powder streak over an oil spill). How it looks and
+// what a car does to it is src/race/litter.js and litterfine.js; here is only what lies at which metre of the lap. `?litter=0` without.
+//
+// The line itself is swept clean: how worn the road is at each spot is asked of the worn line's own picture of the laps driven here (tarmac.js),
+// so nothing lies where the cars go. The dust is thin and as dark as the road: Ahvenisto's tarmac stays dark (he, 23 Dec: "lighter is not better").
+// Nothing of it is met by a car: a lap with it is a lap without it.
+import { jobs } from '../../jobs.js';
+import { createLitter, LITTER } from '../../race/litter.js';
+import { bends, apexes } from './tarmac.js';
+
+export { LITTER };
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const swell = (u, k) => { const i = Math.floor(u), f = u - i, w = f * f * (3 - 2 * f); return hash(i, k) * (1 - w) + hash(i + 1, k) * w; };
+const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// beside the tarmac bare sand and gravel (metres along the lap / 2, the side: + right): what the cars drag in from there (seen in his recordings)
+const SAND = [[600, 630, 1], [765, 805, 1], [1037, 1068, 1], [1345, 1395, -1]];
+// the oil spills that somebody has swept powder over (two of tarmac.js's six): lap point, side, m along, how much
+const POWDER = [[425, -1, 19, 0.5], [913, -1, 15, 0.42]];
+
+// d: { P, HW, NORM (the driver's right), Y, floor(x, z, i), kerbs [[side, from, to]], kerbWide, runs (rails and walls: { pts }), line (the worn line, or null) }
+export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, floor, kerbs, kerbWide, runs, line }) {
+  const N = P.length, room = { 1: new Float32Array(N).fill(9), '-1': new Float32Array(N).fill(9) }, F = Float32Array.from(HW);
+  let litter = null;
+  // (a bit comes down on the road or its verge, never in a wall or behind a rail)
+  const mayLand = (x, z, i) => { if (i < 0) return true; const o = (x - P[i][0]) * NORM[i][0] + (z - P[i][1]) * NORM[i][1]; return Math.abs(o) < Math.min(F[i] + 2.6, room[o > 0 ? 1 : -1][i]); };
+  if (LITTER) litter = createLitter({ world, phone, sun, sound, mayLand });
+
+  function* build(group) {
+    if (!litter) return;
+    for (let k = 0; line && !line.loaded() && k < 400; k++) yield 'wait';               // (the worn line's file; without it the middle of the road counts as driven)
+    // ---- how near a rail or a wall stands
+    for (const r of runs) for (let k = 0; k + 1 < r.pts.length; k++) {
+      const [ax, az] = r.pts[k], [bx, bz] = r.pts[k + 1], l = Math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+      for (let u = 0; u <= l; u += 1.5) {
+        const x = ax + (bx - ax) * u / (l || 1), z = az + (bz - az) * u / (l || 1);
+        for (let i = 0; i < N; i += 2) {
+          const dx = x - P[i][0], dz = z - P[i][1];
+          if (dx * dx + dz * dz > 100) continue;
+          const o = dx * NORM[i][0] + dz * NORM[i][1], s = o > 0 ? 1 : -1;
+          if (dx * dx + dz * dz - o * o < 4) for (let j = -1; j <= 2; j++) { const q = (i + j + N) % N; room[s][q] = Math.min(room[s][q], Math.max(0.5, Math.abs(o) - 0.3)); }
+        }
+      }
+      if (jobs.late()) yield;
+    }
+    // ---- the lap read once: its bends, where cars run wide out of them, where they cut in, the trees beside it
+    const turn = bends(P), tops = apexes(turn), side = (v) => ({ 1: new Float32Array(N).fill(v), '-1': new Float32Array(N).fill(v) });
+    const wide = side(0), rub = side(0), cut = side(0), wood = side(0), kerb = side(0);
+    const spread = (a, from, to, much) => { for (let i = from; i <= to; i++) { const u = (i - from) / (to - from), q = (i + N * 2) % N; a[q] = Math.max(a[q], much * step(0, 0.3, u) * step(1, 0.45, u)); } };
+    for (const i of tops) {
+      const inn = Math.sign(turn[i]), t = Math.abs(turn[i]), sharp = Math.min(1, 0.35 + t * 1.6);
+      spread(wide[-inn], i + 5, i + 34, sharp); spread(rub[-inn], i - 10, i + 30, sharp); spread(rub[inn], i - 34, i - 9, 0.5 * sharp);
+      spread(cut[inn], i - 9, i + 11, sharp);
+    }
+    for (const [a, b, s] of SAND) spread(wide[s], a - 6, b + 14, 0.8);
+    for (const [s, a, b] of kerbs) for (let i = a; i <= b; i++) kerb[s][i % N] = 1;
+    for (const s of [1, -1]) {
+      let n = 0;
+      for (let i = 0; i < N; i++) {
+        if (i % 3 === 0) { n = 0; world.treesNear(P[i][0] + s * NORM[i][0] * (F[i] + 6), P[i][1] + s * NORM[i][1] * (F[i] + 6), 13, () => { n++; }); }
+        wood[s][i] = Math.min(1, n / 5) * Math.max(0, swell(i / 11, s + 31) * 1.6 - 0.45);
+        if (jobs.late()) yield;
+      }
+    }
+    // how driven the road is at a spot (0 to 1), a metre to each side with it: the bits lie clear of it
+    const LEN = new Float32Array(N + 1); for (let i = 0; i < N; i++) { const b = P[(i + 1) % N]; LEN[i + 1] = LEN[i] + Math.sqrt((b[0] - P[i][0]) ** 2 + (b[1] - P[i][1]) ** 2); }
+    const known = !!line?.loaded(), worn = (i, o) => (known ? Math.max(line.worn(LEN[i], o), 0.8 * line.worn(LEN[i], o - 0.8), 0.8 * line.worn(LEN[i], o + 0.8)) : 1 - step(0.25, 0.6, Math.abs(o) / F[i]));
+    const clear = (i, o) => 1 - step(0.06, 0.34, worn(i, o));
+    const powder = (i, o) => {
+      let w = 0;
+      for (const [s, sd, long, much] of POWDER) {
+        const u = (LEN[i] - LEN[s]) / long;
+        if (u < 0 || u > 1) continue;
+        const mid = sd * (F[s] * 0.42 + 0.9) + 0.5 * Math.sin(u * 4) * sd, d = Math.abs(o - mid) / (0.55 + 0.45 * Math.sin(3.14 * u));
+        w = Math.max(w, much * step(1.5, 0.35, d) * step(0, 0.12, u) * step(1, 0.6, u));
+      }
+      return w;
+    };
+    // ---- the fine bits: how much of each kind (rubber, grit, needles, soil, powder, dust) lies o metres to the right of lap point i
+    const weigh = (i, o, W) => {
+      const s = o > 0 ? 1 : -1, a = Math.abs(o), e = F[i] - a, f = a / F[i], c = clear(i, o), blot = 0.45 + 0.9 * swell(i / 7.3, s * 5 + 9), edge = step(2.6, 0.2, e);
+      W[0] = c * Math.min(1, (0.10 + 0.2 * step(0.3, 0.8, f) + 1.1 * rub[s][i] * step(0.25, 0.6, f) * step(1.02, 0.86, f)) * blot);
+      W[1] = Math.min(1, c * (0.06 + 0.2 * edge) * blot + (0.35 + 0.65 * c) * 0.85 * wide[s][i] * step(3.4, 0.3, e) * (0.55 + 0.6 * swell(i / 3.1, s + 71)));
+      W[2] = Math.min(1, (0.25 + 0.75 * c) * wood[s][i] * (0.95 * step(2.1, 0.15, e) + 0.10 * step(0.2, 0.7, f)));
+      W[3] = Math.min(1, (0.45 + 0.55 * c) * (1.0 * cut[s][i] * step(1.9, 0.1, e) + 0.12 * step(0.8, 0.05, e) * blot));
+      W[4] = powder(i, o);
+      W[5] = c * Math.min(1, 0.16 + 0.8 * f * f * blot + 0.45 * wide[s][i] * edge + 0.3 * edge * blot);
+    };
+    // ---- the coarse ones
+    const list = litter.list(), e = 0.5;
+    let q = 0;
+    const lay = (kind, i, o, size, on = 0) => {
+      const t = (hash(++q, i) - 0.5) * 2, x = P[i][0] + NORM[i][0] * o - NORM[i][1] * t, z = P[i][1] + NORM[i][1] * o + NORM[i][0] * t, y = floor(x, z, i);
+      if (Math.abs(y - Y[i]) > 1.2) return;
+      const gx = on ? 0 : (floor(x + e, z, i) - floor(x - e, z, i)) / (2 * e), gz = on ? 0 : (floor(x, z + e, i) - floor(x, z - e, i)) / (2 * e);
+      list.put(kind, x, y, z, hash(q, 3) * 6.283, size, hash(q, 7), Math.abs(gx) < 0.3 ? gx : 0, Math.abs(gz) < 0.3 ? gz : 0);
+    };
+    // how many at a point: a number with a fraction, the fraction by chance
+    const some = (n, i, k) => Math.floor(n + hash(i * 3.7, k)), big = (a, b, k) => a + (b - a) * hash(q + 0.5, k) ** 2.2;
+    for (const s of [1, -1]) {
+      for (let i = 0; i < N; i++) {
+        const h = F[i], blot = 0.3 + 1.2 * swell(i / 6.1, s * 7 + 3), at = (from, to, p, k) => s * (h - from - (to - from) * hash(q * 1.7 + i, k) ** p);
+        const drop = (kind, n, from, to, p, a, b, k, keep = 0) => { for (let j = some(n, i + j0, k); j > 0; j--) { const o = at(from, to, p, k + j); if (hash(q, k + 50) < Math.max(keep, clear(i, o))) lay(kind, i, o, big(a, b, k)); else q++; } }, j0 = s * 0.31;
+        // rubber: a few anywhere off the line, most in a lane out from it where the bends throw it
+        const r = (0.22 + 3.4 * rub[s][i]) * blot;
+        drop('roll', r * 1.2, 0.3, h * 0.72, 1, 0.9, 2.9, 11); drop('crumb', r * 1.5, 0.25, h * 0.78, 1, 0.8, 2.7, 12); drop('shred', 0.012 + 0.16 * rub[s][i], 0.3, h * 0.7, 1, 0.7, 1.3, 25);
+        // stones: dragged in where cars run wide or bare sand lies beside the road
+        const g = wide[s][i] * (0.4 + 0.9 * swell(i / 3.1, s + 71));
+        drop('stone', 0.10 * blot + 5.5 * g, 0, 3.2, 1.6, 0.7, 2.4, 13); drop('pebble', 0.05 * blot + 2.2 * g, 0, 2.6, 1.7, 0.8, 2.5, 14);
+        // earth and turf at the inside, where wheels cut in (not swept off by the line: each lap brings new)
+        const c = cut[s][i];
+        if (c > 0) {
+          drop('soil', 5.5 * c * blot, -0.1, 2.4, 1.7, 0.8, 3.2, 15, 0.45); drop('clod', 0.7 * c, -0.05, 1.5, 1.5, 0.4, 1.05, 16, 0.5); drop('turf', 0.9 * c, -0.05, 1.7, 1.5, 0.6, 1.4, 17, 0.45);
+          // (and some crumbs left on the kerb itself)
+          if (kerb[s][i]) { for (let j = some(2.2 * c, i, 18); j > 0; j--) lay(hash(q, 19) < 0.8 ? 'soil' : 'turf', i, s * (h + 0.2 + (kerbWide - 0.3) * hash(q, 20)), big(0.6, 2.4, 21), 1); }
+        }
+        // needles in drifts along the edge by the woods, a cone and a twig now and then
+        const w = wood[s][i];
+        if (w > 0.02) { drop('needles', 5 * w, -0.1, 2.3, 1.8, 0.8, 1.7, 22, 0.2); drop('cone', 0.42 * w, 0, h * 0.7, 1.6, 0.8, 1.5, 23, 0.1); drop('twig', 0.5 * w, 0, h * 0.8, 1.6, 0.6, 1.8, 24, 0.1); }
+        if (jobs.late()) yield;
+      }
+    }
+    yield* litter.build(group, list, { P, NORM, left: F, right: F, Y, y: floor, weigh });
+  }
+  return { build, update: (at, own, dt, others) => litter?.update(at, own, dt, others), info: () => litter?.info() || null, litter };
+}

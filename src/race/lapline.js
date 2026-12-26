@@ -253,6 +253,13 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
   }
 
   return {
+    // how worn the road is (0 to 1) s metres along the lap, d metres to the right of its line as driven; and whether that is known yet
+    loaded: () => !!band,
+    worn(s, d) {
+      if (!band) return 0;
+      const { rows, cols, os, od, e } = data, r = ((Math.round(s / os) % rows) + rows) % rows, c = Math.round((d + e) / od);
+      return c < 0 || c >= cols ? 0 : band[r * cols + c] / 255;
+    },
     // (for the tests and the pictures: show(false, true) leaves only the tyre marks in, for what is built now)
     show(band = true, marks = true) { for (const s of stretches) { if (s.band) s.band.visible = band; if (s.marks) s.marks.visible = marks; } },
     info: () => ({ loaded: !!data, runs: data?.runs || 0, built: stretches.filter((s) => s.band || s.marks).length,

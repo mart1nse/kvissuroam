@@ -15,6 +15,7 @@
 // round the car where the whole city's lists held 7; a square is not ready before its kerbs are, so nothing stands on
 // the flat ground. A line's marked parts are a neighbour's, reaching in: felt, not drawn.
 import * as THREE from 'three';
+import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
 import { DATA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
@@ -412,6 +413,14 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
     jobs.add(function* () {
       if (!mat) {
         mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: yield* picture(phone, !L || L.v !== null) });
+        if (MOSSY) {
+          mat.onBeforeCompile = (sh) => {
+            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMoss;').replace('#include <project_vertex>', '#include <project_vertex>\nvMoss = (modelMatrix * vec4(transformed, 1.0)).xz;');
+            sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${MOSS_GLSL}`)
+              .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mossy(diffuseColor.rgb, texture2D(map, vMapUv).g, vMoss);');
+          };
+          mat.customProgramCacheKey = () => 'mossy walks';
+        }
         yield 'frame';
       }
       const e = squares.get(k);

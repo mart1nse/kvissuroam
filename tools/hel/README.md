@@ -221,3 +221,7 @@ rolling road, a judges' scaffold, paddock tents, wheels, turbos and a car carrie
   is near one. After a change: `node tools/bake/parked-lods.mjs <kind>`. `tools/car-viewer/index.html?car=<kind>` shows one.
 - One street car in eleven is such a car, or a quick one (`HERE_AND_THERE` in `src/world/parked.js`), in Hämeenlinna one in six of the car parks' cars (`tools/fin/cars.py`; none by the circuit).
 - After a new recipe or a moved car: `python3 tools/hel/cars.py tidy` (Helsinki), `python3 tools/fin/cars.py` (Hämeenlinna), or a street car stands in it.
+
+## Leaves, moss, creeper, reeds, birds and the wind (26 Dec 2026)
+Helsinki has them from the same files as Hämeenlinna: `tools/fin/README.md`, "Nature under the northern lights". What is Helsinki's own is three lists: the squares' pigeons and crows
+(`src/world/fin/flocks.js`), where creeper is at home (`HOME` in `src/world/housewalls.js`) and how much of a natural shore has reeds (`SHARE` in `src/world/fin/shore.js`).

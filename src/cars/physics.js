@@ -123,9 +123,10 @@ const SPLIT_HOLD = 1.2;          // ...the exit's share lasts this long out of t
 const SPLIT_SLIP = [0.4, 1.5];   // ...the rear tread running this much faster than the front's (m/s) begins, and is all of, wheel slip
 const VC_V = 2;                 // a viscous coupling has made its whole shift once one axle runs this far ahead (m/s)
 const PIVOT_KMH = [10, 20];      // a four-wheel-drive hairpin pivot (handbrake, full lock, floored) is all there with the rear axle slower than this, gone past the second (km/h)
-const PIVOT_PUSH = 0.16, PIVOT_YAW = 2.8, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
-const PIVOT_FROM = 0.3, PIVOT_REVS = 0.85, PIVOT_RISE = 1.2;   // ...starting at this share of it, then coming in at up to 1.5 x this much a second with the revs up to this share of the shift point, half that from idle
+const PIVOT_PUSH = 0.16, PIVOT_YAW = 2, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
+const PIVOT_FROM = 0.3, PIVOT_REVS = 0.85, PIVOT_RISE = 0.9;   // ...starting at this share of it, then coming in at up to 1.5 x this much a second with the revs up to this share of the shift point, half that from idle
 const PIVOT_HOLD = 15, PIVOT_HOLD_KMH = [10, 20], PIVOT_HOLD_ACC = 12;   // ...about the inside rear wheel: its tread held still at this rate (1/s), slowed at most this much (m/s2), once it moves slower than the first (km/h), until the pivot ends or it is dragged past the second
+const PIVOT_FREE = 1, PIVOT_DRAG = 4, PIVOT_DRAG_IN = 1.5;   // ...and round that wheel the car turns freely up to the first (rad/s), held back past it by this much of the rest (1/s), all of it this quickly from when the wheel is planted (1/s)
 // The donut helper (the yaw push that holds a donut in its band, with its ease-in, softening and wander, and the
 // twin-motor EVs' rear shift in a slide) is off for every car since Martin drove them without it (2026-11-22: the
 // manual cars light their tyres up, so the driver modulates a donut himself, and it felt more natural). ?donut=1
@@ -772,13 +773,13 @@ const tmpG = [0, 0];
 const tmpA = [0, 0];
 const tmpR = [0, 0, 0, 0];
 // a bridge's pier against a car's nose and tail on the ground (moved): the deepest push, its direction in [0], [1], its
-// depth in [2] (and returned)
-const PIER_OUT = new Float64Array(3), pierR = [0, 0, 0, 0];
+// depth in [2] (and returned), what it scrubs in [3]
+const PIER_OUT = new Float64Array(4), pierR = [0, 0, 0, 0];
 function pierEnds(car, world, y, hwid, hl, fx, fz) {
   PIER_OUT[2] = 0;
   for (let i = 0; i < 2; i++) {
     const k = i === 0 ? 0.6 : -0.6;
-    if (world.pierAt(car.x + fx * hl * k, car.z + fz * hl * k, y, hwid + 0.25, pierR) && pierR[2] > PIER_OUT[2]) { PIER_OUT[0] = pierR[0]; PIER_OUT[1] = pierR[1]; PIER_OUT[2] = pierR[2]; }
+    if (world.pierAt(car.x + fx * hl * k, car.z + fz * hl * k, y, hwid + 0.25, pierR) && pierR[2] > PIER_OUT[2]) { PIER_OUT[0] = pierR[0]; PIER_OUT[1] = pierR[1]; PIER_OUT[2] = pierR[2]; PIER_OUT[3] = pierR[3]; }
   }
   return PIER_OUT[2];
 }
@@ -846,6 +847,11 @@ function nearBox(list, x, z) {
   for (let i = 0; i < list.length; i++) if (boxDist(list[i], x, z) < 0.5) return true;
   return false;
 }
+// What a wall that scrubs (a box's or a pier's `scrub`, k; Helsinki Thunder's) takes off the speed along it (vt, m/s, either way) in one step: as
+// much as it is leant on (vn, m/s into it, under 0), more the harder it is hit (twice that at WALL_HARD, or its tyres were a slow car's quickest brake), and
+// RAIL_RUB m/s/s for each unit of scrub for touching it at all, less of that under WALL_V, or a car set against the wall could not pull away
+const WALL_V = 15, WALL_HARD = 8;
+const wallScrub = (vt, k, vn, dt) => { const v = Math.abs(vt); return Math.min(v, k * (RAIL_RUB * dt * Math.min(1, v / WALL_V) - vn * (1 - vn / WALL_HARD))) * (vt < 0 ? -1 : 1); };
 // does another box of the list carry on from the end of b at (ex, ez)?
 function joined(list, b, ex, ez) {
   for (let i = 0; i < list.length; i++) if (list[i] !== b && boxDist(list[i], ex, ez) < 0.05) return true;
@@ -905,7 +911,7 @@ function boxContact(car, b, list, fx, fz, rx, rz, hl, hw, contact) {
     const along = px * nx + pz * nz;
     px -= nx * (along + cf); pz -= nz * (along + cf);
   }
-  if (pen > 0) contact(nx, nz, px, pz, pen);
+  if (pen > 0) contact(nx, nz, px, pz, pen, b.scrub);
 }
 
 // A car in the air with a wheel down to the ground under it (within its springs' droop): each wheel's spring and
@@ -2071,7 +2077,7 @@ function substep(car, input, world, dt) {
   // The hairpin pivot's pull (see `pivot`): the tyre model has the spinning fronts' sideways bite and the locked rears'
   // scrub fight the swing more than a real car does, so on the spot it turned only 30 degrees in two seconds. While the
   // fronts spin, a push helps them round, as much as their ground's grip allows, easing off as the car turns towards
-  // PIVOT_YAW: about half way round in a second from standing still, all the way in under two.
+  // PIVOT_YAW: an eighth of a turn in the first second from standing still, two fifths in two.
   // (it eases in, Martin 2026-11-27: the push starts at PIVOT_FROM and builds up over about half a second, slower the
   // lower the revs: floored from idle it starts gently and quickens as the engine comes up towards PIVOT_REVS of its
   // shift point. An electric motor counts as revs up. Let go, it is gone in a quarter second.)
@@ -2084,6 +2090,16 @@ function substep(car, input, world, dt) {
     const turn = Math.sign(steerIn), have = car.yawRate * turn;
     const room = Math.min(1, Math.max(0, (PIVOT_YAW - have) / PIVOT_EASE));
     MZ += turn * car.pivotK * car.pullF * room * PIVOT_PUSH * Math.min(1, sf.mu * tyreF) * m * G * L * load;
+  }
+  // (Martin 2026-12-26, with a recording of the Murciélago: "make the handrbake on and flooring it with full lock turning
+  // effect slower. geenrsal thing". Once under way the spinning fronts dragged the car on past the push's own rate, up to
+  // 190 deg/s, a whole turn in 1.9 s and quicker than a donut. The locked outer rear tyre scrubbing round the planted one
+  // holds it back now: 65 to 95 deg/s, a whole turn in some 4 s. Only while the inside rear is planted (car.pivotHold), and
+  // coming in softly, so a handbrake turn on the move is as it was until the car has all but stopped)
+  car.pivotDrag = pivot > 0 && car.pivotHold ? Math.min(1, (car.pivotDrag || 0) + PIVOT_DRAG_IN * dt) : 0;
+  if (car.pivotDrag > 0) {
+    const turn = Math.sign(steerIn), over = car.yawRate * turn - PIVOT_FREE;
+    if (over > 0) MZ -= turn * car.pivotDrag * pivot * PIVOT_DRAG * over * car.iz * load;
   }
   // At walking pace a real car cannot whip its tail round: the tyres scrub, the body has to roll and
   // the driveline winds up first. The slip-angle model overstates the bite there (and the donut hold
@@ -2200,7 +2216,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
   if (high) car.highAt = car.time;
   car.onHigh = high;
   const eased = car.highAt !== undefined && car.time - car.highAt < 1.5;
-  const contact = (nx, nz, ox, oz, pen) => {
+  const contact = (nx, nz, ox, oz, pen, scrub) => {
     // velocity of the contact point (yaw is clockwise: v + w x r in the x/z plane)
     const pvx = wvx - car.yawRate * oz, pvz = wvz + car.yawRate * ox;
     const vn = pvx * nx + pvz * nz;
@@ -2223,6 +2239,8 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     jt = Math.max(-jtMax, Math.min(jtMax, jt));
     wvx += (j * nx + jt * tx) / m; wvz += (j * nz + jt * tz) / m;
     car.yawRate += (rn * j + rt * jt) / car.iz;
+    // (a wall that scrubs, a box's `scrub`: the Helsinki Thunder circuit's, src/world/hel/thunder.js)
+    if (scrub > 0) { const k = wallScrub(wvx * tx + wvz * tz, scrub, vn, dt); wvx -= k * tx; wvz -= k * tz; }
     car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
     car.hit = Math.max(car.hit, -vn);
   };
@@ -2451,7 +2469,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
   const topY = (car.tip ? Math.max(car.y, car.tip.hS) : car.y) + 0.4;
   // (felt at the nose, the middle and the tail, as the terrace walls below are: with the middle alone a car nosed
   // square against a railing had its front wheels past the deck's edge, and fell through the bridge, 26 Nov)
-  let railD = 0, railX = 0, railZ = 0, railMu = 0;
+  let railD = 0, railX = 0, railZ = 0, railMu = 0, pierMu = 0;
   if (world.railPush) {
     const mid = world.railPush(car.x, car.z, topY, hwid, tmpR);
     if (mid) { railD = tmpR[2]; railX = tmpR[0]; railZ = tmpR[1]; railMu = tmpR[3]; }
@@ -2475,7 +2493,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
       // (on the ground the nose and the tail meet a bridge's piers too: with the middle alone a car went at a pier head on
       // with its bonnet through it to the windscreen; Martin, 20 Dec 2026, of Rapla's pylons: "actually be the size they
       // looklike")
-      if (world.pierAt !== undefined && pierEnds(car, world, topY, hwid, hl, fx, fz) > railD) { railD = PIER_OUT[2]; railX = PIER_OUT[0]; railZ = PIER_OUT[1]; railMu = 0; }
+      if (world.pierAt !== undefined && pierEnds(car, world, topY, hwid, hl, fx, fz) > railD) { railD = PIER_OUT[2]; railX = PIER_OUT[0]; railZ = PIER_OUT[1]; railMu = 0; pierMu = PIER_OUT[3]; }
     }
   }
   if (railD > 0) {
@@ -2493,6 +2511,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
         wvx += dv * nz; wvz -= dv * nx;
         if (-vn > car.railV) car.railV = -vn;
       }
+      if (pierMu > 0) { const k = wallScrub(wvz * nx - wvx * nz, pierMu, vn, dt); wvx += k * nz; wvz -= k * nx; }
       car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
       car.hit = Math.max(car.hit, -vn);
     }

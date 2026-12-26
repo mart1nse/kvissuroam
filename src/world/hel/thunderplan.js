@@ -15,6 +15,10 @@ export const GAPS = [
   [1, 122, 127], [1, 228, 233], [1, 319, 324.5], [1, 411, 416.5], [1, 545.5, 551], [1, 637, 644], [1, 753.5, 759], [1, 787, 793.5], [1, 905, 910.5], [1, 1026, 1031.5], [1, 1098, 1103.5], [1, 1295, 1316], [1, 1501, 1506],
   [-1, 101, 106.5], [-1, 428, 433], [-1, 633, 640.5], [-1, 750, 755.5], [-1, 1085, 1091], [-1, 1297, 1317],
 ];
+// ---- how much of a car's speed the walls and the tyres take while it leans on them (src/cars/physics.js wallScrub). Martin, 26 Dec 2026: "review scenarios of
+// riding the walls fro quicker corner speed": with none, a car steered round a bend by the wall on its outside, hardly braking, was 1.5 to 2 s a bend quicker
+// than one on the road; with this much no such way was found in any bend (tools/thunder-limits-test.mjs), and a light touch, 3 degrees at 140 km/h, costs some 10 km/h
+export const SCRUB = 0.7;
 // ---- rows of tyres before the wall, [side, from, to, model]: at the ends of the straights and on the bends' outer sides; `in`: no
 // room behind (a house, a pillar), the row stands on the course
 export const TYRE_ROWS = [

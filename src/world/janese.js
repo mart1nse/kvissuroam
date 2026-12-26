@@ -4,12 +4,15 @@
 // handbrake on, scrubbing to a stop). The rack is bolted down. Where the BMW ends up is remembered for
 // the browser session, like knocked-over street furniture (props.js).
 import * as THREE from 'three';
-import { buildCarModel, buildCarInWorker } from '../cars/models/index.js';
+import { buildCarModel, buildCarInWorker, legendReady } from '../cars/models/index.js';
 import { warm } from '../warm.js';
 import { flying } from '../flying.js';
 import { buildRack, buildLifter } from './squatter.js';
 import { buildLiftBoard } from './liftboard.js';
 import { liftClock, liftsAt } from './regulars.js';
+import { jobs } from '../jobs.js';
+import { lifterFine } from './lifterfine.js';
+import { heroFile, heroGear, gearPair, alive } from './heroes.js';
 
 // road centre line 1955.2,1472.2 -> 2026.2,1533.2 (7.6 m wide), heading south-east
 const DIR = [0.758, 0.652], RIGHT = [-0.652, 0.758], ROAD = [1955.2, 1472.2];
@@ -63,12 +66,12 @@ function contact(a, b) {
 // opts.view: metres from the car within which the BMW, the man and the rack are drawn (the parked cars' distance)
 export function createJanese(scene, world, opts = {}) {
   const VIEW = opts.view ?? 520;
-  const bmw = { ...HOME, hl: HL, hw: HW, vx: 0, vz: 0, w: 0, moving: false };
+  const bmw = { ...HOME, hl: HL, hw: HW, vx: 0, vz: 0, w: 0, moving: false, y: 0, lift: 0, wb: WB, tr: TR, s: {}, T: { tyres: [0.225, 0.225] }, g: null };      // (the last seven for the shade under it: src/cars/carshade.js)
   try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && Number.isFinite(s.x)) Object.assign(bmw, { x: s.x, z: s.z, yaw: s.yaw }); } catch { /* none */ }
 
   // (the BMW's model comes when the car is on its way there, from the car worker: made with every Tartu page it held 6 MB of
   // a phone's for the whole visit, wherever that went, 22 Dec 2026; the box the player's car meets needs none of it)
-  const carG = new THREE.Group();
+  const carG = bmw.g = new THREE.Group();
   let asked = false;
   const model = (m) => {
     m.setLights?.({ headlights: false });
@@ -77,13 +80,27 @@ export function createJanese(scene, world, opts = {}) {
   };
   carG.visible = false;
   scene.add(carG);
-  const rack = buildRack(), man = buildLifter();
   const gym = new THREE.Group();
-  gym.add(rack, man.group);
   gym.visible = false;
   gym.rotation.y = -RACK_YAW;
   scene.add(gym);
-  for (const g of [carG, gym]) g.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
+  // (he and his rack come through the work queue when the car is on its way there: as Blender made them (heroes.js), else the plain shapes of squatter.js)
+  let man = null, gymAsked = false;
+  function* buildGym() {
+    const file = yield* heroFile('lifter', opts.shadows), kit = file && (yield* heroGear()), near = opts.shadows ? 30 : 14;
+    if (kit) {
+      const bar = gearPair(kit, [['bar', null]], [['barfar', null]], near, opts.shadows);
+      yield;
+      const rack = gearPair(kit, [['rack', null], ['tree', null], ['floor', null]], [['rackfar', null]], near, opts.shadows);
+      yield;
+      const fine = lifterFine(file, bar, !!opts.shadows);
+      gym.add(rack, alive(fine.group)); man = fine;
+      return;
+    }
+    const rack = buildRack(), plain = buildLifter();
+    for (const g of [rack, plain.group]) g.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
+    gym.add(rack, plain.group); man = plain;
+  }
   // the neon plank on the rack's top bar counting his lifts (liftboard.js), facing the road like him; no shadow
   const board = buildLiftBoard();
   board.mesh.position.set(0, 2.3 + 0.09 + 0.25, -0.62);
@@ -98,7 +115,7 @@ export function createJanese(scene, world, opts = {}) {
     const [fx, fz, rx, rz] = axes(bmw.yaw);
     const h = (l, t) => world.heightAt(bmw.x + fx * l + rx * t, bmw.z + fz * l + rz * t);
     const fl = h(WB / 2, -TR / 2), fr = h(WB / 2, TR / 2), rl = h(-WB / 2, -TR / 2), rr = h(-WB / 2, TR / 2);
-    const y = (fl + fr + rl + rr) / 4;
+    const y = bmw.y = (fl + fr + rl + rr) / 4;
     const pitch = Math.atan2((fl + fr - rl - rr) / 2, WB), roll = Math.atan2((fr + rr - fl - rl) / 2, TR);
     // normal from the slopes along the car (forward) and across it (right)
     nrm.set(0, 1, 0)
@@ -189,13 +206,14 @@ export function createJanese(scene, world, opts = {}) {
     // dozen, all drawn in full from wherever they were in the picture, 1.2 km off from the Majoraadi stage: some 140
     // draw calls for a few pixels, at the two corners where a player felt the stage judder every lap)
     // (not for a car that flies over it)
-    if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2 && !flying(car)) { asked = true; buildCarInWorker('f31').then((m) => model(m || buildCarModel('f31'))).catch((err) => console.warn(err)); }
+    if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2 && !flying(car)) { asked = true; buildCarInWorker('f31').then((m) => m || legendReady('f31').then(() => buildCarModel('f31'))).then(model).catch((err) => console.warn(err)); }
+    if (!gymAsked && dx * dx + dz * dz < (VIEW + 100) ** 2 && !flying(car)) { gymAsked = true; jobs.add(buildGym, 'jänese lifter'); }
     const seen = (bmw.x - car.x) ** 2 + (bmw.z - car.z) ** 2 < VIEW * VIEW || dx * dx + dz * dz < VIEW * VIEW;
     if (carG.visible !== seen) { carG.visible = seen; gym.visible = seen; }
     if (!far) {
       // on the shared clock: every player sees the same squat, and the plank goes up by one as he comes up
       const now = Date.now();
-      man.update(dt, liftClock(now));
+      if (man) { man.man?.far(Math.sqrt(dx * dx + dz * dz)); man.update(dt, liftClock(now)); }
       if (seen) board.set(liftsAt(now));
     }
     if (far && !bmw.moving) return;
@@ -220,5 +238,5 @@ export function createJanese(scene, world, opts = {}) {
       try { sessionStorage.setItem(KEY, JSON.stringify({ x: +bmw.x.toFixed(2), z: +bmw.z.toFixed(2), yaw: +bmw.yaw.toFixed(4) })); } catch { /* private mode */ }
     }
   }
-  return { update, bmw, man, board, home: HOME, rack: RACK };
+  return { update, bmw, get man() { return man; }, board, home: HOME, rack: RACK };
 }

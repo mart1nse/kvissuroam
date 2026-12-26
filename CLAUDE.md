@@ -2401,6 +2401,16 @@ Tower and the railway station with its platforms, each a recipe in `tools/tartu/
 - After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
 - Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
 
+## The local heroes in Blender, live (26 Dec 2026)
+Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
+discs. do it all in blender". `tools/heroes/README.md` (people, their things), `tools/cars/f31/README.md` (the car). `?heroes=0` the plain figures.
+- A person is a recipe in `tools/heroes/blender/people.py` and one file with one picture (`src/world/figure.js`: a skinned mesh, one program for all of them); where they stand,
+  what they do by the clock and how a car keeps off them stays in the place's own file, whose plain figure also gives the pose. A new person is a recipe there, not shapes in code.
+- After a change to a file in `public/data/heroes` raise `MADE` in `figure.js`. A person's shadow and far form are thinner lists over the same points: no second model.
+- Nobody on foot is ever touched by a car: `node tools/boys-clear-test.mjs <port>`; then `freeze-profile` routes `janese`, `sireli`, `aksi`, `karkna`, plain and `touch`.
+- A car made whole in Blender is two files and a reader (`src/cars/models/legends/baked.js`), named in `legends.js`: it comes only to a page that shows one. `BUILDERS` in
+  `src/cars/models/index.js` is for the cars the kit draws.
+
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
@@ -2535,6 +2545,10 @@ of its files. How each tool works: `tools/tln/README.md`.
   eye and for the wheels: lawns are lawn whatever the air photo's colour, yards tarmac, paving stones, gravel or earth, painted into the square's
   road picture by their real outlines (`roadtex.js`). Never a yard's ground laid by hand beside it; a place with ground of its own goes into
   `handground.json` and the tool runs again.
+- Its trams drive (26 Dec 2026; Martin: "add trams (tallinn specific) etc to tallinn aswell?"; `src/world/tln/lines.js`; `&lines=0`, `&rails=0` the tracks and wires too): 56 on T1 to T6, by the clock all
+  players share, as Riga's; made in Blender with Helsinki's kit. What runs again after a bake, and in which order, is in `tools/tln/README.md`, "The trams". Whatever is set down in the city keeps
+  off their tracks (`rails.json`): a post, a shelter, a tree or a wall there is driven through, `node tools/riga/lines-clear.mjs city=tln` finds them. Nothing of them is fetched
+  until the car is within 1.4 km of a line (`tramsNear`), so never on the two laps.
 
 ## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
@@ -2631,6 +2645,16 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
+  And a touch of that light shows in the air (he, the same day: "perhaps just a touch of light "rays" or some visible smallish effect to it?"; `CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR
+  LIGHT RAYS): faint rays before the head lamps, a breath of red beside the tail lamps. It is lines in the pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`),
+  which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, and a pixel its box does not reach asks nothing. It stays off other
+  cars' paint, lies along the road as a low beam does (going up it stood over an open field like a searchlight), and has rays of uneven width: even spokes read as a comic's star.
+  And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney
+  look for the ligth it throws on the tarmac ... some back light on all the time, but of course a lot less intense as the brake lights. do no tlet braek lights and regular rear ligths go over the
+  corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
+  the amber gets its boxes in `tools/bake/car-signals.py` (the Audi 200's and the LFA's, in every city). A white that is to look electric there is written far bluer than it is to be and never up to
+  the picture's top, where the film finish makes it cream; a red over some 0.8 comes out orange. The light lies on the road's own stones (`stoneAt`; `?carstone=0`). A city that hands over
+  `createCarLights` without `CAR_BEAMS` and `CAR_AIR` has the lit lamps alone, and says how dark it is by `night`.
 - Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
   ten strong and the rest anything less (`share`). What reads the small mist noise up a
   column goes askew through it, or the same tuft stands over itself.

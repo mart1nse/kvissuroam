@@ -23,6 +23,8 @@ export const LEGENDS = {
   volga: () => import('./legends/volga.js').then((m) => m.buildVolga),
   // (its shapes and its picture are files of their own, fetched before it is built)
   p356: () => import('./legends/p356.js').then((m) => m.readyP356()),
+  // the 320d Touring, the lifter's on Jänese tänav among them: made in Blender the same way
+  f31: () => import('./legends/f31.js').then((m) => m.readyF31()),
   // the tuners and the drifters (./legends/tuned.js; the second of a pair with a d is the drift car)
   s14: () => import('./legends/s14.js').then((m) => m.buildS14),
   s14d: () => import('./legends/s14.js').then((m) => m.buildS14D),

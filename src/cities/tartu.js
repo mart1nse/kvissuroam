@@ -14,7 +14,7 @@ export { createRaekoda, raekodaWalls } from '../world/raekoda.js';
 export { createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns } from '../world/kuuni.js';
 export { createKuperjanovi, kuperjanoviWalls } from '../world/kuperjanovi.js';
 export { createPepleri, pepleriWalls, pepleriProps, pepleriVectors } from '../world/pepleri.js';
-export { createKaubamaja, kaubamajaWalls } from '../world/kaubamaja.js';
+export { createKaubamaja } from '../world/kaubamaja.js';
 export { createWinbaum, winbaumClear } from '../world/winbaum.js';
 export { createKeskus, keskusWalls, keskusProps } from '../world/keskus.js';
 export { createKeskusTee, keskusTeeVectors } from '../world/keskustee.js';

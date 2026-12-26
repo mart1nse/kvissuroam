@@ -72,8 +72,9 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     return { x: X((u0 + u1) / 2, (v0 + v1) / 2) - nx * 0.1, z: Z((u0 + u1) / 2, (v0 + v1) / 2) - nz * 0.1, yaw: Math.atan2(-nx, -nz), hx: l / 2, hz: 0.1, top: t, low: foot };
   }));
   world.addPiers(PLAN.posts.map(([u, v, hu, hv, t, a, b]) => [X(u, v), Z(u, v), a * C + b * S, -a * S + b * C, hv, t, hu]));            // (a, b: its long way)
-  // (the map's ground under its pools and its lower floors: a node of the map's grid at a time, only those inside)
-  const digs = (PLAN.dig || []).map((d) => { const p = d.p.map(([u, v]) => [X(u, v), Z(u, v)]), s = shape(p); return { ...s, y: d.y }; }), G = world.meta.height;
+  // (the map's ground under its pools and its lower floors: a node of the map's grid at a time, only those inside; `up`: brought up to a floor that
+  // stands high over it, so that a car put down in there comes to stand on the floor, not in the dark under it)
+  const digs = (PLAN.dig || []).map((d) => { const p = d.p.map(([u, v]) => [X(u, v), Z(u, v)]), s = shape(p); return { ...s, y: d.y, up: d.up }; }), G = world.meta.height;
   if (digs.length) world.onSectorGround((s) => {
     const H = s.H, span = (G.n - 1) * G.res;
     if (!H) return;
@@ -81,7 +82,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       if (d.a > s.x0 + span || d.b < s.x0 || d.c > s.z0 + span || d.d < s.z0) continue;
       const raw = Math.round((d.y - G.offset) / G.scale);
       for (let r = Math.max(0, Math.ceil((d.c - s.z0) / G.res)); r < G.n && s.z0 + r * G.res <= d.d; r++) for (let c = Math.max(0, Math.ceil((d.a - s.x0) / G.res)); c < G.n && s.x0 + c * G.res <= d.b; c++)
-        if (H[r * G.n + c] > raw && within(d.p, s.x0 + c * G.res, s.z0 + r * G.res)) H[r * G.n + c] = raw;
+        if ((d.up || H[r * G.n + c] > raw) && within(d.p, s.x0 + c * G.res, s.z0 + r * G.res)) H[r * G.n + c] = raw;
     }
   });
   // no tree, bush, lamp or bench of the map's stands in it, nor within 5 m of a door

@@ -191,14 +191,17 @@ export function createCarShade(scene, { phone = false } = {}) {
   }
   const fade = (d) => Math.min(1, Math.max(0, (REACH - d) / (REACH * 0.25)));
   const byD = (a, b) => a.shadeD - b.shadeD;
+  const also = [];                        // cars that stand somewhere without being among the parked ones (the lifter's: src/world/janese.js), as parked.js's bodies
+  function gather(list, cam) {
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i], d = Math.hypot(b.x - cam.x, b.z - cam.z);
+      if (d < REACH) { b.shadeD = d; near.push(b); }
+    }
+  }
   function parkedPut(world, parked, cam, own) {
     if (tick++ % 10 === 0) {
       near.length = 0;
-      const list = parked.bodies;
-      for (let i = 0; i < list.length; i++) {
-        const b = list[i], d = Math.hypot(b.x - cam.x, b.z - cam.z);
-        if (d < REACH) { b.shadeD = d; near.push(b); }
-      }
+      gather(parked.bodies, cam); gather(also, cam);
       if (near.length > PARKED) { near.sort(byD); near.length = PARKED; }
     }
     for (let i = 0; i < near.length; i++) {
@@ -221,7 +224,7 @@ export function createCarShade(scene, { phone = false } = {}) {
     }
   }
   return {
-    mesh,
+    mesh, also,
     // how strong (the look's cshadow; 0: nothing drawn)
     get k() { return mat.uniforms.uK.value; }, set k(v) { mat.uniforms.uK.value = Math.min(1, Math.max(0, v)); },
     // each frame: our car (null: not drawn), the others (src/net/multiplayer.js bodies()), the parked cars; `offset` the way

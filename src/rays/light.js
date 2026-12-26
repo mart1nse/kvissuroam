@@ -115,7 +115,7 @@ void main() {
   }
   way /= all;
   vec3 v = vec3((vUv * 2.0 - 1.0) * uRayTan.xy, -1.0);
-  vec4 was = uRayWas * vec4(v * (way * way * 128.0 / length(v)), 1.0);
+  vec4 at = vec4(v * (way * way * 128.0 / length(v)), 1.0), was = uRayWas * at;
   vec2 uv = was.xy / was.w * 0.5 + 0.5;
   if (was.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return;
   float go = clamp(length((uv - vUv) * vec2(e + 1)) * 0.5, 0.0, 1.0), room = 0.05 * (1.0 - go);
@@ -153,24 +153,29 @@ const NEAR = 6;            // m
 const M = new THREE.Vector3(), R = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3();
 let wasA = 0, wasB = 0, wasT = 0, fast = 0;      // (where the eye was in the picture's metres, when, and how quick it goes across the sun's way, m/s)
 const into = (out, v, W, H, h) => out.set(v.dot(CANOPY.U) / W, v.dot(CANOPY.V) / H, v.y * h);      // (a way over the map in the picture's figures)
+// the camera's own figures for the pass: how wide and high the view is a metre ahead, what turns a depth into metres ahead. The rays' own and the cars' lamps' (`lampAir` in src/cars/carlights.js), which shine without them too
+export function raysEye(camera) {
+  const pr = camera.projectionMatrix.elements, n = camera.near, f = camera.far, t = RAYS.uRayTan.value, d = RAYS.uDepth.value;
+  t.x = 1 / pr[0]; t.y = 1 / pr[5]; d.x = n * f; d.y = f - n; d.z = f;
+}
 // each frame before it is drawn; k: how strong (0: none), reach (m), steps. True while there are any
 export function raysPut(camera, k, reach, steps) {
   const u = RAYS, c = CANOPY, on = k > 0 && c.strength > 0;
   u.uRayK.value.set(on ? k * c.strength : 0, reach, steps, 1 / c.texel);
   if (!on) return false;
   camera.updateMatrixWorld();
-  const e = camera.matrixWorld.elements, pr = camera.projectionMatrix.elements, W = c.wide, H = c.high, h = 1 / c.SPAN;
+  const e = camera.matrixWorld.elements, W = c.wide, H = c.high, h = 1 / c.SPAN;
   R.set(e[0], e[1], e[2]); UP.set(e[4], e[5], e[6]); F.set(-e[8], -e[9], -e[10]); M.set(e[12], e[13], e[14]);
   const a = M.dot(c.U), b = M.dot(c.V), now = performance.now(), dt = (now - wasT) / 1000;
   if (dt > 0) { const v = Math.sqrt((a - wasA) * (a - wasA) + (b - wasB) * (b - wasB)) / dt; if (v < 120) fast += (Math.min(v, 30) - fast) * Math.min(1, dt * 1.5); }
   wasA = a; wasB = b; wasT = now;
   into(u.uRayAt.value, M, W, H, h); u.uRayAt.value.x += c.offU; u.uRayAt.value.y += c.offV; u.uRayAt.value.z += (c.UNDER - c.base) * h;
   into(u.uRayR.value, R, W, H, h); into(u.uRayU.value, UP, W, H, h); into(u.uRayF.value, F, W, H, h);
-  u.uRayTan.value.set(1 / pr[0], 1 / pr[5], (c.ground + c.UNDER - c.base) * h, c.SPAN / 7);
+  raysEye(camera);
+  u.uRayTan.value.z = (c.ground + c.UNDER - c.base) * h; u.uRayTan.value.w = c.SPAN / 7;
   u.uRaySun.value.set(c.S.dot(R), c.S.dot(UP), c.S.dot(F));
   u.uRayBox.value.copy(c.box);
-  const n = camera.near, f = camera.far;
-  u.uDepth.value.set(n * f, f - n, f, NEAR + 0.35 * fast);
+  u.uDepth.value.w = NEAR + 0.35 * fast;
   u.uRaySoft.value = 0.006 * c.SPAN / (c.S.y * c.texel);      // (the sun's own disc would make it 0.009)
   u.tCanopy.value = c.tex;
   return true;

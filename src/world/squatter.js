@@ -87,6 +87,14 @@ export function buildRack() {
 }
 
 // ---- the lifter
+// one rep every ~4.6 s: down 1.7 s, a beat at the bottom, drive up 1.2 s, breathe at the top. `at`: seconds on a
+// shared clock (janese.js passes liftClock() from regulars.js, so every player sees the same rep and the plank on
+// the rack counts it as he comes up). 0 standing, 1 the crease of the hip below the knee
+const ease = (x) => x * x * (3 - 2 * x);
+export function depthAt(at) {
+  const c = ((at % 4.6) + 4.6) % 4.6;
+  return c < 1.7 ? ease(c / 1.7) : c < 1.9 ? 1 : c < 3.1 ? 1 - ease((c - 1.9) / 1.2) : 0;
+}
 const SHIN = 0.43, THIGH = 0.44, TORSO = 0.5, ANKLE = 0.08, UPPER = 0.3, FORE = 0.27;
 const SKIN = 0xe2b49a, HAIR = 0x1c130e, TOP = 0x1d1c24, PANTS = 0x24232b, SHOE = 0x111114;
 
@@ -222,16 +230,10 @@ export function buildLifter() {
       Ar.elbow.position.copy(E); Ar.hand.position.copy(Hd);
     }
   }
-  // one rep every ~4.6 s: down 1.7 s, a beat at the bottom, drive up 1.2 s, breathe at the top. `at`: seconds on a
-  // shared clock (janese.js passes liftClock() from regulars.js, so every player sees the same rep and the plank on
-  // the rack counts it as he comes up)
-  const ease = (x) => x * x * (3 - 2 * x);
   let time = 0;
   function update(dt, at) {
     time = at ?? time + dt;
-    const c = ((time % 4.6) + 4.6) % 4.6;
-    const p = c < 1.7 ? ease(c / 1.7) : c < 1.9 ? 1 : c < 3.1 ? 1 - ease((c - 1.9) / 1.2) : 0;
-    pose(p);
+    pose(depthAt(time));
   }
   pose(0);
   return { group: g, update, pose };

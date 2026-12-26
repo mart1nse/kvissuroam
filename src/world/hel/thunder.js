@@ -21,8 +21,9 @@ import { FACE, boardSeen } from './thunderads.js';
 import { thunderGround } from './thunderground.js';
 import { thunderWear } from './thundermarks.js';
 import { createThunderLitter } from './thunderlitter.js';
+import { createThunderTyres, thunderRows } from './thundertyres.js';
 import { thunderGantry } from './thundergantry.js';
-import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, SCRUB, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
+import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, SCRUB, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
@@ -62,6 +63,9 @@ export function thunderWorld(world) {
     piers.push([b.x, b.z, -s, -c, b.hx, y + TOP + 1.5, b.hz, 0, (b.scrub ?? SCRUB) + 0.35]);           // (1.5: a pier holds a car whose wheels are a metre and more under its top; 0.35: a box's own rub, which a pier has none of)
   }
   world.addSolids(solids); world.addPiers(piers);
+  // (a hard hit on any of it bounces and swings the car round: physics.js; the tyres before it are bodies of their own)
+  world.wallSwing = true;
+  thunderRows(world);
   thunderGround(world.vectors);
   // (under Itäväylä the bridge stands on the round pillars of tools/hel/blender/thunder_underpass.py, not on a wall of ours)
   for (const d of world.decks) if (d.name === 'Itäväylä' && d.w) d.clear = [1823, 8018, 12];
@@ -231,6 +235,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
   };
   let built = false, done = false, wear = null;
   const loose = createThunderLitter({ world, phone, sun, clunk });
+  const tyres = createThunderTyres(world, { shadows, phone });
   const adBoards = [];                                                       // (the Anderson's boards as they stand: thunderads.js)
   const worn = /[?&]pline=0/.test(location.search) ? null : createThunderLine(group, world);
   function* build() {
@@ -256,7 +261,6 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       if (jobs.late()) yield;
     }
     lists.set('slabfar', [...(lists.get('slab') || []), ...(lists.get('slabb') || [])]);
-    for (const t of tyreRows()) { laid(t.model, t.x, t.z, t.yaw, 1.2 * t.k, undefined, [t.k, 1, 1]); laid('tyresfar', t.x, t.z, t.yaw, 1.2 * t.k, undefined, [t.k, 1, 1]); if (jobs.late()) yield; }
     for (const f of behind()) { laid(f.model, f.x, f.z, f.yaw, 1.2 * f.k, undefined, [f.k, 1, 1]); if (jobs.late()) yield; }
     // (a board on the wall lies on the slab nearest its place, one a slab; one on the fence behind follows the wall's way)
     const taken = new Set(), boarded = [];
@@ -302,17 +306,15 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       put(GANTRY.name, x, y, z, yaw, undefined, [Math.min(1, (w - 0.6) / 15.6), 1, 1]);
       for (const q of [l, r]) put('leg', q[0], h(q[0], q[1]) - 0.05, q[1], yaw);
     }
-    for (const [side, st, inn] of CONES) { const [x, z] = edgeAt(side, st, -inn); put('cone', x, h(x, z), z, st); }
-    for (const [x, z] of ESCAPE.cones) put('cone', x, h(x, z), z, x);
     yield;
     // ---- the pieces: what is seen how far (m, a computer's; a phone's near half of it), in squares of ground `cut` wide. A kind with a far
     // form gives way to it at `near`, both of a square in one ball, so one of the two is drawn (still.js)
     const f = phone ? 0.5 : 1;
     const KINDS = [
-      { fine: ['slab', 'slabb'], far: 'slabfar', near: 50, reach: 700, cut: 60 }, { fine: ['tyres', 'tyresb'], far: 'tyresfar', near: 26, reach: 320, cut: 32 }, { fine: ['stand'], far: 'standfar', near: 60, reach: 900, cut: 60 },
+      { fine: ['slab', 'slabb'], far: 'slabfar', near: 50, reach: 700, cut: 60 }, { fine: ['stand'], far: 'standfar', near: 60, reach: 900, cut: 60 },
     ];
-    const SEEN = { fence: [240, 80], hoard: [420, 80], planks: [240, 60], standunder: [200, 60], deck: [700, 90], deckin: [110, 90], marquee: [600, 90], lattice: [420, 90], cone: [90, 40] };
-    const PLAIN = new Set(['deckin', 'standunder', 'fence', 'cone']);                               // (casts no shadow worth drawing)
+    const SEEN = { fence: [240, 80], hoard: [420, 80], planks: [240, 60], standunder: [200, 60], deck: [700, 90], deckin: [110, 90], marquee: [600, 90], lattice: [420, 90] };
+    const PLAIN = new Set(['deckin', 'standunder', 'fence']);                               // (casts no shadow worth drawing)
     const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
     const told = (name) => M[name] || (console.warn(`thunder: no model ${name}`), null);
     for (const K of KINDS) {
@@ -349,6 +351,9 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) group.add(m);
     }
     yield;
+    // ---- the tyres and the cones, which move (thundertyres.js)
+    yield* tyres.build(group, M, h);
+    yield;
     // ---- the black gantry over the line (thundergantry.js)
     yield* thunderGantry(group, world);
     // ---- what the race painted: the start line, the grid's places
@@ -379,7 +384,10 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
   }
   return {
     group, adBoards, adSeen: (camera) => group.visible && boardSeen(adBoards, camera),
-    info: () => ({ built, done, pieces: group.children.length, line: worn?.info(), boards: adBoards.length, marks: wear?.marks ?? 0, bits: wear?.bits.length ?? 0, loose: loose.info() }), loose,
+    info: () => ({ built, done, pieces: group.children.length, line: worn?.info(), boards: adBoards.length, marks: wear?.marks ?? 0, bits: wear?.bits.length ?? 0, loose: loose.info(), tyres: tyres.info() }), loose,
+    // every frame, driving: the tyres and cones that a car set going; the garage puts them back
+    tick(at, dt, sound, own, others) { if (at && gap(at.x, at.z) < 60) tyres.tick(at, dt, sound, own, others); },
+    mend: tyres.mend,
     // once a frame: round whom, our own car or null, the time, the other cars (what lies loose, and the iron under our wheels)
     drive(at, car, dt, others) { if (done && at && gap(at.x, at.z) < 200) loose.update(at, car, dt, others); },
     update(car) {

@@ -2775,6 +2775,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day. A hit takes more than a touch, or a slow car's quickest brake is the tyres.
   Since that evening so much only along the outside of the turns (`OUTER` there, `scrubAt(side, station)`; he: "reduce the stickyness of the walls ... in the places it will not gain much time. leave the
   stickyness to to the outer edges of turns"): the other walls, three fifths, take a seventh of it (`SCRUB_LIGHT`). A changed bend moves its line in that list; `thunder-limits-test.mjs` finds an outside left out.
+  And a hard hit there does not stop a car dead (the same night; he: "Make it bounce or spin so the speed drop is not so severe"): `world.wallSwing` throws it off, turns it round and takes the rest in the
+  next second; its rows of tyres are bodies that spring back (`spring`, `home` of `addTyreWall`; `src/world/hel/thundertyres.js`). Another lap that wants either says so by those; with a figure changed, search the bends again.
 - One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
   Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 

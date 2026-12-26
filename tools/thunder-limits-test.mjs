@@ -10,8 +10,9 @@ const { thunderLimits, THUNDER_FREE, THUNDER_OUT_MORE } = await import('../src/r
 const { THUNDER_RELAX } = await import('../src/race/thunderrelax.js');
 const { DIMS, LIGHT, PEN } = await import('../src/race/raplalimits.js');
 const { lapGates, throughGate } = await import('../src/race/lapgates.js');
-const { GAPS, SCRUB, SCRUB_LIGHT, scrubAt, wallBoxes } = await import('../src/world/hel/thunderplan.js');
+const { GAPS, ROW_IN, SCRUB, SCRUB_LIGHT, STACK, scrubAt, tyreStacks, wallBoxes } = await import('../src/world/hel/thunderplan.js');
 const { createCar, stepCar } = await import('../src/cars/physics.js');
+const { addTyreWall, mendTyreWalls, tickTyreWalls } = await import('../src/cars/tyrewall.js');
 const { CARS } = await import('../src/cars/specs.js');
 const { courseOf } = await import('../worker/follow.js');
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
@@ -111,11 +112,12 @@ function bend(world, [s0, s1, v0, lat], x) {
   const hold = () => { car.x = X; car.z = Z; car.yaw = yaw; car.vx = v0; }; hold(); car.gear = Math.max(1, Math.min(4, Math.round(v0 / 11)));
   for (let k = 0; k < 40; k++) { stepCar(car, { up: 0.6 }, world, DT); hold(); car.vy = car.yawRate = 0; }
   const knot = (o, s) => { const u = Math.max(0, Math.min(K - 1.001, ((s - s0) / (s1 - s0)) * (K - 1))), i = Math.floor(u), f = u - i, e = f * f * (3 - 2 * f); return x[o + i] + (x[o + i + 1] - x[o + i]) * e; };
+  if (world.tyreWalls) mendTyreWalls(world);
   let i = s0, t = 0, hits = 0;
   while (t < 30 && l) {
     const v = Math.max(3, car.vx), a = i + 1.5 + (v * la) / 2, j = Math.floor(a), f = a - j, [nx, nz] = right(j), y = knot(0, a) * (HW[at(j)] - car.halfWid - 0.05), A = P[at(j)], B = P[at(j + 1)];
     const e = wrapA(Math.atan2(A[0] + (B[0] - A[0]) * f + nx * y - car.x, -(A[1] + (B[1] - A[1]) * f + nz * y - car.z)) - car.yaw), want = Math.max(4, knot(K, i) * 40), down = Math.max(0, Math.min(1, (car.vx - want - 0.3) * 0.5));
-    car.hit = 0; stepCar(car, { steer: Math.max(-1, Math.min(1, e * ks)), down, up: down > 0 ? 0 : Math.max(0, Math.min(1, (want - car.vx) * 0.6 + 0.2)) }, world, DT); t += DT; if (car.hit > 0.02) hits++;
+    car.hit = 0; stepCar(car, { steer: Math.max(-1, Math.min(1, e * ks)), down, up: down > 0 ? 0 : Math.max(0, Math.min(1, (want - car.vx) * 0.6 + 0.2)) }, world, DT); if (world.tyreWalls) tickTyreWalls(world, null, DT); t += DT; if (car.hit > 0.02) hits++;
     let b = Infinity, q = i; for (let m = Math.floor(i) - 3; m <= i + 8; m++) { const d = Math.hypot(car.x - P[at(m)][0], car.z - P[at(m)][1]); if (d < b) { b = d; q = m; } }
     { const c = P[at(q)], d = P[at(q + 1)], dx = d[0] - c[0], dz = d[1] - c[1]; i = q + Math.max(-0.5, Math.min(0.5, ((car.x - c[0]) * dx + (car.z - c[1]) * dz) / (dx * dx + dz * dz))); }
     if (i >= s1) return { t: t + 80 / Math.max(1, car.vx), hits };
@@ -137,6 +139,7 @@ const RIDES = [
 ];
 {
   const bare = worldOf(0), now = worldOf('own');
+  now.wallSwing = true; for (const q of tyreStacks()) addTyreWall(now, q, STACK);
   for (const [s0, s1, v0, lat, road, wall] of RIDES) {
     const st = [s0, s1, v0, lat], a = bend(bare, st, road), b = bend(bare, st, wall), c = bend(now, st, wall);
     ok(a.t < 90 && b.t < a.t - 0.8 && c.t > a.t, `${s0 * 2} to ${s1 * 2} m: riding the wall is slower than the road, as it was quicker with walls that took nothing`, `road ${a.t.toFixed(2)} s with ${a.hits} touches, walls ${b.t.toFixed(2)} before (${b.hits} touches), ${c.t > 90 ? 'stopped' : c.t.toFixed(2)} now`);
@@ -154,9 +157,24 @@ const RIDES = [
   // (every bend that turns 15 degrees and more within some 60 m, looked at from the lap itself: its outside is sticky)
   let open = []; for (let i = 0; i < N; i++) { const turn = wrapA(yawAt(i + 8) - yawAt(i - 8)); if (Math.abs(turn) > 0.35 && scrubAt(turn > 0 ? 1 : -1, i) !== SCRUB) open.push(i); }
   ok(share > 0.2 && share < 0.45 && !open.length, "the outsides of all bends are sticky, the rest of the walls not", `${Math.round(share * 100)} % of the walls${open.length ? ', not at ' + open.join() : ''}`);
-  // (a wall that took no more from a hard hit than from a soft one left one way round that paid: the 190E into the tyres of the hairpin at 400 m at 126 km/h instead of braking, 0.2 s)
-  const slam = [brush(W0, 'm3', 140 / 3.6, 20), brush(W1, 'm3', 140 / 3.6, 20)];
-  ok(slam[1] < 30, 'a hard hit, 20 degrees, stops it: a wall is no brake', `${slam.map(Math.round).join(' to ')} km/h`);
+  // a hard hit does not stop a car dead: it bounces off, is swung round and rocks, and pays for it on the way (he, 26 Dec 2026: "make it bounce or spin so the speed drop is not so severe")
+  const slam = (w, id, v, deg) => { const r = (deg * Math.PI) / 180, car = createCar(CARS[id], { x: 5, z: 1, yaw: Math.PI / 2 + r, y: 0.02 }), o = { swung: 0, lean: 0, most: 0 }; car.crashDice = 0.3; for (let k = 0; k < 20; k++) stepCar(car, {}, w, DT); car.vx = v / 3.6; car.gear = 3; let hit = null, yaw = 0;
+    for (let k = 0; k < 400 && (hit === null || k <= hit + 150); k++) { car.hit = 0; car.tyreWallHit = 0; stepCar(car, { up: 0.6 }, w, DT); if (w.tyreWalls) tickTyreWalls(w, car, DT); if (hit === null) { if (car.hit > 0.02 || car.tyreWallHit > 0.1) { hit = k; yaw = car.yaw; } else continue; }
+      const kmh = Math.hypot(car.vx, car.vy) * 3.6; if (k === hit + 15) o.soon = kmh; if (k === hit + 60) o.later = kmh; if (k < hit + 90) { o.swung = Math.max(o.swung, Math.abs(car.yaw - yaw) * 57.3); o.lean = Math.max(o.lean, Math.abs(car.roll) * 57.3); } }
+    return o; };
+  const says = (o) => `${Math.round(o.soon)} km/h after a quarter of a second, ${Math.round(o.later)} after one, swung ${Math.round(o.swung)} degrees, leaning ${o.lean.toFixed(0)}`;
+  const S1 = worldOf(SCRUB, row(), true); S1.wallSwing = true;
+  const dead = slam(W1, 'm3', 140, 20), alive = slam(S1, 'm3', 140, 20);
+  ok(alive.soon > dead.soon + 25 && alive.soon > 50 && alive.later < 70 && alive.swung > 15 && alive.lean > 4, 'a hard hit, 20 degrees at 140 km/h, bounces and swings the car and does not stop it dead', `${says(alive)}; without the swing ${Math.round(dead.soon)}`);
+  ok(['w201', 'lfa', 'bus'].every((id) => { const o = slam(S1, id, 120, 20); return o.soon > 40 && o.lean < 30 && Number.isFinite(o.swung); }), 'the 190E, the LFA and the bus the same, none tipped over');
+  // tyres before the wall: they give, throw the car off again and come back to their places
+  const T1 = worldOf(SCRUB, row(), true); T1.wallSwing = true;
+  const stacks = Array.from({ length: 200 }, (_, k) => ({ x: k * 0.6, z: 5 - 0.3 - ROW_IN, bx: 0, bz: 1, yaw: 0, k: 1, room: 0.1, tyres: 5 })), TW = addTyreWall(T1, stacks, STACK), give = slam(T1, 'm3', 140, 20);
+  const went = TW.dx.reduce((q, v, i) => q + (Math.hypot(v, TW.dz[i]) > 0.02), 0), lost = TW.tyres.reduce((q, v) => q + 5 - v, 0);
+  for (let k = 0; k < 400; k++) tickTyreWalls(T1, null, DT);
+  const left = Math.max(...TW.dx.map((v, i) => Math.hypot(v, TW.dz[i])));
+  ok(give.soon > 50 && give.later > alive.later + 10 && went >= 6 && lost >= 1 && left < 0.9, 'tyres give, lose a few off their tops and leave the car more of its speed', `${says(give)}; ${went} stacks moved, ${lost} tyres off, at most ${left.toFixed(2)} m out of place in the end`);
+  mendTyreWalls(T1); ok(TW.tyres.every((v) => v === 5) && TW.dx.every((v) => v === 0), 'and the garage puts them all back');
   // every car that stands against a wall drives off along it, and away from it
   const off = (w, id, steer) => { const car = createCar(CARS[id], { x: 5, z: 0, yaw: Math.PI / 2 + 0.02, y: 0.02 }); car.z = 4.69 - car.halfWid; for (let k = 0; k < 20; k++) stepCar(car, {}, w, DT); const x = car.x, z = car.z; for (let k = 0; k < 300; k++) stepCar(car, { up: 1, steer: k < 90 ? steer : 0 }, w, DT); return [car.x - x, z - car.z]; };
   const along = Object.keys(CARS).map((id) => [id, off(W1, id, 0)[0], off(W1, id, -0.3), off(W0, id, -0.3)]);

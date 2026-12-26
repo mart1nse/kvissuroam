@@ -6,7 +6,7 @@
 // north. Body frame: vx forward, vy to the right, yawRate clockwise positive.
 
 import { stoneWheels, stoneForces, stoneEdges, stoneKick } from './stones.js';
-import { tyreContacts } from './tyrestacks.js';
+import { tyreContacts, tyreThrow } from './tyrestacks.js';
 import { tyreWallContacts } from './tyrewall.js';
 import { hopBushHits } from './bushhop.js';
 import { rocketState, rocketStep } from './thrust.js';
@@ -853,6 +853,28 @@ function nearBox(list, x, z) {
 // RAIL_RUB m/s/s for each unit of scrub for touching it at all, less of that under WALL_V, or a car set against the wall could not pull away
 const WALL_V = 15, WALL_HARD = 8;
 const wallScrub = (vt, k, vn, dt) => { const v = Math.abs(vt); return Math.min(v, k * (RAIL_RUB * dt * Math.min(1, v / WALL_V) - vn * (1 - vn / WALL_HARD))) * (vt < 0 ? -1 : 1); };
+// A HARD hit on such a wall where the place says `world.wallSwing` (Helsinki Thunder; Martin, 26 Dec 2026: "Make it bounce or spin so the speed drop is
+// not so severe, currently it makes the car stop unnaturally quickly without much else happening"). wallScrub alone took all its speed in a tenth of a
+// second and laid it along the wall, still. Now a hit takes at once what a lean of SWING_LEAN does; the wall throws the car off (SWING_BACK on top of its
+// 0.15) and with that round, its body rocks on its springs (no quicker round than SWING_YAW rad/s), and SWING_OWE of the speed it was spared goes in the next second, OWE_A m/s/s, while it
+// slides about: as much as makes the wall no quicker way round a bend and no brake. How much of all that a hit is, 0 to 1: none under SWING_FROM m/s
+// into the wall (leaning on it is as it was), whole SWING_SPAN over it.
+const SWING_FROM = 2.5, SWING_SPAN = 5, SWING_LEAN = 2.5, SWING_BACK = 0.3, SWING_YAW = 4, SWING_OWE = 0.5, OWE_A = 8, OWE_MOST = 11;
+const swingOf = (vn) => Math.max(0, Math.min(1, (vn - SWING_FROM) / SWING_SPAN));
+// the hit's own part of it: (px, py) the point of the car's outline that met the wall; gives back what the wall takes at once
+function wallSwing(car, vt, k, vn, dt, px, py, hl, hw) {
+  const all = wallScrub(vt, k, vn, dt), now = wallScrub(vt, k, Math.max(vn, -SWING_LEAN), dt);
+  car.wallOwe = Math.min(OWE_MOST, (car.wallOwe || 0) + SWING_OWE * Math.abs(all - now));
+  car.yawRate = Math.max(-SWING_YAW, Math.min(SWING_YAW, car.yawRate));
+  if (!(car.time - car.swungAt < 0.35)) { car.swungAt = car.time; tyreThrow(car, 0.8 - vn * 0.8, px, py, hl, hw); }
+  return now;
+}
+// and what it still owes, paid off a step at a time out of whichever way it goes (never under a walking pace)
+function payWall(car, dt) {
+  const v = Math.sqrt(car.vx * car.vx + car.vy * car.vy), d = Math.min(car.wallOwe, OWE_A * dt), k = v > 3 ? Math.max(0, 1 - d / v) : 1;
+  car.wallOwe = v > 3 && !car.airborne ? car.wallOwe - d : Math.max(0, car.wallOwe - 2 * OWE_A * dt);
+  car.vx *= k; car.vy *= k;
+}
 // does another box of the list carry on from the end of b at (ex, ez)?
 function joined(list, b, ex, ez) {
   for (let i = 0; i < list.length; i++) if (list[i] !== b && boxDist(list[i], ex, ez) < 0.05) return true;
@@ -2183,6 +2205,8 @@ function substep(car, input, world, dt) {
     car.vy *= Math.exp(-dt * 6 * (1 - Math.max((car.slideMem || 0) * BURN_SETTLE_DRAG, carry)));
   }
 
+  if (car.wallOwe > 0) payWall(car, dt);
+
   // (the step goes on in a function of its own, `moved`: see there. What it needs of the figures worked out above goes
   // over in STEP, a list of numbers that stays, so nothing is made for the call)
   STEP[0] = m; STEP[1] = L; STEP[2] = fx; STEP[3] = fz; STEP[4] = rx; STEP[5] = rz; STEP[6] = speed; STEP[7] = hw;
@@ -2239,8 +2263,9 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     if (vn >= 0) return;
     crashHit(car, nx, nz, wvx, wvz);          // (fast and square enough, it ends on its roof: crash.js)
     const give = world.softWalls === true ? giveOf(-vn) : 0;      // (a wall that gives: softwall.js; 0 is every other wall, as it was)
+    const sw = scrub > 0 && world.wallSwing === true && world.softWalls !== true ? swingOf(-vn) : 0;
     const rn = (ox * nz - oz * nx) * (1 - ARM * give);
-    const j = (-(1 + 0.15 * (1 - give)) * vn) / (1 / m + (rn * rn) / car.iz);
+    const j = (-(1 + 0.15 * (1 - give) + SWING_BACK * sw) * vn) / (1 / m + (rn * rn) / car.iz);
     // friction along the obstacle
     const tx = -nz, tz = nx;
     const vt = pvx * tx + pvz * tz;
@@ -2252,7 +2277,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     car.yawRate += (rn * j + rt * jt) / car.iz;
     // (a wall that scrubs, a box's `scrub`: the Helsinki Thunder circuit's, src/world/hel/thunder.js, and Ahvenisto's rails, hml/ahvenisto.js, on a lap: not
     // while its walls give, on a drift run)
-    if (scrub > 0 && world.softWalls !== true) { const k = wallScrub(wvx * tx + wvz * tz, scrub, vn, dt); wvx -= k * tx; wvz -= k * tz; }
+    if (scrub > 0 && world.softWalls !== true) { const vs = wvx * tx + wvz * tz, k = sw > 0 ? wallSwing(car, vs, scrub, vn, dt, ox * fx + oz * fz, ox * rx + oz * rz, hl, hwid) : wallScrub(vs, scrub, vn, dt); wvx -= k * tx; wvz -= k * tz; }
     car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
     car.hit = Math.max(car.hit, -vn);
   };
@@ -2514,7 +2539,8 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     const vn = wvx * nx + wvz * nz;
     if (vn < 0) {
       crashHit(car, nx, nz, wvx, wvz);
-      wvx -= 1.1 * vn * nx; wvz -= 1.1 * vn * nz;
+      const sw = pierMu > 0 && world.wallSwing === true ? swingOf(-vn) : 0;
+      wvx -= (1.1 + SWING_BACK * sw) * vn * nx; wvz -= (1.1 + SWING_BACK * sw) * vn * nz;
       // (a railing that scrubs, Rapla's supermoto bridge: rubbing along it takes speed off, as much as it is leant on)
       // (and, Martin 19 Dec 2026: "penalize a bit more the riding the railing", the body scraping along it slows the car
       // whatever it leans with: RAIL_RUB m/s/s for each unit of scrub)
@@ -2523,7 +2549,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
         wvx += dv * nz; wvz -= dv * nx;
         if (-vn > car.railV) car.railV = -vn;
       }
-      if (pierMu > 0) { const k = wallScrub(wvz * nx - wvx * nz, pierMu, vn, dt); wvx += k * nz; wvz -= k * nx; }
+      if (pierMu > 0) { const vs = wvz * nx - wvx * nz, k = sw > 0 ? wallSwing(car, vs, pierMu, vn, dt, nx * fx + nz * fz < 0 ? hl : -hl, nx * rx + nz * rz < 0 ? hwid : -hwid, hl, hwid) : wallScrub(vs, pierMu, vn, dt); wvx += k * nz; wvz -= k * nx; }
       car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
       car.hit = Math.max(car.hit, -vn);
     }
@@ -2656,7 +2682,7 @@ export function resetCar(car, pose) {
   car.inWater = false; car.sunk = false; car.waterTime = 0;
   // (the options' MANUAL gearbox, car.hand: put somewhere, the lever is in first; the drag strip keeps its own, car.stick)
   if (!car.stick) { car.neutral = false; car.stickRev = false; }
-  car.pitch = car.roll = 0; car.ax = car.ay = car.ayLean = 0; car.hit = 0; car.crash = null; car.kerbHit = 0; car.jolt = 0; car.bite = 0; car.kerbS = null; car.stone = null; car.bushIn = null;
+  car.pitch = car.roll = 0; car.ax = car.ay = car.ayLean = 0; car.hit = 0; car.crash = null; car.kerbHit = 0; car.jolt = 0; car.bite = 0; car.kerbS = null; car.stone = null; car.bushIn = null; car.wallOwe = 0;
   car.rpm = car.spec.engine.idle ?? 0; car.kw = 0; car.regenIn = car.pedalIn = 0;
   if (car.rocket) { car.rocket.flight = null; car.thrustN = 0; }
 }

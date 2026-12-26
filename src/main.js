@@ -4861,6 +4861,7 @@ function openGarage() {
   pirita?.mend();
   rplKart?.mend();                                    // (and Rapla's wrapped bundles)
   vantaa?.mend();                                     // (and Vantaa's stacks)
+  thunder?.mend();                                    // (and Helsinki Thunder's rows of tyres and its cones)
   hmlTrack?.mend();                                   // (and Ahvenisto's rallycross's)
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
   rplSm?.resetRidges();                               // (and the supermoto loop's ski pyramids)
@@ -7085,6 +7086,7 @@ function frame(ts) {
       pirita?.tick(hitCar, dt, audio, car);
       hmlTrack?.tick(hitCar, dt, audio, car);                        // the tyres and posts beside Ahvenisto's rallycross (src/world/hml/rxside.js)
       vantaa?.tick(hitCar, dt, audio, car);                          // Vantaa's 2,100 stacks of tyres (src/world/hel/vantaatyres.js)
+      thunder?.tick(hitCar, dt, audio, car, mp.remotes());           // Helsinki Thunder's tyres and cones (src/world/hel/thundertyres.js)
       rplKart?.tick(hitCar, dt, audio, car);                         // Rapla's wrapped tyre bundles shoved about (src/world/rpl/wraps.js)
       rxPlace?.tick(hitCar, dt, audio, car);                         // the Audru rallycross's lorry tyre walls giving (Pärnu)
       audruPlace?.huts(hitCar, dt, audio);                           // the Audru circuit's marshal posts broken by our car (Pärnu)

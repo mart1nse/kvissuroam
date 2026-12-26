@@ -36,6 +36,6 @@ Object.assign(KINDS, { 15: full(5, 'pine-full'), 16: full(4, 'spruce-full') });
 // with its white candles, and a lilac, a bush of 3 to 5 m. Their flowers are the `dots`, cards of their own upright at the twigs' ends (tools/trees/sprays.py blooms); a kind that says `bloom`
 // keeps their colour in its far views too (views.js), which the others have no room told for. Which of the map's trees they are: tools/riga/bloom.py.
 Object.assign(KINDS, {
-  20: K('chestnut', [[0.030, 0.070, 0.016], [0.112, 0.196, 0.038]], [[0.50, 0.30, 0.03], 0], [[0.032, 0.027, 0.024], [0.25, 0.215, 0.18]], { dots: [0.80, 0.70, 0.60], sway: 0.09, bloom: true }),
-  21: K('lilac', [[0.034, 0.080, 0.022], [0.118, 0.200, 0.058]], [[0.40, 0.30, 0.04], 0], [[0.040, 0.035, 0.030], [0.27, 0.245, 0.21]], { dots: [0.43, 0.28, 0.70], sway: 0.10, fleck: 0.8, bloom: true }),
+  20: K('chestnut', [[0.030, 0.070, 0.016], [0.112, 0.196, 0.038]], [[0.50, 0.30, 0.03], 0], [[0.032, 0.027, 0.024], [0.25, 0.215, 0.18]], { dots: [0.64, 0.55, 0.44], sway: 0.09, bloom: true }),
+  21: K('lilac', [[0.034, 0.080, 0.022], [0.118, 0.200, 0.058]], [[0.40, 0.30, 0.04], 0], [[0.040, 0.035, 0.030], [0.27, 0.245, 0.21]], { dots: [0.25, 0.125, 0.43], sway: 0.10, fleck: 0.8, bloom: true }),
 });

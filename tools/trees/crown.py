@@ -32,8 +32,8 @@ KIND = {
     'maple-open': dict(H=15, C=11.0, base=2.9, R=5.2, shape=lambda t: np.sin(np.pi * t ** 0.86) ** 0.5, lobes=17, lobe=0.30, up=0.40, stem=0.27, hang=0.25, sprays=(250, 130), size=(1.02, 1.42), crook=0.12, top=0.45, seed=101, open=0.45, airy=0.80),
     # the two in bloom (Riga). bloom: flowers on a computer and on a phone, how high a card of one is (m), how many at a twig's end, how far they part. grow: a lilac is grown three times
     # its size, as the steps a twig takes here are a tree's (0.4 m); its boughs part at the ground
-    'chestnut': dict(H=16, C=12.5, base=2.7, R=5.8, shape=lambda t: np.sin(np.pi * t ** 0.80) ** 0.42, lobes=17, lobe=0.50, up=0.36, stem=0.30, hang=0.05, sprays=(330, 165), size=(1.10, 1.55), crook=0.10, top=0.62, seed=107, bloom=(400, 186, 0.74, 1, 0.10)),
-    'lilac':  dict(H=12.6, C=11.4, base=0.8, R=5.0, shape=lambda t: np.sin(np.pi * t ** 0.88) ** 0.42, lobes=15, lobe=0.44, up=0.62, stem=0.20, hang=0.0, sprays=(230, 120), size=(1.05, 1.45), crook=0.16, top=0.16, seed=113, open=0.02, airy=0.22, limbs=(30, 12), bloom=(420, 176, 1.16, 2, 0.46), grow=3),
+    'chestnut': dict(H=16, C=12.5, base=2.7, R=5.8, shape=lambda t: np.sin(np.pi * t ** 0.80) ** 0.42, lobes=17, lobe=0.50, up=0.36, stem=0.30, hang=0.05, sprays=(330, 165), size=(1.10, 1.55), crook=0.10, top=0.62, seed=107, bloom=(410, 190, 0.66, 1, 0.10)),
+    'lilac':  dict(H=12.6, C=11.4, base=0.8, R=5.0, shape=lambda t: np.sin(np.pi * t ** 0.88) ** 0.42, lobes=15, lobe=0.44, up=0.62, stem=0.20, hang=0.0, sprays=(230, 120), size=(1.05, 1.45), crook=0.16, top=0.16, seed=113, open=0.02, airy=0.22, limbs=(30, 12), bloom=(440, 180, 1.20, 2, 0.42), grow=3),
     'pine':   dict(H=20, C=8.0, base=11.2, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.2) ** 0.5, lobes=10, lobe=0.36, up=0.20, stem=0.27, hang=-0.25, sprays=(230, 120), size=(1.05, 1.45), crook=0.26, top=0.93, seed=61, flat=0.45),
     # and pines and spruces with more leaves before their stems, a third of them or so among the others (Martin, 25 Dec 2026: "occasionally from more far away however you might see the
     # tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk, mor on the upperside too perhaps?")
@@ -149,8 +149,8 @@ def grown(name, lite, pic=None):
         for j in best:
             q, o = at[j]; turn = rng.uniform(0, TAU); s = tall / 2 * rng.uniform(0.78, 1.12)
             for i in range(pair):
-                x = np.array([math.cos(turn), 0, math.sin(turn)]) * (part * (1 if i else -1) if pair > 1 else 0); w = np.array([0, 1.0, 0]) + o * np.array([0.34, 0, 0.34]) + x + rng.normal(0, 0.09, 3); w /= np.linalg.norm(w); n = 4 + int(rng.integers(0, 6)); az = rng.uniform(0, TAU)
-                for e in (0, 1): cards.append((q - w * 0.05 * tall, w, np.array([math.cos(az + e * math.pi / 2), 0, math.sin(az + e * math.pi / 2)]), s, n, 0.0, 0.0, 2 / 3))
+                r, z = (part * rng.uniform(0.25, 1.1), 1 if not i else rng.uniform(0.55, 0.92)) if pair > 1 else (0, 1); x = np.array([math.cos(turn), 0, math.sin(turn)]) * (r if i else -r); w = np.array([0, 1.0, 0]) + o * np.array([0.34, 0, 0.34]) + x + rng.normal(0, 0.09, 3); w /= np.linalg.norm(w); n = 4 + int(rng.integers(0, 6)); az = rng.uniform(0, TAU)
+                for e in (0, 1): cards.append((q - w * 0.05 * tall, w, np.array([math.cos(az + e * math.pi / 2), 0, math.sin(az + e * math.pi / 2)]), s * z, n, 0.0, 0.0, 2 / 3))
     if 'mantle' in c:                                           # (leaves close round the stem on every side, more of them higher up)
         y0, y1, many, few, near, wide = c['mantle']; k = few if lite else many
         for j in range(k):

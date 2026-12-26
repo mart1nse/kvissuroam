@@ -1864,7 +1864,9 @@ let waterDt = 1 / 60, waterT = 0;
 function waterMirrorFrame(busy, left) {
   const t = performance.now(); waterDt = waterT ? Math.min(0.25, (t - waterT) / 1000) : 1 / 60; waterT = t;
   waterMirror.on = fxReflect && !watch?.active && !weighOff.water;
-  waterMirror.held = waterHeld;
+  // (on a timed lap of Helsinki Thunder the sea shows only in slits between walls, houses and sheds, and each picture of it was one heavy frame in twelve; Martin,
+  // 26 Dec 2026: "perhaps a bit stuttery or not fully smooth")
+  waterMirror.held = waterHeld || (HEL && !!race?.running && mode === 'drive');
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
   waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did !== 0, waterDt, left);      // (not beside a look round the car)

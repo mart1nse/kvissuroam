@@ -111,30 +111,32 @@ export function swipe(el, fn) {
   el.addEventListener('pointerup', (e) => { if (!s) return; const x = e.clientX - s[0], y = e.clientY - s[1]; s = null; if (Math.max(Math.abs(x), Math.abs(y)) > 36) fn(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'r' : 'l') : (y < 0 ? 'd' : 'u'), e); });
   el.addEventListener('pointercancel', () => { s = null; });
 }
-// ==== A row under the hand: a finger scrolls it as any list, a mouse takes hold of it, throws it or turns its wheel. A drag is never a click ====
+// ==== A row under the hand: a finger or a mouse takes hold of it and throws it, a wheel turns it. A drag is never a click ====
+// (the finger too since 27 Dec 2026, Martin: "I start swiping and it starts moving the cars a bit later": a browser that scrolls by itself lets the finger go
+// some 15 px first, and asks the page before that, which is busy drawing. `busy`: held or still rolling, src/main.js draws less behind it meanwhile)
 export function handRow(el) {
-  let x0 = 0, s0 = 0, held = false, moved = false, ate = 0, v = 0, lx = 0, lt = 0, raf = 0;
+  let x0 = 0, s0 = 0, held = false, moved = false, ate = 0, v = 0, lx = 0, lt = 0, raf = 0, id = -1, slow = 4.6;
   const ends = () => { const m = el.scrollWidth - el.clientWidth; el.classList.toggle('a', el.scrollLeft < 3); el.classList.toggle('z', el.scrollLeft > m - 3); };
   const halt = () => { cancelAnimationFrame(raf); raf = 0; };
-  const glide = () => { halt(); let t0 = performance.now(), x = el.scrollLeft; const go = (t) => { const dt = clamp((t - t0) / 1000, 0, .05); t0 = t; x += v * dt; v *= Math.exp(-dt * 4.6); el.scrollLeft = x; if (Math.abs(v) > 12 && Math.abs(el.scrollLeft - x) < 2) raf = requestAnimationFrame(go); else raf = 0; }; raf = requestAnimationFrame(go); };
+  const glide = () => { halt(); let t0 = performance.now(), x = el.scrollLeft; const go = (t) => { const dt = clamp((t - t0) / 1000, 0, .05); t0 = t; x += v * dt; v *= Math.exp(-dt * slow); el.scrollLeft = x; if (Math.abs(v) > 12 && Math.abs(el.scrollLeft - x) < 2) raf = requestAnimationFrame(go); else raf = 0; }; raf = requestAnimationFrame(go); };
   // go to a place softly
   const to = (x, quick) => {
     halt(); x = clamp(x, 0, el.scrollWidth - el.clientWidth); const a = el.scrollLeft, t0 = performance.now(), n = clamp(Math.abs(x - a) * .7, 180, 520); if (quick || CALM.matches || Math.abs(x - a) < 2) { el.scrollLeft = x; ends(); return; }
     const go = (t) => { const k = clamp((t - t0) / n, 0, 1); el.scrollLeft = a + (x - a) * (1 - (1 - k) ** 3); raf = k < 1 ? requestAnimationFrame(go) : 0; }; raf = requestAnimationFrame(go);
   };
   el.addEventListener('scroll', ends, { passive: true });
-  el.addEventListener('pointerdown', (e) => { halt(); if (e.pointerType === 'touch' || e.button) return; held = true; moved = false; x0 = lx = e.clientX; s0 = el.scrollLeft; lt = e.timeStamp; v = 0; });
+  el.addEventListener('pointerdown', (e) => { if (held && moved) return; halt(); if (e.button) return; id = e.pointerId; slow = e.pointerType === 'mouse' ? 4.6 : 2.6; held = true; moved = false; x0 = lx = e.clientX; s0 = el.scrollLeft; lt = e.timeStamp; v = 0; });
   el.addEventListener('pointermove', (e) => {
-    if (!held || e.pointerType === 'touch') return; if (!(e.buttons & 1)) { held = false; el.classList.remove('held'); return; }
-    if (!moved) { if (Math.abs(e.clientX - x0) < 5) return; moved = true; el.classList.add('held'); try { el.setPointerCapture(e.pointerId); } catch { /* gone already */ } }
+    if (!held || e.pointerId !== id) return; if (!(e.buttons & 1)) { held = false; el.classList.remove('held'); return; }
+    if (!moved) { if (Math.abs(e.clientX - x0) < (slow < 4 ? 7 : 5)) return; moved = true; el.classList.add('held'); try { el.setPointerCapture(e.pointerId); } catch { /* gone already */ } }
     const dt = Math.max(1, e.timeStamp - lt) / 1000; v = mix(v, (lx - e.clientX) / dt, .4); lx = e.clientX; lt = e.timeStamp; el.scrollLeft = s0 - (e.clientX - x0);
   });
-  const up = (e) => { if (!held) return; held = false; el.classList.remove('held'); if (!moved) return; ate = performance.now(); if (e.timeStamp - lt < 90 && !CALM.matches) glide(); };
+  const up = (e) => { if (!held || e.pointerId !== id) return; held = false; el.classList.remove('held'); if (!moved) return; ate = performance.now(); if (e.timeStamp - lt < 90 && !CALM.matches) glide(); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('click', (e) => { if (performance.now() - ate < 250) { e.stopPropagation(); e.preventDefault(); } }, true);
-  el.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { halt(); return; } if (e.ctrlKey) return; e.preventDefault(); const n = e.deltaY * (e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 300 : 1); v = clamp((raf ? v : 0) + n * 4.6, -3600, 3600); if (CALM.matches) { el.scrollLeft += n; return; } glide(); }, { passive: false });
+  el.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { halt(); return; } if (e.ctrlKey) return; e.preventDefault(); slow = 4.6; const n = e.deltaY * (e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 300 : 1); v = clamp((raf ? v : 0) + n * 4.6, -3600, 3600); if (CALM.matches) { el.scrollLeft += n; return; } glide(); }, { passive: false });
   const ro = new ResizeObserver(ends); ro.observe(el);
   // whole in the row, with something of its neighbour still showing
   const see = (t, quick) => { if (!t.offsetWidth) { ends(); return; } const a = t.offsetLeft, b = a + t.offsetWidth, w = el.clientWidth, m = t.offsetWidth * .45, x = el.scrollLeft; if (a - m < x) to(a - m, quick); else if (b + m > x + w) to(b + m - w, quick); else ends(); };
-  return { see, off() { halt(); ro.disconnect(); } };
+  return { see, get busy() { return (held && moved) || raf !== 0; }, off() { halt(); ro.disconnect(); } };
 }

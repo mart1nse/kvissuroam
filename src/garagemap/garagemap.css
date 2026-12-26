@@ -147,7 +147,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .r2ct .pill{font-weight:700;letter-spacing:.04em;background:color-mix(in srgb,var(--c) 32%,#23104f);color:#fff}#gmap .r2ct .pill:hover{background:color-mix(in srgb,var(--c) 52%,#23104f)}#gmap .r2ct .pill.on{background:var(--c);color:#1d0b44;box-shadow:0 0 1.3em color-mix(in srgb,var(--c) 50%,transparent)}
 #gmap .v-cards .g{padding:.5em .6em .65em;border-radius:1.5em;background:color-mix(in srgb,var(--c) 27%,rgba(18,6,43,.3))}#gmap .v-cards .r2p{padding:.75em}#gmap .v-cards .pg{gap:.7em}#gmap .v-cards .gr{gap:.7em}#gmap .v-cards .g h4{color:var(--c)}#gmap .v-cards .gc{gap:.65em}
 #gmap  .r2cars{gap:.7em;align-items:stretch}
-#gmap .ks{--e:1.6em;flex:1;min-width:0;display:flex;gap:.55em;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;cursor:grab;user-select:none;-webkit-user-select:none;padding:1.2em .1em 1.2em 1.2em;margin:-1.2em 0 -1.2em -1.2em;--l:0em;--r:0em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
+#gmap .ks{--e:1.6em;flex:1;min-width:0;display:flex;gap:.55em;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:1.2em .1em 1.2em 1.2em;margin:-1.2em 0 -1.2em -1.2em;--l:0em;--r:0em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
 #gmap .ks::-webkit-scrollbar{display:none}#gmap .ks:not(.a){--l:2.6em}#gmap .ks:not(.z){--r:2.6em}#gmap .ks.held{cursor:grabbing}#gmap .ks.held .k{pointer-events:none}
 #gmap .ks .k{flex:0 0 auto;width:max-content;min-width:8.5em;padding-inline:.75em;cursor:inherit}#gmap .ks .k img{width:7em}#gmap .ks .k b{overflow:visible;max-width:none}
 #gmap  .k.all{flex:0 0 8em}
@@ -203,21 +203,21 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .live:empty{display:none}#gmap .live{margin-left:.6em}
 #gmap .r2h #drivername{font-size:.86em}
 
-/* (every element has touch-action: none, src/style.css: said of the list alone, a finger on a car in it scrolled nothing) */
-#gmap .ks, #gmap .ks *{touch-action:pan-x}#gmap .ql, #gmap .ql *{touch-action:pan-y}
+/* (every element has touch-action: none, src/style.css: said of the list alone, a finger on a car in it scrolled nothing. The row of cars goes by the finger itself: handRow in kit.js) */
+#gmap .ql, #gmap .ql *{touch-action:pan-y}
 /* the car picked: the garage of before's card (src/style.css, .gpick), as wide as its track's card and up over the row; the row holds the others */
 #gmap .r2cars{align-items:flex-end;gap:1.6em}#gmap .r2cars .k.all{margin-left:-1em}#gmap .ks .k.on{display:none}
 #gmap .kp{flex:0 0 21em;height:15em;margin-top:-6.4em;padding:.8em 1.1em .95em;gap:.2em;align-items:stretch;border-radius:1.4em;color:#fff;text-align:left;box-shadow:0 .5em 1.6em rgba(8,2,24,.4);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px)}
 #gmap .kp,#gmap .kp:hover{background:radial-gradient(ellipse 70% 40% at 50% 62%,rgba(255,214,240,.24),transparent 70%),linear-gradient(165deg,rgba(150,120,225,.58),rgba(72,50,146,.62) 62%)}
-#gmap .kp > b{font-size:1.3em;font-weight:800;font-style:italic;line-height:1.12}#gmap .kp > b.lg{font-size:1.05em}#gmap .kp > img{flex:1;min-height:0;height:auto;width:100%;filter:drop-shadow(0 .5em .6em rgba(10,2,30,.5))}
-#gmap .kf{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}#gmap .kf > span{min-width:0}#gmap .k .kf small{display:block;font-size:.72em;font-weight:600;letter-spacing:.14em;line-height:1.2;color:#ffd6f0;opacity:1}#gmap .kf b{display:block;font-size:1.12em;line-height:1.25;overflow:visible}#gmap .kf b i{margin-left:.25em;font-size:.6em;font-style:normal;font-weight:600;opacity:.75}
+#gmap .kp > b{font-size:1.3em;font-weight:800;font-style:italic;line-height:1.12}#gmap .kp > b{position:relative;z-index:1;text-shadow:0 1px 5px rgba(40,18,100,.75)}#gmap .kp > b.lg{font-size:1.12em}#gmap .kp > img{object-position:80%;flex:1;min-height:0;height:auto;width:100%;margin:-1.1em 0 -.1em;filter:drop-shadow(0 .5em .6em rgba(10,2,30,.5))}
+#gmap .kf{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1em}#gmap .kf > span{min-width:0}#gmap .k .kf small{display:block;font-size:.6em;font-weight:600;letter-spacing:.14em;line-height:1.2;color:#ffd6f0;opacity:1}#gmap .kf b{display:block;font-size:.88em;line-height:1.2;overflow:visible}#gmap .kf b i{margin-left:.25em;font-size:.6em;font-style:normal;font-weight:600;opacity:.75}
 #gmap .kf u{display:block;height:3px;margin-top:.2em;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}#gmap .kf u i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#9dffd8,#ffd6f0)}
 #gmap .v-cards .r2big{margin-bottom:6.4em}#gmap .r2.m .r2big{align-self:stretch;width:21em;height:auto;max-height:31em}
 /* a phone (Martin 26 Dec 2026, on his): the car picked twice as wide and half as high again, under its track's card; no TYRES up there;
    SUPPORT in words; FREE ROAM's cities one under another beside the countries */
 @container stage (max-height:480px){
 #gmap .r2cars{gap:1em}
-#gmap .kp{flex-basis:16.5em;height:9.4em;margin-top:-4em;padding:.5em .85em .6em;gap:0}#gmap .kp > b{font-size:1.08em}#gmap .kp > b.lg{font-size:.8em;line-height:1.5}#gmap .kf{gap:.7em}#gmap .k .kf small{font-size:max(.66em,7px)}#gmap .kf b{font-size:1em;line-height:1.15}#gmap .kf u{margin-top:.1em}
+#gmap .kp{flex-basis:16.5em;height:9.4em;margin-top:-4em;padding:.5em .85em .6em;gap:0}#gmap .kp > b{font-size:1.12em}#gmap .kp > b.lg{font-size:.92em}#gmap .kp > img{margin:-.95em 0 -.15em}#gmap .kf{gap:.7em}#gmap .k .kf small{font-size:max(.52em,6px)}#gmap .kf b{font-size:.76em;line-height:1.15}#gmap .kf u{height:2px;margin-top:.15em}
 #gmap .r2cars .k.all{margin-left:-.5em}
 #gmap .v-cards .r2big{margin-bottom:4em}#gmap .r2.m .r2big{width:16.5em;max-height:21em}
 #gmap .gx #tyrebtn{display:none}

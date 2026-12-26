@@ -169,6 +169,10 @@ new outline, so both `H.hide` and `finish(free=...)` reach over all of the old o
 Kaubamaja (`kaubamaja.py`) is the fourth, on a slope: two floors 3.25 m apart, each level with the streets it opens to, and a ramp between them (a hall with a `plane`, asked
 `first`). Under a floor that lies over the map's ground the ground is raised to just below it (`H.dig` with a third figure, True), or a car put down there stands in the storey under it.
 
+Kvartal (`kvartal.py`) is the fifth, on the same hill: a lower floor open to Turu, Riia and Soola, an upper one 3.15 m over it open to Aleksandri and the corner of Riia, two wide
+ramps between them. A canopy a car may land on is a roof in the plan (`H.roofs`). The new outline steps out of the survey's old one in places and in from it in others, so
+`H.hide` and `free` are both the union of the two.
+
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.

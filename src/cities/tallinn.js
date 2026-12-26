@@ -80,3 +80,7 @@ export { pyVectors } from '../world/tln/paljassaareyard.js';
 export { createVeloLap } from '../race/velolap.js';
 export { createPenaltyLoop } from '../race/penaltyloop.js';
 export { CAR_LISTS, CAR_ROWS } from './tallinn-cars.js';
+export { createRails as createHelRails } from '../world/hel/rails.js';      // (the trams' tracks and wires)
+export { createTlnLines, tramsNear } from '../world/tln/lines.js';
+export { createTramTunnel } from '../world/tln/tramtunnel.js';
+export { tramTreeMoves } from '../world/tln/treemoves.js';

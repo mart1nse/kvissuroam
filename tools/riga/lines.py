@@ -35,6 +35,8 @@ TRAMS = {1: (11321265, 11321267), 5: (11321691, 11321692), 7: (11321944, 1132194
 # a train: in from one side, through Riga Central, out to the other (its way in, its way out)
 TRAINS = {'jelgava-ogre': (11336328, 11492148), 'ogre-jelgava': (11492279, 11336323), 'tukums-skulte': (11332350, 11497603), 'skulte-tukums': (11497784, 11327349)}
 MAIN, YARD, DECK = 1, 2, 16
+ROUND = 400                                     # (m a line's round at its end may be long)
+NAME = 'lines.json'                             # (what it writes; Tallinn's says otherwise: tools/tln/tramlines.py)
 
 
 def fetch():
@@ -247,7 +249,7 @@ def ways():
                     cur = cur if joined else to
             b = to[0]
             d = float(np.hypot(*(N.P[a[0]] - N.P[b[0]])))
-            loop = N.between(a, b, 400) if d < 260 else None
+            loop = N.between(a, b, ROUND) if d < 260 else None
             print(ref, 'ends', N.P[a[0]].round(1), 'goes on', N.P[b[0]].round(1), f'{d:.0f} m apart, round', None if loop is None else len(loop), flush=True)
             if nxt is None:
                 joined.append(cur + (loop[1:-1] if loop else []))
@@ -262,7 +264,7 @@ def ways():
             closed = False
         for places in joined:
             out.append(even(N, places, ref, 1, closed and len(joined) == 1, np.concatenate(stops)))
-    N = Net({MAIN, YARD})
+    N = Net({MAIN, YARD}) if TRAINS else None
     for ref, (i, o) in TRAINS.items():
         (a, sa), (b, sb) = route(rel[i]), route(rel[o])
         a, b = max(lay(N, a), key=len), max(lay(N, b), key=len)
@@ -416,6 +418,7 @@ HEADWAY, STEP = 240, (4.0, 4.0)                 # s; m from one node to the next
 LONG = (108.0, 32.0)                            # how long a train and a tram are
 ACC, PULL = (0.55, 0.95), (0.7, 0.8)            # m/s2: speeding up and braking, and to the side in a bend
 STREET, OWN, RAIL, CENTRAL = 9.6, 12.4, 18.5, 9.0       # m/s: in a street, on a track of its own (grass, ballast), a train, a train by Riga Central
+NEAR_CENTRAL = (1430, 560, 650)                 # (where that is, and how far round it)
 STAND, REST = (26, 17), 24                      # s at a stop, and at least this long at the end of a line
 EVERY = 7                                       # a tram may be held at every so many stops
 TRAIN, BRIDGE = 480, (300.0, 1200.0)            # s from one train to the next on each route; out on the railway bridge
@@ -457,7 +460,7 @@ class Line:
         bend = np.abs(np.gradient(np.unwrap(np.arctan2(u[:, 1], u[:, 0])))) / self.ds
         v = np.where(np.isin(kind, (4, 5)), STREET, OWN) if t else np.full(n, RAIL)
         if not t:
-            v[np.hypot(self.p[:, 0] - 1430, self.p[:, 1] - 560) < 650] = CENTRAL
+            v[np.hypot(self.p[:, 0] - NEAR_CENTRAL[0], self.p[:, 1] - NEAR_CENTRAL[1]) < NEAR_CENTRAL[2]] = CENTRAL
         v = np.minimum(v, np.sqrt(PULL[t] / np.maximum(bend, 1e-5)))
         self.limit = np.minimum.reduce([np.roll(v, j) if self.closed else np.r_[np.full(max(0, j), v[0]), v[max(0, -j):n - max(0, j)], np.full(max(0, -j), v[-1])] for j in range(-1, int(LONG[t] / 2 / self.ds) + 1)])
         # its stops, each at the node its front stands at
@@ -540,16 +543,24 @@ class Part:
             self.a[0] = 0.0
 
 
+def halves(P):
+    """A part's nodes with the middles between them: two tracks that cross at right angles can have their nodes 2.8 m apart."""
+    m = np.repeat(P, 2, axis=0)[:-1].astype(float)
+    m[1::2] = (P[:-1] + P[1:]) / 2
+    return m
+
+
 def forbidden(A, B, g, last=False, first=False, clear=CLEAR):
     """How many of the places two parts share are taken at once, for each difference of their starts (B's less A's) in whole seconds of the round g.
     last: B goes on from A's rest (what they share there is one tram), first: the other way about."""
     from scipy.spatial import cKDTree
     out = np.zeros(g)
-    P = cKDTree(A.P).query_ball_tree(cKDTree(B.P), 2.45)
+    P = cKDTree(halves(A.P)).query_ball_tree(cKDTree(halves(B.P)), 2.45)
     I = np.repeat(np.arange(len(P)), [len(l) for l in P])
     if not len(I):
         return out
     J = np.concatenate([np.asarray(l, int) for l in P if l])
+    I, J = np.unique(np.c_[I, J] // 2, axis=0).T
     ok = np.ones(len(I), bool)
     if A is B:
         ok &= I < J - 60 / A.l.ds                       # (a part with itself: only where it comes by a second time)
@@ -609,9 +620,9 @@ def resting(parts, joins):
     for r, (a, b) in enumerate(joins):
         l, e = parts[a].l, parts[a].rest
         k = int(math.ceil(LONG[l.tram] / l.ds))
-        tree = cKDTree(l.p[[(e - q) % l.n for q in range(k + 1)]])
+        tree = cKDTree(halves(l.p[[(e - q) % l.n for q in range(k + 1)]]))
         for i, q in enumerate(parts):
-            near = np.flatnonzero(tree.query(q.P)[0] < 2.45)
+            near = np.unique(np.flatnonzero(tree.query(halves(q.P))[0] < 2.45) // 2)
             near = near[(near > k + 2) if i == b else (near < len(q.P) - k - 3) if i == a else slice(None)]
             for run in np.split(near, np.flatnonzero(np.diff(near) > 30) + 1) if len(near) else []:
                 own = next((g for g, (c, _) in enumerate(joins) if c == i), -1)
@@ -714,7 +725,7 @@ def times():
     start = last if len(last) == len(parts) and '--anew' not in sys.argv else [-1] * len(parts)
     from multiprocessing import Pool
     with Pool(4) as pool:
-        if min(start) < 0:                                  # line 10 by itself first: hardly any choice there
+        if min(start) < 0 and any(p.l.every > HEADWAY for p in parts):      # line 10 by itself first: hardly any choice there
             own = [i for i, p in enumerate(parts) if p.l.every > HEADWAY]
             j10 = [r for r, (a, _) in enumerate(joins) if a in own]
             sp = [(j10.index(r), own.index(i), u, v, j10.index(o) if o >= 0 else -1) for r, i, u, v, o in spans if r in j10 and i in own]
@@ -764,8 +775,8 @@ def times():
         turns = l.t[-1] / l.every
         assert not l.closed or abs(turns - round(turns)) < 0.01, (l.ref, turns)
         print(l.ref, f'{l.t[-1] / 60:.1f} min, {round(turns) if l.closed else math.ceil(turns)} trams')
-    out += trains([l for l in L if not l.tram])
-    save(out)
+    rest = [l for l in L if not l.tram]
+    save(out + (trains(rest) if rest else []))
 
 
 def trains(L):
@@ -800,9 +811,9 @@ def save(L):
         d = np.diff(np.diff(np.r_[np.zeros((2, 2), int), g], axis=0), axis=0)
         out.append({'ref': str(l.ref), 'tram': int(l.tram), 'closed': int(l.closed), 'every': l.every, 'at': round(float(l.at), 2), 'ds': round(l.ds, 6), 'p': d.ravel().tolist(),
                     'y': np.diff(np.r_[0, y]).tolist(), 'v': l.v.tolist(), 'stops': [v for k in sorted(l.stops) for v in (int(k), round(float(l.stops[k]), 2))]})
-    f = os.path.join(C.OUT, 'lines.json')
+    f = os.path.join(C.OUT, NAME)
     open(f, 'w').write(json.dumps(out, separators=(',', ':')) + '\n')
-    print('lines.json', os.path.getsize(f) // 1024, 'KB')
+    print(NAME, os.path.getsize(f) // 1024, 'KB')
 
 
 def clear():
@@ -811,7 +822,7 @@ def clear():
     from scipy.spatial import cKDTree
     f = os.path.join(C.OUT, 'platforms.json')
     D = json.load(open(f))
-    on = cKDTree(np.vstack([np.array(l['p'], float).reshape(-1, 2).cumsum(0).cumsum(0) / 100 for l in json.load(open(os.path.join(C.OUT, 'lines.json')))]))
+    on = cKDTree(np.vstack([np.array(l['p'], float).reshape(-1, 2).cumsum(0).cumsum(0) / 100 for l in json.load(open(os.path.join(C.OUT, NAME)))]))
     HALF = (14.1, 13.0, 9.8, 9.8, 15.7, 7.0, 9.0, 6.0, 6.0, 7.3, 6.95)                      # (platforms.py's kinds, half as long as they are)
 
     def free(w):

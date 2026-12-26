@@ -63,6 +63,15 @@ P['strings'] = [q for q in P['strings'] if not near((q[0] + q[3]) / 2, (q[1] + q
 with open(R.SHOPSIGNS) as f: d = json.load(f)
 own = np.array([v[k + 1:k + 4:2] for v in d['sectors'].values() for k in range(0, len(v), d['stride'])], float)
 P['neon'] = [q for q in P['neon'] if np.hypot(own[:, 0] - q[1], own[:, 1] - q[2]).min() > 9]
+# (no sign twice within sight of itself: two jewellers across a street are a clock and a sun; a street with all of them already goes without)
+POOL, hung = ('sun', 'rooster', 'ship', 'key', 'cat', 'grapes', 'fish', 'boot'), []
+for q in P['signs']:
+    close = {h[0] for h in hung if (h[1] - q[1]) ** 2 + (h[2] - q[2]) ** 2 < 55 ** 2}
+    if q[0] in close:
+        k = int(abs(q[1] * 7 + q[2] * 13)) % len(POOL)
+        q[0] = next((c for c in POOL[k:] + POOL[:k] if c not in close), None)
+    if q[0]: hung.append(q)
+P['signs'] = hung
 with open(R.OUT, 'w') as f:
     json.dump(P, f, separators=(',', ':'))
 print(F.CITY, {k: len(v) for k, v in P.items()}, os.path.getsize(R.OUT), 'bytes')

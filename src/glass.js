@@ -24,6 +24,10 @@ export const GLASS = { value: 1 };
 // own, so no program more) makes the glass-coloured parts of a hand-built place's merged shapes windows.)
 export const GLASS_OTHER = { value: 1 };
 
+// (how dark a pane may be painted and still mirror. The shade under a window's head and beside its casing (src/world/relief.js) takes the navy shop panes of Pärnu's Rüütli
+// under the first figure, so their mirror ended in a torn dark edge inside the pane: the later pages of Estonia, src/cities/estonia.js, go down to nearly black)
+export const GLASS_DARK = { value: new THREE.Vector2(0.02, 0.05) };
+
 export function glassMirror({ env, prev, fade, gain }) {
   const L = THREE.ShaderLib.lambert;
   L.fragmentShader = L.fragmentShader
@@ -36,6 +40,7 @@ uniform float glassGain;
 uniform float glassK;
 uniform float glassO;
 uniform float glassWin;
+uniform vec2 glassDark;
 #endif`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef GLASS_ENV
@@ -48,7 +53,7 @@ uniform float glassWin;
 		// (and a grey-teal pane, the hand-built places' tinted glass, a touch bluer than green and up to a mid tone: Orident's
 		// curtain wall; he, at Baeri: "the special build house windows are not mirroring")
 		float gbg = gc.b / max( gc.g, 0.004 ), gtop = mix( 0.42, 0.85, smoothstep( 1.45, 1.7, gbg ) );
-		float gb = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( gtop - 0.1, gtop, gc.b ) )
+		float gb = smoothstep( glassDark.x, glassDark.y, gc.b ) * ( 1.0 - smoothstep( gtop - 0.1, gtop, gc.b ) )
 			* smoothstep( 0.85, 1.05, gc.b / max( gc.r, 0.004 ) ) * smoothstep( 1.04, 1.16, gbg );
 		vec3 gn = inverseTransformDirection( normal, viewMatrix );
 		gb *= 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) );
@@ -122,6 +127,7 @@ uniform float glassWin;
     shader.defines = { ...(shader.defines || {}), GLASS_ENV: '' };
     shader.uniforms.glassEnv = env; shader.uniforms.glassPrev = prev; shader.uniforms.glassFade = fade;
     shader.uniforms.glassGain = gain; shader.uniforms.glassK = GLASS; shader.uniforms.glassO = GLASS_OTHER;
+    shader.uniforms.glassDark = GLASS_DARK;
     shader.uniforms.glassWin = { value: Number(this.userData?.glassWin || 0) };
   };
 }

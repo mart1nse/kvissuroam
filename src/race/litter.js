@@ -40,6 +40,7 @@
 //   glow     how much of its own colour it gives whatever light there is (0 to 0.45): a thin leaf lets light through and is no black spot in a cold evening
 //   cap      how many of it are ever round a car at once (else counted from what the place laid)
 //   stay     it never flies itself (moss in a joint); with `breaks` it gives off what it is made of, under a wheel and in a car's wind (a drift of leaves)
+//   rough    'leaf' or 'lump': it has a plainer shape from `fine` m on (15; roughOf below)
 //   curl     how far its way bends to one side, of its length (leaves whirl, a stone does not)
 //   spare    how many more of it may lie about than the place laid: those a car brings along or that break off
 import * as THREE from 'three';
@@ -51,17 +52,17 @@ import { layFine, KINDS as FINE } from './litterfine.js';
 
 export const LITTER = typeof location === 'undefined' || !/[?&]litter=0/.test(location.search);
 export const BITS = {
-  roll: { see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
-  crumb: { see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
-  shred: { see: 34, lift: 0.8, out: 1, spin: 2, float: 0.5, wind: 0.2, air: 1, sway: 0.03, spare: 0, glow: 0.05, tint: [0xffffff, 0xa8a6a2] },
-  stone: { see: 28, lift: 1, out: 0.9, spin: 5, rattle: 1, spare: 60, tint: [0xf0e6d8, 0x9f978d] },
-  pebble: { see: 28, lift: 0.8, out: 0.8, spin: 4, rattle: 0.7, spare: 20, phone: 0.3, tint: [0xe6d6bd, 0xa08d78] },
+  roll: { rough: 'lump', see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
+  crumb: { rough: 'lump', see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
+  shred: { rough: 'lump', see: 34, lift: 0.8, out: 1, spin: 2, float: 0.5, wind: 0.2, air: 1, sway: 0.03, spare: 0, glow: 0.05, tint: [0xffffff, 0xa8a6a2] },
+  stone: { rough: 'lump', see: 28, lift: 1, out: 0.9, spin: 5, rattle: 1, spare: 60, tint: [0xf0e6d8, 0x9f978d] },
+  pebble: { rough: 'lump', see: 28, lift: 0.8, out: 0.8, spin: 4, rattle: 0.7, spare: 20, phone: 0.3, tint: [0xe6d6bd, 0xa08d78] },
   clod: { see: 50, lift: 0.35, out: 0.5, spin: 1, breaks: ['soil', 5], spare: 16, phone: 0.6, glow: 0.12 },
-  soil: { of: 'pebble', see: 30, lift: 0.9, out: 0.9, spin: 4, float: 0.1, spare: 90, glow: 0.1, tint: [0xb98d63, 0x7a5a40] },
-  turf: { see: 40, lift: 0.5, out: 0.7, spin: 1, float: 0.5, wind: 0.35, air: 1.4, sway: 0.05, spare: 16, shade: 0.5, glow: 0.16 },
+  soil: { rough: 'lump', of: 'pebble', see: 30, lift: 0.9, out: 0.9, spin: 4, float: 0.1, spare: 90, glow: 0.1, tint: [0xb98d63, 0x7a5a40] },
+  turf: { rough: 'leaf', see: 40, lift: 0.5, out: 0.7, spin: 1, float: 0.5, wind: 0.35, air: 1.4, sway: 0.05, spare: 16, shade: 0.5, glow: 0.16 },
   needles: { see: 32, lift: 0.55, out: 0.7, spin: 1, float: 1.2, wind: 1, air: 2.2, back: 0.35, sway: 0.1, spare: 30, shade: 0.25, glow: 0.16 },
   cone: { see: 38, lift: 0.9, out: 1.3, spin: 4, phone: 0.7, glow: 0.1 },
-  twig: { see: 34, lift: 0.6, out: 0.8, spin: 1, float: 0.4, wind: 0.25, air: 1.2, phone: 0.3, shade: 0.4, glow: 0.1 },
+  twig: { rough: 'lump', see: 34, lift: 0.6, out: 0.8, spin: 1, float: 0.4, wind: 0.25, air: 1.2, phone: 0.3, shade: 0.4, glow: 0.1 },
 };
 
 const S = 16, G = 9.81;                      // figures a bit; the way down
@@ -209,6 +210,39 @@ function shapeOf(u, K) {
   return g;
 }
 
+// The same shape for a bit too far off to see it well: a leaf or each leaf of a drift by its four outermost corners (`rough` 'leaf'), a stone or a bit of rubber by the six outermost ('lump'). It shares
+// the fine one's lists and has only an order of its own, so it costs the card nothing but some hundred figures (26 Dec 2026: a park's leaves were a quarter of all a frame drew there).
+function roughOf(g, how) {
+  const P = g.attributes.position.array, I = g.index.array, n = P.length / 3 - 4, over = Int32Array.from({ length: n }, (_, i) => i), at = new Map(), of = new Map(), out = [...I.subarray(0, 6)];
+  const top = (i) => { while (over[i] !== i) i = over[i] = over[over[i]]; return i; };
+  for (let i = 0; i < n; i++) { const key = `${P[i * 3]},${P[i * 3 + 1]},${P[i * 3 + 2]}`; if (at.has(key)) over[top(i)] = top(at.get(key)); else at.set(key, i); }
+  for (let t = 6; t < I.length; t += 3) { over[top(I[t])] = top(I[t + 1]); over[top(I[t + 1])] = top(I[t + 2]); }
+  for (let t = 6; t < I.length; t += 3) { const r = top(I[t]); if (!of.has(r)) of.set(r, []); of.get(r).push(I[t], I[t + 1], I[t + 2]); }
+  const V = (i) => new THREE.Vector3().fromArray(P, i * 3), most = (l, f) => l.reduce((a, b) => (f(b) > f(a) ? b : a));
+  for (const l of of.values()) {
+    if (l.length < 12) continue;                                                  // (a stalk)
+    const mid = l.reduce((v, i) => v.add(V(i)), new THREE.Vector3()).divideScalar(l.length), up = new THREE.Vector3();
+    for (let t = 0; t < l.length; t += 3) { const a = V(l[t]); up.add(V(l[t + 1]).sub(a).cross(V(l[t + 2]).sub(a))); }
+    if (how === 'lump') {
+      const [x, X, y, Y, z, Z] = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]].map((d) => { const w = new THREE.Vector3(...d); return most(l, (i) => V(i).dot(w)); });
+      for (const [a, b, c] of [[X, Y, Z], [Z, Y, x], [x, Y, z], [z, Y, X], [X, y, z], [z, y, x], [x, y, Z], [Z, y, X]]) {
+        const u = V(a), w = V(b).sub(u).cross(V(c).sub(u)); if (w.dot(u.sub(mid)) >= 0) out.push(a, b, c); else out.push(a, c, b);
+      }
+      continue;
+    }
+    const a = most(l, (i) => V(i).distanceToSquared(mid)), b = most(l, (i) => V(i).distanceToSquared(V(a))), side = V(b).sub(V(a)).cross(up).normalize();
+    // (as wide as makes it the leaf's own size: a maple's tips stand out further than it is broad)
+    const wide = up.length() / 2 / V(a).distanceTo(V(b)), out2 = (i) => V(i).sub(V(a)).dot(side);
+    const c = most(l, (i) => -Math.abs(out2(i) - wide)), d = most(l, (i) => -Math.abs(out2(i) + wide));
+    out.push(a, c, b, a, b, d);      // (the way round that faces `up`: side is to the right of a to b seen from above)
+    const u = V(a), w = V(c).sub(u).cross(V(b).sub(u)); if (w.dot(up) < 0) { out.length -= 6; out.push(a, b, c, a, d, b); }
+  }
+  const r = new THREE.BufferGeometry();
+  for (const k in g.attributes) r.setAttribute(k, g.attributes[k]);
+  r.setIndex(new THREE.BufferAttribute(new Uint16Array(out), 1)); r.boundingSphere = g.boundingSphere;
+  return r;
+}
+
 // the dust a wheel raises: puffs a second where much lies, how thick, how light, how wide, and the share of the car's speed it is drawn along at (the air behind a car goes with it:
 // dust that stood where it was raised was past the camera behind the car in a quarter of a second, and nobody saw it)
 export const DUST = { rate: 40, ratePhone: 14, thick: 1.3, tone: 1.25, wide: 1, along: 0.5 };
@@ -217,9 +251,17 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const hue = (a, b, t) => { const q = (sh) => { const v = (((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) / 255; return Math.round(63 * Math.sqrt(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); }; return q(16) + 64 * q(8) + 4096 * q(0); };
 const slope = (g) => Math.max(0, Math.min(1023, Math.round(g * 1000) + 512));
 
+function poolOf(g, mat, cap, r, name) {
+  const im = new THREE.InstancedMesh(g, mat, cap);
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceMatrix.array.fill(0);
+  im.name = `track litter, ${name}`; im.count = 0; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = true; im.renderOrder = 2.4; im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
+  haze.inAside(im, false);
+  return { im, a: im.instanceMatrix.array, ids: new Int32Array(cap), n: 0, cap, r };
+}
+
 export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26 }) {
-  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, whirl: 1, shade: 1, stay: false, ...kinds[n] })), M = K.length;
-  for (const k of K) { if (phone) { k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
+  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, whirl: 1, shade: 1, stay: false, rough: '', fine: 15, ...kinds[n] })), M = K.length;
+  for (const k of K) { if (phone) { k.fine *= 0.6; k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
   const U = { value: new THREE.Vector4(0, 0, 0, 0.7) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
   // every bit's figures, as the card reads them: where it left, its size (under 0: gone once down) | where it lies, its turn | when it left, for how long,
   // how high, its turns | the ground's slope there, its tint, a bend in its way (x, z)
@@ -227,7 +269,8 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
   let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;   // (the box all of it lies in: nothing is asked with the car away from it)
   const reachOf = (x, z) => { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (z < bz0) bz0 = z; if (z > bz1) bz1 = z; };
   const HEAD = new Int32Array(HASH).fill(-1), spare0 = new Int32Array(M), spareN = new Int32Array(M), spareAt = new Int32Array(M);
-  const pools = [], dirty = new Uint8Array(M);
+  // (a kind has a pool of copies near the car, and those that say `rough` a second one of the plainer shape, from `fine` m on: PIN which of them a bit is in)
+  const pools = [], dirty = new Uint8Array(M * 2), FAR_OF = new Int8Array(M).fill(-1); let PIN = null;
   let fx = 1e9, fz = 1e9, now = 0, level = 1, thrown = 0, blown = 0, brought = 0, raised = 0, rattled = -1;
   const cellOf = (x, z) => ((Math.floor(x / CELL) * 73856093) ^ (Math.floor(z / CELL) * 19349663)) & (HASH - 1);
   function link(i) { const c = cellOf(A[i * S + 4], A[i * S + 6]); NEXT[i] = HEAD[c]; HEAD[c] = i; }
@@ -239,26 +282,29 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
 
   // ---- the copies round (x, z)
   function add(i, k) {
+    const o = i * S;
+    if (FAR_OF[k] >= 0) { const dx = A[o + 4] - fx, dz = A[o + 6] - fz, f = K[k].fine * (level > 0.9 ? 1 : level > 0.6 ? 0.6 : 0); if (dx * dx + dz * dz > f * f) k = FAR_OF[k]; }
     const p = pools[k];
     if (p.n >= p.cap) return;
-    const a = p.a, d = p.n * S, o = i * S;
+    const a = p.a, d = p.n * S;
     for (let q = 0; q < S; q++) a[d + q] = A[o + q];
-    p.ids[p.n] = i; SLOT[i] = p.n++; dirty[k] = 1;
+    p.ids[p.n] = i; SLOT[i] = p.n++; PIN[i] = k; dirty[k] = 1;
   }
   function fill(x, z) {
     fx = x; fz = z;
-    for (let k = 0; k < M; k++) { const p = pools[k]; for (let j = 0; j < p.n; j++) SLOT[p.ids[j]] = -1; p.n = 0; dirty[k] = 1; }
+    for (let k = 0; k < pools.length; k++) { const p = pools[k]; for (let j = 0; j < p.n; j++) SLOT[p.ids[j]] = -1; p.n = 0; dirty[k] = 1; }
     const keep = Math.round(level * 64);
     for (let i = 0; i < N; i++) {
       const o = i * S, dx = A[o + 4] - x, dz = A[o + 6] - z, r = pools[KIND[i]].r;
       if (dx * dx + dz * dz < r * r && A[o] !== 0 && (i & 63) < keep && (A[o + 3] > 0 || now < A[o + 8] + A[o + 9])) add(i, KIND[i]);
     }
-    for (let k = 0; k < M; k++) { const s = pools[k].im.boundingSphere; s.center.set(x, 0, z); s.radius = 400; }
+    for (let k = 0; k < pools.length; k++) { const s = pools[k].im.boundingSphere; s.center.set(x, 0, z); s.radius = 400; }
   }
   // a bit's sixteen figures again, for the card
   function sent(i) {
-    const k = KIND[i], j = SLOT[i];
-    if (j < 0) { add(i, k); return; }
+    const j = SLOT[i];
+    if (j < 0) { add(i, KIND[i]); return; }
+    const k = PIN[i];
     const a = pools[k].a, d = j * S, o = i * S;
     for (let q = 0; q < S; q++) a[d + q] = A[o + q];
     dirty[k] = 1;
@@ -371,9 +417,9 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
   function breeze(gustAt, wx, wz) {
     if (!made || !here) return;
     for (let q = phone ? 4 : 10; q > 0; q--) {
-      const kd = (rnd() * M) | 0, p = pools[kd], k = K[kd];
-      if (!p.n || k.wind < 0.5 || k.stay) continue;
-      const i = p.ids[(rnd() * p.n) | 0], o = i * S;
+      const kd = (rnd() * M) | 0, k = K[kd], p = pools[kd], pf = FAR_OF[kd] < 0 ? null : pools[FAR_OF[kd]], n = p.n + (pf ? pf.n : 0);
+      if (!n || k.wind < 0.5 || k.stay) continue;
+      const j = (rnd() * n) | 0, i = j < p.n ? p.ids[j] : pf.ids[j - p.n], o = i * S;
       if (A[o + 3] <= 0 || flying(i)) continue;
       const g = gustAt(A[o + 4], A[o + 6]);
       if (g < 0.35 || rnd() > g * g * k.wind) continue;
@@ -499,7 +545,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       // (in no order: a level that keeps fewer of them leaves out one here and one there)
       const n0 = bits.kd.length; let n1 = n0; for (let k = 0; k < M; k++) { spare0[k] = n1; spareN[k] = have[k] ? K[k].spare : 0; n1 += spareN[k]; }
       n1 += room;
-      N = n1; A = new Float32Array(N * S); KIND = new Uint8Array(N); SLOT = new Int32Array(N).fill(-1); NEXT = new Int32Array(N).fill(-1);
+      N = n1; A = new Float32Array(N * S); KIND = new Uint8Array(N); SLOT = new Int32Array(N).fill(-1); PIN = new Uint8Array(N); NEXT = new Int32Array(N).fill(-1);
       const step = n0 > 1 ? [7919, 6007, 4909, 104729].find((p) => n0 % p) : 1;
       for (let j = 0, i = 0; j < n0; j++, i = (i + step) % n0) {
         const q = i * 7, o = j * S, a = bits.at; KIND[j] = bits.kd[i];
@@ -517,13 +563,13 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
         for (let j = 0; j < n0; j++) if (KIND[j] === k) { const key = Math.floor(A[j * S] / q) * 65536 + Math.floor(A[j * S + 2] / q); cells.set(key, (cells.get(key) || 0) + 1); }
         for (const [key, c] of cells) { let t = c; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) t += cells.get(key + a * 65536 + b) || 0; if (t > lot) lot = t; }
         const cap = Math.max(1, K[k].cap || Math.min(900, Math.ceil(lot * 0.85)) + spareN[k]), g = have[k] ? shapeOf(got.get(K[k].of || NAMES[k]), K[k]) : new THREE.BufferGeometry();
-        const im = new THREE.InstancedMesh(g, mat, cap);
-        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceMatrix.array.fill(0);
-        im.name = `track litter, ${NAMES[k]}`; im.count = 0; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = true; im.renderOrder = 2.4; im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
-        haze.inAside(im, false);
-        pools.push({ im, a: im.instanceMatrix.array, ids: new Int32Array(cap), n: 0, cap, r });
+        pools.push(poolOf(g, mat, cap, r, NAMES[k]));
         if (K[k].wind > 0 && K[k].air > widest) widest = K[k].air;
-        if (have[k]) group.add(im);
+        if (have[k]) { group.add(pools[k].im); if (K[k].rough) FAR_OF[k] = M; }
+        yield;
+      }
+      for (let k = 0; k < M; k++) if (FAR_OF[k] >= 0) {
+        FAR_OF[k] = pools.length; pools.push(poolOf(roughOf(pools[k].im.geometry, K[k].rough), mat, pools[k].cap, pools[k].r, `${NAMES[k]}, far`)); group.add(pools[FAR_OF[k]].im);
         yield;
       }
       if (pic) {
@@ -555,7 +601,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     drop(h) {
       if (!h) return;
       for (let j = 0; j < h.length; j++) {
-        const i = h[j], k = KIND[i], p = pools[k], s = SLOT[i];
+        const i = h[j], k = PIN[i], p = pools[k], s = SLOT[i];
         unlink(i); A[i * S] = 0; SLOT[i] = -1; free[nFree++] = i;
         if (s < 0) continue;
         const l = --p.n; dirty[k] = 1;
@@ -568,7 +614,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       if (!made || !at) return;
       const by = at.x > bx0 - 90 && at.x < bx1 + 90 && at.z > bz0 - 90 && at.z < bz1 + 90;
       if (!by && !here) return;
-      if (!by) { here = false; fx = 1e9; for (let k = 0; k < M; k++) pools[k].im.count = 0; if (puff) puff.count = 0; return; }
+      if (!by) { here = false; fx = 1e9; for (let k = 0; k < pools.length; k++) pools[k].im.count = 0; if (puff) puff.count = 0; return; }
       here = true;
       now = performance.now() / 1000 - t00; hits = 0;
       const h = Math.sqrt(sun.x * sun.x + sun.z * sun.z), l = Math.sqrt(h * h + sun.y * sun.y) || 1, f = -Math.min(3, h / Math.max(0.05 * l, sun.y)) / (h || 1);
@@ -578,13 +624,13 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       if (fx > 1e8 || dx * dx + dz * dz > FILL * FILL) fill(at.x, at.z);
       if (own && dt > 0 && !own.airborne) drives(own, 0, dt, true);
       if (others && dt > 0) for (let k = 0, n = 0; k < others.length && n < CARS; k++) { const o = others[k], ox = o.x - at.x, oz = o.z - at.z; if (ox * ox + oz * oz < FAR * FAR && o.spec) { drives(o, seat(o.id), dt, false); n++; } }
-      for (let k = 0; k < M; k++) if (dirty[k]) {
+      for (let k = 0; k < pools.length; k++) if (dirty[k]) {
         const p = pools[k], im = p.im, b = im.instanceMatrix;
         dirty[k] = 0; im.count = p.n; b.clearUpdateRanges(); b.addUpdateRange(0, p.n * S); b.needsUpdate = true;
       }
       if (puff) { if (pDirty) { pDirty = false; puff.instanceMatrix.needsUpdate = true; } puff.count = now < pLast ? pn : 0; }
     },
-    info: () => ({ made, bits: N, round: pools.map((p, k) => `${NAMES[k]} ${p.n}/${p.cap}`).join(', '), strips: fine?.count || 0, thrown, blown, brought, raised, level }),
+    info: () => ({ made, bits: N, round: pools.map((p) => `${p.im.name.slice(14)} ${p.n}/${p.cap}`).join(', '), strips: fine?.count || 0, thrown, blown, brought, raised, level }),
     // (for the tests and the pictures)
     get clock() { return now; }, fine: () => fine, pools, raise, at: () => A,
   };

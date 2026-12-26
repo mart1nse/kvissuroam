@@ -24,7 +24,7 @@ import { ROOM, ROOMS } from './world/rooms.js';
 import { createTemporal, sharperPictures, CARS as MOVERS } from './temporal.js';
 import { LED_LOOK } from './fogblack.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE, CAR_LIFT, CAR_ROAD, CAR_DAPPLE } from './reflect.js';
-import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
+import { glassMirror, GLASS, GLASS_DARK, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
@@ -1356,6 +1356,7 @@ const MIRROR = { value: 2 };
 // glass to mirror as well?", and of Tartu's look "make sure that this approach is used in tallinn as well"; the look's
 // `glass`, ?glass=0 without; lines in the plain material's program, made before any is)
 const GLASS_ON = REFLECT_ON && (RICH_TOWN || EE_MORE) && params.get('glass') !== '0';
+if (EE_MORE) GLASS_DARK.value.set(0.004, 0.014);
 if (GLASS_ON) glassMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain });
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)

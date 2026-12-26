@@ -5346,6 +5346,7 @@ function goDrift() {
   raceMode?.out('start');
   history.length = 0;
   wetAt = null;
+  race?.cancel('', false, 'jump', true);             // (a lap begun at the line 20 m ahead ran on, its clock with it, for a car put back within 40 m)
   place(parts[CITY].DRIFT_SPAWN);
   driftRuns.begin();
   driftT = performance.now();

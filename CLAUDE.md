@@ -2827,6 +2827,7 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
 - How finely that way is followed goes by the frame's own dots (`gDots`; the same evening, Martin: "anything to be done perhaps with the 2-10% uptick of heaviness?"): a stone's top is met at the first or second look, only
   a joint that shows gets the steps, and nothing is asked where all of it would move under half a dot. A third to six tenths of what the depth cost went, the same picture to the eye. How a street's stone leans is worked out from its
   shape (`sN` in setts.js), not by looking twice more; a stone of a street is worked out only where one is seen (some 15 to 20 m); and the eight covers' dips are asked all at once first: one after another they were a tenth of a street's drawing.
+  Such a cut is judged moving too (the same frames 12 mm apart, how much each pixel jumps): a whole number of steps flickered where it went from three to four, and a slope that did not ease off as a pixel grows as wide as the edge sparkled.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 - No two streets of stone are laid or worn alike there (the same day; Martin, with three street photographs: "some more depth and variance. different gaps. different levels of worness", wheel tracks, repaired

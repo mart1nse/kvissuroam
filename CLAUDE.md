@@ -1979,6 +1979,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   draws only the box of the frame where the seen water stands, its camera's projection cut to it (`boxOf`; the water
   fades to the look round past it, `uWaterRect`). A Toomemägi lap: 18 mirror drawings in 150 frames before, 2 after.
 
+## The garage of three countries, live with Finland (26 Dec 2026)
+Martin picked it out of clickable drafts ("yep i think we have a winner"): TRACKS, FREE ROAM and MAP over a row of cars and DRIVE. `GARAGE_MAP` in `src/city.js` is the one switch (`&garage=0` the garage of before, which is
+what an older test that clicks `#cards` or `#carlist` wants in its address); `src/garagemap/` has it all, `index.js` the page, `data.js` what it knows.
+- A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` and its pictures in `public/garage/`;
+  `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
+- The page keeps no pick of its own: a press goes through `pick` in `src/main.js`, the track cards of before still say what DRIVE does, and a place picked in another city goes along in the address (`at`).
+- Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
+
 ## Buttons and full screen on phones (26 Dec 2026)
 Martin: "some buttons like options etc some times do not react on iPhone. Also check full screen thing". A browser sends no click at all for a tap while another finger is on the glass (GAS held), nor for one that slides.
 - `src/taps.js` makes the click itself as the finger goes up, for whatever listens for `click`: a new button needs nothing. A new list that a finger scrolls goes into `SCROLLS` there, or a drag in it scrolls nothing.
@@ -2663,19 +2671,23 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
-  No rays stand before them in clear air: they had faint ones for an afternoon, and he, that evening: "do not let the front lamps rays be such noticable visible and wide, revert to the intial solution
-  when they just casted light, jjust with a bit of less intensity ... some more unifortm glow if driving through fog and dust and leaves". So the air shows their light only where something hangs in it,
-  as one soft even glow before the nose and a red one behind the tail (`CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR LIGHT GLOW). How thick it is at a place says `thickAt(x, y, z)`
-  (`src/thickair.js`): the mists, the steam, tyre smoke, dust and whirled up leaves each answer for themselves (`thickens`), and so does whatever else is to drift over a road there. It is lines in the
-  pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air
-  goes in there too, has no spokes and no edges, and stays off other cars' paint.
+  Two soft beams stand before each car, one from each head lamp (he, that evening, with two pictures: "show some kind of a double valgusvihk from the front lights when looking from the sides, and
+  looking Back? and for other cars you shoudl see them too ... a bit from the chase aswell but less dramatic"): narrow, flat, dark between the two, down to the road, which has two bands of light near
+  the car under them; half as strong for an eye behind the car, none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
+  wide"): they were looked for step by step along a pixel's way, with a pattern in them. A beam is worked out whole now (`lampBeam` of `CAR_AIR` there): what a straight way goes through of a cone has an
+  answer in a few figures, so there is no step, stripe or grain. And where something hangs in the air ("some more unifortm glow if driving through fog and dust and leaves") one soft even glow before the
+  nose and a red one behind the tail (`?carrays=0` neither; the look's `clrays` CAR LIGHT BEAMS). How thick it is at a place says `thickAt(x, y, z)` (`src/thickair.js`): the mists, the steam, tyre
+  smoke, dust and whirled up leaves each answer for themselves (`thickens`), and so does whatever else is to drift over a road there. All of it is lines in the pass that works out the sun's rays small
+  (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, has no spokes and no
+  hard edges, stays off other cars' paint, and is never thinner than half a pixel of that pass (a quarter of the frame), or it is a row of dots far off.
   And they give less where there is light already ("a bit of less intensity wehn other light mirroring or strong light is available around"): a car a quarter less under a row of street lamps, each spot
   the less the brighter it is without them (`shyOf` in `src/temporal.js`). A new light meant for the road ahead of a car is held back by the same line.
   And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney
   look for the ligth it throws on the tarmac ... some back light on all the time, but of course a lot less intense as the brake lights. do no tlet braek lights and regular rear ligths go over the
   corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
   the amber gets its boxes in `tools/bake/car-signals.py` (the Audi 200's and the LFA's, in every city). A white that is to look electric there is written far bluer than it is to be and never up to
-  the picture's top, where the film finish makes it cream; a red over some 0.8 comes out orange. The light lies on the road's own stones (`stoneAt`; `?carstone=0`). A city that hands over
+  the picture's top, where the film finish makes it cream; a red over some 0.8 comes out orange. So a brake is hardly redder than the red that is always on ("Perhaps more strength to the rear always on
+  lights too"): it is told from it by its glow, and the two are raised together (`S` there). The light lies on the road's own stones (`stoneAt`; `?carstone=0`). A city that hands over
   `createCarLights` without `CAR_BEAMS` and `CAR_AIR` has the lit lamps alone, and says how dark it is by `night`.
 - Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
   ten strong and the rest anything less (`share`). What reads the small mist noise up a
@@ -2758,6 +2770,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - Its walls take a car's speed for as long as it leans on them (26 Dec 2026; Martin: "review scenarios of riding the walls fro quicker corner speed"): `SCRUB` in `thunderplan.js`, `wallScrub`
   in `src/cars/physics.js`. A box of `world.addSolids` or a pier says `scrub`; one that does not is as it was, to the last figure. Without it a bend taken flat out along the wall was 1.5 to 2 s
   quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day. A hit takes more than a touch, or a slow car's quickest brake is the tyres.
+  Since that evening so much only along the outside of the turns (`OUTER` there, `scrubAt(side, station)`; he: "reduce the stickyness of the walls ... in the places it will not gain much time. leave the
+  stickyness to to the outer edges of turns"): the other walls, three fifths, take a seventh of it (`SCRUB_LIGHT`). A changed bend moves its line in that list; `thunder-limits-test.mjs` finds an outside left out.
 - One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
   Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 
@@ -2830,7 +2844,8 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
 - Loose rubber and stones on the laps (`src/world/ee/lapbits.js`; `&lapbits=0`) go into the leaves' one engine and are laid by the worn line's own picture (`LINES` in `src/race/lapline.js`), so another lap with a
   worn line needs its label there and nothing else. No lap knows of any of it: `toome-parity.mjs` with `on=city=<city>&fin=1` holds that.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
-  them, as in Finland only where mist, smoke, dust or whirled leaves hang in it, and weaker by how much brighter that evening is. The last lines of `src/cities/estonia.js`.
+  them, and only where mist, smoke, dust or whirled leaves hang in it (the two beams in clear air want Finland's dark), weaker by how much brighter that evening is. The last lines of
+  `src/cities/estonia.js`.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's, but a page with `?fin=1` has that on phones too for now, which no launched Estonian page would.
 - A light worked out from the frame's depths asks first whether its pixel can have any (the same day): the lit landmarks are held to their boxes on the screen (`uFloodOn` in `src/floodlight.js`), the lamps' light to one smooth
@@ -2842,7 +2857,8 @@ Martin: "also invlude the shading of buildings that seem quite flat from one end
 - A flat wall has one normal, so sun and sky light all of it alike. Now light lies in soft pools some 20 m wide by the place on the map, so it goes round a corner and on to the next house without a seam; a recipe's long
   wall is lighter at its end nearer the sun; paint is bleached here and there; and seen flat along it a wall takes a little of the haze's colour. A new wall needs nothing for it: the recipes call `wAlong`, every plain Lambert
   material has it by the kind's one hook. Only a material with a hook of its own that does not call the kind's is left out.
-- It is two reads of a small noise, no picture or program: 3 to 4 % of what the houses cost. It is laid on after the lines that know a window by its colour (`src/glass.js`): a grey wall in a pool of shade is as blue as a pane.
+- No picture or program. A recipe's wall works its pools out at its corners (`ALONG_VERTEX`: four figures along it, 6 bits each, in the free part of a value the corner handed over already) and a pixel only goes from one to
+  the next; a noise in every pixel was most of the cost (the same evening, Martin: "anything that could be done to the 3 to 4 % to reduce it?"). Only a plain material's wall, which does not know its own ends, asks the noise. It is laid on after the lines that know a window by its colour (`src/glass.js`): a grey wall in a pool of shade is as blue as a pane.
 
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`

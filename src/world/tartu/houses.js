@@ -25,7 +25,7 @@ import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '..
 import { HOUSE_GLSL } from '../hml/houses.js';
 import { LIT } from '../../wetalpha.js';
 import { ROOM, ROOMS } from '../rooms.js';
-import { ALONG, WALL_ALONG } from '../alongwall.js';
+import { ALONG, ALONG_VERTEX, WALL_ALONG } from '../alongwall.js';
 import { bareTo } from './bare.js';
 import { hollowOut } from './hollow.js';
 
@@ -268,7 +268,7 @@ const list = (a) => `float[15](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
 // the same rule for what is set on the walls (houseparts.js, prn/greens.js): is column i a door besides the wall's first?
 export const further = (i, door, n, style, rec, cw) => (style & 8) !== 0 && i !== door
   && (rec === KIND.block || rec === KIND.silicate || rec === KIND.element ? i > door && (i - door) % Math.max(3, Math.floor(14 / cw + 0.5)) === 0 : i === n - 1 - door);
-const VARY = 'flat varying uvec4 vA; flat varying uvec4 vB; flat varying ivec4 vN; flat varying vec3 vLN; varying vec4 vW; varying vec3 vLP; varying vec3 vDv;';
+const VARY = `flat varying uvec4 vA; flat varying uvec4 vB; flat varying ivec4 vN; ${ALONG ? 'flat varying highp vec4 vLNa;' : 'flat varying vec3 vLN;'} varying vec4 vW; varying vec3 vLP; varying vec3 vDv;${ALONG ? '\n#define vLN vLNa.xyz\n' : ''}`;
 const HEAD = `
   ${VARY}
   const float tW[15] = ${list(LOOK.w)}; const float tH[15] = ${list(LOOK.h)}; const float tSill[15] = ${list(LOOK.sill)}; const float tDeep[15] = ${list(LOOK.deep)};
@@ -596,7 +596,7 @@ ${ROOMS ? '      if (!dormer) c *= wFall(h, h + d);\n' : ''}      // the shade u
       }
 ${ROOMS ? `
       if (!plain && !dormer) c = wWall(c, body, u, L, h, d, h + pl, seed, px, rec == 12 || rec == 10 || rec == 13 || rec == 14 ? 3 : wood ? 2 : rec == 7 || rec == 8 || rec == 9 || fire ? 1 : 0, cu);` : ''}${ALONG ? `
-      if (!dormer) c = wAlong(c, u, L, h, dv, wn, seed, HAZE_AT);` : ''}
+      if (!dormer) c = wAlong(c, u, L, mo, dv, wn, seed, vLNa.w, HAZE_AT);` : ''}
       // ---- openings
       bool cellar = nc > 0 && kind != 1 && !dormer && h < -0.1 && s7 > 0.3 && (rec >= 3 && rec <= 6 || rec == 1 || rec == 8);
       vec3 T = vec3(wn.z, 0.0, -wn.x);
@@ -756,13 +756,13 @@ export function createTartuHouses(world, rest, send = null) {
     if (ALONG) sh.uniforms.uAlong = WALL_ALONG;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}`)
+        attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}${ALONG ? ALONG_VERTEX : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         int hid = (int(aP.w + 0.5) + int(aN.w + 0.5) * 32768) * 2;
         vA = texelFetch(uLooks, ivec2(hid & 255, hid >> 8), 0);
         vB = texelFetch(uLooks, ivec2((hid & 255) + 1, hid >> 8), 0);
         vN = ivec4(floor(vec4(aN.xyz, aF.w * 127.0) + 0.5)); vW = aW; vLN = normal;
-        vLP = position * ${(1 / SC).toFixed(5)}; vDv = vLP - (cameraPosition - modelMatrix[3].xyz);`);
+        vLP = position * ${(1 / SC).toFixed(5)}; vDv = vLP - (cameraPosition - modelMatrix[3].xyz);${ALONG ? ' vLNa.w = aPools(cameraPosition + vDv, normal, aW.x * 0.01, aW.z * 0.01);' : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${HEAD}`)
       .replace('#include <color_fragment>', BODY)

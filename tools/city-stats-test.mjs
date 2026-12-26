@@ -195,6 +195,22 @@ console.log('server: ok');
   console.log('online hotlaps: ok');
 }
 
+// Helsinki (live since 26 Dec 2026): its drag runs are an eighth of a mile, so all cities together leave them out. From its first
+// bundle on /stats of all cities answered 500 for that: what is left out on purpose came to `sumDays` as undefined
+{
+  for (const city of ['hameenlinna', 'helsinki']) assert.equal((await post({ v: 1, city, dev: 'desktop', u: browser(), first: { dev: 'desktop', os: 'Windows', br: 'Chrome', lang: 'fi', src: 'direct' }, menu: 10, drive: 100, km: 2, drove: true, car: { lfa: 100 }, laps: { start: 1, finish: 1 }, lapCar: { lfa: 1 } })).ok, true);
+  const before = (await get('days=7')).total;
+  assert.equal(S.addDrag({ v: 1, city: 'helsinki', k: 'prac', l: [{ car: 'lfa', et: 6.5, trap: 180, rt: 0.6, inp: 'kb', name: 'M' }] }), true);
+  assert.equal((await get('days=7&city=helsinki')).total.drag.runs, 1);
+  for (const q of ['days=7', 'days=all', 'hours=24']) {
+    const a = await get(q);
+    assert.equal(a.error, undefined, `${q}: an answer`);
+    assert.equal(a.total.sessions, before.sessions, `${q}: every city's visits`);
+    assert.deepEqual([a.split.helsinki.sessions, a.split.hameenlinna.sessions], [1, 1], `${q}: Helsinki's and Hämeenlinna's own`);
+    assert.deepEqual(a.total.drag, before.drag, `${q}: Malmi's runs not among Ülenurme's`);
+  }
+  console.log('Helsinki among all cities: ok');
+}
 if (arg('browser', '1') === '0') process.exit(0);
 globalThis.Date = RealDate;
 const answers = { all: all3, tartu: tar3, tallinn: tln3, parnu: prn, h_all: h24a, h_tallinn: h24t, h_parnu: h24p, h_tartu: await (async () => { globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } }; const r = await get('hours=24&city=tartu'); globalThis.Date = RealDate; return r; })() };

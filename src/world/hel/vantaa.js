@@ -219,9 +219,11 @@ export function createVantaa(scene, world, { shadows = true, phone = false } = {
     update(car) {
       if (!car || !near(car)) return;
       halo.update(car.x, car.z);
-      if (built || !world.ready(P[0][0], P[0][1]) || !world.ready(P[640][0], P[640][1])) return;
+      if (built) return;
+      const there = () => world.ready(P[0][0], P[0][1]) && world.ready(P[640][0], P[640][1]);
+      if (!there()) return;
       built = true;
-      jobs.add(build, 'vantaa kart track');
+      jobs.add(build, 'vantaa kart track', there);
     },
   };
 }

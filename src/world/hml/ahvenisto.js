@@ -1054,6 +1054,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     done = true;
   }
 
+  // (is the ground of the whole circuit in? Asked before every step of its build: src/jobs.js)
+  const there = () => [[60, 50], [-135, 120], [-400, 300], [100, 300]].every((q) => world.ready(q[0], q[1]));
+
   return {
     // (the drift layout's cone: knocked by any car near; up again as a car is put on the line)
     cones(car, dt, others) { if (cone) cone.update(car, dt, car && nearCone(car) ? others() : null); },
@@ -1081,9 +1084,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) line.update(car);
       if (car && done && Math.abs(car.x) < 700 && Math.abs(car.z) < 700) { halo.update(car.x, car.z); drift.update(car.x, car.z); }
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 900) return;
-      if (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((q) => world.ready(q[0], q[1]))) return;
+      if (!there()) return;
       built = true;
-      jobs.add(build, 'ahvenisto circuit');
+      jobs.add(build, 'ahvenisto circuit', there);
     },
   };
 }

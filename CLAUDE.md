@@ -16,6 +16,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   set before `jobs.add`, `if (jobs.late()) yield;` in long loops, `yield 'frame'` before a long step, `yield 'wait'` while
   waiting on something async, hot loops in plain functions the generator calls. Added inside a place's `update`, the queue
   or `warm.scope(...)`, so the warmer makes its programs and sends its pictures ahead. Whole car models in the car worker.
+  And a build that waits on anything (a picture, a font, a bake) and then reads the ground says which ground: `jobs.add(fn, name, there)`, `there()` true while its
+  map squares are in (Martin, 26 Dec 2026, of Ahvenisto: "drift marks layer floating in space"). The car may be put across the map meanwhile; without it the rest is laid on the coarse
+  far ground, up to metres off, for the whole visit. `node tools/ground-wait-test.mjs` (dev server): a new track gets a line in its `PAGES`.
 - Seen only near: `userData.within` (m), or a distance like the parked cars' `VIEW`; seen from far: a simple far form or
   a limit that follows the graphics level. Nothing off a lap builds or loads while lapping (`busy`, `keep`). A far-away
   hand-made area builds when the car comes near, never at start.

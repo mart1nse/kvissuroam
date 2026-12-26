@@ -24,7 +24,7 @@ import { CARS } from '../src/cars/specs.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
 const J = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
-const LAP = J('../src/race/ahvenisto.json'), RX = J('../src/race/ahvrx.json'), FIX = J('./fixtures/ahvenisto-run.json');
+const LAP = J('../src/race/ahvenisto.json'), RX = J('../src/race/ahvrx.json'), DRIFT = J('../src/world/hml/ahvenisto-drift.json'), FIX = J('./fixtures/ahvenisto-run.json');
 const does = (k) => !arg.only || arg.only.split(',').includes(k);
 let bad = 0;
 const check = (ok, name, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note !== '' ? `  (${note})` : ''}`); if (!ok) bad++; };
@@ -194,6 +194,27 @@ if (does('drift')) {
   check(!r.whole.rows[r.whole.rows.length - 1].rx && r.whole.rows[r.whole.rows.length - 1].box, 'its score stands there alone after the finish', JSON.stringify(r.whole.rows[r.whole.rows.length - 1]));
   check(r.part.runs === 0, 'none of a run left for the circuit is kept', `${r.part.runs}`);
   check(r.part.after.lap && !r.part.after.box && !r.part.told.some((t) => /RUN OVER|NO LAP/.test(t)), 'on along the circuit instead: the box goes, the lap goes on', JSON.stringify(r.part.told));
+  // whose edges glow (Martin, 26 Dec 2026: "when drift is ongoin, perhaps do not show the rallycross edge halos? show drift course ones instead")
+  const e = await p.evaluate(async ({ M, N }) => {
+    const g = __game, car = g.car, out = {};
+    // (a fade goes a tenth at most in a frame, and a frame takes this machine a second)
+    const rest = () => new Promise((ok) => { let n = 14; const f = () => (n-- ? requestAnimationFrame(f) : ok()); f(); });
+    const glow = () => { const on = (n) => !!g.scene.getObjectByName(n)?.visible; return { rx: on('ahvenisto rallycross halo'), loop: on('ahvenisto drift halo'), all: on('ahvenisto drift halo on the circuit') }; };
+    const clean = () => { g.race().cancel('', false, 'off', true); g.driftRuns().off(); }, L = T.ring(T.P, 0, N);
+    // the course's middle, 2 m apart, from the first bend's end round the loop and over its finish; no lap on and no slide
+    const S = [0]; for (let i = 1; i < M.length; i++) S.push(S[i - 1] + Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
+    const mid = []; for (let m = 540, i = 0; m < 800; m += 2) { while (S[i + 1] < m) i++; const f = (m - S[i]) / (S[i + 1] - S[i]); mid.push([M[i][0] + (M[i + 1][0] - M[i][0]) * f, M[i][1] + (M[i + 1][1] - M[i][1]) * f]); }
+    clean(); T.at(mid, 0); await rest(); out.before = { ...glow(), drifting: g.driftRuns().drifting };
+    let first = -1; const how = () => { let d = 1e9, m = 0; mid.forEach((q, i) => { const e = Math.hypot(q[0] - car.x, q[1] - car.z); if (e < d) { d = e; m = 540 + i * 2; } }); return m; };
+    T.drive(mid, { top: 14, lat: 5, see: () => { if (first < 0 && g.driftRuns().drifting) first = how(); } }); car.vx = 0; await rest(); out.loop = { ...glow(), drifting: g.driftRuns().drifting, first };
+    // past the fork along the circuit, no lap on either
+    let i0 = 0, d = 1e9; L.forEach((q, i) => { const e = Math.hypot(q[0] - mid[0][0], q[1] - mid[0][1]); if (e < d) { d = e; i0 = i; } });
+    const by = T.ring(T.P, i0, i0 + 150); let ever = false; clean(); T.at(by, 0); T.drive(by, { top: 18, lat: 5, see: () => { ever ||= g.driftRuns().drifting; } }); car.vx = 0; await rest(); out.by = { ...glow(), ever };
+    return out;
+  }, { M: DRIFT.mid, N });
+  check(e.before.rx && e.before.loop && !e.before.all && !e.before.drifting, 'with nothing on, the rallycross\'s own edges and the loop\'s glow', JSON.stringify(e.before));
+  check(!e.loop.rx && e.loop.loop && e.loop.all && e.loop.first > 625 && e.loop.first < 660, 'turned into the loop, the drift course\'s all round and none of the rallycross\'s', JSON.stringify(e.loop));
+  check(!e.by.ever && e.by.rx && !e.by.all, 'and on along the circuit nothing changes', JSON.stringify(e.by));
 }
 if (does('cases')) {
   // what the start line opens and what each way on from it leaves (Martin, 26 Dec 2026: "if i go over the ahvenisto start finish line, all the options should be

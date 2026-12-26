@@ -10,7 +10,7 @@
 // pedals (src/input.js has them by the pointer), and the 3D view and the big map, which take taps of their own.
 //   SCROLLS     the lists that a finger drags: there a finger that moved has scrolled, and pressed nothing
 //   touchTaps() starts it (src/main.js, touch pages alone); node tools/tap-test.mjs
-export const SCROLLS = '#cards, #board, #options, #rlist .tb, #roster, #dragask .pick .rows';
+export const SCROLLS = '#cards, #board, #options, #rlist .tb, #roster, #dragask .pick .rows, #gmap .r2p, #gmap .ql';
 const PRESS = 'button, [role="button"], [data-act]';
 const NATIVE = 'a[href], input, select, textarea, label, summary, .pad, [data-ctl]';
 const SLOP = 10;       // px a finger may move on something that is no button, or in a list that scrolls

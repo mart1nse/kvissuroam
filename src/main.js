@@ -150,7 +150,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { GARAGE_MAP, ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 import { firstLand, landLine } from './citybar.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
@@ -3957,7 +3957,7 @@ async function boot() {
   arrival = arriving;
   if (arriving) {
     const u = new URL(location.href);
-    u.searchParams.delete('go'); u.searchParams.delete('drive'); u.searchParams.delete('track');
+    u.searchParams.delete('go'); u.searchParams.delete('drive'); u.searchParams.delete('track'); u.searchParams.delete('at');
     window.history.replaceState(null, '', u);                // (a refresh opens this city's garage, not the loading again)
   }
   $('#menu').classList.remove('hidden');
@@ -4342,6 +4342,7 @@ function setCar(id, now = false) {
 let garage = null;
 function layoutMenu() {
   garage?.sync(carId);
+  gmap?.sync(carId);
   const d = $('#drivecar');
   // (the other city's track picked, ?tln=1: DRIVE says where it goes)
   const aw = board?.away;
@@ -4355,6 +4356,7 @@ function buildMenu() {
   const defs = CAR_GROUPS.map((g, i) => ({ name: g.name, ids: [...g.ids, ...(i === CAR_GROUPS.length - 1 ? CAR_ORDER.filter((id) => !listed.has(id)) : [])] }));
   garage = createGarage({ root: $('#cards'), cars: CARS, groups: defs, picked: carId, onPick: (id) => setCar(id) });
   layoutMenu();
+  if (GARAGE_MAP) import('./garagemap/index.js').then(mapGarage).catch((err) => console.warn('the garage of before:', err));
   $('#drive').addEventListener('click', () => startDriving());
   // (a key typed into the name or the plate never gets here: those boxes keep their keys to themselves)
   addEventListener('keydown', (e) => {
@@ -4367,11 +4369,47 @@ function buildMenu() {
       if (e.code === 'KeyG' && drivenOnce && !board?.open) { e.preventDefault(); startDriving(true); return; }
     }
     if (board?.open) return;
+    if (gmap && !e.ctrlKey && !e.metaKey && !e.altKey && gmap.key(e)) { e.preventDefault(); return; }
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') garage.step(e.code === 'ArrowRight' ? 1 : -1);
     else if (e.code === 'ArrowDown') garage.slide(1);
     else if (e.code === 'ArrowUp') garage.slide(-1);
     else if (e.code === 'Enter' || e.code === 'Space') startDriving();
   });
+}
+
+// The garage of three countries over the one of before (GARAGE_MAP, src/garagemap/index.js): it is what is seen and pressed,
+// the picks go to the track picker and setCar as ever. gmPick: what was picked there since the last drive, null when
+// nothing was (DRIVE says CONTINUE then, and the car stays where it is).
+let gmap = null, gmPick = null, gmTrack = null;
+function mapGarage({ createGarageMap }) {
+  const pick = (p) => { gmPick = p; };
+  gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch,
+    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, ask: () => { board.askOnline(); board.loadOthers(); },
+    onCar: (id) => setCar(id),
+    onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
+    // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)
+    onPlace: (p, gid) => { if (!p) { pick(gmTrack); return; } pick({ place: p }); board.pick(p.city, gid); layoutMenu(); },
+    fresh: () => !!gmPick || !drivenOnce });
+}
+const wayAt = () => (gmPick?.drift ? 'drift' : gmPick?.place ? [gmPick.place.x, gmPick.place.z, gmPick.place.star || ''].join() : '');
+// come from another city's garage with a place picked there (goCity's `at`)
+let AT = params.has('go') ? params.get('at') || '' : '';
+// what of the garage's pick the lines of startDriving do not know: true when it took the car along
+function garageWay(forced) {
+  const at = AT || (forced ? '' : wayAt()), p = gmPick;
+  AT = ''; gmPick = gmTrack = null;
+  if (raceMode?.holding || raceMode?.ghost) return false;
+  if (at === 'drift') { setTimeout(goDrift, 0); return true; }
+  if (at) {
+    const [x, z, id] = at.split(',');
+    if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+    setTimeout(() => dropAt(+x, +z, SPOTS.find((s) => s.id === id) || null), 0);
+    return true;
+  }
+  // (the lap's start picked with the car somewhere in the town: there; beside it already, it stays)
+  if (forced || p?.gid !== 'toome' || !drivenOnce || Math.hypot(car.x - startPose.x, car.z - startPose.z) < 60) return false;
+  trackStart('toome');
+  return true;
 }
 
 // The other city's tracks picked in the garage (?tln=1; Martin 28 Nov 2026: "have the background change to a fixed
@@ -4407,8 +4445,9 @@ let softwareTold = false;
 // DRIVE says LOADING, and the new page puts the same garage up from its first paint (index.html: a copy of the
 // menu as it stood and a picture of what was behind it, kept for the one page load) with the load's progress on
 // DRIVE, until the car is on the road. The city button while driving keeps the loading screen.
-function offTo(city, track, name, garage = false, dch = '') {
+function offTo(city, track, name, garage = false, dch = '', at = '') {
   if (garage) {
+    gmap?.freeze();
     // (DRIVE becomes the load's bar, a pulsing LOADING on it, the rest of the garage dimmed: style.css #drive.going.
     // The copy the next page puts up carries it, and index.html __bar fills it from there)
     const dv = $('#drive');
@@ -4444,7 +4483,7 @@ function offTo(city, track, name, garage = false, dch = '') {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'rx' || track === 'drag' ? track : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'rx' || track === 'drag' ? track : '', at });
     };
     audio.setBackground?.(true);
     Promise.all(css.map((h) => fetch(h, { cache: 'force-cache' }).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => whole(t, h)))).then((t) => leave(t.join('\n')), () => leave(''));
@@ -4488,7 +4527,7 @@ function offTo(city, track, name, garage = false, dch = '') {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'rx' || track === 'drag' ? track : '', dch });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'rx' || track === 'drag' ? track : '', dch, at });
     }, 480);                                         // (the blur fades in first: .45 s, above)
     return;
   }
@@ -4499,14 +4538,14 @@ function offTo(city, track, name, garage = false, dch = '') {
   barTo(4, 40, 6);
   L.classList.remove('hidden');
   audio.setBackground?.(true);
-  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'rx' || track === 'drag' ? track : '', dch }), 60);     // (a frame for the screen to show)
+  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'rx' || track === 'drag' ? track : '', dch, at }), 60);     // (a frame for the screen to show)
 }
 
 let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
 function startDriving(forced) {
   if (mode === 'drive' || tabAside) return;
   settling?.();                                     // (DRIVE's key under the loading bar: on at once, settleBehindBar)
-  if (mode === 'menu' && board?.away && !forced && !raceMode?.holding && !raceMode?.ghost) { const a = board.away; offTo(a.city, a.track, a.name, true); return; }
+  if (mode === 'menu' && board?.away && !forced && !raceMode?.holding && !raceMode?.ghost) { const a = board.away; offTo(a.city, a.track, a.name, true, '', wayAt()); return; }
   if (still && warmGate && !warmedUp() && !(readyWait && performance.now() - readyWait > 40000)) {
     if (!readyWait) { readyWait = performance.now(); showReady(); }
     return;
@@ -4527,7 +4566,12 @@ function startDriving(forced) {
   // at Toomemägi). With Toomemägi picked the car is only fetched from Raadi, and only after a pick.
   // (not in one's own race, from its count to its finish: with Raadi still picked a racer who had opened the garage
   // on the grid was sent to Raadi by DRIVE, fetched back by the grid and left on gravel tyres for the tarmac race)
-  if (stage && !(raceMode?.holding || raceMode?.ghost)) {
+  gmap?.sleep();
+  if (garageWay(forced)) {
+    // (a place, the drift course, or a start picked again from across the town: src/garagemap/)
+    trackPicked = false;
+    droveOnce = true;
+  } else if (stage && !(raceMode?.holding || raceMode?.ghost)) {
     // (a circuit picked here is an explicit pick too: its tyres go on once the car is down, as with the
     // in-game buttons; Martin 23 Nov: a fresh game, RAADI picked, dropped there on road tyres)
     const toRaadi = board.track === 'raadi' && !atRaadi();
@@ -4772,7 +4816,7 @@ let drivenOnce = false;
 // catches its own Esc first)
 // (with the other city's tracks up in the garage too, ?tln=1: back to the car is back to this city's road, where
 // it stands. Esc and G loaded the other city, as DRIVE does there, 29 Nov 2026)
-addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && drivenOnce && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); startDriving(true); } }, true);
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && (drivenOnce || gmap) && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); if (!gmap?.back() && drivenOnce) startDriving(true); } }, true);
 function openGarage() {
   if (mode !== 'drive') return;
   // the track picker on the track the car is at, the one H would take it back to (asked before the garage ends a lap:
@@ -4813,6 +4857,8 @@ function openGarage() {
   carWet?.reset();                                    // (and washes the car: src/cars/carwet.js)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
+  gmPick = null;
+  gmap?.open(CITY, here === null ? board?.track : here);
   if (here !== null) { board?.follow(here); layoutMenu(); }      // ('': at a track with no card, none lit)
 }
 
@@ -7378,7 +7424,7 @@ function frame(ts) {
     treesHidden = hideTrees;
     photos.render(scene, camera, model.group);
     if (mode === 'drive') drawnSincePlaced++;
-  } else if (awayPic && mode === 'menu' && !still) {
+  } else if (((gmap && menuSlow) || awayPic) && mode === 'menu' && !still) {
     // (the other city's still picture is behind the garage: nothing to draw, see awayStill)
   } else if (bigmap?.isOpen && !dropping) {
     // (the city map covers the whole screen: nothing drawn behind it, so a drag on a phone has the processor and the

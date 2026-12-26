@@ -22,6 +22,7 @@ import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { SURFACE } from '../data.js';
 import { calmAt } from '../terrain.js';
+import { underLeaves } from '../leaftop.js';
 import { outside } from '../../hitches.js';
 import { cardOnly } from '../cardonly.js';
 
@@ -433,6 +434,7 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
           };
           mat.customProgramCacheKey = () => `walks ${MOSSY} ${STONE_3D}`;
         }
+        underLeaves(mat);
         yield 'frame';
       }
       const e = squares.get(k);

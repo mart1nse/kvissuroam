@@ -2211,6 +2211,8 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   one tiling picture of four kinds of leaf, a layer of the ground's gravel pile, says from how much of a crown on a leaf lies there. The sun's shadow picture keeps half of that and half a fixed pattern of 4 x 4 dots,
   out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
   (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
+  What lies ON the ground as a piece of its own (a pavement, a kerb, tram track, paving, a crossing, a painted line) has the same leaves, on phones too, where it stood in full sun inside a tree's shade before (`src/world/leaftop.js`;
+  `?leaftop=0`): by itself where its material is a plain Lambert with `polygonOffset` and it lies flat; one with lines of its own in its program, or see-through, says `underLeaves(material)`. Nothing of the trees' shade is ever painted in.
   A read of the sun's shadow in any program is `shadowRead(map, at)` (`src/shadowread.js`; the same day, Martin: "decrease the cost on graphics card?"), and any other read inside an `if` says its own level (`textureLod`): Windows takes a plain one out
   of the `if` and does it for every pixel of the screen. On Martin's Mac one drew thin dotted lines along the `if`'s edge, on both sides
   of every road, which no picture made here shows (26 Dec 2026, told from his picture and imitated: `rLod` in `src/world/terrain.js`).

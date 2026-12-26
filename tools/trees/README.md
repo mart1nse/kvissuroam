@@ -86,7 +86,14 @@ much of a crown has to be there before a leaf lies on that point, so where a cro
 - The gaps all crowns have in common are read over an arm's length for it (`arms` in `gaps.js`): from a hole's own narrow rim there is no room for a leaf.
 - Leaves are larger than life (`LARGE`) and lie flat, not across the sun's way (`LEAF_FLAT`): a low sun would draw them out to three times their length. Not on a bank the sun only grazes: they became lines like a map's.
 - `LEAF_FAINT`: a little of the sun comes through a thick crown too, in the same leaves, so a wood's road is no flat dark.
-- Whatever else throws a shadow keeps its edge, and other surfaces than the ground read the shadow's picture as they did.
+- Whatever else throws a shadow keeps its edge.
+- What lies ON the ground as a piece of its own has the same leaves (`src/world/leaftop.js`; `&leaftop=0` without; the same day, Martin: "how much of the shadows are built into the floor/track/pavement etc? ... does it take into
+  account the latest leave changes"): raised pavements and their kerbs, the trams' track, paved squares, the laps' kerbs, crossings and painted lines. Until then a computer drew the shadow's plain soft edge there and a phone, which has
+  no shadow picture, none of a tree's shade at all, so a kerb, a crossing or a whole pavement stood in full sun inside a dark street. The lines are the ground's own (`leafLights`, `treeShadeGround`, `dappleTop`), at the piece's own place in
+  the world. Whatever is plain, drawn a little before the ground (`polygonOffset`) and lies flat gets them by itself as it is put into a group (`layUnderLeaves`); a material with lines of its own, or a see-through one, says
+  `underLeaves(material)`. House walls, cars and roofs keep the soft blotches.
+- Nothing of the trees' shade is painted into the ground: its pictures are made as the page starts and go along with the car. What is baked is Blender's corner shade in what was modelled there, and what is left of the air photo's own midday
+  shadows (`PHOTO_CALM`, `CALM_LAP` in `src/world/terrain.js`).
 
 What they cost the card (the same day; Martin: "any optimization can be done to decrease the cost on graphics card?"), on the software card, the picture as it was (0.02 to 0.1 of 255 in the same frame):
 

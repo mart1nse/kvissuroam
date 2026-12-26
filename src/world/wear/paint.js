@@ -7,6 +7,7 @@ import { STONES_M, WEAR_M } from '../asphalt.js';
 import { gravelPile } from '../terrain.js';
 import { HALF, chance, readTile } from './shape.js';
 import { WEAR } from './look.js';
+import { underLeaves } from '../leaftop.js';
 
 const S = 640, FC = 8, N = S / FC, WIDE = 2.7, SEG = 9, LONG = 1.6;
 // (the lanes of a whole square as straight pieces, found by cells of 8 m: x0, z0, the way, its length, both ends' tracks and stopping zone)
@@ -83,7 +84,7 @@ export function paintMaterial() {
     }`);
   };
   paint.customProgramCacheKey = () => 'worn road paint';
-  return paint;
+  return underLeaves(paint);
 }
 const vec = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 

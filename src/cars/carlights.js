@@ -128,12 +128,12 @@ const VERT = /* glsl */ `
 attribute vec4 aAt;      // where the lamp is, how wide its glow is (m)
 attribute vec4 aWide;    // the car's way to the right, as long as half the glass is wide; half the glass's height
 attribute vec4 aTint;    // its colour, how bright the glass
-attribute float aGlow;   // how bright the glow round it
+attribute vec2 aGlow;    // how bright the glow round it; how much of what stands behind the glass it covers
 uniform float uPx;       // how high a pixel is a metre off
 uniform float fogNear, fogFar;
 varying vec4 vQ;
 varying vec4 vTint;
-varying float vGlow;
+varying vec2 vGlow;
 void main() {
   vec4 mv = viewMatrix * vec4(aAt.xyz, 1.0);
   float d = length(mv.xyz), px = uPx * d;
@@ -150,7 +150,7 @@ void main() {
   float f = smoothstep(fogNear, floor(fogFar), -mv.z);
   float k = 1.0 - f * f;
   vTint = vec4(aTint.rgb * k, aTint.a * mix(0.45, 1.0, sqrt(small)));
-  vGlow = aGlow;
+  vGlow = vec2(aGlow.x, aGlow.y * k);
   mv.xy += q;
   // (before the car's own skin, which bends round the glass)
   mv.xyz *= 1.0 - min((0.28 + 0.004 * d) / d, 0.4);
@@ -159,35 +159,38 @@ void main() {
 const FRAG = /* glsl */ `
 varying vec4 vQ;
 varying vec4 vTint;
-varying float vGlow;
+varying vec2 vGlow;
 void main() {
   float r = 1.0 - dot(vQ.xy, vQ.xy);
   if (r <= 0.0) discard;
   vec2 s = vQ.zw * vQ.zw;
   float glass = 1.0 - smoothstep(0.3, 1.2, dot(s, s));
-  gl_FragColor = vec4(vTint.rgb * (vTint.a * glass + vGlow * r * r * r), 1.0);
+  gl_FragColor = vec4(vTint.rgb * (vTint.a * glass + vGlow.x * r * r * r), vGlow.y * glass);
 }`;
 const QUAD = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
 // (as the screen shows them: the frame adds them up there)
 const TINT = [[0.86, 0.94, 1.0], [1.0, 0.86, 0.62]], TAIL = [1.0, 0.085, 0.055];
 // How strong each part is. The light on the road: head lamps, tail lamps, more on the brakes, in reverse. The glass and the round glow of a head lamp (more of it far off), of a
-// tail lamp (more on the brakes, more far off; hardly any near by, where it would lie pink on a white car), of the white lamp of the reverse
-const S = { head: 5.0, tail: 0.55, brake: 1.5, back: 1.2, front: 0.72, frontGlow: 0.08, frontFar: 0.37, rear: 0.26, rearBrake: 0.42, rearGlow: 0.03, rearGlowBrake: 0.10, rearFar: 0.24, white: 0.7, whiteGlow: 0.11 };
+// tail lamp (more on the brakes, more far off; hardly any near by, where it would lie pink on a white car), of the white lamp of the reverse. `bare`: on a plain stand-in, which has no
+// lamp of its own there: the lit glass covers its paint, or red added to a white box would be a pale pink
+const S = { head: 5.0, tail: 0.55, brake: 1.5, back: 1.2, front: 0.72, frontGlow: 0.08, frontFar: 0.37, rear: 0.26, rearBrake: 0.42, bare: 0.85, bareRear: 0.82, bareBrake: 0.25, rearGlow: 0.03, rearGlowBrake: 0.10, rearFar: 0.24, white: 0.7, whiteGlow: 0.11 };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export function createCarLights(scene, { phone = false } = {}) {
   const MAX = phone ? 56 : 140, REACH = phone ? 260 : 400, NEAR = 60;
-  const at = new Float32Array(MAX * 4), wide = new Float32Array(MAX * 4), tint = new Float32Array(MAX * 4), glow = new Float32Array(MAX);
+  const at = new Float32Array(MAX * 4), wide = new Float32Array(MAX * 4), tint = new Float32Array(MAX * 4), glow = new Float32Array(MAX * 2);
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(QUAD, 3));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
-  const attrs = [['aAt', at, 4], ['aWide', wide, 4], ['aTint', tint, 4], ['aGlow', glow, 1]].map(([name, arr, k]) => { const a = new THREE.InstancedBufferAttribute(arr, k); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, a); return a; });
+  const attrs = [['aAt', at, 4], ['aWide', wide, 4], ['aTint', tint, 4], ['aGlow', glow, 2]].map(([name, arr, k]) => { const a = new THREE.InstancedBufferAttribute(arr, k); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, a); return a; });
   geo.instanceCount = 0;
   const mat = keepAlpha(new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false, toneMapped: false,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uPx: { value: 0.001 } }]),
   }));
   const mesh = new THREE.Mesh(geo, mat);
+  // (as far as the glass covers what stands behind it, that is taken off; else the light is added)
+  mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.OneMinusSrcAlphaFactor;
   mesh.name = "cars' lamps";
   mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   mesh.renderOrder = 4;                   // (after the car's own glass, the mist and the smoke behind it)
@@ -208,29 +211,36 @@ export function createCarLights(scene, { phone = false } = {}) {
     R[6] = 2 * (x * z + y * w); R[7] = 2 * (y * z - x * w); R[8] = 1 - 2 * (x * x + y * y);
   }
   function waysBy(yaw) { const s = Math.sin(yaw), c = Math.cos(yaw); R[0] = c; R[1] = 0; R[2] = s; R[3] = 0; R[4] = 1; R[5] = 0; R[6] = -s; R[7] = 0; R[8] = c; }
-  function quad(ox, oy, oz, x, y, z, w, h, r, g, b, glass, ring, size) {
+  function quad(ox, oy, oz, x, y, z, w, h, r, g, b, glass, ring, size, cover) {
     if (n >= MAX) return;
     const i = n++ * 4;
     at[i] = ox + R[0] * x + R[3] * y + R[6] * z; at[i + 1] = oy + R[1] * x + R[4] * y + R[7] * z; at[i + 2] = oz + R[2] * x + R[5] * y + R[8] * z; at[i + 3] = size;
     wide[i] = R[0] * w / 2; wide[i + 1] = R[1] * w / 2; wide[i + 2] = R[2] * w / 2; wide[i + 3] = h / 2;
     tint[i] = r; tint[i + 1] = g; tint[i + 2] = b; tint[i + 3] = glass;
-    glow[i >> 2] = ring;
+    glow[i >> 1] = ring; glow[(i >> 1) + 1] = cover;
   }
-  // one car's lamps that face the eye: its place on the map, how solid it is drawn, how far on the brakes and in reverse it is
-  function lamps(L, ox, oy, oz, cam, d, on, brake, back) {
-    const ex = cam.x - ox, ey = cam.y - oy - 0.7, ez = cam.z - oz, l = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
+  // The two lamps at one end of a car, the eye `lat` m to the right of its middle and `b` m before that end. A car's corners are round and the lit glass is a flat
+  // sheet: of the lamp seen from across the car the outer end lies round the corner, and would stand out past the car's own outline
+  const bend = (l, b, w) => (l > 0 && b > 0 ? Math.min(0.5 * w, 0.25 * ((l + b) / Math.sqrt(l * l + b * b) - 1)) : 0);
+  function pair(ox, oy, oz, P, lat, b, r, g, bl, glass, ring, size, cover) {
+    const c = bend(P[0] - lat, b, P[2]), e = bend(P[0] + lat, b, P[2]);
+    quad(ox, oy, oz, P[0] - c / 2, P[1], P[4], P[2] - c, P[3], r, g, bl, glass, ring, size, cover); quad(ox, oy, oz, e / 2 - P[0], P[1], P[4], P[2] - e, P[3], r, g, bl, glass, ring, size, cover);
+  }
+  // one car's lamps that face the eye: its place on the map, how solid it is drawn, how far on the brakes and in reverse it is; `bare`: a plain stand-in
+  function lamps(L, ox, oy, oz, cam, d, on, brake, back, bare) {
+    const ex = cam.x - ox, ey = cam.y - oy - 0.7, ez = cam.z - oz;
     // (how much the eye stands before its nose, or behind its tail: from the lamps, not from the car's middle)
-    const f = -(R[6] * ex + R[7] * ey + R[8] * ez), H = L[0], T = L[1], side = Math.abs(R[0] * ex + R[2] * ez), far = smooth(20, 90, d);
+    const f = -(R[6] * ex + R[7] * ey + R[8] * ez), H = L[0], T = L[1], lat = R[0] * ex + R[1] * ey + R[2] * ez, side = Math.abs(lat), far = smooth(20, 90, d);
     const df = f + H[4], db = -f - T[4], kf = smooth(-0.12, 0.5, df / Math.sqrt(df * df + side * side + ey * ey + 0.01)), kb = smooth(-0.12, 0.5, db / Math.sqrt(db * db + side * side + ey * ey + 0.01));
     if (kf > 0.02) {
       const w = L[5], r = TINT[0][0] + (TINT[1][0] - TINT[0][0]) * w, g = TINT[0][1] + (TINT[1][1] - TINT[0][1]) * w, b = TINT[0][2] + (TINT[1][2] - TINT[0][2]) * w;
-      const glass = S.front * L[4] * kf * on, ring = (S.frontGlow + S.frontFar * far) * kf * kf * on;
-      quad(ox, oy, oz, H[0], H[1], H[4], H[2], H[3], r, g, b, glass, ring, 0.5); quad(ox, oy, oz, -H[0], H[1], H[4], H[2], H[3], r, g, b, glass, ring, 0.5);
+      const glass = (bare ? S.bare : S.front * L[4]) * kf * on, ring = (S.frontGlow + S.frontFar * far) * kf * kf * on;
+      pair(ox, oy, oz, H, lat, df, r, g, b, glass, ring, 0.5, bare ? Math.min(1, kf * on) : 0);
     }
     if (kb > 0.02) {
-      const glass = (S.rear + S.rearBrake * brake) * kb * on, ring = (S.rearGlow + S.rearGlowBrake * brake + S.rearFar * far) * kb * on, size = 0.4 + 0.12 * brake;
-      quad(ox, oy, oz, T[0], T[1], T[4], T[2], T[3], TAIL[0], TAIL[1], TAIL[2], glass, ring, size); quad(ox, oy, oz, -T[0], T[1], T[4], T[2], T[3], TAIL[0], TAIL[1], TAIL[2], glass, ring, size);
-      if (back > 0.02 && d < NEAR) { const x = T[0] * 0.86, w = Math.min(0.12, T[2] * 0.4), h = Math.min(0.07, T[3] * 0.8), q = back * kb * on, a = S.white * q, b = S.whiteGlow * q; quad(ox, oy, oz, x, T[1], T[4], w, h, 1, 0.96, 0.9, a, b, 0.26); quad(ox, oy, oz, -x, T[1], T[4], w, h, 1, 0.96, 0.9, a, b, 0.26); }
+      const glass = (bare ? S.bareRear + S.bareBrake * brake : S.rear + S.rearBrake * brake) * kb * on, ring = (S.rearGlow + S.rearGlowBrake * brake + S.rearFar * far) * kb * on, size = 0.4 + 0.12 * brake;
+      pair(ox, oy, oz, T, lat, db, TAIL[0], TAIL[1], TAIL[2], glass, ring, size, bare ? Math.min(1, kb * on) : 0);
+      if (back > 0.02 && d < NEAR) { const x = T[0] * 0.86, w = Math.min(0.12, T[2] * 0.4), h = Math.min(0.07, T[3] * 0.8), q = back * kb * on, a = S.white * q, b = S.whiteGlow * q; quad(ox, oy, oz, x, T[1], T[4], w, h, 1, 0.96, 0.9, a, b, 0.26, 0); quad(ox, oy, oz, -x, T[1], T[4], w, h, 1, 0.96, 0.9, a, b, 0.26, 0); }
     }
   }
   function note(id, spec, L, x, z, yaw, hw, hl, d, on, brake, back) {
@@ -261,7 +271,7 @@ export function createCarLights(scene, { phone = false } = {}) {
         const s = car.spec, L = lampsOf(s, car.halfWid, car.halfLen), p = group.position, dry = car.inWater ? 0 : 1;
         const d = Math.sqrt((p.x - cam.x) ** 2 + (p.z - cam.z) ** 2);
         waysOf(group.quaternion);
-        if (dry) lamps(L, p.x, p.y, p.z, cam, d, on, own.brake, own.back);
+        if (dry) lamps(L, p.x, p.y, p.z, cam, d, on, own.brake, own.back, false);
         note('', s, L, p.x, p.z, car.yaw, car.halfWid, car.halfLen, d, on * dry, own.brake, own.back);
       }
       // (the near ones first, should there be more than there is room for)
@@ -273,7 +283,7 @@ export function createCarLights(scene, { phone = false } = {}) {
         const x = g ? g.position.x : r.x + Math.sin(r.yaw) * off, y = g ? g.position.y : r.y, z = g ? g.position.z : r.z - Math.cos(r.yaw) * off;
         const lit = on * (r.fa ?? 1) * (r.inWater ? 0 : 1) * (1 - smooth(REACH * 0.8, REACH, d));
         if (g) waysOf(g.quaternion); else waysBy(r.yaw);
-        if (lit > 0.01) lamps(L, x, y, z, cam, d, lit, r.lampB, r.lampR);
+        if (lit > 0.01) lamps(L, x, y, z, cam, d, lit, r.lampB, r.lampR, !g);
         if (d < NEAR + 25) note(r.id, r.spec, L, x, z, r.yaw, r.hw, r.hl, d, lit, r.lampB, r.lampR);
       }
       geo.instanceCount = n;

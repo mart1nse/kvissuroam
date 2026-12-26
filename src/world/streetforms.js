@@ -30,6 +30,7 @@ const UNITS = {
   roadlamp: [80, 42, 56, 'metal'], crosslamp: [80, 42, 16, 'metal'], islelamp: [70, 40, 20, 'metal'], islepost: [48, 28, 28, 'metal'],
   polelamp: [80, 42, 24, 'metal'], hung: [70, 38, 40, 'metal'], walllamp: [60, 32, 30, 'metal'], adpillar: [70, 36, 6, 'metal'], poster: [55, 30, 12, 'metal'],
   locker: [48, 28, 8, 'metal'], lockerred: [48, 28, 8, 'metal'], lockeryellow: [48, 28, 8, 'metal'], terrace: [52, 28, 44, 'wood'], planter: [42, 24, 40, 'concrete'],
+  bistro: [44, 26, 30, 'wood'], menuboard: [40, 24, 16, 'wood'], tub: [44, 26, 40, 'wood'],
   kuunibench: [55, 30, 20, 'wood'], kvass: [70, 40, 2, 'metal'], parasol: [60, 34, 12, 'metal'], stool: [48, 28, 40, 'metal'],
 };
 
@@ -42,9 +43,10 @@ function unitOf(dv, u, v0, i0, grain, up) {
   let at = 0, j = 0;
   const ranges = [];
   for (const [name, [v, count, t, k]] of P) {
+    const glow = name === 'lit' ? 3.2 : 1;                 // (a candle's flame, brighter than the evening's light alone would draw it)
     for (let i = 0, o = v0 + v * 12; i < count; i++, o += 12) {
       const q = at + i;
-      for (let c = 0; c < 3; c++) { pos[q * 3 + c] = dv.getInt16(o + c * 2, true) / 2000; nor[q * 4 + c] = dv.getInt8(o + 6 + c); col[q * 3 + c] = lin[dv.getUint8(o + 9 + c)]; }
+      for (let c = 0; c < 3; c++) { pos[q * 3 + c] = dv.getInt16(o + c * 2, true) / 2000; nor[q * 4 + c] = dv.getInt8(o + 6 + c); col[q * 3 + c] = lin[dv.getUint8(o + 9 + c)] * glow; }
     }
     ranges.push([name, j, k]);
     for (let i = 0; i < k; i++) idx[j++] = dv.getUint16(i0 + (t + i) * 2, true) + at;

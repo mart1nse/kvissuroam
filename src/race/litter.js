@@ -490,7 +490,8 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     *build(group, bits, fineOf = null) {
       let got = null, over = false, pic = null;
       Promise.all(units.map(unitFile)).then((l) => { got = new Map(); for (const m of l) for (const [k, u] of m) got.set(k, u); }).catch((e) => console.warn(`the track's litter could not be loaded (${e.message})`)).finally(() => { over = true; });
-      const img = new Image(); let seen = false; img.onload = () => { pic = new THREE.Texture(img); seen = true; }; img.onerror = () => { seen = true; }; img.src = `${import.meta.env.BASE_URL}data/litter/puffs.webp`;
+      // (dust is only raised from the fine layer: a place without one has no use for its picture and its program)
+      const img = new Image(); let seen = !fineOf; img.onload = () => { pic = new THREE.Texture(img); seen = true; }; img.onerror = () => { seen = true; }; if (fineOf) img.src = `${import.meta.env.BASE_URL}data/litter/puffs.webp`;
       if (fineOf) fine = yield* layFine(group, { ...fineOf, phone });
       while (!over || !seen) yield 'wait';
       if (!got) return;

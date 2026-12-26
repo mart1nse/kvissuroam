@@ -2521,6 +2521,9 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
   a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); in the older cities on those that say `wh: 1` (`lids.py`: Tartu's and Tallinn's, but for
   the ones by a lap, which stay as it was driven).
+- No street there has a bump the real one has not (26 Dec 2026, Martin, by the Kanavakatu bridge: "some bumps/jumps in helsinki"): the ground model has walls, quays and other levels right beside a carriageway, and
+  the 2 m grid drew them half over it. After any new bake of squares or bridges `python3 tools/bake/street_bumps.py city=hel` (README, 15; a minute and a half, last of all, a lap's ground kept), then
+  `node tools/street-bumps-test.mjs` (no page, half a minute). What lies on the ground and lifts a wheel (a quay's stones, a pavement) is measured from the drawn ground, `world.rawAt`, never from a height of its own beside it.
 - Its 14 road tunnels are open (the same audit; `tools/hel/tunnels.py` -> `src/world/hel/tunnels.json`, `src/world/hel/tunnels.js`): the map's ground stays the hill, and whatever is in a tube asks `world.at(x, y, z)`
   (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
   `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.
@@ -2549,6 +2552,10 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
+- Its shade is drawn from the frame's own depths, never painted (Martin: "more shady on edges where road meets wall etc", then "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going
+  that dark"): the broad shade at every foot, nook and kerb and the worn edges are `deep` of `src/corner.js` (`&deep=0`; the look's `deep`, `edges`), the streets' dimmer foot is `fall`, the moon's shadow soft
+  far off is `SOFT_FAR` (`&softfar=0`; `soft`). So a new wall, step or barrier there gets no dark foot of its own. What is to throw a lamp's shadow is found by `lampStands` in `src/main.js`
+  (`&lampshade=0`): a prop, a parked car, a solid beside the road; a solid's `high` (m) says how tall where it is not what it looks.
 
 ## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
@@ -2652,6 +2659,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 - Loose things that a car throws up are `src/race/litter.js` everywhere: a new kind is a line of figures, never an engine of its own. `room` is for what comes and goes by squares.
 - One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
 - Trees bow in that wind near and far alike (`BOW` in `src/trees/skin.js`); their kept shadow stands. The oldest park trees are kinds 17 to 19 (`tools/trees/oldwood.py`, `OLD_TREES`; `&oldtrees=0`), told by a tree's height and width in the scan, never by a list.
+  Their bark is one picture for all of them, modelled in Blender (`oldbark.py`), its furrows followed by the eye; the 28 greatest (kinds 22, 23) are picked out of the map by `greats.py`: run it after a new bake of either city.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
 
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna and Riga (26 Dec 2026)

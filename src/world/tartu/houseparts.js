@@ -7,6 +7,7 @@
 // drawn by (houses.js), so a part stands on its painted self; past its reach the paint is what is seen.
 // Copies and filling: src/world/partkit.js. Only a garden porch is known to the world (a car stops at it), so within 45 m of the
 // Toomemägi lap no house has one: nothing there may stand that did not when its records were driven (tools/toome-parity.mjs).
+import { WALLS, wallsOf } from '../housewalls.js';
 import { createPartCopies } from '../partkit.js';
 import { KIND, LOOK, EDGE, PLATE, FRAMED, CANOPY, RAIL, WINDOWLESS, SPARSE, FIREWALL, SHOP, DORMER, FRONT, hash, further } from './houses.js';
 import { SURFACE } from '../data.js';
@@ -195,6 +196,18 @@ function partsOf(world, s, D, rows, row0, H, out) {
       }
     }
   }
+
+  // ---- which of its walls something climbs (src/world/housewalls.js): old brick and stone, the bare gables most, never a shop front or one painted by hand
+  if (WALLS.grown && !fun) wallsOf(H.x, H.z, y0, W, (w) => (w.bare || w.style & (DORMER | SHOP) || w.foot > 0.6 || frontAt(w.ax + w.ux * w.L / 2, w.az + w.uz * w.L / 2, -w.uz, w.ux) ? 0
+    : (rec === KIND.redbrick ? 0.32 : classic ? (w.style & FRONT ? 0.05 : 0.13) : rec === KIND.stonetimber || rec === KIND.plaster ? 0.1 : rec === KIND.silicate ? 0.04 : 0) * (!w.nc || (w.style & 3) === WINDOWLESS || (w.style & 3) === FIREWALL ? 2 : 1)), (w, h) => {
+    const n = w.nc, cw = (w.L - 2 * EDGE) / (n || 1), sh = w.top / w.nf, ow = Math.min(LOOK.w[rec], cw - 0.46), hh = Math.min(LOOK.h[rec], sh - LOOK.sill[rec] - 0.42);
+    if (!n || (w.style & 3) === WINDOWLESS || (w.style & 3) === FIREWALL) return;
+    for (let i = 0; i < n; i++) {
+      const x = EDGE + (i + 0.5) * cw, door = i === w.door || further(i, w.door, n, w.style, rec, cw);
+      if (door) h.push(x - 1.1, x + 1.1, -2, Math.min(sh, 3.4));
+      for (let j = door ? 1 : 0; j < w.nf; j++) h.push(x - ow / 2 - 0.05, x + ow / 2 + 0.05, j * sh + LOOK.sill[rec] - 0.05, j * sh + LOOK.sill[rec] + hh + 0.1);
+    }
+  });
 
   // ---- the eaves: gutters, rain pipes, the ladder
   const E = D.e16, ends = [];

@@ -372,6 +372,9 @@ function calmStart(roots, { each = 2, most = 8000 } = {}) {
   const went = new WeakSet(), progs = () => renderer.info.programs?.length ?? 0;
   const compile = (f) => renderer.compile({ traverseVisible() {}, traverse: f }, camera, scene);
   const built = (m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); };
+  // (a map square may go while its things wait here: a piece whose lists are gone would get a program for a shape without normals, which some
+  // kinds do not build; 26 Dec 2026, a phone driving off through Helsinki)
+  const there = (o) => !o.geometry || !!o.geometry.attributes.position;
   let fence = marker(), t0 = now(), mats = null, list = null, at = 0, clear = false, doing = 'what was asked before', made = 0;
   return {
     get clear() { return clear; }, get made() { return made; }, get doing() { return doing; },
@@ -396,11 +399,11 @@ function calmStart(roots, { each = 2, most = 8000 } = {}) {
       try {
         if (at < list.length) set = [...compile((f) => {
           for (let n = n0; at < list.length && n - n0 < each && now() - s0 < 8;) {
-            const o = list[at++]; went.add(o); f(o);
+            const o = list[at++]; went.add(o); if (there(o)) f(o);
             if (progs() > n) { n = progs(); names.push(nameOf(o) || [o.material].flat()[0].name || [o.material].flat()[0].type); }
           }
         })];
-        else { set = shadowPrograms(list, each); if (set.length) names.push('shadows'); }
+        else { set = shadowPrograms(list.filter(there), each); if (set.length) names.push('shadows'); }
       } catch (err) { console.warn(err); at = list.length; }
       if (progs() > n0) { made += progs() - n0; doing = names.join(', '); mats = set; fence = marker(); t0 = now(); return false; }
       if (at >= list.length && !set.length) { list = null; doing = ''; }      // (and round again: what came meanwhile)

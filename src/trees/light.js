@@ -37,6 +37,8 @@ const kindList = (n) => `uniform vec4 uKinds[${n * ROWS}]; float uThru; vec3 uLe
     int o = k * ${ROWS}; vec4 a = uKinds[o], b = uKinds[o + 1], c = uKinds[o + 3], d = uKinds[o + 4], e = uKinds[o + 5], f = uKinds[o + 6];
     uLeafA = a.rgb; uThru = a.w; uLeafB = b.rgb; uTurn = uKinds[o + 2]; uBarkA = c.rgb; uBarkB = d.rgb; uUpA = vec4(e.rgb, c.w); uUpB = f.rgb; uDots = vec3(d.w, e.w, f.w);
   }`;
+// (a tree's cast of green, by its own number: some yellower, some bluer, some a little darker; Hämeenlinna's woods were one green all through)
+export const CAST = 'vec3 castOf(float own) { float hue = fract(own * 7.31); return (0.80 + 0.34 * own) * mix(vec3(1.10, 1.0, 0.72), vec3(0.84, 0.98, 1.10), hue); }';
 export const LIGHT_VERT = `
   uniform vec3 uSunW;
   // how much of the sun reaches a corner: the five sides' roots in bytes (la: +x -x +z -z, up), the sun's way in the tree's frame
@@ -47,8 +49,7 @@ export const LIGHT_VERT = `
   vec3 sunIn(mat4 m) { return normalize(vec3(dot(normalize(m[0].xyz), uSunW), dot(normalize(m[1].xyz), uSunW), dot(normalize(m[2].xyz), uSunW))); }
   // each tree its own: 0 to 1 by where it stands
   float ownOf(vec3 root) { return fract(sin(dot(floor(root.xz * 4.0), vec2(127.1, 311.7))) * 43758.5453); }
-  // and its cast of green: some yellower, some bluer, some a little darker (Hämeenlinna's woods were one green all through)
-  vec3 castOf(float own) { float hue = fract(own * 7.31); return (0.80 + 0.34 * own) * mix(vec3(1.10, 1.0, 0.72), vec3(0.84, 0.98, 1.10), hue); }`;
+  ${CAST}`;
 // (kinds: 0, one kind's figures as uniforms; else that many of them in a list)
 export const lightFrag = (kinds = 0) => `
   uniform vec3 uSunW; uniform float uCon; uniform float uTSat; uniform float uTFit; uniform vec3 uAir; uniform float uAutumn;

@@ -88,7 +88,7 @@ const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85,
 // (and its pale yards and drives, burnt out to white in a midday photo: a village street in Tartu's looked snowed over. Not Pärnu, whose beach is as
 // pale; Tallinn and Rapla as they were)
 const PALE_CALM = HML || BORN_NEW || TOOME_PREVIEW;
-// And by those laps too where the new trees stand (`?fin=1`; Martin, 24 Dec 2026: "With the new trees - check if you need to
+// And by those laps too where the new trees stand (Martin, 24 Dec 2026: "With the new trees - check if you need to
 // redo the gorund aswell, vbecause if i recall some parta have the shadows painted down?"): the photo's midday shadows and its
 // crowns seen from above lay under the trees' own shade, black patches all through the Kloostrimetsa woods and whole trees drawn
 // on the car parks. CALM_LAP says which: 'all' the Pirita-Kose lap's ground as the city's, 'dark' (Rapla's laps and Audru, whose
@@ -794,13 +794,15 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             vec3 calm = gl * mix(hue, mix(vec3(1.03, 1.0, 0.95), vec3(0.876, 1.09, 0.487), gv), ${COVER ? '0.65 + 0.2 * kn' : '0.65'});
             float off = offAt${PALE_CALM ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${PALE_CALM ? '' : '     // (pale sand and stone as they are: the beach)'}
             ${CALM_LAP ? `if (lapAt > 0.0) {
-              // (a wood's floor: dark all round, and not as green as a meadow in the shade)
+              // (a wood's floor: dark all round, and not as green as a meadow in the shade; its two noises are read there alone)
               float mg = (pm.g - 0.5 * (pm.r + pm.b)) / ml, wf = ${CALM_LAP === 'all' ? '(1.0 - smoothstep(0.12, 0.18, ml)) * (1.0 - smoothstep(0.3, 0.42, mg))' : RPL_PREVIEW ? '(1.0 - smoothstep(0.11, 0.155, ml)) * (1.0 - smoothstep(0.38, 0.46, mg))' : '0.0'};
-              float w1 = texture2D(uDetail, vWxz * 0.0042 + 0.13).r * 2.0 - 1.0, w2 = texture2D(uDetail, vWxz * 0.0011 + 0.37).r * 2.0 - 1.0;
-              vec3 flo = mix(vec3(0.104, 0.074, 0.043), vec3(0.071, 0.091, 0.032), smoothstep(0.3, 0.66, 0.45 * w1 + 0.55 * w2)) * (0.8 + 0.4 * w1) * mix(1.0, clamp(pl / 0.07, 0.6, 1.5), 0.3);
-              float la = lapAt / (lapAt + offAt);
-              calm = mix(calm, flo, wf * la);
-              gv *= 1.0 - wf * la;
+              if (wf > 0.0) {
+                float w1 = texture2D(uDetail, vWxz * 0.0042 + 0.13).r * 2.0 - 1.0, w2 = texture2D(uDetail, vWxz * 0.0011 + 0.37).r * 2.0 - 1.0;
+                vec3 flo = mix(vec3(0.104, 0.074, 0.043), vec3(0.071, 0.091, 0.032), smoothstep(0.3, 0.66, 0.45 * w1 + 0.55 * w2)) * (0.8 + 0.4 * w1) * mix(1.0, clamp(pl / 0.07, 0.6, 1.5), 0.3);
+                float la = wf * lapAt / (lapAt + offAt);
+                calm = mix(calm, flo, la);
+                gv *= 1.0 - la;
+              }
               off += lapAt * ${CALM_LAP === 'all' ? 'max(wf, 1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))' : 'max(wf, smoothstep(-0.12, 0.12, (pc.b - pc.g) / pl) * (1.0 - smoothstep(0.075, 0.13, pl)))'};
             }` : ''}
             diffuseColor.rgb = mix(pc, calm, off);
@@ -852,8 +854,16 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         // (the detail sheet's mean is 0.75: farFade at the top. Its broad size is tarmac's and gravel's too, below)
         float k = 1.0 - smoothstep(25.0, 90.0, dist);
         float dA = 0.75, dB = 0.75, dAk = farFade(0.27);
-        if (dAk > 0.0) dA = mix(0.75, texture2D(uDetail, vWxz * 0.9).r, dAk);
-        if (k > 0.0) dB = texture2D(uDetail, vWxz * 0.11).r;
+        // (neither is read well inside a road of tarmac: the stones of GRIT stand in their place, and a fifth of the photo at most shows through them)
+        bool gIn = false;
+        #if defined( USE_MASK ) && defined( GRIT )
+          gIn = rd.r > 0.96${HML ? ' && rd.b < 0.1' : ''};${HML ? '          // (the rallycross\'s gravel over the drift loop: its front rolls by both)' : ''}
+          #ifdef TOOME_FLOOR
+            gIn = gIn && tfS <= 0.3;          // (a path up a bank there is trodden earth)
+          #endif
+        #endif
+        if (dAk > 0.0 && !gIn) dA = mix(0.75, texture2D(uDetail, vWxz * 0.9).r, dAk);
+        if (k > 0.0 && !gIn) dB = texture2D(uDetail, vWxz * 0.11).r;
         diffuseColor.rgb *= mix(1.0, (dA * 0.75 + dB * 0.55) * 1.02, k * 0.85);
         #ifdef USE_MASK
           vec2 suv = vSuv;
@@ -868,9 +878,20 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec2 tx = 0.5 / vec2(textureSize(uRoad, 0));
           // (far off one read of the picture's next smaller copy is that filter: some 0.7 of a level is as wide as it)
           bool gFar = dist * FAR_M > 95.0;
+          #ifdef EDGE_BLEND
+            // (rB: the road picture some 2.4 m across, for the edges further down too. Where it is road alone or no road at all, no edge is
+            // within reach of those four reads, and the one at the head says what they would: half and more of what a phone sees of the ground)
+            float eK = (1.0 - smoothstep(55.0, 95.0, dist))${BORN_NEW ? ' * (1.0 - gDeck)' : ''}, eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0)));
+            vec4 rB = vec4(0.5);
+            if (G_FINE && eK > 0.0) rB = textureLod(uRoad, suv, eLod);
+            bool eFlat = rB.b < 0.004 && abs(rd.g - 0.5) > 0.4 && abs(rB.g - rd.g) < 0.004 && (rB.r < 0.004 || rB.r > 0.996);          // (the green's own edge, half way down, reads the same both ways too: the kerb's line)
+          #endif
           vec4 rdS;
           if (gFar || (!G_FINE && dist > 25.0)) rdS = texture2D(uRoad, suv, 0.7);
           else if (!G_FINE) rdS = textureLod(uRoad, suv, 0.7);
+          #ifdef EDGE_BLEND
+          else if (eFlat) rdS = rd;
+          #endif
           else rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
           ${BORN_NEW ? 'if (gDeck > 0.5) rdS = rd;' : ''}
@@ -921,7 +942,7 @@ ${HML ? `          loose *= mix(1.0, rxS, rxB);
           if (!gFar || paved > 0.0 || loose > 0.0) {
             tn = texture2D(uTone, suv);
             ${BORN_NEW ? 'if (gDeck > 0.5) tn = vec4(0.72, 0.5, 0.0, 1.0);' : ''}
-            if (k <= 0.0${GRIT ? ' && loose > 0.0' : ''}) dB = texture2D(uDetail, vWxz * 0.11).r;
+            if (k <= 0.0${GRIT ? ' ? loose > 0.0 : gIn && tn.b > 0.4' : ''}) dB = texture2D(uDetail, vWxz * 0.11).r;
           }
           float stone = smoothstep(0.4, 0.6, tn.b) * road;
           #ifdef EDGE_BLEND
@@ -931,10 +952,9 @@ ${HML ? `          loose *= mix(1.0, rxS, rxB);
             // itself, one that way and one the other, say what lies on either side: tarmac one way and gravel the other is a
             // gap between them, gravel towards the tarmac and grass the other way is outside a strip of gravel)
             float eTufG = 0.0, eSpill = 0.0, eTuft = 0.0, eLit = 0.0, eOnGrav = 0.0, eN = 0.0, eGap = 0.0, eOut = 0.0;
-            float eK = (1.0 - smoothstep(55.0, 95.0, dist))${BORN_NEW ? ' * (1.0 - gDeck)' : ''};
             if (!G_FINE && eK > 0.0 && road > 0.0 && loose <= 0.0 && gDeck < 0.5) {
               // (the light form: the grass's tufts over the tarmac's edge alone, one read of the road's picture and one of noise)
-              vec4 rB = textureLod(uRoad, suv, max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))));
+              rB = textureLod(uRoad, suv, eLod);
               if (rB.r < 0.945 && rB.b < 0.3) {
                 eN = texture2D(uDetail, vWxz * 0.013 + 0.17).r * 2.0 - 1.0;
                 eLit = road * (1.0 - smoothstep(0.5, 0.94, rB.r)) * (1.0 - smoothstep(0.06, 0.3, rB.b)) * (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - stone) * eK;
@@ -943,55 +963,54 @@ ${HML ? `          loose *= mix(1.0, rxS, rxB);
               }
             }
             if (G_FINE && eK > 0.0) {
-              float eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))), eL1 = max(0.0, eLod - 1.0);
-              vec4 rB = textureLod(uRoad, suv, eLod), rN = textureLod(uRoad, suv, eL1);
               ${RIGA ? `// (Riga: how green the road itself is there, not how much road: at the very edge half of the read is no road, and grass
               // lay over the tarmac all along the kerbstones, round a paved island too)
               float noKb = (1.0 - smoothstep(0.1, 0.26, mix(rB.g, rB.g / max(rB.r, 0.25), smoothstep(0.05, 0.3, rB.r)))) * (1.0 - gDeck) * (1.0 - stone);` : 'float noKb = (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - gDeck) * (1.0 - stone);'}
-              // (the noises only where an edge is near: well inside a lawn or a road all they go into is nothing)
-              float eM = 0.0;
-              if (rB.b > 0.004 || (road > 0.0 && rB.r < 0.945)) {
+              // (all of it only where an edge without a kerb is near: along a kerb and well inside a lawn or a road it comes to nothing)
+              if (noKb > 0.0 && (rB.b > 0.004 || (road > 0.0 && rB.r < 0.945))) {
+                float eL1 = max(0.0, eLod - 1.0);
+                vec4 rN = textureLod(uRoad, suv, eL1);
                 eN = texture2D(uDetail, vWxz * 0.013 + 0.17).r * 1.6 + texture2D(uDetail, vWxz * 0.05 + 0.4).r * 0.4 - 1.0;
-                eM = texture2D(uDetail, vWxz * 0.0035 + 0.61).r * 2.0 - 1.0;
-              }
-              if (rB.b > 0.02 && noKb > 0.0) {
-                float um = 1.0 / max(uSec.z, 1.0);
-                vec2 sl = vec2(textureLod(uRoad, suv + vec2(0.8 * um, 0.0), eL1).r, textureLod(uRoad, suv + vec2(0.0, 0.8 * um), eL1).r) - rN.r;
-                vec2 nT = sl / max(length(sl), 1e-5);
-                vec4 pT = textureLod(uRoad, suv + nT * (0.9 + 0.4 * eN) * um, 0.0), pG = textureLod(uRoad, suv - nT * (0.3 + 0.45 * eN) * um, 0.0);
-                float towT = smoothstep(0.35, 0.6, pT.r), towG = smoothstep(0.35, 0.6, pT.b), backG = smoothstep(0.35, 0.6, pG.b), backGrass = (1.0 - smoothstep(0.35, 0.6, pG.r)) * (1.0 - backG);
-                float hasDir = smoothstep(0.004, 0.02, length(sl));
-                // grass left between the gravel and the tarmac: gravel there
-                eGap = (1.0 - road) * (1.0 - loose) * (1.0 - smoothstep(0.45, 0.65, mk.r)) * towT * backG * hasDir * noKb * eK;
-                // tarmac left outside a strip of gravel, between it and the grass: gravel there too
-                eOut = road * (1.0 - loose) * towG * backGrass * hasDir * noKb * eK;
-${HML ? '                eGap *= rxR; eOut *= rxR;\n' : ''}                loose = max(loose, max(eGap, eOut));
-                // the grass reaching onto the gravel on its grass side, in tufts that thin out over it (half the gravel
-                // there: the photo under it is the gravel's own shade; the wood's floor lays its litter over the rest)
-                float gSide = loose * backGrass * (1.0 - smoothstep(0.55, 0.92, rN.b)) * noKb${HML ? ' * (1.0 - smoothstep(0.35, 0.6, mk.r))' : ''};
-                eTufG = eK * smoothstep(0.2, 0.8, gSide * (0.45 + 0.8 * eN) + 0.35 * (eM - 0.5));
-                loose *= 1.0 - 0.45 * eTufG;
+                float eM = texture2D(uDetail, vWxz * 0.0035 + 0.61).r * 2.0 - 1.0;
+                if (rB.b > 0.02) {
+                  float um = 1.0 / max(uSec.z, 1.0);
+                  vec2 sl = vec2(textureLod(uRoad, suv + vec2(0.8 * um, 0.0), eL1).r, textureLod(uRoad, suv + vec2(0.0, 0.8 * um), eL1).r) - rN.r;
+                  vec2 nT = sl / max(length(sl), 1e-5);
+                  vec4 pT = textureLod(uRoad, suv + nT * (0.9 + 0.4 * eN) * um, 0.0), pG = textureLod(uRoad, suv - nT * (0.3 + 0.45 * eN) * um, 0.0);
+                  float towT = smoothstep(0.35, 0.6, pT.r), towG = smoothstep(0.35, 0.6, pT.b), backG = smoothstep(0.35, 0.6, pG.b), backGrass = (1.0 - smoothstep(0.35, 0.6, pG.r)) * (1.0 - backG);
+                  float hasDir = smoothstep(0.004, 0.02, length(sl));
+                  // grass left between the gravel and the tarmac: gravel there
+                  eGap = (1.0 - road) * (1.0 - loose) * (1.0 - smoothstep(0.45, 0.65, mk.r)) * towT * backG * hasDir * noKb * eK;
+                  // tarmac left outside a strip of gravel, between it and the grass: gravel there too
+                  eOut = road * (1.0 - loose) * towG * backGrass * hasDir * noKb * eK;
+${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  loose = max(loose, max(eGap, eOut));
+                  // the grass reaching onto the gravel on its grass side, in tufts that thin out over it (half the gravel
+                  // there: the photo under it is the gravel's own shade; the wood's floor lays its litter over the rest)
+                  float gSide = loose * backGrass * (1.0 - smoothstep(0.55, 0.92, rN.b)) * noKb${HML ? ' * (1.0 - smoothstep(0.35, 0.6, mk.r))' : ''};
+                  eTufG = eK * smoothstep(0.2, 0.8, gSide * (0.45 + 0.8 * eN) + 0.35 * (eM - 0.5));
+                  loose *= 1.0 - 0.45 * eTufG;
+                }
+                float onRoad = road * (1.0 - eOut);
+                // sand and stones over the tarmac where gravel lies beside it, less and less into the road
+                eSpill = onRoad * smoothstep(0.02, 0.42, rB.b) * (1.0 - smoothstep(0.6, 0.95, rB.r * (1.0 - rB.b))) * noKb * eK${HML ? ' * rxR' : ''};
+                #ifdef EDGE_CALM
+                float eCalm = 1.0 - smoothstep(EDGE_CALM.z, EDGE_CALM.w, length(vWxz - EDGE_CALM.xy));
+                if (eCalm > 0.0) eSpill = mix(eSpill, 0.35 * onRoad * smoothstep(0.1, 0.6, rN.b) * (1.0 - smoothstep(0.6, 0.95, rN.r * (1.0 - rN.b))) * noKb * eK, eCalm);
+                #endif
+                // the grass over the tarmac's edge where no gravel is, and the litter a little further on
+                eLit = onRoad * (1.0 - smoothstep(0.5, 0.94, rB.r)) * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
+                eTuft = smoothstep(0.42, 0.78, eLit * (0.5 + 0.85 * eN) + 0.25 * (eM - 0.5));
+                ${SHARP_EDGE ? `eLit = onRoad * seIn * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
+                eTuft = smoothstep(0.62 - seW, 0.62 + seW, eLit * (0.2 + 0.75 * seN + 0.35 * eM)) * seK;` : ''}
               }
               eOnGrav = loose * eK * noKb;
-              float onRoad = road * (1.0 - eOut);
-              // sand and stones over the tarmac where gravel lies beside it, less and less into the road
-              eSpill = onRoad * smoothstep(0.02, 0.42, rB.b) * (1.0 - smoothstep(0.6, 0.95, rB.r * (1.0 - rB.b))) * noKb * eK${HML ? ' * rxR' : ''};
-              #ifdef EDGE_CALM
-              float eCalm = 1.0 - smoothstep(EDGE_CALM.z, EDGE_CALM.w, length(vWxz - EDGE_CALM.xy));
-              if (eCalm > 0.0) eSpill = mix(eSpill, 0.35 * onRoad * smoothstep(0.1, 0.6, rN.b) * (1.0 - smoothstep(0.6, 0.95, rN.r * (1.0 - rN.b))) * noKb * eK, eCalm);
-              #endif
-              // the grass over the tarmac's edge where no gravel is, and the litter a little further on
-              eLit = onRoad * (1.0 - smoothstep(0.5, 0.94, rB.r)) * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
-              eTuft = smoothstep(0.42, 0.78, eLit * (0.5 + 0.85 * eN) + 0.25 * (eM - 0.5));
-              ${SHARP_EDGE ? `eLit = onRoad * seIn * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
-              eTuft = smoothstep(0.62 - seW, 0.62 + seW, eLit * (0.2 + 0.75 * seN + 0.35 * eM)) * seK;
-              seV = smoothstep(0.06, 0.2, rB.r) * (1.0 - smoothstep(0.02, 0.2, rB.b)) * noKb * eK;` : ''}
+              ${SHARP_EDGE ? 'seV = smoothstep(0.06, 0.2, rB.r) * (1.0 - smoothstep(0.02, 0.2, rB.b)) * noKb * eK;' : ''}
             }
           #endif
           // tarmac: the shade and warmth come from what this road looks like in the aerial photo,
           // the grain is generated, and painted lines and light patches of the photo stay readable
           float grain = 0.75, grK = farFade(0.11);
-          if (grK > 0.0${GRIT ? ' && (stone > 0.0 || (paved < 1.0 && G_FINE) || rdS.g > 0.02)' : ''}) grain = mix(0.75, texture2D(uDetail, vWxz * 2.3).r, grK);
+          if (grK > 0.0${GRIT ? ' && (stone > 0.0 || (((paved > 0.0 && paved < 1.0) || loose > 0.0) && G_FINE) || rdS.g > 0.02)' : ''}) grain = mix(0.75, texture2D(uDetail, vWxz * 2.3).r, grK);
           float shade = clamp(pow(tn.r * 255.0 / 183.0, 1.25), 0.5, 1.3);
           float warm = (tn.g - 0.5) * 0.8;
           #ifdef TLN_STONE
@@ -1652,7 +1671,8 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
             ${RAIN ? 'if (uRain > 0.0) gMir *= 1.0 - uWetA.y;      // (the frame itself is mirrored there: src/wetmirror.js)\n            ' : ''}if (gMir > 0.0) {
               // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
               vec3 rr = wR;
-              if (G_FINE) rr += vec3(texture2D(uDetail, vWxz * 0.31).r - 0.75, 0.0, texture2D(uDetail, vWxz.yx * 0.29 + 0.5).r - 0.75) * (0.03 + 0.1 * gDew);
+              // (the ripples: water's and dew's; under the dry film on the tarmac nobody sees them for its stones)
+              if (G_FINE && max(max(gPool, gPud), max(gDampC, dewM)) > 0.0) rr += vec3(texture2D(uDetail, vWxz * 0.31).r - 0.75, 0.0, texture2D(uDetail, vWxz.yx * 0.29 + 0.5).r - 0.75) * (0.03 + 0.1 * gDew);
               #ifdef TLN_STONE
               rr.xz += gSettN;                // (each stone a little its own way)
               #endif
@@ -1885,6 +1905,9 @@ export function createTerrain(world, renderer, opts) {
       for (let r = r0; r <= r1; r++) for (let k = r * nx + c0; k <= r * nx + c1; k++) { const h = C[k]; if (h < lo) lo = h; if (h > hi) hi = h; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', NOTHING);
+      // (its normals said to be there as well: three.js gives a shape without them a program of its own, shaded flat, so every phone's start
+      // built the ground's program, the longest there is, once more for tiles that are never drawn that way. 26 Dec 2026)
+      geo.setAttribute('normal', NOTHING);
       geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, lo * hs + hoff, z0), new THREE.Vector3(x1, hi * hs + hoff, z1));
       geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(geo, coarseMat);

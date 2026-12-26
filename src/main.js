@@ -811,7 +811,7 @@ const midMist = LIGHT_LOOK && params.get('gmist') !== '0' && params.get('gmmid')
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
-const treesComing = NEW_TREES && quality.realTrees ? parts[CITY].loadTrees(renderer, { small: isTouch || !!xlow, tight: tightPhone, sun: lights.sunOffset }) : null;      // (on their way while the map is read: src/trees/index.js)
+if (NEW_TREES && quality.realTrees) parts[CITY].loadTrees(renderer, { small: isTouch || !!xlow, tight: tightPhone, sun: lights.sunOffset });      // (on their way while the map is read: src/trees/index.js)
 // The sun's shadow of what stands still kept on the card and drawn again only when its box moves (some 6 m) or every
 // half second; each frame it is copied back and only what moves is drawn over it (src/shadowcache.js; Martin, 17 Dec
 // 2026, the night's ideas: "keep the tree and house shadows still and only redraw what moves"; ?shadowcache=0 the old way).
@@ -2737,7 +2737,7 @@ async function boot() {
   tartuKerbs = TOWN_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, keep: TOOME_HOLD ? byLapKept : null }) : null;      // Tartu's centre and Karlova, Pärnu's town: measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
   if (tartuKerbs) await tartuKerbs.load(walksReady);
   const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height), sendTex) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
-  if (NEW_TREES) await treesComing;
+  if (NEW_TREES) await parts[CITY].treesBy(+params.get('treesby') || 20000);
   const buildTrees = createTrees(quality, renderer, world, RAYS_ANEW ? (trees) => parts[CITY].shadePainted(renderer, trees, { small: isTouch || !!xlow, sun: lights.sunOffset }) : null);
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);

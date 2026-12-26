@@ -67,14 +67,17 @@ float treePicShade(vec3 p) {
 // near the car (DAPPLE in terrain.js: under this sky the shade alone hardly shows), here for all the clearing: a lit
 // fleck with shade round it (the picture's own copy of 5 m a texel) takes more of the sun, warmer, the shade less of the
 // sky. In the shadow's box only from where the shadow's own dapple fades out. `at`: the point, a vec3.
+// (the moving picture's wide look comes first: where no crown and no house stands within some 10 m on the sun's line there
+// is no shade, and the fine look, twice as heavy, is not taken: open roads, squares and fields)
 export const treeShadeGround = (at) => `
 {
   ${TREE_SHADE_OPEN}
   vec3 tpQ = treePicPlace(${at});
-  if (tpQ.z > 0.0) {
-    ${MOVING_PIC ? `vec2 tpT = tpQ.z * treePicOf(texture2D(uTreePic, tpQ.xy), (${at}).y);
-    float tpS = max(tpT.x, tpT.y);
-    float tpA = textureLod(uTreePic, tpQ.xy, uTreePicH.w + 2.3).r;` : `float tpS = tpQ.z * texture2D(uTreePic, tpQ.xy).r;
+  ${MOVING_PIC ? `vec4 tpW = tpQ.z > 0.0 ? textureLod(uTreePic, tpQ.xy, uTreePicH.w + 2.3) : vec4(0.0);
+  if (tpW.r + tpW.b > 0.0) {
+    vec2 tpT = tpQ.z * treePicOf(texture2D(uTreePic, tpQ.xy), (${at}).y);
+    float tpS = max(tpT.x, tpT.y), tpA = tpW.r;` : `if (tpQ.z > 0.0) {
+    float tpS = tpQ.z * texture2D(uTreePic, tpQ.xy).r;
     float tpA = textureLod(uTreePic, tpQ.xy, log2(5.0 * uTreePicAt.z * float(textureSize(uTreePic, 0).x))).r;`}
     float tpK = uTreePicSun.w * max(tpOpen, smoothstep(28.0, 58.0, length(vViewPosition))) * smoothstep(0.05, 0.5, tpA) * min(1.0, tpQ.z * 2.0);
     float tpF = (1.0 - tpS) * tpK;

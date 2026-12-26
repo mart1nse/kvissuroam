@@ -13,8 +13,8 @@ export function createRays({ phone = false, tight = false, sunOffset } = {}) {
   const api = {
     amount: WHOLE, light: 1, cloudAmount: 0, mistAmount: 0, air: null,          // (SUN RAYS, the share of it that is in the air, and what the old sheets had beside it; the light's colour is the finish's own, by the sky's style)
     get canopy() { return canopy; },
-    // the level's share of the effects: how far the rays are looked for, in how many steps
-    set detail(k) { reach = phone ? (k < 0.6 ? 70 : 85) : k < 0.6 ? 80 : 110; steps = phone ? (k === 1 ? 22 : k >= 0.6 ? 18 : 14) : k === 1 ? 30 : k >= 0.6 ? 22 : 16; },
+    // the level's share of the effects: how far the rays are looked for, in how many steps at most
+    set detail(k) { reach = phone ? (k < 0.6 ? 70 : 85) : k < 0.6 ? 80 : 110; steps = phone ? (k === 1 ? 24 : k >= 0.6 ? 20 : 16) : k === 1 ? 32 : k >= 0.6 ? 24 : 18; },
     // once the map is there. kit, houses, cast: see canopy.js
     start(renderer, world, opts) { canopy = createCanopy(renderer, world, { phone, tight, sunOffset, ...opts }); },
     // each frame, the camera as it will be drawn; at: what the light is wanted round (x, z); live: somebody drives and sees the road

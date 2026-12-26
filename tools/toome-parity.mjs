@@ -88,6 +88,9 @@ async function run(q, post = false) {
     // map are loaded together, Kroonuaia's wants five, so when they are there hangs on how the squares came in)
     const t1 = Date.now();
     for (let i = from - 300; i < to + 300; i += 100) await settle(((i % N) + N) % N, 700, 10);
+    // (the Majoraadi stage builds itself behind the loading bar, or as somebody drives up to it. This page stays in the menu, so where the start was too
+    // slow for the first it is told once more here, its ground in: 26 Dec 2026, its arches were on one of the two pages alone)
+    if (COURSE.file === 'raadi') { await settle(440, 700, 10); await page.evaluate(() => __game.stage().prebuild()); await settle(440, 700, 10); }
     console.log(`${q.padEnd(22)} the places built, ${((Date.now() - t1) / 1000).toFixed(0)} s`);
     // the whole place once: what stands anywhere in it
     if (COURSE.area && arg('area', '1') !== '0') {

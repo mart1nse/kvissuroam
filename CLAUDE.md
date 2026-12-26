@@ -65,6 +65,10 @@ line and again before the PR. The sections under it say why and how; this is wha
 - The ground's program reads a picture only where its weight is over nothing (the edges' noises, the cracks, the blades, the wood's and the
   driven masks: up to 9 of a phone's 39 reads a pixel). A new line there asks for its weight first, and its branch's edge is where that
   weight comes to nothing (inside a branch no mipmap level is sure at the edge).
+  And one read says whether the rest are wanted (25 Dec 2026, Martin, of what the new clouds and rays cost a phone: "anything that could be done to optimize hits?"): the
+  road's picture some 2.4 m across (`rB`) comes first, and where that is road alone or no road at all the four reads that smooth an edge are the one at the head (`eFlat`), and the whole
+  of `EDGES` is left out; the photo's own noises are not read well inside a tarmac road (`gIn`), where the stones cover them. A tenth
+  of the ground's weight, the same picture to the eye in every city. (Half way down an edge the wide read and the one at the head agree too: that is no flat ground.) To compare two texts of the ground's program: draw each of a frame's ground pieces with both and count the pixels, never two stills (leaves and clouds move).
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
   canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card,
   a phone's too (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
@@ -168,6 +172,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   then for the next, before anything is drawn. So whatever is to make many programs on a phone goes through it, never one `renderer.compile` of everything. A phone that lost its
   graphics in the first 75 s starts lighter the next time (`src/early.js`, all phones now), and the screen that says they are off tells where the last page stopped
   (`lastStop` in `src/gfxloss.js`: ask a player for that line) and opens by itself when they are back. `node tools/calm-start-test.mjs [q=]` (dev server, half a minute).
+  And none is made for a shape without normals, which three.js shades flat by a program of its own (26 Dec 2026). The far ground's tiles, empty until they are first seen, had every start in
+  every city, a computer's too, build the ground's program, the longest there is, twice; and a map square's trees, let go while they waited for their turn, asked for one that does not even
+  compile. So a shape that is filled later (`userData.fill`) says from the start that it has normals (`NOTHING` in `src/world/terrain.js`), and the list passes by what has gone. The same test.
 - And its first drawings bring a little each (`src/careful.js`; `?careful=0`; the same morning, the same phone, with all its programs made: "It goes black for a sec and comes back w the
   error", the browser's graphics process dead in the first real drawing of the city): 2 megapixels of pictures and 6 programs a warm-up frame, whatever else is new waits for the next. After a
   page that lost its graphics so (`?careful=1`) every new thing is drawn and waited for by itself, a pixel read back; the one the card dies of is named in the small print with how long the card
@@ -179,6 +186,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   button back to the whole look in the garage. So those switches must go on working in every city, each a page that opens and drives.
   The car's own paint is the longest program a phone draws and handed over 15 values a corner, all a phone's card has room for: 12 now, the other cars' number. A new one there goes into
   the free part of a vec4 that is there (`vCarNY`, `vCarAO`), never as a `varying` of its own.
+  The far trees' program had 17 of them till the night it went live in Estonia, 12 since, packed (`HANDED` in `src/trees/views.js`): `calm-start-test.mjs` holds that no program of a
+  phone's start hands over more than 14 (`tools/varyings.mjs` counts them out of a program's two texts; Estonia's cities stand at 12, the houses of Finland's and Riga at 14).
 - Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
   of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
   light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`
@@ -2089,9 +2098,9 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
 `&newrays=0` and `&newtrees=0` without one of them. `tools/sky/README.md` and `tools/trees/README.md` say how each is made. All of it is one file of the built page
 (`src/cities/newlook.js`) that `src/start.js` puts beside the city's own on such a page alone: what main.js and the modules want of it they read from `parts[CITY]`.
 - Estonia's four cities have the clouds and the sun's rays for everyone since that day (Martin: "switch live the new clouds adn sun rays look in current live worlds, like tartu, tallinn and
-  rapla"), the trees with `?fin=1` alone (`NEW_TREES`; he, the day before: "lets use it then under fin=1 only for easy testing"). Without that key each painted tree gets the eight pictures the rays
-  ask of a kind (`shadePainted` in `src/trees/index.js`: the leafy model itself as the sun sees it), so a new kind of painted tree gets its line in `PAINTED` there. Its sky keeps
-  its colours ("sky color remains the same in estonia"). `SKY_KEPT` in `src/city.js`: the
+  rapla") and the trees since the night after it (`NEW_TREES`; shown the live views with both kinds: "trees ok yes to put live"). The painted trees are what stands there with `&newtrees=0`, or when a
+  file of the new ones has not come 20 s after the map (`treesBy`; `node tools/trees/late-test.mjs`): each gets the eight pictures the rays ask of a kind (`shadePainted` in `src/trees/index.js`: the leafy model itself as the sun sees it), so a new kind of
+  painted tree gets its line in `PAINTED` there. Its sky keeps its colours ("sky color remains the same in estonia"). `SKY_KEPT` in `src/city.js`: the
   gradient, the stars, the slit sun and the evening band's colours are `src/world/sky.js`'s own (`SKY_GRADIENT` and the rest, the same text in both programs, so a
   change of that sky is one change), the haze and the light stay, no styles and no SKY pill; the clouds take rosier tones over `OLD` in `styles.js`.
   The low scraps hang at the town's own CLOUD HEIGHT. A tree's height is never touched there: a trunk's girth is worked out from it, and the laps' records with it.

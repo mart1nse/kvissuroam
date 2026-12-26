@@ -186,6 +186,7 @@ void main() {
   // a car's outline before the road it lights is as smooth as any (laid on at the end, it would hop from the one light to the other as the frame is set off)
   vec3 lit = vec3(0.0), litWas = vec3(0.0), glow = vec3(1.0), glowFar = vec3(1.0), turned = vec3(1.0);
   bool rim = 1.0 - z >= 1.12 * (1.0 - zf);      // (an edge: what stands here and what lies far behind it are lit each their own way)
+  float stone = 1.0, stoneWas = 1.0;            // (how much of their light this very stone of the road throws back, now and as it is in what is kept)
   if (zc < uBeams) {
     #ifdef LAMPLIT
       vec3 lampS = lamp * uLamp.rgb; float lampK = lamp, dim = uLamp.w;
@@ -198,10 +199,25 @@ void main() {
     beamsAt(ec.xyz / ec.w, zc, lit, litWas);
     if (rim && zf > zc && zf < uBeams) { vec4 ef = uInv * vec4(at2, zf * 2.0 - 1.0, 1.0); beamsAt(ef.xyz / ef.w, zf, far, farWas); }
     if (max(max(lit.r, litWas.r), far.r) > 0.01) {      // (less is under half a step of eight bits)
-      vec3 l = max(wide.rgb * wide.rgb, 1e-5), own = ownLight(l), bare = litBy(l, lampS, lampK, dim), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim);
-      glow = min(sqrt(now3 / bare), 7.0); turned = sqrt(now3 / litBy(l, lampS + litWas * own, lampK + litWas.r, dim));
+      vec3 l = max(wide.rgb * wide.rgb, 1e-5), own = ownLight(l), bare = litBy(l, lampS, lampK, dim), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim), was3 = litBy(l, lampS + litWas * own, lampK + litWas.r, dim);
+      glow = min(sqrt(now3 / bare), 7.0); turned = sqrt(now3 / was3);
       if (far.r > 0.01) glowFar = min(sqrt(litBy(l, lampS + far * own, lampK + far.r, dim) / bare), 7.0);
       fine.rgb *= glow; wide.rgb *= glow;
+      #ifdef STONY
+      // (ground lies flat, and the stones are this pixel's: taken off what is kept and laid on again at the end, they stay as sharp as they are)
+      // Where the light is too faint for them to show they are not asked for
+      float lies = STONY_DEEP * smoothstep(0.02, 0.06, max(lit.r, litWas.r));
+      if (lies > 0.0) {
+        vec3 here = ec.xyz / ec.w, n = faceAt(at, here);
+        lies *= smoothstep(0.86, 0.96, dot(n, uGround.xyz));
+        if (lies > 0.0) {
+          float s = mix(1.0, stoneAt(here, n), lies);
+          const vec3 G = vec3(0.3, 0.55, 0.15);
+          stone = sqrt(dot(litBy(l, lampS + lit * own * s, lampK + lit.r, dim), G) / dot(now3, G));
+          stoneWas = sqrt(dot(litBy(l, lampS + litWas * own * s, lampK + litWas.r, dim), G) / dot(was3, G));
+        }
+      }
+      #endif
     } else lit = vec3(0.0);
   }
   #endif
@@ -213,6 +229,10 @@ void main() {
   vec3 v = e.xyz / e.w;
   vec4 was = wasAt(v, z, near);
   vec2 uv = was.xy / was.w * 0.5 + 0.5;
+  #ifdef CARLIT
+  if (onCar > 0.5) stone = stoneWas = 1.0;
+  wide.rgb *= stone;
+  #endif
   if (uKeep < 0.5 || was.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { outColor = wide; return; }
   #ifdef CORNERS
   // (the road that has just come out from behind a driving car: what is kept there is the car, whose outline stayed on it, faint)
@@ -231,7 +251,7 @@ void main() {
   #endif
   #ifdef CARLIT
   if (onCar > 0.5) turned = vec3(1.0);
-  h.rgb *= turned;
+  h.rgb *= turned / stoneWas;
   #endif
   float go = length((uv - vUv) * uOut), move = clamp(go * 0.5, 0.0, 1.0);
   #ifdef FIVE
@@ -278,6 +298,9 @@ void main() {
   #ifdef LAMPLIT
   c.rgb *= gain;
   #endif
+  #ifdef CARLIT
+  c.rgb *= stone;
+  #endif
   c.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   outColor = c;
 }
@@ -307,7 +330,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
     tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
     ...(beams ? beams.uniforms() : {}),
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(beams ? { CARLIT: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(beams ? { CARLIT: '', ...beams.defines } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const corner = corners ? createCorner({ phone: five, deep, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;

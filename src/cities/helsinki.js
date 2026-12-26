@@ -26,7 +26,7 @@ export { MID as DRAG_MID, D as DRAG_FRAME, FINISH as DRAG_FINISH } from '../race
 export { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from '../race/dragreplay.js';
 // (what its northern lights do to the town, the water and the streets: src/north/)
 export { createLampLight } from '../lamplight.js';
-export { createCarLights, CAR_BEAMS } from '../cars/carlights.js';      // (and every driven car's lamps lit)
+export { createCarLights, CAR_BEAMS, CAR_AIR } from '../cars/carlights.js';      // (and every driven car's lamps lit)
 export { createAmbience } from '../north/helair.js';
 export { createNorth, railMirror, NORTH_LOOK, NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } from '../north/index.js';
 // (the sky its pages open with, src/sky/styles.js; Martin, 25 Dec 2026: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too")

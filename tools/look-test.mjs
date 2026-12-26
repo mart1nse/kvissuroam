@@ -19,7 +19,7 @@
 //             (under the evening sky: the northern lights Helsinki opens with since 25 Dec 2026 have little sun to light the air with)
 //   north     Helsinki's harbour and Hämeenlinna's square under the northern lights (src/north/): the lights in the water, the lamps' light
 //             through the trees laid on where the frame is built up (src/lamplight.js), and as a phone, which has none of the lamps'; and the
-//             ground before our car, which its own lamps light on each of them (src/cars/carlights.js)
+//             ground before our car, which its own lamps light on each of them, and what shows of their light in the air (src/cars/carlights.js)
 //   rain      Riga after rain (the sky it opens with): the wet streets' mirror and the lamps' streaks (src/wetmirror.js), and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
@@ -252,6 +252,22 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     const more = await p.evaluate(() => { const g = __game, gl = g.renderer.getContext(), of = (text) => g.renderer.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes(text)).length; return [of('vec3 beam(int'), of('varying vec2 vGlow'), gl.getError(), g.carLights.count]; });
     check(name, Math.min(lit, again) > dark * 1.08, `our car's lamps light the ground before it (brightness ${lit.toFixed(1)} and ${again.toFixed(1)} with them, ${dark.toFixed(1)} without)`);
     check(name, more[0] === 1 && more[1] === 1 && !more[2] && more[3] > 0 && !errs.length, `one program that lays their light on (${more[0]}) and one for the lamps (${more[1]}), graphics error ${more[2]}, ${more[3]} lamps drawn`);
+    // and what shows of it in the air (CAR_AIR there): in the light worked out small, beside the car and over it, some with it and less without, in the one program that light has
+    const air = async (v) => {
+      await p.evaluate((v) => __game.lookPut('clrays', v), v);
+      await p.waitForTimeout(phone ? 4000 : 7000);
+      return p.evaluate(() => {
+        const g = __game, t = g.look.light.now, R = g.renderer, gl = R.getContext(), W = t.width, H = t.height, fine = t.texture.type === 1016, px = fine ? new Uint16Array(W * H * 4) : new Uint8Array(W * H * 4);
+        const half = (h) => ((h >> 10) & 31 ? 2 ** (((h >> 10) & 31) - 15) * (1 + (h & 1023) / 1024) : (h & 1023) * 2 ** -24);
+        R.readRenderTargetPixels(t, 0, 0, W, H, px);
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += (fine ? half(px[i]) : px[i] / 255) ** 2 * 1020;
+        return { mean: sum / (W * H), on: g.look.carAir, programs: R.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes('void lampAir(')).length, gl: gl.getError() };
+      });
+    };
+    const some = await air(1), none = await air(0), back = await air(1);
+    check(name, some.on > 0 && none.on === 0 && Math.min(some.mean, back.mean) > none.mean + 0.2, `their light shows in the air (${some.mean.toFixed(2)} and ${back.mean.toFixed(2)} of 255 on the whole with it, ${none.mean.toFixed(2)} without)`);
+    check(name, some.programs === 1 && back.programs === 1 && !back.gl && !errs.length, `by the one program of the light there is (${some.programs} and ${back.programs}, graphics error ${back.gl})`);
   }
   if (name === 'smoothed') {
     // the frame held less sharp for a card at its limit (src/hold.js, the finish's `shrink`): the frame's picture 85 % of

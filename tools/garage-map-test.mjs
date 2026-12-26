@@ -39,9 +39,9 @@ if (only.includes('picks')) {
   await p.keyboard.press('m'); ok((await on(p)).mode === 'map', 'M is the map');
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); ok((await on(p)).mode === 'tracks', 'Esc goes back to the tracks');
   await p.click('#gmap [data-l=ee]');
-  await p.click('#gmap [data-cars]'); ok(await p.locator('#gmap .gmcars').isVisible(), 'all cars open');
+  await p.click('#gmap .k.all'); ok(await p.locator('#gmap .gmcars').isVisible(), 'all cars open');
   await p.click('#gmap .gmcars [data-car=f40]'); await p.click('#gmap .gmcars [data-done]');
-  ok(await until(p, () => localStorage && document.querySelector('#gmap .k.on')?.dataset.six === 'f40'), 'the car picked there is the one in the row');
+  ok(await until(p, () => localStorage && document.querySelector('#gmap .ks .k.on')?.dataset.six === 'f40'), 'the car picked there is the one in the row');
   await p.click('#gmap [data-track=toome]');
   const s = await p.evaluate(() => [__game.car.x, __game.car.z]);
   await p.click('#drive');
@@ -104,9 +104,18 @@ if (only.includes('phone')) {
   for (const s of [[844, 390], [800, 304]]) {
     console.log('a phone', s.join(' x '));
     const p = await page('city=tartu&fin=1&riga=1', s);
+    // (a real finger, not a scroll by script: every element has touch-action none but what says otherwise)
+    const cdp = await p.context().newCDPSession(p), now = () => p.evaluate(() => { const k = document.querySelector('#gmap .ks'), r = k.getBoundingClientRect(); return { at: k.scrollLeft, car: document.querySelector('#gmap .r2cars').dataset.now, x: r.right - 40, y: r.top + r.height / 2 }; });
+    const a = await now(), finger = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: a.y }] });
+    await finger('touchStart', a.x); for (let i = 1; i <= 12; i++) { await finger('touchMove', a.x - i * 12); await p.waitForTimeout(16); } await finger('touchEnd'); await p.waitForTimeout(700);
+    const b = await now(); ok(b.at > a.at + 60 && b.car === a.car, `a finger scrolls the cars and picks none: ${Math.round(a.at)} to ${Math.round(b.at)}`);
+    await p.touchscreen.tap(a.x - 80, a.y); await p.waitForTimeout(500);
+    const d = await now(); ok(d.car !== b.car && d.at > 60, `a tap picks one and the row stays: ${d.car}, ${Math.round(d.at)}`);
+    ok(await p.evaluate(() => { const w = (s) => document.querySelector(s).getBoundingClientRect(), k = w('#gmap .kp'), o = w('#gmap .ks .k:not(.on)'); return k.width > o.width * 1.8 && k.height > o.height * 1.4; }), 'the car picked stands large');
+    ok(await p.evaluate(() => { const l = document.querySelector('#kofi').getBoundingClientRect().left, r = document.querySelector('#ctlbtn')?.getBoundingClientRect().right || 0; return l >= r && document.querySelector('#kofi').innerText.trim() === 'SUPPORT' && !document.querySelector('#tyrebtn').offsetWidth; }), 'SUPPORT in words, beside the others, and no tyre button');
     for (const [how, sel] of [['tracks'], ['free roam', '[data-mode=free]'], ['map', '[data-mode=map]']]) {
       if (sel) { await p.tap(`#gmap ${sel}`); await p.waitForTimeout(500); }
-      const out = await p.evaluate(() => { const W = innerWidth, H = innerHeight, l = []; for (const e of document.querySelectorAll('#gmap .mb, #gmap .lt, #drive, #driver, #tyrebtn, #boardbtn, #kofi')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1 || r.height < 24)) l.push(`${e.id || e.className} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); } return l; });
+      const out = await p.evaluate(() => { const W = innerWidth, H = innerHeight, l = []; for (const e of document.querySelectorAll('#gmap .mb, #gmap .lt, #drive, #driver, #boardbtn, #kofi, #gmap .kp, #gmap .r2ct .pill')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1 || r.height < 24)) l.push(`${e.id || e.className} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); } return l; });
       ok(!out.length, `${how}: every button on the screen ${out.join(' | ')}`);
     }
     await p.context().close();

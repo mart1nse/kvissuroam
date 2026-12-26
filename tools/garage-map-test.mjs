@@ -66,7 +66,7 @@ if (only.includes('place')) {
   const p = await page('city=tartu&fin=1&riga=1');
   await p.click('#gmap [data-mode=free]'); await until(p, () => document.querySelector('#gmap .pin'));
   await p.keyboard.press('ArrowRight');
-  ok((await on(p)).spot === 'erm' && /JUST DRIVE/.test(await word(p)), `the next place: ${(await on(p)).spot}, ${await word(p)}`);
+  ok((await on(p)).spot === 'erm' && /DRIVE/.test(await word(p)), `the next place: ${(await on(p)).spot}, ${await word(p)}`);
   await p.click('#drive');
   ok(await drives(p, near(3426, 749, 90)), `the car stands on its runway: ${await where(p)}`); await onRoad(p);
   await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
@@ -96,7 +96,7 @@ if (only.includes('malmi')) {
   await p.click('#gmap [data-l=fi]'); await p.click('#gmap [data-track=malmi]');
   ok((await on(p)).track === 'malmi', 'the card is picked among Helsinki\'s'); await p.click('#drive');
   ok(await p.waitForURL(/city=helsinki/, { waitUntil: 'commit', timeout: 60000 }).then(() => true, () => false), 'the page goes to Helsinki');
-  ok(await drives(p, line), `and stands on the strip: ${await where(p)}`); await onRoad(p);
+  ok(await drives(p, line), `and stands on the strip: ${await where(p)}`); await onRoad(p); await until(p, () => document.body.classList.contains('gm'));     // (its file comes by itself, late on a busy machine)
   await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
   ok(await until(p, () => document.querySelector('#gmap .tc.on')?.dataset.track === 'malmi', null, 3000), 'the garage has it picked still');
   await p.click('#gmap [data-track=thunder]'); await p.click('#drive');

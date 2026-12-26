@@ -101,6 +101,9 @@ What they cost the card (the same day; Martin: "any optimization can be done to 
   Before, both were. The leaves' picture is read where there is an edge to cut and nowhere else, two reads along the slant where the card's own way took up to eight. Over a road all under trees they were some 9 % of its weight and are 2 (10 and 5 of all the ground in that view).
 - The sheets in the sun's shadow pass (`LEAFY` in `shade.js`) had become 3.6 times as heavy as before the leaves, and are 1.5: most of a sheet is air, and one read of its own mean says so first.
 - A phone's road under trees: 5 % for the leaves, 4 now. Its crowns' three looks made into one read were weighed: no gain, and the leaves changed.
+- What the leaves ask of the crowns' picture is asked only where a leaf can show (the evening after; he, of the pavements: "optimization opportunities here aswell?"): the near look where the sun's own shadow has the word or no house has
+  the sun already (`leafNear` in `treeshade.js`), the rest of the picture not at all where only houses stand inside the shadow's box. The road and what lies on it read the same lines. On a phone's page in Tallinn the leaves on the pavements
+  weigh half of what they did (8.8 to 4.6 ms of a 540 ms frame), the road 5 % less, the picture the same to the bit; a computer's page, whose shadow box has the word nearly everywhere, is as it was.
 - Every read inside an `if` there says its own level (`textureLod`), and the sun's shadow is read by `shadowRead` (`src/shadowread.js`): Windows takes a read that asks its neighbours out of the `if` and does it for every pixel. That goes for
   every program of the game that reads the sun's shadow, in every city: a new one takes `shadowRead` too. `?shadowread=1` shows on any machine what Windows gets.
 

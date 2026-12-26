@@ -42,9 +42,10 @@ import { DRAG_NO_CARS, dragOut, SERIES_GAP } from './dragrules.js';
 import { jobs } from '../jobs.js';
 import { createDragTape } from './dragreplay.js';
 import { THUMB } from '../net/people.js';
-import { NAMES } from '../city.js';
+import { NAMES, CITIES } from '../city.js';
+import { LAPS_STAY } from './driftboards.js';
 
-const KEY = `kvissuroam.drag${COURSE.key}`;              // this browser's best run in each car (each strip its own)
+const KEY = `kvissuroam.drag${STRIP.key}`;              // this browser's best run in each car (each strip its own)
 // the boxes: where a car is taken onto the line, round its spot there (d along the strip, w across)
 const BOX_D0 = -12, BOX_D1 = 1, BOX_HW = 2.7, BOX_H = 1.6, BEAM_H = 180;
 const FADE_S = 0.2;
@@ -92,11 +93,11 @@ const kmh = (v) => (v == null ? '–' : `${Math.round(v)}`);
 
 // (the strip opened to everyone on 3 Dec 2026 with a clean slate, Martin: "Delete drag race lap data": a browser that
 // tried it out behind ?drag=1 forgets its own bests and runs of then, once, as the server forgot its times)
-try { if (!COURSE.key && !localStorage.getItem('kvissuroam.dragclean')) { localStorage.removeItem(KEY); localStorage.removeItem('kvissuroam.dragruns'); localStorage.setItem('kvissuroam.dragclean', '1'); } } catch { /* private window */ }
+try { if (!STRIP.key && !localStorage.getItem('kvissuroam.dragclean')) { localStorage.removeItem(KEY); localStorage.removeItem('kvissuroam.dragruns'); localStorage.setItem('kvissuroam.dragclean', '1'); } } catch { /* private window */ }
 function loadBest() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function saveBest(b) { try { localStorage.setItem(KEY, JSON.stringify(b)); } catch { /* private window */ } }
-// this browser's last clean runs, newest first, for LAP TIMES' Ülenurme tab: { car, ms (ET), at, inp }
-const RUNS_KEY = `kvissuroam.dragruns${COURSE.key}`, RUNS_KEPT = 10;
+// this browser's last clean runs, newest first, for the strip's tab on LAP TIMES: { car, ms (ET), at, inp }
+const RUNS_KEY = `kvissuroam.dragruns${STRIP.key}`, RUNS_KEPT = 10;
 function loadRuns() { try { const l = JSON.parse(localStorage.getItem(RUNS_KEY)); return Array.isArray(l) ? l : []; } catch { return []; } }
 function saveRuns(l) { try { localStorage.setItem(RUNS_KEY, JSON.stringify(l)); } catch { /* private window */ } }
 
@@ -169,8 +170,9 @@ function linePose(car, lane) {
 // inp(): what drives the car now ('kb', 'pad', 'wheel'), kept with a time on the board
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
+// goAway(city, k): over to that city's strip, a challenge from there taken (its key k: src/race/dragcall.js does the same where a city has no strip)
 // onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
-export function createDrag({ makeStrip, makeWear = null, world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false, knock = null, phone = touch }) {
+export function createDrag({ makeStrip, makeWear = null, world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, goAway = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false, knock = null, phone = touch }) {
   const strip = makeStrip({ world, scene, shadows, sound: knock, phone });
   // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
   const lineGroup = makeWear ? new THREE.Group() : null;
@@ -704,7 +706,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     if (!res.dnf && !res.red && !res.foul) { runs.unshift({ car: id, ms: Math.round(res.et * 1000), at: new Date().toISOString(), inp: inp() }); runs.length = Math.min(runs.length, RUNS_KEPT); saveRuns(runs); }
     // (every run's figures to the server: a race of two's to the other page, a clean one onto the board, worker/drag.js)
     // (kept: said again with the run if the room restarts before it has judged the race, see 'welcome')
-    st.endMsg = st.run ? { t: 'drag', op: 'end', run: st.run, r: pack(res), inp: inp() } : null;
+    st.endMsg = st.run ? { t: 'drag', op: 'end', run: st.run, r: pack(res), inp: inp(), ...(LAPS_STAY ? { nb: 1 } : {}) } : null;      // (nb: on no board, driftboards.js)
     if (st.endMsg) mp?.dragSend(st.endMsg);
     mp?.dragSend({ t: 'drag', op: 'out' });
     judge();
@@ -931,7 +933,9 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     if (yes && noCar()) { mp?.dragSend({ t: 'drag', op: 'chno', id: c.id, why: 'busy' }); return; }
     if (yes && !free()) { toast('FINISH WHAT YOU ARE DOING FIRST', 2000); mp?.dragSend({ t: 'drag', op: 'chno', id: c.id, why: 'busy' }); return; }
     mp?.dragSend({ t: 'drag', op: yes ? 'chok' : 'chno', id: c.id });
-    if (yes) toast('TO THE DRAG STRIP', 1600);
+    if (yes) toast(`TO THE DRAG STRIP${c.city ? ` IN ${NAMES[c.city]}` : ''}`, c.city ? 2000 : 1600);
+    // (one from another city's strip, Tartu's and Helsinki's since that city's launch: over there, a moment after the yes has left)
+    if (yes && c.city) setTimeout(() => goAway(c.city, c.id.slice(2)), 150);
   }
   // a question or notice ("CHALLENGE SENT · WAITING FOR", a challenge to us, a rematch asked) under whatever lap timer is up:
   // its best lines and CROSS THE LINE reach lower than the card's own place on a phone (Martin 3 Dec 2026: "bring lower").
@@ -1036,7 +1040,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       won.className = 'ask';
       const cn = CARS[st.chIn.car]?.short?.toUpperCase() || '';
       const re = st.lastOpp === st.chIn.id;      // (the one we last raced: their REMATCH from wherever we are)
-      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.chIn.name || 'SOMEBODY')}</b> ${re ? `WANTS A REMATCH${seriesTag(st.chIn.name)}` : 'CHALLENGES YOU TO A DRAG RACE'}${cn && !re ? ` · ${escapeHtml(cn)}` : ''}</p>
+      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.chIn.name || 'SOMEBODY')}</b> ${re ? `WANTS A REMATCH${seriesTag(st.chIn.name)}` : `CHALLENGES YOU TO A DRAG RACE${st.chIn.city ? ` IN ${NAMES[st.chIn.city]}` : ''}`}${cn && !re ? ` · ${escapeHtml(cn)}` : ''}</p>
         <div class="btns"><button data-re="chyes">ACCEPT</button><button data-re="chno" class="no">NO</button></div>`;
       fitAsk(now);
       return;
@@ -1299,7 +1303,10 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       // (watching our own race's replay is no reason: the question shows over it, Martin 2 Dec)
       const busy = (!free() && !replaying()) || st.phase === 'tree' || st.phase === 'run' || (st.chIn && st.chIn.id !== m.id && now - st.chIn.at < CH_WAIT);
       if (busy) { mp?.dragSend({ t: 'drag', op: 'chno', id: m.id, why: 'busy' }); return; }
-      st.chIn = { id: m.id, name: String(m.name || mp?.nameOf(m.id) || ''), car: typeof m.car === 'string' ? m.car : '', at: now };
+      // (from another city's strip: no at once where this page does not know that city)
+      const far = m.id.startsWith('x:');
+      if (far && !(goAway && CITIES.includes(m.city))) { mp?.dragSend({ t: 'drag', op: 'chno', id: m.id, why: 'no' }); return; }
+      st.chIn = { id: m.id, name: String(m.name || mp?.nameOf(m.id) || ''), car: typeof m.car === 'string' ? m.car : '', at: now, city: far ? m.city : '' };
     } else if (m.op === 'chway' && typeof m.id === 'string') {
       // our challenge to the other city taken: they are on their way here
       if (st.chOut?.id === m.id) { st.chOut.way = true; st.chOut.at = now; toast(`${String(m.name || st.chOut.name || 'THEY').toUpperCase()} SAID YES · ON THE WAY`, 2400); }
@@ -1562,8 +1569,9 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       pickTick(now);
       if (st.choose && st.phase === 'line') {
         if (now - threeAt > 500) showThree(now);
-        // (a question or our own challenge up in the middle of the screen: the panel waits under it)
-        const up = !!st.chOut || !!st.chIn || !!st.reFrom;
+        // (a question or our own challenge up in the middle of the screen: the panel waits under it; and nothing to choose while the
+        // challenge we came over for has no answer yet)
+        const up = !!st.chOut || !!st.chIn || !!st.reFrom || now < st.callUntil;
         if (up !== ask.classList.contains('hidden')) ask.classList.toggle('hidden', up);
       }
       strip.update(car, look);

@@ -688,8 +688,8 @@ export class DragDesk {
         // (a race of two: figures the server does not believe are no finish on the pages too, as in the history)
         const not = NOT_BELIEVED.has(why) || DRAG_NO_CARS.has(rides(me));
         if (m.run.startsWith('d') && not) { r.dnf = 1; r.tot = null; }
-        // (Malmi's strip has no board: Martin, 26 Dec 2026: "no board in the lap times, just showing the last races history")
-        if (!why) { if (this.strip.board) this.lobby.dragTime?.({ name: me.name, car: me.car, ip: me.ip, inp: m.inp, r }); }
+        // (nb: a page whose address changes how the car drives keeps its times to itself in Finland, src/race/driftboards.js)
+        if (!why) { if (!m.nb) this.lobby.dragTime?.({ name: me.name, car: me.car, ip: me.ip, inp: m.inp, r }); }
         else if (why !== 'not clean') this.lobby.dragRefused?.({ ...me, car: rides(me) }, r, why);
         if (why !== 'not clean') this.stat(!why ? { k: 'board' } : { k: 'ref', why });
       }

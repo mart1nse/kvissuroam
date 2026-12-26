@@ -11,10 +11,10 @@
 // ✕ or the chip folds it again. Each race two lines, the winner first: what drove it (inpIcon), the name, the car,
 // R/T, ET and the trap speed, the loser's line with how far behind (R/T + ET) or why it lost (RED LIGHT, OUT OF LANE,
 // NO FINISH). A practice is one line, marked SOLO.
-import { api, apiOf } from '../city.js';
+import { CITY, api, apiOf } from '../city.js';
 import { escapeHtml } from './race.js';
 import { inpIcon } from './inpicons.js';
-import { DRAG_MARK } from './trackpick.js';
+import { DRAG_MARK, DRAG_CARDS } from './trackpick.js';
 import { COURSE } from './dragcourse.js';
 
 const ASK_GAP = 20000;          // ms between asks for the list (it is kept up by 'hist' after the first)
@@ -25,7 +25,7 @@ const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : '–');
 // why a run lost, or was no run: the slip's words
 const why = (s) => (s.red ? 'RED LIGHT' : s.foul ? 'OUT OF LANE' : s.nc ? 'NOT COUNTED' : s.dnf ? 'NO FINISH' : '');
 
-// city: another city's page showing Tartu's strip on LAP TIMES (Martin 10 Dec 2026: "when i look at tartu lap times from
+// city: another city's page showing that city's strip on LAP TIMES (Martin 10 Dec 2026: "when i look at tartu lap times from
 // pärnu garage the ülenurme is not shown"): the list asked of that city's room, again once it is a minute old (no 'hist'
 // words come from a room the page is not in), and no ▶ (a replay plays only at the strip)
 export function createDragHist({ cars = {}, me = () => '', onChange = null, onWatch = null, city = null }) {
@@ -77,7 +77,7 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null, onWa
   }
   function table(n, long = false) {
     if (!list) return '<p class="dhnone">Loading…</p>';
-    if (!list.length) return `<p class="dhnone">${city ? 'No drag races yet: pull into a lane at Ülenurme, and race whoever takes the other one.' : COURSE.none}</p>`;
+    if (!list.length) return `<p class="dhnone">${DRAG_CARDS[city || CITY].none}</p>`;
     const mine = (me() || '').toLowerCase();
     let rows = '';
     for (const e of list.slice(0, n)) {

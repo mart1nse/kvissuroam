@@ -31,24 +31,25 @@ export const DRAG_LANE_HALF = 5.5, DRAG_OUT_PAST = 2;
 export const dragOut = (w, lane, halfWid, c = ULENURME) => Math.abs(w - c.lanes[lane]) > c.half + c.past - halfWid;
 
 // THE STRIPS: Ülenurme's quarter mile, and since 26 Dec 2026 an eighth of a mile on the closed airfield's runway at Malmi,
-// Helsinki (Martin, there: "perhaps a slightly simplified drag race here? no board in the lap times, just showing the last races
-// history in some way. 1/8mile is too long here perhaps?"; it fits). What the page and the room do by the strip reads it from here:
+// Helsinki (Martin, there: "perhaps a slightly simplified drag race here? ... 1/8mile is too long here perhaps?"; it fits; no board at
+// first, and the same evening: "actually add then to the lap times part the malmi drag too", so each strip has its best times on LAP
+// TIMES). What the page and the room do by the strip reads it from here:
 //   o, u     the middle of the start line on the map, and the way down the strip (a unit vector)
 //   len      the finish, m; lanes: each lane's middle across the strip (0 the right one, 1 the left); half, past: see dragOut
 //   limits   what each car can do over it (`node tools/drag-launch-test.mjs none limits`, with `eighth` for the short one)
-//   board    a clean time goes on LAP TIMES; stop: how much road there is behind the finish, m
-export const ULENURME = { id: 'ulenurme', o: STRIP_O, u: STRIP_U, len: DRAG_QUARTER, lanes: DRAG_LANES, half: DRAG_LANE_HALF, past: DRAG_OUT_PAST, limits: DRAG_LIMITS, board: true, stop: 1100 };
+//   stop     how much road there is behind the finish, m; key: what this strip's own times are called by in the browser
+export const ULENURME = { id: 'ulenurme', o: STRIP_O, u: STRIP_U, len: DRAG_QUARTER, lanes: DRAG_LANES, half: DRAG_LANE_HALF, past: DRAG_OUT_PAST, limits: DRAG_LIMITS, stop: 1100, key: '' };
 // (the runway's middle line runs 8.03 degrees off north; its line stands 8 m before the gate, where tools/hel/blender/cars_malmi.py has it)
 const MB = (8.03 * Math.PI) / 180;
 export const MALMI = {
-  id: 'malmi', o: [5685.219, 619.412], u: [Math.sin(MB), -Math.cos(MB)], len: DRAG_QUARTER / 2, lanes: [3.7, -3.7], half: 3.7, past: 1.5, board: false, stop: 430,
+  id: 'malmi', o: [5685.219, 619.412], u: [Math.sin(MB), -Math.cos(MB)], len: DRAG_QUARTER / 2, lanes: [3.7, -3.7], half: 3.7, past: 1.5, stop: 430, key: '.helsinki',
   any: true,          // (whoever waits races whoever waits, both in one lane too: the newer one is put over in the other)
   limits: {
     w201: [10.18, 118], crv: [11.66, 109], rav4: [11.3, 112], passat: [11.08, 108], mazda6: [10.76, 114], f40: [7.68, 176], cgt: [7.49, 184], lfa: [7.72, 173], audi200: [9.08, 131],
     m3: [8.19, 160], impreza: [7.84, 152], focus: [7.27, 163], murcielago: [7.36, 172], e61: [9.49, 131], gt3rs: [7, 179], bus: [16.41, 70],
   },
 };
-// the strip of a city's room or page
+// the strip of a city's room or page (one without: Ülenurme's, as the room's desk has it)
 export const dragStripOf = (city) => (city === 'helsinki' ? MALMI : ULENURME);
 
 // What the server saw of a run (2 Dec 2026, Martin: "find cheat/hacking ways of drag"): the page's figures alone

@@ -2631,6 +2631,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`
 (`&stone3d=0` flat; `&stone3d=1` tries it in a live Estonian city; the look's `stone` STONE DEPTH). Setts, slabs, blocks, a yard's paving and the trams' track. For whoever lays stones next:
 - Only the eye's way through the picture is followed, some 1 to 3 cm down: no shape, piece, program or physics more. Near the eye alone (17 m, a phone's 10), let out to nothing before a joint is under a pixel.
+  At speed they lie flat (let out from 45 km/h, gone at 85) and on the bottom graphics levels too (`stoneAt`, `stoneDepth.on`): a frame full of setts is some 7 % heavier with them.
 - A picture of stones says how high it stands in a channel nothing used: the Blender ones out of the same models (`tools/tln/blender/tiles.py heights`, run it again after a change to one of the four), a painted
   one as it is painted. A material takes it by `stoneTop(sh, {...})`. The ground's own setts and yards are worked out from the same rule as their colour (`settHigh`, `paverHigh`): a change to one is a change to
   the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.

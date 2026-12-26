@@ -117,6 +117,11 @@ const ROWS = [
   ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05],
   // water: damp tarmac, puddles, wet grass, gravel
   ['rain', 'STREETS WET AFTER RAIN', 0, 1.3, 0.05],
+  // (Finland's two cities under the northern lights: src/north/, src/lamplight.js)
+  ['nglow', 'NORTHERN LIGHT ON THE TOWN', 0, 2.5, 0.05],
+  ['nwater', 'NORTHERN LIGHTS IN THE WATER', 0, 1, 0.05],
+  ['nrails', 'SKY IN THE RAILS', 0, 2, 0.05],
+  ['leafy', 'LAMPLIGHT THROUGH LEAVES', 0, 2, 0.05],
   ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05],
   ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05],
   ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05],
@@ -124,7 +129,7 @@ const ROWS = [
   ['rooms', 'LIT WINDOWS (FINLAND)', 0, 1, 0.02],
   ['wear', 'WORN WALLS', 0, 2, 0.05],
   ['bow', 'RAINBOW', 0, 2, 0.05],
-  // Riga's damp air (src/streetair.js)
+  // Riga's damp air (src/streetair.js); its steam and the mist on its water, Finland's too
   ['creep', 'CREEPING MIST', 0, 3, 0.05],
   ['airdeep', 'STREET FADES IN LAYERS', 0, 3, 0.05],
   ['airlight', 'LIGHT IN THE DAMP AIR', 0, 3, 0.05],

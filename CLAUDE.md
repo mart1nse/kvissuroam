@@ -2534,7 +2534,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   curtains. Their light on the town is one `LightProbe` in the scene from the start; what lies flat takes their violet, not their green ("reduce just a touch the greenness in the world (but leave it in the sky etc)").
 - A street lamp that is to light things is a head in `props.heads`, nothing more: `src/lamplight.js` lights walls, road and cars round the nearest twelve from the frame's own depths, with the trees' leaves
   in between, where the frame is built up (`src/temporal.js`). A new lamp gets no light and no painted pool of its own within 62 m. Computers with the effects; a phone keeps the painted pools.
-- Its steam has a look of its own in three kinds (`src/world/steamrise.js`, the STEAM button; `rise` of `src/world/steam.js`, Riga's is the file's own). What reads the small mist noise up a
+- Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
+  ten strong and the rest anything less (`share`). What reads the small mist noise up a
   column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.

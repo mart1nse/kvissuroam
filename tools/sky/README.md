@@ -90,5 +90,7 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 - The steam there is a look of its own, Finland's alone (`src/world/steamrise.js`, handed to `src/world/steam.js` as `rise`; Riga keeps the file's own), in three kinds (Martin, 26 Dec: "a
   bit perhaps copy paste and repeating some elementss? ... a prgression ... more milky parts and longer flowing lines? ... 2-3 alternatives"): RISE (jets out of the lid's holes, milk, long
   lines, gone), SILK (long lines that wind round each other), MILK (a soft low body). One program for all three, by how much of each part stands at the foot, half way and at the head
-  (`FORM`); `&steam=silk`, the slider `steamkind`, the STEAM button over the SKY one. Never read the mist's noise straight up a column: that picture comes round every metre or so and the same
-  tuft stood over itself. `tools/steamlab.html` (dev server) shows them alone: `form=0` to `2`, `t=` the second, `chim`, `phone`, `old` the first one.
+  (`FORM`). He, the same day: "every 10th manhole cover has the current amount and all others less with varied degrees", then "all three types of steam with almost similar
+  frequncey. but keep the varied amount": `share` there gives each cover and drain its own by where it lies: one in ten as strong as before, the rest anything from a breath to half, the
+  three kinds nearly as often; chimneys and vents are RISE as they were. Never read the mist's noise straight up a column: that picture comes round every metre or so and the same
+  tuft stood over itself. `tools/steamlab.html` (dev server) shows them alone: `form=0` to `2`, `form=street&each=40` as a street has them, `t=` the second, `chim`, `phone`, `old` the first one.

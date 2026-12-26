@@ -13,20 +13,26 @@
 // on its outside and beside a straight, where going wide gains nothing. One missed is forgiven when the next is passed; two
 // in a row are a short cut.
 //
+// Where a line is drawn further out (relax: lines as src/race/ahvrxrelax.js has them; none elsewhere) the ground up to it is the course's: no
+// seconds, no gate missed, no time off the course, however far from the border; past it all three go by the metres from the line.
+//
 // The wrong way: metres driven back along the lap, which going forwards again pays back. BACK_SAY of them and the panel says
 // so, more than BACK_MAX and the lap is off: room to turn a car round after a spin (at 5 m that was "too harsh").
-import { partsOf, LIGHT, PEN, DIMS } from './raplalimits.js';
+import { partsOf, drawnGround, LIGHT, PEN, DIMS } from './raplalimits.js';
 
 export const GATE = 10, GATE_IN = 3.5;
 export const BACK_SAY = 10, BACK_MAX = 50;
 const BOW_W = 10, BOW = 0.6;              // points either side, and the metres their chord lies to one side on a bend (the gates')
 
-// R: the course as rxRules has it ({ RX, P, N, NX, NZ, inCorridor }); O: { free, step }
-export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1 }) {
+const BESIDE = 40;                        // m along the course before and after a drawn line in which the metres are still counted from it
+
+// R: the course as rxRules has it ({ RX, P, N, NX, NZ, inCorridor }); O: { free, step, relax }
+export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1, relax = null }) {
   const wrap = (i) => ((i % N) + N) % N;
   // the borders, left then right, as plain numbers
   const EX = [new Float64Array(N), new Float64Array(N)], EZ = [new Float64Array(N), new Float64Array(N)];
   for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const e = (k ? RX.R : RX.L)[i]; EX[k][i] = e[0]; EZ[k][i] = e[1]; }
+  const drawn = relax && drawnGround(relax, EX, EZ, BESIDE);
   // which part of the lap each point is in (partsOf is made for points 2 m apart)
   const starts = partsOf(P.filter((_, i) => i % 2 === 0)).map((i) => i * 2), PART = new Int8Array(N);
   for (let i = 0, k = starts.length - 1; i < N; i++) { while (starts[(k + 1) % starts.length] === i) k = (k + 1) % starts.length; PART[i] = k; }
@@ -45,8 +51,11 @@ export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1 }) {
       const t = Math.max(0, Math.min(1, (px * bx + pz * bz) / (bx * bx + bz * bz || 1))), qx = px - bx * t, qz = pz - bz * t, d = qx * qx + qz * qz;
       if (d < best) { best = d; side = bx * pz - bz * px >= 0 ? 1 : -1; }
     }
-    return Math.sqrt(best) * (k ? side : -side);
+    const m = Math.sqrt(best) * (k ? side : -side);
+    return drawn && m > 0 ? drawn(k, i, x, z, m) : m;
   }
+  // metres (x, z), at w of the course (rxRules' where), is past its border, or past the line drawn further out there
+  const wide = (w, x, z) => (drawn && w.out > 0 ? drawn(w.off >= 0 ? 0 : 1, w.i, x, z, w.out) : w.out);
   // metres the car's innermost wheel is past the border on the side its middle is (off: metres to the left of point i),
   // under 0 while any wheel is on the course
   function least(x, z, yaw, dims, i, off) {
@@ -89,5 +98,5 @@ export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1 }) {
     st.lim[p] = want;
     return want - had;
   }
-  return { free, step, DIMS, least, wayAt, along, owes, PART, parts: starts.length, IN };
+  return { free, step, DIMS, wide, least, wayAt, along, owes, PART, parts: starts.length, IN };
 }

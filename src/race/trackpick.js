@@ -181,7 +181,7 @@ function profile(h) {
 // lines going in to the perspective ... still neon and still highlighting two cars going at it"), the start line
 // across both. A car in each lane: off the line together, the left one quicker away, the right one through first by
 // a nose, both smaller as they go, then a rest at the end.
-const DRAG_LANES = 'M50 950L365 950L383 70L318 70Z M435 950L750 950L482 70L417 70Z';
+export const DRAG_LANES = 'M50 950L365 950L383 70L318 70Z M435 950L750 950L482 70L417 70Z';
 // (a car: its light and a streak behind it, turned along its lane and shrinking with the distance; keyTimes / keySplines
 // for both its move and its size, so the two keep together)
 function dragCar(cls, path, end, spline, secs) {

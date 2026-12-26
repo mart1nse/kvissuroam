@@ -26,6 +26,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .trk .h{stroke:currentColor;opacity:.2;stroke-width:46}#gmap .trk .t{stroke:currentColor;stroke-width:20}#gmap .trk .m{stroke:#fff;stroke-width:6;opacity:.85}
 #gmap .trk .d{stroke:#fff;stroke-width:30;stroke-dasharray:36 964;animation:gm-lap var(--s,7s) linear infinite}
 #gmap .trk .f{stroke:#fff;stroke-width:12}
+#gmap .trk.strip{transform:scale(.71);transform-origin:50% 0}
 #gmap .trk.quiet .h,#gmap .trk.quiet .m,#gmap .trk.quiet .d{display:none}#gmap .trk.quiet .t{stroke-width:26}
 #gmap .rnd{display:grid;place-items:center;width:2.7em;height:2.7em;border-radius:50%;background:rgba(43,16,92,.78);flex:none;transition:background .2s}
 #gmap .rnd:hover{background:rgba(110,66,190,.9)}#gmap .rnd svg{width:1.1em;height:1.1em;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}

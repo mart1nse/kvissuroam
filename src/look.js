@@ -676,14 +676,14 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   let keepM = null, lightK = null, lightAt = 0;      // (that light kept over the frames: `kept` of src/rays/light.js)
   if (lightM && rays) {
     const newer = { glslVersion: THREE.GLSL3, vertexShader: VERT.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out') };
-    if (!temporal) carAir = null;      // (the cars' places are that pass's: src/temporal.js)
+    if (!temporal) carAir = null;      // (their light on the road is that pass's, src/temporal.js: no beams over a dark road)
     Object.assign(lightM, { ...newer, fragmentShader: lightWith(rays, carAir) });
     Object.assign(lightM.uniforms, rays.uniforms);
     if (rays.kept) {
       keepM = mat(carAir ? rays.kept.frag.replace('void main() {', () => `${carAir.kept}void main() {`).replace('uRayWas * at;', 'lampWas(at, uRayWas * at);') : rays.kept.frag, rays.kept.uniforms);
       Object.assign(keepM, newer);
     }
-    if (carAir) for (const m of [lightM, keepM]) if (m) { Object.assign(m.uniforms, carAir.uniforms); for (const k of carAir.shares) m.uniforms[k] = temporal.mat.uniforms[k]; }
+    if (carAir) for (const m of [lightM, keepM]) if (m) Object.assign(m.uniforms, carAir.uniforms);
   }
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
@@ -896,9 +896,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         fin.uniforms.uGlow.value = passes ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
         // (the light added, worked out small: only while there is some to add)
-        // (the rays through the crowns on every level: they read nothing of the glow's. The cars' lamps where their places are known: in a picture built up)
+        // (the rays through the crowns on every level: they read nothing of the glow's. The cars' lamps in a picture built up, as their light on the road is)
         const cars = built && api.carAir > 0;
-        if (rays) { rays.uniforms.tDepth.value = frame.depthTexture; if (cars) rays.eye(camera); else if (carAir) carAir.uniforms.uLampAir.value = 0; }
+        if (rays) { rays.uniforms.tDepth.value = frame.depthTexture; if (cars) { rays.eye(camera); carAir.put(camera); } else if (carAir) carAir.uniforms.uLampAir.value = 0; }
         const lit = !!lightM && ((glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) || rays?.uniforms.uRayK.value.x > 0 || cars);
         if (rays) fin.uniforms.uLit.value = lit ? 1 : 0;
         if (lit) {

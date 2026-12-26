@@ -10,9 +10,9 @@
 //   Our car and the two others nearest the camera (one on a phone and the middle rungs, on the bottom ones ours alone). Alone it is nothing the card would notice.
 // - The lamps themselves: one small piece of quads for all cars together, two a car: the glass lit, as wide and high as that car's own lamp is, and a faint
 //   round glow about it. Far off, where a car is a plain stand-in without lamps, that is what is seen of it: two white points or two red ones.
-// - What shows of their light in the air (CAR_AIR): nothing where it is clear, an even glow where a car drives through mist, steam, smoke, dust or whirled up leaves.
-//   In the finish's small pass that has the sun's rays already.
-// How strong it all is goes by how dark the sky's style is (`night`), and by the look's `clights` CAR LIGHTS; that glow by `clrays` CAR LIGHT GLOW beside it.
+// - What shows of their light in the air (CAR_AIR): two faint soft beams before each car, one from each head lamp, and an even glow where it drives through mist, steam, smoke, dust or
+//   whirled up leaves. In the finish's small pass that has the sun's rays already.
+// How strong it all is goes by how dark the sky's style is (`night`), and by the look's `clights` CAR LIGHTS; the beams and the glow by `clrays` CAR LIGHT BEAMS beside it.
 //
 // The same afternoon, of all that: "make them more led color, an perhaps abit of a neony blue and purple touchj, very subtle. make the fron lights throw a little less light. also use
 // the same or dimilar stoney look for the ligth it throws on the tarmac ... review all rear ligths ... some back light on all the time, but of course a lot less intense as the brake
@@ -21,10 +21,15 @@
 //
 // And that evening, of the faint rays the air had for an afternoon: "do not let the front lamps rays be such noticable visible and wide, revert to the intial solution when they just
 // casted light, jjust with a bit of less intensity. also a bit of less intensity wehn other light mirroring or strong light is available around. increase a touch the always on rear
-// light intensity adn reduce the rays, some more unifortm glow if driving through fog and dust and leaves". So the rays are gone; a car gives less light where street lamps stand
+// light intensity adn reduce the rays, some more unifortm glow if driving through fog and dust and leaves". So those rays are gone; a car gives less light where street lamps stand
 // about it (`heads`), and each spot takes the less of it the brighter it is already, by a lamp, a window or what it mirrors (`shyOf` in src/temporal.js).
 //
-// `?carlights=0` without all of it, `?carrays=0` without the glow in the air, `?carstone=0` with the light lying smooth on the road. A city has it by the line of its own in
+// And two hours after that, with two pictures of a sports car's two beams at night: "try to show some kind of a double valgusvihk from the front lights when looking from the sides, and
+// looking Back? and for other cars you shoudl see them too. also, you can add the same kind of the double valgusvihk to be still seen a bit from the chase aswell but less dramatic",
+// then "Perhaps more strength to the rear always on lights too". So each head lamp has a narrow soft beam of its own again, dark between the two, on the road as in the air above it, half as
+// strong for an eye behind the car; and the red that is always on is about twice as strong, the brakes with a wider glow round them, or they would hardly stand out from it any more.
+//
+// `?carlights=0` without all of it, `?carrays=0` with nothing in the air, `?carstone=0` with the light lying smooth on the road. A city has it by the line of its own in
 // src/cities/<city>.js: the lamps by `createCarLights`, their light on the road and in the air only where it hands over CAR_BEAMS and CAR_AIR too. A new car wants its line in LAMPS,
 // measured square on from the front and from behind.
 import * as THREE from 'three';
@@ -84,13 +89,12 @@ const STONY = STONES && !(typeof location !== 'undefined' && /[?&]carstone=0/.te
 const dots = (uv) => `log2(sPix * ${uv.replace(/^\w+ \* p \* /, '').replace(/ \+ [\d.]+$/, '')})`;
 export const CAR_BEAMS = {
   defines: STONY ? { STONY: '' } : {},
-  // (a car's figures for a frame: how strong ahead, behind and in reverse, how thick the air is before its nose; its nose and its tail, the lamps' height, how far out they
-  // stand; what stands in its light: which way (m to the side a metre ahead), how wide, from how far on, how much of it; how far ahead its light reaches; its tail lamps' place:
-  // out, up, back, and how thick the air is behind them)
-  size: 17,
+  // (a car's figures for a frame: how strong ahead, behind and in reverse, one place free; its nose and its tail, the lamps' height, how far out they stand; what stands in its
+  // light: which way (m to the side a metre ahead), how wide, from how far on, how much of it; how far ahead its light reaches)
+  size: 13,
   uniforms: () => {
     const v4 = () => Array.from({ length: CARS }, () => new THREE.Vector4());
-    return { uBeams: { value: 0 }, uBeam: { value: v4() }, uBeamAt: { value: v4() }, uBeamBy: { value: v4() }, uBeamTail: { value: v4() }, uBeamTo: { value: new Float32Array(CARS) },
+    return { uBeams: { value: 0 }, uBeam: { value: v4() }, uBeamAt: { value: v4() }, uBeamBy: { value: v4() }, uBeamTo: { value: new Float32Array(CARS) },
       uBeamZ: { value: Array.from({ length: CARS }, () => new THREE.Vector2()) }, uCarThen: { value: Array.from({ length: CARS }, () => new THREE.Matrix4()) },
       ...(STONY ? { tStones: { value: null }, uMapX: { value: new THREE.Vector4() }, uMapZ: { value: new THREE.Vector4() } } : {}) };
   },
@@ -110,9 +114,11 @@ vec3 beam(int i, vec3 c) {
   if (d > 0.0) {
     float to = uBeamTo[i];
     if (d > to) return vec3(0.0);
-    // (each lamp's own cone, and what spills wide of both on the road close by; a low beam reaches a little further along the road's right edge)
-    float w = 0.7 + 0.21 * d, k = 0.5 * (hump((x - A.w) / w) + hump((x + A.w) / w)) + 0.36 * hump(x / (1.4 + 0.75 * d)), e = d * (1.06 - 0.16 * smoothstep(-1.5, 3.5, c.x));
-    k *= smoothstep(0.3, 5.0, d) * smoothstep(to, 0.31 * to, e) / (1.0 + 0.0035 * e * e);
+    // (each lamp's own cone, under its beam in the air: two bands close to the car, dark between them, one pool from some 12 m on, and what spills wide of both there; a low beam
+    // reaches a little further along the road's right edge)
+    float w = 0.22 + 0.13 * d + 0.0022 * d * d, q = A.w + 0.065 * d, k = 0.62 * (hump((x - q) / w) + hump((x + q) / w)) + 0.3 * smoothstep(4.0, 16.0, d) * hump(x / (1.4 + 0.75 * d));
+    float e = d * (1.06 - 0.16 * smoothstep(-1.5, 3.5, c.x));
+    k *= smoothstep(1.0, 9.0, d) * smoothstep(to, 0.31 * to, e) / (1.0 + 0.0035 * e * e);
     // (a low beam: little of it over the lamps' own height, half on what stands up from the road, or a car right ahead goes white; nothing on what lies far
     // under the car, a street under a bridge)
     k *= mix(1.0, 0.16, smoothstep(-0.04, 0.5 + 0.015 * d, y)) * mix(1.0, 0.45, smoothstep(0.1, 0.45, c.y)) * smoothstep(-5.0, -2.2, c.y) * smoothstep(9.0, 2.0, y);
@@ -168,7 +174,6 @@ void beamsAt(vec3 v, float z, out vec3 now, out vec3 was) {      // (z: its dept
     }
     if (!f) { Z.set(2, -1); u.uBeam.value[n].x = 0; return 0; }
     u.uBeam.value[n].fromArray(f, 0); u.uBeamAt.value[n].fromArray(f, 4); u.uBeamBy.value[n].fromArray(f, 8); u.uBeamTo.value[n] = f[12];
-    u.uBeamTail.value[n].fromArray(f, 13);
     u.uCarThen.value[n].copy(then).invert().multiply(now);
     // how far off the car stands along the camera's way, how much of a metre ahead of it and of one to its side goes that way, and so between which two depths all of its light lies
     const e = now.elements, p = proj.elements, at = -(v[2] * e[12] + v[6] * e[13] + v[10] * e[14] + v[14]);
@@ -181,22 +186,31 @@ void beamsAt(vec3 v, float z, out vec3 now, out vec3 was) {      // (z: its dept
 };
 
 // ------------------------------------------------------------------ what shows of their light in the air
-// In clear air nothing (Martin, 26 Dec 2026, of the rays that were here for an afternoon: "do not let the front lamps rays be such noticable visible and wide, revert to the
-// intial solution when they just casted light ... reduce the rays, some more unifortm glow if driving through fog and dust and leaves"). Where a car drives through mist, steam,
-// smoke, dust or whirled up leaves (how thick they are there: src/thickair.js) that lights up: one soft even ball of light before the nose, a red one behind the tail, brighter on
-// the brakes. No rays, nothing that parts or turns.
-// Some lines in the finish's light pass (`lampAir` of createLook in src/look.js), a quarter of the frame's width and height and kept over the frames as the sun's
-// rays there are (src/rays/light.js, whose depths and view it takes): how much of each pixel's way to what stands there goes through those balls. Only while there is one.
-// - No car's paint goes pale in it: before another car's body a quarter of the white is left, before its own a third of the red. And seen from the front two fifths.
+// Two things, both in the finish's light pass (`lampAir` of createLook in src/look.js), a quarter of the frame's width and height and kept over the frames as the sun's rays there
+// are (src/rays/light.js, whose depths and view it takes): no drawing, picture or program of its own, and nothing of it is laid on the frame that src/temporal.js keeps.
+// - Two beams before every car, one from each head lamp. Each a soft cone as narrow as its lamp where it leaves it, some 7 cm wider to each side a metre on, much flatter than wide, a
+//   little outwards, so it is dark between the two, and down to the road, gone by LONG. The rays Martin had sent away two hours before were wide and striped: looked for step by step
+//   along a pixel's way, with a pattern in them. These are worked out whole (`lampBeam`): how much of a cone a straight line goes through has an answer in a few plain figures, so there
+//   are no steps, no grain and no stripes, for less work. All of it from the side and from ahead, a part from behind (`behind` of S). Only where it is dark: before a bright evening
+//   no beam is seen in clear air.
+// - Where a car drives through mist, steam, smoke, dust or whirled up leaves (how thick they are there: src/thickair.js) that lights up: one soft even ball of light before the
+//   nose, a red one behind the tail, brighter on the brakes.
+// - No car's paint goes pale in them: before another car's body a quarter of the white is left, before its own two thirds, a third of the red.
+const AIR = 8;      // (so many cars at once, those nearest the camera)
+const LONG = 20, AWAY = 0.075;      // (how far a beam goes, m; how much further out its middle is a metre on)
 export const CAR_AIR = {
-  uniforms: { uLampAir: { value: 0 } },      // (how strong, 0: none, nothing of it is worked out)
-  shares: ['uCars', 'uCarIn', 'uCarWas', 'uCarLo', 'uCarHi', 'uBeam', 'uBeamAt', 'uBeamTail'],      // (what it takes of the pass that builds the picture up, src/temporal.js)
+  uniforms: {
+    uLampAir: { value: 0 },                                      // how many of them (0: nothing of it is worked out)
+    uAirIn: { value: new Float32Array(AIR * 12) },               // the camera's space to each car's own, three rows a car
+    uAirWas: { value: new Float32Array(AIR * 16) },              // a car's own space to the screen of the frame before
+    uAirLamp: { value: new Float32Array(AIR * 4) },              // how strong its beams, how far ahead of its middle the lamps' glass, how high, how far out
+    uAirBody: { value: new Float32Array(AIR * 4) },              // its nose, its tail (m from its middle); how far its left and its right beam go before something stands in them
+    uAirGlow: { value: new Float32Array(AIR * 4) },              // how strong the glow before its nose and behind its tail, how high its tail lamps, half a head lamp's width
+  },
+  list: [], frame: 0,                                            // (the cars, createCarLights below; `m` a car's ways to the right, up and behind it, and where it stands; the frame's number)
   glsl: /* glsl */ `
 uniform float uLampAir;
-uniform int uCars;
-uniform mat4 uCarIn[${CARS}];
-uniform vec3 uCarLo[${CARS}], uCarHi[${CARS}];
-uniform vec4 uBeam[${CARS}], uBeamAt[${CARS}], uBeamTail[${CARS}];
+uniform vec4 uAirIn[${AIR * 3}], uAirLamp[${AIR}], uAirBody[${AIR}], uAirGlow[${AIR}];
 // a soft ball of lit air, its middle at c, so many m to each side (size), on the way from the eye o along n: how much of it the whole way goes through (0: it passes it by), how quickly it
 // comes and goes along the way, and how far on its middle lies (as a way back, m)
 vec3 airBall(vec3 o, vec3 n, vec3 c, vec3 size) {
@@ -206,37 +220,85 @@ vec3 airBall(vec3 o, vec3 n, vec3 c, vec3 size) {
 }
 // ... and how much of that lies on the first so many metres (to), what stands there hiding the rest
 float airTo(vec3 g, float to) { vec2 e = smoothstep(-1.9, 1.9, g.y * vec2(g.z, g.z + to)); return g.x * (e.y - e.x); }
-// what stands behind this pixel: how far off it is (m ahead: the mean of four of the frame's 16 under it) and which car it is of (-1: none)
-void behind(vec2 uv, vec3 e, out float wall, out int on) {
-  ivec2 size = textureSize(tDepth, 0) - 1, p = ivec2(uv * vec2(size + 1)) - 2;
-  vec4 d = vec4(texelFetch(tDepth, clamp(p + ivec2(0, 1), ivec2(0), size), 0).r, texelFetch(tDepth, clamp(p + ivec2(2, 0), ivec2(0), size), 0).r,
-    texelFetch(tDepth, clamp(p + ivec2(3, 2), ivec2(0), size), 0).r, texelFetch(tDepth, clamp(p + ivec2(1, 3), ivec2(0), size), 0).r);
-  wall = dot(uDepth.x / (uDepth.z - uDepth.y * d), vec4(0.25)); on = -1;
-  for (int k = 0; k < ${CARS}; k++) {
-    if (k >= uCars) break;
-    vec3 c = (uCarIn[k] * vec4(e * wall, 1.0)).xyz;
-    if (c.y > 0.15 && all(greaterThan(c, uCarLo[k])) && all(lessThan(c, uCarHi[k]))) on = k;
-  }
+// (the bell curve's sum from its middle on, times two: Abramowitz and Stegun 7.1.27, good to a two thousandth)
+vec4 bell(vec4 x) { vec4 a = abs(x), q = 1.0 + a * (0.278393 + a * (0.230389 + a * (0.000972 + a * 0.078108))); q *= q; return sign(x) * (1.0 - 1.0 / (q * q)); }
+// One lamp's beam: how much of it lies on the way from the eye o along n up to each of four distances (to), and how far on it does (at).
+// Across, a beam is a bell curve w wide that grows evenly ahead, its light the thinner the wider it is: exp(-(r/w)^2) / w^2. On a straight way through it r and w both change evenly, and
+// seen from the lamp (as shares of w) the way is a straight line again; so what lies on it is one bell curve summed between two places on that line.
+// (LONG, AWAY: above; a metre on it is WIDER to each side, DOWN lower, and has lost the share FALL of its light; so many times as wide as high; no brighter than TOP at its thickest)
+const float LONG = ${LONG.toFixed(1)}, AWAY = ${AWAY}, WIDER = 0.065, DOWN = 0.06, FLAT = 8.0, FALL = 0.05, TOP = 0.6;
+// (its colour, an LED's white, and where it runs thin a hair of blue and violet: his "neony blue and purple touchj, very subtle")
+const vec3 CORE = vec3(0.72, 0.82, 1.14), RIM = vec3(0.62, 0.66, 1.30);
+vec4 lampBeam(vec3 o, vec3 n, float side, vec4 L, float w0, float ends, vec4 to, out vec4 at, out float edge) {
+  float D = -o.z - L.y, go = -n.z;
+  vec2 P = vec2(o.x - side * (L.w + AWAY * D), FLAT * (o.y - L.z + DOWN * D)), q = vec2(n.x - side * AWAY * go, FLAT * (n.y + DOWN * go));
+  float w = w0 + WIDER * D, c = WIDER * go;
+  vec2 u = c * P - w * q;
+  float H = max(length(u), 0.0001), r = (P.y * q.x - P.x * q.y) / H, up = dot(u, P), uq = dot(u, q);
+  at = vec4(0.0); edge = 0.0;
+  if (r * r > 7.0) return vec4(0.0);
+  edge = exp(-r * r);
+  float s = 1.0 / (abs(go) < 0.0001 ? 0.0001 : go), a = -D * s, b = (min(ends, LONG) - D) * s, from = max(min(a, b), 0.0);
+  vec4 till = max(min(vec4(max(a, b)), to), from);
+  vec4 E = (vec4(up) + uq * till) / (H * (w + c * till)), F = vec4((up + uq * from) / (H * (w + c * from)));
+  vec4 k = bell(E) - bell(F);
+  // (where on that way its light lies on the whole: it is thinner the farther from the lamp)
+  vec4 m = clamp((exp(-F * F) - exp(-E * E)) / (1.7725 * (k + (step(0.0, k) - 0.5) * 0.00002)), min(E, F), max(E, F));
+  at = clamp((m * (H * w) - up) / (vec4(uq) - m * (H * c)), vec4(from), till);
+  vec4 d = max(D + go * at, 0.0);
+  return abs(k) * (0.8862 / H) * exp(d * -FALL) * smoothstep(LONG, 0.4 * LONG, d);
 }
 // adds their light to this pixel's (sum), and to how far off its light is on the whole (far: the root of the metres over 128, as the sun's rays say it)
 void lampAir(vec2 uv, inout vec3 sum, inout float far) {
   vec3 e = vec3((uv * 2.0 - 1.0) * uRayTan.xy, -1.0), more = vec3(0.0);
-  float len = length(e), wall = -1.0, much = 0.0, way = 0.0;
-  int on = -1;
-  for (int i = 0; i < ${CARS}; i++) {
-    if (i >= uCars) break;
-    vec4 K = uBeam[i], A = uBeamAt[i], Q = uBeamTail[i];
-    if (K.w + Q.w < 0.004) continue;
-    vec3 o = uCarIn[i][3].xyz, n = mat3(uCarIn[i]) * e / len, a = airBall(o, n, vec3(0.0, A.z + 0.1, -A.x - 3.2), vec3(1.7, 0.75, 4.0)), b = airBall(o, n, vec3(0.0, Q.y, Q.z + 0.6), vec3(1.1, 0.55, 1.1));
-    a.x *= K.w * K.x * 0.036; b.x *= Q.w * K.y * 0.078;
-    if (a.x + b.x < 0.0004) continue;
-    if (wall < 0.0) behind(uv, e, wall, on);
-    float to = wall * len, w = airTo(a, to) * mix(0.4, 1.0, smoothstep(-5.0, 0.0, o.z)) * (on >= 0 && on != i ? 0.25 : 1.0), r = airTo(b, to) * (on == i ? 0.3 : 1.0);
-    w = 0.17 * (1.0 - exp(-w / 0.17)); r = 0.14 * (1.0 - exp(-r / 0.14));
-    more += w * vec3(0.78, 0.76, 1.33) + r * vec3(1.0, 0.07, 0.05); way += w * clamp(-a.z, 0.0, to) + r * clamp(-b.z, 0.0, to); much += w + r;
+  ivec2 size = textureSize(tDepth, 0) - 1;
+  float len = length(e), much = 0.0, way = 0.0, high = 8.0 * uRayTan.y / float(size.y + 1);      // (high: a pixel of this pass, a metre off)
+  vec4 wall = vec4(-1.0);      // (how far off what stands behind this pixel is, m: four of the frame's 16 under it)
+  int on = -1;                 // (which car that is; -1: none)
+  for (int i = 0; i < ${AIR}; i++) {
+    if (float(i) >= uLampAir) break;
+    vec4 I = uAirIn[3 * i], J = uAirIn[3 * i + 1], K = uAirIn[3 * i + 2], L = uAirLamp[i], G = uAirGlow[i];
+    vec3 o = vec3(I.w, J.w, K.w), n = vec3(dot(I.xyz, e), dot(J.xyz, e), dot(K.xyz, e)) / len, p = o + vec3(0.0, 0.0, L.y + (G.x + G.y > 0.0 ? 6.5 : 10.0));
+    // (a pixel whose way passes all of that car's light by: a ball round its beams, a wider one with the glow behind its tail in it)
+    float near = dot(p, n), room = G.x + G.y > 0.0 ? 13.5 : 10.6;
+    if (dot(p, p) - near * near > room * room || near > room) continue;
+    if (wall.x < 0.0) {
+      ivec2 t = ivec2(uv * vec2(size + 1)) - 2;
+      wall = vec4(texelFetch(tDepth, clamp(t + ivec2(0, 1), ivec2(0), size), 0).r, texelFetch(tDepth, clamp(t + ivec2(2, 0), ivec2(0), size), 0).r,
+        texelFetch(tDepth, clamp(t + ivec2(3, 2), ivec2(0), size), 0).r, texelFetch(tDepth, clamp(t + ivec2(1, 3), ivec2(0), size), 0).r);
+      wall = uDepth.x / (uDepth.z - uDepth.y * wall) * len;
+      float mid = dot(wall, vec4(0.25)) / len;
+      for (int k = 0; k < ${AIR}; k++) {
+        if (float(k) >= uLampAir) break;
+        vec4 at = vec4(e * mid, 1.0);
+        vec3 b = vec3(dot(uAirIn[3 * k], at), dot(uAirIn[3 * k + 1], at), dot(uAirIn[3 * k + 2], at));
+        if (abs(b.x) < uAirLamp[k].w + 0.42 && b.y > 0.15 && b.y < 3.4 && b.z > -uAirBody[k].x - 0.1 && b.z < uAirBody[k].y + 0.1) on = k;
+      }
+    }
+    if (L.x > 0.0) {
+      // (how much of the way goes across the beams, and how thick they stand to it that way, wide and flat as they are. Never thinner than half a pixel of this pass, or a beam far
+      // off is a row of dots; looked at along its own way a beam is no brighter than from its side)
+      float across = max(length(n.xy), 0.0001), thick = length(vec2(n.x, FLAT * n.y)) / across, w0 = G.w + 0.5 * high * max(-near, 0.0) * FLAT / thick;
+      vec4 ta, tb;
+      vec2 edge;
+      vec4 a = lampBeam(o, n, -1.0, L, w0, uAirBody[i].z, wall, ta, edge.x), b = lampBeam(o, n, 1.0, L, w0, uAirBody[i].w, wall, tb, edge.y);
+      float k = L.x * pow(across, 0.85) * thick * (on < 0 ? 1.0 : on == i ? 0.65 : 0.25);
+      a *= k * smoothstep(0.8, 5.0, ta); b *= k * smoothstep(0.8, 5.0, tb);      // (less of it right before the eye)
+      vec2 s = vec2(dot(a, vec4(0.25)), dot(b, vec4(0.25)));
+      if (dot(s, edge) > 0.0002) {
+        vec2 l = TOP * (1.0 - exp(-s / TOP)) * edge, thin = smoothstep(0.1, 0.0, l);
+        more += l.x * mix(CORE, RIM, thin.x) + l.y * mix(CORE, RIM, thin.y);
+        way += l.x * dot(a, ta) / max(4.0 * s.x, 0.00001) + l.y * dot(b, tb) / max(4.0 * s.y, 0.00001); much += l.x + l.y;
+      }
+    }
+    if (G.x + G.y > 0.0) {
+      vec3 a = airBall(o, n, vec3(0.0, L.z + 0.1, -uAirBody[i].x - 3.2), vec3(1.7, 0.75, 4.0)), b = airBall(o, n, vec3(0.0, G.z, uAirBody[i].y + 0.5), vec3(1.1, 0.55, 1.1));
+      float to = dot(wall, vec4(0.25)), w = airTo(a, to) * G.x * mix(0.4, 1.0, smoothstep(-5.0, 0.0, o.z)) * (on >= 0 && on != i ? 0.25 : 1.0), r = airTo(b, to) * G.y * (on == i ? 0.3 : 1.0);
+      w = 0.17 * (1.0 - exp(-w / 0.17)); r = 0.14 * (1.0 - exp(-r / 0.14));
+      more += w * vec3(0.78, 0.76, 1.33) + r * vec3(1.0, 0.07, 0.05); way += w * clamp(-a.z, 0.0, to) + r * clamp(-b.z, 0.0, to); much += w + r;
+    }
   }
   if (much <= 0.0) return;
-  more *= uLampAir;
   float was = dot(sum, vec3(1.0)) + 1e-5, now = dot(more, vec3(1.0));
   sum += more;
   far = sqrt(mix(far * far, min(way / much / 128.0, 1.0), now / (was + now)));
@@ -245,21 +307,36 @@ void lampAir(vec2 uv, inout vec3 sum, inout float far) {
   // the light is kept over the frames (`RAYS_KEPT` in src/rays/light.js): where what shows at `at` (the camera's space) stood on the screen of the frame before. Theirs goes along with its car
   kept: /* glsl */ `
 uniform float uLampAir;
-uniform int uCars;
-uniform mat4 uCarIn[${CARS}], uCarWas[${CARS}];
-uniform vec4 uBeam[${CARS}], uBeamAt[${CARS}], uBeamTail[${CARS}];
+uniform vec4 uAirIn[${AIR * 3}], uAirBody[${AIR}];
+uniform mat4 uAirWas[${AIR}];
 vec4 lampWas(vec4 at, vec4 was) {
-  if (uLampAir <= 0.0) return was;
-  for (int i = 0; i < ${CARS}; i++) {
-    if (i >= uCars) break;
-    if (uBeam[i].w + uBeamTail[i].w < 0.004) continue;
-    vec3 c = (uCarIn[i] * at).xyz;
-    if (abs(c.x) < 3.6 && c.y > -0.6 && c.y < 2.6 && c.z > -uBeamAt[i].x - 11.0 && c.z < uBeamTail[i].z + 3.6) return uCarWas[i] * vec4(c, 1.0);
+  for (int i = 0; i < ${AIR}; i++) {
+    if (float(i) >= uLampAir) break;
+    vec3 c = vec3(dot(uAirIn[3 * i], at), dot(uAirIn[3 * i + 1], at), dot(uAirIn[3 * i + 2], at));
+    float d = -c.z - uAirBody[i].x;
+    if (abs(c.x) < 4.6 && c.y > -0.8 && c.y < 2.8 && d < ${LONG.toFixed(1)} && c.z < uAirBody[i].y + 3.6) return uAirWas[i] * vec4(c, 1.0);
   }
   return was;
 }
 `,
+  // right before that pass: where the cars stand as the camera has them (from the camera, not from the map's middle, for figures of 32 bits), and where they stood on the screen of the frame before
+  put(camera) {
+    const u = CAR_AIR.uniforms, n = u.uLampAir.value, e = camera.matrixWorld.elements, I = u.uAirIn.value, airNo = CAR_AIR.frame, again = airNo === airWas + 1;
+    for (let i = 0; i < n; i++) {
+      const c = CAR_AIR.list[i], m = c.m, h = c.by, x = e[12] - m[9], y = e[13] - m[10], z = e[14] - m[11];
+      for (let r = 0; r < 3; r++) {
+        const a = m[r * 3], b = m[r * 3 + 1], d = m[r * 3 + 2], q = (i * 3 + r) * 4;
+        I[q] = a * e[0] + b * e[1] + d * e[2]; I[q + 1] = a * e[4] + b * e[5] + d * e[6]; I[q + 2] = a * e[8] + b * e[9] + d * e[10]; I[q + 3] = a * x + b * y + d * z;
+      }
+      const old = h.airM || (h.airM = new Float64Array(13)), w = again && old[12] === airWas ? old : m;
+      airCar.set(w[0], w[3], w[6], w[9], w[1], w[4], w[7], w[10], w[2], w[5], w[8], w[11], 0, 0, 0, 1).premultiply(again ? airView : camera.matrixWorldInverse).premultiply(again ? airProj : camera.projectionMatrix).toArray(u.uAirWas.value, i * 16);
+      old.set(m); old[12] = airNo;
+    }
+    airView.copy(camera.matrixWorldInverse); airProj.copy(camera.projectionMatrix); airWas = airNo;
+  },
 };
+const airCar = new THREE.Matrix4(), airView = new THREE.Matrix4(), airProj = new THREE.Matrix4();
+let airWas = -9;      // (the number of the last frame with their light in the air)
 
 // ------------------------------------------------------------------ the lamps themselves
 const VERT = /* glsl */ `
@@ -316,19 +393,22 @@ const QUAD = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
 const TINT = [0.66, 0.74, 1.0], FAR = [0.84, 0.89, 1.0], TAIL = [1.0, 0.03, 0.05], STOP = [1.0, 0.0, 0.04], BACK = [0.78, 0.87, 1.0];
 // How strong each part is.
 // - The light on the road: `head` lamps, `tail` lamps, more on the brakes (`stop`), in reverse (`back`)
-// - The model's own red lamps, lit in their own shape: all the time (`own`) and on the brakes (`ownStop`), some four times as bright ("also have some back light on all the time,
-//   but of course a lot less intense as the brake lights", then "increase a touch the always on rear light"). No brighter than that: past some 0.8 the picture's tone curve turns a
-//   red orange
+// - The model's own red lamps, lit in their own shape: all the time (`own`) and on the brakes (`ownStop`), twice as bright ("also have some back light on all the time, but of
+//   course a lot less intense as the brake lights", then "increase a touch the always on rear light", then "Perhaps more strength to the rear always on lights too"). There the
+//   picture's tone curve has no brighter red to give (past that it goes orange), so what tells the brakes from the red that is always on is their glow, `stopGlow`: raise the two together
 // - The glass laid over them, near by and far off (a lamp of less than a pixel needs more): of the head lamps (`front`; `frontCover`: how much of the model's own lamp it stands in for, or
 //   the two together burn out to cream), of the tail lamps (`rear`), of the brakes on top of that (`rearStop`),
-//   of the reverse (`white`). And the round glow about each: of the head lamps (`frontGlow`, `frontFar` more far off), of the tail lamps (`rearGlow`, hardly any near by, where it would lie
-//   pink on a white car and red on the signals; `rearFar`), on the brakes (`stopGlow`)
+//   of the reverse (`white`). And the round glow about each: of the head lamps (`frontGlow`, `frontFar` more far off), of the tail lamps (`rearGlow`, little of it near by, where it would lie
+//   pink on a white car and red on the signals; `rearFar`), on the brakes (`stopGlow`, wider and much brighter)
 // - `bare`: on a plain stand-in, which has no lamp of its own there: the lit glass covers its paint, or red added to a white box would be a pale pink
 // - `lampsBy`: how much of the head lamps' light on the road goes where street lamps light it all along
+// - In the air (CAR_AIR): the two beams (`beam`), how much of them an eye behind the car sees (`behind`), how much of them goes among street lamps (`beamBy`); the glow in thick air before
+//   the nose (`airFront`), behind the tail (`airRear`) and there on the brakes (`airStop`)
 const S = {
-  head: 3.4, tail: 0.62, stop: 1.5, back: 1.2, own: 0.20, ownStop: 0.68,
-  front: 0.87, frontCover: 0.75, frontGlow: 0.08, frontFar: 0.37, rear: [0.05, 0.30], rearStop: [0.34, 0.40], rearGlow: 0.03, stopGlow: 0.07, rearFar: 0.27, white: 0.7, whiteGlow: 0.09,
-  bare: 0.85, bareRear: 0.62, bareStop: 0.38, lampsBy: 0.25,
+  head: 3.4, tail: 1.35, stop: 2.6, back: 1.2, own: 0.44, ownStop: 0.95,
+  front: 0.87, frontCover: 0.75, frontGlow: 0.08, frontFar: 0.37, rear: [0.20, 0.52], rearStop: [0.50, 0.48], rearGlow: 0.10, stopGlow: 0.24, rearFar: 0.36, white: 0.7, whiteGlow: 0.09,
+  bare: 0.85, bareRear: 0.71, bareStop: 0.44, lampsBy: 0.25,
+  beam: 0.36, behind: 0.5, beamBy: 0.35, airFront: 0.122, airRear: 0.048, airStop: 0.117,
 };
 // (the model's own head lamps: what colour they have there, and what a scan's picture of warm bulbs is multiplied by to have it: hardly any red or green, which the tone curve gives
 // them back; and what the red of a scan's picture is multiplied by)
@@ -361,14 +441,14 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
   scene.add(mesh);
 
   const pale = [0, 0, 0];
-  let n = 0, k = 1, dark = 0.35, most = phone ? 1 : 2, rays = 1, airy = true, step = 0, clock = 0;
+  let n = 0, k = 1, dark = 0.35, most = phone ? 1 : 2, rays = 1, airy = true, step = 0, clock = 0, frame = 0;
   const air = CAR_AIR.uniforms.uLampAir;
   // the cars near enough for their light to matter, used again each frame: [0] ours, if it is drawn
-  const near = [], entry = () => ({ id: null, spec: null, L: null, x: 0, y: 0, z: 0, s: 0, c: 1, hw: 1, hl: 2, d: 0, on: 1, by: null, beam: new Float32Array(CAR_BEAMS.size) });
+  const near = [], entry = () => ({ id: null, spec: null, L: null, x: 0, y: 0, z: 0, s: 0, c: 1, hw: 1, hl: 2, d: 0, on: 1, by: null, beam: new Float32Array(CAR_BEAMS.size), m: new Float64Array(12) });
   let nears = 0;
   // what is kept of a car from frame to frame, each eased (ours here, the others' on their own records): how far on the brakes and in reverse it is, how thick the air is before its
   // nose and behind its tail, how much the street lamps light the road before it, and when that was last asked
-  const own = { lampB: 0, lampR: 0, airF: 0, airT: 0, lampN: 0, lampT: 0, lampAsk: -1 };
+  const own = { lampB: 0, lampR: 0 };
   const eased = (was, to, quick, slow) => { const w = was || 0; return w + (to - w) * Math.min(1, step * (to > w ? quick : slow)); };
   function lampsAbout(x, z) {
     const lists = heads();
@@ -438,17 +518,78 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
     const e = near[nears] || (near[nears] = entry());
     nears++;
     e.id = id; e.spec = spec; e.L = L; e.x = x; e.y = y; e.z = z; e.s = Math.sin(yaw); e.c = Math.cos(yaw); e.hw = hw; e.hl = hl; e.d = d; e.on = on; e.by = by;
+    e.m.set(R); e.m[9] = x; e.m[10] = y; e.m[11] = z;
+  }
+  // what is about a car, once a frame, each figure eased on its own record: how much the street lamps light the road before it (looked over some five times a second), and how thick the
+  // air is before its nose and behind its tail (in within a quarter of a second, out within one; and a thin veil shows more of the light than its share)
+  function about(e) {
+    const h = e.by;
+    if (h.lampSeen === frame) return h;
+    h.lampSeen = frame;
+    const nose = -e.L.ends[0], a = nose + 12, b = nose + 2.6, c = e.L.ends[1] + 0.7;
+    if (heads && !(Math.abs(clock - h.lampAsk) < 0.2)) { h.lampT = lampsAbout(e.x + e.s * a, e.z - e.c * a); h.lampAsk = clock; }
+    h.lampN = eased(h.lampN, h.lampT || 0, 2.5, 2.5);
+    const glows = airy && rays > 0;
+    h.airF = glows ? eased(h.airF, thickAt(e.x + e.s * b, e.y + 0.7, e.z - e.c * b), 6, 1.8) : 0;
+    h.airT = glows ? eased(h.airT, thickAt(e.x - e.s * c, e.y + 0.7, e.z + e.c * c), 6, 1.8) : 0;
+    return h;
+  }
+  const thin = (v) => v * (1.6 - 0.6 * v);
+  // how a car stands to another one: how far on its nearest side is (m ahead of the other's middle), how far out its middle, half as wide as it is across that way (OUT)
+  const OUT = new Float64Array(3);
+  function before(e, o) {
+    const dx = o.x - e.x, dz = o.z - e.z, turn = Math.abs(o.s * e.s + o.c * e.c), cross = Math.abs(o.s * e.c - o.c * e.s), deep = o.hl * turn + o.hw * cross;
+    OUT[0] = dx * e.s - dz * e.c - deep; OUT[1] = dx * e.c + dz * e.s; OUT[2] = o.hw * turn + o.hl * cross;
+    return deep;
+  }
+  // the light that shows in the air this frame (CAR_AIR): the nearest cars', each as long as it has a place and fading out before another takes it
+  const order = [];
+  function airPut(cam) {
+    const u = CAR_AIR.uniforms, B = u.uAirLamp.value, Y = u.uAirBody.value, G = u.uAirGlow.value, clear = smooth(0.66, 0.95, dark);
+    air.value = 0; CAR_AIR.frame = frame;
+    if (!airy || !(rays > 0)) return;
+    for (let i = 0; i < nears; i++) { const e = near[i]; let j = i; while (j > 0 && order[j - 1].d > e.d) { order[j] = order[j - 1]; j--; } order[j] = e; }
+    const many = phone ? 4 : AIR, gone = nears > many ? order[many].d : 1e9;
+    let n = 0;
+    for (let i = 0; i < nears && i < many; i++) {
+      const e = order[i], L = e.L, on = e.on * rays * (1 - smooth(gone * 0.85, gone, e.d)) * (e.id === '' ? 1 : 1 - smooth(NEAR * 0.9, NEAR + 25, e.d));
+      if (on < 0.01) continue;
+      const h = about(e), m = e.m, x = cam.x - m[9] - m[6] * L.at[0], y = cam.y - m[10] - m[7] * L.at[0] - L.head[1], z = cam.z - m[11] - m[8] * L.at[0];
+      // (seen from behind the car, as the chase camera has it, less of the beams than from its side and from ahead; from its bonnet, along them, less again)
+      const eye = Math.sqrt(x * x + y * y + z * z) + 0.01, after = smooth(0.5, 0.92, (x * m[6] + y * m[7] + z * m[8]) / eye);
+      const white = S.beam * on * clear * (1 - (1 - S.behind) * after) * (1 - 0.5 * after * (1 - smooth(2.5, 5, eye))) * (1 - S.beamBy * h.lampN) * (1 + 0.4 * h.airF);
+      const front = thin(h.airF) * S.airFront * on, back = thin(h.airT) * (S.airRear + S.airStop * h.lampB) * on;
+      if (white + front + back < 0.0005) continue;
+      // (a car that stands before a lamp has its beam end at its back, eased, or the beam would go out and come back at once as the two pass)
+      let left = LONG, right = LONG;
+      for (let j = 0; j < nears; j++) {
+        const o = near[j];
+        if (o === e) continue;
+        before(e, o);
+        const D = OUT[0] + L.at[0], w = L.head[0] + AWAY * D, half = OUT[2] + 0.05 + 0.05 * D;
+        if (D < 0.2 || D > LONG) continue;
+        if (Math.abs(OUT[1] + w) < half) left = Math.min(left, D + 0.3);
+        if (Math.abs(OUT[1] - w) < half) right = Math.min(right, D + 0.3);
+      }
+      h.airL = eased(h.airL, left, 9, 9); h.airR = eased(h.airR, right, 9, 9);
+      const q = n * 4;
+      B[q] = white; B[q + 1] = -L.at[0]; B[q + 2] = L.head[1]; B[q + 3] = L.head[0];
+      Y[q] = -L.ends[0]; Y[q + 1] = L.ends[1]; Y[q + 2] = h.airL; Y[q + 3] = h.airR;
+      G[q] = front; G[q + 1] = back; G[q + 2] = L.tail[0][1]; G[q + 3] = Math.min(0.13, Math.max(0.07, L.head[2] * 0.5));
+      CAR_AIR.list[n++] = e;
+    }
+    air.value = n;
   }
   return {
     mesh,
     // the look's `clights` (CAR LIGHTS; 0 none)
     get k() { return k; }, set k(v) { k = Math.min(2, Math.max(0, v)); darks++; },
-    // the look's `clrays` (CAR LIGHT GLOW; 0 none): how much of their light shows in thick air
+    // the look's `clrays` (CAR LIGHT BEAMS; 0 none): how much of their light shows in the air
     get rays() { return rays; }, set rays(v) { rays = Math.min(3, Math.max(0, v)); },
     // how dark the sky's style is, by its haze: all of it under the northern lights, about a third before a bright evening, where a lamp hardly shows
     night(h) { if (!night) dusk(1 - 0.65 * smooth(0.56, 0.70, 0.3 * h[0] + 0.59 * h[1] + 0.11 * h[2])); },
     get dark() { return dark; },
-    // how many cars beside ours light the road, those nearest the camera: two, one on a computer's middle rungs and a phone, none on the bottom ones (nor any glow in the air there)
+    // how many cars beside ours light the road, those nearest the camera: two, one on a computer's middle rungs and a phone, none on the bottom ones (nor does anything show in the air there)
     detail(v) { most = v < 0.6 ? 0 : v < 1 || phone ? 1 : 2; airy = v >= 0.6; },
     get most() { return most; },
     // each frame, once the cars are placed: our car (null: not drawn) with its model, the others (src/net/multiplayer.js bodies(); `whole` gives the model of one that has it), the
@@ -457,7 +598,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
       n = nears = 0;
       if (night) dusk(night());
       const on = k * dark;
-      step = dt; clock += dt; air.value = 0;      // (`beam` below says where there is some)
+      step = dt; clock += dt; frame++; air.value = 0;
       if (!(on > 0)) {
         geo.instanceCount = 0; mesh.visible = false;
         if (car && model) dress(model, car.spec.id, lampsOf(car.spec, car.halfWid, car.halfLen));
@@ -487,6 +628,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
         if (lit > 0.01) lamps(L, x, y, z, cam, d, lit, r.lampB, r.lampR, !g);
         if (d < NEAR + 25) note(r.id, r.spec, L, x, y, z, r.yaw, r.hw, r.hl, d, lit, r);
       }
+      airPut(cam);
       geo.instanceCount = n;
       mesh.visible = n > 0;
       if (!n) return;
@@ -498,31 +640,19 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
       let e = null;
       for (let i = 0; i < nears; i++) if (near[i].id === id) { e = near[i]; break; }
       if (!e) return null;
-      const f = e.beam, L = e.L, h = e.by, on = e.on * share * (id === '' ? 1 : 1 - smooth(NEAR * 0.72, NEAR, e.d));
+      const f = e.beam, L = e.L, h = about(e), on = e.on * share * (id === '' ? 1 : 1 - smooth(NEAR * 0.72, NEAR, e.d));
       if (on < 0.01) return null;
       f[4] = -L.ends[0]; f[5] = L.ends[1]; f[6] = L.head[1]; f[7] = L.head[0];
-      // (the street lamps are looked over some five times a second for each car)
-      const a = f[4] + 12, b = f[4] + 2.6, c = f[5] + 0.7;
-      if (heads && !(Math.abs(clock - h.lampAsk) < 0.2)) { h.lampT = lampsAbout(e.x + e.s * a, e.z - e.c * a); h.lampAsk = clock; }
-      h.lampN = eased(h.lampN, h.lampT || 0, 2.5, 2.5);
       f[0] = S.head * on * (1 - S.lampsBy * h.lampN); f[1] = (S.tail + S.stop * h.lampB) * on; f[2] = S.back * h.lampR * on;
-      // (how thick the air is: in within a quarter of a second, out within one; and a thin veil shows more of the light than its share)
-      const glows = airy && rays > 0;
-      h.airF = glows ? eased(h.airF, thickAt(e.x + e.s * b, e.y + 0.7, e.z - e.c * b), 6, 1.8) : 0;
-      h.airT = glows ? eased(h.airT, thickAt(e.x - e.s * c, e.y + 0.7, e.z + e.c * c), 6, 1.8) : 0;
-      f[3] = h.airF * (1.6 - 0.6 * h.airF); f[16] = h.airT * (1.6 - 0.6 * h.airT);
-      if (f[3] + f[16] > 0.004) air.value = rays * dark;      // (and before a sky that is bright itself a glow in the air shows less than a lamp does on the road)
       f[8] = f[9] = f[10] = f[11] = 0;
       // (another's as far as ours only close by: what lies furthest from it lies right before the camera, where it is most of the picture and least of its light)
       f[12] = id === '' ? 58 : 58 - 22 * smooth(12, 26, e.d);
-      f[13] = L.tail[0][0]; f[14] = L.tail[0][1]; f[15] = L.at[1];
       // what stands in it: the nearest car ahead, as wide as it stands across the way
       let best = 32;
       for (let i = 0; i < nears; i++) {
         const o = near[i];
         if (o === e) continue;
-        const dx = o.x - e.x, dz = o.z - e.z, ahead = dx * e.s - dz * e.c, out = dx * e.c + dz * e.s, turn = Math.abs(o.s * e.s + o.c * e.c), cross = Math.abs(o.s * e.c - o.c * e.s);
-        const deep = o.hl * turn + o.hw * cross, broad = o.hw * turn + o.hl * cross, D = ahead - deep - f[4];
+        const deep = before(e, o), out = OUT[1], broad = OUT[2], D = OUT[0] - f[4];
         if (D < 0.4 || D >= best || Math.abs(out) - broad > 1.2 + 0.5 * D) continue;
         best = D;
         const m = D + deep * 0.6;

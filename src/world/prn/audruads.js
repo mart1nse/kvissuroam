@@ -25,7 +25,7 @@ import { DROP, FONT, drawMark, loadFont } from '../hologram.js';
 import { POSTER_URL } from '../adverts.js';
 import { pastel } from '../pastel.js';
 import { drawWinbaumSign } from '../winbaum.js';
-import { PARNU, RAPLA } from '../../city.js';
+import { PARNU, RAPLA, HML } from '../../city.js';
 import { ledMat } from '../../fogblack.js';
 
 export const ANDERSONS_URL = 'https://andersonbeer.com/';
@@ -117,8 +117,9 @@ function linnaringPicture(rail = true) {
   drawLinnaringBanner(g, W0, H, LINNARING_PLANK, { lead: rail ? L_GAP / 2 : 0 });
   return { tex: canvasTex(c), aspect: W / H };
 }
-function linnaringGantryPicture() {
-  const W = 1024, H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+// (W: how long the black is round the letters, which are the same)
+function linnaringGantryPicture(W) {
+  const H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   const g = c.getContext('2d');
   g.scale(k, k);
@@ -129,7 +130,9 @@ function linnaringGantryPicture() {
 // a big LINNARING on both faces of the black gantry's beam at the line (Martin 9 Dec 15:07: "add a big linnaring logo to
 // the racetrack gantry"; 15:36 on black with the sun badge): its picture as tall as the beam's free face, in its middle, the black either side
 // (`arch` as buildArch returned it, `depth` the beam's depth; after audruAdsReady, for the font)
-const gantrySign = (w) => Math.min(2.6, w / picture('linnaringGantry').aspect);
+// (over a beam of more than 16 m, Ahvenisto's, a picture of its own length: the other one's letters would be drawn out)
+const signPicture = (w) => picture(w > 16 ? 'linnaringGantryLong' : 'linnaringGantry');
+const gantrySign = (w) => Math.min(2.6, w / signPicture(w).aspect);
 // how far the gantry's towers and truss go up over its beam (1.6 m) so the sign (its foot at the beam's) fits under them,
 // for a gantry `half` m to each side of its middle (the beam's free face is 0.1 m in from the towers)
 export const gantryLift = (half) => Math.max(0, gantrySign(2 * half - 0.2) - 1.6);
@@ -169,7 +172,7 @@ export function linnaringGantry(arch, depth, { glow = false } = {}) {
   // (a sign on the beam as wide as its free face, taller than the beam: the part over its top on a black backing)
   // (15:03 "show the scaffolding again on top of the linnaring banner ... bring it down 10cm": the sign's foot level with
   // the beam's, the towers and truss raised over it by gantryLift)
-  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.2, pic = picture('linnaringGantry');
+  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.2, pic = signPicture(x1 - x0);
   const w = x1 - x0, h = gantrySign(w), geos = [], beamTop = y1 + 0.15;
   for (const back of [false, true]) {
     const p = new THREE.PlaneGeometry(w, h);
@@ -558,7 +561,8 @@ const KINDS = {
   winbaumBoard: { paint: () => winbaumPicture(false), url: WINBAUM_URL },
   linnaring: { paint: () => linnaringPicture(true), url: null },
   linnaringBoard: { paint: () => linnaringPicture(false), url: null },
-  linnaringGantry: { paint: linnaringGantryPicture, url: null },
+  linnaringGantry: { paint: () => linnaringGantryPicture(1024), url: null },
+  linnaringGantryLong: { paint: () => linnaringGantryPicture(1440), url: null },
   torepood: { paint: torepoodPicture, url: POSTER_URL },
   torepoodBanner: { paint: torepoodBannerPicture, url: POSTER_URL },
   pitwear: { paint: () => pitWearPicture(true), wear: true },
@@ -575,9 +579,9 @@ export function audruAdsReady() {
     asked = performance.now();
     loadFont().then(() => { fontOk = true; });
   }
-  return (fontOk && (posterOk || !PARNU)) || performance.now() - asked > 12000;      // (Rapla's gantries need the font alone)
+  return (fontOk && (posterOk || !PARNU)) || performance.now() - asked > 12000;      // (Rapla's and Ahvenisto's gantries need the font alone)
 }
-if ((PARNU || RAPLA) && typeof document !== 'undefined') audruAdsReady();
+if ((PARNU || RAPLA || HML) && typeof document !== 'undefined') audruAdsReady();
 
 // ---------------------------------------------------------------- the banners
 // One sponsor's banners: faces added along lines with `strip`, then `mesh()` makes the one mesh of them.

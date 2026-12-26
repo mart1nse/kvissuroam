@@ -482,17 +482,19 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   the loop while no lap has gone another way, a lap that has yet to come to the fork among them, and all round, in the circuit's place, once a run has the track to itself or a car with no lap on
   has turned into the loop. The rallycross's edges are out for as long as somebody drifts (one ran across the loop's tarmac; "show drift course ones instead"): `drifting` in
   `src/race/ahvdriftlap.js`, asked by `ahvtracks.js`.
-- Over the fork hangs a sign (`forksign.js`, `?forksign=1`, as it stands, `2`, `3` the three designs, `0` none; "left is dirft and straight is circiut"): in as a car comes out of
+- Over the fork hangs a sign (`forksign.js`, `?forksign=0` without; one pill for both ways, his pick of three; "left is dirft and straight is circiut"): in as a car comes out of
   the first bend, gone once it has chosen. Not in a race, on the rallycross or on a run without a lap beside it.
 - The nine zones are lines of light on the road (`src/race/ahvzonelights.js`, one piece, one program; "minimal but still nice UX, some animation small and quick once hit"): so faint
   with no run on that they only say where they are, the next one with a sheen along it; a wheel in it is a flash and one ring that runs outwards, half a second, an outside
   zone fills behind the wheel, and behind the car each keeps the colour of what it was worth.
 - What stood round the event is `src/world/hml/driftday.js` (`?driftday=0` without), its units `tools/fin/blender/driftday.py` ->
-  `bake/driftday.bin`: the arches over the straight and at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
+  `bake/driftday.bin`: the arch at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
   stand and the stalls on the top road, the drift cloths on the walls, flags, the big screen, recovery trucks, race control's pad. Its 39 drift
   cars are the game's own parked ones, whole only right beside the player (`shy` in `src/world/parked.js`), so a lap going by builds none. Places
   were read off two drone shots with the camera fitted to the circuit's walls. A thing there is a line in its lists; what is solid keeps 3 m from the
   lap and clear of the layout.
+- Over the start and finish line stands the game's black gantry with LINNARING on it (`src/world/hml/gantry.js`; 26 Dec 2026: "remove drift gantry and ad our good old black gantry over the
+  whole track"), as over Audru's and Rapla's lines: its left tower behind the rail beyond the rallycross's way off the line, its right one behind the pit wall and its fence.
 - `node tools/ahvenisto-run-test.mjs only=rules,day,walls` (no page, seconds) after any change to the zones, the rules, the things or the walls;
   the whole of it (after `npm run build`, some 5 minutes) drives a run into the room, its board and replay, and a lap beside it.
 

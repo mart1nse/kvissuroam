@@ -34,6 +34,7 @@ import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, 
 import { DRIFT_LINES, driftRubber } from './driftrubber.js';
 import { driftHalo } from './drifthalo.js';
 import { FORK_SIGN, createForkSign } from './forksign.js';
+import { buildGantry } from './gantry.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
 import { SCRUB, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
@@ -1033,6 +1034,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       haze.inAside(m, false);
       group.add(m);
     }
+    // ---- the black gantry over the line (src/world/hml/gantry.js)
+    yield* buildGantry(group, world, P);
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
     if (LEAVES && !FALLEN_EVERYWHERE) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
     // ---- dust, rubber, stones, clods, needles off the line

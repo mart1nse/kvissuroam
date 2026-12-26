@@ -117,25 +117,29 @@ function linnaringPicture(rail = true) {
   drawLinnaringBanner(g, W0, H, LINNARING_PLANK, { lead: rail ? L_GAP / 2 : 0 });
   return { tex: canvasTex(c), aspect: W / H };
 }
-// (W: how long the black is round the letters, which are the same)
-function linnaringGantryPicture(W) {
-  const H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+// (W: how long the black is round the letters, which are the same; over: units of black over them, 200 to LINNARING's own band, for
+// what `draw` puts there)
+export function linnaringGantryPicture(W = 1024, over = 0, draw = null) {
+  const H = 200 + over, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);
-  const g = c.getContext('2d');
-  g.scale(k, k);
-  drawLinnaringBanner(g, W, H, 'k');
-  return { tex: canvasTex(c, false), aspect: W / H };
+  return unpastel(() => {
+    const g = c.getContext('2d');
+    g.scale(k, k);
+    if (over) { g.fillStyle = '#121217'; g.fillRect(0, 0, W, H); }
+    g.translate(0, over); drawLinnaringBanner(g, W, 200, 'k'); g.translate(0, -over);
+    draw?.(g, W, over);
+    return { tex: canvasTex(c, false), aspect: W / H, tall: 2.6 * H / 200 };
+  });
 }
 
 // a big LINNARING on both faces of the black gantry's beam at the line (Martin 9 Dec 15:07: "add a big linnaring logo to
 // the racetrack gantry"; 15:36 on black with the sun badge): its picture as tall as the beam's free face, in its middle, the black either side
 // (`arch` as buildArch returned it, `depth` the beam's depth; after audruAdsReady, for the font)
-// (over a beam of more than 16 m, Ahvenisto's, a picture of its own length: the other one's letters would be drawn out)
-const signPicture = (w) => picture(w > 16 ? 'linnaringGantryLong' : 'linnaringGantry');
-const gantrySign = (w) => Math.min(2.6, w / signPicture(w).aspect);
+// (pic: a gantry's own picture, linnaringGantryPicture's, `tall` m at most: Ahvenisto's, src/world/hml/gantry.js)
+const gantrySign = (w, pic) => Math.min(pic?.tall ?? 2.6, w / (pic ?? picture('linnaringGantry')).aspect);
 // how far the gantry's towers and truss go up over its beam (1.6 m) so the sign (its foot at the beam's) fits under them,
 // for a gantry `half` m to each side of its middle (the beam's free face is 0.1 m in from the towers)
-export const gantryLift = (half) => Math.max(0, gantrySign(2 * half - 0.2) - 1.6);
+export const gantryLift = (half, pic) => Math.max(0, gantrySign(2 * half - 0.2, pic) - 1.6);
 // glow: the sign drawn as a light of its own and lines of light along the beam's lower edges and up the towers' inner
 // edges (Rapla's, Martin 19 Dec 2026: "make it glow too so if i drive underit, it mirrors"): the finish's glow takes
 // what is bright, and the car's paint, the pools and the tarmac's film mirror them three times as bright (ledMat,
@@ -168,12 +172,12 @@ function gantryLights(arch, depth) {
   return mesh;
 }
 let signGlowMat = null;
-export function linnaringGantry(arch, depth, { glow = false } = {}) {
+export function linnaringGantry(arch, depth, { glow = false, pic = picture('linnaringGantry') } = {}) {
   // (a sign on the beam as wide as its free face, taller than the beam: the part over its top on a black backing)
   // (15:03 "show the scaffolding again on top of the linnaring banner ... bring it down 10cm": the sign's foot level with
   // the beam's, the towers and truss raised over it by gantryLift)
-  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.2, pic = signPicture(x1 - x0);
-  const w = x1 - x0, h = gantrySign(w), geos = [], beamTop = y1 + 0.15;
+  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.2;
+  const w = x1 - x0, h = gantrySign(w, pic), geos = [], beamTop = y1 + 0.15;
   for (const back of [false, true]) {
     const p = new THREE.PlaneGeometry(w, h);
     if (back) p.rotateY(Math.PI);
@@ -561,8 +565,7 @@ const KINDS = {
   winbaumBoard: { paint: () => winbaumPicture(false), url: WINBAUM_URL },
   linnaring: { paint: () => linnaringPicture(true), url: null },
   linnaringBoard: { paint: () => linnaringPicture(false), url: null },
-  linnaringGantry: { paint: () => linnaringGantryPicture(1024), url: null },
-  linnaringGantryLong: { paint: () => linnaringGantryPicture(1440), url: null },
+  linnaringGantry: { paint: () => linnaringGantryPicture(), url: null },
   torepood: { paint: torepoodPicture, url: POSTER_URL },
   torepoodBanner: { paint: torepoodBannerPicture, url: POSTER_URL },
   pitwear: { paint: () => pitWearPicture(true), wear: true },

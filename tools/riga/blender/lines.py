@@ -1,16 +1,17 @@
-"""Riga's trams and trains that drive and its boats that sail (src/world/riga/lines.js): the trams and trains by the section, rolling.py's own shapes, with the
-parts told apart that are lit.
+"""Riga's trams and trains that drive and its boats that sail (src/world/riga/lines.js), the trams and trains by the section, with the parts told apart that are lit.
 
     /tmp/bv/bin/python tools/riga/blender/lines.py         (some seconds; writes public/data/riga/bake/lines.bin)
 
-  thead tmid        the low floor tram's nose with its joint at u 0, and its middle with both joints (+-5.2): head, mid, head turned round
-  tatra             the old four axle tram, two of them a set
-  vend vmid         the electric trains of 2023; eend emid the older ones
+  thead ttail tmid  the low floor tram: its nose with its joint at u 0, its other end (stands turned round), its middle with both joints (+-5.2)
+  tatra             the old four axle tram, two of them a set. Both trams are trams.py's, which paints them too (trams.webp: run it after a change there)
+  vend vmid         the electric trains of 2023; eend emid the older ones: rolling.py's own shapes
   launch            the canal's open wooden boat, its roof low enough for every bridge there (1.8 m at the lowest), a string of lanterns under its edge
   cruiser           the river's white boat with its saloon lit and strings of lights over the open deck; motor a motorboat. y 0 the water, u 0 amidships
-each with a form for afar: its name and `far`. The parts: paint; glass, a window whose lit room the program draws behind it; lamp, white in front and red
-behind by the copy's own word, a boat's amber; red, always red, on a boat red to port and green to starboard; sign, dark glass on which the program writes
-the line's number.
+each with a form for afar: its name and `far`; a tram with one between, its name and `mid`. The parts: paint, lacquer that mirrors; matt, what does not (wood,
+steel, rubber); glass, a window whose lit room the program draws behind it; screen, the driver's; lamp, white in front and red behind by the copy's own word, a
+boat's amber; red, always red, on a boat red to port and green to starboard; sign, dark glass on which the program writes the line's number; folds, a joint's
+bellows, and truck, truckmatt, an old tram's bogies, which the program turns as the tram bends. Every corner says where it lies in the trams' picture; what is
+not painted there lies on a white dot of it, or on one of clear glass.
 """
 import math
 import os
@@ -20,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rolling as R  # noqa: E402
 import river as B  # noqa: E402
+import trams as T  # noqa: E402
 
 R.SIGN, R.RED, R.BAND = 'sign', 'red', 'glass'
 
@@ -57,7 +59,7 @@ def launch(fine):
             u = a + 0.08 + (b - a - 0.16) * i / 5
             for g in (-1, 1): f.bar('wood', (u, g * (h - 0.05), 0.96), (u, g * (h - 0.05), top - 0.1), 0.05, 0.05, wood, 'az')
             if i < 5: f.box('wood', u + 0.2, u + 0.62, -h + 0.25, h - 0.25, 0.56, 0.62, 0xb98a5e, ''); f.box('wood', u + 0.12, u + 0.2, -h + 0.25, h - 0.25, 0.62, 1.0, 0x9a6a4c, '')
-        f.face('paint', [(b, -h, 0.98), (b, h, 0.98), (b - 0.2, h * 0.96, top - 0.12), (b - 0.2, -h * 0.96, top - 0.12)], 0x55616b, (1, 0, 0.2))
+        f.face('paint', [(b, -h, 0.98), (b, h, 0.98), (b - 0.2, h * 0.96, top - 0.12), (b - 0.2, -h * 0.96, top - 0.12)], 0x343b42, (1, 0, 0.2))
         f.lathe('paint', L * 0.1, 0.0, [(0.0, 1.02), (0.17, 1.04), (0.17, 1.09), (0.0, 1.11)], 0x4a3a34, 8)
         B.rings(t, L * 0.7, h + 0.02, 0.86, 1)
         f.lathe('paint', L * 0.4, 0.0, [(0.045, 0.95), (0.045, 1.3), (0.0, 1.3)], 0x4a3a34, 5); f.lathe('lamp', L * 0.4, 0.0, [(0.0, 1.3), (0.07, 1.33), (0.07, 1.45), (0.0, 1.5)], AMBER, 6)
@@ -109,21 +111,34 @@ def motor(fine):
     return k
 
 
+def told(k, foot=0.0):
+    """What of a train or a boat is no lacquer: its wood, and a train's wheels and all else under `foot`."""
+    for fc in k.f:
+        if fc.part == 'wood' or (fc.part == 'paint' and max(p[2] for p in fc.p) < foot): fc.part = 'matt'
+        elif fc.part == 'metal': fc.part = 'paint'
+    return k
+
+
 def main():
     R.parts.OUT = os.path.join(HERE, '..', '..', '..', 'public', 'data', 'riga', 'bake')
     kits = {}
+    for fine, q in ((2, ''), (1, 'mid'), (0, 'far')):
+        kits['thead' + q] = T.lowhead(fine)
+        kits['ttail' + q] = T.mirrored(T.lowhead(fine))
+        kits['tmid' + q] = T.lowmid(fine)
+        kits['tatra' + q] = T.tatra(fine)
     for far in (False, True):
         q = 'far' if far else ''
-        kits['thead' + q] = R.lowfloor(not far, 'head')
-        kits['tmid' + q] = R.lowfloor(not far, 'mid')
-        kits['tatra' + q] = R.tatra(not far)
-        kits['vend' + q] = R.vivi(True, 28.2, (-1.2, 8.4), not far)
-        kits['vmid' + q] = R.vivi(False, 26.0, (-4.6, 4.6), not far)
-        kits['eend' + q] = R.er2(True, not far)
-        kits['emid' + q] = R.er2(False, not far)
-        kits['launch' + q] = launch(not far)
-        kits['cruiser' + q] = cruiser(not far)
-        kits['motor' + q] = motor(not far)
+        kits['vend' + q] = told(R.vivi(True, 28.2, (-1.2, 8.4), not far), 0.98)
+        kits['vmid' + q] = told(R.vivi(False, 26.0, (-4.6, 4.6), not far), 0.98)
+        kits['eend' + q] = told(R.er2(True, not far), 1.12)
+        kits['emid' + q] = told(R.er2(False, not far), 1.12)
+        kits['launch' + q] = told(launch(not far))
+        kits['cruiser' + q] = told(cruiser(not far))
+        kits['motor' + q] = told(motor(not far))
+    for name, k in kits.items():
+        T.plainuv(k, T.SPOT); k.atlas = True
+        print(name, sum(len(f.p) - 2 for f in k.f), sorted({f.part for f in k.f}))
     R.parts.write('lines', kits)
 
 

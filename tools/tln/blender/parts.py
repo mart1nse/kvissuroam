@@ -99,6 +99,7 @@ class Kit:
 
     def __init__(self, y0=0.0, seed=7, fine=None):
         self.f, self.y0, self.rnd, self.fine = [], y0, random.Random(seed), fine or {}      # (fine: a part's stones so many times their size)
+        self.atlas = False                       # (true: its faces' uv are places in one picture, 0 to 1, kept as 16 bits a figure: src/world/riga/lines.js)
 
     def face(self, part, pts, col, out, lit=False, uv=None):
         """One flat face: pts [(u, v, y)...] (3 or 4, any way round), col a hex or a function (u, v, y) -> hex, out the way
@@ -314,12 +315,13 @@ def pack(kit):
                 if b[1] < 0: b = tuple(-q for q in b)
                 T = [(p[0] * hx + p[2] * hz, sum(x * y for x, y in zip(p, b))) for p in f.p]
             ou, ov = (0 if part.startswith('curtain') or part == 'skid' else math.floor(min(t[i] for t in T) / g) for i in (0, 1))         # (small numbers: 16 bits a figure; coated glass tells its panes apart by them, a tyre mark its way)
+            if kit.atlas: T, g, ou, ov = [tuple(min(1, max(0, q)) for q in t) for t in f.uv], 1, 0, 0
             ids = []
             for i, p in enumerate(f.p):
                 n = f.smooth[i] if f.smooth else f.n
                 l = math.sqrt(sum(q * q for q in n)) or 1
                 v = (tuple(round(q * UNIT) for q in p), tuple(round(q / l * 127) for q in n), tuple(round(min(1, max(0, q)) * 255) for q in f.c[i]),
-                     (half(T[i][0] / g - ou), half(T[i][1] / g - ov)))
+                     (round(T[i][0] * 65535), round(T[i][1] * 65535)) if kit.atlas else (half(T[i][0] / g - ou), half(T[i][1] / g - ov)))
                 j = seen.get(v)
                 if j is None: j = seen[v] = len(pos); pos.append(v[0]); nor.append(v[1]); col.append(v[2]); uv.append(v[3])
                 ids.append(j)

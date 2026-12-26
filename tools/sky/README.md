@@ -80,6 +80,7 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | the street lamps' light through leaves, computers | `src/lamplight.js`, laid on in `src/temporal.js` | `&lamplight=0` | `leafy` |
 | wide soft shade in the corners, worn edges | `src/corner.js` (`deep`), laid on in `src/temporal.js` | `&deep=0` | `corner`, `deep`, `edges` |
 | streets a little darker towards the bottom | `wFall` in `src/world/rooms.js` | `&rooms=0` | `fall`, `wear` |
+| a wall not one flat tone from end to end | `src/world/alongwall.js` | `&alongwall=0` | `along` |
 | lamps that throw shadows of posts, signs, bins, parked cars, barriers, computers | `stand` in `src/lamplight.js` | `&lampshade=0` | `leafy` |
 | the window bars' shadow in the light on the pavement | `src/world/alive.js` | `&alive=0` | `rooms` |
 | the moon's shadows sharp near and soft far, the tram wires' too, computers | `SOFT_FAR` in `src/main.js`, `wireShade` in `src/world/hel/rails.js` | `&softfar=0` | `soft` |

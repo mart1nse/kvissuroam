@@ -27,7 +27,7 @@ export const KINDS = {
 // Finland's two cities stand in early autumn (Martin, 26 Dec 2026, of ten ideas for their northern lights: autumn trees, "not too dramatic with the gold and red"): what a kind turns to
 // there is straw, apricot, dusty rose and pale russet, never a pure gold or red. Paler and redder than such a leaf is by day: that light has little red in it, and a
 // yellow leaf stood olive, a brown one black. How many have turned is the look's `autumn`, each tree more or less than its neighbour.
-if (HML || HEL) for (const [k, turn, share] of [[0, [0.66, 0.43, 0.15], 0.16], [1, [0.72, 0.50, 0.17], 0.22], [2, [0.47, 0.27, 0.13], 0.11], [3, [0.74, 0.49, 0.16], 0.20], [7, [0.76, 0.37, 0.17], 0.24], [8, [0.62, 0.25, 0.14], 0.24], [9, [0.58, 0.41, 0.15], 0.15], [10, [0.62, 0.50, 0.19], 0.13]]) KINDS[k].turn = [turn, share];
+if (HML || HEL) for (const [k, turn, share] of [[0, [0.63, 0.44, 0.17], 0.18], [1, [0.69, 0.50, 0.20], 0.17], [2, [0.45, 0.27, 0.14], 0.12], [3, [0.70, 0.49, 0.20], 0.17], [7, [0.69, 0.38, 0.19], 0.17], [8, [0.58, 0.26, 0.16], 0.20], [9, [0.55, 0.40, 0.17], 0.17], [10, [0.59, 0.49, 0.20], 0.14]]) KINDS[k].turn = [turn, share];
 // Trees that stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? To get more texture and also to
 // get nice shadows as it lets more sun gom through"): the same leaves and bark on limbs that are bare to where the light is.
 const open = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.6, ...o });

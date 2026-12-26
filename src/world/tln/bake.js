@@ -93,7 +93,7 @@ export function* bakedModels(name) {
     (out[q.model] ||= []).push({ part: q.part, geo });
     if (jobs.late()) yield;
   }
-  if (BLOWN) yield* blowSheets(out);      // (its flags, awnings and leaves move with the wind: src/world/blown.js)
+  if (BLOWN) yield* blowSheets(out, name);      // (its flags, awnings and leaves move with the wind: src/world/blown.js)
   return out;
 }
 

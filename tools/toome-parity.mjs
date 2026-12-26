@@ -202,8 +202,8 @@ function probe({ i, P, N, every, NEW, far }) {
 }
 
 const runs = [];
-if (only !== 'on') runs.push(await run(COURSE.q));
-const NEW_PAGE = COURSE.on || `${COURSE.q}&fin=1`, ON = arg('on', NEW_PAGE);   // (on=city=tartu: the plain page twice, how much the check itself wobbles)
+if (only !== 'on') runs.push(await run(arg('off', COURSE.q)));
+const NEW_PAGE = COURSE.on || `${COURSE.q}&fin=1`, ON = arg('on', NEW_PAGE);   // (on=city=tartu: the plain page twice, how much the check itself wobbles; off=city=tartu "on=city=tartu&fin=1": everybody's page and the later effects')
 if (only !== 'off') runs.push(await run(ON, prove));
 if (json) fs.writeFileSync(json, JSON.stringify(runs, null, 1));
 let fail = 0;

@@ -3,11 +3,17 @@
 // once: a cloth beside a pole flies from that pole, one that hangs down a wall swings from its top, a roof of cloth lifts at its lower edge, a leaf
 // nods. Four bytes a corner, and a few sums in the corners' program by the one wind of src/world/wind.js: nothing a frame on the page.
 import * as THREE from 'three';
-import { RIGA } from '../city.js';
+import { EE_MORE, RIGA } from '../city.js';
 import { WINDY, WIND, WIND_GLSL } from './wind.js';
 import { jobs } from '../jobs.js';
 
-export const BLOWN = WINDY && RIGA;
+export const BLOWN = WINDY && (RIGA || EE_MORE);
+// Riga's sheets are cloth and leaves, all of them. Estonia's models have ropes, railings, roofs and a ferry's deck screens in that part too, which would sway like flags: there only
+// what this list names moves (a file's model, and which kinds of `kindOf` it has: 1 leaves, 2 flags, 4 awnings).
+const CLOTH = {
+  harbour: { toll: [2], toll_fine: [2] }, kadriorg: { banner: [2] }, laulu: { ctrl_fine: [2] }, vabaduse: { flag: [2] }, tvgarden: { yard: [2, 4] },
+  oldtown: { north: [4], east: [4], west: [4] }, vabafronts: { grey: [4] }, jaam: { maja: [1] }, kultuur: { maja: [1, 2] }, valjak: { plats: [1, 2] },
+};
 const AMP = 0.5, LONG = 4;      // (what a byte's whole is: m of play, m from the pole)
 
 const VERT = /* glsl */ `
@@ -103,16 +109,16 @@ function heal(P, own, o) {
     if (x * x + y * y + z * z < 0.0025) { P[i] = P[j]; P[i + 1] = P[j + 1]; P[i + 2] = P[j + 2]; break; }
   }
 }
-export function* blowSheets(out) {
-  const bars = [];
+export function* blowSheets(out, name) {
+  const only = RIGA ? null : CLOTH[name] || {}, bars = [];
   for (const parts of Object.values(out)) for (const { part, geo } of parts) if (part === 'metal' || part === 'paint' || part === 'wood') bars.push(geo.attributes.position.array);
-  for (const parts of Object.values(out)) for (const { part, geo } of parts) {
-    if (part !== 'sheet') continue;
+  for (const [model, parts] of Object.entries(out)) for (const { part, geo } of parts) {
+    if (part !== 'sheet' || (only && !only[model])) continue;
     yield;
     const P = geo.attributes.position.array, n = P.length / 3, own = weld(P, geo.index.array, n);
     yield;
     const M = measure(P, own, n), b = new Uint8Array(n * 4);
-    for (const q of M.values()) { kindOf(q, bars); if (jobs.late()) yield; }
+    for (const q of M.values()) { kindOf(q, bars); if (only && !only[model].includes(q.kind)) q.kind = 0; if (jobs.late()) yield; }
     for (const [o, q] of M) if (q.kind === 2) { heal(P, own, o); if (jobs.late()) yield; }
     for (let i = 0; i < n; i++) {
       const q = M.get(own[i]);

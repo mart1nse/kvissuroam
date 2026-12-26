@@ -1,0 +1,14 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 521504,
+ "hash": "57110839dc5e",
+ "triangles": {
+  "kollane": 5370,
+  "valge": 4966,
+  "ouevalge": 2149,
+  "hall": 1685,
+  "garaaz": 1320,
+  "uus": 3902
+ }
+}

@@ -121,9 +121,13 @@ void main() {
 // (at, reach: the track's middle and how far round it they are, Rapla's kart track by default; the Audru circuit's
 // trial of the richer look gives its own, Martin 14 Dec 2026; mask: the picture of where the trees are, { n pixels,
 // m metres } a side, 64 over 384 m for the kart track, more for a lap that reaches further)
-export function createRaplaMotes(scene, { phone = false, at = TRACK, reach = 450, mask: MK = { n: MASK_N, m: MASK_M } } = {}) {
+export function createRaplaMotes(scene, { phone = false, at = TRACK, reach = 450, mask: MK = { n: MASK_N, m: MASK_M }, spots = 0 } = {}) {
   const MN = MK.n, MM = MK.m, mh = Math.min(300, MM * 0.39);
   const TRACK_AT = at, MASK_AT = at === TRACK ? MASK_BOX : [[at[0] - mh, at[1] - mh], [at[0] + mh, at[1] - mh], [at[0] - mh, at[1] + mh], [at[0] + mh, at[1] + mh], at];
+  // (`spots`: a lap over many map squares, looked at every so many metres: whenever more of them are there than at the last picture the trees of those are put in too)
+  const LOOK_AT = []; if (spots) for (let a = -MM / 2; a <= MM / 2; a += spots) for (let b = -MM / 2; b <= MM / 2; b += spots) LOOK_AT.push(at[0] + a, at[1] + b);
+  let had = 0, wait = 0;
+  const more = (world) => { let k = 0; for (let i = 0; i < LOOK_AT.length; i += 2) if (world.ready(LOOK_AT[i], LOOK_AT[i + 1])) k++; const m = k > had; had = k; return m; };
   const n = phone ? 150 : 380, leafN = phone ? 24 : 60;
   let seed = 77;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -164,7 +168,7 @@ export function createRaplaMotes(scene, { phone = false, at = TRACK, reach = 450
   mask.minFilter = mask.magFilter = THREE.LinearFilter;
   mask.needsUpdate = true;
   U.uTrees.value = mask;
-  let masked = false;
+  let masked = false, job = null;
   function* treeMask(world) {
     const d = mask.image.data, x0 = U.uTreeRect.value.x, z0 = U.uTreeRect.value.y, px = MM / MN, R = 9 / px;
     const at = [];
@@ -194,7 +198,8 @@ export function createRaplaMotes(scene, { phone = false, at = TRACK, reach = 450
       points.visible = amount * near > 0.01 && detail > 0;
       leafMesh.visible = leavesAmount * near > 0.01 && detail > 0;
       if (!points.visible && !leafMesh.visible) return;
-      if (!masked && leafMesh.visible && world && MASK_AT.every((q) => world.ready(q[0], q[1]))) { masked = true; jobs.add(function* () { yield* treeMask(world); }, 'rapla leaves near trees'); }
+      if (spots) { if (--wait < 0 && leafMesh.visible && world && !(job && !job.done)) { wait = 90; if (more(world)) job = jobs.add(function* () { yield* treeMask(world); }, 'leaves near trees'); } }
+      else if (!masked && leafMesh.visible && world && MASK_AT.every((q) => world.ready(q[0], q[1]))) { masked = true; jobs.add(function* () { yield* treeMask(world); }, 'rapla leaves near trees'); }
       U.uAmount.value = amount * near; U.uLeaves.value = leavesAmount * near; U.uCam.value.copy(c); U.uTime.value = elapsed % 3600;
     },
   };

@@ -3,6 +3,7 @@
 // bumper and crumbs of concrete under the scrapes. How a tyre throws them and a car's wind takes them is src/race/litter.js; what they look like tools/race/blender/street.py.
 // And the clunk of our own wheels over the iron in the road (src/audio-cover.js). Only for the eye and the ear: the car feels nothing of either.
 import { LITTER, createLitter } from '../../race/litter.js';
+import { wheelsOff, wheelsOver, wheelsWas } from '../ironclunk.js';
 import { GAPS, STANDS, edgeAt, find, wall } from './thunderplan.js';
 import { across, drifts, iron, own } from './thunderwear.js';
 
@@ -22,25 +23,10 @@ export function createThunderLitter({ world, phone = false, sun, clunk = null })
   let iro = null;
 
   // ---- the clunk: the iron by squares of the ground, asked of the way each of our wheels went since the last frame
-  const CELL = 8, key = (x, z) => Math.floor(x / CELL) * 100003 + Math.floor(z / CELL), W0 = new Float32Array(8).fill(1e9);
+  const CELL = 8, key = (x, z) => Math.floor(x / CELL) * 100003 + Math.floor(z / CELL), was = wheelsWas();
   function lids() {
     iro = new Map();
-    for (const q of iron()) { const r = q.tile[0] === 'c' ? 0.1 : q.tile[0] === 'g' ? 0.29 : 0.33, kind = q.tile[0] === 'c' ? 'cap' : q.tile[0] === 'g' ? 'grate' : 'lid'; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = key(q.x + a * CELL, q.z + b * CELL); let l = iro.get(k); if (!l) iro.set(k, (l = [])); l.push({ q, r, kind }); } }
-  }
-  function wheels(car) {
-    if (!iro) return;
-    const near = iro.get(key(car.x, car.z)), sn = Math.sin(car.yaw), cs = Math.cos(car.yaw), hw = (car.spec.track || 1.5) / 2, v = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
-    for (let k = 0; k < 4; k++) {
-      const lx = k < 2 ? car.a : -car.b, ly = k % 2 ? hw : -hw, x = car.x + sn * lx + cs * ly, z = car.z - cs * lx + sn * ly, x0 = W0[k * 2], z0 = W0[k * 2 + 1], mx = x - x0, mz = z - z0, l2 = mx * mx + mz * mz;
-      W0[k * 2] = x; W0[k * 2 + 1] = z;
-      if (!near || l2 < 1e-6 || l2 > 16 || v < 1.2) continue;
-      for (let j = 0; j < near.length; j++) {
-        const n = near[j], px = n.q.x - x0, pz = n.q.z - z0, t = (px * mx + pz * mz) / l2;
-        // (its middle passed in this very frame, so once a wheel; and the tyre over it, not beside it)
-        if (t < 0 || t >= 1 || Math.abs(px * mz - pz * mx) > (n.r + 0.09) * Math.sqrt(l2)) continue;
-        clunk(n.kind, Math.min(1, v / 28));
-      }
-    }
+    for (const q of iron()) { const r = q.tile[0] === 'c' ? 0.1 : q.tile[0] === 'g' ? 0.29 : 0.33, kind = q.tile[0] === 'c' ? 'cap' : q.tile[0] === 'g' ? 'grate' : 'lid'; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = key(q.x + a * CELL, q.z + b * CELL); let l = iro.get(k); if (!l) iro.set(k, (l = [])); l.push({ x: q.x, z: q.z, r, kind }); } }
   }
 
   return {
@@ -72,7 +58,7 @@ export function createThunderLitter({ world, phone = false, sun, clunk = null })
     // once a frame: round whom it is drawn, our own car or null (watching, a menu), the time, the other cars
     update(at, car, dt, others) {
       litter?.update(at, car, dt, others);
-      if (clunk && car && !car.airborne && !car.inWater) wheels(car); else W0[0] = W0[2] = W0[4] = W0[6] = 1e9;
+      if (clunk && car && iro && !car.airborne && !car.inWater) wheelsOver(car, was, iro.get(key(car.x, car.z)), clunk); else wheelsOff(was);
     },
     info: () => ({ ...litter?.info(), iron: iro ? iron().length : 0 }), litter,
   };

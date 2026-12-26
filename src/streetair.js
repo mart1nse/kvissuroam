@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { MIST_NOISE } from './mistnoise.js';
 import { WIND, gustAt } from './world/wind.js';
-import { FLOOD_GLSL, floodUniforms } from './floodlight.js';
+import { FLOOD_GLSL, FLOOD_LAY_GLSL, floodUniforms } from './floodlight.js';
 
 const N = 96, CELL = 2.5, LAMPS = 10, TRAIL = 14, SHEETS = 4;
 const FAR_GLSL = /* glsl */ `
@@ -250,28 +250,7 @@ in vec2 vUv;
 out vec4 outColor;
 ${FAR_GLSL}
 ${FLOOD_GLSL}
-vec3 spot(ivec2 o) {
-  float z = texelFetch(tDepth, ivec2(gl_FragCoord.xy) + o, 0).r;
-  vec4 e = uInv * vec4((gl_FragCoord.xy + vec2(o)) * uPix * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
-  return e.xyz / e.w;
-}
-// what the landmarks' own lamps light (src/floodlight.js): the place on the map and the way the surface looks, out of the frame's depths
-vec3 flood(vec3 c, float d) {
-  vec3 p = spot(ivec2(0)), w = (uEye * vec4(p, 1.0)).xyz;
-  if (!floodNear(w)) return c;
-  vec3 a = spot(ivec2(1, 0)) - p, a2 = p - spot(ivec2(-1, 0)), b = spot(ivec2(0, 1)) - p, b2 = p - spot(ivec2(0, -1));
-  a = abs(a.z) < abs(a2.z) ? a : a2; b = abs(b.z) < abs(b2.z) ? b : b2;
-  vec3 n = normalize(mat3(uEye) * cross(a, b));
-  vec3 e = floodAt(w, n) * (1.0 - 0.8 * smoothstep(uHaze.x, uHaze.y, d));
-  // (the picture is as the eye has it, so the light goes in as its square: on what the wall is, half of the evening's own colour taken off it. Between
-  // the lamps the wall is a little darker than it was, or a pale stone in a pale dusk shows none of it; and a bright one takes less, or it would burn white)
-  vec3 l = c * c, own = mix(l, vec3(dot(l, vec3(0.3, 0.6, 0.1))), 0.5);
-  float most = max(e.r, max(e.g, e.b));
-  l = l * mix(1.0, 0.55, min(1.0, 3.0 * most)) + (own + 0.012) * e;
-  float top = max(l.r, max(l.g, l.b));
-  l *= top > 0.4 ? (0.4 + 0.5 * (1.0 - exp(-(top - 0.4) / 0.5))) / top : 1.0;
-  return sqrt(l);
-}
+${FLOOD_LAY_GLSL}
 void main() {
   ivec2 s = textureSize(tAir, 0);
   float z = texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).r;

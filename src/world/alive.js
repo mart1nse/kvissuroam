@@ -1,4 +1,4 @@
-// What is lit in the streets of Helsinki and Hämeenlinna (26 Dec 2026, Martin, of the northern lights look of both: "warm windows and
+// What is lit in the streets of Helsinki and Hämeenlinna, and of Estonia's cities where they have what came later (EE_MORE) (26 Dec 2026, Martin, of the northern lights look of both: "warm windows and
 // lanterns definitely, not too dramatic with the gold and red", "shop signs and neon"). `?alive=0` without.
 //  - the light that falls out of what is lit: before a shop's window, a home's on the ground floor, a stair's glass door, under a lantern,
 //    a shop's sign and a neon sign, on the setts and on the wall round it. One list of sheets laid on the ground, those near the car alone,
@@ -18,6 +18,7 @@ import { SIGNS, signLight } from './signs.js';
 import { canvasPage } from './packfront.js';
 import { fogBlack } from '../fogblack.js';
 import { haze } from '../still.js';
+import { EE_MORE } from '../city.js';
 
 const STEP = 7;                                // m the car goes before the lists are written again
 const N = 11;                                  // (figures of a part: src/world/partkit.js)
@@ -28,13 +29,19 @@ const WARM = [1, 0.58, 0.2], HALL = [1, 0.66, 0.32], SHOP = [1, 0.64, 0.28], LAN
 const RED = [1, 0.16, 0.08], PINK = [1, 0.28, 0.5], GREEN = [0.2, 1, 0.45], AMBER = [1, 0.55, 0.16], ICE = [0.45, 0.8, 1], BLUE = [0.25, 0.4, 1], TURQ = [0.2, 0.95, 0.85], LAMPLIT = [1, 0.66, 0.36];
 const BLADE = [ICE, GREEN, AMBER, PINK, RED, TURQ, PINK, ICE], ARM = [AMBER, RED, ICE, AMBER, PINK, AMBER, GREEN, BLUE], WORD = [AMBER, PINK, GREEN, AMBER, ICE, TURQ, RED, PINK];
 // what a shop's own sign says -> its upright sign, its sign on an arm, its word on the wall (-1: it has none)
-const TRADES = [
+const TRADES = EE_MORE ? [
+  [/hotell?\b|hostel|külaliste/i, 0, -1, -1], [/(?<!auto|vet.*)apteek|benu/i, 1, -1, -1], [/kohvik|\bcaf|coffee|caff|gelato/i, 2, 1, 0], [/\bkino|teater|cinamon|apollo/i, 3, -1, 7],
+  [/pagar|leiva|saia|kondiiter/i, 2, 0, 3], [/pizz|resto|grill|kebab|sushi|burger|kitchen|bistro|söögi|kõrts/i, 4, -1, 6], [/\b(baar|bar|pub|pubi)\b|baar$|õlle|beer/i, 5, -1, 1], [/\blill|floris/i, 6, -1, 2],
+  [/juuks|ilusalong|barber(?!i)|\bhair/i, -1, 4, 4], [/raamat(?!ukogu)|\bbook/i, -1, -1, 5], [/optik|prilli|silmaj|instrumentar/i, -1, 2, -1], [/\bkell|kuldm|\behte|juveel|goldtime/i, -1, 3, -1], [/kingsep|\bking[aia]|jalats|võtme/i, -1, 5, -1], [/muusik|plaadi/i, 7, 7, -1],
+] : [
   [/hotel|scandic|radisson|sokos|forenom/i, 0, -1, -1], [/apteek|pharma/i, 1, -1, -1], [/kahvi|caf|coffee|espresso|konditor/i, 2, 1, 0], [/elokuv|kino|cinema|teatter|theatre/i, 3, -1, 7],
   [/leipom|bakery|pulla/i, 2, 0, 3], [/pizz|ravintol|restaurant|ristorante|grill|kebab|sushi|burger|kitchen|bistro|picnic/i, 4, -1, 6], [/\b(bar|pub)\b|baari|beer|olut|kapakka/i, 5, -1, 1], [/kukka|flower|floris/i, 6, -1, 2],
   [/parturi|kampaam|hair|barber|hius|m room/i, -1, 4, 4], [/kirja|book/i, -1, -1, 5], [/optik|instrumentar|silm|näkö|specsav/i, -1, 2, -1], [/kello|kulta|jewel|watch/i, -1, 3, -1], [/suutari|kenkä|shoe|avain/i, -1, 5, -1], [/musiik|music|levy|record|soitin/i, 7, 7, -1],
 ];
 
 // ------------------------------------------------------------------ the sheets of light
+// (before Estonia's bright evening two thirds of what a northern night has: three red shops in a row had the whole of Viru red)
+const EASY = EE_MORE ? ' * 0.65' : '';
 const spillMat = (mul, phone) => {
   const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   fogBlack(m);
@@ -66,7 +73,7 @@ const spillMat = (mul, phone) => {
         if (vS.w > 0.0) bar = max(bar, (1.0 - smoothstep(0.06, 0.3, abs(v - 2.1))) * 0.62);
         e *= 1.0 - 0.8 * bar;
       }
-      diffuseColor = vec4(pow(vC * ${mul ? '1.0' : phone ? '0.48' : '0.4'}, vec3(2.2)) * e, 1.0);`);
+      diffuseColor = vec4(pow(vC * ${mul ? '1.0' : phone ? '0.48' : '0.4'}, vec3(2.2)) * e${EASY}, 1.0);`);
   };
   m.customProgramCacheKey = () => `spill${mul ? 1 : 0}`;
   return m;
@@ -141,9 +148,10 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
     if (a) for (let i = 0; i < a.length; i += D.stride) if (a[i] === 0 && !world.signSkip?.(a[i + 1], a[i + 3])) l.push({ x: a[i + 1], y: a[i + 2], z: a[i + 3], yaw: a[i + 4] * Math.PI / 180, w: a[i + 5], h: a[i + 6], text: texts[a[i + 7]], style: a[i + 8], sheet: null });
     return l;
   }
-  const trade = (l, x, z) => {
-    let best = null, d0 = 400;
-    for (const q of l) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < d0) { const t = TRADES.find((r) => r[0].test(q.text)); if (t) { best = t; d0 = d; } } }
+  // (in Estonia's narrow lanes by a shop on that very wall: one watchmaker hung a clock on both sides of Pärnu's Rüütli)
+  const trade = (l, x, z, yaw) => {
+    let best = null, d0 = EE_MORE ? 200 : 400;
+    for (const q of l) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < d0 && (!EE_MORE || Math.cos(q.yaw - yaw) > 0.6)) { const t = TRADES.find((r) => r[0].test(q.text)); if (t) { best = t; d0 = d; } } }
     return best;
   };
 
@@ -160,7 +168,7 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
       else if (lamp === LAMP.lantern) rows.push(pool(o, x + nx * 0.7, z + nz * 0.7, 3.4, LANTERN, 0.85, 0, 4), 4, halo(o, x, y, z, yaw, 1.7, LANTERN, 0.8, 0, 4), 4);
       else if (lamp === LAMP.wall) {
         // a wall with shops in it: L m long, its first floor at y
-        const L = w, nf = items[i + 5], ux = nz, uz = -nx, t = trade(l, x, z), r = h / 1024, end = r > 0.5 ? 1 : -1;
+        const L = w, nf = items[i + 5], ux = nz, uz = -nx, t = trade(l, x, z, yaw), r = h / 1024, end = r > 0.5 ? 1 : -1;
         const say = (kind, n, sx, sy, sz, c, k, R) => { signs.push(kind, n, sx, sy, sz, yaw, house + n); rows.push(halo(o, sx - nx * (kind > 1 ? 0.1 : 0), sy, sz - nz * (kind > 1 ? 0.1 : 0), yaw, R, c, k, house + n, 9), 4, pool(o, sx + nx, sz + nz, R * 2.0, c, k * 0.72, house + n, 9), 4); };
         let blade = t ? t[1] : -1;
         if (blade < 0 && L > 9 && nf > 2 && h % 5 === 0) blade = [2, 4, 5, 7][h & 3];
@@ -302,7 +310,7 @@ function createNeon(phone, send) {
   const laid = [];
   const self = { mesh: null, laid, told: false, begin, put, end, info: () => ({ signs: n, neon: !!self.mesh }) };
   let bmp;
-  fetch(`${import.meta.env.BASE_URL}data/hel/neon${phone ? '-s' : ''}.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { bmp = b; }, () => { bmp = null; });
+  fetch(`${import.meta.env.BASE_URL}data/${EE_MORE ? 'ee' : 'hel'}/neon${phone ? '-s' : ''}.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { bmp = b; }, () => { bmp = null; });
   jobs.add(function* () {
     while (bmp === undefined) yield 'wait';
     if (!bmp) return;

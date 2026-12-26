@@ -16,14 +16,14 @@ export const LEAVES = has('leaves'), MOSS = has('moss');
 
 // (calm: straw, ochre and brown, no fire red; Martin, the same evening: "not too dramatic with the gold and red")
 export const FALLEN = {
-  birch: { see: 34, lift: 1.7, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 3.8, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 260, phone: 0.4, tint: [0xf2cf74, 0xc09a52] },
-  lime: { see: 36, lift: 1.6, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 3.8, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 220, phone: 0.4, tint: [0xe0ca76, 0xab925a] },
-  oak: { see: 38, lift: 1.4, out: 1.5, spin: 2, float: 2.0, sway: 0.2, curl: 0.7, whirl: 3.8, wind: 0.9, air: 2.2, cap: 520, glow: 0.12, spare: 120, phone: 0.4, tint: [0xcfa067, 0x946c48] },
-  maple: { see: 42, lift: 1.5, out: 1.5, spin: 2, float: 2.8, sway: 0.3, curl: 0.9, whirl: 3.8, wind: 1, air: 2.4, cap: 1050, glow: 0.12, spare: 200, phone: 0.4, tint: [0xf0b765, 0xbd7a50] },
-  small: { see: 52, stay: true, shade: 0.3, breaks: ['birch', 7], wind: 0.8, air: 1.6, cap: 420, phone: 0.45, tint: [0xf0cd78, 0xbf9c5c] },
-  large: { see: 54, stay: true, shade: 0.3, breaks: ['maple', 6], wind: 0.8, air: 1.6, cap: 320, phone: 0.45, tint: [0xeab36c, 0xb98058] },
-  smallrow: { see: 52, stay: true, shade: 0, breaks: ['birch', 8], wind: 0.8, air: 1.8, cap: 300, phone: 0.5, tint: [0xf0cd78, 0xbf9c5c] },
-  largerow: { see: 54, stay: true, shade: 0, breaks: ['maple', 7], wind: 0.8, air: 1.8, cap: 260, phone: 0.5, tint: [0xeab36c, 0xb98058] },
+  birch: { rough: 'leaf', see: 34, lift: 1.7, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 3.8, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 260, phone: 0.4, tint: [0xf2cf74, 0xc09a52] },
+  lime: { rough: 'leaf', see: 36, lift: 1.6, out: 1.5, spin: 3, float: 2.4, sway: 0.25, curl: 0.8, whirl: 3.8, wind: 1, air: 2.4, cap: 1200, glow: 0.12, spare: 220, phone: 0.4, tint: [0xe0ca76, 0xab925a] },
+  oak: { rough: 'leaf', see: 38, lift: 1.4, out: 1.5, spin: 2, float: 2.0, sway: 0.2, curl: 0.7, whirl: 3.8, wind: 0.9, air: 2.2, cap: 520, glow: 0.12, spare: 120, phone: 0.4, tint: [0xcfa067, 0x946c48] },
+  maple: { rough: 'leaf', see: 42, lift: 1.5, out: 1.5, spin: 2, float: 2.8, sway: 0.3, curl: 0.9, whirl: 3.8, wind: 1, air: 2.4, cap: 1050, glow: 0.12, spare: 200, phone: 0.4, tint: [0xf0b765, 0xbd7a50] },
+  small: { rough: 'leaf', see: 52, stay: true, shade: 0.3, breaks: ['birch', 7], wind: 0.8, air: 1.6, cap: 420, phone: 0.45, tint: [0xf0cd78, 0xbf9c5c] },
+  large: { rough: 'leaf', see: 54, stay: true, shade: 0.3, breaks: ['maple', 6], wind: 0.8, air: 1.6, cap: 320, phone: 0.45, tint: [0xeab36c, 0xb98058] },
+  smallrow: { rough: 'leaf', see: 52, stay: true, shade: 0, breaks: ['birch', 8], wind: 0.8, air: 1.8, cap: 300, phone: 0.5, tint: [0xf0cd78, 0xbf9c5c] },
+  largerow: { rough: 'leaf', see: 54, stay: true, shade: 0, breaks: ['maple', 7], wind: 0.8, air: 1.8, cap: 260, phone: 0.5, tint: [0xeab36c, 0xb98058] },
   seam: { see: 24, stay: true, shade: 0.5, cap: 260, phone: 0.3 },
   tuft: { see: 26, stay: true, shade: 0.7, cap: 70, phone: 0.3 },
 };
@@ -99,14 +99,14 @@ export function createFallen(litter, world, { phone = false, wind, keepOut = nul
         bits.put('seam', sx, world.heightAt(sx - G[0] * 0.03, sz - G[1] * 0.03), sz, Math.atan2(-G[0], -G[1]) + (q > 0.5 ? Math.PI : 0), 0.75 + 0.6 * q, 0.5, slope(sx, sz, 1, 0), slope(sx, sz, 0, 1));
         if (p > 0.86) bits.put('tuft', sx - G[0] * 0.05, world.heightAt(sx - G[0] * 0.05, sz - G[1] * 0.05), sz - G[1] * 0.05, q * 6.283, 0.55 + 0.6 * r, 0.5);
       }
-      if (!LEAVES) continue;
+      if (!LEAVES || (nt === 0 && foot < 0 && r > 0.35)) continue;                // (out in the open, no leafy tree within some 20 m: a few that the wind brought, no heaps)
       const much = foot >= 0 ? D * 2.6 + 0.2 * lot : hard ? D * 0.7 : D;
       if (part(r * 37.3, p * 11.9) > much) continue;
       const leaf = best >= 0 ? leafOf[best] : ['birch', 'lime', 'maple'][(q * 3) | 0], big = leaf === 'maple' || leaf === 'oak';
       let lx = x, lz = z, turn = p * 6.283;
       if (foot >= 0) { const to = foot - (wallFoot ? 0.05 : 0.015); lx += G[0] * to; lz += G[1] * to; turn = Math.atan2(-G[0], -G[1]); }
       const y = foot >= 0 ? world.heightAt(lx - G[0] * 0.05, lz - G[1] * 0.05) : world.heightAt(lx, lz), gx = slope(lx, lz, 1, 0), gz = slope(lx, lz, 0, 1);
-      if (foot >= 0 ? much > 0.25 : (!hard && r > 0.3) || (w > 0.35 && lot > 0.25)) bits.put(foot >= 0 ? (big ? 'largerow' : 'smallrow') : big ? 'large' : 'small', lx, y, lz, turn, 0.8 + 0.5 * r, part(p, r), gx, gz);
+      if (foot >= 0 ? much > 0.25 : (!hard && r > 0.3 && nt > 0) || (w > 0.35 && lot > 0.25)) bits.put(foot >= 0 ? (big ? 'largerow' : 'smallrow') : big ? 'large' : 'small', lx, y, lz, turn, 0.8 + 0.5 * r, part(p, r), gx, gz);
       // and loose ones beside it
       for (let n = 1 + ((w * 3.4 + lot * 0.8 + r) | 0); n > 0; n--) {
         const a = part(n + p, q) * 6.283, d = 0.3 + 1.1 * part(q, n * 1.7 + r), ox = foot >= 0 ? lx - G[0] * (0.1 + d * 0.8) + G[1] * Math.cos(a) * d : lx + Math.cos(a) * d, oz = foot >= 0 ? lz - G[1] * (0.1 + d * 0.8) - G[0] * Math.cos(a) * d : lz + Math.sin(a) * d;

@@ -97,6 +97,8 @@ const bandMaterial = (rubber, core, lift, off = -3, soil = SOIL) => bandMats.get
 // (offset: the band's and marks' polygon offset in place of -3 and -4: more wins over a laid surface they lie close to)
 // (soilTint, soilW: in place of SOIL and SOIL_W, the worn soil's colour and how much of the wear it takes: the Audru
 // rallycross's line lies on gravel only, src/world/prn/rxline.js)
+// every line there is on this page: { lap, label, metres along to each of its points, loaded(), worn(s, d) }, for what keeps clear of where the cars go (src/world/ee/lapbits.js)
+export const LINES = [];
 export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true, depthLift = 0.1, offset = null, soilTint = SOIL, soilW = SOIL_W }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
@@ -252,7 +254,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     return mesh;
   }
 
-  return {
+  const line = {
     // how worn the road is (0 to 1) s metres along the lap, d metres to the right of its line as driven; and whether that is known yet
     loaded: () => !!band,
     worn(s, d) {
@@ -292,4 +294,6 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
       }
     },
   };
+  LINES.push({ lap, label, SS, loaded: line.loaded, worn: line.worn });
+  return line;
 }

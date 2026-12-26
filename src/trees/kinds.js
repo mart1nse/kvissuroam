@@ -11,7 +11,8 @@
 //            leaves: the kind whose leaves and bark it wears (an open form: its file is the tree alone)
 //            bloom: it is in flower (below)
 //            fleck: how much of the sun its shadow lets through in small round spots (shade.js)
-import { HML, HEL } from '../city.js';
+import { HML, HEL, EE_MORE } from '../city.js';
+import { TOUCH } from '../touch.js';
 import GREAT_LIST from './greats.json';
 import { BROAD, SMALL, SPRUCE, PINE } from '../world/leafedge.js';
 const K = (file, leaf, turn, bark, o) => ({ file, leaf, turn, bark, upper: null, dots: [0.4, 0.09, 0.03], thru: 0.9, sway: 0.13, edge: 0.34, full: 0.45, grain: [0.55, 0.55], fleck: 1, ...o });
@@ -41,8 +42,10 @@ const full = (id, file) => ({ ...KINDS[id], file, leaves: id });
 Object.assign(KINDS, { 15: full(5, 'pine-full'), 16: full(4, 'spruce-full') });
 // And very old limes, oaks and maples where a park or an avenue has its biggest trees, in Finland's two cities (Martin, 26 Dec 2026, of ten ideas for their northern lights:
 // big old park trees): their wood is made in Blender (tools/trees/oldwood.py). `?oldtrees=0` none, and then their files are not asked for.
-export const OLD_TREES = (HML || HEL) && !(typeof location !== 'undefined' && /[?&]oldtrees=0/.test(location.search));
-const aged = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.4, old: true, ...o });
+// (Tartu, Tallinn, Pärnu and Rapla behind `?fin=1` since the same day: "20 (all, but preserve phone memory)": a phone there gives them the far views and the shadow of the kind they are of, `as`,
+// so what they cost it is three stems and one bark)
+export const OLD_TREES = (HML || HEL || EE_MORE) && !(typeof location !== 'undefined' && /[?&]oldtrees=0/.test(location.search));
+const aged = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.4, old: true, ...(EE_MORE && TOUCH ? { as: id } : null), ...o });
 Object.assign(KINDS, { 17: aged(0, 'lime-old', { sway: 0.09 }), 18: aged(2, 'oak-old', { sway: 0.06 }), 19: aged(7, 'maple-old', { sway: 0.08 }) });
 // And the two that are in bloom, on Riga's pages alone (`bloom`; Martin, 25 Dec 2026, of twenty ideas for Riga: "Do ... 16", lilac and chestnut in bloom, petals over the road): a horse chestnut
 // with its white candles, and a lilac, a bush of 3 to 5 m. Their flowers are the `dots`, cards of their own upright at the twigs' ends (tools/trees/sprays.py blooms); a kind that says `bloom`
@@ -54,7 +57,8 @@ Object.assign(KINDS, {
 // And the greatest of the old ones, a few in each of Finland's two cities (Martin, 26 Dec 2026, with a photograph of a bark: "some inspiration for a few perhaps larger and older trees?"): `as`, the very old
 // kind whose crown they have, and with it its far views and its shadow. Which trees: greats.json, picked by tools/trees/greats.py; how big they stand: index.js. A car meets as thick a stem as is drawn.
 Object.assign(KINDS, { 22: aged(0, 'lime-great', { sway: 0.05, as: 17 }), 23: aged(2, 'oak-great', { sway: 0.04, as: 18 }) });
-const GREATS = !OLD_TREES ? [] : GREAT_LIST[HEL ? 'helsinki' : 'hameenlinna'];
+const GREATS = !OLD_TREES ? [] : GREAT_LIST[HEL ? 'helsinki' : HML ? 'hameenlinna' : ''] || [];
+export const GREAT_ON = GREATS.length > 0;
 export const GREAT_R = 0.85;
 export function greatAt(x, z) {
   for (let i = 0; i < GREATS.length; i++) if (Math.abs(GREATS[i][0] - x) < 0.6 && Math.abs(GREATS[i][1] - z) < 0.6) return 22 + GREATS[i][2];

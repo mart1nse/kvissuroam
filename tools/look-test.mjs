@@ -21,6 +21,7 @@
 //             through the trees laid on where the frame is built up (src/lamplight.js), and as a phone, which has none of the lamps'; and the
 //             ground before our car, which its own lamps light on each of them, and what shows of their light in the air (src/cars/carlights.js)
 //   rain      Riga after rain (the sky it opens with): the wet streets' mirror and the lamps' streaks (src/wetmirror.js), and as a phone
+//   estonia   Tartu, Tallinn, Pärnu and Rapla with what is not live there yet (?fin=1, EE_MORE in src/city.js); in Rapla what our car's lamps light
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then each numbered option put on in place
@@ -72,6 +73,11 @@ const CASES = [
   ['rigaPhone', 'city=riga&riga=1&sky=rose', true, true, 0, true],
   ['rain', 'city=riga&riga=1&aatest', false, true, 0, true],        // (the wet streets' own mirror: src/wetmirror.js)
   ['rainPhone', 'city=riga&riga=1', true, true, 0, true],
+  // (Estonia's cities with what is not live there yet, EE_MORE in src/city.js: all that the ground's program and the finish read there, and Rapla's head lights on the road)
+  ['estonia', 'city=tartu&fin=1&here=1362,2665,0.33&aatest', false, true, 0, true],
+  ['estoniaTallinn', 'city=tallinn&fin=1&here=-5434,3010,4.7&aatest', false, true, 0, true],
+  ['estoniaParnu', 'city=parnu&fin=1&here=3205,2094,4.7&aatest', false, true, 0, true],
+  ['estoniaRapla', 'city=rapla&fin=1&here=58.8,91.9,0.23&aatest', false, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
@@ -165,7 +171,7 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
   }
   // the car's paint mirroring the place (src/reflect.js): every city's page with the richer look, so all but ?rich=0 (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
-  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=(parnu|tartu|tallinn|helsinki|hameenlinna|riga)/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=(parnu|tartu|tallinn|rapla|helsinki|hameenlinna|riga)/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
@@ -235,7 +241,7 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
       check(name, kept < now / 3, `the light stands still with the car (it goes back and forth by ${kept.toFixed(2)} of 255 from frame to frame, one frame's own by ${now.toFixed(2)})`);
     }
   }
-  if (name.startsWith('north')) {
+  if (name.startsWith('north') || name === 'estoniaRapla') {
     // the cars' lamps (src/cars/carlights.js): the ground 14 to 22 m before our car lighter with them than without, by one program each
     const clip = await p.evaluate(() => {
       const g = __game, c = g.car, at = (d) => { const x = c.x + Math.sin(c.yaw) * d, z = c.z - Math.cos(c.yaw) * d, v = g.camera.position.clone().set(x, g.world.heightAt(x, z), z).project(g.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
@@ -265,9 +271,10 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
         return { mean: sum / (W * H), on: g.look.carAir, programs: R.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes('void lampAir(')).length, gl: gl.getError() };
       });
     };
-    const some = await air(1), none = await air(0), back = await air(1);
-    check(name, some.on > 0 && none.on === 0 && Math.min(some.mean, back.mean) > none.mean + 0.2, `their light shows in the air (${some.mean.toFixed(2)} and ${back.mean.toFixed(2)} of 255 on the whole with it, ${none.mean.toFixed(2)} without)`);
-    check(name, some.programs === 1 && back.programs === 1 && !back.gl && !errs.length, `by the one program of the light there is (${some.programs} and ${back.programs}, graphics error ${back.gl})`);
+    // (Rapla's show nothing there)
+    const some = name === 'estoniaRapla' ? null : await air(1), none = some && await air(0), back = some && await air(1);
+    if (some) check(name, some.on > 0 && none.on === 0 && Math.min(some.mean, back.mean) > none.mean + 0.2, `their light shows in the air (${some.mean.toFixed(2)} and ${back.mean.toFixed(2)} of 255 on the whole with it, ${none.mean.toFixed(2)} without)`);
+    if (some) check(name, some.programs === 1 && back.programs === 1 && !back.gl && !errs.length, `by the one program of the light there is (${some.programs} and ${back.programs}, graphics error ${back.gl})`);
   }
   if (name === 'smoothed') {
     // the frame held less sharp for a card at its limit (src/hold.js, the finish's `shrink`): the frame's picture 85 % of

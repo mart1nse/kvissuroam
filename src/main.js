@@ -13,6 +13,7 @@ import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection, su
 import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
 import { createSunBox, sunWinLines } from './sunbox.js';
+import { OWN_SLOPES, shadowRead } from './shadowread.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
 import { MIST_LIGHT } from './world/mistlight.js';
@@ -989,7 +990,7 @@ sunWinLines(params.get('shadowedge') !== '0');
 // dots round every fleck of sun that comes through the leaves (the 190E's roof at Ahvenisto, 24 Dec 2026). There nine reads in three rows, the same for
 // each pixel, the middle ones counting for more. Lines in three's own function, the cars' materials alone; no program more. `?carsoft=0` without.
 if (NEW_RAYS && params.get('carsoft') !== '0') {
-  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z ) )`;
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => shadowRead('shadowMap', `vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z )`);
   if (a < 0 || b < a) console.warn('the sun on cars: three\'s shadow lines not found');
   else THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, a)}
 				#ifdef PHYSICAL
@@ -1016,7 +1017,7 @@ if (SOFT_FAR) {
   else {
     const at = (k) => `softRead( shadowMap, shadowCoord.xyz, vogelDiskSample( ${k}, 5, phi ) * wide, slope )`;
     THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, h)}uniform vec3 shadeSoft;
-		float softRead( sampler2DShadow shadowMap, vec3 c, vec2 o, vec2 slope ) { return texture( shadowMap, c + vec3( o, clamp( dot( slope, o ), - 1.6 * shadeSoft.z, 1.6 * shadeSoft.z ) ) ); }
+		float softRead( sampler2DShadow shadowMap, vec3 c, vec2 o, vec2 slope ) { return ${shadowRead('shadowMap', 'c + vec3( o, clamp( dot( slope, o ), - 1.6 * shadeSoft.z, 1.6 * shadeSoft.z ) )')}; }
 		${n0.slice(h, d)}${w}
 			vec3 sx = dFdx( shadowCoord.xyz ), sy = dFdy( shadowCoord.xyz );${n0.slice(d + w.length, a)}float phi = ( interleavedGradientNoise( gl_FragCoord.xy ) + shadeSoft.x ) * PI2;
 				if ( shadeSoft.y > 0.0 ) {
@@ -1031,6 +1032,8 @@ if (SOFT_FAR) {
     THREE.UniformsLib.lights.shadeSoft = { value: SHADE_SOFT };
   }
 }
+// (and three's own five reads, on Windows: src/shadowread.js)
+if (OWN_SLOPES) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/texture\( shadowMap, (vec3\( shadowCoord\.xy \+ vogelDiskSample\( \d, 5, phi \) \* radius, shadowCoord\.z \)) \)/g, (_, at) => shadowRead('shadowMap', at));
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
@@ -1175,7 +1178,7 @@ if (HAZE) {
       c.z -= 0.0015;
       #endif
       bool fsIn = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
-      float fsR = fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
+      float fsR = fsIn ? ${shadowRead('directionalShadowMap[ 0 ]', 'c')} : 1.0;
       fsLit += w * fsR;
       fsWs += w;
     }

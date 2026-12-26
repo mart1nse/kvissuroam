@@ -10,6 +10,7 @@
 // main.js sets them each frame (`mistLightPut`).
 // Where the rays are made anew (MOVING_PIC, 24 Dec 2026) the mists read the crowns' picture in its place, once, phones too (src/rays/canopy.js): a ray
 // that comes down through a gap lights the very mist it passes, and a house's shade lies in it.
+import { shadowRead } from '../shadowread.js';
 import * as THREE from 'three';
 import { MOVING_PIC, TREE_SHADE } from './treeshade.js';
 
@@ -58,8 +59,8 @@ float mistLit() {
   float inBox = smoothstep(0.0, 0.08, min(min(c.x, 1.0 - c.x), min(c.y, 1.0 - c.y))) * step(c.z, 1.0);
   if (inBox <= 0.0) return 1.0;
   float o = mlOn.w;
-  float l = 0.25 * (texture(mlMap, c + vec3(o, 0.3 * o, 0.0)) + texture(mlMap, c + vec3(-o, -0.3 * o, 0.0))
-    + texture(mlMap, c + vec3(-0.3 * o, o, 0.0)) + texture(mlMap, c + vec3(0.3 * o, -o, 0.0)));
+  float l = 0.25 * (${shadowRead('mlMap', 'c + vec3(o, 0.3 * o, 0.0)')} + ${shadowRead('mlMap', 'c + vec3(-o, -0.3 * o, 0.0)')}
+    + ${shadowRead('mlMap', 'c + vec3(-0.3 * o, o, 0.0)')} + ${shadowRead('mlMap', 'c + vec3(0.3 * o, -o, 0.0)')});
   return mix(1.0, l, inBox);
 }
 `;

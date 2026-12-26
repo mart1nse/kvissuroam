@@ -78,7 +78,7 @@ much of a crown has to be there before a leaf lies on that point, so where a cro
 (`node tools/trees/leafedge.mjs out.png` draws it and counts them). It is the fourth layer of the ground's gravel pile: that program has all of a card's 16 pictures.
 
 - The sun's own shadow (a computer near the car; `LEAFY` in `src/trees/shade.js`) has dots of 7 cm, too coarse for a leaf and black or white only. So half of what a dot says is the leaf there and half a fixed pattern of 4 x 4
-  dots: four reads over 4 x 4 of them give back how much of a crown there was, and the ground cuts the leaf anew at its own fineness (`LEAVES_GROUND` in `src/world/treeshade.js`). Leaves alone in the shadow's picture came
+  dots: four reads over 4 x 4 of them give back how much of a crown there was, and the ground cuts the leaf anew at its own fineness (`LEAVES_LIGHTS` in `src/world/treeshade.js`). Leaves alone in the shadow's picture came
   out as torn paper. The shadow's box moves by a multiple of four dots (`dots` in `src/sunbox.js`), or the pattern would crawl.
 - A phone, the lower levels and what lies past the shadow's box: the crowns' picture (`canopy.js` below) against the same leaves. Its fourth channel says which kind. That picture has
   a point each 25 cm and its crowns were made hard-edged for the rays, so the leaves are asked of three looks at it together, its own, a metre's and the five metres' one that is read there anyway, and a phone's crowns keep more of
@@ -87,6 +87,15 @@ much of a crown has to be there before a leaf lies on that point, so where a cro
 - Leaves are larger than life (`LARGE`) and lie flat, not across the sun's way (`LEAF_FLAT`): a low sun would draw them out to three times their length. Not on a bank the sun only grazes: they became lines like a map's.
 - `LEAF_FAINT`: a little of the sun comes through a thick crown too, in the same leaves, so a wood's road is no flat dark.
 - Whatever else throws a shadow keeps its edge, and other surfaces than the ground read the shadow's picture as they did.
+
+What they cost the card (the same day; Martin: "any optimization can be done to decrease the cost on graphics card?"), on the software card, the picture as it was (0.02 to 0.1 of 255 in the same frame):
+
+- The leaves stand before the lights in the ground's program (`leafLights` in `treeshade.js`): where a leaf has the whole word its four reads of the sun's shadow are the only ones, three.js's own five to seven are not done.
+  Before, both were. The leaves' picture is read where there is an edge to cut and nowhere else, two reads along the slant where the card's own way took up to eight. Over a road all under trees they were some 9 % of its weight and are 2 (10 and 5 of all the ground in that view).
+- The sheets in the sun's shadow pass (`LEAFY` in `shade.js`) had become 3.6 times as heavy as before the leaves, and are 1.5: most of a sheet is air, and one read of its own mean says so first.
+- A phone's road under trees: 5 % for the leaves, 4 now. Its crowns' three looks made into one read were weighed: no gain, and the leaves changed.
+- Every read inside an `if` there says its own level (`textureLod`), and the sun's shadow is read by `shadowRead` (`src/shadowread.js`): Windows takes a read that asks its neighbours out of the `if` and does it for every pixel. That goes for
+  every program of the game that reads the sun's shadow, in every city: a new one takes `shadowRead` too. `?shadowread=1` shows on any machine what Windows gets.
 
 ## The sun's rays through them (`src/rays/`, 24 Dec 2026)
 

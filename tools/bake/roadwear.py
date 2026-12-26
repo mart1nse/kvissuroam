@@ -174,7 +174,8 @@ def off_laps():
         g = [Polygon(k['ring']).buffer(6) if len(k['ring']) > 2 else None for k in json.load(open(f'{ROOT}/tools/hel/keep.json')) if any(w in k['n'] for w in ('Thunder', 'antaa'))]
         g += [LineString(race('thunder')).buffer(26), shapely.box(-450, -8800, 550, -8000)]
     elif CITY == 'hml':
-        g = [LineString(race(n)).buffer(70) for n in ('ahvenisto', 'ahvrx', 'ahvdrift') if os.path.exists(f'{ROOT}/src/race/{n}.json')]
+        g = [LineString(race(n)).buffer(70) for n in ('ahvenisto', 'ahvrx')]
+        g += [LineString(json.load(open(f'{ROOT}/src/world/hml/ahvenisto-drift.json'))['mid']).buffer(70)]
     else:
         g = [Polygon(json.load(open(f'{ROOT}/tools/riga/track.json'))).buffer(12), LineString(race('bikernieki')).buffer(40)]
     return shapely.union_all([q for q in g if q is not None])

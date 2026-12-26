@@ -41,6 +41,16 @@ const NEAR = 1.4;                       // m: stacks that stood closer than this
 // once, as before: it is stopped as it was. A nose clipping a stack in a bend meets it faster than that along the line
 // between them, but not into the wall)
 const FOOT_A = 3, FOOT_K = 110, FOOT_RUB = 0.15, FOOT_V = 6;
+// A soft wall (`soft`; Martin, 26 Dec 2026, of Ahvenisto's tyre walls under cloth: "make bumping into these kinds of walls soft and make
+// them transform"): its bodies are not stacks that part and slide but points of one long thing that gives where it is pushed. A car goes
+// into it up to `room`, held back by just what brings it to rest within the room that is left (SOFT_G a little over that), so a hit at any
+// speed is a long push and never a stop at once; SOFT_A at least, more the deeper, so a car that only leans on it goes nowhere. It
+// rubs along its side (SOFT_RUB of the push, and SOFT_DRAG for the cloth that catches), more than a hard wall does: to lean on it
+// through a bend is no way round quicker (tools/soft-wall-test.mjs). A point takes the ones beside it along (`slope` m from one to
+// the next at most), comes back a little when the car goes (SOFT_KEEP of it stays: the dent), and shakes for a second (`wob`, m).
+const SOFT_A = 18, SOFT_K = 1.5, SOFT_G = 1.15, SOFT_RUB = 0.5, SOFT_DRAG = 4, SOFT_KEEP = 0.74, SOFT_BACK = 3.2;
+const SOFT_SKIN = 0.03;                 // m: a point this near the car is still held where it is
+const SOFT_MOST = 40;                   // points one car touches at once
 
 // stacks: [{ x, z, bx, bz, room, tyres }] where each stood, the way back from the road (unit), how far back it can go
 // before it is squeezed, how many tyres high (5, or 4). The order is the wall mesh's (tyredraw.js).
@@ -53,7 +63,7 @@ const FOOT_A = 3, FOOT_K = 110, FOOT_RUB = 0.15, FOOT_V = 6;
 // met it rises less until the hit is a hard one (full at ROCK_FULL m/s). take: how much of the speed a shove hands a
 // stack it keeps, 1 as Pirita's; less, the ground holds the rest at once (Rapla's wrapped bundles, which sit on the grass
 // in their film: Martin 20 Dec 2026, "do drift around a lot, make them stick more to the ground")
-export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1, rock = 1, take = 1 } = {}) {
+export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1, rock = 1, take = 1, soft = null } = {}) {
   const n = stacks.length;
   const f = () => new Float64Array(n);
   const W = {
@@ -61,6 +71,8 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
     wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
+    // (a soft wall's: how far a point may lie from the next, what holds which to the next, the shaking, the car against it just now)
+    SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
   };
   let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
   stacks.forEach((s, i) => {
@@ -71,6 +83,7 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     // (foot: how far in from the outline that is left the upper tyres stand, m; 0 (the whole stack at once) elsewhere)
     W.foot[i] = s.foot || 0;
     W.tyres0[i] = W.tyres[i] = s.tyres || 5;
+    if (soft) W.link[i] = s.link ? 1 : 0;
     gx0 = Math.min(gx0, s.x); gz0 = Math.min(gz0, s.z); gx1 = Math.max(gx1, s.x); gz1 = Math.max(gz1, s.z);
   });
   W.x0 = gx0; W.z0 = gz0; W.x1 = gx1; W.z1 = gz1;
@@ -151,10 +164,16 @@ function launch(world, W, i, vx, vy, vz) {
 // wv: [vx, vz] the car's velocity on the map, changed here; m its mass. (fx, fz) its forward, (rx, rz) its right.
 const tmpHit = { v: 0, r: 0, px: 0, py: 0, f: 0 };
 const ROCK_FULL = 20;
+const softI = new Int32Array(SOFT_MOST), softV = new Float64Array(SOFT_MOST * 5);      // (the points of a soft wall the car is in: n, its own point, how deep)
+let softN = 0, softHit = 0, softX = 0, softY = 0;
 export function tyreWallContacts(world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
   const walls = world.tyreWalls;
-  tmpHit.v = 0; tmpHit.r = 0; tmpHit.f = 0;
-  for (let k = 0; k < walls.length; k++) wallContacts(walls[k], world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv);
+  tmpHit.v = 0; tmpHit.r = 0; tmpHit.f = 0; softHit = 0;
+  for (let k = 0; k < walls.length; k++) {
+    wallContacts(walls[k], world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv);
+    if (softN > 0) softPush(walls[k], car, fx, fz, rx, rz, m, dt, wv);
+  }
+  if (softHit > 0) softFelt(car, hl, hwid);
   // (a bottom tyre rubbed: felt as a kerb's light knock, heard as a soft thump from a firm one)
   if (tmpHit.f > 0 && tmpHit.v === 0) {
     car.kerbHit = Math.max(car.kerbHit || 0, Math.min(0.4, 0.1 + tmpHit.f * 0.06));
@@ -179,7 +198,7 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
     for (let j = gstart[cell]; j < gstart[cell + 1]; j++) {
       const i = gitems[j];
       const px = W.rx[i] + W.dx[i], pz = W.rz[i] + W.dz[i];
-      const ex = px - car.x, ez = pz - car.z, Ri = R - W.ins[i];
+      const ex = px - car.x, ez = pz - car.z, Ri = R - W.ins[i] + W.SKIN;
       const lx = ex * fx + ez * fz, ly = ex * rx + ez * rz;
       if (Math.abs(lx) >= hl + Ri || Math.abs(ly) >= hwid + Ri) continue;
       // (a car up in the air over the stack passes over it)
@@ -211,6 +230,17 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
       // n: from the car to the stack, on the map; o: the car's point that met it, from its middle
       const nx = fx * nlx + rx * nly, nz = fz * nlx + rz * nly;
       const wox = fx * ox + rx * oy, woz = fz * ox + rz * oy;
+      if (W.SOFT) {
+        if (softN < SOFT_MOST) {
+          const o = softN * 5;
+          softI[softN++] = i;
+          // (a wall of cloth goes back before a car and does not catch its nose: the point out of the way straight into the wall, if there is room)
+          const bx = W.bx[i], bz = W.bz[i], s = wayOut(lx, ly, bx * fx + bz * fz, bx * rx + bz * rz, hc, wc, RR);
+          if (W.dx[i] * bx + W.dz[i] * bz + s < W.room[i] + 0.3) { softV[o] = bx; softV[o + 1] = bz; softV[o + 2] = fx * outX + rx * outY; softV[o + 3] = fz * outX + rz * outY; softV[o + 4] = s; }
+          else { softV[o] = nx; softV[o + 1] = nz; softV[o + 2] = wox; softV[o + 3] = woz; softV[o + 4] = pen; }
+        }
+        continue;
+      }
       const ft = W.hold ? 0 : W.foot[i];
       if (ft > 0) {
         const pvx = wv[0] - car.yawRate * woz, pvz = wv[1] + car.yawRate * wox;
@@ -300,6 +330,55 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
   }
 }
 
+// how far a point at (x, y) in the car's own frame is from out of its outline (hc by wc, rounded by r) along (bx, by); (outX, outY) where it leaves it
+let outX = 0, outY = 0;
+function wayOut(x, y, bx, by, hc, wc, r) {
+  const sx = bx > 1e-6 ? (hc + r - x) / bx : bx < -1e-6 ? (-hc - r - x) / bx : 1e9, sy = by > 1e-6 ? (wc + r - y) / by : by < -1e-6 ? (-wc - r - y) / by : 1e9;
+  let s = Math.min(sx, sy), qx = x + bx * s, qy = y + by * s;
+  if (Math.abs(qx) > hc && Math.abs(qy) > wc) {
+    const ex = x - Math.sign(qx) * hc, ey = y - Math.sign(qy) * wc, e = ex * bx + ey * by, k = e * e - ex * ex - ey * ey + r * r;
+    s = k > 0 ? Math.max(0, -e + Math.sqrt(k)) : 0; qx = x + bx * s; qy = y + by * s;
+  }
+  const cx = Math.max(-hc, Math.min(hc, qx)), cy = Math.max(-wc, Math.min(wc, qy)), l = RC / r;
+  outX = cx + (qx - cx) * l; outY = cy + (qy - cy) * l;
+  return s;
+}
+// a soft wall's points the car is in, all together: each out of its way, and the car's push shared among them
+function softPush(W, car, fx, fz, rx, rz, m, dt, wv) {
+  const n = softN, iz = car.iz;
+  softN = 0;
+  for (let k = 0; k < n; k++) {
+    const i = softI[k], o = k * 5, nx = softV[o], nz = softV[o + 1], wox = softV[o + 2], woz = softV[o + 3], pen = softV[o + 4] - SOFT_SKIN;
+    W.held[i] = 3;
+    if (pen <= 0) continue;
+    W.dx[i] += nx * pen; W.dz[i] += nz * pen;
+    const room = W.room[i], d = Math.sqrt(W.dx[i] * W.dx[i] + W.dz[i] * W.dz[i]), over = d - room;
+    // (at the end of its room the car goes no further)
+    if (over > 0) { W.dx[i] *= room / d; W.dz[i] *= room / d; const q = Math.min(0.04, over * Math.min(1, 2 / n)); car.x -= nx * q; car.z -= nz * q; }
+    wake(W, i);
+    W.touched = true;
+    const pvx = wv[0] - car.yawRate * woz, pvz = wv[1] + car.yawRate * wox, vn = pvx * nx + pvz * nz;
+    if (vn <= 0) continue;
+    const rn = wox * nz - woz * nx, a = SOFT_A * (1 + SOFT_K * Math.min(1, d / room)) + (vn * vn * SOFT_G) / (2 * Math.max(0.03, room - d));
+    const J = (over > 0.02 ? vn : Math.min(vn, (a * dt) / n)) / (1 / m + (rn * rn) / iz);
+    wv[0] -= (J * nx) / m; wv[1] -= (J * nz) / m;
+    car.yawRate -= (rn * J) / iz;
+    const tx = -nz, tz = nx, vt = pvx * tx + pvz * tz, rt = wox * tz - woz * tx, av = Math.abs(vt);
+    const jt = Math.sign(vt) * Math.min(av / (1 / m + (rt * rt) / iz), SOFT_RUB * J + ((m * SOFT_DRAG * dt) / n) * Math.min(1, av / 5));
+    wv[0] -= (jt * tx) / m; wv[1] -= (jt * tz) / m;
+    car.yawRate -= (rt * jt) / iz;
+    W.wob[i] = Math.max(W.wob[i], Math.min(0.075, vn * 0.006 + av * 0.0012));
+    if (vn > softHit) { softHit = vn; softX = wox * fx + woz * fz; softY = wox * rx + woz * rz; }
+  }
+}
+// what the car makes of it: a thump, and as it goes in a light rocking on its springs
+function softFelt(car, hl, hwid) {
+  car.hit = Math.max(car.hit || 0, softHit * 0.25);
+  car.tyreWallHit = Math.max(car.tyreWallHit || 0, softHit * 0.8);
+  if (softHit > 2.5 && !(car.time - car.softAt < 0.5)) tyreThrow(car, 1.5 + Math.min(4, softHit * 0.12), softX, softY, hl, hwid);
+  if (softHit > 1) car.softAt = car.time;
+}
+
 // ---- once a frame: the stacks sliding and pushing each other, the tyres flying, a car kicking the lying ones.
 // car: the own car (for the kicks), or null. Returns what happened, for the sound: { shoved (fastest stack set going,
 // m/s), landed (hardest landing of a flying tyre, m/s), kicked }.
@@ -318,6 +397,7 @@ export function tickTyreWalls(world, car, dt) {
 function tickWall(W, dt) {
   const A = W.wake;
   if (!A.length) return;
+  if (W.SOFT) { tickSoft(W, dt); return; }
   const R2 = 2 * W.R;
   // (the ones woken in this pass move from the next frame on)
   let end = A.length;
@@ -372,6 +452,44 @@ function tickWall(W, dt) {
       W.vx[i] = W.vz[i] = 0; W.awake[i] = 0;
       A[a] = A[end - 1]; A[end - 1] = A[A.length - 1]; A.pop(); end--; a--;
     }
+  }
+}
+
+// a soft wall's points: the ones beside a pushed one come along with it, all of it eases back to its dent
+function follow(W, j, i) {
+  const ex = W.dx[j] - W.dx[i], ez = W.dz[j] - W.dz[i], e = Math.sqrt(ex * ex + ez * ez);
+  if (e <= W.SLOPE || W.dx[j] * W.dx[j] + W.dz[j] * W.dz[j] <= W.dx[i] * W.dx[i] + W.dz[i] * W.dz[i]) return false;
+  const k = 1 - W.SLOPE / e;
+  W.dx[i] += ex * k; W.dz[i] += ez * k;
+  const d = Math.sqrt(W.dx[i] * W.dx[i] + W.dz[i] * W.dz[i]);
+  if (d > W.room[i]) { W.dx[i] *= W.room[i] / d; W.dz[i] *= W.room[i] / d; }
+  W.wob[i] = Math.max(W.wob[i], W.wob[j] * 0.7);
+  wake(W, i);
+  return true;
+}
+function tickSoft(W, dt) {
+  const A = W.wake;
+  let lo = W.n, hi = -1;
+  for (let a = 0; a < A.length; a++) { if (A[a] < lo) lo = A[a]; if (A[a] > hi) hi = A[a]; }
+  for (let i = lo; i + 1 < W.n; i++) if (!(W.link[i] && follow(W, i, i + 1)) && i >= hi) break;
+  for (let i = hi; i > 0; i--) if (!(W.link[i - 1] && follow(W, i, i - 1)) && i <= lo) break;
+  const back = 1 - Math.exp(-dt * SOFT_BACK), calm = Math.exp(-dt * 3);
+  for (let a = 0; a < A.length; a++) {
+    const i = A[a];
+    // (lx, lz: where it comes to rest)
+    const d2 = W.dx[i] * W.dx[i] + W.dz[i] * W.dz[i], r2 = W.lx[i] * W.lx[i] + W.lz[i] * W.lz[i];
+    if (d2 * SOFT_KEEP * SOFT_KEEP > r2) { W.lx[i] = W.dx[i] * SOFT_KEEP; W.lz[i] = W.dz[i] * SOFT_KEEP; }
+    W.wob[i] *= calm;
+    let rest = false;
+    // (a car that stands against it holds it where it is)
+    if (W.held[i] > 0) { W.held[i]--; if (W.wob[i] < 0.002) continue; }
+    else {
+      const ex = W.lx[i] - W.dx[i], ez = W.lz[i] - W.dz[i];
+      W.dx[i] += ex * back; W.dz[i] += ez * back;
+      rest = ex * ex + ez * ez < 4e-6 && W.wob[i] < 0.002;
+    }
+    W.dirty[i] = 1; W.anyDirty = true;
+    if (rest) { W.dx[i] = W.lx[i]; W.dz[i] = W.lz[i]; W.wob[i] = 0; W.awake[i] = 0; A[a] = A[A.length - 1]; A.pop(); a--; }
   }
 }
 
@@ -433,6 +551,7 @@ export function mendTyreWalls(world) {
       W.dirty[i] = 1; W.anyDirty = true;
     }
     W.wake.length = 0;
+    if (W.SOFT) { W.wob.fill(0); W.held.fill(0); W.awake.fill(0); }
   }
   flying.length = 0;
 }

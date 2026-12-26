@@ -27,6 +27,8 @@ import RAILS from './rails.js';
 import { blocks } from './rxground.js';
 import { rallycrossWorld, rallycrossWear, rallycrossHalo, sharedPart } from './rallycross.js';
 import { rallycrossSide } from './rxside.js';
+import { softCovers, backSolids } from './softcovers.js';
+import { tickTyreWalls, mendTyreWalls } from '../../cars/tyrewall.js';
 import BRIDGE from './ahvenisto-bridge.json';
 import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, nearCone } from './drift.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
@@ -234,6 +236,7 @@ function kerbBump(runs) {
 }
 
 let side = null;                       // what stands beside the rallycross (rxside.js)
+let covers = null;                     // the tyre walls under cloth, which give (softcovers.js)
 export function ahvenistoWorld(world) {
   driftTone(world); seenWorld(world);
   // the bridge: life.js draws it but for its top, its railing holds a car where the rails on it stand, its ends lie on the slopes
@@ -268,7 +271,7 @@ export function ahvenistoWorld(world) {
   world.surfaceAt.map = (x, z, y) => mapAt.call(world, x, z, y);
   world.ahvenistoEdge = edge;
   rallycrossWorld(world);
-  if (LIFE) side = rallycrossSide(world);
+  if (LIFE) { side = rallycrossSide(world); covers = softCovers(world); }
   // what stops a car: every rail and wall, a box a piece
   // (none over a deck: a solid box has no height and would stop a car on the road under it; the deck's own railing
   // holds a car up there)
@@ -300,7 +303,7 @@ export function ahvenistoWorld(world) {
   for (const p of FURN.posts) solids.push({ x: p.x - p.fx * 0.5, z: p.z - p.fz * 0.5, yaw: Math.atan2(p.fx, p.fz), hx: 1.28, hz: 0.55 });
   for (const b of FURN.signs) for (const sg of [-1, 1]) solids.push({ x: b.x - b.fz * sg * (b.w / 2 - 0.3), z: b.z + b.fx * sg * (b.w / 2 - 0.3), yaw: 0, hx: 0.2, hz: 0.2 });
   // (and the stadium's buildings, src/world/hml/paddock.js, and what else stands round the lap, seen.js)
-  world.addSolids(solids.concat(paddockSolids(), seenSolids().filter((b) => !overDeck(b.x, b.z))));
+  world.addSolids(solids.concat(paddockSolids(), seenSolids().filter((b) => !(covers && b.cover) && !overDeck(b.x, b.z)), covers ? backSolids() : []));
   // the tunnel's walls and what stands under the bridge stop a car on the road below and never one up on the deck: piers, which
   // have a top (src/world/data.js)
   const tunnel = (world.vectors?.decks || []).find((d) => d.n === 'Ahvenisto tunnel');
@@ -423,7 +426,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
   const group = nearby(new THREE.Group());
   group.name = 'ahvenisto';
   scene.add(group);
-  let hitsAt = null, built = false, done = false, life = null, leaves = 0, cone = null;
+  let hitsAt = null, built = false, done = false, life = null, leaves = 0, cone = null, clock = 0, thump = -1, bounce = -1;
   const floor = (x, z, i) => world.floorAt(x, z, Y[i] + 0.4);      // (the bridge's deck where the lap is on it)
 
   // the worn line, the tyre marks and the doughnuts (src/world/hml/tarmac.js), a stretch at a time as the car comes near
@@ -1028,7 +1031,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     // ---- the stadium's buildings and stands (src/world/hml/paddock.js)
     yield* buildPaddock(world, group, { shadows, phone });
     // ---- the race weekend: the paddock's tents and vans, flags, boulders, swans (src/world/hml/life.js)
-    if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows, side });
+    if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows, side, covers });
     // (the drift layout's red and white barrier lies among its things; its plain form where they are not, drift.js)
     if (!life?.blocks) {
       const m = driftFence(world, concrete);
@@ -1058,10 +1061,21 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     resetCones() { cone?.reset(); },
     // (at: whom it is drawn round, own: the player's car or null, others: the cars that stir it too)
     litter(at, own, dt, others) { litter?.update(at, own, dt, others); }, litterOf: () => litter?.litter,
-    tick(car, dt, sound, own) { side?.tick(car, dt, sound, own); },          // (its tyres and posts shoved about)
-    mend() { side?.mend(); },
+    // what gives when it is hit: the rallycross's tyres and posts, the tyre walls under cloth. car: the one that is met; own: the player's
+    // (tyrewall.js notes its hits there); sound: src/audio.js
+    tick(car, dt, sound, own) {
+      if (!side || car.x < -600 || car.x > 300 || car.z < -250 || car.z > 450) return;
+      clock += dt;
+      const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
+      own.tyreWallHit = 0;
+      side.tick(car); covers?.tick(dt);
+      if (!sound?.rubber) return;
+      if (hit > 1.2 && clock - thump > 0.15) { thump = clock; sound.rubber('thump', Math.min(1.3, 0.2 + hit / 9)); }
+      if (r.kicked && clock - bounce > 0.1) { bounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
+    },
+    mend() { if (side) mendTyreWalls(world); covers?.mend(); },
     halo,                                 // (the rallycross's: src/race/ahvtracks.js says when it shows)
-    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null, side: side?.info(), litter: litter?.info() }),
+    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null, side: side?.info(), covers: covers?.info(), litter: litter?.info() }),
     update(car) {
       if (car && (life || leaves)) { const now = performance.now(); lifeTick(now); leafTick(car, now); }
       if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) line.update(car);

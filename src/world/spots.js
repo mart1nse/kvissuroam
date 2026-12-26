@@ -12,11 +12,22 @@
 //  - Ülenurme (Martin, 17 Dec 2026: "tartu map could use a poi for ülenurme"): the drag strip on the airport's runway,
 //    its star on the start line (`go: 'drag'`: onto a free lane's line as the ÜLENURME button puts the car, road tyres);
 //    only while the strip is on (`?drag=0` off).
+//  - the five sights made in Blender (Martin, 26 Dec 2026: "add a few tartu POI's and detail them in high detail, with blender if
+//    possible. Pick 5 spots"; src/world/tartu/places.js): before the cathedral's towers, on the town hall square looking up to the
+//    hall, before St John's west door, by the Snail Tower and on the square before the railway station.
 // Each has a small picture, public/spots/<id>.webp (384x216, tools/spot-shots.mjs makes them again).
 import { ermAt, SE as ERM_FOOT } from './ermroof.js';
 
 // the museum's frame (ermroof.js): s along the hall from its middle (east), v across (+ = south); ERM_FOOT the plates' foot
 const ERM_WING = 27;          // the south wing's plates, between the low blocks at v 16 and 38 in front of them (erm.js)
+
+const SIGHTS = [
+  { id: 'toomkirik', name: 'Toomkirik', sub: 'Cathedral ruins: drive in between the towers', x: 912, z: 2850, to: [945, 2850] },
+  { id: 'raekoda', name: 'Raekoja plats', sub: 'Town hall and the Kissing Students', x: 1440.7, z: 2834, to: [1394.4, 2857.7] },
+  { id: 'jaani', name: 'Jaani kirik', sub: 'St John\'s church and its clay faces', x: 1236, z: 2580, to: [1262, 2572.4] },
+  { id: 'tigutorn', name: 'Tigutorn', sub: 'The Snail Tower', x: 2270, z: 3180, to: [2223, 3216] },
+  { id: 'vaksal', name: 'Raudteejaam', sub: 'Station, platforms and tracks', x: 534.8, z: 3560.6, to: [538.2, 3585.5] },
+];
 
 const img = (id) => `${import.meta.env.BASE_URL}spots/${id}.webp`;
 const yawTo = (s) => Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z));
@@ -31,6 +42,7 @@ export function tartuSpots({ toome, raadi, drag = null, more = [] }) {
     raadi && { id: 'raadi', name: 'Majoraadi', sub: 'Rally stage start', x: raadi.x, z: raadi.z, to: ahead(raadi, 40), go: 'raadi' },
     drag && { id: 'drag', name: 'Ülenurme', sub: 'Drag strip', x: drag.x, z: drag.z, to: drag.to, go: 'drag' },
     { id: 'erm', name: 'ERM', sub: 'Up the roof from the runway', x: ex, z: ez, to: ermAt(ERM_FOOT, ERM_WING) },
+    ...SIGHTS,
     ...more,                  // (a town set down at the city's end: src/world/attached.js)
   ].filter(Boolean);
   return list.map((s) => ({ ...s, yaw: yawTo(s), img: img(s.id) }));

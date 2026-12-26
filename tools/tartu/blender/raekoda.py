@@ -71,6 +71,8 @@ SIDE = [2.55 + 3.62 * i for i in range(5)]
 for a, b in (((0, -D), (0, 0)), ((L, 0), (L, -D))):
     F = t.front(a, b, Y['top'] - 0.6, 4.6, WH); hallwall(F, SIDE, [(s - 1.2, s + 1.2) for s in SIDE], [(0.0, 1.2, 1)] + [(s + 1.42, s + 2.2, 0) for s in SIDE[:-1]] + [(D - 1.2, D, 1)])
 F = t.front((L, -D), (0, -D), Y['top'] - 0.6, 5.4, WH); B9 = [L - x for x in AXES[::-1]]; hallwall(F, B9, [(s - 1.2, s + 1.2) for s in B9], [(-0.12, 1.3, 1)] + [((a + b) / 2 - 0.4, (a + b) / 2 + 0.4, 0) for a, b in zip(B9, B9[1:])] + [(L - 1.3, L + 0.12, 1)])
+for u, v, x, w in ((0, 0, -1, 1), (L, 0, 1, 1), (L, -D, 1, -1), (0, -D, -1, -1)):         # (the corners between two walls, each of which stands 18 cm proud of its line)
+    for y0, y1, c, r in ((4.6, Y['plinth'], GRAN, 0.18), (Y['plinth'], Y['belt'], RED, 0.222), (Y['belt'], Y['ent'], WH, 0.297)): t.box('plaster', *sorted((u - 0.02 * x, u + r * x)), *sorted((v - 0.02 * w, v + r * w)), y0, y1, c, 'tb')
 t.mould(PATH, [(0.0, Y['belt'] - 0.05), (0.14, Y['belt']), (0.16, Y['belt'] + 0.42), (0.34, Y['belt'] + 0.56), (0.34, Y['belt'] + 0.7), (0.02, Y['up'])], BELT, True, 'stone')
 t.entablature(PATH, Y['ent'], Y['top'], WH, 0.62, True, True)
 # (the roof: tiles, flatter towards the eaves, its ridge between the chimneys)

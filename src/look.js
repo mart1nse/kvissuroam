@@ -235,7 +235,7 @@ void main() {
 const NEWER = (text) => text.replace(/\btexture2D\b/g, 'texture').replace(/\bgl_FragColor\b/g, 'outLight');
 const lightWith = (rays, carAir) => NEWER(LIGHT.replace('precision highp float;', 'precision highp float;\nout vec4 outLight;').replace('varying vec2', 'in vec2').replace('void main() {', () => `${rays.decl}${carAir ? carAir.glsl : ''}\nvoid main() {`)
   .replace('float j = cell.x * 0.5 + cell.y * 0.25 + 0.125;', 'float j = fract(cell.x * 0.5 + cell.y * 0.25 + 0.125 + uRayStart);')
-  .replace("  // (and the eight bits'", `  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n${carAir ? '  if (uLampAir.x > 0.0) lampAir(vUv, j, more, rayFar);\n' : ''}  // (and the eight bits'`).replace('/ 255.0, 1.0);', '/ 255.0, rayFar);'));
+  .replace("  // (and the eight bits'", `  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n${carAir ? '  if (uLampAir > 0.0) lampAir(vUv, more, rayFar);\n' : ''}  // (and the eight bits'`).replace('/ 255.0, 1.0);', '/ 255.0, rayFar);'));
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -763,7 +763,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // aspect the screen's width over its height. Their strength is the look's `blur`, and they follow the glow's rungs.
     get flowing() { return fin.uniforms.uFlow.value.z; },
     get rays() { return rays ? rays.uniforms.uRayK.value.x : 0; },      // (how strong the sun's rays through the crowns are in the light pass now; 0: none)
-    get carAir() { return rays && carAir ? carAir.uniforms.uLampAir.value.x : 0; },      // (and the light of the cars' lamps in the air)
+    get carAir() { return rays && carAir ? carAir.uniforms.uLampAir.value : 0; },      // (and the light of the cars' lamps in the air)
     flow(ex, ey, len, aspect, kx, ky, kw, kh) {
       fin.uniforms.uFlow.value.set(ex, ey, glow ? len * (look.blur || 0) * 0.034 : 0, aspect);
       // (the sides' extra: none to some 50 km/h, 1.9 times at 100 and 2.4 from about 130)
@@ -898,7 +898,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         // (the light added, worked out small: only while there is some to add)
         // (the rays through the crowns on every level: they read nothing of the glow's. The cars' lamps where their places are known: in a picture built up)
         const cars = built && api.carAir > 0;
-        if (rays) { rays.uniforms.tDepth.value = frame.depthTexture; if (cars) rays.eye(camera); else if (carAir) carAir.uniforms.uLampAir.value.x = 0; }
+        if (rays) { rays.uniforms.tDepth.value = frame.depthTexture; if (cars) rays.eye(camera); else if (carAir) carAir.uniforms.uLampAir.value = 0; }
         const lit = !!lightM && ((glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) || rays?.uniforms.uRayK.value.x > 0 || cars);
         if (rays) fin.uniforms.uLit.value = lit ? 1 : 0;
         if (lit) {

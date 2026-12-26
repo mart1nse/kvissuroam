@@ -12,7 +12,8 @@
 //           `drag` (the drag strip there and back) and `stage` (a run of the Raadi rally stage with
 //           ?raadi=1: in along Narva mnt from 740 m out as the stage builds itself, its start clock, the run from
 //           the line past the finish, with its bales, barriers, tape, start kit and the park's stones; the drive
-//           fails if the stage does not count the run as finished). touch: as a phone (light mode, small pictures).
+//           fails if the stage does not count the run as finished). touch: as a phone (light mode, small pictures), driven off
+//           as a player does it: DRIVE once the garage is there, away the moment the road opens (see `openRoad`).
 //   slow=5: as an old computer: the processor five times slower, 15 frames a second, light mode and extra low.
 //           Then the thing to read is how long queued building work had to wait (the city standing empty).
 //   laptop: as an ordinary office laptop of some years (four cores, Intel UHD 620): the processor slowed to one laptop's
@@ -42,6 +43,17 @@ const DRAG_ROUTE = async () => {
   const { STRIP_O: o, STRIP_U: u, DRAG_LANES: L } = await import('/src/race/dragrules.js'), w = [-u[1], u[0]];
   const pt = (d) => [o[0] + u[0] * d + w[0] * L[0], o[1] + u[1] * d + w[1] * L[0]];
   return [pt(-300), pt(0), pt(402), pt(1000), pt(402), pt(0), pt(-300)];
+};
+
+// A phone's drive starts as a player's does (Martin, 26 Dec 2026: "Start as a player does"). Until then DRIVE was pressed 2 s into the
+// page's start, with the drawing switched off at that moment: this machine's software card, still at the start's programs, then handed
+// out no frame for some 15 s, so what a player's loading bars build behind them was built during the drive's first seconds (Biķernieki: 17
+// stretches of over 25 ms or 1, by how fast the machine was just then; a player's start 2 or 3). Now the page starts with only the card's own drawing left out, DRIVE waits for the garage, and the
+// drive for the road: DRIVE's bar gone, and GETTING READY where the route begins away from the page's spawn. Each says how long it took.
+const garageUp = (p) => p.waitForFunction(() => window.__settled != null, null, { timeout: 120000 }).then(() => p.evaluate(() => window.__settled / 1000));
+const openRoad = async (p, t0) => {
+  await p.waitForFunction(() => __game.mode === 'drive' && !document.querySelector('#drive.going') && !document.querySelector('#getready.show'), null, { timeout: 120000 });
+  return { road: (Date.now() - t0) / 1000, left: await p.evaluate(() => (__game.jobs?.pending || 0) + (__game.warmer?.waiting || 0)) };
 };
 
 // One test drive. Returns { errs, slow, profile, fr, tStart, stat }: page errors, the queue's slow steps, the
@@ -96,9 +108,11 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
     // (the laptop's frames are prepared whole, so only the card's own commands do nothing. Nothing drawn also answers "no pixel came through" to what asks
     // whether it stands behind something: that is left off, or half the city would count as hidden)
     if (laptop) await p.addInitScript(() => { localStorage.setItem('kvissuroam.gfx', 'medium'); const GL = WebGL2RenderingContext.prototype; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'blitFramebuffer', 'generateMipmap']) GL[n] = () => {}; });
+    if (touch) await p.addInitScript(() => { const GL = WebGL2RenderingContext.prototype; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) GL[n] = () => {}; });
     const STAGE = name === 'stage', q = [slowBy && 'lite&xlow', laptop && 'chip=office&occlude=0', STAGE && 'raadi=1', extra].filter(Boolean).join('&');
     await p.goto(`http://localhost:${port}/${q ? '?' + q : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
+    const garage = touch ? await garageUp(p) : null;
     await p.waitForTimeout(2000);
     if (STAGE && !(await p.evaluate(() => !!__game.stage?.()))) throw new Error('no Raadi stage in the game (?raadi=1)');
     // (the stage is built behind the loading bar on a computer since 17 Dec 2026: the drive starts once that bar would go
@@ -117,9 +131,12 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
     if (more) await p.evaluate(more);
     if (slowBy || laptop) { await p.evaluate((n) => { window.__every = n; }, laptop ? 2 : 4); }
     // start: drive, jump to the first point, let it settle, then record
-    if (!laptop) await p.evaluate(() => { __game.renderer.render = () => {}; });
+    const drawingOff = () => p.evaluate(() => { __game.renderer.render = () => {}; });
+    if (!laptop && !touch) await drawingOff();
+    const pressed = Date.now();
     await p.evaluate(async (r) => { __game.startDriving(); await __game.world.loadAround(r[0][0], r[0][1], 260); __game.place({ x: r[0][0], z: r[0][1], yaw: 0 }); }, ROUTE);
-    await p.waitForTimeout(touch ? 14000 : 6000);
+    const start = touch ? { garage, ...await openRoad(p, pressed) } : null;
+    if (touch) await drawingOff(); else await p.waitForTimeout(6000);
     pace?.start();
     await cdp.send('Profiler.start');
     const tStart = await p.evaluate(() => performance.now());
@@ -143,7 +160,7 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
     await p.waitForTimeout(3000);
     const { profile } = await cdp.send('Profiler.stop');
     const { fr, stat, slow, doubles, skins, pics } = await p.evaluate(() => ({ fr: __fr, pics: window.__pics || [], stat: __flyStat, slow: __game.jobs?.slow || [], doubles: __game.jobs?.doubles || 0, skins: __game.skins?.() || [] }));
-    return { errs, slow, doubles, profile, fr, tStart, stat, skins, pics, run, pace: pace && await pace.stop(), paceLog: pace?.log };
+    return { errs, slow, doubles, profile, fr, tStart, stat, skins, pics, run, start, pace: pace && await pace.stop(), paceLog: pace?.log };
   } finally { await b.close(); await pace?.stop().catch(() => {}); }
 }
 
@@ -222,6 +239,7 @@ if (require.main === module) (async () => {
   fs.writeFileSync(out, JSON.stringify({ profile: r.profile, fr: r.fr, tStart: r.tStart, stat: r.stat, skins: r.skins, slow: r.slow, pics: r.pics }));
   if (r.run) console.log(`the stage run: ${JSON.stringify(r.run)}`);
   console.log(`${touch ? 'phone' : laptop ? 'office laptop' : 'desktop'}, route ${name}: ${(r.stat.dist / 1000).toFixed(2)} km, errors ${r.errs.length} ${r.errs.slice(0, 3).join(' | ')}`);
+  if (r.start) console.log(`the garage up after ${r.start.garage.toFixed(1)} s, the road open ${r.start.road.toFixed(1)} s after DRIVE with ${r.start.left} things still to build or show`);
   if (r.pace) console.log(`the page made ${r.pace.rate} times slower (${r.pace.least} to ${r.pace.most}) to stand for one laptop${!counts(r) ? `: THIS MACHINE WAS TOO SLOW FOR THAT for ${Math.round(r.pace.floor * 100)} % of the drive, so its figures read too high` : ''}`);
   console.log('queued steps over 20 ms [label, step, ms]: ' + JSON.stringify(r.slow));
   if (r.doubles) console.log(`building work queued again while it was still waiting: ${r.doubles} times (set the place's built flag before jobs.add)`);

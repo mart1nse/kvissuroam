@@ -6,15 +6,27 @@
 // They are the switches every page has, written into the page's own address before anything reads it (so this is the first thing src/city.js
 // imports), with `lighter=` naming what was put there: the next page takes them out again and asks anew. A day after the losses it is over. In the garage a
 // line in small print says so, and a tap on it opens the whole look (`wholeLook`).
-// iPhones have their own rules (memory: src/early.js). Not on a test's page (`?realearly=1` lets it). `node tools/early-test.mjs` holds the rule.
+// An iPhone or iPad the same way since 26 Dec 2026 (Martin, of an iPhone 13: "landing on the erm jump made a refresh unfortunately"; of the fifteen such pages on /stats that
+// day every one had started lighter by src/early.js already, and that has two steps). There the browser throws out the whole page for what it holds, at a limit nobody is told, and
+// loads it again without a word: what tells is the crash guard's mark (src/quality.js), read here before the guard takes it (`thrownOut`). The plain page holds some 85 MB of 380
+// less there. Not on a test's page (`?realearly=1` lets it). `node tools/early-test.mjs` holds the rules.
 import { TOUCH } from './touch.js';
-import { IOS } from './iphone.js';
+import { IOS, NEW_IPHONE } from './iphone.js';
 
-const KEY = 'kvissuroam.glLosses', DAY = 864e5;
+const KEY = 'kvissuroam.glLosses', ALIVE = 'kvissuroam.alive2', DAY = 864e5;
 const LESS = [{}, { newlook: '0', taa: '0' }, { newlook: '0', taa: '0', blender: '0', rich: '0' }];
 
-// losses: when the graphics went on screen within a page's first 75 s
+// losses: when the graphics went on screen within a page's first 75 s; on an iPhone when a page or its graphics went on screen, however long it had been open
 export const stepOf = (losses, now = Date.now()) => { const n = losses.filter((t) => now - t < DAY && t <= now).length; return n >= 4 ? 2 : n >= 3 ? 1 : 0; };
+// When an iPhone's last page was thrown out on screen, 0 if it was not. own: this tab's mark, sure while it is fresh (the browser loads such a page again by itself or at a tap,
+// and a page that is closed or goes to the background takes its mark away); shared: the browser's, for a tab opened afterwards, which counts as in src/early.js: of that page's
+// first 75 s, nobody having written it for 25 s, on an older iPhone
+export function thrownOut({ own = null, shared = null, older = true, now = Date.now() }) {
+  if (own?.t > 0) return now - own.t < 90000 ? own.t : 0;
+  return older && shared?.t > 0 && now - shared.t > 25000 && shared.s != null && shared.s <= 75 ? shared.t : 0;
+}
+// one more in the list, once: a mark can still be there on the page after the next, and a page's graphics and its mark tell of the same moment
+export const oneMore = (list, t) => (!t || list.some((x) => Math.abs(x - t) < 2000) ? list : [...list, t]);
 // the address with less of the look, or with what an earlier page put there taken out
 export function lighterSearch(search, step) {
   const q = new URLSearchParams(search);
@@ -29,7 +41,7 @@ export function lighterSearch(search, step) {
   return s ? `?${s}` : '';
 }
 
-const ON = typeof location !== 'undefined' && typeof history !== 'undefined' && typeof localStorage !== 'undefined' && TOUCH && !IOS && (!navigator.webdriver || /[?&]realearly=1/.test(location.search));
+const ON = typeof location !== 'undefined' && typeof history !== 'undefined' && typeof localStorage !== 'undefined' && TOUCH && (!navigator.webdriver || /[?&]realearly=1/.test(location.search));
 function losses() {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -42,7 +54,12 @@ function losses() {
 const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(-6))); } catch { /* not kept */ } };
 
 // the graphics went, on screen (src/gfxloss.js)
-export const lostAt = (s) => { if (ON && s <= 75) keep([...losses(), Date.now()]); };
+export const lostAt = (s) => { if (ON && (IOS || s <= 75)) keep(oneMore(losses(), Date.now())); };
+if (ON && IOS) {
+  const mark = (store) => { try { return JSON.parse(store().getItem(ALIVE) || 'null'); } catch { return null; } };
+  const t = thrownOut({ own: mark(() => sessionStorage), shared: mark(() => localStorage), older: !NEW_IPHONE });
+  if (t) keep(oneMore(losses(), t));
+}
 export const LIGHTER = ON ? stepOf(losses()) : 0;
 export function wholeLook() {
   keep([]);
@@ -51,5 +68,5 @@ export function wholeLook() {
 if (ON) {
   const s = lighterSearch(location.search, LIGHTER);
   if (s !== location.search) try { history.replaceState(history.state, '', location.pathname + s + location.hash); } catch { /* as it is */ }
-  if (LIGHTER) console.warn(`The graphics were taken away ${losses().length} times as a page opened: this one has less of the look (step ${LIGHTER} of 2)`);
+  if (LIGHTER) console.warn(`${IOS ? 'The game was thrown out' : 'The graphics were taken away'} ${losses().length} times${IOS ? '' : ' as a page opened'}: this one has less of the look (step ${LIGHTER} of 2)`);
 }

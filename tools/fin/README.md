@@ -553,6 +553,19 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
 - Not built: the tarmac as the recordings show it, light grey with patches and dust (33 and 34). Martin saw pictures of it: "lighter is
   not better in my view, lets leave it".
 
+## What lies on the tarmac beside the line (26 Dec 2026)
+
+Martin: "away from the ideal line, there is perhaps a bit of dust, some rubber bits, fine a nd a few coarser. driving over them kicks up the dust and throws the rubber?", then of more such
+things "1, 2, 3 and perhaps a not so dramatci 5 too" (stones dragged onto the road, clods and grass, pine needles and cones, the powder over an oil spill). `&litter=0` without.
+
+- The bits: `/tmp/bv/bin/python -I tools/race/blender/litter.py [units] [tiles] [puffs] [--look <folder for pictures>]` (bpy 5.3.1 in a venv; `units` 10 s, the pictures some minutes) writes
+  `public/data/litter/units.bin` (rolls, crumbs and torn strips of rubber, stones, pebbles, clods, turf, needles, cones, twigs), `tiles.webp` (five tiles of fine bits seen from above, with
+  their shade) and `puffs.webp` (sixteen puffs of dust lit from three sides). Another track's own things: `units([...], '<file>', out=<folder>)` from a script that imports it.
+- What lies where: `src/world/hml/tracklitter.js`, by the lap's own shape. It reads the bends and apexes (`tarmac.js`), how worn the road is at a spot (`lapline.js`, `worn`: nothing lies on the
+  line itself), the kerbs, the trees beside the road and the rails (nothing lands behind one). By hand are only `SAND` (bare ground beside the road) and `POWDER` (two oil spills).
+- What a car does: `src/race/litter.js` (wheels, the wind behind a car, tyres that bring earth and stones back from the verge) for the player's own car and the six nearest others.
+- `__game.ahv().info().litter` says what lies round the car, and how much was thrown, blown, brought and raised since the page started.
+
 ## Where car people meet, and the cars in the city's car parks (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail
 them in Helsinki and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Six of the twenty are

@@ -108,6 +108,9 @@ const ROWS = [
   ['froad', 'FRONT ROAD MIRROR', 0, 6, 0.1],
   ['topsky', 'TOP SKY MIRROR', 0, 4, 0.05],
   // tarmac: sheen and thin mirror
+  // the streets' wear, in the cities that have it (src/world/roadwear.js)
+  ['rwear', 'WORN WHEEL TRACKS AND CRACKS', 0, 2, 0.05],
+  ['rpaint', 'WORN ROAD PAINT', 0, 2, 0.05],
   ['gloss', 'ROAD SHEEN', 0, 5, 0.1],
   ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05],
   ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05],
@@ -126,6 +129,7 @@ const ROWS = [
   ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05],
   ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05],
   ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05],
+  ['rwater', 'WATER IN THE WHEEL TRACKS', 0, 1, 0.05],
   ['litwin', 'LIT WINDOWS', 0, 1.5, 0.05],
   ['rooms', 'LIT WINDOWS (FINLAND)', 0, 1, 0.02],
   ['wear', 'WORN WALLS', 0, 2, 0.05],

@@ -24,6 +24,7 @@ import { ahvLimits } from './ahvlimits.js';
 import { thunderLimits } from './thunderlimits.js';
 import { bikLimits } from './biklimits.js';
 const CROSS_CLEAR = 16;    // m: no Ahvenisto gate this near the other road where the lap crosses itself
+const AHV_OWN = 1.5;       // m past the ground Martin gave each part (ahvrelax.js) its gates always reach
 
 export const WIDE = 50;             // metres beyond the road a gate reaches
 export const INSIDE = 14;           // ... on the inside of a bend
@@ -137,7 +138,7 @@ export function* lapGatesSteps(track, gates) {
   // (Rapla's kart track has its own, a gate every 10 m: raplagates.js)
   // (and the Ahvenisto circuit, Martin 21 Dec 2026: "the usual gates", with its own limits and its crossing left alone)
   if (track.name === 'Rapla') { yield* raplaGatesSteps(track, gates); return; }
-  if (track.name === 'Ahvenisto') { yield* raplaGatesSteps(track, gates, ahvLimits(track), CROSS_CLEAR); return; }
+  if (track.name === 'Ahvenisto') { yield* raplaGatesSteps(track, gates, ahvLimits(track), CROSS_CLEAR, AHV_OWN); return; }
   if (track.name === 'Helsinki Thunder') { yield* raplaGatesSteps(track, gates, thunderLimits(track)); return; }
   if (track.name === 'Bikernieki') { yield* raplaGatesSteps(track, gates, bikLimits(track)); return; }
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;

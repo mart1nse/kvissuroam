@@ -91,14 +91,14 @@ export function treeShadeUniforms(shader) {
   if (MOVING_PIC) { shader.uniforms.uTreePicU = TREE_SHADE.u; shader.uniforms.uTreePicV = TREE_SHADE.v; shader.uniforms.uTreePicH = TREE_SHADE.h; shader.uniforms.uTreePicBox = TREE_SHADE.box; }
   else shader.uniforms.uTreePicAt = TREE_SHADE.at;
 }
-// how much of the picture shows at a pixel (0 inside the shadow's box while the shadow is on, 1 without a shadow), for a
-// fragment program with three.js's shadow lines
+// how much of the picture shows at a pixel (0 inside what shows of the shadow's box, src/sunbox.js, while the shadow is on, 1 without a
+// shadow), for a fragment program with three.js's shadow lines
 export const TREE_SHADE_OPEN = `
   float tpOpen = 1.0;
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   {
     vec3 tpc = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w;
-    tpOpen = 1.0 - uTreePicCast * directionalLightShadows[0].shadowIntensity * smoothstep(0.0, 0.1, min(min(tpc.x, 1.0 - tpc.x), min(tpc.y, 1.0 - tpc.y)));
+    tpOpen = 1.0 - uTreePicCast * directionalLightShadows[0].shadowIntensity * smoothstep(0.0, uSunWin.w, sunWinIn(tpc.xy));
   }
   #endif
 `;

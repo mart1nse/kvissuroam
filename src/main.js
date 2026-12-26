@@ -12,6 +12,7 @@ import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection, sunTo } from './world/sky.js';
 import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
+import { createSunBox, sunWinLines } from './sunbox.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
 import { MIST_LIGHT } from './world/mistlight.js';
@@ -448,7 +449,7 @@ jobs.setUploader(sendTex);
 // frame, taken by the frame itself after the queued work (not in a frame where that sent a picture, and the
 // warmer then sends none of its own): one picture, or about CARD_MB of the model's buffers, sent by drawing them
 // into a picture of one pixel (three.js sends a buffer when it first draws with it, wherever that is).
-const CARD_MB = 2;
+const CARD_MB = 1.5;
 // (a list's bytes, one that steps by four too, `bytes3` in src/world/cardonly.js: those were left for the first drawing at
 // the start and at a jump, 22 Dec 2026)
 function listBytes(a) { return (a?.isInterleavedBufferAttribute ? a.data.array : a?.array)?.byteLength || 0; }
@@ -580,7 +581,7 @@ const carLights = CAR_LIT ? parts[CITY].createCarLights(scene, { phone: isTouch 
 scene.fog = new THREE.Fog(FOG_COLOR, 420, 2800);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, quality.far);
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
-warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer, modelMB: isTouch && params.get('phonemb') !== '3' ? 1.5 : 3, swaps: !isTouch });
+warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer, modelMB: +params.get('modelmb') || 1.5, swaps: !isTouch });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 // (the cars whose own way the kept picture goes by: ours and the three nearest others, and how high the camera stands.
 // Their boxes hold the whole model: a bumper reaches up to 0.34 m past the length the car meets things with, the
@@ -719,26 +720,6 @@ function lookFlow(dt, who) {
 // options offered: "all of these seem needed too"): where the sky's sun is as the camera sees it, and how much the
 // camera faces it (none from 65 degrees aside, all within 35).
 const sunWay = sunDirection(), sunP = new THREE.Vector3();
-// The sun's shadow box moved with the car by whole texels of its picture (?shadowsnap=0 not): it slid by fractions of
-// one, so every leaf's dapple in the picture shimmered from frame to frame, on the ground and in the fog shadows that
-// read it (Martin, 16 Dec 2026, with a recording of Pirita's woods: "refresh rate is fairly slow which makes for a
-// stuttery fog"). The box's place is set across the sun's way on the shadow camera's own axes (three's lookAt with
-// the up of +y), along it as it was.
-const SHADOW_SNAP = params.get('shadowsnap') !== '0';
-const snapX = new THREE.Vector3(), snapY = new THREE.Vector3(), snapZ = new THREE.Vector3(), SNAP_UP = new THREE.Vector3(0, 1, 0);
-function snapSun(sun) {
-  if (!SHADOW_SNAP || !sun.castShadow) return;
-  const c = sun.shadow.camera, t = sun.target.position, step = (c.right - c.left) / sun.shadow.mapSize.x;
-  snapZ.copy(lights.sunOffset).normalize();
-  snapX.crossVectors(SNAP_UP, snapZ).normalize();
-  snapY.crossVectors(snapZ, snapX);
-  // (with the still shadow kept, src/shadowcache.js: the box goes in steps of some 6 m, along the sun's way too, so the
-  // kept part is drawn again a few times a second at speed and not at all standing)
-  const big = shadowCache ? Math.max(1, Math.round(SHADOW_STEP / step)) * step : step;
-  const x = t.dot(snapX), y = t.dot(snapY);
-  t.addScaledVector(snapX, Math.round(x / big) * big - x).addScaledVector(snapY, Math.round(y / big) * big - y);
-  if (shadowCache) { const z = t.dot(snapZ); t.addScaledVector(snapZ, Math.round(z / big) * big - z); }
-}
 function lookSun() {
   if (!look) return;
   sunP.copy(sunWay).transformDirection(camera.matrixWorldInverse);
@@ -837,15 +818,27 @@ sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
 if (NEW_TREES && quality.realTrees) parts[CITY].loadTrees(renderer, { small: isTouch || !!xlow, tight: tightPhone, sun: lights.sunOffset });      // (on their way while the map is read: src/trees/index.js)
-// The sun's shadow of what stands still kept on the card and drawn again only when its box moves (some 6 m) or every
+// The sun's shadow of what stands still kept on the card and drawn again only when its box moves or every
 // half second; each frame it is copied back and only what moves is drawn over it (src/shadowcache.js; Martin, 17 Dec
 // 2026, the night's ideas: "keep the tree and house shadows still and only redraw what moves"; ?shadowcache=0 the old way).
 // Computers only: a phone casts no trees' shadows, its pass is the car's and a few things'.
-const SHADOW_STEP = 6;
 // (?fin=1, CALM_SHADOW in src/city.js: the still part drawn in three frames, two on a phone, seldom while nothing changes, and
 // phones have it, an iPhone with little memory in one frame and one buffer; `&shadowparts=1`)
 const SHADOW_PARTS = CALM_SHADOW ? Math.min(3, Math.max(1, +(params.get('shadowparts') || (tightPhone ? 1 : isTouch ? 2 : 3)))) : 1;
-const shadowCache = (!isTouch || CALM_SHADOW) && params.get('shadowcache') !== '0' ? createShadowCache(renderer, lights.sun, scene, { parts: SHADOW_PARTS, calm: CALM_SHADOW }) : null;
+const SHADOW_KEPT = (!isTouch || CALM_SHADOW) && params.get('shadowcache') !== '0';
+// Where the box of that shadow stands, and what of it shows (src/sunbox.js): the box steps some 16 m at a time, two or three times a second at speed, and
+// what shows goes along with the car evenly inside it. (`&sunbox=0` in its steps of 6 m, all of it showing, as it was till 26 Dec 2026)
+const sunBox = createSunBox(lights.sun, { keep: SHADOW_KEPT, steps: params.get('sunbox') === '0', parts: SHADOW_PARTS });
+const shadowCache = SHADOW_KEPT ? createShadowCache(renderer, lights.sun, scene, { parts: SHADOW_PARTS, calm: CALM_SHADOW, shown: sunBox.shown, ahead: () => { if (sunBox.ahead()) sunStands(); } }) : null;
+// the light where its box stands, and the trees that throw their shade into it (src/world/scenery.js)
+function sunStands() {
+  lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);
+  treeShadowBox(sunBox.mid, lights.sunOffset, lights.sun.shadow.camera.right);
+}
+function sunFrame(dt, p, lead) {
+  if (sunBox.place(p, lead, lights.sunOffset, dt)) shadowCache?.stir();
+  sunStands();
+}
 // what stands wholly behind something is left out of the frame's drawing (src/occlude.js): pages with the richer look
 const occlusion = createOcclusion(renderer, scene, camera, haze, RICH_LOOK || RICH_TOWN || params.get('occlude') === '1');
 // The light's height over the ground, the look's `sunh` (SUN HEIGHT, degrees; 26 as it has been): the sky's own sun stands
@@ -983,24 +976,10 @@ const MIST = { value: 0 };
 // its last fifth so the far edge still meets the sky (he, with far trees kept to 250 under HAZE TO 270: "they are
 // still fairly white in the back?"). `?plaintone=0` the old.
 const PLAIN_TONE = !/[?&]plaintone=0/.test(location.search);
-// The sun's shadow fades out over the last tenth of its box towards each side (some 14 m across the sun's way, 16 along
-// it) instead of stopping at the box's edge (Martin, 17 Dec 2026, with a recording of the Toomemägi lap: "the tree shades
-// etc ... a bit too sudden steps"): with the still shadow kept (src/shadowcache.js) the box goes in steps of some 6 m, so
-// at its far edge a 6 m strip of the woods' shade landed on the road in one frame, most of all towards the sun. One
-// smoothstep in three's own shadow lines: no read, no program more. `?shadowedge=0` the hard edge.
-if (params.get('shadowedge') !== '0') {
-  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment;
-  THREE.ShaderChunk.shadowmap_pars_fragment = n0.replaceAll('return mix( 1.0, shadow, shadowIntensity );',
-    'return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, 0.1, min( min( shadowCoord.x, 1.0 - shadowCoord.x ), min( shadowCoord.y, 1.0 - shadowCoord.y ) ) ) );');
-  if (THREE.ShaderChunk.shadowmap_pars_fragment === n0) console.warn('shadow edge fade: three\'s shadow lines not found');
-}
-// A shadow of no strength is not read at all: the sun's while it rests under the rung that has it (`rest` in src/quality.js).
-// The strength is a uniform, so the graphics card takes one way for the whole drawing and skips the reads.
-{
-  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, n1 = n0.replace('float shadow = 1.0;', 'if ( shadowIntensity <= 0.0 ) return 1.0;\n\n\t\t\tfloat shadow = 1.0;');
-  if (n1 === n0) console.warn('resting shadow: three\'s shadow lines not found');
-  THREE.ShaderChunk.shadowmap_pars_fragment = n1;
-}
+// The sun's shadow fades out over the last 14 m of what shows of it (16 along the sun's way) instead of stopping at an
+// edge (Martin, 17 Dec 2026, with a recording of the Toomemägi lap: "the tree shades etc ... a bit too sudden steps"), and none of it is
+// read outside that or while it has no strength. Lines in three's own shadow lines: no read, no program more. `?shadowedge=0` the hard edge.
+sunWinLines(params.get('shadowedge') !== '0');
 // The sun's light on a car's paint and glass with an even soft edge where the rays are made anew: three.js turns its five reads of the shadow's picture
 // by a pattern of the screen, and in the clear coat, where the sun's own spark is many times brighter than white, that pattern stood as a screen of fine
 // dots round every fleck of sun that comes through the leaves (the 190E's roof at Ahvenisto, 24 Dec 2026). There nine reads in three rows, the same for
@@ -1321,7 +1300,7 @@ function placeHaze(x, z) {
   if (!HAZE) return;
   lowCloudPut();
   fogOdo();
-  { const c = lights.sun.shadow.camera; FOG_SHADE.y = c.right; FOG_SHADE.z = c.far - c.near; }      // (the fog shadows' reach and depth)
+  { const c = lights.sun.shadow.camera; FOG_SHADE.y = sunBox.reach; FOG_SHADE.z = c.far - c.near; }      // (the fog shadows' reach and depth)
   if (SOFT_FAR) { SHADE_SOFT.x = (SHADE_SOFT.x + 0.618034) % 1; SHADE_SOFT.y = temporal?.on ? northLook.soft : 0; SHADE_SOFT.z = 1 / FOG_SHADE.z; }
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const e = HAZE.town ? 0 : smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
@@ -1405,9 +1384,9 @@ function ownCarAO(m) {
 // (Finland dry everywhere, ChatGPT's plan of 21 Dec 2026, #2274: the tarmac and the evening's film leave the car dry there too)
 const carWet = CARWET_ON ? createCarWet(PARNU ? { dryTarmac: true, dust: 0.35 } : HML || BORN_NEW ? { dryTarmac: true } : undefined) : null;
 if (carWet) { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); carWet.frame(model); }; }
-// (four rounds a second with the fade, Martin, the same evening: "the fade and fewer rounds work really good. perhaps it can
+// (rounds a second: four with the fade, Martin, the same evening: "the fade and fewer rounds work really good. perhaps it can
 // even be dropped from 5 to 4?")
-const MIRROR_RATE = isTouch ? 0.6 : MIRROR_FADE ? 0.4 : 1;
+const MIRROR_PACE = isTouch ? 6 : MIRROR_FADE ? 4 : 10;
 // (the damp patches off the racing line and the puddles in the grass, DAMP in src/world/terrain.js: the look's `damp`,
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
 const DAMP_ON = WET_ON && params.get('damp') !== '0';
@@ -1842,7 +1821,7 @@ function northFrame(dt, elapsed) {
   const even = north.frame(dt, elapsed, lights.sun, !!waterMirror, sentNow > 0 || carSent > 0, camera);
   if (even !== DUSK.north) { DUSK.north = even; duskPut(); }
 }
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && !REFLECT_PHONE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : (REFLECT_PHONE && !MIRROR_FADE) || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '', offGloss: params.get('offgloss') !== '0', even: params.get('mirroreven') !== '0', live: !!north }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { pace: MIRROR_PACE, phone: REFLECT_PHONE, apart: MIRROR_FADE && params.get('mirrorapart') !== '0', fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && !REFLECT_PHONE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : (REFLECT_PHONE && !MIRROR_FADE) || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '', offGloss: params.get('offgloss') !== '0', even: params.get('mirroreven') !== '0', live: !!north }) : null;
 // (its rounds a second: halved by the hold, and halved on a computer's rung with the lighter shadow, see applyFx)
 // The water's true mirror (src/world/watermirror.js; Martin, 15 Dec 2026, of a bridge over the river: "any structures in
 // the water ... should also be mirrored"): a computer's, on the rungs where the car's mirror runs, six pictures a second
@@ -1861,9 +1840,9 @@ function waterMirrorFrame(busy, left) {
   waterMirror.held = waterHeld;
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
-  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt, left);
+  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did !== 0, waterDt, left);      // (not beside a look round the car)
 }
-function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
+function mirrorRate() { if (reflect) reflect.pace = MIRROR_PACE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
 // the mirror was super, even in full mode it does not need to be that good"; ?mirrorfull=1 sharp, half size over 80 km/h)
 if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull') !== '1') reflect.small = true;
@@ -6041,6 +6020,7 @@ if (DRAG) {
 // key, is read before the key list so it shifts down; a car with thrusters keeps the automatic then, see fitBox)
 addEventListener('keydown', (e) => {
   if (e.repeat || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !(drag?.stick || car?.hand) || board.open || overlayOpen()) return;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;      // (typed, in the sliders' search box: src/tune.js)
   gearBy(e.code === 'KeyE' ? 1 : -1);
   e.preventDefault();
 }, true);
@@ -6554,7 +6534,7 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   // (CLOSE a touch further back and higher, and more pull-back with speed, Martin 16 Dec: "the nearer chase cam, lets bring
   // it just a touch higher and more far away. also increase the distance a bit when speed is growing": 0.715 to 0.75 of
   // the distance, the speed's share 0.5 to 0.7 of the chase's, the eye a tenth lower where it was a seventh)
-  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.25 * near);
+  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
   const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
   // how steeply the ground falls away ahead (positive downhill), read off the ground itself
   if (!tg.airborne && !tg.inWater) {
@@ -7220,18 +7200,14 @@ function frame(ts) {
   if (wetStreaks) wetStreaks.update(Math.min(1, DAMP.rain.value) * wetMirror.streak, camera.position, world, props ? props.heads : NO_HEADS, Math.floor(scene.fog.far), dt);
   if (ambience) ambienceFrame(dt);
   rigaLines?.frame((mp ? mp.serverNow() : Date.now()) / 1000, rawDt, camera, scene.fog.far);      // (the trams and trains where they are at this second)
-  if (intro) lights.sun.target.position.copy(camLook);
-  else lights.sun.target.position.set(tg.x, tg.y, tg.z);
   carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.bodies() || NO_CARS, parked, camera.position, lights.sunOffset, sunShade(), !isTouch, model?.wheels, rigaLines?.close);
   if (carLights) carLightsFrame(dt);
-  snapSun(lights.sun);
-  lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);
+  sunFrame(dt, intro ? camLook : tg, intro ? null : camera);      // (the box of the sun's shadow: src/sunbox.js)
   water.update(elapsed);
   edge.mat.uniforms.uCam.value.copy(camera.position);
   edge.mat.uniforms.uTime.value = elapsed;
   // less detail at speed: the leafy trees nearer, small far things left out (src/speedcut.js)
   speedCutStep(rawDt);
-  treeShadowBox(lights.sun.target.position, lights.sunOffset, lights.sun.shadow.camera.right);      // (which leafy trees the shadow pass draws: src/world/scenery.js)
   updateTrees(elapsed, camera.position);
   kuuni?.frame(dt, camera);                       // the Anderson's hologram turns to the camera
   tileTimer -= dt;
@@ -7415,7 +7391,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   // time and nothing else, so a page with the Toomemägi remaster and one without can be driven the same and compared)
   step(inp = {}, n = 1) { for (let i = 0; i < n; i++) { stepCar(car, inp, around(car), 1 / 60); trackside.collide(car); props.update(car, 1 / 60); updateShelters(car, 1 / 60, audio); if (orident.info()) orident.update(car, 1 / 60, audio); updateFences(car, 1 / 60, audio); } },
   wetMirror, wetStreaks, rainbow, lampLight, carLights, streetAir, ambience, drawScene, ownLight: () => ownLight, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, tapaCross: () => tapaCross, thunderPlace: () => thunder, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, ferries: () => ferries, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, driftRuns: () => driftRuns, goDrift, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
+  skins: () => skinLog, tapaCross: () => tapaCross, thunderPlace: () => thunder, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, ferries: () => ferries, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, driftRuns: () => driftRuns, goDrift, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, sunBox, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

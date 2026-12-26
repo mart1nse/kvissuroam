@@ -6,7 +6,7 @@
 // (each square's error at each block size is measured once, as the tile is built). Near the car all is as it was.
 // What is changed is only a tile's list of triangles: the points stay on the card, and a block by a finer neighbour
 // takes that one's points along their side (a fan round its middle), so no crack opens. A square is looked at again
-// when the camera has gone some 10 m (further for the far ones), a tile or a few written a frame, the nearest first.
+// when the camera has gone some 45 m (further for the far ones), a tile or a few written a frame, the nearest first.
 // What lies on the ground (painted lines, tyre marks) was made for the full surface: `pushBack` sets the ground's depth
 // back by what a pixel's error can bring it forward. `?groundlod=0` the way of before, `?groundpx=` the picture's height
 // to count its pixels by.
@@ -16,6 +16,12 @@ const Q = typeof location === 'undefined' ? '' : location.search;
 export const GROUND_LOD = !/[?&]groundlod=(0|old)\b/.test(Q);
 const PX = +(/[?&]groundpx=(\d+)/.exec(Q)?.[1] || 0);
 const CELL = 16;                   // m, a square's side
+// How far (m) the camera goes before a tile is looked at again: each square is as fine as from that much nearer, so its blocks are good all that way. It was
+// 10 until 26 Dec 2026 (Martin, of driving round Helsinki: "perhaps a bit of stutteriness"): a tile's list goes to the card whole, a map square there is one
+// tile of 640 m, and one frame in five of the Thunder lap wrote 0.6 to 2 MB of triangles again, 14 MB a second. 45 m is 2.5 MB a second, one frame
+// in twelve, with a fourteenth more of the ground's triangles, near the car, where they are few.
+const AHEAD = 45;
+const A_FRAME = 3e5;               // bytes of lists: no other is written in a frame that has written that much
 const SIZES = [1024, 2048, 4096, 8192, 16384, 28672, 51200, 102400, 204800, 212992];       // triangles a list has room for
 
 // How far (m) a square's surface in blocks of 2, 4, ... C cells lies from the full one at most: q x q squares, L sizes each
@@ -137,7 +143,7 @@ export function createGroundLod({ res, hn, scale, stride, S, grid0, whole }) {
   // each square's block size as seen from x, z. Until the camera has gone `slack` from there it is good
   function look(t, x, z) {
     const { q, err, lv } = t;
-    t.rx = x; t.rz = z; t.slack = Math.max(10, reach(t, x, z) * 0.06);
+    t.rx = x; t.rz = z; t.slack = Math.max(AHEAD, reach(t, x, z) * 0.06);
     let changed = false, sides = 0;
     for (let j = 0; j < q; j++) {
       const z0 = t.z0 + j * CELL, dz = Math.max(z0 - z, z - z0 - CELL, 0);
@@ -190,7 +196,7 @@ export function createGroundLod({ res, hn, scale, stride, S, grid0, whole }) {
     letGo(was);
   }
   // each frame: the squares looked at again where the camera has gone far enough, and the tiles that changed written, the
-  // nearest first, for some 0.8 ms (one at least)
+  // nearest first, for some 0.8 ms or A_FRAME (one at least)
   function update(x, z, height) {
     atX = x; atZ = z; tick++;
     if (!tiles.size) return;
@@ -203,12 +209,14 @@ export function createGroundLod({ res, hn, scale, stride, S, grid0, whole }) {
       if (t.dirty) t.d = reach(t, x, z);
     }
     const t0 = performance.now();
+    let sent = 0;
     do {
       let best = null;
       for (const t of tiles) if (t.dirty && !t.plain && (!best || t.d < best.d)) best = t;
       if (!best) return;
       write(best);
-    } while (performance.now() - t0 < 0.8);
+      if (best.list) sent += best.n * best.list.a.array.BYTES_PER_ELEMENT;
+    } while (sent < A_FRAME && performance.now() - t0 < 0.8);
   }
   // a tile another place cuts holes in (the velodrome's tunnel ramps) is drawn whole again, its list left to that place
   function plain(ch) { const t = ch.lod; if (!t || t.plain) return; t.plain = true; letGo(t.list); t.list = null; ch.mesh.geometry.setDrawRange(0, Infinity); round(t, 15); }

@@ -53,3 +53,9 @@ Worth knowing
 - The central square is warped in the real world too: its slabs lie on the map's own ground (`M.ground`), 5 cm over it, so a car
   drives on what is drawn. The pool is level with the slabs and a car drives through it; its water is a piece of the map's.
 - The churchyard's wall is drawn on the line measured from the flight; a car meets the map's own line, up to 4 m off at the south end.
+
+## Broken edges of tarmac (26 Dec 2026, `?fin=1`)
+
+After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs rapla <dump.json>`, then
+`python3 -I tools/bake/roadwear.py city=rpl dump=<dump.json>` (under a minute; `wear/` and `src/world/rpl/wearlist.json`).
+An edge that lies wrong is mended in that tool, never in the game (its head says how they are found).

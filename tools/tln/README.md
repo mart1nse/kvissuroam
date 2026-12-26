@@ -313,3 +313,9 @@ After a new bake of the squares, the pavements or the survey, in this order (a d
 Then `roadside.py` (above), which puts a wire's pole off the carriageway. Nothing of it is within 1.2 km of the two laps. A tram stops for nothing: a car in its
 way is shoved off the rails. A wrong colour is mended in the paint, a wrong way in `tramlines.py`, never in the game. No operator's name, number or badge, nobody
 in them, and no bell (nobody asked for sounds).
+
+## Broken edges of tarmac (26 Dec 2026, `?fin=1`)
+
+After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tallinn <dump.json>`, then
+`python3 -I tools/bake/roadwear.py city=tln dump=<dump.json>` (under a minute; `wear/` and `src/world/tln/wearlist.json`, Tapa's with them).
+An edge that lies wrong is mended in that tool, never in the game (its head says how they are found).

@@ -1,8 +1,8 @@
 // The metro between Sörnäinen and Kalasatama, over the Helsinki Thunder course: out of its tunnel, along the cutting, on a viaduct beside and
 // over the course, and through Kalasatama's glass station, which stands across the road (?fin=1). The shapes are Blender's
 // (tools/hel/thunder/blender/metro.py -> public/data/hel/bake/metro.bin), the line and its heights the National Land Survey's laser flight of 2008. A car
-// meets the pillars alone, and none stands on the course; nobody drives up here. An orange train goes over now and then, 88 m of it, from the
-// clock: two lists of four places written a frame while one is in sight, nothing else.
+// meets the pillars alone, and none stands on the course; nobody drives up here. An orange train goes over now and then, 88 m of it, by the
+// clock the players share: METRO says where, src/world/hel/lines.js draws it with the city's trams and trains.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
@@ -53,6 +53,26 @@ export function metroWorld(world, keep) {
 
 const NEAR = 700, MX = 1560, MZ = 7900;                           // m from the viaduct's middle at which it is built
 const PERIOD = 96, RUN = 34, LONG = 22.2;                         // s between two trains a way, s a train takes from the tunnel to the station, a carriage and its coupling
+const FROM = -4 * LONG, TO = HALL + 4 * LONG + 4;                  // where a train's middle is before it comes out of the tunnel, and behind the station's front
+// (a train eases off to stop in the station and gathers speed out of it: a share 0..1 of the way at a share of its time)
+const eased = (t) => t * (1.45 - 0.45 * t);
+// The trains' two ways as lines of src/world/lines.js, which draws them (src/world/hel/lines.js): one train a way every PERIOD s of the clock the players share, half a
+// period after one another. (What stands past the station's front or in the tunnel is behind their dark: the carriages go through it.)
+const OLD = typeof location !== 'undefined' && /[?&]lines=0/.test(location.search), P0 = [0, 0, 0], P1 = [0, 0, 0];
+export const METRO = [1, -1].map((way) => ({
+  closed: true,
+  along(k, now) {
+    const t = (((now + (way < 0 ? PERIOD / 2 : 0)) % PERIOD) + PERIOD) % PERIOD / RUN;
+    return t < 1 ? 4 * LONG + (TO - FROM) * (way > 0 ? eased(t) : 1 - eased(1 - t)) : -1;
+  },
+  // s metres along its way: on the right hand of two tracks, on the rails' heads
+  place(s, out, o) {
+    const q = way > 0 ? FROM - 2 * LONG + s : TO + 2 * LONG - s;
+    on(q - 3 * way, P0); on(q + 3 * way, P1);
+    const dx = P1[0] - P0[0], dz = P1[1] - P0[1], l = Math.sqrt(dx * dx + dz * dz);
+    out[o] = (P0[0] + P1[0]) / 2 - (dz / l) * 2.05; out[o + 1] = (P0[2] + P1[2]) / 2 + 0.16; out[o + 2] = (P0[1] + P1[1]) / 2 + (dx / l) * 2.05;
+  },
+}));
 
 export function createMetro(scene, world, { shadows = true, phone = false } = {}) {
   const group = nearby(new THREE.Group());
@@ -87,7 +107,8 @@ export function createMetro(scene, world, { shadows = true, phone = false } = {}
     { const [x, y, z, yaw] = place(HALL, 2); lay('metrohallend', [[x, y, z, yaw]], { within: 700 }); }
     lay('metrocolumn', COLUMNS.filter((p) => p.spot).map((p) => [p.spot[0], p.spot[1], p.spot[2], p.spot[3]]), { within: 500 });
     yield;
-    // the trains: one each way, four carriages of copies; they stand in the tunnel until their time
+    // the trains as they were (`&lines=0`): one each way, four carriages of copies; they stand in the tunnel until their time
+    if (!OLD) { done = true; return; }
     const away = []; for (let i = 0; i < 8; i++) away.push([LINE[0][0] - 60, LINE[0][2] - 30, LINE[0][1] - 20, 0]);
     train = bakedCopies(M.metrocar, away, { within: phone ? 400 : 700, name: 'metro train' });
     const ball = new THREE.Sphere(new THREE.Vector3(1545, 8, 7895), 330);
@@ -102,10 +123,7 @@ export function createMetro(scene, world, { shadows = true, phone = false } = {}
     F[o] = c; F[o + 1] = (B[2] - A[2]) / 14; F[o + 2] = n; F[o + 3] = 0; F[o + 4] = 0; F[o + 5] = 1; F[o + 6] = 0; F[o + 7] = 0; F[o + 8] = -n; F[o + 9] = 0; F[o + 10] = c; F[o + 11] = 0;
     F[o + 12] = (A[0] + B[0]) / 2 - n * v; F[o + 13] = (A[2] + B[2]) / 2 + 0.16; F[o + 14] = (A[1] + B[1]) / 2 + c * v; F[o + 15] = 1;
   }
-  // (a train eases off to stop in the station and gathers speed out of it: a share 0..1 of the way at a share of its time)
-  const eased = (t) => t * (1.45 - 0.45 * t);
   let parked = false;
-  const FROM = -4 * LONG, TO = HALL + 4 * LONG + 4;
   function run() {
     const t = (performance.now() / 1000) % PERIOD, east = t < RUN, west = t > PERIOD / 2 && t < PERIOD / 2 + RUN;
     if (!east && !west) { if (parked) return; parked = true; } else parked = false;

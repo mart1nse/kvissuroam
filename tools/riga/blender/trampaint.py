@@ -43,7 +43,7 @@ class Sheet:
     """A chart being painted: c its colours as light, u v y where each dot lies on the body."""
 
     def __init__(self, name, skin=None, o=1, end='n'):
-        self.ch = T.CH[name]
+        self.ch = T.CH[name] if isinstance(name, str) else name
         A, B = self.ch.grid()
         self.a, self.b, self.ppm = A, B, self.ch.ppm
         self.c = np.zeros((*A.shape, 3))
@@ -402,29 +402,29 @@ def painted():
     return out
 
 
-def shades():
-    """How open each dot of the picture is, by Cycles, with everything standing round it; under 0 where no shape shows it."""
+def shades(sets=None, shown=lambda f: f.part != 'glass', samples=SAMPLES, reach=REACH):
+    """How open each dot of the picture is, by Cycles, with everything standing round it; under 0 where no shape shows it. sets: the kits that stand together,
+    [[(kit, where along u)...]...]; shown: which of their faces take part."""
     import bpy
-    S = T.SIZE
-    total = np.full((S, S), -1.0, np.float32)
-    for kits in ([T.lowhead(2), T.lowmid(2)], [T.tatra(2)]):
+    W, S = T.Chart.wide, T.Chart.tall
+    total = np.full((S, W), -1.0, np.float32)
+    for kits in sets or ([(T.lowhead(2), T.JOINT), (T.lowmid(2), 0.0)], [(T.tatra(2), 0.0)]):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         sc = bpy.context.scene
-        sc.render.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.seed = 'CYCLES', 'CPU', SAMPLES, 26
-        sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = REACH
-        img = bpy.data.images.new('ao', S, S, alpha=True, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
-        img.pixels.foreach_set(np.zeros(S * S * 4, np.float32))
+        sc.render.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.seed = 'CYCLES', 'CPU', samples, 26
+        sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = reach
+        img = bpy.data.images.new('ao', W, S, alpha=True, float_buffer=True); img.colorspace_settings.name = 'Non-Color'
+        img.pixels.foreach_set(np.zeros(W * S * 4, np.float32))
         mat = bpy.data.materials.new('m'); mat.use_nodes = True
         node = mat.node_tree.nodes.new('ShaderNodeTexImage'); node.image = img; mat.node_tree.nodes.active = node
         obs = []
-        shift = {0: T.JOINT, 1: 0.0}
-        for n, k in enumerate(kits):
+        for k, shift in kits:
             for lit in (True, False):
-                fs = [f for f in k.f if bool(f.uv) == lit and f.part != 'glass']
+                fs = [f for f in k.f if bool(f.uv) == lit and shown(f)]
                 V, F, N, UV = [], [], [], []
                 for f in fs:
                     b = len(V)
-                    V += [(p[0] + (shift[n] if len(kits) > 1 else 0), -p[2], p[1]) for p in f.p]; F.append(tuple(range(b, b + len(f.p))))
+                    V += [(p[0] + shift, -p[2], p[1]) for p in f.p]; F.append(tuple(range(b, b + len(f.p))))
                     if lit:
                         N += [(q[0], -q[2], q[1]) for q in f.smooth or [f.n] * len(f.p)]; UV += [(u, 1 - v) for u, v in f.uv]
                 me = bpy.data.meshes.new('s'); me.from_pydata(V, [], F)
@@ -441,8 +441,8 @@ def shades():
         bpy.context.view_layer.objects.active = obs[0]
         sc.render.bake.margin, sc.render.bake.use_clear = 5, True
         bpy.ops.object.bake(type='AO')
-        px = np.zeros(S * S * 4, np.float32); img.pixels.foreach_get(px)
-        px = px.reshape(S, S, 4)[::-1]
+        px = np.zeros(W * S * 4, np.float32); img.pixels.foreach_get(px)
+        px = px.reshape(S, W, 4)[::-1]
         got = px[..., 3] > 0.5
         total[got] = px[..., 0][got]
     return total
@@ -469,7 +469,12 @@ def together(ao=None):
                     k = (1 - SHADE * (1 - np.clip(a, 0, 1)))[..., None]
             pic[box] = enc(np.clip(c * k, 0, 1))
         own[box] = True
-    for part, (x, y) in T.SPOTS.items():
+    return whole(pic, own, T.SPOTS)
+
+
+def whole(pic, own, spots):
+    """The picture in bytes: a white spot for what no chart shows, and every dot of nobody's the nearest one's."""
+    for part, (x, y) in spots.items():
         box = (slice(y - 14, y + 14), slice(x - 14, x + 14))
         pic[box] = (1, 0, 0) if part == 'glass' else (1, 1, 1); own[box] = True
     i = ndimage.distance_transform_edt(~own, return_distances=False, return_indices=True)
@@ -477,12 +482,21 @@ def together(ao=None):
 
 
 def view(pic, to):
-    """Both trams in a small studio, to look at before the game has them."""
+    """Both trams, to look at before the game has them."""
+    blue = ((0.85, 0.85, 0.87), soft(BLUE), None)
+    studio(pic, to, T.SPOT, [(T.lowhead(2), T.JOINT, 0, 1, blue), (T.lowmid(2), 0, 0, 1, blue), (T.mirrored(T.lowhead(2)), -T.JOINT, 0, -1, blue), (T.tatra(2), 6, -9.0, 1, blue), (T.tatra(2), -8.9, -9.0, 1, blue)],
+           {'front': ((21.5, 4.4, 1.7), (14.4, 0.2, 1.6), 40), 'side': ((8, 13, 1.8), (8, 0, 1.7), 26), 'joint': ((7.8, 5.2, 1.5), (4.6, 0.6, 1.5), 32), 'roof': ((14, 8, 7), (5, 0, 2.6), 32),
+            'old': ((18.2, -4.2, 1.7), (11.4, -8.8, 1.5), 40), 'oldside': ((6, 0.0, 2.4), (6, -9, 1.5), 26), 'oldtail': ((-20.5, -4.6, 1.9), (-13, -8.8, 1.6), 36), 'oldnear': ((8.6, -4.4, 1.5), (9.6, -8.0, 1.1), 26)})
+
+
+def studio(pic, to, spot, stands, looks, size=(1280, 720)):
+    """Kits in a small studio. stands [(kit, u, v, which way round, (the glass's plain colour, the livery's first, its second or None))...]; looks {name: (the
+    camera's u, v, y, what it looks at, its lens in mm)}."""
     import bpy
     from mathutils import Vector
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; sc.render.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = 'CYCLES', 'CPU', 20, True
-    sc.render.resolution_x, sc.render.resolution_y, sc.view_settings.view_transform = 1280, 720, 'Standard'
+    sc.render.resolution_x, sc.render.resolution_y, sc.view_settings.view_transform = *size, 'Standard'
     sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
     bg = sc.world.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.62, 0.70, 0.85, 1); bg.inputs[1].default_value = 0.75
     sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sun.data.energy, sun.data.angle = 2.6, 0.03; sun.rotation_euler = (math.radians(50), 0, math.radians(35)); sc.collection.objects.link(sun)
@@ -490,14 +504,17 @@ def view(pic, to):
     path = os.path.join(to, 'atlas.png'); Image.fromarray(pic).save(path)
     img = bpy.data.images.load(path)
 
-    def mat(name, rough, glass=False):
+    def mat(name, rough, glass=None):
         m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree; b = n.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough
         t = n.nodes.new('ShaderNodeTexImage'); t.image = img
         if glass:
             r = n.nodes.new('ShaderNodeSeparateColor'); n.links.new(t.outputs[0], r.inputs[0])
             a = n.nodes.new('ShaderNodeMix'); a.data_type = 'RGBA'; n.links.new(r.outputs[1], a.inputs[0]); a.inputs[6].default_value = (0.012, 0.012, 0.014, 1)
-            c = n.nodes.new('ShaderNodeMix'); c.data_type = 'RGBA'; n.links.new(r.outputs[2], c.inputs[0]); c.inputs[6].default_value = (0.85, 0.85, 0.87, 1); c.inputs[7].default_value = (*soft(BLUE), 1)
-            n.links.new(c.outputs[2], a.inputs[7])
+            plain, first, second = glass
+            c = n.nodes.new('ShaderNodeValToRGB'); e = c.color_ramp.elements; n.links.new(r.outputs[2], c.inputs[0]); e[0].color, e[1].color = (*plain, 1), (*first, 1)
+            if second:
+                e.new(0.214).color = (*second, 1)            # (a half, as the picture is read here)
+            n.links.new(c.outputs[0], a.inputs[7])
             d = n.nodes.new('ShaderNodeMix'); d.data_type = 'RGBA'; n.links.new(r.outputs[0], d.inputs[0]); n.links.new(a.outputs[2], d.inputs[6]); d.inputs[7].default_value = (0.05, 0.055, 0.06, 1)
             n.links.new(d.outputs[2], b.inputs[0]); img.colorspace_settings.name = 'sRGB'
         else:
@@ -505,10 +522,12 @@ def view(pic, to):
             x = n.nodes.new('ShaderNodeMix'); x.data_type, x.blend_type = 'RGBA', 'MULTIPLY'; x.inputs[0].default_value = 1
             n.links.new(t.outputs[0], x.inputs[6]); n.links.new(c.outputs[0], x.inputs[7]); n.links.new(x.outputs[2], b.inputs[0])
         return m
-    M = {'glass': mat('g', 0.03, True), 'gloss': mat('p', 0.22), 'matt': mat('m', 0.75)}
+    M = {'gloss': mat('p', 0.22), 'matt': mat('m', 0.75)}
 
-    def stand(k, u, v, turn=1):
-        T.plainuv(k, T.SPOT)
+    for k, u, v, turn, livery in stands:
+        T.plainuv(k, spot)
+        if livery not in M:
+            M[livery] = mat('g', 0.03, livery)
         for part in dict.fromkeys(f.part for f in k.f):
             V, F, N, C, U = [], [], [], [], []
             for f in (f for f in k.f if f.part == part):
@@ -517,14 +536,9 @@ def view(pic, to):
             me = bpy.data.meshes.new(part); me.from_pydata(V, [], F); me.polygons.foreach_set('use_smooth', [True] * len(F)); me.normals_split_custom_set(N)
             me.color_attributes.new('col', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', [q for c in C for q in c])
             me.uv_layers.new(name='uv').data.foreach_set('uv', [q for p in U for q in p])
-            me.materials.append(M['glass' if part in ('glass', 'screen') else 'matt' if part in ('matt', 'truckmatt', 'folds') else 'gloss'])
+            me.materials.append(M[livery if part in ('glass', 'screen') else 'matt' if part in ('matt', 'truckmatt', 'folds') else 'gloss'])
             sc.collection.objects.link(bpy.data.objects.new(part, me))
-    stand(T.lowhead(2), T.JOINT, 0); stand(T.lowmid(2), 0, 0); stand(T.mirrored(T.lowhead(2)), -T.JOINT, 0, -1)
-    stand(T.tatra(2), 6, -9.0); stand(T.tatra(2), -8.9, -9.0)
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
-    # (u, v, y of the camera and of what it looks at, the lens in mm)
-    looks = {'front': ((21.5, 4.4, 1.7), (14.4, 0.2, 1.6), 40), 'side': ((8, 13, 1.8), (8, 0, 1.7), 26), 'joint': ((7.8, 5.2, 1.5), (4.6, 0.6, 1.5), 32), 'roof': ((14, 8, 7), (5, 0, 2.6), 32),
-             'old': ((18.2, -4.2, 1.7), (11.4, -8.8, 1.5), 40), 'oldside': ((6, 0.0, 2.4), (6, -9, 1.5), 26), 'oldtail': ((-20.5, -4.6, 1.9), (-13, -8.8, 1.6), 36), 'oldnear': ((8.6, -4.4, 1.5), (9.6, -8.0, 1.1), 26)}
     for name, (c, t, mm) in looks.items():
         if ONLY and name not in ONLY:
             continue

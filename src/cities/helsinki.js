@@ -9,6 +9,7 @@ export { createTunnels } from '../world/hel/tunnels.js';
 export { createThunder } from '../world/hel/thunder.js';
 export { bindThunderAds } from '../world/hel/thunderads.js';
 export { createMetro } from '../world/hel/metro.js';
+export { createHelLines } from '../world/hel/lines.js';       // (its trams, trains and metro)
 export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';
 export { createPave } from '../world/tln/pave.js';

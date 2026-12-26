@@ -26,7 +26,7 @@ async function page(name, car, phone = false) {
   await p.goto(`${base}?drag=1&q=low&trees=old`);
   await p.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 300000 });
   await p.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
-  await p.waitForFunction(() => __game.mode === 'drive' && __game.mp().online && !document.querySelector('#getready.show'), null, { timeout: 300000, polling: 500 });
+  await p.waitForFunction(() => __game.mode === 'drive' && !!document.querySelector('#menu.hidden') && __game.mp().online && !document.querySelector('#getready.show'), null, { timeout: 300000, polling: 500 });
   p.id = await p.evaluate(() => __game.mp().id);
   p.nm = name;
   return p;
@@ -87,7 +87,9 @@ await until(async () => { const s = await seen(A, C.id); return s.faded === 0 &&
 
 // 2) the opponent: a phone into lane 1, Ann's pair
 const P = await page('Pia', 'impreza', true);
-await onLine(P, 1);
+// (opposite Ann, who waits: the race of two begins at once, on a quick machine before the line is ever seen)
+await P.evaluate(() => __game.drag().goLine(__game.car, true, false, 1));
+await P.waitForFunction(() => ['line', 'tree'].includes(__game.drag().phase) && __game.drag().lane === 1 && __game.drag().strip.built, null, { timeout: 300000, polling: 100 });
 await until(async () => { const s = await seen(P, C.id); return s.pose && s.faded === 0 && !s.near && !s.tag; }, 30000, 'Pia does not draw Cid');
 await until(() => A.evaluate((id) => __game.drag().foe === id, P.id), 30000, 'Pia is Ann\'s foe');
 await until(async () => { const s = await seen(A, P.id); return s.near && s.model; }, 120000, 'Ann draws Pia whole');

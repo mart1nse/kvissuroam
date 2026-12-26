@@ -113,7 +113,7 @@ if (only.includes('phone')) {
   }
 }
 if (only.includes('plain')) {
-  for (const q of ['city=tartu', 'city=tartu&fin=1&garage=0']) {
+  for (const q of ['city=tartu&fin=0', 'city=tartu&fin=1&garage=0']) {
     console.log('the garage of before:', q);
     const p = await page(q);
     await p.waitForTimeout(500);

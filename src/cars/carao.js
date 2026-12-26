@@ -241,7 +241,8 @@ export function* bakeCarAOSteps(group, { wheels = null, receive = null, gain = 1
         if (since > 30000) { since = 0; yield; }
       }
     }
-    g.setAttribute('carAO', new THREE.BufferAttribute(out, 1, true));
+    const had = g.attributes.carAO;             // (the same list written again, where there is one: a new one would leave the old on the card)
+    if (had?.array?.length === n) { had.array.set(out); had.needsUpdate = true; } else g.setAttribute('carAO', new THREE.BufferAttribute(out, 1, true));
   }
   for (const { o } of rec) for (const mt of matsOf(o)) if (isCarMat(mt)) mt.userData.carAO = true;
   aoFill(group);

@@ -819,6 +819,13 @@ enough to make that happen at DRIVE.
   shadow picture asks `sunShade()` in `src/main.js`, not `renderer.shadowMap.enabled`: while the shadow rests its picture is an old one.
   `node tools/shadow-rest-test.mjs` (dev server, 40 s; `q=`, `touch`) holds 0 programs both ways, on a page whose graphics process is
   played by the test: each program takes its time and a question about one waits for the whole row, as on the computers that froze.
+- Nothing asks for a program that is still being built (26 Dec 2026; the players' figures two days after the new look went live: 10 of Rapla's 18 freezes of a second and more
+  on computers were "first use of shader physical", 3 to 10 s each, all on Windows, half a minute after DRIVE). Windows takes seconds over a long program, beside the page, and whoever
+  asks about it before it is done, or draws with it, waits that long. So the warmer asks the browser first (`isBuilt` in `src/warm.js`), and what wears an unbuilt one waits unseen
+  while the rest comes in, behind the bars and at a jump too; the own car keeps its simple body until the scan's programs are done (`glbbody.js`). For new code: a thing that takes
+  another's place asks `warm.holding`; a long program that only some places have is made behind the first bar (`addKindProbe` in `src/warmkinds.js`, as the recipe houses'); a small one of
+  a pass's own is made where the pass is made, not at its first drawing (`src/rays/canopy.js`), or it stands in the queue behind the long ones.
+  `node tools/first-use-test.mjs [q=city=...] [jump=<spot>] [glb=1000]` (dev server, a minute) plays such a computer and allows no stop.
 - What a lower level keeps of the tracks' small pieces (`PIECE_FX` in `src/world/rpl/grassfx.js`, set in `applyFx`; the same day): LOW drew
   473 thousand triangles at KART's start where HIGH draws 592. The wood floor's ferns, bilberry and scrub at every city's laps are
   seven tenths and under half of themselves on the lower rungs (`thin` in `woodfloor.js`: a piece's plants stand in a mixed order,

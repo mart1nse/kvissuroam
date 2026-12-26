@@ -205,10 +205,75 @@ function readyUnseen() {
   if (!unready.length || !renderer) return;
   const list = unready.splice(0).filter(attached);
   if (!list.length) return;
-  let mats = [];
+  let mats = [], shade = [];
   try { mats = [...renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const o of list) o.traverse(f); } }, camera, scene)]; } catch (err) { console.warn(err); }
-  try { mats.push(...shadowPrograms(list)); } catch (err) { console.warn(err); }
+  try { shade = shadowPrograms(list); mats.push(...shade); } catch (err) { console.warn(err); }
+  // (what the computer is still building stays out of the picture until it is built: see `built`)
+  if (!mats.every(built)) { const all = new Set(); for (const o of list) o.traverse((q) => { if (DRAWN(q)) all.add(q); }); setAside([...all], shade, unmade); }
   firstUse(mats);
+}
+
+// ---- Nothing is asked of a program that is still being built (26 Dec 2026, /stats, two days after Rapla's new look went live: ten of the
+// fifteen freezes of its players on computers were "building: warmer: first use of shader physical", 3 to 10 s each, all on Windows, in the
+// first half minute after DRIVE with the car still on the line). Windows builds a program through its own compiler, seconds for one of a car's
+// or the look's longest, some at a time beside the page; the marker below is passed there at once, since the building is not the graphics
+// process's. The warmer waited 4 s for a program (1 s in a hurry), then asked it for its uniforms all the same, and the page stood still for
+// the rest. A browser that can say so (KHR_parallel_shader_compile) is asked now, and a program's first use waits until it is done; the pieces
+// that wear it wait to the side meanwhile (`late`, unseen as all the warmer holds), so nothing else waits behind them. A minute at most: a
+// program that never says it is done must not keep a thing out of the picture for good. Without the extension every program says it is done.
+const BUILD_MOST = 60000, askedT = new WeakMap();
+function isBuilt(p) {
+  if (firstUsed.has(p) || !p.isReady || p.isReady()) return true;
+  const t = askedT.get(p);
+  if (t === undefined) { askedT.set(p, now()); return false; }
+  return now() - t > BUILD_MOST;
+}
+const built = (m) => programsOf([m]).every(isBuilt);
+// (of what stands in the scene already: none of its programs built. A surface that was drawn before stays, whatever other kind of it is being
+// built beside: the ground, the player's own car, a new shadow setting)
+function unmade(m) {
+  const ps = renderer.properties.get(m).programs;
+  if (!ps || !ps.size) return false;
+  for (const p of ps.values()) if (isBuilt(p)) return false;
+  return true;
+}
+let late = [], lateT = 0;       // held things whose programs are being built: [object, those materials]
+let mine = null;                // the player's own car: always in the picture
+const ofMine = (o) => { for (let p = o; mine && p; p = p.parent) if (p === mine) return true; return false; };
+// of these things, the ones that wear a material (or cast a shadow by one of `shade`) whose program is not built yet: to the side. Returns the rest
+function setAside(list, shade, test = (m) => !built(m)) {
+  const slow = new Map(), rest = [], dark = shade.filter(test);
+  const isSlow = (m) => { if (!slow.has(m)) slow.set(m, test(m)); return slow.get(m); };
+  for (const o of list) {
+    const mats = [o.material].flat().filter((m) => m && isSlow(m));
+    if (dark.length && o.castShadow) mats.push(...dark);
+    if (!mats.length || (!held.has(o) && o.layers.mask === 0) || ofMine(o)) { rest.push(o); continue; }
+    if (!held.has(o)) { held.set(o, o.layers.mask); since.set(o, now()); o.layers.mask = 0; }
+    late.push([o, mats]);
+  }
+  return rest;
+}
+// (looked at five times a second: built, or gone from the scene, they go the way of all the rest, their pictures and buffers next)
+function lateTick() {
+  if (!late.length || now() - lateT < 200) return;
+  lateT = now();
+  const still = new Set(), done = new Set();
+  late = late.filter((l) => {
+    if (!held.has(l[0])) return false;
+    for (const m of l[1]) { if (!done.has(m) && !still.has(m)) (built(m) ? done : still).add(m); if (still.has(m) && attached(l[0])) return true; }
+    since.set(l[0], now());
+    fresh.push(l[0]);
+    return false;
+  });
+}
+// everything in the scene that wears such a program, as the road opens with some still being built (a bar's cap): it would be waited for in the
+// drawing that first shows it. It comes in when it is built
+function asideUnbuilt() {
+  if (off || !renderer) return 0;
+  const all = [], n = late.length;
+  scene.traverse((o) => { if (DRAWN(o) && o.material && o.layers.mask !== 0) all.push(o); });
+  setAside(all, [], unmade);
+  return late.length - n;
 }
 // A marker in the graphics commands after the new programs' building (a WebGL2 fence), and whether the browser has got
 // past it. Martin, 18 Dec 2026, his Xiaomi up Jakobi tõus after a start: "the longest: 250 ms building (warmer), 242 ms
@@ -284,10 +349,18 @@ function builtSoFar() {
   return true;
 }
 // first uses until `budget` ms have gone (at least one: each a frame of its own on a phone that waits for it)
+// (those still being built are passed over: see `isBuilt`). Returns the last one used, null when none was
+let stopped = false;             // (the last call ended for its budget, with more to use)
 function useFirsts(budget) {
   const t0 = now();
-  while (firsts.length) {
-    const [p, g] = firsts.shift();
+  let last = null;
+  stopped = false;
+  for (let i = 0; i < firsts.length;) {
+    const [p, g] = firsts[i];
+    if (last && now() - t0 >= budget) { stopped = true; break; }
+    if (!off && !isBuilt(p)) { i++; continue; }
+    firsts.splice(i, 1);
+    last = p;
     if (!firstUsed.has(p)) {
       firstUsed.add(p);
       const s0 = now();
@@ -295,8 +368,8 @@ function useFirsts(budget) {
       if (now() - s0 > 20) jobs.note(`shader ${p.name || String(p.cacheKey).split(',')[0]} first use`, Math.round(now() - s0));
     }
     if (--g.n === 0) { if (g.pace) paced--; g.done(); }
-    if (now() - t0 >= budget) break;
   }
+  return last;
 }
 
 // ---- The shadow pass's programs ahead as well (14 Dec 2026, Rapla, Martin's desktop at the top level: "3 hitches in the
@@ -418,8 +491,10 @@ export const warm = {
   // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
   // modelMB: megabytes of model let into the picture in a frame of 16.7 ms (a phone 1.5: held at 30 a second it let in
   // 6 MB a frame, inside the drawing that first showed them; the night of 17 Dec 2026)
-  init(r, s, c, { on = true, send: f = null, sendBuffer = null, modelMB: mm = 3 } = {}) {
-    renderer = r; scene = s; camera = c; off = !on; send = f || ((t) => renderer.initTexture(t)); sendBuf = sendBuffer; modelMB = mm;
+  // swaps: a computer, where what takes another thing's place in the picture has its programs built first (glbbody.js); a phone makes its
+  // programs a few at a time (calmStart)
+  init(r, s, c, { on = true, send: f = null, sendBuffer = null, modelMB: mm = 3, swaps = false } = {}) {
+    renderer = r; scene = s; camera = c; off = !on; this.swapsAhead = swaps && on; send = f || ((t) => renderer.initTexture(t)); sendBuf = sendBuffer; modelMB = mm;
     if (off) return;
     const st = r.state, use = st.useProgram;
     st.useProgram = (prog) => { boundProg = prog; return use(prog); };
@@ -453,6 +528,11 @@ export const warm = {
   shadows(roots) { return shadowPrograms(roots); },
   // the programs of what was built while nobody drove, made now (see readyUnseen): only where nobody watches the road
   readyUnseen() { if (!off) readyUnseen(); },
+  asideUnbuilt,
+  swapsAhead: false,
+  swaps(o) { return this.swapsAhead && attached(o); },
+  // the player's own car: never set aside, whatever is being built
+  keep(group) { mine = group; },
   // what `fn` adds to the scene is held back until it is ready to be drawn
   scope(fn) { depth++; try { return fn(); } finally { depth--; } },
   // (the other way round: what fn adds is not held back. For a piece whose buffers, pictures and program are all on the card already)
@@ -466,6 +546,8 @@ export const warm = {
     });
   },
   get waiting() { return held.size; },
+  // how many programs wait for their first use (some still being built: see `isBuilt`)
+  get unbuilt() { return firsts.length; },
   // what the last tick did, in words ('' when nothing much): for the hitch line
   get did() { return did; },
   // how long the oldest thing still held back has been waiting, in ms (0 with nothing held)
@@ -485,7 +567,8 @@ export const warm = {
     if (!paced) useFirsts(Infinity);
     if (stage?.fence) { dropMarker(stage.fence); stage.fence = null; }
     if (!held.size) return;
-    for (const o of [...held.keys()]) show(o);
+    const wait = new Set(late.map((l) => l[0]));        // (but what is being built: see `late`)
+    for (const o of [...held.keys()]) if (!wait.has(o)) show(o);
     fresh.length = 0; stage = null;
   },
   // each frame while driving. `k`: how much bigger the steps are than at 60 frames a second (main.js passes
@@ -497,9 +580,14 @@ export const warm = {
     if (off) return;
     if (fading.length) fadeTick();
     k = Math.max(1, Math.min(32, k));
-    if (!jobs.live) { if (paced) useFirsts(2 * k); this.flush(); return; }
+    if (!jobs.live) { lateTick(); if (paced) useFirsts(2 * k); this.flush(); return; }
     if (firsts.length && !builtSoFar()) { did = 'waiting for shaders to be built'; return; }
-    if (firsts.length) { const n = firsts.length, p = firsts[0][0]; useFirsts(2 * k); did = `first use of ${n - firsts.length} ${n - firsts.length === 1 ? 'shader' : 'shaders'} (${p.name || String(p.cacheKey).split(',')[0]})`; if (firsts.length) return; }
+    if (firsts.length) {
+      const n = firsts.length, p = useFirsts(2 * k);
+      did = p ? `first use of ${n - firsts.length} ${n - firsts.length === 1 ? 'shader' : 'shaders'} (${p.name || String(p.cacheKey).split(',')[0]})` : 'waiting for shaders to be built';
+      if (stopped) return;                                 // (what is left is being built: the rest of the warmer's work goes on meanwhile)
+    }
+    lateTick();
     if (!stage) {
       if (!fresh.length) return;
       const list = fresh.splice(0, Math.round(40 * k)).filter((o) => { if (attached(o)) return true; show(o); return false; });
@@ -508,9 +596,10 @@ export const warm = {
       const progs0 = renderer.info.programs?.length ?? 0;
       for (const o of list) onePassOf(o);
       try { mats = [...renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const o of list) f(o); } }, camera, scene)]; } catch (err) { console.warn(err); }
-      try { mats.push(...shadowPrograms(list)); } catch (err) { console.warn(err); }      // (and their shadows' programs)
+      let shade = [];
+      try { shade = shadowPrograms(list); mats.push(...shade); } catch (err) { console.warn(err); }      // (and their shadows' programs)
       const made = (renderer.info.programs?.length ?? 0) - progs0;
-      stage = { list, mats, tex: null, k: 0, t0: now(), shown: 0, fence: made > 0 ? marker() : null };
+      stage = { list, mats, shade, tex: null, k: 0, t0: now(), shown: 0, fence: made > 0 ? marker() : null };
       did = `${list.length} things made ready, ${made} new ${made === 1 ? 'shader' : 'shaders'}`;
       return;
     }
@@ -521,9 +610,11 @@ export const warm = {
     }
     if (S.mats.length) {                                   // shaders still compiling: wait (4 s at most, 1 s when in a hurry)
       if (!S.all) S.all = S.mats;
-      S.mats = S.mats.filter((m) => { const p = renderer.properties.get(m).currentProgram; return p && p.isReady && !p.isReady(); });
+      S.mats = S.mats.filter((m) => !built(m));
       if (S.mats.length && now() - S.t0 < (k > 8 ? 1000 : 4000)) return;
-      S.mats = [];
+      // (longer than that: what wears them waits to the side, and the rest of the batch goes on; see `late`)
+      if (S.mats.length) { S.all = S.all.filter(built); S.list = setAside(S.list, S.shade); S.mats = []; }
+      if (!S.list.length) { stage = null; return; }
     }
     if (S.all) {                                           // then their first use, a program a frame (see firstUse)
       const all = S.all;

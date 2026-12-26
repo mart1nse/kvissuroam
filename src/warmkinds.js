@@ -37,6 +37,9 @@ const FIELD_KINDS = RICH_TALLINN ? ['L map vc rs'] : [];
 const THIN_KINDS = THIN_ON ? ['L vc s2 rs'] : [];
 
 let kept = null;
+const more = [];
+// one of a kind that is a place's own (its material and its corners' lists): before the scene's shaders are asked for
+export function addKindProbe(mesh) { mesh.frustumCulled = false; if (kept) kept.add(mesh); else more.push(mesh); }
 // the probes, one mesh a kind, in a group of their own (not in the scene)
 export function kindProbes() {
   if (kept) return kept;
@@ -73,5 +76,6 @@ export function kindProbes() {
     o.frustumCulled = false;
     kept.add(o);
   }
+  if (more.length) kept.add(...more);
   return kept;
 }

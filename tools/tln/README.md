@@ -281,6 +281,39 @@ within 1.2 km of the two laps) less the hand-made places' own ground (`handgroun
 `&cover=0` leaves it all out. After `basemap.py`, a new bake of the squares, or a change of `handground.json`, run it again. A yard the
 map has wrong is mended in the tool, never in the game.
 
+## The trams
+
+56 trams on the six lines T1 to T6 (26 Dec 2026, Martin: "add trams (tallinn specific) etc to tallinn aswell?"), each where the clock all players share says it
+is: no message, no list of them anywhere. `&lines=0` leaves the trams out, `&rails=0` the tracks and the wires too (then the old painted rails show).
+
+| file | what |
+| --- | --- |
+| `rails.py` -> `public/data/tln/rails.json` | the tracks, what they lie in, their poles and wires, from OpenStreetMap's lines on the game's own ground; drawn by Helsinki's `src/world/hel/rails.js` |
+| `railground.py` | the ground itself where a square has it wrong for a tram: the cut and the ramp to the tunnel by the airport, Kopli, Tondi |
+| `railpave.mjs` | how high a tram's own strip stands over the street (12 cm along 9 km, off the pavements' tiles), written into `rails.json` as `k` |
+| `tramlines.py` -> `tramlines.json` | the ways, the stops and the timetable: Riga's tool (`tools/riga/lines.py`) with Tallinn's lines; a tram every five minutes on each |
+| `tramdecks.py` | the inner parapets of the Pärnu maantee viaduct, which stood on the rails |
+| `blender/railcars.py`, `railpaint.py` -> `bake/railcars.bin`, `.webp` | the four trams and the orange train (which nothing drives yet), their shapes and one picture with the shade baked in; the kit is Helsinki's |
+| `src/world/tln/lines.js` | which kinds there are, how each is made up, which line has which; drawn and moved by `src/world/lines.js` |
+| `src/world/tln/tramtunnel.js` | the tunnel's two mouths and the walls of its cut |
+
+After a new bake of the squares, the pavements or the survey, in this order (a dev server for the two with a browser; some minutes in all):
+
+    python3 -I tools/tln/railground.py                            (first of all, on fresh squares)
+    python3 -I tools/tln/rails.py
+    node tools/tln/railpave.mjs
+    python3 -I tools/tln/tramlines.py ways,apart,ways,gaps,ways
+    python3 -I tools/tln/tramdecks.py
+    node tools/riga/lines-heights.mjs city=tln
+    python3 -I tools/tln/tramlines.py times
+    node tools/riga/lines-clear.mjs city=tln /tmp/finds.json      (goes along each line in the running game: what would a tram drive through?)
+    python3 -I tools/tln/tramlines.py clear,greens /tmp/finds.json
+    node tools/riga/lines-test.mjs city=tln                       (every second of the round: no two meet, none leaves the rails or stands steeper than it can)
+
+Then `roadside.py` (above), which puts a wire's pole off the carriageway. Nothing of it is within 1.2 km of the two laps. A tram stops for nothing: a car in its
+way is shoved off the rails. A wrong colour is mended in the paint, a wrong way in `tramlines.py`, never in the game. No operator's name, number or badge, nobody
+in them, and no bell (nobody asked for sounds).
+
 ## Broken edges of tarmac (26 Dec 2026, `?fin=1`)
 
 After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tallinn <dump.json>`, then

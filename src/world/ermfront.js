@@ -46,10 +46,28 @@ const floorY = (s, v) => (s < S_ || s > S1 || v < V_ || v > V1 ? -Infinity : ins
 
 // ---------------------------------------------------------------- the pictures
 function rolls(seed) { return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); }
+// the print on the glass, rows y0 to y1 of a picture's points D, w wide: fine squares, thick in some places and thin in others
+function printed(D, w, y0, y1, q, ppm) {
+  for (let y = y0; y < y1; y += q) {
+    let n = Math.imul(y + 29, 0x9e3779b1) | 1;
+    const Y = y / ppm, a = Math.sin(Y * 0.7757) * 1.6, b = Math.sin(Y * 0.7757 + 1);
+    for (let x = 0; x < w; x += q) {
+      n ^= n << 13; n ^= n >>> 17; n ^= n << 5;                       // (three draws out of one number)
+      const k = (n & 1023) / 1024, m = ((n >>> 10) & 1023) / 1024, l = ((n >>> 20) & 1023) / 1024;
+      if (k > 0.34 + 0.18 * Math.sin((x / ppm) * 1.1636 + a) * b) continue;
+      const pale = m < 0.6, to = pale ? 226 : 78, f = pale ? 0.34 + 0.3 * l : 0.2 + 0.22 * l;
+      for (let j = y; j < y1 && j < y + q; j++) for (let i = x; i < w && i < x + q; i++) {
+        const o = (j * w + i) * 4;
+        D[o] += (to - D[o]) * f; D[o + 1] += (to + 5 - D[o + 1]) * f; D[o + 2] += (to + 10 - D[o + 2]) * f;
+      }
+    }
+  }
+}
 let PIC = null;
 export function* pictures() {
   if (PIC) return PIC;
   yield 'frame';
+  let G;
   // the glass: grey-green, printed all over with small pale and dark squares, denser in bands and patches, in panes of 2.7 m; 21.6 by 16.2 m, from y 18
   const glass = paintTexture(21.6, 0, 16.2, 44, (P) => {
     const r = rolls(29), W = 2.7, H = 2.025;
@@ -61,18 +79,17 @@ export function* pictures() {
       const x = r() * 21.6, w = 0.6 + r() * 2.2, y = r() * 12, h = 2 + r() * 5;
       P.r(x, y, Math.min(21.6, x + w), Math.min(16.2, y + h), r() < 0.5 ? 'rgba(212,224,222,0.08)' : 'rgba(70,88,94,0.08)');
     }
-    // (the print: fine squares, thick in some places and thin in others)
-    const c = P.c, w = c.canvas.width, h = c.canvas.height, d = c.getImageData(0, 0, w, h), D = d.data, q = Math.max(1, Math.round(P.ppm / 34));
-    for (let y = 0; y < h; y += q) for (let x = 0; x < w; x += q) {
-      const X = x / P.ppm, Y = y / P.ppm, thick = 0.5 + 0.5 * Math.sin(X * 0.5818 * 2 + Math.sin(Y * 0.7757) * 1.6) * Math.sin(Y * 0.7757 + 1.0), k = r();
-      if (k > 0.16 + 0.36 * thick) continue;
-      const m = r(), to = m < 0.6 ? 226 : 78, f = m < 0.6 ? 0.34 + 0.3 * r() : 0.2 + 0.22 * r();
-      for (let j = y; j < Math.min(h, y + q); j++) for (let i = x; i < Math.min(w, x + q); i++) { const o = (j * w + i) * 4; for (let e = 0; e < 3; e++) D[o + e] += (to + e * 5 - D[o + e]) * f; }
-    }
+    G = P;
+  });
+  {
+    yield 'frame';
+    const P = G, c = P.c, w = c.canvas.width, h = c.canvas.height, d = c.getImageData(0, 0, w, h), q = Math.max(1, Math.round(P.ppm / 34)), W = 2.7, H = 2.025;
+    for (let y = 0; y < h; y += 32 * q) { yield; printed(d.data, w, y, Math.min(h, y + 32 * q), q, P.ppm); }
+    yield 'frame';
     c.putImageData(d, 0, 0);
     for (let i = 0; i <= 8; i++) { P.r(i * W - 0.02, 0, i * W + 0.025, 16.2, '#5f7071'); P.r(i * W + 0.025, 0, i * W + 0.05, 16.2, 'rgba(228,236,234,0.7)'); }
     for (let j = 0; j <= 8; j++) { P.r(0, j * H - 0.02, 21.6, j * H + 0.02, '#677879'); P.r(0, j * H + 0.02, 21.6, j * H + 0.045, 'rgba(228,236,234,0.45)'); }
-  });
+  }
   yield 'frame';
   // the mesh: near black, fine wires, paler frames in a long grid, the girders over it as dim shadows; 5.12 m
   const mesh = paintTexture(5.12, 0, 5.12, 100, (P) => {

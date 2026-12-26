@@ -402,17 +402,28 @@ export function createBusStops(scene, world, opts = {}) {
     }
   }
 
-  function activate(st) {
-    const group = new THREE.Group();
+  // (in two frames: its shapes and its painted name, then what a car breaks of it. All of one in one frame, and two stops across the street from each other at once, stood still
+  // for 22 ms on the test machine's phone drive; 27 Dec 2026)
+  function prepare(st) {
     const [fg, bg] = (!opts.plainOnly?.(st.x, st.z) && fineGeo(st.style, st.L)) || [frameGeo(st.style, st.L), benchGeo(st.style, st.L)];
     const frame = new THREE.Mesh(fg.clone(), frameMat);
     const bench = new THREE.Mesh(bg.clone(), frameMat);
+    st.pre = { frame, bench, name: st.name ? nameMesh(st, st.y) : null };
+  }
+  const forget = (st) => {
+    const { frame, bench, name } = st.pre;
+    frame.geometry.dispose(); bench.geometry.dispose();
+    if (name) { name.geometry.dispose(); name.material.map.dispose(); name.material.dispose(); }
+    st.pre = null;
+  };
+  function activate(st) {
+    const group = new THREE.Group(), { frame, bench, name } = st.pre;
+    st.pre = null;
     for (const m of [frame, bench]) { m.castShadow = !!opts.shadows; m.receiveShadow = true; }
     const ad = new THREE.Mesh(adGeo(st), adMat);
     for (const m of [frame, bench, ad]) { m.position.set(st.x, st.y, st.z); m.rotation.y = st.yaw; }
     const bend = [ad];
-    let name = null;
-    if (st.name) { name = nameMesh(st, st.y); bend.push(name); }
+    if (name) bend.push(name);
     group.add(frame, bench, ad);
     if (name) group.add(name);
     const P = panes(st.L).map(([s0, n0, s1, n1, y0, y1]) => ({ a: st.W(s0, n0), b: st.W(s1, n1), y0: st.y + y0, y1: st.y + y1 }));
@@ -441,15 +452,16 @@ export function createBusStops(scene, world, opts = {}) {
     if (s.busJob) { s.busJob.cancel(); s.busJob = null; }
     const key = `${s.sx}_${s.sz}`, rec = live.get(key);
     if (!rec) return;
-    for (const st of rec.stops) { if (st.on) deactivate(st, true); st.rec = null; }
+    for (const st of rec.stops) { if (st.on) deactivate(st, true); if (st.pre) forget(st); st.rec = null; }
     scene.remove(rec.group);
     for (const m of Object.values(rec.meshes)) m?.geometry.dispose();
     live.delete(key);
   });
 
-  let tick = 0;
+  let tick = 0, soon = false;
   function update(car) {
-    if (++tick % 8) return;
+    if (++tick % 8 && !soon) return;
+    soon = false;
     if (!opts.keep?.()) for (const st of active) {          // (while lapping they stay as the first lap brought them: 36 pieces came and went on every Pirita-Kose lap, 24 Dec 2026)
       if (Math.hypot(st.x - car.x, st.z - car.z) > FAR && !st.br.damaged()) deactivate(st);
     }
@@ -458,7 +470,7 @@ export function createBusStops(scene, world, opts = {}) {
         if (st.on) continue;
         const dx = st.x - car.x, dz = st.z - car.z;
         const near = kitNow() && opts.shadows ? NEAR_FINE : NEAR;
-        if (dx * dx + dz * dz < near * near && (near === NEAR || dx * dx + dz * dz < NEAR * NEAR || !opts.plainOnly?.(st.x, st.z))) activate(st);
+        if (dx * dx + dz * dz < near * near && (near === NEAR || dx * dx + dz * dz < NEAR * NEAR || !opts.plainOnly?.(st.x, st.z))) { if (st.pre) activate(st); else prepare(st); soon = true; return; }      // (one step a frame)
       }
     }
   }

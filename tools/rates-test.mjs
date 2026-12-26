@@ -10,6 +10,7 @@ import { createPace } from '../src/pace.js';
 import { createDynres } from '../src/dynres.js';
 import { createHold } from '../src/hold.js';
 import { createCardTrust } from '../src/cardtrust.js';
+import { createGovernor } from '../src/quality.js';
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) || '';
 const only = arg('only'), LOG = process.argv.includes('log'), SEED = +arg('seed') || 7;
@@ -19,6 +20,7 @@ let seed = SEED;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const about = (part) => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return 1 + part * (s - 3) / 0.7; };        // (1, give or take the part)
 
+const wasSo = process.argv.includes('old');
 const GARAGE = 8000, STEADY = 23000;    // ms: the light picture of the garage, then driving; judged from 15 s after the start on
 const STEPS = 5, STEP_GAIN = 0.03;      // the hold's steps before the sharpness, and what each takes off the card's work
 
@@ -26,10 +28,12 @@ const STEPS = 5, STEP_GAIN = 0.03;      // the hold's steps before the sharpness
 // that does go by the pixels. timer: what the card's timer reads of each true millisecond (0: there is none). other(seconds): ms
 // another program takes of the card a picture. The browser calls at the screen's refreshes, but not while the page's code runs or
 // two pictures wait for the card; the card slows its clock until it is busy for four fifths of the time, as real ones do.
-function computer({ hz = 60, load, timer = 1, other = null, sixty = true }) {
+function computer({ hz = 60, load, timer = 1, other = null, sixty = true, android = false }) {
   const R = 1000 / hz, log = [], shown = [], flight = [], reads = [];
   const dynres = createDynres({ computer: sixty }), hold = createHold(timer ? STEPS : 0), trust = createCardTrust();
-  const pace = createPace({ saved: 'auto', store: false, computer: sixty, easier: () => dynres.helps });
+  const pace = createPace({ saved: 'auto', store: false, computer: sixty, easier: () => dynres.helps, lighter: () => { const ch = !wasSo && gov?.lighter(5); if (ch) { note(`level ${ch.to + 1} (${ch.why})`); dynres.reset(); } return !!ch; } });
+  // an Android phone: its graphics levels too, 8 of them, the pixels of each beside the top one's (1.5, 1.25, 1, 1 and 1 as sharp, shadows in the last)
+  const LEVEL = [0.1, 0.12, 0.17, 0.25, 0.32, 0.4, 0.69, 1], gov = android ? createGovernor({ levels: 8, start: 7, slow: true, brisk: true }) : null;
   let t = 0, tick = 0, last = 0, started = 0, free = 0, clock = 1, busy = 0, busyAt = 0, rafMs = 1000 / 60, held = 0, paceWas = 0, meter = 16.7, peak = -1, mean = null;
   const note = (what) => log.push(`${((t - GARAGE) / 1000).toFixed(1)} s ${what}`);
   // (main.js: holdTo, sharpWaits, timerWrong, paceStepped, cardNow, ratesFrame)
@@ -59,13 +63,13 @@ function computer({ hz = 60, load, timer = 1, other = null, sixty = true }) {
       tick = ts;
       if (gap > 2 && gap < 50) rafMs += (gap - rafMs) * 0.05;
       pace.tick(gap);
-      const per = pace.known ? pace.refresh : rafMs, base = Math.max(1, Math.ceil((1000 / per - 5) / 90));
+      const per = pace.known && !(wasSo && android) ? pace.refresh : rafMs, base = Math.max(1, Math.ceil((1000 / per - 5) / 90));
       const every = Math.max(pace.every(base), menu ? Math.round(33.3 / R) : 1);
       if (every > 1 && ts - last < per * (every - 0.5)) continue;
       const ms = ts - last, w = menu ? { js: 3, geo: 3, px: 5 } : load((t - GARAGE) / 1000);
       last = ts;
       const js = Math.max(0.5, w.js * about(0.05));
-      const work = Math.max(0.5, (w.geo + w.px * dynres.scale ** 2) * (1 - STEP_GAIN * held) * about(0.05)) + (other && !menu ? other((t - GARAGE) / 1000) : 0);
+      const work = Math.max(0.5, (w.geo + w.px * (gov ? LEVEL[gov.level] : 1) * dynres.scale ** 2) * (1 - STEP_GAIN * held) * about(0.05)) + (other && !menu ? other((t - GARAGE) / 1000) : 0);
       started = t + js;
       free = Math.max(started, free) + work / clock;
       flight.push(free); busy += work / clock;
@@ -76,6 +80,10 @@ function computer({ hz = 60, load, timer = 1, other = null, sixty = true }) {
         busyAt = t; busy = 0;
       }
       meter += (ms - meter) * 0.1;
+      if (gov && !menu) {
+        const k = pace.known ? every / base : 1, ch = gov.feed(ms / k, null, k > 1 || dynres.scale < 1, k, pace.known ? 1000 / pace.refresh : 0, 0, js / k);
+        if (ch) { note(`level ${ch.to + 1} (${ch.why})`); dynres.reset(); }
+      }
       told(ms, js, every, base);
       if (t > STEADY) shown.push([t, ms, dynres.scale]);
     }
@@ -91,7 +99,7 @@ function computer({ hz = 60, load, timer = 1, other = null, sixty = true }) {
     });
     return { fps: 1000 * g.length / T, uneven: 100 * uneven / g.length, sharp: g.reduce((a, x) => a + x[2] * x[1], 0) / T };
   }
-  return { drive, ran, log, pace, dynres, hold, trust, R };
+  return { drive, ran, log, pace, dynres, hold, trust, gov, R };
 }
 
 // one computer driven for so many seconds: what is asked of it, as { fps: [least, most], uneven: at most, sharp: at least }
@@ -152,6 +160,12 @@ test('an iPhone in a dense town, a busy square for 20 s', { load: phone(square, 
 test('an iPhone, a heavy lap', { load: (s) => { const l = lap(1.15)(s); return { ...l, js: phone()(s).js }; }, timer: 0, sixty: !old }, 600, { fps: [56, 60.1], uneven: 3, sharp: 0.85 });
 test('an iPhone whose browser saves the battery, 30 a second', { hz: 30, load: phone(), timer: 0, sixty: !old }, 300, { fps: [29.9, 30.1], uneven: 0.5, sharp: 1 });
 test('an iPhone too weak for 60', { load: phone(() => 0, 42), timer: 0, sixty: !old }, 600, { fps: [29.5, 36], uneven: 5 });
+// 8. an Android phone on a 120 Hz screen (Martin, 26 Dec 2026, his Xiaomi at Ahvenisto: "Finished a drift lap in Xiaomi and started lagging": at 30 a second
+// on the top level, the frame 75 % as sharp, one picture in six uneven): a level less and 40 a second. `old`: by the rules until that night
+const xiaomi = (k, warm = 0) => (s) => { const w = k * (1 + warm * Math.min(1, s / 300)) * (0.9 + 0.12 * Math.sin(s / 9) + 0.08 * Math.sin(s / 3.1)); return { js: 7 * (1 + warm * Math.min(1, s / 300) * 0.4) + (rnd() < 0.1 ? 4 : 0), geo: 8 * w, px: 22 * w }; };
+for (const [what, k, warm, want] of [['a light street', 0.45, 0, { fps: [59, 60.5], uneven: 3 }], ['a heavy lap', 1, 0, { fps: [38.5, 61], uneven: 6 }], ['a lap as it gets warm', 0.8, 0.6, { fps: [38.5, 61], uneven: 6 }], ['a square too heavy for it', 1.5, 0, { fps: [29, 61], uneven: 8 }]]) {
+  test(`an Android phone, 120 Hz, ${what}`, { hz: 120, load: xiaomi(k, warm), timer: 0, sixty: false, android: true }, 600, want, (d) => { const r = d.ran(120); console.log(`       level ${d.gov.level + 1} of 8 at the end, its last two minutes ${r.fps.toFixed(1)} a second, ${r.uneven.toFixed(1)} % uneven, ${Math.round(r.sharp * 100)} % sharp`); });
+}
 
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

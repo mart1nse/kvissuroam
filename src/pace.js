@@ -38,6 +38,9 @@
 //       ten seconds of frames missing in one busy street were a minute at 30 at the least, and three tries that missed the whole visit. A made-up iPhone on a lap with
 //       one heavy stretch (tools/rates-test.mjs): 44 pictures a second by the phones' rules, 59 by these. An Android phone keeps the phones' rules
 //       (he, 19 Dec 2026: "40-50 is something that is already fairly fine ... make the high graphics a bit more prio").
+//     - an Android phone on a fast screen gives up a graphics level before it goes from 40 to 30 (`lighter`; Martin, 26 Dec 2026, his Xiaomi at
+//       Ahvenisto: "Finished a drift lap in Xiaomi and started lagging": level 8 of 8, 30 a second, the frame 75 % as sharp, the card at its limit). One picture
+//       in ten late is missing here, while the level goes by the middle picture: so the rate went to 30, where the level judges nothing, and both stayed.
 //
 // Pure logic: tools/pace-test.mjs drives it with made-up refreshes and frames.
 export const PACES = ['auto', 'full', '50', '40', '30'];
@@ -50,6 +53,7 @@ const ROOM = 0.75;              // of the faster rate's time a picture: what the
 const ROOM_RUN = 5;             // windows with room in a row before a try (with the card timed)
 const BLIND_WAIT = 60000;       // ms before a try where the card cannot be timed
 const MIN_FPS = 28;
+const FORTY = 36;               // a second: under this a phone is asked for a lighter graphics level first (`lighter`)
 const MISS = 0.1;               // of a window's pictures late: the rate is not kept
 // a computer's (judgePc)
 const EASIER_RUN = 8;           // missing windows in a row at most in which the sharpness is waited for
@@ -61,7 +65,8 @@ const HELD = 60000;             // ms the faster rate has held: one step down is
 
 // computer: a computer's rules (judgePc; an iPhone's too), else a phone's; easier(): whether something a player sees less is being given up
 // just now for the frames' sake
-export function createPace({ saved = undefined, store = true, decide = true, computer = false, easier = null } = {}) {
+// lighter(): (an Android phone) one graphics level less, true when there was one to give: asked before a rate under FORTY is taken
+export function createPace({ saved = undefined, store = true, decide = true, computer = false, easier = null, lighter = null } = {}) {
   const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
   let choice = PACES.includes(saved ?? read()) ? (saved ?? read()) : 'auto';
   // the screen's refresh: the tenth shortest of the last 120 gaps between the browser's calls (a slow device's calls
@@ -76,7 +81,9 @@ export function createPace({ saved = undefined, store = true, decide = true, com
   let quick = false;            // a phone that tires (src/cool.js): a step that keeps 38 a second and more comes sooner, the way back later
 
   const hz = () => 1000 / refresh;
-  // (a computer) the tenth shortest gap is longer than the refresh known: another screen, or a card so busy that no two of the
+  // the refreshes a picture stays on such a screen before any steady rate (what frame() in main.js draws, but for HIGH)
+  const baseOf = (r) => Math.max(1, Math.ceil((1000 / r - 5) / 90));
+  // the tenth shortest gap is longer than the refresh known: another screen, or a card so busy that no two of the
   // browser's calls come a refresh apart. A 120 Hz screen's come 17, 25 and 33 ms apart then and read as a screen of 60 whose
   // pictures are on time. One in twenty on a refresh of the screen known and between two of the slower one's says so.
   function busy(r) {
@@ -147,7 +154,11 @@ export function createPace({ saved = undefined, store = true, decide = true, com
       bad++;
       // (a try at the faster rate that missed: back, and the next try waits longer)
       if (tryAt >= 0 && clock - tryAt < TRY_FAIL && bad >= BACK_BAD) { fails++; tryAt = -1; step(extra + 1, 'missed again'); return; }
-      if (bad >= (quick && hz() / (e + 1) >= 38 ? 2 : BAD_RUN) && hz() / (e + 1) >= MIN_FPS) { tryAt = -1; step(extra + 1, 'missing'); }
+      if (bad >= (quick && hz() / (e + 1) >= 38 ? 2 : BAD_RUN) && hz() / (e + 1) >= MIN_FPS) {
+        // (from 40 to 30: a graphics level less first, see the top)
+        if (hz() / e >= FORTY && hz() / (e + 1) < FORTY && lighter?.()) { bad = 0; return; }
+        tryAt = -1; step(extra + 1, 'missing');
+      }
       return;
     }
     bad = 0;
@@ -198,10 +209,16 @@ export function createPace({ saved = undefined, store = true, decide = true, com
         let sum = 0, k = 0;
         for (let i = 0; i < 120; i++) if (sorted[i] > r * 0.9 && sorted[i] < r * 1.2) { sum += sorted[i]; k++; }
         r = sum / k;
-        if (known && r > refresh * 1.1 && busy(r)) return;
+      }
+      if (known && r > refresh * 1.1 && busy(r)) return;
+      if (computer) {
         // (another screen, or a browser that saves the battery and calls 30 times a second: what the steps were taken for is
         // gone, and a picture every second call would be 15 a second there)
         if (known && extra && Math.abs(r / refresh - 1) > 0.2) { downs = 0; tryAt = -1; step(0, 'another screen'); }
+      } else if (known && extra && Math.abs(r / refresh - 1) > 0.2) {
+        // (a phone that turns its screen down to 60 Hz by itself: the pictures stay as long as they did, not as many refreshes, or 30 a second were 20)
+        const b = baseOf(r), to = Math.max(0, Math.round((lastBase + extra) * refresh / r) - b);
+        lastBase = b; step(to, 'another screen');
       }
       refresh = r;
       known = true;

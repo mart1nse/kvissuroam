@@ -60,7 +60,7 @@ const CASES = [
   ['builtUpAudru', 'audru=1&city=parnu&aatest', false, true, 0, true],
   ['builtUpTartu', 'city=tartu&aatest', false, true, 0, true],
   ['builtUpTallinn', 'city=tallinn&aatest', false, true, 0, true],
-  ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],
+  ['builtUpPhone', 'city=tartu&rich=1&taa=1', true, true, 0, true],
   ['builtUpAsked', `${RAPLA}&taa=1`, true, true, 0, true],
   ['rays', 'city=helsinki&fin=1&sky=evening&aatest', false, true, 0, true],
   ['raysSmoothed', 'city=helsinki&fin=1&sky=evening&taa=0&aatest', false, true, 4],

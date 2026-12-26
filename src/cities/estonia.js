@@ -2,4 +2,10 @@
 // finland launch at some point"): a page asks for this file only while EE_MORE (src/city.js) is on, beside its own city's and into the same list (src/start.js), so a live page is as light as
 // it was. Most of it was built for Finland and Riga and is shared; what is Estonia's own, its places and values, is in src/world/ee/.
 export { createNature } from '../world/fin/nature.js';      // (fallen leaves that swirl, moss at the kerbs, birds, creeper on old walls)
-export { LOOK_MORE } from '../world/ee/look.js';
+export { createAlive } from '../world/alive.js';             // (lit rooms' light on the pavement, neon and old signs)
+export { createLampLight } from '../lamplight.js';                // (the street lamps' light on what stands round them, through the leaves)
+export { createFloodPass } from '../floodpass.js';                // (landmarks lit from below, laid on the finished frame)
+export { createAmbience } from '../world/ee/air.js';             // (steam, covers that clunk, mist on the water, those landmarks)
+export { createTimber } from '../world/riga/timber.js';            // (the wooden houses' carved cases, gables and verandas: Tartu, Tallinn, Pärnu)
+export { createOldLanes } from '../world/ee/lanes.js';           // (signs, neon, window boxes, lines of lights, gateways of those three's old towns)
+export { LOOK_MORE, MOTES_AT, NORTH_LOOK } from '../world/ee/look.js';

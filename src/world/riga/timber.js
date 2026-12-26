@@ -7,6 +7,7 @@
 import { createPartCopies } from '../partkit.js';
 import { EDGE, FRONT, KIND, LOOK, SHOP, SPARSE, FIREWALL, WINDOWLESS, DORMER, further, hash } from '../tartu/houses.js';
 import { squareHouses, veranda } from '../tartu/houseparts.js';
+import { RIGA } from '../../city.js';
 import { SURFACE } from '../data.js';
 import { frontAt } from '../houseskin.js';
 
@@ -23,10 +24,19 @@ const DOOR = [0x8a7462, 0x7f9a88, 0xa8786c, 0x8097a5, 0xb59a6c, 0x84918a];
 const W = [], RAKE = [];
 const part = (v, a, b) => { const q = v * a + b; return q - Math.floor(q); };
 
+// Estonia's towns (Martin, 26 Dec 2026, of the table's row 28: Karlova and Supilinn, Kalamaja and Kassisaba, Pärnu's summer villas): the same parts, plainer. Most houses have a plain moulded
+// case, a house of flats sometimes the pilasters, only a villa here and there a sunburst with its lace; shutters are rare. On a phone the eaves and gables alone.
+const EE = !RIGA;
+let eavesOnly = false;
+
 // What a house wears: a villa (a small house of one or two storeys) the richest, a long house of flats the town's pilasters
 const DRESS = { plain: 0, pilasters: 1, sunburst: 2, curled: 3, shutters: 4 };
 export function wears(rows, o, r) {
   const a = part(rows[o + 19] / 255, 9.13, 0.37), b = part(rows[o + 19] / 255, 4.61, 0.83), villa = rows[o + 7] < 3 && r < 12.5;
+  if (EE) {
+    const windows = villa ? (a < 0.18 ? DRESS.sunburst : a < 0.36 ? DRESS.curled : a < 0.42 ? DRESS.shutters : a < 0.62 ? DRESS.pilasters : DRESS.plain) : a < 0.2 ? DRESS.pilasters : a < 0.34 ? DRESS.curled : DRESS.plain;
+    return { windows, lace: windows === DRESS.sunburst || windows === DRESS.curled || villa && b < 0.25, knees: windows === DRESS.pilasters || b > 0.78, gallery: b > 0.6, colour: rows[o + 19] };
+  }
   const windows = villa ? (a < 0.46 ? DRESS.sunburst : a < 0.7 ? DRESS.curled : a < 0.88 ? DRESS.shutters : DRESS.pilasters) : a < 0.48 ? DRESS.pilasters : a < 0.68 ? DRESS.curled : a < 0.8 ? DRESS.shutters : DRESS.plain;
   return { windows, lace: windows === DRESS.sunburst || windows === DRESS.curled || villa && b < 0.5, knees: windows === DRESS.pilasters || b > 0.6, gallery: b > 0.35, colour: rows[o + 19] };
 }
@@ -73,6 +83,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
     const size = Math.min(1.25, Math.min(p[6], q[6]) / 1.9);
     if (size > 0.45) add('peak', p[0] + p[3] * 0.03, p[1], p[2] + p[4] * 0.03, Math.atan2(p[3], p[4]), 0, size, size * Math.min(1.5, (p[5] + q[5]) / 1.6), 1, trim);
   }
+  if (eavesOnly) return;
   // ---- the walls
   for (const w of W) {
     if (w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2) continue;
@@ -113,8 +124,9 @@ function partsOf(world, s, D, rows, row0, H, out) {
 
 // houses: what houses.js's builder keeps of the squares (`houses` of createTartuHouses)
 export function createTimber(scene, world, houses, { phone = false, shadows = true, send = null } = {}) {
+  eavesOnly = EE && phone;
   return createPartCopies(scene, world, {
-    units: UNITS, fars: true, url: '/data/riga/bake/timber', name: 'riga timber', phone, shadows, send,
+    units: UNITS, fars: true, url: '/data/riga/bake/timber', name: 'carved timber', phone, shadows, send,
     index: (s) => squareHouses(houses, s),
     items(I, h, s, out) { partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
   });

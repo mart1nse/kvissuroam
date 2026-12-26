@@ -1,4 +1,4 @@
-// What is lit in the streets of Helsinki and Hämeenlinna (26 Dec 2026, Martin, of the northern lights look of both: "warm windows and
+// What is lit in the streets of Helsinki and Hämeenlinna, and of Estonia's cities where they have what came later (EE_MORE) (26 Dec 2026, Martin, of the northern lights look of both: "warm windows and
 // lanterns definitely, not too dramatic with the gold and red", "shop signs and neon"). `?alive=0` without.
 //  - the light that falls out of what is lit: before a shop's window, a home's on the ground floor, a stair's glass door, under a lantern,
 //    a shop's sign and a neon sign, on the setts and on the wall round it. One list of sheets laid on the ground, those near the car alone,
@@ -18,6 +18,7 @@ import { SIGNS, signLight } from './signs.js';
 import { canvasPage } from './packfront.js';
 import { fogBlack } from '../fogblack.js';
 import { haze } from '../still.js';
+import { EE_MORE } from '../city.js';
 
 const STEP = 7;                                // m the car goes before the lists are written again
 const N = 11;                                  // (figures of a part: src/world/partkit.js)
@@ -28,7 +29,11 @@ const WARM = [1, 0.58, 0.2], HALL = [1, 0.66, 0.32], SHOP = [1, 0.64, 0.28], LAN
 const RED = [1, 0.16, 0.08], PINK = [1, 0.28, 0.5], GREEN = [0.2, 1, 0.45], AMBER = [1, 0.55, 0.16], ICE = [0.45, 0.8, 1], BLUE = [0.25, 0.4, 1], TURQ = [0.2, 0.95, 0.85], LAMPLIT = [1, 0.66, 0.36];
 const BLADE = [ICE, GREEN, AMBER, PINK, RED, TURQ, PINK, ICE], ARM = [AMBER, RED, ICE, AMBER, PINK, AMBER, GREEN, BLUE], WORD = [AMBER, PINK, GREEN, AMBER, ICE, TURQ, RED, PINK];
 // what a shop's own sign says -> its upright sign, its sign on an arm, its word on the wall (-1: it has none)
-const TRADES = [
+const TRADES = EE_MORE ? [
+  [/hotell?\b|hostel|külaliste/i, 0, -1, -1], [/(?<!auto|vet.*)apteek|benu/i, 1, -1, -1], [/kohvik|\bcaf|coffee|caff|gelato/i, 2, 1, 0], [/\bkino|teater|cinamon|apollo/i, 3, -1, 7],
+  [/pagar|leiva|saia|kondiiter/i, 2, 0, 3], [/pizz|resto|grill|kebab|sushi|burger|kitchen|bistro|söögi|kõrts/i, 4, -1, 6], [/\b(baar|bar|pub|pubi)\b|baar$|õlle|beer/i, 5, -1, 1], [/\blill|floris/i, 6, -1, 2],
+  [/juuks|ilusalong|barber(?!i)|\bhair/i, -1, 4, 4], [/raamat(?!ukogu)|\bbook/i, -1, -1, 5], [/optik|prilli|silmaj|instrumentar/i, -1, 2, -1], [/\bkell|kuldm|\behte|juveel|goldtime/i, -1, 3, -1], [/kingsep|\bking[aia]|jalats|võtme/i, -1, 5, -1], [/muusik|plaadi/i, 7, 7, -1],
+] : [
   [/hotel|scandic|radisson|sokos|forenom/i, 0, -1, -1], [/apteek|pharma/i, 1, -1, -1], [/kahvi|caf|coffee|espresso|konditor/i, 2, 1, 0], [/elokuv|kino|cinema|teatter|theatre/i, 3, -1, 7],
   [/leipom|bakery|pulla/i, 2, 0, 3], [/pizz|ravintol|restaurant|ristorante|grill|kebab|sushi|burger|kitchen|bistro|picnic/i, 4, -1, 6], [/\b(bar|pub)\b|baari|beer|olut|kapakka/i, 5, -1, 1], [/kukka|flower|floris/i, 6, -1, 2],
   [/parturi|kampaam|hair|barber|hius|m room/i, -1, 4, 4], [/kirja|book/i, -1, -1, 5], [/optik|instrumentar|silm|näkö|specsav/i, -1, 2, -1], [/kello|kulta|jewel|watch/i, -1, 3, -1], [/suutari|kenkä|shoe|avain/i, -1, 5, -1], [/musiik|music|levy|record|soitin/i, 7, 7, -1],
@@ -302,7 +307,7 @@ function createNeon(phone, send) {
   const laid = [];
   const self = { mesh: null, laid, told: false, begin, put, end, info: () => ({ signs: n, neon: !!self.mesh }) };
   let bmp;
-  fetch(`${import.meta.env.BASE_URL}data/hel/neon${phone ? '-s' : ''}.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { bmp = b; }, () => { bmp = null; });
+  fetch(`${import.meta.env.BASE_URL}data/${EE_MORE ? 'ee' : 'hel'}/neon${phone ? '-s' : ''}.webp`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => createImageBitmap(b)).then((b) => { bmp = b; }, () => { bmp = null; });
   jobs.add(function* () {
     while (bmp === undefined) yield 'wait';
     if (!bmp) return;

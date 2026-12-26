@@ -10,14 +10,14 @@ import { ROOM, ROOM_GLSL, ROOMS, hash } from './rooms.js';
 
 const STEPS = 250;                                               // (a corner's figures: 4 mm)
 // homes on the upper floors (a ship's cabins); elsewhere offices
-const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|kallio|^tori|kappeli|thunder|star$|silja|viking/;
+const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|kallio|^tori|kappeli|thunder|star$|silja|viking|vabafronts|oldtown|^tapa-(lai|pikk|valve|pollu|linn|meie|yleviste)/;
 // trains, trams and what stands at a fair have no rooms
-const NONE = /^(rolling|railcars|metro|life|linnanmaki|vantaa)$/;
+const NONE = /^(rolling|railcars|metro|life|linnanmaki|vantaa|army|harbour|lennusadam|laulu|laululava|things|fkthings|pit|paddock|tapa(cross|paddock|-train|-vedur|-wagons|-perroon|-oigeusu|-jakobi)|tv.*|velodrome|start|muur-.*|sild|.*in)$/;
 
 // (a house whose lamps are mostly on: Vantaa's race control)
 const OWN = { vantaahouses: 12 };
 
-export const hasRooms = (part, name) => ROOMS && (part === 'glass' || part === 'panes') && !NONE.test(name);
+export const hasRooms = (part, name) => ROOMS && (part === 'glass' || part === 'panes') && !NONE.test(name.slice(name.lastIndexOf('/') + 1));      // (`tartu/bake/laululava`: any city's)
 
 const find = (up, i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
 // triangles `from` to `to`: corners in one place and one plane belong together (`at`: the first corner of each place)

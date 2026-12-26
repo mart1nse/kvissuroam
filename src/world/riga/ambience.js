@@ -11,6 +11,7 @@ import { mistNoiseSteps } from '../../mistnoise.js';
 import { windTick } from '../wind.js';
 import { createSteam } from '../steam.js';
 import { createIrons } from '../irons.js';
+import { createStreetClunk } from '../ironclunk.js';
 import { createHangMist } from '../hangmist.js';
 import { SURFACE } from '../data.js';
 import { createFloods } from '../../floodlight.js';
@@ -18,7 +19,7 @@ import { FLOODS_RIGA } from './floods.js';
 import { createSteamPlaces } from './steamplaces.js';
 
 // air: createStreetAir's, made before the finish; mist: the mists' colour; sunWay: the way to the sun; streaks: the wet stones' lamps
-export function createAmbience(scene, { air, jobs, warmer, mist, sunWay, streaks, phone = false }) {
+export function createAmbience(scene, { air, jobs, warmer, mist, sunWay, streaks, phone = false, clunk = null }) {
   const names = new Map();       // a slider's name: [read, write]
   const sunCol = [0.10, 0.045, 0.045];
   warmer.scope(() => jobs.add(mistNoiseSteps, 'the mist\'s noise'));
@@ -28,7 +29,7 @@ export function createAmbience(scene, { air, jobs, warmer, mist, sunWay, streaks
     for (const k of Object.keys(air.values)) names.set(k, [() => air.values[k], (v) => { air.values[k] = Math.max(0, v); }]);
   }
   let fx = 1, held = false;
-  let steam = null, irons = null, turn = 0, steamK = 0.7;
+  let steam = null, irons = null, wheels = null, turn = 0, steamK = 0.7;
   names.set('steam', [() => steamK, (v) => { steamK = Math.max(0, v); if (steam) steam.amount = steamK; }]);
   const floods = createFloods(scene, FLOODS_RIGA, { phone });
   floods.amount = 0.6;
@@ -43,6 +44,7 @@ export function createAmbience(scene, { air, jobs, warmer, mist, sunWay, streaks
     places = createSteamPlaces(world, { houses });
     steam = createSteam(scene, { ask: places.ask, colour: mist, sunWay, jobs, warmer, phone, lamps: () => streaks?.lamps });
     irons = createIrons(scene, { irons: places.irons, phone });
+    if (clunk) wheels = createStreetClunk({ irons: places.irons, clunk });      // (a wheel over one of them is heard)
     places.came = () => { steam.again(); turn++; };
     // (the water's face there: src/world/data.js knows what is water, src/world/scenery.js how high it stands)
     let sq = null;
@@ -71,6 +73,7 @@ export function createAmbience(scene, { air, jobs, warmer, mist, sunWay, streaks
       steam?.update(t, dt, camera, own?.car, near, reach);
       river?.update(t, dt, camera, near, reach);
       irons?.update(camera, world, turn + (steam ? steam.filled : 0));
+      wheels?.update(own?.car, turn + (steam ? steam.filled : 0));
       if (air) {
         if (own) { box[0] = own.car.halfWid; box[1] = 1.4; box[2] = own.car.halfLen; }
         places?.shops(camera.position.x, camera.position.z, 48, shops);

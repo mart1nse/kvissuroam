@@ -28,6 +28,8 @@ BOX = (145.0, -30.0, 990.0, 800.0)                              # the Old Town's
 TOWN = shapely.Polygon([(145, -15), (230, -25), (660, -20), (730, 140), (890, 300), (960, 420), (985, 590), (720, 785), (600, 750), (500, 700), (430, 590), (330, 490), (120, 180), (115, 80)])
 RAW = os.path.join(C.SRC, 'osm', 'oldtown.json')
 OUT = os.path.join(C.ROOT, 'src', 'world', 'riga', 'oldtown.json')
+HOUSES, SHOPSIGNS = f'{C.OUT}/town/houses', f'{C.OUT}/signs.json'
+LANES_ONLY = False                                              # (Tartu, Tallinn, Pärnu: tools/tartu/lanes.py, no ivy and nothing on the pavement)
 EDGE, DORMER, FRONT, FIREWALL, SHOP, PIECE = 0.6, 64, 128, 3, 4, 48        # (src/world/tartu/houses.js, src/world/riga/dress.js)
 BISTRO, MENUBOARD, TUB, TERRACE = 78, 79, 80, 73
 # (a window's width, height and foot over its floor by the house's kind: LOOK in src/world/tartu/houses.js)
@@ -43,17 +45,22 @@ rnd = lambda *a: (math.sin(a[0] * 12.9898 + (a[1] if len(a) > 1 else 0) * 78.233
 
 
 # ---------------------------------------------------------------------------------------------------- the houses as they are drawn
+def taken():
+    """[base in cm, x, z, reach] of every house a landmark's recipe has taken away."""
+    return [(h['base'], h['x'], h['z'], h.get('reach', 45)) for A in json.load(open(os.path.join(C.ROOT, 'src', 'world', 'riga', 'remaster.json'))).values() for h in A['houses']]
+
+
 def walls():
     """[ax, az, ux, uz, L, foot, top, windows a storey, storeys, door, style, kind, the ground's height, order] of every wall in the Old Town no recipe has taken away."""
-    gone = [(h['base'], h['x'], h['z'], h.get('reach', 45)) for A in json.load(open(os.path.join(C.ROOT, 'src', 'world', 'riga', 'remaster.json'))).values() for h in A['houses']]
-    d = gzip.open(f'{C.OUT}/town/houses/looks.bin').read()
+    gone = taken()
+    d = gzip.open(f'{HOUSES}/looks.bin').read()
     n = struct.unpack_from('<I', d, 4)[0]
     first = {struct.unpack_from('<ii', d, 8 + i * 12): struct.unpack_from('<I', d, 16 + i * 12)[0] for i in range(n)}
     rows = np.frombuffer(d, np.uint8, struct.unpack_from('<I', d, 8 + n * 12)[0] * 32, 12 + n * 12).reshape(-1, 32)
     W = []
     for sx in range(int((BOX[0] - C.G0) // C.S), int((BOX[2] - C.G0) // C.S) + 1):
         for sz in range(int((BOX[1] - C.G0) // C.S), int((BOX[3] - C.G0) // C.S) + 1):
-            f = f'{C.OUT}/town/houses/{sx}_{sz}.bin'
+            f = f'{HOUSES}/{sx}_{sz}.bin'
             if not os.path.exists(f): continue
             b = open(f, 'rb').read(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b
             tris, houses, nw, pts, eaves, chims = struct.unpack_from('<6I', b, 4)
@@ -108,7 +115,7 @@ class Town:
         self.tree = shapely.STRtree([shapely.LineString([(w[0], w[1]), (w[0] + w[2] * w[4], w[1] + w[3] * w[4])]) for w in W])
         self.used = collections.defaultdict(list)                # what hangs on a wall already: (from, to, foot, top)
         # (the shops' own signs: [kind, x, y, z, its way out in degrees, width, height, text, style] each)
-        d = json.load(open(f'{C.OUT}/signs.json'))
+        d = json.load(open(SHOPSIGNS))
         for v in d['sectors'].values():
             for k in range(0, len(v), d['stride']):
                 _, x, y, z, deg, w, h = v[k:k + 7]
@@ -211,7 +218,6 @@ def main():
     lines = shapely.STRtree([g for _, g in named])
     old = lambda x, z: TOWN.contains(shapely.Point(x, z))
     R = {'signs': [], 'neon': [], 'strings': [], 'gates': [], 'ivy': []}
-    F = C.hel('furniture')
 
     # ---- the gateways first: they take the ground floor under them
     n = 0
@@ -325,7 +331,7 @@ def main():
 
     # ---- walls for ivy: broad and blind, or a house's end; none by the churches made by hand, whose map houses still stand inside them
     marks = [(374, 302, 62), (728, 438, 27), (645, 456, 45), (342, 138, 18), (612, 154, 20), (471, 13, 16)]
-    for i in np.flatnonzero(T.ok):
+    for i in np.flatnonzero(T.ok) if not LANES_ONLY else []:
         w = T.W[i]; k = int(w[10])
         x, z = T.at(i, w[4] / 2)
         if not old(x, z) or w[4] < 3 or w[6] < 5: continue
@@ -354,7 +360,7 @@ def main():
                     holes += [round(u - WIN[0][K] / 2 - 0.12, 2), round(u + WIN[0][K] / 2 + 0.12, 2), 0 if d else round(j * sh + WIN[2][K] - 0.1, 2), round(j * sh + (2.5 if d else WIN[2][K] + WIN[1][K] + 0.12), 2)]
         R['ivy'].append([round(x, 2), round(z, 2), round(T.yaw(i), 4), round(wide, 1), round(min(w[6] - 0.6, 4 + 6 * rnd(x, z, 6)), 1), round(w[12], 2), holes])
 
-    stand(T, Q, F, R, old)
+    if not LANES_ONLY: stand(T, Q, C.hel('furniture'), R, old)
     print({k: len(v) for k, v in R.items()}, collections.Counter(s[0] for s in R['signs'] + R['neon']))
     with open(OUT, 'w') as f:
         f.write('{\n' + ',\n'.join(f'"{k}": {json.dumps(v, separators=(",", ":"))}' for k, v in {'town': [int(v) for p in list(TOWN.exterior.coords)[:-1] for v in p], **R}.items()) + '\n}\n')

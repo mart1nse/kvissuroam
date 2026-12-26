@@ -3,11 +3,11 @@
 // once: a cloth beside a pole flies from that pole, one that hangs down a wall swings from its top, a roof of cloth lifts at its lower edge, a leaf
 // nods. Four bytes a corner, and a few sums in the corners' program by the one wind of src/world/wind.js: nothing a frame on the page.
 import * as THREE from 'three';
-import { RIGA } from '../city.js';
+import { EE_MORE, RIGA } from '../city.js';
 import { WINDY, WIND, WIND_GLSL } from './wind.js';
 import { jobs } from '../jobs.js';
 
-export const BLOWN = WINDY && RIGA;
+export const BLOWN = WINDY && (RIGA || EE_MORE);
 const AMP = 0.5, LONG = 4;      // (what a byte's whole is: m of play, m from the pole)
 
 const VERT = /* glsl */ `

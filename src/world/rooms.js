@@ -10,17 +10,18 @@
 //    every second or two wherever one looked, and Martin saw windows that flicker: 26 Dec 2026.)
 //  - no drawing, no program and nothing a frame but the clock.
 import * as THREE from 'three';
-import { HEL, HML } from '../city.js';
+import { EE_MORE, HEL, HML } from '../city.js';
 import { jobs } from '../jobs.js';
 import { canvasPage } from './packfront.js';
 
-export const ROOMS = (HML || HEL) && !/[?&]rooms=0\b/.test(typeof location === 'undefined' ? '' : location.search);
+// (and Estonia's cities, calmer: fewer windows lit, their walls worn only a little: Martin, 26 Dec 2026, "lightly yes, and not too dirty")
+export const ROOMS = (HML || HEL || EE_MORE) && !/[?&]rooms=0\b/.test(typeof location === 'undefined' ? '' : location.search);
 
 const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 none.needsUpdate = true;
 // (uRooms: the share of the windows that are lit, the clock in seconds, 1 where the picture is the small one, how worn the walls are: 0.7 since
 // Martin's "reduce the dirtyness effect by a bit", 1 as first made; uFall: how much darker a street is towards its bottom)
-export const ROOM = { tRooms: { value: none }, uRooms: { value: new THREE.Vector4(0.36, 0, 0, 0.7) }, uFall: { value: 1 } };
+export const ROOM = { tRooms: { value: none }, uRooms: { value: EE_MORE ? new THREE.Vector4(0.3, 0, 0, 0.35) : new THREE.Vector4(0.36, 0, 0, 0.7) }, uFall: { value: EE_MORE ? 0.5 : 1 } };
 
 // the picture, once a page: a phone's half as fine
 let asked = false;

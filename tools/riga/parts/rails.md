@@ -233,6 +233,8 @@ any second: from the clock all players share and nothing else, so everybody sees
 - A car that a tram meets is shoved off its rails, takes on some of its speed and can drive on; the tram never stops for it (`tick`). One pinned against a house goes through after a third of a second.
 - The canal's launches are 1.7 m high because the lowest footbridge leaves 1.8 m (361, -483). They turn by the Central Station, where the canal goes underground, and out on the river by the railway bridge.
 
+Birds go up before a tram or a train that comes near (`passing` in `lines.js`): Riga's places for them are lists in `src/world/riga/birds.js`, the birds themselves `src/world/birds.js`.
+
 ## Checked by
 
 `node tools/riga/lab.mjs <dir> river models=vansu ground=0 view:-30,8,95,20,20,0,60` shows a model alone. The game's pictures are `tools/hel/shots.mjs` with `CITY=riga`.

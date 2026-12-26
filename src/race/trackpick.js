@@ -222,12 +222,14 @@ export function pickedTrack(drag = false) {
 // drag: the drag strip's card too, first in the row
 // recordOf(city, id), mineOf(city, id): the same of the other city's tracks; online(city): how many are online there
 // (null: not known); onView(city): the city whose tracks are shown changed; onCount(): ask again how many are online
-// dragAway: Tartu's cards seen from Tallinn's garage with the drag strip's first, as in Tartu (?drag=1 in the address
+// dragAway(city): that city's cards seen from another's garage have its drag strip's too, as at home (?drag=1 in the address
 // is kept by the city change: Martin 2 Dec, "if i have chosen drag=1 then when navigating to tartu, the ülenurme track card is not shown")
 // top(city, id): the track's five quickest drivers [{ ms, name, car }], shown on the picked card on a computer
-export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null, drift = null, top = null }) {
-  const own = drag ? [DRAG_CARD, ...TRACKS] : TRACKS;
-  const cardsOf = (city) => (city === CITY ? own : city === 'tartu' && dragAway ? [DRAG_CARD, ...CITY_TRACKS.tartu] : CITY_TRACKS[city]);
+export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = () => false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null, drift = null, top = null }) {
+  // (Ülenurme's strip first in its city's row, as it always was; Malmi's after Helsinki's circuit)
+  const strip = (city, l) => (!DRAG_CARDS[city] ? l : city === 'tartu' ? [DRAG_CARD, ...l] : [...l, DRAG_CARDS[city]]);
+  const own = drag ? strip(CITY, TRACKS) : TRACKS;
+  const cardsOf = (city) => (city === CITY ? own : dragAway(city) ? strip(city, CITY_TRACKS[city]) : CITY_TRACKS[city]);
   let view = CITY, awayPick = 'toome';           // the city whose tracks are shown, and the track picked of the other city's
   let picked = pickedTrack(drag);
   // The garage's top line (Martin 20 Dec 2026: "quite a lot of room left and right the linnaring logo ... shove the

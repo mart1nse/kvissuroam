@@ -11,7 +11,7 @@ const SUM = Object.values(WEEK).reduce((a, b) => a + b, 0), NEW = new Set(['e61'
 // (the bus in the livery of the city it is in: src/garage.js)
 const BUS = { tallinn: 'bus-tln', parnu: 'bus-prn', rapla: 'bus-rpl', hameenlinna: 'bus-hml', helsinki: 'bus-hel', riga: 'bus-rig' }[HERE_CITY] || 'bus';
 export const CAR = {}, POP = [];
-let HP = 1, TOP = 1, GROUPS = [];
+let HP = 1, TOP = 1, QUICK = 1, GROUPS = [];
 export function setCars(cars, groups) {
   GROUPS = groups;
   for (const g of groups) for (const id of g.ids) {
@@ -20,9 +20,12 @@ export function setCars(cars, groups) {
     POP.push(id);
   }
   POP.sort((a, b) => (WEEK[b] || 0) - (WEEK[a] || 0));
-  HP = Math.max(...POP.map((id) => CAR[id].kw)); TOP = Math.max(...POP.map((id) => CAR[id].top));
+  HP = Math.max(...POP.map((id) => CAR[id].kw)); TOP = Math.max(...POP.map((id) => CAR[id].top)); QUICK = Math.min(...POP.map((id) => secs(CAR[id])));
 }
 export const carPic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' ? BUS : id}.webp`;
+// a car's three figures: what, how much, of what, and its bar in % (the bus has a 0-50 time only)
+const secs = (c) => (c.z50 ? c.z * 2.4 : c.z);
+export const carFigs = (id) => { const c = CAR[id]; return [['POWER', c.kw, 'kW', c.kw / HP * 100], [c.z50 ? '0–50' : '0–100', c.z, 's', QUICK / secs(c) * 100], ['TOP', c.top, 'km/h', c.top / TOP * 100]].map((l) => [l[0], l[1], l[2], clamp(l[3], 4, 100)]); };
 // the cars this player has driven last, first in the row (kept in the browser as DRIVE is pressed)
 const KEY = 'kvissuroam.mycars';
 export const yours = () => { try { return (JSON.parse(localStorage.getItem(KEY)) || []).filter((id) => CAR[id]).slice(0, 4); } catch { return []; } };
@@ -42,7 +45,7 @@ export function carPage(root, { pick, done }) {
     const all = [...new Set([...(VIEW.order === 'you' ? yours() : []), ...POP.slice(0, 11), ...POP.filter((id) => NEW.has(id)), ...POP])];
     return `<div class="qg six">${all.slice(0, 12).map(tile).join('')}</div>${park(all.slice(12))}`;
   };
-  const stats = () => { const c = CAR[S.car], bar = (k, v, p) => `<div class="qb"><small>${k}</small><b>${v}</b><span><i style="width:${clamp(p, 4, 100)}%"></i></span></div>`; return `${bar('POWER', `${c.kw} kW`, c.kw / HP * 100)}${bar(c.z50 ? '0-50' : '0-100', `${c.z} s`, 100 - (c.z - 2) * 8)}${bar('TOP', `${c.top} km/h`, c.top / TOP * 100)}`; };
+  const stats = () => carFigs(S.car).map(([k, n, u, w]) => `<div class="qb"><small>${k}</small><b>${n} ${u}</b><span><i style="width:${w}%"></i></span></div>`).join('');
   const head = () => { const c = CAR[S.car]; return `<div class="qn"><h2 class="disp">${esc(c.name)}</h2><small>${c.year ? `${c.year} · ` : ''}${pct(share(S.car))} of all driving</small></div>`; };
   const mark = () => {
     $$('.q[data-car]', root).forEach((e) => e.classList.toggle('on', e.dataset.car === S.car)); const big = VIEW.view === 'show';

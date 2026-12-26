@@ -2024,7 +2024,7 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
   server) checks phones at 844x390 and 800x304 and a computer at 1280x720 in each city.
 - Many cities in several countries, live with Finland (26 Dec 2026; Martin: "ONLINE TOTAL 50 TARTU 10 and then max 3 cities more", on phones without the three and
   "group the countries and cities to the upper line"; `src/citybar.js`, `CITY_BAR` in `src/city.js`; `?citybar=0`): a new city or country is on it by itself, out of `CITIES`, so nothing is ever listed there by
-  hand and the line grows no longer. A phone shows no names until its online line is pressed. After a new button or line near either: `node tools/city-bar-test.mjs` (dev server, a minute).
+  hand and the line grows no longer. A phone has your name and those that fit between that line and GAS under it (the same night: "add my username back and in cases there is room, others too"), more by a press on it. After a new button or line near either: `node tools/city-bar-test.mjs` (dev server, a minute).
 - What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
   options): a key for a map's things or a room's laps carries the city (`streetlap.knocked.tallinn`,
   `kvissuroam.pendingLaps.tallinn`; Tartu's keep their old names). Both cities number their map squares and their
@@ -2202,7 +2202,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   line its head has (Martin, 25 Dec 2026: "reduce just a touch the bottom white parts/frame of the clouds"; `foot` in `src/sky/realclouds.js`).
 - Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
   totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
-  NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
+  NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving, both with `&tune=1` alone: no player picks a sky). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
   Helsinki has Ahvenisto's whole look since 25 Dec 2026 (Martin: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too"): that sky, its clouds, the film
@@ -2731,6 +2731,8 @@ code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places a
   A page that does not know the asking city says no by itself. `node --import ./tools/draw-nothing.mjs tools/drag-cities-test.mjs`, four minutes.
 - Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
   While somebody waits there the panel has that race and a practice run alone, no choosing of others (Martin, the same evening); a button that moves there takes no click for its first 0.4 s (`showThree`). `node --import ./tools/draw-nothing.mjs tools/drag-choose-test.mjs`, a minute.
+- The rubber worn into both lanes at the start (`src/race/malmirubber.js`; `?dragrubber=0`; Martin, the same night: "I like the" Ahvenisto "drift marks perhaps use that approach") is one grey picture that darkens the runway, made
+  by `python3 tools/hel/malmi-rubber.py`; for the eye alone, no grip. Never a second layer of marks over it, nor strokes in the recipe there.
 - The runway, gates, boards and what stands beside them are `tools/hel/blender/cars_malmi.py`; nothing of it within 8.6 m of the strip's middle. The drift course begins 57 m behind the line, so R goes back to the line only from the strip itself.
 - Checks: `node tools/drag-malmi-test.mjs` (the rules and the server, seconds), `node tools/drag-launch-test.mjs none limits eighth`, and for both strips `drag-desk-test`, `drag-scenarios-test`, `drag-series-test`, `draglive-test`.
 - Its tests with real pages (`drag-challenge-test`, `drag-replay-test`, `drag-pick-test` and the rest) want `node --import ./tools/draw-nothing.mjs tools/<test>.mjs` on a machine without a graphics card, any test

@@ -2,9 +2,9 @@
 // TARTU 10 and then max 3 cities more", on phones that line without the three and "the countries and cities to the upper line together").
 // First the rules without a page: which three cities, in which order, the words of the line, a country's flag and cities. Then on pages with a
 // made-up lobby: the line says what it should, a press on a city shows its names and the way there, a press on ONLINE TOTAL brings everybody back,
-// a phone's names come and go by the line, a press on a flag opens that country, nothing lies over the lap clock, the buttons or a pedal; and a page
+// a phone has your name and those that fit under the line and more of them by a press on it, a press on a flag opens that country, nothing lies over the lap clock, the buttons or a pedal; and a page
 // with ?fin=0, or with ?citybar=0, has the line and the row it had.
-//   node tools/city-bar-test.mjs [port=5198] [only=rules,pc,p844,p800,plain] [out=dir for pictures]        (vite dev server, a minute; Playwright)
+//   node tools/city-bar-test.mjs [port=5198] [only=rules,pc,p844,p800,p919,plain] [out=dir for pictures]        (vite dev server, a minute; Playwright)
 import { createRequire, register } from 'module';
 const arg = (k, d) => (process.argv.slice(2).find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
 const port = arg('port', '5198'), out = arg('out', ''), only = arg('only', ''), wants = (k) => !only || only.split(',').includes(k);
@@ -40,7 +40,7 @@ const LOBBY = {
 };
 const NAMES = ['CrystalKoi', 'NeonHeron', 'VelvetFox', 'SilverPike', 'AmberLynx', 'CosmicElk', 'QuietMoose', 'PixelOwl', 'TurboTiit', 'LunarWolf', 'MintCondor', 'RallyRein', 'SoftThunder', 'DustyComet', 'PaperTiger', 'FrostyKoi', 'ZeroGravel', 'MagentaFox'];
 const CARS = ['impreza', 'f40', 'm3', 'cgt', 'gt3rs', 'w201', 'focus', 'lfa'];
-const SIZE = { pc: [1280, 720, false], p844: [844, 390, true], p800: [800, 304, true] };
+const SIZE = { pc: [1280, 720, false], p844: [844, 390, true], p800: [800, 304, true], p919: [919, 423, true] };
 let browser = null;
 async function open(kind, city, { lobby, car = 'w201', q = 'fin=1&riga=1' }) {
   const { chromium } = createRequire(import.meta.url)('playwright');
@@ -104,20 +104,24 @@ async function computer() {
   fits('computer, four cities and two flags', s);
   check('computer: no page error', !p.errors.length, p.errors.join(' | '));
 }
-async function phone(kind, city, lobby, car, line, first, land, then) {
+async function phone(kind, city, lobby, car, line, rest, first, land, then) {
   const p = await open(kind, city, { lobby, car }), nm = `${kind} ${city}`;
   let s = await look(p); await p.pic(0);
-  check(`${nm}: the line is everybody and your city, no names`, s.line === line && !s.names.length && !s.me, `${s.line} ${s.names} ${s.me}`);
+  check(`${nm}: the line is everybody and your city`, s.line === line, s.line);
+  const few = (q) => q.names.length === rest && /^YOU: Jaanipaev/.test(q.names[0]) && !q.me && !q.names.some((n) => /MORE/.test(n));
+  check(`${nm}: under it your name, and ${rest - 1} more`, few(s), `${JSON.stringify(s.names)} ${s.me}`);
   check(`${nm}: your country's flag is open, the others say how many`, s.row === first, s.row);
   fits(nm, s);
   await p.press('#people [data-sel=""]'); s = await look(p); await p.pic(1);
-  check(`${nm}: a press on the line shows names, yours first`, s.names.length > 1 && /^YOU: /.test(s.names[0]), JSON.stringify(s.names));
+  check(`${nm}: a press on the line shows more names, yours first`, s.names.length > 3 && /^YOU: /.test(s.names[0]), JSON.stringify(s.names));
   fits(`${nm}, names shown`, s);
   await p.press('#people [data-sel=""]'); s = await look(p);
-  check(`${nm}: another press and they are gone`, !s.names.length);
+  check(`${nm}: another press and it is as it was`, few(s), JSON.stringify(s.names));
   await p.press(`#trackpills [data-land="${land}"]`); s = await look(p); await p.pic(2);
   check(`${nm}: a press on a flag opens that country`, s.row === then, s.row);
   fits(`${nm}, the other country`, s);
+  await p.evaluate(() => Object.defineProperty(__game.mp(), 'shown', { get: () => false, configurable: true })); await p.waitForTimeout(1300); s = await look(p);
+  check(`${nm}: with the connection gone your name once, and OFFLINE`, !s.names.length && /^YOU: Jaanipaev.*OFFLINE$/.test(s.me), `${JSON.stringify(s.names)} ${s.me}`);
   check(`${nm}: no page error`, !p.errors.length, p.errors.join(' | '));
 }
 async function plain(q, nm) {
@@ -126,8 +130,10 @@ async function plain(q, nm) {
 }
 const jobs = [
   wants('pc') && (() => computer()),
-  wants('p844') && (() => phone('p844', 'tartu', 'busy', 'rocket', 'ONLINE TOTAL 84TARTU 34', ' / TALLINN (12) / PÄRNU (5) / RAPLA (9) / 17 / 7', 'fi', '60 /  / HÄMEENLINNA (6) / HELSINKI (11) / 7')),
-  wants('p800') && (() => phone('p800', 'hameenlinna', 'few', 'w201', 'ONLINE TOTAL 18HÄMEENLINNA 6', '6 /  / HELSINKI (4) / 2', 'ee', ' / TARTU (1) / TALLINN (3) / PÄRNU (0) / RAPLA (2) / 10 / 2')),
+  wants('p844') && (() => phone('p844', 'tartu', 'busy', 'rocket', 'ONLINE TOTAL 84TARTU 34', 2, ' / TALLINN (12) / PÄRNU (5) / RAPLA (9) / 17 / 7', 'fi', '60 /  / HÄMEENLINNA (6) / HELSINKI (11) / 7')),
+  wants('p800') && (() => phone('p800', 'hameenlinna', 'few', 'w201', 'ONLINE TOTAL 18HÄMEENLINNA 6', 2, '6 /  / HELSINKI (4) / 2', 'ee', ' / TARTU (1) / TALLINN (3) / PÄRNU (0) / RAPLA (2) / 10 / 2')),
+  // (Martin's own phone, the lobby of his picture: room for three; the lowest screen has them beside GAS)
+  wants('p919') && (() => phone('p919', 'hameenlinna', 'few', 'focus', 'ONLINE TOTAL 18HÄMEENLINNA 6', 3, '6 /  / HELSINKI (4) / 2', 'ee', ' / TARTU (1) / TALLINN (3) / PÄRNU (0) / RAPLA (2) / 10 / 2')),
   wants('plain') && (() => plain('fin=0', 'a page with ?fin=0')),
   wants('plain') && (() => plain('fin=1&citybar=0', '?citybar=0')),
 ].filter(Boolean);

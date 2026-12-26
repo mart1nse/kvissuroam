@@ -16,7 +16,7 @@
 //   wide of the road                           +2 s, +5 s         +2 s, +5 s            goes on
 //   second left, onto the gravel               gone               runs if it was on     gone, nothing kept
 //   on along the circuit past the drift loop   stays              gone                  gone, nothing kept
-//   into the drift loop                        gone               gone                  stays, kept at its finish
+//   into the drift loop                        gone               gone                  stays, kept at the line
 //   the line backwards                         nothing starts     nothing starts        nothing starts
 //   in an online race                          as in every race   never                 never
 import { createRxWay, nearGravel } from './ahvrxway.js';

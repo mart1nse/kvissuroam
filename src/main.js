@@ -803,7 +803,9 @@ const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
 const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || createSky;
 const sky = skyLast(makeSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
-const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(params, parts[CITY].SKY_FIRST) }) : null;
+// (another sky than the city's own is for trying alone, with `tune=1`: skyTry in src/sky/skypill.js)
+const skyTry = makeSky !== createSky && parts[CITY].skyTry(params);
+const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(skyTry ? params : new URLSearchParams(), parts[CITY].SKY_FIRST) }) : null;
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
@@ -2101,7 +2103,7 @@ function skyEnvAgain() {
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
 // (in Estonia's cities the clouds alone are the new ones: the sky, the haze and the light keep their colours: SKY_KEPT)
-if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, themes: parts[CITY].SKY_THEMES, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
+if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); if (skyTry) parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, themes: parts[CITY].SKY_THEMES, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -4353,7 +4355,7 @@ function layoutMenu() {
   // (the other city's track picked, ?tln=1: DRIVE says where it goes)
   const aw = board?.away;
   awayStill(aw?.city || null);
-  if (d) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · TAPA AUTOCROSS` : PARNU && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : VANTAA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · VANTAA KART` : CARS[carId].short;
+  if (d && !gmap) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · TAPA AUTOCROSS` : PARNU && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : VANTAA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · VANTAA KART` : CARS[carId].short;
 }
 
 function buildMenu() {
@@ -4362,7 +4364,7 @@ function buildMenu() {
   const defs = CAR_GROUPS.map((g, i) => ({ name: g.name, ids: [...g.ids, ...(i === CAR_GROUPS.length - 1 ? CAR_ORDER.filter((id) => !listed.has(id)) : [])] }));
   garage = createGarage({ root: $('#cards'), cars: CARS, groups: defs, picked: carId, onPick: (id) => setCar(id) });
   layoutMenu();
-  if (GARAGE_MAP) import('./garagemap/index.js').then(mapGarage).catch((err) => console.warn('the garage of before:', err));
+  if (GARAGE_MAP) gmapSoon = import('./garagemap/index.js').then(mapGarage).catch((err) => console.warn('the garage of before:', err)).finally(() => { gmapSoon = null; });
   $('#drive').addEventListener('click', () => startDriving());
   // (a key typed into the name or the plate never gets here: those boxes keep their keys to themselves)
   addEventListener('keydown', (e) => {
@@ -4386,7 +4388,7 @@ function buildMenu() {
 // The garage of three countries over the one of before (GARAGE_MAP, src/garagemap/index.js): it is what is seen and pressed,
 // the picks go to the track picker and setCar as ever. gmPick: what was picked there since the last drive, null when
 // nothing was (DRIVE says CONTINUE then, and the car stays where it is).
-let gmap = null, gmPick = null, gmTrack = null;
+let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch,
@@ -4613,8 +4615,8 @@ function startDriving(forced) {
     // (AUDRU CIRCUIT picked again while on the rallycross: back to the start by the circuit)
     goHome();
     trackPicked = false;
-  } else if (!stage && board?.track === 'toome' && trackPicked && (veloBack() || (RX_FAR && rxBack()))) {
-    // (PIRITA-KOSE picked again while at the velodrome, or in Tapa: back to the lap's start)
+  } else if (!stage && board?.track === 'toome' && trackPicked && (veloBack() || atDrag() || (RX_FAR && rxBack()))) {
+    // (PIRITA-KOSE picked again while at the velodrome, or in Tapa, THUNDER on Malmi's runway: back to the lap's start)
     goHome();
     trackPicked = false;
   }
@@ -4831,11 +4833,13 @@ let drivenOnce = false;
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && (drivenOnce || gmap) && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); if (!gmap?.back() && drivenOnce) startDriving(true); } }, true);
 function openGarage() {
   if (mode !== 'drive') return;
+  // (come from another city and G pressed at once: the garage of three countries is a moment away, the one of before is not shown for it)
+  if (gmapSoon) { gmapSoon.then(openGarage); return; }
   // the track picker on the track the car is at, the one H would take it back to (asked before the garage ends a lap:
   // a timed lap's own track), so that DRIVE leaves it there; a pick in the garage still moves it. Pärnu and Tallinn too
   // (Martin 10 Dec 2026: the Audru circuit driven, the garage still showed the rallycross and DRIVE said RALLYCROSS)
   const here = trackPicked ? null : stage ? (atRaadi() ? 'raadi' : atDrag() ? 'drag' : 'toome')
-    : (PARNU || RAPLA || HML) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : RX_FAR ? (rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo && veloBack() ? 'velo' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
+    : (PARNU || RAPLA || HML) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : atDrag() ? 'drag' : RX_FAR ? (rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo && veloBack() ? 'velo' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
   drivenOnce = true;
   stats.count('garage');
   stats.phase('menu');
@@ -6281,8 +6285,9 @@ function nextView() {
 }
 input.on('KeyC', unlessMap(nextView));
 // how much of the chase camera's way back with speed a phone takes, in both chase views (Martin, 26 Dec 2026: "Only on mobile,
-// don't let the chase cam go out that far with speed. Reduce the max amount by 40%"); standing still it is where it was
-const PULL_BACK = isTouch ? 0.6 : 1;
+// don't let the chase cam go out that far with speed. Reduce the max amount by 40%"); standing still it is where it was.
+// And CLOSE half of that again (the same evening: "On mobile, reduce the close camera going out with speed once more, now by 50 percent less")
+const PULL_BACK = isTouch ? 0.6 : 1, PULL_CLOSE = isTouch ? 0.5 : 1;
 let closeMix = camView === 'close' ? 1 : 0;   // 0 = the chase camera's distance, 1 = CLOSE's; eased
 let eyeOn = false;                            // a view from the car itself (BONNET, BUMPER) placed the camera this frame
 // 0 = chase, 1 = drone; slides between them in VIEW_BLEND seconds when C is pressed. Both rigs are worked
@@ -6680,7 +6685,7 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   // it just a touch higher and more far away. also increase the distance a bit when speed is growing": 0.715 to 0.75 of
   // the distance, the speed's share 0.5 to 0.7 of the chase's, the eye a tenth lower where it was a seventh)
   // (PULL_BACK: a phone's share of what the speed adds)
-  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near) * PULL_BACK) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
+  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near) * PULL_BACK * (1 + (PULL_CLOSE - 1) * near)) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
   const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
   // how steeply the ground falls away ahead (positive downhill), read off the ground itself
   if (!tg.airborne && !tg.inWater) {

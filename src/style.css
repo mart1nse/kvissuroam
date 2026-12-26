@@ -1059,7 +1059,7 @@ body.touch #people .count:has(.split:not(.hidden)) { align-items: flex-end; }
 #people .feed li.leave::before { content: '− '; color: var(--pink); font-weight: 800; }
 #people .feed li.rename::before { content: '~ '; color: var(--sun); }
 #people .feed li.out { opacity: 0; }
-/* many cities in several countries (?fin=1, src/citybar.js; Martin, 26 Dec 2026): ONLINE TOTAL and the city you drive in, joined, then on a
+/* many cities in several countries (src/citybar.js; Martin, 26 Dec 2026): ONLINE TOTAL and the city you drive in, joined, then on a
    computer the three busiest others, each a button */
 #people .count.oline { flex-direction: row; gap: 5px; white-space: nowrap; letter-spacing: .07em; color: #fff; text-shadow: none; }
 #people .count.oline b { pointer-events: auto; cursor: pointer; font-weight: 800; border-radius: 999px; padding: .3em .9em; background: rgba(18, 6, 43, .74); touch-action: manipulation; }
@@ -1076,13 +1076,16 @@ body.touch #people .count.oline { font-size: 1.06em; max-width: none; }
 /* (beside a Rocket's FLIP the line is TOTAL and the city, a little smaller) */
 body.touch.rocketpad #people .count.oline i { display: none; }
 body.touch.rocketpad #people .count.oline { font-size: .96em; }
-/* (the names a press on it shows: a sheet of two columns left of the pedals, read from the right, src/net/people.js fitPhone) */
+/* (your name and the few others between it and GAS, src/net/people.js fitPhone) */
+body.touch #people .who.near:not(.hidden) { position: absolute; margin: 0; max-width: 100%; }
+body.touch #people .who.near > li { max-width: 100%; opacity: .9; }
+body.touch #people .who.near > li.gar { opacity: .6; }
+/* (the names a press on it shows: a sheet of two columns left of the pedals, read from the right) */
 body.touch #people .who.side:not(.hidden) { position: absolute; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), 1.45em); justify-items: end; align-items: center; column-gap: 1.2em;
   direction: rtl; width: max-content; max-width: none; margin: 0; padding: 4px 10px; border-radius: 12px; background: rgba(18, 6, 43, .5); }
 body.touch #people .who.side > li { direction: ltr; height: 1.45em; max-width: 17em; opacity: 1; }
 body.touch #people .who.side > li > .nm { max-width: 14em; }
 body.touch #people .who.side > li.gar { opacity: .6; }
-body.touch #people .who.side small.rec { display: none; }
 @keyframes notein { from { opacity: 0; transform: translateX(-8px); } }
 body:not(.touch) #people .feed { flex-direction: column-reverse; }
 #roster { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); max-height: calc(50 * var(--vh)); overflow: auto; min-width: 150px;

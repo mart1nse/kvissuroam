@@ -8,6 +8,7 @@
 //  - the lamps of the tree and the two win lamps on the finish's gate;
 //  - what the boards say: LAST RACES and THE LAST PAIR under the gate, that pair again past the finish. One picture for all three,
 //    painted again only when a race is in or somebody begins to wait, in the work queue, and sent once;
+//  - the rubber worn into both lanes' first metres (malmirubber.js);
 //  - cones along the lanes' edges, which our car and others knock over (dragcones.js).
 // The same face as dragstrip.js towards drag.js. Nothing solid: what a car meets is the recipe's.
 import * as THREE from 'three';
@@ -16,6 +17,7 @@ import { fogBlack } from '../fogblack.js';
 import { paintScale } from '../world/paintscale.js';
 import { fader } from './fade.js';
 import { createCones } from './dragcones.js';
+import { malmiRubber } from './malmirubber.js';
 import { COURSE, D, FINISH, LANES, MID, STRIP } from './dragcourse.js';
 
 const BUILD_R = 700, SHOW_R = 1100;         // m from the strip's middle: built, shown
@@ -206,6 +208,8 @@ export function createMalmiStrip({ world, scene, sound = null }) {
     cones = createCones({ group, spots, groundY: h, mid: MID, sound });
     built = true;
     hist?.load?.();
+    yield;
+    yield* malmiRubber(group, { D, h });
   }
 
   // painted anew a while after the last time, and only while it can be seen

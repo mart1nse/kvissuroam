@@ -69,7 +69,7 @@ async function road(b) {
 }
 
 async function garage(b) {
-  const { p, tap, wait, drive } = await iphonePage(b, { w: 844, h: 390, ua: ANDROID, full: true });
+  const { p, tap, wait, drive } = await iphonePage(b, { w: 844, h: 390, ua: ANDROID, full: true, q: '&garage=0' });
   const car = () => p.evaluate(() => document.querySelector('#cards .gcell.on, #cards .gcell.sel, #cards [aria-pressed="true"]')?.textContent || document.querySelector('.gpick h3')?.textContent);
   const cells = await p.evaluate(() => { const box = document.querySelector('.ggrid').getBoundingClientRect(); return [...document.querySelectorAll('#cards .gcell')].map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }).filter(([, y]) => y > box.top + 12 && y < box.bottom - 12); });
   const one = await car();

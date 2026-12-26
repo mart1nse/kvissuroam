@@ -2278,6 +2278,10 @@ piece of it asks that. What is merged here everybody drives in now.
   - Delta (Martin, 26 Dec 2026: "open up all the entrances to the inside of it so you can drive through it"; `delta.py`, `deltaplan.json`, `src/world/delta.js`;
     `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light baked
     into the corners (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
+  - The ERM's west end (Martin, 26 Dec 2026: "it actual is not flat from the frotn ... also maek it possible to go in the main doors"; `erm.py`, `ermplan.json`,
+    `src/world/ermfront.js`; `tools/tartu/README.md`): a deep funnel to the doors and a hall to drive round in, all of it UNDER the roof. The roof, its edges and the ground a jump
+    lands on (`erm.js`'s slab, `ermroof.js`) are the jump board's and stay as they are to the last figure: `node tools/tartu/erm-test.mjs` holds the jumps against `?blender=0`,
+    with the drives and walls; `node tools/ermjump-test.mjs` and `toome-parity.mjs lap=erm` too. The far form (`ermfar.js`) has the funnel by its own few corners.
   - What runs along the lap (Martin, 22 Dec 2026: "you can now cover the visual side of the hand built stuff also in toomemägi
     lap. for instace the emajõe inside turn barrier to kroonuaia. if the shape stays the same then just remake them in blender to
     look good"): walls, railings, arches, slat fences, gate piers and the yellow and black islands are units of one bay

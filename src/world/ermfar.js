@@ -14,6 +14,7 @@
 // Not in the car's mirror looks, the water's mirror or the sun's shadow.
 import * as THREE from 'three';
 import { S0, SM, SE, V0, V1, SLOT, ROOF, ermAt } from './ermroof.js';
+import { KNIFE, SN, canopy } from './ermfront.js';
 import { sunDirection } from './sky.js';
 import { DOF } from '../look.js';
 import { haze } from '../still.js';
@@ -77,7 +78,8 @@ void main() {
 }`;
 
 // the shape: quads (four points, s v y each) with their colour
-function shape() {
+// (funnel: the entrance as it is, ermfront.js; else the plain page's flat front, a dark mouth the hall's whole width)
+function shape(funnel) {
   const P = [], C = [], sun = sunDirection(), col = new THREE.Color(), n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   const pt = (s, v, y) => { const [x, z] = ermAt(s, v); return new THREE.Vector3(x - MID[0], y, z - MID[1]); };
   // (ref: a point (s, v) inside, so the side faces away from it; none: a roof, facing up)
@@ -98,13 +100,22 @@ function shape() {
   const top = (s) => (s <= SM ? ROOF(s) : ROOF(SM) + (BASE + 1 - ROOF(SM)) * (s - SM) / (SE - SM));
   for (const [v0, v1] of [[V0, SLOT.v0], [SLOT.v1, V1]]) quad([[SM, v0, ROOF(SM)], [SM, v1, ROOF(SM)], [SE, v1, BASE + 1], [SE, v0, BASE + 1]], 0xc4c7c8);
   // the long glass walls (pale printed glass) and the court's sides, the plates' concrete sides
-  wall(S0, SM, V0, ROOF, 0xd9e1e3, 0.9, 0); wall(S0, SM, V1, ROOF, 0xd9e1e3, 0.9, 0);
+  const pale = funnel ? 0xb7c5c4 : 0xd9e1e3;
+  wall(funnel ? SN : S0, SM, V0, ROOF, pale, 0.9, 0); wall(S0, SM, V1, ROOF, pale, 0.9, 0);
   wall(SM, SE, V0, top, 0xcfcfc9, 0.9, -25); wall(SM, SE, V1, top, 0xcfcfc9, 0.9, 25);
   wall(SLOT.s, SE, SLOT.v0, top, 0xcfcfc9, 0.8, -25); wall(SLOT.s, SE, SLOT.v1, top, 0xcfcfc9, 0.8, 25);
-  quad([[SLOT.s, SLOT.v0, BASE], [SLOT.s, SLOT.v1, BASE], [SLOT.s, SLOT.v1, ROOF(SLOT.s)], [SLOT.s, SLOT.v0, ROOF(SLOT.s)]], 0xd9e1e3, 0.8, [SLOT.s - 20, 0]);
-  // the west end: the roof's edge over the dark canopy and its ceiling
-  quad([[S0, V0, ROOF(S0) - 1.4], [S0, V1, ROOF(S0) - 1.4], [S0, V1, ROOF(S0)], [S0, V0, ROOF(S0)]], 0xd6dadb, 1, [S0 + 40, 0]);
-  quad([[S0, V0, BASE], [S0, V1, BASE], [S0, V1, ROOF(S0) - 1.4], [S0, V0, ROOF(S0) - 1.4]], 0x4a4540, 0.8, [S0 + 40, 0]);
+  quad([[SLOT.s, SLOT.v0, BASE], [SLOT.s, SLOT.v1, BASE], [SLOT.s, SLOT.v1, ROOF(SLOT.s)], [SLOT.s, SLOT.v0, ROOF(SLOT.s)]], pale, 0.8, [SLOT.s - 20, 0]);
+  if (funnel) {
+    // the west end: the north wall's wedge over the open side, the funnel's two walls and the doors, the dark ceiling over them
+    const A = [SN, V0], B = [-119.6, -2.5], D = [-118.6, 8], E = [-168.4, V1], line = (a, b, hex, lit, ref) => { for (let i = 0; i < 3; i++) { const p = [0, 1].map((k) => { const f = (i + k) / 3, s = a[0] + (b[0] - a[0]) * f; return [s, a[1] + (b[1] - a[1]) * f]; }); quad([[...p[0], BASE], [...p[1], BASE], [...p[1], canopy(p[1][0])], [...p[0], canopy(p[0][0])]], hex, lit, ref); } };
+    quad([[KNIFE, V0, canopy(KNIFE)], [SN, V0, canopy(SN)], [SN, V0, ROOF(SN)], [KNIFE, V0, ROOF(KNIFE)]], pale, 0.9, [SN, 0]);
+    line(A, B, pale, 0.62, [-110, -30]); line(D, E, pale, 0.66, [-110, 30]); line(B, D, 0xb59a74, 0.8, [-100, 0]);
+    for (const q of [[[S0, V0], A, B, [S0, 0]], [[S0, 0], B, D, [S0, V1]], [[S0, V1], D, E, E]]) quad(q.map(([s, v]) => [s, v, canopy(s)]), 0x3b3431, 0.8);
+  } else {
+    // the west end: the roof's edge over the dark canopy and its ceiling
+    quad([[S0, V0, ROOF(S0) - 1.4], [S0, V1, ROOF(S0) - 1.4], [S0, V1, ROOF(S0)], [S0, V0, ROOF(S0)]], 0xd6dadb, 1, [S0 + 40, 0]);
+    quad([[S0, V0, BASE], [S0, V1, BASE], [S0, V1, ROOF(S0) - 1.4], [S0, V0, ROOF(S0) - 1.4]], 0x4a4540, 0.8, [S0 + 40, 0]);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
@@ -113,13 +124,13 @@ function shape() {
 
 // scene: where it stands; fog: scene.fog; placeHaze: the page has a place's haze (main.js HAZE), plainTone: its PLAIN_TONE;
 // cut(camera): how near the hall itself is drawn (m along the view, 0 while it is not built)
-export function createErmFar(scene, { placeHaze = false, plainTone = true, cut = () => 0 } = {}) {
+export function createErmFar(scene, { placeHaze = false, plainTone = true, funnel = false, cut = () => 0 } = {}) {
   const defines = {};
   if (placeHaze) defines.PLACE_HAZE = '';
   if (placeHaze && plainTone) defines.PLAIN_TONE = '';
   const u = { uReach: { value: new THREE.Vector4() }, uFogCol: { value: new THREE.Color() }, uFog: { value: new THREE.Vector2() }, uDof: { value: DOF } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines, side: THREE.DoubleSide, fog: false });
-  const mesh = new THREE.Mesh(shape(), mat);
+  const mesh = new THREE.Mesh(shape(funnel), mat);
   mesh.name = 'erm-far';
   mesh.position.set(MID[0], 0, MID[1]);
   mesh.frustumCulled = false;            // (its bounds lie past the camera's far end: drawn nearer, see the top)

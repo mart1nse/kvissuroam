@@ -24,6 +24,7 @@ import { RICH_TOWN, TOOME_PREVIEW } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
 import { rowsReady, fencePanels, topRow, posts } from '../world/tartu/rows.js';
 import { grainFront } from '../world/prn/wallgrain.js';
+import { noteHigh, standUp } from '../world/stone3d.js';
 
 // wall lines from the LOD2 model (game x, z), the open side on the right-hand side going a -> b; top: world y
 // (on a page with TOOME_PREVIEW those houses are left to their recipes, tools/tartu/looks.txt, read off street photographs
@@ -167,7 +168,7 @@ function footpathTex() {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-  return t;
+  return noteHigh(t, [143, 139, 146]);
 }
 
 const bearing = (dx, dz) => (Math.atan2(dx, -dz) * 180) / Math.PI;
@@ -258,7 +259,7 @@ function gutterTex() {         // round field stones set in a strip along the ke
   }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-  return t;
+  return noteHigh(t, [79, 74, 80]);
 }
 
 export function createBaeriStreet(world, group, { shadows = true } = {}) {
@@ -975,7 +976,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
     }
 
     {
-      const deco = function* (list, lift, tile, opts, f) { if (!list.length) return; const g = yield* drapeSteps(world, list, lift, tile, 1.5); if (g) extra.push([g, new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide })]); };
+      const deco = function* (list, lift, tile, opts, f) { if (!list.length) return; const g = yield* drapeSteps(world, list, lift, tile, 1.5); if (g) extra.push([g, standUp(new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }), 0.026)]); };
       yield* deco(paint.gutter, 0.07, 1.6, { map: gutterTex() }, -5);
       yield* deco(paint.kerb, 0.1, 1, { color: 0xb9b6c0 }, -6);
       yield* deco(paint.red, 0.08, 1, { color: 0xd98a80 }, -6);
@@ -990,7 +991,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(list.flatMap((v) => [v[4], v[5]]), 2));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(list.flatMap(() => [0, 1, 0]), 3));
       const m = new THREE.MeshLambertMaterial({ ...opts, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
-      if (floor) lawnFloorOn(m);
+      if (floor) lawnFloorOn(m); else standUp(m);
       const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = order; group.add(mesh);
     };
     softMesh(soft.paint, { color: 0xf59aa8 }, 0.72);

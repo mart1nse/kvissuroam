@@ -2,14 +2,14 @@
 // streets with a bit of a domed shape so higher in the middle of the road?"). Real ground: the map's own heights are lifted as its square comes, 6 to 11 cm over the
 // street's middle and nothing at its kerbs, so a car leans and everything that asks for a height has it. Which streets: `dome` in settkinds.js.
 // Nothing at a piece's ends (a junction, a bridge), at a map square's edge (its neighbour knows nothing of it), under trams' rails or by a timed lap. Not on a phone: it
-// draws its ground in triangles of 4 m, which would make waves of it. `?crown=0` without.
-import { HEL } from '../city.js';
+// draws its ground in triangles of 4 m, which would make waves of it. Nor in Estonia, whose hand-made places and laps stand on the ground as it was measured. `?crown=0` without.
+import { CITY, HEL, countryOf } from '../city.js';
 import { TOUCH } from '../touch.js';
 import { KINDS, settKind } from './settkinds.js';
 import { settSteps, settStreets } from './settroads.js';
 import { jobs } from '../jobs.js';
 
-const ON = KINDS && !TOUCH && !(typeof location !== 'undefined' && /[?&]crown=0/.test(location.search));
+const ON = KINDS && countryOf(CITY) !== 'ee' && !TOUCH && !(typeof location !== 'undefined' && /[?&]crown=0/.test(location.search));
 // (Helsinki Thunder's own squares: its course was driven on the ground as it is)
 const NOT = new Set(HEL ? ['2_14', '3_13', '3_14', '4_13'] : []);
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));

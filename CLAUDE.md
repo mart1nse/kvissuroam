@@ -2777,7 +2777,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
   Their bark is one picture for all of them, modelled in Blender (`oldbark.py`), its furrows followed by the eye; the 28 greatest (kinds 22, 23) are picked out of the map by `greats.py`: run it after a new bake of either city.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
 
-## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna and Riga (26 Dec 2026)
+## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`
 (`&stone3d=0` flat; `&stone3d=1` tries it in a live Estonian city; the look's `stone` STONE DEPTH). Setts, slabs, blocks, a yard's paving and the trams' track. For whoever lays stones next:
 - Only the eye's way through the picture is followed, some 1 to 3 cm down: no shape, piece, program or physics more. Near the eye alone (17 m, a phone's 10), let out to nothing before a joint is under a pixel.
@@ -2797,6 +2797,13 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   - What lies flat ON the lit ground wants its dapple too (`dappleTop` in terrain.js), or it stands as if in the shade beside a road in the moon's light: the tram strips did.
   - Domed streets are real ground (`src/world/crown.js`, 6 to 11 cm; `?crown=0`), never by a lap, under rails or on a phone, whose ground is triangles of 4 m. The rumble of old stones (`src/world/settfeel.js`,
     `car.setts`; `?rumble=0`) is the body drawn and the sound alone: no wheel, grip or lap knows of it.
+- Estonia's four cities have all of it behind `?fin=1` with the rest of `EE_MORE` (`src/city.js`; Martin, the same day: "could this be added to trt and tln and pärnu too? also to tartu racetrack after first corner etc. but make sure it
+  does not cost much"), but for the domed streets: hand-made places and laps stand on the measured ground there. What came of it for every city:
+  - A street's rows lie along few ways (`settWay` in `settkinds.js`: pieces of a street within 5 degrees of each other take the longest one's). By each piece's own way a bend drawn in ten points was ten fans of sliced stones.
+  - Paving laid by hand (a painted or Blender picture on a strip: Küüni, Raekoja plats, islands, cobbled gutters) stands up too: `noteHigh(map, [the joint's colour])` once the canvas is painted writes how high its stones
+    stand into the picture's own alpha, and `standUp(material, metres)` reads it; `tiled(material, 'slabs' | 'pavers' | 'setts' | 'flags')` does both by itself. One text for all of them, no picture more. Its uv has to lie flat on the ground.
+  - The picture at the end of the eye's way is read once, plainly, after the branch, never by slopes of one's own (`textureGrad`): with the pictures' slant smoothing that one read was four fifths of what the depth cost. A
+    square full of laid stones (Raekoja plats) was two fifths heavier for the software card with it, a sixteenth since, the same picture; Finland, Riga and Tallinn's pavements too.
 
 ## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
 Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the

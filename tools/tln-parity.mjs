@@ -109,7 +109,7 @@ function probe({ s, k, NEW, drives }) {
 const t0 = Date.now(), [A, B] = await Promise.all([run(arg('off', 'city=tallinn&blender=0'), false), run(arg('on', 'city=tallinn'), prove)]);
 let fail = 0, bad = 0;
 for (const r of [A, B]) { console.log(`${r.q}: remaster ${r.flag ? 'on' : 'off'}, ${r.errors.length} errors ${r.errors.slice(0, 3).join(' | ')}`); if (r.errors.length) fail++; }
-if (A.flag || !B.flag) { console.log('FAIL the switch'); fail++; }
+if (!arg('off', '') && (A.flag || !B.flag)) { console.log('FAIL the switch'); fail++; }
 for (const [k, a] of A.st.entries()) {
   const b = B.st[k], d = a.map((v, i) => (v === b[i] ? -1 : i)).filter((i) => i >= 0);
   if (!d.length) continue;

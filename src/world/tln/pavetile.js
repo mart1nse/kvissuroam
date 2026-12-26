@@ -111,19 +111,20 @@ function halve(A, n, c, sign, B) {
 // t: readTile's answer; bare(x, z): the ground's height in the game's metres; triangulate(outline, holes) -> [[a, b, c]], three's
 // ShapeUtils' own; late(ms): whether to stop for a frame (never, in the worker). Gives the piece's lists, `feel` for the wheels
 // and the sphere round it. stride: how many cells a side of the drawn ground's own triangles takes (a phone's: 2)
-export function* tileSteps(t, ox, oz, bare, triangulate, late, stride = 1) {
+// low(x, z): the map's own ground there, where `bare` has something of the city's lying on it too (Helsinki's and Riga's quays)
+export function* tileSteps(t, ox, oz, bare, triangulate, late, stride = 1, low = bare) {
   // The ground is drawn as two triangles a cell, the wheels go by a smooth sheet between the cell's corners (heightAt). Where those triangles meet in a ridge they
   // stand over that sheet, a quarter at most of what the corners are off one plane, and the paving sank into the bank there by halves (Helsinki, a tenth
   // of its paving by over 2 cm; 25 Dec 2026): there it is laid on the triangles.
   const ridges = new Float32Array(G * G).fill(-1);
   const ridge = (c) => {
-    if (ridges[c] < 0) { const x = c % G * CELL + ox, z = Math.floor(c / G) * CELL + oz; ridges[c] = Math.max(0, bare(x + CELL, z) + bare(x, z + CELL) - bare(x, z) - bare(x + CELL, z + CELL)); }
+    if (ridges[c] < 0) { const x = c % G * CELL + ox, z = Math.floor(c / G) * CELL + oz; ridges[c] = Math.max(0, low(x + CELL, z) + low(x, z + CELL) - low(x, z) - low(x + CELL, z + CELL)); }
     return ridges[c];
   };
   // A phone's ground is drawn from every second of its points (terrainStride): over a hollow between them it stood up to 6 cm over the paving, a wedge of
   // tarmac among the stones of Helsinki's Market Square (25 Dec 2026). There the paving lies on those larger triangles: they fold where the cells' own do.
   const W = G / stride, wide = stride > 1 ? new Float32Array((W + 1) * (W + 1)) : null;
-  if (wide) for (let k = 0; k < wide.length; k++) wide[k] = bare(ox + (k % (W + 1)) * CELL * stride, oz + Math.floor(k / (W + 1)) * CELL * stride);
+  if (wide) for (let k = 0; k < wide.length; k++) wide[k] = low(ox + (k % (W + 1)) * CELL * stride, oz + Math.floor(k / (W + 1)) * CELL * stride);
   const block = (c) => Math.floor(Math.floor(c / G) / stride) * (W + 1) + Math.floor((c % G) / stride);
   const folds = (c) => {
     if (ridge(c) > 0.02) return true;
@@ -133,7 +134,9 @@ export function* tileSteps(t, ox, oz, bare, triangulate, late, stride = 1) {
   };
   const raw = (x, z) => {
     const fx = Math.min(TILE, Math.max(0, x - ox)) / CELL, fz = Math.min(TILE, Math.max(0, z - oz)) / CELL, i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fz)), a = fx - i, b = fz - j;
-    const y = bare(x, z) + ridge(j * G + i) * Math.min(a * b, (1 - a) * (1 - b));
+    // (a quay carries its paving on level over ground that falls into the sea: what that ground's triangles stand over their own sheet, up to 1.8 m there, was laid
+    // on the quay's level too, and the paving stood up in a heap at the edge; 26 Dec 2026)
+    const up = ridge(j * G + i) * Math.min(a * b, (1 - a) * (1 - b)), y = low === bare ? bare(x, z) + up : Math.max(bare(x, z), low(x, z) + up);
     if (!wide) return y;
     const k = block(j * G + i), u = fx / stride - Math.floor(i / stride), v = fz / stride - Math.floor(j / stride), A = wide[k], B = wide[k + 1], C = wide[k + W + 1], D = wide[k + W + 2];
     return Math.max(y, u + v <= 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v));

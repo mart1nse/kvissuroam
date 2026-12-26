@@ -124,8 +124,13 @@ const ROWS = [
   // (Finland's two cities under the northern lights: src/north/, src/lamplight.js)
   ['nglow', 'NORTHERN LIGHT ON THE TOWN', 0, 2.5, 0.05],
   ['nwater', 'NORTHERN LIGHTS IN THE WATER', 0, 1, 0.05],
+  ['deep', 'WIDE SHADE (STREETS, BARRIERS)', 0, 3, 0.05],
+  ['edges', 'WORN EDGES', 0, 3, 0.05],
+  ['soft', 'FAR SHADOWS SOFTER', 0, 2, 0.05],
+  ['fall', 'STREETS DARKER BELOW', 0, 3, 0.05],
   ['nrails', 'SKY IN THE RAILS', 0, 2, 0.05],
   ['leafy', 'LAMPLIGHT THROUGH LEAVES', 0, 2, 0.05],
+  ['clights', 'CAR LIGHTS', 0, 2, 0.05],
   ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05],
   ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05],
   ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05],

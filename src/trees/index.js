@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { DATA, TALLINN, HML, RIGA } from '../city.js';
 import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
-import { KINDS, OLD_TREES } from './kinds.js';
+import { KINDS, OLD_TREES, greatAt } from './kinds.js';
 import { SUN } from './light.js';
 import { skin, skinDepth } from './skin.js';
 import { viewMaker, viewsMaterial, viewsGeometry } from './views.js';
@@ -16,7 +16,7 @@ import { shadeSet } from './shade.js';
 import { lumpGeometry, bushGeometry } from './bushes.js';
 
 const FILES = 'data/trees/';
-let ready = null, got = null, giveUp = null, phone = false, far = 128, sunFrom = null;
+let ready = null, got = null, oldBark = null, giveUp = null, phone = false, far = 128, sunFrom = null;
 
 function texture(levels, kind, name, aniso) {
   const L = levels, F = kind === 'bc5' ? THREE.RED_GREEN_RGTC2_Format : kind === 'eac' ? THREE.RG11_EAC_Format : THREE.RGFormat;
@@ -67,19 +67,27 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
     const end = (v) => { for (const w of hands) w.terminate(); ok(v); };
     giveUp = () => end(null);
     ids.forEach((id, i) => hands[i % hands.length].postMessage({ url: url(id), kind: pack }));
+    const bark = `${dir}old-bark${small ? '-s' : ''}.bin`; if (OLD_TREES) { left.add(bark); hands[0].postMessage({ url: bark, kind: pack }); }      // (one bark for all the old ones)
     for (const w of hands) {
       w.onmessage = ({ data: m }) => {
         if (m.error) { console.warn('trees:', m.error, '(the painted trees instead)'); end(null); return; }
+        if (m.url === bark) {
+          const pic = (l, what, a) => { const t = texture(l, pack, `old bark: ${what}`, a); t.wrapS = THREE.RepeatWrapping; return { value: t }; };
+          oldBark = { a: pic(m.a, 'height and tone', small ? 2 : 4), b: pic(m.b, 'lichen and moss', small ? 1 : 2), size: m.head.size };
+          left.delete(bark); if (!left.size) done(); return;
+        }
         const id = ids.find((k) => url(k) === m.url), name = KINDS[id].file, h = m.head;
         files[id] = { ...h, geo: geometry(m.lists, h.big) };
         if (m.a) { files[id].a = { value: texture(m.a, pack, `${name}: cover and light`, small ? 2 : 4) }; files[id].b = { value: texture(m.b, pack, `${name}: tone and tilt`, small ? 1 : 2) }; }
-        left.delete(id); if (left.size) return;
-        for (const k of ids) { const from = files[KINDS[k].leaves]; if (from) { files[k].a = from.a; files[k].b = from.b; } }      // (an open form wears its kind's leaves)
-        if (TALLINN && files[4]) files[ROADSIDE] = byRoad(files[16] || files[4]);      // (of the fuller spruce: the road's side is the one we look at)
-        end(files);
+        left.delete(id); if (!left.size) done();
       };
       w.onerror = (e) => { console.warn('trees: no worker', e.message); end(null); };
     }
+    const done = () => {
+        for (const k of ids) { const from = files[KINDS[k].leaves]; if (from) { files[k].a = from.a; files[k].b = from.b; } }      // (an open form wears its kind's leaves)
+        if (TALLINN && files[4]) files[ROADSIDE] = byRoad(files[16] || files[4]);      // (of the fuller spruce: the road's side is the one we look at)
+        end(files);
+    };
   }).then((v) => (got = v));
   return ready;
 }
@@ -107,6 +115,7 @@ export function kindOf(type, rec, o, deep = 0) {
     else if (type === 3) type = pick < 0.55 ? 3 : 1;
     rec[o + 5] = 16 + type;
   }
+  const great = OLD_TREES && greatAt(x, z); if (great) { rec[o + 3] = Math.max(h, 23 + 3 * own); rec[o + 4] = 16.5 + 2.5 * own; return great; }
   const age = deep ? 0 : oldOf(type, x, z, h, wide);
   rec[o + 4] = age ? Math.max(wide, Math.min(15, h * (0.62 + 0.14 * own))) : Math.max(wide, Math.min(13, h * (LEAST[type] || 0.3) * (0.88 + 0.28 * own)));
   return age || openOf(type, x, z);
@@ -139,14 +148,14 @@ function oldOf(type, x, z, h, wide) {
 export function createNewTrees(renderer, { lod = 90 } = {}) {
   if (!got) return null;
   const shared = { uTime: { value: 0 }, uLod: { value: lod } }, species = {}, young = {}, quad = viewsGeometry();
-  const maker = viewMaker(renderer, far, Object.keys(got).length), shades = shadeSet(renderer, phone);
+  const maker = viewMaker(renderer, far, Object.keys(got).filter((id) => !got[kindBy(id).as]).length), shades = shadeSet(renderer, phone);
   for (const id in got) {
-    const k = kindBy(id), g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size };
-    const layer = maker.make(k, g.geo, pics, g.big, half);
+    const k = kindBy(id), g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size, bark: oldBark };
+    const same = species[k.as], layer = same ? same.layer : maker.make(k, g.geo, pics, g.big, half);      // (the greatest have the very old ones' crown, and so their far views and their shadow)
     species[id] = {
-      layer, near: g.geo, stem: g.stem,
+      ...same, layer, near: g.geo, stem: g.stem,
       nearMat: skin(k, pics, shared, { ...o, lod: 1, wood: g.wood }), soloMat: skin(k, pics, shared, { ...o, lod: 0 }), soloDepth: skinDepth(g.a.value, g.big),
-      ...shades.add({ geo: g.geo, pic: g.a.value, big: g.big, half, wide: g.C / g.H, name: k.file, tall: g.H, thin: k.fleck }),
+      ...(same ? null : shades.add({ geo: g.geo, pic: g.a.value, big: g.big, half, wide: g.C / g.H, name: k.file, tall: g.H, thin: k.fleck })),
     };
     // (the lists the card has: a phone's page lets its own copies go)
     cardOnlyAttrs(g.geo, ['normal', 'uv', 'la', 'lb']); if (g.geo.index) g.geo.index.onUpload(function () { if (phone) letGo.call(this); });
@@ -155,7 +164,7 @@ export function createNewTrees(renderer, { lod = 90 } = {}) {
   let lumpGeo = null, bushGeo = null;
   const low = (id) => {
     const sp = species[id]; if (!sp) return null;
-    if (!sp.bushMat) { sp.bushMat = skin(KINDS[id], { a: got[id].a, b: got[id].b }, shared, { lod: 0, big: 1, size: got[id].size }); Object.defineProperty(sp.bushMat.userData, 'depth', { value: skinDepth(got[id].a.value) }); }      // (not listed: a material's copy writes its notes out as text)
+    if (!sp.bushMat) { sp.bushMat = skin(KINDS[id], { a: got[id].a, b: got[id].b }, shared, { lod: 0, big: 1, size: got[id].size, bark: oldBark }); Object.defineProperty(sp.bushMat.userData, 'depth', { value: skinDepth(got[id].a.value) }); }      // (not listed: a material's copy writes its notes out as text)
     return sp.bushMat;
   };
   return {

@@ -1,6 +1,7 @@
 // Loads the baked map data and answers "what is under this point" queries.
 // The map is cut into square sectors that are streamed in around the car.
 
+import { OLD_TREES, GREAT_R, greatAt } from '../trees/kinds.js';
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
@@ -1156,7 +1157,8 @@ export async function loadWorldData(onProgress = () => {}) {
       }
     },
 
-    // Make boxes solid for the cars ({ x, z, yaw, hx, hz }: centre, rotation of the local x axis, half sizes).
+    // Make boxes solid for the cars ({ x, z, yaw, hx, hz }: centre, rotation of the local x axis, half sizes; `high`: a barrier whose shadow a
+    // street lamp throws, that tall, src/lamplight.js: it says nothing to a car).
     addSolids(list) {
       solidRev++;
       solids.push(...list);
@@ -1581,7 +1583,7 @@ export async function loadWorldData(onProgress = () => {}) {
             const tx = rec[i * 6], tz = rec[i * 6 + 2];
             if (Math.abs(tx - x) > reach || Math.abs(tz - z) > reach) continue;
             const h = rec[i * 6 + 3];
-            out.push(tx, tz, Math.min(0.45, Math.max(0.14, 0.035 * h)));   // as baked (tools/bake/surface.py trunk)
+            out.push(tx, tz, OLD_TREES && greatAt(tx, tz) ? GREAT_R : Math.min(0.45, Math.max(0.14, 0.035 * h)));   // as baked (tools/bake/surface.py trunk)
             if (tops) tops.push(rec[i * 6 + 1] + Math.max(h * 0.5, h - Math.max(TREE_FREE, h * TREE_PART)));
           }
         }

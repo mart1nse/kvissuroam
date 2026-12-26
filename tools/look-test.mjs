@@ -18,7 +18,8 @@
 //             sun: built up, with the frame's own edge smoothing (its depths resolved, which the rays stop at) and as a phone
 //             (under the evening sky: the northern lights Helsinki opens with since 25 Dec 2026 have little sun to light the air with)
 //   north     Helsinki's harbour and Hämeenlinna's square under the northern lights (src/north/): the lights in the water, the lamps' light
-//             through the trees laid on where the frame is built up (src/lamplight.js), and as a phone, which has none of the lamps'
+//             through the trees laid on where the frame is built up (src/lamplight.js), and as a phone, which has none of the lamps'; and the
+//             ground before our car, which its own lamps light on each of them (src/cars/carlights.js)
 //   rain      Riga after rain (`&sky=after+rain`): the wet streets' mirror and the lamps' streaks (src/wetmirror.js), and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
@@ -233,6 +234,24 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
       });
       check(name, kept < now / 3, `the light stands still with the car (it goes back and forth by ${kept.toFixed(2)} of 255 from frame to frame, one frame's own by ${now.toFixed(2)})`);
     }
+  }
+  if (name.startsWith('north')) {
+    // the cars' lamps (src/cars/carlights.js): the ground 14 to 22 m before our car lighter with them than without, by one program each
+    const clip = await p.evaluate(() => {
+      const g = __game, c = g.car, at = (d) => { const x = c.x + Math.sin(c.yaw) * d, z = c.z - Math.cos(c.yaw) * d, v = g.camera.position.clone().set(x, g.world.heightAt(x, z), z).project(g.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+      const [x, y] = at(22), low = at(14)[1];
+      return { x: Math.round(x - innerWidth / 30), y: Math.round(y), width: Math.round(innerWidth / 15), height: Math.max(4, Math.round(low - y)) };
+    });
+    const road = async (v) => {
+      await p.evaluate((v) => __game.lookPut('clights', v), v);
+      await p.waitForTimeout(phone ? 5000 : 9000);
+      return (await read((await p.screenshot({ timeout: 180000, clip })).toString('base64'))).mean;
+    };
+    const lit = await road(1), dark = await road(0), again = await road(1);
+    // (their two programs alone are counted: the place goes on making its own meanwhile, parked cars and all)
+    const more = await p.evaluate(() => { const g = __game, gl = g.renderer.getContext(), of = (text) => g.renderer.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes(text)).length; return [of('vec3 beam(int'), of('varying vec2 vGlow'), gl.getError(), g.carLights.count]; });
+    check(name, Math.min(lit, again) > dark * 1.08, `our car's lamps light the ground before it (brightness ${lit.toFixed(1)} and ${again.toFixed(1)} with them, ${dark.toFixed(1)} without)`);
+    check(name, more[0] === 1 && more[1] === 1 && !more[2] && more[3] > 0 && !errs.length, `one program that lays their light on (${more[0]}) and one for the lamps (${more[1]}), graphics error ${more[2]}, ${more[3]} lamps drawn`);
   }
   if (name === 'smoothed') {
     // the frame held less sharp for a card at its limit (src/hold.js, the finish's `shrink`): the frame's picture 85 % of

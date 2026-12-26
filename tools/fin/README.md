@@ -590,6 +590,7 @@ Nothing of it is met by a car, and no tool of the maps has to run for it: every 
   The trees bow in it too (`BOW` in `src/trees/skin.js`), their shadows stand.
 - **Trees** (`tools/trees/README.md`): the oldest limes, oaks, maples and elms of the parks, the avenues and Ahvenisto's start have roots, burls, hollows and moss (kinds 17 to 19, made in Blender by
   `tools/trees/oldwood.py`; `&oldtrees=0`), and many leaves have turned, on one tree more than on its neighbour, to straw, pale apricot and brown ("not too dramatic with the gold and red"): the list in `src/trees/kinds.js`, how far by the look's `autumn`.
+  Their bark is one modelled in Blender after Martin's photograph, and 28 of them are the greatest, 1.7 m through (`tools/trees/oldbark.py`, `greats.py`).
 - `__game.nature().info()` says what lies, grows and flies round the car.
 
 ## Where car people meet, and the cars in the city's car parks (24 Dec 2026)

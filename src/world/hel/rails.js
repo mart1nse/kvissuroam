@@ -23,6 +23,7 @@ import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, 
 const CELL = 160, HEAD = 0.17;                                    // (a rail's top over the railway's ground)
 // (a rail's middle and a strip's edge from the track's middle: the railway's, the trams'; Riga's trams run on the railway's gauge, Tallinn's on 1067 mm)
 const GAUGE = 0.76, HALF = 1.8, SMALL = RIGA ? 0.76 : TALLINN ? 0.567 : 0.5, SHALF = RIGA ? 1.62 : 1.35;
+const SPAN = TALLINN ? 2.4 : 1.9;      // (how far a tram's own bridge reaches to each side: Tallinn's two tracks lie 4.2 to 4.7 m apart, and nothing may lie open between them)
 const REACH = RIGA ? [-11200, 14100, -13000, 13400] : TALLINN ? [-14600, 4800, -800, 14400] : [-8800, 10600, -13000, 13400];      // (the box all its own bridges lie in)
 const WIRE = 5.6, HUNG = 7.05;
 const MAIN = 1, YARD = 2, ASPHALT = 4, BALLAST = 8, DECK = 16;
@@ -127,7 +128,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
     if (l === undefined) return -Infinity;
     let top = -Infinity;
     for (let k = 0; k < l.length; k++) {
-      const D = l[k], T = D.T, half = T.kind < ASPHALT ? 2.3 : 1.9;
+      const D = l[k], T = D.T, half = T.kind < ASPHALT ? 2.3 : SPAN;
       for (let i = 0; i + 1 < T.x.length; i++) {
         if (T.s[i + 1] < D.a || T.s[i] > D.b) continue;
         const ux = T.x[i + 1] - T.x[i], uz = T.z[i + 1] - T.z[i], L = T.s[i + 1] - T.s[i] || 1, q = ((x - T.x[i]) * ux + (z - T.z[i]) * uz) / (L * L);
@@ -300,7 +301,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
   // a bridge of the railway's own: a slab with a raised edge, a railing on the side where no other track lies, its piers and its ends' walls
   // (16: level with the street's own bridge on both sides of it, so a slab with nothing over its top)
   function bridge(D, S) {
-    const T = D.T, edge = D.rail & 16 ? -0.02 : 0.28, half = T.kind < ASPHALT ? 2.3 : 1.9, thick = D.b - D.a > 26 ? 1.25 : 0.7, n = Math.max(1, Math.round((D.b - D.a) / 6));
+    const T = D.T, edge = D.rail & 16 ? -0.02 : 0.28, half = T.kind < ASPHALT ? 2.3 : SPAN, thick = D.b - D.a > 26 ? 1.25 : 0.7, brim = D.rail & 16 ? SLAB_DARK : SLAB, n = Math.max(1, Math.round((D.b - D.a) / 6));
     const quad = (a, b, c, d, nx, ny, nz, col) => { const k = S.n; for (const q of [a, b, c, d]) S.add(q[0], q[1], q[2], nx, ny, nz, col[0], col[1], col[2]); S.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
     let had = null;
     for (let e = 0; e <= n; e++) {
@@ -311,8 +312,8 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
         quad(h.fl, h.fr, m.fr, m.fl, 0, 1, 0, SLAB_DARK);
         quad(h.br, h.bl, m.bl, m.br, 0, -1, 0, SLAB_DARK);
         quad(h.tl, m.tl, m.bl, h.bl, -nx, 0, -nz, SLAB); quad(m.tr, h.tr, h.br, m.br, nx, 0, nz, SLAB);
-        quad(h.tl, h.il, m.il, m.tl, 0, 1, 0, SLAB); quad(h.ir, h.tr, m.tr, m.ir, 0, 1, 0, SLAB);
-        quad(h.il, h.fl, m.fl, m.il, nx, 0, nz, SLAB); quad(h.fr, h.ir, m.ir, m.fr, -nx, 0, -nz, SLAB);
+        quad(h.tl, h.il, m.il, m.tl, 0, 1, 0, brim); quad(h.ir, h.tr, m.tr, m.ir, 0, 1, 0, brim);
+        if (edge > 0) { quad(h.il, h.fl, m.fl, m.il, nx, 0, nz, SLAB); quad(h.fr, h.ir, m.ir, m.fr, -nx, 0, -nz, SLAB); }
         for (const [bit, w] of [[1, -1], [2, 1]]) if (D.rail & bit) {
           for (const up of [0.75, 1.3]) S.bar(h.q(w * (half - 0.12), up), m.q(w * (half - 0.12), up), 0.03, RAILING);
           S.bar(m.q(w * (half - 0.12), 0.25), m.q(w * (half - 0.12), 1.3), 0.035, RAILING);

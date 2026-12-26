@@ -1,0 +1,14 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 133080,
+ "hash": "d2237375d2c8",
+ "triangles": {
+  "kaar": 934,
+  "klaas": 646,
+  "pikk": 1706,
+  "rohevork": 1354,
+  "ring14": 734,
+  "majake": 550
+ }
+}

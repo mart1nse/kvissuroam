@@ -242,3 +242,9 @@ it in `frame.py` (origin, laser sheets, year). `sources.py`, `ages.py` and `ehr.
 
 The files go into the city's folders beside the city's own. `houses.py`, `walks.py` and `greensquares.py` write and clear only the squares that are
 theirs (`frame.mine`) and keep the others' rows and names in the shared table and lists, so either can be made again without the other.
+
+## Broken edges of tarmac (26 Dec 2026, `?fin=1`)
+
+After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tartu <dump.json>`, then
+`python3 -I tools/bake/roadwear.py city=tartu dump=<dump.json>` (under a minute; `wear/` and `src/world/tartu/wearlist.json`, Rõngu's with them).
+An edge that lies wrong is mended in that tool, never in the game (its head says how they are found). (Pärnu: `parnu` for the dump, `city=prn` for the bake.)

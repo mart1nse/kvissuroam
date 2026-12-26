@@ -1,4 +1,4 @@
-# Helsinki, the sixth city, hidden behind `?fin=1` (from 24 Dec 2026)
+# Helsinki, the sixth city, live since 26 Dec 2026 (begun 24 Dec 2026)
 
 Martin, 23 Dec 2026: "Start also work on a totally new city in finland: Helsinki. Under fin=1 ... it will include also vantaa area to some
 extent. Build a realistic city in blender, real kerbs, pavement types, house facades, greenery, gardens, barriers, street furniture etc.

@@ -6278,7 +6278,7 @@ document.addEventListener('click', (e) => {
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
   document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
-// (one finger dragging the row of cars, the lap times board, the options panel, the race standings or the map's list of players is a scroll, and must be left alone)
+// (one finger dragging the row of cars, the lap times board, the options panel, the race standings, the map's list of players or a drag race's list of whom to challenge is a scroll, and must be left alone)
 document.addEventListener('touchmove', (e) => {
   if (e.touches.length === 1 && (phoneFull?.open || e.target.closest?.(SCROLLS))) return;      // (an iPhone's swipe for full screen too)
   if (e.cancelable) e.preventDefault();

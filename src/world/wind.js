@@ -8,11 +8,11 @@
 //   p.xz += uWind.xy * gustAt(root.xz) * ...          (in the corners' program: it costs a pixel nothing and hands no value on)
 //
 // On the page: `gustAt(x, z)`, the same figure to the last wave (leaves lifted by it, birds, a sound), and WIND.value.xy the way.
-// The two cities of Finland have it (`WINDY`; ?wind=0 without: then all sways as it did); elsewhere everything keeps the sway it had.
+// Finland's two cities and Riga have it (`WINDY`; ?wind=0 without: then all sways as it did); elsewhere everything keeps the sway it had.
 import * as THREE from 'three';
-import { HML, HEL, FIN_LOOK } from '../city.js';
+import { HML, HEL, RIGA, FIN_LOOK } from '../city.js';
 
-export const WINDY = (HML || HEL) && FIN_LOOK && !(typeof location !== 'undefined' && /[?&]wind=0/.test(location.search));
+export const WINDY = (HML || HEL || RIGA) && FIN_LOOK && !(typeof location !== 'undefined' && /[?&]wind=0/.test(location.search));
 
 const WAY = [0.824, 0.566];                  // (as the trees of every city have always leaned, and the low clouds drift)
 const K = 0.035, W = 0.3;                    // waves a metre and a second: 180 m apart, 8.6 m/s, 21 s from one to the next where one stands

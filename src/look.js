@@ -624,7 +624,7 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
-export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, wet = null } = {}) {
+export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, wet = null, air = null } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
   let up = 1, shrink = 1, scale = 1, crispUp = 0;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
@@ -833,7 +833,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
       try {
         if (mirror) wet.draw(frame, camera, pass, w, h, performance.now());
-        const done = built ? temporal.resolve(frame, camera, pass) : frame.texture;
+        const seen = air?.active ? air.draw(frame, camera, pass, w, h) : frame;      // (with the damp air of a street over all of it: src/streetair.js)
+        const done = built ? temporal.resolve(seen, camera, pass) : seen.texture;
         let from = dn[dn.length - 1];
         // (the glow's passes only while something reads them: the glow, the sun's shafts, the lens's streak, the fog's
         // light round the sun and the lens's shutting all read their pictures; with all of those at 0 the passes are
@@ -918,8 +919,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       on = glow = true; look.dof = 1; look.lens = lens || 1;
       const cOn = clouds ? clouds.on : false, wOn = wet?.on, rain = wet?.rain;
       if (wet) { wet.on = true; wet.rain = 1; }
+      if (air) air.warming = true;
       if (clouds) { clouds.on = true; clouds.warming = true; }
-      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (clouds) { clouds.on = cOn; clouds.warming = false; } }
+      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
       on = was; glow = glowed;
       return true;
     },

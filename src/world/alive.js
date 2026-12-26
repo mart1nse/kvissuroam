@@ -76,7 +76,7 @@ const VROWS = [0.02, 0.8, 1.7, 2.8, 4.0, 5.4];
 export function createAlive(scene, world, { phone = false, send = null, parts = () => null } = {}) {
   if (!ROOMS) return null;
   askRooms(phone);
-  if (typeof location !== 'undefined' && /[?&]alive=0\b/.test(location.search)) return { update() { roomClock(performance.now()); } };
+  if (typeof location !== 'undefined' && /[?&]alive=0\b/.test(location.search)) return { detail() {}, update() { roomClock(performance.now()); } };
   const REACH = phone ? 38 : 62, MAX_V = phone ? 1800 : 5200, MAX_I = MAX_V * 5;
   const P = new Float32Array(MAX_V * 3), S = new Float32Array(MAX_V * 4), C = new Uint8Array(MAX_V * 4), K = new Int32Array(MAX_V * 3), I = new Uint16Array(MAX_I);
   const geo = new THREE.BufferGeometry();
@@ -253,6 +253,8 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
   }
 
   return {
+    // (on a computer's bottom rungs the light is added alone, not laid over the ground's own colour first: one drawing of the sheets, not two)
+    detail(k) { if (sheets.length > 1) sheets[0].visible = k >= 0.6; },
     info: () => ({ sheets: nv, triangles: ni / 3, ...neon.info() }), sheets, neon,
     // (how many of each kind of LAMP the houses near the car told of)
     lamps() { const n = {}; for (const h of parts()?.near || []) for (let i = 0; h.items && i < h.items.length; i += N) if (h.items[i] === GLOW) n[h.items[i + 8]] = (n[h.items[i + 8]] || 0) + 1; return n; },

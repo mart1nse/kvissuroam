@@ -1636,6 +1636,7 @@ function applyFx() {
   if (RAYS_ANEW) sunRays.detail = k;      // (how far and how finely the rays are looked for)
   mistDetail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs, and the hold's step, HOLD)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
+  if (alive) alive.detail(k);      // (Helsinki's and Hämeenlinna's lit windows: their light on the ground in one drawing on the bottom rungs)
   if (parked) parked.detail = k;      // (whole parked cars: fewer and nearer on the lower rungs)
   FINE.value = k >= 0.6 || isTouch || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on a computer's bottom rungs, src/world/terrain.js)
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)

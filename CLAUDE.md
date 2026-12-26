@@ -2509,6 +2509,17 @@ Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the
 - Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
   `helpasila`, `helwest` and `hmltuner` the same way.
 
+## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
+Martin, of ten and ten ideas for the northern lights there: "8 definitely, not too dramatic with the gold and red" (warm windows and lanterns), life behind the windows, old shop signs and neon,
+weathered walls; "Start builing, use blender. add also to the racetracks which might apply". `ROOMS` in `src/world/rooms.js` (`&rooms=0` none of it, `&alive=0` without the light on the
+ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `tools/hel/README.md`, "Lit rooms ...", has the tools and what runs again after a bake.
+- A room is a tile of one picture read in the window's own pixel, along the eye's way: no shape, piece or program more for a window, whichever it is. A new kind of house or glass asks
+  `roomBehind`; which window is lit, and when it goes on or off, is worked out from its number and the clock (`roomLit`), the same in the wall's program, the light on the ground and the script.
+- Light on the ground is never a real light: sheets laid on what is there (`src/world/alive.js`), one shape for all of them, filled in the queue as the car goes. What throws some says so in a list
+  (`GLOW` among a house's parts, `LIT_PLACES` for a landmark's shops and a wall's lamp), never by a mesh of its own. A home's pane is dim, a shop's warm: his "not too dramatic".
+- Colours of light are given as the screen shows them and blended there (the frame is 8 bits a colour as shown), so a figure worked out in linear light comes out pale.
+- Shop signs that hang there by the city's register are the only real names; every neon sign and old board is invented.
+
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and
 buidl them on the current houses/facades ... Go frame by frame and pick up again as many details as possible". `?fin=1&city=helsinki`, the lap `toome` of

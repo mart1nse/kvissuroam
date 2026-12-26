@@ -152,6 +152,10 @@ line and again before the PR. The sections under it say why and how; this is wha
   - A material's own function (`onBeforeCompile`) keeps every list of the function it was written in for the rest of the visit: the big ones are
     set to null at the end (`px` in `src/world/rpl/tallgrass.js`). A picture that is only read comes by `fetch` and `createImageBitmap(blob)`:
     that engine keeps an Image element's unpacked picture.
+  - A picture file of which several pieces are wanted is unpacked once and the pieces are cut out of that (26 Dec 2026, the same phone again, after a jump of 1,100 m; `leafPicture` in
+    `src/world/leafpic.js`, for any picture of leaves with its own smaller copies under it). `createImageBitmap(file, x, y, w, h)` unpacks the whole file for each piece, and that engine
+    keeps every one of those as long as the piece is there: the towns' plants were 60 MB of such a page from its first drive away from a lap, for the 1.7 it draws. light-lint fails
+    another. A phone has a file without the largest copy (`-s.webp`): after a new bake of `greens`, `plants` or `creeper` run `python3 tools/bake/leaf-small.py`.
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
@@ -2716,6 +2720,16 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
+- No two streets of stone are laid or worn alike there (the same day; Martin, with three street photographs: "some more depth and variance. different gaps. different levels of worness", wheel tracks, repaired
+  patches, "a very few stones missing", "a bit of a domed shape", "a few very new ones", then of eight more ideas "you can do all! not too dramatic with some of them but what makes a nice balance!"). How old a street
+  is comes from its name (`settKind`, `src/world/settkinds.js`; the few told by hand are `KNOWN` there): a street that looks wrong is a line in that list. The tone picture carries it, `src/world/setts.js` draws
+  it: gaps, colours, wheel tracks polished dark, patches of other stones and of tarmac, moss where nobody drives, arcs, sunken spots with a little water round covers. `tools/settlab.html` (dev server) shows
+  every kind side by side without a city. Trams' strips have the same wear and long blocks along the rails (`src/world/hel/rails.js`; which streets: `tools/hel/tramstreets.py`).
+  - Counting stones by the ten thousand, a card's `sin()` says the same for all of them: 10 km from the map's middle every stone was one blue grey, while the lab near its middle showed them mixed. A hash of a
+    stone's number goes round in 1024 (`sHash`), and a new pattern is looked at in a real street far out, not in the lab alone.
+  - What lies flat ON the lit ground wants its dapple too (`dappleTop` in terrain.js), or it stands as if in the shade beside a road in the moon's light: the tram strips did.
+  - Domed streets are real ground (`src/world/crown.js`, 6 to 11 cm; `?crown=0`), never by a lap, under rails or on a phone, whose ground is triangles of 4 m. The rumble of old stones (`src/world/settfeel.js`,
+    `car.setts`; `?rumble=0`) is the body drawn and the sound alone: no wheel, grip or lap knows of it.
 
 ## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
 Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the
@@ -2744,13 +2758,13 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
 - Its five points are the House of the Blackheads, the Freedom Monument, the Central Market, the National Library and Alberta iela (stars in `PLACES` in `src/world/riga/world.js`):
   recipes in `tools/riga/blender/`, what a car meets of them `src/world/riga/plan.json`; `CITY=riga node tools/hel/marks-test.mjs [only=]` drives at them (`tools/riga/drives/`).
 - The Biķernieki circuit's squares and what lies inside `tools/riga/track.json` are that track's own (next section): the city sets nothing down there.
-- Its sky is a style of its own, ROSE (`src/sky/styles.js`), lighter than the others, its fog thin and its colours fresh (the `RIGA` line of `LOOK_OPTS`); its plaster is
+- Its first sky was a style of its own, ROSE (`src/sky/styles.js`), lighter than the others, its fog thin and its colours fresh (the `RIGA` line of `LOOK_OPTS`); its plaster is
   clean, an even fine nuance and hardly any blotches or streaks of rain (`RIGA_CLEAN` in `src/world/tartu/houses.js`, `render` for `plaster` in `tln/bake.js`): Martin asked for both.
 - It has five themes beside ROSE (25 Dec 2026; Martin, of five ideas: "Let's try all? Add a new slide for easier flicking between the new ones"): BALTIC AMBER, WHITE NIGHT,
   JUGENDSTIL, AFTER RAIN, RIGA 86, on the SKY pill, on a slider of their own over the others of `?tune=1` (RIGA THEME) and by `&sky=after+rain`. A theme is a sky style whose
   `look` holds a few of the sliders' values (`src/sky/themes.js`): they come in with the sky and the page's own come back with the next one, so a theme makes no program, picture or
   drawing of its own and never touches how far the haze reaches (a phone would load more). `own: 'riga'` keeps it off other cities' pills; which ones a city goes through is
-  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with ROSE until he picks. The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
+  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with AFTER RAIN (Martin, 26 Dec 2026: "Riga sky to after rain default"), ROSE is `&sky=rose`. The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
@@ -2772,7 +2786,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - Mist on the water (`src/world/hangmist.js`; `river`): a pool of banks round the camera; any city hands it a function that says where water is.
   - Landmarks lit from below (`src/floodlight.js`; `flood`): no lamp in the scene. What of the frame lies inside a landmark's own bounds is lit by what it is, in the street air's last pass; six at most, those
     greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.
-  - The street lamps' light on what stands round them, through the crowns, leaf shadows with it (`src/lamplight.js`, Finland's own; the look's `leafy`): 0.55 after rain, where the wet stones mirror the lamps already.
+  - The street lamps' light on what stands round them, through the crowns, leaf shadows with it (`src/lamplight.js`, Finland's own; the look's `leafy`): 0.55 after rain, where the wet stones mirror the lamps already, 0.35 in its
+    bright evenings, where a lamp as strong as at night hid the joints between the stones and paled the walls.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).

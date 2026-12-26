@@ -90,6 +90,8 @@ import { createSkidMarks } from './skidmarks.js';
 import { createCarShade } from './cars/carshade.js';
 import { STONE_3D, stoneAt, stoneDepth } from './world/stone3d.js';
 import { FEET } from './world/feet.js';
+import { crownStreets } from './world/crown.js';
+import { settFeel, settFeelStart } from './world/settfeel.js';
 import { TREE_PIC, MOVING_PIC, TREE_SHADE } from './world/treeshade.js';
 import { HOUSES } from './world/housecells.js';
 import { createSmoke } from './smoke.js';
@@ -1621,7 +1623,7 @@ if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,
 if (NEW_RAYS || (NEW_TREES && !isTouch)) LOOK_OPTS[2] += ',dapple:1.3';
 // Riga's own (Martin, 24 Dec 2026: "a bit of an artsy vaporwave look ... some hazyenss, fogginess, but not too drastic. Not too dark. Still keep realism"): the towns' line, its fog lighter and
 // further off, a thin mist by the ground, the corners of the picture less dark, the colours fresher
-if (RIGA) LOOK_OPTS[2] += ',sat:0.98,vig:0.4,curve:0.3,fdark:0.2,haze1:360,haze2:460,gmist:0.12,amber:0.2,tcon:0.6,tsat:0.62,autumn:0.7';
+if (RIGA) LOOK_OPTS[2] += ',sat:0.98,vig:0.4,curve:0.3,fdark:0.2,haze1:360,haze2:460,gmist:0.12,amber:0.2,tcon:0.6,tsat:0.62,autumn:0.7,leafy:0.35';      // (leafy: a street lamp adds little to a bright evening; whole, it drowned the joints between the stones)
 // Finland's cities: Ahvenisto's own, Helsinki's too since 25 Dec 2026 (Martin: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki
 // too"); the sky they open with is AURORA (`SKY_FIRST` in src/cities/<city>.js)
 if (HML || HEL) {
@@ -2894,6 +2896,8 @@ async function boot() {
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
   roadWear = createRoadWear ? createRoadWear(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset, send: sendTex, sound: (kind, level) => audio.rubber?.(kind, level) }) : null;      // wheel tracks, stopping zones, cracks and broken edges of the new cities' streets (src/world/roadwear.js)
   pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
+  crownStreets(world);                                       // a few old streets of stone stand higher in their middle (src/world/crown.js)
+  settFeelStart(world);
   remaster = BORN_NEW ? createMarks(scene, world, { shadows: !isTouch }) : HML ? createHmlPlaces(scene, world, { shadows: !isTouch }) : TALLINN || RPL_PREVIEW ? createRemaster(scene, world, { shadows: !isTouch }) : null;     // the places and streets made in Blender (src/world/tln/remaster.js; Helsinki's and Riga's: src/world/{hel,riga}/marks.js, Hämeenlinna's: src/world/hml/places.js)
   raeplats = TALLINN ? createRaeplats(scene, world, { shadows: !isTouch }) : null;     // the town hall's front and tower, the Christmas market (src/world/tln/raeplats.js)
   gates = TALLINN ? createGates(scene, world, { shadows: !isTouch }) : null;           // Viru gate's towers (src/world/tln/gates.js)
@@ -7135,6 +7139,7 @@ function frame(ts) {
   susK = settleShare(susK, !car.airborne && !car.landOn && !car.tipped && !car.crash && !car.inWater, dt);
   const leanP = car.pitch - car.groundPitch, leanR = car.roll - car.groundRoll, cut = (1 - (s.bodyLean ?? 1)) * susK;
   model.group.rotation.set(car.pitch - cut * leanP, -car.yaw, -(car.roll - cut * leanR));
+  settFeel(world, car, model.group, dt, susK);               // (an old street of stone makes it tremble: src/world/settfeel.js)
   const w = model.wheels;
   settleWheels(w, -leanP * (1 - cut) * susK, leanR * (1 - cut) * susK, car.steer);
   w.fl.spin.rotation.x = w.fr.spin.rotation.x = -car.wheelSpinF;

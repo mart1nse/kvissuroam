@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- The streets of stone alone, the very lines the ground's program draws them with (src/world/setts.js), under a plain low moon, for tuning them. On the dev
+     server: /tools/settlab.html?fin=1&city=helsinki &codes=226,234,250 (one street of each beside another, 5.6 m wide: settkinds.js) &view=x,y,z,tx,tz &fov=55 &size=512 -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#222}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { makeDetailTexture } from '/src/world/terrain.js';
+import { SETT_HEAD } from '/src/world/stone3d.js';
+import { DIPS, SETTS_GLSL } from '/src/world/setts.js';
+const q = new URLSearchParams(location.search), codes = (q.get('codes') || '223,224,225,226').split(',').map(Number), W = 5.6, n = 64, m = 1.25;
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+// the tone picture: a street down each strip, `m` metres a dot (roadtex.js)
+const px = new Uint8Array(n * n * 4);
+for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  const x = (i + 0.5) * m, k = Math.min(codes.length - 1, Math.floor(x / W)), off = x - (k + 0.5) * W;
+  px.set([Math.round(185.5 + off * 139 / 14), 128, codes[k], 255], (j * n + i) * 4);
+}
+const tone = new THREE.DataTexture(px, n, n); tone.minFilter = tone.magFilter = THREE.LinearFilter; tone.needsUpdate = true;
+if (q.get('dip')) { const [x, z] = q.get('dip').split(',').map(Number); DIPS.value[0].set(x, z, 0.045, 0.85); }
+const sun = new THREE.Vector3(-0.5, 0.42, -0.75).normalize(), size = n * m;
+const mat = new THREE.ShaderMaterial({
+  uniforms: { uTone: { value: tone }, uDetail: { value: makeDetailTexture() }, uSunDir: { value: sun }, uStone: { value: +(q.get('stone') ?? 1) }, uDips: DIPS },
+  vertexShader: 'varying vec2 vWxz; void main() { vWxz = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec2 vWxz; uniform sampler2D uTone, uDetail; uniform vec3 uSunDir; vec2 gLean = vec2(0.0);
+#define G_FINE true
+${SETT_HEAD} vec4 sTone = vec4(0.0); ${SETTS_GLSL}
+void main() {
+  vec2 sFw = fwidth(vWxz), uv = vWxz / ${size.toFixed(1)};
+  float grain = texture2D(uDetail, vWxz * 1.7).r * 2.0 - 1.0, px = max(sFw.x, sFw.y);
+  settStreet(uv, vWxz, ${m}, px);
+  vec3 sEye = cameraPosition - vec3(vWxz.x, 0.0, vWxz.y);
+  float s3 = stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y)));
+  vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * 0.03 * s3 : vec2(0.0);
+  float sK = settDeep(), sShine, sSeen; vec2 sLean;
+  if (s3 > 0.0) { sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, s3 * sK, G_FINE); gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * (1.0 - sWet) * (1.0 - sTar); }
+  float kerb = 1.0 - smoothstep(0.0, 0.8, 2.8 - abs(mod(vWxz.x, 5.6) - 2.8 - 0.0));
+  vec3 c = settLook(vWxz, sFw, grain, 1.0 - smoothstep(0.1, 0.9, 2.8 - abs(mod(vWxz.x, 5.6) - 2.8)), 0.0, s3, sShine, sLean, sSeen);
+  c = mix(c, vec3(0.16, 0.156, 0.16) * (0.85 + 0.3 * grain), sTar);
+  vec3 N = normalize(vec3(sLean.x, 1.0, sLean.y) + 1.2 * vec3(gLean.x, 0.0, gLean.y)), V = normalize(sEye), H = normalize(V + uSunDir);
+  float f = pow(1.0 - max(dot(N, V), 0.0), 3.0), sky = 0.35 + 0.65 * smoothstep(0.0, 0.6, reflect(-V, N).y);
+  vec3 col = c * (vec3(0.62, 0.7, 0.95) * 0.7 + vec3(1.0, 0.93, 0.86) * 1.1 * max(dot(N, uSunDir), 0.0));
+  col += vec3(0.75, 0.85, 1.0) * sky * ((1.0 - sTar) * gPolish * (0.012 + 0.34 * f) + sWet * (0.3 + 0.7 * f) * 0.6);
+  col += vec3(1.0, 0.93, 0.86) * pow(max(dot(N, H), 0.0), 60.0) * 0.35 * sShine * (1.0 - sTar);
+  gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
+}` });
+const g = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2).translate(size / 2, 0, size / 2), scene = new THREE.Scene(); scene.background = new THREE.Color(0x54607a);
+scene.add(new THREE.Mesh(g, mat));
+const v = (q.get('view') || '11.2,1.6,20,11.2,8').split(',').map(Number), cam = new THREE.PerspectiveCamera(+(q.get('fov') || 60), innerWidth / innerHeight, 0.05, 200);
+cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], 0, v[4]);
+r.render(scene, cam); document.title = 'ready ' + r.info.programs.length;
+</script></body></html>

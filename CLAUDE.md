@@ -2633,7 +2633,7 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   the city's register says nothing for most of it, and the game takes that for tarmac.
 - Its walls take a car's speed for as long as it leans on them (26 Dec 2026; Martin: "review scenarios of riding the walls fro quicker corner speed"): `SCRUB` in `thunderplan.js`, `wallScrub`
   in `src/cars/physics.js`. A box of `world.addSolids` or a pier says `scrub`; one that does not is as it was, to the last figure. Without it a bend taken flat out along the wall was 1.5 to 2 s
-  quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day.
+  quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day. A hit takes more than a touch, or a slow car's quickest brake is the tyres.
 - One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
   Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 

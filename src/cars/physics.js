@@ -847,10 +847,10 @@ function nearBox(list, x, z) {
   return false;
 }
 // What a wall that scrubs (a box's or a pier's `scrub`, k; Helsinki Thunder's) takes off the speed along it (vt, m/s, either way) in one step: as
-// much as it is leant on (vn, m/s into it, under 0), and RAIL_RUB m/s/s for each unit of scrub for touching it at all, less of that
-// under WALL_V, or a car set against the wall could not pull away
-const WALL_V = 15;
-const wallScrub = (vt, k, vn, dt) => { const v = Math.abs(vt); return Math.min(v, k * (RAIL_RUB * dt * Math.min(1, v / WALL_V) - vn)) * (vt < 0 ? -1 : 1); };
+// much as it is leant on (vn, m/s into it, under 0), more the harder it is hit (twice that at WALL_HARD, or its tyres were a slow car's quickest brake), and
+// RAIL_RUB m/s/s for each unit of scrub for touching it at all, less of that under WALL_V, or a car set against the wall could not pull away
+const WALL_V = 15, WALL_HARD = 8;
+const wallScrub = (vt, k, vn, dt) => { const v = Math.abs(vt); return Math.min(v, k * (RAIL_RUB * dt * Math.min(1, v / WALL_V) - vn * (1 - vn / WALL_HARD))) * (vt < 0 ? -1 : 1); };
 // does another box of the list carry on from the end of b at (ex, ez)?
 function joined(list, b, ex, ez) {
   for (let i = 0; i < list.length; i++) if (list[i] !== b && boxDist(list[i], ex, ez) < 0.05) return true;

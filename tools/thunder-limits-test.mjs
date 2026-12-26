@@ -147,6 +147,9 @@ const RIDES = [
   const light = [brush(W0, 'm3', 140 / 3.6, 3), brush(W1, 'm3', 140 / 3.6, 3)], hard = [brush(W0, 'm3', 140 / 3.6, 12), brush(W1, 'm3', 140 / 3.6, 12)];
   ok(light[1] < light[0] - 5 && light[1] > 105, 'a light touch at 140 km/h, 3 degrees, costs a little', `${light.map(Math.round).join(' to ')} km/h a second later`);
   ok(hard[1] < hard[0] - 30, 'and leaning on it at 12 degrees a lot', `${hard.map(Math.round).join(' to ')} km/h`);
+  // (a wall that took no more from a hard hit than from a soft one left one way round that paid: the 190E into the tyres of the hairpin at 400 m at 126 km/h instead of braking, 0.2 s)
+  const slam = [brush(W0, 'm3', 140 / 3.6, 20), brush(W1, 'm3', 140 / 3.6, 20)];
+  ok(slam[1] < 30, 'a hard hit, 20 degrees, stops it: a wall is no brake', `${slam.map(Math.round).join(' to ')} km/h`);
   // every car that stands against a wall drives off along it, and away from it
   const off = (w, id, steer) => { const car = createCar(CARS[id], { x: 5, z: 0, yaw: Math.PI / 2 + 0.02, y: 0.02 }); car.z = 4.69 - car.halfWid; for (let k = 0; k < 20; k++) stepCar(car, {}, w, DT); const x = car.x, z = car.z; for (let k = 0; k < 300; k++) stepCar(car, { up: 1, steer: k < 90 ? steer : 0 }, w, DT); return [car.x - x, z - car.z]; };
   const along = Object.keys(CARS).map((id) => [id, off(W1, id, 0)[0], off(W1, id, -0.3), off(W0, id, -0.3)]);

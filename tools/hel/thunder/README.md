@@ -64,7 +64,8 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 - What a wall takes (`SCRUB` in thunderplan.js, Martin, 26 Dec 2026: "review scenarios of riding the walls fro quicker corner speed. review any other cheating or exploit options"). A search drove
   the M3 and the LFA round all 13 bends some thousand times each, freely and without touching a wall, four more cars round three of them. With walls that only push back, a bend taken along its outside
   wall hardly braking was 1.5 to 2 s quicker than the best way on the road. A wall that only rubs always leaves some of that in a long bend, so `wallScrub` (physics.js) takes a fixed share as well
-  for as long as a car touches, less of it under 54 km/h, or a car set against the wall could not pull away. What was looked at besides: any straight way from one place of the lap to another through
+  for as long as a car touches, less of it under 54 km/h, or a car set against the wall could not pull away, and more the harder it is hit (`WALL_HARD`), or the 190E, slow to brake, was 0.2 s
+  quicker into the tyres of the hairpin at 400 m than on its brakes. What was looked at besides: any straight way from one place of the lap to another through
   openings, walls and houses alike (28 m saved at most where the hidden gates still count it, for 2 s and more), the free run-off, and R, which puts a car back three seconds and stands it still.
 - The run-off that costs nothing (`src/race/thunderrelax.js`): the mouth of the side street behind the opening at 1,574 to 1,587 m, as he drew it.
 - Checks: `node tools/thunder-limits-test.mjs` (no page), `node tools/thunder-test.mjs` (dev server: `only=road`, `only=walls from= to=`, `only=laps`, side by side), `node tools/thunder-shots.mjs <dir>`,

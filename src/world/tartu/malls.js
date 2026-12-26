@@ -3,10 +3,14 @@
 import { hallHouse, createHall } from './halls.js';
 import TASKU from './taskuplan.json';
 import AURA from './auraplan.json';
+import AHHAA from './ahhaaplan.json';
+import KAUBAMAJA from './kaubamajaplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
   { plan: AURA, houses: [['4_6', -207]] },                  // Aura Keskus, the water centre on Turu
+  { plan: AHHAA, houses: [['4_6', -93]] },                  // AHHAA, the science centre: two silver domes over its halls
+  { plan: KAUBAMAJA, houses: [['3_6', 30]] },               // Tartu Kaubamaja on its hill: two floors, a ramp between them and the car park
 ];
 
 // as the page starts, before a map square is built

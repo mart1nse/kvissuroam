@@ -9,7 +9,7 @@ import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE, EE_MORE } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -116,7 +116,8 @@ const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 // it was a pale mist along every edge, a metre wide on a soft noise. Here the tarmac ends in one line, a few centimetres wide and crumbled by a few more,
 // tufts are small, few and the grass's own drab green, the dust lies only at the very edge, and the metre outside, where the photo smears tarmac into
 // grass, is the field's grass and thatch. Lines in the ground's program: two reads of the noise sheet, on the edge's own pixels alone.
-const SHARP_EDGE = EDGES && HML && !(typeof location !== 'undefined' && /[?&]sharpedge=0/.test(location.search));
+// (Estonia's four with their broken edges, EE_MORE: the same pale mist lay along their streets where the photo has a pale yard or shoulder)
+const SHARP_EDGE = EDGES && (HML || EE_MORE) && !(typeof location !== 'undefined' && /[?&]sharpedge=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // What the shine on the road is coloured by under northern lights: the moon's, at its bright middle and round it (src/north/moonshine.js
 // has them). Everywhere else it is the evening sun's, written in the program.
@@ -712,8 +713,8 @@ function gravelTexture() {
   return (gravelTex = GRIT ? cardOnlyData(t) : t);
 }
 
-// (the pile itself, for a program beside the ground's that wants the tarmac's own stones and wear: src/world/wear/look.js)
-export const gravelPile = () => (GRIT ? gravelTexture() : null);
+// (the pile itself, for a program beside the ground's that wants the tarmac's own stones and wear: src/world/wear/look.js, src/cars/carlights.js; STONES: whether there is one)
+export const STONES = GRIT, gravelPile = () => (GRIT ? gravelTexture() : null);
 
 // the gravel (n px) drawn to the pile's size as the card would between its dots, then the stones and the wear
 const LAYERS = LEAF_EDGE ? 4 : 3;      // (and the leaves the trees' shade ends in: leafedge.js)

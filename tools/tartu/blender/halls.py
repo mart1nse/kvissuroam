@@ -632,6 +632,8 @@ def well(poly, floors, top, deep=3.4, sky=True, rail='glass', cols=None, power=5
                 if y1 + 3.1 < z: l.sheet(k, 'lit render', a, b, y1 + 3.1, z, WHITE, -deep)
                 k.face('lit render', [l.P(a, 0, z), l.P(b, 0, z), l.P(b, -deep, z), l.P(a, -deep, z)], WHITE, (0, 0, -1)); k.face('lit slabs', [l.P(a, 0, y1), l.P(b, 0, y1), l.P(b, -deep, y1), l.P(a, -deep, y1)], SLAB, (0, 0, 1))
                 if names and l.L > 6 and i % 2 == 0: t = names.pop(0); letters(k, l, (a + b) / 2, y1 + 2.62, t, min(0.34, 3.0 / max(1, width(t, 1.0))), 0xfff6e6, -deep + 0.14, 'lamp', 0, BOLD, True)
+            for a, b in ((-deep, 0), (l.L, l.L + deep)): l.sheet(k, 'lit render', a, b, y1, z, WHITE, -deep)       # (the hole's corners: the walls meet there)
+            k.face('lit render', [l.P(a, 0, z), l.P(b, 0, z), l.P(b, -deep, z), l.P(a, -deep, z)], WHITE, (0, 0, -1)); k.face('lit slabs', [l.P(a, 0, y1), l.P(b, 0, y1), l.P(b, -deep, y1), l.P(a, -deep, y1)], SLAB, (0, 0, 1))
             if l.L > 5: strip(k, l.p(0.5, -1.4), l.p(l.L - 0.5, -1.4), z - 0.02, 0.1, 0.8)
             z0 = z
     over = poly.buffer(deep, join_style=2); a0, b0, a1, b1 = over.bounds
@@ -827,6 +829,6 @@ def plan(zones, free):
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
-    out = dict(name=H.name, o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2)) for g, y in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}))
+    out = dict(name=H.name, o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}))
     with open(os.path.join(ROOT, 'src', 'world', 'tartu', f'{H.name}plan.json'), 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
     print('plan:', len(H.walls), 'walls', len(H.posts), 'posts', len(H.doors), 'doors', len(out['free']), 'boxes')

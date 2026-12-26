@@ -51,7 +51,8 @@ const SEAL = [0.64, 0.64, 0.67];
 const WHEEL = [0.93, 0.93, 0.94];
 const IRON = [1, 1, 1.03];
 
-export function createCentreMarks(scene, world) {
+// (rails: the trams' too, where src/world/hel/rails.js does not lay them)
+export function createCentreMarks(scene, world, { rails = true } = {}) {
   const data = centreMarksData();
   const group = still(new THREE.Group());
   scene.add(group);
@@ -122,7 +123,7 @@ export function createCentreMarks(scene, world) {
     for (let i = 0; i + 3 < a.length; i += 4) { cellOf(a[i + 1], a[i + 2]).holes.push(a[i], a[i + 1], a[i + 2], a[i + 3]); found++; }
   }
   // the tram lines, resampled every 2 m and cut by square
-  for (const list of Object.values(data?.trams || {})) {
+  for (const list of Object.values((rails && data?.trams) || {})) {
     for (const pts of list) {
       const L = line(pts), n = Math.max(1, Math.ceil(L.len / 2));
       let run = [], prev = null;

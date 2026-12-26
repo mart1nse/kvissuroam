@@ -2391,6 +2391,16 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
+## The local heroes in Blender, live (26 Dec 2026)
+Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
+discs. do it all in blender". `tools/heroes/README.md` (people, their things), `tools/cars/f31/README.md` (the car). `?heroes=0` the plain figures.
+- A person is a recipe in `tools/heroes/blender/people.py` and one file with one picture (`src/world/figure.js`: a skinned mesh, one program for all of them); where they stand,
+  what they do by the clock and how a car keeps off them stays in the place's own file, whose plain figure also gives the pose. A new person is a recipe there, not shapes in code.
+- After a change to a file in `public/data/heroes` raise `MADE` in `figure.js`. A person's shadow and far form are thinner lists over the same points: no second model.
+- Nobody on foot is ever touched by a car: `node tools/boys-clear-test.mjs <port>`; then `freeze-profile` routes `janese`, `sireli`, `aksi`, `karkna`, plain and `touch`.
+- A car made whole in Blender is two files and a reader (`src/cars/models/legends/baked.js`), named in `legends.js`: it comes only to a page that shows one. `BUILDERS` in
+  `src/cars/models/index.js` is for the cars the kit draws.
+
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
@@ -2525,6 +2535,10 @@ of its files. How each tool works: `tools/tln/README.md`.
   eye and for the wheels: lawns are lawn whatever the air photo's colour, yards tarmac, paving stones, gravel or earth, painted into the square's
   road picture by their real outlines (`roadtex.js`). Never a yard's ground laid by hand beside it; a place with ground of its own goes into
   `handground.json` and the tool runs again.
+- Its trams drive (26 Dec 2026; Martin: "add trams (tallinn specific) etc to tallinn aswell?"; `src/world/tln/lines.js`; `&lines=0`, `&rails=0` the tracks and wires too): 56 on T1 to T6, by the clock all
+  players share, as Riga's; made in Blender with Helsinki's kit. What runs again after a bake, and in which order, is in `tools/tln/README.md`, "The trams". Whatever is set down in the city keeps
+  off their tracks (`rails.json`): a post, a shelter, a tree or a wall there is driven through, `node tools/riga/lines-clear.mjs city=tln` finds them. Nothing of them is fetched
+  until the car is within 1.4 km of a line (`tramsNear`), so never on the two laps.
 
 ## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
@@ -2621,6 +2635,16 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
+  And a touch of that light shows in the air (he, the same day: "perhaps just a touch of light "rays" or some visible smallish effect to it?"; `CAR_AIR` there; `?carrays=0`; the look's `clrays` CAR
+  LIGHT RAYS): faint rays before the head lamps, a breath of red beside the tail lamps. It is lines in the pass that works out the sun's rays small (`LIGHT` in `src/look.js`, handed over as `carAir`),
+  which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, and a pixel its box does not reach asks nothing. It stays off other
+  cars' paint, lies along the road as a low beam does (going up it stood over an open field like a searchlight), and has rays of uneven width: even spokes read as a comic's star.
+  And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney
+  look for the ligth it throws on the tarmac ... some back light on all the time, but of course a lot less intense as the brake lights. do no tlet braek lights and regular rear ligths go over the
+  corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
+  the amber gets its boxes in `tools/bake/car-signals.py` (the Audi 200's and the LFA's, in every city). A white that is to look electric there is written far bluer than it is to be and never up to
+  the picture's top, where the film finish makes it cream; a red over some 0.8 comes out orange. The light lies on the road's own stones (`stoneAt`; `?carstone=0`). A city that hands over
+  `createCarLights` without `CAR_BEAMS` and `CAR_AIR` has the lit lamps alone, and says how dark it is by `night`.
 - Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
   ten strong and the rest anything less (`share`). What reads the small mist noise up a
   column goes askew through it, or the same tuft stands over itself.
@@ -2796,6 +2820,13 @@ riga whichs is wet you can use 4": 3 stopping zones, 4 water in the tracks, 5 ru
 - A square's painted lines go through `world.wornLines` there (`src/world/wear/paint.js`): each knows its place in its lane, so a new painted line needs nothing for it. Elsewhere `roads.js` draws them as ever.
 - Water in the tracks says how wet it is in the frame's alpha (the lesser of two, `MinEquation`), so the wet street's own mirror does the rest; where that pass is not, it mirrors the sky itself.
 - Cracks and broken edges are one picture made in Blender (`tools/bake/blender/roadwear.py`), the loose pieces beside them go through `src/race/litter.js`.
+- Tartu (Rõngu), Tallinn (Tapa), Pärnu and Rapla have the broken edges and their loose pieces alone, behind `?fin=1` until Estonia's additions go live together (the same day; Martin: "The coarse
+  tarmac edges are amazing. I think is Def one thing for other worlds too", then "add the estinia additions currently under fin=1"): some 3,300 km of edges, wherever drawn tarmac ends without a
+  kerb, none within 60 m of a timed lap, and nothing of it felt by a wheel. `EDGES` in `roadwear.js`; after a new bake of a city's streets, kerbs or hand-made ground
+  `node tools/roadside-dump.mjs <city> <dump>` and `python3 -I tools/bake/roadwear.py city=tartu|tln|prn|rpl dump=<dump>`. Two things gave way there: the pale line painted for a kerb where a
+  street has none (`src/world/wear/bare.js`; Tartu's went before) and the pale mist of the photo at the tarmac's edge (`SHARP_EDGE`, the laps too).
+- What Estonia's four get of the Finnish cities' and Riga's richer things asks `EE_MORE` (`src/city.js`; `&eemore=0`) and is exported in `src/cities/estonia.js`, a file that only such a page loads,
+  so the live pages stay as light as they are until Martin says launch.
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,

@@ -17,8 +17,8 @@ const KIOSKS = { a: [1652, 3113], b: [1696, 3159], n: 10, from: 3 };
 // real models that can be shoved: src/world/parked.js
 // (perp: nose-in bays across the row instead of cars nose to tail; head: the heading [x, z] of cars in angled bays)
 export const PARKING = [
-  // Kaubamaja's car park (keskustee.js draws the bays): the row by the columns, noses in, and the one along the trees
-  { a: [1662.4, 3076.6], b: [1716.36, 3024.43], n: 25, head: [0.961, 0.276], seed: 1 },
+  // Kaubamaja's car park (keskustee.js draws the bays): the row by the columns, noses in (none before its two doors a car drives in by), and the one along the trees
+  { a: [1662.4, 3076.6], b: [1716.36, 3024.43], n: 25, head: [0.961, 0.276], seed: 1, drop: [8, 9, 10, 17, 18, 19] },
   { a: [1650.94, 3064.73], b: [1711.38, 3006.3], n: 28, head: [-0.961, -0.276], seed: 41 },
   { a: [1554, 3087], b: [1579, 3120], n: 6, seed: 2 },      // the cross street north of the spawn
   // the car park by the river across from Kaubamaja, around the pavilion

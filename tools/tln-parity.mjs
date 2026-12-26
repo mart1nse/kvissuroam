@@ -7,7 +7,7 @@
 //                the stands, through both tunnels, over the field (some 2 minutes)
 //   area=lap     the Pirita-Kose lap: 16 m to each side every 4 m and two drives, every 100 m (from= to= in lap points)
 // prove=1: the new page gets a post 4 cm thick by each station and must be found out.
-//   node tools/tln-parity.mjs [port=5173] [area=velo] [from=0] [to=] [prove=1] [on=city=tallinn&fin=1]   (on: another page than everybody's)
+//   node tools/tln-parity.mjs [port=5173] [area=velo] [from=0] [to=] [prove=1] [on=city=tallinn&fin=1]
 import { createRequire } from 'module';
 import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');

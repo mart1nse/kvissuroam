@@ -8,7 +8,8 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { BORN_NEW, HEL, HML, RAPLA, RIGA } from '../city.js';
+import { BORN_NEW, CITY, EE_MORE, HEL, HML, RAPLA, RIGA } from '../city.js';
+import { parts } from '../cities/parts.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
 import { KINDS, LAID, settKind, settWay, squareCode } from './settkinds.js';
@@ -19,7 +20,8 @@ const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee
 export const PAINTED = !HML || /[?&]walks=0/.test(typeof location === 'undefined' ? '' : location.search);
 const STREET = new Set([...KERBED, 'Muu tee']);    // (the roads a base map's carriageways stand for)
 // (a street with the painted kerb along its edge: green laid with its tarmac, and the line where that green ends)
-const greenKerb = (r) => PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb;
+// (`bareStreet`, src/world/wear/bare.js: where the edges of tarmac are broken in Estonia's cities, none is painted)
+const greenKerb = (r) => PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb && !(EE_MORE && parts[CITY]?.bareStreet?.(r));
 // The ground up to a measured kerb line's stones (Tartu's, Pärnu's; src/world/hml/walks.js): the tarmac brought to the stone where
 // the map's is short of it, and the green of the street beside it too, so that its painted kerb lies under the stone and
 // not a second time out on the tarmac. How far that green is out from each point, square to the stone, is looked for; none

@@ -131,7 +131,7 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
   });
   light.name = "lamps' light through the trees";
   const pic = new THREE.WebGLRenderTarget(4, 4, { format: THREE.RedFormat, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  const U = light.uniforms, colour = new THREE.Vector4(4.2, 2.05, 0.7, 0.012), at = new THREE.Vector4();
+  const U = light.uniforms, colour = new THREE.Vector4(4.6, 2.6, 1.05, 0.006), at = new THREE.Vector4();
 
   // ---- the lamps picked: where each hangs and what stands round it (the map's metres)
   const REACH = 70, X = new Float64Array(N), Y = new Float64Array(N), Z = new Float64Array(N), high = new Float64Array(N), used = new Uint8Array(N), known = new Uint8Array(N), shown = new Float32Array(N), kept = new Uint8Array(N);

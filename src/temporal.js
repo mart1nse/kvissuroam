@@ -111,9 +111,12 @@ float lampAt(vec2 at, float d) {
   }
   return ${LAMP_MAX.toFixed(1)} * s / ws;
 }
-// (what is pale already grows less bright: a road right under a lamp is lit, not white. `unlit` is the same way back)
-vec3 lamplit(vec3 c, float k) { vec3 l = pow(max(c, 0.0), vec3(2.2)) * (1.0 + k * uLamp.rgb) + k * uLamp.w * uLamp.rgb; return pow(l / (1.0 + l * (1.25 * k / (1.0 + k))), vec3(1.0 / 2.2)); }
-vec3 unlit(vec3 c, float k) { vec3 l = pow(max(c, 0.0), vec3(2.2)); l /= max(1.0 - l * (1.25 * k / (1.0 + k)), 0.05); return pow(max(l - k * uLamp.w * uLamp.rgb, 0.0) / (1.0 + k * uLamp.rgb), vec3(1.0 / 2.2)); }
+// How much brighter each colour gets, from what stands there (the mean of the nine). What is dark is taken as dark paint in the evening's light, what is
+// bright already as a shine, of which a lamp adds little: a road under a lamp is lit, not white, and the moon's path on it stays the moon's
+vec3 lampGain(vec3 c, float k) {
+  vec3 l = pow(max(c, 0.004), vec3(2.2)), t = l + k * uLamp.rgb * (l / (1.0 + 9.0 * l) + uLamp.w);
+  return min(pow(t / (1.0 + t * 0.5 * k / (1.0 + k)) / l, vec3(1.0 / 2.2)), 7.0);
+}
 #endif
 vec3 toY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 toC(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
@@ -157,7 +160,8 @@ void main() {
   #ifdef LAMPLIT
   // (what is kept has its lamplight in it: taken off with the light of now, so the bounds below are the frame's own, and laid on again at the end)
   float lamp = uLampAt.x > 0.0 && zc < 0.99999 ? lampAt(p / uSize, zc) : 0.0;
-  if (lamp > 0.0) wide.rgb = lamplit(wide.rgb, lamp);
+  vec3 gain = lamp > 0.0 ? lampGain(wide.rgb, lamp) : vec3(1.0);
+  wide.rgb *= gain;
   #endif
   // Where the point stood in the frame before (the nearest depth of the nine: an edge moves with what stands before)
   vec4 e = uInv * vec4(vUv * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
@@ -178,7 +182,7 @@ void main() {
   vec4 h = (textureLod(tPast, vec2(t12.x, t0.y), 0.0) * k0 + textureLod(tPast, vec2(t0.x, t12.y), 0.0) * k1 + textureLod(tPast, t12, 0.0) * k2
     + textureLod(tPast, vec2(t3.x, t12.y), 0.0) * k3 + textureLod(tPast, vec2(t12.x, t3.y), 0.0) * k4) / (k0 + k1 + k2 + k3 + k4);
   #ifdef LAMPLIT
-  if (lamp > 0.0) h.rgb = unlit(h.rgb, lamp);
+  h.rgb /= gain;
   #endif
   float go = length((uv - vUv) * uOut), move = clamp(go * 0.5, 0.0, 1.0);
   #ifdef FIVE
@@ -195,7 +199,7 @@ void main() {
       vec2 g = 0.667 / uSize;
       vec3 was9 = 0.25 * (textureLod(tPast, uv + g, 0.0).rgb + textureLod(tPast, uv - g, 0.0).rgb + textureLod(tPast, uv + vec2(g.x, -g.y), 0.0).rgb + textureLod(tPast, uv + vec2(-g.x, g.y), 0.0).rgb);
       #ifdef LAMPLIT
-      if (lamp > 0.0) was9 = unlit(was9, lamp);
+      was9 /= gain;
       #endif
       h.rgb *= mix(vec3(1.0), clamp((toC(m1.xyz) + 0.002) / (was9 + 0.002), 0.2, 5.0), k);
     }
@@ -210,7 +214,7 @@ void main() {
   float add = uAdd * exp(-2.3 * uFine * dot(o, o)) * (1.0 + 0.8 * move);
   vec4 c = mix(h, fine / wf, add);
   #ifdef LAMPLIT
-  if (lamp > 0.0) c.rgb = lamplit(c.rgb, lamp);
+  c.rgb *= gain;
   #endif
   c.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   outColor = c;

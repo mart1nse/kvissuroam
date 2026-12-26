@@ -566,6 +566,27 @@ things "1, 2, 3 and perhaps a not so dramatci 5 too" (stones dragged onto the ro
 - What a car does: `src/race/litter.js` (wheels, the wind behind a car, tyres that bring earth and stones back from the verge) for the player's own car and the six nearest others.
 - `__game.ahv().info().litter` says what lies round the car, and how much was thrown, blown, brought and raised since the page started.
 
+## Nature under the northern lights, both cities and their three tracks (26 Dec 2026)
+Martin, of twenty ideas for the northern lights look of Hämeenlinna and Helsinki: "seeing a lot of leaves here and then which play when you drive thorugh them and swirl around would be a
+perfect way to fill the athomsphere, 10 also perfect" (reeds and creeper), then moss in the cracks, birds and "visible wind": "Start builing, use blender. add also to the racetracks which
+might apply". `src/world/fin/nature.js` holds it together; `&nature=0` without all of it, and each has a switch: `&leaves=0`, `&moss=0`, `&creeper=0`, `&shore=0`, `&birds=0`, `&wind=0`.
+Nothing of it is met by a car, and no tool of the maps has to run for it: every square works out its own from what stands there, the same each time.
+
+- Models: `/tmp/bv/bin/python tools/fin/blender/{nature,creeper,birds}.py [--look <dir>]` (bpy 5.3.1 in a venv) write `public/data/nature/{ground.bin,creeper.webp,birds.bin}`. Calm colours: straw,
+  ochre, brick, no fire red. Before northern lights there is little red in the light: brown goes black and a fresh green stands emerald, so both are paler and warmer in the files than in life.
+- **Leaves** (`fallen.js`): squares of 16 m near the car, from the trees round them (each kind's own leaves), the kerbs and walls (the wind lays them along those), few on the lanes. What they do is
+  `src/race/litter.js`, which the tracks' rubber and litter go through too: a wheel and a car's wind throw them up (`whirl`), a drift gives off leaves and grows smaller (`stay` with `breaks`), a gust takes
+  some along (`breeze`) and lets new ones down from the trees (`fall`). Ahvenisto's own leaves of before (`hml/leaves.js`) stay away then.
+- **Moss** (`moss.js`): lines in the pavements' own programs (`tln/pave.js`, `hml/walks.js`), by stretches; the cushions and blades that stand up out of a joint are units of `ground.bin`.
+- **Creeper** (`creeper.js`, its pictures `leafcards.js`): the houses near the car say which of their walls it may have (`src/world/housewalls.js`, `WALLS`; asked by the house parts): bare gables of old
+  houses most, `HOME` more often (Hämeenlinna's castle and barracks, Suvilahti, Katajanokka). Round every window and door. A wall by hand: `creeper.add([...])` or `creeper.say(key, walls)`.
+- **Reeds** (`shore.js`): along the map's own shores where the land is low and green, never at a quay; a stretch of 64 m is one piece.
+- **Birds** (`src/world/birds.js` the birds, `flocks.js` where): pigeons on the squares, crows on lawns, gulls on old mooring posts along the quays (most asleep) and going round over the water. A car puts a flock
+  up; the page writes a bird's figures only when it goes up or comes down, the way it flies is the corners' program's. A square is a line in `PIGEONS` or `CROWS`.
+- **Wind** (`src/world/wind.js`): one wind for a page, gusts 180 m apart that go over the map at 8.6 m/s. What it moves asks `gustAt(xz)` where it stands: reeds, creeper, borders, tall grass, flags, leaves.
+  Something new that sways takes `WIND` and `WIND_GLSL`, never a sine of its own.
+- `__game.nature().info()` says what lies, grows and flies round the car.
+
 ## Where car people meet, and the cars in the city's car parks (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail
 them in Helsinki and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Six of the twenty are
@@ -579,3 +600,10 @@ Helsinki's kind (`tools/hel/blender/cars_{tori,linna,kantola,areena,tiirio,vanaj
 - The Vanaja works stand half a kilometre past the city's outline, on a map square (9_5) that was baked whole, so only the map's edge kept a car out.
   `python3 tools/fin/open.py` takes the edge round them (`meta.boundary`, the distance fields of 8_5 and 9_5): run it after a new bake of either square or
   of meta.json, or nobody gets there.
+
+## Lit windows, neon, worn walls and the paddock's lamps (26 Dec 2026)
+
+`tools/hel/README.md`, "Lit rooms, shops, neon and worn walls", has all of it for both cities. Here alone: the paddock's buildings came out of `blender/build.py` with their
+glass as a colour among the metal's (0x232b35), so the game takes those faces out as the building comes (`takeGlass` in `src/world/landrooms.js`, `GLASS` in
+`src/world/hml/paddock.js`) and puts rooms behind them: race control half lit, a café in the south block. A change of that colour in `build.py` is a change there.
+The lamps over the garage doors, at the hall and by race control's doors are `lampsOf` in the same file.

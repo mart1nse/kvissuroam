@@ -33,6 +33,7 @@ import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
 import { POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
+import { FALLEN_EVERYWHERE } from '../fin/nature.js';               // (then the city's own fallen leaves lie here too)
 import { createTrackLitter, LITTER } from './tracklitter.js';
 import { furnitureUnit, layRun, placeUnits } from './furnkit.js';
 import { placeMarks } from './marks.js';
@@ -1036,7 +1037,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       group.add(m);
     }
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
-    if (LEAVES) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
+    if (LEAVES && !FALLEN_EVERYWHERE) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
     // ---- dust, rubber, stones, clods, needles off the line
     if (litter) yield* litter.build(group);
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)

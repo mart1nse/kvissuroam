@@ -47,6 +47,7 @@ The five map stars and what stands round them (each `.py` a page `public/data/ri
 - **Freedom Monument**: `brivibas` (its mass is the city's own 3D model's, `brivibas.npz`), `bastejkalns` (the canal's gardens), `opera`.
 - **Central Market**: `tirgus1` to `tirgus6` (two halls can be driven through), the warehouses beside it `spikeri` to `spikeri5`.
 - **National Library**: `biblioteka` with `biblioteka_square`.
+- **The Old Town**: the Cat House `kakunams`, the Three Brothers `trisbrali`, the Swedish Gate `zviedruvarti` (on `oldhouse`), and all that hangs and stands in its lanes: `parts/oldtown.md`.
 - **Alberta iela**: `alberta1` to `alberta5`, `elizabetes`; their ornament is `jugend.py`, for any front of the kit.
 And the skyline: `stacija`, `akademija`, `katedrale`, `gertrude`, `jana`, `latvija`, `saulesakmens`, `ztowers`, `tvtornis`; the river's bridges `vansu`, `akmens`, `dzelzcels`, `salu`, `dienvidu`
 (on the decks of `vectors.json`: bake them and `bastejkalns` again after ANY new `vectors.json`, a minute in all).
@@ -95,3 +96,6 @@ fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `
 Five themes to pick from beside it (Martin, 25 Dec 2026), by the SKY pill, the RIGA THEME slider of `?tune=1` or the address: `&sky=baltic+amber` (a low honey sun, long
 shadows), `white+night` (lilac over mint, the lamps on), `jugendstil` (cream, sage and dusty gold), `after+rain` (wet streets under a pink sky), `riga+86` (faded film, teal
 shadows). `after+rain` has wet streets with a mirror of their own, streaks under the lamps, puddles, leaves, lit rooms and a rainbow (`CLAUDE.md`, "And AFTER RAIN"). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.
+What drifts, steams and shines (Martin, 26 Dec 2026) is `src/world/riga/ambience.js`; `CLAUDE.md`, "What drifts, steams and shines there", says how the parts hang together. Its one tool is `covers.py`: the
+manhole covers and drains of the whole city into `public/data/riga/covers/<square>.bin`, those that street photographs show (Mapillary's own finds) and, along streets nobody photographed, by rule: one each 26 m,
+each 14 m in a lane. Run it after a new bake of the streets.

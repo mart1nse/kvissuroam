@@ -18,6 +18,20 @@ const lampMats = [];
 export function lampMat(m) { const c = m.color.clone(); lampMats.push([m, c]); m.color.copy(c).multiplyScalar(LAMPS.value); return m; }
 export function lampsPut(v) { LAMPS.value = Math.min(4, Math.max(0, v)); for (const [m, c] of lampMats) m.color.copy(c).multiplyScalar(LAMPS.value); }
 
+// (the round spots of light under the lamps draw back within so many metres of the eye, where the lamps' own light over the frame has their place:
+// src/lamplight.js; 0 they lie as ever)
+export const POOLS_NEAR = { value: 0 };
+export function poolsBack(m) {
+  const was = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    was?.call(m, s, r);
+    s.uniforms.uPoolsNear = POOLS_NEAR;
+    s.fragmentShader = 'uniform float uPoolsNear;\n' + s.fragmentShader.replace('gl_FragColor.rgb *= uLed;', 'gl_FragColor.rgb *= uLed * (uPoolsNear > 0.0 ? smoothstep(uPoolsNear * 0.72, uPoolsNear + 8.0, vFogDepth) : 1.0);');
+  };
+  m.customProgramCacheKey = () => 'fog-black, back near by';
+  return m;
+}
+
 let shared = null;
 export function rayMaterial() {
   if (shared) return shared;

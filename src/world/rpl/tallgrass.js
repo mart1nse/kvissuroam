@@ -15,6 +15,7 @@
 //  - a phone and the extra low setup get a third of the tufts, nearer;
 //  - past the band the whole clearing has thin grass of wider tufts with fewer blades, so the band has no end to see.
 // The taller grass also holds the tyres less and drags them more: world.verge in kart.js (GRIP, DRAG below).
+import { WIND, WINDY, WIND_GLSL } from '../wind.js';
 import * as THREE from 'three';
 import { BLADE_TONE, GRASS_FX } from './grassfx.js';
 import { jobs } from '../../jobs.js';
@@ -165,10 +166,11 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   const mat = LIT ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   if (LIT) {
     mat.onBeforeCompile = (sh) => {
+      if (WINDY) sh.uniforms.uWind = WIND;
       sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew; sh.uniforms.uGrassFx = GRASS_FX; sh.uniforms.uTip = tipU;
       if (TREE_PIC) treeShadeUniforms(sh);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;${TREE_PIC ? '\n        varying vec3 vTuft;' : ''}\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}\n        #define THIN_END ${WITHIN.toFixed(1)}`)
+        .replace('#include <common>', `#include <common>${WINDY ? WIND_GLSL : ''}\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;${TREE_PIC ? '\n        varying vec3 vTuft;' : ''}\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}\n        #define THIN_END ${WITHIN.toFixed(1)}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTip = clamp(position.y / 0.15, 0.0, 1.0);
         #ifdef USE_INSTANCING
@@ -179,7 +181,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           bool gone = fract(at.x * 0.7548777 + at.y * 0.5698403) > (1.0 - (1.0 - THIN_KEEP) * far_) * uGrassFx;
           transformed.xz *= 1.0 + 0.8 * far_ + 0.5 * (1.0 - uGrassFx);      // (and a little wider where the level keeps fewer)
           float ph = uTime * 1.3 + at.x * 0.21 + at.y * 0.17;
-          transformed.xz += position.y * (vec2(0.16, 0.11) * (sin(ph) + 0.5 * sin(ph * 2.3 + 1.7)) + 0.05 * vec2(sin(uTime * 3.7 + at.y * 2.1), cos(uTime * 3.1 + at.x * 1.9)));
+          transformed.xz += position.y * (vec2(0.16, 0.11) * (sin(ph) + 0.5 * sin(ph * 2.3 + 1.7)) + 0.05 * vec2(sin(uTime * 3.7 + at.y * 2.1), cos(uTime * 3.1 + at.x * 1.9)));${WINDY ? '\n          transformed.xz += position.y * uWind.xy * 0.75 * gustAt(at);      // (a gust goes over the field: src/world/wind.js)' : ''}
           transformed.y *= 1.0 - smoothstep(THIN_END * 0.75, THIN_END, off_);
           if (gone || off_ > THIN_END) transformed = vec3(0.0);        // (all three corners at one point: nothing to draw)
         }

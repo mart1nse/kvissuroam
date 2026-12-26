@@ -191,6 +191,16 @@ function drawLogo(c, x, y, s, logo) {
   c.restore();
 }
 
+// (what the light on the pavement asks, src/world/alive.js: the list once it is here, and the colour a sign shines in, 0 to 1 a channel:
+// its board's where that is light or strong, else its letters')
+export const SIGNS = { data: null };
+const hexOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+export function signLight(style) {
+  const [bg, fg] = STYLES[style] || STYLES[0], b = hexOf(bg), f = hexOf(fg), top = (c) => Math.max(c[0], c[1], c[2]);
+  const c = top(b) > 0.5 ? b : f, m = top(c) || 1;
+  return c.map((v) => v / m);
+}
+
 export function createSigns(world) {
   ROW = Math.round(80 * paintScale()); ATLAS_W = Math.round(16 * paintScale()) * 64;   // (a width that can be packed for the card: src/world/packfront.js)
   let data = null;
@@ -331,7 +341,7 @@ export function createSigns(world) {
   }
 
   Promise.all([fetch(`${DATA}signs.json`).then((r) => r.json()), loadFuel(), loadStores()]).then(([d, f, st]) => {
-    data = d;
+    SIGNS.data = data = d;
     data.fuelSkip = fuelSkip(f);
     data.storeSkip = storeSkip(st);
     for (const f of waiting.splice(0)) f();

@@ -18,9 +18,11 @@
 // on phones. No line of its code is here. `?taa=0` the frame as before; `__game.look.taa` to compare in place.
 import * as THREE from 'three';
 import { createCorner, CORNER_READ } from './corner.js';
+import { RIGA } from './city.js';
 
-const CARS = 4;                   // boxes of cars at most (the player's first)
+export const CARS = RIGA ? 8 : 4;       // boxes of cars at most (the player's first; Riga's trams go by in sections, src/world/riga/lines.js)
 const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
+export const LAMP_MAX = 14;       // the most light the picture of the street lamps' light can say (src/lamplight.js; kept as a square root)
 const ROAD = 0.04, KERB = 0.2;    // m over the road under a car: what is lower is the road, and up to the second what lies flat is ground too
 // Where a point of the camera's space (v, its depth in the depth picture z) stood on the screen in the frame before, and
 // which car it belongs to, if any. A car leans in a bend, dips under brakes and squats: its box leans with it, and the
@@ -93,6 +95,30 @@ float shadeBy(vec3 v) {
   }
   return k;
 }
+#ifdef LAMPLIT
+// The street lamps' light (src/lamplight.js): worked out at half the frame, laid on here at the frame's own sharpness, of the four light pixels
+// round this one the ones that stand as far off as it does. uLamp: the lamps' colour against the evening's (what is lit has the evening's colour in it).
+uniform sampler2D tLamp;
+uniform vec4 uLamp;       // w: a little of the light whatever is under it: what is black under the trees is not black under a lamp
+uniform vec4 uLampAt;     // the light picture's size, where in its pixel each looked
+float farOf(float d) { return -(uInv[2][2] * (d * 2.0 - 1.0) + uInv[3][2]) / (uInv[2][3] * (d * 2.0 - 1.0) + uInv[3][3]); }
+float lampAt(vec2 at, float d) {
+  vec2 g = at * uLampAt.xy - 0.5, i = floor(g), f = g - i;
+  float z = farOf(d), ws = 1e-5, s = 0.0;
+  for (int k = 0; k < 4; k++) {
+    vec2 q = vec2(k & 1, k >> 1), uv = (i + q + 0.5) / uLampAt.xy;
+    float w = (abs(1.0 - q.x - f.x) + 0.02) * (abs(1.0 - q.y - f.y) + 0.02) / (0.004 * z + abs(farOf(textureLod(tDepth, uv + uLampAt.zw, 0.0).r) - z)), v = textureLod(tLamp, uv, 0.0).r;
+    s += v * v * w; ws += w;
+  }
+  return ${LAMP_MAX.toFixed(1)} * s / ws;
+}
+// How much brighter each colour gets, from what stands there (the mean of the nine). What is dark is taken as dark paint in the evening's light, what is
+// bright already as a shine, of which a lamp adds little: a road under a lamp is lit, not white, and the moon's path on it stays the moon's
+vec3 lampGain(vec3 c, float k) {
+  vec3 l = pow(max(c, 0.004), vec3(2.2)), t = l + k * uLamp.rgb * (l / (1.0 + 9.0 * l) + uLamp.w);
+  return min(pow(t / (1.0 + t * 0.5 * k / (1.0 + k)) / l, vec3(1.0 / 2.2)), 7.0);
+}
+#endif
 vec3 toY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 toC(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
 void main() {
@@ -132,6 +158,12 @@ void main() {
     }
   }
   #endif
+  #ifdef LAMPLIT
+  // (what is kept has its lamplight in it: taken off with the light of now, so the bounds below are the frame's own, and laid on again at the end)
+  float lamp = uLampAt.x > 0.0 && zc < 0.99999 ? lampAt(p / uSize, zc) : 0.0;
+  vec3 gain = lamp > 0.0 ? lampGain(wide.rgb, lamp) : vec3(1.0);
+  wide.rgb *= gain;
+  #endif
   // Where the point stood in the frame before (the nearest depth of the nine: an edge moves with what stands before)
   vec4 e = uInv * vec4(vUv * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
   vec3 v = e.xyz / e.w;
@@ -150,6 +182,9 @@ void main() {
   float k0 = w12.x * w0.y, k1 = w0.x * w12.y, k2 = w12.x * w12.y, k3 = w3.x * w12.y, k4 = w12.x * w3.y;
   vec4 h = (textureLod(tPast, vec2(t12.x, t0.y), 0.0) * k0 + textureLod(tPast, vec2(t0.x, t12.y), 0.0) * k1 + textureLod(tPast, t12, 0.0) * k2
     + textureLod(tPast, vec2(t3.x, t12.y), 0.0) * k3 + textureLod(tPast, vec2(t12.x, t3.y), 0.0) * k4) / (k0 + k1 + k2 + k3 + k4);
+  #ifdef LAMPLIT
+  h.rgb /= gain;
+  #endif
   float go = length((uv - vUv) * uOut), move = clamp(go * 0.5, 0.0, 1.0);
   #ifdef FIVE
     m1 *= 0.2; m2 *= 0.2;
@@ -164,6 +199,9 @@ void main() {
     if (k > 0.0) {
       vec2 g = 0.667 / uSize;
       vec3 was9 = 0.25 * (textureLod(tPast, uv + g, 0.0).rgb + textureLod(tPast, uv - g, 0.0).rgb + textureLod(tPast, uv + vec2(g.x, -g.y), 0.0).rgb + textureLod(tPast, uv + vec2(-g.x, g.y), 0.0).rgb);
+      #ifdef LAMPLIT
+      was9 /= gain;
+      #endif
       h.rgb *= mix(vec3(1.0), clamp((toC(m1.xyz) + 0.002) / (was9 + 0.002), 0.2, 5.0), k);
     }
   }
@@ -176,6 +214,9 @@ void main() {
   // (a sample right on the pixel goes in whole, one a frame pixel's corner away hardly at all)
   float add = uAdd * exp(-2.3 * uFine * dot(o, o)) * (1.0 + 0.8 * move);
   vec4 c = mix(h, fine / wf, add);
+  #ifdef LAMPLIT
+  c.rgb *= gain;
+  #endif
   c.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   outColor = c;
 }
@@ -193,16 +234,17 @@ export function sharperPictures(steps) {
 }
 
 // five: the pixel and its four neighbours are read, not all nine (phones)
-// corners: with the corner shade and the sun shafts' small pass (src/corner.js)
-export function createTemporal({ five = false, corners = false } = {}) {
+// corners: with the corner shade and the sun shafts' small pass (src/corner.js); lamps: with the street lamps' light (src/lamplight.js)
+export function createTemporal({ five = false, corners = false, lamps = false } = {}) {
   const m4 = () => Array.from({ length: CARS }, () => new THREE.Matrix4()), v3 = () => Array.from({ length: CARS }, () => new THREE.Vector3());
   const u = {
     tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
     uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uSeed: { value: 0 },
     uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
+    tLamp: { value: null }, uLamp: { value: new THREE.Vector4() }, uLampAt: { value: new THREE.Vector4() },
     tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}), ...(lamps ? { LAMPLIT: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const corner = corners ? createCorner({ phone: five, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;
@@ -234,6 +276,8 @@ export function createTemporal({ five = false, corners = false } = {}) {
     get mat() { return mat; },
     // the corner shade and the sun shafts (src/corner.js; null: not on this page), and how strong the shade is (0: the pass is left out unless the shafts want it)
     corner, shade: 0, air: 0,
+    // the street lamps' light of this frame (null: none is near): its picture, its colour, where its pixels looked
+    lamplight(tex, colour, at) { u.tLamp.value = tex; if (tex) { u.uLamp.value.copy(colour); u.uLampAt.value.copy(at); } else u.uLampAt.value.x = 0; },
     // the canvas's size and how high the camera stands over the ground (for the far ground, one depth)
     size(w, h) { if (w === W && h === H) return; W = w; H = h; for (const k of kept) k.setSize(w, h); have = false; },
     ground: 2,

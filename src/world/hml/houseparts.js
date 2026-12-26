@@ -6,7 +6,9 @@
 // walls are drawn by (houses.js `columnsOf`, `cellOf`), worked out when the car comes near, and all parts of a kind are
 // one piece of copies filled again every STEP metres driven, in the work queue. A part fades out by a screen pattern at
 // its own reach, and the walls' painted balconies give way to the real ones over the same metres (PARTS in houses.js).
+import { WALLS, wallsOf } from '../housewalls.js';
 import { createPartCopies } from '../partkit.js';
+import { GLOW, LAMP, ROOMS } from '../rooms.js';
 import { HOUSE, EDGE, REC, PARTS, columnsOf, cellOf, footOf, storeysOf } from './houses.js';
 
 export const HOUSEPARTS = !/[?&]houseparts=0/.test(typeof location === 'undefined' ? '' : location.search);
@@ -89,6 +91,9 @@ function partsOf(world, s, hg, D, i0, i1, out) {
     if (!n) continue;
     const yaw = Math.atan2(-w.uz, w.ux), sh = w.top / w.nf, hy = Math.min(HOUSE.h[rec], sh - HOUSE.sill[rec] - 0.4);
     const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, 0, sx, sy, sz, col, solid);
+    // (a light in this wall, for the pavement before it: src/world/alive.js)
+    const lit = (u, y, win, wide, lamp) => { if (ROOMS) out.push(GLOW, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, win, seed * 977 + rec, wide, lamp, 0, -w.Lc); };
+    if (w.part === 7 && w.nf > 1 && w.L > 4) lit(w.L / 2, sh, w.nf, w.L, LAMP.wall);
     // the steps from a landing `d` deep down to the ground before it, `k` times a step's width
     const stairs = (u, d, k) => {
       const nx = -w.uz, nz = w.ux, x = w.ax + w.ux * u, z = w.az + w.uz * u;
@@ -99,11 +104,14 @@ function partsOf(world, s, hg, D, i0, i1, out) {
       const c = cellOf(rec, w.part, w.Lc, seed, n, every, off, i);
       if (c.t === 2) {
         w.door = c.x;
+        if (block) lit(c.x, 0, 0, 1.5, LAMP.stairs); else if (rec !== REC.hall && s7 > 0.45) lit(c.x, 2.3, 0, 0, LAMP.lantern);
         if (block) { if (c.x > 1.7 && c.x < w.L - 1.7) { at(c.x, 0, 'stairdoor', 1, Math.min(1, sh / 2.95), 1, trim, 1.6); stairs(c.x, 1.7, 1.9); } } else if (c.x > 0.9 && c.x < w.L - 0.9) {
           if (rec !== REC.hall && rec !== REC.public && wood && w.top > 3.2 && !(rec === REC.modern && s3 > 0.5)) { at(c.x, 0, 'porch', 1, 1, 1, trim, 1.45); stairs(c.x, 1.35, 1); }
           else if (rec !== REC.hall && w.top > 2.3) { at(c.x, 0, 'canopy', 1, Math.min(1, (w.top - 0.06) / 2.58), 1, small ? trim : 0x6f7379, 1.15); stairs(c.x, 1.15, 1); }
         }
-      } else if (c.t === 1 && wood) for (let j = 0; j < w.nf; j++) at(c.x, j * sh + HOUSE.sill[rec], 'casing', c.w, hy, 1, trim);
+      } else if (c.t === 1 && w.part !== 7) lit(c.x, HOUSE.sill[rec], i, c.w, rec === REC.office ? LAMP.office : LAMP.home);
+      if (c.t && c.t !== 2 && w.part === 7 && rec !== REC.office) lit(c.x, 0.3, i, c.cw - 0.32, LAMP.shop);
+      if (c.t === 1 && wood) for (let j = 0; j < w.nf; j++) at(c.x, j * sh + HOUSE.sill[rec], 'casing', c.w, hy, 1, trim);
       if (w.part === 6 && block && c.t && ((i + (seed & 1)) % 2 === 0 || rec === REC.newblock)) {
         const bw = c.cw * 0.5 - 0.12, unit = rec === REC.element ? 'balcSolid' : rec === REC.fifties ? 'balcRail' : 'balcGlass';
         const col = rec === REC.element ? (s7 > 0.75 ? 0xa06d55 : 0xccc9c2) : rec === REC.newblock ? 0x959ca2 : base;
@@ -113,6 +121,17 @@ function partsOf(world, s, hg, D, i0, i1, out) {
       if (w.part === 7 && c.t !== 2 && rec !== REC.office && (i * 7 + seed) % 11 < 3) at(c.x, Math.min(sh - 0.75, 2.75) + 0.1 - 2.95, 'awning', (c.cw - 0.1) / 3, 1, 1, awn);
     }
   }
+
+  // ---- which of its walls something climbs: old brick and stone, the bare gables most (never the shop fronts)
+  if (WALLS.grown && rec !== REC.hall) wallsOf(X + pq[i0 * 3] * 0.05, Z + pq[i0 * 3 + 2] * 0.05, y0, W, (w) => (w.part === 7 || w.nf < 2 && rec !== REC.brick && rec !== REC.villa ? 0 : (rec === REC.brick ? 0.3 : rec === REC.public || rec === REC.oldblock ? 0.16 : rec === REC.villa ? 0.16 : rec === REC.mbrick || rec === REC.fifties ? 0.08 : 0) * (w.part && w.n ? 0.6 : 1.6)), (w, h) => {
+    if (!w.part || !w.n) return;
+    const [n, every, first] = columnsOf(rec, w.part, w.Lc, seed), sh = w.top / w.nf, hy = Math.min(HOUSE.h[rec], sh - HOUSE.sill[rec] - 0.4);
+    for (let i = 0; i < n; i++) {
+      const c = cellOf(rec, w.part, w.Lc, seed, n, every, first, i), a = c.x - c.w / 2, b = c.x + c.w / 2;
+      if (c.t > 1) h.push(c.x - 1, c.x + 1, -2, c.t === 3 ? w.top : 2.8);
+      if (c.t === 1 || c.t === 2) for (let j = c.t - 1; j < w.nf; j++) h.push(a, b, j * sh + HOUSE.sill[rec], j * sh + HOUSE.sill[rec] + hy);
+    }
+  });
 
   // ---- the eaves: gutters, downpipes, the ladder
   if (roofK < 0.08 || (!small && rec !== REC.oldblock && rec !== REC.fifties)) return;
@@ -164,6 +183,31 @@ function partsOf(world, s, hg, D, i0, i1, out) {
 }
 
 // ------------------------------------------------------------------ what the game asks for
+// A square's chimneys, for the steam that rises out of them (src/world/steamplaces.js): put(x, y, z), y the head of each. The same reading of the same
+// file as `partsOf`: a chimney is four upright boards of a house's list, over 0.9 m high and narrow, and its head
+export function* chimneyTops(s, put) {
+  if (!s.buildings) return;
+  const { nv, buf, offset } = s.buildings, pq = new Int16Array(buf.slice(offset, offset + nv * 6)), nq = new Int8Array(buf, offset + nv * 6, nv * 3), kq = new Uint8Array(buf, offset + nv * 12, nv), D = { pq, nq, kq, at: 0 };
+  while (D.at < nv) { chimneysIn(D, nv, s, put); yield; }
+}
+// (a few thousand corners at a go)
+function chimneysIn(D, nv, s, put) {
+  const { pq, nq, kq } = D, end = Math.min(nv, D.at + 12000);
+  let i = D.at;
+  while (i < end) {
+    const part = kq[i] & 7, a = i * 3;
+    if (part === 1 || part === 4) { i += 3; continue; }
+    if (part !== 3) { i += 6; continue; }
+    if (!(Math.abs(nq[a + 1]) < 3 && i + 24 <= nv && pq[a] === pq[a + 9] && pq[a + 2] === pq[a + 11] && Math.abs(pq[a + 1] - pq[a + 4]) < 3)) { i += 3; continue; }
+    const dx = (pq[a + 3] - pq[a]) * 0.05, dz = (pq[a + 5] - pq[a + 2]) * 0.05;
+    if ((pq[a + 7] - pq[a + 1]) * 0.01 <= 0.9 || dx * dx + dz * dz >= 3.61) { i += 6; continue; }
+    const o = a + 36;      // (the side across)
+    put(s.x0 + (pq[a] + pq[a + 3] + pq[o] + pq[o + 3]) * 0.0125, pq[a + 7] * 0.01, s.z0 + (pq[a + 2] + pq[a + 5] + pq[o + 2] + pq[o + 5]) * 0.0125);
+    i += 24;
+  }
+  D.at = i;
+}
+
 export function createHouseParts(scene, world, hg, { phone = false, shadows = true, skip = null, send = null, nearer = null } = {}) {
   if (!HOUSEPARTS) return null;
   // a square's houses: where each stands and which corners are its own

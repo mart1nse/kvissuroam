@@ -227,7 +227,8 @@ export function createCarShade(scene, { phone = false } = {}) {
     // each frame: our car (null: not drawn), the others (src/net/multiplayer.js bodies()), the parked cars; `offset` the way
     // to the sun, `mapped` whether the sun's own shadow is drawn, `parkedCast` whether the parked cars are in it (a phone's are not), `wheels` our
     // own car's as they are drawn
-    update(world, car, others, parked, cam, offset, mapped, parkedCast, wheels) {
+    // (`trams`: Riga's sections near by, which stand on the plane of their rails: src/world/riga/lines.js)
+    update(world, car, others, parked, cam, offset, mapped, parkedCast, wheels, trams) {
       n = 0;
       if (!(mat.uniforms.uK.value > 0) || !world) { geo.instanceCount = 0; mesh.visible = false; return; }
       const o = Math.hypot(offset.x, offset.z) || 1;
@@ -243,6 +244,12 @@ export function createCarShade(scene, { phone = false } = {}) {
         const off = r.a - r.spec.wheelbase / 2, from = n;
         put(world, r.x + Math.sin(r.yaw) * off, r.y, r.z - Math.cos(r.yaw) * off, r.yaw, r.hw, r.hl, r.spec.halfLen > 4 ? 3.1 : 1.4, fade(d) * (r.fa ?? 1), !mapped);
         tyres(from, r.spec.wheelbase / 2, r.spec.track / 2, r.wheels, r.spec.tyreWidth, r.steer || 0, Math.max(Math.abs(r.pitch), Math.abs(r.roll)) - 0.3);
+      }
+      if (trams) for (let i = 0; i < trams.length && n < MAX; i++) {
+        const c = trams[i], u = c.u, h = Math.sqrt(c.dx * c.dx + c.dz * c.dz) || 1;
+        if (u.boat) continue;
+        axle[n * 3 + 2] = 0;
+        set(n++, c.x + c.dx * u.mid, c.y + c.dy * u.mid, c.z + c.dz * u.mid, Math.atan2(c.dx, -c.dz), u.hw, u.hl, u.h, fade(c.d), c.dy / h, 0, 0, !mapped);
       }
       if (parked) parkedPut(world, parked, cam, !(mapped && parkedCast));
       geo.instanceCount = n;

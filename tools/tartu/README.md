@@ -163,6 +163,9 @@ Tasku was the first, Aura (`aura.py`) the second: a hall with pools instead of s
 water is a part of its own (`pool`: `src/world/tartu/poolwater.js`, ripples from one small picture and the clock, wheels throw it up), and where the map's ground lies
 higher than such a floor it is dug out under the house (`H.dig`). `H.hide` takes the survey's walls out a little past the outline where some stick out of the new ones.
 
+AHHAA (`ahhaa.py`) is the third: two domes one stands under, a rocket before its door, exhibits as the stands a car goes round. The survey's house there was bigger than the
+new outline, so both `H.hide` and `finish(free=...)` reach over all of the old one: with the first alone its walls still stopped a car before the open doors.
+
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.

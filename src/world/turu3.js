@@ -1,9 +1,7 @@
 // Turu tänav, batch 3: the AHHAA science centre, the Turu 8 halls and Tigutorn (Martin, 20 Nov: kaardista, his
 // Street View shots of Jun 2023 and Aug 2024, the Land Board's oblique air photos of 2023/2024).
-//  - AHHAA (Sadama 1): the grey panel walls with their white dots, the orange AHHAA logo over the glass
-//    ground floor on the plaza, the red brick block, the canopy with its screen, the garage entrance with
-//    the P signs, the silver domes; on the plaza the ESA rocket on its red ring, the giant bench, the flags,
-//    the round flower beds and the low benches;
+//  - AHHAA's plaza (Sadama 1; the house itself, open to drive through, and its rocket are tools/tartu/blender/ahhaa.py since
+//    26 Dec): the red ring round the rocket, the giant bench, the flags, the round flower beds and the low benches;
 //  - Turu 8: the long grey office front to Turu (a row of white windows, the low cellar windows) behind
 //    its clipped hedge, the grey hall along Sadama, the beige barrel vault by the plaza on its dark base;
 //  - Tigutorn (Väike-Turu 5): white, with its scatter of small square and round windows, the glass strip
@@ -22,7 +20,6 @@ const DEBUG = typeof location !== 'undefined' && /turudebug/.test(location.searc
 const S6 = ['4_6', 1760, 3040];
 const SANS = '700 %px Arial, sans-serif';
 const dot = (W, d) => W.nx * d[0] + W.nz * d[1];
-const ORANGE = '#ec6b2d';
 
 // the barrel vault at the plaza end of Turu 8
 const VAULT = [2079, 3214];
@@ -33,7 +30,6 @@ export const AF = frame([2135.0, 3170.9], [2111.4 - 2135.0, 3210.6 - 3170.9]);  
 // [name, sector, base, at, reach, wall, roof, ppm]
 const HOUSES = [
   ['turu8', S6, 7, [2067, 3244], 58, 0xcfcfc9, 0x6c6f73],
-  ['ahhaa', S6, -93, [2145, 3220], 75, 0xdfe1e2, 0xcfd3d6],
   ['tigu', S6, -31, [2225, 3213], 22, 0xefefea, 0xdedede, 10],
   ['vt3', S6, -58, [2185, 3168], 45, 0xe9e9e6, 0x55585c],
 ];
@@ -95,71 +91,6 @@ function turu8(P, W) {
     }
   }
   if (v1 > v0) vaultWall(P, W, Math.max(0, v0), Math.min(len, v1));
-}
-
-// ---------------------------------------------------------------- AHHAA
-function dots(P, x0, x1, y0, y1, seed) {
-  P.r(x0, y0, x1, y1, '#c4c8cc');
-  const r = rnd(seed);
-  for (let y = y0 + 0.6; y < y1 - 0.4; y += 1.1) for (let x = x0 + 0.5; x < x1 - 0.4; x += 1.1) {
-    if (r() < 0.35) continue;
-    P.arc(x + (r() - 0.5) * 0.3, y + (r() - 0.5) * 0.3, 0.12 + r() * 0.22, '#f4f5f6');
-  }
-}
-function logo(P, x, y, s) {                                                         // three linked rings and the name
-  for (const [dx, dy] of [[0, 0], [0.9, 0.35], [1.8, 0]]) { P.arc(x + dx * s, y + dy * s, 0.55 * s, ORANGE); P.arc(x + dx * s, y + dy * s, 0.33 * s, '#d8dadb'); }
-  P.text('AHHAA', x + 2.7 * s, y + 0.1 * s, 1.45 * s, ORANGE, SANS, 'left');
-}
-function ahhaa(P, W) {
-  const len = W.len, top = W.peak;
-  P.r(0, P.y0, len, P.y1, '#dfe1e2');
-  for (let x = 0; x < len; x += 1.5) P.r(x, P.y0, x + 0.025, P.y1, '#cfd2d4');
-  for (let y = 3; y < top; y += 3) P.r(0, y, len, y + 0.025, '#cfd2d4');
-  const seed = Math.round(Math.abs(W.mid[0] * 13 + W.mid[1] * 7)) + 11;
-  // the brick block by the plaza
-  if (Math.hypot(W.mid[0] - 2103.3, W.mid[1] - 3211) < 9 && W.foot < 2) {
-    // the low grey block beside the door: dotted panels, a strip of dark windows
-    dots(P, 0, len, P.y0, top, seed);
-    glassBand(P, 0.8, len - 0.8, 1.0, 3.0, '#7a8e9e', '#46586a', '#5a5d61', 1.6);
-    return;
-  }
-  if (dot(W, [-0.86, -0.51]) > 0.95 && W.foot < 2 && Math.hypot(W.mid[0] - 2123.2, W.mid[1] - 3190.8) < 3) {
-    // the plaza front: the dotted corner, the logo over the glass, the red brick bay, the glass doors under
-    // the canopy
-    dots(P, 0, 9.5, P.y0, top, seed);
-    P.r(9.5, P.y0, len, top, '#d7d9da');
-    glassBand(P, 9.8, 25.8, 0.1, 4.0, '#7f95a6', '#3d4f5e', '#33373c', 1.6);
-    P.r(9.5, 4.0, 26, 4.25, '#44484d');
-    logo(P, 11.6, 6.4, 1.15);
-    P.r(14, 0.1, 15.6, 3.6, '#c8352b'); P.text('AHHAA', 14.8, 2.4, 0.32, '#ffffff', SANS);
-    P.brick(26, P.y0, 34.5, Math.min(top, 7.6), [176, 86, 58], seed);
-    for (let x = 26.8; x < 33.6; x += 2.3) for (const y of [0.9, 4.3]) P.win(x, y, x + 1.4, y + 2.0, { frame: '#3a3d42', glass: '#4e5e6c', fw: 0.07, bars: 1, T: false, surround: 0, sill: 0.05 });
-    glassBand(P, 34.8, len - 0.3, 0.1, 4.9, '#6f8596', '#33434f', '#2b2f33', 1.3);
-    return;
-  }
-  if (dot(W, [0.51, -0.86]) > 0.95 && W.foot < 2) {
-    // the north front: the garage ramp under the blue AHHAA board, the P signs, the dotted wall
-    dots(P, 0, len, P.y0, top, seed);
-    if (len > 20) {
-      const g = len * 0.55;
-      P.r(g, P.y0, g + 6.5, 2.7, '#2a2c30'); for (let k = 0; k < 8; k++) P.r(g + k * 0.85, 2.7, g + k * 0.85 + 0.42, 2.95, k % 2 ? '#ffffff' : '#d6282e');
-      P.r(g - 1.5, 3.0, g + 8, 4.4, '#1f5fa8'); P.text('P', g - 0.8, 3.7, 0.9, '#ffffff', SANS);
-      P.text('AHHAA PARKLA', g + 3.6, 3.75, 0.42, '#ffffff', SANS);
-      P.r(2, 0, 3.4, 2.4, '#3d4045'); glassBand(P, 2.1, 3.3, 0.1, 2.3, '#8aa0b0', '#4b5d6c', '#33373c', 0.6);
-    }
-    return;
-  }
-  if (W.foot > 6 && dot(W, [-0.86, -0.51]) > 0.95 && len > 40) {
-    // the high hall over the plaza: the big logo
-    dots(P, 0, 12, P.y0, top, seed);
-    logo(P, len * 0.42, Math.min(top - 2.5, W.foot + 6.5), 1.6);
-    return;
-  }
-  // elsewhere: plain panels, a band of dark windows low down, dotted bays
-  if (W.foot < 2 && len > 10) {
-    glassBand(P, 1.5, len - 1.5, 1.0, 3.2, '#7a8e9e', '#46586a', '#5a5d61', 1.6);
-    if (len > 25) dots(P, len - 9, len, 3.6, top, seed);
-  }
 }
 
 // ---------------------------------------------------------------- Tigutorn
@@ -229,7 +160,7 @@ function vt3(P, W) {
   }
 }
 
-const PAINT = { turu8, ahhaa, tigu, vt3 };
+const PAINT = { turu8, tigu, vt3 };
 
 export function createTuru3(scene, world, { shadows = true } = {}) {
   const group = new THREE.Group();
@@ -244,33 +175,11 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
     const houses = HOUSES.map(([name, S, base, at, r, , , ppm]) => ({ name, sec: S[0], base, at, r, spec: { wall: [220, 220, 218], floors: [], attic: null, eaves: false, ppm }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
     skinHouses(world, group, houses, { label: 'turu3 fronts', shadows, ppm: 12, far: 6, faces: (W) => W.len > 5 && (W.foot < 2 || W.peak > 30 || W.len > 30), debug: DEBUG });
 
-    // ---- the AHHAA plaza: the rocket on its red ring
+    // ---- the AHHAA plaza: the red ring round the rocket
     const R = [2108.5, 3191.5], gr = h(R[0], R[1]);
     if (jobs.late()) yield;
     p.add(new THREE.RingGeometry(8.2, 10.4, 48).rotateX(-Math.PI / 2), 0xb5675a, R[0], gr + 0.1, R[1]);
     p.add(new THREE.CircleGeometry(8.2, 40).rotateX(-Math.PI / 2), 0xb7aea6, R[0], gr + 0.09, R[1]);
-    const white = 0xeeeeec, orange = 0xe8692c;
-    p.add(new THREE.CylinderGeometry(1.05, 1.15, 10.6, 18), white, R[0], gr + 5.3, R[1]);
-    p.add(new THREE.CylinderGeometry(0.05, 1.05, 3.4, 18), white, R[0], gr + 12.3, R[1]);
-    for (const y of [3.4, 6.0, 8.2, 9.9]) p.add(new THREE.CylinderGeometry(1.08, 1.08, 0.3, 18), orange, R[0], gr + y, R[1]);
-    if (jobs.late()) yield;
-    for (const s of [-1, 1]) {                                                   // the two boosters
-      if (jobs.late()) yield;
-      const bx = R[0] + AF.U[0] * 1.75 * s, bz = R[1] + AF.U[1] * 1.75 * s;
-      p.add(new THREE.CylinderGeometry(0.62, 0.66, 4.6, 14), white, bx, gr + 2.3, bz);
-      p.add(new THREE.CylinderGeometry(0.05, 0.62, 1.7, 14), white, bx, gr + 5.45, bz);
-      p.add(new THREE.CylinderGeometry(0.64, 0.64, 0.25, 14), orange, bx, gr + 3.6, bz);
-    }
-    // the logo on the rocket's side toward the street
-    const rl = paintTexture(1.4, 0, 1.6, 60, (P) => {
-      P.r(0, 0, 1.4, 1.6, '#eeeeec');
-      for (const [dx, dy] of [[0.45, 1.15], [0.7, 1.25], [0.95, 1.15]]) { P.arc(dx, dy, 0.16, '#e8692c'); P.arc(dx, dy, 0.1, '#eeeeec'); }
-      P.text('AHHAA', 0.7, 0.75, 0.24, '#e8692c', SANS); P.text('esa', 0.7, 0.3, 0.26, '#1f4e8c', SANS);
-    }, { alpha: false });
-    if (jobs.late()) yield;
-    const lm = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.6), new THREE.MeshLambertMaterial({ map: rl }));
-    lm.position.set(R[0] + AF.V[0] * 1.13, gr + 8.9, R[1] + AF.V[1] * 1.13); lm.rotation.y = Math.atan2(AF.V[0], AF.V[1]); group.add(lm);
-
     // the giant bench, facing the street
     const BF = frame([2098.5, 3181.5], AF.U);
     const gb = 0x8d9196;
@@ -309,22 +218,6 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
       p.add(new THREE.BoxGeometry(0.03, 0.75, 1.4), c2, fx, h(x, z) + 8.45, fz, yaw);
     });
     if (jobs.late()) yield;
-    // the canopy over the door, its solar panels and the screen at its edge
-    A.box(AF, 38.7, 4.2, 8.5, 8.4, 5.0, 5.35, 0x5b5f64);
-    A.box(AF, 38.7, 4.2, 8.1, 8.0, 5.35, 5.45, 0x2a3446);
-    for (const s of [34.9, 42.5]) A.box(AF, s, 8.0, 0.25, 0.25, 0, 5.0, 0x6b6f74);
-    const scr = paintTexture(3.2, 0, 2.4, 50, (P) => {
-      P.r(0, 0, 3.2, 2.4, '#16181c');
-      const cs = ['#3da5e0', '#e94e3c', '#f2b632', '#8bc34a', '#c06bd6', '#ec6b2d'];
-      for (let k = 0; k < 8; k++) P.arc(0.4 + (k % 4) * 0.8, 1.75 - Math.floor(k / 4) * 0.55, 0.2, cs[k % cs.length]);
-      P.text('Arendavad mänguasjad', 1.6, 0.62, 0.17, '#ffffff', SANS); P.text('AHHAA teaduspoest!', 1.6, 0.36, 0.17, '#ffffff', SANS);
-    });
-    if (jobs.late()) yield;
-    const sm = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 0.15), [0x2a2c30, 0x2a2c30, 0x2a2c30, 0x2a2c30].map((c) => new THREE.MeshLambertMaterial({ color: c })).concat([new THREE.MeshLambertMaterial({ map: scr }), new THREE.MeshLambertMaterial({ map: scr })]));
-    const [sx, sz] = AF.at(39.0, 8.6);
-    sm.position.set(sx, h(sx, sz) + 2.1, sz); sm.rotation.y = AF.YAW; group.add(sm);
-    for (const ds of [-1.3, 1.3]) A.box(AF, 39.0 + ds, 8.6, 0.12, 0.12, 0, 0.9, 0x3a3d42);
-
     if (jobs.late()) yield;
     // ---- Turu 8: the clipped hedge between the cycle path and its lawn
     A.hedge([TURU.at(114, -21.0), TURU.at(180, -19.65)], 1.15, 1.3, [0.45, 0.66, 0.42]);

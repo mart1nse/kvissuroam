@@ -20,8 +20,9 @@ export { LOOK_MORE, MOTES_AT, NORTH_LOOK } from '../world/ee/look.js';
 export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (the broken edges of tarmac without a kerb, and what lies loose there)
 export { bareStreet } from '../world/wear/bare.js';
 export const wearSquares = { tartu, tallinn, parnu, rapla }[CITY];
-// (Martin, the same day: "head ligths that light the road only rapla, all other car lights in all EE")
-export const CAR_BEAMS = RAPLA ? lamps.CAR_BEAMS : null, CAR_AIR = RAPLA ? lamps.CAR_AIR : null;
+// (Martin, the same day: "head ligths that light the road only rapla, all other car lights in all EE"; and no rays before them in the air (CAR_AIR): in this light they stood over the
+// track as pale sheets, and he, of Finland's: "do not let the front lamps rays be such noticable visible and wide ... when they just casted light")
+export const CAR_BEAMS = RAPLA ? lamps.CAR_BEAMS : null;
 // how dark it is there for a lamp, 0 to 1 (the northern lights are 1): a dusk by the kart track, where at a third the pool of light on the road could not be told, a bright evening elsewhere
 const DARK = RAPLA ? 0.65 : 0.5;
 export const CAR_DARK = () => DARK;

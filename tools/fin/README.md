@@ -26,6 +26,7 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
     python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
     python3 tools/fin/ahvenisto-drift-ground.py                   # and its ground, out of the 2026 scan alone (last section)
+    python3 tools/fin/ahvenisto-coverfoot.py                      # an even foot under the first corner's two covered walls (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     python3 tools/fin/ahvenisto-earth.py                          # the banks' bare earth and the mown strips (last section)
     python3 tools/fin/ahvenisto-bridge.py                         # the bridge at its length, the ground under it open (last section)
@@ -618,6 +619,10 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   own, a car nobody makes). The covers give as the others do, but they rub twice as hard
   (`rub` of their line in `COVERS`): all the ground before them is free (`ahvrelax.js`), and thrown at them as a brake a car was half a second quicker round the bend than any
   way on the road (`soft-wall-test.mjs`, its fourth corner).
+  Their tops are one even line from joint to joint (the same evening; Martin, of the picture beside his recording: "the upper parts seem a bit wavy. in the video the upper
+  part moves more evenly onwards"). Two things made them wave. The sheets: these two walls have tight ones of their own (`taut` in `COVERS`; `taut` in `tarps.py`, units
+  `tauta` to `tautd`, the last one short of its end so the dark of the tyres shows, as in the recording). And the ground: they stand in a bank's toe, which the 2 m grid has half a metre
+  high at one node and not at the next, so a joint stood up to 30 cm off its neighbours' line; `ahvenisto-coverfoot.py` lays an even foot under them, nothing within 1.5 m of the lap touched.
   The wall's real place is past where the map's bridge over the access road ended, so `ahvenisto-tunnel.py` lays that lid out to the wall and the rail
   (15.2 m wide for 13.5), its top the same tilted plane: the road's heights stay to the last centimetre.
 - The sand outside the last corner (26 Dec 2026; Martin, with a recording from a car and a picture of the game: "ahvenisto last corner outside - looks to be a sand

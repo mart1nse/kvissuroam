@@ -26,6 +26,7 @@ import bpy                                        # noqa: E402
 import bmesh                                      # noqa: E402
 import build as B                                 # noqa: E402
 import tarps                                      # noqa: E402
+from mathutils import noise                       # noqa: E402
 from build import Kit, lathe, OUT                 # noqa: E402
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
@@ -498,17 +499,19 @@ def tyresloose(k):
     for u, v, y in ((0, 0, 0), (0.03, 0.02, 0.2), (0.78, 0.2, 0), (-0.72, -0.34, 0), (0.35, 0.86, 0)): ring_tyre(k, u, v, y, 0.32, 0.2, RUBBER if y or u > 0.5 else 0x2a2b2f)
 
 
-def tarp(k, seed, **how):
+def tarp(k, seed, cloth=tarps.drape, **how):
     """4 m of a tyre wall under tarpaulin (u 0 to 4, its front at v 0.45, some 1.05 m high): the sheet is cloth let fall over the stacks
     (tarps.py), its folds' light and dark and the mud at its hem in its corners' colours; behind it the stacks themselves, dark, for
     where the hem hangs short or two sheets part, and at the back the rail the wall leans on, its upper edge a hand over the sheet."""
-    pts, faces, look, front, top = tarps.drape(seed, **how)
+    pts, faces, look, front, top = cloth(seed, **how)
     k.parts['wall'].append(('smooth', (pts, faces, [(0, 0, 0)] * len(faces)), A)); k.cloth = {}
     ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, (x - a) / (b - a))))
     rnd = random.Random(seed + 7); mud = [rnd.uniform(0.06, 0.2) for _ in range(9)]
     for (u, v, y), (n, bend) in zip(pts, look):
         i = max(0.0, min(7.99, u * 2)); hem = mud[int(i)] * (1 - i % 1) + mud[int(i) + 1] * (i % 1)
-        tone = max(0.34, min(1.0, 0.74 + 0.16 * n.z + 5.5 * bend)) * (1 - 0.34 * (1 - ss(0, hem, y - 0.02)))
+        tone = max(0.34, min(1.0, 0.74 + 0.16 * n.z + (1.6 if cloth is tarps.taut else 5.5) * bend)) * (1 - 0.34 * (1 - ss(0, hem, y - 0.02)))
+        # (a tight one has few folds to be seen by: what rain, rubber and a rub or two have left on it, drawn out along the wall)
+        if cloth is tarps.taut and v > 0.3: tone *= 1 - 0.26 * ss(0, 0.55, noise.noise((u * 1.3, y * 1.7, seed * 1.7))) - 0.18 * ss(0.05, 0.5, noise.noise((u * 3.1, y * 4.4, seed * 0.9)))
         k.cloth[(round(u, 4), round(-v, 4), round(y, 4))] = (n, tone)
     # the stacks: what is under the sheet, a hand's breadth further in
     nu, rows = 26, (0.0, 0.34, 0.68, 0.97); vs = [(4.0 * i / nu, front(4.0 * i / nu, h * 0.9) - 0.035 - 0.1 * (h > 0.9), top(4.0 * i / nu) * h) for i in range(nu + 1) for h in rows]
@@ -521,6 +524,10 @@ def tarpa(k): tarp(k, 11, short=((0.9, 0.5, 0.2),))
 def tarpb(k): tarp(k, 12, gap=(0.65, 1.0), short=((2.6, 0.7, 0.22),))
 def tarpc(k): tarp(k, 21, wind=1.8)
 def tarpd(k): tarp(k, 22, gap=(0.7, 1.2), wind=2.0)
+def tauta(k): tarp(k, 31, tarps.taut)
+def tautb(k): tarp(k, 32, tarps.taut)
+def tautc(k): tarp(k, 33, tarps.taut)
+def tautd(k): tarp(k, 34, tarps.taut, slit=(0.05, 0.14))             # (it stops short of the next one: the dark of the tyres between them)
 def tarpend(k):
     """The end of a covered wall: the sheet taken round the last stack and let hang in folds (closes u 0, looks along -u)."""
     na, prof = 14, ((0.012, 1.1), (0.3, 1.02), (0.62, 0.97), (0.9, 0.95), (1.03, 0.82), (1.05, 0.4), (1.045, 0.0))
@@ -909,7 +916,7 @@ def boardlegs(k):
 
 UNITS = [tent3, tent6, tent8, van, camper, boxtrailer, flattrailer, saloon, kitpile, table, chair, stall, toilet, mast, pole, feather, piperail, plastic,
          rock1, rock2, rock3, snag, swan,
-         mframe, barrel, container, tpole, tyrebale, tyresloose, tarpa, tarpb, tarpc, tarpd, tarpend, tarprail, bluetyres, screea, screeb, screec, roots, boardsa, boardsb, adwall,
+         mframe, barrel, container, tpole, tyrebale, tyresloose, tarpa, tarpb, tarpc, tarpd, tauta, tautb, tautc, tautd, tarpend, tarprail, bluetyres, screea, screeb, screec, roots, boardsa, boardsb, adwall,
          bannerframe, gallery, whiteboard, offices, scaffold, fencehi, fencelo, chainfence, flare, hut, boardlegs, skip, bridge]
 STEP = 14.0
 

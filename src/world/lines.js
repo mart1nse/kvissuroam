@@ -192,7 +192,7 @@ const PAINT = /* glsl */ `#include <color_fragment>
   } else {
     if (lnKind < 2.5) lnLit = vLive.x > 1.5 ? vec3(2.1, 0.98, 0.26) : vLive.x > 0.5 ? vec3(3.2, 3.0, 2.6) : vLive.x < -0.5 ? vec3(1.55, 0.045, 0.030) : vec3(0.0);
     else if (lnKind < 3.5) lnLit = vLive.x > 1.5 ? (vLoc.z > 0.0 ? vec3(0.03, 0.95, 0.34) : vec3(1.3, 0.05, 0.04)) : vLive.x > 0.5 ? vec3(0.0) : vec3(1.55, 0.045, 0.030);
-    else { lnGlass = 1.0; lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2((vKind.w < 1.5 ? vLoc.z : vLoc.x) - (vKind.z * 0.1 - 12.8), vLoc.y - vKind.y * 0.02 - 0.014) * vec2(vKind.w > 0.5 && vKind.w < 2.5 ? 1.0 : -1.0, 1.0), lnAway * lnEye) : vLive.x == 0.0 ? vec3(0.0) : vec3(0.55, 0.36, 0.14); }
+    else { lnGlass = 1.0; lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2((vKind.w < 1.5 ? vLoc.z : vLoc.x) - (vKind.z * 0.1 - 12.8), vLoc.y - vKind.y * 0.02 - 0.014) * vec2(vKind.w > 0.5 && vKind.w < 2.5 ? 1.0 : -1.0, 1.0), lnAway * lnEye) : vec3(0.0); }
     diffuseColor.rgb = lnKind > 3.5 ? vec3(0.012) : diffuseColor.rgb * 0.45;
   }
 `;
@@ -228,19 +228,23 @@ function lineMaterial(sheet, K) {
   m.customProgramCacheKey = () => `${K.name} lines`;
   return m;
 }
-// the liveries' picture, as sharp as the device wants it, packed for the card
+// the liveries' picture, as sharp as the device wants it (a phone's made half as wide by the browser, beside the page), packed for the card
 function* picture(K, k) {
+  const files = K.pictures || [[K.picture, K.size[1]]];
   let bits;
-  fetch(`${DATA}bake/${K.picture}.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => createImageBitmap(b)).then((b) => { bits = b; }, (e) => { bits = null; console.warn(`${K.name}: the trams' picture could not be loaded (${e.message})`); });
+  Promise.all(files.map(([name, high]) => fetch(`${DATA}bake/${name}.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => createImageBitmap(b, k < 1 ? { resizeWidth: K.size[0] * k, resizeHeight: high * k, resizeQuality: 'high' } : undefined)))).then((b) => { bits = b; }, (e) => { bits = null; console.warn(`${K.name}: the trams' picture could not be loaded (${e.message})`); });
   while (bits === undefined) yield 'wait';
   if (!bits) return white();
   yield 'frame';
   const cv = document.createElement('canvas'), c = cv.getContext('2d', { willReadFrequently: true });
   cv.width = K.size[0] * k; cv.height = K.size[1] * k;
   c.imageSmoothingQuality = 'high';
-  c.drawImage(bits, 0, 0, cv.width, cv.height);
-  bits.close();
-  yield;
+  for (let i = 0, y = 0; i < files.length; i++) {
+    c.drawImage(bits[i], 0, y, cv.width, files[i][1] * k);
+    bits[i].close();
+    y += files[i][1] * k;
+    yield 'frame';
+  }
   return yield* canvasPage(cv);
 }
 function white() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; }
@@ -321,7 +325,7 @@ const CELL = 64, GLOWS = 64, BEAMS = 24, WAKES = 6, ROWS = 12;
  * floor, ceiling and half width, where the wall behind its driver stands, the ceiling over the driver if another; `sign`, `side`: how high the sign at its front and at its side writes, and where its middle
  * is; `lamp`, `red`: its lamps, up, out to the side, along; `half`: has a form between the near and the far one; `look`: which of `looks`; `joint`, `gap`: where the
  * joints with bellows of its own are and half a bellows; a boat's own, see Riga's), `sets` (train), `long` (how long each is), `looks` (the colours: frag), `models`, `picture`,
- * `size` (the files in the city's bake, the picture's sides), `cast` (sections with a shadow at once), and what there is: `lines` (a generator that hands back
+ * `size` (the files in the city's bake, the picture's sides; `pictures` instead: several, [name, dots high] each, laid one under the other), `cast` (sections with a shadow at once), and what there is: `lines` (a generator that hands back
  * [{ line, set, sign }, ...]) and `parked` ([x, y, z, yaw, climb, kind], its number in the list -> { set, half, sign }: src/world/hel/stations.js).
  * A line says how many it has at once (`count`) and where: `along(k, now)`, m along it, -1 for not there just now; `place(s, into, at)`; `closed`, `metres`.
  */

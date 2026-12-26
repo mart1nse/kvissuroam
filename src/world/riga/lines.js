@@ -138,8 +138,8 @@ const PAINT = /* glsl */ `#include <color_fragment>
   if (vKind.x > 0.5) {
     float lnK = 0.35 + 0.65 * min(uLamps, 1.6);
     if (vKind.x < 1.5) lnLit = lineRoom(vLoc, normalize(vLoc - vLook), vKind.y * 0.02, vKind.z * 0.02, vKind.w * 0.02, lnPx) * vec3(1.0, 0.88, 0.70) * lnK;
-    else if (vKind.x < 2.5) lnLit = vLive.x > 1.5 ? vec3(3.0, 1.62, 0.55) : vLive.x > 0.5 ? vec3(3.2, 3.0, 2.6) : vLive.x < -0.5 ? vec3(2.2, 0.10, 0.07) : vec3(0.0);
-    else if (vKind.x < 3.5) lnLit = vLive.x > 1.5 && vLoc.z > 0.0 ? vec3(0.08, 1.8, 0.6) : vLive.x > 0.5 && vLive.x < 1.5 ? vec3(0.0) : vec3(2.2, 0.10, 0.07);
+    else if (vKind.x < 2.5) lnLit = vLive.x > 1.5 ? vec3(2.1, 0.98, 0.26) : vLive.x > 0.5 ? vec3(3.2, 3.0, 2.6) : vLive.x < -0.5 ? vec3(2.2, 0.10, 0.07) : vec3(0.0);
+    else if (vKind.x < 3.5) lnLit = vLive.x > 1.5 ? (vLoc.z > 0.0 ? vec3(0.03, 0.95, 0.34) : vec3(1.3, 0.05, 0.04)) : vLive.x > 0.5 ? vec3(0.0) : vec3(2.2, 0.10, 0.07);
     else lnLit = vLive.y > 0.5 ? vec3(2.6, 1.15, 0.22) * lineSign(vec2(vKind.w > 0.5 ? vLoc.z : -vLoc.z, vLoc.y - vKind.y * 0.02 - 0.014), lnPx) : vec3(0.55, 0.36, 0.14);
     if (vKind.x > 1.5) diffuseColor.rgb = vKind.x > 3.5 ? vec3(0.012) : diffuseColor.rgb * 0.45;
   }
@@ -381,7 +381,7 @@ export function createRigaLines(scene, { phone = false, shadows = true, send = (
     for (let g = -1; g < 2 && beams.n < BEAMS; g += 2) {
       let o = beams.n++ * 12;
       for (let i = 0; i < 4; i++) {
-        const v = g * (i > 1 ? u.hw + u.pool : u.hw * 0.8), w = u.hl * (i > 1 ? 0.95 : 0.7) * (i === 0 || i === 3 ? -g : g);
+        const v = g * (i > 1 ? u.hw + u.pool : u.hw * 0.8), w = u.hl * (i > 1 ? 0.95 : 0.7) * (i === 0 || i === 3 ? g : -g);
         F[o++] = c.x + c.dx * w + rx * v - ax; F[o++] = c.y + 0.05; F[o++] = c.z + c.dz * w + rz * v - az;
       }
     }

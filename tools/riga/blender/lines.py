@@ -45,18 +45,18 @@ def sides(t, u, v, y, s=0.07):
 
 def launch(fine):
     k, f, t = B.pair()
-    L, W, wood, top = 9.6, 2.5, 0x8a5236, 1.68
+    L, W, wood, top = 9.6, 2.5, 0x7c5440, 1.68
     B.hull(t, L, W, 0.78, wood, [(0.2, 0x3b2c28), (0.86, wood), (0.99, 0xd9c49a)], bow=0.36, rake=0.7, sheer=0.4, deck=0xb98a5e, n=8 if fine else 3)
     h, a, b = W * 0.42, -L * 0.4, L * 0.17
     for g in (-1, 1): t.box('wood', a, b, *sorted((g * h, g * (h - 0.09))), 0.7, 0.98, wood, 'b')
     for g in (-1, 1): t.face('paint', [(a - 0.1, g * (h + 0.1), top - 0.1), (b + 0.12, g * (h + 0.1), top - 0.1), (b + 0.12, 0, top), (a - 0.1, 0, top)], 0xefe9dc, (0, 0, 1))
     t.face('paint', [(a - 0.1, -h - 0.1, top - 0.12), (b + 0.12, -h - 0.1, top - 0.12), (b + 0.12, h + 0.1, top - 0.12), (a - 0.1, h + 0.1, top - 0.12)], 0xcfc0a4, (0, 0, -1))
     if fine:
-        for g in (-1, 1): f.box('wood', a - 0.1, b + 0.12, *sorted((g * (h + 0.1), g * (h + 0.06))), top - 0.17, top - 0.09, 0xa8683f, '')
+        for g in (-1, 1): f.box('wood', a - 0.1, b + 0.12, *sorted((g * (h + 0.1), g * (h + 0.06))), top - 0.17, top - 0.09, 0x9a6a4c, '')
         for i in range(6):
             u = a + 0.08 + (b - a - 0.16) * i / 5
             for g in (-1, 1): f.bar('wood', (u, g * (h - 0.05), 0.96), (u, g * (h - 0.05), top - 0.1), 0.05, 0.05, wood, 'az')
-            if i < 5: f.box('wood', u + 0.2, u + 0.62, -h + 0.25, h - 0.25, 0.56, 0.62, 0xb98a5e, ''); f.box('wood', u + 0.12, u + 0.2, -h + 0.25, h - 0.25, 0.62, 1.0, 0xa8683f, '')
+            if i < 5: f.box('wood', u + 0.2, u + 0.62, -h + 0.25, h - 0.25, 0.56, 0.62, 0xb98a5e, ''); f.box('wood', u + 0.12, u + 0.2, -h + 0.25, h - 0.25, 0.62, 1.0, 0x9a6a4c, '')
         f.face('paint', [(b, -h, 0.98), (b, h, 0.98), (b - 0.2, h * 0.96, top - 0.12), (b - 0.2, -h * 0.96, top - 0.12)], 0x55616b, (1, 0, 0.2))
         f.lathe('paint', L * 0.1, 0.0, [(0.0, 1.02), (0.17, 1.04), (0.17, 1.09), (0.0, 1.11)], 0x4a3a34, 8)
         B.rings(t, L * 0.7, h + 0.02, 0.86, 1)

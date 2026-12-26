@@ -83,7 +83,8 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | the window bars' shadow in the light on the pavement | `src/world/alive.js` | `&alive=0` | `rooms` |
 | the moon's shadows sharp near and soft far, the tram wires' too, computers | `SOFT_FAR` in `src/main.js`, `wireShade` in `src/world/hel/rails.js` | `&softfar=0` | `soft` |
 | steam, iron lids, mist on the water | `air.js`, `helair.js`, `hmlair.js` | `&ambience=0` | `steam`, `river` |
-| the lamps of every car that is driven, and what they light | `src/cars/carlights.js`, laid on in `src/temporal.js` (`CARLIT`) | `&carlights=0` | `clights` |
+| the lamps of every car that is driven, and what they light | `src/cars/carlights.js`, laid on in `src/temporal.js` (`CARLIT`) | `&carlights=0`, `&carstone=0` (their light smooth on the road) | `clights` |
+| what shows of the cars' light in the air: faint rays, a breath of red | `CAR_AIR` in `src/cars/carlights.js`, worked out in the light's small pass (`src/look.js`) | `&carrays=0` | `clrays` |
 
 - The town's light is one `LightProbe`: nine colours a page, in the scene from the start (put in later it would give every lit surface another program). Half of the sky's
   even light goes for it, so nothing is lighter for it but goes with the curtains. No bright green lies on the ground: what lies flat takes the curtains' violet and blue,
@@ -111,6 +112,17 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
   (`beam`). It goes along with the cars, so it lies on the frame's own part, and what is kept is brought from the light it was kept in to the light of now (`turned`): laid on at
   the end, as the street lamps' is, it trailed. A pixel asks only the cars whose light can reach its depth (`uBeamZ`). The lamps themselves are one piece of quads for all cars, by
   each kind's line in `LAMPS`; their strengths are one list (`S`). How strong the whole is goes by the sky style's haze (`night`).
+  He, that afternoon: "make them more led color, an perhaps abit of a neony blue and purple touchj, very subtle. make the fron lights throw a little less light. also use the same or dimilar
+  stoney look for the ligth it throws on the tarmac if it makes sense? review all rear ligths. check logical places for the rear and back lights to work. also have some back light on all the time, but
+  of course a lot less intense as the brake lights. do no tlet braek lights and regular rear ligths go over the corner signal lights". So:
+  - The glass is an LED's white with violet at its edges, their light on the road a fifth less. The film finish turns a plain white cream (its warm print, its warm bloom over what reaches the top of
+    the picture), so the white is written far bluer than it shows and never up to the top (`TINT`, and `LED`, `LED_SCAN` for a model's own lamps, before the tone curve).
+  - On tarmac and stone the light is broken up by the ground's own stones, at the very spots where the moon's shine shows them (`stoneAt`, read out of the ground's pile of pictures), one probe a
+    read at a level said outright: along the slant, as the ground itself reads them, they weighed more than all else in that pass together. Before our car alone they are 12 ms now and all its light 27 of a
+    frame of 1,400 on the software card, with two more cars' light on the road 28 and 60.
+  - All 19 kinds were looked at square on from behind with a grid over them: what is red all the time, what the brakes light and where the reverse is are three places in each car's line. The red all
+    the time is an eighth of the brakes'. A red over some 0.8 comes out of the tone curve orange, so the brakes stay under it. The scans of the Audi 200 and the LFA had their amber signals in the lit
+    picture of their lamps: `python3 tools/bake/car-signals.py` took the light out there (in every city; `check` counts what is left).
 - What hangs in the air (steam, mist) takes a little of the curtains' colour and breathes with them.
 - The steam there is a look of its own, Finland's alone (`src/world/steamrise.js`, handed to `src/world/steam.js` as `rise`; Riga keeps the file's own), in three kinds (Martin, 26 Dec: "a
   bit perhaps copy paste and repeating some elementss? ... a prgression ... more milky parts and longer flowing lines? ... 2-3 alternatives"): RISE (jets out of the lid's holes, milk, long

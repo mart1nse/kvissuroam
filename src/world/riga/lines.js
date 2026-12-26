@@ -27,6 +27,7 @@ import { LAMPS, lampMat, rayMaterial } from '../lightrays.js';
 import { keepWet } from '../wettop.js';
 import { bakedModels } from '../tln/bake.js';
 import { canvasPage } from '../packfront.js';
+import { cardOnly } from '../cardonly.js';
 import { DAMP } from '../terrain.js';
 import { ENV_FADE } from '../../reflect.js';
 import { PARKED } from '../hel/stations.js';
@@ -278,7 +279,7 @@ function whole(parts, unit) {
   g.setAttribute('aSheet', new THREE.BufferAttribute(at, 2, true));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6)); g.userData.boxed = true;
-  return g;
+  return cardOnly(g);
 }
 
 // the light a headlight lays on the road ahead: strongest some metres before the tram, going out to the sides and ahead

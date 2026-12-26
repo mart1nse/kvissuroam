@@ -24,6 +24,10 @@ export const GLASS = { value: 1 };
 // own, so no program more) makes the glass-coloured parts of a hand-built place's merged shapes windows.)
 export const GLASS_OTHER = { value: 1 };
 
+// (how dark a pane may be painted and still mirror, from and to, and how softly its mirror ends: 0 as bright as the sky it shows. For the later pages of Estonia, whose Pärnu
+// looks down Rüütli into the low sun: its navy shop panes, shaded at the head by src/world/relief.js, stood there as white sheets with a torn dark edge)
+export const GLASS_MORE = { value: new THREE.Vector3(0.02, 0.05, 0) };
+
 export function glassMirror({ env, prev, fade, gain }) {
   const L = THREE.ShaderLib.lambert;
   L.fragmentShader = L.fragmentShader
@@ -36,6 +40,7 @@ uniform float glassGain;
 uniform float glassK;
 uniform float glassO;
 uniform float glassWin;
+uniform vec3 glassMore;
 #endif`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef GLASS_ENV
@@ -48,7 +53,7 @@ uniform float glassWin;
 		// (and a grey-teal pane, the hand-built places' tinted glass, a touch bluer than green and up to a mid tone: Orident's
 		// curtain wall; he, at Baeri: "the special build house windows are not mirroring")
 		float gbg = gc.b / max( gc.g, 0.004 ), gtop = mix( 0.42, 0.85, smoothstep( 1.45, 1.7, gbg ) );
-		float gb = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( gtop - 0.1, gtop, gc.b ) )
+		float gb = smoothstep( glassMore.x, glassMore.y, gc.b ) * ( 1.0 - smoothstep( gtop - 0.1, gtop, gc.b ) )
 			* smoothstep( 0.85, 1.05, gc.b / max( gc.r, 0.004 ) ) * smoothstep( 1.04, 1.16, gbg );
 		vec3 gn = inverseTransformDirection( normal, viewMatrix );
 		gb *= 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) );
@@ -114,7 +119,9 @@ uniform float glassWin;
 			// room is; Orident's ground floor, 0.34, whose pale blinds showed through unmirrored; he, 17 Dec 2026: "the 1st
 			// floor glass does not seem to be mirroring OR it could be that the shades ... are blocking the mirror")
 			if ( diffuseColor.a < 0.999 ) diffuseColor.a = mix( diffuseColor.a, 1.0, 0.5 * gb * min( 1.0, gk ) );
-			totalEmissiveRadiance += ge * glassGain * gfr * gb * gk * gm / max( diffuseColor.a, 0.2 );
+			ge *= glassGain * gfr * gb * gk * gm;
+			ge /= 1.0 + glassMore.z * max( ge.r, max( ge.g, ge.b ) );
+			totalEmissiveRadiance += ge / max( diffuseColor.a, 0.2 );
 		}
 	}
 #endif`);
@@ -122,6 +129,7 @@ uniform float glassWin;
     shader.defines = { ...(shader.defines || {}), GLASS_ENV: '' };
     shader.uniforms.glassEnv = env; shader.uniforms.glassPrev = prev; shader.uniforms.glassFade = fade;
     shader.uniforms.glassGain = gain; shader.uniforms.glassK = GLASS; shader.uniforms.glassO = GLASS_OTHER;
+    shader.uniforms.glassMore = GLASS_MORE;
     shader.uniforms.glassWin = { value: Number(this.userData?.glassWin || 0) };
   };
 }

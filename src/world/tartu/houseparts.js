@@ -13,7 +13,7 @@ import { KIND, LOOK, EDGE, PLATE, FRAMED, CANOPY, RAIL, WINDOWLESS, SPARSE, FIRE
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
-import { NEW_PREVIEW, RIGA, TARTU } from '../../city.js';
+import { EE_MORE, NEW_PREVIEW, RAPLA, RIGA, TARTU } from '../../city.js';
 import { GLOW, LAMP, ROOMS } from '../rooms.js';
 import { PIECE, ungated } from '../riga/dress.js';
 import { bareTo } from './bare.js';
@@ -44,11 +44,16 @@ const frac = (v) => v - Math.floor(v);
 const fract7 = (v, a, b) => frac(v * a + b);
 const LAP = TARTU ? [TRACK, STAGE, DRAG, ERMLAND].flatMap((t) => t.pts.filter((_, i) => i % 5 === 0)) : [];     // (Toomemägi, Majoraadi, the drag strip, the ERM jump's landing ground, a point some 10 m; Pärnu's circuit has no such house near it)
 const byLap = (x, z) => { for (let i = 0; i < LAP.length; i++) { const p = LAP[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
+// A town whose wooden houses are carved (src/world/riga/timber.js): Riga, and Tartu, Tallinn and Pärnu with what came to them later (Martin, 26 Dec 2026, of the table's row 28; `&timber=0`
+// without). There their windows and doors are left to those parts, on a phone in Estonia only what stands along the eaves is theirs.
+export const TIMBER = RIGA || EE_MORE && !RAPLA && new URLSearchParams(location.search).get('timber') !== '0';
+let cases = RIGA;
 const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
 
-// A wooden house's glazed porch in Riga (src/world/riga/timber.js): true where its door opens on a garden, false where the porch of this file stands
-// there, null where a street or a yard lies before the door
+// A wooden house's glazed porch in a town of carved ones (src/world/riga/timber.js): true where its door opens on a garden, false where the porch of this file stands
+// there, null where a street or a yard lies before the door (or a lap runs near: nothing solid is new there)
 export function veranda(world, seed, nf, x, z, nx, nz) {
+  if (byLap(x, z)) return null;
   if (nf > 2 || fract7(seed, 7.31, 0.13) <= 0.3 || world.surfaceAt(x + nx * 2.6, z + nz * 2.6) !== SURFACE.GRASS || world.surfaceAt(x + nx * 5, z + nz * 5) !== SURFACE.GRASS) return null;
   return fract7(seed, 3.77, 0.41) > 0.35;
 }
@@ -73,7 +78,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
   const X = s.x0 + MID, Z = s.z0 + MID, y0 = D.h16[h * 4] * 0.01, sd = rows[o + 19], seed = sd / 255, pl = rows[o + 15] * 0.02;
   const s7 = fract7(seed, 7.31, 0.13), s3 = fract7(seed, 3.77, 0.41), s5 = fract7(seed, 5.19, 0.7);
   const rgb = (a, k = 1) => (Math.round(rows[o + a] * k) << 16) | (Math.round(rows[o + a + 1] * k) << 8) | Math.round(rows[o + a + 2] * k);
-  const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, carved = RIGA && old && rec !== KIND.cottage, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
+  const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, carved = cases && old && rec !== KIND.cottage, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
   const pipeCol = rec === KIND.funkis ? rgb(24) : PIPE[sd % PIPE.length];
   const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
   W.length = 0;
@@ -191,7 +196,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
       if (!shop) lit(x, LOOK.sill[rec], i, ow, rec === KIND.office ? LAMP.office : LAMP.home);
       for (let j = shop ? 1 : 0; j < w.nf; j++) {
         const y = j * sh + LOOK.sill[rec];
-        if (carved) continue;                                    // (Riga's: src/world/riga/timber.js)
+        if (carved) continue;                                    // (src/world/riga/timber.js's)
         if (old) at(x, y, s3 > 0.6 ? 'casingGable' : 'casing', ow / 1.02, hh / 1.62, 1, trim);
         else if ((classic && face && !own) || rec === KIND.redbrick) {
           at(x, y, 'surround', ow / 1.12, hh / 1.95, 1, classic ? trim : rgb(0, 0.86));
@@ -296,6 +301,7 @@ export function squareHouses(houses, s) {
 
 // houses: what houses.js's builder keeps of the squares (`houses` of createTartuHouses)
 export function createTartuParts(scene, world, houses, { phone = false, shadows = true, send = null } = {}) {
+  cases = RIGA || TIMBER && !phone;
   // a front painted by hand: the frames and hoods of its painted windows (src/world/relief.js)
   const painted = (h, out) => {
     for (const w of h.front.wins) {
@@ -311,8 +317,8 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
   const own = (s) => squareHouses(houses, s);
   const parts = createPartCopies(scene, world, {
     units: UNITS, fars: true, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index, send,
-    items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); if (RIGA) ungated(h, out, 0, U.sign); },
+    items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); if (RIGA || EE_MORE) ungated(h, out, 0, U.sign); },
   });
   let fronts = 0;
-  return { ...parts, update(car) { const n = frontsCount() + kitFronts.length; if (n !== fronts) { fronts = n; parts.again(); } if (car) houses.nearer?.(car.x, car.z); parts.update(car); } };
+  return { ...parts, timber: TIMBER, update(car) { const n = frontsCount() + kitFronts.length; if (n !== fronts) { fronts = n; parts.again(); } if (car) houses.nearer?.(car.x, car.z); parts.update(car); } };
 }

@@ -32,7 +32,7 @@ async function sure(get) {
 }
 (async () => {
   const look = FIN_LOOK ? sure(() => import('./cities/newlook.js')) : null;      // (the new sky and trees, src/sky/ and src/trees/)
-  const more = EE_MORE ? sure(() => import('./cities/estonia.js')) : null;
+  const more = EE_MORE ? sure(() => import('./cities/estonia.js')) : null;      // (what the four Estonian cities got later, behind ?fin=1)
   parts[CITY] = await sure(LOAD[CITY]);
   if (look) parts[CITY] = { ...parts[CITY], ...(await look) };
   if (more) parts[CITY] = { ...parts[CITY], ...(await more) };

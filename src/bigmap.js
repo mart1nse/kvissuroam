@@ -45,6 +45,22 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     farLoading = true;
     fetch((ATTACHED ? TOWN_DATA : DATA) + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farBoxes = far.map(boxOf); farLoading = false; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch(() => { farLoading = false; });
   };
+  // which of the map's roads pass within 80 m of a square of 128 m, looked up when first asked: what grows, perches and drives beside a street asks for the nearest one by the hundred
+  // while somebody drives, and each time all of a city's roads were gone over (some 0.3 s on a Toomemägi lap)
+  const SQ = 128, NEAR = 80, passing = new Map();
+  let known = 0;
+  const roadsBy = (x, z) => {
+    const i = Math.floor(x / SQ), j = Math.floor(z / SQ), k = (i + 4096) * 8192 + j + 4096;
+    if (known !== roads.length) { known = roads.length; passing.clear(); }
+    let l = passing.get(k);
+    if (!l) {
+      const x0 = i * SQ - NEAR, x1 = x0 + SQ + 2 * NEAR, z0 = j * SQ - NEAR, z1 = z0 + SQ + 2 * NEAR;
+      l = [];
+      for (let q = 0; q < roads.length; q++) { const b = boxes[q]; if (!b || b[0] <= x1 && b[1] >= x0 && b[2] <= z1 && b[3] >= z0) l.push(q); }
+      passing.set(k, l);
+    }
+    return l;
+  };
   const eachRoad = (f) => { roads.forEach((r, i) => f(r, boxes[i])); if (far) far.forEach((r, i) => f(r, farBoxes[i])); };
 
   // view: world point (cx, cz) at the centre of the canvas, k pixels per metre
@@ -477,7 +493,8 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
         if (d < best) { best = d; hit = { x: x0 + dx * t, z: z0 + dz * t, yaw: Math.atan2(dx, -dz), d, w: r.w, name: r.label ?? r.name, e: r.e || 0 }; }
       }
     };
-    eachRoad(one);
+    if (maxD > NEAR) eachRoad(one);
+    else { for (const q of roadsBy(x, z)) one(roads[q], boxes[q]); if (far) far.forEach((r, i) => one(r, farBoxes[i])); }
     // (and the full roads of the loaded map squares that bring their own: src/world/data.js sv files)
     for (const sq of world.vecSectors?.() || []) if (x > sq.x0 - best && x < sq.x1 + best && z > sq.z0 - best && z < sq.z1 + best) for (const r of sq.vec.roads) one(r, null);
     return hit;

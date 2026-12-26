@@ -1,9 +1,10 @@
 """The neon and the old painted shop signs of Helsinki and Hämeenlinna, lit, made in Blender (26 Dec 2026, Martin, of the northern lights
 look of both: "shop signs and neon", "use blender").
 
-    <venv python with bpy 5.3.1, numpy, pillow> tools/hel/blender/neon.py [workdir] [only=blade0,board3,...]      # some 5 minutes
+    <venv python with bpy 5.3.1, numpy, pillow> tools/hel/blender/neon.py [workdir] [lang=et] [only=blade0,board3,...]      # some 5 minutes
 
-One picture for both cities, public/data/hel/neon.webp (1024 x 1024; neon-s.webp half of it for phones), read by src/world/neon.js:
+One picture for both cities, public/data/hel/neon.webp (1024 x 1024; neon-s.webp half of it for phones), read by src/world/alive.js; `lang=et` the same signs with Estonian words for the
+four cities there, public/data/ee/neon.webp:
     y 0..512     eight upright signs, 128 x 512 (0.62 x 2.48 m)
     y 512..640   eight signs that hang from an arm, 128 x 128 (0.8 m)
     y 640..832   eight words in tubes on a wall, 256 x 96 (2.4 x 0.9 m)
@@ -16,12 +17,13 @@ import bpy, numpy as np
 from mathutils import Vector
 from PIL import Image
 
-WORK = next((a for a in sys.argv[1:] if '=' not in a), '/tmp/neon')
+ET = 'lang=et' in sys.argv
+WORK = next((a for a in sys.argv[1:] if '=' not in a), '/tmp/neon-et' if ET else '/tmp/neon')
 ONLY = next((a[5:].split(',') for a in sys.argv[1:] if a.startswith('only=')), None)
-OUT = os.path.join(os.path.dirname(__file__), '../../../public/data/hel')
+OUT = os.path.join(os.path.dirname(__file__), '../../../public/data', 'ee' if ET else 'hel')
 F = '/usr/share/fonts/'
 SANS, SERIF, ITAL, ROUND, HAND = (F + p for p in ('opentype/inter/InterDisplay-Bold.otf', 'truetype/crosextra/Caladea-Bold.ttf', 'truetype/crosextra/Caladea-BoldItalic.ttf', 'opentype/inter/InterDisplay-Medium.otf', 'truetype/crosextra/Caladea-BoldItalic.ttf'))
-os.makedirs(WORK, exist_ok=True)
+os.makedirs(WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 
 # the tubes' colours (as light): neon's red, argon's blue, and the phosphors
 RED, BLUE, ICE, PINK, GREEN, AMBER, WHITE, TURQ = (1.0, .1, .045), (.1, .22, 1.0), (.35, .75, 1.0), (1.0, .2, .42), (.12, 1.0, .35), (1.0, .5, .1), (1.0, .82, .58), (.1, .95, .8)
@@ -87,6 +89,7 @@ def arc(cx, cz, rx, rz, a0, a1, n=16): return [(cx + rx * math.cos(math.radians(
 # letters as one bends them of a tube: strokes in a box 1 wide and 1 high
 GLYPH = {
     'A': [[(0, 0), (.5, 1), (1, 0)], [(.2, .36), (.8, .36)]], 'B': [[(0, 0), (0, 1)] + arc(.45, .76, .45, .24, 90, -90) + [(0, .52)], [(.45, .52)] + arc(.5, .26, .5, .26, 90, -90) + [(0, 0)]],
+    'D': [[(0, 0), (0, 1), (.35, 1)] + arc(.35, .5, .6, .5, 90, -90) + [(0, 0)]],
     'E': [[(.95, 1), (0, 1), (0, 0), (.95, 0)], [(0, .52), (.78, .52)]], 'G': [arc(.5, .5, .5, .5, 42, 330, 26) + [(.98, .44), (.56, .44)]], 'H': [[(0, 0), (0, 1)], [(1, 0), (1, 1)], [(0, .5), (1, .5)]],
     'I': [[(.5, 0), (.5, 1)]], 'J': [[(.9, 1), (.9, .3)] + arc(.5, .3, .4, .3, 0, -180)], 'K': [[(0, 0), (0, 1)], [(.95, 1), (.05, .46)], [(.32, .63), (1, 0)]], 'L': [[(0, 1), (0, 0), (.92, 0)]],
     'M': [[(0, 0), (0, 1), (.5, .32), (1, 1), (1, 0)]], 'N': [[(0, 0), (0, 1), (1, 0), (1, 1)]], 'O': [arc(.5, .5, .5, .5, 90, 446, 32)], 'P': [[(0, 0), (0, 1)] + arc(.5, .73, .48, .27, 90, -90) + [(0, .46)]],
@@ -127,6 +130,9 @@ def rivets(w, h, mat, inset=.035, step=.3):
 # (word, enamel, letters' tube, edge's tube, what stands over the word)
 BLADES = [('HOTELLI', (.02, .05, .09), WHITE, ICE, 'star'), ('APTEEKKI', (.015, .07, .04), GREEN, GREEN, 'cross'), ('KAHVILA', (.12, .035, .02), AMBER, RED, 'cup'), ('ELOKUVA', (.03, .02, .06), PINK, BLUE, 'reel'),
           ('RAVINTOLA', (.09, .015, .02), RED, AMBER, None), ('BAARI', (.02, .025, .06), TURQ, PINK, 'glass'), ('KUKKIA', (.02, .06, .045), PINK, GREEN, 'flower'), ('MUSIIKKI', (.05, .035, .02), ICE, AMBER, 'note')]
+
+
+if ET: BLADES = [(w, *b[1:]) for w, b in zip(('HOTELL', 'APTEEK', 'KOHVIK', 'KINO', 'RESTORAN', 'BAAR', 'LILLED', 'MUUSIKA'), BLADES)]
 
 
 def sign_of(kind, x, z, s, col, col2):
@@ -198,13 +204,15 @@ def spline(p, n=8):
 WORDS = [('Kahvila', AMBER, RED, (.07, .025, .015)), ('Baari', PINK, BLUE, (.02, .02, .05)), ('Kukkia', GREEN, PINK, (.015, .045, .03)), ('Leipomo', WHITE, AMBER, (.08, .04, .015)),
          ('Parturi', ICE, RED, (.03, .03, .04)), ('Kirjat', TURQ, AMBER, (.015, .035, .04)), ('Ravintola', RED, AMBER, (.05, .012, .015)), ('Tanssit', PINK, ICE, (.04, .015, .05))]
 
+if ET: WORDS = [(w, *b[1:]) for w, b in zip(('Kohvik', 'Baar', 'Lilled', 'Pagar', 'Juuksur', 'Raamat', 'Restoran', 'Tants'), WORDS)]
+
 
 def word(i):
     t, col, under, en = WORDS[i]; S = reset(); W, H = 2.4, .9
     box(-W / 2 + .004, W / 2 - .004, .004, H - .004, .1, paint(en, .3, 0, .6, 70 + i), .05)
     c = bpy.data.curves.new('x', 'FONT'); c.body = t; c.font = bpy.data.fonts.load(HAND, check_existing=True); c.size = .8; c.align_x = 'CENTER'; c.fill_mode = 'NONE'; c.bevel_depth = .0115; c.bevel_resolution = 2; c.space_character = 1.06
     o = bpy.data.objects.new('x', c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); k = min(1.0, 1.95 / o.dimensions.x)
-    o.scale = (k, k, k); o.location = (0, -.035, .33 if any(q in t for q in 'pj') else .28); o.rotation_euler = (math.pi / 2, 0, 0); c.materials.append(glow(col, 6.5))
+    o.scale = (k, k, k); o.location = (0, -.035, .33 if any(q in t for q in 'pjg') else .28); o.rotation_euler = (math.pi / 2, 0, 0); c.materials.append(glow(col, 6.5))
     text(t, 0, 0, .8, paint(tuple(.25 + .4 * v for v in col), .5, 0, .3, i), HAND, y=-.008, depth=.004).data.space_character = 1.06
     f = bpy.context.collection.objects[-1]; f.data.align_y = 'TOP_BASELINE'; f.scale = (k, k, 1); f.location = (0, -.008, o.location.z)
     w = 1.95 / 2 if k < 1 else o.dimensions.x / 2
@@ -215,6 +223,8 @@ def word(i):
 # ---------------------------------------------------------------- painted boards under two lamps on arms
 BOARDS = [('SEKATAVARA', (.5, .43, .3), (.09, .02, .015), SERIF), ('RÄÄTÄLI', (.03, .05, .045), (.6, .46, .2), SERIF), ('SUUTARI', (.28, .13, .05), (.75, .68, .5), SANS), ('LEIPOMO', (.6, .52, .38), (.12, .06, .03), ITAL),
           ('KIRJAKAUPPA', (.02, .055, .07), (.68, .6, .42), SERIF), ('KELLOJA', (.05, .05, .055), (.72, .6, .3), SANS), ('LAMPPUJA', (.1, .02, .03), (.75, .64, .45), SERIF), ('KUPPILA', (.035, .07, .035), (.75, .7, .52), ITAL)]
+
+if ET: BOARDS = [(w, *b[1:]) for w, b in zip(('SEGAKAUP', 'RÄTSEP', 'KINGSEPP', 'PAGAR', 'RAAMATUD', 'KELLAD', 'LAMBID', 'KOHVIK'), BOARDS)]
 
 
 def board(i):

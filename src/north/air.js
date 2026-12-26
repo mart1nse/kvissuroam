@@ -14,15 +14,17 @@ import { STEAM_RISE } from '../world/steamrise.js';
 import { createLids } from '../world/lids.js';
 import { createHangMist } from '../world/hangmist.js';
 import { createSteamPlaces } from '../world/steamplaces.js';
+import { createStreetClunk } from '../world/ironclunk.js';
 import { SURFACE } from '../world/data.js';
 
-const GLOW = new THREE.Color(0.035, 0.105, 0.115);      // (what the curtains' light leaves in what hangs in the air)
+const GLOW = [0.035, 0.105, 0.115];      // (what the curtains' light leaves in what hangs in the air)
 
 // mist: the mists' colour; sunWay: the way to the light that stands for the moon. What a city says of itself: base its files, own its places by
-// hand (steamplaces.js), tiles its lids (lids.js), chimneys where its houses are no recipes, hollows [x, z, radius, how much] where low mist lies without water
-export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = false }, { base, own = [], tiles, chimneys = null, hollows = [] }) {
+// hand (steamplaces.js), tiles its lids (lids.js), chimneys where its houses are no recipes, hollows [x, z, radius, how much] where low mist lies without water,
+// share how many of its chimneys smoke; and the light it hangs in: glow the sky's own in it, steamSun and riverSun what the sun or the moon adds towards itself
+export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = false, clunk = null }, { base, own = [], tiles, chimneys = null, hollows = [], share, glow = GLOW, steamSun = [0.15, 0.17, 0.19], riverSun = [0.20, 0.26, 0.28] }) {
   const names = new Map(), pale = new THREE.Color(), shore = { x: 0, z: 0, r: 85, add: 0 };
-  let steam = null, lids = null, river = null, low = [], turn = 0, steamK = 0.8, riverK = 0.6, breath = 1, gust = 1, look = 0, want = 0;
+  let steam = null, lids = null, river = null, wheels = null, low = [], turn = 0, steamK = 0.8, riverK = 0.6, breath = 1, gust = 1, look = 0, want = 0;
   names.set('steam', [() => steamK, (v) => { steamK = Math.max(0, v); if (steam) steam.amount = steamK; }]);
   names.set('river', [() => riverK, (v) => { riverK = Math.max(0, v); if (river) river.amount = riverK; look = 0; }]);
   warmer.scope(() => jobs.add(mistNoiseSteps, 'the mist\'s noise'));
@@ -47,10 +49,10 @@ export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = fals
     // once the map is there. houses: its recipe houses, whose chimneys smoke; lamps: () => the street lamps near the eye, { N, X, Y, Z } (null: none told);
     // mists: the page's own low mists
     build(world, houses, lamps = null, mists = []) {
-      const places = createSteamPlaces(world, { houses, chimneys, base, own });
+      const places = createSteamPlaces(world, { houses, chimneys, base, own, share });
       low = mists.filter(Boolean);
       warmer.scope(() => {
-        steam = createSteam(scene, { ask: places.ask, colour: pale, sunWay, jobs, warmer, phone, lamps, rise: STEAM_RISE, sunCol: [0.15, 0.17, 0.19] });
+        steam = createSteam(scene, { ask: places.ask, colour: pale, sunWay, jobs, warmer, phone, lamps, rise: STEAM_RISE, sunCol: steamSun });
         lids = createLids(scene, { irons: places.irons, jobs, tiles, phone });
         // (the water's face there: src/world/data.js knows what is water, src/world/scenery.js how high it stands)
         let sq = null;
@@ -58,8 +60,9 @@ export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = fals
           if (!sq || x < sq.x0 || x >= sq.x1 || z < sq.z0 || z >= sq.z1) { sq = null; for (const s of world.sectors.values()) if (x >= s.x0 && x < s.x1 && z >= s.z0 && z < s.z1) { sq = s; break; } }
           return sq?.state !== 'ready' ? undefined : world.surfaceAt(x, z) === SURFACE.WATER ? world.waterLevelAt(x, z) : NaN;
         };
-        river = createHangMist(scene, { water, colour: pale, sunWay, jobs, phone, sunCol: [0.20, 0.26, 0.28] });
+        river = createHangMist(scene, { water, colour: pale, sunWay, jobs, phone, sunCol: riverSun });
       });
+      if (clunk) wheels = createStreetClunk({ irons: places.irons, clunk });      // (a wheel over one of them is heard)
       places.came = () => { steam.again(); turn++; };
       steam.amount = steamK; river.amount = riverK;
       for (const m of low) m.spot = shore;
@@ -74,10 +77,11 @@ export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = fals
       if (!steam) return;
       // (what hangs in the air takes the lights' own colour a little, and breathes with them)
       breath += (lights - breath) * Math.min(1, dt * 1.5);
-      pale.copy(mist); pale.r += GLOW.r * breath; pale.g += GLOW.g * breath; pale.b += GLOW.b * breath;
+      pale.copy(mist); pale.r += glow[0] * breath; pale.g += glow[1] * breath; pale.b += glow[2] * breath;
       steam.update(t, dt, camera, own?.car, near, reach);
       river.update(t, dt, camera, near, reach);
       lids.update(camera, world, turn + steam.filled);
+      wheels?.update(own?.car, turn + steam.filled);
       if (low.length) {
         if ((look -= dt) <= 0) { look = 0.5; ashore(camera.position); }
         shore.add += (want - shore.add) * Math.min(1, dt * 0.8);

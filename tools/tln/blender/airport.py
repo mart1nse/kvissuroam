@@ -510,7 +510,7 @@ def gate(k, f, x, s, tall, n):
     """A gate: the glazed neck out from the pier, the amber tower with its stair at its end (round where it is tall)."""
     top = 51.5 if tall else 48.85; z0, z1 = (RZ + 15.4, 5259.4) if s > 0 else (RZ - 15.4, 5200.0); W = -1 if s > 0 else 1                                # (the side its tower stands to: west on the south side)
     if n == 3: W = -1
-    a, b = x - 2.1, x + 2.2; lo, hi = sorted((z0, z1)); floor = 44.5; near = z0 + s * 9.2
+    a, b = x - 2.1, x + 2.2; lo, hi = sorted((z0, z1)); floor = 44.5; near = z0 + s * min(9.2, abs(z1 - z0) - (6.0 if tall else 4.6))      # (to the tower, not into it: glass and wall in one plane flicker)
     # the neck, white bars slanting across its glass
     for e, o in ((a, -1), (b, 1)):
         P = [(e, z0), (e, near)]; k.face('plaster', [(e, z0, floor - 0.5), (e, near, floor - 0.5), (e, near, floor + 0.3), (e, z0, floor + 0.3)], WHITE, (o, 0, 0))

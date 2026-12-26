@@ -2517,6 +2517,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   curtains. Their light on the town is one `LightProbe` in the scene from the start; what lies flat takes their violet, not their green ("reduce just a touch the greenness in the world (but leave it in the sky etc)").
 - A street lamp that is to light things is a head in `props.heads`, nothing more: `src/lamplight.js` lights walls, road and cars round the nearest twelve from the frame's own depths, with the trees' leaves
   in between, where the frame is built up (`src/temporal.js`). A new lamp gets no light and no painted pool of its own within 62 m. Computers with the effects; a phone keeps the painted pools.
+- Its steam has a look of its own in three kinds (`src/world/steamrise.js`, the STEAM button; `rise` of `src/world/steam.js`, Riga's is the file's own). What reads the small mist noise up a
+  column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
@@ -2544,6 +2546,8 @@ weathered walls; "Start builing, use blender. add also to the racetracks which m
 ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `tools/hel/README.md`, "Lit rooms ...", has the tools and what runs again after a bake.
 - A room is a tile of one picture read in the window's own pixel, along the eye's way: no shape, piece or program more for a window, whichever it is. A new kind of house or glass asks
   `roomBehind`; which window is lit, and when it goes on or off, is worked out from its number and the clock (`roomLit`), the same in the wall's program, the light on the ground and the script.
+- No glass in the plane of another face (26 Dec 2026, Martin: "some windows flickering"): each pane has its own room, so two in one plane flicker. After a landmark's bake, any city's: `node
+  tools/coplanar.mjs public/data/<city>/bake [name]`, a few seconds. And a window keeps its light for 10 to 40 minutes, or a long house blinks.
 - Light on the ground is never a real light: sheets laid on what is there (`src/world/alive.js`), one shape for all of them, filled in the queue as the car goes. What throws some says so in a list
   (`GLOW` among a house's parts, `LIT_PLACES` for a landmark's shops and a wall's lamp), never by a mesh of its own. A home's pane is dim, a shop's warm: his "not too dramatic".
 - Colours of light are given as the screen shows them and blended there (the frame is 8 bits a colour as shown), so a figure worked out in linear light comes out pale.

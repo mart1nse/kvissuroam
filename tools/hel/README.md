@@ -153,6 +153,10 @@ home's windows) and `wear` (WORN WALLS, 1) are sliders in `?tune=1`.
   After a landmark's recipe is run; a second run finds nothing.
 - A landmark's window is worked out from its glass by itself: what touches in one plane. Rooms are homes where `HOMES` in `landrooms.js` names the file, offices
   elsewhere; a wide or tall pane on the ground floor is a shop's and lights the pavement. Glass that is no window (a train, a big wheel) is a line in `NONE`.
+- No window stands in the plane of another face: which of the two shows changes from frame to frame, and since each pane has a room of its own it flickers (26 Dec
+  2026, Martin: "some windows flickering", by the Thunder start: shop glass laid over the brick behind it, a plain pane under the curtain wall's). A recipe cuts
+  the shop's zone out of its wall. After any landmark is baked, any city's: `node tools/coplanar.mjs public/data/<city>/bake [name]` (seconds, no page).
+- A window keeps its light for 10 to 40 minutes (`roomLit`): with a few minutes each, a long house had one going on or off every second or two.
 - A lamp on a wall by hand: a line in a list for `wallLamps` (`lampsOf` in `src/world/hml/paddock.js`, `LAMPS` in `src/world/hel/vantaa.js`).
 
 ## Where car people meet (`blender/cars_*.py`, both Finnish cities)

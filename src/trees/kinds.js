@@ -12,6 +12,7 @@
 //            bloom: it is in flower (below)
 //            fleck: how much of the sun its shadow lets through in small round spots (shade.js)
 import { HML, HEL } from '../city.js';
+import GREAT_LIST from './greats.json';
 const K = (file, leaf, turn, bark, o) => ({ file, leaf, turn, bark, upper: null, dots: [0.4, 0.09, 0.03], thru: 0.9, sway: 0.13, edge: 0.34, full: 0.45, grain: [0.55, 0.55], fleck: 1, ...o });
 export const KINDS = {
   0: K('lime', [[0.044, 0.076, 0.024], [0.135, 0.205, 0.056]], [[0.42, 0.30, 0.035], 0.10], [[0.035, 0.030, 0.026], [0.25, 0.225, 0.19]], {}),
@@ -49,3 +50,12 @@ Object.assign(KINDS, {
   20: K('chestnut', [[0.030, 0.070, 0.016], [0.112, 0.196, 0.038]], [[0.50, 0.30, 0.03], 0], [[0.032, 0.027, 0.024], [0.25, 0.215, 0.18]], { dots: [0.64, 0.55, 0.44], sway: 0.09, bloom: true }),
   21: K('lilac', [[0.034, 0.080, 0.022], [0.118, 0.200, 0.058]], [[0.40, 0.30, 0.04], 0], [[0.040, 0.035, 0.030], [0.27, 0.245, 0.21]], { dots: [0.25, 0.125, 0.43], sway: 0.10, fleck: 0.8, bloom: true }),
 });
+// And the greatest of the old ones, a few in each of Finland's two cities (Martin, 26 Dec 2026, with a photograph of a bark: "some inspiration for a few perhaps larger and older trees?"): `as`, the very old
+// kind whose crown they have, and with it its far views and its shadow. Which trees: greats.json, picked by tools/trees/greats.py; how big they stand: index.js. A car meets as thick a stem as is drawn.
+Object.assign(KINDS, { 22: aged(0, 'lime-great', { sway: 0.05, as: 17 }), 23: aged(2, 'oak-great', { sway: 0.04, as: 18 }) });
+const GREATS = !OLD_TREES ? [] : GREAT_LIST[HEL ? 'helsinki' : 'hameenlinna'];
+export const GREAT_R = 0.85;
+export function greatAt(x, z) {
+  for (let i = 0; i < GREATS.length; i++) if (Math.abs(GREATS[i][0] - x) < 0.6 && Math.abs(GREATS[i][1] - z) < 0.6) return 22 + GREATS[i][2];
+  return 0;
+}

@@ -144,6 +144,10 @@ export function createDelta(scene, world, { shadows = true } = {}) {
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
   }
 
+  // the two bridges between the wings and the office block stand over open ground: the map had them as houses down to it, invisible
+  // walls across both ways into the courtyard (Martin, 26 Dec 2026: "open up all the entrances to the inside of it so you can drive through it")
+  world.addFree([{ x: 1605.6, z: 2230.8, yaw: 0.6055, hx: 8, hz: 3 }, { x: 1586.8, z: 2294, yaw: -1.2258, hx: 9, hz: 3 }]);
+
   return {
     update(car) {
       if (built || !car) return;

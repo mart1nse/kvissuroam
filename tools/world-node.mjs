@@ -17,7 +17,9 @@ export function writeWorld(root, dir) {
   writeFileSync(join(dir, 'pavefile.mjs'), 'export const askPave = () => null;\n');
   writeFileSync(join(dir, 'coverfile.mjs'), 'export const askCover = () => null, mendSurfaces = () => {};\n');
   writeFileSync(join(dir, 'attached.mjs'), 'export const withTown = (city) => city, townVectors = (v) => v;\n');
-  const own = { '../city.js': './city.mjs', '../jobs.js': './jobs.mjs', './tln/pavefile.js': './pavefile.mjs', './tln/coverfile.js': './coverfile.mjs', './attached.js': './attached.mjs' };
+  // (nor the few great old trees a car meets a thicker stem of, src/trees/kinds.js)
+  writeFileSync(join(dir, 'kinds.mjs'), 'export const OLD_TREES = false, GREAT_R = 0.85, greatAt = () => 0;\n');
+  const own = { '../trees/kinds.js': './kinds.mjs', '../city.js': './city.mjs', '../jobs.js': './jobs.mjs', './tln/pavefile.js': './pavefile.mjs', './tln/coverfile.js': './coverfile.mjs', './attached.js': './attached.mjs' };
   const src = readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''")
     .replace(/^(import .* from )'(\.[^']+)';/gm, (_, head, from) => `${head}'${own[from] || pathToFileURL(join(root, 'src/world', from)).href}';`);
   writeFileSync(join(dir, 'data.mjs'), src);

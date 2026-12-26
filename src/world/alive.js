@@ -46,6 +46,9 @@ const spillMat = (mul, phone) => {
     s.vertexShader = `attribute vec4 aS; attribute vec4 aC; in ivec3 aI; varying vec4 vS; varying vec3 vC;\n${LIT_GLSL}${FLICKER}\n` + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       float lit = aI.z < 4 ? roomLit(aI.x, aI.y, aI.z) : aI.z == 9 ? flicker(aI.x) : 1.0;
       vS = aS; vC = aC.rgb * lit;
+      // (its few corners cut through a pavement that falls two ways: drawn 3 % nearer to the eye along its own way, so at the same place on the screen but
+      // before stones up to a hand's breadth over it; one sheet in ten had a hard edge where it went under)
+      gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.03, 1.2 / length(mvPosition.xyz))), 1.0);
       if (lit < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`);
     // aS: along the wall and out from it (m), half the window's width, under 0 a lamp's reach
     s.fragmentShader = 'varying vec4 vS; varying vec3 vC;\n' + s.fragmentShader.replace('#include <color_fragment>', `
@@ -54,9 +57,16 @@ const spillMat = (mul, phone) => {
       else {
         // a window's: as wide as it at the wall, wider and softer out from it
         float v = max(vS.y, 0.0), s = 0.22 + 0.42 * v;
-        e = smoothstep(vS.z + s, vS.z - s, abs(vS.x) + 0.06 * v) * exp(-v * 0.72) * smoothstep(vS.w * 1.0, vS.w * 1.0 + 0.5, v + 0.45) * smoothstep(5.2, 3.6, v);
+        e = smoothstep(vS.z + s, vS.z - s, abs(vS.x) + 0.06 * v) * exp(-v * 0.55) * smoothstep(vS.w * 1.0, vS.w * 1.0 + 0.5, v + 0.45) * smoothstep(5.2, 3.6, v);
+        // the window's own bars in it: the lamp stands some way into the room, so they fan out from the wall, wider and softer the further; one across where the
+        // window's middle bar lands (a home's in halves or thirds, a shop's one every 1.3 m or so)
+        float wide = 1.0 + v * 0.3, n = max(floor(2.0 * vS.z / (vS.w > 0.0 ? 0.72 : 1.35) + 0.5), 1.0), pane = 2.0 * vS.z / n, soft = 0.02 + 0.045 * v;
+        float at = (vS.x / wide + vS.z) / pane, near = abs(at - floor(at + 0.5)) * pane, inner = step(0.5, at) * step(at, n - 0.5);
+        float bar = inner * (1.0 - smoothstep(0.035, 0.045 + soft, near)) / (1.0 + 3.0 * soft);
+        if (vS.w > 0.0) bar = max(bar, (1.0 - smoothstep(0.06, 0.3, abs(v - 2.1))) * 0.62);
+        e *= 1.0 - 0.8 * bar;
       }
-      diffuseColor = vec4(pow(vC * ${mul ? '1.0' : phone ? '0.4' : '0.27'}, vec3(2.2)) * e, 1.0);`);
+      diffuseColor = vec4(pow(vC * ${mul ? '1.0' : phone ? '0.48' : '0.4'}, vec3(2.2)) * e, 1.0);`);
   };
   m.customProgramCacheKey = () => `spill${mul ? 1 : 0}`;
   return m;
@@ -168,8 +178,9 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
     return { o: Float64Array.from(o), rows, signs, g: footOf(o) };
   }
   // (a sheet's own ground, asked again before it is laid once more: the pavement may have come after it was worked out)
+  // (asked some way out from the wall: right at its foot no pavement lies, and a sheet stayed 5 cm under the stones that had come over it)
   function footOf(o) {
-    for (let i = 0; i < o.length; i += 13) if (o[i + 5] > 0) return [o[i], o[i + 2], world.topAt(o[i], o[i + 2])];
+    for (let i = 0; i < o.length; i += 13) if (o[i + 5] > 0 && o[i + 4] > 1.5) return [o[i], o[i + 2], world.topAt(o[i], o[i + 2])];
     return null;
   }
   const sunk = (m) => m.g !== null && Math.abs(world.topAt(m.g[0], m.g[1]) - m.g[2]) > 0.02;

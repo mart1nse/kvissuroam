@@ -316,7 +316,7 @@ const BODY = `
       } else {
         c *= 0.97 + 0.07 * (hNo(vec2(u, h) * 26.0) - 0.4) * near;
       }
-      c *= 0.88 + 0.22 * mo;
+      c *= 0.88 + 0.22 * mo;${ROOMS ? ' c *= wFall(h, top);' : ''}
       if (part != 4) {
         // the shade under the eaves, rain down from them, a grey splash at the foot
         float reach = rec == 8 || (rec >= 10 && rec < 15) ? 0.16 : slim ? 0.3 : rec == 3 ? 0.7 : 0.5;

@@ -74,7 +74,13 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 | tram and railway rails that mirror the sky | `rails.js`, `src/world/hel/rails.js` | | `nrails` |
 | stars in their magnitudes and the moon with its halo and moon dogs | `stars.js`, `src/sky/realsky.js` | | |
 | the street lamps' light through leaves, computers | `src/lamplight.js`, laid on in `src/temporal.js` | `&lamplight=0` | `leafy` |
+| wide soft shade in the corners, worn edges | `src/corner.js` (`deep`), laid on in `src/temporal.js` | `&deep=0` | `corner`, `deep`, `edges` |
+| streets a little darker towards the bottom | `wFall` in `src/world/rooms.js` | `&rooms=0` | `fall`, `wear` |
+| lamps that throw shadows of posts, signs, bins, parked cars, barriers, computers | `stand` in `src/lamplight.js` | `&lampshade=0` | `leafy` |
+| the window bars' shadow in the light on the pavement | `src/world/alive.js` | `&alive=0` | `rooms` |
+| the moon's shadows sharp near and soft far, the tram wires' too, computers | `SOFT_FAR` in `src/main.js`, `wireShade` in `src/world/hel/rails.js` | `&softfar=0` | `soft` |
 | steam, iron lids, mist on the water | `air.js`, `helair.js`, `hmlair.js` | `&ambience=0` | `steam`, `river` |
+| the lamps of every car that is driven, and what they light | `src/cars/carlights.js`, laid on in `src/temporal.js` (`CARLIT`) | `&carlights=0` | `clights` |
 
 - The town's light is one `LightProbe`: nine colours a page, in the scene from the start (put in later it would give every lit surface another program). Half of the sky's
   even light goes for it, so nothing is lighter for it but goes with the curtains. No bright green lies on the ground: what lies flat takes the curtains' violet and blue,
@@ -82,13 +88,31 @@ sky "even if not that damp", lamplight through trees, on the race tracks too. Al
 - The lamps' light is worked out from the frame's own depths at half its size: the 12 nearest lamps, for each the three trees that stand most in its way (crown and
   stem as simple bodies, the leaves one picture, `python3 tools/north/leafshade.py`), and the cars that drive. It is laid on where the frame is built up, never on the frame
   itself, or what is kept over the frames would be lit again and again; what is brighter than a painted surface can be (a lamp, the moon's path) takes little of it.
+- Light and shade in the corners (Martin, 26 Dec: "play more with the light and shade too? like more shady on edges where road meets wall etc? ... just somethign logical, but which would
+  increase complexity in the view?", then of nine ways and a trial picture "do all 1-9 but reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going that dark").
+  Nothing of it is painted on anything or known of a thing: it comes out of the frame's depths, so a new wall, kerb, step or barrier has it by itself. `src/corner.js` looks at as many
+  points as before; every other one looks 4 m round for the broad shade where a floor meets a wall (half as much on the wall as on the ground before it, or a house's foot is black), the
+  rest close by, and none counts what stands out of a wall by a few centimetres: that halo round each casing was the dirt he saw. An edge that stands out is worn lighter within 24 m.
+  WORN WALLS went from 1 to 0.7 with it. A foot shade of its own for a new thing would be there twice.
+- What stands in a lamp's way is asked of what is there (`lampStands` in `src/main.js`: the props' posts, the parked cars, the solids beside the road under 2.3 m, or as `high` says), four
+  posts and three boxes a lamp, one lamp a quarter of a second. A wall of a track that is drawn higher or lower than the car meets it says `high` on its solid.
+- The moon's shadow (`SOFT_FAR`): two reads some way along the light ask how far off what stands in it is, and the five reads three.js has go as wide as that asks. The pattern turns each
+  frame and is only even in the picture built up over several, so it is off without that one. Lines cast nothing in three.js: the tram wires are thin strips in the shadow pass alone.
 - Covers and drains: `tools/riga/covers.py` for either city (its head and `tools/north/covers-clear.py` say how), from open street photographs: 34,000 seen in
   Helsinki, 1,400 in Hämeenlinna, the streets nobody photographed by the city's own habit. `src/world/steamplaces.js` says where steam rises, for any city; a thing by hand
   is a row of `own` in `helair.js` or `hmlair.js`. The lids are the Thunder circuit's own, from Blender (`src/world/lids.js`).
 - Low mist comes ashore: `air.js` puts the page's low mist's thicker spot at the nearest bank of mist on the water, or in a hollow (`HOLLOWS`: Vantaa's kart track).
+- The cars' lamps (Martin, 26 Dec: "build also back and front lights to be working on all cars? nothing dramatic"): no light of three.js's, no picture, no second drawing. What
+  they light is worked out in the pass that lays the street lamps' light on, but by itself: a pixel's depth says where it stands before our car and the two others nearest the
+  camera (one on a phone and the middle rungs, on the bottom ones ours alone), and a low beam, a breath of red and the white of the reverse are a few figures of that place
+  (`beam`). It goes along with the cars, so it lies on the frame's own part, and what is kept is brought from the light it was kept in to the light of now (`turned`): laid on at
+  the end, as the street lamps' is, it trailed. A pixel asks only the cars whose light can reach its depth (`uBeamZ`). The lamps themselves are one piece of quads for all cars, by
+  each kind's line in `LAMPS`; their strengths are one list (`S`). How strong the whole is goes by the sky style's haze (`night`).
 - What hangs in the air (steam, mist) takes a little of the curtains' colour and breathes with them.
 - The steam there is a look of its own, Finland's alone (`src/world/steamrise.js`, handed to `src/world/steam.js` as `rise`; Riga keeps the file's own), in three kinds (Martin, 26 Dec: "a
   bit perhaps copy paste and repeating some elementss? ... a prgression ... more milky parts and longer flowing lines? ... 2-3 alternatives"): RISE (jets out of the lid's holes, milk, long
   lines, gone), SILK (long lines that wind round each other), MILK (a soft low body). One program for all three, by how much of each part stands at the foot, half way and at the head
-  (`FORM`); `&steam=silk`, the slider `steamkind`, the STEAM button over the SKY one. Never read the mist's noise straight up a column: that picture comes round every metre or so and the same
-  tuft stood over itself. `tools/steamlab.html` (dev server) shows them alone: `form=0` to `2`, `t=` the second, `chim`, `phone`, `old` the first one.
+  (`FORM`). He, the same day: "every 10th manhole cover has the current amount and all others less with varied degrees", then "all three types of steam with almost similar
+  frequncey. but keep the varied amount": `share` there gives each cover and drain its own by where it lies: one in ten as strong as before, the rest anything from a breath to half, the
+  three kinds nearly as often; chimneys and vents are RISE as they were. Never read the mist's noise straight up a column: that picture comes round every metre or so and the same
+  tuft stood over itself. `tools/steamlab.html` (dev server) shows them alone: `form=0` to `2`, `form=street&each=40` as a street has them, `t=` the second, `chim`, `phone`, `old` the first one.

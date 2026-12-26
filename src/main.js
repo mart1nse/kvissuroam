@@ -1358,7 +1358,7 @@ const MIRROR = { value: 2 };
 // glass to mirror as well?", and of Tartu's look "make sure that this approach is used in tallinn as well"; the look's
 // `glass`, ?glass=0 without; lines in the plain material's program, made before any is)
 const GLASS_ON = REFLECT_ON && (RICH_TOWN || EE_MORE) && params.get('glass') !== '0';
-if (EE_MORE) GLASS_MORE.value.set(0.004, 0.014, 1.2);
+if (EE_MORE) GLASS_MORE.value.set(0.004, 0.014, PARNU || RAPLA ? 4.5 : 1.2);
 if (GLASS_ON) glassMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain });
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)

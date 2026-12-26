@@ -21,6 +21,7 @@
 //             through the trees laid on where the frame is built up (src/lamplight.js), and as a phone, which has none of the lamps'; and the
 //             ground before our car, which its own lamps light on each of them, and what shows of their light in the air (src/cars/carlights.js)
 //   rain      Riga after rain (the sky it opens with): the wet streets' mirror and the lamps' streaks (src/wetmirror.js), and as a phone
+//   estonia   Tartu, Tallinn, Pärnu and Rapla with what is not live there yet (?fin=1, EE_MORE in src/city.js); in Rapla what our car's lamps light
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then each numbered option put on in place
@@ -72,6 +73,11 @@ const CASES = [
   ['rigaPhone', 'city=riga&riga=1&sky=rose', true, true, 0, true],
   ['rain', 'city=riga&riga=1&aatest', false, true, 0, true],        // (the wet streets' own mirror: src/wetmirror.js)
   ['rainPhone', 'city=riga&riga=1', true, true, 0, true],
+  // (Estonia's cities with what is not live there yet, EE_MORE in src/city.js: all that the ground's program and the finish read there, and Rapla's head lights on the road)
+  ['estonia', 'city=tartu&fin=1&here=1362,2665,0.33&aatest', false, true, 0, true],
+  ['estoniaTallinn', 'city=tallinn&fin=1&here=-5434,3010,4.7&aatest', false, true, 0, true],
+  ['estoniaParnu', 'city=parnu&fin=1&here=3205,2094,4.7&aatest', false, true, 0, true],
+  ['estoniaRapla', 'city=rapla&fin=1&here=58.8,91.9,0.23&aatest', false, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
@@ -235,7 +241,7 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
       check(name, kept < now / 3, `the light stands still with the car (it goes back and forth by ${kept.toFixed(2)} of 255 from frame to frame, one frame's own by ${now.toFixed(2)})`);
     }
   }
-  if (name.startsWith('north')) {
+  if (name.startsWith('north') || name === 'estoniaRapla') {
     // the cars' lamps (src/cars/carlights.js): the ground 14 to 22 m before our car lighter with them than without, by one program each
     const clip = await p.evaluate(() => {
       const g = __game, c = g.car, at = (d) => { const x = c.x + Math.sin(c.yaw) * d, z = c.z - Math.cos(c.yaw) * d, v = g.camera.position.clone().set(x, g.world.heightAt(x, z), z).project(g.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };

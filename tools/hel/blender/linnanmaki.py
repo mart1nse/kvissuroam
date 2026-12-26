@@ -1,19 +1,19 @@
 """Linnanmäki, the amusement park on its rock over the city: the wooden coaster of 1951, Taiga, Ukko, Salama, Tulireki and Pikajuna on their real courses
 (OpenStreetMap's, in linnanmaki.json, ODbL), their heights by what the park and the makers give for each (24, 52, 46, 16 and 14 m), the big wheel, the towers
-Kingi (75 m), Raketti (60) and Panoraama (53), the round-the-park train, two carousels and the gate's ring.
+Kingi (75 m), Raketti (60) and Panoraama (53), the round-the-park train and the old water tank; colours, legs, trains and cabins by the park's own and open
+photographs (Mapillary, Wikimedia Commons), which are only looked at. The rest of the park: linnagate.py, linnayard.py, linnasouth.py, linnaeast.py.
     <Blender python> tools/hel/blender/linnanmaki.py"""
 import json
 import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hel import Kit, M, Site, dim  # noqa: E402
-from boats import letters  # noqa: E402
+from linna import (BLACK, BULB, CREAM, FONT, GOLD, GREEN, IRON, M, RED, SCRIPT, TAU, WARM, WHITE, YELLOW, around, barrel, blob, bulbring, bulbs, dim, disc, flag, hoop, mast,  # noqa: E402
+                   outline, rail, word, zone)
 
-O = (-250.0, 7840.0); S = Site('linnanmaki', O, 40.0); k, f = Kit(S.y0), Kit(S.y0); T = S.turn(k, O, 0.0, f); F = T.small()
+O = (-250.0, 7840.0); Z = zone('linnanmaki', O); S, k, f = Z.S, Z.k, Z.f; T = Z.at(*O); F = T.small()
 WAY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'linnanmaki.json')))
 G = lambda u, v: M.ground(O[0] + u, O[1] + v)
-WHITE, IRON = 0xeeebe4, 0x5c6068
 
 
 def course(name, keys, ds=2.2, clear=1.6, stretch=1.0):
@@ -79,11 +79,11 @@ def stands(P, R, col, every=5, deep=0.95, r=0.2, wide=0.13, skip=lambda i: False
 
 
 # ---- Taiga (2019): out of its station into a roll, low bends, a second launch up to the top hat, a roll at height, the big loop, S bends and a last roll
-SKY = 0x5b9fd2
-P = course('taiga', [(0, 36.5), (24, 50), (58, 30), (90, 28.5), (120, 23.5), (151, 27), (162, 33.5), (184, 30), (215, 32.5), (240, 31), (262, 37), (320, 35), (373, 74), (424, 43), (443, 47), (482, 31), (508, 29.5), (536, 41), (566, 33), (604, 36), (640, 45), (690, 33),
+SKY = 0x4a9ad6
+P = course('taiga', [(0, 36.5), (24, 50), (58, 30), (90, 28.5), (120, 23.5), (151, 27), (162, 33.5), (184, 30), (215, 32.5), (240, 31), (262, 37), (320, 35), (373, 74), (424, 43), (443, 47), (482, 31), (508, 29.5), (536, 41), (566, 33), (594, 44.4), (650, 46.6), (690, 33),
                      (735, 30), (779, 52), (806, 30), (838, 47), (862, 39), (890, 41), (922, 39.5), (964, 38.5), (994, 36.5)], 2.4); n = len(P)
 span = lambda s0, s1, L=994: (lambda i: (lambda e: 2 * math.pi * (0.5 - 0.5 * math.cos(math.pi * e)))(min(1.0, max(0.0, (i / n * L - s0) / (s1 - s0)))))
-r1, r2, r3 = span(8, 46), span(424, 470), span(842, 884); R = frames(P, 1.0, lambda i: r1(i) + r2(i) + r3(i)); track(P, R, SKY, dim(SKY, 0.86)); stands(P, R, 0x4a4d55, 4)
+r1, r2, r3 = span(8, 46), span(424, 470), span(842, 884); R = frames(P, 1.0, lambda i: r1(i) + r2(i) + r3(i)); track(P, R, SKY, dim(SKY, 0.86)); stands(P, R, 0x2b3142, 4, r=0.24)
 def train(P, R, i, n_, col, seat, w=0.85, h=0.75, l=1.9, step=1, lead=None):
     for c in range(n_):
         a, b = P[(i - c * step) % len(P)], P[(i - c * step + 1) % len(P)]; r, u = R[(i - c * step) % len(P)]; d = [b[j] - a[j] for j in range(3)]; m = math.sqrt(sum(q * q for q in d)); d = [q / m for q in d]
@@ -92,36 +92,93 @@ def train(P, R, i, n_, col, seat, w=0.85, h=0.75, l=1.9, step=1, lead=None):
         for s, e in ((s0, -1), (s1, 1)): T.face('paint', [A(s, 0.1, -w), A(s, 0.1, w), A(s, h, w * 0.92), A(s, h, -w * 0.92)], dim(col, 0.9), N(e, 0, 0))
         T.face('paint', [A(s0, h, -w * 0.92), A(s1, h, -w * 0.92), A(s1, h, w * 0.92), A(s0, h, w * 0.92)], seat, N(0, 1, 0))
         for x in (-0.45, 0.35): T.face('paint', [A(x, h, -w * 0.8), A(x, h, w * 0.8), A(x - 0.18, h + 0.75, w * 0.8), A(x - 0.18, h + 0.75, -w * 0.8)], seat, N(1, 0.2, 0)); T.face('paint', [A(x, h, -w * 0.8), A(x, h, w * 0.8), A(x - 0.18, h + 0.75, w * 0.8), A(x - 0.18, h + 0.75, -w * 0.8)], seat, N(-1, -0.2, 0))
-train(P, R, round(352 / 994 * n), 5, 0xc85046, 0x3a3c42)
-# (its station's hall and the launch's fence)
-# ---- Ukko (2011): straight up, over on its back and down through the loop, all on one yellow track with violet legs
+train(P, R, round(352 / 994 * n), 6, 0xd9482e, 0x23242a)
+# ---- Ukko (2011): straight up in its tall cage, over on its back, twisting down into the short cage and through its station again, all one yellow track
 at = (58.0, -96.0); D = T.turn(at, 12.0); V = [(-15, 3.0), (-5, 2.2), (8, 2.2), (16, 4.2), (20.5, 9.5), (21.6, 18), (21.6, 27), (21.0, 36), (18, 43.0), (11.5, 46.2), (4.5, 44.0), (1.0, 38), (-2.0, 31.5), (-8, 27.5), (-15.5, 26.5), (-22.0, 22.0), (-24.5, 14.5), (-22, 7.0), (-15, 3.0)]; Q = []
 for i in range(len(V) - 1):
     a, b, c, d = V[i - 1] if i else V[-2], V[i], V[i + 1], V[i + 2] if i + 2 < len(V) else V[1]
     for e in range(4): t = e / 4; Q.append(tuple(b[j] + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j]))) for j in (0, 1)))
 g0 = min(G(*D.P(u, 0)[:2]) for u in (-22, 0, 20)); P = [(*D.P(u, 0.5 * math.sin(u * 0.2)), g0 + y) for u, y in Q]; s_ = D.D((0, 1, 0)); r4 = lambda i: math.pi * min(1.0, max(0.0, (i - 41) / 10.0)); R = frames(P, 0.0, lambda i: 0.0, True, lambda i: s_)
 track(P, R, 0xf0c63c, 0xe9bb30, 0.6, 0.85, 0.26)
-for u0, u1, y in ((21.6, 27.5, 30), (21.6, 27.5, 16), (12, 19, 42), (-24.6, -30, 15), (-15, -13, 26)):
-    for q in (-1, 1): a = D.P(u1, 5.2 * q); T.tube('paint', [(*a, G(*a) - 0.5), (*D.P(u0 + (1.1 if u0 > 0 else -1.0), 0), g0 + y)], 0.24, 0x7c6aa8, 5); POSTS.append(a)
-# ---- the red one of 2007 that hangs along a wall of track, Salama (2008), Tulireki, Pikajuna
-D = T.turn((13.0, 1.0), 62.0); g0 = G(13, 1); V = [(-11, 2.4), (6, 2.4), (10.5, 5), (11.5, 11), (11.5, 18), (10, 23.6), (5, 25), (-4, 23), (-9, 20.4), (-10.4, 18), (-8, 16.4), (2, 16.6), (6.6, 14.6), (7, 12.4), (3, 10.8), (-6, 11), (-10, 8.6), (-10.6, 5.4), (-11, 2.4)]; Q = []
+def cage(D, u0, u1, w, y1, col, bays, lean, blue=False):
+    """One of its two towers: a frame of uprights to each side of the track, crossed bars in it, beams over the top, two round legs leaning on it from outside."""
+    y0 = min(G(*D.P(a, b)) for a in (u0, u1) for b in (-w, w)) - 0.6; h = y1 - y0; m = 4; g = D.small()
+    for q in (-1, 1):
+        for i in range(m): u = u0 + (u1 - u0) * i / (m - 1); D.box('paint', u - 0.19, u + 0.19, q * w - 0.17, q * w + 0.17, y0, y1, col, 'b')
+        for j in range(bays + 1): y = y0 + 1.5 + (h - 1.6) * j / bays; D.box('paint', u0, u1, q * w - 0.1, q * w + 0.1, y - 0.12, y + 0.12, col, 'we')
+        for j in range(bays):
+            for i in range(m - 1):
+                a, b = u0 + (u1 - u0) * i / (m - 1), u0 + (u1 - u0) * (i + 1) / (m - 1); y, z = y0 + 1.5 + (h - 1.6) * j / bays, y0 + 1.5 + (h - 1.6) * (j + 1) / bays; g.bar('paint', (a, q * w, y if (i + j) % 2 else z), (b, q * w, z if (i + j) % 2 else y), 0.09, 0.09, col, 'az')
+        for u in (u0, u1): S.post(O[0] + D.P(u, q * w)[0], O[1] + D.P(u, q * w)[1], 0.4, y1)
+    for i in range(m): u = u0 + (u1 - u0) * i / (m - 1); D.box('paint', u - 0.17, u + 0.17, -w, w, y1 - 0.3, y1, col, '')
+    e = u1 if lean > 0 else u0
+    for q in (-1, 1): a = D.P(e + lean, q * (w + 1.6)); T.tube('paint', [(*a, G(*a) - 0.5), (*D.P(e, q * w), y0 + h * 0.84)], 0.27, dim(col, 1.12), 6); POSTS.append(a); D.bar('paint', (e + lean * 0.55, q * (w + 0.9), y0 + h * 0.38), (e, q * w, y0 + h * 0.38), 0.16, 0.16, col, 'az')
+    if blue: D.box('paint', e + 0.2 * (1 if lean > 0 else -1), e + 0.34 * (1 if lean > 0 else -1), -w, w, y1 - 4.6, y1 - 0.2, 0x2f5fa8, ''); r = D.turn((e - 0.36, 0), 90.0); word(r, 'UKKO', 0, 0, y1 - 3.2, 1.35, 0xf6d24a)
+
+
+cage(D, 19.6, 24.2, 2.1, g0 + 47.5, 0x4b4d54, 9, 9.0); cage(D, -27.4, -22.6, 2.1, g0 + 25.0, 0x4b4d54, 5, -6.0, True)
+for c in range(3):                                                                              # (its train hangs on the way over the top)
+    i = 43 + 2 * c
+    a, b = P[i % len(P)], P[(i + 1) % len(P)]; r, u = R[i % len(P)]; d = [b[j] - a[j] for j in range(3)]; m = math.sqrt(sum(q * q for q in d)); d = [q / m for q in d]; A = lambda s, y, e: tuple(a[j] + d[j] * s + u[j] * y + r[j] * e for j in range(3))
+    for e in (-1, 1): T.bar('paint', A(-0.8, 0.45, e * 0.75), A(0.8, 0.45, e * 0.75), 0.75, 0.7, YELLOW if c % 2 else 0xd9dbe0); T.bar('paint', A(-0.55, 0.9, e * 0.75), A(-0.65, 1.7, e * 0.75), 0.9, 0.22, BLACK)
+# ---- Kirnu (2007), wound up in one wall under its blue portals; Salama (2008), Tulireki, Pikajuna
+D = T.turn((13.1, 0.6), 75.0); g0 = G(13, 1); V = [(-11, 2.4), (6, 2.4), (10.5, 5), (11.5, 11), (11.5, 18), (10, 23.6), (5, 25), (-4, 23), (-9, 20.4), (-10.4, 18), (-8, 16.4), (2, 16.6), (6.6, 14.6), (7, 12.4), (3, 10.8), (-6, 11), (-10, 8.6), (-10.6, 5.4), (-11, 2.4)]; Q = []
 for i in range(len(V) - 1):
     a, b, c, d = V[i - 1] if i else V[-2], V[i], V[i + 1], V[i + 2] if i + 2 < len(V) else V[1]
     for e in range(3): t = e / 3; Q.append(tuple(b[j] + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j]))) for j in (0, 1)))
-P = [(*D.P(u, 0), g0 + y) for u, y in Q]; s_ = D.D((0, 1, 0)); R = frames(P, 0.0, lambda i: 0.0, True, lambda i: s_); track(P, R, 0xe88a3a, 0xd97a30, 0.5, 0.6, 0.2)
-for u in (-10, -2, 6, 12.5):
-    for q in (1,): a = D.P(u, 2.0 * q); T.tube('paint', [(*a, G(*a) - 0.5), (*D.P(u, 1.0), g0 + (19 if u < 0 else 24) + (0 if u != 12.5 else -2))], 0.22, 0x5f6270, 5); POSTS.append(a)
-P = course('salama', [(0, 38), (30, 41), (55, 37.5), (85, 40.5), (110, 37), (132, 39.5), (153, 37), (175, 40), (200, 36.8), (217, 36.8), (262, 50.5), (285, 49.5), (305, 42.5), (330, 46.5), (352, 40), (370, 43), (385, 38)], 2.0); R = frames(P, 0.9); track(P, R, 0x8f8ec8, 0x7b79b4, 0.5, 0.6, 0.2, True, 2); stands(P, R, 0x7f8aa0, 5, 0.7, 0.15)
-P = course('tulireki', [(0, 40), (22, 35.5), (40, 38.5), (73, 34), (100, 36), (131, 32.5), (170, 34.5), (205, 31.5), (240, 33.5), (285, 31.5), (318, 44.5), (332, 40)], 2.2); R = frames(P, 0.7); track(P, R, 0x9fd0ea, 0x86bcdc, 0.45, 0.5, 0.17, True, 2); stands(P, R, 0xd7dade, 5, 0.6, 0.13)
-P = course('pikajuna', [(0, 39), (40, 37.5), (68, 41), (92, 42.5), (114, 41), (150, 37.8), (200, 37.5), (250, 37), (270, 40), (294, 39)], 2.4, 1.0); R = frames(P, 0.8); track(P, R, 0xd9dde2, 0xb9c3d2, 0.45, 0.45, 0.16, True, 2); stands(P, R, 0xb9c3d2, 5, 0.6, 0.12); train(P, R, 34, 6, 0xd4533f, 0x4d4a50, 0.7, 0.6, 1.9)
+P = [(*D.P(u, 0), g0 + y) for u, y in Q]; s_ = D.D((0, 1, 0)); R = frames(P, 0.0, lambda i: 0.0, True, lambda i: s_); track(P, R, 0xf07a22, 0xe26a18, 0.62, 0.8, 0.12)
+for s in (-0.62, 0.62): pipe(T, P, R, s, -0.8, 0.1, 0xe26a18, 3)                                  # (a box of four rails)
+PORTAL = 0x2747a6; Y = g0 + 27.4
+for u in (-8.6, 8.8):
+    for q in (-1, 1):
+        a, b = D.P(u, 5.0 * q), D.P(u, 2.9 * q); T.tube('paint', [(*a, G(*a) - 0.5), (*b, Y)], 0.42, PORTAL, 9); POSTS.append(a)
+        for e in (0.33, 0.67): p = [a[j] + (b[j] - a[j]) * e for j in (0, 1)]; T.lathe('paint', *p, [(0.5, g0 + (Y - g0) * e - 0.12), (0.5, g0 + (Y - g0) * e + 0.12)], dim(PORTAL, 1.15), 9)
+    D.tube('paint', [(u, -3.3, Y), (u, 3.3, Y)], 0.42, PORTAL, 9); D.tube('paint', [(u, 0, Y), (u, 0, Y - 2.0)], 0.32, PORTAL, 7)
+    for q in (-1, 1): disc(D, 'paint', (u, 3.31 * q, Y), (0, q, 0), 0.5, dim(PORTAL, 1.15), 9)
+D.tube('paint', [(-12.2, 0, Y), (12.6, 0, Y)], 0.36, PORTAL, 8)
+for i in (15, 31):                                                                              # (its cars: a sun on each side of the four that sit back to back)
+    a, b = P[i], P[i + 1]; e = D.turn((D.c * (a[0] - D.o[0]) + D.s * (a[1] - D.o[1]), -D.s * (a[0] - D.o[0]) + D.c * (a[1] - D.o[1])), 0.0)
+    for q in (-1, 1):
+        for o in (1, -1): disc(e, 'paint', (0, q * 1.25, a[2] + 0.2), (0, o, 0), 1.25, 0xf4b423, 12, star=0.72)
+        e.box('paint', -0.75, 0.75, q * 1.5, q * 2.5, a[2] - 0.75, a[2] - 0.45, BLACK, ''); e.box('paint', -0.14, 0.14, q * 1.5, q * 2.5, a[2] - 0.45, a[2] + 0.75, 0xe07b20, '')
+P = course('salama', [(0, 38), (30, 41), (55, 37.5), (85, 40.5), (110, 37), (132, 39.5), (153, 37), (175, 40), (200, 36.8), (217, 36.8), (262, 50.5), (285, 49.5), (305, 42.5), (330, 46.5), (352, 40), (370, 43), (385, 38)], 2.0); R = frames(P, 0.9); track(P, R, 0x5a55c4, 0x4a46ae, 0.5, 0.6, 0.2, True, 2); stands(P, R, 0x2f7f7c, 5, 0.7, 0.17); train(P, R, 52, 4, 0xc4337e, 0x2b2a33, 0.7, 0.6, 1.7)
+P = course('tulireki', [(0, 40), (22, 35.5), (40, 38.5), (73, 34), (100, 36), (131, 32.5), (170, 34.5), (205, 31.5), (240, 33.5), (285, 31.5), (318, 44.5), (332, 40)], 2.2); R = frames(P, 0.7); track(P, R, 0x3f86cc, 0x3576b8, 0.45, 0.5, 0.17, True, 2); stands(P, R, 0x2c7c84, 5, 0.6, 0.14); train(P, R, 100, 7, 0xd43a2a, 0xf0b42c, 0.62, 0.6, 1.6)
+P = course('pikajuna', [(0, 39), (40, 37.5), (68, 41), (92, 42.5), (114, 41), (150, 37.8), (200, 37.5), (250, 37), (270, 40), (294, 39)], 2.4, 1.0); R = frames(P, 0.8); track(P, R, 0xd9dde2, 0xb9c3d2, 0.45, 0.45, 0.16, True, 2); stands(P, R, 0xb9c3d2, 5, 0.6, 0.12); train(P, R, 34, 6, 0xd4392f, 0x3a3a42, 0.7, 0.6, 1.9)
 
 # ---- the train over the park's heads on its girder, 6 m up
-P = course('mono', [(0, 49.6), (90, 49.4), (170, 48.5), (260, 47.5), (340, 46.5), (420, 48.8), (490, 49.6)], 3.0, 5.2); R = frames(P, 0.0); pipe(T, P, R, 0, -0.35, 0.36, 0xdfe3e6, 4); n = len(P)
-for i in range(0, n, 5): u, v, y = P[i]; g = G(u, v); T.box('paint', u - 0.16, u + 0.16, v - 0.16, v + 0.16, g - 0.5, y - 0.6, 0xc9ced2, 'bt'); POSTS.append((u, v))
-train(P, R, 92, 5, 0x4f9fa0, 0xf0ede6, 0.8, 1.0, 2.8)
+P = course('mono', [(0, 49.6), (90, 49.4), (170, 48.5), (260, 47.5), (340, 46.5), (420, 48.8), (490, 49.6)], 3.0, 5.2); R = frames(P, 0.0); pipe(T, P, R, 0, -0.35, 0.34, 0x2a2d36, 4); n = len(P)
+for i in range(0, n, 5): u, v, y = P[i]; g = G(u, v); T.box('paint', u - 0.17, u + 0.17, v - 0.17, v + 0.17, g - 0.5, y - 0.6, 0x262830, 'bt'); POSTS.append((u, v))
+for i in range(n):                                                                              # (the rail its wheels run on, and its row of bulbs)
+    a, b = P[i], P[(i + 1) % n]; r = R[i][0]; F.bar('paint', (a[0], a[1], a[2] + 0.02), (b[0], b[1], b[2] + 0.02), 0.24, 0.1, 0x4c7f9c, 'az')
+CARS = (0xcf3f97, 0xc64fa8, 0xe07a2c, 0xeda32a, 0xf2c62c)
+
+
+def ride(i0, back=1):
+    """The train of the round trip: five cars with a pointed nose at each end, green skirts, red cloth roofs with a toothed edge."""
+    for c in range(5):
+        i = (i0 - c * back) % n; a, b = P[i], P[(i + 1) % n]; d = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); y = (a[2] + b[2]) / 2 + 0.05; e = T.turn(m, d); g = e.small(); col = CARS[c]; L = 1.42
+        e.box('paint', -L, L, -0.95, 0.95, y - 0.15, y + 0.3, 0x3f9a3c, 't')
+        H = [(-L, y + 1.0, 0.92), (L, y + 1.0, 0.92)]; nose = 1 if c == 0 else -1 if c == 4 else 0
+        e.box('paint', -L, L, -0.92, 0.92, y + 0.3, y + 1.0, col, 'bt'); e.box('paint', -L, L, -0.8, 0.8, y + 0.75, y + 0.76, 0x5a3a4c, 'b')
+        for q in (-0.75, 0.55): e.bar('paint', (q, 0, y + 0.76), (q - 0.12, 0, y + 1.45), 1.5, 0.12, dim(col, 0.8))
+        if nose:                                                                                # (drawn out to a wedge)
+            x0, x1 = nose * L, nose * (L + 1.15)
+            for s in (-1, 1): e.face('paint', [(x0, s * 0.92, y + 0.3), (x1, s * 0.3, y + 0.35), (x1, s * 0.3, y + 0.55), (x0, s * 0.92, y + 1.0)], col, (nose * 0.5, s, 0.1)); e.face('paint', [(x0, s * 0.95, y - 0.15), (x1 * 0.96, s * 0.34, y - 0.1), (x1, s * 0.3, y + 0.35), (x0, s * 0.95, y + 0.3)], 0x3f9a3c, (nose * 0.5, s, -0.1))
+            e.face('paint', [(x0, -0.92, y + 1.0), (x0, 0.92, y + 1.0), (x1, 0.3, y + 0.55), (x1, -0.3, y + 0.55)], dim(col, 1.08), (nose * 0.6, 0, 1)); e.face('paint', [(x1, -0.3, y + 0.55), (x1, 0.3, y + 0.55), (x1, 0.3, y + 0.0), (x1, -0.3, y + 0.0)], 0xf0e8d8, (nose, 0, 0))
+            for s in (-1, 1): disc(e, 'lamp', (x1 + 0.01 * nose, s * 0.16, y + 0.42), (nose, 0, 0), 0.08, 0xfff0c8, 6, True)
+        for q in (-1.2, 1.2):
+            for s in (-1, 1): g.bar('paint', (q, s * 0.85, y + 1.0), (q, s * 0.85, y + 2.35), 0.05, 0.05, WHITE, 'az')
+        z = y + 2.35
+        for s in (-1, 1):
+            e.face('paint', [(-L, 0, z + 0.28), (L, 0, z + 0.28), (L, s * 1.1, z), (-L, s * 1.1, z)], 0xd3352f, (0, s * 0.25, 1))
+            for w in range(9): x = -L + 2 * L * w / 9; e.face('paint', [(x, s * 1.1, z), (x + 2 * L / 9, s * 1.1, z), (x + L / 9, s * 1.1, z - 0.2)], 0xd3352f if w % 2 else 0xf0ede4, (0, s, 0))
+        e.face('paint', [(-L, -1.1, z - 0.02), (L, -1.1, z - 0.02), (L, 1.1, z - 0.02), (-L, 1.1, z - 0.02)], 0x9a2a26, (0, 0, -1))
+
+
+ride(92); ride(24)
 
 # ---- the wooden coaster of 1951: a scenic railway on 200 trestles, a brakeman on every train
-DECK, WOOD, HAND = 0xa99c8d, 0x9c8e7e, 0xe4dfd5
+DECK, WOOD, HAND = 0x9a8672, 0x877462, 0xd8cfbf
 P = course('vuori', [(0, 45.6), (30, 45.9), (62, 46.6), (139, 65.0), (160, 64.6), (182, 63.2), (198, 64.0), (216, 54.5), (232, 52), (248, 58.4), (272, 57.6), (296, 50.8), (316, 56.8), (345, 56.0), (372, 56.4), (396, 49.6), (416, 54.2), (445, 52.8), (474, 53.6), (500, 47.6), (518, 50.8), (540, 46.6), (556, 48.8),
                      (580, 44.6), (610, 45.6), (649, 44.6), (697, 45.6)], 3.1, 1.8); n = len(P); R = frames(P, 0.10)
 A = lambda i, s, h=0.0: tuple(P[i % n][j] + R[i % n][0][j] * s + R[i % n][1][j] * h for j in range(3)); up_ = lambda i, q: tuple(R[i % n][1][j] * q for j in range(3)); sd = lambda i, q: tuple(R[i % n][0][j] * q for j in range(3))
@@ -152,75 +209,108 @@ for i in range(n):                                                              
             if (i + int(h / 3)) % 2: plank(F, (*p[:2], h), (*q[:2], min(h + 3.0, y1)), 0.13, sd(i, s))
             else: plank(F, (*p[:2], min(h + 3.0, y)), (*q[:2], h), 0.13, sd(i, s))
         h += 3.0
-R2_ = [(R[i][0], R[i][1]) for i in range(n)]; train(P, R2_, round(236 / 697 * n), 4, 0xa8483c, 0x6b4a3a, 0.72, 0.85, 2.3)
+R2_ = [(R[i][0], R[i][1]) for i in range(n)]; train(P, R2_, round(236 / 697 * n), 4, 0xd0622a, 0x2a2628, 0.72, 0.85, 2.3)
+for i in range(0, n):                                                                          # (its bulbs along both rails, all the way round)
+    for s in (-1, 1): bulbs(T, [A(i, s * 1.31, 1.42)], WARM, 0.1, sd(i, s))
+i = round(118 / 697 * n); a, b = P[i], P[i + 8]; e = T.turn(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+for q, flip in ((2.0, 0.0), (-2.0, 180.0)):                                                     # (its name on the first hill, letter by letter up and over)
+    w = e.turn((0, q), flip); L = 'VUORISTORATA'
+    for j, ch in enumerate(L): x = (j - 5.5) * 1.55; word(w, ch, x, 0.12, max(P[i][2], P[i + 8][2]) - 7.6 - 0.035 * x * x, 1.55, 0xff5a48)
 
-# ---- the big wheel, 34 m, on the bumper cars' roof
-D = T.turn((-280.5 - O[0], 7878.0 - O[1]), -9.0); d = D.small(); c0 = G(-30, 38); r, hub = 15.2, c0 + 19.0; m = 24
-ring = lambda q, r, v: (r * math.cos(q), v, hub + r * math.sin(q)); GON = [0xe0675a, 0xf0c84c, 0x5fa8d0, 0x7cb77a, 0xe79a54, 0xa884c0]
+
+# ---- the big wheel Rinkeli, 34 m: green legs set with bulbs, pale blue rims, 24 round cabins under caps of their own colour (its bumper cars' hall is linnayard.py's)
+D = T.turn((-280.5 - O[0], 7878.0 - O[1]), -9.0); d = D.small(); c0 = G(-30, 38); r, hub = 15.2, c0 + 19.0; m = 24; LEG, RIM = 0x1f9a80, 0x9cc7dc
+ring = lambda q, r, v: (r * math.cos(q), v, hub + r * math.sin(q)); GON = [(0xc8252e, 0xf2ede4), (0x2f74b8, 0xf2ede4), (0x1f7f5c, 0xf2ede4)]
 for v in (-1.1, 1.1):
-    for r_, w in ((r, 0.13), (r - 1.6, 0.08)): D.tube('paint', [ring(2 * math.pi * i / m, r_, v) for i in range(m + 1)], w, WHITE, 4)
-    for i in range(m): q = 2 * math.pi * i / m; D.tube('paint', [ring(q, 0.7, v * 0.8), ring(q, r, v)], 0.06, WHITE, 3); d.tube('paint', [ring(q, r - 1.6, v), ring(q + math.pi / m, r, v), ring(q + 2 * math.pi / m, r - 1.6, v)], 0.045, WHITE, 3)
+    for r_, w in ((r, 0.12), (r - 1.6, 0.07), (r * 0.62, 0.05)): D.tube('paint', [ring(TAU * i / m, r_, v) for i in range(m + 1)], w, RIM, 4)
+    for i in range(m): q = TAU * i / m; D.tube('paint', [ring(q, 0.9, v * 1.3), ring(q, r, v)], 0.055, RIM, 3); d.tube('paint', [ring(q, r - 1.6, v), ring(q + math.pi / m, r, v), ring(q + TAU / m, r - 1.6, v)], 0.045, RIM, 3)
+    s = 1 if v > 0 else -1; bulbs(D, [ring(TAU * i / 72, r, v + 0.13 * s) for i in range(72)], WARM, 0.12, (0, s, 0)); bulbs(D, [ring(TAU * (i % 24) / 24 + (0.02 if i > 23 else 0), 3.2 + 1.9 * (i // 24), v * 1.12 + 0.06 * s) for i in range(120)], (0xffe2b0, 0xff9a8c), 0.085, (0, s, 0))
+    y = v * 1.55; D.tube('paint', [(0, y, hub), (0, y + 0.9 * s, hub)], 1.25, WHITE, 14); disc(D, 'lamp', (0, y + 0.93 * s, hub), (0, s, 0), 1.0, 0xff7f78, 14, True); bulbs(D, [(1.14 * math.cos(TAU * i / 14), y + 0.94 * s, hub + 1.14 * math.sin(TAU * i / 14)) for i in range(14)], WARM, 0.1, (0, s, 0))
 for i in range(m):
-    q = 2 * math.pi * i / m; u, _, y = ring(q, r + 0.1, 0); D.bar('paint', (u, -1.15, y), (u, 1.15, y), 0.12, 0.12, WHITE, 'az'); c = GON[i % 6]; D.lathe('paint', u, 0, [(0.35, y - 2.35), (0.95, y - 2.1), (1.0, y - 1.35)], c, 8, True); D.lathe('paint', u, 0, [(1.1, y - 0.35), (0.15, y + 0.12)], c, 8)
-    for a in range(4): d.bar('paint', (u + 0.85 * math.cos(a * 1.571 + 0.785), 0.85 * math.sin(a * 1.571 + 0.785), y - 1.4), (u + 0.9 * math.cos(a * 1.571 + 0.785), 0.9 * math.sin(a * 1.571 + 0.785), y - 0.3), 0.06, 0.06, WHITE, 'az')
-D.tube('paint', [(0, -2.6, hub), (0, 2.6, hub)], 0.7, 0x5f9cc4, 8)
+    q = TAU * i / m; u, _, y = ring(q, r + 0.1, 0); D.bar('paint', (u, -1.15, y), (u, 1.15, y), 0.12, 0.12, RIM, 'az'); c, w = GON[i % 3]
+    D.lathe('paint', u, 0, [(0.12, y - 2.5), (0.6, y - 2.38), (0.95, y - 2.0), (1.02, y - 1.55), (1.0, y - 1.4)], c, 8, True); D.lathe('paint', u, 0, [(1.03, y - 1.42), (1.03, y - 1.3)], w, 8, False); D.lathe('paint', u, 0, [(1.18, y - 0.42), (0.95, y - 0.16), (0.12, y + 0.14)], c, 8, False); D.lathe('paint', u, 0, [(0.1, y - 0.4), (1.17, y - 0.41)], dim(c, 0.7), 8, False)
+    for a in range(4): d.bar('paint', (u + 0.9 * math.cos(a * 1.571 + 0.785), 0.9 * math.sin(a * 1.571 + 0.785), y - 1.4), (u + 0.95 * math.cos(a * 1.571 + 0.785), 0.95 * math.sin(a * 1.571 + 0.785), y - 0.3), 0.06, 0.06, w, 'az')
+    for a in range(8): b = TAU * (a + 0.5) / 8; disc(d, 'paint', (u + 0.97 * math.cos(b), 0.97 * math.sin(b), y - 1.78), (math.cos(b), math.sin(b), -0.25), 0.13, w, 6)
+D.tube('paint', [(0, -2.9, hub), (0, 2.9, hub)], 0.55, 0x45474f, 8); D.box('paint', -2.3, 2.3, 1.7, 3.2, hub - 2.25, hub - 2.1, 0x5a5c64, ''); rail(D, [(-2.3, 3.2), (2.3, 3.2)], 1.0, IRON, 0.6, 2, y=hub - 2.1)
 for v in (-2.6, 2.6):
-    for u in (-8.5, 8.5): D.bar('paint', (u, v * 1.9, c0 + 2.0), (0, v, hub), 0.5, 0.5, 0x5f9cc4, 'az')
-    D.bar('paint', (-4.6, v * 1.42, c0 + 10.0), (4.6, v * 1.42, c0 + 10.0), 0.3, 0.3, 0x5f9cc4, 'az')
-D.lathe('plaster', 0, 0, [(10.4, c0 - 1.0), (10.4, c0 + 3.4), (10.9, c0 + 3.4), (10.9, c0 + 4.0)], 0xe8d9c0, 24); D.lathe('paint', 0, 0, [(10.95, c0 + 3.35), (11.1, c0 + 3.7), (10.95, c0 + 4.05)], 0xd0584a, 24, False)
+    s = 1 if v > 0 else -1
+    for g in (-1, 1):
+        D.bar('paint', (g * 9.2, v * 1.95, c0 + 1.0), (g * 0.8, v, hub - 1.2), 0.62, 0.8, LEG, 'az')
+        for e in range(16): h = (e + 0.5) / 16; p = (g * (9.2 - 8.4 * h), v * (1.95 - 0.95 * h) + 0.34 * s, c0 + 1.0 + (hub - 2.2 - c0) * h); bulbs(D, [(p[0] - 0.16, p[1], p[2]), (p[0] + 0.16, p[1], p[2])], BULB, 0.09, (0, s, 0.1))
+    D.bar('paint', (-4.9, v * 1.46, c0 + 9.6), (4.9, v * 1.46, c0 + 9.6), 0.3, 0.4, LEG, 'az')
 
 # ---- the towers
-def tower(at, h, r, col, n=12): u, v = at[0] - O[0], at[1] - O[1]; g = G(u, v); T.lathe('paint', u, v, [(r * 3.2, g - 0.5), (r * 3.2, g + 0.6)], 0xb9b5ae, 16); T.lathe('paint', u, v, [(r, g), (r, g + h)], col, n); return u, v, g
-
-
-u, v, g = tower((-150.2, 7892.8), 71, 1.05, 0xe9e6df)                                         # Kingi: a crown on it, its ring of seats half way up
-for i in range(8): a = math.pi * i / 4; T.tube('paint', [(u + 1.05 * math.cos(a), v + 1.05 * math.sin(a), g + 66), (u + 3.0 * math.cos(a), v + 3.0 * math.sin(a), g + 70.5), (u + 3.4 * math.cos(a), v + 3.4 * math.sin(a), g + 75)], 0.14, 0xe2b13c, 4)
-for y, r_ in ((70.5, 3.0), (72.6, 3.2)): T.tube('paint', [(u + r_ * math.cos(math.pi * i / 8), v + r_ * math.sin(math.pi * i / 8), g + y) for i in range(17)], 0.2, 0xe2b13c, 4)
-for i in range(4): a = math.pi * i / 2 + 0.4; T.bar('paint', (u + 1.2 * math.cos(a), v + 1.2 * math.sin(a), g + 1), (u + 1.2 * math.cos(a), v + 1.2 * math.sin(a), g + 70), 0.22, 0.22, 0x7d5da0, 'az')
-T.lathe('paint', u, v, [(1.4, g + 31.6), (3.5, g + 31.4), (3.7, g + 32.4), (3.0, g + 34.2), (1.4, g + 34.6)], 0x7d5da0, 16, False)
-u, v, g = tower((-205.8, 7774.0), 0.7, 1.6, 0xd9d6cf)                                          # Raketti: a square mast of lattice
-for a in range(4):
-    p = lambda i: (u + 0.95 * (1, -1, -1, 1)[i % 4], v + 0.95 * (1, 1, -1, -1)[i % 4]); T.bar('paint', (*p(a), g), (*p(a), g + 60), 0.2, 0.2, WHITE, 'a')
-    for j in range(20):
-        y = g + 3 * j; T.bar('paint', (*p(a), y + (0 if j % 2 else 3)), (*p(a + 1), y + (3 if j % 2 else 0)), 0.1, 0.1, WHITE, 'az')
-T.box('paint', u - 1.5, u + 1.5, v - 1.5, v + 1.5, g + 60, g + 60.8, 0xd0584a, ''); T.box('paint', u - 2.1, u + 2.1, v - 2.1, v + 2.1, g + 2.2, g + 3.6, 0xd0584a, '')
-u, v, g = tower((-177.2, 7916.8), 52, 0.8, 0xf0ede6)                                           # Panoraama: a glazed ring that goes round as it climbs
-T.lathe('paint', u, v, [(1.2, g + 30.4), (4.3, g + 30.6), (4.6, g + 31.5)], 0xd0584a, 20, False); T.lathe('glass', u, v, [(4.55, g + 31.5), (4.5, g + 33.1)], 0x6f8794, 20, False); T.lathe('paint', u, v, [(4.7, g + 33.1), (4.7, g + 33.5), (1.2, g + 34.3)], WHITE, 20, False)
-T.lathe('paint', u, v, [(1.1, g + 50.6), (1.1, g + 52.4)], 0xd0584a, 12); T.tube('paint', [(u, v, g + 52), (u, v, g + 56)], 0.07, WHITE, 4)
+u, v = -150.2 - O[0], 7892.8 - O[1]; g = G(u, v)                                               # Kingi: a white shaft of ribs with a ladder at each corner, a gold ring of seats half way up (its castle: linnaeast.py)
+SHAFT = 0xeae6da; plan = [ON for i in range(8) for ON in ((1.32, TAU * (i + 0.12) / 8), (1.32, TAU * (i + 0.6) / 8), (1.08, TAU * (i + 0.68) / 8), (1.08, TAU * (i + 1.04) / 8))]
+for i in range(len(plan)):
+    (r0, a0), (r1, a1) = plan[i], plan[(i + 1) % len(plan)]; p, q = (u + r0 * math.cos(a0), v + r0 * math.sin(a0)), (u + r1 * math.cos(a1), v + r1 * math.sin(a1)); m_ = ((p[0] + q[0]) / 2 - u, (p[1] + q[1]) / 2 - v)
+    for y0, y1 in ((g, g + 24), (g + 24, g + 48), (g + 48, g + 71.5)): T.face('paint', [(*p, y0), (*q, y0), (*q, y1), (*p, y1)], SHAFT if r0 == r1 and r0 > 1.2 else dim(SHAFT, 0.72), (*((m_[0], m_[1])), 0))
+for i in range(4):                                                                             # (the ladders its ring climbs)
+    a = TAU * i / 4 + 0.27; e = T.turn((u + 1.32 * math.cos(a), v + 1.32 * math.sin(a)), math.degrees(a))
+    for s in (-0.28, 0.28): e.box('paint', 0.1, 0.24, s - 0.05, s + 0.05, g + 9, g + 70, 0xd9cfae, 'bt')
+    for j in range(76): F_ = e.small(); F_.box('paint', 0.12, 0.2, -0.28, 0.28, g + 9.4 + 0.8 * j, g + 9.5 + 0.8 * j, 0xcfc4a2, 'nsw')
+T.lathe('paint', u, v, [(1.35, g + 70.6), (2.5, g + 71.0), (2.6, g + 71.4), (2.6, g + 73.6), (2.35, g + 74.2), (0.5, g + 75.0)], 0xeceae2, 16); T.lathe('lamp', u, v, [(2.63, g + 72.0), (2.63, g + 72.3)], 0xffd27a, 16, False); bulbring(T, u, v, 2.64, g + 73.2, 16, 0xff5a4a, 0.12); T.tube('paint', [(u, v, g + 74.8), (u, v, g + 78)], 0.05, IRON, 4)
+yb = g + 33.0; BR = 0x8c4a2c                                                                    # (the ring: a brown band with its name in gold, a gold rail over it, the seats' wheel under it)
+T.lathe('paint', u, v, [(1.55, yb + 0.35), (2.95, yb + 0.35), (3.05, yb + 0.6), (3.05, yb + 1.9), (2.95, yb + 2.05), (1.55, yb + 2.05)], BR, 20, False); T.lathe('paint', u, v, [(3.1, yb + 1.8), (3.18, yb + 1.95), (3.1, yb + 2.1)], GOLD, 20, False)
+for i in range(3): around(T, 'Kingi', u, v, 3.09, yb + 0.85, 0.72, 0xffcf52, 30 + 120 * i, 9.5, font=SCRIPT)
+T.tube('paint', [(u + 3.0 * math.cos(TAU * i / 20), v + 3.0 * math.sin(TAU * i / 20), yb + 2.9) for i in range(21)], 0.05, GOLD, 4); T.lathe('paint', u, v, [(1.5, yb - 0.5), (3.7, yb - 0.25), (3.9, yb + 0.1), (3.1, yb + 0.35)], 0x5a3320, 20, False); T.tube('paint', [(u + 3.85 * math.cos(TAU * i / 20), v + 3.85 * math.sin(TAU * i / 20), yb - 0.05) for i in range(21)], 0.13, 0xc98a34, 5)
+bulbring(T, u, v, 4.0, yb + 0.05, 40, WARM, 0.09)
+for i in range(20):
+    a = TAU * i / 20; e = F.turn((u, v), math.degrees(a)); e.bar('paint', (3.0, 0, yb + 2.05), (3.0, 0, yb + 2.9), 0.05, 0.05, GOLD, 'az'); e.bar('paint', (1.6, 0, yb - 0.55), (3.9, 0, yb - 0.1), 0.1, 0.16, 0x7a4526, 'a'); e.box('paint', 3.95, 4.5, -0.45, 0.45, yb - 0.55, yb - 0.4, BLACK, ''); e.box('paint', 3.93, 4.08, -0.42, 0.42, yb - 0.4, yb + 0.5, 0x3a2420, ''); e.bar('paint', (4.45, -0.2, yb - 0.45), (4.55, -0.2, yb - 0.95), 0.1, 0.1, 0x7a4526)
+u, v = -205.8 - O[0], 7774.0 - O[1]; g = G(u, v)                                               # Raketti: a white square mast of lattice round four violet pipes, a magenta box flaring over it
+MAG = 0x8e2f83; mast(T, u, v, 1.9, g, g + 57.5, 0xf0eef0, 1.9, 0.1, 0.05)
+for i in range(4): a = TAU * i / 4; T.tube('paint', [(u + 0.42 * math.cos(a), v + 0.42 * math.sin(a), g), (u + 0.42 * math.cos(a), v + 0.42 * math.sin(a), g + 57)], 0.25, 0xa0559c, 6)
+for w0, w1, y0, y1 in ((1.25, 1.35, 55.6, 56.0), (1.35, 2.15, 56.0, 58.6), (2.15, 1.75, 58.6, 59.6)):
+    for i in range(4): c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[i]; e = T.turn((u, v), 90.0 * i); e.face('paint', [(-w0, w0, g + y0), (w0, w0, g + y0), (w1, w1, g + y1), (-w1, w1, g + y1)], MAG if y0 < 58 else dim(MAG, 1.12), (0, 1, (w0 - w1) / (y1 - y0)))
+T.box('paint', u - 1.75, u + 1.75, v - 1.75, v + 1.75, g + 59.5, g + 59.6, dim(MAG, 0.9)); flag(T, u, v, g + 59.6, 5.0, 0xe3dff0, 2.2, 1.3)
+for i in range(4): e = T.turn((u, v), 90.0 * i); word(e, 'RAKETTI', 0, 2.0, g + 57.15, 0.62, 0xffd0f0); bulbs(e, [(-2.1 + 0.42 * j, 2.17, g + 58.62) for j in range(11)], 0xffb8ec, 0.09, (0, 1, 0)); bulbs(e, [(0.99 * s, 0.99, g + 3 + 2.4 * j) for j in range(23) for s in (-1, 1)], 0xe9a0ff, 0.09, (0, 1, 0))
+yb = g + 25.0
+for i in range(4):                                                                             # (its ring: a white frame round the mast, four black seats to a side)
+    e = T.turn((u, v), 90.0 * i); d = e.small()
+    for h in (0.0, 1.9, 3.1): e.bar('paint', (-1.6, 1.6, yb + h), (1.6, 1.6, yb + h), 0.12, 0.12, WHITE)
+    for a in (-1.55, -0.5, 0.5, 1.55): d.bar('paint', (a, 1.6, yb), (a, 1.6, yb + 3.1), 0.07, 0.07, WHITE, 'az')
+    for a in range(4): x = -1.35 + 0.9 * a; e.box('paint', x - 0.34, x + 0.34, 1.7, 2.35, yb + 0.35, yb + 0.5, BLACK, ''); e.box('paint', x - 0.3, x + 0.3, 1.66, 1.84, yb + 0.5, yb + 1.5, BLACK, 'n'); d.bar('paint', (x, 2.0, yb + 1.45), (x, 2.3, yb + 0.6), 0.3, 0.1, 0xe07a28)
+    e.box('paint', -0.75, 0.75, 1.68, 1.74, yb + 2.0, yb + 2.7, MAG, ''); word(e, 'RAKETTI', 0, 1.75, yb + 2.22, 0.24, 0xffe0f4)
+    e.box('paint', -2.6, 2.6, 2.45, 2.6, g - 0.4, g + 1.1, 0xe8e4ec, 'b'); e.box('paint', -2.6, 2.6, 2.4, 2.65, g + 1.1, g + 1.22, MAG, '')
+u, v = -177.2 - O[0], 7916.8 - O[1]; g = G(u, v)                                               # Panoraama: a smooth white shaft, a round cabin that turns as it climbs, its blue and white bowl lettered in red
+T.lathe('paint', u, v, [(1.25, g - 0.3), (1.05, g + 3), (1.0, g + 46.5)], 0xe9ecec, 14, False)
+for s in (-1, 1): T.bar('paint', (u + 1.08 * s, v + 0.25, g + 2), (u + 1.08 * s, v + 0.25, g + 46), 0.1, 0.14, 0xb9c0c4, 'az')
+for j in range(55): F.box('paint', u + 1.0, u + 1.22, v + 0.1, v + 0.5, g + 2.5 + 0.8 * j, g + 2.56 + 0.8 * j, 0x8a5a4a, 'w')
+T.lathe('paint', u, v, [(1.02, g + 46.5), (1.75, g + 47.4), (1.8, g + 48.0), (1.8, g + 50.4), (1.4, g + 51.3), (0.3, g + 51.7)], 0xf2f0ea, 14); T.tube('paint', [(u + 1.95 * math.cos(TAU * i / 14), v + 1.95 * math.sin(TAU * i / 14), g + 49.0) for i in range(15)], 0.04, IRON, 3); bulbring(T, u, v, 1.83, g + 47.8, 14, 0xbfe4ff, 0.11); T.tube('paint', [(u, v, g + 51.6), (u, v, g + 54)], 0.06, WHITE, 4)
+yb = g + 30.6; B2, C2 = 0x3f86b8, 0xefe8d6; n = 28
+for i in range(n):
+    a, b = TAU * i / n, TAU * (i + 1) / n; m_ = (a + b) / 2; q = lambda r, t, y: (u + r * math.cos(t), v + r * math.sin(t), y)
+    T.face('paint', [q(1.5, a, yb - 0.35), q(1.5, b, yb - 0.35), q(4.1, b, yb + 0.95), q(4.1, a, yb + 0.95)], B2 if (i // 2) % 2 else C2, (math.cos(m_), math.sin(m_), -2.0))
+for j in range(2): around(T, 'LINNANMÄKI', u, v, 4.16, yb + 1.12, 0.6, 0xff5548, 90 + 180 * j, 13.5)
+T.lathe('paint', u, v, [(4.1, yb + 0.95), (4.14, yb + 1.0), (4.14, yb + 1.85), (4.25, yb + 1.95)], C2, 28, False); T.lathe('glass', u, v, [(4.25, yb + 1.95), (4.62, yb + 3.55)], 0x6f93a8, 28, False); T.lathe('paint', u, v, [(4.66, yb + 3.5), (4.74, yb + 3.65), (4.7, yb + 3.95), (1.1, yb + 4.5)], 0x9cc4de, 28, False); bulbring(T, u, v, 4.76, yb + 3.7, 42, WARM, 0.09)
+T.lathe('lamp', u, v, [(4.0, yb + 1.96), (4.0, yb + 2.1)], 0xffdf9e, 28, False)
+for i in range(14): a = TAU * i / 14; F.bar('paint', (u + 4.28 * math.cos(a), v + 4.28 * math.sin(a), yb + 1.95), (u + 4.65 * math.cos(a), v + 4.65 * math.sin(a), yb + 3.55), 0.09, 0.09, 0xdfe6ea, 'az')
 for q in ((-150.2, 7892.8, 3.5), (-205.8, 7774.0, 3.2), (-177.2, 7916.8, 2.7)): S.post(*q, 60.0)
 S.post(-280.5, 7878.0, 10.6, c0 + 4)
 
-# ---- the old water tank, 65 m across: a plain plastered drum, its roof a garden; a dark coaster runs inside it
-u, v = -220.6 - O[0], 7900.4 - O[1]; S.house(4075, -220.6, 7900.4, hide=True, r=60, reach=70)
-T.lathe('plaster', u, v, [(33.0, 36.0), (33.0, 42.6), (32.75, 42.7), (32.75, 57.7), (33.1, 57.8), (33.1, 58.5), (32.6, 58.5), (32.6, 58.1)], 0xdcc3a6, 60, False); T.lathe('plaster', u, v, [(32.7, 58.1), (13.0, 58.5)], 0x7f8f5c, 48, False); T.lathe('plaster', u, v, [(13.0, 58.4), (13.0, 61.2), (12.6, 61.5)], 0x6d6c70, 30)
-for i in range(30):                                                                            # (its ribs)
-    a = 2 * math.pi * i / 30; e = T.turn((u + 32.75 * math.cos(a), v + 32.75 * math.sin(a)), math.degrees(a) - 90); e.box('plaster', -0.35, 0.35, -0.2, 0.35, 42.7, 57.7, 0xe6d3ba, 'bt')
-S.wall(*[(O[0] + u + 33 * math.cos(2 * math.pi * i / 20), O[1] + v + 33 * math.sin(2 * math.pi * i / 20)) for i in range(21)], top=58.0, both=True)
-
-# ---- two carousels under striped roofs
-for x, z, r, h, cs, rim in ((-173.0, 7926.0, 6.2, 4.6, (0xf0ede6, 0xd0584a), 0xe2b13c), (-207.0, 7940.0, 5.0, 3.8, (0xf0ede6, 0x5f9cc4), 0xe0675a), (-263.0, 7854.0, 7.2, 5.2, (0xf0c84c, 0xe79a54), 0xa8483c)):
-    u, v = x - O[0], z - O[1]; g = G(u, v); T.lathe('paint', u, v, [(r * 0.96, g - 0.6), (r * 0.96, g + 0.45)], 0x9a7f66, 16); T.lathe('paint', u, v, [(0.7, g + 0.45), (0.7, g + h)], 0xf0ede6, 10, False)
-    for i in range(16):
-        a, b = 2 * math.pi * i / 16, 2 * math.pi * (i + 1) / 16; q = lambda t, e: (u + e * math.cos(t), v + e * math.sin(t)); T.face('paint', [(*q(a, r), g + h), (*q(b, r), g + h), (u, v, g + h + 2.6)], cs[i % 2], (math.cos(a), math.sin(a), 1)); T.face('paint', [(*q(a, r), g + h), (*q(b, r), g + h), (*q(b, r), g + h - 0.75), (*q(a, r), g + h - 0.75)], rim if i % 2 else cs[0], (math.cos(a), math.sin(a), 0))
-        T.face('paint', [(*q(a, r), g + h - 0.7), (*q(b, r), g + h - 0.7), (u, v, g + h - 0.4)], 0xe3d6c0, (0, 0, -1)); w = r * (0.82 if i % 2 else 0.58); p = q(a, w); T.tube('paint', [(*p, g + 0.45), (*p, g + h - 0.5)], 0.035, 0xe2b13c, 3)
-        y = g + 1.15 + 0.35 * math.sin(i * 2.4); c = (0xf0ede6, 0x7a5a44, 0x9b9da2, 0x4a4648)[i * 7 % 4]; e = (-math.sin(a), math.cos(a)); P_ = lambda s, y_: (p[0] + e[0] * s, p[1] + e[1] * s, y + y_)      # (a horse: body, neck, legs)
-        T.bar('paint', P_(-0.55, 0.35), P_(0.5, 0.35), 0.34, 0.42, c); T.bar('paint', P_(0.4, 0.45), P_(0.75, 1.0), 0.22, 0.3, c); F.bar('paint', P_(0.7, 1.0), P_(1.05, 0.85), 0.16, 0.2, c)
-        for s, o in ((-0.45, -0.25), (0.4, 0.3)): F.bar('paint', P_(s, 0.25), P_(s + o, -0.45), 0.24, 0.12, dim(c, 0.9))
-    T.lathe('paint', u, v, [(0.12, g + h + 2.5), (0.3, g + h + 2.9), (0.05, g + h + 3.3)], 0xe2b13c, 8); S.post(x, z, r, g + h)
-
-# ---- the gate on Tivolikuja: a roof of glass on blue steel, sails under it, the park's name round a ring
-D = T.turn((-237.5 - O[0], 7711.0 - O[1]), 0.0); d = D.small(); g = max(G(13 + a, -129 + b) for a in (-12, 0, 12) for b in (-10, 0, 10)); BLUE = 0x4d7f9c
-for u in (-14, -4.7, 4.7, 14):
-    D.bar('paint', (u, -13, g + 8.6), (u, 13, g + 9.8), 0.3, 0.45, BLUE)
-    for v in (-12, 12): D.tube('paint', [(u, v, G(12.5 + u, -129 + v) - 0.5), (u, v, g + 9)], 0.2, BLUE, 6); POSTS.append(D.P(u, v))
-for i in range(9): v = -13 + 26 * i / 8; D.bar('paint', (-14, v, g + 8.95 + 1.2 * i / 8), (14, v, g + 8.95 + 1.2 * i / 8), 0.14, 0.2, BLUE)
-for u in (-9.35, 0, 9.35): D.face('glass', [(u - 4.6, -13, g + 9.0), (u + 4.6, -13, g + 9.0), (u + 4.6, 13, g + 10.2), (u - 4.6, 13, g + 10.2)], 0xa9c3cd, (0, 0, 1)); D.face('sheet', [(u - 4.3, -10, g + 8.0), (u + 4.3, -4, g + 7.2), (u + 4.3, 9, g + 8.6), (u - 4.3, 4, g + 7.4)], 0xe9ddc4, (0, 0, -1)); D.face('sheet', [(u - 4.3, -10, g + 8.0), (u + 4.3, -4, g + 7.2), (u + 4.3, 9, g + 8.6), (u - 4.3, 4, g + 7.4)], 0xefe4cd, (0, 0, 1))
-for i in range(24):
-    a, b = 2 * math.pi * i / 24, 2 * math.pi * (i + 1) / 24
-    for o in (1, -1): D.face('paint', [(4.4 * math.cos(a), -9 + 4.4 * math.sin(a), g + 5.0), (4.4 * math.cos(b), -9 + 4.4 * math.sin(b), g + 5.0), (4.4 * math.cos(b), -9 + 4.4 * math.sin(b), g + 6.5), (4.4 * math.cos(a), -9 + 4.4 * math.sin(a), g + 6.5)], 0xe7ecea, (o * math.cos(a), o * math.sin(a), 0))
-C5 = (0xd0584a, 0x4f9fa0, 0x7cb77a, 0xe2a13c, 0xa884c0)
-for i, ch in enumerate('LINNANMÄKI' * 2):
-    a = math.radians(-172 + 18.0 * i); e = D.turn((4.43 * math.cos(a), -9 + 4.43 * math.sin(a)), math.degrees(a) + 90); F2 = e.front((-1, 0), (1, 0), g + 7, g + 5, 0xffffff, part='paint', proud=0.0, yg=lambda s: g); F2.sign(1.0, g + 5.3, ch, 0.9, C5[i % 5], 0.02, o=0.03, font='/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf', part='paint')
+# ---- the old water tank, 65 m across: a drum of brown-red brick in two stages, piers round its foot, a garden on its roof; Linnunrata, the dark coaster, runs inside it
+u, v = -220.6 - O[0], 7900.4 - O[1]; S.house(4075, -220.6, 7900.4, hide=True, r=60, reach=70); BRICK = 0x9c4e3c; H1, H2 = 44.2, 58.0
+barrel(T, 'brick', u, v, 33.0, 33.6, H1, BRICK, 72, (38.5,)); hoop(T, 'concrete', u, v, 33.25, H1, 33.25, H1 + 0.35, 72, 0xb9b0a4); hoop(T, 'concrete', u, v, 33.25, H1 + 0.35, 32.4, H1 + 0.42, 72, 0xb9b0a4)
+barrel(T, 'brick', u, v, 32.4, H1 + 0.4, H2, dim(BRICK, 0.97), 72, (51.0,)); hoop(T, 'concrete', u, v, 32.62, H2, 32.62, H2 + 0.5, 72, 0xcfc8bb); hoop(T, 'concrete', u, v, 32.62, H2 + 0.5, 32.0, H2 + 0.52, 72, 0xcfc8bb); hoop(T, 'concrete', u, v, 32.0, H2 - 0.6, 32.0, H2 + 0.52, 72, 0xbab3a8, inside=True)
+T.lathe('lawn', u, v, [(32.0, H2 - 0.2), (24, H2 + 0.1), (12.9, H2 + 0.35)], 0x6f8447, 48, False); T.lathe('plaster', u, v, [(12.9, H2), (12.9, 61.0), (12.6, 61.2)], 0x55545a, 36); T.box('plaster', u - 2.5, u + 2.5, v - 2.0, v + 2.0, 61.2, 63.9, 0xe4e2dc); mast(T, u + 5.5, v + 1.0, 0.9, 61.2, 72.0, 0xb9bcc2, 1.6, 0.05, 0.03, sides=3)
+for i in range(3): a = TAU * i / 3; T.box('paint', u + 5.5 + 0.6 * math.cos(a) - 0.15, u + 5.5 + 0.6 * math.cos(a) + 0.15, v + 1 + 0.6 * math.sin(a) - 0.15, v + 1 + 0.6 * math.sin(a) + 0.15, 69.4, 71.4, 0xe6e6e6, '')
+bulbs(T, [(u + 5.5, v + 1.0, 72.2)], 0xff4a3c, 0.16)
+for i in range(36):                                                                            # (its piers, a lamp on the ledge over every third)
+    a = TAU * i / 36; e = T.turn((u + 33.0 * math.cos(a), v + 33.0 * math.sin(a)), math.degrees(a) - 90); e.box('brick', -0.42, 0.42, -0.2, 0.55, 33.6, H1 - 1.2, dim(BRICK, 1.05), 'bn' + 't'); e.face('concrete', [(-0.48, 0.62, H1 - 1.25), (0.48, 0.62, H1 - 1.25), (0.48, 0, H1 - 0.7), (-0.48, 0, H1 - 0.7)], 0xb9b0a4, (0, 1, 1))
+    if i % 3 == 0: e.lathe('lamp', 0, 0.35, [(0.12, H1 + 0.45), (0.22, H1 + 0.7), (0.1, H1 + 0.95)], 0xffdca0, 6)
+S.wall(*[(O[0] + u + 33 * math.cos(TAU * i / 20), O[1] + v + 33 * math.sin(TAU * i / 20)) for i in range(21)], top=58.0, both=True)
+# (Linnunrata's way in, to the west: a grey spaceship's bow over the doors, its name on the brick)
+a = math.radians(-97.0); e = T.turn((u + 33.0 * math.cos(a), v + 33.0 * math.sin(a)), -97.0 - 90.0); y = G(u + 35 * math.cos(a), v + 35 * math.sin(a)); d = e.small(); HULL = 0xc9cdd4
+e.box('paint', -5.2, 5.2, -0.4, 0.5, y - 0.4, y + 3.4, 0x2a2c34, 'bn'); e.box('lamp', -1.6, 1.6, 0.5, 0.53, y, y + 2.5, 0x4f8fd8, 'bnwet', True)
+for s in (-1, 1): e.face('paint', [(0, 4.6, y + 3.9), (s * 5.6, 0.3, y + 3.3), (s * 4.6, 0.3, y + 5.2), (0, 2.2, y + 6.2)], HULL if s > 0 else dim(HULL, 0.88), (s * 0.7, 1, 0.8)); e.face('paint', [(0, 4.6, y + 3.9), (s * 5.6, 0.3, y + 3.3), (0, 0.3, y + 3.2)], 0x3a3d48, (0, 0.1, -1)); e.bar('paint', (s * 4.6, 0.8, y - 0.3), (s * 3.2, 3.0, y + 3.7), 0.2, 0.2, BLACK)
+e.face('paint', [(0, 2.2, y + 6.2), (4.6, 0.3, y + 5.2), (0, 0.1, y + 6.4)], dim(HULL, 1.05), (0.1, 0.2, 1)); e.face('paint', [(0, 2.2, y + 6.2), (-4.6, 0.3, y + 5.2), (0, 0.1, y + 6.4)], dim(HULL, 1.05), (-0.1, 0.2, 1))
+for s in (-1, 1):
+    N = (s * 0.7, 1, 0.8); at_ = lambda a, b: tuple((0, 4.6, y + 3.9)[j] * (1 - a) * (1 - b) + (s * 5.6, 0.3, y + 3.3)[j] * a * (1 - b) + (s * 4.6, 0.3, y + 5.2)[j] * a * b + (0, 2.2, y + 6.2)[j] * (1 - a) * b + (0, 0.05, 0.05)[j] for j in range(3))
+    e.face('paint', [at_(0.1, 0.12), at_(0.46, 0.12), at_(0.2, 0.85)], 0xd8433a, N); e.face('lamp', [at_(0.5, 0.15), at_(0.86, 0.15), at_(0.6, 0.85)], 0xffce3a, N, True)
+    e.face('paint', [(s * 6.4, 0.2, y + 2.6), (s * 7.4, 0.9, y + 2.6), (s * 6.9, 0.4, y + 6.4)], 0x8fa3b8, (0, 1, 0.1)); e.face('paint', [(s * 5.9, 0.9, y + 2.6), (s * 6.4, 0.2, y + 2.6), (s * 6.9, 0.4, y + 6.4)], 0xa9bacb, (-s, 1, 0.1))
+    e.box('paint', s * 5.4, s * 7.6, 0.0, 0.9, y + 2.2, y + 2.7, 0x55606e, '')
+word(e, 'LINNUNRATA', -0.6, 0.42, y + 8.3, 1.7, (0xff7ab0, 0xff6f8e, 0xff7a66, 0xff8f4a, 0xffa53c, 0xffb934, 0xffc92f, 0xffd22e, 0xffdc30, 0xffe338), font='/usr/share/fonts/opentype/inter/Inter-ExtraBoldItalic.otf'); word(e, 'eXtra', 4.3, 0.42, y + 6.6, 1.15, (0x9fd4f0, 0xffb02e, 0x9fd4f0, 0x9fd4f0, 0x9fd4f0), font='/usr/share/fonts/opentype/inter/Inter-ExtraBoldItalic.otf')
+rail(T, [(u + 36.2 * math.cos(math.radians(q)), v + 36.2 * math.sin(math.radians(q))) for q in range(-62, 215, 5) if True], 1.1, 0x3fa9a4, 2.0, 2)
 
 for a, b in POSTS: S.post(O[0] + a, O[1] + b, 0.3, 70.0)
 V_ = [(-150.5, 7831.0), (-116.0, 7838.0), (-111.5, 7817.0), (-160.0, 7737.0), (-181.0, 7737.5), (-184.5, 7752.0), (-150.5, 7831.0)]; S.wall(*V_, top=48.0, both=True)          # (the wooden one's fence)

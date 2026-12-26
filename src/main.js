@@ -150,8 +150,9 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
+import { firstLand, landLine } from './citybar.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes, addKindProbe } from './warmkinds.js';
 import { createCareful, notDrawn } from './careful.js';
@@ -3731,10 +3732,13 @@ async function boot() {
       // country, which shows that country's cities in the row instead, with this country's flag to come back by; Martin
       // 20 Dec 2026, of the garage: "switching countries then should show the cities on nearly their usual spot")
       const lands = [...new Set([CITY, ...OTHERS].map(countryOf))];
-      const flagBtn = (k) => `<button data-act="land" data-land="${k}" class="city land" title="Cities in ${k === 'fi' ? 'Finland' : k === 'lv' ? 'Latvia' : 'Estonia'}"><i class="gflag ${k}"></i><span>${COUNTRY_NAMES[k]}</span></button>`;
+      const flagBtn = (k) => `<button data-act="land" data-land="${k}" class="city land" title="Cities in ${COUNTRY_TITLE[k]}"><i class="gflag ${k}"></i><span>${COUNTRY_NAMES[k]}</span></button>`;
       const rowOf = (land) => OTHERS.filter((c) => countryOf(c) === land).map(cityBtn).join('') + lands.filter((k) => k !== land).map(flagBtn).join('');
-      cityRow = lands.length > 1 ? rowOf : null;
-      const cities = lands.length > 1 ? rowOf(countryOf(CITY)) : OTHERS.map(cityBtn).join('');
+      // (a phone's, ?fin=1: all countries' flags on it, one of them open with its cities, src/citybar.js)
+      const bar = CITY_BAR && isTouch && lands.length > 1;
+      cityRow = lands.length < 2 ? null : bar ? (land) => landLine(land, cityBtn) : rowOf;
+      const cities = cityRow ? cityRow(bar ? firstLand() : countryOf(CITY)) : OTHERS.map(cityBtn).join('');
+      if (CITY_BAR && cityRow) tp.classList.add(bar ? 'lands' : 'tight');
       // (two other cities: their buttons as a row of their own under the tracks', Martin 9 Dec 2026 "Cities as separate
       // row?": with a third city's button in the one row it ran under the lap clock's lines on phones and over NO LAP
       // YET on a computer narrower than 1450 px. One other city: first in the tracks' row, as since 1 Dec.)
@@ -5218,6 +5222,12 @@ function cityCounts() {
     // (a full room: FULL in place of its count, Martin 2 Dec 2026)
     const t = board?.full(c) ? ' (FULL)' : n == null ? '' : ` (${n})`;
     if (el.textContent !== t) el.textContent = t;
+  }
+  // (a phone's flags, src/citybar.js: how many in all of that country's cities, yours with them)
+  for (const el of document.querySelectorAll('#trackpills [data-ln]')) {
+    let n = 0;
+    for (const c of CITIES) if (countryOf(c) === el.dataset.ln) n += c === CITY ? (mp.shown ? mp.present().length + 1 : 0) : board?.online(c) || 0;
+    if (el.textContent !== `${n}`) el.textContent = n;
   }
 }
 

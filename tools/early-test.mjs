@@ -1,6 +1,6 @@
 // The rules of src/early.js: which iPhone page starts lighter than the last one, and when it is lifted again; and what such a page says of its
 // last second goes through the statistics' own counting (worker/stats.js `dth`), a made-up line does not.   node tools/early-test.mjs
-// And src/lighter.js: how many lost graphics take how much of the look.
+// And src/lighter.js: how many lost graphics take how much of the look, and which of an iPhone's pages count as thrown out.
 import { register } from 'node:module';
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
   if (s === 'cloudflare:workers') return { url: 'data:text/javascript,export class DurableObject {}', shortCircuit: true };
@@ -14,7 +14,7 @@ globalThis.location = { search: '' };
 globalThis.HTMLCanvasElement = class { getContext() { return null; } };
 globalThis.document = { addEventListener() {}, visibilityState: 'visible' };
 const { judge, lifted } = await import('../src/early.js');
-const { stepOf, lighterSearch } = await import('../src/lighter.js');
+const { stepOf, lighterSearch, thrownOut, oneMore } = await import('../src/lighter.js');
 
 let bad = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad++; };
@@ -53,13 +53,22 @@ check(lighterSearch('?riga=1', 1) === '?riga=1&newlook=0&taa=0&lighter=newlook.t
 check(lighterSearch('?riga=1&newlook=0&taa=0&lighter=newlook.taa', 0) === '?riga=1', 'and out of it again');
 check(lighterSearch('?riga=1&taa=1', 1) === '?riga=1&taa=1&newlook=0&lighter=newlook', 'what a person wrote there stays');
 check(lighterSearch('?set=glow:1,blur:1', 0) === '?set=glow:1,blur:1' && lighterSearch('', 0) === '', 'any other page keeps its address to the letter');
+// an iPhone's page that was thrown out counts too (26 Dec 2026), told by the crash guard's mark
+check(thrownOut({ own: dead(400), now }) === now - 5000, 'an iPhone\'s page thrown out in this tab counts, however long it had been open');
+check(thrownOut({ own: dead(400, 3 * H), now }) === 0 && thrownOut({ now }) === 0, 'not from a mark of hours ago (the whole browser was closed), nor without one');
+check(thrownOut({ shared: dead(20, 60000), now }) === now - 60000 && thrownOut({ shared: dead(400, 60000), now }) === 0 && thrownOut({ shared: dead(20, 60000), older: false, now }) === 0 && thrownOut({ shared: dead(20, 9000), now }) === 0,
+  'found in a new tab: its first 75 s alone, on an older iPhone, once nobody writes it');
+let lost = [];
+for (const t of [now - 9000, now - 9000, now - 8900, now - 4000, now]) lost = oneMore(lost, t);
+check(lost.length === 3 && oneMore(lost, 0) === lost, 'the same death told twice counts once');
+check(stepOf(oneMore(oneMore(day(5), now - 60000), now - 5000), now) === 1, 'the third page thrown out in a day opens the next one with less of the look');
 // the statistics
 const { addBundle } = await import('../worker/stats.js');
 const t = {};
 addBundle(t, { v: 1, city: 'tartu', dth: {
-  '844x390|chrome|v18|e0|page|0-5|o5-14|k0|parked passat': 1, '844x390|chrome|v18|e1|card|garage|o0|k0|-': 2,
+  '844x390|chrome|v18|e0|page|0-5|o5-14|k0|parked passat': 1, '844x390|chrome|v18|e1|card|garage|o0|k0|-': 2, '844x390|chrome|v18|e2l1|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l3|page|90+|o0|k0|-': 1,
   '844x390|chrome|v18|e0|page|<b>|o0|k0|x': 1, '844x390|opera|v18|e0|page|0-5|o0|k0|x': 1, '844x390|chrome|v18|e7|page|0-5|o0|k0|x': 1 } });
-check(Object.keys(t.dth || {}).length === 2, 'the two real lines of a page that died are counted, three made-up ones are not');
+check(Object.keys(t.dth || {}).length === 3, 'the three real lines of a page that died are counted, four made-up ones are not');
 const full = {};
 for (let i = 0; i < 9; i++) addBundle(full, { v: 1, city: 'tartu', dth: Object.fromEntries(Array.from({ length: 100 }, (_, k) => [`844x390|chrome|v18|e0|page|0-5|o0|k0|job ${i} ${k}`, 1])) });
 check(Object.keys(full.dth).length === 300, 'and no more than 300 different ones a day');

@@ -2789,6 +2789,13 @@ riga whichs is wet you can use 4": 3 stopping zones, 4 water in the tracks, 5 ru
 - A square's painted lines go through `world.wornLines` there (`src/world/wear/paint.js`): each knows its place in its lane, so a new painted line needs nothing for it. Elsewhere `roads.js` draws them as ever.
 - Water in the tracks says how wet it is in the frame's alpha (the lesser of two, `MinEquation`), so the wet street's own mirror does the rest; where that pass is not, it mirrors the sky itself.
 - Cracks and broken edges are one picture made in Blender (`tools/bake/blender/roadwear.py`), the loose pieces beside them go through `src/race/litter.js`.
+- Tartu (Rõngu), Tallinn (Tapa), Pärnu and Rapla have the broken edges and their loose pieces alone, behind `?fin=1` until Estonia's additions go live together (the same day; Martin: "The coarse
+  tarmac edges are amazing. I think is Def one thing for other worlds too", then "add the estinia additions currently under fin=1"): some 3,300 km of edges, wherever drawn tarmac ends without a
+  kerb, none within 60 m of a timed lap, and nothing of it felt by a wheel. `EDGES` in `roadwear.js`; after a new bake of a city's streets, kerbs or hand-made ground
+  `node tools/roadside-dump.mjs <city> <dump>` and `python3 -I tools/bake/roadwear.py city=tartu|tln|prn|rpl dump=<dump>`. Two things gave way there: the pale line painted for a kerb where a
+  street has none (`src/world/wear/bare.js`; Tartu's went before) and the pale mist of the photo at the tarmac's edge (`SHARP_EDGE`, the laps too).
+- What Estonia's four get of the Finnish cities' and Riga's richer things asks `EE_MORE` (`src/city.js`; `&eemore=0`) and is exported in `src/cities/estonia.js`, a file that only such a page loads,
+  so the live pages stay as light as they are until Martin says launch.
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,

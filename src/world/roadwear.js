@@ -1,12 +1,15 @@
 // How the streets of the new cities are worn (Martin, 26 Dec 2026: "regular roads in new cities and countries - is ther epossibility to add variance a bit there
 // too. like soome heavy used street lanes have more of a double track look, also a bit perhaps worn into lower", then of eight more ideas "do all except 4, with maybe
 // more focus on 3, 5 and 7 (7 with even blender if possible? ...) also for riga whichs is wet you can use 4"). Helsinki, Hämeenlinna and Riga; `?roadwear=0` without.
+// Tartu, Tallinn, Pärnu and Rapla have its broken edges alone, and what lies loose there (he, the same afternoon: "The coarse tarmac edges are amazing. I think is Def one
+// thing for other worlds too"; with ?fin=1, EE_MORE): nothing of it is felt by a wheel, none within 60 m of a timed lap (`EDGES`).
 // How much drives in which lane, where it stops, where a street has cracked, been dug up or has no kerb is worked out beforehand (tools/bake/roadwear.py), a
 // file a map square. For each tile of 160 m near the car two pieces are made of it (src/world/wear/shape.js, in the shape worker; src/world/wear/look.js how they
 // are drawn): what multiplies the road (tracks, stopping zones, oil, strips) and what lies on it (sealed cracks, broken edges). And the tracks, the ripples
 // and the strips are what the wheels meet: `world.addBump`. Nothing of it on a bridge, on stone, on gravel or by a timed lap.
 import * as THREE from 'three';
-import { DATA, HEL, HML, RIGA } from '../city.js';
+import { parts } from '../cities/parts.js';
+import { CITY, DATA, EE_MORE, HEL, HML, RIGA } from '../city.js';
 import { jobs } from '../jobs.js';
 import { createLitter } from '../race/litter.js';
 import { haze, still } from '../still.js';
@@ -17,23 +20,22 @@ import { THIN } from './thinfade.js';
 import { CELL, G, G0, S, TILE, feelAt, tilesOf, wholeWear } from './wear/shape.js';
 import { WEAR, markMaterial, markPictures, trackMaterial, waterMaterial } from './wear/look.js';
 import { wornLines } from './wear/paint.js';
-import HEL_LIST from './hel/wearlist.json';
-import HML_LIST from './hml/wearlist.json';
-import RIGA_LIST from './riga/wearlist.json';
 
-export const ROAD_WEAR = (HEL || HML || RIGA) && !(typeof location !== 'undefined' && /[?&]roadwear=0/.test(location.search));
+const EDGES = !(HEL || HML || RIGA);                              // (a city with the broken edges alone)
+export const ROAD_WEAR = (!EDGES || EE_MORE) && !(typeof location !== 'undefined' && /[?&]roadwear=0/.test(location.search));
 /** The sliders' figures (src/tune.js: ROAD WEAR, WORN PAINT, WATER IN THE TRACKS): what is asked of one it has not is undefined. */
 export const roadWorn = {
-  of: { rwear: WEAR.road, rpaint: WEAR.paint, ...(RIGA ? { rwater: WEAR.water } : {}) },
+  of: { rwear: WEAR.road, ...(EDGES ? {} : { rpaint: WEAR.paint }), ...(RIGA ? { rwater: WEAR.water } : {}) },
   get(k) { return ROAD_WEAR ? this.of[k]?.value : undefined; },
   set(k, v) { if (this.of[k]) this.of[k].value = Math.min(2, Math.max(0, v)); },
 };
-const HAS = new Set(!ROAD_WEAR ? [] : HEL ? HEL_LIST : HML ? HML_LIST : RIGA_LIST);
+let HAS = new Set();                                              // (the squares that have a file: `wearSquares` in src/cities/<city>.js, Estonia's in estonia.js)
 
 /** Before any map square is asked for: a square's wear comes with it (s.wear: { buf, tiles }, or null). */
 export function roadWearWorld(world) {
   if (!ROAD_WEAR) return;
-  world.wornLines = wornLines;                                    // (src/world/roads.js: a square's painted lines)
+  HAS = new Set(parts[CITY].wearSquares);
+  if (!EDGES) world.wornLines = wornLines;                        // (src/world/roads.js: a square's painted lines)
   world.onSectorAsk((s) => {
     const key = `${s.sx}_${s.sz}`;
     s.wear = null;
@@ -73,7 +75,7 @@ export function createRoadWear(scene, world, { phone = false, sun = null, sound 
   const sx0 = Math.min(...keys.map((k) => k[0])), sx1 = Math.max(...keys.map((k) => k[0])) + 1, sz0 = Math.min(...keys.map((k) => k[1])), sz1 = Math.max(...keys.map((k) => k[1])) + 1;
   const X0 = G0 + sx0 * S, Z0 = G0 + sz0 * S, NX = (sx1 - sx0) * 4, table = new Array(NX * (sz1 - sz0) * 4).fill(null), live = new Map(), easing = new Set();
   // (ground a hand lower, not a kerb: `noKerb`; the pavements over it are laid on the map's own ground, so nothing of it is in their way: `clearOf`)
-  world.addBump({
+  if (!EDGES) world.addBump({
     x0: X0, z0: Z0, x1: G0 + sx1 * S - 0.001, z1: G0 + sz1 * S - 0.001, noKerb: true, clearOf: () => true,
     at(x, z) {
       const a = Math.floor((x - X0) / TILE), b = Math.floor((z - Z0) / TILE), F = table[b * NX + a];
@@ -94,7 +96,7 @@ export function createRoadWear(scene, world, { phone = false, sun = null, sound 
     haze.inAside(m, false);
     group.add(m);
   };
-  speck(trackMaterial(THIN));
+  if (!EDGES) speck(trackMaterial(THIN));
   if (RIGA) speck(waterMaterial());
   jobs.add(function* () {
     while (pics === undefined) yield 'wait';
@@ -120,9 +122,9 @@ export function createRoadWear(scene, world, { phone = false, sun = null, sound 
       put(e, geo, trackMaterial(THIN), 'road wear', 1, near);
       if (RIGA) { e.water = put(e, geo, waterMaterial(), 'road wear, water', 1.05, near); e.water.visible = rains; }
     }
-    e.feel = got.feel; table[e.cell] = got.feel;
+    if (!EDGES) { e.feel = got.feel; table[e.cell] = got.feel; }
     // (under the car's own wheels it comes up over a second, not at once)
-    if (at && at.x > e.x - 4 && at.x < e.x + TILE + 4 && at.z > e.z - 4 && at.z < e.z + TILE + 4) easing.add(got.feel); else got.feel.k = 1;
+    if (e.feel && at && at.x > e.x - 4 && at.x < e.x + TILE + 4 && at.z > e.z - 4 && at.z < e.z + TILE + 4) easing.add(got.feel); else if (e.feel) got.feel.k = 1;
     if (!got.mark && !got.bits.length) return;
     while (!lies) yield 'wait';
     if (live.get(k) !== e) return;

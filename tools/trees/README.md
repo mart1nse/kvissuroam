@@ -23,6 +23,10 @@ perhaps?"): the same leaves and bark with sprays close round the stem on every s
 before its stem at every whorl). A third of the pines and half the spruces, each by its own place (`FULL` in `src/trees/index.js`), so one stands among others. 26 to 81 KB a file. The spruces right
 beside the Pirita-Kose road, whose boughs are cut short towards it (`byRoad`), are all made of the fuller one: their short side is the one a driver looks at.
 
+20 and 21 are the two **in bloom**, on Riga's pages alone (Martin, 25 Dec 2026, of twenty ideas for Riga: "Do ... 16"): a horse chestnut with its white candles and a lilac, a bush of 3 to 5 m. Their
+flowers are cards of their own, upright at the twigs' ends (`blooms` in `sprays.py`), coloured by the kind's `dots`; `bloom: true` in `kinds.js` keeps the top fifth of the far views' scale for them
+(`APART_BLOOM` in `views.js`: lines a page has only where such a kind is). Which trees they are: `tools/riga/bloom.py`; the petals under them: `src/world/riga/petals.js`.
+
 A tree with an old number (0 to 6: broad or needle, from a laser scan) is given a kind by its place (`kindOf` in `src/trees/index.js`), and a crown thinner than
 its kind grows is widened there.
 

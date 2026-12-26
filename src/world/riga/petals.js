@@ -90,13 +90,15 @@ function looseMaterial(uniforms, near, far) {
 
 // The carpet: two layers of small squares fixed to the map, a petal in as many of them as the patch is thick there
 const SQUARE = 0.06, ROUND = 192;                 // (m; after so many squares the numbers begin again, small enough to be exact)
-function carpetMaterial(far) {
+function carpetMaterial(uniforms) {
   const m = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   m.name = 'petals, lying';
   keepWet(m);                                     // (on wet stone the street's mirror stays under them: src/wetalpha.js)
   m.onBeforeCompile = (s) => {
+    s.uniforms.uCar = uniforms.car; s.uniforms.uEnd = uniforms.end;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aAt, aLie, aHow;
+      uniform vec4 uCar[3]; uniform float uEnd;
       varying vec2 vGrid; varying vec3 vBed; varying float vLilac;`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(-aHow.x, 1.0, -aHow.y));')
       .replace('#include <begin_vertex>', `
@@ -105,7 +107,7 @@ function carpetMaterial(far) {
         off *= aLie.w > 0.0 ? 0.0 : 1.0;                                    // (one that falls has no carpet)
         vec3 transformed = vec3(aAt.x + off.x, aAt.y + 0.012 + dot(off, aHow.xy), aAt.z + off.y);
         vGrid = (transformed.xz - floor(aAt.xz / ${(SQUARE * ROUND).toFixed(2)}) * ${(SQUARE * ROUND).toFixed(2)}) / ${SQUARE.toFixed(3)};
-        vBed = vec3(position.x, across, (strip ? -1.0 : 1.0) * aHow.z * (1.0 - smoothstep(${(far * 0.62).toFixed(1)}, ${far.toFixed(1)}, distance(aAt.xyz, cameraPosition)))); vLilac = aHow.w;`)
+        vBed = vec3(position.x, across, (strip ? -1.0 : 1.0) * aHow.z * (1.0 - smoothstep(0.45 * uEnd, uEnd, distance(aAt.xz, uCar[0].xy)))); vLilac = aHow.w;`)
       .replace('#include <project_vertex>', NEARER(0.010));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec2 vGrid; varying vec3 vBed; varying float vLilac;
@@ -127,17 +129,17 @@ function carpetMaterial(far) {
         diffuseColor = vec4(mix(one.rgb, petalColour(0.45, 0.5, vLilac), max(flat1, step(one.a, 0.001))), mix(one.a, mean, flat1));
         if (diffuseColor.a < 0.01) discard;`);
   };
-  m.customProgramCacheKey = () => `riga petals lying ${far}`;
+  m.customProgramCacheKey = () => 'riga petals lying';
   return m;
 }
 
 export function createPetals(scene, world, { phone = false, pave = null } = {}) {
   if (!PETALS) return null;
-  const ROOM = phone ? 190 : 620, REACH = phone ? 34 : 62, NEAR_ROOM = phone ? 80 : 270, LOOSE_TO = phone ? 22 : 36, FALLS = phone ? 2 : 6;
-  const U = { car: { value: Array.from({ length: CARS }, () => new THREE.Vector4(1e6, 1e6, 0, 1)) }, go: { value: new THREE.Vector4() } };
+  const ROOM = phone ? 420 : 760, REACH = phone ? 46 : 62, NEAR_ROOM = phone ? 80 : 270, LOOSE_TO = phone ? 22 : 36, FALLS = phone ? 2 : 6;
+  const U = { car: { value: Array.from({ length: CARS }, () => new THREE.Vector4(1e6, 1e6, 0, 1)) }, go: { value: new THREE.Vector4() }, end: { value: 20 } };
   const data = new Float32Array(ROOM * F), beds = new Map();                                    // (a tree's patches, worked out once and kept while the car is near)
   const at = { x: 1e9, z: 1e9 }, FOUND = [], out = [];
-  let loose = null, carpet = null, buf = null, busy = false, patches = 0, level = -1, again = 0;
+  let loose = null, carpet = null, buf = null, busy = false, patches = 0, level = -1, again = 0, end = 20;
 
   function piece(pos, idx, material, name, seat) {
     const g = new THREE.InstancedBufferGeometry();
@@ -159,7 +161,7 @@ export function createPetals(scene, world, { phone = false, pave = null } = {}) 
     }
     buf = new THREE.InstancedInterleavedBuffer(data, F); buf.setUsage(THREE.DynamicDrawUsage);
     loose = piece(pos, idx, looseMaterial(U, LOOSE_TO * 0.45, LOOSE_TO), 'petals of the chestnuts and lilacs, loose', seat);
-    carpet = piece(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]), new Uint16Array([0, 2, 1, 0, 3, 2]), carpetMaterial(REACH), 'petals of the chestnuts and lilacs, lying');
+    carpet = piece(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]), new Uint16Array([0, 2, 1, 0, 3, 2]), carpetMaterial(U), 'petals of the chestnuts and lilacs, lying');
   }
 
   // A disc on the ground, as wide as the ground there is even: beside a kerb or a step a smaller one, right on it none
@@ -264,7 +266,7 @@ export function createPetals(scene, world, { phone = false, pave = null } = {}) 
     const y = write(list, n, 0.4 + 0.6 * level);
     let k = 0;
     while (k < n && k < NEAR_ROOM && list[k].d < LOOSE_TO * LOOSE_TO) k++;
-    patches = n;
+    patches = n; end = Math.max(8, (n < list.length ? Math.sqrt(list[n - 1].d) : REACH) - STEP * 0.75);          // (where the room was full: the carpet thins out before it)
     buf.clearUpdateRanges(); buf.addUpdateRange(0, n * F); buf.needsUpdate = true;
     show(carpet, n, y, REACH + 4); show(loose, k, y, LOOSE_TO + 12);
   }
@@ -289,6 +291,7 @@ export function createPetals(scene, world, { phone = false, pave = null } = {}) 
       if (!patches) return;
       const C = U.car.value, dry = 1 - 0.75 * Math.min(1, DAMP.rain.value);
       U.go.value.w = (performance.now() / 1000) % 3600;
+      U.end.value += (end - U.end.value) * Math.min(1, dt * 1.5);
       wake(C[0], car, 0, dt, dry);
       let a = null, b = null, da = far2, db = far2;
       if (others) for (let i = 0; i < others.length; i++) { const o = others[i], x = o.x - car.x, z = o.z - car.z, d = x * x + z * z; if (d < da) { b = a; db = da; a = o; da = d; } else if (d < db) { b = o; db = d; } }

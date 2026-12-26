@@ -4360,7 +4360,7 @@ function buildMenu() {
   const defs = CAR_GROUPS.map((g, i) => ({ name: g.name, ids: [...g.ids, ...(i === CAR_GROUPS.length - 1 ? CAR_ORDER.filter((id) => !listed.has(id)) : [])] }));
   garage = createGarage({ root: $('#cards'), cars: CARS, groups: defs, picked: carId, onPick: (id) => setCar(id) });
   layoutMenu();
-  if (GARAGE_MAP) import('./garagemap/index.js').then(mapGarage).catch((err) => console.warn('the garage of before:', err));
+  if (GARAGE_MAP) gmapSoon = import('./garagemap/index.js').then(mapGarage).catch((err) => console.warn('the garage of before:', err)).finally(() => { gmapSoon = null; });
   $('#drive').addEventListener('click', () => startDriving());
   // (a key typed into the name or the plate never gets here: those boxes keep their keys to themselves)
   addEventListener('keydown', (e) => {
@@ -4384,7 +4384,7 @@ function buildMenu() {
 // The garage of three countries over the one of before (GARAGE_MAP, src/garagemap/index.js): it is what is seen and pressed,
 // the picks go to the track picker and setCar as ever. gmPick: what was picked there since the last drive, null when
 // nothing was (DRIVE says CONTINUE then, and the car stays where it is).
-let gmap = null, gmPick = null, gmTrack = null;
+let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch,
@@ -4829,6 +4829,8 @@ let drivenOnce = false;
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && (drivenOnce || gmap) && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); if (!gmap?.back() && drivenOnce) startDriving(true); } }, true);
 function openGarage() {
   if (mode !== 'drive') return;
+  // (come from another city and G pressed at once: the garage of three countries is a moment away, the one of before is not shown for it)
+  if (gmapSoon) { gmapSoon.then(openGarage); return; }
   // the track picker on the track the car is at, the one H would take it back to (asked before the garage ends a lap:
   // a timed lap's own track), so that DRIVE leaves it there; a pick in the garage still moves it. Pärnu and Tallinn too
   // (Martin 10 Dec 2026: the Audru circuit driven, the garage still showed the rallycross and DRIVE said RALLYCROSS)

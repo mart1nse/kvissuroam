@@ -96,8 +96,9 @@ if (only.includes('malmi')) {
   await p.click('#gmap [data-l=fi]'); await p.click('#gmap [data-track=malmi]');
   ok((await on(p)).track === 'malmi', 'the card is picked among Helsinki\'s'); await p.click('#drive');
   ok(await p.waitForURL(/city=helsinki/, { waitUntil: 'commit', timeout: 60000 }).then(() => true, () => false), 'the page goes to Helsinki');
-  ok(await drives(p, line), `and stands on the strip: ${await where(p)}`); await onRoad(p); await until(p, () => document.body.classList.contains('gm'));     // (its file comes by itself, late on a busy machine)
+  ok(await drives(p, line), `and stands on the strip: ${await where(p)}`); await onRoad(p);
   await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  ok(await p.evaluate(() => document.body.classList.contains('gm')), 'G at once after a trip: the new garage, never the one of before');
   ok(await until(p, () => document.querySelector('#gmap .tc.on')?.dataset.track === 'malmi', null, 3000), 'the garage has it picked still');
   await p.click('#gmap [data-track=thunder]'); await p.click('#drive');
   ok(await until(p, ({ x, z }) => __game.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) > 2000, line), `Thunder picked there goes to the circuit: ${await where(p)}`); await onRoad(p);

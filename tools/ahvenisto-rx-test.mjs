@@ -265,16 +265,16 @@ if (does('ways')) {
   const tap = async (act, ty) => { await p.evaluate((a) => document.querySelector(`[data-act="${a}"]`).click(), act); await p.waitForTimeout(1500); if (ty) await p.waitForFunction((k) => __game.car.tyres === k, ty, { timeout: 30000 }).catch(() => 0); return p.evaluate(() => ({ ...T.now(), ty: __game.car.tyres, bar: [...document.querySelectorAll('[data-act^="track-"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim()) })); };
   let r = await tap('track-rx', 'gravel');
   const near = (q, [x, z], d = 4) => Math.hypot(q.x - x, q.z - z) < d;
-  check(near(r, RX.pts[848]) && r.on && !r.lap && r.ty === 'gravel', 'RALLYCROSS puts the car before the line, on gravel tyres', JSON.stringify(r));
-  await p.evaluate((F) => { T.drive(T.ring(T.RP, 848, 848 + 300), { top: 20, lat: 4, secs: 40 }); }, 0);
+  check(near(r, RX.pts[823], 5) && r.on && !r.lap && r.ty === 'gravel', 'RALLYCROSS puts the car before the line, on gravel tyres', JSON.stringify(r));
+  await p.evaluate((F) => { T.drive(T.ring(T.RP, 823, 823 + 325), { top: 20, lat: 4, secs: 40 }); }, 0);
   const mid = await p.evaluate(() => T.now());
   await p.keyboard.press('h'); await p.waitForTimeout(2500);
   r = await p.evaluate(() => T.now());
-  check(mid.on && mid.rxOn && near(r, RX.pts[848]) && !r.rx, 'H in the middle of its lap: back there, the lap over', JSON.stringify([mid, r]));
+  check(mid.on && mid.rxOn && near(r, RX.pts[823], 5) && !r.rx, 'H in the middle of its lap: back there, the lap over', JSON.stringify([mid, r]));
   r = await tap('track-toome', 'road');
   check(near(r, LAP.pts[LAP.spawn]) && !r.on && r.ty === 'road', 'AHVENISTO from there: the hairpin\'s exit, road tyres, the circuit', JSON.stringify(r));
   r = await tap('track-drift');
-  check(!r.on, 'and DRIFT its own start boxes', JSON.stringify(r));
+  check(!r.on && near(r, [LAP.pts[0][0] - 20 * 0.55586, LAP.pts[0][1] - 20 * 0.83128], 1.3), 'and DRIFT its own place on the grid, 20 m before the line', JSON.stringify(r));
 }
 if (does('things')) {
   const r = await p.evaluate(({ RXC, HW }) => {

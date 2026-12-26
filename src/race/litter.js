@@ -38,7 +38,8 @@
 //   tint     [a, b] two colours its copies' own tint goes between, where the model leaves the colour to it
 //   shade    how dark the spot of shade under it (1 a stone, 0.25 a few needles)
 //   glow     how much of its own colour it gives whatever light there is (0 to 0.45): a thin leaf lets light through and is no black spot in a cold evening
-//   cap      how many of it are ever round a car at once (else counted from what the place laid)
+//   cap      how many of it are ever round a car at once (else counted from what the place laid); where it is full the farthest are left out
+//   pale     how many times as light as its model it is at a tint of white (1): rubber grey with dust, `tint` going from black to it
 //   stay     it never flies itself (moss in a joint); with `breaks` it gives off what it is made of, under a wheel and in a car's wind (a drift of leaves)
 //   rough    'leaf' or 'lump': it has a plainer shape from `fine` m on (15; roughOf below)
 //   curl     how far its way bends to one side, of its length (leaves whirl, a stone does not)
@@ -67,7 +68,7 @@ export const BITS = {
 };
 
 const S = 16, G = 9.81;                      // figures a bit; the way down
-const CELL = 4, HASH = 4096, FILL = 6;       // m a square of the ground bits are looked up by; m driven between two fillings
+const CELL = 4, HASH = 16384, FILL = 6;       // m a square of the ground bits are looked up by; m driven between two fillings
 const PUFFS = 160, PUFFS_PHONE = 48, FAR = 60, CARS = 6;
 const t00 = performance.now() / 1000;
 
@@ -197,7 +198,7 @@ function shapeOf(u, K) {
   for (let i = 0; i < C; i++) {
     const b = i * 16, x = D.getInt16(b, true) / 20000, z = D.getInt16(b + 4, true) / 20000;
     pos[i * 3] = x; pos[i * 3 + 1] = D.getInt16(b + 2, true) / 20000 - lo; pos[i * 3 + 2] = z; ex += x * x; ez += z * z;
-    for (let j = 0; j < 3; j++) { nor[i * 4 + j] = D.getInt8(b + 8 + j); const v = D.getUint8(b + 12 + j) / 255, li = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; col[i * 4 + j] = Math.round(255 * Math.sqrt(li)); }
+    for (let j = 0; j < 3; j++) { nor[i * 4 + j] = D.getInt8(b + 8 + j); const v = D.getUint8(b + 12 + j) / 255, li = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; col[i * 4 + j] = Math.min(255, Math.round(255 * Math.sqrt(li * (K.pale || 1)))); }
     col[i * 4 + 3] = D.getUint8(b + 15); kin.set(k, i * 4);
   }
   ex = 2.1 * Math.sqrt(ex / C); ez = 2.1 * Math.sqrt(ez / C);                   // (its shade as wide as most of it, not as its farthest blade)
@@ -291,14 +292,19 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     for (let q = 0; q < S; q++) a[d + q] = A[o + q];
     p.ids[p.n] = i; SLOT[i] = p.n++; PIN[i] = k; dirty[k] = 1;
   }
+  function fillCell(c, d, x, z, keep) {
+    for (let i = HEAD[((c * 73856093) ^ (d * 19349663)) & (HASH - 1)]; i >= 0; i = NEXT[i]) {
+      const o = i * S, px = A[o + 4], pz = A[o + 6], dx = px - x, dz = pz - z, r = pools[KIND[i]].r;
+      // (other squares may share its list: a bit is taken with its own alone)
+      if (dx * dx + dz * dz < r * r && (i & 63) < keep && Math.floor(px / CELL) === c && Math.floor(pz / CELL) === d && A[o] !== 0 && (A[o + 3] > 0 || now < A[o + 8] + A[o + 9])) add(i, KIND[i]);
+    }
+  }
   function fill(x, z) {
     fx = x; fz = z;
     for (let k = 0; k < pools.length; k++) { const p = pools[k]; for (let j = 0; j < p.n; j++) SLOT[p.ids[j]] = -1; p.n = 0; dirty[k] = 1; }
-    const keep = Math.round(level * 64);
-    for (let i = 0; i < N; i++) {
-      const o = i * S, dx = A[o + 4] - x, dz = A[o + 6] - z, r = pools[KIND[i]].r;
-      if (dx * dx + dz * dz < r * r && A[o] !== 0 && (i & 63) < keep && (A[o + 3] > 0 || now < A[o + 8] + A[o + 9])) add(i, KIND[i]);
-    }
+    // (by the squares of the ground round it, the nearest first: a lap may have a hundred thousand bits, and where a pool is full it is the farthest that are left out)
+    const keep = Math.round(level * 64), cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), R = Math.ceil(widestSeen / CELL);
+    for (let ring = 0; ring <= R; ring++) for (let a = -ring; a <= ring; a++) for (let b = -ring; b <= ring; b += a === -ring || a === ring ? 1 : 2 * ring || 1) fillCell(cx + a, cz + b, x, z, keep);
     for (let k = 0; k < pools.length; k++) { const s = pools[k].im.boundingSphere; s.center.set(x, 0, z); s.radius = 400; }
   }
   // a bit's sixteen figures again, for the card
@@ -388,7 +394,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     fly(i, ux * on - uz * out, up, uz * on + ux * out);
   }
   // ---- the wind behind a car, its tail from (x0, z0) to (x1, z1) this frame: light things near its way stir, drawn after it and in towards its middle
-  let widest = 0;
+  let widest = 0, widestSeen = 0;          // (m: how far off a kind feels it at most; how far off one is seen)
   function gust(x0, z0, x1, z1, y, half, v, ux, uz) {
     const wx = x1 - x0, wz = z1 - z0, l2 = wx * wx + wz * wz, pad = half + widest;
     if (l2 < 1e-6) return;
@@ -566,8 +572,8 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
     *build(group, bits, fineOf = null) {
       let got = null, over = false, pic = null;
       Promise.all(units.map(unitFile)).then((l) => { got = new Map(); for (const m of l) for (const [k, u] of m) got.set(k, u); }).catch((e) => console.warn(`the track's litter could not be loaded (${e.message})`)).finally(() => { over = true; });
-      // (dust is only raised from the fine layer: a place without one has no use for its picture and its program)
-      const img = new Image(); let seen = !fineOf; img.onload = () => { pic = new THREE.Texture(img); seen = true; }; img.onerror = () => { seen = true; }; if (fineOf) img.src = `${import.meta.env.BASE_URL}data/litter/puffs.webp`;
+      // (dust is only raised from the fine layer: a place without one has no use for its picture and its program, nor one that says `dust: false`: rubber alone raises none)
+      const img = new Image(), dusty = !!fineOf && fineOf.dust !== false; let seen = !dusty; img.onload = () => { pic = new THREE.Texture(img); seen = true; }; img.onerror = () => { seen = true; }; if (dusty) img.src = `${import.meta.env.BASE_URL}data/litter/puffs.webp`;
       if (fineOf) fine = yield* layFine(group, { ...fineOf, phone });
       while (!over || !seen) yield 'wait';
       if (!got) return;
@@ -595,6 +601,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
         const cap = Math.max(1, K[k].cap || Math.min(900, Math.ceil(lot * 0.85)) + spareN[k]), g = have[k] ? shapeOf(got.get(K[k].of || NAMES[k]), K[k]) : new THREE.BufferGeometry();
         pools.push(poolOf(g, mat, cap, r, NAMES[k]));
         if (K[k].wind > 0 && K[k].air > widest) widest = K[k].air;
+        if (r > widestSeen) widestSeen = r;
         if (have[k]) { group.add(pools[k].im); if (K[k].rough) FAR_OF[k] = M; }
         yield;
       }

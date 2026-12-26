@@ -15,6 +15,7 @@ import { AHVRX_RELAX } from './ahvrxrelax.js';
 export const AHVRX_LAP_MIN = 25000;
 // the inside of each bend by course point (left 1, right -1), read off the course's own line
 export const AHVRX_BENDS = [[55, 75, 1], [127, 162, -1], [186, 212, 1], [260, 311, -1], [425, 435, -1], [641, 674, 1], [709, 767, -1], [798, 838, -1]];
-// the RALLYCROSS button's spot: out of the last bend, 100 m before the line
-export const AHVRX_SPAWN = 848;
-export const AHVRX_RX = rxRules(TX, { lapMin: AHVRX_LAP_MIN, bends: AHVRX_BENDS, wheels: { free: 0.5, step: 1, relax: AHVRX_RELAX }, spawn: AHVRX_SPAWN, spawnAhead: 12, finOutL: 2, finOutR: 2 });
+// the RALLYCROSS button's spot: at the last bend's end, 123 m before the line, left of the course's middle and facing down the straight, as he stood in
+// his picture (Martin, 26 Dec 2026: "rallycross (a bit further back than now)"; 26 m further on until then)
+export const AHVRX_SPAWN = 823;
+export const AHVRX_RX = rxRules(TX, { lapMin: AHVRX_LAP_MIN, bends: AHVRX_BENDS, wheels: { free: 0.5, step: 1, relax: AHVRX_RELAX }, spawn: AHVRX_SPAWN, spawnAhead: 50, spawnLeft: 3.6, finOutL: 2, finOutR: 2 });

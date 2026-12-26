@@ -52,7 +52,8 @@ function* pile(phone) {
 }
 
 const REACH = { value: 40 };
-function material(tex, phone) {
+// pale: how much lighter than black the dustiest of the rubber is (1: none of it)
+function material(tex, phone, pale) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   m.name = 'track litter, fine'; m.userData.shared = true;
   m.onBeforeCompile = (s) => {
@@ -60,7 +61,7 @@ function material(tex, phone) {
     s.vertexShader = 'attribute vec4 aLit;\nattribute vec4 aLit2;\nvarying vec4 vLit;\nvarying vec2 vLit2;\nvarying vec3 vLitP;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   vLit = aLit; vLit2 = aLit2.xy; vLitP = vec3(position.xz, length(mvPosition.xyz));
   { ${slopeLift(0.05)}  gl_Position = projectionMatrix * mvPosition; }`);
-    const lay = (k, w) => `  if (${w} > 0.004) litOver(texture(uLitPics, vec3(uv, ${k.toFixed(1)})) * vec4(vec3(${GAIN[k].toFixed(2)}), 1.0), ${w} * drift, ${COVER[k].toFixed(3)}, ${f3(MEAN[k])}, tiny);\n`;
+    const lay = (k, w) => `  if (${w} > 0.004) litOver(texture(uLitPics, vec3(uv, ${k.toFixed(1)})) * vec4(vec3(${GAIN[k].toFixed(2)}${k ? '' : ' * grey'}), 1.0), ${w} * drift, ${COVER[k].toFixed(3)}, ${f3(MEAN[k])}${k ? '' : ' * greys'}, tiny);\n`;
     s.fragmentShader = `uniform highp sampler2DArray uLitPics;
 uniform float uLitReach;
 varying vec4 vLit;
@@ -88,35 +89,37 @@ void litOver(vec4 t, float w, float share, vec3 mean, float tiny) {
     float film = vLit2.y * (0.35 + 0.9 * n1) * (0.7 + 0.6 * n2);
     litSum = vec4(0.112, 0.102, 0.088, 0.30 * min(film, 1.0));
     litSum.rgb *= 0.85 + 0.3 * n2;
+    float grey = ${pale > 1 ? `mix(1.0, ${pale.toFixed(1)}, smoothstep(0.3, 0.75, litn(vLitP.xy * 23.0)))` : '1.0'}, greys = ${pale > 1 ? (1 + 0.45 * (pale - 1)).toFixed(2) : '1.0'};
     // (where much rubber lies it lies all over, with bits twice as large among it: the ridge beside a racing line, seen on as a dark streak where each is too small)
     if (vLit.x > 0.3) {
       float much = min(1.0, (vLit.x - 0.3) * 1.6) * (0.55 + 0.45 * min(drift, 1.2));
-      litOver(vec4(${f3(MEAN[0])}, 1.0), much, 0.14, ${f3(MEAN[0])}, 1.0);
-      litOver(texture(uLitPics, vec3(uv.yx * 0.53 + 0.37, 0.0)) * vec4(vec3(${GAIN[0].toFixed(2)}), 1.0), much, 0.34, ${f3(MEAN[0])}, smoothstep(0.7, 2.7, lod - 0.9));
+      litOver(vec4(${f3(MEAN[0])}, 1.0), much, 0.14, ${f3(MEAN[0])} * greys, 1.0);
+      litOver(texture(uLitPics, vec3(uv.yx * 0.53 + 0.37, 0.0)) * vec4(vec3(${GAIN[0].toFixed(2)} * grey), 1.0), much, 0.34, ${f3(MEAN[0])} * greys, smoothstep(0.7, 2.7, lod - 0.9));
     }
 ${lay(0, 'vLit.x * mix(1.0, max(1.0, drift) / max(drift, 0.01), vLit.x * vLit.x)')}${lay(3, 'vLit.w')}${lay(1, 'vLit.y')}${lay(4, 'vLit2.x')}${lay(2, 'vLit.z')}    litSum.a *= 1.0 - smoothstep(uLitReach * 0.6, uLitReach, vLitP.z);
     if (litSum.a < 0.004) discard;
     diffuseColor = litSum;
   }`);
   };
-  m.customProgramCacheKey = () => 'track-litter-fine' + (phone ? 'p' : '');
+  m.customProgramCacheKey = () => `track-litter-fine${phone ? 'p' : ''}${pale}`;
   return m;
 }
 
 // group: where the strips go; P: the lap's points ([x, z]); NORM: each point's way across the road (unit, to its + side);
 // left, right: Float32Array, how far the tarmac reaches to the - and the + side of each point, in metres (both positive);
 // y(x, z, i): the road's top; weigh(i, o, W): writes how much of each of the six kinds lies at lap point i, o metres to its + side,
-// 0 to 1, into W, and W[6], how readily dust flies up there (left alone: 1). Returns { under(x, z, y, i, W): the same as laid, read back for a wheel at (x, z), and the lap point it is by, or -1;
+// 0 to 1, into W, and W[6], how readily dust flies up there (left alone: 1); cols: where it is asked and drawn, if the place knows better than even shares of each half (a
+// narrow ridge on a wide road would fall between those): a Float32Array of as many metres to the + side for each lap point, in order; pale: `material`. Returns { under(x, z, y, i, W): the same as laid, read back for a wheel at (x, z), and the lap point it is by, or -1;
 // reach(m) }.
-export function* layFine(group, { P, NORM, left, right, Y, y, weigh, phone }) {
+export function* layFine(group, { P, NORM, left, right, Y, y, weigh, phone, cols = null, pale = 1 }) {
   const N = P.length, F = phone ? [-1, -0.94, -0.84, -0.68, -0.42, 0, 0.42, 0.68, 0.84, 0.94, 1] : [-1, -0.955, -0.89, -0.8, -0.68, -0.52, -0.32, -0.1, 0.1, 0.32, 0.52, 0.68, 0.8, 0.89, 0.955, 1];
-  const C = F.length, W = new Float32Array(KINDS), w8 = new Uint8Array(N * C * KINDS);
-  const off = (i, c) => (F[c] < 0 ? F[c] * left[i] : F[c] * right[i]);
+  const C = cols ? cols.length / N : F.length, W = new Float32Array(KINDS), w8 = new Uint8Array(N * C * KINDS);
+  const off = (i, c) => (cols ? cols[i * C + c] : F[c] < 0 ? F[c] * left[i] : F[c] * right[i]);
   for (let i = 0; i < N; i++) {
     for (let c = 0; c < C; c++) { W.fill(0); W[6] = 1; weigh(i, off(i, c), W); for (let k = 0, o = (i * C + c) * KINDS; k < KINDS; k++) w8[o + k] = Math.round(255 * Math.max(0, Math.min(1, W[k]))); }
     if (jobs.late()) yield;
   }
-  const tex = yield* pile(phone), mat = tex ? material(tex, phone) : null, meshes = [];
+  const tex = yield* pile(phone), mat = tex ? material(tex, phone, pale) : null, meshes = [];
   REACH.value = phone ? 22 : 42;
   const some = (i, c) => { for (let k = 0, o = (i * C + c) * KINDS; k < DRAWN; k++) if (w8[o + k] > 1) return true; return false; };
   for (let s = 0; mat && s < N; s += STRETCH) {
@@ -168,8 +171,8 @@ export function* layFine(group, { P, NORM, left, right, Y, y, weigh, phone }) {
       const o = (x - P[i][0]) * NORM[i][0] + (z - P[i][1]) * NORM[i][1], f = o < 0 ? o / left[i] : o / right[i];
       if (f < -1.02 || f > 1.02) { for (let k = 0; k < KINDS; k++) out[k] = 0; return o; }
       let c = 0;
-      while (c < C - 2 && F[c + 1] < f) c++;
-      const t = Math.max(0, Math.min(1, (f - F[c]) / (F[c + 1] - F[c]))), a = (i * C + c) * KINDS;
+      if (cols) while (c < C - 2 && cols[i * C + c + 1] < o) c++; else while (c < C - 2 && F[c + 1] < f) c++;
+      const t = Math.max(0, Math.min(1, cols ? (o - cols[i * C + c]) / (cols[i * C + c + 1] - cols[i * C + c] || 1) : (f - F[c]) / (F[c + 1] - F[c]))), a = (i * C + c) * KINDS;
       for (let k = 0; k < KINDS; k++) out[k] = (w8[a + k] * (1 - t) + w8[a + k + KINDS] * t) / 255;
       return o;
     },

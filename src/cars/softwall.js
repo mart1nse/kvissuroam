@@ -1,6 +1,6 @@
 // Walls that give a little (Martin, 25 Dec 2026, of Ahvenisto's drift layout: "make the rear bumpers of the cars "soft" so there is less of a
 // sudden impact when clipping the rear in the outside barrier? or make the surface of the walls just a touch softer too, so you can
-// just get away with a few brushes there"). Only where the place says so (`world.softWalls`: there while no timed lap runs,
+// just get away with a few brushes there"). Only where the place says so (`world.softWalls`: there and never on a timed lap,
 // src/race/ahvdriftlap.js); every other wall in every city is as hard as it was, to the last figure.
 //
 // Two things make a brush of the tail end a slide. The wall stops it in one step of the physics, and as the tail is a long lever
@@ -32,5 +32,6 @@ export function cushion(car, m, dt, w) {
   w[0] += j * nx / m; w[1] += j * nz / m;
   car.yawRate += rn * j / car.iz;
   car.hit = Math.max(car.hit, -vn * 0.4);                        // (heard and felt as a brush)
+  car.gaveAt = car.time;                                         // (a lap that was on is over with it: ahvdriftlap.js)
   return true;
 }

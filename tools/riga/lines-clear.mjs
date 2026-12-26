@@ -1,15 +1,15 @@
 // What a car would meet on the tracks where trams and trains drive (tram lines: tools/riga/lines.py): the walls, the hand-made places' solids and ledges, tree
 // trunks and raised pavements of the running game, looked for along every line. Dev server first; some three minutes for Tallinn, in parts side by side.
 //
-//     node tools/riga/lines-clear.mjs city=tln <out.json> [part=1/2]        (riga without city=)        PORT=5198
+//     node tools/riga/lines-clear.mjs city=tln <out.json> [part=1/2] [trains]        (riga without city=; trains: along their lines instead)        PORT=5198
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Line } from '../../src/world/riga/timetable.js';
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { ({ chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright')); }
-const args = process.argv.slice(2), TLN = args.includes('city=tln'), out = args.find((a) => a.endsWith('.json')), [part, of] = (args.find((a) => a.startsWith('part=')) || 'part=1/1').slice(5).split('/').map(Number);
-const lines = JSON.parse(readFileSync(new URL(`../../public/data/${TLN ? 'tln/tramlines' : 'riga/lines'}.json`, import.meta.url))).filter((d) => d.tram).map((d) => new Line(d));
+const args = process.argv.slice(2), TLN = args.includes('city=tln'), TRAINS = args.includes('trains'), WIDE = TRAINS ? 0.6 : 0, out = args.find((a) => a.endsWith('.json')), [part, of] = (args.find((a) => a.startsWith('part=')) || 'part=1/1').slice(5).split('/').map(Number);
+const lines = JSON.parse(readFileSync(new URL(`../../public/data/${TLN ? 'tln/tramlines' : 'riga/lines'}.json`, import.meta.url))).filter((d) => !!d.tram === !TRAINS).map((d) => new Line(d));
 // the points 2 m apart, each place once; and stops some 180 m apart that see all of them
 const pts = [], seen = new Set(), o = [0, 0, 0];
 for (const l of lines) for (let s = 0; s < l.metres; s += 2) {
@@ -32,7 +32,7 @@ await page.waitForFunction(() => window.__game?.world && window.__game.car, null
 await page.evaluate(() => { __game.renderer.render = () => {}; });
 const finds = [];
 for (const [x, z, near] of stops) {
-  const got = await page.evaluate(async ([x, z, near]) => {
+  const got = await page.evaluate(async ([x, z, near, wide]) => {
     const { world, renderer } = __game, { jobs } = await import('/src/jobs.js');
     renderer.render = () => {};
     await world.loadAround(x, z, 260);
@@ -42,20 +42,20 @@ for (const [x, z, near] of stops) {
     for (const [px, py, pz] of near) {
       const say = (what, by, extra) => out.push([what, +px.toFixed(1), +pz.toFixed(1), +by.toFixed(2), extra]);
       const d = world.sdfAt(px, pz), own = world.deckUnder?.(px, pz, py + 0.5);
-      if (d < 1.2 && !(own > -1e3 && py > world.heightAt(px, pz) + 1.5)) say('wall', d, +(world.heightAt(px, pz) - py).toFixed(1));
-      for (const b of world.solidsNear(px, pz, 1.3, S)) {
+      if (d < 1.2 + wide && !(own > -1e3 && py > world.heightAt(px, pz) + 1.5)) say('wall', d, +(world.heightAt(px, pz) - py).toFixed(1));
+      for (const b of world.solidsNear(px, pz, 1.3 + wide, S)) {
         // (the box's own nearest corner or side to the point)
         const dx = b.x - px, dz = b.z - pz, u = Math.cos(b.yaw), w = Math.sin(b.yaw), X = Math.abs(dx * u - dz * w), Z = Math.abs(dx * w + dz * u), g = Math.hypot(Math.max(0, X - b.hx), Math.max(0, Z - b.hz));
-        if (g < 1.25) say('solid', g, [+b.x.toFixed(1), +b.z.toFixed(1), +b.hx.toFixed(1), +b.hz.toFixed(1), b.y, b.high]);
+        if (g < 1.25 + wide) say('solid', g, [+b.x.toFixed(1), +b.z.toFixed(1), +b.hx.toFixed(1), +b.hz.toFixed(1), b.y, b.high]);
       }
-      world.trunksNear(px, pz, 1.7, T);
+      world.trunksNear(px, pz, 1.7 + wide, T);
       for (let i = 0; i < T.length; i += 3) say('tree', Math.hypot(T[i] - px, T[i + 1] - pz), [+T[i].toFixed(1), +T[i + 1].toFixed(1)]);
       const up = world.kerbAt(px, pz);
       if (up > 0.03) say('pavement', up, null);
-      if (world.ledgePush(px, pz, py, 1.1, L)) say('ledge', 0, null);
+      if (world.ledgePush(px, pz, py, 1.1 + wide, L)) say('ledge', 0, null);
     }
     return { out, jobs: jobs.pending };
-  }, [x, z, near]).catch((e) => ({ out: [['error', x, z, 0, e.message.slice(0, 200)]] }));
+  }, [x, z, near, WIDE]).catch((e) => ({ out: [['error', x, z, 0, e.message.slice(0, 200)]] }));
   finds.push(...got.out);
   console.log(`${x.toFixed(0)}, ${z.toFixed(0)}: ${got.out.length}${got.jobs ? ' (still building)' : ''}`);
 }

@@ -2210,7 +2210,8 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
   (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
   A read of the sun's shadow in any program is `shadowRead(map, at)` (`src/shadowread.js`; the same day, Martin: "decrease the cost on graphics card?"), and any other read inside an `if` says its own level (`textureLod`): Windows takes a plain one out
-  of the `if` and does it for every pixel of the screen.
+  of the `if` and does it for every pixel of the screen. On Martin's Mac one drew thin dotted lines along the `if`'s edge, on both sides
+  of every road, which no picture made here shows (26 Dec 2026, told from his picture and imitated: `rLod` in `src/world/terrain.js`).
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
@@ -2223,7 +2224,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   sky are same"). One sun: the disc in the sky, the light, the shadows and the rays stand one way, and SUN HEIGHT moves them all (`sunTo` in `src/world/sky.js`). One picture of the crowns as that sun
   sees them goes along with the car (`canopy.js`), one pattern of gaps for all of them (`gaps.js`), the houses in it too. The ground, the cars, the mists and the sun's own shadow of a tree
   read it, and the finish's light pass asks it along each pixel's way (`light.js`): so a ray, the gap it comes through and the patch of sun it ends on are one thing. What is to throw shade there is drawn into that
-  picture; nothing gets rays of its own. The ground's program has all of a card's 16 pictures with it (the test machine takes 32 and says nothing: `tools/look-test.mjs` counts them), so a new one there
+  picture; nothing gets rays of its own. A ray near by that sweeps over the picture quicker than the eye follows it is an even light as strong (`uRaySweep`; 26 Dec: "perhaps the sunrays a touch flickering"; `node tools/trees/rays-sweep.mjs`). The ground's program has all of a card's 16 pictures with it (the test machine takes 32 and says nothing: `tools/look-test.mjs` counts them), so a new one there
   wants another's place. three.js hands every Lambert material the scene's environment by itself: the pools read that one (`envMap`), and a second name for it had cost the driven roads' grass its place.
   How it is tuned: `tools/trees/README.md`.
 - A phone and the lower levels take the `-s` files; an iPhone short of memory far views of 64 px (`tight`).
@@ -2319,6 +2320,8 @@ piece of it asks that. What is merged here everybody drives in now.
   - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
     joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
     are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
+    The lap's own kerbs (`src/race/kerbs.json`) step by 20 cm every 2 m: what is drawn of them runs even (`evened` in
+    `src/race/trackkerbs.js`, 11 cm at most to a side), what a wheel feels is the old line to the last figure (`feltAt`).
     GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) is felt on the pavement's side of its line; until 24 Dec 2026 the
     old look (`?blender=0`, weak computers) drew it on the road's.
   - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too
@@ -2552,6 +2555,8 @@ of its files. How each tool works: `tools/tln/README.md`.
   players share, as Riga's; made in Blender with Helsinki's kit. What runs again after a bake, and in which order, is in `tools/tln/README.md`, "The trams". Whatever is set down in the city keeps
   off their tracks (`rails.json`): a post, a shelter, a tree or a wall there is driven through, `node tools/riga/lines-clear.mjs city=tln` finds them. Nothing of them is fetched
   until the car is within 1.4 km of a line (`tramsNear`), so never on the two laps.
+  And its orange trains on the railway (the same day; `tools/tln/README.md`, "The railway and its orange trains"): 250 km of track, 34 platforms, three ways out of the main station. A train that
+  ends there goes out again as a train of the line back (`first` in `src/world/riga/timetable.js`). A wrong bridge or wire is mended in `rails.py`, never in the game.
 
 ## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus

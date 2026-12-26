@@ -14,6 +14,8 @@ page whose file did not come.
   `person.py`, `extras.py`: skin, face, eyes, shoes, cap, sunglasses.
 - `blender/bake.py`: each fine piece thinned, laid flat, its colour, folds and open sky looked up into one picture a person. `pack.py`: what the game reads,
   `public/data/heroes/<name>.bin` and `.webp`, with two thinner lists of triangles over the same points and a bone half way in each joint.
+  It also hangs a shirt's back straight from side to side, brings what is worn under it behind it and lets that go with the cloth (else a leg that runs comes through in dark splinters),
+  and paints the scalp as the hair. After any change look at the figures from behind, running and bent: `tools/herolab.html?who=mint&at=0,0.25,0.5&view=...`.
 - `blender/people.py` is the list: one recipe a person. `python people.py drape <name>`, `make <name>`, `look <name>`, then `pack.py <name>`.
 - `blender/gear.py`: rack, bar, plates, plate tree, mat, basket, discs, bag, garden chair, tables, drinks (`public/data/heroes/gear.bin`).
 

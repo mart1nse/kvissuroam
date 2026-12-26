@@ -957,14 +957,18 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             if (G_FINE && eK > 0.0) rB = textureLod(uRoad, suv, eLod);
             bool eFlat = rB.b < 0.004 && abs(rd.g - 0.5) > 0.4 && abs(rB.g - rd.g) < 0.004 && (rB.r < 0.004 || rB.r > 0.996);          // (the green's own edge, half way down, reads the same both ways too: the kerb's line)
           #endif
+          // (Each read below says its own level, rLod, worked out here before the branches. Left to the card, a read whose place is worked out
+          // inside a branch has no sure level at the branch's edge: on Martin's Mac the pixels along the edge of eFlat's patches, a staircase of
+          // 2.5 m some way inside and outside every road, read the picture's smallest copy, thin dotted zigzags over the stones of Küüni, 26 Dec 2026)
+          float rLod = 0.5 * log2(max(max(dot(gDx, gDx), dot(gDy, gDy)), 1e-12)) + log2(float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0));
           vec4 rdS;
-          if (gFar || (!G_FINE && dist > 25.0)) rdS = texture2D(uRoad, suv, 0.7);
+          if (gFar || (!G_FINE && dist > 25.0)) rdS = textureLod(uRoad, suv, rLod + 0.7);
           else if (!G_FINE) rdS = textureLod(uRoad, suv, 0.7);
           #ifdef EDGE_BLEND
           else if (eFlat) rdS = rd;
           #endif
-          else rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
-            + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
+          else rdS = 0.25 * (textureLod(uRoad, suv + tx, rLod) + textureLod(uRoad, suv + vec2(-tx.x, tx.y), rLod)
+            + textureLod(uRoad, suv + vec2(tx.x, -tx.y), rLod) + textureLod(uRoad, suv - tx, rLod));
           ${BORN_NEW ? 'if (gDeck > 0.5) rdS = rd;' : ''}
           float road = smoothstep(0.4, 0.6, rdS.r);
           ${SHARP_EDGE ? `// (SHARP_EDGE at the top: seK how much of it, near the camera and not at a street's kerb, seN its crumbs, 0 to 1; the read rises over a metre

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { canvasPage, frontPacking } from './packfront.js';
 
-const MADE = 1;                                                  // (raise it when the files change: a browser keeps what it has)
+const MADE = 2;                                                  // (raise it when the files change: a browser keeps what it has)
 const files = new Map();
 
 async function unpacked(r) {

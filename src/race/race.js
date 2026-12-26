@@ -873,6 +873,12 @@ export function escapeHtml(s) {
 // the ground paints each road (and its kerb line) along them, so the kerbs of the lap zigzagged next
 // to the straight glow. Along the lap, pull those centre lines onto the track's smooth centre line
 // (resampled every 2 m), easing back to the mapped line where a street leaves the track.
+// On Küüni, which runs straight on where the lap turns off at the first corner and comes in at the last, that easing is
+// over before the bend (PART metres of the street all go along with the lap): it was drawn half a metre after the lap
+// first, and its painted kerb with it (Martin, 26 Dec 2026: "some wavy kerbs and lines in toomemägi"). And its pieces end
+// square (`butt`, roadtex.js): laid over each other with round ends they stood out by a hand's breadth where they meet.
+// The other corners have their kerbs and paving laid to the line as it is.
+const PART = 8, STRAIGHT_ON = (r) => r.name === 'Küüni tänav' && r.w < 16;
 export function snapRoadsToTrack(vectors) {
   const track = createTrack();
   const { P, tan, N } = track;
@@ -889,12 +895,12 @@ export function snapRoadsToTrack(vectors) {
       }
     }
     if (!near) continue;
-    const out = [];
-    let hint = -1, moved = false;
+    const at = [];                                // [x, z, the lap's own middle there, how much it goes along with the lap, metres on]
+    let hint = -1, on = 0;
     for (let k = 0; k < r.pts.length - 1; k++) {
       const a = r.pts[k], b = r.pts[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
-      const steps = Math.max(1, Math.ceil(l / 2));
-      for (let s = 0; s < steps; s++) {
+      const steps = Math.max(1, Math.ceil(l / 2)), last = k === r.pts.length - 2 ? 1 : 0;
+      for (let s = 0; s < steps + last; s++) {
         const x = a[0] + (dx * s) / steps, z = a[1] + (dz * s) / steps;
         const n = track.nearest(x, z, hint);
         let w = 0, q = null;
@@ -905,11 +911,21 @@ export function snapRoadsToTrack(vectors) {
           const along = Math.abs((dx * tan[i][0] + dz * tan[i][1]) / (l || 1));
           w = smooth((3 - n.d) / 1.5) * smooth((along - 0.85) / 0.1);
         }
-        if (w > 0) moved = true;
-        out.push(w > 0 ? [x + (q[0] - x) * w, z + (q[1] - z) * w] : [x, z]);
+        at.push([x, z, q, w, on + (l * s) / steps]);
       }
+      on += l;
     }
-    out.push(r.pts[r.pts.length - 1]);
+    const straight = STRAIGHT_ON(r), part = straight ? PART : 0;
+    if (straight) r.butt = 1;
+    let moved = false;
+    const out = at.map(([x, z, q, own, m], k) => {
+      if (k === at.length - 1) return r.pts[r.pts.length - 1];       // (its end stays: another street begins there)
+      let w = own;
+      for (let j = k - 1; w > 0 && j >= 0 && m - at[j][4] <= part; j--) w = Math.min(w, at[j][3]);
+      for (let j = k + 1; w > 0 && j < at.length && at[j][4] - m <= part; j++) w = Math.min(w, at[j][3]);
+      if (w > 0) moved = true;
+      return w > 0 ? [x + (q[0] - x) * w, z + (q[1] - z) * w] : [x, z];
+    });
     if (moved) r.pts = out;
   }
 }

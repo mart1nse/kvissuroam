@@ -11,3 +11,10 @@ export const RUNS_OF = { hameenlinna: true };
 export const RUNS_ON = !!RUNS_OF[CITY];
 // (is a lap of this page's one of the board's: a circuit's lap has no track of its own)
 export const driftLap = (lap) => !!DRIFT_ON && (lap.track || 'toome') === DRIFT_ON;
+// A page whose address changes how a car steers or grips (the switches for trying things: main.js, linegrip.js) drives another car than
+// everybody else's, a Focus on keys that never spins: it counts and shows its scores, and sends none to a drift board (26 Dec 2026,
+// Martin: "Only the three cheats"). A new switch of that kind gets its name here.
+const SWITCHES = ['opplock', 'rwdlock', 'hotlock', 'opprate', 'oppfrom', 'donut', 'turnin', 'inward', 'linegrip'];
+export const switchedIn = (search) => { const p = new URLSearchParams(search); return SWITCHES.some((k) => p.has(k)); };
+export const SWITCHED = typeof location !== 'undefined' && switchedIn(location.search);
+if (SWITCHED && (DRIFT_ON || RUNS_ON)) console.info('steering switches in the address: drift scores stay on this page');

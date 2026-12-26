@@ -185,6 +185,11 @@ export function seenWorld(world) {
   world.addClearing({ x0: -480, z0: -80, x1: 200, z1: 420, test: (x, z) => x > -480 && x < 200 && z > -80 && z < 420 && (inside(x, z) || boxes.some((b) => { const dx = x - b.x, dz = z - b.z; return Math.abs(dx * b.c - dz * b.s) < b.hx + 0.9 && Math.abs(dx * b.s + dz * b.c) < b.hz + 0.9; })) });
 }
 
+// ---- how much of a car's speed the lap's rails and walls take while it leans on them (src/cars/physics.js wallScrub; Helsinki Thunder's own figure,
+// hel/thunderplan.js SCRUB). Martin, 26 Dec 2026: "do cheating and edge case and innovative approaches checks for ahvenisto": the steel rail on the outside
+// of a bend steered a car round it that hardly braked, with no penalty: 1.3 s quicker at 1,400 to 1,600 m, a third of a second in the
+// first bend. With it every such ride found is slower than the road (tools/soft-wall-test.mjs)
+export const SCRUB = 0.7;
 // ---- what a car meets of it (world.addSolids): boxes, hx along, hz across (`cover`: a covered wall's, which gives: softcovers.js)
 let solidList = null;
 export function seenSolids() {

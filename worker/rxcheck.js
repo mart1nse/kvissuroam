@@ -61,7 +61,14 @@ function rxLoose(xs, zs) {
   }
   return loose;
 }
-return { rxCheck, rxLoose };
+// the penalty seconds that places of a lap earn, whatever else is wrong with it (worker/seenline.js: where its car was seen, some 0.3 s apart)
+function rxPen(xs, zs, yaws, dims) {
+  const st = newLap(EASE);
+  st.i = xs.length ? where(xs[0], zs[0]).i : 0;
+  for (let i = 1; i < xs.length; i++) judgeStep(st, xs[i], zs[i], 0.1, yaws?.[i], dims);
+  return st.pen;
+}
+return { rxCheck, rxLoose, rxPen };
 }
 export const { rxCheck, rxLoose } = rxChecker(AUDRU_RX);
 export const SM_CHECK = rxChecker(SM_RULES);

@@ -36,7 +36,7 @@ import { driftHalo } from './drifthalo.js';
 import { FORK_SIGN, createForkSign } from './forksign.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
-import { POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
+import { SCRUB, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
 import { FALLEN_EVERYWHERE } from '../fin/nature.js';               // (then the city's own fallen leaves lie here too)
 import { createTrackLitter, LITTER } from './tracklitter.js';
@@ -302,7 +302,12 @@ export function ahvenistoWorld(world) {
   for (const p of FURN.posts) solids.push({ x: p.x - p.fx * 0.5, z: p.z - p.fz * 0.5, yaw: Math.atan2(p.fx, p.fz), hx: 1.28, hz: 0.55 });
   for (const b of FURN.signs) for (const u of legsOf(b)) solids.push({ x: b.x - b.fz * u, z: b.z + b.fx * u, yaw: 0, hx: 0.2, hz: 0.2 });
   // (and the stadium's buildings, src/world/hml/paddock.js, and what else stands round the lap, seen.js)
-  world.addSolids(solids.concat(paddockSolids(), seenSolids().filter((b) => !(covers && b.cover) && !overDeck(b.x, b.z)), covers ? backSolids() : []));
+  // (all of it takes speed off a car that leans on it, SCRUB, but on a drift run, whose walls give: physics.js; what stands behind the
+  // cloth covers takes none: those cost enough as they give, and a hit there is to stay soft)
+  const lap = solids.concat(paddockSolids(), seenSolids().filter((b) => !(covers && b.cover) && !overDeck(b.x, b.z)));
+  world.addSolids(lap.map((b) => ({ ...b, scrub: SCRUB })));
+  if (covers) world.addSolids(backSolids());
+  if (bridge) bridge.scrub = SCRUB;              // (the bridge's own railings: data.js railPush)
   // the tunnel's walls and what stands under the bridge stop a car on the road below and never one up on the deck: piers, which
   // have a top (src/world/data.js)
   const tunnel = (world.vectors?.decks || []).find((d) => d.n === 'Ahvenisto tunnel');
@@ -314,7 +319,8 @@ export function ahvenistoWorld(world) {
 // the construction of the posts more visible"): bare earth to a wheel between the lower road's own edges and the slopes, whatever
 // road goes over it; a car stops at the feet of the legs and up the slope where the girder comes down to its roof.
 const GIRDER = 0.95;          // m from the bridge's top down to its girder's underside: a pier's top, so a car on the deck passes it
-const under = (roof, x, z, nx, nz, half, thick) => [x, z, nx, nz, half, roof(x, z)[1] - GIRDER, thick];
+const PIER_SCRUB = SCRUB + 0.35;          // (0.35: a box's own rub, which a pier has none of)
+const under = (roof, x, z, nx, nz, half, thick) => [x, z, nx, nz, half, roof(x, z)[1] - GIRDER, thick, 0, PIER_SCRUB];
 function underBridge(world, deck, roof) {
   const over = world.surfaceAt, pad = deck.hw + 1, X = deck.pts.map((p) => p[0]), Z = deck.pts.map((p) => p[1]);
   const x0 = Math.min(...X) - pad, x1 = Math.max(...X) + pad, z0 = Math.min(...Z) - pad, z1 = Math.max(...Z) + pad;
@@ -338,7 +344,7 @@ function underBridge(world, deck, roof) {
   return list;
 }
 const at2 = (p, y, nx, nz, out, up) => [p[0] + nx * out, y + up, p[1] + nz * out];
-const pierOf = ([ax, az, bx, bz, , , ta, tb, nx, nz]) => [(ax + bx) / 2 + nx * 0.3, (az + bz) / 2 + nz * 0.3, nx, nz, Math.hypot(bx - ax, bz - az) / 2 + 0.05, Math.min(ta, tb), 0.3];
+const pierOf = ([ax, az, bx, bz, , , ta, tb, nx, nz]) => [(ax + bx) / 2 + nx * 0.3, (az + bz) / 2 + nz * 0.3, nx, nz, Math.hypot(bx - ax, bz - az) / 2 + 0.05, Math.min(ta, tb), 0.3, 0, PIER_SCRUB];
 // A wing wall holds the bank and never stands over it (Martin, 20 Dec 2026, of the first picture under the bridge: "seems
 // like possibly cant drive through", "review all under and oerpasses so that they make sense": the wings stood as thin
 // fins well over the ground behind them): each end's top is at most 0.35 m over the map's ground 1.4 m behind the wall.

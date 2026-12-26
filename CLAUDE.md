@@ -2073,6 +2073,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
   `?softcovers=0`), on timed laps too: `soft` of `addTyreWall` (`src/cars/tyrewall.js`), any wall's that says how far each of its points may go. It takes speed as long as a car leans on it, more than the
   road costs: a wall made soft anywhere else is searched for a quicker way along it first. `node tools/soft-wall-test.mjs` (no page, some seconds).
+- Its rails and hard walls take a car's speed for as long as it leans on them (26 Dec 2026; Martin: "do cheating and edge case and innovative approaches checks"; `SCRUB` in `src/world/hml/seen.js`,
+  Helsinki Thunder's way): along one bend's rail an M3 was 1.3 s quicker than on the road. `node tools/soft-wall-test.mjs`. And the server holds a lap in both cities to the places it saw the car at, its time,
+  car and name (`worker/seenline.js`, `node tools/lap-cheat-test.mjs`): a new city's room gets its name in `LINE_ROOMS`.
 - The rallycross there, and three tracks on one start line (25 Dec 2026; Martin: "start whichever trac you want going over the start line and thien yiyu have options where
   turn by your won. without separate modes per se"; `tools/fin/README.md`, "The rallycross"): circuit, drift course and rallycross (`rx` of Hämeenlinna's room) share the main straight, and the
   turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there

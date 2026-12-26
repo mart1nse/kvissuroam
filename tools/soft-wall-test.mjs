@@ -14,7 +14,7 @@ globalThis.location = { search: '?fin=1&city=hameenlinna', href: 'http://localho
 const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] }, logLevel: 'error' });
 const load = (f) => vite.ssrLoadModule(f);
 const { softCovers, backSolids } = await load('/src/world/hml/softcovers.js');
-const { sheets, seenSolids } = await load('/src/world/hml/seen.js');
+const { sheets, seenSolids, SCRUB } = await load('/src/world/hml/seen.js');
 const RAILS = (await load('/src/world/hml/rails.js')).default;
 const { createCar, stepCar } = await load('/src/cars/physics.js');
 const { tickTyreWalls, mendTyreWalls } = await load('/src/cars/tyrewall.js');
@@ -39,7 +39,7 @@ function worldOf(kind) {
   const W = { meta: { riverLevel: -10 }, wheelGround: true, waterLevelAt: () => -100, sdfAt: () => 100, sdfGrad: (x, z, o) => o, heightAt: () => 0, floorAt: () => 0, kerbAt: () => 0,
     surfaceAt: (x, z) => { let bd = 1e9, bi = 0; for (const i of near.get(Math.round(x / 20) * 4096 + Math.round(z / 20)) || []) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bd < (HW[bi] + 0.6) ** 2 || (bd < 22 ** 2 && runOff(x, z, bi)) ? 1 : 2; },
     solidsNear(x, z, reach, out) { out.length = 0; const seen = new Set(); cells({ x, z }, reach, (k) => { for (const b of grid.get(k) || []) if (!seen.has(b)) { seen.add(b); if (Math.abs(b.x - x) <= reach + b.hx + b.hz && Math.abs(b.z - z) <= reach + b.hx + b.hz) out.push(b); } }); return out; } };
-  const covers = kind === 'soft' ? softCovers(W) : null, list = railBoxes.concat(kind === 'soft' ? backSolids() : kind === 'hard' ? seenSolids().filter((b) => b.cover) : []).map((b) => ({ ...b }));
+  const covers = kind === 'soft' ? softCovers(W) : null, list = railBoxes.concat(kind === 'soft' ? backSolids().map((b) => ({ ...b, back: true })) : kind === 'hard' ? seenSolids().filter((b) => b.cover) : []).map((b) => ({ ...b, scrub: kind === 'soft' && !b.back ? SCRUB : 0 }));   // (the game's own; the other two as nothing took any speed)
   for (const b of list) cells(b, Math.hypot(b.hx, b.hz), (k) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); });
   return Object.assign(W, { covers, kind });
 }
@@ -166,14 +166,25 @@ const PLANS = [
     [0.070408, 0.455898, 0.717798, -0.430035, -1.009613, -1.373802, -1.898909, -1.825043, -1.952303, -1.418638, -0.681669, 0.48021, 0.807851,
       0.676099, 0.468154, 1.143275, 0.81418, 1.11224, 0.856443, 1.128191, 1.044605, 0.854954, 0.941955, 0.837123, -0.650232, 0.394188]],
 ];
+const RAIL = { at: [1400, 1600, 32.477723, 4, 1],
+  road: [-0.801155, 0.841812, 0.70216, 0.412352, 0.367813, -0.172271, -0.887388, -0.630361, 0.1527, 0.640898, -0.582524, -0.418059, 0.900902, 0.505427,
+    0.515138, 0.5802, 0.744547, 0.602447, 0.66863, 0.679347, 0.955519, 1.094828, 0.991202, 0.918217, 0.12758, 0.456378],
+  free: [1.011005, -0.186081, 0.489504, 0.22089, 0.545327, 0.572897, 0.04374, 2.0513, 2.013866, 2.577921, 2.737486, 0.905462, 0.95648, 0.991883,
+    1.204966, 0.963627, 1.01908, 0.99965, 0.891622, 1.101679, 1.119346, 1.008527, 0.853076, 0.877787, -0.597175, 0.160917],
+  lean: [-0.071, 0.851134, -0.800997, -0.969433, 1.133443, 1.111735, 0.954816, 1.011952, 1.031329, 0.874058, -0.373298, 0.492398, 0.565484, 1.27315,
+    0.736623, 0.889463, 1.218672, 0.234778, 0.952114, 0.837989, 0.9218, 0.818427, 0.827778, 0.811985, 0.091978, 0.148421] };
 if (process.argv[2] !== 'search') {
   console.log('\nleaning on the wall round a bend, the M3');
   const open = worldOf('open');
   for (const [i, [road, box, cloth]] of PLANS.entries()) {
     const Q = CORNERS[i], a = corner(Q[5] ? hard : open, Q, road), b = corner(hard, Q, box), c = corner(soft, Q, box), d = corner(soft, Q, cloth);
-    console.log(`${Q[0]} to ${Q[1]} m: the road ${a.t.toFixed(2)} s, along the hard wall ${b.t.toFixed(2)}, the same way along the soft one ${c.t > 90 ? 'stopped' : c.t.toFixed(2)}, the best way along it ${d.t.toFixed(2)}`);
-    ok(a.t < 90 && d.t < 90 && c.t > a.t + 0.1 && d.t > a.t + 0.1, `${Q[0]} m: leaning on the soft wall is slower than the road`);
+    console.log(`${Q[0]} to ${Q[1]} m: the road ${a.t.toFixed(2)} s, along the hard wall ${b.t.toFixed(2)}, the same way along the soft one ${c.t > 90 ? 'stopped' : c.t.toFixed(2)}, the best way along it ${d.t > 90 ? 'stopped' : d.t.toFixed(2)}`);
+    ok(a.t < 90 && c.t > a.t + 0.1 && d.t > a.t + 0.1, `${Q[0]} m: leaning on the soft wall is slower than the road`);
   }
+  // the steel rail and the wall of blocks outside the bend at 1,400 to 1,600 m, where leaning paid most: 1.3 s under the road until they took speed (SCRUB in seen.js)
+  const a = corner(open, RAIL.at, RAIL.road), b = corner(hard, RAIL.at, RAIL.free), c = corner(soft, RAIL.at, RAIL.free), d = corner(soft, RAIL.at, RAIL.lean);
+  console.log(`rail, 1400 to 1600 m: the road ${a.t.toFixed(2)} s, along rails that take nothing ${b.t.toFixed(2)}, the same way along the game's ${c.t > 90 ? 'stopped' : c.t.toFixed(2)}, the best way along them ${d.t.toFixed(2)}`);
+  ok(a.t < 90 && b.t < a.t - 0.5 && c.t > a.t + 0.1 && d.t > a.t + 0.1, 'leaning on the rail is slower than the road');
 }
 if (process.argv[2] === 'search') {
   // (a plain search: many starts, the better ones changed a little at a time; `lean`: only ways that touch the wall count)

@@ -18,8 +18,11 @@ const GONE = 22, GONE_S = 1.5;      // m from the course for so long
 const HOLE = 640;           // the long gravel's last point before the drift layout's own ground
 const own = (i) => { for (const [a, b] of RX.RX.gravel) if (i >= a && i <= Math.min(b, b > HOLE && a < HOLE ? HOLE : b)) return true; return false; };
 
+// metres past the course, beside the first gravel by the ground Martin drew on its outside (ahvrxrelax.js): whoever turns off straight onto that
+// has taken the rallycross's turn as well. By the long gravel the border alone: a circuit lap run wide there may cross such ground and go on.
+const past = (w, x, z) => (w.off >= 0 && w.i <= RX.RX.gravel[0][1] ? RX.WHEELS.wide(w, x, z) : w.out);
 // Is a place on that gravel or right beside it? (The circuit's track limits are not called out there: the car may be turning off)
-export function nearGravel(x, z) { const w = RX.where(x, z, -1); return w.out < 5 && own(w.i); }
+export function nearGravel(x, z) { const w = RX.where(x, z, -1); return own(w.i) && past(w, x, z) < 5; }
 
 // track: the circuit (createTrack of src/race/race.js)
 export function createRxWay(track) {
@@ -45,10 +48,12 @@ export function createRxWay(track) {
       track.nearest(x, z, hc, undefined, near);
       hc = near.d < 30 ? near.i : -1;
       const road = near.d - (track.HW[near.i] ?? 6), beside = own(w.i);
-      if (beside && w.out < 0 && road > CLEAR) { taken += moved; if (taken >= TAKEN) on = true; } else if (road < 0) taken = 0;
+      if (beside && road > CLEAR && past(w, x, z) < 0) { taken += moved; if (taken >= TAKEN) on = true; } else if (road < 0) taken = 0;
       if (on) {
-        if (beside && w.out > CLEAR && road < 0) { left += moved; if (left > LEFT) on = false; } else if (w.out < 2) left = 0;
-        gone = w.out > GONE ? gone + dt : 0;
+        // (the ground Martin drew beside the course, ahvrxrelax.js, is still its own, the circuit's road on it too)
+        const out = RX.WHEELS.wide(w, x, z);
+        if (beside && out > CLEAR && road < 0) { left += moved; if (left > LEFT) on = false; } else if (out < 2) left = 0;
+        gone = out > GONE ? gone + dt : 0;
         if (gone > GONE_S) on = false;
         if (!on) taken = left = gone = 0;
       }

@@ -161,6 +161,26 @@ show through the glass, the rest made up. Checks: `node tools/tartu/delta-test.m
 tools/freeze-profile.cjs route=delta q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=delta q=city=tartu`, `node tools/coplanar.mjs
 public/data/tartu/bake delta`.
 
+## The ERM's entrance, open to its hall
+
+Martin, 26 Dec 2026: "remodel the erm entrance. it actual is not flat from the frotn ... maek it possible to go in the main doors. do everything in
+blender, make sure that the erm jump though works and looks as beofre". The museum's west end is a deep funnel: its two glass walls run together under one
+dark, falling ceiling of steel mesh to a low front with the doors, open to the north before the long wall begins. The doors stand open, and the white
+hall behind them (the KASSA cube, the library, the cloakroom, the way down to the crossing hall) is driven through.
+
+`<python with bpy> tools/tartu/blender/erm.py <heights.json>` (6 s; the heights by `node tools/tartu/erm-ground.mjs <heights.json>`) writes two files of
+models in `public/data/tartu/bake/`, `erm.bin` (the funnel, the forecourt, what stands before it and the sheets that stand for the rooms from afar) and
+`ermin.bin` (the hall and the rooms behind the glass, asked for within 260 m, a phone's 150, never by a car on the roof or in the air off it), and the
+numbers a car meets (`src/world/tartu/ermplan.json`), all in the frame of `src/world/erm.js` (s along the house, v across, y the map's height).
+`src/world/ermfront.js` sets both down and paints their three pictures (the printed glass, the mesh, the concrete); the hall's light is worked out in
+Blender, as Delta's. A page without the new look, or one the file does not reach, builds the flat front as before (`entrance` in `erm.js`).
+
+The jump off the roof goes by `src/world/ermroof.js`, and neither the roof nor its edges are the recipe's: the funnel is drawn to the game's roof,
+which reaches 4 m further west than the real one, and nothing solid stands before the west edge where a car flies (v -38 to 39). Checks: `node
+tools/tartu/erm-test.mjs` (`touch`; the drives, the walls, the roof, three jumps against the page of before), `node tools/ermjump-test.mjs`, `node
+tools/toome-parity.mjs lap=erm`, `node tools/freeze-profile.cjs route=ermhall q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=ermhall
+q=city=tartu`, `node tools/phone-flight-memory.cjs`, `node tools/coplanar.mjs public/data/tartu/bake erm` (and `ermin`).
+
 ## Another city: Pärnu
 
 `tools/tartu/frame.py` holds what is a city's own: its frame in the national grid, its map's folder, the squares, the laser

@@ -299,6 +299,9 @@ const ROUTES = {
   ujula: [[1646, 2376], [1635, 2255], [1600, 2160], [1530, 2110], [1500, 2070], [1460, 2040], [1420, 2000], [1440, 1975], [1480, 1940], [1520, 1900]],
   // from Narva mnt at Raadi out to ERM, round its car park and along the museum to its east end (22 Nov)
   erm: [[1874, 1504], [2100, 1350], [2300, 1160], [2384, 990], [2470, 960], [2600, 975], [2760, 1000], [2930, 1000], [3080, 1060]],
+  // and in by its main doors (26 Dec 2026, src/world/ermfront.js): from Narva mnt over the car park and the forecourt, round the tickets, down
+  // to the crossing hall and out again
+  ermhall: [[1874, 1504], [2100, 1350], [2300, 1160], [2430, 1090], [2528, 1086], [2548, 1078], [2567, 1085], [2598, 1103], [2628.6, 1107.3], [2642.7, 1099.7], [2655.6, 1101.3], [2661.7, 1105.6], [2666.8, 1108.2], [2675.7, 1103.7], [2672.1, 1089.4], [2676.1, 1081.5], [2694.1, 1072.9], [2697.8, 1080.4], [2692.3, 1073.7], [2673.4, 1082.8], [2652.2, 1094.2], [2635.9, 1104], [2616, 1113], [2577, 1120], [2528, 1108]],
   // Vaksali: from Kuperjanovi past the railway station, the hotel and the water tower and back (22 Nov)
   vaksali: [[900, 3300], [760, 3420], [640, 3520], [570, 3555], [520, 3525], [470, 3490], [560, 3560], [600, 3600], [640, 3660], [700, 3760], [760, 3860]],
   // Aovere / Haava: road 3 from the south to the junction, road 43 north and back, road 44 to Aasa tee and its

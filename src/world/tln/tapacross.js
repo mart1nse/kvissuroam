@@ -230,9 +230,10 @@ export function createTapaCross(scene, world, { shadows = true, phone = false, w
         return;
       }
       if (Math.abs(car.x - CENTRE[0]) > NEAR || Math.abs(car.z - CENTRE[1]) > NEAR) return;
-      if (!world.ready(P[0][0], P[0][1]) || !world.ready(P[840][0], P[840][1])) return;
+      const there = () => world.ready(P[0][0], P[0][1]) && world.ready(P[840][0], P[840][1]);
+      if (!there()) return;
       built = true;
-      jobs.add(build, 'tapa autocross');
+      jobs.add(build, 'tapa autocross', there);
     },
   };
 }

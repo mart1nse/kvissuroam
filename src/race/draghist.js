@@ -15,10 +15,11 @@ import { api, apiOf } from '../city.js';
 import { escapeHtml } from './race.js';
 import { inpIcon } from './inpicons.js';
 import { DRAG_MARK } from './trackpick.js';
+import { COURSE } from './dragcourse.js';
 
 const ASK_GAP = 20000;          // ms between asks for the list (it is kept up by 'hist' after the first)
 const KEPT = 30;
-const SHOW_CHIP = 10;           // races in the game view's list (all 30 on LAP TIMES)
+const SHOW_CHIP = COURSE.short ? KEPT : 10;           // races in the game view's list (all 30 on LAP TIMES, and here on a strip that is not there)
 
 const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : '–');
 // why a run lost, or was no run: the slip's words
@@ -76,7 +77,7 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null, onWa
   }
   function table(n, long = false) {
     if (!list) return '<p class="dhnone">Loading…</p>';
-    if (!list.length) return '<p class="dhnone">No drag races yet: pull into a lane at Ülenurme, and race whoever takes the other one.</p>';
+    if (!list.length) return `<p class="dhnone">${city ? 'No drag races yet: pull into a lane at Ülenurme, and race whoever takes the other one.' : COURSE.none}</p>`;
     const mine = (me() || '').toLowerCase();
     let rows = '';
     for (const e of list.slice(0, n)) {
@@ -108,7 +109,7 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null, onWa
   function make() {
     chip = document.createElement('button');
     chip.id = 'dhchip'; chip.className = 'hidden';
-    chip.title = 'The last drag races at Ülenurme';
+    chip.title = `The last drag races at ${COURSE.short ? 'Malmi' : 'Ülenurme'}`;
     chip.addEventListener('click', () => { chip.blur(); setOpen(!open); });
     // (top left, on one row with the race's LAST RACE chip, to its left: Martin 2 Dec 2026, it was under it; the row
     // wraps when the two do not fit side by side)
@@ -148,7 +149,7 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null, onWa
     box.classList.toggle('hidden', !shown || !open);
     if (!shown) return;
     chip.innerHTML = chipText();
-    if (open) box.innerHTML = `<div class="hd"><h3>${DRAG_MARK} LAST DRAG RACES</h3><button data-dh="x" aria-label="Fold the drag races">✕</button></div><div class="tb">${table(SHOW_CHIP)}</div><div class="ft">ÜLENURME · 1/4 MILE · R/T + ET DECIDES · ${list ? `${Math.min(list.length, SHOW_CHIP)} OF THE LAST ${list.length}` : ''}</div>`;
+    if (open) box.innerHTML = `<div class="hd"><h3>${DRAG_MARK} LAST DRAG RACES</h3><button data-dh="x" aria-label="Fold the drag races">✕</button></div><div class="tb">${table(SHOW_CHIP)}</div><div class="ft">${COURSE.name} · ${COURSE.dist} · R/T + ET DECIDES · ${list ? `${Math.min(list.length, SHOW_CHIP)} OF THE LAST ${list.length}` : ''}</div>`;
   }
 
   return {

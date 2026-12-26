@@ -18,7 +18,7 @@
  "cars_kylasaari": {"at":[1642.0,2.1200000000000045,6900.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_lepakko": {"at":[-1757.0,4.087500000000006,10405.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_luola": {"at":[7300.0,47.71000000000001,298.0],"models":["main","fine","light"],"houses":[],"walls":[]},
- "cars_malmi": {"at":[5688.0,14.629999999999995,618.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "cars_malmi": {"at":[5697.0,14.680000000000007,540.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_malmidrift": {"at":[5694.0,14.530000000000001,738.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_messu": {"at":[-352.0,14.740000000000009,6296.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_mutteri": {"at":[293.0,2.115000000000002,11542.0],"models":["main","fine","light"],"houses":[{"base":206,"x":292.9,"z":11545.3,"wall":14209734,"reach":6,"hide":1}],"walls":[]},

@@ -27,7 +27,7 @@ const PLACES = [
   { id: 'kallio', name: 'Kallio Church', sub: 'At the top of Siltasaarenkatu', x: 268, z: 8360, to: [268, 8300] },
   { id: 'lansisatama', name: 'West Harbour', sub: 'The ships to Tallinn', x: -1763, z: 12005, to: [-1650, 12060] },
   { id: 'heureka', name: 'Heureka', sub: 'Vantaa Cruising · every third Friday', x: 5880.2, z: -3056.5, to: [5872, -3010] },
-  { id: 'malmi', name: 'Malmi Airport', sub: 'Street drags on the old runway', x: 5687.1, z: 579.3, to: [5685.3, 611.4] },
+  { id: 'malmi', name: 'Malmi Airport', sub: 'Street drags on the old runway', x: 5681.3, z: 647.1, to: [5686.3, 611.5] },
   // (where car people meet: tools/hel/blender/cars_*.py; Martin, 24 Dec 2026)
   { id: 'ruoholahti', name: 'Ruoholahdentori', sub: 'Where the cruising began in 1982', x: -1726, z: 10512.5, to: [-1743, 10526] },
   { id: 'kaivopuisto', name: 'Kaivopuisto shore', sub: 'The cruisers\' road by the sea', x: 683, z: 11580, to: [706, 11566] },

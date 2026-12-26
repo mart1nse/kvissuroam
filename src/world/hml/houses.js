@@ -14,7 +14,7 @@ import { RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { ROOM, ROOMS, ROOM_GLSL, WEAR_GLSL } from '../rooms.js';
-import { ALONG, ALONG_GLSL, WALL_ALONG } from '../alongwall.js';
+import { ALONG, ALONG_GLSL, ALONG_VERTEX, WALL_ALONG } from '../alongwall.js';
 import { cardOnly } from '../cardonly.js';
 import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 
@@ -223,7 +223,7 @@ export const HOUSE_GLSL = `
     return mix(wall, c, hole);
   }`;
 const HEAD = `
-  flat varying vec4 vCol; flat varying vec4 vN; flat varying float vSeed; varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;
+  flat varying vec4 vCol; flat varying vec4 vN; ${ALONG ? 'flat varying highp vec2 vSeedA;\n#define vSeed vSeedA.x\n' : 'flat varying float vSeed;'} varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;
   const float hPitch[${N}] = ${list(HOUSE.pitch)}; const float hW0[${N}] = ${list(HOUSE.w0)}; const float hW1[${N}] = ${list(HOUSE.w1)}; const float hW2[${N}] = ${list(HOUSE.w2)};
   const float hH[${N}] = ${list(HOUSE.h)}; const float hSill[${N}] = ${list(HOUSE.sill)}; const float hDeep[${N}] = ${list(HOUSE.deep)}; const float hBlank[${N}] = ${list(HOUSE.blank)}; const float hPl[${N}] = ${list(HOUSE.plinth)};
   const vec3 hTwo[${TWO.length}] = vec3[${TWO.length}](${TWO.map((c) => `vec3(${light(c)})`).join(', ')});
@@ -345,7 +345,7 @@ const BODY = `
       if (rec != 11 && rec != 0) c = mix(c, stone * (0.8 + 0.35 * mo), pl);
 
 ${ROOMS ? `      if (part != 4) c = wWall(c, base, u, L, h, top - h, h + hPl[rec], seed, px, rec == 11 ? 3 : wood ? 2 : brick || rec == 8 ? 1 : 0, (rec == 6 || rec == 12 || rec == 13) && s7 < 0.5);
-` : ''}${ALONG ? `      c = wAlong(c, u, L, h, dv, wn, seed, HAZE_AT);
+` : ''}${ALONG ? `      c = wAlong(c, u, L, mo, dv, wn, seed, vSeedA.y, HAZE_AT);
 ` : ''}      // ---- openings
       vec3 T = vec3(wn.z, 0.0, -wn.x);
       float dn = max(-dot(dv, wn), 0.02 * length(dv));
@@ -451,9 +451,9 @@ export function createHouses(world, hg) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aCol; attribute vec4 aW; attribute vec4 aN;
-        flat varying vec4 vCol; flat varying vec4 vN; flat varying float vSeed; varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;`)
+        flat varying vec4 vCol; flat varying vec4 vN; ${ALONG ? 'flat varying highp vec2 vSeedA;\n#define vSeed vSeedA.x\n' : 'flat varying float vSeed;'} varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;${ALONG ? ALONG_VERTEX : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vCol = aCol; vW = aW; vN = vec4(aN.x, mod(aN.y, 256.0), aN.zw); vLP = position * ${(1 / SC).toFixed(5)} + vec3(${MID}.0, 0.0, ${MID}.0); vLN = normal; vCam = cameraPosition - modelMatrix[3].xyz + vec3(${MID}.0, 0.0, ${MID}.0); vSeed = floor(aN.y / 256.0) / 127.0;`);
+        vCol = aCol; vW = aW; vN = vec4(aN.x, mod(aN.y, 256.0), aN.zw); vLP = position * ${(1 / SC).toFixed(5)} + vec3(${MID}.0, 0.0, ${MID}.0); vLN = normal; vCam = cameraPosition - modelMatrix[3].xyz + vec3(${MID}.0, 0.0, ${MID}.0); vSeed = floor(aN.y / 256.0) / 127.0;${ALONG ? ' vSeedA.y = aPools((modelMatrix * vec4(position, 1.0)).xyz, normal, aW.x * 0.01, aW.z * 0.01);' : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${HEAD}`)
       .replace('#include <color_fragment>', BODY)

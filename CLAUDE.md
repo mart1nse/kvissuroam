@@ -2237,6 +2237,9 @@ piece of it asks that. What is merged here everybody drives in now.
     is drawn, what is driven on (slabs, so there is a way under each) and every wall (`wall`: a ledge with a top, and a foot where a car may pass
     under it; never `addSolids` there, whose boxes stand on whatever floor the car is on). A change goes into the recipe; then
     `node tools/tartu/laululava-test.mjs` (a minute, alone) and `freeze-profile route=laululava`. Its bake is read by Tallinn's `tln/bake.js` (`'tartu/bake/laululava'`: any city's).
+  - Delta (Martin, 26 Dec 2026: "open up all the entrances to the inside of it so you can drive through it"; `delta.py`, `deltaplan.json`, `src/world/delta.js`;
+    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light baked
+    into the corners (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
   - What runs along the lap (Martin, 22 Dec 2026: "you can now cover the visual side of the hand built stuff also in toomemägi
     lap. for instace the emajõe inside turn barrier to kroonuaia. if the shape stays the same then just remake them in blender to
     look good"): walls, railings, arches, slat fences, gate piers and the yellow and black islands are units of one bay

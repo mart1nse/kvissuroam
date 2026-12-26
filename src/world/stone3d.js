@@ -28,7 +28,7 @@ export function stoneAt(v) {
 }
 export const REACH = TOUCH ? [4, 10] : [7, 17];      // m from the eye: whole, gone
 const STEPS = TOUCH ? 3 : 6, RUN = 3.2;              // (looked at flatter than one down in 3.2 along, a way goes no further: there the stones hide their joints anyway)
-const NEAR = 0.6;                                    // (dots of the picture: this near the stone the way has met it)
+const NEAR = 0.3;                                    // (dots of the picture: this near the stone the way has met it)
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 // what all of them ask: which way and how far the eye's way runs level for a metre down (v: to the eye), and how much of it is left at a distance
@@ -40,7 +40,7 @@ float stoneNear(float d) { return uStone * (1.0 - smoothstep(${f(REACH[0])}, ${f
 // that: a stone's top is met at the first or second look, as most of a street is, and only what shows of a joint gets the steps (Martin, 26 Dec 2026, of
 // what the stones cost: "anything to be done perhaps with the 2-10% uptick of heaviness?": a third of it went on slabs, six tenths on streets, the same picture to the eye).
 float stoneDots(vec2 r, vec2 a, vec2 b) { return length(vec2(b.y * r.x - b.x * r.y, a.x * r.y - a.y * r.x)) / max(abs(a.x * b.y - a.y * b.x), 1e-9); }
-float stoneSteps(float dots) { return clamp(ceil(0.75 * dots), 2.0, ${f(STEPS)}); }
+float stoneSteps(float dots) { return clamp(dots, 2.5, ${f(STEPS)}); }      // (no whole number: where it went from three to four the stones flickered)
 float gDots = 0.0;      // (the way through the stones' whole depth here, in dots)
 `;
 

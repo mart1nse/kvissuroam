@@ -180,10 +180,10 @@ vec3 settLook(vec2 w, vec2 sFw, float grain, float kerbside, float foot, float n
   if (seen > 0.0) {
     settCell(sTp);
     float h4 = fract(sH1 * 29.31 + 0.11), h5 = fract(sH1 * 83.9 + 0.47), h2 = fract(sH1 * 17.13 + 0.31), d = settEdge();
-    // (how steep its round edge falls away there, less of it down at its foot, which stands in its neighbour's shade)
+    // (how steep its round edge falls away there, less of it down at its foot, which stands in its neighbour's shade, and where a pixel is as wide as the edge: it sparkled)
     if (near > 0.0) {
       float e = clamp(1.0 + d / (0.011 + 0.026 * sWear), 0.0, 1.0);
-      vec2 g = sN * sign(sM) * (-2.0 * e * (1.0 - e * e) * ${SETT_DEEP} * near / ((0.011 + 0.026 * sWear) * max(length(sN), 1e-4)));
+      vec2 g = sN * sign(sM) * (-2.0 * e * (1.0 - e * e) * ${SETT_DEEP} * near * 0.02 / ((0.023 + 0.5 * W) * (0.011 + 0.026 * sWear) * max(length(sN), 1e-4)));
       gSt.xy = sX * g.x + vec2(-sX.y, sX.x) * g.y;
     }
     // (a stretch laid again, by whole stones: tighter and of another load)

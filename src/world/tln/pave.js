@@ -18,6 +18,7 @@ import { PAVE, paveSquares } from './pavefile.js';
 import { RIGA } from '../../city.js';
 import { RAIN } from '../terrain.js';
 import { wetTop } from '../wettop.js';
+import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
 import { CAP, CELL, FACE, FALL, G, G0, LAYERS, S, TILE, readTile, tileSteps } from './pavetile.js';
 
 const NEAR = 230, NEAR_PHONE = 110;                                         // m from the car to a tile
@@ -49,6 +50,11 @@ function material(phone) {
         .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`)
         .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
       if (RAIN) wetTop(sh, 0.76, phone);
+      if (MOSSY) {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMoss;').replace('#include <project_vertex>', '#include <project_vertex>\nvMoss = (modelMatrix * vec4(transformed, 1.0)).xz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${MOSS_GLSL}`)
+          .replace('#include <color_fragment>', '#include <color_fragment>\nif (vSt.z < 5.5) diffuseColor.rgb = mossy(diffuseColor.rgb, texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).g, vMoss);');
+      }
     };
     mat.customProgramCacheKey = () => 'pavements';
     made.tex = tex; made.mat = mat; made.ready = true;

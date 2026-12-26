@@ -49,6 +49,11 @@ KIND = {
     'pine-full': dict(H=20, C=8.0, base=9.4, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.1) ** 0.5, lobes=13, lobe=0.40, up=0.20, stem=0.27, hang=-0.20, sprays=(260, 135), size=(1.05, 1.45), crook=0.20, top=0.93, seed=73, flat=0.50, mantle=(0.49, 0.965, 40, 22, 0.55, 1.75)),
 }
 
+# the greatest of them, a few in each city (Martin, the same day, with a photograph of an old bark: "a few perhaps larger and older trees?"): the crown is the very old ones' own, leaf by leaf, so they
+# share its far views and its shadow; the stem under it is half as thick again, fluted, with burls, two hollows and boughs that broke off long ago
+KIND['lime-great'] = dict(KIND['lime-old'], stem=0.72, old=dict(top=6.6, roots=11, reach=1.25, burls=6, snags=[(4.3, 2.4, 0.15, 0.9), (3.1, 5.2, 0.12, 0.6)], holes=[(2.35, 0.20, 0.42, 0.9), (0.30, 0.22, 0.78, 3.7)], tris=(1500, 520), bough=3.6))
+KIND['oak-great'] = dict(KIND['oak-old'], stem=0.80, old=dict(top=5.8, roots=10, reach=1.5, burls=5, snags=[(3.6, 1.2, 0.18, 1.1), (4.4, 3.9, 0.13, 0.7)], holes=[(2.9, 0.21, 0.34, 4.6), (0.38, 0.27, 0.95, 0.5)], tris=(1500, 520), bough=3.6))
+
 
 def colonise(c, rng):
     """Points of the crown's lobes, and the tree grown to them: places, and each one's parent."""
@@ -236,10 +241,10 @@ def build(name, lite, cover, pic=None):
         uv = np.stack([np.broadcast_to(x[None], v.shape[:2]) / A, np.broadcast_to((ln / (4.0 if li == 0 else 2.6) + li * 0.37 % 1)[:, None], v.shape[:2])], -1)
         i, j = np.meshgrid(np.arange(len(p) - 1), np.arange(sides), indexing='ij'); q = nv + i * (sides + 1) + j; q = q.ravel(); s1 = sides + 1
         F.append(np.concatenate([np.stack([q, q + 1, q + s1], 1), np.stack([q + 1, q + s1 + 1, q + s1], 1)]))
-        V.append(v.reshape(-1, 3)); UV.append(uv.reshape(-1, 2)); N.append(n.reshape(-1, 3)); K.append(np.zeros(v.shape[0] * v.shape[1])); W.append(np.full(len(K[-1]), marks[li] if marks else 0.0)); nv += len(K[-1])
+        V.append(v.reshape(-1, 3)); UV.append(uv.reshape(-1, 2)); N.append(n.reshape(-1, 3)); K.append(np.full(v.shape[0] * v.shape[1], 0.04 if 'old' in c else 0.0)); W.append(np.full(len(K[-1]), marks[li] if marks else 0.0)); nv += len(K[-1])
     if wood:
         q = wood; V.append(q['V']); UV.append(np.stack([(BARK[0] + (BARK[1] - BARK[0]) * q['UV'][:, 0]) / A, q['UV'][:, 1]], 1)); N.append(q['N']); W.append(np.zeros(len(q['V']))); F.append(q['F'] + nv)
-        K.append(0.4 * q['moss']); body = slice(nv, nv + len(q['V'])); nv += len(q['V'])      # (under a half it is wood, and how much of it moss and lichen have: src/trees/skin.js)
+        K.append(0.03 + 0.37 * q['moss']); body = slice(nv, nv + len(q['V'])); nv += len(q['V'])      # (under a half it is wood, and how much of it moss and lichen have: src/trees/skin.js)
     leaf0 = nv; area = []
     for cd in cards:
         foot, way, face, s, cell, droop = cd[:6]; side = np.cross(way, face); side /= np.linalg.norm(side) + 1e-9; face = np.cross(side, way)

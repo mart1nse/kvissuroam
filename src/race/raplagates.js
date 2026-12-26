@@ -26,12 +26,15 @@ const NEAR_CP = 3;        // lap points: no hidden gate this close to a checkpoi
 const SKIP = 6;           // ... nor this close to the start line
 const MARGIN = 1.5;       // m short of another part's limit a gate stops
 const STEP = 0.5;         // m a gate's end is sought in
+const MOST = 60;          // ... no further past the white line than this (the deepest ground Martin drew: 42 m, at Ahvenisto)
 
 // (lim: another track's limits, ahvlimits.js; clear: metres round the lap's crossing of itself with no hidden gate, as the
-// other road there is under or over this one and a car on it would cross the gate's line)
-export function* raplaGatesSteps(track, gates, lim = raplaLimits(track), clear = 0) {
+// other road there is under or over this one and a car on it would cross the gate's line; own: metres past its own part's limit a
+// hidden gate always reaches, whatever other part of the lap is near)
+export function* raplaGatesSteps(track, gates, lim = raplaLimits(track), clear = 0, own = -Infinity) {
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;
   const at = (i) => P[(i % N + N) % N];
+  const round = (a, b) => Math.abs(((a - b + N + N / 2) % N) - N / 2);      // (lap points between two, the shorter way)
   const Z = [0, 0, 0];
   for (let i = SKIP; i <= N - SKIP; i++) {
     const k = CP.indexOf(i);
@@ -54,16 +57,19 @@ export function* raplaGatesSteps(track, gates, lim = raplaLimits(track), clear =
     const reach = (sg) => {
       const want = inside === sg ? IN : OUT;
       const most = inside === sg ? 0.9 * R : Infinity;
-      let d = HW[i];
-      for (let e = HW[i]; e < HW[i] + 40 && e <= most; e += STEP) {
+      let d = HW[i], mine = true;
+      for (let e = HW[i]; e < HW[i] + MOST && e <= most; e += STEP) {
         const x = p[0] + nx * sg * e, z = p[1] + nz * sg * e;
         // (the lap's nearest point over all of it: the limits' own search looks only near the point it is given. Nearer
         // another part of the lap, the gate goes on only up to that part's own limit; a checkpoint, which cancels the
         // lap when touched out of turn, not at all)
         let j = i, bd = Infinity;
         for (let q = 0; q < N; q++) { const dd = (P[q][0] - x) ** 2 + (P[q][1] - z) ** 2; if (dd < bd) { bd = dd; j = q; } }
-        if (Math.abs(((j - i + N + N / 2) % N) - N / 2) > NEAR && (k >= 0 || lim.least(x, z, 0, Z, j) <= MARGIN)) break;
         const m = lim.least(x, z, 0, Z, i);
+        // (but where own is given never short of this part's own limit and own metres past it: a line Martin drew can run
+        // right along another part's, and a gate short of it would be missed by a car that is still on the track)
+        mine &&= m <= own;
+        if (round(j, i) > NEAR && (k >= 0 || (!mine && lim.least(x, z, 0, Z, j) <= MARGIN))) break;
         if (m > want) break;
         d = e;
       }

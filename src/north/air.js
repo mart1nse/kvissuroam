@@ -10,8 +10,7 @@ import * as THREE from 'three';
 import { mistNoiseSteps } from '../mistnoise.js';
 import { gustAt } from '../world/wind.js';
 import { createSteam } from '../world/steam.js';
-import { STEAM_RISE, STEAM_FORMS, steamPick } from '../world/steamrise.js';
-import { createPill } from '../sky/skypill.js';
+import { STEAM_RISE } from '../world/steamrise.js';
 import { createLids } from '../world/lids.js';
 import { createHangMist } from '../world/hangmist.js';
 import { createSteamPlaces } from '../world/steamplaces.js';
@@ -26,9 +25,6 @@ export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = fals
   let steam = null, lids = null, river = null, low = [], turn = 0, steamK = 0.8, riverK = 0.6, breath = 1, gust = 1, look = 0, want = 0;
   names.set('steam', [() => steamK, (v) => { steamK = Math.max(0, v); if (steam) steam.amount = steamK; }]);
   names.set('river', [() => riverK, (v) => { riverK = Math.max(0, v); if (river) river.amount = riverK; look = 0; }]);
-  // which of its three kinds the steam is (src/world/steamrise.js; `steam=silk` in the address, STEAM KIND among the sliders, the pill over the sky's)
-  STEAM_RISE.want = steamPick(new URLSearchParams(location.search));
-  names.set('steamkind', [() => STEAM_RISE.want, (v) => { STEAM_RISE.want = Math.max(0, Math.min(STEAM_FORMS.length - 1, Math.round(v))); }]);
   warmer.scope(() => jobs.add(mistNoiseSteps, 'the mist\'s noise'));
   // where the low mist lies thicker: a hollow the camera is in, else the nearest bank on the water (asked for twice a second)
   function ashore(c) {
@@ -86,15 +82,6 @@ export function createNorthAir(scene, { jobs, warmer, mist, sunWay, phone = fals
         if ((look -= dt) <= 0) { look = 0.5; ashore(camera.position); }
         shore.add += (want - shore.add) * Math.min(1, dt * 0.8);
       }
-    },
-    // STEAM · RISE: the next kind at a click, so they can be compared on one spot
-    pill(touch, shown) {
-      const n = STEAM_FORMS.length;
-      createPill({ id: 'steampill', title: 'The next kind of steam (with Shift the one before)', touch, row: 1, shown, text: () => `STEAM · ${STEAM_FORMS[STEAM_RISE.want]}`, next(way) {
-        const i = STEAM_RISE.want = (STEAM_RISE.want + n + way) % n, u = new URL(location.href);
-        if (i) u.searchParams.set('steam', STEAM_FORMS[i].toLowerCase()); else u.searchParams.delete('steam');
-        history.replaceState(history.state, '', u);
-      } });
     },
     info: () => [steam?.info(), river?.info(), lids?.shown, { ...shore }],
   };

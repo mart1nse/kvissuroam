@@ -1,6 +1,6 @@
 <!doctype html><html><body style="margin:0;background:#000">
 <!-- The steam out of a street's covers alone (src/world/steam.js, steamrise.js), on a dark road, for looking at its shapes without the game:
-     dev server, /tools/steamlab.html?form=0&t=20&d=9 (form 0 to 2; `old` the first one, `phone` a phone's lines, `chim` chimneys; `shot(t, form)` another moment) -->
+     dev server, /tools/steamlab.html?form=0&t=20&d=9 (form 0 to 2, or `form=street` as a street has them; `old` the first one, `phone` a phone's lines, `chim` chimneys; `shot(t, form)` another moment) -->
 <canvas id="c" width="1500" height="800"></canvas>
 <script type="module">
 import * as THREE from 'three';
@@ -17,10 +17,10 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d3a44);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x1c1d33 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
 const cam = new THREE.PerspectiveCamera(num('fov', 40), W / H, 0.1, 900);
 cam.position.set(0, num('h', 1.7), 0); cam.rotation.x = THREE.MathUtils.degToRad(num('pitch', 5)); cam.updateMatrixWorld();
-const jobs = { add(f) { const g = f(); if (g?.next) for (const _ of g); } }, each = num('each', 3), d = num('d', 10), gap = num('gap', 1.9);
+const share = STEAM_RISE.share, jobs = { add(f) { const g = f(); if (g?.next) for (const _ of g); } }, each = num('each', 3), d = num('d', 10), gap = num('gap', 1.9);
 WIND.value.w = 1;
 window.shot = (t, form = num('form', 0), old = q.has('old')) => {
-  STEAM_RISE.want = form; STEAM_RISE.tick(9);
+  STEAM_RISE.share = q.get('form') === 'street' ? share : (x, z, k, out) => { out[0] = k; out[1] = form; };
   const s = createSteam(scene, { ask: function* (x, z, r, put) { for (let i = 0; i < each; i++) { const x0 = (i - (each - 1) / 2) * gap; put(x0 + 0.13 * i, 0, -d - (i % 2) * 0.7, q.has('chim') ? KIND.chimney : KIND.cover, 1, 1); } }, colour: new THREE.Color(num('r', 0.30), num('g', 0.36), num('b', 0.44)), sunWay: new THREE.Vector3(0.3, 0.4, -0.8).normalize(), jobs, phone: q.has('phone'), rise: old ? null : STEAM_RISE, sunCol: old ? undefined : [0.16, 0.18, 0.20] });
   windTick(t); s.update(t, 9, cam, null, 100, 900); s.update(t, 0.01, cam, null, 100, 900);
   renderer.render(scene, cam); scene.remove(s.mesh);

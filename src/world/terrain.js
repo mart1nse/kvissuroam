@@ -8,7 +8,7 @@ import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -22,7 +22,8 @@ import { RX_FRONT, RX_FRONT_GLSL, REACH } from './rxfront.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
-import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { LEAF_PILE, LEAF_LAYER, leafSheet } from './leafedge.js';
 import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
@@ -114,6 +115,9 @@ const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 // grass, is the field's grass and thatch. Lines in the ground's program: two reads of the noise sheet, on the edge's own pixels alone.
 const SHARP_EDGE = EDGES && HML && !(typeof location !== 'undefined' && /[?&]sharpedge=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
+// What the shine on the road is coloured by under northern lights: the moon's, at its bright middle and round it (src/north/moonshine.js
+// has them). Everywhere else it is the evening sun's, written in the program.
+export const SHINE = { mid: { value: new THREE.Vector3(1, 0.6, 0.38) }, rim: { value: new THREE.Vector3(1, 0.6, 0.38) } };
 export const SHEEN_RICH = RICH;
 // The sun's light where it lands, by SUN RAYS (Martin, 17 Dec 2026, with a photo of a forest road in dappled light: "should
 // they leave distinct contrasty patterns on the road / surface too where they reach to?", and to the two ideas "lets try"):
@@ -644,19 +648,24 @@ function gravelTexture() {
   if (FIN_EARTH && !TAPA) { const e = earthRelief(n, [SUN.x, SUN.z]); for (let i = 0; i < e.length; i++) px[i * 4 + 3] = e[i]; }
   gravelPx = px;
   // (with tarmac's stones and its wear on top of it, GRIT above: one pile of three, so one picture to the program)
-  const t = GRIT ? new THREE.DataArrayTexture(pile(px, n, GRIT_PX), GRIT_PX, GRIT_PX, 3) : new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  const t = GRIT ? new THREE.DataArrayTexture(pile(px, n, GRIT_PX), GRIT_PX, GRIT_PX, LAYERS) : new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = GRIT ? GRIT_ANISO : 4;
   t.needsUpdate = true;
+  if (LEAF_EDGE) LEAF_PILE.value = t;
   return (gravelTex = GRIT ? cardOnlyData(t) : t);
 }
 
+// (the pile itself, for a program beside the ground's that wants the tarmac's own stones and wear: src/world/wear/look.js)
+export const gravelPile = () => (GRIT ? gravelTexture() : null);
+
 // the gravel (n px) drawn to the pile's size as the card would between its dots, then the stones and the wear
+const LAYERS = LEAF_EDGE ? 4 : 3;      // (and the leaves the trees' shade ends in: leafedge.js)
 function pile(px, n, N) {
-  const out = new Uint8Array(N * N * 12), k = n / N, L = N * N * 4;
+  const out = new Uint8Array(N * N * 4 * LAYERS), k = n / N, L = N * N * 4;
   if (n === N) out.set(px);
   else for (let y = 0; y < N; y++) {
     const fy = (y + 0.5) * k - 0.5 + n, y0 = Math.floor(fy), b = fy - y0, r0 = (y0 % n) * n, r1 = ((y0 + 1) % n) * n;
@@ -667,6 +676,7 @@ function pile(px, n, N) {
   }
   out.set(stones(N), L);
   out.set(wear(N), 2 * L);
+  if (LEAF_EDGE) out.set(leafSheet(N), LEAF_LAYER * L);
   return out;
 }
 
@@ -718,6 +728,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
+    if (NORTH && mask) { shader.uniforms.uShineMid = SHINE.mid; shader.uniforms.uShineRim = SHINE.rim; }
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; if (RAIN) { shader.uniforms.uRain = DAMP.rain; shader.uniforms.uWetA = WETA; shader.uniforms.uLeaves = LEAVES; } else { shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; } shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; if (FEET_ON) shader.uniforms.uFeet = FEET; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; if (TREE_PIC) treeShadeUniforms(shader); }
     if (RICH && mask) shader.uniforms.uFine = FINE;
     if (SETT_3D && mask) shader.uniforms.uStone = STONE;
@@ -757,7 +768,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         if (gDeck > 0.5) gPh = ${BORN_NEW ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (SETT_3D ? settGLSL(TLN_STONE) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
+      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (NORTH ? 'uniform vec3 uShineMid, uShineRim;\n' : '') + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL + LEAF_DECL : '') + GRAVEL_GLSL + (SETT_3D ? settGLSL(TLN_STONE) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
         vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);
@@ -1721,7 +1732,7 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
                 sunUp = max(dot(reflect(-wV, normalize(vec3(0.5 * gTip.x, 1.0, 0.5 * gTip.y))), uSunDir), 0.0);
               }
             }` : ''}
-            totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss${RAIN ? ' * (1.0 - uWetA.y * min(1.0, uRain))' : ''} + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1${GLINT ? ' * gShine' : ''});
+            totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss${RAIN ? ' * (1.0 - uWetA.y * min(1.0, uRain))' : ''} + ${NORTH ? 'mix(uShineRim, uShineMid, pow(sunUp, 90.0))' : 'vec3(1.0, 0.62, 0.42)'} * pow(sunUp, 90.0) * 1.1${GLINT ? ' * gShine' : ''});
           #else
             totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
           #endif
@@ -1755,8 +1766,9 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
             #else
               gSc.z += directionalLightShadows[0].shadowBias;
             #endif
-            // (and nothing read past 58 m, where it has faded out)
-            if (gSc.x > 0.02 && gSc.x < 0.98 && gSc.y > 0.02 && gSc.y < 0.98 && length(vViewPosition) < 58.0) {
+            // (and nothing read past 58 m, where it has faded out, nor outside what shows of the shadow's box: src/sunbox.js)
+            float gEd = sunWinIn(gSc.xy);
+            if (gEd > 0.014 && length(vViewPosition) < 58.0) {
               float gR = uDapple.y * 2.5, gAr = 0.0;
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z));
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));
@@ -1764,8 +1776,7 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z));
               // (faded in from the shadow's box's edge and with distance, so a stretch of wood coming into the box at speed
               // takes its dapple slowly, not as a patch: Martin, 17 Dec 2026, at Pirita, "perhaps could use a bit of a fade in")
-              float gEd = min(min(gSc.x, 1.0 - gSc.x), min(gSc.y, 1.0 - gSc.y));
-              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.03, 0.22, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
+              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.014, 0.171, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
               float gFl = gSun * gK, gSh = (1.0 - gSun) * gK;
 ${RIGA ? `              // (Riga: a fleck on a lawn is lit grass, green gold; three times the sun drew it as pale as sand)
               gFl = mix(gFl, min(gFl, 1.0), finLawn);
@@ -1794,7 +1805,8 @@ ${RIGA ? `              // (Riga: a fleck on a lawn is lit grass, green gold; th
             gSun *= gDim;
           }
           float gFr = 0.04 + 0.96 * pow(1.0 - max(dot(wV, gH), 0.0), 5.0);
-          totalEmissiveRadiance += vec3(1.0, 0.6, 0.38) * (uStreak * gTar * gSun * gSun * gFr * pow(max(${GLINT ? '(gH.y + dot(gTip, gH.xz)) / sqrt(1.0 + dot(gTip, gTip))' : GRIT ? 'gH.y + 0.5 * dot(gLean, gH.xz)' : 'gH.y'}, 0.0), 80.0) * 1.7${GLINT ? ' * gShine' : ''});
+          float gHot = pow(max(${GLINT ? '(gH.y + dot(gTip, gH.xz)) / sqrt(1.0 + dot(gTip, gTip))' : GRIT ? 'gH.y + 0.5 * dot(gLean, gH.xz)' : 'gH.y'}, 0.0), 80.0);
+          totalEmissiveRadiance += ${NORTH ? 'mix(uShineRim, uShineMid, gHot)' : 'vec3(1.0, 0.6, 0.38)'} * (uStreak * gTar * gSun * gSun * gFr * gHot * 1.7${GLINT ? ' * gShine' : ''});
         #endif`);
     // (how wet each pixel is, in the frame's alpha while the frame itself is drawn, less in the haze: src/wetmirror.js)
     if (RAIN && mask) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>

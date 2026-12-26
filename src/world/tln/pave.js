@@ -134,7 +134,7 @@ export function createPave(scene, world, { phone = false, shadows = true, stride
       return F === null ? 0 : F.k * feelAt(F, x - X0 - a * TILE, z - Z0 - b * TILE);
     },
   });
-  const raw = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
+  const raw = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z), low = (x, z) => world.rawAt(x, z);
   let lastX = 1e9, lastZ = 1e9, again = 0, was = 0, at = null;
   function* build(k, e, sq, rec) {
     const M = material(phone);
@@ -151,7 +151,8 @@ export function createPave(scene, world, { phone = false, shadows = true, stride
       got = a.got;
     }
     if (live.get(k) !== e) return;                                // (the car has gone on meanwhile)
-    got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, (x, z) => raw(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z))), THREE.ShapeUtils.triangulateShape, jobs.late, stride);
+    const inside = (at) => (x, z) => at(Math.min(e.x + TILE - 0.001, Math.max(e.x, x)), Math.min(e.z + TILE - 0.001, Math.max(e.z, z)));
+    got ||= yield* tileSteps(readTile(sq.view, rec.at), e.x, e.z, inside(raw), THREE.ShapeUtils.triangulateShape, jobs.late, stride, inside(low));
     if (world.groundCuts) got.index = yield* offSteps(world.groundCuts(CELL), got.pos, got.index, e.x, e.z, TILE, () => jobs.late());      // (none up a tunnel's front wall)
     const geo = pieceOf(got), { feel } = got;
     if (live.get(k) !== e) { geo.dispose(); return; }             // (the car has gone on meanwhile)

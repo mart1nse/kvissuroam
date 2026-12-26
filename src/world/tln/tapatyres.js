@@ -117,7 +117,7 @@ export function tapaTyres(world, at, half) {
       for (let k = 0; k < R.ids.length; k++) { const T = list[R.ids[k]]; im.setMatrixAt(k, pose(T, 0.94)); im.setColorAt(k, T.kind === 'c' ? _c.setRGB(4.2, 3.9, 3.3) : colour(T)); if (jobs.late()) yield; }
       im.computeBoundingSphere(); im.boundingSphere.radius += 2.5;
       im.castShadow = shadows; im.receiveShadow = true; im.matrixAutoUpdate = false; im.name = 'tapa tyres';
-      im.userData.within = phone ? 130 : 280; im.userData.ahead = true; im.userData.shadowStill = true;
+      im.userData.within = phone ? 130 : 280; im.userData.ahead = true; im.userData.shadowStill = 'now';      // (shoved by a car: its shadow with it, src/shadowcache.js)
       R.im = im; group.add(im); R.W.anyDirty = false;
       yield;
     }

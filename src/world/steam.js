@@ -108,7 +108,6 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
   const U = {
     tNoise: MIST_NOISE, uWind: WIND, uTime: { value: 0 }, uReach: { value: LOOK.map((l) => l[phone ? 1 : 0]) }, uAmt: { value: 1 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunWay }, uCarWay: { value: new THREE.Vector2() },
     uCol: { value: new THREE.Color() }, uLamp: { value: new THREE.Color(0.95, 0.62, 0.34) }, uSunCol: { value: new THREE.Color(...sunCol) }, uHaze: { value: new THREE.Vector2(100, 1000) },
-    ...rise?.uniforms,
   };
   const mat = new THREE.ShaderMaterial({ name: 'steam', uniforms: U, vertexShader: rise?.vert(LOOK.length) || STEAM_VERT, fragmentShader: rise?.frag || STEAM_FRAG, defines: phone ? { STEAM_LITE: 1 } : {}, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
@@ -119,6 +118,7 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
 
   // ------------------------------------------------------------------ the nearest, found again as the camera goes
   const FAR = phone ? 1 : 0, REACH = Math.max(...LOOK.map((l) => l[FAR]));
+  const mine = [1, 0];      // (a cover's own share and form, where `rise` says them)
   let list = new Float32Array(7 * 512), found = 0, fx = Infinity, fz = Infinity, filling = false, filled = 0, amount = 1, detail = 1, stale = true;
   const cx = { x: 0, z: 0 }, KINDS = LOOK.length, left = new Float64Array(KINDS), edges = new Float64Array(KINDS).fill(1);
   function add(x, y, z, kind, k = 1, room = 1) {
@@ -143,10 +143,13 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
     for (let j = 0; j < found && n < N; j++) {
       const o = order[j] * 7, kind = list[o + 3];
       if (left[kind]-- < 1) { edges[kind] = Math.min(edges[kind], list[o + 6]); continue; }
-      const i = n++, l = LOOK[kind], x = list[o], z = list[o + 2], h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, r = h - Math.floor(h), s = (0.75 + 0.5 * r) * Math.min(1.15, 0.45 + 0.75 * list[o + 4]);      // (a faint one is a low one)
-      at[i * 4] = x; at[i * 4 + 1] = list[o + 1]; at[i * 4 + 2] = z; at[i * 4 + 3] = list[o + 4];
+      const x = list[o], z = list[o + 2];
+      mine[0] = list[o + 4]; mine[1] = 0;
+      if (rise && kind <= KIND.drain) rise.share(x, z, mine[0], mine);
+      const i = n++, l = LOOK[kind], h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, r = h - Math.floor(h), s = (0.75 + 0.5 * r) * Math.min(1.15, 0.45 + 0.75 * mine[0]);      // (a faint one is a low one)
+      at[i * 4] = x; at[i * 4 + 1] = list[o + 1]; at[i * 4 + 2] = z; at[i * 4 + 3] = mine[0];
       look[i * 4] = l[2] * s; look[i * 4 + 1] = l[3]; look[i * 4 + 2] = l[4] * s; look[i * 4 + 3] = l[5] * s * list[o + 5];
-      own[i * 4] = r; own[i * 4 + 1] = l[6]; own[i * 4 + 2] = lit(x, list[o + 1], z); own[i * 4 + 3] = kind;
+      own[i * 4] = r; own[i * 4 + 1] = l[6]; own[i * 4 + 2] = lit(x, list[o + 1], z); own[i * 4 + 3] = kind + 8 * mine[1];
       torn[i] = 0;
     }
     g.instanceCount = n;
@@ -174,7 +177,6 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
       }
       mesh.visible = on && g.instanceCount > 0;
       if (!mesh.visible) return;
-      rise?.tick(dt);
       U.uTime.value = t % 3600; U.uCam.value.copy(camera.position); U.uHaze.value.set(near, far); U.uAmt.value = amount;
       for (let k = 0; k < KINDS; k++) U.uReach.value[k] += (LOOK[k][FAR] * Math.max(0.2, edges[k] * (detail < 1 ? 0.75 : 1)) - U.uReach.value[k]) * Math.min(1, dt * 2);
       U.uCol.value.copy(colour).multiplyScalar(1.25); lift(U.uCol.value);

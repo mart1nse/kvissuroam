@@ -293,7 +293,7 @@ export function ahvenistoWorld(world) {
         if (bridge && !run.deck && roof((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)[0] < 0.6) piers.push(under(roof, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -(b[1] - a[1]) / l, (b[0] - a[0]) / l, l / 2 + 0.05, half));
         continue;
       }
-      solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.05, hz: half });
+      solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.05, hz: half, high: run.kind === 'wall' ? 0.9 : 0.75 });
     }
   }
   FURN = furniture(world);

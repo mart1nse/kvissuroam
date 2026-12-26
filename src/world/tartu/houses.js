@@ -553,7 +553,7 @@ ${ROOMS ? `      if (cu && wn.y >= -0.3) c = mix(c, vec3(0.12, 0.29, 0.235), min
       }
       ${RIGA ? RIGA_CLEAN : ''}c *= 0.88 + 0.22 * mo;
       if (rec == 0) c *= 0.92 + 0.2 * (hNo(vec2(u * 1.1, h * 0.2) + 3.0) - 0.5);
-      // the shade under the roof's edge, what rain washed down from it, the splash at the foot
+${ROOMS ? '      if (!dormer) c *= wFall(h, h + d);\n' : ''}      // the shade under the roof's edge, what rain washed down from it, the splash at the foot
       float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;${NEW_TOP}
       if (!plain${RIGA ? ' && !gab' : ''}) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
       float far = smoothstep(0.13, 0.31, px);

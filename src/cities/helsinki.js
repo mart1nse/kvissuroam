@@ -9,6 +9,7 @@ export { createTunnels } from '../world/hel/tunnels.js';
 export { createThunder } from '../world/hel/thunder.js';
 export { bindThunderAds } from '../world/hel/thunderads.js';
 export { createMetro } from '../world/hel/metro.js';
+export { createHelLines } from '../world/hel/lines.js';       // (its trams, trains and metro)
 export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';
 export { createPave } from '../world/tln/pave.js';
@@ -19,6 +20,7 @@ export { VANTAA_BENDS, VANTAA_RX } from '../race/vantaarules.js';
 export { createRxLap } from '../race/rxlap.js';
 // (what its northern lights do to the town, the water and the streets: src/north/)
 export { createLampLight } from '../lamplight.js';
+export { createCarLights, CAR_BEAMS } from '../cars/carlights.js';      // (and every driven car's lamps lit)
 export { createAmbience } from '../north/helair.js';
 export { createNorth, railMirror, NORTH_LOOK, NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } from '../north/index.js';
 // (the sky its pages open with, src/sky/styles.js; Martin, 25 Dec 2026: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too")
@@ -28,3 +30,4 @@ import { VANTAA_LAP as VK } from '../race/vantaalap.js';
 export const VANTAA_FLOOR = { name: 'vantaa', laps: [VK.pts], openNear: 30 };
 export { createNature } from '../world/fin/nature.js';      // (what grows, lies and moves outdoors in both cities of Finland)
 export { createAlive } from '../world/alive.js';      // (the light in its houses, on its pavements and in its signs)
+export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)

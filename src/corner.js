@@ -14,9 +14,20 @@
 // The shade goes into the picture as src/temporal.js lays the frame in (four of these pixels, those at the surface's
 // own distance), so the glow and the grade see a shaded picture. One program, made ready with the finish's. Two pictures of a quarter of
 // the frame's pixels. `?corner=0` without; the look's `corner` CORNER SHADE and `airsun` LIGHT BETWEEN TREES.
+//
+// And deeper under the northern lights (Helsinki and Hämeenlinna; Martin, 26 Dec 2026: "play more with the light and shade too? like more shady on
+// edges where road meets wall etc?", then of a trial "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going that dark";
+// `deep`, `?deep=0` without). Out of the same points, every other of which looks `WIDE` metres round:
+// - a broad soft shade where a street's floor meets its houses, a barrier or a flight of steps (the look's `deep` WIDE SHADE), half as much on a wall
+//   as on the ground before it, so a house's foot is not black;
+// - no halo round what stands out of a wall by a few centimetres (a casing, a sill, a joint): that was what read as dirt;
+// - edges that stand out, a kerb's, a step's, a barrier's top, a house's corner, worn lighter (`edges` WORN EDGES): one more point close by, asked
+//   whether the surface falls away there. It is said in the same channel, over 1.
 import * as THREE from 'three';
 
 const REACH = 1.1;                // m round a point that shade it
+const WIDE = 4.2;                 // and of every other point where the shade is deep
+export const SHADE_1 = 0.75;      // (what red says where a surface has no shade and no worn edge, of a deep picture)
 const GOERS = 8;                  // cars that drive, at most (the player's first, then the nearest)
 const SPAN = 70;                  // m the shafts are walked at most: the shadow's box round the car
 // how far a surface is, in two bytes: finer near the eye. The last bit: whether it was a driving car's
@@ -43,7 +54,11 @@ float cornerAt(vec2 uv, float dist) {
     w *= exp(-24.0 * abs(farGet(q.ba) - dist) / (dist + 0.5)) + 0.0001;
     sum += q.r * w; ws += w;
   }
+  #ifdef DEEP
+  return sum / ws / ${SHADE_1};
+  #else
   return sum / ws;
+  #endif
 }
 // Whether a driving car stood before this place of the screen in the frame before (the picture of that frame, its four
 // pixels round the place): what is kept there is the car's then, not the road's that has come out from behind it
@@ -74,6 +89,7 @@ uniform mat4 uSunMat, uInv;             // the camera's space to the shadow pict
 uniform int uGoers;                     // the cars that drive: how many, the camera's space to each one's own,
 uniform mat4 uGoIn[${GOERS}];
 uniform vec4 uGoBox[${GOERS}], uGoAt[${GOERS}];      // its half width, height and half length and how far its corners are from its middle, and that middle as the camera sees it
+uniform vec2 uDeep;                     // how strong the wide shade is, and how light a worn edge
 in vec2 vUv;
 out vec4 outColor;
 ${was}
@@ -105,6 +121,32 @@ void main() {
       else if (inCar(i, c, -0.15)) under = true;
       if (!inCar(i, c, 0.12)) { if (ga < 0) ga = i; else { gb = i; break; } }
     }
+    #ifdef DEEP
+    // (n's share of the upright: a wall 0, the ground 1)
+    float flat01 = abs(dot(n, uGround.xyz)), wide = 0.0, pxW = min(uPxM * ${WIDE.toFixed(1)} / d, 0.36 * uSize.y), trim = lean + 0.07 * (1.0 - flat01);
+    if (px > 2.0) {
+      for (int i = 0; i < POINTS; i++) {
+        bool far = (i & 1) == 1;
+        float a = (float(i >> 1) + fract(n1 * 7.31 + uTurn)) / float(far ? POINTS / 2 : (POINTS + 1) / 2), w = 6.2831853 * (n1 + float(i) * 0.618034);
+        vec3 v = spot(at + ivec2(vec2(cos(w), sin(w)) * (1.5 + a * (far ? pxW : px))));
+        if ((ga >= 0 && inCar(ga, v, -0.4)) || (gb >= 0 && inCar(gb, v, -0.4))) continue;
+        v -= c;
+        float vv = dot(v, v), up = dot(v, n);
+        if (far) wide += min(max(1.0 - vv / ${(WIDE * WIDE).toFixed(2)}, 0.0) * max(up - 0.1 - lean, 0.0) / (vv + 0.35) * ${WIDE.toFixed(1)}, 1.0) * (0.4 + a);
+        else sum += min(max(1.0 - vv / (R * R), 0.0) * max(up - trim, 0.0) / (vv + 0.02) * R, 1.2) * (0.4 + a);
+      }
+      shade = clamp(1.0 - sum * 4.4 / float((POINTS + 1) / 2), 0.2, 1.0) * clamp(1.0 - uDeep.x * wide * mix(0.55, 1.0, flat01) / float(POINTS / 2), 0.42, 1.0);
+      shade = mix(shade, 1.0, smoothstep(40.0, 90.0, d));
+      // (an edge that stands out: within some 7 cm of the point the surface falls away. Only on what stands upright or lies level, so no leaf has one,
+      // and only where such an edge is over a pixel of the frame)
+      if (uDeep.y > 0.0 && d < 24.0 && car < 0.5 && (flat01 > 0.93 || flat01 < 0.12)) {
+        float a = fract(n1 * 3.11 + uTurn * 5.0), w = 6.2831853 * fract(n1 * 5.17 + uTurn * 2.0);
+        vec3 v = spot(at + ivec2(round(vec2(cos(w), sin(w)) * max(1.5, uPxM * (0.02 + 0.05 * a) / d)))) - c;
+        float vv = dot(v, v);
+        if (vv < 0.03 + 0.0002 * d * d && -dot(v, n) > 0.35 * sqrt(vv) + 0.0006 * d) shade += uDeep.y * (1.0 - smoothstep(10.0, 24.0, d));
+      }
+    }
+    #else
     if (px > 2.0) {
       for (int i = 0; i < POINTS; i++) {
         float a = (float(i) + fract(n1 * 7.31 + uTurn)) / float(POINTS), w = 6.2831853 * (n1 + float(i) * 0.618034);
@@ -117,6 +159,7 @@ void main() {
       shade = clamp(1.0 - sum * 3.0 / float(POINTS), 0.15, 1.0);
       shade = mix(shade, 1.0, smoothstep(40.0, 90.0, d));
     }
+    #endif
   }
   #ifdef SHAFTS
   if (uSunOn.x > 0.5) {
@@ -136,13 +179,19 @@ void main() {
   }
   #endif
   if (under) shade = 1.0;
+  #ifdef DEEP
+  shade *= ${SHADE_1};
+  #define CLEAR ${SHADE_1}
+  #else
+  #define CLEAR 1.0
+  #endif
   // laid into what is kept, if the same surface stood there
   vec4 was = wasAt(c, z, at);
   car = max(car, onCar);
-  shade = mix(shade, 1.0, 0.5 * onCar);      // (the player's car has its corners' shade worked out already: src/cars/carao.js)
+  shade = mix(shade, CLEAR, 0.5 * onCar);      // (the player's car has its corners' shade worked out already: src/cars/carao.js)
   vec2 uv = was.xy / was.w * 0.5 + 0.5;
   float add = 1.0, addAir = 1.0;
-  vec2 old = vec2(1.0, 0.0);
+  vec2 old = vec2(CLEAR, 0.0);
   if (uKeep > 0.5 && was.w > 0.0 && all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
     // (of the four pixels round the place those of this surface: at its distance, and the road takes nothing a car left:
     // a tyre stands on the road, so its foot is as far as the road that comes out from behind it, and the foot's own
@@ -161,7 +210,7 @@ void main() {
     }
     addAir = 0.08;
     if (ws > 0.1) { old.r = sum / ws; add = under ? 0.0 : 0.09; }
-    else if (car < 0.5 && left > 0.1) { old.r = 1.0; add = 0.09; }      // (come out from behind a car: its shade comes by and by)
+    else if (car < 0.5 && left > 0.1) { old.r = CLEAR; add = 0.09; }      // (come out from behind a car: its shade comes by and by)
   }
   vec2 k = mix(old, vec2(shade, sqrt(air)), vec2(add, addAir));
   k += (n1 - 0.5) / 255.0;
@@ -170,17 +219,19 @@ void main() {
 `;
 
 // `was`: the lines that say where a point stood in the frame before (src/temporal.js, wasAt), and `shared` their uniforms
-export function createCorner({ phone = false, was, shared }) {
+export function createCorner({ phone = false, deep = false, was, shared }) {
   const u = {
-    ...shared, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
+    ...shared, uDeep: { value: new THREE.Vector2(1, 0.3) }, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
     uGoers: { value: 0 }, uGoIn: { value: Array.from({ length: GOERS }, () => new THREE.Matrix4()) }, uGoBox: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) }, uGoAt: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) },
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG(was), uniforms: u, defines: { POINTS: phone ? 5 : 6, ...(phone ? {} : { SHAFTS: '' }) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG(was), uniforms: u, defines: { POINTS: phone ? 5 : 6, ...(phone ? {} : { SHAFTS: '' }), ...(deep ? { DEEP: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   let now = 0, no = 0, last = -9, goers = 0;
   const goer = new Array(GOERS).fill(null);
   const api = {
     on: true, mat, follows: false,
+    // (how strong the wide shade is and how light a worn edge; null: a page without them)
+    deep: deep ? u.uDeep.value : null,
     get texture() { return kept[now].texture; }, get before() { return kept[1 - now].texture; }, get target() { return kept[now]; },
     // the sun's shadow for this frame (null: none, no shafts): its picture of depths, the world to it, a metre in its units, the lean of its depths
     sun(map, matrix, metre, lean, camera) {

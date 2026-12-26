@@ -18,8 +18,9 @@ export const ROOMS = (HML || HEL) && !/[?&]rooms=0\b/.test(typeof location === '
 
 const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 none.needsUpdate = true;
-// (uRooms: the share of the windows that are lit, the clock in seconds, 1 where the picture is the small one, how worn the walls are)
-export const ROOM = { tRooms: { value: none }, uRooms: { value: new THREE.Vector4(0.36, 0, 0, 1) } };
+// (uRooms: the share of the windows that are lit, the clock in seconds, 1 where the picture is the small one, how worn the walls are: 0.7 since
+// Martin's "reduce the dirtyness effect by a bit", 1 as first made; uFall: how much darker a street is towards its bottom)
+export const ROOM = { tRooms: { value: none }, uRooms: { value: new THREE.Vector4(0.36, 0, 0, 0.7) }, uFall: { value: 1 } };
 
 // the picture, once a page: a phone's half as fine
 let asked = false;
@@ -129,7 +130,15 @@ export const ROOM_GLSL = /* glsl */ `${LIT_GLSL}
 // ------------------------------------------------------------------ walls and roofs that have stood in the rain (Martin, 26 Dec 2026, his pick: "rain
 // streaks, green copper roofs and worn plaster catching the light"; the look's `wear`, WORN WALLS; 0 as new). Read by both cities' house
 // programs, which bring hR, hNo and hBox. Kept light: a street of houses is lived in, not derelict.
+// And first how a street's light falls (the same day, "do all 1-9 but ... reduce the bottom ogf the houses going that dark"; the look's `fall`
+// STREETS DARKER BELOW): the sky's light reaches a tall house's upper floors and little of it the street's bottom. h over the ground floor,
+// tall the wall's height: a two storey house in its garden has none of it.
 export const WEAR_GLSL = /* glsl */ `
+  uniform float uFall;
+  vec3 wFall(float h, float tall) {
+    float k = uFall * smoothstep(5.0, 13.0, tall), t = smoothstep(-2.0, clamp(tall, 8.0, 17.0), h);
+    return 1.0 + k * mix(vec3(-0.4, -0.385, -0.34), vec3(0.1, 0.105, 0.14), t);
+  }
   float wN(float x, float k) { float i = floor(x), f = x - i; return mix(hR(vec2(i, k)), hR(vec2(i + 1.0, k)), f * f * (3.0 - 2.0 * f)); }
   // what rain washed down from an edge: at u across, d under it, no longer than \`reach\`
   float wStreak(float u, float d, float reach, float k, float px) {

@@ -12,14 +12,14 @@
 // options window is an average: neither sees a frame that took the card 17 ms among frames of 14. This keeps the
 // card's time of every frame where the browser lets it be measured (the card timer of src/quality.js), with what
 // that frame did besides the picture itself:
-//   - which step of the car's look round it was (src/reflect.js: five looks and a step of writing them down, six
-//     frames a round; the burst at 0:42 of the recording had one repeat every six frames exactly),
+//   - what of the car's look round it did (src/reflect.js: a look, a look turned to light, or some of the blurred levels, one of
+//     them a frame; the burst at 0:42 of the recording had one repeat every six frames exactly, as many as a round had then),
 //   - whether it sent a picture or a piece of a model to the card,
 //   - whether it drew something for the first time (a new program or picture inside the drawing),
 // and counts by the minute of driving since the page started, so "the first lap" and "once I have driven a bit" can
 // be told apart on the device they happen on. Nothing here changes what is drawn.
 //
-// `what` of a frame: bits 0 to 2 the look round's step done in it plus one (0: none), SENT, FIRST, SHADOW (the sun's
+// `what` of a frame: bits 0 to 2 what it did of the look round (0 nothing, 1 a look, 2 a look's face written, 3 blurred levels), SENT, FIRST, SHADOW (the sun's
 // kept shadow drawn whole again in it: src/shadowcache.js, every half second or a step of its box; 20 Dec 2026, an
 // outside review: the one heavy thing the line did not name), WATER (the water's true mirror drawn in it).
 export const SENT = 8, FIRST = 16, SHADOW = 32, WATER = 64;
@@ -33,7 +33,7 @@ export function createCardFrames() {
   const ms = new Float32Array(N), what = new Uint8Array(N), late = new Uint8Array(N);
   let at = 0, have = 0, clock = 0;
   const minutes = [];           // by minute of driving: [frames, at the limit, sum of ms]
-  const sum = new Float64Array(7), cnt = new Float64Array(7);   // by the look round's step (0: no step)
+  const sum = new Float64Array(8), cnt = new Float64Array(8);   // by what the frame did of the look round (0: nothing)
   const out = {
     // t: the card's ms for a frame; w: what the frame did; refresh: the screen's ms a frame; driving: counted or not
     note(t, w, refresh, driving) {
@@ -46,7 +46,7 @@ export function createCardFrames() {
       m[0]++; m[1] += l; m[2] += t;
       clock += refresh;
     },
-    // the frames kept: how many, how many at the limit and what those did, the card's mean by the look round's step
+    // the frames kept: how many, how many at the limit and what those did, the card's mean by what a frame did of the look round
     get last() {
       sum.fill(0); cnt.fill(0);
       let n = 0, sent = 0, first = 0, most = 0, total = 0, shadow = 0, water = 0, shN = 0, shMs = 0, wN = 0, wMs = 0;
@@ -64,7 +64,7 @@ export function createCardFrames() {
         if (what[i] & WATER) water++;
       }
       const steps = [];
-      for (let s = 0; s < 7; s++) steps.push(cnt[s] ? +(sum[s] / cnt[s]).toFixed(2) : null);
+      for (let s = 0; s < 4; s++) steps.push(cnt[s] ? +(sum[s] / cnt[s]).toFixed(2) : null);
       return { frames: have, late: n, sent, first, shadow, water, mean: have ? +(total / have).toFixed(2) : 0, most: +most.toFixed(1), steps,
         shadowMs: shN ? +(shMs / shN).toFixed(2) : null, waterMs: wN ? +(wMs / wN).toFixed(2) : null };
     },
@@ -74,7 +74,7 @@ export function createCardFrames() {
     get line() {
       if (have < 60) return '';
       const a = out.last;
-      const round = a.steps.slice(1).every((v) => v != null) ? `, the mirror's six frames ${a.steps.slice(1).map((v) => v.toFixed(1)).join(' ')} ms` : '';
+      const round = a.steps.slice(1).every((v) => v != null) ? `, with the car's mirror ${['none', 'a look', 'a look written', 'blurred levels'].map((n, i) => (a.steps[i] == null ? '' : `${n} ${a.steps[i].toFixed(1)}`)).filter(Boolean).join(', ')} ms` : '';
       const did = a.late ? ` (${[a.sent ? `${a.sent} sending` : '', a.first ? `${a.first} a first drawing` : '', a.shadow ? `${a.shadow} the shadow drawn whole` : '', a.water ? `${a.water} the water's mirror` : ''].filter(Boolean).join(', ') || 'plain frames'})` : '';
       const heavy = [a.shadowMs != null ? `the shadow drawn whole ${a.shadowMs.toFixed(1)} ms` : '', a.waterMs != null ? `the water's mirror ${a.waterMs.toFixed(1)} ms` : ''].filter(Boolean).join(', ');
       const mins = out.minutes;

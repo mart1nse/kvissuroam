@@ -413,16 +413,16 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
   function stir(x, y, z, v, vx, vz, ux, uz, side, spin, dt, share) {
     const go = Math.min(1, Math.max(0, (v - 2) / 20)) + 0.35 * Math.min(1, spin / 4);
     if (go <= 0) return;
-    const rub = LIES[0], gri = LIES[1], nee = LIES[2], soi = LIES[3], pow = LIES[4], dus = LIES[5];
+    const rub = LIES[0], gri = LIES[1], nee = LIES[2], soi = LIES[3], pow = LIES[4], dus = LIES[5], air = LIES[6];
     crumbs(rnd() < 0.5 ? iRoll : iCrumb, 20 * rub * share, x, y, z, v, vx, vz, ux, uz, side, 1, dt);
     crumbs(iStone, 24 * gri * share, x, y, z, v, vx, vz, ux, uz, side, 0.8, dt);
     crumbs(iNeedles, 14 * nee * share, x, y, z, v, vx, vz, ux, uz, side, 0.55, dt);
     crumbs(iSoil, 18 * soi * share, x, y, z, v, vx, vz, ux, uz, side, 1, dt);
     const much = 0.75 * dus + 0.9 * gri + 0.8 * soi + 1.3 * pow + 0.15 * nee + 0.12 * rub;
-    if (much < 0.03 || rnd() > Math.min(1, much) * (phone ? DUST.ratePhone : DUST.rate) * go * share * level * dt) return;
+    if (much < 0.03 || rnd() > Math.min(1, much) * (phone ? DUST.ratePhone : DUST.rate) * go * share * air * level * dt) return;
     // (the colour of what it comes from: dust off tarmac, soil browner, powder paler; never brighter than what the light gives the road's own grit)
     const s = soi + 0.5 * nee, p = pow * 1.5, d = dus + gri + 0.12 * rub, w = 1 / (s + p + d + 1e-3), keep = DUST.along + 0.35 * rnd(), out = side * (0.2 + 0.9 * rnd()) * (0.4 + go);
-    raise(x - ux * 0.3, y + 0.05, z - uz * 0.3, vx * keep - uz * out, 0.25 + 0.9 * rnd() * go, vz * keep + ux * out, 0.8 + 0.9 * rnd(), (0.26 + 0.2 * rnd()) * DUST.wide, (1 + 1.3 * rnd() * go) * DUST.wide, (0.28 + 0.4 * Math.min(1, much)) * (0.5 + 0.5 * go) * DUST.thick,
+    raise(x - ux * 0.3, y + 0.05, z - uz * 0.3, vx * keep - uz * out, 0.25 + 0.9 * rnd() * go, vz * keep + ux * out, 0.8 + 0.9 * rnd(), (0.26 + 0.2 * rnd()) * DUST.wide, (1 + 1.3 * rnd() * go) * (0.55 + 0.45 * air) * DUST.wide, (0.28 + 0.4 * Math.min(1, much)) * (0.5 + 0.5 * go) * (0.35 + 0.65 * air) * DUST.thick,
       (0.32 * d + 0.2 * s + 0.44 * p) * w * DUST.tone, (0.29 * d + 0.155 * s + 0.415 * p) * w * DUST.tone, (0.25 * d + 0.11 * s + 0.36 * p) * w * DUST.tone, 0.05 + 0.08 * rnd());
   }
 

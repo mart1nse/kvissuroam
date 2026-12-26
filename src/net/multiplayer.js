@@ -1295,7 +1295,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     r.pitch = p[4]; r.roll = p[5]; r.noz = s.thrusters ? o.noz : null; r.lean = o.lean;   // (a Rocket's nozzles: see jets)
     r.a = s.wheelbase * s.cgFront; r.b = s.wheelbase * (1 - s.cgFront);
     r.vx = p[6] * fx + p[7] * fz; r.vy = p[6] * sx + p[7] * sz;
-    r.reversing = !!p[10];
+    r.reversing = !!p[10]; r.brake = !!p[9];      // (its lamps: src/cars/carlights.js)
     r.soot = !!s.dpfSmoke && p[12] !== undefined;
     r.throttle = p[12] || 0; r.boost = p[13] || 0;
     r.tyres = has;                                                // false for a browser still on an older version

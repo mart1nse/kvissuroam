@@ -16,13 +16,14 @@ import { haze } from '../still.js';
 import { cardOnlyData, letGo } from '../world/cardonly.js';
 import { slopeLift } from '../world/tln/multiply.js';
 
-export const KINDS = 6;                     // rubber, grit, needles, soil, powder, dust: the order everywhere here
+const DRAWN = 6;                            // rubber, grit, needles, soil, powder, dust: the order everywhere here
+export const KINDS = 7;                     // and, never drawn, how readily dust flies up under a wheel there (1, unless the place says less)
 const LAYERS = 5, TILE = 1.5, SRC = 512;           // (a picture is 1.2 m of bits, laid a quarter larger: seen from the car they are to be told apart)
 const STRETCH = 24;                         // lap points a mesh
 // a picture's bits and their shadows: the share of the ground they cover when all of them show, and their mean colour (linear)
 const COVER = [0.080, 0.094, 0.125, 0.108, 0.109];
 const MEAN = [[0.020, 0.020, 0.020], [0.081, 0.077, 0.070], [0.080, 0.054, 0.030], [0.040, 0.038, 0.022], [0.115, 0.107, 0.090]];
-const GAIN = [3.2, 1.7, 1.6, 1.8, 1.3];  // (rubber that has lain there is grey with dust: as black as it is made it reads as holes in the road)
+const GAIN = [2.4, 1.7, 1.6, 1.8, 1.3];  // (rubber that has lain there is grey with dust: as black as it is made it reads as holes in the road)
 const f3 = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(', ')})`;
 
 let picture = null;                         // { tex, done }
@@ -81,13 +82,19 @@ void litOver(vec4 t, float w, float share, vec3 mean, float tiny) {
   {
     vec2 uv = vLitP.xy / ${TILE.toFixed(1)};
     vec2 ax = dFdx(uv) * ${(phone ? 256 : SRC).toFixed(1)}, ay = dFdy(uv) * ${(phone ? 256 : SRC).toFixed(1)};
-    float tiny = smoothstep(0.7, 2.7, 0.25 * log2(max(dot(ax, ax) * dot(ay, ay), 1e-12)));
+    float lod = 0.25 * log2(max(dot(ax, ax) * dot(ay, ay), 1e-12)), tiny = smoothstep(0.7, 2.7, lod);
     float n1 = litn(vLitP.xy * 0.43), n2 = litn(vLitP.xy * 1.9), drift = 0.25 + 1.0 * n1 * n1 + 0.75 * n2;
     // the film of dust first, in soft blotches, the bits lying over it
     float film = vLit2.y * (0.35 + 0.9 * n1) * (0.7 + 0.6 * n2);
     litSum = vec4(0.112, 0.102, 0.088, 0.30 * min(film, 1.0));
     litSum.rgb *= 0.85 + 0.3 * n2;
-${lay(0, 'vLit.x')}${lay(3, 'vLit.w')}${lay(1, 'vLit.y')}${lay(4, 'vLit2.x')}${lay(2, 'vLit.z')}    litSum.a *= 1.0 - smoothstep(uLitReach * 0.6, uLitReach, vLitP.z);
+    // (where much rubber lies it lies all over, with bits twice as large among it: the ridge beside a racing line, seen on as a dark streak where each is too small)
+    if (vLit.x > 0.3) {
+      float much = min(1.0, (vLit.x - 0.3) * 1.6) * (0.55 + 0.45 * min(drift, 1.2));
+      litOver(vec4(${f3(MEAN[0])}, 1.0), much, 0.14, ${f3(MEAN[0])}, 1.0);
+      litOver(texture(uLitPics, vec3(uv.yx * 0.53 + 0.37, 0.0)) * vec4(vec3(${GAIN[0].toFixed(2)}), 1.0), much, 0.34, ${f3(MEAN[0])}, smoothstep(0.7, 2.7, lod - 0.9));
+    }
+${lay(0, 'vLit.x * mix(1.0, max(1.0, drift) / max(drift, 0.01), vLit.x * vLit.x)')}${lay(3, 'vLit.w')}${lay(1, 'vLit.y')}${lay(4, 'vLit2.x')}${lay(2, 'vLit.z')}    litSum.a *= 1.0 - smoothstep(uLitReach * 0.6, uLitReach, vLitP.z);
     if (litSum.a < 0.004) discard;
     diffuseColor = litSum;
   }`);
@@ -99,19 +106,19 @@ ${lay(0, 'vLit.x')}${lay(3, 'vLit.w')}${lay(1, 'vLit.y')}${lay(4, 'vLit2.x')}${l
 // group: where the strips go; P: the lap's points ([x, z]); NORM: each point's way across the road (unit, to its + side);
 // left, right: Float32Array, how far the tarmac reaches to the - and the + side of each point, in metres (both positive);
 // y(x, z, i): the road's top; weigh(i, o, W): writes how much of each of the six kinds lies at lap point i, o metres to its + side,
-// 0 to 1, into W. Returns { under(x, z, y, i, W): the same as laid, read back for a wheel at (x, z), and the lap point it is by, or -1;
+// 0 to 1, into W, and W[6], how readily dust flies up there (left alone: 1). Returns { under(x, z, y, i, W): the same as laid, read back for a wheel at (x, z), and the lap point it is by, or -1;
 // reach(m) }.
 export function* layFine(group, { P, NORM, left, right, Y, y, weigh, phone }) {
   const N = P.length, F = phone ? [-1, -0.94, -0.84, -0.68, -0.42, 0, 0.42, 0.68, 0.84, 0.94, 1] : [-1, -0.955, -0.89, -0.8, -0.68, -0.52, -0.32, -0.1, 0.1, 0.32, 0.52, 0.68, 0.8, 0.89, 0.955, 1];
   const C = F.length, W = new Float32Array(KINDS), w8 = new Uint8Array(N * C * KINDS);
   const off = (i, c) => (F[c] < 0 ? F[c] * left[i] : F[c] * right[i]);
   for (let i = 0; i < N; i++) {
-    for (let c = 0; c < C; c++) { W.fill(0); weigh(i, off(i, c), W); for (let k = 0, o = (i * C + c) * KINDS; k < KINDS; k++) w8[o + k] = Math.round(255 * Math.max(0, Math.min(1, W[k]))); }
+    for (let c = 0; c < C; c++) { W.fill(0); W[6] = 1; weigh(i, off(i, c), W); for (let k = 0, o = (i * C + c) * KINDS; k < KINDS; k++) w8[o + k] = Math.round(255 * Math.max(0, Math.min(1, W[k]))); }
     if (jobs.late()) yield;
   }
   const tex = yield* pile(phone), mat = tex ? material(tex, phone) : null, meshes = [];
   REACH.value = phone ? 22 : 42;
-  const some = (i, c) => { for (let k = 0, o = (i * C + c) * KINDS; k < KINDS; k++) if (w8[o + k] > 1) return true; return false; };
+  const some = (i, c) => { for (let k = 0, o = (i * C + c) * KINDS; k < DRAWN; k++) if (w8[o + k] > 1) return true; return false; };
   for (let s = 0; mat && s < N; s += STRETCH) {
     const n = Math.min(STRETCH, N - s), vid = new Int16Array((n + 1) * C).fill(-1), pos = [], nor = [], a = [], b = [], idx = [];
     const vert = (r, c) => {

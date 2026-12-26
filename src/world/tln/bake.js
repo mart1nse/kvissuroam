@@ -19,6 +19,7 @@ import { cardOnlyAttrs } from '../cardonly.js';
 import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
+import { oneGo } from '../../still.js';
 import { DATA, RIGA } from '../../city.js';
 import { fogBlack } from '../../fogblack.js';
 import { multiplyMaterial } from './multiply.js';
@@ -71,7 +72,7 @@ export function* bakedModels(name) {
   asked.delete(name);
   const buf = got.buf, n0 = new DataView(buf).getUint32(0, true), out = {};
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
-  const kinds = [...new Set(head.map((q) => (q.part.startsWith('curtain ') ? 'panes' : q.part)))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
+  const kinds = [...new Set(head.map((q) => (q.part.startsWith('curtain ') ? 'panes' : q.part.startsWith('lit ') ? q.part.slice(4) : q.part)))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
   askTiles(kinds);
   while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
   for (const k of kinds) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
@@ -124,6 +125,11 @@ export function bakeMat(part, kind = '') {
   // (thin painted lines on the ground: gone with distance, thinfade.js; welded mesh and goal nets: a sheet whose wires the program leaves)
   else if (part === 'line') m = thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   else if (part === 'mesh' || part === 'twine') m = woven(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), part);
+  // (a hall's own surfaces, 'lit slabs', 'lit plaster': the light of its lamps, its windows and the walls round it is worked out in Blender and stands
+  // in the corners' colours, so nothing outside lights them; and glass to see a lit hall through)
+  else if (part.startsWith('lit ')) { const k = part.slice(4); m = new THREE.MeshBasicMaterial({ vertexColors: true }); m = TILES[k] ? tiled(m, k) : k === 'paint' ? m : grainy(m, k); }
+  // (its colour is a hair bluer than grey: src/glass.js then gives it a third of a window's mirror, plain along the pane and next to none straight through it)
+  else if (part === 'clear') { m = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }); m.color.setRGB(0.062, 0.062, 0.0664); m.userData.glassWin = true; oneGo(m); }
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   // (light lying on the ground and round a neon sign: added, its corners' colours going to nothing at its edge; tyre marks: the ground under them darker)
   else if (part === 'glow') m = fogBlack(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -141,7 +147,7 @@ export function bakeMat(part, kind = '') {
   return m;
 }
 
-const NO_SHADOW = new Set(['glass', 'net', 'lamp', 'line', 'mesh', 'twine', 'glow', 'skid']);
+const NO_SHADOW = new Set(['glass', 'clear', 'net', 'lamp', 'line', 'mesh', 'twine', 'glow', 'skid']);
 // a sheet of wires, its uv in metres (the garden fences' own way: partkit.js WEAVE): panels of upright wires every 5 cm and a level one every
 // 20 ('mesh'), or a net of 10 cm squares ('twine'); each wire a pixel wide at least and as much fainter, the sheet gone by 70 m
 const woven = (m, part) => {
@@ -156,7 +162,7 @@ const woven = (m, part) => {
 };
 
 const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
-  m.castShadow = shadows && !NO_SHADOW.has(part); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid';
+  m.castShadow = shadows && !NO_SHADOW.has(part) && !part.startsWith('lit '); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid';
   if (part === 'skid') m.renderOrder = 2;
   if (within) m.userData.within = within;
   if (beyond) m.userData.beyond = beyond;

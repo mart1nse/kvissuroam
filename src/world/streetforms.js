@@ -273,6 +273,7 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
       const a = e.kit.im.instanceMatrix;
       e.kit.im.setMatrixAt(e.slot, GONE);
       a.addUpdateRange(e.slot * 16, 16); a.needsUpdate = true;
+      if (e.kit.twin) e.kit.twin.userData.shadowNow = true;      // (and its shadow at once: src/shadowcache.js)
       e.kit = null; fine.delete(e);
     },
     // what a loose thing looks like: meshes in the plain shape's frame (turned by cs, sn), or null to keep the plain ones.

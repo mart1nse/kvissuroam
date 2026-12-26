@@ -38,7 +38,9 @@ line and again before the PR. The sections under it say why and how; this is wha
 - The sharp ground is drawn in as few triangles as the eye can tell apart (`src/world/groundlod.js`; `?groundlod=0`; the same night, every
   city): a tile's list of triangles is written again as the camera goes, squares of 16 m in blocks of 1 to 8 cells, the largest that stays
   within about a pixel; near the car all of it, the points untouched. A half to nine tenths of what the ground drew went (Hämeenlinna's
-  centre 354 to 114 thousand, Rapla 156 to 47). A place that cuts a hole in a tile's own list calls `world.plainTile(tile)` first and marks
+  centre 354 to 114 thousand, Rapla 156 to 47). A list goes to the card whole, so a tile's is good for 45 m of way (`AHEAD`; 10 until 26 Dec 2026: on the
+  Thunder lap, where a map square is one tile, one frame in five wrote 0.6 to 2 MB of them, on Toomemägi's two in five some 0.3; one in twelve and one in ten
+  now, a sixth of the bytes, `lod.info()`). A place that cuts a hole in a tile's own list calls `world.plainTile(tile)` first and marks
   the shape `userData.ownIndex` (the velodrome's tunnels): that tile stays whole. What lies ON the ground needs nothing: the ground is
   pushed back by what a pixel's error can bring it forward (`pushBack`).
 - A city's code is on that city's pages alone (`src/cities/<city>.js`, `src/start.js`; the same night): one file of 7 MB held every city's hand-made
@@ -360,11 +362,11 @@ enough to make that happen at DRIVE.
   or it would flash haze where the far one stood. A see-through fade was weighed and is not free (another program each,
   or a `discard` in every program, which costs every opaque pixel its early depth test).
   A thing drawn only near (`userData.within`) or a piece of copies sends its buffers (the copies' places and colours
-  too) as the warmer lets it in, about 3 MB a frame with the rest (`aheadOf`, 16 Dec 2026 night): before, they went to
+  too) as the warmer lets it in, about 1.5 MB a frame with the rest (`aheadOf`, 16 Dec 2026 night): before, they went to
   the card in the drawing that first showed it, out on the lap (Rapla's KART drawn lap: 11.6 MB inside drawings, the
-  tall grass 3.9 of it; 6.4 and 0 after). Nothing to do for it in new code. A phone lets in half of that against the
-  clock (`modelMB` in `warm.init`, `?phonemb=3` the computer's): at 30 frames a second the clock's share gave it 6 MB of
-  models in one frame, twice what a computer's card takes (the night of 17 Dec 2026).
+  tall grass 3.9 of it; 6.4 and 0 after). Nothing to do for it in new code. It was 3 MB a frame on a computer until 26 Dec
+  2026 (`modelMB` in `warm.init`; `?modelmb=3`), a phone's half of that since the night of 17 Dec; and hardly any of it goes in a
+  frame in which the queue has sent a big picture. A map square of Helsinki is one piece of ground of 2.7 MB with pictures of up to 4 MB.
 - Many small rectangles on a canvas (bricks, grains, pebbles): `pixelSheet` / `paintBricks` in
   `src/world/houseskin.js`, not thousands of `fillRect`. Boxes into a `Parts`: `p.box(w, h, d, hex, x,
   y, z, yaw)`. Ground textures: `groundTextures()` in `arhitekti.js`, shared by all places.
@@ -379,7 +381,7 @@ enough to make that happen at DRIVE.
   A laptop with an old graphics chip gets that setup from its first visit since 24 Dec 2026 (next section).
 - Other players' cars (25 Nov: stutters with 85 to 95 online that the frame times did not show): a kind of car is
   made ready once, with its scanned body on, and goes to the graphics card ahead of its first drawing, a picture or
-  about 2 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
+  about 1.5 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
   car model gains (a part, a picture, work done on the page when its scan arrives) must go the same way: steps in
   the work queue (`useGlbBody` runs `onLoad` as a generator), nothing in one piece when the car is first seen.
 - The cars are made of few KINDS of material, all made ready behind the first loading bar (`src/cars/carkinds.js`;
@@ -575,6 +577,19 @@ enough to make that happen at DRIVE.
   old way. `node tools/mirror-levels-test.mjs` (dev server, 4 minutes) holds that both ways show the same picture. What
   it bought on a real card is read in that line, not here. A new picture that is kept up while somebody drives and read
   by the frame is made the same way: written where nothing reads it, then put in place.
+- One small thing a frame, evenly spread, beats less work in fewer frames (Martin, 26 Dec 2026, driving round Helsinki on his Mac: "perhaps a
+  bit of stutteriness aswell when driving around"). His line read 15.3 ms of 16.7 for the card, 322 of 600 frames at its limit, 238 of them with "the shadow
+  drawn whole", and "the mirror's six frames 17.0 19.9 20.7 20.1 20.9 27.9 ms". Weighed piece by piece against the day before (which the night had put
+  mist, leaves, lit rooms and lamplight into) a frame was no heavier; what stood out was the work that only some frames had. For every city:
+  - The shadow's box steps seldom (`src/sunbox.js`; `?sunbox=0` its steps of 6 m): the box is 140 m wide, what shows of it 120, and that goes along with the car
+    evenly, frame by frame, inside a box that stands. At 130 km/h 6 frames of 60 draw a share of the kept shadow, 46 to 51 before. What asks how near the
+    shadow's edge is reads `sunWinIn` (its own lines in three's shadow chunk), never the picture's edge. `node tools/sunbox-test.mjs` (a second, no page).
+  - The car's look round does one small thing a frame (`STEPS` in `src/reflect.js`; `?mirrorapart=0` its six frames): a look, or one look written
+    down, or a blurred level or two, 15 frames a round on a computer (10 on a phone) and as many rounds a second as before. A look and a writing in one
+    frame were the dear ones on his card; either alone hardly shows. `reflect.did` says which a frame was, and the card's line has a mean for each.
+  - What goes to the card is cut the same way (`modelMB`, above), and what is written again as the car goes is made good for longer first (the ground's lists of
+    triangles, `AHEAD` in `src/world/groundlod.js`). Something new that is done every so many frames is cut into as many equal parts as it has
+    frames, and gives way to a frame that has one of these.
 - Holding the screen's refresh (`src/hold.js`; `?hold=0` off; Martin, the same morning: "optimizing on the real life fps
   for the player and not just what game sends, but what player eventually sees"). The graphics level goes by the frame
   rate and the card's usual time, and a card at 86 % of a refresh with one frame in twenty over it is neither slow nor
@@ -658,14 +673,15 @@ enough to make that happen at DRIVE.
   and on Toomemägi, 10 to 20 more pieces in a frame.
 - The shadow of what stands still is kept (`src/shadowcache.js`; `?shadowcache=0` the old way; Martin, 17 Dec 2026, of
   the night's ideas: "keep the tree and house shadows still and only redraw what moves"; computers). The sun's shadow
-  pass drew the whole scene again every frame. Now it is drawn whole only when its box moves (in steps of some 6 m,
-  `SHADOW_STEP` in `snapSun`, along the sun's way too), the sun turns, or every half second, and kept in a depth buffer
+  pass drew the whole scene again every frame. Now it is drawn whole only when its box moves (`src/sunbox.js`, some 16 m at a
+  time and more along the sun's way; 6 m until 26 Dec 2026), the sun turns, or every half second, and kept in a depth buffer
   of its own; every other frame that buffer is copied back into the shadow's picture (a blit, no drawing) and only what
   moves is drawn over it, inside three's own shadow pass (so its depth materials and programs: none more). What moves:
   our car, the other players' (`userData.remoteCar`), what a place puts in `MOVING`, and anything the cache sees move
   on its own (its matrix, its copies' version or count, shown or not), which is drawn with them until it has rested
   2 s and then goes back into the kept part. A piece filled again now and then that should not count as moving (the
-  trees' shadow piece) says `userData.shadowStill`. Only the frame's own drawing (`arm` before `drawScene`): the look
+  trees' shadow piece) says `userData.shadowStill`: true, and its change is drawn with the box's next step, half a second later at most;
+  'now', at once (tyres that a car shoves). A thing gone for good from the kept shadow, a lamp knocked over, says `userData.shadowNow = true` once. Only the frame's own drawing (`arm` before `drawScene`): the look
   round and the water's mirror use the shadow as it stands, as before. A Tartu page with `?rich=1`: draws a frame 369
   to 251 standing, 561 to 434 driving, the picture the same to the bit as the old way's.
 - What stands wholly behind something is not drawn (`src/occlude.js`, `occlude(mesh)`; `?occlude=0` off, `?occlude=1` on a
@@ -732,7 +748,7 @@ enough to make that happen at DRIVE.
   sheet of posters (a megapixel, first drawn half way round the first lap at a shelter that comes out of the haze) and
   14 MB of the ground's and the track's models, a piece at a time. `cardAhead` in `src/main.js` sends those within
   800 m ahead, once, when the garage's scene has stood for a third of a second with nothing loading or queued (or at
-  DRIVE if that comes first): one picture or about 2 MB of a model a frame through the queue another player's car goes
+  DRIVE if that comes first): one picture or about 1.5 MB of a model a frame through the queue another player's car goes
   to the card by (`cardQueue`), so nothing waits for it. A phone sends its own ahead (`phonetex.js`). In every city
   since 17 Dec 2026, outside Rapla only within 400 m of the start, nearest first (`START_R`; a Toomemägi lap drawn with
   `?rich=1`: 4.4 megapixels of pictures inside its drawings before, 0.4 after); `?startahead=0` without. Before that (a Tartu page has about 200 pictures, 60 megapixels, and
@@ -1172,7 +1188,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` on any rung at
   full sharpness; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
   than the actual world"). A look round from the car, five pictures of 512 pixels, one a frame, written over the sky's
-  picture in the one environment every material reads; six frames a round, ten a second (he: "10 on computer ... 6 on phones"). Since 15 Dec a computer goes four rounds a second, its looks drawn at half size (a quarter of the pixels; `?mirrorfull=1` the sharp ones, half size only over 80 km/h; he: "even in full mode it does not need to be that good"), and the paint and the standing water fade from the round before to the new one over each round (`ENV_FADE` in `src/reflect.js`: the picture shown before the last change is the third picture, `rest`, untouched for a round; the programs read both, nothing is written for it; `?mirrorfade=0` ten rounds and no fade; every part of a car fades whatever its roughness, the soft light read from the environment's last level too, and the parked cars, Audru's kerbs and the puddles' soft level with it: he, 16 Dec, "some parts of the car mirror (in enyaq case the front part of the roof) does not have the fade"; a material with a hook of its own that reads the environment calls `fadeInto`), and the look straight up is drawn every third round (`lazyUp`, `?lazyup=0`): his Mac in fullscreen stuttered with the far trees, the mirror and the wet ground on, smooth with all three off. Desktops on the levels with the full
+  picture in the one environment every material reads; six frames a round, ten a second (he: "10 on computer ... 6 on phones"; since 26 Dec 2026 15 frames a round, one small thing each: "One small thing a frame" above). Since 15 Dec a computer goes four rounds a second, its looks drawn at half size (a quarter of the pixels; `?mirrorfull=1` the sharp ones, half size only over 80 km/h; he: "even in full mode it does not need to be that good"), and the paint and the standing water fade from the round before to the new one over each round (`ENV_FADE` in `src/reflect.js`: the picture shown before the last change is the third picture, `rest`, untouched for a round; the programs read both, nothing is written for it; `?mirrorfade=0` ten rounds and no fade; every part of a car fades whatever its roughness, the soft light read from the environment's last level too, and the parked cars, Audru's kerbs and the puddles' soft level with it: he, 16 Dec, "some parts of the car mirror (in enyaq case the front part of the roof) does not have the fade"; a material with a hook of its own that reads the environment calls `fadeInto`), and the look straight up is drawn every third round (`lazyUp`, `?lazyup=0`): his Mac in fullscreen stuttered with the far trees, the mirror and the wet ground on, smooth with all three off. Desktops on the levels with the full
   shadow (`fxReflect` in `applyFx`); phones since the same evening (he: "Car reflections on phone?") a lighter one,
   `REFLECT_PHONE`: pictures of 256 pixels, three looks in five frames, a thinner scene (`REFLECT_THIN_PHONE`), on the
   rungs with the phone's shadow, which a phone only climbs to in the garage or under GETTING READY. What keeps it free of hitches and light:
@@ -1448,7 +1464,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   surface, so a ray stopped at every gap of sky between the trunks. The sky's program reads the sun's shadow picture
   through uniforms of its own (the program is made once at the start, no program more), adds light only where shade lies
   along its way (an open sky lit all along stays as it is) and by the haze's share within the reach. And the shadow's box
-  moves with the car by whole texels of its picture (`snapSun`; `?shadowsnap=0`): it slid by fractions of one, and every
+  moves with the car by whole texels of its picture (`src/sunbox.js`): it slid by fractions of one, and every
   leaf's dapple shimmered from frame to frame on the ground and in the fog ("a stuttery fog").
   The reads stand on shells round the camera since the same evening, not on planes across its heading (he, with a
   recording: "if i turn the car there is lot of movement of the patchy look and it seems random. however if i point it at
@@ -1737,6 +1753,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
   defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
+  The sliders lie in six groups that fold, under a search box (26 Dec 2026; Martin: "put them into roughly 5-6 collapsale logical groups for
+  eassier navigation with a searchbox on top"): a new row goes into the part it belongs to in `GROUPS` (`src/tune.js`), with the other words
+  somebody may look for it by after its figures. `node tools/tune-test.mjs` (a few seconds, no dev server). And whatever listens for a key
+  before the page does (`capture`) leaves it alone while somebody types: `e.target.closest('input, textarea, ...')`.
   A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
   sliders' line: "lets try this as option2"): `?opt=2` starts a page with it (`__game.lookOpt(2)` in place; the panel's buttons 1 to 4 for
   them went on 25 Dec 2026, he: "you can remove the number 1 to 4 near copy button as these are not used"). At 16:37 he sent a second line ("save these settings now under
@@ -1887,8 +1907,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   own (`src/world/treefade.js`, `?treefade=0`; the deep trees left out far off too); the leafy distance slides to a new
   one at 14 m a second, not in the speed cut's steps (`easeLeafy` in scenery.js), and the small far things the cut leaves
   out go a share at a time (`speedCutStep` in main.js); the far views' tone is each species' leafy one (`IMP_TONE` in
-  realtrees.js, measured side by side 85 m off; `?imptone=0`); the sun's shadow fades out over the last tenth of its box
-  (`?shadowedge=0`); a tree's sun ray comes in over 1.2 s and goes over 1 s (`life` in sunrays.js). No program more. And
+  realtrees.js, measured side by side 85 m off; `?imptone=0`); the sun's shadow fades out over the last 14 m of what shows of
+  its box (`?shadowedge=0`; `src/sunbox.js`); a tree's sun ray comes in over 1.2 s and goes over 1 s (`life` in sunrays.js). No program more. And
   every tree in the shadow's box casts, not only the leafy pool's (`BOX_CAST` in scenery.js, `?boxcast=0`; his second
   recording: a tree deep in a wood cast only within 18 to 25 m and the rest within the leafy distance, so its shadow came
   onto the road whole at a fill): flat pictures, 390 to 640 of them at Toomemägi for 140 to 240, drawn into the kept shadow. A
@@ -2033,6 +2053,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
   asks for a mode, and nothing solid may stand in its `open` ring: a list of things beside the lap goes through `rxground.js` (`inOpen`, `boxBlocks`, `clearRuns`). Its shape is
   from a model under CC BY 4.0: the maker's name over its lap times and in the garage stays. `node tools/ahvenisto-rx-test.mjs`.
+  Both clocks run from the line and the one whose road is not taken goes; the drift score beside them goes without being kept where the car stays on the circuit or takes the gravel (26 Dec, Martin's own
+  table of cases, at the head of `ahvtracks.js`; `ahvturns.js`). What only the rallycross has on tarmac that it shares (tyres and tapes that push its way to the outside, a curved
+  tyre wall) comes up out of the road for whoever is on its way and goes down again (`RX_THERE.up`, `W.off` of a tyre wall): nobody on the circuit meets it.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -2065,6 +2088,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   which metre is the place's own (`src/world/hml/tracklitter.js`: rubber out of the bends off the worn line, stones where cars run wide, earth and turf where they cut in, needles by the
   woods, two faint powder streaks). Another track gives its own list and, for its own things, a file of units and a kind's figures; never a mesh of its own. Only for the eye: no grip,
   no lap knows of it. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
+  Rubber lies as one uneven ridge just outside the line in a turn, thinner on out to the edge, none on the inside, and the dust a wheel raises grows with the way from the line, a tenth by it,
+  whole from some 5 m (the same day; he, with pictures: "it usually happens in the outer sides of the ideal line in a turn ... but can be a lot less dramatic", "less intense near the ideal
+  line"): both are read off the worn line itself (`low`, `high`, `heap`, `airy` in `tracklitter.js`; `HEAP` how much rubber), so another track with a worn line gets them the same way.
 - What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
   `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
   stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close
@@ -2072,6 +2098,10 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   have one; everything else is a line in the lists of `src/world/hml/seen.js` by metres along the lap. A recording is for looking at only:
   no frame of it in the repository or the build. The lap's bridge stands on the scans' own ground (`tools/fin/ahvenisto-bridge.py`, then `life.py`'s
   bake); what is put beside one road there asks `clear` (`seen.js`), or it lands on the other (24 Dec 2026: "some tires under the bridge").
+- Ground beside its lap that costs nothing (26 Dec 2026; Martin drew 22 lines on a picture from above: "extend some zones which will not give you a track limits penalty right away"):
+  `src/race/ahvrelax.js`, a line each from one place on the white line to another, the seconds counted from it outwards. The page, the server, the races and the hidden gates all read
+  that list, so a zone is changed there alone; then `node tools/ahvenisto-limits-test.mjs` (`page` for the page's lap timer too) says whether a short cut over it pays, and
+  `node tools/race/pace-geometric.mjs ahvenisto` is run again whenever a gate comes or goes, or a racer who lost the connection is not found again.
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
   every city with the recipe houses, the Blender parts and the bushes:
   - A square's houses (`src/world/tartu/houses.js`, Hämeenlinna's `hml/houses.js`) are one shape seen from afar and 160 m cells of the
@@ -2151,6 +2181,10 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   the kind a byte of the copy: `PK_KINDS` in `src/world/packcopies.js`): a phone's frame at Ahvenisto 269 pieces to 213, the same picture. A new kind is a layer there.
 - A tree's shadow is one sheet with eight pictures of the tree as the sun sees it, taken at the start, with the round flecks of sun in them (`shade.js`). The size of a
   fleck is the sun's own image from the crown's height: smaller ones are lost in the shadow's picture.
+- And its edge is leaves, twigs and needles, not a blur (`src/world/leafedge.js`, `LEAF_EDGE`; `&leafedge=0`; Martin, 26 Dec 2026: "instead of a quick blur transition, thre are leaf like transiitoins more complex"):
+  one tiling picture of four kinds of leaf, a layer of the ground's gravel pile, says from how much of a crown on a leaf lies there. The sun's shadow picture keeps half of that and half a fixed pattern of 4 x 4 dots,
+  out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
+  (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
@@ -2237,6 +2271,9 @@ piece of it asks that. What is merged here everybody drives in now.
     is drawn, what is driven on (slabs, so there is a way under each) and every wall (`wall`: a ledge with a top, and a foot where a car may pass
     under it; never `addSolids` there, whose boxes stand on whatever floor the car is on). A change goes into the recipe; then
     `node tools/tartu/laululava-test.mjs` (a minute, alone) and `freeze-profile route=laululava`. Its bake is read by Tallinn's `tln/bake.js` (`'tartu/bake/laululava'`: any city's).
+  - Delta (Martin, 26 Dec 2026: "open up all the entrances to the inside of it so you can drive through it"; `delta.py`, `deltaplan.json`, `src/world/delta.js`;
+    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light baked
+    into the corners (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
   - What runs along the lap (Martin, 22 Dec 2026: "you can now cover the visual side of the hand built stuff also in toomemägi
     lap. for instace the emajõe inside turn barrier to kroonuaia. if the shape stays the same then just remake them in blender to
     look good"): walls, railings, arches, slat fences, gate piers and the yellow and black islands are units of one bay
@@ -2517,10 +2554,16 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
   a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); in the older cities on those that say `wh: 1` (`lids.py`: Tartu's and Tallinn's, but for
   the ones by a lap, which stay as it was driven).
+- No street there has a bump the real one has not (26 Dec 2026, Martin, by the Kanavakatu bridge: "some bumps/jumps in helsinki"): the ground model has walls, quays and other levels right beside a carriageway, and
+  the 2 m grid drew them half over it. After any new bake of squares or bridges `python3 tools/bake/street_bumps.py city=hel` (README, 15; a minute and a half, last of all, a lap's ground kept), then
+  `node tools/street-bumps-test.mjs` (no page, half a minute). What lies on the ground and lifts a wheel (a quay's stones, a pavement) is measured from the drawn ground, `world.rawAt`, never from a height of its own beside it.
 - Its 14 road tunnels are open (the same audit; `tools/hel/tunnels.py` -> `src/world/hel/tunnels.json`, `src/world/hel/tunnels.js`): the map's ground stays the hill, and whatever is in a tube asks `world.at(x, y, z)`
   (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
   `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
+- Its trams, commuter trains and metro are Blender's with Riga's own way of drawing them (26 Dec 2026; Martin, of Riga's: "can all the trams etc be revamped in finland aswell?"): shapes `tools/hel/blender/railcars.py`,
+  paint and baked shade `railpaint.py`, which kinds stand where `src/world/hel/lines.js`, what draws them and lights their rooms `src/world/lines.js` for both cities. A wrong colour or line is mended in the
+  paint and run again. They stand still but for the metro (`METRO` in `hel/metro.js`, by the clock all players share); one that is to drive wants Riga's ways and times (`tools/riga/lines.py`).
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
@@ -2534,11 +2577,21 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   curtains. Their light on the town is one `LightProbe` in the scene from the start; what lies flat takes their violet, not their green ("reduce just a touch the greenness in the world (but leave it in the sky etc)").
 - A street lamp that is to light things is a head in `props.heads`, nothing more: `src/lamplight.js` lights walls, road and cars round the nearest twelve from the frame's own depths, with the trees' leaves
   in between, where the frame is built up (`src/temporal.js`). A new lamp gets no light and no painted pool of its own within 62 m. Computers with the effects; a phone keeps the painted pools.
-- Its steam has a look of its own in three kinds (`src/world/steamrise.js`, the STEAM button; `rise` of `src/world/steam.js`, Riga's is the file's own). What reads the small mist noise up a
+- Every car that is driven there has its lamps lit, phones too (the same day; Martin: "perhaps for finland darkness build also back and front lights to be working on all cars? nothing dramatic";
+  `src/cars/carlights.js`; `?carlights=0`; the look's `clights` CAR LIGHTS): ours, other players' and a replay's, brighter on the brakes, white in reverse; a parked car's are off. No light of three.js's, no
+  picture: what they light is worked out from the frame's depths in the pass that builds the picture up (`CARLIT` in `src/temporal.js`), the lamps are one piece of quads for all cars. A new car wants
+  its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
+  the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
+- Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
+  ten strong and the rest anything less (`share`). What reads the small mist noise up a
   column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
+- Its shade is drawn from the frame's own depths, never painted (Martin: "more shady on edges where road meets wall etc", then "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going
+  that dark"): the broad shade at every foot, nook and kerb and the worn edges are `deep` of `src/corner.js` (`&deep=0`; the look's `deep`, `edges`), the streets' dimmer foot is `fall`, the moon's shadow soft
+  far off is `SOFT_FAR` (`&softfar=0`; `soft`). So a new wall, step or barrier there gets no dark foot of its own. What is to throw a lamp's shadow is found by `lampStands` in `src/main.js`
+  (`&lampshade=0`): a prop, a parked car, a solid beside the road; a solid's `high` (m) says how tall where it is not what it looks.
 
 ## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
@@ -2588,6 +2641,11 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - Its walls run as straights and even arcs (Martin, 24 Dec 2026: "review all the barrier placements. in some parts it is somewhat wavy"): `lap.py` sets the drawn edges out anew, so a wave is mended in
   `course.json`, never in the game, and the lap's neon edge lies on that line whatever stands beside it (`fixed` in `src/race/race.js`). What the ground beside it is of is `tools/hel/thunder/patches.py`:
   the city's register says nothing for most of it, and the game takes that for tarmac.
+- Its walls take a car's speed for as long as it leans on them (26 Dec 2026; Martin: "review scenarios of riding the walls fro quicker corner speed"): `SCRUB` in `thunderplan.js`, `wallScrub`
+  in `src/cars/physics.js`. A box of `world.addSolids` or a pier says `scrub`; one that does not is as it was, to the last figure. Without it a bend taken flat out along the wall was 1.5 to 2 s
+  quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day. A hit takes more than a touch, or a slow car's quickest brake is the tyres.
+- One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
+  Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 
 ## Tapa at the end of Tallinn's Narva maantee, live since 24 Dec 2026 (23 Dec 2026)
 Martin: "Lets do the same for Tapa ... an extension to Tallinn. Driving out from the tallinn narva maantee". Rõngu's way, moved to Tallinn's map
@@ -2642,6 +2700,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 - Loose things that a car throws up are `src/race/litter.js` everywhere: a new kind is a line of figures, never an engine of its own. `room` is for what comes and goes by squares.
 - One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
 - Trees bow in that wind near and far alike (`BOW` in `src/trees/skin.js`); their kept shadow stands. The oldest park trees are kinds 17 to 19 (`tools/trees/oldwood.py`, `OLD_TREES`; `&oldtrees=0`), told by a tree's height and width in the scan, never by a list.
+  Their bark is one picture for all of them, modelled in Blender (`oldbark.py`), its furrows followed by the eye; the 28 greatest (kinds 22, 23) are picked out of the map by `greats.py`: run it after a new bake of either city.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
 
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna and Riga (26 Dec 2026)
@@ -2654,6 +2713,22 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
+
+## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
+Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the
+street ... creating some waviness. any other ideas?", then of eight ideas "do all except 4, with maybe more focus on 3, 5 and 7 (7 with even blender if possible? ...). also for
+riga whichs is wet you can use 4": 3 stopping zones, 4 water in the tracks, 5 rubbed paint, 7 broken edges. `src/world/roadwear.js` (`?roadwear=0` none of it; the sliders `rwear`,
+`rpaint`, `rwater`), its shapes, looks and paint in `src/world/wear/`. For whoever does a street next:
+- What is worn where is a file a map square (`public/data/{hel,hml,riga}/wear/`), out of traffic counts, lights, bus stops and the kerbs: `python3 -I tools/bake/roadwear.py city=...`
+  after a new bake of a city's streets or kerbs, or the tracks lie beside the lanes. A wrong one is mended there, never in the game. Another city is its name there and the three exports in its
+  `src/cities/<city>.js`.
+- Nothing of it by a timed lap (`off_laps` in the tool: a new track gets its line there), on a bridge, in a tunnel, on stone or on a street laid anew: the wheels feel it (ruts of 12 mm, ripples of 4 mm
+  before a light, `world.addBump`), and records were driven on the road as it was.
+- All of it multiplies or lies over the road that is there, as see-through pieces near the car (135 m, a phone 90): the ground's program has none of it, its 16 pictures are all in use. The tarmac's
+  own pile of pictures (`gravelPile` in `src/world/terrain.js`) is what tracks, water and paint are broken up by.
+- A square's painted lines go through `world.wornLines` there (`src/world/wear/paint.js`): each knows its place in its lane, so a new painted line needs nothing for it. Elsewhere `roads.js` draws them as ever.
+- Water in the tracks says how wet it is in the frame's alpha (the lesser of two, `MinEquation`), so the wet street's own mirror does the rest; where that pass is not, it mirrors the sky itself.
+- Cracks and broken edges are one picture made in Blender (`tools/bake/blender/roadwear.py`), the loose pieces beside them go through `src/race/litter.js`.
 
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,
@@ -2698,16 +2773,16 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).
-- Its trams, trains and boats move (26 Dec 2026, Martin, of twenty ideas for the city: "Do, 1 2 3 4 5 8 ..."; `src/world/riga/lines.js`, `&lines=0`; `tools/riga/parts/rails.md`, "Trams,
+- Its trams, trains and boats move (26 Dec 2026, Martin, of twenty ideas for the city: "Do, 1 2 3 4 5 8 ..."; `src/world/lines.js`, `riga/lines.js`, `&lines=0`; `tools/riga/parts/rails.md`, "Trams,
   trains and boats that move"): 129 trams and trains on the city's own rails and 32 boats, each where the clock all players share says it is (`timetable.js`: no message, no list of
   them anywhere), so what changes a way, a speed or a stop goes into the tools and `node tools/riga/lines-test.mjs` holds that no two ever meet. They stop for nothing: a car in
   the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
-  where one is near the camera reads `rigaLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
+  where one is near the camera reads `railLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
   And its trams made anew in Blender the same day (Martin: "trams could use perhaps some more detail and blendered look? with shades etc"; `tools/riga/blender/trams.py`, `trampaint.py`): one picture for
   both kinds with the shade, joints and dirt baked in (`public/data/riga/bake/trams.webp`), three forms by distance, the parked ones too; a wrong colour is mended in the paint, never in the game.
 - Its pigeons, crows and gulls (the same day, his fourth pick: "Gulls and pigeons that lift off the squares"; `src/world/riga/birds.js`, `&birds=0`): every city's birds (`src/world/birds.js`)
   at Riga's own places, a line each: the squares, the market, the park lawns, the quay's granite posts, rounds over the river; elsewhere the map's rule of Finland's (`flocks.js`). A car or a tram puts
-  them up (`scare`: `rigaLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).
+  them up (`scare`: `railLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).
 - The Old Town dressed (26 Dec 2026, Martin, of twenty ideas for the city's ambience: "Do, 1 2 3 4 5 8 9 10 11 12 ..."; `tools/riga/parts/oldtown.md`; `&oldtown=0`): the Cat House, the Three Brothers and the
   Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes, ivy and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
   and the recipe houses' own walls), so a wrong one is mended in the rule, never in its JSON, and it runs again after `houses.py` for an Old Town square. A gateway is a flat arch whose program looks

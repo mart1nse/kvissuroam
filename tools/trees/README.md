@@ -31,6 +31,13 @@ bark cut deeper, and in each corner how dark its corner is and how much moss and
 4,600 triangles a tree (1,900 on a phone) and 58 to 135 KB a file. `oldOf` in `src/trees/index.js` says which: of the limes, elms, oaks and maples the laser saw high and wide, four in five, none within a wood; its crown is
 wider then than the scan has it, up to 15 m, so over an avenue they meet. In Finland's cities alone (`OLD_TREES` in `kinds.js`; `&oldtrees=0`). The stem a car meets goes by the height, as before.
 `build.py --mesh lime-old` makes one again in 15 s; `tools/leaflab.html?sp=17` shows it.
+Their **bark** is a picture of its own since that day (Martin, with a photograph of an old bark: "some inspiration for a few perhaps larger and older trees?"): `/tmp/bv/bin/python tools/trees/oldbark.py`
+models it in Blender (deep furrows between plates, crusts of pale lichen, sage-green lobes, cushions of moss shoot by shoot; some 4 minutes, `--draft` one) and bakes `old-bark{,-s}.bin`: how high, how
+bright, and in which order lichen and moss come. How much of them a spot of a stem has is the mesh's own figure (`oldwood.py`), so one bark serves all old trees; `skin.js` follows the eye's way down into
+the furrows within 16 m (a phone's 9). Its colours are lines there, for a light with little red.
+22 and 23 are the **greatest**, `lime-great` and `oak-great`: 1.7 m through, 23 to 26 m high, with a broken bough or two; 18 in Helsinki, 10 in Hämeenlinna, none within 90 m of a timed lap. Which trees:
+`python3 tools/trees/greats.py` picks them out of the map's own (`src/trees/greats.json`; run it after a new bake of either city's squares). They have the very old ones' crown, far views and shadow (`as`),
+so a kind like them costs a stem's file (60 to 130 KB) and nothing else. A car meets as thick a stem as is drawn (`trunksNear` in `src/world/data.js`).
 
 20 and 21 are the two **in bloom**, on Riga's pages alone (Martin, 25 Dec 2026, of twenty ideas for Riga: "Do ... 16"): a horse chestnut with its white candles and a lilac, a bush of 3 to 5 m. Their
 flowers are cards of their own, upright at the twigs' ends (`blooms` in `sprays.py`), coloured by the kind's `dots`; `bloom: true` in `kinds.js` keeps the top fifth of the far views' scale for them
@@ -59,6 +66,27 @@ A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`
 Where one wind blows over the page (`WINDY` in `src/world/wind.js`: Finland's cities and Riga; `&wind=0`) a tree bows in the very gust that lays the grass and lifts the leaves there, near and far form alike (`BOW` in
 `skin.js`, in the corners' program alone), by its kind's `sway`. Its shadow stands still: the kept shadow is drawn anew every two seconds only, and would jump. Elsewhere trees sway as they did.
 How far the leaves have turned is the look's `autumn` (2.5 in Finland) and what they turn to a list a city may have of its own (`kinds.js`, `HML || HEL`: straw, pale apricot, dull brown; no gold, no fire red).
+
+## The edges of their shade (`src/world/leafedge.js`, 26 Dec 2026)
+
+Martin, with a picture of the flecks of sun at Ahvenisto, one from another game and ten of real trees' shadows: "i like the contrast of the tree shadows on the floor. however, could this edges be more textureed so instead of a
+quick blur transition, thre are leaf like transiitoins more complex ... more or less be fitting to thatr tree but you can have artistic freedome aswell to make it textured and stunning and immersive". Every city with the new
+rays (`LEAF_EDGE` in `src/city.js`; `&leafedge=0` the soft edges of before).
+
+How: one small tiling picture of sprays laid over one another, 8 m a side, in four kinds: broad leaves, small ones on thin twigs, spruce, pine (`leavesOf` in `src/trees/kinds.js` says which a tree has). A point of it says how
+much of a crown has to be there before a leaf lies on that point, so where a crown thins out it is a few leaves less and not a paler grey. Every figure is as common as the next, or the shade would grow darker or lighter
+(`node tools/trees/leafedge.mjs out.png` draws it and counts them). It is the fourth layer of the ground's gravel pile: that program has all of a card's 16 pictures.
+
+- The sun's own shadow (a computer near the car; `LEAFY` in `src/trees/shade.js`) has dots of 7 cm, too coarse for a leaf and black or white only. So half of what a dot says is the leaf there and half a fixed pattern of 4 x 4
+  dots: four reads over 4 x 4 of them give back how much of a crown there was, and the ground cuts the leaf anew at its own fineness (`LEAVES_GROUND` in `src/world/treeshade.js`). Leaves alone in the shadow's picture came
+  out as torn paper. The shadow's box moves by a multiple of four dots (`dots` in `src/sunbox.js`), or the pattern would crawl.
+- A phone, the lower levels and what lies past the shadow's box: the crowns' picture (`canopy.js` below) against the same leaves. Its fourth channel says which kind. That picture has
+  a point each 25 cm and its crowns were made hard-edged for the rays, so the leaves are asked of three looks at it together, its own, a metre's and the five metres' one that is read there anyway, and a phone's crowns keep more of
+  their thin places (`uFull` in `canopy.js`).
+- The gaps all crowns have in common are read over an arm's length for it (`arms` in `gaps.js`): from a hole's own narrow rim there is no room for a leaf.
+- Leaves are larger than life (`LARGE`) and lie flat, not across the sun's way (`LEAF_FLAT`): a low sun would draw them out to three times their length. Not on a bank the sun only grazes: they became lines like a map's.
+- `LEAF_FAINT`: a little of the sun comes through a thick crown too, in the same leaves, so a wood's road is no flat dark.
+- Whatever else throws a shadow keeps its edge, and other surfaces than the ground read the shadow's picture as they did.
 
 ## The sun's rays through them (`src/rays/`, 24 Dec 2026)
 

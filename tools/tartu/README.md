@@ -145,6 +145,22 @@ Commons, "Tartu Song Festival Grounds"; the boards were painted anew in 2018, th
 shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q=city=tartu` (and
 `touch`), `node tools/phone-lap-memory.cjs track=laululava q=city=tartu`.
 
+## Delta, open on its ground floor
+
+Martin, 26 Dec 2026: "tartu delta keskus. open up all the entrances to the inside of it so you can drive through it". The university's Delta centre and
+the office block beside it (Narva mnt 18 and 20) stand hollow on their ground floors: 13 doors, a hall from the street to the river, the foyer, the south
+hall, the glass pavilion, the office corridor and the way under the south wing, all driven through; upstairs is only seen.
+
+`<python with bpy> tools/tartu/blender/delta.py` (15 s) writes two files of models in `public/data/tartu/bake/`, `delta.bin` (the shell, its net, gold frames,
+sun blades and what stands for the ground floor from afar) and `deltain.bin` (the halls, asked for within 330 m, and what is seen only up close), and the
+numbers a car meets (`src/world/tartu/deltaplan.json`: outlines, floor, ceilings, walls, posts, doors), all in the house's own frame (u along the forecourt, v
+along the river, y the map's height). `src/world/delta.js` sets both down. The halls' light is worked out in Blender and stands in the corners' colours: parts
+called `lit <kind>` in a bake are drawn as they are (`bakeMat` in `src/world/tln/bake.js`), `clear` is glass to see a lit hall through. A wide hall's ceiling
+says how much closer the camera may come under it (`close` in `world.addCeiling`; a tunnel's 1, Delta's 0.1). The rooms are from what street photographs
+show through the glass, the rest made up. Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
+tools/freeze-profile.cjs route=delta q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=delta q=city=tartu`, `node tools/coplanar.mjs
+public/data/tartu/bake delta`.
+
 ## Another city: Pärnu
 
 `tools/tartu/frame.py` holds what is a city's own: its frame in the national grid, its map's folder, the squares, the laser

@@ -787,6 +787,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // the frame's sharpness in small steps beside that (src/dynres.js: 0.7 to 1 of the width, where the card's pixels are
     // the limit), as the hold's, stretched by the finish
     get scale() { return scale; }, set scale(v) { scale = v < 1 ? Math.max(0.5, v) : 1; },
+    // how many rows of pixels the last frame was drawn with (0: none yet)
+    get rows() { return h; },
     // how much the frame is stretched to the screen now (1: not)
     get stretched() { return up * shrink / scale; },
     frame,

@@ -246,6 +246,10 @@ if (RIGA) {      // Riga's: plain shapes for afar, Blender's near the car (publi
   DRAPED[HUNG] = part(new THREE.PlaneGeometry(14, 14, 4, 4).rotateX(-Math.PI / 2), 0xffffff);
   DRAPED[WALLLAMP] = part(new THREE.PlaneGeometry(6, 5, 3, 3).rotateX(-Math.PI / 2).translate(0, 0, 2.2), 0xffffff);
 }
+// how wide (half) and how high each kind stands in a lamp's way
+const STANDS = { [LIGHT]: [0.09, 8.2], [POLE]: [0.12, 8.5], [SIGNAL]: [0.13, 3.45], [BIN]: [0.23, 0.85], [BOX]: [0.34, 1.15], [BOLLARD]: [0.08, 0.86], [LANTERN]: [0.09, 3.6], [STRIPED]: [0.08, 0.95], [PARK]: [0.065, 6], [PARKBIN]: [0.07, 6],
+  [ROADLAMP]: [0.1, 10], [CROSSLAMP]: [0.1, 10], [TWINLAMP]: [0.1, 10], [ISLELAMP]: [0.075, 6], [KEEPPOST]: [0.1, 1.9], [EITHERPOST]: [0.1, 1.9], [TLIGHT_L]: [0.12, 3.85], [TLIGHT_R]: [0.12, 3.85], [WOODLAMP]: [0.13, 8.9],
+  [LETTERS]: [0.3, 1.2], [WHEELIE]: [0.5, 1.1], [FLAGPOLE]: [0.06, 9], [MAST]: [0.12, 9], [PLANTER]: [0.45, 0.8] };
 const shaftOf = (kind) => (isSign(kind) ? SHAFT.sign : SHAFT[kind]);
 // the stretch of a shaft between heights y0 and y1 (it tapers to 0.8 of its radius at the top)
 function shaftPiece(sh, y0, y1) {
@@ -682,7 +686,7 @@ export function createProps(world, opts = {}) {
       group.add(m);
     });
     const key = `${sector.sx}_${sector.sz}`;
-    const rec = { key, entries, meshes, group, loose: [], heads };
+    const rec = { key, entries, meshes, group, loose: [], heads, box: [sector.x0, sector.z0, sector.x1, sector.z1] };
     live.set(key, rec);
     forms?.touched();
     // props knocked earlier this session lie where they came to rest
@@ -1122,6 +1126,20 @@ export function createProps(world, opts = {}) {
     for (const rec of live.values()) for (let i = 0, l = rec.entries; i < l.length; i++) {
       const e = l[i];
       if ((e.kind === LIGHT || e.kind === PARK) && !e.gone && (e.x - cx) * (e.x - cx) + (e.z - cz) * (e.z - cz) < r * r) fn(e.x, e.y, e.z, Math.atan2(e.sn, e.cs));
+    }
+  };
+  // what stands upright within r of (cx, cz), not knocked over: fn(x, y, z, half its width (under 0: a sign, a plate that wide over a thin post),
+  // its height) (the shadows a street lamp throws, src/lamplight.js)
+  attach.standing = (cx, cz, r, fn) => {
+    for (const rec of live.values()) {
+      if (rec.box && (cx < rec.box[0] - r || cx > rec.box[2] + r || cz < rec.box[1] - r || cz > rec.box[3] + r)) continue;
+      for (let i = 0, l = rec.entries; i < l.length; i++) {
+        const e = l[i], dx = e.x - cx, dz = e.z - cz;
+        if (dx > r || dx < -r || dz > r || dz < -r || e.gone) continue;
+        const s = STANDS[e.kind];
+        if (s) fn(e.x, e.y, e.z, s[0], s[1]);
+        else if (isSign(e.kind)) fn(e.x, e.y, e.z, -0.33, 2.86 + (e.lift || 0));
+      }
     }
   };
   // where the lit heads of the street lamps hang, a list of x, y, z a map square (`heads`; one knocked over far under the ground: src/world/wetstreaks.js)

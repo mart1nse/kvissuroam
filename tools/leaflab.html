@@ -24,7 +24,7 @@ const row = kinds.length > 1, asFar = q.get('far') === '1', mixed = copies(64);
 // (the far ones of all kinds in one piece, as a map square has them)
 const putFar = (id, list) => { if (q.has('young')) { if (list.length) mk(real.oneFar.geometry, real.sapling(id).material, list); } else for (const [x, z, h, c, rot] of list) mixed.put(x, -0.15, z, rot, c, h, 1, 1, 1, real.species[id].layer); };
 kinds.forEach((id, i) => {
-  const sp = real.species[id], dims = { 0: [16, 9.5], 1: [18, 7.5], 2: [15, 12], 3: [20, 7.5], 4: [19, 7], 5: [20, 7.5], 7: [14, 9.5], 8: [7.5, 4.8], 9: [17, 11], 10: [18, 10.5], 11: [16, 10], 12: [18, 7.5], 13: [16, 13.5], 14: [14, 10], 15: [20, 7.5], 16: [19, 7], 17: [21, 13], 18: [19, 14], 19: [18, 13], 20: [16, 12.5], 21: [4.4, 3.8] }[id], [h, c] = dims;
+  const sp = real.species[id], dims = { 0: [16, 9.5], 1: [18, 7.5], 2: [15, 12], 3: [20, 7.5], 4: [19, 7], 5: [20, 7.5], 7: [14, 9.5], 8: [7.5, 4.8], 9: [17, 11], 10: [18, 10.5], 11: [16, 10], 12: [18, 7.5], 13: [16, 13.5], 14: [14, 10], 15: [20, 7.5], 16: [19, 7], 17: [21, 13], 18: [19, 14], 19: [18, 13], 20: [16, 12.5], 21: [4.4, 3.8], 22: [25, 18], 23: [24, 18] }[id], [h, c] = dims;
   const near = row ? [[(i - (kinds.length - 1) / 2) * 11, 0, h, c, 0.3 + i]] : [[-c * 0.75, 0, h, c, 0.3], [-1 - c * 0.3, -10, h * 1.15, c * 1.05, 2.1], [-18 - c * 0.4, -12, h * 0.85, c * 0.85, 4]], far = row ? [] : [[c * 0.75, 0, h, c, 0.3], [20 + c * 0.3, -10, h * 1.15, c * 1.05, 2.1]];
   if (asFar) putFar(id, near); else mk(sp.near, sp.soloMat, near); putFar(id, far);
   const all = [...near, ...far], cast = mk(sp.far, Object.assign(sp.farMat.clone(), { colorWrite: false, depthWrite: false }), all.map((t) => [t[0], t[1], t[2], t[3], psi]));

@@ -8,6 +8,7 @@ import { DIS_VERT, DIS_FRAG_NEAR } from '../world/treefade.js';
 import { LIGHT_VERT, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, uniformsOf } from './light.js';
 import { WINDY, WIND, WIND_GLSL } from '../world/wind.js';
 import { OLD_TREES } from './kinds.js';
+import { TOUCH } from '../touch.js';
 
 const WOOD_CUT = 0.36;
 export const CUT = 112 / 255;
@@ -34,20 +35,54 @@ const SWAY = WINDY ? `  float hi = transformed.y, gust = gustAt(root.xz), leafy 
   float hi = transformed.y, ph = uTime * 1.15 + root.x * 0.06 + root.z * 0.045, gust = sin(ph) + 0.5 * sin(ph * 2.3 + 1.7);
   wp.xz += hi * hi * uSway * (vec2(0.8, 0.55) * gust + 0.35 * vec2(sin(uTime * 3.1 + wp.y * 1.7 + root.x), cos(uTime * 2.7 + wp.x * 1.3 + root.z)));
   wp.y += lb.z * 0.018 * sin(uTime * 4.3 + wp.x * 2.9 + wp.z * 2.3) * (0.6 + 0.4 * gust);`;
-// Old wood wears moss and lichen (tools/trees/oldwood.py says where: a wood corner's `leaf or wood` figure, 0 to 0.4 of it): lichen first, pale spots on the
-// ridges, then moss that fills the cracks and closes over them. Colours for a light with little red in it (the northern lights): a fresh green would stand emerald.
+// Old wood has a bark of its own (Martin, 26 Dec 2026, with a photograph of one from close by: "some inspiration for a few perhaps larger and older trees?"; tools/trees/oldbark.py):
+// deep furrows the eye's way is followed down into, a pale crust and sage-green lichen on the ridges, cushions of moss. Its two pictures say how high and how bright, and in which order lichen and
+// moss come; how much of them a spot has is a wood corner's `leaf or wood` figure (0.03 to 0.4 of it, tools/trees/oldwood.py) and slow patches of the stem's own. A picture is 1.15 m round and 2.3 m up.
+// Colours for a light with little red in it (the northern lights): a fresh green would stand emerald there. Past some 25 m, where a furrow is under a pixel, it is the mean of all of it.
+const BARK_FN = OLD_TREES ? `
+  uniform sampler2D tOa; uniform sampler2D tOb; uniform float uOpx;
+  vec3 oldDip = vec3(0.0);                         // (how the bark's face leans there, laid on the normal after three.js has made its own)
+  vec3 oldBark(vec3 plain, vec3 dx, vec3 dy, vec2 px_, vec2 py_) {
+    const vec2 M = vec2(1.15, 2.30), S = vec2(1024.0 / 248.0, 1.0); vec2 at = vec2((vPic.x * 1024.0 - 772.0) / 248.0, vPic.y), ux = px_ * S * M, uy = py_ * S * M;
+    vec3 e = vViewPosition, N = normalize(vNormal);
+    float far = length(e), lod = max(0.0, log2(max(length(ux), length(uy)) * uOpx / M.y)), m = clamp((vShare.w - 0.03) * 2.7, 0.0, 1.0); e /= far;
+    vec3 r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); det = det < 0.0 ? min(det, -1e-9) : max(det, 1e-9);
+    vec3 U = (r1 * ux.x + r2 * uy.x) / det, V = (r1 * ux.y + r2 * uy.y) / det;           // (the way round and the way up: how many metres of bark a metre of the tree's face is)
+    float near = 1.0 - smoothstep(OLD_REACH * 0.55, OLD_REACH, far);
+    if (near > 0.0) {
+      vec2 go = -vec2(dot(U, e), dot(V, e)) / max(dot(N, e), 0.30) * 0.052 * near / M; float hi = 1.0, was = 1.0, h = 0.0, hw = 0.0; vec2 q = at;
+      for (int i = 1; i <= OLD_STEPS; i++) {
+        hi = 0.86 - 0.86 * float(i) / float(OLD_STEPS); h = textureLod(tOa, at + go * (0.86 - hi), lod).r;
+        if (h >= hi) break; was = hi; hw = h;
+      }
+      float a = h - hi, b = was - hw; at += go * (0.86 - mix(hi, was, clamp(a / max(a + b, 1e-4), 0.0, 1.0)));
+    }
+    vec2 a = textureLod(tOa, at, lod).rg, g = textureLod(tOb, at, lod).rg;
+    float px = exp2(lod) * 1.4 / uOpx, hu = textureLod(tOa, at + vec2(px * 2.0, 0.0), lod).r - a.r, hv = textureLod(tOa, at + vec2(0.0, px), lod).r - a.r;
+    oldDip = (U * hu + V * hv) * 0.060 / (px * M.y) * 0.85;
+    // slow patches over the stem, each tree's its own
+    vec3 o = vObj * vec3(15.0, 21.0, 15.0) + vShare.z * 47.0; float p1 = sin(o.x * 1.3 + 1.7 * sin(o.y * 0.7 + o.z)) * sin(o.y * 0.9 + 1.3 * sin(o.z * 1.1)), p2 = sin(o.z * 1.7 + 1.5 * sin(o.y * 0.6)) * sin(o.y * 0.5 + 2.0 + 1.4 * sin(o.x * 0.9));
+    float gone = smoothstep(2.6, 5.0, lod), soft = 0.10 + 0.05 * lod;
+    float mossy = clamp(0.10 + 1.05 * m + 0.10 * p1, 0.0, 1.0), crust = clamp(0.62 + 0.40 * p2 - 0.30 * m, 0.0, 0.95), green = clamp(0.66 + 0.34 * p1 + 0.12 * m, 0.0, 1.0);
+    float A = smoothstep(1.0 - crust, 1.0 - crust + soft, (g.r - 0.5) * 2.0) * step(0.51, g.r), B = smoothstep(1.0 - green, 1.0 - green + soft, (0.5 - g.r) * 2.0) * step(g.r, 0.49), C = smoothstep(1.0 - mossy, 1.0 - mossy + soft, g.g) * step(0.01, g.g);
+    A = mix(A, 0.16 * crust, gone); B = mix(B, 0.30 * green, gone); C = mix(C, 0.10 * mossy + 0.5 * m * m, gone);
+    float t = mix(a.g, 0.36, gone);
+    vec3 c = mix(vec3(0.024, 0.021, 0.016), mix(vec3(0.255, 0.222, 0.168), plain * 1.05, 0.35), t);
+    c = mix(c, mix(vec3(0.05, 0.05, 0.045), vec3(0.52, 0.51, 0.47), t), A);
+    vec3 sage = mix(vec3(0.30, 0.345, 0.245), vec3(0.31, 0.35, 0.325), smoothstep(-0.2, 0.7, p2)); c = mix(c, sage * (0.09 + t), B);
+    // a film of green on what is always wet, and the cushions
+    c = mix(c, vec3(0.105, 0.120, 0.058) * (0.30 + 1.5 * t), clamp(m * 1.5 - 0.35, 0.0, 0.72)); return mix(c, mix(vec3(0.030, 0.038, 0.014), vec3(0.330, 0.370, 0.130), t), C);
+  }` : '';
 const GROWN = OLD_TREES ? `
-    if (vShare.w > 0.01 && vShare.w < 0.5) {
-      float m = vShare.w * 2.5, r = pb.x / 0.12, spot = 0.5 + 0.5 * sin(vPic.y * 57.0 + sin(vPic.x * 47.0) * 1.7) * sin(vPic.x * 91.0 + vPic.y * 19.0);
-      float moss = smoothstep(0.30, 0.62, m + 0.22 * (spot - 0.5) - 0.12 * r), lich = smoothstep(0.42, 0.62, m * 1.3 + 0.55 * (spot - 0.5) + 0.25 * r - 0.05);
-      c = mix(c, vec3(0.215, 0.225, 0.175) * (0.72 + 0.5 * r), lich * 0.75); c = mix(c, vec3(0.085, 0.098, 0.042) * (0.65 + 0.7 * r), moss * 0.88);
-    }` : '';
+    vec3 ex = -dFdx(vViewPosition), ey = -dFdy(vViewPosition); bool old = vShare.w > 0.01 && vShare.w < 0.5; if (old) c = oldBark(mix(uBarkA, uBarkB, 0.8), ex, ey, gx / uPx, gy / uPx);` : '';
 
-export function skin(kind, pics, shared, { lod = 1, wood = false, big = 1, size = 1024 } = {}) {
+export function skin(kind, pics, shared, { lod = 1, wood = false, big = 1, size = 1024, bark = null } = {}) {
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: CUT });
+  if (OLD_TREES) mat.defines = { OLD_STEPS: TOUCH ? 5 : 9, OLD_REACH: TOUCH ? '9.0' : '16.0' };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniformsOf(kind), { tA: pics.a, tB: pics.b, uTime: shared.uTime, uLod: shared.uLod, uBig: { value: big }, uSway: { value: kind.sway }, uPx: { value: size }, uEdge: { value: kind.edge } });
     if (WINDY) sh.uniforms.uWind = WIND;
+    if (OLD_TREES) Object.assign(sh.uniforms, { tOa: bark.a, tOb: bark.b, uOpx: { value: bark.size } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
   attribute vec4 la; attribute vec4 lb;
   uniform float uTime, uLod, uBig, uSway;
@@ -98,12 +133,12 @@ ${SWAY}
       c *= vColor.rgb;
     #endif
     float l = pa.y * pa.y * mix(1.42, 1.15, wood);
-    diffuseColor.rgb = c * mix(vec3(1.0), vOwn, tLeaf) * mix(l, 1.0, 0.18);
+    diffuseColor.rgb = c * mix(vec3(1.0), vOwn, tLeaf) * ${OLD_TREES ? '(old ? 1.0 : mix(l, 1.0, 0.18))' : 'mix(l, 1.0, 0.18)'};
     treeLit(vShare.x, vShare.y, pb.y, soft);
-    if (wood > 0.5) { tLit = 1.0 + (pb.y - 0.5) * 1.1; }
+    if (wood > 0.5) { tLit = ${OLD_TREES ? 'old ? 1.0 : ' : ''}1.0 + (pb.y - 0.5) * 1.1; }
   }`)
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);')
-      .replace('#include <lights_lambert_pars_fragment>', LIGHT_FN).replace('#include <lights_fragment_end>', LIGHT_END).replace('#include <fog_fragment>', LIGHT_FOG);
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n  normal = normalize(vNormal${OLD_TREES ? ' - oldDip' : ''});`)
+      .replace('#include <lights_lambert_pars_fragment>', LIGHT_FN + BARK_FN).replace('#include <lights_fragment_end>', LIGHT_END).replace('#include <fog_fragment>', LIGHT_FOG);
   };
   mat.customProgramCacheKey = () => `leaftree:${lod}:${wood ? 1 : 0}`;
   return mat;

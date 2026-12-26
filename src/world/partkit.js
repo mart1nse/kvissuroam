@@ -282,7 +282,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       const a = h.items, kit = kits[a[i]];
       for (const m of kit ? (kit.far ? [kit.m, kit.far.m] : [kit.m]) : []) for (let k = 0, M = m.instanceMatrix; k < m.count; k++) {
         if (M.array[k * 16 + 12] !== a[i + 1] || M.array[k * 16 + 14] !== a[i + 3]) continue;
-        M.array[k * 16 + 13] = -900; M.addUpdateRange(k * 16, 16); M.needsUpdate = true; break;
+        M.array[k * 16 + 13] = -900; M.addUpdateRange(k * 16, 16); M.needsUpdate = true; m.userData.shadowNow = true; break;
       }
       a[i] = GONE;
     },

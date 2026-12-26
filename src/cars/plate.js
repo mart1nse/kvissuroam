@@ -36,7 +36,9 @@ function quadsOfScan(mesh) {
     for (let k = 0; k < 4; k++) { const u = U.getX(i + k), v = U.getY(i + k); if ((u < 0.01 || u > 0.99) && (v < 0.01 || v > 0.99)) corners++; }
     if (corners < 4) break;
     const q = { p: [], uv: [] };
-    for (let k = 0; k < 4; k++) { q.p.push(P.getX(i + k), P.getY(i + k), P.getZ(i + k)); q.uv.push(U.getX(i + k), U.getY(i + k)); }
+    // (as they go round the plate: the BMW wagon's file, made in Blender, has them in two rows, and half of its own plate showed beside the player's)
+    const across = (k) => Math.abs(U.getX(i) - U.getX(i + k)) > 0.5 && Math.abs(U.getY(i) - U.getY(i + k)) > 0.5;
+    for (const k of across(3) ? [0, 1, 3, 2] : across(1) ? [0, 2, 1, 3] : [0, 1, 2, 3]) { q.p.push(P.getX(i + k), P.getY(i + k), P.getZ(i + k)); q.uv.push(U.getX(i + k), U.getY(i + k)); }
     out.push(q);
   }
   scanQuads.set(g, out);

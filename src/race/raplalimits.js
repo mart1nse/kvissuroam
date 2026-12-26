@@ -56,9 +56,11 @@ export function partsOf(P) {
 export const raplaLimits = (lap) => trackLimits(lap, { relax: RELAX });
 
 // The same rule for another track (Ahvenisto, ahvlimits.js): relax its blue lines (none), free the metres a wheel may be
-// past the line on a bend's inside (FREE as Rapla's), outMore the metres more it may be past the line on the outside of
-// the part's bend. The metres given out are taken less those, so FREE, STEP and DEEP read the same for every track.
-export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0 } = {}) {
+// past the line on a bend's inside (FREE as Rapla's), outMore the metres more it may be past the white line on the outside
+// of the part's bend (a drawn line has none: it says itself how far out the track goes). The metres given out are taken
+// less those, so FREE, STEP and DEEP read the same for every track. beside: lap points before and after a drawn line's own at which
+// the metres past it are still counted from it (ground that bulges back past the line's beginning, round a bend, is nearest them).
+export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0, beside = 3 } = {}) {
   const P = lap.pts, N = P.length, HW = Array.isArray(lap.hw) ? lap.hw : P.map(() => lap.hw);
   // (the right of the lap's way, as kart.js NORM: z grows south)
   const NX = new Float64Array(N), NZ = new Float64Array(N);
@@ -78,13 +80,14 @@ export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0
       if (a < da) { da = a; k = s; ia = i; }
       if (b < db) { db = b; ib = i; }
     }
-    const from = Math.min(ia, ib), to = Math.max(ia, ib), poly = c.slice();
-    for (let i = ib; i !== ia; i += ia > ib ? 1 : -1) poly.push([EX[k][i], EZ[k][i]]);
+    // (the shorter way round the lap between its ends, over the start line too)
+    const ahead = (ib - ia + N) % N, on = ahead <= N / 2, from = on ? ia : ib, span = on ? ahead : N - ahead, poly = c.slice();
+    for (let i = ib; i !== ia; i = (i + (on ? -1 : 1) + N) % N) poly.push([EX[k][i], EZ[k][i]]);
     poly.push([EX[k][ia], EZ[k][ia]]);
     // (its box: a point outside it is outside the shape, and is not asked corner by corner)
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const q of poly) { x0 = Math.min(x0, q[0]); z0 = Math.min(z0, q[1]); x1 = Math.max(x1, q[0]); z1 = Math.max(z1, q[1]); }
-    return { k, from, to, poly, c, x0, z0, x1, z1 };
+    return { k, from, span, poly, c, x0, z0, x1, z1 };
   });
   const inside = (poly, x, z) => {
     let o = false;
@@ -117,7 +120,7 @@ export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0
     for (let k = 0; k < starts.length; k++) IN[k] = bowSum[k] >= 0 ? 0 : 1;
   }
   const SHIFT = free - FREE;
-  let last = -1;
+  let last = -1, metres = -1;
   function nearest(x, z, hint) {
     let best = -1, bd = Infinity;
     const from = hint >= 0 ? hint - 40 : 0, to = hint >= 0 ? hint + 40 : N - 1;
@@ -128,8 +131,9 @@ export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0
     return best;
   }
   // m the point is past side k's line (under 0: on the track's side of it), along the pieces three lap points either way
-  // (reach: on that ground, metres past the white line that still count as the track; the drift score's DRIFT_REACH)
-  function past(k, i, x, z, reach = Infinity) {
+  // (reach: on that ground, metres past the white line that still count as the track; the drift score's DRIFT_REACH;
+  // more: metres the white line itself is moved out by, a bend's outside)
+  function past(k, i, x, z, reach = Infinity, more = 0) {
     const X = EX[k], Z = EZ[k], s = k ? -1 : 1;
     let best = Infinity, sign = 1;
     for (let j = i - 3; j < i + 3; j++) {
@@ -137,14 +141,14 @@ export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0
       const t = Math.max(0, Math.min(1, (px * bx + pz * bz) / (bx * bx + bz * bz || 1))), qx = px - bx * t, qz = pz - bz * t, d = qx * qx + qz * qz;
       if (d < best) { best = d; sign = (bx * pz - bz * px) * s >= 0 ? 1 : -1; }
     }
-    let d = Math.sqrt(best) * sign;
+    let d = Math.sqrt(best) * sign - more;
     // (Martin's blue lines: on the ground between one and the white line the car is on the track; past one, the metres
     // are counted from it)
-    if (d > reach) return d;
+    if (d + more > reach) return d;
     if (d > 0) for (const r of relax) {
       if (r.k !== k) continue;
       if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && inside(r.poly, x, z)) return -0.01;
-      if (i >= r.from - 3 && i <= r.to + 3) d = Math.min(d, toLine(r.c, x, z));
+      if ((i - r.from + beside + N) % N <= r.span + 2 * beside) d = Math.min(d, toLine(r.c, x, z));
     }
     return d;
   }
@@ -155,15 +159,15 @@ export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0
     last = i;
     const lat = (x - P[i][0]) * NX[i] + (z - P[i][1]) * NZ[i];
     // (its middle is between the lines, as nearly always)
-    if (Math.abs(lat) < HW[i]) return -1;
-    const k = lat >= 0 ? 0 : 1;
+    if (Math.abs(lat) < HW[i]) return metres = -1;
+    const k = lat >= 0 ? 0 : 1, more = outMore && k !== IN[K[i]] ? outMore : 0;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [a, b, h] = dims;
     let m = Infinity;
     for (let w = 0; w < 4; w++) {
-      const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v, reach);
+      const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v, reach, more);
       if (d < m) m = d;
     }
-    return m - SHIFT - (outMore && k !== IN[K[i]] ? outMore : 0);
+    return metres = m - SHIFT;
   }
   // how far the car is over a line with all four wheels: null, or [part, m its innermost wheel is past the line]
   function over(x, z, yaw, dims, hint = -1) {
@@ -184,7 +188,7 @@ export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0
     for (const d of worst) s += d > FREE + STEP + margin ? PEN : d > FREE + margin ? LIGHT : 0;
     return s;
   }
-  return { over, least, penIn, starts, part: (i) => K[i], get last() { return last; } };
+  return { over, least, penIn, starts, part: (i) => K[i], get last() { return last; }, get metres() { return metres; } };
 }
 // a car's dims from its figures (src/cars/specs.js; as physics.js has its wheels)
 // (a car nobody knows the figures of is taken as the 190E)

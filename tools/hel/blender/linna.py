@@ -102,9 +102,12 @@ def ceiling(t, P, c, col, edge=0.42, mid=0.86):
 
 
 def posy(t, c, r, cols, n=9, leaf=0x4a7a40):
-    """A round of leaves with flowers on it."""
-    blob(t, 'paint', c, (r, r, r * 0.72), leaf, 7, 3, -0.5)
-    for i in range(2 * n): a = 2.4 * i; h = 0.12 + 0.88 * ((i * 0.618) % 1); q = math.sqrt(1 - h * h * 0.8); d = (q * math.cos(a), q * math.sin(a), h); disc(t, 'paint', tuple(c[j] + d[j] * r * (1.06 if j < 2 else 0.8) for j in range(3)), d, r * 0.2, cols[i % len(cols)], 5, a0=i)
+    """A clump of leaves spraying out of its middle, the flowers standing over them."""
+    blob(t, 'paint', c, (r * 0.78, r * 0.78, r * 0.4), dim(leaf, 0.5), 6, 2, -0.5)
+    for i in range(18):
+        a = 2.4 * i; h = 0.1 + 0.8 * ((i * 0.382) % 1); q = math.sqrt(1 - h * h * 0.7); d = (q * math.cos(a), q * math.sin(a), h); P = lambda k, w, y: (c[0] + d[0] * r * k - math.sin(a) * r * w, c[1] + d[1] * r * k + math.cos(a) * r * w, c[2] + r * y)
+        t.face('paint', [P(0.3, 0, h * 0.3), P(0.75, -0.17, h * 0.75 + 0.06), P(1.15, 0, h * 0.85 - 0.04), P(0.75, 0.17, h * 0.75 + 0.06)], dim(leaf, (0.8, 1.15, 0.95)[i % 3]), (d[0] * 0.5, d[1] * 0.5, 1))
+    for i in range(2 * n): a = 2.4 * i + 1; h = 0.2 + 0.8 * ((i * 0.618) % 1); q = math.sqrt(1 - h * h * 0.8); d = (q * math.cos(a), q * math.sin(a), h); disc(t, 'paint', tuple(c[j] + d[j] * r * (0.98 if j < 2 else 0.95 + 0.1 * (i % 3)) for j in range(3)), (d[0], d[1], d[2] + 0.4), r * (0.13 + 0.04 * (i % 2)), cols[i % len(cols)], 5, a0=i)
 
 
 def disc(t, part, c, n, r, col, m=8, lit=False, a0=0.0, star=0.0):
@@ -393,7 +396,7 @@ def bench(x, z, deg, col=0x3f6fb8, l=1.8):
 def table(x, z, col=ORANGE, y=None, chairs=4, seat=0x3f6fb8):
     """A round table and its chairs."""
     t = HERE[0].at(x, z, (x * 37 + z * 11) % 90).small(); g = gy(t) if y is None else y; t.lathe('paint', 0, 0, [(0.05, g), (0.05, g + 0.72), (0.5, g + 0.72), (0.5, g + 0.76), (0.0, g + 0.77)], col, 9, False)
-    for i in range(chairs): e = t.turn((0, 0), 360.0 * i / chairs); e.box('paint', -0.2, 0.2, 0.55, 0.95, g + 0.42, g + 0.47, seat, 'b'); e.box('paint', -0.2, 0.2, 0.93, 0.97, g + 0.47, g + 0.86, seat, 'b'); e.box('paint', -0.18, 0.18, 0.58, 0.92, g, g + 0.42, dim(seat, 0.4), 'bt')
+    for i in range(chairs): e = t.turn((0, 0), 360.0 * i / chairs); e.box('paint', -0.2, 0.2, 0.55, 0.95, g + 0.42, g + 0.47, seat, 'b'); e.box('paint', -0.2, 0.2, 0.93, 0.97, g + 0.47, g + 0.86, seat, 'b'); [e.tube('paint', [(x, y_, g), (x, y_, g + 0.43)], 0.022, 0x6a6e74, 3) for x in (-0.17, 0.17) for y_ in (0.58, 0.93)]
 
 
 def planter(x, z, r=0.75, cols=(PINK, 0xf4d84a, 0xf2f0ea), y=None, box=0x7a7a80):

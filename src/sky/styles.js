@@ -143,7 +143,7 @@ export const STYLES = [
     discL: [0.68, 0.73, 0.79], discH: [0.78, 0.79, 0.76], halo: [0.38, 0.52, 0.72], under: [0.05, 0.10, 0.15],
     cSun: [0.540, 0.750, 1.020], cOver: [0.015, 0.090, 0.093], cSide: [0.015, 0.030, 0.051], cBase: [0.002, 0.005, 0.010],
     great: [0, 0, 0, 0, 0.6, 1, 0.75, 0.45],
-    fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.42, 1], fxD: [0, 0, 1], hazeA: [0.355, 0.49, 0.585], hazeS: [0.51, 0.622, 0.725], warm: [0.432, 0.565, 0.66], rose: [0.70, 0.98, 1.05],
+    fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.42, 1], fxD: [1, 0, 1], hazeA: [0.355, 0.49, 0.585], hazeS: [0.51, 0.622, 0.725], warm: [0.432, 0.565, 0.66], rose: [0.70, 0.98, 1.05],
     sun: [0.66, 0.80, 1.0], sunK: 1.05, hemi: [0.59, 0.743, 0.876], ground: [0.24, 0.32, 0.40], hemiK: 1.5, air: [0.20, 0.36, 0.72] },
   // a cassette's cover left in the sun: periwinkle over lilac over rose and peach, all of it light, the clouds cream with aqua in their shade. Riga's
   // (Martin, 24 Dec 2026: "a bit of an artsy vaporwave look ... some hazyenss, fogginess, but not too drastic. Not too dark. Still keep realism")
@@ -207,7 +207,7 @@ export const STYLES = [
     great: [0, 0, 0, 0, 0, 0.5, 0.5, 1],
     fxB: [0.5, 0.4, 0], hazeA: [0.53, 0.49, 0.65], hazeS: [0.70, 0.48, 0.50], warm: [0.95, 0.68, 0.56], rose: [0.94, 0.70, 0.84],
     sun: [1.0, 0.80, 0.70], sunK: 0.78, hemi: [0.80, 0.84, 1.0], ground: [0.48, 0.45, 0.57], hemiK: 0.94, air: [0.95, 0.78, 0.86],
-    look: { sunh: 20, rain: 1, dof: 0, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.7, bow: 1, lamps: 2, creep: 1, airdeep: 0.45, airlight: 0.85, roofmist: 0.9, steam: 0.9, river: 1, flood: 1, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.24, tsat: 1.1, feet: 0.8, curve: 0.36, dark: [0.010, 0.009, 0.032] } },
+    look: { sunh: 20, rain: 1, dof: 0, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.7, bow: 1, lamps: 2, leafy: 0.55, creep: 1, airdeep: 0.45, airlight: 0.85, roofmist: 0.9, steam: 0.9, river: 1, flood: 1, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.24, tsat: 1.1, feet: 0.8, curve: 0.36, dark: [0.010, 0.009, 0.032] } },
   // Riga '86: a slide out of a drawer: teal in the shadows, warm reds, faded whites, the film's own grain
   { name: 'RIGA 86', own: 'riga',
     zen: [0.22, 0.46, 0.58], midA: [0.46, 0.64, 0.68], midS: [0.62, 0.73, 0.70], lowA: [0.74, 0.78, 0.72], lowS: [0.90, 0.82, 0.70],

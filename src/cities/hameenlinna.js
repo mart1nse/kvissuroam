@@ -15,6 +15,10 @@ export { AHVRX_RX } from '../race/ahvrxrules.js';
 export { createTracks, nearGravel } from '../race/ahvtracks.js';
 export { createRxLap } from '../race/rxlap.js';
 export { stadiumLock } from '../race/ahvlock.js';
+// (what its northern lights do to the town, the water and the streets: src/north/)
+export { createLampLight } from '../lamplight.js';
+export { createAmbience } from '../north/hmlair.js';
+export { createNorth, railMirror, NORTH_LOOK, NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } from '../north/index.js';
 export const SKY_FIRST = 'AURORA';      // (the sky its pages open with, src/sky/styles.js; Martin, 24 Dec 2026: "for ahjvenisto lets go for aurora default on now")
 export { createNature } from '../world/fin/nature.js';      // (what grows, lies and moves outdoors in both cities of Finland)
 export { createAlive } from '../world/alive.js';      // (the light in its houses, on its pavements and in its signs)

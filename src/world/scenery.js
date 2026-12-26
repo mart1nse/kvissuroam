@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
 import { upNormals } from './slim.js';
 import { fadeInto } from '../reflect.js';
-import { CITY, TALLINN, RAPLA, RICH_LOOK, RICH_TOWN, NEW_TREES } from '../city.js';
+import { CITY, TALLINN, RAPLA, RICH_LOOK, RICH_TOWN, NEW_TREES, NORTH } from '../city.js';
 import { parts } from '../cities/parts.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
@@ -1347,6 +1347,15 @@ vec3 waterLight( vec4 t ) {
 		gl_FragColor.rgb = mix( gl_FragColor.rgb, gl_FragColor.rgb * vec3( 0.42, 0.55, 0.34 ) + vec3( 0.006, 0.011, 0.004 ), 0.75 * shNear * uShoreAt.w );
 		gl_FragColor.a *= mix( 1.0, mix( 0.12, 1.0, shGo ), uShoreAt.w );
 	}`);
+  if (NORTH) {
+    // (Finland's two cities under the northern lights: the water's sky is the live one, src/north/water.js)
+    const { NORTH_WATER: W, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } = parts[CITY];
+    Object.assign(shader.uniforms, { tLiveSky: LIVE_SKY, uMoonWay: W.way, uMoonLight: W.light, uNorthWater: W.is });
+    put('vec4 gWaterMirror = vec4( 0.0 );', `vec4 gWaterMirror = vec4( 0.0 );\n${NORTH_WATER_GLSL}`);
+    put('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>\n${NORTH_WATER_BODY}`);
+    put('vec3 reflectWas = waterPar( reflectVec, uWaterWas );', 'gWaterWay = reflectVec;\n\t\t\tvec3 reflectWas = waterPar( reflectVec, uWaterWas );');
+    put('envMapColor.rgb *= uWaterGain;', 'envMapColor.rgb = northWater( envMapColor.rgb * uWaterGain );');
+  }
   if (want.length) console.warn('clear water: lines not found', want);
   shader.fragmentShader = f;
 }

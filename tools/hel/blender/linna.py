@@ -163,8 +163,11 @@ def flag(t, u, v, y, h, col, w=1.5, cloth=0.9, mast=WHITE, r=0.045, cross=None):
     """A mast with its flag (the wind moves it: 'sheet')."""
     t.tube('paint', [(u, v, y), (u, v, y + h)], r, mast, 5); s = t; n = 4; P = lambda i, q: (u + r + w * i / n, v + 0.1 * math.sin(i * 1.4), y + h - 0.1 - cloth * q)
     for i in range(n): s.face('sheet', [P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1)], col, (0, 1, 0))
-    if cross is not None:
-        for a, b, c, d in ((0, 1, 0.38, 0.62), (0.28, 0.46, 0, 1)): s.face('sheet', [(u + r + w * a, v + 0.02, y + h - 0.1 - cloth * c), (u + r + w * b, v + 0.02, y + h - 0.1 - cloth * c), (u + r + w * b, v + 0.02, y + h - 0.1 - cloth * d), (u + r + w * a, v + 0.02, y + h - 0.1 - cloth * d)], cross, (0, 1, 0))
+    if cross is not None:                                                                       # (its cross on both sides of the waving cloth)
+        for o in (0.02, -0.02):
+            Q = lambda i, q: (P(i, q)[0], P(i, q)[1] + o, P(i, q)[2])
+            for i in range(n): s.face('sheet', [Q(i, 0.38), Q(i + 1, 0.38), Q(i + 1, 0.62), Q(i, 0.62)], cross, (0, o, 0))
+            s.face('sheet', [Q(1.05, 0), Q(1.9, 0), Q(1.9, 1), Q(1.05, 1)], cross, (0, o * 1.2, 0))
 
 
 # ---------------------------------------------------------------- letters

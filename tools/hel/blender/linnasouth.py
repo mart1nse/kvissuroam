@@ -450,13 +450,25 @@ def drums():
     fenced(c, 4.9, 1.0, 0x2c2c32, (40, 80))
 
 
-def planes():
-    """Pilotti: little seaplanes on dark blue arms."""
-    c = (-225.8, 7945.3); t = Z.at(*c); f = t.small(); g = max(gy(t), gy(t, 2.5, 0), gy(t, 0, -2.5)) + 0.1; DB = 0x2f4a9a; S.post(*c, 3.6, g + 3); t.lathe('concrete', 0, 0, [(4.0, g - 3.5), (4.0, g), (0.2, g + 0.02)], 0x9a948a, 18, False); t.lathe('paint', 0, 0, [(1.0, g), (1.0, g + 0.6), (0.6, g + 0.8), (0.42, g + 2.6), (0.7, g + 2.8), (0.5, g + 3.2), (0.0, g + 3.6)], DB, 10, False); dots(f, 0, 0, 1.01, g + 0.35, 1.01, (YELLOW, PINK), 0.14, 10)
-    for i in range(6):
-        a = TAU * i / 6; y = g + 1.3 + 0.7 * (i % 3) / 2; u, v = 3.1 * math.cos(a), 3.1 * math.sin(a); t.bar('paint', (0.5 * math.cos(a), 0.5 * math.sin(a), g + 1.1), (u, v, y), 0.16, 0.2, DB, 'az'); e = t.turn((u, v), math.degrees(a) + 90); C = ((0xf2c82e, 0xe06a9a), (0xf4f2ea, 0x3fa85a), (0xe06a9a, 0xf4f2ea))[i % 3]
-        blob(e, 'paint', (0, 0, y + 0.3), (0.95, 0.36, 0.36), lambda i_, j, C=C: C[0] if j < 3 else C[1], 8, 5); e.box('paint', -0.2, 0.35, -1.15, 1.15, y + 0.95, y + 1.02, C[1]); [e.bar('paint', (0.1, 0.7 * k, y + 0.35), (0.1, 0.7 * k, y + 0.95), 0.04, 0.04, WHITE, '') for k in (-1, 1)]; e.bar('paint', (-0.8, 0, y + 0.35), (-1.0, 0, y + 0.95), 0.05, 0.36, C[1]); e.box('paint', -1.05, -0.75, -0.42, 0.42, y + 0.38, y + 0.43, C[1]); disc(e, 'paint', (0.97, 0, y + 0.3), (1, 0, 0), 0.11, BLACK, 6); e.bar('paint', (0.99, -0.42, y + 0.3), (0.99, 0.42, y + 0.3), 0.1, 0.03, 0xe8e8e4, ''); [e.bar('paint', (-0.7, 0.36 * k, y - 0.12), (0.8, 0.36 * k, y - 0.12), 0.16, 0.15, C[1], '') for k in (-1, 1)]
-    fenced(c, 4.6, 1.0, 0x2c2c32, (20, 60)); e = Z.at(-221.0, 7942.0, 150.0); word(e, 'PILOTTI', 0, 0, gy(e) + 2.1, 0.5, 0xffe04a, both=True); [e.bar('paint', (k * 1.2, -0.05, gy(e) - 0.2), (k * 1.2, -0.05, gy(e) + 2.7), 0.09, 0.09, DB, '') for k in (-1, 1)]; e.bar('paint', (-1.3, -0.05, gy(e) + 2.0), (1.3, -0.05, gy(e) + 2.0), 0.08, 0.08, DB, '')
+def core():
+    """Matka maan ytimeen: a climbing yard between the dragon and the drums: a big creature of boards with its blue hands up, a timber tower, steel slides, a barrel to crawl through."""
+    c = (-226.0, 7945.6); t = Z.at(*c); f = t.small(); g = max(gy(t), gy(t, 0, -1.5)) + 0.05; GB, PK, PP, HB = 0x8a8690, 0xe07a94, 0xf0c4c8, 0x38b0e8; A = lambda r, d, y: (r * math.cos(math.radians(d)), r * math.sin(math.radians(d)), y); carpet(Z, [(-230.4, 7943.0), (-219.6, 7944.4), (-219.4, 7948.8), (-229.0, 7949.4)], (0x6a6258,), lift=0.05, part='floor')
+    for i in range(8):                                                                          # (its skirt of boards, open between them; its body, its hood)
+        a, b = 45 * i, 45 * (i + 1); m = a + 22.5; o = (math.cos(math.radians(m)), math.sin(math.radians(m)), 0.5)
+        for k in range(4): d0, d1 = a + 11.25 * k + 1.2, a + 11.25 * (k + 1) - 1.2; t.face('boards', [A(2.05, d0, g - 0.3), A(2.05, d1, g - 0.3), A(1.15, d1, g + 1.55), A(1.15, d0, g + 1.55)], (PP, 0xf4e6e4)[k % 2], o); t.face('boards', [A(2.03, d0, g - 0.3), A(2.03, d1, g - 0.3), A(1.13, d1, g + 1.55), A(1.13, d0, g + 1.55)], 0x6a5054, tuple(-x for x in o))
+        t.face('boards', [A(1.2, a, g + 1.5), A(1.2, b, g + 1.5), A(1.0, b, g + 2.5), A(1.0, a, g + 2.5)], PK, o); t.face('boards', [A(1.35, a, g + 2.4), A(1.35, b, g + 2.4), A(0.75, b, g + 2.95), A(0.75, a, g + 2.95)], GB, (o[0], o[1], 1.2)); t.face('boards', [A(0.82, a, g + 2.9), A(0.82, b, g + 2.9), A(0.85, b, g + 3.7), A(0.85, a, g + 3.7)], 0xe8c8a8 if 45 < m < 135 else GB, o); t.face('boards', [A(1.1, a, g + 3.62), A(1.1, b, g + 3.62), A(0.2, b, g + 5.1), A(0.2, a, g + 5.1)], GB, (o[0], o[1], 0.7)); t.bar('paint', A(1.24, a, g + 1.55), A(1.24, b, g + 1.55), 0.1, 0.12, 0xb84a68, 'az')
+    t.lathe('paint', 0, 0, [(0.24, g + 5.05), (0.28, g + 5.3), (0.0, g + 5.35)], 0xe8c86a, 8, False)
+    for k in (-1, 1): disc(t, 'paint', (0.3 * k, 0.86, g + 3.36), (0, 1, 0), 0.17, WHITE, 9); disc(t, 'paint', (0.3 * k, 0.875, g + 3.34), (0, 1, 0), 0.08, BLACK, 6); t.bar('wood', (0.95 * k, 0, g + 2.6), (2.15 * k, -0.4 + 0.1 * k, g + 3.7), 0.24, 0.24, GB, 'a'); h = t.turn((2.2 * k, -0.4 + 0.1 * k), 0.0); [h.box('paint', *q, -0.05, 0.05, *w, HB, '') for q, w in (((-0.32, 0.32), (g + 3.6, g + 4.05)), ((-0.32, -0.16), (g + 4.05, g + 4.5)), ((-0.09, 0.07), (g + 4.05, g + 4.6)), ((0.14, 0.3), (g + 4.05, g + 4.5)), ((-0.5, -0.32) if k > 0 else (0.32, 0.5), (g + 3.7, g + 3.95)))]
+    f.tube('paint', [(0.3 * math.cos(a), 0.88, g + 3.16 + 0.14 * math.sin(a)) for a in (3.4, 4.0, 4.71, 5.4, 6.0)], 0.03, 0xa83a4a, 4); [disc(f, 'paint', (*A(1.12 - 0.09 * 0, 90, 0)[:2], g + h), (0, 1, 0.2), 0.09, YELLOW, 7) for h in (1.8, 2.15)]; S.post(*c, 1.9, g + 3)
+    # the timber tower: a six-cornered deck, a hut on it, steps
+    e = Z.at(-221.8, 7945.0, 8.0); s = e.small(); h = max(gy(e, 0, 1), gy(e)) - 0.1; WDC = 0xb89a70; H = [(1.25 * math.cos(math.radians(a)), 1.25 * math.sin(math.radians(a))) for a in range(0, 360, 60)]; slab(e, H, h + 1.6, h + 1.75, 0xc0a47c, 0xa08660, None, 'boards', 'boards'); [e.bar('wood', (*p, h - 0.5), (*p, h + 2.7), 0.16, 0.16, WDC, 'a') for p in H]
+    for a, b in list(zip(H, H[1:] + H[:1]))[2:] + [(H[0], H[1])]: [s.bar('wood', (*a, h + y), (*b, h + y), 0.06, 0.1, WDC, 'az') for y in (2.15, 2.6)]; s.bar('wood', (*a, h + 0.1), (*b, h + 1.6), 0.09, 0.09, 0x9a7e58, 'az')
+    e.box('boards', -0.5, 0.6, -2.4, -1.15, h + 1.6, h + 3.3, 0xc8a87a, 'b'); e.box('boards', -0.65, 0.75, -2.55, -1.0, h + 3.3, h + 3.42, HB, ''); [e.box('boards', -0.75, 0.75, 1.0 + 0.55 * i, 1.5 + 0.55 * i, h + 1.35 - 0.4 * i, h + 1.43 - 0.4 * i, 0xc8ae86, '') for i in range(4)]; [e.bar('wood', (k * 0.8, 0.95, h + 1.5), (k * 0.8, 3.2, h - 0.15), 0.08, 0.22, WDC, 'az') for k in (-1, 1)]; S.solid(-221.8, 7945.4, 8.0, 1.4, 2.4, h + 3)
+    # the steel slides down the bank, the barrel, a fence, the name
+    k = Z.at(-219.6, 7940.4); y = gy(k); k.box('boards', -0.7, 0.7, -0.7, 0.7, y - 0.4, y + 1.7, 0x8a6a4a, 'b'); k.box('paint', -0.9, 0.9, -0.9, 0.9, y + 1.7, y + 1.85, 0x7a4a34, '')
+    for x0, z0, x1, z1 in ((-220.6, 7940.4, -222.3, 7943.6), (-219.2, 7941.2, -219.6, 7944.8)): P = [(x0, z0), (x0 * 0.7 + x1 * 0.3, z0 * 0.7 + z1 * 0.3), (x0 * 0.35 + x1 * 0.65, z0 * 0.35 + z1 * 0.65), (x1, z1)]; T.tube('metal', [(*L(*p), max(G(*p), 38.6) + q) for p, q in zip(P, (0.95, 0.75, 0.55, 0.45))], 0.42, 0xc8d0d6, 9)
+    a, b = (-230.0, 7938.7), (-230.4, 7941.2); T.tube('boards', [(*L(*a), G(*a) + 0.62), (*L(*b), G(*b) + 0.62)], 0.72, 0xb8855a, 12); T.tube('paint', [(*L(*a), G(*a) + 0.62), (*L(*b), G(*b) + 0.62)], 0.6, 0x4a3024, 10); rail(T, [L(*p) for p in ((-229.4, 7937.6), (-225.4, 7938.2), (-221.4, 7938.2))], 1.0, 0x6a4c3a, 1.6, 2)
+    e = Z.at(-229.0, 7949.6, 200.0); e = Z.at(-227.6, 7950.0, 8.0); y = gy(e); e.box('boards', -1.9, 1.9, -0.06, 0.06, y + 1.6, y + 2.25, 0x7a5a3a, ''); word(e, 'MATKA MAAN YTIMEEN', 0, 0.08, y + 1.82, 0.22, 0xffe08a, both=True); [e.bar('wood', (u, 0, y - 0.2), (u, 0, y + 2.4), 0.13, 0.13, 0x5a4230, 'a') for u in (-1.75, 1.75)]
 
 
 def propellers():
@@ -548,6 +560,6 @@ def lowstreet():
     for x, z, d in ((-201.6, 7971.8, 190), (-207.0, 7974.0, 186), (-183.6, 7967.8, 175), (-239.0, 7960.6, 40), (-190.0, 7944.6, 200), (-203.0, 7945.8, 195), (-257.8, 7916.8, 70), (-255.8, 7920.6, 66)): bench(x, z, d)
 
 
-for part in (southgate, circuskiosk, salama, tulireki, pikajuna, viking, dragon, rapids, trucks, helicopters, magia, hiphop, drums, planes, propellers, ponies, toytrain, lowstreet): part()
+for part in (southgate, circuskiosk, salama, tulireki, pikajuna, viking, dragon, rapids, trucks, helicopters, magia, hiphop, drums, core, propellers, ponies, toytrain, lowstreet): part()
 S.clear((-338, 7886), (-318, 7884), (-296, 7900), (-276, 7898), (-257, 7900), (-250, 7922), (-222, 7936), (-196, 7926), (-184, 7904), (-168, 7904), (-163, 7940), (-178, 7946), (-180, 7974), (-212, 7981), (-236, 7977), (-238, 7994), (-262, 7994), (-290, 7985), (-292, 7968), (-272, 7966), (-272, 7946), (-318, 7940))
 Z.save()

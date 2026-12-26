@@ -26,6 +26,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .trk .h{stroke:currentColor;opacity:.2;stroke-width:46}#gmap .trk .t{stroke:currentColor;stroke-width:20}#gmap .trk .m{stroke:#fff;stroke-width:6;opacity:.85}
 #gmap .trk .d{stroke:#fff;stroke-width:30;stroke-dasharray:36 964;animation:gm-lap var(--s,7s) linear infinite}
 #gmap .trk .f{stroke:#fff;stroke-width:12}
+#gmap .trk.strip{transform:scale(.71);transform-origin:50% 0}
 #gmap .trk.quiet .h,#gmap .trk.quiet .m,#gmap .trk.quiet .d{display:none}#gmap .trk.quiet .t{stroke-width:26}
 #gmap .rnd{display:grid;place-items:center;width:2.7em;height:2.7em;border-radius:50%;background:rgba(43,16,92,.78);flex:none;transition:background .2s}
 #gmap .rnd:hover{background:rgba(110,66,190,.9)}#gmap .rnd svg{width:1.1em;height:1.1em;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -66,9 +67,9 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .r2out{position:absolute;z-index:4;left:calc(var(--p) + 21.4em);top:6em;transition:opacity .2s}#gmap .r2out svg{width:.8em;height:.8em;stroke-width:3.4}#gmap .r2out.no{opacity:0;pointer-events:none}#gmap .r2:not(.m) .r2out{display:none}
 #gmap .r2p.turn{animation:gm-r2turn .42s cubic-bezier(.2,.75,.2,1)}
 #gmap .v-cards .r2m{grid-template-columns:21em minmax(0,1fr);gap:1.6em;padding-right:calc(var(--p) + 4.6em)}#gmap .v-cards .r2big{display:block}
-#gmap .v-cards .r2p{border-radius:1.8em 0 1.8em 1.8em;padding:1.1em 1.3em 1.3em;background:color-mix(in srgb,var(--c) 20%,rgba(29,11,68,.78));transform-origin:100% 50%}#gmap .v-cards .r2p.turn{animation:gm-r2page .5s cubic-bezier(.2,.7,.2,1)}
+#gmap .v-cards .r2p{border-radius:1.8em 0 1.8em 1.8em;padding:1.1em 1.3em 1.3em;background:color-mix(in srgb,var(--c) 20%,rgba(29,11,68,.78))}#gmap .v-cards .r2p.turn{animation:gm-r2page .42s cubic-bezier(.2,.7,.2,1)}
 #gmap .pg{height:100%;display:flex;flex-direction:column;gap:.9em}#gmap .gr{flex:1;min-height:0;display:flex;gap:1.5em}#gmap .gr .g{flex:var(--n) 1 0}#gmap .pg.n1 .gr{width:52%}#gmap .pg.n5 .trk{left:55%;width:38%;top:20%;height:60%}#gmap .pg.n5 .tcs{background:linear-gradient(90deg,rgba(18,6,43,.72),rgba(18,6,43,.1) 70%),linear-gradient(transparent 40%,rgba(18,6,43,.6))}
-#gmap .v-cards .r2lt{position:absolute;z-index:3;right:var(--p);top:5em;display:flex;flex-direction:column;gap:.45em}#gmap .v-cards .r2lt .lt{flex-direction:column;gap:.45em;width:5.1em;padding:1em .3em .9em;border-radius:0 1.2em 1.2em 0;font-size:.9em}#gmap .v-cards .r2lt .flag{font-size:1.5em}#gmap .v-cards.m .r2lt .lt{border-radius:1.2em}
+#gmap .v-cards .r2lt{position:absolute;z-index:3;right:var(--p);top:5.7em;display:flex;flex-direction:column;gap:.45em}#gmap .v-cards .r2lt .lt{flex-direction:column;gap:.45em;width:5.1em;padding:1em .3em .9em;border-radius:0 1.2em 1.2em 0;font-size:.9em}#gmap .v-cards .r2lt .flag{font-size:1.5em}#gmap .v-cards.m .r2lt .lt{border-radius:1.2em}
 #gmap .r2 .back{display:none}#gmap .r2.m .back{display:inline-flex}
 #gmap .sp{flex:0 0 4.6em;display:flex;flex-direction:column;align-items:center;gap:1em;padding:1.3em 0;border-radius:1.6em;background:color-mix(in srgb,var(--c) 34%,#2a1160);transition:.2s}#gmap .sp .flag{font-size:1.6em}#gmap .sp b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:1.7em;letter-spacing:.12em;margin-block:auto}#gmap .sp small{font-weight:700;opacity:.8}#gmap .sp:hover{background:color-mix(in srgb,var(--c) 52%,#2a1160)}
 #gmap .v-cards .tc.on .tcs{background:linear-gradient(transparent 60%,var(--c) 74%)}#gmap .v-cards .tc.on .tcx{color:#1d0b44}#gmap .v-cards .tc.on .tcx b{color:#1d0b44}
@@ -85,7 +86,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .r2z{flex-direction:row;margin-bottom:.1em}#gmap .r2.m .r2big{width:17em;height:min(100%,21em)}#gmap .r2out{left:calc(var(--p) + 18em);top:4em}#gmap .r2.m::after{height:8em}#gmap .r2.m::before{height:5em}#gmap .mqt button{padding:.45em .85em}
 #gmap .v-cards .r2m{grid-template-columns:16.5em minmax(0,1fr);gap:1em;padding-right:calc(var(--p) + 4.1em)}#gmap .v-cards .r2p{padding:.7em .9em .9em;border-radius:1.4em 0 1.4em 1.4em}#gmap .pg{gap:.55em}#gmap .gr{gap:1em}#gmap .g{gap:.3em}#gmap .gc{gap:.55em}#gmap .g h4{font-size:.85em}
 #gmap .v-cards .tc{border-radius:1em}#gmap .v-cards .pg.n9 .tc .tco{display:none}#gmap .v-cards .pg.n9 .trk{top:10%;height:50%;left:16%;width:68%}#gmap .v-cards .pg.n9 .tcx b{font-size:.92em}#gmap .v-cards .pg.n9 .tcx small{font-size:.85em}#gmap .v-cards .pg.n9 .tcx small i{display:none}#gmap .v-cards .pg.n9 .tc.on .tcs{background:linear-gradient(transparent 50%,var(--c) 66%)}
-#gmap .v-cards .r2lt{top:3.6em;gap:.35em}#gmap .v-cards .r2lt .lt{width:5em;padding:.9em .2em .8em;font-size:.8em;letter-spacing:.03em}
+#gmap .v-cards .r2lt{top:3.945em;gap:.35em}#gmap .v-cards .r2lt .lt{width:5em;padding:.9em .2em .8em;font-size:.8em;letter-spacing:.03em}
 }
 @container stage (max-height:330px){#gmap .v-cards .pg.n9 .trk{top:7%;height:44%}#gmap .v-cards .pg.n9 .tcx small{display:none}#gmap .v-cards .r2lt .lt{padding:.7em .2em .6em}}
 #gmap .r2 .nw b{font-family:inherit;font-weight:700;font-size:1.1em;white-space:nowrap}#gmap .r2 .bc .nw b{font-size:1.2em}
@@ -149,7 +150,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap  .r2cars{gap:.7em;align-items:stretch}
 #gmap .ks{--e:1.6em;flex:1;min-width:0;display:flex;gap:.55em;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:1.2em .1em 1.2em 1.2em;margin:-1.2em 0 -1.2em -1.2em;--l:0em;--r:0em;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
 #gmap .ks::-webkit-scrollbar{display:none}#gmap .ks:not(.a){--l:2.6em}#gmap .ks:not(.z){--r:2.6em}#gmap .ks.held{cursor:grabbing}#gmap .ks.held .k{pointer-events:none}
-#gmap .ks .k{flex:0 0 auto;width:max-content;min-width:8.5em;padding-inline:.75em;cursor:inherit}#gmap .ks .k img{width:7em}#gmap .ks .k b{overflow:visible;max-width:none}
+#gmap .ks .k{flex:0 0 auto;width:max-content;min-width:8.5em;padding-inline:.75em;cursor:inherit}#gmap .ks .k img{width:7em}#gmap .ks .k b{overflow:visible;max-width:none}#gmap .r2cars .k > b,#gmap .q > b{font-weight:800;font-style:italic}
 #gmap  .k.all{flex:0 0 8em}
 #gmap .c2 .cok{font-family:var(--font);font-weight:700;letter-spacing:.12em}
 @container stage (max-height:480px){
@@ -159,7 +160,7 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .ks{padding:.9em .1em .9em 1em;margin:-.9em 0 -.9em -1em;gap:.45em}#gmap .ks:not(.a){--l:1.8em}#gmap .ks:not(.z){--r:1.8em}#gmap .ks .k{min-width:8.1em;padding-inline:.6em}#gmap .ks .k img{width:6.1em}#gmap  .k.all{flex-basis:7em}#gmap  .r2cars{gap:.5em}
 }
 @keyframes gm-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes gm-pulse{to{opacity:.4}}
-@keyframes gm-lap{to{stroke-dashoffset:-1000}}@keyframes gm-r2turn{from{opacity:.1;transform:translateX(2em)}}@keyframes gm-r2page{from{transform:perspective(90em) rotateY(38deg);opacity:.2}}@keyframes gm-townin{from{opacity:0}}@keyframes gm-mbpan{from{transform:translateY(-9%) scale(1.02)}to{transform:translateY(9%) scale(1.1)}}@keyframes gm-mbrun{0%{left:-45%;opacity:1}17%{left:115%;opacity:1}18%,100%{left:115%;opacity:0}}
+@keyframes gm-lap{to{stroke-dashoffset:-1000}}@keyframes gm-r2turn{from{opacity:.1;transform:translateX(2em)}}/* flat, never in perspective: a Mac's Chrome drew the laps' lines five times too thick for some frames of a page that turned in depth */@keyframes gm-r2page{from{transform:translateX(3.5em);opacity:.2}}@keyframes gm-townin{from{opacity:0}}@keyframes gm-mbpan{from{transform:translateY(-9%) scale(1.02)}to{transform:translateY(9%) scale(1.1)}}@keyframes gm-mbrun{0%{left:-45%;opacity:1}17%{left:115%;opacity:1}18%,100%{left:115%;opacity:0}}
 /* the garage's own things at the header's right: name and plate, TYRES, LAP TIMES, CONTROLS, Ko-fi (src/main.js, src/kofi.js) */
 #gmap{--bh:2.7em}
 #gmap .v-cards .r2h{grid-template-columns:21em auto minmax(0,1fr)}
@@ -209,15 +210,15 @@ body.gm #menu > :is(#ghead, #trackpick, #cards, #menurow, .logo, .tag, .city, #o
 #gmap .r2cars{align-items:flex-end;gap:1.6em}#gmap .r2cars .k.all{margin-left:-1em}#gmap .ks .k.on{display:none}
 #gmap .kp{flex:0 0 21em;height:15em;margin-top:-6.4em;padding:.8em 1.1em .95em;gap:.2em;align-items:stretch;border-radius:1.4em;color:#fff;text-align:left;box-shadow:0 .5em 1.6em rgba(8,2,24,.4);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px)}
 #gmap .kp,#gmap .kp:hover{background:radial-gradient(ellipse 70% 40% at 50% 62%,rgba(255,214,240,.24),transparent 70%),linear-gradient(165deg,rgba(150,120,225,.58),rgba(72,50,146,.62) 62%)}
-#gmap .kp > b{font-size:1.3em;font-weight:800;font-style:italic;line-height:1.12}#gmap .kp > b{position:relative;z-index:1;text-shadow:0 1px 5px rgba(40,18,100,.75)}#gmap .kp > b.lg{font-size:1.12em}#gmap .kp > img{object-position:80%;flex:1;min-height:0;height:auto;width:100%;margin:-1.1em 0 -.1em;filter:drop-shadow(0 .5em .6em rgba(10,2,30,.5))}
-#gmap .kf{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1em}#gmap .kf > span{min-width:0}#gmap .k .kf small{display:block;font-size:.6em;font-weight:600;letter-spacing:.14em;line-height:1.2;color:#ffd6f0;opacity:1}#gmap .kf b{display:block;font-size:.88em;line-height:1.2;overflow:visible}#gmap .kf b i{margin-left:.25em;font-size:.6em;font-style:normal;font-weight:600;opacity:.75}
-#gmap .kf u{display:block;height:3px;margin-top:.2em;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}#gmap .kf u i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#9dffd8,#ffd6f0)}
+#gmap .kp > b{font-size:1.3em;font-weight:800;font-style:italic;line-height:1.12}#gmap .kp > b{position:relative;z-index:1;text-shadow:0 1px 5px rgba(40,18,100,.75)}#gmap .kp > b.lg{font-size:1.12em}#gmap .kp > img{object-position:80%;flex:1;min-height:0;height:auto;width:100%;margin:-1.35em 0 -.2em;filter:drop-shadow(0 .5em .6em rgba(10,2,30,.5))}
+#gmap .kf{position:relative;z-index:1;display:flex;gap:1em}#gmap .kf > span{flex:1 1 auto;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:.35em;white-space:nowrap}#gmap .k .kf small{display:block;font-size:.6em;font-weight:600;letter-spacing:.08em;line-height:1.2;color:#ffd6f0;opacity:1}#gmap .kf b{display:block;font-size:.88em;line-height:1.2;overflow:visible}#gmap .kf b i{margin-left:.25em;font-size:.6em;font-style:normal;font-weight:600;opacity:.75}
+#gmap .kf u{grid-column:1/-1;display:block;height:3px;margin-top:.2em;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}#gmap .kf u i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#9dffd8,#ffd6f0)}
 #gmap .v-cards .r2big{margin-bottom:6.4em}#gmap .r2.m .r2big{align-self:stretch;width:21em;height:auto;max-height:31em}
 /* a phone (Martin 26 Dec 2026, on his): the car picked twice as wide and half as high again, under its track's card; no TYRES up there;
    SUPPORT in words; FREE ROAM's cities one under another beside the countries */
 @container stage (max-height:480px){
 #gmap .r2cars{gap:1em}
-#gmap .kp{flex-basis:16.5em;height:9.4em;margin-top:-4em;padding:.5em .85em .6em;gap:0}#gmap .kp > b{font-size:1.12em}#gmap .kp > b.lg{font-size:.92em}#gmap .kp > img{margin:-.95em 0 -.15em}#gmap .kf{gap:.7em}#gmap .k .kf small{font-size:max(.52em,6px)}#gmap .kf b{font-size:.76em;line-height:1.15}#gmap .kf u{height:2px;margin-top:.15em}
+#gmap .kp{flex-basis:16.5em;height:9.4em;margin-top:-4em;padding:.5em .85em .6em;gap:0}#gmap .kp > b{font-size:1.12em}#gmap .kp > b.lg{font-size:.92em}#gmap .kp > img{margin:-1.1em 0 -.25em}#gmap .kf{gap:.6em}#gmap .kf > span{column-gap:.25em}#gmap .k .kf small{font-size:max(.52em,6px);letter-spacing:.04em}#gmap .kf b{font-size:.76em;line-height:1.15}#gmap .kf u{height:2px;margin-top:.15em}
 #gmap .r2cars .k.all{margin-left:-.5em}
 #gmap .v-cards .r2big{margin-bottom:4em}#gmap .r2.m .r2big{width:16.5em;max-height:21em}
 #gmap .gx #tyrebtn{display:none}

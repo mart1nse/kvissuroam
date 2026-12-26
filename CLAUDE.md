@@ -118,6 +118,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   wider; 26 to 15 ms on LOW, the picture the same to the eye). Something new drawn as many small pieces or copies says
   in `applyFx` what a lower rung keeps of it. And the ground's program reads the gravel picture only where gravel, earth
   or an edge's spilt sand shows (two reads fewer a pixel elsewhere, the picture the same to the bit).
+- A landmark's list of triangles goes with its corners (`cardOnlyIndex`), and a picture that comes with its own smaller copies as numbers through `cardOnlyLevels` (27 Dec 2026: 11 and 9 MB of a phone's page
+  in Helsinki's centre held for nothing; all in `src/world/cardonly.js`).
 - Every live buffer on a phone's page, by who made it (the same night; an iPhone-like page after 1.2 km through
   Tartu's centre: the scripts' own objects 94 MB, typed lists 250 to 320 MB, of which the scene's shapes only 60). The
   typed lists' makers were counted by wrapping their constructors, the workers' messages, `getImageData` and `slice`
@@ -2695,6 +2697,7 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   smoke, dust and whirled up leaves each answer for themselves (`thickens`), and so does whatever else is to drift over a road there. All of it is lines in the pass that works out the sun's rays small
   (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, has no spokes and no
   hard edges, stays off other cars' paint, and is never thinner than half a pixel of that pass (a quarter of the frame), or it is a row of dots far off.
+  How others see them: `node tools/car-lights-mp-test.mjs` (after `npm run build`; two players in the real room, a computer's and a phone's picture). Sixty lit cars are 0.08 ms of a frame and one drawing.
   And they give less where there is light already ("a bit of less intensity wehn other light mirroring or strong light is available around"): a car a quarter less under a row of street lamps, each spot
   the less the brighter it is without them (`shyOf` in `src/temporal.js`). A new light meant for the road ahead of a car is held back by the same line.
   And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney

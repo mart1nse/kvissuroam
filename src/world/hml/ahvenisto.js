@@ -26,7 +26,7 @@ import POND from './ahvenisto-pond.json';
 import RAILS from './rails.js';
 import { blocks } from './rxground.js';
 import { rallycrossTrail, rallycrossTrailPut } from './rxtrail.js';
-import { rallycrossWorld, rallycrossWear, rallycrossHalo, sharedDepth } from './rallycross.js';
+import { rallycrossWorld, rallycrossWear, rallycrossHalo, createRallycrossLine, sharedDepth } from './rallycross.js';
 import { rallycrossSide } from './rxside.js';
 import { softCovers, backSolids } from './softcovers.js';
 import { tickTyreWalls, mendTyreWalls } from '../../cars/tyrewall.js';
@@ -34,7 +34,7 @@ import BRIDGE from './ahvenisto-bridge.json';
 import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, nearCone } from './drift.js';
 import { DRIFT_LINES, driftRubber } from './driftrubber.js';
 import { driftHalo } from './drifthalo.js';
-import { FORK_SIGN, createForkSign } from './forksign.js';
+import { FORK_SIGN, START_FORK, createForkSign } from './forksign.js';
 import { buildGantry } from './gantry.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
@@ -449,7 +449,7 @@ function greatBoard(c, word) {
 }
 
 export function createAhvenisto(scene, world, { shadows = true, phone = false, sound = null, sun = null, rattle = null } = {}) {
-  const halo = rallycrossHalo(scene, world, AHVENISTO), drift = driftHalo(scene, world, AHVENISTO), fork = FORK_SIGN ? createForkSign(world) : null;
+  const halo = rallycrossHalo(scene, world, AHVENISTO), drift = driftHalo(scene, world, AHVENISTO), fork = FORK_SIGN ? createForkSign(world) : null, startSign = FORK_SIGN ? createForkSign(world, START_FORK) : null;
   const group = nearby(new THREE.Group());
   group.name = 'ahvenisto';
   scene.add(group);
@@ -457,7 +457,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
   const floor = (x, z, i) => world.floorAt(x, z, Y[i] + 0.4);      // (the bridge's deck where the lap is on it)
 
   // the worn line, the tyre marks and the doughnuts (src/world/hml/tarmac.js), a stretch at a time as the car comes near
-  const line = LINE_ON ? createAhvenistoLine(group, world, AHVENISTO, HW, floor) : null;
+  const line = LINE_ON ? createAhvenistoLine(group, world, AHVENISTO, HW, floor) : null, rxLine = createRallycrossLine(group, world);
 
   // what lies on the tarmac beside the line, and what a car does to it (src/world/hml/tracklitter.js)
   const litter = LITTER && RICH_LOOK && sun ? createTrackLitter({ world, phone, sun, sound: rattle, P, HW, NORM, Y, floor, kerbs: KERBS, kerbWide: KERB_W, runs: RUNS, line }) : null;
@@ -1001,6 +1001,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       yield;
     }
     if (fork) yield* fork.build(group);
+    if (startSign) yield* startSign.build(group);
     if (DRIFT_LINES) yield* driftRubber(group, { top: floor, P, both: sharedDepth });
     yield* rallycrossWear(group, world, haze);
     yield* rallycrossTrail(group, world, haze);
@@ -1077,11 +1078,11 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     },
     mend() { if (!side) return; mendTyreWalls(world); side.mend(); covers?.mend(); },
     halo,                                 // (the rallycross's: src/race/ahvtracks.js says when it shows)
-    driftHalo: drift, forkSign: fork,     // (the drift course's edges and the sign where the roads part: src/race/ahvdriftlap.js)
-    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null, side: side?.info(), covers: covers?.info(), litter: litter?.info() }),
+    driftHalo: drift, forkSign: fork, startSign,     // (the drift course's edges and the sign where the roads part: src/race/ahvdriftlap.js)
+    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), rxLine: rxLine?.info(), life, leaves, cone: cone ? cone.knocked : null, side: side?.info(), covers: covers?.info(), litter: litter?.info() }),
     update(car) {
       if (car && (life || leaves)) { const now = performance.now(); lifeTick(now); leafTick(car, now); }
-      if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) line.update(car);
+      if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) { line.update(car); rxLine?.update(car); }
       if (car && done && Math.abs(car.x) < 700 && Math.abs(car.z) < 700) { halo.update(car.x, car.z); drift.update(car.x, car.z); }
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 900) return;
       if (!there()) return;

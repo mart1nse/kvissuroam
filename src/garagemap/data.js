@@ -2,6 +2,7 @@
 // the City map garage; src/garagemap/index.js). What the game itself knows (records, your times, who is where) comes by HOOK.
 import { CITIES } from '../city.js';
 import { fmtTime, escapeHtml } from '../race/race.js';
+import { DRAG_LANES } from '../race/trackpick.js';
 import SHAPES from './shapes.json';
 
 const BASE = import.meta.env.BASE_URL;
@@ -52,8 +53,8 @@ export function keepTracks(ok) { for (let i = ALL.length - 1; i >= 0; i--) if (!
 export const trackOf = (city, gid) => inCity(city).find((id) => T[id].gid === gid && !T[id].drift) || inCity(city)[0];
 export const LANDS = ['ee', 'fi', 'lv'].filter((cc) => ROUTE.some((c) => CITY[c].cc === cc));
 const only = (l) => l.filter((c) => CITY[c]);
-export const TOWNS = { ee: only(['tartu', 'tallinn', 'parnu', 'rapla']), fi: only(['helsinki', 'hameenlinna']), lv: only(['riga']) };
-export const ROWS = { ee: [['tartu', 'parnu'], ['tallinn', 'rapla']], fi: [['helsinki'], ['hameenlinna']], lv: [['riga']] };
+export const TOWNS = { ee: only(['tartu', 'tallinn', 'parnu', 'rapla']), fi: only(['hameenlinna', 'helsinki']), lv: only(['riga']) };
+export const ROWS = { ee: [['tartu', 'parnu'], ['tallinn', 'rapla']], fi: [['hameenlinna'], ['helsinki']], lv: [['riga']] };
 // what is picked: the track, the place of free roam (free: DRIVE goes to it), the car, which of the three pages is up
 export const S = { track: 'toome', free: false, spot: '', mode: 'tracks', car: '', took: false };
 
@@ -92,7 +93,8 @@ export const psPic = (id) => pic(`ps-${id}`, `pic pl-${id}`);
 const PATHS = {};
 export function outline(id, cls = '') {
   const t = T[id];
-  const P = PATHS[id] ||= (() => {
+  // (a drag strip: the motorway sign's two lanes, as on its card of before; Martin 27 Dec 2026: "the good old autobahn shape instead of the line")
+  const P = PATHS[id] ||= KIND_OF[id] === 'drag' ? { w: 800, h: 1000, d: DRAG_LANES, f: 'M78 860L722 860', run: ['M215 905L345 100', 'M585 905L455 100'] } : (() => {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const [x, y] of t.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const k = 880 / Math.max(x1 - x0, y1 - y0, 1), w = Math.max(120, (x1 - x0) * k + 120), h = (y1 - y0) * k + 120, X = (x) => (x - (x0 + x1) / 2) * k + w / 2, Y = (y) => (y - y0) * k + 60;
@@ -100,5 +102,5 @@ export function outline(id, cls = '') {
     const [a, b] = t.pts, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * 34, ny = (b[0] - a[0]) / l * 34;
     return { w, h, d, f: `M${(X(a[0]) - nx).toFixed(0)} ${(Y(a[1]) - ny).toFixed(0)}L${(X(a[0]) + nx).toFixed(0)} ${(Y(a[1]) + ny).toFixed(0)}` };
   })();
-  return `<svg class="trk ${cls}" style="--c:${t.c};--s:${t.s}s" viewBox="0 0 ${P.w.toFixed(0)} ${P.h.toFixed(0)}" aria-hidden="true"><path class="h" d="${P.d}"/><path class="t" d="${P.d}"/><path class="m" d="${P.d}"/><path class="f" d="${P.f}"/><path class="d" pathLength="1000" d="${P.d}"/></svg>`;
+  return `<svg class="trk ${P.run ? 'strip ' : ''}${cls}" style="--c:${t.c};--s:${t.s}s" viewBox="0 0 ${P.w.toFixed(0)} ${P.h.toFixed(0)}" aria-hidden="true"><path class="h" d="${P.d}"/><path class="t" d="${P.d}"/><path class="m" d="${P.d}"/><path class="f" d="${P.f}"/>${(P.run || [P.d]).map((d, i) => `<path class="d" pathLength="1000" d="${d}"${i ? ` style="--s:${t.s * .93}s"` : ''}/>`).join('')}</svg>`;
 }

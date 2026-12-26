@@ -19,6 +19,7 @@ import { RIGA } from '../../city.js';
 import { RAIN } from '../terrain.js';
 import { wetTop } from '../wettop.js';
 import { underLeaves } from '../leaftop.js';
+import { cardOnly } from '../cardonly.js';
 import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
 import { STONE_3D, stoneTop } from '../stone3d.js';
 import { CELL, G, G0, LAYERS, S, TILE, feelAt, readTile, tileSteps } from './pavetile.js';
@@ -131,7 +132,7 @@ export function createPave(scene, world, { phone = false, shadows = true, stride
     if (world.groundCuts) got.index = yield* offSteps(world.groundCuts(CELL), got.pos, got.index, e.x, e.z, TILE, () => jobs.late());      // (none up a tunnel's front wall)
     const geo = pieceOf(got), { feel } = got;
     if (live.get(k) !== e) { geo.dispose(); return; }             // (the car has gone on meanwhile)
-    const m = new THREE.Mesh(geo, M.mat);
+    const m = new THREE.Mesh(cardOnly(geo), M.mat);
     m.name = 'pavement'; m.position.set(e.x, 0, e.z); m.receiveShadow = shadows; m.userData.within = near + TILE; m.userData.ahead = true;
     haze.inAside(m, false);
     group.add(m);

@@ -25,12 +25,15 @@ def load_bake(track):
     return B
 
 
-def make(B, RND, drives, room=1.25, clear=1.0, day=''):
-    """-> the drives, the marks picked, and the band: its places along and across the lap (m) and its wear, 0..1"""
+def make(B, RND, drives, room=1.25, clear=1.0, day='', sides=None, real=None):
+    """-> the drives, the marks picked, and the band: its places along and across the lap (m) and its wear, 0..1
+    sides: the metres to the left and the right edge at each lap point, where the lap's own line is not the road's middle
+    real: (wear, weight) of drives that were driven (the bake's merge), laid in as so many of the made up ones"""
     S = np.arange(0, B.LEN, 1.0); M = len(S)
     cx, cz = B.centre(S); C = np.c_[cx, cz]
     T = np.roll(C, -3, 0) - np.roll(C, 3, 0); T /= np.hypot(*T.T)[:, None]; NR = np.c_[-T[:, 1], T[:, 0]]     # (right of the way it is driven)
     hw = np.interp(S, B.SS[:-1], B.HW)
+    left, right = (hw, hw) if sides is None else (np.interp(S, B.SS[:-1], e) for e in sides)
 
     def smooth(a, sigma):
         return B.blur1(a, sigma, 1.0, 0, True)
@@ -42,8 +45,8 @@ def make(B, RND, drives, room=1.25, clear=1.0, day=''):
         for k in range(2):
             A.append(D2 @ coo_matrix((NR[:, k], (i, i))).tocsr()); b.append(-(D2 @ C[:, k]))
         A.append(0.02 * coo_matrix((np.ones(M), (i, i))).tocsr()); b.append(np.zeros(M))
-        lim = np.maximum(0.3, hw - room)
-        return smooth(lsq_linear(vstack(A).tocsr(), np.concatenate(b), (-lim, lim), max_iter=60, lsmr_tol='auto').x, 3.0)
+        lo, hi = -np.maximum(0.3, left - room), (np.maximum(0.3, right - room) if sides is None else right - room)
+        return smooth(lsq_linear(vstack(A).tocsr(), np.concatenate(b), (lo, hi), max_iter=60, lsmr_tol='auto').x, 3.0)
 
     def bend(x, z):
         a = np.unwrap(np.arctan2(np.roll(x, -4) - np.roll(x, 4), -(np.roll(z, -4) - np.roll(z, 4))))
@@ -65,7 +68,7 @@ def make(B, RND, drives, room=1.25, clear=1.0, day=''):
     def drive(n):
         wob = smooth(RND.normal(0, 1, M), 28); wob /= wob.std()
         near = (RND.normal(0, 0.35) + 0.45 * wob) * (1.9 - 1.35 * turny)
-        d = np.clip(base + near, -(hw - clear), hw - clear); d = smooth(d, 2.0)
+        d = np.clip(base + near, clear - left, right - clear); d = smooth(d, 2.0)
         x = C[:, 0] + NR[:, 0] * d; z = C[:, 1] + NR[:, 1] * d
         k = bend(x, z); ay = RND.uniform(7.5, 11); v = speeds(k, ay, RND.uniform(2.5, 4.5), RND.uniform(6.5, 9))
         dv = (np.roll(v, -1) ** 2 - v ** 2) / 2
@@ -114,6 +117,7 @@ def make(B, RND, drives, room=1.25, clear=1.0, day=''):
     print(f'{len(used)} drives, {len(marks)} slides')
     marks = B.pick(marks, meta, W.shape[0], cover)
 
+    if real is not None: W = (W * drives + real[0] * real[1]) / (drives + real[1] * (real[0].sum(1) > 0))[:, None]
     band, top = B.band(W)
     rs = np.arange(0, B.LEN, B.OS); cs = np.arange(-B.E, B.E + 1e-6, B.OD); gj = (cs + B.E) / B.DD
     out = np.stack([np.interp(np.clip(rs / B.DS, 0, band.shape[0] - 1), np.arange(band.shape[0]), band[:, int(round(j))]) for j in gj], 1)

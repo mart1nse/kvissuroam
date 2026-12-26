@@ -160,7 +160,7 @@ export function createStations(scene, world, { phone = false, shadows = true, wh
       for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const q of l) { if (RIGA && lies(q[0], q[1], q[2], q[3], kinds[k])) continue; const b = { x: q[0], z: q[2], yaw: q[3], hx: kinds[k][1], hz: kinds[k][2] }; if (above(q, b.hx)) b.low = q[1] - BODY; list.push(b); } });
       for (const [x, , z, yaw] of c.ends) list.push({ x: x + Math.cos(yaw) * 0.5, z: z - Math.sin(yaw) * 0.5, yaw, hx: 1.1, hz: 1.25 });
       yield;
-      if (list.length) world.addSolids(list);
+      if (list.length) yield* world.addSolidsSteps(list);      // (27 ms in one go by Helsinki's station)
     }
     return group;
   }

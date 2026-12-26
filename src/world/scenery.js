@@ -1517,7 +1517,7 @@ export function createWater(world, { clear = false, shore = false } = {}) {
         list.push(material);
       }
     }
-    const mesh = new THREE.Mesh(geo, material);
+    const mesh = new THREE.Mesh(cardOnly(geo), material);
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 2;
     // (the water's level, for the true mirror; a square's ponds at several levels have none)

@@ -431,6 +431,7 @@ export function sumDays(rows) {
   const out = {};
   const merge = (dst, src) => {
     for (const [k, v] of Object.entries(src)) {
+      if (v == null) continue;                    // (left out on purpose: `cityView` takes Malmi's runs out of the sum so)
       if (k === 'peak') dst.peak = Math.max(dst.peak || 0, v);
       else if (k === 'load') mergeLoad((dst.load ||= {}), v);
       else if (k === 'both') { const b = (dst.both ||= {}); for (const [kk, x] of Object.entries(v)) b[kk] = Math.max(b[kk] || 0, x); }

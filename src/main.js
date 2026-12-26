@@ -3630,7 +3630,7 @@ async function boot() {
     refFor: (id) => (RX_PRACTICE ? null : mp.refFor(id, RX_CPS.join(','), 'rx')),
   });
   if (VANTAA) rx.driftBoard?.(mp?.drifts, mp?.name);
-  if (HML) ways = createTracks({ race, rx, halo: hmlTrack?.halo, racing: () => !!(raceMode?.ghost || raceMode?.holding || raceMode?.pin),
+  if (HML) ways = createTracks({ race, rx, halo: hmlTrack?.halo, sign: hmlTrack?.startSign, racing: () => !!(raceMode?.ghost || raceMode?.holding || raceMode?.pin),
     onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } }, onLeft: () => mp.lapTell('x'), drifting: () => !!driftRuns?.drifting });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({
@@ -3964,6 +3964,7 @@ async function boot() {
   const arriving = params.has('go') && params.has('drive') && !tabAside;
   arrival = arriving;
   if (arriving) {
+    awayReplay();
     const u = new URL(location.href);
     u.searchParams.delete('go'); u.searchParams.delete('drive'); u.searchParams.delete('track'); u.searchParams.delete('at');
     window.history.replaceState(null, '', u);                // (a refresh opens this city's garage, not the loading again)
@@ -4957,7 +4958,9 @@ setInterval(() => { if (tabAside && !document.hidden && document.hasFocus()) con
 // car to the stage's start first, so the stage's bales and tape are there around it.
 let replayAsk = 0;
 // (lap, place: another of the car's three best drivers' than the record, by its lap's id: src/race/board.js replayOf)
-async function watchReplay(track, carOf, lap = 0, place = 0) {
+// (city: another city's, from its times on LAP TIMES: watched there, watchAway)
+async function watchReplay(track, carOf, lap = 0, place = 0, city = CITY) {
+  if (city !== CITY) { watchAway(city, [track, carOf, lap, place]); return; }
   if (track === 'drag') { watchDragHist(null, carOf, lap); return; }
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
   const fromBoard = !!board?.open;               // (opened from LAP TIMES: BACK TO LAP TIMES beside BACK TO MY CAR, and Esc)
@@ -4983,6 +4986,29 @@ async function watchReplay(track, carOf, lap = 0, place = 0) {
     if (fromBoard) watch.backTo(lapsBack);
   };
   go();
+}
+// Another city's replay (Martin 27 Dec 2026, "cant check replay for 530d", Tallinn's times open on another city's page): a
+// lap is watched on its own map, so the page goes to that city as its button does, and the replay asked for waits in the
+// browser's session for the page that opens there (awayReplay, at its start)
+const AWAY_RP = 'kvissuroam.awayReplay';
+function watchAway(city, ask) {
+  if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
+  try { sessionStorage.setItem(AWAY_RP, JSON.stringify({ city, ask, at: Date.now() })); } catch { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
+  board.hide();
+  offTo(city, '', CITY_LAP[city], mode === 'menu');
+}
+function awayReplay() {
+  let v = null;
+  try { v = JSON.parse(sessionStorage.getItem(AWAY_RP)); sessionStorage.removeItem(AWAY_RP); } catch { /* none */ }
+  if (!v || v.city !== CITY || !Array.isArray(v.ask) || !(Date.now() - v.at < 180000) || !watch) return;
+  const t0 = performance.now();
+  // (once the car is on the road here and what covered the way is gone)
+  const wait = setInterval(() => {
+    if (performance.now() - t0 > 120000) { clearInterval(wait); return; }
+    if (mode !== 'drive' || dropping || respawning || flyIn || $('#cityfade') || $('#ghost') || !$('#loading').classList.contains('hidden')) return;
+    clearInterval(wait);
+    watchReplay(...v.ask);
+  }, 250);
 }
 // BACK TO LAP TIMES (Martin 20 Dec 2026): the board again on the tab, city and scroll it was left at (board.js reopen)
 function lapsBack() {

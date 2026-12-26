@@ -31,7 +31,8 @@ export { nearGravel };
 // onLeft(): its lap has been left half way, by another road, with no lap of the circuit's on
 // halo: the rallycross's glowing edges, on its way all round it; on a circuit's lap only until its first turn is behind, never in a race nor
 // while somebody drifts (drifting(): src/race/ahvdriftlap.js), whose own course glows then
-export function createTracks({ race, rx, halo, racing, onGravel, onLeft = null, drifting = null }) {
+// sign: RALLYCROSS one way and CIRCUIT the other over the grass where the two part after the line (src/world/hml/forksign.js), up while the choice lies ahead
+export function createTracks({ race, rx, halo, sign = null, racing, onGravel, onLeft = null, drifting = null }) {
   const way = createRxWay(race.track), seen = createRxWay(race.track);      // (ours, and that of a car being watched)
   let looked = null, leaving = false;
   return {
@@ -53,6 +54,7 @@ export function createTracks({ race, rx, halo, racing, onGravel, onLeft = null, 
       }
       const cut = watched !== looked && (looked = watched, seen.put(), true);
       rallycrossFront(watched ? seen.update(watched.x, watched.z, dt) : way.on, dt, cut);
+      sign?.show((watched ? seen : way).fork && !racing());
       halo?.mode(way.on ? 'all' : racing() || drifting?.() || (race.running && !way.open) ? 'off' : 'own');
     },
   };

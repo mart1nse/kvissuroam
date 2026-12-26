@@ -24,7 +24,7 @@ const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: 
   // the kerbs, rails and walls (Martin, 21 Dec 2026: "review the placement and sizing of all the track furniture")
   kerb1: [748], kerb2: [778], kerbpit: [1322, [-10, 1.5, 1, 8, 0.1, 6, 55]], kerbpittop: [1322, [0.5, 26, 5, 0, 0, 5, 55]], kerblow: [752, [-6, 1.2, 0, 12, 0.2, -4, 60]], pitwall: [1384, [-12, 1.5, -1, 20, 1, 4, 60]], hairtop: [110, [0.5, 70, 0, 0, 0, 0, 55]], railwood: [1180, [-8, 1.6, 0, 16, 0.6, 3, 65]],
   tyreclose: [100, [0, 1.3, -3, 7, 0.5, -11, 60]], fenceback: [1392, [6, 2, 18, 12, 1.5, 9, 60]], wallclose: [1392, [0, 1.3, 2, 9, 0.6, 7.5, 60]], railclose: [1180, [0, 1.3, 1, 8, 0.5, 7, 60]], standfar: [1384, [-12, 1.5, -1, 20, 2, -6, 40]],
-  tyres: [96, [-6, 1.6, -2, 16, 0.4, -9, 65]], ptop: [30, [0.5, 60, 0, 0, 0, 0, 55]], ptop2: [1360, [0.5, 60, 0, 0, 0, 0, 55]],
+  tyres: [96, [-6, 1.6, -2, 16, 0.4, -9, 65]], sandrun: [1352], sandlow: [1356, [-4, 1.5, -1, 30, 0.2, -8, 62]], sandkerb: [1366, [-7, 1.3, -1, 8, 0, -4, 60]], sandend: [1390, [-6, 1.7, -1, 30, 0.2, -7, 62]], sandkt: [1376, [0.3, 7, -9.5, 0, 0, -9.5, 55]], sandstrip: [1395, [-8, 1.8, -8, 8, 0, -8, 62]], sandnear: [1376, [-6, 1.8, -8, 8, 0.1, -11.5, 62]], sandside: [1372, [-14, 2.2, -2.5, 14, 0.2, -5.5, 62]], sandtop: [1376, [0.5, 62, -4, 0, 0, -4, 60]], ptop: [30, [0.5, 60, 0, 0, 0, 0, 55]], ptop2: [1360, [0.5, 60, 0, 0, 0, 0, 55]],
   // the race grid's boxes, the boards before the first hairpin, a marshal post (ChatGPT's places, Martin: "lets try yes")
   grid: [1362, [-2, 7, 0, 34, 0, 0, 60]],
   board: [66, [0, 2, 0, 40, 2, -14, 60]],

@@ -13,6 +13,7 @@ import { createDriftHud, driftBest, bestDrift, driftSplit, driftTyres, fmtDrift,
 import { RX_TRACK, AUDRU_RX } from './rxrules.js';
 
 const SLOW_FREE = 2;
+const BRIEF_MS = 5000;       // a lap that is not kept (`brief`): its result stands this long
 
 // The tyres a lap was driven on (Martin 10 Dec 2026: "in the rallycross lap times. add the icon of the tires used. if both
 // were used, let say one was on for more than 5s then both are shown"): the kind on longest, then the other when it was
@@ -32,11 +33,12 @@ export function tyresOf(tyT, now) {
 // quiet(): the lap's clock runs, but nothing is said or shown of it and nobody is told: the car is on the way of another track that shares its
 // line (Ahvenisto, where every clock starts at the one line and the turn taken settles which it is: src/race/ahvtracks.js)
 export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false,
-  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false, drift: driftOf = null, quiet = () => false }) {
+  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false, brief = false, drift: driftOf = null, quiet = () => false }) {
   const { WHEELS, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } = rules;
   let laps = [];
   // (practice: the laps are timed and judged, but they are this visit's alone, neither read from the browser nor kept in it,
-  // and the panel says so: Tapa's autocross, src/race/tapapractice.js)
+  // and the panel says so: Tapa's autocross, src/race/tapapractice.js. And brief: not this visit's either, a finished lap's time and
+  // drift score stand for BRIEF_MS and are gone, no best of them on the panel: Vantaa's kart track, src/race/vantaapractice.js)
   if (!practice) try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
   laps = laps.filter((l) => l && Number.isFinite(l.ms) && typeof l.car === 'string');
@@ -46,11 +48,11 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   panel.id = 'rxlap';
   panel.className = `hidden idle${practice ? ' practice' : ''}`;
   panel.innerHTML = `<div class="lt"><span class="lbl"><span class="lg">${names.lg}</span><span class="sm">${names.sm}</span></span><b>0:00.00</b></div>${practice ? '<div class="pr">PRACTICE<span> · TIMES ARE NOT SAVED</span></div>' : ''}
-    <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol>${driftOf ? DRIFT_BEST + DRIFT_ROW : ''}<div class="msg"></div>`;
+    ${brief ? '' : '<div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol>'}${driftOf ? (brief ? '' : DRIFT_BEST) + DRIFT_ROW : ''}<div class="msg"></div>`;
   hud?.appendChild(panel);
   const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg'), elMine = panel.querySelector('.mine');
   const drift = driftOf && rec ? createDriftHud({ ...driftOf, panel, rec }) : null;
-  const drec = driftOf && driftBest(panel.querySelector('.ldr'));
+  const drec = driftOf && !brief ? driftBest(panel.querySelector('.ldr')) : null;
   let driftTop = null, driftMe = '';
   // the checkpoints (rxrules.js crossedCp: his two yellow lines, 7 Dec 2026 23:46), and the finish: the time and, side by side, +/- against this
   // browser's best lap in the car (ME) and the car's record (BEST), as a timed lap's on a circuit (src/race/race.js),
@@ -60,7 +62,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   split.id = 'rxsplit';
   split.className = 'hidden';
   hud?.appendChild(split);
-  let splitTimer = 0;
+  let splitTimer = 0, resultTill = 0;       // (resultTill: a brief lap's result stands until then, whatever ends the lap after it)
   const delta = (t, ref, lbl) => {
     if (ref == null) return '';
     const d = t - ref / 1000;
@@ -79,7 +81,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     return { own, rec: tp || r ? { ms: Math.min(tp?.ms ?? Infinity, r?.ms ?? Infinity), cps: rcp } : null };
   }
   // k: the checkpoint's number (0, 1), or 'ms' at the finish
-  function showSplit(label, t, ref, k) {
+  function showSplit(label, t, ref, k, ms = 3200) {
     const at = (l) => (k === 'ms' ? l?.ms : l?.cps?.[k]) ?? null;
     const own = at(ref?.own), recT = at(ref?.rec);
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
@@ -92,7 +94,8 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     split.style.top = `${top}px`;
     split.classList.remove('hidden');
     clearTimeout(splitTimer);
-    splitTimer = setTimeout(() => split.classList.add('hidden'), 3200);
+    resultTill = brief && k === 'ms' ? performance.now() + ms : 0;
+    splitTimer = setTimeout(() => split.classList.add('hidden'), ms);
   }
   function hideSplit() { clearTimeout(splitTimer); split.classList.add('hidden'); }
 
@@ -105,7 +108,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     st.running = false;
     const part = rec?.cancel(onPart ? RX_PART_S * 10 : Infinity);     // (10 samples a second)
     if (part) onPart(part, /SHORT CUT|CORNER CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
-    hideSplit();
+    if (!loud || performance.now() > resultTill) hideSplit();
     if (loud && !quiet()) { say(`${why} · LAP CANCELLED`, 2.6); onEvent?.('cancel', why); }
   }
   function best(id) {
@@ -120,6 +123,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   }
   let bestKey = '', lastTrace = null;
   function renderBest(id, short) {
+    if (brief) return;
     const net = bestFor?.(id), { mine } = best(id);
     const b = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms, name: practice ? 'THIS VISIT' : 'YOU' } : null;
     const k = `${id}|${b?.ms}|${b?.name}|${mine?.ms}`;
@@ -150,6 +154,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     get laps() { return laps; },
     get _lastTrace() { return lastTrace; },
     get cps() { return st.cps; },                // (this lap's checkpoint times, ms: tests)
+    get last() { return st.last; },              // (the last lap finished, a brief one's too: tests)
     best,
     cancel(why = 'LAP CANCELLED') { cancel(why, false); },
     // a word in the panel's message line (main.js: the circuit's lap given up for this one)
@@ -241,18 +246,20 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
                 const top = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms } : null;
                 const record = !top || lap.ms < top.ms;
                 const own = !mine || lap.ms < mine.ms, day = !today || lap.ms < today.ms;
-                showSplit(practice ? 'PRACTICE LAP' : 'LAP', total, st.ref || refLaps(carId), 'ms');
-                if (dpts != null && driftSplit(split, dpts, bestDrift(laps))) {
+                showSplit(practice ? 'PRACTICE LAP' : 'LAP', total, st.ref || refLaps(carId), 'ms', brief ? BRIEF_MS : undefined);
+                if (dpts != null && driftSplit(split, dpts, bestDrift(laps)) && !brief) {
                   clearTimeout(splitTimer);
                   splitTimer = setTimeout(() => split.classList.add('hidden'), 10000);
                 }
-                laps.push(lap);
+                if (!brief) laps.push(lap);
                 if (laps.length > 300) laps.splice(0, laps.length - 300);
                 if (!practice) try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
                 st.last = lap; bestKey = '';
                 drec?.(laps, driftTop, driftMe);
                 const gap = !record && own && top ? ` · +${((lap.ms - top.ms) / 1000).toFixed(2)} TO RECORD` : '';
-                say(`${practice ? 'PRACTICE LAP' : record ? `${names.lg} RECORD` : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}${gap}`, 4);
+                // (a brief lap's result is the pill's alone: the line says only the seconds that are in it)
+                if (brief) say(pen ? `INCL. +${pen} S` : '', BRIEF_MS / 1000);
+                else say(`${practice ? 'PRACTICE LAP' : record ? `${names.lg} RECORD` : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}${gap}`, 4);
                 // (prev: the record it beat; mine: your best it beat when it is not the record: the banners, racemode.js)
                 onLap?.(lap, { trace, record, send: own || day, prev: top && { ms: top.ms, name: top.name }, mine: !record && own && mine ? { ms: mine.ms } : null });
               }
@@ -277,7 +284,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);
-      setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.00');
+      setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last && !brief ? fmtTime(st.last.ms / 1000) : '0:00.00');
       renderBest(carId, carShort);
       if (WHEELS) { if (st.running) { st.wi = -1; st.wrong = 0; } else wrongWay(x, z); }
       let m = '';

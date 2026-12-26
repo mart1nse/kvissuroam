@@ -43,8 +43,8 @@ import { DIMS } from './raplalimits.js';
 import { otherTurn } from './ahvturns.js';
 import { DRIFT_MIN, DRIFT_FULL, DRIFT_K, COMBO_RATE, GRACE_RWD } from './driftscore.js';
 
-export const RUN_V = 4;                                   // the rules' number: the server counts its kept runs again when it changes
-export const MAX_S = 180;                                 // s: longer than this is no run (a clean one is some 29)
+export const RUN_V = 5;                                   // the rules' number: the server counts its kept runs again when it changes
+export const MAX_S = 180;                                 // s: longer than this is no run (a clean one is some 35)
 const RAD = Math.PI / 180, STEP = 0.1;
 
 const M = DRIFT.mid, E = DRIFT.edge, NE = E.length;
@@ -55,6 +55,7 @@ export const GATE = LINE_A - 36;                          // the clock and the d
 export const FINISH = END;
 
 // ---- the nine zones: n its number, out: an outside zone, dir: the slide's way there (+1 a right hander's), s0 to s1 along the course
+const TOUCH = 0.35;                                       // a half metre so filled has been touched
 const REACH = 2.6, PAST = 1.0, NEAR = 2.6;                // m short of an outside zone, past it, from an inside square: worth nothing from there
 const OUT = 8, IN = 5;
 const at = { s: 0, off: 0, i: 0, d: 0 };
@@ -313,6 +314,8 @@ export function driftJudge() {
     get bestAngle() { return Math.round(best); },
     // a zone's fill as it stands while the car is in it
     filling(k) { if (done[k]) return got[k]; let a = 0; for (const v of fill[k]) a += v; return a / fill[k].length; },
+    // how far along it a wheel has come through it (0 none, 1 to its end; an inside square 1 at once): what lights the road there
+    along(k) { const f = fill[k]; for (let b = f.length; b--;) if (f[b] > TOUCH) return (b + 1) / f.length; return 0; },
     get next() { for (let k = 0; k < ZONES.length; k++) if (!done[k]) return k; return -1; },
     marks: judge,
     // the judges' score in tenths of a point (0 to 1000)

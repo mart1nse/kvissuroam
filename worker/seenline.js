@@ -2,7 +2,7 @@
 // rallycross, ahvenisto circuit, helsinki thunder track"). A lap could be driven honestly and its drive changed before it was sent: livecheck.js
 // asks only that the drive pass within 30 m of where the car was seen, so 15 s of penalties came off a circuit lap by moving its places back over
 // the white line, and a rallycross lap that cut 180 m of the course stood with another lap's drive. In the rooms of LINE_ROOMS:
-//   - the drive passes by every heading seen to a hand's width, as a drift score's (driftcheck.js tightOk: 0.6 m, 0.06 rad, one in twenty may miss);
+//   - the drive passes by every heading seen to a hand's width, as a drift score's (driftcheck.js: 0.6 m, 0.06 rad, five or 8 in 100 may miss);
 //     a lap seen without headings (a page with no connection, the server started again meanwhile) by every place, those being whole metres;
 //   - the places seen lie all along the lap, not only at its end (SLOTS: a start told late, with an earlier time on it, left none before);
 //   - it takes the time it took: between the first and the last place seen the drive is no quicker than the page's own clock was, less what its
@@ -10,7 +10,7 @@
 //   - the seconds of the penalties the car was seen to earn are in its time, whatever its drive says.
 // The players' own drives of 23 to 26 Dec (42 of 43 with not one heading off the line, 0.15 m and 0.03 rad at most) are why this may refuse.
 import { LIVE_BACK, LIVE_FWD } from './livecheck.js';
-import { driftSeen, tightOk, SEEN_MIN } from './driftcheck.js';
+import { driftSeen, seenOk, SEEN_MIN } from './driftcheck.js';
 
 export const LINE_ROOMS = new Set(['hameenlinna', 'helsinki']);
 const PLACE_R = 2.5;                       // m: a seen place is a whole metre each way, and between two of the drive's samples
@@ -60,7 +60,7 @@ export function heldToLine(row, drive, penSeen, pen, step = 0.1) {
   if (slots.size < SLOT_SHARE * all) return `line: the car was seen in ${slots.size} of the lap's ${all} stretches of ${SLOT} s`;
   const c = driftSeen(ys, drive.xs, drive.zs, drive.yaws, row.took, step);
   if (c.n >= SEEN_MIN) {
-    if (!tightOk(c)) return `line: ${c.tight} of the ${c.n} places the car was seen at are off its drive's line`;
+    if (!seenOk(c)) return `line: ${c.miss} of the ${c.n} places the car was seen at are off its drive's line`;
     const q = quicker(ys, parsed(row.pace), drive, step);
     if (q > PACE_FREE) return `line: ${Math.round(q)} ms quicker than it was driven`;
     const xs = [], zs = [], yaws = [];

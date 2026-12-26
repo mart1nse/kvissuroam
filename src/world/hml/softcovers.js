@@ -44,7 +44,7 @@ function behind(x, z, bx, bz) {
 export function softCovers(world) {
   if (!SOFT) return null;
   const walls = sheets.map((list, n) => {
-    const { high = 1, rail, tyres } = COVERS[n], S = [0];
+    const { high = 1, rail, tyres, rub } = COVERS[n], S = [0];
     for (const [a, b] of list) S.push(S[S.length - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
     const total = S[list.length], count = Math.round(total / STEP), step = total / count, points = [], rear = new Float64Array(count);
     for (let k = 0, i = 0; k < count; k++) {
@@ -57,7 +57,7 @@ export function softCovers(world) {
     }
     const [a, b] = list[list.length - 1], l = S[list.length] - S[list.length - 1], ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l;
     if (tyres) for (const [u, v, up] of BLUES) points.push({ x: b[0] + ux * u - uz * v, z: b[1] + uz * u + ux * v, bx: uz, bz: -ux, room: 0.9, tyres: up, ins: 0.09 });
-    const W = addTyreWall(world, points, { name: 'covered wall', r: R, h: H * high / 5, most: 1, soft: { slope: 0.27 * step / STEP } });
+    const W = addTyreWall(world, points, { name: 'covered wall', r: R, h: H * high / 5, most: 1, soft: { slope: 0.27 * step / STEP, rub } });
     return { n, W, S, step, count, rear, high, parts: [], mesh: null, busy: 0, nudge: 1 };
   });
 

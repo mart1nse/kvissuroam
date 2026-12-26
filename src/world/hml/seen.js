@@ -57,7 +57,7 @@ function bays(line, len) {
 
 // ---- the marshals' places: [m, side, drums beside it] behind the rail on their side (ahvenisto.js `furniture`), or [m, side,
 // drums, x, z] where they stand clear of the lap
-export const POSTS = [[118, -1], [390, 1], [399, 1], [668, 1, 0, -33, -17.5], [803, 1], [876, 1, 2], [1000, -1, 1], [1148, -1], [1386, 1], [1525, 1], [1758, 1, 2],
+export const POSTS = [[118, -1, 0, 151.9, 148.5], [390, 1], [399, 1], [668, 1, 0, -33, -17.5], [803, 1], [876, 1, 2], [1000, -1, 1], [1148, -1], [1386, 1], [1525, 1], [1758, 1, 2],
   [1872, -1], [1972, 1], [2172, -1], [2320, -1], [2386, 1]];
 // brown timber poles behind the rails: [from m, to m, side, past the edge, how far apart]
 const POLES = [[772, 962, 1, 6.6, 36], [1018, 1082, -1, 6.2, 32], [1296, 1500, 1, 6.2, 34], [1596, 1790, 1, 9, 36], [1846, 1902, -1, 8.4, 34], [2112, 2202, -1, 8.4, 36], [2302, 2604, -1, 4.6, 36]];
@@ -66,8 +66,14 @@ const POLES = [[772, 962, 1, 6.6, 36], [1018, 1082, -1, 6.2, 32], [1296, 1500, 1
 const TARP = 0x6cb8f0, CHARCOAL = 0x9a9da4, SHEET = 0xffffff;
 // (hit, they give and keep the dent: softcovers.js; `?softcovers=0` as hard as they were)
 export const SOFT = typeof location === 'undefined' || !/[?&]softcovers=0/.test(location.search);
+// (the first corner's outer row, its face: [lap metre, m past the tarmac's edge])
+const FIRST_BEND = [[216.5, 10.5], [217, 10.62], [219, 11.45], [221, 12], [223, 12.13], [225, 11.5], [227, 10.63], [229, 9.7], [231, 8.85], [233, 8.2], [235, 7.4], [237, 6.8], [239, 6.2], [241, 5.95], [243, 5.58], [245, 5.3],
+  [247, 5.2], [249, 5.05], [251, 4.98], [253, 4.9], [255, 4.88], [258, 4.8]];
 export const COVERS = [
-  { line: [[148.5, 139.5], [148.7, 146], [149.5, 153], [151.3, 161], [153.4, 168.6], [155.2, 174.2]], turn: [SHEET, TARP] },
+  // the first corner, up the hill, as Martin's recording has it frame by frame (26 Dec 2026: "review first right hand corner barrier location on
+  // the hill"), the drone model of the place with it: before the bridge nine pieces that come in from the bank to the rail's start ...
+  { line: [[148.5, 139.5], [148.7, 146], [149.5, 150.6], [151.07, 156.65], [151.9, 160.86], [153.26, 166.05], [154.25, 170.21], [154.81, 173.41], [155.75, 176.42], [156.38, 178.43], [157.36, 180.97]],
+    parts: [[4.2, SHEET, 1], [4.3, TARP, 1], [6.2, SHEET, 2], [2.6, TARP, 1], [2, SHEET, 1], [2.9, TARP, 1], [9.9, SHEET, 2], [8.1, TARP, 2], [2.1, SHEET, 1]] },
   { line: run(704, 744, 1, [3.1, 3.1]), turn: [TARP, SHEET] },
   { line: run(940, 1012, -1, [4.6, 4.3, 3.9, 3.1]), turn: [SHEET, TARP] },
   { line: run(1056, 1064, 1, [5.6, 4.8]), turn: [SHEET, TARP] },
@@ -77,6 +83,10 @@ export const COVERS = [
   // then a gap where a path goes up the bank, and the low white and blue row at its foot, behind the sand
   { line: [[-484.6, 213], [-485.6, 209.5], [-486.6, 206], [-488.2, 201], [-489.4, 195.5], [-490.6, 191.5], [-493.3, 185.5], [-495.3, 181.5]],
     parts: [[3.3, SHEET, 1], [3.6, TARP, 1], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1]], high: 0.8 },
+  // ... and round the first corner's outside, from the rail past the bridge to the rail at the bank's foot
+  { line: FIRST_BEND.map(([m, d]) => at(m, -1, d + 0.45).slice(0, 2)),
+    parts: [[5, SHEET, 1], [6.5, TARP, 2], [6.1, SHEET, 2], [6.1, TARP, 2], [6.7, SHEET, 2], [6, TARP, 2], [5.5, SHEET, 1], [7.3, TARP, 2], [4.5, SHEET, 1]],
+    rub: 2 },      // (the ground before it is free, ahvrelax.js: it takes more speed than the others, or it is the quickest brake; tools/soft-wall-test.mjs)
 ];
 // their sheets, each [from, to, colour, its number, the first's start or the last's end]: the parts drawn to the line's own length
 export const sheets = COVERS.map(({ line, parts, turn }) => {
@@ -94,14 +104,38 @@ export const COVER_RUNS = COVERS.map(({ line }) => ({ pts: line.map(([x, z], k) 
 const SAND = [...[1212, 1218, 1224, 1230, 1236, 1242, 1248, 1254, 1260, 1265].map((m) => at(m, 1, 0.55)), at(1269, 1, 1.6),
   [-475.9, 214.6], [-478.4, 211.8], [-479.7, 208.9], [-482.4, 205.2], [-483.4, 202.1], [-485.6, 198.7], [-486.9, 195.2], [-488.9, 191.6], [-489.9, 188.4], [-491.9, 184.9], [-493.6, 181.2],
   [-492.3, 178.3], [-488.6, 176.6], [-485.2, 174.2], [-479.8, 172.3], [-474.3, 170.1], [-466.8, 168.4], [-459.9, 166.1], [-452.2, 164.9]].map(([x, z]) => [x, z]);
+// and the one outside the last bend (Martin, 26 Dec 2026, with an in-car recording and a picture of the game: "ahvenisto last corner outside - looks to be a
+// sand runoff? go frame by frame"): it begins on a straight line across where the gate's paved bay ends, lies behind the kerb to the foot of the dark
+// wall, the blocks and the rail, leaves a metre and a half of tarmac round the start line and runs on into the rallycross's gravel. The city's map had
+// all of it as the paddock's tarmac. A strip of mown grass is left before the rail.
+const LAST_RAIL = [[2790, 3.6], [2796, 3.4], [2806, 3.3], [2817, 3.2]];
+const lastSand = (kerb, strip) => [[2721.8, kerb], [2740, kerb], [2760, kerb], [2780, kerb], [2793.5, kerb], [2795, strip], [2806, strip], [2811, 0.45], [2817, 0.35],
+  ...LAST_RAIL.toReversed(), [2788, 6.2], [2783.9, 7.5], [2779.6, 8.3], [2775, 8.7], [2766.4, 9.3], [2758.4, 9.7], [2750.3, 9.8], [2742, 10.5], [2733.9, 11.9], [2726, 14.1]].map(([m, d]) => at(m, -1, d).slice(0, 2));
+// (the wheels' squares are a metre and the tone's dots half of one: under the kerb both are sand too, or a pale paved rim shows behind it; to a wheel
+// kerb and tarmac answer by their own edges)
+const LAST_SAND = lastSand(0.55, 1.5), LAST_UNDER = lastSand(0.1, 1.0);
+const LAST_GRASS = [...LAST_RAIL, [2817, 4.5], [2806, 4.6], [2796, 4.7], [2792, 4.8], [2788, 6.2]].map(([m, d]) => at(m, -1, d).slice(0, 2));
+// (grass and weeds along the kerb's outer edge: weeds.js)
+export const KERB_BACK = Array.from({ length: 33 }, (_, k) => at(2724 + k * 2.1, -1, 1.12));
+// what cars have drawn into it: pairs of wheel tracks that leave the road and come back, or run on along it, as the recording's (into the
+// rallycross's own piece of tracks, which begins where this sand ends)
+export function lastSandTracks(marks, F) {
+  for (const [m0, m1, d0, deep, d1] of [[2724, 2768, 1.6, 5.2, 2.2], [2728, 2786, 2.6, 7.4, 2.0], [2738, 2794, 1.5, 3.2, 2.1], [2746, 2812, 2.4, 4.6, 0.9], [2722.6, 2747, 7.5, 9.2, 6.4], [2760, 2790, 5.4, 6.4, 3.4]]) {
+    for (const q of [-0.75, 0.75]) {
+      const pts = [];
+      for (let m = m0; m <= m1; m += 1.5) { const u = (m - m0) / (m1 - m0), w = Math.sin(Math.PI * u) ** 1.3, d = (d0 + (d1 - d0) * u) * (1 - w) + deep * w + q; if (d > 1.15 || m > 2796) pts.push(at(m, -1, Math.max(d, 0.6))); }
+      if (pts.length > 2) marks.ribbon(pts, 0.24 + 0.1 * hash(m0, q), F, 2);
+    }
+  }
+}
 const BALES = [[160.6, 159], [163.8, 165.8], [157.8, 152.4], [9.3, 43.6]], LOOSE = [[1134, -1, 4.6], [1147, -1, 6.4]];
 // the long white board wall on the bank, and the tall wall before the first corner on the edge of the access road's tunnel
 const BOARDS = run(2200, 2620, -1, [6, 10, 15.4, 14, 8.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5]);
-const ADWALL = run(159, 187, -1, [1.95, 1.45, 1.4, 1.5, 1.8]);
+const ADWALL = run(160.5, 187, -1, [2.4, 1.75, 1.6, 1.65, 1.75]);
 // the high white mesh fences: [line, how high, on the road's own height (over the bridge)]
 const FENCES = [
   [run(1092, 1130, -1, [0.62, 0.62]), 4.6, true], [run(1090, 1128, 1, [0.62, 0.62]), 4.6, true],
-  [run(481, 590, 1, [1.42, 1.42]), 4.6, false], [run(112, 134, -1, [5.6, 5.4]), 3.2, false],
+  [run(481, 590, 1, [1.42, 1.42]), 4.6, false], [run(136, 159, -1, [10.9, 9.2, 7.7, 5.9, 4.3, 3.1]), 3.2, false], [run(188, 205, -1, [1.9, 2.2, 2.8, 4, 5.7]), 3.2, false],
 ];
 const CHAIN = run(1528, 1612, 1, [16, 15.5, 16]);
 // the last bend's low dark walls carry a white pipe railing (ahvenisto-rails.json `paint`)
@@ -111,7 +145,7 @@ const FLAGPOLES = [[66.5, 31.5], [69.4, 34.2], [72.4, 36.8], [75.4, 39.3], [78.5
 const toLap = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return [P[bi][0] - x, P[bi][1] - z]; };
 const SINGLE = [
   ['container', -303, 238, toLap(-303, 238), BOX, 3.05, 1.25], ['container', -66, -52.5, [-0.12, 1], WHITE, 3.05, 1.25],
-  ['hut', -132.8, -17.8, toLap(-132.8, -17.8), 0, 1.55, 1.2], ['bannerframe', 160.8, 176.4, [-0.94, -0.35], 0, 2.25, 0.15],
+  ['hut', -132.8, -17.8, toLap(-132.8, -17.8), 0, 1.55, 1.2],
   ['whiteboard', 25.2, 140.4, [-1, 0.1], 0, 2.5, 0.12], ['offices', 18.6, 45.6, [-1, 0.06], 0, 4.7, 2.5], ['tyrebale', ...BALES[0], [0, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[1], [0.4, 1], 0, 0.95, 0.95],
   ['tyrebale', ...BALES[2], [0.8, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[3], [1, 0.3], 0, 0.95, 0.95],
   // (a pale stump past the low row's end)
@@ -125,7 +159,9 @@ const FLARES = [[748, 1], [896, 1], [1066, 1], [2545, 1], [1130, -1], [1942, -1]
 // what lies on the cuts: [from m, to m, side, from and to past the edge, units, how many]
 const STONES = [[1090, 1212, 1, 7.5, 12.5, ['screea', 'screeb', 'screea'], 34], [1532, 1612, 1, 7, 12.5, ['screea', 'screeb'], 18], [1645, 1760, 1, 7, 13, ['screec'], 15],
   [1980, 2072, 1, 5.5, 12, ['screec', 'screeb'], 18], [2076, 2132, 1, 3.5, 8, ['screeb'], 7], [2230, 2266, 1, 7, 12, ['screea', 'screeb'], 9], [2354, 2392, 1, 7, 12, ['screea', 'screeb'], 9],
-  [302, 388, -1, 6.5, 11, ['screec'], 8], [402, 482, -1, 9, 15, ['screec', 'screeb'], 10]];
+  [302, 388, -1, 6.5, 11, ['screec'], 8], [402, 482, -1, 9, 15, ['screec', 'screeb'], 10],
+  // (at the dark wall's foot behind the last bend, thickest near its end)
+  [2732, 2778, -1, 7.7, 8.7, ['screeb', 'screec'], 5], [2764, 2776, -1, 7.2, 8.4, ['screec', 'screeb'], 4]];
 const ROOTS = [[982, 1014, 1, 11.4, 5], [1100, 1200, 1, 13.4, 7], [1984, 2066, 1, 12.6, 6], [1660, 1750, 1, 13, 4]];
 
 // the boards by the track, their faces in ahvenisto.js's one picture: [m, side, past the edge, over the ground, cell]
@@ -134,8 +170,13 @@ const SIGNS = [[40, 1, 0.72, 1.18, 100, false], [2546, -1, 3.0, 1.0, 50, true], 
 
 // ---- before the map squares: the trees that are not there, the bridge's and the tunnel's own thin railings left out
 export function seenWorld(world) {
-  surfaceArea(SAND, SURFACE.GRAVEL);
-  if (world.vectors) { (world.vectors.overPaint ||= []).push({ outer: SAND, cover: '#00f' }); (world.vectors.toneOver ||= []).push({ outer: SAND, tone: 'rgb(200,134,0)' }); }
+  for (const [outer, under] of [[SAND, SAND], [LAST_SAND, LAST_UNDER]]) {
+    surfaceArea(under, SURFACE.GRAVEL);
+    // (half a blue under the road's red first, as rallycross.js: where the two meet neither was whole, and a rim of the photo's pale concrete showed)
+    if (world.vectors) { (world.vectors.overPaint ||= []).push({ outer: under, cover: 'rgb(0,0,128)', op: 'lighten' }, { outer, cover: '#00f' }); (world.vectors.toneOver ||= []).push({ outer: under, tone: 'rgb(220,134,0)' }); }
+  }
+  surfaceArea(LAST_GRASS, SURFACE.GRASS);
+  if (world.vectors) world.vectors.overPaint.push({ outer: LAST_GRASS, cover: '#000' });
   for (const d of world.decks) if (d.name === 'Ahvenisto' || d.name === 'Ahvenisto tunnel') d.nr = 1;
   // (between the first corner and the hall the photo has grass and a few bushes; and no trunk stands in a wall or a hut)
   const boxes = seenSolids().map((b) => ({ ...b, c: Math.cos(b.yaw), s: Math.sin(b.yaw) }));
@@ -199,8 +240,6 @@ export function seenFaces(world, face) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, y = (a[2] + b[2]) / 2 - 0.05, one = i % 3 === 1;
     for (const [c, w] of one ? [[0.5, 3.86]] : [[0.25, 1.92], [0.75, 1.92]]) face(a[0] + ux * l * c - uz * 0.03, y + 2.8, a[1] + uz * l * c + ux * 0.03, -uz, ux, w, one ? 1.8 : 1.5 + 0.5 * hash(i, c), 'advert', (i * 2 + (c > 0.5 ? 1 : 0)) % 6);
   }
-  const [, x, z, [fx, fz]] = SINGLE.find((s) => s[0] === 'bannerframe'), l = Math.hypot(fx, fz);
-  face(x + fx / l * 0.012, world.heightAt(x, z) + 1.0, z + fz / l * 0.012, fx / l, fz / l, 4.4, 5.36, 'banner', 0);
 }
 
 // covered wall n's units: [name, x, z, yaw, colour, second, y, how it is drawn out, its sheet (-1 the first's end, or past the last)].

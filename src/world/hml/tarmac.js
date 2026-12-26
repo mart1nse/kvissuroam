@@ -56,7 +56,7 @@ export function createAhvenistoLine(group, world, lap, HW, floor) {
 }
 
 // how sharply the road turns at each lap point, signed: + to the right of the way driven (rad over the 10 m either side)
-function bends(P) {
+export function bends(P) {
   const N = P.length, out = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const a = P[(i + N - 5) % N], b = P[i], c = P[(i + 5) % N];
@@ -65,7 +65,7 @@ function bends(P) {
   return out;
 }
 // the bends' middles, sharpest first, none within 24 points of a sharper one
-function apexes(turn) {
+export function apexes(turn) {
   const N = turn.length, out = [];
   for (let i = 0; i < N; i++) {
     const t = Math.abs(turn[i]);

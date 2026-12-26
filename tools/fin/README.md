@@ -500,7 +500,8 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   lap and clear of the layout.
 - Over the start and finish line stands the game's black gantry with LINNARING on it (`src/world/hml/gantry.js`; 26 Dec 2026: "remove drift gantry and ad our good old black gantry over the
   whole track"), as over Audru's and Rapla's lines: its left tower behind the rail beyond the rallycross's way off the line, its right one behind the pit wall and its fence.
-  Over LINNARING there is the circuit's own logo (`ahvenistologo.js`, lines traced off the picture he sent; "above linnaring? feel free to incfease the height").
+  Over LINNARING there is the circuit's own logo (`ahvenistologo.js`, lines traced off the picture he sent; "above linnaring? feel free to incfease the height"),
+  centred over it and close, the sun beside the two and as high as both; the sign's figures are at the head of `gantry.js`.
 - `node tools/ahvenisto-run-test.mjs only=rules,day,walls` (no page, seconds) after any change to the zones, the rules, the things or the walls;
   the whole of it (after `npm run build`, some 5 minutes) drives a run into the room, its board and replay, and a lap beside it.
 

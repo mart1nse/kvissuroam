@@ -117,17 +117,14 @@ function linnaringPicture(rail = true) {
   drawLinnaringBanner(g, W0, H, LINNARING_PLANK, { lead: rail ? L_GAP / 2 : 0 });
   return { tex: canvasTex(c), aspect: W / H };
 }
-// (W: how long the black is round the letters, which are the same; over: units of black over them, 200 to LINNARING's own band, for
-// what `draw` puts there)
-export function linnaringGantryPicture(W = 1024, over = 0, draw = null) {
-  const H = 200 + over, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+// (W by H: how big the black is, LINNARING's own band 200 high and 2.6 m of the beam; draw: what stands on it in place of the sun and LINNARING)
+export function linnaringGantryPicture(W = 1024, H = 200, draw = null) {
+  const k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   return unpastel(() => {
     const g = c.getContext('2d');
     g.scale(k, k);
-    if (over) { g.fillStyle = '#121217'; g.fillRect(0, 0, W, H); }
-    g.translate(0, over); drawLinnaringBanner(g, W, 200, 'k'); g.translate(0, -over);
-    draw?.(g, W, over);
+    if (draw) { g.fillStyle = '#121217'; g.fillRect(0, 0, W, H); draw(g, W, H); } else drawLinnaringBanner(g, W, H, 'k');
     return { tex: canvasTex(c, false), aspect: W / H, tall: 2.6 * H / 200 };
   });
 }
@@ -469,6 +466,7 @@ export function drawLinnaringBanner(g, W, H, variant = 'a', { lead = 0 } = {}) {
     logo(H * 0.5, H * 0.62, { mark: true, markTile: '#24104f', dropA: '#ff2bd6', dropB: '#2b0a5c' });
     return;
   }
+  if (variant === 'kw') { logo(H * 0.5, H * 0.62, { dropA: '#ff2bd6', dropB: '#2b0a5c' }); return; }       // (its letters alone, on what is there)
   if (variant[0] === 's') {
     // aqua behind RING, a sunset behind LINNA (Martin 9 Dec 16:49: "make half of the background something peachy/sunsetty
     // ... behind text LINNA add something like a darker sunset"): the change in the middle of the gap between two logos

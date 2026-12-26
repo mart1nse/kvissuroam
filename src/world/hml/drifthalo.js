@@ -20,7 +20,7 @@ export function driftHalo(scene, world, circuit) {
   const len = Math.floor(S[n - 1]), pts = [], L = [], R = [], shy = [new Float32Array(len), new Float32Array(len)];
   const at = (s, out) => { let i = 0; while (i < n - 2 && S[i + 1] < s) i++; const t = (s - S[i]) / (S[i + 1] - S[i]); out[0] = M[i][0] + (M[i + 1][0] - M[i][0]) * t; out[1] = M[i][1] + (M[i + 1][1] - M[i][1]) * t; return i; };
   const guide = (G, s) => { for (let q = 0; q + 1 < G.length; q++) if (s >= G[q][0] && s <= G[q + 1][0]) return G[q][1] + (G[q + 1][1] - G[q][1]) * (s - G[q][0]) / (G[q + 1][0] - G[q][0]); return 0; };
-  // (the course's end leads back to its beginning along the straight, which nobody judges: the circuit's own edges there)
+  // (from the top of the loop the way home to the line is the circuit's straight: the circuit's own edges, as `home` has them for the judging)
   const straight = (x, z, nx, nz, k) => {
     let bi = 0, bd = 1e9; circuit.pts.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; bi = i; } });
     const o = (circuit.pts[bi][0] - x) * nx + (circuit.pts[bi][1] - z) * nz;

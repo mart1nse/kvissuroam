@@ -24,11 +24,11 @@
 //    the kind, size and levels three.js makes itself, so no material's program knows the difference; with the
 //    reflections off it simply holds the sky's again. Its last level, the one all the scene's soft light comes from
 //    (every material's, the ground's and the houses' too), is the sky's own and is never written again.
-//  - Six frames a round, so the paint's picture is ten a second at 60 frames (six on a phone): it steps, as the demo's does.
-//  - No frame of the round is heavier than the others (15 Dec 2026): the turning to light is done a look at a time in
-//    the looks' own frames into a hidden picture, and the sixth frame puts that in the environment's place (`stage`
-//    below: no frame writes into the picture the frame reads; ?mirrorspread=0 writes every level in the sixth frame
-//    as it was).
+//  - A round is a quarter of a second (a sixth on a phone) and the paint fades from one to the next (ENV_FADE below).
+//  - No frame of the round is heavier than the others: each does ONE small thing, a look, or a look turned to light, or a few
+//    of the blurred levels (`STEPS` below, 26 Dec 2026), written into a hidden picture that then takes the environment's
+//    place (`stage`, 15 Dec: no frame writes into the picture the frame reads). ?mirrorapart=0 the round of 15 Dec, six
+//    heavier frames; ?mirrorspread=0 every level written in the sixth frame, into the environment itself.
 //    The look is taken from where the car will be when it shows.
 // Desktops on the graphics levels with the full shadow only (`applyFx` in main.js); ?reflect=0 without.
 import * as THREE from 'three';
@@ -314,16 +314,18 @@ function physHook() {
 // it, and a wood under an evening sky is not much before it; over 1 the sharp levels are written that much brighter,
 // the blurred ones less and less, down to the soft light's own level, which stays as it is). Returns null where the
 // sky's picture is not of the kind this builds on (then the scene keeps the sky's).
-// rate: looks a frame (1 on desktops, 0.6 on phones: three looks in five frames, nothing drawn in the others).
+// pace: rounds a second, whatever the screen's refresh and however many frames a round has (a device that draws too few frames for
+// it does a step each frame, no more).
 // spread: the round written into a hidden picture that is then put in place (below; 3: three pictures in turn, 2: two);
 // 0 or false: every level written into the environment itself in the round's sixth frame.
+// apart: no frame both looks and writes, and the blurred levels a few a frame (STEPS below); phone: a phone's shorter round of these.
 // fade: the paint fades from the round before to the new one (ENV_FADE above; needs the three pictures of spread 3).
 // lazyUp: the look straight up (sky and the crowns over the road, the least changing) drawn every third round only;
 // the other two write the picture of it drawn last.
 // smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
 // magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true, live = false } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, spread = 3, apart = true, phone = false, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true, live = false } = {}) {
   let offKey = NaN;      // (the `mirror` the sky's picture was last written with, the mirror off)
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
@@ -505,9 +507,26 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   try { aside(() => { for (let lod = 0; lod <= last; lod++) { level(lod, false); if (stage) level(lod, false, ALL, stage); if (rest) level(lod, false, ALL, rest); } }); } catch (err) { console.warn('reflections off:', err); ok = false; }
   if (!ok) { env.dispose(); world.dispose(); half?.dispose(); calmed?.dispose(); stage?.dispose(); rest?.dispose(); return null; }
 
-  // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
-  // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
-  const ROUND = FACES.length + 1;
+  // The round, a frame each: { look: which of FACES is looked at (-1 none), sharp: which looks are turned to light in the two
+  // sharp levels, soft: which blurred levels are written from the look round's smaller copies }.
+  //
+  // Each frame does one of the three (Martin, 26 Dec 2026, driving round Helsinki: "perhaps a bit of stutteriness aswell", his options
+  // line beside it "the mirror's six frames 17.0 19.9 20.7 20.1 20.9 27.9 ms" of the 16.7 there are). The round of 15 Dec had
+  // six frames, 2.5 apart: a look, four that looked AND wrote the look before's face, and a sixth that wrote the last face
+  // and all the blurred levels, 38 small drawings. His Mac had told the two apart that evening, a test switch at a time: looks alone "11.5
+  // 11.6 11.0 11.7 11.7 11.0", with the writing "11.3 18.8 18.4 19.1 20.1 11.0", so a frame that only looks or only writes is free there and one that does both
+  // costs eight milliseconds: the writing reads the very picture the frame is still drawing into. On a card with little room those are the
+  // frames that come late, five of them four times a second, whatever the page does. So the same work goes over all of the
+  // round's frames: a look, its face the frame after, and the blurred levels five to ten small drawings at a time; the last frame of a
+  // computer's round rests, so the change (LAG) is through before the next face is written into the picture it hides.
+  // A phone's faces are a quarter of the size and go two in a frame, for a round of ten.
+  const STEP = (look, sharp = [], soft = []) => ({ look, sharp, soft });
+  const SOFT = Array.from({ length: Math.max(0, last - 2) }, (_, i) => i + 2);
+  const APART = !!stage && apart;
+  const STEPS = !APART ? [STEP(0), STEP(1, [0]), STEP(2, [1]), STEP(3, [2]), STEP(4, [3]), STEP(-1, [4], SOFT)]
+    : phone ? [STEP(0), STEP(1), STEP(-1, [0, 1]), STEP(2), STEP(3), STEP(-1, [2, 3]), STEP(4), STEP(-1, [4], SOFT.slice(0, 1)), STEP(-1, [], SOFT.slice(1, 3)), STEP(-1, [], SOFT.slice(3))]
+      : [...FACES.flatMap((_, i) => [STEP(i), STEP(-1, [i])]), STEP(-1, [], SOFT.slice(0, 1)), STEP(-1, [], SOFT.slice(1, 3)), STEP(-1, [], SOFT.slice(3, 5)), STEP(-1, [], SOFT.slice(5)), STEP(-1)];
+  const LAST = APART && !phone ? STEPS.length - 2 : STEPS.length - 1;      // (the round's last writing; a rest may follow)
   // The change waits LAG frames after the picture's last writing (his Mac in fullscreen, 18:26 on 15 Dec 2026: the
   // frames shown twice in a recording fell at two places of the round's 15 frames, 80 of 232 over what an even
   // spread gives: the frame after the change read, for the first time, the picture the frame before had just
@@ -524,7 +543,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   let calm = false, slowed = 0;
   const begunAt = new THREE.Vector3();
   let stood = 0;
-  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
+  let due = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
   // (a look and the writing down each wait for a frame with room for them, 20 at the longest: on the lower rungs, which have a step every five to ten frames, the
   // round takes no longer for it but where no frame has room)
   const turns = [createTurn(20), createTurn(20)];
@@ -547,14 +566,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     aside(() => { for (const t of [env, stage, rest]) if (t) level(last, false, ALL, t); });
     if (!on || !holds) skyAgain();
   }
-  // a look's frame: the look, and the look before's face turned to light in the hidden picture's two sharp levels (a
-  // frame later than its look, so the round's first frame, the one after the change, writes nothing into the picture
-  // the frame before it was still reading; the half-size level is made from the look itself, four pixels to one)
-  // (`test`, ?mirrortest= on a page: what the card's time is spent on, read on a real card in the options window's
-  // line. 'looks': the looks drawn and nothing written down, the paint keeps the sky; 'base': only the sharpest
-  // level written, no smaller level of any picture touched; 'sharp': the two sharp levels, no blurred ones.)
+  // a look's face turned to light in the hidden picture's two sharp levels (the half-size level is made from the look itself, four
+  // pixels to one: its own smaller copies are only made with the last look)
   function sharp(f) {
-    if (test === 'looks') return;
     const once = even && calmed && cur === half;
     if (once) {
       U.uEven.value = 1; U.uRead.value = 0;
@@ -562,23 +576,29 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       renderer.setRenderTarget(calmed, f); renderer.render(box, eye.children[f]);
       U.tWorld.value = calmed.texture; U.uEven.value = 0;
     }
-    level(0, true, ONE[f], stage, 0); if (test !== 'base') level(1, true, ONE[f], stage, 0);
+    level(0, true, ONE[f], stage, 0); level(1, true, ONE[f], stage, 0);
     U.tWorld.value = cur.texture;
   }
-  function lookStep(scene, f, copies, round) {
-    // (straight up: drawn every third round; the look round keeps the face it drew last, which is written as ever)
-    // (and drawn whenever the round's look round is not the one it was last drawn into)
-    if (!(lazyUp && f === 2 && rounds % 3 !== 0 && upIn === cur)) { round(rig.children[f], () => look(scene, f, copies)); if (f === 2) upIn = cur; }
-    if (stage && step > 0) sharp(FACES[step - 1]);
+  // (straight up: drawn every third round; the look round keeps the face it drew last, which is written as ever)
+  // (and drawn whenever the round's look round is not the one it was last drawn into)
+  const upKept = (i) => lazyUp && FACES[i] === 2 && rounds % 3 !== 0 && upIn === cur;
+  function lookStep(scene, i, round) {
+    const f = FACES[i];
+    round(rig.children[f], () => look(scene, f, i === FACES.length - 1));
+    if (f === 2) upIn = cur;
   }
-  // the round's sixth frame: the last look's face, the blurred levels from the look round's smaller copies, the floor
-  // if it is due, all into the hidden picture, and the change
-  function writeDown() {
-    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); shownAt.copy(nextAt); roadAt(); return; }
-    doneAt.copy(nextAt);
-    sharp(FACES[FACES.length - 1]);
+  // (`test` 'looks', ?mirrortest=looks on a page: the looks drawn and nothing written down, the paint keeps the sky: what the looks alone cost
+  // a real card, read in the options window's line)
+  function writeStep(s) {
     if (test === 'looks') return;
-    if (!test) for (let lod = 2; lod < last; lod++) level(lod, true, FACES, stage);
+    for (const i of s.sharp) sharp(FACES[i]);
+    for (const lod of s.soft) level(lod, true, FACES, stage);
+  }
+  // the round's last writing: the floor if it is due, and the change to come
+  function lastly() {
+    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); shownAt.copy(nextAt); roadAt(); return; }
+    if (test === 'looks') return;
+    doneAt.copy(nextAt);
     floorLevels();
     if (LAG && rest) changeIn = LAG; else change();
   }
@@ -601,31 +621,6 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     if (Math.abs(view - far) > 1) { far = view; for (const c of rig.children) { c.far = far; c.updateProjectionMatrix(); } }
     since = 0;
   }
-  // A look and a write never in one frame (his Mac in fullscreen, the test switches read one after the other: the looks
-  // alone "11.5 11.6 11.0 11.7 11.7 11.0", the two sharp levels written "11.3 18.8 18.4 19.1 20.1 11.0": the frame that
-  // only looks is free, the sixth, which writes the same two levels and does not look, is free, and the four that do
-  // both cost the card eight milliseconds). So the round is fourteen frames: a look, then its face's two sharp levels
-  // in the frame after, five times; then the blurred levels one a frame, and with the last of them the change.
-  // `did` says which kind the frame was: 0 a look, 1 a face written, 2 to 5 a blurred level.
-  const APART = !!stage && test === 'apart', BLUR0 = FACES.length * 2, LONG = BLUR0 + Math.max(1, last - 2);
-  let phase = 0;
-  function apart(scene, at, view, round, floor) {
-    if (phase < BLUR0) {
-      const i = phase >> 1, f = FACES[i];
-      if (phase & 1) { aside(() => sharp(f)); did = 1; }
-      else {
-        if (phase === 0) begin(at, view, floor);
-        aside(() => round(rig.children[f], () => look(scene, f, i === FACES.length - 1)));
-        did = 0;
-      }
-    } else {
-      const lod = 2 + phase - BLUR0, end = phase === LONG - 1;
-      aside(() => { if (lod < last) level(lod, true, FACES, stage); if (end) { floorLevels(); doneAt.copy(nextAt); change(); } });
-      did = Math.min(5, lod);
-      if (end) { holds = true; rounds++; took += (Math.min(0.5, since) - took) * 0.3; }
-    }
-    phase = (phase + 1) % LONG;
-  }
   return {
     texture: env.texture,
     skyFrom,
@@ -638,8 +633,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get at() { return shownAt; },
     // where the picture the fade comes from was taken (the water's banks are read from it as from there)
     get wasAt() { return wasAt; },
+    // the round's step to come, and how many it has
     get step() { return step; },
-    // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
+    get steps() { return STEPS.length; },
+    // what the last frame did of the round: 0 a look, 1 a look's face written, 2 blurred levels, -1 nothing (src/cardframes.js)
     get did() { return did; },
     // frames a round was not begun because the car stood still (for the tests)
     get stood() { return stood; },
@@ -652,8 +649,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get fade() { return FADE; },
     get half() { return cur === half; },
     get small() { return small; }, set small(v) { small = !!v; },
-    // looks a frame, as given at the start; 0.5 draws a look every other frame (src/hold.js: a card at its limit)
-    get rate() { return rate; }, set rate(v) { rate = v > 0 && v < 1 ? v : 1; if (rate === 1) acc = 0; },
+    // rounds a second (halved by src/hold.js for a card at its limit, and on a computer's lower rungs)
+    get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 4; },
     // the look round's edges evened as it is written down (`evened` in FILTER; to compare in place)
     get even() { return even; }, set even(v) { even = !!v; },
     // the look round being drawn into, full or half size (for the tests)
@@ -671,7 +668,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       roadAt(at.y);
       if (!on) {
         if (holds || (offGloss && offKey !== mirror.value)) skyAgain();
-        step = 0; phase = 0; placed = false;
+        step = 0; due = 0; changeIn = 0; placed = false;
         return;
       }
       // (how fast the car goes over the ground, for where it will be; a car put elsewhere stands still for a frame)
@@ -684,10 +681,11 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       // (the fade over about one round's time, as the rounds have lately taken)
       if (FADE) { sinceChange += dt; ENV_FADE.k.value = Math.min(1, sinceChange / Math.max(0.05, took)); }
       if (changeIn > 0 && --changeIn === 0) change();
+      // (the round's steps come evenly over its time, one a frame at the most; what has had to wait comes the sooner)
+      due = Math.min(2, due + dt * pace * STEPS.length);
+      if (due < 1) return;
       if (busy && waited < 2) { waited++; return; }
       waited = 0;
-      if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }
-      if (APART) { apart(scene, at, view, round, floor); return; }
       // A car that stands still sees the same place round it (16 Dec 2026, the night's optimizations): a new round is
       // begun only once it has gone 0.3 m from where the last one was taken, or every STILL_EVERY s for what moves round
       // it (another car going by). At the grid, the garage's door, a stop: the round's 14 drawings and writes go to
@@ -697,22 +695,25 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
         if (dx * dx + dz * dz < 0.09 && Math.abs(dy) < 0.5 && Math.abs(view - far) <= 1) { stood++; return; }
       }
       if (step === 0 && holds && !test && since < SLOW_EVERY && (calm || vel.x * vel.x + vel.z * vel.z < SLOW_V2)) { slowed++; return; }
-      const turn = turns[step < FACES.length ? 0 : 1];
-      if (turn.waits(left)) { if (rate < 1) acc = Math.min(2, acc + 1); return; }      // (still due in the next frame, the beat kept)
+      const todo = STEPS[step], looks = todo.look >= 0 && !upKept(todo.look), writes = todo.sharp.length > 0 || todo.soft.length > 0;
+      const turn = turns[looks ? 0 : 1];
+      if ((looks || writes) && turn.waits(left)) return;      // (still due in the next frame)
+      due -= 1;
       const t0 = performance.now();
-      if (step < FACES.length) {
-        if (step === 0) begin(at, view, floor);
-        const f = FACES[step], copies = step === FACES.length - 1;
-        aside(() => lookStep(scene, f, copies, round));
-      } else {
-        aside(writeDown);
+      if (step === 0) begin(at, view, floor);
+      if (looks) aside(() => lookStep(scene, todo.look, round));
+      if (stage && writes) aside(() => writeStep(todo));
+      if (step === LAST) {
+        aside(lastly);
         holds = true;
         rounds++;
         took += (Math.min(0.5, since) - took) * 0.3;
       }
-      turn.took(performance.now() - t0);
-      did = step;
-      step = (step + 1) % ROUND;
+      if (looks || writes) {
+        turn.took(performance.now() - t0);
+        did = looks ? 0 : todo.sharp.length ? 1 : 2;
+      }
+      step = (step + 1) % STEPS.length;
     },
     dispose() { env.dispose(); world.dispose(); half?.dispose(); calmed?.dispose(); stage?.dispose(); rest?.dispose(); box.geometry.dispose(); box.material.dispose(); },
   };
@@ -786,7 +787,8 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 		#else
 			cdSc.z -= carDapple.z;
 		#endif
-		if ( cdSc.x > 0.02 && cdSc.x < 0.98 && cdSc.y > 0.02 && cdSc.y < 0.98 ) {
+		float cdEd = sunWinIn( cdSc.xy );      // (how far inside what shows of the shadow's box: src/sunbox.js)
+		if ( cdEd > 0.014 ) {
 			float cdFull = saturate( dot( normal, directionalLights[ 0 ].direction ) ) * directionalLights[ 0 ].color.g * RECIPROCAL_PI * max( material.diffuseColor.g, 0.02 );
 			float cdSun = cdFull > 0.0001 ? clamp( reflectedLight.directDiffuse.g / cdFull, 0.0, 1.0 ) : 1.0;
 			float cdR = carDapple.y * 2.5, cdAr = 0.0;
@@ -794,8 +796,7 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy - vec2( cdR, 0.3 * cdR ), cdSc.z ) );
 			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy + vec2( -0.3 * cdR, cdR ), cdSc.z ) );
 			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy - vec2( -0.3 * cdR, cdR ), cdSc.z ) );
-			float cdEd = min( min( cdSc.x, 1.0 - cdSc.x ), min( cdSc.y, 1.0 - cdSc.y ) );
-			float cdK = carDapple.x * smoothstep( 0.9, 0.35, cdAr * 0.25 ) * smoothstep( 0.03, 0.22, cdEd );
+			float cdK = carDapple.x * smoothstep( 0.9, 0.35, cdAr * 0.25 ) * smoothstep( 0.014, 0.171, cdEd );
 			float cdFl = cdSun * cdK, cdSh = ( 1.0 - cdSun ) * cdK;
 			vec3 cdWarm = ( 1.0 + 0.9 * cdFl ) * mix( vec3( 1.0 ), vec3( 1.06, 0.98, 0.86 ), min( 1.0, cdFl ) );
 			reflectedLight.directDiffuse *= cdWarm;

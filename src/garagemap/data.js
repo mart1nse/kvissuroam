@@ -52,8 +52,8 @@ export function keepTracks(ok) { for (let i = ALL.length - 1; i >= 0; i--) if (!
 export const trackOf = (city, gid) => inCity(city).find((id) => T[id].gid === gid && !T[id].drift) || inCity(city)[0];
 export const LANDS = ['ee', 'fi', 'lv'].filter((cc) => ROUTE.some((c) => CITY[c].cc === cc));
 const only = (l) => l.filter((c) => CITY[c]);
-export const TOWNS = { ee: only(['tartu', 'tallinn', 'parnu', 'rapla']), fi: only(['helsinki', 'hameenlinna']), lv: only(['riga']) };
-export const ROWS = { ee: [['tartu', 'parnu'], ['tallinn', 'rapla']], fi: [['helsinki'], ['hameenlinna']], lv: [['riga']] };
+export const TOWNS = { ee: only(['tartu', 'tallinn', 'parnu', 'rapla']), fi: only(['hameenlinna', 'helsinki']), lv: only(['riga']) };
+export const ROWS = { ee: [['tartu', 'parnu'], ['tallinn', 'rapla']], fi: [['hameenlinna'], ['helsinki']], lv: [['riga']] };
 // what is picked: the track, the place of free roam (free: DRIVE goes to it), the car, which of the three pages is up
 export const S = { track: 'toome', free: false, spot: '', mode: 'tracks', car: '', took: false };
 

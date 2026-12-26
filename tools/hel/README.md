@@ -108,6 +108,12 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     `node tools/street-bumps-test.mjs [at=x,z] [list]` (half a minute, no dev server) walks them in the game's own code and fails over 720.
     And the quays' paving is drawn and driven on at its own height (`y` of `quays/`), not at the ground's with a rise on it: between two corners the ground falls into the sea, and the rise by itself stood up
     as a hump of 80 cm on Kanavakatu, at the canal bridge.
+    Every city has the same bumps, so the same tool is the last of its bakes too (the same day; Martin: "yes fix riga aswell. any other city has them too?"): `city=<folder of public/data>`, then the test with
+    `city=`. How many places it found in each and how many are left stands in `LEFT` of the test. What it holds there besides: the streets under the ground where lids lie over them (`dug`), all that Blender or
+    the forge made at a height of its own (`made`), and what the code sets down at one (`PLACED`: a new place of that kind gets its circle there). An empty square's height 0 past the map's edge is no ground (`blank`).
+    No lane may lean to its side for it by more than it did, or by more than a street does (`LEAN`: a smooth line on each side of a lane is no even lane), and the squares at the seam of Tapa and Rõngu
+    go along in the town's own folder (`seam`).
+    To do a city anew: `git checkout -q HEAD -- public/data/<folder>/sec` first, or it goes over its own work.
 
 After ANY new bake of squares (3): 5 to 9 and 11 to 15 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.

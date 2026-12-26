@@ -35,7 +35,11 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
    `parts/ground-and-green.md`, `parts/flowers.md` (after a bake of the squares `bloom.py`, after `pave.py` `repave.py`, after `green.py` `unfence.py`), `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
 7. Last, `node tools/roadside-dump.mjs riga /tmp/riga.json` and `python3 tools/bake/roadside.py city=riga /tmp/riga.json`: lamps, signs, stops and the poles of the trams' wires that stand on a road as it is
    drawn go to its side (182 poles between the lanes of a street with trams in its middle stay); then `underdecks.py check`.
-After ANY new bake of squares: 3 (roofs), 4, 5 and 6 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
+8. No bump in a street's own ground, the very last (26 Dec 2026; Martin: "yes fix riga aswell"): `python3 tools/bake/street_bumps.py city=riga` (a minute and a half; `tools/hel/README.md`, 15), then
+   `node tools/street-bumps-test.mjs city=riga` (half a minute): 1,644 places before, 254 after, most of those a street or a ramp drawn over the wall beside it. The circuit's squares and `track.json` are held.
+   The rails of `public/data/riga/lines.json` go with the ground by the tool itself; after it `node tools/riga/lines-test.mjs`. To do it anew: `git checkout -q HEAD -- public/data/riga/sec public/data/riga/lines.json` first.
+
+After ANY new bake of squares: 3 (roofs), 4, 5, 6 and 8 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
 
 ## Landmarks in Blender (`blender/*.py`)
 

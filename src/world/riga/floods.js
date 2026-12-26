@@ -16,7 +16,7 @@ export const FLOODS_RIGA = [
   { a: [1015, -262], b: [1040, -262], r: 28, y: [7, 56], feet: [6.5, 27], fall: 9, low: GOLD, high: '#ffe2a6', k: 2, halo: 0.35 },   // the Nativity Cathedral
   { a: [1414.5, -697.3], r: 6.5, y: [14, 76], feet: [12, 40], fall: 13, low: GOLD, high: GREEN, k: 2.8, halo: 0.4 },                      // St Gertrude's
   { a: [1418.6, 932.5], r: 23, y: [17, 113], feet: [16, 56, 84], fall: 15, low: SAND, high: PALE, k: 1.5, halo: 0.35 },                    // the Academy of Sciences
-  { a: [928, 282], b: [975, 240], r: 26, y: [6, 42], feet: [5.4], fall: 10, low: SAND, high: PALE, k: 1.3 },                             // the Opera
+  { a: [938, 232], b: [980, 281], r: 42, y: [6, 42], feet: [5.4, 26], fall: 9, low: GOLD, high: PALE, k: 1.7 },                             // the Opera
   { a: [-160, 1215], b: [-60, 1150], r: 42, y: [2, 80], feet: [1, 22, 44], fall: 13, low: COOL, high: '#eef4ff', k: 1, halo: 0.25 },    // the Library, the castle of light
   { a: [1269.8, 493.2], r: 9, y: [12, 57], feet: [10, 34], fall: 13, low: SAND, high: PALE, k: 1.6 },                                      // the station's clock tower
   { a: [-564, 300], r: 60, y: [84, 128], feet: [80], fall: 22, low: '#ffd9a0', high: COOL, k: 0.9 },                                     // the Sun Stone's head

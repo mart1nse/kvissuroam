@@ -552,7 +552,16 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   out in Blender (`tools/fin/blender/tarps.py`): a sheet of 4 m thrown over a block, pulled by its cords and pressed by the wind until it
   rests, thinned to some 860 triangles, its light and shade by its own folds in the corners' colours. Four of them (`tarpa` to `tarpd`), a short
   end and the tyre stacks are units of `life.py` (run it after a change there). Where which stands is `COVERS` in `src/world/hml/seen.js`: a
-  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets. A car meets a box a sheet.
+  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets.
+  They give (the same day; Martin, with a picture of one: "make bumping into these kinds of walls soft and make them transform";
+  `src/world/hml/softcovers.js`; `?softcovers=0` as hard as they were). What a car meets is a `soft` wall of `src/cars/tyrewall.js`: a point every
+  half metre, pushed back as far as the car goes, 0.9 m at most and less where a rail stands close behind, and the ones beside it come along. A
+  hit is a push over that whole way, never a stop at once; three quarters of it stay as a dent until the garage. What is seen is the sheets' own corners moved
+  on the page: the front where the car is, the top hanging on and folding up, long creases out to where the cloth still hangs, the tyres going in under
+  it, the rail over them bowed, the blue stacks shoved. A sheet that is hit gets four times its triangles for that, on a computer. No program, no picture,
+  nothing a frame while nobody hits one. To lean on one is slower than the road at each corner that has them (on the old boxes it was half
+  a second quicker at 704 to 744 m). After any change to it, to where the covers or the rails behind them stand: `node tools/soft-wall-test.mjs` (no page,
+  some seconds; `search` looks for the quickest ways again, 5 minutes a corner).
   The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from

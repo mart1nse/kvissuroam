@@ -2209,7 +2209,8 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
   (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
   A read of the sun's shadow in any program is `shadowRead(map, at)` (`src/shadowread.js`; the same day, Martin: "decrease the cost on graphics card?"), and any other read inside an `if` says its own level (`textureLod`): Windows takes a plain one out
-  of the `if` and does it for every pixel of the screen.
+  of the `if` and does it for every pixel of the screen. On Martin's Mac one drew thin dotted lines along the `if`'s edge, on both sides
+  of every road, which no picture made here shows (26 Dec 2026, told from his picture and imitated: `rLod` in `src/world/terrain.js`).
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
   as it lets more sun gom through"; `openOf` in `src/trees/index.js`; `&opentrees=0`): the same leaves on a tree with bare boughs and sky between its clumps, a file of 25 to 90 KB
   and no picture of its own. The sun's patches on the ground there stand out by the look's `dapple`, 1.3 with these trees (0.25 in the towns, picked over the old flat sheets).
@@ -2318,6 +2319,8 @@ piece of it asks that. What is merged here everybody drives in now.
   - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
     joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
     are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
+    The lap's own kerbs (`src/race/kerbs.json`) step by 20 cm every 2 m: what is drawn of them runs even (`evened` in
+    `src/race/trackkerbs.js`, 11 cm at most to a side), what a wheel feels is the old line to the last figure (`feltAt`).
     GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) is felt on the pavement's side of its line; until 24 Dec 2026 the
     old look (`?blender=0`, weak computers) drew it on the road's.
   - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too

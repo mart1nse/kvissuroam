@@ -10,7 +10,7 @@ const { thunderLimits, THUNDER_FREE, THUNDER_OUT_MORE } = await import('../src/r
 const { THUNDER_RELAX } = await import('../src/race/thunderrelax.js');
 const { DIMS, LIGHT, PEN } = await import('../src/race/raplalimits.js');
 const { lapGates, throughGate } = await import('../src/race/lapgates.js');
-const { GAPS, SCRUB, wallBoxes } = await import('../src/world/hel/thunderplan.js');
+const { GAPS, SCRUB, SCRUB_LIGHT, scrubAt, wallBoxes } = await import('../src/world/hel/thunderplan.js');
 const { createCar, stepCar } = await import('../src/cars/physics.js');
 const { CARS } = await import('../src/cars/specs.js');
 const { courseOf } = await import('../worker/follow.js');
@@ -86,10 +86,10 @@ const mid = Array.from({ length: N + 1 }, (_, i) => P[i % N]), by = [0]; for (le
   ok(at1(1101, 0) === 0 && at1(1101, HW[1101] + 6) > 0 && at1(790, HW[790] + 20) === 0, 'and charges a way out through an opening, none out onto the run-off', [at1(1101, 0), at1(1101, HW[1101] + 6), at1(790, HW[790] + 20)].join(', '));
 }
 
-// ---- the walls. A world of the course's own walls and heights, each taking `scrub` of what leans on it
-const worldOf = (scrub, list = wallBoxes().map((b) => ({ x: b.x, z: b.z, yaw: b.yaw, hx: b.hx, hz: b.hz })), flat = false) => {
+// ---- the walls. A world of the course's own walls and heights, each taking `scrub` of what leans on it ('own': what the game gives that wall)
+const worldOf = (scrub, list = wallBoxes().map((b) => ({ x: b.x, z: b.z, yaw: b.yaw, hx: b.hx, hz: b.hz, own: b.scrub })), flat = false) => {
   const C = 8, grid = new Map(), key = (c, r) => c * 65536 + r, cells = (b, r, f) => { for (let q = Math.floor((b.x - r) / C); q <= Math.floor((b.x + r) / C); q++) for (let e = Math.floor((b.z - r) / C); e <= Math.floor((b.z + r) / C); e++) f(key(q, e)); };
-  for (const b of list) { if (scrub) b.scrub = scrub; cells(b, Math.hypot(b.hx, b.hz), (k) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }); }
+  for (const b of list) { if (scrub) b.scrub = scrub === 'own' ? b.own : scrub; cells(b, Math.hypot(b.hx, b.hz), (k) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }); }
   // (the ground: the lap's own heights, each place by the stations round it)
   const X0 = 760, Z0 = 7760, G = 4, NX = 280, NZ = 250, H = new Float32Array(NX * NZ), near = new Map(); let last = null;
   if (!flat) {
@@ -136,7 +136,7 @@ const RIDES = [
     [-0.028, 0.109, 1.114, 0.59, 0.865, -0.185, -0.234, -0.965, -0.478, -0.467, -0.323, 0.118, 1.018, 0.862, 1.097, 1.076, 0.92, 0.823, 0.924, 1.053, 0.674, 0.892, 0.973, 0.883, 0.883, 0.7]],
 ];
 {
-  const bare = worldOf(0), now = worldOf(SCRUB);
+  const bare = worldOf(0), now = worldOf('own');
   for (const [s0, s1, v0, lat, road, wall] of RIDES) {
     const st = [s0, s1, v0, lat], a = bend(bare, st, road), b = bend(bare, st, wall), c = bend(now, st, wall);
     ok(a.t < 90 && b.t < a.t - 0.8 && c.t > a.t, `${s0 * 2} to ${s1 * 2} m: riding the wall is slower than the road, as it was quicker with walls that took nothing`, `road ${a.t.toFixed(2)} s with ${a.hits} touches, walls ${b.t.toFixed(2)} before (${b.hits} touches), ${c.t > 90 ? 'stopped' : c.t.toFixed(2)} now`);
@@ -147,6 +147,13 @@ const RIDES = [
   const light = [brush(W0, 'm3', 140 / 3.6, 3), brush(W1, 'm3', 140 / 3.6, 3)], hard = [brush(W0, 'm3', 140 / 3.6, 12), brush(W1, 'm3', 140 / 3.6, 12)];
   ok(light[1] < light[0] - 5 && light[1] > 105, 'a light touch at 140 km/h, 3 degrees, costs a little', `${light.map(Math.round).join(' to ')} km/h a second later`);
   ok(hard[1] < hard[0] - 30, 'and leaning on it at 12 degrees a lot', `${hard.map(Math.round).join(' to ')} km/h`);
+  // and where leaning on a wall gains nothing it hardly costs anything (he, that evening: "reduce the stickyness of the walls ... leave the stickyness to to the outer edges of turns")
+  const W2 = worldOf(SCRUB_LIGHT, row(), true), soft = [brush(W0, 'm3', 140 / 3.6, 3), brush(W2, 'm3', 140 / 3.6, 3), brush(W0, 'm3', 140 / 3.6, 12), brush(W2, 'm3', 140 / 3.6, 12)];
+  ok(soft[1] > soft[0] - 3 && soft[3] > soft[2] - 14, 'on a straight or inside a bend the same two touches cost hardly more than at any wall', `${Math.round(soft[0])} to ${Math.round(soft[1])}, ${Math.round(soft[2])} to ${Math.round(soft[3])} km/h`);
+  const boxes = wallBoxes(), len = (f) => boxes.filter(f).reduce((q, b) => q + b.hx * 2, 0), share = len((b) => b.scrub === SCRUB) / len(() => true);
+  // (every bend that turns 15 degrees and more within some 60 m, looked at from the lap itself: its outside is sticky)
+  let open = []; for (let i = 0; i < N; i++) { const turn = wrapA(yawAt(i + 8) - yawAt(i - 8)); if (Math.abs(turn) > 0.35 && scrubAt(turn > 0 ? 1 : -1, i) !== SCRUB) open.push(i); }
+  ok(share > 0.2 && share < 0.45 && !open.length, "the outsides of all bends are sticky, the rest of the walls not", `${Math.round(share * 100)} % of the walls${open.length ? ', not at ' + open.join() : ''}`);
   // (a wall that took no more from a hard hit than from a soft one left one way round that paid: the 190E into the tyres of the hairpin at 400 m at 126 km/h instead of braking, 0.2 s)
   const slam = [brush(W0, 'm3', 140 / 3.6, 20), brush(W1, 'm3', 140 / 3.6, 20)];
   ok(slam[1] < 30, 'a hard hit, 20 degrees, stops it: a wall is no brake', `${slam.map(Math.round).join(' to ')} km/h`);

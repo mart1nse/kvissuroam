@@ -19,6 +19,15 @@ export const GAPS = [
 // riding the walls fro quicker corner speed": with none, a car steered round a bend by the wall on its outside, hardly braking, was 1.5 to 2 s a bend quicker
 // than one on the road; with this much no such way was found in any bend (tools/thunder-limits-test.mjs), and a light touch, 3 degrees at 140 km/h, costs some 10 km/h
 export const SCRUB = 0.7;
+// and that much only along the outside of the turns, [side, from, to], from some 20 m before one to some 35 m past it, where a car is carried out to the wall
+// (he, the same evening: "reduce the stickyness of the walls in helsinki thunder in the places it will not gain much time. leave the stickyness to to the outer
+// edges of turns"). Everywhere else, two thirds of the walls, a touch costs hardly more than at any other wall.
+export const SCRUB_LIGHT = 0.1;
+export const OUTER = [
+  [-1, 75, 122], [1, 98, 146], [1, 178, 252], [-1, 275, 323], [1, 300, 343], [1, 350, 439], [1, 446, 493], [-1, 470, 522], [-1, 724, 767], [1, 770, 819], [-1, 827, 882], [1, 875, 922], [-1, 923, 958],
+  [1, 940, 972], [-1, 953, 990], [1, 993, 1045], [1, 1089, 1150], [-1, 1154, 1205], [1, 1202, 1249], [-1, 1254, 1307], [1, 1341, 1406], [-1, 1420, 1475], [1, 1459, 1505], [-1, 1486, 1526],
+];
+export const scrubAt = (side, st) => (OUTER.some(([s, a, b]) => s === side && st >= a && st <= b) ? SCRUB : SCRUB_LIGHT);
 // ---- rows of tyres before the wall, [side, from, to, model]: at the ends of the straights and on the bends' outer sides; `in`: no
 // room behind (a house, a pillar), the row stands on the course
 export const TYRE_ROWS = [
@@ -229,7 +238,7 @@ export function wallBoxes() {
       j++; last = q; pts.push(q);
     }
     const dx = last[0] - first[0], dz = last[1] - first[1], l = Math.sqrt(dx * dx + dz * dz), ax = (s.side * dz) / l, az = (-s.side * dx) / l, mid = (THICK - t) / 2;
-    out.push({ x: (first[0] + last[0]) / 2 + ax * mid, z: (first[1] + last[1]) / 2 + az * mid, yaw: Math.atan2(ax, az), hx: l / 2 + 0.03, hz: (THICK + t) / 2, st: s.st, ax, az });
+    out.push({ x: (first[0] + last[0]) / 2 + ax * mid, z: (first[1] + last[1]) / 2 + az * mid, yaw: Math.atan2(ax, az), hx: l / 2 + 0.03, hz: (THICK + t) / 2, st: s.st, ax, az, scrub: scrubAt(s.side, s.st) });
     i = j + 1;
   }
   return out;

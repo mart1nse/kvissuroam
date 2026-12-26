@@ -21,6 +21,7 @@ import { FACE } from './thunderads.js';
 import { thunderGround } from './thunderground.js';
 import { thunderWear } from './thundermarks.js';
 import { createThunderLitter } from './thunderlitter.js';
+import { thunderGantry } from './thundergantry.js';
 import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, SCRUB, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
@@ -56,9 +57,9 @@ export function thunderWorld(world) {
   // it would be a wall across the road)
   const under = (b) => decksOver(world, b.x, b.z, b.hx), solids = [], piers = [];
   for (const b of [...wallBoxes(), ...keepOff()]) {
-    if (!under(b)) { solids.push({ x: b.x, z: b.z, yaw: b.yaw, hx: b.hx, hz: b.hz, high: b.ax === undefined ? 0 : TOP, scrub: SCRUB }); continue; }
+    if (!under(b)) { solids.push({ x: b.x, z: b.z, yaw: b.yaw, hx: b.hx, hz: b.hz, high: b.ax === undefined ? 0 : TOP, scrub: b.scrub ?? SCRUB }); continue; }
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), y = HEIGHTS[Math.round(b.st ?? find(b.x, b.z).i) % N] ?? 3;
-    piers.push([b.x, b.z, -s, -c, b.hx, y + TOP + 1.5, b.hz, 0, SCRUB + 0.35]);           // (1.5: a pier holds a car whose wheels are a metre and more under its top; 0.35: a box's own rub, which a pier has none of)
+    piers.push([b.x, b.z, -s, -c, b.hx, y + TOP + 1.5, b.hz, 0, (b.scrub ?? SCRUB) + 0.35]);           // (1.5: a pier holds a car whose wheels are a metre and more under its top; 0.35: a box's own rub, which a pier has none of)
   }
   world.addSolids(solids); world.addPiers(piers);
   thunderGround(world.vectors);
@@ -348,6 +349,8 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) group.add(m);
     }
     yield;
+    // ---- the black gantry over the line (thundergantry.js)
+    yield* thunderGantry(group, world);
     // ---- what the race painted: the start line, the grid's places
     const paint = flatPaint(h, 0.02);
     { const a = edgeAt(1, 0, -0.35), b = edgeAt(-1, 0, -0.35), l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = ((b[1] - a[1]) / l) * 0.3, tz = (-(b[0] - a[0]) / l) * 0.3; paint.quad([a[0] - tx, a[1] - tz], [b[0] - tx, b[1] - tz], [b[0] + tx, b[1] + tz], [a[0] + tx, a[1] + tz], 0xe8e6e0, 6); }

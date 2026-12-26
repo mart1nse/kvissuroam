@@ -1,7 +1,7 @@
 // Track furniture: glowing chevron boards hovering over each corner (pointing the way to turn)
 // and a start/finish gantry with a chequered line across Küüni. Built as the ground loads.
 import * as THREE from 'three';
-import { TARTU, PARNU, RAPLA, RIGA, HML, TOOME_PREVIEW, BUILT_UP } from '../city.js';
+import { TARTU, PARNU, RAPLA, RIGA, HML, HEL, TOOME_PREVIEW, BUILT_UP } from '../city.js';
 import { fader } from './fade.js';
 import { fogBlack } from '../fogblack.js';
 import { kitNow, tinted } from '../world/blenderkit.js';
@@ -13,8 +13,8 @@ import { paintScale } from '../world/paintscale.js';
 // (clear: m under the gantry's beam, as buildArch makes it)
 // Rapla's KART line too since 19 Dec 2026 (src/world/rpl/kart.js; Martin: "replace it with the current halo gantry")
 // And Biķernieki's line in Riga: the circuit's own steel beam stands over it (src/world/riga/biksides.js)
-// And Ahvenisto's since 26 Dec 2026 (src/world/hml/gantry.js; Martin: "ad our good old black gantry over the whole track")
-const ON_ARCH = PARNU || HML ? { clear: 4.6 } : RAPLA ? { clear: 4.3 } : RIGA ? { clear: 5.1 } : null;
+// And Ahvenisto's since 26 Dec 2026 (src/world/hml/gantry.js; Martin: "ad our good old black gantry over the whole track"), Helsinki Thunder's the same evening (src/world/hel/thundergantry.js)
+const ON_ARCH = PARNU || HML || HEL ? { clear: 4.6 } : RAPLA ? { clear: 4.3 } : RIGA ? { clear: 5.1 } : null;
 
 const TURN = 0.5;              // radians of heading change over ~30 m that count as a corner
 

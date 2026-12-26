@@ -16,6 +16,7 @@ import { GATES, IRON, PIECE, coversOf, covered } from './dress.js';
 import { haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { cardOnly } from '../cardonly.js';
+import { createCreeper } from '../fin/creeper.js';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone, whether it casts
 const sign = (n) => [n, 62, 12, 40, 6, false, null, 'hung'], neon = (n) => [n, 85, 8, 55, 5, false];
@@ -245,6 +246,17 @@ export function createOldTown(scene, world, houses, { phone = false, shadows = t
     },
     items(I, h, s, out) { if (h.listed) listed(h.listed, out); else boxes(world, s, I.D, houses.rows(), I.row0, h, out); },
   });
+  // (the ivy of Hämeenlinna and Helsinki, src/world/fin/creeper.js, in the green of a town whose geraniums are out: the walls of 48 m of town one piece)
+  const ivy = createCreeper(scene, world, { phone, send }), IVY = [0.72, 0.8, 0.6];
+  if (ivy) {
+    const green = new Map();
+    for (const [x, z, yaw, L, top, y0, holes] of PLAN.ivy) {
+      const k = `old ${Math.floor(x / 48)}_${Math.floor(z / 48)}`, nx = Math.sin(yaw), nz = Math.cos(yaw), seed = frac(x * 0.137 + z * 0.291);
+      if (!green.has(k)) green.set(k, []);
+      green.get(k).push({ x: x - nz * L / 2, z: z + nx * L / 2, ux: nz, uz: -nx, nx, nz, L, top, y0, holes, seed, kind: 'ivy', full: 0.5 + 0.5 * frac(seed * 7.7), tone: IVY });
+    }
+    for (const [k, walls] of green) ivy.say(k, walls);
+  }
   function* yardJob() {
     const t0 = performance.now(), px = phone ? 512 : 1024;
     let got;
@@ -259,12 +271,12 @@ export function createOldTown(scene, world, houses, { phone = false, shadows = t
     feet.clear();
   }
   return {
-    info: () => ({ parts: parts.info(), yards: yards?.count ?? 0, lights: squares.filter((c) => c.mesh).length }),
+    info: () => ({ parts: parts.info(), yards: yards?.count ?? 0, lights: squares.filter((c) => c.mesh).length, ivy: ivy?.info() }),
     update(car) {
       if (!car) return;
       const far = Math.max(145 - car.x, car.x - 985, -25 - car.z, car.z - 785);
       if (far > 700) return;                                     // (nothing of it is asked for out of the town)
-      parts.update(car);
+      parts.update(car); ivy?.update(car);
       if (state === 0) { state = 1; jobs.add(yardJob, 'old town courtyards'); }
       for (let k = 0; k < squares.length; k++) {
         const c = squares[k];

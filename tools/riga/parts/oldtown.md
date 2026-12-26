@@ -14,7 +14,8 @@ three landmarks and the terraces out. Nothing here stands on a street's own carr
 `town/houses`, so it runs again after `houses.py` or `tenements.py` for an Old Town square. Fixed dice: the same map gives the same town.
 - `gates`: ground floors' window columns on lanes, one house at most each, never a shop's or a door's. `signs`: the pier nearest to a café's or shop's own door, 24 m from another of its kind, clear of the rain pipes
   and of the shops' boards (`signs.json`). `neon`: a third of the bars and cafés, between two windows or over one. `strings`: from house to house over a lane, 9 to 13 m over the ground, only near a place
-  where people sit. `ivy`: blind walls and gables that a street sees (a list only: the leaves come with `src/world/fin/creeper.js`).
+  where people sit. `ivy`: blind walls and gables that a street sees, a house's end strip, an old church's piers; what it grows round is worked out as the houses' own programs draw it (`church_holes` for the tall
+  church windows and doors: `RIGA_CHURCH` in `src/world/tartu/houses.js`).
 - The chairs, slates and barrels are props of the map squares (`bm/*.json`, kinds 78 to 80 of `src/world/props.js`), written by the same run (it takes its own out first). None on a carriageway.
 - A sign or a gate that is wrong: a rule there, never a line in the JSON.
 
@@ -24,4 +25,5 @@ three landmarks and the terraces out. Nothing here stands on a street's own carr
 - `tools/riga/blender/courtyard.py` -> `bake/courtyard.webp`: nine pictures (two back walls, two sides, the passage's vault, the floor, a tree, a table, a bicycle), the lamps' light in the alpha. A gateway is a flat
   arch on the wall whose program looks into a passage and a yard put together of them (`lookIn` in `oldtown.js`): one drawing for all 51, no room, no light, nothing built.
 - `src/world/riga/dress.js` (`ungated`) keeps the houses' own kit off a gateway and its printed boards away from the iron signs.
+- Ivy is Hämeenlinna's and Helsinki's (`src/world/fin/creeper.js`), the walls of 48 m of town one piece, in a fresh green of its own (`tone`): no red creeper beside geraniums in bloom.
 - `tools/riga/blender/streetthings.py`: the cane chairs and marble table, the slate, the barrel, the terrace's candle and blankets (`bake/street.bin`).

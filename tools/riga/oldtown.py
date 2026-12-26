@@ -78,6 +78,27 @@ def walls():
     return np.array(W)
 
 
+def church_holes(w):
+    """[from, to, foot, head] along an old church's wall of its tall windows and its door, as RIGA_CHURCH in src/world/tartu/houses.js draws them."""
+    L, top, out = w[4], w[6], []
+    if L <= 2.2: return out
+    lim = lambda v, lo, hi: max(lo, min(hi, v))
+    tow = L < 14 and top > L * 2 and top > 15
+    n = (2 if L > 7 else 1) if tow else max(1, int((L - 0.6) / 4.3))
+    cw, st, door = (L - 0.6) / n, min(9.0, top * 0.36), int(w[9]) == 1
+    if door: out.append((L / 2 - 1.05, L / 2 + 1.05, 0, 3.4))
+    for k in range(n):
+        u = 0.3 + (k + 0.5) * cw
+        if tow:
+            for t in range(3):
+                a, b = min(0.62, cw * 0.27), 1.75 if t == 0 else 1.05
+                out.append((u - a, u + a, top - (t + 0.5) * st - b, top - (t + 0.5) * st + b))
+        else:
+            a, b = lim(cw * 0.2, 0.42, 0.85), lim(top * 0.27, 0.8, 3.7)
+            out.append((u - a, u + a, max(top * 0.54 - b, 5.0) if door and abs(u - L / 2) < cw * 0.75 else top * 0.54 - b, top * 0.54 + b))
+    return [(a - 0.2, b + 0.2, c - 0.15 if c else 0, d + 0.2) for a, b, c, d in out]
+
+
 class Town:
     def __init__(self):
         self.W = W = walls()
@@ -309,7 +330,7 @@ def main():
         x, z = T.at(i, w[4] / 2)
         if not old(x, z) or w[4] < 3 or w[6] < 5: continue
         blind = w[7] == 0 or (k & 3) == 1
-        r, church = rnd(x, z, 2), int(w[13]) == 6 and int(w[11]) == 4                   # (a church's windows begin at some 4 m)
+        r, church = rnd(x, z, 2), int(w[13]) == 6 and int(w[11]) in (4, 8)
         if any(math.hypot(x - a, z - b) < q for a, b, q in marks): continue
         if int(w[11]) not in (1, 2, 3, 4, 5, 8) or r > (0.9 if blind else 0.09) or T.ahead(x, z, *T.N[i]) < 3: continue       # (old houses alone)
         if not T.seen(x, z, *T.N[i], lines): continue
@@ -320,6 +341,9 @@ def main():
         x, z = T.at(i, s)
         # (what it grows round: every window and the door under it, metres along the wall from its middle's left and up)
         holes, n, sh, K = [], 0 if church else int(w[7]), w[6] / w[8], int(w[11])
+        if church:
+            for a, b, c, d in church_holes(w):
+                if b > s - wide / 2 - 0.5 and a < s + wide / 2 + 0.5: holes += [round(a - s + wide / 2, 2), round(b - s + wide / 2, 2), round(c, 2), round(d, 2)]
         if n and not blind:
             cw = (w[4] - 2 * EDGE) / n
             for c in range(n):
@@ -328,7 +352,7 @@ def main():
                 for j in range(int(w[8])):
                     d = c == int(w[9]) and j == 0
                     holes += [round(u - WIN[0][K] / 2 - 0.12, 2), round(u + WIN[0][K] / 2 + 0.12, 2), 0 if d else round(j * sh + WIN[2][K] - 0.1, 2), round(j * sh + (2.5 if d else WIN[2][K] + WIN[1][K] + 0.12), 2)]
-        R['ivy'].append([round(x, 2), round(z, 2), round(T.yaw(i), 4), round(wide, 1), round(min(w[6] - 0.6, 4 + 6 * rnd(x, z, 6), 4 if church else 99), 1), int(rnd(x, z, 8) < 0.3), round(w[12], 2), holes])
+        R['ivy'].append([round(x, 2), round(z, 2), round(T.yaw(i), 4), round(wide, 1), round(min(w[6] - 0.6, 4 + 6 * rnd(x, z, 6)), 1), round(w[12], 2), holes])
 
     stand(T, Q, F, R, old)
     print({k: len(v) for k, v in R.items()}, collections.Counter(s[0] for s in R['signs'] + R['neon']))

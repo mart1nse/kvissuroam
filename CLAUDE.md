@@ -2674,7 +2674,7 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   at Riga's own places, a line each: the squares, the market, the park lawns, the quay's granite posts, rounds over the river; elsewhere the map's rule of Finland's (`flocks.js`). A car or a tram puts
   them up (`scare`: `rigaLines.passing`). A new place is a circle all paving or lawn, with no roof over it and no driven rail in it. No cries (he did not pick the sounds).
 - The Old Town dressed (26 Dec 2026, Martin, of twenty ideas for the city's ambience: "Do, 1 2 3 4 5 8 9 10 11 12 ..."; `tools/riga/parts/oldtown.md`; `&oldtown=0`): the Cat House, the Three Brothers and the
-  Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
+  Swedish Gate (a car drives through its arch) are recipes; iron signs, neon, lines of lights, window boxes, ivy and gateways hang where a rule puts them (`tools/riga/oldtown.py`, 3 s, from the map's cafés
   and the recipe houses' own walls), so a wrong one is mended in the rule, never in its JSON, and it runs again after `houses.py` for an Old Town square. A gateway is a flat arch whose program looks
   into a lit courtyard made of nine Blender pictures (`lookIn` in `src/world/riga/oldtown.js`): one drawing for all of them, no room behind it. Nothing of it is solid or on a carriageway.
 - Its wooden houses, its flower market and what blooms (26 Dec 2026, Martin, of the same twenty ideas: "Do, 1 2 3 4 5 8 ... 13 14 15 16 17"; `tools/riga/parts/flowers.md`): the carving of the 4,000 timber

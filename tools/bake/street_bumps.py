@@ -38,6 +38,7 @@ LEAN = (0.10, 0.22)                                        # how much a lane may
 ROUND, VERGE, HOLD = 14, 3, 3.5                            # m round a found spot that may move, nodes of verge, m before a bridge's ends (and beside it where a street lies level with it) that stay
 STEP, BLOCK = 0.5, 4                                       # m between the points of a wheel's line; squares a side worked out in one go
 SEA = {'hml': -1e9}.get(B.CITY, 0.05)                       # m: ground under this is the sea's floor (Hämeenlinna's zero is a hill's)
+OWN = {'': 'tartu', 'rongu': 'tartu', 'tapa': 'tln'}.get(B.CITY, B.CITY)       # (the folder of its places in src/world: an attached town's lie beside its city's)
 W = {}
 
 
@@ -64,7 +65,7 @@ def dug():
 def fixed(c):
     """What no node of may move, and where no wheel's line is read: laps and tunnels; bridges; quays; landmarks' ground."""
     own = NEAR_LAP[B.CITY]() if B.CITY in NEAR_LAP else [c.keep]
-    f = f'{B.ROOT}/src/world/{B.CITY}/plan.json'
+    f = f'{B.ROOT}/src/world/{OWN}/plan.json'
     for p in json.load(open(f)).values() if os.path.exists(f) else ():
         for q in p.get('clear', []) + [s[1:] for s in p.get('slabs', [])]:
             q = np.asarray(q, float).reshape(-1, 2)
@@ -134,9 +135,29 @@ PLACED = {
 }
 
 
+# the trams' cuts and banks that tools/tln/railground.py made, and the tunnel between them (src/world/tln/tramtunnel.js)
+PLACED['tln'] += [(-2613, 4596, 26), (-2613, 4640, 28), (-2614, 4500, 60), (-2624, 4425, 26), (-2660, 4392, 28), (-2688, 4335, 30), (-9775, 587, 18), (-6282, 5768, 16), (-6293, 5793, 18)]
+
+
+def halls():
+    """Round the houses one drives into (src/world/tartu/halls.js): their floors and the ramp out of each door end at the ground as it is."""
+    for f in glob.glob(f'{B.ROOT}/src/world/{OWN}/*plan.json'):
+        p = json.load(open(f))
+        if not all(k in p for k in ('hide', 'doors', 'yaw', 'o')):
+            continue
+        C, S = np.cos(p['yaw']), np.sin(p['yaw'])
+        def at(q):
+            u, v = np.asarray(q, float).T
+            return np.c_[p['o'][0] + u * C + v * S, p['o'][1] - u * S + v * C]
+        yield shapely.Polygon(at(p['hide'])).buffer(0).buffer(5)
+        for d in p['doors']:
+            a, w, n = np.array(d['a'], float), np.array(d['d'], float) * d['w'], np.array(d['n'], float) * d['far']
+            yield shapely.Polygon(at([a, a + w, a + w + n, a + n])).buffer(4)
+
+
 def made():
     """The nodes under what stands on the ground at a height of its own: the landmarks' models, the forged pieces; and the ground that hand-made places lay themselves (Tallinn)."""
-    out, own = [], {'': 'tartu', 'rongu': 'tartu', 'tapa': 'tln'}.get(B.CITY, B.CITY)       # (an attached town's lie beside its city's)
+    out, own = [], OWN
     def put(T):
         g = B.heights(*T[:, :, [0, 2]].reshape(-1, 2).T).reshape(-1, 3)
         T = T[np.nan_to_num(np.abs(T[:, :, 1] - g), nan=9).min(1) < 1]
@@ -160,12 +181,11 @@ def made():
         u, v = np.meshgrid(np.arange(np.floor((x - r - B.G0) / 2), (x + r - B.G0) / 2 + 1), np.arange(np.floor((z - r - B.G0) / 2), (z + r - B.G0) / 2 + 1))
         g = np.hypot(u * 2 + B.G0 - x, v * 2 + B.G0 - z) < r
         c = np.r_[c, np.stack([u[g], v[g]], 1).astype(int)]
-    if B.CITY == 'tln':
-        for p in json.load(open(f'{B.ROOT}/tools/tln/handground.json')):
-            p = shapely.Polygon(p[0], p[1:]).buffer(1)
-            x0, z0, x1, z1 = np.floor((np.array(p.bounds) - B.G0) / 2).astype(int)
-            q = np.stack(np.meshgrid(np.arange(x0, x1 + 2), np.arange(z0, z1 + 2)), -1).reshape(-1, 2)
-            c = np.r_[c, q[shapely.contains_xy(p, q * 2.0 + B.G0)]]
+    hand = [shapely.Polygon(p[0], p[1:]).buffer(1) for p in json.load(open(f'{B.ROOT}/tools/tln/handground.json'))] if B.CITY == 'tln' else []
+    for p in [*hand, *halls()]:
+        x0, z0, x1, z1 = np.floor((np.array(p.bounds) - B.G0) / 2).astype(int)
+        q = np.stack(np.meshgrid(np.arange(x0, x1 + 2), np.arange(z0, z1 + 2)), -1).reshape(-1, 2)
+        c = np.r_[c, q[shapely.contains_xy(p, q * 2.0 + B.G0)]]
     return np.unique(np.concatenate([(c[:, 1] + j) * 1000000 + c[:, 0] + i for i in (0, 1) for j in (0, 1)]))
 
 
@@ -355,11 +375,12 @@ def least(D, base, asked, firm, G, tie, street, stuck):
 
 
 def along(moved):
-    """Riga's trams and trains know the height of their rails from a file of their own (public/data/riga/lines.json,
-    tools/riga/lines.py): where the rails lie on the ground, they go up and down with it."""
-    if B.CITY != 'riga' or not len(moved):                  # (another city's lines.json is its road markings)
+    """Riga's trams and trains and Tallinn's trams know the height of their rails from a file of their own (public/data/riga/lines.json,
+    tools/riga/lines.py; tln/tramlines.json): where the rails lie on the ground, they go up and down with it."""
+    name = {'riga': 'lines.json', 'tln': 'tramlines.json'}.get(B.CITY)      # (another city's lines.json is its road markings)
+    if not name or not len(moved):
         return
-    f = f'{B.DIR[0]}/lines.json'
+    f = f'{B.DIR[0]}/{name}'
     by = {(int(x), int(z)): d for x, z, d in moved}
     D, n, most = json.load(open(f)), 0, 0
     for d in D:

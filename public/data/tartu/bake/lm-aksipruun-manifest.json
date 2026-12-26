@@ -1,0 +1,12 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 422236,
+ "hash": "6c9f9fcd6112",
+ "triangles": {
+  "pikk": 3148,
+  "kuur": 1974,
+  "pruun": 6950,
+  "tiib": 3098
+ }
+}

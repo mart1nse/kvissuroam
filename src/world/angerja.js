@@ -11,6 +11,8 @@ import { streetKit, addHouseColours, lawnTex, KIT } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { SURFACE } from './data.js';
 import { jobs } from '../jobs.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { aksiGardens, AKSI_SOLIDS } from './aksigardens.js';
 
 const SEC = '-2_-20', SX0 = -2080, SZ0 = -13600;
 const ZONE = { x0: -1834, x1: -1734, z0: -13300, z1: -13202 };    // the gardens that get lawn laid
@@ -52,6 +54,7 @@ const HOUSES = [
 ];
 
 export function angerjaWalls(walls) {
+  if (TOOME_PREVIEW) { addHouseColours(walls, SEC, SX0, SZ0, HOUSES.flatMap(({ base, x, z, wall, r }) => [false, true].map((shelter) => ({ base, x, z, wall, reach: r + 4, hide: true, shelter })))); return; }
   addHouseColours(walls, SEC, SX0, SZ0, HOUSES.map(({ base, x, z, wall, roof, r }) => ({ base, x, z, wall, roof, reach: r + 4 })));
 }
 
@@ -269,9 +272,11 @@ export function createAngerja(scene, world, { shadows = true } = {}) {
   const group = new THREE.Group();
   scene.add(group);
   let built = false;
+  if (TOOME_PREVIEW) aksiGardens(world);
 
   function* build() {
     built = true;
+    if (TOOME_PREVIEW) { yield* world.addSolidsSteps(AKSI_SOLIDS); return; }                   // (the houses and all that stands in the gardens are Blender's: tartu/landmarks.js)
     skinHouses(world, group, HOUSES.map((H) => ({ sec: SEC, base: H.base, at: [H.x, H.z], r: H.r, spec: H.spec, walls: H.walls || [], name: H.name })),
       { label: 'angerja fronts', faces: () => true, shadows, debug: !!window.__skinDebug });
     layGround(world, group);

@@ -72,8 +72,9 @@ export function unpacked(buf) {
 
 // What somebody saw with their own eyes in a garden (src/world/rongu/gardens.js): f(green, square) puts it right as the file comes. It may
 // give a hedge what it is of (cell) and the square single plants, green.plants: [cell of greens.js, x, z, wide, high, over the ground, flowers].
-let hand = null;
-export const handGreen = (f) => { hand = f; };
+// Several places of a map may each have theirs (Rõngu's gardens and Äksi's, src/world/aksigardens.js).
+const hands = [];
+export const handGreen = (f) => { hands.push(f); };
 
 let list = null;
 async function ask(s) {
@@ -84,7 +85,7 @@ async function ask(s) {
   return fetch(`${DATA}green/${key}.bin`).then(async (r) => {
     if (!r.ok) throw new Error(r.status);
     s.green = read(await unpacked(await r.arrayBuffer()), FROM + s.sx * S, FROM + s.sz * S);
-    hand?.(s.green, s);
+    for (const f of hands) f(s.green, s);
   }).catch((err) => { console.warn(`gardens ${key}: ${err.message}`); s.green = EMPTY; });
 }
 

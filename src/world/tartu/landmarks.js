@@ -52,6 +52,10 @@ export const PLACES = [
   // Tüümian on Lai, the DUO lofts (tyymian.py), and what stands out from the pink house beside it (lai34.py; its walls are src/world/laifronts.js's)
   { file: 'tyymian', a: [1284.4, 2468.8], b: [1248.5, 2483.3], y: 3.6, near: 480 },
   { file: 'lai34', a: [1312.7, 2456.45], b: [1294.32, 2463.31], y: 3.3, near: 320 },
+  // the houses and gardens round the runners in Äksi (tools/heroes/blender/aksi, measured on the slanted air photographs of 2024), in the map's own
+  // axes about a middle; what a car meets of the gardens is src/world/angerja.js's
+  ...[['aksikoll', -1762, -13280, 23], ['aksipruun', -1757, -13238, 24], ['aksilaane', -1800, -13225, 24], ['aksipohi', -1808, -13291, 23], ['aksiaed', -1739, -13238, 24]]
+    .map(([file, x, z, y]) => ({ file, a: [x - 20, z], b: [x + 20, z], y, near: 420 })),
 ];
 
 export const vaneWallHide = (a) => Math.abs(a[0] - 1452.7) < 0.5 && Math.abs(a[1] - 3246.9) < 0.5;       // (createWalls' `hide`)

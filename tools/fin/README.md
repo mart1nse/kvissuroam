@@ -436,7 +436,7 @@ scoring system you can do. review other games etc", then "Perhaps still keep the
 this approach. And add on the side the judges score as additional info". The recordings and pictures were for looking at only: nothing of
 them is in the repository, and no team, driver or sponsor of them. No people.
 - The nine zones are the briefing's (five outside, 1 3 5 6 8, a painted box each; four inside, 2 4 7 9, a white square each), in
-  `ahvenisto-drift.json` with the marks where the slide is to begin and where it ends (`ahvenisto-drift.py`).
+  `ahvenisto-drift.json` with the marks where the slide is to begin and where the run ends (`ahvenisto-drift.py`).
 - A run is judged from the drive alone, the car's place and heading ten times a second: `src/race/ahvdriftrun.js`, one file the page and the server
   (`worker/driftruns.js`) both read. POINTS are the board's: metres sideways by angle and speed, zones and quick changes of side, times a
   combo that lives through a change of side. JUDGES out of 100 beside it: line 60, angle 20, style 20, as the real qualifying is judged. A change of
@@ -467,6 +467,26 @@ them is in the repository, and no team, driver or sponsor of them. No people.
 - The red and white barrier outside the loop's left bend is 64 plastic blocks, 0.88 m a piece and half a metre high (the same night; Martin, with four
   pictures: "the ahvenisto drift white red barrier is more like a plastic one and a bit smaller"; 40 pieces of 1.4 by 0.8 m before). `driftBlocks` in
   `drift.js` is the one list of them, in the order they stood, for what is drawn and what a car meets; the block itself is `waterblock` in `driftday.py`.
+- The finish is where the event's own map has it, and the recordings too (26 Dec 2026; Martin, with that map: "isnt the drift scorign until the finish
+  line?"): over the top of the paddock's loop and out on the main straight, at the beginning of its outer kerb (`FINISH` in `ahvenisto-drift.py`), not the white
+  line at the west wall's end, some 93 m before it. Zone 9 stands by the end of the blocks on the inside there. Over that top the road is an open field of tarmac
+  with nothing painted on its outside, so nobody is judged by an edge there. `RUN_V` 5: the server counts what it keeps again, and a drive that ended at the old line is
+  no whole run any more.
+- The black on the road, there whoever drives (the same evening: "bake heavy driftin lines to the drift track, shown at all times ... reference the
+  drift build thread pics and videos on how the line exactly looks"): `ahvenisto-drift-rubber.py` (after `ahvenisto-drift.py`, needs numpy, scipy, Pillow) paints one grey picture laid
+  out straight along the course, 150 slides through it and 26 starts out of the boxes, the black's place across the road read off the 2026 air photo (`BAND`),
+  how black and at what angle off the recordings; `src/world/hml/driftrubber.js` lays it on the road (33 KB, one program; `?driftlines=0`). It gives way to the
+  rallycross's gravel where that goes over it. The tool also writes `drift-rubber.json`, the black's two sides, along which `tracklitter.js` heaps the rubber the slides shed
+  ("also more marble on the drift parts"): most on the side the tails hang out to, few where the laps themselves go.
+- The course's edges glow, coral on the left, gold on the right (`drifthalo.js` with the rallycross's own `rxhalo.js`; "perhaps show the halo edges for drift track too"): round
+  the loop while no lap has gone another way, a lap that has yet to come to the fork among them, and all round, in the circuit's place, once a run has the track to itself or a car with no lap on
+  has turned into the loop. The rallycross's edges are out for as long as somebody drifts (one ran across the loop's tarmac; "show drift course ones instead"): `drifting` in
+  `src/race/ahvdriftlap.js`, asked by `ahvtracks.js`.
+- Over the fork hangs a sign (`forksign.js`, `?forksign=1`, as it stands, `2`, `3` the three designs, `0` none; "left is dirft and straight is circiut"): in as a car comes out of
+  the first bend, gone once it has chosen. Not in a race, on the rallycross or on a run without a lap beside it.
+- The nine zones are lines of light on the road (`src/race/ahvzonelights.js`, one piece, one program; "minimal but still nice UX, some animation small and quick once hit"): so faint
+  with no run on that they only say where they are, the next one with a sheen along it; a wheel in it is a flash and one ring that runs outwards, half a second, an outside
+  zone fills behind the wheel, and behind the car each keeps the colour of what it was worth.
 - What stood round the event is `src/world/hml/driftday.js` (`?driftday=0` without), its units `tools/fin/blender/driftday.py` ->
   `bake/driftday.bin`: the arches over the straight and at the paddock's gate, 21 teams with coaches, awnings and floors (14 on a phone), the
   stand and the stalls on the top road, the drift cloths on the walls, flags, the big screen, recovery trucks, race control's pad. Its 39 drift

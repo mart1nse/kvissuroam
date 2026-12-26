@@ -2066,7 +2066,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   drive alone by one file the page and the server read (`src/race/ahvdriftrun.js`; raise `RUN_V` with any figure), the points at stake until the slide ends in a straight car (a
   crash, a spin or the whole car over 1 m past the white line loses them; nothing ends a run but its finish), a board of its own in Hämeenlinna's room
   (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
-  the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
+  the parked ones. The black of the slides on the road is a picture baked along the course (`tools/fin/ahvenisto-drift-rubber.py`, after `ahvenisto-drift.py`; `driftrubber.js`),
+  always there, and its edges, the sign over the fork and the lit zones (`drifthalo.js`, `forksign.js`, `src/race/ahvzonelights.js`) are light alone: what they show when is told in
+  one place, the end of `update` in `src/race/ahvdriftlap.js`. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
   that one switch. `node tools/ahvenisto-run-test.mjs`.
 - Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
   `?softcovers=0`), on timed laps too: `soft` of `addTyreWall` (`src/cars/tyrewall.js`), any wall's that says how far each of its points may go. It takes speed as long as a car leans on it, more than the

@@ -13,7 +13,8 @@
 //
 // Rapla's SUPERMOTO loop has the same bands (Martin 19 Dec 2026: "add left and right track halos to the gravel parts"):
 // createRxHalo(scene, world, { course, circuit, keep }) with its own course, the kart track as the circuit, and keep(i)
-// (0..1, a course point's share) holding them to the gravel: none on the kart tarmac or on the bridge.
+// (0..1, a course point's share) holding them to the gravel: none on the kart tarmac or on the bridge. Ahvenisto's drift course too, in colours of
+// its own (`colours`: left, right), keep(i, k) then for each border by itself (k 0 left, 1 right).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { edgeLevel, pad } from '../../race/edgelevel.js';
@@ -60,12 +61,11 @@ function soften(L, edge) {
 // band, fence, lift, spread, bandA: the band's width (m), the fence's height (0 none), how far over the ground, how far
 // round each point the ground's highest is read, the band's alpha at the border, the course points it is smoothed over
 // either side (Audru's as they were by default); edge: the borders softened for the band (m, 0 as
-// painted; see soften)
+// painted; see soften); colours: the left border's and the right's; deck: 1 where the course runs over a bridge's deck, not under it
 export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo',
-  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0 } = {}) {
+  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0, colours = COLOURS, deck = 0 } = {}) {
   const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
-  const KEEP = new Float32Array(N).fill(1);
-  if (keep) for (let i = 0; i < N; i++) KEEP[i] = keep(i);
+  const KEEP = [0, 1].map((k) => Float32Array.from({ length: N }, (_, i) => (keep ? keep(i, k) : 1)));
   const own = new THREE.Group(), shared = new THREE.Group();
   own.name = name; shared.name = `${name} on the circuit`;
   own.visible = shared.visible = false;
@@ -91,7 +91,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
 
   const topNear = (x, z) => {
     let y = -1e9;
-    for (const [a, b] of [[0, 0], [spread, 0], [-spread, 0], [0, spread], [0, -spread]]) y = Math.max(y, world.topAt ? world.topAt(x + a, z + b, 0) : world.heightAt(x + a, z + b));
+    for (const [a, b] of [[0, 0], [spread, 0], [-spread, 0], [0, spread], [0, -spread]]) y = Math.max(y, world.topAt ? world.topAt(x + a, z + b, deck) : world.heightAt(x + a, z + b));
     return y + lift;
   };
   // (the course's points are 1 m apart: smoothed over 6 either side, as the circuit's bands over 3 of 2 m; src/race/edgelevel.js)
@@ -118,12 +118,12 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
       // (own: faded where the band would run over the circuit's road, at the mouths where the course leaves it)
       const fade = outer.map(([x, z]) => Math.min(1, Math.max(0, -inCircuit(x, z) + 0.6) / 1.5));
       for (let s = 0; s < 2; s++) {
-        const M = meshes[s], c = COLOURS[k];
+        const M = meshes[s], c = colours[k];
         for (const [inBand, a0, a1] of fence > 0 ? [[true, bandA, 0], [false, 0.5, 0]] : [[true, bandA, 0]]) {
           const base = M.pos.length / 3;
           for (let j = 0; j < n; j++) {
             const [x, z, i] = outer[j], y = yo[j];
-            const w = (s === 0 ? (1 - ON[i]) * fade[j] : ON[i]) * KEEP[i];
+            const w = (s === 0 ? (1 - ON[i]) * fade[j] : ON[i]) * KEEP[k][i];
             if (inBand) M.pos.push(x, y, z, inner[j][0], yi[j], inner[j][1]);
             else M.pos.push(x, y, z, x, y + fence, z);
             M.col.push(c.r, c.g, c.b, a0 * w, c.r, c.g, c.b, a1 * w);

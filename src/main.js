@@ -3491,7 +3491,7 @@ async function boot() {
     also: HML ? () => !!driftRuns?.shown : null,
     silent: () => !!ways?.on,
     // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
-    edgesOff: () => !!rx?.running || !!ways?.on,
+    edgesOff: () => !!rx?.running || !!ways?.on || !!driftRuns?.alone,
     // (where a point of the world is on the screen, for the drift score's fly-up marks; null behind the camera)
     screenAt,
     // (Rapla's drift score's very slight sounds, src/audio.js drift)
@@ -3528,7 +3528,7 @@ async function boot() {
   if (HML && parts[CITY].createDriftRuns) {
     driftRuns = parts[CITY].createDriftRuns({
       scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n), chime: (k) => audio.chime?.(k),
-      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on,
+      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, halo: hmlTrack?.driftHalo, sign: hmlTrack?.forkSign,
       onMark: (e, ms) => mp.runMark(e, ms), onRun: (run, trace) => mp.sendRun(run, trace),
       onEvent: (k) => { if (k === 'start') timedOn('toome'); },
     });
@@ -3617,7 +3617,7 @@ async function boot() {
   });
   if (VANTAA) rx.driftBoard?.(mp?.drifts, mp?.name);
   if (HML) ways = createTracks({ race, rx, halo: hmlTrack?.halo, racing: () => !!(raceMode?.ghost || raceMode?.holding || raceMode?.pin),
-    onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } }, onLeft: () => mp.lapTell('x') });
+    onGravel: (timed) => { if (timed) { timedOn('rx'); stats.short('rx', 'start'); } }, onLeft: () => mp.lapTell('x'), drifting: () => !!driftRuns?.drifting });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({
     phone: isTouch || !!xlow, world, scene, camera, toast: (t, ms) => hud.toast(t, ms),

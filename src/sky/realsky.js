@@ -82,7 +82,8 @@ const EVENING_BAND = /* glsl */ `  if (uCloud > 0.0 && uLay.z > 0.0 && h > 0.02 
 `;
 
 const NIGHT = /* glsl */ `  // (northern lights and stars, behind every cloud: nothing of either is worked out for a style without them)
-  if (T_fxA.z > 0.0 && h > 0.0) { vec3 l = northernLights(d) * T_fxA.z; col = col * (1.0 - 0.35 * min(l.g, 1.0)) + 0.80 * (1.0 - exp(-1.05 * l)); }
+  vec3 north = vec3(0.0);
+  if (T_fxA.z > 0.0 && h > 0.0) { vec3 l = northernLights(d) * T_fxA.z; north = 0.80 * (1.0 - exp(-1.05 * l)); col = col * (1.0 - 0.35 * min(l.g, 1.0)) + north; }
   if (T_fxA.x > 0.0 && T_fxA.z > 0.5 && uEnv < 0.5 && h > 0.04) {
     // (under northern lights a sky's whole night: src/north/stars.js. Fewer near the horizon's haze, before a bright curtain and round the moon)
     col += northStars(d) * T_fxA.x * smoothstep(0.04, 0.34, h) * (1.0 - 0.8 * smoothstep(0.10, 0.60, col.g)) * (1.0 - 0.75 * smoothstep(0.90, 0.99, mu));
@@ -117,8 +118,12 @@ const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 
       vec2 f = texture2D(tN, q + 0.5).rg;
       sunCol *= max(vec3(0.0), 1.0 + T_fxC.x * uFace.x * uFace.y * (1.13 * f.r * (1.0 + (f.g - 0.5) * vec3(0.8, 0.1, -0.8)) - 1.0));
     }
-    disc *= bar * (1.0 - 0.8 * veil);
-    col = mix(col, sunCol * 1.22, disc);
+    disc *= bar * (1.0 - 0.8 * veil); sunCol *= 1.22;
+    // (the northern lights hang before the moon, 100 km up and more. Their light simply added makes so bright a disc pale and no more, so
+    // the disc takes the colour of the sky beside it where a curtain is, and the curtain's foot and folds go on across it)
+    float most = max(north.r, max(north.g, north.b));
+    if (most > 0.02) sunCol = sunCol * mix(vec3(1.0), mix(north / most, col / max(col.r, max(col.g, col.b)), 0.6), min(1.0, 0.55 * uFace.z) * smoothstep(0.02, 0.42, most)) + 0.2 * uFace.z * north;
+    col = mix(col, sunCol, disc);
     float r = ang / R, halo = exp(-1.6 * max(r - 0.9, 0.0));
     col += T_halo * 0.34 * halo * (1.0 - disc) * (1.0 - 0.5 * veil);
   }
@@ -133,8 +138,8 @@ uniform vec3 uSun;
 uniform float uTime, uEnv, uAmber, uCloud${SKY_KEPT ? '' : ', uStarPx'};
 uniform vec2 uDof;
 uniform sampler2D tL, tM;      // the layers: how solid the altocumulus and the sun's light on it; the cirrus and the sky's light on the altocumulus
-uniform sampler2D tN;          // the moon's face (0 until it is wanted and there: uFace.x), and how strongly it shows (y)
-uniform vec2 uFace;
+uniform sampler2D tN;          // the moon's face (0 until it is wanted and there: uFace.x), how strongly it shows (y), and the northern lights before it (z)
+uniform vec3 uFace;
 uniform vec4 uLay;             // how much altocumulus, how much cirrus, how far both have come in (0 until the pictures are there), a phone's 1
 ${SKY_TONE}
 ${CLOUD_ART}
@@ -216,7 +221,7 @@ ${SKY_KEPT ? SKY_SUN.replace('sunCol * 1.25, disc * slit)', 'sunCol * 1.25, disc
 
 const CLEAR = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
 // (one set for every sky of the page: the frame's and the one the cars' paint begins with)
-export const LAYERS = { tL: { value: CLEAR }, tM: { value: CLEAR }, tN: { value: CLEAR }, uFace: { value: new THREE.Vector2(0, 1) }, uLay: { value: SKY_KEPT ? new THREE.Vector4(0.86, 1.0, 0, 0) : new THREE.Vector4(0.62, 0.75, 0, 0) } };
+export const LAYERS = { tL: { value: CLEAR }, tM: { value: CLEAR }, tN: { value: CLEAR }, uFace: { value: new THREE.Vector3(0, 1, 1) }, uLay: { value: SKY_KEPT ? new THREE.Vector4(0.86, 1.0, 0, 0) : new THREE.Vector4(0.62, 0.75, 0, 0) } };
 
 // (how many radians one of the frame's pixels is, for the stars: src/main.js says it, src/north/index.js)
 export const STAR_PX = { value: 0.0011 };

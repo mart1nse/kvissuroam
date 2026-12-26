@@ -11,6 +11,10 @@ import { Parts } from '../../race/landmarks.js';
 import { grainy, metreUV } from '../grain.js';
 import { cardOnly } from '../cardonly.js';
 import { DATA } from '../../city.js';
+import { bakeMat } from '../tln/bake.js';
+import { placeRooms, roomSteps, takeGlass } from '../landrooms.js';
+import { ROOMS } from '../rooms.js';
+import { askWallLamps, wallLamps } from '../walllamps.js';
 import { BOARDS } from './bank.js';                    // (the white boards west of the paddock loop, bleachers east)
 
 // Stage one of the film-like pass (Martin, 22 Dec 2026, of ChatGPT's brief: "Target is to increase film like realism"):
@@ -39,6 +43,7 @@ function ask(name, phone) {
 }
 export function askBaked(phone) {
   if (!FIN_BAKE) return;
+  askWallLamps();
   for (const name of [...(phone ? [] : ['rail', 'wallblock', 'tyres', 'fencepost', 'lamppost', 'marshal']), 'racecontrol', 'garages', 'hall', 'south', 'southhi', 'standbay']) ask(name, phone);
 }
 export function* bakedBuilding(name, phone) {
@@ -124,6 +129,17 @@ function gable(len, w, h, eave = 0.4) {
   return g;
 }
 
+// their glass in the bake (0x232b35 in linear light), and the lamps on their walls, where tools/fin/blender/build.py leaves room for them: on every other pier
+// between the garage doors, over the hall's wide doors and its long side, by race control's doors, under the canopy and on the south block's back
+const GLASS = [4, 6, 9], PANE = [20, 30, 43];
+function lampsOf(name, f, y, out) {
+  const L = f.len, put = (kind, u, v, h, turn) => { const c = f.at(u, v); out.push([kind, c[0], y + h, c[1], f.yaw + turn]); };
+  if (name === 'garages') for (let u = 2.4 + 2.175; u < L - 1; u += 8.7) put('cage', u, -GARAGES[2], 1.92, Math.PI);
+  else if (name === 'racecontrol') for (let u = 3.05; u < L - 1; u += 4.5) put('cage', u, 0, 2.05, 0);
+  else if (name === 'hall') { for (const [u, t] of [[-0.02, -Math.PI / 2], [L + 0.02, Math.PI / 2]]) put('goose', u, -HALL[2] / 2, 3.95, t); for (let u = 6.5; u < L - 3; u += 10) put('goose', u, 0.02, 3.0, 0); put('cage', L - 3.1, -HALL[2] - 0.02, 2.0, Math.PI); }
+  else if (name === 'southhi') for (let u = 3.0; u < L - 1; u += 5) put('cage', u, -SOUTH_HI[2], 2.0, Math.PI);
+}
+
 export function* buildPaddock(world, group, { shadows = true, phone = false } = {}) {
   const wall = new Parts(), metal = new Parts();
   const ground = (pts) => Math.min(...pts.map((q) => world.heightAt(q[0], q[1])));
@@ -132,7 +148,7 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   const footOf = ([a, b, d], side = -1) => { const f = frame(a, b); return [f, ground([a, b, f.at(0, side * d), f.at(f.len, side * d), f.at(f.len / 2, side * d / 2)])]; };
 
   // the baked buildings (stage one of the film-like pass), placed in the same frames as the boxes they stand for
-  const baked = {};
+  const baked = {}, lamps = [];
   if (FIN_BAKE) {
     // (the south block stands on the lower of its own foot and the one-storey part's, as its boxes did)
     const southY = footOf(SOUTH)[1];
@@ -151,6 +167,16 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
       } else {
         const [f, y] = footOf(outline), c = f.at(0, 0);
         places.push([c[0], name === 'southhi' ? Math.min(y, southY) : y, c[1], f.yaw]);
+      }
+      // (the glass, a dark blue among the metal's colours, drawn as windows with rooms behind them: src/world/landrooms.js)
+      const glass = ROOMS && name !== 'standbay' ? takeGlass(b.pieces[1], GLASS, PANE) : null;
+      if (glass) {
+        yield* roomSteps(glass, `ahvenisto ${name}`, name === 'south', name === 'south' ? 6 : 12);            // (a café; half of race control's rooms lit)
+        const m = new THREE.Mesh(glass, bakeMat('glass')), [x, y, z, yaw] = places[0];
+        m.position.set(x, y, z); m.rotation.y = yaw; m.name = `ahvenisto baked ${name} windows`; m.updateMatrix(); m.matrixAutoUpdate = false; m.userData.ahead = true;
+        placeRooms(glass, x, y, z, yaw);
+        piece.add(m);
+        lampsOf(name, frame(outline[0], outline[1]), y, lamps);          // (y: the place's own, as the piece stands)
       }
       const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
       b.pieces.forEach((g, i) => {
@@ -178,6 +204,7 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
       baked[name] = true;
       yield;
     }
+    yield* wallLamps(group, lamps, { phone, name: 'ahvenisto lamps' });
   }
 
   // ---- race control by the start line: a concrete ground floor, a glazed upper floor over the pit wall, a flat roof

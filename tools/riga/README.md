@@ -97,3 +97,6 @@ fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `
 Five themes to pick from beside it (Martin, 25 Dec 2026), by the SKY pill, the RIGA THEME slider of `?tune=1` or the address: `&sky=baltic+amber` (a low honey sun, long
 shadows), `white+night` (lilac over mint, the lamps on), `jugendstil` (cream, sage and dusty gold), `after+rain` (wet streets under a pink sky), `riga+86` (faded film, teal
 shadows). `after+rain` has wet streets with a mirror of their own, streaks under the lamps, puddles, leaves, lit rooms and a rainbow (`CLAUDE.md`, "And AFTER RAIN"). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.
+What drifts, steams and shines (Martin, 26 Dec 2026) is `src/world/riga/ambience.js`; `CLAUDE.md`, "What drifts, steams and shines there", says how the parts hang together. Its one tool is `covers.py`: the
+manhole covers and drains of the whole city into `public/data/riga/covers/<square>.bin`, those that street photographs show (Mapillary's own finds) and, along streets nobody photographed, by rule: one each 26 m,
+each 14 m in a lane. Run it after a new bake of the streets.

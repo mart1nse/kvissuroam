@@ -44,7 +44,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground (bare sand, gravel yards and rock
    where neither city's map says what lies there: by the land cover and the air photo, `bare()`). `green.py`: hedges, shrubs, flower beds, fences (none inside a landmark's `clear`; in
    the old centre's parks the knee-high rail they have).
-8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands.
+8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands. Then `shopfronts.py` (the windows under the signs, below).
    After it and after `rails.py` (11): `node tools/roadside-dump.mjs helsinki /tmp/hel.json` and `python3 tools/bake/roadside.py city=helsinki /tmp/hel.json`: what stands on a road as it is drawn goes to its side.
 9. `quays.py` (10 to 40 s, or its squares by name; once more after step 13): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
@@ -137,6 +137,24 @@ drawn by nobody else: `d.own` in `marks.js`). Put a car on a bridge with `place(
 The ships are recipes too (`ships.py`, on `boats.py`'s `hull`, `liner`, `breaker`): MyStar and Megastar at West Harbour, Viking XPRS at Katajanokka, Silja Serenade at the Olympia
 quay, the six icebreakers at Katajanokka's north side, each at its own berth, length and height. Only looked at: nobody drives there.
 
+## Lit rooms, shops, neon and worn walls (26 Dec 2026, both Finnish cities; Martin: "Warm windows and lanterns ... not too dramatic with the gold and red")
+
+What it is in the game: `src/world/rooms.js` (the rooms behind the windows, which are lit, and the walls' weather), read by both cities' house programs
+(`src/world/hml/houses.js`, `src/world/tartu/houses.js`) and by the landmarks' glass (`src/world/landrooms.js`); `src/world/alive.js` (light on the
+pavement, neon); `src/world/walllamps.js`. `?rooms=0` none of it, `?alive=0` no light on the ground and no neon; the look's `rooms` (LIT WINDOWS, 0.36 of a
+home's windows) and `wear` (WORN WALLS, 1) are sliders in `?tune=1`.
+
+- `blender/rooms.py` (6 minutes; `only=home3,shop1` some of them) paints `rooms.webp`: sixteen rooms at home, four shops, curtains and what stands on a
+  sill, all seen from outside. `blender/neon.py` paints `neon.webp`: 16 neon signs, 8 words, 8 old boards (invented names only). Both have a half-size `-s` for a phone.
+  `blender/walllamps.py` (seconds): the two lamps on the walls beside the tracks, for both cities (Hämeenlinna asks for Helsinki's file).
+- `shopfronts.py`: Helsinki's registers say nothing of shop windows, so the house recipes get theirs where a shop's sign hangs (2,714 signs, 3,323 pieces of
+  front). After step 6 (`tools/tartu/houses.py`) or step 8's `shops.py`, always: `houses.py` writes the squares without them.
+- `litglass.py`: a landmark's recipe that painted some of its windows as flat lit panes (part `lamp`) has them moved into its glass, so there is a room behind them.
+  After a landmark's recipe is run; a second run finds nothing.
+- A landmark's window is worked out from its glass by itself: what touches in one plane. Rooms are homes where `HOMES` in `landrooms.js` names the file, offices
+  elsewhere; a wide or tall pane on the ground floor is a shop's and lights the pavement. Glass that is no window (a train, a big wheel) is a line in `NONE`.
+- A lamp on a wall by hand: a line in a list for `wallLamps` (`lampsOf` in `src/world/hml/paddock.js`, `LAMPS` in `src/world/hel/vantaa.js`).
+
 ## Where car people meet (`blender/cars_*.py`, both Finnish cities)
 
 Martin, 24 Dec 2026: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc.
@@ -203,3 +221,7 @@ rolling road, a judges' scaffold, paddock tents, wheels, turbos and a car carrie
   is near one. After a change: `node tools/bake/parked-lods.mjs <kind>`. `tools/car-viewer/index.html?car=<kind>` shows one.
 - One street car in eleven is such a car, or a quick one (`HERE_AND_THERE` in `src/world/parked.js`), in Hämeenlinna one in six of the car parks' cars (`tools/fin/cars.py`; none by the circuit).
 - After a new recipe or a moved car: `python3 tools/hel/cars.py tidy` (Helsinki), `python3 tools/fin/cars.py` (Hämeenlinna), or a street car stands in it.
+
+## Leaves, moss, creeper, reeds, birds and the wind (26 Dec 2026)
+Helsinki has them from the same files as Hämeenlinna: `tools/fin/README.md`, "Nature under the northern lights". What is Helsinki's own is three lists: the squares' pigeons and crows
+(`src/world/fin/flocks.js`), where creeper is at home (`HOME` in `src/world/housewalls.js`) and how much of a natural shore has reeds (`SHARE` in `src/world/fin/shore.js`).

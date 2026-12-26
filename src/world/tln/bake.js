@@ -25,6 +25,9 @@ import { multiplyMaterial } from './multiply.js';
 import { TOUCH } from '../../touch.js';
 import { RAIN, rainDark } from '../terrain.js';
 import { wetTop } from '../wettop.js';
+import { hasRooms, placeRooms, roomGlass, roomSteps } from '../landrooms.js';
+import { ROOMS } from '../rooms.js';
+import { BLOWN, blown, blowSheets } from '../blown.js';
 
 const asked = new Map();
 export function askBake(name) {
@@ -84,9 +87,11 @@ export function* bakedModels(name) {
     // (a tyre mark's colour is what it turns the ground's by, and each of its corners says it is one: multiply.js)
     if (q.part === 'skid') { geo.setAttribute('f', geo.getAttribute('color')); geo.setAttribute('k', new THREE.BufferAttribute(new Float32Array(q.n).fill(2), 1)); }
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...q.at), q.r);
+    if (hasRooms(q.part, name)) yield* roomSteps(geo, name);        // (Helsinki and Hämeenlinna: what is behind its windows)
     (out[q.model] ||= []).push({ part: q.part, geo });
     if (jobs.late()) yield;
   }
+  if (BLOWN) yield* blowSheets(out);      // (its flags, awnings and leaves move with the wind: src/world/blown.js)
   return out;
 }
 
@@ -107,6 +112,7 @@ export function bakeMat(part, kind = '') {
   else if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
   // (lacquer, cloth, rubber: no grain, their shade and dirt are in the corners' colours)
   else if (part === 'paint') m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  else if (part === 'sheet' && BLOWN) m = blown(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   else if (part === 'net' || part === 'sheet') m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   // (milky glass with a little light behind it, as the Victory Column stands at dusk; and grass)
   else if (part === 'milk') m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x33453c });
@@ -128,6 +134,7 @@ export function bakeMat(part, kind = '') {
   else if (part.startsWith('curtain ')) m = curtain(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'panes'), part.slice(8));
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), RIGA && part === 'plaster' ? 'render' : part);      // (Riga's plaster clean: src/world/tartu/houses.js, RIGA_CLEAN)
+  if (ROOMS && (part === 'glass' || part === 'panes')) roomGlass(m, part);
   if (RAIN && UNDERFOOT.has(part)) { if (TOUCH) rainDark(m); else { m.onBeforeCompile = (sh) => wetTop(sh); m.customProgramCacheKey = () => 'wet paving'; } }
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);
@@ -155,7 +162,7 @@ const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part)
   if (beyond) m.userData.beyond = beyond;
   m.userData.ahead = true;                                       // (its buffers go to the card before it is first drawn: warm.js)
   m.name = `${name} ${part}`.trim();
-  cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv']);
+  cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv', ...(m.geometry.attributes.aPane ? ['aPane', 'aRoom'] : [])]);
   m.updateMatrix(); m.matrixAutoUpdate = false;
   return m;
 };
@@ -164,6 +171,7 @@ const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part)
 export function bakedMesh(part, geo, { x = 0, y = 0, z = 0, yaw = 0, ...o } = {}) {
   const m = new THREE.Mesh(geo, bakeMat(part));
   m.position.set(x, y, z); m.rotation.y = yaw;
+  if (ROOMS) placeRooms(geo, x, y, z, yaw);
   return settle(m, o, part);
 }
 

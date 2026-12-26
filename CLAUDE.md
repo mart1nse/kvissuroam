@@ -2517,6 +2517,17 @@ Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the
 - Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
   `helpasila`, `helwest` and `hmltuner` the same way.
 
+## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
+Martin, of ten and ten ideas for the northern lights there: "8 definitely, not too dramatic with the gold and red" (warm windows and lanterns), life behind the windows, old shop signs and neon,
+weathered walls; "Start builing, use blender. add also to the racetracks which might apply". `ROOMS` in `src/world/rooms.js` (`&rooms=0` none of it, `&alive=0` without the light on the
+ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `tools/hel/README.md`, "Lit rooms ...", has the tools and what runs again after a bake.
+- A room is a tile of one picture read in the window's own pixel, along the eye's way: no shape, piece or program more for a window, whichever it is. A new kind of house or glass asks
+  `roomBehind`; which window is lit, and when it goes on or off, is worked out from its number and the clock (`roomLit`), the same in the wall's program, the light on the ground and the script.
+- Light on the ground is never a real light: sheets laid on what is there (`src/world/alive.js`), one shape for all of them, filled in the queue as the car goes. What throws some says so in a list
+  (`GLOW` among a house's parts, `LIT_PLACES` for a landmark's shops and a wall's lamp), never by a mesh of its own. A home's pane is dim, a shop's warm: his "not too dramatic".
+- Colours of light are given as the screen shows them and blended there (the frame is 8 bits a colour as shown), so a figure worked out in linear light comes out pale.
+- Shop signs that hang there by the city's register are the only real names; every neon sign and old board is invented.
+
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and
 buidl them on the current houses/facades ... Go frame by frame and pick up again as many details as possible". `?fin=1&city=helsinki`, the lap `toome` of
@@ -2582,6 +2593,14 @@ too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.m
   Rapla's by place (`src/race/vantaalock.js`), as Ahvenisto's stadium has its own.
 - `node tools/vantaa-test.mjs` (dev server, 5 minutes) after any change to the course, the walls, the kerbs or a way in or out.
 
+## Nature under the northern lights in Hämeenlinna and Helsinki, behind `?fin=1` (26 Dec 2026)
+Martin, of ideas for the northern lights look: "seeing a lot of leaves here and then which play when you drive thorugh them and swirl around", reeds and creeper "also perfect", moss in the cracks, birds, visible wind;
+"Start builing, use blender. add also to the racetracks which might apply". `tools/fin/README.md`, "Nature under the northern lights", has each part, its file and its switch (`&nature=0` all of it).
+- All of it is worked out near the car from what the map has there (trees, kerbs, walls, shores), in the work queue, for the eye alone: no list to keep, nothing to run after a bake. Calm colours, no fire red.
+- Loose things that a car throws up are `src/race/litter.js` everywhere: a new kind is a line of figures, never an engine of its own. `room` is for what comes and goes by squares.
+- One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
+- Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
+
 ## Riga, the seventh city and Latvia's first, behind `?riga=1` (24 Dec 2026)
 Martin: "lets broaden the map. Lets build Riga! New country and new city. Lets put it under riga=1. go for full realism with blender in terms again of facades, colors,
 shapes, greenery, pavement ttypes, kerbstones and sidewalks, signage, etc. Main gas stations stores. Add 5 POI points and detail them highly. Lets gor for a bit of an
@@ -2610,6 +2629,20 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - Puddles, their edges round the stones that stand out of them, and the limes' leaves (`wleaf`) are the same lines for the ground and for what lies on it (`src/world/wetground.js`): change them there alone.
   - Lamps in more rooms and shops (`litwin`, `hWindow` in `src/world/hml/houses.js`), a rainbow across from the sun (`bow`, `src/sky/rainbow.js`; `?bow=0`), beads on the whole car and a veil of water
     behind it (`rain` in `src/world/rpl/splash.js`, `RAINED` in `src/cars/carwet.js`). `node tools/look-test.mjs only=rain,rainPhone` after a change to any of it.
+- What drifts, steams and shines there (26 Dec 2026; Martin, of twenty things "that would add ambience, richness, fullness, interest, stunningness to the city": "Do, 1 2 3 4 5 8 9 ... 17 (BIG YES, try to add ato as
+  many places as possible)", and of his picture of a narrow street after rain: "some kind of a dampness, mist flowing or haning around? Think of 5 ways"). One file makes it all, asks it once a frame and
+  knows its sliders by name (`src/world/riga/ambience.js`; `?ambience=0`, `?air=0` without the street's air); AFTER RAIN has all of it, the other themes less (`look` in `src/sky/styles.js`):
+  - The damp air of a street (`src/streetair.js`, a computer with the effects; `creep`, `airdeep`, `airlight`, `carmist`, `roofmist`): mist along the wet stones, a street in layers, light round lamps and before
+    lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
+    that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
+  - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
+    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`.
+  - Mist on the water (`src/world/hangmist.js`; `river`): a pool of banks round the camera; any city hands it a function that says where water is.
+  - Landmarks lit from below (`src/floodlight.js`; `flood`): no lamp in the scene. What of the frame lies inside a landmark's own bounds is lit by what it is, in the street air's last pass; six at most, those
+    greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.
+  - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
+    of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
+    `src/world/partkit.js`: a line by the unit's name).
 - Its trams, trains and boats move (26 Dec 2026, Martin, of twenty ideas for the city: "Do, 1 2 3 4 5 8 ..."; `src/world/riga/lines.js`, `&lines=0`; `tools/riga/parts/rails.md`, "Trams,
   trains and boats that move"): 129 trams and trains on the city's own rails and 32 boats, each where the clock all players share says it is (`timetable.js`: no message, no list of
   them anywhere), so what changes a way, a speed or a stop goes into the tools and `node tools/riga/lines-test.mjs` holds that no two ever meet. They stop for nothing: a car in

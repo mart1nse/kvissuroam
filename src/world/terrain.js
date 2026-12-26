@@ -26,6 +26,7 @@ import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, treeShadeGround, treeShadeUnifor
 import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
+import { MOSSY } from './fin/moss.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
 import { nearby } from '../still.js';
 import { cutGround } from './groundcut.js';
@@ -1196,7 +1197,11 @@ ${HML ? '                eGap *= rxR; eOut *= rxR;\n' : ''}                loose
             sCol *= 1.0 + 0.8 * dot(sSl, normalize(uSunDir.xz));
             float sMoss = smoothstep(0.5, 0.75, texture2D(uDetail, vWxz * 0.013 + 0.23).r * 1.6 - 0.6) * smoothstep(0.35, 0.7, texture2D(uDetail, vWxz * 0.11 + 0.5).r);
             vec3 sFill = mix(vec3(0.12, 0.105, 0.09), vec3(0.105, 0.135, 0.055), sMoss);
-            vec3 sNear = mix(sFill, sCol, tTop) * (0.82 + 0.36 * (grain - 0.25));
+${MOSSY ? `            // (Finland, src/world/fin/moss.js: more of it, most by the kerb, a warm olive that is no emerald before northern lights, and over the stones' edges)
+            float sMs = smoothstep(0.46, 0.72, texture2D(uDetail, vWxz * 0.031 + 0.61).r * 1.6 - 0.62 + 0.3 * (1.0 - smoothstep(0.45, 0.98, rdS.g)));
+            sFill = mix(sFill, mix(vec3(0.1, 0.105, 0.03), vec3(0.2, 0.2, 0.055), grain), sMs);
+            tTop *= 1.0 - 0.85 * sMs * smoothstep(-0.03, -0.004, tD + 0.02 * (grain - 0.5));
+` : ''}            vec3 sNear = mix(sFill, sCol, tTop) * (0.82 + 0.36 * (grain - 0.25));
             // beyond the single stone: courses and patches of a metre, of four and of twenty
             float p0 = texture2D(uDetail, vWxz * vec2(0.055, 0.12) + 0.6).r * 2.0 - 1.0, p1 = texture2D(uDetail, vWxz * vec2(0.013, 0.027)).r * 2.0 - 1.0, p2 = texture2D(uDetail, vWxz * 0.0041 + 0.4).r * 2.0 - 1.0, p3 = texture2D(uDetail, vWxz * 0.0009 + 0.7).r * 2.0 - 1.0;
             vec3 sFar = vec3(0.248, 0.224, 0.21) * (0.42 + 0.36 * p0 + 0.34 * p1 + 0.46 * p2);

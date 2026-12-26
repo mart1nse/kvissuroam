@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
+import { WINDY, WIND, WIND_GLSL } from './wind.js';
 
 const STEP = 9;                                  // m driven between two fillings
 const SHADE = 105;                               // (m from the car: further off no part's shadow falls into the sun's shadow box, 70 m to each side)
@@ -30,11 +31,34 @@ const WOVEN = `
           float wv = vWeave > 2.5 ? wire(vPP.x, 0.125, 0.018) : vWeave > 1.5 ? max(wire(vPP.x + vPP.y, 0.075, 0.0045), wire(vPP.x - vPP.y, 0.075, 0.0045)) : max(wire(vPP.x, 0.05, 0.005), wire(vPP.y, 0.2, 0.009));
           if (wv * (1.0 - smoothstep(28.0, 60.0, vWeaveD)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.94 + 0.04) discard;
         }`;
+// What hangs in the street moves with the page's one wind (src/world/wind.js; Martin, 26 Dec 2026, of twenty things for Riga: "5", one wind through
+// trees, flags, awnings and leaves): the strip of cloth along an awning's edge ripples, a shop sign swings on its bracket. A byte a corner says how
+// far, made as the unit is read; the other units have none, and an attribute that is not there is 0. By the unit's name, or
+// by the word a kit's own list gives it (its eighth: `hung`, the Old Town's iron signs); in m of the unit.
+const SWAY = {
+  awning: (x, y, z) => (z > 1.07 && y < 2.4 ? 1 : 0),
+  sign: (x, y, z) => (z > 0.2 && y < -0.04 ? 0.5 * Math.min(1, (-0.02 - y) / 0.7) : 0),      // (under a half: it swings)
+  hung: (x, y, z) => (z > 0.27 && y < -0.12 ? 0.5 * Math.min(1, (-0.04 - y) / 0.7) : 0),
+};
+const SWAYS = `
+        if (aSway > 0.0) {
+          vec2 at = instanceMatrix[3].xz;
+          float g = 0.2 + 1.1 * gustAt(at), own = fract(at.x * 0.37 + at.y * 0.61) * 6.283, l = position.x * length(instanceMatrix[0].xyz);
+          float v = sin(uWind.z * 2.25 + own + l * 0.8), w = sin(uWind.z * 5.1 + own * 2.0 + l * 4.2);
+          if (aSway > 0.75) transformed += vec3(0.0, 4.0 + 5.0 * v, 9.0 + 9.0 * v + 7.0 * w) * g;
+          else transformed.x += aSway * 2.0 * g * (14.0 * v + 3.0 * w);
+        }`;                                       // (in the unit's own steps, 200 to a metre; each wave a whole number of times into the wind's clock)
+function swayOf(f, pos, n) {
+  const out = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) out[i * 4] = Math.round(255 * f(pos[i * 4] * 0.005, pos[i * 4 + 1] * 0.005, pos[i * 4 + 2] * 0.005));
+  return out;
+}
 function material(ao, weave, neon) {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (sh) => {
     sh.uniforms.tShade = { value: ao };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VERT}${weave ? 'flat varying float vWeave; varying float vWeaveD;' : ''}${neon ? 'flat varying float vNeon;' : ''}`)
+    if (WINDY) sh.uniforms.uWind = WIND;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VERT}${WINDY ? `attribute float aSway;${WIND_GLSL}` : ''}${weave ? 'flat varying float vWeave; varying float vWeaveD;' : ''}${neon ? 'flat varying float vNeon;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 pc = mix(aIn.rgb, aCol.rgb, step(0.5, aCol.a));
         vLit = step(0.5, aCol.a) * step(aCol.a, 0.998);
@@ -42,7 +66,7 @@ function material(ao, weave, neon) {
         ${neon ? 'vNeon = step(0.3, aCol.a) * step(aCol.a, 0.5);' : ''}
         float rch = aIn.a * 510.0;
         vGone = smoothstep(rch * 0.86, rch, distance(instanceMatrix[3].xyz, cameraPosition));
-        ${weave ? 'vWeave = aCol.a < 0.5 && aCol.r < 0.5 ? floor(aCol.r * 255.0 + 0.5) : 0.0; vWeaveD = distance((instanceMatrix * vec4(position.xyz, 1.0)).xyz, cameraPosition);' : ''}`);
+        ${weave ? 'vWeave = aCol.a < 0.5 && aCol.r < 0.5 ? floor(aCol.r * 255.0 + 0.5) : 0.0; vWeaveD = distance((instanceMatrix * vec4(position.xyz, 1.0)).xyz, cameraPosition);' : ''}${WINDY ? SWAYS : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;
         uniform sampler2D tShade;${neon ? 'flat varying float vNeon;' : ''}${weave ? `${WEAVE} varying float vWeaveD;` : ''}
@@ -109,6 +133,8 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
       g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true));
       g.setAttribute('aShade', new THREE.BufferAttribute(at, 2, true));
+      const sway = WINDY && SWAY[units[k][7] ?? units[k][0]];
+      if (sway) g.setAttribute('aSway', new THREE.BufferAttribute(swayOf(sway, pos, n), 4, true));
       const inst = new THREE.InstancedBufferAttribute(new Uint8Array(cap * 4), 4, true);
       inst.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('aIn', inst);

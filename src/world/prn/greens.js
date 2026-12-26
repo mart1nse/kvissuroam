@@ -19,6 +19,8 @@ import { haze } from '../../still.js';
 import { TOWN_GREEN } from '../../city.js';
 import { TOWN } from '../townfine.js';
 import { SURFACE } from '../data.js';
+import { WALLS } from '../housewalls.js';              // (Finland's walls have a creeper of their own: src/world/fin/creeper.js)
+import { WIND, WINDY, WIND_GLSL } from '../wind.js';
 import { treeTone } from '../realtrees.js';
 import { KIND, EDGE, DORMER, PLATE, further } from '../tartu/houses.js';
 import { HEDGE, posts } from './yards.js';
@@ -104,15 +106,16 @@ const wallShape = () => geometryOf([[[[-0.5, 0, 0.02], [0.5, 0, 0.02], [0.5, 1, 
 // ------------------------------------------------------------------ the one material
 const HEAD = `
   attribute vec4 aP; attribute vec4 aS; attribute vec4 aT; attribute vec4 aF;
-  uniform float uGT; uniform vec3 uGEye; varying float vGGone; varying float vGUp;`;
+  uniform float uGT; uniform vec3 uGEye; varying float vGGone; varying float vGUp;${WINDY ? WIND_GLSL : ''}`;
 const PLACE = `
   // (aP: its place and turn; aS: metres wide and high in 1/50, its cell, its reach in 2 m)
   vec3 transformed; {
     float ca = cos(aP.w), sa = sin(aP.w); vec3 q = position * vec3(aS.x, aS.y, aS.x) * 5.1;
-    float gust = sin(uGT * 1.3 + aP.x * 0.11 + aP.z * 0.07) + 0.5 * sin(uGT * 3.4 + aP.x * 0.7 + position.x * 3.0);
+${WINDY ? '' : `    float gust = sin(uGT * 1.3 + aP.x * 0.11 + aP.z * 0.07) + 0.5 * sin(uGT * 3.4 + aP.x * 0.7 + position.x * 3.0);
     q.xz += position.y * position.y * aT.a * 0.12 * gust * vec2(0.8, 0.5);
-    transformed = aP.xyz + vec3(ca * q.x + sa * q.z, q.y, ca * q.z - sa * q.x);
-    float rch = aS.w * 510.0; vGGone = max(smoothstep(rch * 0.8, rch, distance(aP.xyz, uGEye)), 1.0 - smoothstep(0.9, 2.4, distance(transformed, uGEye))); vGUp = position.y;
+`}    transformed = aP.xyz + vec3(ca * q.x + sa * q.z, q.y, ca * q.z - sa * q.x);
+${WINDY ? `    { float g = gustAt(aP.xz); transformed.xz += position.y * position.y * aT.a * (uWind.xy * (0.04 + 0.34 * g) + (0.04 + 0.09 * g) * vec2(sin(uGT * 3.4 + aP.x * 0.7 + position.x * 3.0), sin(uGT * 2.7 + aP.z * 0.9))); }      // (the wind that goes over the map: src/world/wind.js)
+` : ''}    float rch = aS.w * 510.0; vGGone = max(smoothstep(rch * 0.8, rch, distance(aP.xyz, uGEye)), 1.0 - smoothstep(0.9, 2.4, distance(transformed, uGEye))); vGUp = position.y;
   }`;                                    // (and nothing hangs right before the camera as it goes past)
 const CELL = `
   { float cl = floor(aS.z * 255.0 + 0.5), cx = mod(cl, 4.0), cy = floor(cl * 0.25);
@@ -120,7 +123,7 @@ const CELL = `
 const GONE = 'if (vGGone > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vGGone) discard;';
 function materials(map, uniforms) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
-  const bind = (sh) => { sh.uniforms.uGT = uniforms.time; sh.uniforms.uGEye = uniforms.eye; };
+  const bind = (sh) => { sh.uniforms.uGT = uniforms.time; sh.uniforms.uGEye = uniforms.eye; if (WINDY) sh.uniforms.uWind = WIND; };
   m.onBeforeCompile = (sh) => {
     bind(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${HEAD} varying vec3 vGT; varying vec3 vGF;`)
@@ -305,7 +308,7 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
       continue;
     }
     // a vine up a wall: a bare gable first, the old masonry most
-    if (vines < 1 && L > 3 && top > 3 && seed > (rec === KIND.classic || rec === KIND.redbrick ? 0.72 : home ? 0.88 : 0.95) && (nc < 2 || h > 0.8)) {
+    if (!WALLS.grown && vines < 1 && L > 3 && top > 3 && seed > (rec === KIND.classic || rec === KIND.redbrick ? 0.72 : home ? 0.88 : 0.95) && (nc < 2 || h > 0.8)) {
       vines++;
       const n = Math.max(1, Math.min(3, Math.floor(L / 2.6))), red = hash(H.z, H.x, 7);
       for (let k = 0; k < n; k++) {

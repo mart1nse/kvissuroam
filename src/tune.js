@@ -20,7 +20,7 @@
 
 // The groups that fold (Martin, 26 Dec 2026: "put them into roughly 5-6 collapsale logical groups for eassier navigation with a searchbox on
 // top"), each with a few small headings in it; a slider: name, label, from, to, step and the words the search box finds it by beside its label
-// and its name. A new value goes into the part it belongs to, not at the end (tools/tune-test.mjs: none twice, none without a home).
+// and its name; and, where each stop is a kind and no amount, what each is called. A new value goes into the part it belongs to, not at the end (tools/tune-test.mjs: none twice, none without a home).
 export const GROUPS = [
   ['PICTURE AND LENS', [
     ['COLOUR', [
@@ -171,6 +171,7 @@ export const GROUPS = [
     ['ROAD', [
       ['gloss', 'ROAD SHEEN', 0, 5, 0.1, 'tarmac asphalt mirror'],
       ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05, 'tarmac gloss light'],
+      ['moonc', 'MOON SHINE', 0, 5, 1, 'road colour reflection streak silver blue green violet copper', ['A · WARM CREAM', 'B · SILVER', 'C · SILVER, BLUE', 'D · SILVER, GREEN', 'E · ROSE, VIOLET', 'F · COPPER']],
       ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05, 'tarmac road gloss race track'],
       ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05, 'road asphalt reflection wet'],
       ['line', 'MIRROR ON THE RACING LINE', 0, 2, 0.05, 'road tarmac race track'],
@@ -337,7 +338,7 @@ export function createTune({ get, put, phone = false, skies = null }) {
     const parts = some.map(([p, rs]) => {
       const title = div(body, 'padding:7px 0 1px;font-size:9px;letter-spacing:.16em;color:rgba(255,255,255,.55);');
       title.textContent = p; title.dataset.p = '';
-      return { title, rows: rs.map(([k, label, lo, hi, step]) => { const r = slider(body, label, lo, hi, step, () => +get(k), (v) => put(k, v), (v) => v.toFixed(digits(step))).parentElement; r.dataset.k = k; return [k, r]; }) };
+      return { title, rows: rs.map(([k, label, lo, hi, step, , says]) => { const r = slider(body, label, lo, hi, step, () => +get(k), (v) => put(k, v), (v) => (says ? says[Math.round(v)] : v.toFixed(digits(step)))).parentElement; r.dataset.k = k; return [k, r]; }) };
     });
     groups.push({ name, el, cap, body, parts });
   }

@@ -24,8 +24,8 @@ const squares = new Map();                                                    //
 
 function read(buf, x0, z0) {
   const h = new Uint16Array(buf, 0, 4), [nt, nv, nl] = h, v = new Uint16Array(buf, 8, nv * 4), index = new Uint16Array(buf, 8 + nv * 8, nt * 3);
-  const x = new Float32Array(nv), z = new Float32Array(nv), up = new Float32Array(nv), y = new Float32Array(nv);
-  for (let i = 0; i < nv; i++) { x[i] = v[i * 4] / 100; z[i] = v[i * 4 + 1] / 100; up[i] = v[i * 4 + 2] / 1000; y[i] = ((v[i * 4 + 3] << 16) >> 16) / 100; }
+  const x = new Float32Array(nv), z = new Float32Array(nv), y = new Float32Array(nv);
+  for (let i = 0; i < nv; i++) { x[i] = v[i * 4] / 100; z[i] = v[i * 4 + 1] / 100; y[i] = ((v[i * 4 + 3] << 16) >> 16) / 100; }
   // the triangles by the cell they lie in (each lies in one: they are cut on the ground's 2 m squares)
   const cell = new Uint16Array(nt), heads = new Uint16Array(N * N + 1), order = new Uint16Array(nt);
   for (let t = 0; t < nt; t++) {
@@ -44,19 +44,22 @@ function read(buf, x0, z0) {
     for (let k = 0; k < n; k++, o += 6) { p[k * 3] = dv.getInt16(o, true) / 50; p[k * 3 + 1] = dv.getInt16(o + 2, true) / 50; p[k * 3 + 2] = dv.getInt16(o + 4, true) / 100; }
     lines.push({ kind, ends, n, p });
   }
-  return { x0, z0, x, z, up, y, index, heads, order, lines };
+  return { x0, z0, x, z, y, index, heads, order, lines };
 }
 
-// how much higher than the map's ground the paving goes on, at a point
+// how much higher than the map's ground the paving goes on, at a point: the triangle as it is drawn less the ground there. (The file's own rise is
+// right at a triangle's corners alone: between them the map's ground bends, metres where it falls into the sea, and the wheels met ridges of up
+// to 0.7 m on a street's bridge beside a quay, the tram's stones drawn over them. Martin, 26 Dec 2026: "some bumps/jumps in helsinki")
+let ground = null;
 function riseAt(x, z) {
   const sx = Math.floor((x - G0) / S), sz = Math.floor((z - G0) / S), q = squares.get(sx * 1000 + sz);
   if (q === undefined) return 0;
-  const px = x - q.x0, pz = z - q.z0, c = Math.floor(pz / C) * N + Math.floor(px / C), { index: I, x: X, z: Z, up } = q;
+  const px = x - q.x0, pz = z - q.z0, c = Math.floor(pz / C) * N + Math.floor(px / C), { index: I, x: X, z: Z, y } = q;
   for (let i = q.heads[c]; i < q.heads[c + 1]; i++) {
     const t = q.order[i] * 3, a = I[t], b = I[t + 1], d = I[t + 2], ux = X[b] - X[a], uz = Z[b] - Z[a], wx = X[d] - X[a], wz = Z[d] - Z[a], rx = px - X[a], rz = pz - Z[a], det = ux * wz - uz * wx;
     const f = (rx * wz - rz * wx) / det, g = (ux * rz - uz * rx) / det;
     if (f < -1e-3 || g < -1e-3 || f + g > 1.001) continue;
-    return up[a] + (up[b] - up[a]) * f + (up[d] - up[a]) * g;
+    return Math.max(0, y[a] + (y[b] - y[a]) * f + (y[d] - y[a]) * g - ground.rawAt(x, z));
   }
   return 0;
 }
@@ -93,6 +96,7 @@ async function ask(s) {
 export function quaysWorld(world) {
   if (!QUAYS) return;
   list = fetch(`${DATA}list.json`).then((r) => r.json()).then((l) => { for (const k of l) has.add(k); }).catch((e) => console.warn(`quays: ${e.message}`));
+  ground = world;
   world.onSectorAsk(ask);
   world.onSectorUnload((s) => { squares.delete(s.sx * 1000 + s.sz); });
   world.addBump({ x0: -1e6, z0: -1e6, x1: 1e6, z1: 1e6, noKerb: true, at: riseAt, top, clearOf });

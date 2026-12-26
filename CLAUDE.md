@@ -1979,6 +1979,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   draws only the box of the frame where the seen water stands, its camera's projection cut to it (`boxOf`; the water
   fades to the look round past it, `uWaterRect`). A Toomemägi lap: 18 mirror drawings in 150 frames before, 2 after.
 
+## The garage of three countries, live with Finland (26 Dec 2026)
+Martin picked it out of clickable drafts ("yep i think we have a winner"): TRACKS, FREE ROAM and MAP over a row of cars and DRIVE. `GARAGE_MAP` in `src/city.js` is the one switch (`&garage=0` the garage of before, which is
+what an older test that clicks `#cards` or `#carlist` wants in its address); `src/garagemap/` has it all, `index.js` the page, `data.js` what it knows.
+- A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` and its pictures in `public/garage/`;
+  `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
+- The page keeps no pick of its own: a press goes through `pick` in `src/main.js`, the track cards of before still say what DRIVE does, and a place picked in another city goes along in the address (`at`).
+- Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
+
 ## Buttons and full screen on phones (26 Dec 2026)
 Martin: "some buttons like options etc some times do not react on iPhone. Also check full screen thing". A browser sends no click at all for a tap while another finger is on the glass (GAS held), nor for one that slides.
 - `src/taps.js` makes the click itself as the finger goes up, for whatever listens for `click`: a new button needs nothing. A new list that a finger scrolls goes into `SCROLLS` there, or a drag in it scrolls nothing.
@@ -2757,6 +2765,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - Its walls take a car's speed for as long as it leans on them (26 Dec 2026; Martin: "review scenarios of riding the walls fro quicker corner speed"): `SCRUB` in `thunderplan.js`, `wallScrub`
   in `src/cars/physics.js`. A box of `world.addSolids` or a pier says `scrub`; one that does not is as it was, to the last figure. Without it a bend taken flat out along the wall was 1.5 to 2 s
   quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day. A hit takes more than a touch, or a slow car's quickest brake is the tyres.
+  Since that evening so much only along the outside of the turns (`OUTER` there, `scrubAt(side, station)`; he: "reduce the stickyness of the walls ... in the places it will not gain much time. leave the
+  stickyness to to the outer edges of turns"): the other walls, three fifths, take a seventh of it (`SCRUB_LIGHT`). A changed bend moves its line in that list; `thunder-limits-test.mjs` finds an outside left out.
 - One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
   Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 
@@ -2841,7 +2851,8 @@ Martin: "also invlude the shading of buildings that seem quite flat from one end
 - A flat wall has one normal, so sun and sky light all of it alike. Now light lies in soft pools some 20 m wide by the place on the map, so it goes round a corner and on to the next house without a seam; a recipe's long
   wall is lighter at its end nearer the sun; paint is bleached here and there; and seen flat along it a wall takes a little of the haze's colour. A new wall needs nothing for it: the recipes call `wAlong`, every plain Lambert
   material has it by the kind's one hook. Only a material with a hook of its own that does not call the kind's is left out.
-- It is two reads of a small noise, no picture or program: 3 to 4 % of what the houses cost. It is laid on after the lines that know a window by its colour (`src/glass.js`): a grey wall in a pool of shade is as blue as a pane.
+- No picture or program. A recipe's wall works its pools out at its corners (`ALONG_VERTEX`: four figures along it, 6 bits each, in the free part of a value the corner handed over already) and a pixel only goes from one to
+  the next; a noise in every pixel was most of the cost (the same evening, Martin: "anything that could be done to the 3 to 4 % to reduce it?"). Only a plain material's wall, which does not know its own ends, asks the noise. It is laid on after the lines that know a window by its colour (`src/glass.js`): a grey wall in a pool of shade is as blue as a pane.
 
 ## Paving stones that stand up out of their joints, all seven cities (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`

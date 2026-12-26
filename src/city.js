@@ -87,6 +87,9 @@ try {
 // new city. Lets put it under riga=1"): public/data/riga/, baked by tools/riga, its own room 'riga', the Biķernieki circuit as
 // its lap ('toome', as every city's). Behind a key of its own, ?riga=1: no other page lists it, counts it or can go there.
 export const RIGA_FLAG = RAPLA_FLAG && q.get('riga') === '1';
+// The garage of three countries (src/garagemap/; Martin, 26 Dec 2026: "put it behind fin=1 waiting for the live switch"): TRACKS,
+// FREE ROAM and MAP with the countries as tabs. To launch it for everyone: `RAPLA_FLAG` alone here for the two keys. &garage=0 the garage of before.
+export const GARAGE_MAP = (FIN_FLAG || RIGA_FLAG) && q.get('garage') !== '0';
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
 export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : picked === 'hameenlinna' && FIN_FLAG ? 'hameenlinna' : picked === 'helsinki' && FIN_FLAG ? 'helsinki' : picked === 'riga' && RIGA_FLAG ? 'riga' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
@@ -343,7 +346,8 @@ export function fetchAhead(city) {
 // drive: straight onto the road there, no start screen (DRIVE in the garage with the other city's track picked, and
 // the city button while driving): the loading screen says where to (index.html, ?go=1) and the car is put on the
 // track's start (track: 'raadi' for the Majoraadi stage).
-export function goCity(city, { drive = false, track = '', dch = '' } = {}) {
+// at: a place to be put at instead of the track's start (FREE ROAM in the garage: 'x,z,the map spot's id', or 'drift').
+export function goCity(city, { drive = false, track = '', dch = '', at = '' } = {}) {
   try { localStorage.setItem(KEY, city); } catch { /* private mode: the address carries it */ }
   const u = new URL(location.href);
   if (u.searchParams.get('tln') === '1') u.searchParams.delete('tln');
@@ -354,5 +358,7 @@ export function goCity(city, { drive = false, track = '', dch = '' } = {}) {
   // (a drag challenge from the other city taken: its key, said to this city's room on arrival, src/race/dragcall.js)
   u.searchParams.delete('dch');
   if (dch) u.searchParams.set('dch', dch);
+  u.searchParams.delete('at');
+  if (at) u.searchParams.set('at', at);
   location.href = u.toString();
 }

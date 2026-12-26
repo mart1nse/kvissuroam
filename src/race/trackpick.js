@@ -417,5 +417,5 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // (back on this city's own tracks: the car drove on here with the other city's still shown, main.js startDriving)
   function home() { if (view !== CITY) { view = CITY; render(); onView?.(view); } }
   // away: the other city's track picked here, { city, track, name } (null: this city's tracks are the ones shown)
-  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, fit, el, head };
+  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, pick: showCity, has: (c, t) => cardsOf(c).some((x) => x.id === t), follow, home, render, fit, el, head };
 }

@@ -16,7 +16,7 @@ import { shadeSet } from './shade.js';
 import { lumpGeometry, bushGeometry } from './bushes.js';
 
 const FILES = 'data/trees/';
-let ready = null, got = null, phone = false, far = 128, sunFrom = null;
+let ready = null, got = null, giveUp = null, phone = false, far = 128, sunFrom = null;
 
 function texture(levels, kind, name, aniso) {
   const L = levels, F = kind === 'bc5' ? THREE.RED_GREEN_RGTC2_Format : kind === 'eac' ? THREE.RG11_EAC_Format : THREE.RGFormat;
@@ -65,6 +65,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
   ready = new Promise((ok) => {
     const files = {}, left = new Set(ids), hands = Array.from({ length: Math.min(small ? 2 : 3, ids.length) }, () => new Worker(new URL('./trees.worker.js', import.meta.url), { type: 'module' }));
     const end = (v) => { for (const w of hands) w.terminate(); ok(v); };
+    giveUp = () => end(null);
     ids.forEach((id, i) => hands[i % hands.length].postMessage({ url: url(id), kind: pack }));
     for (const w of hands) {
       w.onmessage = ({ data: m }) => {
@@ -82,7 +83,13 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
   }).then((v) => (got = v));
   return ready;
 }
-export const treesReady = () => ready || Promise.resolve(null);
+// All else a start needs is in: `ms` more for the trees, then the painted ones stand there. On a line too slow for their files, or with one that never
+// comes, the loading bar would stand still for good and after 45 s say that the map is not coming (`node tools/trees/late-test.mjs`).
+export async function treesBy(ms) {
+  const late = setTimeout(() => { if (!got && giveUp) { console.warn(`trees: their files were not here ${ms / 1000} s after the map (the painted trees instead)`); giveUp(); } }, ms);
+  await ready;
+  clearTimeout(late);
+}
 
 // Hämeenlinna's trees come from the laser scan without their kind (a broad leaf or a needle, how high and how wide): the broad ones are
 // shared out here as Finnish towns plant and grow them, each tree by its own place, six in ten as most of those round it are. And none

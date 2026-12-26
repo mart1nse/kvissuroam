@@ -1,28 +1,31 @@
 // A phone's start asks for its graphics programs a few at a time (calmStart in src/warm.js, `calmFrame` in src/main.js; 25 Dec 2026, Martin's
 // Android phone opening Riga: "The browser has turned 3D graphics off for this page"): behind the loading bar no frame asks for more than MOST,
 // no big one is made inside a drawing, and the page ends with the kinds of program the old way (?calmstart=0) makes. Nothing is drawn, only asked for.
+// And none of them hands more than HANDED values from its corners to its pixels (tools/varyings.mjs): a phone's card may have room for 15, not one more, and
+// a program that has more is simply not made there. (26 Dec 2026: 12 in Estonia's cities, 14 in Finland's and Riga, their houses; the far trees had 17.)
 //   node tools/calm-start-test.mjs [q=riga=1&city=riga]      (dev server on 5198 or PORT; half a minute)
 import { createRequire } from 'node:module';
+import { handed } from './varyings.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const q = (process.argv.slice(2).find((a) => a.startsWith('q=')) || 'q=riga=1&city=riga').slice(2), PORT = process.env.PORT || 5198;
-const MOST = 8, BIG = 40000;                        // (two of the start's own, an object of several materials, and in the same frame the two shadow programs, the hidden-things check's and a
+const MOST = 8, HANDED = 14, BIG = 40000;                        // (two of the start's own, an object of several materials, and in the same frame the two shadow programs, the hidden-things check's and a
                                                     // small one: 6 seen in Pärnu; a big one: characters of source, the game's surfaces)
 const b = await chromium.launch();
 async function start(extra) {
   const c = await b.newContext({ viewport: { width: 904, height: 407 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Phone) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' });
   await c.addInitScript(() => {
-    const links = window.__links = [], P = WebGL2RenderingContext.prototype, text = new WeakMap(), whole = new WeakMap();
+    const links = window.__links = [], P = WebGL2RenderingContext.prototype, text = new WeakMap(), whole = new WeakMap(), both = new WeakMap();
     let frame = 0;
     const tick = () => { frame++; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[k] = () => {};
     const { shaderSource, attachShader, linkProgram } = P;
     P.shaderSource = function (s, t) { text.set(s, t); return shaderSource.call(this, s, t); };
-    P.attachShader = function (p, s) { whole.set(p, (whole.get(p) || '') + text.get(s)); return attachShader.call(this, p, s); };
+    P.attachShader = function (p, s) { whole.set(p, (whole.get(p) || '') + text.get(s)); both.set(p, [...(both.get(p) || []), text.get(s)]); return attachShader.call(this, p, s); };
     P.linkProgram = function (p) {
       const t = whole.get(p), st = new Error().stack;
       let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
-      links.push({ frame, h, size: t.length, drawn: /renderBufferDirect/.test(st), bar: parseInt(document.getElementById('loadbar')?.style.width) || 0, name: (/#define SHADER_NAME (\S+)/.exec(t) || [])[1] || '' });
+      links.push({ frame, h, size: t.length, drawn: /renderBufferDirect/.test(st), bar: parseInt(document.getElementById('loadbar')?.style.width) || 0, name: (/#define SHADER_NAME (\S+)/.exec(t) || [])[1] || '', texts: /calmstart=0/.test(location.search) ? null : both.get(p) });
       return linkProgram.call(this, p);
     };
     localStorage.setItem('kvissuroam.gfx', 'high');
@@ -51,4 +54,6 @@ const most = row(now);
 check(most.length <= MOST, `at most ${most.length} programs asked for in one frame behind the bar (${MOST} allowed; ${row(was).length} the old way): ${most.map((l) => `${l.name || '?'} ${Math.round(l.size / 1000)}k${l.drawn ? ' drawn' : ''}`).join(', ')}`);
 check(!big.length, `no big program made inside a drawing ${big.map((l) => l.name).join(', ')}`);
 check(missing.length <= 2, `the same kinds as the old way: ${a.size} and ${o.size}, ${missing.length} not made ahead`);
+const told = now.links.map((l) => { const [v, f] = /gl_Position/.test(l.texts[0]) ? l.texts : [l.texts[1], l.texts[0]]; return { name: l.name || '?', names: handed(v, f) }; }).sort((x, y) => y.names.length - x.names.length);
+check(told[0].names.length <= HANDED, `at most ${told[0].names.length} values handed from a program's corners to its pixels (${HANDED} allowed): ${told[0].name}, ${told[0].names.join(' ')}`);
 process.exit(bad ? 1 : 0);

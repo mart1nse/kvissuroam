@@ -95,6 +95,15 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
   await p.waitForTimeout(15000);
   // (what is built by the work queue a while after start, the undergrowth and its young trees, is in before programs are counted)
   await p.waitForFunction(() => !__game.rplGreen?.() || __game.rplGreen().info().built, null, { timeout: 60000 }).catch(() => {});
+  // (and for the three that are held against each other, until the place has made its own programs, parked cars and all: on a slow machine those
+  // came while the finish was being tried and were taken for its own, 26 Dec 2026)
+  if (['without', 'plain', 'smoothed'].includes(name)) await p.evaluate(async () => {
+    const made = __game.renderer.info.programs, t0 = performance.now();
+    for (let n = 0, since = t0; performance.now() - since < 25000 && performance.now() - t0 < 150000;) {
+      await new Promise((r) => setTimeout(r, 500));
+      if (made.length !== n) { n = made.length; since = performance.now(); }
+    }
+  });
   await p.waitForTimeout(3000);
   // (the HUD out of the picture, as tools/rapla-look-shots.mjs)
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
@@ -130,6 +139,23 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     r.mirrors = await p.evaluate(() => ({ on: __game.reflect.on, rounds: __game.reflect.rounds, holds: __game.reflect.holds }));
   }
   out[name] = { ...r, ...pic };
+  // (and once with the look's dark corners off, to be held against the page without the finish at the end: Rapla's VIGNETTE is 1.4, which takes 23 of 92)
+  if (name === 'plain' || name === 'smoothed') {
+    const vig = await p.evaluate(() => { const v = __game.lookGet('vig'); __game.look.set({ vig: 0 }); return v; });
+    await p.waitForTimeout(5000);
+    out[name].flat = (await read((await p.screenshot({ timeout: 180000 })).toString('base64'))).mean;
+    // (and once straight to the screen: every program that drew into the frame's picture is the screen's own, or it would be made anew here.
+    // The page without the finish says no more how many are its own for `plain`: with edge smoothing leaves have programs of their own, COVER_FADE)
+    out[name].anew = await p.evaluate(async (vig) => {
+      const made = __game.renderer.info.programs, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      __game.look.set({ vig });
+      const n = made.length;
+      __game.look.on = false; await wait(5000);
+      const more = made.length - n;
+      __game.look.on = true; await wait(3000);
+      return more;
+    }, vig);
+  }
   // the car's paint mirroring the place (src/reflect.js): every city's page with the richer look, so all but ?rich=0 (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
   if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=(parnu|tartu|tallinn|helsinki|riga)/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
@@ -269,8 +295,9 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
 for (const name of ['plain', 'smoothed']) {
   const a = out[name], w = out.without;
   if (!a || !w) continue;
-  check(name, Math.abs(a.mean - w.mean) < 0.25 * w.mean, `about as bright as without the finish (${a.mean.toFixed(1)} against ${w.mean.toFixed(1)})`);
-  check(name, a.programs - w.programs >= 5 && a.programs - w.programs <= 9, `the finish's own programs and no more (${a.programs - w.programs} more than without, 6 its own and 3 the clouds')`);
+  check(name, Math.abs(a.flat - w.mean) < 0.25 * w.mean, `about as bright as without the finish, its dark corners off (${a.flat.toFixed(1)} against ${w.mean.toFixed(1)})`);
+  check(name, a.anew <= 1, `the scene drawn into the frame's picture by the screen's own programs (${a.anew} made anew straight to the screen, 1 at most)`);
+  if (name === 'smoothed') check(name, a.programs - w.programs >= 5 && a.programs - w.programs <= 9, `the finish's own programs and no more (${a.programs - w.programs} more than without, 6 its own and 3 the clouds')`);
 }
 await b.close();
 console.log(bad.length ? `\n${bad.length} FAILED:\n  ${bad.join('\n  ')}` : '\nall as it should be');

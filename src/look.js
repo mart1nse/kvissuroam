@@ -347,7 +347,8 @@ void main() {
   // should look nearly full"): a Catmull-Rom curve through the 4 x 4 frame pixels round the point, read in five
   // filtered taps, kept within the four nearest pixels' range so an edge gets no bright or dark rim (as FSR 1's
   // stretch keeps its own), then a touch of sharpening by uSharp. Nine reads, and only where the frame is stretched.
-  if (uSharp > 0.0) {
+  // (none where an edge was smoothed: there the smoothed read stands, for sharpening an edge brings its steps back)
+  if (uSharp > 0.0 && ae.a <= 0.0) {
     vec2 tc = vUv / uPx, p = floor(tc - 0.5) + 0.5, f = tc - p;
     vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
     vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
@@ -362,8 +363,6 @@ void main() {
     // (the sharpening is weaker where the neighbourhood is already bright or dark to its limit, as AMD's CAS does)
     vec3 amp = clamp(min(lo, 1.0 - hi) / max(hi, vec3(0.001)), 0.0, 1.0);
     c = clamp(r + (r - (a + b + d + e) * 0.25) * uSharp * sqrt(amp), lo, hi);
-    // (on an edge the smoothed read stands, not the sharpened curve: sharpening an edge brings its steps back)
-    if (ae.a > 0.0) c = ae.rgb;
   }
 #ifdef BUILT_UP
   // (a picture built up over several frames, src/temporal.js, is a touch soft: a little back from the four pixels round it)
@@ -438,14 +437,18 @@ void main() {
       vec3 s1 = sw > 0.0 ? 0.5 * (texture2D(tSoft, vUv + t1).rgb + texture2D(tSoft, vUv - t1).rgb) : texture2D(tSoft, vUv).rgb;
       c = mix(c, s1, smoothstep(0.0, 0.5, k));
       // (the eighth read four times round, half its pixel apart: its own pixels' steps would show as blocks; with the
-      // swirl the four lie along the circle round the middle instead, a little squeezed across it)
-      vec2 e = uPx * 4.0;
-      vec3 s2;
-      if (sw > 0.0) {
-        vec2 t = tg * (0.004 + sw * 0.022), r = (rr > 0.001 ? rv / rr / a : vec2(0.0)) * 0.002;
-        s2 = texture2D(tSoft2, vUv + t * 1.5).rgb + texture2D(tSoft2, vUv + t * 0.5 + r).rgb + texture2D(tSoft2, vUv - t * 0.5 - r).rgb + texture2D(tSoft2, vUv - t * 1.5).rgb;
-      } else s2 = texture2D(tSoft2, vUv + vec2(e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(-e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(e.x, -e.y)).rgb + texture2D(tSoft2, vUv - e).rgb;
-      c = mix(c, s2 * 0.25, smoothstep(0.45, 1.0, k));
+      // swirl the four lie along the circle round the middle instead, a little squeezed across it; only where it counts,
+      // which with a towns' blur is hardly anywhere)
+      float w2 = smoothstep(0.45, 1.0, k);
+      if (w2 > 0.0) {
+        vec2 e = uPx * 4.0;
+        vec3 s2;
+        if (sw > 0.0) {
+          vec2 t = tg * (0.004 + sw * 0.022), r = (rr > 0.001 ? rv / rr / a : vec2(0.0)) * 0.002;
+          s2 = texture2D(tSoft2, vUv + t * 1.5).rgb + texture2D(tSoft2, vUv + t * 0.5 + r).rgb + texture2D(tSoft2, vUv - t * 0.5 - r).rgb + texture2D(tSoft2, vUv - t * 1.5).rgb;
+        } else s2 = texture2D(tSoft2, vUv + vec2(e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(-e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(e.x, -e.y)).rgb + texture2D(tSoft2, vUv - e).rgb;
+        c = mix(c, s2 * 0.25, w2);
+      }
       // The bubbles: the bright parts' small picture (the glow's second step) read on a ring as wide as the blur here,
       // eight reads; what is bright on that ring lights this pixel as the rim of its disc, the disc's middle less.
       if (uLenstype > 1.5 && k > 0.2) {
@@ -472,7 +475,7 @@ void main() {
 #ifdef DOF_SHOW
   gl_FragColor = vec4(vec3(1.0 - c0.a), 1.0); return;
 #endif
-  vec3 g = texture2D(tGlow, vUv).rgb;
+  vec3 g = uGlow + uHalo > 0.0 ? texture2D(tGlow, vUv).rgb : vec3(0.0);
   vec3 more = vec3(0.0);
 #ifdef LIGHT_SMALL
   // (worked out at a quarter of the size: LIGHT)
@@ -586,7 +589,7 @@ void main() {
   if (uFogGrain > 0.0) {
     // (a coarse grain in the fog, the look's fgrain: where the frame is near the fog's own colour, in cells of three
     // pixels and blotches of nine)
-    float fw = 1.0 - smoothstep(0.08, 0.34, distance(texture2D(tMap, vUv).rgb, uFogCol));
+    float fw = 1.0 - smoothstep(0.08, 0.34, distance(c0.rgb, uFogCol));
     float fg = 0.65 * hash(floor(gl_FragCoord.xy / 3.0) + fract(uTime) * 37.0) + 0.35 * hash(floor(gl_FragCoord.xy / 9.0) + fract(uTime) * 11.0) - 0.5;
     c += fg * fw * uFogGrain * 0.3;
   }
@@ -602,7 +605,7 @@ void main() {
   // grain a little apart, as a negative's three layers; 0 the even grain as before)
   float gl = dot(c, vec3(0.299, 0.587, 0.114)), gk = mix(1.0, 0.35 + 2.6 * gl * (1.0 - gl), uFilm);
   vec3 gr = vec3(hash(gl_FragCoord.xy + fract(uTime) * 61.0)) - 0.5;
-  gr = mix(gr, vec3(gr.r, hash(gl_FragCoord.yx + fract(uTime) * 43.0) - 0.5, hash(gl_FragCoord.xy * 1.37 + fract(uTime) * 29.0) - 0.5), 0.35 * uFilm);
+  if (uFilm > 0.0) gr = mix(gr, vec3(gr.r, hash(gl_FragCoord.yx + fract(uTime) * 43.0) - 0.5, hash(gl_FragCoord.xy * 1.37 + fract(uTime) * 29.0) - 0.5), 0.35 * uFilm);
   c += gr * uGrain * gk + bg * uBgrain * 0.09 * kBlur;
   gl_FragColor = vec4(c, 1.0);
 }`;

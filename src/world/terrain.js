@@ -165,10 +165,11 @@ const DAPPLE_READ = `if (uDapple.x > 0.0) {
     // (faded in from the shadow's box's edge and with distance, so a stretch of wood coming into the box at speed
     // takes its dapple slowly, not as a patch: Martin, 17 Dec 2026, at Pirita, "perhaps could use a bit of a fade in")
     float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.014, 0.171, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));`;
-export function dappleTop(shader) {
+// (`said`: the program knows uDapple already: leaftop.js)
+export function dappleTop(shader, said = false) {
   if (!RICH || TOUCH) return;
   shader.uniforms.uDapple = DAPPLE.on;
-  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDapple;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  shader.fragmentShader = (said ? shader.fragmentShader : shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDapple;')).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && NUM_DIR_LIGHTS > 0 && defined( SHADOWMAP_TYPE_PCF )
     ${DAPPLE_READ}
         float gFull = saturate(dot(normal, directionalLights[0].direction)) * directionalLights[0].color.g * RECIPROCAL_PI * diffuseColor.g;
@@ -258,7 +259,7 @@ export const WOOD = { tex: { value: null }, floor: { value: null }, mean: { valu
 // (the reads are taken along the view up to four at a time). The rest that has faded out by 95 m is not asked past it.
 // `?farground=0`: every read everywhere.
 const FAR_M = typeof location !== 'undefined' && /[?&]farground=0/.test(location.search) ? 0 : 1;
-const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farFade(float m) { return 1.0 - smoothstep(m, 2.5 * m, gM); }\n`;
+export const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farFade(float m) { return 1.0 - smoothstep(m, 2.5 * m, gM); }\n`;
 // The ground's light form (Martin, 24 Dec 2026: "a lot of people have regular work laptops ... smooth playing is nr 1 priority",
 // "however also while thinking of as much as the nice graphics as possible"; `?lightground=0`, `=1`). Weighed on the lowest level, the
 // ground's program cost the card 3.4 times what the page before the richer look asked of it (123 of a frame's 330 ms on the software card, 36

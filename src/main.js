@@ -25,6 +25,7 @@ import { createTemporal, sharperPictures, CARS as MOVERS } from './temporal.js';
 import { LED_LOOK } from './fogblack.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE, CAR_LIFT, CAR_ROAD, CAR_DAPPLE } from './reflect.js';
 import { glassMirror, GLASS, GLASS_MORE, GLASS_OTHER } from './glass.js';
+import { ALONG, WALL_ALONG, wallsAlong } from './world/alongwall.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
@@ -33,6 +34,7 @@ import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY
 import { BLADE_TONE, GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
+import { layUnderLeaves } from './world/leaftop.js';
 import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, START as CARD_START } from './cardframes.js';
 import { createHold } from './hold.js';
@@ -148,8 +150,9 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
+import { firstLand, landLine } from './citybar.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes, addKindProbe } from './warmkinds.js';
 import { createCareful, notDrawn } from './careful.js';
@@ -165,6 +168,7 @@ import { carAOShader, CAR_AO, carAOLow, carAOKind, bakeCarAO, carAOBox, carAOFra
 import { SM_RULES } from './race/smrules.js';
 import { AUDRU_RX } from './race/rxrules.js';
 import { TAPA_PRACTICE } from './race/tapapractice.js';
+import { VANTAA_PRACTICE } from './race/vantaapractice.js';
 import { parts } from './cities/parts.js';
 
 // (what two cities have, in both their files: the rallycross's timed lap, Pärnu's and Rapla's; the places made in Blender,
@@ -252,7 +256,7 @@ const { rigaWorld, rigaSpots, createBikernieki } = parts.riga;
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js, Ahvenisto's rallycross beside its circuit,
 // src/race/ahvrxrules.js)
 const RX_RULES = RAPLA ? SM_RULES : HML ? AHVRX_RX : TAPA ? parts.tapa.TAPA_RX : VANTAA ? VANTAA_RX : AUDRU_RX;
-const RX_PRACTICE = TAPA && TAPA_PRACTICE;       // (Tapa's autocross, a practice track for now: src/race/tapapractice.js)
+const RX_PRACTICE = (TAPA && TAPA_PRACTICE) || (VANTAA && VANTAA_PRACTICE);       // (Tapa's autocross and Vantaa's kart track, practice tracks for now: src/race/tapapractice.js, vantaapractice.js)
 const { spawnPose: rxSpawn, inBox: rxBox, nearSpawn: rxNear, where: rxWhere, P: RX_P, CPS: RX_CPS } = RX_RULES;
 
 // Tallinn (?tln=1, src/city.js): none of Tartu's hand-built places, its trackside and kerbs along Toomemägi, its parked
@@ -287,6 +291,7 @@ if (/[?&]vp=/.test(location.search)) import('./vpcheck.js').then((m) => m.vpChec
 document.body.classList.toggle('touch', isTouch);
 const params = new URLSearchParams(location.search);
 if (!TARTU && params.get('pastel') !== '0') installPastel(THREE);    // the places' paint in pastel (?pastel=0: as painted), src/world/pastel.js
+layUnderLeaves(THREE);                       // what lies on the ground takes the trees' shade as the ground does, src/world/leaftop.js
 
 const quality = isTouch
   ? { pixelRatio: Math.min(devicePixelRatio, 1.5), shadow: 1024, terrainStride: 2, tileRadius: 380, treeDetail: 0, treeShadows: false, thinTrees: true, anisotropy: 4, far: 2600, loadRadius: 520, xTiles: false, roadTex: 512 }
@@ -1360,6 +1365,7 @@ const MIRROR = { value: 2 };
 const GLASS_ON = REFLECT_ON && (RICH_TOWN || EE_MORE) && params.get('glass') !== '0';
 if (EE_MORE) GLASS_MORE.value.set(0.004, 0.014, PARNU || RAPLA ? 4.5 : 1.2);
 if (GLASS_ON) glassMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain });
+wallsAlong();      // (and a plain wall is not one tone from end to end: src/world/alongwall.js, ?alongwall=0 without; after the windows' hook, which it goes round)
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
 if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear), rglass: +(params.get('rglass') ?? CAR_FACING.rglass), low: +(params.get('carlow') ?? CAR_FACING.low), back: params.get('carback') !== '0', road: params.get('carroad') === '0' ? 0 : params.get('roadpar') === '0' ? 1 : 2, cut: params.get('rroadcut') !== '0', dapple: !isTouch && params.get('cdapple') !== '0' });
@@ -1446,7 +1452,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
 const northLook = (NORTH || EE_MORE) && LIGHT_LOOK ? parts[CITY].NORTH_LOOK : null;      // (the northern lights' own values, src/north/index.js)
-const lookGet = (k) => (newSky?.has(k) ? newSky.get(k) : ambience?.has(k) ? ambience.get(k) : northLook && k in northLook ? northLook[k] : k === 'wetk' ? wetMirror?.strength : k === 'leafy' ? lampLight?.strength : k === 'wets' ? wetMirror?.streak : k === 'rwear' || k === 'rpaint' || k === 'rwater' ? roadWorn?.get(k) : k === 'wleaf' ? (RAIN ? LEAVES.value : undefined) : k === 'litwin' ? (RIGA ? LIT.value : undefined) : k === 'rooms' || k === 'wear' ? (ROOMS ? ROOM.uRooms.value[k === 'rooms' ? 'x' : 'w'] : undefined) : k === 'bow' ? rainbow?.k : k === 'cshadow' ? carShade?.k : k === 'clights' ? carLights?.k : k === 'clrays' ? carLights?.rays : k === 'stone' ? (STONE_3D ? stoneDepth.k : undefined) : k === 'feet' ? (GROUND_FEET ? FEET.value : undefined) : k === 'corner' ? (temporal?.corner ? cornerK.shade : undefined) : k === 'airsun' ? (temporal?.corner ? cornerK.air : undefined) : k === 'carao' ? CAR_AO.value.x : k === 'carlow' ? carAOLow() : k === 'carshade' ? CAR_AO.value.y : k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE && HAZE.at[1] / HAZE_K : k === 'haze2' ? HAZE && HAZE.keep / HAZE_K : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'lamps' ? (LIGHT_LOOK ? LAMPS.value : undefined) : k === 'rain' ? (RAIN ? DAMP.rain.value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'drycap' ? (DRY_CAP ? DAMP.dryk.value : undefined) : k === 'filmg' ? look?.values.film : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' || k === 'sroad' || k === 'froad' || k === 'topsky' ? (CAR_ROAD_ON ? CAR_ROAD.k.value[ROAD_KEY[k]] : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'crays' ? sunRays?.cloudAmount : k === 'mrays' ? sunRays?.mistAmount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cdapple' ? (SHEEN_RICH ? dappleK.car : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'mdark' ? (groundMist ? MIST_DARK.value : undefined) : k === 'msat' ? (groundMist ? MIST_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' || k === 'dahead' || k === 'dside' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
+const lookGet = (k) => (newSky?.has(k) ? newSky.get(k) : ambience?.has(k) ? ambience.get(k) : northLook && k in northLook ? northLook[k] : k === 'wetk' ? wetMirror?.strength : k === 'leafy' ? lampLight?.strength : k === 'wets' ? wetMirror?.streak : k === 'rwear' || k === 'rpaint' || k === 'rwater' ? roadWorn?.get(k) : k === 'wleaf' ? (RAIN ? LEAVES.value : undefined) : k === 'litwin' ? (RIGA ? LIT.value : undefined) : k === 'rooms' || k === 'wear' ? (ROOMS ? ROOM.uRooms.value[k === 'rooms' ? 'x' : 'w'] : undefined) : k === 'along' ? (ALONG ? WALL_ALONG.value : undefined) : k === 'bow' ? rainbow?.k : k === 'cshadow' ? carShade?.k : k === 'clights' ? carLights?.k : k === 'clrays' ? carLights?.rays : k === 'stone' ? (STONE_3D ? stoneDepth.k : undefined) : k === 'feet' ? (GROUND_FEET ? FEET.value : undefined) : k === 'corner' ? (temporal?.corner ? cornerK.shade : undefined) : k === 'airsun' ? (temporal?.corner ? cornerK.air : undefined) : k === 'carao' ? CAR_AO.value.x : k === 'carlow' ? carAOLow() : k === 'carshade' ? CAR_AO.value.y : k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE && HAZE.at[1] / HAZE_K : k === 'haze2' ? HAZE && HAZE.keep / HAZE_K : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'lamps' ? (LIGHT_LOOK ? LAMPS.value : undefined) : k === 'rain' ? (RAIN ? DAMP.rain.value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'drycap' ? (DRY_CAP ? DAMP.dryk.value : undefined) : k === 'filmg' ? look?.values.film : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' || k === 'sroad' || k === 'froad' || k === 'topsky' ? (CAR_ROAD_ON ? CAR_ROAD.k.value[ROAD_KEY[k]] : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'crays' ? sunRays?.cloudAmount : k === 'mrays' ? sunRays?.mistAmount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cdapple' ? (SHEEN_RICH ? dappleK.car : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'mdark' ? (groundMist ? MIST_DARK.value : undefined) : k === 'msat' ? (groundMist ? MIST_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' || k === 'dahead' || k === 'dside' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   newSky?.hand(k);      // (a theme's look on its way there lets go of what is set by hand: src/sky/themes.js)
   if (newSky?.has(k)) newSky.put(k, v);
@@ -1502,6 +1508,7 @@ function lookPut(k, v) {
   else if (k === 'litwin') LIT.value = Math.min(1.5, Math.max(0, v));      // (Riga's houses: src/world/hml/houses.js)
   else if (k === 'rooms') ROOM.uRooms.value.x = Math.min(1, Math.max(0, v));      // (Helsinki's and Hämeenlinna's lit windows and how worn their walls are: src/world/rooms.js)
   else if (k === 'wear') ROOM.uRooms.value.w = Math.min(2, Math.max(0, v));
+  else if (k === 'along') WALL_ALONG.value = Math.min(3, Math.max(0, v));      // (how much a wall changes from end to end: src/world/alongwall.js)
   else if (k === 'bow') { if (rainbow) rainbow.k = v; }
   else if (k === 'amber') amberPut(Math.min(1, Math.max(0, v)));
   else if (k === 'cloud') sky.material.uniforms.uCloud.value = Math.max(0, v);
@@ -3571,16 +3578,17 @@ async function boot() {
   // (Rapla, 14 Dec 2026: its SUPERMOTO gravel lap the same way, Rapla's room's track 'rx': src/race/smrules.js)
   // (and Tapa's autocross, 23 Dec 2026, Tallinn's room's: src/race/taparules.js)
   // (which is a practice track until src/race/tapapractice.js says otherwise: timed and judged, nothing kept or sent)
-  // (and Vantaa's kart track, 24 Dec 2026, Helsinki's room's, with Rapla's drift score: src/race/vantaarules.js, driftscore.js)
+  // (and Vantaa's kart track, 24 Dec 2026, Helsinki's room's, with Rapla's drift score: src/race/vantaarules.js, driftscore.js; a
+  // practice track too since 26 Dec, its result up for 5 s and not even the visit's: src/race/vantaapractice.js)
   // (and Ahvenisto's, 25 Dec 2026, Hämeenlinna's room's, whose clock is quiet until the car turns onto the gravel: src/race/ahvtracks.js)
   if (PARNU || RAPLA || HML || RX_FAR) rx = createRxLap({
-    ...(VANTAA ? { rules: VANTAA_RX, names: { lg: 'VANTAA KART', sm: 'VK' }, key: 'kvissuroam.rxLaps.helsinki', drift: { scene, lap: VANTAA_LAP, screenAt, sound: (k, n) => audio.drift(k, n) } } : {}),
+    ...(VANTAA ? { rules: VANTAA_RX, names: { lg: 'VANTAA KART', sm: 'VK' }, key: 'kvissuroam.rxLaps.helsinki', practice: RX_PRACTICE, brief: RX_PRACTICE, drift: { scene, lap: VANTAA_LAP, screenAt, sound: (k, n) => audio.drift(k, n) } } : {}),
     ...(TAPA ? { rules: RX_RULES, names: { lg: RX_PRACTICE ? 'TAPA' : 'TAPA AUTOCROSS', sm: 'TAPA' }, key: 'kvissuroam.rxLaps.tallinn', practice: RX_PRACTICE } : {}),
     ...(HML ? { rules: AHVRX_RX, names: { lg: 'RALLYCROSS', sm: 'RX' }, key: 'kvissuroam.rxLaps.hameenlinna', quiet: () => !ways?.on } : {}),
     ...(RAPLA ? { rules: SM_RULES, names: { lg: 'SUPERMOTO', sm: 'SM' }, key: 'kvissuroam.rxLaps.rapla', own: smOwn } : {}),
     rec: createRecorder(mp.pose),
     // (every lap's drive and the laps given up, for the course's racing line later: src/race/laplines.js LINE_RX)
-    onPart: (trace, kind, id) => mp.sendRxLine(trace, id || carId, { part: kind }),
+    onPart: RX_PRACTICE ? null : (trace, kind, id) => mp.sendRxLine(trace, id || carId, { part: kind }),
     onSplit: (t, rec, fin) => mp.lapTell(fin ? 'f' : 'c', t * 1000, rec != null ? rec * 1000 : null),
     // (an Audru circuit hotlap on does not stop it: driven over to the rallycross mid-lap, the circuit's lap is given up as the
     // car crosses the rallycross's line and its lap starts there; Martin 9 Dec 2026: "if i am on a hot lap in audru circuit and
@@ -3710,7 +3718,7 @@ async function boot() {
       // (Martin 14 Dec 2026: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO")
       : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, from the start spot by the bridge's far foot">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
       : RIGA ? `<button data-act="track-toome" title="Biķernieki circuit, on the start straight">${mark('toome')}<span>BIKERNIEKI</span></button>`
-      : HEL ? `<button data-act="track-toome" title="Helsinki Thunder street circuit, on the start straight">${mark('toome')}<span>HELSINKI THUNDER</span></button>${VANTAA ? `<button data-act="track-rx" title="Vantaa kart track, before the start line (H there: back on it)">${mark('rx')}<span class="lg">VANTAA KART</span><span class="sm">VANTAA</span></button>` : ''}${drag ? `<button data-act="track-drag" title="Drag strip at Malmi, an eighth of a mile (H there: back on the line)">${DRAG_MARK}<span class="lg">MALMI DRAG</span><span class="sm">DRAG</span></button>` : ''}`
+      : HEL ? `<button data-act="track-toome" title="Helsinki Thunder street circuit, on the start straight">${mark('toome')}<span>HELSINKI THUNDER</span></button>${VANTAA && !RX_PRACTICE ? `<button data-act="track-rx" title="Vantaa kart track, before the start line (H there: back on it)">${mark('rx')}<span class="lg">VANTAA KART</span><span class="sm">VANTAA</span></button>` : ''}${drag ? `<button data-act="track-drag" title="Drag strip at Malmi, an eighth of a mile (H there: back on the line)">${DRAG_MARK}<span class="lg">MALMI DRAG</span><span class="sm">DRAG</span></button>` : ''}`
       : HML ? `<button data-act="track-toome" title="Ahvenisto circuit, on the main straight">${mark('toome')}<span>AHVENISTO</span></button><button data-act="track-drift" title="Ahvenisto drift layout, in its start box on the main straight (H there: back in it)">${DRIFT_ICON.replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">')}<span>DRIFT</span></button><button data-act="track-rx" title="Ahvenisto rallycross, on the main straight before the line (H there: back on it)">${mark('rx')}<span class="lg">RALLYCROSS</span><span class="sm">RX</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>${TAPA ? `<button data-act="track-rx" title="Tapa autocross, on the start straight (H there: back on it)">${mark('rx')}<span>TAPA</span></button>` : ''}`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
@@ -3724,10 +3732,13 @@ async function boot() {
       // country, which shows that country's cities in the row instead, with this country's flag to come back by; Martin
       // 20 Dec 2026, of the garage: "switching countries then should show the cities on nearly their usual spot")
       const lands = [...new Set([CITY, ...OTHERS].map(countryOf))];
-      const flagBtn = (k) => `<button data-act="land" data-land="${k}" class="city land" title="Cities in ${k === 'fi' ? 'Finland' : k === 'lv' ? 'Latvia' : 'Estonia'}"><i class="gflag ${k}"></i><span>${COUNTRY_NAMES[k]}</span></button>`;
+      const flagBtn = (k) => `<button data-act="land" data-land="${k}" class="city land" title="Cities in ${COUNTRY_TITLE[k]}"><i class="gflag ${k}"></i><span>${COUNTRY_NAMES[k]}</span></button>`;
       const rowOf = (land) => OTHERS.filter((c) => countryOf(c) === land).map(cityBtn).join('') + lands.filter((k) => k !== land).map(flagBtn).join('');
-      cityRow = lands.length > 1 ? rowOf : null;
-      const cities = lands.length > 1 ? rowOf(countryOf(CITY)) : OTHERS.map(cityBtn).join('');
+      // (a phone's, ?fin=1: all countries' flags on it, one of them open with its cities, src/citybar.js)
+      const bar = CITY_BAR && isTouch && lands.length > 1;
+      cityRow = lands.length < 2 ? null : bar ? (land) => landLine(land, cityBtn) : rowOf;
+      const cities = cityRow ? cityRow(bar ? firstLand() : countryOf(CITY)) : OTHERS.map(cityBtn).join('');
+      if (CITY_BAR && cityRow) tp.classList.add(bar ? 'lands' : 'tight');
       // (two other cities: their buttons as a row of their own under the tracks', Martin 9 Dec 2026 "Cities as separate
       // row?": with a third city's button in the one row it ran under the lap clock's lines on phones and over NO LAP
       // YET on a computer narrower than 1450 px. One other city: first in the tracks' row, as since 1 Dec.)
@@ -4335,7 +4346,7 @@ function layoutMenu() {
   // (the other city's track picked, ?tln=1: DRIVE says where it goes)
   const aw = board?.away;
   awayStill(aw?.city || null);
-  if (d) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · TAPA AUTOCROSS` : PARNU && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : VANTAA && board?.track === 'rx' ? `${CARS[carId].short} · VANTAA KART` : CARS[carId].short;
+  if (d) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · TAPA AUTOCROSS` : PARNU && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : VANTAA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · VANTAA KART` : CARS[carId].short;
 }
 
 function buildMenu() {
@@ -5212,6 +5223,12 @@ function cityCounts() {
     const t = board?.full(c) ? ' (FULL)' : n == null ? '' : ` (${n})`;
     if (el.textContent !== t) el.textContent = t;
   }
+  // (a phone's flags, src/citybar.js: how many in all of that country's cities, yours with them)
+  for (const el of document.querySelectorAll('#trackpills [data-ln]')) {
+    let n = 0;
+    for (const c of CITIES) if (countryOf(c) === el.dataset.ln) n += c === CITY ? (mp.shown ? mp.present().length + 1 : 0) : board?.online(c) || 0;
+    if (el.textContent !== `${n}`) el.textContent = n;
+  }
 }
 
 // the other city (?tln=1): the page loads again there. In a race, a second tap within 3 s, as leaving drops the race
@@ -5242,6 +5259,7 @@ function trackStart(which) {
   if (which === 'toome') { if (PARNU) goCircuit(); else if (RAPLA) goRaplaReset(); else goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
   else if (which === 'raadi' && mode === 'drive' && stage) { raceMode?.out('map'); stage.goStart(); tyrePending = { k: 'gravel', t: performance.now() }; }
   else if (which === 'drag') goDrag();             // (Tartu's Ülenurme spot: onto a free lane's line, as the ÜLENURME button)
+  else if (which === 'rx') goRx();                 // (Vantaa's kart track: before its line, as H there)
 }
 
 // The Pirita velodrome's own spot (Martin 1 Dec 2026: "Create a spawn place to the opposite striaght of the

@@ -21,6 +21,16 @@ uniform vec4 uFloodAt[${FLOODS}];     // its line on the map
 uniform vec4 uFloodBox[${FLOODS}];    // how far round it, its foot and its top, how strongly
 uniform vec4 uFloodFeet[${FLOODS}];   // three heights its lamps stand at, how high the light climbs
 uniform vec3 uFloodLow[${FLOODS}], uFloodHigh[${FLOODS}];
+uniform vec4 uFloodOn[${FLOODS}];     // where on the screen it can stand: left, foot, right, top (-1 to 1)
+// may this pixel show one of them? (the most of a frame does not, and asks nothing more)
+bool floodSeen(vec2 s) {
+  for (int i = 0; i < ${FLOODS}; i++) {
+    if (i >= uFloods) break;
+    vec4 R = uFloodOn[i];
+    if (s.x > R.x && s.y > R.y && s.x < R.z && s.y < R.w) return true;
+  }
+  return false;
+}
 // is anything lit about here at all?
 bool floodNear(vec3 p) {
   for (int i = 0; i < ${FLOODS}; i++) {
@@ -67,6 +77,7 @@ vec3 spot(ivec2 o) {
 }
 // what the landmarks' own lamps light (src/floodlight.js): the place on the map and the way the surface looks, out of the frame's depths
 vec3 flood(vec3 c, float d) {
+  if (!floodSeen(gl_FragCoord.xy * uPix * 2.0 - 1.0)) return c;
   vec3 p = spot(ivec2(0)), w = (uEye * vec4(p, 1.0)).xyz;
   if (!floodNear(w)) return c;
   vec3 a = spot(ivec2(1, 0)) - p, a2 = p - spot(ivec2(-1, 0)), b = spot(ivec2(0, 1)) - p, b2 = p - spot(ivec2(0, -1));
@@ -85,7 +96,7 @@ vec3 flood(vec3 c, float d) {
 
 const some = (T) => ({ value: Array.from({ length: FLOODS }, () => new T()) });
 // (one page, one frame: the finish's pass is made before the city's list is, so what it reads stands here)
-export const floodUniforms = { uFloods: { value: 0 }, uFloodAt: some(THREE.Vector4), uFloodBox: some(THREE.Vector4), uFloodFeet: some(THREE.Vector4), uFloodLow: some(THREE.Vector3), uFloodHigh: some(THREE.Vector3) };
+export const floodUniforms = { uFloods: { value: 0 }, uFloodAt: some(THREE.Vector4), uFloodBox: some(THREE.Vector4), uFloodFeet: some(THREE.Vector4), uFloodLow: some(THREE.Vector3), uFloodHigh: some(THREE.Vector3), uFloodOn: some(THREE.Vector4) };
 
 export const HALO_VERT = /* glsl */ `
 attribute vec4 aAt;       // its middle at its foot; how wide its light hangs to each side (m)
@@ -115,6 +126,19 @@ void main() {
 }`;
 
 const lin = (hex) => new THREE.Color(hex);
+// where on the screen a landmark's bounds lie (m: the camera's whole matrix); all of it where one of their corners is beside the camera or behind it
+const V4 = new THREE.Vector4();
+function onScreen(f, m, out) {
+  const x0 = Math.min(f.a[0], f.b[0]) - f.r, x1 = Math.max(f.a[0], f.b[0]) + f.r, z0 = Math.min(f.a[1], f.b[1]) - f.r, z1 = Math.max(f.a[1], f.b[1]) + f.r;
+  out.set(1, 1, -1, -1);
+  for (let i = 0; i < 8; i++) {
+    V4.set(i & 1 ? x1 : x0, i & 2 ? f.y[1] : f.y[0], i & 4 ? z1 : z0, 1).applyMatrix4(m);
+    if (V4.w < 0.5) { out.set(-2, -2, 2, 2); return; }
+    const x = V4.x / V4.w, y = V4.y / V4.w;
+    if (x < out.x) out.x = x; if (x > out.z) out.z = x; if (y < out.y) out.y = y; if (y > out.w) out.w = y;
+  }
+  out.x -= 0.01; out.y -= 0.01; out.z += 0.01; out.w += 0.01;      // (the frame is drawn a part of a pixel aside: src/temporal.js)
+}
 export function createFloods(scene, list, { phone = false, name = 'floodlight in the air' } = {}) {
   const L = list.map((f) => {
     const b = f.b || f.a, x = (f.a[0] + b[0]) / 2, z = (f.a[1] + b[1]) / 2, long = Math.sqrt((b[0] - f.a[0]) ** 2 + (b[1] - f.a[1]) ** 2) / 2;
@@ -141,12 +165,13 @@ export function createFloods(scene, list, { phone = false, name = 'floodlight in
       V.uCam.value.copy(camera.position); V.uK.value = amount * (phone ? 0.34 : 0.22); V.uFar.value = Math.max(300, far * 1.4);
       if (phone || !mesh.visible) { U.uFloods.value = 0; return; }
       // the ones in view, the greatest on the screen first
+      camera.updateMatrixWorld();
       view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       const x = camera.position.x, z = camera.position.z;
       pick.length = 0;
       for (let i = 0; i < L.length; i++) {
         const f = L[i], d = Math.max(1, Math.sqrt((f.x - x) ** 2 + (f.z - z) ** 2) - f.reach);
-        if (d > V.uFar.value * 1.5 || !view.intersectsSphere(f.ball)) continue;
+        if (d > far * 1.1 || !view.intersectsSphere(f.ball)) continue;      // (past the haze's end nothing of it is drawn)
         f.score = f.ball.radius / d;
         let k = pick.length < FLOODS ? pick.length : FLOODS;
         while (k > 0 && pick[k - 1].score < f.score) { if (k < FLOODS) pick[k] = pick[k - 1]; k--; }
@@ -154,6 +179,7 @@ export function createFloods(scene, list, { phone = false, name = 'floodlight in
       }
       for (let i = 0; i < pick.length; i++) {
         const f = pick[i], t = f.feet || [f.y[0], f.y[0], f.y[0]];
+        onScreen(f, m, U.uFloodOn.value[i]);
         U.uFloodAt.value[i].set(f.a[0], f.a[1], f.b[0], f.b[1]); U.uFloodBox.value[i].set(f.r, f.y[0], f.y[1], f.k * amount);
         U.uFloodFeet.value[i].set(t[0], t[1] ?? t[0], t[2] ?? t[0], f.fall);
         U.uFloodLow.value[i].set(f.low.r, f.low.g, f.low.b); U.uFloodHigh.value[i].set(f.high.r, f.high.g, f.high.b);

@@ -2250,8 +2250,9 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     jt = Math.max(-jtMax, Math.min(jtMax, jt));
     wvx += (j * nx + jt * tx) / m; wvz += (j * nz + jt * tz) / m;
     car.yawRate += (rn * j + rt * jt) / car.iz;
-    // (a wall that scrubs, a box's `scrub`: the Helsinki Thunder circuit's, src/world/hel/thunder.js)
-    if (scrub > 0) { const k = wallScrub(wvx * tx + wvz * tz, scrub, vn, dt); wvx -= k * tx; wvz -= k * tz; }
+    // (a wall that scrubs, a box's `scrub`: the Helsinki Thunder circuit's, src/world/hel/thunder.js, and Ahvenisto's rails, hml/ahvenisto.js, on a lap: not
+    // while its walls give, on a drift run)
+    if (scrub > 0 && world.softWalls !== true) { const k = wallScrub(wvx * tx + wvz * tz, scrub, vn, dt); wvx -= k * tx; wvz -= k * tz; }
     car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
     car.hit = Math.max(car.hit, -vn);
   };

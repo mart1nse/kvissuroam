@@ -1,12 +1,12 @@
 // A drift day at Ahvenisto, set out beside the course (Martin, 25 Dec 2026, with four recordings and three pictures of the drift
 // events there: "go frame by frame and ad all the detail of the ddirft track additions. so that both drift and track are dirvable
-// at the same time"): the blown-up arch over the main straight and the one at the paddock's gate, the teams' coaches with awnings,
+// at the same time"): the blown-up arch at the paddock's gate, the teams' coaches with awnings,
 // tiled floors and drift cars, the scaffold stand and the stalls up on the top road, the drift cloths on the walls, feather flags,
 // the big screen, the recovery trucks waiting by the gap, the crowd's fences and the pad by race control with its cars.
 //   - Where each stood is read off two drone shots by fitting the camera to the circuit's own walls (a metre or two in the stadium,
 //     more up on the top road), and moved where it would stand in the way: nothing solid of it is within 3 m of the timed lap's
-//     tarmac nor on the drift course (`daySolids`, held by tools/ahvenisto-run-test.mjs). The arch stands 20 m before the line, over
-//     the whole road, as the circuit's own gantry is over the line.
+//     tarmac nor on the drift course (`daySolids`, held by tools/ahvenisto-run-test.mjs). Over the road before the line stood a second
+//     arch until 26 Dec 2026 ("remove drift gantry"): the game's black gantry is over the line since (gantry.js).
 //   - The things are Blender's (tools/fin/blender/driftday.py), laid by life.js's `put` into its merged squares of ground; what is
 //     written or painted is one small picture on one piece of cloth (life.js `Cloth`), the flags' own program.
 //   - The weekend's five pitches keep one row of the paddock (life.js ROWS), the coaches have the rest.
@@ -26,11 +26,9 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 const pick = (list, r) => list[Math.floor(r * 0.9999 * list.length)];
 const WHITE = 0xe3e2de, BLACK = 0x26272d, YELLOW = 0xdcc04a, ORANGE = 0xd8743f, RED = 0xb94a43, TEAL = 0x4fa9ab;
 
-// ---- the arch: its middle beside the lap's point 1390 (20 m before the line), one foot on the open apron 10 m left of the road's
-// middle, the other behind the pit wall
+// ---- the main straight 20 m before the line, metres along it and to the right of its middle; the arch at the paddock's gate
 const AT = 1390, [ax, az] = P[AT], [bx, bz] = P[(AT + 1) % N], al = Math.hypot(bx - ax, bz - az), fx = (bx - ax) / al, fz = (bz - az) / al;
 const road = (along, right) => [ax + fx * along - fz * right, az + fz * along + fx * right];
-const ARCH = [...road(0, -1.05), Math.atan2(-fx, -fz)], SPAN = 18.5;
 const GATE = [23.2, 150.6, Math.atan2(0.09, -1)];
 
 // ---- the paddock: two rows of teams side by side, each square to the straight; d runs along the rows, n towards the straight
@@ -121,8 +119,8 @@ export function daySolids() {
   const out = [];
   for (const p of pitches()) out.push(...p.solid);
   for (const [, x, z, [wx, wz], , , hx, hz] of T) if (hx) out.push({ x, z, yaw: Math.atan2(wx, wz), hx, hz });
-  const c = Math.cos(ARCH[2]), s = Math.sin(ARCH[2]), g = Math.cos(GATE[2]), h = Math.sin(GATE[2]);
-  for (const sg of [-1, 1]) { out.push({ x: ARCH[0] + c * sg * SPAN / 2, z: ARCH[1] - s * sg * SPAN / 2, yaw: ARCH[2], hx: 0.66, hz: 0.6 }); out.push({ x: GATE[0] + g * sg * 3.5, z: GATE[1] - h * sg * 3.5, yaw: GATE[2], hx: 0.46, hz: 0.44 }); }
+  const g = Math.cos(GATE[2]), h = Math.sin(GATE[2]);
+  for (const sg of [-1, 1]) { out.push({ x: GATE[0] + g * sg * 3.5, z: GATE[1] - h * sg * 3.5, yaw: GATE[2], hx: 0.46, hz: 0.44 }); }
   const along = (a, b, hz) => out.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz });
   for (const [, a, b, , solid] of LINES) if (solid) along(a, b, 0.08);
   along(STAND[0], STAND[1], 1.55);
@@ -131,9 +129,9 @@ export function daySolids() {
   return (list = out);
 }
 
-// ---- the one picture, 1024 by 512 at full size: the arch's band, the walls' cloths, seven feathers, the screen, the awnings' words, flags
+// ---- the one picture, 1024 by 512 at full size: the gate arch's band, the walls' cloths, seven feathers, the screen, the awnings' words, flags
 const FEATHERS = 7, CELL = {
-  arch: [0, 0, 1024, 96], walls: [[0, 98, 448, 182], [448, 98, 896, 182]], hill: [898, 98, 1022, 182], feather: (k) => [k * 64 + 1.5, 186, k * 64 + 62.5, 510], tower: [450, 186, 542, 510], screen: [546, 186, 834, 356],
+  arch: [0, 0, 612, 96], walls: [[0, 98, 448, 182], [448, 98, 896, 182]], hill: [898, 98, 1022, 182], feather: (k) => [k * 64 + 1.5, 186, k * 64 + 62.5, 510], tower: [450, 186, 542, 510], screen: [546, 186, 834, 356],
   words: (k) => [546, 360 + k * 24, 834, 382 + k * 24], stall: (k) => [546, 458 + k * 27, 786, 483 + k * 27], nation: (k) => [840 + (k % 3) * 61, 188 + Math.floor(k / 3) * 41, 898 + (k % 3) * 61, 226 + Math.floor(k / 3) * 41], ring: [840, 316, 1016, 492],
 };
 export const DAY_PIC = [1024, 512];
@@ -144,7 +142,7 @@ export function dayPicture() {
   const ring = (x, y, r, w, ink) => { g.strokeStyle = ink; g.lineWidth = w; for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(x, y, r, q * HALF + 0.16, (q + 1) * HALF - 0.16); g.stroke(); } };
   g.fillStyle = '#24252b'; g.fillRect(0, 0, 1024, 512);
   // the arch: a yellow ring and the name
-  ring(96, 48, 33, 8, '#e2c53c'); say('D', 97, 52, 46, '#e2c53c'); say('AHVENISTO', 160, 52, 84, '#ecebe6', 440, 'left'); say('DRIFT', 630, 52, 84, '#e2c53c', 230, 'left'); ring(930, 48, 33, 8, '#e2c53c');
+  ring(96, 48, 33, 8, '#e2c53c'); say('D', 97, 52, 46, '#e2c53c'); say('AHVENISTO', 160, 52, 84, '#ecebe6', 440, 'left');
   // two cloths for the walls
   const cloth = (r, ground, ink, band, words) => { box(r, ground); g.fillStyle = band; for (let i = 0; i < 3; i++) { const x = r[0] + 12 + i * 20; g.beginPath(); g.moveTo(x, r[3]); g.lineTo(x + 12, r[3]); g.lineTo(x + 42, r[1]); g.lineTo(x + 30, r[1]); g.fill(); } say(words, r[0] + 270, r[1] + 45, 62, ink, 330); };
   cloth(CELL.walls[0], '#2c2c5c', '#e8e6f0', '#8a6fc4', 'DRIFT'); cloth(CELL.walls[1], '#33235a', '#f0b6d8', '#4fb6bd', 'LINNARING');
@@ -184,12 +182,9 @@ export function* layDay({ world, put, cloth, phone, late }) {
   const H = (x, z) => world.heightAt(x, z), tip = (x, z, d = 1.5) => [(H(x + d, z) - H(x - d, z)) / (2 * d), (H(x, z + d) - H(x, z - d)) / (2 * d)];
   // a flat sheet, `w` wide and `h` high round (x, z), its foot at y, looking along yaw
   const face = (x, y, z, yaw, w, h, rect) => cloth.sheet(x, y, z, yaw, 1, 1, (f, g) => [(f - 0.5) * w, g * h], rect, null);
-  // the arches, their names on both sides
-  const [x, z, yaw] = ARCH, low = Math.min(H(...road(0, -10.1)), H(...road(0, 8.4)), H(x, z));
-  put('arch', x, z, yaw, 0, 0, low - 0.05);
-  for (const s of [1, -1]) face(x + Math.sin(yaw) * 0.672 * s, low + 5.72, z + Math.cos(yaw) * 0.672 * s, yaw + (s < 0 ? Math.PI : 0), 9.4, 0.88, CELL.arch);
+  // the arch at the gate, its name on both sides
   put('gatearch', GATE[0], GATE[1], GATE[2], 0, 0);
-  for (const s of [1, -1]) face(GATE[0] + Math.sin(GATE[2]) * 0.488 * s, H(GATE[0], GATE[1]) + 4.43, GATE[1] + Math.cos(GATE[2]) * 0.488 * s, GATE[2] + (s < 0 ? Math.PI : 0), 3.7, 0.55, [0, 0, 612, 96]);
+  for (const s of [1, -1]) face(GATE[0] + Math.sin(GATE[2]) * 0.488 * s, H(GATE[0], GATE[1]) + 4.43, GATE[1] + Math.cos(GATE[2]) * 0.488 * s, GATE[2] + (s < 0 ? Math.PI : 0), 3.7, 0.55, CELL.arch);
   yield;
   for (const p of pitches()) {
     for (const t of p.things) {
@@ -220,10 +215,10 @@ export function* layDay({ world, put, cloth, phone, late }) {
   yield;
   { const [a, b, len] = STAND, all = bays([a, b], len), w = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); for (const [p, q] of all) put('tier', p[0], p[1], w, 0xffffff, 0, Math.max(H(...p), H(...q)) + 0.12); }
   yield;
-  // cloths over the walls inside the long bend: the end of the pit wall and the rail after it, on the side of the course
+  // cloths over the walls inside the long bend: the two rails after the pit wall, on the side of the course
   {
     let n = 0;
-    for (const [run, from, to] of [[RAILS.runs.find((r) => r.fence), 0.86, 1], [RAILS.runs.find((r) => r.from === 175), 0, 0.62]]) {
+    for (const [run, from, to] of [[RAILS.runs.find((r) => r.fence && r.kind === 'rail'), 0.66, 1], [RAILS.runs.find((r) => r.from === 175), 0, 0.62]]) {
       const q = run.pts; let a = null, gone = 0;
       for (let i = Math.floor(q.length * from); i < q.length * to; i++) {
         const b = q[i]; if (!a) { a = b; continue; }

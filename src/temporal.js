@@ -103,6 +103,7 @@ uniform vec4 uLamp;       // w: a little of the light whatever is under it: what
 uniform vec4 uLampAt;     // the light picture's size, where in its pixel each looked
 float farOf(float d) { return -(uInv[2][2] * (d * 2.0 - 1.0) + uInv[3][2]) / (uInv[2][3] * (d * 2.0 - 1.0) + uInv[3][3]); }
 float lampAt(vec2 at, float d) {
+  if (textureLod(tLamp, at, 0.0).r <= 0.0) return 0.0;      // (one smooth read goes over the same four: the most of a frame has no lamp's light)
   vec2 g = at * uLampAt.xy - 0.5, i = floor(g), f = g - i;
   float z = farOf(d), ws = 1e-5, s = 0.0;
   for (int k = 0; k < 4; k++) {

@@ -2014,6 +2014,9 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
 - With two other cities their buttons are a row of their own under the track buttons (Martin 9 Dec 2026; one row ran
   under the lap clock). A new track button or anything put right under the rows: `node tools/city-row-test.mjs` (dev
   server) checks phones at 844x390 and 800x304 and a computer at 1280x720 in each city.
+- Many cities in several countries, behind `?fin=1` until Finland's launch (26 Dec 2026; Martin: "ONLINE TOTAL 50 TARTU 10 and then max 3 cities more", on phones without the three and
+  "group the countries and cities to the upper line"; `src/citybar.js`, `CITY_BAR` in `src/city.js`; `?citybar=0`): a new city or country is on it by itself, out of `CITIES`, so nothing is ever listed there by
+  hand and the line grows no longer. A phone shows no names until its online line is pressed. After a new button or line near either: `node tools/city-bar-test.mjs` (dev server, a minute).
 - What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
   options): a key for a map's things or a room's laps carries the city (`streetlap.knocked.tallinn`,
   `kvissuroam.pendingLaps.tallinn`; Tartu's keep their old names). Both cities number their map squares and their
@@ -2073,6 +2076,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
   `?softcovers=0`), on timed laps too: `soft` of `addTyreWall` (`src/cars/tyrewall.js`), any wall's that says how far each of its points may go. It takes speed as long as a car leans on it, more than the
   road costs: a wall made soft anywhere else is searched for a quicker way along it first. `node tools/soft-wall-test.mjs` (no page, some seconds).
+- Its rails and hard walls take a car's speed for as long as it leans on them (26 Dec 2026; Martin: "do cheating and edge case and innovative approaches checks"; `SCRUB` in `src/world/hml/seen.js`,
+  Helsinki Thunder's way): along one bend's rail an M3 was 1.3 s quicker than on the road. `node tools/soft-wall-test.mjs`. And the server holds a lap in both cities to the places it saw the car at, its time,
+  car and name (`worker/seenline.js`, `node tools/lap-cheat-test.mjs`): a new city's room gets its name in `LINE_ROOMS`.
 - The rallycross there, and three tracks on one start line (25 Dec 2026; Martin: "start whichever trac you want going over the start line and thien yiyu have options where
   turn by your won. without separate modes per se"; `tools/fin/README.md`, "The rallycross"): circuit, drift course and rallycross (`rx` of Hämeenlinna's room) share the main straight, and the
   turn taken says which it is (`src/race/ahvrxway.js`, `ahvtracks.js`). The ground it shares with the drift loop is gravel to whoever came by the gravel and tarmac to the others. So nothing there
@@ -2211,6 +2217,8 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   one tiling picture of four kinds of leaf, a layer of the ground's gravel pile, says from how much of a crown on a leaf lies there. The sun's shadow picture keeps half of that and half a fixed pattern of 4 x 4 dots,
   out of which the ground works the leaf out again, so what reads that picture under trees takes four dots each way or sees the pattern, and its box moves by a multiple of four dots. A new kind of tree gets its line in `leavesOf`
   (`src/trees/kinds.js`). `tools/trees/README.md`, "The edges of their shade".
+  What lies ON the ground as a piece of its own (a pavement, a kerb, tram track, paving, a crossing, a painted line) has the same leaves, on phones too, where it stood in full sun inside a tree's shade before (`src/world/leaftop.js`;
+  `?leaftop=0`): by itself where its material is a plain Lambert with `polygonOffset` and it lies flat; one with lines of its own in its program, or see-through, says `underLeaves(material)`. Nothing of the trees' shade is ever painted in.
   A read of the sun's shadow in any program is `shadowRead(map, at)` (`src/shadowread.js`; the same day, Martin: "decrease the cost on graphics card?"), and any other read inside an `if` says its own level (`textureLod`): Windows takes a plain one out
   of the `if` and does it for every pixel of the screen. On Martin's Mac one drew thin dotted lines along the `if`'s edge, on both sides
   of every road, which no picture made here shows (26 Dec 2026, told from his picture and imitated: `rLod` in `src/world/terrain.js`).
@@ -2784,7 +2792,10 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 ## Vantaa's kart track in Helsinki, behind `?fin=1` (24 Dec 2026)
 Martin: "Vantaa kart track ... right beside the airport. It's a bit longer than rapla, but perhaps more twistier ... Build again everything
 in blender. Also add drift to Vantaa kart with same approach as in rapla. Rapca steering angles and quickness for the whole kart track
-too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.md` has the frame, the tools in order and the checks.
+too." `?city=helsinki&fin=1`, its star on the big map; `tools/hel/vantaa/README.md` has the frame, the tools in order and the checks.
+- A practice track for now (26 Dec 2026; he: "keep the POI ... keep the timing and even show result for like 5 sec, but it is not saved ... remove vantaa track
+  from the list of tracks in the garage and lap times board etc."): `VANTAA_PRACTICE` in `src/race/vantaapractice.js`. No card, button, board, drift board or record
+  of it anywhere, nothing kept or sent, by the page or by Helsinki's room; the README says what to do when it ends.
 - Track `rx` of Helsinki's room (as Pärnu's rallycross), 1,286 m of tarmac; course `src/race/vantaa.json`, rules `src/race/vantaarules.js`,
   the place `src/world/hel/vantaa*.js`. The city's own tools keep out of x -450..550, z -8800..-8000.
 - After a new bake of the map squares 1_-12, 0_-12, 0_-13 or 1_-13: `tidy.py`, `ground.py`, `paint.py` there, or the lap is flat and the
@@ -2793,7 +2804,7 @@ too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.m
   never a mesh of its own. No people, no real firm's name; his recording is for looking at only.
 - `RX_FAR` in `src/main.js` is what a second track by itself in a corner of its city's map has (Tapa's, this one): its hold while
   lapping, its ground before the first metre on a computer, its line on both maps, H. A third such track joins it there.
-- The drift score is KART's code with a course handed over (`src/race/driftscore.js`), its board the room's own; the steering is
+- The drift score is KART's code with a course handed over (`src/race/driftscore.js`), its board the room's own once it is no practice track; the steering is
   Rapla's by place (`src/race/vantaalock.js`), as Ahvenisto's stadium has its own.
 - `node tools/vantaa-test.mjs` (dev server, 5 minutes) after any change to the course, the walls, the kerbs or a way in or out.
 
@@ -2820,6 +2831,16 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   them, as in Finland only where mist, smoke, dust or whirled leaves hang in it, and weaker by how much brighter that evening is. The last lines of `src/cities/estonia.js`.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's, but a page with `?fin=1` has that on phones too for now, which no launched Estonian page would.
+- A light worked out from the frame's depths asks first whether its pixel can have any (the same day): the lit landmarks are held to their boxes on the screen (`uFloodOn` in `src/floodlight.js`), the lamps' light to one smooth
+  read of its small picture (`lampAt` in `src/temporal.js`), the worn walls to the strip under an eave or a sill (`src/world/rooms.js`). By Tallinn's Viru gate the lit landmarks went from 21 to 8 ms of a frame on the software card, the same
+  picture; what is left of all 24 effects there is some 8 % of a frame, 12 in Pärnu's Rüütli. To weigh a part, hold the sharpness (`&dynres=0&hold=0&gfx=high`), a browser a page, and count pieces and passes: whole frames differ by a third from run to run.
+
+## Walls that are not one flat tone from end to end, Finland, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
+Martin: "also invlude the shading of buildings that seem quite flat from one end ot the other". `src/world/alongwall.js` (`?alongwall=0`; the look's `along` WALLS NOT FLAT). For whoever makes a wall next:
+- A flat wall has one normal, so sun and sky light all of it alike. Now light lies in soft pools some 20 m wide by the place on the map, so it goes round a corner and on to the next house without a seam; a recipe's long
+  wall is lighter at its end nearer the sun; paint is bleached here and there; and seen flat along it a wall takes a little of the haze's colour. A new wall needs nothing for it: the recipes call `wAlong`, every plain Lambert
+  material has it by the kind's one hook. Only a material with a hook of its own that does not call the kind's is left out.
+- It is two reads of a small noise, no picture or program: 3 to 4 % of what the houses cost. It is laid on after the lines that know a window by its colour (`src/glass.js`): a grey wall in a pool of shade is as blue as a pane.
 
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna, Riga, and Estonia behind `?fin=1` (26 Dec 2026)
 Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pavement, to be also a bit 3d so the top of the tiles are just a touch higher than in between etc?" `src/world/stone3d.js`

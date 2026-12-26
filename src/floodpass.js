@@ -19,7 +19,9 @@ ${FLOOD_GLSL}
 ${FLOOD_LAY_GLSL}
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
-  vec4 c = texelFetch(tNow, at, 0);
+  outColor = texelFetch(tNow, at, 0);
+  if (!floodSeen(gl_FragCoord.xy * uPix * 2.0 - 1.0)) return;
+  vec4 c = outColor;
   float z = texelFetch(tDepth, at, 0).r;
   if (z < 0.99998) { vec4 e = uInv * vec4(0.0, 0.0, z * 2.0 - 1.0, 1.0); c.rgb = flood(c.rgb, -e.z / e.w); }
   outColor = c;

@@ -57,17 +57,25 @@ function bays(line, len) {
 
 // ---- the marshals' places: [m, side, drums beside it] behind the rail on their side (ahvenisto.js `furniture`), or [m, side,
 // drums, x, z] where they stand clear of the lap
-export const POSTS = [[118, -1], [390, 1], [399, 1], [668, 1, 0, -33, -17.5], [803, 1], [876, 1, 2], [1000, -1, 1], [1148, -1], [1386, 1], [1525, 1], [1758, 1, 2],
+export const POSTS = [[118, -1, 0, 151.9, 148.5], [390, 1], [399, 1], [668, 1, 0, -33, -17.5], [803, 1], [876, 1, 2], [1000, -1, 1], [1148, -1], [1386, 1], [1525, 1], [1758, 1, 2],
   [1872, -1], [1972, 1], [2172, -1], [2320, -1], [2386, 1]];
 // brown timber poles behind the rails: [from m, to m, side, past the edge, how far apart]
 const POLES = [[772, 962, 1, 6.6, 36], [1018, 1082, -1, 6.2, 32], [1296, 1500, 1, 6.2, 34], [1596, 1790, 1, 9, 36], [1846, 1902, -1, 8.4, 34], [2112, 2202, -1, 8.4, 36], [2302, 2604, -1, 4.6, 36]];
 // tyre walls under tarpaulin, sheets of some 4 m of real folds (`tarpa` to `tarpd`): { line, parts: [metres, colour, sheets] from the line's
-// start (or two colours in turn, a sheet each), high: of 1.05 m, rail: the rail behind shows over them }
+// start (or two colours in turn, a sheet each; a 1 more: the last of them stops short of the next one and the dark shows), high: of 1.05 m, rail: the
+// rail behind shows over them, taut: lashed tight, the top one line from joint to joint (`tauta` to `tautd`; the ground at their foot:
+// tools/fin/ahvenisto-coverfoot.py) }
 const TARP = 0x6cb8f0, CHARCOAL = 0x9a9da4, SHEET = 0xffffff;
 // (hit, they give and keep the dent: softcovers.js; `?softcovers=0` as hard as they were)
 export const SOFT = typeof location === 'undefined' || !/[?&]softcovers=0/.test(location.search);
+// (the first corner's outer row, its face: [lap metre, m past the tarmac's edge])
+const FIRST_BEND = [[216.5, 10.5], [217, 10.62], [219, 11.45], [221, 12], [223, 12.13], [225, 11.5], [227, 10.63], [229, 9.7], [231, 8.85], [233, 8.2], [235, 7.4], [237, 6.8], [239, 6.2], [241, 5.95], [243, 5.58], [245, 5.3],
+  [247, 5.2], [249, 5.05], [251, 4.98], [253, 4.9], [255, 4.88], [258, 4.8]];
 export const COVERS = [
-  { line: [[148.5, 139.5], [148.7, 146], [149.5, 153], [151.3, 161], [153.4, 168.6], [155.2, 174.2]], turn: [SHEET, TARP] },
+  // the first corner, up the hill, as Martin's recording has it frame by frame (26 Dec 2026: "review first right hand corner barrier location on
+  // the hill"), the drone model of the place with it: before the bridge nine pieces that come in from the bank to the rail's start ...
+  { line: [[148.5, 139.5], [148.7, 146], [149.5, 150.6], [151.07, 156.65], [151.9, 160.86], [153.26, 166.05], [154.25, 170.21], [154.81, 173.41], [155.75, 176.42], [156.38, 178.43], [157.36, 180.97]],
+    parts: [[4.2, SHEET, 1], [4.3, TARP, 1], [6.2, SHEET, 2], [2.6, TARP, 1], [2, SHEET, 1], [2.9, TARP, 1], [5.1, SHEET, 1, 1], [4.8, SHEET, 1], [8.1, TARP, 2], [2.1, SHEET, 1]], taut: true },
   { line: run(704, 744, 1, [3.1, 3.1]), turn: [TARP, SHEET] },
   { line: run(940, 1012, -1, [4.6, 4.3, 3.9, 3.1]), turn: [SHEET, TARP] },
   { line: run(1056, 1064, 1, [5.6, 4.8]), turn: [SHEET, TARP] },
@@ -77,15 +85,19 @@ export const COVERS = [
   // then a gap where a path goes up the bank, and the low white and blue row at its foot, behind the sand
   { line: [[-484.6, 213], [-485.6, 209.5], [-486.6, 206], [-488.2, 201], [-489.4, 195.5], [-490.6, 191.5], [-493.3, 185.5], [-495.3, 181.5]],
     parts: [[3.3, SHEET, 1], [3.6, TARP, 1], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1]], high: 0.8 },
+  // ... and round the first corner's outside, from the rail past the bridge to the rail at the bank's foot
+  { line: FIRST_BEND.map(([m, d]) => at(m, -1, d + 0.45).slice(0, 2)),
+    parts: [[5, SHEET, 1], [6.5, TARP, 2], [6.1, SHEET, 2], [6.1, TARP, 2], [4.6, SHEET, 1, 1], [2.1, SHEET, 1], [6, TARP, 2], [5.5, SHEET, 1], [7.3, TARP, 2], [4.5, SHEET, 1]],
+    taut: true, rub: 2 },      // (the ground before it is free, ahvrelax.js: it takes more speed than the others, or it is the quickest brake; tools/soft-wall-test.mjs)
 ];
-// their sheets, each [from, to, colour, its number, the first's start or the last's end]: the parts drawn to the line's own length
+// their sheets, each [from, to, colour, whether it stops short of the next one]: the parts drawn to the line's own length
 export const sheets = COVERS.map(({ line, parts, turn }) => {
   if (turn) return bays(line, 4).map(([a, b, i]) => [a, b, turn[i % 2]]);
   const S = [0]; for (let k = 1; k < line.length; k++) S.push(S[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
   const total = S[S.length - 1], all = parts.reduce((q, p) => q + p[0], 0), out = [];
   const point = (s) => { let k = 0; while (k + 2 < S.length && S[k + 1] < s) k++; const f = (s - S[k]) / (S[k + 1] - S[k]); return [0, 1].map((c) => line[k][c] + (line[k + 1][c] - line[k][c]) * f); };
   let s = 0;
-  for (const [m, colour, n] of parts) for (let i = 0; i < n; i++) { const e = s + m / n / all * total; out.push([point(s), point(e), colour]); s = e; }
+  for (const [m, colour, n, slit] of parts) for (let i = 0; i < n; i++) { const e = s + m / n / all * total; out.push([point(s), point(e), colour, slit && i === n - 1]); s = e; }
   return out;
 });
 // (their lines a step behind the sheets, as rails: nothing tall grows before them, src/world/hml/plants.js)
@@ -121,11 +133,11 @@ export function lastSandTracks(marks, F) {
 const BALES = [[160.6, 159], [163.8, 165.8], [157.8, 152.4], [9.3, 43.6]], LOOSE = [[1134, -1, 4.6], [1147, -1, 6.4]];
 // the long white board wall on the bank, and the tall wall before the first corner on the edge of the access road's tunnel
 const BOARDS = run(2200, 2620, -1, [6, 10, 15.4, 14, 8.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5]);
-const ADWALL = run(159, 187, -1, [1.95, 1.45, 1.4, 1.5, 1.8]);
+const ADWALL = run(160.5, 187, -1, [2.4, 1.75, 1.6, 1.65, 1.75]);
 // the high white mesh fences: [line, how high, on the road's own height (over the bridge)]
 const FENCES = [
   [run(1092, 1130, -1, [0.62, 0.62]), 4.6, true], [run(1090, 1128, 1, [0.62, 0.62]), 4.6, true],
-  [run(481, 590, 1, [1.42, 1.42]), 4.6, false], [run(112, 134, -1, [5.6, 5.4]), 3.2, false],
+  [run(481, 590, 1, [1.42, 1.42]), 4.6, false], [run(136, 159, -1, [10.9, 9.2, 7.7, 5.9, 4.3, 3.1]), 3.2, false], [run(188, 205, -1, [1.9, 2.2, 2.8, 4, 5.7]), 3.2, false],
 ];
 const CHAIN = run(1528, 1612, 1, [16, 15.5, 16]);
 // the last bend's low dark walls carry a white pipe railing (ahvenisto-rails.json `paint`)
@@ -135,7 +147,7 @@ const FLAGPOLES = [[66.5, 31.5], [69.4, 34.2], [72.4, 36.8], [75.4, 39.3], [78.5
 const toLap = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return [P[bi][0] - x, P[bi][1] - z]; };
 const SINGLE = [
   ['container', -303, 238, toLap(-303, 238), BOX, 3.05, 1.25], ['container', -66, -52.5, [-0.12, 1], WHITE, 3.05, 1.25],
-  ['hut', -132.8, -17.8, toLap(-132.8, -17.8), 0, 1.55, 1.2], ['bannerframe', 160.8, 176.4, [-0.94, -0.35], 0, 2.25, 0.15],
+  ['hut', -132.8, -17.8, toLap(-132.8, -17.8), 0, 1.55, 1.2],
   ['whiteboard', 25.2, 140.4, [-1, 0.1], 0, 2.5, 0.12], ['offices', 18.6, 45.6, [-1, 0.06], 0, 4.7, 2.5], ['tyrebale', ...BALES[0], [0, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[1], [0.4, 1], 0, 0.95, 0.95],
   ['tyrebale', ...BALES[2], [0.8, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[3], [1, 0.3], 0, 0.95, 0.95],
   // (a pale stump past the low row's end)
@@ -175,6 +187,11 @@ export function seenWorld(world) {
   world.addClearing({ x0: -480, z0: -80, x1: 200, z1: 420, test: (x, z) => x > -480 && x < 200 && z > -80 && z < 420 && (inside(x, z) || boxes.some((b) => { const dx = x - b.x, dz = z - b.z; return Math.abs(dx * b.c - dz * b.s) < b.hx + 0.9 && Math.abs(dx * b.s + dz * b.c) < b.hz + 0.9; })) });
 }
 
+// ---- how much of a car's speed the lap's rails and walls take while it leans on them (src/cars/physics.js wallScrub; Helsinki Thunder's own figure,
+// hel/thunderplan.js SCRUB). Martin, 26 Dec 2026: "do cheating and edge case and innovative approaches checks for ahvenisto": the steel rail on the outside
+// of a bend steered a car round it that hardly braked, with no penalty: 1.3 s quicker at 1,400 to 1,600 m, a third of a second in the
+// first bend. With it every such ride found is slower than the road (tools/soft-wall-test.mjs)
+export const SCRUB = 0.7;
 // ---- what a car meets of it (world.addSolids): boxes, hx along, hz across (`cover`: a covered wall's, which gives: softcovers.js)
 let solidList = null;
 export function seenSolids() {
@@ -225,18 +242,16 @@ export function seenFaces(world, face) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, y = (a[2] + b[2]) / 2 - 0.05, one = i % 3 === 1;
     for (const [c, w] of one ? [[0.5, 3.86]] : [[0.25, 1.92], [0.75, 1.92]]) face(a[0] + ux * l * c - uz * 0.03, y + 2.8, a[1] + uz * l * c + ux * 0.03, -uz, ux, w, one ? 1.8 : 1.5 + 0.5 * hash(i, c), 'advert', (i * 2 + (c > 0.5 ? 1 : 0)) % 6);
   }
-  const [, x, z, [fx, fz]] = SINGLE.find((s) => s[0] === 'bannerframe'), l = Math.hypot(fx, fz);
-  face(x + fx / l * 0.012, world.heightAt(x, z) + 1.0, z + fz / l * 0.012, fx / l, fz / l, 4.4, 5.36, 'banner', 0);
 }
 
 // covered wall n's units: [name, x, z, yaw, colour, second, y, how it is drawn out, its sheet (-1 the first's end, or past the last)].
 // No two sheets folded alike beside each other, an end taken round the last stack; the rail behind in pieces of half a metre, so it can bow
 export function coverUnits(world, n) {
-  const H = (x, z) => world.heightAt(x, z), out = [], list = sheets[n], { high = 1, rail, tyres } = COVERS[n], last = list.length - 1, a = list[0], b = list[last];
+  const H = (x, z) => world.heightAt(x, z), out = [], list = sheets[n], { high = 1, rail, tyres, taut } = COVERS[n], last = list.length - 1, a = list[0], b = list[last];
   const turn = ([p, q]) => Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
-  for (const [i, [p, q, colour]] of list.entries()) {
+  for (const [i, [p, q, colour, slit]] of list.entries()) {
     const dx = q[0] - p[0], dz = q[1] - p[1], y0 = H(...p), y1 = H(...q), g = (y1 - y0) / (dx * dx + dz * dz), tip = [g * dx, g * dz], long = (Math.hypot(dx, dz) + 0.04) / 4;
-    out.push([['tarpa', 'tarpc', 'tarpb', 'tarpd'][(i + n) % 4], p[0], p[1], turn(list[i]), colour, 0, y0, { tip, long, high }, i]);
+    out.push([slit ? 'tautd' : taut ? ['tauta', 'tautb', 'tautc'][i % 3] : ['tarpa', 'tarpc', 'tarpb', 'tarpd'][(i + n) % 4], p[0], p[1], turn(list[i]), colour, 0, y0, { tip, long, high }, i]);
     if (rail) for (let k = 0; k < 8; k++) out.push(['tarprail', p[0] + dx * k / 8, p[1] + dz * k / 8, turn(list[i]), WHITE, 0, y0 + (y1 - y0) * k / 8, { tip, long: long / 8, high }, i]);
   }
   if (!rail) out.push(['tarpend', a[0][0], a[0][1], turn(a), a[2], 0, H(...a[0]), { high }, -1]);

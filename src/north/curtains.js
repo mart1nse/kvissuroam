@@ -11,6 +11,7 @@ const BREATH = [[TAU / 41, 0], [TAU / 29, 2.1], [TAU / 53, 4]];      // (each cu
 
 export const CURTAINS = /* glsl */ `
 const vec2 BREATH[3] = vec2[3](${BREATH.map(([w, p]) => `vec2(${w.toFixed(5)}, ${p.toFixed(2)})`).join(', ')});
+vec4 northVeil = vec4(0.0);       // (what of the curtains is seen before the moon: their colour, and how much)
 vec3 northernLights(vec3 d) {
   float a = atan(d.z, d.x) * 0.15915494, h = d.y;
   vec3 sum = vec3(0.0);
@@ -28,7 +29,12 @@ vec3 northernLights(vec3 d) {
     float band = smoothstep(-0.05, 0.055, hem) * (0.62 * exp(-1.35 * max(hem, 0.0)) + 0.60 * exp(-9.0 * abs(hem - 0.05)));
     vec3 hue = mix(vec3(0.13, 0.95, 0.53), mix(vec3(0.20, 0.56, 0.94), vec3(0.78, 0.26, 0.92), smoothstep(0.42, 1.15, hem)), smoothstep(0.10, 0.72, hem));
     hue = mix(vec3(0.95, 0.34, 0.62), hue, smoothstep(-0.03, 0.035, hem + 0.05 * (1.0 - k)));
-    sum += hue * band * some * k * (0.26 + 0.75 * fold + 1.75 * ray * ray) * (1.0 - 0.20 * n);
+    float lit = some * k * (0.26 + 0.75 * fold + 1.75 * ray * ray) * (1.0 - 0.20 * n);
+    sum += hue * band * lit;
+    // (before the moon its light goes out from the top down to nothing at the foot, over a third of the curtain and more: the foot's own
+    // edge, soft enough on the dark sky, was a hard line on so bright a disc)
+    float veil = band * lit * smoothstep(-0.05, 0.45, hem);
+    northVeil += vec4(hue, 1.0) * veil;
   }
   return sum;
 }

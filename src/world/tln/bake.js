@@ -26,6 +26,7 @@ import { multiplyMaterial } from './multiply.js';
 import { TOUCH } from '../../touch.js';
 import { RAIN, rainDark } from '../terrain.js';
 import { wetTop } from '../wettop.js';
+import { underLeaves } from '../leaftop.js';
 import { hasRooms, placeRooms, roomGlass, roomSteps } from '../landrooms.js';
 import { ROOMS } from '../rooms.js';
 import { BLOWN, blown, blowSheets } from '../blown.js';
@@ -144,6 +145,7 @@ export function bakeMat(part, kind = '') {
   else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), RIGA && part === 'plaster' ? 'render' : part);      // (Riga's plaster clean: src/world/tartu/houses.js, RIGA_CLEAN)
   if (ROOMS && (part === 'glass' || part === 'panes')) roomGlass(m, part);
   if (RAIN && UNDERFOOT.has(part)) { if (TOUCH) rainDark(m); else { m.onBeforeCompile = (sh) => wetTop(sh); m.customProgramCacheKey = () => 'wet paving'; } }
+  if (UNDERFOOT.has(part)) underLeaves(m);                         // (the trees' shade as on the road: leaftop.js)
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);
   return m;

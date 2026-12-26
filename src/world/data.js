@@ -1051,7 +1051,7 @@ export async function loadWorldData(onProgress = () => {}) {
       let na, nc;
       if (qa > 0 || qc > 0) { na = Math.max(qa, 0) * Math.sign(al); nc = Math.max(qc, 0) * Math.sign(ac); const l = Math.hypot(na, nc) || 1; na /= l; nc /= l; }
       else if (qa > qc) { na = Math.sign(al) || 1; nc = 0; } else { na = 0; nc = Math.sign(ac) || 1; }
-      out[0] = na * p[2] - nc * p[3]; out[1] = na * p[3] + nc * p[2]; out[2] = r - dist;
+      out[0] = na * p[2] - nc * p[3]; out[1] = na * p[3] + nc * p[2]; out[2] = r - dist; out[3] = p[8] || 0;
       return true;
     }
     return false;
@@ -1220,7 +1220,7 @@ export async function loadWorldData(onProgress = () => {}) {
     },
     // More piers (a bridge a place adds itself, src/world/rpl/supermoto.js): [x, z, across-its-thin-side x, z, half length, top,
     // half thickness (0.45), give (0)]
-    addPiers(list) { for (const p of list) piers.push([p[0], p[1], p[2], p[3], p[4], p[5], p[6] ?? PIER_HALF, p[7] ?? 0]); },
+    addPiers(list) { for (const p of list) piers.push([p[0], p[1], p[2], p[3], p[4], p[5], p[6] ?? PIER_HALF, p[7] ?? 0, p[8] ?? 0]); },
     ledgeGive(k, v, pen, dt) { const b = ledges[k]; return b && b.give ? b.give(b, v, pen, dt) : null; },
     // A circle of radius r round (x, z), at height y, against those walls: writes the push direction and depth to
     // out[0..2], the wall's number to out[3], and returns true.

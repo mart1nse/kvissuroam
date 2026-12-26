@@ -257,6 +257,10 @@ const ROUTES = {
   karkna: [[-2560, -5735], [-2676, -5768], [-2789, -5811], [-2879, -5844], [-2956, -5884], [-3010, -5913], [-3039, -5927], [-3087, -5951], [-3172, -5988], [-3309, -6028], [-3500, -6080]],
   // Äksi and the Ice Age Centre
   aksi: [[-1300, -12300], [-1789, -13222], [-1830, -13400], [-2150, -13230], [-1789, -13222]],
+  // Jänese tänav past the lifter and his car (src/world/janese.js), and Sireli 7a's garden with the disc golf family (src/world/discgolf.js),
+  // each come to from outside its reach and left again: the figures and their things made in Blender arrive and go
+  janese: [[1700, 1330], [1800, 1386], [1917, 1444], [1955, 1472], [2026, 1533], [1955, 1472], [1917, 1444], [1800, 1386]],
+  sireli: [[4227, -2222], [4165, -2250], [4058, -2286], [4004, -2296], [3991, -2289], [4004, -2296], [4058, -2286], [4165, -2250], [4227, -2222]],
   // Nõela village road
   noela: [[-6300, -6500], [-7040, -7130], [-7650, -7600]],
   // Karlova and the old town north of the square, their houses, kerbs and pavements (q=city=tartu; 22 Dec

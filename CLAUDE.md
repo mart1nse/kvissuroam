@@ -2386,6 +2386,16 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
+## The local heroes in Blender, live (26 Dec 2026)
+Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
+discs. do it all in blender". `tools/heroes/README.md` (people, their things), `tools/cars/f31/README.md` (the car). `?heroes=0` the plain figures.
+- A person is a recipe in `tools/heroes/blender/people.py` and one file with one picture (`src/world/figure.js`: a skinned mesh, one program for all of them); where they stand,
+  what they do by the clock and how a car keeps off them stays in the place's own file, whose plain figure also gives the pose. A new person is a recipe there, not shapes in code.
+- After a change to a file in `public/data/heroes` raise `MADE` in `figure.js`. A person's shadow and far form are thinner lists over the same points: no second model.
+- Nobody on foot is ever touched by a car: `node tools/boys-clear-test.mjs <port>`; then `freeze-profile` routes `janese`, `sireli`, `aksi`, `karkna`, plain and `touch`.
+- A car made whole in Blender is two files and a reader (`src/cars/models/legends/baked.js`), named in `legends.js`: it comes only to a page that shows one. `BUILDERS` in
+  `src/cars/models/index.js` is for the cars the kit draws.
+
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the

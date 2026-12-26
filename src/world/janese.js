@@ -4,7 +4,7 @@
 // handbrake on, scrubbing to a stop). The rack is bolted down. Where the BMW ends up is remembered for
 // the browser session, like knocked-over street furniture (props.js).
 import * as THREE from 'three';
-import { buildCarModel, buildCarInWorker } from '../cars/models/index.js';
+import { buildCarModel, buildCarInWorker, legendReady } from '../cars/models/index.js';
 import { warm } from '../warm.js';
 import { flying } from '../flying.js';
 import { buildRack, buildLifter } from './squatter.js';
@@ -206,7 +206,7 @@ export function createJanese(scene, world, opts = {}) {
     // dozen, all drawn in full from wherever they were in the picture, 1.2 km off from the Majoraadi stage: some 140
     // draw calls for a few pixels, at the two corners where a player felt the stage judder every lap)
     // (not for a car that flies over it)
-    if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2 && !flying(car)) { asked = true; buildCarInWorker('f31').then((m) => model(m || buildCarModel('f31'))).catch((err) => console.warn(err)); }
+    if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2 && !flying(car)) { asked = true; buildCarInWorker('f31').then((m) => m || legendReady('f31').then(() => buildCarModel('f31'))).then(model).catch((err) => console.warn(err)); }
     if (!gymAsked && dx * dx + dz * dz < (VIEW + 100) ** 2 && !flying(car)) { gymAsked = true; jobs.add(buildGym, 'jänese lifter'); }
     const seen = (bmw.x - car.x) ** 2 + (bmw.z - car.z) ** 2 < VIEW * VIEW || dx * dx + dz * dz < VIEW * VIEW;
     if (carG.visible !== seen) { carG.visible = seen; gym.visible = seen; }

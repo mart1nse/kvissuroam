@@ -1,4 +1,4 @@
-"""Riga's own street furniture made in Blender: what src/world/props.js has for Riga alone (its kinds 66 to 76), and its lamp post in galvanised steel.
+"""Riga's own street furniture made in Blender: what src/world/props.js has for Riga alone (its kinds 66 to 80), and its lamp post in galvanised steel.
 
     /path/to/python-with-bpy tools/riga/blender/streetthings.py [--samples 48] [--only adpillar,terrace]       (5 s)
 
@@ -146,6 +146,93 @@ def terrace(k):
         for u in (-0.2, 0.2):
             pipe(k, [(u, s * 0.6, -0.03), (u, s * 0.63, 0.44)], 0.012, 5, 0x4a4650)
             pipe(k, [(u, s * 1.0, -0.03), (u, s * 0.96, 0.44), (u, s * 1.04, 0.88)], 0.012, 5, 0x4a4650)
+    # (Martin, 26 Dec 2026, of the Old Town: candles on the tables, blankets over the chairs)
+    candle(k, 0.17, 0.09, 0.745)
+    throw(k, 1, PLUM, 1.025); throw(k, -1, ROSE, 1.025)
+
+
+FLAME = 0xfff0cf                                                    # (what shines of its own is the piece `lit`: src/world/streetforms.js draws it brighter than any light falls on it)
+PLUM, MOSS, ROSE = 0x7a4a62, 0x6d7a52, 0xc77f86
+
+
+def candle(k, u, v, y, r=0.042):
+    """A candle in a glass jar on a table: the jar's amber body, the flame's light at its brim."""
+    turned(k, [(r, y), (r * 1.08, y + 0.03), (r * 1.08, y + 0.052)], 7, 0xd98f58, u, v)
+    turned(k, [(r * 1.02, y + 0.052), (r * 0.98, y + 0.085), (0.0001, y + 0.088)], 7, FLAME, u, v, to='lit')
+    turned(k, [(0.0001, y + 0.085), (0.011, y + 0.1), (0.0001, y + 0.135)], 5, FLAME, u, v, to='lit')
+
+
+def throw(k, s, hexv, back=1.0, top=0.885, seat=0.455):
+    """A blanket folded over a chair's back and let down on its seat; s: which side of the table the chair stands on."""
+    b = s * back
+    strip(k, [(b - s * 0.05, seat + 0.05), (b - s * 0.035, 0.66), (b + s * 0.005, top + 0.02), (b + s * 0.03, top + 0.026), (b + s * 0.055, top - 0.01), (b + s * 0.05, 0.62)], [0.02, 0.018, 0.018, 0.018, 0.018, 0.016], -0.165, 0.165, hexv)
+    strip(k, [(b + s * 0.052, 0.66), (b + s * 0.05, 0.605)], [0.024, 0.024], -0.165, 0.165, shade(hexv, 1.28))      # (a pale stripe along its hem, and a fringe)
+    for i in range(9): bar(k, -0.16 + i * 0.0375, -0.145 + i * 0.0375, b + s * 0.05 - 0.004, b + s * 0.05 + 0.004, 0.57, 0.612, shade(hexv, 1.2), 0.0)
+
+
+def rattan(k, v, face, hexv):
+    """A round-backed cafe chair of woven cane: its seat at v, its back away from the table (face 1: the table lies towards +v)."""
+    turned(k, [(0.0001, 0.44), (0.19, 0.44), (0.2, 0.455), (0.19, 0.47), (0.0001, 0.474)], 12, hexv, 0, v)
+    b = v - face * 0.17
+    arc = [(math.sin(a) * 0.205, v - face * (0.02 + math.cos(a) * 0.19)) for a in [math.radians(-88 + 176 * i / 8) for i in range(9)]]
+    pipe(k, [(u, w, 0.66 + 0.2 * math.cos(math.radians(-80 + 160 * i / 8)) ** 0.5) for i, (u, w) in enumerate(arc)], 0.014, 5, shade(hexv, 0.72))
+    for i in range(8):                                                               # (the back's weave: a sheet that follows the hoop)
+        (u0, w0), (u1, w1) = arc[i], arc[i + 1]
+        h = lambda q: 0.655 + 0.2 * math.cos(math.radians(-80 + 160 * q / 8)) ** 0.5
+        q_ = [(u0, w0, 0.5), (u1, w1, 0.5), (u1, w1, h(i + 1)), (u0, w0, h(i))]
+        m = ((u0 + u1) / 2, (w0 + w1) / 2 - v, 0)
+        poly(k, q_, shade(hexv, (0.96, 1.04)[i % 2]), m); poly(k, [(a * 0.985, v + (c - v) * 0.985, y) for a, c, y in q_], shade(hexv, (1.02, 0.94)[i % 2]), (-m[0], -m[1], 0))
+    for su in (-1, 1):
+        for sv in (-1, 1): pipe(k, [(su * 0.13, v + sv * 0.12, 0.45), (su * 0.17, v + sv * 0.17, -0.03)], 0.011, 5, shade(hexv, 0.7))
+    return b
+
+
+def bistro(k):
+    """Two cane chairs at a small round table with a candle and two glasses, a blanket over one of them: what stands along a lane's wall (the wall at v < 0: the chairs sit along it)."""
+    turned(k, [(0.0001, 0.02), (0.2, 0.02), (0.21, -0.02), (0.21, -0.05)], 12, 0x35323c); pipe(k, [(0, 0, 0.0), (0, 0, 0.71)], 0.021, 7, 0x35323c)
+    turned(k, [(0.29, 0.712), (0.305, 0.72), (0.305, 0.738), (0.295, 0.746), (0.0001, 0.746)], 16, 0xe9e2dc)
+    turned(k, [(0.308, 0.716), (0.311, 0.73), (0.308, 0.744)], 16, 0xb58a4e)
+    candle(k, 0.0, 0.02, 0.746)
+    for u, v, c in ((0.13, 0.12, 0xb9566a), (-0.14, -0.11, 0xe9c07a)):                # (a glass of red and one of white)
+        turned(k, [(0.03, 0.748), (0.004, 0.754), (0.004, 0.81)], 6, 0xd9dde2, u, v); turned(k, [(0.004, 0.81), (0.03, 0.835), (0.032, 0.862), (0.0001, 0.864)], 7, c, u, v); turned(k, [(0.032, 0.862), (0.028, 0.9)], 7, 0xdfe4ea, u, v)
+    for s, c in ((1, 0xc08a5a), (-1, 0xc08a5a)): rattan(k, s * 0.58, -s, c)
+    throw(k, 1, MOSS, 0.775, 0.8)
+
+
+def menuboard(k):
+    """A slate on two legs before a cafe's door: a cup drawn in chalk over the day's lines."""
+    for s in (-1, 1):
+        a, b = (s * 0.23, 0.0), (s * 0.03, 1.12)                                      # (v at the foot and at the hinge)
+        at = lambda y, d=0.0: a[0] + (b[0] - a[0]) * y / b[1] + s * d
+        strip(k, [(at(0.12), 0.12), (at(1.08), 1.08)], [0.016, 0.016], -0.27, 0.27, 0x2c3038)
+        for u in (-0.29, 0.29): pipe(k, [(u, at(-0.03), -0.03), (u, at(1.14), 1.14)], 0.021, 4, 0x9c6b45)
+        for y in (0.13, 1.1): pipe(k, [(-0.29, at(y), y), (0.29, at(y), y)], 0.02, 4, 0x9c6b45)
+        ink = lambda u0, u1, y, h, c: poly(k, [(u0, at(y - h, 0.011), y - h), (u1, at(y - h, 0.011), y - h), (u1, at(y + h, 0.011), y + h), (u0, at(y + h, 0.011), y + h)], c, (0, s, 0.2))
+        for u0, u1, y, h in ((-0.09, 0.07, 0.93, 0.045), (0.07, 0.11, 0.935, 0.02), (-0.12, 0.1, 0.868, 0.007)): ink(u0, u1, y, h, 0xf3efe6)
+        for u in (-0.05, 0.03): ink(u - 0.006, u + 0.006, 1.005, 0.02, 0xf3efe6)
+        for i, (w, c) in enumerate(((0.17, 0xf0b7a4), (0.2, 0xf3efe6), (0.14, 0xf3efe6), (0.19, 0xf3efe6), (0.12, 0xf5d58c))): ink(-w, w * 0.45, 0.74 - i * 0.105, 0.012, c); ink(w * 0.6, w * 0.95, 0.74 - i * 0.105, 0.012, c)
+
+
+def tub(k):
+    """Half a wine barrel with red geraniums, and what hangs over its rim."""
+    import random
+    r = random.Random(11)
+    turned(k, [(0.27, -0.05), (0.285, 0.05), (0.325, 0.28), (0.33, 0.46), (0.3, 0.47), (0.29, 0.43), (0.0001, 0.43)], 14, 0x8a6446)
+    for y, q in ((0.07, 0.292), (0.36, 0.332)): turned(k, [(q, y - 0.022), (q + 0.006, y - 0.02), (q + 0.008, y + 0.02), (q + 0.004, y + 0.022)], 14, 0x4d4a52)
+    for i in range(46):
+        a, d = r.random() * 2 * math.pi, 0.33 * math.sqrt(r.random())
+        c, s = sc(a)
+        over = d > 0.25 and i % 3 == 0
+        h = (0.44 if over else 0.6 + 0.16 * (1 - (d / 0.33) ** 2)) + r.random() * 0.06
+        w, t = 0.075 + 0.045 * r.random(), r.random() * 3
+        u, v = c * d * 1.2, s * d * 1.2
+        du, dv = math.cos(t) * w, math.sin(t) * w
+        poly(k, [(u - du, v - dv, h - 0.05), (u + dv * 0.7, v - du * 0.7, h), (u + du, v + dv, h - 0.045), (u - dv * 0.7, v + du * 0.7, h - 0.02)], (0x55804f, 0x6d9a58, 0x47704a)[i % 3], (c * d * 1.6, s * d * 1.6, 0.6))
+    for i in range(20):
+        a, d = r.random() * 2 * math.pi, 0.32 * math.sqrt(r.random())
+        c, s = sc(a, d)
+        h = 0.68 + 0.17 * (1 - (d / 0.33) ** 2) + r.random() * 0.05
+        turned(k, [(0.042, h), (0.03, h + 0.024), (0.0001, h + 0.03)], 5, (0xc9384a, 0xd9485a, 0xe0707c)[i % 3], c * 1.12, s * 1.12)
 
 
 def planter(k):
@@ -170,7 +257,7 @@ def planter(k):
 
 
 UNITS = [('light', [0], light), ('polelamp', [66], polelamp), ('hung', [68], hung), ('walllamp', [69], walllamp), ('adpillar', [70], adpillar), ('poster', [71], poster),
-         ('locker', [72], locker(0xf08a3c, 0xf1ede8)), ('terrace', [73], terrace), ('planter', [74], planter), ('lockerred', [75], locker(0xc9384a, 0xf1ede8)), ('lockeryellow', [76], locker(0xf2c33e, 0xe9e7ec))]
+         ('locker', [72], locker(0xf08a3c, 0xf1ede8)), ('terrace', [73], terrace, ('body', 'lit')), ('planter', [74], planter), ('bistro', [78], bistro, ('body', 'lit')), ('menuboard', [79], menuboard), ('tub', [80], tub), ('lockerred', [75], locker(0xc9384a, 0xf1ede8)), ('lockeryellow', [76], locker(0xf2c33e, 0xe9e7ec))]
 
 if __name__ == '__main__':
     T.main(UNITS, 'street')

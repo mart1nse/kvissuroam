@@ -14,7 +14,7 @@ import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
 import { NEW_PREVIEW, RIGA, TARTU } from '../../city.js';
 import { GLOW, LAMP, ROOMS } from '../rooms.js';
-import { PIECE } from '../riga/dress.js';
+import { PIECE, ungated } from '../riga/dress.js';
 import { bareTo } from './bare.js';
 import TRACK from '../../race/track.json';
 import STAGE from '../../race/raadi.json';
@@ -289,7 +289,7 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
   const own = (s) => squareHouses(houses, s);
   const parts = createPartCopies(scene, world, {
     units: UNITS, fars: true, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index, send,
-    items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
+    items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); if (RIGA) ungated(h, out, 0, U.sign); },
   });
   let fronts = 0;
   return { ...parts, update(car) { const n = frontsCount() + kitFronts.length; if (n !== fronts) { fronts = n; parts.again(); } if (car) houses.nearer?.(car.x, car.z); parts.update(car); } };

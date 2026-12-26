@@ -7,7 +7,7 @@ import { createPartCopies } from '../partkit.js';
 import { EDGE, FACET, FRONT, KIND, LOOK, SHOP, SPARSE, FIREWALL, WINDOWLESS, DORMER, further } from '../tartu/houses.js';
 import { squareHouses } from '../tartu/houseparts.js';
 import { frontAt } from '../houseskin.js';
-import { HEAD, ORDER, PIECE, coversOf, covered, dress, headOf } from './dress.js';
+import { HEAD, ORDER, PIECE, coversOf, covered, dress, headOf, ungated } from './dress.js';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone (0: none there), whether it casts
 const UNITS = [
@@ -95,6 +95,6 @@ export function createTenements(scene, world, houses, { phone = false, shadows =
   };
   return createPartCopies(scene, world, {
     units: UNITS, fars: true, url: '/data/riga/bake/tenement', name: 'riga tenement', phone, shadows, index, send,
-    items(I, h, s, out) { frontsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
+    items(I, h, s, out) { frontsOf(world, s, I.D, houses.rows(), I.row0, h, out); ungated(h, out); },
   });
 }

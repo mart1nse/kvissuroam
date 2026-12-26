@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { TIER_NEAR } from '../world/realtrees.js';
 import { DIS_VERT, DIS_FRAG_NEAR } from '../world/treefade.js';
 import { LIGHT_VERT, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, uniformsOf } from './light.js';
+import { WINDY, WIND, WIND_GLSL } from '../world/wind.js';
+import { OLD_TREES } from './kinds.js';
 
 const WOOD_CUT = 0.36;
 export const CUT = 112 / 255;
@@ -19,15 +21,38 @@ export const TIER_VERT = `#include <color_vertex>
     vColor.r *= (instanceColor.r - tier * 4.0) / max(instanceColor.r, 0.001);
   #endif`;
 
+// How the wind takes a tree: where one wind blows over the whole page (src/world/wind.js), it bows in the very gust that lays the grass and lifts the leaves there,
+// and stands up again behind it, swinging a little; its leaves flutter as the gust is strong. Its far form bows as much (views.js), its shadow stands (it is
+// drawn anew every two seconds only). Elsewhere gusts roll across the map, each tree picks them up a little differently.
+export const BOW = `vec2 bowAt(vec2 root, float hi, float sway) {
+    float g = gustAt(root), at = root.x * 0.31 + root.y * 0.17;      // (its clock begins again after 83.8 s: 1.875 and 5.1 go round whole in that)
+    return hi * hi * sway * uWind.xy * (0.35 + 3.2 * g + (0.25 + 0.55 * g) * sin(uWind.z * 1.875 + at) + 0.12 * sin(uWind.z * 5.1 + at * 2.7));
+  }`;
+const SWAY = WINDY ? `  float hi = transformed.y, gust = gustAt(root.xz), leafy = step(0.5, lb.z);
+  wp.xz += bowAt(root.xz, hi, uSway) + leafy * hi * (0.018 + 0.05 * gust) * vec2(sin(uTime * 3.1 + wp.y * 1.7 + root.x), cos(uTime * 2.7 + wp.x * 1.3 + root.z));
+  wp.y += leafy * (0.010 + 0.030 * gust) * sin(uTime * 4.3 + wp.x * 2.9 + wp.z * 2.3);` : `  // gusts roll across the map, each tree picks them up a little differently; the leaves flutter on their twigs
+  float hi = transformed.y, ph = uTime * 1.15 + root.x * 0.06 + root.z * 0.045, gust = sin(ph) + 0.5 * sin(ph * 2.3 + 1.7);
+  wp.xz += hi * hi * uSway * (vec2(0.8, 0.55) * gust + 0.35 * vec2(sin(uTime * 3.1 + wp.y * 1.7 + root.x), cos(uTime * 2.7 + wp.x * 1.3 + root.z)));
+  wp.y += lb.z * 0.018 * sin(uTime * 4.3 + wp.x * 2.9 + wp.z * 2.3) * (0.6 + 0.4 * gust);`;
+// Old wood wears moss and lichen (tools/trees/oldwood.py says where: a wood corner's `leaf or wood` figure, 0 to 0.4 of it): lichen first, pale spots on the
+// ridges, then moss that fills the cracks and closes over them. Colours for a light with little red in it (the northern lights): a fresh green would stand emerald.
+const GROWN = OLD_TREES ? `
+    if (vShare.w > 0.01 && vShare.w < 0.5) {
+      float m = vShare.w * 2.5, r = pb.x / 0.12, spot = 0.5 + 0.5 * sin(vPic.y * 57.0 + sin(vPic.x * 47.0) * 1.7) * sin(vPic.x * 91.0 + vPic.y * 19.0);
+      float moss = smoothstep(0.30, 0.62, m + 0.22 * (spot - 0.5) - 0.12 * r), lich = smoothstep(0.42, 0.62, m * 1.3 + 0.55 * (spot - 0.5) + 0.25 * r - 0.05);
+      c = mix(c, vec3(0.215, 0.225, 0.175) * (0.72 + 0.5 * r), lich * 0.75); c = mix(c, vec3(0.085, 0.098, 0.042) * (0.65 + 0.7 * r), moss * 0.88);
+    }` : '';
+
 export function skin(kind, pics, shared, { lod = 1, wood = false, big = 1, size = 1024 } = {}) {
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: CUT });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniformsOf(kind), { tA: pics.a, tB: pics.b, uTime: shared.uTime, uLod: shared.uLod, uBig: { value: big }, uSway: { value: kind.sway }, uPx: { value: size }, uEdge: { value: kind.edge } });
+    if (WINDY) sh.uniforms.uWind = WIND;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
   attribute vec4 la; attribute vec4 lb;
   uniform float uTime, uLod, uBig, uSway;
   varying vec2 vPic; varying vec4 vShare; varying vec3 vOwn; varying vec3 vObj; ${lod ? 'varying vec2 vDis;' : ''}
-  ${LIGHT_VERT}`)
+  ${LIGHT_VERT}${WINDY ? WIND_GLSL + BOW : ''}`)
       .replace('#include <color_vertex>', TIER_VERT)
       .replace('#include <begin_vertex>', 'vec3 transformed = position * uBig;')
       .replace('#include <project_vertex>', `
@@ -37,10 +62,7 @@ export function skin(kind, pics, shared, { lod = 1, wood = false, big = 1, size 
   #endif
   vec4 wp = M * vec4(transformed, 1.0);
   vec3 root = M[3].xyz;
-  // gusts roll across the map, each tree picks them up a little differently; the leaves flutter on their twigs
-  float hi = transformed.y, ph = uTime * 1.15 + root.x * 0.06 + root.z * 0.045, gust = sin(ph) + 0.5 * sin(ph * 2.3 + 1.7);
-  wp.xz += hi * hi * uSway * (vec2(0.8, 0.55) * gust + 0.35 * vec2(sin(uTime * 3.1 + wp.y * 1.7 + root.x), cos(uTime * 2.7 + wp.x * 1.3 + root.z)));
-  wp.y += lb.z * 0.018 * sin(uTime * 4.3 + wp.x * 2.9 + wp.z * 2.3) * (0.6 + 0.4 * gust);
+${SWAY}
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
   vPic = vec2(uv.x, 1.0 - uv.y * 8.0);
@@ -67,9 +89,9 @@ export function skin(kind, pics, shared, { lod = 1, wood = false, big = 1, size 
       .replace('#include <alphatest_fragment>', `${lod ? DIS_FRAG_NEAR : ''}#include <alphatest_fragment>
   {
     vec2 pb = texture2D(tB, vPic).rg, tx = vPic * uPx, gx = dFdx(tx), gy = dFdy(tx);
-    float soft = clamp(0.5 * log2(max(dot(gx, gx), dot(gy, gy))) / 3.5, 0.0, 1.0), wood = 1.0 - vShare.w;
+    float soft = clamp(0.5 * log2(max(dot(gx, gx), dot(gy, gy))) / 3.5, 0.0, 1.0), wood = step(vShare.w, 0.5);
     float n = sin(vObj.x * 9.0 + vShare.z * 40.0) * sin(vObj.y * 11.0 + vShare.z * 17.0) + 0.5 * sin(vObj.z * 14.0 + vObj.y * 6.0);
-    vec3 c = treeColour(pb.x, vObj.y, vShare.z, n * 0.67);
+    vec3 c = treeColour(pb.x, vObj.y, vShare.z, n * 0.67);${GROWN}
     #ifdef USE_COLOR_ALPHA
       c *= vColor.rgb;
     #elif defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)

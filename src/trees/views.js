@@ -14,7 +14,8 @@ import { clearFill } from '../world/impostor.js';
 import { DIS_VERT, DIS_FRAG_FAR, dis3, FAR3_M } from '../world/treefade.js';
 import { LIGHT_VERT, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, lookOf, figuresOf } from './light.js';
 import { leafGrain } from './grain.js';
-import { TIER_GLSL, TIER_VERT, CUT, EDGE_ON } from './skin.js';
+import { TIER_GLSL, TIER_VERT, CUT, EDGE_ON, BOW } from './skin.js';
+import { WINDY, WIND, WIND_GLSL } from '../world/wind.js';
 
 const N = 8, CY = 0.52, TIER3 = [1.0, 45], f = (x) => x.toFixed(4);
 function frameDir(i, j) {
@@ -113,13 +114,14 @@ export function viewsMaterial(v, shared, one = -1) {
   if (lod) mat.defines = { PK_KINDS: 1 };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, lookOf(), { tA: { value: v.a }, tB: { value: v.b }, uLod: shared.uLod, uForms: { value: v.forms }, uKinds: { value: v.figures }, uOne: { value: one }, tGrain: { value: leafGrain() } });
+    if (WINDY) sh.uniforms.uWind = WIND;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
   uniform float uLod, uOne; uniform vec4 uForms[${v.many}]; float crown;
   varying vec2 vGrain; varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
   varying vec3 vA; varying vec3 vB; varying vec3 vC;       // each view: its place in the sheet and its share
   varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;    // and where this point lies in it (-1 to 1)
   const float IN_ = ${f(N)};
-  ${LIGHT_VERT}
+  ${LIGHT_VERT}${WINDY ? WIND_GLSL + BOW : ''}
   vec3 octDir(vec2 cell) { vec2 q = cell / (IN_ - 1.0) * 2.0 - 1.0; vec3 d = vec3((q.x + q.y) * 0.5, 0.0, (q.x - q.y) * 0.5); d.y = max(0.0, 1.0 - abs(d.x) - abs(d.z)); return normalize(d); }
   vec2 cellAt(vec2 c, float word) { return word < ${f(TALL)} ? c : vec2(c.x + IN_ * mod(c.y, 2.0), floor(c.y * 0.5)); }
   vec2 inView(vec2 cell, vec3 p) {
@@ -151,7 +153,7 @@ export function viewsMaterial(v, shared, one = -1) {
   vA = vec3(cellAt(c0, form.w), w.x); vB = vec3(cellAt(c1, form.w), w.y); vC = vec3(cellAt(c2, form.w), w.z);
   vLa = inView(c0, q); vLb = inView(c1, q); vLc = inView(c2, q);
   vGrain = (vec2(position.x * rw * length(M[0].xyz), position.y * rh * length(M[1].xyz)) + root.xz * 0.37) * form.yz;
-  vec4 wp = M * vec4(C + q, 1.0);
+  vec4 wp = M * vec4(C + q, 1.0);${WINDY ? '\n  wp.xz += bowAt(root.xz, max(0.0, C.y + q.y), 0.11);      // (as its near form does: skin.js)' : ''}
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
   float own = ownOf(root), dCam = distance(root.xz, cameraPosition.xz); vOwn = castOf(own); vOwn2 = vec4(own, C + q);

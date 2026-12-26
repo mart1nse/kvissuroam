@@ -1,7 +1,7 @@
 """Makes the trees of a page with the new look (src/trees/), one file a kind: public/data/trees/<kind>.bin and <kind>-s.bin, the phone's and
 the lower levels', at half the picture and a lighter crown.
   /tmp/bv/bin/python tools/trees/build.py lime oak        (about a minute a kind; a few side by side, one kind each)
-  <kind>-open: the same leaves on an open crown; its file is the tree alone and takes the pictures of <kind>'s
+  <kind>-open, -full, -old: the same leaves on another crown; its file is the tree alone and takes the pictures of <kind>'s
   --draft  fewer rays, to look at a shape    --mesh  the crowns again on the leaves already drawn (/tmp/trees/<kind>.npz)
 What is in a file: four pictures in grey WebP, two and two for a texture of two channels (rgpack.js packs them for the card):
   a  cover, light     b  tone, tilt        (sprays.py and bark.py say what they are; the sprays stand in the left 768 px, two and two, bark in the right 256)
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sprays, bark, crown
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/data/trees'); TMP = '/tmp/trees'
-KINDS = ['lime', 'birch', 'oak', 'aspen', 'spruce', 'pine', 'maple', 'rowan', 'elm', 'ash', 'lime-open', 'birch-open', 'oak-open', 'maple-open', 'pine-full', 'spruce-full']
+KINDS = ['lime', 'birch', 'oak', 'aspen', 'spruce', 'pine', 'maple', 'rowan', 'elm', 'ash', 'lime-open', 'birch-open', 'oak-open', 'maple-open', 'pine-full', 'spruce-full', 'lime-old', 'oak-old', 'maple-old']
 
 
 def leaves(kind, spp):

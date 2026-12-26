@@ -1583,7 +1583,7 @@ if (HML || HEL) {
   // towns' TARMAC MIRROR (THIN) 0.75, broken by MIRROR TEXTURE (STONES) 1 and MIRROR PATCHINESS (BROAD) 0.85 as there, and the DRY
   // ROAD CAP that held it to a tenth off. The film grain's shape has a name of its own since, `filmg`: as `film` it had moved
   // the tarmac's mirror instead, whose name that was)
-  LOOK_OPTS[2] += ',film:0.75,rough:1,patch:0.85,drycap:0,filmg:1,fringe:0.5,grain:0.016,halo:0.6,print:0.6,autumn:1.9,tsat:0.7';
+  LOOK_OPTS[2] += ',film:0.75,rough:1,patch:0.85,drycap:0,filmg:1,fringe:0.5,grain:0.016,halo:0.6,print:0.6,autumn:2.8,tsat:0.7';
   // (its clouds as his own sliders had them, 24 Dec 2026, "use cloud settings from here for ahvenisto": the thin high ones whole and no heaps;
   // which great clouds stand there is its sky's, AURORA in src/sky/styles.js)
   if (NEW_SKY) LOOK_OPTS[2] += ',ccum:0,calto:1,ccir:1';

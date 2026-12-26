@@ -10,6 +10,7 @@
 //            the far picture's smaller copies; grain: how often a metre the leaves of grain.js come again over a far one, across and up;
 //            leaves: the kind whose leaves and bark it wears (an open form: its file is the tree alone)
 //            fleck: how much of the sun its shadow lets through in small round spots (shade.js)
+import { HML, HEL } from '../city.js';
 const K = (file, leaf, turn, bark, o) => ({ file, leaf, turn, bark, upper: null, dots: [0.4, 0.09, 0.03], thru: 0.9, sway: 0.13, edge: 0.34, full: 0.45, grain: [0.55, 0.55], fleck: 1, ...o });
 export const KINDS = {
   0: K('lime', [[0.044, 0.076, 0.024], [0.135, 0.205, 0.056]], [[0.42, 0.30, 0.035], 0.10], [[0.035, 0.030, 0.026], [0.25, 0.225, 0.19]], {}),
@@ -23,6 +24,10 @@ export const KINDS = {
   9: K('elm', [[0.028, 0.064, 0.015], [0.105, 0.188, 0.036]], [[0.40, 0.29, 0.04], 0.09], [[0.030, 0.026, 0.022], [0.22, 0.195, 0.165]], { sway: 0.12 }),
   10: K('ash', [[0.030, 0.072, 0.018], [0.118, 0.205, 0.046]], [[0.46, 0.38, 0.05], 0.05], [[0.036, 0.033, 0.029], [0.30, 0.285, 0.245]], { sway: 0.13, fleck: 1.2 }),
 };
+// Finland's two cities stand in early autumn (Martin, 26 Dec 2026, of ten ideas for their northern lights: autumn trees, "not too dramatic with the gold and red"): what a kind turns to
+// there is straw, apricot, dusty rose and pale russet, never a pure gold or red. Paler and redder than such a leaf is by day: that light has little red in it, and a
+// yellow leaf stood olive, a brown one black. How many have turned is the look's `autumn`, each tree more or less than its neighbour.
+if (HML || HEL) for (const [k, turn, share] of [[0, [0.66, 0.43, 0.15], 0.16], [1, [0.72, 0.50, 0.17], 0.22], [2, [0.47, 0.27, 0.13], 0.11], [3, [0.74, 0.49, 0.16], 0.20], [7, [0.76, 0.37, 0.17], 0.24], [8, [0.62, 0.25, 0.14], 0.24], [9, [0.58, 0.41, 0.15], 0.15], [10, [0.62, 0.50, 0.19], 0.13]]) KINDS[k].turn = [turn, share];
 // Trees that stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? To get more texture and also to
 // get nice shadows as it lets more sun gom through"): the same leaves and bark on limbs that are bare to where the light is.
 const open = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.6, ...o });
@@ -31,3 +36,8 @@ Object.assign(KINDS, { 11: open(0, 'lime-open'), 12: open(1, 'birch-open'), 13: 
 // see the tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk").
 const full = (id, file) => ({ ...KINDS[id], file, leaves: id });
 Object.assign(KINDS, { 15: full(5, 'pine-full'), 16: full(4, 'spruce-full') });
+// And very old limes, oaks and maples where a park or an avenue has its biggest trees, in Finland's two cities (Martin, 26 Dec 2026, of ten ideas for their northern lights:
+// big old park trees): their wood is made in Blender (tools/trees/oldwood.py). `?oldtrees=0` none, and then their files are not asked for.
+export const OLD_TREES = (HML || HEL) && !(typeof location !== 'undefined' && /[?&]oldtrees=0/.test(location.search));
+const aged = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.4, old: true, ...o });
+Object.assign(KINDS, { 17: aged(0, 'lime-old', { sway: 0.09 }), 18: aged(2, 'oak-old', { sway: 0.06 }), 19: aged(7, 'maple-old', { sway: 0.08 }) });

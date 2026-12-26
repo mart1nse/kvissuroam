@@ -143,7 +143,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { ATTACHED, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes, addKindProbe } from './warmkinds.js';
@@ -828,7 +828,7 @@ const SHADOW_PARTS = CALM_SHADOW ? Math.min(3, Math.max(1, +(params.get('shadowp
 const SHADOW_KEPT = (!isTouch || CALM_SHADOW) && params.get('shadowcache') !== '0';
 // Where the box of that shadow stands, and what of it shows (src/sunbox.js): the box steps some 16 m at a time, two or three times a second at speed, and
 // what shows goes along with the car evenly inside it. (`&sunbox=0` in its steps of 6 m, all of it showing, as it was till 26 Dec 2026)
-const sunBox = createSunBox(lights.sun, { keep: SHADOW_KEPT, steps: params.get('sunbox') === '0', parts: SHADOW_PARTS });
+const sunBox = createSunBox(lights.sun, { keep: SHADOW_KEPT, steps: params.get('sunbox') === '0', parts: SHADOW_PARTS, dots: LEAF_EDGE ? 4 : 1 });
 const shadowCache = SHADOW_KEPT ? createShadowCache(renderer, lights.sun, scene, { parts: SHADOW_PARTS, calm: CALM_SHADOW, shown: sunBox.shown, ahead: () => { if (sunBox.ahead()) sunStands(); } }) : null;
 // the light where its box stands, and the trees that throw their shade into it (src/world/scenery.js)
 function sunStands() {

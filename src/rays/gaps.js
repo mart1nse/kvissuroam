@@ -5,8 +5,9 @@
 // through the last, lies on the ground as a patch of sun and stands in the air between as a ray. The picture of the crowns
 // (canopy.js) and the sun's own shadow of the trees (src/trees/shade.js, on a computer) read this one picture, so a ray ends on its patch.
 //
-// 96 m a side, 512 pixels, one byte each (how much of the leaves stays: 0 a hole), every edge wraps. Worked out on the page in some milliseconds.
+// 96 m a side, 512 pixels, one byte each (how much of the leaves stays: 0 a hole; a second where the shade ends in leaves, `arms` below), every edge wraps. Worked out on the page in some milliseconds.
 import * as THREE from 'three';
+import { LEAF_EDGE } from '../city.js';
 
 export const GAP_TILE = 96;
 const PX = 512, M = GAP_TILE / PX;
@@ -43,10 +44,29 @@ function holes() {
   for (let k = 0; k < 620; k++) hole(rnd() * GAP_TILE, rnd() * GAP_TILE, 0.15 + 0.32 * rnd() * rnd());
   return px;
 }
+// (the same over an arm's length, for the leaves a crown's shade ends in, src/world/leafedge.js: how thick the crowns stand there, not where a hole's rim is. Two rounds of a mean of
+// nine each way, the sums carried along, and then opened up by OPEN: spread so wide a hole of half a metre would close, and a wood's floor has as much sun as before with it)
+const OPEN = 1.65, R = 4;
+function arms(px) {
+  const a = Float32Array.from(px), b = new Float32Array(PX * PX), W = PX - 1;
+  const run = (from, to, step, row) => {
+    for (let l = 0; l < PX; l++) {
+      const o = l * row;
+      let s = 0;
+      for (let i = -R; i <= R; i++) s += from[o + (i & W) * step];
+      for (let i = 0; i < PX; i++) { to[o + i * step] = s / (2 * R + 1); s += from[o + ((i + R + 1) & W) * step] - from[o + ((i - R) & W) * step]; }
+    }
+  };
+  for (let k = 0; k < 2; k++) { run(a, b, 1, PX); run(b, a, PX, 1); }
+  for (let i = 0; i < a.length; i++) a[i] = Math.max(0, 255 - OPEN * (255 - a[i]));
+  return a;
+}
 
 export function gapsReady() {
   if (GAPS.tex.value) return GAPS;
-  const t = new THREE.DataTexture(holes(), PX, PX, THREE.RedFormat, THREE.UnsignedByteType);
+  let px = holes();
+  if (LEAF_EDGE) { const o = new Uint8Array(PX * PX * 2), a = arms(px); for (let i = 0; i < a.length; i++) { o[i * 2] = px[i]; o[i * 2 + 1] = a[i] + 0.5; } px = o; }
+  const t = new THREE.DataTexture(px, PX, PX, LEAF_EDGE ? THREE.RGFormat : THREE.RedFormat, THREE.UnsignedByteType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1;
   t.name = 'where the crowns let the sun through'; t.needsUpdate = true;
   GAPS.tex.value = t;

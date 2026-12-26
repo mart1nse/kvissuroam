@@ -13,6 +13,7 @@
 //            fleck: how much of the sun its shadow lets through in small round spots (shade.js)
 import { HML, HEL } from '../city.js';
 import GREAT_LIST from './greats.json';
+import { BROAD, SMALL, SPRUCE, PINE } from '../world/leafedge.js';
 const K = (file, leaf, turn, bark, o) => ({ file, leaf, turn, bark, upper: null, dots: [0.4, 0.09, 0.03], thru: 0.9, sway: 0.13, edge: 0.34, full: 0.45, grain: [0.55, 0.55], fleck: 1, ...o });
 export const KINDS = {
   0: K('lime', [[0.044, 0.076, 0.024], [0.135, 0.205, 0.056]], [[0.42, 0.30, 0.035], 0.10], [[0.035, 0.030, 0.026], [0.25, 0.225, 0.19]], {}),
@@ -59,3 +60,5 @@ export function greatAt(x, z) {
   for (let i = 0; i < GREATS.length; i++) if (Math.abs(GREATS[i][0] - x) < 0.6 && Math.abs(GREATS[i][1] - z) < 0.6) return 22 + GREATS[i][2];
   return 0;
 }
+// which leaves a kind's shade ends in (src/world/leafedge.js)
+export const leavesOf = (id) => ({ 1: SMALL, 3: SMALL, 8: SMALL, 10: SMALL, 4: SPRUCE, 5: PINE })[KINDS[id]?.leaves ?? id] ?? BROAD;

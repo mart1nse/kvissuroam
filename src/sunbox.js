@@ -52,7 +52,7 @@ const STEP = 6;                  // m a step (`steps`)
 const DEEP = 60;                 // m along the sun's own line before the box follows (it reaches 250 towards the sun and 400 away)
 
 // sun: the light with the box (its target is put where the box stands); parts: frames the kept shadow is drawn in
-export function createSunBox(sun, { keep = true, steps = false, parts = 1 } = {}) {
+export function createSunBox(sun, { keep = true, steps = false, parts = 1, dots = 1 } = {}) {
   const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3();
   const slack = keep && !steps ? SLACK : 0, clamp = (v, m) => (v > m ? m : v < -m ? -m : v);
   let cx = 0, cy = 0, cz = 0;                 // the box's middle by the sun's own three ways: across, up, along
@@ -72,7 +72,8 @@ export function createSunBox(sun, { keep = true, steps = false, parts = 1 } = {}
     api.mid.x = t.x - Z.x * k; api.mid.z = t.z - Z.z * k;
     moved++;
   }
-  const texel = () => (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x;
+  // (m a step is a whole number of: a pixel of the picture; four of them, `dots`, where the trees' shade ends in leaves, whose dots stand in squares of 4 x 4 pixels: src/world/leafedge.js)
+  const texel = () => dots * (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x;
 
   const api = {
     mid: { x: 0, z: 0 },         // where the sun's line through the box's middle meets the ground (which trees throw their shade into it: src/world/scenery.js)

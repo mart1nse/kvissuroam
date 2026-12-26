@@ -130,6 +130,7 @@ const ROWS = [
   ['roofmist', 'SCARVES OVER THE ROOFS', 0, 3, 0.05],
   ['steam', 'STEAM', 0, 2.5, 0.05],
   ['river', 'MIST ON THE WATER', 0, 2.5, 0.05],
+  ['flood', 'FLOODLIGHTS', 0, 2.5, 0.05],
   ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05],
   ['puddle', 'GRASS PUDDLES', 0, 1.5, 0.05],
   ['pudamt', 'GRASS PUDDLES (AMOUNT)', 0, 1, 0.05],

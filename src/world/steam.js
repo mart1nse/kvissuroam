@@ -141,7 +141,7 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
     for (let j = 0; j < found && n < N; j++) {
       const o = order[j] * 7, kind = list[o + 3];
       if (left[kind]-- < 1) { edges[kind] = Math.min(edges[kind], list[o + 6]); continue; }
-      const i = n++, l = LOOK[kind], x = list[o], z = list[o + 2], h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, r = h - Math.floor(h), s = 0.75 + 0.5 * r;
+      const i = n++, l = LOOK[kind], x = list[o], z = list[o + 2], h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, r = h - Math.floor(h), s = (0.75 + 0.5 * r) * Math.min(1.15, 0.45 + 0.75 * list[o + 4]);      // (a faint one is a low one)
       at[i * 4] = x; at[i * 4 + 1] = list[o + 1]; at[i * 4 + 2] = z; at[i * 4 + 3] = list[o + 4];
       look[i * 4] = l[2] * s; look[i * 4 + 1] = l[3]; look[i * 4 + 2] = l[4] * s; look[i * 4 + 3] = l[5] * s * list[o + 5];
       own[i * 4] = r; own[i * 4 + 1] = l[6]; own[i * 4 + 2] = lit(x, list[o + 1], z); own[i * 4 + 3] = kind;

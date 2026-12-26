@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { MIST_NOISE } from './mistnoise.js';
 import { WIND, gustAt } from './world/wind.js';
+import { FLOOD_GLSL, floodUniforms } from './floodlight.js';
 
 const N = 96, CELL = 2.5, LAMPS = 10, TRAIL = 14, SHEETS = 4;
 const FAR_GLSL = /* glsl */ `
@@ -242,15 +243,43 @@ precision highp int;
 uniform sampler2D tAir, tFar, tNow;
 uniform highp sampler2D tDepth;
 uniform mat4 uInv;
-uniform float uTurn;
+uniform float uTurn, uMist;
+uniform mat4 uEye;
+uniform vec2 uHaze, uPix;      // where the haze begins and ends (m); a pixel's share of the picture
 in vec2 vUv;
 out vec4 outColor;
 ${FAR_GLSL}
+${FLOOD_GLSL}
+vec3 spot(ivec2 o) {
+  float z = texelFetch(tDepth, ivec2(gl_FragCoord.xy) + o, 0).r;
+  vec4 e = uInv * vec4((gl_FragCoord.xy + vec2(o)) * uPix * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
+  return e.xyz / e.w;
+}
+// what the landmarks' own lamps light (src/floodlight.js): the place on the map and the way the surface looks, out of the frame's depths
+vec3 flood(vec3 c, float d) {
+  vec3 p = spot(ivec2(0)), w = (uEye * vec4(p, 1.0)).xyz;
+  if (!floodNear(w)) return c;
+  vec3 a = spot(ivec2(1, 0)) - p, a2 = p - spot(ivec2(-1, 0)), b = spot(ivec2(0, 1)) - p, b2 = p - spot(ivec2(0, -1));
+  a = abs(a.z) < abs(a2.z) ? a : a2; b = abs(b.z) < abs(b2.z) ? b : b2;
+  vec3 n = normalize(mat3(uEye) * cross(a, b));
+  vec3 e = floodAt(w, n) * (1.0 - 0.8 * smoothstep(uHaze.x, uHaze.y, d));
+  // (the picture is as the eye has it, so the light goes in as its square: on what the wall is, half of the evening's own colour taken off it. Between
+  // the lamps the wall is a little darker than it was, or a pale stone in a pale dusk shows none of it; and a bright one takes less, or it would burn white)
+  vec3 l = c * c, own = mix(l, vec3(dot(l, vec3(0.3, 0.6, 0.1))), 0.5);
+  float most = max(e.r, max(e.g, e.b));
+  l = l * mix(1.0, 0.55, min(1.0, 3.0 * most)) + (own + 0.012) * e;
+  float top = max(l.r, max(l.g, l.b));
+  l *= top > 0.4 ? (0.4 + 0.5 * (1.0 - exp(-(top - 0.4) / 0.5))) / top : 1.0;
+  return sqrt(l);
+}
 void main() {
   ivec2 s = textureSize(tAir, 0);
   float z = texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).r;
   vec4 e = uInv * vec4(0.0, 0.0, z * 2.0 - 1.0, 1.0);
   float d = z > 0.99998 ? 4000.0 : -e.z / e.w;
+  vec4 c = texelFetch(tNow, ivec2(gl_FragCoord.xy), 0);
+  if (uFloods > 0 && d < 3900.0) c.rgb = flood(c.rgb, d);
+  if (uMist < 0.5) { outColor = c; return; }
   vec2 t = vUv * vec2(s) - 0.5, f = fract(t);
   ivec2 b = ivec2(floor(t));
   vec4 sum = vec4(0.0);
@@ -264,7 +293,6 @@ void main() {
   sum /= ws;
   vec3 l = sum.rgb * sum.rgb * 2.0;
   l += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn) - 0.5) / 255.0;
-  vec4 c = texelFetch(tNow, ivec2(gl_FragCoord.xy), 0);
   outColor = vec4(c.rgb * (1.0 - clamp(sum.a, 0.0, 1.0)) + max(l, 0.0), c.a);
 }
 `;
@@ -322,7 +350,7 @@ export function createStreetAir(renderer) {
   const air = mat(AIR_FRAG, U, { defines: { STEPS: 7, LOW: 5, ROUGH: half ? '0.0' : '1.0' } });
   // (what the mist hides goes, its own light comes; the frame's alpha stays. Into a picture of its own, which stands for the frame from there on:
   // the frame's depths are read here, and a card may not read what hangs on the picture it draws into)
-  const lay = mat(LAY_FRAG, { tNow: { value: null }, tAir: { value: null }, tFar: { value: null }, tDepth: U.tDepth, uInv: U.uInv, uTurn: { value: 0 } });
+  const lay = mat(LAY_FRAG, { tNow: { value: null }, tAir: { value: null }, tFar: { value: null }, tDepth: U.tDepth, uInv: U.uInv, uEye: U.uEye, uTurn: { value: 0 }, uMist: { value: 1 }, uHaze: { value: new THREE.Vector2(80, 400) }, uPix: { value: new THREE.Vector2() }, ...floodUniforms });
   const out = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   const seen = { texture: out.texture, depthTexture: null, width: 4, height: 4 };
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
@@ -355,13 +383,17 @@ export function createStreetAir(renderer) {
     on: true, div: 2,                     // this page and rung have it; the frame's pixels to one of its own (applyFx)
     values: { creep: 0, airdeep: 0, airlight: 0, carmist: 1, roofmist: 0 },
     uniforms: U, air, lay, kept, grid, out,
+    floods: null,                         // the landmarks' light (src/floodlight.js), laid on in the same pass
     get some() { const v = api.values; return v.creep > 0 || v.airdeep > 0 || v.airlight > 0 || v.roofmist > 0; },
-    get active() { return api.warming || (api.on && !!mist && api.some && !!MIST_NOISE.value); },
+    get misty() { return api.warming || (api.some && !!MIST_NOISE.value); },
+    get active() { return api.warming || (api.on && !!mist && (api.misty || !!api.floods?.lit)); },
     cut() { have = false; },
     // once a frame before it is drawn. t: the page's clock (s), lamps: the wet streaks' picked ones ({ N, X, Y, Z, shown }), car: ours or null, m: its drawn
     // group, half: [half width, height, half length], brake: its brakes on, reach: the haze's end (m), k: how strongly the lamps shine
-    update(t, dt, camera, world, { lamps, car, group, box, brake, head = 1, reach, k = 1 }) {
+    update(t, dt, camera, world, { lamps, shops = null, car, group, box, brake, head = 1, reach, near = 80, k = 1 }) {
       if (!api.active || !world) return;
+      lay.uniforms.uHaze.value.set(Math.min(near, reach - 1), reach);
+      if (!api.misty) return;
       const x = camera.position.x, z = camera.position.z;
       grid.step(x, z, world, have ? 260 : 1200);
       const w = WIND.value, g = gustAt(x, z);
@@ -381,16 +413,19 @@ export function createStreetAir(renderer) {
       if (sunCol) U.uSunCol.value.set(sunCol[0], sunCol[1], sunCol[2]);
       if (sunWay) U.uSunWay.value.copy(sunWay);
       let n = 0;
+      const most = shops ? LAMPS - 3 : LAMPS;
       if (lamps) {
         const L = U.uLamp.value;
         for (let i = 0; i < lamps.N; i++) {
           if (lamps.shown[i] < 0.01) continue;
           const dx = lamps.X[i] - x, dy = lamps.Y[i] - camera.position.y, dz = lamps.Z[i] - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), q = lamps.shown[i] * (1 - smooth(75, 100, d)) * k;
-          // (the nearest ten; farther than the tenth: left out)
-          if (n < LAMPS) L[n++].set(lamps.X[i], lamps.Y[i], lamps.Z[i], q);
-          else { let far = -1, fd = d; for (let j = 0; j < LAMPS; j++) { const u = L[j], a = u.x - x, b = u.y - camera.position.y, f = u.z - z, h = Math.sqrt(a * a + b * b + f * f); if (h > fd) { fd = h; far = j; } } if (far >= 0) L[far].set(lamps.X[i], lamps.Y[i], lamps.Z[i], q); }
+          // (the nearest ten, or seven and three shops; farther than those: left out)
+          if (n < most) L[n++].set(lamps.X[i], lamps.Y[i], lamps.Z[i], q);
+          else { let far = -1, fd = d; for (let j = 0; j < most; j++) { const u = L[j], a = u.x - x, b = u.y - camera.position.y, f = u.z - z, h = Math.sqrt(a * a + b * b + f * f); if (h > fd) { fd = h; far = j; } } if (far >= 0) L[far].set(lamps.X[i], lamps.Y[i], lamps.Z[i], q); }
         }
       }
+      // (a shop's window throws its light out over the pavement, softer than a lamp)
+      if (shops) for (let k = 0; k < 3; k++) if (shops[k * 4 + 3] > 0.01) U.uLamp.value[n++].set(shops[k * 4], shops[k * 4 + 1], shops[k * 4 + 2], shops[k * 4 + 3] * 0.42);
       U.uLamps.value = n;
       trail(car, t);
       if (car && group) {
@@ -416,13 +451,14 @@ export function createStreetAir(renderer) {
       U.uAmt.value.set(v.creep, v.airdeep, v.airlight, v.carmist);
       U.uAmt2.value.x = v.roofmist; U.uAmt2.value.y = have ? 1 : 0; U.uAmt2.value.z = (no * 0.618034) % 1;
       U.tOld.value = kept[now].textures[0]; U.tOldFar.value = kept[now].textures[1];
-      now = 1 - now;
-      pass(air, kept[now]);
+      const misty = api.misty;
+      lay.uniforms.uMist.value = misty ? 1 : 0; lay.uniforms.uPix.value.set(1 / w, 1 / h);
+      if (misty) { now = 1 - now; pass(air, kept[now]); }
       lay.uniforms.tAir.value = kept[now].textures[0]; lay.uniforms.tFar.value = kept[now].textures[1]; lay.uniforms.uTurn.value = U.uAmt2.value.z;
       lay.uniforms.tNow.value = frame.texture;
       pass(lay, out);
       viewWas.copy(camera.matrixWorldInverse); projWas.copy(camera.projectionMatrix); eyeWas.copy(eye);
-      have = true;
+      have = misty;
       seen.depthTexture = frame.depthTexture; seen.width = w; seen.height = h;
       return seen;
     },

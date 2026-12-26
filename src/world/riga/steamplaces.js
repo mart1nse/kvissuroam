@@ -50,12 +50,14 @@ export function createSteamPlaces(world, { houses = null, base = '/data/riga', w
     }
     return null;
   }
+  // (one in four steams well, the most of them hardly: a row of plumes all alike reads as a row of posts)
+  const much = (h) => 0.16 + 0.90 * h * h * (0.4 + 0.6 * h);
   function* square(s, key) {
-    const out = [], c = covers(key), L = c.L;
+    const out = [], shops = [], c = covers(key), L = c.L;
     if (L) for (let i = 1; i < L.length; i += 2) {
       if (jobs.late()) yield;
       const x = s.x0 + L[i] * 0.01, z = s.z0 + L[i + 1] * 0.01, drain = i > L[0] * 2, at = settle(x, z, drain);
-      if (at) out.push(at[0], at[1], at[2], drain ? KIND.drain : KIND.cover, 0.45 + 0.55 * hash(x, z), room(at[0], at[2], 1.2));
+      if (at) out.push(at[0], at[1], at[2], drain ? KIND.drain : KIND.cover, much(hash(x, z)), room(at[0], at[2], 1.2));
     }
     const f = houses?.has?.(key) ? houses.ask(key) : null, D = f?.D;
     if (D && f.own) {
@@ -70,12 +72,14 @@ export function createSteamPlaces(world, { houses = null, base = '/data/riga', w
         if ((D.w8[w * 5 + 3] & 7) !== 4 && !((D.w8[w * 5 + 3] & 4) && (D.w8[w * 5 + 3] & 3) !== 3)) continue;
         if (jobs.late()) yield;
         const a = w * 7, ax = s.x0 + MID + D.w16[a] / SC, az = s.z0 + MID + D.w16[a + 1] / SC, dx = (D.w16[a + 2] - D.w16[a]) / SC, dz = (D.w16[a + 3] - D.w16[a + 1]) / SC, l = Math.sqrt(dx * dx + dz * dz), r = hash(ax, az);
-        if (f.own[D.w16[a + 5]] || l < 5 || r > 0.34) continue;
+        if (f.own[D.w16[a + 5]] || l < 5) continue;
+        if (r < 0.75) { const sx = ax + dx * 0.5 - (dz / l) * 0.9, sz = az + dz * 0.5 + (dx / l) * 0.9; shops.push(sx, world.heightAt(sx, sz) + 1.7, sz); }
+        if (r > 0.34) continue;
         const u = 0.12 + 0.76 * (r / 0.34), x = ax + dx * u - (dz / l) * 0.35, z = az + dz * u + (dx / l) * 0.35;
         out.push(x, world.heightAt(x, z) + 2.75, z, KIND.vent, 0.8, room(x, z, 0.9));
       }
     }
-    return { P: Float32Array.from(out), whole: c.done && (!houses || !houses.has?.(key) || !!f?.done) };
+    return { P: Float32Array.from(out), shops: Float32Array.from(shops), whole: c.done && (!houses || !houses.has?.(key) || !!f?.done) };
   }
   world.onSectorUnload((s) => { const k = `${s.sx}_${s.sz}`; squares.delete(k); files.delete(k); });
   const places = {
@@ -93,6 +97,28 @@ export function createSteamPlaces(world, { houses = null, base = '/data/riga', w
     },
     // the covers and drains themselves near a point, for what draws them on the ground: put(x, y, z, drain)
     irons(x, z, r, put) { for (const q of squares.values()) { const P = q.P; for (let i = 0; i < P.length; i += 6) if (P[i + 3] < 2 && Math.abs(P[i] - x) < r && Math.abs(P[i + 2] - z) < r) put(P[i], P[i + 1], P[i + 2], P[i + 3] === 1); } },
+  };
+  // the three lit shop fronts nearest a point (x, y, z and how strongly each shows, 12 figures into `to`): one that is about to give its place to a
+  // nearer one has faded by then
+  const best = new Float64Array(4), who = new Float32Array(12);
+  places.shops = (x, z, reach, to) => {
+    best.fill(reach * reach);
+    for (const [key, q] of squares) {
+      const s = q.shops, sx = +key.split('_')[0];
+      if (!s.length || Math.abs(sx * S + G0 + MID - x) > MID + reach) continue;
+      for (let i = 0; i < s.length; i += 3) {
+        const d = (s[i] - x) ** 2 + (s[i + 2] - z) ** 2;
+        if (d >= best[3]) continue;
+        let k = 3;
+        while (k > 0 && best[k - 1] > d) { best[k] = best[k - 1]; who.copyWithin(k * 3, k * 3 - 3, k * 3); k--; }
+        best[k] = d; who[k * 3] = s[i]; who[k * 3 + 1] = s[i + 1]; who[k * 3 + 2] = s[i + 2];
+      }
+    }
+    const edge = Math.sqrt(best[3]);
+    for (let k = 0; k < 3; k++) {
+      const t = Math.min(1, Math.max(0, (edge - Math.sqrt(best[k])) / (0.35 * edge)));
+      to[k * 4] = who[k * 3]; to[k * 4 + 1] = who[k * 3 + 1]; to[k * 4 + 2] = who[k * 3 + 2]; to[k * 4 + 3] = best[k] < reach * reach ? t * t * (3 - 2 * t) : 0;
+    }
   };
   return places;
 }

@@ -4,7 +4,8 @@
 // GAS and the top buttons cut off on the right until the phone was turned upright and back (main.js, the notch fit).
 // "chrome-broken" lays the page out 844 wide and looks at the left 750 as that phone did: every button must be in
 // it. On every size FLIP must not stand over the count or your line. Screenshots go to outdir.
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
 const out = process.argv[2] || '.', tag = process.argv[3] || 'x';
 const UA_CR = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
 const UA_SF = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';

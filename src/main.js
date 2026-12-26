@@ -123,6 +123,7 @@ import { createStartWeigh, fitRung } from './startweigh.js';
 import { createAfter, createOwed, room as buildRoom, keep as buildKeep } from './buildroom.js';
 import { createSaver } from './saver.js';
 import { TOUCH, touchChoice } from './touch.js';
+import { touchTaps, SCROLLS } from './taps.js';
 import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
@@ -4669,7 +4670,8 @@ function driveBar() {
 // again from a tap, so any tap while not in full screen asks for it again. That starts with the first
 // tap in the opening menu, where the browser's own bars leave the garage little room.
 // The FULL button in the top bar turns that off and on (and full screen on a computer). An iPhone has no
-// full screen for pages, so it gets no button (Martin 23 Nov); nor does the game started from a Home Screen.
+// full screen for pages: there FULL, and a pill in the garage, tell how to get rid of the browser's bars while they
+// are up (src/iphonefull.js, 26 Dec 2026; no button there before). None in the game started from a Home Screen.
 let wantFull = isTouch, fullAsked = false;
 const fullOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function goFull() {
@@ -4691,7 +4693,12 @@ if (!installed && canFull) {
   document.addEventListener('fullscreenchange', mark);
   document.addEventListener('webkitfullscreenchange', mark);
 }
+let phoneFull = null;
+if (!installed && !canFull && IPHONE) {
+  import('./iphonefull.js').then((m) => { phoneFull = m.createIphoneFull({ btn: fullBtn, menu: $('#menu'), toast: (t, ms) => hud?.toast(t, ms), count: (k) => stats.trouble(k) }); }).catch(() => {});
+}
 function toggleFull() {
+  if (phoneFull) { phoneFull.show(); return; }
   if (fullOn()) {
     wantFull = false;                       // a phone stops asking again on every tap until FULL is pressed again
     (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
@@ -6205,6 +6212,7 @@ renderer.domElement.addEventListener('click', (e) => {
   if (performance.now() - touchTapAt < 800) return;
   canvasTap(e.clientX, e.clientY);
 });
+if (isTouch) touchTaps();      // (a phone's `click`s, also with the other thumb on a pedal: src/taps.js)
 document.addEventListener('click', (e) => {
   const act = e.target.closest?.('[data-act]')?.dataset.act;
   if (!act) return;
@@ -6239,7 +6247,7 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
 }
 // (one finger dragging the row of cars, the lap times board, the options panel, the race standings or the map's list of players is a scroll, and must be left alone)
 document.addEventListener('touchmove', (e) => {
-  if (e.touches.length === 1 && e.target.closest?.('#cards, #board, #options, #rlist .tb, #roster')) return;
+  if (e.touches.length === 1 && (phoneFull?.open || e.target.closest?.(SCROLLS))) return;      // (an iPhone's swipe for full screen too)
   if (e.cancelable) e.preventDefault();
 }, { passive: false });
 document.addEventListener('dblclick', (e) => e.preventDefault());
@@ -6295,21 +6303,23 @@ if (/iPhone|iPod/.test(navigator.userAgent)) {
     if (key) Object.assign(bs, { right: 'auto', bottom: 'auto', width: `${innerWidth}px`, height: `${Math.floor(sh / z)}px`, zoom: z, contain: 'layout' });
     else Object.assign(bs, { right: '', bottom: '', width: '', height: '', zoom: '', contain: '' });
   };
+  // (up and down the page stays where the swipe for full screen took it: src/iphonefull.js)
+  const home = () => { const y = phoneFull?.tall ? scrollY : 0; if (scrollX || scrollY !== y) scrollTo(0, y); };
   const fit = () => {
-    if (scrollX || scrollY) scrollTo(0, 0);
+    home();
     hold();
     if (busy || redo > 5 || total > 30 || !off()) return;   // (a browser it does not help is left alone)
     redo++; total++; busy = true;
     if (!told) { told = true; stats.trouble('vpWide'); }
     vp.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1';
-    requestAnimationFrame(() => requestAnimationFrame(() => { vp.content = content; scrollTo(0, 0); busy = false; hold(); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { vp.content = content; home(); busy = false; hold(); }));
   };
   const soon = () => { redo = 0; for (const ms of [50, 300, 800, 1600, 3000]) setTimeout(fit, ms); };
   for (const ev of ['resize', 'orientationchange', 'pageshow', 'load']) addEventListener(ev, soon);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
-  addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });
+  addEventListener('scroll', home, { passive: true });
   window.visualViewport?.addEventListener('resize', fit);
-  window.visualViewport?.addEventListener('scroll', () => { if (visualViewport.scale <= 1.01 && (visualViewport.offsetLeft || scrollX)) scrollTo(0, 0); });
+  window.visualViewport?.addEventListener('scroll', () => { if (visualViewport.scale <= 1.01 && (visualViewport.offsetLeft || scrollX)) scrollTo(0, phoneFull?.tall ? scrollY : 0); });
   soon();
   setInterval(() => { redo = Math.min(redo, 3); fit(); }, 2000);
 }

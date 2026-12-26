@@ -110,11 +110,12 @@ const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 
       float k = max(0.15 - y, 0.0) / 1.15, b = fract(k * 6.0 - 0.15), w = 0.18 + 0.38 * k;
       bar = mix(bar, y < 0.15 ? smoothstep(w - 0.05, w + 0.05, b) * (1.0 - smoothstep(0.95, 1.0, b)) : 1.0, T_fxA.y);
     }
-    // (the moon: its seas, a blurred read of the clouds' own picture laid on the disc)
+    // (the moon: its own face, the seas, the highlands and the hills as they are, tools/sky/moon.py: how light its ground is and how warm
+    // that grey. Even until the picture is there. The light ground stands a little under what the picture can show, or its craters burn out)
     if (T_fxC.x > 0.0) {
-      vec2 q = vec2(dot(d.xz, vec2(-sw.y, sw.x)) / R, y);
-      float sea = smoothstep(0.35, 0.95, textureLod(tL, q * 0.030 + vec2(0.36, 0.71), 3.6).r + 0.25 * q.x - 0.12 * q.y);
-      sunCol *= 1.0 - T_fxC.x * (0.24 * sea + 0.14 * dot(q, q) * dot(q, q));
+      vec2 q = vec2(dot(d.xz, vec2(-sw.y, sw.x)), dot(d.xz, sw) * uSun.y - d.y * sqrt(1.0 - uSun.y * uSun.y)) * (0.4825 / R);
+      vec2 f = texture2D(tN, q + 0.5).rg;
+      sunCol *= max(vec3(0.0), 1.0 + T_fxC.x * uFace.x * uFace.y * (1.13 * f.r * (1.0 + (f.g - 0.5) * vec3(0.8, 0.1, -0.8)) - 1.0));
     }
     disc *= bar * (1.0 - 0.8 * veil);
     col = mix(col, sunCol * 1.22, disc);
@@ -132,6 +133,8 @@ uniform vec3 uSun;
 uniform float uTime, uEnv, uAmber, uCloud${SKY_KEPT ? '' : ', uStarPx'};
 uniform vec2 uDof;
 uniform sampler2D tL, tM;      // the layers: how solid the altocumulus and the sun's light on it; the cirrus and the sky's light on the altocumulus
+uniform sampler2D tN;          // the moon's face (0 until it is wanted and there: uFace.x), and how strongly it shows (y)
+uniform vec2 uFace;
 uniform vec4 uLay;             // how much altocumulus, how much cirrus, how far both have come in (0 until the pictures are there), a phone's 1
 ${SKY_TONE}
 ${CLOUD_ART}
@@ -213,7 +216,7 @@ ${SKY_KEPT ? SKY_SUN.replace('sunCol * 1.25, disc * slit)', 'sunCol * 1.25, disc
 
 const CLEAR = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
 // (one set for every sky of the page: the frame's and the one the cars' paint begins with)
-export const LAYERS = { tL: { value: CLEAR }, tM: { value: CLEAR }, uLay: { value: SKY_KEPT ? new THREE.Vector4(0.86, 1.0, 0, 0) : new THREE.Vector4(0.62, 0.75, 0, 0) } };
+export const LAYERS = { tL: { value: CLEAR }, tM: { value: CLEAR }, tN: { value: CLEAR }, uFace: { value: new THREE.Vector2(0, 1) }, uLay: { value: SKY_KEPT ? new THREE.Vector4(0.86, 1.0, 0, 0) : new THREE.Vector4(0.62, 0.75, 0, 0) } };
 
 // (how many radians one of the frame's pixels is, for the stars: src/main.js says it, src/north/index.js)
 export const STAR_PX = { value: 0.0011 };

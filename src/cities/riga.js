@@ -21,7 +21,7 @@ export { createTimber } from '../world/riga/timber.js';
 export { createPetals } from '../world/riga/petals.js';
 // (the Old Town's iron signs, neon, window boxes, lines of lights and the gateways one looks in through, src/world/riga/oldtown.js)
 export { createOldTown } from '../world/riga/oldtown.js';
-export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)
+export const SKY_FIRST = 'AFTER RAIN';      // (the sky its pages open with, src/sky/styles.js; Martin, 26 Dec 2026: "Riga sky to after rain default")
 // (what its SKY pill and the sliders' first line, RIGA THEME, go through: Martin, 25 Dec 2026: "Let's try all? Add a new slide for easier flicking between the new ones")
 export const SKY_THEMES = ['ROSE', 'BALTIC AMBER', 'WHITE NIGHT', 'JUGENDSTIL', 'AFTER RAIN', 'RIGA 86'];
 // (after rain: the street mirrored in its wet stones, the lamps' streaks on them, a rainbow; Martin, 25 Dec 2026)
@@ -41,3 +41,4 @@ import BIK from '../race/bikernieki.json';
 import { behind } from '../world/riga/biksides.js';
 // (the pines' floor along the Biķernieki lap, its plants behind the walls: src/world/trackwoods.js, tools/race/track-woods.py bikernieki)
 export const BIK_FLOOR = { name: 'bikernieki', laps: [BIK.pts], openNear: 30, okAt: behind };
+export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)

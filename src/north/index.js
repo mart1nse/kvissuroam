@@ -14,7 +14,7 @@ import { RAIL_SKY } from './rails.js';
 import { MOONSHINE, moonshinePut } from './moonshine.js';
 import { ROOM } from '../world/rooms.js';
 import { TONES } from '../sky/styles.js';
-import { STAR_PX } from '../sky/realsky.js';
+import { LAYERS, STAR_PX } from '../sky/realsky.js';
 
 export { railMirror } from './rails.js';
 export { NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY };
@@ -26,6 +26,7 @@ export const NORTH_LOOK = {
   nglow: 1, nwater: 1, deep: 1, edges: 1, soft: 1,
   get nrails() { return RAIL_SKY.value; }, set nrails(v) { RAIL_SKY.value = v; }, get fall() { return ROOM.uFall.value; }, set fall(v) { ROOM.uFall.value = v; },
   get moonc() { return MOONSHINE.kind; }, set moonc(v) { MOONSHINE.kind = v; },
+  get moonf() { return LAYERS.uFace.value.y; }, set moonf(v) { LAYERS.uFace.value.y = v; },
 };
 
 export function createNorth(renderer, scene, sky, { phone = false } = {}) {

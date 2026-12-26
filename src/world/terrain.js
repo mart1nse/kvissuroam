@@ -8,7 +8,7 @@ import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -22,12 +22,15 @@ import { RX_FRONT, RX_FRONT_GLSL, REACH } from './rxfront.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
-import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { LEAF_PILE, LEAF_LAYER, leafSheet } from './leafedge.js';
 import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
 import { MOSSY } from './fin/moss.js';
-import { PAVER_LAID, SETT_DEEP, STONE, STONE_3D, settGLSL } from './stone3d.js';
+import { PAVER_LAID, SETT_DEEP, SETT_HEAD, STONE, STONE_3D, settGLSL } from './stone3d.js';
+import { KINDS, LAID } from './settkinds.js';
+import { DIPS, SETTS_GLSL } from './setts.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
 import { nearby } from '../still.js';
 import { cutGround } from './groundcut.js';
@@ -79,7 +82,7 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 // Tallinn's stone streets and squares behind ?fin=1 (Martin, 22 Dec 2026: "pavement: type"; street photos of Raekoja plats):
 // the ground's own setts in the granite's real shades, domed, with moss in their joints, and no flat grey where they are
 // too far to tell apart. Lines in the ground's one program, no picture.
-const TLN_STONE = RICH && BASEMAP;
+const TLN_STONE = RICH && LAID;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 // (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town,
 // Rapla's, Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit
@@ -127,6 +130,41 @@ export const SHEEN_RICH = RICH;
 // (a phone reads the 6 nearest: the loop runs for every ground pixel, and its card is the limit there; Martin's Xiaomi,
 // 17 Dec 2026, "the card's pixels at their limit" in the options window at Tallinn's velodrome)
 export const CLOUD_SH_N = TOUCH ? 6 : 12;
+// (its reads as the ground's program does them, two brackets left open for what is done with `gK`: how much of the dapple there is at this spot; and the same for
+// what lies on the ground like a strip of the street, `dappleTop`: beside a road lit so, a tram's track stood as if in the shade. A computer's alone)
+const DAPPLE_READ = `if (uDapple.x > 0.0) {
+  vec4 gSc = vDirectionalShadowCoord[0];
+  gSc.xyz /= gSc.w;
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    gSc.z -= directionalLightShadows[0].shadowBias;
+  #else
+    gSc.z += directionalLightShadows[0].shadowBias;
+  #endif
+  // (and nothing read past 58 m, where it has faded out, nor outside what shows of the shadow's box: src/sunbox.js)
+  float gEd = sunWinIn(gSc.xy);
+  if (gEd > 0.014 && length(vViewPosition) < 58.0) {
+    float gR = uDapple.y * 2.5, gAr = 0.0;
+    gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z));
+    gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));
+    gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(-0.3 * gR, gR), gSc.z));
+    gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z));
+    // (faded in from the shadow's box's edge and with distance, so a stretch of wood coming into the box at speed
+    // takes its dapple slowly, not as a patch: Martin, 17 Dec 2026, at Pirita, "perhaps could use a bit of a fade in")
+    float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.014, 0.171, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));`;
+export function dappleTop(shader) {
+  if (!RICH || TOUCH) return;
+  shader.uniforms.uDapple = DAPPLE.on;
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDapple;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && NUM_DIR_LIGHTS > 0 && defined( SHADOWMAP_TYPE_PCF )
+    ${DAPPLE_READ}
+        float gFull = saturate(dot(normal, directionalLights[0].direction)) * directionalLights[0].color.g * RECIPROCAL_PI * diffuseColor.g;
+        float gSun = gFull > 0.0001 ? clamp(reflectedLight.directDiffuse.g / gFull, 0.0, 1.0) : 1.0, gFl = gSun * gK;
+        reflectedLight.directDiffuse *= (1.0 + 0.9 * gFl) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, gFl));
+        reflectedLight.indirectDiffuse *= 1.0 - 0.32 * (1.0 - gSun) * gK;
+      }
+    }
+    #endif`);
+}
 // Tarmac of small sharp stones (Martin, 24 Dec 2026: "The tarmac, even when it is dry, should perhaps have a more small-stone'y,
 // grainy and more sharp look? Currently it is more blurry"; `?grit=0` as it was), every page with the richer look. Two layers of
 // stones and wear (asphalt.js) lie in the gravel's own picture, which is a pile of three now, so the program has no picture
@@ -134,6 +172,7 @@ export const CLOUD_SH_N = TOUCH ? 6 : 12;
 // marks are about a pixel: the stones themselves near the car, what is left of them to some 60 m, the worn stretches on.
 const GRIT = RICH && !(typeof location !== 'undefined' && /[?&]grit=0/.test(location.search));
 const SETT_3D = STONE_3D && GRIT;      // (the setts of the streets and the yards' blocks stand up out of their joints: src/world/stone3d.js)
+const SETTS = SETT_3D && TLN_STONE && KINDS;      // (each street of stone laid and worn its own way: src/world/setts.js)
 const GRIT_PX = TOUCH ? 256 : 512, GRIT_ANISO = TOUCH ? 4 : 8;
 const GRIT_READ = (uv, layer) => `texture(uGravel, vec3(${uv}, ${layer}.0), ${BUILT_UP ? '-0.6' : '-0.2'})`;
 // The tarmac's shine lies on its stones too (Martin, 24 Dec 2026, of the sun's glow on the road at Ahvenisto beside a photo of a
@@ -153,6 +192,20 @@ export const DAPPLE = { on: { value: new THREE.Vector4() }, sh: { value: Array.f
 // `shore`) and goes shallow, darker and greener towards the bank. One channel of a picture already there: nothing more
 // to hold or draw. `?shore=0` the old cut.
 const FEET_ON = RICH && FEET.value > 0;            // (feet.js: what the ground is where things stand in it)
+const SETTS_LINES = !SETTS ? '' : `
+          vec3 sEye = cameraPosition - vec3(vWxz.x, vWy, vWxz.y);
+          float s3 = stone > 0.5 ? stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y))) : 0.0;
+          vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * ${SETT_DEEP} * s3 : vec2(0.0);
+          ${COVER ? 'if (sTone.r < 0.35) { gRun = sRun; gNear = s3; setts = pavers(vWxz, sTone.g * 3.14159265, max(sFw.x, sFw.y), grain, dist); }\n          else {' : '{'}
+            float sK = settDeep(), sShine, sSeen;
+            vec2 sLean;
+            if (s3 > 0.0) { sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, s3 * sK, G_FINE); gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * (1.0 - sWet) * stone; }
+            setts = settLook(vWxz, sFw, grain, ${HML ? '1.0 - smoothstep(0.6, 1.0, rdS.r)' : '1.0 - smoothstep(0.45, 0.98, rdS.g)'}, ${FEET_ON ? `1.0 - smoothstep(0.1, 0.9, mk.a * ${FOOT_M.toFixed(1)})` : '0.0'}, s3, sShine, sLean, sSeen) * mix(vec3(1.0), tint, 0.5);
+            gSett = mix(1.0, sShine, stone);
+            gSettN = sLean * stone;
+            gPolish *= stone;
+          }
+`;
 export const SHORE = { value: RICH && !(typeof location !== 'undefined' && /[?&]shore=0/.test(location.search)) ? 1 : 0 };          // (the velodrome's own track takes the same, src/world/tln/velosheen.js)
 // Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
 // on a damp day: "on tarmac some wet patches and dampness that could be used as reflections in strategic off the main
@@ -551,7 +604,7 @@ export function detailAt(u, v) {
   const a = DETAIL[Y0 * n + X0], b = DETAIL[Y0 * n + X1], c = DETAIL[Y1 * n + X0], d = DETAIL[Y1 * n + X1];
   return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
 }
-function makeDetailTexture() {
+export function makeDetailTexture() {
   // tiling grain that hides the blur of the aerial photo up close
   const n = 256;
   const cv = document.createElement('canvas');
@@ -647,19 +700,24 @@ function gravelTexture() {
   if (FIN_EARTH && !TAPA) { const e = earthRelief(n, [SUN.x, SUN.z]); for (let i = 0; i < e.length; i++) px[i * 4 + 3] = e[i]; }
   gravelPx = px;
   // (with tarmac's stones and its wear on top of it, GRIT above: one pile of three, so one picture to the program)
-  const t = GRIT ? new THREE.DataArrayTexture(pile(px, n, GRIT_PX), GRIT_PX, GRIT_PX, 3) : new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  const t = GRIT ? new THREE.DataArrayTexture(pile(px, n, GRIT_PX), GRIT_PX, GRIT_PX, LAYERS) : new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = GRIT ? GRIT_ANISO : 4;
   t.needsUpdate = true;
+  if (LEAF_EDGE) LEAF_PILE.value = t;
   return (gravelTex = GRIT ? cardOnlyData(t) : t);
 }
 
+// (the pile itself, for a program beside the ground's that wants the tarmac's own stones and wear: src/world/wear/look.js)
+export const gravelPile = () => (GRIT ? gravelTexture() : null);
+
 // the gravel (n px) drawn to the pile's size as the card would between its dots, then the stones and the wear
+const LAYERS = LEAF_EDGE ? 4 : 3;      // (and the leaves the trees' shade ends in: leafedge.js)
 function pile(px, n, N) {
-  const out = new Uint8Array(N * N * 12), k = n / N, L = N * N * 4;
+  const out = new Uint8Array(N * N * 4 * LAYERS), k = n / N, L = N * N * 4;
   if (n === N) out.set(px);
   else for (let y = 0; y < N; y++) {
     const fy = (y + 0.5) * k - 0.5 + n, y0 = Math.floor(fy), b = fy - y0, r0 = (y0 % n) * n, r1 = ((y0 + 1) % n) * n;
@@ -670,6 +728,7 @@ function pile(px, n, N) {
   }
   out.set(stones(N), L);
   out.set(wear(N), 2 * L);
+  if (LEAF_EDGE) out.set(leafSheet(N), LEAF_LAYER * L);
   return out;
 }
 
@@ -725,6 +784,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; if (RAIN) { shader.uniforms.uRain = DAMP.rain; shader.uniforms.uWetA = WETA; shader.uniforms.uLeaves = LEAVES; } else { shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; } shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; if (FEET_ON) shader.uniforms.uFeet = FEET; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; if (TREE_PIC) treeShadeUniforms(shader); }
     if (RICH && mask) shader.uniforms.uFine = FINE;
     if (SETT_3D && mask) shader.uniforms.uStone = STONE;
+    if (SETTS && mask) shader.uniforms.uDips = DIPS;
     if (HML) shader.uniforms.uRxF = RX_FRONT;
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
@@ -761,7 +821,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         if (gDeck > 0.5) gPh = ${BORN_NEW ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (NORTH ? 'uniform vec3 uShineMid, uShineRim;\n' : '') + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (SETT_3D ? settGLSL(TLN_STONE) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
+      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (NORTH ? 'uniform vec3 uShineMid, uShineRim;\n' : '') + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL + LEAF_DECL : '') + GRAVEL_GLSL + (SETT_3D ? (SETTS ? SETT_HEAD + 'vec4 sTone = vec4(0.0);' + SETTS_GLSL : settGLSL(TLN_STONE)) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
         vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);
@@ -954,6 +1014,10 @@ ${HML ? `          loose *= mix(1.0, rxS, rxB);
             if (k <= 0.0${GRIT ? ' ? loose > 0.0 : gIn && tn.b > 0.4' : ''}) dB = texture2D(uDetail, vWxz * 0.11).r;
           }
           float stone = smoothstep(0.4, 0.6, tn.b) * road;
+          ${SETTS ? `if (stone > 0.0) {      // (what street this is, its wheels' tracks, and where tarmac was put in for stones: setts.js)
+            settStreet(suv, vWxz, uSec.z / float(textureSize(uTone, 0).x), gM);
+            stone *= 1.0 - sTar;
+          }` : ''}
           #ifdef EDGE_BLEND
             // (the edges, EDGES at the top: rB is the road picture some 2.4 m across, so rB.r rises over the metre or so
             // either side of the tarmac's edge and rB.b over the gravel's; eN and eM a fine and a broad noise, 0 to 1)
@@ -1036,6 +1100,7 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
           // the photo's is taken out of the tone: never darker than lit tarmac's middle, never colder than a touch.)
           ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03 - 0.05 * own), cs = max(shade, 0.92 - 0.47 * own - 0.2 * even); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, ' + (RIGA ? '0.45 - 0.05 * own' : '0.92 - 0.47 * own - 0.2 * even') + ');\n          warm = max(warm, -0.03 - 0.05 * own);'}
           #endif
+          ${SETTS ? 'shade = mix(shade, 1.0, smoothstep(0.42, 0.6, tn.b));          // (the red there is how far the street\'s middle is)' : ''}
           vec3 tint = vec3(1.0 + warm, 1.0, 1.0 - warm);
           // (a tone with blue a little above zero marks newer, smoother tarmac laid by hand: finer grain,
           // and the patches of the photo show through less, src/race/emajoe.js)
@@ -1073,6 +1138,7 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
           }
           #endif
           vec3 asphalt = vec3(0.235, 0.228, 0.232) * tint * shade * rough;
+          ${SETTS ? 'asphalt *= 1.0 - 0.3 * sTar;' : ''}
           #ifdef RICH_SHEEN
           // (only where there is tarmac, the night of 19 Dec 2026: five reads that every pixel of grass paid for. The
           // branch's edge is where paved comes to nothing, so a read with no sure mipmap level there weighs nothing)
@@ -1154,6 +1220,7 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
           vec2 sFw = fwidth(vWxz);
           vec3 setts = vec3(0.0);
           if (stone > 0.0) {
+          ${SETTS ? SETTS_LINES : `
           vec2 sS = vec2(4.6, 7.2);
           ${SETT_3D ? `// (the stones stand up out of their joints: the eye's way followed down to the one it meets, src/world/stone3d.js)
           vec2 sW = vWxz;
@@ -1250,6 +1317,7 @@ ${MOSSY ? `            // (Finland, src/world/fin/moss.js: more of it, most by t
           #else
           setts = mix(vec3(0.31, 0.285, 0.275) * (0.85 + 0.3 * dB), setts, nearK) * tint * mix(1.0, shade, 0.6);
           #endif
+          `}
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(asphalt, setts, stone), mix(mix(0.82, 0.95, fine), 0.92, stone) * paved);
           // kerb stone along streets
@@ -1573,7 +1641,7 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
             // (a thin film over all the tarmac, the look's \`film\`, and the evening's dew on the grass, \`dew\`)
             gFilm = paved * (1.0 - 0.6 * stone) * (0.6 + 0.8 * (grain - 0.5));
             #ifdef TLN_STONE
-              gFilm *= gSett; gTar *= gSett;           // (a stone's top shines, its joints do not)
+              gFilm *= gSett; gTar *= gSett;${SETTS ? ' gWet *= gSett;' : ''}           // (a stone's top shines, its joints do not)
             #endif
             gDew = soft * green * (1.0 - paved);
             #ifdef EDGE_BLEND
@@ -1630,6 +1698,8 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
                 gWet *= mix(uLineGloss, 1.0, offLine); gTar *= mix(uLineGloss, 1.0, offLine);
               }
             }`}
+            ${SETTS ? `// (water in a sunk cover's dip)
+            if (sWet > 0.0) { gPool = max(gPool, 0.9 * sWet * stone); gWet *= 1.0 - 0.8 * sWet * stone;${RAIN ? ' gMirK = max(gMirK, gPool);' : ''} }` : ''}
           #endif
         #endif`)
       // (each stone's top leans its own way, so the low sun lights them one by one; in the shade they keep their greys alone)
@@ -1686,6 +1756,7 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
             gFilmM = mix(gFilmM, min(0.1, max(0.0, gFilm * patches) * 0.11 * clamp(gF3 * gFlat, 0.0, 1.0) * clamp(uFilm, 0.0, 1.0)), uDryK);
 #endif
             float gMir = max(max(gPud * (0.3 + 0.7 * gF3), dewM), stones * max(gPool * (${RAIN ? '0.09 + 0.91' : '0.3 + 0.7'} * gF3), gFilmM));
+            ${SETTS ? 'gMir = max(gMir, gPolish * (0.012 + 0.34 * gF3 * gFlat));      // (setts polished by wheels: setts.js)' : ''}
             ${RAIN ? 'if (uRain > 0.0) gMir *= 1.0 - uWetA.y;      // (the frame itself is mirrored there: src/wetmirror.js)\n            ' : ''}if (gMir > 0.0) {
               // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
               vec3 rr = wR;
@@ -1751,25 +1822,7 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
           // sky, so the leaves' pattern on the road stands out as in a wood; nothing on open ground lit all round. See DAPPLE)
           // (a computer's alone: a phone's program goes without the lines, its card's registers too)
           #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF ) && ${TOUCH ? 0 : 1}
-          if (uDapple.x > 0.0) {
-            vec4 gSc = vDirectionalShadowCoord[0];
-            gSc.xyz /= gSc.w;
-            #ifdef USE_REVERSED_DEPTH_BUFFER
-              gSc.z -= directionalLightShadows[0].shadowBias;
-            #else
-              gSc.z += directionalLightShadows[0].shadowBias;
-            #endif
-            // (and nothing read past 58 m, where it has faded out, nor outside what shows of the shadow's box: src/sunbox.js)
-            float gEd = sunWinIn(gSc.xy);
-            if (gEd > 0.014 && length(vViewPosition) < 58.0) {
-              float gR = uDapple.y * 2.5, gAr = 0.0;
-              gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z));
-              gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));
-              gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(-0.3 * gR, gR), gSc.z));
-              gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z));
-              // (faded in from the shadow's box's edge and with distance, so a stretch of wood coming into the box at speed
-              // takes its dapple slowly, not as a patch: Martin, 17 Dec 2026, at Pirita, "perhaps could use a bit of a fade in")
-              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.014, 0.171, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
+          ${DAPPLE_READ}
               float gFl = gSun * gK, gSh = (1.0 - gSun) * gK;
 ${RIGA ? `              // (Riga: a fleck on a lawn is lit grass, green gold; three times the sun drew it as pale as sand)
               gFl = mix(gFl, min(gFl, 1.0), finLawn);

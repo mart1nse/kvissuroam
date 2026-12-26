@@ -30,8 +30,9 @@
 //             a crash, 5 for a spin.
 //
 // Nothing of that ends the run ("run is not canceled when you go off the track or spin or stop"): it goes on to the finish, and only one
-// driven to its finish is for the board. A car that has left the course for good (LEFT m from it for some seconds: on along the circuit,
-// away across the paddock) is on no run any more. Metres and zones count once, on the way ahead: turning back earns nothing.
+// driven to its finish is for the board. A car that has turned off onto another road (on along the circuit where the loop leaves it, or onto the
+// rallycross's gravel: ahvturns.js) or left the course for good (LEFT m from it for some seconds) is on no run any more, and hears no word of
+// it: what it had is worth nothing. Metres and zones count once, on the way ahead: turning back earns nothing.
 //
 // A run begins by itself: a car that is sideways the right way at the cone by the first bend (the painted lines there are the
 // event's own) is on one, and one that only comes through on a timed lap never hears of it. The lap knows nothing of a run,
@@ -39,9 +40,10 @@
 import DRIFT from '../world/hml/ahvenisto-drift.json';
 export { RUN_TOP, RUN_LEAST, fmtRun } from './driftruns.js';
 import { DIMS } from './raplalimits.js';
+import { otherTurn } from './ahvturns.js';
 import { DRIFT_MIN, DRIFT_FULL, DRIFT_K, COMBO_RATE, GRACE_RWD } from './driftscore.js';
 
-export const RUN_V = 3;                                   // the rules' number: the server counts its kept runs again when it changes
+export const RUN_V = 4;                                   // the rules' number: the server counts its kept runs again when it changes
 export const MAX_S = 180;                                 // s: longer than this is no run (a clean one is some 29)
 const RAD = Math.PI / 180, STEP = 0.1;
 
@@ -127,14 +129,14 @@ export const ZONE_OUT = 1000, ZONE_IN = 600, SWITCH = 500;// points at combo 1
 // One run. step(x, z, yaw, dims): a sample (m, rad), a tenth of a second after the last; what it is worth is read off the fields
 export function driftJudge() {
   const fill = ZONES.map((z) => new Float64Array(z.bins)), got = new Float64Array(ZONES.length), done = new Uint8Array(ZONES.length);
-  const here = { s: 0, off: 0, i: 0, d: 0 }, w = { s: 0, off: 0, i: 0, d: 0 };
+  const here = { s: 0, off: 0, i: 0, d: 0 }, w = { s: 0, off: 0, i: 0, d: 0 }, turned = otherTurn();
   let has, px, pz, pyaw, hint, t, far, beta, pbeta, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways, spinN, halt, idle, leftT, slid;
   const reset = () => {
     has = false; px = pz = pyaw = 0; hint = -1; t = 0; far = 0; beta = pbeta = 0; side = 0; live = false; began = -1; beganT = 0; quick = -1; twice = false; state = 0; why = '';
     ang = wob = wobN = lossN = offN = line = vSum = vN = 0; straight = 0; offOn = 0; offT = 0; spinT = slowT = 0; change = [-1, -1]; sinceSide = 0; lastZone = -1; lastLoss = ''; angNow = 0; best = 0;
     sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0; spun = banked = 0; hitN = 0; hitT = 9; vx = vz = wx1 = wz1 = 0; ways = 0; spinN = 0; halt = slid = false; idle = 0; leftT = 0;
     for (const f of fill) f.fill(0);
-    got.fill(0); done.fill(0);
+    got.fill(0); done.fill(0); turned.reset();
   };
   reset();
   const over = (text) => { state = 3; why = text; };
@@ -225,6 +227,7 @@ export function driftJudge() {
       if (quick < 0 && way > 0 && deg >= 28) quick = t - beganT;
       if (!twice && s < LINE_B + 40 && quick < 0 && t - beganT > 0.3 && deg < 7) twice = true;
       // ---- what ends it
+      if (turned.step(x, z, dx, dz, here.d)) { over(''); return; }
       leftT = here.d > LEFT ? leftT + STEP : 0;
       if (leftT >= LEFT_S) { over(''); return; }
       if (t > MAX_S) { over('TOO LONG'); return; }

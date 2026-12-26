@@ -144,6 +144,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   return {
     get running() { return st.running && !quiet(); },
     get counting() { return st.running; },        // (its clock runs, said or not)
+    get clock() { return st.running ? st.clk - st.t0 - st.loopT + st.j.pen : 0; },
     // on the course or just beside it
     get on() { return st.on && !quiet(); },
     get laps() { return laps; },

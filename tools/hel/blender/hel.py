@@ -29,14 +29,14 @@ from fronts import Front                                          # noqa: E402
 from parts import Kit, dim, mixed                                 # noqa: E402,F401
 
 def city(name='hel'):
-    """Whose map and folders: 'hel', 'riga' (tools/riga/blender/riga.py), or 'hml' for Hämeenlinna's places (src/world/hml/places.js; no house of that map can be hidden or cut)."""
+    """Whose map and folders: 'hel', 'riga' (tools/riga/blender/riga.py), 'tartu' (tools/tartu/blender/tartu.py), or 'hml' for Hämeenlinna's places (src/world/hml/places.js; no house of that map can be hidden or cut)."""
     global PLAN, MEETS, TOWN
     TOWN = name
-    M.SEC = os.path.join(ROOT, 'public', 'data', name, 'sec'); M._sec.clear(); parts.OUT = os.path.join(ROOT, 'public', 'data', name, 'bake')
+    M.SEC = os.path.join(ROOT, 'public', 'data', *([] if name == 'tartu' else [name]), 'sec'); M._sec.clear(); parts.OUT = os.path.join(ROOT, 'public', 'data', name, 'bake')
     place.LIST = os.path.join(ROOT, 'src', 'world', name, 'remaster.json'); PLAN = os.path.join(ROOT, 'src', 'world', name, 'plan.json'); MEETS = os.path.join(ROOT, 'src', 'world', name, 'meets.json')
 
 
-city(os.environ.get('MARKS', 'hel'))                      # (`riga` by tools/riga/blender/riga.py)
+city(os.environ.get('MARKS', 'hel'))                      # (`riga` by tools/riga/blender/riga.py, `tartu` by tools/tartu/blender/tartu.py)
 
 
 def note(path, name, value):
@@ -59,7 +59,7 @@ def sides(base, x, z, r=60, long=2.0):
     out = []
     for sx in sorted({int((x + d - M.G) // M.S) for d in (-r, r)}):
         for sz in sorted({int((z + d - M.G) // M.S) for d in (-r, r)}):
-            f = os.path.join(ROOT, 'public', 'data', TOWN, 'town', 'houses', f'{sx}_{sz}.bin')
+            f = os.path.join(ROOT, 'public', 'data', TOWN, *([] if TOWN == 'tartu' else ['town']), 'houses', f'{sx}_{sz}.bin')
             if not os.path.exists(f): continue
             b = open(f, 'rb').read(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b
             _, houses, n, pts, eaves, chims = struct.unpack_from('<6I', b, 4); o = [28]
@@ -75,7 +75,7 @@ def sides(base, x, z, r=60, long=2.0):
 
 class Site(place.Place):
     def __init__(self, name, origin, y0):
-        super().__init__(name, origin, y0); self.plan = dict(slabs=[], walls=[], posts=[], free=[], drop=[], clear=[], bare=[], boxes=[], trees=[]); self.cars = []
+        super().__init__(name, origin, y0); self.plan = dict(slabs=[], walls=[], posts=[], free=[], drop=[], clear=[], bare=[], boxes=[], trees=[], ground=[]); self.cars = []
 
     def turn(self, k, at, deg=0.0, fine=None): return Turn(k, self.uv(at), math.radians(deg), fine)
 
@@ -114,6 +114,7 @@ class Site(place.Place):
     def drop(self, base, x0, z0, x1, z1): self.plan['drop'].append([base, *R2((x0, z0, x1, z1))])
     def off(self, a, b, y): self.plan['bare'].append([*R2((*a, *b)), round(y, 2)])       # (the map's own wall from a to b, a on the left from the street, is not drawn up to y: src/world/tartu/bare.js)
     def clear(self, *poly): self.plan['clear'].append(R2([q for p in poly for q in p]))       # (no tree, bush or lamp of the map's inside)
+    def ground(self, kind, *poly): self.plan['ground'].append([kind, *R2([q for p in poly for q in p])])       # ('gravel', 'grass', 'setts', 'pavers', 'tarmac': the map's own ground there, for the eye and for the wheels)
     def plant(self, x, z, h, crown, kind): self.plan['trees'].append([*R2((x, z)), round(h, 1), round(crown, 1), 16 + kind])       # (a tree of the map's kinds, its stem met as any: src/trees/kinds.js)
 
     def save(self, kits, name=None, **o):

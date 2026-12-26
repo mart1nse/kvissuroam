@@ -16,6 +16,7 @@ import { setHouseColours, addHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { TURU } from './turu.js';
+import { TOOME_PREVIEW } from '../city.js';
 import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /turudebug/.test(location.search);
@@ -38,8 +39,9 @@ const HOUSES = [
   ['vt3', S6, -58, [2185, 3168], 45, 0xe9e9e6, 0x55585c],
 ];
 
+const SKINS = TOOME_PREVIEW ? HOUSES.filter((H) => H[0] !== 'tigu') : HOUSES;      // (the Snail Tower is tools/tartu/blender/tigutorn.py where the remaster is on)
 export function turu3Walls(walls) {
-  setHouseColours(walls, S6[0], S6[1], S6[2], HOUSES.map(([, , base, at, r, wall, roof]) => ({ base, x: at[0], z: at[1], wall, roof, reach: r })));
+  setHouseColours(walls, S6[0], S6[1], S6[2], SKINS.map(([, , base, at, r, wall, roof]) => ({ base, x: at[0], z: at[1], wall, roof, reach: r })));
   // the vault's own colours: its beige roof over a dark base (its own entry, nearer than the hall's)
   addHouseColours(walls, S6[0], S6[1], S6[2], [{ base: 7, x: VAULT[0], z: VAULT[1], wall: 0x3b3e42, roof: 0xcdbf9e, reach: 15 }]);
 }
@@ -241,7 +243,7 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
-    const houses = HOUSES.map(([name, S, base, at, r, , , ppm]) => ({ name, sec: S[0], base, at, r, spec: { wall: [220, 220, 218], floors: [], attic: null, eaves: false, ppm }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
+    const houses = SKINS.map(([name, S, base, at, r, , , ppm]) => ({ name, sec: S[0], base, at, r, spec: { wall: [220, 220, 218], floors: [], attic: null, eaves: false, ppm }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
     skinHouses(world, group, houses, { label: 'turu3 fronts', shadows, ppm: 12, far: 6, faces: (W) => W.len > 5 && (W.foot < 2 || W.peak > 30 || W.len > 30), debug: DEBUG });
 
     // ---- the AHHAA plaza: the rocket on its red ring

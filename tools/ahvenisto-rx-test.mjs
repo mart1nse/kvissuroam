@@ -151,6 +151,7 @@ if (does('second')) {
   check(r.d.round && r.on && !r.laps && r.surface === 2, 'off by the second gravel alone: gravel to the end, no lap of it runs', JSON.stringify(r));
 }
 if (does('drift')) {
+  const T0 = LAP.pts[0];
   const r = await p.evaluate(async ({ F, C0, N }) => {
     const { resetCar } = await import('/src/cars/physics.js');
     const g = __game, car = g.car, race = g.race(), w = g.world, R = F.drives[0], out = {};
@@ -181,7 +182,7 @@ if (does('drift')) {
     out.whole = lay(D.length - 1, null); out.whole.runs -= n0;
     g.driftRuns().off(); const n1 = g.driftRuns().runs.length;
     // (and one that leaves off at the end of the straight and goes on along the circuit)
-    let e = 0; for (let i = 0; i < D.length; i++) { let d = 1e9, at = 0; for (let k = 0; k < 280; k++) { const q = Math.hypot(T.P[k][0] - D[i][0] / 100, T.P[k][1] - D[i][1] / 100); if (q < d) { d = q; at = k; } } if (at <= 170 && d < 6) e = i; }
+    let e = 0; for (let i = 0; i < D.length / 2; i++) { let d = 1e9, at = 0; for (let k = 0; k < 280; k++) { const q = Math.hypot(T.P[k][0] - D[i][0] / 100, T.P[k][1] - D[i][1] / 100); if (q < d) { d = q; at = k; } } if (at <= 170 && d < 6) e = i; }
     out.end = e;
     let at = 0, d = 1e9; for (let k = 0; k < 280; k++) { const q = Math.hypot(T.P[k][0] - D[e][0] / 100, T.P[k][1] - D[e][1] / 100); if (q < d) { d = q; at = k; } }
     out.part = lay(e, T.ring(T.P, at + 1, at + 190)); out.part.runs -= n1;
@@ -189,9 +190,11 @@ if (does('drift')) {
   }, { F: FIX, C0, N });
   console.log('     ', JSON.stringify(r.whole.rows)); console.log('     ', JSON.stringify(r.part.rows), JSON.stringify(r.part.then), JSON.stringify(r.part.after));
   check(r.whole.runs === 1 && r.whole.both > 3, 'a drift run begun on a timed lap: its box beside the lap\'s clock, and the run counts', `${r.whole.runs} run, ${r.whole.both} looks with both`);
-  check(r.whole.rows[0].lap && !r.whole.rows[r.whole.rows.length - 1].lap, 'round the loop the lap has ended', JSON.stringify(r.whole.told));
+  const last = r.whole.rows[r.whole.rows.length - 1], loop = r.whole.rows[r.whole.rows.length - 2];
+  check(r.whole.rows[0].lap && !loop.lap && !loop.rx && loop.box, 'round the loop the lap has ended, the run goes on alone', JSON.stringify(r.whole.told));
   check(r.whole.shared === 1 && !r.whole.on, 'and the loop is tarmac', `surface ${r.whole.shared}, rallycross ${r.whole.on}`);
-  check(!r.whole.rows[r.whole.rows.length - 1].rx && r.whole.rows[r.whole.rows.length - 1].box, 'its score stands there alone after the finish', JSON.stringify(r.whole.rows[r.whole.rows.length - 1]));
+  // (its finish is the start and finish line, where both laps' clocks begin: Martin, 26 Dec 2026)
+  check(last.lap && last.rx && last.box && Math.hypot(last.x - T0[0], last.z - T0[1]) < 8, 'at the line its score stands beside the clocks that begin there', JSON.stringify(last));
   check(r.part.runs === 0, 'none of a run left for the circuit is kept', `${r.part.runs}`);
   check(r.part.after.lap && !r.part.after.box && !r.part.told.some((t) => /RUN OVER|NO LAP/.test(t)), 'on along the circuit instead: the box goes, the lap goes on', JSON.stringify(r.part.told));
   // whose edges glow (Martin, 26 Dec 2026: "when drift is ongoin, perhaps do not show the rallycross edge halos? show drift course ones instead")

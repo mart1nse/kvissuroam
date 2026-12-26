@@ -28,7 +28,7 @@ export function weedSpots(phone) {
       s += l;
     }
   };
-  RAILS.runs.forEach((run, k) => { if (run.kind === 'wall') along(run.pts, [-0.36, 0.36], k, 2); else if (run.tyres) along(run.pts, [-0.3, 0.3], k + 50); });
+  RAILS.runs.forEach((run, k) => { if (run.kind === 'wall') along(run.pts, [-0.36, 0.36], k, 2); });
   along(KERB_BACK, [-0.1, 0.12], 90);                    // (the sand behind the last bend's kerb)
   paddockSolids().forEach((b, k) => {
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), at = (u, v) => [b.x + c * u + s * v, b.z - s * u + c * v], x = b.hx, z = b.hz;

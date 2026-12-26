@@ -1,9 +1,10 @@
 // Where the spectators' blue pipe railing runs on the bank outside the wide bend (Martin's photos of the circuit; 22 Dec
-// 2026): 3.4 m behind the outermost rail of the lap's points 112 to 198, or 8 m off the tarmac where no rail stands, in
+// 2026): 3.4 m behind the outermost rail or covered wall of the lap's points 112 to 198, or 8 m off the tarmac where no rail stands, in
 // steps of the railing's 2 m. What stands along it (life.js) and what keeps off the trodden ground there (plants.js) ask here.
 import AHVENISTO from '../../race/ahvenisto.json';
 import SHAPE from './ahvenisto-shape.json';
 import RAILS from './rails.js';
+import { COVER_RUNS } from './seen.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, { L, R } = SHAPE;
 const NORM = P.map((_, i) => { const dx = R[i][0] - L[i][0], dz = R[i][1] - L[i][1], d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; });
@@ -14,7 +15,7 @@ export function bankRail() {
   for (let i = 112; i <= 198; i++) {
     const [nx, nz] = NORM[i], o = (P[i][0] - C[0]) * nx + (P[i][1] - C[1]) * nz > 0 ? 1 : -1;
     let far = HW[i] + 4.6;
-    for (const run of RAILS.runs) for (const q of run.pts) {
+    for (const run of [...RAILS.runs, ...COVER_RUNS]) for (const q of run.pts) {
       const x = q[0] - P[i][0], z = q[1] - P[i][1], d = o * (x * nx + z * nz);
       if (Math.abs(x * nz - z * nx) < 3 && d > far && d < 24) far = d;
     }

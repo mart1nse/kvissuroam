@@ -32,6 +32,8 @@ const DRIFT = J('../src/world/hml/ahvenisto-drift.json'), LAP = J('../src/race/a
 // a drive as the rules read it: x, z in cm, heading in thousandths, ten a second
 const judge = (d, car = FIX.car) => { const a = []; for (const [x, z, w] of d) a.push(Math.round(x), Math.round(z), 0, Math.round(w)); return runOf(a, d.length, 4, dimsOf(CARS[car]), holdOf(CARS[car])); };
 const [GOOD, PLAIN] = FIX.drives;
+// (the DRIFT button's place: the line's middle and 20 m back along the straight)
+const SPOT = (([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] - (b[0] - a[0]) / l * 20, a[1] - (b[1] - a[1]) / l * 20]; })(LAP.pts);
 // (the drive braked to a stand by its sample `at` in two seconds, standing for `hold` s, off again in two; `turn`: turned round by so much on the way to the stand)
 const halt = (at, hold, turn = 0) => {
   const o = GOOD.slice(0, at), end = GOOD.length - 1; let f = at - 1;
@@ -248,7 +250,7 @@ if (ONLY.includes('page')) {
   await p.click('[data-act="track-drift"]');
   await p.waitForFunction(() => !document.querySelector('#getready')?.classList.contains('show'), null, { timeout: 90000 }); await sleep(1500);
   const st = await p.evaluate(() => [__game.car.x, __game.car.z]);
-  ok('it puts the car in the start boxes', Math.hypot(st[0] - DRIFT.mid[1][0], st[1] - DRIFT.mid[1][1]) < 3, st.map((v) => v.toFixed(1)).join());
+  ok('it puts the car on the grid, 20 m before the line', Math.hypot(st[0] - SPOT[0], st[1] - SPOT[1]) < 1, st.map((v) => v.toFixed(1)).join());
   ok('and the box stands there, nothing in it yet', (await box()).on && (await box()).done === 0, (await box()).text);
   ok('the walls are soft', await p.evaluate(() => __game.world.softWalls === true));
 
@@ -289,7 +291,7 @@ if (ONLY.includes('page')) {
 
   console.log('\nA WORSE ONE');
   await p.keyboard.press('KeyH'); await sleep(2500);
-  ok('H after it: the start boxes again', await p.evaluate(([x, z]) => Math.hypot(__game.car.x - x, __game.car.z - z) < 3, DRIFT.mid[1]) && (await box()).on, (await box()).text);
+  ok('H after it: the same place on the grid again', await p.evaluate(([x, z]) => Math.hypot(__game.car.x - x, __game.car.z - z) < 1, SPOT) && (await box()).on, (await box()).text);
   const two = await drive(PLAIN); await sleep(5000);
   const top2 = await board();
   ok('it is counted, shown and not sent', two.run && two.run.pts < one.run.pts && posts.length === 1 && top2.length === 1 && top2[0].pts === one.run.pts, `${two.run?.pts}, ${posts.length} sent`);
@@ -341,6 +343,31 @@ if (ONLY.includes('page')) {
   }), LAP.pts);
   ok('a lap past the gate and the cone goes on, 460 m of it', lap.running > 100 && lap.still, JSON.stringify(lap));
   ok('its walls are as hard as ever and the run\'s box never shows', lap.soft === 0 && lap.boxed === 0);
+
+  console.log('\nFROM THE DRIFT BUTTON OVER THE LINE');
+  await p.click('[data-act="track-drift"]'); await sleep(2500);
+  // (straight up to the good drive's first sample at 90 km/h, then that drive; at 5 s into it a wall gives)
+  const over = await p.evaluate(({ rec, from }) => new Promise((done) => {
+    const g = __game, D = g.driftRuns(), up = D.update, w = g.world, o = { both: 0, box: 0, own: 0, hard: 0, soft: 0, stiff: 0, frames: 0, touched: 0, after: null, alone: 0 };
+    const L = Math.hypot(rec[0][0] - from[0], rec[0][1] - from[1]), T0 = L / 25; let t0 = null;
+    D.update = (car, ...a) => {
+      if (t0 == null) t0 = car.time;
+      const t = car.time - t0, f = Math.max(0, t - T0) * 10, i = Math.min(rec.length - 2, Math.floor(f)), k = Math.min(1, f - i), A = rec[i], B = rec[i + 1];
+      const ux = (rec[0][0] - from[0]) / L, uz = (rec[0][1] - from[1]) / L, on = t < T0;
+      car.x = on ? from[0] + ux * 25 * t : A[0] + (B[0] - A[0]) * k; car.z = on ? from[1] + uz * 25 * t : A[1] + (B[1] - A[1]) * k; car.yaw = on ? Math.atan2(ux, -uz) : A[2] + (B[2] - A[2]) * k;
+      const vx = on ? ux * 25 : (B[0] - A[0]) * 10, vz = on ? uz * 25 : (B[1] - A[1]) * 10, s = Math.sin(car.yaw), c = Math.cos(car.yaw);
+      car.vx = vx * s - vz * c; car.vy = vx * c + vz * s; car.yawRate = 0; car.y = w.heightAt(car.x, car.z);
+      const lap = g.race().running, live = D.judge.on && D.judge.live;
+      if (lap && f > 50 && w.softWalls && !o.touched) { car.gaveAt = car.time; o.touched = 1; }
+      up(car, ...a);
+      if (o.touched === 1) { o.after = g.race().running; o.touched = 2; }
+      if (lap) { o.frames++; if (document.querySelector('#lap').classList.contains('run')) o.box++; if (D.alone) o.alone++; if (!live && w.softWalls && !(D.judge.on && D.judge.live)) o.stiff++; if (D.judge.on && D.judge.live && w.softWalls) o.soft++; }
+      if (f > 90) { D.update = up; o.on = D.judge.on; o.lap = g.race().running; done(o); }
+    };
+  }), { rec: GOOD.map(([x, z, w]) => [x / 100, z / 100, w / 1000]), from: SPOT });
+  ok('the lap\'s clock begins at the line beside the run\'s box, and the course\'s edges glow', over.frames > 20 && over.box === over.frames && over.alone >= over.frames - 1, JSON.stringify(over));
+  ok('the walls are hard but while the car is sideways', over.stiff === 0 && over.soft > 0);
+  ok('and the first that gives ends the lap, not the run', over.touched === 2 && over.after === false && over.lap === false && over.on);
 
   console.log('\nA RUN WITH A SPIN AND A STOP IN IT');
   await p.evaluate(() => __game.setCar('gt3rs', true)); await sleep(1500);

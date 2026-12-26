@@ -102,12 +102,13 @@ const WAYS = {
   },
   // (Helsinki is behind the flag too)
   helsinki: () => { const T = J('thunder'), K = T.pts, n = K.length; return [{ name: 'HELSINKI THUNDER', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) }]; },
-  // (Ahvenisto's circuit from the hairpin's exit, and its rallycross from its button's place 100 m before the same line: the lap's clock is the
+  // (Ahvenisto's circuit from the hairpin's exit, and its rallycross from its button's place 123 m before the same line, and the DRIFT button's 20 m before it: the lap's clock is the
   // circuit's until the turn onto the gravel; out on the lap the bus stands where it is level, it rolls off a slope)
   hameenlinna: () => {
     const T = J('ahvenisto'), K = T.pts, n = K.length, R = J('ahvrx'), m = R.pts.length;
     return [{ name: 'AHVENISTO', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 690, 698) },
-      { name: 'RALLYCROSS', pts: along(R.pts, 849, m + R.finish + 16), bus: along(R.pts, m + R.finish - 12, m + R.finish - 11), runs: 'race', put: true, out: along(R.pts, 600, 616) }];
+      { name: 'RALLYCROSS', pts: along(R.pts, 824, m + R.finish + 16), bus: along(R.pts, m + R.finish - 12, m + R.finish - 11), runs: 'race', put: true, out: along(R.pts, 600, 616) },
+      { name: 'DRIFT', pts: along(K, n - 10, n + 4), bus: along(K, n - 5, n - 4), runs: 'race', put: true, out: along(K, 690, 698) }];
   },
   // (Riga's Biķernieki behind ?riga=1, 24 Dec 2026)
   riga: () => { const T = J('bikernieki'), K = T.pts, n = K.length; return [{ name: 'BIKERNIEKI', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) }]; },

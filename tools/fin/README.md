@@ -461,6 +461,10 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   server saw the run's clock and the car's places while it was driven, and counts the drive it is sent. It is the run of whoever drove it, once: in the
   car and under the name the server knew them by, whatever the page says (26 Dec 2026). A page with a steering switch in its address
   (`SWITCHED` in `src/race/driftboards.js`: `?opplock`, `?rwdlock` ...) counts its scores and sends none; a new switch of that kind gets its name there.
+- The DRIFT button (and H after it) puts the car in the middle of the grid, 20 m before the line and its gantry (`DRIFT_SPAWN`; 26 Dec 2026, with a picture of where: "add new
+  spawn places for drift (before the gantry)"; just past the line until then). So the laps' clocks begin beside its box, as for anybody over the line. But it was the run that was
+  asked for (`asked`): the course's edges glow in the circuit's place until the road parts, and the walls give as below while the car is sideways, the first that does ending the
+  lap without a word.
 - The walls give a little while no timed lap runs (`world.softWalls`, `src/cars/softwall.js`; Martin: "make the surface of the walls just a touch
   softer too, so you can just get away with a few brushes there"): a cushion of 22 cm and a push that turns the car less. A tail that brushes
   the wall at 3 m/s was turned by 72 degrees a second at once and the slide was gone; 7 now, and it goes on. A crash at 9 m/s is a crash. Every other
@@ -518,7 +522,8 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   and to the wheels; whoever comes along the circuit or sideways off the climb has the drift loop's tarmac (`src/world/hml/rallycross.js`, a shape of
   its own over the loop, there from the start). `src/race/ahvtracks.js` holds the three clocks together: all start at the one line; the circuit's
   lap ends without a word at the first gravel, and the rallycross's (`ahvrxrules.js`, track `rx` of Hämeenlinna's room) goes on with the time since the
-  line. An online race is always the circuit. The RALLYCROSS button, H after it and the garage's card are quick ways to its start, on gravel tyres.
+  line. An online race is always the circuit. The RALLYCROSS button, H after it and the garage's card are quick ways to its start, on gravel tyres:
+  at the last bend's end, 123 m before the line (`AHVRX_SPAWN`; 26 Dec 2026, with a picture of where: "a bit further back than now"; 97 m until then).
 - What stood in its way is left out as the page starts, by one question (`rxground.js`: `inOpen`, `boxBlocks`, `clearRuns`): the rails, the blocks of the
   drift barrier in its way (`driftBlocks`), two teams of the drift day, plants. So a tool that writes those lists needs to know nothing of the rallycross; the grandstand stays, moved
   off the arc.

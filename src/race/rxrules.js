@@ -20,7 +20,7 @@ export const RX_TRACK = 'rx';
 // has its city's, the server each room's (worker/rxcheck.js).
 //   lapMin: the least lap believed, ms; moved, bendEnds, bendStarts, noBend: Martin's notes on Audru's penalty maps;
 //   red: { step, pen } a line that costs seconds (audruredline.js); finOutL: the finish gantry's left tower, m past the
-//   border; spawn: the spawn's point (or the file's); spawnAhead: the spawn faces the course this many points on;
+//   border; spawn: the spawn's point (or the file's); spawnAhead: the spawn faces the course this many points on; spawnLeft: m to the left of its middle;
 //   fromCorridor: the spawn is on the start corridor's line;
 //   wheels: { free, step, relax } the limits by the car's four wheels on both sides, hidden gates and the wrong way by metres
 //   (rxwheels.js; relax: lines drawn further out, whose ground is the course's), instead of the middle's metres past a bend's inside and the sectors' wrong way. Tapa's.
@@ -301,7 +301,7 @@ export function rxRules(RX, O = {}) {
     // (O.fromCorridor: from the start straight, as the heats go; Tapa's autocross, src/race/taparules.js)
     if (O.fromCorridor) return corridorPose();
     // (O.spawnAhead: facing along the course, a spawn the line is not straight ahead of; y: one up on a bridge's deck)
-    const a = P[SPAWN_I], b = O.spawnAhead ? P[wrap(SPAWN_I + O.spawnAhead)] : P[FINISH_I];
+    const b = O.spawnAhead ? P[wrap(SPAWN_I + O.spawnAhead)] : P[FINISH_I], left = O.spawnLeft || 0, a = [P[SPAWN_I][0] + NX[SPAWN_I] * left, P[SPAWN_I][1] + NZ[SPAWN_I] * left];
     const pose = { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };      // (yaw as main.js has it: atan2(forward x, -forward z))
     if (RX.spawnY !== undefined) pose.y = RX.spawnY;
     return pose;

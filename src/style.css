@@ -2532,8 +2532,8 @@ body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.85); }
 @keyframes dragrace { 50% { box-shadow: 0 0 18px rgba(109, 255, 176, .65); } }
 body.touch #dragask.choose { max-width: 560px; }
 body.touch #dragask .three { gap: 6px; }
-body.touch #dragask .three button { padding: 9px 5px 8px; border-radius: 12px; gap: 3px; }
-body.touch #dragask .three button b { font-size: 12px; }
+body.touch #dragask .three button { padding: 9px 3px 8px; border-radius: 12px; gap: 3px; }
+body.touch #dragask .three button b { font-size: 11px; letter-spacing: .02em; }
 body.touch #dragask .three button small { font-size: 8.5px; letter-spacing: .03em; }
 /* (the line that starts a run, Martin 2 Dec) */
 #dragask p.go, #dragwin p.go { display: inline-block; margin: 8px auto 0; padding: 3px 12px; border-radius: 999px; background: rgba(0, 0, 0, .35); font-size: 12px; letter-spacing: .1em; }

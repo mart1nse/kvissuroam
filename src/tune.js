@@ -126,6 +126,7 @@ const ROWS = [
   ['soft', 'FAR SHADOWS SOFTER', 0, 2, 0.05],
   ['fall', 'STREETS DARKER BELOW', 0, 3, 0.05],
   ['nrails', 'SKY IN THE RAILS', 0, 2, 0.05],
+  ['moonc', 'MOON SHINE', 0, 5, 1, ['A · WARM CREAM', 'B · SILVER', 'C · SILVER, BLUE', 'D · SILVER, GREEN', 'E · ROSE, VIOLET', 'F · COPPER']],
   ['leafy', 'LAMPLIGHT THROUGH LEAVES', 0, 2, 0.05],
   ['clights', 'CAR LIGHTS', 0, 2, 0.05],
   ['wetk', 'WET STREETS MIRROR', 0, 3, 0.05],
@@ -252,7 +253,7 @@ export function createTune({ get, put, phone = false, skies = null }) {
     to.append(row);
     return track;
   }
-  for (const [k, label, lo, hi, step] of rows) slider(list, label, lo, hi, step, () => +get(k), (v) => put(k, v), (v) => v.toFixed(digits(step)));
+  for (const [k, label, lo, hi, step, words] of rows) slider(list, label, lo, hi, step, () => +get(k), (v) => put(k, v), (v) => (words ? words[Math.round(v)] : v.toFixed(digits(step))));
   const pick = (i) => { if (sky.list[i] !== get('sky')) { put('sky', sky.list[i]); skies.keep(sky.list[i]); } };
   if (sky) {
     // (a sky's own values come in over a second and a half, here and by the SKY pill, so what the sliders say is written again meanwhile)

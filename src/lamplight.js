@@ -192,6 +192,7 @@ export function createLampLight(renderer, { dir = '/data/' } = {}) {
     on: true, strength: 1, uniforms: U, pic, colour,      // (on: this page and rung have it, applyFx; strength: the look's `leafy`)
     get active() { return warming > 0 || (api.on && api.strength > 0 && live > 0); },
     set warm(v) { warming = v ? 1 : 0; },
+    near: { N, X, Y, Z },      // (the lamps near the eye, for what stands in their light without being lit by it: src/world/steam.js)
     info: () => ({ lamps: live, used: used.reduce((a, b) => a + b, 0), at: [...X].map((x, i) => [Math.round(x), Math.round(Z[i]), +high[i].toFixed(1), +shown[i].toFixed(2), tree[i * 24 + 3] > 0]) }),
     // c: the eye; lists: () => the lamps' places near it (src/world/props.js `heads`); gust: how hard the wind blows there (1 a breath)
     update(c, world, lists, dt, gust = 1) {

@@ -164,6 +164,31 @@ function partsOf(world, s, hg, D, i0, i1, out) {
 }
 
 // ------------------------------------------------------------------ what the game asks for
+// A square's chimneys, for the steam that rises out of them (src/world/steamplaces.js): put(x, y, z), y the head of each. The same reading of the same
+// file as `partsOf`: a chimney is four upright boards of a house's list, over 0.9 m high and narrow, and its head
+export function* chimneyTops(s, put) {
+  if (!s.buildings) return;
+  const { nv, buf, offset } = s.buildings, pq = new Int16Array(buf.slice(offset, offset + nv * 6)), nq = new Int8Array(buf, offset + nv * 6, nv * 3), kq = new Uint8Array(buf, offset + nv * 12, nv), D = { pq, nq, kq, at: 0 };
+  while (D.at < nv) { chimneysIn(D, nv, s, put); yield; }
+}
+// (a few thousand corners at a go)
+function chimneysIn(D, nv, s, put) {
+  const { pq, nq, kq } = D, end = Math.min(nv, D.at + 12000);
+  let i = D.at;
+  while (i < end) {
+    const part = kq[i] & 7, a = i * 3;
+    if (part === 1 || part === 4) { i += 3; continue; }
+    if (part !== 3) { i += 6; continue; }
+    if (!(Math.abs(nq[a + 1]) < 3 && i + 24 <= nv && pq[a] === pq[a + 9] && pq[a + 2] === pq[a + 11] && Math.abs(pq[a + 1] - pq[a + 4]) < 3)) { i += 3; continue; }
+    const dx = (pq[a + 3] - pq[a]) * 0.05, dz = (pq[a + 5] - pq[a + 2]) * 0.05;
+    if ((pq[a + 7] - pq[a + 1]) * 0.01 <= 0.9 || dx * dx + dz * dz >= 3.61) { i += 6; continue; }
+    const o = a + 36;      // (the side across)
+    put(s.x0 + (pq[a] + pq[a + 3] + pq[o] + pq[o + 3]) * 0.0125, pq[a + 7] * 0.01, s.z0 + (pq[a + 2] + pq[a + 5] + pq[o + 2] + pq[o + 5]) * 0.0125);
+    i += 24;
+  }
+  D.at = i;
+}
+
 export function createHouseParts(scene, world, hg, { phone = false, shadows = true, skip = null, send = null, nearer = null } = {}) {
   if (!HOUSEPARTS) return null;
   // a square's houses: where each stands and which corners are its own

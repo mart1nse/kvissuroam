@@ -1,17 +1,14 @@
 // The Riia / Turu junction, the middle of town, dressed by hand (Martin, 18 Nov, from his street views and
 // the Land Board's oblique photos). The map's blocks stay as the masses; in front of them stand painted faces:
-//   - Kvartal: bays of brick, white render and dark timber over two glazed shop floors, the dark glass top
-//     floor, "Tartu südames" banners, the black canopy along Riia with its letters, steel posts and the
-//     big screen at the corner, the "kvartal" letters on the roof
-//   - Tasku: the TOREPOOD banner at its corner and the glass tower behind it (the shopping centre itself, which
-//     one drives into, is Blender's since 26 Dec 2026: src/world/tartu/malls.js)
+//   - Tasku: the TOREPOOD banner at its corner and the glass tower behind it (the shopping centre itself and Kvartal
+//     across Turu, which one drives into, are Blender's since 26 Dec 2026: src/world/tartu/malls.js)
 //   - the market hall (Turuhoone): brown render, pilasters and tall small-paned windows over the low plinth storey
 //   - benches, bins, shrubs in planters and young trees around them
 import * as THREE from 'three';
 import { Parts, BOX } from '../race/landmarks.js';
 import { painter } from './kaubamaja.js';
 import { realTreeKit } from './scenery.js';
-import { leafyPlants, addHouseColours } from './streetkit.js';
+import { leafyPlants } from './streetkit.js';
 import { still } from '../still.js';
 import { posterPlane } from './adverts.js';
 import { jobs } from '../jobs.js';
@@ -19,21 +16,10 @@ import { paintScale } from './paintscale.js';
 
 const CENTRE = [1840, 3080];
 const COL = {
-  canopy: 0x2c2c36, steel: 0x8f93a0, kvartal: 0x55555f, tasku: 0x7d93b4, turg: 0xb09284, wood: 0xc79a6a,
-  planter: 0x5a5a66, towerCap: 0x8fa3c2,
+  steel: 0x8f93a0, bank: 0x55555f, tasku: 0x7d93b4, turg: 0xb09284, towerCap: 0x8fa3c2,
 };
 
 // walls, each left to right as seen from the street: [x, z] points, bottom and top (world y)
-const KV_RIIA = [
-  { pts: [[1823.0, 3120.3], [1799.6, 3142.7]], top: 21.4, kind: 'corner' },
-  { pts: [[1801.0, 3144.2], [1780.9, 3163.5]], top: 21.4, kind: 'middle' },
-  { pts: [[1770.5, 3152.8], [1747.9, 3174.5]], top: 21.4, kind: 'end' },
-];
-const KV_TURU = [
-  { pts: [[1884.0, 3183.9], [1860.4, 3159.3]], top: 21.4, kind: 'far' },
-  { pts: [[1858.9, 3160.6], [1842.6, 3143.6]], top: 21.4, kind: 'mid' },
-  { pts: [[1844.0, 3142.2], [1823.0, 3120.3]], top: 21.4, kind: 'turu' },
-];
 const TASKU_BANNER = [[1866.0, 3070.5], [1864.6, 3079.7]];        // where the curve ends at the corner, from its outside
 const TOWER = { a: [1915.2, 3008.5], b: [1947.8, 2981.6], sag: 10.5, top: 52.1 };
 const TURG = { a: [1759.4, 2992.2], b: [1791.0, 2961.6], c: [1810.6, 2983.0], d: [1779.6, 3013.0], y0: 5.4, top: 13.0 };
@@ -50,12 +36,10 @@ export function keskusWalls(walls) {
       if (roof !== undefined) extra[i / 4] = { ...extra[i / 4], roof };
     }
   };
-  paint('4_6', 1760, 3040, 69, COL.kvartal, [1740, 3100, 1920, 3270], 0x4b4b58);
+  paint('4_6', 1760, 3040, 69, COL.bank, [1740, 3100, 1920, 3270], 0x4b4b58);              // (Swedbank's house on Turu: Kvartal has its number in the survey too)
   paint('4_6', 1760, 3040, -38, COL.tasku, [1850, 3000, 2030, 3150], 0x6d7388);
   paint('4_5', 1760, 2400, 3, COL.tasku, [1880, 2940, 2000, 3040]);
   paint('4_5', 1760, 2400, 23, COL.turg, [1740, 2940, 1840, 3040], 0x8e8f9c);
-  // the map's stray roof plate floating over Kvartal's canopy
-  addHouseColours(walls, '4_6', 1760, 3040, [{ base: 877, x: 1775, z: 3147, wall: COL.kvartal, hide: true, reach: 45 }]);
 }
 
 function rnd(seed) {
@@ -64,57 +48,6 @@ function rnd(seed) {
 }
 
 // ---------------------------------------------------------------- painters (s along the wall, y world height)
-const BRICK = '#dc9a80', BRICK2 = '#c98468', WHITE = '#f1f0f4', TIMBER = '#7b6a6c', DARK = '#33343e', GLASS = '#55627e';
-function brick(P, s0, s1, a, b, base) {
-  P.rect(s0, s1, a, b, base);
-  for (let y = a; y < b; y += 0.32) P.rect(s0, s1, y, y + 0.03, 'rgba(255,235,225,0.22)');
-}
-function windowAt(P, s, y, w = 1.3, hh = 1.9) {
-  P.rect(s - w / 2 - 0.08, s + w / 2 + 0.08, y - 0.08, y + hh + 0.08, '#2a2b34');
-  P.rect(s - w / 2, s + w / 2, y, y + hh, '#5d6b88');
-  P.rect(s - w / 2, s + w / 2, y + hh * 0.5, y + hh, 'rgba(215,180,240,0.22)');
-  P.rect(s - 0.03, s + 0.03, y, y + hh, '#2a2b34');
-}
-function shops(P, s0, s1, gy, h, names = []) {
-  for (let s = s0; s < s1; s += 1.25) {
-    const e = Math.min(s1, s + 1.25), y = gy((s + e) / 2);
-    P.rect(s, e, y - 1.2, y + h, '#3c4358');
-    P.rect(s, e, y + 0.4, y + 3.0, '#56627c');
-    P.rect(s, e, y + 1.9, y + 3.0, 'rgba(255,214,170,0.22)');                // lit shop windows
-    P.rect(s, e, y + 3.0, y + 3.9, '#25262e');
-    P.rect(s, e, y + 4.2, y + h - 0.3, '#4c5871');
-    if (Math.round(s / 1.25) % 3 === 0) P.rect(s - 0.05, s + 0.05, y, y + h, '#22232b');
-  }
-  names.forEach(([word, s, colour = '#ffffff', size = 0.62]) => P.text(word, s, gy(s) + 3.45, size, colour, '700'));
-}
-const banner = (P, s, y, hh = 5.2) => { P.rect(s - 0.62, s + 0.62, y, y + hh, '#f7f6f9'); P.rect(s - 0.62, s + 0.62, y, y + 0.08, '#2a2b34'); P.rect(s - 0.62, s + 0.62, y + hh - 0.08, y + hh, '#2a2b34'); P.vtext('Tartu südames', s, y + hh / 2, 0.62, '#22232b', '600'); };
-
-// Kvartal: bays over the two shop floors; `opts.top` adds the dark glass top floor
-function kvartal(P, len, gy, { seed = 1, names = [], penthouse = false, shopH = 7.2, banners = true } = {}) {
-  const top = P.top, r = rnd(seed);
-  P.rect(0, len, 0, top, WHITE);
-  const mats = [BRICK, WHITE, TIMBER, BRICK2, WHITE, BRICK];
-  let s = 0, k = Math.floor(r() * 6);
-  const roofY = penthouse ? top - 3.4 : top;
-  while (s < len - 0.5) {
-    const w = Math.min(len - s, 4.6 + r() * 2.6), m = mats[k++ % mats.length], g0 = gy(s + w / 2) + shopH;
-    const dip = m === TIMBER ? 1.6 : m === WHITE ? 0.5 : 0;
-    if (m === BRICK || m === BRICK2) brick(P, s, s + w, g0, roofY - dip, m);
-    else if (m === TIMBER) { P.rect(s, s + w, g0, roofY - dip, m); for (let q = s; q < s + w; q += 0.22) P.rect(q, q + 0.02, g0, roofY - dip, 'rgba(30,24,30,0.3)'); }
-    else P.rect(s, s + w, g0, roofY - dip, m);
-    if (dip) P.rect(s, s + w, roofY - dip, roofY, '#8f95a8');
-    const n = w > 5.6 ? 2 : 1;
-    for (let f = 0; g0 + 0.9 + f * 3.3 + 2.1 < roofY - dip; f++) for (let j = 0; j < n; j++) windowAt(P, s + w * (j + 0.5) / n, g0 + 0.9 + f * 3.3);
-    if (banners && r() < 0.55 && w > 4.2) banner(P, s + 0.72, g0 + 2.2);
-    s += w;
-  }
-  if (penthouse) {
-    P.glass(0, len, roofY + 0.3, top, '#4a5773', 1.4, 9, '#2a2b34');
-    P.rect(0, len, roofY, roofY + 0.3, '#22232b');
-  }
-  shops(P, 0, len, gy, shopH, names);
-}
-
 // the market hall: pilasters and tall small-paned windows
 function hall(P, len) {
   const y0 = TURG.y0, top = P.top;
@@ -160,21 +93,6 @@ function letters(word, w, h, colour = '#ffffff', font = '700') {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-function screenTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 288;
-  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 512, 288);
-  gr.addColorStop(0, '#ff7ac8'); gr.addColorStop(0.5, '#8a6cff'); gr.addColorStop(1, '#39d0ff');
-  g.fillStyle = gr; g.fillRect(0, 0, 512, 288);
-  g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(150, 150, 78, 0, 6.3); g.fill();
-  g.fillStyle = '#ffffff'; g.font = '800 58px Arial'; g.fillText('LINNARING', 190, 110);
-  g.font = '600 30px Arial'; g.fillText('Tartu südames', 262, 170);
-  for (let y = 0; y < 288; y += 4) { g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, y, 512, 1); }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 export function createKeskus(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());       // nothing here moves once built (src/still.js)
   scene.add(group);
@@ -182,7 +100,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
 
   function* build() {
     built = true;
-    const p = new Parts(), solids = [];
+    const p = new Parts();
     const h = (x, z) => world.heightAt(x, z);
 
     // a painted skin over a wall line: quads `out` metres in front of it, from y0 up to top
@@ -227,72 +145,6 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       group.add(m);
     };
     const yawOf = (dx, dz) => Math.atan2(-dz, dx);
-
-    // ================= Kvartal =================
-    const names = {
-      corner: [['kvartal', 6, '#ffffff', 0.8], ['VAPIANO', 16, '#ff5a4a', 0.7], ['café', 26, '#ffffff', 0.6]],
-      middle: [['coop', 6, '#ffffff', 0.8], ['weekend', 15, '#ffffff', 0.7], ['crocs', 23, '#ffffff', 0.6]],
-      end: [['MELIVA', 6, '#ffffff', 0.7], ['JUHU', 15, '#ffffff', 0.6], ['Tokumaru', 24, '#ffffff', 0.55]],
-      turu: [['VAPIANO', 6, '#ff5a4a', 0.7], ['DOUGLAS', 15, '#ffffff', 0.7], ['salon+', 24, '#ffffff', 0.6]],
-      mid: [['Sportland', 7, '#ffffff', 0.6], ['coop', 16, '#ffffff', 0.7]],
-      far: [['P kvartal', 8, '#ffffff', 0.7], ['Swedbank', 22, '#ffb14a', 0.7]],
-    };
-    let seed = 11;
-    if (jobs.late()) yield;
-    for (const W of [...KV_RIIA, ...KV_TURU]) {
-      // 0.3 m out: the map's walls of the end and far blocks stand 7 to 11 cm in front of these lines, which with
-      // the old 9 cm made the painted face and the grey block fight for the same depth (Martin, 20 Nov: "kvartal
-      // has a flickering wall")
-      if (jobs.late()) yield;
-      yield* skin(W.pts, 0, W.top, (P, len, gy) => kvartal(P, len, gy, { seed: seed++, names: names[W.kind], penthouse: W.kind === 'corner' || W.kind === 'turu', banners: W.kind !== 'middle' }), 0.3);
-    }
-    if (jobs.late()) yield;
-    {
-      // the canopy along Riia: from the junction corner to the block that steps forward, on steel posts
-      const c = KV_RIIA[0].pts[0], dx = -0.7224, dz = 0.6915, nx = -0.6915, nz = -0.7224;        // along Riia away from the corner, out to the street
-      const q = (s, o) => [c[0] + dx * s + nx * o, c[1] + dz * s + nz * o];
-      const yaw = yawOf(dx, dz), S0 = -3, S1 = 59.5, D = 12.2;
-      const g0 = h(...q(10, D)), top = g0 + 8.3;
-      const [mx, mz] = q((S0 + S1) / 2, D / 2);
-      p.box(S1 - S0, 0.5, D + 0.3, COL.canopy, mx, top - 0.25, mz, yaw);                      // the deck
-      const edge = (s0, s1, o, hh = 1.5) => { const [x, z] = q((s0 + s1) / 2, o); p.box(s1 - s0, hh, 0.35, COL.canopy, x, top - hh / 2 + 0.25, z, yaw); };
-      edge(S0, S1, D, 1.5);
-      { const [x, z] = q(S0, D / 2); p.box(0.35, 1.5, D + 0.3, COL.canopy, x, top - 0.5, z, yaw); }
-      // the higher block of the canopy at the corner, with the name on both of its faces
-      edge(S0, 17, D + 0.2, 3.0);
-      { const [x, z] = q(S0 - 0.2, D / 2); p.box(0.4, 3.0, D + 0.6, COL.canopy, x, top - 1.25, z, yaw); }
-      for (let s = 2; s <= S1; s += 8.2) {
-        const [x, z] = q(s, D - 0.5), y = h(x, z);
-        p.box(0.28, top - y, 0.28, COL.steel, x, (y + top) / 2, z, yaw);
-        solids.push({ x, z, yaw, hx: 0.16, hz: 0.16 });
-      }
-      const face = yaw;                                                                           // a plane turned to look out over the street
-      const word = (text, s, w, hh, y, colour = '#ffffff', font = '700') => { const [x, z] = q(s, D + 0.42); sign(text, x, top + y, z, w, hh, face, colour, font); };
-      if (jobs.late()) yield;
-      word('kvartal', 3.2, 7.5, 1.7, -1.2); if (jobs.late()) yield; word('kvartal', 12, 7.5, 1.7, -1.2);
-      word('H&M', 22, 3.2, 1.0, -0.5, '#ff4a4a', '800'); word('coop', 30, 3.4, 1.0, -0.5); word('weekend', 38.5, 5.4, 0.9, -0.5); word('MELIVA', 48, 5.2, 0.9, -0.5); word('JUHU', 55.5, 3.2, 0.8, -0.5);
-      { const [x, z] = q(S0 - 0.45, D / 2); sign('kvartal', x, top - 1.2, z, 8, 1.8, yaw - Math.PI / 2, '#ffffff'); }
-      // the big screen under the corner of the canopy: one face to Riia, one to the junction
-      const tex = screenTexture(), sm = new THREE.MeshBasicMaterial({ map: tex, fog: true });
-      const scr = (s, o, w, hh, y, yw) => { const [x, z] = q(s, o); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), sm); m.position.set(x, y, z); m.rotation.y = yw; group.add(m); };
-      scr(4.6, D + 0.5, 9.4, 5.0, top - 4.6, face);
-      scr(S0 - 0.5, D - 3.4, 6.4, 5.0, top - 4.6, yaw - Math.PI / 2);
-      { const [x, z] = q(4.4, D + 0.2); p.box(9.8, 5.4, 0.5, 0x18181e, x, top - 4.6, z, yaw); }
-      { const [x, z] = q(S0 - 0.2, D - 3.4); p.box(0.5, 5.4, 6.8, 0x18181e, x, top - 4.6, z, yaw); }
-      // the roof letters over the corner, looking north over the junction
-      const cy = KV_RIIA[0].top;
-      sign('kvartal', c[0] + 1.5, cy + 2.2, c[1] + 7.5, 17, 3.6, Math.PI, '#ffffff', '600');
-      for (const ox of [-7, 0, 7]) p.box(0.12, 4.2, 0.12, COL.steel, c[0] + 1.5 + ox, cy + 2.0, c[1] + 7.8);
-      // benches and shrub planters under the canopy
-      for (const s of [20, 34, 48]) {
-        if (jobs.late()) yield;
-        const [x, z] = q(s, 4.2), y = h(x, z);
-        p.box(6, 0.5, 1.6, COL.planter, x, y + 0.25, z, yaw);
-        p.box(6.4, 0.1, 0.5, COL.wood, x + nx * 1.05, y + 0.5, z + nz * 1.05, yaw);
-        solids.push({ x, z, yaw, hx: 3, hz: 0.8 });
-        plants.push([x, y + 0.45, z, 5.4, 1.3, yaw, 1.3]);
-      }
-    }
 
     // ================= Tasku (the house itself is Blender's: tartu/malls.js) =================
     {
@@ -364,8 +216,8 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       } else for (const [x, z, hh] of list) { p.add(new THREE.CylinderGeometry(0.08, 0.12, hh * 0.5, 6), 0x6b5444, x, h(x, z) + hh * 0.25, z); p.add(new THREE.IcosahedronGeometry(hh * 0.3, 1), 0x7fbf6a, x, h(x, z) + hh * 0.68, z); }
     }
     if (jobs.late()) yield;
-    // shrubs: the planter beside Kvartal's car park ramp, the ring of the flower bed by the market hall
-    for (let k = 0; k < 7; k++) plants.push([1839 + k * 1.5, h(1839 + k * 1.5, 3119 + k * 3.1) - 0.05, 3119 + k * 3.1, 3.2, 1.5 + (k % 3) * 0.3, k, 3.2]);
+    // shrubs: the planter beside Kvartal's car park ramp (clear of its door there), the ring of the flower bed by the market hall
+    for (let k = 3; k < 7; k++) plants.push([1839 + k * 1.5, h(1839 + k * 1.5, 3119 + k * 3.1) - 0.05, 3119 + k * 3.1, 3.2, 1.5 + (k % 3) * 0.3, k, 3.2]);
     for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, x = 1814 + Math.cos(a) * 4.6, z = 3033 + Math.sin(a) * 4.6; plants.push([x, h(x, z) - 0.05, z, 2.3, 0.8, a, 2.3]); }
     plants.push([1814, h(1814, 3033) - 0.05, 3033, 3.4, 1.1, 0, 3.4]);
     const leafy = leafyPlants(group, shadows);
@@ -378,7 +230,6 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
 
     const mesh = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
-    yield* world.addSolidsSteps(solids);
   }
   const plants = [];
 

@@ -503,8 +503,8 @@ class Shop:
     looks: what each side is: 'shop' (glass, an entrance between its gates, its name over it), 'plain' a wall to the way, 'wall' a wall
     only seen from inside, '' none (an outer front of glass)."""
 
-    def __init__(self, pts, kind, name, col, ink=0xfff6e6, looks=('shop', 'wall', 'wall', 'wall'), size=0.42, font=BOLD, floor=None, wall=WHITE, gate=None, lamp=1.0):
-        self.p, self.kind, self.name, self.col, self.ink, self.looks, self.size, self.font, self.floor, self.wall, self.gate, self.lamp = pts, kind, name, col, ink, looks, size, font, floor, wall, gate, lamp
+    def __init__(self, pts, kind, name, col, ink=0xfff6e6, looks=('shop', 'wall', 'wall', 'wall'), size=0.42, font=BOLD, floor=None, wall=WHITE, gate=None, lamp=1.0, air=1.0):
+        self.p, self.kind, self.name, self.col, self.ink, self.looks, self.size, self.font, self.floor, self.wall, self.gate, self.lamp, self.air = pts, kind, name, col, ink, looks, size, font, floor, wall, gate, lamp, air      # (air: how far apart its things stand, 1 as usual)
         self.y, self.c, self.zone, self.poly = H.floor, H.ceil, H.zone, Polygon(pts); H.shops.append(self)
 
 
@@ -544,8 +544,8 @@ def furnish(k, s):
     if kind in ('clothes', 'sport'):
         for l, ok in ((left, shut[3]), (right_, shut[1])):
             if ok and D > 3: shelf(k, l, 1.6, D - 1.0, 'clothes', 0.4, 2, H.floor + 1.5, 0.45, ends=False); [rack(k, *l.p(q, 0.3), l.d, 1.9) for q in np.arange(2.7, D - 1.4, 2.1)]
-        for c in np.arange(2.2, D - 1.6, 2.7):
-            for a in np.arange(2.4, W - 1.8, 3.0): rack(k, *f(a + 0.3 * rnd.random(), c), way if rnd.random() < 0.6 else deep, 1.6 + 0.4 * rnd.random()) if rnd.random() < 0.78 else stack(k, *f(a, c), way, 1.5, 0.8, 'clothes')
+        for c in np.arange(2.2, D - 1.6, 2.7 * s.air):
+            for a in np.arange(2.4, W - 1.8, 3.0 * s.air): rack(k, *f(a + 0.3 * rnd.random(), c), way if rnd.random() < 0.6 else deep, 1.6 + 0.4 * rnd.random()) if rnd.random() < 0.78 else stack(k, *f(a, c), way, 1.5, 0.8, 'clothes')
         if shut[2] and W > 4: counter(k, back, W * 0.5 - 1.2, W * 0.5 + 1.2, WHITE, OAK, 1.4, 2.0); shelf(k, back, 0.5, W * 0.5 - 1.8, 'shoes' if kind == 'sport' else 'clothes', 0.4, 4); shelf(k, back, W * 0.5 + 1.8, W - 0.5, 'shoes' if kind == 'sport' else 'clothes', 0.4, 4); back.sheet(k, 'lamp', W * 0.5 - 1.4, W * 0.5 + 1.4, H.floor + 1.5, H.floor + 2.9, lambda u, v, y: mixed(0xf3d9c8, 0xc9cfe8, (y - H.floor - 1.5) / 1.4), 0.05, True)
     elif kind in ('food', 'grocery'):
         if D > 9:
@@ -565,8 +565,8 @@ def furnish(k, s):
             counter(k, back, 0.8, W - 0.8, OAK, 0x3c3e44, 1.3, 1.95, 1.08)
             for i, a in enumerate(np.arange(1.0, W - 2.0, 1.9)): back.sheet(k, 'lamp', a, a + 1.7, H.floor + 2.1, H.floor + 2.95, mixed(s.col, 0xfff0d8, 0.72), 0.06, True)
             goods(k, back, 1.0, W - 1.0, 1.9, H.floor + 1.14, 0.3, 0.45, SHELVES['food'][2])
-        for c in np.arange(1.6, D - 3.0, 2.3):
-            for a in np.arange(1.5, W - 1.0, 2.3): cafe(k, *f(a + 0.3 * rnd.random(), c), SEATS[int(abs(a * 3 + c)) % 6], 3, False)
+        for c in np.arange(1.6, D - 3.0, 2.3 * s.air):
+            for a in np.arange(1.5, W - 1.0, 2.3 * s.air): cafe(k, *f(a + 0.3 * rnd.random(), c), SEATS[int(abs(a * 3 + c)) % 6], 3, False)
     elif kind == 'phones':
         for c in np.arange(2.2, D - 1.6, 2.4):
             for a in np.arange(1.8, W - 1.2, 2.6): q = f(a, c); table(k, *q, way, 1.8, 0.8, 0xefe6d8, 0.95); goods(k, Line(f(a - 0.8, c - 0.1), f(a + 0.8, c - 0.1), (-deep[0], -deep[1])), 0, 1.6, 0, H.floor + 0.95, 0.16, 0.34, SHELVES['phones'][2])

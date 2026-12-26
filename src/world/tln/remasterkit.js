@@ -61,7 +61,7 @@ function block(world, [x, z, a, l, w, low, top]) {
 
 // (rest: m from the car past which a phone lets an area's models go again, and builds them anew from the file as it comes back: a city of seventy such
 // places held every one the car had passed, 100 MB after 26 km through Riga. What a car meets of them is the world's own and stays)
-export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, rest = 0 } = {}) {
+export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, rest = 0, dir = '' } = {}) {
   const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
   for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
   if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
@@ -70,7 +70,7 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
   const areas = Object.entries(AREAS).map(([name, A]) => ({ name, at: A.at, asked: false, built: false, done: false, own: [], since: 0 }));
 
   function* build(A) {
-    const t0 = performance.now(), M = yield* bakedModels(A.name);
+    const t0 = performance.now(), M = yield* bakedModels(dir + A.name);
     if (!M) return;
     const [x, y, z] = A.at;
     for (const [model, parts] of Object.entries(M)) {
@@ -107,8 +107,8 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
           jobs.add(function* () { yield* leave(A); }, `remaster ${A.name} rests`);
           return;
         }
-        if (d > ASK) { if (A.asked && d > ASK + 300) A.asked = !dropBake(A.name); continue; }
-        if (!A.asked) { A.asked = true; askBake(A.name); }
+        if (d > ASK) { if (A.asked && d > ASK + 300) A.asked = !dropBake(dir + A.name); continue; }
+        if (!A.asked) { A.asked = true; askBake(dir + A.name); }
         if (d > NEAR) continue;
         A.built = true;
         jobs.add(function* () { yield* build(A); }, `remaster ${A.name}`);

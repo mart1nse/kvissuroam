@@ -2391,6 +2391,16 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
+## Five sights of Tartu, live (26 Dec 2026)
+Martin: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, Raekoja plats, St John's church, the Snail
+Tower and the railway station with its platforms, each a recipe in `tools/tartu/blender/` over Helsinki's kit (`hel.py`) and a star on the big map (`SIGHTS` in `src/world/spots.js`).
+`tools/tartu/README.md` has the rest.
+- A wrong wall, height or door is mended in the recipe, never in the game: what a car meets of it is `src/world/tartu/plan.json`, which houses of the map it stands in for `remaster.json`.
+- A one-sided wall (`S.wall`) holds whoever comes from one side of its line alone; beside a floor less than a metre up (a platform) its `top` is 0.2 m over that floor, and drive at it from below: with
+  the points the wrong way round a car climbs up onto the platform and nothing else shows it.
+- After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
+- Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
+
 ## The local heroes in Blender, live (26 Dec 2026)
 Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
 discs. do it all in blender". `tools/heroes/README.md` (people, their things), `tools/cars/f31/README.md` (the car). `?heroes=0` the plain figures.
@@ -2683,6 +2693,8 @@ code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places a
 - Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
 - The runway, gates, boards and what stands beside them are `tools/hel/blender/cars_malmi.py`; nothing of it within 8.6 m of the strip's middle. The drift course begins 57 m behind the line, so R goes back to the line only from the strip itself.
 - Checks: `node tools/drag-malmi-test.mjs` (the rules and the server, seconds), `node tools/drag-launch-test.mjs none limits eighth`, and for both strips `drag-desk-test`, `drag-scenarios-test`, `drag-series-test`, `draglive-test`.
+- Its tests with real pages (`drag-challenge-test`, `drag-replay-test`, `drag-pick-test` and the rest) want `node --import ./tools/draw-nothing.mjs tools/<test>.mjs` on a machine without a graphics card, any test
+  of rules between several players does: with the picture drawn three pages stand still for minutes and the test never ends (26 Dec 2026); without it each takes one to four.
 
 ## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
 Martin, of ten and ten ideas for the northern lights there: "8 definitely, not too dramatic with the gold and red" (warm windows and lanterns), life behind the windows, old shop signs and neon,

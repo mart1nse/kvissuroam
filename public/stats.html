@@ -1154,7 +1154,7 @@
       last.map(function (k) {
         var p = k.split('|');
         return '<tr><td>' + esc(p[0] + ', ' + p[1] + ', iOS ' + p[2].slice(1)) + '</td><td>' + (p[4] === 'card' ? 'the graphics' : 'the page') + '</td><td>' + esc({ load: 'loading', garage: 'garage', bar: "DRIVE's loading bar" }[p[5]] || p[5] + ' s') +
-          '</td><td>' + esc(p[6].slice(1)) + '</td><td>' + esc(p[7].slice(1)) + '</td><td>' + esc(p[8]) + '</td><td>' + esc(p[3] === 'e0' ? 'no' : 'step ' + p[3].slice(1)) + '</td><td class="n"><b>' + fmt(d[k]) + '</b></td></tr>';
+          '</td><td>' + esc(p[6].slice(1)) + '</td><td>' + esc(p[7].slice(1)) + '</td><td>' + esc(p[8]) + '</td><td>' + esc((p[3].slice(1, 2) === '0' ? 'no' : 'step ' + p[3].slice(1, 2)) + ({ l1: ', without the newest look', l2: ', the plain look' }[p[3].slice(2)] || '')) + '</td><td class="n"><b>' + fmt(d[k]) + '</b></td></tr>';
       }).join('') + '</tbody></table>';
     return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone\'s or iPad\'s size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. Counted from 24 Nov 2026.', body);
   }

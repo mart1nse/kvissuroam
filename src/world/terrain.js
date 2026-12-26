@@ -29,7 +29,7 @@ import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
 import { MOSSY } from './fin/moss.js';
-import { PAVER_LAID, SETT_DEEP, SETT_HEAD, STONE, STONE_3D, settGLSL } from './stone3d.js';
+import { PAVER_LAID, SETT_HEAD, SETT_SEE, STONE, STONE_3D, settGLSL } from './stone3d.js';
 import { KINDS, LAID } from './settkinds.js';
 import { DIPS, SETTS_GLSL } from './setts.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
@@ -207,14 +207,13 @@ export const DAPPLE = { on: { value: new THREE.Vector4() }, sh: { value: Array.f
 // to hold or draw. `?shore=0` the old cut.
 const FEET_ON = RICH && FEET.value > 0;            // (feet.js: what the ground is where things stand in it)
 const SETTS_LINES = !SETTS ? '' : `
-          vec3 sEye = cameraPosition - vec3(vWxz.x, vWy, vWxz.y);
-          float s3 = stone > 0.5 ? stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y))) : 0.0;
-          vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * ${SETT_DEEP} * s3 : vec2(0.0);
+          ${SETT_SEE('vWxz', 'vWy', 'stone > 0.5')}
           ${COVER ? 'if (sTone.r < 0.35) { gRun = sRun; gNear = s3; setts = pavers(vWxz, sTone.g * 3.14159265, max(sFw.x, sFw.y), grain, dist); }\n          else {' : '{'}
             float sK = settDeep(), sShine, sSeen;
             vec2 sLean;
-            if (s3 > 0.0) { sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, s3 * sK, G_FINE); gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * (1.0 - sWet) * stone; }
+            if (s3 > 0.0) { gDots *= sK; sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, G_FINE); }
             setts = settLook(vWxz, sFw, grain, ${HML ? '1.0 - smoothstep(0.6, 1.0, rdS.r)' : '1.0 - smoothstep(0.45, 0.98, rdS.g)'}, ${FEET_ON ? `1.0 - smoothstep(0.1, 0.9, mk.a * ${FOOT_M.toFixed(1)})` : '0.0'}, s3, sShine, sLean, sSeen) * mix(vec3(1.0), tint, 0.5);
+            gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * sK * (1.0 - sWet) * stone;
             gSett = mix(1.0, sShine, stone);
             gSettN = sLean * stone;
             gPolish *= stone;
@@ -1235,16 +1234,14 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
           // (worked out only where setts lie, the same night: some forty lines and a read of every pixel of grass and
           // tarmac before; the pixel's width in the world is taken before the branch)
           float nearK = 1.0 - smoothstep(14.0, 50.0, dist);
-          vec2 sFw = fwidth(vWxz);
+          ${SETT_3D ? 'vec2 sGa = dFdx(vWxz), sGb = dFdy(vWxz), sFw = abs(sGa) + abs(sGb);' : 'vec2 sFw = fwidth(vWxz);'}
           vec3 setts = vec3(0.0);
           if (stone > 0.0) {
           ${SETTS ? SETTS_LINES : `
           vec2 sS = vec2(4.6, 7.2);
           ${SETT_3D ? `// (the stones stand up out of their joints: the eye's way followed down to the one it meets, src/world/stone3d.js)
           vec2 sW = vWxz;
-          vec3 sEye = cameraPosition - vec3(vWxz.x, vWy, vWxz.y);
-          float s3 = stone > 0.5 ? stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y))) : 0.0;
-          vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * ${SETT_DEEP} * s3 : vec2(0.0);
+          ${SETT_SEE('vWxz', 'vWy', 'stone > 0.5')}
           #ifndef TLN_STONE
           if (s3 > 0.0) { sW = settLaid(vWxz, sRun, s3, G_FINE); gLean -= gSt.xy * 0.4; }
           #endif

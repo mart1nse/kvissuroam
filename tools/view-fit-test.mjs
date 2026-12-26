@@ -5,7 +5,8 @@
 // out anew) that sends no usable resize left the picture drawn for the old shape and stretched over the new one.
 // Here a page is opened upright as a phone, every resize and orientationchange event is swallowed before the game
 // hears it, and the phone is turned: the picture's pixels and the camera must still take the new shape.
-import { chromium, devices } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
 const port = +(process.argv.find((a) => a.startsWith('port='))?.slice(5) || 5198);
 let failed = 0;

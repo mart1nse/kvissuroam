@@ -108,7 +108,11 @@ const BODY = /* glsl */`
 	// what is behind the glass: the rooms, or a panel
 	float cFine = 1.0 - smoothstep( 0.22, 0.5, max( cW.x, cW.y ) );
 	float cWin = cPanel.z > 0.0 ? mix( 1.0 - cPanel.z, smoothstep( cPanel.z - cW.y, cPanel.z + cW.y, cF.y ), cFine ) : 1.0;
+	#ifdef USE_MAP
 	vec3 cRoom = sampledDiffuseColor.rgb;
+	#else
+	vec3 cRoom = vec3( 0.2 );      // (the picture of the rooms did not come: a slow line; without this the towers were not drawn at all)
+	#endif
 	float cSeen = cRooms.x * cWin;
 	vec3 cBody = vColor.rgb * mix( vec3( 0.20 ), cRoom, cSeen ) * mix( cPanel.w, 1.0, cWin );
 	float cLit = smoothstep( 0.32, 0.6, cRoom.r ) * step( cRoom.b * 1.12, cRoom.r ) * cWin * cRooms.y;

@@ -28,14 +28,20 @@ export function stoneAt(v) {
 }
 export const REACH = TOUCH ? [4, 10] : [7, 17];      // m from the eye: whole, gone
 const STEPS = TOUCH ? 3 : 6, RUN = 3.2;              // (looked at flatter than one down in 3.2 along, a way goes no further: there the stones hide their joints anyway)
+const NEAR = 0.3;                                    // (dots of the picture: this near the stone the way has met it)
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 // what all of them ask: which way and how far the eye's way runs level for a metre down (v: to the eye), and how much of it is left at a distance
 const RUN_GLSL = /* glsl */ `
 uniform float uStone;
 vec2 stoneRun(vec3 v) { vec2 r = -v.xz / max(v.y, 1e-3); return r * min(1.0, ${f(RUN)} / max(length(r), 1e-3)); }
-float stoneSteps(float k) { return ${STEPS > 3 ? `floor(2.5 + ${f(STEPS - 2)} * min(1.0, k))` : f(STEPS)}; }      // (fewer where less of it is left)
 float stoneNear(float d) { return uStone * (1.0 - smoothstep(${f(REACH[0])}, ${f(REACH[1])}, d)); }
+// How many of the frame's own dots a way over the ground is long (a, b: the map's metres from one dot to the next, across and up). All that is looked for goes by
+// that: a stone's top is met at the first or second look, as most of a street is, and only what shows of a joint gets the steps (Martin, 26 Dec 2026, of
+// what the stones cost: "anything to be done perhaps with the 2-10% uptick of heaviness?": a third of it went on slabs, six tenths on streets, the same picture to the eye).
+float stoneDots(vec2 r, vec2 a, vec2 b) { return length(vec2(b.y * r.x - b.x * r.y, a.x * r.y - a.y * r.x)) / max(abs(a.x * b.y - a.y * b.x), 1e-9); }
+float stoneSteps(float dots) { return clamp(dots, 2.5, ${f(STEPS)}); }      // (no whole number: where it went from three to four the stones flickered)
+float gDots = 0.0;      // (the way through the stones' whole depth here, in dots)
 `;
 
 // ---------------------------------------------------------------- the streets' setts: how high a point of them stands, 0 to 1
@@ -69,38 +75,37 @@ float settHigh(vec2 p) {
   return (1.0 - e * e) * (0.86 + 0.14 * h3 - 0.10 * dot(m, m));
 }`,
 };
-// `settLaid(p, run, k)`: where the eye's way meets the stones, from p on their top plane (run: level metres for all of their depth); in gSt.xy
+// `settLaid(p, run, k)` (k: how much of them stands up; a street's own lines, setts.js, know their slope and take none): where the eye's way meets the stones, from p on their top plane (run: level metres for all of their depth); in gSt.xy
 // the slope of the stone there, in gSt.z how high it is
 export const SETT_DEEP = 0.03;
-const laid = (name, high, args, call) => /* glsl */ `
-vec2 ${name}(vec2 p${args}, vec2 run, float k, bool fine) {
-  float t = 0.0, a = 1.0 - ${high}(p${call}), b = 1.0, h = 1.0 - a;
-  // (most ways end on the stone they begin over, a little further on: one look says so)
-  if (a < 0.3) { t = a; h = ${high}(p + run * t${call}); b = abs(1.0 - t - h); }
-  if (b > 0.06) {
-    float n = fine ? stoneSteps(k) : 3.0;
-    t = 0.0;
-    for (int i = 0; i < ${STEPS}; i++) {
-      if (a <= 0.0 || float(i) >= n) break;
-      t += 1.0 / n;
-      b = 1.0 - t - ${high}(p + run * t${call});
-      if (b <= 0.0) { t += b / max(a - b, 1e-4) / n; break; }
-      a = b;
-    }
-    h = ${high}(p + run * t${call});
+const laid = (name, high, args, call, own) => /* glsl */ `
+vec2 ${name}(vec2 p${args}, vec2 run${own ? '' : ', float k'}, bool fine) {
+  float c = 1.0 - ${high}(p${call}), t = 0.0, n = fine ? stoneSteps(gDots) : min(3.0, stoneSteps(gDots));
+  for (int i = 0; i < ${STEPS}; i++) {
+    if (c * gDots < ${f(NEAR)} || float(i) >= n) break;
+    float s = min(c, 1.0 / n), b;
+    t += s;
+    b = 1.0 - t - ${high}(p + run * t${call});
+    if (b < 0.0) { t += s * b / (c - b); break; }
+    c = b;
   }
-  p += run * t;
-  gSt = vec3(0.0, 0.0, h);
+  p += run * t;${own ? '' : `
+  gSt = vec3(0.0, 0.0, ${high}(p${call}));
   // (less of it down at a stone's foot, which stands in its neighbour's shade: lit whole, the joints showed as pale slashes)
-  if (gEdge > 0.0) gSt.xy = (vec2(${high}(p + vec2(0.006, 0.0)${call}), ${high}(p + vec2(0.0, 0.006)${call})) - h) * ${f(SETT_DEEP)} / 0.006 * k * h;
+  if (gEdge > 0.0) gSt.xy = (vec2(${high}(p + vec2(0.006, 0.0)${call}), ${high}(p + vec2(0.0, 0.006)${call})) - gSt.z) * ${f(SETT_DEEP)} / 0.006 * k * gSt.z;`}
   return p;
 }`;
 // (what a street's stones need before their own lines: setts.js, whose streets are no two alike, brings its own `settHigh`)
-export const settMarch = (name, high) => laid(name, high, '', '');
+export const settMarch = (name, high) => laid(name, high, '', '', true);
 export const SETT_HEAD = `${RUN_GLSL}
 float gEdge = 0.0;      // (over 0 on a stone's round edge and in the joint)
 vec3 gSt = vec3(0.0, 0.0, 1.0);`;
-export const settGLSL = (rows) => `${SETT_HEAD}${HIGH[rows ? 'rows' : 'plain']}${settMarch('settLaid', 'settHigh')}`;
+// what the ground's program works out before it asks for either (w: the point on the map, y: its height; sGa, sGb: the map's metres from a dot to the next)
+export const SETT_SEE = (w, y, when = 'true') => `vec3 sEye = cameraPosition - vec3(${w}.x, ${y}, ${w}.y);
+  float s3 = ${when} ? stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(length(sGa), length(sGb)))) : 0.0;
+  vec2 sRun = vec2(0.0);
+  if (s3 > 0.0) { sRun = stoneRun(normalize(sEye)) * ${SETT_DEEP} * s3; gDots = stoneDots(sRun, sGa, sGb); float show = smoothstep(0.4, 1.0, gDots); s3 *= show; sRun *= show; }`;
+export const settGLSL = (rows) => `${SETT_HEAD}${HIGH[rows ? 'rows' : 'plain']}${laid('settLaid', 'settHigh', '', '')}`;
 // a yard's blocks and slabs (`pavers` in terrain.js), u: a stone's length and width. Flat on top, with a narrow round edge and half a sett's depth
 export const PAVER_LAID = /* glsl */ `
 vec2 gRun = vec2(0.0);
@@ -133,34 +138,34 @@ export function stoneTop(sh, o) {
         float stD = length(stE), stK = stoneNear(stD), stZ = stK > 0.0 ? ${o.deep} : 0.0, stQ = stA.x * stB.y - stA.y * stB.x;
         stK *= 1.0 - smoothstep(0.012, 0.03, min(length(stA), length(stB)));      // (a joint under a pixel: nothing of this shows)
         if (stK > 0.0 && stZ > 0.0 && abs(stQ) > 1e-12 && (vec4(normalize(vNormal), 0.0) * viewMatrix).y > 0.8) {
-          mat2 stM = mat2(stX, stY) * (mat2(stB.y, -stA.y, -stB.x, stA.x) / stQ);      // (the picture's uv a metre of the map)
-          vec2 run = stM * stoneRun(stE / stD) * stZ * stK;
-          vec2 stP = vec2(${f(o.px[0])}, ${f(o.px[1])});
-          float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = ${o.steps ? `min(${f(o.steps)}, stoneSteps(stK))` : 'stoneSteps(stK)'}, t = 0.0, b, a = 1.0 - (${o.read('stU', 'lod')});
-          vec2 u0 = stU;
-          float h = 1.0 - a;
-          b = 1.0;
-          if (a < 0.3) { t = a; stU = u0 + run * t; ${o.hold || ''} h = ${o.read('stU', 'lod')}; b = abs(1.0 - t - h); }      // (most ways end on the stone they begin over)
-          if (b > 0.06) {
-            t = 0.0;
+          vec2 run = stoneRun(stE / stD) * stZ * stK;
+          gDots = stoneDots(run, stA, stB);
+          float show = smoothstep(0.4, 1.0, gDots);                    // (nothing moves by half a dot: flat)
+          if (show > 0.0) {
+            mat2 stM = mat2(stX, stY) * (mat2(stB.y, -stA.y, -stB.x, stA.x) / stQ);      // (the picture's uv a metre of the map)
+            vec2 stP = vec2(${f(o.px[0])}, ${f(o.px[1])}), u0 = stU;
+            float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = ${o.steps ? `min(${f(o.steps)}, stoneSteps(gDots))` : 'stoneSteps(gDots)'}, t = 0.0, c = 1.0 - (${o.read('stU', 'lod')});
+            run = stM * run * show;
             for (int i = 0; i < ${STEPS}; i++) {
-              if (a <= 0.0 || float(i) >= n) break;
-              t += 1.0 / n;
+              if (c * gDots < ${f(NEAR)} || float(i) >= n) break;
+              float s = min(c, 1.0 / n), b;
+              t += s;
               stU = u0 + run * t; ${o.hold || ''}
               b = 1.0 - t - (${o.read('stU', 'lod')});
-              if (b <= 0.0) { t += b / max(a - b, 1e-4) / n; break; }
-              a = b;
+              if (b < 0.0) { t += s * b / (c - b); stU = u0 + run * t; ${o.hold || ''} c = 1.0 - t - (${o.read('stU', 'lod')}); break; }
+              c = b;
             }
-            stU = u0 + run * t; ${o.hold || ''}
-            h = ${o.read('stU', 'lod')};
+            // (which way it leans there: the height itself is known, 1 - t - c)
+            vec2 e = 1.2 / stP, g = vec2(${o.read('stU + vec2(e.x, 0.0)', 'lod')}, ${o.read('stU + vec2(0.0, e.y)', 'lod')}) - (1.0 - t - c);
+            g = (g / e) * stM * stZ * stK * show;                      // (a metre up for a metre along the map)
+            stN = -vec3(g.x, 0.0, g.y) * 0.8 * min(1.0, 1.5 / max(length(g), 1e-3));
           }
-          vec2 e = 1.2 / stP;
-          vec2 g = vec2(${o.read('stU + vec2(e.x, 0.0)', 'lod')}, ${o.read('stU + vec2(0.0, e.y)', 'lod')}) - h;
-          g = (g / e) * stM * stZ * stK;                               // (a metre up for a metre along the map)
-          stN = -vec3(g.x, 0.0, g.y) * 0.8 * min(1.0, 1.5 / max(length(g), 1e-3));
         }
         stT = ${o.plain};                                              // (one plain read for all, the card's own measure of a pixel: by explicit slopes it was half the weight of all this)
       }
+      #ifdef USE_MAP
+      vec4 sampledDiffuseColor = stT;                                  // (three.js's own name for it, which a material's other lines may read: the windows' mirror, src/glass.js; without it Tallinn's tram tracks were not drawn)
+      #endif
       ${o.use}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (stN.x != 0.0 || stN.z != 0.0) normal = normalize(normal + (viewMatrix * vec4(stN, 0.0)).xyz);`);

@@ -59,7 +59,7 @@ import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpot
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 import { driftOf, holdOf, DRIFT_TOP, DRIFT_LEAST, DRIFT_V } from '../src/race/driftscore.js';
 const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
-import { driftSeen, seenOk, tightOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
+import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 import { DriftRuns } from './driftruns.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
@@ -2206,30 +2206,6 @@ export class Lobby extends DurableObject {
     return json({ ok: true, kept: true, pts, place: top.findIndex((r) => r.car === car && r.name.toLowerCase() === lap.name.toLowerCase()) + 1 || null });
   }
 
-  // How near the kept drives of the last three days pass by where their cars were seen (worker/driftcheck.js tightOk): figures alone,
-  // no names, to see what an honest drive's are before any is refused by them. GET /api/drifts?notes=1; goes when that is decided.
-  async driftNotes() {
-    const from = new Date(Date.now() - 3 * DAY).toISOString(), out = [];
-    const rows = [
-      ...this.sql.exec("SELECT 'drift' AS k, d.id, d.car, d.pts, d.ms, d.at, d.data, l.sid, l.pen FROM driftlaps d JOIN laps l ON l.id = d.lap WHERE d.at > ? ORDER BY d.id DESC LIMIT 60", from).toArray(),
-      ...this.sql.exec("SELECT 'lap ' || d.track AS k, d.lap AS id, d.car, 0 AS pts, d.ms, d.at, d.data, l.sid, l.pen FROM top_drives d JOIN laps l ON l.id = d.lap WHERE d.at > ? ORDER BY d.lap DESC LIMIT 60", from).toArray(),
-    ];
-    for (const r of rows) {
-      const drv = r.ms - (r.pen || 0) * 1000;
-      for (const s of this.sql.exec('SELECT took, yaws FROM lapseen WHERE sid = ? AND ms = ? AND yaws IS NOT NULL', r.sid, drv).toArray()) {
-        try {
-          const a = (await gunzip(new Uint8Array(r.data), 2000000)).split(',').map(Number), f = a[1], n = a[3];
-          const xs = new Float64Array(n), zs = new Float64Array(n), yaws = new Float64Array(n);
-          for (let i = 0, x = 0, z = 0, w = 0; i < n; i++) { const o = 4 + i * f; xs[i] = (x += a[o]) / 100; zs[i] = (z += a[o + 1]) / 100; yaws[i] = (w += a[o + 3]) / 1000; }
-          const off = [], c = driftSeen(JSON.parse(s.yaws), xs, zs, yaws, s.took, 0.1, off);
-          const at = (k, p) => { const l = off.map((q) => q[k]).sort((u, v) => u - v); return l.length ? +l[Math.min(l.length - 1, Math.floor(p * l.length))].toFixed(3) : null; };
-          out.push({ k: r.k, id: r.id, car: r.car, pts: r.pts, ms: r.ms, at: r.at, took: s.took, ...c, ok: seenOk(c), tightOk: tightOk(c), m: [at(0, 0.5), at(0, 0.9), at(0, 0.95), at(0, 1)], rad: [at(1, 0.5), at(1, 0.9), at(1, 0.95), at(1, 1)] });
-        } catch { out.push({ k: r.k, id: r.id, bad: true }); }
-      }
-    }
-    return out;
-  }
-
   // the ids of the laps of the TOP_DRIVES best drivers in a car on a track (each driver's best, by name as the board)
   topLaps(track, car) {
     // (SQLite gives a MIN()'s own row for the plain column beside it)
@@ -2683,7 +2659,6 @@ export class Lobby extends DurableObject {
       return json({ top: this.runs.top() });
     }
     if (path === '/api/drift' && req.method === 'POST') return this.takeDrift(req, ip);
-    if (path === '/api/drifts' && url.searchParams.get('notes')) { if (this.over(`dfn|${ip}`, 4, 60000)) return busy(); return json(await this.driftNotes()); }
     if (path === '/api/drifts') { if (this.over(`dfb|${ip}`, 60, 60000)) return busy(); await this.driftRules(); return json({ top: this.drift ? this.driftTop() : [] }); }
     if (path === '/api/drift') {
       // a drift lap's replay: the gzipped samples as they came, whose it is, its score and its time in headers

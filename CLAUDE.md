@@ -2066,7 +2066,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   drive alone by one file the page and the server read (`src/race/ahvdriftrun.js`; raise `RUN_V` with any figure), the points at stake until the slide ends in a straight car (a
   crash, a spin or the whole car over 1 m past the white line loses them; nothing ends a run but its finish), a board of its own in Hämeenlinna's room
   (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
-  the parked ones. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
+  the parked ones. The black of the slides on the road is a picture baked along the course (`tools/fin/ahvenisto-drift-rubber.py`, after `ahvenisto-drift.py`; `driftrubber.js`),
+  always there, and its edges, the sign over the fork and the lit zones (`drifthalo.js`, `forksign.js`, `src/race/ahvzonelights.js`) are light alone: what they show when is told in
+  one place, the end of `update` in `src/race/ahvdriftlap.js`. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
   that one switch. `node tools/ahvenisto-run-test.mjs`.
 - Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
   `?softcovers=0`), on timed laps too: `soft` of `addTyreWall` (`src/cars/tyrewall.js`), any wall's that says how far each of its points may go. It takes speed as long as a car leans on it, more than the
@@ -2827,6 +2829,10 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
 - A picture of stones says how high it stands in a channel nothing used: the Blender ones out of the same models (`tools/tln/blender/tiles.py heights`, run it again after a change to one of the four), a painted
   one as it is painted. A material takes it by `stoneTop(sh, {...})`. The ground's own setts and yards are worked out from the same rule as their colour (`settHigh`, `paverHigh`): a change to one is a change to
   the other, or a joint's colour lies on a stone's top. That program reads all of a card's 16 pictures already: nothing there may ask for one.
+- How finely that way is followed goes by the frame's own dots (`gDots`; the same evening, Martin: "anything to be done perhaps with the 2-10% uptick of heaviness?"): a stone's top is met at the first or second look, only
+  a joint that shows gets the steps, and nothing is asked where all of it would move under half a dot. A third to six tenths of what the depth cost went, the same picture to the eye. How a street's stone leans is worked out from its
+  shape (`sN` in setts.js), not by looking twice more; a stone of a street is worked out only where one is seen (some 15 to 20 m); and the eight covers' dips are asked all at once first: one after another they were a tenth of a street's drawing.
+  Such a cut is judged moving too (the same frames 12 mm apart, how much each pixel jumps): a whole number of steps flickered where it went from three to four, and a slope that did not ease off as a pixel grows as wide as the edge sparkled.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 - No two streets of stone are laid or worn alike there (the same day; Martin, with three street photographs: "some more depth and variance. different gaps. different levels of worness", wheel tracks, repaired

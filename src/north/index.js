@@ -27,6 +27,7 @@ export const NORTH_LOOK = {
   get nrails() { return RAIL_SKY.value; }, set nrails(v) { RAIL_SKY.value = v; }, get fall() { return ROOM.uFall.value; }, set fall(v) { ROOM.uFall.value = v; },
   get moonc() { return MOONSHINE.kind; }, set moonc(v) { MOONSHINE.kind = v; },
   get moonf() { return LAYERS.uFace.value.y; }, set moonf(v) { LAYERS.uFace.value.y = v; },
+  get moonn() { return LAYERS.uFace.value.z; }, set moonn(v) { LAYERS.uFace.value.z = v; },
 };
 
 export function createNorth(renderer, scene, sky, { phone = false } = {}) {

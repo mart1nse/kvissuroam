@@ -9,7 +9,7 @@ import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE, EE_MORE } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, TARTU, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES, NORTH, LEAF_EDGE, EE_MORE } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -29,7 +29,7 @@ import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
 import { MOSSY } from './fin/moss.js';
-import { PAVER_LAID, SETT_DEEP, SETT_HEAD, STONE, STONE_3D, settGLSL } from './stone3d.js';
+import { PAVER_LAID, SETT_HEAD, SETT_SEE, STONE, STONE_3D, settGLSL } from './stone3d.js';
 import { KINDS, LAID } from './settkinds.js';
 import { DIPS, SETTS_GLSL } from './setts.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
@@ -111,6 +111,18 @@ const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutt
 const FIN_SWARD = RICH && HML && !(typeof location !== 'undefined' && /[?&]sward=0/.test(location.search));
 export const DRY_CAP = RICH && HML && !(typeof location !== 'undefined' && /[?&]drycap=0/.test(location.search));
 const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
+// The painted kerb line ends where Küüni's stone kerbs do (Martin, 26 Dec 2026, of the first corner: "whats this white line which extends from
+// the kerb? shouod the kerb be in that place?"). It should not: the laser flight of 2024 and the street photographs have the paving run on level
+// under the trees there, and at the lap's last corner. Every street of that kind gets a pale kerb along the edge of its paint (`kerb` below), and
+// leaving it out for a piece of street would only move that edge across the paving. So the ground draws none along these stretches,
+// [x, z, x, z] each. Only drawn: a wheel never felt that line.
+const KERBLESS = TARTU ? [[1546.9, 2976.6, 1498.6, 2925.2], [1526.6, 2977.6, 1487.4, 2936.0], [1638.6, 3073.6, 1643.4, 3068.7]] : [];
+const KERBLESS_GLSL = KERBLESS.length ? `float kerbOff(vec2 p) {
+  float d = 1e6;
+  ${KERBLESS.map(([x, z, u, v]) => `{ vec2 q = p - vec2(${x.toFixed(1)}, ${z.toFixed(1)}), w = vec2(${(u - x).toFixed(1)}, ${(v - z).toFixed(1)}); d = min(d, length(q - w * clamp(dot(q, w) / dot(w, w), 0.0, 1.0))); }`).join(' ')}
+  return d;
+}
+` : '';
 // The edges of tarmac drawn sharp (Martin, 26 Dec 2026, two pictures of Ahvenisto: "general ahvenisto. some fuzzyness near the road edges"; `?sharpedge=0`
 // without). EDGES lays tufts in the air photo's own colour over a road's last metre: by this lap the photo has pale old tarmac and concrete there, so
 // it was a pale mist along every edge, a metre wide on a soft noise. Here the tarmac ends in one line, a few centimetres wide and crumbled by a few more,
@@ -195,14 +207,13 @@ export const DAPPLE = { on: { value: new THREE.Vector4() }, sh: { value: Array.f
 // to hold or draw. `?shore=0` the old cut.
 const FEET_ON = RICH && FEET.value > 0;            // (feet.js: what the ground is where things stand in it)
 const SETTS_LINES = !SETTS ? '' : `
-          vec3 sEye = cameraPosition - vec3(vWxz.x, vWy, vWxz.y);
-          float s3 = stone > 0.5 ? stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y))) : 0.0;
-          vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * ${SETT_DEEP} * s3 : vec2(0.0);
+          ${SETT_SEE('vWxz', 'vWy', 'stone > 0.5')}
           ${COVER ? 'if (sTone.r < 0.35) { gRun = sRun; gNear = s3; setts = pavers(vWxz, sTone.g * 3.14159265, max(sFw.x, sFw.y), grain, dist); }\n          else {' : '{'}
             float sK = settDeep(), sShine, sSeen;
             vec2 sLean;
-            if (s3 > 0.0) { sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, s3 * sK, G_FINE); gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * (1.0 - sWet) * stone; }
+            if (s3 > 0.0) { gDots *= sK; sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, G_FINE); }
             setts = settLook(vWxz, sFw, grain, ${HML ? '1.0 - smoothstep(0.6, 1.0, rdS.r)' : '1.0 - smoothstep(0.45, 0.98, rdS.g)'}, ${FEET_ON ? `1.0 - smoothstep(0.1, 0.9, mk.a * ${FOOT_M.toFixed(1)})` : '0.0'}, s3, sShine, sLean, sSeen) * mix(vec3(1.0), tint, 0.5);
+            gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * sK * (1.0 - sWet) * stone;
             gSett = mix(1.0, sShine, stone);
             gSettN = sLean * stone;
             gPolish *= stone;
@@ -823,7 +834,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         if (gDeck > 0.5) gPh = ${BORN_NEW ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (NORTH ? 'uniform vec3 uShineMid, uShineRim;\n' : '') + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL + LEAF_DECL : '') + GRAVEL_GLSL + (SETT_3D ? (SETTS ? SETT_HEAD + 'vec4 sTone = vec4(0.0);' + SETTS_GLSL : settGLSL(TLN_STONE)) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
+      .replace('#include <common>', '#include <common>\n' + (HML ? RX_FRONT_GLSL : '') + KERBLESS_GLSL + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\n' + (NORTH ? 'uniform vec3 uShineMid, uShineRim;\n' : '') + (RAIN ? 'uniform float uRain;\nuniform vec2 uWetA;\nfloat gMirK = 0.0;\n' + wetGround('uDetail') : 'uniform sampler2D uDamp;\nuniform vec4 uDampRect;') + '\n#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n#define uPoolEnv envMap\n#else\nuniform samplerCube uPoolEnv;\n#endif\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL + LEAF_DECL : '') + GRAVEL_GLSL + (SETT_3D ? (SETTS ? SETT_HEAD + 'vec4 sTone = vec4(0.0);' + SETTS_GLSL : settGLSL(TLN_STONE)) + (COVER ? PAVER_LAID : '') : '') + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + (RAIN ? '' : WAKE_GLSL) + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
         vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);
@@ -1223,16 +1234,14 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
           // (worked out only where setts lie, the same night: some forty lines and a read of every pixel of grass and
           // tarmac before; the pixel's width in the world is taken before the branch)
           float nearK = 1.0 - smoothstep(14.0, 50.0, dist);
-          vec2 sFw = fwidth(vWxz);
+          ${SETT_3D ? 'vec2 sGa = dFdx(vWxz), sGb = dFdy(vWxz), sFw = abs(sGa) + abs(sGb);' : 'vec2 sFw = fwidth(vWxz);'}
           vec3 setts = vec3(0.0);
           if (stone > 0.0) {
           ${SETTS ? SETTS_LINES : `
           vec2 sS = vec2(4.6, 7.2);
           ${SETT_3D ? `// (the stones stand up out of their joints: the eye's way followed down to the one it meets, src/world/stone3d.js)
           vec2 sW = vWxz;
-          vec3 sEye = cameraPosition - vec3(vWxz.x, vWy, vWxz.y);
-          float s3 = stone > 0.5 ? stoneNear(length(sEye)) * (1.0 - smoothstep(0.012, 0.03, min(sFw.x, sFw.y))) : 0.0;
-          vec2 sRun = s3 > 0.0 ? stoneRun(normalize(sEye)) * ${SETT_DEEP} * s3 : vec2(0.0);
+          ${SETT_SEE('vWxz', 'vWy', 'stone > 0.5')}
           #ifndef TLN_STONE
           if (s3 > 0.0) { sW = settLaid(vWxz, sRun, s3, G_FINE); gLean -= gSt.xy * 0.4; }
           #endif
@@ -1328,6 +1337,7 @@ ${MOSSY ? `            // (Finland, src/world/fin/moss.js: more of it, most by t
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(asphalt, setts, stone), mix(mix(0.82, 0.95, fine), 0.92, stone) * paved);
           // kerb stone along streets
           float kerb = smoothstep(0.42 - uKerb * 0.8, 0.42, rdS.g) * (1.0 - smoothstep(0.42, 0.42 + uKerb * 0.8, rdS.g)) * (1.0 - smoothstep(60.0, 160.0, dist));
+          ${KERBLESS_GLSL ? 'if (kerb > 0.0) kerb *= smoothstep(1.1, 1.5, kerbOff(vWxz) - 0.02 * dist);' : ''}
           #ifdef FIN_STREET
             // (Finland's streets, ChatGPT's dry plan of 21 Dec 2026, #2274: "a narrow gutter, granite kerb and paving
             // transition": the kerb a paler, cooler granite with its flecks, and inside it a gutter of darker, gritty
@@ -1408,7 +1418,7 @@ ${RIGA ? `          #ifdef FIN_EARTH
           #endif
 ` : ''}${HML ? `          #ifdef FIN_EARTH
             // (the rallycross's gravel is a brown grey sand with stones in it; the roads' own crushed stone reads olive in this light)
-            if (loose > 0.0 && max(feQ.x, feQ.y) < 0.0) gravel *= vec3(1.0, 0.89, 1.4);
+            if (loose > 0.0 && max(feQ.x, feQ.y) < 0.0) gravel *= vec3(1.0, 0.89, 1.4) * mix(vec3(1.0), vec3(1.55, 1.34, 1.1), smoothstep(0.8, 0.84, tn.r));      // (and the circuit's run-offs are packed tan sand, paler than any road: their tone says so, src/world/hml/seen.js)
           #endif
 ` : ''}          diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
           #ifdef FIN_EARTH

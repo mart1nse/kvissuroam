@@ -907,10 +907,11 @@ function wholeCars() {
   return s < (EARLY ? 25 : 12) || EARLY > 1 ? NO_KINDS : EARLY ? ONE_KIND : s < 60 ? TWO_KINDS : null;
 }
 // What an iPhone's page was at, kept by the crash guard's mark every second of its first two minutes and told to the statistics by the next
-// page if this one dies (src/stats.js): where, how many others are online and drawn whole, what is being built, the lighter start's step.
+// page if this one dies (src/stats.js): where, how many others are online and drawn whole, what is being built, the lighter start's step, how much
+// less of the look (src/lighter.js).
 function deathClue() {
   return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
-    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY };
+    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER };
 }
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
@@ -2494,7 +2495,7 @@ function warmDone() {
 function sayWithout(what) {
   const p = document.createElement('p');
   p.id = 'without';
-  p.textContent = [what && `Lighter where this phone's graphics stopped: ${what}`, LIGHTER && 'This phone\'s graphics stopped several times, so the game opens with a simpler look today.'].filter(Boolean).join(' ');
+  p.textContent = [what && `Lighter where this phone's graphics stopped: ${what}`, LIGHTER && (IOS ? 'The browser closed the game several times today, so it opens with a simpler look for now.' : 'This phone\'s graphics stopped several times, so the game opens with a simpler look today.')].filter(Boolean).join(' ');
   p.style.cssText = 'position:fixed;left:8px;right:8px;top:2px;margin:0;z-index:60;font-size:9px;line-height:1.25;color:#fff;opacity:.8;pointer-events:none;text-align:center;text-shadow:0 1px 3px #000';
   if (LIGHTER) {
     const b = document.createElement('button');
@@ -3094,11 +3095,12 @@ async function boot() {
     groundAt: (x, z, y) => world.groundAt(x, z, y + 0.4),
     show: (j) => hud.toast(jumpText(j), 4000, { jump: true }),
     pose: (c, out) => mp.pose(c, out),
-    send: (j, tr, spec) => {
+    send: (j, tr, spec, at) => {
       const id = spec?.id;
       if (!id || !mp.online) return;
-      mp.sendJump(j, tr, id).then((r) => { if (r?.kept && r.place) hud.toast(`ERM JUMP ${j.m.toFixed(1)} M · ${ordinalOf(r.place)} ON THE BOARD`, 3500, { jump: true }); });
+      mp.sendJump(j, tr, id, at).then((r) => { if (r?.kept && r.place) hud.toast(`ERM JUMP ${j.m.toFixed(1)} M · ${ordinalOf(r.place)} ON THE BOARD`, 3500, { jump: true }); });
     },
+    keep: (j, tr, spec, at) => { if (spec?.id) mp.keepJump(j, tr, spec.id, at); },
   }) : null;
   // (a lap of the TV tower's terrace to the server's board with its replay, src/world/tln/towerlap.js: sent when it
   // beats this name's line there; the message then says its place)
@@ -3387,6 +3389,15 @@ async function boot() {
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
   if (tabAside) mp.rest();                      // (taken over by another tab while this one loaded)
+  // (a jump off the ERM's roof whose page was gone before it was sent, src/net/multiplayer.js keepJump: sent now, and said once somebody drives)
+  else if (TARTU) mp.sendKeptJump().then((r) => {
+    if (!r?.kept) return;
+    const id = setInterval(() => {
+      if (mode !== 'drive' || driveBarUp) return;
+      clearInterval(id);
+      hud.toast(`ERM JUMP ${r.m.toFixed(1)} M${r.place ? ` · ${ordinalOf(r.place)} ON THE BOARD` : ' SAVED'}`, 5000, { jump: true });
+    }, 1000);
+  });
   people = createPeople({ mp, onFocus: (x, z) => bigmap.focus(x, z), votes: () => raceMode?.voteMarks(),
     onKudos: () => {},
     // (from the big map's list, a second click on a name: the map closes first, then the camera goes to them)

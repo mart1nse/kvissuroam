@@ -9,6 +9,8 @@
 // busstops.js).
 import * as THREE from 'three';
 import { paintScale } from './paintscale.js';
+import { CITY } from '../city.js';
+import { parts } from '../cities/parts.js';
 
 export const AD_COLS = 4, AD_ROWS = 4, AD_W = 208, AD_H = 296;
 export const AD_COUNT = 11;          // the made-up adverts
@@ -339,10 +341,12 @@ const ADS = [
 ];
 
 // the timetable: bus numbers along the top, rows of minutes per hour
+// (Tallinn's under Tallinna Transport's badge and name, as on its buses and trams; Martin, 26 Dec 2026: "perhaps add to the trams and other tln stuff too")
 function timetable(g, w, h) {
+  const tlt = parts[CITY].drawTltName, blue = tlt ? '#1b8f86' : '#1f55b5';
   g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#1f55b5'; g.fillRect(0, 0, w, 38);
-  text(g, 'SÕIDUPLAAN', w / 2, 20, 18, '#fff');
+  if (tlt) { tlt(g, 10, 20, 28.5, '#111418', '#f4f6f8'); g.fillStyle = blue; g.fillRect(0, 38, w, 3); }
+  else { g.fillStyle = blue; g.fillRect(0, 0, w, 38); text(g, 'SÕIDUPLAAN', w / 2, 20, 18, '#fff'); }
   const lines = ['4', '7', '12', '25'];
   lines.forEach((n, k) => {
     const x = 12 + k * 48;
@@ -358,7 +362,7 @@ function timetable(g, w, h) {
     for (let k = 0; k < 4; k++) s += String((7 + r * 13 + k * 17) % 60).padStart(2, '0') + '  ';
     g.fillStyle = '#4b5566'; g.fillText(s, 34, y);
   }
-  g.fillStyle = '#1f55b5'; g.fillRect(0, h - 22, w, 22);
+  g.fillStyle = blue; g.fillRect(0, h - 22, w, 22);
   text(g, 'linnaring.com', w / 2, h - 11, 12, '#fff', { bold: false });
 }
 

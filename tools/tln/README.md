@@ -311,7 +311,8 @@ After a new bake of the squares, the pavements or the survey, in this order (a d
     node tools/riga/lines-test.mjs city=tln                       (every second of the round: no two meet, none leaves the rails or stands steeper than it can)
 
 Then `roadside.py` (above), which puts a wire's pole off the carriageway. Nothing of it is within 1.2 km of the two laps. A tram stops for nothing: a car in its
-way is shoved off the rails. A wrong colour is mended in the paint, a wrong way in `tramlines.py`, never in the game. No operator's name, number or badge, nobody
+way is shoved off the rails. A wrong colour is mended in the paint, a wrong way in `tramlines.py`, never in the game. Tallinna Transport's
+badge and name are on them (`tltname.py`, the buses' own drawing), on the bus shelters' boards and timetables too; none on the orange train. No numbers, nobody
 in them, and no bell (nobody asked for sounds).
 
 ### The railway and its orange trains

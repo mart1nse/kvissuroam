@@ -6,6 +6,7 @@ import numpy as np
 
 import carpaint as K
 import railcars as C
+import tltname
 from carpaint import dirt
 from trampaint import ramp, street
 
@@ -48,6 +49,11 @@ def path(s, pts):
     return d
 
 
+def tlt(s, u, y, h, lines=1, col=INK):
+    """Tallinna Transport on a side or a front, the right way round on either end of a tram."""
+    tltname.name(s, u, y, h, col, lines, leans(s) if not s.front else 1 if isinstance(s.body, C.Tail) else -1)
+
+
 def lids(s, list_, y0, y1, col=0xb9bbc0):
     """Small lids in a low side."""
     for u in list_:
@@ -79,13 +85,16 @@ def cpaint(s):
         return
     if head:                                              # (the field behind the corner has a round front edge)
         way = leans(s)
-        stripes(s, [(6.15, None), (3.30, 3.99) if s.o > 0 else (3.0, 4.15), (None, 0.72) if s.o > 0 else (0.75, 1.45)] + ([(4.95, 5.12)] if s.o > 0 else []), 0.2, 0.98, 0.52)
+        stripes(s, [(6.15, None), (3.30 if way > 0 else 3.62, 3.99) if s.o > 0 else (3.0, 4.15), (None, 0.72) if s.o > 0 else (0.75, 1.45)] + ([(4.95, 5.12)] if s.o > 0 else []), 0.2, 0.98, 0.52)
         t = np.clip((y - 0.2) / 0.78, 0, 1)
         s.fill(s.cov(8.32 - 0.62 * t ** 1.7 - (0.16 if way < 0 else 0.0) - a), C.WHITE)
         s.fill(s.cov(cfoot(a) - y) * s.cov(7.22 - a), INK)
         s.line(np.where(a > 7.2, y - cfoot(a) + 0.006, 1.0), 0.010, 0x77797e, 0.45)
     else:
         stripes(s, [(-3.0, -2.1), (1.4, 2.3) if s.o > 0 else (0.6, 1.5), (4.2, None)], 0.2, 0.98, 0.52)
+    if head: tlt(s, 2.65 if s.o > 0 else 2.22 + 0.27 * leans(s), 0.60, 0.31, 2)
+    elif s.o < 0: tlt(s, -0.95, 0.60, 0.33)
+    else: tlt(s, -1.27, 0.60, 0.26, 2)
     s.line(y - 1.055, 0.010, SEAM, 0.45)
     s.seams([2.12, 3.60, 5.14, 7.12, 8.9] if head else [-2.0, -0.8, 0.8, 2.0], 0x9a9ca1, 0.0)
     # the covers over its wheels: a dark gap round each, a notch at its head
@@ -176,11 +185,12 @@ def ppaint(s):
         return
     top = 0.76
     if head:
-        stripes(s, [(8.55, 10.0), (7.35, 8.3), (4.0, 4.75), (2.75, 3.45) if s.o > 0 else (2.2, 3.0), (None, 0.95) if s.o > 0 else (0.4, 1.1)], 0.2, top, 0.42)
+        stripes(s, [(8.55, 10.0), (7.35, 8.3), (4.0, 4.75)] + ([(2.2, 3.0)] if s.o < 0 else []) + [(None, 0.95) if s.o > 0 else (0.4, 1.1)], 0.2, top, 0.42)
         cover = [(6.86, 0.2), (7.22, 0.60), (7.62, 0.60), (7.70, 0.54), (8.70, 0.54), (8.78, 0.60), (9.18, 0.60), (9.56, 0.2)]
     else:
         stripes(s, [(-2.6, -1.75), (-0.55, 0.5), (1.6, 2.5)], 0.2, top, 0.42)
         cover = [(-1.42, 0.2), (-1.06, 0.60), (-0.62, 0.60), (-0.54, 0.54), (0.54, 0.54), (0.62, 0.60), (1.06, 0.60), (1.42, 0.2)]
+    if head: tlt(s, *((3.18 + 0.06 * leans(s), 0.48, 0.28, 2) if s.o > 0 else (5.87 + 0.07 * leans(s), 0.48, 0.27)))
     p = path(s, cover)
     s.fill(s.cov(p - 0.022), 0x141518, 0.95)
     s.seams([3.7, 7.1, 9.75, 10.6] if head else [-1.8, 1.8], 0x9a9ca1, 0.0)
@@ -260,6 +270,7 @@ def kpaint(s):
         s.band(0.2, 1.05, C.RED)
         s.line(y - 1.05, 0.010, 0x8a2f20, 0.4)
         s.line(np.where(s.x < 0.8, y - 0.70, 1.0), 0.010, 0x8a2f20, 0.6)
+        tlt(s, 0.0, 1.19, 0.18)
         street(s, 0.42, 0.95, 1.1)
         return
     if mid:
@@ -272,9 +283,10 @@ def kpaint(s):
             for p in (1.28, 1.72, 2.16):
                 for i in range(6):
                     s.line(np.where(np.abs(a - p) < 0.17, y - 1.02 - 0.038 * i, 1.0), 0.016, 0x6d6f74, 0.85)
-        for u in ([-3.1, 0.3] if s.o < 0 else [-1.4]):
+        for u in ([-3.1, 0.3] if s.o < 0 else [-1.85]):
             q = np.hypot(a - u, y - 1.22)
             s.fill(s.cov(q - 0.040), 0x55575c, 0.9); s.fill(s.cov(q - 0.026), 0xd9c36a)
+        tlt(s, -0.72 if s.o > 0 else -1.4, 1.215, 0.235)
     s.seams([-3.3, -1.3, 0.1, 2.05] if not mid else [-2.2, 0.45, 1.9], 0x9a9ca1, 0.0)
     s.door(0.02)
     s.fill(s.cov(y - 0.445), 0x3a3b40, 0.7)
@@ -351,9 +363,11 @@ def rpaint(s):
     s.line(y - 0.715, 0.030, C.WHITE)
     if s.front:
         badge(s, -0.50, 0.50, 0.80, 1.27)
+        tlt(s, 0.0, 1.035, 0.36, 0, C.WHITE)
     else:
         for p, q in ([(-1.90, 0.52), (2.14, 3.0), (-4.18, -3.46)] if s.o > 0 else [(-4.12, -2.92), (-2.70, -0.10), (2.05, 3.0)]):
             badge(s, p, q, 0.82, 1.26)
+        tlt(s, -0.69 if s.o > 0 else -1.4, 1.04, 0.27, 1, C.WHITE)
         if s.o < 0:
             for p in (0.36, 0.82, 1.28):
                 for i in range(6):
@@ -512,7 +526,7 @@ KINDS = {'C': (cpaint, cglass, cdoor, croof), 'P': (ppaint, pglass, pdoor, proof
 def sets():
     """What stands beside what while the shade is worked out."""
     return [[(C.chead(2), C.JC), (C.cmid(2), 0.0)], [(C.ctail(2), 0.0)], [(C.phead(2), C.JP), (C.pmid(2), 0.0)], [(C.ptail(2), 0.0)], [(C.khead(2), 0.0)], [(C.ktail(2), 0.0)], [(C.kmid(2), 0.0)],
-            [(C.rhead(2), 0.0)], [(C.eend(2), 0.0)], [(C.emid(2), 0.0)]]
+            [(C.rhead(2), 0.0)], [(C.rtail(2), 0.0)], [(C.eend(2), 0.0)], [(C.emid(2), 0.0)]]
 
 
 VIEWS = {'c': {'c': ((23.8, 5.2, 1.8), (13.7, 0.3, 1.7), 40), 'cside': ((6.5, 14, 1.9), (6.5, 0, 1.75), 26), 'croof': ((19, 8, 6.5), (10, 0, 2.6), 34), 'cnose': ((19.5, 2.4, 1.7), (14.7, 0.2, 1.75), 32), 'cleft': ((21, -8, 2.0), (10, 0, 1.7), 34), 'ctail': ((-22, 7, 2.0), (-11, 0, 1.7), 34)},

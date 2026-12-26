@@ -197,7 +197,7 @@ def pindi(k):
                 q = [(-0.3, y0 + 0.5), (4.6, y0), (4.9, y1 - 0.5), (0.0, y1)]; k.face('stone', [w.P(s, 0.45, y) for s, y in q], STONE, w.N)
                 for (a, b), (c, d) in zip(q, q[1:] + q[:1]): k.face('stone', [w.P(a, 0, b), w.P(c, 0, d), w.P(c, 0.45, d), w.P(a, 0.45, b)], dim(STONE, 0.82), (*[t * (d - b) for t in w.t], -(c - a)))
                 win(w, 0.7, y0 + 1.6, 3.2, 1.5, 3, 1, 'windark', o=0.47, sill=None); win(w, 1.6 if y0 < 20 else 0.7, y0 + 5.0, 2.3 if y0 < 20 else 3.2, 1.5, 2, 1, 'windark', o=0.47, sill=None)
-            w.face('metal', w.zone(-99, 12.6), 0x3a3837); w.shops(w.zone(-99, g + 4.0), g, 4.0, 2.4, 0x2f2f32, fc=0x3a3837); w.box('metal', 4.8, 9.2, 0, 0.3, 11.2, 13.4, 0xe3e5e6, ''); w.coping(0x6f6863, y=30)
+            w.face('metal', w.zone(g + 4.0, 12.6), 0x3a3837); w.shops(w.zone(-99, g + 4.0), g, 4.0, 2.4, 0x2f2f32, fc=0x3a3837); w.box('metal', 4.8, 9.2, 0, 0.3, 11.2, 13.4, 0xe3e5e6, ''); w.coping(0x6f6863, y=30)
         elif low and faces(w, -0.61, 0.79, 0.99):                                    # the pale half: windows that jump from floor to floor
             w.face('stone', w.zone(14.2, 42.2), STONE); w.face('plaster', w.zone(42.2), 0xe4e2de)
             for i in range(8):
@@ -251,7 +251,7 @@ def yellow(k):
                     y = 15.0 + 3.05 * i + (0.45 if n == 1 else 0)
                     if i == 0: a, n, s = 1.5, 1, s + (0.9 if n == 2 else 0)
                     if fits(s, y, a, 1.4): win(w, s, y, a, 1.4, n, 1, 'windark', sill=0xb98f3a)
-            win(w, 1.5, 12.0, w.L - 3, 1.0, 14, 1, 'windark', o=0.03, sill=None); w.box('metal', 0, w.L, 0, 0.12, 11.7, 12.0, GREY, ''); w.face('metal', w.zone(-99, foot), 0x45484d)
+            win(w, 1.5, 12.0, w.L - 3, 1.0, 14, 1, 'windark', o=0.03, sill=None); w.box('metal', 0, w.L, 0, 0.12, 11.7, 12.0, GREY, ''); w.face('metal', w.zone(g + 3.3, foot), 0x45484d)      # (none behind the shops' glass: two faces in one plane flicker)
             w.box('metal', 6.0, w.L, 0.0, 0.3, g + 3.3, g + 4.6, 0xc9403c, '')
             for s in (9.6, 18.4): word(k, w, s, g + 4.02, 'SPORTLAND', 0.36, WHITE, 0.03, 0.31); word(k, w, s, g + 3.5, 'OUTLET', 0.34, WHITE, 0.03, 0.31)
             w.shops(w.zone(-99, g + 3.3), g, 3.3, 2.4, 0x33363b, fc=0x45484d, fascia=0.2); w.coping(0x3d4147, y=30, h=0.25)
@@ -275,8 +275,8 @@ def yellow(k):
                 for s in np.arange(1.2, w.L - 2.2, 3.0): fits(s, 19.0 + 3.05 * i, 1.8, 1.3) and win(w, s, 19.0 + 3.05 * i, 1.8, 1.3, 2, 1, 'windark', sill=0xb98f3a)
             w.coping(0x3d4147, y=30, h=0.25)
         elif w.y1 < 19:                                                               # the base: white brick, a row of small windows
-            w.face('brick', w.poly, WB); w.coping(0x4b4f55, y=12, h=0.2)
-            if low and w.L > 12:
+            shop = low and w.L > 12; w.face('brick', w.zone(g + 3.4) if shop else w.poly, WB); w.coping(0x4b4f55, y=12, h=0.2)
+            if shop:
                 for s in np.arange(1.4, w.L - 1.6, 3.0): win(w, s, 14.0, 1.0, 1.5, 1, 1, 'windark', sill=None)
                 w.shops(w.zone(-99, g + 3.4), g, 3.4, 2.6, 0x3c3f45, fc=0xb8433f)
         else: w.face('boards', w.poly, GREY); w.y1 > 30 and w.coping(0x3d4147, y=30, h=0.25)

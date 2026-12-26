@@ -2547,6 +2547,25 @@ body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.85); }
 #dragask .pick .rows button b { color: #fff; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dragask .pick .rows button span { color: var(--cyan); font-weight: 600; white-space: nowrap; }
 #dragask .pick .rows button i { font-style: normal; color: var(--sun); }
+/* (a strip that asks first, Malmi's, Martin 26 Dec 2026: "given an option to wait for others, challenge someone or practice run":
+   three wide buttons side by side, each with what it means under it; the first turns into RACE <NAME> while somebody waits) */
+#dragask.choose { width: min(680px, 90vw); }
+#dragask .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#dragask .three.hidden { display: none; }
+#dragask.choose .btns, #dragask.choose p.how, #dragask.choose p.other { display: none; }
+#dragask .three button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 13px 10px 12px; border-radius: 16px; letter-spacing: .06em; line-height: 1.15; }
+#dragask .three button b { font: 400 16px/1.15 'Russo One', var(--font); overflow-wrap: anywhere; }
+#dragask .three button small { font-size: 10.5px; font-weight: 600; letter-spacing: .07em; opacity: .85; }
+#dragask .three button[data-drag="solo"] { background: rgba(255, 255, 255, .14); }
+#dragask .three button:hover { filter: brightness(1.15); }
+#dragask .three button.off { opacity: .5; }
+#dragask .three button.race { background: linear-gradient(100deg, #17b877, #1aa6c4); animation: dragrace 1.4s ease-in-out infinite; }
+@keyframes dragrace { 50% { box-shadow: 0 0 18px rgba(109, 255, 176, .65); } }
+body.touch #dragask.choose { max-width: 560px; }
+body.touch #dragask .three { gap: 6px; }
+body.touch #dragask .three button { padding: 9px 3px 8px; border-radius: 12px; gap: 3px; }
+body.touch #dragask .three button b { font-size: 11px; letter-spacing: .02em; }
+body.touch #dragask .three button small { font-size: 8.5px; letter-spacing: .03em; }
 /* (the line that starts a run, Martin 2 Dec) */
 #dragask p.go, #dragwin p.go { display: inline-block; margin: 8px auto 0; padding: 3px 12px; border-radius: 999px; background: rgba(0, 0, 0, .35); font-size: 12px; letter-spacing: .1em; }
 #dragwin p.go b, #dragask p.go b { color: var(--sun); }

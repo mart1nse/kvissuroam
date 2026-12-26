@@ -238,6 +238,8 @@ rolling road, a judges' scaffold, paddock tents, wheels, turbos and a car carrie
   nobody's time is taken there. `marks-test.mjs only=cars:` asks the lock on both and beside them.
 - A great hall the map takes for flats by its height: `L.S.house(...)` and then `L.S.houses[-1]['style'] = 2` (`src/world/scenery.js` has the styles), as `cars_halli7` does.
 - Light on uneven ground: `L.pool` goes from ring to ring and a swell of the ground cuts it (`cars_kaivo` lays its own over each swell); a car on a lift or a trailer says how high (`L.car(..., lift)`).
+- Malmi's start faces north since 26 Dec 2026: a drag strip of 1/8 mile runs from its gate (d 8 m past the line) to a finish gate 201 m on (`MALMI` in `src/race/dragrules.js`; CLAUDE.md, "The drag race on Malmi's runway").
+  The gate's two boards and the far one are blank in the recipe: the game writes the last races on them. After a change to it, `tools/hel/cars.py tidy` and `marks-test.mjs only=cars:`.
 - The places were checked against what is written of them (organisers' pages, Mobilisti's history of the cruising, news; 24 Dec 2026). Still going on: the Market Square, Heureka, Malmi's pre-party, Haltiala,
   the ring road station, Tattarisuo with its swap meet, the show in Messukeskus; Tiiriö, the square, the castle's evening and Pulleri in Hämeenlinna. History: Kantola (2018 and 2019), Ruoholahti and Lepakko (1982), Kaivopuisto, Nordis, Kyläsaari, the
   burger hut, Keimola (1966 to 1978), the lorry works (1945 to 1971). Weakest: the riders at Mutteri rest on forum posts, the burger hut on one article, and which street Kyläsaari's straight was is a guess.

@@ -2646,6 +2646,17 @@ Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the
 - Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
   `helpasila`, `helwest` and `hmltuner` the same way.
 
+## The drag race on Malmi's runway, behind `?fin=1` (26 Dec 2026)
+Martin, of the old airfield in Helsinki: "a slightly simplified drag race here? no board in the lap times, just showing the last races history in some way ... if there is room extend the track to 1/8 mile", "some halo on the
+ground on either of the start places you are given an option to wait for others, challenge someone or practice run. multiple races can happen simultaneously like in ülenurme. rematch option". One game with two strips: Ülenurme's
+code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places alone, never an `if` on a city elsewhere.
+- What the server judges by is a strip in `src/race/dragrules.js` (`ULENURME`, `MALMI`: line, way, length, lanes, the floor each car's time has; `board: false` no times kept, `any: true` two who wait in one lane race too, the newer put over).
+  What the page needs is `COURSE` in `src/race/dragcourse.js` (names, marks, the replay's cameras, `choose: true` the three buttons). A third strip is a line in each, a file for its own things (`src/race/malmistrip.js`:
+  lamps, halos, boards) and its exports in `src/cities/<city>.js`.
+- Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
+- The runway, gates, boards and what stands beside them are `tools/hel/blender/cars_malmi.py`; nothing of it within 8.6 m of the strip's middle. The drift course begins 57 m behind the line, so R goes back to the line only from the strip itself.
+- Checks: `node tools/drag-malmi-test.mjs` (the rules and the server, seconds), `node tools/drag-launch-test.mjs none limits eighth`, and for both strips `drag-desk-test`, `drag-scenarios-test`, `drag-series-test`, `draglive-test`.
+
 ## Lit rooms, shops, neon and worn walls, Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
 Martin, of ten and ten ideas for the northern lights there: "8 definitely, not too dramatic with the gold and red" (warm windows and lanterns), life behind the windows, old shop signs and neon,
 weathered walls; "Start builing, use blender. add also to the racetracks which might apply". `ROOMS` in `src/world/rooms.js` (`&rooms=0` none of it, `&alive=0` without the light on the

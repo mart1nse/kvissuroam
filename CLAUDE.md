@@ -2525,6 +2525,10 @@ of its files. How each tool works: `tools/tln/README.md`.
   eye and for the wheels: lawns are lawn whatever the air photo's colour, yards tarmac, paving stones, gravel or earth, painted into the square's
   road picture by their real outlines (`roadtex.js`). Never a yard's ground laid by hand beside it; a place with ground of its own goes into
   `handground.json` and the tool runs again.
+- Its trams drive (26 Dec 2026; Martin: "add trams (tallinn specific) etc to tallinn aswell?"; `src/world/tln/lines.js`; `&lines=0`, `&rails=0` the tracks and wires too): 56 on T1 to T6, by the clock all
+  players share, as Riga's; made in Blender with Helsinki's kit. What runs again after a bake, and in which order, is in `tools/tln/README.md`, "The trams". Whatever is set down in the city keeps
+  off their tracks (`rails.json`): a post, a shelter, a tree or a wall there is driven through, `node tools/riga/lines-clear.mjs city=tln` finds them. Nothing of them is fetched
+  until the car is within 1.4 km of a line (`tramsNear`), so never on the two laps.
 
 ## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus

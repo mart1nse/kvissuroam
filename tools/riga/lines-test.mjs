@@ -1,10 +1,10 @@
 // No two of Riga's trams or trains may be within reach of one another in any second of their round, and all of them keep to their rails.
-//   node tools/riga/lines-test.mjs        (some 10 s, no page)
+//   node tools/riga/lines-test.mjs        (some 10 s, no page; city=tln Tallinn's)
 import fs from 'node:fs';
 import { Line } from '../../src/world/riga/timetable.js';
 
-const read = (f) => JSON.parse(fs.readFileSync(new URL('../../public/data/riga/' + f, import.meta.url)));
-const lines = read('lines.json').map((d) => new Line(d));
+const TLN = process.argv.includes('city=tln'), read = (f) => JSON.parse(fs.readFileSync(new URL(`../../public/data/${TLN ? 'tln' : 'riga'}/${f}`, import.meta.url)));
+const lines = read(TLN ? 'tramlines.json' : 'lines.json').map((d) => new Line(d));
 const all = lines.reduce((m, l) => { const g = (a, b) => (b ? g(b, a % b) : a); return m * l.every / g(m, l.every); }, 1);
 let bad = 0;
 const fail = (s) => { if (bad++ < 20) console.log('FAIL', s); };

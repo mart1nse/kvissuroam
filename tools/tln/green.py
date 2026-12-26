@@ -21,6 +21,7 @@ places in u16 cm from the square's corner:
   beds              u8 points, u8 its look; the points
 What a fence of a height class measures is not told, so each garden gets one of its class; the kinds of wooden and steel fences
 are picked a garden at a time, the same for all lines round one house.
+After it `tools/tln/tramlines.py greens` again: what grows on the trams' tracks goes.
 """
 import gzip
 import json

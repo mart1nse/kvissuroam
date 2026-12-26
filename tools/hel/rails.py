@@ -210,7 +210,7 @@ def level(N, k, h, up, B, s):
     p = h.interpolate(s)
     for a, b, y, P, Q in B:
         if a <= s <= b:
-            return float(np.interp(s - a + P, np.linspace(P, Q, len(y)), y))
+            return float(np.interp(s, np.linspace(P, Q, len(y)), y))
     if up:
         d, i = N.near.query([p.x, p.y])
         if d < 15:
@@ -563,7 +563,8 @@ def main():
             h = cut(g, a, b).simplify(0.03)
             if h.geom_type != 'LineString' or h.length < 0.5:
                 continue
-            kept.append((k, wired, h, up, [(p, q, heights(N, g, P, Q), P, Q) for p, q, P, Q in own]))
+            # (from, to, its heights at even steps between the bridge's own two ends, all by this piece's metres: a bridge may lie in several pieces)
+            kept.append((k, wired, h, up, [(p, q, heights(N, g, P, Q), P - a, Q - a) for p, q, P, Q in own]))
     low = []
     for i, (k, wired, h, up, B) in enumerate(kept):
         p = np.round(np.array(h.coords) * 10).astype(int)
@@ -573,11 +574,10 @@ def main():
             f = np.linspace(P, Q, len(y))
             n = max(1, math.ceil((b - a) / 10))
             e = np.linspace(0, 1, n + 1) * (b - a) + a
-            shift = P - a if P < Q else 0
-            yy = np.interp(e + shift, f, y)
+            yy = np.interp(e, f, y)
             g0 = N.y([h.interpolate(s).coords[0] for s in np.linspace(a, b, 9)])
-            low.append((float(np.max(np.interp(np.linspace(a, b, 9) + shift, f, y) - g0)), round(b - a), k, *map(round, h.interpolate((a + b) / 2).coords[0])))
-            out['b'].append([i, round(a * 10), round(b * 10), *legs(N, kept, h, a, b, np.interp(np.linspace(a, b, 41) + shift, f, y)), *[round(float(v) * 100) for v in yy]])
+            low.append((float(np.max(np.interp(np.linspace(a, b, 9), f, y) - g0)), round(b - a), k, *map(round, h.interpolate((a + b) / 2).coords[0])))
+            out['b'].append([i, round(a * 10), round(b * 10), *legs(N, kept, h, a, b, np.interp(np.linspace(a, b, 41), f, y)), *[round(float(v) * 100) for v in yy]])
     low.sort()
     print(len(out['b']), 'bridges of their own; the lowest', low[:14], 'the highest', low[-10:])
     trams(N, kept, out)

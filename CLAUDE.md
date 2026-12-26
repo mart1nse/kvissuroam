@@ -2500,6 +2500,18 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki&fin=1`. No people, no screenshots or street photographs in the repository.
 
+## Under the northern lights: Helsinki and Hämeenlinna, behind `?fin=1` (26 Dec 2026)
+Martin, of what would bring those two cities' northern lights up "by a mile": the lights in the water and on the town, "use the same moon location though", mist off the water, steam ("i especially like 5
+(if we have info on the drains and street sewage top caps opoenings etc)"), rails that "can mirror the sky anyway even if not that damp", lamplight through the trees, "use blender. add also to the racetracks which might
+apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, switches and sliders in `tools/sky/README.md`, "Under the northern lights". For whoever builds there next:
+- One sky: whatever is to show, mirror or breathe with the curtains asks the one small picture of the sky as it stands (`src/north/livesky.js`, `shared.js`) or `north.glow.breath`, never a second set of
+  curtains. Their light on the town is one `LightProbe` in the scene from the start; what lies flat takes their violet, not their green ("reduce just a touch the greenness in the world (but leave it in the sky etc)").
+- A street lamp that is to light things is a head in `props.heads`, nothing more: `src/lamplight.js` lights walls, road and cars round the nearest twelve from the frame's own depths, with the trees' leaves
+  in between, where the frame is built up (`src/temporal.js`). A new lamp gets no light and no painted pool of its own within 62 m. Computers with the effects; a phone keeps the painted pools.
+- Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
+  `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
+- What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
+
 ## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
 and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Twenty-four places in Helsinki and Vantaa, ten in

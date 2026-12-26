@@ -6,40 +6,11 @@
 // paint does, old markings shine otherwise than the road. A phone's is the colours alone at half the size (0.7 MB on its card).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { ktx2Ready } from '../../ktx2.js';
-import { DATA } from '../../city.js';
-import MARKS from './thunder-marks.json';
+import { marksMaterial, marksPictures, rect } from '../lids.js';
 import { wall } from './thunderplan.js';
 import { BLACKED, BLACKED_LINES, across, drifts, iron, own, rubs, width } from './thunderwear.js';
 
-const W = 2048, H = 1024, CUT = 60, TOP = 1.078, EDGE = 3;                  // (the picture; m a piece; m: the wall's face; px kept clear round a tile)
-
-export async function marksPictures(phone) {
-  const k = ktx2Ready();
-  if (!k || /[?&]ktx2=0/.test(location.search)) return null;               // (no plain picture beside them: a page without packed ones goes without the wear)
-  const [map, relief] = await Promise.all([k.loadAsync(`${DATA}bake/thunder-marks${phone ? '-s' : ''}.ktx2`), phone ? null : k.loadAsync(`${DATA}bake/thunder-marks-n.ktx2`)]);
-  map.name = 'thunder marks'; map.anisotropy = phone ? 4 : 8;
-  if (relief) { relief.name = 'thunder marks relief'; relief.anisotropy = 4; }
-  return { map, relief };
-}
-
-// (relief: across and up in red and green, blue how rough, alpha how much bare metal)
-const RELIEF = [
-  ['#include <roughnessmap_fragment>', 'vec4 mk = texture2D( normalMap, vNormalMapUv );\n  float roughnessFactor = roughness * mk.b;'],
-  ['#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * mk.a;'],
-  ['#include <normal_fragment_maps>', 'vec3 mapN = vec3( ( mk.xy * 2.0 - 1.0 ) * normalScale, 0.0 );\n  mapN.z = sqrt( max( 0.04, 1.0 - dot( mapN.xy, mapN.xy ) ) );\n  normal = normalize( tbn * mapN );'],
-];
-function reliefHook(shader, r) {
-  THREE.MeshStandardMaterial.prototype.onBeforeCompile?.call(this, shader, r);
-  for (const [a, b] of RELIEF) { if (!shader.fragmentShader.includes(a)) console.warn('thunder marks: no', a); shader.fragmentShader = shader.fragmentShader.replace(a, b); }
-}
-export function marksMaterial({ map, relief }) {
-  const o = { map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
-  const m = relief ? new THREE.MeshStandardMaterial({ ...o, normalMap: relief, roughness: 1, metalness: 1 }) : new THREE.MeshLambertMaterial(o);
-  if (relief) { m.onBeforeCompile = reliefHook; m.customProgramCacheKey = () => 'thunder marks'; }
-  m.userData.notCar = true; m.userData.shared = true; m.userData.pastel = true;
-  return m;
-}
+const CUT = 60, TOP = 1.078;                  // (m a piece; m: the wall's face)
 
 // one piece: corners with their way up, their place in the picture and their tint (its fourth: how strong the mark is)
 class Piece {
@@ -62,8 +33,6 @@ class Piece {
     return m;
   }
 }
-// a tile's place in the picture (v up from its foot)
-const rect = (name) => { const [x, y, w, h, mw, mh] = MARKS[name]; return { u0: (x + EDGE - 1) / W, u1: (x + w - EDGE + 1) / W, v0: 1 - (y + h - EDGE + 1) / H, v1: 1 - (y + EDGE - 1) / H, mw, mh }; };
 const WHITE = new THREE.Color(1, 1, 1);
 
 // sheets of the picture laid on the ground, merged by squares of `cut` metres (another place that wants these lids: marksPictures, marksMaterial, then this, and cells' own mesh())
@@ -113,7 +82,7 @@ export function* thunderWear({ group, h, boards, phone }) {
   }
   yield;
   // ---- 1: lids and grates
-  for (const q of iron()) { const big = MARKS[q.tile][4] > 0.6; flat(q.tile, q.x, q.z, q.rx, q.rz, { nx: big ? 2 : 1, nz: big ? 2 : 1, lift: 0.024 }); if (jobs.late()) yield; }
+  for (const q of iron()) { const big = rect(q.tile).mw > 0.6; flat(q.tile, q.x, q.z, q.rx, q.rz, { nx: big ? 2 : 1, nz: big ? 2 : 1, lift: 0.024 }); if (jobs.late()) yield; }
   yield;
   // ---- 3: on the wall. A mark goes on over the slabs' joints as far as it is long; it lies the way the cars go (a slab's a is where they come from)
   const { marks, bits } = rubs((i) => !boards.has(i)), len = (s) => Math.sqrt((s.b[0] - s.a[0]) ** 2 + (s.b[1] - s.a[1]) ** 2);

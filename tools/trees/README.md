@@ -67,6 +67,27 @@ Where one wind blows over the page (`WINDY` in `src/world/wind.js`: Finland's ci
 `skin.js`, in the corners' program alone), by its kind's `sway`. Its shadow stands still: the kept shadow is drawn anew every two seconds only, and would jump. Elsewhere trees sway as they did.
 How far the leaves have turned is the look's `autumn` (2.5 in Finland) and what they turn to a list a city may have of its own (`kinds.js`, `HML || HEL`: straw, pale apricot, dull brown; no gold, no fire red).
 
+## The edges of their shade (`src/world/leafedge.js`, 26 Dec 2026)
+
+Martin, with a picture of the flecks of sun at Ahvenisto, one from another game and ten of real trees' shadows: "i like the contrast of the tree shadows on the floor. however, could this edges be more textureed so instead of a
+quick blur transition, thre are leaf like transiitoins more complex ... more or less be fitting to thatr tree but you can have artistic freedome aswell to make it textured and stunning and immersive". Every city with the new
+rays (`LEAF_EDGE` in `src/city.js`; `&leafedge=0` the soft edges of before).
+
+How: one small tiling picture of sprays laid over one another, 8 m a side, in four kinds: broad leaves, small ones on thin twigs, spruce, pine (`leavesOf` in `src/trees/kinds.js` says which a tree has). A point of it says how
+much of a crown has to be there before a leaf lies on that point, so where a crown thins out it is a few leaves less and not a paler grey. Every figure is as common as the next, or the shade would grow darker or lighter
+(`node tools/trees/leafedge.mjs out.png` draws it and counts them). It is the fourth layer of the ground's gravel pile: that program has all of a card's 16 pictures.
+
+- The sun's own shadow (a computer near the car; `LEAFY` in `src/trees/shade.js`) has dots of 7 cm, too coarse for a leaf and black or white only. So half of what a dot says is the leaf there and half a fixed pattern of 4 x 4
+  dots: four reads over 4 x 4 of them give back how much of a crown there was, and the ground cuts the leaf anew at its own fineness (`LEAVES_GROUND` in `src/world/treeshade.js`). Leaves alone in the shadow's picture came
+  out as torn paper. The shadow's box moves by a multiple of four dots (`dots` in `src/sunbox.js`), or the pattern would crawl.
+- A phone, the lower levels and what lies past the shadow's box: the crowns' picture (`canopy.js` below) against the same leaves. Its fourth channel says which kind. That picture has
+  a point each 25 cm and its crowns were made hard-edged for the rays, so the leaves are asked of three looks at it together, its own, a metre's and the five metres' one that is read there anyway, and a phone's crowns keep more of
+  their thin places (`uFull` in `canopy.js`).
+- The gaps all crowns have in common are read over an arm's length for it (`arms` in `gaps.js`): from a hole's own narrow rim there is no room for a leaf.
+- Leaves are larger than life (`LARGE`) and lie flat, not across the sun's way (`LEAF_FLAT`): a low sun would draw them out to three times their length. Not on a bank the sun only grazes: they became lines like a map's.
+- `LEAF_FAINT`: a little of the sun comes through a thick crown too, in the same leaves, so a wood's road is no flat dark.
+- Whatever else throws a shadow keeps its edge, and other surfaces than the ground read the shadow's picture as they did.
+
 ## The sun's rays through them (`src/rays/`, 24 Dec 2026)
 
 Martin, with a picture from a yard in Helsinki: "in some occasions the tree shadows come into view already upwards of the trees ... Also in this pic they end halfway down ... revamp the sun rays as a whole ... I would like to

@@ -1,4 +1,4 @@
-"""Riga's trams and trains that drive and its boats that sail (src/world/riga/lines.js), the trams and trains by the section, with the parts told apart that are lit.
+"""Riga's trams and trains that drive and its boats that sail (src/world/lines.js, src/world/riga/lines.js), the trams and trains by the section, with the parts told apart that are lit.
 
     /tmp/bv/bin/python tools/riga/blender/lines.py         (some seconds; writes public/data/riga/bake/lines.bin)
 

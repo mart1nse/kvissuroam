@@ -9,6 +9,7 @@ export { createTunnels } from '../world/hel/tunnels.js';
 export { createThunder } from '../world/hel/thunder.js';
 export { bindThunderAds } from '../world/hel/thunderads.js';
 export { createMetro } from '../world/hel/metro.js';
+export { createHelLines } from '../world/hel/lines.js';       // (its trams, trains and metro)
 export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';
 export { createPave } from '../world/tln/pave.js';
@@ -29,3 +30,4 @@ import { VANTAA_LAP as VK } from '../race/vantaalap.js';
 export const VANTAA_FLOOR = { name: 'vantaa', laps: [VK.pts], openNear: 30 };
 export { createNature } from '../world/fin/nature.js';      // (what grows, lies and moves outdoors in both cities of Finland)
 export { createAlive } from '../world/alive.js';      // (the light in its houses, on its pavements and in its signs)
+export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)

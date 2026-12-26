@@ -267,7 +267,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   // keys while watching: Esc back, left and right through the players, or through a replay SKIP_S at a time (before
   // the game's own keys)
   addEventListener('keydown', (e) => {
-    if (!id || busy()) return;
+    if (!id || busy() || e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
     if (e.code === 'Escape') { if (backFn) toLaps(); else stop(); }
     else if (e.code === 'KeyJ') { if (!e.repeat) jump(); }
     else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {

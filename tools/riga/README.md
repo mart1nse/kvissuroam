@@ -35,6 +35,8 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
    `parts/ground-and-green.md`, `parts/flowers.md` (after a bake of the squares `bloom.py`, after `pave.py` `repave.py`, after `green.py` `unfence.py`), `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
 7. Last, `node tools/roadside-dump.mjs riga /tmp/riga.json` and `python3 tools/bake/roadside.py city=riga /tmp/riga.json`: lamps, signs, stops and the poles of the trams' wires that stand on a road as it is
    drawn go to its side (182 poles between the lanes of a street with trams in its middle stay); then `underdecks.py check`.
+8. How worn the streets are (26 Dec 2026): `python3 -I tools/bake/roadwear.py city=riga src=<downloads>` (a minute; `wear/`, `src/world/riga/wearlist.json`), after any change to the streets, their lines
+   or their kerbs. All out of OpenStreetMap (ODbL): street class, lights, bus stops. CLAUDE.md, "Worn streets"; the water in the tracks comes with the look's `rain`.
 After ANY new bake of squares: 3 (roofs), 4, 5 and 6 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.
 
 ## Landmarks in Blender (`blender/*.py`)

@@ -16,7 +16,7 @@ to the main straight. On the tarmac its borders are the circuit's own edges (ahv
 """
 import json, os
 import numpy as np
-from scipy.interpolate import splev, splprep
+from scipy.interpolate import PchipInterpolator, splev, splprep
 from scipy.ndimage import gaussian_filter1d
 from shapely.geometry import LineString, Polygon
 from shapely.ops import split
@@ -33,23 +33,31 @@ ARC_R = [[86.3, 70.8], [93.8, 74.6], [100, 78.7], [106.3, 83], [112.5, 87.5], [1
 # ... and the long one from the paddock's hairpin to the link
 LONG_L = [[14.4, 250.4], [8.6, 245], [2.1, 237.1], [-1.5, 230.7], [-5, 224.3], [-7.8, 217.1], [-9.7, 209.3], [-11.3, 200.9], [-12.5, 193.6], [-13.4, 186.4], [-14.1, 178.6], [-14.7, 171.6], [-15, 164.3], [-15.2, 155], [-15.5, 145],
           [-15.6, 136], [-15.5, 126.5], [-15, 117.6], [-14.4, 108.8], [-13.9, 102], [-13.4, 95.9], [-13.2, 90], [-13.1, 84.1], [-13.5, 78.4], [-14.8, 73.9], [-17.3, 69.8], [-20.2, 65.9], [-23.4, 62.3], [-27.4, 58.9], [-31.5, 56.3],
-          [-35.6, 53.4], [-41.2, 49.2], [-46.5, 45.3], [-51.5, 41.1], [-56.9, 36.3], [-61.9, 31.3], [-65.6, 26.9], [-68.2, 22.8], [-69.6, 18.5], [-70.3, 13.6], [-70.6, 8.1], [-70.3, 2.7], [-69.6, -1.9], [-68.4, -5.8], [-66.9, -10], [-65, -14.4], [-62.9, -18.3]]
+          [-35.6, 53.4], [-41.2, 49.2], [-46.5, 45.3], [-51.5, 41.1], [-56.9, 36.3], [-61.9, 31.3], [-65.6, 26.9], [-68.2, 22.8], [-69.6, 18.5], [-70.3, 13.6], [-70.6, 8.1], [-70.3, 2.7], [-69.6, -1.9], [-68.4, -5.8], [-66.2, -9.9], [-63.6, -14], [-61.1, -17.8]]
 LONG_R = [[6.6, 222.8], [4.3, 217.9], [2.1, 212.1], [0, 206], [-1.9, 198.5], [-3.5, 191.4], [-4.4, 184.8], [-5, 177.3], [-5.4, 170], [-5.7, 162.5], [-5.9, 153.6], [-6.2, 145], [-6.3, 136], [-6.2, 126.5], [-5.6, 117.6], [-5, 108.8],
           [-4.3, 100], [-3.8, 91.8], [-3.4, 85.3], [-3.5, 79.8], [-4.5, 75.4], [-6.5, 70.6], [-9.1, 65.9], [-12, 61.2], [-15.2, 57.3], [-19.1, 53.4], [-23.2, 49.7], [-27.3, 46], [-31.5, 43.1], [-37.2, 40], [-42.5, 36.7], [-47.5, 33],
           [-51.9, 29.2], [-55.5, 25], [-58.1, 21.3], [-59.6, 17.3], [-60.3, 12.5], [-60.4, 6.3], [-59.7, 0.2], [-58.2, -4.3], [-56.3, -7.1], [-53.6, -9.9]]
 # the link: over the circuit, past the painted kerb and up to the main straight on the left; the wall's end, the way into the paddock and the tyre wall round
-# the nose on the right (0.6 m clear of what stands there)
-LINK_L = [[-59.8, -22.8], [-55.6, -28.2], [-51.6, -33], [-47.2, -38.2], [-42.6, -44.2], [-37, -49.6], [-30, -53.4]]
-LINK_R = [[-49, -14.6], [-44.4, -19], [-39.6, -23.6], [-37.2, -27.4], [-36.1, -31.6], [-33.4, -36.2], [-28.2, -38.7], [-21.4, -37], [-14.6, -31.6], [-8, -26]]
+# the nose on the right (Martin, 26 Dec 2026: "review the last corner. it makes an outside bump and not followng the barrier. this was in the videos too?" In
+# both recordings the cars go close round a curved wall of black tyres there. It stood until 2023 and was gone when the drift course was built, so in
+# the game the border went round nothing: the wall is back for whoever is on the rallycross, `NOSE` of rxside.js, 0.7 m and more inside this
+# border). The outside goes round with it, some 12 m from it in one even bend, and comes down to the straight's painted edge
+LINK_L = [[-58.5, -21.8], [-55.3, -26.2], [-51.8, -31], [-47.8, -36.6], [-43.3, -42.2], [-38.1, -46.8], [-32.3, -49.7], [-26, -50.8], [-19.4, -49.9], [-12, -46.9], [-4, -42.3], [4, -36.9]]
+LINK_R = [[-49, -14.6], [-45.2, -18.4], [-41.9, -22.6], [-39.1, -27], [-36.9, -31.3], [-34.2, -35.4], [-31, -38.1], [-27.4, -39.1], [-23.9, -38.7], [-20.6, -36.6], [-14.6, -31.7], [-8, -26.1]]
 
 # where it goes from the circuit's edge to the gravel's and back, on the tarmac
-JOIN_L = [[-22.5, -55.4]]
 OUT_R, IN_R = [[70.5, 74.5], [77.5, 73.2], [82.5, 71]], [[127.4, 139], [126.8, 145], [127.4, 152]]
 HAIR_R = [[16.2, 236.4], [10.6, 229]]
 # the way it is driven, roughly: only to begin from
 WAY = [[-20, -45], [5, -25], [28, 5], [50, 38], [68, 58], [90, 65], [110, 78], [127, 93], [134, 108], [136, 122], [134.5, 138], [135, 152], [148, 175], [160, 200], [169, 225], [165, 247], [148, 265], [120, 279], [92, 284],
        [62, 281], [38, 270], [22, 251], [8, 234], [-3, 212], [-9, 188], [-10.5, 160], [-11, 130], [-9.5, 105], [-8.5, 83], [-13, 68], [-24, 55], [-40, 45], [-55, 32], [-64, 17], [-65.5, 3], [-61, -11], [-53, -21], [-44, -31], [-34, -43]]
 STEP, NARROW = 1.0, 6.0
+# round the paddock's hairpin the insides are shut (he, the same day: "in rallycross videos it did not use the inside / ideall line and had some things to make the cars
+# follow a more outside line? review videos"; so it was, in 1995 and in 1999): a row of tyre stacks and orange posts comes out from the inner rail at the
+# first right hander and keeps the cars out by the painted edge, and a second slants over the circuit's road to where its kerb begins and sends them out onto
+# the gravel. The rows are rxside.js's, only there for a car on the rallycross; here is the border they stand along: how wide the
+# way is at a course point, from the left border, nothing said from the first to the second and past the last
+ROWS = [[(214, 0), (226, 8.9), (238, 7.7), (252, 7.0), (284, 7.0), (297, 8.4), (311, 0)], [(446, 0), (454, 7.9), (460, 6.7), (466, 7.0), (470, 7.3), (474, 7.9), (478, 8.9), (482, 10.0), (486, 10.7), (490, 11.0), (494, 11.1), (499, 0)]]
 GRAVEL = [[74, 190], [484, 765]]          # course points
 CHECKS = [200, 480]                      # the end of the first gravel, the start of the second
 
@@ -63,9 +71,9 @@ def border(parts, even=0.06):
     return np.array(splev(np.linspace(0, 1, 5000, endpoint=False), t)).T
 
 
-a0, a1, b0, b1 = near(LAPL, [-14.7, -51.9]), near(LAPL, [62.5, 43.5]), near(LAPL, [143.2, 161.7]), near(LAPL, [19, 256.3])
+a0, a1, b0, b1 = near(LAPL, [11.8, -31]), near(LAPL, [62.5, 43.5]), near(LAPL, [143.2, 161.7]), near(LAPL, [19, 256.3])
 c0, c1, d0, d1 = near(LAPR, [0.2, -20.6]), near(LAPR, [60.3, 63.3]), near(LAPR, [132.4, 163.7]), near(LAPR, [23.3, 246])
-left = border([lap(LAPL, a0, a1), ARC_L, lap(LAPL, b0, b1), LONG_L, LINK_L, JOIN_L])
+left = border([lap(LAPL, a0, a1), ARC_L, lap(LAPL, b0, b1), LONG_L, LINK_L])
 right = border([lap(LAPR, c0, c1), OUT_R, ARC_R, IN_R, lap(LAPR, d0, d1), HAIR_R, LONG_R, LINK_R])
 rl, rr = LineString(np.vstack([left, left[:1]])), LineString(np.vstack([right, right[:1]]))
 
@@ -100,6 +108,9 @@ for i in range(700, 790):
     hit = LineString([P[i], P[i] + n[i] * 12]).intersection(LineString(WEST))
     if not hit.is_empty: wl[i] = min(wl[i], P[i % len(P)].dot(n[i]) * -1 + np.array(hit.coords[0]).dot(n[i]) - 0.9)
 wl = gaussian_filter1d(np.minimum(wl, np.roll(wl, 2)), 1.5, mode='wrap')
+for row in ROWS:
+    q = np.array(row, float); i = np.arange(int(q[0, 0]), int(q[-1, 0]) + 1); q[[0, -1], 1] = (wl + wr)[[i[0], i[-1]]]
+    wr[i] = np.minimum(wr[i], PchipInterpolator(*q.T)(i) - wl[i])
 L, R = P + n * wl[:, None], P - n * wr[:, None]
 N = len(P); assert (wl + wr).min() > NARROW
 print(f'{N} points, {length:.1f} m, {(wl + wr).min():.1f} to {(wl + wr).max():.1f} m wide, median {np.median(wl + wr):.1f}')

@@ -2643,6 +2643,7 @@ Martin, of ideas for the northern lights look: "seeing a lot of leaves here and 
 - Loose things that a car throws up are `src/race/litter.js` everywhere: a new kind is a line of figures, never an engine of its own. `room` is for what comes and goes by squares.
 - One wind a page (`src/world/wind.js`): what sways asks `gustAt` where it stands, in the corners' program; never a sine of its own beside it. A city that wants it is a name in `WINDY`.
 - Trees bow in that wind near and far alike (`BOW` in `src/trees/skin.js`); their kept shadow stands. The oldest park trees are kinds 17 to 19 (`tools/trees/oldwood.py`, `OLD_TREES`; `&oldtrees=0`), told by a tree's height and width in the scan, never by a list.
+  Their bark is one picture for all of them, modelled in Blender (`oldbark.py`), its furrows followed by the eye; the 28 greatest (kinds 22, 23) are picked out of the map by `greats.py`: run it after a new bake of either city.
 - Birds (`src/world/birds.js`) are any city's: a list of places, and `scare` for what else puts them up. Creeper takes any wall that is told to it (`creeper.say`).
 
 ## Paving stones that stand up out of their joints, Helsinki, Hämeenlinna and Riga (26 Dec 2026)

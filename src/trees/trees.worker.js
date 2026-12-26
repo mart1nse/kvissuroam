@@ -37,6 +37,10 @@ self.onmessage = async (e) => {
     for (const k in head.mesh) { lists[k] = buf.slice(at, at + head.mesh[k][0]); at += head.mesh[k][0]; }
     if (!blobs.length) { delete head.pics; self.postMessage({ url, head, lists }, Object.values(lists)); return; }      // (an open form of a kind: that kind's own pictures)
     const [cover, light, tone, tilt] = await Promise.all(blobs.map(grey)), pack = kind ? packPair : plainPair;
+    if (head.plain) {                  // (the old trees' bark, tools/trees/oldbark.py: two pairs with no leaves in them)
+      const a = pack(cover.v, light.v, cover.w, cover.h, kind), b = pack(tone.v, tilt.v, tone.w, tone.h, kind);
+      self.postMessage({ url, head: { size: cover.h }, a, b }, [...a.map((l) => l.data.buffer), ...b.map((l) => l.data.buffer)]); return;
+    }
     const want = share(cover.v, cover.w, cover.h, 1);
     const a = pack(cover.v, light.v, cover.w, cover.h, kind, (v, _, w, h) => keepCover(v, w, h, want)), b = pack(tone.v, tilt.v, tone.w, tone.h, kind);
     delete head.pics;

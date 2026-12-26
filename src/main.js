@@ -6544,6 +6544,8 @@ let saverTold = false;
 const saver = MENU30 && params.get('saver') !== '0' ? createSaver({ told: (f) => { gfx.heldTo(f); if (f && !saverTold) { saverTold = true; stats.chip('sv'); } console.info(f ? `the browser hands out ${f} pictures a second at most (saving the battery?)` : 'the browser hands out the screen\'s own rate again'); } }) : null;
 let menuSlow = false;
 function menuEvery() {
+  // (a phone's row of cars under the finger: the finger first, the town behind it stands still meanwhile and nothing of it is drawn)
+  if (isTouch && mode === 'menu' && gmap?.rolls) { menuSlow = true; return Math.max(1, Math.round(66 / (steadyPace.known ? steadyPace.refresh : rafMs))); }
   menuSlow = MENU30 && mode === 'menu' && !quiet?.running && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
   return menuSlow ? saver?.asking ? 3 : Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
 }

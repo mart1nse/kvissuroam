@@ -239,8 +239,7 @@ export function* buildLine({ group, P, START, groundY }) {
   });
   mat.uniforms.grain.value = grain;
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.renderOrder = 1;
-  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;                        // (left out where the haze ends as anything else: it was drawn from anywhere in the town while the stage stood ready)
   yield;
   const marks = yield* buildMarks({ P0: P[START], groundY, grain });
   loadPicture((tex) => jobs.add(function* raadiLine() {

@@ -1,6 +1,6 @@
 // A phone's first drawings behind the bar (src/careful.js; 25 Dec 2026, Martin's Android phone at Riga: "It goes black for a sec and comes back w the
 // error"): a little a frame, and when the graphics card dies of one thing the game says which, and opens without it the next time.
-//   node tools/careful-test.mjs [q=riga=1&city=riga] [kill=pavements] [car=murcielago]      (dev server on 5198 or PORT; a minute)
+//   node tools/careful-test.mjs [q=riga=1&city=riga] [kill=MeshLambertMaterial] [car=murcielago]      (dev server on 5198 or PORT; a minute)
 // 1 a plain phone page: no warm-up drawing brings more than MP megapixels of pictures (one thing may be bigger than that by itself: 4 as a rule)
 // 2 the same browser with a card that dies at the first real drawing of the program named `kill`: the page is loaded again by itself, draws each new thing
 //   by itself, names that one, and the page after it opens and settles without it (a car's surface with a plain paint), saying so in small print. (Where several things are drawn with that
@@ -8,7 +8,7 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.slice(2).find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
-const q = arg('q', 'riga=1&city=riga'), KILL = arg('kill', 'pavements'), CAR = arg('car', ''), PORT = process.env.PORT || 5198;
+const q = arg('q', 'riga=1&city=riga'), KILL = arg('kill', 'MeshLambertMaterial'), CAR = arg('car', ''), PORT = process.env.PORT || 5198;
 const MP = 7;
 let bad = 0;
 const say = (ok, what) => { console.log(`${ok ? 'ok  ' : 'NO  '} ${what}`); if (!ok) bad++; };

@@ -513,6 +513,27 @@ enough to make that happen at DRIVE.
 - What a big screen's frame is drawn at (`builtK`, `FRAME_MP` in `src/look.js`; the same night, of all that Finland's launch brought; `?framemp=0` as before): the picture built up over several
   frames is whole from fewer pixels a frame, so a canvas over 1.6 megapixels is drawn 1.1 (1080p) to 1.5 times (4K) smaller each way: 19 to 56 % fewer pixels, some 5 % of the finest detail.
 - three.js's own way of sending matrices and vectors made a quarter of all short-lived memory; `src/uniformcache.js` has functions of one kind each for it (`?plainuniforms=0`).
+- What the card and three.js did for nothing (27 Dec 2026, Martin: "brainstorm 20 more performance enhancements ... with roughly 0 cost on visbility"; the players' own account said seven to nine short
+  hitches in ten were "graphics card or browser" with nothing new). For every city, the same pictures:
+  - A program that is linked is not ready: a Mac, an iPhone and many Android phones finish it in the first drawing with each sort of lists and blending, Windows makes the corner program once more for a list of
+    whole numbers read as plain ones. So each new kind of thing is drawn once ahead by a stand-in that covers no pixel (`src/firstdraw.js`; `?firstdraw=0`): behind the bars all of them, on the road one at a time
+    before the warmer lets the thing in. New code needs nothing for it but the warmer. Whole numbers go to a program as whole numbers (`attribute ivec4`, `gpuType = THREE.IntType`, as in `packcopies.js`) or normalised.
+    `tools/gl-states.cjs` counts both kinds from the calls alone, in `drawn-lap.cjs`'s last lines (`raw=<file>` all of it).
+  - Nothing is drawn to send a list (`sendBuffer` in `src/main.js`; `?senddraw=1` as before): three.js hands a shape's lists over with nothing of it drawn. Any piece of over 60 KB goes ahead that way (`aheadOf`), so a
+    lap of Tartu has 2.6 MB inside its drawings for 11.2.
+  - A place out of the picture is asked about once, not piece by piece (`src/groupcull.js`; `?groupcull=0`): a ball round each group that stands in the scene and round each thing in it. 1,535 asks a frame to 977 in Tartu,
+    1,029 to 662 on a phone in Helsinki. It hides nothing three.js would have drawn: `node tools/group-cull-test.mjs q=city=... [touch]` (dev server, a minute or two) compares the two, piece by piece. A group whose
+    pieces are put where they stand by hand in the drawing itself says `userData.noGroupCull`.
+  - Lists of matrices and vectors are sent when they differ (`sendList` in `uniformcache.js`): 114 of 117 shadow matrices a frame were the ones the program had.
+  - The canvas has no depths of its own under the finish (`?canvasdepth=1`), the sun's shadow no colour picture (`bare` in `src/shadowcache.js`, 16 MB of a computer's card and 4 of a phone's; `?shadowcolour=1`), and a look's
+    or the water mirror's depths are thrown away once it is drawn (`src/nodepths.js`): a phone's card wrote each of them out. A new picture drawn into and read for its colours alone calls `noDepths(renderer)` at its end.
+  - A program is asked for its error texts in testing alone (`?shadercheck=1`): three questions each that wait for everything before them, some 150 programs a start.
+  - `frustumCulled = false` draws a thing from anywhere in the city, its shadow too: the limes of Toomemägi's start straight and Majoraadi's line were in every frame of Tartu, the kart track's bundles in Rapla's town. Copies
+    that stand still, or are pushed a few metres, say `roundAll(im, metres)` (`src/still.js`) once they are placed; only what goes along with the camera stays without bounds.
+  - What moves every frame over the picture lies on a small sheet of its own and is only turned or moved (`transform`, `will-change`): the rev counter's needle sat in the dial's drawing, so the whole dial, its figures
+    and their soft shadows were painted anew in every frame. A clock that runs goes through `clockDue(el, running)` (`src/settext.js`): some 30 times a second, at once when it stops.
+  - The marker that says how far the card is behind (`lag.mark`) sends the card off with half a frame: one frame in twelve while driving, each one only while the start waits for it.
+  - Weighed and left alone: an opaque canvas (dearer on some cards), shared uniforms sent once a program, garbage in many small places.
 - An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
   kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:
   - Work of the queue stood before the drawing, so the picture was handed over late in its refresh: over 12 ms into it 1.45 times a second, 0.06 with the building after it
@@ -2701,7 +2722,7 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   smoke, dust and whirled up leaves each answer for themselves (`thickens`), and so does whatever else is to drift over a road there. All of it is lines in the pass that works out the sun's rays small
   (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, has no
   hard edges, stays off other cars' paint, and is never thinner than half a pixel of that pass (a quarter of the frame), or it is a row of dots far off.
-  How others see them: `node tools/car-lights-mp-test.mjs` (after `npm run build`; two players in the real room, a computer's and a phone's picture). Sixty lit cars are 0.08 ms of a frame and one drawing.
+  How others see them: `node tools/car-lights-mp-test.mjs` (after `npm run build`; two players in the real room, a computer's and a phone's picture). `only=crowd,crowdPhone n=10,25` fills the street with lit cars. Sixty lit cars are 0.08 ms of a frame and one drawing.
   And they give less where there is light already ("a bit of less intensity wehn other light mirroring or strong light is available around"): a car a quarter less under a row of street lamps, each spot
   the less the brighter it is without them (`shyOf` in `src/temporal.js`). A new light meant for the road ahead of a car is held back by the same line.
   And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney

@@ -8,3 +8,12 @@ export function setText(el, text) {
   const s = typeof text === 'string' ? text : String(text), n = el.firstChild;
   if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== s) n.data = s; } else el.textContent = s;
 }
+// A clock that runs is written some 30 times a second, not in every frame (27 Dec 2026): nobody reads its hundredths, and each writing is a style recalculation, a layout and the panel's
+// letters with their soft glow painted anew, 120 times a second on such a phone. Standing (`running` false) it is written at once, so what it stops at is right.
+export function clockDue(el, running) {
+  if (!running) { el.clockAt = 0; return true; }
+  const t = performance.now();
+  if (t < el.clockAt) return false;
+  el.clockAt = t + 30;
+  return true;
+}

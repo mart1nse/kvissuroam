@@ -26,6 +26,7 @@
 //  - About 8 MB on the card at 1920 x 1080 for the three (each picture and its depths), 14 at 2560 x 1440.
 import * as THREE from 'three';
 import { createTurn } from '../buildroom.js';
+import { noDepths } from '../nodepths.js';
 
 // renderer; lookAside(camera, draw): the scene thinned for a look (main.js); returns null on a phone
 export function createWaterMirror(renderer, { thin } = {}) {
@@ -255,6 +256,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
       try {
         renderer.setRenderTarget(target);
         hide(() => aside(cam, thin, () => renderer.render(scene, cam)));
+        noDepths(renderer);
       } finally {
         info.autoReset = reset; renderer.shadowMap.autoUpdate = shadows; renderer.autoClear = clear; scene.matrixWorldAutoUpdate = walk;
         renderer.setClearColor(clearWas, alphaWas);

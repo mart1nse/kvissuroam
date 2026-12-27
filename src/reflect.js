@@ -35,6 +35,7 @@ import { shadowRead } from './shadowread.js';
 import * as THREE from 'three';
 import { TREE_PIC, TREE_SHADE_DECL, TREE_SHADE_OPEN, treeShadeUniforms } from './world/treeshade.js';
 import { createTurn } from './buildroom.js';
+import { noDepths } from './nodepths.js';
 import { LIVE_SKY, LIVE_SKY_GLSL } from './north/shared.js';
 
 const FACES = [0, 1, 2, 4, 5];          // three.js's order: +x, -x, +y, -y, +z, -z; not the one straight down
@@ -500,6 +501,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     try {
       renderer.setRenderTarget(cur, f, 0);
       renderer.render(scene, rig.children[f]);
+      noDepths(renderer);
     } finally { cur.texture.mipmapsAutoUpdate = false; scene.matrixWorldAutoUpdate = walk; }
   }
 

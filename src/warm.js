@@ -133,8 +133,10 @@ const sentAttr = new WeakSet();
 const arrOf = (a) => (a && !a.isInterleavedBufferAttribute ? a.array : null);
 // (and a list that shares its numbers with others, only of a piece that says `ahead`: the roadside props' packed colours)
 const listOf = (a) => (a ? (a.isInterleavedBufferAttribute ? a.data.array : a.array) : null);
+// (and anything else of some size since 27 Dec 2026, now that a list sent ahead costs no drawing: a square's ground is a megabyte, and what stood out of view as it was let in went to the
+// card all together in the frame that turned towards it, 4.8 MB in one on Tartu's lap)
 function aheadOf(o) {
-  if (!o.userData?.within && !o.userData?.ahead && !o.isInstancedMesh) return null;   // (`ahead`: a big piece seen from far that says so, Hämeenlinna's houses)
+  if (!o.userData?.within && !o.userData?.ahead && !o.isInstancedMesh && !(o.geometry && bytesOf(o.geometry) > 6e4)) return null;   // (`ahead`: a big piece seen from far that says so, Hämeenlinna's houses)
   const g = o.geometry, pos = g?.attributes?.position;
   if (!arrOf(pos)) return null;
   const out = [];
@@ -211,6 +213,7 @@ function readyUnseen() {
   // (what the computer is still building stays out of the picture until it is built: see `built`)
   if (!mats.every(built)) { const all = new Set(); for (const o of list) o.traverse((q) => { if (DRAWN(q)) all.add(q); }); setAside([...all], shade, unmade); }
   firstUse(mats);
+  if (warm.firsts) for (const o of list) eachDrawn(o, (q) => warm.firsts.see(q));
 }
 
 // ---- Nothing is asked of a program that is still being built (26 Dec 2026, /stats, two days after Rapla's new look went live: ten of the
@@ -487,6 +490,8 @@ function calmStart(roots, { each = 2, most = 8000 } = {}) {
 
 export const warm = {
   calm: calmStart,
+  // the first drawings made ahead (src/firstdraw.js; main.js sets it)
+  firsts: null,
   // send(texture): puts a picture on the graphics card
   // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
   // modelMB: megabytes of model let into the picture in a frame of 16.7 ms (a phone 1.5: held at 30 a second it let in
@@ -523,7 +528,8 @@ export const warm = {
   ready(obj) {
     onePassOf(obj);
     const shade = shadowPrograms([obj]);
-    return Promise.resolve(renderer.compileAsync({ traverseVisible() {}, traverse: (f) => eachDrawn(obj, f) }, camera, scene)).then(() => firstUse(obj)).then(() => (shade.length ? firstUse(new Set(shade)) : undefined));
+    return Promise.resolve(renderer.compileAsync({ traverseVisible() {}, traverse: (f) => eachDrawn(obj, f) }, camera, scene)).then(() => firstUse(obj)).then(() => (shade.length ? firstUse(new Set(shade)) : undefined))
+      .then(() => { if (this.firsts) eachDrawn(obj, (o) => this.firsts.see(o)); });
   },
   // the shadow pass's programs for these things, asked for now: their depth materials, for firstUse
   shadows(roots) { return shadowPrograms(roots); },
@@ -647,6 +653,11 @@ export const warm = {
       }
       if (most) did = `${n} ${n === 1 ? 'picture' : 'pictures'}, the longest ${most.image.width}x${most.image.height}${most.name ? ' ' + most.name : ''}${where(most)}`;
       return;
+    }
+    // (their first drawings, by stand-ins that cover no pixel: src/firstdraw.js. The batch waits for them, 3 s at the longest)
+    if (this.firsts) {
+      if (!S.seen) { S.seen = now(); for (const o of S.list) this.firsts.see(o); }
+      if (this.firsts.left > 0 && now() - S.seen < 3000) { did = 'a first drawing ahead'; return; }
     }
     let shownNow = 0, heavy = null, heavyMB = 0, mbNow = 0;
     // (and little of it on top of a picture the queue has sent in this frame: what is over that waits for the next, 3 s at the longest. A map

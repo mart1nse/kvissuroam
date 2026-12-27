@@ -3,7 +3,7 @@
 // hotlap's, a lap starts at the line and the next starts as one ends (flying laps), a checkpoint half way, and the
 // laps are kept in this browser (no board on the server yet).
 import { splitTop } from './splitspot.js';
-import { setText } from '../settext.js';
+import { clockDue, setText } from '../settext.js';
 import { fmtTime } from './race.js';
 import { RX_PART_S } from './laplines.js';
 import { dimsOf } from './raplalimits.js';
@@ -284,7 +284,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);
-      setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last && !brief ? fmtTime(st.last.ms / 1000) : '0:00.00');
+      if (clockDue(elTime, st.running)) setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last && !brief ? fmtTime(st.last.ms / 1000) : '0:00.00');
       renderBest(carId, carShort);
       if (WHEELS) { if (st.running) { st.wi = -1; st.wrong = 0; } else wrongWay(x, z); }
       let m = '';

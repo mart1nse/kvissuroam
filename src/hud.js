@@ -22,7 +22,7 @@ export function createHud(world) {
   let tyreNag = null;
   let spec = null, noteTimer = 0, toastTimer = 0, streetTimer = 0, lastStreet = '';
   let overlay = null;
-  const face = $('#dial .face'), needle = $('#dial .needle'), tach = $('#tach');
+  const face = $('#dial .face'), needle = $('#needle'), tach = $('#tach');
   let dialMax = 8000, dialRed = 7000, needleShown = -999, needleV = 0, needleDrawn = -999, needleHot = false;
   let dialMin = 0, dialKw = false, needleChg = false, kwText = null, kwShown = null;
 
@@ -287,7 +287,7 @@ export function createHud(world) {
       }
       if (Math.abs(needleShown - needleDrawn) > 0.05) {
         needleDrawn = needleShown;
-        needle.setAttribute('transform', `rotate(${needleShown.toFixed(2)})`);
+        needle.style.transform = `rotate(${needleShown.toFixed(2)}deg)`;
       }
       const hot = !dialKw && (car.rpm || 0) >= dialRed - 50;
       if (hot !== needleHot) { needleHot = hot; needle.classList.toggle('hot', hot); }

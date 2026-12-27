@@ -18,7 +18,7 @@
 // in one film (wrapBlocks). A block is two of the physics' round bodies kept BLOCK_HALF either side of its middle.
 import * as THREE from 'three';
 import { addTyreWall } from '../../cars/tyrewall.js';
-import { haze } from '../../still.js';
+import { haze, roundAll } from '../../still.js';
 import { PIECE_FX } from './grassfx.js';
 import { RPL_PREVIEW } from '../../city.js';
 
@@ -366,6 +366,9 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
       simple = standIn(fine, plain.geometry, group);
       if (shadows) twin = shadowTwin(fine, plain.geometry, group);
       for (let i = 0; i < n; i++) draw(i);
+      // (asked after like anything else, not drawn from the town 3 km off; 30 m for where a car shoves one)
+      fine.boundingSphere = roundAll(plain, 30).boundingSphere; fine.frustumCulled = true;
+      if (twin) { twin.boundingSphere = plain.boundingSphere; twin.frustumCulled = true; }
       plain.instanceMatrix.needsUpdate = true; plain.instanceColor.needsUpdate = true;
     },
     // every frame after the stacks have moved (kart.js tick; r: what tickTyreWalls said): the bundles sliding, falling
@@ -526,13 +529,13 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
       im.name = plastic ? 'plastic barriers' : 'wrapped wall';
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
       group.add(im);
-      if (fine) group.add(fine);
+      if (fine) { fine.boundingSphere = im.boundingSphere; fine.frustumCulled = true; group.add(fine); }      // (its 260 m are asked after now too)
       // (the wall's blocks as blocks of 60 triangles in the looks round the car, see standIn; the fine ones' shadows
       // from the far shape, see shadowTwin)
       if (!plastic && !phone) {
         const least = fineShape(10, 2, 1, 4, BLOCK_HALF / sc, 19);
         standIn(im, least, group);
-        if (fine) { looks = [standIn(fine, least, group)]; if (shadows) twin = shadowTwin(fine, far, group); }
+        if (fine) { looks = [standIn(fine, least, group)]; if (shadows) { twin = shadowTwin(fine, far, group); twin.boundingSphere = im.boundingSphere; twin.frustumCulled = true; } }
       }
     },
     // every frame after the stacks have moved: a block's two bodies kept as far apart as they were, the block drawn

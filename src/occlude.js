@@ -40,6 +40,7 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   mat.name = 'occlusion box';
   const boxes = new THREE.Group();
   boxes.name = 'occlusion boxes';
+  boxes.userData.noGroupCull = true;                 // (its boxes are put where they stand by hand: src/groupcull.js)
   scene.add(boxes);
   const list = [];
   const stats = { trials: 0, shown: 0 };
@@ -243,7 +244,10 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
         }
         const lo = e.bb.min, hi = e.bb.max, far = gap(lo.x, hi.x, cx.x) + gap(lo.y, hi.y, cx.y) + gap(lo.z, hi.z, cx.z);      // (metres squared)
         // (a piece drawn only near, past its distance: no box either)
-        const w = e.o.userData.within, vis = shown(e.o) && !(w > 0 && far > w * w), ask = vis && turn && !e.pending && far > 64;
+        const w = e.o.userData.within, vis = shown(e.o) && !(w > 0 && far > w * w);
+        // (nor a box wholly behind the camera, which three.js would be asked about for nothing: its corner furthest along the view)
+        const ask = vis && turn && !e.pending && far > 64
+          && ((p[8] < 0 ? hi.x + slack : lo.x - slack) - cx.x) * p[8] + ((p[9] < 0 ? hi.y + slack : lo.y - slack) - cx.y) * p[9] + ((p[10] < 0 ? hi.z + slack : lo.z - slack) - cx.z) * p[10] < 0;
         e.box.visible = ask;
         e.out = vis && far > 64 && e.zeros >= 3 && frame - e.resF <= 4 && (cx.x - e.rx) ** 2 + (cx.y - e.ry) ** 2 + (cx.z - e.rz) ** 2 < e.rSlack * e.rSlack;
         // (one frame in 90 a piece left out is drawn and asks for itself)

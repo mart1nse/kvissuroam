@@ -28,7 +28,7 @@ out vec4 outColor;
 vec3 lit(vec3 c) { return c * c * 8.0; }
 vec3 put(vec3 c) { return sqrt(clamp(c * 0.125, 0.0, 1.0)); }
 `;
-const STEPS = 18;
+const STEPS = 18, CARS = 2;
 const WALK = HEAD + /* glsl */ `
 uniform sampler2D tNow, tNoise;
 uniform highp sampler2D tDepth;
@@ -36,6 +36,9 @@ uniform samplerCube tRound, tRoundWas;
 uniform float uFade, uGain, uTurn, uTime;
 uniform vec2 uSize, uHalf;
 uniform mat4 uInv, uProj, uEye;       // the screen to the camera's space, that to the screen, that to the world
+uniform int uCars;                    // the cars near the camera: the camera's space to each one's own, and its box there
+uniform mat4 uCarIn[${CARS}];
+uniform vec3 uCarLo[${CARS}], uCarHi[${CARS}];
 vec3 spotAt(vec2 uv, float z) { vec4 e = uInv * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); return e.xyz / e.w; }
 float farAt(vec2 uv) { return -spotAt(uv, textureLod(tDepth, uv, 0.0).r).z; }
 // the frame's own values back to light, what is near the screen's white far over it: a lamp, a lit window, the sun's edge of a cloud
@@ -64,6 +67,14 @@ void main() {
   vec3 rw = reflect(v, n);
   rw.y = max(rw.y, 0.004);
   vec3 r = normalize(rw * mat3(uEye));       // (the world's way in the camera's space)
+  // where the way goes through a car's box: a step of a metre there went in at a sloped rear window and out over the roof, and the lamps under it stood
+  // on the road by themselves, cut off in a straight line (27 Dec 2026)
+  vec2 car = vec2(1e4, -1.0);
+  for (int i = 0; i < uCars; i++) {
+    vec3 a = (uCarIn[i] * vec4(c, 1.0)).xyz, b = mat3(uCarIn[i]) * r, q = (uCarLo[i] - a) / b, p = (uCarHi[i] - a) / b, lo = min(q, p), hi = max(q, p);
+    float t2 = min(hi.x, min(hi.y, hi.z)), t3 = max(0.0, max(lo.x, max(lo.y, lo.z)));
+    if (t2 > t3 && t3 < car.x) car = vec2(t3, t2);
+  }
   // the walk: each step a third longer than the one before
   float t0 = 0.0, t1 = (0.12 + 0.012 * d) * (0.7 + 0.6 * n1), hit = -1.0, gone = 0.0;
   float before = -1.0;
@@ -93,6 +104,7 @@ void main() {
     }
     at = uv;
     t0 = t1; t1 = t1 * 1.36 + 0.04;
+    if (t0 < car.y && t1 > car.x) t1 = min(t1, max(t0, car.x) + 0.24);
   }
   vec3 roundC = vec3(0.0);
   float seen = 0.0;
@@ -116,10 +128,15 @@ uniform float uLong;                  // the smear's half length for what is far
 ${last ? `uniform sampler2D tClear, tNow;
 uniform highp sampler2D tDepth;
 uniform mat4 uInv, uEye;
-uniform float uK, uTurn;` : ''}
+uniform float uK, uTurn;
+uniform vec2 uNear;` : ''}
 void main() {
   vec4 m = textureLod(tMap, vUv, 0.0);
-  ${last ? 'float wet = 1.0 - textureLod(tNow, vUv, 0.0).a;\n  if (wet < 0.004 || m.a <= 0.0) { outColor = vec4(0.0); return; }' : 'if (m.a <= 0.0) { outColor = vec4(0.0); return; }'}
+  ${last ? /* glsl */ `float wet = 1.0 - textureLod(tNow, vUv, 0.0).a, z = textureLod(tDepth, vUv, 0.0).r, near = 1.0;
+  vec4 e = uInv * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
+  // (how near what is there stands, for the lens blur: \`near\` of draw below)
+  if (uNear.x > 0.0) near = min(1.0, uNear.x / (length(e.xyz / e.w) + uNear.x) + uNear.y);
+  if (wet < 0.004 || m.a <= 0.0) { outColor = vec4(0.0, 0.0, 0.0, near); return; }` : 'if (m.a <= 0.0) { outColor = vec4(0.0); return; }'}
   float R = uLong * m.a * ${last ? '1.0' : '0.143'};
   vec3 s = lit(m.rgb) * 1.0;
   float ws = 1.0, far = m.a;
@@ -136,8 +153,6 @@ void main() {
   // (standing water keeps the clear picture)
   float pool = smoothstep(0.72, 0.92, wet);
   vec3 col = mix(s, lit(textureLod(tClear, vUv, 0.0).rgb), pool);
-  float z = textureLod(tDepth, vUv, 0.0).r;
-  vec4 e = uInv * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
   vec3 v = mat3(uEye) * normalize(e.xyz / e.w);
   // as water gives light back: hardly any seen from above, nearly all seen flat
   float f = 1.0 - clamp(-v.y, 0.0, 1.0);
@@ -148,21 +163,23 @@ void main() {
   vec3 was = textureLod(tNow, vUv, 0.0).rgb;
   vec3 add = pow(min(pow(was, vec3(2.2)) + col, 1.0), vec3(1.0 / 2.2)) - was;
   add += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn) - 0.5) / 255.0;
-  outColor = vec4(max(add, 0.0), 1.0);` : 'outColor = vec4(put(s), far);'}
+  outColor = vec4(max(add, 0.0), near);` : 'outColor = vec4(put(s), far);'}
 }
 `;
-const LAY = /* glsl */ `precision highp float; uniform sampler2D tMap; in vec2 vUv; out vec4 outColor; void main() { outColor = vec4(textureLod(tMap, vUv, 0.0).rgb, 0.0); }`;
+const LAY = /* glsl */ `precision highp float; uniform sampler2D tMap; in vec2 vUv; out vec4 outColor; void main() { outColor = textureLod(tMap, vUv, 0.0); }`;
 
 // env: DAMP.env, prev, fade: the picture round the car and the one before it (ENV_FADE of src/reflect.js), gain: DAMP.gain, noise: the
 // ground's noise sheet ({ value })
+const NONE = [];
 export function createWetMirror({ env, prev, fade, gain, noise }) {
   const v2 = () => ({ value: new THREE.Vector2() }), m4 = () => ({ value: new THREE.Matrix4() }), t = () => ({ value: null });
   const U = { tNow: t(), tDepth: t(), uSize: v2(), uHalf: v2(), uInv: m4(), uProj: m4(), uEye: m4(), uTurn: { value: 0 } };
   const mat = (fragmentShader, uniforms, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...more });
   const long = { value: 40 };
-  const walk = mat(WALK, { ...U, tNoise: noise, tRound: env, tRoundWas: prev, uFade: fade, uGain: gain, uTime: { value: 0 } });
+  const each = (f) => Array.from({ length: CARS }, f), carIn = each(() => new THREE.Matrix4()), carLo = each(() => new THREE.Vector3()), carHi = each(() => new THREE.Vector3());
+  const walk = mat(WALK, { ...U, tNoise: noise, tRound: env, tRoundWas: prev, uFade: fade, uGain: gain, uTime: { value: 0 }, uCars: { value: 0 }, uCarIn: { value: carIn }, uCarLo: { value: carLo }, uCarHi: { value: carHi } });
   const first = mat(SMEAR(false), { tMap: t(), uHalf: U.uHalf, uLong: long });
-  const second = mat(SMEAR(true), { ...U, tMap: t(), tClear: t(), uLong: long, uK: { value: 1 } });
+  const second = mat(SMEAR(true), { ...U, tMap: t(), tClear: t(), uLong: long, uK: { value: 1 }, uNear: v2() });
   // (laid over the frame by how wet it says it is: what it has, and this by one less its alpha; the alpha stays)
   const lay = mat(LAY, { tMap: t() }, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const pics = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
@@ -173,7 +190,12 @@ export function createWetMirror({ env, prev, fade, gain, noise }) {
     strength: 1, streak: 1,            // the look's `wetk` WET MIRROR and `wets` WET STREAKS
     get active() { return api.on && api.rain > 0 && api.strength > 0; },
     pics,
-    draw(frame, camera, pass, w, h, now) {
+    // blur: the lens blur's distances wanted ({ y, road }, src/look.js; null: the slider at 0). The frame's alpha says how wet the
+    // ground is, so the blur, which reads distances there, used to take the wet mirror and the darker road away as soon as its slider left 0 (Martin,
+    // 27 Dec 2026: "lens blu 0.00 and 0.05 have two ttoally different tarmac mirroring colors"). Now the distances are put into the alpha
+    // as the mirror is laid, which is the last that asks it for the wet: what stands at a depth z gets y / (z + y), and the wet
+    // ground a little more (ROAD KEPT SHARPER). The same drawings: only how that last one's alpha is blended.
+    draw(frame, camera, pass, w, h, now, blur = null, cars = NONE) {
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
       if (pics[0].width !== a || pics[0].height !== b) for (const p of pics) p.setSize(a, b);
       no = (no + 1) % 64;
@@ -182,13 +204,20 @@ export function createWetMirror({ env, prev, fade, gain, noise }) {
       U.uProj.value.copy(camera.projectionMatrix); U.uInv.value.copy(camera.projectionMatrixInverse); U.uEye.value.copy(camera.matrixWorld);
       U.uTurn.value = (no * 0.618034) % 1;
       walk.uniforms.uTime.value = (now / 1000) % 1000;
+      // (`cars`: temporal's movers, five things a car, ours first)
+      const n = Math.min(CARS, cars.length / 5);
+      for (let i = 0; i < n; i++) { carIn[i].copy(cars[i * 5].matrixWorld).invert().multiply(camera.matrixWorld); carLo[i].copy(cars[i * 5 + 1]); carHi[i].copy(cars[i * 5 + 2]); }
+      walk.uniforms.uCars.value = n;
       // (as far as the stones lean: some 5 degrees to each side, in this picture's pixels)
       long.value = 0.5 * b * camera.projectionMatrix.elements[5] * 0.17 * api.streak;
-      second.uniforms.uK.value = api.strength;
+      second.uniforms.uK.value = api.strength; second.uniforms.uNear.value.set(blur ? blur.y : 0, blur ? blur.road : 0);
       pass(walk, pics[0]);
       first.uniforms.tMap.value = pics[0].texture; pass(first, pics[1]);
       second.uniforms.tMap.value = pics[1].texture; second.uniforms.tClear.value = pics[0].texture; pass(second, pics[2]);
-      lay.uniforms.tMap.value = pics[2].texture; pass(lay, frame, true);
+      lay.uniforms.tMap.value = pics[2].texture;
+      lay.blendSrcAlpha = blur ? THREE.OneFactor : THREE.ZeroFactor; lay.blendDstAlpha = blur ? THREE.ConstantAlphaFactor : THREE.OneFactor;
+      lay.blendEquationAlpha = blur ? THREE.SubtractEquation : THREE.AddEquation; lay.blendAlpha = blur ? blur.road : 0;
+      pass(lay, frame, true);
     },
   };
   return api;

@@ -33,6 +33,11 @@ const CAM = {
   jaani: { eye: [1229, 3, 2577.5], look: [1258, 14, 2572.5], fov: 74 },
   tigutorn: { eye: [2160, 5, 3118], look: [2222, 28, 3214], fov: 50 },
   vaksal: { eye: [543, 5, 3558], look: [534, 5, 3588], fov: 66 },
+  // the arch bridge from over the river; the barge yard's halls; St Paul's from across Riia; the house on its roof from the boardwalk
+  kaarsild: { eye: [1628, 2.5, 2806], look: [1622, 4, 2768], fov: 74 },
+  lodjakoda: { eye: [866, 3, 1657], look: [886, 4.5, 1632], fov: 66 },
+  pauluse: { eye: [1104.5, 2.6, 3838.5], look: [1080, 17, 3802], fov: 78 },
+  tagurpidi: { eye: [2517, 2, 1307], look: [2495, 5, 1305], fov: 58 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)
   prnmud: { eye: [2748, 4, 3046], look: [2737, 6, 3088], fov: 62 },
   // Endla over the flag lawn, the two towers at the edges

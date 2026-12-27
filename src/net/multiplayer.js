@@ -9,7 +9,7 @@
 // running tells the others so (flag 8), wears a glow and a HOTLAP tag on their screens, and no car
 // bumps into it or is bumped by it, on either side, so nobody can spoil a lap in progress. The same for a car
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
-import { api, TARTU, TALLINN, RAPLA, CITY } from '../city.js';
+import { api, TARTU, TALLINN, RAPLA, CITY, countryOf } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
 import { DRIFT_ON, RUNS_ON, SWITCHED, LAPS_STAY, driftLap } from '../race/driftboards.js';
 import { RUN_TOP, RUN_LEAST } from '../race/driftruns.js';
@@ -31,14 +31,23 @@ import { settleWheels, settleShare } from '../cars/suspension.js';
 import { STANDINS } from './standins.js';
 import { ADJ, NOUN } from './names.js';
 import { badName } from '../../worker/badnames.js';
-import { cleanPlate } from './plates.js';
+import { cleanPlate, plateIn, plateLetters, PLATE_OF } from './plates.js';
 import { setCarPlate, dropPlate } from '../cars/plate.js';
 import { fadeKind } from '../cars/carkinds.js';
 import { onTopOf } from '../cars/tops.js';
 import { STILL, STILL_S } from '../race/gatezone.js';
 
 const NAME_KEY = 'kvissuroam.name';
-const PLATE_KEY = 'kvissuroam.plate';     // our own number plate, '' for each car's own (src/net/plates.js)
+// Our own number plate, '' for each car's own (src/net/plates.js): one a country, as each writes them its own way. Until one is typed in a country it is
+// another's in that country's order (213 TAO is TAO-213 in Finland)
+const PLATE_KEY = { EST: 'kvissuroam.plate', FIN: 'kvissuroam.plate.fi', LV: 'kvissuroam.plate.lv' };
+const PLATE_HERE = PLATE_OF[countryOf(CITY)];
+function keptPlate() {
+  const own = lsGet(PLATE_KEY[PLATE_HERE]);
+  if (own != null) return cleanPlate(own, PLATE_HERE);
+  for (const c of ['EST', 'FIN', 'LV']) { const p = cleanPlate(plateIn(PLATE_HERE, cleanPlate(lsGet(PLATE_KEY[c]) || '', c)), PLATE_HERE); if (p) return p; }
+  return '';
+}
 // (each city's own: a lap still waiting when the page changed city was sent to the other city's room, which keeps no
 // lap with another room's ticket and answers as if it had, so the lap was struck off here and never reached its own
 // board, 29 Nov 2026. Tartu's keep their names, so nothing waiting there is lost.)
@@ -406,8 +415,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   let asName = '', namePrev = '';
   const myName = () => asName || name;
   let onNameTaken = null;            // (the garage's name box: src/race/board.js)
-  let plate = cleanPlate(lsGet(PLATE_KEY) || '');
-  if (plate && (badName(plate) || badName(plate.slice(4)))) plate = '';
+  let plate = keptPlate();
+  if (plate && (badName(plate) || badName(plateLetters(plate)))) plate = '';
   // the server's clock (the online race: src/race/racemode.js): offset from Date.now(), from the
   // quickest of the recent round trips
   let clockOff = 0, clockRtt = Infinity, clockTimer = 0, driving = false, drvOff = 0;
@@ -2314,10 +2323,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // our own number plate ('' for each car's own): a bad one is not taken, and the box flashes (race/board.js)
     get plate() { return plate; },
     setPlate(p) {
-      p = cleanPlate(p);
-      if (p && (badName(p) || badName(p.slice(4)))) return null;
+      p = cleanPlate(p, PLATE_HERE);
+      if (p && (badName(p) || badName(plateLetters(p)))) return null;
       if (p === plate) return plate;
-      plate = p; lsSet(PLATE_KEY, p);
+      plate = p; lsSet(PLATE_KEY[PLATE_HERE], p);
       send({ t: 'plate', pl: p });
       onPlate?.(p);
       return plate;

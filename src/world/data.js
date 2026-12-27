@@ -1145,6 +1145,8 @@ export async function loadWorldData(onProgress = () => {}) {
     vecSectors: () => vecSectors,
 
     // Keep trees out of a rectangle in sectors loaded from now on (call before the sectors load).
+    // (a house one drives into stands there: its own old garden beds go too)
+    cleared: (x, z) => clearings.some((c) => c.bushes === true && c.test?.(x, z)),
     addClearing(r) { clearings.push(r); },          // { x0, z0, x1, z1 }, or { test(x, z) } for any shape ({ test, bushes: true }: the hand-placed bushes too; bushes: f(x, z) for its own test)
     // Move walls of the map's houses (see moveWalls; call before the sectors load).
     addWallMove(m) { wallMoves.push(m); },

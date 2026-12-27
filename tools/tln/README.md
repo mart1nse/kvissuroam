@@ -191,7 +191,7 @@ passages, posts with a foot over the road, domes, lofts, lamps, pews, vaults, gl
 | place | recipe | what is known | what is made up |
 | --- | --- | --- | --- |
 | Linnahall | `linnahallin.py`, outside `linnahall.py` | both ways in under the ring, the courts, the arches under the walks, the stage tower, one hall of 4,200 seats entered from behind the stage, the ice hall on the town's side | the walls between them, the slopes down to the ice, the ice hall's two gates, the two doors to the sea |
-| Seaplane hangar | `lennusadamin.py`, outside `lennusadam.py` | domes, vaults, lanterns, piers, the two south doors, Lembit, the seaplane, the footbridge, the pool | where each thing stands exactly, the bridge's slope, the inner walls, the west door open wider |
+| Seaplane hangar | `lennusadamin.py`, its painted things `lennuart.py`, outside `lennusadam.py` | by the architects' own plans of both floors (KOKO's, archdaily.com 780358) and photographs: the three domes with their pale streaks, vaults, piers and lanterns, the doors on three sides, the footbridge with its arch and ramps, the café and its stage over the lobby, Lembit across the middle, the seaplane, the ice yachts, the wreck, the buoys, mines and torpedoes on their islands, the floor painted as a sea chart, the guns | what each screen shows, the desks, the bridge's slope (its real one is steps at one end), the west doors open wider |
 | Airport | `airportin.py`, outside `airport.py` | three street doors, arrivals and departures, the pier and its gates, the glass room at its end, how many desks, lanes and belts | every wall inside, the way down to the apron |
 | Alexander Nevsky | `nevski.py`, its paintings `nevskiart.py` | outline, eaves, ridges, domes, three porches with their doors, three altars; after some 35 photographs the carved white and gold screen before the altars with its icons, the painted arches, the blue vaults, the tiled floor, the icon cases and the great lamps | the pillars' exact places, the rooms by the choir, what each painting shows |
 | Kadriorg palace | `kadriorgin.py`, outside `kadriorg.py` | the low street door a storey under the garden's, the outer walls and windows, the great hall of two storeys, the banqueting hall | the rooms beside the great hall, two slopes for the stairs, the ways between rooms |
@@ -199,7 +199,7 @@ passages, posts with a foot over the road, domes, lofts, lamps, pews, vaults, gl
 | Baltic station | `baltijaam.py` | the block, the covered way to the commuter trains, the canopies, the bridge to the hotel, roofs, the front | everything inside, and the doors' places but the street's |
 | KUMU | `kumu.py`, outside `src/world/tln/kumu.js` | the circle's plan and the long block, the court and the way down into it, the garden terrace a storey higher with its three skylights, the glazed strip round the curve, the main door from the court, slope and tall hall along the curved wall | every room and picture, how the slope runs, the second door and the terrace's; the tall hall's wall stands some 5 m further in |
 
-Doors are widened to what a car needs (4.2 m at least), steps made slopes. No floor plan of any of them was found that could be measured.
+Doors are widened to what a car needs (4.2 m at least), steps made slopes. A floor plan that could be measured was found for the seaplane hangar alone.
 - The outside of a place with a recipe of its own stays that recipe's: it leaves the doorways open and the inside is set behind them. A shape of the outside that stands within a driven
   hall shows purple there (it has the evening's light, not the hall's): start it above the rooms.
 - `hallsClear` (`src/world/tartu/halls.js`) takes the map's lamps, signs and bins out of the way of each door, 14 m to both sides of it; its trees and bushes go with the walls inside `hide`.
@@ -211,6 +211,9 @@ Doors are widened to what a car needs (4.2 m at least), steps made slopes. No fl
     or `paint_shape`; the part `lit art <place>` is the light baked in times that picture (`bakeMat` in `src/world/tln/bake.js`). Pieces stand 8 px and more apart: each has a margin of 4 round it.
   - `parts.hold(0.1)` at the inside's start keeps the real colours (without it every colour goes to the game's pastel), and `finish(power=...)` is found by a picture: pale walls with the usual
     1.3 burn out. A lamp stands clear of its own metal, or that burns.
+  - Its light is Blender's own (`tools/tartu/README.md`, "The light inside, and real floors"): `QUICK=1` for a look, the whole bake alone on the machine, some 11 minutes for the hangar.
+    A piece that is bent (a shell's corner between a dome and its arches) is given in triangles: its light is worked out on a flat sheet, and one end of that lay behind the shell, black.
+    A dark painted floor mirrors nothing one can see at a stone floor's strength: `shine(..., k=1.3)` there.
 - Checks: `node tools/tartu/malls-test.mjs city=tallinn [name]`, the outside's own test, `node tools/tln-parity.mjs area=lap` and `area=velo` (a hall is nothing to a lap), `node
   tools/freeze-profile.cjs route=tlninside q=city=tallinn` (and `touch`), `node tools/phone-lap-memory.cjs track=tlninside q=city=tallinn`, `node tools/coplanar.mjs public/data/tln/bake/halls <name>`.
 

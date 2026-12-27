@@ -157,6 +157,17 @@ const HML_DRIVES = [
   ['museum: into the yellow granary', 3094.7, 762.8, 3083.4, 766.9, { over: 1 }],
   ['museum: into the red granary', 3135.7, 745.0, 3146.9, 740.7, { over: 1 }],
   ['Vanaja church: in by the west door', 4512.8, 2933.1, 4526.1, 2935.3, { over: 1 }],
+  // (the castle's moat, 27 Dec 2026: each bridge, the rail along the street, the car put back in the water's bed below its banks)
+  ['moat: over the south bridge from the star', 2307.6, 230.6, 2300.6, 204, { over: 1 }],
+  ['moat: and out over it', 2300.6, 204, 2307, 228.4, { over: 1 }],
+  ['moat: over the long bridge to the castle', 2167.6, 43.8, 2192.8, 69.1, { over: 1 }],
+  ['moat: down the long bridge', 2191.4, 67.7, 2167.6, 43.8, { over: 1 }],
+  ['moat: over the arched bridge to the prison', 2167.6, 152.8, 2188, 139.9, { over: 1 }],
+  ['moat: over the footbridge beside the corner', 2227, 223.6, 2247, 216.4, { over: 1 }],
+  ['moat: over the shore bridge in the north', 2211.4, -29.2, 2231.7, -19.4, { over: 1 }],
+  ['moat: over the shore bridge in the east', 2383.4, 168.6, 2374.4, 148.4, { over: 1 }],
+  ['moat: over the stone bridge into the yard', 2370, 169.3, 2340.6, 180, { over: 1 }],
+  ['moat: the rail along the street stops it', 2140, 132, 2147.5, 121, { stop: 8 }],
   ['prison: through the hall of cells', 2264.4, 201.0, 2238.5, 158.2, { over: 1 }],
   ['prison: its long wall stops it', 2242.9, 196.5, 2254.9, 189.2, { stop: 12 }],
 ];

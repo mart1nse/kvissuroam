@@ -2740,6 +2740,7 @@ known and what is guessed of each.
 - Their insides go by photographs since that evening (Martin: "a realism update to all the insides"); the README says of each what is known and what is guessed.
 - Every city: the outdoors stops at the door. `world.litRoom(x, y, z)` says whether a point is in a hall whose light is baked; there the frame's own corner shade is a quarter as strong, no sun's ray falls through the
   roof and no mist drifts in (`roomPut` in `src/main.js`, `groundmist.js`). A new thing that hangs in the air, or that shades out of the frame's depths, asks the same.
+- Häme Castle stands in a moat with seven bridges: after a bake of its square run `castle-moat.py`, then `linnanvalli.py` (`tools/fin/README.md`, "The castle's moat"); a wrong bank or bridge is mended there.
 - After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
 
 ## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)

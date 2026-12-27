@@ -782,3 +782,19 @@ outline, eaves and ridges, with its doorways open, and `in_<name>.py` its halls.
 - What is drawn solid is solid to its end: the prison's stairs stopped a car 0.7 m short of their landing, and the wall test went on behind them.
 - After a change: `node tools/coplanar.mjs public/data/hml/bake [name]` and `.../bake/halls [name]`, then `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=hameenlinna <name>`
   (`only=drives`, `walls`, `touch` side by side) and `marks-test.mjs city=hameenlinna only=<its line>`; `freeze-profile route=hmlhalls q=city=hameenlinna` drives through five of them.
+
+## The castle's moat and its bridges (27 Dec 2026)
+
+Martin, with a picture of Häme Castle from the air: "around häme castle, there should be water in the trench around it and bridges over it?" The map had a dry ditch there and four short bridges that did not
+reach over it. Two tools, in this order, after any new bake of square 4_1, of the bridges or of `vectors.json`:
+
+1. `python3 tools/fin/castle-moat.py`: the ring of water (a `water` entry with `moat: 1`), the ground cut down to a bed under it, a strip of grass along the outer bank, and seven decks. It writes the square,
+   `vectors.json` and `src/world/hml/moat.json`.
+2. `python tools/hel/blender/linnanvalli.py` (Blender): the stone banks, the arched and the wooden bridges, the street's rail, and what a car meets of them (`plan.json`).
+
+`src/world/hml/moat.js` cuts the drawn ground clean at the banks and lets a wheel down to the bed. The water is a piece of its own (`scenery.js`): it has no shallow shore, so it mirrors up to the stones.
+- Known: the ring's course and which crossings there are (the air photo, the laser scan's ditch, the city's paths). Guessed: how deep it is, the banks' stones, how each bridge is built.
+- The lap at Ahvenisto and the lake are untouched.
+- Checks: `node tools/hel/marks-test.mjs city=hameenlinna only=moat` (every bridge, the rail, the banks), `node tools/bridge-ends-test.mjs city=hml`, `node tools/street-bumps-test.mjs city=hameenlinna`,
+  `freeze-profile route=hmlmoat` and `drawn-lap route=hmlmoat` with `q=city=hameenlinna`.
+- `malls-test hamelinna` sometimes says STUCK at the lakeside doorway: the yard falls away steeply right outside it and the test's car rolls back down. It does so without the moat too.

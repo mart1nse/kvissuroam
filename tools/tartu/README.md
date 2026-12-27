@@ -243,7 +243,13 @@ station (`jaamin.py`), the church (`kirikin.py`), the Sadolin sports hall (`spor
   (`src/world/prn/marksfine.js`), or gets its hole in its own recipe (`src/world/rpl/remaster.json`'s: `tools/rpl/blender/landmarks.py`, `places.py`).
   Only Okta is drawn whole anew, as the survey has it as a plain block.
 - A door is where the real one is, about 3 m wide where it is 1.2 to 2 in life. What was read off a photograph and what is a guess is said at each
-  recipe's head; no plan of any of them was found, so the rooms are made up after what the house is for and the pictures there are of it.
+  recipe's head.
+- The rooms are what photographs of them show since the same evening (he: "would you be able to do a realism update to all the insides you are building or
+  alreaedy built, use whatever tools needed to get photos or layouts"): colours, floors, ceilings, lamps and furniture of eleven of the twelve, off the houses'
+  own and the tourist boards' pictures (visitestonia.com, visitparnu.com, hga.ee, visitraplamaa.ee, raplakultuur.ee, failedarchitecture.com and the like, for
+  looking at only: none in the repository), and the Mud Baths' rooms where their architects' floor plan has them. Of the station nothing was found, nor a plan of
+  the other houses: where a room lies there follows the outline, the windows and the doors. What such rooms are furnished with is `furnish.py` over `sights.py`:
+  spots on rails, lamps in balls of slats, doors, pianos, pools, pews, pictures, folded and slatted walls.
 - Ground that stands higher than a floor (a house in a slope, a cellar step) is brought down inside the walls by itself (`dig`), and what the map draws
   coarser than the walls is cut along them (`cuts`, `world.groundCuts`). `begin(..., banked=True)` for a house drawn anew that stands in a bank.
 - The map's lamps, signs and benches inside a hall or before its doors are left out (`hallsClear`), the low mist stays out of a house that is drawn anew

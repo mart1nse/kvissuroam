@@ -265,7 +265,7 @@ const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm
 const GARDEN = new Set([KIND.timber, KIND.cottage, KIND.stonetimber, KIND.modernwood, KIND.modern, KIND.plaster]);
 function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
   const o = (row0 + D.h32[H.h * 3 + 2]) * 32, rec = rows[o + 3], seed = hash(H.x, H.z), modern = rec === KIND.funkis && H.r < 17, home = (GARDEN.has(rec) && H.r < 15) || modern, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element, X = s.x0 + MID, Z = s.z0 + MID;
-  if ((!home && !flats && rec !== KIND.classic && rec !== KIND.redbrick && rec !== KIND.office) || zoneAt(H.x, H.z) === KEPT) return;
+  if ((!home && !flats && rec !== KIND.classic && rec !== KIND.redbrick && rec !== KIND.office) || zoneAt(H.x, H.z) === KEPT || world.cleared(H.x, H.z)) return;
   const y0 = D.h16[H.h * 4] * 0.01, M = MIXES[Math.floor(seed * 5.99)], style = Math.floor(hash(H.z, H.x, 1) * 8), f = (x, z) => M[Math.floor(hash(x, z, 3) * 2.99)];
   const grass = (x, z) => world.surfaceAt(x, z) === SURFACE.GRASS && world.kerbAt(x, z) === 0, clear = (x, z, r) => grass(x, z) && grass(x + r, z) && grass(x - r, z) && grass(x, z + r) && grass(x, z - r);
   const sheet = (cell, x, z, k, yaw, flo = 0, hot = 0) => { const P = PLANT[cell], v = k * (0.86 + 0.28 * hash(x, z, 6)); out.push(SHEET, cell, x, world.heightAt(x, z) - 0.03, z, yaw, P[0] * v, P[1] * v, leaf(P[3] * (0.86 + 0.28 * hash(x, z, 8)), hot), flo); };
@@ -474,7 +474,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       for (let k = 0; k < n; k++) {
         const f = (k + 0.5) / n, x = ax + (l[i + 3] - ax) * f, z = az + (l[i + 4] - az) * f;
         // (Tallinn's stand where the city's map has them, beside its streets and never on one: the grid's metre may be half road)
-        if (!sure && ((!cityMap && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4)) continue;
+        if (!sure && ((!cityMap && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4 || world.cleared(x, z))) continue;
         out.push(BUSH, cell, x, world.heightAt(x, z) - 0.05, z, hash(x, z, 5) * 6.283, wide * (0.95 + 0.2 * hash(z, x, 3)), Math.min(4.8, l[i + 2] + (l[i + 5] - l[i + 2]) * f + 0.12), leaf(PLANT[cell][3] * (0.8 + 0.2 * hash(x, z, 8)), hot), 0);
       }
     }

@@ -41,7 +41,7 @@ export function createIrons(scene, { irons, phone = false, many = phone ? 48 : 1
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aAt, aWay;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x += 0.5 * aAt.w;')
       .replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x * aWay.x - position.z * aWay.y, 0.0, position.x * aWay.y + position.z * aWay.x);
-        transformed.y = dot(transformed.xz, aWay.zw) + 0.008;
+        transformed.y = dot(transformed.xz, aWay.zw) + 0.034;      // (stones laid by hand, and the ground far off in larger triangles, stand up to 2 cm over the measured height: at 8 mm a square's covers lay under them)
         transformed += aAt.xyz;`);
   };
   mat.customProgramCacheKey = () => 'irons';

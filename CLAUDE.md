@@ -3062,7 +3062,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
     that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
   - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
-    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`.
+    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`. It has Finland's three forms since
+    27 Dec 2026 (`steamrise.js`; Martin: "the riga manhole cover steams do not look so nice"), stronger for its lighter streets (`STEAM` in `ambience.js`). What hangs over a wet street and hides it takes its share
+    of the frame's alpha too (`onBeforeRender` in `steam.js`), or the stones' mirror is laid over it in bands.
   - Mist on the water (`src/world/hangmist.js`; `river`): a pool of banks round the camera; any city hands it a function that says where water is.
   - Landmarks lit from below (`src/floodlight.js`; `flood`): no lamp in the scene. What of the frame lies inside a landmark's own bounds is lit by what it is, in the street air's last pass; six at most, those
     greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.

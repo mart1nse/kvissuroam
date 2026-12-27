@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mistNoiseSteps } from '../../mistnoise.js';
 import { windTick } from '../wind.js';
 import { createSteam } from '../steam.js';
+import { STEAM_RISE } from '../steamrise.js';
 import { createIrons } from '../irons.js';
 import { createStreetClunk } from '../ironclunk.js';
 import { createHangMist } from '../hangmist.js';
@@ -17,6 +18,15 @@ import { SURFACE } from '../data.js';
 import { createFloods } from '../../floodlight.js';
 import { FLOODS_RIGA } from './floods.js';
 import { createSteamPlaces } from './steamplaces.js';
+
+// (the steam of Riga's covers has the Finnish cities' three forms since 27 Dec 2026; Martin: "the riga manhole cover steams do not look so nice". Its streets are
+// lighter than theirs, so each cover and drain gives more, or all but the strongest were lost before the lit stones; and the fine jets at the lid are a third, or under a street lamp they
+// read as beams of light; ?steamrise=0 the one before)
+const STEAM = new URLSearchParams(location.search).get('steamrise') === '0' ? null : {
+  ...STEAM_RISE,
+  vert: (kinds) => STEAM_RISE.vert(kinds).replace('vMilk = MILK[form];', 'vMilk = MILK[form] * vec4(0.3, 1.25, 1.0, 1.0);'),
+  share(x, z, k, out) { STEAM_RISE.share(x, z, k, out); out[0] *= 1.5; },
+};
 
 // air: createStreetAir's, made before the finish; mist: the mists' colour; sunWay: the way to the sun; streaks: the wet stones' lamps
 export function createAmbience(scene, { air, jobs, warmer, mist, sunWay, streaks, phone = false, clunk = null }) {
@@ -42,7 +52,7 @@ export function createAmbience(scene, { air, jobs, warmer, mist, sunWay, streaks
   const shops = new Float32Array(12);
   function build(world, houses) {
     places = createSteamPlaces(world, { houses });
-    steam = createSteam(scene, { ask: places.ask, colour: mist, sunWay, jobs, warmer, phone, lamps: () => streaks?.lamps });
+    steam = createSteam(scene, { ask: places.ask, colour: mist, sunWay, jobs, warmer, phone, lamps: () => streaks?.lamps, rise: STEAM });
     irons = createIrons(scene, { irons: places.irons, phone });
     if (clunk) wheels = createStreetClunk({ irons: places.irons, clunk });      // (a wheel over one of them is heard)
     places.came = () => { steam.again(); turn++; };

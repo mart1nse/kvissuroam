@@ -1,7 +1,7 @@
 // The man who puts the last boards on the terrace behind Elva 35b (Martin, 27 Dec 2026: "a 40 year old 180cm tall man, atheltic but lean, making the last
 // finishing touches of building it"). Made in Blender (`builder` in tools/heroes/blender/people.py, nobody's likeness; his drill `drill` in gear.py) and moved here
 // by figure.js: on one knee at the edge where the last two rows are still missing (WORK in tools/tartu/blender/elva/terrass.py), he drives three screws, sits up,
-// looks along the boards and over to the sauna, and bends down again. What he does goes by the clock, so everybody sees the same. Local frame: he faces -z, y up,
+// looks along the boards and over to the hot tub, and bends down again. What he does goes by the clock, so everybody sees the same. Local frame: he faces -z, y up,
 // the boards at y = 0. Nothing of him is worked out while the camera is far off or turned away; no car gets onto the terrace (the boxes in elva35b.js).
 import * as THREE from 'three';
 import { Figure } from './figure.js';
@@ -40,7 +40,7 @@ export function* builderSteps(scene, shadows) {
     const busy = t < DOWN && up === 0 && deep > 0.02 && deep < 0.98, shake = busy ? Math.sin(t * 173) * 0.0012 : 0, breath = Math.sin(t * 1.7) * 0.004;
     hip.set(0, THIGH + 0.075 - 0.05 * down, 0.05 + 0.13 * down);
     lean.setFromAxisAngle(X, -(0.08 + 0.92 * down) + breath); turn.setFromAxisAngle(Y, (-side * 0.5 + 0.1) * down); lean.premultiply(turn);
-    // up: along the boards to his left, then to the sauna on his right
+    // up: along the boards to his left, then to the tub on his right
     const far = looks > 0 && looks < LOOK ? ease(looks / 1.2) * ease((LOOK - looks) / 0.9) : 0, way = far * (0.75 - 1.4 * ease((looks - 2.6) / 1.1));
     nod.setFromAxisAngle(X, -0.12 - 0.12 * far * (way > 0 ? 1 : 0.2) + 0.02 * down); turn.setFromAxisAngle(Y, way); nod.premultiply(turn);
     man.body(hip, lean, nod, 0.6);

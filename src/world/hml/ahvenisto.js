@@ -379,7 +379,7 @@ export function ahvenistoSpots({ lap }) {
   list.push(
     { id: 'hmltori', name: 'Kauppatori', sub: 'The truck weekend\'s evening on the square', x: 2530.5, z: 890.7, to: [2560.9, 880.7] },
     { id: 'hmlasema', name: 'Rautatieasema', sub: 'Hämeenlinna · in by the forecourt, out to the trains', x: 3248, z: 312, to: [3278, 284] },
-    { id: 'hmllinna', name: 'Häme Castle', sub: 'The drift cars\' parade before the races', x: 2346, z: 244.5, to: [2325, 230] },
+    { id: 'hmllinna', name: 'Häme Castle', sub: 'Over the moat and into its yards', x: 2310.6, z: 240.4, to: [2297.8, 225] },
     // (sights one drives into: halls.js)
     { id: 'hmlvankila', name: 'Old Prison', sub: 'Through the hall of cells, by the castle', x: 2265.9, z: 203.6, to: [2260.2, 194.2] },
     { id: 'taidemuseo', name: 'Art Museum', sub: 'Two old granaries, their doors open', x: 3131.9, z: 746.5, to: [3144.1, 741.8] },

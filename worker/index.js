@@ -23,7 +23,7 @@ import { DRAG_TRACK, dragStripOf, stripDW, dragSeries } from '../src/race/dragru
 import LAP from '../src/race/track.json';
 import STAGE from '../src/race/raadi.json';
 import { throughGate } from '../src/race/lapgates.js';
-import { LAP_GATES, MAX_SKIPS, courseOf } from './follow.js';
+import { LAP_GATES, MAX_SKIPS, courseOf, raceCourseOf } from './follow.js';
 import { ADJ, NOUN } from '../src/net/names.js';
 import { badName } from './badnames.js';
 import { cleanPlate, plateLetters } from '../src/net/plates.js';
@@ -34,7 +34,7 @@ import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
 import { veloCheck } from './velocheck.js';
-import { rxCheck, rxLoose, SM_CHECK, TAPA_CHECK, VANTAA_CHECK, AHVRX_CHECK } from './rxcheck.js';
+import { rxCheck, rxLoose, SM_CHECK, TAPA_CHECK, VANTAA_CHECK, AHVRX_CHECK, BIKRX_CHECK, SPEED_CHECK } from './rxcheck.js';
 import { SM_RULES, SM_LAP_MIN } from '../src/race/smrules.js';
 import { TAPA_RX, TAPA_LAP_MIN } from '../src/race/taparules.js';
 import { TAPA_PRACTICE } from '../src/race/tapapractice.js';
@@ -42,6 +42,8 @@ import { VANTAA_PRACTICE } from '../src/race/vantaapractice.js';
 import { VANTAA_RX, VANTAA_LAP_MIN } from '../src/race/vantaarules.js';
 import { VANTAA_LAP } from '../src/race/vantaalap.js';
 import { AHVRX_RX, AHVRX_LAP_MIN } from '../src/race/ahvrxrules.js';
+import { BIKRX_RX, BIKRX_LAP_MIN, bikRxWay } from '../src/race/bikrxrules.js';
+import { SPEED_TRACK, SPEED_RX, SPEED_LAP_MIN } from '../src/race/speedwayrules.js';
 import { RX_TRACK, LAP_MIN_MS as RX_LAP_MIN, P as RX_P, FINISH_I as RX_FIN, CPS as RX_CPS } from '../src/race/rxrules.js';
 import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1, onOval as veloOval } from '../src/race/velorules.js';
 import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
@@ -102,12 +104,14 @@ const LIVE_KEEP = 5;              // a lap's seen places kept in storage every s
 const RX_TY = new Set(['road', 'gravel', 'road+gravel', 'gravel+road']);
 const rxTyres = (t) => (RX_TY.has(t) ? t : null);
 // the rooms whose track 'rx' is a course of their own: Audru's rallycross, Rapla's SUPERMOTO, Tapa's autocross (Tallinn's map),
-// Vantaa's kart track (Helsinki's), Ahvenisto's rallycross (Hämeenlinna's)
-const RX_ROOMS = new Set(['parnu', 'rapla', 'tallinn', 'helsinki', 'hameenlinna']);
+// Vantaa's kart track (Helsinki's), Ahvenisto's rallycross (Hämeenlinna's), Biķernieki's (Riga's)
+const RX_ROOMS = new Set(['parnu', 'rapla', 'tallinn', 'helsinki', 'hameenlinna', 'riga']);
 // (Tapa's autocross, Tallinn's, and Vantaa's kart track, Helsinki's, practice tracks for now: no lap of them is kept,
 // src/race/tapapractice.js, vantaapractice.js)
 const RX_PRACTICE = new Set([...(TAPA_PRACTICE ? ['tallinn'] : []), ...(VANTAA_PRACTICE ? ['helsinki'] : [])]);
-const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN, [RX_TRACK]: RX_LAP_MIN };
+const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN, [RX_TRACK]: RX_LAP_MIN, [SPEED_TRACK]: SPEED_LAP_MIN };
+// (the Biķernieki speedway, Riga's room alone, src/race/speedwayrules.js: a course of the rallycross's kind on a track name of its own)
+const isCourse = (track) => track === RX_TRACK || track === SPEED_TRACK;
 // New laps from one address in an hour, and laps under one name in a Tartu day (a ticket saved up for hours could
 // post its laps all at once, 50 a request: thousands a minute from one script). A lap takes over 2 minutes, so one
 // player drives under 30 an hour; this leaves room for a household or a classroom behind one address.
@@ -395,6 +399,7 @@ const GATES = {
   // the Audru rallycross: from its finish line by its two checkpoints back to the line (its own rules judge the way:
   // worker/rxcheck.js)
   [RX_TRACK]: { first: near(RX_FIN, RX_P, 16), pass: [...RX_CPS.map((i) => near(i, RX_P, 25)), near(RX_FIN, RX_P, 16)] },
+  [SPEED_TRACK]: { first: near(SPEED_RX.FINISH_I, SPEED_RX.P, 16), pass: [...SPEED_RX.CPS.map((i) => near(i, SPEED_RX.P, 25)), near(SPEED_RX.FINISH_I, SPEED_RX.P, 16)] },
 };
 // the move from (ax, az) to (bx, bz) through a gate: across the line of a lap gate, or within a circle
 function thru(q, ax, az, bx, bz) {
@@ -623,12 +628,14 @@ export class Lobby extends DurableObject {
     // lap time LAP_MIN).
     this.city = !(env?.LOBBY && ctx.id) ? 'tartu' : env.LOBBY.idFromName('tallinn').equals(ctx.id) ? 'tallinn' : env.LOBBY.idFromName('parnu').equals(ctx.id) ? 'parnu' : env.LOBBY.idFromName('rapla').equals(ctx.id) ? 'rapla' : env.LOBBY.idFromName('hameenlinna').equals(ctx.id) ? 'hameenlinna' : env.LOBBY.idFromName('helsinki').equals(ctx.id) ? 'helsinki' : env.LOBBY.idFromName('riga').equals(ctx.id) ? 'riga' : 'tartu';
     this.course = courseOf(this.city);
+    // (the lap its online races go round, where it is not that one: Riga's race on Biķernieki's rallycross track, Martin 27 Dec 2026)
+    this.raceCourse = raceCourseOf(this.city);
     this.gates = this.city === 'tartu' ? GATES : { ...GATES, toomemagi: lapGatesOf(this.course.LAP, this.course.LAP_GATES) };
     // (Rapla's room: its track 'rx' is the SUPERMOTO gravel lap, src/race/smrules.js, 14 Dec 2026; its own gates, least lap and check)
     // (Tallinn's room: Tapa's autocross, src/race/taparules.js, 23 Dec 2026)
     // (Helsinki's: Vantaa's kart track, src/race/vantaarules.js, 24 Dec 2026)
     // (Hämeenlinna's: Ahvenisto's rallycross, src/race/ahvrxrules.js, 25 Dec 2026)
-    const own = { rapla: { R: SM_RULES, min: SM_LAP_MIN, check: SM_CHECK }, tallinn: { R: TAPA_RX, min: TAPA_LAP_MIN, check: TAPA_CHECK }, helsinki: { R: VANTAA_RX, min: VANTAA_LAP_MIN, check: VANTAA_CHECK }, hameenlinna: { R: AHVRX_RX, min: AHVRX_LAP_MIN, check: AHVRX_CHECK } }[this.city];
+    const own = { rapla: { R: SM_RULES, min: SM_LAP_MIN, check: SM_CHECK }, tallinn: { R: TAPA_RX, min: TAPA_LAP_MIN, check: TAPA_CHECK }, helsinki: { R: VANTAA_RX, min: VANTAA_LAP_MIN, check: VANTAA_CHECK }, hameenlinna: { R: AHVRX_RX, min: AHVRX_LAP_MIN, check: AHVRX_CHECK }, riga: { R: BIKRX_RX, min: BIKRX_LAP_MIN, check: BIKRX_CHECK } }[this.city];
     if (own) this.gates[RX_TRACK] = { first: near(own.R.FINISH_I, own.R.P, 16), pass: [...own.R.CPS.map((i) => near(i, own.R.P, 25)), near(own.R.FINISH_I, own.R.P, 16)] };
     this.rxCheck = own?.check || { rxCheck, rxLoose };
     this.rxMin = own?.min || RX_LAP_MIN;
@@ -1733,10 +1740,11 @@ export class Lobby extends DurableObject {
 
   // what a lap of this room is held to its seen line by (seenline.js), none outside LINE_ROOMS: its car, the penalty seconds in its time, and
   // those that places seen earn by the track's own limits
+  checkOf(track) { return track === SPEED_TRACK ? SPEED_CHECK : this.rxCheck; }
   lineOf(car, track, pen) {
-    if (!LINE_ROOMS.has(this.city) || !CARS[car] || (track !== TRACK && track !== RX_TRACK)) return null;
+    if (!LINE_ROOMS.has(this.city) || !CARS[car] || (track !== TRACK && !isCourse(track))) return null;
     const dims = dimsOf(CARS[car]);
-    return { car, pen, penSeen: (xs, zs, yaws) => (track === RX_TRACK ? this.rxCheck.rxPen(xs, zs, yaws, dims) : (this.raplaLimits ||= (this.city === 'helsinki' ? thunderLimits : this.city === 'riga' ? bikLimits : ahvLimits)(this.course.LAP)).penIn(xs, zs, yaws, dims, 0.4)) };
+    return { car, pen, penSeen: (xs, zs, yaws) => (isCourse(track) ? this.checkOf(track).rxPen(xs, zs, yaws, dims) : (this.raplaLimits ||= (this.city === 'helsinki' ? thunderLimits : this.city === 'riga' ? bikLimits : ahvLimits)(this.course.LAP)).penIn(xs, zs, yaws, dims, 0.4)) };
   }
 
   // How near play comes to each of the server's limits (Martin 26 Nov 2026: "check other such places as well to make
@@ -2342,7 +2350,7 @@ export class Lobby extends DurableObject {
       why = checkTrace(await gunzip(bytes, 2000000), track, ms - (lap.pen || 0) * 1000, drive, this.gates);
       // the seconds for its hard crashes into walls must be in its time (the page adds them; one that left them out)
       // (not on the rallycross, whose lap adds none: a car thrown at its tyres is slowed by them)
-      const crashPen = track === RX_TRACK ? 0 : (drive.crashes || 0) * CRASH_PEN;
+      const crashPen = isCourse(track) ? 0 : (drive.crashes || 0) * CRASH_PEN;
       if (!why && crashPen > (lap.pen || 0)) { why = `crash: the drive has ${drive.crashes} of them, its time ${lap.pen || 0} s of penalty`; told = 'crash'; }
       // and on Tallinn's lap the seconds for its penalty corners (src/race/piritacuts.js; 0.4 m past the line here, so
       // a drive the page saw stay just inside is not refused over a centimetre)
@@ -2373,7 +2381,7 @@ export class Lobby extends DurableObject {
         launch = lim?.full?.pull?.[0] || 0;
         if (track === 'raadi') stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch, where);
         // (a rallycross lap: its places on the course's gravel, judged there as loose ground: worker/rxcheck.js)
-        if (track === RX_TRACK) where.loose = this.rxCheck.rxLoose(drive.xs, drive.zs);
+        if (isCourse(track)) where.loose = this.checkOf(track).rxLoose(drive.xs, drive.zs);
         // (the velodrome's bends are banked: a car turns there far harder than its tyres would on the flat)
         const j = judgeDrive(drive.xs, drive.zs, drive.ys, lim, { roll: drive.roll, loose: where.loose, noGas: true, ...(track === VELO_TRACK ? { grip: VELO_GRIP_K } : {}) });
         if (lim) this.margin('car', Math.max(j.pull, j.grip, j.stop, j.top));
@@ -2385,7 +2393,7 @@ export class Lobby extends DurableObject {
       // a velodrome lap by its own rules: from the line round the oval, its penalty seconds (worker/velocheck.js)
       if (!why && track === VELO_TRACK) { const v = veloCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen); if (v) { why = `velo: ${v}`; told = 'velo'; } }
       // a rallycross lap by its own rules: from the line round the course, its corner cuts' seconds (worker/rxcheck.js)
-      if (!why && track === RX_TRACK) { const v = this.rxCheck.rxCheck(drive.xs, drive.zs, lap.pen || 0, drive.yaws, dimsOf(CARS[car])); if (v) { why = `rx: ${v}`; told = 'rx'; } }
+      if (!why && isCourse(track)) { const v = this.checkOf(track).rxCheck(drive.xs, drive.zs, lap.pen || 0, drive.yaws, dimsOf(CARS[car])); if (v) { why = `rx: ${v}`; told = 'rx'; } }
       if (!why && track === 'raadi') { const st = stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch); if (st) { why = `stage: ${st}`; told = 'stage'; } }
       // its split times as the drive has them (they are only what other drivers' deltas are against, so ones that do
       // not hold are dropped, not the run): within 0.6 s, and the seconds for its crashes may be in them
@@ -2526,7 +2534,7 @@ export class Lobby extends DurableObject {
         // game's own online list tags it (src/main.js hotTrack): Tallinn's velodrome oval or the Pirita-Kose lap, Tartu's
         // Toomemägi lap (a Majoraadi run has its own status). Not in an online race (its place shows there).
         const pe = a.drv && !r && this.poses.get(a.id), pp = pe && now - pe.t < 5000 && (pe.p[20] & 8) ? pe.p : null;
-        const hot = !pp ? null : this.city === 'parnu' ? 'audru' : this.city === 'rapla' ? 'rapla' : this.city === 'hameenlinna' ? 'ahvenisto' : this.city === 'helsinki' ? (VANTAA_RX.inBox(pp[0], pp[1]) ? 'vantaa' : 'thunder') : this.city === 'riga' ? 'bikernieki' : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : TAPA_RX.inBox(pp[0], pp[1]) ? 'tapa' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
+        const hot = !pp ? null : this.city === 'parnu' ? 'audru' : this.city === 'rapla' ? 'rapla' : this.city === 'hameenlinna' ? 'ahvenisto' : this.city === 'helsinki' ? (VANTAA_RX.inBox(pp[0], pp[1]) ? 'vantaa' : 'thunder') : this.city === 'riga' ? (SPEED_RX.inBox(pp[0], pp[1], 0) ? 'speedway' : bikRxWay(pp[0], pp[1], pp[3]) ? 'bikrx' : 'bikernieki') : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : TAPA_RX.inBox(pp[0], pp[1]) ? 'tapa' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
         // (at the Ülenurme drag strip: on a run or a line, or done with a run under a minute ago, one group at the top
         // under the Majoraadi runs, Martin 4 Dec 2026; worker/drag.js pool)
         const dp = !r && this.drag.pool(a, now);
@@ -2578,7 +2586,7 @@ export class Lobby extends DurableObject {
         const pen = Number.isInteger(l?.pen) && l.pen > 0 && l.pen <= 600 ? l.pen : 0;
         if (!said || !car || !(ms - pen * 1000 >= (track === RX_TRACK ? this.rxMin : STAGES[track] || this.lapMin) && ms <= 3600000)) continue;
         // (a rallycross lap only in a room that has such a course)
-        if (track === RX_TRACK && !RX_ROOMS.has(this.city)) continue;
+        if ((track === RX_TRACK && !RX_ROOMS.has(this.city)) || (track === SPEED_TRACK && this.city !== 'riga')) continue;
         // (a practice track's, from a page opened before it was one: answered as saved, so it stops sending it, and not kept)
         if (track === RX_TRACK && RX_PRACTICE.has(this.city)) { ok.push(ms); continue; }
         // a time under a racist slur: answered as saved, so the browser stops sending it, and not kept
@@ -2601,14 +2609,14 @@ export class Lobby extends DurableObject {
         // (enough new laps from this address this hour, or under this name today: not kept, and not sent again)
         if (this.over(`L|${ip}`, LAPS_IP_HOUR, 3600000)) { ok.push(ms); continue; }
         const at = new Date(end), day = tartuDay(at);
-        if (this.sql.exec("SELECT COUNT(*) AS n FROM laps WHERE name = ? COLLATE NOCASE AND day = ? AND track NOT IN ('drag', ?)", name, day, VELO_TRACK).one().n >= LAPS_NAME_DAY) { ok.push(ms); continue; }
+        if (this.sql.exec("SELECT COUNT(*) AS n FROM laps WHERE name = ? COLLATE NOCASE AND day = ? AND track NOT IN ('drag', ?, ?)", name, day, VELO_TRACK, SPEED_TRACK).one().n >= LAPS_NAME_DAY) { ok.push(ms); continue; }
         ok.push(ms);
         // split times: rising whole milliseconds inside the lap, with the checkpoint list they are for
         const sp = Array.isArray(l?.splits) && l.splits.length && l.splits.length <= 12 ? l.splits.map((v) => Math.round(Number(v))) : null;
         const cp = typeof l?.cp === 'string' && /^[0-9,]{1,80}$/.test(l.cp) ? l.cp : null;
         // (a lap of the circuit, or a stage run with its split lines' times: src/race/raadirules.js SPLITS)
         const good = (track === TRACK || STAGES[track]) && sp && cp && sp.length === cp.split(',').length && sp.every((v, k) => v > (k ? sp[k - 1] : 0) && v < ms);
-        const row = { track, name, car, ms, at: at.toISOString(), day, splits: good ? sp : null, cp: good ? cp : null, inp: cleanInp(l?.inp), ty: track === RX_TRACK ? rxTyres(l?.ty) : l?.ty === 'gravel' ? 'gravel' : null, pen: pen || null };
+        const row = { track, name, car, ms, at: at.toISOString(), day, splits: good ? sp : null, cp: good ? cp : null, inp: cleanInp(l?.inp), ty: isCourse(track) ? rxTyres(l?.ty) : l?.ty === 'gravel' ? 'gravel' : null, pen: pen || null };
         // a time that would be the car's best of all time or of today, or one of its ten best, waits for its replay (see "Replays")
         const hold = this.wouldLead(row) ? 1 : null;
         this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, splits, cp, sid, inp, ty, pen, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

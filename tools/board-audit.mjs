@@ -123,7 +123,7 @@ async function audit(city) {
       if (row.stage) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE RUN DOES NOT HOLD by the stage's rules (${row.stage})`);
     }
     if (l.track === 'rx') {
-      const { rxCheck, rxLoose } = city === 'rapla' ? RXC.SM_CHECK : city === 'hameenlinna' ? RXC.AHVRX_CHECK : city === 'helsinki' ? RXC.VANTAA_CHECK : RXC;
+      const { rxCheck, rxLoose } = city === 'rapla' ? RXC.SM_CHECK : city === 'hameenlinna' ? RXC.AHVRX_CHECK : city === 'helsinki' ? RXC.VANTAA_CHECK : city === 'riga' ? RXC.BIKRX_CHECK : RXC;
       row.rx = rxCheck(xs, zs, l.pen || 0);
       if (row.rx) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE LAP DOES NOT HOLD by the ${city === 'rapla' ? 'SUPERMOTO lap' : 'rallycross'}'s rules (${row.rx})`);
       where.loose = rxLoose(xs, zs);

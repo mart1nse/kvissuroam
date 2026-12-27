@@ -157,15 +157,15 @@ for u, v in ((9.9, -0.6), (12.6, -0.6), (19.0, -0.6)):                        # 
 
 # ---------------------------------------------------------------- the vault: its walls, its two ends, the brick over them
 def old(u, v, y):
-    """Old brick: red, some of it burnt dark, pale with lime in clouds."""
-    n = noise((u + v) * 1.4, y * 1.5 + v, 4.0); return mixed(mixed(RED, OLD, noise(u * 2.3, y * 2.1 + v * 1.7, 1.0)), 0xdcb491, max(0.0, min(0.6, (n - 0.5) * 1.7)))
-FLOORT = lambda i, j: mixed(0x9c4a38, 0x7a4a48, 0.9 if (i * 13 + j * 7) % 11 == 0 else 0.35 * (((i * 7 + j * 5) % 4) / 3))
-hall(H.poly, 'lit pavers', FLOORT, None, size=0.95)
+    """The vault's own old brick (its picture's colours, src/world/tilelist.js), redder here, sooty there."""
+    return mixed(mixed(0xffe4d6, 0xe2d2c8, noise(u * 2.3, y * 2.1 + v * 1.7, 1.0)), 0xb8a89e, max(0.0, min(0.6, (noise((u + v) * 1.4, y * 1.5 + v, 4.0) - 0.5) * 1.7)))
+FLOORT = lambda i, j: mixed(0xffffff, 0xc4b4b0, 0.9 if (i * 13 + j * 7) % 11 == 0 else 0.35 * (((i * 7 + j * 5) % 4) / 3))
+hall(H.poly, 'lit quarry', FLOORT, None, size=0.95)
 NL = Line((U0, V0), (U1, V0), (0, 1)); SL = Line((U0, V1), (U1, V1), (0, -1)); EW = Line((U0, V0), (U0, V1), (1, 0)); EE = Line((U1, V0), (U1, V1), (-1, 0)); HALF = (V1 - V0) / 2; MID = (V0 + V1) / 2
 mine = [arch(NL.at(d['line'].p(d['s'])[0], V0), d['w'], FL, 16.35, 0.85, 10) for d in DOORS]
-face(k, 'lit brick', NL, sheet(0, NL.L, FL, SPRING).difference(unary_union(mine)), 1.5, old); face(k, 'lit brick', SL, sheet(0, SL.L, FL, SPRING), 1.6, old)
+face(k, 'lit oldbrick', NL, sheet(0, NL.L, FL, SPRING).difference(unary_union(mine)), 1.5, old); face(k, 'lit oldbrick', SL, sheet(0, SL.L, FL, SPRING), 1.6, old)
 for d, q in zip(DOORS, shapes):
-    c = d['line'].at(q.centroid.x, 0); g = arch(c, d['w'], FL, 16.35, 0.85, 10); gate(d, g, 0x3d3634, 2.0, 0xb76a4d, leaves='flat', glow=(0x5a3a2c, 0xb0744a, 0x9a6a48)); jambs(NL, NL.at(q.bounds[0], V0), NL.at(q.bounds[2], V0), -2.0, 0, 24.5); reveal(s, F, q, 0, 0.5, dim(BRICK, 0.8), 'brick', foot=False)
+    c = d['line'].at(q.centroid.x, 0); g = arch(c, d['w'], FL, 16.35, 0.85, 10); gate(d, g, 0x3d3634, 2.0, 0xf0e2da, side='lit oldbrick', leaves='flat', glow=(0x5a3a2c, 0xb0744a, 0x9a6a48)); jambs(NL, NL.at(q.bounds[0], V0), NL.at(q.bounds[2], V0), -2.0, 0, 24.5); reveal(s, F, q, 0, 0.5, dim(BRICK, 0.8), 'brick', foot=False)
 X = [NL.L, *[v for q in mine[::-1] for v in (q.bounds[2], q.bounds[0])], 0.0]
 for b, a in zip(X[::2], X[1::2]): wall(NL.p(a), NL.p(b), (0, 1), 24.5)
 wall(SL.a, SL.b, (0, -1), 24.5); wall(EW.a, EW.b, (1, 0), 24.5); wall(EE.a, EE.b, (-1, 0), 24.5)
@@ -173,12 +173,12 @@ prof = lambda t: (-HALF * math.cos(math.pi * t), SPRING + RISE * (1 - abs(2 * t 
 n, m = 18, 16
 for i in range(m):
     u0, u1 = U0 + (U1 - U0) * i / m, U0 + (U1 - U0) * (i + 1) / m
-    for j in range(n): (o0, y0), (o1, y1) = prof(j / n), prof((j + 1) / n); k.face('lit brick', [(u0, MID + o0, y0), (u1, MID + o0, y0), (u1, MID + o1, y1), (u0, MID + o1, y1)], old, (0, -(o0 + o1) / 2 / HALF, -1.0 if abs(o0 + o1) < HALF else -0.35))
+    for j in range(n): (o0, y0), (o1, y1) = prof(j / n), prof((j + 1) / n); k.face('lit oldbrick', [(u0, MID + o0, y0), (u1, MID + o0, y0), (u1, MID + o1, y1), (u0, MID + o1, y1)], old, (0, -(o0 + o1) / 2 / HALF, -1.0 if abs(o0 + o1) < HALF else -0.35))
 under = Polygon([(0, FL), *[(HALF + prof(j / n)[0], prof(j / n)[1]) for j in range(n + 1)], (2 * HALF, FL)]); inside_ = under.buffer(-0.02)
 doorw, nichew = sheet(6.0, 7.0, GAL, GAL + 2.0), arch(HALF, 0.95, 22.05, 23.1, 0.47, 8); wine, low = arch(HALF, 1.7, GAL + 0.5, GAL + 1.9, 0.6, 8), arch(HALF, 2.6, FL, 15.9, 0.8, 10)
-face(k, 'lit brick', EW, under.difference(unary_union([doorw, nichew])), 1.5, old); face(k, 'lit brick', EE, under.difference(unary_union([wine, low])), 1.5, old)
-face(k, 'lit wood', EW, doorw, 1.2, 0x3c332f, -0.12); reveal(k, EW, doorw, 0, 0.12, OLD, 'lit brick'); reveal(k, EW, nichew, 0, 0.6, 0xd8cfc0); face(k, 'lit render', EW, nichew, 1.0, 0xe6dcc8, -0.6); H.lamps.append((U0 + 0.5, MID, 22.6, 2.2))
-window(k, EE, wine, 0.8, 0xc08a68, 0, (2, 3), 0x4a3a30); reveal(k, EE, low, 0, 1.2, dim(OLD, 0.9), 'lit brick'); face(k, 'lit wood', EE, low, 1.2, 0x4a3b34, -1.2); band(k, EE, wine, 0.2, 0xb5694c, 0, 0.04, 'lit brick', False)
+face(k, 'lit oldbrick', EW, under.difference(unary_union([doorw, nichew])), 1.5, old); face(k, 'lit oldbrick', EE, under.difference(unary_union([wine, low])), 1.5, old)
+face(k, 'lit wood', EW, doorw, 1.2, 0x3c332f, -0.12); reveal(k, EW, doorw, 0, 0.12, 0xf0e2da, 'lit oldbrick'); reveal(k, EW, nichew, 0, 0.6, 0xd8cfc0); face(k, 'lit render', EW, nichew, 1.0, 0xe6dcc8, -0.6); H.lamps.append((U0 + 0.5, MID, 22.6, 2.2))
+window(k, EE, wine, 0.8, 0xc08a68, 0, (2, 3), 0x4a3a30); reveal(k, EE, low, 0, 1.2, 0xd8c8c0, 'lit oldbrick'); face(k, 'lit wood', EE, low, 1.2, 0x4a3b34, -1.2); band(k, EE, wine, 0.2, 0xffe8dc, 0, 0.04, 'lit oldbrick', False)
 EW.block(k, 'lit wood', 2.6, 10.0, 0, 0.75, 21.15, 21.3, WOOD, 'i'); H.lamps += [(U0 + 0.9, MID + e, 21.9, 1.3) for e in (-2.6, 2.6)]      # (the long shelf high up on the western end, with its barrels and wheels)
 def barrel_(u, v, y, r=0.27, h=0.66, c=WOOD): k.lathe('lit wood', u, v, [(r * 0.8, y), (r, y + h * 0.35), (r, y + h * 0.65), (r * 0.8, y + h), (0.0, y + h)], c, 10); [k.lathe('lit metal', u, v, [(r * 0.97, y + h * q - 0.02), (r * 0.97, y + h * q + 0.02)], IRON, 10, cap=False) for q in (0.2, 0.8)]
 def wheel(l, x, y, r, o=0.1, c=0x9a7350):

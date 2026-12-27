@@ -6,7 +6,7 @@
 //  - the walls: a car driven at the border every 20 m on both sides never comes through a wall or a fence that stands there;
 //  - a robot's two laps in the 190E through the lap's own clock: both timed, both checkpoints, no penalty, never stopped.
 // Ends with exit code 1 when one does not hold.
-//   node tools/bikernieki-test.mjs [port=5198] [secs=420] [only=road|walls|laps] [from= to=: walls between two stations]        (vite dev server; Playwright; about 3 minutes)
+//   node tools/bikernieki-test.mjs [port=5198] [secs=420] [only=road|walls|laps|rx] [from= to=: walls between two stations]        (vite dev server; Playwright; about 3 minutes)
 import { createRequire } from 'module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -69,7 +69,7 @@ if (doing('road')) {
     while (!t.info().done) await new Promise((ok) => setTimeout(ok, 200));
     const see = (name, x, y, z) => { o.n++; const d = y - w.heightAt(x, z); if (d !== d) o.none++; else if (/^(bikernieki lines|bikernieki paint|thin lines)$/.test(name) ? Math.abs(d) > 0.08 : d > 0.28 || d < -0.32) o.off.push([name, Math.round(x), Math.round(z), +d.toFixed(2)]); };
     const walk = (q) => {
-      if (/^bikernieki (?!lines|kerbs|bushes)/.test(q.name) && q.instanceMatrix) { const a = q.instanceMatrix.array; for (let i = 0; i < a.length; i += 16) see(q.name, a[i + 12] + q.position.x, a[i + 13] + q.position.y, a[i + 14] + q.position.z); }
+      if (/^bikernieki (?!lines|kerbs|bushes)/.test(q.name) && q.instanceMatrix) { const a = q.instanceMatrix.array; for (let i = 0; i < q.count * 16; i += 16) see(q.name, a[i + 12] + q.position.x, a[i + 13] + q.position.y, a[i + 14] + q.position.z); }
       if (/^(bikernieki lines|bikernieki paint|thin lines)$/.test(q.name)) { const a = q.geometry.attributes.position; for (let i = 0; i < a.count; i++) see(q.name, a.getX(i), a.getY(i), a.getZ(i)); }
       for (const c of q.children) walk(c);
     };
@@ -141,6 +141,41 @@ if (doing('laps')) {
   check('both checkpoints timed on each', lap.laps.length > 0 && lap.laps.every((l) => l.splits?.length === 2), JSON.stringify(lap.laps.map((l) => l.splits)));
   check('the robot hit nothing and never stopped', !lap.hits.length && lap.slow === 0, `${JSON.stringify(lap.hits.slice(0, 6))}, ${lap.slow} steps under 2 m/s`);
   check('tarmac under the car all the way', (lap.surf[1] || 0) === lap.steps, JSON.stringify(lap.surf));
+}
+if (doing('rx')) {
+  // the rallycross track inside it (src/race/bikrx.json): two laps by its own clock, the ground under the car, and what the circuit's laps feel of it
+  const RX = JSON.parse(readFileSync(here('../src/race/bikrx.json'))), PALE = JSON.parse(readFileSync(here('../src/world/riga/bikrx-plan.json'))).pale;
+  const lap = await p.evaluate(({ secs, P, CP }) => {
+    const g = __game, car = g.car, rx = g.rx, dt = 1 / 60, N = P.length;
+    g.goRx(); g.sim(1, {});
+    const wrap = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+    const curv = (i) => { const a = P[(i - 6 + N) % N], b = P[i % N], c = P[(i + 6) % N]; return Math.abs(wrap(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]))) / 6; };
+    let i = 0, bd = 1e9; for (let k = 0; k < N; k++) { const d = Math.hypot(P[k][0] - car.x, P[k][1] - car.z); if (d < bd) { bd = d; i = k; } }
+    const o = { from: i, laps: [], surf: {}, slow: 0, hits: [], msgs: [], feel: CP.filter(([x, z]) => g.world.gravelAt(x, z) > 0).length }, n0 = rx.laps.length; let moving = false, was = 0;
+    for (let k = 0; k < secs / dt && rx.laps.length < n0 + 2; k++) {
+      let d = 1e9, j = i;
+      for (let m = i - 3; m <= i + 12; m++) { const q = P[((m % N) + N) % N], e = Math.hypot(car.x - q[0], car.z - q[1]); if (e < d) { d = e; j = ((m % N) + N) % N; } }
+      i = j;
+      let sp = 40; for (let a = 0; a < 90; a += 3) sp = Math.min(sp, Math.sqrt(3.6 / Math.max(curv(i + a), 1e-4) + 2 * 2.6 * Math.max(0, a - 3)));
+      sp = Math.max(6, sp);
+      const t = P[(i + 5 + Math.round(Math.abs(car.vx) * 0.4)) % N], e = wrap(Math.atan2(t[0] - car.x, -(t[1] - car.z)) - car.yaw);
+      g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: Math.max(0, Math.min(0.9, (car.vx - sp - 0.5) * 0.45)), steer: Math.max(-1, Math.min(1, e * 2)) });
+      rx.update(car, car.spec.id, car.spec.short, 'kb');
+      if (car.vx > 8) moving = true;
+      if (moving && car.vx < 2) o.slow++;
+      if (was - car.vx > 1.2) o.hits.push([i, +was.toFixed(1), +car.vx.toFixed(1)]);
+      was = car.vx; o.surf[car.surface] = (o.surf[car.surface] || 0) + 1;
+      const m = document.querySelector('#lapmsg')?.textContent; if (m && !o.msgs.includes(m)) o.msgs.push(m);
+    }
+    o.end = i; o.laps = rx.laps.slice(n0).map((l) => ({ ms: l.ms, pen: l.pen || 0, splits: l.splits || null }));
+    return o;
+  }, { secs: +arg('secs', '260'), P: RX.pts, CP: LAP.pts.flatMap((q, i) => [q, SHAPE.L[i], SHAPE.R[i]]) });
+  console.log(JSON.stringify(lap));
+  check('rallycross: two laps timed, no penalty', lap.laps.length >= 2 && lap.laps.every((l) => l.ms > 40000 && l.ms < 120000 && !l.pen), lap.laps.map((l) => (l.ms / 1000).toFixed(2) + (l.pen ? ` +${l.pen}` : '')).join(', '));
+  check('rallycross: the robot hit nothing and never stopped', !lap.hits.length && !lap.slow, `${JSON.stringify(lap.hits.slice(0, 6))}, ${lap.slow}`);
+  const part = (lap.surf[2] || 0) / ((lap.surf[1] || 0) + (lap.surf[2] || 0)), long = PALE.reduce((s, [a, b]) => s + b - a, 0) / RX.pts.length;
+  check('rallycross: its pale part is gravel to the car', part > long * 0.7 && !lap.surf[0], `${(part * 100).toFixed(0)} % of the time, ${(long * 100).toFixed(0)} % of the way`);
+  check("the circuit's own road has none of that gravel", lap.feel === 0, `${lap.feel} places`);
 }
 check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 await b.close();

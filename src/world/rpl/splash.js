@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { haze } from '../../still.js';
 import { DAMP, detailAt, WAKE_N } from '../terrain.js';
 import { dried } from '../../wetalpha.js';
-import { dampAt, poolLess } from '../wetground.js';
+import { LAP_M, dampAt, lapDamp, lapOff, lapPool, lapWet, poolLess } from '../wetground.js';
 
 const G = 9.8;
 const DROP_LIFE = 0.75, MIST_LIFE = 1.3, TRAIL_LIFE = 1.6, GRIT_LIFE = 1.1;
@@ -208,14 +208,18 @@ export function createRaplaSplash(scene, { phone = false, plain = false, rain = 
   // how much water stands at (x, z) on ground `surf` (0 grass, 1 paving, 2 gravel): 0 dry .. 1 a full puddle; `fine`
   // (out[1]): damp without standing water, for the fine spray
   const out = [0, 0];
+  let dusty = null;
   function depth(x, z, surf) {
     out[0] = out[1] = 0;
+    if (surf === 2 && dusty && dusty(x, z) > 0) return out;       // (a dusty bed is dry: Biķernieki's rallycross)
     // (Riga's streets after rain: where the ground's program has its puddles, src/world/wetground.js; all else of them wet)
     if (rain && DAMP.rain.value > 0) {
       const k = Math.min(1, DAMP.rain.value), n = 0.45 * (detailAt(x * 0.0035 + 0.4, z * 0.0035 + 0.4) * 2 - 1) + 0.55 * (detailAt(z * 0.017 + 0.2, x * 0.017 + 0.2) * 2 - 1);
       // (and where it has dried a little, by the same rule as the road is drawn: src/world/riga/dry.js)
-      const dry = dried.at(x, z), line = dry > 0 ? dry * (1 - step(1.8, 4.4, dried.off(x, z) + 6 * (n - 0.5))) : 0, wet = dry > 0 ? dampAt(dry, n, line) : 1;
+      const dry = dried.at(x, z), way = dry > 0 ? dried.off(x, z) : 99, off = dry > 0 ? lapOff(way, n) : 1, line = dry * (1 - off), lap = dry * (1 - step(LAP_M[0], LAP_M[1], way)), wet = dry > 0 ? dampAt(dry, n, line) * (1 - lap) : 1;
       out[0] = surf === 1 ? 0.75 * k * wet * step(0.615, 0.70, n - poolLess(dry, line)) : 0; out[1] = surf === 1 ? 0.12 * k * wet * wet : 0.06 * k;       // (a film, no more: a fine veil behind the car)
+      // (the dried lap's own patches and pools, as Rapla's: a pool on the tarmac six tenths of a puddle)
+      if (lap > 0 && surf === 1) { const w = k * lapWet(detailAt, x, z, off, n); out[0] = Math.max(out[0], 0.6 * lap * lapPool(w, n)); out[1] = Math.max(out[1], 0.12 * lap * lapDamp(w, n)); }
       return out;
     }
     const r = DAMP.rect.value;
@@ -360,6 +364,7 @@ export function createRaplaSplash(scene, { phone = false, plain = false, rain = 
     info: () => ({ thrown, sprayed, gritted, plunged, ready: !!px }),
     plunge,
     update(car, world, dt) {
+      dusty = world.dustAt || null;
       clock += dt;
       // (the clock is kept small for the card's sums: every hour it starts again, and what flies then is dropped)
       if (clock > 3600) { clock = 0; last = -10; wkt.fill(-100); wetAt.fill(-100); info.fill(-100); for (let i = 0; i < N; i++) info[i * 3 + 1] = 0; aInfo.clearUpdateRanges?.(); aInfo.needsUpdate = true; }

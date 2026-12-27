@@ -12,7 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '../../../')
 sys.path.insert(0, ROOT + 'tools/race')
 import made_line
-from made_line import load_bake, make, ribbons, write
+from made_line import ease, load_bake, make, ribbons, write
 from scipy.sparse.linalg import splu
 
 
@@ -42,8 +42,19 @@ made_line.lsq_linear = quick
 B = load_bake('bikernieki')
 RND = np.random.default_rng(1966)
 DAY = '2026-12-24'
-used, marks, rs, cs, out = make(B, RND, 48, room=1.3, clear=1.0, day=DAY)
+# The start straight as he drives it (27 Dec 2026, Martin, with a recording: "after coming out of the last corner, move slowly to the left, about when the
+# barrier on the left start turning in right, go smoothly to the kerbs inside and then smoothly to th eoutside kerb on the left before turning in to
+# the righthander"); read off its frames by the lap's clock and the speed. By least bend alone it ran down the road's middle there.
+HELD = [(3654, -1, 5.0), (70, -1, 2.9), (120, -1, 2.6), (282, 1, 1.4), (314, 1, 1.3), (420, -1, 1.4), (436, -1, 1.3)]
+used, marks, rs, cs, out = make(B, RND, 48, room=1.3, clear=1.0, day=DAY, near=0.55, held=HELD)
 ribbon = ribbons(B, marks)
+# A line one sees (27 Dec 2026; Martin: "also perhaps add the ideal line too?", of a circuit that had one, 8 m wide, its edges lost in the
+# damp road's own blotches): whole over the 3 m or so where nearly every car runs, over within a metre to each side, with a faint
+# skirt where a few go; four fifths as dark on a straight as where cars brake and turn.
+top = np.maximum(out.max(1, keepdims=True), 0.05)
+firm = lambda a, b, x: ease((x - a) / (b - a))
+hard = B.blur1(firm(0.66, 0.8, top[:, 0]), 14.0, B.OS, 0, True)[:, None]
+out = np.maximum(0.35 * out, (0.8 + 0.2 * hard) * B.blur1(firm(0.35, 0.8, out / top), 0.4, B.OD, 1, False))
 
 
 def at(m, q):
@@ -51,6 +62,19 @@ def at(m, q):
     s = float(np.interp((m / 2) % B.N, np.arange(B.N + 1), B.SS)); x, z = B.centre(np.array([s])); tx, tz = B.frame(np.array([s]))
     return float(x[0] - tz[0] * q), float(z[0] + tx[0] * q)
 
+
+# into each bend: pairs of tyre marks along the line where cars brake for it, more of them the tighter it is
+mid = (out ** 2 * cs).sum(1) / np.maximum((out ** 2).sum(1), 1e-6); mid = B.blur1(mid, 4.0, B.OS, 0, True); M = len(rs)
+lx, lz = B.centre(rs); tx, tz = B.frame(rs); lx, lz = lx - tz * mid, lz + tx * mid
+way = np.unwrap(np.arctan2(np.roll(lx, -4) - np.roll(lx, 4), np.roll(lz, -4) - np.roll(lz, 4))); turn = np.abs(np.gradient(way)); turn[:9] = turn[9]; turn[-9:] = turn[-10]
+turn = B.blur1(turn, 5.0, B.OS, 0, True)
+for i in [i for i in range(M) if turn[i] > 0.007 and turn[i] == turn[np.arange(i - 45, i + 46) % M].max()]:
+    for _ in range(int(round(2 + 4 * min(1, turn[i] / 0.03)))):
+        L_ = RND.uniform(12, 38); s = np.arange(i - RND.uniform(18, 62) - L_ / 2, i, 0.8)[:int(L_ / 0.8)]; o = RND.normal(0, 0.45); dark = RND.uniform(0.35, 0.8)
+        j = np.round(s).astype(int) % M; w = RND.uniform(0.68, 0.76); x, z = B.centre(np.mod(s, B.LEN)); fx, fz = B.frame(np.mod(s, B.LEN))
+        for side in (-w, w):
+            q = mid[j] + o + side
+            ribbon(x - fz * q, z + fx * q, 0.21, dark * RND.uniform(0.75, 1), 5, 3)
 
 # the grid's launches: two staggered columns (src/race/grid.js), two streaks a car
 for row in range(12):

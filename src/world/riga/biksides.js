@@ -9,10 +9,11 @@ import { jobs } from '../../jobs.js';
 import { DATA } from '../../city.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
-import { at, find, N, PACKED } from './biktrack.js';
-import PLAN from './bikernieki-plan.json';
+import { at, find, N, PACKED, RXT } from './biktrack.js';
+import PLAN from './bikplan.js';
+import { FREE } from './biktyres.js';
 
-const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore'];
+const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings'];
 // a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
 const BAY = {
   block: [['block1', 'block2', 'block3'], 'blockfar', 2.5, 42, 620, 60, 1], long: [['long1', 'long2', 'long3'], 'longfar', 4, 42, 620, 60, 1], mossy: [['mossy1', 'mossy2'], 'mossyfar', 3, 42, 520, 60, 1],
@@ -20,40 +21,44 @@ const BAY = {
   panel: [['panel1'], 'panelfar', 4, 42, 620, 60, 1], scuffpanel: [['panel2'], 'panelfar', 4, 42, 620, 60, 1], tallpanel: [['tallpanel'], 'tallpanelfar', 4, 42, 520, 60, 1], whitewall: [['whitewall'], 'whitewallfar', 5, 42, 620, 60, 1], oldwall: [['oldwall'], 'oldwallfar', 5, 42, 520, 60, 1],
   palewall: [['palewall'], 'palewallfar', 5, 42, 520, 60, 1], limewall: [['limewall'], 'limewallfar', 4, 42, 620, 60, 1], beltlong: [['beltlong'], 'beltlongfar', 5, 34, 520, 40, 1],
   beltwall: [['beltwall1'], 'beltwallfar', 5, 42, 620, 60, 1], beltred: [['beltwall2'], 'beltredfar', 5, 42, 620, 60, 1], belttyres: [['belttyres1', 'belttyres2'], 'belttyresfar', 5, 34, 520, 40, 1],
-  tyrestack: [['tyrestack1', 'tyrestack2', 'tyrestack3'], 'tyrestackfar', 0.64, 26, 420, 32, 1], tyrered: [['tyrered1'], 'tyreredfar', 0.64, 26, 420, 32, 1], tyreblock: [['tyreblock1'], 'tyreblockfar', 2.4, 26, 420, 32, 1],
   gwall: [['gwall1', 'gwall2', 'gwall3', 'gwall4', 'gwall5', 'gwall6'], 'far', 4.6, 90, 620, 60, 1], gravwall: [['gravwall'], 'gravwallfar', 4.1, 60, 620, 60, 1], creeper: [['creeper1', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0], creepred: [['creeper2', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0],
   pipefence: [['pipefence', 'pipefence', 'pipefenceb', 'pipefence', 'pipefence'], 'pipefencefar', 2.5, 46, 340, 48, 0], catch: [['catch'], 'catchfar', 4, 60, 420, 60, 0], trapfence: [['trapfence'], 'trapfencefar', 4, 60, 420, 60, 0],
   catchflat: [['catchflat'], 'catchflatfar', 4, 60, 420, 60, 0], trapflat: [['trapflat'], 'trapflatfar', 4, 60, 420, 60, 0],
   trapfence6: [['trapfence6'], 'trapfence6far', 6, 60, 420, 60, 0], chainlink: [['chainlink'], 'chainlinkfar', 3, 46, 300, 48, 0], rail2: [['rail2'], 'rail2far', 4, 46, 420, 60, 0], rail2foot: [['rail2foot'], 'rail2footfar', 4, 46, 420, 60, 0],
   rail3: [['rail3'], 'rail3far', 3, 46, 420, 60, 0], rail3w: [['rail3w'], 'rail3wfar', 3, 46, 420, 60, 0], whiterail: [['whiterail'], 'whiterailfar', 5, 46, 420, 60, 0], whiterailshort: [['whiterailshort'], '', 2.7, 200, 200, 60, 0], maroonrail: [['maroonrail'], 'maroonrailfar', 4.5, 46, 300, 60, 0],
   cablerail: [['cablerail'], 'cablerailfar', 4.5, 40, 300, 60, 0], stockfence: [['stockfence'], 'stockfencefar', 2.4, 40, 220, 48, 0], edging: [['edging'], '', 2, 60, 60, 40, 0], barepanel: [['barepanel'], 'barepanelfar', 6, 42, 420, 60, 1],
-  jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0], tyrerow: [['tyrerow'], 'tyrerowfar', 5.2, 34, 420, 40, 1],
+  jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0],
+  // the rallycross track's: tyre walls under printed banners, blocks, boards, barriers (blender/rxwalls.py)
+  ...Object.fromEntries(['pink', 'yellow', 'blue', 'violet', 'white', 'teal', 'coral', 'night'].map((c) => [`rx${c}`, [[`rx${c}`], 'far', 5, 60, 420, 60, 1]])),
+  rxblocks: [['rxblocks'], 'far', 2.5, 46, 420, 60, 1], rxbluewall: [['rxbluewall'], 'far', 4, 60, 420, 60, 1], rxboard1: [['rxboard1', 'rxboard2'], 'far', 5, 80, 420, 60, 1], rxscreen: [['rxscreen'], 'far', 4, 60, 420, 60, 0],
+  rxwater1: [['rxwater1'], 'far', 2, 46, 420, 60, 1], rxwater2: [['rxwater2'], 'far', 2, 46, 420, 60, 1], rxbank: [['rxbank'], 'far', 5, 40, 360, 48, 1], rxrail: [['rxrail'], 'far', 3, 60, 420, 60, 0],
   crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
 };
 // (two pages of models have a cabin and a wooden pole each)
 const MODEL = { postkiosk: ['bikposts', 'kiosk'], kiosk: ['bikpit', 'kiosk'], woodpole: ['bikfences', 'woodpole'] };
 // (what is seen from far: a lot of its own each, and how near its fine form; the rest goes by squares of ground)
 const BIG = { gantry: 170, tower: 130, pitbuilding: 130, mast: 160, canopy: 110, floodmast: 120, grey: 130, red4: 130, main1: 130, main2: 130, main3: 130, speed4: 90, speed2: 90, cov4: 100, cov4r: 100, cov1: 90, open4: 100, open3: 100, open2: 90,
-  officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200 };
+  officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200, rxarm: 130, rxbig: 130 };
 const NIGH = 60, SQUARE = 70;
 
-async function picture() {
+async function picture(name) {
   const k = PACKED && !/[?&]ktx2=0/.test(location.search) ? ktx2Ready() : null;
-  if (k) try { return await k.loadAsync(`${DATA}bake/bik-graffiti.ktx2`); } catch (e) { console.warn('bik-graffiti.ktx2', e?.message || e); }
-  const t = await new THREE.TextureLoader().loadAsync(`${DATA}bake/bik-graffiti.jpg`);
+  if (k) try { return await k.loadAsync(`${DATA}bake/${name}.ktx2`); } catch (e) { console.warn(`${name}.ktx2`, e?.message || e); }
+  const t = await new THREE.TextureLoader().loadAsync(`${DATA}bake/${name}.jpg`);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 const rnd = (i, k) => { const n = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
 
 // a run's line as places 0.5 m apart or so, and how far along each is
-function lineOf(flat) {
+// (a circuit's run is metres along it and metres to the right of its middle, `flat` of the rallycross track's places on the map)
+function lineOf(flat, laid = false) {
   const X = [], Z = [], S = [];
   let far = 0;
   for (let i = 0; i + 3 < flat.length; i += 2) {
     const m0 = flat[i], q0 = flat[i + 1], m1 = flat[i + 2], q1 = flat[i + 3], n = Math.max(1, Math.ceil(Math.sqrt((m1 - m0) ** 2 + (q1 - q0) ** 2) * 1.5));
     for (let k = i ? 1 : 0; k <= n; k++) {
-      const [x, z] = at(m0 + ((m1 - m0) * k) / n, q0 + ((q1 - q0) * k) / n), j = X.length;
+      const m = m0 + ((m1 - m0) * k) / n, q = q0 + ((q1 - q0) * k) / n, [x, z] = laid ? [m, q] : at(m, q), j = X.length;
       if (j) far += Math.sqrt((x - X[j - 1]) ** 2 + (z - Z[j - 1]) ** 2);
       X.push(x); Z.push(z); S.push(far);
     }
@@ -67,8 +72,8 @@ function onLine(l, s) {
   return [l.X[l.w] + (l.X[l.w + 1] - l.X[l.w]) * t, l.Z[l.w] + (l.Z[l.w + 1] - l.Z[l.w]) * t];
 }
 // its bays from end to end: [x, z, yaw, half its length, how drawn out, its number]
-export function* baysOf([, side, flat], long) {
-  const l = lineOf(flat), n = Math.max(1, Math.round(l.far / long)), rising = flat[flat.length - 2] >= flat[0] ? side : -side;
+export function* baysOf([, side, flat, , laid], long) {
+  const l = lineOf(flat, laid), n = Math.max(1, Math.round(l.far / long)), rising = laid || flat[flat.length - 2] >= flat[0] ? side : -side;
   let a = onLine(l, 0);
   for (let i = 0; i < n; i++) {
     const b = onLine(l, (l.far * (i + 1)) / n), dx = b[0] - a[0], dz = b[1] - a[1], w = Math.sqrt(dx * dx + dz * dz);
@@ -87,8 +92,8 @@ export function behind(x, z, wide = 0) {
   }
   if (!walls) {
     walls = [new Float32Array(N), new Float32Array(N)];
-    for (const [, , flat] of PLAN.runs) {
-      const l = lineOf(flat);
+    for (const [, , flat, , laid] of PLAN.runs) {
+      const l = lineOf(flat, laid);
       for (let i = 0; i < l.X.length; i++) {
         const f = find(l.X[i], l.Z[i]);
         if (f.i < 0 || f.out <= 0 || f.out > 16) continue;
@@ -97,6 +102,7 @@ export function behind(x, z, wide = 0) {
       }
     }
   }
+  if (RXT.find(x, z).out < 6 + wide) return false;                      // (the rallycross track keeps its verges open to its walls)
   const f = find(x, z);
   if (f.i < 0) return true;
   const w = walls[f.q > 0 ? 1 : 0][f.i];
@@ -104,21 +110,27 @@ export function behind(x, z, wide = 0) {
 }
 const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
 
-export function* sides(group, h, { shadows = true, phone = false } = {}) {
-  let map = null, failed = false;
+export function* sides(group, h, { shadows = true, phone = false, tyres = null } = {}) {
   for (const f of FILES) askBake(f);
-  picture().then((t) => { map = t; }, (e) => { failed = true; console.warn('bik-graffiti', e?.message || e); });
-  while (!map && !failed) yield 'wait';
-  if (map) { map.name = 'bikernieki painted walls'; map.anisotropy = phone ? 2 : 8; ownPicture('graff', map); jobs.upload(map); yield; }
+  // (the painted walls' picture and the rallycross banners')
+  const got = [['bik-graffiti', ['graff']], ['bik-rx', ['rxprint', 'rxprintlit']]].map(([name, parts]) => { const t = { map: null, parts, done: false }; picture(name).then((m) => { m.name = name; t.map = m; t.done = true; }, (e) => { t.done = true; console.warn(name, e?.message || e); }); return t; });
+  for (const t of got) {
+    while (!t.done) yield 'wait';
+    if (!t.map) continue;
+    t.map.anisotropy = phone ? 2 : 8;
+    for (const p of t.parts) ownPicture(p, t.map);
+    jobs.upload(t.map);
+    yield;
+  }
   const files = {}, M = {}, f = phone ? 0.55 : 1, told = new Set();
-  for (const n of FILES) { const got = yield* bakedModels(n); if (got) { files[n] = got; Object.assign(M, got); } }
+  for (const n of FILES) { const own = yield* bakedModels(n); if (own) { files[n] = own; Object.assign(M, own); } }
   const model = (n) => { const w = MODEL[n], m = w ? files[w[0]]?.[w[1]] : M[n]; if (!m && !told.has(n)) { told.add(n); console.warn(`bikernieki: no model ${n}`); } return m; };
   const farOf = (n) => { const w = MODEL[n]; return w ? files[w[0]]?.[`${w[1]}far`] : M[`${n}far`]; };
   yield 'frame';
   // ---- what stands once, first (a lot reads the models before any of them has gone to the card)
   const lots = new Map();
   for (const [name, x, z, yaw, up] of PLAN.things) {
-    if (!model(name)) continue;
+    if (FREE.test(name) || !model(name)) continue;            // (free stacks: biktyres.js)
     const big = BIG[name], key = big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
     let l = lots.get(key);
     if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [] }));
@@ -136,6 +148,7 @@ export function* sides(group, h, { shadows = true, phone = false } = {}) {
     for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
     yield;
   }
+  if (tyres) yield* tyres.build(group, M, h);
   // ---- the runs: a list a model, a run's bays in turn, each leaned along the ground
   const lists = new Map(), put = (name, e) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push(e); };
   let no = 0;

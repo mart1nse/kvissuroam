@@ -1482,7 +1482,7 @@ export function createWater(world, { clear = false, shore = false } = {}) {
       // and each used to be looked at and drawn by itself in every frame); the river stays its own, and so does the
       // sea (Tallinn: its squares of 4 km, tools/bake/sea.py, are one mesh, not one each)
       geo.computeBoundingSphere();
-      const c = geo.boundingSphere.center, key = w.river ? 'river' : geo.boundingSphere.radius > 600 ? `own${cells.size}` : `${Math.floor(c.x / 1500)},${Math.floor(c.z / 1500)}`;
+      const c = geo.boundingSphere.center, key = w.river ? 'river' : w.moat ? 'moat' : geo.boundingSphere.radius > 600 ? `own${cells.size}` : `${Math.floor(c.x / 1500)},${Math.floor(c.z / 1500)}`;
       let cell = cells.get(key);
       if (!cell) cells.set(key, cell = { pos: [], nor: [], uv: [], idx: [], n: 0, lo: Infinity, hi: -Infinity });
       cell.lo = Math.min(cell.lo, w.level); cell.hi = Math.max(cell.hi, w.level);
@@ -1568,9 +1568,10 @@ export function createWater(world, { clear = false, shore = false } = {}) {
       }
       continue;
     }
+    // (a moat between walls of stone, Häme Castle's, is a piece of its own: no shallow bank along its edges, and its own level for the true mirror)
     // (the ponds of a square cut along the sectors' lines when their banks are read: a piece a sector. The square's
     // level stays the pieces' own, as the true mirror took it)
-    if (kinds && shore) {
+    if (kinds && shore && key !== 'moat') {
       for (const [k, geo] of waterTiles(P, I, level, SEC, G0)) {
         const sec = secOf(k, SEC);
         let t = pondSec.get(sec);

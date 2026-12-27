@@ -4,7 +4,9 @@ corner, by the goods' door in the south end or from the square by the lake; roun
 possible floor plan").
 Known: the outline, heights, doors, banners and roofs (the Land Board's laser flight and slanted air photographs, street pictures; src/world/jaaaeg.js has built
 the outside by them since November); what is shown inside (jaaaeg.ee: a woolly mammoth in its landscape, an Irish elk, a cave lion, a cave to play in, ice to
-touch, the polar bear Franz on the third floor). Guessed, for no plan was found: where each of them stands, the well through the floors, the desk, the shop and
+touch, the polar bear Franz on the third floor); how the halls look (photographs at visittartu.com: nearly black, a polished floor, the mammoth before a painted
+storm, elk, boulder and lion on a white base before a red steppe, three yellow rounds on the gallery, bear and penguin in one case, children's boards).
+Guessed, for no plan was found: where exactly each of them stands, the well through the floors, the desk, the shop and
 the café, how wide the doors are; ramps lie where steps and the goods' dock are.
 u: along the hall from its south end; v: across it, to the car park. What stands round the house is still src/world/jaaaeg.js.
 Run: /tmp/bv/bin/python tools/tartu/blender/jaaaeg.py"""
@@ -12,6 +14,9 @@ import sys
 
 import halls
 from inside import *
+sys.path.append(os.path.join(HERE, '..', '..', 'tln', 'blender'))
+from insides import art, lay, paint
+from jaaart import R as ART
 sys.path.append(os.path.join(HERE, '..', '..', 'riga', 'blender'))
 from statue import Field
 
@@ -116,19 +121,19 @@ s.bar('metal', (17.5, 4.5, RR + 0.32), (3.2, 11.5, RR + 0.32), 0.55, 0.5, 0xc3c6
 for v, u in ((1, 46), (5, 52), (7.5, 60)): s.box('metal', u - 0.6, u + 0.6, v - 0.7, v + 0.7, WING_T - 0.26, WING_T + 0.3, 0xcfd1d5, 'b')
 
 # ---------------------------------------------------------------- inside: rooms, floors
+art('jaa'); parts.hold(0.2); H.bright = 0.42; NIGHT, NIGHT2, LIGHT, POL = 0x36353a, 0x29282c, 0xe9e6df, 0xa39c92       # (walls and ceilings nearly black, what is shown stands in its own light; a floor of polished concrete)
 B0, B1, C0, C1 = 0.4, 40.8, 0.4, 22.9; ROOM, LOB, CAFE, TOWER = box(B0, C0, B1, C1), box(41.6, 10.9, 54.9, 19.0), box(41.6, -2.0, 65.5, 10.1), box(26.8, -2.0, 35.0, 0.4)
-G0, G1, J0, J1, T0 = 6.2, 35.0, 5.9, 17.4, 29.0; WELL = box(G0, J0, G1, J1)                     # (the well through the floors; T0: where the third floor's edge is)
+G0, G1, J0, J1, T0 = 6.2, 35.0, 5.9, 17.4, 29.0; WELL = box(G0, J0, G1, J1).union(box(10.0, J1, 29.0, C1))                     # (the well through the floors; T0: where the third floor's edge is)
 ICEF = lambda i, j: (0xc9d2da, 0xbcc7d1, 0xd3dae0)[(i * 2 + j * 3 + (i * j) % 3) % 3]; TIMBER = 0xc9a77c
-hall(ROOM, 'lit slabs', ICEF, 0xdfe5ea, size=1.45, cy=CL); H.halls[-1]['cy'] = CL; hall(TOWER, 'lit slabs', 0xbcc7d1, WHITE, size=1.4, cy=TOW_T - 0.7)
-with level(FL, LC, FL + 3.4): hall(LOB, 'lit slabs', ICEF, WHITE, size=1.45)
+hall(ROOM, 'lit concrete', POL, NIGHT2, size=2.4, cy=CL); H.halls[-1]['cy'] = CL; hall(TOWER, 'lit concrete', POL, WHITE, size=2.4, cy=TOW_T - 0.7)
+with level(FL, LC, FL + 3.4): hall(LOB, 'lit concrete', POL, WHITE, size=2.4)
 with level(FL, WC, FL + 3.4): hall(CAFE, 'lit boards', TIMBER, WHITE, size=1.8)
 JOIN = {'lobby': (box(40.8, 13.0, 41.6, 18.0), 15.5), 'cafe': (box(40.8, 2.3, 41.6, 7.3), 4.8), 'between': (box(45.9, 10.1, 50.9, 10.9), 48.4)}; PH = FL + 3.2
-for p, _ in JOIN.values(): hall(p, 'lit slabs', 0xaeb9c4, WHITE, size=1.3, cy=PH)
-for n, p in (('the glass doors', box(MAIN - 1.9, 19.0, MAIN + 1.9, 19.4)), ('the square', box(SQ - 1.7, 10.1, SQ + 1.7, 10.5)), ('the side door', box(SIDE - 1.65, 22.9, SIDE + 1.65, D)), ('the goods door', box(0, GOODS - 1.9, 0.4, GOODS + 1.9))): hall(p, 'lit slabs', 0xaeb9c4, WHITE, size=1.3, cy=DR[n]['head'])
+for p, _ in JOIN.values(): hall(p, 'lit concrete', POL, WHITE, size=2.4, cy=PH)
+for n, p in (('the glass doors', box(MAIN - 1.9, 19.0, MAIN + 1.9, 19.4)), ('the square', box(SQ - 1.7, 10.1, SQ + 1.7, 10.5)), ('the side door', box(SIDE - 1.65, 22.9, SIDE + 1.65, D)), ('the goods door', box(0, GOODS - 1.9, 0.4, GOODS + 1.9))): hall(p, 'lit concrete', POL, WHITE, size=2.4, cy=DR[n]['head'])
 H.base = [([(0, 0), (L, 0), (L, D), (0, D)], FL, CL), (list(TP.exterior.coords)[:-1], FL, CL - 1.4), (list(EP.exterior.coords)[:-1], FL, LC), (list(WP.exterior.coords)[:-1], FL, WC)]
 WALL_, BAND_ = 0xe6ebef, 0x5c7690
-def snow(s_, y, c):                                          # (the painted land over the gallery: ice mountains under an evening sky)
-    r_ = 28.9 + 1.5 * math.sin(s_ * 0.31 + 0.7) + 0.8 * math.sin(s_ * 0.83); return dim(mixed(0xf0d9d6, 0xb9cbe6, min(1, max(0, (y - r_) / 3.2))), 0.97 + 0.06 * c) if y > r_ else (0x9cc8e0, 0xbcdcec, 0xe4f2f8, 0x86b4d3, 0xd2e8f3)[int(c * 5)]
+shine((0.4, 0.4, 40.8, 22.9), CL, k=0.5, blur=5, at=(27.0, 16.5)); shine((41.6, 10.9, 54.9, 19.0), LC, k=0.5, blur=5); shine((41.6, -2.0, 65.5, 10.1), WC, k=0.3, blur=7)
 def jamb(l, s_, w, y1, deep, col=0xaeb9c4): P_ = head(s_, w, FL - 0.05, y1, 0, None); edge(k, l, P_, -deep, 0, 'lit render', col); jambs(l, s_ - w / 2, s_ + w / 2, -deep, 0, y1); return Polygon(P_)
 def room(l, y1, gaps=(), wins=(), cut=None, col=WALL_, band=BAND_, thick=0.4):
     """A wall inside: gaps [(middle, width, head)], wins [(from, to, y0, y1)] clear ones; its foot a dark band, what a car meets."""
@@ -139,13 +144,17 @@ def room(l, y1, gaps=(), wins=(), cut=None, col=WALL_, band=BAND_, thick=0.4):
     for a, w, _ in sorted(gaps): both(l.p(x), l.p(a - w / 2), l.n, TOP); x = a + w / 2
     both(l.p(x), l.p(l.L), l.n, TOP)
 RS, RN, RW, RE = Line((B0, C0), (B0, C1), (1, 0)), Line((B1, C0), (B1, C1), (-1, 0)), Line((B0, C0), (B1, C0), (0, 1)), Line((B0, C1), (B1, C1), (0, -1))
-room(RS, LOW, [((B0, GOODS), 3.8, DR['the goods door']['head'])]); room(RN, LOW, [((B1, 15.5), 5.0, PH), ((B1, 4.8), 5.0, PH)]); room(RE, LOW, [((SIDE, C1), 3.3, DR['the side door']['head'])]); room(RW, LOW, [((30.9, C0), 8.2, LOW - 0.3)], thick=0.02)
-for i, l in enumerate((RS, RN, RW, RE)): folded(k, l, rect(0, l.L, GAL, CL), max(6, round(l.L / 2.6)), 5, snow, 'lit render', 0, 50 + i, 0.1)
+room(RS, LOW, [((B0, GOODS), 3.8, DR['the goods door']['head'])], col=NIGHT, band=NIGHT2); room(RN, LOW, [((B1, 15.5), 5.0, PH), ((B1, 4.8), 5.0, PH)], col=NIGHT, band=NIGHT2); room(RE, LOW, [((SIDE, C1), 3.3, DR['the side door']['head'])], col=NIGHT, band=NIGHT2); room(RW, LOW, [((30.9, C0), 8.2, LOW - 0.3)], thick=0.02, col=NIGHT, band=NIGHT2)
+for l in (RS, RN, RW, RE): plate(k, l, rect(0, l.L, GAL if l is not RE else LOW, CL), 'lit render', NIGHT, 2.4)
+a_, b_ = sorted((RE.at(10.0, C1), RE.at(29.0, C1))); paint(RE, a_ + 0.05, b_ - 0.05, FL + 0.3, CL - 0.35, ART['storm'], 0.05)         # (the storm behind the mammoth, up through all floors)
+for v in (8.0, 11.65, 15.3):                                 # (three great yellow rounds on the gallery's wall, as if one looked out of them)
+    m = RS.at(B0, v); c_ = [(m + 1.35 * math.cos(t), GAL + 1.85 + 1.35 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 33)[:-1]]; faces(k, RS, Polygon(c_), 'lamp', 0xc79a2c, 0.05); faces(k, RS, Polygon([(m + (x - m) * 1.05, GAL + 1.85 + (y_ - GAL - 1.85) * 1.05) for x, y_ in c_]), 'lit render', 0x1f1e20, 0.03)
+    RS.block(k, 'lit render', m - 0.7, m + 0.7, 0.35, 0.8, GAL, GAL + 0.85, LIGHT, 'b')
 LS, LN, LW, LE = Line((41.6, 10.9), (41.6, 19.0), (1, 0)), Line((54.9, 10.9), (54.9, 19.0), (-1, 0)), Line((41.6, 10.9), (54.9, 10.9), (0, 1)), Line((41.6, 19.0), (54.9, 19.0), (0, -1))
 room(LS, LC, [((41.6, 15.5), 5.0, PH)]); room(LN, LC); room(LW, LC, [((48.4, 10.9), 5.0, PH)])
 ga, gb = sorted((LE.at(47.75, 19), LE.at(54.9, 19))); oi = LE.at(44.5, 19); oq = [(oi + 0.95 * math.cos(t), Y + 1.85 + 0.63 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]; edge(k, LE, oq, -0.3, 0, 'lit render', WHITE, foot=True)
 gone = unary_union([rect(ga, gb, FL - 1, GT - 0.04), Polygon(oq)]); plate(k, LE, rect(0, LE.L, FL + 0.01, FL + 0.3).difference(gone), 'lit render', BAND_, 1.8); plate(k, LE, rect(0, LE.L, FL + 0.3, LC - 0.01).difference(gone), 'lit render', WALL_, 1.8); both(LE.p(0), LE.p(ga if ga > 1 else gb), LE.n, TOP) if False else None
-tiles(k, 'lit slabs', box(47.75, 19.0, 54.9, 19.4).difference(box(MAIN - 1.9, 18, MAIN + 1.9, 20)), FL, 1.3, 0xaeb9c4, 1); tiles(k, 'lit render', box(47.75, 19.0, 54.9, 19.4).difference(box(MAIN - 1.9, 18, MAIN + 1.9, 20)), GT - 0.04, 1.3, WHITE, -1); both((41.6, 19.0), (47.75, 19.0), (0, -1), TOP)
+tiles(k, 'lit slabs', box(47.75, 19.0, 54.9, 19.4).difference(box(MAIN - 1.9, 18, MAIN + 1.9, 20)), FL, 1.3, POL, 1); tiles(k, 'lit render', box(47.75, 19.0, 54.9, 19.4).difference(box(MAIN - 1.9, 18, MAIN + 1.9, 20)), GT - 0.04, 1.3, WHITE, -1); both((41.6, 19.0), (47.75, 19.0), (0, -1), TOP)
 KS, KN, KW, KE = Line((41.6, -2.0), (41.6, 10.1), (1, 0)), Line((65.5, -2.0), (65.5, 10.1), (-1, 0)), Line((41.6, -2.0), (65.5, -2.0), (0, 1)), Line((41.6, 10.1), (65.5, 10.1), (0, -1)); span = lambda l, p, q: (*sorted((l.at(*p), l.at(*q))), W0, W1_)
 WARM_ = 0xefe6da; room(KS, WC, [((41.6, 4.8), 5.0, PH)], (), None, WARM_, 0x8a6f55); room(KN, WC, (), [span(KN, (65.5, 2.6), (65.5, 9.7))], None, WARM_, 0x8a6f55); room(KW, WC, (), [span(KW, (42.3, -2), (64.9, -2))], None, WARM_, 0x8a6f55)
 room(KE, WC, [((48.4, 10.1), 5.0, PH), ((SQ, 10.1), 3.4, DR['the square']['head'])], [span(KE, (60.6, 10.1), (64.9, 10.1))], None, WARM_, 0x8a6f55)
@@ -153,27 +162,40 @@ for l, y1 in ((Line((26.8, -2.0), (26.8, C0), (1, 0)), TOW_T - 0.7), (Line((35.0
 
 # the upper floors: the gallery round the well, the third floor over its north end; glass rails with a wooden top
 def deck(poly, y, thick, edges):
-    tiles(k, 'lit render', poly, y - thick, 1.6, 0xeef1f3, -1); tiles(k, 'lit boards', poly, y, 2.2, 0xb79b78, 1); H.under.append((poly, y - thick))
+    tiles(k, 'lit render', poly, y - thick, 1.6, 0x47433f, -1); tiles(k, 'lit concrete', poly, y, 2.4, 0xa39d94, 1); H.under.append((poly, y - thick))
     for l in edges:
         n = max(1, round(l.L / 1.6))
-        for i in range(n): l.sheet(k, 'lit render', l.L * i / n, l.L * (i + 1) / n, y - thick, y + 0.1, 0xf2f4f5, 0.0)
-        l.sheet(k, 'clear', 0, l.L, y + 0.12, y + 1.0, 0x6f8c98, -0.05); l.block(k, 'lit wood', 0, l.L, -0.1, 0.0, y + 1.0, y + 1.07, TIMBER, 'az')
+        for i in range(n): l.sheet(k, 'lit render', l.L * i / n, l.L * (i + 1) / n, y - thick, y + 0.1, 0x3b3a3e, 0.0)
+        l.sheet(k, 'clear', 0, l.L, y + 0.12, y + 1.0, 0x6f8c98, -0.05); l.block(k, 'lit metal', 0, l.L, -0.08, -0.02, y + 1.0, y + 1.06, 0xb4b6ba, 'az')
         for i in range(n + 1): x = l.L * i / n; k.bar('lit metal', l.P(x, -0.05, y + 0.08), l.P(x, -0.05, y + 1.0), 0.04, 0.04, STEEL, 'az')
 hole_ = box(28.6, C0, 34.9, C0 + 0.01)
-deck(ROOM.difference(WELL), GAL, GAL - LOW, [Line((G0, J0), (G1, J0), (0, 1)), Line((G0, J1), (G1, J1), (0, -1)), Line((G0, J0), (G0, J1), (1, 0)), Line((G1, J0), (G1, J1), (-1, 0))])
+deck(ROOM.difference(WELL), GAL, GAL - LOW, [Line((G0, J0), (G1, J0), (0, 1)), Line((G0, J1), (10.0, J1), (0, -1)), Line((29.0, J1), (G1, J1), (0, -1)), Line((10.0, J1), (10.0, C1), (1, 0)), Line((29.0, J1), (29.0, C1), (-1, 0)), Line((G0, J0), (G0, J1), (1, 0)), Line((G1, J0), (G1, J1), (-1, 0))])
 deck(box(T0, C0, B1, C1), UP3, 0.35, [Line((T0, C0), (T0, C1), (-1, 0))])
 for u in (G0, 10.0, 20.4, 31.2, G1):
-    for v in (J0, J1): pier(k, u, v, 0.23, 0.23, FL, UP3 - 0.36 if u > T0 else CL, 'lit render', 0xeef1f3, 0.05, 1.7); post(u, v, 0.28, 0.28, GAL)
-for u in (13.4, 20.6, 27.8): k.box('lit wood', u - 0.12, u + 0.12, C0, C1, CL - 0.5, CL, 0xa98660, 't')
-for u in (4.0, 9.8, 17.0, 24.2):
-    for v in (4.0, 11.65, 19.3):
-        k.box('lamp', u - 0.6, u + 0.6, v - 0.45, v + 0.45, CL - 0.04, CL - 0.02, 0xdfeaf6, 't'); H.lamps.append((u, v, CL - 0.3, 9.0))
-for a, b in (((B0 + 2.6, 1.6), (B0 + 2.6, 21.6)), ((37.9, 1.6), (37.9, 21.6)), ((7, 3.6), (25.5, 3.6)), ((7, 20.0), (34, 20.0))): strip(k, a, b, LOW - 0.01, 0.12, 1.15, 0xf2f3f4)
-for v in (3.6, 11.65, 19.8): strip(k, (30.5, v), (39.5, v), UP3 - 0.36, 0.12, 1.4, 0xf2f3f4)
+    for v in (J0, J1): pier(k, u, v, 0.23, 0.23, FL, UP3 - 0.36 if u > T0 else CL, 'lit render', 0x3a393d, 0.05, 1.7); post(u, v, 0.28, 0.28, GAL)
+for u in (13.4, 20.6, 27.8): k.box('lit wood', u - 0.12, u + 0.12, C0, C1, CL - 0.5, CL, 0x201f22, 't')
+def spot(u, v, y, power, to=(0, 0)):                          # (a black spotlight on a rail, its eye alight)
+    k.box('lit metal', u - 0.09, u + 0.09, v - 0.09, v + 0.09, y, y + 0.32, 0x17171a, 't'); k.box('lamp', u - 0.07, u + 0.07, v - 0.07, v + 0.07, y - 0.015, y, 0xfff0d6, 't'); H.lamps.append((u + to[0], v + to[1], y - 0.25, power))
+for v in (6.6, 16.6): k.bar('lit metal', (7, v, CL - 0.55), (28.5, v, CL - 0.55), 0.06, 0.06, 0x17171a)
+for u, v, w in ((9.0, 6.6, 7), (13.0, 6.6, 7), (22.5, 6.6, 15), (25.5, 6.6, 15), (11.5, 16.6, 14), (15.0, 16.6, 11), (19.0, 16.6, 11), (23.0, 16.6, 13), (26.8, 16.6, 13)): spot(u, v, CL - 0.88, w)
+for u in (12.0, 16.0, 20.0, 24.0, 27.4): spot(u, 19.9, CL - 0.3, 4.5)                                # (on the painting)
+for u in (3.2, 37.9):
+    for v in (3.2, 11.65, 20.0): spot(u, v, LOW - 0.33, 1.7); spot(u, v, CL - 0.33 if u < 9 else UP3 - 0.68, 1.3)
+for u in (8.5, 13.5, 18.5, 23.5): spot(u, 4.3, LOW - 0.33, 1.6); spot(u, 3.2, CL - 0.33, 1.6)
+for u, v in ((8.0, 20.2), (32.0, 20.2), (32.0, 3.4), (30.5, 15.2), (33.6, 11.6)): spot(u, v, LOW - 0.33 if not WELL.contains(Point(u, v)) else UP3 - 0.68, 2.0)
+for v in (3.6, 11.65, 19.8): spot(35.5, v, CL - 0.33, 2.2)
+def violet(l, s0, s1, y=None):                               # (a slot of violet light where a wall meets the gallery over it)
+    y = y or LOW - 0.02; l.block(k, 'lamp', s0, s1, 0.12, 0.3, y - 0.05, y, 0x8a4ae0, 'z')
+violet(RS, 14.6, 21.6); violet(RN, 6.2, 9.0); violet(RW, *sorted((RW.at(2.0, C0), RW.at(8.0, C0)))); violet(RE, *sorted((RE.at(31.0, C1), RE.at(40.0, C1)))); violet(RN, 1.5, 20.0, CL - 0.02); violet(RW, 3.0, 24.0, CL - 0.02)
+def screen(l, s_, y, w=2.2):
+    l.block(k, 'lit render', s_ - w / 2 - 0.06, s_ + w / 2 + 0.06, 0, 0.09, y - 0.06, y + w * 0.51 + 0.06, 0x17171a, 'i'); paint(l, s_ - w / 2, s_ + w / 2, y, y + w * 0.51, ART['screen'], 0.11, lit=True)
+for l, u, v in ((RW, 5.0, C0), (RN, B1, 9.7)): screen(l, l.at(u, v), FL + 1.2)
+for u in (6.0, 12.0, 18.0, 24.0): screen(RW, RW.at(u, C0), GAL + 1.1, 2.6)
+for v in (4.0, 19.5): screen(RN, RN.at(B1, v), GAL + 1.1, 2.6)
 strip(k, (28.4, -0.9), (34.4, -0.9), TOW_T - 0.72, 0.14, 3.0)
 for u in (43.8, 47.4, 51.0, 53.6):
-    for v in (12.8, 16.6): k.lathe('lamp', u, v, [(0.0, LC - 0.05), (0.3, LC - 0.04), (0.3, LC - 0.01)], 0xfff0d8, 10); H.lamps.append((u, v, LC - 0.15, 2.4))
-for u in (45.0, 51.0, 57.0, 62.5): ring(k, u, 4.6, WC - 0.75, 0.8, up=WC); H.lamps.append((u, 4.6, WC - 0.9, 3.4))
+    for v in (12.8, 16.6): k.lathe('lamp', u, v, [(0.0, LC - 0.05), (0.3, LC - 0.04), (0.3, LC - 0.01)], 0xfff0d8, 10); H.lamps.append((u, v, LC - 0.15, 1.5))
+for u in (45.0, 51.0, 57.0, 62.5): ring(k, u, 4.6, WC - 0.75, 0.8, up=WC); H.lamps.append((u, 4.6, WC - 0.9, 2.2))
 # the stair in its tower
 n_ = 18; h_ = (GAL - FL) / n_
 for i in range(n_): u = 34.2 - i * 0.32; k.box('lit slabs', u - 0.32, u, -1.95, -0.55, max(FL, FL + h_ * (i - 1)), FL + h_ * (i + 1), 0xd5dbe0, '')
@@ -182,13 +204,22 @@ for i in range(0, n_ + 1, 2): u = 34.2 - i * 0.32; k.bar('lit metal', (u, -0.5, 
 
 # ---------------------------------------------------------------- the animals: fields of distances, round to the eye
 ROUND = []
-def body(F, n, col, u, v, y, way=0.0, part='lit render'):
+def body(F, n, col, u, v, y, way=0.0, part='lit render', hair=None):
     """A shape (x ahead, y aside, z up) set down at (u, v), its floor at y, looking `way` degrees round from u. col: a colour or f(x, y, z)."""
     V, T = F.mesh(n, 1); V = np.array(V); c, d = math.cos(math.radians(way)), math.sin(math.radians(way)); Q = np.stack([u + V[:, 0] * c - V[:, 1] * d, v + V[:, 0] * d + V[:, 1] * c, y + V[:, 2]], 1)
     for t in T:
         p = Q[t]; m = np.cross(p[1] - p[0], p[2] - p[0]); w = np.linalg.norm(m)
         if w < 1e-9: continue
         a = len(k.f); k.face(part, [tuple(map(float, x)) for x in p], col(*V[t].mean(0)) if callable(col) else col, tuple(map(float, m / w))); ROUND.extend(k.f[a:])
+    if hair: fur(Q, T, *hair)
+def fur(Q, T, n, long, tones, low=-9.0):
+    """Hair over a shape: thin locks, each hanging down along the skin from a place of its own."""
+    r = np.random.default_rng(4); A_, B_, C_ = Q[T[:, 0]], Q[T[:, 1]], Q[T[:, 2]]; N_ = np.cross(B_ - A_, C_ - A_); w = np.linalg.norm(N_, axis=1); N_ = N_ / np.maximum(w, 1e-9)[:, None]
+    for i in r.choice(len(T), n, p=w / w.sum()):
+        a, b = sorted(r.random(2)); m = N_[i]; p = A_[i] * a + B_[i] * (b - a) + C_[i] * (1 - b) + m * 0.025
+        if p[2] < low: continue
+        g = np.array((0, 0, -1.0)); t = g - (g @ m) * m; q = np.linalg.norm(t); t = t / q if q > 0.25 else np.array((r.random() - 0.5, r.random() - 0.5, -0.4)); t = t + np.cross(m, t) * (r.random() - 0.5) * 0.5; l_ = long * (0.55 + 0.8 * r.random()); s_ = np.cross(m, t); s_ = s_ / max(1e-6, np.linalg.norm(s_)) * (0.014 + 0.058 * l_)
+        c = dim(tones[int(r.random() * len(tones))], 0.84 + 0.26 * r.random()); k.face('lit render', [tuple(map(float, x)) for x in (p + s_, p - s_, p + t * l_ * 1.15 + m * 0.035)], c, tuple(map(float, m)))
 _light = halls.light
 def light(power=1.3):
     """The light as ever, then evened over each animal's corners, so that its skin is round."""
@@ -200,56 +231,75 @@ halls.light = light
 def legs(F, L_, k_=0.08):
     for x, y, r in L_:
         for g in (-1, 1): F.limb([(px, g * py, pz) for px, py, pz in zip(x, y, r[0])], list(r[1]), k_)
-def ground(u, v, hu, hv, col, seed, high=0.42):
-    """A low hill of tundra under an animal."""
-    r = random.Random(seed); F = Field((-hu - 0.3, -hv - 0.3, -0.3), (hu + 0.3, hv + 0.3, 1.1), 0.13); F.block((0, 0, high / 2 - 0.12), (hu - 0.15, hv - 0.15, high / 2 + 0.12), 0, 0.0, 0.14)
-    for i in range(7): q = r.random(); F.egg(((r.random() * 1.7 - 0.85) * hu, (r.random() * 1.5 - 0.75) * hv, high - 0.05), (0.7 + 0.6 * q, 0.5 + 0.3 * q, 0.1 + 0.08 * q), 0.25)
-    body(F, 620, lambda x, y, z: mixed(col, (0xf4f7f9, 0x9aa077, 0xc9b98e)[int(r.random() * 3)], 0.25 + 0.4 * r.random()) if z > high - 0.1 else dim(0x8b8a88, 0.85 + 0.3 * r.random()), u, v, FL); post(u, v, hu, hv, FL + 2.6)
-    for i in range(24):                                      # (tufts of dry grass)
-        a, b = u + (r.random() * 1.8 - 0.9) * hu, v + (r.random() * 1.8 - 0.9) * hv
-        for j in range(6): t = r.random() * 6.3; c, d = math.cos(t), math.sin(t); h = 0.22 + 0.24 * r.random(); g = 0.05 + 0.13 * r.random(); q = [(a - d * 0.022, b + c * 0.022, FL + high - 0.04), (a + d * 0.022, b - c * 0.022, FL + high - 0.04), (a + c * g, b + d * g, FL + high + h)]; e = dim(0xcdb87c, 0.75 + 0.5 * r.random()); k.face('lit render', q, e, (c, d, 0.3)); k.face('lit render', q, e, (-c, -d, 0.3))
+EARTH, STRAW = (0x6a4a36, 0x7d5a40, 0x5a3f30, 0x87664a), (0xb79c5c, 0x9d8a4c, 0x7f8344, 0xc7ad70)
+def ground(u, v, hu, hv, seed, high=0.42, tufts=70):
+    """Brown earth with dry grass on a white base, a low pane of glass before it."""
+    r = random.Random(seed); F = Field((-hu - 0.1, -hv - 0.1, -0.3), (hu + 0.1, hv + 0.1, 1.1), 0.12); F.block((0, 0, high / 2 - 0.12), (hu - 0.12, hv - 0.12, high / 2 + 0.1), 0, 0.0, 0.05)
+    for i in range(9): q = r.random(); F.egg(((r.random() * 1.6 - 0.8) * hu, (r.random() * 1.4 - 0.7) * hv, high - 0.07), (0.7 + 0.6 * q, 0.5 + 0.3 * q, 0.1 + 0.08 * q), 0.25)
+    body(F, 900, lambda x, y, z: dim(EARTH[int(r.random() * 4)], 0.85 + 0.3 * r.random()), u, v, FL); post(u, v, hu, hv, FL + 2.6)
+    k.box('lit render', u - hu - 0.03, u + hu + 0.03, v - hv - 0.03, v + hv + 0.03, FL, FL + high - 0.1, 0xeceae5, 'tb')
+    for a, b, n in (((u - hu, v - hv), (u + hu, v - hv), (0, -1)), ((u - hu, v + hv), (u + hu, v + hv), (0, 1)), ((u - hu, v - hv), (u - hu, v + hv), (-1, 0)), ((u + hu, v - hv), (u + hu, v + hv), (1, 0))):
+        l = Line(a, b, n); l.sheet(k, 'clear', 0, l.L, FL + high - 0.1, FL + high + 0.5, 0x6f8c98, 0.03)
+        for x in np.arange(0.3, l.L, 1.25): l.block(k, 'lit metal', x - 0.03, x + 0.03, 0.03, 0.05, FL + high - 0.24, FL + high - 0.18, STEEL, '')
+    for i in range(tufts):
+        a, b = u + (r.random() * 1.86 - 0.93) * hu, v + (r.random() * 1.86 - 0.93) * hv; big = 0.6 + 0.9 * r.random()
+        for j in range(7): t = r.random() * 6.3; c, d = math.cos(t), math.sin(t); h = (0.2 + 0.26 * r.random()) * big; g = (0.05 + 0.14 * r.random()) * big; q = [(a - d * 0.02, b + c * 0.02, FL + high - 0.05), (a + d * 0.02, b - c * 0.02, FL + high - 0.05), (a + c * g, b + d * g, FL + high + h)]; e = dim(STRAW[int(r.random() * 4)], 0.75 + 0.5 * r.random()); k.face('lit render', q, e, (c, d, 0.3)); k.face('lit render', q, e, (-c, -d, 0.3))
+    for i in range(6):                                       # (stones)
+        q = 0.09 + 0.13 * r.random(); G_ = Field((-0.4, -0.4, -0.2), (0.4, 0.4, 0.4), 0.07); G_.egg((0, 0, 0), (q * 1.3, q, q * 0.8)); body(G_, 40, dim(0x9a8574, 0.8 + 0.4 * r.random()), u + (r.random() * 1.7 - 0.85) * hu, v + (r.random() * 1.7 - 0.85) * hv, FL + high)
 def sign(u, v, way, word):
     """A slanting board before an animal with its name."""
     l = Line((u - way[0] * 0.8, v - way[1] * 0.8), (u + way[0] * 0.8, v + way[1] * 0.8), (way[1], -way[0])); board(k, l, 0.8, FL + 0.62, word, 0.2, INK, 0xe9f4fb, 0.0, 0.16, 0.06, 'lit render', w=1.6)
     for x in (0.2, 1.4): l.block(k, 'lit metal', x - 0.025, x + 0.025, 0, 0.05, FL, FL + 0.62, STEEL, 'tb')
 HI = 0.42
 # the woolly mammoth
-MU, MV = 19.4, 11.65; ground(20.4, MV, 4.2, 2.45, 0x9aa077, 3); y = FL + HI - 0.05
+MU, MV = 19.4, 11.65; ground(20.4, MV, 4.2, 2.45, 3, tufts=120); y = FL + HI - 0.05
 F = Field((-2.4, -1.25, -0.05), (3.9, 1.25, 4.05), 0.075); F.egg((0, 0, 2.05), (1.7, 0.86, 0.95), 0.1); F.egg((0.85, 0, 2.5), (0.85, 0.74, 0.85), 0.25); F.egg((-1.15, 0, 1.95), (0.8, 0.78, 0.85), 0.25); F.egg((0.05, 0, 1.55), (1.55, 0.8, 0.72), 0.12)
 F.limb([(1.35, 0, 2.7), (1.95, 0, 2.85)], [0.62, 0.55], 0.2); F.egg((2.05, 0, 2.85), (0.56, 0.52, 0.72), 0.14); F.egg((1.95, 0, 3.45), (0.4, 0.38, 0.42), 0.16); F.limb([(2.45, 0, 2.75), (2.85, 0, 2.05), (2.92, 0, 1.3), (3.05, 0, 0.72), (3.35, 0, 0.5), (3.6, 0, 0.72)], [0.33, 0.25, 0.19, 0.14, 0.11, 0.08], 0.1)
 legs(F, [((0.95, 1.05, 1.0), (0.42, 0.45, 0.45), ((1.7, 0.85, 0.12), (0.44, 0.31, 0.32))), ((-1.2, -1.0, -1.15), (0.42, 0.45, 0.45), ((1.6, 0.85, 0.12), (0.44, 0.3, 0.31)))]); F.limb([(-1.85, 0, 2.2), (-2.05, 0, 1.6), (-2.05, 0, 1.15)], [0.12, 0.07, 0.09], 0.06)
 for g in (-1, 1): F.egg((1.75, 0.55 * g, 2.95), (0.16, 0.08, 0.3), 0.05)
 F.creases(0.022, 15.0, 0.12, lambda P: np.clip((2.9 - P[..., 2]) / 1.2, 0.25, 1)); r2 = random.Random(9)
-body(F, 5200, lambda x, y_, z: dim(mixed(0x6d4632, 0xa9764c, min(1, max(0, (z - 1.1) / 2.3))), 0.84 + 0.3 * r2.random()), MU, MV, y, 6)
+body(F, 5200, lambda x, y_, z: dim(mixed(0x2c1b12, 0x54341f, min(1, max(0, (z - 1.1) / 2.3))), 0.84 + 0.3 * r2.random()), MU, MV, y, 6, hair=(7000, 0.42, (0x3a2416, 0x4d2f1c, 0x5f3c23, 0x2d1b11, 0x6b4427), FL + HI + 0.35))
 for g in (-1, 1):
     F = Field((2.2, -1.25, 1.1), (4.5, 1.25, 3.2), 0.05); F.limb([(2.3, 0.26 * g, 2.35), (2.75, 0.5 * g, 1.8), (3.25, 0.78 * g, 1.5), (3.75, 0.86 * g, 1.6), (4.1, 0.66 * g, 1.98), (4.18, 0.36 * g, 2.45)], [0.14, 0.13, 0.115, 0.095, 0.065, 0.02], 0.03); body(F, 420, lambda x, y_, z: mixed(0xcdb791, 0xf5ecd8, min(1, max(0, x - 2.4))), MU, MV, y, 6)
     F = Field((2.3, -0.7, 2.8), (2.7, 0.7, 3.2), 0.035); F.egg((2.42, 0.4 * g, 2.98), (0.07, 0.06, 0.07)); body(F, 60, 0x1d1614, MU, MV, y, 6)
 sign(24.75, 13.5, (0, 1), 'MAMMUT')
 # the Irish elk, its antlers wider than a car is long
-EU = 9.5; ground(EU, MV, 2.15, 1.8, 0x9aa077, 5); F = Field((-1.6, -0.6, -0.05), (1.9, 0.6, 2.75), 0.055); F.egg((0, 0, 1.45), (1.05, 0.4, 0.45), 0.08); F.egg((0.65, 0, 1.6), (0.5, 0.36, 0.5), 0.15); F.egg((-0.75, 0, 1.45), (0.5, 0.38, 0.44), 0.15)
+EU, EV = 8.35, 14.0; ground(9.3, 12.7, 2.7, 2.7, 5, tufts=90); H_ = Line((6.42, 9.9), (6.42, 15.5), (1, 0))
+k.box('lit render', 6.22, 6.42, 9.9, 15.5, FL, LOW, NIGHT, 'b'); paint(H_, 0.02, H_.L - 0.02, FL + 0.3, FL + 3.4, ART['steppe'], 0.02); post(6.32, 12.7, 0.1, 2.8, LOW)          # (the painted autumn behind them hangs under the gallery's edge)
+F = Field((-0.9, -0.9, -0.2), (0.9, 0.9, 1.7), 0.07); F.block((0, 0, 0.62), (0.42, 0.5, 0.78), 14, 0.0, 0.2); F.egg((0.18, 0.1, 0.25), (0.66, 0.7, 0.42), 0.2); F.egg((-0.1, -0.12, 1.25), (0.38, 0.42, 0.28), 0.15); F.creases(0.03, 7.0, 0.3, lambda P: 1.0); body(F, 900, lambda x, y_, z: dim(mixed(0x7c5a45, 0xb48c6c, min(1, max(0, z / 1.5))), 0.8 + 0.4 * r2.random()), 9.9, 12.85, y)
+F = Field((-1.6, -0.6, -0.05), (1.9, 0.6, 2.75), 0.055); F.egg((0, 0, 1.45), (1.05, 0.4, 0.45), 0.08); F.egg((0.65, 0, 1.6), (0.5, 0.36, 0.5), 0.15); F.egg((-0.75, 0, 1.45), (0.5, 0.38, 0.44), 0.15)
 F.limb([(0.9, 0, 1.75), (1.2, 0, 2.15), (1.35, 0, 2.38)], [0.33, 0.22, 0.17], 0.12); F.limb([(1.35, 0, 2.4), (1.75, 0, 2.2)], [0.17, 0.09], 0.05); legs(F, [((0.7, 0.75, 0.72, 0.76), (0.2, 0.21, 0.2, 0.2), ((1.35, 0.8, 0.4, 0.05), (0.2, 0.1, 0.07, 0.08))), ((-0.85, -0.75, -0.95, -0.88), (0.2, 0.22, 0.2, 0.2), ((1.35, 0.85, 0.5, 0.05), (0.24, 0.12, 0.07, 0.08)))], 0.05)
 for g in (-1, 1): F.limb([(1.22, 0.14 * g, 2.45), (1.1, 0.36 * g, 2.5)], [0.07, 0.03], 0.03)
-body(F, 2100, lambda x, y_, z: dim(mixed(0x6f4d36, 0xb48a5e, min(1, max(0, (z - 0.4) / 1.6))), 0.88 + 0.24 * r2.random()), EU + 0.3, MV, y, 180)
+body(F, 2100, lambda x, y_, z: dim(mixed(0x4d3221, 0x8a6039, min(1, max(0, (z - 0.4) / 1.6))), 0.88 + 0.24 * r2.random()), EU, EV, y, -14, hair=(1100, 0.16, (0x6d4a2e, 0x8a6039, 0x4a3020), FL + 1.5))
 for g in (-1, 1):
     F = Field((0.5, -1.85, 2.4), (2.1, 1.85, 3.75), 0.05); P_ = lambda x, a, z: (x, a * g, z); F.limb([P_(1.3, 0.08, 2.5), P_(1.2, 0.35, 2.75), P_(1.15, 0.7, 2.85)], [0.06, 0.06, 0.09], 0.03); F.egg(P_(1.12, 1.05, 3.0), (0.3, 0.45, 0.09), 0.08, 0)
     for a, b in (((1.35, 0.5, 2.8), (1.75, 0.55, 3.0)), ((1.35, 0.85, 2.98), (1.75, 1.0, 3.3)), ((1.3, 1.15, 3.05), (1.6, 1.4, 3.5)), ((1.15, 1.4, 3.05), (1.2, 1.78, 3.55)), ((0.95, 1.25, 3.02), (0.72, 1.6, 3.45)), ((0.9, 0.9, 2.98), (0.62, 1.1, 3.35))): F.limb([P_(*a), P_(*b)], [0.07, 0.02], 0.05)
-    body(F, 700, 0xd9c7a4, EU + 0.3, MV, y, 180)
-sign(11.8, 10.3, (0, 1), 'HIIDHIRV')
-# the cave lion on its rock
-LU = 31.2; ground(LU, MV, 2.3, 1.65, 0xa9a39a, 7); F = Field((-1.6, -0.8, -0.1), (1.6, 0.8, 0.75), 0.08); F.block((0, 0, 0.22), (1.25, 0.55, 0.3), 6, 0.0, 0.16); F.egg((0.7, 0.1, 0.4), (0.6, 0.45, 0.22), 0.15); body(F, 380, lambda *q: dim(0x9d9a97, 0.85 + 0.3 * r2.random()), LU, MV, y); ly = y + 0.5
+    body(F, 700, 0xb0854f, EU, EV, y, -14)
+sign(12.35, 14.4, (0, 1), 'HIIDHIRV')
+# the cave lion beside it, a boulder between them
+LU, LV = 9.75, 11.3; ly = y
 F = Field((-1.5, -0.5, -0.05), (1.7, 0.5, 1.6), 0.045); F.egg((0, 0, 0.92), (0.85, 0.26, 0.29), 0.06); F.egg((0.6, 0, 1.0), (0.36, 0.27, 0.36), 0.12); F.egg((-0.65, 0, 0.95), (0.36, 0.26, 0.32), 0.12); F.limb([(0.85, 0, 1.1), (1.15, 0, 1.24)], [0.24, 0.2], 0.1); F.egg((1.25, 0, 1.26), (0.2, 0.19, 0.2), 0.06); F.egg((1.43, 0, 1.18), (0.14, 0.12, 0.11), 0.05)
 legs(F, [((0.6, 0.58, 0.72), (0.17, 0.18, 0.18), ((0.85, 0.45, 0.08), (0.17, 0.1, 0.09))), ((-0.75, -0.6, -0.85, -0.72), (0.17, 0.18, 0.18, 0.18), ((0.85, 0.55, 0.32, 0.08), (0.19, 0.12, 0.08, 0.09)))], 0.05); F.limb([(-0.95, 0, 1.0), (-1.2, 0.05, 0.75), (-1.35, 0.1, 0.4)], [0.07, 0.05, 0.06], 0.04)
 for g in (-1, 1): F.egg((1.18, 0.15 * g, 1.45), (0.05, 0.06, 0.07), 0.03)
-body(F, 1900, lambda x, y_, z: dim(mixed(0xb98d5c, 0xdcb986, min(1, max(0, (z - 0.3) / 0.8))), 0.92 + 0.16 * r2.random()), LU - 0.1, MV, ly); sign(33.55, 10.6, (0, 1), 'KOOPALÕVI')
+body(F, 1900, lambda x, y_, z: dim(mixed(0x9c5f2c, 0xc98a4a, min(1, max(0, (z - 0.3) / 0.8))), 0.92 + 0.16 * r2.random()), LU, LV, ly, 72, hair=(2300, 0.13, (0xb8763a, 0xcf9250, 0x9a5c2a, 0xdda866), FL + 0.8)); sign(12.35, 11.0, (0, 1), 'KOOPALÕVI')
+# the great leaning board that bids one welcome, before the lobby
+W_ = lambda a, b: (31.5 - 0.75 * b, MV + 2.5 - 5.0 * a, FL + 0.02 + 2.68 * b); lay(W_, ART['card'], 5.0, 2.75, k, 1.4, out=(1, 0, 0.28)); q_ = [W_(1, 0), W_(0, 0), W_(0, 1), W_(1, 1)]; k.face('lit render', [(a - 0.14, b, c) for a, b, c in q_], 0xe3e2de, (-1, 0, -0.28))
+for a in (0, 1): p_, r_ = W_(a, 0), W_(a, 1); k.face('lit render', [p_, r_, (r_[0] - 0.14, *r_[1:]), (p_[0] - 0.14, *p_[1:])], 0xe3e2de, (0, 1 - 2 * a, 0))
+p_, r_ = W_(0, 1), W_(1, 1); k.face('lit render', [p_, r_, (r_[0] - 0.14, *r_[1:]), (p_[0] - 0.14, *p_[1:])], 0xe3e2de, (0, 0, 1)); k.bar('lit metal', (29.9, MV - 1.4, FL), (30.9, MV - 1.4, FL + 2.0), 0.07, 0.07, STEEL); k.bar('lit metal', (29.9, MV + 1.4, FL), (30.9, MV + 1.4, FL + 2.0), 0.07, 0.07, STEEL); post(30.7, MV, 0.95, 2.55, FL + 2.7); H.lamps.append((33.3, MV, LOW + 1.2, 5.0))
 # the polar bear Franz, looking down from the third floor
 F = Field((-1.5, -0.65, -0.05), (1.8, 0.65, 1.75), 0.05); F.egg((0, 0, 1.0), (0.95, 0.45, 0.45), 0.08); F.egg((-0.6, 0, 1.05), (0.5, 0.46, 0.48), 0.15); F.egg((0.55, 0, 1.0), (0.45, 0.4, 0.42), 0.15); F.limb([(0.85, 0, 1.1), (1.25, 0, 1.12)], [0.32, 0.22], 0.12); F.egg((1.32, 0, 1.13), (0.2, 0.18, 0.18), 0.06); F.limb([(1.42, 0, 1.1), (1.65, 0, 1.04)], [0.12, 0.08], 0.04)
 legs(F, [((0.6, 0.65, 0.75), (0.25, 0.27, 0.27), ((0.85, 0.45, 0.09), (0.24, 0.17, 0.14))), ((-0.7, -0.62, -0.6), (0.26, 0.28, 0.28), ((0.9, 0.45, 0.09), (0.28, 0.18, 0.14)))], 0.06)
 for g in (-1, 1): F.egg((1.22, 0.16 * g, 1.31), (0.04, 0.06, 0.06), 0.02)
-body(F, 1500, lambda x, y_, z: 0x2a2624 if x > 1.66 else dim(0xf6f0e2, 0.95 + 0.08 * r2.random()), 31.2, MV, UP3 + 0.3, 180); k.box('lit render', 29.35, 32.9, MV - 0.95, MV + 0.95, UP3, UP3 + 0.33, 0xe3f0f7, 'b')
-l = Line((T0, C0), (T0, C1), (-1, 0)); letters(k, l, l.at(T0, MV), UP3 - 0.27, 'JÄÄKARU FRANZ', 0.2, INK, 0.01, 'lit render')
+body(F, 1500, lambda x, y_, z: 0x2a2624 if x > 1.66 else dim(0xf6f0e2, 0.95 + 0.08 * r2.random()), 31.2, MV, UP3 + 0.3, 180); k.box('lit render', 29.35, 33.3, MV - 1.9, MV + 1.9, UP3, UP3 + 0.3, 0xe6e8e6, 'b')
+lay(lambda a, b: (33.3 - 3.95 * b, MV + 1.9 - 3.8 * a, UP3 + 0.31), ART['world'], 3.8, 3.95, k, out=(0, 0, 1)); BK = Line((33.3, MV - 1.9), (33.3, MV + 1.9), (-1, 0)); BK.block(k, 'lit render', 0, BK.L, -0.12, 0.0, UP3, UP3 + 2.35, 0x2b2b30, 'b'); paint(BK, 0.03, BK.L - 0.03, UP3 + 0.32, UP3 + 2.3, ART['arctic'], 0.02); H.lamps.append((31.2, MV + 1.2, UP3 + 2.2, 2.2)); H.lamps.append((31.2, MV - 1.2, UP3 + 2.2, 2.2))
+for a, b, n in (((29.35, MV - 1.9), (29.35, MV + 1.9), (-1, 0)), ((29.35, MV - 1.9), (33.3, MV - 1.9), (0, -1)), ((29.35, MV + 1.9), (33.3, MV + 1.9), (0, 1))): l = Line(a, b, n); l.sheet(k, 'clear', 0, l.L, UP3 + 0.3, UP3 + 2.3, 0x7f9a92, 0.0); l.block(k, 'lit metal', 0, l.L, -0.03, 0.03, UP3 + 2.3, UP3 + 2.35, 0x2b2b30, '')
+F = Field((-0.35, -0.35, -0.05), (0.4, 0.35, 1.15), 0.035); F.egg((0, 0, 0.48), (0.2, 0.22, 0.45), 0.05); F.egg((0.03, 0, 0.95), (0.12, 0.11, 0.13), 0.06); F.limb([(0.12, 0, 0.95), (0.28, 0, 0.93)], [0.04, 0.015], 0.02); [F.limb([(-0.02, 0.2 * g, 0.75), (-0.06, 0.26 * g, 0.35)], [0.05, 0.03], 0.02) for g in (-1, 1)]; [F.egg((0.08, 0.1 * g, 0.03), (0.13, 0.07, 0.04), 0.02) for g in (-1, 1)]      # (and a penguin beside him, from the other end of the world)
+body(F, 420, lambda x, y_, z: 0xeeeae0 if x > 0.06 and z < 0.82 and abs(y_) < 0.15 else 0xd9a040 if z < 0.07 or x > 0.17 else 0x232327, 29.95, MV - 1.25, UP3 + 0.3, 160)
+l = Line((T0, C0), (T0, C1), (-1, 0)); letters(k, l, l.at(T0, MV), UP3 - 0.27, 'JÄÄKARU FRANZ', 0.2, LIGHT, 0.01, 'lit render')
+for a, b, n in ((14.3, 20.1, 'strokes'), (20.1, 25.9, 'beasts')): a_, b_ = sorted((RW.at(a, C0), RW.at(b, C0))); paint(RW, a_, b_, FL + 0.1, LOW - 0.1, ART[n], 0.03, 1.95 if n == 'strokes' else 2.9, 1.95 if n == 'strokes' else 3.0)       # (the children's corner: white boards)
 # along the walls: the cave to crawl into, a tent of hides on mammoth bones, blocks of ice to touch
 F = Field((-3.0, -1.25, -0.1), (3.0, 1.35, 3.1), 0.11); F.egg((-0.4, -0.2, 0.9), (2.4, 1.15, 1.9), 0.1); F.egg((1.7, -0.3, 0.6), (1.1, 1.0, 1.35), 0.3); F.egg((-1.9, -0.2, 0.5), (0.9, 1.0, 1.1), 0.3); F.block((0, 0, -0.6), (3.2, 1.6, 0.55), 0, 0.03, 0.02, True); F.egg((-0.3, 0.6, 0.55), (1.0, 1.35, 1.15), 0.12, less=True); F.block((0, -1.9, 1.5), (3.2, 0.75, 2.0), 0, 0.03, 0.02, True)
-body(F, 1700, lambda x, y_, z: dim(mixed(0x8f8a86, 0xbab4ad, min(1, max(0, z / 2.4))), 0.86 + 0.26 * r2.random()), 11.2, C0 + 1.15, FL); post(11.2, C0 + 1.05, 2.9, 1.1, FL + 2.4); H.lamps.append((10.9, C0 + 1.1, FL + 1.5, 1.6)); letters(k, RW, RW.at(11.2, C0), FL + 2.95, 'JÄÄAJA KOOBAS', 0.3, INK, 0.03, 'lit render')
+body(F, 1700, lambda x, y_, z: dim(mixed(0x6d655f, 0x9a9087, min(1, max(0, z / 2.4))), 0.86 + 0.26 * r2.random()), 11.2, C0 + 1.15, FL); post(11.2, C0 + 1.05, 2.9, 1.1, FL + 2.4); H.lamps.append((10.9, C0 + 1.1, FL + 1.5, 1.6)); letters(k, RW, RW.at(11.2, C0), FL + 2.95, 'JÄÄAJA KOOBAS', 0.3, LIGHT, 0.03, 'lit render')
 TU, TV = 17.2, C0 + 1.35; HIDE = (0xb08a63, 0x9a7450, 0xc7a57a, 0x8a6546)
 for i in range(11):
     a, b = 0.95 + i * 5.55 / 11, 0.95 + (i + 1) * 5.55 / 11; a += math.pi / 2 - 0.47; b += math.pi / 2 - 0.47; q = lambda t, r_, z: (TU + r_ * math.cos(t), TV + r_ * 0.92 * math.sin(t), FL + z)
@@ -263,17 +313,14 @@ for i in range(5):
         k.box('lamp', a + 0.06, a + w - 0.06, C0 + 0.86 - 0.12 * j, C0 + 0.87 - 0.12 * j, FL + 0.55 * j + 0.47, FL + 0.55 * j + 0.5, 0xc9ecfa, 'b')
 post(23.05, C0 + 0.45, 2.15, 0.45, FL + 1.8); H.lamps.append((23, C0 + 1.3, FL + 1.9, 1.4)); letters(k, RW, RW.at(23.0, C0), FL + 2.95, 'PUUDUTA JÄÄD', 0.3, INK, 0.03, 'lit render')
 # the long wall: the ages of ice one after another, each a folded land under its own sky, a case of finds under it
-def land_(top, low, base):
-    def f(s_, y_, c): r_ = FL + 1.75 + base + 0.32 * math.sin(s_ * 1.1 + base * 9); return mixed(top, WHITE, 0.25 * c) if y_ > r_ else low[int(c * len(low))]
-    return f
-AGES = (('MANDRIJÄÄ', 0xb7cbe6, (0xe6f3f9, 0xc3dfee, 0xa4cce3), 0.5), ('SULAVESI', 0xcfdcea, (0x8fb9d0, 0xa9cddd, 0xe9f3f7), 0.2), ('VOORED', 0xf0dcc8, (0xa9b98a, 0xc0c79c, 0x91a77a), 0.35), ('RÄNDRAHNUD', 0xe4d3df, (0xb0a59c, 0x968f8b, 0xcabfb2), 0.25), ('TUNDRA', 0xdfe6ea, (0xc2ae78, 0xa99a68, 0xd8cba0), 0.15), ('SAADJÄRV', 0xf3d6c6, (0x6f9ab8, 0x8db4cb, 0xb9d3de), 0.1))
-for i, (w, t, lo, b) in enumerate(AGES):
-    m = RE.at(8.6 + i * 5.4, C1); folded(k, RE, rect(m - 1.9, m + 1.9, FL + 1.15, FL + 2.85), 7, 4, land_(t, lo, b), 'lit render', 0.07, 80 + i, 0.05); RE.block(k, 'lit wood', m - 2.0, m + 2.0, 0, 0.06, FL + 1.05, FL + 2.95, 0xf6f7f8, 'i'); letters(k, RE, m, FL + 3.12, w, 0.24, INK, 0.03, 'lit render')
-    RE.block(k, 'lit render', m - 1.5, m + 1.5, 0.05, 0.6, FL, FL + 0.7, 0x5c7690, 'ib'); RE.block(k, 'clear', m - 1.5, m + 1.5, 0.05, 0.6, FL + 0.7, FL + 0.98, 0x6f8c98, 'ib'); post(*RE.p(m, 0.3), 1.55, 0.35, FL + 1.6); H.lamps.append((*RE.p(m, 1.1), FL + 3.0, 1.2))
+AGES = ((7.2, 'MANDRIJÄÄ', 'world'), (32.4, 'TUNDRA', 'steppe'), (37.4, 'SAADJÄRV', 'storm'))
+for i, (u, w, n) in enumerate(AGES):
+    m = RE.at(u, C1); x, y_, a, b = ART[n]; RE.block(k, 'lit render', m - 2.0, m + 2.0, 0, 0.06, FL + 1.05, FL + 2.95, 0x1b1b1e, 'i'); paint(RE, m - 1.92, m + 1.92, FL + 1.13, FL + 2.87, (x, y_ + b * 0.12, a, b * 0.86), 0.08); letters(k, RE, m, FL + 3.12, w, 0.24, LIGHT, 0.03, 'lit render')
+    RE.block(k, 'lit render', m - 1.5, m + 1.5, 0.05, 0.6, FL, FL + 0.7, 0xe3e1dc, 'ib'); RE.block(k, 'clear', m - 1.5, m + 1.5, 0.05, 0.6, FL + 0.7, FL + 0.98, 0x6f8c98, 'ib'); post(*RE.p(m, 0.3), 1.55, 0.35, FL + 1.6); H.lamps.append((*RE.p(m, 1.1), FL + 3.0, 1.2))
     for j in range(5): x, z = m - 1.2 + j * 0.6, 0.07 + 0.09 * r2.random(); k.lathe('lit render', *RE.p(x, 0.33), [(z * 0.9, FL + 0.7), (z, FL + 0.7 + z * 0.7), (0.0, FL + 0.7 + z * 1.5)], (0xd9c7a4, 0x9d9a97, 0xb98d5c, 0xe9dfc8, 0x8a6f62)[j], 7, cap=False)
 # round stones the ice carried here, and the house's name over the way in from the lobby
 for v, r_ in ((14.4, 0.62), (16.0, 0.48), (17.3, 0.7), (19.0, 0.5)): F = Field((-1, -1, -0.1), (1, 1, 1.2), 0.1); F.egg((0, 0, r_ * 0.55), (r_, r_ * 0.85, r_ * 0.7)); body(F, 150, dim((0xb98d80, 0x9d9a97, 0xc2a596, 0x8e8f92)[int(v) % 4], 1.05), B0 + 0.85, v, FL, v * 40); post(B0 + 0.85, v, r_ * 0.8, r_ * 0.8, FL + 1.0)
-letters(k, RS, RS.at(B0, 16.7), FL + 2.2, 'RÄNDKIVID', 0.34, INK, 0.03, 'lit render'); letters(k, RS, RS.at(B0, 16.7), FL + 2.8, 'JÄÄAEG', 0.62, 0x5c8fb4, 0.03, 'lit render'); letters(k, RN, RN.at(B1, 10.15), FL + 2.3, 'JÄÄAJA', 0.62, 0x5c8fb4, 0.03, 'lit render'); letters(k, RN, RN.at(B1, 10.15), FL + 1.35, 'KESKUS', 0.62, 0x5c8fb4, 0.03, 'lit render')
+letters(k, RS, RS.at(B0, 16.7), FL + 2.2, 'RÄNDKIVID', 0.34, LIGHT, 0.03, 'lit render'); letters(k, RS, RS.at(B0, 16.7), FL + 2.8, 'JÄÄAEG', 0.62, 0x5c8fb4, 0.03, 'lit render'); letters(k, RN, RN.at(B1, 10.15), FL + 2.3, 'JÄÄAJA', 0.62, 0x5c8fb4, 0.03, 'lit render'); letters(k, RN, RN.at(B1, 10.15), FL + 1.35, 'KESKUS', 0.62, 0x5c8fb4, 0.03, 'lit render')
 for v in (9.0, 11.3): bench(k, B1 - 0.6, v, (0, 1), 1.9, TIMBER)
 for u, v in ((9, 2.6), (15, 2.6), (23, 21.2), (15, 21.2)): table(k, u, v, (1, 0), 1.8, 0.8, 0xeef1f3, 0.9, GAL)
 # the lobby: tickets, the shop's shelves

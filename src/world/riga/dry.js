@@ -8,10 +8,11 @@
 // - The programs are told by three figures, how dry it is at the map's origin and how that grows along x and z: his line is near enough
 //   straight within the few hundred metres round the camera, where the change shows (DRY in src/wetalpha.js, put a frame).
 // - Where the cars run is a picture that is there already: the floor's mask of the circuit has nothing in its fourth channel (BIK_FLOOR in
-//   src/cities/riga.js, `cover` in src/world/trackwoods.js): the distance to the lap's worn line there (bikdry.json,
-//   tools/riga/bikernieki/dryline.py), 0 on it, 1 from 16 m on.
+//   src/cities/riga.js, `cover` in src/world/trackwoods.js): the distance to the nearer lap's worn line there (bikdry.json,
+//   tools/riga/bikernieki/dryline.py; bikrxdry.json, rx/line.py, the rallycross's), 0 on it, 1 from 16 m on.
 // Only a look: the grip is the dry road's everywhere in Riga, as it was.
 import DRIVEN from './bikdry.json';
+import DRIVEN_RX from './bikrxdry.json';
 import { DRY, dried } from '../../wetalpha.js';
 
 // his line, in the game's metres (off his screenshot of the map)
@@ -44,8 +45,8 @@ const REACH = 16;
 let grid = null;
 // the mask's fourth channel: the way to the driven line in every cell of `m` ({ x0, z0, cell, n }), 255 from REACH m on
 export function drivenCover(m) {
-  const n = m.n, C = m.cell, L = DRIVEN.line, out = new Uint8Array(n * n).fill(255);
-  for (let i = 0; i < L.length; i++) {
+  const n = m.n, C = m.cell, out = new Uint8Array(n * n).fill(255);
+  for (const L of [DRIVEN.line, DRIVEN_RX.line]) for (let i = 0; i < L.length; i++) {
     const [ax, az] = L[i], [bx, bz] = L[(i + 1) % L.length], ex = bx - ax, ez = bz - az, ll = ex * ex + ez * ez || 1;
     const c0 = Math.max(0, Math.floor((Math.min(ax, bx) - REACH - m.x0) / C)), c1 = Math.min(n - 1, Math.ceil((Math.max(ax, bx) + REACH - m.x0) / C));
     const r0 = Math.max(0, Math.floor((Math.min(az, bz) - REACH - m.z0) / C)), r1 = Math.min(n - 1, Math.ceil((Math.max(az, bz) + REACH - m.z0) / C));

@@ -20,6 +20,9 @@ import { xmasTree } from './xmastree.js';
 import { jobs } from '../jobs.js';
 import { TOOME_PREVIEW as FINE } from '../city.js';      // the hall, the fountain, the lanterns, benches and bollards come from Blender there (src/world/tartu/places.js)
 import { noteHigh, standUp } from './stone3d.js';
+import { GOOD, KINDS, QUIET, STREET_CODE } from './settkinds.js';
+import { ringIndex } from './ringindex.js';
+import { TILES, askTiles, tiled, tilesReady } from './tiles.js';
 
 // the town hall front, south corner -> north corner (square on its right); depth back from the front
 const HALL = { a: [1402.65, 2873.9], b: [1386.1, 2841.5], depth: 18.6 };
@@ -37,6 +40,19 @@ const NORTH = [[1391.8, 2830.8], [1412.0, 2827.6], [1423.8, 2825.1], [1431.8, 28
 const SOUTH = [[1413.1, 2877.7], [1422.7, 2871.7], [1432.0, 2865.7], [1437.2, 2862.4], [1456.5, 2854.5], [1462.5, 2851.8], [1470.5, 2848.2], [1475.2, 2846.1], [1497.5, 2835.8], [1514.0, 2827.0], [1526.8, 2820.1]];
 const SQUARE = [HALL.b, ...NORTH, [1528, 2805], ...[...SOUTH].reverse(), HALL.a];
 const CENTRE = [1450, 2840];
+// Where the streets of stone are drawn stone by stone (setts.js), the square is laid the same way by the ground's own program (Martin, 27 Dec 2026, with a
+// picture of a street beside it: "could raekoja plats also have the sophisticated stones?"): the painted picture that lay over it is left
+// out, a sheet less to draw, and its slab bands are the Blender flagstones. Rows across the square's length, from the hall down to the river.
+const WAY = Math.atan2(2801.9 - 2856.3, 1535 - 1396.9);
+if (KINDS) askTiles(['flags']);
+export function raekodaVectors(vectors) {
+  if (!KINDS) return;
+  // (one tone for all of it, or the streets that cross it on the map show in it: mixed stones in good order, nobody's wheel tracks)
+  (vectors.toneOver ||= []).push({ outer: SQUARE, tone: `rgb(186,${Math.round(((WAY / Math.PI + 1) % 1) * 255)},${STREET_CODE + GOOD + 4 + 8 * QUIET})` });
+  // (no street's middle line is painted across it: the picture that lay over the square hid those)
+  const inside = ringIndex(SQUARE), prev = vectors.markSkip;
+  vectors.markSkip = (x, z) => inside(x, z) || (prev ? prev(x, z) : false);
+}
 // cafe terraces in front of the north row: from x to x, metres out from the front
 const TERRACES = [[1433, 1474], [1478, 1500], [1505, 1522]];
 const TERRACE_N = [2.8, 9.4];
@@ -44,7 +60,7 @@ const TERRACE_N = [2.8, 9.4];
 const COL = {
   pink: 0xf8d3da, red: 0xf2897c, white: 0xfdfaf8, cream: 0xf2ece6, roof: 0xd38d7c, roofDark: 0xb87668,
   tower: 0x5a5470, towerDark: 0x46415a, gold: 0xf0cf7a, clock: 0xfdfaf2, glass: 0x5d5c7e, glassLit: 0x8f8db0,
-  door: 0x9a6a5c, step: 0xd4ced8, granite: 0xcdc6d2, graniteDark: 0xa9a2b2, water: 0xa6dcea, bronze: 0x7a6870,
+  door: 0x9a6a5c, step: 0xd4ced8, granite: 0xcdc6d2, graniteDark: 0xa9a2b2, slab: 0xa39c9e, water: 0xa6dcea, bronze: 0x7a6870,
   iron: 0x34313f, lamp: 0xfff0c4, flower: [0xe8456a, 0xf06a8c, 0xfaf0f4, 0xd93a5c], leaf: 0x5f9a5e,
   wood: 0xa8806e, deck: 0x8a7a88, umbrella: 0xfbf7ee, chair: 0x4c4858,
 };
@@ -491,11 +507,23 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     ];
     const mat = (map, f, deep) => standUp(new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }), deep);
     const addG = (g, m) => { if (!g) return; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); };
-    const square = yield* drapeSteps(world, [[SQUARE]], 0.06, 2, 2), slabG = yield* drapeSteps(world, slabs, 0.075, 3, 2);
-    if (jobs.late()) yield;
-    markGround(square, LOOK.SETTS, 0.06); markGround(slabG, LOOK.PAVED, 0.075);      // for the tyre marks
-    addG(square, mat(settTex(), -3, 0.024));
-    addG(slabG, mat(slabTex(), -4, 0.014));
+    if (KINDS) {
+      while (!tilesReady(['flags'])) yield 'wait';
+      const g = yield* drapeSteps(world, slabs, 0.045, TILES.flags.m, 1.5);
+      if (jobs.late()) yield;
+      // (the slabs' rows along the square, not along the map)
+      const uv = g.attributes.uv.array, c = Math.cos(WAY), s = Math.sin(WAY);
+      for (let i = 0; i < uv.length; i += 2) { const u = uv[i], v = uv[i + 1]; uv[i] = u * c + v * s; uv[i + 1] = v * c - u * s; }
+      markGround(g, LOOK.PAVED, 0.045);
+      const m = tiled(new THREE.MeshLambertMaterial({ color: COL.slab, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'flags');
+      addG(g, m);
+    } else {
+      const square = yield* drapeSteps(world, [[SQUARE]], 0.06, 2, 2), slabG = yield* drapeSteps(world, slabs, 0.075, 3, 2);
+      if (jobs.late()) yield;
+      markGround(square, LOOK.SETTS, 0.06); markGround(slabG, LOOK.PAVED, 0.075);      // for the tyre marks
+      addG(square, mat(settTex(), -3, 0.024));
+      addG(slabG, mat(slabTex(), -4, 0.014));
+    }
 
     const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)

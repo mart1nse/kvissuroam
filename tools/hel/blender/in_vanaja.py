@@ -9,13 +9,14 @@ What is guessed: the vaults' own pattern (three bays of it), the gallery's depth
 u: along the nave to the east, v: to the south, 0 0 at (4532.53, 2936.29).
 Run: /tmp/bv/bin/python tools/hel/blender/in_vanaja.py"""
 import os
-import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tartu', 'blender'))
 from naves import *                                                       # noqa: E402
+from hmlart import R as ART                                                 # noqa: E402
 
-LIME, VAULT, RIB, OAK_, PEW, BOARD, GILT, CARVE = 0xebe4d6, 0xe6dfd0, 0xc9937a, 0x6b4634, 0x9a7a5c, 0xa98a68, 0xc79a48, 0x7a4c2c
+LIME, VAULT, RIB, OAK_, PEW, BOARD, GILT, CARVE = 0xe6d2ab, 0xe4d1ac, 0xdcc69d, 0x6b4634, 0x9c7a56, 0xa98a68, 0xb8842c, 0x7a4c2c
+RED, SLAB = 0xbf8a6a, 0xb9ad99                                             # (the painted crosses, the floor's slabs)
 FL, U0, U1, V, PV, PF = -11.7, -12.35, 12.95, 4.95, 12.8, -12.2                         # (the floor, the nave's inside, the porch's front and its floor there)
 SPR, RISE, BAY, PM = FL + 4.1, 5.1, (U1 - U0) / 3, -1.5                                 # (where the vaults spring, how high they go, a bay's length, the porch's middle)
 a = math.radians(9.5); O_ = (4532.53, 2936.29)
@@ -28,10 +29,25 @@ gate(west, arch(west['s'], 3.0, FL, FL + 2.25, 1.0), OAK_, 1.35, LIME, leaves='f
 
 # ---------------------------------------------------------------- the floors: boards along the nave, stone slabs in the porch, sloping down to its door
 board_ = lambda i, j: (BOARD, dim(BOARD, 1.05), dim(BOARD, 0.95))[(i * 5 + j * 3) % 3]; slope_ = lambda u, v: FL + (PF - FL) * min(1, max(0, (v - 6.6) / (PV - 0.6 - 6.6)))
-hall(unary_union([box(U0, -V, U1, V), box(-13.7, -1.5, U0 + 0.01, 1.5), box(PM - 1.8, V - 0.01, PM + 1.8, 6.6)]), part='lit wood', col=board_, ceil=None, size=1.1, cy=SPR + 2)
+hall(unary_union([box(U0, -V, U1, V), box(-13.7, -1.5, U0 + 0.01, 1.5), box(PM - 1.8, V - 0.01, PM + 1.8, 6.6)]), part='lit slabs', col=lambda i, j: (SLAB, dim(SLAB, 1.04), dim(SLAB, 0.96))[(i * 5 + j * 3) % 3], ceil=None, size=1.2, cy=SPR + 2); shine((U0, -V, U1, V), SPR + 2, k=0.22, blur=7)
+for v0, v1 in ((-4.75, -1.65), (1.65, 4.75)): tiles(k, 'lit wood', box(2.35, v0, 7.35, v1), FL + 0.02, 1.1, BOARD, 1)
+halls.parts.hold(0.2); tiles(k, 'lit render', box(-7.6, -0.8, 9.2, 0.8), FL + 0.015, 1.2, 0x8f4320, 1); halls.parts.hold(1.0)
 hall(unary_union([box(-4.25, 6.6, 1.25, 11.8), box(PM - 1.5, 11.7, PM + 1.5, PV)]), col=0xb0a79c, ceil=None, size=1.1, plane=slope_, cy=-8.5)
 
 # ---------------------------------------------------------------- the vaults: three bays, pointed, with ribs of brick that make a star of each
+def leaded(l, g, o, w=0.3, h=0.42, col=0x3a3633):
+    """The leads of a window's small slanting panes."""
+    a0, b0, a1, b1 = g.bounds; n = int((a1 - a0) / w + (b1 - b0) / h) + 2
+    for e in (-1, 1):
+        for i in range(n):
+            c = b0 + h * (i + 0.5) - (a1 - a0) / w * h * (e > 0); q = g.intersection(LineString([(a0, c if e > 0 else c), (a1, c + e * (a1 - a0) / w * h)]))
+            for z in getattr(q, 'geoms', [q]):
+                if z.length > 0.15: (s0, y0), (s1, y1) = z.coords[0], z.coords[-1]; k.bar('lit metal', l.P(s0, o, y0), l.P(s1, o, y1), 0.022, 0.02, col)
+def cross(l, s, y, R=0.3):
+    """One of the crosses painted on the walls when the church was hallowed: a ring and four arms, red and half gone."""
+    band(k, l, disc(s, y, R, 20), 0.06, RED, 0.0, 0.008); band(k, l, disc(s, y, 0.09, 10), 0.04, RED, 0.0, 0.008)
+    for d_ in (0, 1): [l.block(k, 'lit render', s - (0.035 if d_ else b_), s + (0.035 if d_ else -a_), 0, 0.008, y + (a_ if d_ else -0.035), y + (b_ if d_ else 0.035), RED, '') for a_, b_ in ((-R, -0.1), (0.1, R))]
+    l.block(k, 'lit render', s - 0.03, s + 0.03, 0, 0.008, y + R + 0.05, y + R + 0.32, RED, ''); l.block(k, 'lit render', s - 0.11, s + 0.11, 0, 0.008, y + R + 0.18, y + R + 0.23, RED, '')
 def p_(t):
     """How high a pointed arch stands at t (-1 to 1) of its width: two arcs, 0 at its feet, 1 in the middle."""
     return math.sqrt(max(0.0, 1 - ((abs(t) + 1) / 2) ** 2)) / math.sqrt(0.75)
@@ -51,25 +67,26 @@ for b in range(3):
             k.face('lit render', [(x0 - o[0], z0 - o[1], y0), (x1 - o[0], z1 - o[1], y1), (x1 + o[0], z1 + o[1], y1), (x0 + o[0], z0 + o[1], y0)], RIB, (-P[i][0], -P[i][1], -1))
             for e in (-1, 1): k.face('lit render', [(x0 + e * o[0], z0 + e * o[1], y0), (x1 + e * o[0], z1 + e * o[1], y1), (x1 + e * o[0], z1 + e * o[1], y1 + d + 0.1), (x0 + e * o[0], z0 + e * o[1], y0 + d + 0.1)], dim(RIB, 0.92), (e * o[0], e * o[1], -0.2))
     for e in (-1, 1):
-        for f in (-1, 1): ribs((e, f), (0, 0)); ribs((e, f), (0, f * 0.46), 0.16, 0.13); ribs((e, f), (e * 0.46, 0), 0.16, 0.13)
+        for f in (-1, 1): ribs((e, f), (0, 0)); k.lathe('lit render', X(e * 0.985), f * (V - 0.2), [(0.0, SPR - 0.75), (0.12, SPR - 0.6), (0.15, SPR - 0.42), (0.24, SPR - 0.36), (0.26, SPR - 0.12), (0.38, SPR - 0.06), (0.4, SPR + 0.1)], RIB, 8, cap=False); ribs((e, f), (0, f * 0.46), 0.16, 0.13); ribs((e, f), (e * 0.46, 0), 0.16, 0.13)
         ribs((0, e * 0.46), (0, 0), 0.16, 0.13, 4); ribs((e * 0.46, 0), (0, 0), 0.16, 0.13, 4)
     k.lathe('lit render', c, 0, [(0.0, high(0, 0) - 0.3), (0.2, high(0, 0) - 0.28), (0.26, high(0, 0) - 0.16), (0.2, high(0, 0))], RIB, 12, cap=False)
 
 # ---------------------------------------------------------------- the walls: a pointed field in each bay with a window in most, piers between the bays
-win = lambda s: arch(s, 1.1, FL + 2.5, FL + 5.0, 0.9, pointed=True); field = lambda L, w: unary_union([Polygon([(0, FL), *[(L * (t + 1) / 2, SPR + (RISE + 0.35) * p_(t)) for t in [q / 14 for q in range(-14, 15)]], (L, FL)])])
+win = lambda s: arch(s, 1.3, FL + 2.0, FL + 4.4, 0.65); niche = lambda s: arch(s, 2.1, FL + 1.6, FL + 4.6, 0.95); field = lambda L, w: unary_union([Polygon([(0, FL), *[(L * (t + 1) / 2, SPR + (RISE + 0.35) * p_(t)) for t in [q / 14 for q in range(-14, 15)]], (L, FL)])])
 way = arch(0, 3.6, FL, FL + 2.3, 1.0)
 for f in (-1, 1):
     for b in range(3):
         l = Line((U0 + BAY * b, f * V), (U0 + BAY * (b + 1), f * V), (0, -f)); s = field(BAY, 0); g = None
         if f > 0 and b == 1: from shapely.affinity import translate; q = translate(way, l.at(PM, V)); s = s.difference(q); reveal(k, l, q, 0.0, 1.65, LIME, foot=False)
-        elif not (f < 0 and b == 1): g = win(BAY / 2); s = s.difference(g)
+        elif not (f < 0 and b == 1): g = win(BAY / 2); s = s.difference(niche(BAY / 2))
         face(k, 'lit render', l, s, 1.9, LIME)
-        if g: window(k, l, g, 0.95, LIME, bars=(3, 6), bar=0x4a4440, tone=(0x9fb4cc, 0xd9dbe2), thick=0.04, glow=1.6)
+        if g: splay(k, l, niche(BAY / 2), g, 0.95, LIME, bars=(2, 3), bar=0x2e2a28, tone=(0x9fb8c0, 0xe2e8dc), thick=0.07, glow=0.5); leaded(l, g, -1.05)
+        for c in ((1.0, BAY - 1.0) if g else ()): cross(l, c, FL + 2.7)
     for b in range(4): u = U0 + BAY * b; e = 0.34; u0, u1 = max(U0, u - e), min(U1, u + e); pier(k, (u0 + u1) / 2, f * (V - 0.17), (u1 - u0) / 2, 0.17, FL, SPR + 0.35, LIME, stop=False, foot=0.12, crown=0.14)
 for d in (-1, 1):                                                          # (its two ends)
     u = U0 if d < 0 else U1; l = Line((u, -V), (u, V), (-d, 0)); s = field(2 * V, 0)
     if d < 0: s = s.difference(arch(V, 3.0, FL, FL + 2.25, 1.0)); g = disc(V - 0.25, -6.35, 0.6); s = s.difference(g); window(k, l, g, 1.0, LIME, bars=(3, 3), bar=0x4a4440, tone=(0x9fb4cc, 0xd9dbe2), thick=0.04, glow=0.6)
-    else: g = arch(V, 2.5, FL + 2.6, FL + 6.4, 1.7, pointed=True); s = s.difference(g); window(k, l, g, 0.9, LIME, bars=(5, 11), bar=0x4a4440, tone=(0xe2c98c, 0xf0e4c0), thick=0.035, glow=6.0)
+    else: g = arch(V, 2.4, FL + 2.7, FL + 6.4, 1.15); s = s.difference(g); window(k, l, g, 0.55, LIME, bars=(3, 5), bar=0x2e2a28, tone=(0xe6cf8f, 0xf4eccb), thick=0.06, glow=2.4); leaded(l, g, -0.53, 0.26, 0.36); [cross(l, V + e * 2.75, FL + 2.75) for e in (-1, 1)]
     face(k, 'lit render', l, s, 1.9, LIME)
 
 # ---------------------------------------------------------------- the porch: a flat ceiling of boards on beams, weapon racks gone, a bench along each wall, old chest
@@ -91,32 +108,35 @@ for i in range(11): k.box('lit wood', U0 + 0.2 + 0.24 * i, U0 + 0.44 + 0.24 * i,
 post(U0 + 1.5, V - 0.5, 1.4, 0.5, FL + 2.4)
 
 # ---------------------------------------------------------------- the benches, the pulpit, the altar and its carved cabinet
-for v0, v1 in ((-4.6, -1.75), (1.75, 4.6)): pews(k, 2.5, 7.2, v0, v1, (1, 0), 0.92, PEW)
-pu, pv = 7.9, V - 0.95; k.lathe('lit wood', pu, pv, [(0.12, FL + 0.9), (0.5, FL + 1.25), (0.74, FL + 1.5), (0.74, FL + 2.45), (0.82, FL + 2.5), (0.82, FL + 2.58), (0.0, FL + 2.58)], 0xb39a76, 8, cap=False); k.lathe('lit wood', pu, pv, [(0.95, FL + 3.7), (0.95, FL + 3.85), (0.5, FL + 4.1), (0.14, FL + 4.9), (0.0, FL + 5.3)], 0xb39a76, 8, cap=False); k.lathe('lit wood', pu, pv, [(0.0, FL + 3.7), (0.95, FL + 3.7)], 0x9a8262, 8, cap=False); k.box('lit wood', pu - 0.12, pu + 0.12, pv - 0.12, pv + 0.12, FL, FL + 1.0, OAK_, 'tb'); k.box('lit wood', pu - 0.4, pu + 0.4, V - 0.2, V - 0.02, FL + 2.5, FL + 3.75, 0xa88f6c, 'b')
+for v0, v1 in ((-4.6, -1.75), (1.75, 4.6)): pews(k, 2.5, 7.2, v0, v1, (1, 0), 0.92, 0x8d5f3a, ends=0xb09468)
+pu, pv, PK, R8 = 7.9, V - 0.95, 0xd3ba8c, [math.pi / 4 * i for i in range(8)]                                           # (the pulpit: eight sides of a yellowish cream, every edge and arch of it gilt)
+k.lathe('lit wood', pu, pv, [(0.1, FL), (0.1, FL + 0.7), (0.2, FL + 0.95), (0.62, FL + 1.35), (0.74, FL + 1.45), (0.74, FL + 2.45), (0.84, FL + 2.52), (0.84, FL + 2.6), (0.0, FL + 2.6)], PK, 8, cap=False)
+for y, r_ in ((1.46, 0.77), (2.4, 0.77), (2.58, 0.87)): k.lathe('lit metal', pu, pv, [(r_ - 0.05, FL + y - 0.05), (r_, FL + y), (r_ - 0.05, FL + y + 0.05)], GILT, 8, cap=False)
+for a_ in R8:
+    e_ = lambda r_, y, q=a_: (pu + r_ * math.cos(q), pv + r_ * math.sin(q), FL + y); k.bar('lit metal', e_(0.75, 1.45), e_(0.75, 2.42), 0.05, 0.05, GILT); k.bar('lit metal', e_(0.75, 1.45), e_(0.24, 0.98), 0.04, 0.04, GILT)
+    for z in (0.26, 0.52): k.bar('lit metal', e_(0.72, 1.55, a_ + z), e_(0.72, 2.2, a_ + z), 0.03, 0.03, GILT)
+    for z in (0.13, 0.39, 0.65): k.bar('lit metal', e_(0.74, 1.44, a_ + z), e_(0.7, 1.26, a_ + z), 0.05, 0.03, GILT)
+    k.bar('lit metal', e_(0.95, 3.95), e_(0.95, 4.4), 0.05, 0.05, GILT); k.bar('lit metal', e_(0.95, 4.02), e_(0.5, 4.3), 0.04, 0.03, GILT); k.bar('lit metal', e_(0.92, 4.02, a_ + 0.39), e_(0.92, 4.24, a_ + 0.39), 0.05, 0.05, GILT); k.bar('lit metal', e_(0.92, 3.74, a_ + 0.39), e_(0.92, 3.58, a_ + 0.39), 0.07, 0.04, GILT)
+k.lathe('lit wood', pu, pv, [(0.0, FL + 3.72), (0.9, FL + 3.72), (0.96, FL + 3.78), (0.96, FL + 3.98), (0.86, FL + 4.02), (0.5, FL + 4.28), (0.0, FL + 4.32)], PK, 8, cap=False); k.lathe('lit metal', pu, pv, [(0.95, FL + 3.76), (1.0, FL + 3.8), (0.95, FL + 3.84)], GILT, 8, cap=False); k.lathe('lit metal', pu, pv, [(0.1, FL + 4.3), (0.16, FL + 4.5), (0.05, FL + 4.7), (0.0, FL + 5.0)], GILT, 8, cap=False)
 for i in range(7): k.box('lit wood', pu + 0.8 + 0.25 * (6 - i), pu + 1.05 + 0.25 * (6 - i), V - 0.9, V - 0.1, FL + 0.21 * i, FL + 0.21 * (i + 1), PEW, 'b')
 post(pu + 0.8, V - 0.7, 1.7, 0.7, FL + 2.6); H.lamps.append((pu - 0.6, pv - 1.4, FL + 3.0, 1.0))
 dais(k, box(9.6, -V, U1, V), FL, FL + 0.32, 0xb7ada0, 'lit slabs', 2, 0.4, size=1.3); FC = FL + 0.32; l = Line((U1, -V), (U1, V), (-1, 0)); c = V
-l.block(k, 'lit render', c - 1.35, c + 1.35, 0.9, 1.9, FC, FC + 0.95, 0xf0ebe0, 'b'); l.block(k, 'lit render', c - 1.45, c + 1.45, 0.82, 1.98, FC + 0.95, FC + 1.03, 0xf7f3ea); l.block(k, 'lit render', c - 0.3, c + 0.3, 1.98, 2.0, FC + 0.35, FC + 1.0, 0x8c2730, 'i')
+l.block(k, 'lit render', c - 1.35, c + 1.35, 0.9, 1.9, FC, FC + 0.95, 0x22382d, 'b'); [(l.block(k, 'lit metal', c + 0.44 * i - 0.02, c + 0.44 * i + 0.02, 1.9, 1.91, FC + 0.3, FC + 0.66, GILT, ''), [k.bar('lit metal', l.P(c + 0.44 * i, 1.905, FC + 0.42), l.P(c + 0.44 * i + e * 0.13, 1.905, FC + 0.64), 0.03, 0.012, GILT) for e in (-1, 1)]) for i in (-2, -1, 0, 1, 2)]; l.block(k, 'lit metal', c - 1.35, c + 1.35, 1.9, 1.908, FC + 0.76, FC + 0.8, GILT, ''); l.block(k, 'lit render', c - 1.45, c + 1.45, 0.82, 1.98, FC + 0.95, FC + 1.03, 0xf7f3ea); l.block(k, 'lit render', c - 0.32, c + 0.32, 1.45, 1.9, FC + 1.03, FC + 1.12, 0xefe8d6, 'b'); [(k.lathe('lit render', *l.p(c + e * 1.1, 1.5), [(0.06, FC + 1.03), (0.09, FC + 1.12), (0.05, FC + 1.24), (0.08, FC + 1.3)], 0xd7dde0, 8, cap=False), [k.lathe('lit render', *l.p(c + e * 1.1 + 0.13 * math.cos(q * 1.26), 1.5 + 0.1 * math.sin(q * 1.26)), [(0.0, FC + 1.3), (0.09, FC + 1.42), (0.0, FC + 1.54)], (0xc76a86, 0x5e7a4c, 0xe6dcd6, 0x6f8a56, 0xb9587a)[q], 6, cap=False) for q in range(5)]) for e in (-1, 1)]
 CB = FC + 1.05; l.block(k, 'lit wood', c - 1.5, c + 1.5, 0.55, 1.2, CB, CB + 0.42, CARVE, 'b')
 def ogee(x0, x1, y0, y1, r):
     m, h = (x0 + x1) / 2, (x1 - x0) / 2; q = lambda t: (1 - t * t) ** 0.5 * 0.62 + (1 - abs(t)) ** 2.2 * 0.38; return Polygon([(x0, y0), *[(m + h * t, y1 + r * q(t)) for t in [i / 10 for i in range(-10, 11)]], (x1, y0)])
-R_ = random.Random(3)
-for x0, x1, h, r, n in ((-1.5, -0.52, 1.35, 0.5, 7), (-0.52, 0.52, 2.35, 0.55, 12), (0.52, 1.5, 1.35, 0.5, 7)):
-    s = ogee(c + x0 + 0.03, c + x1 - 0.03, CB + 0.42, CB + 0.42 + h, r); band(k, l, s, 0.07, GILT, 0.95, 0.16, 'lit metal'); face(k, 'lit wood', l, s, 0.7, dim(CARVE, 0.55), 0.72); reveal(k, l, s, 1.0, 0.28, dim(CARVE, 0.8), 'lit wood')
-    for j in range(2 if h < 2 else 3):                                     # (its carved groups: rows of small figures under fretted canopies, brown and gilt, with no faces to them)
-        y = CB + 0.48 + j * 0.84; l.block(k, 'lit metal', c + x0 + 0.06, c + x1 - 0.06, 0.74, 0.97, y - 0.05, y, GILT, 'i')
-        for i in range(n):
-            x = c + x0 + 0.13 + (x1 - x0 - 0.26) * (i + 0.5) / n; w = 0.05 + 0.02 * R_.random(); hh = 0.34 + 0.24 * R_.random(); o = 0.78 + 0.1 * R_.random(); q = R_.choice((CARVE, 0x935f38, 0x5f3a22, 0xa87842))
-            if y + hh > s.bounds[3] - 0.25: continue
-            k.lathe('lit wood', *l.p(x, o), [(w, y), (w * 1.1, y + hh * 0.3), (w * 0.8, y + hh * 0.72), (w * 0.35, y + hh * 0.78), (w * 0.62, y + hh * 0.88), (0.0, y + hh)], q, 5, cap=False)
+for x0, x1, h, r, n in ((-1.5, -0.52, 1.35, 0.5, 'left'), (-0.52, 0.52, 2.35, 0.55, 'middle'), (0.52, 1.5, 1.35, 0.5, 'right')):          # (three carved fields under gilt curves, set back in the case; the small row under them)
+    s = ogee(c + x0 + 0.03, c + x1 - 0.03, CB + 0.42, CB + 0.42 + h, r); band(k, l, s, 0.075, GILT, 0.95, 0.17, 'lit metal'); painted(k, 'hml', ART[n], l, s, 0.86, 9); reveal(k, l, s, 1.0, 0.14, dim(CARVE, 0.7), 'lit wood')
+    l.block(k, 'lit wood', c + x0 + 0.03, c + x1 - 0.03, 0.55, 0.84, CB + 0.42, CB + 0.42 + h * 0.98, dim(CARVE, 0.5), 'o')
+painted(k, 'hml', ART['row'], l, sheet(c - 1.46, c + 1.46, CB + 0.03, CB + 0.4), 1.205, 9); l.block(k, 'lit metal', c - 1.52, c + 1.52, 1.18, 1.25, CB + 0.39, CB + 0.43, GILT, 'i')
 for t in (-1.15, 1.15): l.block(k, 'lit metal', c + t - 0.03, c + t + 0.03, 1.6, 1.66, FC + 1.03, FC + 1.4, GILT, 'b'); l.block(k, 'lamp', c + t - 0.025, c + t + 0.025, 1.605, 1.655, FC + 1.4, FC + 1.62, WAX, 'b', True)
 H.lamps.append((10.4, 0, FC + 3.0, 4.6)); H.lamps.append((11.4, -2.6, FC + 2.2, 1.0)); H.lamps.append((11.4, 2.6, FC + 2.2, 1.0))
-rail(k, (10.0, -4.4), (10.0, -1.0), 0.75, 0x8d6a4c, 0.3, FC, stop=False); rail(k, (10.0, 1.0), (10.0, 4.4), 0.75, 0x8d6a4c, 0.3, FC, stop=False)
-l = Line((U0 + BAY + 0.5, -V), (U0 + 2 * BAY - 0.5, -V), (0, 1)); m = l.L / 2; picture(k, l, arch(m, 1.9, FL + 2.0, FL + 4.2, 0.95), 0.05, (0x3a2a24, 0x5b4236, 0x86684f, 0xb79a78, 0x8f93a0, 0x5d6880), 0.15, GILT); H.lamps.append((*l.p(m, 1.6), FL + 4.7, 1.2))
+rail(k, (10.0, -4.0), (10.0, -0.75), 0.72, 0xeee8da, 0.8, FC, 'lit render', False, 0.14); rail(k, (10.0, 0.75), (10.0, 4.0), 0.72, 0xeee8da, 0.8, FC, 'lit render', False, 0.14)
+l = Line((U0 + BAY + 0.5, -V), (U0 + 2 * BAY - 0.5, -V), (0, 1)); m = l.L / 2; PF_ = arch(m, 1.9, FL + 2.0, FL + 4.2, 0.95); painted(k, 'hml', ART['garden'], l, PF_, 0.08, 9); band(k, l, PF_, 0.15, GILT, 0.05, 0.14, 'lit metal', False); H.lamps.append((*l.p(m, 1.6), FL + 4.7, 1.2))
 l.block(k, 'lit wood', m - 2.9, m - 2.0, 0, 0.12, FL, FL + 2.1, OAK_, 'b'); band(k, l, sheet(m - 2.9, m - 2.0, FL, FL + 2.1), 0.12, dim(LIME, 0.9), 0.0, 0.05)          # (the sacristy's old door)
-for u in (-3.9, 4.5): chandelier(k, u, 0, FL + 4.6, 0.62, SPR + RISE * 0.96, 10, BRASS, 0.9, 2, 0.5)
+for u in (-3.9, 4.5): chandelier(k, u, 0, FL + 4.4, 0.66, SPR + RISE * 0.96, 12, 0xe9e8e2, 0.5, 3, 0.42)          # (white glass)
 
 # ---------------------------------------------------------------- what a car meets in there
 both((U0, 1.5), (U0, V), (1, 0), SPR); both((U0, -1.5), (U0, -V), (1, 0), SPR); both((U0, -V), (U1, -V), (0, 1), SPR); both((U0, V), (PM - 1.8, V), (0, -1), SPR); both((PM + 1.8, V), (U1, V), (0, -1), SPR); both((U1, -V), (U1, V), (-1, 0), SPR)
 for f in (-1, 1): both((-13.65, f * 1.5), (U0, f * 1.5), (0, -f), SPR); both((PM + f * 1.8, V), (PM + f * 1.8, 6.6), (-f, 0), SPR); both((PM + f * 1.8, 6.6), (-4.25 if f < 0 else 1.25, 6.6), (0, 1), -8.5); both((-4.25 if f < 0 else 1.25, 6.6), (-4.25 if f < 0 else 1.25, 11.8), (-f, 0), -8.5); both((PM + f * 1.5, 11.8), (-4.25 if f < 0 else 1.25, 11.8), (0, -1), -8.5); both((PM + f * 1.5, 11.8), (PM + f * 1.5, PV - 0.05), (-f, 0), -8.5)
-end(power=1.35, sky=(0.36, 0.38, 0.5), clear=0.4)
+H.bright = 0.45; end(power=1.0, sky=(0.36, 0.38, 0.5), clear=0.4)

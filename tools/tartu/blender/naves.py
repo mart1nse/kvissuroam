@@ -52,6 +52,19 @@ def face(k, part, line, shape, size, col, o=0.0, lit=False, back=False, up=False
                         for n in range(1, len(p) - 1, 2): J = [0, n, n + 1] + ([n + 2] if n + 2 < len(p) else []); k.face(part, [p[j] for j in J], col, N, lit, [T[j] for j in J] if up else None)
 
 
+def painted(k, name, r, line, shape, o, step=2.4, lit=False, size=1024):
+    """The piece r (x, y, wide, high, in dots) of a hall's painted sheet `<name>art.webp`, laid over a field of any outline, the right way round for who looks at it."""
+    part = f'lit art {name}'; parts.GRAIN[part] = 1.0; a0, b0, a1, b1 = shape.bounds; w, h = a1 - a0, b1 - b0; a, b = line.P(a0, o, b0), line.P(a1, o, b0); turn = (b[0] - a[0]) * line.n[1] - (b[1] - a[1]) * line.n[0] < 0
+    uv = lambda s, y: ((r[0] + r[2] * (1 - (s - a0) / w if turn else (s - a0) / w)) / size, (r[1] + r[3] * (1 - (y - b0) / h)) / size); nu, nv = max(1, round(w / step)), max(1, round(h / step))
+    for i in range(nu):
+        for j in range(nv):
+            c = shape.intersection(box(a0 + w * i / nu, b0 + h * j / nv, a0 + w * (i + 1) / nu, b0 + h * (j + 1) / nv))
+            for g in getattr(c, 'geoms', [c]):
+                if g.geom_type != 'Polygon' or g.area < 0.0005: continue
+                for m in convexes(g.simplify(0.002)):
+                    for n in range(1, len(m) - 1, 2): J = [0, n, n + 1] + ([n + 2] if n + 2 < len(m) else []); k.face(part, [line.P(m[q][0], o, m[q][1]) for q in J], parts.PAINT, line.N, lit, uv=[uv(*m[q]) for q in J])
+
+
 def reveal(k, line, shape, o, deep, col, part='lit render', foot=True):
     """The sides of an opening, `deep` into the wall behind its face at o."""
     P = list(shape.exterior.coords)[:-1]; c = shape.centroid; y0 = shape.bounds[1]
@@ -84,6 +97,16 @@ def window(k, line, shape, deep=0.5, col=WHITE, o=0.0, bars=(3, 4), bar=0xe9e4da
         y = b0 + (b1 - b0) * j / bars[1]; g = shape.intersection(LineString([(a0 - 1, y), (a1 + 1, y)]))
         if g.length > 0.2: line.block(k, 'lit render', g.bounds[0], g.bounds[2], o - deep, o - deep + 0.07, y - thick / 2, y + thick / 2, bar, 'iaz')
     if glow: H.lamps.append((*line.p((a0 + a1) / 2, o + 0.3), (b0 + b1) / 2, glow))
+
+
+def splay(k, line, big, small, deep, col, part='lit render', o=0.0, bars=(2, 3), bar=0x6a5a4a, tone=(0x7f9ac0, 0xdfe9ea), glow=1.6, thick=0.05):
+    """A window at the back of a thick wall: a niche that narrows from the opening `big` to the window `small`, both an arch() with as many points."""
+    A, B = [list(g.exterior.coords)[:-1] for g in (big, small)]; c = big.centroid
+    if Polygon(A).exterior.is_ccw != Polygon(B).exterior.is_ccw: B = B[::-1]
+    for i in range(len(A)):
+        a, b, e, f = A[i], A[(i + 1) % len(A)], B[(i + 1) % len(A)], B[i]; ds, dy = b[0] - a[0], b[1] - a[1]; n = (dy, -ds); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); n = n if n[0] * (c.x - m[0]) + n[1] * (c.y - m[1]) > 0 else (-n[0], -n[1])
+        P = [line.P(a[0], o, a[1]), line.P(b[0], o, b[1]), line.P(e[0], o - deep, e[1]), line.P(f[0], o - deep, f[1])]; k.face(part, P, col, (line.d[0] * n[0] + line.n[0] * 0.3, line.d[1] * n[0] + line.n[1] * 0.3, n[1]))
+    window(k, line, small, 0.12, col, o - deep, bars, bar, tone, thick, 0.0, part); q = big.bounds; H.lamps.append((*line.p((q[0] + q[2]) / 2, o - 0.2), (q[1] + q[3]) / 2, glow))
 
 
 # ---------------------------------------------------------------- vaults and domes, seen from below
@@ -324,12 +347,12 @@ def dais(k, poly, y0, y1, col, part='lit slabs', stairs=2, tread=0.35, stop=True
 
 
 # ---------------------------------------------------------------- its doors, and the end of such a recipe
-def gate(d, shape=None, leaf=0x7a5238, thick=0.9, col=None, frame=None, leaves=True, part='lit wood', glow=(0x4a3a2c, 0x9c7a50, 0x86684a)):
+def gate(d, shape=None, leaf=0x7a5238, thick=0.9, col=None, frame=None, leaves=True, part='lit wood', glow=(0x4a3a2c, 0x9c7a50, 0x86684a), side='lit render'):
     """A doorway cut through an old wall (d: a `door`): the wall's own depth, two leaves folded back into the hall (leaves='flat': right round against its wall, where
     a car has to turn at once), and the lit sheet that stands for the inside from afar."""
     l, a, b, y, h = d['line'], d['s'] - d['w'] / 2, d['s'] + d['w'] / 2, d['floor'], d['head']; shape = shape or sheet(a, b, y, h); k = kit('in'); b0, b1 = shape.bounds[1], shape.bounds[3]
     face(kit('far'), 'lit render', l, shape, 9.0, lambda u, v, w: mixed(glow[0], glow[1], (w - b0) / (b1 - b0) * 2) if w < (b0 + b1) / 2 else mixed(glow[1], glow[2], (w - b0) / (b1 - b0) * 2 - 1), -thick)
-    if col is not None: reveal(k, l, shape, 0.0, thick, col, foot=False)
+    if col is not None: reveal(k, l, shape, 0.0, thick, col, side, foot=False)
     if leaves:
         for s, e in ((a, -1), (b, 1)):
             flat = leaves == 'flat'; m = Line(l.p(s + e * 0.06, -thick - 0.1), l.p(s + e * (0.06 + d['w'] / 2 * 0.96), -thick - 0.1), l.I[:2]) if flat else Line(l.p(s + e * 0.06, -thick), l.p(s + e * 0.06, -thick - d['w'] / 2 * 0.96), (-e * l.d[0], -e * l.d[1])); t = min(b1, h) - 0.05

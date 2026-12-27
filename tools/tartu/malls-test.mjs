@@ -156,6 +156,7 @@ async function test(name) {
     };
     const drive = (W, most = 8) => {
       start(W[0], W[1]);
+      const OVER = PLAN.hill && W[0][2] > PLAN.hill.y + 5 ? PLAN.hill.y + 5 : 0;
       let k = 1, t = 0, low = 99, up = -99, tilt = 0, off = null;
       for (; t < 60 && k < W.length; t += 1 / 60) {
         const tx = X(...W[k]), tz = Z(...W[k]);
@@ -163,7 +164,7 @@ async function test(name) {
         const e = turn(tx, tz), fast = Math.abs(e) > 0.35 ? 3.5 : most;
         g.sim(1 / 60, { up: c.vx < fast ? 0.7 : 0, down: c.vx > fast + 1 ? 0.6 : 0, left: Math.max(0, Math.min(1, -e * 3)), right: Math.max(0, Math.min(1, e * 3)) });
         up = Math.max(up, c.y); low = Math.min(low, c.y); tilt = Math.max(tilt, Math.abs(c.roll || 0));
-        if (!off && t > 0.5) { const q = uv(), y = floorsAt(...q); if (y.length && !y.some((h) => Math.abs(h - c.y) < 1.4)) off = [...r1(q), +c.y.toFixed(1), +y[0].toFixed(1)]; }      // (in the cellar under a hall, not in it)
+        if (!off && t > 0.5) { const q = uv(), y = OVER ? [c.y > OVER ? c.y : W[0][2]] : floorsAt(...q); if (y.length && !y.some((h) => Math.abs(h - c.y) < 1.4)) off = [...r1(q), +c.y.toFixed(1), +y[0].toFixed(1)]; }      // (in the cellar under a hall, not in it; or fallen through the hill it was to drive over)
       }
       return { off, got: k, of: W.length, at: r1(uv()), t: +t.toFixed(1), y: [+low.toFixed(2), +up.toFixed(2)] };
     };

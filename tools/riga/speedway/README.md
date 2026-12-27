@@ -1,0 +1,41 @@
+# The Biķernieki speedway (Riga, `?riga=1&city=riga`)
+
+Martin, 27 Dec 2026, with two recordings: "build also the speedway track. go frame by frame and all in blender". The oval beside the circuit's start straight,
+383 m along its middle, anticlockwise, 10.6 m wide on the straights and up to 15.6 in the bends. It is a track of its own with lap times and no races (`speed` in Riga's room).
+
+An hour later he sent the organisers' picture of it after its rebuilding: 7 % of banking in the bends, 3 % on the straights, bends 15 m wide. The laser flight is older
+(3.5 to 4 and 1.5 to 2 %), so the banking is the picture's (`BANK` in `ground.py`); the width was right already.
+
+The recordings, the picture, street and air photos are for looking and measuring only: no frame of them here or in the build. No people, no club's or firm's name; the
+words on the fence are invented.
+
+## Data
+Frame as the city's: x = E - 506000, z = 312000 - N (EPSG:3059). `edges.json`: both edges of the shale off the state's open air photograph and laser flight (CC0). `nets.json`: the green nets.
+`oval.py`: the course for the tools, and `OUTLINE`, the piece of the map that is the speedway's own (squares 13_-2 and 13_-1, tiles 13_-2_1_1 and 13_-1_1_0). The circuit's tools own the rest.
+
+## In order (numpy, shapely; the `blender/` files with a Python that has `bpy`)
+1. `course.py` -> `src/race/speedway.json`
+2. `ground.py <heights.npz>` (the circuit's half metre laser grid, in the project's folder): banking, concrete, surfaces, trees and blocks out of the way. Safe to run again.
+3. `paint.py` (with a file name it only makes a picture to look at): the two photo tiles, then their KTX2: copy the two JPGs with `meta.json` into an empty `ortho` folder,
+   `BASISU=<basisu> node tools/bake/ortho-ktx2.mjs <that folder>`, and copy the two `.ktx2` back.
+4. `blender/speedstands.py`, `speedthings.py`, `shale.py` -> `public/data/riga/bake/speedway*`
+5. `plan.py` -> `src/world/riga/speedway-plan.json`: every bay, thing and box. It stops if one stands in another.
+
+After a new bake of the two squares, or the circuit's `again.sh`: 2 and 3 once more, last.
+
+## In the game
+- `src/world/riga/speedway.js`: before the squares load its solids, and gravel to the wheels exactly from the white line to the fence; then in the work queue what is drawn. The shale is one mesh of its
+  own (its picture runs with the track); cones and the starting tapes give way.
+- `src/race/speedwayrules.js` course and rules, `speedlap.js` what `main.js` asks of the lap (clock, H, map, start lane). `speedline.json` is its outline on the cards.
+- Limits: all four wheels over the white line and 0.2 m +2 s, past 1.2 m +5 s, once in each part of the lap; 50 m the wrong way ends it. On the outside stands the fence.
+
+## The lap
+From before the tapes: a robot that never slides takes 24.8 to 29.4 s by car. One that leans on the fence flat out takes 27.7 s where the same car has 24.8 on the
+shale, so riding it does not pay. Under 11.5 s no lap is believed.
+
+## Checks
+- `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` (dev server; `only=ground|fence|laps|ways`, two side by side, a minute each)
+- `node tools/tapa-cuts-test.mjs track=speedway` (no page): the limits, and that no short cut pays
+- `node tools/speedway-board-test.mjs`: a lap into the room, its board and its replay; `node tools/start-way-test.mjs city=riga only=SPEEDWAY`
+- `node tools/freeze-profile.cjs route=speedway step=0.35 "q=riga=1&city=riga"` (and `touch`), `phone-lap-memory.cjs track=speedway`, `drawn-lap.cjs route=speedway`
+- `node tools/speedway-shots.mjs <dir> [views]`

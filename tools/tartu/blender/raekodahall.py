@@ -14,16 +14,17 @@ A = math.radians(-117.06); O = (1402.65, 2873.9); L_, D, R0, R1, RV = 36.4, 19.6
 FL, CE, HEAD, WAY = 6.62, 10.25, 9.5, 3.0
 AXES = (3.1, 6.4, 9.6, 13.8, 18.2, 22.6, 26.8, 30.0, 33.3); SIDE = [2.55 + 3.62 * i for i in range(5)]; FRONT, BACK = 18.2, 22.6
 OUT = [(0, -D), (L_, -D), (L_, 0), (R1, 0), (R1, RV), (R0, RV), (R0, 0), (0, 0)]
+parts.hold(0.22); H.bright = 0.5
 begin('raekodahall', O, (O[0] + math.cos(A), O[1] + math.sin(A)), OUT, FL, CE, HEAD, 20.0)
 door('the door to the square', (FRONT, RV), WAY, 0.9, g=FL); door('the door to the yard', (BACK, -D), WAY, 0.9, g=6.5)
 DAY, EVE = 0xf2f6ff, 0xfff6e8                              # (what the panes show, paler than in a dark church: a ground floor's windows look onto lit walls)
-IVORY, ROSY, SAGE, WHITE_, OAK_, DEEP, TA, TB, BRASS, INK = 0xf3ecdd, 0xe3bdb4, 0xb4bda4, 0xf8f4ea, 0xa67c55, 0x5f4334, 0xe6ddcc, 0x9a6e66, 0xc9a557, 0x4a3a34
+IVORY, ROSY, SAGE, WHITE_, OAK_, DEEP, TA, TB, BRASS, INK = 0xefe6d4, 0xd9b9a6, 0xaab59c, 0xf4efe3, 0xa67c55, 0x5f4334, 0xe6ddcc, 0x9a6e66, 0xc9a557, 0x4a3a34
 k = kit('in'); TOP = 20.0; V0, V1 = -D + 0.9, -0.9; U0, U1 = 0.9, L_ - 0.9; TH = 0.25
 
 # ---------------------------------------------------------------- floors and ceilings
 MID, SOUTH, NORTH = box(R0, -D, R1, RV), box(0, -D, R0, 0), box(R1, -D, L_, 0)
-hall(MID, 'lit slabs', lambda i, j: TA if (i + j) % 2 else TB, WHITE_, size=1.0)
-hall(SOUTH, 'lit boards', lambda i, j: dim(0xc29a6c, 0.9 + 0.16 * ((i * 5 + j * 3) % 4) / 3), WHITE_, size=1.3); hall(NORTH, 'lit slabs', lambda i, j: 0xd9d2c2 if (i + j) % 2 else 0x7f8d86, None, size=0.8, cy=CE)
+hall(MID, 'lit marble', lambda i, j: TA if (i + j) % 2 else TB, WHITE_, size=1.0)
+hall(SOUTH, 'lit parquet', 0xb98f62, WHITE_, size=1.3); hall(NORTH, 'lit marble', lambda i, j: 0xd9d2c2 if (i + j) % 2 else 0x7f8d86, None, size=0.8, cy=CE)
 
 
 def walls(l, holes, low, up, cap=WHITE_, dado=1.0):

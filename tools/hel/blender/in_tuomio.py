@@ -19,7 +19,7 @@ HW, IN, BLK, FL = 11.6, 23.0, 16.6, 19.7                                        
 R, A1, R2, C = 7.6, 10.4, 8.9, 13.0                                                            # (the crossing's half width, how far the wide arches go, an arm's own half width, where it turns round)
 out = [(HW, IN), (HW, BLK), (BLK, BLK), (BLK, HW), (IN, HW), (IN, -HW), (BLK, -HW), (BLK, -BLK), (HW, -BLK), (HW, -IN), (-HW, -IN), (-HW, -BLK), (-BLK, -BLK), (-BLK, -HW), (-IN, -HW), (-IN, HW), (-BLK, HW), (-BLK, BLK), (-HW, BLK), (-HW, IN)]
 t = math.radians(-1.27); begin('tuomio', (377.2, 9852.2), (377.2 + math.cos(t), 9852.2 + math.sin(t)), out, FL, 46.0, FL + 5.4, 48.0, city='hel')
-SPRING = FL + 10.6; k = kit('in'); parts.hold(0.3); H.bright = 0.5
+SPRING = FL + 10.6; k = kit('in'); parts.hold(0.3); H.bright = 0.5; H.ways = 144      # (its piers are strips a few dots wide in the light's picture: with fewer ways followed they came out smudged)
 D = {n: door(q, at, 3.0, 2.6, FL + 5.4, g=FL) for n, q, at in ((0, 'the south portico', (0, IN)), (1, 'the west portico', (-IN, 0)), (2, 'the north portico', (0, -IN)))}
 for d in D.values(): gate(d, leaf=0xe9e6df, thick=1.05, col=CREAM)
 
@@ -35,10 +35,9 @@ k.box('lit render', R + 0.4, C + 0.2, -1.15, 1.15, FL, FL + 0.015, 0x6b1c2a, 'b'
 def pilaster(l, s, w=0.86):
     """A flat fluteless pillar with a leafy capital."""
     l.block(k, 'lit render', s - w / 2 - 0.09, s + w / 2 + 0.09, 0, 0.27, FL, FL + 0.5, CREAM, 'ib'); l.block(k, 'lit render', s - w / 2, s + w / 2, 0, 0.17, FL + 0.5, SPRING - 2.35, CREAM, 'itb'); y = SPRING - 2.35
-    for j, (h, o) in enumerate(((0.0, 0.2), (0.32, 0.25), (0.64, 0.32))):
-        n = 4 - j % 2
-        for i in range(n): a = s - w / 2 + w * (i + 0.5) / n; l.block(k, 'lit render', a - w / n * 0.4, a + w / n * 0.4, 0, o + 0.05, y + h + 0.02, y + h + 0.3, dim(CREAM, 1.02), 'i')
-        l.block(k, 'lit render', s - w / 2, s + w / 2, 0, o - 0.03, y + h, y + h + 0.32, dim(CREAM, 0.86), 'ib')
+    for j, (h, o) in enumerate(((0.0, 0.2), (0.32, 0.25), (0.64, 0.32))):          # (leaf by leaf, every other one further out, no slit between them: one narrower than a dot of the light's picture comes out black)
+        n = 5
+        for i in range(n): out = (i + j) % 2; l.block(k, 'lit render', s - w / 2 + w * i / n, s - w / 2 + w * (i + 1) / n, 0, o + 0.045 * out, y + h, y + h + 0.32, dim(CREAM, 1.02 if out else 0.93), 'i')
     l.block(k, 'lit render', s - w / 2 - 0.12, s + w / 2 + 0.12, 0, 0.42, SPRING - 1.39, SPRING - 1.25, CREAM, 'i')
 def cornice(l, a=0.0, b=0.0, big=True):
     """What the arches stand on: three bands, each further out."""
@@ -52,11 +51,12 @@ for i in range(4):
         face(k, 'lit render', l, sheet(0, L, FL, SPRING).difference(n) if who else sheet(0, L, FL, SPRING), 2.4, CREAM)
         if who: reveal(k, l, n, 0, 0.75, dim(CREAM, 0.95)); face(k, 'lit render', l, n, 2.0, dim(WALLB, 1.05), -0.75); band(k, l, n, 0.12, CREAM, open_foot=False); u, v = l.p(L / 2, -0.32); l.block(k, 'lit render', L / 2 - 0.36, L / 2 + 0.36, -0.72, 0.02, FL + 1.5, FL + 1.72, CREAM, 'ib'); saint(k, u, v, FL + 1.72, 2.6, l.n)
         for s in (0.48, L - 0.48): pilaster(l, s, 0.8)
+        l.block(k, 'lit render', -0.12 if e > 0 else 0.0, 0.09, 0, 0.12, FL, SPRING - 1.25, dim(CREAM, 0.97), 'itb')                                        # (the pier's own edge between its two pillars: no deep slit there)
         cornice(l, 0.0, 0.0); both(l.a, l.b, l.n, SPRING)
         # the step out to the arm's own width, its straight wall
         q = Line(W(e * R, A1), W(e * R2, A1), W(0, 1)); face(k, 'lit render', q, sheet(0, q.L, FL, SPRING), 2.4, CREAM); both(q.a, q.b, q.n, SPRING)
         l = Line(W(e * R2, A1), W(e * R2, C), W(-e, 0)); face(k, 'lit boards', l, sheet(0, l.L, FL, FL + 5.5), 2.4, BOARD, up=True); face(k, 'lit render', l, sheet(0, l.L, FL + 5.5, SPRING), 2.4, WALLB); cornice(l, big=False); both(l.a, l.b, l.n, SPRING); sconce(k, l, l.L / 2, FL + 2.6, 0.03)
-    v = Line(W(0, R), W(0, C), W(1, 0)); coffers(k, v, (A1 - R) / 2, A1 - R, R, SPRING, R, CREAM, 17, 0.2, ends=False)
+    v = Line(W(0, R), W(0, C), W(1, 0)); coffers(k, v, (A1 - R) / 2 - 0.03, A1 - R + 0.06, R, SPRING, R, CREAM, 17, 0.2, ends=False)      # (out to the front of the band round it, or a slit of sky stands between them)
     q = Line(W(-R2, A1), W(R2, A1), W(0, 1)); face(k, 'lit render', q, lune(0, 2 * R2, SPRING, R2, 28).difference(lune(R2 - R + 0.2, R2 + R - 0.2, SPRING, R - 0.2, 17)), 2.4, CREAM)
     q = Line(W(-R, R), W(R, R), W(0, -1)); g = lune(0.2, 2 * R - 0.2, SPRING, R - 0.2, 17); face(k, 'lit render', q, g.buffer(0.42, join_style=2).difference(g).intersection(sheet(-1, 2 * R + 1, SPRING, 99)), 3.0, CREAM, 0.06)
     # the round end: blue-grey over the gallery, boards and doors under it, a light at the top of its half dome

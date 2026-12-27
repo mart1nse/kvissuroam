@@ -10,7 +10,9 @@
 // - A ceiling over each hall keeps the chase camera inside (driveCam in main.js).
 // - The survey's house is left out inside its outline alone (hollow.js): what else shares it is drawn as it was.
 // - From afar its ground floor is one lit sheet in the halls' warm tones; near it is clear glass with the halls behind it. The halls come as the
-//   car comes near, never while a lap or a race runs, and a phone lets them go once it has driven off.
+//   car comes near, never while it is on a lap or in a race, and a phone lets them go once it has driven off. A lap still counted for a car that
+//   has left it keeps nothing back (`busy(car)`, main.js), and a car in a doorway always gets its hall: a way in without the hall behind it is a
+//   house of air (Martin, 27 Dec 2026, a picture from inside Tartu's town hall with a Toomemägi lap running).
 import * as THREE from 'three';
 import { still, haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
@@ -109,7 +111,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   world.addSlab({ ...box, at: over(floorY) });
   if (decks.length) world.addSlab({ ...box, at: over(highest(decks)) });       // (a gallery or a footbridge inside, its ramp with it: under the roof, over the floor)
   world.addSlab({ ...box, at: over(highest(roofs)) });
-  world.addCeiling({ ...box, close: 0.1, at: over(ceilY) });
+  world.addCeiling({ ...box, close: 0.1, lit: !!PLAN.light, at: over(ceilY) });
   world.addFree(PLAN.free.map(([u, v, hx, hz]) => ({ x: X(u, v), z: Z(u, v), yaw: PLAN.yaw, hx, hz })));           // (the map had the house as solid down to the ground)
   if (PLAN.gone.houses.length) world.dropRoofs(PLAN.gone.houses.flatMap(([, base]) => PLAN.gone.outlines.map((p) => {
     const x = p.map((q) => q[0]), z = p.map((q) => q[1]);
@@ -208,12 +210,14 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     out[o] = 1; out[o + 1] = out[o + 2] = 0;
     for (let i = 0; i < rinks.length; i++) if (inside(rinks[i], u, v)) out[o] = ICE_GRIP;
   } };
+  let before = null;
   function skating(car) {
     const a = car.x - O[0], b = car.z - O[1], u = a * C - b * S, v = a * S + b * C;
     let on = false;
     if (Math.abs(car.y - iceY) < 2) for (let i = 0; i < rinks.length; i++) { const q = rinks[i]; if (u > q.a - 4 && u < q.b + 4 && v > q.c - 4 && v < q.d + 4) on = true; }
-    if (on) world.verge = ICE; else if (world.verge === ICE) world.verge = null;
+    if (on) { if (world.verge !== ICE) { before = world.verge || null; world.verge = ICE; } } else if (world.verge === ICE) world.verge = before;          // (a track's own wheel rules come back: Biķernieki's rallycross)
   }
+  const entries = doorsOf(PLAN), entered = over((u, v, y) => { for (let i = 0; i < entries.length; i++) { const w = entries[i], a = u - w[0], b = v - w[1]; if (a * a + b * b < w[2] * w[2]) return true; } return inside(house, u, v) && floorY(u, v) > -Infinity && y > floorY(u, v) - 3 && y < top; });
   const CORNERS = PLAN.hide.filter((_, i) => i % Math.max(1, Math.floor(PLAN.hide.length / 10)) === 0).map(([u, v]) => [X(u, v), Z(u, v)]);
   return {
     info: () => ({ name, shell, halls, n: group.children.length }),
@@ -222,10 +226,10 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       const d = Math.hypot(car.x - PLAN.c[0], car.z - PLAN.c[1]) - PLAN.r;
       if (pools.length && d < 60) wading(car);
       if (rinks.length) skating(car);
-      if (d > 640) { if (touch && halls && !busyNow && !busy()) letGo(); return; }
+      if (d > 640) { if (touch && halls && !busyNow && !busy(car)) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
       if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
-      if (shell && !halls && d < (touch ? 130 : 230) && !busy()) { halls = busyNow = true; askBake(`${FILE}in`); if (PLAN.light) askHallLight(`${FILE}in`, touch); jobs.add(function* () { yield* put(`${FILE}in`); busyNow = false; }, `${name} inside`); }
+      if (shell && !halls && d < (touch ? 130 : 230) && (!busy(car) || entered(car.x, car.z, car.y))) { halls = busyNow = true; askBake(`${FILE}in`); if (PLAN.light) askHallLight(`${FILE}in`, touch); jobs.add(function* () { yield* put(`${FILE}in`); busyNow = false; }, `${name} inside`); }
     },
   };
 }

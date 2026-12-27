@@ -7,12 +7,14 @@ import { marksWorld } from './marks.js';
 import { quaysWorld } from '../hel/quays.js';
 import { riverWorld } from './river.js';
 import { bikWorld } from './bikernieki.js';
+import { speedWorld } from './speedway.js';
 
 export function rigaWorld(world) {
   marksWorld(world);                 // (what a car meets at the landmarks made in Blender)
   quaysWorld(world);                 // (the embankments' paving out to their edge)
   riverWorld(world);                 // (their parapet and steps down to the water)
   bikWorld(world);                   // (the circuit in the forest: bikernieki.js)
+  speedWorld(world);                 // (the speedway oval beside its start straight: speedway.js)
   // the lawns' picture, 0.1 s of painting in one go: behind the loading bar, not when the first sight with a bed or a lawn comes near
   jobs.add(function* () { yield 'frame'; grassTex(); }, 'the lawns\' picture');
 }
@@ -51,8 +53,10 @@ const PLACES = [
   { id: 'businu', name: 'Busiņu pagalms', sub: 'Riga\'s own minibuses, off Duntes iela', x: 1996.6, z: -4150.6, to: [1978.7, -4166] },
   { id: 'kongresu', name: 'Kongresu nams', sub: 'Seven old cars on the square', x: 541.6, z: -404.9, to: [545.5, -392] },
 ];
-export function rigaSpots({ lap }) {
+export function rigaSpots({ lap, rx = null, oval = null }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
-  const list = [...(lap ? [{ id: 'bikernieki', name: 'Biķernieki', sub: 'the forest circuit · on the start straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : []), ...PLACES];
+  const list = [...(lap ? [{ id: 'bikernieki', name: 'Biķernieki', sub: 'the forest circuit · on the start straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : []),
+    ...(rx ? [{ id: 'bikrx', name: 'Biķernieki rallycross', sub: 'the short track inside the circuit · online races', x: rx.x, z: rx.z, to: ahead(rx, 40), go: 'rx' }] : []),
+    ...(oval ? [{ id: 'speedway', name: 'Speedway', sub: 'the shale oval at Biķernieki · before its tapes', x: oval.x, z: oval.z, to: ahead(oval, 40), go: 'speed' }] : []), ...PLACES];
   return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
 }

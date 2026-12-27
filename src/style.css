@@ -2848,7 +2848,7 @@ svg.trk.ej path { stroke: var(--cyan); }
 
 /* ---- the Pirita velodrome's lap (src/race/velolap.js): on the oval its own panel stands where the Pirita-Kose lap's does */
 body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
-body.onrx :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
+body:is(.onrx, .onspeed) :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
 
 /* ---- the drag strip's last races (src/race/draghist.js, Martin 2 Dec 2026): a chip under the race button at the strip,
    opening a list where the race results show; the same table under the ÜLENURME tab of LAP TIMES */
@@ -2940,7 +2940,7 @@ body:not(.touch) #vlapc { flex-direction: column; align-items: flex-start; trans
 body.touch #vlapc { right: var(--tbr); top: calc(var(--tbh) + 4px); font-size: 12px; }
 body.touch.velorace { --rbt: calc(var(--tbh) + 48px); }
 /* (phones in a velodrome race: the lap timer stays up top, the place and race time under it) */
-body.touch.racelist.velorace:not(.racegrid) #velo { visibility: visible; }
+body.touch.racelist.velorace:not(.racegrid) :is(#velo, #rxlap) { visibility: visible; }
 body.touch.velorace #rlist.live .hd { top: var(--vbot, calc(max(6px, env(safe-area-inset-top)) + 66px)); }
 body:not(.touch) #vlapc .pen { margin: .1em 0 0; }   /* (desktop: the seconds owed under the lap, narrower beside the card) */
 /* the gap to the car behind in a race, desktop, bottom middle (Martin 3 Dec 2026): a small cyan arrow pointing back,

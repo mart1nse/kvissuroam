@@ -4,16 +4,20 @@ by the doorway on Vabaduse or by the goods' end, round the stalls under the gall
 floor plan").
 Known: the outline and heights (the Land Board's laser flight), the doors, windows, half pillars and roofs (its slanted air photographs); from a study of the
 house (TalTech, digikogu.taltech.ee): 1936 to 1937, a great hall with a gallery round it, its ceiling some 9.8 m over the floor, the fish hall beside it a
-little lower, dark granite plaster, a zinc roof. Guessed: where its pillars and stalls stand, the gallery's width, the ramp and how wide the doors are.
+little lower, dark granite plaster, a zinc roof; from photographs of the inside (visitestonia.com): the cream tiled floor with an oxblood border, slate pillars,
+pale wooden boards with white names between two lines of light, crates of fruit in rows, dishes on round lit pictures under the skylight. Guessed: where exactly its pillars and stalls stand, the gallery's width, the ramp and how wide the doors are.
 u: along the river's side from the Vabaduse corner to the goods' end; v: into the house, away from the river.
 Run: /tmp/bv/bin/python tools/tartu/blender/turg.py"""
 import sys
 
 from inside import *
+sys.path.append(os.path.join(HERE, '..', '..', 'tln', 'blender'))
+from insides import art, lay, paint
+from turgart import R as ART
 sys.path.append(os.path.join(HERE, '..', '..', 'riga', 'blender'))
 from statue import Field, put
 
-parts.hold(0.5)
+art('turg'); parts.hold(0.3); H.bright = 0.52
 L, D = 47.8, 32.45; U0, U1, V0, V1 = 2.0, 45.2, 1.66, 30.6                               # (the low storey round the house, the great hall's walls over it)
 FL, CL, FF, LOW = 1.85, 11.65, 1.15, 4.75                                                # (FF: the fish hall's floor; LOW: the ceiling under the gallery and in the ways)
 NICHE = [(L, 11.8), (50.4, 11.8), (50.4, 20.6), (L, 20.6)]
@@ -122,141 +126,160 @@ V, T = F.mesh(1500, 1); V = np.array(V); put(Here, 'plaster', 0x7a5a48, np.stack
 
 # ---------------------------------------------------------------- inside: floors and ceilings
 A0, A1, C0, C1 = U0 + 0.45, U1 - 0.45, V0 + 0.45, V1 - 0.45                              # (the hall's walls)
-G0, G1, J0, J1 = 6.6, 40.6, 6.3, 26.0; GX = [G0 + 34 * i / 7 for i in range(8)]; GV = [J0 + 19.7 * i / 3 for i in range(4)]       # (the gallery's edge, its pillars)
+G0, G1, J0, J1 = 6.6, 40.6, 6.3, 26.0; GX = [G0 + 34 * i / 7 for i in range(8)]; GV = [J0 + 19.7 * i / 3 for i in range(4)]       # (the upper floor's edge, its pillars)
 GAL, UNDER = 5.4, 5.08; ROOM, NAVE = box(A0, C0, A1, C1), box(G0, J0, G1, J1)
-paving = lambda i, j: (0xd9cfc0, 0xc9bbab)[(i + j) % 2] if i % 5 else 0xb49a90
-hall(ROOM, 'lit slabs', paving, None, size=1.3, cy=CL); H.halls[-1]['ceil'] = 1; tiles_ = tiles
-H.halls[-1]['ceil'] = 0xf1ece3; H.halls[-1]['csize'] = 1.9
+Q0, Q1, S0, S1, YS, SKY = 10.4, 38.2, 10.0, 22.2, 6.35, 13.95                            # (the light over the middle: its opening, how high the boarded slopes begin, its own ceiling)
+CREAM, OXBLOOD, SLATE_, ASH, BOARDS = 0xe3d9c6, 0x6b2f2a, 0x55565b, 0xc7a273, 0xf4f1ea
+STALLS = [(9.8, 20.4, 10.6, 13.2), (26.8, 37.4, 10.6, 13.2), (9.8, 20.4, 19.1, 21.7), (26.8, 37.4, 19.1, 21.7)]
+RED = unary_union([*[box(a - 0.42, c - 0.42, b + 0.42, d + 0.42).difference(box(a, c, b, d)) for a, b, c, d in STALLS], NAVE.buffer(0.3, join_style=2).difference(NAVE)])
+hall(ROOM, None, CREAM, None, size=1.3, cy=CL); tiles(k, 'lit glazed', ROOM.difference(RED), FL, 1.3, CREAM, 1); tiles(k, 'lit glazed', RED, FL, 1.3, OXBLOOD, 1)
 WAYS = [box(MAIN - 5.0, 0, MAIN + 5.0, C0), box(0, SIDE - 2.6, A0, SIDE + 2.6), box(A1, SIDE - 3.4, 50.4, SIDE + 3.4)]
-for w in WAYS: hall(w, 'lit slabs', paving, WHITE, size=1.3, cy=LOW)
+for w in WAYS: hall(w, 'lit glazed', CREAM, WHITE, size=1.3, cy=LOW)
 RX, RY1 = MAIN, 34.7                                                          # (the ramp down to the fish)
 rp = slope((0, C1, FL), (1, C1, FL), (0, RY1, FF)); ramp = box(RX - 2.25, C1, RX + 2.25, RY1); deep = ramp.intersection(MID)
-hall(ramp, 'lit pavers', 0xb9aea2, None, size=1.1, plane=rp, first=True, cy=4.85)
-wet = lambda i, j: (0xcfdcdc, 0xb8cccd)[(i + j) % 2]
-with level(FF, 4.85, 3.4): hall(MID.difference(ramp), 'lit slabs', wet, WHITE, size=1.0, csize=1.5); hall(box(6.8, 36.2, 13.2, 41.8), 'lit slabs', wet, WHITE, size=1.0, cy=3.45, csize=1.5); tiles(k, 'lit render', deep, 4.85, 1.5, WHITE, -1)
+hall(ramp, 'lit quarry', 0xb9aea2, None, size=1.1, plane=rp, first=True, cy=4.85)
+WET = 0xb9c6c8
+with level(FF, 4.85, 3.4): hall(MID.difference(ramp), 'lit glazed', WET, WHITE, size=1.0, csize=1.5); hall(box(6.8, 36.2, 13.2, 41.8), 'lit glazed', WET, WHITE, size=1.0, cy=3.45, csize=1.5); tiles(k, 'lit render', deep, 4.85, 1.5, WHITE, -1)
 tiles(k, 'lit render', ramp.difference(MID), LOW, 1.4, WHITE, -1)
 H.base = [([(0, 0), (L, 0), (L, D), (0, D)], FL, CL), (NICHE, FL, LOW), (FISH, FF, 3.5)]
 H.dig += [(box(0.6, 0.6, L - 0.6, D), 0.95), (box(L, 12.2, 49.8, 20.2), 0.6), (Polygon(FISH).buffer(-0.4, join_style=2), 0.8)]
+shine((A0, C0, A1, C1), CL, FL, 0.4, 7); shine((13.2, D, 35.0, 42.1), 4.85, FF, 0.5, 5)
 
-# ---------------------------------------------------------------- the great hall's walls: tiles to a man's height, plaster, the tall windows over the gallery
+# ---------------------------------------------------------------- the great hall's walls: white, the tall windows at its two ends, boarded slopes up to the light
 def way(l, s_, w, y1, deep, col=WHITE):
-    P_ = head(s_, w, FL - 0.05, y1, 0, None); edge(k, l, P_, -deep, 0, 'lit render', col); l.block(k, 'lit wood', s_ - w / 2 - 0.22, s_ - w / 2, 0, 0.08, FL, y1 + 0.2, FRAME, 'ib'); l.block(k, 'lit wood', s_ + w / 2, s_ + w / 2 + 0.22, 0, 0.08, FL, y1 + 0.2, FRAME, 'ib'); l.block(k, 'lit wood', s_ - w / 2, s_ + w / 2, 0, 0.08, y1, y1 + 0.2, FRAME, 'iaz')
+    P_ = head(s_, w, FL - 0.05, y1, 0, None); edge(k, l, P_, -deep, 0, 'lit render', col); l.block(k, 'lit wood', s_ - w / 2 - 0.22, s_ - w / 2, 0, 0.08, FL, y1 + 0.2, SLATE_, 'ib'); l.block(k, 'lit wood', s_ + w / 2, s_ + w / 2 + 0.22, 0, 0.08, FL, y1 + 0.2, SLATE_, 'ib'); l.block(k, 'lit wood', s_ - w / 2, s_ + w / 2, 0, 0.08, y1, y1 + 0.2, SLATE_, 'iaz')
     return Polygon(P_)
 IN = [Line((A0, C0), (A1, C0), (0, 1)), Line((A0, C0), (A0, C1), (1, 0)), Line((A1, C0), (A1, C1), (-1, 0)), Line((A0, C1), (A1, C1), (0, -1))]
 gap = [(IN[0].at(MAIN, 0), 10.0), (IN[1].at(0, SIDE), 5.2), (IN[2].at(0, SIDE), 6.8), (IN[3].at(RX, 0), 4.5)]
-SKYS = (0xdfe7f6, 0xf7dcc0, 0xe4e6f2, 0xe7ecf7)
+rise = lambda v: min(CL, YS + (CL - YS) * max(0.0, min(v - J0 + 1.5, J1 + 1.5 - v)) / (S0 - J0 + 1.5))                             # (how high the boards are at v)
 for n, (l, o_) in enumerate(zip(IN, UP)):
-    c_, w_ = gap[n]; holes = [way(l, c_, w_, LOW if n < 3 else 4.3, 0.1 if n else C0 - 0.05)]; X = BAYS[id(o_)]; w = X[1] - X[0]
-    for x in X: holes.append(pane(k, l, x - 0.45, w - 0.95, W0, W1, 0, None, 0.4, 'lit render', WHITE, 3, 0.93, SKYS[n], 2.6 if n != 1 else 4.4, 0x8a6a68, rosy=0.25))
-    gone = unary_union(holes); plate(k, l, rect(0, l.L, FL + 0.01, FL + 1.9).difference(gone), 'lit render', TILE, 1.7); plate(k, l, rect(0, l.L, FL + 1.9, UNDER - 0.02).difference(gone), 'lit render', WALLC, 1.9); plate(k, l, rect(0, l.L, GAL + 0.02, CL - 0.02).difference(gone), 'lit render', WALLC, 2.0)
-    for a, b in ((0, c_ - w_ / 2 - 0.22), (c_ + w_ / 2 + 0.22, l.L)): l.block(k, 'lit render', a, b, 0, 0.05, FL + 1.88, FL + 1.98, FRAME, 'iaz'); l.block(k, 'lit render', a, b, 0, 0.06, FL - 0.04, FL + 0.16, INK, 'iazb'); both(l.p(a), l.p(b), l.n, TOP)
-    for a, b in zip(X, X[1:]): m_ = (a + b) / 2 - 0.45; l.block(k, 'lit render', m_ - 0.24, m_ + 0.24, 0, 0.12, GAL, CL - 0.5, 0xe3d9ca, 'ib')
-    l.block(k, 'lit render', 0, l.L, 0, 0.3, CL - 0.5, CL - 0.3, 0xe3d9ca, 'iaz'); l.block(k, 'lit render', 0, l.L, 0, 0.16, CL - 0.3, CL, 0xe9e1d5, 'iazt')
+    c_, w_ = gap[n]; holes = [way(l, c_, w_, LOW if n < 3 else 4.3, 0.1 if n else C0 - 0.05)]
+    if n in (1, 2):                                          # (small panes, the lowest of yellow glass)
+        X = BAYS[id(o_)]; w = X[1] - X[0]; V_ = [(x - 0.45, l.p(x - 0.45)[1]) for x in X]
+        for x, v in V_:
+            t = rise(v) - 0.35; t = min(W1, t - 0.4 if t < W1 else t)
+            if t > W0 + 1.6: holes += [pane(k, l, x, w - 0.95, W0, W0 + 0.93, 0, None, 0.4, 'lit render', WHITE, 3, 0.93, 0xe9d79a, 0.8, 0xdfe0dd, rosy=0.0), pane(k, l, x, w - 0.95, W0 + 0.98, t, 0, None, 0.4, 'lit render', WHITE, 3, 0.93, 0xe2ebfa, 2.6 if n != 1 else 4.4, 0xdfe0dd, rosy=0.12)]
+        a_, b_ = sorted((l.at(0, J0 - 1.5), l.at(0, J1 + 1.5))); q_, r_ = sorted((l.at(0, S0), l.at(0, S1))); high = Polygon([(a_, GAL), (b_, GAL), (b_, YS), (r_, CL), (q_, CL), (a_, YS)])
+        plate(k, l, high.difference(unary_union(holes)), 'lit render', WALLC, 2.0)
+    gone = unary_union(holes); plate(k, l, rect(0, l.L, FL + 0.01, UNDER - 0.02).difference(gone), 'lit render', WALLC, 1.9)
+    for a, b in ((0, c_ - w_ / 2 - 0.22), (c_ + w_ / 2 + 0.22, l.L)): l.block(k, 'lit render', a, b, 0, 0.06, FL - 0.04, FL + 0.16, SLATE_, 'iazb'); both(l.p(a), l.p(b), l.n, TOP)
+# the ceiling: boards up from over the stalls, level at the two ends, the raised light with its windows, white trusses across it
+nb = 12
+for v0, v1 in ((J0 - 1.5, S0), (J1 + 1.5, S1)):
+    g = 1 if v1 > v0 else -1; l = Line((A0, v0), (A1, v0), (0, g)); l.sheet(k, 'lit render', 0, l.L, GAL, YS, BOARDS, 0.0); m_ = (0, g * (CL - YS), -abs(v1 - v0)); w_ = math.hypot(*m_[1:]); m_ = (0, m_[1] / w_, m_[2] / w_)
+    for i in range(nb):
+        a, b = A0 + (A1 - A0) * i / nb, A0 + (A1 - A0) * (i + 1) / nb; mv, my = (v0 + v1) / 2, (YS + CL) / 2
+        k.face('lit boards', [(a, v0, YS), (b, v0, YS), (b, mv, my), (a, mv, my)], BOARDS, m_); k.face('lit boards', [(a, mv, my), (b, mv, my), (b, v1, CL), (a, v1, CL)], BOARDS, m_)
+tiles(k, 'lit boards', unary_union([box(A0, S0, Q0, S1), box(Q1, S0, A1, S1)]), CL, 1.9, BOARDS, -1); tiles(k, 'lit render', box(Q0, S0, Q1, S1), SKY, 2.4, WHITE, -1)
+TR = [float(x) for x in np.linspace(Q0 + 2.6, Q1 - 2.6, 6)]
+for l, m_ in ((Line((Q0, S0), (Q1, S0), (0, 1)), 1), (Line((Q0, S1), (Q1, S1), (0, -1)), 1), (Line((Q0, S0), (Q0, S1), (1, 0)), 0), (Line((Q1, S0), (Q1, S1), (-1, 0)), 0)):
+    mids = [l.at((a + b) / 2, 0) for a, b in zip(TR, TR[1:])] if m_ else [l.at(0, v) for v in (13.4, 18.8)]
+    plate(k, l, rect(0, l.L, CL, SKY).difference(unary_union([pane(k, l, x, 2.9, CL + 0.55, SKY - 0.35, 0, None, 0.14, 'lit render', WHITE, 6, 0.7, 0xdce8fb, 5.0, 0xf0efeb, rosy=0.05) for x in mids])), 'lit render', WHITE, 2.4)
+for u in TR:
+    for y in (CL + 0.12, SKY - 0.2): k.bar('lit metal', (u, S0, y), (u, S1, y), 0.15, 0.15, 0xf1f0ec)
+    Z = np.linspace(S0, S1, 9)
+    for i in range(8): y0, y1 = (CL + 0.15, SKY - 0.22) if i % 2 == 0 else (SKY - 0.22, CL + 0.15); k.bar('lit metal', (u, float(Z[i]), y0), (u, float(Z[i + 1]), y1), 0.09, 0.09, 0xf1f0ec)
 # the ways in: their side walls
 for l, y0, y1 in ((Line((0, SIDE - 2.6), (A0, SIDE - 2.6), (0, 1)), FL, LOW), (Line((0, SIDE + 2.6), (A0, SIDE + 2.6), (0, -1)), FL, LOW), (Line((A1, SIDE - 3.4), (50.4, SIDE - 3.4), (0, 1)), FL, LOW), (Line((A1, SIDE + 3.4), (50.4, SIDE + 3.4), (0, -1)), FL, LOW),
                   (Line((RX - 2.25, C1), (RX - 2.25, D + 0.25), (1, 0)), FF, 4.85), (Line((RX + 2.25, C1), (RX + 2.25, D + 0.25), (-1, 0)), FF, 4.85), (Line((MAIN - 5, 0), (MAIN - 5, C0), (1, 0)), FL, LOW), (Line((MAIN + 5, 0), (MAIN + 5, C0), (-1, 0)), FL, LOW)):
-    inner(k, l, 0, l.L, y0, y1, 'lit render', TILE, 1.5, (1.9,)); both(l.p(0), l.p(l.L), l.n, TOP)
+    inner(k, l, 0, l.L, y0, y1, 'lit render', WALLC, 1.5, (1.9,)); both(l.p(0), l.p(l.L), l.n, TOP)
 for l, d, w in ((Line((0.06, SIDE - 2.6), (0.06, SIDE + 2.6), (1, 0)), 'Vabaduse', 5.2), (Line((50.34, SIDE - 3.4), (50.34, SIDE + 3.4), (-1, 0)), 'the goods end', 6.8)):       # (the wall round each open door, from inside)
     c_, h = l.L / 2, DR[d]['w'] / 2; plate(k, l, rect(0, l.L, FL, LOW).difference(rect(c_ - h, c_ + h, FL - 1, DR[d]['head'])), 'lit render', WHITE, 1.4)
 strip(k, (MAIN - 3.8, 1.05), (MAIN + 3.8, 1.05), LOW - 0.02, 0.16, 2.4); strip(k, (1.2, SIDE - 1.8), (1.2, SIDE + 1.8), LOW - 0.02, 0.16, 2.4); strip(k, (47.6, SIDE - 2.6), (47.6, SIDE + 2.6), LOW - 0.02, 0.16, 2.6); strip(k, (RX - 1.4, 31.4), (RX + 1.4, 31.4), LOW - 0.02, 0.14, 2.4)
 
-# the gallery on its square pillars, which go on up to the beams of the ceiling
-ringy = ROOM.difference(NAVE); tiles(k, 'lit render', ringy, UNDER, 1.6, 0xf1ece3, -1); tiles(k, 'lit boards', ringy, GAL, 2.2, 0xb08a64, 1); H.under.append((ringy, UNDER))
-for l in (Line((G0, J0), (G1, J0), (0, 1)), Line((G0, J1), (G1, J1), (0, -1)), Line((G0, J0), (G0, J1), (1, 0)), Line((G1, J0), (G1, J1), (-1, 0))):
-    n = round(l.L / 1.6)
-    for i in range(n): l.sheet(k, 'lit render', l.L * i / n, l.L * (i + 1) / n, UNDER - 0.12, GAL + 0.08, 0xe3d9ca, 0.06)
-    l.block(k, 'lit render', 0, l.L, -0.2, 0.06, UNDER - 0.13, UNDER - 0.12, 0xe3d9ca, 'iozat'); l.block(k, 'lit render', 0, l.L, -0.1, 0.1, GAL + 0.08, GAL + 0.12, FRAME, 'bi')
-    l.block(k, 'lit wood', 0, l.L, -0.06, 0.06, GAL + 1.05, GAL + 1.13, WOOD, 'az'); m = round(l.L / 0.6)
-    for i in range(m + 1): x = l.L * i / m; k.bar('lit metal', l.P(x, 0, GAL + 0.1), l.P(x, 0, GAL + 1.05), 0.03, 0.03, FRAME, 'az')
-    for y in (0.42, 0.74): l.block(k, 'lit metal', 0, l.L, -0.012, 0.012, GAL + y, GAL + y + 0.024, FRAME, 'azi')
+# over the stalls round the hall: a low white ceiling on grey pillars, along its edge a deep fascia of pale wood between two lines of light, the sellers' names on it
+ringy = ROOM.difference(NAVE); tiles(k, 'lit render', ringy, UNDER, 1.6, 0xf1efe9, -1); tiles(k, 'lit render', ringy.difference(box(A0, C0, A1, J0 - 1.5)).difference(box(A0, J1 + 1.5, A1, C1)), GAL, 2.2, 0xd9d4ca, 1); H.under.append((ringy, UNDER))
+NAMES = [('KÖÖGIVILI', 'MESI', 'PUUVILI', 'JUUST'), ('MARJAD', 'TALUTURG', 'LEIB JA SAI', 'HOIDISED'), ('LIHA', 'KOHVIK'), ('LILLED', 'KALA')]
+for l, nm in zip((Line((G0, J0), (G1, J0), (0, 1)), Line((G0, J1), (G1, J1), (0, -1)), Line((G0, J0), (G0, J1), (1, 0)), Line((G1, J0), (G1, J1), (-1, 0))), NAMES):
+    n = round(l.L / 2.4)
+    for i in range(n): a, b = l.L * i / n, l.L * (i + 1) / n; l.sheet(k, 'lit wood', a, b, 4.84, 5.72, ASH, 0.34); l.sheet(k, 'lit wood', a, b, 4.84, 5.1, ASH, 0.0) if False else None
+    l.block(k, 'lit wood', 0, l.L, -0.1, 0.34, 4.8, 4.84, dim(ASH, 0.9), 'iazt'); l.block(k, 'lit wood', 0, l.L, -0.1, 0.34, 5.72, 5.76, dim(ASH, 0.9), 'iazb'); l.sheet(k, 'lit wood', 0, l.L, 4.84, UNDER, dim(ASH, 0.8), -0.1)
+    for y in (4.74, 5.76): l.block(k, 'lamp', 0.1, l.L - 0.1, 0.3, 0.37, y, y + 0.06, 0xfff4e0, 'azb' if y > 5 else 'azt', lit=True)
+    for i in range(round(l.L / 1.7)): p = l.p(l.L * (i + 0.5) / round(l.L / 1.7), 0.5); H.lamps += [(*p, 4.7, 1.9), (*p, 5.9, 1.5)]
+    for i, w in enumerate(nm): letters(k, l, l.L * (i + 0.5) / len(nm), 5.08, w, 0.36, 0xfffdf6, 0.37, 'lamp', 0, BOLD, True)
 PIL = [(u, v) for u in GX for v in (J0, J1)] + [(u, v) for u in (G0, G1) for v in GV[1:-1]]
-for u, v in PIL:
-    pier(k, u, v, 0.25, 0.25, FL, CL - 0.45, 'lit render', 0xeae2d5, 0.06, 1.6, foot=None); k.box('lit render', u - 0.3, u + 0.3, v - 0.3, v + 0.3, FL, FL + 1.2, FRAME, 'b'); k.box('lit render', u - 0.36, u + 0.36, v - 0.36, v + 0.36, CL - 0.7, CL - 0.45, 0xe3d9ca, 't'); post(u, v, 0.3, 0.3, GAL)
-for u in GX: k.box('lit render', u - 0.2, u + 0.2, C0, C1, CL - 0.45, CL, 0xe7dfd2, 'tew'[:1])
-for v in (J0, J1): k.box('lit render', A0, A1, v - 0.18, v + 0.18, CL - 0.42, CL, 0xe7dfd2, 't')
-for u, u_ in zip(GX, GX[1:]):
-    m_ = (u + u_) / 2
-    for v in (10.0, SIDE, 22.3):
-        k.bar('lit metal', (m_, v, 8.6), (m_, v, CL), 0.025, 0.025, STEEL, 'az'); k.lathe('lit metal', m_, v, [(0.62, 8.05), (0.5, 8.35), (0.14, 8.6), (0.06, 8.7)], 0x5c7b78, 12); k.lathe('lamp', m_, v, [(0.0, 8.0), (0.3, 8.04), (0.3, 8.16)], 0xfff0d2, 10); H.lamps.append((m_, v, 7.9, 11.0))
+for u, v in PIL: k.box('lit render', u - 0.29, u + 0.29, v - 0.29, v + 0.29, FL, UNDER, SLATE_, 'tb'); k.box('lit metal', u - 0.31, u + 0.31, v - 0.31, v + 0.31, FL, FL + 0.2, STEEL, 'b'); post(u, v, 0.3, 0.3, GAL)
 for v0, v1 in ((C0 + 0.6, C0 + 9), (12, 20.4), (C1 - 9, C1 - 0.6)):
     for u in (4.6, 42.7): strip(k, (u, v0), (u, v1), UNDER - 0.01, 0.13, 1.1)
 for i in range(7):
-    for v in (4.3, 28.0): strip(k, (GX[i] + 0.7, v), (GX[i + 1] - 0.7, v), UNDER - 0.01, 0.13, 1.1)
-# a stair up to the gallery in the corner by the goods' end
-x0, x1, y0_, n_ = 42.6, A1 - 0.05, 27.6, 18; h_, t_ = (GAL - FL) / n_, 0.3
-for i in range(n_): v = 22.0 + i * t_; k.box('lit slabs', x0, x1, v, v + t_, FL + h_ * max(0, i - 1), FL + h_ * (i + 1), 0xcfc4b6, 'b')
-k.bar('lit wood', (x0 + 0.05, 22.0, FL + 1.0), (x0 + 0.05, 22 + n_ * t_, GAL + 1.0), 0.07, 0.07, WOOD); post((x0 + x1) / 2, 24.7, (x1 - x0) / 2, 2.75, GAL)
+    for v in (4.3, 28.0): strip(k, (GX[i] + 0.7, v), (GX[i + 1] - 0.7, v), UNDER - 0.01, 0.13, 1.3)
+for u in TR: H.lamps += [(u, 13.2, CL - 0.3, 7.0), (u, 19.0, CL - 0.3, 7.0)]; [k.lathe('lamp', u, v, [(0.0, CL - 0.08), (0.24, CL - 0.05), (0.24, CL + 0.04)], 0xfff6e6, 10) for v in (13.2, 19.0)]
+# the great pictures of plates that hang down the middle of the hall
+for i, u in enumerate((TR[0], TR[2], TR[3], TR[5])):
+    for g in (-1, 1): l = Line((u + g * 0.02, SIDE - 1.6), (u + g * 0.02, SIDE + 1.6), (g, 0)); paint(l, 0, l.L, 8.3, 10.38, ART[f'plate{i}'], 0.0)
+    for v in (SIDE - 1.45, SIDE + 1.45): k.bar('lit metal', (u, v, 10.38), (u, v, CL + 0.12), 0.02, 0.02, STEEL, 'az')
+# a stair up in the corner by the goods' end
+x0, x1, y0_, n_ = 42.6, A1 - 0.05, 27.6, 18; h_, t_ = (UNDER - FL) / n_, 0.3
+for i in range(n_): v = 22.0 + i * t_; k.box('lit terrazzo', x0, x1, v, v + t_, FL + h_ * max(0, i - 1), FL + h_ * (i + 1), 0xb5afa6, 'b')
+k.bar('lit wood', (x0 + 0.05, 22.0, FL + 1.0), (x0 + 0.05, 22 + n_ * t_, UNDER + 0.9), 0.07, 0.07, WOOD); post((x0 + x1) / 2, 24.7, (x1 - x0) / 2, 2.75, GAL)
 
-# ---------------------------------------------------------------- the stalls
-FRUIT = {'apples': (0xc9584f, 0xd98a5a, 0xb9c06a), 'greens': (0x7fa35f, 0x5f8a55, 0xa9bf74), 'roots': (0xd98f52, 0xb9a184, 0xa9576f), 'citrus': (0xe6b04f, 0xeac86a, 0xdf9250), 'berries': (0x7d4a6d, 0xb5475a, 0x4f5f94), 'mixed': (0xd4695a, 0xe2b85a, 0x86a765)}
-def heap(l, a, o0, o1, y, kind, w=0.62):
-    """A crate leaning to whoever comes by, heaped with round things."""
-    c = rnd.choice(FRUIT[kind]); l.block(k, 'lit wood', a + 0.02, a + w - 0.02, o0, o1, y, y + 0.16, OAK2 if rnd.random() < 0.6 else 0x8aa07c, 'ib')
-    for i in range(3):
-        for j in range(2):
-            p = l.p(a + 0.12 + (w - 0.24) * (i + 0.5) / 3, o0 + (o1 - o0) * (j + 0.5) / 2); r = 0.115; z = y + 0.13 + 0.05 * rnd.random(); k.lathe('lit render', *p, [(r, z), (r * 0.8, z + 0.09), (0.0, z + 0.13)], dim(c, 0.85 + 0.3 * rnd.random()), 5, cap=False)
-def awning(l, a, b, o0, o1, y0, y1, c):
-    """A striped cloth on four thin posts, falling to the front."""
-    n = max(2, round((b - a) / 0.55)); F_ = [WHITE, c]
-    for i in range(n):
-        p, q = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; k.face('lit cloth', [l.P(p, o0, y1), l.P(q, o0, y1), l.P(q, o1, y0), l.P(p, o1, y0)], F_[i % 2], (l.n[0] * 0.3, l.n[1] * 0.3, 1)); k.face('lit cloth', [l.P(p, o0, y1 - 0.01), l.P(q, o0, y1 - 0.01), l.P(q, o1, y0 - 0.01), l.P(p, o1, y0 - 0.01)], F_[i % 2], (0, 0, -1)); l.sheet(k, 'lit cloth', p, q, y0 - 0.24, y0, F_[i % 2], o1)
-parts.GRAIN['lit cloth'] = 1.6
-STRIPES = (0x9fb98b, 0xd48f86, 0x8fb0c4, 0xd9b36c, 0xb79ac0)
-def island(u0, u1, v0, v1, name, kinds, c):
-    """A free block of stalls: crates on both long sides, a cloth over each, the name on a board."""
-    m = (v0 + v1) / 2; post((u0 + u1) / 2, m, (u1 - u0) / 2 + 0.08, (v1 - v0) / 2 + 0.05, FL + 2.6); k.box('lit boards', u0, u1, m - 0.42, m + 0.42, FL, FL + 1.35, 0xcdb79a, 'b')
+# ---------------------------------------------------------------- the stalls: crates and cartons, heaps over them
+BALL = dict(apples=0xc04a36, tomatoes=0xc8402c, greens=0x5a8440, cabbage=0xbfd09a, carrots=0xd98440, potatoes=0xb89c6e, citrus=0xe5a23c, onions=0xbb8042, beets=0x76304a, berries=0x4a3c5e, pumpkins=0xd6802f, cucumbers=0x4a7a3c)
+def bay(l, a, b, d, kind, seed):
+    """A seller's metre: what stands under the table, a heap that leans to whoever comes by, more behind it."""
+    r = random.Random(seed); y = FL + 0.6 + 0.05 * r.random(); t = FL + 1.12 + 0.14 * r.random(); q = r.random(); m = (a + b) / 2
+    if q < 0.4: n_ = r.choice(('crate', 'crate', 'crate2')); [paint(l, a + 0.02, b - 0.02, FL + z, FL + z + 0.3, ART[n_], d) for z in (0.0, 0.3)]
+    elif q < 0.75: paint(l, a + 0.02, m - 0.01, FL, FL + 0.3, ART['carton'], d); paint(l, m + 0.01, b - 0.02, FL, FL + 0.3, ART['carton2'], d - 0.03); paint(l, a + 0.02, b - 0.02, FL + 0.31, FL + 0.6, ART['carton3'], d - 0.02)
+    else: paint(l, a, b, FL + 0.06, FL + 0.6, ART['wood'], d - 0.02); l.block(k, 'lit wood', a + 0.3, b - 0.3, d - 0.02, d + 0.02, FL + 0.4, FL + 0.44, 0x4a3a2c, 'i')
+    e = r.choice((0x24252a, 0x24252a, 0x8c6a42, 0x3a6b46)); l.block(k, 'lit render', a + 0.02, b - 0.02, d - 0.05, d, y, y + 0.13, e, 'b')
+    n = l.N; slant = (n[0] * 0.5, n[1] * 0.5, 0.86); md = d - 0.62; lay(lambda p, q: l.P(a + (b - a) * p, d - 0.05 - (0.57 * q), y + 0.09 + 0.26 * q), ART[kind], b - a, 0.6, k, 1.4, out=slant)
+    k2 = r.choice(list(BALL)); lay(lambda p, q: l.P(a + (b - a) * p, md - 0.06 - (md - 0.06) * q, y + 0.42 + (t - y - 0.32) * q), ART[k2], b - a, 0.7, k, 1.4, out=slant); l.block(k, 'lit render', a, b, md - 0.06, md, y + 0.3, y + 0.46, e, 'bz')
+    for s_ in (a, b): k.face('lit render', [l.P(s_, d - 0.02, y), l.P(s_, d - 0.02, y + 0.1), l.P(s_, 0, t + 0.08), l.P(s_, 0, y)], e, (l.d[0] * (1 if s_ == b else -1), l.d[1] * (1 if s_ == b else -1), 0))
+    big = dict(pumpkins=0.17, cabbage=0.15, berries=0.0, greens=0.0, carrots=0.0, cucumbers=0.0).get(kind, 0.085)
+    if big:
+        for j in range(3 if big > 0.1 else 5): z = r.random(); p = l.p(a + 0.14 + (b - a - 0.28) * r.random(), d - 0.16 - 0.4 * z); h_ = y + 0.12 + 0.22 * z; k.lathe('lit render', *p, [(big * 0.8, h_), (big, h_ + big * 0.6), (big * 0.62, h_ + big * 1.3), (0.0, h_ + big * 1.55)], dim(BALL[kind], 0.9 + 0.25 * r.random()), 7, cap=False)
+    elif kind == 'greens': [leaves(k, *l.p(a + 0.25 + 0.5 * i, d - 0.35), y + 0.1, 0.34, 6) for i in range(2)]
+KINDS = [('potatoes', 'carrots', 'beets', 'cabbage', 'greens', 'onions', 'cucumbers', 'tomatoes', 'pumpkins'), ('apples', 'citrus', 'berries', 'tomatoes', 'apples', 'citrus', 'greens', 'cucumbers', 'berries'),
+         ('greens', 'pumpkins', 'onions', 'apples', 'potatoes', 'cabbage', 'carrots', 'beets', 'tomatoes'), ('berries', 'apples', 'greens', 'citrus', 'tomatoes', 'berries', 'cucumbers', 'pumpkins', 'apples')]
+for i, (u0, u1, v0, v1) in enumerate(STALLS):
+    m = (v0 + v1) / 2; post((u0 + u1) / 2, m, (u1 - u0) / 2 + 0.08, (v1 - v0) / 2 + 0.05, FL + 2.0); d = (v1 - v0) / 2; n = 9; w = (u1 - u0) / n
     for g in (-1, 1):
-        l = Line((u0, m), (u1, m), (0, g)); d = (v1 - v0) / 2
-        l.block(k, 'lit boards', 0, l.L, 0.42, d, FL, FL + 0.62, 0xb79670, 'ib'); l.block(k, 'lit boards', 0, l.L, 0.42, d - 0.5, FL + 0.62, FL + 0.95, 0xb79670, 'ib'); n = int(l.L / 0.66); w = l.L / n
-        for i in range(n): kd = kinds[int(i * len(kinds) / n)]; heap(l, w * i, d - 0.52, d - 0.02, FL + 0.62, kd, w); heap(l, w * i, 0.45, d - 0.55, FL + 0.95, kd, w)
-        for i in range(2): a, b = l.L * i / 2 + 0.15, l.L * (i + 1) / 2 - 0.15; awning(l, a, b, 0.0, d + 0.12, FL + 2.35, FL + 2.85, c if i == 0 else STRIPES[(STRIPES.index(c) + 1) % 5])
-        for i in range(3): x = (l.L - 0.1) * i / 2 + 0.05; k.bar('lit wood', l.P(x, d - 0.04, FL), l.P(x, d - 0.04, FL + 2.38), 0.06, 0.06, WOOD, 'az')
-        board(k, Line(l.p(0, 0.05), l.p(l.L, 0.05), l.n), l.L / 2, FL + 2.95, name, 0.34, FRAME, 0xfff3df, 0.0, 0.3, 0.08, 'lit render')
-island(9.8, 20.4, 10.6, 13.2, 'KÖÖGIVILI', ('roots', 'greens', 'mixed'), STRIPES[0]); island(26.8, 37.4, 10.6, 13.2, 'PUUVILI', ('apples', 'citrus', 'berries'), STRIPES[1])
-island(9.8, 20.4, 19.1, 21.7, 'TALUTURG', ('mixed', 'roots', 'berries'), STRIPES[3]); island(26.8, 37.4, 19.1, 21.7, 'MARJAD', ('berries', 'apples', 'greens'), STRIPES[4])
-def coldbar(l, a, b, name, cols, o0=1.15, o1=1.95, tint=0xd4685c, hang=True, y=None):
-    """A stall along the wall: a white tiled counter with a lit glass over what lies on it, shelves and a name behind."""
-    y = H.floor if y is None else y; l.block(k, 'lit render', a, b, o0, o1, y, y + 0.86, 0xf4f4f0, 'b'); l.block(k, 'lit render', a, b, o1, o1 + 0.02, y + 0.12, y + 0.2, tint, 'iaz'); l.block(k, 'lit metal', a, b, o0, o0 + 0.3, y + 0.86, y + 1.22, 0xdadcdc, 'b')
-    n = round((b - a) / 0.42)
-    for i in range(n):                                       # (what is sold: slabs and rows on white trays)
-        p, q = a + (b - a) * (i + 0.08) / n, a + (b - a) * (i + 0.92) / n; l.block(k, 'lit render', p, q, o0 + 0.36, o1 - 0.06, y + 0.86, y + 0.9 + 0.1 * rnd.random(), dim(rnd.choice(cols), 0.88 + 0.24 * rnd.random()), 'ib')
-    k.bar('lamp', l.P(a + 0.1, o0 + 0.32, y + 1.27), l.P(b - 0.1, o0 + 0.32, y + 1.27), 0.05, 0.05, 0xfff3e2); H.lamps.append((*l.p((a + b) / 2, o1 + 0.3), y + 1.5, 1.6))
-    if hang:
-        l.block(k, 'lit metal', a + 0.2, b - 0.2, 0.3, 0.33, y + 2.12, y + 2.15, STEEL, '')
-        for x in np.arange(a + 0.4, b - 0.3, 0.36):
-            if rnd.random() < 0.75: k.lathe('lit render', *l.p(x, 0.31), [(0.03, y + 1.5 + 0.2 * rnd.random()), (0.08, y + 1.75), (0.07, y + 1.95), (0.02, y + 2.12)], dim(rnd.choice(cols), 0.8), 6, cap=False)
-    board(k, l, (a + b) / 2, y + 2.42, name, 0.3, tint, 0xfff6e8, 0.03, 0.3, 0.1, 'lit render', w=min(b - a - 0.4, width(name, 0.3, BOLD) + 1.4)); post(*l.p((a + b) / 2, (o0 + o1) / 2), (b - a) / 2, (o1 - o0) / 2 + 0.05, y + 1.6, l.d); both(l.p(a, o1), l.p(b, o1), l.n, y + 2.0)
-MEAT, SMOKE, CHEESE, KRAUT, HONEY, BREAD = (0xc4605c, 0xd98983, 0xa84a4c, 0xe5b3a6), (0x8a4a3c, 0xa35f45, 0xc07a5a), (0xeccf7d, 0xf4e4b0, 0xe6b860, 0xfaf3df), (0xe3dcb0, 0xc9cf97, 0xa9b877, 0xd79a72), (0xd99a3c, 0xeab95a, 0xc27a35), (0xb07a48, 0x8a5a3a, 0xcf9a62)
+        l = Line((u0, m), (u1, m), (0, g))
+        for j in range(n): bay(l, w * j, w * (j + 1), d, KINDS[i][(j + (4 if g > 0 else 0)) % 9], 100 * i + 10 * j + g)
+    for u, g in ((u0, -1), (u1, 1)): l = Line((u, v0 + 0.1), (u, v1 - 0.1), (g, 0)); paint(l, 0, l.L, FL, FL + 0.62, ART['wood'], 0.01); l.sheet(k, 'lit wood', 0, l.L, FL + 0.62, FL + 1.0, ASH, 0.0)
+    for u in (u0 + 2.6, u1 - 2.6):                           # (scales and jars on a small table in the middle)
+        k.box('lit wood', u - 0.5, u + 0.5, m - 0.24, m + 0.24, FL + 0.9, FL + 1.42, ASH, 'b'); k.box('lit metal', u - 0.18, u + 0.18, m - 0.15, m + 0.15, FL + 1.42, FL + 1.52, 0xd5d8da, 'b'); k.bar('lit metal', (u, m, FL + 1.5), (u, m, FL + 1.95), 0.05, 0.05, STEEL, 'az'); k.box('lit metal', u - 0.14, u + 0.14, m - 0.03, m + 0.03, FL + 1.95, FL + 2.12, 0x3a3c40, '')
+GRID = {'LIHA': 'meat', 'SUITSULIHA': 'smoke', 'LINNULIHA': 'meat', 'JUUST': 'cheese', 'LEIB JA SAI': 'bread', 'HAPUKAPSAS': 'cheese', 'MESI': 'honey', 'HOIDISED': 'honey', 'KOHVIK': 'bread', 'VÄRSKE KALA': 'fish', 'RÄIM  KILU  AHVEN': 'fish', 'SUITSUKALA': 'smoke'}
+def coldbar(l, a, b, name, o0=1.15, o1=1.95, back='jars', y=None):
+    """A stall along the wall: a steel counter, what lies in it under glass, behind it a wall of shelves (back: which) and a wooden board with its name between two lines of light."""
+    y = H.floor if y is None else y; l.block(k, 'lit wood', a, b, o0, o1, y, y + 0.72, 0x6a6460, 'b'); l.block(k, 'lit metal', a, b, o0, o1 + 0.02, y + 0.72, y + 0.8, 0xc3c7c9, 'b'); l.block(k, 'lit metal', a, b, o0, o0 + 0.22, y + 0.8, y + 1.3, 0xc3c7c9, 'b')
+    n = max(1, round((b - a) / 3.4)); w = (b - a) / n; c = l.N
+    for i in range(n): lay(lambda p, q, i=i: l.P(a + w * (i + (p if l.r else 1 - p)), o1 - 0.05 - (o1 - o0 - 0.3) * q, y + 0.82 + 0.24 * q), ART[GRID[name]], w, 0.8, k, 1.7, out=(c[0] * 0.3, c[1] * 0.3, 0.95))
+    l.sheet(k, 'clear', a, b, y + 0.8, y + 1.2, 0x9fb4b8, o1 - 0.01); l.block(k, 'lit metal', a, b, o1 - 0.3, o1, y + 1.2, y + 1.23, 0xd5d8da, ''); k.bar('lamp', l.P(a + 0.1, o0 + 0.3, y + 1.27), l.P(b - 0.1, o0 + 0.3, y + 1.27), 0.05, 0.05, 0xfff3e2); H.lamps.append((*l.p((a + b) / 2, o1 + 0.3), y + 1.5, 1.6))
+    yb = y + 2.3; l.block(k, 'lit glazed', a, b, 0, 0.1, y + 0.17, yb, 0xd9dbd4, 'ib'); m = max(1, round((b - a) / 3.4)); w_ = (b - a) / m
+    for i in range(m):
+        if back == 'steel': l.sheet(k, 'lit metal', a + w_ * i + 0.05, a + w_ * (i + 1) - 0.05, y + 0.95, y + 1.7, 0xb9bdc0, 0.12); paint(l, a + w_ * (i + 0.5) - 0.32, a + w_ * (i + 0.5) + 0.32, y + 1.38, y + 2.22, ART['pigsheet' if i % 2 == 0 else 'sheet'], 0.14)
+        else: paint(l, a + w_ * i + 0.05, a + w_ * (i + 1) - 0.05, y + 1.0, yb - 0.04, ART[back if i % 2 == 0 else 'jars'], 0.12, lit=True, tint=0xc8c0b4)
+    f = min(3.05, (H.ceil if H.ceil < 6 else UNDER) - y - 0.12); l.block(k, 'lit wood', a, b, 0, 0.42, yb, y + f, ASH, 'b'); l.block(k, 'lamp', a + 0.1, b - 0.1, 0.36, 0.45, yb - 0.05, yb, 0xfff4e0, 'azt', lit=True); H.lamps += [(*l.p(a + (b - a) * (i + 0.5) / m, 0.75), yb - 0.1, 1.5) for i in range(m)]
+    letters(k, l, (a + b) / 2, yb + (f - 2.3 - 0.3) / 2, name, 0.3, 0xfffdf6, 0.45, 'lamp', 0, BOLD, True); post(*l.p((a + b) / 2, (o0 + o1) / 2), (b - a) / 2, (o1 - o0) / 2 + 0.05, y + 1.6, l.d); both(l.p(a, o1), l.p(b, o1), l.n, y + 2.0)
 a_, b_, c_, d_ = IN
-for l, x0_, x1_, nm, cs, tn, hg in ((a_, 1.0, 7.4, 'LIHA', MEAT, 0xb8545a, True), (a_, 8.0, 15.0, 'SUITSULIHA', SMOKE, 0x8f5148, True), (a_, 27.6, 34.2, 'LINNULIHA', (0xf0cdb4, 0xe8b9a0, 0xf6e2d0), 0xc98f5c, False), (a_, 34.8, 41.4, 'JUUST', CHEESE, 0xc9a24a, False),
-                            (d_, 0.8, 6.2, 'LEIB JA SAI', BREAD, 0x96673f, False), (d_, 6.8, 12.2, 'HAPUKAPSAS', KRAUT, 0x7f9a63, False), (d_, 12.8, 18.2, 'MESI', HONEY, 0xc98f3a, False), (d_, 24.6, 31.4, 'HOIDISED', (*FRUIT['berries'], 0xd98a5a), 0x8a5a78, False)): coldbar(l, x0_, x1_, nm, cs, tint=tn, hang=hg)
-# coffee in one corner under the gallery, flowers in the other
-for u, v in ((4.4, 24.0), (4.5, 27.0), (4.3, 8.2)): cafe(k, u, v, FRAME, 3)
-coldbar(b_, 23.6, 27.9, 'KOHVIK', BREAD, 0.5, 1.15, 0x5c7b78, False)
+for l, x0_, x1_, nm, bk in ((a_, 1.0, 7.4, 'LIHA', 'steel'), (a_, 8.0, 15.0, 'SUITSULIHA', 'steel'), (a_, 27.6, 34.2, 'LINNULIHA', 'steel'), (a_, 34.8, 41.4, 'JUUST', 'jars'),
+                            (d_, 0.8, 6.2, 'LEIB JA SAI', 'pumps'), (d_, 6.8, 12.2, 'HAPUKAPSAS', 'jars'), (d_, 12.8, 18.2, 'MESI', 'jars'), (d_, 24.6, 31.4, 'HOIDISED', 'pumps')): coldbar(l, x0_, x1_, nm, back=bk)
+# coffee in one corner, flowers in the other
+for u, v in ((4.4, 24.0), (4.5, 27.0), (4.3, 8.2)): cafe(k, u, v, ASH, 3)
+coldbar(b_, 23.6, 27.9, 'KOHVIK', 0.5, 1.15)
 for i, (u, v) in enumerate(((43.4, 4.6), (43.4, 6.4), (43.3, 8.2), (43.4, 10.0))):
-    k.lathe('lit metal', u, v, [(0.24, FL), (0.3, FL + 0.55), (0.0, FL + 0.5)], 0xb9bfc4, 9, cap=False); post(u, v, 0.45, 0.6, FL + 1.3); leaves(k, u, v, FL + 0.35, 0.7, 7)
-    for j in range(11): a = j * 2.4; r = 0.06 + 0.035 * j; k.lathe('lit render', u + r * math.cos(a), v + r * math.sin(a), [(0.03, FL + 0.95), (0.085, FL + 1.03 + 0.1 * rnd.random()), (0.0, FL + 1.16)], ((0xe8a0b0, 0xf3e6d0), (0xe6c25c, 0xf0dca0), (0xc98ac0, 0xe6c4e0), (0xd4695a, 0xf0b0a0))[i][j % 2], 6, cap=False)
-letters(k, c_, c_.at(0, 7.2), FL + 2.45, 'LILLED', 0.34, FRAME, 0.03, 'lit render'); board(k, d_, d_.at(RX, 0), 4.78, 'KALA', 0.3, 0x4f7d92, 0xfff6e8, 0.08, 0.7, 0.08, 'lit render')
-k.lathe('lit render', GX[3] + 2.43, 6.42, [(0.0, 6.28), (0.0, 6.29)], WHITE, 8)
-for u in (12.0, 23.6, 35.0): cafe(k, u, C1 - 2.0, 0x8fb0c4, 2, False, GAL); cafe(k, u + 3, C0 + 2.0, 0xd9b36c, 2, False, GAL)
+    k.lathe('lit metal', u, v, [(0.24, FL), (0.3, FL + 0.55), (0.0, FL + 0.5)], 0x4a4d52, 9, cap=False); post(u, v, 0.45, 0.6, FL + 1.3); leaves(k, u, v, FL + 0.35, 0.7, 7)
+    for j in range(11): a = j * 2.4; r = 0.06 + 0.035 * j; k.lathe('lit render', u + r * math.cos(a), v + r * math.sin(a), [(0.03, FL + 0.95), (0.085, FL + 1.03 + 0.1 * rnd.random()), (0.0, FL + 1.16)], ((0xe8a0b0, 0xf3e6d0), (0xe6c25c, 0xf0dca0), (0xb98ab8, 0xe6d4e4), (0xc9503f, 0xf0c0b0))[i][j % 2], 6, cap=False)
+board(k, d_, d_.at(RX, 0), 4.72, 'KALA', 0.24, ASH, 0xfffdf6, 0.08, 0.7, 0.08, 'lit render', tall=0.34)
 
 # ---------------------------------------------------------------- the fish hall: pale tiles, ice on the counters, the ramp's walls
 with level(FF, 4.85, 3.4):
     x0, x1, y0, y1 = 13.45, 34.75, D + 0.25, 41.85; Q = [Line((x0, y0), (x1, y0), (0, 1)), Line((x1, y0), (x1, y1), (-1, 0)), Line((x0, y1), (x1, y1), (0, -1)), Line((x0, y0), (x0, y1), (1, 0))]
     op = [rect(RX - 2.25 - x0, RX + 2.25 - x0, FF - 1, LOW), Polygon(), Polygon(), rect(36.2 - y0, 41.7 - y0, FF - 1, 3.4)]
-    for l, g in zip(Q, op): plate(k, l, rect(0, l.L, FF + 0.01, FF + 2.2).difference(g), 'lit render', TILE, 1.5); plate(k, l, rect(0, l.L, FF + 2.2, 4.83).difference(g), 'lit render', 0x9dbfc6, 1.5)
+    for l, g in zip(Q, op): plate(k, l, rect(0, l.L, FF + 0.01, FF + 2.2).difference(g), 'lit glazed', 0xd5e0e0, 1.5); plate(k, l, rect(0, l.L, FF + 2.2, 4.83).difference(g), 'lit render', 0xe9ecea, 1.5)
     both(Q[0].p(0), Q[0].p(RX - 2.25 - x0), (0, 1), 5.2); both(Q[0].p(RX + 2.25 - x0), Q[0].p(Q[0].L), (0, 1), 5.2); both(Q[1].p(0), Q[1].p(Q[1].L), (1, 0), 5.2); both(Q[2].p(0), Q[2].p(Q[2].L), (0, 1), 5.2); both(Q[3].p(0), Q[3].p(36.3 - y0), (1, 0), 5.2)
     for v, g in ((36.2, 1), (41.75, -1)): l = Line((6.95, v), (x0, v), (0, g)); inner(k, l, 0, l.L, FF, 3.45, 'lit render', TILE, 1.4, (1.6,)); both(l.p(0), l.p(l.L), l.n, 3.7)
     l = Line((6.95, 36.2), (6.95, 41.75), (1, 0)); c0 = l.at(0, 39.0); plate(k, l, rect(0, l.L, FF, 3.45).difference(rect(c0 - 2.1, c0 + 2.1, FF - 1, 3.4)), 'lit render', TILE, 1.3)
-    ICE = (0xeef5f8, 0xdfeaf0, 0xc2ced6, 0x9fb0bc, 0xe8a58c); coldbar(Q[2], 13.2, 20.6, 'VÄRSKE KALA', ICE, 0.55, 1.2, 0x4f7d92, False); coldbar(Q[0], 13.0, 20.6, 'RÄIM  KILU  AHVEN', ICE, 0.55, 1.2, 0x4f7d92, False); coldbar(Q[0], 0.6, 7.2, 'SUITSUKALA', (0xc79a55, 0xa9743f, 0xddb878), 0.5, 1.15, 0x4f7d92, True)
+    coldbar(Q[2], 13.2, 20.6, 'VÄRSKE KALA', 0.55, 1.2, 'steel'); coldbar(Q[0], 13.0, 20.6, 'RÄIM  KILU  AHVEN', 0.55, 1.2, 'steel'); coldbar(Q[0], 0.6, 7.2, 'SUITSUKALA', 0.5, 1.15, 'steel')
     for u in (16.5, 21.5): strip(k, (u, 34.6), (u, 40.4), 4.83, 0.14, 2.0)
     strip(k, (32.6, 34.4), (32.6, 40.4), 4.83, 0.14, 2.0); strip(k, (25.0, 37.4), (30.0, 37.4), 4.83, 0.14, 2.6); strip(k, (8.2, 39), (12.6, 39), 3.43, 0.14, 1.6)
-    board(k, Q[2], 5.6, FF + 1.75, 'TARTU TURG 1937', 0.4, 0x4f7d92, 0xfff6e8, 0.0, 0.4, 0.08, 'lit render')
+    letters(k, Q[2], 5.6, FF + 2.4, 'TARTU TURG 1937', 0.42, SLATE_, 0.03, 'lit render')
 for g in (-1, 1):                                            # (the ramp's two walls with a rail on them)
     u = RX + g * 2.25; B0 = D + 0.25; l = Line((u, B0), (u, RY1), (g, 0)); l2 = Line((u - g * 0.12, B0), (u - g * 0.12, RY1), (-g, 0)); f = lambda v: rp(0, v); n = 4
     for w, z in ((l, FF), (l2, None)):
         for i in range(n): a, b = w.L * i / n, w.L * (i + 1) / n; ya, yb = f(B0 + a), f(B0 + b); w_ = z; k.face('lit render', [w.P(a, 0, w_ if w_ is not None else ya), w.P(b, 0, w_ if w_ is not None else yb), w.P(b, 0, yb + 0.5), w.P(a, 0, ya + 0.5)], TILE, w.N)
-    k.bar('lit wood', (u - g * 0.06, B0, f(B0) + 0.53), (u - g * 0.06, RY1, FF + 0.53), 0.18, 0.06, FRAME); k.bar('lit metal', (u - g * 0.06, B0, f(B0) + 1.0), (u - g * 0.06, RY1, FF + 1.0), 0.05, 0.05, STEEL)
+    k.bar('lit wood', (u - g * 0.06, B0, f(B0) + 0.53), (u - g * 0.06, RY1, FF + 0.53), 0.18, 0.06, SLATE_); k.bar('lit metal', (u - g * 0.06, B0, f(B0) + 1.0), (u - g * 0.06, RY1, FF + 1.0), 0.05, 0.05, STEEL)
     for i in range(3): v = B0 + 0.08 + (RY1 - B0 - 0.16) * i / 2; k.bar('lit metal', (u - g * 0.06, v, f(v) + 0.5), (u - g * 0.06, v, f(v) + 1.0), 0.04, 0.04, STEEL, 'az')
     k.face('lit render', [(u, RY1, FF), (u - g * 0.12, RY1, FF), (u - g * 0.12, RY1, FF + 0.5), (u, RY1, FF + 0.5)], TILE, (0, 1, 0)); both((u - g * 0.06, D), (u - g * 0.06, RY1), (1, 0), 4.0)
 finish(ground=1.1)

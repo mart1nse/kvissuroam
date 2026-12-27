@@ -133,8 +133,9 @@ export function createKumu(scene, world, { shadows = true } = {}) {
       if (jobs.late()) yield;
     }
     yield;
-    // ---- the skylight bars on the slope north of the wedge: concrete, their glass side to the south-west
-    for (const [q0, q1] of BARS) {
+    // ---- the skylight bars on the slope north of the wedge: concrete, their glass side to the south-west (with the halls in they are the great
+    // hall's own skylights, which the same recipe sets on its terrace)
+    if (!DRIVE_IN) for (const [q0, q1] of BARS) {
       const len = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]), U = [(q1[0] - q0[0]) / len, (q1[1] - q0[1]) / len];
       const yaw = Math.atan2(-U[1], U[0]), pieces = Math.ceil(len / 6);
       for (let i = 0; i < pieces; i++) {

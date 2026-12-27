@@ -255,7 +255,8 @@ with it, 120 without. The survey's house 3829 goes on to the west (Euronics, H&M
 
 Kvissentali's Magaziin (`magaziin.py`, 27 Dec 2026; Martin: "kvissentali magaziin to be drivable") is the seventh, one room of 40 by 36 m. The survey is older than the house, so
 there is nothing of it to hide. Its place among the road's and Circle K's things was made by hand in `src/world/astelpaju.js`, which keeps the car park and the junipers. The outline is
-the Land Board's, the front and the place of its door are from his photographs, the door is widened; the goods gate on the south side and the whole inside are made up. Its red and
+the Land Board's, the front and the place of its door are from his photographs, the door is widened; the goods gate on the south side is made up. Inside it is fitted out as photographs of the
+chain's other shops have it (magaziin.ee): white shelves with red price rails, lattice beams, grey tills with blue baskets, the goods painted by `magaziinart.py`; which shelf stands where is guessed. Its red and
 blue are the chain's own: `parts.hold(0.3)` keeps more of a colour than the towns' pastel does.
 
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs] [way=<words>]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
@@ -288,9 +289,18 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - `lightmap.py` lets Blender's own renderer follow the light of `H.lamps`, the `lamp` faces, the windows (`H.open`) and the doorways, five times round the room, and lays it on the walls as
   one picture a house: `<name>in.webp` beside the `.bin` (1024 dots wide, 100 to 250 KB, `-s.webp` half as wide for a phone). A lamp has a pool, a bench its shade. What is smaller than a
   chair's seat has its light in its corners' colours. In the game (`src/world/halllight.js`) it is one picture a hall and one program for all: no lamp, no shadow, no drawing more.
-- A full bake takes 10 to 20 minutes on four processor cores, alone: never two at once. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
+- That light holds the shade of every nook already, so the outdoor corner shade (`src/corner.js`), worked out of the frame's own depths, is a quarter as strong while the camera is under such a hall's
+  ceiling (`roomPut` in `src/main.js`, `world.litRoom`; `?roomshade=1` whole): it lay over the baked one as dirt in the corners and dark bands across a vault, in every city. The sun's rays and the
+  drifting mist stay outside by the same word: both came in through the roof.
+- A full bake takes 1 to 8 minutes on four processor cores, alone: never two at once. A house of many narrow strips (the Helsinki Cathedral's piers: three to five dots wide, nothing for the denoiser to
+  go by) comes out smudged with the usual 24 ways a dot: `H.ways = 144` in its recipe. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
 - `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
+- `H.even` (m; none without): the light on small things that look one way is shared out over that many metres. A thousand seats or shells each ask a few ways of their own, and one came out black beside a white one.
 - `H.bright` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
+- A large house (a mall of 150 m) does not fit into 1024 dots: `H.dots = 1536` (a phone 768), `H.small` 2 to 2.5 m2 (what is smaller takes its light in its corners, 0.5 without) and
+  `H.ways = 16` (ways followed a dot, 24 without: Blender's denoiser, `clean`, takes the grain out; without it hundreds of lamps left cloudy patches on the floors at four times as many). `H.bright` 0.44 there: white walls and pale floors at 0.6 burn out. All four are said before `finish`.
+- A recipe that is not over `halls.py` (Delta, the ERM) calls `house(K, lamps, floor, path, shines=, sun=, bright=, small=, dots=, ways=)` of `lightmap.py`, puts what it gives into its plan as
+  `light`, and its game file asks `askHallLight` and `hallLight` as `delta.js` does. The laboratory knows both (`hall=delta`, `hall=erm`).
 - `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
   limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says
   nothing gets it on its six largest halls, by what they are laid of (`GLOSS`).
@@ -337,11 +347,11 @@ Martin, 26 Dec 2026: "tartu delta keskus. open up all the entrances to the insid
 the office block beside it (Narva mnt 18 and 20) stand hollow on their ground floors: 13 doors, a hall from the street to the river, the foyer, the south
 hall, the glass pavilion, the office corridor and the way under the south wing, all driven through; upstairs is only seen.
 
-`<python with bpy> tools/tartu/blender/delta.py` (15 s) writes two files of models in `public/data/tartu/bake/`, `delta.bin` (the shell, its net, gold frames,
+`<python with bpy> tools/tartu/blender/delta.py` (some 15 minutes, `QUICK=1` a draft) writes two files of models in `public/data/tartu/bake/`, `delta.bin` (the shell, its net, gold frames,
 sun blades and what stands for the ground floor from afar) and `deltain.bin` (the halls, asked for within 330 m, and what is seen only up close), and the
 numbers a car meets (`src/world/tartu/deltaplan.json`: outlines, floor, ceilings, walls, posts, doors), all in the house's own frame (u along the forecourt, v
-along the river, y the map's height). `src/world/delta.js` sets both down. The halls' light is worked out in Blender and stands in the corners' colours: parts
-called `lit <kind>` in a bake are drawn as they are (`bakeMat` in `src/world/tln/bake.js`), `clear` is glass to see a lit hall through. A wide hall's ceiling
+along the river, y the map's height). `src/world/delta.js` sets both down. The halls' light is the malls' ("The light inside", `house` of `lightmap.py`): parts
+called `lit <kind>` in a bake (`bakeMat` in `src/world/tln/bake.js`), `clear` is glass to see a lit hall through. A wide hall's ceiling
 says how much closer the camera may come under it (`close` in `world.addCeiling`; a tunnel's 1, Delta's 0.1). The rooms are from the house's plan and
 photographs since 27 Dec 2026 (the table above). Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
 tools/freeze-profile.cjs route=delta q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=delta q=city=tartu`, `node tools/coplanar.mjs
@@ -359,7 +369,7 @@ models in `public/data/tartu/bake/`, `erm.bin` (the funnel, the forecourt, what 
 `ermin.bin` (the hall and the rooms behind the glass, asked for within 260 m, a phone's 150, never by a car on the roof or in the air off it), and the
 numbers a car meets (`src/world/tartu/ermplan.json`), all in the frame of `src/world/erm.js` (s along the house, v across, y the map's height).
 `src/world/ermfront.js` sets both down and paints their three pictures (the printed glass, the mesh, the concrete); the hall's light is worked out in
-Blender, as Delta's. A page without the new look, or one the file does not reach, builds the flat front as before (`entrance` in `erm.js`).
+Blender, as Delta's, and laid on those pictures too (`lit ermmesh`, `lit ermfloor`). A page without the new look, or one the file does not reach, builds the flat front as before (`entrance` in `erm.js`).
 
 The jump off the roof goes by `src/world/ermroof.js`, and neither the roof nor its edges are the recipe's: the funnel is drawn to the game's roof,
 which reaches 4 m further west than the real one, and nothing solid stands before the west edge where a car flies (v -38 to 39). Checks: `node
@@ -423,12 +433,13 @@ north door. Since the realism pass of the same day it goes by photographs of the
 terracotta figures; guessed are the ground floor of the tower, the walls' thickness and how many benches stand there. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `CITY=tartu node tools/hel/marks-test.mjs only=jaani`, `node tools/freeze-profile.cjs route=jaani q=city=tartu`.
 
 The railway station (`vaksalhall.py`, outside `vaksal.py`): up the square's steps into the tall middle hall, a waiting room to the west and a buffet to the east, three doors out to the platform.
-The doors are where the house has them (widened to 3 m); no floor plan was found, so the rooms' walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
+The doors are where the house has them (widened to 3 m). The middle hall is as photographs of its opening in 2012 have it (postimees.ee): grey plaster, cream mouldings, the painted fields, the
+chandelier; of the wings neither plan nor picture was found, so their walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
 porch's steps run out 4.9 m so that a car climbs them. From the rails nobody gets up onto the platform (0.8 m), so those drives are one way in `malls-test.mjs vaksalhall`. Route `vaksal`.
 
 The town hall (`raekodahall.py`, outside `raekoda.py`): up the front steps (5 m of them now, a car's slope) into the vestibule with its stair, through two arches a side into the visitors' room
 (south) and the pharmacy (north), out at the back between the parked cars (`ULIKOOLI_CARS` in `ulikooli.js` leaves the way free). The front door, windows and storeys are the house's; the back door, the
-walls inside and which room is whose are guessed. Route `raekoda`.
+walls inside, all furniture and which room is whose are guessed: no plan or photograph of the ground floor was found. Route `raekoda`.
 
 Sireli 7a in Kõrveküla (`sirelihall.py`, 27 Dec 2026; Martin: "make the indows glow and you can look into them ... so you can drive upthe rterrace and drive thourgh the windowy part"): a home, not a
 hall. The house itself is still `src/world/sireli.js` (walls with real holes for the windows); the recipe has the lit rooms, the ramp onto the terrace and what a car meets. The great gable's lower
@@ -436,7 +447,8 @@ panes and posts break when a car goes through and are whole again once it is 70 
 `forge-dump.mjs <dir> at=4020,-2311`, `forge.py`. Checks: `malls-test.mjs sirelihall`, `freeze-profile route=sireli` (and `touch`).
 The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.py`, new with it: columns, storeys and windows off the slanted air photographs): up the steps between the middle
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
-plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
+plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls and which cast stands where are guessed. The museum's halls look as
+in its own photographs since the realism pass: a blue hall, a red one, a yellow mummy chamber (far smaller in life), their walls one painted picture (`ulikoolart.py`, run before `ulikoolhall.py`; Tallinn's `artkit.py`), the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
 
 The A. Le Coq brewery in Tähtvere (`alecoq.py`, outside and inside, the survey's houses 2117 and 2237 taken out): through the shop and over its yard into the beer museum in the
@@ -467,15 +479,20 @@ pyss.ee). Guessed: the walls' thickness, the vault's length and width, what is u
 
 The market hall (`turg.py`, the whole house, outside and in; the survey's block is hidden): in by the glazed way on the river's side, by Vabaduse or by the goods' end, round four blocks of stalls under the
 gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round
-one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). Guessed: pillars, the gallery's width, stalls, the ramp's place, the
+one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). After photographs of the inside (visitestonia.com, 27 Dec 2026): the cream tiles
+with their oxblood border, slate pillars, pale wooden boards between two lines of light, crates in rows, the round pictures of dishes under the skylight; what lies in crates and counters is one painted picture
+(`turgart.py`). Guessed: where the pillars stand, the gallery's width, stalls, the ramp's place, the
 goods' door and how wide the doors are. `keskus.js` keeps its painted fronts for `?blender=0`. Route `turg`.
 
 The Ice Age Centre in Äksi (`jaaaeg.py`, the whole house, outside and in; what stands round it, the piers with it, is still `src/world/jaaaeg.js`, which keeps its plain house for `?blender=0`): in by the glass doors, by the side door,
 by the goods' door in the south end or from the square by the lake, round the mammoth under two floors of gallery and through the café. Outline, heights, windows, banners and the four doors' places are the house's (laser flight,
-slanted air photographs, street pictures); that a mammoth, an Irish elk, a cave lion, a cave for children, ice to touch and the polar bear Franz are shown there is told by the centre's own page (jaaaeg.ee). Guessed: where each of them stands,
+slanted air photographs, street pictures); that a mammoth, an Irish elk, a cave lion, a cave for children, ice to touch and the polar bear Franz are shown there is told by the centre's own page (jaaaeg.ee). After photographs of the halls (visittartu.com, 27 Dec 2026): the nearly black hall with its polished floor, the mammoth before a
+storm painted two storeys high, elk, boulder and lion on one white base before a red steppe, the three yellow rounds on the gallery, the polar bear and a penguin in one glass case over a map, the children's drawn
+boards, violet lines of light (`jaaart.py`). Guessed: where exactly each of them stands,
 the well through the floors, desk, shop and café, the doors' width, the ramps. An animal is a field of distances (`statue.py`) whose corners' light is evened (`body`, `ROUND`): the way to anything round in a hall. Route `jaaaeg`.
 
 The Vanemuine concert house (`vanemuinehall.py`; its outside is `landmarks.py`'s `kh_block`, whose three glass doors stand open now, its terrace, ramp and steps `src/world/kontserdimaja.js`'s as before): up the steps
 from the park or the ramp from the yard, in by any of the three doors, through the foyer into the great hall, up a ramp onto the stage and back by the other aisle. Known: doors, terrace, the block and the brick
-box of the hall, that the hall is 400 m2 and 11 m high (the house's own page). No floor plan was found: that all of it lies level with the terrace, the seats, the stage and its ramps, the balcony, cloakroom and café
-are guessed. The foyer is within 16 m of the Toomemägi lap: `toome-parity.mjs` leaves out what lies behind its front wall (`open` there) and nothing else. Route `vanemuine`.
+box of the hall, that the hall is 400 m2 and 11 m high (the house's own page). After the house's own photographs of its rooms (vanemuine.concert.ee, 27 Dec 2026): the hall's plum walls and lit panels, the green seats
+in pale wood, the falling side balconies, the organ on its red wall, the trusses; the foyer's tiles and dark border, its long light, mirrors, desks and granite columns. No floor plan was found: that all of it lies level
+with the terrace, how many rows there are (fewer, so that a car goes round them) and the ramps for the stage's steps are guessed. The foyer is within 16 m of the Toomemägi lap: `toome-parity.mjs` leaves out what lies behind its front wall (`open` there) and nothing else. Route `vanemuine`.

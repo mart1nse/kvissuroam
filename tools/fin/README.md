@@ -767,16 +767,34 @@ outline, eaves and ridges, with its doorways open, and `in_<name>.py` its halls.
 
 | Sight | Ways in | Known (the laser survey, photographs, what is written of it) | Guessed |
 |---|---|---|---|
-| Häme Castle, `hamelinna.py` | the old doorway, the doorway to the lake | the square keep round its open court, stone below and brick above, brick vaults, the old doorway's side, the King's Hall under white star vaults | the King's Hall and the armour stand on the ground floor, as a car cannot climb to them; one level all through; the doorway to the lake, the openings' width |
-| Hämeenlinna Church, `hmlkirkko.py` | the west door, the south door | the round hall of 1798 under its dome, the four arms of 1892, the golden altarpiece in the eastern recess, the round pulpit | the galleries' depth, the organ, the pews' rows, the doors' width |
-| Railway station, `hmlasema.py` | the forecourt, the platform | the outline, both fronts of 1921, the green hall under its white vault, the restaurant beside it | the wing's windows, the hall's exact size, the restaurant's depth, the kiosk; two doors at each end are one of 3.2 m |
-| Art Museum, `taidemuseo.py`, `in_taidemuseo.py` | the yellow granary's portal, the red one's door, both from the yard | both outlines and roofs, the fronts of 1838 and 1852, their glazed lanterns | nearly all of the inside, the sides nobody photographed; pictures are fields of colour |
-| Vanaja Church, `vanaja.py` | the west door, the porch | outline and roofs, the gables, porch and bell tower, one nave under star vaults, the carved altar cabinet, the pulpit | the vaults' pattern, where the furniture stands, the side windows, the tower's height to a metre or two |
-| The Old Prison by the castle, `vankila.py` | the yard's gable, the castle's side, the far gable | outline, gables, windows, the hall of cells open through three storeys, its galleries, brackets, nets and doors, a furnished cell | the far gable and its door, the back, the hall's width; its floor lies some metre lower than in life, at the yard's height, so that a car gets in |
+| Häme Castle, `hamelinna.py` | the old doorway, the doorway to the lake | from its building history of 2010, its plans and photographs: the square keep round its cobbled court, rough stone below and brick above, the arcade of white arches on a floor of bricks, the King's Hall's two aisles of star vaults, the hall with the hooded hearth, the old doorway's side | the King's Hall and the vaulted halls stand on the ground floor, as a car cannot climb to them; one level all through; the doorway to the lake, the openings' width |
+| Hämeenlinna Church, `hmlkirkko.py` | the west door, the south door | the round hall of 1798 under its dome, the four arms of 1892 with blue-green vaults, the golden altarpiece with its picture, the white pulpit, the galleries (one of brown wood with the organ), dark pews, deep red carpets, black window bars | the galleries' depth, the pews' rows, the doors' width |
+| Railway station, `hmlasema.py` | the forecourt, the platform | from the town's history study of the house (2017): the pale green hall, its vault of grey bars on pale yellow, limestone squares of 44 cm, the half round windows of fluted glass, the lamps of the 1950s; the restaurant's brick arches | how deep the restaurant goes, the kiosk's shelves; two doors at each end are one of 3.2 m |
+| Art Museum, `taidemuseo.py`, `in_taidemuseo.py` | the yellow granary's portal, the red one's door, both from the yard | from the museum's own pictures: the red one's great hall with its rounded concrete piers, white beams with slats between, skylights, pale boards, strong single colours; the yellow one's white walls and boards | where each thing stands; the hall with the piers is a storey up in life; the yellow one's posts and gallery. Every painting is made up |
+| Vanaja Church, `vanaja.py` | the west door, the porch | outline and roofs, the gables, porch and bell tower, one whitewashed nave under star vaults, red crosses in rings, the carved altar cabinet with its figures, the pulpit and the altar picture of the 1800s | the vaults' pattern, the side windows, the tower's height to a metre or two |
+| The Old Prison by the castle, `vankila.py` | the yard's gable, the castle's side, the far gable | from photographs: the hall of cells open through three storeys, all in one yellow, its stepped brackets, black railings and net, waxed brown floor, doors with their hatches, a cell of its last years | the far gable and its door, the back, the hall's width; its floor lies some metre lower than in life, at the yard's height, so that a car gets in |
 
+- Made again after real photographs the same day (Martin: "a realism update to all the insides you are building or alreaedy built"); `tools/hel/README.md`, "What makes an inside read as the real one". The painted pictures
+  of all six are one sheet, `tools/hel/blender/hmlart.py` (names of its pieces in `R`).
 - In the game: a line in `src/world/hml/halls.js`, the ways the tests drive in `src/world/hml/halls/drives.mjs`. No people, no face on a picture, no real firm's name.
 - A house on a knoll or a slope says `H.cut` (an outline and a height): the map's ground ends clean at its walls. Without it a wedge of grass lies along the inside of a wall.
 - In a narrow way the door leaves are folded round against the wall (`gate(..., leaves='flat')`), or a car that turns at once hangs on one.
 - What is drawn solid is solid to its end: the prison's stairs stopped a car 0.7 m short of their landing, and the wall test went on behind them.
 - After a change: `node tools/coplanar.mjs public/data/hml/bake [name]` and `.../bake/halls [name]`, then `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=hameenlinna <name>`
   (`only=drives`, `walls`, `touch` side by side) and `marks-test.mjs city=hameenlinna only=<its line>`; `freeze-profile route=hmlhalls q=city=hameenlinna` drives through five of them.
+
+## The castle's moat and its bridges (27 Dec 2026)
+
+Martin, with a picture of Häme Castle from the air: "around häme castle, there should be water in the trench around it and bridges over it?" The map had a dry ditch there and four short bridges that did not
+reach over it. Two tools, in this order, after any new bake of square 4_1, of the bridges or of `vectors.json`:
+
+1. `python3 tools/fin/castle-moat.py`: the ring of water (a `water` entry with `moat: 1`), the ground cut down to a bed under it, a strip of grass along the outer bank, and seven decks. It writes the square,
+   `vectors.json` and `src/world/hml/moat.json`.
+2. `python tools/hel/blender/linnanvalli.py` (Blender): the stone banks, the arched and the wooden bridges, the street's rail, and what a car meets of them (`plan.json`).
+
+`src/world/hml/moat.js` cuts the drawn ground clean at the banks and lets a wheel down to the bed. The water is a piece of its own (`scenery.js`): it has no shallow shore, so it mirrors up to the stones.
+- Known: the ring's course and which crossings there are (the air photo, the laser scan's ditch, the city's paths). Guessed: how deep it is, the banks' stones, how each bridge is built.
+- The lap at Ahvenisto and the lake are untouched.
+- Checks: `node tools/hel/marks-test.mjs city=hameenlinna only=moat` (every bridge, the rail, the banks), `node tools/bridge-ends-test.mjs city=hml`, `node tools/street-bumps-test.mjs city=hameenlinna`,
+  `freeze-profile route=hmlmoat` and `drawn-lap route=hmlmoat` with `q=city=hameenlinna`.
+- `malls-test hamelinna` sometimes says STUCK at the lakeside doorway: the yard falls away steeply right outside it and the test's car rolls back down. It does so without the moat too.

@@ -35,16 +35,18 @@ const LIST = {
   thunder: { name: 'HELSINKI THUNDER', short: 'THUNDER', city: 'helsinki', gid: 'toome', km: 3.0, about: '1997 street circuit', s: 6 },
   malmi: { name: 'MALMI DRAG', city: 'helsinki', gid: 'drag', km: .2, about: 'Drag strip', s: 2 },
   bikernieki: { name: 'BIKERNIEKI', city: 'riga', gid: 'toome', km: 3.7, about: 'Forest circuit', s: 6 },
+  bikrx: { name: 'BIKERNIEKI RALLYCROSS', city: 'riga', gid: 'rx', km: 1.28, about: 'Online races, 3 laps', s: 3, place: 'BIKERNIEKI' },
+  speedway: { name: 'BIKERNIEKI SPEEDWAY', short: 'SPEEDWAY', city: 'riga', gid: 'speed', km: .38, about: 'Shale oval', s: 2 },
 };
 export const T = Object.fromEntries(Object.entries(LIST).filter(([, t]) => CITY[t.city]));
 // what kind of track each is: a word and a small drawing
 export const KIND = {
   street: ['Street circuit', 'M3 17V8L7 5V17M7 17V9H12V17M12 17V3H17V17M2 17H18'], circuit: ['Circuit', 'M5 5C9 1 13 4 11 8C10 10 17 8 17 13C17 18 9 17 6 16C2 15 1 9 5 5ZM8.6 3L10.4 6'],
   rally: ['Rally stage', 'M4 17C4 12 14 14 14 10C14 7 7 9 7 5M7 5V1.6L12.6 3.3L7 5'], drag: ['Drag strip', 'M6 17V6M14 17V6M3.4 8.6L6 5.4L8.6 8.6M11.4 8.6L14 5.4L16.6 8.6M3 2.4H17'],
-  oval: ['Banked oval', 'M7 4H13A6 6 0 0 1 13 16H7A6 6 0 0 1 7 4ZM8 8H12A2 2 0 0 1 12 12H8A2 2 0 0 1 8 8Z'], rx: ['Rallycross', 'M10 3H12A6.5 6.5 0 0 1 12 16H9M10 3H8M5 4.2L4 5.2M2.6 7.6L2.3 9.2M2.6 11.8L3.4 13.4M5 15.2L6.6 16'],
+  shale: ['Shale oval', 'M7 4H13A6 6 0 0 1 13 16H7A6 6 0 0 1 7 4ZM8 8H12A2 2 0 0 1 12 12H8A2 2 0 0 1 8 8Z'], oval: ['Banked oval', 'M7 4H13A6 6 0 0 1 13 16H7A6 6 0 0 1 7 4ZM8 8H12A2 2 0 0 1 12 12H8A2 2 0 0 1 8 8Z'], rx: ['Rallycross', 'M10 3H12A6.5 6.5 0 0 1 12 16H9M10 3H8M5 4.2L4 5.2M2.6 7.6L2.3 9.2M2.6 11.8L3.4 13.4M5 15.2L6.6 16'],
   kart: ['Kart and drift', 'M3 6V9M17 6V9M3 13V17M17 13V17M3 7.5H17M3 15H17M7 7.5L8 3H12L13 7.5M7 15V11H13V15'], sm: ['Gravel loop', 'M2 16C6 16 7 9 10 9C13 9 14 16 18 16M7 5.2A2 2 0 1 0 7 5.1M13 5.2A2 2 0 1 0 13 5.1M7 5.1L10 2.6L13 5.1'], drift: ['Drift', 'M3 17C4 11 7 8 12 7M7.6 17C8.4 13 10.4 11.4 13.6 10.8M11.4 3.6L17.4 5.8L16 11.6L10.6 9.4Z'],
 };
-export const KIND_OF = { toome: 'street', raadi: 'rally', drag: 'drag', pirita: 'street', velo: 'oval', audru: 'circuit', audrurx: 'rx', kart: 'kart', sm: 'sm', thunder: 'street', malmi: 'drag', ahvenisto: 'circuit', ahvrx: 'rx', ahvdrift: 'drift', bikernieki: 'circuit' };
+export const KIND_OF = { toome: 'street', raadi: 'rally', drag: 'drag', pirita: 'street', velo: 'oval', audru: 'circuit', audrurx: 'rx', kart: 'kart', sm: 'sm', thunder: 'street', malmi: 'drag', ahvenisto: 'circuit', ahvrx: 'rx', ahvdrift: 'drift', bikernieki: 'circuit', bikrx: 'rx', speedway: 'shale' };
 for (const id in T) { const t = T[id]; t.id = id; t.cc = CITY[t.city].cc; t.c = CITY[t.city].c; t.short ||= t.name; Object.assign(t, SHAPES[id]); }
 export const ALL = ROUTE.flatMap((c) => Object.keys(T).filter((id) => T[id].city === c));
 export const inCity = (c) => ALL.filter((id) => T[id].city === c);
@@ -79,12 +81,20 @@ const FREE = {
   parnu: [['endla', 'Endla Theatre', 'The middle of the town', 2729, 1796, 'endla'], ['prnmud', 'Mud Baths', 'The garden on the way to the beach', 2726, 3051, 'prnmud'], ['gate', 'Tallinn Gate', 'Through the old town wall', 2645, 2233], ['beach', 'The beach', 'Rannahotell and the white sand', 3125, 3352]],
   rapla: [['raplakirik', 'Rapla Church', 'Two spires by the stone bridge', -2756, 1832, 'raplakirik'], ['kultuur', 'Culture Centre', 'The new central square', -2750, 2112], ['raplajaam', 'Railway station', 'The quiet end of the town', -562, 3344, 'raplajaam'], ['raplaloko', 'Steam engine', 'By the road to Tallinn', -2669, 1512, 'raplaloko']],
   helsinki: [['senaatintori', 'Senate Square', 'The Cathedral, its doors open', 372, 9972, 'senaatintori'], ['rautatientori', 'Central Station', 'Drive in, out to the trains', -214, 9826, 'rautatientori'], ['linnanmaki', 'Linnanmäki', 'The wooden coaster on its hill', -183, 7722, 'linnanmaki'], ['stadion', 'Olympic Stadium', 'Out on the running track', -962, 7880, 'stadion'], ['vantaakart', 'Vantaa kart track', 'By the airport, laps for practice', 86, -8312, 'vantaa']],
-  hameenlinna: [['hmltori', 'Market Square', 'The round church, its doors open', 2530, 890, 'hmltori'], ['hmllinna', 'Häme Castle', 'The yard where drift cars meet', 2346, 244, 'hmllinna'], ['hmlasema', 'Railway station', 'Drive in, out to the trains', 3248, 312, 'hmlasema'], ['vanaja', 'Vanaja works', 'Where the lorries were built', 5476, 2813, 'vanaja']],
+  hameenlinna: [['hmltori', 'Market Square', 'The round church, its doors open', 2530, 890, 'hmltori'], ['hmllinna', 'Häme Castle', 'The brick castle by the lake', 2311, 240, 'hmllinna'], ['hmlasema', 'Railway station', 'Drive in, out to the trains', 3248, 312, 'hmlasema'], ['vanaja', 'Vanaja works', 'Where the lorries were built', 5476, 2813, 'vanaja']],
   riga: [['melngalvji', 'House of the Blackheads', 'The heart of the Old Town', 472, 450, 'melngalvji'], ['brivibas', 'Freedom Monument', 'By the park and the Opera', 868, 40, 'brivibas'], ['tirgus', 'Central Market', 'The five great halls', 886, 796, 'tirgus'], ['gaisma', 'National Library', 'The Castle of Light over the river', -134, 1043, 'gaisma'], ['alberta', 'Alberta iela', 'The street of Art Nouveau', 745, -799, 'alberta']],
 };
 export const PL = {};
 for (const c in CITY) FREE[c].forEach(([id, name, sub, x, z, star], i) => { PL[id] = { id, name, sub, x, z, star, city: c, cc: CITY[c].cc, c: CITY[c].c, main: !i }; });
 export const spotsOf = (c) => FREE[c].map((p) => p[0]), mainOf = (c) => FREE[c][0][0];
+// ==== Every city's last card among its tracks: one landmark to start from, no lap, no clock (Martin 27 Dec 2026: "aoways include in every city one
+// free roam landmark", then "picks are good, just replace tartu with tartu raekoda"). One of the places above (id), its name as short as a narrow card asks ====
+const MARK = {
+  tartu: ['raeplats', 'TOWN HALL'], tallinn: ['teletorn', 'TV TOWER'], parnu: ['prnmud', 'MUD BATHS'], rapla: ['raplakirik', 'RAPLA CHURCH'], helsinki: ['senaatintori', 'CATHEDRAL'], hameenlinna: ['hmllinna', 'HÄME CASTLE'], riga: ['melngalvji', 'BLACKHEADS'],
+};
+export const markOf = (c) => MARK[c][0], markName = (c) => MARK[c][1];
+const PIN = 'M10 18C6 13 4 10.6 4 7.6A6 6 0 0 1 16 7.6C16 10.6 14 13 10 18ZM10 5.6A2 2 0 1 0 10 9.6A2 2 0 1 0 10 5.6';
+export const markKind = `<span class="ty">${ico(PIN)}<span>Free roam</span></span>`;
 export const psPic = (id) => pic(`ps-${id}`, `pic pl-${id}`);
 
 // a track's outline as SVG, north up

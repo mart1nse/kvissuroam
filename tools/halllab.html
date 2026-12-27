@@ -9,10 +9,11 @@ import { DATA } from '/src/city.js';
 import { bakedModels, bakedMesh } from '/src/world/tln/bake.js';
 import { hallLight } from '/src/world/halllight.js';
 const q = new URL(performance.getEntriesByType('navigation')[0].name).searchParams, city = q.get('city') || 'tartu', hall = q.get('hall'), MAP = { helsinki: 'hel', hameenlinna: 'hml', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', riga: 'riga' }[city];
-const PLAN = await fetch(`/src/world/${MAP ? `${MAP}/halls/${hall}` : `tartu/${hall}plan`}.json`).then((r) => r.json()), FILE = `${PLAN.dir || 'tartu/bake'}/${PLAN.name}`, [mu, mv] = PLAN.mid || [0, 0];
+const PLAN = await fetch(`/src/world/${MAP ? `${MAP}/halls/${hall}` : `tartu/${hall}plan`}.json`).then((r) => r.json()), FILE = `${PLAN.dir || 'tartu/bake'}/${PLAN.name || hall}`, [mu, mv] = PLAN.mid || [PLAN.s || 0, 0];
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8b90a8); scene.add(new THREE.HemisphereLight(0xd6cfe6, 0x8a7a78, 2.4));
 const run = async (g) => { for (;;) { const s = g.next(); if (s.done) return s.value; if (s.value === 'wait') await new Promise((f) => setTimeout(f, 20)); } };
+if (hall === 'erm') await run((await import('/src/world/ermfront.js')).pictures());      // (its mesh and its floor are painted there)
 let light = null;
 for (const file of [...(PLAN.inside ? [] : [FILE]), `${FILE}in`]) {
   const M = await run(bakedModels(file));

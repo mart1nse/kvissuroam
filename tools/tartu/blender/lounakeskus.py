@@ -412,4 +412,5 @@ H.base = [([(-72, -10.4), (-36.5, -10.4), (-36.5, 0), (108.3, 0), (108.3, -107),
 ins = Polygon(H.base[0][0]).buffer(-0.5, join_style=2); H.dig = [(ins.intersection(box(-73, -100, 110, 1)), 40.72), (box(-30, -137.4, 96.3, -100).intersection(ins), 40.72), (box(-71.5, -119, -30, -100), 40.72), (box(109, -59.4, 188.9, -22), 40.6, True)]
 H.ice = [RINK]; H.under = [(deck.difference(box(-50, -156.5, -28, -139)), UNDER - 0.1)]
 H.hide = unary_union([Polygon(OUT).buffer(0.8, join_style=2), box(-42.6, -10.5, 109.1, 4.2), box(88.8, -10.6, 111.5, 6.4), box(74, -139.9, 97.8, -137), Polygon([(-46, -176.8), (70, -176.8), (74.6, -172.4), (74.6, -137), (-50.3, -137), (-50.3, -172)]), box(-62, -157, -45, -139), box(-77.5, -119, -71, -9)])
-finish(ground=None, zones={'a': (-17, -68, 45, 86), 'b': (73, -68, 45, 80), 'c': (149, -41, 47, 46)}, power=1.0, free=H.hide)
+H.bright, H.small, H.dots, H.ways = 0.44, 2.5, 1536, 16
+finish(ground=None, zones={'a': (-17, -68, 45, 86), 'b': (73, -68, 45, 80), 'c': (149, -41, 47, 46)}, power=1.3, free=H.hide)

@@ -700,7 +700,8 @@ def cable():
     k = Kit(); n = 8; rod(k, 'paint', [(-3.5 + 7 * i / n, 0, -0.36 * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)], 0.011, 0x55565a, n=3); return k
 
 
-bake('fences', {f.__name__: f for f in (
-    pipefence, pipefencefar, pipefenceb, pipefenceend, catch, catchfar, catchpost, trapfence, trapfencefar, trapfence6, trapfence6far, trappost, catchflat, catchflatfar, trapflat, trapflatfar, chainlink, chainlinkfar,
-    rail2, rail2far, rail2foot, rail2footfar, rail3, rail3far, rail3w, rail3wfar, railend, railendb, whiterail, whiterailfar, whiterailshort, tubegate, meshgate, yellowgate, greengate,
-    redmark, cone, conedown, stake, neonstake, netsign, redsign, whitebox, netpost, woodpole, lamppole, cable)})
+if __name__ == '__main__':
+    bake('fences', {f.__name__: f for f in (
+        pipefence, pipefencefar, pipefenceb, pipefenceend, catch, catchfar, catchpost, trapfence, trapfencefar, trapfence6, trapfence6far, trappost, catchflat, catchflatfar, trapflat, trapflatfar, chainlink, chainlinkfar,
+        rail2, rail2far, rail2foot, rail2footfar, rail3, rail3far, rail3w, rail3wfar, railend, railendb, whiterail, whiterailfar, whiterailshort, tubegate, meshgate, yellowgate, greengate,
+        redmark, cone, conedown, stake, neonstake, netsign, redsign, whitebox, netpost, woodpole, lamppole, cable)})

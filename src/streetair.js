@@ -98,7 +98,9 @@ void main() {
   vec3 c = e.xyz / e.w;
   float len = length(c), d = z > 0.99998 ? 4000.0 : len;
   vec3 v = mat3(uEye) * (c / len), eye = uEye[3].xyz;
-  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uAmt2.z), j2 = fract(j * 7.31 + uAmt2.z * 1.7);
+  // (where a pixel's spots begin: four beginnings over 2 x 2 pixels, whose mean the frame gets, LAY_FRAG, turned on in each frame. The even pattern of the other small passes ran in streaks
+  // up to the right, and at speed those stood still on the road: fine diagonal lines in the edge of the mist beside the car, Martin, 27 Dec 2026)
+  float four = 0.5 * mod(floor(gl_FragCoord.x), 2.0) + 0.75 * mod(floor(gl_FragCoord.y), 2.0), j = fract(four + uAmt2.z), j2 = fract(four + uAmt2.z * 1.7);
   float to = max(dot(v, uSunWay), 0.0);
   vec3 col = uCol + uSunCol * (0.25 + 0.75 * to * to * to);
   vec3 light = vec3(0.0);
@@ -244,7 +246,7 @@ void main() {
   outFar = vec4(farPut(z > 0.99998 ? 4000.0 : -c.z), 0.0, 1.0);
 }
 `;
-// the frame with it: of the four small pixels round this one those that saw as far as it (none of them: the nearest in distance)
+// the frame with it: the mean over two small pixels each way round this one, so that each of the four beginnings has its whole share, of those that saw as far as it (none of them: the nearest in distance)
 export const LAY_FRAG = /* glsl */ `
 precision highp float;
 precision highp int;
@@ -267,13 +269,13 @@ void main() {
   vec4 c = texelFetch(tNow, ivec2(gl_FragCoord.xy), 0);
   if (uFloods > 0 && d < 3900.0) c.rgb = flood(c.rgb, d);
   if (uMist < 0.5) { outColor = c; return; }
-  vec2 t = vUv * vec2(s) - 0.5, f = fract(t);
-  ivec2 b = ivec2(floor(t));
+  vec2 t = vUv * vec2(s), f = fract(t) - 0.5;
+  ivec2 b = ivec2(t);
   vec4 sum = vec4(0.0);
   float ws = 0.0;
-  for (int k = 0; k < 4; k++) {
-    ivec2 o = ivec2(k & 1, k >> 1), q = clamp(b + o, ivec2(0), s - 1);
-    float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) + 0.01;
+  for (int k = 0; k < 9; k++) {
+    ivec2 o = ivec2(k % 3, k / 3) - 1, q = clamp(b + o, ivec2(0), s - 1);
+    float w = (o.x == 0 ? 1.0 : 0.5 + float(o.x) * f.x) * (o.y == 0 ? 1.0 : 0.5 + float(o.y) * f.y);
     w *= exp(-14.0 * abs(farGet(texelFetch(tFar, q, 0).rg) - d) / (d + 0.5)) + 1e-5;
     sum += texelFetch(tAir, q, 0) * w; ws += w;
   }

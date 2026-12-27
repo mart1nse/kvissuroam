@@ -1,10 +1,10 @@
 // The garage of three countries (GARAGE_MAP in src/city.js, src/garagemap/): what is picked there is where DRIVE goes.
 // Run with the dev server on 5198, nothing drawn:
-//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,place,other,malmi,riga,phone,plain]
+//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,mark,place,other,malmi,riga,phone,plain]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
-const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,place,other,malmi,riga,phone,plain').split(',');
+const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,mark,place,other,malmi,riga,phone,plain').split(',');
 const browser = await chromium.launch();
 let bad = 0;
 const fail = (m) => { bad++; console.log('  FAIL', m); }, ok = (yes, m) => (yes ? console.log('  ok  ', m) : fail(m));
@@ -18,7 +18,7 @@ const page = async (q, phone) => {
   return p;
 };
 const word = (p) => p.evaluate(() => document.querySelector('#drive b').textContent.trim());
-const on = (p) => p.evaluate(() => ({ track: document.querySelector('#gmap .rc.on')?.dataset.track, spot: document.querySelector('#gmap .pin.on')?.dataset.spot, mode: document.querySelector('#gmap .mb.on')?.dataset.mode, land: document.querySelector('#gmap .pf .on')?.dataset.l }));
+const on = (p) => p.evaluate(() => ({ track: document.querySelector('#gmap .rc.on')?.dataset.track, mark: document.querySelector('#gmap .rc.on')?.dataset.mark, spot: document.querySelector('#gmap .pin.on')?.dataset.spot, mode: document.querySelector('#gmap .mb.on')?.dataset.mode, land: document.querySelector('#gmap .pf .on')?.dataset.l }));
 // (DRIVE's own bar is still up when the game already says drive: a player can do nothing before it has gone)
 const onRoad = (p, ms = 90000) => until(p, () => window.__game?.mode === 'drive' && !document.querySelector('#drive').classList.contains('going') && document.querySelector('#menu').classList.contains('hidden'), null, ms);
 const near = (x, z, r) => ({ x, z, r });
@@ -29,7 +29,7 @@ if (only.includes('picks')) {
   console.log('picks, keys and the way back (Tartu, a computer)');
   const p = await page('city=tartu&fin=1&riga=1');
   await p.waitForSelector('#gmap .rc');
-  ok((await on(p)).track === 'toome' && (await p.locator('#gmap .rc').count()) === 3 && (await p.locator('#gmap .r2ct [data-town]').count()) === 4, 'opens on the city\'s own track, its three in the row and the country\'s four cities beside them');
+  ok((await on(p)).track === 'toome' && (await p.locator('#gmap .rc').count()) === 4 && (await p.locator('#gmap .r2ct [data-town]').count()) === 4, 'opens on the city\'s own track, its three and the landmark in the row and the country\'s four cities beside them');
   ok(await p.evaluate(() => { document.activeElement?.blur(); return getComputedStyle(document.querySelector('#cards')).display === 'none'; }), 'the garage of before is not seen');
   await p.click('#gmap [data-town=parnu]'); ok((await on(p)).track === 'audru', 'a city pressed brings its tracks'); await p.click('#gmap [data-town=tartu]'); ok((await on(p)).track === 'toome', 'and back');
   await p.click('#gmap [data-l=lv]'); ok((await on(p)).track === 'bikernieki', 'Latvia picks its track');
@@ -63,6 +63,23 @@ if (only.includes('picks')) {
   await p.click('#gmap [data-track=raadi]'); ok(/^DRIVE/.test(await word(p)), 'a track picked: DRIVE');
   await p.click('#drive');
   ok(await until(p, ([x, z]) => __game.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) > 300, b.split(',').map(Number), 60000), 'Majoraadi goes to its stage');
+  await p.context().close();
+}
+if (only.includes('mark')) {
+  console.log('each city\'s landmark, the last card among its tracks');
+  const p = await page('city=tartu&fin=1&riga=1');
+  for (const [l, c, id] of [['fi', 'hameenlinna', 'hmllinna'], ['fi', 'helsinki', 'senaatintori'], ['lv', 'riga', 'melngalvji'], ['ee', 'tallinn', 'teletorn'], ['ee', 'parnu', 'prnmud'], ['ee', 'rapla', 'raplakirik'], ['ee', 'tartu', 'raeplats']]) {
+    await p.click(`#gmap [data-l=${l}]`); if (await p.locator(`#gmap .r2ct [data-town=${c}]`).count()) await p.click(`#gmap .r2ct [data-town=${c}]`);
+    const last = await p.evaluate(() => [...document.querySelectorAll('#gmap .rc')].pop().dataset.mark); await p.click(`#gmap [data-mark=${id}]`);
+    const o = await on(p); ok(last === id && o.mark === id && o.mode === 'tracks' && (await p.locator('#gmap .rc.on').count()) === 1, `${c}: ${last}, ${(await p.evaluate(() => document.querySelector('#drive').innerText)).replace(/\s+/g, ' ')}`);
+  }
+  await p.keyboard.press('ArrowLeft'); const l = await on(p); await p.keyboard.press('ArrowRight'); ok(l.track && (await on(p)).mark === 'raeplats', `the arrows go from it to ${l.track} and back`);
+  await p.click('#drive'); ok(await drives(p, near(1441, 2834, 90)), `the car stands at Tartu's town hall: ${await where(p)}`); await onRoad(p);
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  await p.click('#gmap [data-track=toome]'); await p.click('#drive'); ok(await until(p, () => __game.mode === 'drive' && Math.hypot(__game.car.x - 1441, __game.car.z - 2834) > 200, null, 60000), `a track picked after it goes to its start: ${await where(p)}`); await onRoad(p);
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');
+  await p.click('#gmap [data-town=parnu]'); await p.click('#gmap [data-mark=prnmud]'); await p.click('#drive');
+  ok(await p.waitForURL(/city=parnu/, { waitUntil: 'commit', timeout: 60000 }).then(() => true, () => false) && await drives(p, near(2726, 3051, 120)), `another city's: the car stands at the Mud Baths: ${await where(p)}`);
   await p.context().close();
 }
 if (only.includes('place')) {

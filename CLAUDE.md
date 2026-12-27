@@ -2026,7 +2026,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 Martin picked it out of clickable drafts ("yep i think we have a winner"): TRACKS, FREE ROAM and MAP over a row of cars and DRIVE. `GARAGE_MAP` in `src/city.js` is the one switch (`&garage=0` the garage of before, which is
 what an older test that clicks `#cards` or `#carlist` wants in its address); `src/garagemap/` has it all, `index.js` the page, `data.js` what it knows.
 - A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` and its pictures in `public/garage/`;
-  `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
+  a new city also gets its landmark in `MARK` there, the last card among its tracks (27 Dec: "in every city one free roam landmark"), no lap and no clock. `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
 - Laid out anew on 27 Dec 2026 (he: "a combo of the current and the previous layout", then "you can switch this live already"; `row.css`): one city's tracks in a row with the picked one larger, at the right the open country's
   cities as pictures, two a row, its panel ending level with that row; at the foot the picked car large, the others in two rows, DRIVE over SUPPORT, each as high as the row of cars beside it. All of it keeps to three columns (`--l`, `--w`, what is left).
 - The page keeps no pick of its own: a press goes through `pick` in `src/main.js`, the track cards of before still say what DRIVE does, and a place picked in another city goes along in the address (`at`).
@@ -2364,8 +2364,8 @@ piece of it asks that. What is merged here everybody drives in now.
     under it; never `addSolids` there, whose boxes stand on whatever floor the car is on). A change goes into the recipe; then
     `node tools/tartu/laululava-test.mjs` (a minute, alone) and `freeze-profile route=laululava`. Its bake is read by Tallinn's `tln/bake.js` (`'tartu/bake/laululava'`: any city's).
   - Delta (Martin, 26 Dec 2026: "open up all the entrances to the inside of it so you can drive through it"; `delta.py`, `deltaplan.json`, `src/world/delta.js`;
-    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light baked
-    into the corners (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
+    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light
+    Blender's picture as the malls' (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
   - The ERM's west end (Martin, 26 Dec 2026: "it actual is not flat from the frotn ... also maek it possible to go in the main doors"; `erm.py`, `ermplan.json`,
     `src/world/ermfront.js`; `tools/tartu/README.md`): a deep funnel to the doors and a hall to drive round in, all of it UNDER the roof. The roof, its edges and the ground a jump
     lands on (`erm.js`'s slab, `ermroof.js`) are the jump board's and stay as they are to the last figure: `node tools/tartu/erm-test.mjs` holds the jumps against `?blender=0`,
@@ -2466,8 +2466,10 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - Its insides, Delta's and the ERM's go by real photographs and plans since 27 Dec 2026 (Martin: "a realism update to all the insides"; the kit is `real.py`): the README's table says of each what is known and
   what is guessed. No photograph or plan in the repository. What stands on a floor hugs a wall: a bench in the middle of a way stops a car's turn.
 - The light in all of them, every city's, is worked out by Blender's own renderer into one small picture a hall (27 Dec 2026; Martin: "a realism update to all the insides"; `lightmap.py`, `src/world/halllight.js`;
-  the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 10 to 20 minutes, one at a time; `QUICK=1` is a draft, never merged.
+  the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 1 to 8 minutes, one at a time; `QUICK=1` is a draft, never merged.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
+- A hall waits while the car is on a lap, never because a lap is still counted (27 Dec 2026, Martin's picture from inside the town hall, all of it air: a lap goes on for 300 m beside the track): `hallsWait` in
+  `src/main.js`, every city's; a car in a doorway always gets its hall. `node tools/tartu/halls-lap-test.mjs [city=]`. Whatever else one can drive into says the same.
 
 ## Five sights of Tartu, live (26 Dec 2026)
 Martin: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, Raekoja plats, St John's church, the Snail
@@ -2722,7 +2724,7 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 
 ## Tallinn's landmarks one drives into, live (27 Dec 2026)
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
-the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
+the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `paviljon` the domed hall beside it, `kumu`) over Tartu's
 halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
 - Realism there comes from photographs and plans (Martin: "a realism update to all the insides"): a place's own icons, floors and stained glass are one painted picture (`<place>art.py` over `artkit.py`), its real colours are kept by `parts.hold(0.1)`, its light set by looking.
 - The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.
@@ -2737,6 +2739,10 @@ known and what is guessed of each.
 - The inside is a recipe (`tools/hel/blender/in_<name>.py`), its outside the sight's own, whose doorways stand open: a wrong wall or door is mended there, never in the game. Another one is a line in `src/world/<map>/halls.js`.
 - What the map's survey has of the house is met by a car whatever is drawn: `S.free` over all of it, longer than the model if the survey is, or somebody stands before a wall nobody sees.
 - A house that stands on a slope or a knoll says `H.cut`, or the map's ground lies in a wedge along its walls inside.
+- Their insides go by photographs since that evening (Martin: "a realism update to all the insides"); the README says of each what is known and what is guessed.
+- Every city: the outdoors stops at the door. `world.litRoom(x, y, z)` says whether a point is in a hall whose light is baked; there the frame's own corner shade is a quarter as strong, no sun's ray falls through the
+  roof and no mist drifts in (`roomPut` in `src/main.js`, `groundmist.js`). A new thing that hangs in the air, or that shades out of the frame's depths, asks the same.
+- Häme Castle stands in a moat with seven bridges: after a bake of its square run `castle-moat.py`, then `linnanvalli.py` (`tools/fin/README.md`, "The castle's moat"); a wrong bank or bridge is mended there.
 - After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
 
 ## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)
@@ -2993,6 +2999,8 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
     stand into the picture's own alpha, and `standUp(material, metres)` reads it; `tiled(material, 'slabs' | 'pavers' | 'setts' | 'flags')` does both by itself. One text for all of them, no picture more. Its uv has to lie flat on the ground.
   - The picture at the end of the eye's way is read once, plainly, after the branch, never by slopes of one's own (`textureGrad`): with the pictures' slant smoothing that one read was four fifths of what the depth cost. A
     square full of laid stones (Raekoja plats) was two fifths heavier for the software card with it, a sixteenth since, the same picture; Finland, Riga and Tallinn's pavements too.
+  - Tartu's Raekoja plats is the ground's own stones since 28 Dec 2026 (Martin: "could raekoja plats also have the sophisticated stones?"; `raekodaVectors` in `src/world/raekoda.js`): one tone over the square through
+    `toneOver`, `markSkip` for the streets' middle lines, and no sheet laid over it but its slab bands. Another square of setts goes the same way, never as a painted picture on a sheet.
 
 ## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
 Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the
@@ -3050,6 +3058,14 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     mainly dry driven ideal line, but still some mirroring on the road (except not much on ideal trajectory). grass is still wet and there is the mist and everything"): `src/world/riga/dry.js` has his line and the 850 m
     over which the wet streets dry; how damp is left is one rule, `dampAt` and `poolLess` in `wetground.js`, read by the ground, what lies on it, the ruts' water, the spray and the drops on the car. Whatever is to be
     wet there next asks it too. The driven line is the fourth channel of the circuit's floor mask: no picture more. Only a look: every wheel in Riga has the dry road's grip, on every device.
+    The circuit has Rapla's kind of road since that night (he: "introduce Rapla style solution here for the dry main line, then damp patches and other mirroring stone and patches effects. Only to the racetrack"):
+    `lapWet`, `lapDamp`, `lapPool` in `wetground.js` within 13 m of the driven line, read by the ground and the spray alike; Riga's streets keep their own rule. And the fallen leaves lay in rows on his phone: whatever is
+    strewn by cells there takes `wetHash`, never a sine (a phone's knows few values 8 km from the map's middle), in nets turned askew to the map's axes. Where the line runs on the start straight is his, `HELD` in
+    `tools/riga/bikernieki/line.py` (metres along the lap, side, metres from that edge; any made-up line takes them): a wish about a line is a figure there, then `dryline.py`.
+  - A square's stone made by hand lies ON the city's own pavement there (27 Dec 2026; Martin, driving onto Doma laukums on his phone: "In Riga city dampness layer disappears at some points"): on phones it had no wet
+    surface at all, and the pavement, wet, came up through it in jagged patches, on computers too from some way off. What is laid underfoot is wet by `wetTop` on every device now (never `rainDark` alone), is drawn a little before
+    the pavement (`OVER_PAVING` in `src/world/tln/bake.js`), and a phone lifts it with the coarser ground it draws (`liftLow` in `src/world/tln/remasterkit.js`). After every bake of a square there or a run of `pave.py`:
+    `python3 tools/riga/overpave.py` lifts its stone over the kerbs' height. To find such a thing: hide one layer at a time and look, before thinking about it.
   - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
     Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
     And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").
@@ -3061,6 +3077,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - The damp air of a street (`src/streetair.js`, a computer with the effects; `creep`, `airdeep`, `airlight`, `carmist`, `roofmist`): mist along the wet stones, a street in layers, light round lamps and before
     lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
     that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
+    Where a pixel's steps begin there is four beginnings over 2 x 2 pixels, whose mean the frame reads (27 Dec 2026, Martin, at speed: "some diagonal lines in the mist in latvia"): the usual noise for it
+    (`fract(52.98 * fract(...))`) has streaks up to the right, and what is kept over the frames holds them still on the road beside a driving car. A new small pass of soft, wide shapes takes the four, not that noise.
   - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
     market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`. It has Finland's three forms since
     27 Dec 2026 (`steamrise.js`; Martin: "the riga manhole cover steams do not look so nice"), stronger for its lighter streets (`STEAM` in `ambience.js`). What hangs over a wet street and hides it takes its share
@@ -3121,6 +3139,25 @@ the sources, the tools in order and the checks.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
+- Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
+  `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
+
+## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)
+Martin: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of bikernieki to this smaller track", and of its
+pale part: "still some kind of gravel. something very flat and firm it seems". 1,282 m inside the circuit, track `rx` of Riga's room; `tools/riga/bikernieki/README.md`, "The rallycross track".
+- What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
+- It crosses the circuit's start line the other way, so nothing asks which track is meant: the way the car looks says it (`bikRxWay` in `src/race/bikrxrules.js`). Nothing solid of it may stand on the circuit's road.
+- Online races in Riga are three laps of it (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
+- Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own; a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
+
+## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
+Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
+a board of its own, no races. `tools/riga/speedway/README.md` has the sources, the tools in order and the checks.
+- A track of the rallycross's kind on a name of its own: what `main.js` does for it is gathered in `src/race/speedlap.js`, what the server does goes by `isCourse(track)` (`worker/index.js`). Another small track in a
+  city that has `rx` already takes the same way.
+- Its two map squares and two photo tiles are shared with the circuit: after a new bake or the circuit's `again.sh` run `ground.py` and `paint.py` there, last. Nothing of the circuit's lap changes.
+- Banking is the rebuilt track's (3 and 7 %, off the organisers' picture he sent), not the older laser flight's.
+- `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

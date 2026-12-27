@@ -477,11 +477,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // (not while racing: across the race and the online lists on a phone, 3 Dec 2026; the list and the car's tag carry it)
   // somebody else's car record here, with the track it is on (Martin 1 Dec 2026: "when somebody sets a lap record
   // then it does not show on which track"): "ALPHAWAVE · F40 RECORD ON THE VELODROME 0:16.187"
-  const TRACK_ON = { lap: CIRCUIT_NAME, velo: 'THE VELODROME', raadi: 'MAJORAADI' };
+  const TRACK_ON = { lap: CIRCUIT_NAME, velo: 'THE VELODROME', raadi: 'MAJORAADI', speed: 'THE SPEEDWAY' };
   const recToast = (who, short, track, ms) => `${who.toUpperCase()} · ${short ? `${short} ` : ''}RECORD ON ${TRACK_ON[track] || TRACK_ON.lap}${Number.isFinite(ms) ? ` ${fmtTime(ms / 1000, track === 'velo' ? 3 : 2)}` : ''}`;
   // (and in the online list and over the car: the car, the track and the time, Martin 1 Dec 2026 "show if its
   // velodrome or pirita": "22B STI · PIRITA-KOSE RECORD 2:41.16"; people.js shows the part after the dot on phones)
-  const TRACK_NAME = { lap: CIRCUIT_NAME, velo: 'VELODROME', raadi: 'MAJORAADI' };
+  const TRACK_NAME = { lap: CIRCUIT_NAME, velo: 'VELODROME', raadi: 'MAJORAADI', speed: 'SPEEDWAY' };
   const recFmt = (r) => fmtTime(r.ms / 1000, r.track === 'velo' ? 3 : 2);
   // with the lap's time after it (Martin 2026-11-23): "22B STI LAP RECORD 1:23.45"
   function recOf(n) {
@@ -1038,7 +1038,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         }
         // a time of the Raadi stage that is now the car's best there
         // (or of the Pirita velodrome's lap, track 'velo': src/race/velolap.js)
-        if ((stage || m.run?.track === 'velo') && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
+        if ((stage || m.run?.track === 'velo' || m.run?.track === 'speed') && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
           const best = m.board[m.run.track]?.allTime?.find((b) => b.car === m.run.car);
           const short = Object.hasOwn(CARS, m.run.car) ? CARS[m.run.car].short.toUpperCase() : '';
           if (best && best.ms === m.run.ms && best.name === m.run.name) { recs.set(m.run.name, { car: m.run.car, ms: m.run.ms, t: Date.now(), track: m.run.track }); if (!racing()) toast(recToast(m.run.name, short, m.run.track, m.run.ms), 4000); onRecord?.(m.run.name, m.run.car); }
@@ -2294,7 +2294,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     hotOf(id) {
       const o = others.get(id), p = o?.pose;
       if (!p || !(p[20] & HOT) || racing(id) || !hotTrack) return '';    // (not o.live: a 0.6 s gap would blink it)
-      return hotTrack(p[0], p[1]) || '';
+      return hotTrack(p[0], p[1], p[3]) || '';
     },
     players() { return [...others.values()].filter((o) => o.pose).map((o) => ({ id: o.id, name: o.name, colour: o.colour, x: o.pose[0], z: o.pose[1], yaw: o.pose[3], hot: !!o.hot })); },
     // how many other cars are on a timed run within r of (x, z) now: their lap timer running (flag 8) in their

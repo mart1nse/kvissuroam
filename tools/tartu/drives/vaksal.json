@@ -10,5 +10,5 @@
 ["off the platform down onto the tracks", 523.3, 3592.6, 516.6, 3598.6, {"over": 1}],
 ["along the tracks between the platforms", 512.0, 3589.3, 575.8, 3659.7, {"over": 1}],
 ["the train stops it", 505.4, 3588.6, 481.9, 3562.7, {"stop": 18}],
-["the house's porch stops it", 551.0, 3575.5, 531.0, 3593.7, {"stop": 20}]
+["the wing's wall stops it", 560.3, 3589.4, 541.8, 3606.2, {"stop": 20}]
 ]

@@ -11,14 +11,27 @@ const bad = ['nigger', 'NiGgA', 'n1gg3r', 'n i g g e r', 'xXniggaXx', 'Neeger', 
   // swearing (25 Nov)
   'FuckYou', 'fakk', 'ShitLord', 'b1tch', 'cunt', 'Motherfucker', 'Dick', 'perse', 'Sitapea',
   'türapea', 'mongoloid', 'Vuntsonhomo', 'pederast', 'блядь', 'Blyat', 'cyka', 'suka', 'хуй', 'nahui', 'pizdec',
-  'пидор', 'mudak', 'gandon', 'долбоёб', 'govno'];
+  'пидор', 'mudak', 'gandon', 'долбоёб', 'govno',
+  // Finnish (27 Dec)
+  'Neekeri', 'n33keri', 'Mutakuono', 'mutiainen', 'Ryssät', 'ryssän', 'nekru', 'Rättipää', 'vinosilmä', 'jutku', 'Vittu', 'V1TTU', 'vitun auto',
+  'VitunNopea', 'haista vittu', 'vittuuuu', 'v i t t u', 'paska', 'Paskiainen', 'PaskaKuski', 'paskapää', 'Kusipää', 'kusipaa', 'Mulkku', 'mulkvisti',
+  'Runkkari', 'runkku', 'Huora', 'huoranpenikka', 'hintti', 'Hinttari', 'kyrpä', 'Pillu', 'perseennuolija', 'lutka', 'raiskaaja', 'hevonvittu',
+  // Latvian (27 Dec)
+  'Nēģeris', 'negeris', 'nēģeri', 'nēģers', 'žīds', 'čangalis', 'dirsa', 'Dirsā', 'dirst', 'Pimpis', 'p1mpis', 'pimpja galva', 'Mauka', 'kuce', 'Kuces',
+  'peža', 'Pežu', 'pautsitējs', 'izdrāzt', 'atpisies', 'pisies', 'sūds', 'Sūdi', 'Sūdabrālis', 'pidars', 'pidaras', 'nahuj', 'pohuj', 'huj', 'jobans', 'bļaģ, nahuj'];
 const good = ['Montenegro', 'Montenegrin', 'Negroni', 'Nigeria', 'Niggle', 'niggardly', 'spicy', 'Raccoon', 'Tycoon',
   'Cocoon', 'Hachiko', 'Hachi', 'Khachapuri', 'Clarissa', 'Japan', 'Japp', 'Moskalenko', 'Gogol', 'mustikas', 'Zhidkiy',
   'дочурка', 'Kuklus', 'Snickers', 'Wogan', 'Dagobert', 'Heebie', 'hats', 'spits', 'antiblack', 'multiblade', 'whittler',
   'winegrower', 'egregious', 'Vinegar', 'stoneground', 'Kolja', 'Vasja', 'VaporHeron', 'V4TYPE-R', '420BHR', 'M1ndFr3ak',
   'Blade', 'обладает', 'слуха', 'Perseus', 'superset', 'hypersonic', 'disperse', 'raiskamine', 'muudaks', 'kapuutsiga', 'kung-fu',
   'põrn', 'äss', 'Kurat', 'su ema', 'Scunthorpe', 'Peacock', 'Dickens', 'Cocktail', 'homogeneous', 'lapidary', 'piebald',
-  'eyeball', 'outwatch', 'Cockroach', 'Hitchcock', 'Debiilik', 'Põrka veel rsk', 'Raisk', 'Sussex', 'Pissarro', 'Penistone', 'fakir', 'Fukuoka', 'Assassin', 'Classic'];
+  'eyeball', 'outwatch', 'Cockroach', 'Hitchcock', 'Debiilik', 'Põrka veel rsk', 'Raisk', 'Sussex', 'Pissarro', 'Penistone', 'fakir', 'Fukuoka', 'Assassin', 'Classic',
+  // Finnish (27 Dec); perkele and saatana as kurat
+  'Perkele', 'Saatana', 'Helvetti', 'Rissanen', 'Ryssälä', 'Paasikivi', 'Virtanen', 'Räikkönen', 'Häkkinen', 'Mutanen', 'Paskala', 'Pilli', 'Hintsa',
+  'tupenis', 'negrasos', 'negrust',   'sovittu', 'tarvittu', 'huvittunut', 'ravittu', 'selvitetty', 'maukas', 'kuusipäivä', 'kaapissa', 'esittäjä', 'penisilliini', 'Kulli', 'Vitus', 'Huovinen',
+  // Latvian (27 Dec); velns and bļāviens too
+  'Velns', 'Bērziņš', 'Kalniņš', 'Ozoliņš', 'Jānis', 'Krišjānis', 'negribu', 'Negriez', 'pakāpeniski', 'paskats', 'paskaties', 'šļūtene', 'kucēns',
+  'sūdzība', 'suds', 'Drazas', 'bļāviens', 'Pistole', 'Kučera', 'Sushi Töölö', 'küsi', 'fuksia'];
 
 const missed = bad.filter((n) => !badName(n)), wrong = good.filter(badName);
 console.log(`caught ${bad.length - missed.length}/${bad.length}, innocent wrongly caught ${wrong.length}/${good.length}`);

@@ -16,6 +16,7 @@ O = (1290.0, 500.0)
 S = Site('stacija', O, 5.0); k, f = Kit(S.y0), Kit(S.y0); t = S.turn(k, O, 0.0, f); q = t.small(); rnd = random.Random(4)     # u east, v south; the square lies to the north
 STONE, PALE, WHITE, STEEL, DARK, ROOF, GLASS, LETTER = 0xb7ada0, 0xd8d2c8, 0xf0ede6, 0x9aa3ab, 0x4a525a, 0xb0adab, 0xaab8c4, 0xe9ebec
 G = 4.4
+WAY = 2.8                                                                                           # the two doors a car goes in by, as wide as the real ones of the hall are
 
 
 class Wall:
@@ -91,9 +92,11 @@ F = Wall((-2.7, 11.6), (-2.7, -6.1)); F.glass('greenfoot', 0, F.L, G, 20.0, (1.7
 for i in range(1, 6): F.quad('concrete', F.L * i / 6 - 0.06, F.L * i / 6 + 0.06, G, 19.9, DARK, 0.06)
 F = Wall((-26.6, -7.1), (-60.7, -7.1)); s0, s1, H = 1.4, 19.4, 12.4                                       # (the way in: a deep glazed mouth under the stone)
 F.stone(0, s0, G, 23.8); F.stone(s1, F.L, G, 23.8); F.stone(s0, s1, H, 23.8); F.cap(0, F.L, 23.8, back=4.6); F.level('panels', s0, s1, -2.0, 0, H, 0x8b9094, -1); F.end('concrete', s1, -2.0, 0, G, H, dim(STONE, 0.9), -1); F.end('concrete', s0, -2.0, 0, G, H, dim(STONE, 0.9), 1)
-F.glass('shopglass', s0, s1, G + 0.6, 9.2, (1.8, 3.9), GLASS, -2.0); F.glass('greenfoot', s0, s1, 10.2, H, (3.0, 2.2), GLASS, -2.0); F.box('concrete', s0, s1, -2.0, -1.55, 9.2, 10.2, DARK); F.quad('granite', s0, s1, G, G + 0.6, 0x9da1a4, -2.0)
+for a, b in ((s0, 7.5 - WAY / 2), (7.5 + WAY / 2, s1)): F.glass('shopglass', a, b, G + 0.6, 9.2, (1.8, 3.9), GLASS, -2.0); F.quad('granite', a, b, G, G + 0.6, 0x9da1a4, -2.0)          # (its middle door stands open: stacijain.py)
+F.glass('shopglass', 7.5 - WAY / 2, 7.5 + WAY / 2, 8.6, 9.2, (1.4, 0.6), GLASS, -2.0); F.glass('greenfoot', s0, s1, 10.2, H, (3.0, 2.2), GLASS, -2.0); F.box('concrete', s0, s1, -2.0, -1.55, 9.2, 10.2, DARK);
 for i in range(7): x = s0 + 0.6 + 2.8 * i; q.box('lamp', *sorted((F.X(x + 0.2)[0], F.X(x + 0.5)[0])), F.X(0, -1.0)[1] - 0.15, F.X(0, -1.0)[1] + 0.15, H - 0.06, H, 0xffe8c4, 't')
-for x in (3.6, 6.4, 9.2):                                                                            # its sliding doors
+[F.box('concrete', 7.5 + g * WAY / 2 - 0.12 + 0.12 * g, 7.5 + g * WAY / 2 + 0.12 + 0.12 * g, -2.0, -1.5, G, 8.6, STEEL, None, 'b') for g in (-1, 1)]; F.box('concrete', 7.5 - WAY / 2 - 0.24, 7.5 + WAY / 2 + 0.24, -2.0, -1.5, 8.3, 8.6, STEEL)
+for x in (2.8, 10.0):                                                                            # its sliding doors
     F.box('concrete', x, x + 2.2, -2.0, -1.5, G, 8.6, STEEL, None, 'b'); F.glass('shopglass', x + 0.15, x + 2.05, G + 0.9, 8.3, (0.95, 3.0), GLASS, -1.48); [F.box('metal', x + 1.1 + g * 0.12 - 0.02, x + 1.1 + g * 0.12 + 0.02, -1.46, -1.4, G + 2.0, G + 3.0, 0xe2e6e8, q) for g in (-1, 1)]
 F = Wall((-60.7, -7.1), (-60.7, -1.6)); F.stone(0, F.L, G, 23.8); F.cap(0, F.L, 23.8, back=4.6)
 for a, b in (((-60.7, -1.6), (-79.5, -1.6)), ((-79.5, -1.6), (-79.5, 9.8))):                           # the glazed corner to 13. janvara iela, a steel ledge at every row of panes
@@ -114,11 +117,14 @@ roof(t, [(0.9, 10.4), (0.9, -11.6), (-6.4, -11.6), (-6.4, -7.1), (-2.7, -7.1), (
 # ------------------------------------------------------------------ the hall: a stone frame round one long window
 F = Wall((68.9, 11.6), (-2.7, 12.1)); s0, s1, H = 8.2, 63.0, 15.7; T_ = 21.3; d = 1.3
 F.stone(0, s0, G, T_, col=0xc0b6a6); F.stone(s1, F.L, G, T_, col=0xc0b6a6); F.stone(s0, s1, H, T_, col=0xc0b6a6); F.box('concrete', -0.2, F.L + 0.2, -0.5, 0.35, T_ - 0.35, T_, PALE); F.quad('panels', 0, F.L, 19.4, T_ - 0.3, PALE, -0.5, None, -1)
-F.level('panels', s0, s1, -d, 0, H, 0xc2c0bb, -1); F.end('concrete', s0, -d, 0, G, H, STONE, 1); F.end('concrete', s1, -d, 0, G, H, STONE, -1); F.glass('novira', s0, s1, G + 0.5, H, (1.53, 2.7), GLASS, -d); F.quad('granite', s0, s1, G, G + 0.7, 0xa3a6a8, -d + 0.04)
+F.level('panels', s0, s1, -d, 0, H, 0xc2c0bb, -1); F.end('concrete', s0, -d, 0, G, H, STONE, 1); F.end('concrete', s1, -d, 0, G, H, STONE, -1); O_ = s0 + (s1 - s0) * 1.5 / 12
+for a, b in ((s0, O_ - WAY / 2), (O_ + WAY / 2, s1)): F.glass('novira', a, b, G + 0.5, H, (1.53, 2.7), GLASS, -d); F.quad('granite', a, b, G, G + 0.7, 0xa3a6a8, -d + 0.04)
+F.glass('novira', O_ - WAY / 2, O_ + WAY / 2, 8.2, H, (1.4, 2.7), GLASS, -d)
 for i in range(13):
     x = min(max(s0 + (s1 - s0) * i / 12, s0 + 0.12), s1 - 0.12); F.box('concrete', x - 0.12, x + 0.12, -d, -d + 0.75, G, H, 0x6d757c, None, 'tb')
 F.box('concrete', s0, s1, -d, -d + 0.2, 8.3, 8.5, 0x6d757c, None, 'lr')
-for i in (1, 5, 6, 10):                                                                              # the doors
+[F.box('concrete', O_ + g * WAY / 2 - 0.15 + 0.15 * g, O_ + g * WAY / 2 + 0.15 + 0.15 * g, -d, -d + 0.6, G, 8.2, 0x7d868d, None, 'b') for g in (-1, 1)]; F.box('concrete', O_ - WAY / 2 - 0.3, O_ + WAY / 2 + 0.3, -d, -d + 0.6, 7.9, 8.2, 0x7d868d)
+for i in (5, 6, 10):                                                                              # the doors
     x = s0 + (s1 - s0) * (i + 0.5) / 12; F.box('concrete', x - 1.7, x + 1.7, -d, -d + 0.6, G, 8.2, 0x7d868d, None, 'b'); F.glass('shopglass', x - 1.55, x + 1.55, G + 0.9, 8.0, (0.775, 3.0), GLASS, -d + 0.62); [F.box('metal', x + g * 0.12 - 0.02, x + g * 0.12 + 0.02, -d + 0.62, -d + 0.7, G + 2.0, G + 3.0, 0xe2e6e8, q) for g in (-1, 1)]
 for a, b in ((0.9, s0 - 1.1), (s1 + 1.1, F.L - 0.9)):                                                   # beside it three small windows one over another
     for y in (8.0, 11.6, 15.2): m = (a + b) / 2; F.box('concrete', m - 1.35, m + 1.35, -0.25, 0.06, y - 0.12, y + 1.72, PALE, None, 'w'); F.glass('windark', m - 1.25, m + 1.25, y, y + 1.6, (0.83, 1.6), GLASS, 0.03); q.box('concrete', *sorted((F.X(m - 1.4)[0], F.X(m + 1.4)[0])), F.X(m, 0.14)[1], F.X(m, 0)[1], y - 0.2, y - 0.1, PALE)

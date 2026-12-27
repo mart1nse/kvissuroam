@@ -11,9 +11,9 @@ S = Site('tirgus2', (1026.0, 850.0), 5.0); K = {n: Kit(S.y0) for n in ('h3', 'h3
 V0, V1 = 1.25, 75.05
 A = S.turn(K['h3'], (987.83, 831.98), -33.6, K['h3fine']); B = S.turn(K['h4'], (1032.19, 799.89), -36.91, K['h4fine'])
 SKY1 = [(s, v, v + 1.9, 2) for s in (-1, 1) for v in (9.0, 17.0, 25.0, 33.0, 41.0, 49.0, 57.0, 65.0)]
-end(A, V0, -1, 5.4, seed=3); end(A, V1, 1, 5.35, seed=4); roof(A, V0 + 2.2, V1 - 2.2, lights=SKY1, vent=(1.0, 25.75))
+end(A, V0, -1, 5.4, through=True, seed=3); end(A, V1, 1, 5.35, through=True, seed=4); roof(A, V0 + 2.2, V1 - 2.2, lights=SKY1, vent=(1.0, 25.75))
 side(A, -1, 7.0, 69.3, 5.5, seed=6, plain=11.9); side(A, 1, 7.0, 69.3, 5.3, seed=5, plain=11.9)
-end(B, V0, -1, 5.1, seed=13); end(B, V1, 1, 5.25, seed=14); roof(B, V0 + 2.2, V1 - 2.2, lights=SKY1, vent=(1.0, 26.0))
+end(B, V0, -1, 5.1, through=True, seed=13); end(B, V1, 1, 5.25, through=True, seed=14); roof(B, V0 + 2.2, V1 - 2.2, lights=SKY1, vent=(1.0, 26.0))
 side(B, 1, 7.0, 69.3, 5.25, items=[('win', 9.8), ('win', 13.7), *[('win', v) for v in (17.6, 21.4, 25.2, 29.0)], ('bay', 32.0, 45.2), *[('win', v) for v in (47.9, 51.8, 55.7, 59.6, 63.5, 67.2)]], seed=15, pipes=(7.5, 31.6, 45.6, 68.9))
 side(B, -1, 7.0, 69.3, 5.4, items=[('win', v) for v in (51.8, 55.7, 59.6)], seed=16)
 
@@ -51,7 +51,7 @@ F = B.front((-36.0, 65.2), (-36.0, 74.9), 13.2, 9.0, PALE, proud=0.0, yg=lambda 
 B.box('plaster', -35.6, -24.4, 55.2, 61.5, 5.0, 9.0, dim(PALE, 0.98), 'bt'); B.face('paint', [(-35.8, 55.0, 9.05), (-24.2, 55.0, 9.05), (-24.2, 61.7, 9.05), (-35.8, 61.7, 9.05)], SHEET, (0, 0, 1))
 
 R = 18.4                                                                                # (what a car meets: both halls, the low houses between, the shed)
-for t in (A, B): solid(S, t, (-R, V0), (-R, V1), (R, V1), (R, V0))
+for t in (A, B): solid(S, t, (-2.15, V0), (-R, V0), (-R, V1), (-2.15, V1), gap=True); solid(S, t, (2.15, V1), (R, V1), (R, V0), (2.15, V0), gap=True)        # (open at both ends: tirgusin.py)
 solid(S, A, (-33.5, 1.4), (-35.7, 74.4), (-18.5, 74.4), (-18.5, 1.4)); solid(S, B, (-37.2, 1.1), (-39.4, 43.9), (-18.5, 43.9), (-18.5, 1.1)); solid(S, B, (-36.0, 65.2), (-36.0, 74.9), (-22.8, 74.9), (-22.8, 65.2)); solid(S, B, (-35.6, 55.2), (-35.6, 61.5), (-24.4, 61.5), (-24.4, 55.2))
 hide(S, (1008.7, 863.3), (1055.3, 829.6), (986.7, 879.8), (1024.4, 835.6), (1050.1, 870.1), (1040.7, 859.7))
 finish(S, K)

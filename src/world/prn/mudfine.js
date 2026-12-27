@@ -8,7 +8,8 @@ import { grassTex, leafyPlants } from '../streetkit.js';
 import { groundTextures, groundTexturesSteps } from '../arhitekti.js';
 import { fieldLitterOn } from '../terrain.js';
 import { cardOnly } from '../cardonly.js';
-import { createLay } from './blend.js';
+import { createLay, cutOut } from './blend.js';
+import { DRIVE_IN } from '../../city.js';
 import { dressWalls } from './dress.js';
 import { raise, rawOf, sheet, rounded, along, kerbs, outOf, within, edgeOf } from './plates.js';
 
@@ -16,6 +17,7 @@ const G = 1.9, C = [2737.5, 3086.9], U = [0.85, 0.52], N = [0.52, -0.85], B = [-
 const YAW = Math.atan2(N[0], N[1]);
 const at = (p, s, t) => [p[0] + U[0] * s + N[0] * t, p[1] + U[1] * s + N[1] * t];
 const PAV = [[2710.65, 3078.8], [2756.9, 3107.3]];                     // the two pavilions' gables, their middles
+const COLS = [-6.75, -4.05, DRIVE_IN ? -1.95 : -1.35, DRIVE_IN ? 1.95 : 1.35, 4.05, 6.75];          // the portico's columns (the middle two 0.6 m further out for a car, halls/mudin.json)
 const PORCH = 2.0;                                                     // how deep their porches are
 
 // the walls of the block the page stands for: [a, b] on the map
@@ -37,8 +39,9 @@ export function mudCut(x, z, top, foot) {
 export function* layMud(page, group, mat, { shadows, phone }) {
   const lay = createLay(page, { cell: 48, near: phone ? 45 : 130, name: 'mud baths' });
   // the block in the middle: portico, its six columns, the drum
+  if (DRIVE_IN) cutOut(page, 'mtemple', [[-1.72, 1.72, 0.8, 6.19, -4.6, -3.98]]);      // (its door, open)
   lay.put('mtemple', C[0], G, C[1], YAW);
-  for (const s of [-6.75, -4.05, -1.35, 1.35, 4.05, 6.75]) { const [x, z] = at(C, s, -0.45); lay.put('mcol', x, G + 0.82, z, YAW); }
+  for (const s of COLS) { const [x, z] = at(C, s, -0.45); lay.put('mcol', x, G + 0.82, z, YAW); }
   { const [x, z] = at(C, 0, -10.05); lay.put('mdrum', x, G, z, YAW); }
   for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) {
     const n = sd < 0 ? W : E, p = at(C, sd * 8.73, -10.42 - k * 1.98), q = at(C, sd * 8.73, -10.42 - (k + 1) * 1.98);
@@ -71,7 +74,7 @@ export function* layMud(page, group, mat, { shadows, phone }) {
 // what a car meets of it past the block's own walls: the portico's steps, the bowls (the block's front stops it at the columns)
 export function mudSolids() {
   const out = [], yaw = Math.atan2(-U[1], U[0]);
-  { const [x, z] = at(C, 0, 0.85); out.push({ x, z, yaw, hx: 5.6, hz: 0.85, tall: 0.55 }); }
+  for (const [s, hx] of DRIVE_IN ? [[-3.7, 1.9], [3.7, 1.9]] : [[0, 5.6]]) { const [x, z] = at(C, s, 0.85); out.push({ x, z, yaw, hx, hz: 0.85, tall: 0.55 }); }      // (a ramp down their middle)
   return out;
 }
 

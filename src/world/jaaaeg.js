@@ -9,10 +9,13 @@
 // that leaves the ground level with it. The long one has the bathing platform on its side.
 // Everything on land is measured in the hall's own frame: e metres along its south wall (east +), n metres
 // north along its west wall, from the south-west corner; y above the car park at the long wall.
+// The centre itself is open to drive into and comes from Blender (tools/tartu/blender/jaaaeg.py); the plain one here is the
+// page's without it (?blender=0). What stands round it is this file's on both.
 import * as THREE from 'three';
 import { addHouseColours, leafyPlants } from './streetkit.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { jobs } from '../jobs.js';
+import { TOOME_PREVIEW } from '../city.js';
 
 const A = [-1930.1, -13218.8], ROT = Math.atan2(-9.1, 21.5), C = Math.cos(ROT), S = Math.sin(ROT);
 const at = (e, n) => [A[0] + e * C + n * S, A[1] + e * S - n * C];
@@ -306,100 +309,102 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
     };
 
     if (jobs.late()) yield;
-    // ================= the hall =================
-    block(0, HW, 0, HL, HALL, COL.white);
-    box(-2.4, 0, 26.4, 35.4, -3.5, HALL - 1.0, COL.white);                         // the stair tower on the garden side
-    box(-2.43, 0, 26.37, 35.43, HALL - 1.0, HALL - 0.96, COL.cap);
-    const WS = wallOf(0, 0, HW, 0), WE = wallOf(HW, 0, HW, HL), WN = wallOf(HW, HL, 0, HL), WW = wallOf(0, HL, 0, 0);
-    // the long wall to the car park and the north end: grey facets
-    picture(WE, facetTex(5, 9, 3), 0, HL, -0.6, HALL, 0.03);
-    picture(WN, facetTex(8, 5, 3), 0, HW, 0, HALL, 0.03);
-    if (jobs.late()) yield;
-    // three banners
-    const banners = [bannerTex(3), bannerTex(11), bannerTex(17)];
-    [16, 24.7, 33.2].forEach((s, k) => {
-      wbox(WE, s - 2.62, s + 2.62, 1.05, 10.45, 0.03, 0.08, 0x8a8a8c);
-      picture(WE, banners[k], s - 2.5, s + 2.5, 1.15, 10.35, 0.095);
-    });
-    // the white end wall: the mark, four small windows, the goods canopy and dock
-    picture(WS, logoTex(), 14.3, 21.9, 4.75, 10.1, 0.035, { clear: true });
-    for (const s of [2.2, 5.9, 9.6, 13.2]) windows(WS, s - 0.4, s + 0.4, 4.6, 6.3, 1, { frame: 0xdddcd8 });
-    if (jobs.late()) yield;
-    {
-      const d = 2.6, y = gy(9, -1.5);              // the yard in front of the dock
-      wbox(WS, 0.8, 17.2, y + 3.0, y + 3.22, 0, d, 0x8b8b8d);                     // canopy
-      wbox(WS, 0.8, 17.2, y + 0.9, y + 3.0, 0, 0.03, 0xdcdad6);
-      for (const s of [0.95, 6.3, 11.7, 17.05]) wbar(WS, [s, y, d - 0.12], [s, y + 3.0, d - 0.12], 0.1, COL.metal);
-      wbox(WS, 1.4, 13.6, y - 0.6, y + 0.95, 0, d, COL.concrete);                 // the dock
-      slab(WS, [[13.6, y - 0.6], [19.8, y - 0.6], [19.8, y], [13.6, y + 0.95]], d, COL.concrete);       // its ramp
-      wbox(WS, 2.6, 3.7, y + 0.95, y + 3.0, 0, 0.07, COL.door); wbox(WS, 11.3, 12.4, y + 0.95, y + 3.0, 0, 0.07, COL.door);
-      wbox(WS, 6.4, 9.6, y + 0.95, y + 2.95, 0, 0.07, 0x9a9ca1);                  // the roller door
-      for (let k = 1; k < 8; k++) wbox(WS, 6.4, 9.6, y + 0.95 + k * 0.25, y + 0.97 + k * 0.25, 0.07, 0.08, 0x7f8186);
-      wbar(WS, [13.6, y + 1.95, d - 0.06], [19.8, y + 1.0, d - 0.06], 0.05, COL.metal);      // the ramp's rail
-      for (const [s, yy] of [[13.6, 0.95], [16.7, 0.48], [19.8, 0]]) wbar(WS, [s, y + yy, d - 0.06], [s, y + yy + 1.0, d - 0.06], 0.05, COL.metal);
-    }
-    if (jobs.late()) yield;
-    // the side door at the corner of the long wall: glass, a small canopy, two steps
-    wbox(WE, 0.7, 4.3, 2.75, 2.93, 0, 1.9, 0x8b8b8d);
-    wbox(WE, 0.6, 4.4, -0.6, 0.34, 0, 1.7, COL.concrete); wbox(WE, 0.4, 4.6, -0.6, 0.17, 1.7, 2.05, COL.concrete);
-    windows(WE, 1.5, 3.1, 0.36, 2.55, 2, { frame: COL.frame, tex: GLASS_DARK });
-    for (const s of [0.8, 4.2]) wbar(WE, [s, 0.34, 1.75], [s, 2.75, 1.75], 0.08, COL.metal);
-    // a narrow light slot high on the north end, and the garden side: white, a few windows
-    for (const s of [7.3, 8.8, 10.3]) windows(WN, s - 0.2, s + 0.2, 6.9, 10.1, 1, { frame: 0x5d5e62, tex: GLASS_DARK });
-    if (jobs.late()) yield;
-    for (const s of [3.5, 9.5, 20, 26, 32, 38]) windows(WW, s - 0.6, s + 0.6, 5.2, 6.9, 1, { frame: 0xdddcd8 });
-    for (const s of [20, 26, 32, 38]) windows(WW, s - 0.6, s + 0.6, 1.4, 3.1, 1, { frame: 0xdddcd8 });
-
-    // ================= the roof: sun panels on the north half, lights and plant on the south =================
-    {
-      const R = HALL - 0.24;
-      for (let n = 20.6; n < 39.5; n += 2.35) for (const [e0, e1] of [[2.3, 10.7], [12.5, 20.9]]) {
-        sheet('solar', [e0, R + 0.1, n], [e1, R + 0.1, n], [e0, R + 0.46, n + 1.72]);
-        box(e0, e1, n + 1.68, n + 1.72, R, R + 0.46, 0x8d9097);
+    // ================= the hall, plain =================
+    if (!TOOME_PREVIEW) {
+      block(0, HW, 0, HL, HALL, COL.white);
+      box(-2.4, 0, 26.4, 35.4, -3.5, HALL - 1.0, COL.white);                         // the stair tower on the garden side
+      box(-2.43, 0, 26.37, 35.43, HALL - 1.0, HALL - 0.96, COL.cap);
+      const WS = wallOf(0, 0, HW, 0), WE = wallOf(HW, 0, HW, HL), WN = wallOf(HW, HL, 0, HL), WW = wallOf(0, HL, 0, 0);
+      // the long wall to the car park and the north end: grey facets
+      picture(WE, facetTex(5, 9, 3), 0, HL, -0.6, HALL, 0.03);
+      picture(WN, facetTex(8, 5, 3), 0, HW, 0, HALL, 0.03);
+      if (jobs.late()) yield;
+      // three banners
+      const banners = [bannerTex(3), bannerTex(11), bannerTex(17)];
+      [16, 24.7, 33.2].forEach((s, k) => {
+        wbox(WE, s - 2.62, s + 2.62, 1.05, 10.45, 0.03, 0.08, 0x8a8a8c);
+        picture(WE, banners[k], s - 2.5, s + 2.5, 1.15, 10.35, 0.095);
+      });
+      // the white end wall: the mark, four small windows, the goods canopy and dock
+      picture(WS, logoTex(), 14.3, 21.9, 4.75, 10.1, 0.035, { clear: true });
+      for (const s of [2.2, 5.9, 9.6, 13.2]) windows(WS, s - 0.4, s + 0.4, 4.6, 6.3, 1, { frame: 0xdddcd8 });
+      if (jobs.late()) yield;
+      {
+        const d = 2.6, y = gy(9, -1.5);              // the yard in front of the dock
+        wbox(WS, 0.8, 17.2, y + 3.0, y + 3.22, 0, d, 0x8b8b8d);                     // canopy
+        wbox(WS, 0.8, 17.2, y + 0.9, y + 3.0, 0, 0.03, 0xdcdad6);
+        for (const s of [0.95, 6.3, 11.7, 17.05]) wbar(WS, [s, y, d - 0.12], [s, y + 3.0, d - 0.12], 0.1, COL.metal);
+        wbox(WS, 1.4, 13.6, y - 0.6, y + 0.95, 0, d, COL.concrete);                 // the dock
+        slab(WS, [[13.6, y - 0.6], [19.8, y - 0.6], [19.8, y], [13.6, y + 0.95]], d, COL.concrete);       // its ramp
+        wbox(WS, 2.6, 3.7, y + 0.95, y + 3.0, 0, 0.07, COL.door); wbox(WS, 11.3, 12.4, y + 0.95, y + 3.0, 0, 0.07, COL.door);
+        wbox(WS, 6.4, 9.6, y + 0.95, y + 2.95, 0, 0.07, 0x9a9ca1);                  // the roller door
+        for (let k = 1; k < 8; k++) wbox(WS, 6.4, 9.6, y + 0.95 + k * 0.25, y + 0.97 + k * 0.25, 0.07, 0.08, 0x7f8186);
+        wbar(WS, [13.6, y + 1.95, d - 0.06], [19.8, y + 1.0, d - 0.06], 0.05, COL.metal);      // the ramp's rail
+        for (const [s, yy] of [[13.6, 0.95], [16.7, 0.48], [19.8, 0]]) wbar(WS, [s, y + yy, d - 0.06], [s, y + yy + 1.0, d - 0.06], 0.05, COL.metal);
       }
-      for (const [e, n] of [[6.5, 5], [15.5, 5.5], [5.5, 13], [11, 9.5], [17, 13.5], [11.6, 17]]) { box(e - 0.9, e + 0.9, n - 0.7, n + 0.7, R, R + 0.42, 0xcfd1d5); box(e - 0.75, e + 0.75, n - 0.55, n + 0.55, R + 0.42, R + 0.5, 0xeef2f5); }
-      bar([4.5, R + 0.32, 17.5], [11.5, R + 0.32, 3.2], 0.55, 0xc3c6cb);         // the long duct
-      box(18.6, 21.4, 1.6, 3.4, R, R + 1.05, 0xb1b4ba); box(1.6, 3.4, 1.6, 4.4, R, R + 0.8, 0xb1b4ba);
-    }
+      if (jobs.late()) yield;
+      // the side door at the corner of the long wall: glass, a small canopy, two steps
+      wbox(WE, 0.7, 4.3, 2.75, 2.93, 0, 1.9, 0x8b8b8d);
+      wbox(WE, 0.6, 4.4, -0.6, 0.34, 0, 1.7, COL.concrete); wbox(WE, 0.4, 4.6, -0.6, 0.17, 1.7, 2.05, COL.concrete);
+      windows(WE, 1.5, 3.1, 0.36, 2.55, 2, { frame: COL.frame, tex: GLASS_DARK });
+      for (const s of [0.8, 4.2]) wbar(WE, [s, 0.34, 1.75], [s, 2.75, 1.75], 0.08, COL.metal);
+      // a narrow light slot high on the north end, and the garden side: white, a few windows
+      for (const s of [7.3, 8.8, 10.3]) windows(WN, s - 0.2, s + 0.2, 6.9, 10.1, 1, { frame: 0x5d5e62, tex: GLASS_DARK });
+      if (jobs.late()) yield;
+      for (const s of [3.5, 9.5, 20, 26, 32, 38]) windows(WW, s - 0.6, s + 0.6, 5.2, 6.9, 1, { frame: 0xdddcd8 });
+      for (const s of [20, 26, 32, 38]) windows(WW, s - 0.6, s + 0.6, 1.4, 3.1, 1, { frame: 0xdddcd8 });
 
-    if (jobs.late()) yield;
-    // ================= the entrance block and the wing to the lake =================
-    block(10.5, 19.4, HL - 0.3, 55.3, ENT, COL.grey);
-    block(-2.4, 10.5, HL - 0.3, 65.9, WING, 0xa2a1a2);
-    const WX = wallOf(19.4, HL, 19.4, 55.3), WXN = wallOf(19.4, 55.3, 10.5, 55.3);
-    const WL = wallOf(10.5, 65.9, -2.4, 65.9), WLE = wallOf(10.5, 55.3, 10.5, 65.9), WLW = wallOf(-2.4, 65.9, -2.4, HL);
-    picture(WX, facetTex(21, 4, 2), 0, WX.len, -0.6, ENT, 0.03);
-    picture(WXN, facetTex(27, 3, 2), 0, WXN.len, -0.6, ENT, 0.03);
-    {
-      // the oval window
-      const oval = (r, hex, off) => onWall(WX, new THREE.CylinderGeometry(r, r, 0.06, 28).rotateX(Math.PI / 2).scale(1, 0.66, 1).translate(3.3, 1.75, off), hex);
-      oval(1.02, 0x77787b, 0.05); oval(0.9, 0x15171b, 0.075);
-      // the terrace in front of the doors, three steps down to the car park
-      const T = 0.5, d = 4.0;
-      wbox(WX, 5.6, 14.3, -0.8, T, 0, d, COL.concrete);
-      for (let k = 0; k < 2; k++) wbox(WX, 7.2, 12.4, -0.8, T - (k + 1) * 0.167, d + k * 0.32, d + (k + 1) * 0.32, 0xa9a6a2);
-      const rail = (a, b) => { wbar(WX, [a[0], T + 0.95, a[1]], [b[0], T + 0.95, b[1]], 0.05, COL.metal); wbar(WX, [a[0], T + 0.5, a[1]], [b[0], T + 0.5, b[1]], 0.035, COL.metal); for (const q of [a, b]) wbar(WX, [q[0], T, q[1]], [q[0], T + 0.95, q[1]], 0.05, COL.metal); };
-      rail([5.7, 0.1], [5.7, d - 0.1]); rail([5.7, d - 0.1], [7.1, d - 0.1]); rail([12.5, d - 0.1], [14.2, d - 0.1]); rail([14.2, d - 0.1], [14.2, 0.1]);
-      // glass front, canopy and its white rods
-      wbox(WX, 6.5, 14.1, T, 3.0, 0, 0.06, COL.frame);
-      picture(WX, entranceTex(), 6.6, 14.0, T + 0.04, 2.95, 0.075, { glowing: 0.3 });
-      wbox(WX, 6.2, 14.3, 3.05, 3.27, 0, 3.3, 0x8b8b8d);
-      wbox(WX, 6.3, 14.2, 3.02, 3.05, 0.05, 3.2, 0xe6e5e1);
-      for (let k = 0; k < 7; k++) { const s = 6.6 + k * 1.22; wbar(WX, [s, 3.27, 3.15], [s + 0.9, 4.75, 0.04], 0.09, 0xf1f0ec); }
-      wbox(WX, 0.9, 1.5, 2.2, 2.5, 0.03, 0.3, 0xe8e8ea);                           // a lamp by the oval
+      // ================= the roof: sun panels on the north half, lights and plant on the south =================
+      {
+        const R = HALL - 0.24;
+        for (let n = 20.6; n < 39.5; n += 2.35) for (const [e0, e1] of [[2.3, 10.7], [12.5, 20.9]]) {
+          sheet('solar', [e0, R + 0.1, n], [e1, R + 0.1, n], [e0, R + 0.46, n + 1.72]);
+          box(e0, e1, n + 1.68, n + 1.72, R, R + 0.46, 0x8d9097);
+        }
+        for (const [e, n] of [[6.5, 5], [15.5, 5.5], [5.5, 13], [11, 9.5], [17, 13.5], [11.6, 17]]) { box(e - 0.9, e + 0.9, n - 0.7, n + 0.7, R, R + 0.42, 0xcfd1d5); box(e - 0.75, e + 0.75, n - 0.55, n + 0.55, R + 0.42, R + 0.5, 0xeef2f5); }
+        bar([4.5, R + 0.32, 17.5], [11.5, R + 0.32, 3.2], 0.55, 0xc3c6cb);         // the long duct
+        box(18.6, 21.4, 1.6, 3.4, R, R + 1.05, 0xb1b4ba); box(1.6, 3.4, 1.6, 4.4, R, R + 0.8, 0xb1b4ba);
+      }
+
+      if (jobs.late()) yield;
+      // ================= the entrance block and the wing to the lake =================
+      block(10.5, 19.4, HL - 0.3, 55.3, ENT, COL.grey);
+      block(-2.4, 10.5, HL - 0.3, 65.9, WING, 0xa2a1a2);
+      const WX = wallOf(19.4, HL, 19.4, 55.3), WXN = wallOf(19.4, 55.3, 10.5, 55.3);
+      const WL = wallOf(10.5, 65.9, -2.4, 65.9), WLE = wallOf(10.5, 55.3, 10.5, 65.9), WLW = wallOf(-2.4, 65.9, -2.4, HL);
+      picture(WX, facetTex(21, 4, 2), 0, WX.len, -0.6, ENT, 0.03);
+      picture(WXN, facetTex(27, 3, 2), 0, WXN.len, -0.6, ENT, 0.03);
+      {
+        // the oval window
+        const oval = (r, hex, off) => onWall(WX, new THREE.CylinderGeometry(r, r, 0.06, 28).rotateX(Math.PI / 2).scale(1, 0.66, 1).translate(3.3, 1.75, off), hex);
+        oval(1.02, 0x77787b, 0.05); oval(0.9, 0x15171b, 0.075);
+        // the terrace in front of the doors, three steps down to the car park
+        const T = 0.5, d = 4.0;
+        wbox(WX, 5.6, 14.3, -0.8, T, 0, d, COL.concrete);
+        for (let k = 0; k < 2; k++) wbox(WX, 7.2, 12.4, -0.8, T - (k + 1) * 0.167, d + k * 0.32, d + (k + 1) * 0.32, 0xa9a6a2);
+        const rail = (a, b) => { wbar(WX, [a[0], T + 0.95, a[1]], [b[0], T + 0.95, b[1]], 0.05, COL.metal); wbar(WX, [a[0], T + 0.5, a[1]], [b[0], T + 0.5, b[1]], 0.035, COL.metal); for (const q of [a, b]) wbar(WX, [q[0], T, q[1]], [q[0], T + 0.95, q[1]], 0.05, COL.metal); };
+        rail([5.7, 0.1], [5.7, d - 0.1]); rail([5.7, d - 0.1], [7.1, d - 0.1]); rail([12.5, d - 0.1], [14.2, d - 0.1]); rail([14.2, d - 0.1], [14.2, 0.1]);
+        // glass front, canopy and its white rods
+        wbox(WX, 6.5, 14.1, T, 3.0, 0, 0.06, COL.frame);
+        picture(WX, entranceTex(), 6.6, 14.0, T + 0.04, 2.95, 0.075, { glowing: 0.3 });
+        wbox(WX, 6.2, 14.3, 3.05, 3.27, 0, 3.3, 0x8b8b8d);
+        wbox(WX, 6.3, 14.2, 3.02, 3.05, 0.05, 3.2, 0xe6e5e1);
+        for (let k = 0; k < 7; k++) { const s = 6.6 + k * 1.22; wbar(WX, [s, 3.27, 3.15], [s + 0.9, 4.75, 0.04], 0.09, 0xf1f0ec); }
+        wbox(WX, 0.9, 1.5, 2.2, 2.5, 0.03, 0.3, 0xe8e8ea);                           // a lamp by the oval
+      }
+      if (jobs.late()) yield;
+      // the wing: bands of glass towards the lake and the square, a door on the square
+      windows(WL, 0.8, 12.1, 5.0, 6.7, 9, { frame: 0x77787b });
+      windows(WL, 0.8, 7.4, 1.2, 3.0, 5, { frame: 0x77787b });
+      windows(WLE, 1.0, 9.6, 5.0, 6.7, 6, { frame: 0x77787b });
+      windows(WLE, 3.4, 9.6, 1.2, 3.0, 4, { frame: 0x77787b });
+      wbox(WLE, 1.0, 2.2, gy(11.2, 57), 2.5, 0, 0.07, COL.door);
+      windows(WLW, 1.0, 23.6, 5.0, 6.7, 16, { frame: 0x77787b });
+      windows(WLW, 1.0, 23.6, 1.2, 3.0, 16, { frame: 0x77787b });
+      for (const [e, n] of [[1, 46], [5, 52], [7.5, 60]]) box(e - 0.7, e + 0.7, n - 0.6, n + 0.6, WING - 0.24, WING + 0.3, 0xcfd1d5);
+      if (jobs.late()) yield;
+      box(12.5, 14.5, 44, 46, ENT - 0.24, ENT + 0.5, 0xb1b4ba);
     }
-    if (jobs.late()) yield;
-    // the wing: bands of glass towards the lake and the square, a door on the square
-    windows(WL, 0.8, 12.1, 5.0, 6.7, 9, { frame: 0x77787b });
-    windows(WL, 0.8, 7.4, 1.2, 3.0, 5, { frame: 0x77787b });
-    windows(WLE, 1.0, 9.6, 5.0, 6.7, 6, { frame: 0x77787b });
-    windows(WLE, 3.4, 9.6, 1.2, 3.0, 4, { frame: 0x77787b });
-    wbox(WLE, 1.0, 2.2, gy(11.2, 57), 2.5, 0, 0.07, COL.door);
-    windows(WLW, 1.0, 23.6, 5.0, 6.7, 16, { frame: 0x77787b });
-    windows(WLW, 1.0, 23.6, 1.2, 3.0, 16, { frame: 0x77787b });
-    for (const [e, n] of [[1, 46], [5, 52], [7.5, 60]]) box(e - 0.7, e + 0.7, n - 0.6, n + 0.6, WING - 0.24, WING + 0.3, 0xcfd1d5);
-    if (jobs.late()) yield;
-    box(12.5, 14.5, 44, 46, ENT - 0.24, ENT + 0.5, 0xb1b4ba);
 
     // ================= in front: the stone bed, boulders, grasses, lamps, the flag =================
     const solids = [];
@@ -417,7 +422,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       }
       solid(HW + 1.25, 23.2, 1.25, 18);
       // white boulders along the edge of the car park, and the heap of field stones by the square
-      for (const [e, n, rad] of [[28.6, 12.5, 0.55], [28.9, 19.5, 0.5], [28.6, 40.5, 0.52], [28.3, 52.6, 0.5]]) { rock(e, n, rad, COL.boulder, 0.82); solid(e, n, rad * 0.75, rad * 0.75); }
+      for (const [e, n, rad] of [[28.6, 12.5, 0.55], [28.9, 19.5, 0.5], [28.6, 40.5, 0.52], TOOME_PREVIEW ? [27.8, 47.6, 0.5] : [28.3, 52.6, 0.5]]) { rock(e, n, rad, COL.boulder, 0.82); solid(e, n, rad * 0.75, rad * 0.75); }
       for (const [e, n, rad] of [[21.5, 73.6, 0.5], [22.6, 74.6, 0.42], [21.7, 75.4, 0.36], [23.2, 73.4, 0.3], [20.6, 74.7, 0.3]]) rock(e, n, rad, tones[Math.floor(r() * 5)], 0.8);
       solid(21.9, 74.4, 1.5, 1.2);
       for (const [e, n] of [[30.5, 81], [35, 84.5], [27, 88]]) rock(e, n, 0.55, 0xb9b3ab, 0.75);       // on the lawn by the lake
@@ -441,6 +446,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       const leafy = leafyPlants(group, shadows);
       for (const [e, n, s] of [[26.4, 42.5, 1], [27.6, 46.5, 1.2], [26.0, 50.2, 0.9], [27.2, 58.6, 1.1], [29.0, 57.4, 0.9], [26.6, 3.0, 1], [29.2, 44.0, 0.8]]) {
         if (jobs.late()) yield;
+        if (TOOME_PREVIEW && (n === 50.2 || n === 3.0)) continue;       // (the ways in)
         const [x, z] = at(e, n), y = world.heightAt(x, z);
         if (leafy.ok) leafy.bush(x, y - 0.05, z, 0.9 * s, 1.0 * s, e, [1.25, 1.2, 0.8]);
         else add(new THREE.ConeGeometry(0.4 * s, 0.9 * s, 7).translate(e, y - Y0 + 0.45 * s, -n), 0xa9c27a);
@@ -448,9 +454,11 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       leafy.finish();
     }
     if (jobs.late()) yield;
-    solid(21.6, 48.2, 2.3, 4.6);            // the terrace
-    solid(25.0, 2.5, 1.0, 2.1);             // the side door's steps
-    solid(8.6, -1.3, 7.4, 1.3); solid(16.7, -1.3, 3.1, 1.3);       // the dock and its ramp
+    if (!TOOME_PREVIEW) {
+      solid(21.6, 48.2, 2.3, 4.6);            // the terrace
+      solid(25.0, 2.5, 1.0, 2.1);             // the side door's steps
+      solid(8.6, -1.3, 7.4, 1.3); solid(16.7, -1.3, 3.1, 1.3);       // the dock and its ramp
+    }
 
     // ================= the Järve building: the map's walls and roofs, dressed =================
     {
@@ -499,7 +507,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       }
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
       for (const q of pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
-      decks.push({ kind: 1, hw, pts, rail: null, w: 0, b: '', name: '', own: true, x0: x0 - hw - 2, z0: z0 - hw - 2, x1: x1 + hw + 2, z1: z1 + hw + 2 });
+      decks.push({ kind: 1, hw, pts, ws: null, rs: null, wall: 0, pr: null, rail: null, w: 0, b: '', name: '', own: true, x0: x0 - hw - 2, z0: z0 - hw - 2, x1: x1 + hw + 2, z1: z1 + hw + 2 });
       // the boards (or the concrete), the edge beams and the floats under it
       for (let i = 0; i < n; i++) {
         const P = pts[i], Q = pts[i + 1], s0 = (len * i) / n, s1 = (len * (i + 1)) / n;

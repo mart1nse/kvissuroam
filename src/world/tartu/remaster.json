@@ -3,6 +3,7 @@
  "raekoda": {"at":[1412.0,5.0,2856.0],"models":["main","fine"],"houses":[{"base":542,"x":1386.9,"z":2860.5,"wall":14209734,"hide":1}],"walls":[]},
  "tigutorn": {"at":[2222.9,0.0,3216.4],"models":["main","fine"],"houses":[{"base":-31,"x":2222.4,"z":3214.4,"wall":14209734,"hide":1}],"walls":[]},
  "toomkirik": {"at":[990.0,32.4,2850.0],"models":["main","fine"],"houses":[{"base":3194,"x":961.2,"z":2847.5,"wall":14209734,"hide":1},{"base":3205,"x":1015.3,"z":2850.3,"wall":14209734,"hide":1}],"walls":[]},
+ "ulikool": {"at":[1262.0,7.0,2745.0],"models":["main","fine"],"houses":[{"base":519,"x":1260.4,"z":2748.1,"wall":14209734,"hide":1}],"walls":[]},
  "vaksal": {"at":[503.0,28.0,3574.0],"models":["main","fine"],"houses":[{"base":2692,"x":533.8,"z":3592.0,"wall":14209734,"hide":1},{"base":3363,"x":540.4,"z":3584.3,"wall":14209734,"hide":1},{"base":3284,"x":528.2,"z":3598.0,"wall":14209734,"hide":1},{"base":3335,"x":482.3,"z":3570.7,"wall":14209734,"hide":1}],"walls":[]},
  "veetorn": {"at":[660.15,28.0,3700.3],"models":["main","fine"],"houses":[{"base":2796,"x":660.1,"z":3700.2,"wall":14209734,"hide":1}],"walls":[]},
  "viltune": {"at":[1530.0,2.0,2775.0],"models":["main","fine"],"houses":[{"base":166,"x":1526.8,"z":2775.1,"wall":14209734,"hide":1}],"walls":[]}

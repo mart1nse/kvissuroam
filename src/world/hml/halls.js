@@ -11,7 +11,7 @@ import VANAJA from './halls/vanaja.json';
 import VANKILA from './halls/vankila.json';
 
 const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-export const { hallsWorld, createHalls } = hallsOf([
+export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   // Häme Castle: from the yard by the old doorway or the lakeside one, through its vaulted halls round the court, and across the court
   { plan: LINNA, houses: [['4_1', -1165]], also: [box(2225, 45, 2350, 155)] },
   // Hämeenlinna Church by the market square: the west door, the round hall under the dome, the south door

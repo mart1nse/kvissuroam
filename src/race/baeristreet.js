@@ -375,7 +375,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       const relief = reliefFor(w.at(s0, 0), w.at((s0 + s1) / 2, 0), w.at(s1, 0));
       noteWall(w, s0, s1, relief);
       const tex = facade(s1 - s0, y0, y1, ppm, draw, relief);
-      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && !w.tall ? 0 : 0.14 }); }
+      if (relief?.wins.length || relief?.grids?.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && !w.tall ? 0 : 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       extra.push([g, grainFront(g, tex, s1 - s0, y0, y1)]);

@@ -4,6 +4,7 @@
 ["through it from the market to the canal", 936.2, 955.7, 893.9, 879.7, {"over": 1}],
 ["a stall in the hall stops it", 911.4, 911.1, 925.4, 903.4, {"stop": 8, "at": 5.45}],
 ["the wall beside the hall's door stops it", 898.6, 873.6, 907.4, 889.4, {"stop": 12}],
-["the second hall's doors stop it", 938.7, 851.0, 949.3, 869.1, {"stop": 13}],
+["into the second hall from the canal", 939.7, 852.6, 945.6, 862.8, {"over": 1}],
+["into the second hall from the market", 985.5, 930.7, 979.5, 920.6, {"over": 1}],
 ["the hall's long wall stops it", 889.1, 932.7, 908.3, 922.0, {"stop": 16}]
 ]

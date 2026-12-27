@@ -114,6 +114,44 @@ function cut(u, x0, x1, y0, y1) {
   return { P: Int16Array.from(P), N: Int8Array.from(N), T: Uint16Array.from(T), I: Uint16Array.from(I), q: Q, n: P.length / 3 };
 }
 
+// what lies in a box is taken out of a unit, and of its simple form: a doorway one drives through (boxes: [x0, x1, y0, y1, z0, z1] in its own metres)
+export function cutOut(page, name, boxes) {
+  for (const key of [name, `${name}.lo`]) {
+    const u = page.units.get(key);
+    if (u) page.units.set(key, boxes.reduce(without, u));
+  }
+}
+function without(u, [x0, x1, y0, y1, z0, z1]) {
+  const P = [...u.P], N = [...u.N], T = [...u.T], I = [], q = u.q, lim = [[0, x0, -1], [0, x1, 1], [1, y0, -1], [1, y1, 1]];
+  const corner = (c) => {
+    if (c[8] !== undefined) return c[8];
+    P.push(Math.round(c[0] / q), Math.round(c[1] / q), Math.round(c[2] / q)); N.push(c[3], c[4], c[5], 0); T.push(Math.round(c[6]), Math.round(c[7]));
+    return P.length / 3 - 1;
+  };
+  const lay = (poly) => { const c = poly.map(corner); for (let j = 1; j + 1 < c.length; j++) I.push(c[0], c[j], c[j + 1]); };
+  const side = (poly, ax, at, way) => {
+    const out = [];
+    for (let j = 0; j < poly.length; j++) {
+      const a = poly[j], b = poly[(j + 1) % poly.length], da = (a[ax] - at) * way, db = (b[ax] - at) * way;
+      if (da >= -1e-6) out.push(a);
+      if ((da > 1e-6 && db < -1e-6) || (da < -1e-6 && db > 1e-6)) { const f = da / (da - db); out.push(a.slice(0, 8).map((v, m) => v + (b[m] - v) * f)); }
+    }
+    return out;
+  };
+  for (let t = 0; t < u.I.length; t += 3) {
+    let poly = [0, 1, 2].map((j) => { const k = u.I[t + j]; return [P[k * 3] * q, P[k * 3 + 1] * q, P[k * 3 + 2] * q, N[k * 4], N[k * 4 + 1], N[k * 4 + 2], T[k * 2], T[k * 2 + 1], k]; });
+    const z = (poly[0][2] + poly[1][2] + poly[2][2]) / 3;
+    if (z < z0 || z > z1 || lim.some(([ax, at, way]) => poly.every((c) => (c[ax] - at) * way >= 0))) { I.push(u.I[t], u.I[t + 1], u.I[t + 2]); continue; }
+    for (const [ax, at, way] of lim) {                 // (past each side in turn: that piece stays, what is left goes on to the next)
+      const out = side(poly, ax, at, way);
+      if (out.length > 2) lay(out);
+      poly = side(poly, ax, at, -way);
+      if (poly.length < 3) break;
+    }
+  }
+  return { ...u, P: Int16Array.from(P), N: Int8Array.from(N), T: Uint16Array.from(T), I: Uint16Array.from(I), n: P.length / 3 };
+}
+
 // a unit with its corners moved, under another name (a room as wide, high and deep as its place): at(x, y, z) gives the
 // new place, in metres
 export function reshaped(page, name, key, at) {

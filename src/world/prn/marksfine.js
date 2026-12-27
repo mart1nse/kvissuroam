@@ -5,6 +5,7 @@
 //     car park; the canopy over the doors; the low seats on the square.
 //   - Tallinn Gate: its front to the moat under the round gable, its front to the town, the arch with its iron gate.
 import { createLay, cropped } from './blend.js';
+import { DRIVE_IN } from '../../city.js';
 
 const yawOf = (n) => Math.atan2(n[0], n[1]);
 // a line of points taken by its length: at(s) gives [x, z, the third figure], n(s) which way it looks (its left hand as one goes along it)
@@ -44,10 +45,11 @@ export function* layHall(page, group, mat, { shadows, phone }, solids) {
   const bays = (seq, s0, s1, y0) => {
     let sum = 0;
     for (const c of seq) sum += W[c][1];
-    let s = s0; const f = (s1 - s0) / sum;
+    let s = s0, d = 0; const f = (s1 - s0) / sum;
     for (const c of seq) {
       const [u, w] = W[c], e = s + w * f, top = Math.floor((Math.min(R.at(s)[2], R.at(e)[2]) - Y) / cut) * cut;
-      lay.stretch(cropped(page, u, 0, w, y0, top), p(s), p(e), Y, Y, R.n(s), R.n(e), 1, { len: w }); s = e;
+      const door = c === 'D' && d++ && DRIVE_IN;                       // (the second of its two bays of doors is open: halls/kontsert.json)
+      lay.stretch(cropped(page, u, 0, w, door ? 4.6 : y0, top), p(s), p(e), Y, Y, R.n(s), R.n(e), 1, { len: w }); s = e;
     }
   };
   bays(LOW, R.of(2) - 1.5, foot, -1); yield;
@@ -74,7 +76,7 @@ export function* layHall(page, group, mat, { shadows, phone }, solids) {
   for (const s of [12, 24]) { const a = arm(s, 3.62); lay.put('kfinw', a[0], Y, a[1], yawOf([-n[0], -n[1]]), 1, { sy: 0.86 }); }
   yield;
   // the canopy over the doors and its leaning posts
-  { const a0 = R.of(9) + 0.6, a1 = R.of(14) + 0.4, c = 5;
+  { const a0 = R.of(9) + (DRIVE_IN ? -1 : 0.6), a1 = R.of(14) + 0.4, c = 5;
     for (let i = 0; i < c; i++) { const a = a0 + (a1 - a0) * i / c, b = a0 + (a1 - a0) * (i + 1) / c; lay.stretch('kcanopy', p(a), p(b), Y + 0.9, Y + 0.9, R.n(a), R.n(b), 1, { len: 3 }); }
     for (const s of [0.2, 1.9, 3.4, 4.8]) { const q = a0 + (a1 - a0) * s / c, a = p(q); lay.put('kpost', a[0], Y + 0.9, a[1], yawOf(R.n(q))); post(...p(q, OUT + 2.45), 0.16); } }
   // the name over the north side, on the roof as it slants; what else stands up there

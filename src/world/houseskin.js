@@ -10,6 +10,8 @@ import { jobs as work } from '../jobs.js';
 import { cutPage, packPage, paperPage } from './packfront.js';
 import { FINE_FRONTS, NEW_PREVIEW, TLN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
+import { bareRelief } from './frontrooms.js';
+import { cutDoors, doorsIn } from './tartu/hollow.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
 export const tone = (rgb, k) => `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k) | 0},${Math.min(255, rgb[2] * k) | 0})`;
@@ -416,6 +418,17 @@ export function frontAt(x, z, nx, nz, pipe = false) {
   return false;
 }
 
+// the doorways of a sight one drives into (hollow.js) cut into a painted front: its wall there, and the windows and doors that stood in the way
+function openWays(W, relief) {
+  const ways = doorsIn(W.a[0], W.a[1], W.ux, W.uz, W.len, W.nx, W.nz);
+  if (!ways) return;
+  W.tris = cutDoors(W.tris, W.ux, W.uz, W.s0, ways);
+  if (!relief) return;
+  const off = (x0, x1, y0, y1) => ways.every(([a, b, lo, hi]) => x1 < a - 0.25 || x0 > b + 0.25 || y0 > hi - W.yref || y1 < lo - W.yref);
+  relief.wins = relief.wins.filter((w) => off(w.x0, w.x1, w.ya, w.yb));
+  relief.doors = relief.doors.filter((d) => off(d.x0, d.x1, 0, d.h));
+  if (relief.shops) relief.shops = relief.shops.filter((q) => off(q.x0, q.x1, q.y0, q.y1));
+}
 export function skinHouses(world, group, houses, { faces = () => true, ppm = 26, far = 11, shadows = true, debug = false, label = 'house fronts' } = {}) {
   const log = { label, walls: 0, px: 0, pages: 0, ms: 0, longest: 0, at: null };
   skinLog.push(log);
@@ -470,7 +483,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         const pg = atlas.pages[rect.k], c = pg.c;
         c.save();
         c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
-        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, (front || (TOOME_PREVIEW && over.near)) && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
+        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, (front || (TOOME_PREVIEW && over.near)) && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) || bareRelief() : bareRelief());      // (bare: for the rooms behind its windows alone)
         // helpers that know the wall's outline
         const k = (x) => Math.max(0, Math.min(W.top.length - 1, Math.floor(x / W.len * W.top.length)));
         W.topAt = (x) => W.top[k(x)] - W.yref;
@@ -483,10 +496,13 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         c.fillStyle = typeof spec.wall === 'string' ? spec.wall : tone(spec.wall || [200, 200, 200], 1);
         c.fillRect(rect.x - 2, rect.y - 2, pw + 4, ph + 4);
         paintWall(P, W, spec, over, H);
+        const bare = P.relief?.bare ? P.relief : null;
+        if (bare) P.relief = null;
         if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot, deep: TOOME_PREVIEW && W.peak - W.eaves > 1 ? 0 : 0.3 });       // (no eaves run across a gable)
         c.restore();
+        openWays(W, P.relief);
         if (TOWN_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, relief: P.relief, glass: !!(over.glass ?? H.glass) });
-        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, of: H, relief: P.relief, clad: P.clad });
+        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, of: H, relief: P.relief, bare, clad: P.clad });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
         // (every 60 thousand pixels since 22 Nov 2026, was 150: the reading step paid for the walls before it)
@@ -553,7 +569,8 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     }
     // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster, Pärnu's and Tallinn's, src/world/relief.js)
     const deep = [];
-    for (const { W, spec, of, relief, ylo } of done) {
+    for (const { W, spec, of, relief: R, bare, ylo } of done) {
+      const relief = R || bare;
       if (!relief) continue;
       deep.push({ relief, W, spec, of, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' && !ownEaves(W.mid[0], W.mid[1]) });
       if (work.late()) yield;

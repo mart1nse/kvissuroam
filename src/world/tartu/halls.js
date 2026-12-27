@@ -16,7 +16,7 @@ import { still, haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { askBake, bakedMesh, bakedModels } from '../tln/bake.js';
 import { SURFACE, surfaceArea } from '../data.js';
-import { hollow, within } from './hollow.js';
+import { doorway, hollow, within } from './hollow.js';
 import { driftPools } from './poolwater.js';
 
 const frame = (PLAN) => {
@@ -27,12 +27,27 @@ const frame = (PLAN) => {
 const shape = (p) => { const u = p.map((q) => q[0]), v = p.map((q) => q[1]); return { p, a: Math.min(...u), b: Math.max(...u), c: Math.min(...v), d: Math.max(...v) }; };
 // (a height, or a plane [y, a metre of u, a metre of v])
 const level = (y, u, v) => (typeof y === 'number' ? y : y[0] + y[1] * u + y[2] * v);
+// (nothing stands within 5 m of a door: its middle and how far, in the house's frame)
+const doorsOf = (PLAN) => PLAN.doors.map((d) => [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2, d.w / 2 + 2.5]);
 const inside = (s, u, v) => u > s.a && u < s.b && v > s.c && v < s.d && within(s.p, u, v);
 
 // a city's list of such houses (src/world/<city>/halls.js, a line each: { plan, houses, also }): hallsWorld says them as the page starts, createHalls
 // sets them down. A house without `houses` stands inside a landmark that another recipe draws from outside.
 export const hallsOf = (LIST) => ({
   hallsWorld() { for (const m of LIST) hallHouse(m.plan, m.houses, m.also); },
+  // the survey's lamps, signs and posts (props.json) that would stand in a hall or before its doors: their ids, for createProps' `clear`
+  hallsClear(d) {
+    const out = [], P = LIST.map(({ plan }) => {
+      const { C, S } = frame(plan), house = shape(plan.hide), ways = doorsOf(plan), [x, z] = plan.o;
+      const r = Math.max(...[...plan.hide, ...plan.doors.map((q) => q.a)].map(([u, v]) => Math.hypot(u, v))) + 12;
+      return { x, z, r, in: (px, pz) => { const a = px - x, b = pz - z, u = a * C - b * S, v = a * S + b * C; return inside(house, u, v) || ways.some((w) => Math.hypot(u - w[0], v - w[1]) < w[2]); } };
+    });
+    for (const [key, a] of Object.entries(d.sectors)) for (let i = 0; i < a.length; i += d.stride) {
+      const x = a[i + 1], z = a[i + 2];
+      if (P.some((p) => Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r && p.in(x, z))) out.push(`${key}:${i / d.stride}`);
+    }
+    return out;
+  },
   createHalls(scene, world, options) {
     const halls = LIST.map((m) => createHall(scene, world, m.plan, options));
     return {
@@ -48,6 +63,7 @@ export function hallHouse(PLAN, houses = [], also = []) {
   const { X, Z } = frame(PLAN), P = PLAN.hide.map(([u, v]) => [X(u, v), Z(u, v)]);
   PLAN.gone = { houses, outlines: [P, ...also] };
   for (const key of new Set(houses.map((h) => h[0]))) for (const p of PLAN.gone.outlines) hollow(key, houses.filter((h) => h[0] === key).map((h) => h[1]), p);
+  for (const w of PLAN.ways || []) doorway(...w);            // (its outside stays as the game draws it: its doors are cut into that)
   for (const f of PLAN.floors) surfaceArea(f.p.map(([u, v]) => [X(u, v), Z(u, v)]), SURFACE.PAVED);      // (its floors are hard ground, whatever the map has there)
 }
 
@@ -100,14 +116,16 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
         if ((d.up || H[r * G.n + c] > raw) && within(d.p, s.x0 + c * G.res, s.z0 + r * G.res)) H[r * G.n + c] = raw;
     }
   });
-  // (and drawn clean along the walls of a house that stands in a slope, not in a ramp from one row of the map's heights to the next: groundcut.js)
-  if (PLAN.cut) {
-    const mine = PLAN.cut.map(({ p, y }) => ({ q: p.map(([u, v]) => [X(u, v), Z(u, v)]), y: () => y })), prev = world.groundCuts;
-    world.groundCuts = prev ? (step) => [...prev(step), ...mine] : () => mine;
+  // (and the drawn ground cut level along the walls outside which it stands higher than the floor)
+  if (PLAN.cuts) {
+    const mine = PLAN.cuts.map(([q, y]) => ({ q: q.map(([u, v]) => [X(u, v), Z(u, v)]), y: () => y })), before = world.groundCuts;
+    world.groundCuts = (step) => (before ? [...before(step), ...mine] : mine);
   }
-  // no tree, bush, lamp or bench of the map's stands in it, nor within 5 m of a door
-  const ways = doors.map((d) => { const u = d.a[0] + d.d[0] * d.w / 2, v = d.a[1] + d.d[1] * d.w / 2; return [X(u, v), Z(u, v), d.w / 2 + 2.5]; }), house = shape(PLAN.hide), inHouse = over((u, v) => (inside(house, u, v) || floorY(u, v) > -Infinity ? 1 : 0));
+  // no tree or bush of the map stands in it, nor within 5 m of a door (its lamps and signs: hallsClear)
+  const ways = doorsOf(PLAN).map(([u, v, r]) => [X(u, v), Z(u, v), r]), house = shape(PLAN.hide), inHouse = over((u, v) => (inside(house, u, v) || floorY(u, v) > -Infinity ? 1 : 0));
   world.addClearing({ ...box, test: (px, pz) => inHouse(px, pz) === 1 || ways.some(([a, b, r]) => Math.hypot(px - a, pz - b) < r), bushes: true });
+  // (nor does the low mist lie in it, src/world/groundmist.js: where the map's own house has gone it knew of no roof there)
+  if (PLAN.gone.houses.length) { const prev = world.roofSoon; world.roofSoon = function (x, z) { return inHouse(x, z) === 1 ? top : prev.call(this, x, z); }; }
   // nor do the map's shop signs hang on in the air of its halls, where the survey's walls they were on have gone
   { const prev = world.signSkip; world.signSkip = (x, z) => inHouse(x, z) === 1 || (prev ? prev(x, z) : false); }
 

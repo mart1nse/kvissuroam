@@ -20,11 +20,17 @@ export function rigaWorld(world) {
 // the big map's stars, and where a tap on one puts the car
 // The five points of interest and the places where car people meet (their pictures: node tools/spot-shots.mjs <id,id> city=riga), each on ground a car stands on, facing its sight.
 const PLACES = [
-  { id: 'melngalvji', name: 'House of the Blackheads', sub: 'Town Hall Square · St Peter\'s behind', x: 472, z: 450, to: [497.5, 488] },
+  { id: 'melngalvji', name: 'House of the Blackheads', sub: 'Town Hall Square · drive in by its great door', x: 472, z: 450, to: [497.5, 488] },
   { id: 'brivibas', name: 'Freedom Monument', sub: 'Milda with her three stars · Bastejkalns, the Opera', x: 868, z: 40, to: [893, 8] },
-  { id: 'tirgus', name: 'Central Market', sub: 'The five zeppelin halls', x: 886, z: 796, to: [952, 852] },
-  { id: 'gaisma', name: 'National Library', sub: 'The Castle of Light by the Daugava', x: -134, z: 1043, to: [-139, 1172] },
+  { id: 'tirgus', name: 'Central Market', sub: 'The five zeppelin halls · drive through them all', x: 886, z: 796, to: [952, 852] },
+  { id: 'gaisma', name: 'National Library', sub: 'The Castle of Light by the Daugava · drive into its atrium', x: -134, z: 1043, to: [-139, 1172] },
   { id: 'alberta', name: 'Alberta iela', sub: 'The street of Art Nouveau', x: 745, z: -798.8, to: [694.8, -821.7] },
+  // the others with open doors (tools/riga/README.md, "Landmarks one drives into"; Martin, 27 Dec 2026)
+  { id: 'doms', name: 'Riga Cathedral', sub: 'Under the vaults to the organ · drive in', x: 366, z: 222, to: [361, 242] },
+  { id: 'petera', name: 'St Peter\'s Church', sub: 'Between the brick pillars · drive in', x: 589, z: 459, to: [610, 456] },
+  { id: 'opera', name: 'National Opera', sub: 'Through the stalls onto the stage · drive in', x: 915, z: 200, to: [929, 226] },
+  { id: 'katedrale', name: 'Nativity Cathedral', sub: 'Under the great dome · drive in', x: 1079, z: -222, to: [1056, -241] },
+  { id: 'stacija', name: 'Central Station', sub: 'Past the departures board · drive in', x: 1344, z: 483, to: [1344, 513] },
   // the Old Town's three by hand (tools/riga/parts/oldtown.md; Martin, 26 Dec 2026)
   { id: 'kakunams', name: 'Cat House', sub: 'Two black cats on its turrets, Meistaru iela', x: 577, z: 143, to: [600, 153] },
   { id: 'trisbrali', name: 'Three Brothers', sub: 'The oldest houses of the city, Mazā Pils iela', x: 361, z: 122.4, to: [343, 131] },

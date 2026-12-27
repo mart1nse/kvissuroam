@@ -149,7 +149,7 @@ RC, RA, RB = (422.1, 191.7), (431.3, 202.0), (461.2, 215.0)
 def radio():
     G_, GL_, DK = 0xc6b9a2, 0xd3c8b3, 0xa79c8b; pane = 0x5e7f92
     along = lambda s: (RA[0] + (RB[0] - RA[0]) * s / 32.6, RA[1] + (RB[1] - RA[1]) * s / 32.6); N0 = lambda F: F.dirs()[0]
-    def dark(F, s, wd, y0, y1, col=NIGHT): F.quad('glass', [(s - wd / 2, 0.095, y0), (s + wd / 2, 0.095, y0), (s + wd / 2, 0.095, y1), (s - wd / 2, 0.095, y1)], col, N0(F))
+    def dark(F, s, wd, y0, y1, col=NIGHT): F.quad('glass', [(s - wd / 2, 0.115, y0), (s + wd / 2, 0.115, y0), (s + wd / 2, 0.115, y1), (s - wd / 2, 0.115, y1)], col, N0(F))
     def grooves(F, y0, y1, gaps, s1=None):
         """The joints between its courses of cut stone."""
         small(F); s1 = s1 or F.L; E = [0.0] + [e for g in gaps for e in g] + [s1]

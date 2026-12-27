@@ -58,15 +58,35 @@ const DRIVES = {
     'the steps, round the visitors\' room, out to the yard': [[18.2, 7], [18.2, 1], [17.6, -4], [14, -13], [11, -15], [7.6, -14.4], [5.6, -10], [7.4, -5.6], [11, -4.4], [15, -5.4], [20, -11], [22.6, -17], [22.6, -21.5]],
     'the yard, round the pharmacy, out to the square': [[22.6, -24], [22.6, -19], [23, -15.6], [26, -14.9], [29.4, -13.6], [31.2, -9.8], [29.4, -5.8], [25.6, -4.4], [21, -4.6], [18.4, -1.5], [18.2, 3], [18.2, 9]],
   },
+  jaaaeg: {
+    'the glass doors, round the mammoth, the goods door': [[51.4, 29], [51.4, 24], [51.3, 19], [49.4, 16.4], [45, 15.4], [40, 15.4], [37.8, 17.6], [35.4, 19.8], [30, 20], [23, 19.8], [17.4, 19], [14.6, 16.4], [14, 11.65], [13.9, 7.4], [11.4, 4.3], [7.4, 3.9], [4, 5.6], [1.6, 7.7], [-1, 8], [-7, 8]],
+    'the square, through the cafe, along the garden wall, the side door': [[57.6, 20], [57.6, 14], [57.6, 10], [56.2, 6.8], [52, 4.8], [44, 4.8], [38, 4.8], [31, 4], [24, 4.4], [17.4, 4.2], [14.2, 7.4], [14, 14.6], [11, 17.8], [6, 18.4], [3.2, 20.6], [2.8, 24], [2.8, 28.6]],
+    'the goods door, past the elk, the lobby, out by the cafe': [[-7, 8], [1, 8], [3.6, 9.6], [3.8, 14.6], [5.4, 18], [9, 19.8], [22, 20], [30, 20], [35.4, 19.4], [38.4, 16.6], [42, 15.5], [46, 14.4], [48.4, 11], [50.6, 7], [54, 5.4], [57, 7.4], [57.6, 11], [57.6, 19]],
+  },
+  turg: {
+    'the river side, between the stalls, down to the fish and out': [[13, -10], [17, -8], [21.6, -5], [23.6, -1], [23.6, 8], [23.6, 20], [23.6, 30], [23.4, 35], [20.6, 38.6], [15, 39.2], [7, 39], [-3, 39]],
+    'Vabaduse, the long way, the goods end': [[-10, 16.15], [-1, 16.15], [12, 16.15], [30, 16.15], [44, 16.15], [51, 16.15], [60, 16.15]],
+    'the goods end, round the fruit, out to the river': [[60, 16.15], [51, 16.15], [42, 16.15], [33, 16.15], [27, 17], [24.4, 19.6], [22.4, 22.8], [18, 23.8], [12, 23.6], [8.4, 21], [8.2, 17], [12, 15.6], [19, 14.6], [23, 9], [23.6, 2], [23, -4], [17, -9]],
+  },
+  ulikoolhall: {
+    'Jakobi, the gate, the yard, the lobby, the forecourt, Ülikooli': [[15.5, -73], [18, -65.5], [19, -56], [19.5, -44], [21, -34], [27, -30], [31.2, -27], [31.5, -23], [31.3, -18], [32, -9.5], [35.2, -4.6], [36.25, -1], [36.25, 5], [34.4, 9], [31, 10.4], [25, 8.2], [12, 7.4], [3, 7], [-5, 7]],
+    'the columns, past the stair, the yard by the museum': [[36.25, 10.4], [36.25, 9], [36.25, 3], [36, -4], [32.4, -8.4], [31.2, -13], [31.4, -19], [31.5, -24], [31.5, -29]],
+    'the yard, past the cloakroom, out between the columns': [[39.9, -29], [39.9, -24], [40, -19], [40.4, -13], [39.4, -8], [36.8, -4], [36.25, 2], [36.25, 6], [36.25, 9.4]],
+    'the columns, the hall of statues, the mummies, the yard': [[36.25, 10.4], [36.25, 4], [36.25, -1], [35.8, -4.6], [33.4, -6.8], [29, -6.4], [23, -5], [12, -5.4], [7, -6.6], [4.6, -11], [6.6, -15.6], [12, -16.4], [22, -16.6], [27.4, -17.6], [31, -20.4], [31.5, -24], [31.5, -29]],
+  },
   vaksalhall: {
     'one way: the square, the porch, the middle hall, over the platform to the tracks': [[-5, -36], [-5, -28], [-5, -21], [-5, -16], [-5, -9], [-5, -3], [-5, 1], [-5, 6]],
     'one way: the middle hall, the benches, the west door': [[-5, -28], [-5, -21], [-5, -15], [-6, -11], [-9, -8.7], [-13, -8.2], [-16.4, -6.4], [-18.1, -3], [-18.3, 1], [-18.3, 6]],
     'one way: the middle hall, the buffet, the east door': [[-5, -28], [-5, -21], [-5, -15], [-4, -11], [-1, -8.7], [2, -7.8], [4.6, -5.4], [5.6, -2], [5.8, 1], [5.9, 6]],
     'one way: along the platform, round the west room and the middle hall, down the steps': [[-34, 0.6], [-26, 0.4], [-21, 0], [-18.6, -3], [-16.4, -6.4], [-13, -8.2], [-9, -8.7], [-6, -11], [-5, -15], [-5, -21], [-5, -30]],
   },
+  sirelihall: {
+    'one way: the lawn, the ramp, through the gable, the living room, the kitchen': [[-24, -7.7], [-15, -7.7], [-10, -7.7], [-4, -7.6], [0.5, -7.6], [3.2, -7.6]],
+    'one way: the ramp, the living room, the dining table': [[-24, -8.2], [-15, -8.2], [-10, -8.2], [-4, -8.2], [0, -7.9], [2.4, -6.2], [2.9, -4.6]],
+  },
 };
 // (doors with less than the usual run before them: how many metres there are)
-const SHORT = { kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
+const SHORT = { turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],
@@ -75,6 +95,7 @@ const ROOFS = {
   kaubamaja: [[50, -38, 21.8], [30, -8, 21.8], [68.3, -19.9, 28.3], [63.5, -62.3, 27.7]],
   kvartal: [[88, -40, 28.8], [10, -40, 21.4], [63, -45, 21.65], [21, -55, 14.4], [55, -15, 28.8], [80, -96, 9.3]],
   lounakeskus: [[60, -6, 47.2], [60, -17, 50.1], [60, -50, 47.8], [-55, -60, 47.9], [150, -41, 55.42], [-55, -130, 69.5], [20, -160, 46.2], [60, -100, 57.5], [-45, -151.8, 44.99], [-15, -60, 52.7]],
+  jaaaeg: [[20, 11.6, 33.21], [48, 16, 26.81], [55, 4, 29.61]],
   magaziin: [[10, -20, 16.85], [30, -8, 16.85], [35, -33, 16.85]],
 };
 if (MAP && existsSync(new URL('drives.mjs', DIR))) { const m = await import(new URL('drives.mjs', DIR)); Object.assign(DRIVES, m.DRIVES); Object.assign(SHORT, m.SHORT); Object.assign(ROOFS, m.ROOFS); }

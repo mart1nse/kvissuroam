@@ -13,6 +13,7 @@ import { still, roundAll } from '../still.js';
 import { posterPlane } from './adverts.js';
 import { jobs } from '../jobs.js';
 import { paintScale } from './paintscale.js';
+import { TOOME_PREVIEW } from '../city.js';
 
 const CENTRE = [1840, 3080];
 const COL = {
@@ -185,8 +186,8 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
     }
 
     if (jobs.late()) yield;
-    // ================= the market hall =================
-    {
+    // ================= the market hall ================= (one drives into Blender's: src/world/tartu/malls.js)
+    if (!TOOME_PREVIEW) {
       const { a, b, c, d, y0, top } = TURG;
       for (const W of [[a, d], [d, c], [c, b], [b, a]]) yield* skin(W, y0, top, (P, len) => hall(P, len), 0.08, 22);
       yield* skin([[1756.8, 2992.4], [1779.3, 3015.8]], 0, 5.45, (P, len, gy) => plinth(P, len, gy), 0.08, 22);

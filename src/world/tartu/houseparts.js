@@ -18,6 +18,7 @@ import { CITY, EE_MORE, NEW_PREVIEW, RAPLA, RIGA, TARTU } from '../../city.js';
 import { GLOW, LAMP, ROOMS } from '../rooms.js';
 import { PIECE, ungated } from '../riga/dress.js';
 import { bareTo } from './bare.js';
+import { inDoorway } from './hollow.js';
 import TRACK from '../../race/track.json';
 import STAGE from '../../race/raadi.json';
 import DRAG from '../../race/dragpath.json';
@@ -83,7 +84,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
   const rgb = (a, k = 1) => (Math.round(rows[o + a] * k) << 16) | (Math.round(rows[o + a + 1] * k) << 8) | Math.round(rows[o + a + 2] * k);
   const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, carved = cases && old && rec !== KIND.cottage, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
   const pipeCol = rec === KIND.funkis ? rgb(24) : PIPE[sd % PIPE.length];
-  const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
+  const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { if (!inDoorway(x, y, z)) out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
   W.length = 0;
   for (let w = w0, p = p0; w < w1; p += D.w8[w * 5 + 4], w++) {
     const a = w * 7, b = w * 5, np = D.w8[b + 4], style = D.w8[b + 3];
@@ -191,7 +192,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
         const y1 = Math.min(sh - 0.62, 2.75), wd = classic || old ? Math.min(cw * 0.5 - 0.3, 1.05) : cw * 0.5 - 0.16;
         lit(x, 0.4, i, wd * 2, LAMP.shop);
         if (s5 > 0.62 && wd > 0.5) at(x, y1 + 0.16 - 2.95, 'awning', (wd * 2 + 0.24) / 3, 1, 1, CLOTH[sd % CLOTH.length]);
-        else if (!ROOMS && !signed && hung < 2 && w.L > 4) { signed = true; hung++; at(s3 > 0.5 ? 0.42 : w.L - 0.42, Math.min(3.35, sh - 0.25), 'sign', 1, 1, 1, BOARD[(sd >> 2) % BOARD.length]); }
+        else if ((!ROOMS || RIGA) && !signed && hung < 2 && w.L > 4) { signed = true; hung++; at(s3 > 0.5 ? 0.42 : w.L - 0.42, Math.min(3.35, sh - 0.25), 'sign', 1, 1, 1, BOARD[(sd >> 2) % BOARD.length]); }
       }
       if (kind === SPARSE && hash(i + 31, sd * 3 + n) % 16 < (old ? 4 : 3)) continue;
       const ow = Math.min(LOOK.w[rec], cw - 0.46), hh = Math.min(LOOK.h[rec], sh - LOOK.sill[rec] - 0.42);

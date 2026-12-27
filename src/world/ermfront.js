@@ -107,17 +107,17 @@ export function* pictures() {
   // the floors: pale concrete, cloudy, with a saw's cuts every 5.4 m
   const floor = paintTexture(5.4, 0, 5.4, 95, (P) => {
     const r = rolls(13), N = 5.4, c = P.c;
-    P.r(0, 0, N, N, '#c9beb0');
+    P.r(0, 0, N, N, '#c6c1b8');
     for (let i = 0; i < 90; i++) {
       const x = r() * N, y = r() * N, q = 0.25 + r() * 1.1, k = r();
       for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
         if (x + dx < -q || x + dx > N + q || y + dy < -q || y + dy > N + q) continue;
-        const X = P.X(x + dx), Y = P.Y(y + dy), R = q * P.ppm, g = c.createRadialGradient(X, Y, 0, X, Y, R), t = k < 0.5 ? '150,140,130' : '224,216,206';
+        const X = P.X(x + dx), Y = P.Y(y + dy), R = q * P.ppm, g = c.createRadialGradient(X, Y, 0, X, Y, R), t = k < 0.5 ? '146,141,134' : '222,218,211';
         g.addColorStop(0, `rgba(${t},0.2)`); g.addColorStop(1, `rgba(${t},0)`);
         c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2);
       }
     }
-    for (let i = 0; i < 1500; i++) { const x = r() * N, y = r() * N; P.r(x, y, x + 0.02, y + 0.02, r() < 0.6 ? 'rgba(112,102,94,0.32)' : 'rgba(240,234,226,0.35)'); }
+    for (let i = 0; i < 900; i++) { const x = r() * N, y = r() * N; P.r(x, y, x + 0.02, y + 0.02, r() < 0.6 ? 'rgba(112,106,98,0.2)' : 'rgba(238,235,229,0.25)'); }
     P.r(0, 0, N, 0.022, '#8d8479'); P.r(0, 0, 0.022, N, '#8d8479');
   });
   for (const t of [glass, mesh, floor]) t.wrapS = t.wrapT = THREE.RepeatWrapping;

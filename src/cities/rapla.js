@@ -9,3 +9,4 @@ export { createSupermoto, smWorld, smOwn, smNear } from '../world/rpl/supermoto.
 export { raplaTownWorld, createRaplaTown, raplaRoadProps, raplaRoadClear } from '../world/rpl/town.js';
 export { createRxLap } from '../race/rxlap.js';
 export { createRemaster, remasterWalls } from '../world/tln/remaster.js';
+export { hallsWorld, createHalls } from '../world/rpl/halls.js';

@@ -8,6 +8,7 @@ import MUUS from './halls/muus.json';
 import MUDIN from './halls/mudin.json';
 import TEATER from './halls/teater.json';
 import KONTSERT from './halls/kontsert.json';
+import VESI from './halls/vesi.json';
 
 export const { hallsWorld, createHalls } = hallsOf([
   { plan: ELIS, houses: [['5_4', 407]] },          // St Elizabeth's church on Nikolai
@@ -16,4 +17,5 @@ export const { hallsWorld, createHalls } = hallsOf([
   { plan: MUDIN },                                 // the Mud Baths, their outside mudfine.js's
   { plan: TEATER },                                // Endla Theatre, its outside endlafine.js's
   { plan: KONTSERT },                              // the Concert Hall, its outside marksfine.js's
+  { plan: VESI },                                  // the water park of Tervise Paradiis, its outside places.js's
 ]);

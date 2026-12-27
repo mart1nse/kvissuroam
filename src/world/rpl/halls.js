@@ -1,0 +1,11 @@
+// The sights of Rapla that one drives into (Martin, 27 Dec 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to
+// drive into"), a line each: its recipe is tools/rpl/blender/<name>in.py, over tools/tartu/blender/halls.py and sights.py, the plan what that writes
+// (tools/tartu/README.md, "The same in another city"). Their outsides stay remaster.json's and marks.js's, with real doorways cut into them.
+import { hallsOf } from '../tartu/halls.js';
+import KULTUUR from './halls/kultuur.json';
+import JAAM from './halls/jaam.json';
+
+export const { hallsWorld, createHalls } = hallsOf([
+  { plan: KULTUUR },                               // the culture centre on the central square
+  { plan: JAAM },                                  // the railway station
+]);

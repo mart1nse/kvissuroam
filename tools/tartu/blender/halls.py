@@ -846,8 +846,8 @@ def plan(zones, free):
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     # (a house that stays as it is drawn: the doorways to cut into its walls, each [x, z, the way it looks, how wide, its foot and its top])
     if H.kept:                                                             # (the map's ground goes under every level floor, right to the walls)
-        for y in sorted({h['floor'] for h in H.halls if not h['plane'] and h['part']}):
-            g = unary_union([h['poly'].buffer(0.2) for h in H.halls if not h['plane'] and h['part'] and h['floor'] == y]).buffer(-0.25)
+        for y in sorted({h['floor'] for h in H.halls if not h['plane']}):
+            g = unary_union([h['poly'].buffer(0.2) for h in H.halls if not h['plane'] and h['floor'] == y]).buffer(-0.25)
             H.dig += [(q.simplify(0.1), y - 0.08) for q in getattr(g, 'geoms', [g]) if q.area > 6]
     ways = [[round(q, 3) for q in (*world(*l.p(o.s)), l.n[0] * H.C + l.n[1] * H.S, -l.n[0] * H.S + l.n[1] * H.C, o.w, q['floor'] - 0.05, o.y1)] for q in H.doors for l, o in ((q['line'], q['op']),)] if H.kept else []
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}

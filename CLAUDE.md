@@ -2478,6 +2478,8 @@ Tower and the railway station with its platforms, each a recipe in `tools/tartu/
   the points the wrong way round a car climbs up onto the platform and nothing else shows it.
 - After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
 - Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
+- Five more since 27 Dec 2026 (Martin: "research how kaarsild looks and buidl it in ... also check how lodjakoda looks and ... a few more"): Kaarsild, Lodjakoda with its hall to drive through, St Paul's, the
+  botanical garden's palm house (by the lap: only drawn) and the Upside Down House; `freeze-profile route=kaarsild`. Kaarsild's humped deck is a record in `vectors.json` that a new bake of decks loses.
 
 ## The local heroes in Blender, live (26 Dec 2026)
 Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
@@ -3063,7 +3065,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
     that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
   - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
-    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`.
+    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`. It has Finland's three forms since
+    27 Dec 2026 (`steamrise.js`; Martin: "the riga manhole cover steams do not look so nice"), stronger for its lighter streets (`STEAM` in `ambience.js`). What hangs over a wet street and hides it takes its share
+    of the frame's alpha too (`onBeforeRender` in `steam.js`), or the stones' mirror is laid over it in bands.
   - Mist on the water (`src/world/hangmist.js`; `river`): a pool of banks round the camera; any city hands it a function that says where water is.
   - Landmarks lit from below (`src/floodlight.js`; `flood`): no lamp in the scene. What of the frame lies inside a landmark's own bounds is lit by what it is, in the street air's last pass; six at most, those
     greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.

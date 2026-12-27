@@ -19,6 +19,7 @@ import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame, cellKit } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
 import { jobs } from '../jobs.js';
+import { TOOME_PREVIEW } from '../city.js';
 
 const DEBUG = typeof location !== 'undefined' && /riia2debug/.test(location.search);
 const S36 = ['3_6', 1120, 3040], S37 = ['3_7', 1120, 3680], S27 = ['2_7', 480, 3680];
@@ -279,7 +280,7 @@ export function createRiia2(scene, world, { shadows = true } = {}) {
     const { p, h } = A;
     // ---- the map's blocks with painted walls
     const faces = (W) => W.foot < 2 && W.len > 6;
-    const houses = HOUSES.map(([name, S, base, at, r]) => {
+    const houses = HOUSES.filter((q) => !(TOOME_PREVIEW && q[0] === 'kirik')).map(([name, S, base, at, r]) => {
       const H = { name, sec: S[0], base, at, r, spec: SPEC[name] || { wall: [200, 200, 200], floors: [], attic: null, eaves: false } };
       if (PAINT[name]) H.walls = [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }];
       return H;
@@ -338,7 +339,7 @@ export function createRiia2(scene, world, { shadows = true } = {}) {
       plate.position.set(nx, g + 3.0, nz); plate.rotation.y = Math.atan2(SW[0], SW[1]); group.add(plate);
     }
     // ---- Pauluse church: the copper spire the map leaves off the tower, with its cross
-    {
+    if (!TOOME_PREVIEW) {                                                // (Blender's church stands there otherwise: tools/tartu/blender/pauluse.py)
       const top = 54.1, c = [1077.1, 3800.6];
       p.add(new THREE.ConeGeometry(4.7, 12.5, 4, 1).rotateY(Math.PI / 4), 0x4f6e64, c[0], top + 6.25, c[1], RIIA2.YAW);
       p.box(6.8, 0.35, 6.8, 0x7a3a2a, c[0], top + 0.15, c[1], RIIA2.YAW);

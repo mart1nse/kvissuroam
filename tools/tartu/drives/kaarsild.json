@@ -1,0 +1,6 @@
+[
+["over the arch bridge from the town's side", 1584.9, 2785.7, 1656.3, 2749.7, {"over": 1}],
+["and back by its other side", 1654.4, 2745.8, 1582.9, 2781.8, {"over": 1}],
+["the foot of its middle arch stops it", 1603.6, 2773.8, 1633, 2759, {"stop": 22, "at": 5}],
+["its railing holds a car", 1610.7, 2770.2, 1615.2, 2779.2, {"stop": 5, "at": 5}]
+]

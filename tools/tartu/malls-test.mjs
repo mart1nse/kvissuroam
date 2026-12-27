@@ -73,6 +73,10 @@ const DRIVES = {
     'one way: down the drive, the yard, the middle doorway, under the east gallery, the east doorway': [[31, -26], [30.5, -19], [27, -13.6], [20, -10.4], [16.4, -6], [15.9, -1], [15.9, 3], [17.4, 6.8], [20, 8.2], [22.8, 7], [24.4, 4], [24.5, 0], [24.5, -5]],
     'one way: along the hill over it': [[7, 8, 30], [13, 8], [19, 8], [25, 8]],
   },
+  lennujaamhall: {
+    'in by the porch, past the desks, security, out by the gate onto the apron': [[12.2, -24], [12.2, -14], [12.15, -8.6], [12.1, -1], [10.6, 5], [7.6, 9], [5.8, 13], [5.9, 17], [6, 23], [6, 30.6], [5.6, 38], [6.4, 45]],
+    'the apron, the arrivals, the baggage, the hall, out by the porch': [[18.6, 45], [18.4, 38], [18.4, 30.6], [18.6, 25], [19.9, 19], [20.4, 13], [18.4, 7.6], [13.8, 2.6], [12.15, -3], [12.15, -8.6], [12.2, -15], [12.2, -23]],
+  },
   alecoq: {
     'the shop, out by the crossing': [[-29, -19.6], [-22, -19.4], [-14, -18.6], [-8.6, -18.2], [-6.2, -15], [-5.8, -10], [-6, -7]],
     'the time tunnel, round under the malt tower, between the drums, out of the pub': [[-5, 3.3], [2, 3.3], [11, 3.3], [16, 4.0], [21, 4.2], [25.6, 4.2], [28.4, 5.8], [29.5, 8.8], [28.9, 11.8], [26.2, 13.4], [21.8, 13], [10.5, 12.55], [3, 12.55], [-4, 12.55]],
@@ -116,6 +120,7 @@ const ROOFS = {
   kaubamaja: [[50, -38, 21.8], [30, -8, 21.8], [68.3, -19.9, 28.3], [63.5, -62.3, 27.7]],
   kvartal: [[88, -40, 28.8], [10, -40, 21.4], [63, -45, 21.65], [21, -55, 14.4], [55, -15, 28.8], [80, -96, 9.3]],
   lounakeskus: [[60, -6, 47.2], [60, -17, 50.1], [60, -50, 47.8], [-55, -60, 47.9], [150, -41, 55.42], [-55, -130, 69.5], [20, -160, 46.2], [60, -100, 57.5], [-45, -151.8, 44.99], [-15, -60, 52.7]],
+  lennujaamhall: [[12, 6, 39.9], [22, 20, 39.9], [12.2, -5, 34.25], [12, 32.5, 34]],
   alecoq: [[8, 9, 41.75], [30, 14, 42.8], [28.2, 1.5, 45], [-10, -19, 28.1], [-27, -18, 26.3]],
   aparaat: [[30, 5, 43.6], [25, 10, 45.8], [12, 30, 42.6], [45, 40, 37.5], [47, 80, 38.8]],
   jaaaeg: [[20, 11.6, 33.21], [48, 16, 26.81], [55, 4, 29.61]],
@@ -162,7 +167,7 @@ async function test(name) {
     const curved = ({ c: m, w, t }, u, v) => { const d = Math.hypot((u - m[0]) * w[0], (v - m[1]) * w[1]), i = t.findIndex((q) => d <= q[0]); return i < 1 ? t[i < 0 ? t.length - 1 : 0][1] : t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (d - t[i - 1][0])) / (t[i][0] - t[i - 1][0]); };
     const roofAt = (y, u, v) => (typeof y === 'number' ? y : y.t ? curved(y, u, v) : y[0] + y[1] * u + y[2] * v);
     const inside = (p, u, v) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > v) !== (b[1] > v) && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) q = !q; } return q; };
-    const floorsAt = (u, v) => PLAN.floors.filter((f) => inside(f.p, u, v)).map((f) => roofAt(f.y, u, v));
+    const floorsAt = (u, v) => [...PLAN.floors, ...(PLAN.decks || [])].filter((f) => inside(f.p, u, v)).map((f) => roofAt(f.y, u, v));      // (a footbridge or a gallery is a deck)
     // a way begins on a hall's own floor, or before its door on what lies there: a house on a terrace has the map's ground metres under both
     const upon = (u, v) => {
       const y = floorsAt(u, v); if (y.length) return y[0];

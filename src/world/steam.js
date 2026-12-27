@@ -13,10 +13,13 @@
 // more the higher it is. What it looks like is read twice a pixel from the mist's small body of noise (src/mistnoise.js), wound up the strip, wider and more
 // torn the higher; no picture of its own, one program. Each place breathes by itself: some twenty seconds thick, then thin. The nearest of a kind's reach are
 // kept (`MANY`), filled again in the queue as the camera goes, so nothing is worked out a frame but a car's own wind, which tears what it passes.
-// - Never into the frame's alpha (how wet the street is: src/wetalpha.js), not in the mirrors' looks, no shadow.
+// - What of a wet street stands behind it is hidden by it, its mirror too: in a frame whose alpha says how wet the street is (src/wetalpha.js) it takes its
+//   share of that (until 27 Dec 2026 the wet stones' mirror was laid over the steam, which cut it in bands: Martin, "the riga manhole cover steams do not
+//   look so nice"). In any other frame the alpha stays as it is. Not in the mirrors' looks, no shadow.
 import * as THREE from 'three';
 import { haze, roundPlaces } from '../still.js';
 import { MIST_NOISE } from '../mistnoise.js';
+import { WETA } from '../wetalpha.js';
 import { thickens } from '../thickair.js';
 import { WIND, WIND_GLSL } from './wind.js';
 
@@ -115,6 +118,7 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
   const mesh = new THREE.Mesh(g, mat);
   roundPlaces(g, at, 4, 0);
   mesh.name = name; mesh.renderOrder = 3; mesh.visible = false;
+  mesh.onBeforeRender = () => { const wet = WETA.value.x > 0; mat.blendSrcAlpha = wet ? THREE.OneFactor : THREE.ZeroFactor; mat.blendDstAlpha = wet ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor; };
   haze.inAside(mesh, false);
   scene.add(mesh);
 

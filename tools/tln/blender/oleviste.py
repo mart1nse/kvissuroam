@@ -231,5 +231,5 @@ lamp_at(NW + 5.5, VA, 33.5, 130)
 # ================================================================ from afar: the warm church behind its two doors
 far = kit('far')
 for d, h, r, o in ((west, F + 2.5, 2.9, 0.95), (south, F + 2.4, 2.8, 0.95)): plate(far, d['line'], Polygon(head(d['s'], DW, F, h + r, r)), 'lamp', lambda a, y: dim(0xf0c896, 0.42 if y < F + 1 else 0.66), 1.6, -o, True)
-H.hide = unary_union([Polygon(OUT).buffer(1.3, join_style=2), Point(24.2, 16.2).buffer(2.4)])      # (the survey's own walls stand up to a metre further out; two trees reach into the choir)
+H.hide = unary_union([Polygon(OUT).buffer(1.3, join_style=2), Point(24.2, 16.2).buffer(2.4), Point(31.5, 1.5).buffer(1.2)])      # (the survey's own walls stand up to a metre further out; two trees reach into the choir)
 finish(ground=16.0, power=0.34, zones={'a': (-4, -3, 30, 40)}, free=Polygon(OUT).buffer(1.3, join_style=2))

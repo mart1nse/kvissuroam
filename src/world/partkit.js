@@ -5,7 +5,7 @@
 // driven, in the work queue. A part fades out by a screen pattern at its own reach.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
-import { haze } from '../still.js';
+import { haze, roundPlaces } from '../still.js';
 import { WINDY, WIND, WIND_GLSL } from './wind.js';
 
 const STEP = 9;                                  // m driven between two fillings
@@ -95,6 +95,17 @@ function farForms(buf, size) {
   for (let q = 0, o = 8; q < dv.getUint32(4, true); q++) { const n = dv.getUint32(o + 4, true); out.set(dv.getUint32(o, true), { dv, o: o + 8, n }); o += 8 + n * 20; }
   return out;
 }
+// (how far a unit's corners lie from its own foot, in its own steps; and the greatest size its copies are laid to, that step's metres in it)
+function farthest(pos, n) {
+  let d = 0;
+  for (let i = 0; i < n * 4; i += 4) d = Math.max(d, pos[i] * pos[i] + pos[i + 1] * pos[i + 1] + pos[i + 2] * pos[i + 2]);
+  return Math.sqrt(d);
+}
+function greatest(M, n) {
+  let d = 0;
+  for (let i = 0; i < n * 16; i += 16) for (let k = i; k < i + 12; k += 4) d = Math.max(d, M[k] * M[k] + M[k + 1] * M[k + 1] + M[k + 2] * M[k + 2]);
+  return Math.sqrt(d);
+}
 function corners(dv, o, n, far) {
   const pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), at = far ? new Int16Array(n * 2) : new Uint16Array(n * 2);
   for (let i = 0; i < n; i++, o += 20) {
@@ -142,7 +153,8 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.count = 0;
       m.name = `${name} part ${units[k][0]}${far ? ' far' : ''}`;
-      m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+      const places = m.instanceMatrix.array.subarray(12);
+      roundPlaces(m, places, 16, 0);
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
       m.castShadow = shadows && units[k][5]; m.receiveShadow = shadows;
       m.matrixAutoUpdate = false;
@@ -150,7 +162,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       haze.inAside(m, false);
       // (the houses go into a piece of copies the nearest first, so the ones that can cast into the shadow box lead it: the
       // shadow pass draws those alone. All balconies within 190 m were 49 thousand triangles in it at Mai, Pärnu, 22 Dec 2026)
-      const kit = { m, cap, inst, n: 0, lead: 0, shade: 0, all: 0, far: null };
+      const kit = { m, cap, inst, places, reach: farthest(pos, n), n: 0, lead: 0, shade: 0, all: 0, far: null };
       if (m.castShadow) {
         m.onBeforeShadow = () => { kit.all = m.count; m.count = Math.min(kit.all, kit.shade); };
         m.onAfterShadow = () => { m.count = kit.all; };
@@ -224,6 +236,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     if (lead) leadEnds();
     for (const kit of all) {
       kit.m.count = kit.n; kit.shade = kit.lead;
+      roundPlaces(kit.m, kit.places, 16, kit.n, kit.reach * greatest(kit.m.instanceMatrix.array, kit.n) + 1);
       kit.m.instanceMatrix.clearUpdateRanges(); kit.inst.clearUpdateRanges();
       if (!kit.n) continue;
       kit.m.instanceMatrix.addUpdateRange(0, kit.n * 16); kit.inst.addUpdateRange(0, kit.n * 4);

@@ -93,7 +93,7 @@ export function* grow(world, w, C, phone = false) {
   }
 }
 
-export function createCreeper(scene, world, { phone = false, send = null, road = null } = {}) {
+export function createCreeper(scene, world, { phone = false, send = null, road = null, keep = null } = {}) {
   if (!CREEPER) return null;
   const group = still(new THREE.Group()), known = new Map(), NEAR = phone ? 90 : 190, DROP = NEAR + 70;
   group.name = 'creeper'; scene.add(group);
@@ -136,9 +136,10 @@ export function createCreeper(scene, world, { phone = false, send = null, road =
     update(car) {
       if (!car || (!fresh && Math.abs(car.x - lx) + Math.abs(car.z - lz) < 12)) return;
       lx = car.x; lz = car.z; fresh = false;
+      const held = keep?.();                                        // (while lapping what has grown stays)
       for (const [k, e] of known) {
         const dx = e.x - lx, dz = e.z - lz, d = dx * dx + dz * dz;
-        if (d < NEAR * NEAR) { if (e.state === 0) build(e); } else if (d > DROP * DROP && e.state) {
+        if (d < NEAR * NEAR) { if (e.state === 0) build(e); } else if (d > DROP * DROP && e.state && !held) {
           if (e.mesh) { group.remove(e.mesh); e.mesh.geometry.dispose(); e.mesh = null; }
           e.state = 0; if (e.walls[0].house) { known.delete(k); WALLS.asked.delete(k); }
         }

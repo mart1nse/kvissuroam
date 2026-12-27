@@ -730,7 +730,7 @@ function treePools(real, world, opts, casts) {
     const im = new THREE.InstancedMesh(flat ? sheet.far : sp.near, flat ? sheet.farMat : sp.nearMat, cap);
     im.count = 0;
     im.castShadow = BINS > 1 ? shade : opts.treeShadows;
-    im.frustumCulled = BINS > 1 && !shade;       // (one piece: the instances are all round the camera)
+    im.frustumCulled = !shade;       // (one piece a kind too: its ball is made at each fill, and of a kind with a few trees near the car all may stand behind it)
     im.boundingSphere = new THREE.Sphere();
     im.matrixAutoUpdate = false;
     im.setColorAt(0, col.setRGB(1, 1, 1));

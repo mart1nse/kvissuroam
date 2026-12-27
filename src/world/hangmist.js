@@ -11,7 +11,7 @@
 // and a river great ones, and none ever comes ashore. A bank lives some 50 s: it comes up, drifts, thins. All of that is worked out in the corners' program.
 // - Never into the frame's alpha (src/wetalpha.js), not in the mirrors' looks.
 import * as THREE from 'three';
-import { haze } from '../still.js';
+import { haze, roundPlaces } from '../still.js';
 import { MIST_NOISE } from '../mistnoise.js';
 import { WIND, WIND_GLSL } from './wind.js';
 
@@ -86,7 +86,8 @@ export function createHangMist(scene, { water, colour, sunWay, jobs, phone = fal
   const mat = new THREE.ShaderMaterial({ name, uniforms: U, vertexShader: HANG_VERT, fragmentShader: HANG_FRAG, defines: phone ? { HANG_LITE: 1 } : {}, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const mesh = new THREE.Mesh(g, mat);
-  mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.visible = false;
+  roundPlaces(g, at, 4, 0);
+  mesh.name = name; mesh.renderOrder = 3; mesh.visible = false;
   haze.inAside(mesh, false);
   scene.add(mesh);
 
@@ -141,6 +142,7 @@ export function createHangMist(scene, { water, colour, sunWay, jobs, phone = fal
       look[k * 4] = half; look[k * 4 + 1] = 1.2 + half * 0.15; look[k * 4 + 2] = Math.min(20, c[3] * 0.55); look[k * 4 + 3] = c[3] < 8 ? 0.8 : 1;
     }
     g.instanceCount = n;
+    roundPlaces(g, at, 4, n, 95);            // (the widest bank is 70 m to each side and drifts 20)
     bAt.needsUpdate = bLook.needsUpdate = true;
     filling = false;
   }

@@ -530,6 +530,8 @@ enough to make that happen at DRIVE.
   - A program is asked for its error texts in testing alone (`?shadercheck=1`): three questions each that wait for everything before them, some 150 programs a start.
   - `frustumCulled = false` draws a thing from anywhere in the city, its shadow too: the limes of Toomemägi's start straight and Majoraadi's line were in every frame of Tartu, the kart track's bundles in Rapla's town. Copies
     that stand still, or are pushed a few metres, say `roundAll(im, metres)` (`src/still.js`) once they are placed; only what goes along with the camera stays without bounds.
+    A list written again as the car goes (parts and lamps near it, light on the ground, steam) says `roundPlaces(it, list, step, n, metres)` (the same file) at each filling. And what a place near a lap lets
+    go behind the car asks `keep()` first (`src/world/roadwear.js`, `fin/nature.js`), or every lap builds it again: 107 pieces a lap at Pirita-Kose until the night of 27 Dec 2026.
   - What moves every frame over the picture lies on a small sheet of its own and is only turned or moved (`transform`, `will-change`): the rev counter's needle sat in the dial's drawing, so the whole dial, its figures
     and their soft shadows were painted anew in every frame. A clock that runs goes through `clockDue(el, running)` (`src/settext.js`): some 30 times a second, at once when it stops.
   - The marker that says how far the card is behind (`lag.mark`) sends the card off with half a frame: one frame in twelve while driving, each one only while the start waits for it.

@@ -15,7 +15,7 @@
 // kept (`MANY`), filled again in the queue as the camera goes, so nothing is worked out a frame but a car's own wind, which tears what it passes.
 // - Never into the frame's alpha (how wet the street is: src/wetalpha.js), not in the mirrors' looks, no shadow.
 import * as THREE from 'three';
-import { haze } from '../still.js';
+import { haze, roundPlaces } from '../still.js';
 import { MIST_NOISE } from '../mistnoise.js';
 import { thickens } from '../thickair.js';
 import { WIND, WIND_GLSL } from './wind.js';
@@ -113,7 +113,8 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
   const mat = new THREE.ShaderMaterial({ name: 'steam', uniforms: U, vertexShader: rise?.vert(LOOK.length) || STEAM_VERT, fragmentShader: rise?.frag || STEAM_FRAG, defines: phone ? { STEAM_LITE: 1 } : {}, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const mesh = new THREE.Mesh(g, mat);
-  mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.visible = false;
+  roundPlaces(g, at, 4, 0);
+  mesh.name = name; mesh.renderOrder = 3; mesh.visible = false;
   haze.inAside(mesh, false);
   scene.add(mesh);
 
@@ -154,6 +155,7 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
       torn[i] = 0;
     }
     g.instanceCount = n;
+    roundPlaces(g, at, 4, n, 48);            // (the market halls' steam: 26 m high, leaning as far, 10 m to each side)
     bAt.needsUpdate = bLook.needsUpdate = bOwn.needsUpdate = bTorn.needsUpdate = true;
     filling = false; filled++;
   }

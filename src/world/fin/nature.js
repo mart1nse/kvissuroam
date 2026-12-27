@@ -20,7 +20,7 @@ export const NATURE = typeof location === 'undefined' || !/[?&]nature=0/.test(lo
 export const FALLEN_EVERYWHERE = NATURE && LEAVES && FIN_LOOK && NEW_LOOK;
 
 /** sun: the light's way (lights.sunOffset); sound(kind, level): what is heard under the car, or null. */
-export function createNature(scene, world, { phone = false, sun, sound = null, send = null, road = null, scare = null }) {
+export function createNature(scene, world, { phone = false, sun, sound = null, send = null, road = null, scare = null, keep = null }) {
   if (!NATURE) return { update() {}, frame() { windTick(performance.now() / 1000); }, info: () => null };
   const group = still(new THREE.Group()); group.name = 'nature'; scene.add(group);
   const wind = WIND.value;
@@ -28,10 +28,10 @@ export function createNature(scene, world, { phone = false, sun, sound = null, s
   const litter = LEAVES || MOSS ? createLitter({ world, phone, sun, kinds: laps ? { ...FALLEN, ...LAP_KINDS } : FALLEN, units: laps ? ['data/nature/ground.bin', 'data/litter/units.bin'] : ['data/nature/ground.bin'], room: (phone ? 2600 : 9000) + (laps ? LAP_ROOM(phone) : 0), most: phone ? 24 : 60, sound }) : null;
   const fallen = litter ? createFallen(litter, world, { phone, wind, keepOut: EE_MORE ? EE.bare : null }) : null;
   const loose = litter && laps ? createLapBits(litter, world, phone) : null;
-  const creeper = createCreeper(group, world, { phone, send, road }), shore = EE_MORE ? null : createShore(group, world, { phone, send });
+  const creeper = createCreeper(group, world, { phone, send, road, keep }), shore = EE_MORE ? null : createShore(group, world, { phone, send });
   let waters = null;
   if (EE_MORE) jobs.add(function* () { waters = yield* outlines(world); }, 'shores');
-  const flocks = createFlocks(group, world, EE_MORE ? { phone, rings: () => waters, road, scare, places: EE.places(phone), water: EE.over(phone, world.meta.riverLevel || 0), tracks: EE.TRACKS } : { phone, rings: shore ? shore.rings : null, road, scare });
+  const flocks = createFlocks(group, world, EE_MORE ? { phone, rings: () => waters, road, scare, keep, places: EE.places(phone), water: EE.over(phone, world.meta.riverLevel || 0), tracks: EE.TRACKS } : { phone, rings: shore ? shore.rings : null, road, scare, keep });
   let ready = false;
   if (litter) jobs.add(function* () { yield* litter.build(group, litter.list()); ready = true; }, 'fallen leaves, shapes');
   let last = 0;

@@ -65,7 +65,7 @@ function pieceOf(d, mark) {
 }
 
 /** sun: the light's way (for the shade of what lies loose); sound(kind, level): a stone under the car. */
-export function createRoadWear(scene, world, { phone = false, sun = null, sound = null, send = null } = {}) {
+export function createRoadWear(scene, world, { phone = false, sun = null, sound = null, send = null, keep = null } = {}) {
   if (!ROAD_WEAR || !HAS.size || !gravelPile()) return null;
   const group = still(new THREE.Group()), near = phone ? 90 : 135, close = phone ? 48 : 80;
   WEAR.far.value.set(near * 0.6, near); WEAR.near.value.set(close * 0.6, close);
@@ -180,6 +180,7 @@ export function createRoadWear(scene, world, { phone = false, sun = null, sound 
           jobs.add(function* () { yield* build(k, e, buf, rec); }, 'road wear');
         }
       }
+      if (keep?.()) return;                                         // (while lapping what the first lap brought stays, or each lap laid it all again)
       for (const [k, e] of live) {
         if (Math.max(e.x - car.x, car.x - e.x - TILE, e.z - car.z, car.z - e.z - TILE) < get + 50) continue;
         live.delete(k);

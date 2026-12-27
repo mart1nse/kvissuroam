@@ -53,6 +53,11 @@ const DRIVES = {
     'the street, the great doorway, the nave, the north door': [[-34, 0], [-26, 0], [-20, 0], [-10, 0], [-3, 1.5], [3, 2.2], [6.4, -0.5], [7.3, -4], [7.3, -8], [7.3, -13], [7.3, -16]],
     'in by the north door, between the benches, to the altar': [[7.3, -16], [7.3, -11], [7.4, -5], [8.6, -1.6], [12, 0], [20, 0], [27, 0]],
   },
+  raekodahall: {
+    'the square, the steps, the hall, the yard behind': [[18.2, 11], [18.2, 6], [18.2, -1], [19.5, -8], [22, -14], [22.6, -18], [22.6, -21.5], [22.6, -25]],
+    'the steps, round the visitors\' room, out to the yard': [[18.2, 7], [18.2, 1], [17.6, -4], [14, -13], [11, -15], [7.6, -14.4], [5.6, -10], [7.4, -5.6], [11, -4.4], [15, -5.4], [20, -11], [22.6, -17], [22.6, -21.5]],
+    'the yard, round the pharmacy, out to the square': [[22.6, -24], [22.6, -19], [23, -15.6], [26, -14.9], [29.4, -13.6], [31.2, -9.8], [29.4, -5.8], [25.6, -4.4], [21, -4.6], [18.4, -1.5], [18.2, 3], [18.2, 9]],
+  },
   vaksalhall: {
     'one way: the square, the porch, the middle hall, over the platform to the tracks': [[-5, -36], [-5, -28], [-5, -21], [-5, -16], [-5, -9], [-5, -3], [-5, 1], [-5, 6]],
     'one way: the middle hall, the benches, the west door': [[-5, -28], [-5, -21], [-5, -15], [-6, -11], [-9, -8.7], [-13, -8.2], [-16.4, -6.4], [-18.1, -3], [-18.3, 1], [-18.3, 6]],

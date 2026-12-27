@@ -45,10 +45,10 @@ def edge(k, l, pts, o0, o1, part, col, step=1.6, foot=False):
                 k.face(part, [l.P(q[0][0], e, q[0][1]), l.P(q[1][0], e, q[1][1]), l.P(q[1][0], f, q[1][1]), l.P(q[0][0], f, q[0][1])], col, (nx * l.d[0], nx * l.d[1], ny))
 
 
-def pane(k, l, s, w, y0, y1, rise=0.0, kind='point', deep=0.6, part='lit render', col=WHITE, lights=2, row=1.1, sky=DUSK, power=2.2, bar=0xb7ada2, sill=None):
+def pane(k, l, s, w, y0, y1, rise=0.0, kind='point', deep=0.6, part='lit render', col=WHITE, lights=2, row=1.1, sky=DUSK, power=2.2, bar=0xb7ada2, sill=None, rosy=0.45):
     """A window seen from inside; returns what it takes out of its wall."""
     P = head(s, w, y0, y1, rise, kind); edge(k, l, P, -deep, 0.0, part, col, foot=True); q = Polygon(P)
-    top = mixed(sky, 0xffffff, 0.25); low = mixed(sky, ROSE, 0.45); y_ = lambda _, y: mixed(low, top, max(0, min(1, (y - y0) / (y1 - y0)))); plate(k, l, q, 'lamp', y_, 3.0, -deep, True, 2.0)
+    top = mixed(sky, 0xffffff, 0.25); low = mixed(sky, ROSE, rosy); y_ = lambda _, y: mixed(low, top, max(0, min(1, (y - y0) / (y1 - y0)))); plate(k, l, q, 'lamp', y_, 3.0, -deep, True, 2.0)
     at = lambda x: q.intersection(LineString([(x, y0 - 1), (x, y1 + 1)])).bounds[3]
     for i in range(1, lights): x = s - w / 2 + w * i / lights; l.block(k, 'lit render', x - 0.05, x + 0.05, -deep, -deep + 0.1, y0, at(x), bar, 'itb')
     for y in np.arange(y0 + row, y1 - rise * 0.5, row): l.block(k, 'lit render', s - w / 2, s + w / 2, -deep, -deep + 0.05, y - 0.025, y + 0.025, dim(bar, 0.8), 'iaz')

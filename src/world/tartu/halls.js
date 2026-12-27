@@ -16,7 +16,7 @@ import { still, haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { askBake, bakedMesh, bakedModels } from '../tln/bake.js';
 import { SURFACE, surfaceArea } from '../data.js';
-import { hollow, within } from './hollow.js';
+import { doorway, hollow, within } from './hollow.js';
 import { driftPools } from './poolwater.js';
 
 const frame = (PLAN) => {
@@ -48,6 +48,7 @@ export function hallHouse(PLAN, houses = [], also = []) {
   const { X, Z } = frame(PLAN), P = PLAN.hide.map(([u, v]) => [X(u, v), Z(u, v)]);
   PLAN.gone = { houses, outlines: [P, ...also] };
   for (const key of new Set(houses.map((h) => h[0]))) for (const p of PLAN.gone.outlines) hollow(key, houses.filter((h) => h[0] === key).map((h) => h[1]), p);
+  for (const w of PLAN.ways || []) doorway(...w);            // (its outside stays as the game draws it: its doors are cut into that)
   for (const f of PLAN.floors) surfaceArea(f.p.map(([u, v]) => [X(u, v), Z(u, v)]), SURFACE.PAVED);      // (its floors are hard ground, whatever the map has there)
 }
 

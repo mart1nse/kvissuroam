@@ -63,3 +63,75 @@ export function hollowOut(sector, D, MID, SC) {
     for (let i = 0; i < D.plates; i++) D.p16[i * 5 + 4] = now[D.p16[i * 5 + 4]];
   }
 }
+
+// ---- a doorway through a wall that stays as it is drawn: a sight whose outside is the map's own, painted or a recipe's, with halls behind it
+// (halls.js; Pärnu's and Rapla's: a plan's `ways`). Said before a square is built; what of a wall lies in the doorway is left out by whoever draws
+// it: the recipe houses (houses.js, their parts houseparts.js), the plain builder (scenery.js, `cutPlain`) and the painted fronts (houseskin.js).
+// The recipe's own frame covers the cut.
+const ways = [];
+export function doorway(x, z, nx, nz, w, y0, y1) { ways.push({ x, z, nx, nz, w: w / 2, y0, y1 }); }
+// the doorways in the wall that runs from a on by (ux, uz) for L metres and faces (nx, nz): [[from, to along it, foot, top (the map's height)] ...] or null
+export function doorsIn(ax, az, ux, uz, L, nx, nz) {
+  let got = null;
+  for (let i = 0; i < ways.length; i++) {
+    const d = ways[i], dx = d.x - ax, dz = d.z - az, s = dx * ux + dz * uz;
+    if (s < -d.w || s > L + d.w || Math.abs(dx * nx + dz * nz) > 0.9 || d.nx * nx + d.nz * nz < 0.9) continue;
+    (got ||= []).push([s - d.w, s + d.w, d.y0, d.y1]);
+  }
+  return got;
+}
+// whether something set on a wall there hangs in a doorway
+export function inDoorway(x, y, z) {
+  for (let i = 0; i < ways.length; i++) {
+    const d = ways[i], dx = x - d.x, dz = z - d.z;
+    if (Math.abs(dx * d.nx + dz * d.nz) < 1.2 && Math.abs(dx * d.nz - dz * d.nx) < d.w + 0.5 && y > d.y0 - 0.6 && y < d.y1 + 0.3) return true;
+  }
+  return false;
+}
+// a wall's triangles [[[x, y, z] x 3] ...] without what lies in its doorways (s0: where along (ux, uz) the wall's own metres begin)
+export function cutDoors(tris, ux, uz, s0, doors) {
+  const S = (p) => p[0] * ux + p[2] * uz - s0, Y = (p) => p[1];
+  const half = (poly, at, line, sign) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], p = (at(a) - line) * sign, q = (at(b) - line) * sign;
+      if (p >= 0) out.push(a);
+      if (p * q < 0) { const t = p / (p - q); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); }
+    }
+    return out;
+  };
+  let list = tris;
+  for (const [a, b, y0, y1] of doors) {
+    const next = [];
+    for (const t of list) {
+      if (Math.max(S(t[0]), S(t[1]), S(t[2])) <= a || Math.min(S(t[0]), S(t[1]), S(t[2])) >= b || Math.max(t[0][1], t[1][1], t[2][1]) <= y0 || Math.min(t[0][1], t[1][1], t[2][1]) >= y1) { next.push(t); continue; }
+      const mid = half(half(t, S, a, 1), S, b, -1);
+      for (const p of [half(t, S, a, -1), half(t, S, b, 1), half(mid, Y, y1, 1), half(mid, Y, y0, -1)]) for (let i = 2; i < p.length; i++) next.push([p[0], p[i - 1], p[i]]);
+    }
+    list = next;
+  }
+  return list;
+}
+// the doorways in a map square, or null; and the plain builder's walls (scenery.js) opened there: corners nv on are free for what a cut triangle
+// leaves, `like(from, to)` gives a new corner what the old one had
+export function doorsOf(x0, z0, span) {
+  const l = ways.filter((d) => d.x > x0 - 2 && d.x < x0 + span + 2 && d.z > z0 - 2 && d.z < z0 + span + 2);
+  return l.length ? l : null;
+}
+export const ROOM = 288;                          // (corners)
+export function cutPlain(list, pos, nor, kind, nv, x0, z0, like) {
+  let o = nv;
+  for (let t = 0; t < nv; t += 3) {
+    if (kind[t] === 1) continue;
+    for (const d of list) {
+      const i = t * 3, dx = pos[i] + x0 - d.x, dz = pos[i + 2] + z0 - d.z;
+      if (Math.abs(dx * d.nx + dz * d.nz) > 0.9 || nor[i] * d.nx + nor[i + 2] * d.nz < 0.9) continue;
+      const ux = -d.nz, uz = d.nx, tri = [0, 3, 6].map((k) => [pos[i + k], pos[i + k + 1], pos[i + k + 2]]);
+      const s = (d.x - x0) * ux + (d.z - z0) * uz, got = cutDoors([tri], ux, uz, 0, [[s - d.w, s + d.w, d.y0, d.y1]]);
+      if (got.length === 1 && got[0] === tri || o + got.length * 3 > nv + ROOM) continue;
+      for (let k = 0; k < 9; k++) pos[i + k] = 0;
+      for (const g of got) for (const p of g) { like(t, o); pos[o * 3] = p[0]; pos[o * 3 + 1] = p[1]; pos[o * 3 + 2] = p[2]; o++; }
+      break;
+    }
+  }
+}

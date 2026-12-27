@@ -254,7 +254,7 @@ if (does('cases')) {
   }, { C0, N, F: RX.finish, H: LAP.hw });
   const s = (q) => JSON.stringify(q), brief = (q) => q.seen.map((v) => Object.entries(v).filter(([k, w]) => k !== 'i' && w).map(([k]) => k).join('+') || '-').join(' > ');
   if (arg.log) for (const k of ['line', 'straight', 'gravel', 'half', 'back', 'wide', 'race']) console.log('     ', k, brief(r[k]), s(r[k].d), s(r[k].told));
-  check(r.rows === 4, 'the rows for the rallycross are there, and off', `${r.rows} of them`);
+  check(r.rows === 5, 'the rows for the rallycross are there, and off', `${r.rows} of them`);
   check(r.line.end.lap && r.line.end.rx && r.line.end.one && !r.line.seen.some((q) => q.two) && !r.line.end.up, 'over the line both clocks run, one of them on the screen', brief(r.line));
   check(r.straight.end.lap && !r.straight.end.rx && r.straight.end.one && !r.straight.seen.some((q) => q.two || q.on || q.up) && !r.straight.d.hits.length, 'straight on: the circuit\'s alone, no row of tyres in its way', `${brief(r.straight)} ${s(r.straight.d.hits)}`);
   check(!r.gravel.end.lap && r.gravel.end.rx && r.gravel.end.one && !r.gravel.seen.some((q) => q.two) && r.gravel.end.up && !r.gravel.end.box && !r.gravel.d.hits.length, 'onto the gravel: the rallycross\'s alone, and the rows stand', `${brief(r.gravel)} ${s(r.gravel.d.hits)}`);

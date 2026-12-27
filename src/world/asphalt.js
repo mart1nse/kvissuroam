@@ -27,6 +27,7 @@ export const STONES_M = 1.2, STONES_TOP = 0.375, WEAR_M = 5.6;          // (STON
 //   -> x how much of the shine this spot throws back (1 on average), yz which way its stone leans
 const STONE = 0.0125, GLINT_LONG = 1.1, GLINT_WIDE = 1.8, GLINT_DEEP = 2.1, GLINT_FINE = 1.25;
 export const GLINT_LEAN = 2;
+export const LEAN_MOST = 0.5 * GLINT_LEAN;      // the most the shine leans by a stone: under one stone in a thousand of the picture leans by more than half of its height
 export const glintGLSL = (read, size = 1) => `vec3 glint(vec2 p, float z, vec2 foot) {
   const mat2 rA = mat2(0.788, 0.616, -0.616, 0.788), rB = mat2(0.94, -0.342, 0.342, 0.94);
   float k = max(0.0, log2(min(${(GLINT_LONG * size).toFixed(2)} * foot.y, ${(GLINT_WIDE * size).toFixed(2)} * foot.x) * z / ${STONE}));

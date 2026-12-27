@@ -15,6 +15,7 @@ import SIRELI from './sirelihallplan.json';
 import ULIKOOL from './ulikoolhallplan.json';
 import TURG from './turgplan.json';
 import JAAAEG from './jaaaegplan.json';
+import VANEMUINE from './vanemuinehallplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
@@ -32,6 +33,7 @@ const MALLS = [
   { plan: RAEKODA },                                        // the town hall: its vestibule, the visitors' room and the pharmacy, from the square to the yard behind
   { plan: SIRELI },                                         // Sireli 7a in Kõrveküla: up a ramp onto the terrace and through the glazed gable (the house is src/world/sireli.js)
   { plan: ULIKOOL },                                        // the University's main building: the lobby round the great stair and the Art Museum's halls, from the columns to the yard
+  { plan: VANEMUINE },                                      // the Vanemuine concert house: the foyer behind the terrace, the great hall and its stage (its outside is kontserdimaja.js's)
 ];
 
 export const { hallsWorld: mallsWalls, createHalls: createMalls } = hallsOf(MALLS);

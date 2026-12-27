@@ -1,11 +1,11 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 799034,
- "hash": "7670452abd39",
+ "bytes": 789806,
+ "hash": "eb4bc0393804",
  "triangles": {
-  "west": 6591,
-  "east": 12046,
+  "west": 6437,
+  "east": 11726,
   "steps": 9010,
   "cases": 188
  }

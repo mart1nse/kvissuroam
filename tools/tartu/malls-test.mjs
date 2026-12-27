@@ -63,6 +63,10 @@ const DRIVES = {
     'the square, through the cafe, along the garden wall, the side door': [[57.6, 20], [57.6, 14], [57.6, 10], [56.2, 6.8], [52, 4.8], [44, 4.8], [38, 4.8], [31, 4], [24, 4.4], [17.4, 4.2], [14.2, 7.4], [14, 14.6], [11, 17.8], [6, 18.4], [3.2, 20.6], [2.8, 24], [2.8, 28.6]],
     'the goods door, past the elk, the lobby, out by the cafe': [[-7, 8], [1, 8], [3.6, 9.6], [3.8, 14.6], [5.4, 18], [9, 19.8], [22, 20], [30, 20], [35.4, 19.4], [38.4, 16.6], [42, 15.5], [46, 14.4], [48.4, 11], [50.6, 7], [54, 5.4], [57, 7.4], [57.6, 11], [57.6, 19]],
   },
+  vanemuinehall: {
+    'one way: up the steps, the middle door, the east aisle, over the stage, the west aisle, the west door': [[-17, 1.95], [-12, 1.95], [-6, 1.95], [1, 1.9], [6, 2.5], [10.5, 2.4], [14.2, 0.2], [15, -3.5], [14, -7], [12.6, -10], [12.5, -14], [12.4, -19], [12.4, -27], [12.4, -33], [13.4, -36], [16, -37.8], [20, -38], [24, -37.8], [26.6, -36], [27.6, -33], [27.6, -27], [27.6, -19], [27.5, -14], [27, -10], [25.6, -5], [25.1, 0], [25.1, 3]],
+    'one way: the west door, along the foyer, the east door': [[25.1, 3.4], [25.1, -1], [23.6, -6], [19, -9.6], [13, -9.4], [8.4, -7.4], [5.9, -3.6], [5.5, 0], [5.5, 3]],
+  },
   turg: {
     'the river side, between the stalls, down to the fish and out': [[13, -10], [17, -8], [21.6, -5], [23.6, -1], [23.6, 8], [23.6, 20], [23.6, 30], [23.4, 35], [20.6, 38.6], [15, 39.2], [7, 39], [-3, 39]],
     'Vabaduse, the long way, the goods end': [[-10, 16.15], [-1, 16.15], [12, 16.15], [30, 16.15], [44, 16.15], [51, 16.15], [60, 16.15]],
@@ -86,7 +90,7 @@ const DRIVES = {
   },
 };
 // (doors with less than the usual run before them: how many metres there are)
-const SHORT = { turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
+const SHORT = { vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],

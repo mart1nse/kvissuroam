@@ -7,7 +7,7 @@
 // The pictures are renders of the game's own car models (public/cars/: a small one for the tiles, a bigger one only
 // for the picked car), loaded with the garage and let go with it.
 import { CITY } from './city.js';
-const BASE = import.meta.env.BASE_URL;
+import { picOf } from './cars/carpic.js';
 const HUE = { EVERYDAY: '#9dffd8', ELECTRIC: '#2ff3ff', PERFORMANCE: '#ff8fc4', 'LOCAL HEROES': '#ffd45e' };
 
 // the bus wears its city's livery (src/cars/models/bus.js, buslivery.js): its picture and the line it says in each city,
@@ -18,7 +18,7 @@ const BUS = {
 }[CITY];
 
 export function createGarage({ root, cars, groups: defs, picked, onPick }) {
-  const pic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' && BUS ? BUS[0] : id}.webp`;
+  const pic = (id, big) => picOf(id === 'bus' && BUS ? BUS[0] : id, big);
   // the bars: how a car compares with the strongest, quickest and fastest car here
   const ids = defs.flatMap((d) => d.ids);
   const all = ids.map((id) => cars[id].ref);

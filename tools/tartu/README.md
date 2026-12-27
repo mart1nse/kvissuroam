@@ -172,11 +172,14 @@ towards the lane, v in from the road.
 - A room is a `Room` of `elva/rooms.py`: walls with the windows' own openings, lamps that light its corners in the bake (nothing glows in the game's sense: the parts `lit` and `things` take no light),
   furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
 - What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
-- `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
-- Behind it (the same day; "add a terrace behind it ... a 40 year old 180cm tall man ... making the last finishing touches of building it ... a tünnisaun which is steaming"): `elva/terrass.py` has
-  the terrace, what stands on it and the barrel sauna, baked with the house. `WORK` there is where the last boards are missing; the man (`builder` in `tools/heroes/blender/people.py`, his drill in
+- `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives through its fence and gates and at its walls; `tools/freeze-profile.cjs route=elva` past it.
+- Behind it (the same day; "add a terrace behind it ... a 40 year old 180cm tall man ... making the last finishing touches of building it ... a tünnisaun which is steaming", then "cut the end of the terrace off and make the sauna a tünnisaun", with a picture of a kümblustünn): `elva/terrass.py` has
+  the terrace, what stands on it and the hot tub with its stove, baked with the house. `WORK` there is where the last boards are missing; the man (`builder` in `tools/heroes/blender/people.py`, his drill in
   `gear.py`) kneels at it by the clock all players share (`src/world/elvabuilder.js`). The steam is Estonia's own air (`STEAM_35B`, the places by hand of `src/world/ee/air.js`: another city's file
   can say `STEAM_OWN` too). Nobody can drive onto the terrace. The photographs it was made after are private: none in the repository.
+- Its fence and gates break ("make the elva house fence break so you can drive into the garden"): `fence_units()` in the recipe writes a file of its own, `elva35bfence.bin`, a unit a panel (its ends in
+  `kinds`, three boards of it as pieces that come off), and `src/world/blenderfence.js` draws all of it as one piece, lets a panel fly as the car reaches it and writes it back where it lies. Another fence of
+  uneven panels can go through the same file. There is a way all round the house for a car: whatever is set down in the garden leaves it some 2.5 m.
 
 ## Shopping centres and halls one drives into
 
@@ -192,6 +195,28 @@ as slabs, walls as ledges, columns and stands as piers, a ceiling for the camera
 neighbour that shares the survey's house keeps its own. What the place had there by hand goes from that place's own file, and its forge piece is dumped and
 forged again. A way in is at least 6 m wide and 3.2 m high, a way between shops 8 m; a column hugs a shop's front; nothing stands before a door.
 
+### After real photographs and plans (27 Dec 2026)
+
+Martin: "would you be able to do a realism update to all the insides you are building or alreaedy built, use whatever tools needed to get photos or layouts". All eight insides of the day before
+(the six here, Delta, the ERM's hall) were made again. `tools/tartu/blender/real.py` (`from real import *`) is the kit over `halls.py`: inlaid floors, dropped rings and drums, atriums with
+their glass, lattices and ribs of wood, leaning and golden columns, slatted walls and benches, palms, trusses, `strong(k)` for what really has a strong colour. Photographs and plans are looked at only:
+none is in the repository. `node tools/tartu/hall-shots.mjs <dir> file=tartu/bake/<name>in u,y,v,tu,ty,tv[,fov] ...` (dev server, `halllab.html`) takes pictures of a bake alone.
+
+What each goes by, and what stays a guess:
+
+| | known | guessed |
+|---|---|---|
+| Tasku | the centre's own floor plan, photographs | which shop is where, the ways in from Turu through the row of shops; the gallery above is only seen |
+| Kvartal | floor plans, the architects' photographs | its two floors lie beside each other where the real ones lie over each other, a ramp where the escalators are, the way in from the loading gate, the way to Riia 6.8 m wide for 3.6 |
+| Kaubamaja | photographs | the plan of the rooms, the ramp, the shops' places |
+| Lõunakeskus | photographs | the same |
+| Aura | one good photograph of the pool hall, the pools' own figures (50 m, ten lanes) | where the small pools and slides stand, the café, the rooms at the back |
+| AHHAA | photographs | where each exhibit stands, the planetarium |
+| Delta | the ground floor's plan, photographs | which room is behind which wall, some furniture; the foyer's second stairs are left out |
+| ERM | Martin's pictures, the museum's own book of its house | measures by eye; the exhibition behind the glass is one hall of it, only looked at |
+
+A bench or a tree beside a way costs it 3 m: a car wants 5.5 m of radius. Whatever stands there hugs a wall, and the three ways of `DRIVES` say whether it is enough.
+
 Tasku was the first, Aura (`aura.py`) the second: a hall with pools instead of shops. Its floor slopes down into the water (`basin`, a level given by three figures), the
 water is a part of its own (`pool`: `src/world/tartu/poolwater.js`, ripples from one small picture and the clock, wheels throw it up), and where the map's ground lies
 higher than such a floor it is dug out under the house (`H.dig`). `H.hide` takes the survey's walls out a little past the outline where some stick out of the new ones.
@@ -203,7 +228,7 @@ Kaubamaja (`kaubamaja.py`) is the fourth, on a slope: two floors 3.25 m apart, e
 `first`). Under a floor that lies over the map's ground the ground is raised to just below it (`H.dig` with a third figure, True), or a car put down there stands in the storey under it.
 
 Kvartal (`kvartal.py`) is the fifth, on the same hill: a lower floor open to Turu, Riia and Soola, an upper one 3.15 m over it open to Aleksandri and the corner of Riia, two wide
-ramps between them. A canopy a car may land on is a roof in the plan (`H.roofs`). The new outline steps out of the survey's old one in places and in from it in others, so
+ramps between them (one, since 27 Dec). A canopy a car may land on is a roof in the plan (`H.roofs`). The new outline steps out of the survey's old one in places and in from it in others, so
 `H.hide` and `free` are both the union of the two.
 
 Lõunakeskus (`lounakeskus.py`) is the sixth and the longest, 265 m: more than 160 m from its first corner, so its shapes are set out from the house's middle (`mid` in the plan;
@@ -240,6 +265,26 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - A hall's walls are felt one by one, the deepest first (`room` of a ledge, `ledgePush` in `src/world/data.js`): in a corner the shallow one had pushed a car through the other.
 - The map's lamps, signs and bins before a door go by themselves (`hallsClear`).
 
+### The light inside, and real floors (27 Dec 2026)
+
+Martin: "would you be able to do a realism update to all the insides you are building or alreaedy built, use whatever tools needed to get photos or layouts". Any recipe over
+`halls.py` that is run again gets it by itself; a hall that was not goes on in its old light until then.
+- `lightmap.py` lets Blender's own renderer follow the light of `H.lamps`, the `lamp` faces, the windows (`H.open`) and the doorways, five times round the room, and lays it on the walls as
+  one picture a house: `<name>in.webp` beside the `.bin` (1024 dots wide, 100 to 250 KB, `-s.webp` half as wide for a phone). A lamp has a pool, a bench its shade. What is smaller than a
+  chair's seat has its light in its corners' colours. In the game (`src/world/halllight.js`) it is one picture a hall and one program for all: no lamp, no shadow, no drawing more.
+- A full bake takes 10 to 20 minutes on four processor cores, alone: never two at once. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
+- `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
+- `H.bright` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
+- `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
+  limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says
+  nothing gets it on its six largest halls, by what they are laid of (`GLOSS`).
+- Floors and walls by their own scans (`tools/bake/inside_tiles.py`, all CC0): `lit terrazzo`, `polished` (granite slabs of 80 cm), `marble`, `parquet`, `strips`, `glazed`, `limestone`, `rock`,
+  `stacked`, `stencil`, beside the ones that are there. They are near grey: the face's colour says which stone it is.
+- `naves.py` has `coffers`, `lustre` (a chandelier), `panelled` walls, `boxpews`, `saint`, `sconce`, `icon` (a painted panel; no face on it) besides what it had.
+- A hall's own painted picture (`lit art <name>`: icons, a carpet, a painted vault; `artkit.py`, `lay` and `paint` in `tools/tln/blender/insides.py`) takes this light as any wall does; one laid with
+  `lit=True` (a stained glass window) stays as bright as it is painted.
+- Photographs before all else: the categories "Interior of ..." on Wikimedia Commons, looked at only, never in the repository. A plan with a scale mends more than any detail.
+
 ### Sights whose outside stays as it is: Pärnu and Rapla (27 Dec 2026)
 
 Martin: "find 5-10 places/buildkings/landmarks in every city (every one we have) and make them possible to drive into. try to locate the exact door
@@ -253,7 +298,13 @@ station (`jaamin.py`), the church (`kirikin.py`), the Sadolin sports hall (`spor
   (`src/world/prn/marksfine.js`), or gets its hole in its own recipe (`src/world/rpl/remaster.json`'s: `tools/rpl/blender/landmarks.py`, `places.py`).
   Only Okta is drawn whole anew, as the survey has it as a plain block.
 - A door is where the real one is, about 3 m wide where it is 1.2 to 2 in life. What was read off a photograph and what is a guess is said at each
-  recipe's head; no plan of any of them was found, so the rooms are made up after what the house is for and the pictures there are of it.
+  recipe's head.
+- The rooms are what photographs of them show since the same evening (he: "would you be able to do a realism update to all the insides you are building or
+  alreaedy built, use whatever tools needed to get photos or layouts"): colours, floors, ceilings, lamps and furniture of eleven of the twelve, off the houses'
+  own and the tourist boards' pictures (visitestonia.com, visitparnu.com, hga.ee, visitraplamaa.ee, raplakultuur.ee, failedarchitecture.com and the like, for
+  looking at only: none in the repository), and the Mud Baths' rooms where their architects' floor plan has them. Of the station nothing was found, nor a plan of
+  the other houses: where a room lies there follows the outline, the windows and the doors. What such rooms are furnished with is `furnish.py` over `sights.py`:
+  spots on rails, lamps in balls of slats, doors, pianos, pools, pews, pictures, folded and slatted walls.
 - Ground that stands higher than a floor (a house in a slope, a cellar step) is brought down inside the walls by itself (`dig`), and what the map draws
   coarser than the walls is cut along them (`cuts`, `world.groundCuts`). `begin(..., banked=True)` for a house drawn anew that stands in a bank.
 - The map's lamps, signs and benches inside a hall or before its doors are left out (`hallsClear`), the low mist stays out of a house that is drawn anew
@@ -272,8 +323,8 @@ sun blades and what stands for the ground floor from afar) and `deltain.bin` (th
 numbers a car meets (`src/world/tartu/deltaplan.json`: outlines, floor, ceilings, walls, posts, doors), all in the house's own frame (u along the forecourt, v
 along the river, y the map's height). `src/world/delta.js` sets both down. The halls' light is worked out in Blender and stands in the corners' colours: parts
 called `lit <kind>` in a bake are drawn as they are (`bakeMat` in `src/world/tln/bake.js`), `clear` is glass to see a lit hall through. A wide hall's ceiling
-says how much closer the camera may come under it (`close` in `world.addCeiling`; a tunnel's 1, Delta's 0.1). The rooms are from what street photographs
-show through the glass, the rest made up. Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
+says how much closer the camera may come under it (`close` in `world.addCeiling`; a tunnel's 1, Delta's 0.1). The rooms are from the house's plan and
+photographs since 27 Dec 2026 (the table above). Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
 tools/freeze-profile.cjs route=delta q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=delta q=city=tartu`, `node tools/coplanar.mjs
 public/data/tartu/bake delta`.
 
@@ -367,6 +418,11 @@ The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
+
+The A. Le Coq brewery in Tähtvere (`alecoq.py`, outside and inside, the survey's houses 2117 and 2237 taken out): through the shop and over its yard into the beer museum in the
+old malt house: the time tunnel, the round room under the malt tower, between the green drums and out through the pub. Known: outlines, heights and roofs (the laser flight), the
+fronts (the slanted air photographs), what each room shows, how it looks and the order they come in (the museum's own pictures and texts, ollemaailm.alecoq.ee). Guessed: where each
+room lies and its size, that all of them are on the ground floor, the two doors in the end wall; the picture on that wall is made up. Route `alecoq`.
 
 Aparaaditehas on Riia (`aparaat.py`, outside and inside, the survey's house 2321 taken out): in by the gateway on Kastani, whose ceiling carries the two wings over it, round
 the open yard (the map's own ground), through between the bookshop and the café to Riia, along the bar of Kolm Tilli, through Armastuse saal to the gallery. Known: the outline,

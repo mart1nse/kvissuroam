@@ -149,6 +149,13 @@ const SPIN_CARRY = 0.9;          // share of the walking-pace sideways damper ta
 const BURN_SETTLE_DRAG = 0.9;    // ...where the walking-pace sideways damping is eased by this share
 const BURN_SLIDE_HOLD = 1.0;     // the donut keeper lets go of a slide only as the brake reaches this (Martin 2026-11-21: slide on twice as long)
 const REV_WAIT = 0.35;           // s the brake alone holds a rear-driven car at a standstill before reverse goes in
+// Driven wheels off the ground, floored (Martin, 27 Dec 2026: "if the wheels which drive the car are off the ground and i
+// floor it, the revs and wheelspeed should increase"). The cars with traction control (CGT, LFA, M3, 530d, GT3 RS) held
+// their revs in the air as if on a road without grip, and the electric cars' front wheels turned with the road. After
+// AIR_FREE s without ground the electronics let go and the wheels run up to the limiter; a hop over a crest is
+// shorter, so a lap drives as it did. On an edge (tip.js) the axle that hangs runs up as well, while the car is still
+// dragged along as by HUNG_PUSH of its grip at least: nobody is to be left lying on a roof's edge. Check: node tools/air-revs-test.mjs
+const AIR_FREE = 0.12, HUNG_PUSH = 0.35;
 const GEAR_SPIN_LAG = 1.5;       // how much more slowly spinning wheels build up per gear above first
 const LOW_YAW_DAMP = 1.5;       // yaw damping at walking pace (1/s)
 const ABS_HZ = 8;                // anti-lock pressure cycling (spec.abs: 0..1, how much of the lock-up it prevents)      // rear share a two-motor EV moves to while powersliding under 100 km/h
@@ -454,6 +461,12 @@ function splitShare(car, sp, base, throttle, L, dt) {
   if (want > sp.slip) want += (sp.slip - want) * slip;
   car.splitR = (car.splitR ?? base) + (want - (car.splitR ?? base)) * Math.min(1, dt * SPLIT_EASE);
   return car.splitR;
+}
+
+// Does this axle hang over an edge the car is tipping on (tip.js), for longer than a hop?
+function axleHangs(car, front) {
+  const t = car.tip;
+  return !!t && t.ax === 0 && t.sg > 0 === front && car.time - t.from > AIR_FREE;
 }
 
 function engineForce(car, throttle, dt) {
@@ -1759,19 +1772,30 @@ function substep(car, input, world, dt) {
   const tcNow = car.tcK ?? tcWant;
   car.tcK = Math.max(0, Math.min(1, tcNow + Math.max(-dt * 8, Math.min(dt * 4, tcWant - tcNow))));
   const evFront = e.type === 'ev' && s.drive !== 'rwd';
+  // (BOOST alone, with no gas pedal, spins no wheels in the air either)
+  const flying = car.airborne && car.airTime > AIR_FREE && throttle > 0 && !thrustOnly;
   const axle = (front, share, surf, cap, lon, alpha, brakeK) => {
     let slipV = front ? car.slipVF : car.slipVR;
     const kappa = slipV / Math.max(Math.abs(car.vx), 3);
     let demand = driveUse * dir * share - brakeK;
+    const hung = share > 0 && throttle > 0 && !thrustOnly && !(hb && !front) && axleHangs(car, front);
+    const loose = flying || hung;
+    // (each motor of an electric car turns its own axle: up in the air it pulls as that axle's own speed lets it)
+    if (loose && evFront && share > 0 && !car.gridHold) demand = evPush(s, Math.abs(car.vx + dir * slipV), Math.abs(car.vx), car.reversing, topKmh(car)) * throttle * share;
+    // (what an axle ran up that the electronics would have held, or hanging over an edge: back on the ground the road
+    // brakes its tread down to grip while it pushes as it did before, so a jump with the pedal down gains no speed)
+    if (loose && (hung || car.tcK > 0 || (front && evFront))) { if (front) car.airF = true; else car.airR = true; }
+    const ranUp = !loose && (front ? car.airF : car.airR) && share > 0 && throttle > 0 && kappa > surf.kp && !(hb && !front);
+    if (!loose && !ranUp) { if (front) car.airF = false; else car.airR = false; }
     // A front e-motor's own torque control keeps its wheels near peak grip,
     // as on the real cars (otherwise no AWD EV reaches its factory 0-100).
     // The rear motor gets no such help, so power oversteer stays possible.
     // (except in a hairpin pivot, where the driver wants the fronts spinning: the cap gives way as the pivot comes in)
-    if (front && evFront && demand > lon) { demand = lon + (demand - lon) * pivot; if (share > 0 && pivot < 1) drive_cut = true; }
+    if (front && evFront && !loose && demand > lon) { demand = lon + (demand - lon) * pivot; if (share > 0 && pivot < 1) drive_cut = true; }
     // Traction control (spec.tc): with the wheel held straight the electronics trim the drive to what the
     // tyres can pass on. It lets go as soon as the driver steers or pulls the handbrake.
     let trimmed = false;
-    if (car.tcK > 0 && share > 0 && throttle > 0) {
+    if (car.tcK > 0 && share > 0 && throttle > 0 && !loose && !ranUp) {
       // (once the tyres are past their peak it backs off further, to pull them down again)
       // (tcSlip > 1: when the pedal is stabbed on the move, a sport setting lets the tyres spin up past
       // their peak a little before it steps in; a standing start stays clean)
@@ -1785,7 +1809,18 @@ function substep(car, input, world, dt) {
     const sideSlide = Math.abs(Math.tan(alpha)) * surf.b / 2.3 > 1;
     const spinning = share > 0 && throttle > 0 && !(hb && !front) && (demand > lon || kappa > surf.kp || (sideSlide && demand > 0));
     let fx, fy = null, ask;
-    if (spinning) {
+    if (hung) {
+      const mEq = (motorI * share + WHEEL_I) / (s.wheelRadius * s.wheelRadius) * (e.type === 'ev' || car.reversing ? 1 : 1 + GEAR_SPIN_LAG * (car.gear - 1));
+      slipV = Math.max(0, slipV + (demand / mEq - car.ax * dir) * dt);
+      fx = dir * Math.min(lon, Math.max(demand, HUNG_PUSH * cap * throttle));
+      ask = 0;
+    } else if (ranUp) {
+      const mEq = (motorI * share + WHEEL_I) / (s.wheelRadius * s.wheelRadius);
+      slipV = Math.max(0.9 * surf.kp * Math.max(Math.abs(car.vx), 3), slipV - cap * surf.tail / mEq * dt);
+      fx = dir * (demand > lon ? lon + (demand - lon) * (front && evFront ? 0 : 1 - car.tcK) : demand);
+      fx = Math.max(-cap, Math.min(cap, fx));
+      ask = 1.5;
+    } else if (spinning) {
       const sx = kappa / surf.kp, sy = Math.abs(Math.tan(alpha)) * surf.b / 2.3;
       const sig = Math.hypot(sx, sy) + 1e-6;
       // (a burnout's tread scrubbing on one spot heats and melts the rubber, which then grips far less)
@@ -2678,7 +2713,7 @@ export function resetCar(car, pose) {
   car.airborne = false; car.airTime = 0; car.landed = 0; car.pitchRate = car.rollRate = 0;
   car.tip = null; car.tipped = 0; car.roofG?.fill(NaN); car.highAt = undefined; car.onHigh = false; car.rise = 0; car.onTop = car.carriedBy = null;
   car.vx = car.vy = car.yawRate = 0;
-  car.steer = 0; car.slipV = car.slipVF = car.slipVR = 0; car.spin = 0; car.useF = car.useR = 0; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false; car.reversing = false; car.burnHold = false; car.yawPrev = undefined; car.yawAcc = 0; car.bandT = 0; car.inDonut = false; car.bog = 0; car.donutVmax = 0; car.liftSoft = 0; car.donutYaw = undefined; car.kickSoft = 0; car.boost = 0; car.shaft = 0; car.carry = 0; car.revCut = 0; car.csHold = 0; car.slipRPrev = 0; car.evSlide = 0; car.tcK = undefined; car.stabV = 0; car.sootKm = 0; car.free = undefined; car.dump = 0; car.hbOpen = false; car.giveT = 0; car.giveDur = undefined; car.inT = 0; car.inDir = 0; car.splitR = car.splitSt = car.splitRate = car.splitOut = undefined;
+  car.steer = 0; car.slipV = car.slipVF = car.slipVR = 0; car.spin = 0; car.useF = car.useR = 0; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false; car.reversing = false; car.burnHold = false; car.yawPrev = undefined; car.yawAcc = 0; car.bandT = 0; car.inDonut = false; car.bog = 0; car.donutVmax = 0; car.liftSoft = 0; car.donutYaw = undefined; car.kickSoft = 0; car.boost = 0; car.shaft = 0; car.carry = 0; car.revCut = 0; car.csHold = 0; car.slipRPrev = 0; car.evSlide = 0; car.tcK = undefined; car.stabV = 0; car.sootKm = 0; car.free = undefined; car.dump = 0; car.hbOpen = false; car.giveT = 0; car.giveDur = undefined; car.inT = 0; car.inDir = 0; car.airF = car.airR = false; car.splitR = car.splitSt = car.splitRate = car.splitOut = undefined;
   car.inWater = false; car.sunk = false; car.waterTime = 0;
   // (the options' MANUAL gearbox, car.hand: put somewhere, the lever is in first; the drag strip keeps its own, car.stick)
   if (!car.stick) { car.neutral = false; car.stickRev = false; }

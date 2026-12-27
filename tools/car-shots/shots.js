@@ -117,7 +117,7 @@ window.shot = async (id) => {
   const g = T.group; scene.add(g);
   // a show car's coat: every coated surface takes a full, sharp clear coat (the game's look at full graphics)
   const CC = +(q.get('cc') ?? 1);
-  if (CC) g.traverse((o) => { const m = o.material; if (m?.isMeshPhysicalMaterial && m.clearcoat > 0 && !m.transmission) { m.clearcoat = Math.max(m.clearcoat, CC); m.clearcoatRoughness = Math.min(m.clearcoatRoughness, 0.02); } });
+  if (CC) g.traverse((o) => { const m = o.material; if (m?.isMeshPhysicalMaterial && m.clearcoat > 0.05 && !m.transmission) { m.clearcoat = Math.max(m.clearcoat, CC); m.clearcoatRoughness = Math.min(m.clearcoatRoughness, 0.02); } });
   // the clear coat's mirror given more, the paint's own blurred one less: the sharp look the game's `mirror` gives
   // (he, after it: "reduce just a very slight touch w the lower front end and side a bit darker. Roof and glasses can be
   // full on": below the waist, on what does not face up, the mirror is `side`, and under the bumper line `low` more;
@@ -125,7 +125,7 @@ window.shot = async (id) => {
   const SIDE = +(q.get('side') || 0.78), LOW = +(q.get('low') || 0.85);
   const COAT = +(q.get('coat') || 10), BASE = +(q.get('base') || 0.45), SAT = +(q.get('sat') || 0.6);   // (sat: the mirror's colour, 1 the sky's lilac as it is)
   if (COAT !== 1 || BASE !== 1 || SAT !== 1) g.traverse((o) => { const m = o.material; if (!m?.isMeshPhysicalMaterial || m.userData.shotCoat) return; m.userData.shotCoat = true;
-    const coated = m.clearcoat > 0;
+    const coated = m.clearcoat > 0.05;      // (a scan's matt parts have a coat of next to nothing: src/cars/carkinds.js)
     m.onBeforeCompile = (sh) => {
       sh.uniforms.shotBox = SHOT_BOX;
       sh.vertexShader = 'varying float vShotY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvShotY = (modelMatrix * vec4(transformed, 1.0)).y;');

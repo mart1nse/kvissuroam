@@ -1,10 +1,10 @@
 // The cars of the new garage: the row at its foot (index.js) and the page of all cars (Martin 26 Dec 2026: "lets use the
 // initial cars but resize the large showroom car to be 1/4", "if you open the all cars part, then showroom option is on by default")
+import { picOf } from '../cars/carpic.js';
 import { CITY as HERE_CITY } from '../city.js';
 import { S, arrow, esc } from './data.js';
 import { $, $$, CALM, clamp } from './kit.js';
 
-const BASE = import.meta.env.BASE_URL;
 // metres driven in each car in the week before 26 Dec 2026 (/stats): the row's order and the page's "Popular"
 const WEEK = { gt3rs: 339596, rocket: 309730, focus: 264971, impreza: 245922, audi200: 206176, passat: 181118, w201: 146681, bus: 100392, murcielago: 93848, m3: 90792, f40: 50540, lfa: 35208, rav4: 28613, cgt: 27966, enyaq: 26690, mazda6: 26558, crv: 25338, bz4x: 22607, e61: 6320 };
 const SUM = Object.values(WEEK).reduce((a, b) => a + b, 0), NEW = new Set(['e61']);
@@ -23,7 +23,7 @@ export function setCars(cars, groups) {
   HP = Math.max(...POP.map((id) => CAR[id].kw)); TOP = Math.max(...POP.map((id) => CAR[id].top)); QUICK = Math.min(...POP.map((id) => secs(CAR[id])));
 }
 export const KINDS = () => GROUPS;
-export const carPic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' ? BUS : id}.webp`;
+export const carPic = (id, big) => picOf(id === 'bus' ? BUS : id, big);
 // a car's three figures: what, how much, of what, and its bar in % (the bus has a 0-50 time only)
 const secs = (c) => (c.z50 ? c.z * 2.4 : c.z);
 export const carFigs = (id) => { const c = CAR[id]; return [['POWER', c.kw, 'kW', c.kw / HP * 100], [c.z50 ? '0–50' : '0–100', c.z, 's', QUICK / secs(c) * 100], ['TOP', c.top, 'km/h', c.top / TOP * 100]].map((l) => [l[0], l[1], l[2], clamp(l[3], 4, 100)]); };

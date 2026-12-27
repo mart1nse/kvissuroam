@@ -44,7 +44,7 @@ NC, SC = (SN, WN), (-168.4, WS)                          # (where the funnel's w
 OPEN = (2.9, 8.9)                                        # (the open doors, metres along the front)
 SKIES = [(-147.2, -26.7), (-137.3, -16.1), (-144.5, -9.2), (-150.1, 1.3), (-128.9, 1.3), (-137.4, 11.8), (-148.7, 18.8)]
 PANE, ROW, UV = 2.7, 2.025, 21.6                         # (the glass: a pane, its rows from y 18; its picture is 21.6 by 16.2 m)
-WHITE, STEEL, BLACK, OAK, OAK2, GREY, PALE = 0xf1eadf, 0x34363b, 0x26272a, 0xc79a6b, 0xb0804f, 0x8b8a88, 0xb9b8b4
+WHITE, STEEL, BLACK, OAK, OAK2, GREY, PALE = 0xf1ede6, 0x34363b, 0x26272a, 0xd3ae7f, 0xc39a68, 0x8b8a88, 0xb9b8b4
 STONE, MAT, MINT, LETTER, TRIM = 0x99938b, 0x4a4540, 0xbfe0d4, 0x9a9184, 0xd6dadb
 for g in ('render', 'wood', 'boards', 'metal'): parts.GRAIN[f'lit {g}'] = parts.GRAIN.get(g, 1.6)
 parts.GRAIN.update({'clear': 1.0, 'ermglass': UV, 'ermmeshlit': 5.12, 'ermfloor': 5.4, 'ermfloorlit': 5.4})
@@ -452,13 +452,13 @@ def boulder(u, v, a, b, h, turn=0.0, col=STONE):
 
 def shelves(l, t0, t1, o, y0, y1, step=0.42):
     """Wooden shelves with things and books in rows on a wall."""
-    k = kit('in'); l.rect(k, 'lit wood', t0, t1, y0, y1, dim(OAK2, 0.72), o)
+    k = kit('in'); l.rect(k, 'lit wood', t0, t1, y0, y1, dim(OAK2, 0.9), o)
     y = y0 + 0.1
     while y < y1 - 0.2:
         l.block(k, 'lit wood', t0, t1, o, o + 0.32, y, y + 0.04, OAK, 'iazb'); t = t0 + 0.05
         while t < t1 - 0.3:
             w = 0.3 + 0.9 * rnd.random(); w = min(w, t1 - 0.05 - t); h = step * (0.45 + 0.35 * rnd.random())
-            if rnd.random() < 0.82: l.block(k, 'lit render', t, t + w, o + 0.02, o + 0.22, y + 0.04, y + 0.04 + h, mixed(rnd.choice(SEATS + (0xe4dccb, 0x8f7f6b, 0xd8c7a6)), 0xb9a88c, 0.45), 'ib')
+            if rnd.random() < 0.6: l.block(k, 'lit render', t, t + w, o + 0.02, o + 0.22, y + 0.04, y + 0.04 + h, mixed(rnd.choice(SEATS + (0xe4dccb, 0x8f7f6b, 0xd8c7a6)), 0xb9a88c, 0.45), 'ib')
             t += w + 0.06 + 0.2 * rnd.random()
         y += step
     for t in np.arange(t0, t1 + 0.01, 1.35): l.block(k, 'lit wood', t - 0.03, t + 0.03, o, o + 0.34, y0, y1, OAK, 'ib')
@@ -516,14 +516,10 @@ def hall():
     for a, b, o in (((-56, -4), (-56, -14), (1, 0)), ((-56, -14), (-44, -14), (0, 1)), ((-44, 18), (-56, 18), (0, -1)), ((-56, 18), (-56, 5), (1, 0)), ((-73, 21), (-73, 24), (-1, 0))): room(a, b, o, HIGH)
     q = room((-73, 5), (-56, 5), (0, -1), HIGH); door(q, 4.0, sign=True); door(q, 11.0, 1.8, 2.3, OAK)
     door(c, 20.0, sign=True); door(c, 33.0, 1.8, 2.3, OAK)
-    e = Line((-44, -14), (-44, 18), (-1, 0)); panes(e, 0, e.L, FLOOR, HIGH, 2.4, ((0, 0x6d5e4b), (0.12, 0x55493c), (0.4, 0x2c2929), (0.8, 0x1b1b1f), (1, 0x2f2823))); wall(e.a, e.b, e.n, HIGH - 0.1)
-    for t in np.arange(1.2, e.L - 1, 2.1):
-        for y, z in ((30.9, 0.4), (30.0, 0.3), (29.3, 0.22)): e.rect(k, 'lamp', t + (y - 29) * 0.25, t + (y - 29) * 0.25 + z, y, y + 0.1, 0xb08d5c, 0.02, True)
-    # the white block in the south and the way past it to the evening outside
-    b = room((-90, 24), (-73, 24), (0, -1), HIGH)
-    x = 1.0
-    while x < 12: q = 0.25 + 0.9 * rnd.random(); [b.rect(k, 'lit render', x, x + q * (0.5 + 0.5 * rnd.random()), y, y + 0.16, mixed(0x4e4a48, 0xb1a99c, rnd.random()), 0.012) for y in (24.5, 24.72, 24.94, 25.16, 25.38) if rnd.random() < 0.75]; x += q + 0.08
-    room((-90, 24), (-90, 37.5), (-1, 0), HIGH); room((-97.5, 26), (-97.5, 37.5), (1, 0), HIGH)
+    exhibition()
+    # the court of glass in the south and the way past it to the evening outside
+    patio()
+    room((-97.5, 26), (-97.5, 37.5), (1, 0), HIGH)
     g = Line((-97.5, 37.5), (-90, 37.5), (0, -1)); panes(g, 0, g.L, FLOOR, HIGH, 1.5, ((0, 0x73806a), (0.13, 0x8b9478), (0.2, 0xd9b9a4), (0.45, 0xc3b4c6), (1, 0x8d9bbd))); wall(g.a, g.b, g.n, HIGH - 0.1)
     cube(); kassa(); library(); shop()
     # ---- the floor, polished concrete, and the mesh over it with its lights
@@ -552,6 +548,64 @@ def hall():
     k.box('lit render', -113.4, -113.05, -6.4, -6.05, FLOOR, FLOOR + 0.8, 0xe6dfd2, 'bw')
     for i in range(14): a, r = i * 2.4, 0.05 + 0.13 * rnd.random(); k.box('lit render', -113.22 + r * math.cos(a) - 0.035, -113.22 + r * math.cos(a) + 0.035, -6.22 + r * math.sin(a) - 0.035, -6.22 + r * math.sin(a) + 0.035, FLOOR + 0.98 + 0.16 * rnd.random(), FLOOR + 1.2, 0xe8c65a if i % 3 else 0x7f9b62, 'b')
     k.lathe('lit render', -92.6, 4.2, [(0.2, FLOOR), (0.2, FLOOR + 0.8), (0.0, FLOOR + 0.82)], 0xb7a68c, 10, cap=False); post(-92.6, 4.2, 0.19, 0.19, FLOOR + 0.8)
+
+
+def glazing(l, step=1.7, rows=(3.1, 6.1)):
+    """A wall of clear panes from floor to ceiling in thin dark frames; nobody drives through it."""
+    k, n = kit('in'), max(1, round(l.L / step))
+    for i in range(n): a, b = l.L * i / n, l.L * (i + 1) / n; kit('near').face('clear', [l.P(a, 0, FLOOR), l.P(b, 0, FLOOR), l.P(b, 0, HIGH), l.P(a, 0, HIGH)], 0x5a6f74, l.N)
+    for i in range(n + 1): t = l.L * i / n; l.block(k, 'lit render', t - 0.035, t + 0.035, -0.16, 0.05, FLOOR, HIGH, BLACK, 'tb')
+    for y in (FLOOR + 0.05, *[FLOOR + h for h in rows]): l.block(k, 'lit render', 0, l.L, -0.06, 0.05, y - 0.04, y + 0.04, BLACK, 'az')
+    wall(l.a, l.b, l.n, HIGH - 0.1)
+
+
+def patio():
+    """The court of glass in the hall, open to the sky, with moss, pebbles and boulders in it (after photographs in the museum's own book of its house)."""
+    k = kit('in'); u0, u1, v0, v1 = -90.0, -73.0, 24.0, 37.5
+    glazing(Line((u0, v0), (u1, v0), (0, -1))); glazing(Line((u0, v1), (u0, v0), (-1, 0)))
+    for a, b, o in (((u1, v0), (u1, v1), (-1, 0)), ((u0, v1), (u1, v1), (0, -1))):         # (pale concrete round it, a band of windows in the far wall)
+        l = Line(a, b, o); n = round(l.L / 2.2)
+        for i in range(n):
+            for y0, y1 in ((FLOOR, 24.0), (24.0, 26.4), (26.4, 29.2), (29.2, HIGH)): l.rect(k, 'lit render', l.L * i / n, l.L * (i + 1) / n, y0, y1, 0xd9d8d2)
+        if o[1]: panes(l, 1.2, l.L - 1.2, 25.2, 27.9, 1.6, ((0, 0x5f7f78), (0.35, 0x93b0a6), (1, 0xc9d8d6)), 0.02)
+    sky = lambda u, v, y: mixed(0xdfe3f0, 0xf3d9cf, (v - v0) / (v1 - v0))
+    for i in range(6): a, b = u0 + (u1 - u0) * i / 6, u0 + (u1 - u0) * (i + 1) / 6; k.face('lamp', [(a, v0 + 0.1, HIGH - 0.02), (b, v0 + 0.1, HIGH - 0.02), (b, v1, HIGH - 0.02), (a, v1, HIGH - 0.02)], sky, (0, 0, -1), True)
+    for u in np.arange(u0 + 1.7, u1, 3.4):
+        for v in (26.4, 30.6, 34.8): LAMPS.append((float(u), v, HIGH - 0.3, 7.0))
+    n, m = 26, 20; H = lambda u, v: FLOOR + 0.05 + max(0.0, 0.5 * math.sin(u * 0.55 + 1.1) * math.sin(v * 0.62 + 0.4) + 0.12 * math.sin(u * 1.9 + v)) * min(1.0, (u - u0) / 1.5, (u1 - u) / 1.5, (v - v0) / 1.5, (v1 - v) / 1.5)
+    MOSS, PEB = (0x74854f, 0x8a9558, 0x667a4c, 0x9aa066), (0xa9a49b, 0x9b968e, 0xb5b0a6)
+    for i in range(n):
+        for j in range(m):
+            a, b, c, d = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n, v0 + (v1 - v0) * j / m, v0 + (v1 - v0) * (j + 1) / m; h = H((a + b) / 2, (c + d) / 2) - FLOOR; col = MOSS[(i * 5 + j * 3) % 4] if h > 0.12 else PEB[(i + j * 2) % 3]
+            for q in ([(a, c), (b, c), (b, d)], [(a, c), (b, d), (a, d)]): k.face('lit render', [(*p, H(*p)) for p in q], col, (0, 0, 1))
+    was = len(POSTS)
+    for q in ((-86.4, 27.4, 1.25, 0.9, 1.2, 0.4), (-84.4, 26.6, 0.6, 0.5, 0.55, 1.2), (-79.0, 29.6, 1.6, 1.1, 1.4, 2.2), (-76.6, 27.2, 0.8, 0.6, 0.7, 0.2), (-83.2, 33.2, 1.0, 0.8, 0.95, 1.7)): boulder(*q, 0x8d877f)
+    del POSTS[was:]                                                       # (nobody comes near them behind the glass)
+    for i in range(70):                                                   # (long grass between the stones)
+        u, v = u0 + 1.2 + (u1 - u0 - 2.4) * rnd.random(), v0 + 1.0 + (v1 - v0 - 2) * rnd.random(); y = H(u, v)
+        for j in range(5): a = rnd.random() * 6.28; g = (u + 0.28 * math.cos(a), v + 0.28 * math.sin(a), y + 0.35 + 0.4 * rnd.random()); [k.face('lit render', [(u - 0.03 * math.sin(a), v + 0.03 * math.cos(a), y), (u + 0.03 * math.sin(a), v - 0.03 * math.cos(a), y), g], (0x8f9a5a, 0xb3a66a)[j % 2], (math.cos(a) * z, math.sin(a) * z, 0.4)) for z in (1, -1)]
+
+
+def exhibition():
+    """Behind the glass at the end of the way: the permanent exhibition's long hall, its great wall of golden brown cork in waves, and figures' glass
+    cylinders standing in their light. Only to be looked at."""
+    k = kit('in'); e = Line((-44, -14), (-44, 18), (-1, 0)); glazing(e, 2.4, (3.2, 6.2)); X = -14.0
+    for a, b, n in (((-44, -14), (X, -14), (0, 1)), ((X, -14), (X, 18), (-1, 0))): l = Line(a, b, n); [l.rect(k, 'lit render', l.L * i / 9, l.L * (i + 1) / 9, y0, y1, 0xe8e4db) for i in range(9) for y0, y1 in ((FLOOR, 25.2), (25.2, 28.2), (28.2, HIGH))]
+    floor = box(-44, -14, X, 18); sheet(k, 'ermfloorlit', floor, 2.6, FLOOR, 0xffffff, 1); sheet(k, 'ermmeshlit', floor, 2.56, HIGH, 0xffffff, -1)
+    # the wave: ribs of cork one over the other, each following the line of its own height
+    bulge = lambda u, h: 13.2 + 2.1 * math.sin(u * 0.24 + 0.5) * (1 - h) - 2.6 * h * math.sin(u * 0.16 + 1.0) + 1.2 * h; n, m = 22, 44; CORK = (0xb98a50, 0xc79a5c, 0xad7f49)
+    for j in range(m):
+        h0, h1 = j / m, (j + 1) / m; y0, y1 = FLOOR + 0.1 + (HIGH - FLOOR - 0.1) * h0, FLOOR + 0.1 + (HIGH - FLOOR - 0.1) * h1
+        for i in range(n):
+            a, b = -43.6 + (X + 43.6) * i / n, -43.6 + (X + 43.6) * (i + 1) / n; f = lambda u, h, o: bulge(u, h) - o; c = CORK[(j * 7) % 3]
+            k.face('lit render', [(a, f(a, h0, 0.11), y0), (b, f(b, h0, 0.11), y0), (b, f(b, h1, 0.0), y1), (a, f(a, h1, 0.0), y1)], c, (0, -1, 0.35)); k.face('lit render', [(a, f(a, h0, 0.0), y0), (b, f(b, h0, 0.0), y0), (b, f(b, h0, 0.11), y0), (a, f(a, h0, 0.11), y0)], dim(c, 0.6), (0, -0.2, -1))
+    for u in np.arange(-42, X, 3.2): LAMPS.append((float(u), 9.6, HIGH - 0.5, 2.6)); k.face('lamp', [(u - 0.7, 9.2, HIGH - 0.03), (u + 0.7, 9.2, HIGH - 0.03), (u + 0.7, 9.6, HIGH - 0.03), (u - 0.7, 9.6, HIGH - 0.03)], 0xeef0f4, (0, 0, -1), True)
+    for u in np.arange(-41, X, 4.4): lamp(k, float(u), -9.0, HIGH, 0.3, 1.1); lamp(k, float(u) + 2.2, 0.5, HIGH, 0.3, 1.1)
+    for i, (u, v) in enumerate(((-39.5, -5.6), (-35.6, 1.6), (-34.4, -7.6), (-30.2, -2.0), (-27.4, 5.4), (-25.0, -8.0), (-21.0, 0.0))):        # (a folk costume on a stand in each cylinder of glass)
+        k.lathe('lit render', u, v, [(1.0, FLOOR), (1.0, FLOOR + 0.22), (0.0, FLOOR + 0.22)], 0xf2f0ea, 18); n_ = 14
+        for q in range(n_): a, b = 6.2832 * q / n_, 6.2832 * (q + 1) / n_; kit('near').face('clear', [(u + 0.95 * math.cos(t), v + 0.95 * math.sin(t), y) for t, y in ((a, FLOOR + 0.22), (b, FLOOR + 0.22), (b, FLOOR + 3.0), (a, FLOOR + 3.0))], 0x5a6f74, (math.cos(a), math.sin(a), 0))
+        k.lathe('lit render', u, v, [(0.98, FLOOR + 3.0), (0.98, FLOOR + 3.1), (0.0, FLOOR + 3.1)], BLACK, 18); LAMPS.append((u, v, FLOOR + 2.9, 1.3)); skirt, top = (0xa8433c, 0x3f5a78, 0x8c3b45, 0x4f6b4a)[i % 4], (0xf0ebe0, 0x2f3038)[i % 3 == 1]
+        k.lathe('lit render', u, v, [(0.38, FLOOR + 0.4), (0.33, FLOOR + 0.8), (0.17, FLOOR + 1.28)], skirt, 14, cap=False); k.lathe('lit render', u, v, [(0.17, FLOOR + 1.28), (0.22, FLOOR + 1.5), (0.2, FLOOR + 1.66), (0.05, FLOOR + 1.74), (0.05, FLOOR + 1.84)], top, 12, cap=False); k.lathe('lit render', u, v, [(0.04, FLOOR + 0.22), (0.04, FLOOR + 0.42)], BLACK, 6, cap=False)
 
 
 def cloakroom():
@@ -630,7 +684,9 @@ def library():
     for i in range(8): a, b = 1.99 * i, 1.99 * (i + 1); [r.rect(k, 'lit render', a, b, y0, y1, WHITE) for y0, y1 in ((FLOOR, 25), (25, 27.5), (27.5, 30), (30, HIGH))]
     shelves(r, 0.8, 15.2, 0.05, FLOOR, 26.4); shelves(r, 0.8, 15.2, 0.05, 27.2, 30.4); r.block(k, 'lit wood', 0, 15.92, 0, 1.7, 26.75, 26.95, OAK, 'iaz'); r.block(k, 'lit render', 0, 15.92, 1.64, 1.7, 27.9, 27.96, 0x9aa0a2, 'iaz')
     for v, o in ((5, 1), (21, -1)): [k.face('lit render', [(-73, v, y0), (-66, v, y0), (-66, v, y1), (-73, v, y1)], WHITE, (0, o, 0)) for y0, y1 in ((FLOOR, 26), (26, 29), (29, HIGH))]
-    for i in range(3): table(k, -70.2, 8 + 4.6 * i, (0, 1), FLOOR, 1.9, 0.9, OAK); [chair(k, -70.2 + d, 8 + 4.6 * i + e, (0, 1 if d < 0 else -1), FLOOR, SEATS[(i + j) % 6]) for j, (d, e) in enumerate(((-0.75, -0.45), (-0.75, 0.45), (0.75, -0.45), (0.75, 0.45)))]
+    for v, r_ in ((9.0, 1.15), (16.2, 1.45)):                             # (its round tables, white tops on upright boards)
+        k.lathe('lit render', -70.4, v, [(r_, FLOOR + 0.68), (r_, FLOOR + 0.74), (0.0, FLOOR + 0.745)], 0xf0ede6, 22); k.lathe('lit render', -70.4, v, [(0.0, FLOOR + 0.66), (r_, FLOOR + 0.68)], 0x8a8176, 22, cap=False)
+        for q in range(9): a = 6.2832 * q / 9; k.bar('lit wood', (-70.4 + 0.45 * math.cos(a), v + 0.45 * math.sin(a), FLOOR + 0.34), (-70.4 + (r_ - 0.08) * math.cos(a), v + (r_ - 0.08) * math.sin(a), FLOOR + 0.34), 0.04, 0.68, OAK)
     for v in (7.2, 10.4, 13.6, 16.8, 19.4): lamp(k, -70.4, v, HIGH, 0.3, 1.0)
 
 
@@ -690,7 +746,7 @@ def light(name, power):
             for c in range(3): s[c] += g[c]
         done[key] = tuple(first[key][c] + 1.3 * s[c] / len(dirs) + 0.03 for c in range(3))
     for f in faces:
-        z = power * (1.5 if f.part == 'ermmeshlit' else 1); c = []
+        z = power * (0.75 if f.part == 'ermmeshlit' else 1); c = []
         for p, col in zip(f.p, f.c): L = done[key_of(p, f.n)]; c.append(tuple(min(1.0, 1 - math.exp(-a * z * q * 1.25) if a * z * q > 0.55 else a * z * q * 0.95) for a, q in zip(col, L)))
         f.c = c
     v = sorted(sum(q) / 3 for f in faces for q in f.c); print('light', name, len(corners), 'corners', len(LAMPS), 'lamps; a tenth, half, nine tenths:', *(round(v[int(len(v) * q)], 2) for q in (0.1, 0.5, 0.9)), flush=True)

@@ -71,7 +71,7 @@ export function edgeStart(car, world, h, fx, fz, rx, rz, gy, landing = false) {
     // (a body that lies quite otherwise than the top does, on the facets of a roof: no edge it is driving off)
     if (d < -0.15 || d > 0.4) continue;
     // (ox, oz, oh: where the carrying wheels stood on the top, to tell when they have gone over it too)
-    car.tip = { ax: pitchAx ? 0 : 1, sg, ref, d: Math.max(-0.1, Math.min(0.3, d)), w: 0, hS, h1: h[c1], h2: h[c2], dm: 0, last: car.time, ox: mx - ux * m, oz: mz - uz * m, oh: hS, over: false };
+    car.tip = { ax: pitchAx ? 0 : 1, sg, ref, d: Math.max(-0.1, Math.min(0.3, d)), w: 0, hS, h1: h[c1], h2: h[c2], dm: 0, last: car.time, from: car.time, ox: mx - ux * m, oz: mz - uz * m, oh: hS, over: false };
     return;
   }
   // one wheel alone: the lowest, HANG below the plane of the other three, which the middle lies in too

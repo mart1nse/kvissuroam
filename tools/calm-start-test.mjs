@@ -27,7 +27,9 @@ async function start(extra) {
     P.attachShader = function (p, s) { whole.set(p, (whole.get(p) || '') + text.get(s)); both.set(p, [...(both.get(p) || []), text.get(s)]); return attachShader.call(this, p, s); };
     P.linkProgram = function (p) {
       const t = whole.get(p), st = new Error().stack;
-      let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+      // (known by its text without the material's name in it: three.js makes one program for all that need the same, named after whichever asked first)
+      const plain = t.replace(/#define SHADER_NAME .*/g, '');
+      let h = 0; for (let i = 0; i < plain.length; i++) h = (h * 31 + plain.charCodeAt(i)) | 0;
       links.push({ frame, h, size: t.length, drawn: /renderBufferDirect/.test(st), bar: parseInt(document.getElementById('loadbar')?.style.width) || 0, name: (/#define SHADER_NAME (\S+)/.exec(t) || [])[1] || '', texts: /calmstart=0/.test(location.search) ? null : both.get(p) });
       return linkProgram.call(this, p);
     };

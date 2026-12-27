@@ -8,5 +8,11 @@
  "cars_tiirio": {"at":[14.0,-8.399999999999991,-1152.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_tolkki": {"at":[-462.0,-13.61,-1515.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_tori": {"at":[2530.0,-9.89,886.0],"models":["main","fine","light"],"houses":[],"walls":[]},
- "cars_vanaja": {"at":[5512.0,-4.840000000000003,2840.0],"models":["main","fine","light"],"houses":[],"walls":[]}
+ "cars_vanaja": {"at":[5512.0,-4.840000000000003,2840.0],"models":["main","fine","light"],"houses":[],"walls":[]},
+ "hamelinna": {"at":[2283.3,-8.0,94.0],"models":["main","fine"],"houses":[],"walls":[]},
+ "hmlasema": {"at":[3265.0,-16.0,276.0],"models":["main","fine"],"houses":[{"base":-1628,"x":3273.4,"z":281.7,"wall":14209734,"reach":40,"hide":1}],"walls":[]},
+ "hmlkirkko": {"at":[2630.6,-5.0,852.7],"models":["main","fine"],"houses":[{"base":-519,"x":2632.4,"z":851.3,"wall":14209734,"hide":1}],"walls":[]},
+ "taidemuseo": {"at":[3110.0,-11.0,760.0],"models":["main","fine"],"houses":[{"base":-1240,"x":3083.2,"z":767.1,"wall":14209734,"reach":20,"hide":1},{"base":-1218,"x":3151.0,"z":741.1,"wall":14209734,"reach":24,"hide":1}],"walls":[]},
+ "vanaja": {"at":[4532.53,-11.7,2936.29],"models":["main","fine"],"houses":[{"base":-1194,"x":4554.2,"z":2964.8,"wall":14209734,"reach":8,"hide":1},{"base":-1171,"x":4532.5,"z":2935.9,"wall":14209734,"reach":24,"hide":1}],"walls":[]},
+ "vankila": {"at":[2250.4,-15.0,177.9],"models":["main","fine"],"houses":[{"base":-1502,"x":2254.1,"z":181.5,"wall":14209734,"reach":26,"hide":1}],"walls":[]}
 }

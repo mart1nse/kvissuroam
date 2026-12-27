@@ -10,7 +10,7 @@ import TEMPPELI from './halls/temppeli.json';
 import TUOMIO from './halls/tuomio.json';
 import USPENSKI from './halls/uspenski.json';
 
-export const { hallsWorld, createHalls } = hallsOf([
+export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: HALLI },              // the Old Market Hall: from end to end between its stalls, and across through the cross house
   { plan: KALLIO },             // Kallio Church: under its great arch down the middle aisle, back along the sides under the galleries
   { plan: MUSEO },              // the National Museum: from the street under the painted vault, round by the prehistory hall, through the church hall, out to the gravel yard

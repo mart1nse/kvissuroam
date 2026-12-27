@@ -4,8 +4,10 @@
 import { hallsOf } from '../tartu/halls.js';
 import KULTUUR from './halls/kultuur.json';
 import JAAM from './halls/jaam.json';
+import KIRIK from './halls/kirik.json';
 
 export const { hallsWorld, createHalls } = hallsOf([
   { plan: KULTUUR },                               // the culture centre on the central square
   { plan: JAAM },                                  // the railway station
+  { plan: KIRIK },                                 // the church of Mary Magdalene
 ]);

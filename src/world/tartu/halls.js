@@ -101,6 +101,11 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
         if ((d.up || H[r * G.n + c] > raw) && within(d.p, s.x0 + c * G.res, s.z0 + r * G.res)) H[r * G.n + c] = raw;
     }
   });
+  // (and the drawn ground cut level along the walls outside which it stands higher than the floor)
+  if (PLAN.cuts) {
+    const mine = PLAN.cuts.map(([q, y]) => ({ q: q.map(([u, v]) => [X(u, v), Z(u, v)]), y: () => y })), before = world.groundCuts;
+    world.groundCuts = (step) => (before ? [...before(step), ...mine] : mine);
+  }
   // no tree, bush, lamp or bench of the map's stands in it, nor within 5 m of a door
   const ways = doors.map((d) => { const u = d.a[0] + d.d[0] * d.w / 2, v = d.a[1] + d.d[1] * d.w / 2; return [X(u, v), Z(u, v), d.w / 2 + 2.5]; }), house = shape(PLAN.hide), inHouse = over((u, v) => (inside(house, u, v) || floorY(u, v) > -Infinity ? 1 : 0));
   world.addClearing({ ...box, test: (px, pz) => inHouse(px, pz) === 1 || ways.some(([a, b, r]) => Math.hypot(px - a, pz - b) < r), bushes: true });

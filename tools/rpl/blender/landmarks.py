@@ -173,6 +173,7 @@ def kr_front(k):
             for a, b in zip(Q, Q[1:]): B.quad(k, 'wall', [(a[0], -0.16, a[1]), (b[0], -0.16, b[1]), (b[0], 0, b[1]), (a[0], 0, a[1])], trim_col(LIME), (c - (a[0] + b[0]) / 2, 0, -max(0.0, (a[1] + b[1]) / 2 - 12.8)))
             B.quad(k, 'wall', [(c - 0.36, -0.16, 11.6), (c + 0.36, -0.16, 11.6), (c + 0.36, 0, 11.6), (c - 0.36, 0, 11.6)], trim_col(LIME), (0, 0, 1))
         B.block(k, 'wall', c + 0.44, c + p - 0.44, 0, 0.05, 11.6, 12.8, trim_col(LIME), 0.02) if i < n - 1 else None
+    holes.append((L / 2 - 1.6, L / 2 + 1.6, -0.7, 5.05))               # (the portal: its doors stand open into kirikin.py's nave)
     masonry(k, B, 0, L, -0.7, 13.85, 0, LIME, holes, 'kf', other=WARM)
     ledge(k, B, 0, L, 11.2, 0, 0.2, ZINC, 0.16, ends=False)
     frieze(k, B, 0.35, L - 0.35, 10.85, 0.09, LIME, 0.6)
@@ -188,36 +189,30 @@ def kr_front(k):
     stone_cross(k, 0, vg - 0.27, 20.95, 1.25)
     rt = lambda u: 13.82 + 6.11 * (1 - abs(u) / 8.3)                  # the great roof runs on between the towers to the gable
     for e in (-1, 1): seams(k, [(e * H, vg - 0.6, rt(H)), (e * H, NV0, rt(H)), (0, NV0, rt(0)), (0, vg - 0.6, rt(0))], 9, 0xccd3d9, (e * 6, 0, 8), ('kfr', e), 0.08)
-    # the porch: a gabled front of smooth stone, a deep round arch, red leaves under a plain tympanum
+    # the porch: a gabled front of smooth stone, a deep round arch. In life it is 2.1 m between its innermost stones with red leaves under a plain tympanum; here 3 m, open, for a car
     P, h2 = Face((-2.3, W + 0.85), (2.3, W + 0.85)), 2.3
-    r, sp = 1.42, 3.95
+    r, sp = 1.8, 3.35
     smooth = trim_col(LIME)
     gt = lambda s: 5.3 + (7.75 - 5.3) * (1 - abs(s - h2) / h2)
     A = arc(h2, sp, r, 12)
     for a, b in ((0, h2 - r), (h2 + r, 2 * h2)): P.quad(k, 'wall', [(a, 0, 0.0), (b, 0, 0.0), (b, 0, sp), (a, 0, sp)], smooth)
     P.quad(k, 'wall', [(0, 0, sp), (h2 - r, 0, sp), (h2 - r, 0, gt(h2 - r)), (0, 0, gt(0))], smooth); P.quad(k, 'wall', [(h2 + r, 0, sp), (2 * h2, 0, sp), (2 * h2, 0, gt(0)), (h2 + r, 0, gt(h2 + r))], smooth)
     for a, b in zip(A, A[1:]): P.quad(k, 'wall', [(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], 0, gt(b[0])), (a[0], 0, gt(a[0]))], smooth)
-    for i, (rr, d) in enumerate(((r, 0.0), (r - 0.18, -0.24), (r - 0.36, -0.46))):          # three orders, each a step further in
-        d1 = d - 0.24 if i < 2 else d - 0.3
+    for i, (rr, d) in enumerate(((r, 0.0), (r - 0.15, -0.24), (r - 0.3, -0.46))):          # three orders, each a step further in
+        d1 = d - 0.24 if i < 2 else d - 0.42
         Q = [(h2 - rr, 0.0), *arc(h2, sp, rr, 12), (h2 + rr, 0.0)]
         for a, b in zip(Q, Q[1:]): P.quad(k, 'wall', [(a[0], d1, a[1]), (b[0], d1, b[1]), (b[0], d, b[1]), (a[0], d, a[1])], shade(smooth, 0.95), (h2 - (a[0] + b[0]) / 2, 0, -max(0.0, (a[1] + b[1]) / 2 - sp)))
-        if i < 2: ring_band(k, P, h2, 0.0, sp, rr - 0.18, rr, d1 - 0.01, d1, shade(smooth, 1.02), n=12)
-    rr, d = r - 0.36, -0.76
-    k.parts['wall'].append(('quads', [[P.at(a, d, b) for a, b in arc(h2, sp, rr, 12)]], shade(smooth, 0.92), P.out(0, 1, 0)))
-    P.rect(k, 'wall', h2 - rr, h2 + rr, 3.25, sp, d, shade(smooth, 0.92)); P.block(k, 'wall', h2 - rr, h2 + rr, d, d + 0.07, 3.2, 3.36, smooth, 0.02)
+        if i < 2: ring_band(k, P, h2, 0.0, sp, rr - 0.15, rr, d1 - 0.01, d1, shade(smooth, 1.02), n=12)
     for e in (-1, 1):
-        a, b = sorted((h2 + e * 0.02, h2 + e * rr)); P.rect(k, 'wall', a, b, 0.4, 3.2, d + 0.01, shade(RED, 0.85))
-        for y0, y1 in ((0.6, 1.2), (1.34, 2.05), (2.19, 3.05)):
-            s0_, s1_ = sorted((h2 + e * 0.13, h2 + e * (rr - 0.12))); P.block(k, 'wall', s0_, s1_, d, d + 0.06, y0, y1, shade(RED, 0.95 + 0.1 * rnd('kd', e, y0)), 0.04)
-        pipe(k, [P.at(h2 + e * 0.08, d + 0.02, 1.5), P.at(h2 + e * 0.08, d + 0.09, 1.53), P.at(h2 + e * 0.08, d + 0.09, 1.78), P.at(h2 + e * 0.08, d + 0.02, 1.81)], 0.014, 5, 0xc9b27a, 'wall')
         for a, b in ((h2 + e * r, h2 + e * 2.3),): s0_, s1_ = sorted((a, b)); P.block(k, 'wall', s0_ - 0.04, s1_ + 0.04, 0, 0.1, sp - 0.25, sp - 0.05, smooth, 0.03); P.block(k, 'wall', s0_ - 0.02, s1_ + 0.02, 0, 0.09, 0.0, 0.95, shade(smooth, 0.97), 0.05)
         q = Face((2.3, W + 0.85), (2.3, W)) if e > 0 else Face((-2.3, W), (-2.3, W + 0.85))
         masonry(k, q, 0, 0.85, -0.7, 5.4, 0, LIME, seed=('kps', e), other=WARM)
     coping(k, (-2.62, 5.05), (0, 7.8), W, W + 1.05, 0.2, ZINC); coping(k, (0, 7.8), (2.62, 5.05), W, W + 1.05, 0.2, ZINC)
     stone_cross(k, 0, W + 0.85, 7.95, 0.85)
-    turned(k, [(0.0001, 3.5), (0.12, 3.56), (0.16, 3.68), (0.1, 3.8), (0.0001, 3.84)], 8, 0xffe9c8, 0, W + 0.32, to='lit')
-    # the steps, a rail of steel up their side
-    for i in range(3): k.box('stone', -2.75 + 0.0 * i, 2.75, W, W + 2.75 - 0.36 * i, -0.4 if not i else 0.02 + 0.14 * i, 0.16 + 0.14 * i, shade(0xb9b4ab, 0.95 + 0.04 * i))
+    turned(k, [(0.0001, 4.42), (0.12, 4.48), (0.16, 4.6), (0.1, 4.72), (0.0001, 4.76)], 8, 0xffe9c8, 0, W + 0.32, to='lit')
+    # the steps to both sides of the ramp that the open doors have (kirikin.py's), a rail of steel up their side
+    for i in range(3):
+        for a, b in ((-2.75, -1.72), (1.72, 2.75)): k.box('stone', a, b, W, W + 2.75 - 0.36 * i, -0.4 if not i else 0.02 + 0.14 * i, 0.16 + 0.14 * i, shade(0xb9b4ab, 0.95 + 0.04 * i))
     pipe(k, [(2.2, W + 2.6, 0.2), (2.2, W + 2.6, 1.1), (2.2, W + 1.2, 1.35), (2.2, W + 1.2, 0.45)], 0.024, 6, 0x6d7078, 'wall')
 
 
@@ -301,7 +296,7 @@ def kr_nave(k, bays, east):
             for d in (-0.95, 0.95): holes.append(arched(k, f, m + d, 4.95, 8.0, 0.62, 0, LIME, 0.2, ('kn', side, east, i, d), nx=3, ny=6, deep=0.4, bars=0x5a4a48, sill=False))
             door = side > 0 and east and i == 0
             if door:
-                holes.append((m - 1.35, m + 1.35, 0.0, 4.2)); aisle_door(k, f, m)
+                holes.append((m - 1.72, m + 1.72, -0.7, 4.6)); aisle_door(k, f, m)
             else:
                 for d in (-1.1, 0, 1.1): holes.append(arched(k, f, m + d, 2.55, 3.4, 0.3, 0, LIME, 0.13, ('kns', side, east, i, d), nx=1, ny=3, deep=0.34, bars=0x5a4a48, sill=False))
             ledge(k, f, m - 2.5, m + 2.5, 4.5, 0, 0.2, ZINC, 0.18)
@@ -341,18 +336,13 @@ def kr_nave(k, bays, east):
 
 
 def aisle_door(k, f, m):
-    """The side door in the third bay: a round arch in a smooth frame, brown leaves, two steps."""
-    smooth = trim_col(LIME); r, sp = 0.92, 2.55
+    """The side door in the third bay: a round arch in a smooth frame. In life 1.8 m wide with brown leaves over two steps; here 2.7 m, open, the ramp kirikin.py's."""
+    smooth = trim_col(LIME); r, sp, w, top = 1.36, 2.75, 1.72, 4.6
     A = arc(m, sp, r, 10)
-    for a, b in ((m - 1.35, m - r), (m + r, m + 1.35)): f.rect(k, 'wall', a, b, 0, sp, 0.05, smooth)
-    for a, b in zip(A, A[1:]): f.quad(k, 'wall', [(a[0], 0.05, a[1]), (b[0], 0.05, b[1]), (b[0], 0.05, 4.2), (a[0], 0.05, 4.2)], smooth)
-    for a, b in ((m - 1.35, m - r), (m + r, m + 1.35)): f.rect(k, 'wall', a, b, sp, 4.2, 0.05, smooth)
-    Q = [(m - r, 0.0), *A, (m + r, 0.0)]
+    for a, b in ((m - w, m - r), (m + r, m + w)): f.rect(k, 'wall', a, b, -0.7, sp, 0.05, smooth); f.rect(k, 'wall', a, b, sp, top, 0.05, smooth)
+    for a, b in zip(A, A[1:]): f.quad(k, 'wall', [(a[0], 0.05, a[1]), (b[0], 0.05, b[1]), (b[0], 0.05, top), (a[0], 0.05, top)], smooth)
+    Q = [(m - r, -0.7), *A, (m + r, -0.7)]
     for a, b in zip(Q, Q[1:]): f.quad(k, 'wall', [(a[0], -0.4, a[1]), (b[0], -0.4, b[1]), (b[0], 0.05, b[1]), (a[0], 0.05, a[1])], shade(smooth, 0.94), (m - (a[0] + b[0]) / 2, 0, -max(0.0, (a[1] + b[1]) / 2 - sp)))
-    k.parts['wall'].append(('quads', [[f.at(a, -0.4, b) for a, b in Q]], shade(RED, 0.8), f.out(0, 1, 0)))
-    for e in (-1, 1):
-        for y0, y1 in ((0.4, 1.2), (1.35, 2.4)): s0, s1 = sorted((m + e * 0.1, m + e * 0.8)); f.block(k, 'wall', s0, s1, -0.4, -0.34, y0, y1, RED, 0.03)
-    for i in range(2): f.block(k, 'stone', m - 1.5, m + 1.5, 0, 1.3 - 0.4 * i, -0.4, 0.15 + 0.15 * i, 0xb9b4ab, 0.02)
 
 
 def kr_choir(k):

@@ -39,7 +39,7 @@ for s in (1.05, L - 1.05): F.box('plaster', s - 1.05, s + 1.05, 0, 0.3, 4.5, 18.
 for i in range(3):
     for h in (-1, 1): s = m + h * (4.6 + 3.55 * i); stencil(F, s, 1.75, 7.4, 11.4); mark(F, s, 11.7, 12.45); F.box('plaster', s + h * 1.775 - 0.42, s + h * 1.775 + 0.42, 0, 0.2, 4.5, 12.7, ROSE, 'bt')
 F.cut(m, 3.6, 5.1, 8.0, depth=0.6, floor=False);      # (the door to the square stands open: tirgusin.py)
- stencil(F, m, 3.6, 8.7, 11.4, nx=6, ny=6, lit=True); F.box('stone', m - 2.4, m + 2.4, 0, 1.4, 8.15, 8.32, 0xc9d3d6, '')
+stencil(F, m, 3.6, 8.7, 11.4, nx=6, ny=6, lit=True); F.box('stone', m - 2.4, m + 2.4, 0, 1.4, 8.15, 8.32, 0xc9d3d6, '')
 for h in (-1, 1): F.box('plaster', m + h * 2.4 - 0.45, m + h * 2.4 + 0.45, 0, 0.3, 4.5, 12.7, ROSE, 'bt'); F.lantern(m + h * 2.4, 8.4)
 foot(F, 1.2); F.mould(0, L, 12.75, [(0.0, 0.0), (0.16, 0.05), (0.2, 0.26), (0.46, 0.4), (0.46, 0.62), (0.56, 0.68), (0.56, 0.84), (0.0, 0.9)], dim(ROSE, 1.06)); F.copings(dim(CREAM, 1.05), 0.18, 0.16, -0.45); F.done(rows=[13.6])
 c = (T0 + T1) / 2; hv = (T1 - T0) / 2 - 0.35

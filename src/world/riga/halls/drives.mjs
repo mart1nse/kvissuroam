@@ -10,6 +10,19 @@ export const DRIVES = {
   melngalvji: {
     'the great door, through the arches, round the festival hall, the side street': [[9.9, 18], [8.9, 10], [8.2, 5], [6.8, 0.6], [6.8, -5], [8, -14], [12, -15], [16, -12.6], [20, -12.3], [24, -12.3], [31, -12.4]],
   },
+  tirgusb: {
+    'in from the canal, over the cross street, down a side aisle, out to the market': [[0, -3], [0, 6], [0, 20], [1.5, 25.5], [5, 28], [7.3, 32], [7.5, 40], [7.1, 46], [4.5, 49.5], [1.2, 52.5], [0, 57], [0, 80]],
+  },
+  tirgusc: {
+    'in from the canal, over the cross street, down a side aisle, out to the market': [[0, -3], [0, 6], [0, 20], [1.5, 25.5], [5, 28], [7.3, 32], [7.5, 40], [7.1, 46], [4.5, 49.5], [1.2, 52.5], [0, 57], [0, 80]],
+  },
+  tirgusd: {
+    'in from the canal, over the cross street, down a side aisle, out to the market': [[0, -3], [0, 6], [0, 20], [1.5, 25.5], [5, 28], [7.3, 32], [7.5, 40], [7.1, 46], [4.5, 49.5], [1.2, 52.5], [0, 57], [0, 80]],
+  },
+  tirgusg: {
+    'in from the street, a side aisle, out to the square': [[0, -3], [0, 6], [0, 19], [1.2, 24], [4.5, 27], [6.9, 31], [7.2, 40], [7.1, 50], [4.5, 55], [0, 56.6], [-10, 56.6], [-22, 56.6]],
+    'in from the yard and down the whole hall': [[0, 116], [0, 105], [0, 60], [0, 10], [0, -3]],
+  },
 };
 export const ROOFS = {};
 export const SHORT = {};

@@ -3,14 +3,16 @@ then landmarks.py --file kirik
 
 Its outside is landmarks.py's, in the same frame (u along the west front to the south, v out to the street), its two doors opened there. Both are the real ones: the west portal
 between the towers and the side door in the south aisle's third bay, each about a metre wider than in life. No plan was found. What the outside tells is kept: the four bays, the high
-nave over its narrow aisles, every window, the choir's five sides. The altar and the pulpit are of Ackermann's and Rabe's workshops and the organ is the Kriisa brothers' (written so
-of the church); how they look here, the pews and where each thing stands are made up, with ways left for a car."""
+nave over its narrow aisles, every window, the choir's five sides. The nave and its west end are after a photograph taken from under the great chandelier: a barrel ceiling of
+dark boards on darker ribs, the grey pipes stepping up in a deep round arch, the loft's white boarded front on blue-grey posts with carved brackets, the wide door in mustard, cream
+pews with shaped ends, the red runner on grey stone. The choir, the altar and the pulpit (of Ackermann's and Rabe's workshops, so written of the church) and where each thing stands
+are made up, with ways left for a car."""
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tartu', 'blender'))
-from sights import *                                                   # noqa: E402,F403
+from furnish import *                                                   # noqa: E402,F403
 
-PLASTER, PIER, HONEY, DADO, DARKW, GILT, DOORC = 0xf0eadc, 0xe3dacb, 0xd3b68c, 0xcfc3b4, 0x6b4a3a, 0xc9a45c, 0x8a3a3e
+PLASTER, PIER, BOARDS, DADO, DARKW, GILT, DOORC, MUST, BLUEG, CREAM = 0xf1ecdf, 0xe4ddd0, 0x6d4530, 0xcfc8bb, 0x5a3e30, 0xb98f45, 0x8a3a3e, 0x9c7436, 0x66717f, 0xeee6d2
 O, E0 = (-2743.8, 1751.78), 63.4                                          # (where landmarks.py's front has its middle and its y 0)
 P0 = [(-4.77, -0.5), (4.77, -0.5), (4.77, -0.25), (11.07, -0.25), (11.07, -6.55), (9.95, -6.55), (9.95, -36.2), (9.45, -36.2), (9.45, -46.0), (6.7, -48.75)]
 RIM = P0 + [(-u, v) for u, v in P0[:1:-1]]
@@ -25,18 +27,18 @@ vault_ = lambda u, v=0: SPRING + RISE * math.sqrt(max(0.0, 1 - min(1.0, abs(u) /
 curve = lambda l, n=16: [(l.L * j / n, vault_(l.p(l.L * j / n)[0])) for j in range(n + 1)]
 
 # ---------------------------------------------------------------- the doors
-west = gate('the west portal', WEST, WEST.at(0, 0), 3.0, 4.55, far=3.2, wood=DOORC, trim=None, wall=0xd8d1c3, inwall=PLASTER, col2=DOORC, deep=0.3)
-south = gate('the south door', SOUTH, SOUTH.at(9.95, MIDS[2]), 2.7, 3.75, far=2.4, wood=DOORC, trim=None, wall=0xd8d1c3, inwall=PLASTER, col2=DOORC, deep=0.3)
+west = gate('the west portal', WEST, WEST.at(0, 0), 3.0, 4.55, far=3.2, wood=DOORC, trim=None, wall=0xd8d1c3, inwall=0xe9dcb8, col2=MUST, deep=0.3)
+south = gate('the south door', SOUTH, SOUTH.at(9.95, MIDS[2]), 2.7, 3.75, far=2.4, wood=DOORC, trim=None, wall=0xd8d1c3, inwall=0xe9dcb8, col2=MUST, deep=0.3)
 
 # ---------------------------------------------------------------- the floors: the porch under the towers, nave, aisles, choir
-flags = lambda a, b: (0xd9cfbf, 0xbfb1a0)[(a + b) % 2]
+flags = lambda a, b: dim(0x8d9196, 0.94 + 0.05 * ((a * 5 + b * 3) % 4))
 NAVE = box(-HALF, V1, HALF, V0)
 CH = 6.05; CV, CK, C1 = -45.1, CH * 0.4142, -36.6; OCT = [(CH, C1), (CH, CV + CH * 0.5858), (CK, CV), (-CK, CV), (-CH, CV + CH * 0.5858), (-CH, C1)]; CHOIR = Polygon(OCT)
 LOFT = Y + 4.1                                                             # (the organ loft's floor)
-hall(NAVE, 'lit slabs', flags, None, 1.2, cy=SPRING); vault(NAVE, vault_, 1.6, HONEY, 'lit boards')
-hall(box(-4.0, V0, 4.0, -1.4), 'lit slabs', flags, 0xe9e0cf, 1.2, cy=LOFT - 0.35, csize=1.4)
-for a, b in ((-9.05, -HALF), (HALF, 9.05)): hall(box(a, V1, b, V0), 'lit slabs', 0xcabda9, PLASTER, 1.2, cy=AISLE_Y)
-hall(box(-4.9, C1, 4.9, V1), 'lit slabs', flags, None, 1.2, cy=SPRING); hall(CHOIR, 'lit slabs', lambda a, b: (0xd8c3b0, 0xa98c80)[(a + b) % 2], None, 1.2, cy=E0 + 12)
+hall(NAVE, 'lit slabs', flags, None, 1.2, cy=SPRING); vault(NAVE, vault_, 1.6, BOARDS, 'lit boards')
+hall(box(-4.0, V0, 4.0, -1.4), 'lit slabs', flags, 0x8a5a3e, 1.2, cy=LOFT - 0.35, csize=1.4)
+for a, b in ((-9.05, -HALF), (HALF, 9.05)): hall(box(a, V1, b, V0), 'lit slabs', flags, PLASTER, 1.2, cy=AISLE_Y)
+hall(box(-4.9, C1, 4.9, V1), 'lit slabs', flags, None, 1.2, cy=SPRING); hall(CHOIR, 'lit slabs', lambda a, b: (0xb9b6b0, 0x8d9196)[(a + b) % 2], None, 1.2, cy=E0 + 12)
 norms = [(1, 0), (0.7071, -0.7071), (0, -1), (-0.7071, -0.7071), (-1, 0)]; CM = CV + CH
 dome = lambda u, v: E0 + 12.0 + 3.0 * math.sqrt(max(0.0, 1 - min(1.0, max(u * a + (v - CM) * b for a, b in norms) / CH) ** 2))
 vault(CHOIR, dome, 1.1, 0xb9cbd6)
@@ -63,13 +65,13 @@ for e in (-1, 1):
         for j in range(-2, 3): o = Op(V0 - m + j * 1.12, 0.72, E0 + 9.95, E0 + 11.9); sheet(i, 'lit render', A, o.poly(0.1).difference(o.poly()), PIER, 0.03, size=9); sheet(i, 'lit render', A, o.poly(), 0xdccfbe, 0.012, size=9)
     for v in [b for a, b in BAYS[:3]] + [V0 - 0.35, V1 + 0.35]:
         s = V0 - v; c = A.p(s, 0.02); i.lathe('lit render', *c, [(0.34, Y), (0.34, Y + 0.3), (0.24, Y + 0.42), (0.22, SPRING - 0.95), (0.27, SPRING - 0.85), (0.24, SPRING - 0.78), (0.42, SPRING - 0.3), (0.42, SPRING - 0.1)], PIER, 10, cap=False)
-for v in [b for a, b in BAYS[:3]] + [V0 - 0.35, V1 + 0.35]:
-    rib(i, [(HALF * math.cos(t) * 0.985, v, SPRING + RISE * math.sin(t) - 0.06) for t in np.linspace(0, math.pi, 17)], 0.36, 0.2, PLASTER)
+for v in np.arange(V1 + 0.4, V0, 1.41):                                 # (the ceiling's dark ribs, close together)
+    rib(i, [(HALF * math.cos(t) * 0.985, v, SPRING + RISE * math.sin(t) - 0.08) for t in np.linspace(0, math.pi, 15)], 0.2, 0.16, 0x3f2a20)
 
 # the west wall: the towers' feet, between them the porch below and the loft over it; the wall with the arch to the choir
-W_ = Line((HALF, V0), (-HALF, V0), (0, -1)); wide = Op(HALF, 8.0, Y, Y + 11.6); arches(W_, 0.6, [wide], Y, curve(W_), [(0, SPRING), (W_.L, SPRING)], PLASTER, trim=PIER, band=0.3)
-for e in (-1, 1): z = Line((e * 4.0, -1.4), (e * 4.0, V0 + 0.61), (-e, 0)); inner(z, [], Y, E0 + 12.4, PLASTER, dado=dado); wall(z.a, z.b, z.n, LOFT)
-gable = [Op(WEST.at(d, 0), 0.6, E0 + 11.5, E0 + 13.0) for d in (-2.34, 0.0, 2.34)]; lining(WEST, [west], Y, E0 + 12.4, PLASTER, s0=WEST.at(-4.0, 0), s1=WEST.at(4.0, 0), dado=dado); tiles(i, 'lit render', box(-4.0, V0 + 0.6, 4.0, -1.4), E0 + 12.4, 1.5, PLASTER, -1)
+W_ = Line((HALF, V0), (-HALF, V0), (0, -1)); wide = Op(HALF, 8.0, Y, Y + 11.6); arches(W_, 0.6, [wide], Y, curve(W_), [(0, SPRING), (W_.L, SPRING)], PLASTER, trim=PIER, band=0.3); [sheet(i, 'lit render', W_, wide.poly(d + 0.16).difference(wide.poly(d)).difference(box(0, Y, W_.L, LOFT + 1.0)), dim(PIER, q), 0.04 + d * 0.3, size=9) for d, q in ((0.34, 0.82), (0.62, 1.04))]
+for e in (-1, 1): z = Line((e * 4.0, -1.4), (e * 4.0, V0 + 0.61), (-e, 0)); inner(z, [], Y, LOFT - 0.35, 0xe9dcb8); inner(z, [], LOFT, E0 + 12.4, PLASTER); wall(z.a, z.b, z.n, LOFT)
+gable = [Op(WEST.at(d, 0), 0.6, E0 + 11.5, E0 + 13.0) for d in (-2.34, 0.0, 2.34)]; lining(WEST, [west], Y, LOFT - 0.35, 0xe9dcb8, s0=WEST.at(-4.0, 0), s1=WEST.at(4.0, 0)); lining(WEST, [], LOFT, E0 + 12.4, PLASTER, s0=WEST.at(-4.0, 0), s1=WEST.at(4.0, 0)); tiles(i, 'lit render', box(-4.0, V0 + 0.6, 4.0, -1.4), E0 + 12.4, 1.5, PLASTER, -1)
 T_ = Line((-HALF, V1), (HALF, V1), (0, 1)); ARCH = Op(HALF, 9.8, Y, Y + 11.2); arches(T_, V1 - C1, [ARCH], Y, curve(T_), [(0, E0 + 14), (T_.L, E0 + 14)], PLASTER, trim=GILT, band=0.14)
 letters(i, T_, HALF - width('AU OLGU JUMALALE KÕRGES', 0.42) / 2, Y + 11.9, 'AU OLGU JUMALALE KÕRGES', 0.42, 0x9a7a45, 0.03, 'lit paint', 0.02)
 
@@ -91,19 +93,44 @@ for p, q in zip(OCT, OCT[1:]):
 
 # ---------------------------------------------------------------- the organ loft over the west door, its front a little way out into the nave
 front_ = Line((HALF - 0.05, V0 - 1.7), (-HALF + 0.05, V0 - 1.7), (0, -1)); over_ = box(-HALF + 0.05, V0 - 1.7, HALF - 0.05, V0)
-tiles(i, 'lit boards', over_, LOFT - 0.35, 1.5, 0xe9e0cf, -1); tiles(i, 'lit boards', unary_union([over_, box(-4.0, V0, 4.0, -1.4)]), LOFT, 2.4, OAK2, 1)
-hall(over_, None, None, cy=LOFT - 0.35)
-front_.block(i, 'lit boards', 0, front_.L, -0.12, 0.0, LOFT - 0.5, LOFT + 1.0, 0xe6dac4, 'az'); front_.block(i, 'lit wood', 0, front_.L, -0.22, 0.1, LOFT + 1.0, LOFT + 1.1, DARKW, 'az'); front_.block(i, 'lit wood', 0, front_.L, 0.0, 0.08, LOFT - 0.5, LOFT - 0.38, DARKW, 'iaz')
-for j in range(11): o = Op(0.65 + j * 1.25, 0.8, LOFT - 0.2, LOFT + 0.82); sheet(i, 'lit render', front_, o.poly(0.07).difference(o.poly()), GILT, 0.03, size=9); sheet(i, 'lit render', front_, o.poly(), 0xb9cbd6, 0.012, size=9)
-for u in (-4.6, 4.6): column(i, u, V0 - 1.35, 0.19, PIER, y1=LOFT - 0.35)
-organ(i, Line((-4.0, -3.2), (4.0, -3.2), (0, -1)), 4.0, LOFT, 6.8, 7.4, 0x8a5f42, GILT)
-for u in (-2.6, 2.6): H.lamps.append((u, -5.6, LOFT - 0.6, 2.4)); i.lathe('lamp', u, -5.6, [(0.0, LOFT - 0.6), (0.2, LOFT - 0.5), (0.12, LOFT - 0.36)], 0xfff0d2, 8, cap=False)
-for u in (-3.0, 0.0, 3.0): H.lamps.append((u, V0 - 1.0, LOFT + 2.6, 1.0))
+tiles(i, 'lit boards', unary_union([over_, box(-4.0, V0, 4.0, -1.4)]), LOFT, 2.4, OAK2, 1)
+hall(over_, None, ceil=0x8a5a3e, csize=1.5, cpart='lit boards', cy=LOFT - 0.35)
+front_.block(i, 'lit render', 0, front_.L, -0.1, 0.0, LOFT - 0.1, LOFT + 1.0, 0xe6ebee, 'az'); front_.block(i, 'lit wood', 0, front_.L, -0.22, 0.12, LOFT + 1.0, LOFT + 1.12, CREAM, 'az'); front_.block(i, 'lit wood', 0, front_.L, 0.0, 0.1, LOFT - 0.14, LOFT + 0.02, CREAM, 'iaz')
+front_.block(i, 'lit wood', 0, front_.L, -0.16, 0.06, LOFT - 0.62, LOFT - 0.14, BLUEG, 'az')       # (the beam it stands on)
+FIELD = front_.L / 8
+for j in range(9):                                                     # (the front: fields of upright white boards between cream posts, a bracket under each)
+    s = FIELD * j; front_.block(i, 'lit wood', max(0, s - 0.09), min(front_.L, s + 0.09), 0.0, 0.11, LOFT, LOFT + 1.0, CREAM, 'i'); front_.block(i, 'lit wood', max(0, s - 0.07), min(front_.L, s + 0.07), 0.05, 0.3, LOFT - 0.32, LOFT - 0.14, BLUEG, 'i')
+    if j < 8:
+        front_.block(i, 'lit wood', s + 0.09, s + FIELD - 0.09, 0.0, 0.05, LOFT + 0.82, LOFT + 1.0, CREAM, 'i')
+        for x in np.arange(s + 0.27, s + FIELD - 0.12, 0.18): front_.block(i, 'lit render', x, x + 0.02, 0.0, 0.012, LOFT + 0.06, LOFT + 0.82, 0x9aa4ac, 'itb')
+POSTS = (-5.3, -2.35, 2.35, 5.3)
+for u in POSTS:                                                        # (its timber posts: square, waisted, a carved head, a curved bracket to each side)
+    v = V0 - 1.62; i.lathe('lit wood', u, v, [(0.24, Y), (0.24, Y + 0.5), (0.17, Y + 0.6), (0.17, LOFT - 1.7), (0.24, LOFT - 1.6), (0.24, LOFT - 1.42), (0.18, LOFT - 1.34), (0.18, LOFT - 0.6)], BLUEG, 4, cap=False); post(u, v, 0.2, 0.2, LOFT)
+    for d in (-1, 1):
+        P = [(d * 0.15, -1.5), (d * 0.3, -1.12), (d * 0.62, -0.78), (d * 1.0, -0.62), (d * 0.15, -0.62)]
+        for o, n in ((0.05, 1), (-0.05, -1)): i.face('lit wood', [(u + a, v + o, LOFT + b) for a, b in P], BLUEG, (0, n, 0))
+        [i.face('lit wood', [(u + a[0], v - 0.05, LOFT + a[1]), (u + a[0], v + 0.05, LOFT + a[1]), (u + b[0], v + 0.05, LOFT + b[1]), (u + b[0], v - 0.05, LOFT + b[1])], dim(BLUEG, 0.8), (d * 0.7, 0, -0.7)) for a, b in zip(P[:3], P[1:4])]
+    for v_ in (V0 - 0.1, -3.4) if abs(u) < 4 else (V0 - 0.1,):         # (brown ones behind them, each with a cup of light)
+        x = u * 1.1 if abs(u) < 4 else u; i.lathe('lit wood', x, v_, [(0.17, Y), (0.17, Y + 0.4), (0.12, Y + 0.5), (0.12, LOFT - 1.5), (0.17, LOFT - 1.4), (0.13, LOFT - 1.2), (0.13, LOFT - 0.35)], 0x7a5a45, 4, cap=False); post(x, v_, 0.15, 0.15, LOFT)
+        e = -1 if u > 0 else 1; i.lathe('lit render', x + 0.26 * e, v_ - 0.1, [(0.03, LOFT - 1.75), (0.09, LOFT - 1.55), (0.12, LOFT - 1.45)], GILT, 7, cap=False); i.lathe('lamp', x + 0.26 * e, v_ - 0.1, [(0.11, LOFT - 1.46), (0.13, LOFT - 1.2), (0.05, LOFT - 1.18)], 0xffe2a8, 7, cap=False); H.lamps.append((x + 0.55 * e, v_ - 0.2, LOFT - 1.2, 1.5))
+for u in np.arange(-6.2, 6.3, 1.24): i.bar('lit wood', (u, V0 - 1.7, LOFT - 0.42), (u, V0, LOFT - 0.42), 0.12, 0.14, BLUEG, 't')
+for u in np.arange(-3.6, 3.7, 1.2): i.bar('lit wood', (u, V0, LOFT - 0.42), (u, -1.4, LOFT - 0.42), 0.12, 0.14, 0x7a6a60, 't')
+ORG = Line((-4.0, -3.4), (4.0, -3.4), (0, -1)); ORG.block(i, 'lit wood', 0.2, 7.8, -1.3, 0.05, LOFT, LOFT + 1.5, 0x9da3a6, 'ib'); ORG.sheet(i, 'lit render', 0.2, 7.8, LOFT + 1.5, LOFT + 6.0, 0x3b3c40, -0.5)
+for a, b, h0, h1, way, o in ((0.45, 1.55, 3.3, 3.6, 0, 0.0), (1.62, 2.72, 3.9, 5.5, 1, 0.12), (2.86, 5.14, 6.2, 7.5, 0, 0.3), (5.28, 6.38, 3.9, 5.5, -1, 0.12), (6.45, 7.55, 3.3, 3.6, 0, 0.0)):       # (the pipes: grey, tallest in the middle, stepping down to each side)
+    n = round((b - a) / 0.19)
+    for j in range(n):
+        t = (j + 0.5) / n; q = 1 - abs(2 * t - 1) if way == 0 else t if way > 0 else 1 - t; top = LOFT + 0.9 + h0 + (h1 - h0) * q; p = ORG.p(a + (b - a) * t, o - 0.1); g = dim(0xb4b9c0, 0.92 + 0.14 * rnd.random())
+        i.lathe('lit metal', *p, [(0.035, LOFT + 1.5), (0.085, LOFT + 1.95), (0.085, top)], g, 7, cap=False); i.lathe('lit render', *ORG.p(a + (b - a) * t, o - 0.02), [(0.012, LOFT + 2.02), (0.03, LOFT + 2.1), (0.0, LOFT + 2.22)], 0x2f3034, 4, cap=False)
+    for x in (a - 0.03, b + 0.03): ORG.block(i, 'lit wood', x - 0.035, x + 0.035, o - 0.3, o, LOFT + 1.5, LOFT + 0.9 + (h0 if way == 0 or (way > 0) == (x < a + 0.1) else h1) + 0.25, 0xc9ccd0, 'ib')
+for n, u in enumerate((-3.72, 3.72)):                                  # (boards that tell of the church, black, to each side of the door)
+    q = Line((u, -5.6), (u, -2.2), (-1 if u > 0 else 1, 0))
+    for a, b in ((0.1, 1.05), (1.15, 2.1), (2.2, 3.15)): panel(i, q, (a + b) / 2, Y + 0.35, b - a, 1.95, 0, 0x26262a, 0.02, 'flat', lambda x, y: 0xe9e2d0 if y > 0.86 and x < 0.6 else 0x4b5563 if y < 0.35 else 0x33343a if int(y * 16) % 2 else 0x26262a)
+for u in (-3.0, 0.0, 3.0): H.lamps.append((u, V0 - 1.0, LOFT + 2.6, 2.2))
 
 # ---------------------------------------------------------------- pews with a broad way between them and a cross way at the south door; the pulpit, the font, the altar
 CROSS = (MIDS[2] - 2.3, MIDS[2] + 2.3)
-for u0, u1 in ((-6.35, -1.95), (1.95, 6.35)): rows(i, u0, u1, CROSS[1], V0 - 3.4, (0, -1), step=1.0, col=0x8d6a4c); rows(i, u0, u1, V1 + 3.0, CROSS[0], (0, -1), step=1.0, col=0x8d6a4c)
-tiles(i, 'lit render', box(-0.75, V1, 0.75, -2.2), Y + 0.012, 1.6, 0x9d4c55, 1)
+for u0, u1 in ((-6.35, -1.95), (1.95, 6.35)): pews(i, u0, u1, CROSS[1], V0 - 3.4, (0, -1), step=1.0, col=CREAM, trim=0xe3d6b8); pews(i, u0, u1, V1 + 3.0, CROSS[0], (0, -1), step=1.0, col=CREAM, trim=0xe3d6b8)
+carpet(i, box(-0.85, V1, 0.85, -2.2), Y + 0.012, 0xa02f1e, 0xb9512c)
 pu, pv = -5.55, V1 + 1.35                                                  # (the pulpit, by the arch: a carved tub on one leg, its roof with a crown)
 i.lathe('lit wood', pu, pv, [(0.16, Y), (0.16, Y + 1.3), (0.35, Y + 1.7), (0.82, Y + 2.05), (0.86, Y + 3.1), (0.95, Y + 3.18), (0.8, Y + 3.18), (0.78, Y + 2.1)], DARKW, 8, cap=False); i.lathe('lit wood', pu, pv, [(0.0, Y + 4.95), (1.1, Y + 5.0), (1.15, Y + 5.22), (0.6, Y + 5.5), (0.45, Y + 5.95), (0.0, Y + 6.5)], DARKW, 8, cap=False)
 for j in range(8):
@@ -139,7 +166,15 @@ for s0, s1 in ((0.3, 4.0), (8.1, 11.8)):
     for s in np.arange(s0 + 0.12, s1, 0.33): i.lathe('lit render', *rail.p(s), [(0.05, Y + 0.1), (0.03, Y + 0.34), (0.065, Y + 0.58), (0.03, Y + 0.84)], 0xe3d6c2, 5, cap=False)
 
 # the lights: crowns down the middle, a lamp on each pier; tablets in the aisles, the numbers of the hymns
-for m in MIDS: chandelier(i, 0, m, Y + 6.6, 1.3, 14, vault_(0), power=4.2)
+def great(u, v, y, r, up, power):
+    """The gilded chandelier: a great chased ball, two tiers of curling arms with candles."""
+    i.lathe('lit metal', u, v, [(0.0, y - 0.72), (0.08, y - 0.66), (0.14, y - 0.55), (0.34, y - 0.4), (0.42, y - 0.12), (0.36, y + 0.14), (0.16, y + 0.32), (0.1, y + 0.6), (0.18, y + 0.75), (0.05, y + 0.95)], GILT, 12, cap=False); i.bar('lit render', (u, v, y + 0.9), (u, v, up), 0.025, 0.025, 0x5a4a35, 'az')
+    for n, q, h in ((10, r, 0.0), (8, r * 0.62, 0.62)):
+        for j in range(n):
+            t = 2 * math.pi * (j + (0.5 if h else 0)) / n; c, s_ = math.cos(t), math.sin(t); i.tube('lit metal', [(u + c * d, v + s_ * d, y + h + g) for d, g in ((0.2, 0.05), (q * 0.45, -0.2), (q * 0.62, 0.06), (q * 0.8, -0.12), (q, 0.02))], 0.028, GILT, 4)
+            i.lathe('lit metal', u + c * q, v + s_ * q, [(0.03, y + h), (0.1, y + h + 0.06), (0.04, y + h + 0.08)], GILT, 6, cap=False); i.box('lamp', u + c * q - 0.024, u + c * q + 0.024, v + s_ * q - 0.024, v + s_ * q + 0.024, y + h + 0.08, y + h + 0.34, 0xf3f1ea, 'b')
+    [H.lamps.append((u + r * 0.6 * math.cos(2.1 * j), v + r * 0.6 * math.sin(2.1 * j), y - 0.7, power)) for j in range(3)]
+for n, m in enumerate(MIDS): great(0, m, Y + 6.4, 1.45, vault_(0), 4.4) if n in (1, 3) else chandelier(i, 0, m, Y + 6.8, 0.85, 10, vault_(0), col=GILT, power=4.0)
 chandelier(i, 0, -39.0, Y + 6.8, 0.95, 10, dome(0, -39.0), power=3.0)
 for e in (-1, 1):
     for a, b in BAYS[:3]:

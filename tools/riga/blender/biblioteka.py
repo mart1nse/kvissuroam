@@ -128,6 +128,7 @@ for s0, _ in bays(-64.7, 70.3)[1:]: q.box('paint', s0 - 0.17, s0 + 0.17, STREET,
 # ---------------------------------------------------------------- the river's front: tall slots between narrow piers, their heads stepping up to the crown and down again
 P = wall(RIVER, -1); SLOTS = [(67.1, 15.9), (63.35, 15.9), (59.6, 20.7), (55.85, 20.7), (52.1, 25.5), (48.35, 25.5), (44.65, 30.3), (40.9, 30.3), (37.15, 40.0), (33.4, 40.0), (29.6, 48.6), (25.85, 48.6), (22.15, 48.6), (18.4, 48.6), (14.65, 40.0), (10.9, 40.0),
                               (7.15, 35.3), (3.4, 35.3), (-0.35, 35.3), (-4.1, 35.3), (-7.85, 30.3), (-11.6, 30.3), (-15.35, 30.3), (-19.05, 30.3), (-22.8, 25.5), (-26.55, 25.5), (-30.3, 25.5), (-34.05, 25.5), (-37.8, 20.7), (-41.55, 20.7)]
+GATE = 33.4                                                          # (the bay a car goes out by, its glass slid away: bibliotekain.py)
 WIDE, OPEN, HALL = 2.74, 9.7, 11.46                                  # (a slot's width; the foot of the glass over the open bays by the terrace; the top of the low glass hall)
 G = Polygon([(-57.1, 11.2), *RNW, *RSE, (85.7, 4.6), (18.3, 4.6), (18.3, 11.2)])
 clad(P, G.difference(shapely.unary_union([sbox(s, 4.0 if s > 18 else HALL, s + WIDE, y) for s, y in SLOTS])), GREY, at=(-41.55 - 0.5 * 1.0, 4.3), cell=(7.46, 4.8), wide=3.73)
@@ -152,9 +153,9 @@ for i, (s, y1) in enumerate(SLOTS):
             for y in range(m): tone = (0.98, 0.84, 0.92, 0.76, 0.96, 0.88)[(hue + x * 5 + y * (1 + x)) % 6]; x0, x1 = s + WIDE * x / 3 + 0.05, s + WIDE * (x + 1) / 3 - 0.05; h0, h1 = a + (b - a) * y / m + 0.035, a + (b - a) * (y + 1) / m - 0.035; t.face('lamp', [I.at(*c, 0.012) for c in ((x0, h0), (x1, h0), (x1, h1), (x0, h1))], glow, (0, -1, 0), lit=True)
     if s > 18:                                                       # (at the terrace: an open bay 2.6 m deep with three steps up to its glass)
         for w, d in ((s, 1), (s + WIDE, -1)): t.face('panels', [(w, RIVER, 4.6), (w, RIVER + 2.6, 4.6), (w, RIVER + 2.6, OPEN), (w, RIVER, OPEN)], dim(GREY, 0.9), (d, 0, 0))
-        t.face('paint', [(s, RIVER, OPEN), (s + WIDE, RIVER, OPEN), (s + WIDE, RIVER + 2.6, OPEN), (s, RIVER + 2.6, OPEN)], 0x9fb0aa, (0, 0, -1)); D = Plane((0, RIVER + 2.6, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0)); pane(D, s, s + WIDE, 5.7, OPEN, 'podium', 2, 1)
-        for j in range(3): t.box('stone', s, s + WIDE, RIVER + 0.35 * j + 0.1, RIVER + 2.6, 5.2 + 0.165 * j if j else 4.8, 5.2 + 0.165 * (j + 1), 0x8d9294, 'bews')
-        if i % 3 == 0: rib(D, s + 0.2, s + 1.4, 5.75, 8.1, 0, 0.08, 0x3f4a4c, T=q)
+        t.face('paint', [(s, RIVER, OPEN), (s + WIDE, RIVER, OPEN), (s + WIDE, RIVER + 2.6, OPEN), (s, RIVER + 2.6, OPEN)], 0x9fb0aa, (0, 0, -1)); D = Plane((0, RIVER + 2.6, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0)); pane(D, s, s + WIDE, 9.5 if s == GATE else 5.7, OPEN, 'podium', 2, 1)
+        for j in range(0 if s == GATE else 3): t.box('stone', s, s + WIDE, RIVER + 0.35 * j + 0.1, RIVER + 2.6, 5.2 + 0.165 * j if j else 4.8, 5.2 + 0.165 * (j + 1), 0x8d9294, 'bews')
+        if i % 3 == 0 and s != GATE: rib(D, s + 0.2, s + 1.4, 5.75, 8.1, 0, 0.08, 0x3f4a4c, T=q)
 
 # the low glass hall before it, its flat roof and its corner under the great overhang
 H = [(18.4, -25.7), (-42.2, -33.2), (-58.0, -35.12), (-68.0, -36.33)]; top = lambda u: HALL if u > -42.2 else HALL + (u + 42.2) * (HALL - 7.1) / 25.8
@@ -205,7 +206,7 @@ glazed(K, [on(p) for p in (E_, F_, B, C)], 'sheet', (1.7, 1.7)); z = (-42.2, RIV
 t.face('paint', [z, B, F_], WHITE, (0.35, -0.5, 0.8))
 for a, b in ((B, C), (B, F_), (A, B), (C, E_)): t.bar('paint', a, b, 0.22, 0.3, WHITE)
 for a, b in ((D, C), (C, E_)): t.face('paint', [(-68.05, a[1], a[2] + 0.05), (-68.05, b[1], b[2] + 0.05), (-68.05, b[1], b[2] - 0.65), (-68.05, a[1], a[2] - 0.65)], WHITE, (-1, 0, 0))
-DOOR, FL = -60.0, 5.5
+DOOR, FL, IN = -60.0, 5.5, (-20.6, -18.0)
 us, vs = [-68.0, -66.6, -65.4, -64.2, -63.0, -61.8, DOOR], [STEP, *[-31.5 + 3.5 * b / 2 for b in range(9, -1, -1)], -33.85]
 shine = lambda a, b, y: mixed(0x6f666a, 0xe6c9a2, max(0.0, 1 - min(math.hypot(a * t.c + b * t.s + 66.6 - 2.4 * i, -a * t.s + b * t.c + 31.5 - 3.5 * j) for i in range(3) for j in range(5)) / 1.9) * 0.75)
 for x0, x1 in zip(us, us[1:]):                                      # (the ceiling over the entrance, warm round each lamp in it)
@@ -214,9 +215,10 @@ t.face('paint', [(-68.0, -33.85, 9.65), (-68.0, -36.2, 6.5), (DOOR, -35.3, 7.6),
 for a in range(3):
     for b in range(5): t.face('lamp', [(-66.6 + a * 2.4 + 0.16 * x, -31.5 + b * 3.5 + 0.16 * y, 9.62) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], WARM, (0, 0, -1), lit=True)
 P = end(DOOR, -1); clad(P, Polygon([(-35.3, FL), (-26.9, FL), (-26.9, 9.65), (-33.3, 9.65), (-35.3, 7.6)]), 0xd9d3c6, 'slabs', wide=3.0, high=1.5)
-pane(P, -26.9, STEP, 8.3, 9.65, 'podium', 6, 1); [t.face('lamp', [(DOOR - 0.03, v0 + 0.06, 8.45), (DOOR - 0.03, v0 + 1.8, 8.45), (DOOR - 0.03, v0 + 1.8, 9.55), (DOOR - 0.03, v0 + 0.06, 9.55)], lambda u, v, y: mixed(0xa08c78, 0xffe4c0, (y - 8.45) / 1.1), (-1, 0, 0), lit=True) for v0 in [-26.9 + 1.925 * i for i in range(6)]]; pane(P, -26.9, -25.6, FL, 8.3, 'podium', 1, 2); pane(P, -17.6, STEP, FL, 8.3, 'podium', 1, 2); pane(P, -22.3, -20.9, FL, 8.3, 'podium', 1, 2)
+pane(P, -26.9, STEP, 8.3, 9.65, 'podium', 6, 1); [t.face('lamp', [(DOOR - 0.03, v0 + 0.06, 8.45), (DOOR - 0.03, v0 + 1.8, 8.45), (DOOR - 0.03, v0 + 1.8, 9.55), (DOOR - 0.03, v0 + 0.06, 9.55)], lambda u, v, y: mixed(0xa08c78, 0xffe4c0, (y - 8.45) / 1.1), (-1, 0, 0), lit=True) for v0 in [-26.9 + 1.925 * i for i in range(6)]]; pane(P, -26.9, -25.6, FL, 8.3, 'podium', 1, 2); pane(P, IN[1], STEP, FL, 8.3, 'podium', 2, 2); pane(P, -22.3, IN[0], FL, 8.3, 'podium', 1, 2)
 rib(P, -26.9, STEP, 8.18, 8.42, 0, 0.14, 0x9aa1a5, T=t)
-for v in (-24.0, -19.2):                                             # (two doors that turn: a drum of glass with its four leaves)
+for g, v in zip((-1, 1), IN): q.box('paint', DOOR - 0.1, DOOR + 0.1, v - 0.06, v + 0.06, FL, 8.3, 0x3a4046, 'bt')
+for v in (-24.0,):                                                   # (a door that turns: a drum of glass with its four leaves; its neighbour stands open as a wide one, IN: bibliotekain.py)
     t.face('paint', [(DOOR, v - 1.65, FL), (DOOR, v + 1.65, FL), (DOOR, v + 1.65, 8.3), (DOOR, v - 1.65, 8.3)], 0x2b3036, (-1, 0, 0))
     for i in range(6):
         a, b = math.pi * (0.5 + i / 6), math.pi * (0.5 + (i + 1) / 6); p, r = (DOOR + 1.6 * math.cos(a), v + 1.6 * math.sin(a)), (DOOR + 1.6 * math.cos(b), v + 1.6 * math.sin(b)); o = (math.cos((a + b) / 2), math.sin((a + b) / 2), 0)

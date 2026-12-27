@@ -235,7 +235,8 @@ halls.plan = plan_
 
 
 def done(zones=None, power=1.3, grow=0.8):
-    """The end of a recipe: the map's walls are taken away inside the outline (and in the doorways), no further: past that they stand as they did."""
+    """The end of a recipe: the map's walls are taken away inside the outline (and in the doorways), no further: past that they stand as they did. And the map's ground is lowered there wherever it stands over the floor (the market halls had up to 0.7 m of the square in them)."""
+    H.dig = H.dig or [(H.poly.buffer(1.5 if H.name.startswith('tirgus') else 0.7, join_style=2), H.floor - 0.25)]
     H.hide = H.hide or H.poly.buffer(0.3, join_style=2); finish(H.floor, zones, True, power, unary_union([H.poly.buffer(grow, join_style=2), *WAYS]))
 
 

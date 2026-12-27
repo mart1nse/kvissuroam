@@ -13,6 +13,8 @@ import { openingsOf, paneSteps } from './prn/frontfine.js';
 import { HEL, HML, RIGA } from '../city.js';
 import { addKindProbe } from '../warmkinds.js';
 import { TOUCH } from '../touch.js';
+import { PANES } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const LANDS = !HEL && !HML && !RIGA;                                       // (the cities with landmarks of tartu/landmarks.js)
 const CELL = 48, FAR = TOUCH ? 110 : 230, ON = 4096;                 // (ON: a window painted with its lamp lit, always so)
@@ -195,9 +197,37 @@ function sheetOf(G) {
   m.userData.within = FAR;
   return m;
 }
+// the same for the panes among a place's plain boxes (Parts, src/race/landmarks.js): [w, h, d, colour, x, y, z, yaw] each. Only one that stands in
+// a house's wall, the map's roof over the ground behind it and none over the ground before it: a shelter's side or a rail of glass has no room
+let WORLD = null;
+const blue = new Map();
+function isPane(hex) {
+  let k = blue.get(hex);
+  if (k === undefined) { const v = C.set(hex).getHex(), r = v >> 16, g = (v >> 8) & 255, b = v & 255, l = 0.3 * r + 0.59 * g + 0.11 * b; blue.set(hex, k = b - r >= 14 && b - r < 70 && b >= g - 6 && l > 38 && l < 130); }
+  return k;
+}
+function* layBoxes(mesh, list) {
+  const by = new Map(), under = (x, z, y) => WORLD.roofTop(x, z) > y;
+  for (const [w, h, d, hex, x, y, z, yaw] of list) {
+    if (jobs.late()) yield;
+    const wide = d < 0.6, l = wide ? w : d, half = (wide ? d : w) / 2, a = wide ? yaw : yaw + Math.PI / 2, nx = Math.sin(a), nz = Math.cos(a), ux = nz, uz = -nx;
+    let one = false, two = false;
+    for (let q = half + 0.8; q < half + 2 && !one && !two; q += 1) { one = under(x + nx * q, z + nz * q, y); two = under(x - nx * q, z - nz * q, y); }   // (a front stands up to 1.8 m before the map's wall)
+    if (one === two) continue;
+    const s = one ? -1 : 1, k = `${Math.round(x / CELL)},${Math.round(z / CELL)}`;
+    let G = by.get(k);
+    if (!G) by.set(k, G = typed(256));
+    const F = { x: x + nx * half * s - ux * l / 2, y: y - h / 2, z: z + nz * half * s - uz * l / 2, ux, uz, nx: nx * s, nz: nz * s, hand: uz * nx * s - ux * nz * s > 0 ? -1 : 1, lay: null, on: null, out: 0.02, house: hash(Math.round(x / 12) + 5000, Math.round(z / 12) + 5000) };
+    const low = y - h / 2 - WORLD.heightAt(F.x + F.nx, F.z + F.nz);
+    rooms(G, F, 0.03, 0.03, l - 0.03, h - 0.03, [[0.03, 0.03, l - 0.03, h - 0.03]], low < 1.3 && l > 1.4 && h > 1.7 ? 3 : l > 2.2 ? 1 : 0, C.set(hex).getStyle(), false);
+  }
+  for (const G of by.values()) if (G.ni) { mesh.add(sheetOf(G)); yield; }
+}
 // their program behind the first loading bar
-export function askFrontRooms() {
+export function askFrontRooms(world) {
   if (!ROOMS) return;
+  WORLD = world;
+  PANES.isPane = isPane; PANES.lay = layBoxes;
   const G = typed(8), F = { x: 0, y: 0, z: 0, ux: 1, uz: 0, nx: 0, nz: 1, hand: 1, lay: null, on: null, out: 0, house: 1 };
   rooms(G, F, 0, 0, 1, 1, [[0, 0, 1, 1]], 0, '#5d6f8c', true);
   const m = sheetOf(G);

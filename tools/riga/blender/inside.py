@@ -209,15 +209,15 @@ def rug(k, u0, u1, v0, v1, f, col=RUG, edge=GILT):
 
 
 # ---------------------------------------------------------------- doors
-def way(name, a, w, deep, far=2.4, head=4.0, spring=None, rise=0.0, col=CREAM, part='lit render', g=None, floor=None, leaf=None, tone=0xe6b98a, out=1.4, low=None):
+def way(name, a, w, deep, far=2.4, head=4.0, spring=None, rise=0.0, col=CREAM, part='lit render', g=None, floor=None, leaf=None, tone=0xe6b98a, out=1.4, seen=None):
     """A door through a thick wall: at the point `a` (u, v) of the outline, w wide; `deep` metres of wall to its outer face, then `far` of a ramp down to the ground. The passage's floor,
-    sides and arch, the outer face beside it for a car, the map's own wall taken away there, and the lit sheet that stands for the hall from afar."""
+    sides and arch, the outer face beside it for a car, the map's own wall taken away there, and the lit sheet that stands for the hall from afar. seen: how much of that depth is drawn here (the front's own portal draws the rest)."""
     l = front(*a); s = l.at(*a); k = kit('in'); y = H.floor if floor is None else floor
     if g is None: g = min(land(*l.p(s + q, deep + far)) for q in (-w / 2, 0, w / 2))
     D = door(name, a, w, far, y + head, line=l, g=g); D['deep'] = deep; s = D['s']; print(f'way {name}: ground {g:.2f}, floor {y:.2f}, {100 * (y - g) / far:.0f} %')
     X = Line(l.p(0, deep), l.p(l.L, deep), l.n); p = [l.p(s - w / 2 - 0.05, -0.05), l.p(s + w / 2 + 0.05, -0.05), l.p(s + w / 2 + 0.05, deep), l.p(s - w / 2 - 0.05, deep)]
     with level(y, y + head): hall(p, None, ceil=None)
-    P = pts(s, w, y, y + (spring if spring else head), rise); reveal(k, l, P, 0.0, deep, part, col); q = [l.p(s - w / 2, 0), l.p(s + w / 2, 0), l.p(s + w / 2, deep), l.p(s - w / 2, deep)]; tiles(k, 'lit slabs', Polygon(q), y, 1.2, STONE, 1)
+    P = pts(s, w, y, y + (spring if spring else head), rise); e = deep if seen is None else seen; reveal(k, l, P, 0.0, e, part, col); q = [l.p(s - w / 2, 0), l.p(s + w / 2, 0), l.p(s + w / 2, deep), l.p(s - w / 2, deep)]; tiles(k, 'lit slabs', Polygon(q), y, 1.2, STONE, 1)
     for e in (-1, 1): wall(l.p(s + e * w / 2, 0), l.p(s + e * w / 2, deep), (l.d[0] * -e, l.d[1] * -e), y + head); wall(X.p(s + e * w / 2), X.p(s + e * (w / 2 + out)), l.n, y + head)
     f = [X.P(s - w / 2, 0, y), X.P(s + w / 2, 0, y), X.P(s + w / 2, far, g - 0.02), X.P(s - w / 2, far, g - 0.02)]; kit('shell').face('stone', f, STONED, (0, 0, 1)) if y - g > 0.04 else None
     for e in (-1, 1): kit('shell').face('stone', [X.P(s + e * w / 2, 0, y), X.P(s + e * w / 2, far, g - 0.02), X.P(s + e * w / 2, far, g - 0.4), X.P(s + e * w / 2, 0, g - 0.4)], dim(STONED, 0.9), (l.d[0] * e, l.d[1] * e, 0)) if y - g > 0.04 else None
@@ -281,3 +281,8 @@ def walls_(k, wins, y1, part='lit render', col=CHALK, size=2.0, base=None, deep=
         for h in cut.get(id(l), []): W = W.difference(h[1] if isinstance(h, tuple) else affine_transform(h, [-1, 0, 0, 1, l.L, 0]))
         if base: b = box(-1, f - 1, l.L + 1, f + base[0]); plate(k, r, W.intersection(b), base[1], base[2], size); W = W.difference(b)
         plate(k, r, W, part, col, size)
+
+
+def over(k, l, half, spring, rise, h, top, col=CHALK, part='lit render', n=8, deep=1.5):
+    """The wall over a lower bay's vault, where a higher one stands beside it: from that vault's edge (half wide, `rise` high over spring, h as in `arc_`) up to top."""
+    m = l.L / 2; P = [(m + half * t, spring + arc_(abs(t), rise, h) - 0.15) for t in [-1 + 2 * i / n for i in range(n + 1)]]; plate(k, l, Polygon([*P, (l.L, spring), (l.L, top), (0, top), (0, spring)]).buffer(0), part, col, 3.0); reveal(k, l, P, 0, -deep, part, col)

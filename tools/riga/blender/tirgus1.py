@@ -21,7 +21,7 @@ side(A, 1, 7.0, 69.3, 5.3, seed=6, plain=11.6)
 roof(A, V0 + 2.2, V1 - 2.2, lights=[(s, v, v + 4.4, 4) for s in (-1, 1) for v in (13.0, 27.5, 44.5, 59.0)])
 
 # ---- the next one
-end(B, V0, -1, 5.5, seed=7); end(B, V1, 1, 5.4, seed=8)
+end(B, V0, -1, 5.5, through=True, seed=7); end(B, V1, 1, 5.4, through=True, seed=8)
 side(B, -1, 7.0, 69.3, 5.5, items=[('win', v) for v in (10.5, 14.4, 18.3, 22.2, 52.0, 55.9, 59.8, 63.7)], seed=9, pipes=(7.5, 68.9)); side(B, 1, 7.0, 69.3, 5.6, seed=10, plain=11.9)
 roof(B, V0 + 2.2, V1 - 2.2, lights=[(s, v, v + 1.9, 2) for s in (-1, 1) for v in (9.0, 17.0, 25.0, 33.0, 41.0, 49.0, 57.0, 65.0)])
 
@@ -126,8 +126,8 @@ def inside():
 
 
 inside()
-R = 18.4                                                                                # (from outside: the open hall beside its two portals, the closed one all round, the low house and its shed)
+R = 18.4                                                                                # (from outside: the open hall beside its two portals, the next one the same (from inside it is tirgusin.py's), the low house and its shed)
 solid(S, A, (-2.15, V0), (-R, V0), (-R, V1), (-2.15, V1), gap=True); solid(S, A, (2.15, V1), (R, V1), (R, V0), (2.15, V0), gap=True)
-solid(S, B, (-R, V0), (-R, V1), (R, V1), (R, V0)); solid(S, A, (u0, 6.4), (u0, 70.4), (u1, 70.4), (u1, 6.4)); solid(S, A, (u1, 29.0), (u1, 48.5), (35.4, 48.5), (35.4, 29.0))
+solid(S, B, (-2.15, V0), (-R, V0), (-R, V1), (-2.15, V1), gap=True); solid(S, B, (2.15, V1), (R, V1), (R, V0), (2.15, V0), gap=True); solid(S, A, (u0, 6.4), (u0, 70.4), (u1, 70.4), (u1, 6.4)); solid(S, A, (u1, 29.0), (u1, 48.5), (35.4, 48.5), (35.4, 29.0))
 hide(S, (917.6, 917.4), (960.4, 892.6), (921.5, 883.6))
 finish(S, K, own=('h1infine',))

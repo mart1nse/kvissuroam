@@ -3,5 +3,11 @@
 // landmark's own recipe (tools/riga/blender/<name>.py), which draws it from outside. tools/riga/README.md, "Landmarks one drives into".
 import { hallsOf } from '../tartu/halls.js';
 import PETERA from './halls/petera.json';
+import DOMS from './halls/doms.json';
+import MELNGALVJI from './halls/melngalvji.json';
+import TIRGUSB from './halls/tirgusb.json';
+import TIRGUSC from './halls/tirgusc.json';
+import TIRGUSD from './halls/tirgusd.json';
+import TIRGUSG from './halls/tirgusg.json';
 
-export const { hallsWorld, createHalls } = hallsOf([{ plan: PETERA }]);
+export const { hallsWorld, createHalls } = hallsOf([{ plan: PETERA }, { plan: DOMS }, { plan: MELNGALVJI }, { plan: TIRGUSB }, { plan: TIRGUSC }, { plan: TIRGUSD }, { plan: TIRGUSG }]);

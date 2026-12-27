@@ -220,25 +220,22 @@ def bay(F, q, m, w=1.4, y0=6.35, y1=8.4, r=1.05, top=9.64, lit=True, kind='shop'
 
 
 FA, FB = (498.52, 474.28), (483.55, 482.50); P = T.front(S.uv(FA), S.uv(FB), 10.42, G0 - 0.6, STONE_, proud=0.0); p = twin(P, f); L = P.L; NP = P.dirs()[0]
-BAYS = [1.4, 9.47, 12.42, 15.35]; X = 5.45; gate = arched(X, 1.9, G0, 8.75, 9.7, 14)
+BAYS = [1.4, 9.47, 12.42, 15.35]; X = 5.45; GW = 2.6; gate = arched(X, GW, G0, 8.6, 9.75, 14)          # (the way in stands open, melngalvjiin.py: 2.6 m between the two pillars, where the real one is 1.9)
 wins = [rect(m - 0.7, 6.35, m + 0.7, 8.4) for m in BAYS]; heads = [arched(m, 2.1, 8.5, 8.6, 9.64) for m in BAYS]
 spand = [rect(0.22, 8.62, 2.5, 9.72), rect(8.32, 8.62, 10.6, 9.72), rect(11.32, 8.62, 13.52, 9.72), rect(14.38, 8.62, 16.45, 9.72)]; spand = [a.difference(b.buffer(0.02)) for a, b in zip(spand, heads)]
 fields = [rect(a, 6.72, b, 8.05) for a, b in ((0.12, 0.42), (2.42, 2.72), (8.25, 8.5), (10.68, 11.36), (13.66, 14.38), (16.3, 16.52))]
-arcade(P, p, [*wins, gate], [*spand, *fields, rect(4.03, 6.72, 4.33, 8.3), rect(6.6, 6.72, 6.92, 8.3), rect(4.05, 8.98, 6.9, 10.1).difference(arched(X, 2.5, 8.6, 8.75, 9.99))], y1=10.2)
+arcade(P, p, [*wins, gate], [*spand, *fields, rect(4.05, 8.98, 6.9, 10.1).difference(arched(X, 2.85, 8.4, 8.6, 10.0))], y1=10.2)
 for m in BAYS: bay(P, p, m)
 F_ = [(0, 4.42), (6.5, L)]
-for a, b in F_: P.box('stone', a, b, 0, 0.16, G0 - 0.6, 6.25, PLINTH, 'b'); P.box('stone', a, b, 0, 0.2, 6.2, 6.3, dim(PLINTH, 1.1), '')
+for a, b in [(0, 4.1), (6.8, L)]: P.box('stone', a, b, 0, 0.16, G0 - 0.6, 6.25, PLINTH, 'b'); P.box('stone', a, b, 0, 0.2, 6.2, 6.3, dim(PLINTH, 1.1), '')
 for m in (11.02, 14.02):                                         # (shields between the arches)
     g = Polygon([(m - 0.2, 9.68), (m, 9.74), (m + 0.2, 9.68), (m + 0.24, 9.3), (m + 0.16, 9.02), (m, 8.92), (m - 0.16, 9.02), (m - 0.24, 9.3)]); plate(P, 'plaster', g, 0.06, 0.15, STONE_, fine=p); plate(p, 'plaster', g.buffer(-0.07), 0.15, 0.18, SHADE)
 for a, b in ((0.0, 2.82), (8.12, L + 0.25)): P.mould(a, b, 9.84, [(0.06, 0), (0.1, 0.03), (0.1, 0.14), (0.06, 0.17), (0.08, 0.27), (0.2, 0.36), (0.32, 0.42), (0.34, 0.5), (0.38, 0.58), (0.0, 0.62)], STONE_)
 for i in range(16): m = 0.5 + i * 1.06; (m < 2.7 or m > 8.4) and p.box('plaster', m - 0.12, m + 0.12, 0.06, 0.2, 10.08, 10.18, STONE_, 't')
 # the portal: a deep white porch, its red-brown doors, a warm lamp
-rim(P, 'plaster', gate, -1.5, 0.06, dim(STONE_, 0.98), True); fill(P, 'wood', gate, -1.5, DOOR); P.box('stone', X - 0.95, X + 0.95, -1.5, 0.35, G0 - 0.4, G0 + 0.12, 0xa8a3a0, 'b')
-for e in (-1, 1):
-    for a, b in ((5.7, 6.5), (6.65, 7.5), (7.65, 8.55)): plate(p, 'wood', rect(X + e * 0.12, a, X + e * 0.8, b), -1.5, -1.45, dim(DOOR, 1.15)); plate(p, 'wood', rect(X + e * 0.24, a + 0.13, X + e * 0.68, b - 0.13), -1.45, -1.43, dim(DOOR, 0.9))
-plate(p, 'wood', rect(X - 0.95, 8.62, X + 0.95, 8.74), -1.5, -1.42, dim(DOOR, 0.8)); plate(p, 'wood', rect(X - 0.04, G0, X + 0.04, 9.6), -1.5, -1.44, dim(DOOR, 0.8)); P.k.lathe('lamp', *P.P(X, -0.8, 0)[:2], [(0.0, 9.1), (0.13, 9.18), (0.15, 9.32), (0.06, 9.42)], 0xffdca2, 8); p.k.bar('metal', p.P(X, -0.8, 9.4), p.P(X, -0.8, 9.62), 0.02, 0.02, BLACK)
-plate(P, 'plaster', arched(X, 2.44, 8.74, 8.75, 9.98).difference(arched(X, 1.9, 8, 8.75, 9.7)), 0.06, 0.18, STONE_, fine=p); plate(P, 'plaster', Polygon([(X - 0.13, 9.66), (X + 0.13, 9.66), (X + 0.18, 10.24), (X - 0.18, 10.24)]), 0.06, 0.3, STONE_, fine=p)
-for e in (-1, 1): P.mould(*sorted((X + e * 0.97, X + e * 1.45)), 8.56, [(0.06, 0), (0.16, 0.05), (0.18, 0.13), (0.06, 0.19)], STONE_); P.box('stone', *sorted((X + e * 0.95, X + e * 1.45)), 0, 0.26, G0 - 0.6, 6.25, PLINTH, 'b')
+rim(P, 'plaster', gate, -0.7, 0.06, dim(STONE_, 0.98), True); P.k.lathe('lamp', *P.P(X, -0.35, 0)[:2], [(0.0, 9.2), (0.13, 9.28), (0.15, 9.42), (0.06, 9.52)], 0xffdca2, 8); p.k.bar('metal', p.P(X, -0.35, 9.5), p.P(X, -0.35, 9.74), 0.02, 0.02, BLACK)
+plate(P, 'plaster', arched(X, 2.84, 8.58, 8.6, 10.0).difference(arched(X, GW, 8, 8.6, 9.75)), 0.06, 0.18, STONE_, fine=p); plate(P, 'plaster', Polygon([(X - 0.13, 9.66), (X + 0.13, 9.66), (X + 0.18, 10.24), (X - 0.18, 10.24)]), 0.06, 0.3, STONE_, fine=p)
+for e in (-1, 1): P.mould(*sorted((X + e * 1.31, X + e * 1.45)), 8.42, [(0.06, 0), (0.16, 0.05), (0.18, 0.13), (0.06, 0.19)], STONE_); P.box('stone', *sorted((X + e * 1.31, X + e * 1.45)), 0, 0.26, G0 - 0.6, 6.25, PLINTH, 'b')
 P.mould(3.95, 7.02, 10.2, [(0.06, 0), (0.12, 0.04), (0.12, 0.18), (0.08, 0.2), (0.1, 0.3), (0.26, 0.38), (0.32, 0.46), (0.32, 0.54), (0.0, 0.6)], STONE_)
 top_ = join(rect(4.1, 10.78, 6.8, 11.6)); fill(P, 'brick', top_, 0.0, BRICK, 1.4); fill(P, 'plaster', rect(4.0, 10.78, 6.9, 12.0), -0.4, STONE_, 1.4, out=(-NP[0], -NP[1], 0)); rim(P, 'plaster', top_, -0.4, 0.0, STONE_)
 for e in (-1, 1):                                                # (a pediment broken in its middle, scrolls under it, the medallion with a head)
@@ -322,6 +319,7 @@ for m in W5:
     plate(W, 'plaster', Polygon([(m - 0.14, 14.0), (m + 0.14, 14.0), (m + 0.2, 14.62), (m - 0.2, 14.62)]), 0, 0.16, STONE_, fine=w); W.box('plaster', m - 1.32, m + 1.32, 0, 0.16, 10.42, 10.6, STONE_, '')
     for e in (-1, 1): W.box('plaster', *sorted((m + e * 0.98, m + e * 1.25)), 0, 0.06, 10.6, 13.1, STONE_, 'b')
 for i, m in enumerate(D5):
+    if i == 2: W.cut(m, 3.0, G0 - 0.1, 8.35, None, 0, 0.3); [W.box('plaster', *sorted((m + e * 1.5, m + e * 1.75)), 0, 0.08, G0, 8.45, STONE_, 'b') for e in (-1, 1)]; continue      # (the way out to the side street: one of the five glass doors, taken as wide as a car)
     W.door(m, 1.35, 5.6, 8.35, None, col=FRAME, leaves=2, light=0.0, frame=FRAME, depth=0.28, kind='glass'); W.box('stone', m - 0.85, m + 0.85, 0.0, 0.36, G0 - 0.5, 5.6, 0xa8a3a0, 'b')
     if i != 1:
         for e in ((-0.5, 0, 0.5) if i % 2 == 0 else (-0.26, 0.26)): plate(w, 'plaster', arched(m + e, 0.42, 8.5, 8.68, 8.9, 8).difference(arched(m + e, 0.3, 8.5, 8.68, 8.84, 8)), 0, 0.045, STONE_)
@@ -569,7 +567,8 @@ jr0, jr1 = (*S.uv((514.0, 478.6)), 16.6), (*S.uv((517.0, 490.2)), 16.6); tiles([
 
 
 # ================================================================== what a car meets: the houses' own feet, and the piers that stand out before them
-RING = [FA, FB, (486.12, 489.33), WA, WB, SA, SB, SC, SD, J1, J2, C4, C1, C2]; S.wall(*(RING + RING[:1])[::-1], top=12.0)
+RING = [FA, FB, (486.12, 489.33), WA, WB, SA, SB, SC, SD, J1, J2, C4, C1, C2]; on = lambda a, b, m: (a[0] + (b[0] - a[0]) * m / math.dist(a, b), a[1] + (b[1] - a[1]) * m / math.dist(a, b))
+S.wall(*[on(FA, FB, X + GW / 2), *RING[1:4], on(WA, WB, D5[2] - 1.5)][::-1], top=12.0); S.wall(*[on(WA, WB, D5[2] + 1.5), *RING[4:], FA, on(FA, FB, X - GW / 2)][::-1], top=12.0)      # (open at the great door and at the side one: melngalvjiin.py)
 for s0, s1 in ((2.75, 4.02), (6.95, 8.2)): S.wall(*[W4 for W4 in ((FA[0] + P.d[0] * a + P.n[0] * o, FA[1] + P.d[1] * a + P.n[1] * o) for a, o in ((s1, 0.0), (s1, 0.5), (s0, 0.5), (s0, 0.0)))], top=12.0)
 S.clear(*[(x + (3 if x > 503 else -3), y + (3 if y > 491 else -3)) for x, y in RING]); S.bare(480, 466, 527, 514)
 

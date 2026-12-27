@@ -220,6 +220,27 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
 
+### Sights whose outside stays as it is: Pärnu and Rapla (27 Dec 2026)
+
+Martin: "find 5-10 places/buildkings/landmarks in every city (every one we have) and make them possible to drive into. try to locate the exact door
+locations and if possible floor plan etc." Pärnu: St Elizabeth's (`elis`), the Kuursaal (`kuur`), the Museum (`muus`), the Mud Baths (`mudin`), Endla
+(`teater`), the Concert Hall (`kontsert`), Tervise Paradiis (`vesi`), recipes in `tools/prn/blender/`; Rapla: the culture centre (`kultuurin.py`), the
+station (`jaamin.py`), the church (`kirikin.py`), the Sadolin sports hall (`spordin.py`) and Okta Centrum (`oktan.py`), in `tools/rpl/blender/`. Their kit is
+`sights.py` over `halls.py`: thick walls with arches (`arches`), roofs with their timber under the map's own (`under`), pews, counters, lamps.
+- Such a recipe says `kept()`: the house goes on being drawn and met by who draws it now (the survey, a painted front, a recipe house, a Blender page),
+  and each `gate` writes a doorway into the plan's `ways`. `doorway` in `src/world/tartu/hollow.js` hands those to everybody who draws a wall: `houses.js`
+  and its parts, the plain builder in `scenery.js`, the painted fronts in `houseskin.js`. A model with walls of its own asks `inDoorway` or `cutDoors`
+  (`src/world/prn/marksfine.js`), or gets its hole in its own recipe (`src/world/rpl/remaster.json`'s: `tools/rpl/blender/landmarks.py`, `places.py`).
+  Only Okta is drawn whole anew, as the survey has it as a plain block.
+- A door is where the real one is, about 3 m wide where it is 1.2 to 2 in life. What was read off a photograph and what is a guess is said at each
+  recipe's head; no plan of any of them was found, so the rooms are made up after what the house is for and the pictures there are of it.
+- Ground that stands higher than a floor (a house in a slope, a cellar step) is brought down inside the walls by itself (`dig`), and what the map draws
+  coarser than the walls is cut along them (`cuts`, `world.groundCuts`). `begin(..., banked=True)` for a house drawn anew that stands in a bank.
+- The map's lamps, signs and benches inside a hall or before its doors are left out (`hallsClear`), the low mist stays out of a house that is drawn anew
+  (`world.roofSoon`), its shop signs too. Trees and bushes: `world.addClearing`.
+- After a change to a wall of the house itself, look at each door from outside: `node tools/tartu/malls-test.mjs city=parnu` knows only what a car meets.
+- Routes for the freeze check: `prnhalls`, `prnbeachhalls` (`q=city=parnu`), `rplhalls`, `rplhalls2` (`q=city=rapla`).
+
 ## Delta, open on its ground floor
 
 Martin, 26 Dec 2026: "tartu delta keskus. open up all the entrances to the inside of it so you can drive through it". The university's Delta centre and

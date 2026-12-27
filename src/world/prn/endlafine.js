@@ -4,11 +4,11 @@
 // sides, the café's dark glass box along Akadeemia with the concrete walls by its pavement, the glass pavilion to the east,
 // the stage house's piers to the park. Places are the block's own frame: x to the right as one stands before the theatre,
 // z out towards the square, from the middle of the front; heights from the floor (5.0 on the map).
-import { createLay, cropped } from './blend.js';
+import { createLay, cropped, cutOut } from './blend.js';
 import { wallLine } from './dress.js';
 import { raise } from './plates.js';
 import { bed, hedge } from '../plantings.js';
-import { PRN_PREVIEW } from '../../city.js';
+import { PRN_PREVIEW, DRIVE_IN } from '../../city.js';
 
 const G = 5.0, O = [2747.4, 2017.45], N = [-0.0872, -0.9962], X = [N[1], -N[0]];
 const at = (x, z) => [O[0] + X[0] * x + N[0] * z, O[1] + X[1] * x + N[1] * z];
@@ -51,6 +51,7 @@ export function* layEndla(page, group, mat, { shadows, phone }) {
   };
   const put = (u, x, y, z, n = FRONT, t = 1) => { const [a, b] = at(x, z); lay.put(u, a, G + y, b, yawOf(n), t); };
   // the front, and the two sides behind it: nine round windows, then the bays; plain wall under them in the east's yard
+  if (DRIVE_IN) cutOut(page, 'efront', [[-1.85, 1.15, 0.12, 3.36, -0.9, -0.1]]);      // (its middle door, open: halls/teater.json)
   put('efront', 0, 0, 0);
   const SX = -14.74, WX = 13.80;
   row(['eround'], 7, SX, 0.3, SX, -6.7, EAST); row(['eround'], 7, WX, 0.3, WX, -6.7, WEST);
@@ -78,13 +79,15 @@ export function* layEndla(page, group, mat, { shadows, phone }) {
   plain(-18.66, -18.3, -18.7, -38.3, WEST, { y: [-3, 5.6] }); plain(-18.66, -18.38, -14.74, -18.38, BACK, { y: [-3, 5.6] });
   yield;
   // the stage house: two side blocks under low gables, the piers to the park
-  const side = (x0, x1, n, z0, z1) => {
+  const side = (x0, x1, n, z0, z1, door) => {
     row(['ewin0', 'ewin1'], 3, x1, z0, x1, z1, n, { y: [-3, 15.32] });
     { const q = wallLine(at(x1, z0), at(x1, z1), n); lay.stretch('egab', q.a, q.b, G + 15.3, G + 15.3, n, n, 1, { len: 15, sy: 1.12 }); }
-    plain(x0, z0 + 0.05, x1, z0 + 0.05, FRONT, { y: [-3, 15.32] }); plain(x0, z1 - 0.05, x1, z1 - 0.05, BACK, { y: [-3, 15.5] });
+    plain(x0, z0 + 0.05, x1, z0 + 0.05, FRONT, { y: [-3, 15.32] }); 
+    if (door) { const [a, b, top] = door; plain(x0, z1 - 0.05, a, z1 - 0.05, BACK, { y: [-3, 15.5] }); plain(b, z1 - 0.05, x1, z1 - 0.05, BACK, { y: [-3, 15.5] }); plain(a, z1 - 0.05, b, z1 - 0.05, BACK, { y: [top, 15.5] }); }
+    else plain(x0, z1 - 0.05, x1, z1 - 0.05, BACK, { y: [-3, 15.5] });
     row(['etin'], 2, x0, z0 + 0.05, x1, z0 + 0.05, FRONT, { up: 15.34 }); row(['etin'], 2, x0, z1 - 0.05, x1, z1 - 0.05, BACK, { up: 15.5 });
   };
-  side(13.65, 21.36, WEST, -41.32, -56.67); side(-14.8, -23.24, EAST, -41.5, -56.23);
+  side(13.65, 21.36, WEST, -41.32, -56.67); side(-14.8, -23.24, EAST, -41.5, -56.23, DRIVE_IN && [-17.2, -21.2, 4.06]);      // (the scenery's door, open)
   plain(12.6, -56.6, 12.58, -65.2, WEST); plain(-14.82, -56.2, -14.84, -65.15, EAST); row(['etin'], 2, 12.6, -56.6, 12.58, -65.2, WEST, { up: 15.55 }); row(['etin'], 2, -14.82, -56.2, -14.84, -65.15, EAST, { up: 15.55 });
   row(['estage0', 'estage1'], 2.48, 12.56, -65.24, -14.82, -65.14, BACK);
   { const q = wallLine(at(12.56, -65.24), at(-14.82, -65.14), BACK); lay.stretch('egab', q.a, q.b, G + 15.6, G + 15.6, BACK, BACK, 1, { len: 15, sy: 1.33 }); }

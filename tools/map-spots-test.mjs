@@ -33,7 +33,7 @@ if (part('tartu')) {
 p = await open('tartu', { width: 1280, height: 720 }, false);
 const tspots = await p.evaluate(() => __game.spots.map(({ id, name, x, z, yaw, go }) => ({ id, name, x, z, yaw, go })));
 ok(tspots.map((t) => t.id).join() === 'toome,raadi,drag,erm,toomkirik,raekoda,jaani,tigutorn,vaksal,kaarsild,lodjakoda,pauluse,tagurpidi', `Tartu: thirteen spots (${tspots.map((t) => t.id).join()})`);
-for (const id of ['toomkirik', 'raekoda', 'jaani', 'tigutorn', 'vaksal', 'erm', 'drag', 'raadi', 'toome']) {
+for (const id of ['kaarsild', 'lodjakoda', 'pauluse', 'tagurpidi', 'toomkirik', 'raekoda', 'jaani', 'tigutorn', 'vaksal', 'erm', 'drag', 'raadi', 'toome']) {
     const t = tspots.find((q) => q.id === id);
     await p.evaluate(() => __game.openMap());
     await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [t.x, t.z]);

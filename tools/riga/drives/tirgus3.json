@@ -1,4 +1,5 @@
 [
-["the meat hall's doors to the square stop it", 1139.5, 770.0, 1118.0, 744.0, {"stop": 8}],
+["into the meat hall from the square", 1139.8, 771.4, 1132.4, 761.6, {"over": 1}],
+["into the meat hall from the street", 1073.6, 790.2, 1083.0, 783.1, {"over": 1}],
 ["the terrace's wall behind it stops it", 1105.0, 709.0, 1117.0, 725.0, {"stop": 12}]
 ]

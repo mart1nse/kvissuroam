@@ -1,7 +1,7 @@
 [
 ["up the steps to the entrance", -148, 1075, -148, 1107, {"y": 5.5}],
 ["up the steps to the terrace", -128, 1078, -127, 1105.5, {"y": 5.15}],
-["the glass hall by the terrace stops it", -79.5, 1143.3, -99.0, 1162.0, {"stop": 21}],
+["in from the terrace by the open bay", -72.2, 1173.4, -81.4, 1182.2, {"over": 1}],
 ["up the long low steps from the lawn", -38.0, 1162.1, -50.3, 1173.9, {"y": 4.88}],
 ["along the terrace before the river's front", -74.8, 1172.1, -58.3, 1189.4, {"over": 1}],
 ["a raised bed on the terrace stops it", -84.8, 1145.7, -75.2, 1155.8, {"stop": 7.5}],

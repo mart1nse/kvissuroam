@@ -95,6 +95,12 @@ const CAM = {
   tirgus: { eye: [880, 6, 790], look: [952, 7, 852], fov: 62 },
   gaisma: { eye: [-133, 3.4, 1041], look: [-146, 20, 1172], fov: 66 },
   alberta: { eye: [541, 1.7, -862], look: [538, 11, -845], fov: 64 },
+  // the landmarks one drives into (tools/riga/blender/*in.py)
+  doms: { eye: [377, 1.8, 212], look: [352, 13, 264], fov: 70 },
+  petera: { eye: [584, 2, 470], look: [634, 13, 452], fov: 66 },
+  opera: { eye: [912, 2, 190], look: [932, 7, 232], fov: 66 },
+  katedrale: { eye: [1088, 2, -207], look: [1046, 14, -250], fov: 66 },
+  stacija: { eye: [1352, 2, 468], look: [1330, 6.5, 510], fov: 66 },
   // the Old Town's: the Cat House's turrets, the Three Brothers from across their lane, the gate's arch from the lane that leads out by it
   kakunams: { eye: [583, 2, 133], look: [606, 14, 152], fov: 66 },
   trisbrali: { eye: [357, 1.8, 113.5], look: [347.5, 5.2, 131], fov: 56 },

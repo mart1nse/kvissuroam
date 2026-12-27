@@ -1,7 +1,7 @@
 """Where everything stands round the Biķernieki speedway (tools/riga/speedway/README.md, step 5): the fence bay by bay, stands, start, masts,
 the field, the yards, and the boxes a car meets.          python3 tools/riga/speedway/plan.py [look.jpg]  -> src/world/riga/speedway-plan.json
 
-  bays     [model, x, z, yaw, how drawn out, how it leans]: v = 0 of the model on the fence's line, its back away from the track
+  bays     [model, x, z, yaw, how drawn out]: v = 0 of the model on the fence's line, its back away from the track
   things   [model, x, z, yaw, metres up]
   solids   [x, z, yaw, hx, hz, tall, 1 the fence]
 """

@@ -7,6 +7,6 @@ import SW from './speedway.json';
 import { rxRules } from './rxrules.js';
 
 export const SPEED_TRACK = 'speed';
-// the least lap believed (tools/riga/speedway/README.md, "The lap")
+// the least lap believed: 104 km/h all the way round the white line; a robot takes 24.8 to 29.4 s (tools/riga/speedway/README.md, "The lap")
 export const SPEED_LAP_MIN = 11500;
 export const SPEED_RX = rxRules(SW, { lapMin: SPEED_LAP_MIN, bends: [[80, 215, 1], [262, 397, 1]], wheels: { free: 0.2, step: 1 }, spawn: SW.spawn, spawnAhead: 8 });

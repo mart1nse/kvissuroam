@@ -2737,6 +2737,7 @@ known and what is guessed of each.
 - The inside is a recipe (`tools/hel/blender/in_<name>.py`), its outside the sight's own, whose doorways stand open: a wrong wall or door is mended there, never in the game. Another one is a line in `src/world/<map>/halls.js`.
 - What the map's survey has of the house is met by a car whatever is drawn: `S.free` over all of it, longer than the model if the survey is, or somebody stands before a wall nobody sees.
 - A house that stands on a slope or a knoll says `H.cut`, or the map's ground lies in a wedge along its walls inside.
+- Häme Castle stands in a moat with seven bridges: after a bake of its square run `castle-moat.py`, then `linnanvalli.py` (`tools/fin/README.md`, "The castle's moat"); a wrong bank or bridge is mended there.
 - After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
 
 ## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)

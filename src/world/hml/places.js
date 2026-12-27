@@ -5,6 +5,7 @@ import AREAS from './remaster.json';
 import PLAN from './plan.json';
 import { planWorld } from '../placeplan.js';
 import { layAreas } from '../tln/remasterkit.js';
+import { moatWorld } from './moat.js';
 
-export const hmlPlacesWorld = (world) => planWorld(AREAS, PLAN, world);
+export const hmlPlacesWorld = (world) => { moatWorld(world); planWorld(AREAS, PLAN, world); };
 export const createHmlPlaces = (scene, world, o) => layAreas(AREAS, scene, world, o);

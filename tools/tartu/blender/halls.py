@@ -19,7 +19,6 @@ import random
 import sys
 import time
 from contextlib import contextmanager
-from multiprocessing import get_context
 from types import SimpleNamespace
 
 import numpy as np
@@ -34,9 +33,10 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'tln', 'blender'))
 import bpy
 import mapdata
 import parts
-from parts import BVHTree, Kit, ROOT, Vector, dim, mixed, soft, write
+from parts import Kit, ROOT, Vector, dim, mixed, soft, write
 
 for g in ('slabs', 'boards', 'render', 'wood', 'pavers', 'flags', 'panels', 'brick', 'concrete', 'paint', 'metal'): parts.GRAIN[f'lit {g}'] = parts.GRAIN.get(g, 1.6)
+parts.GRAIN.update({f'lit {g}': m for g, m in dict(terrazzo=1.2, polished=3.2, marble=2.4, parquet=1.6, strips=2.0, glazed=1.2, limestone=2.4).items()})      # (what is laid inside: tools/bake/inside_tiles.py)
 parts.GRAIN['clear'] = 1.0
 DARK, WIN, GOLD, BLACK, PALE, CAP, SOLAR, ROOFC = 0x3f3d40, 0x4d6478, 0xc09a4e, 0x2b2b2e, 0xb9b8b4, 0xc9cdd0, 0x2f3d60, 0xd9dadb
 WHITE, OAK, OAK2, SLAB, STEEL, GREEN, PLANT = 0xf1ede6, 0xc79a6b, 0xb0804f, 0xcfc7bb, 0x34363b, 0x4f9a72, 0x5e7f57
@@ -44,7 +44,7 @@ SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 CLOTH = (0x2f3140, 0xe8e2d8, 0xb8788a, 0x6d86a6, 0xc9a25e, 0x7d9a7e, 0x8d6f95, 0x454a5c, 0xd9c4ae, 0xa3543f, 0xf3f0ea, 0x5b6472)
 BOLD, HEAVY, SEMI = ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % n for n in ('Bold', 'Black', 'SemiBold'))
 rnd = random.Random(26)
-K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], sunk=[], cut=[], pools=[], ice=[], under=[], decks=[], hide=None, kept=False, banked=False, level=False, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
+K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], sunk=[], cut=[], pools=[], ice=[], under=[], decks=[], hide=None, kept=False, banked=False, level=False, fat=1.0, city='tartu', probes=[], shone=False, dots=1024, open=None)      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
 def kit(kind, zone=None): n = f'{kind}_{zone or H.zone}'; return K.setdefault(n, Kit(0.0, 61 + len(K)))
 def lerp(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
 def flat(y): return (lambda u, v: y) if not callable(y) else y          # (a height, or a plane f(u, v))
@@ -337,7 +337,9 @@ def canopy(line, s0, s1, o1, y, thick=0.35, col=0xe9e8e4, under=0xb7b3ac, ties=0
 
 # ---------------------------------------------------------------- inside: floors, ceilings, walls
 def tiles(k, part, poly, y, size, col, up, way=None, lit=False):
-    """A face over an outline, in squares of `size` along `way` (the light of its corners is what draws it); y a height or f(u, v)."""
+    """A face over an outline, in squares of `size` along `way`; y a height or f(u, v). A lit one of one colour in squares three times as large: its light is a picture's
+    (lightmap.py), so its corners need say nothing."""
+    if part.startswith('lit') and not callable(col) and not callable(y): size *= 3
     w = way or (lambda a, b: (a, b)); c, s, o = w(1, 0), w(0, 1), w(0, 0); y = flat(y)
     c, s = (c[0] - o[0], c[1] - o[1]), (s[0] - o[0], s[1] - o[1])
     inv = lambda u, v: ((u - o[0]) * c[0] + (v - o[1]) * c[1], (u - o[0]) * s[0] + (v - o[1]) * s[1])
@@ -363,14 +365,12 @@ def convexes(r):
 
 
 def inner(k, line, s0, s1, y0, y1, part, col, size=1.6, rows=(1.4, 2.8), o=0.0):
-    """A wall inside, in panels small enough for its light. rows: heights over the floor it is cut at."""
+    """A wall inside. (size, rows: how it was cut in panels small enough for its light before that lay in a picture, lightmap.py; a wall under a slope still is.)"""
     if s1 - s0 < 0.01: return
-    n = max(1, round((s1 - s0) / size))
+    n = max(1, math.ceil((s1 - s0) / (size if callable(y1) else 9)))
     if callable(y1):
         skin(line, part, s0, s1, y0, y1, col, o, size, [H.floor + y for y in rows] + list(np.arange(H.floor + 4.6, 20, 2.2)), 0.0, k); return
-    ys = sorted({y0, y1, *[H.floor + y for y in rows if y0 + 0.2 < H.floor + y < y1 - 0.2]})
-    for i in range(n):
-        for a, b in zip(ys, ys[1:]): line.sheet(k, part, s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n, a, b, col, o)
+    for i in range(n): line.sheet(k, part, s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n, y0, y1, col, o)
 
 
 def hall(poly, part='lit slabs', col=SLAB, ceil=WHITE, size=1.4, plane=None, way=None, csize=1.9, cpart='lit render', name=None, cy=None, first=False):
@@ -378,6 +378,17 @@ def hall(poly, part='lit slabs', col=SLAB, ceil=WHITE, size=1.4, plane=None, way
     part None: nothing drawn of its floor, ceil None: of its ceiling. first: asked before what was said earlier."""
     poly = poly if hasattr(poly, 'area') else Polygon(poly)
     H.halls.insert(0 if first else len(H.halls), dict(poly=poly, part=part, col=col, ceil=ceil, y=H.ceil if cy is None else cy, floor=H.floor, plane=plane, size=size, csize=csize, way=way, cpart=cpart, zone=H.zone)); return poly
+def shine(box_, y1, y=None, k=0.6, blur=4, at=None):
+    """The floor inside a box [u0, v0, u1, v1] is polished: it mirrors the room, up to a ceiling at y1, as it is seen from the middle of that floor (at: from elsewhere).
+    k: 1 polished granite, 0.6 worn stone, 0.35 waxed boards; blur: how many degrees its picture runs out. Asked in the order they are said; H.shone: a hall says its own, none is guessed."""
+    H.shone = True; H.probes.append(dict(box=[round(q, 2) for q in box_], y1=round(y1, 2), y=H.floor if y is None else y, k=k, blur=blur, at=at or ((box_[0] + box_[2]) / 2, (box_[1] + box_[3]) / 2)))
+GLOSS = dict(slabs=(0.6, 4), flags=(0.45, 6), panels=(0.6, 4), pavers=(0.3, 8), boards=(0.3, 7), wood=(0.3, 7), terrazzo=(0.8, 3), polished=(0.9, 3), marble=(0.9, 3), parquet=(0.45, 6), strips=(0.45, 6), limestone=(0.6, 4))
+def guess_shine():
+    """The six largest halls of a house whose recipe says nothing of its floors."""
+    Q = sorted((h for h in H.halls if h['part'] and not h['plane'] and h['part'][4:] in GLOSS and h['poly'].area > 50), key=lambda h: -h['poly'].area)[:6]
+    for h in sorted(Q, key=lambda h: h['poly'].area): p = h['poly'].representative_point(); k, b = GLOSS[h['part'][4:]]; c = h['y']; shine(h['poly'].bounds, c(p.x, p.y) if callable(c) else c, h['floor'], k, b, None if h['poly'].contains(h['poly'].centroid) else (p.x, p.y))
+
+
 def fy(u, v):
     p = Point(u, v)
     for h in H.halls:
@@ -724,61 +735,11 @@ def plantroom(u0, v0, u1, v1, y, h, col=0xaeb2b4, part='metal', k=None): (k or k
 
 
 # ---------------------------------------------------------------- the light inside
-LAMP, SKY, GLOW = (1.0, 0.915, 0.79), (0.62, 0.6, 0.8), (1.0, 0.72, 0.45)
-_L = {}
-def _first(keys):
-    tree, cell, suns, sun, corners = (_L[q] for q in ('tree', 'cell', 'suns', 'sun', 'corners')); out = {}
-    for key in keys:
-        P = corners[key]; n = Vector(key[3:]).normalized(); got = [0.0, 0.0, 0.0]
-        for p in P[:2]:
-            i, j = int(p.x // 9), int(p.z // 9); s = 0.0
-            for a in (-1, 0, 1):
-                for b in (-1, 0, 1):
-                    for q, w in cell.get((i + a, j + b), ()):
-                        d = q - p; r2 = d.length_squared
-                        if r2 > 90 and w < 3: continue
-                        d /= math.sqrt(r2); c = d.dot(n)
-                        if c <= 0.02: continue
-                        if tree.ray_cast(p, d, math.sqrt(r2) - 0.06)[3] is None: s += w * c * max(0.12, abs(d.y)) / (r2 + 0.5)
-            z = sum(1 for d in suns if d.dot(n) > 0.02 and tree.ray_cast(p, d, 60)[3] is None) / 3 * max(0, sun.dot(n))
-            for c in range(3): got[c] += (s * 1.55 * LAMP[c] + z * 0.9 * GLOW[c]) / min(2, len(P))
-        out[key] = got
-    return out
-def _second(keys):
-    tree, corners, gave, dirs, first = (_L[q] for q in ('tree', 'corners', 'gave', 'dirs', 'first')); out = {}
-    for key in keys:
-        n = Vector(key[3:]).normalized(); t = n.orthogonal().normalized(); b = n.cross(t); s = [0.0, 0.0, 0.0]; p = corners[key][0]
-        for d in dirs:
-            h = tree.ray_cast(p, t * d[0] + b * d[1] + n * d[2], 45); g = SKY if h[3] is None else gave[h[2]] or (0.05, 0.05, 0.06)
-            for c in range(3): s[c] += g[c]
-        out[key] = tuple(first[key][c] + 1.25 * s[c] / len(dirs) + 0.035 for c in range(3))
-    return out
-def _spread(f, keys):
-    n = 4; parts_ = [keys[i::n * 6] for i in range(n * 6)]; out = {}
-    with get_context('fork').Pool(n) as pool:
-        for r in pool.imap_unordered(f, parts_): out.update(r)
-    return out
 def light(power=1.3):
-    """What each corner of the lit parts gets: from the lamps near it, from the low sun and the sky through the glass, and from the
-    walls round it that got some (one round of that)."""
-    kits = [k for n, k in K.items() if n.startswith('in_')]; faces = [f for k in kits for f in k.f if f.part.startswith('lit') and not (f.lit and f.part.startswith('lit art'))]
-    solid = [f for f in [*(f for k in kits for f in k.f), *(f for n, k in K.items() if n.startswith('shell_') for f in k.f)] if f.part not in ('clear', 'glass', 'lamp', 'pool')]
-    verts, polys = [], []
-    for f in solid: n = len(verts); verts += [Vector(p) for p in f.p]; polys.append(tuple(range(n, n + len(f.p))))
-    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0); index = {id(f): i for i, f in enumerate(solid)}; cell = {}
-    for u, v, y, w in H.lamps: cell.setdefault((int(u // 9), int(v // 9)), []).append((Vector((u, y, v)), w))
-    dirs = [(math.sqrt((i + 0.5) / 26) * math.cos(i * 2.399963), math.sqrt((i + 0.5) / 26) * math.sin(i * 2.399963), math.sqrt(1 - (i + 0.5) / 26)) for i in range(26)]
-    corners = {}; keyed = lambda p, n: (*(round(q, 2) for q in p), *(round(q, 1) for q in n))        # (a corner of level or upright faces side by side is worked out once)
-    for f in faces:
-        n = Vector(f.n); mid = sum((Vector(p) for p in f.p), Vector()) / len(f.p)
-        for p in f.p:
-            to = mid - Vector(p); l = to.length; corners.setdefault(keyed(p, f.n), []).append(Vector(p) + (to * (min(0.12, l * 0.3) / l) if l > 1e-6 else to) + n * 0.02)
-    _L.update(tree=tree, cell=cell, sun=H.sun, suns=[(H.sun + Vector((math.cos(a), math.sin(a * 1.7), math.sin(a))) * 0.05).normalized() for a in (0, 2.1, 4.2)], corners=corners, dirs=dirs)
-    keys = list(corners); first = _L['first'] = _spread(_first, keys); gave = _L['gave'] = [None] * len(solid)
-    for f in faces: L = [first[keyed(p, f.n)] for p in f.p]; gave[index[id(f)]] = tuple(sum(l[c] for l in L) / len(L) * sum(q[c] for q in f.c) / len(f.c) for c in range(3))
-    done = _spread(_second, keys)
-    for f in faces: f.c = [tuple(min(1.0, a * power * q) for a, q in zip(col, done[keyed(p, f.n)])) for p, col in zip(f.p, f.c)]
-    v = sorted(sum(q) / 3 for f in faces for q in f.c); print('light:', len(corners), 'corners; a tenth, half, nine tenths:', *(round(v[int(len(v) * q)], 2) for q in (0.1, 0.5, 0.9)), flush=True)
+    """How it lies on the walls and floors: lightmap.py, one picture a house."""
+    if not H.shone: guess_shine()
+    from lightmap import light as lit
+    H.light = lit(H, K, power, level=getattr(H, 'bright', 0.6), path=os.path.join(parts.OUT, H.name + 'in'))          # (H.bright: how bright the middle of the floors is to be)
 
 
 # ---------------------------------------------------------------- the end of a recipe
@@ -812,22 +773,23 @@ def storey(poly, y0, k=None):
 def finish(ground=None, zones=None, shade=True, power=1.3, free=None, t0=time.time()):
     """Lays what is left, lights it, writes the two files and the plan. zones: {letter: (u, v, y, r)} the ball round each zone's halls (none: one for all)."""
     if ground is None: ground = float(np.median([land(*l.p(s, 0.6)) for l in H.G for s in np.arange(0.5, l.L, 4.0)]))
+    home = H.city == 'tartu'; parts.OUT = os.path.join(ROOT, 'public', 'data', H.city, 'bake', *([] if home else ['halls'])); os.makedirs(parts.OUT, exist_ok=True); M = {}
     lay_halls(); shops(); print('shapes', round(time.time() - t0, 1), 's', flush=True); light(power); print('lit', round(time.time() - t0, 1), 's', flush=True)
     if shade:
         for n, k in K.items():
             if n.startswith('shell'): k.shade(1.8, 12, 0.7, ground=ground)
-    home = H.city == 'tartu'; parts.OUT = os.path.join(ROOT, 'public', 'data', H.city, 'bake', *([] if home else ['halls'])); os.makedirs(parts.OUT, exist_ok=True); M = {}
     # (a corner's place is 16 bits in steps of 5 mm, 160 m each way: a longer house has its shapes set out from its middle)
     us, vs = ([p[i] for k in K.values() for f in k.f for p in f.p] for i in (0, 2)); H.mid = (round((min(us) + max(us)) / 2), round((min(vs) + max(vs)) / 2)) if max(map(abs, (min(us), max(us), min(vs), max(vs)))) > 160 else None
     if H.mid:
         for k in K.values():
             for f in k.f: f.p = [(p[0] - H.mid[0], p[1], p[2] - H.mid[1]) for p in f.p]
+        for q in H.light['shine']: (u, v), (a, b, c, d), (e, f) = H.mid, q['box'], q['at']; q.update(box=[round(x, 2) for x in (a - u, b - v, c - u, d - v)], at=[round(e - u, 2), round(f - v, 2)])
     for name, k in K.items():
         kind, z = name.split('_'); m = M.setdefault(name if kind in ('far', 'near', 'in') and zones else kind, Kit(0.0, 7))
         for f in k.f:
             if f.part == 'plaster': f.part = 'concrete'
-            if kind == 'in' and f.part.startswith('lit'):                  # (to fetch: light in steps of a sixtieth, and no grain on what is smaller than a chair)
-                f.c = [tuple(round(q * 63.75) / 63.75 for q in c) for c in f.c]
+            if kind == 'in' and f.part.startswith('lit'):                  # (to fetch: colours in steps of a sixtieth, and no grain on what is smaller than a chair; under a light map
+                f.c = [tuple(round((math.sqrt(max(0.0, q)) if f.lm else q) * 63.75) / 63.75 for q in c) for c in f.c]                       # their roots, squared again in the game: a dim vault came out in patches of pink and green)
                 if f.part == 'lit render' and max(math.dist(p, f.p[0]) for p in f.p) < 1.0: f.uv = [(0.0, 0.0)] * len(f.p)
             m.f.append(f)
     out = {n: m for n, m in M.items() if n.split('_')[0] not in ('in', 'near')}; H.shell = any(m.f for m in out.values())
@@ -956,7 +918,7 @@ def plan(zones, free):
     ways = [[round(q, 3) for q in (*world(*l.p(o.s)), l.n[0] * H.C + l.n[1] * H.S, -l.n[0] * H.S + l.n[1] * H.C, o.w, q['floor'] - 0.05, o.y1)] for q in H.doors for l, o in ((q['line'], q['op']),)] if H.kept else []
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
-    out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, **(dict(decks=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.decks]) if H.decks else {}), roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, **(dict(ways=ways) if ways else {}), **(dict(cuts=cuts) if cuts else {}), balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(hill=H.hill) if getattr(H, 'hill', None) else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
+    out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, **(dict(decks=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.decks]) if H.decks else {}), roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, **(dict(ways=ways) if ways else {}), **(dict(cuts=cuts) if cuts else {}), balls=balls, light=H.light, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(hill=H.hill) if getattr(H, 'hill', None) else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
     if H.level:
         if (N := sunk(floors)): out['sunk'] = N
         if (N := phonecut(floors, {(i, j): y for i, j, y in N})): out['phonecut'] = N

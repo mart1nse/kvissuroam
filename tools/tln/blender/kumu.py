@@ -70,7 +70,7 @@ hall(R(-26.0, -5.6, WU, 0.36), None, ceil=None, plane=lambda u, v: TY); hall(R(-
 H.dig.append((R(2.2, WN + 1.0, 6.2, 0.2), F - 0.35))
 w = Line((WU, WN), (WU, -0.02), (1, 0)); w.block(s, 'concrete', 0, w.L, -0.02, 0.3, F - 1.2, TY + 0.45, CONC, 'b'); both(w.p(0), w.p(w.L), w.n, TY + 0.5)
 for i in range(1, 8): x = w.L * i / 8; w.block(s, 'concrete', x - 0.03, x + 0.03, 0.29, 0.305, F, TY + 0.4, dim(CONC, 0.8), 'tb')
-n = Line((2.6, WN), (WU + 0.3, WN), (0, -1)); n.block(s, 'concrete', 0, n.L, -0.3, 0, F - 1.2, TY + 0.45, CONC, 'b'); both(n.p(0), n.p(n.L), n.n, TY + 0.5)
+n = Line((3.4, WN), (WU + 0.3, WN), (0, -1)); n.block(s, 'concrete', 0, n.L, -0.3, 0, F - 1.2, TY + 0.45, CONC, 'b'); both(n.p(0), n.p(n.L), n.n, TY + 0.5)
 q = Line((-26.0, -5.6), (-0.9, -5.6), (0, -1)); q.block(s, 'concrete', 0, q.L, -0.2, 0, TY - 0.5, TY - 0.02, CONC, 'b')
 for u, v in ((9.0, -21.0), (9.0, -12.0), (42.0, -20.0), (47.0, -9.0)):     # (benches of concrete with a wooden top)
     s.box('concrete', u - 1.6, u + 1.6, v - 0.3, v + 0.3, F - 0.6, F + 0.36, CONC, 'b'); s.box('wood', u - 1.62, u + 1.62, v - 0.32, v + 0.32, F + 0.36, F + 0.45, 0xa87c52, ''); post(u, v, 1.62, 0.32, F + 0.9)

@@ -2722,7 +2722,7 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 
 ## Tallinn's landmarks one drives into, live (27 Dec 2026)
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
-the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
+the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `paviljon` the domed hall beside it, `kumu`) over Tartu's
 halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
 - Realism there comes from photographs and plans (Martin: "a realism update to all the insides"): a place's own icons, floors and stained glass are one painted picture (`<place>art.py` over `artkit.py`), its real colours are kept by `parts.hold(0.1)`, its light set by looking.
 - The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.

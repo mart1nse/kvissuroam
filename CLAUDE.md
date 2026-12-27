@@ -2730,11 +2730,11 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
   Two soft beams stand before each car, one from each head lamp (he, that evening, with two pictures: "show some kind of a double valgusvihk from the front lights when looking from the sides, and
   looking Back? and for other cars you shoudl see them too ... a bit from the chase aswell but less dramatic"): dark between the two, down to the road, which has two bands of light near
-  the car under them; for an eye behind the car under a third as strong, and their light on the road two fifths (`seen` there; 27 Dec, of the chase and
-  close views: "reduce front lights chase and close look intensity by 60%", "angle the front ligths abit more down( on any view)"), none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
+  the car under them; for an eye behind the car a fifth as strong, and their light on the road three tenths (`seen` there; 27 Dec, of the chase and
+  close views: "reduce front lights chase and close look intensity by 60%", "angle the front ligths abit more down( on any view)", that evening "angle them down more, and reduce intensity when looking from back by 30%"), none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
   wide"): they were looked for step by step along a pixel's way, with a pattern in them. A beam is worked out whole now (`lampBeam` of `CAR_AIR` there): what a straight way goes through of a cone has an
   answer in a few figures, so there is no step or grain.
-  Since the night after they open into a fan as wide as they do in life, their under side on the road some 4 m ahead (`WIDER`, `DOWN`, `FLAT`), with a touch of rays (`rayIn`: soft lines out from the lamp by
+  Since the night after they open into a fan as wide as they do in life, their under side on the road some 3 m ahead (`WIDER`, `DOWN`, `FLAT`), with a touch of rays (`rayIn`: soft lines out from the lamp by
   the one figure that is the same all along such a line, so they cost nothing and stand still; he: "fan out a bit more and then fade out into the road ... just a touch or ray-ness"). And as the car nods,
   leans and turns the white goes over to blue and lilac, as a xenon's lens has it at its edge (`flash`, `S.hue`; he: "changed to blue and lilac in some logical lighty way"): by how far the body stands off from the
   last second's mean, so a hill or a car at rest is white; an eye on the edge of another car's beam sees its glass flash. And where something hangs in the air ("some more unifortm glow if driving through fog and dust and leaves") one soft even glow before the

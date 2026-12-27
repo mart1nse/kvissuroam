@@ -1,13 +1,13 @@
 // Garage additions: the driver name (changeable, never required) and the lap times board,
 // best lap per car of all time and of today, plus this browser's last laps.
-import { api, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, TLN_FLAG, CITY, CITIES, NAMES, TITLE, OTHERS, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
+import { api, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, TLN_FLAG, CITY, countryOf, CITIES, NAMES, TITLE, OTHERS, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
 import { CIRCUIT_NAME } from './circuit.js';
 import { tyreIcon } from '../hud.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { createOutline } from './outline.js';
 import { createTrackPicker, TRACK_ICON, DRIFT_ICON, TRACKS, DRAG_CARDS, CITY_TRACKS, TAPA_CARD, AHVRX_MODEL } from './trackpick.js';
 import { dragStripOf } from './dragrules.js';
-import { cleanPlate, typedPlate } from '../net/plates.js';
+import { cleanPlate, typedPlate, plateIn as inCountry, PLATE_OF, PLATE_WORDS } from '../net/plates.js';
 import { OWN_PLATE, BUS_PLATE } from '../cars/plate.js';
 import { inpIcon } from './inpicons.js';
 import { JUMP_TRACK, JUMP_TOP } from '../world/ermroof.js';
@@ -65,7 +65,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (Martin 25 Nov: DRIVER sits over the name, which left room in the same box for the number plate, PLATE over it;
   // the plate only on a computer, phones keep each car's own)
   row.innerHTML = `<div id="driver"><label class="col" title="Your name on the lap times: type to change it"><span class="lbl">DRIVER</span><span class="field"><input id="drivername" maxlength="20" spellcheck="false" autocomplete="off" aria-label="Driver name" /><i class="caret"></i></span></label>
-    <label class="col plate desktop-only" title="Your number plate, on your car for everyone: 3 digits and 3 letters. Empty: the car's own"><span class="lbl">PLATE</span><span class="field"><input id="plate" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Number plate" /></span></label>
+    <label class="col plate desktop-only" title="Your number plate, on your car for everyone: ${PLATE_WORDS[PLATE_OF[countryOf(CITY)]]}. Empty: the car's own"><span class="lbl">PLATE</span><span class="field"><input id="plate" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="Number plate" /></span></label>
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l1-4L14 3l3 3L7 16z M12 5l3 3"/></svg></div>`;
   drive.replaceWith(row);
   row.appendChild(drive);
@@ -153,23 +153,23 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     e.stopPropagation();
     if (e.key === 'Enter') input.blur();
   });
-  // The number plate: typed as "123 ABC" (src/net/plates.js puts the space in and leaves out what cannot be on a
+  // The number plate: typed as the city's country writes one, "123 ABC", "ABC-123" or "AB-1234" (src/net/plates.js puts the space or dash in and leaves out what cannot be on a
   // plate). Empty is the car's own plate, shown grey in the box. One not whole, or one the server would refuse,
   // goes back to the old one with the same pink blink as a refused name.
-  const plateIn = row.querySelector('#plate');
-  const platePh = () => { plateIn.placeholder = (mp.car === 'bus' && BUS_PLATE[CITY]) || OWN_PLATE[mp.car] || '123 ABC'; };
+  const plateIn = row.querySelector('#plate'), country = PLATE_OF[countryOf(CITY)];
+  const platePh = () => { plateIn.placeholder = (mp.car === 'bus' && BUS_PLATE[CITY]) || inCountry(country, OWN_PLATE[mp.car] || '123 ABC'); };
   plateIn.value = mp.plate;
   platePh();
   plateIn.addEventListener('focus', platePh);
   // (the grey hint follows the car picked: DRIVE names it)
   new MutationObserver(platePh).observe(drive, { childList: true, subtree: true, characterData: true });
   plateIn.addEventListener('input', () => {
-    const v = typedPlate(plateIn.value);
+    const v = typedPlate(plateIn.value, country);
     if (v !== plateIn.value) plateIn.value = v;
   });
   const plateCommit = () => {
     const v = plateIn.value.trim();
-    const p = v ? cleanPlate(v) : '';
+    const p = v ? cleanPlate(v, country) : '';
     const ok = (v === '' || p) && mp.setPlate(p) !== null;
     plateIn.value = mp.plate;
     if (!ok) { label.classList.remove('nope'); void label.offsetWidth; label.classList.add('nope'); }

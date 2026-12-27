@@ -6,11 +6,11 @@
 // smaller copies), the same kind of material as the car's badges (no new shader), and nothing at all on a car
 // that keeps its own plate. Stand-ins and the far cars carry none.
 import * as THREE from 'three';
-import { drawPlate, drawOldPlate } from './drawplate.js';
+import { drawPlate, drawOldPlate, plateCountry } from './drawplate.js';
 import { paintScale } from '../world/paintscale.js';
 import { solidKind } from './carkinds.js';
 
-// each car's own plate, for the box's grey hint in the garage
+// each car's own plate, for the box's grey hint in the garage and for the scanned bodies outside Estonia (Estonia's; plateIn in net/plates.js makes them another country's)
 export const OWN_PLATE = {
   w201: '190 EEE', audi200: '200 QTR', passat: '019 TDI', crv: '207 CRV', enyaq: '823 ENQ', rav4: '369 RAV', mazda6: '006 MAZ', e61: '530 BMW',
   bz4x: '444 BZX', m3: '333 BMW', impreza: '022 STI', focus: '003 WRC', f40: '040 FER', cgt: '001 POR', lfa: '480 LFA', gt3rs: '911 GTR', murcielago: '666 LMB', rocket: '001 RKT', bus: '408 TNS',
@@ -45,6 +45,12 @@ function quadsOfScan(mesh) {
   return out;
 }
 
+// (corners a b c d from the bottom left as seen from outside, like kit.js plate())
+const quadsAt = (fixed) => fixed.map(([x, y, z, w, h]) => {
+  const s = Math.sign(z), l = x - (s * w) / 2, r = x + (s * w) / 2;
+  return { p: [l, y - h / 2, z, r, y - h / 2, z, r, y + h / 2, z, l, y + h / 2, z], uv: [0, 1, 1, 1, 1, 0, 0, 0] };
+});
+
 // where this car's plates are, in the car's own space: [{ p: 4 corners, uv: their picture corners (top left 0 0) }]
 function spots(car) {
   const g = car.group, out = [];
@@ -64,13 +70,8 @@ function spots(car) {
     if (out.length || !SCAN_PLATES[g.name]) return { list: out, layers };
   }
   const fixed = car.glbLoaded && SCAN_PLATES[g.name];
-  if (fixed) {
-    // (corners a b c d from the bottom left as seen from outside, like kit.js plate())
-    for (const [x, y, z, w, h] of fixed) {
-      const s = Math.sign(z), l = x - (s * w) / 2, r = x + (s * w) / 2;
-      out.push({ p: [l, y - h / 2, z, r, y - h / 2, z, r, y + h / 2, z, l, y + h / 2, z], uv: [0, 1, 1, 1, 1, 0, 0, 0] });
-    }
-  } else for (const p of car.plates || g.userData.plates || []) out.push({ p, uv: [0, 1, 1, 1, 1, 0, 0, 0] });   // (kit.js plate(): a b c d from the bottom left)
+  if (fixed) out.push(...quadsAt(fixed));
+  else for (const p of car.plates || g.userData.plates || []) out.push({ p, uv: [0, 1, 1, 1, 1, 0, 0, 0] });   // (kit.js plate(): a b c d from the bottom left)
   for (const m of g.children) if (m.isMesh && /_atlas$/.test(m.name)) { layers = m.layers.mask; break; }
   return { list: out, layers };
 }
@@ -103,14 +104,32 @@ function sheet(list) {
   return g;
 }
 
-function picture(text, two) {
+function picture(text, two, old = false) {
   const s = paintScale(), w = Math.round(512 * s), h = Math.round(112 * s);
   const c = document.createElement('canvas'); c.width = w; c.height = two ? h * 2 : h;
-  drawPlate(c.getContext('2d'), 0, 0, w, h, text);
+  (old ? drawOldPlate : drawPlate)(c.getContext('2d'), 0, 0, w, h, text);
   if (two) drawOldPlate(c.getContext('2d'), 0, h, w, h, text);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false;
   return t;
+}
+
+// A scanned body's own plates are Estonia's, in its file. In another country's cities they are drawn as that country's as the file comes, once a kind:
+// the picture on the scan's plate quads is changed for one, smaller than the file's, so nothing more is drawn or held. The Carrera GT's are part of
+// its body's picture: it gets sheets of its own, a piece more for that car. `id`: the file's name, the car's; meshes: its pieces as they were loaded.
+export function countryPlates(id, meshes) {
+  const own = OWN_PLATE[id];
+  if (plateCountry() === 'EST' || !own) return;
+  for (const m of meshes) {
+    const old = m.material.name === 'ov_plate_old';
+    if (!old && m.material.name !== 'ov_plate') continue;
+    m.material.map?.image?.close?.(); m.material.map?.dispose();
+    m.material.map = picture(own, false, old);
+  }
+  if (!SCAN_PLATES[id]) return;
+  const mat = new THREE.MeshStandardMaterial({ map: picture(own), roughness: 0.45, metalness: 0 });
+  mat.name = 'ov_plate';
+  meshes.push(new THREE.Mesh(sheet(quadsAt(SCAN_PLATES[id])), mat));
 }
 
 // The plate off the car: its sheet, material and picture freed.

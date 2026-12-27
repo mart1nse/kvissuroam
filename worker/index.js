@@ -26,7 +26,7 @@ import { throughGate } from '../src/race/lapgates.js';
 import { LAP_GATES, MAX_SKIPS, courseOf } from './follow.js';
 import { ADJ, NOUN } from '../src/net/names.js';
 import { badName } from './badnames.js';
-import { cleanPlate } from '../src/net/plates.js';
+import { cleanPlate, plateLetters } from '../src/net/plates.js';
 import { carLimitsSteps, judgeDrive, OVER_MAX, GAS_OVER } from '../src/race/plausible.js';
 import { OLD_PAGES_UNTIL, LIVE_FROM } from './cutover.js';
 import { liveCheck, liveOk, LIVE_MS, LIVE_MIN, LIVE_MAX, LIVE_MISS } from './livecheck.js';
@@ -159,9 +159,9 @@ const cleanKudo = (v) => {
 };
 // a name others may see: clean, and not a racist slur ('' if it is one, see badnames.js)
 const okName = (s) => { const n = cleanName(s); return n && !badName(n) ? n : ''; };
-// a number plate others may see: "123 ABC" (src/net/plates.js), and no swearing or slur in it, read as a name
+// a number plate others may see, any country's (src/net/plates.js), and no swearing or slur in it, read as a name
 // is, the letters alone too ('' if it is one: the player's car then keeps its own plate, and nobody is told)
-const okPlate = (s) => { const p = cleanPlate(s); return p && !badName(p) && !badName(p.slice(4)) ? p : ''; };
+const okPlate = (s) => { const p = cleanPlate(s); return p && !badName(p) && !badName(plateLetters(p)) ? p : ''; };
 const cleanOn = (v) => (typeof v === 'string' && /^[\w-]{1,16}$/.test(v) ? v : '');
 
 // ---- Limits

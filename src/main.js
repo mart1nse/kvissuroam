@@ -693,27 +693,28 @@ function moversPut() {
 // and `airsun` LIGHT BETWEEN TREES), on the rungs with the effects, and the sun's shadow picture the shafts are read from.
 const cornerK = { shade: 0.8, air: 0.8 };
 // Inside a hall the light is baked with the shade of every nook in it (src/world/halllight.js): what the frame's own depths say lay over it a second time, as dirt in the
-// corners and dark bands across a vault. So most of it goes while the camera is in one (Martin, 27 Dec 2026: "a realism update to all the insides"; `?roomshade=1` whole).
+// corners and dark bands across a vault, and the sun's rays fell through its roof onto the floor. So most of the one and all of the other goes while the camera is in there
+// (Martin, 27 Dec 2026: "a realism update to all the insides"; `?roomshade=1` as before).
 const ROOM_SHADE = params.get('roomshade') === '1' ? 1 : 0.25;
 let roomK = 0, roomAt = 0;
-function roomShade() {
+function roomPut() {
   const now = performance.now(), step = Math.min(0.1, (now - roomAt) / 400), p = camera.position; roomAt = now;
-  roomK = world?.litRoom(p.x, p.y, p.z) ? Math.min(1, roomK + step) : Math.max(0, roomK - step);
-  return 1 - (1 - ROOM_SHADE) * roomK;
+  roomK = ROOM_SHADE < 1 && world?.litRoom(p.x, p.y, p.z) ? Math.min(1, roomK + step) : Math.max(0, roomK - step);
+  if (sunRays) sunRays.indoors = roomK;
 }
 let cornerOn = true;
 function cornerPut() {
   const c = temporal.corner;
   if (!c) return;
   const sh = lights?.sun.shadow, map = sh?.map?.depthTexture;
-  const room = roomShade();
+  const room = 1 - (1 - ROOM_SHADE) * roomK;
   temporal.shade = cornerOn ? cornerK.shade * room : 0;
   if (c.deep) c.deep.set(northLook.deep * 2.4 * room, northLook.edges * 0.45 * room);
   temporal.air = cornerOn && !isTouch && !NEW_RAYS && map && sunShade() && look?.facing > 0 ? cornerK.air : 0;      // (the new rays are that light)
   if (temporal.air > 0) { const d = sh.camera.far - sh.camera.near; c.sun(map, sh.matrix, 1 / (2 * Math.max(1, sh.camera.right)), 0.35 / d, camera); } else c.sun(null, null, 0, 0, camera);
 }
 const drawOrder = createDrawOrder(renderer, scene);      // (the solid things program by program: src/draworder.js)
-const drawScene = () => { if (RAIN) dryPut(camera.position.x, camera.position.z); if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); drawOrder.note(); };
+const drawScene = () => { if (RAIN) dryPut(camera.position.x, camera.position.z); roomPut(); if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); drawOrder.note(); };
 let fxReflect = false, mirrorLite = 1, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
 // The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
 // there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the

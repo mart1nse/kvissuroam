@@ -33,7 +33,9 @@ export function rxWorld(world, joined) {
   for (const [m0, m1] of PLAN.pale) {
     for (let m = m0; m < m1; m += 60) {
       const e = Math.min(m1, m + (m1 - m < 80 ? 80 : 60));
-      v.overPaint.push({ outer: strip(m, e), cover: '#00f' }); v.toneOver.push({ outer: strip(m, e, -1, 1, 1.6), tone: PALE });
+      // (each a metre into the next, or their soft edges leave a line of tarmac across the bed)
+      const to = Math.min(m1, e + 1);
+      v.overPaint.push({ outer: strip(m, to), cover: '#00f' }); v.toneOver.push({ outer: strip(m, to, -1, 1, 1.6), tone: PALE });
       if (e === m1) break;
     }
   }

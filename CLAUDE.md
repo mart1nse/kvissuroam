@@ -2871,6 +2871,9 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   `CITY=tartu tools/tartu/lanes.py`. Landmarks lit from below are lines in `src/world/ee/floods.js`, their heights measured on what stands there. Run the tools again after a bake of a city's houses.
 - Loose rubber and stones on the laps (`src/world/ee/lapbits.js`; `&lapbits=0`) go into the leaves' one engine and are laid by the worn line's own picture (`LINES` in `src/race/lapline.js`), so another lap with a
   worn line needs its label there and nothing else. No lap knows of any of it: `toome-parity.mjs` with `on=city=<city>` holds that.
+  How much lies on which lap is `MUCH` there (27 Dec 2026; Martin: "a greatful amount of marbling to pärnu ... different size marbles. but nnot larger than current ones", "a bit more to rapla", then Pirita-Kose and
+  Toomemägi with "Ahvenisto amount ... some with smaller grain size"): bits a metre, how many small grains among them, how far a ridge runs on after a bend. No bit is larger than `BIG`. A phone is laid two fifths of them
+  from the start (`PHONE`), never all and most thrown away; the most that are ever round a car are `caps`, so a denser lap costs its shapes there and nothing else.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
   them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`).
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a

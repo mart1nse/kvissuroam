@@ -13,7 +13,7 @@ import { createShore, outlines } from './shore.js';
 import { createFlocks } from './flocks.js';
 import { FALLEN, LEAVES, MOSS, createFallen } from './fallen.js';
 import * as EE from '../ee/birds.js';
-import { LAP_BITS, LAP_KINDS, createLapBits } from '../ee/lapbits.js';
+import { LAP_BITS, LAP_KINDS, LAP_ROOM, createLapBits } from '../ee/lapbits.js';
 
 export const NATURE = typeof location === 'undefined' || !/[?&]nature=0/.test(location.search);
 // (whether the whole map has its fallen leaves from here: Ahvenisto's own then stay away)
@@ -25,9 +25,9 @@ export function createNature(scene, world, { phone = false, sun, sound = null, s
   const group = still(new THREE.Group()); group.name = 'nature'; scene.add(group);
   const wind = WIND.value;
   const laps = EE_MORE && LAP_BITS;                                                // (rubber and stones on the timed laps there go with the leaves: one engine)
-  const litter = LEAVES || MOSS ? createLitter({ world, phone, sun, kinds: laps ? { ...FALLEN, ...LAP_KINDS } : FALLEN, units: laps ? ['data/nature/ground.bin', 'data/litter/units.bin'] : ['data/nature/ground.bin'], room: (phone ? 2600 : 9000) + (laps ? (phone ? 700 : 2000) : 0), most: phone ? 24 : 60, sound }) : null;
+  const litter = LEAVES || MOSS ? createLitter({ world, phone, sun, kinds: laps ? { ...FALLEN, ...LAP_KINDS } : FALLEN, units: laps ? ['data/nature/ground.bin', 'data/litter/units.bin'] : ['data/nature/ground.bin'], room: (phone ? 2600 : 9000) + (laps ? LAP_ROOM(phone) : 0), most: phone ? 24 : 60, sound }) : null;
   const fallen = litter ? createFallen(litter, world, { phone, wind, keepOut: EE_MORE ? EE.bare : null }) : null;
-  const loose = litter && laps ? createLapBits(litter, world) : null;
+  const loose = litter && laps ? createLapBits(litter, world, phone) : null;
   const creeper = createCreeper(group, world, { phone, send, road }), shore = EE_MORE ? null : createShore(group, world, { phone, send });
   let waters = null;
   if (EE_MORE) jobs.add(function* () { waters = yield* outlines(world); }, 'shores');

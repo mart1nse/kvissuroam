@@ -829,10 +829,13 @@ export async function loadWorldData(onProgress = () => {}) {
   // local -z side. A car meets one while its body is more than 30 cm below the top and its middle is not past the
   // wall's back, and is put back out on the street side; one only just below the top (dropping off the terrace
   // over the wall) is eased out rather than thrown.
+  // `room`: a wall of a house one drives about in (src/world/tartu/halls.js): of those the one the car is deepest in counts, not the first that is
+  // met (27 Dec 2026: in a corner the wall a car slid along hid the one before it, and it went out through that).
   const LEDGE_R = 4;        // m: the widest anybody asks with
   const ledges = [], ledgesOver = overSquares(ledges, (b, o) => { const m = b.reach + LEDGE_R; o[0] = b.x - m; o[1] = b.z - m; o[2] = b.x + m; o[3] = b.z + m; });
   function ledgePush(x, z, y, r, out) {
     const over = r <= LEDGE_R ? ledgesOver(x, z) : ledges;
+    let most = 0;
     for (let i = 0; i < over.length; i++) {
       const b = over[i];
       if (y > b.top + 0.1 || y < b.low || Math.abs(x - b.x) > b.reach + r || Math.abs(z - b.z) > b.reach + r) continue;
@@ -841,10 +844,13 @@ export async function loadWorldData(onProgress = () => {}) {
       if (Math.abs(al) > b.hx + r * 0.7 || ac > b.hz) continue;
       const pen = ac + b.hz - b.dent + r - b.snug;
       if (pen <= 0) continue;
-      out[0] = -sn; out[1] = -c; out[2] = y > b.top - 0.6 ? Math.min(pen, 0.06) : pen; out[3] = b.k;
-      return true;
+      const by = y > b.top - 0.6 ? Math.min(pen, 0.06) : pen;
+      if (b.room && by <= most) continue;
+      out[0] = -sn; out[1] = -c; out[2] = by; out[3] = b.k;
+      if (!b.room) return true;
+      most = by;
     }
-    return false;
+    return most > 0;
   }
 
   function unload(s) {

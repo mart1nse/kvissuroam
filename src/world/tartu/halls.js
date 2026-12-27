@@ -107,7 +107,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   })));
   world.addLedges(PLAN.walls.map(([u0, v0, u1, v1, t, foot]) => {
     const l = Math.hypot(u1 - u0, v1 - v0), nu = (v1 - v0) / l, nv = -(u1 - u0) / l, nx = nu * C + nv * S, nz = -nu * S + nv * C;       // (n: out of the wall, to the car)
-    return { x: X((u0 + u1) / 2, (v0 + v1) / 2) - nx * 0.1, z: Z((u0 + u1) / 2, (v0 + v1) / 2) - nz * 0.1, yaw: Math.atan2(-nx, -nz), hx: l / 2, hz: 0.1, top: t, low: foot };
+    return { x: X((u0 + u1) / 2, (v0 + v1) / 2) - nx * 0.1, z: Z((u0 + u1) / 2, (v0 + v1) / 2) - nz * 0.1, yaw: Math.atan2(-nx, -nz), hx: l / 2, hz: 0.1, top: t, low: foot, room: true };
   }));
   world.addPiers(PLAN.posts.map(([u, v, hu, hv, t, a, b]) => [X(u, v), Z(u, v), a * C + b * S, -a * S + b * C, hv, t, hu]));            // (a, b: its long way)
   // (the map's ground under its pools and its lower floors: a node of the map's grid at a time, only those inside; `up`: brought up to a floor that
@@ -132,6 +132,12 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       if (c >= 0 && r >= 0 && c < G.n && r < G.n) H[r * G.n + c] = Math.min(H[r * G.n + c], Math.round((y - G.offset) / G.scale));
     }
   });
+  // (and on a phone, which draws the ground in triangles of 4 m, whole pieces of it cut out along such a wall: groundcut.js. Only drawn: a wheel has the slab)
+  if (PLAN.phonecut) {
+    const low = (c) => level(c[8], (c[0] + c[4]) / 2, (c[1] + c[5]) / 2), at = (c, i) => [X(c[i], c[i + 1]), Z(c[i], c[i + 1])], prev = world.groundCuts;
+    const cuts = PLAN.phonecut.slice().sort((a, b) => low(a) - low(b)).map((c) => ({ q: [at(c, 0), at(c, 2), at(c, 4), at(c, 6)], y: over((u, v) => level(c[8], u, v) - 0.3) }));      // (the lowest floor first: it counts)
+    world.groundCuts = (step) => { const more = prev ? prev(step) : []; return step > 2 ? more.concat(cuts) : more; };
+  }
   // no tree, bush, lamp or bench of the map's stands in it, nor within 5 m of a door
   const ways = doors.map((d) => { const u = d.a[0] + d.d[0] * d.w / 2, v = d.a[1] + d.d[1] * d.w / 2; return [X(u, v), Z(u, v), d.w / 2 + 2.5]; }), house = shape(PLAN.hide), inHouse = over((u, v) => (inside(house, u, v) || floorY(u, v) > -Infinity ? 1 : 0));
   world.addClearing({ ...box, test: (px, pz) => inHouse(px, pz) === 1 || ways.some(([a, b, r]) => Math.hypot(px - a, pz - b) < r), bushes: true });

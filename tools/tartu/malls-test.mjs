@@ -121,9 +121,10 @@ async function test(name) {
       if (l < 1.5) continue;
       for (const away of [6, 3.4]) {
         const a = [m[0] + nu * away, m[1] + nv * away];
+        if (PLAN.walls.some(([p0, q0, p1, q1, t, f = -99], j) => { const s = Math.max(0, Math.min(1, ((a[0] - p0) * (p1 - p0) + (a[1] - q0) * (q1 - q0)) / ((p1 - p0) ** 2 + (q1 - q0) ** 2))); return f < top - 2 && t > top - 6 && Math.hypot(a[0] - p0 - s * (p1 - p0), a[1] - q0 - s * (q1 - q0)) < 0.5; })) continue;      // (in the thick of another wall)
         start(a, m);
         const q = uv();
-        if (Math.hypot(q[0] - a[0], q[1] - a[1]) > 0.4 || c.y > top - 1 || foot > c.y + 1.2) continue;     // (something stands there, that is a roof, or the wall is the one over a door)
+        if (Math.hypot(q[0] - a[0], q[1] - a[1]) > 0.4 || c.y > top - 1 || foot > c.y + 1.2 || g.world.floorAt(c.x, c.z, c.y + 2.2) > c.y + 0.6) continue;     // (something stands there, that is a roof, the wall is the one over a door, or it was put into the earth under a floor)
         for (let t = 0; t < 2.2; t += 1 / 60) g.sim(1 / 60, { up: 1 });
         const e = uv(), past = (e[0] - m[0]) * nu + (e[1] - m[1]) * nv;
         out.tried++;

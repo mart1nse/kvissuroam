@@ -322,4 +322,4 @@ far = kit('far')
 for d in ways: l = d['line']; o = 0.95; A = [(d['s'] - 2.2 * math.cos(math.pi * i / 8), F + 2.8 + 2.2 * math.sin(math.pi * i / 8)) for i in range(9)]; l.sheet(far, 'lamp', d['s'] - 2.2, d['s'] + 2.2, F, F + 2.8, lambda u, v, y: dim(0xf0c08a, 0.45 if y < F + 1 else 0.62), -o, True); [far.face('lamp', [l.P(a, -o, F + 2.8), l.P(b, -o, F + 2.8), l.P(b, -o, yb), l.P(a, -o, ya)], dim(0xf0c08a, 0.62), l.N, True) for (a, ya), (b, yb) in zip(A, A[1:])]
 H.halls += [dict(poly=p, part=None, col=0, ceil=None, y=y, floor=F, plane=None, size=2, csize=2, way=None, cpart='lit render', zone='a', cam=True) for p, y in ((R(-E1, -E1, E1, E1), 63.0), (R(-IN, -E1, IC, E1), 61.0), (R(-E1, -IN, E1, IN), 61.0))]
 H.hide = Polygon(OUT).buffer(0.5, join_style=2)
-if __name__ == '__main__': finish(ground=44.0, power=0.45, zones={'a': (0, 0, 58, 38)}, free=Polygon(OUT).buffer(0.4, join_style=2))
+if __name__ == '__main__': finish(ground=44.0, power=0.33, zones={'a': (0, 0, 58, 38)}, free=Polygon(OUT).buffer(0.4, join_style=2))

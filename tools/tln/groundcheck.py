@@ -20,14 +20,16 @@ def H(i, j):
             if (up or h > y) and contains_xy(p, u, v): h = y
         node[i, j] = h
     return node[i, j]
-bad = []
+step = 4 if os.environ.get('PHONE') else 2; k = step // 2; cut = [Polygon([c[0:2], c[2:4], c[4:6], c[6:8]]).buffer(0.02) for c in P.get('phonecut', [])] if step == 4 else []; bad = []      # (PHONE=1: a phone draws the ground in triangles of 4 m)
 for u in np.arange(min(f[0].bounds[0] for f in F), max(f[0].bounds[2] for f in F), 0.7):
     for v in np.arange(min(f[0].bounds[1] for f in F), max(f[0].bounds[3] for f in F), 0.7):
         y = [q[0] + q[1] * u + q[2] * v for p, q in F if contains_xy(p, u, v)]
         if not y: continue
-        x, z = W(u, v); i, j = math.floor(x / 2), math.floor(z / 2); f, g = x / 2 - i, z / 2 - j
-        h = (H(i, j) * (1 - f) + H(i + 1, j) * f) * (1 - g) + (H(i, j + 1) * (1 - f) + H(i + 1, j + 1) * f) * g
-        if h > max(y) - 0.02: bad.append((round(u), round(v), round(h - max(y), 2)))
+        x, z = W(u, v); i, j = math.floor(x / step) * k, math.floor(z / step) * k; f, g = x / step - i / k, z / step - j / k
+        a, b, c, d = H(i, j), H(i + k, j), H(i, j + k), H(i + k, j + k)      # (what a wheel feels, and what is drawn: two triangles, cut from b to c)
+        h = a + (b - a) * f + (c - a) * g if f + g <= 1 else d + (c - d) * (1 - f) + (b - d) * (1 - g)
+        if step == 2: h = max(h, (a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + d * f) * g)
+        if h > min(y) - 0.02 and not any(contains_xy(c, u, v) for c in cut): bad.append((round(u), round(v), round(h - min(y), 2)))
 print(name, len(bad), 'places where the ground shows'); seen = {}
 for u, v, h in bad: k = (u // 5 * 5, v // 5 * 5); seen[k] = max(seen.get(k, 0), h)
 for k, h in sorted(seen.items()): print('  u, v', k, 'by', h)

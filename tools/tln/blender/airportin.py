@@ -37,43 +37,9 @@ P_ = lambda v: min(RI, EA + (15.2 - abs(v - RV)) * 0.5303)
 stone = lambda i, j: dim(STONE, 0.95 + 0.08 * ((i * 7 + j * 13) % 5) / 4)
 
 
-def glassy(k, a, b, in_, sill, head, top, gaps=(), step=3.0, col=WHITE, solid=False):
-    """An outer wall seen from inside: a sill, glass one looks out of, a band over it. in_: into the room; gaps [(from, to)] left open."""
-    l = Line(a, b, in_); x = 0.0
-    for s0, s1 in [*sorted(gaps), (l.L, l.L)]:
-        if s0 - x > 0.1:
-            inner(k, l, x, s0, F, sill, 'lit render', col, 2.6, ()); inner(k, l, x, s0, head, top, 'lit render', col, 2.6, ()) if top - head > 0.05 else None
-            l.block(k, 'lit render', x, s0, 0, 0.14, sill - 0.05, sill, STONED, 'azbi'); n = max(1, round((s0 - x) / step))
-            for i in range(n + 1): s = x + (s0 - x) * i / n; l.block(k, 'lit render', max(x, s - 0.05), min(s0, s + 0.05), -0.12, 0.05, sill, head, STEEL, 'tb')
-            kit('near').face('clear', [l.P(x, -0.05, sill), l.P(s0, -0.05, sill), l.P(s0, -0.05, head), l.P(x, -0.05, head)], 0x5a6f74, l.N)
-            if solid: both(l.p(x), l.p(s0), l.n, top)
-        x = s1
-    return l
-
-
-def seats(k, u, v, way, n=6, col=0x4a5262, twin=True):
-    """A row of seats, back to back with another."""
-    l = Line((u - way[0] * n * 0.29, v - way[1] * n * 0.29), (u + way[0] * n * 0.29, v + way[1] * n * 0.29), (-way[1], way[0]))
-    for g in (1, -1) if twin else (1,):
-        for i in range(n): a = i * 0.58 + 0.03; l.block(k, 'lit render', a, a + 0.52, *sorted((g * 0.1, g * 0.62)), F + 0.38, F + 0.45, col, 'b'); l.block(k, 'lit render', a, a + 0.52, *sorted((g * 0.04, g * 0.11)), F + 0.45, F + 0.86, dim(col, 0.9), 'b')
-    l.block(k, 'lit render', 0.1, l.L - 0.1, -0.05, 0.05, F + 0.28, F + 0.36, STEEL); [l.block(k, 'lit render', s, s + 0.07, -0.4 if twin else 0, 0.4, F, F + 0.3, STEEL, 'tb') for s in (0.5, l.L - 0.57)]; post(u, v, l.L / 2, 0.64 if twin else 0.4, F + 1.0, way)
-
-
 def armchair(k, u, v, t, col):
     c, s = math.cos(t), math.sin(t); l = Line((u - c * 0.38, v - s * 0.38), (u + c * 0.38, v + s * 0.38), (-s, c))
     l.block(k, 'lit render', 0, 0.76, -0.38, 0.38, F + 0.1, F + 0.42, col, 'b'); l.block(k, 'lit render', 0, 0.76, 0.26, 0.4, F + 0.42, F + 0.95, dim(col, 0.93), 'b'); [l.block(k, 'lit render', a, a + 0.12, -0.38, 0.3, F + 0.42, F + 0.6, dim(col, 0.96), 'b') for a in (0.0, 0.64)]; post(u, v, 0.42, 0.42, F + 1.0, (c, s))
-
-
-def sign(k, u, v, y, text, h, col, ink=0xffffff, way=(0, 1), up=None):
-    """A lit board hung across a way, read from both sides."""
-    w = width(text, h, BOLD) + 0.7
-    for g in (1, -1): l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (way[1] * g, -way[0] * g)); l.block(k, 'lit render', 0, w, 0, 0.07, y, y + h * 1.8, col, 'i'); letters(k, l, w / 2, y + h * 0.4, text, h, ink, 0.09, 'lamp', 0, BOLD, True)
-    for a in (-0.42, 0.42): p = (u + way[0] * w * a, v + way[1] * w * a); k.bar('lit render', (*p, y + h * 1.8), (*p, up or C), 0.03, 0.03, STEEL, 'az')
-
-
-CASES = (0x35404f, 0x8d3f3a, 0x2c2e36, 0x55708f, 0xb8653f, 0x6e8c6c, 0xc9b28f, 0x7b5f86)
-def case(k, u, v, y, t):
-    c, s = math.cos(t), math.sin(t); w, d, h = rnd.choice(((0.62, 0.3, 0.42), (0.72, 0.42, 0.32), (0.5, 0.26, 0.36))); l = Line((u - c * w / 2, v - s * w / 2), (u + c * w / 2, v + s * w / 2), (-s, c)); l.block(k, 'lit render', 0, w, -d / 2, d / 2, y, y + h, rnd.choice(CASES), 'b')
 
 
 # ================================================================ the hall: check-in, security, the shops

@@ -6,6 +6,9 @@ import LENNUSADAM from './halls/lennusadam.json';
 import AIRPORT from './halls/airport.json';
 import NEVSKI from './halls/nevski.json';
 import KADRIORG from './halls/kadriorg.json';
+import OLEVISTE from './halls/oleviste.json';
+import BALTIJAAM from './halls/baltijaam.json';
+import KUMU from './halls/kumu.json';
 
 export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: LINNAHALL },
@@ -13,4 +16,7 @@ export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: AIRPORT, houses: [['-3_9', 3996]] },
   { plan: NEVSKI, houses: [['-9_6', 4340]] },
   { plan: KADRIORG, houses: [['-4_5', 993], ['-4_5', 1359]] },
+  { plan: OLEVISTE, houses: [['-8_5', 1509]] },
+  { plan: BALTIJAAM, houses: [['-9_5', 1378], ['-9_5', 1903], ['-9_5', 1881], ['-9_5', 1993]] },
+  { plan: KUMU, houses: [['-4_5', 2119]] },
 ]);

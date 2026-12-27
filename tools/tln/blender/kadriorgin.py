@@ -167,9 +167,9 @@ DW = 4.6; l = Line((UE, V1 - 0.3), (UE, -5.2), (-1, 0)); c = V1 - 0.3; arched(l,
 for s in (0.55, c - DW / 2 - 0.5, c + DW / 2 + 0.5, l.L - 0.55): pil_(l, s, M, 21.5)
 panel(l, c - 1.7, c + 1.7, 18.9, 20.9, lambda u, v, y: mixed(0x9fae86, 0xcfdbe2, min(1, max(0, (y - 19.0) / 1.7)))); garland(l, c, 21.35, 3.0); [panel(l, s - 0.55, s + 0.55, M + 0.9, M + 3.4, PINK) for s in (1.45, l.L - 1.5)]
 l = Line((UE, -5.2), (UW, -5.2), (0, 1)); nq = (4.4, 4.4)                  # (north: the arch into the pictures' rooms, a hearth beside it)
-arched(l, M, GY, [(2.2, 6.6, 16.5, 1.4)], 'lit render', WHITE_, 0.3, foot=(0.18, STUC), top=TOP, soffit=STUC, rows=(1.4, 3.6, 5.6)); hearth(l, 10.3, M)
-for s in (0.5, 1.6, 7.2, 8.5, 12.1, l.L - 0.35): pil_(l, s, M, 21.5, 0.5)
-panel(l, 3.0, 5.8, 18.8, 20.9, PINK); garland(l, 4.4, 20.6, 2.4); panel(l, 9.2, 11.4, 18.8, 20.9, PINK); garland(l, 10.3, 20.6, 1.9)
+arched(l, M, GY, [(7.0, 11.4, 16.5, 1.4)], 'lit render', WHITE_, 0.3, foot=(0.18, STUC), top=TOP, soffit=STUC, rows=(1.4, 3.6, 5.6)); hearth(l, 3.2, M)
+for s in (0.5, 1.5, 4.9, 6.3, 12.1, l.L - 0.35): pil_(l, s, M, 21.5, 0.5)
+panel(l, 7.8, 10.6, 18.8, 20.9, PINK); garland(l, 9.2, 20.6, 2.4); panel(l, 2.1, 4.3, 18.8, 20.9, PINK); garland(l, 3.2, 20.6, 1.9)
 l = Line((UW, V1 - 0.3), (UE, V1 - 0.3), (0, -1)); m = (UM - 0.15 - UW) / 2; arched(l, M, GY, [(m - AW / 2, m + AW / 2, AS, AR)], 'lit render', WHITE_, 0.0, foot=(0.18, STUC), top=TOP, rows=(1.4, 3.6, 5.6)); hearth(l, 10.4, M)
 for s in (0.4, 6.55, 8.6, 12.2, l.L - 0.4): pil_(l, s, M, 21.5, 0.5)
 panel(l, m - 1.5, m + 1.5, 19.1, 21.0, PINK); garland(l, m, 20.7, 2.5); panel(l, 9.3, 11.5, 18.8, 20.9, PINK); garland(l, 10.4, 20.6, 1.9)
@@ -195,10 +195,10 @@ PY = 18.4; l = Line((UW, VN), (UW, -5.5), (1, 0)); windowed(l, M, PY, WINS([v - 
 l = run((UW, VN), (UE, VN), (0, 1), M, PY, 'lit render', GREEN, top=PY - 0.1, skirt=STUC)
 for s, w, h, cols in ((1.9, 1.7, 1.2, (0x4a4a3a, 0x8b8a62, 0xd8c39e, 0xa5b6c2)), (4.5, 2.3, 1.7, (0x5b4636, 0x9c7a58, 0xe0c9a4, 0xb3c3cc)), (7.3, 1.5, 1.9, (0x3a322e, 0x7c4f42, 0xd9ab88, 0x6b5a50)), (10.2, 2.8, 1.7, (0x44564f, 0x86a08c, 0xe5d2b2, 0xa9bccb))): picture(k, l, s, M + 1.15, w, h, cols, GILT)
 l = Line((UE, -5.5), (UE, VN), (-1, 0)); arched(l, M, PY, [(1.7, 6.1, 16.4, 1.1)], 'lit render', GREEN, 0.62, foot=(0.18, STUC), top=PY - 0.1, soffit=STUC); [picture(k, l, s, M + 1.2, w, 1.6, cols, GILT) for s, w, cols in ((8.0, 2.0, (0x5a4b3c, 0xa58863, 0xe6d0ae, 0x9fb2c0)), (10.9, 1.7, (0x35322f, 0x6a5148, 0xcfa080, 0x584a44)))]
-l = Line((UW, -5.5), (UE, -5.5), (0, -1)); w_ = l.L; arched(l, M, PY, [(w_ - 6.6, w_ - 2.2, 16.5, 1.4)], 'lit render', GREEN, 0.0, foot=(0.18, STUC), top=PY - 0.1); [picture(k, l, s, M + 1.2, w, h, cols, GILT) for s, w, h, cols in ((1.6, 1.4, 1.7, (0x3d3530, 0x7d5a4a, 0xdab694, 0x5b4d47)), (4.2, 2.4, 1.6, (0x4d5a44, 0x93a077, 0xe3cfa9, 0xadc0cd)))]
+l = Line((UW, -5.5), (UE, -5.5), (0, -1)); w_ = l.L; arched(l, M, PY, [(w_ - 11.4, w_ - 7.0, 16.5, 1.4)], 'lit render', GREEN, 0.0, foot=(0.18, STUC), top=PY - 0.1); [picture(k, l, s, M + 1.2, w, h, cols, GILT) for s, w, h, cols in ((8.0, 1.4, 1.7, (0x3d3530, 0x7d5a4a, 0xdab694, 0x5b4d47)), (10.9, 2.4, 1.6, (0x4d5a44, 0x93a077, 0xe3cfa9, 0xadc0cd)))]
 cove(UW, VN, UE, -5.5, 17.85, PY, 0.5, STUC, 0xd9c8a2, 3); stove(UE - 0.75, VN + 0.75, None)
 for u in (-18.0, -11.2): strip(k, (u, VN + 1.4), (u, -6.9), PY - 0.02, 0.14, 7.0)
-u, v = -14.7, -12.2; k.lathe('lit render', u, v, [(0.5, M), (0.5, M + 0.12), (0.36, M + 0.2), (0.33, M + 0.95), (0.44, M + 1.05)], MARB, 14); k.lathe('lit render', u, v, [(0.24, M + 1.05), (0.17, M + 1.3), (0.24, M + 1.65), (0.28, M + 1.85), (0.1, M + 1.98), (0.09, M + 2.06), (0.16, M + 2.2), (0.15, M + 2.36), (0.0, M + 2.48)], STUC, 14, cap=False); post(u, v, 0.55, 0.55, M + 2.2)
+u, v = UW + 1.3, VN + 1.4; k.lathe('lit render', u, v, [(0.5, M), (0.5, M + 0.12), (0.36, M + 0.2), (0.33, M + 0.95), (0.44, M + 1.05)], MARB, 14); k.lathe('lit render', u, v, [(0.24, M + 1.05), (0.17, M + 1.3), (0.24, M + 1.65), (0.28, M + 1.85), (0.1, M + 1.98), (0.09, M + 2.06), (0.16, M + 2.2), (0.15, M + 2.36), (0.0, M + 2.48)], STUC, 14, cap=False); post(u, v, 0.55, 0.55, M + 2.2)
 
 # ================================================================ the banqueting hall, along the garden
 BY = 18.5; l = Line((BE, 12.2), (BE, -12.2), (-1, 0)); c = 12.2; GW = [(c - b, 1.42, 15.15 if d else 14.9, 17.0) for b, d in ((10.35, 1), (7.05, 1), (3.75, 1), (-3.75, 1), (-7.05, 1), (-10.35, 1))]
@@ -228,5 +228,6 @@ H.roofs = [dict(p=[(-25.5, -5.2), (-21.6, -5.2), (-21.6, 5.2), (-25.5, 5.2)], y=
 # (the great hall's walls stand over the vestibule: a car down there drives under them)
 for w in H.walls:
     if len(w) == 5 and w[4] > 15 and max(w[1], w[3]) < 5.01 and min(w[1], w[3]) > -5.3 and max(w[0], w[2]) < -7.9: w.append(M - 0.5)
+for q in [q for q in H.posts if q[4] > M and -21.6 < q[0] < -7.9 and -5.5 < q[1] < 5.0]: H.posts.remove(q); block_at(*q[:4], q[4], M - 0.5, tuple(q[5:]))
 H.hide = Polygon(OUT).buffer(0.3, join_style=2)
-if __name__ == '__main__': finish(ground=10.05, power=0.6, zones={'a': (-11, 0, 15.5, 22)}, free=Polygon(OUT).buffer(0.3, join_style=2))
+if __name__ == '__main__': finish(ground=10.05, power=0.36, zones={'a': (-11, 0, 15.5, 22)}, free=Polygon(OUT).buffer(0.3, join_style=2))

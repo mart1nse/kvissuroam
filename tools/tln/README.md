@@ -181,6 +181,33 @@ the quay's wall and 0.3 m under its setts (`world.onSectorGround`; the car stand
 The pavements of `pave.py` leave the quay out (its outline is the last polygon of `handground.json`).
 Check: `node tools/tln-harbour-test.mjs`, `freeze-profile route=tlnlennu`.
 
+## Landmarks one drives into (27 Dec 2026)
+
+Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan etc. focus on
+main landmarks and sightseeing places like linnahalln in tallin". Tartu's halls (`tools/tartu/README.md`, "Shopping centres and halls one drives into"), each a recipe over
+`tools/tartu/blender/halls.py` with `city='tln'`, a line in `src/world/tln/halls.js`, its drives in `src/world/tln/halls/drives.mjs`. What several of them share (deep doorways and
+passages, posts with a foot over the road, domes, lofts, lamps, pews, vaults, glass walls, seats, signs, show cases) is `tools/tln/blender/insides.py`.
+
+| place | recipe | what is known | what is made up |
+| --- | --- | --- | --- |
+| Linnahall | `linnahallin.py`, outside `linnahall.py` | both ways in under the ring, the courts, the arches under the walks, the stage tower, one hall of 4,200 seats entered from behind the stage, the ice hall on the town's side | the walls between them, the slopes down to the ice, the ice hall's two gates, the two doors to the sea |
+| Seaplane hangar | `lennusadamin.py`, outside `lennusadam.py` | domes, vaults, lanterns, piers, the two south doors, Lembit, the seaplane, the footbridge, the pool | where each thing stands exactly, the bridge's slope, the inner walls, the west door open wider |
+| Airport | `airportin.py`, outside `airport.py` | three street doors, arrivals and departures, the pier and its gates, the glass room at its end, how many desks, lanes and belts | every wall inside, the way down to the apron |
+| Alexander Nevsky | `nevski.py` | outline, eaves, ridges, domes, three porches with their doors, three altars | the pillars' exact places, the rooms by the choir, the paintings |
+| Kadriorg palace | `kadriorgin.py`, outside `kadriorg.py` | the low street door a storey under the garden's, the outer walls and windows, the great hall of two storeys, the banqueting hall | the rooms beside the great hall, two slopes for the stairs, the ways between rooms |
+| St Olaf's | `oleviste.py` | outline, tower, eaves and ridges, the pillars' rows, the choir's slender ones, the tower's walls, west door and south porch | the other walls' thickness, the vaults' ribs, all furniture |
+| Baltic station | `baltijaam.py` | the block, the covered way to the commuter trains, the canopies, the bridge to the hotel, roofs, the front | everything inside, and the doors' places but the street's |
+| KUMU | `kumu.py`, outside `src/world/tln/kumu.js` | the circle's plan and the long block, the court and the way down into it, the garden terrace a storey higher with its three skylights, the glazed strip round the curve, the main door from the court, slope and tall hall along the curved wall | every room and picture, how the slope runs, the second door and the terrace's; the tall hall's wall stands some 5 m further in |
+
+Doors are widened to what a car needs (4.2 m at least), steps made slopes. No floor plan of any of them was found that could be measured.
+- The outside of a place with a recipe of its own stays that recipe's: it leaves the doorways open and the inside is set behind them. A shape of the outside that stands within a driven
+  hall shows purple there (it has the evening's light, not the hall's): start it above the rooms.
+- `hallsClear` (`src/world/tartu/halls.js`) takes the map's lamps, signs and bins out of the way of each door, 14 m to both sides of it; its trees and bushes go with the walls inside `hide`.
+- `<python with numpy and shapely> tools/tln/groundcheck.py <name>` prints where the map's ground stands up through a floor (it is dug away by the recipe, `sunk`); with
+  `PHONE=1` as a phone draws it, in triangles of 4 m: there the floors along a buried wall are cut out of the drawn ground (`phonecut`, `src/world/groundcut.js`). Both say 0 for every place.
+- Checks: `node tools/tartu/malls-test.mjs city=tallinn [name]`, the outside's own test, `node tools/tln-parity.mjs area=lap` and `area=velo` (a hall is nothing to a lap), `node
+  tools/freeze-profile.cjs route=tlninside q=city=tallinn` (and `touch`), `node tools/phone-lap-memory.cjs track=tlninside q=city=tallinn`, `node tools/coplanar.mjs public/data/tln/bake/halls <name>`.
+
 ## The ferries at the passenger port
 
 Two ships at their own berths by the D-terminal (Martin, 25 Dec 2026: "add a tallink and a silja line ship to tallinn port aswell, blender

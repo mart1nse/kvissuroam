@@ -229,6 +229,12 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - Churches and old halls: `naves.py` on top of it (`from naves import *`): arches cut through walls, vaults with windows cut in, domes, apses, pews, chandeliers, an organ. Helsinki's are the examples (`tools/hel/blender/in_*.py`).
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
+- More than one floor over the same ground: `H.decks.append(dict(p=, y=))` is a gallery or a bridge a car is on and under (`y` a height or a plane), and whatever stands
+  on it or hangs under it has a foot (`low`: a car lower than that passes beneath), or it stops cars on the floor below.
+- The ground digs itself out: `plan()` lowers the map's nodes that stand up through a floor (`sunk`), and where a phone's coarser ground still would, the floor is cut
+  out of what is drawn there (`phonecut`). `tools/tln/groundcheck.py <name> [map folder] [source folder]` says what is left, `PHONE=1` for a phone.
+- A hall's walls are felt one by one, the deepest first (`room` of a ledge, `ledgePush` in `src/world/data.js`): in a corner the shallow one had pushed a car through the other.
+- The map's lamps, signs and bins before a door go by themselves (`hallsClear`).
 
 ### The light inside, and real floors (27 Dec 2026)
 
@@ -239,7 +245,7 @@ Martin: "would you be able to do a realism update to all the insides you are bui
   chair's seat has its light in its corners' colours. In the game (`src/world/halllight.js`) it is one picture a hall and one program for all: no lamp, no shadow, no drawing more.
 - A full bake takes 10 to 20 minutes on four processor cores, alone: never two at once. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
 - `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
-- `H.level` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
+- `H.bright` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
 - `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
   limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says
   nothing gets it on its six largest halls, by what they are laid of (`GLOSS`).
@@ -375,6 +381,12 @@ The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
+
+The Gunpowder Cellar on Toomemägi (`pyssihall.py`, front, yard and vault): in from the yard by any of its three doorways, round the floor under the vault past the bar and the stage. It lies UNDER a hill that stays
+as it is: `H.hill` in a recipe (the floor's height, the lip of the hill behind the front's top, how far along the front the ground is set anew, `lean` for buttresses) and `src/world/tartu/hillhall.js`,
+which gives whoever is down there the hall's own floor and whoever is on the grass over it the hill's, as Helsinki's tunnels do; another cellar takes the same. A line of `malls.js` may say `walls`: the map's own
+garden walls that go (told by their first point). Known: where the front stands and the hill (laser flight), the doors, buttresses, hood, canopy and all of the inside's look (photographs of the house's own page,
+pyss.ee). Guessed: the walls' thickness, the vault's length and width, what is under the eastern gallery, the doorways' width (3.2 to 3.4 m). Route `pyssi`.
 
 The market hall (`turg.py`, the whole house, outside and in; the survey's block is hidden): in by the glazed way on the river's side, by Vabaduse or by the goods' end, round four blocks of stalls under the
 gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round

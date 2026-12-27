@@ -85,8 +85,8 @@ export function createLinnahallBlend(world, group, { shadows = true } = {}) {
       if (!solid && d < 500 && world.ready(...MID) && world.ready(-5250, 2080)) {
         solid = true;
         jobs.add(function* () {
-          const box = ([u, v, hu, hv], tall) => { const [x, z] = xz(u, v); return { x, z, yaw: PLAN.yaw, hx: hu, hz: hv, tall: tall(x, z) }; };
-          const all = [...PLAN.walls.map((w) => box(w, (x, z) => w[4] - world.heightAt(x, z))), ...PLAN.edges.map((w) => box(w, () => w[4]))];
+          const box = ([u, v, hu, hv], tall, low) => { const [x, z] = xz(u, v); return { x, z, yaw: PLAN.yaw, hx: hu, hz: hv, tall: tall(x, z), ...(low ? { low } : null) }; };
+          const all = [...PLAN.walls.map((w) => box(w, (x, z) => w[4] - world.heightAt(x, z))), ...PLAN.edges.map((w) => box(w, () => w[4], w[5]))];       // (w[5]: a car in the halls below drives under it)
           for (let i = 0; i < all.length; i += 4) { world.addSolids(all.slice(i, i + 4)); if (jobs.late()) yield; }
         }, 'linnahall walls');
       }

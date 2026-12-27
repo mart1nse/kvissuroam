@@ -12,6 +12,7 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
+import { TLN_PREVIEW } from '../../city.js';
 
 // the cathedral's frame: C the centre dome, u east along the nave (19.5 degrees north of east), v to the south
 const NEV = { x: -6044.5, z: 3113.0, yaw: 0.3405, key: '-9_6', base: 4340, x0: -6560, z0: 3040 };
@@ -22,6 +23,7 @@ export function toompeaWalls(walls) {
 }
 
 export function createToompea(scene, world, { shadows = true } = {}) {
+  if (TLN_PREVIEW) return { info: () => ({ built: false }), update() {} };   // the cathedral of tools/tln/blender/nevski.py stands there, one drives into it (halls.js)
   const group = still(new THREE.Group());
   scene.add(group);
   const Y = NEV.yaw, cu = Math.cos(Y), su = Math.sin(Y);

@@ -1335,6 +1335,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). In the shine a stone is
   a fifth smaller than the road's own (`GLINT_FINE`; 25 Dec: "a little bit more fine grained ... dark spots less stand out. 20% less both"), which takes that much off its dark gaps too. A new light on the
   tarmac is multiplied by `gShine` and leans by `gTip`, or it lies on it like a smooth sheet.
+  A rule that leaves work out is to be seen false somewhere: this one never was until 27 Dec 2026 (it added a sine to a cosine, never under 1), so the shine's two reads were made on every road in sight, 6 to 14 % of what the ground costs a card
+  wherever the camera does not look towards the light. To weigh such a thing: the program with the block taken out beside the one with it, on the same drawings, several copies of each, the quickest of each copy.
   And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
   old, red how light, and a place that knows better paints the same with `vectors.toneOver`. A circuit keeps its own tone but for a stretch or two (Audru, KART); Ahvenisto
@@ -2708,6 +2710,15 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki`. No people, no screenshots or street photographs in the repository.
 
+## Tallinn's landmarks one drives into, live (27 Dec 2026)
+Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
+the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
+halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
+- The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.
+  `H.level = True` in a recipe brings the nodes down and cuts what is left out of a phone's ground; `tools/tln/groundcheck.py <name>`, with `PHONE=1` too, says 0 before a bake is believed.
+- A wall over a floor one drives on says how high its foot is (`low`), or it stops the car underneath; of the walls of such a house the one a car is deepest in counts (`room`, `src/world/data.js`).
+- After any change: `node tools/tartu/malls-test.mjs city=tallinn <name>` (`only=drives|walls|roofs`), `freeze-profile` routes `tlninside`, `tlninside2`, `3`, `4` with `q=city=tallinn`, plain and `touch`. None of them builds on a lap.
+
 ## Finland's sights one drives into, live (27 Dec 2026)
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". Tartu's kit for halls with another city's
 name in it, and `tools/tartu/blender/naves.py` for vaults, domes, pews and altars; `tools/hel/README.md` (Helsinki's eight) and `tools/fin/README.md` (Hämeenlinna's six), "Sights one drives into", have the tables, what is
@@ -2732,11 +2743,11 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
   Two soft beams stand before each car, one from each head lamp (he, that evening, with two pictures: "show some kind of a double valgusvihk from the front lights when looking from the sides, and
   looking Back? and for other cars you shoudl see them too ... a bit from the chase aswell but less dramatic"): dark between the two, down to the road, which has two bands of light near
-  the car under them; for an eye behind the car under a third as strong, and their light on the road two fifths (`seen` there; 27 Dec, of the chase and
-  close views: "reduce front lights chase and close look intensity by 60%", "angle the front ligths abit more down( on any view)"), none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
+  the car under them; for an eye behind the car a fifth as strong, and their light on the road three tenths (`seen` there; 27 Dec, of the chase and
+  close views: "reduce front lights chase and close look intensity by 60%", "angle the front ligths abit more down( on any view)", that evening "angle them down more, and reduce intensity when looking from back by 30%"), none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
   wide"): they were looked for step by step along a pixel's way, with a pattern in them. A beam is worked out whole now (`lampBeam` of `CAR_AIR` there): what a straight way goes through of a cone has an
   answer in a few figures, so there is no step or grain.
-  Since the night after they open into a fan as wide as they do in life, their under side on the road some 4 m ahead (`WIDER`, `DOWN`, `FLAT`), with a touch of rays (`rayIn`: soft lines out from the lamp by
+  Since the night after they open into a fan as wide as they do in life, their under side on the road some 3 m ahead (`WIDER`, `DOWN`, `FLAT`), with a touch of rays (`rayIn`: soft lines out from the lamp by
   the one figure that is the same all along such a line, so they cost nothing and stand still; he: "fan out a bit more and then fade out into the road ... just a touch or ray-ness"). And as the car nods,
   leans and turns the white goes over to blue and lilac, as a xenon's lens has it at its edge (`flash`, `S.hue`; he: "changed to blue and lilac in some logical lighty way"): by how far the body stands off from the
   last second's mean, so a hill or a car at rest is white; an eye on the edge of another car's beam sees its glass flash. And where something hangs in the air ("some more unifortm glow if driving through fog and dust and leaves") one soft even glow before the
@@ -2759,6 +2770,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
+  In all seven cities only on paved streets and squares since 27 Dec 2026 (Martin: "reduce the amount of the steaming manholes outside of the city and parks ... noting needed to be removed from city center"): none on gravel, grass or
+  park paths, a few on open roads, the towns' middles as they were (`tools/north/covers-paved.py`, a minute; last after a new survey or a bake of a city's ground).
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
 - Its shade is drawn from the frame's own depths, never painted (Martin: "more shady on edges where road meets wall etc", then "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going
   that dark"): the broad shade at every foot, nook and kerb and the worn edges are `deep` of `src/corner.js` (`&deep=0`; the look's `deep`, `edges`), the streets' dimmer foot is `fall`, the moon's shadow soft
@@ -3021,6 +3034,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - Puddles, their edges round the stones that stand out of them, and the limes' leaves (`wleaf`) are the same lines for the ground and for what lies on it (`src/world/wetground.js`): change them there alone.
   - Lamps in more rooms and shops (`litwin`, `hWindow` in `src/world/hml/houses.js`), a rainbow across from the sun (`bow`, `src/sky/rainbow.js`; `?bow=0`), beads on the whole car and a veil of water
     behind it (`rain` in `src/world/rpl/splash.js`, `RAINED` in `src/cars/carwet.js`). `node tools/look-test.mjs only=rain,rainPhone` after a change to any of it.
+  And on a page without the new look, an old phone's by `src/lighter.js` (27 Dec 2026; Martin: "something can be added to the plain look there for old phones like iphone 13? rainbow for instance"): AFTER RAIN's colours, haze and light, heaps
+  of cloud and the rainbow (`src/world/riga/plainsky.js`; `?plainsky=0`), all lines in the one sky's program: no picture, no memory, the same frame time. What else such a page is to get costs as little, or it is what the phone died of. Its streets stay dry.
 - What drifts, steams and shines there (26 Dec 2026; Martin, of twenty things "that would add ambience, richness, fullness, interest, stunningness to the city": "Do, 1 2 3 4 5 8 9 ... 17 (BIG YES, try to add ato as
   many places as possible)", and of his picture of a narrow street after rain: "some kind of a dampness, mist flowing or haning around? Think of 5 ways"). One file makes it all, asks it once a frame and
   knows its sliders by name (`src/world/riga/ambience.js`; `?ambience=0`, `?air=0` without the street's air); AFTER RAIN has all of it, the other themes less (`look` in `src/sky/styles.js`):

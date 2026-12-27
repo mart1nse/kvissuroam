@@ -321,3 +321,43 @@ def slatstand(k, l, s0, s1, y, top, red=0xb8432f, name=''):
     for a, b in ((s0, s0 + 1.2), (s1 - 1.2, s1)):
         for s in np.arange(a, b, 0.3): l.block(k, 'lit wood', s, s + 0.13, 0.4, 0.52, y + 1.05, top - 0.9, red, 'tb')
     if name: letters(k, l, (s0 + s1) / 2, top - 0.66, name, 0.42, 0xfff6e6, 0.66, 'lamp', 0, HEAVY, True)
+
+
+@halls.contextmanager
+def strong(k=0.3):
+    """For what is really that bright (a robot's orange, a slide's blue): its colours keep their strength here."""
+    was = halls.parts.HOLD; halls.parts.hold(k)
+    try: yield
+    finally: halls.parts.hold(was)
+
+
+def barrel(k, part, a, b, r0, r1, col, n=12, ends=True):
+    """A round barrel lying from a to b, r0 and r1 wide at its ends."""
+    d = [q - p for p, q in zip(a, b)]; L = math.sqrt(sum(x * x for x in d)); d = [x / L for x in d]; e = (-d[1], d[0], 0.0); h = math.hypot(*e) or 1.0; e = [x / h for x in e] if h > 1e-6 and (d[0] or d[1]) else [1.0, 0.0, 0.0]
+    g = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]; f = lambda t, r, c: tuple(c[i] + r * (math.cos(t) * e[i] + math.sin(t) * g[i]) for i in range(3))
+    for i in range(n):
+        t, u = 6.2832 * i / n, 6.2832 * (i + 1) / n; N = [math.cos((t + u) / 2) * e[j] + math.sin((t + u) / 2) * g[j] for j in range(3)]; k.face(part, [f(t, r0, a), f(u, r0, a), f(u, r1, b), f(t, r1, b)], col, N)
+        if ends: k.face(part, [f(t, r0, a), f(u, r0, a), tuple(a)], dim(col, 0.8), [-x for x in d]); k.face(part, [f(t, r1, b), f(u, r1, b), tuple(b)], dim(col, 0.8), d)
+
+
+def palm(k, u, v, h=3.4, pot_=0xd2b48c):
+    """A slender palm in a tub: a ringed stem and a crown of arching feathered leaves."""
+    k.lathe('lit render', u, v, [(0.24, halls.H.floor), (0.32, halls.H.floor + 0.62), (0.27, halls.H.floor + 0.62), (0.0, halls.H.floor + 0.56)], pot_, 12, cap=False); y0, lean = halls.H.floor + 0.56, rnd.uniform(-0.12, 0.12); P = [(u + lean * t * t, v + 0.6 * lean * t, y0 + (h - 0.6) * t) for t in (0, 0.33, 0.66, 1)]; k.tube('lit wood', P, 0.055, 0x8a7350, 6); c = P[-1]
+    for i in range(13):
+        a = i * 2.4; L = rnd.uniform(0.95, 1.35); up = 0.5 - 0.055 * i; f = lambda t: (c[0] + L * t * math.cos(a), c[1] + L * t * math.sin(a), c[2] + up * 1.5 * t - 1.25 * t * t * (1.0 - up * 0.6)); S = (-math.sin(a), math.cos(a)); g = dim(LEAF[i % len(LEAF)], 0.85 + 0.4 * rnd.random())
+        for j in range(4):
+            t, q = j / 4, (j + 1) / 4; A, B = f(t), f(q); w0, w1 = 0.17 * math.sin(math.pi * min(1, t + 0.12)), 0.17 * math.sin(math.pi * min(1, q + 0.02))
+            for z in (1, -1):
+                Q = [A, B, (B[0] + S[0] * w1 * z, B[1] + S[1] * w1 * z, B[2] - w1 * 0.6), (A[0] + S[0] * w0 * z, A[1] + S[1] * w0 * z, A[2] - w0 * 0.6)]; Q = Q if w1 > 0.01 else Q[:2] + Q[3:]; k.face('lit render', Q, g, (0, 0, 1)); k.face('lit render', Q, dim(g, 0.8), (0, 0, -1))
+    halls.post(u, v, 0.32, 0.32, halls.H.floor + 1.0)
+
+
+def truss(k, a, b, y, deep=1.1, w=0.7, col=0xf4f4f1, step=2.2, gap=0x26272b, wide=1.1):
+    """A white three-sided steel girder under a sloping ceiling y(u, v), and over it the dark slot between two fields of the ceiling."""
+    L = math.dist(a, b); d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); n = (-d[1], d[0]); m = max(1, round(L / step)); P = lambda s, o: (a[0] + d[0] * s + n[0] * o, a[1] + d[1] * s + n[1] * o)
+    top = lambda s, o: (*P(s, o), y(*P(s, o)) - 0.16); low = lambda s: (*P(s, 0), y(*P(s, 0)) - deep)
+    for i in range(m):
+        s, t = L * i / m, L * (i + 1) / m; k.face('lit render', [(*P(q, o), y(*P(q, o)) - 0.02) for q, o in ((s, -wide / 2), (t, -wide / 2), (t, wide / 2), (s, wide / 2))], gap, (0, 0, -1))
+        for o in (-w / 2, w / 2): k.bar('lit render', top(s, o), top(t, o), 0.09, 0.09, col, 'az'); k.bar('lit render', top(s, o), low((s + t) / 2), 0.05, 0.05, col, 'az'); k.bar('lit render', low((s + t) / 2), top(t, o), 0.05, 0.05, col, 'az')
+        k.bar('lit render', top(s, -w / 2), top(s, w / 2), 0.05, 0.05, col, 'az')
+        if i: k.bar('lit render', low(s - L / m / 2), low(s + L / m / 2), 0.1, 0.1, col, 'az')

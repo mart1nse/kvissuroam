@@ -14,4 +14,4 @@ import TIRGUSC from './halls/tirgusc.json';
 import TIRGUSD from './halls/tirgusd.json';
 import TIRGUSG from './halls/tirgusg.json';
 
-export const { hallsWorld, createHalls } = hallsOf([{ plan: PETERA }, { plan: DOMS }, { plan: MELNGALVJI }, { plan: OPERA }, { plan: KATEDRALE }, { plan: BIBLIOTEKA }, { plan: STACIJA }, { plan: TIRGUSB }, { plan: TIRGUSC }, { plan: TIRGUSD }, { plan: TIRGUSG }]);
+export const { hallsWorld, hallsClear, createHalls } = hallsOf([{ plan: PETERA }, { plan: DOMS }, { plan: MELNGALVJI }, { plan: OPERA }, { plan: KATEDRALE }, { plan: BIBLIOTEKA }, { plan: STACIJA }, { plan: TIRGUSB }, { plan: TIRGUSC }, { plan: TIRGUSD }, { plan: TIRGUSG }]);

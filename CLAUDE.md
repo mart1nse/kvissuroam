@@ -2478,6 +2478,8 @@ Tower and the railway station with its platforms, each a recipe in `tools/tartu/
   the points the wrong way round a car climbs up onto the platform and nothing else shows it.
 - After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
 - Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
+- Five more since 27 Dec 2026 (Martin: "research how kaarsild looks and buidl it in ... also check how lodjakoda looks and ... a few more"): Kaarsild, Lodjakoda with its hall to drive through, St Paul's, the
+  botanical garden's palm house (by the lap: only drawn) and the Upside Down House; `freeze-profile route=kaarsild`. Kaarsild's humped deck is a record in `vectors.json` that a new bake of decks loses.
 
 ## The local heroes in Blender, live (26 Dec 2026)
 Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and

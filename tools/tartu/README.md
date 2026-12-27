@@ -164,6 +164,22 @@ The stars are `SIGHTS` in `src/world/spots.js`.
 Checks: `CITY=tartu node tools/hel/marks-test.mjs [only=<name>]` (`tools/tartu/drives/<name>.json`), `node tools/freeze-profile.cjs route=sights q=city=tartu`
 (and `touch`), `node tools/phone-lap-memory.cjs track=sights q=city=tartu`, `node tools/toome-parity.mjs` (the lap as it was), `node tools/map-spots-test.mjs only=tartu`.
 
+## Kaarsild, Lodjakoda, St Paul's, the palm house and the Upside Down House
+
+Martin, 27 Dec 2026: "research how kaarsild looks and buidl it in. blender. tartu. also check how lodjakoda looks and try to detaila few more tartu sightseeing places, your pick".
+Five recipes of the same kind as the sights above (`kaarsild.py`, `lodjakoda.py`, `pauluse.py`, `palmimaja.py`, `tagurpidi.py`; the boats are Helsinki's `boats.py`), measured on the 2024 laser
+flight and read off published photographs. Stars for all but the palm house, which stands beside the Toomemägi lap.
+
+- Kaarsild is driven over, on either side of its middle arch. Its deck is the record of that name in `decks` of `public/data/vectors.json`, laid anew by hand for the hump the laser flight
+  shows (33 points along 64 m, 3.78 m to each side): a new bake of the decks makes it flat again, and the arch then stands off it. `decks.js` leaves its old plain body out.
+- Lodjakoda's barge hall is driven through, in by the folding gate on the yard and out at the back; so is the summer hall beside it. Two roofs reach down to the ground, as they do there,
+  and a car can climb them. The inside is after photographs, its lengths by eye. Only the barge Jõmmu has its real name.
+- St Paul's walls are the map's own to a car; what `riia2.js` had there is built on the plain page alone.
+- The palm house: only what is drawn is new, no solid, kerb or ground of it, as the lap runs past its wall. What grows inside is made up.
+- The Upside Down House is drawn in a frame that leans two ways (`X(u, v, h)` in the recipe: h metres down from its floor). Pink, as it is since its last painting; the 2024 air photo has it yellow.
+
+Checks: `marks-test` with `only=kaarsild`, `lodjakoda`, `pauluse`, `tagurpidi`; `freeze-profile` and `phone-lap-memory` with `kaarsild` for `sights`; `toome-parity.mjs`; `node tools/bridge-ends-test.mjs`.
+
 ## Elva 35b, a house one can look into
 
 Martin, 27 Dec 2026: "make a revamp of the leva tn house in tartu, where the kia stands. in blender, as mucch detail as possible. also make the rooms glow (can be looked in)". The house, its yard and its

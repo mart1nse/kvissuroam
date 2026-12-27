@@ -1,0 +1,6 @@
+[
+["St Paul's portal stops it", 1103, 3838, 1080, 3800, {"stop": 40}],
+["St Paul's side stops it", 1112, 3779, 1082, 3792, {"stop": 30}],
+["the parish house stops it", 1078, 3848, 1064, 3818, {"stop": 32}],
+["over the forecourt before it", 1080, 3836, 1106, 3813, {"over": 1}]
+]

@@ -30,6 +30,7 @@ WA, WE, WB = -15.2, -1.55, 23.65                                         # the w
 HA, HHB, LA, LB = -0.15, 12.6, -1.9, 17.9                                # the great hall: garden front, half its length; the links beside it
 G1, STR, MF, UF, FRZ, EAVE, HALL = 14.02, 14.35, 15.2, 18.8, 22.05, 23.15, 19.1
 GARDEN = 13.35
+WAY, WAYH, WAYS, WAYR = 4.2, 13.36, 17.98, 1.55                          # (its two middle doors stand open, wide enough for a car: how wide, the porch's head, the garden's and how much of that is bow)
 
 K = {}                                                                   # the models: one a side of the place, and its fine things apart
 def kit(name): return K.setdefault(name, Kit(Y0, 31 + len(K)))
@@ -324,9 +325,10 @@ def palace():
     ring(f, C, 20.35, 0.74, 1.0, 0.14, WHITE); disc_glass(f, C, 20.35, 0.76)
     for i in range(7): t = (i - 3) / 3; f.shell(C + t * 0.82, 19.2 + 0.13 * t * t, 0.1 if i % 2 else 0.13, 0.02)
     f.box('plaster', C - 0.15, C + 0.15, 0.05, 0.24, 21.3, 21.75, WHITE, '')
-    # three doors under the porch: grey-blue leaves glazed in small panes, wrought scrolls in their bowed heads
-    for s, w, y1 in ((1.95, 1.62, 12.9), (C, 1.95, 13.15), (2 * RB - 1.95, 1.62, 12.9)): porchdoor(f, s, w, 10.36, y1)
-    for s in (0.55, 3.55, 2 * RB - 3.55, 2 * RB - 0.55): f.box('plaster', s - 0.33, s + 0.33, 0, 0.09, 10.75, 13.35, CREAM, ''); f.shell(s, 12.95, 0.22, 0.09)
+    # three doors under the porch: grey-blue leaves glazed in small panes, wrought scrolls in their bowed heads; the middle one stands open, wider than it is
+    for s, w, y1 in ((1.95, 1.62, 12.9), (2 * RB - 1.95, 1.62, 12.9)): porchdoor(f, s, w, 10.36, y1)
+    o = f.cut(C, WAY, 10.28, WAYH, 'seg', 0.5, 0.42, WHITE, floor=False); f.casing(o, 0.14, 0x8b9caa, 0.05)
+    for s in (0.55, 2 * RB - 0.55): f.box('plaster', s - 0.33, s + 0.33, 0, 0.09, 10.75, 13.35, CREAM, ''); f.shell(s, 12.95, 0.22, 0.09)
     f.plinth(0.3, STONE, 0.1); f.string(-0.05, f.L + 0.05, G1, WHITE, STR - G1, 0.24); f.crown(0, f.L, ends=0.55); f.done(ends='lr')
     # ---- the main block's returns and the wings' fronts
     for sg in (-1, 1):
@@ -359,12 +361,13 @@ def palace():
         o = f.cut(m, 1.2, 19.75, 21.5, depth=0.08); f.pane(o, o['s0'], o['s1'], 19.75, 21.5, 0.08, RED2, 'plaster'); f.casing(o, 0.14, WHITE, 0.06, bottom=True); f.ears(o, 0.14, 0.32)
         f.crown(0, f.L); f.done(ends=''); rail(k, 'garden', (BA, sg * (LB + 0.1)), (WE, sg * (LB + 0.1)), EAVE + 0.1, posts='none')
     # ---- the porch: four stout white columns, the balcony
-    pa, pb = -25.35, 5.0; k.box('slabs', pa - 0.15, FA, -pb - 0.2, pb + 0.2, 9.5, 10.36, STEP); k.box('slabs', pa - 1.2, pa - 0.15, -4.0, 4.0, 9.5, 10.16, dim(STEP, 1.06))
-    for b in (-4.45, -1.5, 1.5, 4.45):
+    pa, pb = -25.35, 5.0; k.box('slabs', pa - 0.15, FA, -pb - 0.2, pb + 0.2, 9.5, 10.36, STEP)
+    for sg in (-1, 1): k.box('slabs', pa - 1.2, pa - 0.15, *sorted((sg * 2.2, sg * 4.0)), 9.5, 10.16, dim(STEP, 1.06))      # (its step, and between a slope for the car)
+    for b in (-4.45, -2.66, 2.66, 4.45):                                  # (the two in the middle stand 1.2 m further out than they do, for the car)
         k.box('stone', pa - 0.02, pa + 0.94, b - 0.46, b + 0.46, 9.5, 10.44, dim(STEP, 0.9))
         k.lathe('plaster', pa + 0.46, b, [(0.42, 10.44), (0.42, 10.52), (0.37, 10.6), (0.36, 10.7), (0.355, 11.6), (0.3, 13.2), (0.31, 13.24), (0.34, 13.28), (0.3, 13.32), (0.39, 13.42)], WHITE, 14, cap=False)
         k.box('plaster', pa + 0.02, pa + 0.9, b - 0.44, b + 0.44, 13.42, 13.54, WHITE, '')
-        k.box('plaster', FA - 0.55, FA - 0.3, b - 0.3, b + 0.3, 10.36, 13.54, WHITE)
+        k.box('plaster', FA - 0.55, FA - 0.3, *sorted((b - 0.3, b + 0.3) if abs(b) > 4 else (math.copysign(2.26, b), math.copysign(2.6, b))), 10.36, 13.54, WHITE)
     for q0, q1, c0, c1 in ((pa + 0.06, pa + 0.86, -pb, pb), (pa + 0.86, FA, -pb, -pb + 0.75), (pa + 0.86, FA, pb - 0.75, pb)): k.box('plaster', q0, q1, c0, c1, 13.54, 13.86, WHITE, '')
     k.box('plaster', pa + 0.8, FA, -pb + 0.7, pb - 0.7, 13.78, 13.84, WHITE2, 't')
     for o, y0, y1, c in ((0.0, 13.86, 13.94, WHITE), (0.14, 13.94, 14.02, WHITE), (0.24, 14.02, 14.1, WHITE), (0.3, 14.1, 14.14, COPPER2), (-0.05, 14.14, 14.3, WHITE)): k.box('plaster', pa - o, FA - 0.3, -pb - o, pb + o, y0, y1, c, '')
@@ -405,10 +408,10 @@ def palace():
         else: o = f.win(s, 1.42, 15.15, 17.05, panes=(2, 4), frame=FRAME, case=0.15, cc=WHITE, cp=0.08, sill=None, depth=0.3, mull=0.1); f.rails(s, 1.6, 14.34, 15.02)
         f.ears(o, 0.15, 0.45, 0.1, 0.085); f.archhood(s, 1.95, 17.24, 0.46, False)
     for s in (0.42, 3.9, 7.2, L - 7.2, L - 3.9, L - 0.42): hallpil(f, s, 0.72 if 1 < s < L - 1 else 0.8, 13.9, y1)
-    c = L / 2; o = f.door(c, 1.9, 14.32, 18.05, head='round', rise=0.95, col=0x7f929d, leaves=2, light=0.74, frame=FRAME, depth=0.4, case=0.22, cc=WHITE, cp=0.2); f.arched(c - 1.62, c + 1.62, 13.9, y1, 0.12, o)
-    for s in (c - 1.42, c + 1.42): f.box('plaster', s - 0.2, s + 0.2, 0.12, 0.26, 13.9, y1, WHITE, 'b')
-    A = [(c + x, y1 + 0.3 + y) for x, y in arc(3.7, 0.72, 'seg')]
-    f.plate([(c - 1.85, y1 + 0.28), (c + 1.85, y1 + 0.28), *A[::-1]], 0.3, WHITE)
+    c = L / 2; o = f.cut(c, WAY, 14.28, WAYS, 'round', WAYR, 0.4, WHITE, floor=False); f.casing(o, 0.12, WHITE, 0.2); f.arched(c - 2.62, c + 2.62, 13.9, y1, 0.12, o)      # (the middle door stands open, wider than it is)
+    for s in (c - 2.44, c + 2.44): f.box('plaster', s - 0.18, s + 0.18, 0.12, 0.26, 13.9, y1, WHITE, 'b')
+    A = [(c + x, y1 + 0.3 + y) for x, y in arc(5.5, 0.8, 'seg')]
+    f.plate([(c - 2.75, y1 + 0.28), (c + 2.75, y1 + 0.28), *A[::-1]], 0.3, WHITE)
     for (a, ya), (b, yb) in zip(A, A[1:]): f.slope('plaster', a, ya, b, yb, 0.14, 0.5, WHITE); f.slope('plaster', a, ya + 0.14, b, yb + 0.14, 0.05, 0.56, COPPER, -0.4)
     f.shell(c, y1 + 0.55, 0.3, 0.3); f.plinth(0.5, STONE, 0.1); f.crown(0, L, y=y1, ends=0.42, eave=HALL + 0.02); f.done(ends='lr')
     for s in (3.2, L - 3.2): f.pipe(s, 13.45, HALL - 0.35, PIPE, 0.07, 0.18)

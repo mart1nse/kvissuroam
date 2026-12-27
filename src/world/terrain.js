@@ -26,7 +26,7 @@ import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
 import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, leafLights, treeShadeGround, treeShadeUniforms } from './treeshade.js';
 import { LEAF_PILE, LEAF_LAYER, leafSheet } from './leafedge.js';
 import { earthRelief } from './earthrelief.js';
-import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
+import { stones, wear, glintGLSL, GLINT_LEAN, LEAN_MOST, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
 import { MOSSY } from './fin/moss.js';
 import { PAVER_LAID, SETT_HEAD, SETT_SEE, STONE, STONE_3D, settGLSL } from './stone3d.js';
@@ -1816,11 +1816,14 @@ ${RAIN ? RAIN_GLSL.replaceAll('RAIN_TOP', TLN_STONE ? 'clamp(mix(grain, gSett, s
               totalEmissiveRadiance += vec3(0.3, 0.29, 0.32) * (0.35 * gWkN.z + 1.4 * length(gWkN.xy)) * gMir;
             }
             ${GLINT ? `
-            // (the shine's stones, worked out only where the glow or the streak comes to anything with a stone leaning its way)
+            // (the shine's stones, worked out only where the glow or the streak comes to anything with a stone leaning its way. gT1, gT2: by how much the
+            // way half between the eye and the sun is off the most a stone leans, the streak's whole lean and the glow's half of it, as a sine. Until 27 Dec
+            // 2026 the lean was added to that way's height, a sine and a cosine together: never under 1, so the two reads were made on every road in sight)
             if (gBare > 0.0) {
               vec3 gHw = normalize(wV + uSunDir);
-              float gAs = ${(0.5 * GLINT_LEAN).toFixed(2)} * length(gHw.xz);
-              if (max(gWet * pow(min(1.0, sunUp + gAs), 90.0), 0.4 * uStreak * gTar * pow(min(1.0, gHw.y + gAs), 80.0)) > 0.006) {
+              float gVh = max(dot(wV, gHw), 0.0), gFlat = length(gHw.xz);
+              float gT1 = max(0.0, gFlat - ${LEAN_MOST.toFixed(3)} * gHw.y) * ${(1 / Math.hypot(1, LEAN_MOST)).toFixed(4)}, gT2 = max(0.0, gFlat - ${(LEAN_MOST / 2).toFixed(3)} * gHw.y) * ${(1 / Math.hypot(1, LEAN_MOST / 2)).toFixed(4)};
+              if (max(gWet * 1.1 * pow(max(0.0, 1.0 - 2.0 * gT2 * gT2 * gVh * gVh), 90.0), 1.7 * uStreak * gTar * (0.04 + 0.96 * pow(1.0 - gVh, 5.0)) * pow(max(0.0, 1.0 - gT1 * gT1), 40.0)) > 0.003) {
                 vec3 gQ = glint(vWxz, gSize, gFoot);
                 gShine = mix(1.0, gQ.x, gBare);
                 gTip = ${GLINT_LEAN.toFixed(1)} * gBare * gQ.yz;

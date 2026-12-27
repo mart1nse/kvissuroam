@@ -96,10 +96,9 @@ export function kadriSolids(world) {
   const box = (a0, a1, b0, b1, to = list) => { const [x, z] = L((a0 + a1) / 2, (b0 + b1) / 2); to.push({ x, z, yaw: YAW, hx: Math.abs(a1 - a0) / 2, hz: Math.abs(b1 - b0) / 2 }); };
   box(-24, 1, -26, 26, free);
   for (const sg of [-1, 1]) box(-24, -15, sg * 18, sg * 61, free);                          // (the map's own walls along the forecourt: `kadriWallHide`)
-  box(-21.94, -7.45, -HB, HB); box(-7.6, -0.15, -12.6, 12.6); box(-25.6, -21.9, -5.2, 5.2);
   for (const sg of [-1, 1]) {
     const C = sg < 0 ? N : S, B = (q) => sg * q;
-    box(-15.2, -1.55, B(17.9), B(23.65)); box(-7.6, -1.9, B(12.5), B(18)); box(-11.7, -6.45, B(23.6), B(26.1));        // the wings, the hall's links, their door steps
+    box(-15.2, -7.6, B(18.35), B(23.65)); box(-7.6, -1.55, B(17.9), B(23.65)); box(-7.6, -1.9, B(12.5), B(18)); box(-11.7, -6.45, B(23.6), B(26.1));        // the wings, the hall's links, their door steps
     box(0, 3.45, B(8.35), B(8.75)); box(3.05, 3.45, B(5.3), B(8.75));                                                    // the landing's balustrades
     box(C.ao - 0.21, C.ao + 0.21, B(HB), B(C.mid[0])); box(C.ao - 0.21, C.ao + 0.21, B(C.mid[1]), B(C.end));             // the outer wall, the steps through it
     for (const q of [C.mid[0] - 0.24, C.mid[1] + 0.24]) box(C.a0 - 0.75, C.ao, B(q - 0.2), B(q + 0.2));

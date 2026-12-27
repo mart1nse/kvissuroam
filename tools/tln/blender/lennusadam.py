@@ -60,6 +60,9 @@ def table(Q):
 DOME = table([(0, 24.95), (5.2, 24.8), (6, 24.53), (7, 24.26), (8, 23.97), (9, 23.65), (10, 23.33), (11, 22.95), (12, 22.54), (13, 22.1), (14, 21.62), (15, 21.09), (16, 20.52),
               (17, 19.95), (18.2, 19.42), (19.3, 18.56), (19.9, 18.12), (20.6, 17.62), (21.4, 17.06), (22.2, 16.44), (23.1, 15.78), (24.1, 15.1), (25.1, 14.35), (25.8, 13.75)])
 ARCH = table([(0, 19.11), (1.5, 19.06), (3, 18.9), (4.5, 18.73), (6, 18.43), (7.5, 18.07), (9, 17.64), (10.5, 17.13), (12, 16.54), (13.5, 15.88), (15, 15.14), (16.5, 14.3), (17.6, 13.62), (18.2, 13.4)])
+# (Martin, 27 Dec 2026: "make them possible to drive into"; the inside is lennusadamin.py's.) Open: the two real ways in from the street, a bay wide each, their
+# glass leaves slid aside; and the middle of the museum's glass under the folded west door, whose foot hangs 1.3 m higher than it does for that
+SOUTH_WAYS, SOUTH_HEAD, WEST_WAYS, WEST_HEAD = (2, 3), 7.0, (5, 6, 7, 8), 6.25
 STEPS = [HALF * math.tan(math.radians(5.625 * k)) for k in range(-8, 9)]          # (the domes' spokes and the vaults' strips meet)
 
 
@@ -229,7 +232,7 @@ def door(P, N, W, a, b, g, open_=False):
             cheek([P(t, 0, 8.0), P(t, 2.3, 8.0), P(t, 0.95, 11.75), P(t, 0, 11.75)], sd); cheek([P(t, 0, g), P(t, 1.8, g), P(t, 0.5, 8.0), P(t, 0, 8.0)], sd)
         hall_bar(P, N, W, a, b, g - 0.3, g + 0.1, 0, 1.92, STEELD, part='metal', caps='t')
         return
-    fold, foot, top = (3.75, 8.75), (0.9, 5.0), (0.95, 11.75)
+    fold, foot, top = (3.75, 8.75), (0.9, WEST_HEAD + 0.1), (0.95, 11.75)
     leaf(P, N, a, b, fold, top, cols, 3)
     hall_bar(P, N, W, a, b, fold[1] - 0.12, fold[1] + 0.1, fold[0] - 0.05, fold[0] + 0.14, STEELD, part='metal', caps='tb')
     nn = (N[0] * 0.75, N[1] * 0.75, -0.6)
@@ -239,17 +242,20 @@ def door(P, N, W, a, b, g, open_=False):
             k = lambda q: (fold[0] + (foot[0] - fold[0]) * q, fold[1] + (foot[1] - fold[1]) * q); (p0, h0), (p1, h1) = k(j / 4), k((j + 1) / 4)
             hall.face('metal', [P(x0, p0, h0), P(x1, p0, h0), P(x1, p1, h1), P(x0, p1, h1)], dim(STEELL, s * (1.05 + 0.02 * j)), nn)
         fine.face('metal', [P(x0 - 0.04, fold[0] - 0.06, fold[1] - 0.1), P(x0 + 0.04, fold[0] - 0.06, fold[1] - 0.1), P(x0 + 0.04, foot[0] - 0.01, foot[1] - 0.02), P(x0 - 0.04, foot[0] - 0.01, foot[1] - 0.02)], STEELD, nn)
-    for t, sd in ((a, -1), (b, 1)): cheek([P(t, 0, 5.0), P(t, *foot), P(t, *fold), P(t, *top), P(t, 0, 11.75)], sd)
-    hall_bar(P, N, W, a, b, 4.86, 5.08, 0.1, 1.0, STEELD, part='metal', caps='tb')
+    for t, sd in ((a, -1), (b, 1)): cheek([P(t, 0, foot[1]), P(t, *foot), P(t, *fold), P(t, *top), P(t, 0, 11.75)], sd)
+    hall_bar(P, N, W, a, b, WEST_HEAD - 0.04, WEST_HEAD + 0.18, 0.1, 1.0, STEELD, part='metal', caps='tb')
     # the glass wall under it, the museum's light behind it
     n = 14; w = (b - a) / n
     for i in range(n):
-        x0, x1 = a + w * i, a + w * (i + 1); way = i in (6, 7); lit = 0.62 + 0.3 * noise(i * 1.7, 3, 1.4, 17)
-        hall.face('lamp', [P(x0, 0.32, g), P(x1, 0.32, g), P(x1, 0.32, 3.9), P(x0, 0.32, 3.9)], lambda u, v, y, q=lit: dim(mixed(WARM, 0x4a3a44, 0.62 if y < 3.5 else 0.42), q), N, True)
-        hall.face('lamp', [P(x0, 0.32, 3.9), P(x1, 0.32, 3.9), P(x1, 0.32, 4.9), P(x0, 0.32, 4.9)], lambda u, v, y, q=lit: dim(mixed(WARM, 0x5a4450, 0.42 if y < 4.4 else 0.2), q), N, True)
-        hall_bar(P, N, W, x0 - 0.05, x0 + 0.05, g, 4.9, 0.32, 0.5, BLACK, part='metal')
-        if way: hall_bar(P, N, W, x0 + w / 2 - 0.04, x0 + w / 2 + 0.04, g, g + 2.4, 0.32, 0.48, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x0, x1, g + 2.35, g + 2.47, 0.32, 0.48, BLACK, k=fine, part='metal')
-    hall_bar(P, N, W, a, b, g - 0.3, g + 0.1, 0.2, 0.5, BLACK, part='metal', caps='t')
+        x0, x1 = a + w * i, a + w * (i + 1); way = i in WEST_WAYS; lit = 0.62 + 0.3 * noise(i * 1.7, 3, 1.4, 17)
+        if not way:
+            hall.face('lamp', [P(x0, 0.32, g), P(x1, 0.32, g), P(x1, 0.32, 4.4), P(x0, 0.32, 4.4)], lambda u, v, y, q=lit: dim(mixed(WARM, 0x4a3a44, 0.62 if y < 3.5 else 0.42), q), N, True)
+            hall.face('lamp', [P(x0, 0.32, 4.4), P(x1, 0.32, 4.4), P(x1, 0.32, WEST_HEAD), P(x0, 0.32, WEST_HEAD)], lambda u, v, y, q=lit: dim(mixed(WARM, 0x5a4450, 0.42 if y < 4.5 else 0.2), q), N, True)
+        if i - 1 not in WEST_WAYS or not way: hall_bar(P, N, W, x0 - 0.05, x0 + 0.05, g, WEST_HEAD, 0.32, 0.5, BLACK, part='metal')
+    for i in range(n + 1):                                   # (its sill, and the open leaves' frames beside the way)
+        if i < n and i not in WEST_WAYS: hall_bar(P, N, W, a + w * i, a + w * (i + 1), g - 0.3, g + 0.1, 0.2, 0.5, BLACK, part='metal', caps='t')
+    e0, e1 = a + w * WEST_WAYS[0], a + w * (WEST_WAYS[-1] + 1); hall_bar(P, N, W, e0, e1, WEST_HEAD - 0.16, WEST_HEAD, 0.3, 0.52, BLACK, part='metal', caps='b')
+    for x in (e0 - 2.2, e1 + 0.1): hall_bar(P, N, W, x, x + 0.08, g, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x + 2.02, x + 2.1, g, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x, x + 2.1, g + 2.42, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal')
 
 
 def west():
@@ -376,12 +382,12 @@ def south():
         a, b = max(a, -17.9), min(b, 17.9); tone = (0x74b3b4, 0x6aa9ae, 0x3a4a62, 0x35445a, 0x3e4f68, 0x3a4a62)[i]
         for j in range(4):
             x0, x1 = a + (b - a) * j / 4, a + (b - a) * (j + 1) / 4; q = 0.86 + 0.24 * noise(i * 5 + j, 2, 1.3, 23)
-            hall.face('glass', [F(x0, 0.3, g), F(x1, 0.3, g), F(x1, 0.3, 7.7), F(x0, 0.3, 7.7)], lambda u, v, y, q=q: dim(tone, q * (0.8 if y < g + 1 else 1.1)), N)
-            hall_bar(F, N, W, x0 - 0.045, x0 + 0.045, g, 7.7, 0.3, 0.42, BLACK, part='metal')
+            low = SOUTH_HEAD if i in SOUTH_WAYS else g
+            hall.face('glass', [F(x0, 0.3, low), F(x1, 0.3, low), F(x1, 0.3, 7.7), F(x0, 0.3, 7.7)], lambda u, v, y, q=q: dim(tone, q * (0.8 if y < g + 1 else 1.1)), N)
+            hall_bar(F, N, W, x0 - 0.045, x0 + 0.045, low, 7.7, 0.3, 0.42, BLACK, part='metal')
             if i < 2:                                        # (slats behind the first two)
                 for s in range(7): y = g + 0.6 + s * 0.58; fine.face('metal', [F(x0 + 0.1, 0.315, y), F(x1 - 0.1, 0.315, y), F(x1 - 0.1, 0.315, y + 0.13), F(x0 + 0.1, 0.315, y + 0.13)], 0xd5e6e2, N)
-        hall_bar(F, N, W, a, b, g + 2.5, g + 2.6, 0.3, 0.42, BLACK, k=fine, part='metal')
-        if i in (2, 3): hall_bar(F, N, W, (a + b) / 2 - 1.4, (a + b) / 2 + 1.4, g, g + 2.55, 0.3, 0.62, BLACK, part='metal', caps='t'); hall.face('lamp', [F((a + b) / 2 - 1.3, 0.63, g + 0.08), F((a + b) / 2 + 1.3, 0.63, g + 0.08), F((a + b) / 2 + 1.3, 0.63, g + 2.45), F((a + b) / 2 - 1.3, 0.63, g + 2.45)], lambda u, v, y: dim(mixed(WARM, 0x4d3742, 0.6 if y < g + 1 else 0.36), 0.8), N, True)
+        hall_bar(F, N, W, a, b, *((SOUTH_HEAD - 0.12, SOUTH_HEAD + 0.04) if i in SOUTH_WAYS else (g + 2.5, g + 2.6)), 0.3, 0.46 if i in SOUTH_WAYS else 0.42, BLACK, k=hall if i in SOUTH_WAYS else fine, part='metal', caps='b')
     for t in POSTS: hall_bar(F, N, W, t - 0.27, t + 0.27, g - 0.4, 7.75, -0.1, 0.72, CONCL)
     for e in (-1, 1):                                        # the towers' inner sides, down to the decks
         hall.face('ashlar', [(e * 18.05, 55.1, 8.3), (e * 18.05, 61.8, 8.3), (e * 18.05, 61.8, 13.15), (e * 18.05, 55.1, 13.15)], lambda u, v, y: dim(BLOCK, 0.88 + 0.14 * noise(v, y, 3, 25)), (-e, 0, 0))

@@ -3,7 +3,7 @@
 rule, Helsinki Thunder has its own, laid by hand (src/world/hel/thunderwear.js `iron`), which steam as the town's do (src/north/), and nothing is to smoke before a
 driver on a timed lap, on streets neither (Toomemägi, Majoraadi, Pirita-Kose).
 
-  python3 tools/north/covers-clear.py [city ...]      after a city's covers.py (all of them without a name); some seconds; a second run changes nothing
+  python3 tools/north/covers-clear.py [city ...]      after a city's covers.py (all of them without a name); some seconds; a second run changes nothing; covers-paved.py after it
 
 How they were asked for (Mapillary's own list of what its street photographs show; 5 to 20 minutes a city; needs requests and pyproj):
   CITY=hel EPSG=3067 E0=386000 N0=6682000 python3 tools/riga/covers.py CACHE.json

@@ -310,18 +310,6 @@ def gate(f, q):
     for i in range(1, n): s = o['s0'] + o['w'] * i / n; f.fine.face('metal', [f.P(s - 0.03, 0.14 - q[8], o['y0'] + 0.1), f.P(s + 0.03, 0.14 - q[8], o['y0'] + 0.1), f.P(s + 0.03, 0.14 - q[8], f.headat(o, s) - 0.1), f.P(s - 0.03, 0.14 - q[8], f.headat(o, s) - 0.1)], CREAM if i % 2 else GREEN, (*f.n, 0))
 
 
-def underpass(f, q):
-    """The way in under the ring: a concrete frame, ribs under its ceiling, green folding gates shut across it."""
-    s, w = f.where(q[3]), q[4]; o = f.cut(s, w, q[5], q[6], None, 0, q[8], reveal=CONCD); D = q[8]
-    f.box('concrete', s - w / 2 - 0.55, s + w / 2 + 0.55, 0, 0.12, q[6], q[6] + 1.05, conc(), ''); n = round(w / 0.62)
-    for e in (-1, 1): f.box('concrete', *sorted((s + e * w / 2, s + e * (w / 2 + 0.55))), 0, 0.12, q[5], q[6], conc(), 'b')
-    for i in range(n):                                        # (each leaf at a slant to the next, as they fold)
-        a, b = o['s0'] + w * i / n, o['s0'] + w * (i + 1) / n; d0, d1 = (D, D - 0.16) if i % 2 else (D - 0.16, D); c = dim(GREEN, 0.86 + 0.2 * noise(a, 3, 1.3, 20))
-        f.quad('metal', [(a, -d0, q[5]), (b, -d1, q[5]), (b, -d1, q[6] - 0.5), (a, -d0, q[6] - 0.5)], lambda u, v, y, c=c: dim(c, 0.7) if y < q[5] + 0.3 else c, (*f.n, 0))
-    f.quad('concrete', [(o['s0'], -D, q[6] - 0.5), (o['s1'], -D, q[6] - 0.5), (o['s1'], -D, q[6]), (o['s0'], -D, q[6])], dim(CONCD, 0.6), (*f.n, 0))
-    f.box('concrete', o['s0'], o['s1'], -D + 0.02, -D + 0.24, q[6] - 0.62, q[6] - 0.5, CONCD, 'b')
-
-
 def bays(f, q):
     """The long opening beside Rumbi's: square posts, boards shut behind them."""
     s, w = f.where(q[3]), q[4]; o = f.cut(s, w, q[5], q[6], None, 0, q[8], reveal=CONCD); D = q[8]; n = round(w / 4.8)
@@ -355,14 +343,41 @@ def windows(f, q):
         f.bars(o, 0.34, 0.27, 0x6e6a62, [(s, 0.07)], [(o['y0'] + 1.9, 0.07)], 0.07)
 
 
+# ---- open since 27 Dec 2026 (Martin: "make them possible to drive into"): what is behind each is linnahallin.py's, and it reads these figures.
+WAYS = (-25.2, 43.4)                                          # the ways in under the ring on the town's side (u), 9.6 wide,
+NWAY = (((-30.0, -20.4), (-31.7, -23.3)), ((38.6, 48.2), (40.8, 49.2)))       # and on the sea's: the opening in the ring, the arch to the court behind it
+ARCHES, ARCH_HEAD = ((46.4, 4.9), (54.1, 7.9)), 8.2           # the archways under the walkways: along where, how wide; doors to this height, glass over them
+NDOORS, NHEAD = (-29.4, 46.4), 8.2                            # the doors from the northern courts, under the row of windows (guessed)
+ICE_GATE = (152.0, 7.0, 7.6)                                  # the ice hall's gates in the promenade's two long walls: where along, how wide, to what height (guessed)
+
+
+def opened(f, q):
+    """A way in that stands open: nothing in it, a concrete frame round it."""
+    o = f.cut(f.where(q[3]), q[4], q[5], q[6], 'round' if q[7] else None, q[7], q[8], reveal=None if q[7] else CONCD, floor=False)
+    if q[7]: rim(f, o)
+    else:
+        f.box('concrete', o['s0'] - 0.45, o['s1'] + 0.45, 0, 0.12, q[6], q[6] + 0.8, conc(), '')
+        for a, b in ((o['s0'] - 0.45, o['s0']), (o['s1'], o['s1'] + 0.45)): f.box('concrete', a, b, 0, 0.12, q[5], q[6], conc(), 'b')
+    return o
+
+
+def archdoor(f, q):
+    """An archway with its doors folded away: open to ARCH_HEAD, glass in bronze bars in the arch's head."""
+    o = opened(f, q); D = q[8] * 0.6; h = ARCH_HEAD
+    f.box('concrete', o['s0'], o['s1'], -D - 0.3, -D, h, h + 0.35, CONCD, '')
+    f.pane(o, o['s0'], o['s1'], h + 0.35, o['y1'], D + 0.1, lambda u, v, y: 0x8a7a58 if y < h + 1.2 else 0x6d6350, 'glass'); n = round(o['w'] / 1.3)
+    f.bars(o, D + 0.1, D, dim(0x6b5836, 0.9), [(o['s0'] + o['w'] * i / n, 0.07) for i in range(1, n)], [(h + 1.5, 0.07)], 0.09)
+
+
 used = set()
 for side, out in ((-13.5, -1), (30.6, 1)):                    # into the courts, under the walkways
-    hole('s', side, out, 46.4, 4.9, 4.4, 10.9, 2.45, 1.6, void); hole('s', side, out, 54.1, 7.9, 4.4, 11.6, 3.95, 1.8, void)
+    hole('s', side, out, 46.4, 4.9, 4.4, 10.9, 2.45, 0.3, archdoor); hole('s', side, out, 54.1, 7.9, 4.4, 11.6, 3.95, 0.3, archdoor)
     hole('s', side, out, -58.6, 4.8, 10.25, 12.75, 2.4, 0.5, louvres)
 for side, out in ((-3.5, 1), (20.3, -1)): hole('s', side, out, -58.0, 4.8, 10.3, 12.8, 2.4, 0.5, louvres)
 for v in (-57.4, 73.6): hole('v', 49.8 if v < 0 else 49.6, 1, v, 7.6, 5.4, 9.6, 3.8, 0.7, gate)
-for v in (-27.5, 45): hole('v', -55.5, 1, v, 8.4, 4.4, 9.2, 4.2, 0.7, gate)
-for v in (-25.2, 43.4) : hole('v', 64.6, 1, v, 9.6, 4.2, 8.9, 0, 0.55, underpass); hole('v', -62, -1, v, 9.6, 4.2, 8.9, 0, 0.55, underpass)
+for v in (-27.5, 45): hole('v', -55.5, 1, v, 8.4, 4.4, 9.2, 4.2, 0.3, opened)
+for v, w in zip(WAYS, (58.8, 58.3)): hole('v', 64.6, 1, v, 9.6, 4.2, 8.9, 0, 0.3, opened); hole('v', w, -1, v, 9.6, 4.2, 8.9, 0, 0.3, opened); hole('v', -62, -1, v, 9.6, 4.2, 8.9, 0, 0.3, opened)
+for v in NDOORS: hole('v', -41 if v < 0 else -40.8, -1, v, 7.2, 4.2, NHEAD, 0, 0.3, opened)
 for v, w in ((-24.4, 20.6), (41.2, 20.6)): hole('v', 43.7, 1, v, w, 9.3, 11.9, 0, 0, windows)
 for v, w in ((-29.4, 30.1), (46.4, 30.1)): hole('v', -41 if v < 0 else -40.8, -1, v, w, 9.3, 11.9, 0, 0, windows)
 TUN = (171.62, 181.62)                                        # Rumbi's opening (rumbi.js) along the two long walls
@@ -370,6 +385,7 @@ for side, out in ((-19.1, -1), (36.5, 1)):
     hole('s', side, out, 168.8, 3.6, 3.0, 8.6, 1.8, 0.9, void); hole('s', side, out, 189.6, 14.4, 3.0, 8.3, 0, 0.75, bays); hole('s', side, out, 201.2, 3.6, 3.0, 8.6, 1.8, 0.9, void)
     for s in (82, 104, 126, 148): hole('s', side, out, s, 0.55, 8.35, 9.05, 0, 0, grille)
     for s in (117, 119.2): hole('s', side, out, s, 1.7, 3.6, 6.4, 0.85, 0.3, door)
+    hole('s', side, out, ICE_GATE[0], ICE_GATE[1], 3.2, ICE_GATE[2], 0, 0.3, opened)
     hole('s', side, out, (TUN[0] + TUN[1]) / 2, TUN[1] - TUN[0], 2.0, 7.97, 0, 0.6, lambda f, q: f.cut(f.where(q[3]), q[4], q[5], q[6], None, 0, q[8], reveal=CONCD, floor=False))
     for s, w, y in ((211.8, 1.5, 5.4), (215.6, 1.2, 5.0)): hole('s', side, out, s, w, 3.0, y, w / 2, 0.3, door)
 for o, out in ((TUN[0], 1), (TUN[1], -1)): panel(K['south'], 'ashlar', 'v', o, out, -19.05, 36.5, 1.9, 1.9, 8.0, 8.0, 0, stone(3.27, 3.27, 0, 1, 'v'))
@@ -572,14 +588,15 @@ for i, (walk, a, b, arm) in enumerate(SPINES):
     for s in range(-30, 36, 7):
         for x, o in ((a[0], -1), (b[1], 1)): g = f_; X = lambda t, y: (x + o * 0.012, t, y); g.face('concrete', [X(s - 0.13, 20.42), X(s + 0.13, 20.42), X(s + 0.13, 20.6), X(s - 0.13, 20.6)], 0x26272a, (o, 0, 0))
 
-# the parapets round the rings' and the terraces' edges stop a car that is up there (the last figure: how high over the floor they stand on)
+# the parapets round the rings' and the terraces' edges stop a car that is up there (the last figures: how high over the floor they stand on, and what a car under
+# them stays below: there are ways in and halls under them)
 EDGE = []
 for v0, v1, s0, s1, y0, y1, kd in AREAS:
     if kd != 'cope' or y0 != y1 or not (abs(y0 - 11.0) < 0.01 or 14.3 < y0 < 14.4): continue
-    if v1 - v0 > s1 - s0: EDGE += [(round((a + b) / 2, 2), round((s0 + s1) / 2, 2), round((b - a) / 2 + 0.05, 2), round((s1 - s0) / 2, 2), 0.72) for a, b in spans(v0, v1, 12)]
-    else: EDGE += [(round((v0 + v1) / 2, 2), round((a + b) / 2, 2), round((v1 - v0) / 2, 2), round((b - a) / 2 + 0.05, 2), 0.72) for a, b in spans(s0, s1, 12)]
+    if v1 - v0 > s1 - s0: EDGE += [(round((a + b) / 2, 2), round((s0 + s1) / 2, 2), round((b - a) / 2 + 0.05, 2), round((s1 - s0) / 2, 2), 0.72, round(y0 - 2, 2)) for a, b in spans(v0, v1, 12)]
+    else: EDGE += [(round((v0 + v1) / 2, 2), round((a + b) / 2, 2), round((v1 - v0) / 2, 2), round((b - a) / 2 + 0.05, 2), 0.72, round(y0 - 2, 2)) for a, b in spans(s0, s1, 12)]
 # (and the lower roof's own wall over the western terrace, where the map's walls are gone: linnahallblend.js)
-EDGE += [(-53.3, round((a + b) / 2, 2), 0.25, round((b - a) / 2 + 0.05, 2), 2.32) for a, b in spans(-41, 43.7, 12)] + [(round((a + b) / 2, 2), t, round((b - a) / 2 + 0.05, 2), 0.25, 2.32) for a, b, t in ((-53, -46.2, -41.3), (-53, -46.2, 44.0))]
+EDGE += [(-53.3, round((a + b) / 2, 2), 0.25, round((b - a) / 2 + 0.05, 2), 2.32, 12.5) for a, b in spans(-41, 43.7, 12)] + [(round((a + b) / 2, 2), t, round((b - a) / 2 + 0.05, 2), 0.25, 2.32, 12.5) for a, b, t in ((-53, -46.2, -41.3), (-53, -46.2, 44.0))]
 
 if __name__ == '__main__':
     out = {}

@@ -817,11 +817,13 @@ const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds
 // (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
 const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
-const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || createSky;
+// (Riga without it, an old phone's page by src/lighter.js: the sky after rain by its colours alone, src/world/riga/plainsky.js; ?plainsky=0 without)
+const RAIN_SKY = RIGA && !(NEW_SKY && LIGHT_LOOK) && params.get('plainsky') !== '0';
+const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || (RAIN_SKY && parts[CITY].createRainSky) || createSky;
 const sky = skyLast(makeSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
 // (another sky than the city's own is for trying alone, with `tune=1`: skyTry in src/sky/skypill.js)
-const skyTry = makeSky !== createSky && parts[CITY].skyTry(params);
-const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(skyTry ? params : new URLSearchParams(), parts[CITY].SKY_FIRST) }) : null;
+const skyTry = NEW_SKY && LIGHT_LOOK && parts[CITY].skyTry(params);
+const newSky = NEW_SKY && LIGHT_LOOK ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(skyTry ? params : new URLSearchParams(), parts[CITY].SKY_FIRST) }) : null;
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
@@ -1456,7 +1458,7 @@ const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSpla
 const plunges = splash || (params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch, plain: true, rain: RAIN }) : null);
 // (Riga after rain: the lamps' streaks on the wet stones, src/world/wetstreaks.js, and a rainbow across from the sun, src/sky/rainbow.js; ?streaks=0, ?bow=0 without)
 const NO_HEADS = () => [];
-const wetStreaks = RAIN && wetMirror && params.get('streaks') !== '0' ? parts[CITY].createWetStreaks(scene, { phone: isTouch }) : null, rainbow = RAIN && params.get('bow') !== '0' ? parts[CITY].createRainbow(scene, sunWay) : null;
+const wetStreaks = RAIN && wetMirror && params.get('streaks') !== '0' ? parts[CITY].createWetStreaks(scene, { phone: isTouch }) : null, rainbow = (RAIN || RAIN_SKY) && params.get('bow') !== '0' ? parts[CITY].createRainbow(scene, sunWay) : null;
 // (Riga's air and light, what drifts, steams and shines there, its sliders with it: src/world/riga/ambience.js; and under the northern lights of Helsinki and
 // Hämeenlinna the steam of their drains, covers and chimneys and the mist on their water: src/north/air.js; ?ambience=0 without)
 const ambience = (RIGA || NORTH || EE_MORE) && LIGHT_LOOK && params.get('ambience') !== '0' ? parts[CITY].createAmbience(scene, { air: streetAir, jobs, warmer, mist: MIST_COL, sunWay, streaks: wetStreaks, phone: isTouch, clunk: (kind, level) => audio.cover?.(kind, level) }) : null;
@@ -2119,6 +2121,14 @@ function skyTonePut(t) {
   const cold = Math.min(1, Math.max(0, 1 - (t.hemi[0] * t.hemiK + t.sun[0] * t.sunK) / (t.hemi[1] * t.hemiK + t.sun[1] * t.sunK)) * 5);
   BLADE_TONE[0] = 1 + 0.2 * cold; BLADE_TONE[1] = 1 - 0.28 * cold; BLADE_TONE[2] = 1 + 0.3 * cold;
 }
+// (and with Riga's plain sky, whose colours do not change: the haze and the lights of it, a haze that begins nearer where the page has none of its own, the rainbow, lit rooms)
+function plainRain() {
+  skyTonePut(parts[CITY].RAIN_TONE);
+  if (!HAZE) scene.fog.near = 60;
+  if (rainbow) rainbow.k = 1.15;
+  if (!RICH) { TREE_LOOK.uTSat.value = 0.75; TREE_LOOK.uCon.value = 0.7; }      // (the plain page's trees stood a hard green under this sky)
+  lookSet([['litwin', 0.7], ['lamps', 1.6]].filter(([k]) => typeof lookGet(k) === 'number'));
+}
 let skyPic = skyEnv;
 function skyEnvAgain() {
   const was = renderer.getRenderTarget(), next = createEnvironment(renderer, { make: makeSky, amber: sky.material.uniforms.uAmber.value, size: skyPic.mipmaps[0].width });
@@ -2127,6 +2137,7 @@ function skyEnvAgain() {
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
 // (in Estonia's cities the clouds alone are the new ones: the sky, the haze and the light keep their colours: SKY_KEPT)
+if (RAIN_SKY) plainRain();
 if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); if (skyTry) parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, themes: parts[CITY].SKY_THEMES, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
@@ -2830,7 +2841,7 @@ async function boot() {
   jakobiLaiWalls(world.walls);                  // house colours along Jakobi and Lai
   oridentWalls(world.walls);                    // the Orident house on the Baeri/Jakobi corner is built by hand
   deltaWalls(world.walls);                      // the Delta centre across the river from Lai is built by hand
-  mallsWalls();                                 // the shopping centres one drives into stand in for the survey's houses (src/world/tartu/malls.js)
+  mallsWalls(world.vectors);                    // the shopping centres one drives into stand in for the survey's houses (src/world/tartu/malls.js)
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
@@ -2898,7 +2909,7 @@ async function boot() {
     if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
-  const attachProps = props = createProps(world, { shadows: !isTouch, heads: !!wetStreaks || !!lampLight || (!!carLights && !!parts[CITY].CAR_BEAMS), lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW && !LAP_BLEND ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(withStops ? busStopClear(d) : [])]) : new Set([...(PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : []), ...((DRIVE_IN && hallsClear?.(d)) || [])])) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, heads: !!wetStreaks || !!lampLight || (!!carLights && !!parts[CITY].CAR_BEAMS), lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW && !LAP_BLEND ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(DRIVE_IN && hallsClear ? hallsClear(d) : []), ...(withStops ? busStopClear(d) : [])]) : new Set([...(PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : []), ...((DRIVE_IN && hallsClear?.(d)) || [])])) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls

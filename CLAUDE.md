@@ -3060,6 +3060,12 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   browser; any city) say what is left; then the river's bridges and `bastejkalns` are baked again.
 - Where car people meet (he: "Oh and car underground culture hotspots too"): ten places, recipes `tools/riga/blender/cars_*.py` over `meetkit.py` and `carkit.py`, and four cars of Riga's own past
   (`raf977`, `raf2203`, `raf2203a`, `volga`), parked only. Real places and invented words: no club's name, no person, no maker's badge.
+- Driven through for bumps, walls and holes on 27 Dec 2026 (Martin: "do extensive testing on all latvia"): `node tools/street-drive-test.mjs city=<folder>` (any city, no page, minutes) takes the 190E along every street both ways
+  and tells where it is stopped, thrown up or jolted; `node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs` (after `npm run build`; `only=city|race`) the key, the room, the trips between cities, two players' laps and race.
+  A bank that reaches into a lane is a line in `tools/bake/lane_banks.py`. Riga's room holds laps to the seen line as Finland's do.
+- Eight of its landmarks are open to a car (27 Dec 2026; Martin: "find 5-10 places ... in every city ... and make them possible to drive into"): the cathedral, St Peter's, the Blackheads, the Opera, the market's five
+  halls, the Nativity Cathedral, the library and the station, on Tartu's halls kit (`tools/riga/README.md`, "Landmarks one drives into", says of each what is known and what guessed). A wrong wall, door or floor is mended in
+  its recipe, `tools/riga/blender/<name>in.py`, never in the game; then `node tools/tartu/malls-test.mjs city=riga <name>`. The map's ground is lowered under every hall there, or it stands up through the floor.
 - Checks of a change: `freeze-profile route=rigacentre`, `rigatown` and `rigacars` (and `touch`), `drawn-lap` (0 programs, 0 pictures inside a drawing), `prn-phone-memory.cjs city=riga`,
   all with `q=city=riga&riga=1`; `look-test.mjs only=riga,rigaPhone` counts the ground program's pictures: 16, all a card takes, so none may be added.
 
@@ -3096,6 +3102,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   And what corrects the kept picture by its own mean takes that mean over half a pixel of it, never wider (27 Dec 2026, Martin, of an Ahvenisto replay: "just a touch of
   flcikering on some elements. for instance some plants"): a wider one sharpens the finest stripes anew each frame, and the road round a driving car was a weave (`by` in `src/temporal.js`).
   What a noisy pass knows of a place that has just come into view is one frame's guess: the corner shade begins at none there, or black specks blink round every leaf and post.
+  And light that is laid on out of the frame's depths (the street lamps') goes on the frame's own part and widens what bounds the kept part, as the cars' lamps do, never on
+  the whole at the end: there the one point a frame looks at says how bright the pixel is, and a fallen leaf or a kerb's edge blinks between two lights (the same day, "mainly leaves but for instance the kerb").
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's

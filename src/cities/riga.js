@@ -45,3 +45,5 @@ import { behind } from '../world/riga/biksides.js';
 export const BIK_FLOOR = { name: 'bikernieki', laps: [BIK.pts], openNear: 30, okAt: behind };
 export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)
 export { default as wearSquares } from '../world/riga/wearlist.json';
+// (landmarks one drives into: tools/riga/README.md; Martin, 27 Dec 2026)
+export { hallsWorld, hallsClear, createHalls } from '../world/riga/halls.js';

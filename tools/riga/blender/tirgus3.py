@@ -16,7 +16,7 @@ P = lambda u, v: (lambda p: (p[0] + S.o[0], p[1] + S.o[1]))(A.P(u, v))
 CREAM, ROSE, SLATE, FLASH = 0xe6d8ae, 0xddc3aa, 0x747e8a, 0xa3adb4; V0, V1 = 0.75, 112.3
 MEAT = dict(HALL, W=15.8, blk=(10.4, 16.2), line=[(15.0, 14.5), (11.0, 21.5), (0.0, 25.0)], roof=[(16.6, 13.75), (14.6, 14.25), (9.8, 20.55), (0.0, 22.6)], arch=(10.3, 12.35, 12.6, 22.1), piers=(2.15, 5.15, 8.1), pier=0.66,
             pil=((5.35, 0.8), (7.95, 0.8)), band=11.7, corn=12.7, top=14.5, B=6.6, port=(3.1, 1.95, 0.55), wins=((4.02, 1.35, 7.2, 10.95), (6.65, 1.45, 7.2, 10.95), (9.25, 1.35, 7.2, 10.95)), flute=(6.9, 10.95), wall=CREAM, trim=ROSE, roofc=SLATE, sheet=FLASH, back=2.0)
-end(A, V0, -1, 5.1, H=MEAT, seed=3, dentil=True); end(A, V1, 1, 5.15, H=MEAT, seed=9, dentil=True)
+end(A, V0, -1, 5.1, H=MEAT, through=True, seed=3, dentil=True); end(A, V1, 1, 5.15, H=MEAT, through=True, seed=9, dentil=True)
 sky = lambda vs: [(-1, v, v + 0.95, 1) for v in vs]
 roof(A, V0 + 1.9, V1 - 1.9, H=MEAT, vent=(0.9, 23.1), lights=[*sky([23.0 + 2.6 * i for i in range(6)]), *sky([76.5 + 2.6 * i for i in range(6)]), *[(1, v, v + 0.95, 1) for v in [16.0 + 5.4 * i for i in range(16)]]])
 T0, T1 = 42.0, 71.2; P0, P1 = (6.0, 14.6), (98.6, 107.2)
@@ -38,7 +38,8 @@ great(F, m, 9.3, 14.35, 14.6, 20.7, (2.55, 6.0), 0.6, CREAM)
 for s in (1.05, L - 1.05): F.box('plaster', s - 1.05, s + 1.05, 0, 0.3, 4.5, 18.6, ROSE, 'b'); near(F).box('plaster', s - 0.55, s + 0.55, 0, 0.42, 14.6, 17.6, dim(ROSE, 1.06), 'b')
 for i in range(3):
     for h in (-1, 1): s = m + h * (4.6 + 3.55 * i); stencil(F, s, 1.75, 7.4, 11.4); mark(F, s, 11.7, 12.45); F.box('plaster', s + h * 1.775 - 0.42, s + h * 1.775 + 0.42, 0, 0.2, 4.5, 12.7, ROSE, 'bt')
-q = F.cut(m, 3.6, 5.2, 8.0, depth=0.6); F.glaze(q, 0.6, lit=True, curtain=False); sash(F, q, 6, 4, tx=(2, 4), ty=(3,), fw=0.12); stencil(F, m, 3.6, 8.7, 11.4, nx=6, ny=6, lit=True); F.box('stone', m - 2.4, m + 2.4, 0, 1.4, 8.15, 8.32, 0xc9d3d6, '')
+F.cut(m, 3.6, 5.1, 8.0, depth=0.6, floor=False);      # (the door to the square stands open: tirgusin.py)
+stencil(F, m, 3.6, 8.7, 11.4, nx=6, ny=6, lit=True); F.box('stone', m - 2.4, m + 2.4, 0, 1.4, 8.15, 8.32, 0xc9d3d6, '')
 for h in (-1, 1): F.box('plaster', m + h * 2.4 - 0.45, m + h * 2.4 + 0.45, 0, 0.3, 4.5, 12.7, ROSE, 'bt'); F.lantern(m + h * 2.4, 8.4)
 foot(F, 1.2); F.mould(0, L, 12.75, [(0.0, 0.0), (0.16, 0.05), (0.2, 0.26), (0.46, 0.4), (0.46, 0.62), (0.56, 0.68), (0.56, 0.84), (0.0, 0.9)], dim(ROSE, 1.06)); F.copings(dim(CREAM, 1.05), 0.18, 0.16, -0.45); F.done(rows=[13.6])
 c = (T0 + T1) / 2; hv = (T1 - T0) / 2 - 0.35

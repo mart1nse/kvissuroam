@@ -138,6 +138,8 @@ def totems():
     tree, half, res = shapely.STRtree([h['g'] for h in H]), 110, 0.5
     roads = [r for r in json.load(open(os.path.join(C.OUT, 'vectors.json')))['roads'] if r.get('name') and r['w'] >= 5]
     lines = shapely.STRtree([shapely.LineString([q[:2] for q in r['pts']]) for r in roads])
+    # (the trams' and trains' tracks, rails.py: each a kind, its first point in tenths of a metre, then the steps to the next)
+    tracks = shapely.STRtree([shapely.LineString(np.cumsum(np.reshape(t[1:], (-1, 2)), 0) / 10) for t in json.load(open(os.path.join(C.OUT, 'rails.json')))['t']])
 
     def verge(mx, mz, most, front=None):
         """-> [x, z, yaw], or None: up to `most` metres off, on the front's side (its way out: x, z)"""
@@ -165,6 +167,7 @@ def totems():
                     if len(lamps) and np.hypot(lamps[:, 0] - x, lamps[:, 1] - z).min() < 2: continue
                     if len(wood) and np.hypot(wood[:, 0] - x, wood[:, 1] - z).min() < 4: continue         # (nor in a tree's crown)
                     if len(tree.query(shapely.Point(x, z).buffer(3), predicate='intersects')): continue
+                    if len(tracks.query(shapely.Point(x, z).buffer(4), predicate='intersects')): continue               # (a Maxima's stood on the tram's track by Latgales iela)
                     best = far, x, z, np.degrees(np.arctan2(u[0], u[1]))
         return best and [round(float(v), 1 if k == 2 else 2) for k, v in enumerate(best[1:])]
 

@@ -32,8 +32,10 @@ def build(S, k, f, t, W):
 
     # ------------------------------------------------ what a car meets of the house
     S.house(-24, -119, 1170, hide=True, r=110, reach=110); x, z = W(0, 0); S.free(x, z, 46.327, 96, 48); S.drop(-24, -195, 1080, -35, 1250)
-    ring = [(-79.9, 18.55), (85.7, 18.55), (85.7, -25.4), (18.4, -25.6), (-42.2, -33.2), (-68.0, -36.3), (-60.0, -35.3), (-60.0, -15.35), (-79.9, -15.35), (-79.9, 18.55)]
-    S.wall(*[W(*p) for p in ring], top=40); S.clear(*[W(*p) for p in [(-88, 21.5), (88, 21.5), (88, -26), (18, -26.5), (-42, -34), (-70, -38), (-70, -16), (-88, -16)]])
+    # (two gaps in it: the open bay by the terrace, and the entrance)
+    rings = [[(33.4, -22.8), (33.4, -25.5), (18.4, -25.6), (-42.2, -33.2), (-68.0, -36.3), (-60.0, -35.3), (-60.0, -20.6)], [(-60.0, -18.0), (-60.0, -15.35), (-79.9, -15.35), (-79.9, 18.55), (85.7, 18.55), (85.7, -25.4), (36.14, -25.5), (36.14, -22.8)]]
+    for ring in rings: S.wall(*[W(*p) for p in ring], top=40)
+    S.clear(*[W(*p) for p in [(-88, 21.5), (88, 21.5), (88, -26), (18, -26.5), (-42, -34), (-70, -38), (-70, -16), (-88, -16)]])
 
     # ------------------------------------------------ paving: squares of pale and grey granite turn about
     # (over the city's own pavement the stones with their joints are for near by alone; under them lies a plain skin in their colours, whose material is drawn before

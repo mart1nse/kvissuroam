@@ -362,3 +362,8 @@ The market hall (`turg.py`, the whole house, outside and in; the survey's block 
 gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round
 one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). Guessed: pillars, the gallery's width, stalls, the ramp's place, the
 goods' door and how wide the doors are. `keskus.js` keeps its painted fronts for `?blender=0`. Route `turg`.
+
+The Ice Age Centre in Äksi (`jaaaeg.py`, the whole house, outside and in; what stands round it, the piers with it, is still `src/world/jaaaeg.js`, which keeps its plain house for `?blender=0`): in by the glass doors, by the side door,
+by the goods' door in the south end or from the square by the lake, round the mammoth under two floors of gallery and through the café. Outline, heights, windows, banners and the four doors' places are the house's (laser flight,
+slanted air photographs, street pictures); that a mammoth, an Irish elk, a cave lion, a cave for children, ice to touch and the polar bear Franz are shown there is told by the centre's own page (jaaaeg.ee). Guessed: where each of them stands,
+the well through the floors, desk, shop and café, the doors' width, the ramps. An animal is a field of distances (`statue.py`) whose corners' light is evened (`body`, `ROUND`): the way to anything round in a hall. Route `jaaaeg`.

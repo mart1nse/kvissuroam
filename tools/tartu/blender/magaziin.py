@@ -50,7 +50,7 @@ for u, kind, t in ROWS:                                      # (the way from the
         q.block(k, 'lit paint', 0, 3.0, -0.02, 0, FL + 3.3, FL + 3.85, dim(RED, 0.8), 'o')
         for s in (0.3, 2.7): k.bar('lit render', q.P(s, 0.03, FL + 3.85), q.P(s, 0.03, CL), 0.02, 0.02, STEEL, 'az')
 # baskets and offers in piles by the way, garden things by the gate
-for u, v, kind in ((17.0, -13.5, 'clothes'), (17.0, -23.5, 'home'), (23.0, -18.5, 'toys')): stack(k, u, v, (0, 1), 2.4, 1.0, kind); post(u, v, 0.55, 1.25, FL + 1.1)
+for u, v, kind in ((17.0, -13.5, 'clothes'), (17.0, -23.5, 'home'), (23.0, -18.5, 'toys')): k.box('lit wood', u - 0.44, u + 0.44, v - 1.14, v + 1.14, FL, FL + 0.7, OAK2, 'b'); stack(k, u, v, (0, 1), 2.4, 1.0, kind); post(u, v, 0.55, 1.25, FL + 1.1)
 for i, v in enumerate((-32.2, -34.4)): plant(k, 37.8, v, 1.5); plant(k, 36.2, v - 0.4, 1.2)
 # the tills to the south of the doors, their belts, the lit numbers over them; trolleys to the north
 for i, u in enumerate((26.6, 29.4, 32.2)):
@@ -69,6 +69,7 @@ for u in (3.4, 6.4, 11.1, 16.0, 20.0, 24.0, 28.9, 33.9, 37.2):
     for v0, v1 in ((-34.6, -29.8), (-28.8, -24.2), (-23.2, -18.6), (-17.6, -13.0), (-12.0, -7.4), (-6.4, -1.4)): strip(k, (u, v0), (u, v1), CL - 0.45, 0.14, 0.72)
 
 # ---------------------------------------------------------------- outside
+parts.hold(0.3)                                             # (the chain's own red and blue, as its photographs have them)
 s = kit('shell'); G0 = 9.0
 def slats(l, a, b, y0, y1, col, bar, step=0.5, deep=0.05, w=0.09):
     skin(l, 'metal', a, b, y0, y1, col, vary=0.03); f = kit('fine')
@@ -81,7 +82,7 @@ for x in np.arange(a, b + 0.01, (b - a) / 9): W.block(s, 'paint', x - 0.035, x +
 W.block(s, 'metal', a, b, 0, 0.1, TOP - 0.2, TOP, SLATE, 'iaz')
 a, b = sp(24.4, 28.1); slats(W, a, b, FL, TOP, 0x2c2e33, 0x43464d)
 a, b = sp(28.1, L); slats(W, a, b, FL, 13.8, 0x2c2e33, 0x43464d); W.block(s, 'paint', a, b, 0, 0.12, 13.8, TOP, PANEL, 'i')
-letters(s, W, u_(34.25), 14.55, 'MAGAZIIN', 1.42, RED, 0.14, 'lamp', 0.1, HEAVY, side=0x8f1a24)
+letters(s, W, u_(34.25), 14.2, 'MAGAZIIN', 1.95, RED, 0.14, 'lamp', 0.1, HEAVY, side=0x8f1a24)
 # the wedge at the northern end: grey with its slats, red under a diagonal at the corner, the opening hours on it
 def slope_wall(l, part, pts, col, o=0.0):                    # (a plate with a sloping top, cut in upright stripes)
     for (p, y0, y1), (q, z0, z1) in zip(pts, pts[1:]): l_ = [l.P(u_(p), o, y0), l.P(u_(q), o, z0), l.P(u_(q), o, z1), l.P(u_(p), o, y1)]; s.face(part, l_, col, l.N)
@@ -92,7 +93,7 @@ for x in np.arange(0.5, WEDGE, 0.5):
     y0 = max(FL, diag(x) if x > 1.45 else 99)
     if x > 1.5 and ALMOST(x) - y0 > 0.2: p, q = sorted((u_(x), u_(x + 0.12))); W.block(fine, 'metal', p, q, 0, 0.06, y0, ALMOST(x), 0x6d7076, 'itb')
 slope_wall(W, 'paint', [(0, FL, ALMOST(0)), (0.7, FL, ALMOST(0.7)), (1.45, FL, 18.4), (4.0, FL, diag(4.0)), (6.5, FL, diag(6.5)), (8.4, FL, diag(8.4))], RED, 0.03)
-for t, y in (('E-R  9-19', 15.95), ('L-P  9-17', 15.0)): letters(s, W, u_(2.95), y, t, 0.56, 0xffffff, 0.06, 'paint', 0, BOLD)
+for t, y in (('E-R  9-19', 14.5), ('L-P  9-17', 13.55)): letters(s, W, u_(2.95), y, t, 0.56, 0xffffff, 0.06, 'paint', 0, BOLD)
 back_ = Line((0, -0.5), (WEDGE, -0.5), (0, -1)); s.face('metal', [back_.P(0, 0, TOP - 0.2), back_.P(WEDGE, 0, TOP - 0.2), back_.P(WEDGE, 0, ALMOST(WEDGE)), back_.P(0, 0, HIGH)], GREY, back_.N)
 s.face('metal', [(0, 0.04, HIGH), (WEDGE, 0.04, ALMOST(WEDGE)), (WEDGE, -0.5, ALMOST(WEDGE)), (0, -0.5, HIGH)], CAP, (0, 0, 1))
 s.face('metal', [(WEDGE, 0.0, TOP - 0.2), (WEDGE, -0.5, TOP - 0.2), (WEDGE, -0.5, ALMOST(WEDGE)), (WEDGE, 0.0, ALMOST(WEDGE))], GREY, (1, 0, 0)); s.face('paint', [(0, 0, TOP - 0.2), (0, -0.5, TOP - 0.2), (0, -0.5, HIGH), (0, 0, HIGH)], RED, (-1, 0, 0))
@@ -103,7 +104,7 @@ for x0, x1 in zip(cols, cols[1:]):                           # (holes would be a
     for y0 in rows:
         y1 = y0 + 0.49; a_, b_ = min(y1, max(y0, edge(x0))), min(y1, max(y0, edge(x1)))
         if b_ - y0 < 0.02: continue
-        c = dim(mixed(BLUE, 0x7d2f8e, 0.75 if rnd.random() < 0.16 else 0.12 * rnd.random()), 0.9 + 0.2 * rnd.random())
+        c = dim(mixed(BLUE, 0x7d2f8e, 0.4 if rnd.random() < 0.1 else 0.1 * rnd.random()), 0.94 + 0.12 * rnd.random())
         for o, n in ((0.66, W.N), (0.63, W.I)): s.face('paint', [(x0, o, y0), (x1, o, y0), (x1, o, b_), (x0, o, a_)], c, n)
 s.bar('paint', (T0, 0.645, YB), (T1, 0.645, YB), 0.09, 0.09, dim(BLUE, 0.75)); s.bar('paint', (T1, 0.645, YB), (T1, 0.645, YT), 0.09, 0.09, dim(BLUE, 0.75)); s.bar('paint', (T0, 0.645, YB), (T1, 0.645, YT), 0.09, 0.09, dim(BLUE, 0.75))
 for x in (6.0, 10.4, T1 - 0.1): s.bar('metal', (x, 0.645, edge(x) - 0.4), (x, 0.0, edge(x) - 0.4), 0.07, 0.07, STEEL)
@@ -131,8 +132,6 @@ for l in (S, B, N):
         a, b = d['s'] - d['w'] / 2, d['s'] + d['w'] / 2; slats(l, x, a, FL + 0.3, TOP, 0x3d4046, 0x4f525a, 0.9); skin(l, 'concrete', x, a, G0 - 0.6, FL + 0.3, 0xc9c9c6, 0.04); x = b
         slats(l, a, b, d['head'], TOP, 0x3d4046, 0x4f525a, 0.9); portal(d, SLATE); l.block(s, 'metal', a, b, -0.45, -0.05, d['head'] - 0.02, d['head'] + 0.5, 0xb4b7bb, 'azt')
         l.block(s, 'lamp', d['s'] - 0.5, d['s'] + 0.5, 0.02, 0.2, d['head'] + 0.25, d['head'] + 0.4, 0xfff1d8, 'i', lit=True)
-        for q in range(3):                                   # (from afar: the lit hall in the open gate)
-            pass
     slats(l, x, l.L, FL + 0.3, TOP, 0x3d4046, 0x4f525a, 0.9); skin(l, 'concrete', x, l.L, G0 - 0.6, FL + 0.3, 0xc9c9c6, 0.04)
 a, b = sorted((N.at(0, 0), N.at(0, -0.7))); N.block(s, 'paint', a, b, 0, 0.06, FL + 0.3, HIGH - 0.2, RED, 'i')
 for p, q in ((0, WEDGE), (24.4, L)): a, b = sp(p, q); skin(W, 'concrete', a, b, G0, FL + 0.02, 0xc9c9c6, 0.05)

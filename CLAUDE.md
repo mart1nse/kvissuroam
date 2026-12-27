@@ -2450,6 +2450,7 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - A wrong wall, door or height is mended in the recipe, never in the game. A door is 6 m wide and 3.2 m high at least, a way between shops 8 m, and nothing stands before a door.
 - A house the survey shares with its neighbours goes only inside the plan's outline (`hollow.js`); something new of that kind uses it instead of hiding the whole house.
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
+- Kvissentali's Magaziin is the seventh (27 Dec 2026; `magaziin.py`): a shop's own strong colours are `parts.hold(0.3)` in its recipe, not a paler hex.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
 ## Five sights of Tartu, live (26 Dec 2026)

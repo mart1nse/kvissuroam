@@ -198,6 +198,11 @@ the rink of the ice hall is ice (`H.ice`): three tenths of a tyre's grip, under 
 are roofs in the plan, what is under them a ceiling for the camera (`H.under`). `H.fat` makes the goods in the shops broader and fewer: the house has 90 thousand triangles inside
 with it, 120 without. The survey's house 3829 goes on to the west (Euronics, H&M): the ice hall stands in a hole in it.
 
+Kvissentali's Magaziin (`magaziin.py`, 27 Dec 2026; Martin: "kvissentali magaziin to be drivable") is the seventh, one room of 40 by 36 m. The survey is older than the house, so
+there is nothing of it to hide. Its place among the road's and Circle K's things was made by hand in `src/world/astelpaju.js`, which keeps the car park and the junipers. The outline is
+the Land Board's, the front and the place of its door are from his photographs, the door is widened; the goods gate on the south side and the whole inside are made up. Its red and
+blue are the chain's own: `parts.hold(0.3)` keeps more of a colour than the towns' pastel does.
+
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs] [way=<words>]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.

@@ -10,6 +10,8 @@
 //    an orange post led out from the inner rail at the first right hander and a second row slanted over the road to its kerb, in 1999 black
 //    stacks, posts and a yellow tape between them). And the wall of black tyres the last corner goes round in both recordings, on the nose between the
 //    paddock and the main straight, went when the drift course came (he, the same day: "it makes an outside bump and not followng the barrier").
+//    The second row begins with a post at the white line of the hairpin's inside (27 Dec 2026, he, from the hairpin's middle: "Isn't there a second inside
+//    post for rallycross in this corner"): in the third recording its tape begins that far back, and its stacks are behind the brow till 35 m before them.
 //    So these are there for a car on the rallycross alone, seen and met by nobody else (`ROWS`, `INSIDE`, `NOSE`; RX_THERE).
 //  - Nothing else that a car meets stands on the gravel, within 3 m of the timed lap's edge or on the drift course: `clear`, for whatever the lists say.
 import * as THREE from 'three';
@@ -37,7 +39,7 @@ const STACKS = [
 // many tyres high and their colour, 0 a post
 const ROWS = [
   [0xf0c83c, [223, 2, Y], [229.5, 2, Y], [236, 3, Y], [242.5, 3, Y], [249, 0], [256, 3, K], [263, 3, Y], [270, 0], [277, 3, K], [284, 3, Y], [290.5, 0]],
-  [0xf1efe9, [460, 3, Y], [465, 3, Y], [471.5, 3, R], [478, 3, Y], [484, 0], [490, 3, Y], [496, 3, K]],
+  [0xf1efe9, [433, 0], [442, 2, Y], [451, 3, K], [460, 3, Y], [465, 3, Y], [471.5, 3, R], [478, 3, Y], [484, 0], [490, 3, Y], [496, 3, K]],
 ], ROW_OFF = 0.8;
 // at the inside of the long gravel's last bend, the right hander on the drift course's loop: a black stack four high and a post, as in the recordings (he, the same
 // day: "to the right hand side of the right hander add some kind of a post or tyre stack"). Drift ground, so there for the rallycross alone, as the rows

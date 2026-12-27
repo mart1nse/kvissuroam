@@ -633,6 +633,9 @@ enough to make that happen at DRIVE.
   - The car's look round does one small thing a frame (`STEPS` in `src/reflect.js`; `?mirrorapart=0` its six frames): a look, or one look written
     down, or a blurred level or two, 15 frames a round on a computer (10 on a phone) and as many rounds a second as before. A look and a writing in one
     frame were the dear ones on his card; either alone hardly shows. `reflect.did` says which a frame was, and the card's line has a mean for each.
+    Together again where the card has no room even for one of them (27 Dec 2026, his race on the Thunder circuit: a frame without the mirror's work 14.7 ms, with a look, a
+    writing or a blurred level 21 to 23 of 16.7, so fifteen frames of a round were late where six do): `reflect.packed`, the hold's first step, judged as
+    the others by what the card did after it. The same rounds and the same picture. A small thing's cost on a real card is not its size: read that line first.
   - What goes to the card is cut the same way (`modelMB`, above), and what is written again as the car goes is made good for longer first (the ground's lists of
     triangles, `AHEAD` in `src/world/groundlod.js`). Something new that is done every so many frames is cut into as many equal parts as it has
     frames, and gives way to a frame that has one of these.

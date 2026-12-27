@@ -1957,6 +1957,8 @@ function dynresPut(s) {
   console.info(`sharpness: ${Math.round(s * 100)} % of the frame (${dynres.why})`);
 }
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
+  // (first what nobody can see: on such a card every frame with any of the mirror's work in it is late, so that work goes into fewer frames)
+  reflect && ["the mirror's work in fewer frames", () => { reflect.packed = true; }, () => { reflect.packed = false; }, () => !reflect.on],
   reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
   waterMirror && ["the water's true mirror at two pictures a second", () => { waterHeld = true; }, () => { waterHeld = false; }],
   // (a fourth: the step changes nothing now, its look's value at 0, so the hold goes past it; Martin, 20 Dec 2026, fog

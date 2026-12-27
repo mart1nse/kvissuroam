@@ -74,7 +74,7 @@ export function createCardFrames() {
     get line() {
       if (have < 60) return '';
       const a = out.last;
-      const round = a.steps.slice(1).every((v) => v != null) ? `, with the car's mirror ${['none', 'a look', 'a look written', 'blurred levels'].map((n, i) => (a.steps[i] == null ? '' : `${n} ${a.steps[i].toFixed(1)}`)).filter(Boolean).join(', ')} ms` : '';
+      const round = a.steps[1] != null && a.steps[2] != null ? `, with the car's mirror ${['none', 'a look', 'a look written', 'blurred levels'].map((n, i) => (a.steps[i] == null ? '' : `${n} ${a.steps[i].toFixed(1)}`)).filter(Boolean).join(', ')} ms` : '';
       const did = a.late ? ` (${[a.sent ? `${a.sent} sending` : '', a.first ? `${a.first} a first drawing` : '', a.shadow ? `${a.shadow} the shadow drawn whole` : '', a.water ? `${a.water} the water's mirror` : ''].filter(Boolean).join(', ') || 'plain frames'})` : '';
       const heavy = [a.shadowMs != null ? `the shadow drawn whole ${a.shadowMs.toFixed(1)} ms` : '', a.waterMs != null ? `the water's mirror ${a.waterMs.toFixed(1)} ms` : ''].filter(Boolean).join(', ');
       const mins = out.minutes;

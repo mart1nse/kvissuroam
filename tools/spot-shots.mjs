@@ -33,8 +33,6 @@ const CAM = {
   jaani: { eye: [1229, 3, 2577.5], look: [1258, 14, 2572.5], fov: 74 },
   tigutorn: { eye: [2160, 5, 3118], look: [2222, 28, 3214], fov: 50 },
   vaksal: { eye: [543, 5, 3558], look: [534, 5, 3588], fov: 66 },
-  // Rõngu: the bakery's pub from across the highway
-  rongupagar: { eye: [-8398, 4, 14232], look: [-8374.5, 4.4, 14256], fov: 46 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)
   prnmud: { eye: [2748, 4, 3046], look: [2737, 6, 3088], fov: 62 },
   // Endla over the flag lawn, the two towers at the edges

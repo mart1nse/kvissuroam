@@ -4,9 +4,10 @@
 //   vents                a kitchen behind one shop front in three
 //   halls, stalls        the Central Market's five ridges, its kiosks' flues, the fish smokers' and the soup kitchens' of its lanes
 // and whatever a place adds of its own: `steamAt([[x, y, z, 'stall', strength], ...])` when its file loads or as it is built.
-// Nothing of it lies inside a house, on a kerb's edge or in the water; its height is asked once, as it first comes near.
+// Nothing of it lies inside a house, on a kerb's edge or in the water, and no cover or drain on grass, gravel or earth (tools/north/covers-paved.py); its height is asked once, as it first comes near.
 import { jobs } from '../../jobs.js';
 import { KIND } from '../steam.js';
+import { SURFACE } from '../data.js';
 
 const S = 640, G0 = -800, MID = 320, SC = 80;
 const OFF = [0.42, 0, -0.42, 0, 0.42];      // (a point 0.42 m to each side: x, z by one step)
@@ -42,7 +43,7 @@ export function createSteamPlaces(world, { houses = null, base = '/data/riga', w
   function settle(x, z, drain) {
     for (let k = 0; k < 9; k++) {
       const a = k * 0.785, r = k ? 0.9 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-      if (world.sdfAt(px, pz) < (drain ? 0.4 : 0.6)) continue;
+      if (world.sdfAt(px, pz) < (drain ? 0.4 : 0.6) || world.surfaceAt(px, pz) !== SURFACE.PAVED) continue;
       const g = world.heightAt(px, pz);
       let even = true;
       for (let i = 0; i < 4 && even; i++) if (Math.abs(world.heightAt(px + OFF[i], pz + OFF[i + 1]) - g) > 0.05) even = false;

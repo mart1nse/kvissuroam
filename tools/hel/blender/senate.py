@@ -34,10 +34,11 @@ def arm(t, i):
     for c in range(6): t.column(-10.45 + 4.18 * c, OUT - 0.86, FL, ENT, 0.72)
     # the wall behind them, with the door between two windows, tablets over them
     F = t.front((-HW, IN), (HW, IN), ENT + 0.1, FL - 0.4, WHITE, proud=0.0, yg=lambda s: FL, foot=0.93, seed=3 + i); m = F.L / 2
-    F.door(m, 2.3, FL, FL + 5.4, col=0x9a6a46, leaves=2, light=0.24, depth=0.45, case=0.3, cc=WHITE, cp=0.1, hood='flat')
+    if i == 3: F.door(m, 2.3, FL, FL + 5.4, col=0x9a6a46, leaves=2, light=0.24, depth=0.45, case=0.3, cc=WHITE, cp=0.1, hood='flat')          # (behind the altar)
+    else: F.casing(F.cut(m, WAY, FL, FL + 5.4, depth=0.9, floor=False), 0.22, WHITE, 0.1); F.hood(m - WAY / 2 - 0.3, m + WAY / 2 + 0.3, FL + 5.62, 'flat', WHITE)          # (open: in_tuomio.py)
     for s in (-1, 1):
         F.win(m + s * 6.3, 1.5, FL + 1.5, FL + 5.0, panes=(3, 6), depth=0.4, case=0.22, cc=WHITE, cp=0.07, sill=0xcfc8bc, hood='flat')
-        for e in (2.05, 4.2 * 2, 10.55): pil(F, m + s * e)
+        for e in (2.36, 4.2 * 2, 10.55): pil(F, m + s * e)
         F.box('plaster', m + s * 6.3 - 1.35, m + s * 6.3 + 1.35, 0, 0.05, FL + 7.6, FL + 9.0, W2, 'b')
         F.box('plaster', m + s * 6.3 - 1.2, m + s * 6.3 + 1.2, 0.05, 0.09, FL + 7.75, FL + 8.85, dim(STONE, 0.93), 'b')
     F.box('plaster', m - 1.5, m + 1.5, 0, 0.06, FL + 7.4, FL + 9.2, dim(STONE, 0.95), 'b'); F.done(ends='')
@@ -69,7 +70,27 @@ def arm(t, i):
         t.box('plaster', u - 0.55, u + 0.55, OUT - 0.75, OUT + 0.35, y - 0.4, y + 0.55, WHITE); t.figure(u, OUT - 0.2, y + 0.55, 3.2, ZINC, seed=i * 3 + n, holds=0.95 if (i + n) % 2 else 0.0)
 
 
-for i in range(4): arm(C.turn(deg=90 * i), i)
+WAY = 3.0                                                                              # (how wide the three open doors stand)
+
+
+def porch(t, way):
+    """What a car meets of a portico: its floor, its steps as a slope one comes down by and is stopped at from below, a ramp up to the open door between the middle columns."""
+    W = lambda u, v: (S.o[0] + t.P(u, v)[0], S.o[1] + t.P(u, v)[1]); q = lambda *P: [W(*p) for p in P]
+    a, b, e, r = HW + 0.35, OUT + 0.45, 1.8, 5.6; g = T1 = 18.65
+    S.slab(q((-a, 22.0), (a, 22.0), (a, b), (-a, b)), FL)
+    for P in (((-a, b), (a, b), (a + e, b + e), (-a - e, b + e)), ((a, 22.6), (a, b), (a + e, b + e), (a + e, 22.6)), ((-a, b), (-a, 22.6), (-a - e, 22.6), (-a - e, b + e))):
+        S.slab(q(*P), [(*W(*P[0]), FL), (*W(*P[1]), FL), (*W(*P[2]), T1)])
+    L = [(a + e, 22.9), (a + e, b + e)]; R = [(-a - e, b + e), (-a - e, 22.9)]; w = 1.8 if way else 0.0
+    for P in ([*L, (w, b + e)], [(-w, b + e), *R]): S.wall(*q(*P), top=FL - 0.25)
+    for c in range(6): S.post(*W(-10.45 + 4.18 * c, OUT - 0.86), 0.74, ENT)
+    if not way: return
+    S.slab(q((-w, b - 0.8), (w, b - 0.8), (w, b + r), (-w, b + r)), [(*W(-w, b), FL), (*W(w, b), FL), (*W(w, b + r), T1)], FL)
+    t.face('stone', [(-w, b, FL + 0.01), (w, b, FL + 0.01), (w, b + r, T1 + 0.01), (-w, b + r, T1 + 0.01)], dim(STONE, 1.02), (0, 0.18, 1))
+    for s in (-1, 1): t.face('stone', [(s * w, b, FL + 0.01), (s * w, b + r, T1 + 0.01), (s * w, b, T1 - 0.1)], dim(STONE, 0.86), (s, 0, 0))
+
+
+for i in range(4): arm(C.turn(deg=90 * i), i); porch(C.turn(deg=90 * i), i != 3)
+for u, v in ((31.0, 14.5), (14.5, 31.0), (17.0, 17.0)): S.free(377.2, 9852.2, -1.27, u, v)          # (what a car meets of the house is in_tuomio.py's)
 CROSS = [(-HW, OUT), (HW, OUT), (HW, BLK), (BLK, BLK), (BLK, HW), (OUT, HW), (OUT, -HW), (BLK, -HW), (BLK, -BLK), (HW, -BLK), (HW, -OUT), (-HW, -OUT), (-HW, -BLK), (-BLK, -BLK), (-BLK, -HW), (-OUT, -HW), (-OUT, HW), (-BLK, HW), (-BLK, BLK), (-HW, BLK)]
 C.entablature(CROSS, ENT, EAVE, WHITE, p=0.8)
 

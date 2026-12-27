@@ -1,9 +1,10 @@
 """Inside Hämeenlinna's railway station (Bruno Granholm, 1921), open to drive through from the forecourt to the platform (27 Dec 2026; in_station.py has Martin's words): halls.py and
 naves.py; its outside is hmlasema.py, whose two doorways stand open at the same places.
 
-What is known, from photographs: one waiting hall straight through the house under a round vault of white coffers lit from behind a dark green cornice, pale green walls, cream ends
-with the half round window in three parts over the doors, three screens over the platform's doors, dark slatted benches back to back beside the way through, slate squares of purple, grey
-and green, the glass lantern, the white radiators, the restaurant to the north and the kiosk to the south behind white lattice panes; the restaurant's brick arches and leather benches.
+What is known, from photographs and from the building's history study (2017, on the town's own pages): one tall waiting hall straight through the house under a round vault of wooden coffers, grey
+bars on a pale yellow ground, lit from behind a dark green cornice, pale green walls, cream ends with the half round window in three parts over the doors, its glass fluted, the board of
+trains over the platform's doors, straight dark benches back to back beside the way through, limestone in squares of 44 cm with a strip of concrete along the walls, two lamps of the early
+1950s on long rods, the radiators set by the walls, the restaurant to the north and the kiosk to the south behind white lattice panes; the restaurant's brick arches and leather benches.
 Its width and length are the survey's outline of the bay less the walls.
 What is guessed: how deep the restaurant goes, the kiosk's shelves. The two doors at each end are one doorway of 3.2 m, the restaurant's opening as wide, so a car gets in.
 u: along the tracks to the south-east, v: to the forecourt.
@@ -13,8 +14,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tartu', 'blender'))
 from naves import *                                                       # noqa: E402
+from hmlart import R as ART                                                 # noqa: E402
 
-GREEN, DEEP, CREAM_, COFFER, WHITE_, DOOR, DARKW, BRK, LEATHER = 0xa8c0a0, 0x466a4e, 0xe9dfbe, 0xe4e4da, 0xf6f3ea, 0x2f6e44, 0x3a302e, 0xa8654a, 0xa87648
+GREEN, DEEP, CREAM_, COFFER, WHITE_, DOOR, DARKW, BRK, LEATHER = 0xc2cfb6, 0x3f5f49, 0xe9e0c0, 0xeee3bd, 0xd3d8d3, 0x2c6440, 0x3a302e, 0xa8654a, 0xa87648
 FL, H0, MID, U0, U1, V0, V1 = -15.6, -12.1, 2.9, -2.1, 7.9, -10.2, 5.4                 # (the floor, the cornice's top; the hall)
 RU, RV0, RV1, RC = -12.4, -10.1, 2.7, -12.15                                           # (the restaurant: how far it goes, its ceiling)
 VY, VH, VR = H0 + 0.1, 4.62, 4.05                                                      # (the vault's springing, half its width, its rise)
@@ -24,13 +26,15 @@ begin('hmlasema', O_, (O_[0] + math.cos(a), O_[1] + math.sin(a)), out, FL, H0, F
 k = kit('in'); street = door("the forecourt's door", (MID, 5.9), 3.1, 2.6, FL + 2.88, g=FL); track = door("the platform's door", (MID, -10.75), 3.1, 1.2, FL + 2.88, g=FL)
 gate(street, None, DOOR, 0.5, dim(GREEN, 1.02), leaves='flat'); gate(track, None, DOOR, 0.55, dim(GREEN, 1.02), leaves='flat')
 
-# ---------------------------------------------------------------- the floor of slate, the restaurant's boards, the kiosk's
-slate = lambda i, j: (0x7a6c70, 0x87827f, 0x727870, 0x8c807d, 0x7f7678)[(i * 7 + j * 13 + i * j) % 5]
-hall(unary_union([box(U0, V0, U1, V1), box(MID - 1.55, V1 - 0.1, MID + 1.55, 5.9), box(MID - 1.55, -10.75, MID + 1.55, V0 + 0.1), box(-2.7, -3.75, U0 + 0.1, -0.55)]), col=slate, ceil=None, size=0.62, cy=-8.2)
+# ---------------------------------------------------------------- the floor: limestone in squares of 44 cm, a strip of concrete along the walls; the restaurant's boards, the kiosk's
+PANE = (0x9fadbd, 0xc6ccd0)                                              # (fluted glass that lets the light in and nothing else)
+slate = lambda i, j: (0x9a9388, 0x918b81, 0xa39b8f, 0x968e85, 0x9d978d)[(i * 7 + j * 13 + i * j) % 5]
+hall(unary_union([box(U0, V0, U1, V1), box(MID - 1.55, V1 - 0.1, MID + 1.55, 5.9), box(MID - 1.55, -10.75, MID + 1.55, V0 + 0.1), box(-2.7, -3.75, U0 + 0.1, -0.55)]), col=slate, ceil=None, size=0.44, cy=-8.2); shine((U0, V0, U1, V1), H0 + 2.5, k=0.5, blur=5)
+for q in ((U0, V0, U0 + 0.3, -3.75), (U0, -0.55, U0 + 0.3, V1), (U1 - 0.3, V0, U1, -6.2), (U1 - 0.3, -2.4, U1, V1)): tiles(k, 'lit concrete', box(*q), FL + 0.006, 1.5, 0xaaa69c, 1)
 hall(box(RU, RV0, -2.6, RV1), part='lit boards', col=0x8a5f44, ceil=WHITE_, size=1.5, cy=RC); halls.tiles(k, 'lit slabs', box(U1, -6.2, 9.9, -2.4), FL, 1.0, 0xb8b2a8, 1)
 
 # ---------------------------------------------------------------- the vault: boards, arches of wood across it and bars along it
-c = Line((MID, V0), (MID, V1), (-1, 0)); barrel(k, (MID, V0), (MID, V1), VH, VY, VR, dim(COFFER, 0.9), n=14, step=1.9, part='lit boards')
+c = Line((MID, V0), (MID, V1), (-1, 0)); barrel(k, (MID, V0), (MID, V1), VH, VY, VR, COFFER, n=14, step=1.9, part='lit boards')
 q = lambda t: (-VH * math.cos(math.pi * t), VY + VR * math.sin(math.pi * t)); g_ = lambda t: (q(t)[0] * (1 - 0.2 / VH), VY + (q(t)[1] - VY) * (1 - 0.2 / VR)); NR, NB = 15, 13
 for i in range(NR + 1): s = c.L * i / NR; rib(k, c, min(max(s, 0.08), c.L - 0.08), 0.17, VH, VY, VR, WHITE_, 14, 0.2)
 for j in range(1, NB):
@@ -53,23 +57,20 @@ HW, SILL, RISE = 2.75, FL + 3.55, 2.85; HALF = Polygon([(5 - HW * math.cos(math.
 for l, d in zip(ends, (street, track)):
     m = l.L / 2; face(k, 'lit render', l, sheet(0, l.L, FL, H0).difference(sheet(m - 1.55, m + 1.55, FL - 1, FL + 2.88)), 1.7, GREEN); L_ = lune(m - VH, m + VH, VY, VR, 28).union(sheet(m - VH, m + VH, H0 - 0.02, VY + 0.01)); parts = [HALF.intersection(box(*b)) for b in ((0, SILL, 5 - 1.18, 0), (5 - 0.92, SILL, 5 + 0.92, 0), (5 + 1.18, SILL, 10, 0))]
     face(k, 'lit render', l, L_.difference(unary_union(parts)), 1.6, CREAM_)
-    for i, p in enumerate(parts): window(k, l, p, 0.3, WHITE_, bars=(5 if i == 1 else 4, 6), bar=WHITE_, tone=(0x6f86ad, 0x9aa6c4), thick=0.04, glow=1.0)
+    for i, p in enumerate(parts): window(k, l, p, 0.3, WHITE_, bars=(5 if i == 1 else 4, 6), bar=0xf6f3ea, tone=PANE, thick=0.04, glow=1.4)
     l.block(k, 'lit wood', 0, l.L, 0, 0.16, H0 - 0.18, H0, DEEP, 'iaz'); l.block(k, 'lit wood', 0, l.L, 0, 0.06, H0 - 0.62, H0 - 0.5, DEEP, 'iaz'); base(l, 0, m - 1.55); base(l, m + 1.55, l.L)
     for s0, s1 in ((0, m - 1.55), (m + 1.55, l.L)): both(l.p(s0), l.p(s1), l.n, H0)
     for e in (-1, 1): p = l.p(m + e * 1.55); both(p, (p[0], p[1] - l.n[1] * 0.5), (1, 0), H0)
     for e in (-1, 1): l.block(k, 'lit wood', m + e * 1.62 - 0.07, m + e * 1.62 + 0.07, 0, 0.06, FL, FL + 2.98, DOOR, 'ib')
     l.block(k, 'lit wood', m - 1.69, m + 1.69, 0, 0.06, FL + 2.88, FL + 3.0, DOOR, 'i')
 for u in (U0 + 0.32, U1 - 0.32):                                       # (the light behind the cornice, up into the coffers)
-    for v in np.arange(V0 + 1.0, V1, 1.95): H.lamps.append((u + (0.35 if u < MID else -0.35), float(v), H0 + 0.55, 0.62))
+    for v in np.arange(V0 + 1.0, V1, 1.95): H.lamps.append((u + (0.35 if u < MID else -0.35), float(v), H0 + 0.6, 1.0))
     l = Line((u, V0), (u, V1), (1, 0)); l.block(k, 'lamp', 0.1, l.L - 0.1, -0.05, 0.05, H0 + 0.01, H0 + 0.05, 0xfff2d6, 'baz', True)
     e = -1 if u < MID else 1; k.face('lit render', [(MID + e * 5.0, V0, H0), (MID + e * 5.0, V1, H0), (MID + e * VH, V1, VY), (MID + e * VH, V0, VY)], WHITE_, (-e, 0, 0.4))
 
-# ---------------------------------------------------------------- three screens over the platform's doors, the benches, the radiators, lamps, a clock, the machine for tickets
+# ---------------------------------------------------------------- the board of trains over the platform's doors, the benches, the radiators, lamps, a clock, the machine for tickets
 l = ends[1]; m = l.L / 2
-for i in (-1, 0, 1):
-    s = m + i * 1.24; l.block(k, 'lit metal', s - 0.58, s + 0.58, 0.1, 0.2, FL + 3.06, FL + 3.72 - 0.02, 0x15171c, 'i'); k.face('lamp', [l.P(s - 0.54, 0.205, FL + 3.09), l.P(s + 0.54, 0.205, FL + 3.09), l.P(s + 0.54, 0.205, FL + 3.67), l.P(s - 0.54, 0.205, FL + 3.67)], 0x1f3560, l.N, True)
-    for r in range(5):
-        for x0, x1 in ((-0.5, -0.36), (-0.3, 0.12 + 0.06 * ((r * 3 + i) % 3)), (0.36, 0.44)): y = FL + 3.14 + 0.1 * r; k.face('lamp', [l.P(s + x0, 0.21, y), l.P(s + x1, 0.21, y), l.P(s + x1, 0.21, y + 0.045), l.P(s + x0, 0.21, y + 0.045)], 0xe9eef6 if r < 4 else 0xf0d27a, l.N, True)
+l.block(k, 'lit metal', m - 0.98, m + 0.98, 0.08, 0.2, FL + 3.04, FL + 3.92, 0x15171c, 'i'); painted(k, 'hml', ART['times'], l, sheet(m - 0.94, m + 0.94, FL + 3.09, FL + 3.87), 0.21, lit=True)
 def settle(u, v, way, w, col, twin=False, stop=True):
     """A bench of slats with arms; twin: two of them back to back."""
     l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (-way[1], way[0]))
@@ -88,12 +89,12 @@ for l, v in ((REST, 0.55), (REST, -4.9), (KIOSK, -1.6), (KIOSK, 4.6)):
     for f in k.f[-36:]: f.lit = f.lit or f.part == 'lamp'
     H.lamps.append((*l.p(s, 0.5), FL + 2.2, 0.9))
 dial(k, KIOSK, KIOSK.at(U1, -7.0), FL + 2.75, 0.32, 0.12, (9, 48)); s = REST.at(U0, -5.9); REST.block(k, 'lit render', s - 0.38, s + 0.38, 0, 0.5, FL, FL + 2.0, 0x3f8a58, 'ib'); REST.block(k, 'lamp', s - 0.28, s + 0.28, 0.5, 0.52, FL + 1.05, FL + 1.6, 0x26406a, 'i', True); REST.block(k, 'lit render', s - 0.38, s + 0.38, 0, 0.53, FL + 1.72, FL + 2.0, 0xe9efe6, 'i'); letters(k, REST, s, FL + 1.8, 'LIPUT', 0.1, 0x2f6e44, 0.54, 'paint', 0); post(*REST.p(s, 0.25), 0.4, 0.3, FL + 2.0, REST.d)
-for i, (l, v) in enumerate(((REST, 1.35), (KIOSK, -7.75 + 6.6))):                      # (old pictures of the station, brown)
-    s = l.at(l.a[0], v) if i == 0 else l.at(U1, -9.0); picture(k, l, sheet(s - 0.62, s + 0.62, FL + 1.55, FL + 2.45), 0.02, (0x7d6a55, 0xb09a7c, 0xd6c6a8, 0xe6dcc6), 0.05, 0x4a3a30)
-k.lathe('lamp', MID, -2.4, [(0.0, H0 - 0.45), (0.1, H0 - 0.4), (0.2, H0 + 0.25), (0.26, H0 + 0.3), (0.16, H0 + 0.42)], 0xfff4dc, 8, cap=False)
-for f in k.f[-40:]: f.lit = f.lit or f.part == 'lamp'
-for e in (-1, 1): k.bar('lit metal', (MID + e * 0.12, -2.4, H0 + 0.4), (MID + e * 0.05, -2.4, VY + VR - 0.2), 0.025, 0.025, 0x3b342c, 'az')
-H.lamps += [(MID, -2.4, H0 - 0.2, 3.4), (MID, -7.6, H0 + 0.6, 1.4), (MID, 3.2, H0 + 0.6, 1.4)]
+for l, s, n in ((REST, REST.at(U0, 1.35), 'a9'), (KIOSK, KIOSK.at(U1, -9.0), 'notes')):    # (a picture of a shore, a board of notices)
+    w, h = ((1.35, 0.9), (1.5, 0.69))[n == 'notes']; q = sheet(s - w / 2, s + w / 2, FL + 1.55, FL + 1.55 + h); painted(k, 'hml', ART[n], l, q, 0.02); band(k, l, q, 0.05, 0x4a3a30, 0.0, 0.05, 'lit wood', False)
+for v in (-6.2, 1.4):                                                  # (two lamps of brass and white glass, of the early 1950s)
+    k.lathe('lamp', MID, v, [(0.0, H0 - 0.42), (0.16, H0 - 0.36), (0.3, H0 - 0.1), (0.33, H0 + 0.1), (0.3, H0 + 0.16)], 0xfff2d8, 12, cap=False); k.lathe('lit metal', MID, v, [(0.36, H0 + 0.1), (0.36, H0 + 0.16), (0.12, H0 + 0.3), (0.03, H0 + 0.42)], BRASS, 12, cap=False)
+    k.bar('lit metal', (MID, v, H0 + 0.4), (MID, v, VY + VR - 0.2), 0.03, 0.03, BRASS, 'az'); H.lamps.append((MID, v, H0 - 0.6, 2.4))
+    for f in k.f[-160:]: f.lit = f.lit or f.part == 'lamp'
 for p in ((4.35, -3.0), (1.55, -4.9)): k.lathe('lit metal', *p, [(0.19, FL), (0.2, FL + 0.7), (0.17, FL + 0.72), (0.15, FL + 0.6)], 0xb9b9b4, 10, cap=False); post(*p, 0.18, 0.18, FL + 0.8)
 
 # ---------------------------------------------------------------- the two openings in the long walls: white frames, lattice panes, their words; the kiosk's shelves

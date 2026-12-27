@@ -256,9 +256,9 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
             f.lm = []
             for q in f.p: c, r = (np.dot(q, p['t']) - a0) * d + PAD, (np.dot(q, p['b']) - b0) * d + PAD; f.lm.append(((x + r) / size, (y + c) / size) if turn else ((x + c) / size, (y + r) / size))
     if rest:
-        i = 0
-        for f in rest:
-            L = got[i:i + len(f.p)] * e; i += len(f.p); m = L.mean(0); L = soft(L * 0.6 + m * 0.4); f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, float(a * b)) for a, b in zip(c, l / top)) for c, l in zip(f.c, L)]
+        i = 0; own_ = len(rest) - len(B)                                     # (what is round comes last: its corners are one with their neighbours' and stay so, or a vault shows its facets)
+        for j, f in enumerate(rest):
+            L = got[i:i + len(f.p)] * e; i += len(f.p); m = L.mean(0); L = soft(L * 0.6 + m * 0.4 if j < own_ else L); f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, float(a * b)) for a, b in zip(c, l / top)) for c, l in zip(f.c, L)]
     for f in own: f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, q / top) for q in c) for c in f.c]      # (a painted window: as bright as it is painted)
     for i, q in enumerate(probes):                                          # (the floors that mirror them: parts of their own)
         a, b, c, d = q['box']

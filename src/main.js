@@ -2827,7 +2827,7 @@ async function boot() {
   jakobiLaiWalls(world.walls);                  // house colours along Jakobi and Lai
   oridentWalls(world.walls);                    // the Orident house on the Baeri/Jakobi corner is built by hand
   deltaWalls(world.walls);                      // the Delta centre across the river from Lai is built by hand
-  mallsWalls();                                 // the shopping centres one drives into stand in for the survey's houses (src/world/tartu/malls.js)
+  mallsWalls(world.vectors);                    // the shopping centres one drives into stand in for the survey's houses (src/world/tartu/malls.js)
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours

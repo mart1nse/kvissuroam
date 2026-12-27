@@ -13,7 +13,8 @@ import { KIND, LOOK, EDGE, PLATE, FRAMED, CANOPY, RAIL, WINDOWLESS, SPARSE, FIRE
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
-import { EE_MORE, NEW_PREVIEW, RAPLA, RIGA, TARTU } from '../../city.js';
+import { parts } from '../../cities/parts.js';
+import { CITY, EE_MORE, NEW_PREVIEW, RAPLA, RIGA, TARTU } from '../../city.js';
 import { GLOW, LAMP, ROOMS } from '../rooms.js';
 import { PIECE, ungated } from '../riga/dress.js';
 import { bareTo } from './bare.js';
@@ -43,7 +44,9 @@ const BOARD = [0x6f4b57, 0x44546f, 0x4f6a58, 0x8a5c3e, 0x5b4a72, 0x3d3f47];
 const frac = (v) => v - Math.floor(v);
 const fract7 = (v, a, b) => frac(v * a + b);
 const LAP = TARTU ? [TRACK, STAGE, DRAG, ERMLAND].flatMap((t) => t.pts.filter((_, i) => i % 5 === 0)) : [];     // (Toomemägi, Majoraadi, the drag strip, the ERM jump's landing ground, a point some 10 m; Pärnu's circuit has no such house near it)
-const byLap = (x, z) => { for (let i = 0; i < LAP.length; i++) { const p = LAP[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
+// (and Tallinn's Pirita-Kose lap, its houses recipes too since 27 Dec 2026: out of its own city's file, asked for when the first house is built)
+let laps = null;
+const byLap = (x, z) => { laps ||= LAP.length ? LAP : parts[CITY].lapSpots?.() || LAP; for (let i = 0; i < laps.length; i++) { const p = laps[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
 // A town whose wooden houses are carved (src/world/riga/timber.js): Riga, and Tartu, Tallinn and Pärnu with what came to them later (Martin, 26 Dec 2026, of the table's row 28; `&timber=0`
 // without). There their windows and doors are left to those parts, on a phone in Estonia only what stands along the eaves is theirs.
 export const TIMBER = RIGA || EE_MORE && !RAPLA && new URLSearchParams(location.search).get('timber') !== '0';

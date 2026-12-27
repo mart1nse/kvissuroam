@@ -17,7 +17,8 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { roadSideOf, RED, WHITE } from './tyrewear.js';
-import { wallRows, wallBack, givingWall, looseTyres, backBoards } from './tyredraw.js';
+import { wallRows, wallBack, givingWall, looseTyres, fineStacks, backBoards } from './tyredraw.js';
+import { FINE_NEAR, FINE_STACKS, lapShapes } from './lapshapes.js';
 
 const I0 = 2203.5, I1 = 2270.5;        // lap points: the median's nose, and its other end at the Jõesuu tee crossing
 const OUT = 0.45;                      // metres past the road's right edge: the stacks' middles (a stack is 0.62 m across)
@@ -77,6 +78,7 @@ export function createMerivaljaTyres(scene, world, lap, L) {
       if (built || !car || Math.hypot(car.x - mid[0], car.z - mid[1]) > 330 || !world.ready(mid[0], mid[1])) return;
       built = true;
       jobs.add(function* merivaljaTyres() {
+        const shapes = yield* lapShapes();
         let seed = 31;
         const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
         // red and white in turn along each row, the rows out of step; the rows behind are hit far less (the first takes it)
@@ -84,7 +86,7 @@ export function createMerivaljaTyres(scene, world, lap, L) {
           x: st.x + (rnd() - 0.5) * 0.05, z: st.z + (rnd() - 0.5) * 0.05, y: world.heightAt(st.x, st.z) - 0.02, yaw: rnd() * 6.283, short: st.short,
           road: roadSideOf(wall, st.k, 1), colour: (st.k + st.row) % 2 ? RED : WHITE, hit: st.row ? 0.25 / st.row : 1,
         })), 29);
-        looseTyres(scene);
+        looseTyres(scene); fineStacks(scene, shapes?.tyres, FINE_STACKS, FINE_NEAR);
         yield;
         group.add(im);
         // the boarding behind it, where the car stops (Martin 1 Dec 2026)

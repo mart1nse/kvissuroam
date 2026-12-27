@@ -20,7 +20,7 @@ export { toomkirikWalls, createToomkirik } from '../world/tln/toomkirik.js';
 export { margareetaWalls, createMargareeta } from '../world/tln/margareeta.js';
 export { createKadriorg } from '../world/tln/kadriorg.js';
 export { createKadripalace, kadripalaceWalls } from '../world/tln/kadripalace.js';
-export { lapBeside } from '../world/tln/lapnear.js';
+export { lapBeside, lapSpots } from '../world/tln/lapnear.js';
 export { kadriClear, kadriVectors, kadriWallHide } from '../world/tln/kadriblend.js';
 export { createVabaduse, vabaClear, vabaWallHide } from '../world/tln/vabaduseblend.js';
 export { kumuWalls, createKumu } from '../world/tln/kumu.js';

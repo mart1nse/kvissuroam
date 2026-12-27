@@ -41,6 +41,7 @@ import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js
 import { MERI_IN, meriIn, lapEdgeLine, RUMMU_IN, KOSE_IN } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 import { lapTape } from './laptape.js';
+import { lapShapes } from './lapshapes.js';
 import { nearDrive } from './velodroom.js';
 import { LUKATI, LUKATI_FACE, buildLukatiSpan, approachRail } from './lukati.js';
 
@@ -530,6 +531,7 @@ const SEAL = [0.66, 0.66, 0.69];
 const CHUNK = 96;                            // lap points a mesh covers (about 200 m)
 
 export function createPirita(scene, world, { shadows = true, wood = null, keep = null } = {}) {
+  let shapes = null;                         // (the stakes as Blender made them: lapshapes.js)
   const tapes = [];                          // the spectators' tape, a stretch at a time (laptape.js)
   const L = lay(world.vectors);
   const group = still(new THREE.Group());
@@ -680,7 +682,7 @@ export function createPirita(scene, world, { shadows = true, wood = null, keep =
       flush();
     }
     const t = lapTape(world, sub, wood);
-    t.build(lines);
+    t.build(lines, shapes?.stake);
     tapes.push(t);
   }
   // a W-beam rail in black and white blocks on white posts (the old style of the race years)
@@ -798,6 +800,7 @@ export function createPirita(scene, world, { shadows = true, wood = null, keep =
         if (Math.hypot(m[0] - car.x, m[1] - car.z) > 320) continue;
         q.built = true;
         jobs.add(function* piritaParts() {
+          shapes = yield* lapShapes();
           const sub = still(new THREE.Group());
           const A = areaKit(world, sub, { shadows });
           q.make(A, sub);

@@ -203,6 +203,9 @@ export const HEL_PREVIEW = HEL && q.get('blender') !== '0';
 // Riga the same (tools/riga)
 export const RIGA_PREVIEW = RIGA && q.get('blender') !== '0';
 export const NEW_PREVIEW = HEL_PREVIEW || RIGA_PREVIEW;     // (either of the two)
+// What stands by the Pirita-Kose lap from Blender too (Martin, 27 Dec 2026: "add blendered look to all houses and objects around the pirita kose
+// kloostrimetsa track now aswell ... make sure that tha track drives the same"): only what is drawn, never what a car meets. `&lapblend=0`: its objects as before
+export const LAP_BLEND = TLN_PREVIEW && new URLSearchParams(location.search).get('lapblend') !== '0';
 export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || NEW_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
 // (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
 export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || NEW_PREVIEW;

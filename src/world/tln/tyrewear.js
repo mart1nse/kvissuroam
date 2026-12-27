@@ -129,6 +129,7 @@ export function tyreMaterial(variant = '') {
         attribute vec4 aWear;
         attribute float aTier;
         attribute vec4 aLean;
+        attribute float aSeed;
         varying vec3 vTyP;
         varying vec4 vWear;
         varying vec3 vTyRub;
@@ -139,7 +140,7 @@ export function tyreMaterial(variant = '') {
       .replace('#include <color_vertex>', `#include <color_vertex>
         vTyP = position;
         vWear = aWear;
-        vTySeed = mod(float(gl_InstanceID) * 7.31, 97.0);
+        vTySeed = mod(aSeed * 7.31, 97.0);
         vTyRub = vec3(0.03);
         #ifdef USE_COLOR
           vTyRub = color.rgb / ${LIT.toFixed(1)};
@@ -209,9 +210,17 @@ export function tyreMaterial(variant = '') {
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.13, 0.115, 0.09) + dust, clamp(grime, 0.0, 0.85));
         }`);
   };
-  mat.customProgramCacheKey = () => `tyrewear2${variant}`;
+  mat.customProgramCacheKey = () => `tyrewear3${variant}`;
   if (variant) return (MATS[variant] = mat);
   return (MAT = mat);
+}
+
+// each stack's own number, which its scrapes and dirt come from: its place in its wall, also where it is drawn by another mesh
+// (the fine ones near the car, tyredraw.js)
+export function seeds(n) {
+  const a = new Float32Array(n);
+  for (let i = 0; i < n; i++) a[i] = i;
+  return new THREE.InstancedBufferAttribute(a, 1);
 }
 
 // A wall's mesh. stacks: [{ x, z, y, road: [x, z] (unit, towards the road), colour, hit (0..1: how much it is hit),
@@ -228,6 +237,7 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack(), mat = tyreMa
   g.setAttribute('aWear', wear);
   const lean = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   g.setAttribute('aLean', lean);
+  g.setAttribute('aSeed', seeds(n));
   const im = new THREE.InstancedMesh(g, mat, n);
   // (its shadow from the tyres where they are drawn, only where a stack is drawn off true: the Audru rallycross's; Pirita's
   // walls keep the plain depth program, no new shader for the hotlapped laps)

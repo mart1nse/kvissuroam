@@ -24,6 +24,8 @@ import { painter } from '../houseskin.js';
 import { paintScale } from '../paintscale.js';
 import { leafyPlants, setHouseColours } from '../streetkit.js';
 import { createKerb, rounded, shaped } from './kerb.js';
+import { askBake, bakedCopies, bakedMesh, bakedModels } from './bake.js';
+import { LAP_BLEND } from '../../city.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 
 const KERB_H = 0.18;
@@ -231,6 +233,34 @@ export function createPiritaKeskus(scene, world, lap, L, { shadows = true } = {}
 
   // ---- the shapes
   function* build() {
+    if (!(LAP_BLEND && (yield* baked()))) yield* plain();
+    yield* greenery();
+  }
+  // the house, its lockers, the planters, the advert stands and the gantry as Blender made them (tools/tln/blender/piritakeskus.py), on the
+  // same lines and at the same heights (Martin, 27 Dec 2026: "redo all in blender"); false: the file did not come
+  function* baked() {
+    const M = yield* bakedModels('piritakeskus');
+    if (!M) return false;
+    const h = (x, z) => world.heightAt(x, z), G = h(-672, -589.5), o = { shadows };
+    for (const { part, geo } of M.house) { yield; group.add(bakedMesh(part, geo, { ...o, x: DRUM_C[0], y: G, z: DRUM_C[1] })); }
+    for (const [parts, list] of [
+      [M.planter, PLANTERS.map(([x, z]) => [x, h(x, z), z, Math.PI / 4])],
+      [M.ad, ADS.map(([x, z, yaw]) => [x, h(x, z), z, yaw])],
+    ]) { yield; for (const m of bakedCopies(parts, list, { ...o, within: 200 })) group.add(m); }
+    const [N, S] = GANTRY, f = frame(N, S);
+    for (const { part, geo } of M.gantry) group.add(bakedMesh(part, geo, { ...o, x: N[0], y: Math.max(h(...N), h(...S)), z: N[1], yaw: Math.atan2(-f.uz, f.ux) }));
+    // (the island's lawn)
+    const x0 = ISLAND[0] + 0.3, x1 = ISLAND[1] - 0.3, y = h(TREE[0], TREE[1]) + 0.05, at4 = [[x0, E(x0) - 0.55], [x1, E(x1) - 0.55], [x1, B(x1)], [x0, B(x0)]], g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at4.flatMap(([x, z]) => [x, y, z]), 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(at4.flatMap(([x, z]) => [(x + 660) / 2, (z + 580) / 2]), 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    group.add(bakedMesh('lawn', g, { shadows: false }));
+    return true;
+  }
+
+  function* plain() {
     yield* paint();
     yield;
     const h = (x, z) => world.heightAt(x, z);
@@ -350,6 +380,9 @@ export function createPiritaKeskus(scene, world, lap, L, { shadows = true } = {}
     };
     mesh(tp, ti, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide }), (g) => g.setAttribute('uv', new THREE.Float32BufferAttribute(tu, 2)));
     mesh(cp, ci, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), (g) => g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)));
+  }
+  function* greenery() {
+    const h = (x, z) => world.heightAt(x, z);
     yield;
     // everything leafy (its own step: the bush's shape is made on its first use)
     yield 'frame';
@@ -367,7 +400,9 @@ export function createPiritaKeskus(scene, world, lap, L, { shadows = true } = {}
     update(car) {
       if (!car) return;
       kerb.update(car);
-      if (built || Math.hypot(car.x - ENTRANCE[0], car.z - ENTRANCE[1]) > 380 || !world.ready(ENTRANCE[0], ENTRANCE[1]) || !world.ready(WING[1][0], WING[1][1])) return;
+      const away = built ? 0 : Math.hypot(car.x - ENTRANCE[0], car.z - ENTRANCE[1]);
+      if (LAP_BLEND && !built && away < 700) askBake('piritakeskus');
+      if (built || away > 380 || !world.ready(ENTRANCE[0], ENTRANCE[1]) || !world.ready(WING[1][0], WING[1][1])) return;
       built = true;
       jobs.add(build, 'pirita keskus');
     },

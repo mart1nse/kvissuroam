@@ -26,3 +26,5 @@ export function lapBeside(x, z) {
   const d = Math.sqrt(best) || 1;
   return [d - HW[bi], (P[bi][0] - x) / d, (P[bi][1] - z) / d];
 }
+// a point of the lap every 10 m or so (for what may not be solid near it: the garden porches of src/world/tartu/houseparts.js)
+export const lapSpots = () => P.filter((_, i) => i % 5 === 0);

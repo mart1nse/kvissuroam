@@ -172,6 +172,7 @@ const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part)
   if (beyond) m.userData.beyond = beyond;
   m.userData.ahead = true;                                       // (its buffers go to the card before it is first drawn: warm.js)
   m.name = `${name} ${part}`.trim();
+  if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();         // (a shape made in the game: a phone has no corners to ask later)
   cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv', ...(m.geometry.attributes.aPane ? ['aPane', 'aRoom'] : [])]);
   cardOnlyIndex(m.geometry);
   m.updateMatrix(); m.matrixAutoUpdate = false;

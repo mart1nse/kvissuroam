@@ -265,11 +265,13 @@ void main() {
   #endif
   // The road round a car that drives, brought to the light it has now: the car's own shade goes with the car, and on tarmac,
   // whose stones differ as much as a soft shade does, the bounds below let it stay behind for some frames, a step for each.
-  // (its mean over the same nine pixels, by four filtered reads; not across an edge, 1 - z being one over the distance)
+  // (its mean round here, by four filtered reads; not across an edge, 1 - z being one over the distance. The four stand half a pixel
+  // of the kept picture off: a wider four takes the finest stripes for their opposite, the correction then sharpens them a little more each
+  // frame, and the road was a shimmering weave. And a small difference is a stone's, not a shade's: left alone, or the stones go soft)
   if (onCar < 0.5 && 1.0 - z < 1.12 * (1.0 - zf)) {
     float k = shadeBy(v);
     if (k > 0.0) {
-      vec2 g = 0.667 / uSize;
+      vec2 g = 0.5 / uOut;
       vec3 was9 = 0.25 * (textureLod(tPast, uv + g, 0.0).rgb + textureLod(tPast, uv - g, 0.0).rgb + textureLod(tPast, uv + vec2(g.x, -g.y), 0.0).rgb + textureLod(tPast, uv + vec2(-g.x, g.y), 0.0).rgb);
       #ifdef LAMPLIT
       was9 /= gain;
@@ -278,7 +280,8 @@ void main() {
       #ifdef CARLIT
       was9 *= turned; is9 *= glow;
       #endif
-      h.rgb *= mix(vec3(1.0), clamp((is9 + 0.002) / (was9 + 0.002), 0.2, 5.0), k);
+      vec3 by = clamp((is9 + 0.002) / (was9 + 0.002), 0.2, 5.0);
+      h.rgb *= mix(vec3(1.0), by, k * smoothstep(0.15, 0.4, abs(log2(dot(by, vec3(0.3333))))));
     }
   }
   // held inside what is there now

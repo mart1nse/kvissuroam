@@ -3074,6 +3074,9 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   And what is kept evens out only what differs from frame to frame: a pass that goes along a way in steps begins them at another spot in each (`uRayStart` there), or a narrow ray far off, met by one pixel and stepped over by the
   next, stands as small squares of light for good (25 Dec 2026).
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
+  And what corrects the kept picture by its own mean takes that mean over half a pixel of it, never wider (27 Dec 2026, Martin, of an Ahvenisto replay: "just a touch of
+  flcikering on some elements. for instance some plants"): a wider one sharpens the finest stripes anew each frame, and the road round a driving car was a weave (`by` in `src/temporal.js`).
+  What a noisy pass knows of a place that has just come into view is one frame's guess: the corner shade begins at none there, or black specks blink round every leaf and post.
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's

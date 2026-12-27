@@ -20,6 +20,7 @@ Y, SPRING, RISE, AISLE_Y = 63.75, E0 + 13.0, 3.9, E0 + 10.2                # (th
 begin('kirik', O, (O[0] + 0.0245, O[1] + 0.9997), RIM, Y, AISLE_Y, 6.0, E0 + 13.9, city='rpl')
 kept(0.02); thick(0.9); i = kit('in')
 side = lambda u, v: front(u, v, H.F)
+room = lambda l: Line(l.p(0, -0.9), l.p(l.L, -0.9), (-l.n[0], -l.n[1]))       # (a wall's inner face, looking into the room)
 WEST, SOUTH, NORTH = side(0, -0.5), side(9.95, -20), side(-9.95, -20)
 HALF, BACK, V0, V1 = 6.9, 7.8, -6.9, -35.5                                 # the nave: half its width, the arches' other face, its two ends
 BAYS = [(-6.9, -13.75), (-13.75, -20.6), (-20.6, -27.5), (-27.5, -34.6)]; MIDS = [(a + b) / 2 for a, b in BAYS]
@@ -35,10 +36,10 @@ flags = lambda a, b: dim(0x8d9196, 0.94 + 0.05 * ((a * 5 + b * 3) % 4))
 NAVE = box(-HALF, V1, HALF, V0)
 CH = 6.05; CV, CK, C1 = -45.1, CH * 0.4142, -36.6; OCT = [(CH, C1), (CH, CV + CH * 0.5858), (CK, CV), (-CK, CV), (-CH, CV + CH * 0.5858), (-CH, C1)]; CHOIR = Polygon(OCT)
 LOFT = Y + 4.1                                                             # (the organ loft's floor)
-hall(NAVE, 'lit slabs', flags, None, 1.2, cy=SPRING); vault(NAVE, vault_, 1.6, BOARDS, 'lit boards')
-hall(box(-4.0, V0, 4.0, -1.4), 'lit slabs', flags, 0x8a5a3e, 1.2, cy=LOFT - 0.35, csize=1.4)
-for a, b in ((-9.05, -HALF), (HALF, 9.05)): hall(box(a, V1, b, V0), 'lit slabs', flags, PLASTER, 1.2, cy=AISLE_Y)
-hall(box(-4.9, C1, 4.9, V1), 'lit slabs', flags, None, 1.2, cy=SPRING); hall(CHOIR, 'lit slabs', lambda a, b: (0xb9b6b0, 0x8d9196)[(a + b) % 2], None, 1.2, cy=E0 + 12)
+hall(NAVE, 'lit limestone', flags, None, 1.2, cy=SPRING); vault(NAVE, vault_, 1.6, BOARDS, 'lit boards')
+hall(box(-4.0, V0, 4.0, -1.4), 'lit limestone', flags, 0x8a5a3e, 1.2, cy=LOFT - 0.35, csize=1.4)
+for a, b in ((-9.05, -HALF), (HALF, 9.05)): hall(box(a, V1, b, V0), 'lit limestone', flags, PLASTER, 1.2, cy=AISLE_Y)
+hall(box(-4.9, C1, 4.9, V1), 'lit limestone', flags, None, 1.2, cy=SPRING); hall(CHOIR, 'lit slabs', lambda a, b: (0xb9b6b0, 0x8d9196)[(a + b) % 2], None, 1.2, cy=E0 + 12)
 norms = [(1, 0), (0.7071, -0.7071), (0, -1), (-0.7071, -0.7071), (-1, 0)]; CM = CV + CH
 dome = lambda u, v: E0 + 12.0 + 3.0 * math.sqrt(max(0.0, 1 - min(1.0, max(u * a + (v - CM) * b for a, b in norms) / CH) ** 2))
 vault(CHOIR, dome, 1.1, 0xb9cbd6)
@@ -52,7 +53,7 @@ for l in (SOUTH, NORTH):
         if not (l is SOUTH and j == 2): ops += [Op(c + d, 0.6, E0 + 2.55, E0 + 3.7) for d in (-1.1, 0.0, 1.1)]
     for o in ops: window(l, o, PLASTER, frame=0x6d5b56, across=3 if o.w > 1 else 1, rows=0.6, out=False, inwall=PLASTER, din=0.4, power=0.8 if o.w > 1 else 0.2)
     a, b = sorted((l.at(l.a[0], V0), l.at(l.a[0], V1))); lining(l, ops + ([south] if l is SOUTH else []), Y, AISLE_Y, PLASTER, s0=a, s1=b, dado=dado)
-    course(l.shifted(-0.9), E0 + 4.6, [(0.08, 0.1), (0.14, 0.06)], PIER, a, b, 'lit render', i)
+    course(room(l), E0 + 4.6, [(0.08, 0.1), (0.14, 0.06)], PIER, a, b, 'lit render', i)
 for e in (-1, 1):
     for v, n in ((V0, -1), (V1, 1)): z = Line((e * 7.8, v), (e * 9.05, v), (0, n)); inner(z, [], Y, AISLE_Y, PLASTER, dado=dado)
 
@@ -181,7 +182,7 @@ for e in (-1, 1):
         c = (e * (HALF - 0.42), b); i.bar('lit render', (e * (HALF - 0.2), b, Y + 2.9), (*c, Y + 2.9), 0.04, 0.04, GILT); i.lathe('lamp', *c, [(0.06, Y + 2.9), (0.11, Y + 3.15), (0.04, Y + 3.35)], 0xffe9c4, 6, cap=False); H.lamps.append((e * (HALF - 0.8), b, Y + 3.2, 1.3))
     for m in MIDS: H.lamps.append((e * 8.4, m, AISLE_Y - 1.2, 1.4))
 for l in (SOUTH, NORTH):
-    for a, b in BAYS[:3]: s = l.at(l.a[0], b); panel(i, l.shifted(-0.9), s, Y + 1.7, 0.95, 1.5, 0x55525a if l is SOUTH else 0x7d4a44, GILT, 0.0, 'round')
+    for a, b in BAYS[:3]: s = l.at(l.a[0], b); panel(i, room(l), s, Y + 1.7, 0.95, 1.5, 0x55525a if l is SOUTH else 0x7d4a44, GILT, 0.0, 'round')
 hymn = Line((HALF, V0), (HALF, V1), (-1, 0)); s = V0 - (V1 + 0.95); hymn.block(i, 'lit wood', s - 0.35, s + 0.35, 0, 0.06, Y + 2.3, Y + 3.5, DARKW, 'i')
 for j, t in enumerate(('217', '84', '391')): letters(i, hymn, s - width(t, 0.26) / 2, Y + 3.14 - 0.36 * j, t, 0.26, 0xf4ecd8, 0.07, 'lit paint', 0.01)
 for e in (-1, 1): post(e * 2.2, 1.0, 0.5, 1.0, E0 + 0.6); post(e * 2.02, -0.15, 0.24, 0.4, E0 + 5)      # (outside: the steps beside the ramp, the porch's cheeks)
@@ -190,4 +191,5 @@ for l, o in ((NORTH, None), (SOUTH, south)):                               # (th
     if o: wall(l.p(x, -0.9), l.p(o.s - 1.35, -0.9), l.I, AISLE_Y); x = o.s + 1.35; wall(l.p(o.s - 1.35), l.p(o.s - 1.35, -0.9), l.E, AISLE_Y); wall(l.p(x), l.p(x, -0.9), l.W, AISLE_Y); wall(l.p(o.s - 1.35, -0.9), l.p(x, -0.9), l.I, AISLE_Y, o.spring + 0.12)
     wall(l.p(x, -0.9), l.p(b, -0.9), l.I, AISLE_Y)
 s = WEST.at(0, 0); wall(WEST.p(s - 4.0, -0.9), WEST.p(s - 1.5, -0.9), WEST.I, LOFT); wall(WEST.p(s + 1.5, -0.9), WEST.p(s + 4.0, -0.9), WEST.I, LOFT); [wall(WEST.p(s + d * 1.5), WEST.p(s + d * 1.5, -0.9), WEST.E if d < 0 else WEST.W, LOFT) for d in (-1, 1)]
+H.bright, H.open = 0.5, True      # (the low evening sun comes in at the windows)
 finish(free=H.poly.buffer(1.8, join_style=2), power=1.35)

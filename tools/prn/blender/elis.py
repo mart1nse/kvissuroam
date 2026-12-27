@@ -221,4 +221,5 @@ for u, v, y, r in ((9.8, MID, 9.6, 1.0), (20.4, MID, 9.4, 1.45), (17.7, 22.4, 9.
     for j in range(6): a = 1.047 * j + 0.5; i.tube('lit render', [(u, v, y + 0.4), (u + 0.35 * r * math.cos(a), v + 0.35 * r * math.sin(a), y + 0.3), (u + 0.6 * r * math.cos(a), v + 0.6 * r * math.sin(a), y + 0.55)], 0.018, BRASS, 4); i.box('lamp', u + 0.6 * r * math.cos(a) - 0.025, u + 0.6 * r * math.cos(a) + 0.025, v + 0.6 * r * math.sin(a) - 0.025, v + 0.6 * r * math.sin(a) + 0.025, y + 0.55, y + 0.74, 0xfff0d2, 'b')
 for l, ss in ((N, (7.8, 13.9, 20.2)), (S, (7.6,)), (WW, (22.5, 28.3)), (WE, (21.6, 27.6))):
     for q in ss: s = l.at(q, 0) if l in (N, S) else l.at(0, q); I_ = Line(l.p(l.L, -1.1), l.p(0, -1.1), (-l.n[0], -l.n[1])); sconce(i, I_, l.L - s, Y + 3.0, 0.1, 0.9, 0.14, 0xffe9c4)
+H.bright, H.open = 0.52, True      # (the low evening sun comes in at the windows)
 finish(power=1.35)

@@ -36,7 +36,7 @@ import parts
 from parts import Kit, ROOT, Vector, dim, mixed, soft, write
 
 for g in ('slabs', 'boards', 'render', 'wood', 'pavers', 'flags', 'panels', 'brick', 'concrete', 'paint', 'metal'): parts.GRAIN[f'lit {g}'] = parts.GRAIN.get(g, 1.6)
-parts.GRAIN.update({f'lit {g}': m for g, m in dict(terrazzo=1.2, polished=3.2, marble=2.4, parquet=1.6, strips=2.0, glazed=1.2, limestone=2.4).items()})      # (what is laid inside: tools/bake/inside_tiles.py)
+parts.GRAIN.update({f'lit {g}': m for g, m in dict(terrazzo=1.2, polished=3.2, marble=2.4, parquet=1.6, strips=2.0, glazed=1.2, limestone=2.4, oldbrick=1.8, quarry=1.2).items()})      # (what is laid inside: tools/bake/inside_tiles.py)
 parts.GRAIN['clear'] = 1.0
 DARK, WIN, GOLD, BLACK, PALE, CAP, SOLAR, ROOFC = 0x3f3d40, 0x4d6478, 0xc09a4e, 0x2b2b2e, 0xb9b8b4, 0xc9cdd0, 0x2f3d60, 0xd9dadb
 WHITE, OAK, OAK2, SLAB, STEEL, GREEN, PLANT = 0xf1ede6, 0xc79a6b, 0xb0804f, 0xcfc7bb, 0x34363b, 0x4f9a72, 0x5e7f57
@@ -120,7 +120,7 @@ def inset(poly, d):
     return out
 
 
-def begin(name, a, b, out, floor, ceil, head, top, sun=310, city='tartu'):
+def begin(name, a, b, out, floor, ceil, head, top, sun=None, city='tartu'):
     """The house's frame (from a to b on the map u grows) and its outline (u, v), turned so that each front reads to the right."""
     l = math.dist(a, b); ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; H.city = city; mapdata.SEC = os.path.join(ROOT, 'public', 'data', city, 'sec')
     H.name, H.o, H.yaw, H.C, H.S = name, tuple(a), math.atan2(-uz, ux), ux, -uz
@@ -128,7 +128,7 @@ def begin(name, a, b, out, floor, ceil, head, top, sun=310, city='tartu'):
     P = [tuple(p) for p in out]
     if area(P) > 0: P.reverse()
     H.out, H.F = P, sides(P); H.poly = Polygon(P)
-    q = math.radians(sun); dx, dz = math.sin(q), -math.cos(q); H.sun = Vector((dx * H.C - dz * H.S, 0.42 / 0.905, dx * H.S + dz * H.C)).normalized()
+    q = math.radians(sun or dict(prn=280, rpl=133).get(city, 310)); dx, dz = math.sin(q), -math.cos(q); H.sun = Vector((dx * H.C - dz * H.S, 0.42 / 0.905, dx * H.S + dz * H.C)).normalized()      # (SUN_AZIMUTH in src/world/sky.js)
     H.low, H.G = P, H.F
 def uv(x, z): a, b = x - H.o[0], z - H.o[1]; return (a * H.C - b * H.S, a * H.S + b * H.C)
 def world(u, v): return (H.o[0] + u * H.C + v * H.S, H.o[1] - u * H.S + v * H.C)
@@ -382,7 +382,7 @@ def shine(box_, y1, y=None, k=0.6, blur=4, at=None):
     """The floor inside a box [u0, v0, u1, v1] is polished: it mirrors the room, up to a ceiling at y1, as it is seen from the middle of that floor (at: from elsewhere).
     k: 1 polished granite, 0.6 worn stone, 0.35 waxed boards; blur: how many degrees its picture runs out. Asked in the order they are said; H.shone: a hall says its own, none is guessed."""
     H.shone = True; H.probes.append(dict(box=[round(q, 2) for q in box_], y1=round(y1, 2), y=H.floor if y is None else y, k=k, blur=blur, at=at or ((box_[0] + box_[2]) / 2, (box_[1] + box_[3]) / 2)))
-GLOSS = dict(slabs=(0.6, 4), flags=(0.45, 6), panels=(0.6, 4), pavers=(0.3, 8), boards=(0.3, 7), wood=(0.3, 7), terrazzo=(0.8, 3), polished=(0.9, 3), marble=(0.9, 3), parquet=(0.45, 6), strips=(0.45, 6), limestone=(0.6, 4))
+GLOSS = dict(slabs=(0.6, 4), flags=(0.45, 6), panels=(0.6, 4), pavers=(0.3, 8), boards=(0.3, 7), wood=(0.3, 7), terrazzo=(0.8, 3), polished=(0.9, 3), marble=(0.9, 3), parquet=(0.45, 6), strips=(0.45, 6), glazed=(0.6, 5), limestone=(0.6, 4), quarry=(0.4, 6))
 def guess_shine():
     """The six largest halls of a house whose recipe says nothing of its floors."""
     Q = sorted((h for h in H.halls if h['part'] and not h['plane'] and h['part'][4:] in GLOSS and h['poly'].area > 50), key=lambda h: -h['poly'].area)[:6]

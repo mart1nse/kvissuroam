@@ -297,6 +297,9 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
   limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says
   nothing gets it on its six largest halls, by what they are laid of (`GLOSS`).
+- `H.open` lets the sky and the low sun in at the windows. The sun stands where the city's sky has it (`begin`'s `sun`; Pärnu's sets further south than the others'). Look at a draft with it
+  and without: a wall that is one sheet thick lets the sun through its foot.
+- `furnish.py` tells wood by its colour: what is oiled gets `strips`, what is painted no grain. `wood` is for rough planks out of doors: on a pew it is waves a hand wide.
 - Floors and walls by their own scans (`tools/bake/inside_tiles.py`, all CC0): `lit terrazzo`, `polished` (granite slabs of 80 cm), `marble`, `parquet`, `strips`, `glazed`, `limestone`, `rock`,
   `stacked`, `stencil`, beside the ones that are there. They are near grey: the face's colour says which stone it is.
 - `naves.py` has `coffers`, `lustre` (a chandelier), `panelled` walls, `boxpews`, `saint`, `sconce`, `icon` (a painted panel; no face on it) besides what it had.
@@ -419,7 +422,8 @@ recipe leaves the doorways open: no leaves, no `S.wall` or `S.solid` across them
 A doorway is as wide as a car needs, 3.2 m at least, where the real one is; what is known and what is made up stands at the head of each recipe.
 
 St John's church (`jaanihall.py`, outside `jaani.py`) is the first: in from the street through the wall's gap and the great west doorway, under the tower, along the nave, out by the
-north door. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `CITY=tartu node tools/hel/marks-test.mjs only=jaani`, `node tools/freeze-profile.cjs route=jaani q=city=tartu`.
+north door. Since the realism pass of the same day it goes by photographs of the real nave (visitestonia.com, visittartu.com; looked at only): raw old brick, the boarded ceiling, pale benches, the hanging lamps, the
+terracotta figures; guessed are the ground floor of the tower, the walls' thickness and how many benches stand there. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `CITY=tartu node tools/hel/marks-test.mjs only=jaani`, `node tools/freeze-profile.cjs route=jaani q=city=tartu`.
 
 The railway station (`vaksalhall.py`, outside `vaksal.py`): up the square's steps into the tall middle hall, a waiting room to the west and a buffet to the east, three doors out to the platform.
 The doors are where the house has them (widened to 3 m); no floor plan was found, so the rooms' walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
@@ -447,6 +451,11 @@ Tartu Airport in Ülenurme (`lennujaam.py`, the hall of the survey's house 2985 
 painted hall, porch and letters where `DRIVE_IN`): in by the porch, past the check-in desks, through security to the gate, over the apron, back in by the other gate past the baggage belt. Known: outline and
 heights (the laser flight), the front, the canopy and the letters (the slanted air photographs, the architects' drawing of 2009), the apron's side (airport.ee), the check-in hall with its desks, belts, signs and
 the wood upstairs (a newspaper's photograph of December 2009). Guessed: all that lies behind the desks, and which gate is for whom; no plan was found. Route `lennujaam`.
+
+The Old Observatory on Toomemägi (`tahetorn.py`, outside and inside, the survey's house 2975 taken out; the low passage and the house to the west stay): by the main door into the foyer,
+left past Fraunhofer's telescope, right under the star chart, out by a door in each hall's front. Known: the plan, the section and the four fronts (the architect's drawings of 2008 among the papers of the
+museum's own competition, muuseum.ut.ee), how each room looks and what stands in it (the photographs in the same papers). Changed so that a car gets through: the main door 3.3 m for 2.2, the foyer's side doors
+4 m for 2.1, the foyer two metres longer where the stairs are, and the outermost window of each hall's front is a doorway, which it is not. The lavatory and one block of stone are left out. Route `tahetorn`.
 
 Aparaaditehas on Riia (`aparaat.py`, outside and inside, the survey's house 2321 taken out): in by the gateway on Kastani, whose ceiling carries the two wings over it, round
 the open yard (the map's own ground), through between the bookshop and the café to Riia, along the bar of Kolm Tilli, through Armastuse saal to the gallery. Known: the outline,

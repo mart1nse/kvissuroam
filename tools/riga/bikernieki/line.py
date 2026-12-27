@@ -42,7 +42,11 @@ made_line.lsq_linear = quick
 B = load_bake('bikernieki')
 RND = np.random.default_rng(1966)
 DAY = '2026-12-24'
-used, marks, rs, cs, out = make(B, RND, 48, room=1.3, clear=1.0, day=DAY, near=0.55)
+# The start straight as he drives it (27 Dec 2026, Martin, with a recording: "after coming out of the last corner, move slowly to the left, about when the
+# barrier on the left start turning in right, go smoothly to the kerbs inside and then smoothly to th eoutside kerb on the left before turning in to
+# the righthander"); read off its frames by the lap's clock and the speed. By least bend alone it ran down the road's middle there.
+HELD = [(3654, -1, 5.0), (70, -1, 2.9), (120, -1, 2.6), (282, 1, 1.4), (314, 1, 1.3), (420, -1, 1.4), (436, -1, 1.3)]
+used, marks, rs, cs, out = make(B, RND, 48, room=1.3, clear=1.0, day=DAY, near=0.55, held=HELD)
 ribbon = ribbons(B, marks)
 # A line one sees (27 Dec 2026; Martin: "also perhaps add the ideal line too?", of a circuit that had one, 8 m wide, its edges lost in the
 # damp road's own blotches): whole over the 3 m or so where nearly every car runs, over within a metre to each side, with a faint

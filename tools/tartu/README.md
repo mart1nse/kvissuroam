@@ -316,3 +316,8 @@ porch's steps run out 4.9 m so that a car climbs them. From the rails nobody get
 The town hall (`raekodahall.py`, outside `raekoda.py`): up the front steps (5 m of them now, a car's slope) into the vestibule with its stair, through two arches a side into the visitors' room
 (south) and the pharmacy (north), out at the back between the parked cars (`ULIKOOLI_CARS` in `ulikooli.js` leaves the way free). The front door, windows and storeys are the house's; the back door, the
 walls inside and which room is whose are guessed. Route `raekoda`.
+
+Sireli 7a in Kõrveküla (`sirelihall.py`, 27 Dec 2026; Martin: "make the indows glow and you can look into them ... so you can drive upthe rterrace and drive thourgh the windowy part"): a home, not a
+hall. The house itself is still `src/world/sireli.js` (walls with real holes for the windows); the recipe has the lit rooms, the ramp onto the terrace and what a car meets. The great gable's lower
+panes and posts break when a car goes through and are whole again once it is 70 m off (`src/world/sireliglass.js`: another place's big panes can go the same way). The rooms and the ramp are made up. After a change to `sireli.js`:
+`forge-dump.mjs <dir> at=4020,-2311`, `forge.py`. Checks: `malls-test.mjs sirelihall`, `freeze-profile route=sireli` (and `touch`).

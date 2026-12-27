@@ -84,17 +84,19 @@ Q = wall((A0, 18.4), (A0, AV), 23.4, 5, 15.6, every=4.4, rows=[(12.9, 14.6, 1.0,
 Q = wall((-4.0, 18.4), (A0 + 11, 18.4), 22.9, 8, 15.6, every=3.9, rows=[(12.9, 14.6, 1.0, ''), (17.2, 19.8, 1.4, 'arch')]); Q.done(); Q = wall((A0 + 11, 9.6), (-4.0, 9.6), 22.9, 9, None, every=3.9, rows=[(17.2, 19.8, 1.4, 'arch')]); Q.done(ends=''); wing(A0 + 11, -4.0, 9.6, 18.4, 22.9, 24.6, ends=('open', 'open'), col=GREEN)
 T.face('glass', [(A0 + 11, AW, 18.6), (-4.0, AW, 18.6), (-4.0, 9.6, 18.6), (A0 + 11, 9.6, 18.6)], 0x7d8c92, (0, 0, 1))
 # the great hall across, its gable to the street all of granite, the way in under an arch
-B0, B1, BV0, BV1 = -3.6, 11.8, -19.4, 44.0; EB = 24.6; RB = 32.4; m = (B0 + B1) / 2; g = G(m, BV0 - 1); L = B1 - B0
+B0, B1, BV0, BV1 = -3.6, 11.8, -19.4, 49.4; EB = 24.6; RB = 32.4; m = (B0 + B1) / 2; g = G(m, BV0 - 1); L = B1 - B0
 Q = T.front((B0, BV0), (B1, BV0), [(0, EB - 0.6), (0.7, EB - 0.6), (0.72, EB + 0.9), (L / 2, 34.2), (L - 0.72, EB + 0.9), (L - 0.7, EB - 0.6), (L, EB - 0.6)], g - 0.8, GRAN, part='rubble', proud=0.0, yg=lambda s: g, foot=0.88, seed=11)
 Q.win(L / 2, 4.6, 20.4, 26.6, panes=(5, 6), head='round', rise=2.3, depth=0.6, frame=FR, sill=TRIM, lit=False); ring(Q, 'stone', curve(L / 2, 2.3, 24.3, 24.3, 26.6, 14), curve(L / 2, 2.9, 24.3, 24.3, 27.2, 14), 0.1, TRIM, 1, 2); [Q.win(L / 2 + e, 0.62, 28.2, 30.4, panes=(1, 3), depth=0.35, frame=FR, sill=TRIM, lit=False) for e in (-1.0, 0, 1.0)]
 for e in (-5.2, 5.2): Q.win(L / 2 + e, 1.1, 20.6, 23.4, panes=(2, 4), depth=0.4, frame=FR, sill=TRIM, lit=False); Q.win(L / 2 + e, 1.2, 14.4, 16.8, panes=(2, 3), depth=0.4, frame=FR, sill=TRIM, lit=False)
-o = Q.cut(L / 2, 3.4, g + 0.9, g + 5.6, 'round', 1.7, 1.4); C = curve(L / 2, 1.7, g + 3.9, g + 3.9, g + 5.6, 12); Q.quad('wood', [(L / 2 - 1.7, -1.4, g + 0.9), (L / 2 + 1.7, -1.4, g + 0.9), *[(s, -1.4, q) for s, q in C[::-1][1:-1]]], 0x5a4030, Q.dirs()[0]); ring(Q, 'stone', C, curve(L / 2, 2.6, g + 3.9, g + 3.9, g + 6.5, 12), 0.22, TRIM, 1, 5)
+# (the way in stands open: in_museo.py is behind it. The two oak leaves are folded back in there)
+o = Q.cut(L / 2, 3.9, g + 0.93, g + 5.75, 'round', 1.95, 0.95, None, floor=False); C = curve(L / 2, 1.95, g + 3.8, g + 3.8, g + 5.75, 12); ring(Q, 'stone', C, curve(L / 2, 2.85, g + 3.8, g + 3.8, g + 6.65, 12), 0.22, TRIM, 1, 5)
 Q.box('stone', 0, L, 0, 0.2, 18.7, 19.2, TRIM, ''); Q.done()
-for e in range(5): T.box('stone', m - 3.6 - e * 0.4, m + 3.6 + e * 0.4, BV0 - 1.0 - 0.42 * (e + 1), BV0, g - 0.6, g + 0.9 - 0.17 * (e + 1) + 0.17, dim(TRIM, 0.95 + 0.02 * e), 'b')
+for e in range(5): [T.box('stone', m + w * 2.02, m + w * (4.2 + e * 0.4), BV0 - 1.0 - 0.7 * (e + 1), BV0, g - 0.6, g + 0.9 - 0.17 * e, dim(TRIM, 0.95 + 0.02 * e), 'b') for w in (-1, 1)]          # (steps at both sides of the ramp a car takes)
 Q = wall((B0, AV), (B0, BV0), EB, 12, None, rows=(), stone=1); Q.done(); Q = wall((B1, BV0), (B1, -7.0), EB, 13, None, every=4.0, rows=[(14.4, 16.8, 1.1, ''), (20.6, 23.2, 1.0, '')], stone=1); Q.done()
-Q = wall((B1, 1.4), (B1, BV1), EB, 14, 16.4, every=4.7, rows=[(13.6, 15.4, 1.1, ''), (17.6, 21.6, 1.9, 'arch')]); Q.done(); Q = wall((B0, BV1), (B0, 18.4), EB, 15, 16.4, every=4.3, rows=[(13.6, 15.4, 1.1, ''), (17.6, 21.6, 1.9, 'arch')]); Q.done(); Q = wall((B0, 9.6), (B0, AW), EB, 16, None, rows=()); Q.done(ends='')
-g2 = G(m, BV1 + 1); Q = T.front((B1, BV1), (B0, BV1), [(0, EB), (L / 2, RB + 0.5), (L, EB)], g2 - 0.8, PLA, proud=0.0, yg=lambda s: g2, foot=0.88, seed=17); Q.win(L / 2, 3.6, 17.6, 23.4, panes=(5, 6), head='round', rise=1.8, depth=0.5, frame=FR, sill=TRIM, case=0.3, cc=TRIM, lit=False); [Q.win(L / 2 + e, 1.1, 13.6, 15.6, depth=0.3, frame=FR, sill=TRIM, lit=False) for e in (-4.5, 0, 4.5)]; Q.done()
-wing(B0, B1, BV0 + 0.8, BV1, EB, RB, 'v', ('gable', 'gable')); dormers([6 + 5.6 * i for i in range(7)], B0 + 1.4, EB + 1.6, -1, along='v'); dormers([6 + 5.6 * i for i in range(7)], B1 - 1.4, EB + 1.6, 1, along='v')
+Q = wall((B1, 1.4), (B1, BV1), EB, 14, 16.4, every=4.7, rows=[(13.6, 15.4, 1.1, ''), (17.6, 21.6, 1.9, 'arch')]); Q.done(); Q = wall((B0, BV1), (B0, 18.4), EB, 15, 16.4, every=4.3, rows=[(13.6, 15.4, 1.1, ''), (17.6, 21.6, 1.9, 'arch')], skip=((0, 5), (0, 6))); o = Q.cut(45.0 - 18.4, 3.7, 11.95, 15.0, 'seg', 0.5, 0.8); Q.casing(o, 0.3, TRIM); Q.done(); Q = wall((B0, 9.6), (B0, AW), EB, 16, None, rows=()); Q.done(ends='')
+g2 = G(m, BV1 + 1); Q = T.front((B1, BV1), (B0, BV1), EB, g2 - 0.8, PLA, proud=0.0, yg=lambda s: g2, foot=0.88, seed=17); Q.win(L / 2, 3.6, 17.6, 23.4, panes=(5, 6), head='round', rise=1.8, depth=0.5, frame=FR, sill=TRIM, case=0.3, cc=TRIM, lit=False); [Q.win(L / 2 + e, 1.1, 13.6, 15.6, depth=0.3, frame=FR, sill=TRIM, lit=False) for e in (-4.5, 4.5)]; Q.done()
+BM = 39.5; wing(B0, B1, BV0 + 0.8, BM, EB, RB, 'v', ('gable', 'gable')); wing(B0, B1, BM, BV1, EB, RB - 0.3, 'v', ('open', 'hip')); dormers([6 + 5.6 * i for i in range(6)], B0 + 1.4, EB + 1.6, -1, along='v'); dormers([6 + 5.6 * i for i in range(6)], B1 - 1.4, EB + 1.6, 1, along='v')
+for g_ in (-1, 1): T.bar('stone', (m, BM, RB + 0.35), (m + g_ * (L / 2 + 0.5), BM, EB + 0.35), 0.7, 0.5, GREEN)                  # (its last ten metres are a block under a hip of its own, behind a copper coping)
 for g_ in (-1, 1): T.bar('stone', (m, BV0 + 0.3, 34.3), (m + g_ * (L / 2 - 0.6), BV0 + 0.3, EB + 1.0), 0.9, 0.35, TRIM)
 turret(m, BV0 + 0.5, 0.35, 34.2, 34.6, 36.6, 6, 0, belly=False)
 # the south wing down from it, the low one round the yard, the round tower at the end
@@ -119,7 +121,8 @@ for i, (p, q) in enumerate((((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1
 T.lathe('paint', *c, [(0.24, 64.6), (0.12, 66.4), (0.4, 66.6), (0.1, 67.0), (0.02, 69.2)], GREEN, 6)
 turret(c[0] + r - 0.3, c[1] - r + 0.3, 1.3, 16.0, 30.6, 34.6, 8, 5, GRAN, g - 0.8)
 # (a wall for whoever drives against it)
-ringl = [(A0, AV), (B0, AV), (B0, BV0), (B1, BV0), (B1, -7), (B1 + 7.6, -7), (B1 + 7.6, DV0), (D1, DV0), (D1, DV1), (32.6, DV1), (33.0, 37), (28, 42.4), (23, 37), (23.4, DV1), (B1, DV1), (B1, BV1), (B0, BV1), (B0, 18.4), (A0, 18.4), (A0, AV)]
-S.wall(*[W(*p) for p in ringl], top=24.0, both=True); S.clear(*[W(*p) for p in ((A0 - 1, AV - 1), (B0, BV0 - 3), (B1 + 1, BV0 - 3), (D1 + 1, -8), (D1 + 1, 14), (34, 43), (B0 - 1, BV1 + 1), (B0 - 1, 19.4), (A0 - 1, 19.4))])
+ringl = [(B1, -7), (B1 + 7.6, -7), (B1 + 7.6, DV0), (D1, DV0), (D1, DV1), (32.6, DV1), (33.0, 37), (28, 42.4), (23, 37), (23.4, DV1), (B1, DV1)]
+S.wall(*[W(*p) for p in ringl], top=24.0, both=True); S.free(*W(m, (BV0 + BV1) / 2), 61.5, L / 2 + 0.6, (BV1 - BV0) / 2 + 0.6); S.free(*W((A0 + B0) / 2, (AV + 18.4) / 2), 61.5, (B0 - A0) / 2 + 0.6, (18.4 - AV) / 2 + 0.6)          # (what a car meets of the street wings and the great hall is in_museo.py's)
+S.clear(*[W(*p) for p in ((A0 - 1, AV - 1), (B0, BV0 - 3), (B1 + 1, BV0 - 3), (D1 + 1, -8), (D1 + 1, 14), (34, 43), (B0 - 1, BV1 + 1), (B0 - 1, 19.4), (A0 - 1, 19.4))])
 k.shade(2.0, 24, 0.7, others=[f]); f.shade(0.6, 10, 0.5, others=[k])
 S.save({'main': k, 'fine': f})

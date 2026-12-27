@@ -1,0 +1,24 @@
+// Biķernieki's rallycross lap (Riga's page; Martin, 27 Dec 2026: "build also the bikernieki rx track. joker not needed"): 1,282 m, tarmac and a pale mix of
+// minerals and cement in turn, anticlockwise inside the circuit and over its start line the other way. Its course is src/race/bikrx.json
+// (tools/riga/bikernieki/rx/course.py), its rules the other rallycrosses' (src/race/rxrules.js: from the line to the line, two checkpoints), judged by the
+// wheels as Tapa's and Ahvenisto's (src/race/rxwheels.js): all four over 0.5 m past an edge +2 s, over 1.5 m +5 s, once in each part of the lap; hidden gates
+// every 10 m; the wrong way by metres driven back. It is Riga's room's track 'rx', and its races are driven here ("also shift the race part of
+// bikernieki to this smaller track"); the circuit keeps its own timed laps.
+import RX from './bikrx.json';
+import { rxRules } from './rxrules.js';
+
+// the least lap believed: a pace nobody drives (tools/race/pace-geometric.mjs bikrx: 26.2 s) and three tenths more, as every other lap's
+export const BIKRX_LAP_MIN = 26500;
+// the inside of each bend by course point (left 1, right -1), read off the course's own line
+export const BIKRX_BENDS = [[96, 118, 1], [126, 152, -1], [280, 316, 1], [432, 486, 1], [506, 584, -1], [608, 628, 1], [788, 856, 1], [922, 962, -1], [1056, 1086, -1], [1132, 1240, 1]];
+export const BIKRX_RX = rxRules(RX, { lapMin: BIKRX_LAP_MIN, bends: BIKRX_BENDS, wheels: { free: 0.5, step: 1 }, spawn: RX.spawn, finOutL: 1.5, finOutR: 1.5 });
+
+// Whether a car at x, z looks the way the rallycross goes, on it or a step beside it. The two tracks of Biķernieki share the start line and some 200 m of
+// road, driven the opposite ways, so the way a car looks says which of them it is on (the online list's tag on the page and in the room: worker/index.js)
+export function bikRxWay(x, z, yaw) {
+  if (!BIKRX_RX.inBox(x, z)) return false;
+  const w = BIKRX_RX.where(x, z, -1);
+  if (w.out > 4) return false;
+  const P = BIKRX_RX.P, a = P[w.i], b = P[(w.i + 4) % P.length];
+  return Math.sin(yaw) * (b[0] - a[0]) - Math.cos(yaw) * (b[1] - a[1]) > 0;
+}

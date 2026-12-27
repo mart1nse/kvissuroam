@@ -35,6 +35,10 @@ import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
 import { ahvLimits } from '../src/race/ahvlimits.js';
 import { thunderLimits } from '../src/race/thunderlimits.js';
 import { bikLimits } from '../src/race/biklimits.js';
+import { BIKRX_LAP, BIKRX_LAPS } from '../src/race/bikrxrace.js';
+import { BIKRX_LAP_MIN } from '../src/race/bikrxrules.js';
+import BIKRX_PACE from './pace-bikrx.json';
+import { BIKRX_CHECK } from './rxcheck.js';
 import { finishLine, overLine } from './lapline.js';
 import { GRID_LINE, gridOf } from '../src/race/grid.js';
 
@@ -63,13 +67,17 @@ const NEAR_ROAD = 25;            // m beyond the road: a car found again must be
 
 // A circuit as the server follows it: Toomemägi's in Tartu's lobby, Pirita-Kose's in Tallinn's (src/city.js, Martin 28 Nov
 // 2026). Each lobby keeps its own (courseOf); the module's own exports below are Toomemägi's.
-export function makeCourse(LAP, PACE) {
+// (laps: a race of more than one, Riga's on the rallycross, 27 Dec 2026: the gates and the line over again for each, and AT, how far along the
+// whole race each stands, in lap points)
+export function makeCourse(LAP, PACE, laps = 1) {
   const LAP_GATES = lapGates(LAP);
   const LINE = finishLine(LAP);
-  const PASS = [...LAP_GATES, LINE];
-  const P = LAP.pts, HW = LAP.hw, N = P.length;
+  const ONE = [...LAP_GATES, LINE], PASS = Array.from({ length: laps }, () => ONE).flat();
+  const P = LAP.pts, HW = LAP.hw, N = P.length, ALL = N * laps;
+  const AT = PASS.map((g, k) => g.i + N * Math.floor(k / ONE.length));
   // the fastest known time (ms) from the start line until k of the gates are passed; null if the table is of other gates
-  const PT = PACE.gates === PASS.length && PACE.at.every((i, k) => i === PASS[k].i) ? PACE.t : null;
+  const ONE_T = PACE.gates === ONE.length && PACE.at.every((i, k) => i === ONE[k].i) ? PACE.t : null;
+  const PT = ONE_T && [0, ...PASS.map((_, k) => ONE_T[k % ONE.length + 1] + ONE_T[ONE.length] * Math.floor(k / ONE.length))];
 
   // the grid (src/race/grid.js gridOf): behind a line across a straight, t metres along it from A, the cars in rows
   // back from GRID_LINE, the buses behind them (on Toomemägi the straight that leads to the start, on Pirita-Kose where
@@ -86,10 +94,10 @@ export function makeCourse(LAP, PACE) {
     return { race, n: 0, px: 0, pz: 0, pt: 0, st: null, lead: 0, S: 0, lt: null, L: 0, re: false, at: null, xs: [], zs: [], ys: [], ws: [], ss: [], as: [], ls: [], back: [], hops: 0, g0: 0, g1: 0 };
   }
 
-  // gates behind a car at lap point i
+  // gates behind a car at lap point i (of the whole race)
   function gatesBy(i) {
-    let lo = 0, hi = LAP_GATES.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (LAP_GATES[m].i <= i) lo = m + 1; else hi = m; }
+    let lo = 0, hi = PASS.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (AT[m] <= i) lo = m + 1; else hi = m; }
     return lo;
   }
 
@@ -105,12 +113,14 @@ export function makeCourse(LAP, PACE) {
     if (!PT || (r.sk || 0) >= MAX_SKIPS) return false;
     const el = now - r.gs + GAP_SLACK;
     let best = r.gt;
-    for (let i = r.gt > 0 ? PASS[r.gt - 1].i : 0; i < N; i++) {
+    // (and never as much as a lap on: the same place comes again there)
+    const i0 = r.gt > 0 ? AT[r.gt - 1] : 0, i1 = Math.min(ALL, i0 + (laps > 1 ? Math.floor(0.9 * N) : N));
+    for (let i = i0; i < i1; i++) {
       const g = gatesBy(i);
       if (g <= best) continue;
       const need = PT[g] - PT[r.gt];
       if (need * PACE_K > el || need > MAX_SKIP_MS - (r.skm || 0)) break;      // (further on only takes longer)
-      if (Math.hypot(P[i][0] - x, P[i][1] - z) <= HW[i] + NEAR_ROAD) best = g;
+      if (Math.hypot(P[i % N][0] - x, P[i % N][1] - z) <= HW[i % N] + NEAR_ROAD) best = g;
     }
     if (best < r.gt + min) return false;
     r.sk = (r.sk || 0) + 1; r.skm = (r.skm || 0) + PT[best] - PT[r.gt];
@@ -219,7 +229,7 @@ export function makeCourse(LAP, PACE) {
 }
 export const TOOME = makeCourse(LAP, PACE);
 export const { LAP_GATES, PASS, PT, newFollow, finishInGap, follow } = TOOME;
-let pirita = null, audru = null, rapla = null, ahvenisto = null, thunder = null, bikernieki = null;
+let pirita = null, audru = null, rapla = null, ahvenisto = null, thunder = null, bikernieki = null, bikRx = null;
 // (made when Tallinn's lobby first wakes: Tartu's never pays for it)
 // (Pärnu's lobby: the Audru circuit, Martin 5 Dec 2026)
 // The Audru circuit's races charge its corner cuts as its timed laps do (src/race/audrucuts.js; Martin 9 Dec 2026, on the
@@ -259,6 +269,16 @@ function bikCourse() {
   c.cutPen = (f, spec) => (f && f.xs.length > 1 && spec ? lim.penIn(f.xs, f.zs, f.ws, dimsOf(spec), CUT_EASE) : 0);
   return c;
 }
+// Where a room's races are when that is not its circuit (Martin, 27 Dec 2026: "shift the race part of bikernieki to this smaller track"): Riga's on
+// Biķernieki's rallycross, three laps (src/race/bikrxrace.js), with its own lap's seconds (src/race/bikrxrules.js) counted over each
+function bikRxCourse() {
+  const c = makeCourse(BIKRX_LAP, BIKRX_PACE, BIKRX_LAPS);
+  c.cutPen = (f, spec) => (f && f.xs.length > 1 && spec ? BIKRX_CHECK.rxRacePen(f.xs, f.zs, f.ws, dimsOf(spec)) : 0);
+  c.laps = BIKRX_LAPS;
+  c.minMs = BIKRX_LAPS * (BIKRX_LAP_MIN - 300);
+  return c;
+}
+export const raceCourseOf = (city) => (city === 'riga' ? (bikRx ||= bikRxCourse()) : courseOf(city));
 export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= audruCourse()) : city === 'rapla' ? (rapla ||= raplaCourse())
   // (Hämeenlinna's room: the Ahvenisto circuit, behind ?fin=1 since 20 Dec 2026)
   : city === 'hameenlinna' ? (ahvenisto ||= ahvCourse())

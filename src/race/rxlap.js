@@ -30,11 +30,13 @@ export function tyresOf(tyT, now) {
 // names for the panel, the browser's key its laps are kept under, and own(x, z, y): is a car there on this lap's own ground
 // (a course that crosses another track on a bridge: the panel is not for those driving under it)
 // drift: { scene, lap, screenAt, sound }: the lap has a drift score of its own (src/race/drifthud.js createDriftHud; Vantaa's kart track)
+// onStop(kind): a lap that ran has ended before the line, said or not: 'cut' (a short cut, the wrong way), 'off', 'car' or 'jump' (put somewhere else). Riga's races
+// are laps of this kind, and a racer whose lap ends so is out (main.js)
 // quiet(): the lap's clock runs, but nothing is said or shown of it and nobody is told: the car is on the way of another track that shares its
 // line (Ahvenisto, where every clock starts at the one line and the turn taken settles which it is: src/race/ahvtracks.js)
 // track: the room's name of it, where the room has another such lap (Biķernieki's speedway, src/race/speedlap.js, 'speed'). Two of these panels
 // may then stand in the page under one id: each hides itself while the car is not on its own ground.
-export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false,
+export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onStop = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false,
   rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false, brief = false, drift: driftOf = null, quiet = () => false, track = RX_TRACK }) {
   const { WHEELS, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } = rules;
   let laps = [];
@@ -110,6 +112,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     st.running = false;
     const part = rec?.cancel(onPart ? RX_PART_S * 10 : Infinity);     // (10 samples a second)
     if (part) onPart(part, /SHORT CUT|CORNER CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
+    onStop?.(/SHORT CUT|CORNER CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : /ANOTHER CAR/.test(why) ? 'car' : 'jump');
     if (!loud || performance.now() > resultTill) hideSplit();
     if (loud && !quiet()) { say(`${why} · LAP CANCELLED`, 2.6); onEvent?.('cancel', why); }
   }
@@ -163,6 +166,12 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     note(t, s = 2.6) { say(t, s); },
     // the car was put somewhere (a jump, R, the map, the garage): the lap ends without a word
     teleported() { cancel('', false); st.prev = null; st.wi = -1; st.wrong = 0; },
+    // put back a few seconds of its own way (R in a race): the lap goes on from there, neither the metres back nor the gates between counted against it
+    hopped(x, z) {
+      if (!st.running) return;
+      st.prev = { x, z };
+      st.j.i = where(x, z, -1).i;
+    },
     refreshBest() { bestKey = ''; },
     // the drift board's lines and our name on it (main.js onDrifts)
     driftBoard(top, me = '') { driftTop = top || null; driftMe = me || ''; drec?.(laps, driftTop, driftMe); },

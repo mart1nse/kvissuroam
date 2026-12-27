@@ -312,5 +312,6 @@ def startflake():
     return k
 
 
-bake('graffiti', {f.__name__: f for f in (gwall1, gwall2, gwall3, gwall4, gwall5, gwall6, gwall1far, gwall2far, gwall3far, gwall4far, gwall5far, gwall6far, gwallfar, gwallcap, creeper1, creeper2, creeper1far, creeper2far, creeperfar,
-                                         gravwall, gravwallfar, gravcap, gravpiece1, gravpiece2, gravpiece3, gravpiece4, gravpiece5, greenpatch, redstripes, twostripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake)})
+if __name__ == '__main__':
+    bake('graffiti', {f.__name__: f for f in (gwall1, gwall2, gwall3, gwall4, gwall5, gwall6, gwall1far, gwall2far, gwall3far, gwall4far, gwall5far, gwall6far, gwallfar, gwallcap, creeper1, creeper2, creeper1far, creeper2far, creeperfar,
+                                             gravwall, gravwallfar, gravcap, gravpiece1, gravpiece2, gravpiece3, gravpiece4, gravpiece5, greenpatch, redstripes, twostripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake)})

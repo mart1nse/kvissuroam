@@ -39,6 +39,7 @@ import lap
 HERE = f'{F.ROOT}/tools/riga/bikernieki'
 PLAN = f'{F.ROOT}/src/world/riga/bikernieki-plan.json'
 OUT = f'{F.RIGA}/bake/bikernieki-ground.bin'
+RX_SHAPE = f'{F.ROOT}/src/world/riga/bikrx-shape.json'
 HN, SN, DN, Q, OFF, S, G0 = 321, 640, 1281, 0.01, -100.0, F.S, F.G0
 BESIDE, FADE, RIM = 1.6, 3.0, 14.0
 REACH = 46.0                                    # m to each side of the lap the small file goes: stands and masts stand on it
@@ -385,7 +386,11 @@ def band():
     lo, hi = np.floor((F.M.min(0) - REACH - G0) / 2).astype(int), np.ceil((F.M.max(0) + REACH - G0) / 2).astype(int)
     nx, nz = hi - lo + 1
     X, Z = np.meshgrid((np.arange(nx) + lo[0]) * 2.0 + G0, (np.arange(nz) + lo[1]) * 2.0 + G0)
-    near = np.isfinite(F.TREE.query(np.c_[X.ravel(), Z.ravel()], distance_upper_bound=REACH)[0]).reshape(nz, nx)
+    p = np.c_[X.ravel(), Z.ravel()]
+    near = np.isfinite(F.TREE.query(p, distance_upper_bound=REACH)[0])
+    if os.path.exists(RX_SHAPE):                 # (and beside the rallycross track inside it: rx/ground.py)
+        near |= np.isfinite(F.Track(RX_SHAPE).TREE.query(p, distance_upper_bound=30.0)[0])
+    near = near.reshape(nz, nx)
     H = np.zeros((nz, nx), '<u2')
     for name in F.SQUARES:
         sx, sz = map(int, name.split('_'))

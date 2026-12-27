@@ -2940,7 +2940,7 @@ body:not(.touch) #vlapc { flex-direction: column; align-items: flex-start; trans
 body.touch #vlapc { right: var(--tbr); top: calc(var(--tbh) + 4px); font-size: 12px; }
 body.touch.velorace { --rbt: calc(var(--tbh) + 48px); }
 /* (phones in a velodrome race: the lap timer stays up top, the place and race time under it) */
-body.touch.racelist.velorace:not(.racegrid) #velo { visibility: visible; }
+body.touch.racelist.velorace:not(.racegrid) :is(#velo, #rxlap) { visibility: visible; }
 body.touch.velorace #rlist.live .hd { top: var(--vbot, calc(max(6px, env(safe-area-inset-top)) + 66px)); }
 body:not(.touch) #vlapc .pen { margin: .1em 0 0; }   /* (desktop: the seconds owed under the lap, narrower beside the card) */
 /* the gap to the car behind in a race, desktop, bottom middle (Martin 3 Dec 2026): a small cyan arrow pointing back,

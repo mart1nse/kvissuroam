@@ -18,28 +18,35 @@ const LIST_MS = 10000;            // results shown this long, then tucked into t
 const MAX_MS = 7 * 60000;
 const LATE_MS = 150000;           // a late joiner may come in up to this long after the lights (worker/race.js)
 const MAX_RACERS = 30;
-const RACE_TRACK = TALLINN ? 'PIRITA' : PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? 'THUNDER' : RIGA ? 'BIKERNIEKI' : 'TOOMEMÄGI';   // the small name in the race button (the circuit's full name on the board)
+const RACE_TRACK = TALLINN ? 'PIRITA' : PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? 'THUNDER' : RIGA ? 'BIKERNIEKI RX' : 'TOOMEMÄGI';   // the small name in the race button (the circuit's full name on the board)
 const NO_LOOPS = new Map();
 const STALE_MS = 3000;            // a racer not followed this long (a hidden tab, no word from their car): found afresh
 
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const OUT_TEXT = { velo: 'off the velodrome', off: 'off track', cut: 'short cut', jump: 'reset', car: 'car change', start: 'START', map: 'map drop', left: 'left', time: 'out of time', quit: 'retired', ref: 'not counted', still: 'stood still', idle: 'idle' };
 
-export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare = null, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false, vrace = false, veloCity = false, loop = null }) {
+// course, laps: the races' own course where that is not the city's circuit, and how many times round it; lapBox: the panel its lap clock is in
+export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare = null, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false, vrace = false, veloCity = false, loop = null, course = null, laps: LAPS = 1, lapBox = 'velo' }) {
   const { P, N, s: S, length: LEN } = track;
   // Tallinn's races on the Pirita velodrome (Martin 3 Dec 2026, for everyone since that afternoon; the server's race says
   // trk 'velo'; a start vote from a page with ?vrace=1 starts one alone, for trying things out): five laps, the grid on the course behind the finish line
   // (src/race/veloline.js), the order the last velodrome race's turned round, penalties served in a loop
   // (src/race/penaltyloop.js), closed after three minutes. Every page follows such a race, flag or not.
   const isVelo = () => r?.trk === 'velo';
-  const rules = () => (isVelo() ? VELO_RACE : { maxMs: MAX_MS, lateMs: LATE_MS, laps: 1 });
+  const RULES = { maxMs: MAX_MS, lateMs: LATE_MS, laps: LAPS }, rules = () => (isVelo() ? VELO_RACE : RULES);
+  // a race of several laps of the city's own track (Riga's, three of the rallycross: src/race/bikrxrace.js): our laps through the line
+  const manyLaps = () => isVelo() || LAPS > 1;
+  let ownLaps = 0, ownPen = 0, ownFor = 0;
+  const lapsDone = () => (isVelo() ? (vj && vjFor === r?.id ? vj.laps : 0) : ownFor === r?.id ? ownLaps : 0);
+  const lapNow = () => Math.min(rules().laps, lapsDone() + 1);
+  const RACE_NAME = course ? `${course.name.toUpperCase()} · ${LAPS} LAPS` : `${CIRCUIT_NAME} · 1 LAP`;
   const maxClock = () => clock(rules().maxMs);
   const trackTag = () => (isVelo() || (veloCity && !r?.on) ? 'VELODROME' : RACE_TRACK);
   // the grid: on Toomemägi Küüni carries on straight behind the corner into the start straight, so the line is on
   // that line, ~95 m before the start/finish (Martin's green line, 21 Nov), cars facing up it; on Pirita-Kose where the
   // hotlap starts (Martin 30 Nov 2026). The places: src/race/grid.js, the same for the server's look at the grid. On
   // Küüni the grid stands over towards Kaubamaja, off the row of kiosks by the park: kuuniSide)
-  const G = gridOf(TRACK), a = G.A, ux = G.ux, uz = G.uz, nx = -uz, nz = ux;
+  const G = gridOf(course || TRACK), a = G.A, ux = G.ux, uz = G.uz, nx = -uz, nz = ux;
   const gridYaw = Math.atan2(ux, -uz), side = G.side;
   const halfLen = (id) => { const s = cars[id]; return s ? s.halfLen ?? (s.wheelbase ?? 2.7) / 2 + 0.85 : null; };
   let lay = null, layFor = null;
@@ -277,6 +284,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   // joiner a minute behind is a minute behind); rt: this racer's own time from their lights
   function progress(id, x, z, t, rt) {
     if (isVelo()) return progressVelo(id, x, z, t, rt);
+    if (LAPS > 1) return progressLaps(id, x, z, t, rt);
     let p = track_.get(id);
     if (!p) track_.set(id, (p = { hint: -1, prog: null, crossed: false, first: true, marks: [], t: 0 }));
     // (not followed for a while: the tab was hidden, or no position came. Where they are now is far from where
@@ -335,6 +343,36 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     if (id === mp.id) trailAdd(p, prog, t);
     return p;
   }
+  // And over several laps of the city's own track (Riga's rallycross): the same, found on its line by the place before, as the lap doubles back beside
+  // itself. First seen late, or not followed for a while (a hidden tab): on the lap that a quick racer's pace (LAP_PACE) says.
+  const LAP_PACE = 24;                                    // m/s
+  function progressLaps(id, x, z, t, rt) {
+    let p = track_.get(id);
+    if (!p) track_.set(id, (p = { hint: -1, prog: null, s: 0, crossed: false, marks: [], t: 0 }));
+    const lost = p.prog != null && t - p.t > STALE_MS;
+    if (lost) p.hint = -1;
+    const n = track.nearest(x, z, p.hint, 60);
+    if (n.i < 0 || n.d > 60) return p;
+    const j = (n.i + 1) % N, s = S[n.i] + (j ? S[j] - S[n.i] : LEN - S[n.i]) * n.t, round = (m) => Math.max(0, Math.round((m - s) / LEN)) * LEN + s;
+    let prog;
+    if (p.prog == null) prog = rt > 15000 ? round(((rt - 5000) / 1000) * LAP_PACE) : s > LEN / 2 ? s - LEN : s;
+    else if (lost) prog = round(p.prog + ((t - p.t) / 1000) * LAP_PACE);
+    else {
+      let d = s - p.s;
+      if (d > LEN / 2) d -= LEN; else if (d < -LEN / 2) d += LEN;
+      if (Math.abs(d) > 200) return p;                    // (a jump: R goes back over it at the next look within STALE_MS)
+      prog = p.prog + d;
+    }
+    p.hint = n.d < 20 ? n.i : -1;
+    if (p.prog != null && prog > 0 && prog > p.prog) {
+      for (let k = Math.floor(Math.max(0, p.prog) / STEP) + 1; k <= Math.floor(prog / STEP); k++) {
+        if (p.marks[k] == null) p.marks[k] = p.t + ((k * STEP - p.prog) / (prog - p.prog)) * (t - p.t);
+      }
+    }
+    p.s = s; p.crossed = prog > 0; p.prog = prog; p.t = t;
+    if (id === mp.id) trailAdd(p, prog, t);
+    return p;
+  }
   // our own way along the course, ten points a second for the last three minutes: when we were at a distance
   function trailAdd(p, prog, t) {
     const tr = (p.trail ||= []);
@@ -371,7 +409,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // (in a race that still runs, a checkered flag by the place of each racer through the line, Martin 2026-11-26:
       // the list tells at a glance who has finished and who is still on the lap; none in the results after the race)
       if (x.ms != null) { x.gap = x === lead ? fmtTime(x.ms / 1000) : `+${((x.ms - lead.ms) / 1000).toFixed(2)}`; x.where = x.pa ? `FINISHED · +${x.pa} S` : 'FINISHED'; x.fin = !!live; continue; }
-      x.where = x.p?.prog != null ? (x.p.prog < 0 ? 'START' : isVelo() ? `LAP ${Math.min(VELO_RACE.laps, Math.floor(x.p.prog / VELO_LEN) + 1)}/${VELO_RACE.laps}` : `${(x.p.prog / 1000).toFixed(1)} KM`) : '';
+      x.where = x.p?.prog != null ? (x.p.prog < 0 ? 'START' : manyLaps() ? `LAP ${Math.min(rules().laps, Math.floor(x.p.prog / (isVelo() ? VELO_LEN : LEN)) + 1)}/${rules().laps}` : `${(x.p.prog / 1000).toFixed(1)} KM`) : '';
       if (x === lead) { x.gap = isTouch ? '' : 'LEADER'; continue; }
       const k = x.p?.marks?.length - 1, at = leadAt(lead, k);
       // (never below zero: one who led at that mark and has just been passed is level, not -0.86 behind)
@@ -559,8 +597,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       setText(count.querySelector('.t2'), String(Math.max(1, Math.ceil((r.tGrid - t) / 1000))));
       // (how long a race it is, already before it starts: Martin 3 Dec 2026, "already show somewhere that its 5 laps")
       const rl = count.querySelector('.rlaps');
-      setText(rl, isVelo() ? `PIRITA VELODROME · ${VELO_RACE.laps} LAPS` : '');
-      show(rl, isVelo());
+      setText(rl, isVelo() ? `PIRITA VELODROME · ${VELO_RACE.laps} LAPS` : LAPS > 1 ? RACE_NAME : '');
+      show(rl, manyLaps());
       setText(count.querySelector('.names'), r.racers.map((x) => `<span class="${x.id === mp.id ? 'me' : ''}">${escapeHtml(x.name)}${x.id === mp.id ? ' (you)' : ''}</span>`).join('') + (mine ? '' : '<span class="wait">+ you?</span>'));
       const j = count.querySelector('[data-r="join"]');
       setText(j, mine ? "<span>✓ YOU'RE IN</span>" : '<span>JOIN RACE</span>');
@@ -580,7 +618,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       lamps.forEach((l, i) => l.classList.toggle('on', i < n5));
       // (a late joiner, Martin 2026-11-23: told it is the race that is on, not a new one starting)
       const wait = mine.go ? (isTouch ? 'JOINING · WAIT FOR LIGHTS OUT' : 'JOINING THE RACE · WAIT FOR LIGHTS OUT') : 'WAIT FOR LIGHTS OUT';
-      const laps = isVelo() && mph !== 'race' ? `${VELO_RACE.laps} LAPS · ` : '';
+      const laps = manyLaps() && mph !== 'race' ? `${rules().laps} LAPS · ` : '';
       setText(lCap, mph === 'race' ? 'GO!' : laps + (n5 ? wait : `LIGHTS IN ${Math.max(1, Math.ceil((5000 - e) / 1000))}`));
       lights.classList.toggle('go', mph === 'race');
     }
@@ -602,7 +640,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // (phones, Martin 2026-11-24: the small live list until 5 s after crossing the line, then the full results)
       compact = (finishedMs == null && active(mine)) || (isTouch && finishedMs != null && t < finAt + 5000);
       // (the velodrome: the lap we are on, and penalty seconds still owed)
-      const vl = isVelo() && compact && !(onGrid && ph === 'grid') ? ` <small class="vlap">L${Math.min(VELO_RACE.laps, (vj?.laps ?? 0) + 1)}/${VELO_RACE.laps}${loop?.owed ? ` · +${loop.owed}S` : ''}</small>` : '';
+      const vl = manyLaps() && compact && !(onGrid && ph === 'grid') ? ` <small class="vlap">L${lapNow()}/${rules().laps}${loop?.owed ? ` · +${loop.owed}S` : ''}</small>` : '';
       head = compact ? `<span class="pos"><b class="dot">●</b> P${myRow + 1}<small> / ${rows.length}</small>${vl}</span><em class="rt">${onGrid && ph === 'grid' ? 'ON GRID' : fmtTime((finishedMs ?? Math.max(0, t - r.tGreen)) / 1000)}</em>` : '<h3><i class="flag"></i> RACE RESULTS</h3>';
       foot = compact ? '' : `${done} OF ${r.racers.length} FINISHED · RACE CLOCK ${clock(t - r.tGreen)} / ${maxClock()}`;
     } else if (listOpen && !showLast && !mine && (ph === 'race' || ph === 'grid')) {
@@ -614,14 +652,14 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     } else if (listOpen && r.last) {
       rows = standings(r.last.racers, false);
       head = '<h3><i class="flag"></i> RACE RESULTS</h3>';
-      foot = `${r.last.trk === 'velo' ? `PIRITA VELODROME · ${VELO_RACE.laps} LAPS` : `${CIRCUIT_NAME} · 1 LAP`} · ${new Date(r.last.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+      foot = `${r.last.trk === 'velo' ? `PIRITA VELODROME · ${VELO_RACE.laps} LAPS` : RACE_NAME} · ${new Date(r.last.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
     }
     // (gone to a stage run or the drag strip, out of the race or never in it: the list waits in its chip. It stayed
     // open over the Majoraadi line for a racer who left by the MAJORAADI button, 29 Nov 2026)
     if (rows && elsewhere() && !(live && active(mine) && finishedMs == null)) rows = null;
     // (the lap counter: in a velodrome race of ours, on the grid and racing, until through the line)
-    const lc = isVelo() && !!mine && active(mine) && (mph === 'grid' || mph === 'race') && finishedMs == null
-      ? `<span class="ln"><span class="w">LAP</span><b>${Math.min(VELO_RACE.laps, (vj && vjFor === r.id ? vj.laps : 0) + 1)}</b><span class="of">/${VELO_RACE.laps}</span></span>${loop?.owed ? `<span class="pen">+${loop.owed} S</span>` : ''}`
+    const lc = manyLaps() && !!mine && active(mine) && (mph === 'grid' || mph === 'race') && finishedMs == null
+      ? `<span class="ln"><span class="w">LAP</span><b>${lapNow()}</b><span class="of">/${rules().laps}</span></span>${loop?.owed ? `<span class="pen">+${loop.owed} S</span>` : ''}`
       : '';
     if (lc !== lapcWas) { lapcWas = lc; if (lc) lapc.innerHTML = lc; show(lapc, !!lc); document.body.classList.toggle('velorace', !!lc); }
     // (desktop, Martin 3 Dec 2026: "move the lap counter on desktop to the left side, just right of the race progress
@@ -630,7 +668,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     // RECORD lines, 3 Dec 2026)
     if (lc && isTouch && t > lapcAt) {
       lapcAt = t + 500;
-      const vb = document.getElementById('velo')?.getBoundingClientRect();
+      const vb = document.getElementById(lapBox)?.getBoundingClientRect();
       const y = vb && vb.height ? `${Math.round(vb.bottom + 4)}px` : '';
       if (document.body.style.getPropertyValue('--vbot') !== y) { if (y) document.body.style.setProperty('--vbot', y); else document.body.style.removeProperty('--vbot'); }
     }
@@ -641,7 +679,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       if (b && b.width) {
         // (always beside the card, Martin 3 Dec 2026: "not below but to the right of the race progress card". Where
         // the lap timer in the middle leaves less room, it shrinks to the room there is)
-        const tm = document.getElementById('velo')?.getBoundingClientRect(), w = lapc.offsetWidth;
+        const tm = document.getElementById(lapBox)?.getBoundingClientRect(), w = lapc.offsetWidth;
         x = `${Math.round(b.right + 14)}px`; y = `${Math.round(b.top)}px`;
         const room = tm && tm.width && tm.left > b.right ? tm.left - 10 - (b.right + 14) : Infinity;
         k = w > room ? Math.max(0.45, room / w) : 1;
@@ -833,6 +871,13 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
         else if (pb) showSplash(`<div class="k">NEW PERSONAL BEST</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${pb.car} <em>${pb.gain}</em></div>${gap ? `<div class="t gap">${gap}</div>` : ''}`, 3600, 'pb');
         return;
       }
+      // (one of several laps through: the race goes on, its seconds over the limits kept for the finish)
+      if (LAPS > 1) {
+        if (ownFor !== r.id) { ownFor = r.id; ownLaps = 0; ownPen = 0; }
+        ownLaps++;
+        ownPen += lap.pen || 0;
+        if (ownLaps < LAPS) { toast(`${ownLaps === LAPS - 1 ? 'LAST LAP' : `LAP ${ownLaps + 1} / ${LAPS}`} · ${ft(lap.ms)}`, 2200); render(); return; }
+      }
       // (sent from our own lights; the server adds how late those went out, so the results, the splash and the
       // place are all by the race's clock: a late joiner places where they crossed the line)
       const own = Math.round(now() - greenT(m));
@@ -843,7 +888,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // again from the lap it followed, worker/follow.js cutPen, and its results have its own count)
       // (and a Rapla race its track limits' seconds, Martin 19 Dec 2026: "put the track limits seconds during a race on top
       // of the finish time")
-      const cut = PARNU || RAPLA || HML || HEL || RIGA ? lap.cut || 0 : 0;
+      const cut = LAPS > 1 ? ownPen : PARNU || RAPLA || HML || HEL || RIGA ? lap.cut || 0 : 0;
       finishedMs = own + Math.max(0, greenT(m) - r.tGreen) + cut * 1000;
       finAt = now();
       // (the standings stay up until everyone is through, a new race starts or 7:00: Martin 2026-11-24)
@@ -856,7 +901,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // (the race is timed from lights out on the grid, a standing start; the lap timer from the line at speed, so the
       // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
       // "show both times in the finish". A record or best below shows the lap time big already.)
-      const lapLine = rec || pb ? '' : `<div class="k lt">LAP FROM THE LINE ${fmtTime(lap.ms / 1000)}</div>`;
+      const lapLine = rec || pb ? '' : `<div class="k lt">${LAPS > 1 ? 'LAST LAP' : 'LAP FROM THE LINE'} ${fmtTime(lap.ms / 1000)}</div>`;
       showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${cut ? `<div class="k lt">INCL. +${cut} S ${RAPLA || HML || HEL || RIGA ? 'TRACK LIMITS' : 'CORNER CUTS'}</div>` : ''}${lapLine}${
         rec ? `<div class="k rk">NEW LAP RECORD</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>`
           : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>${gap ? `<div class="t gap">${gap}</div>` : ''}` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');

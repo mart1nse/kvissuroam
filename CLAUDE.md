@@ -3142,6 +3142,14 @@ the sources, the tools in order and the checks.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
   `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
 
+## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)
+Martin: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of bikernieki to this smaller track", and of its
+pale part: "still some kind of gravel. something very flat and firm it seems". 1,282 m inside the circuit, track `rx` of Riga's room; `tools/riga/bikernieki/README.md`, "The rallycross track".
+- What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
+- It crosses the circuit's start line the other way, so nothing asks which track is meant: the way the car looks says it (`bikRxWay` in `src/race/bikrxrules.js`). Nothing solid of it may stand on the circuit's road.
+- Online races in Riga are three laps of it (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
+- Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own; a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
+
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
 a board of its own, no races. `tools/riga/speedway/README.md` has the sources, the tools in order and the checks.

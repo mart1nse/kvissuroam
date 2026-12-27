@@ -2294,7 +2294,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     hotOf(id) {
       const o = others.get(id), p = o?.pose;
       if (!p || !(p[20] & HOT) || racing(id) || !hotTrack) return '';    // (not o.live: a 0.6 s gap would blink it)
-      return hotTrack(p[0], p[1]) || '';
+      return hotTrack(p[0], p[1], p[3]) || '';
     },
     players() { return [...others.values()].filter((o) => o.pose).map((o) => ({ id: o.id, name: o.name, colour: o.colour, x: o.pose[0], z: o.pose[1], yaw: o.pose[3], hot: !!o.hot })); },
     // how many other cars are on a timed run within r of (x, z) now: their lap timer running (flag 8) in their

@@ -15,7 +15,8 @@ import { LIT, tyreOne } from '../tln/tyrewear.js';
 import { baysOf } from './biksides.js';
 import { find, RX, RZ } from './biktrack.js';
 import { BOUNCE, STACK } from './bikstack.js';
-import PLAN from './bikernieki-plan.json';
+import { RX_RISE, risingRows, rxWay, sunk } from './bikrxrise.js';
+import PLAN from './bikplan.js';
 
 export const FREE = /^tyre(stack|red|block|row|short)\d*$/;
 const RUN = 52, NEAR = 26, REACH = 420;                  // stacks a stretch at most; m: the fine form, the plain one
@@ -55,6 +56,13 @@ function lay() {
     const f = find(x, z), side = f.q > 0 ? 1 : -1;
     if (f.i >= 0) for (let k = from; k < row.length; k++) { row[k].bx = RX[f.i] * side; row[k].bz = RZ[f.i] * side; }
   }
+  // (those that come up out of the circuit's road for whoever drives the rallycross track: bikrxrise.js)
+  for (const at of risingRows()) {
+    const row = [];
+    for (const { x, z, bx, bz } of at) put(row, x, z, Math.atan2(bx, bz), bx, bz);
+    row.rise = true;
+    rows.push(row);
+  }
   return rows.filter((row) => row.length);
 }
 
@@ -64,20 +72,23 @@ export function bikStacks(world) {
   for (const row of rows) {
     const boxes = PLAN.solids.filter(([x, z, , hx, hz]) => row.some((T) => (T.x - x) ** 2 + (T.z - z) ** 2 < (hx + hz + STACK.most + 1) ** 2));
     row.W = addTyreWall(world, row.map((T) => ({ x: T.x, z: T.z, bx: T.bx, bz: T.bz, room: roomTo(boxes, T.x, T.z, T.bx, T.bz, STACK.r, STACK.most), tyres: KIND[T.kind][1] })), { ...STACK, free: { ...BOUNCE, boxes, most: 36 } });
+    row.W.off = !!row.rise;
   }
   world.bikStacks = rows;
 }
 
 export function createBikTyres(world, { shadows = true, phone = false } = {}) {
-  const rows = world.bikStacks, runs = [], LOOSE = phone ? 18 : 36, near = NEAR * (phone ? 0.55 : 1);
+  const rows = world.bikStacks, runs = [], risen = [], LOOSE = phone ? 18 : 36, near = NEAR * (phone ? 0.55 : 1);
   if (phone) for (const row of rows) row.W.LOOSE = LOOSE;
   let loose = null, drawn = 0, clock = 0, thump = -1, bounce = -1;
 
   // a stack as it stands now: gone somewhere, up in the air, turned, leaning on its foot's edge, pressed flat; what it has lost is under the ground
-  function pose(T, W, i) {
+  function pose(row, i) {
+    const T = row[i], W = row.W;
     const lx = W.lx[i], lz = W.lz[i], la = Math.sqrt(lx * lx + lz * lz), dx = W.dx[i], dz = W.dz[i], q = W.sq[i];
     let y = T.y + W.hy[i] - (W.tyres0[i] - W.tyres[i]) * KIND[T.kind][2];
     if (dx !== 0 || dz !== 0) { if (T.g !== T.g) T.g = world.heightAt(T.x, T.z); y += world.heightAt(T.x + dx, T.z + dz) - T.g; }
+    if (row.rise) y -= sunk();
     _m.makeRotationY(T.yaw + W.ya[i]);
     if (q < 1) _m.scale(_v.set(2 - q, 1, q));
     if (la > 1e-4) { _m.premultiply(_r.makeRotationAxis(_v.set(lz / la, 0, -lx / la), la)); y += Math.sin(la) * STACK.r * 0.85; }
@@ -106,6 +117,7 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
       if (!R.ball) continue;
       R.ball.radius += 1;
       for (const m of R.all) { m.boundingSphere = R.ball; group.add(m); }
+      if (row.rise) { for (const m of R.all) { m.userData.copies = m.count; m.count = 0; } risen.push(R); }
       runs.push(R);
       if (jobs.late()) yield;
     }
@@ -130,7 +142,7 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
       const i = R.from + k;
       if (!W.dirty[i]) continue;
       W.dirty[i] = 0;
-      pose(R.row[i], W, i);
+      pose(R.row, i);
       const l = R.at[k];
       for (let j = 0; j < l.length; j += 2) { l[j].setMatrixAt(l[j + 1], _m); l[j].instanceMatrix.needsUpdate = true; }
       // (one that went further than the piece's bounds takes them along)
@@ -153,6 +165,20 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
     loose.instanceMatrix.needsUpdate = true;
     if (tinted) loose.instanceColor.needsUpdate = true;
   }
+  // the rows of the rallycross's way: whole as they come up, there while the car is on it
+  let up = 0;
+  function rising() {
+    if (RX_RISE.up === up) return;
+    const from = up;
+    up = RX_RISE.up;
+    for (const R of risen) {
+      const W = R.row.W;
+      if (from === 0) mendTyreWalls(world, W);
+      W.off = up < 0.5;
+      W.dirty.fill(1); W.anyDirty = true;
+      for (const m of R.all) m.count = up > 0 ? m.userData.copies : 0;
+    }
+  }
   const rowOf = (W) => { for (let k = 0; k < rows.length; k++) if (rows[k].W === W) return rows[k]; return null; };
 
   return {
@@ -164,6 +190,8 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
       const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
       own.tyreWallHit = 0;
       if (!loose) return;
+      rxWay(car.x, car.z, dt);
+      rising();
       for (let k = 0; k < runs.length; k++) if (runs[k].row.W.anyDirty) moved(runs[k]);
       for (let k = 0; k < rows.length; k++) rows[k].W.anyDirty = false;
       looseOnes(car);

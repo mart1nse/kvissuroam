@@ -69,7 +69,7 @@ export function gridOf(lap) {
     const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
     return { A, ux, uz, shape: RUMMU, depth: depthOf(RUMMU), side: () => 0 };
   }
-  if (lap.name === 'Rapla' || lap.name === 'Helsinki Thunder') return raplaGrid(lap);        // (Thunder's start road is 10 m between its walls and bends 45 m behind the line: Rapla's three abreast, back along the course)
+  if (lap.name === 'Rapla' || lap.name === 'Helsinki Thunder' || lap.name === 'Bikernieki RX') return raplaGrid(lap);        // (Thunder's start road is 10 m between its walls and bends 45 m behind the line: Rapla's three abreast, back along the course)
   if (lap.name === 'Audru') {
     const { S: s, ux, uz } = AUDRU_LANE, FRONT = NOSE + 2.2;
     const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];

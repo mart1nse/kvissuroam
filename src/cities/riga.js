@@ -40,13 +40,20 @@ export { createLampLight } from '../lamplight.js';
 // (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)
 export { createAlive } from '../world/alive.js';
 export { createBikernieki } from '../world/riga/bikernieki.js';
+// (its rallycross: the timed lap, and the course of Riga's races; Martin, 27 Dec 2026)
+export { BIKRX_RX, bikRxWay } from '../race/bikrxrules.js';
+export { BIKRX_LAP, BIKRX_LAPS } from '../race/bikrxrace.js';
+export { createRxLap } from '../race/rxlap.js';
 export { createSpeedway } from '../world/riga/speedway.js';         // the speedway oval beside its start straight (tools/riga/speedway/README.md)
 export { createSpeedTrack } from '../race/speedlap.js';              // and its timed lap
 
 import BIK from '../race/bikernieki.json';
+import BIKRX from '../race/bikrx.json';
+import { createRxHalo } from '../world/prn/rxhalo.js';
 import { behind } from '../world/riga/biksides.js';
 // (the pines' floor along the Biķernieki lap, its plants behind the walls: src/world/trackwoods.js, tools/race/track-woods.py bikernieki)
 export { drivenCover } from '../world/riga/dry.js';      // (its roads round the circuit have dried a little: Martin, 27 Dec 2026)
+export const createBikRxHalo = (scene, world) => createRxHalo(scene, world, { course: BIKRX, circuit: BIK, name: 'bikernieki rallycross halo' });
 export const BIK_FLOOR = { name: 'bikernieki', laps: [BIK.pts], openNear: 30, okAt: behind };
 export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)
 export { default as wearSquares } from '../world/riga/wearlist.json';

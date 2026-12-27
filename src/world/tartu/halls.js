@@ -210,11 +210,12 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     out[o] = 1; out[o + 1] = out[o + 2] = 0;
     for (let i = 0; i < rinks.length; i++) if (inside(rinks[i], u, v)) out[o] = ICE_GRIP;
   } };
+  let before = null;
   function skating(car) {
     const a = car.x - O[0], b = car.z - O[1], u = a * C - b * S, v = a * S + b * C;
     let on = false;
     if (Math.abs(car.y - iceY) < 2) for (let i = 0; i < rinks.length; i++) { const q = rinks[i]; if (u > q.a - 4 && u < q.b + 4 && v > q.c - 4 && v < q.d + 4) on = true; }
-    if (on) world.verge = ICE; else if (world.verge === ICE) world.verge = null;
+    if (on) { if (world.verge !== ICE) { before = world.verge || null; world.verge = ICE; } } else if (world.verge === ICE) world.verge = before;          // (a track's own wheel rules come back: Biķernieki's rallycross)
   }
   const entries = doorsOf(PLAN), entered = over((u, v, y) => { for (let i = 0; i < entries.length; i++) { const w = entries[i], a = u - w[0], b = v - w[1]; if (a * a + b * b < w[2] * w[2]) return true; } return inside(house, u, v) && floorY(u, v) > -Infinity && y > floorY(u, v) - 3 && y < top; });
   const CORNERS = PLAN.hide.filter((_, i) => i % Math.max(1, Math.floor(PLAN.hide.length / 10)) === 0).map(([u, v]) => [X(u, v), Z(u, v)]);

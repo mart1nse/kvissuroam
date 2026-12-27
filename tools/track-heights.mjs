@@ -16,7 +16,7 @@ const LAPS = {
   rapla: { toome: J('rapla').pts, rx: from(sm.pts, sm.finish) },
   hameenlinna: { toome: J('ahvenisto').pts, rx: from(ax.pts, ax.finish) },          // (a ?fin=1 page)
   helsinki: { toome: J('thunder').pts, rx: J('vantaaline').pts },          // (a ?fin=1 page)
-  riga: { toome: J('bikernieki').pts },          // (a ?riga=1 page)
+  riga: { toome: J('bikernieki').pts, rx: J('bikrxline').pts },          // (a ?riga=1 page)
 };
 // (node tools/track-heights.mjs rapla,hameenlinna: only those cities, the others kept as they are in the file)
 const ONLY = process.argv[2]?.split(',');

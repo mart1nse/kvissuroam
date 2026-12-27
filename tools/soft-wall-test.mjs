@@ -14,7 +14,7 @@ globalThis.location = { search: '?fin=1&city=hameenlinna', href: 'http://localho
 const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] }, logLevel: 'error' });
 const load = (f) => vite.ssrLoadModule(f);
 const { softCovers, backSolids } = await load('/src/world/hml/softcovers.js');
-const { sheets, seenSolids, SCRUB } = await load('/src/world/hml/seen.js');
+const { sheets, seenSolids, SCRUB, SCRUB_LIGHT, scrubAt } = await load('/src/world/hml/seen.js');
 const RAILS = (await load('/src/world/hml/rails.js')).default;
 const { createCar, stepCar } = await load('/src/cars/physics.js');
 const { tickTyreWalls, mendTyreWalls } = await load('/src/cars/tyrewall.js');
@@ -39,7 +39,8 @@ function worldOf(kind) {
   const W = { meta: { riverLevel: -10 }, wheelGround: true, waterLevelAt: () => -100, sdfAt: () => 100, sdfGrad: (x, z, o) => o, heightAt: () => 0, floorAt: () => 0, kerbAt: () => 0,
     surfaceAt: (x, z) => { let bd = 1e9, bi = 0; for (const i of near.get(Math.round(x / 20) * 4096 + Math.round(z / 20)) || []) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bd < (HW[bi] + 0.6) ** 2 || (bd < 22 ** 2 && runOff(x, z, bi)) ? 1 : 2; },
     solidsNear(x, z, reach, out) { out.length = 0; const seen = new Set(); cells({ x, z }, reach, (k) => { for (const b of grid.get(k) || []) if (!seen.has(b)) { seen.add(b); if (Math.abs(b.x - x) <= reach + b.hx + b.hz && Math.abs(b.z - z) <= reach + b.hx + b.hz) out.push(b); } }); return out; } };
-  const covers = kind === 'soft' ? softCovers(W) : null, list = railBoxes.concat(kind === 'soft' ? backSolids().map((b) => ({ ...b, back: true })) : kind === 'hard' ? seenSolids().filter((b) => b.cover) : []).map((b) => ({ ...b, scrub: kind === 'soft' && !b.back ? SCRUB : 0 }));   // (the game's own; the other two as nothing took any speed)
+  const covers = kind === 'soft' ? softCovers(W) : null, list = railBoxes.concat(kind === 'soft' ? backSolids().map((b) => ({ ...b, back: true })) : kind === 'hard' ? seenSolids().filter((b) => b.cover) : []).map((b) => ({ ...b, scrub: kind === 'soft' && !b.back ? scrubAt(b.x, b.z) : 0 }));   // (the game's own; the other two as nothing took any speed)
+  W.wallSwing = kind === 'soft';
   for (const b of list) cells(b, Math.hypot(b.hx, b.hz), (k) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); });
   return Object.assign(W, { covers, kind });
 }
@@ -185,6 +186,39 @@ if (process.argv[2] !== 'search') {
   const a = corner(open, RAIL.at, RAIL.road), b = corner(hard, RAIL.at, RAIL.free), c = corner(soft, RAIL.at, RAIL.free), d = corner(soft, RAIL.at, RAIL.lean);
   console.log(`rail, 1400 to 1600 m: the road ${a.t.toFixed(2)} s, along rails that take nothing ${b.t.toFixed(2)}, the same way along the game's ${c.t > 90 ? 'stopped' : c.t.toFixed(2)}, the best way along them ${d.t.toFixed(2)}`);
   ok(a.t < 90 && b.t < a.t - 0.5 && c.t > a.t + 0.1 && d.t > a.t + 0.1, 'leaning on the rail is slower than the road');
+
+  // the hard walls take that much only where riding them could win time, and there too a hard hit throws the car off and round (Martin, 27 Dec 2026: "leave
+  // stickyness only to the places where potential time win and even there use some spin animation")
+  console.log('\nhow much the hard walls take, and a hard hit on one');
+  const own = railBoxes.map((b) => [scrubAt(b.x, b.z), b.hx * 2]), sum = (f) => own.reduce((q, [k, l]) => q + (f(k) ? l : 0), 0), share = sum((k) => k === SCRUB) / sum(() => true);
+  // (the walls outside the bends where a ride came near the road's, [side, m]; and some where none did)
+  const beside = ([side, m]) => { const i = Math.round(m / M), r = right(i); let best = 1e9, k = null; for (const b of railBoxes) { const dx = b.x - P[at(i)][0], dz = b.z - P[at(i)][1], u = (dx * r[0] + dz * r[1]) * side, d = Math.hypot(dx, dz); if (u > 0 && d < best && d < 20) { best = d; k = scrubAt(b.x, b.z); } } return k; };
+  const must = [[-1, 170], [-1, 300], [1, 540], [1, 760], [-1, 1030], [1, 1340], [1, 1460], [1, 1540], [-1, 2400], [1, 20]], free = [[1, 930], [1, 1700], [-1, 1880], [-1, 2150], [-1, 2560], [1, 2570]];
+  console.log(`${Math.round(share * 100)} % of the rails and walls take much; at the paying bends ${must.map(beside).join(' ')}; elsewhere ${free.map(beside).join(' ')}`);
+  ok(share > 0.3 && share < 0.65 && must.every((q) => beside(q) === SCRUB) && free.every((q) => beside(q) === SCRUB_LIGHT), 'much where it pays, little elsewhere');
+  const flat = (scrub, swing) => { const row = Array.from({ length: 40 }, (_, k) => ({ x: k * 11, z: 5, yaw: 0, hx: 5.53, hz: 0.1, scrub }));
+    return { meta: { riverLevel: -10 }, wheelGround: true, wallSwing: swing, waterLevelAt: () => -100, sdfAt: () => 100, sdfGrad: (x, z, o) => o, heightAt: () => 0, floorAt: () => 0, kerbAt: () => 0, surfaceAt: () => 1,
+      solidsNear(x, z, reach, out) { out.length = 0; for (const b of row) if (Math.abs(b.x - x) <= reach + 6 && Math.abs(b.z - z) <= reach + 6) out.push(b); return out; } }; };
+  // (steered straight again after a touch, `back`; the speed a quarter of a second and a second after it, how far it is swung round, how far it leans)
+  const slam = (w, id, kmh, deg, back) => {
+    const a = deg * Math.PI / 180, car = createCar(CARS[id], { x: 5, z: 1, yaw: Math.PI / 2 + a, y: 0.02 }), o = { soon: 0, later: 0, swung: 0, lean: 0 }; car.crashDice = 0.3;
+    for (let k = 0; k < 20; k++) stepCar(car, {}, w, DT); car.vx = kmh / 3.6; car.gear = 3;
+    for (let k = 0, hit = null, yaw = 0; k < 400 && (hit === null || k <= hit + 60); k++) {
+      car.hit = 0; stepCar(car, { up: 0.6, steer: back && hit !== null ? Math.max(-1, Math.min(1, (Math.PI / 2 - car.yaw - 0.01) * 3)) : 0 }, w, DT);
+      if (hit === null) { if (car.hit > 0.02) { hit = k; yaw = car.yaw; } continue; }
+      const v = Math.hypot(car.vx, car.vy) * 3.6; if (k === hit + 15) o.soon = v; if (k === hit + 60) o.later = v;
+      o.swung = Math.max(o.swung, Math.abs(car.yaw - yaw) * 57.3); o.lean = Math.max(o.lean, Math.abs(car.roll) * 57.3);
+    }
+    return o; };
+  const says = (o) => `${Math.round(o.soon)} km/h a quarter of a second later, ${Math.round(o.later)} after one, swung ${Math.round(o.swung)} deg, leaning ${o.lean.toFixed(0)}`;
+  for (const id of ['m3', 'w201', 'gt3rs']) {
+    const dead = slam(flat(SCRUB, false), id, 120, 20), much = slam(flat(SCRUB, true), id, 120, 20), little = slam(flat(SCRUB_LIGHT, true), id, 120, 20);
+    console.log(`${id}, 120 km/h at 20 deg: ${says(much)}; where walls take little ${says(little)}; before, everywhere: ${says(dead)}`);
+    ok(much.soon > dead.soon + 20 && much.soon > 40 && much.swung > 15 && much.lean > 3 && much.lean < 30 && little.swung > 15, `${id}: a hard hit swings the car and does not stop it dead`);
+    const plain = slam(flat(0, false), id, 120, 3, true), touch = slam(flat(SCRUB_LIGHT, true), id, 120, 3, true), rub = slam(flat(SCRUB, true), id, 120, 3, true);
+    console.log(`   a touch at 3 deg, a second later: ${Math.round(plain.later)} km/h at a wall that takes nothing, ${Math.round(touch.later)} where they take little, ${Math.round(rub.later)} where much`);
+    ok(touch.later > plain.later - 4 && rub.later < touch.later, `${id}: a light touch costs hardly anything where riding wins nothing`);
+  }
 }
 if (process.argv[2] === 'search') {
   // (a plain search: many starts, the better ones changed a little at a time; `lean`: only ways that touch the wall count)

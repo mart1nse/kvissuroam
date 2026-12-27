@@ -628,6 +628,10 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   The steel rails, the wall of blocks and the bridge's railings do not give, and take speed instead for as long as a car leans on them (`SCRUB` in `src/world/hml/seen.js`, Helsinki
   Thunder's own way; Martin, the same day: "do cheating and edge case and innovative approaches checks"): leaning on them cost nothing, and an M3 flat out along the rail at 1,400 to 1,600 m
   was 1.3 s quicker than on the road, a third of a second in the first bend, with no penalty. The same test holds that bend. On a drift run they take nothing.
+  So much only where it could win time since the day after (Martin: "leave stickyness only to the places where potential time win and even there use some spin animation"): the outsides of seven
+  stretches (`OUTER` there, by metres), half of all the walls, and three on the rallycross (`OUTER_RX`). They are the bends whose quickest ride along the wall, searched in all 17 with an M3 and a GT3 RS,
+  came within some 0.7 s of the road's while the walls took a seventh of it (`SCRUB_LIGHT`), which is what all others take now. And a hard hit throws the car off, round and onto its springs, and takes the rest of the
+  speed in the next second (`world.wallSwing`, Helsinki Thunder's), on both.
   The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from

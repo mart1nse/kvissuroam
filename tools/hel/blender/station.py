@@ -38,11 +38,7 @@ for i in range(1, n - 1): F.quad('lamp', [(E[0][0], -1.03, E[0][1]), (E[i][0], -
 F.box('metal', M - 0.04, M + 0.04, -1.03, -1.0, 11.1, 11.72, IRON, ''); F.box('metal', M - 0.42, M + 0.03, -1.03, -1.0, 11.11, 11.19, IRON, '')
 F.box('ashlar', 0, 2 * W, -1.5, 0.0, 7.4, 8.4, G, 'b')                                       # (the beam under it, behind the canopy)
 for s0, s1 in ((0, 1.6), (4.6, 5.6), (8.4, 9.4), (12.6, 13.6), (16.4, 17.4), (20.4, 22.0)): F.box('ashlar', s0, s1, -1.5, 0.0, 3.6, 7.4, dim(G, 0.9), 'bt')
-for s0, s1 in ((1.6, 4.6), (5.6, 8.4), (9.4, 12.6), (13.6, 16.4), (17.4, 20.4)):
-    F.quad('lamp', [(s0, -1.45, 4.0), (s1, -1.45, 4.0), (s1, -1.45, 7.4), (s0, -1.45, 7.4)], lambda a, b, y: 0xa87c4e if y < 5 else 0xe6b878, cc, True)
-    m = max(2, round((s1 - s0) / 0.95))
-    for i in range(m + 1): s = s0 + (s1 - s0) * i / m; F.box('wood', s - 0.09, s + 0.09, -1.45, -1.3, 4.0, 7.4, 0x6a4733, 'bt')
-    for y in (4.0, 6.35, 7.25): F.box('wood', s0, s1, -1.45, -1.32, y, y + (0.5 if y < 5 else 0.14), 0x6a4733, 'lr')
+# (the five doors between them stand open into the hall: in_station.py, whose far sheets light them from afar)
 F.box('metal', 0.1, 2 * W - 0.1, 0.0, 5.4, 7.55, 7.75, dim(COP, 0.55), ''); F.mould(0.0, 2 * W, 7.55, [(5.4, 0.0), (5.5, 0.05), (5.5, 0.55), (5.75, 0.62), (5.75, 0.85), (0.0, 1.05)], COP, 'metal', ends=False)
 for s, sg in ((0.0, -1), (2 * W, 1)): F.quad('metal', [(s, 0, 7.55), (s, 5.5, 7.55), (s, 5.75, 8.4), (s, 0, 8.6)], COP, (sg, 0, 0))
 for i in range(44): s = 0.25 + (2 * W - 0.5) * i / 43; F.kf and q.box('metal', *(lambda p: (p[0] - 0.05, p[0] + 0.05, p[1] - 0.03, p[1] + 0.05))(t.P(s - W, v(ZF) + 5.5)), 7.35, 7.62, COP, '')
@@ -150,8 +146,8 @@ for (a, b) in (((-273.75, z1), (-250.0, z1)), ((-250.0, z1), (-250.0, z0)), ((-2
 for w, h, d in ((23.7, 0.35, 0.5), (23.6, 0.85, 0.0), (22.6, 0.25, -0.3)): y = {0.35: 21.85, 0.85: 22.2, 0.25: 23.05}[h]; block(t, 'metal', cu, cv, w + 2 * d, 17.4 + 2 * d + w - 23.7, w + 2 * d - (0.5 if h == 0.85 else 0), 17.4 + 2 * d + w - 23.7 - (0.5 if h == 0.85 else 0), y, y + h, COP if h != 0.85 else dim(COP, 0.95), True, 0.5)
 for i in range(1, 28): s = L * i / 28; Q.box('metal', s - 0.03, s + 0.03, -0.1, 0.06, 22.2, 23.05, dim(COP, 1.1), 'b')
 for s0, s1 in ((0, 2.0), (5.0, 6.0), (11.4, 12.4), (15.4, L)): F.box('ashlar', s0, s1, -1.3, 0.0, 3.4, 7.4, dim(G, 0.9), 'bt')                          # (the doors: oak with rows of round lights)
-F.box('ashlar', 2.0, 15.4, -1.3, 0.0, 7.0, 7.4, dim(G, 0.8), 't'); F.quad('ashlar', [(2.0, -1.3, 3.4), (15.4, -1.3, 3.4), (15.4, -1.3, 7.0), (2.0, -1.3, 7.0)], dim(G, 0.7), N)
-for s0, s1 in ((2.4, 4.6), (6.4, 8.5), (8.9, 11.0), (12.8, 15.0)):
+F.box('ashlar', 2.0, 15.4, -1.3, 0.0, 7.0, 7.4, dim(G, 0.8), 't'); [F.quad('ashlar', [(a, -1.3, 3.4), (b, -1.3, 3.4), (b, -1.3, 7.0), (a, -1.3, 7.0)], dim(G, 0.7), N) for a, b in ((2.0, 6.4), (11.0, 15.4))]          # (the middle pair stands open: in_station.py)
+for s0, s1 in ((2.4, 4.6), (12.8, 15.0)):
     F.box('wood', s0, s1, -1.3, -1.12, 4.0, 6.8, 0xb9813f, 'b'); w = (s1 - s0) / 2
     for e in (0, 1):
         for c in (0, 1):
@@ -206,9 +202,8 @@ t.dome(cx, cz, 49.9, 2.35, 1.75, COP, 16, 5, 'metal', 8); t.lathe('metal', cx, c
 
 # ---- the open gallery between the tower and the east block, and that block with its copper gable
 F = t.front((u(-161.3), v(9755.0)), (u(-161.3), v(9738.0)), 14.6, 1.8, G, part='ashlar', proud=0.1, seed=11)
-for i in range(5): F.cut(1.9 + 3.3 * i, 2.35, 3.0, 11.8, depth=0.9)
-F.quad('plaster', [(0, -3.0, 2.0), (F.L, -3.0, 2.0), (F.L, -3.0, 14.6), (0, -3.0, 14.6)], dim(G, 0.62), F.dirs()[0]); F.box('metal', 0, F.L, -3.2, 0.0, 14.3, 14.5, dim(ROOF, 0.9), 'tb')
-for i in range(5): s = 1.9 + 3.3 * i; F.box('lamp' if i % 2 else 'glass', s - 0.95, s + 0.95, -3.0, -2.94, 3.0, 6.2, 0xe6b878 if i % 2 else 0x39404c, 'n', bool(i % 2)); F.box('metal', s - 0.04, s + 0.04, -2.94, -2.88, 3.0, 6.2, IRON, 'n'); F.box('glass', s - 0.95, s + 0.95, -3.0, -2.94, 7.4, 11.4, 0x39404c, 'n')
+for i in range(5): F.cut(1.9 + 3.3 * i, 2.75, 2.2, 11.8, depth=1.0)                                 # (open into the hall behind it: in_station.py)
+F.box('metal', 0, F.L, -3.2, 0.0, 14.3, 14.5, dim(ROOF, 0.9), 'tb')
 S.bare(-172.0, 9737.0, -157.0, 9757.0); S.bare(-279.5, 9612.0, -267.5, 9786.0)
 F.mould(0, F.L, 14.5, [(0.0, 0), (0.3, 0.05), (0.55, 0.3), (0.55, 0.5), (0.0, 0.6)], COP, 'metal'); F.done()
 EB = [(9738.3, 18.4), (9737.4, 20.4), (9735.4, 22.2), (9732.6, 23.7), (9728.5, 24.4), (9724.4, 23.7), (9721.6, 22.2), (9719.6, 20.4), (9718.7, 18.4)]
@@ -242,13 +237,14 @@ WO = [(-273.4, 14.75), (-271.4, 18.9), (-269.0, 20.0), (-264.0, 20.7), (-258.4, 
 vault(t, 'metal', (0, v(9612.0)), (0, v(9716.2)), [(u(x), y) for x, y in WO], ROOF, sharp=0.93, ends='a', endpart='plaster', endcol=RED); dormers(-273.0, -1, 9614, 9715, 23, 15.3, RED, lit=0.5); dormers(-271.5, -1, 9717.5, 9734.5, 5, 16.2, dim(ROOF, 1.2), lit=0.5); dormers(-270.3, -1, 9764.0, 9780.4, 5, 16.2, ZINC, lit=0.8)
 
 # ---- the sides that look at the tracks: shops under the roof, a yellow wall over them, and the glass roof on its black posts
-def inner(a, b, top, y0, col, n, seed, shops=True):
+def inner(a, b, top, y0, col, n, seed, shops=True, ways=()):
     F = t.front((u(a[0]), v(a[1])), (u(b[0]), v(b[1])), top, y0, col, proud=0.0, seed=seed, lit=0.35); w = F.L / n
     for i in range(n):
-        if shops: F.cut(w * (i + 0.5), w * 0.78, 4.1, 7.0, depth=0.3); F.quad('lamp', [(w * (i + 0.11), -0.3, 4.1), (w * (i + 0.89), -0.3, 4.1), (w * (i + 0.89), -0.3, 7.0), (w * (i + 0.11), -0.3, 7.0)], lambda p, r, y: 0xa87848 if y < 5 else 0xf2c78a, F.dirs()[0], True)
+        if i in ways: F.cut(w * (i + 0.5), w * 0.78, 3.4, 7.0, depth=0.02)                        # (a way through from the concourse: in_station.py)
+        elif shops: F.cut(w * (i + 0.5), w * 0.78, 4.1, 7.0, depth=0.3); F.quad('lamp', [(w * (i + 0.11), -0.3, 4.1), (w * (i + 0.89), -0.3, 4.1), (w * (i + 0.89), -0.3, 7.0), (w * (i + 0.11), -0.3, 7.0)], lambda p, r, y: 0xa87848 if y < 5 else 0xf2c78a, F.dirs()[0], True)
         F.win(w * (i + 0.5), w * 0.42, 9.0, 11.4, panes=(3, 3), depth=0.2, sill=None, curtain=False)
     F.done()
-inner((-181.4, 9740.3), (-251.6, 9740.3), 15.8, 3.4, OCH, 14, 31); inner((-252.0, 9740.3), (-254.2, 9612.6), 14.75, 3.0, dim(OCH, 0.97), 24, 32); inner((-181.6, 9640.0), (-181.6, 9740.3), 17.95, 3.0, dim(OCH, 0.97), 20, 33); inner((-181.6, 9577.0), (-181.6, 9640.0), 17.95, 3.0, dim(OCH, 0.97), 12, 34, False)
+inner((-181.4, 9740.3), (-251.6, 9740.3), 15.8, 3.4, OCH, 14, 31, ways=(6, 10)); inner((-252.0, 9740.3), (-254.2, 9612.6), 14.75, 3.0, dim(OCH, 0.97), 24, 32); inner((-181.6, 9640.0), (-181.6, 9740.3), 17.95, 3.0, dim(OCH, 0.97), 20, 33); inner((-181.6, 9577.0), (-181.6, 9640.0), 17.95, 3.0, dim(OCH, 0.97), 12, 34, False)
 GL = [(-250.6, 13.6), (-246.5, 14.0), (-243.0, 12.6), (-238.0, 14.8), (-231.0, 14.9), (-227.0, 12.6), (-222.0, 14.8), (-214.6, 14.9), (-211.0, 12.6), (-206.0, 14.8), (-198.6, 14.9), (-195.0, 12.6), (-190.0, 13.9), (-184.0, 13.9)]
 PALE, SOLID = 0xb9cbd4, 0x8f979c; kinds = [PALE, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID]; N0, N1 = 9560.0, 9722.5
 # (the tracks run 1.27 degrees off the house's own line, and the roof and its posts, which stand between the two tracks of a pair, with them)

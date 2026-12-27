@@ -17,6 +17,7 @@ O = (1270.0, 2570.0)
 S = Site('jaani', O, 4.0); k, f = Kit(S.y0), Kit(S.y0); t = S.turn(k, O, -16.3, f); q, plain = t.small(), S.turn(k, O, 0, f).small()       # u from the tower to the choir, v to the garden (south)
 B, BP, PALE, ROOF, CORN, ORANGE, TERRA, YEL, WH = 0xa85f4b, 0xb96f56, 0xdcd4c6, 0x4b525c, 0xb9b2a6, 0xc4764a, 0xc98465, 0xe6d6a0, 0xf1ece2
 FOOT = 2.8
+WAY, NORTH = 3.4, 3.2                                                              # how wide its two doorways stand open (jaanihall.py has the same)
 W_ = brickwork(S, t, B, BP, FOOT, 22.7); wall, eaves, slope = W_.wall, W_.eaves, W_.slope
 P = lambda u, v: (t.P(u, v)[0] + O[0], t.P(u, v)[1] + O[1])
 
@@ -102,13 +103,11 @@ def west(a, b):
     pale(F, 0.8, F.L - 0.8, 15.6, 0.45)
     # the porch: 1.7 m before the wall, its gable steep, the doorway stepping in through it
     out, h, y0, yk, top = 1.7, 4.0, FOOT, 8.6, 15.4; G = t.front(F_(F, c - h, out), F_(F, c + h, out), [(0, yk), (h, top), (2 * h, yk)], y0, B, part='brick', proud=0.0, yg=lambda s: 4.15, foot=0.9)
-    A = opening(G, h, 2.1, 4.15, 8.3, 1.9, orders=5, order=0.26, deep=0.27, fill='wood', tone=0x7b4d3a, sill=None, step=1.3, n=4); d = -1.62
-    G.box('wood', h - 0.05, h + 0.05, d, d + 0.08, 4.15, 8.2, 0x5d3a2c, 'b'); G.box('wood', h - 1.05, h + 1.05, d, d + 0.1, 6.9, 7.08, 0x5d3a2c, 'lr')
-    for x in (-0.8, -0.3, 0.3, 0.8):
-        for y in (4.5, 5.7): G.box('wood', h + x - 0.19, h + x + 0.19, d, d + 0.04, y, y + 0.95, 0x8d5a44, 'b')
+    # (open, and wider than in life, 2.1 m: a car drives in here, jaanihall.py; the tower's own wall behind the porch is cut out over the whole doorway)
+    A = opening(G, h, WAY, 4.15, 8.3, 2.2, orders=5, order=0.26, deep=0.27, fill=None, sill=None, step=1.3, n=4); F.cut(c, WAY, 4.15, 8.3, 'point', 2.2, 0.12)
     for i in range(6):                                                           # (a slim round shaft in every step)
-        for g_ in (-1, 1): x = h + g_ * (1.05 + 0.26 * i + 0.02); p = G.P(x, -0.27 * (5 - i) - 0.02, 0); (G.kf or k).lathe('brick', p[0], p[1], [(0.075, 4.2), (0.075, 7.0), (0.11, 7.05), (0.11, 7.2)], BP, 6)
-    G.box('stone', h - 1.4, h + 1.4, -1.7, 0.4, 3.6, 4.2, 0xb9aea2, 'b')
+        for g_ in (-1, 1): x = h + g_ * (WAY / 2 + 0.26 * i + 0.02); p = G.P(x, -0.27 * (5 - i) - 0.02, 0); (G.kf or k).lathe('brick', p[0], p[1], [(0.075, 4.2), (0.075, 7.0), (0.11, 7.05), (0.11, 7.2)], BP, 6)
+    G.box('stone', h - WAY / 2 - 0.3, h + WAY / 2 + 0.3, -1.75, 0.4, 3.6, 4.16, 0xb9aea2, 'b')
     rows = ((9.85, 7, 0.64), (11.2, 5, 0.64), (12.5, 3, 0.64)); m = 0
     for y, n, w in rows:
         for i in range(n):
@@ -122,7 +121,6 @@ def west(a, b):
         F.quad('brick', [(c + g_ * h, 0, FOOT), (c + g_ * h, out, FOOT), (c + g_ * h, out, yk), (c + g_ * h, 0, yk)], B, (F.d[0] * g_, F.d[1] * g_, 0))
         F.box('stone', c + g_ * h - 0.3, c + g_ * h + 0.3, out - 0.3, out + 0.12, FOOT, 5.4, 0xb9aea2, 'b')
     F.done(ends='')
-    u, v = t.uv_(F, c, out) if hasattr(t, 'uv_') else (U0 - out / 2, 0.0); S.solid(*P(U0 - out / 2, 0.0), -16.3, out / 2 + 0.1, h, 15.0)
 
 
 def F_(F, s, o):
@@ -162,7 +160,7 @@ def nave():
         F = wall((a0, 6.0), (a1, 6.0), 22.7, y0=15.0) if g > 0 else wall((a1, -6.0), (a0, -6.0), 22.7, y0=15.0); s = (lambda u: u - a0) if g > 0 else (lambda u: a1 - u)
         for u0, u1 in zip(BUT, BUT[1:]):
             opening(F, s((u0 + u1) / 2), 1.75, 18.2, 20.75, 0.87, 'round', 2, 0.24, 0.16, 3, bars=0.6)
-        for u in BUT[1:-1]: W_.buttress(F, s(u), 0.75, 0.5, 21.2, cap=0x4a5a52)
+        for u in BUT[1:-1]: W_.buttress(F, s(u), 0.75, 0.5, 21.2, cap=0x4a5a52, foot=15.0)
         eaves(F, 22.7, 'arches'); F.done(ends='')
         for u in BUT[2:5:2]: F.pipe(s(u) + 0.6, 18.0, 22.4, 0x4a4543, 0.07)
     y, r, e = 22.72, 30.05, 6.45
@@ -189,7 +187,7 @@ def aisle(g):
         if g > 0 and -1.0 < u < 22: continue                                           # (the later rooms stand before these)
         if g < 0 and i == 2:                                                       # (over the north door the window is short)
             opening(F, s(u), 1.75, 10.9, 13.6, 1.3, orders=2, lights=3); a, b = BUT[i + 1] + 0.42, BUT[i] - 0.42; G = wall((b, ve - 1.0), (a, ve - 1.0), 9.3); h = G.L / 2
-            opening(G, h, 1.7, 4.15, 7.5, 1.25, orders=3, order=0.24, deep=0.19, fill='wood', tone=0x6f4636, sill=None, n=4); G.box('wood', h - 0.04, h + 0.04, -0.76, -0.7, 4.15, 7.4, 0x553528, 'b'); G.box('stone', h - 1.6, h + 1.6, -0.9, 0.5, 3.4, 4.2, 0xb9aea2, 'b'); eaves(G, 9.3, None, gut=False); G.plinth(0.55, 0xb9aea2, 0.07, 'stone'); G.done(ends='')
+            opening(G, h, NORTH, 4.15, 7.6, 1.6, orders=2, order=0.24, deep=0.28, fill=None, sill=None, n=4); F.cut(s(u), NORTH, 4.15, 7.6, 'point', 1.6, 0.05); G.box('stone', h - 1.9, h + 1.9, -1.05, 0.5, 3.4, 4.16, 0xb9aea2, 'b'); eaves(G, 9.3, None, gut=False); G.plinth(0.55, 0xb9aea2, 0.07, 'stone'); G.done(ends='')
             slope((b, ve - 1.4), (a, ve - 1.4), None, None, (b, ve), (a, ve), 9.3, None, 10.3, ROOF, 0.75); continue
         opening(F, s(u), 1.75, 7.7, 13.6, 1.5, orders=2, lights=3)
     for u in BUT + [w0 + 0.43]:
@@ -288,14 +286,20 @@ def rooms():
 
 def yard():
     """The low wall of field stones along the street under its slabs, the iron lantern at the chapel."""
-    L, top = [(-30.4, -10.0), (-28.5, -2.0), (-26.6, 5.0), (-24.8, 12.0), (-23.0, 19.0), (-21.6, 24.6)], 6.08
+    L, top = [(-30.4, -10.0), (-28.86, -3.5), (-27.0, 3.5), (-26.6, 5.0), (-24.8, 12.0), (-23.0, 19.0), (-21.6, 24.6)], 6.08
     for a, b in zip(L, L[1:]):
+        if a == L[1]: continue                                                        # (open before the great doorway, for the cars that drive in: a way of setts goes down to it from the street)
         d = (b[0] - a[0], b[1] - a[1]); l = math.hypot(*d); T = t.turn(a, math.degrees(math.atan2(d[1], d[0]))); y0 = 3.4
         for g in (-1, 1): T.face('rubble', [(0, g * 0.25, y0), (l, g * 0.25, y0), (l, g * 0.25, top), (0, g * 0.25, top)], 0xa9998a, (0, g, 0))
         n = max(1, round(l / 1.1))
         for i in range(n): x0, x1 = l * i / n + 0.015, l * (i + 1) / n - 0.015; T.box('concrete', x0, x1, -0.36, 0.36, top, top + 0.1, dim(0xbdb6ab, 0.96 + 0.05 * (i % 2)), '')
         S.wall(P(*a), P(*b), top=6.15, half=0.3, both=True)
-    for p in (L[0], L[-1]): t.box('rubble', p[0] - 0.42, p[0] + 0.42, p[1] - 0.42, p[1] + 0.42, 3.4, 6.1, 0xa9998a, 'b')
+    u0, u1, y0, y1 = -27.9, -22.4, 5.36, 4.15; Q = [(-28.9, -3.5), (u1, -3.5), (u1, 3.5), (-27.0, 3.5)]; at = lambda u: y1 + (y0 - y1) * min(1.0, max(0.0, (u1 - u) / (u1 - u0)))
+    S.slab([P(u0, -3.5), P(u1, -3.5), P(u1, 3.5), P(u0, 3.5)], [(*P(u0, -3.5), y0), (*P(u1, -3.5), y1), (*P(u1, 3.5), y1)])
+    for i in range(5): a, b = u0 + (u1 - u0) * i / 5, u0 + (u1 - u0) * (i + 1) / 5; t.face('setts', [(a, -3.5, at(a)), (b, -3.5, at(b)), (b, 3.5, at(b)), (a, 3.5, at(a))], 0xb3aaa0, (0, 0, 1))
+    gate = [P(-31.5, -4.2), P(-21, -4.2), P(-21, 4.2), P(-30, 4.2)]; S.clear(*gate); S.ground('setts', *gate)            # (nor any shrub in the way in)
+    for g in (-1, 1): t.face('rubble', [(u0, g * 3.5, 3.4), (u1, g * 3.5, 3.4), (u1, g * 3.5, y1), (u0, g * 3.5, y0)], 0xa9998a, (0, g, 0)); t.bar('concrete', (u0, g * 3.5, y0 + 0.02), (u1, g * 3.5, y1 + 0.02), 0.22, 0.16, 0xbdb6ab)
+    for p in (L[0], L[1], L[2], L[-1]): t.box('rubble', p[0] - 0.42, p[0] + 0.42, p[1] - 0.42, p[1] + 0.42, 3.4, 6.1, 0xa9998a, 'b')
     F = wall((-14.3, 10.2), (-7, 10.2), 8.0); s, y = 1.2, 8.2; K = f
     F.k = K; F.box('paint', s - 0.03, s + 0.03, 0, 0.95, y, y + 0.06, 0x2c2d32, ''); F.box('paint', s - 0.03, s + 0.03, 0, 0.05, y - 0.7, y + 0.2, 0x2c2d32, ''); K.tube('paint', [F.P(s, 0.03, y - 0.6), F.P(s, 0.45, y - 0.45), F.P(s, 0.85, y)], 0.022, 0x2c2d32, 5); p = F.P(s, 0.95, 0)
     K.lathe('lamp', p[0], p[1], [(0.12, y + 0.12), (0.24, y + 0.75)], 0xffdca2, 6, cap=False); K.lathe('paint', p[0], p[1], [(0.03, y), (0.14, y + 0.12)], 0x2c2d32, 6, cap=False); K.lathe('paint', p[0], p[1], [(0.3, y + 0.75), (0.16, y + 0.92), (0.05, y + 1.0), (0.03, y + 1.15)], 0x2c2d32, 6)

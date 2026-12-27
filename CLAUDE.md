@@ -118,6 +118,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   wider; 26 to 15 ms on LOW, the picture the same to the eye). Something new drawn as many small pieces or copies says
   in `applyFx` what a lower rung keeps of it. And the ground's program reads the gravel picture only where gravel, earth
   or an edge's spilt sand shows (two reads fewer a pixel elsewhere, the picture the same to the bit).
+- A landmark's list of triangles goes with its corners (`cardOnlyIndex`), and a picture that comes with its own smaller copies as numbers through `cardOnlyLevels` (27 Dec 2026: 11 and 9 MB of a phone's page
+  in Helsinki's centre held for nothing; all in `src/world/cardonly.js`).
 - Every live buffer on a phone's page, by who made it (the same night; an iPhone-like page after 1.2 km through
   Tartu's centre: the scripts' own objects 94 MB, typed lists 250 to 320 MB, of which the scene's shapes only 60). The
   typed lists' makers were counted by wrapping their constructors, the workers' messages, `getImageData` and `slice`
@@ -2683,14 +2685,19 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   its line in `LAMPS`, measured square on from both ends; another dark city one `export` line in its `src/cities/<city>.js`. Any other light that goes along with a car is laid on there the same way (on
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
   Two soft beams stand before each car, one from each head lamp (he, that evening, with two pictures: "show some kind of a double valgusvihk from the front lights when looking from the sides, and
-  looking Back? and for other cars you shoudl see them too ... a bit from the chase aswell but less dramatic"): narrow, flat, dark between the two, down to the road, which has two bands of light near
-  the car under them; half as strong for an eye behind the car, none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
+  looking Back? and for other cars you shoudl see them too ... a bit from the chase aswell but less dramatic"): dark between the two, down to the road, which has two bands of light near
+  the car under them; seven tenths as strong for an eye behind the car, none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
   wide"): they were looked for step by step along a pixel's way, with a pattern in them. A beam is worked out whole now (`lampBeam` of `CAR_AIR` there): what a straight way goes through of a cone has an
-  answer in a few figures, so there is no step, stripe or grain. And where something hangs in the air ("some more unifortm glow if driving through fog and dust and leaves") one soft even glow before the
+  answer in a few figures, so there is no step or grain.
+  Since the night after they open into a fan as wide as they do in life, their under side on the road some 4 m ahead (`WIDER`, `DOWN`, `FLAT`), with a touch of rays (`rayIn`: soft lines out from the lamp by
+  the one figure that is the same all along such a line, so they cost nothing and stand still; he: "fan out a bit more and then fade out into the road ... just a touch or ray-ness"). And as the car nods,
+  leans and turns the white goes over to blue and lilac, as a xenon's lens has it at its edge (`flash`, `S.hue`; he: "changed to blue and lilac in some logical lighty way"): by how far the body stands off from the
+  last second's mean, so a hill or a car at rest is white; an eye on the edge of another car's beam sees its glass flash. And where something hangs in the air ("some more unifortm glow if driving through fog and dust and leaves") one soft even glow before the
   nose and a red one behind the tail (`?carrays=0` neither; the look's `clrays` CAR LIGHT BEAMS). How thick it is at a place says `thickAt(x, y, z)` (`src/thickair.js`): the mists, the steam, tyre
   smoke, dust and whirled up leaves each answer for themselves (`thickens`), and so does whatever else is to drift over a road there. All of it is lines in the pass that works out the sun's rays small
-  (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, has no spokes and no
+  (`LIGHT` in `src/look.js`, handed over as `carAir`), which runs there on every level already: no pass, program or picture more. A new small light in the air goes in there too, has no
   hard edges, stays off other cars' paint, and is never thinner than half a pixel of that pass (a quarter of the frame), or it is a row of dots far off.
+  How others see them: `node tools/car-lights-mp-test.mjs` (after `npm run build`; two players in the real room, a computer's and a phone's picture). Sixty lit cars are 0.08 ms of a frame and one drawing.
   And they give less where there is light already ("a bit of less intensity wehn other light mirroring or strong light is available around"): a car a quarter less under a row of street lamps, each spot
   the less the brighter it is without them (`shyOf` in `src/temporal.js`). A new light meant for the road ahead of a car is held back by the same line.
   And in LED white, with each car's own lamps behind (he, that afternoon: "more led color, an perhaps abit of a neony blue and purple touchj, very subtle ... throw a little less light ... stoney
@@ -2864,8 +2871,7 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   Toomemägi with "Ahvenisto amount ... some with smaller grain size"): bits a metre, how many small grains among them, how far a ridge runs on after a bend. No bit is larger than `BIG`. A phone is laid two fifths of them
   from the start (`PHONE`), never all and most thrown away; the most that are ever round a car are `caps`, so a denser lap costs its shapes there and nothing else.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
-  them, and only where mist, smoke, dust or whirled leaves hang in it (the two beams in clear air want Finland's dark), weaker by how much brighter that evening is. The last lines of
-  `src/cities/estonia.js`.
+  them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`).
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's (`BUILT_UP` in `src/city.js`; Finland's and Riga's pages have it on phones too).
 - A light worked out from the frame's depths asks first whether its pixel can have any (the same day): the lit landmarks are held to their boxes on the screen (`uFloodOn` in `src/floodlight.js`), the lamps' light to one smooth

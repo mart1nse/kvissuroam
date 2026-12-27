@@ -1,6 +1,6 @@
 // Garage additions: the driver name (changeable, never required) and the lap times board,
 // best lap per car of all time and of today, plus this browser's last laps.
-import { api, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, TLN_FLAG, CITY, CITIES, NAMES, OTHERS, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
+import { api, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, TLN_FLAG, CITY, CITIES, NAMES, TITLE, OTHERS, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
 import { CIRCUIT_NAME } from './circuit.js';
 import { tyreIcon } from '../hud.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -262,9 +262,12 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // ever, today: the car's drivers fastest first (just the best when the server's lists are not here)
   function carRows(id, track, ever, today, mine, cell) {
     const n = Math.min(TOP_SHOW, Math.max(1, ever.length, today.length));
-    const open = n > 1 && opened.has(id);
+    // (a car only one driver has a time in opens too when that lap can be watched: its ▶ shows in an open row alone.
+    // Martin 27 Dec 2026, of the 530d's first lap in Tallinn: "cant check replay for 530d")
+    const more = n > 1 || (track !== 'drag' && !!(replayOf(track, ever[0]) || replayOf(track, today[0])));
+    const open = more && opened.has(id);
     const ing = EVERYDAY.has(id) ? ` ing${everyOpen ? '' : ' shut'}` : '';
-    let h = `<tbody class="car${ing}${open ? ' open' : ''}${n === 1 ? ' nomore' : ''}${id === carNow() ? ' cur' : ''}" data-car="${id}"><tr class="main"><th>${CHEV}${escapeHtml(cars[id].short)}</th><td class="rk0"></td><td class="ev">${cell(ever[0], true, track)}</td><td class="td">${cell(today[0], false, track)}</td><td class="you">${mine}</td></tr>`;
+    let h = `<tbody class="car${ing}${open ? ' open' : ''}${more ? '' : ' nomore'}${id === carNow() ? ' cur' : ''}" data-car="${id}"><tr class="main"><th>${CHEV}${escapeHtml(cars[id].short)}</th><td class="rk0"></td><td class="ev">${cell(ever[0], true, track)}</td><td class="td">${cell(today[0], false, track)}</td><td class="you">${mine}</td></tr>`;
     for (let i = 1; i < n; i++) {
       const a = ever[i], t = today[i];
       h += `<tr class="more${i === 1 ? ' first' : ''}${i === n - 1 ? ' last' : ''}"><td class="side"></td><td class="rk">${a || t ? i + 1 : ''}</td><td class="dw">${a ? cell(a, true, track) : '&nbsp;'}</td><td class="dw">${t ? cell(t, false, track) : '&nbsp;'}</td><td class="side"></td></tr>`;
@@ -278,7 +281,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // A record lap whose replay the server keeps (src/race/replay.js) can be watched by clicking its time (Martin,
   // 2026-11-24: no underline or button, something people find as they click around): wherever that time shows.
   // track: the server's name for the circuit ('toomemagi' or 'raadi')
-  const watchable = (track, r) => !!(onWatch && r && mp.board?.rp?.[track]?.[r.car] === r.ms);
+  // (another city's times, 'other-lap' and so on, by that city's board: such a replay plays in its own city, so its
+  // page is loaded first, main.js watchAway; there only the times of an opened car can be pressed, style.css .away)
+  const watchable = (track, r) => !!(onWatch && r && (OTHER_SRV[track] ? oc[VC()].board : mp.board)?.rp?.[OTHER_SRV[track] || track]?.[r.car] === r.ms);
   // The three best drivers' drives in each car are kept (top_drives in worker/index.js) and everyone can watch them
   // (Martin 23 Dec 2026: "start recording (and being able to view by everyone) top3 times on every track fro every
   // car"): such a line of the server's lists says so with its lap's id (rp). The place it is told with: among that
@@ -286,17 +291,17 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const placeOf = (track, r) => (topOf(track)?.top?.[r.car]?.all || []).findIndex((x) => x.rp === r.rp) + 1;
   // where a time's replay is: `track|car` the car's record, `track|car|lap|place` another of the three (''; none)
   const replayOf = (track, r) => {
-    if (!onWatch || !r || track.startsWith('other-')) return '';
-    const pl = r.rp > 0 ? placeOf(track, r) : 0;
-    return pl > 1 || (r.rp > 0 && !watchable(track, r)) ? `${track}|${r.car}|${r.rp}|${pl}` : watchable(track, r) ? `${track}|${r.car}` : '';
+    if (!onWatch || !r) return '';
+    const pl = r.rp > 0 ? placeOf(track, r) : 0, on = OTHER_SRV[track] || track;
+    return pl > 1 || (r.rp > 0 && !watchable(track, r)) ? `${on}|${r.car}|${r.rp}|${pl}` : watchable(track, r) ? `${on}|${r.car}` : '';
   };
   // (a drag strip's time in seconds and thousandths, as on its timeslip)
   const fmtOf = (track, ms) => (track === 'drag' || track === 'other-drag' ? (ms / 1000).toFixed(3) : track === 'velo' || track === 'other-velo' ? fmtTime(ms / 1000, 3) : fmtTime(ms / 1000));
   // (a best drag time's: a ▶ after it as on LAST DRAG RACES, Martin 4 Dec 2026 "add replays to best drag times"; a lap's
   // has the same ▶ only in the rows of a car that is opened, style.css, so the closed table stays plain as he wanted it)
   const time = (track, r) => {
-    const rp = replayOf(track, r);
-    return rp ? `<b class="rp ${track === 'drag' ? 'dbp' : 'tp'}" data-rp="${escapeHtml(rp)}"${track === 'drag' ? ' title="Watch the replay"' : ''}>${fmtOf(track, r.ms)}<i aria-hidden="true">▶</i></b>` : `<b>${fmtOf(track, r.ms)}</b>`;
+    const rp = replayOf(track, r), away = !!OTHER_SRV[track];
+    return rp ? `<b class="rp ${track === 'drag' ? 'dbp' : 'tp'}${away ? ' away' : ''}" data-rp="${escapeHtml(rp)}"${away ? ` title="Watch the replay in ${TITLE[VC()]}"` : track === 'drag' ? ' title="Watch the replay"' : ''}>${fmtOf(track, r.ms)}<i aria-hidden="true">▶</i></b>` : `<b>${fmtOf(track, r.ms)}</b>`;
   };
   const srv = (t) => (t === 'raadi' ? 'raadi' : 'toomemagi');
   const least = (list) => list.reduce((m, r) => (!m || r.ms < m.ms ? r : m), null);
@@ -481,7 +486,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     // city's times; shown once that track's laps were driven with more than one kind)
     const kinds = new Set([...(part?.inputs || []), ...own1.map((l) => l.inp || 'kb')]);
     const ic = (r) => (kinds.size > 1 && r ? inpIcon(r.inp || 'kb') : '') + (t.id === 'rx' ? rxTyres(r) : '');
-    const cell = (r, dated) => (r ? `${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name || '')}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
+    const cell = (r, dated) => (r ? `${ic(r)}${time(srvName, r)}<small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name || '')}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
     const pick = (list, id) => list?.find((r) => r.car === id);
     // (the other room's five a car once they are here; till then its board's one)
     const lists = (id) => { if (otherTop?.[OTHER_SRV[srvName]]) return [topList(srvName, id, 'all'), topList(srvName, id, 'today')]; const e = pick(part?.allTime, id), d = pick(part?.today, id); return [e ? [e] : [], d ? [d] : []]; };
@@ -769,7 +774,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const ot = e.target.closest('[data-otab]');
     if (ot) { otab = ot.dataset.otab; render(); return; }
     const rp = e.target.closest('[data-rp]');
-    if (rp) { keepPlace(); const [track, car, lap, place] = rp.dataset.rp.split('|'); onWatch(track, car, +lap || 0, +place || 0); return; }
+    if (rp) { keepPlace(); const [track, car, lap, place] = rp.dataset.rp.split('|'); onWatch(track, car, +lap || 0, +place || 0, cityView); return; }
     if (e.target.closest('[data-dhrp]')) keepPlace();      // (a race of LAST DRAG RACES: its own click plays it)
     // the everyday cars' row opens or closes the group, in every table at once
     if (e.target.closest('tr.gmain')) {

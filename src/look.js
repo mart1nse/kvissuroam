@@ -841,10 +841,11 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       fit();
       const was = renderer.getRenderTarget(), info = renderer.info, reset = info.autoReset, shadows = renderer.shadowMap.autoUpdate;
       // (the lens blur: on with the glow's rungs, as the streaks are; the distances are written while the frame is drawn)
-      const dof = glow && look.dof > 0;
-      DOF.x = dof ? 1 : 0; DOF.z = 1 + Math.max(0, look.droad ?? 2);
-      const clearA = renderer.getClearAlpha();
-      if (dof) renderer.setClearAlpha(0);
+      // (over a wet street the frame's alpha is the water's until its mirror is laid, which then puts the distances there: src/wetmirror.js)
+      const dof = glow && look.dof > 0, soaked = dof && !!wet && wet.active && !!temporal?.on;
+      DOF.x = dof && !soaked ? 1 : 0; DOF.z = 1 + Math.max(0, look.droad ?? 2);
+      const clearA = renderer.getClearAlpha(), clear0 = DOF.x > 0;
+      if (clear0) renderer.setClearAlpha(0);
       // (the clouds' small picture first: the scene's own sheet lays it in, shown for this drawing alone)
       const cl = clouds && clouds.on && clouds.ready;
       if (cl) {
@@ -855,17 +856,18 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       const built = temporal?.on;
       renderer.setRenderTarget(frame);
       if (built) temporal.begin(camera, w, h);
-      // (a wet street: the ground writes how wet it is into the frame's alpha, src/wetmirror.js; the lens blur has that alpha for itself)
-      const damp = !!wet && !dof && wet.rain > 0, mirror = damp && wet.active;
+      // (a wet street: the ground writes how wet it is into the frame's alpha, src/wetmirror.js; where no such mirror is, the lens blur has that alpha for itself)
+      const damp = !!wet && !DOF.x && wet.rain > 0, mirror = damp && wet.active;
       WETA.value.set(damp ? 1 : 0, mirror ? 1 : 0);
-      try { renderer.render(scene, camera); } finally { WETA.value.set(0, 0); if (built) temporal.end(camera); DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
+      try { renderer.render(scene, camera); } finally { WETA.value.set(0, 0); if (built) temporal.end(camera); DOF.x = 0; if (clear0) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
       spent();
       // (the passes: counted with the frame's own pieces, and no shadow pass of their own)
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
       try {
         if (lamps && built) { if (lamps.active) lamps.draw(frame, camera, pass, w, h, temporal); else temporal.lamplight(null); }      // (the street lamps' light through the trees: src/lamplight.js)
-        if (mirror) wet.draw(frame, camera, pass, w, h, performance.now());
+        if (mirror) wet.draw(frame, camera, pass, w, h, performance.now(), soaked ? { y: DOF.y, road: Math.min(0.15, 0.04 * (DOF.z - 1)) } : null, temporal?.movers);
         const seen = air?.active ? air.draw(frame, camera, pass, w, h) : frame;      // (with the damp air of a street over all of it: src/streetair.js)
+        if (built) temporal.soak = mirror ? 0.17 * wet.streak : 0;
         const done = built ? temporal.resolve(seen, camera, pass) : seen.texture;
         let from = dn[dn.length - 1];
         // (the glow's passes only while something reads them: the glow, the sun's shafts, the lens's streak, the fog's

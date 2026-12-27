@@ -15,6 +15,7 @@
 // long row of houses to build the shade would come too late.
 import * as THREE from 'three';
 import { LEAF_EDGE } from '../city.js';
+import { sentAhead } from '../cardfree.js';
 import { clearFill } from '../world/impostor.js';
 import { LOW, HIGH } from '../trees/shade.js';
 import { TREE_SHADE } from '../world/treeshade.js';
@@ -157,6 +158,7 @@ export function createCanopy(renderer, world, { phone = false, tight = false, su
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', m.geometry.attributes.position); g.setIndex(m.geometry.index);
+    sentAhead(m.geometry);      // (sent by this drawing when it is the first)
     const mat = oneHouse.clone(); mat.uniforms.uRect.value = rect;
     const mesh = add(g, [mat], 2); mesh.visible = false;
     return { sq, cells, box, a0, a1, b0, b1, g, mat, mesh, spare: [] };
@@ -239,7 +241,7 @@ export function createCanopy(renderer, world, { phone = false, tight = false, su
     }
     gaps.visible = trees > 0;
     gaps.material.uniforms.uGap.value.set(mod(cu * CELL / GAP_TILE, 1), mod(cv * CELL / GAP_TILE, 1), nu * CELL / GAP_TILE, nv * CELL / GAP_TILE);
-    for (const q of blocks.values()) takeHouses(q, cu, cv, nu, nv);
+    for (const q of blocks.values()) if (houses.has(q.sq)) takeHouses(q, cu, cv, nu, nv); else q.mesh.visible = false;      // (gone since the last look: so are its lists)
     rt.viewport.set(x, y, nu * PX, nv * PX); rt.scissor.set(x, y, nu * PX, nv * PX); rt.scissorTest = true;
     renderer.setRenderTarget(rt);
     clearFill(renderer, BLACK);

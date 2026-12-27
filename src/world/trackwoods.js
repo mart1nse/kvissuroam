@@ -115,6 +115,7 @@ async function loadArea(DATA, name) {
     cover = new Uint8Array(NC * NC);
     for (let i = 0; i < NC * NC; i++) cover[i] = c[i * 4];
   }
+  if (RIGA && name === 'bikernieki') cover = parts.riga.drivenCover(meta);      // (how far each place is from the lap's driven line, which is dry there: src/world/riga/dry.js)
   g.drawImage(img, 0, 0);
   const px = g.getImageData(0, 0, NC, NC).data;
   const wood = new Uint8Array(NC * NC), H = new Float32Array(NC * NC).fill(NaN);

@@ -95,6 +95,27 @@ float shadeBy(vec3 v) {
   }
   return k;
 }
+#ifdef SOAKED
+// Whether a car that drives stands mirrored in the wet road here, or did a frame ago (src/wetmirror.js; 0 to 1 by how fast it goes). What a wet
+// road shows of a car goes with the car and not with the stones it lies on: left to the kept picture, the mirrored rear stayed behind on the road,
+// a dark stripe for each frame's way (Martin, 27 Dec 2026, of Bikernieki at speed). The way the eye's look goes on from
+// here against each car's box, made as much larger as the wet stones draw out what stands that far behind them.
+uniform float uSoak;
+float mirrored(vec3 v) {
+  float k = 0.0, l = length(v);
+  vec3 way = v / l - 2.0 * dot(v / l, uGround.xyz) * uGround.xyz;
+  for (int i = 0; i < ${CARS}; i++) {
+    if (i >= uCars) break;
+    if (uCarGo[i] < 0.02) continue;
+    vec3 c = (uCarIn[i] * vec4(v, 1.0)).xyz, w = mat3(uCarIn[i]) * way, mid = 0.5 * (uCarLo[i] + uCarHi[i]), h = 0.5 * (uCarHi[i] - uCarLo[i]);
+    float t = max(0.0, length(c - mid) - h.z);
+    h += vec3(0.25 + 0.06 * t, 0.25 + uSoak * t, 0.25 + uCarGo[i]);
+    vec3 r = 1.0 / (w + vec3(1e-5)), a = (mid - h - c) * r, b = (mid + h - c) * r, lo = min(a, b), hi = max(a, b);
+    if (max(max(lo.x, lo.y), lo.z) < min(hi.x, min(hi.y, hi.z)) && min(hi.x, min(hi.y, hi.z)) > 0.0) k = max(k, smoothstep(0.02, 0.15, uCarGo[i]));
+  }
+  return k;
+}
+#endif
 #ifdef LAMPLIT
 // The street lamps' light (src/lamplight.js): worked out at half the frame, laid on here at the frame's own sharpness, of the four light pixels
 // round this one the ones that stand as far off as it does. uLamp: the lamps' colour against the evening's (what is lit has the evening's colour in it).
@@ -271,7 +292,11 @@ void main() {
   // of the kept picture off: a wider four takes the finest stripes for their opposite, the correction then sharpens them a little more each
   // frame, and the road was a shimmering weave. And a small difference is a stone's, not a shade's: left alone, or the stones go soft)
   if (onCar < 0.5 && 1.0 - z < 1.12 * (1.0 - zf)) {
-    float k = shadeBy(v);
+    float k = shadeBy(v), least = 0.15, whole = 0.4;
+    #ifdef SOAKED
+    float m = uSoak > 0.0 ? mirrored(v) : 0.0;
+    if (m > 0.0) { k = max(k, m); least = 0.03; whole = 0.12; }
+    #endif
     if (k > 0.0) {
       vec2 g = 0.5 / uOut;
       vec3 was9 = 0.25 * (textureLod(tPast, uv + g, 0.0).rgb + textureLod(tPast, uv - g, 0.0).rgb + textureLod(tPast, uv + vec2(g.x, -g.y), 0.0).rgb + textureLod(tPast, uv + vec2(-g.x, g.y), 0.0).rgb);
@@ -283,7 +308,7 @@ void main() {
       was9 *= turned; is9 *= glow;
       #endif
       vec3 by = clamp((is9 + 0.002) / (was9 + 0.002), 0.2, 5.0);
-      h.rgb *= mix(vec3(1.0), by, k * smoothstep(0.15, 0.4, abs(log2(dot(by, vec3(0.3333))))));
+      h.rgb *= mix(vec3(1.0), by, k * smoothstep(least, whole, abs(log2(dot(by, vec3(0.3333))))));
     }
   }
   // held inside what is there now
@@ -333,18 +358,18 @@ export function sharperPictures(steps) {
 
 // five: the pixel and its four neighbours are read, not all nine (phones)
 // corners: with the corner shade and the sun shafts' small pass (src/corner.js), deep: its wide shade and worn edges too; lamps: with the street lamps' light (src/lamplight.js); beams: with the
-// cars' (CAR_BEAMS of src/cars/carlights.js; null: without)
-export function createTemporal({ five = false, corners = false, deep = false, lamps = false, beams = null } = {}) {
+// cars' (CAR_BEAMS of src/cars/carlights.js; null: without); soaked: with a wet street's mirror (src/wetmirror.js)
+export function createTemporal({ five = false, corners = false, deep = false, lamps = false, beams = null, soaked = false } = {}) {
   const m4 = () => Array.from({ length: CARS }, () => new THREE.Matrix4()), v3 = () => Array.from({ length: CARS }, () => new THREE.Vector3());
   const u = {
     tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
     uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uSeed: { value: 0 },
     uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
     tLamp: { value: null }, uLamp: { value: new THREE.Vector4() }, uLampAt: { value: new THREE.Vector4() },
-    tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
+    tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uSoak: { value: 0 }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
     ...(beams ? beams.uniforms() : {}),
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(beams ? { CARLIT: '', ...beams.defines } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(soaked ? { SOAKED: '' } : {}), ...(beams ? { CARLIT: '', ...beams.defines } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const corner = corners ? createCorner({ phone: five, deep, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;
@@ -381,7 +406,10 @@ export function createTemporal({ five = false, corners = false, deep = false, la
     // the canvas's size and how high the camera stands over the ground (for the far ground, one depth)
     size(w, h) { if (w === W && h === H) return; W = w; H = h; for (const k of kept) k.setSize(w, h); have = false; },
     ground: 2,
+    // how far a wet road draws out what it mirrors, of its distance behind it (0: no such mirror lies in the frame)
+    set soak(v) { u.uSoak.value = v; },
     // the cars whose own movement counts in this frame: called before the drawing, nearest first
+    movers,
     clear() { movers.length = 0; },
     mover(o, lo, hi, road, beam = null) { if (o && movers.length < CARS * 5) movers.push(o, lo, hi, road, beam); },
     // the camera set off by a part of a pixel for the drawing of a frame of w x h, and set back after it

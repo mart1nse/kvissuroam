@@ -3,7 +3,7 @@ foyer, from the promenade or the lawn, round the big pool or straight through it
 slope. Its roofs are planes measured on the Land Board's 3D houses, its looks from its slanted air photos and street photographs; none
 of them is in the repository. u: along Turu towards the river road; v: out of the house, so it lies at -v.
 Run: /tmp/bv/bin/python tools/tartu/blender/aura.py"""
-from halls import *
+from real import *
 
 METAL, FRAME, DECK, AQUA = 0xeeeeea, 0xdfe2e2, 0x9b7a60, 0x9fd8dc
 OUT = [(0, 0), (71.3, 0), (90.2, -39.5), (95, -49.6), (73.5, -49.6), (63.1, -49.6), (63.1, -51.6), (27.5, -51.6), (27.5, -48.2), (0, -48.2)]
@@ -22,7 +22,7 @@ for name, at, w, far, h in (('Turu', (21.5, 0), 6.4, 3.4, 4.9), ('the foyer', (7
 
 # ---------------------------------------------------------------- the halls
 PH, FO = Polygon([(0, 0), (60.5, 0), (78.4, -37), (0, -36.7)]), Polygon([(60.5, 0), (71.3, 0), (89.0, -37), (78.4, -37)]); under = 0.75
-TILE, STONE = (lambda i, j: (0xd2d4cc, 0xc9d2cd, 0xd2d4cc, 0xcfcdc2)[(i * 7 + j * 3) % 4] if (i + j) % 7 else 0x93c6ca), 0xc6bcab
+TILE, STONE = (lambda i, j: (0xd9d4ca, 0xd4cfc5, 0xddd8cf)[(i * 7 + j * 3) % 3]), 0xc6bcab
 for part, tile, col in ((PH, 'lit pavers', TILE), (FO, 'lit slabs', STONE)):
     for p, y in ((P1, R1), (P2, R2), (P3, R3)):
         q = part.intersection(Polygon(p).buffer(0.02))
@@ -30,24 +30,24 @@ for part, tile, col in ((PH, 'lit pavers', TILE), (FO, 'lit slabs', STONE)):
             if g.geom_type == 'Polygon' and g.area > 1: hall(g, tile, col, 0xe6e0d4, 1.6, cy=lambda u, v, y=y: y(u, v) - under, csize=2.4)
 hall(box(0, -48.2, 27.5, -36.7), 'lit pavers', TILE, WHITE, 1.6, cy=6.0); hall(WING, 'lit slabs', STONE, WHITE, 1.6)
 k = kit('in')
-BIG, SMALL, FREE = [(8.4, -9), (54, -9), (54, -28), (8.4, -28)], [(13.5, -39.2), (25, -39.2), (25, -46), (13.5, -46)], [(61.4, -33.6), (59.6, -22), (64, -16.5), (69.2, -21.6), (74.4, -33.6)]
-basin(BIG, 0.45, 1.8, 0x72c4d2, lanes=8); basin(SMALL, 0.35, 1.4, 0xf0d6c0, 0xe8a88f, size=1.2); basin(FREE, 0.42, 1.5, 0x6cc4c4, 0xe2b98a, size=1.4); H.dig.append((H.poly.buffer(-2.9, join_style=2), F - 0.3))
-for i in range(1, 8):                                                   # (the ropes between the lanes, on the water)
-    v = -9 - 1.8 - (28 - 9 - 3.6) * i / 8
-    for j, u in enumerate(np.arange(10.6, 51.5, 1.7)): k.box('lit render', u, u + 1.6, v - 0.05, v + 0.05, F - 0.11, F - 0.01, (0xe58a78, WHITE, 0x7fb6d8)[(j + i % 2) % 3], 'b')
-for i in range(8):                                                      # (starting blocks)
-    v = -9 - 1.8 - (28 - 9 - 3.6) * (i + 0.5) / 8; k.box('lit render', 7.1, 7.7, v - 0.28, v + 0.28, F, F + 0.62, 0xe9edf0, 'b'); k.face('lit paint', [(7.02, v - 0.32, F + 0.64), (7.78, v - 0.32, F + 0.74), (7.78, v + 0.32, F + 0.74), (7.02, v + 0.32, F + 0.64)], 0x4f86b8, (0, 0, 1))
-    k.face('lit paint', [(7.02, v - 0.32, F + 0.6), (7.02, v + 0.32, F + 0.6), (7.02, v + 0.32, F + 0.64), (7.02, v - 0.32, F + 0.64)], 0x4f86b8, (-1, 0, 0)); post(7.4, v, 0.3, 0.3, F + 0.9)
-# beams of glued timber across the great hall, their columns by the walls, lines of light between them
+TERRA = 0xb0583a                                                       # (the red brick every pool there is edged with)
+BIG, SMALL, FREE = [(6, -7.7), (56, -7.7), (56, -32.5), (6, -32.5)], [(13.5, -39.2), (25, -39.2), (25, -46), (13.5, -46)], [(61.4, -33.6), (59.6, -22), (64, -16.5), (69.2, -21.6), (74.4, -33.6)]
+with strong(0.4): basin(BIG, 0.45, 1.8, 0x4fb9d6, lanes=10); basin(SMALL, 0.35, 1.4, 0x5cc0d2, TERRA, size=1.2); basin(FREE, 0.42, 1.5, 0x3fb6d4, TERRA, size=1.4)
+H.dig.append((H.poly.buffer(-2.9, join_style=2), F - 0.3))
+for i in range(1, 10):                                                  # (the ropes between the lanes, on the water)
+    v = -7.7 - 1.8 - (24.8 - 3.6) * i / 10
+    for j, u in enumerate(np.arange(8.2, 53.5, 1.7)): k.box('lit render', u, u + 1.6, v - 0.05, v + 0.05, F - 0.11, F - 0.01, (0xe58a78, WHITE, 0x7fb6d8)[(j + i % 2) % 3], 'b')
+for i in range(10):                                                     # (starting blocks)
+    v = -7.7 - 1.8 - (24.8 - 3.6) * (i + 0.5) / 10; k.box('lit render', 4.8, 5.4, v - 0.28, v + 0.28, F, F + 0.62, 0xe9edf0, 'b'); k.face('lit paint', [(4.72, v - 0.32, F + 0.64), (5.48, v - 0.32, F + 0.74), (5.48, v + 0.32, F + 0.74), (4.72, v + 0.32, F + 0.64)], 0x4f86b8, (0, 0, 1))
+    k.face('lit paint', [(4.72, v - 0.32, F + 0.6), (4.72, v + 0.32, F + 0.6), (4.72, v + 0.32, F + 0.64), (4.72, v - 0.32, F + 0.64)], 0x4f86b8, (-1, 0, 0)); post(5.1, v, 0.3, 0.3, F + 0.9)
+# white steel girders across the great hall under dark slots in its white ceiling, on round white columns, lines of light between them
 c1 = lambda u, v: R1(u, v) - under
 BEAMS = (4.5, 11, 17.4, 25.6, 32, 38.5, 45, 51.5, 57)
-def beam(a, b, y, w=0.36, h=1.0, n=6):
-    for i in range(n): p, q = lerp(a, b, i / n), lerp(a, b, (i + 1) / n); k.bar('lit wood', (*p, y(*p) - h / 2), (*q, y(*q) - h / 2), w, h, OAK, 'taz')
-def pole(u, v, y, r=0.2):
-    for y0, y1 in ((F, F + 1.6), (F + 1.6, F + 3.6), (F + 3.6, y)): k.box('lit wood', u - r, u + r, v - r, v + r, y0, y1, OAK, 'tb')
+def pole(u, v, y, r=0.27):
+    k.lathe('lit render', u, v, [(r, F), (r, F + 1.6), (r, F + 3.6), (r, y)], 0xf2f2ee, 14, cap=False)
     post(u, v, r, r, y)
 for u in BEAMS:
-    beam((u, -0.3), (u, -36.5), c1); pole(u, -0.55, c1(u, -0.55) - 1.0)
+    truss(k, (u, -0.3), (u, -36.5), c1); pole(u, -0.55, c1(u, -0.55) - 1.0)
     if u != 11: pole(u, -36.2, c1(u, -36.2) - 1.0)
 for a, b in zip(BEAMS, BEAMS[1:]):
     for v0, v1 in ((-2, -12), (-14, -24), (-26, -35)): strip(k, ((a + b) / 2, v0), ((a + b) / 2, v1), 7.0, 0.16, 3.4)
@@ -56,14 +56,15 @@ for v in (-6, -13, -20): strip(k, (59.5, v), (66 - v * 0.45, v), 7.0, 0.16, 3.0)
 for v in (-28.5, -34): strip(k, (72, v), (74 - v * 0.38, v), 6.6, 0.16, 2.6)
 for v in (-39.5, -45): strip(k, (1.5, v), (26, v), 5.98, 0.12, 1.9)
 for v in (-39.5, -43.5, -47.4): strip(k, (75, v), (89.5 - (v + 37) * 0.4, v), H.ceil - 0.02, 0.12, 1.1)
-k.box('lit wood', 0.2, 27.5, -37.0, -36.4, 5.95, 6.75, OAK, ''); q = lambda y0, y1, u0, u1: inner(k, Line((u0, -36.65), (u1, -36.65), (0, 1)), 0, u1 - u0, y0, y1, 'lit render', 0xeef0ec, 2.2, ())
+k.box('lit render', 0.2, 27.5, -37.0, -36.4, 5.95, 6.75, 0xf2f2ee, ''); q = lambda y0, y1, u0, u1: inner(k, Line((u0, -36.65), (u1, -36.65), (0, 1)), 0, u1 - u0, y0, y1, 'lit render', 0xeef0ec, 2.2, ())
 
-# the end wall: a wide picture of waves in the evening's colours, and the clock
-def waves(u, v, y): t = (y - F) / 8 + 0.12 * math.sin(v * 0.32) + 0.05 * math.sin(v * 0.9 + 1); T = [0x5fb0bb, 0x9ad6d6, 0xf3dccb, 0xf0b7a4, 0xc7a4d2]; t = min(0.999, max(0, t)) * 4; return mixed(T[int(t)], T[int(t) + 1], t - int(t))
-w = Line((0.14, 0), (0.14, -36.7), (1, 0)); inner(k, w, 0, 36.7, F, c1, 'lit render', waves, 1.5, (1.4, 2.8))
+# the end wall of white panels with the clock on it, and the sea painted round the children's pool
+white_ = lambda u, v, y: 0xf1f1ec if y > F + 1.5 else 0x9ed0d4
+def waves(u, v, y): t = min(0.999, max(0, (y - F) / 5 + 0.1 * math.sin(v * 0.8) + 0.06 * math.sin(v * 2.1 + 1))) * 3; T = [0x1f8f94, 0x3fb7b4, 0x7fd3cb, 0xc9ece4]; return mixed(T[int(t)], T[int(t) + 1], t - int(t))
+w = Line((0.14, 0), (0.14, -36.7), (1, 0)); inner(k, w, 0, 36.7, F, c1, 'lit paint', white_, 1.5, (1.5, 2.8))
 w.block(k, 'lit paint', 15.5, 21.5, 0.02, 0.1, 5.2, 6.9, 0x2b3a52, 'i'); letters(k, w, 18.5, 5.65, '25 : 41', 0.85, 0xffd9a0, 0.13, 'lamp', 0, HEAVY, True)
 w2 = Line((0.14, -36.7), (0.14, -48.2), (1, 0)); inner(k, w2, 0, w2.L, F, 6.0, 'lit render', waves, 1.5)
-w3 = Line((27.4, -36.7), (27.4, -48.2), (-1, 0)); inner(k, w3, 0, w3.L, F, 6.0, 'lit render', lambda u, v, y: mixed(0xf3dccb, 0xe8a88f, (y - F) / 5), 1.5); both(w3.a, w3.b, w3.n, 6.0)
+w3 = Line((27.4, -36.7), (27.4, -48.2), (-1, 0)); inner(k, w3, 0, w3.L, F, 6.0, 'lit render', waves, 1.5); both(w3.a, w3.b, w3.n, 6.0)
 
 # along the back of the pool hall: the changing rooms, the saunas, the shop for swimmers, and what lies under the terrace
 c0 = 4.95; H.ceil = c0
@@ -105,8 +106,9 @@ for i in range(20): a = i * 0.52; y = F + 0.27 * (i + 1); c, s = math.cos(a), ma
 def slide(col, turns, r, c, a0, y1, off):
     n = round(turns * 13); P = [(tu + 1.2, tv + off, ty + 0.6)]
     for i in range(n + 1): a = a0 + turns * 2 * math.pi * i / n; P.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a), ty + 0.35 + (y1 - ty - 0.35) * (i + 1) / (n + 1)))
-    k.tube('lit paint', P, 0.58, col, 8); e = P[-1]; post(e[0], e[1], 0.7, 0.7, F + 1.6)
-slide(0xec9a86, 1.35, 3.3, (65.6, -29.6), math.pi * 1.25, F + 0.35, -0.5); slide(0x7ccbd0, 0.85, 2.1, (65.4, -29.9), math.pi * 1.1, F + 0.35, 0.6)
+    with strong(0.25): k.tube('lit paint', P, 0.72, col, 10)
+    e = P[-1]; post(e[0], e[1], 0.7, 0.7, F + 1.6)
+slide(0xf07f1e, 1.35, 3.3, (65.6, -29.6), math.pi * 1.25, F + 0.35, -0.5); slide(0x1f56b8, 0.85, 2.1, (65.4, -29.9), math.pi * 1.1, F + 0.35, 0.6)
 for u, v in ((65.5, -29.7),): k.lathe('lit render', u, v, [(0.16, F - 0.42), (0.16, F + 2.4), (0.16, 7.2)], 0xe9edf0, 8, cap=False); post(u, v, 0.2, 0.2, 7)
 # what stands on the decks: loungers by Turu's glass, palms, the guards' high chairs
 def lounger(u, v, col):
@@ -115,15 +117,23 @@ def lounger(u, v, col):
 for u0 in (33.2, 39.7, 46.2):
     for i in range(4): lounger(u0 + i * 1.25, -1.75, SEATS[(i + int(u0)) % 6])
     post(u0 + 1.9, -1.7, 2.3, 0.95, F + 0.9)
-for u in (30.8, 37.4, 44, 50.4, 6.8, 13.4): plant(k, u, -1.2, 2.3, 0.45, 0xe9d9c8)
-for u in (31, 52.6): plant(k, u, -35.4, 2.0, 0.42, 0xe9d9c8)
+for u in (30.8, 37.4, 44, 50.4, 6.8, 13.4): palm(k, u, -1.2, 3.6)
+for u in (31, 52.6): palm(k, u, -35.5, 3.2)
 def guard(u, v, d):
     for a in (-0.4, 0.4):
         for b in (-0.4, 0.4): k.bar('lit render', (u + a * 1.2, v + b * 1.2, F), (u + a * 0.7, v + b * 0.7, F + 1.7), 0.06, 0.06, 0xf2f4f4, 'az')
     k.box('lit render', u - 0.35, u + 0.35, v - 0.35, v + 0.35, F + 1.7, F + 1.78, 0xe58a78); k.box('lit render', u - 0.35, u + 0.35, v - 0.3 * d - 0.04, v - 0.3 * d + 0.04, F + 1.78, F + 2.4, 0xe58a78, 'b'); post(u, v, 0.5, 0.5, F + 2.4)
-guard(29, -7.9, -1); guard(40, -29.2, 1)
+guard(29.4, -34.6, 1); guard(2.6, -9.5, -1)
 k.lathe('lit render', 19.2, -42.6, [(0.12, F - 0.35), (0.12, F + 1.9)], 0xf2f4f4, 8, cap=False); k.lathe('lit paint', 19.2, -42.6, [(1.25, F + 1.85), (1.0, F + 2.15), (0.5, F + 2.4), (0.0, F + 2.5)], 0xec9a86, 14, cap=False); k.lathe('lit paint', 19.2, -42.6, [(0.0, F + 1.95), (1.25, F + 1.85)], 0xc97d6c, 14, cap=False); post(19.2, -42.6, 0.25, 0.25, F + 2.4)
-for v in (-39.2, -46.6): plant(k, 2.0, v, 2.0, 0.42, 0xe9d9c8)
+for v in (-39.2, -46.6): palm(k, 2.0, v, 3.0)
+# the round basin within the free pool: a wall of turquoise tiles under a course of red brick, open on one side
+A0, RI = 2.5, [(65.5 + r_ * math.cos(a_), -29.7 + r_ * math.sin(a_)) for r_ in (2.1,) for a_ in [2.5 + i * 5.2 / 20 for i in range(21)]]
+for a, b in zip(RI, RI[1:]):
+    m = ((a[0] + b[0]) / 2 - 65.5, (a[1] + b[1]) / 2 + 29.7); h_ = math.hypot(*m); l = Line(a, b, (m[0] / h_, m[1] / h_)); l.block(k, 'lit pavers', 0, l.L, -0.17, 0.17, F - 0.45, F + 0.32, 0x5fbfc0, 'b')
+    with strong(0.4): l.block(k, 'lit pavers', -0.02, l.L + 0.02, -0.2, 0.2, F + 0.32, F + 0.42, TERRA, 'b')
+post(65.5, -29.7, 2.2, 2.2, F + 0.5)
+for u in (57.8,):
+    for v in (-34.6, -2.6): palm(k, u, v, 3.4)
 # the café in the wing
 bar_ = Line((74.6, -38.6), (74.6, -47.8), (1, 0)); counter(k, bar_, 0, bar_.L, OAK, 0x3c3e44, 1.0, 1.65, 1.08, solid=True); back = Line((73.55, -37.2), (73.55, -49.4), (1, 0)); inner(k, back, 0, back.L, F, H.ceil, 'lit boards', OAK, 1.6); both(back.a, back.b, back.n, 5)
 for i, s in enumerate(np.arange(1.6, 10, 2.1)): back.sheet(k, 'lamp', s, s + 1.8, F + 2.1, F + 3.0, mixed(SEATS[i % 6], 0xfff0d8, 0.72), 0.06, True)
@@ -181,4 +191,4 @@ for u, v, r, y in ((52.4, -54.6, 1.5, 9.3), (37, -54.3, 1.5, 5.2)):
     g_ = land(u, v); s.lathe('concrete', u, v, [(r, g_ - 0.4), (r, (g_ + y) / 2), (r, y - 0.5)], 0xf1f0ec, 18, cap=False); s.lathe('metal', u, v, [(r + 0.12, y - 0.5), (r + 0.12, y - 0.15), (0.0, y)], 0xdfe2e2, 18, cap=False); post(u, v, r * 0.88, r * 0.88, y); post(u, v, r * 0.88, r * 0.88, y, (0.7071, 0.7071))
 print('laid', len(H.shops), 'shops')
 H.hide = unary_union([H.poly.buffer(0.7, join_style=2), box(63, -51.8, 74, -36), box(-1.3, -48.9, 0.1, 0.9)]).buffer(0.01)
-finish(power=0.78)
+finish(power=0.7)

@@ -20,7 +20,7 @@ export const DRIVES = {
   },
   nevski: {
     'the west door, the narthex, the nave, under the dome, out by the south': [[-46, 0], [-38, 0], [-30, 0], [-24, 0], [-17, 0], [-12, -0.6], [-7, -1.6], [-2.5, -0.8], [0.2, 2.2], [0.6, 6], [0, 11], [0, 16], [0, 22], [0, 29, 43.4]],
-    'the north door, the aisles, behind the pillars, the narthex by its side arch, out by the west': [[0, -31], [0, -26], [0, -20], [0, -14], [1, -10.4], [6, -9.7], [9.6, -7], [9.2, 0], [9.6, 7], [6, 9.7], [0, 9.6], [-6, 9.7], [-10.4, 9.6], [-13.4, 9.6], [-17, 8], [-18, 3], [-21, 0], [-26, 0], [-34, 0], [-42, 0, 43.4]],
+    'the north door, under the dome, between two pillars, the aisle, the narthex by its side arch, out by the west': [[0, -31], [0, -26], [0, -20], [0, -14], [0.4, -10], [0, -6], [-1, -1.5], [0.6, 3], [0, 8], [-3, 9.8], [-7, 9.9], [-10.4, 9.6], [-13.4, 9.6], [-17, 8], [-18, 3], [-21, 0], [-26, 0], [-34, 0], [-42, 0, 43.4]],
   },
   kadriorg: {
     'the forecourt, the porch, the vestibule, up the two slopes, the great hall, the banqueting hall, down into the garden': [[-40, 0], [-32, 0], [-26, 0], [-21, 0], [-16, 0.6], [-12.4, 2.6], [-11.2, 5], [-11.1, 9], [-11.4, 13], [-13.8, 15.6], [-16.8, 14.8], [-17.9, 12], [-17.9, 8], [-17.9, 4], [-16.8, 0.8], [-13.5, -0.4], [-9, -0.4], [-4.5, 0], [-0.4, 0], [4, 0], [9, 0, 13.35]],

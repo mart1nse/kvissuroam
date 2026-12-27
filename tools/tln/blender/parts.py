@@ -78,10 +78,10 @@ PAINT = 0xff00ff                             # a face that takes each copy's own
 
 
 class Face:
-    __slots__ = ('part', 'p', 'c', 'n', 'smooth', 'lit', 'uv', 'lift')
+    __slots__ = ('part', 'p', 'c', 'n', 'smooth', 'lit', 'uv', 'lift', 'lm')
 
     def __init__(self, part, p, c, n, smooth=None, lit=False, uv=None):
-        self.part, self.p, self.c, self.n, self.smooth, self.lit, self.uv = part, p, c, n, smooth, lit, uv; self.lift = 0.01        # (lift: where its shade is asked from)
+        self.part, self.p, self.c, self.n, self.smooth, self.lit, self.uv = part, p, c, n, smooth, lit, uv; self.lift = 0.01; self.lm = None        # (lift: where its shade is asked from; lm: its corners' places in a hall's picture of light, tools/tartu/blender/lightmap.py)
 
 
 def normal_of(p):
@@ -302,7 +302,7 @@ def pack(kit):
     """A kit as the game's lists, a part at a time."""
     out = []
     for part in dict.fromkeys(f.part for f in kit.f):
-        pos, nor, col, uv, idx = [], [], [], [], []
+        pos, nor, col, uv, idx, lm = [], [], [], [], [], []
         seen = {}
         for f in kit.f:
             if f.part != part: continue
@@ -321,18 +321,18 @@ def pack(kit):
                 n = f.smooth[i] if f.smooth else f.n
                 l = math.sqrt(sum(q * q for q in n)) or 1
                 v = (tuple(round(q * UNIT) for q in p), tuple(round(q / l * 127) for q in n), tuple(round(min(1, max(0, q)) * 255) for q in f.c[i]),
-                     (round(T[i][0] * 65535), round(T[i][1] * 65535)) if kit.atlas else (half(T[i][0] / g - ou), half(T[i][1] / g - ov)))
+                     (round(T[i][0] * 65535), round(T[i][1] * 65535)) if kit.atlas else (half(T[i][0] / g - ou), half(T[i][1] / g - ov)), *((tuple(round(min(1, max(0, q)) * 65535) for q in f.lm[i]),) if f.lm else ()))
                 j = seen.get(v)
-                if j is None: j = seen[v] = len(pos); pos.append(v[0]); nor.append(v[1]); col.append(v[2]); uv.append(v[3])
+                if j is None: j = seen[v] = len(pos); pos.append(v[0]); nor.append(v[1]); col.append(v[2]); uv.append(v[3]); lm += v[4:]
                 ids.append(j)
             for a in range(1, len(ids) - 1): idx.append((ids[0], ids[a], ids[a + 1]))
         P = np.array(pos, np.int16); I = np.array(idx, np.uint32)
         # (the triangles' way round follows their normals)
         mid = (P.min(0) / UNIT + P.max(0) / UNIT) / 2
         rad = float(np.sqrt((((P / UNIT) - mid) ** 2).sum(1)).max())
-        out.append(dict(part=part, n=len(pos), t=len(idx), at=[round(float(q), 3) for q in mid], r=round(rad, 3),
+        out.append(dict(part=part, **(dict(lm=1) if lm else {}), n=len(pos), t=len(idx), at=[round(float(q), 3) for q in mid], r=round(rad, 3),
                         data=[P.astype('<i2').tobytes(), np.c_[np.array(nor, np.int8), np.zeros(len(nor), np.int8)].tobytes(),
-                              np.c_[np.array(col, np.uint8), np.full(len(col), 255, np.uint8)].tobytes(), np.array(uv, '<u2').tobytes(),
+                              np.c_[np.array(col, np.uint8), np.full(len(col), 255, np.uint8)].tobytes(), np.array(uv, '<u2').tobytes(), *([np.array(lm, '<u2').tobytes()] if lm else []),
                               I.astype('<u2' if len(pos) < 65536 else '<u4').tobytes()]))
     return out
 

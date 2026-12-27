@@ -8,7 +8,9 @@ import { markBack } from '../carback.js';
 import { solidKind } from '../carkinds.js';
 import { jobs } from '../../jobs.js';
 import { outside } from '../../hitches.js';
-import { CITY } from '../../city.js';
+import { CITY, countryOf } from '../../city.js';
+import { setPlateCountry } from '../drawplate.js';
+import { PLATE_OF } from '../../net/plates.js';
 import { IOS } from '../../iphone.js';
 import { buildW201 } from './w201.js';
 import { buildCRV } from './crv.js';
@@ -52,7 +54,8 @@ const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buil
 // The bus wears its city's livery (Tartu's red, Tallinn's teal, Martin 3 Dec 2026). The page knows its city; the car
 // worker is told it when it starts (it cannot read the page's address or storage).
 let city = typeof window !== 'undefined' ? CITY : 'tartu';
-export function setCarCity(c) { city = c; }
+export function setCarCity(c) { city = c; setPlateCountry(PLATE_OF[countryOf(c)]); }
+setCarCity(city);          // (and every plate is that country's: cars/drawplate.js)
 // (scanned bodies shown only in stealth mode for now, offscan.js: the worker is told as it is told the city)
 export { setOffScan };
 // (a parked legend's builder is a file of its own: asked for before `buildCarModel` is, in the car worker and in a test's page)

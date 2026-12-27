@@ -5,7 +5,7 @@ Heights and outlines are read from the Land Board's laser flight of 2024, looks 
 the repository. The names over its doors are the ones that hang there. Its neighbour to the west (Rimi's side) stays the map's.
 u: along the front to the west; v: out over the car park before it, so the house lies at -v.
 Run: /tmp/bv/bin/python tools/tartu/blender/lounakeskus.py"""
-from halls import *
+from real import *
 from shapely.geometry import LineString
 
 FL, CL, FR, BAND, LOWR, HI = 41.0, 45.0, 47.2, 50.1, 47.9, 52.7
@@ -19,14 +19,16 @@ s, fine = kit('shell'), kit('fine'); H.fat = 2.1
 def span(l, *us): return sorted(l.at(*((u, l.a[1]) if abs(l.d[0]) > 0.5 else (l.a[0], u))) for u in us)
 def zed(u): return 'a' if u < 37 else 'b'
 
+looks(APRANGA='white', CCC='white', KALEV='wood', VAPIANO='wood', PEPCO=0x3f64a8, SPORTLAND='black', TALUTURG='wood', JYSK='white'); FRONT['H&M'] = SNOW; FRONT['APOLLO KINO'] = INKY; FRONT['LINDEX'] = 0xc8453c
 # ---------------------------------------------------------------- the ways in
 D1 = door('the eastern portal', (-26.3, 0), 6.8, 3.2); D2 = door('the western portal', (99.4, 0), 6.8, 3.2)
 D3 = door('the lower parking level', (-4, -137.9), 6.8, 2.6); D4 = door('Coop, from the east', (-72, -53.5), 6.2, 3.0); D5 = door('the yard behind', (86, -137.9), 6.8, 7.0)
 
 # ---------------------------------------------------------------- the ways inside: (outline, ceiling, the height its windows under the roof begin and end at, which walls have them)
-TILE = lambda i, j: (0xdcd4c9, 0xd4cabd)[(i + j) % 2] if (i * 3 + j) % 13 else 0xc79a86
+TILE = lambda i, j: (0xb4b2ae, 0xaeaca8, 0xbab8b4)[(i * 2 + j) % 3]      # (polished grey stone under a dark ceiling)
+NIGHT = 0x3b3b40
 WAYS = []
-def way(poly, cy=None, sky=None, side=None, col=TILE, part='lit slabs', size=2.2, ceil=WHITE, strip_=None):
+def way(poly, cy=None, sky=None, side=None, col=TILE, part='lit slabs', size=2.2, ceil=NIGHT, strip_=None):
     """A stretch of street under a ceiling of its own height; what stands between its shops' ceilings and that is laid by `uppers`."""
     q = Polygon(poly) if not hasattr(poly, 'area') else poly
     for z, half in (('a', box(-100, -200, 37, 10)), ('b', box(37, -200, 200, 10))):
@@ -36,13 +38,13 @@ def way(poly, cy=None, sky=None, side=None, col=TILE, part='lit slabs', size=2.2
         with zone(z), level(FL, cy or CL): hall(c, None, ceil=ceil, csize=2.4)
     WAYS.append((q, cy or CL, sky, side)); return q
 DL, DR = (lambda v: -24 + (-21 - v) / 63 * 8.5), (lambda v: -14 + (-21 - v) / 63 * 8)
-FC, DC, BC = 48.9, 51.2, 51.2
-FS = way(unary_union([box(-46, -21, 103.5, -13), box(-46, -13.01, -36.5, -10.4)]), FC, (47.5, 48.6), lambda l: l.n[1] > 0.5)
-DG = way([(DL(-21), -21), (DR(-21), -21), (DR(-25), -25), (DL(-25), -25)], FC); DG2 = way([(DL(-25), -25), (DR(-25), -25), (DR(-84), -84), (DL(-84), -84)], DC, (48.4, 50.5), lambda l: abs(l.n[0]) > 0.5)
-BS = way([(DL(-84), -84), (103.5, -84), (103.5, -92), (DL(-84), -92)], BC, (48.8, 50.7), lambda l: l.n[1] > 0.5)
+FC, DC, BC = 46.5, 47.0, 47.0                                            # (dark ceilings hung well under the roofs; the windows up there are seen from outside alone)
+FS = way(unary_union([box(-46, -21, 103.5, -13), box(-46, -13.01, -36.5, -10.4)]), FC)
+DG = way([(DL(-21), -21), (DR(-21), -21), (DR(-25), -25), (DL(-25), -25)], FC); DG2 = way([(DL(-25), -25), (DR(-25), -25), (DR(-84), -84), (DL(-84), -84)], DC)
+BS = way([(DL(-84), -84), (103.5, -84), (103.5, -92), (DL(-84), -92)], BC)
 P1 = way(box(-30, -13, -22.6, 0)); P2 = way(box(95.5, -13, 103.5, 0)); WL = way(box(95.5, -84, 103.5, -21)); P3 = way(box(-8, -137.9, 0, -92)); P5 = way(box(82, -137.9, 90, -92))
 I1 = way(box(103.5, -34, 108.3, -26)); I2 = way(box(103.5, -57, 108.3, -49))
-CO = way([(-71.9, -69), (DL(-69), -69), (DL(-38), -38), (-71.9, -38)], None, col=lambda i, j: 0xe2ded6 if (i + j) % 2 else 0xdad6cd)
+CO = way([(-71.9, -69), (DL(-69), -69), (DL(-38), -38), (-71.9, -38)], None, col=lambda i, j: 0xe2ded6 if (i + j) % 2 else 0xdad6cd, ceil=WHITE)
 LAN = box(96.6, -33, 102.4, -27); H.holes.append(LAN)
 
 def uppers():
@@ -64,7 +66,7 @@ def uppers():
                         for t in range(m):
                             x0, x1 = p + (r - p) * t / m, p + (r - p) * (t + 1) / m; inn.sheet(k, 'lamp', x0, x1, *sky, lambda u, v, w: mixed(0xf3cdc9, 0xb9c4ea, (w - sky[0]) / (sky[1] - sky[0])), -0.12, True)
                             inn.block(k, 'lit render', x0 - 0.05, x0 + 0.05, -0.12, 0.04, *sky, SNOW, 'itb'); H.lamps.append((*l.p((x0 + x1) / 2, -0.5), (sky[0] + sky[1]) / 2, 1.7))
-                    else: inner(k, inn, p, r, y, cy, 'lit render', WHITE, 2.4, ())
+                    else: inner(k, inn, p, r, y, cy, 'lit render', NIGHT, 2.4, ())
 uppers()
 # the lantern over the western street, open to the sky
 for l in sides([(96.6, -33), (96.6, -27), (102.4, -27), (102.4, -33)]):
@@ -86,7 +88,7 @@ with zone('a'):
     Shop([(DL(-84), -92), (-8, -92), (-8, -102.9), (DL(-84), -102.9)], 'food', 'R-KIOSK', 0x3f64a8, looks=(E_, E_, W_, W_))
     arcade(((0, -92), (40, -92)), ((0, -102.9), (40, -102.9)), [(13, 'pharmacy', 'APOTHEKA', 0x3f8f7a), (13, 'beauty', 'KALLIS', 0xb0728c), (14, 'home', 'KODUMAAILM', 0x8a6f5a)], ends=(E_, W_), air=2.0)
     arcade(((-8, -103), (-8, -137.5)), ((-16, -103), (-16, -137.5)), [(10, 'beauty', 'JUUKSUR', 0x7f7fa8), (12, 'phones', 'IT HOOLDUS', 0x5b7fa8), (12, 'toys', 'LEMMIK', 0xcf9a5a)], ends=(W_, W_), air=2.0)
-    plainwall(kit('in'), Line((0, -103), (0, -137.8), (-1, 0)), 'posters'); plainwall(kit('in'), Line((DL(-84), -84), (DL(-84), -92), (1, 0)), 'wood')
+    plainwall(kit('in'), Line((0, -103), (0, -137.8), (-1, 0)), 'posters'); greenwall(kit('in'), Line((DL(-84), -84), (DL(-84), -92), (1, 0)), 0, 8, FL, CL, 'LÕUNAKESKUS'); both((DL(-84), -84), (DL(-84), -92), (1, 0), CL)
 with zone('b'):
     arcade(((32.4, -13), (95.5, -13)), ((32.4, -0.1), (95.5, -0.1)), [(17, 'clothes', 'MONTON', 0x8d6f95), (14, 'phones', 'ELISA', 0x4f5f9a), (17, 'sport', 'RADEMAR', 0x3f6a9a), (15, 'shoes', 'DEICHMANN', 0x4f9a72)], ends=(W_, E_), back='', air=2.0)
     arcade(((41, -21), (95.5, -21)), ((41, -31), (95.5, -31)), [(14, 'clothes', 'SINSAY', 0xc07f92), (13, 'home', 'PEPCO', 0x3f64a8), (14, 'clothes', 'RESERVED', INKY), (13, 'beauty', 'DOUGLAS', 0x4a8f8a)], ends=(W_, E_), air=2.0)
@@ -96,7 +98,8 @@ with zone('b'):
     Shop([(59, -92), (82, -92), (82, -102.9), (59, -102.9)], 'cafe', 'APOLLO KINO', RED, looks=(E_, E_, W_, W_), size=0.9, floor=0x7a4a55, air=2.0)
     Shop([(90, -92), (103.5, -92), (103.5, -102.9), (90, -102.9)], 'desk', 'POSTKONTOR', 0xd99a3e, looks=(E_, W_, W_, E_), air=2.0)
     Shop([(82, -103), (82, -119), (73, -119), (73, -103)], 'home', 'MÖÖBEL', 0x7a6a5a, looks=(E_, W_, W_, W_), air=2.0)
-    for a, c, n, look in (((82, -119), (82, -137.8), (1, 0), 'wood'), ((90, -103), (90, -137.8), (-1, 0), 'posters'), ((103.5, -84), (103.5, -92), (-1, 0), 'posters'), ((103.5, -26), (108.3, -26), (0, -1), 'wood'), ((103.5, -34), (108.3, -34), (0, 1), 'plain'), ((103.5, -49), (108.3, -49), (0, -1), 'plain'), ((103.5, -57), (108.3, -57), (0, 1), 'wood')): plainwall(kit('in'), Line(a, c, n), look)
+    for a, c, n, look in (((82, -119), (82, -137.8), (1, 0), 'wood'), ((90, -103), (90, -137.8), (-1, 0), 'posters'), ((103.5, -26), (108.3, -26), (0, -1), 'wood'), ((103.5, -34), (108.3, -34), (0, 1), 'plain'), ((103.5, -49), (108.3, -49), (0, -1), 'plain'), ((103.5, -57), (108.3, -57), (0, 1), 'wood')): plainwall(kit('in'), Line(a, c, n), look)
+    slatstand(kit('in'), Line((103.5, -84), (103.5, -92), (-1, 0)), 0, 8, FL, CL, name='VAHVEL'); both((102.9, -84), (102.9, -92), (-1, 0), CL)
     Shop([(103.5, -0.1), (103.5, -13), (108.2, -13), (108.2, -0.1)], 'cafe', 'KOHVIK', 0x7a5a48, looks=(E_, W_, W_, ''))
     Shop([(103.5, -13), (103.5, -26), (108.2, -26), (108.2, -13)], 'beauty', 'SALONGIKAUP', 0xb0728c, looks=(E_, '', W_, W_))
     Shop([(103.5, -34), (103.5, -49), (108.2, -49), (108.2, -34)], 'cafe', 'JÄÄHALLI KOHVIK', 0x4f7f9f, looks=(E_, '', E_, ''), size=0.5)
@@ -113,7 +116,7 @@ with zone('a'):
         both(*(l.p(x, 0.62) for x in (0, l.L)), l.n, CL - 0.02)
     for a, c, n, y0 in (((-71.8, -38.05), (DL(-38), -38.05), (0, -1), FL), ((-71.8, -68.95), (DL(-69), -68.95), (0, 1), FL), ((-71.85, -69), (-71.85, -56.7), (1, 0), FL), ((-71.85, -50.3), (-71.85, -38), (1, 0), FL), ((-71.85, -56.7), (-71.85, -50.3), (1, 0), D4['head'])): l = Line(a, c, n); inner(k, l, 0, l.L, y0, CL, 'lit render', FROST, 3.4, (43.2,) if y0 == FL else ())
     for v in (-40.8, -43.4, -46.0, -61.0, -63.6, -66.2): u = DL(v) - 2.6; k.box('lit render', u - 1.3, u + 1.3, v - 0.4, v + 0.4, FL, FL + 0.86, 0xd8d4cc, 'b'); k.box('lit render', u - 1.3, u + 1.3, v - 0.42, v + 0.42, FL + 0.86, FL + 0.92, INKY, 'b'); post(u, v, 1.35, 0.45, FL + 1.6); k.bar('lit render', (u + 1.0, v, FL + 0.9), (u + 1.0, v, FL + 2.3), 0.05, 0.05, STEEL); k.box('lamp', u + 0.82, u + 1.18, v - 0.03, v + 0.03, FL + 2.0, FL + 2.3, 0x9fe0a8, '')
-    mouth.block(k, 'lit paint', 0, mouth.L, -0.12, 0.05, FL + 3.35, CL, 0x3f74a8, 'az'); letters(k, mouth, mouth.at(DL(-46), -46), FL + 3.45, 'Maksimarket', 0.42, 0xfff6e6, 0.07, 'lamp', 0, SEMI, True); letters(k, mouth, mouth.at(DL(-62.5), -62.5), FL + 3.42, 'coop', 0.44, 0xfff6e6, 0.07, 'lamp', 0, HEAVY, True); letters(k, mouth, mouth.at(DL(-53.5), -53.5), CL + 0.5, 'coop', 1.9, 0x3f74a8, 0.04, 'lit paint', 0.1, HEAVY)
+    mouth.block(k, 'lit paint', 0, mouth.L, -0.12, 0.05, FL + 3.35, CL, INKY, 'az'); letters(k, mouth, mouth.at(DL(-46), -46), FL + 3.45, 'Maksimarket', 0.42, 0xfff6e6, 0.07, 'lamp', 0, SEMI, True); letters(k, mouth, mouth.at(DL(-62.5), -62.5), FL + 3.42, 'coop', 0.44, 0xfff6e6, 0.07, 'lamp', 0, HEAVY, True); letters(k, mouth, mouth.at(DL(-53.5), -53.5), CL + 0.5, 'coop', 1.9, 0x3f74a8, 0.04, 'lit paint', 0.1, HEAVY)
     for u in np.arange(-69, -24, 4.7): strip(k, (u + 0.1, -40), (u + 0.1, -48.5), CL - 0.02, 0.14, 1.35); strip(k, (u + 0.1, -58.5), (u + 0.1, -67.4), CL - 0.02, 0.14, 1.35); strip(k, (u - 1.2, -53.5), (u + 1.2, -53.5), CL - 0.02, 0.14, 1.5)
 
 # ---------------------------------------------------------------- the ice hall
@@ -135,7 +138,7 @@ with zone('c'):
         if l.a[0] < 121.2 and l.b[0] < 121.2: g0, g1 = span(l, -45.2, -36.8); parts_ = [(0, g0), (g1, l.L)] if g1 - g0 > 1 and g0 > 0 else parts_
         for a, c in parts_:
             if c - a < 0.05: continue
-            l.block(k, 'lit paint', a, c, -0.06, 0.06, FL, FL + 0.2, 0xe6c24a, 'bt'); l.block(k, 'lit paint', a, c, -0.06, 0.06, FL + 0.2, FL + 1.1, SNOW, 'bt'); l.block(k, 'lit paint', a, c, -0.08, 0.08, FL + 1.1, FL + 1.18, 0x4f7fb4, ''); both(l.p(a), l.p(c), l.n, FL + 2.4)
+            l.block(k, 'lit paint', a, c, -0.06, 0.06, FL, FL + 0.22, 0xe6c24a, 'bt'); l.block(k, 'lit paint', a, c, -0.06, 0.06, FL + 0.2, FL + 1.1, SNOW, 'bt'); l.block(k, 'lit paint', a, c, -0.08, 0.08, FL + 1.1, FL + 1.18, 0x4f7fb4, ''); both(l.p(a), l.p(c), l.n, FL + 2.4)
             if c - a > 7:
                 n = int((c - a) // 5.2)
                 for i in range(n):
@@ -161,6 +164,8 @@ with zone('c'):
             k.face('lit wood', [(u - 0.16, v0, y0 - 0.8), (u + 0.16, v0, y0 - 0.8), (u + 0.16, v1, y1 - 0.8), (u - 0.16, v1, y1 - 0.8)], OAK, (0, 0, -1))
     for v in (-52, -46.5, -41, -35.5, -30):
         for u in np.arange(122, 178, 9.2): strip(k, (u, v), (u + 5.4, v), under(v) - 1.0, 0.2, 3.4, 0xf4f3ff)
+    for u in np.arange(118, 184, 7.3):                                    # (warm balls hung in two rows over the ice)
+        for v in (-46.5, -35.5): globe(k, u, v, 49.6, 0.42, 0xffe2b0, 1.6); k.bar('lit render', (u, v, 50.0), (u, v, under(v)), 0.03, 0.03, STEEL, 'az')
     for u in np.arange(113, 187, 8.0): H.lamps += [(u, -55.5, 47.4, 2.6), (u, -26.0, 47.4, 2.6)]        # (what the ice throws back up under the eaves)
     for u in (113, 184.5): strip(k, (u, -54), (u, -28), 50.2, 0.2, 2.2, 0xf4f3ff)
     for u in (126, 134, 142, 158, 166, 174): bench(k, u, -22.4, (1, 0), 4.2)
@@ -171,18 +176,16 @@ with zone('c'):
 # ---------------------------------------------------------------- light, plants and seats along the streets
 def lit(us, a, c, y, p=2.0):
     for u in us: strip(kit('in', zed(u)), (u, a), (u, c), y, 0.14, p)
-lit(np.arange(-43, 102, 6.1), -19.4, -14.6, FC - 0.02); lit(np.arange(-11, 95, 6.1), -90.4, -85.6, BC - 0.02, 2.2)
-for v in np.arange(-28, -83, -6): strip(kit('in', 'a'), (DL(v) + 1.4, v), (DR(v) - 1.4, v), DC - 0.02, 0.14, 2.3)
+def wave(a, b, y, **o):
+    """The winding band of wooden slats down the middle of a street, a zone's part at a time."""
+    if a[0] < 37 < b[0]: m = (37, a[1] + (b[1] - a[1]) * (37 - a[0]) / (b[0] - a[0])); slatwave(kit('in', 'a'), a, m, y, **o); slatwave(kit('in', 'b'), m, b, y, phase=6.2832 * (37 - a[0]) / 17.0, **o)
+    else: slatwave(kit('in', zed((a[0] + b[0]) / 2)), a, b, y, **o)
+wave((-44, -17), (101, -17), FC); wave((-9.6, -88), (101.5, -88), BC); wave(((DL(-27) + DR(-27)) / 2, -27), ((DL(-82) + DR(-82)) / 2, -82), DC, wide=5.4, swing=0.9)
 for v in (-4, -9.5): strip(kit('in', 'a'), (-28.6, v), (-24.0, v), CL - 0.02, 0.14, 1.6); strip(kit('in', 'b'), (97, v), (102, v), CL - 0.02, 0.14, 1.6)
 for v in (-37, -43, -49, -55, -61, -67, -73, -79, -23.5): strip(kit('in', 'b'), (97, v), (102, v), CL - 0.02, 0.14, 1.6)
 for v in (-96, -102, -108, -114, -120, -126, -132): strip(kit('in', 'a'), (-6.6, v), (-1.4, v), CL - 0.02, 0.14, 1.6); strip(kit('in', 'b'), (83.4, v), (88.6, v), CL - 0.02, 0.14, 1.6)
 for v in (-30, -53): strip(kit('in', 'b'), (104.4, v), (107.6, v), CL - 0.02, 0.14, 1.4)
 for u, v, h in ((-45.3, -11.2, 1.8), (-37.2, -11.2, 1.8), (102.8, -91.3, 1.7), (-14.8, -91.3, 1.7), (102.8, -83.2, 1.6), (108.9, -47.8, 1.5), (108.9, -35.2, 1.5)): plant(kit('in', 'c' if u > 108.3 else zed(u)), u, v, h)
-for v, t, c in ((-40, 'LÕUNA', 0xc98aa0), (-60, 'KESKUS', 0x86a3b8)):       # (cloths over the slanting street)
-    k = kit('in', 'a'); l = Line((DL(v) + 2.2, v), (DR(v) - 2.2, v), (0, 1)); m = l.L / 2
-    for n_, o in ((l, 0.01), (Line(l.a, l.b, (0, -1)), 0.01)): n_.sheet(k, 'lit paint', 0, l.L, 48.0, 49.7, lambda a, b, y, c=c: mixed(c, SNOW, 0.35 * (y - 48) / 1.7), o); letters(k, n_, m, 48.45, t, 0.8, 0xfff6ee, 0.03, 'lit paint', 0, HEAVY)
-    k.bar('lit render', (*l.a, 49.72), (*l.b, 49.72), 0.05, 0.05, STEEL); [k.bar('lit render', (*l.p(x), 49.7), (*l.p(x), DC), 0.025, 0.025, STEEL, 'az') for x in (0.2, l.L - 0.2)]
-
 # ---------------------------------------------------------------- the roofs, each with its height
 WAVE = [(2, 52.9), (4, 53.5), (7, 54.7), (10, 55.8), (12, 56.0), (31, 56.0), (34, 57.1), (37, 58.7), (40, 58.8), (43, 58.0), (46, 57.6), (52, 57.5), (64, 57.5), (67, 57.7), (70, 58.6), (73, 60.2), (76, 61.4), (79, 61.4), (82, 60.6), (85, 60.1), (96.8, 60.1)]
 bx = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]
@@ -409,4 +412,4 @@ H.base = [([(-72, -10.4), (-36.5, -10.4), (-36.5, 0), (108.3, 0), (108.3, -107),
 ins = Polygon(H.base[0][0]).buffer(-0.5, join_style=2); H.dig = [(ins.intersection(box(-73, -100, 110, 1)), 40.72), (box(-30, -137.4, 96.3, -100).intersection(ins), 40.72), (box(-71.5, -119, -30, -100), 40.72), (box(109, -59.4, 188.9, -22), 40.6, True)]
 H.ice = [RINK]; H.under = [(deck.difference(box(-50, -156.5, -28, -139)), UNDER - 0.1)]
 H.hide = unary_union([Polygon(OUT).buffer(0.8, join_style=2), box(-42.6, -10.5, 109.1, 4.2), box(88.8, -10.6, 111.5, 6.4), box(74, -139.9, 97.8, -137), Polygon([(-46, -176.8), (70, -176.8), (74.6, -172.4), (74.6, -137), (-50.3, -137), (-50.3, -172)]), box(-62, -157, -45, -139), box(-77.5, -119, -71, -9)])
-finish(ground=None, zones={'a': (-17, -68, 45, 86), 'b': (73, -68, 45, 80), 'c': (149, -41, 47, 46)}, power=1.15, free=H.hide)
+finish(ground=None, zones={'a': (-17, -68, 45, 86), 'b': (73, -68, 45, 80), 'c': (149, -41, 47, 46)}, power=1.0, free=H.hide)

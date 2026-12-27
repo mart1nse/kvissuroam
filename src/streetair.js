@@ -48,6 +48,7 @@ uniform int uLamps;
 uniform vec4 uLamp[${LAMPS}];         // where each lamp hangs, how much of it shows
 uniform vec3 uLampCol;
 uniform mat4 uCarIn;                  // the world to the car's own space (x right, z back)
+uniform mat4 uWasCar;                 // the camera's space to the screen of the frame before, for what goes along with the car
 uniform vec4 uCarBox;                 // its half width, height, half length; 1 while there is a car
 uniform vec4 uTailK;                  // the tail lamps' light, the headlights', how fast it goes (0 to 1)
 uniform vec4 uTrail[${TRAIL}];        // where the car has gone: xz, how long ago (0 now, 1 forgotten), how strongly
@@ -215,7 +216,14 @@ void main() {
   // laid into what is kept: read where the mist of this way stood on the screen before, of the four pixels round it those that saw as far
   float m = clamp(way / whole, 2.0, 300.0);
   if (uAmt2.y > 0.5) {
-    vec4 was = uWas * vec4(c / len * min(m, d), 1.0), there = uWas * vec4(c, z > 0.99998 ? 0.0 : 1.0);
+    vec4 at_ = vec4(c / len * min(m, d), 1.0), was = uWas * at_, there = uWas * vec4(c, z > 0.99998 ? 0.0 : 1.0);
+    // (round the car, and some metres behind it, what the car parts and its lamps light goes along with it: read where it stood by the car, or its
+    // edge stays behind on the road once a frame, dark and red stripes across the lane at speed: Martin, 27 Dec 2026)
+    if (uCarBox.w > 0.5) {
+      vec3 k = (uCarIn * (uEye * at_)).xyz, q = max(vec3(abs(k.x) - uCarBox.x, k.y - uCarBox.y, max(-k.z - uCarBox.z, 0.4 * (k.z - uCarBox.z))), 0.0);
+      float by = 1.0 - smoothstep(1.2, 3.2, length(q));
+      if (by > 0.0) { was = mix(was, uWasCar * at_, by); there = mix(there, uWasCar * vec4(c, z > 0.99998 ? 0.0 : 1.0), by); }
+    }
     vec2 uv = was.xy / was.w * 0.5 + 0.5;
     if (was.w > 0.0 && all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
       vec2 t = uv * vec2(textureSize(tOld, 0)) - 0.5, f = fract(t);
@@ -323,7 +331,7 @@ export function createStreetAir(renderer) {
     tDepth: { value: null }, tGrid: { value: grid.tex }, tNoise: MIST_NOISE, tOld: { value: null }, tOldFar: { value: null }, uDiv: { value: new Int32Array([2, 0]) }, uSize: { value: new THREE.Vector2() },
     uInv: m4(), uEye: m4(), uWas: m4(), uAmt: v4(), uAmt2: v4(), uWay: v4(0.824, 0.566, 0, 0), uFlow: v3(), uCol: v3(), uSunCol: v3(), uSunWay: v3(0, 0, -1),
     uLamps: { value: 0 }, uLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) }, uLampCol: v3(1, 0.70, 0.38),
-    uCarIn: m4(), uCarBox: v4(0.9, 1.4, 2.2, 0), uTailK: v4(), uTrail: { value: Array.from({ length: TRAIL }, () => new THREE.Vector4()) }, uTrailBox: v4(1, 1, -1, -1),
+    uCarIn: m4(), uWasCar: m4(), uCarBox: v4(0.9, 1.4, 2.2, 0), uTailK: v4(), uTrail: { value: Array.from({ length: TRAIL }, () => new THREE.Vector4()) }, uTrailBox: v4(1, 1, -1, -1),
   };
   const mat = (fragmentShader, uniforms, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...more });
   const air = mat(AIR_FRAG, U, { defines: { STEPS: 7, LOW: 5, ROUGH: half ? '0.0' : '1.0' } });
@@ -335,7 +343,7 @@ export function createStreetAir(renderer) {
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
   if (half) for (const k of kept) k.textures[0].type = THREE.HalfFloatType;
   let now = 0, no = 0, have = false, flowX = 0, flowZ = 0, roof = 14, roofWait = 0;
-  const viewWas = new THREE.Matrix4(), projWas = new THREE.Matrix4(), eyeWas = new THREE.Vector3(), eye = new THREE.Vector3(), c = new THREE.Color();
+  const carWas = new THREE.Matrix4(), carNow = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), projWas = new THREE.Matrix4(), eyeWas = new THREE.Vector3(), eye = new THREE.Vector3(), c = new THREE.Color();
   // where the car has gone: a point every 1.1 m or fifth of a second, let go after 5 s
   const px = new Float64Array(TRAIL), pz = new Float64Array(TRAIL), pt = new Float64Array(TRAIL).fill(-99), ps = new Float64Array(TRAIL);
   const LAST = 5;
@@ -408,7 +416,7 @@ export function createStreetAir(renderer) {
       U.uLamps.value = n;
       trail(car, t);
       if (car && group) {
-        U.uCarIn.value.copy(group.matrixWorld).invert();
+        U.uCarIn.value.copy(carNow.copy(group.matrixWorld)).invert();
         U.uCarBox.value.set(box[0], box[1], box[2], 1);
         const s = Math.min(1, Math.sqrt(car.vx * car.vx + car.vy * car.vy) / 9);
         U.uTailK.value.x += ((brake ? 1.5 : 0.5) - U.uTailK.value.x) * Math.min(1, dt * 14); U.uTailK.value.y = head; U.uTailK.value.z = s;
@@ -427,6 +435,8 @@ export function createStreetAir(renderer) {
       U.uDiv.value[0] = D; U.uSize.value.set(w, h);
       U.uInv.value.copy(camera.projectionMatrixInverse); U.uEye.value.copy(camera.matrixWorld);
       U.uWas.value.multiplyMatrices(viewWas, camera.matrixWorld).premultiply(projWas);
+      if (!have) carWas.copy(carNow);
+      U.uWasCar.value.copy(U.uCarIn.value).multiply(camera.matrixWorld).premultiply(carWas).premultiply(viewWas).premultiply(projWas);
       U.uAmt.value.set(v.creep, v.airdeep, v.airlight, v.carmist);
       U.uAmt2.value.x = v.roofmist; U.uAmt2.value.y = have ? 1 : 0; U.uAmt2.value.z = (no * 0.618034) % 1;
       U.tOld.value = kept[now].textures[0]; U.tOldFar.value = kept[now].textures[1];
@@ -436,7 +446,7 @@ export function createStreetAir(renderer) {
       lay.uniforms.tAir.value = kept[now].textures[0]; lay.uniforms.tFar.value = kept[now].textures[1]; lay.uniforms.uTurn.value = U.uAmt2.value.z;
       lay.uniforms.tNow.value = frame.texture;
       pass(lay, out);
-      viewWas.copy(camera.matrixWorldInverse); projWas.copy(camera.projectionMatrix); eyeWas.copy(eye);
+      carWas.copy(carNow); viewWas.copy(camera.matrixWorldInverse); projWas.copy(camera.projectionMatrix); eyeWas.copy(eye);
       have = misty;
       seen.depthTexture = frame.depthTexture; seen.width = w; seen.height = h;
       return seen;

@@ -521,6 +521,9 @@ enough to make that happen at DRIVE.
     `tools/gl-states.cjs` counts both kinds from the calls alone, in `drawn-lap.cjs`'s last lines (`raw=<file>` all of it).
   - Nothing is drawn to send a list (`sendBuffer` in `src/main.js`; `?senddraw=1` as before): three.js hands a shape's lists over with nothing of it drawn. Any piece of over 60 KB goes ahead that way (`aheadOf`), so a
     lap of Tartu has 2.6 MB inside its drawings for 11.2.
+  - And what was sent so leaves the card with its shape (`src/cardfree.js`; `?freeahead=0`; found while testing Riga, for every city): three.js frees a shape's lists only once it has drawn it, and much of a street is
+    taken down again before the camera turned to it, so after a round of Riga 88 of the 118 MB of shapes on a phone's card were nobody's (Tartu 18, Helsinki 9), there until the browser's garbage collector came by. Who hands a
+    shape's lists to the card before the scene has drawn it says `sentAhead(it)` (`sendBuffer` does by itself, given whose list it is). `node tools/card-free-test.mjs [q=]` (dev server, two minutes).
   - A place out of the picture is asked about once, not piece by piece (`src/groupcull.js`; `?groupcull=0`): a ball round each group that stands in the scene and round each thing in it. 1,535 asks a frame to 977 in Tartu,
     1,029 to 662 on a phone in Helsinki. It hides nothing three.js would have drawn: `node tools/group-cull-test.mjs q=city=... [touch]` (dev server, a minute or two) compares the two, piece by piece. A group whose
     pieces are put where they stand by hand in the drawing itself says `userData.noGroupCull`.
@@ -2717,6 +2720,7 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
 the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
 halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
+- Realism there comes from photographs and plans (Martin: "a realism update to all the insides"): a place's own icons, floors and stained glass are one painted picture (`<place>art.py` over `artkit.py`), its real colours are kept by `parts.hold(0.1)`, its light set by looking.
 - The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.
   `H.level = True` in a recipe brings the nodes down and cuts what is left out of a phone's ground; `tools/tln/groundcheck.py <name>`, with `PHONE=1` too, says 0 before a bake is believed.
 - A wall over a floor one drives on says how high its foot is (`low`), or it stops the car underneath; of the walls of such a house the one a car is deepest in counts (`room`, `src/world/data.js`).

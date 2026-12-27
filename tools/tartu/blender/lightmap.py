@@ -175,9 +175,9 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
     """Lights the lit parts of the `in` pieces. Their corners' colours stay what they are painted (the small ones': times their light), each gets its place in the picture
     (Face.lm), and the picture is written. level: how bright the middle of the floors is to be."""
     t0 = time.time(); kits = [k for n, k in K.items() if n.startswith('in_')]; shell = [k for n, k in K.items() if n.startswith('shell_')]
-    faces = [f for k in kits for f in k.f if f.part.startswith('lit')]; lamps = [f for k in kits for f in k.f if f.part == 'lamp']; size = (size or H.dots) // (2 if QUICK else 1)
+    own = [f for k in kits for f in k.f if f.lit and f.part.startswith('lit art')]; faces = [f for k in kits for f in k.f if f.part.startswith('lit') and not (f.lit and f.part.startswith('lit art'))]; lamps = [f for k in kits for f in k.f if f.part == 'lamp']; size = (size or H.dots) // (2 if QUICK else 1)
     is_open = H.city == 'tartu' if H.open is None else H.open; S = scene_(); stuff = paint('stuff', 'diffuse'); shine = paint('shine', 'shine', window)
-    solid_('all', [*faces, *(f for k in kits for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool') and not f.part.startswith('lit')), *(f for k in shell for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool'))], stuff)
+    solid_('all', [*faces, *own, *(f for k in kits for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool') and not f.part.startswith('lit')), *(f for k in shell for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool'))], stuff)
     if lamps: o = solid_('lamps', lamps, shine); o.visible_shadow = False
     W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes['Background']; bg.inputs[0].default_value = (*sky, 1.0); bg.inputs[1].default_value = 1.0 if is_open else 0.0
     if not is_open:                            # (a closed house: the evening stands in its doorways alone, so a hair's breadth between two walls lets nothing in)
@@ -259,6 +259,7 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
         i = 0
         for f in rest:
             L = got[i:i + len(f.p)] * e; i += len(f.p); m = L.mean(0); L = soft(L * 0.6 + m * 0.4); f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, float(a * b)) for a, b in zip(c, l / top)) for c, l in zip(f.c, L)]
+    for f in own: f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, q / top) for q in c) for c in f.c]      # (a painted window: as bright as it is painted)
     for i, q in enumerate(probes):                                          # (the floors that mirror them: parts of their own)
         a, b, c, d = q['box']
         for f in faces:

@@ -12,6 +12,7 @@ import { addKindProbe } from '../warmkinds.js';
 import { cardOnlyPhoto } from './cardonly.js';
 import { grainy } from './grain.js';
 import { TILES, tiled } from './tiles.js';
+import { artOf } from './tln/bake.js';
 
 const AS_IS = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, asked = new Map();
 export function askHallLight(name, small) {
@@ -28,7 +29,8 @@ let WHITE = null;
 // a material of that kind. uShine: the room's place in the picture (x, y, how wide) and how polished; uRoom0, uRoom1: the room's box, where the floor and the ceiling are; uSeen: where it was seen from
 function hallMat(kind, map, top, shine) {
   let m = new THREE.MeshBasicMaterial({ vertexColors: true });
-  m = TILES[kind] ? tiled(m, kind) : kind === 'paint' ? m : grainy(m, kind);
+  if (kind.startsWith('art ')) m.map = artOf(kind);                       // (a hall's own painted picture: tools/tln/blender/artkit.py)
+  else m = TILES[kind] ? tiled(m, kind) : kind === 'paint' ? m : grainy(m, kind);
   if (!m.map) m.map = WHITE ||= white();
   m.lightMap = map; m.lightMapIntensity = top * Math.PI;                  // (three.js divides by pi)
   const v = (a, n) => new (n === 3 ? THREE.Vector3 : THREE.Vector4)(...a), s = shine, U = {

@@ -256,6 +256,8 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - Floors and walls by their own scans (`tools/bake/inside_tiles.py`, all CC0): `lit terrazzo`, `polished` (granite slabs of 80 cm), `marble`, `parquet`, `strips`, `glazed`, `limestone`, `rock`,
   `stacked`, `stencil`, beside the ones that are there. They are near grey: the face's colour says which stone it is.
 - `naves.py` has `coffers`, `lustre` (a chandelier), `panelled` walls, `boxpews`, `saint`, `sconce`, `icon` (a painted panel; no face on it) besides what it had.
+- A hall's own painted picture (`lit art <name>`: icons, a carpet, a painted vault; `artkit.py`, `lay` and `paint` in `tools/tln/blender/insides.py`) takes this light as any wall does; one laid with
+  `lit=True` (a stained glass window) stays as bright as it is painted.
 - Photographs before all else: the categories "Interior of ..." on Wikimedia Commons, looked at only, never in the repository. A plan with a scale mends more than any detail.
 
 ### Sights whose outside stays as it is: Pärnu and Rapla (27 Dec 2026)

@@ -14,6 +14,7 @@ lit, as street photographs of 2022 to 2026 show them (tools/riga/parts/streets.m
 an iron lantern is on the wall, where trams or trolleybuses run the lamps are on the poles that hold their wires (rails.json: rails.py runs before this), elsewhere
 a galvanised mast stands behind the kerb. Everything is set on the nearest ground where it can stand (off the carriageway by 0.5 m, clear of the houses). Nothing of it on the race track's ground (track.json) nor on a bridge.
 """
+import glob
 import json
 import math
 import os
@@ -79,6 +80,7 @@ class City:
         self.tall = np.array([(h.get('n') or 1) >= 3 for h in houses])
         self.keep = shapely.Polygon(json.load(open(os.path.join(C.HERE, 'track.json')))).buffer(0)
         shapely.prepare(self.keep)
+        self.halls = shapely.STRtree(halls())
         sq = lambda x, z: (int((x - C.G0) // C.S), int((z - C.G0) // C.S))
         self.by = {}
         for i, (x, z, t) in enumerate(self.n):
@@ -227,6 +229,18 @@ class City:
         return [(self.ways[self.of[k]], int(self.ix[k])) for k in self.tree.query_ball_point([x, z], 0.03) if hw(self.ways[self.of[k]][1]) in want]
 
 
+def halls():
+    """The landmarks one drives into (src/world/riga/halls/*.json), and 5 m round the middle of each of their doors: nothing stands there."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(C.HERE, '..', '..', 'src', 'world', 'riga', 'halls', '*.json'))):
+        p = json.load(open(f))
+        c, s = math.cos(p['yaw']), math.sin(p['yaw'])
+        at = lambda u, v: (p['o'][0] + u * c + v * s, p['o'][1] - u * s + v * c)
+        out.append(shapely.Polygon([at(*q) for q in p['hide']]).buffer(0))
+        out += [shapely.Point(at(d['a'][0] + d['d'][0] * d['w'] / 2, d['a'][1] + d['d'][1] * d['w'] / 2)).buffer(d['w'] / 2 + 2.5) for d in p['doors']]
+    return out
+
+
 def aloft(t):
     """A lamp that hangs on a wire or a wall: the rules lay those."""
     return t.get('support') in ('wire', 'wall', 'wall_mounted', 'ceiling') or t.get('lamp_mount') in ('suspended', 'wall', 'bollard')
@@ -244,7 +258,7 @@ def square(sq):
     H, HT = ras(W.houses.geometries[hq]), ras(W.houses.geometries[hq[W.tall[hq]]])
     D &= ~H
     K = ras([W.keep]) if W.keep.intersects(box) else np.zeros((N, N), bool)
-    X = ras(W.decks.geometries[W.decks.query(box)]) | K
+    X = ras(W.decks.geometries[W.decks.query(box)]) | ras(W.halls.geometries[W.halls.query(box)]) | K
     far, road = distance_transform_edt(~D, return_indices=True) if D.any() else (np.full((N, N), 1e4), None)
     clear = distance_transform_edt(~H) * R if H.any() else np.full((N, N), 99.0)
     free = (far * R >= 0.55) & ~X & (clear >= 0.45)

@@ -113,7 +113,7 @@ for u in (16.9, 20.2): i.lathe('lit render', u, -17.0, [(0.03, Y), (0.03, Y + 2.
 for u, v in ((4.2, -8.0), (4.2, -11.0)): case(i, u, v, (0, 1), 2.4, 0.8, 0x7f8f93)
 case(i, 21.6, -9.6, (0, 1), 3.4, 1.0, 0x7f8f93); case(i, 30.9, -17.9, (1, 0), 3.2, 0.8, 0x9a7b6a)
 for j, c in enumerate((0xb7a48c, 0x9fb0a4, 0xc9a5a0)): panel(i, e_, e_.at(0, -5.0 - j * 4.6), Y + 1.5, 2.6, 3.4, c, 0x6a4c39, 0.0, 'flat', lambda a, b, c=c: mixed(c, 0xf3ead8, max(0.0, min(1.0, 1.25 - 2.2 * math.hypot(a - 0.5, (b - 0.6) * 1.2)))))
-for u, v in ((27.5, -6.6), (27.5, -12.6)): bench(i, u, v, (1, 0), 2.6, OAK)
+for u, v in ((27.5, -5.4), (27.5, -8.8)): bench(i, u, v, (1, 0), 2.6, OAK)
 dk = Line((47.9, -3.0), (47.9, -9.4), (-1, 0)); counter(i, dk, 0, 6.4, 0x7fa5a3, WHITE, -0.4, 0.45, 1.05, 'lit boards', solid=True)
 board(i, Line((48.85, -0.45), (48.85, -18.65), (-1, 0)), 3.0, 6.75, 'PILETID', 0.42, DEEP, 0xfff3df, 0.03, part='lit render') if False else None
 wl = inn(W, 0.45); letters(i, wl, wl.at(49, -6.2) - width('PÄRNU MUUSEUM', 0.5) / 2, 7.05, 'PÄRNU MUUSEUM', 0.5, DEEP, 0.03, 'lit render')

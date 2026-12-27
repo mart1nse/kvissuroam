@@ -339,14 +339,14 @@ export function ulikooliProps() {
   return [[9, 1336.6, 2851.0, 0], [9, 1358.6, 2841.6, 180], [9, 1368.0, 2856.6, 250], [9, 1323.6, 2831.2, 160]];
 }
 
-// the row behind the town hall: bays square to its back wall, clear of the street to Poe
+// the row behind the town hall: bays square to its back wall, clear of the street to Poe, the way to its open back door left free
 const HALL = [[1402.65, 2873.9], [1386.1, 2841.5]];                         // the town hall's front, as in raekoda.js
 const HALL_BACK = frame([1369.5, 2849.6], [0.454, 0.891]);                // s along the back wall to the south, v out from the hall
 export const ULIKOOLI_CARS = [];
 {
   const ids = ['rav4', 'passat', 'mazda6', 'ceedsw', 'model3', 'passat'], paints = ['white', 'grey', 'black', 'silver', 'white', 'red'];
   const yaw = Math.atan2(-HALL_BACK.V[0], HALL_BACK.V[1]);                 // noses to the hall
-  [5.5, 8.4, 11.3, 16.8, 19.7, 22.6].forEach((s, k) => ULIKOOLI_CARS.push([...HALL_BACK.at(s, 3.4), yaw, ids[k], paints[k], 0.03]));
+  [5.0, 7.8, 10.6, 17.0, 19.8, 22.6].forEach((s, k) => ULIKOOLI_CARS.push([...HALL_BACK.at(s, 4.6), yaw, ids[k], paints[k], 0.03]));
 }
 
 export function createUlikooli(scene, world, { shadows = true } = {}) {

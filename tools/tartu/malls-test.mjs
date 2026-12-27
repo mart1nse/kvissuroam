@@ -53,9 +53,20 @@ const DRIVES = {
     'the street, the great doorway, the nave, the north door': [[-34, 0], [-26, 0], [-20, 0], [-10, 0], [-3, 1.5], [3, 2.2], [6.4, -0.5], [7.3, -4], [7.3, -8], [7.3, -13], [7.3, -16]],
     'in by the north door, between the benches, to the altar': [[7.3, -16], [7.3, -11], [7.4, -5], [8.6, -1.6], [12, 0], [20, 0], [27, 0]],
   },
+  raekodahall: {
+    'the square, the steps, the hall, the yard behind': [[18.2, 11], [18.2, 6], [18.2, -1], [19.5, -8], [22, -14], [22.6, -18], [22.6, -21.5], [22.6, -25]],
+    'the steps, round the visitors\' room, out to the yard': [[18.2, 7], [18.2, 1], [17.6, -4], [14, -13], [11, -15], [7.6, -14.4], [5.6, -10], [7.4, -5.6], [11, -4.4], [15, -5.4], [20, -11], [22.6, -17], [22.6, -21.5]],
+    'the yard, round the pharmacy, out to the square': [[22.6, -24], [22.6, -19], [23, -15.6], [26, -14.9], [29.4, -13.6], [31.2, -9.8], [29.4, -5.8], [25.6, -4.4], [21, -4.6], [18.4, -1.5], [18.2, 3], [18.2, 9]],
+  },
+  vaksalhall: {
+    'one way: the square, the porch, the middle hall, over the platform to the tracks': [[-5, -36], [-5, -28], [-5, -21], [-5, -16], [-5, -9], [-5, -3], [-5, 1], [-5, 6]],
+    'one way: the middle hall, the benches, the west door': [[-5, -28], [-5, -21], [-5, -15], [-6, -11], [-9, -8.7], [-13, -8.2], [-16.4, -6.4], [-18.1, -3], [-18.3, 1], [-18.3, 6]],
+    'one way: the middle hall, the buffet, the east door': [[-5, -28], [-5, -21], [-5, -15], [-4, -11], [-1, -8.7], [2, -7.8], [4.6, -5.4], [5.6, -2], [5.8, 1], [5.9, 6]],
+    'one way: along the platform, round the west room and the middle hall, down the steps': [[-34, 0.6], [-26, 0.4], [-21, 0], [-18.6, -3], [-16.4, -6.4], [-13, -8.2], [-9, -8.7], [-6, -11], [-5, -15], [-5, -21], [-5, -30]],
+  },
 };
 // (doors with less than the usual run before them: how many metres there are)
-const SHORT = { kaubamaja: { 'the terrace': 4 } };
+const SHORT = { kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],
@@ -107,7 +118,7 @@ async function test(name) {
         const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [at(SHORT[d.name] || d.far + 6), at(1), at(-4)];
         out.drives[`the door '${d.name || r1(m)}'`] = [drive(W), drive([...W].reverse())];
       }
-      for (const [n, W] of Object.entries(DRIVES)) if (n.includes(way)) out.drives[n] = [drive(W), drive([...W].reverse())];
+      for (const [n, W] of Object.entries(DRIVES)) if (n.includes(way)) out.drives[n] = n.startsWith('one way') ? [drive(W)] : [drive(W), drive([...W].reverse())];
     }
     // every wall a car can stand before: from 5 m off (or 3), square on, at full throttle for as long as it takes to reach it twice over
     if (!only || only === 'walls') for (const [u0, v0, u1, v1, top, foot] of PLAN.walls) {

@@ -9,15 +9,15 @@
 //   noise is highest, and hardly anything where the cars run (`line`, 1 on it).
 // `noise`: the name of the ground's noise sheet in the program.
 import { DRY_GLSL } from '../wetalpha.js';
-const FILM = 0.5, PATCH = [0.52, 0.67], RUN = 0.95;
+const FILM = 0.62, PATCH = [0.5, 0.64], RUN = 0.95;
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // (the page's own of `dampAt` and `poolLess` below, for the spray and the drops on the car)
 export const dampAt = (dry, hollow, line) => 1 + dry * ((FILM + (1 - FILM) * step(PATCH[0], PATCH[1], hollow)) * (1 - RUN * line) - 1);
-export const poolLess = (dry, line) => dry * (0.05 + 0.2 * line);
+export const poolLess = (dry, line) => dry * (0.07 + 0.2 * line);
 export const wetGround = (noise) => /* glsl */ `
 ${DRY_GLSL}uniform float uLeaves;
 float dampAt(float dry, float hollow, float line) { return mix(1.0, mix(${FILM.toFixed(2)}, 1.0, smoothstep(${PATCH[0].toFixed(2)}, ${PATCH[1].toFixed(2)}, hollow)) * (1.0 - ${RUN.toFixed(2)} * line), dry); }
-float poolLess(float dry, float line) { return dry * (0.05 + 0.2 * line); }
+float poolLess(float dry, float line) { return dry * (0.07 + 0.2 * line); }
 float wetHollow(vec2 p) { return 0.45 * (texture2D(${noise}, p * 0.0035 + 0.4).r * 2.0 - 1.0) + 0.55 * (texture2D(${noise}, p.yx * 0.017 + 0.2).r * 2.0 - 1.0); }
 float wetPool(float hollow, float top, float rough) { return smoothstep(0.0, 0.045, hollow - 0.605 - rough * top); }
 // (colour and how much of a leaf is there; many: 0 to 1, px: a pixel in metres here)

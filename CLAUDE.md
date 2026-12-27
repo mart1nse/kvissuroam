@@ -2757,6 +2757,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
+  In all seven cities only on paved streets and squares since 27 Dec 2026 (Martin: "reduce the amount of the steaming manholes outside of the city and parks ... noting needed to be removed from city center"): none on gravel, grass or
+  park paths, a few on open roads, the towns' middles as they were (`tools/north/covers-paved.py`, a minute; last after a new survey or a bake of a city's ground).
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
 - Its shade is drawn from the frame's own depths, never painted (Martin: "more shady on edges where road meets wall etc", then "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going
   that dark"): the broad shade at every foot, nook and kerb and the worn edges are `deep` of `src/corner.js` (`&deep=0`; the look's `deep`, `edges`), the streets' dimmer foot is `fall`, the moon's shadow soft

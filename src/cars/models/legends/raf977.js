@@ -34,7 +34,7 @@ export const buildRaf977 = () => classic({
   grille: { poly: rpoly([[-0.34, 0.6], [0.34, 0.6], [0.4, 0.665], [0.34, 0.73], [-0.34, 0.73], [-0.4, 0.665]], 0.05, 4), ring: 'chrome', ringW: 0.014, art: true },
   heads: [{ x: 0.565, y: 0.78, r: 0.09, deep: 0.08, in: -0.012 }],
   tailsRound: [[0.745, 0.95, 0.032, 'amber'], [0.745, 0.85, 0.04, 'reflector']],
-  plate: { f: 0.36, fo: 0.03, r: 0.62, ro: 0.02, text: '09-77 LV', black: true, w: 0.42 }, mirror: { y: 1.24, z: -1.86, w: 0.12, h: 0.12, out: 0.12 },
+  plate: { f: 0.36, fo: 0.03, r: 0.62, ro: 0.02, text: 'RF-0977', black: true, w: 0.42 }, mirror: { y: 1.24, z: -1.86, w: 0.12, h: 0.12, out: 0.12 },
   art: { grille: (g, w, h) => {      // bright slats, their upper edges lit
     g.fillStyle = '#08090a'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 5; i++) { const y = h * (i + 0.5) / 5; g.fillStyle = '#8b9196'; g.fillRect(0, y - 9, w, 18); g.fillStyle = '#e9ecee'; g.fillRect(0, y - 9, w, 8); }

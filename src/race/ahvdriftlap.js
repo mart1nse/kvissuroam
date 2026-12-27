@@ -33,7 +33,7 @@ import { createDriftHud, driftBest, driftTyres, fmtDrift, DRIFT_ROW, DRIFT_BEST 
 import { otherTurn } from './ahvturns.js';
 import { inLane } from './ahvdrift.js';
 import { createZoneLights } from './ahvzonelights.js';
-import { driftJudge, onCourse, wayAt, fmtRun, ZONES, GATE, FINISH, HOME, PERFECT, RUN_COMBO, RUN_V } from './ahvdriftrun.js';
+import { driftJudge, onCourse, wayAt, fmtRun, ZONES, GATE, FINISH, HOME, PERFECT, RUN_COMBO, RUN_V, BLOWS } from './ahvdriftrun.js';
 import DRIFT from '../world/hml/ahvenisto-drift.json';
 
 const KEY = 'kvissuroam.driftRuns.hameenlinna', KEPT = 60;
@@ -58,8 +58,9 @@ const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); retu
 
 // race: the timed lap (src/race/race.js); rec: a recorder of the runs' own (replay.js); racing(): in an online race;
 // onMark(e, ms): 's' a slide has begun, ms after the gate, 'f' the finish, 'x' given up; onRun(run, trace, best): a run came to its finish;
-// silent(): the car is on the rallycross's way, where there is no run
-export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chime = null, racing, onMark, onRun, onEvent = null, silent = () => false, halo = null, sign = null }) {
+// silent(): the car is on the rallycross's way, where there is no run; lapsOff(asked): the laps' clocks stop, THRUST having been used,
+// without a word where the run was asked for
+export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chime = null, racing, onMark, onRun, onEvent = null, silent = () => false, lapsOff = () => {}, halo = null, sign = null }) {
   const J = driftJudge(), panel = document.querySelector('#lap'), runs = load();
   const box = document.createElement('div');
   box.className = 'lrun';
@@ -82,7 +83,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   const events = [];
   rec.tap((buf, i) => {
     if (!J.waiting && !J.on) return;
-    J.step(buf[i] / 100, buf[i + 1] / 100, buf[i + 3] / 1000, dims, hold);
+    J.step(buf[i] / 100, buf[i + 1] / 100, buf[i + 3] / 1000, dims, hold, (buf[i + 20] & BLOWS) > 0);
     if (J.spun > lostN) lostN = J.spun;
     if (J.banked) bankedN = J.banked;
     if (J.loss) loss = J.loss;
@@ -127,6 +128,10 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
     get armed() { return armed; }, get shown() { return shown; }, get on() { return J.on; },
     get alone() { return alone; },                 // (no lap beside it, or one nobody asked for: the circuit's own glowing edges give way to the course's)
     get drifting() { return shown || J.on || alone; },      // (the rallycross's edges are out meanwhile: src/race/ahvtracks.js)
+    // a car with thrusters (Martin, 27 Dec 2026: "open up tesla for ahvenisto drifting"): on a run somebody is out for THRUST works, whatever
+    // clock runs beside it, and earns nothing while it blows (ahvdriftrun.js); there is no FLIP
+    get thrust() { return armed && farT < 1; },
+    get noFlip() { return J.on || (armed && rec.on); },
     judge: J,
     // the DRIFT button and H after it: the car stands on the grid before the line, the box shows at once
     begin() { giveUp(); fresh(); armed = asked = true; prev = null; until = 0; farT = 0; say(BY_CONE); },
@@ -144,6 +149,8 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
       const other = racing() || silent(), near = x > X0 && x < X1 && z > Z0 && z < Z1 && !other;
       if (other && (armed || until || J.on || rec.on)) away();
       if (world.softWalls && race.running && car.gaveAt > t0) race.cancel('', false, 'off', true);
+      // (THRUST is no part of a timed lap: the clocks beside the run are over with its first breath)
+      if (armed && car.thrustN > 0) lapsOff(asked);
       world.softWalls = near && farT < 1 && (!race.running || (asked && J.on && J.live));
       if (!near) { if (J.on || rec.on) giveUp(); farT = 9; }
       else {
@@ -179,6 +186,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
         }
         events.length = 0;
         if (loss && shown) say(lostN ? `${loss} · −${fmtDrift(lostN)}` : loss, 'bad');
+        else if (car.thrustN > 0 && shown && (J.on || J.waiting)) say('THRUST · NO POINTS', 'bad');
         else if (bankedN >= 200 && shown && J.on) say(`BANKED ${fmtDrift(bankedN)}`, 'good');
         lostN = bankedN = 0; loss = '';
         if (J.finished) finish(car, carId, carShort);

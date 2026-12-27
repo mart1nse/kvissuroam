@@ -17,6 +17,7 @@ import TURG from './turgplan.json';
 import JAAAEG from './jaaaegplan.json';
 import VANEMUINE from './vanemuinehallplan.json';
 import PYSSI from './pyssihallplan.json';
+import APARAAT from './aparaatplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
@@ -28,6 +29,7 @@ const MALLS = [
   { plan: MAGAZIIN, houses: [] },                           // Magaziin by Circle K in Kvissentali (newer than the survey: nothing of it to hide)
   { plan: TURG, houses: [['4_5', 23]] },                    // the market hall of 1937 on Vabaduse: the great hall under its gallery, a ramp down to the fish hall
   { plan: JAAAEG, houses: [['-2_-20', 1968]] },             // the Ice Age Centre in Äksi: round the mammoth under its gallery, the café by the lake (what stands round it is src/world/jaaaeg.js)
+  { plan: APARAAT, houses: [['2_7', 2321]], also: [[[1033.4, 3906.0], [1078.4, 3867.6], [1149.6, 3950.8], [1097.9, 3995.0], [1088.5, 3984.0], [1095.1, 3978.2]]] },   // Aparaaditehas on Riia: the gateway from Kastani, its yard, the bookshop and the café, Kolm Tilli, Armastuse saal
   // (the sights: their outsides are places.js's, their doorways stand open there)
   { plan: JAANI },                                          // St John's church: in by the west doorway, out by the north door
   { plan: VAKSAL },                                         // the railway station: its middle hall and the waiting room on each side, from the square to the platform

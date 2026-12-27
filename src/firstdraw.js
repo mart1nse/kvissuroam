@@ -17,6 +17,7 @@
 // card is through with the last, before the thing itself is let in (src/warm.js). `?firstdraw=0` without.
 import * as THREE from 'three';
 import { MOVING } from './shadowcache.js';
+import { levelsGone } from './world/cardonly.js';
 
 const ON = !/[?&]firstdraw=0/.test(typeof location !== 'undefined' ? location.search : '');
 const none = () => {};
@@ -114,7 +115,7 @@ export function createFirstDraws(renderer, scene) {
     return t;
   }
   // (a packed picture whose levels the page has let go and that is off the card again: its map square went while it waited)
-  const lost = (t) => !!t?.isCompressedTexture && t.mipmaps[0]?.data === null && !renderer.properties.get(t).__webglTexture;
+  const lost = (t) => levelsGone(t) && !renderer.properties.get(t).__webglTexture;
   function standIn([o, m, cast]) {
     const g = o.geometry;
     if (!g?.attributes?.position || !whole(g) || lost(m.map)) return null;        // (let go while it waited)

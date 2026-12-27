@@ -1,8 +1,6 @@
 // Riia tänav, batch 2 of the "riiastrip" kaardista (Martin, 20 Nov: his Street View shots of 2023 and 2024, the
 // Land Board's oblique air photos of Apr and May 2024): from Pauluse church past Kastani to the railway.
-//  - Aparaaditehas (Kastani 42) along Riia: four storeys of grey bands and long windows, the shops under them
-//    (Trikster, Biit Me, Biblioteek, the rust portal, Puhvet, Vivarec, Ohakas) and three tall spruces at the
-//    Kastani end; its glass corner to Kastani with the brick top and the white crosses.
+//  - The three tall spruces before Aparaaditehas at the Kastani end (the house itself is tools/tartu/blender/aparaat.py's).
 //  - Hektor Design Hostel (Riia 26): slate blue, three floors of white windows, the yellow H signs.
 //  - Across the road, from the air photos: Riia 29a (dark brick, red roof), Riia 31 (ochre boards), the yellow
 //    house with the red roof and the round tower (Riia 35), the five-storey block on the Vaksali corner, and
@@ -24,7 +22,7 @@ const DEBUG = typeof location !== 'undefined' && /riia3debug/.test(location.sear
 const S27 = ['2_7', 480, 3680];
 const L = RIIA2.at, sv = RIIA2.sv;
 const U = RIIA2.U, V = RIIA2.V;
-const NW = V, SE = [-V[0], -V[1]], SW = U, NE = [-U[0], -U[1]];
+const NW = V;
 const dot = (W, d) => W.nx * d[0] + W.nz * d[1];
 const SANS = '700 %px Arial, sans-serif';
 
@@ -34,8 +32,6 @@ const CB = { s0: 548.4, s1: 555.6, v: 44, top: 29.73, sag: 0.000675, y0: 2.4, y1
 
 // [name, base, at, reach, wall, roof, pick]
 const HOUSES = [
-  ['apa', 2321, L(371, -16), 30, 0x9a9b98, 0x4a4c50, (x, z) => sv(x, z)[1] > -24],
-  ['apak', 2321, L(403, -40), 28, 0xb8aa94, 0x4a4c50, (x, z) => { const [s, v] = sv(x, z); return s > 394 && v < -14 && v > -75; }],
   ['hektor', 2481, L(457, -30), 40, 0x7f93a8, 0xa9adb2, (x, z) => sv(x, z)[1] > -60],
   ['r29a', 2477, L(390, 22), 14, 0x7c4636, 0x6e3b30],
   ['r31', 2465, L(423, 21), 13, 0xc48c3c, 0x5a5c60],
@@ -62,44 +58,6 @@ const SPEC = {
   r43: { kind: 'brick', wall: [160, 90, 68], trim: '#e9e4da', storey: 3.2, maxFloors: 4, win: { w: 1.4, pitch: 3.0, T: false, bars: 1, surround: 0, frame: '#f2efe8', glass: '#55667a' }, attic: null, plinth: { h: 0.8, type: 'plaster', col: '#8e8a84' } },
 };
 
-// Aparaaditehas to Riia: grey bands and window ribbons over a row of shops (as the shot from Riia shows them)
-function apa(P, W) {
-  const len = W.len, top = Math.max(8, W.eaves);
-  P.r(0, P.y0, len, P.y1, '#9c9d9a'); P.weather(0, P.y0, len, P.y1, 0.3, 5);
-  const front = dot(W, NW) > 0.85 && len > 25;
-  const st = Math.max(2.9, (top - 4.6) / 3);
-  // three upper floors: a window ribbon each, mullions every 1.6 m, a pale band between
-  for (let f = 0; f < 3; f++) {
-    const y = 4.6 + f * st;
-    if (y + 2.0 > top) break;
-    P.r(0.4, y + 0.55, len - 0.4, y + 2.25, '#2c3036');
-    P.grad(0.45, y + 0.6, len - 0.45, y + 2.2, '#8296a8', '#3a4652');
-    for (let x = 0.4; x < len - 0.4; x += 1.6) P.r(x, y + 0.55, x + 0.07, y + 2.25, '#c9cbcc');
-    P.r(0, y + 2.3, len, y + 2.5, '#b9bab7');
-  }
-  P.r(0, top - 0.5, len, top, '#8a8b88');
-  // the shops
-  P.r(0, P.y0, len, 4.2, '#3a3d42');
-  for (let x = 0.5; x < len - 0.5; x += 3.2) { P.r(x, 0.2, x + 3.0, 3.6, '#24262a'); P.grad(x + 0.08, 0.28, x + 2.92, 3.52, '#5d7183', '#2a3540'); }
-  if (!front) return;
-  const names = [['Trikster', 0.2, 3.15, 0.75], ['Biit Me', 0.33, 3.55, 0.6], ['Biblioteek', 0.33, 2.75, 0.5], ['Puhvet', 0.6, 3.55, 0.6], ['Vivarec', 0.72, 3.55, 0.6], ['Ohakas', 0.65, 2.75, 0.55]];
-  for (const [t, f, y, sz] of names) P.text(t, len * f, y, sz, '#f1efe9', '600 %px Georgia, serif');
-  // the rust-red entrance portal with the round sign over it
-  const ex = len * 0.47;
-  P.r(ex - 1.6, 0, ex + 1.6, 4.6, '#a2552e'); P.r(ex - 0.9, 0.05, ex + 0.9, 2.6, '#2b1e18'); P.grad(ex - 0.82, 0.1, ex + 0.82, 2.55, '#6b7b88', '#2b343c');
-  P.arc(ex, 5.4, 0.55, '#f2f2f2'); P.line(ex - 0.7, 5.4, ex + 0.7, 5.4, '#2a2a2a', 0.08); P.line(ex, 4.7, ex, 6.1, '#2a2a2a', 0.08);
-}
-// the corner to Kastani: three floors of glass, a brick top with big white crosses
-function apak(P, W) {
-  const len = W.len, top = W.peak;
-  if (dot(W, SW) < 0.6 && dot(W, SE) < 0.6) { P.r(0, P.y0, len, P.y1, '#a9a399'); return; }
-  P.brick(0, P.y0, len, P.y1, [176, 160, 136], 9);
-  const gl = Math.min(top - 2, 12.5);
-  P.r(0, P.y0, len, gl, '#33373d');
-  for (let y = 0.3; y < gl - 1; y += 3.2) { P.grad(0.3, y, len - 0.3, y + 2.7, '#8aa0b3', '#3d4a57'); P.r(0, y + 2.7, len, y + 3.2, '#c8c9c8'); }
-  for (let x = 0.3; x < len; x += 1.5) P.r(x, 0, x + 0.06, gl, '#d0d2d2');
-  if (top - gl > 4) for (let x = 2.5; x < len - 2; x += 6) { const y = (gl + top) / 2; P.r(x - 0.35, y - 2, x + 0.35, y + 2, '#f4f3ef'); P.r(x - 2, y - 0.35, x + 2, y + 0.35, '#f4f3ef'); }
-}
 // Hektor's long front gets its plaster and windows, then the yellow H signs near both ends
 function hektor(P, W, spec) {
   paintWall(P, W, spec, {});
@@ -110,7 +68,7 @@ function hektor(P, W, spec) {
     P.r(x - 1.3, y - 1.25, x + 1.3, y - 0.8, '#1d1d1f'); P.text('HEKTOR', x, y - 1.03, 0.32, '#f2c419', SANS);
   }
 }
-const PAINT = { apa: (P, W) => apa(P, W), apak: (P, W) => apak(P, W), hektor };
+const PAINT = { hektor };
 
 // ---------------------------------------------------------------- the bridges' faces (cells)
 function bridgeCells(CK) {

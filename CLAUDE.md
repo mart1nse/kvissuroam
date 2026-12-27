@@ -521,6 +521,9 @@ enough to make that happen at DRIVE.
     `tools/gl-states.cjs` counts both kinds from the calls alone, in `drawn-lap.cjs`'s last lines (`raw=<file>` all of it).
   - Nothing is drawn to send a list (`sendBuffer` in `src/main.js`; `?senddraw=1` as before): three.js hands a shape's lists over with nothing of it drawn. Any piece of over 60 KB goes ahead that way (`aheadOf`), so a
     lap of Tartu has 2.6 MB inside its drawings for 11.2.
+  - And what was sent so leaves the card with its shape (`src/cardfree.js`; `?freeahead=0`; found while testing Riga, for every city): three.js frees a shape's lists only once it has drawn it, and much of a street is
+    taken down again before the camera turned to it, so after a round of Riga 88 of the 118 MB of shapes on a phone's card were nobody's (Tartu 18, Helsinki 9), there until the browser's garbage collector came by. Who hands a
+    shape's lists to the card before the scene has drawn it says `sentAhead(it)` (`sendBuffer` does by itself, given whose list it is). `node tools/card-free-test.mjs [q=]` (dev server, two minutes).
   - A place out of the picture is asked about once, not piece by piece (`src/groupcull.js`; `?groupcull=0`): a ball round each group that stands in the scene and round each thing in it. 1,535 asks a frame to 977 in Tartu,
     1,029 to 662 on a phone in Helsinki. It hides nothing three.js would have drawn: `node tools/group-cull-test.mjs q=city=... [touch]` (dev server, a minute or two) compares the two, piece by piece. A group whose
     pieces are put where they stand by hand in the drawing itself says `userData.noGroupCull`.
@@ -2123,7 +2126,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the parked ones. The black of the slides on the road is a picture baked along the course (`tools/fin/ahvenisto-drift-rubber.py`, after `ahvenisto-drift.py`; `driftrubber.js`),
   always there, and its edges, the sign over the fork and the lit zones (`drifthalo.js`, `forksign.js`, `src/race/ahvzonelights.js`) are light alone: what they show when is told in
   one place, the end of `update` in `src/race/ahvdriftlap.js`. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
-  that one switch. `node tools/ahvenisto-run-test.mjs`.
+  that one switch. A Rocket may use THRUST on a run and earns nothing while it blows (27 Dec; the sample's own flag, read by page and server alike). `node tools/ahvenisto-run-test.mjs`.
 - Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
   `?softcovers=0`), on timed laps too: `soft` of `addTyreWall` (`src/cars/tyrewall.js`), any wall's that says how far each of its points may go. It takes speed as long as a car leans on it, more than the
   road costs: a wall made soft anywhere else is searched for a quicker way along it first. `node tools/soft-wall-test.mjs` (no page, some seconds).
@@ -2460,6 +2463,10 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
   outside, whose doorways then stand open; a line without `houses` in `malls.js`. St John's church (`jaanihall.py`) is the first.
 - Pärnu's seven and Rapla's five (27 Dec 2026; `src/world/prn/halls.js`, `src/world/rpl/halls.js`) keep the outside they had: a recipe over `sights.py` says `kept()`, and its doorways are cut into whatever draws
   the walls there (`doorway` in `src/world/tartu/hollow.js`). So something new that draws a wall of such a house asks `doorsIn` or `inDoorway` there, or the door is painted shut. Rooms are made up; doors are the real ones, wider.
+- Its insides, Delta's and the ERM's go by real photographs and plans since 27 Dec 2026 (Martin: "a realism update to all the insides"; the kit is `real.py`): the README's table says of each what is known and
+  what is guessed. No photograph or plan in the repository. What stands on a floor hugs a wall: a bench in the middle of a way stops a car's turn.
+- The light in all of them, every city's, is worked out by Blender's own renderer into one small picture a hall (27 Dec 2026; Martin: "a realism update to all the insides"; `lightmap.py`, `src/world/halllight.js`;
+  the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 10 to 20 minutes, one at a time; `QUICK=1` is a draft, never merged.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
 ## Five sights of Tartu, live (26 Dec 2026)
@@ -2715,6 +2722,7 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
 the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
 halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
+- Realism there comes from photographs and plans (Martin: "a realism update to all the insides"): a place's own icons, floors and stained glass are one painted picture (`<place>art.py` over `artkit.py`), its real colours are kept by `parts.hold(0.1)`, its light set by looking.
 - The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.
   `H.level = True` in a recipe brings the nodes down and cuts what is left out of a phone's ground; `tools/tln/groundcheck.py <name>`, with `PHONE=1` too, says 0 before a bake is believed.
 - A wall over a floor one drives on says how high its foot is (`low`), or it stops the car underneath; of the walls of such a house the one a car is deepest in counts (`room`, `src/world/data.js`).
@@ -3031,10 +3039,18 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
     look's `wetk`), found in the frame itself by its depths, drawn out downwards as wet stone does; and under each lamp a long streak towards the eye (`src/world/wetstreaks.js`, phones too;
-    `?streaks=0`; `wets`). The lens blur uses the same alpha, so a theme with `rain` has `dof` 0. Something see-through laid ON the wet ground keeps that alpha (`keepWet` in `wettop.js`).
+    `?streaks=0`; `wets`). Something see-through laid ON the wet ground keeps that alpha (`keepWet` in `wettop.js`). The lens blur wants the same alpha: on a wet page the mirror's last pass writes each pixel's
+    distance there once the wetness is used up (27 Dec 2026; Martin: "lens blu 0.00 and 0.05 have two ttoally different tarmac mirroring colors"), so the slider no longer changes the road.
   - Puddles, their edges round the stones that stand out of them, and the limes' leaves (`wleaf`) are the same lines for the ground and for what lies on it (`src/world/wetground.js`): change them there alone.
   - Lamps in more rooms and shops (`litwin`, `hWindow` in `src/world/hml/houses.js`), a rainbow across from the sun (`bow`, `src/sky/rainbow.js`; `?bow=0`), beads on the whole car and a veil of water
     behind it (`rain` in `src/world/rpl/splash.js`, `RAINED` in `src/cars/carwet.js`). `node tools/look-test.mjs only=rain,rainPhone` after a change to any of it.
+  - Dried round Biķernieki (27 Dec 2026; Martin, with a line drawn on the map: "have some part of riga more dried up ... bikernieki circuit would be driven as dry. it can have some damp patches on tarmac, but
+    mainly dry driven ideal line, but still some mirroring on the road (except not much on ideal trajectory). grass is still wet and there is the mist and everything"): `src/world/riga/dry.js` has his line and the 850 m
+    over which the wet streets dry; how damp is left is one rule, `dampAt` and `poolLess` in `wetground.js`, read by the ground, what lies on it, the ruts' water, the spray and the drops on the car. Whatever is to be
+    wet there next asks it too. The driven line is the fourth channel of the circuit's floor mask: no picture more. Only a look: every wheel in Riga has the dry road's grip, on every device.
+  - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
+    Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
+    And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").
   And on a page without the new look, an old phone's by `src/lighter.js` (27 Dec 2026; Martin: "something can be added to the plain look there for old phones like iphone 13? rainbow for instance"): AFTER RAIN's colours, haze and light, heaps
   of cloud and the rainbow (`src/world/riga/plainsky.js`; `?plainsky=0`), all lines in the one sky's program: no picture, no memory, the same frame time. What else such a page is to get costs as little, or it is what the phone died of. Its streets stay dry.
 - What drifts, steams and shines there (26 Dec 2026; Martin, of twenty things "that would add ambience, richness, fullness, interest, stunningness to the city": "Do, 1 2 3 4 5 8 9 ... 17 (BIG YES, try to add ato as

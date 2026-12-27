@@ -15,9 +15,9 @@ const names = args.filter((a) => ALL.includes(a)), LIST = names.length ? names :
 // the ways through, from door to door (in the house's frame, u and v)
 const DRIVES = {
   tasku: {
-    'Turu by Riia, the way, the curve': [[57, -9], [57, 3], [57, 16], [63, 25], [75, 27], [81, 40.4], [95, 41.8]],
-    'Soola, past the escalators, the curve': [[-10, 24.4], [3, 24.4], [12, 22.6], [36, 22.4], [54, 24], [72, 27], [81, 40.4], [95, 41.8]],
-    'Turu by Soola, the way, the yard': [[10, -9], [10, 3], [10, 15], [13, 25], [24, 28.8], [33, 28.8], [40.6, 31.4], [44.2, 38], [44.4, 48], [44.2, 68]],
+    'Turu by Riia, the middle, the curve': [[57, -9], [57, 3], [57, 16], [61, 23.4], [68, 23.8], [73.6, 27], [77.6, 34], [83, 40.4], [95, 41.8]],
+    'Soola, past the round escalators, the curve': [[-10, 24.4], [3, 24.4], [14, 24.4], [26, 25.4], [36, 24.6], [47, 26.6], [53, 25], [61, 23.4], [68, 23.8], [73.6, 27], [77.6, 34], [83, 40.4], [95, 41.8]],
+    'Turu by Soola, the middle, the yard': [[10, -9], [10, 3], [10, 15], [13.4, 22.6], [20, 25], [30, 25.2], [41, 24.4], [46.4, 27.6], [45.4, 33], [44.4, 41], [44.4, 50], [44.2, 68]],
   },
   aura: {
     'Turu, through the pool, the lawn': [[21.5, 9], [21.5, -4], [21.5, -20], [17, -31.6], [10.6, -37.6], [10, -45], [10, -58]],
@@ -35,9 +35,9 @@ const DRIVES = {
     'under the K, past the stalls, the car park, the park': [[39.5, -92], [39.5, -80], [39.5, -70], [39.5, -56], [37, -44], [24, -43], [21, -36], [21, -24], [30, -15.6], [38.6, -11], [39.1, -3], [39.1, 5], [39.1, 14]],
   },
   kvartal: {
-    'Turu by Riia, the way, up the ramp, Aleksandri': [[110, -75], [99, -75], [85, -75], [71, -71], [66, -67], [58, -67], [40, -67], [26, -67], [14, -63], [12, -50], [12, -25], [11, -12], [5, -10], [0, -10], [-9, -10]],
-    'the corner of Riia, down the other ramp, the loading gate': [[4.4, -93], [4.4, -82], [5.4, -74], [11, -62], [12, -46], [16, -37], [27, -36], [40, -36], [61, -36], [66.6, -30], [66, -17], [57.5, -13.5], [53.4, -8], [53.2, 0], [53.2, 8]],
-    'Turu by Soola, the way, Riia under the canopy': [[110, -13.5], [99, -13.5], [80, -13.5], [69, -16], [67, -30], [67, -60], [67, -87], [67, -98]],
+    'Turu by Riia, the atrium, the south hall, Turu by Soola': [[110, -75], [99, -75], [92, -75], [86, -71], [79.6, -63.4], [72, -62.4], [58, -62.4], [50, -60], [46.4, -53], [46.4, -40], [48.4, -30], [58, -27.6], [66, -26.6], [90, -13.6], [99, -13.5], [110, -13.5]],
+    'the corner of Riia, the upper street, down the ramp, the loading gate': [[4.4, -93], [4.4, -82], [5, -70], [10, -65], [18, -64.4], [24, -60.6], [32, -54.4], [37, -53.5], [38.9, -49], [38.9, -34], [41, -28.4], [48, -27.4], [53, -22], [53.4, -12], [53.4, 0], [53.2, 8]],
+    'Aleksandri, the upper street, down the ramp, Riia under the canopy': [[-9, -69.4], [0, -69.4], [5, -68], [10, -65], [18, -64.4], [24, -60.6], [32, -54.4], [37, -53.5], [38.9, -49], [38.9, -34], [41, -28.6], [45, -30], [46.4, -36], [46.4, -53], [50, -60], [58, -62.4], [65, -66], [67, -74], [67, -87], [67, -98]],
   },
   lounakeskus: {
     'the eastern portal, the front street, the western portal': [[-26.3, 9], [-26.3, -3], [-25, -13], [-14, -17], [20, -17], [70, -17], [88, -17], [97, -17.6], [99.4, -8], [99.4, 0], [99.4, 9]],
@@ -73,6 +73,12 @@ const DRIVES = {
     'one way: down the drive, the yard, the middle doorway, under the east gallery, the east doorway': [[31, -26], [30.5, -19], [27, -13.6], [20, -10.4], [16.4, -6], [15.9, -1], [15.9, 3], [17.4, 6.8], [20, 8.2], [22.8, 7], [24.4, 4], [24.5, 0], [24.5, -5]],
     'one way: along the hill over it': [[7, 8, 30], [13, 8], [19, 8], [25, 8]],
   },
+  aparaat: {
+    'the gateway from Kastani, round the yard, out to Riia': [[-10, 52.7], [-3, 52.7], [8, 52.7], [19, 52.8], [25, 55], [30, 60], [31.5, 70], [30, 79], [24.5, 82.4], [19.4, 78], [19, 68], [21.5, 58], [27, 50], [30.5, 42], [31.4, 32], [31, 24], [31, 18], [32.5, 13], [35.6, 7], [37.5, 2], [37.5, -4]],
+    'the way between Riia and the yard, into the bookshop and back, the cafe': [[37.5, -4], [37.5, 1], [35.6, 5], [31, 5.6], [25.5, 4.4], [21, 5.4], [17.8, 7], [21, 12], [25, 14], [30, 14], [36, 14], [42, 13.9], [46.6, 12.6], [47.2, 8], [45, 4.6], [41, 4.2], [36, 6], [32, 12], [31, 17], [31, 24]],
+    'Kolm Tilli: in by the first door, past the bar, out by the terrace': [[32, 48.9], [38, 48.9], [41.6, 49], [43.8, 50.6], [44.8, 54], [44.8, 57.6], [43.8, 60.6], [41, 62.2], [38, 62.2], [32, 62.2]],
+    'Armastuse saal, through to the gallery and out': [[17.6, 86], [17.6, 93], [18.4, 96.4], [21.6, 98.7], [25, 99.4], [29, 98.9], [32, 97.8], [33.2, 95], [33.2, 88]],
+  },
   turg: {
     'the river side, between the stalls, down to the fish and out': [[13, -10], [17, -8], [21.6, -5], [23.6, -1], [23.6, 8], [23.6, 20], [23.6, 30], [23.4, 35], [20.6, 38.6], [15, 39.2], [7, 39], [-3, 39]],
     'Vabaduse, the long way, the goods end': [[-10, 16.15], [-1, 16.15], [12, 16.15], [30, 16.15], [44, 16.15], [51, 16.15], [60, 16.15]],
@@ -96,7 +102,7 @@ const DRIVES = {
   },
 };
 // (doors with less than the usual run before them: how many metres there are)
-const SHORT = { pyssihall: { 'the west doorway': 6, 'the middle doorway': 8, 'the east doorway': 8 }, vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
+const SHORT = { aparaat: { 'Riia': 4.6 }, pyssihall: { 'the west doorway': 6, 'the middle doorway': 8, 'the east doorway': 8 }, vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],
@@ -105,6 +111,7 @@ const ROOFS = {
   kaubamaja: [[50, -38, 21.8], [30, -8, 21.8], [68.3, -19.9, 28.3], [63.5, -62.3, 27.7]],
   kvartal: [[88, -40, 28.8], [10, -40, 21.4], [63, -45, 21.65], [21, -55, 14.4], [55, -15, 28.8], [80, -96, 9.3]],
   lounakeskus: [[60, -6, 47.2], [60, -17, 50.1], [60, -50, 47.8], [-55, -60, 47.9], [150, -41, 55.42], [-55, -130, 69.5], [20, -160, 46.2], [60, -100, 57.5], [-45, -151.8, 44.99], [-15, -60, 52.7]],
+  aparaat: [[30, 5, 43.6], [25, 10, 45.8], [12, 30, 42.6], [45, 40, 37.5], [47, 80, 38.8]],
   jaaaeg: [[20, 11.6, 33.21], [48, 16, 26.81], [55, 4, 29.61]],
   magaziin: [[10, -20, 16.85], [30, -8, 16.85], [35, -33, 16.85]],
 };
@@ -127,27 +134,36 @@ async function test(name) {
     const turn = (tx, tz) => { const a = Math.atan2(tx - c.x, -(tz - c.z)) - c.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
     const start = (a, to) => {
       g.place({ x: X(...a), z: Z(...a), yaw: Math.atan2(X(...to) - X(...a), -(Z(...to) - Z(...a))) });
-      const y = a[2] || (PLAN.hill && a[1] > 0 ? PLAN.hill.y : 0);      // (a way that begins up on a deck, or in a hall under a hill)
+      const y = a[2] || (PLAN.hill && a[1] > 0 ? PLAN.hill.y : 0) || upon(a[0], a[1]);      // (a way that begins up on a deck, or in a hall under a hill)
       if (y) { c.airborne = true; c.airTime = 0.1; c.hy = c.y = y + 0.4; }
       g.sim(y ? 1 : 0.5, {});
     };
     const drive = (W, most = 8) => {
       start(W[0], W[1]);
-      let k = 1, t = 0, low = 99, up = -99, tilt = 0;
+      let k = 1, t = 0, low = 99, up = -99, tilt = 0, off = null;
       for (; t < 60 && k < W.length; t += 1 / 60) {
         const tx = X(...W[k]), tz = Z(...W[k]);
         if (Math.hypot(tx - c.x, tz - c.z) < 2.6) { k++; continue; }
         const e = turn(tx, tz), fast = Math.abs(e) > 0.35 ? 3.5 : most;
         g.sim(1 / 60, { up: c.vx < fast ? 0.7 : 0, down: c.vx > fast + 1 ? 0.6 : 0, left: Math.max(0, Math.min(1, -e * 3)), right: Math.max(0, Math.min(1, e * 3)) });
         up = Math.max(up, c.y); low = Math.min(low, c.y); tilt = Math.max(tilt, Math.abs(c.roll || 0));
+        if (!off && t > 0.5) { const q = uv(), y = floorsAt(...q); if (y.length && !y.some((h) => Math.abs(h - c.y) < 1.4)) off = [...r1(q), +c.y.toFixed(1), +y[0].toFixed(1)]; }      // (in the cellar under a hall, not in it)
       }
-      return { got: k, of: W.length, at: r1(uv()), t: +t.toFixed(1), y: [+low.toFixed(2), +up.toFixed(2)] };
+      return { off, got: k, of: W.length, at: r1(uv()), t: +t.toFixed(1), y: [+low.toFixed(2), +up.toFixed(2)] };
     };
     const out = { drives: {}, walls: [], roofs: [], tried: 0 };
     const within = (P, u, v) => { let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > v) !== (P[j][1] > v) && u < ((P[j][0] - P[i][0]) * (v - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) on = !on; return on; };
     const curved = ({ c: m, w, t }, u, v) => { const d = Math.hypot((u - m[0]) * w[0], (v - m[1]) * w[1]), i = t.findIndex((q) => d <= q[0]); return i < 1 ? t[i < 0 ? t.length - 1 : 0][1] : t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (d - t[i - 1][0])) / (t[i][0] - t[i - 1][0]); };
     const roofAt = (y, u, v) => (typeof y === 'number' ? y : y.t ? curved(y, u, v) : y[0] + y[1] * u + y[2] * v);
     const inside = (p, u, v) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > v) !== (b[1] > v) && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) q = !q; } return q; };
+    const floorsAt = (u, v) => PLAN.floors.filter((f) => inside(f.p, u, v)).map((f) => roofAt(f.y, u, v));
+    // a way begins on a hall's own floor, or before its door on what lies there: a house on a terrace has the map's ground metres under both
+    const upon = (u, v) => {
+      const y = floorsAt(u, v); if (y.length) return y[0];
+      const d = PLAN.doors.reduce((m, q) => { const l = Math.hypot(q.a[0] + (q.d[0] * q.w) / 2 - u, q.a[1] + (q.d[1] * q.w) / 2 - v); return l < m.l ? { l, q } : m; }, { l: 40 }).q;
+      const x = X(u, v), z = Z(u, v), top = d ? g.world.floorAt(x, z, d.g + 1) : 0;
+      return top > g.world.heightAt(x, z) + 1.5 ? top : 0;
+    };
     if (!only || only === 'drives') {
       for (const d of way ? [] : PLAN.doors) {
         const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [[...at(SHORT[d.name] || d.far + 6), d.g], at(1), [...at(-4), d.y]];      // (each on its own floor: a house may stand on a deck)
@@ -181,7 +197,7 @@ async function test(name) {
     }
     return out;
   }, { PLAN, DRIVES: DRIVES[name] || {}, ROOFS: ROOFS[name] || [], SHORT: SHORT[name] || {}, only, way: opt('way', '') });
-  for (const [n, L] of Object.entries(R.drives)) L.forEach((r, i) => say(r.got === r.of, 'STUCK', i ? 'back:' : '     ', n, r.got === r.of ? `${r.t} s, floor ${r.y.join(' to ')}` : `${r.got} of ${r.of}, at ${r.at}, ${r.y}`));
+  for (const [n, L] of Object.entries(R.drives)) L.forEach((r, i) => say(r.got === r.of && !r.off, r.off ? 'UNDER' : 'STUCK', i ? 'back:' : '     ', n, r.off ? `at ${r.off.slice(0, 2)} the car was ${r.off[2]} high, the floor there is ${r.off[3]}` : r.got === r.of ? `${r.t} s, floor ${r.y.join(' to ')}` : `${r.got} of ${r.of}, at ${r.at}, ${r.y}`));
   for (const w of R.walls) say(false, 'THROUGH', 'the wall', w.wall.join(','), 'from', w.from.join(','), 'stood at', w.at.join(','), `${-w.past} m past it, ${w.y} high`);
   if (R.tried) say(!R.walls.length, 'WALLS', R.tried, 'walls at full throttle,', R.walls.length, 'driven through');
   for (const [u, v, y, at, u1, v1, lo, hi] of R.roofs) say(Math.abs(at - y) < 0.6 || (hi > lo + 0.1 && at > lo - 0.4 && at < hi + 0.7 && at > hi - 3), 'WRONG', 'dropped on the roof at', u, v, y, 'stands at', at, ...(Math.hypot(u1 - u, v1 - v) > 1 ? ['having slid to', u1, v1] : []), ...(hi > lo + 0.1 ? [`(a roof of ${lo} to ${hi})`] : []));

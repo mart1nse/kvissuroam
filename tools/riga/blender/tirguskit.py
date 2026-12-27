@@ -242,11 +242,10 @@ def late_of(k):
     return k.late
 
 
-def finish(S, K, reach=1.6, rays=24, strength=0.62, own=()):
-    """The shade where shapes meet, each model with its fine one, and the files. own: models that stand in nobody else's shade."""
+def finish(S, K, reach=1.6, rays=24, strength=0.62):
+    """The shade where shapes meet, each model with its fine one, and the files."""
     for n, k in K.items():
-        if n in own: k.shade(1.4, 16, 0.55)
-        elif n.endswith('fine'): k.shade(0.6, 10, 0.55, others=[K[n[:-4]]] if n[:-4] in K else [])
+        if n.endswith('fine'): k.shade(0.6, 10, 0.55, others=[K[n[:-4]]] if n[:-4] in K else [])
         else: k.shade(reach, rays, strength, others=[K[n + 'fine']] if n + 'fine' in K else [])
     for k in K.values():
         if hasattr(k, 'late'): k.f += k.late.f

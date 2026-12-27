@@ -72,22 +72,33 @@ light stone wants a colour a third darker than the photograph's (the evening's l
 Martin, 27 Dec 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan etc." Eight in Riga, on the
 kit all cities have (`tools/tartu/README.md`, "The same in another city"). `blender/inside.py` is that kit with Riga's own: vaults on pillars, pews, an altar, an organ, stalls, chandeliers. What a car meets is
 in `src/world/riga/halls/<name>.json`, the list in `src/world/riga/halls.js`. Their outsides are the recipes from before, with the doorways left open there (no leaves, no wall across them).
+All of them were made again after photographs the same day ("would you be able to do a realism update to all the insides you are building or alreaedy built, use whatever tools needed to get photos or layouts").
+Each recipe's head says what it was made after; the photographs were looked at only, none is in the repository.
 
 | recipe | the place, its doors | known | guessed |
 |---|---|---|---|
-| `peterain` | St Peter's: the west portals | 78.7 by 32.6 m, three aisles, the way round the choir with its chapels, the west portals | the chapels' things, the benches |
-| `domsin` | the Cathedral: the west tower's door, the porch on the square | nave and two aisles of four bays, transept, chancel and apse, the organ on its west loft | how high the vaults are, the glass, what stands in it |
-| `melngalvjiin` | the Blackheads: the great door on the square, one on the side street | where the doors are | the rooms: no plan was found, and the real festival hall is a floor higher |
-| `operain` | the Opera: the portico, the garden side, the scene dock | the proscenium (12.45 by 9.90 m), the stage (24.7 by 25.9), its apron, the pit, stalls, boxes and rings | the foyer, the way down the stalls' middle, the dock's gate, colours; the ramp over the pit is the game's own |
-| `tirgusb`, `c`, `d`, `g` (`tirgusin`) | the Central Market's halls, each by its ends | the four side by side and the meat hall across them, their steel | which trade is where and how the stalls stand |
-| `katedralein` | the Nativity Cathedral: the bell tower, the park, the esplanade | the outline, the domes | all of the inside, laid out from the outline |
-| `bibliotekain` | the National Library: the entrance, the terrace | the atrium of eight storeys, the entrance under the overhang with its two revolving doors | the ground floor's rooms; one revolving door stands open, and one bay of glass to the terrace |
-| `stacijain` | the Central Station: the hall's door, the one by the clock tower | the order of the rooms: hall, steps up to the platforms, under the departures board to the ticket hall | the rooms' sizes, kiosks, ticket windows; steps and passages are seen, not driven |
+| `peterain` | St Peter's: the west portals | the plan's sizes, three aisles, the way round the choir with its chapels; brick, star vaults, altar, chairs, arms, the seven-armed candlestick after some 20 photographs | where each thing stands to the metre, the vaults' exact heights |
+| `domsin` | the Cathedral: the west tower's door, the porch on the square | the plan of nave, aisles, chapels, transept, chancel and apse; white blocks, brick ribs, organ, pulpit, benches, glass after some 30 photographs | vault heights, how many benches |
+| `melngalvjiin` | the Blackheads: the great door on the square, one on the side street | the doors and windows; the festival hall and the cabinet as the house's own photographs show them | where the rooms lie: no plan was found, the real festival hall is a floor higher |
+| `operain` | the Opera: the portico, the garden side, the scene dock | the house's own technical figures (proscenium 12.45 by 9.90 m, stage 24.7 by 25.9, apron, pit) and floor plan (lobby, stairs, stalls, boxes), the hall after photographs | the lobby's walls and lamps, the dock as a gate; the way down the stalls' middle and the ramp over the pit are the game's own |
+| `tirgusa`, `b`, `c`, `d`, `g` (`tirgusin`) | the Central Market's five halls, each by its ends | portals, roofs and steel; the meat hall after two round photographs, the food hall after 14 of its opening | how many stalls there are and where; the vegetable, fish and dairy halls' trades |
+| `katedralein` | the Nativity Cathedral: the bell tower, the park, the esplanade | the outline and domes; paintings, icon screen, floor, galleries, lustres after 28 photographs | how deep the corner rooms are |
+| `bibliotekain` | the National Library: the entrance, the terrace | the atrium of eight storeys, its galleries, the people's bookshelf, floor and walls after some 15 photographs | which end the books stand at, where desk, cloakroom and cafe are |
+| `stacijain` | the Central Station: the hall's door, the one by the clock tower | both halls after three photographs: glass front, globes, slats and board, marble wall, floors, roof light | the passage and its shops, the hall's east end, the rooms' lengths |
 
-A real door is some 1.9 m wide and a car as much, so every door here is 2.6 to 3 m. The first market hall has been open since the city was built.
+A real door is some 1.9 m wide and a car as much, so every door here is 2.6 to 3 m.
+- What is painted (icons, ornament, arms, book backs, goods, boards) is drawn by `blender/art.py` into two pictures all eight share (`public/data/tiles/rigaart.jpg`, `rigaware.jpg`); `art.json` says where each
+  cell lies. In a recipe: `art(...)`, `artface(...)`, `band(...)`. A cell moved or added: run it, then EVERY recipe again. No saint is a copy of a real painting, no sign has a real firm's name.
+- Their light is every city's (`tools/tartu/README.md`, "The light inside, and real floors": `QUICK=1` a draft of a minute, a full bake 5 to 20 each, one at a time, never a draft merged). Riga's own, in
+  `inside.py`: what shines by itself (coloured glass, a globe, a skylight) is on the list `GLOW` and lights the room by its picture's mean colour; `halls.LAMP` is a recipe's colour of light; a vault's webs carry
+  their light in their corners and `calm_` evens it (a corner that lies in a rib or a wall is asked at night there: dark patches between the ribs). A new maker of vaults takes `@web_` or puts each web on `WEBS`.
+  `planes_` parts sheets that lie some millimetres before one another (goods on a shelf, a sign's face on its board), or they share one place in the picture and come out black; a part whose bends are all flat
+  (a roof of boards) goes on the list `FLAT`. `apart_` leaves out a face that later ones cover whole and sets one laid over another in its own plane a centimetre forward (they flickered). A draft hides black sheets: look at each hall again after its full bake.
+- A shell with gaps shows the sky as grey-blue wedges high up: look up from every corner of a new hall. `lunette` closes a vault's open end, `swept(..., edge=...)` a way round a choir.
 - `inside.py` lowers the map's ground under each hall (`H.dig`): the squares' ground, and the station's embankment, stood up through the floors. A new one looks at that first.
-- `CITY=riga <venv python> tools/riga/blender/<name>in.py` makes one (and the outside's own recipe after a changed doorway); then `node tools/tartu/malls-test.mjs city=riga [name] [only=drives|walls]`, `CITY=riga node
-  tools/hel/marks-test.mjs only=<name>`, `node tools/freeze-profile.cjs route=rigahalls | rigakate | rigabib "q=city=riga&riga=1"` (and `touch`), `prn-phone-memory.cjs city=riga`.
+- `CITY=riga <venv python> tools/riga/blender/<name>in.py` makes one (and the outside's own recipe after a changed doorway; the market `tirgusin.py [a b c d g]`); then `node tools/tartu/malls-test.mjs
+  city=riga [name] [only=drives|walls|touch]`, `CITY=riga node tools/hel/marks-test.mjs only=<name>`, `node tools/coplanar.mjs public/data/riga/bake/halls`, `node tools/freeze-profile.cjs route=rigahalls |
+  rigakate | rigabib "q=city=riga&riga=1"` (and `touch`), `prn-phone-memory.cjs city=riga`.
 
 ## Where car people meet (`blender/cars_*.py`)
 

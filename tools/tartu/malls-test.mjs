@@ -49,6 +49,10 @@ const DRIVES = {
     'the road, past the tills, the goods gate': [[19.8, 14], [19.8, 3], [19.8, -8], [20.2, -24], [23, -29.6], [32, -29], [40, -28.5], [50, -28.5]],
     'round all the rows': [[19.8, 9], [19.8, -4], [17, -7.6], [6.5, -8], [5, -12], [5, -26], [7, -30.6], [14, -31], [27, -30.4], [33, -29.6], [35.3, -26], [35.3, -11], [33, -8.4], [24.5, -8], [20.4, -5], [19.8, 4], [19.8, 12]],
   },
+  jaanihall: {
+    'the street, the great doorway, the nave, the north door': [[-34, 0], [-26, 0], [-20, 0], [-10, 0], [-3, 1.5], [3, 2.2], [6.4, -0.5], [7.3, -4], [7.3, -8], [7.3, -13], [7.3, -16]],
+    'in by the north door, between the benches, to the altar': [[7.3, -16], [7.3, -11], [7.4, -5], [8.6, -1.6], [12, 0], [20, 0], [27, 0]],
+  },
 };
 // (doors with less than the usual run before them: how many metres there are)
 const SHORT = { kaubamaja: { 'the terrace': 4 } };

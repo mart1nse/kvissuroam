@@ -2451,6 +2451,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - A house the survey shares with its neighbours goes only inside the plan's outline (`hollow.js`); something new of that kind uses it instead of hiding the whole house.
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - Kvissentali's Magaziin is the seventh (27 Dec 2026; `magaziin.py`): a shop's own strong colours are `parts.hold(0.3)` in its recipe, not a paler hex.
+- The sights' insides go the same way (27 Dec 2026; Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into"): a recipe over `inside.py` beside the one that draws the
+  outside, whose doorways then stand open; a line without `houses` in `malls.js`. St John's church (`jaanihall.py`) is the first.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
 ## Five sights of Tartu, live (26 Dec 2026)

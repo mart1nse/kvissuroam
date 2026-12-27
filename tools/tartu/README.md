@@ -297,3 +297,14 @@ theirs (`frame.mine`) and keep the others' rows and names in the shared table an
 After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tartu <dump.json>`, then
 `python3 -I tools/bake/roadwear.py city=tartu dump=<dump.json>` (under a minute; `wear/` and `src/world/tartu/wearlist.json`, Rõngu's with them).
 An edge that lies wrong is mended in that tool, never in the game (its head says how they are found). (Pärnu: `parnu` for the dump, `city=prn` for the bake.)
+
+## The sights' own insides
+
+Martin, 27 Dec 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". A
+sight whose outside another recipe draws gets its inside from a recipe of its own over `halls.py` and `inside.py` (walls with openings cut out of them, windows seen from
+inside with the evening's light falling in, vaults, pillars, beams): it writes only `<name>in.bin` and `<name>plan.json`, and a line without `houses` in `malls.js`. The outside
+recipe leaves the doorways open: no leaves, no `S.wall` or `S.solid` across them. Where the map's ground swells up under a house (it was guessed there) `H.dig` lowers it, deep along the walls, hardly at a door.
+A doorway is as wide as a car needs, 3.2 m at least, where the real one is; what is known and what is made up stands at the head of each recipe.
+
+St John's church (`jaanihall.py`, outside `jaani.py`) is the first: in from the street through the wall's gap and the great west doorway, under the tower, along the nave, out by the
+north door. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `CITY=tartu node tools/hel/marks-test.mjs only=jaani`, `node tools/freeze-profile.cjs route=jaani q=city=tartu`.

@@ -57,6 +57,9 @@ const POSTS = [[111, RIGHT, 0.8], [152, RIGHT, 1.0], [193, LEFT, 0.75], [514, RI
 const HEAPS = [[152, RIGHT, 3.4, 0.8, 1], [534, LEFT, 4.6, 1, 0], [571, LEFT, 4.9, 1.1, 0], [590, RIGHT, 4.2, 0.9, 1], [606, LEFT, 4.4, 0.85, 1], [638, LEFT, 4.6, 0.95, 0]];
 const TAPES = [[LEFT, 505, 636, 3.1], [RIGHT, 108, 142, 3.0]], EDGES = [[RIGHT, 84, 100, 0.35], [RIGHT, 163, 176, 0.35]], BOARDS = [[96, RIGHT, 1.6], [522, RIGHT, 1.6]];
 const TYRE = { r: 0.5, h: 0.28, mass: 85, bounce: 0.12, slide: 9, most: 2.6, side: 0.4, rock: 0.45, take: 0.7, fly: 1e9, pop: 1e9 }, POST = { r: 0.3, h: 0.47, mass: 16, bounce: 0.05, slide: 6, most: 4, side: 0.3, rock: 0, take: 0.9, fly: 1e9, pop: 1e9 };
+// (the last corner's wall: four tyres high, bolted together and full of sand (Martin, 27 Dec 2026: "make the tires in this barrier a lot heavier, they can
+// move max 0,5m perhaps?"). A touch under 9 km/h moves none of it, a crash half a metre at most, and no car goes through; tools/rx-wall-test.mjs)
+const HEAVY = { ...TYRE, bounce: 0.05, most: 0.5, hold: 2.5, give: 0.28 }, NOSE_ROOM = 0.5;
 
 const P = COURSE.pts, n = P.length, frac = (v) => v - Math.floor(v), hash = (a, b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 // the place `off` metres outside the gravel's edge at metre `m`: [x, z, outwards x, z, along x, z]
@@ -93,7 +96,7 @@ function bodies() {
   const nose = [];
   for (let k = 0, over = 0; k < NOSE.length - 1; k++) {
     const [x0, z0] = NOSE[k], [x1, z1] = NOSE[k + 1], l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
-    for (; over < l; over += 1.03) { const i = nose.length, m = NOSE_AT + i; nose.push({ x: x0 + ux * over, z: z0 + uz * over, bx: -uz, bz: ux, m, yaw: 6.283 * hash(m, 1), lean: [(hash(m, 2) - 0.5) * 0.08, (hash(m, 3) - 0.5) * 0.08], tone: 0.86 + 0.26 * hash(m, 4), post: false, high: 4, c: i % 14 > 9 ? C : K, room: 2.4 }); }
+    for (; over < l; over += 1.03) { const i = nose.length, m = NOSE_AT + i; nose.push({ x: x0 + ux * over, z: z0 + uz * over, bx: -uz, bz: ux, m, yaw: 6.283 * hash(m, 1), lean: [(hash(m, 2) - 0.5) * 0.08, (hash(m, 3) - 0.5) * 0.08], tone: 0.86 + 0.26 * hash(m, 4), post: false, high: 4, c: i % 14 > 9 ? C : K, room: NOSE_ROOM, heavy: true }); }
     over -= l;
   }
   rows.push({ tape: 0xf1efe9, wall: true, of: nose });
@@ -106,10 +109,10 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quatern
 export function rallycrossSide(world) {
   const [tyres, posts, rows] = bodies(), runs = [], stand = rows.flatMap((r) => r.of);
   for (const [list, from, to, post, row] of [[tyres, 0, 300], [tyres, 300, 565], [tyres, 565, 1e4], [posts, 0, 300, 1], [posts, 300, 1e4, 1],
-    [stand.filter((T) => !T.post), 0, 300, 0, 1], [stand.filter((T) => !T.post), 300, 700, 0, 1], [stand.filter((T) => !T.post), 700, 1e4, 0, 1], [stand.filter((T) => T.post), 0, 1e4, 1, 1]]) {
+    [stand.filter((T) => !T.post), 0, 300, 0, 1], [stand.filter((T) => !T.post), 300, 700, 0, 1], [stand.filter((T) => !T.post && !T.heavy), 700, 1e4, 0, 1], [stand.filter((T) => T.heavy), 0, 1e4, 0, 1], [stand.filter((T) => T.post), 0, 1e4, 1, 1]]) {
     const of = list.filter((T) => T.m >= from && T.m < to);
     if (!of.length) continue;
-    const W = addTyreWall(world, of.map((T) => ({ x: T.x, z: T.z, bx: T.bx, bz: T.bz, room: T.room, tyres: T.high })), { name: 'rallycross', ...(post ? POST : TYRE) });
+    const W = addTyreWall(world, of.map((T) => ({ x: T.x, z: T.z, bx: T.bx, bz: T.bz, room: T.room, tyres: T.high })), { name: 'rallycross', ...(post ? POST : of[0].heavy ? HEAVY : TYRE) });
     const x = of.reduce((s, T) => s + T.x, 0) / of.length, z = of.reduce((s, T) => s + T.z, 0) / of.length;
     runs.push({ W, of, post: !!post, x, z, far: Math.max(...of.map((T) => Math.hypot(T.x - x, T.z - z))), im: null, near: null, away: null, row: !!row, down: 0 });
     of.forEach((T, k) => { T.W = W; T.k = k; });

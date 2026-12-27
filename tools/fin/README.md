@@ -556,6 +556,8 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   row at the hairpin's exit pushed the way out onto the long gravel. Both rows stand on the tarmac again (`ROWS` in `rxside.js`, and the course's right border with them: `ROWS` in
   `ahvenisto-rx.py`). In the last bend the cars went close round a curved wall of black tyres on the nose between the paddock and the straight; it stood until 2023 and was gone when
   the drift course was built, so the border bent round nothing. The wall is back (`NOSE`), the bend one even arc round it.
+  Its stacks are heavy since 27 Dec 2026 (`HEAVY`; Martin: "make the tires in this barrier a lot heavier, they can move max 0,5m perhaps?"): a touch under 9 km/h moves none, a crash half a
+  metre at most, and no car goes through, as a car could while they weighed what the loose ones do. `node tools/rx-wall-test.mjs` (no page, seconds).
   All three stand only for whoever is on the rallycross's way: they come up out of the road and go down into it with it (`RX_THERE.up`, half a second), and while they are down a car
   meets nothing of them (`W.off` of a tyre wall, `src/cars/tyrewall.js`). So the circuit, its records and the drift course never have them on the road. A thing on shared tarmac goes the same way.
 - The gravel's edges and its trail (26 Dec 2026; Martin: "make the fade at the pink line, currently stepped", "quite afew meters trailing gravel, like in thge vids"): the drift course's

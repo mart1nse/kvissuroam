@@ -2364,8 +2364,8 @@ piece of it asks that. What is merged here everybody drives in now.
     under it; never `addSolids` there, whose boxes stand on whatever floor the car is on). A change goes into the recipe; then
     `node tools/tartu/laululava-test.mjs` (a minute, alone) and `freeze-profile route=laululava`. Its bake is read by Tallinn's `tln/bake.js` (`'tartu/bake/laululava'`: any city's).
   - Delta (Martin, 26 Dec 2026: "open up all the entrances to the inside of it so you can drive through it"; `delta.py`, `deltaplan.json`, `src/world/delta.js`;
-    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light baked
-    into the corners (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
+    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light
+    Blender's picture as the malls' (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
   - The ERM's west end (Martin, 26 Dec 2026: "it actual is not flat from the frotn ... also maek it possible to go in the main doors"; `erm.py`, `ermplan.json`,
     `src/world/ermfront.js`; `tools/tartu/README.md`): a deep funnel to the doors and a hall to drive round in, all of it UNDER the roof. The roof, its edges and the ground a jump
     lands on (`erm.js`'s slab, `ermroof.js`) are the jump board's and stay as they are to the last figure: `node tools/tartu/erm-test.mjs` holds the jumps against `?blender=0`,

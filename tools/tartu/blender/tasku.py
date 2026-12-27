@@ -140,4 +140,5 @@ free_ = main.buffer(-2.2).difference(unary_union([glass.buffer(0.8), box(7, 16, 
 print('laid', len(H.shops), 'shops')
 # (the old stair tower in the yard and the old pylon are the survey's, and go with its walls)
 H.hide = unary_union([H.poly.buffer(0.7, join_style=2), box(63.2, -4.5, 71.8, 0.6), box(31, 51, 40, 59.5)]).buffer(0.01)
-finish(power=0.62, free=H.poly)
+H.bright, H.small, H.dots, H.ways = 0.44, 2, 1536, 16
+finish(power=1.3, free=H.poly)

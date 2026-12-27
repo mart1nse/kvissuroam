@@ -3061,6 +3061,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - The damp air of a street (`src/streetair.js`, a computer with the effects; `creep`, `airdeep`, `airlight`, `carmist`, `roofmist`): mist along the wet stones, a street in layers, light round lamps and before
     lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
     that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
+    Where a pixel's steps begin there is four beginnings over 2 x 2 pixels, whose mean the frame reads (27 Dec 2026, Martin, at speed: "some diagonal lines in the mist in latvia"): the usual noise for it
+    (`fract(52.98 * fract(...))`) has streaks up to the right, and what is kept over the frames holds them still on the road beside a driving car. A new small pass of soft, wide shapes takes the four, not that noise.
   - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
     market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`. It has Finland's three forms since
     27 Dec 2026 (`steamrise.js`; Martin: "the riga manhole cover steams do not look so nice"), stronger for its lighter streets (`STEAM` in `ambience.js`). What hangs over a wet street and hides it takes its share

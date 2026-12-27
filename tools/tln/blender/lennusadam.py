@@ -62,7 +62,9 @@ DOME = table([(0, 24.95), (5.2, 24.8), (6, 24.53), (7, 24.26), (8, 23.97), (9, 2
 ARCH = table([(0, 19.11), (1.5, 19.06), (3, 18.9), (4.5, 18.73), (6, 18.43), (7.5, 18.07), (9, 17.64), (10.5, 17.13), (12, 16.54), (13.5, 15.88), (15, 15.14), (16.5, 14.3), (17.6, 13.62), (18.2, 13.4)])
 # (Martin, 27 Dec 2026: "make them possible to drive into"; the inside is lennusadamin.py's.) Open: the two real ways in from the street, a bay wide each, their
 # glass leaves slid aside; and the middle of the museum's glass under the folded west door, whose foot hangs 1.3 m higher than it does for that
-SOUTH_WAYS, SOUTH_HEAD, WEST_WAYS, WEST_HEAD = (2, 3), 7.0, (5, 6, 7, 8), 6.25
+SOUTH_WAYS, SOUTH_HEAD, WEST_WAYS, WEST_HEAD = (2, 3), 7.0, (3, 4, 9, 10), 6.25
+WEST_GAPS = [(-17.05 + 34.1 / 14 * i, -17.05 + 34.1 / 14 * (i + 2)) for i in (3, 9)]       # (the glass wall's two doors, along v)
+EAST_GATE = (-36.4, -17.4, -12.5, 7.3)                          # the gate to the car park, by the architects' plan: its bay, from, to, its head
 STEPS = [HALF * math.tan(math.radians(5.625 * k)) for k in range(-8, 9)]          # (the domes' spokes and the vaults' strips meet)
 
 
@@ -173,14 +175,23 @@ def east():
     for c in BAYS:
         P = SIDE[1](c); g = min(gr(29, c + t) for t in (-15, 0, 15))
         col = conc(CONC, 0.13, foot=g)
+        gate = EAST_GATE if c == EAST_GATE[0] else None
         for a, b in zip((-17.6, *POSTS), (*POSTS, 17.6)):
+            way = gate and a < gate[1] < b
+            if way:
+                for x0, x1 in ((a, gate[1]), (gate[2], b)): hall.face('concrete', [P(x0, 0, g - 0.5), P(x1, 0, g - 0.5), P(x1, 0, 7.4), P(x0, 0, 7.4)], col, N)
             for x0, x1 in ((a, (a + b) / 2), ((a + b) / 2, b)):
-                for y0, y1 in ((g - 0.5, g + 1.3), (g + 1.3, 7.4), (7.4, BEAM)): hall.face('concrete', [P(x0, 0, y0), P(x1, 0, y0), P(x1, 0, y1), P(x0, 0, y1)], col, N)
+                for y0, y1 in (((7.4, BEAM),) if way else ((g - 0.5, g + 1.3), (g + 1.3, 7.4), (7.4, BEAM))): hall.face('concrete', [P(x0, 0, y0), P(x1, 0, y0), P(x1, 0, y1), P(x0, 0, y1)], col, N)
         for t in POSTS: hall_bar(P, N, W, t - 0.27, t + 0.27, g - 0.5, BEAM, 0, 0.2, CONC)
-        hall_bar(P, N, W, -17.6, 17.6, 7.3, 7.58, 0, 0.12, CONC, caps='tb'); hall_bar(P, N, W, -17.6, 17.6, g - 0.5, g + 0.42, 0, 0.13, CONCD, caps='t')
+        hall_bar(P, N, W, -17.6, 17.6, 7.3, 7.58, 0, 0.12, CONC, caps='tb'); [hall_bar(P, N, W, x0, x1, g - 0.5, g + 0.42, 0, 0.13, CONCD, caps='t') for x0, x1 in (((-17.6, gate[1]), (gate[2], 17.6)) if gate else ((-17.6, 17.6),))]
+        if gate:                                             # (its deep reveal and its two steel leaves, one folded back on the wall, one stands out by the pier)
+            t0, t1, y1 = gate[1:]; hall_bar(P, N, W, t0 - 0.12, t0, g - 0.4, y1, -0.44, 0.09, STEELD, part='metal'); hall_bar(P, N, W, t1, t1 + 0.12, g - 0.4, y1, -0.44, 0.09, STEELD, part='metal')
+            hall.face('metal', [P(t0, -0.44, y1), P(t1, -0.44, y1), P(t1, 0.12, y1), P(t0, 0.12, y1)], dim(STEELD, 0.8), (0, 0, -1))
+            hall_bar(P, N, W, t1 + 0.12, t1 + 2.5, g + 0.08, y1 - 0.12, 0.22, 0.32, STEEL, part='metal', caps='tb'); [hall_bar(P, N, W, t1 + 0.12, t1 + 2.5, y, y + 0.14, 0.32, 0.38, STEELD, k=fine, part='metal', caps='tb') for y in (g + 0.3, (g + y1) / 2, y1 - 0.4)]
+            hall_bar(P, N, W, t0 - 0.12, t0 - 0.02, g + 0.08, y1 - 0.12, 0.1, 2.5, STEEL, part='metal', caps='tb'); hall.face('metal', [P(t0 - 0.12, 2.5, g + 0.08), P(t0 - 0.02, 2.5, g + 0.08), P(t0 - 0.02, 2.5, y1 - 0.12), P(t0 - 0.12, 2.5, y1 - 0.12)], STEELD, N)
         hall_bar(P, N, W, -18, 18, BEAM - 0.28, BEAM + 0.28, -0.42, 0.26, CONCL, caps='tb')
         lunette(P, N, W, BEAM + 0.28, True, c); rim(P, N, 0.62, c)
-        for t, w in ((-8.9, 1.2), (3.2, 2.2)):               # two steel doors a bay
+        for t, w in ((-8.9, 1.2), (3.2, 2.2))[1 if gate else 0:]:               # two steel doors a bay
             hall_bar(P, N, W, t - w / 2 - 0.1, t + w / 2 + 0.1, g, g + 2.45, 0, 0.06, dim(CONCD, 0.9), caps='t'); hall_bar(P, N, W, t - w / 2, t + w / 2, g, g + 2.32, 0.02, 0.09, 0x8e9893, part='metal')
             if w > 2: fine.face('metal', [P(t - 0.02, 0.1, g + 0.05), P(t + 0.02, 0.1, g + 0.05), P(t + 0.02, 0.1, g + 2.28), P(t - 0.02, 0.1, g + 2.28)], DARK, N)
     P = SIDE[1](0)
@@ -254,8 +265,9 @@ def door(P, N, W, a, b, g, open_=False):
         if i - 1 not in WEST_WAYS or not way: hall_bar(P, N, W, x0 - 0.05, x0 + 0.05, g, WEST_HEAD, 0.32, 0.5, BLACK, part='metal')
     for i in range(n + 1):                                   # (its sill, and the open leaves' frames beside the way)
         if i < n and i not in WEST_WAYS: hall_bar(P, N, W, a + w * i, a + w * (i + 1), g - 0.3, g + 0.1, 0.2, 0.5, BLACK, part='metal', caps='t')
-    e0, e1 = a + w * WEST_WAYS[0], a + w * (WEST_WAYS[-1] + 1); hall_bar(P, N, W, e0, e1, WEST_HEAD - 0.16, WEST_HEAD, 0.3, 0.52, BLACK, part='metal', caps='b')
-    for x in (e0 - 2.2, e1 + 0.1): hall_bar(P, N, W, x, x + 0.08, g, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x + 2.02, x + 2.1, g, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x, x + 2.1, g + 2.42, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal')
+    for e0, e1 in WEST_GAPS:
+        hall_bar(P, N, W, e0, e1, WEST_HEAD - 0.16, WEST_HEAD, 0.3, 0.52, BLACK, part='metal', caps='b')
+        for x in (e0 - 2.2, e1 + 0.1): hall_bar(P, N, W, x, x + 0.08, g, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x + 2.02, x + 2.1, g, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x, x + 2.1, g + 2.42, g + 2.5, 0.5, 0.6, BLACK, k=fine, part='metal')
 
 
 def west():

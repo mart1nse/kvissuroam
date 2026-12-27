@@ -521,6 +521,9 @@ enough to make that happen at DRIVE.
     `tools/gl-states.cjs` counts both kinds from the calls alone, in `drawn-lap.cjs`'s last lines (`raw=<file>` all of it).
   - Nothing is drawn to send a list (`sendBuffer` in `src/main.js`; `?senddraw=1` as before): three.js hands a shape's lists over with nothing of it drawn. Any piece of over 60 KB goes ahead that way (`aheadOf`), so a
     lap of Tartu has 2.6 MB inside its drawings for 11.2.
+  - And what was sent so leaves the card with its shape (`src/cardfree.js`; `?freeahead=0`; found while testing Riga, for every city): three.js frees a shape's lists only once it has drawn it, and much of a street is
+    taken down again before the camera turned to it, so after a round of Riga 88 of the 118 MB of shapes on a phone's card were nobody's (Tartu 18, Helsinki 9), there until the browser's garbage collector came by. Who hands a
+    shape's lists to the card before the scene has drawn it says `sentAhead(it)` (`sendBuffer` does by itself, given whose list it is). `node tools/card-free-test.mjs [q=]` (dev server, two minutes).
   - A place out of the picture is asked about once, not piece by piece (`src/groupcull.js`; `?groupcull=0`): a ball round each group that stands in the scene and round each thing in it. 1,535 asks a frame to 977 in Tartu,
     1,029 to 662 on a phone in Helsinki. It hides nothing three.js would have drawn: `node tools/group-cull-test.mjs q=city=... [touch]` (dev server, a minute or two) compares the two, piece by piece. A group whose
     pieces are put where they stand by hand in the drawing itself says `userData.noGroupCull`.

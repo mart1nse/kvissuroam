@@ -95,7 +95,7 @@ function pieceOf(d) {
   return geo;
 }
 
-export function createPave(scene, world, { phone = false, shadows = true, stride = 1 } = {}) {
+export function createPave(scene, world, { phone = false, shadows = true, stride = 1, keep = null } = {}) {
   if (!PAVE || !paveSquares().length) return null;
   const group = still(new THREE.Group()), near = phone ? NEAR_PHONE : NEAR, keys = paveSquares().map((k) => k.split('_').map(Number));
   group.name = 'pavements';
@@ -173,6 +173,7 @@ export function createPave(scene, world, { phone = false, shadows = true, stride
           jobs.add(function* () { yield* build(k, e, sq, rec); }, 'pavements');
         }
       }
+      if (keep?.()) return;      // (while lapping what the first lap laid stays: 41 tiles, 5 MB, were laid again on every lap of Biķernieki)
       for (const [k, e] of live) {
         if (Math.max(e.x - car.x, car.x - e.x - TILE, e.z - car.z, car.z - e.z - TILE) < near + 60) continue;
         live.delete(k);

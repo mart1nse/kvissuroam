@@ -79,12 +79,20 @@ const FREE = {
   parnu: [['endla', 'Endla Theatre', 'The middle of the town', 2729, 1796, 'endla'], ['prnmud', 'Mud Baths', 'The garden on the way to the beach', 2726, 3051, 'prnmud'], ['gate', 'Tallinn Gate', 'Through the old town wall', 2645, 2233], ['beach', 'The beach', 'Rannahotell and the white sand', 3125, 3352]],
   rapla: [['raplakirik', 'Rapla Church', 'Two spires by the stone bridge', -2756, 1832, 'raplakirik'], ['kultuur', 'Culture Centre', 'The new central square', -2750, 2112], ['raplajaam', 'Railway station', 'The quiet end of the town', -562, 3344, 'raplajaam'], ['raplaloko', 'Steam engine', 'By the road to Tallinn', -2669, 1512, 'raplaloko']],
   helsinki: [['senaatintori', 'Senate Square', 'The Cathedral, its doors open', 372, 9972, 'senaatintori'], ['rautatientori', 'Central Station', 'Drive in, out to the trains', -214, 9826, 'rautatientori'], ['linnanmaki', 'Linnanmäki', 'The wooden coaster on its hill', -183, 7722, 'linnanmaki'], ['stadion', 'Olympic Stadium', 'Out on the running track', -962, 7880, 'stadion'], ['vantaakart', 'Vantaa kart track', 'By the airport, laps for practice', 86, -8312, 'vantaa']],
-  hameenlinna: [['hmltori', 'Market Square', 'The round church, its doors open', 2530, 890, 'hmltori'], ['hmllinna', 'Häme Castle', 'The yard where drift cars meet', 2346, 244, 'hmllinna'], ['hmlasema', 'Railway station', 'Drive in, out to the trains', 3248, 312, 'hmlasema'], ['vanaja', 'Vanaja works', 'Where the lorries were built', 5476, 2813, 'vanaja']],
+  hameenlinna: [['hmltori', 'Market Square', 'The round church, its doors open', 2530, 890, 'hmltori'], ['hmllinna', 'Häme Castle', 'The brick castle by the lake', 2346, 244, 'hmllinna'], ['hmlasema', 'Railway station', 'Drive in, out to the trains', 3248, 312, 'hmlasema'], ['vanaja', 'Vanaja works', 'Where the lorries were built', 5476, 2813, 'vanaja']],
   riga: [['melngalvji', 'House of the Blackheads', 'The heart of the Old Town', 472, 450, 'melngalvji'], ['brivibas', 'Freedom Monument', 'By the park and the Opera', 868, 40, 'brivibas'], ['tirgus', 'Central Market', 'The five great halls', 886, 796, 'tirgus'], ['gaisma', 'National Library', 'The Castle of Light over the river', -134, 1043, 'gaisma'], ['alberta', 'Alberta iela', 'The street of Art Nouveau', 745, -799, 'alberta']],
 };
 export const PL = {};
 for (const c in CITY) FREE[c].forEach(([id, name, sub, x, z, star], i) => { PL[id] = { id, name, sub, x, z, star, city: c, cc: CITY[c].cc, c: CITY[c].c, main: !i }; });
 export const spotsOf = (c) => FREE[c].map((p) => p[0]), mainOf = (c) => FREE[c][0][0];
+// ==== Every city's last card among its tracks: one landmark to start from, no lap, no clock (Martin 27 Dec 2026: "aoways include in every city one
+// free roam landmark", then "picks are good, just replace tartu with tartu raekoda"). One of the places above (id), its name as short as a narrow card asks ====
+const MARK = {
+  tartu: ['raeplats', 'TOWN HALL'], tallinn: ['teletorn', 'TV TOWER'], parnu: ['prnmud', 'MUD BATHS'], rapla: ['raplakirik', 'RAPLA CHURCH'], helsinki: ['senaatintori', 'CATHEDRAL'], hameenlinna: ['hmllinna', 'HÄME CASTLE'], riga: ['melngalvji', 'BLACKHEADS'],
+};
+export const markOf = (c) => MARK[c][0], markName = (c) => MARK[c][1];
+const PIN = 'M10 18C6 13 4 10.6 4 7.6A6 6 0 0 1 16 7.6C16 10.6 14 13 10 18ZM10 5.6A2 2 0 1 0 10 9.6A2 2 0 1 0 10 5.6';
+export const markKind = `<span class="ty">${ico(PIN)}<span>Free roam</span></span>`;
 export const psPic = (id) => pic(`ps-${id}`, `pic pl-${id}`);
 
 // a track's outline as SVG, north up

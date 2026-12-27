@@ -126,7 +126,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
   // the racing line, darker where the cars go, their tyre marks and the tarmac's sealed cracks (tools/riga/bikernieki/line.py; ?pline=0 without)
   const worn = /[?&]pline=0/.test(location.search) ? null : createLapLine(group, {
     lap: LAP, url: `${DATA}bikernieki-line.json`, label: 'bikernieki line', y: (x, z) => world.heightAt(x, z), ready: (x, z) => world.ready(x, z),
-    share: (x, z) => { const { out } = find(x, z); return out < 0 ? 1 : out < 1 ? 1 - out : 0; }, soil: () => 0, rubber: [0.64, 0.64, 0.66], tyre: [0.55, 0.55, 0.57], drop: Infinity,
+    share: (x, z) => { const { out } = find(x, z); return out < 0 ? 1 : out < 1 ? 1 - out : 0; }, soil: () => 0, rubber: [0.36, 0.41, 0.52], tyre: [0.36, 0.4, 0.5], core: 1, blot: 0.5, drop: Infinity,
   });
   return {
     group,

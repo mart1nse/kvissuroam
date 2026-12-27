@@ -25,10 +25,11 @@ def load_bake(track):
     return B
 
 
-def make(B, RND, drives, room=1.25, clear=1.0, day='', sides=None, real=None):
+def make(B, RND, drives, room=1.25, clear=1.0, day='', sides=None, real=None, near=1.0):
     """-> the drives, the marks picked, and the band: its places along and across the lap (m) and its wear, 0..1
     sides: the metres to the left and the right edge at each lap point, where the lap's own line is not the road's middle
-    real: (wear, weight) of drives that were driven (the bake's merge), laid in as so many of the made up ones"""
+    real: (wear, weight) of drives that were driven (the bake's merge), laid in as so many of the made up ones
+    near: how far apart the drives run, 1 as cars that each go their own way: less is a narrower line"""
     S = np.arange(0, B.LEN, 1.0); M = len(S)
     cx, cz = B.centre(S); C = np.c_[cx, cz]
     T = np.roll(C, -3, 0) - np.roll(C, 3, 0); T /= np.hypot(*T.T)[:, None]; NR = np.c_[-T[:, 1], T[:, 0]]     # (right of the way it is driven)
@@ -67,8 +68,8 @@ def make(B, RND, drives, room=1.25, clear=1.0, day='', sides=None, real=None):
 
     def drive(n):
         wob = smooth(RND.normal(0, 1, M), 28); wob /= wob.std()
-        near = (RND.normal(0, 0.35) + 0.45 * wob) * (1.9 - 1.35 * turny)
-        d = np.clip(base + near, clear - left, right - clear); d = smooth(d, 2.0)
+        off = near * (RND.normal(0, 0.35) + 0.45 * wob) * (1.9 - 1.35 * turny)
+        d = np.clip(base + off, clear - left, right - clear); d = smooth(d, 2.0)
         x = C[:, 0] + NR[:, 0] * d; z = C[:, 1] + NR[:, 1] * d
         k = bend(x, z); ay = RND.uniform(7.5, 11); v = speeds(k, ay, RND.uniform(2.5, 4.5), RND.uniform(6.5, 9))
         dv = (np.roll(v, -1) ** 2 - v ** 2) / 2

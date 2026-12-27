@@ -20,7 +20,7 @@ import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
 import { oneGo } from '../../still.js';
-import { DATA, RIGA } from '../../city.js';
+import { CITY, DATA, RIGA } from '../../city.js';
 import { fogBlack } from '../../fogblack.js';
 import { multiplyMaterial } from './multiply.js';
 import { TOUCH } from '../../touch.js';
@@ -123,7 +123,7 @@ function askArt(name) {
   const got = arts.get(name) || { map: undefined, sent: false };
   if (arts.has(name)) return got;
   arts.set(name, got);
-  fetch(`${DATA}bake/halls/${name}art.webp`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob(); }).then((b) => (TOUCH ? createImageBitmap(b, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'high' }) : createImageBitmap(b))).then((im) => {
+  fetch(`${DATA}${CITY === 'tartu' ? 'tartu/' : ''}bake/halls/${name}art.webp`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob(); }).then((b) => (TOUCH ? createImageBitmap(b, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'high' }) : createImageBitmap(b))).then((im) => {
     const map = new THREE.Texture(im);
     map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.name = `${name} art`; map.needsUpdate = true;
     got.map = map;

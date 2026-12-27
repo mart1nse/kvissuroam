@@ -439,7 +439,8 @@ panes and posts break when a car goes through and are whole again once it is 70 
 `forge-dump.mjs <dir> at=4020,-2311`, `forge.py`. Checks: `malls-test.mjs sirelihall`, `freeze-profile route=sireli` (and `touch`).
 The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.py`, new with it: columns, storeys and windows off the slanted air photographs): up the steps between the middle
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
-plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
+plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls and which cast stands where are guessed. The museum's halls look as
+in its own photographs since the realism pass: a blue hall, a red one, a yellow mummy chamber (far smaller in life), their walls one painted picture (`ulikoolart.py`, run before `ulikoolhall.py`; Tallinn's `artkit.py`), the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
 
 The A. Le Coq brewery in Tähtvere (`alecoq.py`, outside and inside, the survey's houses 2117 and 2237 taken out): through the shop and over its yard into the beer museum in the
@@ -480,5 +481,6 @@ the well through the floors, desk, shop and café, the doors' width, the ramps. 
 
 The Vanemuine concert house (`vanemuinehall.py`; its outside is `landmarks.py`'s `kh_block`, whose three glass doors stand open now, its terrace, ramp and steps `src/world/kontserdimaja.js`'s as before): up the steps
 from the park or the ramp from the yard, in by any of the three doors, through the foyer into the great hall, up a ramp onto the stage and back by the other aisle. Known: doors, terrace, the block and the brick
-box of the hall, that the hall is 400 m2 and 11 m high (the house's own page). No floor plan was found: that all of it lies level with the terrace, the seats, the stage and its ramps, the balcony, cloakroom and café
-are guessed. The foyer is within 16 m of the Toomemägi lap: `toome-parity.mjs` leaves out what lies behind its front wall (`open` there) and nothing else. Route `vanemuine`.
+box of the hall, that the hall is 400 m2 and 11 m high (the house's own page). After the house's own photographs of its rooms (vanemuine.concert.ee, 27 Dec 2026): the hall's plum walls and lit panels, the green seats
+in pale wood, the falling side balconies, the organ on its red wall, the trusses; the foyer's tiles and dark border, its long light, mirrors, desks and granite columns. No floor plan was found: that all of it lies level
+with the terrace, how many rows there are (fewer, so that a car goes round them) and the ramps for the stage's steps are guessed. The foyer is within 16 m of the Toomemägi lap: `toome-parity.mjs` leaves out what lies behind its front wall (`open` there) and nothing else. Route `vanemuine`.

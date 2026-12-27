@@ -3,23 +3,29 @@ of the great stair and out to the yard by one of its two doors; from the lobby r
 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible
 floor plan"). Its outside is ulikool.py's, in the same frame (u along the front from its Jakobi end, v out to the street).
 Known: the doors to the street and to the yard and every window (air photographs), the storeys' heights; from the museum's own page
-(muuseum.ut.ee/en/accessibility-art-museum): the lobby with the main stair behind the main door, the museum in the left wing, its halls of white plaster casts
-of Greek and Roman statues between murals after Pompeii (1868) and its dim mummy chamber with paintings after Egypt. No floor plan with measures was found.
-Guessed: where the walls inside stand, how the museum's halls lie to one another, the stair's own shape, what stands where. The aula is a storey up: not here.
-The open doors are 3 to 3.4 m wide, or no car would pass.
-Run: /tmp/bv/bin/python tools/tartu/blender/ulikoolhall.py (after ulikool.py)"""
+(muuseum.ut.ee/en/accessibility-art-museum): the lobby with the main stair behind the main door, the museum in the left wing. How its halls look is from its own
+photographs (muuseum.ut.ee, visittartu.com, visitestonia.com; looked at only): halls one behind the other through white cased doorways under low gables, one
+deep blue with red and gilt pavilions, one red under ochre between green posts, planks of brown oak, white ceilings with hanging tube lamps, white casts on
+cream plinths, reliefs on the walls, dark show cases; the mummy chamber's yellow walls after Egypt under a barrel vault of stars. Its paint is ulikoolart.py's.
+Guessed: where the walls inside stand (no plan with measures was found), the stair's own shape, which cast stands where. The mummy chamber is far smaller in life:
+here a car goes through it. The aula is a storey up: not here. The open doors are 3 to 3.4 m wide, those between the halls 5, or no car would pass.
+Run: /tmp/bv/bin/python tools/tartu/blender/ulikoolhall.py (after ulikool.py and ulikoolart.py)"""
 import os
 import random
 import sys
 
 from inside import *
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'riga', 'blender'))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tln', 'blender'))
+from insides import art, bit, lay, paint
+from ulikoolart import R as ART
 from statue import Field, put
 
 A = math.radians(-100.467); O = (1287.7, 2779.3); D, R0, R1, RV, N_ = 21.5, 23.7, 47.7, -23.38, 47.7
 FL, CE, HEAD, WAY = 8.5, 12.0, 11.6, 3.0
 FRONT, BACK = 36.255, (31.5, 39.9)
 OUT = [(0, -D), (R0, -D), (R0, RV), (R1, RV), (R1, 0), (0, 0)]
+art('ulikool'); parts.hold(0.35)
 begin('ulikoolhall', O, (O[0] + math.cos(A), O[1] + math.sin(A)), OUT, FL, CE, HEAD, 20.0)
 door('the main door', (FRONT, 0), 3.4, 0.9, g=FL); door('the yard door by the museum', (BACK[0], RV), WAY, 0.5, g=8.1); door('the yard door by the lift', (BACK[1], RV), WAY, 0.5, g=8.1)
 DAY, EVE = 0xf2f6ff, 0xfff6e8
@@ -29,8 +35,10 @@ k = kit('in'); TOP = 20.0; TH = 0.25; W0 = 24.0; W1 = R1 - 0.6; F0, B0, B1 = -0.
 # ---------------------------------------------------------------- floors and ceilings
 LOBBY, HALL, REAR = box(W0, RV, R1, 0), box(0, MID, W0, 0), box(0, -D, W0, MID)
 hall(LOBBY, 'lit slabs', lambda i, j: STONE1 if (i + j) % 2 else STONE2, WH, size=1.2)
-hall(HALL, 'lit slabs', lambda i, j: (0xc9b79c, 0x8f5a4c)[(i + j) % 2] if (i * j) % 3 else 0xd9c9ac, None, size=0.95, cy=CE); hall(REAR, 'lit boards', lambda i, j: dim(0x9a7350, 0.9 + 0.16 * ((i * 5 + j * 3) % 4) / 3), None, size=1.3, cy=CE)
-tiles(k, 'lit render', HALL, CE - 0.01, 2.6, lambda i, j: (0xe9d9b8, 0xdcc69c)[(i + j) % 2], -1); tiles(k, 'lit render', REAR, CE - 0.01, 1.05, lambda i, j: (0x3f5a84, 0x47648f)[(i + j) % 2], -1)
+MC, DU, SPRING, CROWN = 12.7, 14.45, 11.9, 13.2                           # (the museum's ceiling, the wall between its two painted halls, the mummy chamber's vault)
+OAKS = lambda i, j: dim(0x7d4c2c, 0.92 + 0.12 * ((j * 3) % 5) / 4)
+hall(HALL, 'lit boards', OAKS, WH, size=1.3, cy=MC); hall(REAR, 'lit boards', lambda i, j: dim(OAKS(i, j), 0.8), None, size=1.3, cy=SPRING)
+shine((DU, MID, W0, 0), MC, FL, 0.32, 8); shine((U0, MID, DU, 0), MC, FL, 0.32, 8); shine((W0, RV, R1, 0), CE, FL, 0.45, 6)
 
 
 def walls(l, holes, low, up, dado=1.0, cap=WH, foot=DARK_, part='lit render'):
@@ -84,7 +92,7 @@ def solidwall(a, b, gaps, ax):
 
 
 AV, AW = (-4.7, -16.6), 4.4                                              # (the arches from the lobby, the one between the museum's two halls)
-solidwall((W0, -D), (W0, 0), AV, 1); solidwall((0, MID), (W0, MID), (AW,), 0)
+solidwall((W0, -D), (W0, 0), AV, 1); solidwall((0, MID), (W0, MID), (AW,), 0); solidwall((DU, MID), (DU, 0), AV[:1], 1)
 
 # ---------------------------------------------------------------- the lobby: the great stair in its middle, four white columns, the cloakroom
 f, b = Line((W0 + TH, F0), (W1, F0), (0, -1)), Line((W0 + TH, B1), (W1, B1), (0, 1)); w_, n_ = Line((W0 + TH, B1), (W0 + TH, F0), (1, 0)), Line((W1, B1), (W1, F0), (-1, 0))
@@ -116,33 +124,75 @@ for u, v, wv in ((26.0, F0 - 0.45, (1, 0)), (W0 + TH + 0.45, -10.6, (0, 1))): be
 for u, v in ((25.0, -22.0), (46.2, -1.8), (46.3, -21.6)): plant(k, u, v, 1.5)
 for u, v in ((31.2, -5.0), (40.2, -5.0), (30.0, -12.0), (41.4, -12.0), (31.3, -19.6), (40.1, -19.6)): ring(k, u, v, 11.3, 0.85, 0xfff0d6, 22, CE); H.lamps.append((u, v, 10.8, 6.6))
 
-# ---------------------------------------------------------------- the museum's hall of statues: red, ochre and black after Pompeii, white casts on their plinths
-def mural(l, holes, s0, s1):
-    """A painted wall: tall red and ochre panels between slim painted columns, a small picture in the middle of each."""
-    n = max(1, round((s1 - s0) / 2.35)); bad = [g.bounds for g in holes]
-    for i in range(n):
-        a, b_ = s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n; m = (a + b_) / 2
-        if any(g[0] - 0.35 < b_ - 0.2 and a + 0.2 < g[2] + 0.35 for g in bad): continue
-        col = (RED, OCHRE, 0x476a6a)[i % 3]; l.sheet(k, 'lit render', a + 0.16, b_ - 0.16, FL + 1.12, CE - 0.55, dim(OCHRE, 1.12) if col == RED else 0xf0dfb4, 0.012); l.sheet(k, 'lit render', a + 0.22, b_ - 0.22, FL + 1.18, CE - 0.61, col, 0.018)
-        l.sheet(k, 'lit render', m - 0.4, m + 0.4, FL + 1.75, FL + 2.5, 0xf2e4c2, 0.024); l.sheet(k, 'lit render', m - 0.35, m + 0.35, FL + 1.8, FL + 2.45, 0x8fb0b0, 0.03); l.sheet(k, 'lit render', m - 0.35, m + 0.35, FL + 1.8, FL + 1.98, 0xb08a5a, 0.034)
-        for x, h_ in ((-0.14, 0.42), (0.1, 0.36)): k.face('lit render', [l.P(m + x + 0.1 * math.cos(t_) * (0.45 + 0.55 * (math.sin(t_) < 0)), 0.038, FL + 2.0 + h_ * (0.5 + 0.5 * math.sin(t_))) for t_ in (math.pi * j / 5 for j in range(10))], 0xf4e6cf if x < 0 else 0xc9654f, l.N)
-        for x in (a, b_): l.block(k, 'lit render', x - 0.05, x + 0.05, 0, 0.03, FL + 1.05, CE - 0.42, 0xf0dcae, 'iaz'); l.block(k, 'lit render', x - 0.09, x + 0.09, 0, 0.04, CE - 0.55, CE - 0.42, OCHRE, 'iaz')
-    for i in range(int((s1 - s0) / 0.5)): s = s0 + 0.5 * i; l.sheet(k, 'lit render', s + 0.08, s + 0.3, CE - 0.4, CE - 0.33, (OCHRE, RED)[i % 2], 0.02)
+# ---------------------------------------------------------------- the museum's painted halls: the blue one by the lobby, the red one behind it, white casts on their plinths
+GREEN, DGREEN, GOLD = 0x5b8a72, 0x35604f, 0xd9a748
 
 
-U1 = W0 - TH; WARM = 0xe4c58c
-f, b = Line((U0, F0), (U1, F0), (0, -1)), Line((U0, MID + TH), (U1, MID + TH), (0, 1)); e, p = Line((U0, MID + TH), (U0, F0), (1, 0)), Line((U1, MID + TH), (U1, F0), (-1, 0)); WX = [0.6 + 24.26 * (i + 0.5) / 7 for i in range(7)]
-hf = [window(f, f.at(u, 0), DAY) for u in WX if u < U1 - 1]; hb = [arch(b, b.at(AW, 0), True, 0xf0dcae)]; hp = [arch(p, p.at(0, AV[0]), False, 0xf0dcae)]; he = [window(e, e.at(0, v), DAY) for v in (-7.35, -3.9)]
-for l, hs in ((f, hf), (b, hb), (e, he), (p, hp)): walls(l, hs, BLACK_, WARM, 1.0, dim(OCHRE, 1.1), RED)
-mural(b, hb, 6.8, b.L - 0.2)
-for l, hs in ((f, hf),):
-    for i in range(len(hs) - 1): m = (hs[i].bounds[2] + hs[i + 1].bounds[0]) / 2; l.sheet(k, 'lit render', m - 0.72, m + 0.72, FL + 1.12, CE - 0.5, 0xf0dfb4, 0.012); l.sheet(k, 'lit render', m - 0.65, m + 0.65, FL + 1.18, CE - 0.56, (RED, 0x476a6a)[i % 2], 0.018)
-for u in (6.0, 11.7, 17.4): k.bar('lit metal', (u, -5.6, 11.4), (u, -5.6, CE), 0.03, 0.03, BRASS, 'az'); k.lathe('lamp', u, -5.6, [(0.03, 11.05), (0.24, 11.15), (0.28, 11.3), (0.18, 11.45), (0.05, 11.5)], 0xfff2d8, 12); H.lamps.append((u, -5.6, 10.6, 7.5))
+def painted(l, holes, main, side, top=MC, low=FL):
+    """A painted wall: whole pieces of the picture between what is open, the main one's head over each opening and its foot under each window."""
+    x = 0.0; tall = top - low; ph = ART[main][3]
+    def span(a, b, i):
+        if b - a < 0.05: return
+        kinds = [side if (q + i) % 2 else main for q in range(9)]; n = 1
+        if b - a < 1.0: kinds = ['post' if main == 'red' else side]
+        else:
+            while n < 9 and sum(ART[q][2] for q in kinds[:n]) / 100 < (b - a) * 0.86: n += 1
+        W = sum(ART[q][2] for q in kinds[:n]); s = a
+        for q in kinds[:n]: e = s + (b - a) * ART[q][2] / W; paint(l, s, e, low, top, ART[q], 0.0, k=k, step=1.3); s = e
+    for i, g in enumerate(sorted(holes, key=lambda g: g.bounds[0])):
+        a, y0, b, y1 = g.bounds; span(x, a, i); f = (top - y1) / tall * ph; paint(l, a, b, y1, top, bit(ART[main], 0, 0, ART[main][2], f), 0.0, k=k, step=1.3)
+        if y0 > low + 0.1: f = (y0 - low) / tall * ph; paint(l, a, b, low, y0, bit(ART[main], 0, ph - f, ART[main][2], f), 0.0, k=k, step=1.3)
+        x = b
+    span(x, l.L, len(holes))
+
+
+def cornice(l, col, bead, top=MC):
+    for o, y0, y1, c in ((0.26, top - 0.1, top, col), (0.17, top - 0.19, top - 0.1, dim(col, 0.86)), (0.09, top - 0.26, top - 0.19, bead)): l.block(k, 'lit render', 0, l.L, 0, o, y0, y1, c, 'iazt')
+
+
+def gable(l, s, w, y, col, line, o=0.09):
+    """The low gable over a window or a doorway, a coloured strip in it."""
+    for d, c, q in ((0.0, col, o), (0.07, line, o + 0.008), (0.13, col, o + 0.016)): k.face('lit wood', [l.P(s - w / 2 + d * 2.2, q, y + d * 0.35), l.P(s + w / 2 - d * 2.2, q, y + d * 0.35), l.P(s, q, y + 0.3 - d * 0.55)], c, l.N)
+    for g in (-1, 1): k.bar('lit wood', l.P(s + g * (w / 2 + 0.05), o / 2, y), l.P(s, o / 2, y + 0.33), 0.05, o + 0.03, col)
+
+
+def light(l, s, sky, col, line, power=3.0):
+    """A tall window with its white panes, a coloured case and a gable, a black radiator under it."""
+    q = pane(k, l, s, 1.25, 9.4, 11.5, 0, None, 0.45, 'lit render', WH, 2, 0.7, sky, power, WH, rosy=0.12)
+    for g in (-1, 1): x = s + g * 0.625; l.block(k, 'lit wood', min(x, x + g * 0.13), max(x, x + g * 0.13), 0, 0.06, 9.35, 11.6, col, 'ib'); x = s + g * 0.69; l.block(k, 'lit wood', x - 0.022, x + 0.022, 0.06, 0.066, 9.4, 11.5, line, 'iaztb')
+    l.block(k, 'lit wood', s - 0.75, s + 0.75, 0, 0.06, 11.5, 11.6, col, 'iaz'); gable(l, s, 1.5, 11.6, col, line); l.block(k, 'lit wood', s - 0.78, s + 0.78, 0, 0.12, 9.34, 9.4, WH, 'iaz')
+    for i in range(12): x = s - 0.5 + i / 11; l.block(k, 'lit metal', x - 0.03, x + 0.03, 0.05, 0.17, FL + 0.12, FL + 0.76, 0x2b2a2e, 'i')
+    return q
+
+
+def through(l, s, col, line, deep):
+    """The way from one hall into the next: square, white cased, a low gable over it, a leaf folded back to each side."""
+    q = rect(s - 2.5, s + 2.5, FL - 0.05, 11.75)
+    if deep: edge(k, l, [(s - 2.5, FL - 0.05), (s + 2.5, FL - 0.05), (s + 2.5, 11.75), (s - 2.5, 11.75)], -2 * TH, 0, 'lit wood', WH)
+    for g in (-1, 1): x = s + g * 2.5; l.block(k, 'lit wood', min(x, x + g * 0.2), max(x, x + g * 0.2), 0, 0.08, FL, 11.93, col, 'ib'); x = s + g * 2.6; l.block(k, 'lit wood', x - 0.03, x + 0.03, 0.08, 0.088, FL + 0.1, 11.8, line, 'iaztb')
+    l.block(k, 'lit wood', s - 2.5, s + 2.5, 0, 0.08, 11.75, 11.93, col, 'iaz'); l.block(k, 'lit wood', s - 2.6, s + 2.6, 0.08, 0.088, 11.81, 11.87, line, 'iaztb'); gable(l, s, 5.4, 11.93, col, line); return q
+
+
+def tube(u, v, L=1.6, power=5.0):
+    """A long flat lamp that hangs on two wires."""
+    k.box('lit metal', u - L / 2, u + L / 2, v - 0.09, v + 0.09, 11.99, 12.04, WH, 'b'); k.box('lamp', u - L / 2 + 0.03, u + L / 2 - 0.03, v - 0.07, v + 0.07, 11.98, 11.99, 0xfffaf0, 'tlrab')
+    for g in (-1, 1): k.bar('lit metal', (u + g * L * 0.36, v, 12.04), (u + g * L * 0.36, v, MC), 0.012, 0.012, 0x9a9a9a, 'az')
+    H.lamps.append((u, v, 11.8, power))
+
+
+U1 = W0 - TH; WX = [0.6 + 24.26 * (i + 0.5) / 7 for i in range(7)]; BX, RX = [u for u in WX if DU + 1 < u < U1 - 1], [u for u in WX if u < DU - 1]
+NB, SB_ = F0, MID + TH; x0, x1 = DU + TH, DU - TH
+f, b, e, p = Line((x0, NB), (U1, NB), (0, -1)), Line((x0, SB_), (U1, SB_), (0, 1)), Line((x0, SB_), (x0, NB), (1, 0)), Line((U1, SB_), (U1, NB), (-1, 0))
+for l, hs in ((f, [light(f, f.at(u, 0), DAY, WH, GOLD) for u in BX]), (b, []), (e, [through(e, e.at(0, AV[0]), WH, GOLD, True)]), (p, [through(p, p.at(0, AV[0]), WH, GOLD, False)])): painted(l, hs, 'blue', 'pavilion'); cornice(l, 0xc9b088, 0xa8432e)
+f, b, e, p = Line((U0, NB), (x1, NB), (0, -1)), Line((U0, SB_), (x1, SB_), (0, 1)), Line((U0, SB_), (U0, NB), (1, 0)), Line((x1, SB_), (x1, NB), (-1, 0))
+hb = [through(b, b.at(AW, 0), GREEN, WH, True)]
+for l, hs in ((f, [light(f, f.at(u, 0), DAY, GREEN, WH) for u in RX]), (b, hb), (e, [light(e, e.at(0, v), DAY, GREEN, WH) for v in (-7.35, -3.9)]), (p, [through(p, p.at(0, AV[0]), WH, GREEN, False)])): painted(l, hs, 'red', 'ochre' if l is b or l is p else 'post'); cornice(l, DGREEN, GREEN)
+for u in (3.2, 7.4, 11.6, 17.0, 21.2): [tube(u, v) for v in (-3.0, -8.2)]
 
 
 class Here: k = k; P = staticmethod(lambda u, v: (u, v)); D = staticmethod(lambda w: w)       # (statue.py lays into a Turn: here the room's own frame)
 def figure(h, **o):
-    G = Field((-0.62 * h / 1.9, -0.62 * h / 1.9, -0.03), (0.62 * h / 1.9, 0.62 * h / 1.9, h * 1.14), 0.03); G.person((0, 0), 0.0, h, 90, **o); return G.mesh(1000, 1)
+    G = Field((-0.62 * h / 1.9, -0.62 * h / 1.9, -0.03), (0.62 * h / 1.9, 0.62 * h / 1.9, h * 1.14), 0.03); G.person((0, 0), 0.0, h, 90, **o); return G.mesh(1500, 1)
 CAST = [figure(1.95, robe=0.13, hair=True, folds=9, arms=(((0.17, 0.02, 0.68), (0.13, 0.16, 0.62)), ((0.2, 0.05, 0.72), (0.24, 0.16, 0.9)))),                     # (a goddess in her folds)
         figure(2.05, arms=(((0.24, 0.0, 0.8), (0.36, 0.1, 0.8)), ((0.17, -0.02, 0.64), (0.16, 0.05, 0.47))), feet=((0.06, 0.05), (0.075, -0.07)), broad=1.1, cape=0.07),         # (a god with his cloak over the shoulders, an arm out)
         figure(1.8, arms=(((0.16, 0.05, 0.98), (0.03, 0.02, 1.02)), ((0.17, 0.02, 0.65), (0.2, 0.13, 0.5))), feet=((0.05, 0.02), (0.08, -0.05)), broad=1.0)]                          # (an athlete who binds his hair)
@@ -157,32 +207,56 @@ def stand(V_T, u, v, deg, y, w, hh, col=0xd8cdbb):
     k.box('lit render', u - w, u + w, v - w, v + w, y, y + hh, col, 'b'); k.box('lit render', u - w - 0.05, u + w + 0.05, v - w - 0.05, v + w + 0.05, y, y + 0.1, dim(col, 0.85), 'b'); k.box('lit render', u - w - 0.04, u + w + 0.04, v - w - 0.04, v + w + 0.04, y + hh - 0.07, y + hh, dim(col, 1.08), ''); post(u, v, w + 0.05, w + 0.05, y + hh + 1.0)
 
 
-for i, (u, j) in enumerate(((8.6, 0), (12.3, 1), (16.0, 2), (19.7, 0))): stand(CAST[j], u, MID + TH + 0.75, 90, FL, 0.42, 0.62)
-for i in range(6): u = (WX[i] + WX[i + 1]) / 2; stand(BUST if i % 2 == 0 else CAST[(i // 2 + 1) % 3], u, F0 - 0.6, -90, FL, 0.24 if i % 2 == 0 else 0.4, 1.25 if i % 2 == 0 else 0.55)
-stand(CAST[1], U0 + 0.8, -5.6, 0, FL, 0.45, 0.6)
-
-# ---------------------------------------------------------------- the rear hall and the mummy chamber: dark walls, a painted band after Egypt, two coffins under glass
-f, b = Line((U0, MID - TH), (U1, MID - TH), (0, -1)), Line((U0, B0), (U1, B0), (0, 1)); e, p = Line((U0, B0), (U0, MID - TH), (1, 0)), Line((U1, B0), (U1, MID - TH), (-1, 0)); SAND, NILE, LAPIS = 0xc9a468, 0x4d7f7a, 0x35507c
-hf = [arch(f, f.at(AW, 0), False, SAND)]; hb = [window(b, b.at(u, 0), EVE, 1.6) for u in (18.6, 21.6)]; hp = [arch(p, p.at(0, AV[1]), False, SAND)]
-for l, hs in ((f, hf), (b, hb), (e, []), (p, hp)): walls(l, hs, dim(LAPIS, 0.8), SAND, 1.0, OCHRE, 0x2f3d55)
+def cast(l, s, y, w=1.9):
+    """A cast of a relief on the wall, thick as such casts are."""
+    h = w * 130 / 208; l.block(k, 'lit render', s - w / 2, s + w / 2, 0, 0.13, y, y + h, PLASTER, 'i'); paint(l, s - w / 2, s + w / 2, y, y + h, ART['relief'], 0.131, k=k)
 
 
-def egypt(l, s0, s1):
-    """The band of figures that walk one behind the other, reeds and signs between them."""
-    n = int((s1 - s0) / 0.95); l.sheet(k, 'lit render', s0, s1, FL + 1.12, FL + 1.2, NILE, 0.012); l.sheet(k, 'lit render', s0, s1, FL + 2.72, FL + 2.8, NILE, 0.012)
-    poly = lambda c_, q, o=0.02: k.face('lit render', [l.P(m + x * 0.62, o, y0 + y * 0.62) for x, y in q], c_, l.N)
-    for i in range(n):
-        m = s0 + (i + 0.5) * (s1 - s0) / n; y0 = FL + 1.22; kind = i % 4
-        if kind == 3:
-            [l.sheet(k, 'lit render', m - 0.28 + 0.16 * a, m - 0.2 + 0.16 * a, y0 + 0.1 + 0.2 * b_, y0 + 0.22 + 0.2 * b_, (RED, LAPIS, 0x3a3334)[(a + b_ + i) % 3], 0.02) for a in range(4) for b_ in range(7)]; continue
-        c1, c2 = ((RED, WH), (0x7a4636, WH), (RED, NILE))[kind]
-        poly(c1, [(-0.28, 0), (-0.1, 0), (0.02, 1.0), (-0.12, 1.0)]); poly(c1, [(0.14, 0), (0.34, 0), (0.12, 1.0), (-0.02, 1.0)]); poly(c2, [(-0.2, 0.72), (0.24, 0.66), (0.12, 1.18), (-0.12, 1.18)], 0.024); poly(c1, [(-0.13, 1.15), (0.13, 1.15), (0.27, 1.72), (-0.27, 1.72)], 0.026)
-        poly(c1, [(0.2, 1.7), (0.3, 1.62), (0.62, 1.35), (0.6, 1.25), (0.22, 1.5)], 0.028); poly(0x2c2a30, [(-0.17, 1.72), (0.09, 1.72), (0.13, 2.1), (-0.05, 2.18), (-0.2, 2.02)], 0.03); poly(c1, [(0.05, 1.8), (0.19, 1.86), (0.15, 2.08), (0.05, 2.1)], 0.034); poly(OCHRE, [(-0.24, 1.6), (0.24, 1.6), (0.2, 1.74), (-0.2, 1.74)], 0.034)
-        k.bar('lit render', l.P(m + 0.38, 0.03, y0), l.P(m + 0.38, 0.03, y0 + 1.25), 0.025, 0.01, OCHRE)
+def showcase(u, v, w=1.5):
+    """A dark cupboard with glass doors, a glass box with small things on it."""
+    k.box('lit wood', u - w / 2, u + w / 2, v - 0.3, v + 0.3, FL, FL + 1.0, 0x4a2c22, 'b'); k.box('lit wood', u - w / 2 - 0.04, u + w / 2 + 0.04, v - 0.34, v + 0.34, FL + 1.0, FL + 1.06, 0x5a3728, '')
+    for g in (-1, 1):
+        for i in (0, 1): m = u + (i - 0.5) * w / 2; k.box('lit render', m - w * 0.17, m + w * 0.17, v + g * 0.3 - 0.01, v + g * 0.3 + 0.01, FL + 0.38, FL + 0.9, 0x8f9a98, '')
+    for i in range(5): q = u - w / 2 + 0.2 + (w - 0.4) * i / 4; k.lathe('lit render', q, v, [(0.05, FL + 1.06), (0.08, FL + 1.12), (0.03 + 0.02 * (i % 2), FL + 1.2), (0.05, FL + 1.25)], (0x9a5a3c, 0x2b2a2e, PLASTER)[i % 3], 7)
+    post(u, v, w / 2 + 0.05, 0.36, FL + 1.3)
 
 
-egypt(b, 0.4, 15.9); egypt(f, 7.4, f.L - 0.4); egypt(e, 0.3, e.L - 0.3)
-for i in range(70): u, v = random.Random(i).uniform(U0 + 0.3, U1 - 0.3), random.Random(i + 99).uniform(B0 + 0.3, MID - TH - 0.3); k.face('lamp', [(u + 0.06 * math.cos(math.pi * j / 2), v + 0.06 * math.sin(math.pi * j / 2), CE - 0.02) for j in range(4)], 0xf4dc9a, (0, 0, -1), lit=True)      # (gold stars on a blue ceiling)
+CASTPL = 0xe9e0cd
+for u, j in ((8.2, 0), (10.4, 1), (12.6, 2)): stand(CAST[j], u, MID + TH + 0.72, 90, FL, 0.42, 0.62, CASTPL)
+for i in range(6):
+    u = (WX[i] + WX[i + 1]) / 2
+    if abs(u - DU) > 0.6: stand(BUST if i % 2 == 0 else CAST[(i // 2 + 1) % 3], u, F0 - 0.55, -90, FL, 0.24 if i % 2 == 0 else 0.4, 1.25 if i % 2 == 0 else 0.66, CASTPL)
+stand(CAST[1], U0 + 0.8, -5.6, 0, FL, 0.45, 0.6, CASTPL)
+stand(BUST, x0 + 0.5, -8.4, 0, FL, 0.26, 1.2, CASTPL); showcase(16.6, MID + TH + 0.45); stand(CAST[0], 18.9, MID + TH + 0.85, 90, FL, 0.5, 0.85, CASTPL); stand(CAST[2], 21.0, MID + TH + 0.85, 90, FL, 0.5, 0.85, CASTPL); stand(BUST, 22.8, MID + TH + 0.6, 100, FL, 0.26, 1.2, CASTPL)
+cast(b, b.at(9.3, 0), FL + 2.35); cast(b, b.at(11.9, 0), FL + 2.35); cast(p, p.at(0, -8.9), FL + 2.3, 1.7)
+
+# ---------------------------------------------------------------- the mummy chamber: yellow walls after Egypt under a barrel vault of stars, two coffins under glass, two upright
+f, b = Line((U0, MID - TH), (U1, MID - TH), (0, -1)), Line((U0, B0), (U1, B0), (0, 1)); e, p = Line((U0, B0), (U0, MID - TH), (1, 0)), Line((U1, B0), (U1, MID - TH), (-1, 0)); SAND, LAPIS, NIGHT = 0xc9a468, 0x35507c, 0x1b2a50
+for l, hs in ((f, [through(f, f.at(AW, 0), WH, GOLD, False)]), (b, [light(b, b.at(u, 0), EVE, WH, SAND, 1.6) for u in (18.6, 21.6)]), (e, []), (p, [through(p, p.at(0, AV[1]), WH, GOLD, False)])):
+    painted(l, hs, 'egypt', 'egypt', SPRING); l.block(k, 'lit render', 0, l.L, 0, 0.07, SPRING - 0.05, SPRING + 0.03, GOLD, 'iaz')
+VM, VH = (MID - TH + B0) / 2, (MID - TH - B0) / 2; bow = lambda t: SPRING + (CROWN - SPRING) * math.sin(math.pi * t) ** 0.8; ROWS, COLS = 8, 16
+for j in range(ROWS):
+    for i in range(COLS): lay(lambda p_, q, i=i, j=j: (U0 + (U1 - U0) * (i + p_) / COLS, VM - VH + 2 * VH * (j + q) / ROWS, bow((j + q) / ROWS)), ART['stars'], 1.4, 1.2, k, out=(0, 0, -1))
+for l in (e, p):                                                          # (the two ends under the vault)
+    for j in range(ROWS): t0, t1 = j / ROWS, (j + 1) / ROWS; k.face('lit render', [l.P(l.L * t0, 0, SPRING), l.P(l.L * t1, 0, SPRING), l.P(l.L * t1, 0, bow(t1)), l.P(l.L * t0, 0, bow(t0))], NIGHT, l.N)
+for v in (VM - 2.6, VM + 2.6):                                            # (black rails with spotlights)
+    k.box('lit metal', U0 + 1, U1 - 1, v - 0.025, v + 0.025, 12.3, 12.35, 0x232226, 'ab')
+    for i in range(8): u = 2.6 + 2.7 * i; g = 1 if v > VM else -1; k.box('lit metal', u - 0.06, u + 0.06, v - 0.06, v + 0.06, 12.1, 12.3, 0x232226, 'b'); k.box('lamp', u - 0.045, u + 0.045, v - 0.045, v + 0.045, 12.09, 12.1, 0xffeac0, 'tlrab'); H.lamps.append((u, v + g * 0.5, 11.7, 2.2))
+
+
+def upright(l, s):
+    """A painted coffin that stands against the wall in a glass box."""
+    l.block(k, 'lit wood', s - 0.55, s + 0.55, 0, 0.75, FL, FL + 0.3, 0x2f2a2c, 'b'); l.block(k, 'lit wood', s - 0.375, s + 0.375, 0.12, 0.42, FL + 0.3, FL + 2.3, 0x8a5f2c, 'i'); paint(l, s - 0.375, s + 0.375, FL + 0.3, FL + 2.3, ART['coffin'], 0.421, k=k, step=0.7)
+    for g in (-1, 1): l.block(k, 'lit metal', s + g * 0.53 - 0.015, s + g * 0.53 + 0.015, 0.7, 0.73, FL + 0.3, FL + 2.45, 0x232226, 'ib')
+    l.block(k, 'lit metal', s - 0.55, s + 0.55, 0, 0.75, FL + 2.45, FL + 2.49, 0x232226, ''); post(*l.p(s, 0.4), 0.5, 0.42, FL + 2.5)
+
+
+for u in (11.4, 13.6): upright(f, f.at(u, 0))
+for i, (c, m) in enumerate(((0x26232a, 'ear'), (0xb98a4a, 'beak'), (0x8a6a4c, 'ear'), (0x9c5a3a, 'hair'))):       # (the four jars: a jackal, a falcon, a baboon, a man)
+    u, v, y = 16.2 + 0.42 * i, MID - TH - 0.55, FL + 1.1; k.lathe('lit render', u, v, [(0.08, y), (0.14, y + 0.12), (0.155, y + 0.28), (0.11, y + 0.38)], 0xe2d6b8, 10); k.lathe('lit render', u, v, [(0.09, y + 0.38), (0.11, y + 0.45), (0.09, y + 0.55), (0.02, y + 0.6)], c, 8)
+    if m == 'ear': [k.lathe('lit render', u + g * 0.06, v, [(0.03, y + 0.55), (0.004, y + 0.68)], c, 4) for g in (-1, 1)]
+    if m == 'beak': k.bar('lit render', (u, v - 0.08, y + 0.49), (u, v - 0.17, y + 0.44), 0.04, 0.04, 0x3a3334)
+k.box('lit render', 15.9, 17.76, MID - TH - 0.85, MID - TH - 0.25, FL, FL + 1.1, 0x2f3d55, 'b'); post(16.83, MID - TH - 0.55, 0.95, 0.32, FL + 1.7)
 for u in (9.0, 13.2):                                                    # (a coffin shaped like whoever lies in it, under glass)
     v = B0 + 1.05; k.box('lit slabs', u - 1.3, u + 1.3, v - 0.55, v + 0.55, FL, FL + 0.7, 0x2f3d55, 'b'); k.box('lit wood', u - 1.34, u + 1.34, v - 0.59, v + 0.59, FL + 0.7, FL + 0.76, BRASS, ''); post(u, v, 1.35, 0.6, FL + 1.6)
     W = [(-1.0, 0.16), (-0.82, 0.25), (-0.62, 0.2), (-0.45, 0.36), (0.1, 0.3), (0.75, 0.18), (0.95, 0.22)]
@@ -194,8 +268,6 @@ for u in (9.0, 13.2):                                                    # (a co
     for z in (-0.53, 0.53): k.bar('lit metal', (u - 1.28, v + z, FL + 1.55), (u + 1.28, v + z, FL + 1.55), 0.03, 0.03, BRASS)
     for x in (-1.28, 1.28): k.bar('lit metal', (u + x, v - 0.53, FL + 1.55), (u + x, v + 0.53, FL + 1.55), 0.03, 0.03, BRASS)
     H.lamps.append((u, v + 0.4, FL + 2.3, 3.0))
-for u in (12.0, 16.0, 20.0): stand(BUST, u, MID - TH - 0.5, -90, FL, 0.24, 1.2, 0x3f4f66)
-for u in (5.0, 11.2, 17.4): ring(k, u, -16.0, 11.4, 0.6, 0xffdf9f, 18, CE); H.lamps.append((u, -16.0, 10.2, 5.0))
-letters(k, b, b.at(11.1, 0), FL + 2.98, 'MUUMIAKAMBER', 0.2, 0xf4dc9a, 0.03, 'lit render')
+for u in (19.6, 21.6): stand(BUST, u, MID - TH - 0.5, -90, FL, 0.24, 1.2, 0x3f4f66)
 H.dig += [(H.poly.buffer(-0.3, join_style=2), FL - 0.2)]
 finish(ground=7.4)

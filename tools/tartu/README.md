@@ -255,7 +255,8 @@ with it, 120 without. The survey's house 3829 goes on to the west (Euronics, H&M
 
 Kvissentali's Magaziin (`magaziin.py`, 27 Dec 2026; Martin: "kvissentali magaziin to be drivable") is the seventh, one room of 40 by 36 m. The survey is older than the house, so
 there is nothing of it to hide. Its place among the road's and Circle K's things was made by hand in `src/world/astelpaju.js`, which keeps the car park and the junipers. The outline is
-the Land Board's, the front and the place of its door are from his photographs, the door is widened; the goods gate on the south side and the whole inside are made up. Its red and
+the Land Board's, the front and the place of its door are from his photographs, the door is widened; the goods gate on the south side is made up. Inside it is fitted out as photographs of the
+chain's other shops have it (magaziin.ee): white shelves with red price rails, lattice beams, grey tills with blue baskets, the goods painted by `magaziinart.py`; which shelf stands where is guessed. Its red and
 blue are the chain's own: `parts.hold(0.3)` keeps more of a colour than the towns' pastel does.
 
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs] [way=<words>]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
@@ -423,12 +424,13 @@ north door. Since the realism pass of the same day it goes by photographs of the
 terracotta figures; guessed are the ground floor of the tower, the walls' thickness and how many benches stand there. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `CITY=tartu node tools/hel/marks-test.mjs only=jaani`, `node tools/freeze-profile.cjs route=jaani q=city=tartu`.
 
 The railway station (`vaksalhall.py`, outside `vaksal.py`): up the square's steps into the tall middle hall, a waiting room to the west and a buffet to the east, three doors out to the platform.
-The doors are where the house has them (widened to 3 m); no floor plan was found, so the rooms' walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
+The doors are where the house has them (widened to 3 m). The middle hall is as photographs of its opening in 2012 have it (postimees.ee): grey plaster, cream mouldings, the painted fields, the
+chandelier; of the wings neither plan nor picture was found, so their walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
 porch's steps run out 4.9 m so that a car climbs them. From the rails nobody gets up onto the platform (0.8 m), so those drives are one way in `malls-test.mjs vaksalhall`. Route `vaksal`.
 
 The town hall (`raekodahall.py`, outside `raekoda.py`): up the front steps (5 m of them now, a car's slope) into the vestibule with its stair, through two arches a side into the visitors' room
 (south) and the pharmacy (north), out at the back between the parked cars (`ULIKOOLI_CARS` in `ulikooli.js` leaves the way free). The front door, windows and storeys are the house's; the back door, the
-walls inside and which room is whose are guessed. Route `raekoda`.
+walls inside, all furniture and which room is whose are guessed: no plan or photograph of the ground floor was found. Route `raekoda`.
 
 Sireli 7a in Kõrveküla (`sirelihall.py`, 27 Dec 2026; Martin: "make the indows glow and you can look into them ... so you can drive upthe rterrace and drive thourgh the windowy part"): a home, not a
 hall. The house itself is still `src/world/sireli.js` (walls with real holes for the windows); the recipe has the lit rooms, the ramp onto the terrace and what a car meets. The great gable's lower
@@ -468,12 +470,16 @@ pyss.ee). Guessed: the walls' thickness, the vault's length and width, what is u
 
 The market hall (`turg.py`, the whole house, outside and in; the survey's block is hidden): in by the glazed way on the river's side, by Vabaduse or by the goods' end, round four blocks of stalls under the
 gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round
-one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). Guessed: pillars, the gallery's width, stalls, the ramp's place, the
+one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). After photographs of the inside (visitestonia.com, 27 Dec 2026): the cream tiles
+with their oxblood border, slate pillars, pale wooden boards between two lines of light, crates in rows, the round pictures of dishes under the skylight; what lies in crates and counters is one painted picture
+(`turgart.py`). Guessed: where the pillars stand, the gallery's width, stalls, the ramp's place, the
 goods' door and how wide the doors are. `keskus.js` keeps its painted fronts for `?blender=0`. Route `turg`.
 
 The Ice Age Centre in Äksi (`jaaaeg.py`, the whole house, outside and in; what stands round it, the piers with it, is still `src/world/jaaaeg.js`, which keeps its plain house for `?blender=0`): in by the glass doors, by the side door,
 by the goods' door in the south end or from the square by the lake, round the mammoth under two floors of gallery and through the café. Outline, heights, windows, banners and the four doors' places are the house's (laser flight,
-slanted air photographs, street pictures); that a mammoth, an Irish elk, a cave lion, a cave for children, ice to touch and the polar bear Franz are shown there is told by the centre's own page (jaaaeg.ee). Guessed: where each of them stands,
+slanted air photographs, street pictures); that a mammoth, an Irish elk, a cave lion, a cave for children, ice to touch and the polar bear Franz are shown there is told by the centre's own page (jaaaeg.ee). After photographs of the halls (visittartu.com, 27 Dec 2026): the nearly black hall with its polished floor, the mammoth before a
+storm painted two storeys high, elk, boulder and lion on one white base before a red steppe, the three yellow rounds on the gallery, the polar bear and a penguin in one glass case over a map, the children's drawn
+boards, violet lines of light (`jaaart.py`). Guessed: where exactly each of them stands,
 the well through the floors, desk, shop and café, the doors' width, the ramps. An animal is a field of distances (`statue.py`) whose corners' light is evened (`body`, `ROUND`): the way to anything round in a hall. Route `jaaaeg`.
 
 The Vanemuine concert house (`vanemuinehall.py`; its outside is `landmarks.py`'s `kh_block`, whose three glass doors stand open now, its terrace, ramp and steps `src/world/kontserdimaja.js`'s as before): up the steps

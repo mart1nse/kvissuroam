@@ -11,9 +11,7 @@ The frame: u along the forecourt from the river corner to Narva mnt, v along the
 
   <python with bpy, shapely> tools/tartu/blender/delta.py       # public/data/tartu/bake/delta.bin, src/world/tartu/deltaplan.json
 
-The light inside is worked out here (`light`): each corner of a room asks the lamps and the sky through the glass, once straight and
-once off the walls, and carries what it got in its colour, so the halls are lit on every device at no cost ('lit' parts of
-src/world/tln/bake.js: drawn as they are, no lamp in the scene). The plan holds what the game needs beside the shapes
+The light inside is one picture, worked out by Blender's own renderer (lightmap.py, `house`; src/world/halllight.js). The plan holds what the game needs beside the shapes
 (src/world/delta.js): the floors, the walls and the posts a car stops at, and the doors."""
 import json
 import math
@@ -28,7 +26,9 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tln', 'blender'))
 import parts
-from parts import BVHTree, Kit, ROOT, Vector, dim, mixed, soft, write
+from parts import Kit, ROOT, Vector, dim, mixed, soft, write
+from halls import convexes
+from lightmap import house
 
 O, YAW = (1521.1, 2244.9), 0.6055
 FLOOR, CEIL, HEAD = 1.24, 4.72, 4.45                     # (the ground floor, its ceiling, the doors' heads)
@@ -311,10 +311,11 @@ def tiles(k, part, poly, y, size, col, up, way=None):
                 cell = q.intersection(box(i * size, j * size, (i + 1) * size, (j + 1) * size))
                 for r in getattr(cell, 'geoms', [cell]):
                     if r.geom_type != 'Polygon' or r.area < 0.004: continue
-                    pts = [(*w(*p), y) for p in r.exterior.coords[:-1]]
-                    for n in range(1, len(pts) - 1, 2):
-                        m = [pts[0], pts[n], pts[n + 1]] + ([pts[n + 2]] if n + 2 < len(pts) else [])
-                        k.face(part, m, col, (0, 0, up))
+                    for c_ in convexes(r):          # (a cell cut by a room's corner is not one outline to fan out: that left a hole in the floor)
+                        pts = [(*w(*p), y) for p in c_]
+                        for n in range(1, len(pts) - 1, 2):
+                            m = [pts[0], pts[n], pts[n + 1]] + ([pts[n + 2]] if n + 2 < len(pts) else [])
+                            k.face(part, m, col, (0, 0, up))
 
 
 def inner(k, line, s0, s1, y0, y1, part, col, size=1.5, rows=(1.3, 2.7), o=0.0):
@@ -728,67 +729,13 @@ def roofs():
 
 # ---------------------------------------------------------------- the light inside
 SUN = Vector((-0.27, 0.42, -0.86)).normalized()                         # (the evening's, over the forecourt; u, y, v)
-LAMP, SKY, GLOW = (1.0, 0.915, 0.79), (0.62, 0.6, 0.8), (1.0, 0.72, 0.45)
-def light(names, power=1.0):
-    """What each corner of the lit parts gets: from the lamps near it, from the low sun and the sky through the glass, and from the
-    walls round it that got some (one round of that)."""
-    kits = [kit(n) for n in names]; faces = [f for k in kits for f in k.f if f.part.startswith('lit')]
-    solid = [f for f in [*(f for k in kits for f in k.f), *(f for q in 'nse' for f in kit(f'shell_{q}').f)] if f.part not in ('clear', 'glass', 'lamp')]
-    verts, polys = [], []
-    for f in solid: n = len(verts); verts += [Vector(p) for p in f.p]; polys.append(tuple(range(n, n + len(f.p))))
-    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0); index = {id(f): i for i, f in enumerate(solid)}
-    cell = {}
-    for u, v, y, w in LAMPS: cell.setdefault((int(u // 9), int(v // 9)), []).append((Vector((u, y, v)), w))
-    dirs = [(math.sqrt((i + 0.5) / 26) * math.cos(i * 2.399963), math.sqrt((i + 0.5) / 26) * math.sin(i * 2.399963), math.sqrt(1 - (i + 0.5) / 26)) for i in range(26)]
-    suns = [(SUN + Vector((math.cos(a), math.sin(a * 1.7), math.sin(a))) * 0.05).normalized() for a in (0, 2.1, 4.2)]
-    corners = {}                                                        # (a corner of level or upright faces side by side is worked out once)
-    for f in faces:
-        n = Vector(f.n); mid = sum((Vector(p) for p in f.p), Vector()) / len(f.p)
-        for p in f.p:
-            key = (*(round(q, 2) for q in p), *(round(q, 1) for q in f.n)); to = mid - Vector(p); l = to.length
-            corners.setdefault(key, []).append(Vector(p) + (to * (min(0.12, l * 0.3) / l) if l > 1e-6 else to) + n * 0.02)
-    first = {}
-    for key, P in corners.items():
-        n = Vector(key[3:]).normalized(); got = [0.0, 0.0, 0.0]
-        for p in P[:2]:
-            i, j = int(p.x // 9), int(p.z // 9); s = 0.0
-            for a in (-1, 0, 1):
-                for b in (-1, 0, 1):
-                    for q, w in cell.get((i + a, j + b), ()):
-                        d = q - p; r2 = d.length_squared
-                        if r2 > 90 and w < 3: continue
-                        d /= math.sqrt(r2); c = d.dot(n)
-                        if c <= 0.02: continue
-                        h = tree.ray_cast(p, d, math.sqrt(r2) - 0.06)
-                        if h[3] is None: s += w * c * max(0.12, abs(d.y)) / (r2 + 0.5)
-            z = sum(1 for d in suns if d.dot(n) > 0.02 and tree.ray_cast(p, d, 60)[3] is None) / 3 * max(0, SUN.dot(n))
-            for c in range(3): got[c] += (s * 1.55 * LAMP[c] + z * 0.9 * GLOW[c]) / min(2, len(P))
-        first[key] = got
-    def of(f): return [first[(*(round(q, 2) for q in p), *(round(q, 1) for q in f.n))] for p in f.p]
-    gave = [None] * len(solid)
-    for f in faces: L = of(f); gave[index[id(f)]] = tuple(sum(l[c] for l in L) / len(L) * sum(q[c] for q in f.c) / len(f.c) for c in range(3))
-    done = {}
-    for key, P in corners.items():
-        n = Vector(key[3:]).normalized(); t = n.orthogonal().normalized(); b = n.cross(t); s = [0.0, 0.0, 0.0]; p = P[0]
-        for d in dirs:
-            h = tree.ray_cast(p, t * d[0] + b * d[1] + n * d[2], 45)
-            if h[3] is None: g = SKY
-            else: g = gave[h[2]] or (0.05, 0.05, 0.06)
-            for c in range(3): s[c] += g[c]
-        done[key] = tuple(first[key][c] + 1.25 * s[c] / len(dirs) + 0.035 for c in range(3))
-    for f in faces:
-        c = []
-        for p, col in zip(f.p, f.c):
-            L = done[(*(round(q, 2) for q in p), *(round(q, 1) for q in f.n))]; c.append(tuple(min(1.0, a * power * q) for a, q in zip(col, L)))
-        f.c = c
-    v = sorted(sum(q) / 3 for f in faces for q in f.c); print('light', names, len(corners), 'corners; a tenth, half, nine tenths:', *(round(v[int(len(v) * q)], 2) for q in (0.1, 0.5, 0.9)), flush=True)
 
 
 def plan():
     P = lambda pts: [[round(p[0], 2), round(p[1], 2)] for p in pts]
     d = [dict(name=q['name'], a=P([q['line'].P(q['s'] - q['w'] / 2 - 0.1, 0, 0)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], g=round(q['g'] - 0.04, 3)) for q in DOORS]
     out = dict(o=O, yaw=YAW, floor=FLOOR, ceil=CEIL - 0.1, eceil=EC - 0.1, main=P(MAIN.exterior.coords[:-1]), pavilion=P(PAVILION.exterior.coords[:-1]), under=P(UNDER.exterior.coords[:-1]), office=P(EG),
-               roofs=[dict(p=P(CHEV), y=ROOF, sunk=[52, LOW]), dict(p=P(OFFICE), y=EROOF)], doors=d, walls=WALLS, posts=POSTS)
+               roofs=[dict(p=P(CHEV), y=ROOF, sunk=[52, LOW]), dict(p=P(OFFICE), y=EROOF)], doors=d, walls=WALLS, posts=POSTS, light=LIGHT)
     with open(os.path.join(ROOT, 'src', 'world', 'tartu', 'deltaplan.json'), 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
     print('plan:', len(WALLS), 'walls', len(POSTS), 'posts', len(DOORS), 'doors')
 
@@ -796,9 +743,11 @@ def plan():
 if __name__ == '__main__':
     import time
     t = time.time(); outside(); inside(); print('shapes', round(time.time() - t, 1), 's', flush=True)
-    light(['in_n', 'in_s'], 1.3); light(['in_e'], 1.3); print('lit', round(time.time() - t, 1), 's', flush=True)
+    parts.OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake'); foyer = PAVILION.representative_point()
+    # (the light inside: lightmap.py, one picture; the floors are ground concrete and stone, the foyer's boards are oiled)
+    LIGHT = house(K, LAMPS, FLOOR, os.path.join(parts.OUT, 'deltain'), [(MAIN.bounds, CEIL, 0.5, 5, (60.0, 15.0)), (PAVILION.bounds, CEIL, 0.35, 7, (foyer.x, foyer.y))], sun=SUN, bright=0.3, small=1.5, dots=1536)
+    print('lit', round(time.time() - t, 1), 's', flush=True)
     for q in 'nse': kit(f'shell_{q}').shade(1.8, 12, 0.7, ground=1.0)
-    parts.OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake')
     # one piece a kind of surface for the whole house: it is seen whole or not at all. The screen's thousands of bars stay a piece a wing
     M = {}
     for name, k in K.items():

@@ -115,6 +115,7 @@ const UNDERFOOT = new Set(['setts', 'cobbles', 'flags', 'slabs', 'pavers', 'tarm
 // whose name ends in 'lit' shines by itself (a screen)
 const own = new Map();
 export function ownPicture(part, map) { own.set(part, map); }
+export const ownOf = (part) => own.get(part) || null;
 // A hall's own painted picture (part 'lit art nevski' lies in bake/halls/nevskiart.webp: icons, painted pillars, a carpet; tools/tln/blender/artkit.py),
 // asked for by its models and there before them; a phone's is half as fine. Lit as the rest of the hall is, in its corners' colours.
 const arts = new Map();
@@ -134,7 +135,7 @@ export function bakeMat(part, kind = '') {
   const key = part + kind;
   let m = mats.get(key);
   if (m) return m;
-  if (own.has(part)) m = part.endsWith('lit') ? new THREE.MeshBasicMaterial({ vertexColors: true, map: own.get(part), toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: own.get(part) });
+  if (own.has(part)) m = part.startsWith('lit ') ? new THREE.MeshBasicMaterial({ vertexColors: true, map: own.get(part), toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: own.get(part) });
   else if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
   // (lacquer, cloth, rubber: no grain, their shade and dirt are in the corners' colours)
   else if (part === 'paint') m = new THREE.MeshLambertMaterial({ vertexColors: true });

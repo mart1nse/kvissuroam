@@ -13,8 +13,8 @@ The frame is src/world/erm.js's: s along the house (east +), v across it (south 
   <python with bpy, shapely> tools/tartu/blender/erm.py <heights.json>     # public/data/tartu/bake/{erm,ermin}.bin, src/world/tartu/ermplan.json
 
 heights.json: the game's own ground there, {s0, v0, step, h[s][v]}, written down from a running page (tools/tartu/erm-ground.mjs): what lies
-and stands before the house follows it. The light inside is worked out here and stands in the corners' colours ('lit' parts of
-src/world/tln/bake.js), as in delta.py; the plan holds what a car meets: the forecourt's heights, the floors, the walls and the posts."""
+and stands before the house follows it. The light inside is one picture (lightmap.py, `house`;
+src/world/halllight.js), as in delta.py; the plan holds what a car meets: the forecourt's heights, the floors, the walls and the posts."""
 import json
 import math
 import os
@@ -28,8 +28,9 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tln', 'blender'))
 import parts
-from parts import BVHTree, Kit, ROOT, Vector, dim, mixed, write
+from parts import Kit, ROOT, Vector, dim, mixed, write
 from mathutils.geometry import tessellate_polygon
+from lightmap import house
 
 S = -130.0                                               # (the file's own middle, along s)
 S0, V0, V1 = -169.0, -38.6, 39.4                         # (the roof: src/world/ermroof.js)
@@ -47,7 +48,7 @@ PANE, ROW, UV = 2.7, 2.025, 21.6                         # (the glass: a pane, i
 WHITE, STEEL, BLACK, OAK, OAK2, GREY, PALE = 0xf1ede6, 0x34363b, 0x26272a, 0xd3ae7f, 0xc39a68, 0x8b8a88, 0xb9b8b4
 STONE, MAT, MINT, LETTER, TRIM = 0x99938b, 0x4a4540, 0xbfe0d4, 0x9a9184, 0xd6dadb
 for g in ('render', 'wood', 'boards', 'metal'): parts.GRAIN[f'lit {g}'] = parts.GRAIN.get(g, 1.6)
-parts.GRAIN.update({'clear': 1.0, 'ermglass': UV, 'ermmeshlit': 5.12, 'ermfloor': 5.4, 'ermfloorlit': 5.4})
+parts.GRAIN.update({'clear': 1.0, 'ermglass': UV, 'lit ermmesh': 5.12, 'ermfloor': 5.4, 'lit ermfloor': 5.4})
 rnd = random.Random(26)
 K = {}
 def kit(name): return K.setdefault(name, Kit(0.0, 61 + len(K)))
@@ -234,7 +235,7 @@ def ceiling():
         d = 1.0 - 0.62 * deep(u); d += 0.16 * max(0, 1 - abs(v + 38) / 16) * max(0, 1 - max(0, u + 150) / 14)
         w = max(0, 1 - math.dist((u, v), (-120, 3)) / 11); c = mixed(0xffffff, 0xffc987, 0.75 * w)
         return dim(c, min(1, d + 0.4 * w))
-    sheet(k, 'ermmeshlit', area.difference(unary_union(holes)), 2.56, lambda s, v: CEIL(s), tone, -1)
+    sheet(k, 'lit ermmesh', area.difference(unary_union(holes)), 2.56, lambda s, v: CEIL(s), tone, -1)
     for (s, v), h in zip(SKIES, holes):                                 # (the openings to the sky: a shaft of steel up to the roof, bars across its top)
         a0, b0, a1, b1 = h.bounds; y = ROOF(s) - 0.12
         sky = lambda u, v, y: 0xf4f6ff
@@ -479,7 +480,7 @@ def lobby():
     """Between the two rows of doors: concrete walls, ribbed mats, the mesh with its lights low over them; and the inner doors, black glass over them."""
     k = kit('in'); y1 = HEAD + 0.2
     for v, o in ((0.05, 1), (6.7, -1)): l = room((-119.3 if v < 1 else -118.7, v), (-113.5, v), (0, o), y1, 0xb7b0a6)
-    sheet(k, 'ermmeshlit', LOBBY, 2.56, y1, 0xffffff, -1)
+    sheet(k, 'lit ermmesh', LOBBY, 2.56, y1, 0xffffff, -1)
     for u, v in ((-117.4, 2.0), (-117.4, 4.8), (-115.0, 2.0), (-115.0, 4.8)): lamp(k, u, v, y1, 0.2, 0.7, 0.8)
     for i in range(59):                                                   # (the ribbed mat)
         a, b = -119.0 + i * 0.16, -119.0 + (i + 1) * 0.16
@@ -524,8 +525,8 @@ def hall():
     cube(); kassa(); library(); shop()
     # ---- the floor, polished concrete, and the mesh over it with its lights
     floor = unary_union([MAIN, CLOAK, box(-100, -4.4, -88, -3.9), LOBBY, box(-73.1, 5, -66, 21), box(-113.5, 20.9, -108.5, 25)])
-    sheet(k, 'ermfloorlit', floor, 1.8, FLOOR, 0xffffff, 1)
-    sheet(k, 'ermmeshlit', unary_union([MAIN, box(-73.1, 5, -66, 21), box(-113.5, 20.9, -108.5, 25)]), 2.56, HIGH, 0xffffff, -1)
+    sheet(k, 'lit ermfloor', floor, 1.8, FLOOR, 0xffffff, 1)
+    sheet(k, 'lit ermmesh', unary_union([MAIN, box(-73.1, 5, -66, 21), box(-113.5, 20.9, -108.5, 25)]), 2.56, HIGH, 0xffffff, -1)
     inside = MAIN.buffer(-0.75); i = 0
     for u in np.arange(-112.0, -44, 3.0):
         i += 1
@@ -591,7 +592,7 @@ def exhibition():
     cylinders standing in their light. Only to be looked at."""
     k = kit('in'); e = Line((-44, -14), (-44, 18), (-1, 0)); glazing(e, 2.4, (3.2, 6.2)); X = -14.0
     for a, b, n in (((-44, -14), (X, -14), (0, 1)), ((X, -14), (X, 18), (-1, 0))): l = Line(a, b, n); [l.rect(k, 'lit render', l.L * i / 9, l.L * (i + 1) / 9, y0, y1, 0xe8e4db) for i in range(9) for y0, y1 in ((FLOOR, 25.2), (25.2, 28.2), (28.2, HIGH))]
-    floor = box(-44, -14, X, 18); sheet(k, 'ermfloorlit', floor, 2.6, FLOOR, 0xffffff, 1); sheet(k, 'ermmeshlit', floor, 2.56, HIGH, 0xffffff, -1)
+    floor = box(-44, -14, X, 18); sheet(k, 'lit ermfloor', floor, 2.6, FLOOR, 0xffffff, 1); sheet(k, 'lit ermmesh', floor, 2.56, HIGH, 0xffffff, -1)
     # the wave: ribs of cork one over the other, each following the line of its own height
     bulge = lambda u, h: 13.2 + 2.1 * math.sin(u * 0.24 + 0.5) * (1 - h) - 2.6 * h * math.sin(u * 0.16 + 1.0) + 1.2 * h; n, m = 22, 44; CORK = (0xb98a50, 0xc79a5c, 0xad7f49)
     for j in range(m):
@@ -703,55 +704,6 @@ def shop():
     table(k, -111, 22.9, (1, 0), FLOOR, 2.2, 0.9, OAK); lamp(k, -112.2, 23, HIGH, 0.3, 1.0); lamp(k, -109.8, 23, HIGH, 0.3, 1.0)
 
 
-# ---------------------------------------------------------------- the light inside (as delta.py's: the lamps, once off the walls round a corner, the evening through what is open)
-LAMP, SKY = (1.0, 0.905, 0.765), (0.62, 0.6, 0.8)
-def light(name, power):
-    k = kit(name); is_lit = lambda f: not f.lit and (f.part.startswith('lit') or f.part.endswith('lit')); faces = [f for f in k.f if is_lit(f)]
-    solid = [f for f in [*k.f, *(f for f in kit('shell').f if f.part not in ('ermfloor',))] if f.part not in ('clear', 'glass', 'lamp', 'glow')]
-    verts, polys = [], []
-    for f in solid: n = len(verts); verts += [Vector(p) for p in f.p]; polys.append(tuple(range(n, n + len(f.p))))
-    tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0); index = {id(f): i for i, f in enumerate(solid)}
-    C, R2 = 11.0, 260; cell = {}
-    for u, v, y, w in LAMPS: cell.setdefault((int(u // C), int(v // C)), []).append((Vector((u, y, v)), w))
-    dirs = [(math.sqrt((i + 0.5) / 24) * math.cos(i * 2.399963), math.sqrt((i + 0.5) / 24) * math.sin(i * 2.399963), math.sqrt(1 - (i + 0.5) / 24)) for i in range(24)]
-    corners = {}
-    def key_of(p, n): return (*(round(q, 2) for q in p), *(round(q, 1) for q in n))
-    for f in faces:
-        n = Vector(f.n); mid = sum((Vector(p) for p in f.p), Vector()) / len(f.p)
-        for p in f.p:
-            to = mid - Vector(p); l = to.length
-            corners.setdefault(key_of(p, f.n), []).append(Vector(p) + (to * (min(0.14, l * 0.3) / l) if l > 1e-6 else to) + n * 0.03)
-    first = {}
-    for key, P in corners.items():
-        n = Vector(key[3:]).normalized(); s = 0.0
-        for p in P[:2]:
-            i, j = int(p.x // C), int(p.z // C)
-            for a in (-1, 0, 1):
-                for b in (-1, 0, 1):
-                    for q, w in cell.get((i + a, j + b), ()):
-                        d = q - p; r2 = d.length_squared
-                        if r2 > R2: continue
-                        d /= math.sqrt(r2); c = d.dot(n)
-                        if c <= 0.02 or w * c / (r2 + 0.5) < 0.0006: continue
-                        if tree.ray_cast(p, d, math.sqrt(r2) - 0.3)[3] is None: s += w * c * max(0.2, abs(d.y)) / (r2 + 0.5) / min(2, len(P))
-        first[key] = tuple(s * 3.0 * q for q in LAMP)
-    of = lambda f: [first[key_of(p, f.n)] for p in f.p]
-    gave = [None] * len(solid)
-    for f in faces: L = of(f); gave[index[id(f)]] = tuple(sum(l[c] for l in L) / len(L) * sum(q[c] for q in f.c) / len(f.c) * (0.3 if f.part == 'ermmeshlit' else 0.6 if f.part == 'ermfloorlit' else 1) for c in range(3))
-    done = {}
-    for key, P in corners.items():
-        n = Vector(key[3:]).normalized(); t = n.orthogonal().normalized(); b = n.cross(t); s = [0.0, 0.0, 0.0]; p = P[0]
-        for d in dirs:
-            h = tree.ray_cast(p, t * d[0] + b * d[1] + n * d[2], 45); g = SKY if h[3] is None else gave[h[2]] or (0.06, 0.055, 0.05)
-            for c in range(3): s[c] += g[c]
-        done[key] = tuple(first[key][c] + 1.3 * s[c] / len(dirs) + 0.03 for c in range(3))
-    for f in faces:
-        z = power * (0.75 if f.part == 'ermmeshlit' else 1); c = []
-        for p, col in zip(f.p, f.c): L = done[key_of(p, f.n)]; c.append(tuple(min(1.0, 1 - math.exp(-a * z * q * 1.25) if a * z * q > 0.55 else a * z * q * 0.95) for a, q in zip(col, L)))
-        f.c = c
-    v = sorted(sum(q) / 3 for f in faces for q in f.c); print('light', name, len(corners), 'corners', len(LAMPS), 'lamps; a tenth, half, nine tenths:', *(round(v[int(len(v) * q)], 2) for q in (0.1, 0.5, 0.9)), flush=True)
-
-
 def far():
     """What stands for the lit hall from afar: one warm sheet in the inner doors."""
     k = kit('far'); l = Line((-113.6, 0.05), (-113.6, 6.7), (-1, 0))
@@ -765,7 +717,7 @@ def plan():
     floor = unary_union([MAIN.buffer(0.02), CLOAK, box(-100, -4.5, -88, -3.9), LOBBY.buffer(0.02), box(-91, 5, -81, 17), box(-108.5, 15, -97.5, 26)]).simplify(0.05)
     assert floor.geom_type == 'Polygon'
     d = dict(ceil=[37.07, S0, 0.181], floor=FLOOR, high=HIGH - 0.15, knife=round(KNIFE, 2), sn=SN, fore=dict(p=P(FORE), **{k: G[k] for k in ('s0', 'v0', 'step', 'ns', 'nv', 'h')}),
-             hall=P(floor), low=[[*P(LOBBY.buffer(0.3))], HEAD + 0.1, P(CLOAK), LOWC - 0.1], walls=WALLS, posts=POSTS, s=S)
+             hall=P(floor), low=[[*P(LOBBY.buffer(0.3))], HEAD + 0.1, P(CLOAK), LOWC - 0.1], walls=WALLS, posts=POSTS, s=S, light=LIGHT)
     with open(os.path.join(ROOT, 'src', 'world', 'tartu', 'ermplan.json'), 'w') as fh: fh.write(json.dumps(d, separators=(',', ':')) + '\n')
     print('plan:', len(WALLS), 'walls', len(POSTS), 'posts')
 
@@ -774,9 +726,12 @@ if __name__ == '__main__':
     import time
     t0 = time.time(); path = next((a for a in sys.argv[1:] if a.endswith('.json')), None); heights(path)
     funnel(); ceiling(); front(); forecourt(); outside(json.load(open(path)) if path else None); hall(); far(); print('shapes', round(time.time() - t0, 1), 's', flush=True)
-    light('in', 1.3); print('lit', round(time.time() - t0, 1), 's', flush=True)
+    parts.OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake')
+    # (the light inside: lightmap.py, one picture; the floor is polished concrete)
+    LIGHT = house(K, LAMPS, FLOOR, os.path.join(parts.OUT, 'ermin'), [((-113.5, -13, -44, 24), HIGH, 0.6, 5, (-94.0, 2.0)), ((-119.4, 0.0, -113.5, 6.7), HEAD, 0.5, 5, (-116.0, 3.4))], bright=0.46, small=1.0)
+    for q in LIGHT['shine']: q['box'][0] -= S; q['box'][2] -= S; q['at'][0] -= S
+    print('lit', round(time.time() - t0, 1), 's', flush=True)
     kit('out').shade(0.9, 10, 0.5)
     for k in K.values():
         for f in k.f: f.p = [(p[0] - S, p[1], p[2]) for p in f.p]
-    parts.OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake')
     write('erm', {n: K[n] for n in ('shell', 'far', 'out', 'glow')}); write('ermin', {n: K[n] for n in ('near', 'in')}); plan()

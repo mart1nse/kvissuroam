@@ -310,4 +310,5 @@ c = uv(1750, 3052)
 for u, v, r, a0, a1 in ((c[0] - 6, c[1] + 8, 7.5, 0.3, 3.9), (c[0] + 8, c[1] + 6, 7.0, -1.2, 2.2), (c[0] + 1, c[1] - 7, 8.0, 3.0, 6.4)):
     for i in range(14): a, b_ = a0 + (a1 - a0) * i / 14, a0 + (a1 - a0) * (i + 1) / 14; s.face('concrete', [(u + math.cos(t) * q, v + math.sin(t) * q, R + 0.03) for t, q in ((a, r - 0.25), (b_, r - 0.25), (b_, r + 0.25), (a, r + 0.25))], 0x8a8783, (0, 0, 1))
 
-finish(ground=None, zones={'a': (24, -38, 4, 42), 'b': (73, -38, 7, 46)}, power=0.85, free=box(-1.0, -78.4, 105.5, 1.0))
+H.bright, H.small, H.dots, H.ways = 0.44, 2.5, 1536, 16
+finish(ground=None, zones={'a': (24, -38, 4, 42), 'b': (73, -38, 7, 46)}, power=1.3, free=box(-1.0, -78.4, 105.5, 1.0))

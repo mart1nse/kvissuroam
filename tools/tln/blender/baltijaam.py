@@ -1,12 +1,13 @@
 """The Baltic station's house on Toompuiestee, outside and in (Martin, 27 Dec 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them
 possible to drive into. try to locate the exact door locations and if possible floor plan etc."), over the kit of Tartu's halls.
 
-What is measured: the block, the covered way from it to the commuter trains' pavilion, both canopies, the glass bridge to the hotel, their roofs (the Land
-Board's laser scanned model and air photo), the ground round them. What street photographs show: limestone, the big window with dark bars to the street in
-its frame of stone, the row of tall windows over the platform, the flat pale roofs on round dark posts, old photographs on the platform's wall. What is
-written of it (seat61.com, lgt.ru): the side to the old town was the hall for the long-distance trains, a supermarket, a travel agency and offices now; its
-halls had new stairs and hung ceilings in 1967; food and Elron's ticket windows are by the commuter trains. No floor plan was found, so all inside is made
-up: a hall of two storeys behind the street door, a way of shops to the west end, the ticket windows, the board, and the doors' own places but the street's.
+What is measured: the block, the covered way from it to the commuter trains' hall (paviljon.py), both canopies, the glass bridge to the hotel, their roofs
+(the Land Board's laser scanned model and air photo), the ground round them. What street photographs show: limestone, the big window with dark bars to the
+street in its frame of stone, the row of tall windows over the platform, the flat pale roofs on round dark posts, old photographs on the platform's wall.
+Its tall hall is made after a photograph of October 2006 on the owner's page of the station's history (goproperty.ee): white walls and beams, a floor of grey
+tiles, the street's glass in a steel frame with a stair of frosted glass along it, the ticket windows as a warm strip across from it, the board in orange
+lights on a balcony at the end. The wall of limestone arches is the station of 1870, which that page says still stands inside. No floor plan was found:
+how the low part and the way of shops lie to the hall, and which shop is where, is made up; so are the doors' places but the street's.
 
   <python with bpy> tools/tln/blender/baltijaam.py    # public/data/tln/bake/halls/baltijaam(in).bin, src/world/tln/halls/baltijaam.json
 
@@ -99,8 +100,8 @@ flatroof([(W0, -22.2), (33.2, -22.2), (33.2, VN - 0.02), (U0 - 0.02, VN - 0.02),
 FC = [(9.4, VS + 0.02), (23.4, VS + 0.02), (23.4, 22.4), (58.4, 27.2), (58.4, 31.6), (9.4, 31.6)]; hole = R(13.0, 23.0, 19.6, 27.0)
 flatroof(FC, 19.0, 19.7, [(10.4, 18.6), (22.4, 18.6), (10.4, 30.6), (22.6, 30.6), (22.8, 24.0)] + [(u, 30.6) for u in (31.4, 40.2, 49.0, 57.4)], [((11.4, 16.4), (11.4, 30)), ((21.0, 16.4), (21.0, 30)), ((25, 28.4), (57, 29.4))], hole)
 # (the wide roof from the covered way over the ends of the platforms: the survey has it as a house on posts, one of them in the middle of that way's end)
-EC = [(55.3, -62.5), (70.1, -62.5), (70.1, P0 - 0.35), (67.5, P0 - 0.35), (67.5, P1 + 0.2), (UE + 0.35, P1 + 0.2), (UE + 0.35, P0 - 0.35), (55.3, P0 - 0.35)]
-flatroof(EC, 19.75, 20.75, [(u, v) for v in (-61.0, -51.5, -42.0, -32.5, -23.0) for u in (57.0, 68.4)] + [(57.0, -13.6), (69.2, -13.6)], [((59.4, -60), (59.4, -14)), ((66.0, -60), (66.0, -14))])
+EC = [(55.3, -62.5), (70.1, -62.5), (70.1, -50.3), (67.25, -50.3), (67.25, P1 + 0.2), (UE + 0.35, P1 + 0.2), (UE + 0.35, P0 - 0.35), (55.3, P0 - 0.35)]      # (to the wall of the hall under the dome, paviljon.py)
+flatroof(EC, 19.75, 20.75, [(57.0, v) for v in (-61.0, -51.5, -42.0, -32.5, -23.0, -13.6)] + [(68.4, -61.0), (68.4, -51.5)], [((59.4, -60), (59.4, -14)), ((64.6, -60), (64.6, -14))])
 tiles(s, 'lamp', hole, 19.05, 1.1, lambda i, j: mixed(0xc6cdea, 0xf0cfd6, 0.5 + 0.5 * math.sin(j * 0.9 + i * 0.7)), -1, lit=True); [s.box('metal', 13.0 + 1.1 * i - 0.05, 13.0 + 1.1 * i + 0.05, 23, 27, 18.93, 19.05, PALE_, 't') for i in range(7)]; [s.box('metal', 13, 19.6, 23 + v - 0.05, 23 + v + 0.05, 18.93, 19.05, PALE_, 't') for v in (0, 1.33, 2.66, 4)]
 tiles(s, 'glass', hole, 19.95, 1.1, lambda i, j: dim(0x6f8fa6, 0.85 + 0.1 * ((i + j) % 3)), 1)
 l = Line((9.4, 31.6), (58.4, 31.6), (0, 1)); letters(s, l, 6.8, 19.86, 'BALTI JAAM', 0.95, 0x2b4a86, 0.0, 'paint', 0.14, BOLD); l = Line((9.4, VS + 0.02), (9.4, 31.6), (-1, 0)); letters(s, l, 8.4, 19.86, 'BALTI JAAM', 0.95, 0x2b4a86, 0.0, 'paint', 0.14, BOLD)
@@ -125,51 +126,79 @@ s.face('metal', [(-54.0, 10.5, 21.4), (U0, 10.5, 21.4), (U0, 12.8, 21.4), (-54.0
 # ================================================================ inside
 CREAM, SAND, GREY, NIGHT, TEAK = 0xdccfb6, 0xd6c6a4, 0x9fa0a3, 0x2a3138, 0x9a6f48
 V0, V1 = VN + 0.35, VS - 0.2
-floor_ = lambda i, j: dim(0x8f7f74 if i % 6 == 0 or j % 6 == 0 else mixed(0xb9a68c, 0xc9bba6, 0.33 * ((i * 7 + j * 3) % 4)), 0.94 + 0.02 * ((i * 5 + j) % 4))
+floor_ = lambda i, j: dim(0x9a9791, 0.95 + 0.025 * ((i * 7 + j * 3) % 4))
+WT, T0 = 3.5, 17.2                                                         # (the wall of the ticket windows, the office behind it from here to the east)
 with zone('a'):
-    k = kit('in'); X1 = U1 - 0.35
-    hall(R(H0, V0, X1, V1), 'lit slabs', floor_, 0xe9e6df, 1.8, csize=2.4, cy=C2); hall(R(5.0, VN - 0.05, 29.0, V0 + 0.05), 'lit slabs', floor_, None); hall(R(H0, V1 - 0.05, 28.1, VS + 0.05), 'lit slabs', floor_, None)
-    # its west wall: the way to the shops, a clock over it, a gallery's windows above
-    l = Line((H0, V0), (H0, V1), (1, 0)); inner(k, l, 0, l.L, C, C2, 'lit render', CREAM, 2.4, ()); both((H0, V0), (H0, V1), (1, 0), C2, C + 0.1)
-    l.block(k, 'lit metal', 0, l.L, 0, 0.12, C - 0.05, C + 0.3, NIGHT, 'b'); c0 = l.at(H0, 0.5)
-    for g in (-1, 1):
-        for i in range(4): a = c0 + g * (3.2 + 2.9 * i) - 1.2; l.sheet(k, 'lamp', a, a + 2.4, 21.6, 24.6, lambda u, v, y: dim(mixed(0xe9c594, 0xfff0d4, (y - 21.6) / 3), 0.86), 0.02, True); [l.block(k, 'lit metal', a + q - 0.04, a + q + 0.04, 0.02, 0.09, 21.6, 24.6, NIGHT, 'tbi') for q in (0, 0.8, 1.6, 2.4)]; l.block(k, 'lit metal', a, a + 2.4, 0.02, 0.08, 22.7, 22.78, NIGHT, 'b')
-    dial = [l.P(c0 + 1.35 * math.cos(t), 0.12, 23.0 + 1.35 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 29)[:-1]]; k.face('lamp', dial, 0xfff4e2, l.N, lit=True)
-    for i in range(12): t = math.pi * i / 6; k.bar('lit metal', l.P(c0 + 1.12 * math.cos(t), 0.15, 23 + 1.12 * math.sin(t)), l.P(c0 + 1.27 * math.cos(t), 0.15, 23 + 1.27 * math.sin(t)), 0.05, 0.03, NIGHT)
-    for t, r, w in ((2.05, 0.75, 0.09), (0.35, 1.08, 0.06)): k.bar('lit metal', l.P(c0, 0.17, 23.0), l.P(c0 + r * math.cos(t), 0.17, 23 + r * math.sin(t)), w, 0.03, NIGHT)
-    for a, b in zip(dial, dial[1:] + dial[:1]): k.bar('lit metal', a, b, 0.09, 0.09, NIGHT, 'az')
-    # the platform's side: glass below, the tall windows with the evening in them, the board of trains
-    pd = Line((H0, V0), (X1, V0), (0, 1)); dr = pd.at(13.0, V0); glassy(k, (H0, V0), (X1, V0), (0, 1), F + 0.35, HEAD, C2, gaps=[(dr - 3.0, dr + 3.0)], col=CREAM); pd.sheet(k, 'lit render', dr - 3, dr + 3, HEAD, C2, CREAM)
-    for u in np.arange(H0 + 1.1, X1 - 1.4, 2.33):
-        if not 7.2 < u + 0.65 < 18.8: a = pd.at(u, V0); pd.sheet(k, 'lamp', a, a + 1.3, 21.9, 25.2, lambda u_, v_, y: mixed(0xf0c3a8, 0xa9b4dc, (y - 21.9) / 3.3), 0.02, True); [pd.block(k, 'lit metal', a + q - 0.035, a + q + 0.035, 0.02, 0.1, 21.9, 25.2, NIGHT, 'tbi') for q in (0, 0.65, 1.3)]; lamp_at(u + 0.65, V0 + 0.9, 23.4, 9)
-    pd.block(k, 'lit metal', dr - 5.4, dr + 5.4, 0.03, 0.34, 20.9, 24.9, 0x171b22, 'i'); letters(k, pd, dr, 24.3, 'VÄLJUVAD RONGID  ·  DEPARTURES', 0.32, 0xfff0d6, 0.36, 'lamp', 0, BOLD, True)
-    for i, (h, t, n_) in enumerate((('14:05', 'TARTU', 4), ('14:18', 'NARVA', 3), ('14:26', 'PÄÄSKÜLA', 8), ('14:31', 'AEGVIIDU', 9), ('14:40', 'PALDISKI', 8), ('14:52', 'VILJANDI', 5), ('15:06', 'TURBA', 9), ('15:20', 'KLOOGARANNA', 8))):
-        y = 23.78 - 0.38 * i; [letters(k, pd, dr + x, y, w_, 0.23, 0xffc56a, 0.36, 'lamp', 0, BOLD, True) for x, w_ in ((-4.3, h), (0.2, t), (4.4, str(n_)))]; pd.block(k, 'lit metal', dr - 5.1, dr + 5.1, 0.34, 0.345, y - 0.09, y - 0.07, 0x3a424e, 'ztb')
-    # the east wall: the way to the commuter trains, the lines of the country's railways in lit threads
-    a0, a1 = P0 + 0.35, P1 - 0.35; ea = Line((X1, V0), (X1, V1), (-1, 0)); ga = sorted((ea.at(X1, a0), ea.at(X1, a1))); run((X1, V0), (X1, V1), (-1, 0), F, C2, 'lit render', CREAM, k=k, gaps=[(*ga, HEAD + 0.3)], size=2.4)
-    for z, w in ((a0, 1), (a1, -1)): k.face('lit render', [(X1, z, F), (U1 + 0.1, z, F), (U1 + 0.1, z, HEAD + 0.3), (X1, z, HEAD + 0.3)], CREAM, (0, w, 0))
-    letters(k, ea, sum(ga) / 2, 19.75, 'LINNALÄHIRONGID  ·  COMMUTER TRAINS', 0.3, 0xffe6bd, 0.04, 'lamp', 0, BOLD, True); k.face('lit render', [(X1, a0, HEAD + .3), (U1 + .1, a0, HEAD + .3), (U1 + .1, a1, HEAD + .3), (X1, a1, HEAD + .3)], CREAM, (0, 0, -1))
-    mu, my, M_ = ea.at(X1, 5.0), 20.6, dict(TALLINN=(-4.6, 3.9), TAPA=(0.4, 3.4), NARVA=(6.4, 3.9), TARTU=(3.4, 1.1), VALGA=(2.8, -0.2), VILJANDI=(0.4, 0.9), TÜRI=(-0.8, 2.1), PALDISKI=(-7.0, 3.6), TURBA=(-6.4, 2.6)); mp = lambda n_, o=0.05: ea.P(mu + M_[n_][0], o, my + M_[n_][1])
-    ea.block(k, 'lit render', mu - 8.2, mu + 7.6, 0, 0.03, my - 0.7, my + 4.9, 0x44606a, 'i')
-    for a, b, c in (('TALLINN', 'TAPA', 0xffb45c), ('TAPA', 'NARVA', 0xffb45c), ('TAPA', 'TARTU', 0xffb45c), ('TARTU', 'VALGA', 0xffb45c), ('TALLINN', 'TÜRI', 0x9fd8c8), ('TÜRI', 'VILJANDI', 0x9fd8c8), ('TALLINN', 'PALDISKI', 0xf09ab0), ('TALLINN', 'TURBA', 0xf09ab0)): p, q = mp(a), mp(b); d = np.subtract(q, p); d = d / np.linalg.norm(d); n_ = np.cross(d, ea.N) * 0.05; k.face('lamp', [tuple(p + n_), tuple(q + n_), tuple(q - n_), tuple(p - n_)], c, ea.N, lit=True)
-    for n_ in M_: p = mp(n_, 0.06); k.face('lamp', [(p[0], p[1] + 0.13 * math.cos(t), p[2] + 0.13 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]], 0xfff4e2, ea.N, lit=True); letters(k, ea, mu + M_[n_][0], my + M_[n_][1] + 0.2, n_, 0.2 if n_ != 'TALLINN' else 0.3, 0xfff0d6, 0.06, 'lamp', 0, BOLD, True)
-    # ticket windows in the corner by the street
-    t0, t1 = Line((26.6, 1.4), (26.6, 12.4), (-1, 0)), Line((26.6, 1.4), (X1, 1.4), (0, -1)); counter(k, t0, 0, 11, TEAK, 0xe6dfd2, h=1.05); t1.block(k, 'lit boards', 0, t1.L, -0.12, 0, F, F + 3.1, TEAK, 'b'); k.box('lit metal', 26.5, 26.75, 1.4, 12.4, F + 2.35, F + 3.1, NIGHT, ''); k.box('lit render', 26.75, X1, 1.4, 12.4, F + 3.0, F + 3.1, CREAM, ''); Line((26.6, 12.4), (X1, 12.4), (0, 1)).block(k, 'lit boards', 0, X1 - 26.6, -0.12, 0, F, F + 3.1, TEAK, 'b')
-    letters(k, t0, 5.5, F + 2.55, 'PILETID  ·  TICKETS', 0.36, 0xffb45c, 0.12, 'lamp', 0, BOLD, True); post((26.4 + X1) / 2, 6.9, (X1 - 26.1) / 2, 5.6, F + 3.1)
-    for i in range(5): v = 2.5 + 2.2 * i; k.box('lit metal', 26.55, 26.62, v - 1.06, v - 1.0, F + 1.05, F + 2.35, NIGHT, 'tb'); kit('near').face('clear', [(26.58, v - 1.0, F + 1.25), (26.58, v + 1.1, F + 1.25), (26.58, v + 1.1, F + 2.35), (26.58, v - 1.0, F + 2.35)], 0x5a6f74, (-1, 0, 0)); Line((28.6, v - 0.8), (28.6, v + 0.9), (-1, 0)).sheet(k, 'lamp', 0, 1.7, F + 1.3, F + 2.4, mixed(0xffe0b0, (0x9fc4dc, 0xf0b3bd, 0xb3d6c2)[i % 3], 0.45), 0, True); letters(k, t0, t0.at(26.6, v), F + 2.12, str(i + 1), 0.2, 0xffe6bd, 0.03, 'lamp', 0, BOLD, True)
-    for v in (3.6, 8.0): strip(k, (28.6, v), (28.6, v + 3.0), F + 2.98, 0.12, 1.0)
-    # the stair up along the west wall's south end, its columns, lamps, what people sit on
-    n = 24; st = Line((4.2, 13.6), (12.9, 13.6), (0, -1))
-    for i in range(n): a, b, y = 8.7 * i / n, 8.7 * (i + 1) / n, F + (C + 0.3 - F) * (n - i) / n; st.block(k, 'lit slabs', a, b, -0.9, 0.9, y - 0.45, y, 0xbab2a4, 'iz')
-    q = lambda x, o, d: st.P(x, o, F + (C + 0.3 - F) * (1 - x / 8.7) + d)
-    for o in (-0.95, 0.95): k.bar('lit metal', q(0, o, 0.95), q(8.7, o, 0.95), 0.07, 0.07, TEAK); kit('near').face('clear', [q(0, o, 0.0), q(8.7, o, 0.0), q(8.7, o, 0.9), q(0, o, 0.9)], 0x5a6f74, (0, -1, 0)); k.face('lit render', [q(0, o, -0.55), q(8.7, o, -0.35), q(8.7, o, 0.02), q(0, o, 0.02)], CREAM, (0, 1 if o < 0 else -1, 0))
-    k.box('lit slabs', H0, 4.25, 12.6, 14.6, C - 0.1, C + 0.3, 0xbab2a4, ''); post(8.2, 13.6, 4.5, 1.0, F + 3.0)
-    for u, v in ((6.9, -8.4), (6.9, 8.6), (22.4, -1.4), (22.4, 8.4)): column(k, u, v, 0.42, 0xcfc3a8, y1=C2); k.lathe('lit metal', u, v, [(0.47, F), (0.47, F + 0.35), (0.42, F + 0.38)], NIGHT, 14, cap=False)
-    for u in (9.2, 15.6, 22.0, 28.0):
-        for v in (-10.2, -3.4, 3.4, 10.2): ring(k, u, v, 24.6, 1.15, up=C2); lamp_at(u, v, 24.2, 24)
-    for u, v, w in ((22.4, 3.6, (0, 1)), (6.9, 0.0 - 4.4, (0, 1))): seats(k, u, v, w, 6, 0x9a6f48) if u > 10 else None
-    seats(k, 21.0, -11.6, (1, 0), 7, 0x3f6f78); [plant(k, u, v, 2.0, 0.42) for u, v in ((4.4, -13.4), (4.6, -5.6), (30.2, -2.8), (30.2, 13.6), (22.4, 11.4))]; [case(k, u, v, F, t) for u, v, t in ((18.9, -12.6, 0.3), (23.9, -12.5, 1.2), (21.6, 1.9, 0.6))]
-    sign(k, 16.0, 11.6, 19.3, 'VÄLJAPÄÄS  ·  TOOMPUIESTEE', 0.3, 0x2f6a4a, up=C2, way=(1, 0)); sign(k, 13.0, -11.4, 19.3, 'PERROONID  1 – 7  ·  PLATFORMS', 0.3, 0x23407a, up=C2, way=(1, 0))
+    k = kit('in'); X1 = U1 - 0.46; WHITE_, STEEL_, FROST = 0xdcdad4, 0x4a5768, 0xbfd6d2
+    # the tall hall along the street's glass, as a photograph of October 2006 has it, and the low part behind its wall, to the platform
+    hall(R(H0, WT, X1, V1), 'lit slabs', floor_, None, 1.8, cy=C2); hall(R(H0, V0, X1, WT), 'lit slabs', floor_, 0xe9e6df, 1.8, csize=2.4); hall(R(5.0, VN - 0.05, 29.0, V0 + 0.05), 'lit slabs', floor_, None); hall(R(H0, V1 - 0.05, 28.1, VS + 0.05), 'lit slabs', floor_, None)
+    tiles(k, 'lit render', R(H0, WT, X1, V1), C2, 2.4, WHITE_, -1)
+    for u in np.arange(H0 + 0.9, X1 - 0.3, 1.28): k.box('lit render', u - 0.09, u + 0.09, WT, V1, C2 - 0.42, C2, WHITE_, 'tns')
+    # its wall of ticket windows: a warm strip behind glass from the way in to the east end, white above with narrow lights near the ceiling
+    l = Line((H0, WT), (X1, WT), (0, 1)); g0, g1, t0, t1 = l.at(9.6, WT), l.at(16.4, WT), l.at(T0, WT), l.at(30.6, WT); AH = HEAD + 0.25
+    inner(k, l, 0, g0, F, C2, 'lit render', WHITE_, 2.4, ()); inner(k, l, g0, g1, AH, C2, 'lit render', WHITE_, 2.4, ()); inner(k, l, g1, l.L, F + 3.05, C2, 'lit render', WHITE_, 2.4, ()); inner(k, l, g1, t0, F, F + 3.05, 'lit render', WHITE_, 2.4, ()); inner(k, l, t1, l.L, F, F + 3.05, 'lit render', WHITE_, 2.4, ())
+    both((H0, WT), (9.6, WT), (0, 1), C2); both((16.4, WT), (X1, WT), (0, 1), C2); both((9.6, WT), (16.4, WT), (0, 1), C2, AH + 0.1)
+    for x, w in ((g0, 1), (g1, -1)): u = l.p(x)[0]; k.face('lit render', [(u, WT - 0.4, F), (u, WT, F), (u, WT, AH), (u, WT - 0.4, AH)], WHITE_, (w, 0, 0))
+    for a in np.arange(1.2, l.L - 0.8, 2.4): l.block(k, 'lit metal', a, a + 0.22, 0, 0.012, 23.4, 25.0, 0x55585e, 'i')
+    l.block(k, 'lit metal', t0, t1, -0.05, 0.05, F, F + 0.95, 0x8a8f94, 'i'); l.block(k, 'lit boards', t0, t1, -0.3, 0.32, F + 0.95, F + 1.03, 0xc9a77a, 'b'); l.block(k, 'lit metal', t0 - 0.06, t1 + 0.06, -0.05, 0.16, F + 2.62, F + 3.05, 0x8a8f94, 'i'); l.block(k, 'lamp', t0, t1, 0.02, 0.14, F + 3.06, F + 3.1, 0xffd98a, 'i', True)
+    n = 7; w = (t1 - t0) / n; near = kit('near')
+    for i in range(n + 1): l.block(k, 'lit metal', t0 + w * i - 0.06, t0 + w * i + 0.06, -0.12, 0.1, F + 1.03, F + 2.62, 0x8a8f94, 'tb')
+    for i in range(n):
+        x = t0 + w * i; near.face('clear', [l.P(x + 0.06, 0, F + 1.2), l.P(x + w - 0.06, 0, F + 1.2), l.P(x + w - 0.06, 0, F + 2.62), l.P(x + 0.06, 0, F + 2.62)], 0x5a6f74, l.N); letters(k, l, x + w / 2, F + 2.74, str(i + 1), 0.18, 0xfff0d0, 0.17, 'lamp', 0, BOLD, True)
+        if i % 3 == 1: l.block(k, 'lit metal', x + w - 0.42, x + w - 0.1, 0.1, 0.2, F + 1.75, F + 2.35, 0x15181d, 'i'); [letters(k, l, x + w - 0.26, F + 2.18 - 0.14 * j, q, 0.08, 0xffa03c, 0.21, 'lamp', 0, BOLD, True) for j, q in enumerate(('NARVA', 'TARTU', 'TAPA'))]
+    letters(k, l, (t0 + t1) / 2, F + 3.35, 'PILETID  ·  TICKETS', 0.42, 0x3b4048, 0.03, 'lit render', 0.05, BOLD)
+    # the office behind the windows: a yellow wall, desks, screens
+    oy = R(T0, -0.2, X1, WT - 0.3); q = Line((T0, -0.1), (X1, -0.1), (0, 1)); inner(k, q, 0, q.L, F, F + 3.05, 'lit render', 0xe8c983, 2.4, ()); [Line((u, -0.1), (u, WT - 0.05), (o, 0)).sheet(k, 'lit render', 0, WT + 0.05, F, F + 3.05, 0xe8c983) for u, o in ((T0, 1), (X1, -1))]; tiles(k, 'lit render', oy, F + 3.05, 2.4, WHITE_, -1); strip(k, (T0 + 0.8, 1.6), (X1 - 0.8, 1.6), F + 3.0, 0.12, 2.2)
+    for i in range(n): u = T0 + w * (i + 0.5); k.box('lit render', u - 0.36, u + 0.2, 2.3, 2.36, F + 1.08, F + 1.44, 0x23262e, 'b'); q.block(k, 'lit render', q.at(u, 0) - 0.7, q.at(u, 0) + 0.7, 0, 0.3, F + 0.7, F + 2.1, (0xb98f5c, 0xd8d2c4)[i % 2], 'ib')
+    # its far wall behind a balcony, the board of trains in orange lights on the balcony's front, a kiosk's window and a door under it
+    l = Line((H0, WT), (H0, V1), (1, 0)); inner(k, l, 0, l.L, F, C2, 'lit render', WHITE_, 2.4, ()); both(l.a, l.b, l.n, C2); L_ = l.L
+    k.box('lit render', H0, H0 + 1.7, WT, V1, 20.05, 20.35, WHITE_, 'wns'); l.block(k, 'lit render', 0, L_, 1.62, 1.72, 20.05, 21.75, WHITE_, 'baz'); l.block(k, 'lit metal', 0, L_, 1.6, 1.74, 21.75, 21.81, 0xb9bdc2, 'baz')
+    for a, c in ((5.4, 0x9aa0a6), (1.6, 0x9aa0a6)): l.block(k, 'lit metal', a, a + 1.0, 0, 0.04, 20.35, 22.5, c, 'ib')
+    m = 5.0; l.block(k, 'lit metal', m - 2.7, m + 2.7, 1.72, 1.92, 20.2, 21.9, 0x14161b, 'i'); letters(k, l, m, 21.6, '14:02', 0.17, 0x7fe08a, 1.94, 'lamp', 0, BOLD, True)
+    for j, R_ in enumerate(((('14:05', 'TARTU', 4), ('14:18', 'NARVA', 3), ('14:26', 'PÄÄSKÜLA', 8), ('14:31', 'AEGVIIDU', 9), ('14:40', 'PALDISKI', 8)), (('14:52', 'VILJANDI', 5), ('15:06', 'TURBA', 9), ('15:20', 'KLOOGARANNA', 8), ('15:31', 'RAPLA', 5), ('15:46', 'TARTU', 4)))):
+        for i, (h, t, n_) in enumerate(R_): y = 21.32 - 0.22 * i; x0_ = m + (1.35 if j else -1.35); [letters(k, l, x0_ + x, y, w_, 0.135, 0xffa03c, 1.94, 'lamp', 0, BOLD, True) for x, w_ in ((-0.98, h), (0.0, t), (1.05, str(n_)))]
+    l.block(k, 'lit metal', 1.0, 4.4, 0, 0.05, F, F + 2.6, 0x3a4048, 'ib'); l.sheet(k, 'lamp', 1.15, 4.25, F + 0.9, F + 2.45, lambda u, v, y: mixed(0xe2b070, 0xffe9c0, (y - F - 0.9) / 1.55), 0.06, True); l.block(k, 'lit metal', 6.4, 8.2, 0, 0.05, F, F + 2.4, 0x7d8894, 'ib'); letters(k, l, 7.3, F + 2.55, 'WC', 0.3, 0x3b4048, 0.03, 'lit render', 0.03, BOLD)
+    for v in (5.2, 8.0, 10.8, 13.4): lamp_at(H0 + 1.0, v, 19.7, 7)
+    # the steel frame of the street's glass, seen from inside: posts as deep as a hand is long, tubes across
+    gl = Line((H0, V1), (X1, V1), (0, -1))
+    for a in np.arange(0.6, gl.L, 2.4): gl.block(k, 'lit metal', a - 0.07, a + 0.07, 0.0, 0.32, HEAD + 0.1 if abs(gl.p(a)[0] - 16) < 3.1 else F, C2 - 0.42, STEEL_, 'tbi')
+    for y in np.arange(HEAD + 0.15, C2 - 0.6, 1.35): gl.block(k, 'lit metal', 0, gl.L, 0.1, 0.2, y - 0.05, y + 0.05, STEEL_, 'iaz')
+    # the stair along the glass: a flight up to the west, a landing, a flight back over it to the floor above, sides of frosted glass with light at their foot
+    def flight(v0, v1, u0, y0, u1, y1, n, back=False):
+        d = (u1 - u0) / n; h = (y1 - y0) / n
+        for i in range(n): a, b = sorted((u0 + d * i, u0 + d * (i + 1))); k.box('lit metal', a, b, v0, v1, y0 + h * i + h - 0.05, y0 + h * (i + 1), 0x5c6066, 'ns')
+        f = lambda u, q: y0 + (y1 - y0) * (u - u0) / (u1 - u0) + q
+        k.face('lit render', [(u0, v0, f(u0, -0.28)), (u1, v0, f(u1, -0.28)), (u1, v1, f(u1, -0.28)), (u0, v1, f(u0, -0.28))], 0x6d6f74, (0, 0, -1))
+        for v, o in ((v0, -1), (v1, 1)):
+            k.face('lit metal', [(u0, v, f(u0, -0.3)), (u1, v, f(u1, -0.3)), (u1, v, f(u1, 0.06)), (u0, v, f(u0, 0.06))], 0x4a4d53, (0, o, 0)); m_ = max(1, round(abs(u1 - u0) / 1.2)); k.bar('lit metal', (u0, v, f(u0, 1.12)), (u1, v, f(u1, 1.12)), 0.05, 0.05, 0xb9bdc2, 'az')
+            for g in (1, -1):
+                for i in range(m_): a, b = u0 + (u1 - u0) * (i + 0.03) / m_, u0 + (u1 - u0) * (i + 0.97) / m_; k.face('lamp', [(a, v + 0.01 * g, f(a, 0.08)), (b, v + 0.01 * g, f(b, 0.08)), (b, v + 0.01 * g, f(b, 1.05)), (a, v + 0.01 * g, f(a, 1.05))], lambda p_, q_, y_, f=f: mixed(0xf6f0d0, FROST, min(1, max(0, (y_ - f(p_, 0.08)) / 0.6))), (0, g, 0), lit=True)
+    ym = F + 3.3; flight(13.0, 14.3, 30.2, F, 22.4, ym, 20); flight(11.3, 12.6, 22.4, ym, X1, 22.4, 20); k.box('lit metal', 20.8, 22.4, 11.3, 14.3, ym - 0.3, ym, 0x5c6066, ''); [k.box('lit metal', u - 0.09, u + 0.09, v - 0.09, v + 0.09, F, ym - 0.3, STEEL_, 'tb') for u in (21.0, 22.2) for v in (11.5, 14.1)]
+    q = Line((20.8, 11.3), (20.8, 14.3), (-1, 0)); [q.block(k, 'lamp', a, a + 0.94, -0.02, 0.02, ym + 0.08, ym + 1.05, FROST, '', True) for a in (0.03, 1.03, 2.03)]; post(25.6, 12.8, 4.9, 1.55, F + 2.4); lamp_at(26.5, 12.8, F + 2.2, 5)
+    # the east wall: a door up there at the stair's end, the way to the commuter trains below in the low part, its stones those of the station of 1870
+    ea = Line((X1, WT), (X1, V1), (-1, 0)); inner(k, ea, 0, ea.L, F, C2, 'lit render', WHITE_, 2.4, ()); both(ea.a, ea.b, ea.n, C2); x = ea.at(X1, 11.95); ea.block(k, 'lit metal', x - 0.6, x + 0.6, 0, 0.04, 22.4, 24.6, 0x9aa0a6, 'ib')
+    a0, a1 = P0 + 0.35, P1 - 0.35; OLD = 0xd8c6a2; ea = Line((X1, V0), (X1, WT), (-1, 0)); ga = sorted((ea.at(X1, a0), ea.at(X1, a1))); run((X1, V0), (X1, WT), (-1, 0), F, C, 'lit ashlar', OLD, k=k, gaps=[(*ga, HEAD + 0.3)], size=2.4)
+    for z, w in ((a0, 1), (a1, -1)): k.face('lit ashlar', [(X1, z, F), (U1 + 0.1, z, F), (U1 + 0.1, z, HEAD + 0.3), (X1, z, HEAD + 0.3)], OLD, (0, w, 0))
+    letters(k, ea, sum(ga) / 2, 19.62, 'LINNALÄHIRONGID  ·  COMMUTER TRAINS', 0.27, 0xffe6bd, 0.04, 'lamp', 0, BOLD, True); k.face('lit render', [(X1, a0, HEAD + .3), (U1 + .1, a0, HEAD + .3), (U1 + .1, a1, HEAD + .3), (X1, a1, HEAD + .3)], CREAM, (0, 0, -1))
+    # the platform's side: glass below under a pale band
+    pd = Line((H0, V0), (X1, V0), (0, 1)); dr = pd.at(13.0, V0); glassy(k, (H0, V0), (X1, V0), (0, 1), F + 0.35, HEAD, C, gaps=[(dr - 3.0, dr + 3.0)], col=CREAM); pd.sheet(k, 'lit render', dr - 3, dr + 3, HEAD, C, CREAM)
+    # the old station's own wall between the two parts of the low hall: limestone blocks, five round-headed openings
+    ow = Line((H0, -4.35), (X1, -4.35), (0, 1)); arched(ow, F, C, [(0.7, 5.0, F + 1.7, 1.75), (6.5, 12.9, F + 1.9, 2.0), (14.4, 18.8, F + 1.7, 1.75), (20.2, 24.6, F + 1.7, 1.75)], 'lit ashlar', OLD, th=0.7, k=k, foot=False)
+    bw = Line((H0, WT - 0.4), (X1, WT - 0.4), (0, -1)); [inner(k, bw, bw.at(p, 0), bw.at(q, 0), F, C, 'lit ashlar', OLD, 2.4, ()) for p, q in ((16.4, T0), (9.6, H0)) if bw.at(p, 0) < bw.at(q, 0)]; inner(k, bw, *sorted((bw.at(9.6, 0), bw.at(16.4, 0))), AH, C, 'lit ashlar', OLD, 2.4, ())
+    ob = Line((X1, -0.35), (T0, -0.35), (0, -1)); inner(k, ob, 0, ob.L, F, C, 'lit ashlar', OLD, 2.4, ()); both(ob.a, ob.b, ob.n, C); oe = Line((T0, -0.35), (T0, WT), (-1, 0)); inner(k, oe, 0, oe.L, F, C, 'lit ashlar', OLD, 2.4, ()); both(oe.a, oe.b, oe.n, C)
+    for i, a in enumerate((1.4, 5.0, 8.6, 12.2) if ob.L > 13 else (1.4, 5.0, 8.6)):                                              # (old photographs of it, in plain frames)
+        if a + 2.2 < ob.L: ob.block(k, 'lit wood', a - 0.07, a + 2.27, 0, 0.05, F + 1.15, F + 2.75, 0x3b2f28, 'i'); ob.sheet(k, 'lit render', a, a + 2.2, F + 1.22, F + 2.68, lambda u, v, y: mixed(0x8f887c, 0xd9d2c2, min(1, (y - F - 1.22) / 1.1)), 0.055); [ob.sheet(k, 'lit render', a + p, a + q, F + 1.22 + r, F + 1.22 + t, c, 0.06) for p, q, r, t, c in ((0.2, 2.0, 0.3, 0.85, 0xa9a191), (0.8, 1.4, 0.3, 1.1, 0xb8b0a0), (0.0, 2.2, 0.0, 0.3, 0x6d675e), (0.3 + 0.3 * i % 1.0, 1.5, 0.22, 0.42, 0x3b3833))]
+    lw = Line((H0, V0), (H0, -4.0), (1, 0)); inner(k, lw, 0, lw.L, F, C, 'lit ashlar', OLD, 2.4, ()); both(lw.a, lw.b, lw.n, C)
+    # what stands about: black benches, tall green plants, machines, cases; lamps
+    for u, v, w_, n_ in ((21.6, 8.6, (1, 0), 7), (26.8, 8.6, (1, 0), 7), (26.4, -12.6, (1, 0), 7), (22.4, -2.4, (1, 0), 6)): seats(k, u, v, w_, n_, 0x2b2e33)
+    for u, v, h in ((9.4, 13.2, 3.4), (8.0, 13.4, 3.0), (6.8, 13.0, 3.6), (19.6, 13.7, 2.6), (29.9, -1.4, 1.8), (4.6, -13.6, 2.0)): plant(k, u, v, h, 0.42)
+    [case(k, u, v, F, t) for u, v, t in ((19.0, 8.3, 0.3), (24.2, 8.9, 1.2), (24.1, -13.4, 0.6))]
+    for i, c in enumerate((0xb8502a, 0x2f6a72, 0x2f5fa8)): u = 4.6 + 1.15 * i; k.box('lit metal', u - 0.42, u + 0.42, WT + 0.02, WT + 0.78, F, F + 1.95, 0x30353f, 'b'); q = Line((u - 0.42, WT + 0.79), (u + 0.42, WT + 0.79), (0, 1)); q.sheet(k, 'lamp', 0.08, 0.76, F + 0.95, F + 1.75, mixed(c, 0xffe9c8, 0.55), 0.01, True); q.sheet(k, 'lit render', 0.06, 0.78, F + 0.1, F + 0.85, c, 0.01)
+    post(5.75, WT + 0.4, 1.6, 0.4, F + 2)
+    for u in (7.0, 12.6, 18.2, 23.8, 29.0):
+        for v in (6.4, 11.2): lamp_at(u, v, 24.9, 20)
+    for u in np.arange(H0 + 2.4, X1 - 1, 4.6): strip(k, (u, -9.4), (u + 2.4, -9.4), power=1.7); strip(k, (u, -2.2), (u + 2.4, -2.2), power=1.5)
+    sign(k, 13.0, 1.6, 19.3, 'VÄLJAPÄÄS  ·  TOOMPUIESTEE', 0.26, 0x2f6a4a, up=C, way=(1, 0)); sign(k, 13.0, -12.4, 19.3, 'PERROONID  1 – 7  ·  PLATFORMS', 0.26, 0x23407a, up=C, way=(1, 0))
     # the covered way: glass on both sides, seats in the sun, the way's own colour on the floor
     with level(F, 19.75, HEAD):
         cw = R(U1 - 0.4, a0, UE + 0.02, a1); hall(cw, 'lit slabs', lambda i, j: dim(floor_(i, j), 0.98), 0xe9e6df, 1.8, csize=2.6)
@@ -183,11 +212,11 @@ with zone('b'):
     k = kit('in'); w0, w1, L0 = -4.0, 5.0, U0 + 0.35
     hall(R(U0 - 0.02, w0, H0 + 0.05, w1), 'lit slabs', floor_, 0xe9e6df, 1.8, csize=2.4)
     Shop([(H0 - 0.1, w1), (L0, w1), (L0, V1), (H0 - 0.1, V1)], 'grocery', 'SELVER ABC', 0xc22a30, looks=('shop', 'wall', '', 'plain'), size=0.62)
-    arcade(((L0, w0), (H0 - 0.1, w0)), ((L0, V0), (H0 - 0.1, V0)), [(8.4, 'cafe', 'KOHVIK', 0x7a4a34, dict(looks=('shop', 'wall', '', 'wall'))), (9.0, 'desk', 'REISIBÜROO', 0x2f6a72, dict(looks=('shop', 'wall', '', 'wall'))), (8.0, 'books', 'R-KIOSK', 0x2f5fa8, dict(looks=('shop', 'wall', '', 'wall'))), (9.6, 'lockers', 'PAKIHOID', 0x8a7a5a, dict(looks=('shop', 'plain', 'wall', 'wall')))])
+    arcade(((L0, w0), (H0 - 0.1, w0)), ((L0, V0), (H0 - 0.1, V0)), [(8.4, 'food', 'PIZZER', 0xa8432f, dict(looks=('shop', 'wall', '', 'wall'))), (9.0, 'desk', 'GO TRAVEL', 0x2f6a72, dict(looks=('shop', 'wall', '', 'wall'))), (8.0, 'books', 'R-KIOSK', 0x2f5fa8, dict(looks=('shop', 'wall', '', 'wall'))), (9.6, 'lockers', 'PAKIHOID', 0x8a7a5a, dict(looks=('shop', 'plain', 'wall', 'wall')))])
     glassy(k, (L0, w0), (L0, w1), (1, 0), F + 0.35, HEAD, C, gaps=[(1.5, 7.5)], col=CREAM); Line((L0, w0), (L0, w1), (1, 0)).sheet(k, 'lit render', 1.5, 7.5, HEAD, C, CREAM)
     for u in np.arange(L0 + 2.2, H0 - 1, 4.6): strip(k, (u, -1.9), (u, 2.9), power=1.6)
-    for u in (-24.0, -10.0): bench(k, u, 0.5, (1, 0), 2.6, TEAK); post(u, 0.5, 1.35, 0.3, F + 0.9)
-    sign(k, -30.4, 0.5, 19.25, 'VÄLJAPÄÄS  ·  EXIT', 0.24, 0x2f6a4a, up=C); [plant(k, u, 0.5, 1.7, 0.4) for u in (-26.0, -8.0)]
+    for u in (-24.0, -10.0): bench(k, u, 4.45, (1, 0), 2.6, TEAK); post(u, 4.45, 1.35, 0.3, F + 0.9)
+    sign(k, -30.4, 0.5, 19.25, 'VÄLJAPÄÄS  ·  EXIT', 0.24, 0x2f6a4a, up=C); [plant(k, u, 4.4, 1.7, 0.4) for u in (-26.2, -7.8)]
 
 # ---------------------------------------------------------------- hidden of the map: the house with its bridge, both canopies
 H.hide = unary_union([Polygon(OUT).buffer(1.3, join_style=2), Polygon([(W0 - 1.2, -23), (35, -23), (35, -14), (-31, -14), (-31, 9), (W0 - 1.2, 9)]), Polygon([(8.6, 14), (24.2, 14), (24.2, 21.6), (59.2, 26.4), (59.2, 32.4), (8.6, 32.4)]), R(-54.2, 10.0, -31, 13.3), Polygon(EC).buffer(0.9, join_style=2)])

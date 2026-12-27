@@ -1,10 +1,11 @@
-"""Floors and walls of the halls one drives into, as they are laid inside: polished terrazzo, big granite and marble slabs, oak parquet and strips, small glazed tiles, limestone
+"""Floors and walls of the halls one drives into, as they are laid inside: polished terrazzo, big granite and marble slabs, oak parquet, strips and herringbone, small glazed tiles, limestone
 (src/world/tiles.js; the pictures tools/tln/blender/tiles.py makes are what lies out in the street). 27 Dec 2026, Martin: "a realism update to all the insides".
 From ambientCG.com's scans, all CC0. Each a square whose edges meet, 256 px, near grey (mean 0.52 in linear light), a third of its own colours left.
 
   mkdir <dir>; for a in Terrazzo013 Granite002A Marble012 WoodFloor071 WoodFloor051 Tiles133A Tiles139 Rock028 Rock050: <dir>/<a>.zip from https://ambientcg.com/get?file=<a>_1K-JPG.zip
   <python with numpy, pillow> tools/bake/inside_tiles.py <dir>"""
 import io
+import math
 import os
 import sys
 import zipfile
@@ -66,6 +67,14 @@ def stencilled(seed=4):
     return a * (0.86 + 0.28 * w)[..., None]
 
 
+def herring(a, w=0.12, n=5, seed=8, tone=0.3):
+    """Boards of w by n * w metres laid as a fish's bones, at 45 degrees to the square: each a piece of a floor's scan along its grain, a tone of its own, a thin dark joint. The square is 2 * sqrt(2) * n * w wide (1.7 m)."""
+    N2 = 1024; r = np.random.default_rng(seed); S = 2 * math.sqrt(2) * n; y, x = (np.mgrid[0:N2, 0:N2] + 0.5) / N2 * S; X, Y = (x + y) / math.sqrt(2), (y - x) / math.sqrt(2); i, j = np.floor(X).astype(int), np.floor(Y).astype(int); k = (i - j) % (2 * n); flat = k < n
+    k2 = (j - i) % (2 * n) - 1; along = np.where(flat, k + X - i, k2 + Y - j); across = np.where(flat, Y - j, X - i); i0, j0 = np.where(flat, i - k, i), np.where(flat, j, j - k2); m = 4 * n; q = ((i0 + j0) % m) * m * 2 + ((i0 - j0) % m) * 2 + flat
+    T = r.uniform(1 - tone, 1 + tone, q.max() + 1); O = r.integers(0, 1024, (q.max() + 1, 2)); g = 1024 / 2.0 * w; c = a[(O[q, 1] + across * g * 0.55).astype(int) % 1024, (O[q, 0] + along * g).astype(int) % 1024]
+    e = np.minimum(np.minimum(across, 1 - across), np.minimum(along, n - along)); return c * (T[q] * (0.42 + 0.58 * np.clip(e / 0.045, 0, 1)))[..., None]
+
+
 def save(name, a, hold=1.0, colour=0.35, q=84):
     """hold: how much of its light and dark is kept."""
     a = small(a) if a.shape[0] > N else a; g = a.mean(-1, keepdims=True); a = g + (a / a.mean((0, 1)) * g.mean() - g) * colour; a = a / a.mean() * MEAN; a = MEAN + (a - MEAN) * hold; a = np.clip(a, 0, 1); a *= MEAN / a.mean()
@@ -104,6 +113,7 @@ save('polished', laid(scan('Granite002A'), 4, 5, 0.09, 0.45, 3), 0.42)      # 3.
 save('marble', laid(scan('Marble012'), 4, 4, 0.05, 0.7, 5), 0.9)            # 2.4 m: slabs of 60 cm
 save('parquet', scan('WoodFloor071'), 0.8, 0.5)                             # 1.6 m
 save('strips', scan('WoodFloor051'), 0.8, 0.5)                              # 2.0 m, along u
+save('herring', herring(scan('WoodFloor051')), 0.8, 0.5)                    # 1.7 m: boards laid as a fish's bones
 save('glazed', scan('Tiles133A'), 0.9, 0.1)                                 # 1.2 m
 save('limestone', scan('Tiles139'), 0.75)                                   # 2.4 m
 save('rock', scan('Rock028'), 1.0, 0.3)                                     # 3.0 m: a face of blasted granite

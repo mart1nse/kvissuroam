@@ -113,12 +113,12 @@ pot(i, -7.4, W3 + 0.7, 2.1); pot(i, 7.5, W2 - 0.7, 2.0); sofa(i, -5.2, W2 - 0.75
 bow = lambda u: 7.2 + 1.5 * math.sqrt(max(0.0, 1 - (u / 5.92) ** 2)); LOW, TOP = 5.42, 7.95; tiles(i, 'lit slabs', TUBS, Y, 1.5, FLOOR_, 1)
 UP = box(-5.7, C4, 5.7, A); tiles(i, 'lit render', TUBS.difference(UP), LOW, 1.7, DARK_, -1); under(over, 'the room of baths', box(-5.7, C4, 5.7, -20.6), 7.1); H7 = 7.0; tiles(i, 'lit render', UP, H7, 1.7, dim(DARK_, 1.15), -1)
 Tb, Tf = Line((8.1, A), (-8.1, A), (0, -1)), Line((-8.1, C4), (8.1, C4), (0, 1)); prof = [(0, LOW), (2.4, LOW), (2.4, H7), (13.8, H7), (13.8, LOW), (16.2, LOW)]
-inner(Tb, [Op(8.1 - 4.3, 3.8, Y, Y + 2.72, 'flat')], Y, prof, DARK_); GATE = Op(8.1, 2 * BR, Y, H7 - 0.35, 0.55)
+inner(Tb, [Op(8.1 - 4.3, 3.8, Y, Y + 2.72, 'flat')], Y, prof, DARK_); GATE = Op(8.1, 2 * BR - 0.03, Y, H7 - 0.35, 0.55)
 inner(Tf, [GATE], Y, prof, DARK_); edge(i, 'lit brick', Tf, GATE.pts(), 0, -0.4, RED, foot=False)
 for e in (-1, 1):
     l = Line((e * 8.1, C4), (e * 8.1, A), (-e, 0)); inner(l, [], Y, LOW, DARK_); wall(l.a, l.b, l.n, 8.9); q = Line((e * 5.7, C4), (e * 5.7, A), (-e, 0)); inner(q, [], LOW, H7, DARK_); q.block(i, 'lit wood', 0, q.L, -0.12, 0.12, LOW - 0.02, LOW + 0.3, INKY, '')
     post(e * (BR + 8.1) / 2, C4 - 0.2, (8.1 - BR) / 2, 0.2, 8.9)
-    for s in (0.35, 0.75): sheet(i, 'lit brick', Tf, box(*sorted((8.1 + e * BR, 8.1 + e * (BR + s))), Y, Y + 2.6 - s), RED, 0.012 + 0.004 * s, size=1.0)      # (the brick laid bare round the corridor's mouth)
+    for s in (0.35, 0.75): sheet(i, 'lit brick', Tf, box(*sorted((8.1 + e * BR, 8.1 + e * (BR + s))), Y, Y + 2.6 - s), RED, 0.012 + 0.02 * s, size=1.0)      # (the brick laid bare round the corridor's mouth)
     for y in (1.9,): Tf.block(i, 'lit render', 8.1 + e * 4.2 - 0.06, 8.1 + e * 4.2 + 0.06, 0, 0.14, Y + y, Y + y + 0.3, INKY, 'i'); lamp(*Tf.p(8.1 + e * 4.2, 0.4), Y + 2.6, 2.6); lamp(*Tf.p(8.1 + e * 4.2, 0.45), Y + 1.6, 1.8)
 for v in (-22.6, -25.4): rib(i, [(5.7 * math.cos(math.pi * q / 10) * -1, v, H7 - 0.55 + 0.45 * math.sin(math.pi * q / 10)) for q in range(11)], 0.3, 0.5, INKY)
 for u, v in ((-4.9, -26.5), (-2.9, -26.0), (-6.9, -26.7), (-5.0, -23.2), (-7.0, -23.2), (6.6, -26.6), (4.7, -26.9)): tub(i, u, v, (0.25 if u < 0 else -0.25, 0.968), 1.8, 0.82, 0xf8f6f0); can(i, u, v, 4.9, 3.0, up=LOW if abs(u) > 5.7 else H7)

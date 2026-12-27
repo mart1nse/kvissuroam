@@ -91,7 +91,7 @@ for q in range(6):
 W0.sheet(i, 'lit render', mid0 - 1.0, mid0 + 1.0, Y, DECK, BEIGE, -0.1); leafdoor(i, W0, mid0, 1.5, Y, 2.15, PINE, o=-0.08, panes=1, leaves=2)
 W0.block(i, 'lit render', -0.1, W0.L + 0.1, -0.3, 0.08, DECK - 0.1, DECK + 0.28, WHITE_, 'i')
 for l in (Line((U0, G0), (GAL, G0), (0, -1)), Line((GAL, G1), (U0, G1), (0, 1))):                                                                       # (its two ends, stepped as the rows are)
-    for n_ in range(5): a, b = sorted((l.at(GAL - 1.0 * n_ - (0 if n_ else -0.02), 0), l.at(max(U0, GAL - 1.0 * (n_ + 1) - (0.4 if n_ == 4 else 0)), 0))); l.sheet(i, 'lit render', a, b, Y, DECK + 0.42 * n_, BEIGE)
+    for n_ in range(5): a, b = sorted((l.at(GAL - 1.0 * n_ - (0 if n_ else -0.02), 0), l.at(max(U0, GAL - 1.0 * (n_ + 1) - (0.4 if n_ == 4 else 0)), 0))); l.sheet(i, 'lit render', a, b, Y, DECK + 0.42 * n_ - 0.45, BEIGE)
 box_ = box(8.6, VM - 3.1, 12.3, VM + 3.1); aisles = (VM - 13.2, VM - 6.4, VM + 6.4, VM + 13.2)
 for n_ in range(5):
     u1 = GAL - 1.0 * n_ - (0.28 if not n_ else 0); u0 = GAL - 1.0 * (n_ + 1) if n_ < 4 else U0; top = DECK + 0.42 * n_; i.box('lit render', u0, u1, G0, G1, top - 0.45, top, dim(0xa9a294, 0.98 + 0.04 * (n_ % 2)))
@@ -205,7 +205,7 @@ for q in range(3):
     for t in range(1, 11): k.box('concrete', a + 0.5 * t, a + 0.5 * t + 0.03, OUT_ - 0.1, OUT_ - 0.07, low, EAVE - 0.35, 0x416055)
     post((a + b) / 2, OUT_ - 0.2, 2.77, 0.14, EAVE)
 for u in (19.2, 35.8): k.box('concrete', u - 0.08, u + 0.08, 0.0, OUT_ - 0.1, low, EAVE - 0.3, CREAM); post(u, OUT_ / 2, 0.12, OUT_ / 2, EAVE)
-for q in range(3): k.box('flags', -0.3, 14.0, 0.0, OUT_ + 0.6 - 0.35 * q, low, Y - 0.32 + 0.16 * q, dim(0xa9a69e, 0.95 + 0.04 * q))         # (the steps up to the platform before the small doors)
+for q in range(3): k.box('flags', -0.3 + 0.03 * q, 14.0 - 0.03 * q, 0.0, OUT_ + 0.6 - 0.35 * q, low, Y - 0.32 + 0.16 * q, dim(0xa9a69e, 0.95 + 0.04 * q))         # (the steps up to the platform before the small doors)
 post(6.85, OUT_ / 2 + 0.1, 7.15, OUT_ / 2 + 0.1, Y)
 k.box('concrete', 36.2, 45.0, 0.0, 0.05, low, low + 0.1, 0xa9a69e)
 sg = CORNER; mid_ = sg.L / 2

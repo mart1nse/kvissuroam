@@ -83,7 +83,7 @@ for a, b in [*zip(BK, BK[1:]), *zip(LOW, LOW[1:])]:                     # (the h
     q.sheet(i, 'lit render', 0, q.L, 11.0, RING, WHITE_)
     wall(a, b, q.n, 12.0)
 AB = inward(A0, B0, (LOBBY.centroid.x, LOBBY.centroid.y)); ways_ = [Op(AB.L * t, 4.4, Y, Y + 3.4, 'flat') for t in (0.27, 0.73)]
-arches(AB, 0.4, ways_, Y, LOB, RING, WHITE_, trim=STONEY, band=0.18, bcol=WHITE_); [hall([AB.p(o.s - 2.3, 0.05), AB.p(o.s + 2.3, 0.05), AB.p(o.s + 2.3, -0.45), AB.p(o.s - 2.3, -0.45)], 'lit pavers', 0xcac4ba, None, 1.5, first=True) for o in ways_]
+arches(AB, 0.4, ways_, Y, LOB, RING, WHITE_, trim=STONEY, band=0.18, bcol=WHITE_); [hall(Polygon([AB.p(o.s - 2.3, 0.05), AB.p(o.s + 2.3, 0.05), AB.p(o.s + 2.3, -0.45), AB.p(o.s - 2.3, -0.45)]).difference(PLAY.union(LOBBY)), 'lit pavers', 0xcac4ba, None, 1.5, first=True) for o in ways_]
 BAR = inward(B0, A0, C); BAR.sheet(i, 'lamp', 2.0, BAR.L - 2.0, 10.3, 12.2, lambda u, v, y: 0xf0cdb4, 0.44, True); [BAR.block(i, 'lit render', s - 0.05, s + 0.05, 0.42, 0.5, 10.2, 12.3, FROST, 'i') for s in np.arange(2.0, BAR.L - 1.9, 1.85)]; BAR.block(i, 'lit render', 1.8, BAR.L - 1.8, 0.4, 0.56, 9.7, 10.25, STONEY, 'itb')      # (the restaurant's windows over the hall)
 letters(i, AB, AB.L / 2, Y + 3.75, 'VEEKESKUS', 0.78, BLUE_, 0.05, 'lit paint', 0.07)
 

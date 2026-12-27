@@ -22,7 +22,7 @@ def octa(n, s, e, w, d):
     r = d * math.sqrt(2); p = box(e, s, w, n).intersection(Polygon([(MU + r, MV), (MU, MV + r), (MU - r, MV), (MU, MV - r)])); q = list(orient(p, -1).exterior.coords)[:-1]
     i = min(range(len(q)), key=lambda j: (round(-q[j][1], 2), q[j][0])); return q[i:] + q[:i]
 OUTER, GROUND = octa(0, -46.2, -14.2, 36.8, 24.9), octa(-2.2, -44.0, -12.0, 34.6, 22.7)
-STEP = [(octa(-8.0, -38.6, -6.6, 29.3, 17.3), 68.3, 67.85), (octa(-8.0, -35.9, -4.0, 26.6, 14.8), 69.6, 69.15), (octa(-13.0, -33.4, -1.5, 24.1, 12.3), 70.9, 70.45),
+STEP = [(octa(-8.0, -38.6, -6.6, 29.3, 17.3), 68.3, 67.85), (octa(-8.03, -35.9, -4.0, 26.6, 14.8), 69.6, 69.15), (octa(-13.0, -33.4, -1.5, 24.1, 12.3), 70.9, 70.45),
         (octa(-15.4, -30.9, 1.0, 21.6, 9.8), 72.15, 71.7), (octa(-18.0, -28.4, 3.5, 19.0, 7.3), 73.45, 73.0)]          # (each step of the roof: its outline, its top, its ceiling)
 R0, LAN = 67.2, box(6.3, -26.0, 16.4, -20.6); R1 = STEP[0][0]
 begin('okta', (-2524.8, 2772.8), (-2548.05, 2770.3), GROUND, Y, RING, 62.75, R0, city='rpl'); H.banked = True; thick(0.4); i, k = kit('in'), kit('shell')
@@ -239,7 +239,7 @@ for j, (p, y, _) in enumerate(STEP):
         for o in g: window(l, o, PANEL, 0.1, FRAME, across=1, rows=9, sill=False, seen=False)
         face(l, g, low - 0.05, y + 0.35, [(0, PANEL)], size=40)
     storey(p, low); low = y
-for l in sides(list(LAN.exterior.coords)[:-1]): face(l, [], low - 0.05, 74.05, [(0, PANEL)], size=40)
+for l in sides(list(LAN.exterior.coords)[:-1]): face(l, [], low - 0.05, 74.0, [(0, PANEL)], size=40)
 storey(list(LAN.exterior.coords)[:-1], low); H.roofs.append(dict(p=list(LAN.exterior.coords)[:-1], y=74.3)); u0, v0, u1, v1 = LAN.bounds; skylight([(u0, v0), (u1, v0), (u1, v1), (u0, v1)], 74.0, 0.7, 0.12)
 for u, v, w in ((-8.5, -14.0, 1.1), (31.5, -33.0, 1.4), (20.0, -42.6, 0.9)): k.box('metal', u, u + w, v, v + w, R0, R0 + 0.8, 0xc3c6ca, 'b')
 for e in (-1, 1):                                                         # (the red bed before the garden door: an open middle for the path)

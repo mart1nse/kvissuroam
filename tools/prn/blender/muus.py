@@ -22,8 +22,8 @@ yard = gate('yard door', S, S.at(24.65, -19.1), 2.8, 2.8, 'flat', far=2.2, wood=
 # ---------------------------------------------------------------- four halls round a cross of walls, one drives through them in their order
 MU, MV, NU = 19.8, -9.5, 14.2                                          # (the walls between: the first hall and the second, the south halls and the north ones, the third and the fourth)
 LOB, ONE, TWO, THREE, FOUR = box(33.4, -18.65, 48.85, -0.45), box(MU + 0.2, -18.65, 33.0, MV - 0.2), box(0.45, -18.65, MU - 0.2, MV - 0.2), box(0.45, MV + 0.2, NU - 0.2, -0.45), box(NU + 0.2, MV + 0.2, 33.0, -0.45)
-hall(LOB.union(box(32.9, -18.65, 33.5, -0.45)), 'lit slabs', 0xcfc8bb, WHITE, 1.5); spots(i, box(33.6, -18.4, 48.7, -0.6), 3.6, 1.7)
-for p, col, up in ((ONE, 0x4b4744, 0x2c2a2a), (TWO, 0x8a5644, 0x4a3a34), (THREE, 0x8996a8, 0x2c2d31), (FOUR, 0xd3cfa3, SUMMER)): hall(p.buffer(0.21, join_style=2).intersection(H.inside), 'lit concrete', lambda a, b, col=col: dim(col, 0.97 + 0.06 * rnd.random()), up, 1.5, cy=TOP)
+SILL = box(32.9, -18.65, 33.5, -0.45); hall(LOB.union(SILL), 'lit slabs', 0xcfc8bb, WHITE, 1.5); spots(i, box(33.6, -18.4, 48.7, -0.6), 3.6, 1.7)
+for p, col, up in ((ONE, 0x4b4744, 0x2c2a2a), (TWO, 0x8a5644, 0x4a3a34), (THREE, 0x8996a8, 0x2c2d31), (FOUR, 0xd3cfa3, SUMMER)): hall(p.buffer(0.21, join_style=2).intersection(H.inside).difference(SILL), 'lit concrete', lambda a, b, col=col: dim(col, 0.97 + 0.06 * rnd.random()), up, 1.5, cy=TOP)
 under(over, 'the lobby', LOB, LOW); under(over, 'the halls', box(0.45, -18.65, 33.0, -0.45), TOP)
 OPS = {id(l): [] for l in H.F}
 def win(l, u, v, y): o = Op(l.at(u, v), 1.3, y, y + 1.75, 'flat'); OPS[id(l)].append(o); window(l, o, PALE, frame=0x8d8f8e, across=2, rows=0.9, out=False, inwall=PALE, din=0.3)

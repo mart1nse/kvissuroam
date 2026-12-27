@@ -93,8 +93,8 @@ for p, q in zip(OCT, OCT[1:]):
 
 # ---------------------------------------------------------------- the organ loft over the west door, its front a little way out into the nave
 front_ = Line((HALF - 0.05, V0 - 1.7), (-HALF + 0.05, V0 - 1.7), (0, -1)); over_ = box(-HALF + 0.05, V0 - 1.7, HALF - 0.05, V0)
-tiles(i, 'lit boards', over_, LOFT - 0.35, 1.5, 0x8a5a3e, -1); tiles(i, 'lit boards', unary_union([over_, box(-4.0, V0, 4.0, -1.4)]), LOFT, 2.4, OAK2, 1)
-hall(over_, None, None, cy=LOFT - 0.35)
+tiles(i, 'lit boards', unary_union([over_, box(-4.0, V0, 4.0, -1.4)]), LOFT, 2.4, OAK2, 1)
+hall(over_, None, ceil=0x8a5a3e, csize=1.5, cpart='lit boards', cy=LOFT - 0.35)
 front_.block(i, 'lit render', 0, front_.L, -0.1, 0.0, LOFT - 0.1, LOFT + 1.0, 0xe6ebee, 'az'); front_.block(i, 'lit wood', 0, front_.L, -0.22, 0.12, LOFT + 1.0, LOFT + 1.12, CREAM, 'az'); front_.block(i, 'lit wood', 0, front_.L, 0.0, 0.1, LOFT - 0.14, LOFT + 0.02, CREAM, 'iaz')
 front_.block(i, 'lit wood', 0, front_.L, -0.16, 0.06, LOFT - 0.62, LOFT - 0.14, BLUEG, 'az')       # (the beam it stands on)
 FIELD = front_.L / 8

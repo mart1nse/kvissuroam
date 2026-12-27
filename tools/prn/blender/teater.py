@@ -32,11 +32,11 @@ level_ = lambda y: (lambda u, v: y)
 for q in UPS: hall(q, 'lit boards', 0x6a615a, None, 1.6, plane=up)
 hall(DOWN, 'lit slabs', 0xa9a49c, None, 1.8, plane=down)
 hall(APR, 'lit boards', 0x57504b, None, 1.6, plane=level_(S)); hall(MOUTH, 'lit boards', 0x57504b, None, 1.6, plane=level_(S)); hall(SCN, 'lit boards', 0x57504b, None, 1.6, plane=level_(S), cy=24.0)
-hall(GAPS, 'lit boards', 0x57504b, None, 1.6, plane=level_(S), cy=11.5); hall(SIDE.difference(DOWN), 'lit boards', 0x8d8379, None, 1.6, plane=level_(S), cy=14.0); tiles(i, 'lit render', SIDE, 14.0, 2.2, 0xb9b4ac, -1); tiles(i, 'lit render', SCN, 24.0, 3.0, BLACK_, -1)
+hall(GAPS.difference(SCN.union(SIDE)), 'lit boards', 0x57504b, None, 1.6, plane=level_(S), cy=11.5); hall(SIDE.difference(DOWN), 'lit boards', 0x8d8379, None, 1.6, plane=level_(S), cy=14.0); tiles(i, 'lit render', SIDE, 14.0, 2.2, 0xb9b4ac, -1); tiles(i, 'lit render', SCN, 24.0, 3.0, BLACK_, -1)
 hall(FO, 'lit wood', lambda a, b: dim(PARQ, 0.96 + 0.08 * rnd.random()), None, 1.5, cy=FOY); hall(HA.difference(unary_union([*UPS, APR])), 'lit render', 0x5d5450, None, 1.8, cy=17.0)
 for u in np.arange(-12.4, 13, 2.75):                                   # (the parquet's inlaid squares)
     for v in (-2.6, -5.8, -9.0, -12.0): [tiles(i, 'lit wood', box(u - d, v - d, u + d, v + d), Y + h, 2.0, c, 1) for d, h, c in ((0.3, 0.008, 0x7d5638), (0.22, 0.014, 0xd2ab78), (0.12, 0.02, 0x7d5638))]
-for a in (AL, AR): hall(box(a[0] + 0.1, -14.05, a[1] - 0.1, -13.45), 'lit wood', PARQ, None, 1.5)
+for a in (AL, AR): hall(box(a[0] + 0.1, -14.0, a[1] - 0.1, -13.5), 'lit wood', PARQ, None, 1.5)
 bow = lambda u, v: 17.2 + 2.7 * math.cos(math.pi * (u - C) / 30.0)
 under(over, 'the foyer', FO, FOY); under(over, 'the hall', HA, bow, 0.9); under(over, 'the stage', SCN, 24.0); under(over, 'the side stage', SIDE, 14.0)
 

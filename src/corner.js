@@ -212,6 +212,7 @@ void main() {
     addAir = 0.08;
     if (ws > 0.1) { old.r = sum / ws; add = under ? 0.0 : 0.09; }
     else if (car < 0.5 && left > 0.1) { old.r = CLEAR; add = 0.09; }      // (come out from behind a car: its shade comes by and by)
+    else { old.r = CLEAR; add = 0.2; }      // (come into view behind anything else: one frame's few looks, shown whole, stood as black specks round every leaf and post)
   }
   vec2 k = mix(old, vec2(shade, sqrt(air)), vec2(add, addAir));
   k += (n1 - 0.5) / 255.0;

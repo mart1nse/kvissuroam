@@ -19,7 +19,7 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
 4. `plan.py` makes `src/world/riga/bikernieki-plan.json` out of `survey/sec*.json` (below), `things/graffiti.json` and the models' files: runs, things, kerbs, lines, tarmac,
    beds, and the boxes a car meets. It tells what it had to move off the tarmac and which model it does not have. A wall or a thing that is wrong is mended in the
    survey, never in the game (`survey/sec_more.json` and `sec_back.json`: small things and what stands behind the track, made after the first seven; a note `in place of the X` takes the
-   older entry away). The stands, the pit and the posts stand where `things/*.json` have them, set by the laser flight (`settled`). It also writes `marks.json` for steps 5 and 7 (what the game does not need). The bushes that hang
+   older entry away). Stacks of tyres that no belt holds (`FREE`: tyrestack, tyrered, tyreblock, tyrerow, tyreshort) get no box: they are bodies (`src/world/riga/biktyres.js`, `node tools/bik-tyres-test.mjs`). The stands, the pit and the posts stand where `things/*.json` have them, set by the laser flight (`settled`). It also writes `marks.json` for steps 5 and 7 (what the game does not need). The bushes that hang
    over walls and fences, single trees, tall broadleaves among the pines (`leafy`) and the rings where the laser's trees are gone or were lamps and wires (`felled`) are `plants.json`'s.
 5. `ground.py heights.npz trees.npz` after every bake of those five squares by the city, and after a change of the plan's beds or houses: across the track one even curve a
    station fitted to the laser's points (a bend keeps the bank it has), the forest's own ground beside it, what a wheel is on, the trees, the plain blocks of the

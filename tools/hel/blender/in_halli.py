@@ -153,9 +153,10 @@ def stall(l, a, b, what, i):
     letters(k, l, m, Z + 0.49, word, 0.2, 0x3a2018, 0.112, 'lit render', 0, BOLD); l.block(k, 'lit wood', s0 - 0.2, s1 + 0.2, -0.08, 0.17, Z + 0.78, Z + 0.84, dim(col, 1.18), ''); P = [(s0 - 0.1, Z + 0.84), (s1 + 0.1, Z + 0.84), (m + 0.16, Z + 1.04), (m - 0.16, Z + 1.04)]; k.face('lit wood', [l.P(s, 0.08, y) for s, y in P], col, l.N); k.face('lit wood', [l.P(s, -0.02, y) for s, y in P], col, l.I)
     ball(l, a, 0.0, Z + 0.4, 0.105, DARK_)
     for s in (a + (b - a) * 0.25, a + (b - a) * 0.75): enamel(l, s, Z - 0.02)
+    # inside: the back wall, the boards towards the next stall (a closed one's too: one looks past its shutter from beside it), shelves under a warm lamp, a ceiling of boards
+    w = Line(l.p(0, -(D - W)), l.p(l.L, -(D - W)), l.n); w.sheet(k, 'lit boards', a, b, FL, FL + 2.75, back, 0.0); l.block(k, 'lit boards', b - 0.03, b + 0.03, -(D - W), -0.12, FL, FL + 2.5, dim(MAHOG, 1.25 if i % 2 else 1.05), 'bi')
     if kind == 'shut': return
-    # inside: shelves on the back wall under a warm lamp, a ceiling of boards
-    w = Line(l.p(0, -(D - W)), l.p(l.L, -(D - W)), l.n); stock(w, a + 0.1, b - 0.1, 0.36, FL + 0.95, 4, STOCK[kind], back, i); w.sheet(k, 'lit boards', a, b, FL, FL + 2.75, back, 0.0); l.block(k, 'lit boards', b - 0.03, b + 0.03, -(D - W), -0.12, FL, FL + 2.5, dim(MAHOG, 1.25 if i % 2 else 1.05), 'bi')
+    stock(w, a + 0.1, b - 0.1, 0.36, FL + 0.95, 4, STOCK[kind], back, i)
     k.face('lamp', [l.P(a + 0.3, -1.3, Z + 0.12), l.P(b - 0.3, -1.3, Z + 0.12), l.P(b - 0.3, -1.16, Z + 0.12), l.P(a + 0.3, -1.16, Z + 0.12)], 0xffe2b4, (0, 0, -1), True); [H.lamps.append((*l.p(s, -1.25), Z - 0.05, 0.85)) for s in (a + (b - a) * 0.28, a + (b - a) * 0.72)]
     if kind != 'cafe' and i % 2: l.sheet(k, 'lit render', b - 1.15, b - 0.45, FL + 1.75, FL + 2.2, 0x23262a, -0.2); [l.sheet(k, 'lit render', b - 1.07, b - 0.6 - 0.1 * (q % 2), FL + 2.08 - 0.09 * q, FL + 2.11 - 0.09 * q, 0xe9e4d6, -0.195) for q in range(4)]
 

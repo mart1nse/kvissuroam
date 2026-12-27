@@ -3138,6 +3138,15 @@ the sources, the tools in order and the checks.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
   `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
 
+## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
+Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
+a board of its own, no races. `tools/riga/speedway/README.md` has the sources, the tools in order and the checks.
+- A track of the rallycross's kind on a name of its own: what `main.js` does for it is gathered in `src/race/speedlap.js`, what the server does goes by `isCourse(track)` (`worker/index.js`). Another small track in a
+  city that has `rx` already takes the same way.
+- Its two map squares and two photo tiles are shared with the circuit: after a new bake or the circuit's `again.sh` run `ground.py` and `paint.py` there, last. Nothing of the circuit's lap changes.
+- Banking is the rebuilt track's (3 and 7 %, off the organisers' picture he sent), not the older laser flight's.
+- `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
+
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
 new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu and Tallinn since 24 Dec, Finland since 26 Dec. Each has a

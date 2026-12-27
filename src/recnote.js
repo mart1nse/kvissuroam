@@ -23,7 +23,7 @@ const TRACKS = {
   rapla: { lap: 'RAPLA KART', rx: 'RAPLA SUPERMOTO', drift: 'RAPLA KART DRIFT' }, // (live since 19 Dec 2026; ?rapla=0 off)
   hameenlinna: { lap: 'AHVENISTO', rx: 'AHVENISTO RALLYCROSS' }, // (Finland's two, live since 26 Dec 2026)
   helsinki: { lap: 'HELSINKI THUNDER', ...(VANTAA_PRACTICE ? {} : { rx: 'VANTAA KART', drift: 'VANTAA KART DRIFT' }) },
-  riga: { lap: 'BIKERNIEKI' }, // (?riga=1 alone)
+  riga: { lap: 'BIKERNIEKI', speed: 'BIKERNIEKI SPEEDWAY' }, // (?riga=1 alone)
 };
 const CITY_WORD = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA', helsinki: 'HELSINKI', riga: 'RĪGA' };
 const figure = (track, r) => (track === 'drift' ? `${r.pts.toLocaleString('en-US')} PTS` : track === 'jump' ? `${r.m.toFixed(1)} M` : track === 'tower' ? `${(r.ms / 1000).toFixed(2)} S` : fmtTime(r.ms / 1000, track === 'velo' ? 3 : 2));

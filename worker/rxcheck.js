@@ -10,6 +10,7 @@ import { SM_RULES } from '../src/race/smrules.js';
 import { TAPA_RX } from '../src/race/taparules.js';
 import { VANTAA_RX } from '../src/race/vantaarules.js';
 import { AHVRX_RX } from '../src/race/ahvrxrules.js';
+import { SPEED_RX } from '../src/race/speedwayrules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -78,3 +79,5 @@ export const TAPA_CHECK = rxChecker(TAPA_RX);
 export const VANTAA_CHECK = rxChecker(VANTAA_RX);
 // (Ahvenisto's rallycross, Hämeenlinna's room: src/race/ahvrxrules.js, 25 Dec 2026)
 export const AHVRX_CHECK = rxChecker(AHVRX_RX);
+// (the Biķernieki speedway, Riga's room, on the track name 'speed': src/race/speedwayrules.js, 27 Dec 2026)
+export const SPEED_CHECK = rxChecker(SPEED_RX);

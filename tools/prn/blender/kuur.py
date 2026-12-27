@@ -140,4 +140,5 @@ for u, v in ((13.8, -1.2), (13.8, -8.0), (50.4, -1.1), (59.8, -1.1)): pot(i, u, 
 WBi = Line(WB.p(0, -0.4), WB.p(WB.L, -0.4), (0, 1))
 for u, c in ((5.4, 0xd8b98c), (7.6, 0x9fb0b0), (9.8, 0xc7a98f), (12.0, 0xb7b98c)): panel(i, WBi, WBi.at(u, 0), Y + 1.5, 1.2, 1.5, c, BEAM, 0.0, 'flat', lambda a, b, c=c: mixed(c, 0xf6ead0, max(0.0, 1 - 2.6 * math.hypot(a - 0.5, b - 0.62))))
 back_ = Line(B.p(0, -0.4), B.p(B.L, -0.4), (0, 1)); letters(i, back_, back_.L / 2 - width('KUURSAAL', 0.9) / 2, Y + 4.1, 'KUURSAAL', 0.9, BEAM, 0.05, 'lit render')
+H.bright, H.open = 0.5, True      # (the low evening sun comes in at the windows)
 finish(power=1.3)

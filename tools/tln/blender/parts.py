@@ -306,7 +306,7 @@ def pack(kit):
         seen = {}
         for f in kit.f:
             if f.part != part: continue
-            g = GRAIN.get('panes' if part.startswith('curtain') else part, 2.0) * kit.fine.get(part, 1)
+            g = GRAIN.get('panes' if part.startswith('curtain') else part.split('~')[0], 2.0) * kit.fine.get(part, 1)
             if f.uv: T = f.uv
             elif abs(f.n[1]) > 0.96: T = [(p[0], p[2]) for p in f.p]
             else:                                                # (level along the face, and up it: a wall's courses, a roof's rows)

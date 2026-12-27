@@ -43,8 +43,8 @@ def joints(k, line, s0, s1, y0, y1, o, ops=(), part='lit render', w=0.24, h=0.31
             a, z0, b, z1 = g.bounds; n = max(1, round((b - a) / step)); [line.sheet(k, part, a + (b - a) * j / n, a + (b - a) * (j + 1) / n, z0, z1, col, o) for j in range(n)]
 FLOOR_ = lambda a, b: (0xb9b5aa, 0xaeaaa0, 0xc0bcb1)[(a * 2 + b) % 3]
 ROOMS = {'n': (('lit slabs', FLOOR_, 1.2), (0xe6e2d6, 'lit boards'), BLUE), 'nw': (('lit slabs', FLOOR_, 1.2), (0x3c5f38, 'lit render'), BLUE), 'ne': (('lit render', 0x9d9a92, 1.6), (WHITE_, 'lit render'), SKY_),
-         'e': (('lit boards', lambda a, b: dim(0x84695a, 0.97 + 0.02 * ((a + b) % 3)), 1.6), (0x3a7350, 'lit slabs'), 0xd2d6d0), 'w': (('lit render', 0x37465f, 1.6), (WHITE_, 'lit render'), MINT),
-         **{q: (('lit boards', PLANK, 1.6), (0xc9a676, 'lit boards'), c) for q, c in (('s', CREAM), ('se', 0x2b4b3a), ('sw', CREAM))}}
+         'e': (('lit strips', lambda a, b: dim(0x84695a, 0.97 + 0.02 * ((a + b) % 3)), 1.6), (0x3a7350, 'lit slabs'), 0xd2d6d0), 'w': (('lit render', 0x37465f, 1.6), (WHITE_, 'lit render'), MINT),
+         **{q: (('lit strips', PLANK, 1.6), (0xc9a676, 'lit boards'), c) for q, c in (('s', CREAM), ('se', 0x2b4b3a), ('sw', CREAM))}}
 IN = octa(-2.6, -43.6, -11.6, 34.2, 22.3); part_of = {}
 for a, b, c, d in zip(R1, R1[1:] + R1[:1], IN[1:] + IN[:1], IN):
     p = Polygon([a, b, c, d]); m = lerp(lerp(a, b, 0.5), lerp(c, d, 0.5), 0.5); q = ('n' if m[1] > -12 else 's' if m[1] < -34 else '') + ('e' if m[0] < 2 else 'w' if m[0] > 20 else ''); part_of[q] = p; (fp, fc, fs), (cc, cp), _ = ROOMS[q]
@@ -66,7 +66,7 @@ for l in H.F:                                                            # (to t
     for e in (-1, 1) if ways_ and l is N else (): c = s + e * (o.w / 2 + 0.95); q.sheet(i, 'lamp', c - 0.46, c + 0.46, Y + 0.45, Y + 2.2, 0xaeb2d2, 0.15, True)
 
 # ---------------------------------------------------------------- the hall: red parquet, grey blue walls with a row of small lit squares on top, boards on black ribs up to the skylight
-hall(Polygon(R1), 'lit boards', PARQUET, None, 1.7); H.base = [(R1, Y, 66.8), (GROUND, Y, RING)]; EAVES = 66.75
+hall(Polygon(R1), 'lit strips', PARQUET, None, 1.7); H.base = [(R1, Y, 66.8), (GROUND, Y, RING)]; EAVES = 66.75
 wide = 5.0
 for l in sides(R1):
     straight = abs(l.n[0]) > 0.98 or abs(l.n[1]) > 0.98; ops = [Op(l.at(MU, MV), wide, Y, 62.75, 'flat')] if straight else []; c = ROOMS[way_of(l.n)][2]
@@ -81,9 +81,8 @@ def first_(q): j = min(range(len(q)), key=lambda j: (round(-q[j][1], 1), q[j][0]
 rounds = [(first_(in_(R1, 0.4)), EAVES)] + [(first_(in_(STEP[j][0], 0.05)), STEP[j - 1][1] - 0.12) for j in range(1, 5)] + [(first_(SKY8), SKY_Y)]
 for j, ((A, ya), (B, yb)) in enumerate(zip(rounds, rounds[1:])):          # (each round of boards, lower and further out than the next; a dark lath where two meet)
     for q in range(8):
-        a, b, c, d = A[q], A[(q + 1) % 8], B[(q + 1) % 8], B[q]; n = max(1, round(math.dist(a, b) / 2.2)); mid = lerp(lerp(a, b, 0.5), lerp(c, d, 0.5), 0.5); out = (MU - mid[0], MV - mid[1], -9)
-        for x in range(n):
-            t0, t1 = x / n, (x + 1) / n; i.face('lit boards', [(*lerp(a, b, t0), ya), (*lerp(a, b, t1), ya), (*lerp(d, c, t1), yb), (*lerp(d, c, t0), yb)], dim(BOARDS, 0.97 + 0.03 * (j % 2)), out)
+        a, b, c, d = A[q], A[(q + 1) % 8], B[(q + 1) % 8], B[q]; mid = lerp(lerp(a, b, 0.5), lerp(c, d, 0.5), 0.5); out = (MU - mid[0], MV - mid[1], -9)
+        i.face('lit boards', [(*a, ya), (*b, ya), (*c, yb), (*d, yb)], dim(BOARDS, 0.97 + 0.03 * (j % 2)), out)      # (whole: a small one at a fold has its light in its corners)
         i.bar('lit render', (*a, ya - 0.05), (*b, ya - 0.05), 0.1, 0.12, RIB, 'azt') if j else None
 for q in range(8):                                                       # (the ribs: up from the floor in each corner, then under the boards to the skylight)
     path = [(*lerp(p[q], (MU, MV), 0.35 / math.dist(p[q], (MU, MV))), y - 0.42) for p, y in rounds]; a = path[0]; i.bar('lit render', (a[0], a[1], Y), a, 0.34, 0.5, RIB, 'az'); post(a[0], a[1], 0.25, 0.25, 66.0)
@@ -230,10 +229,11 @@ for u in (MU - 7.2, MU - 3.6, MU + 3.6, MU + 7.2):                        # (rou
     k.lathe('concrete', u, -0.75, [(0.23, 59.4), (0.23, 62.9)], BLUE, 12, cap=False); post(u, -0.75, 0.24, 0.24, 62.85); q = 0.23 * math.cos(math.pi / 12) + 0.004
     for y in np.arange(59.8, 62.8, 0.42): k.lathe('concrete', u, -0.75, [(0.236, y - 0.011), (0.236, y + 0.011)], 0x8d97b2, 12, cap=False)
     for t in range(12): a = math.pi * (t + 0.0) / 6; k.bar('concrete', (u + 0.232 * math.cos(a), -0.75 + 0.232 * math.sin(a), 59.4), (u + 0.232 * math.cos(a), -0.75 + 0.232 * math.sin(a), 62.9), 0.014, 0.014, 0x8d97b2, 'az')
-roof(OUTER, R0, R0 + 0.35, TAR, PANEL, wallcol=PANEL)
+ring = lambda p, j: Polygon(p).difference(Polygon(STEP[j][0]).buffer(-0.5, join_style=2)) if j < len(STEP) else Polygon(p)      # (open where the next step stands, less the 0.35 `roof` takes off an outline: a whole sheet cut the hall's light in layers)
+roof(ring(OUTER, 0), R0, R0 + 0.35, TAR, PANEL, wallcol=PANEL)
 low = R0
 for j, (p, y, _) in enumerate(STEP):
-    roof(p, y, y + 0.35, TAR, PANEL, wallcol=PANEL)
+    roof(ring(p, j + 1), y, y + 0.35, TAR, PANEL, wallcol=PANEL)
     for l in sides(p):
         glazed = j == 0 and l.n[1] > 0.98; w = 0.95 if glazed else 1.35; n = max(1, int((l.L - 0.5) / w)); g = [Op(l.L / 2 + (q - (n - 1) / 2) * w, w - (0.12 if glazed else 0.3), low + 0.18, low + (0.98 if glazed else 0.72), 'flat') for q in range(n)] if j < 3 else []
         for o in g: window(l, o, PANEL, 0.1, FRAME, across=1, rows=9, sill=False, seen=False)
@@ -248,4 +248,5 @@ for e in (-1, 1):                                                         # (the
     for u in np.arange(a + 0.2, b, 0.3): v = -47.15 + 0.5 * (rnd.random() - 0.5); z = 60.75 + 0.2 * rnd.random(); k.box('paint', u - 0.08, u + 0.08, v - 0.08, v + 0.08, z, z + 0.1, dim(0xc4574f, 0.85 + 0.3 * rnd.random()), 'b')
     post((a + b) / 2, -47.15, (b - a) / 2, 0.45, 60.9)
 H.hide = Polygon(OUTER).buffer(0.7, join_style=2)
+H.bright, H.open = 0.5, True      # (the low evening sun comes in at the windows)
 finish(ground=60.0, free=Polygon(OUTER).buffer(1, join_style=2), power=1.3)

@@ -24,11 +24,11 @@ yard = gate('the yard', N, N.at(*uv(-2745.8, 2122.8)), 3.3, 2.9, 'flat', far=3.0
 # ---------------------------------------------------------------- the three rooms
 A1, A2 = 0.9, 11.2                                                     # (the walls between them, by u)
 FOYER, GREAT, KINO = IN.intersection(box(A1, -20, A2, 5)), IN.intersection(box(A2 + 0.4, -20, 31, 5)), IN.intersection(box(-20, -20, A1 - 0.4, 5))
-hall(FOYER, 'lit boards', lambda a, b: dim(0x3b3431, 0.985 + 0.015 * ((a * 2 + b) % 3)), None, 1.6); tiles(i, 'lit render', FOYER, FOY, 1.8, MILK, -1); under(over, 'the foyer', FOYER, FOY, 1.0)
-hall(GREAT, 'lit boards', 0xb48e66, None, 1.6, cy=HALL_); tiles(i, 'lit render', GREAT, HALL_, 2.2, 0x6a6266, -1); under(over, 'the great hall', GREAT, HALL_, 1.0)
+hall(FOYER, 'lit strips', lambda a, b: dim(0x3b3431, 0.985 + 0.015 * ((a * 2 + b) % 3)), None, 1.6); tiles(i, 'lit render', FOYER, FOY, 1.8, MILK, -1); under(over, 'the foyer', FOYER, FOY, 1.0)
+hall(GREAT, 'lit strips', 0xb48e66, None, 1.6, cy=HALL_); tiles(i, 'lit render', GREAT, HALL_, 2.2, 0x6a6266, -1); under(over, 'the great hall', GREAT, HALL_, 1.0)
 CAFE, CUT = KINO.intersection(box(-20, -3.5, A1, 5)), KINO.intersection(box(-20, -20, A1, -3.5)); LOW = Y + 3.2                          # (the café along its windows, open to the seats)
-hall(CUT, 'lit boards', 0x6a5a50, None, 1.6, cy=BOX_); tiles(i, 'lit render', CUT, BOX_, 1.8, 0x3a383e, -1); under(over, 'the Black Box', KINO, BOX_, 1.0)
-hall(CAFE, 'lit slabs', lambda a, b: dim(0x5f5349, 0.96 + 0.04 * ((a * 2 + b) % 3)), None, 1.2, cy=LOW); tiles(i, 'lit render', CAFE, LOW, 1.8, 0x2b2623, -1)
+hall(CUT, 'lit strips', 0x6a5a50, None, 1.6, cy=BOX_); tiles(i, 'lit render', CUT, BOX_, 1.8, 0x3a383e, -1); under(over, 'the Black Box', KINO, BOX_, 1.0)
+hall(CAFE, 'lit strips', lambda a, b: dim(0x5f5349, 0.96 + 0.04 * ((a * 2 + b) % 3)), None, 1.2, cy=LOW); tiles(i, 'lit render', CAFE, LOW, 1.8, 0x2b2623, -1)
 v0, v1 = FOYER.bounds[1], FOYER.bounds[3]; s = lambda u, v, l: l.at(u, v)
 
 # the walls inside: the foyer white over a red skirting, with the high window over the yard's door; the hall in upright timber; the Black Box dark
@@ -123,4 +123,5 @@ for n, u in enumerate((-8.9, -5.6, -2.4)):
 for u in (-10.25, -0.35): plant(i, u, -0.95, 2.0, col=0x6a6460)
 for u in (-7.25, -4.0): sofa(i, u, -0.85, (1, 0), 0.8, 0xd8cdbd)
 solid(6.5)
+H.bright, H.open = 0.5, True      # (the low evening sun comes in at the windows)
 finish(power=1.15)

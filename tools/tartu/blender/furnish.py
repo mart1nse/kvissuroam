@@ -8,6 +8,15 @@ from sights import *                                                   # noqa: F
 INKY, SMOKE, CLAY = 0x2c2a2b, 0x4a4643, 0xb98a6c
 
 
+_finish = finish                                                         # noqa: F405
+def finish(**o):                                                         # noqa: F811
+    """What is of wood here is sawn and planed: oiled wood shows its fine staves (`strips`), painted wood its paint alone. (`wood` is the grain of rough planks out of doors: on
+    a pew or a table it is waves a hand wide.)"""
+    for f in kit('in').f:
+        if f.part == 'lit wood': r, g, b = np.mean([c[:3] for c in f.c], 0); f.part = 'lit strips' if r > g > b and b < 0.55 * r else 'lit render'
+    _finish(**o)
+
+
 def framed(line, s, w): return Line(line.p(s - w / 2), line.p(s + w / 2), line.n)
 def back(line, o=0.0):
     """The same wall looked at from its other side, o behind it."""
@@ -229,7 +238,8 @@ def pot(k, u, v, h=2.0, r=0.32, col=CLAY, crown=0.7, solid=True, leaf=0x6f8f58):
     for i in range(26):
         a, t = i * 2.4, (i % 7) / 7; q = crown * (0.35 + 0.65 * rnd.random()); c, s = math.cos(a), math.sin(a); z = f + h - crown * 0.7 + crown * 1.3 * t; b = 0.17 + 0.08 * rnd.random(); g = dim(leaf, 0.75 + 0.55 * rnd.random())
         F = [(u + c * 0.06, v + s * 0.06, z), (u + c * q * 0.55 - s * b, v + s * q * 0.55 + c * b, z + 0.16), (u + c * q, v + s * q, z + 0.05), (u + c * q * 0.55 + s * b, v + s * q * 0.55 - c * b, z + 0.16)]
-        for up in (1, -1): k.face('lit render', F, g if up > 0 else dim(g, 0.7), (c * 0.01, s * 0.01, up))
+        for T in (F[:3], [F[0], F[2], F[3]]):                             # (folded along its middle; as one bent face its two sides would shade one another black)
+            for up in (1, -1): k.face('lit render', T, g if up > 0 else dim(g, 0.7), (c * 0.01, s * 0.01, up))
     if solid: post(u, v, r, r, f + 1.4)
 def lounger(k, u, v, way, col=0xe9e1d2, y=None, L=1.9, w=0.8, frame=0x6a4a34):
     """A low couch to lie on, its raised head at the end `way` points to."""

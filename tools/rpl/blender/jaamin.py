@@ -6,7 +6,7 @@ the first two follows from them, the café and all that stands inside is made up
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tartu', 'blender'))
-from sights import *                                                   # noqa: E402,F403
+from furnish import *                                                  # noqa: E402,F403
 
 BRICK, CREAM, GREEN, TIMBER, DOORC, FLOOR2 = 0x9e4836, 0xf0e7d3, 0x6f8f7c, 0x9a6b45, 0x6d4a36, 0xb9a58c
 RAPLA_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rapla.ttf')   # (that word is always in this one)
@@ -26,7 +26,7 @@ U1, U2 = 4.8, 19.1; HALL_ = IN.intersection(box(U1, -20, U2, 0)); PORCH = IN.int
 checks = lambda a, b: (0xd8cdb8, 0x9f8c78)[(a + b) % 2]
 hall(HALL_, 'lit slabs', checks, None, 0.8, cy=65.9); vault(HALL_.intersection(box(0, RID, 30, 0)), vault_, 1.6, CREAM, 'lit boards'); vault(HALL_.intersection(box(0, -20, 30, RID)), vault_, 1.6, CREAM, 'lit boards'); under(over, 'the hall', HALL_, vault_, 1.0)
 hall(PORCH, 'lit slabs', checks, None, 0.8, cy=65.4); PC = 65.1; tiles(i, 'lit boards', PORCH, PC, 1.2, CREAM, -1); under(over, 'the porch', PORCH, PC, 0.5)
-hall(CAFE, 'lit boards', FLOOR2, None, 1.6, cy=65.9); vault(CAFE.intersection(box(0, RID, 30, 0)), vault_, 1.6, CREAM, 'lit boards'); vault(CAFE.intersection(box(0, -20, 30, RID)), vault_, 1.6, CREAM, 'lit boards')
+hall(CAFE, 'lit strips', FLOOR2, None, 1.6, cy=65.9); vault(CAFE.intersection(box(0, RID, 30, 0)), vault_, 1.6, CREAM, 'lit boards'); vault(CAFE.intersection(box(0, -20, 30, RID)), vault_, 1.6, CREAM, 'lit boards')
 
 # the walls: cream over a green dado of boards, the station's own tall windows
 dado = (1.1, GREEN, 'lit boards'); gab = lambda l, a, b: [(s, vault_(*l.p(s, -0.4))) for s in sorted({a, b, *([l.at(l.a[0], RID)] if abs(l.d[1]) > 0.5 and a < l.at(l.a[0], RID) < b else [])})]
@@ -118,4 +118,5 @@ for j in range(3):
     for q in np.arange(s0 + 0.12, s1 - 0.1, 0.19): r = 0.045 + 0.03 * rnd.random(); i.lathe('lit render', *l.p(q, 0.15), [(r, Y + 1.29 + 0.42 * j), (r, Y + 1.29 + 0.42 * j + 0.1 + 0.16 * rnd.random()), (r * 0.5, Y + 1.58 + 0.42 * j)], rnd.choice((0xd9b27a, 0xa8685a, 0x7f9f8c, 0xefe4cd, 0x7a6248)), 7)
 l.sheet(i, 'lit render', s0 + 0.2, s1 - 0.2, Y + 2.62, Y + 3.5, 0x3b4642, 0.03); [letters(i, l, (s0 + s1 - width(t, 0.17)) / 2, Y + y_, t, 0.17, 0xf4ead2, 0.04, 'lit paint', 0.0) for t, y_ in (('KOHV  2.80', 3.18), ('PIRUKAS  1.90', 2.9))]
 for u_, v_, c in ((20.5, -1.7, 0xa8423f), (22.7, -1.7, 0x6f8f7c), (20.4, -11.7, 0x6f8f7c)): cafe(i, u_, v_, c)
+H.bright, H.open = 0.5, True      # (the low evening sun comes in at the windows)
 finish(power=1.25)

@@ -253,6 +253,9 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
   limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says
   nothing gets it on its six largest halls, by what they are laid of (`GLOSS`).
+- `H.open` lets the sky and the low sun in at the windows. The sun stands where the city's sky has it (`begin`'s `sun`; Pärnu's sets further south than the others'). Look at a draft with it
+  and without: a wall that is one sheet thick lets the sun through its foot.
+- `furnish.py` tells wood by its colour: what is oiled gets `strips`, what is painted no grain. `wood` is for rough planks out of doors: on a pew it is waves a hand wide.
 - Floors and walls by their own scans (`tools/bake/inside_tiles.py`, all CC0): `lit terrazzo`, `polished` (granite slabs of 80 cm), `marble`, `parquet`, `strips`, `glazed`, `limestone`, `rock`,
   `stacked`, `stencil`, beside the ones that are there. They are near grey: the face's colour says which stone it is.
 - `naves.py` has `coffers`, `lustre` (a chandelier), `panelled` walls, `boxpews`, `saint`, `sconce`, `icon` (a painted panel; no face on it) besides what it had.

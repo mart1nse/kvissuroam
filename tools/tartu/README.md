@@ -198,6 +198,11 @@ the rink of the ice hall is ice (`H.ice`): three tenths of a tyre's grip, under 
 are roofs in the plan, what is under them a ceiling for the camera (`H.under`). `H.fat` makes the goods in the shops broader and fewer: the house has 90 thousand triangles inside
 with it, 120 without. The survey's house 3829 goes on to the west (Euronics, H&M): the ice hall stands in a hole in it.
 
+Kvissentali's Magaziin (`magaziin.py`, 27 Dec 2026; Martin: "kvissentali magaziin to be drivable") is the seventh, one room of 40 by 36 m. The survey is older than the house, so
+there is nothing of it to hide. Its place among the road's and Circle K's things was made by hand in `src/world/astelpaju.js`, which keeps the car park and the junipers. The outline is
+the Land Board's, the front and the place of its door are from his photographs, the door is widened; the goods gate on the south side and the whole inside are made up. Its red and
+blue are the chain's own: `parts.hold(0.3)` keeps more of a colour than the towns' pastel does.
+
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs] [way=<words>]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.
@@ -292,3 +297,22 @@ theirs (`frame.mine`) and keep the others' rows and names in the shared table an
 After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tartu <dump.json>`, then
 `python3 -I tools/bake/roadwear.py city=tartu dump=<dump.json>` (under a minute; `wear/` and `src/world/tartu/wearlist.json`, Rõngu's with them).
 An edge that lies wrong is mended in that tool, never in the game (its head says how they are found). (Pärnu: `parnu` for the dump, `city=prn` for the bake.)
+
+## The sights' own insides
+
+Martin, 27 Dec 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". A
+sight whose outside another recipe draws gets its inside from a recipe of its own over `halls.py` and `inside.py` (walls with openings cut out of them, windows seen from
+inside with the evening's light falling in, vaults, pillars, beams): it writes only `<name>in.bin` and `<name>plan.json`, and a line without `houses` in `malls.js`. The outside
+recipe leaves the doorways open: no leaves, no `S.wall` or `S.solid` across them. Where the map's ground swells up under a house (it was guessed there) `H.dig` lowers it, deep along the walls, hardly at a door.
+A doorway is as wide as a car needs, 3.2 m at least, where the real one is; what is known and what is made up stands at the head of each recipe.
+
+St John's church (`jaanihall.py`, outside `jaani.py`) is the first: in from the street through the wall's gap and the great west doorway, under the tower, along the nave, out by the
+north door. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `CITY=tartu node tools/hel/marks-test.mjs only=jaani`, `node tools/freeze-profile.cjs route=jaani q=city=tartu`.
+
+The railway station (`vaksalhall.py`, outside `vaksal.py`): up the square's steps into the tall middle hall, a waiting room to the west and a buffet to the east, three doors out to the platform.
+The doors are where the house has them (widened to 3 m); no floor plan was found, so the rooms' walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
+porch's steps run out 4.9 m so that a car climbs them. From the rails nobody gets up onto the platform (0.8 m), so those drives are one way in `malls-test.mjs vaksalhall`. Route `vaksal`.
+
+The town hall (`raekodahall.py`, outside `raekoda.py`): up the front steps (5 m of them now, a car's slope) into the vestibule with its stair, through two arches a side into the visitors' room
+(south) and the pharmacy (north), out at the back between the parked cars (`ULIKOOLI_CARS` in `ulikooli.js` leaves the way free). The front door, windows and storeys are the house's; the back door, the
+walls inside and which room is whose are guessed. Route `raekoda`.

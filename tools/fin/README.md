@@ -774,4 +774,4 @@ outline, eaves and ridges, with its doorways open, and `in_<name>.py` its halls.
 - In a narrow way the door leaves are folded round against the wall (`gate(..., leaves='flat')`), or a car that turns at once hangs on one.
 - What is drawn solid is solid to its end: the prison's stairs stopped a car 0.7 m short of their landing, and the wall test went on behind them.
 - After a change: `node tools/coplanar.mjs public/data/hml/bake [name]` and `.../bake/halls [name]`, then `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=hameenlinna <name>`
-  (`only=drives`, `walls`, `touch` side by side) and `marks-test.mjs city=hameenlinna only=<its line>`.
+  (`only=drives`, `walls`, `touch` side by side) and `marks-test.mjs city=hameenlinna only=<its line>`; `freeze-profile route=hmlhalls q=city=hameenlinna` drives through five of them.

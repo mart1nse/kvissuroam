@@ -202,6 +202,18 @@ Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.
 
+### The same in another city (27 Dec 2026)
+
+A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hml, tln, prn, rpl, riga). Its ground is that map's, its two files go to
+`public/data/<map>/bake/halls/`, its plan to `src/world/<map>/halls/<name>.json`. In the game: a list in `src/world/<map>/halls.js`,
+`export const { hallsWorld, createHalls } = hallsOf([{ plan: STATION }, { plan: MUSEUM, houses: [['4_1', 1234]], also: [] }]);` (`hallsOf` in
+`src/world/tartu/halls.js`), and one line in `src/cities/<city>.js` that exports both; `src/main.js` asks for them by itself (`DRIVE_IN` in `src/city.js`).
+- A sight whose outside another recipe draws has no `houses` and nothing but `in` and `near` in its recipe: open its doorways in that other recipe (no
+  door leaves, no walls or `free` boxes across them in its plan) and set the inside behind them.
+- A house of the survey is taken away inside `hide` alone, in every city's way of drawing houses, Hämeenlinna's own too.
+- `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
+  a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
+
 ## Delta, open on its ground floor
 
 Martin, 26 Dec 2026: "tartu delta keskus. open up all the entrances to the inside of it so you can drive through it". The university's Delta centre and

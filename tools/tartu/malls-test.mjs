@@ -1,14 +1,16 @@
 // Tartu's shopping centres and halls one drives into (src/world/tartu/halls.js, tools/tartu/blender/<name>.py): a robot goes in and out by every
 // door, along the ways between them, at every wall it can reach at full throttle, and is dropped on the roofs.
 //   node tools/tartu/malls-test.mjs [name ...] [port=5198] [q=<extra query>] [touch] [only=drives|walls|roofs]
-//     [way=<a drive's words>]
+//     [way=<a drive's words>] [city=tartu|helsinki|hameenlinna|tallinn|parnu|rapla|riga]
+// (another city's: src/world/<map>/halls/*.json, their ways through, roofs and short runs in src/world/<map>/halls/drives.mjs)
 // (dev server; a page a house, two at once; the drives need no drawing. No name: all of them.)
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2), opt = (k, d) => (args.find((a) => a.startsWith(`${k}=`)) || `${k}=${d}`).slice(k.length + 1), touch = args.includes('touch'), only = opt('only', '');
-const DIR = new URL('../../src/world/tartu/', import.meta.url), read = (n) => JSON.parse(readFileSync(new URL(`${n}plan.json`, DIR)));
-const ALL = [...readFileSync(new URL('malls.js', DIR), 'utf8').matchAll(/from '\.\/(\w+)plan\.json'/g)].map((m) => m[1]);
+const CITY = opt('city', 'tartu'), MAP = { helsinki: 'hel', hameenlinna: 'hml', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', riga: 'riga' }[CITY];
+const DIR = new URL(MAP ? `../../src/world/${MAP}/halls/` : '../../src/world/tartu/', import.meta.url), read = (n) => JSON.parse(readFileSync(new URL(MAP ? `${n}.json` : `${n}plan.json`, DIR)));
+const ALL = MAP ? readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)) : [...readFileSync(new URL('malls.js', DIR), 'utf8').matchAll(/from '\.\/(\w+)plan\.json'/g)].map((m) => m[1]);
 const names = args.filter((a) => ALL.includes(a)), LIST = names.length ? names : ALL;
 // the ways through, from door to door (in the house's frame, u and v)
 const DRIVES = {
@@ -55,6 +57,7 @@ const ROOFS = {
   kvartal: [[88, -40, 28.8], [10, -40, 21.4], [63, -45, 21.65], [21, -55, 14.4], [55, -15, 28.8], [80, -96, 9.3]],
   lounakeskus: [[60, -6, 47.2], [60, -17, 50.1], [60, -50, 47.8], [-55, -60, 47.9], [150, -41, 55.42], [-55, -130, 69.5], [20, -160, 46.2], [60, -100, 57.5], [-45, -151.8, 44.99], [-15, -60, 52.7]],
 };
+if (MAP && existsSync(new URL('drives.mjs', DIR))) { const m = await import(new URL('drives.mjs', DIR)); Object.assign(DRIVES, m.DRIVES); Object.assign(SHORT, m.SHORT); Object.assign(ROOFS, m.ROOFS); }
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let wrong = 0;
 async function test(name) {
@@ -63,7 +66,7 @@ async function test(name) {
   await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => say(false, 'ERROR', 'the page:', e.message));
-  await p.goto(`http://127.0.0.1:${opt('port', '5198')}/?drive&nointro&city=tartu&xmas=0&gfx=low${opt('q', '')}`, { timeout: 120000 });
+  await p.goto(`http://127.0.0.1:${opt('port', '5198')}/?drive&nointro&city=${CITY}${CITY === 'riga' ? '&riga=1' : ''}&xmas=0&gfx=low${opt('q', '')}`, { timeout: 120000 });
   await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 120000 });
   await p.evaluate(async ([x, z, r]) => { __game.renderer.render = () => {}; __game.place({ x: x + r + 12, z, yaw: 0 }); await __game.world.loadAround(x, z, r + 120); }, [...PLAN.c, PLAN.r]);
   await p.waitForTimeout(1500);

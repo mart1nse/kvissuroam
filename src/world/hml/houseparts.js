@@ -9,6 +9,7 @@
 import { WALLS, wallsOf } from '../housewalls.js';
 import { createPartCopies } from '../partkit.js';
 import { GLOW, LAMP, ROOMS } from '../rooms.js';
+import { hollowIn } from '../tartu/hollow.js';
 import { HOUSE, EDGE, REC, PARTS, columnsOf, cellOf, footOf, storeysOf } from './houses.js';
 
 export const HOUSEPARTS = !/[?&]houseparts=0/.test(typeof location === 'undefined' ? '' : location.search);
@@ -33,12 +34,13 @@ const hex = (r, g, b) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, M
 function partsOf(world, s, hg, D, i0, i1, out) {
   const { pq, nq, cq, kq } = D, rec = kq[i0] >> 3, X = s.x0, Z = s.z0;
   if (rec === REC.shed || rec === REC.church) return;
+  const hol = hollowIn(s), gone = (x, z) => hol !== null && hol(D.bq[i0], x, z);        // (none on a house that a place stands in for)
   const { y0, seed } = footOf(D, s, hg, i0, i1), sd = seed / 127, s7 = frac(sd * 7.31), s3 = frac(sd * 3.77);
   const block = rec >= REC.oldblock && rec <= REC.newblock, slim = rec >= REC.boardd && rec !== REC.rend, wood = rec === REC.villa || rec === REC.rinta || rec === REC.modern || rec === REC.board || rec === REC.batten;       // (wood: with casings)
   const small = wood || rec === REC.brick || rec === REC.mbrick || rec >= REC.board;
   W.length = 0; B.length = 0;
   let roofK = 0, ridge = -1e9, cap = null, base = 0xffffff;
-  const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
+  const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { if (!gone(x, z)) out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
   for (let i = i0; i < i1;) {
     const part = kq[i] & 7, quad = part !== 1 && part !== 3 && part !== 4, a = i * 3;
     if (quad) {
@@ -92,7 +94,7 @@ function partsOf(world, s, hg, D, i0, i1, out) {
     const yaw = Math.atan2(-w.uz, w.ux), sh = w.top / w.nf, hy = Math.min(HOUSE.h[rec], sh - HOUSE.sill[rec] - 0.4);
     const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, 0, sx, sy, sz, col, solid);
     // (a light in this wall, for the pavement before it: src/world/alive.js)
-    const lit = (u, y, win, wide, lamp) => { if (ROOMS) out.push(GLOW, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, win, seed * 977 + rec, wide, lamp, 0, -w.Lc); };
+    const lit = (u, y, win, wide, lamp) => { if (ROOMS && !gone(w.ax + w.ux * u, w.az + w.uz * u)) out.push(GLOW, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, win, seed * 977 + rec, wide, lamp, 0, -w.Lc); };
     if (w.part === 7 && w.nf > 1 && w.L > 4) lit(w.L / 2, sh, w.nf, w.L, LAMP.wall);
     // the steps from a landing `d` deep down to the ground before it, `k` times a step's width
     const stairs = (u, d, k) => {

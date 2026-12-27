@@ -81,7 +81,23 @@ def bent(faces, most=9.0):
             for j in Q:
                 if i < j and 0.8 < sum(a * b for a, b in zip(faces[i].n, faces[j].n)) < 0.9996: out |= {i, j}
     def area(f): p = [np.array(q) for q in f.p]; return sum(np.linalg.norm(np.cross(p[i] - p[0], p[i + 1] - p[0])) for i in range(1, len(p) - 1)) / 2
-    return {i for i in out if area(faces[i]) < most}
+    out = {i for i in out if area(faces[i]) < most}; planes = {}
+    for i in out: n = faces[i].n; planes.setdefault((*(round(x, 2) + 0.0 for x in n), round(sum(a * b for a, b in zip(n, faces[i].p[0])), 2) + 0.0), []).append(i)
+    mine = {id(faces[i]) for i in out}
+    by = {}                                                                 # (but a wall that a vault springs from is flat however its foot leans on it: some metres of one plane both ways)
+    for f in faces:
+        g = (*(round(x, 2) + 0.0 for x in f.n), round(sum(a * b for a, b in zip(f.n, f.p[0])), 2) + 0.0)
+        if g in planes: by.setdefault(g, []).append(f)
+    for g, Q in planes.items():
+        n = np.array(g[:3]); n /= np.linalg.norm(n); t = np.array([1.0, 0, 0]) if abs(n[1]) > 0.96 else np.array([n[2], 0, -n[0]]); t -= n * (t @ n); t /= np.linalg.norm(t); b = np.cross(n, t)
+        flat = lambda f: Polygon([(np.array(p) @ t, np.array(p) @ b) for p in f.p]).buffer(0.02, join_style=2)
+        try: whole = unary_union([flat(f) for f in by[g]])
+        except Exception: continue
+        for w in getattr(whole, 'geoms', [whole]):
+            x0, y0, x1, y1 = w.bounds
+            wide = min(x1 - x0, y1 - y0)                                    # (and a pier's face, narrower: where a part of it is flat already, or its light would change in a line across it)
+            if wide > 2.5 and w.area > 8 or wide > 0.9 and any(w.contains(flat(f).centroid) for f in by[g] if id(f) not in mine): out -= {i for i in Q if w.contains(flat(faces[i]).centroid)}
+    return out
 
 
 def shared(faces, got):
@@ -95,6 +111,17 @@ def shared(faces, got):
     for t in range(3):                                                      # (and the baking's own noise out of a vault: twice a third of the way to the face's mean and on to the next one's)
         for Q, S in G: out[Q] = S @ out[Q]
         if t < 2: m = np.stack([np.bincount(own, out[:, c]) for c in range(3)], 1) / many; out = out * 0.6 + m[own] * 0.4
+    return out
+
+
+def evened(faces, got, m):
+    """The same light on all small things within some `m` metres that look one way: each asks a few ways of its own, so of a thousand seats or shells one came out black beside
+    a white one. Shared out over a grid of `m` and read back out of it between its points."""
+    p = np.array([q for f in faces for q in f.p], np.float64) / m; n = np.repeat(np.round(np.array([f.n for f in faces]) * 1.5).astype(np.int64), [len(f.p) for f in faces], 0) + 2
+    lo = np.floor(p).astype(np.int64); t = p - lo; lo -= lo.min(0); way = n[:, 0] * 25 + n[:, 1] * 5 + n[:, 2]; K, W = [], []
+    for i in range(8): o = np.array([i & 1, i >> 1 & 1, i >> 2]); q = lo + o; K.append(((way * 4096 + q[:, 0]) * 4096 + q[:, 1]) * 4096 + q[:, 2]); W.append(np.prod(np.where(o, t, 1 - t), 1))
+    _, at = np.unique(np.concatenate(K), return_inverse=True); W = np.concatenate(W); w = np.bincount(at, W); out = np.zeros_like(got)
+    for c in range(3): sums = np.bincount(at, W * np.tile(got[:, c], 8)) / np.maximum(w, 1e-9); out[:, c] = (sums[at] * W).reshape(8, -1).sum(0)
     return out
 
 
@@ -247,7 +274,7 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
     if rest:
         q = solid_('small', rest, paint('small', 'diffuse'), 0.01, 0.16); hide(q); q.data.color_attributes.new('L', 'FLOAT_COLOR', 'CORNER'); q.data.color_attributes.active_color = q.data.color_attributes['L']; bpy.context.view_layer.objects.active = q; q.select_set(True)
         S.cycles.samples = 16 if QUICK else round(min(480, max(120, 3e6 / len(rest))))      # (a corner has no neighbours for the denoiser: with the picture's 24 a white dome stood in coloured streaks)
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); got = np.empty(len(q.data.loops) * 4, np.float32); q.data.color_attributes['L'].data.foreach_get('color', got); got = shared(rest, got.reshape(-1, 4)[:, :3]); q.select_set(False)
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); got = np.empty(len(q.data.loops) * 4, np.float32); q.data.color_attributes['L'].data.foreach_get('color', got); got = shared(rest, got.reshape(-1, 4)[:, :3]); got = evened(rest, got, H.even) if getattr(H, 'even', 0) else got; q.select_set(False)      # (H.even: a hall of a thousand seats)
         print('light: the small things', round(time.time() - t0, 1), 's', flush=True)
 
     # ---- how bright: the middle of what is driven on

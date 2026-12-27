@@ -142,3 +142,17 @@ def cloud(w, h, cells, seed=0, wrap=True):
         n = (lambda q, c: (q + 1) % c) if wrap else (lambda q, c: np.minimum(q + 1, c - 1)); I, J = n(i, a), n(j, b); at = lambda p, q: g[p][:, q]
         out += k * ((at(j, i) * (1 - fx) + at(j, I) * fx) * (1 - fy) + (at(J, i) * (1 - fx) + at(J, I) * fx) * fy); m += k
     return out / m
+
+
+def oiled(path, pieces):
+    """Paintings as oil on old cloth: no edge quite straight, soft strokes, the light on the middle of the matter and brown shade round it, a varnish gone yellow. pieces: [(where it is, the matter's
+    place in shares across and down, or None for one that is light all over) ...]."""
+    im = np.asarray(Image.open(path).convert('RGB'), np.float32).copy(); q = np.random.default_rng(12)
+    soft = lambda w, h, c: np.asarray(Image.fromarray(q.integers(0, 255, (max(2, h // c), max(2, w // c)), np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 127.5 - 1
+    for (x, y, w, h), m in pieces:
+        a, b = m or (0.5, 0.45); x, y, w, h = x - 4, y - 4, w + 8, h + 8; P = im[y:y + h, x:x + w]; U, V = np.meshgrid(np.arange(w), np.arange(h)); du, dv = 2.4 * soft(w, h, 7) + 1.0 * soft(w, h, 3), 2.4 * soft(w, h, 7) + 1.0 * soft(w, h, 3)
+        L = np.zeros_like(P)                                               # (each dot the mean of a short stroke along a way that wanders)
+        for s in (-2, -1, 0, 1, 2): g = 1.9 * soft(w, h, 26) if s == -2 else g; L += P[np.clip(V + dv + s * np.sin(g * 1.6), 0, h - 1).astype(int), np.clip(U + du + s * np.cos(g * 1.6), 0, w - 1).astype(int)] / 5
+        d = np.hypot((U / w - a) * 1.25, (V / h - b)); k = np.clip(1.16 - 1.0 * d ** 1.5 + 0.05 * soft(w, h, 3), 0.3, 1.2) if m else 1.03 + 0.05 * soft(w, h, 3); L = 255 * (L / 255 * k[..., None]) ** (1.22 if m else 1.0)
+        im[y:y + h, x:x + w] = L * (np.array((1.05, 0.98, 0.84), np.float32) if m else 1.0)
+    Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(path, quality=86, method=6); print(os.path.getsize(path) // 1024, 'KB with the paintings oiled')

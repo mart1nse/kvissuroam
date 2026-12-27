@@ -295,6 +295,7 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - A full bake takes 1 to 8 minutes on four processor cores, alone: never two at once. A house of many narrow strips (the Helsinki Cathedral's piers: three to five dots wide, nothing for the denoiser to
   go by) comes out smudged with the usual 24 ways a dot: `H.ways = 144` in its recipe. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
 - `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
+- `H.even` (m; none without): the light on small things that look one way is shared out over that many metres. A thousand seats or shells each ask a few ways of their own, and one came out black beside a white one.
 - `H.bright` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
 - A large house (a mall of 150 m) does not fit into 1024 dots: `H.dots = 1536` (a phone 768), `H.small` 2 to 2.5 m2 (what is smaller takes its light in its corners, 0.5 without) and
   `H.ways = 16` (ways followed a dot, 24 without: Blender's denoiser, `clean`, takes the grain out; without it hundreds of lamps left cloudy patches on the floors at four times as many). `H.bright` 0.44 there: white walls and pale floors at 0.6 burn out. All four are said before `finish`.

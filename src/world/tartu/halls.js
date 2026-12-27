@@ -109,7 +109,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   world.addSlab({ ...box, at: over(floorY) });
   if (decks.length) world.addSlab({ ...box, at: over(highest(decks)) });       // (a gallery or a footbridge inside, its ramp with it: under the roof, over the floor)
   world.addSlab({ ...box, at: over(highest(roofs)) });
-  world.addCeiling({ ...box, close: 0.1, at: over(ceilY) });
+  world.addCeiling({ ...box, close: 0.1, lit: !!PLAN.light, at: over(ceilY) });
   world.addFree(PLAN.free.map(([u, v, hx, hz]) => ({ x: X(u, v), z: Z(u, v), yaw: PLAN.yaw, hx, hz })));           // (the map had the house as solid down to the ground)
   if (PLAN.gone.houses.length) world.dropRoofs(PLAN.gone.houses.flatMap(([, base]) => PLAN.gone.outlines.map((p) => {
     const x = p.map((q) => q[0]), z = p.map((q) => q[1]);

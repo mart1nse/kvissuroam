@@ -288,7 +288,11 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - `lightmap.py` lets Blender's own renderer follow the light of `H.lamps`, the `lamp` faces, the windows (`H.open`) and the doorways, five times round the room, and lays it on the walls as
   one picture a house: `<name>in.webp` beside the `.bin` (1024 dots wide, 100 to 250 KB, `-s.webp` half as wide for a phone). A lamp has a pool, a bench its shade. What is smaller than a
   chair's seat has its light in its corners' colours. In the game (`src/world/halllight.js`) it is one picture a hall and one program for all: no lamp, no shadow, no drawing more.
-- A full bake takes 10 to 20 minutes on four processor cores, alone: never two at once. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
+- That light holds the shade of every nook already, so the outdoor corner shade (`src/corner.js`), worked out of the frame's own depths, is a quarter as strong while the camera is under such a hall's
+  ceiling (`roomPut` in `src/main.js`, `world.litRoom`; `?roomshade=1` whole): it lay over the baked one as dirt in the corners and dark bands across a vault, in every city. The sun's rays and the
+  drifting mist stay outside by the same word: both came in through the roof.
+- A full bake takes 1 to 8 minutes on four processor cores, alone: never two at once. A house of many narrow strips (the Helsinki Cathedral's piers: three to five dots wide, nothing for the denoiser to
+  go by) comes out smudged with the usual 24 ways a dot: `H.ways = 144` in its recipe. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
 - `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
 - `H.bright` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
 - `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn

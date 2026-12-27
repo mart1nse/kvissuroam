@@ -11,6 +11,7 @@ const WHOLE = 2.75;      // (SUN RAYS as the towns' line has it: the rays at the
 export function createRays({ phone = false, tight = false, sunOffset } = {}) {
   let canopy = null, reach = 100, steps = 24;
   const api = {
+    indoors: 0,          // (1 while the camera is in a hall one drives into: no rays fall through its roof)
     amount: WHOLE, light: 1, cloudAmount: 0, mistAmount: 0, air: null,          // (SUN RAYS, the share of it that is in the air, and what the old sheets had beside it; the light's colour is the finish's own, by the sky's style)
     get canopy() { return canopy; },
     // the level's share of the effects: how far the rays are looked for, in how many steps at most
@@ -21,7 +22,7 @@ export function createRays({ phone = false, tight = false, sunOffset } = {}) {
     update(camera, world, at, live) {
       if (!canopy) return;
       canopy.update(at.x, world.heightAt(at.x, at.z), at.z, live, performance.now());
-      raysPut(camera, api.amount / WHOLE * api.light, reach, steps);
+      raysPut(camera, api.amount / WHOLE * api.light * (1 - api.indoors), reach, steps);
     },
     cloudBeams() {},
   };

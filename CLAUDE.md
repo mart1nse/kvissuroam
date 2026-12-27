@@ -2466,7 +2466,7 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - Its insides, Delta's and the ERM's go by real photographs and plans since 27 Dec 2026 (Martin: "a realism update to all the insides"; the kit is `real.py`): the README's table says of each what is known and
   what is guessed. No photograph or plan in the repository. What stands on a floor hugs a wall: a bench in the middle of a way stops a car's turn.
 - The light in all of them, every city's, is worked out by Blender's own renderer into one small picture a hall (27 Dec 2026; Martin: "a realism update to all the insides"; `lightmap.py`, `src/world/halllight.js`;
-  the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 10 to 20 minutes, one at a time; `QUICK=1` is a draft, never merged.
+  the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 1 to 8 minutes, one at a time; `QUICK=1` is a draft, never merged.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
 ## Five sights of Tartu, live (26 Dec 2026)
@@ -2737,6 +2737,9 @@ known and what is guessed of each.
 - The inside is a recipe (`tools/hel/blender/in_<name>.py`), its outside the sight's own, whose doorways stand open: a wrong wall or door is mended there, never in the game. Another one is a line in `src/world/<map>/halls.js`.
 - What the map's survey has of the house is met by a car whatever is drawn: `S.free` over all of it, longer than the model if the survey is, or somebody stands before a wall nobody sees.
 - A house that stands on a slope or a knoll says `H.cut`, or the map's ground lies in a wedge along its walls inside.
+- Their insides go by photographs since that evening (Martin: "a realism update to all the insides"); the README says of each what is known and what is guessed.
+- Every city: the outdoors stops at the door. `world.litRoom(x, y, z)` says whether a point is in a hall whose light is baked; there the frame's own corner shade is a quarter as strong, no sun's ray falls through the
+  roof and no mist drifts in (`roomPut` in `src/main.js`, `groundmist.js`). A new thing that hangs in the air, or that shades out of the frame's depths, asks the same.
 - Häme Castle stands in a moat with seven bridges: after a bake of its square run `castle-moat.py`, then `linnanvalli.py` (`tools/fin/README.md`, "The castle's moat"); a wrong bank or bridge is mended there.
 - After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
 

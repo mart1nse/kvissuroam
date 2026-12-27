@@ -16,7 +16,7 @@ import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RAPLA, TARTU, RICH_
 const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poollamps=0/.test(location.search));
 import { ENV_FADE } from '../reflect.js';
 import { DRY, LEAVES, WETA, WET_AIR, dried } from '../wetalpha.js';
-import { wetGround } from './wetground.js';
+import { RUN_M, wetGround } from './wetground.js';
 import { occlude } from '../occlude.js';
 import { TOWN } from './townfine.js';
 import { RX_FRONT, RX_FRONT_GLSL, REACH } from './rxfront.js';
@@ -541,7 +541,7 @@ const RAIN_GLSL = `
               float rD = dryHere(vWxz), rLn = 0.0;
               if (rD > 0.0 && rH > 0.0 && uWoodRect.z > 0.0) {
                 vec2 rUv = (vWxz - uWoodRect.xy) * uWoodRect.z;
-                if (all(greaterThan(rUv, vec2(0.0))) && all(lessThan(rUv, vec2(1.0)))) rLn = rD * (1.0 - smoothstep(1.8, 4.4, 16.0 * textureLod(uWood, rUv, 0.0).a + 6.0 * (rN - 0.5)));
+                if (all(greaterThan(rUv, vec2(0.0))) && all(lessThan(rUv, vec2(1.0)))) rLn = rD * (1.0 - smoothstep(${RUN_M[0].toFixed(1)}, ${RUN_M[1].toFixed(1)}, 16.0 * textureLod(uWood, rUv, 0.0).a + 6.0 * (rN - 0.5)));
               }
               gDried = 1.0 - dampAt(rD, rN + 0.1 * rEd, rLn);
               float rW = rK * rH * mix(0.62, 1.0, smoothstep(0.22, 0.46, rN + 0.2 * rEd)) * (1.0 - gDried);

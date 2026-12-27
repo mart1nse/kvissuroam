@@ -53,6 +53,7 @@ varying vec2 vP;
 uniform vec3 rubberLog;
 uniform vec3 soilLog;
 uniform float core;
+uniform float blot;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -61,7 +62,7 @@ float vn(vec2 p) {
 void main() {
   // rubber does not lie evenly: blotchy over metres, grainy close by (not on phones: an even band, see GRAIN)
   #ifdef GRAIN
-    float g = 0.7 + 0.45 * vn(vP * 0.55) + 0.25 * (vn(vP * 3.7) - 0.5);
+    float g = mix(0.92, 0.7 + 0.45 * vn(vP * 0.55) + 0.25 * (vn(vP * 3.7) - 0.5), blot);
   #else
     float g = 0.92;
   #endif
@@ -76,12 +77,12 @@ void main() {
 // over a quarter to a half of the picture (Martin 6 Dec 2026, his Xiaomi there: the frame rate uneven 69% of the time)
 const GRAIN = !TOUCH;
 const bandMats = new Map();
-const bandMaterial = (rubber, core, lift, off = -3, soil = SOIL) => bandMats.get(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join()) || bandMats.set(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join(), new THREE.ShaderMaterial({
-  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...soil.map(Math.log)) }, core: { value: core } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide, defines: GRAIN ? { GRAIN: 1 } : {},
+const bandMaterial = (rubber, core, lift, off = -3, soil = SOIL, blot = 1) => bandMats.get(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join() + '/' + blot) || bandMats.set(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join() + '/' + blot, new THREE.ShaderMaterial({
+  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...soil.map(Math.log)) }, core: { value: core }, blot: { value: blot } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide, defines: GRAIN ? { GRAIN: 1 } : {},
   fog: true, transparent: true, depthWrite: false, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off,
-})).get(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join());
+})).get(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join() + '/' + blot);
 
 // lap: the lap's points ({ pts }); url: the baked JSON; y(x, z, i): the road's top at (x, z) near lap point i;
 // onRoad(x, z, margin): on a carriageway, or share(x, z): how much of the wear the ground there takes, 0..1 (in its
@@ -89,7 +90,8 @@ const bandMaterial = (rubber, core, lift, off = -3, soil = SOIL) => bandMats.get
 // rather than rubbered (Toomemägi); rubber: the road's colour where the wear is whole, tyre: where a mark is
 // (both multiply it); label: the work queue's name for it; ready(x, z): the ground there is in (a stretch waits for
 // its ends and middle, so it lies on the road's own heights)
-// (core: how the band's darkness grows towards its middle, w to that power: higher keeps the edges lighter)
+// (core: how the band's darkness grows towards its middle, w to that power: higher keeps the edges lighter; blot: how unevenly the
+// rubber lies on a computer, 1 in blotches, 0 all alike)
 // (near, far, drop: in place of NEAR, FAR and DROP: the drag strip builds all of its line as the car comes, before a run;
 // withBand false: the tyre marks only, the drag strip since 3 Dec 2026)
 // (depthLift: how much higher, in metres, the band and marks are depth-tested than they lie (0.1: over a pavement's laid
@@ -99,7 +101,7 @@ const bandMaterial = (rubber, core, lift, off = -3, soil = SOIL) => bandMats.get
 // rallycross's line lies on gravel only, src/world/prn/rxline.js)
 // every line there is on this page: { lap, label, metres along to each of its points, loaded(), worn(s, d) }, for what keeps clear of where the cars go (src/world/ee/lapbits.js)
 export const LINES = [];
-export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true, depthLift = 0.1, offset = null, soilTint = SOIL, soilW = SOIL_W }) {
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, blot = 1, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true, depthLift = 0.1, offset = null, soilTint = SOIL, soilW = SOIL_W }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -200,7 +202,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     if (jobs.late()) yield;
     geo.setIndex(idx);
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core, depthLift, offset ?? -3, soilTint));
+    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core, depthLift, offset ?? -3, soilTint, blot));
     let wt = 0, wh = 0;
     for (let k = 0; k < wa.length; k++) { wt += wa[k]; if (wa[k] > wh) wh = wa[k]; }
     mesh.userData.w = [wt, wa.length, wh];       // (for info())

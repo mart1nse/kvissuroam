@@ -10,6 +10,8 @@
 // `noise`: the name of the ground's noise sheet in the program.
 import { DRY_GLSL } from '../wetalpha.js';
 const FILM = 0.62, PATCH = [0.5, 0.64], RUN = 0.95;
+// (dry out to so many metres from the middle of the worn line, damp from so many: a pale dry strip with the rubber down its middle)
+export const RUN_M = [2.7, 5.8];
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // (the page's own of `dampAt` and `poolLess` below, for the spray and the drops on the car)
 export const dampAt = (dry, hollow, line) => 1 + dry * ((FILM + (1 - FILM) * step(PATCH[0], PATCH[1], hollow)) * (1 - RUN * line) - 1);

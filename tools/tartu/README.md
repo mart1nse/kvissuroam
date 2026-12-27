@@ -197,6 +197,13 @@ towards the lane, v in from the road.
   `kinds`, three boards of it as pieces that come off), and `src/world/blenderfence.js` draws all of it as one piece, lets a panel fly as the car reaches it and writes it back where it lies. Another fence of
   uneven panels can go through the same file. There is a way all round the house for a car: whatever is set down in the garden leaves it some 2.5 m.
 
+## The drag strip at Ülenurme (28 Dec 2026)
+
+`runway.py` makes the runway's pictures (`runway-stones`, a smaller one for phones, `runway-wear`, `runway-rubber`; `stones`, `wear` or `rubber` alone after a
+change to one, `--look <dir>` pictures to look at), `src/world/runwayfine.js` reads them: the metres in its `TILE`, `ACROSS`, `LONG`, `RD0` ... are the recipe's own, so
+a change goes into both. `dragstrip.py` writes `public/data/tartu/bake/dragstrip.bin`, the things beside the strip, for `src/race/dragthings.js`. Checks:
+`toome-parity.mjs lap=drag`, `drag-desk-test`, `drag-challenge-test`, `freeze-profile route=drag`, `coplanar.mjs public/data/tartu/bake dragstrip`.
+
 ## Shopping centres and halls one drives into
 
 Martin, 26 Dec 2026: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus, aura center and lõunakeskus in tartu". The Delta's way as a kit

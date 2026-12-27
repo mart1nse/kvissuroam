@@ -9,6 +9,7 @@ import { createLapLine } from './lapline.js';
 import { groundLook, LOOK } from '../world/groundlook.js';
 import { RW, RL, RH, RUNWAY_LIFT } from '../world/lennujaam.js';
 import { D, QUARTER } from './dragstrip.js';
+import { RUNWAY_FINE } from '../world/runwayfine.js';
 
 // No marks or wear by the finish (Martin 6 Dec 2026: "the last ~70m where i some times pull the handbrake to make the slide
 // over finish line, lets not record those skid marks. fade the tire marks out from 70m before the finish to 50m"): full
@@ -18,6 +19,7 @@ const FADE0 = QUARTER - 70, FADE1 = QUARTER - 50;
 const byFinish = (x, z) => { const d = D.sv(x, z)[0]; return d <= FADE0 ? 1 : d >= FADE1 ? 0 : (FADE1 - d) / (FADE1 - FADE0); };
 
 export function createDragLine(group, world) {
+  if (RUNWAY_FINE) return null;                          // (the same runs' rubber is in the runway's own picture there: src/world/runwayfine.js)
   // the runway's tarmac takes the wear as rubber; the grass beside it (a run that left the runway) as worn soil
   const GRID = [LOOK.GRASS, LOOK.PAVED, LOOK.GRAVEL, LOOK.DIRT, 0];
   const look = (x, z) => groundLook(x, z) || GRID[world.surfaceAt(x, z)] || 0;

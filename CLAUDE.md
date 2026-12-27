@@ -2812,6 +2812,14 @@ Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the
 - Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki`, `route=hmlcars` with `q=city=hameenlinna`, plain and `touch`; the tuners' `heltuner`,
   `helpasila`, `helwest` and `hmltuner` the same way.
 
+## The drag strip at Ülenurme in Blender, live since 28 Dec 2026 (28 Dec 2026)
+Martin: "perhaps revamp ülenurma drag strip tarmac its lines and other items with blender and make it a notch nicer". `RUNWAY_FINE` in `src/world/runwayfine.js` (`?runway=0` as before).
+- The runway is three pictures made by `tools/tartu/blender/runway.py` (its stones, its cracks, seams and worn paint, the launches' rubber), read by one text of a program for the tarmac and for all paint on
+  it: a new line or number there is a strip in `runwayPaint`, never a canvas laid over it. The rubber is many thin soft streaks and ends before the finish, where he wants none.
+- Arch, tree, cones, fence, flags, tents and the finish's posts are units of `tools/tartu/blender/dragstrip.py` (seconds to bake), set down by `src/race/dragthings.js`. Where each stands, what a car meets and
+  the lamps stay `src/race/dragstrip.js`'s, whose plain shapes stand should a file not come: the strip has real times, so `toome-parity.mjs lap=drag` after any change.
+- No dark blue or violet on cloth, boards or lettering in any city: `src/glass.js` takes such a colour on an upright plain surface for a window, and the banners mirrored the sky in patches.
+
 ## The drag race on Malmi's runway, live since 26 Dec 2026 (26 Dec 2026)
 Martin, of the old airfield in Helsinki: "a slightly simplified drag race here? ... just showing the last races history in some way ... if there is room extend the track to 1/8 mile", "some halo on the
 ground on either of the start places you are given an option to wait for others, challenge someone or practice run. multiple races can happen simultaneously like in ülenurme. rematch option"; and that evening "actually add then to the lap times part the malmi drag too". One game with two strips: Ülenurme's

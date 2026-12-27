@@ -321,6 +321,8 @@ const ROUTES = {
   tapayards: [[15000, 4700], [15040, 4883], [15274, 4990], [15454, 4905], [15592, 5038], [15725, 4800], [16011, 4937], [16110, 4850]],
   // the old town by the university: Ülikooli from Vanemuise past the town hall to Munga, round by Jakobi, out by Lossi
   ulikooli: [[1700, 3160], [1591, 3154], [1476, 3030], [1435, 2965], [1384, 2892], [1340, 2843], [1307, 2777], [1294, 2690], [1275, 2650], [1169, 2719], [1190, 2795], [1297, 2780], [1335, 2836], [1250, 2872], [1147, 2915]],
+  // the drag strip's right lane from 250 m behind its line to past the finish (for tools/drawn-lap.cjs; freeze-profile has its own `drag`)
+  dragstrip: [[124.6,10986],[-64.9,10998.8],[-124.8,11002.9],[-324.3,11016.3],[-553.8,11031.9]],
   // Ülenurme: the Konsum on Võru mnt, the interchange, Lennu tn to the airport, along the runway and back (kaardista 22 Nov)
   airport: [[1700, 10040], [1620, 10120], [1545, 10300], [1480, 10420], [1300, 10300], [900, 10480], [400, 10580], [-30, 10535], [-105, 10580], [-110, 10650], [-120, 10760], [-90, 10900], [-84, 11006], [400, 10973], [-84, 11006], [-900, 11063], [-1225, 11082], [-900, 11063], [-84, 11006], [-120, 10760]],
   // Narva mnt: from Tasku over Võidu sild, past Kivi, Delta and the Jüri church to Peetri kirik and Raadi Maxima

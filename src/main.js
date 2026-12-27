@@ -446,7 +446,7 @@ try {
   // (under the picture's finish the frame is drawn into a picture of its own, which has the edge smoothing: src/look.js)
   // (nor has the canvas depths of its own then, 4 bytes a pixel that nothing reads and a phone's card writes out every frame; `?canvasdepth=1` with. src/look.js `bare` draws the scene
   // where the finish cannot be made)
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: wantAA && !LOOK, powerPreference: 'high-performance', depth: !LOOK || params.get('canvasdepth') === '1' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: wantAA && !LOOK, powerPreference: 'high-performance', depth: !LOOK || params.get('canvasdepth') === '1' || params.get('photos') === '1' });
   // (three.js asks each new program for its error texts before its first use: three questions the browser answers only when it is through with all that was asked before, 140 to 170 times a
   // start. A program that fails is seen here, in testing. `?shadercheck=1` anywhere)
   renderer.debug.checkShaderErrors = import.meta.env.DEV || params.has('shadercheck');
@@ -7529,7 +7529,7 @@ function frame(ts) {
     firstDrawings();
     groupCull.frame();
     gpuTimer.begin();
-    if (drag?.photoDue) drag.takePhoto(renderer, scene, dragPhotoCars);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
+    if (drag?.photoDue) drag.takePhoto(renderer, scene, dragPhotoCars, look);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
     haze.begin(camera, scene.fog);                 // what the haze hides wholly is not drawn (src/still.js)
     // (a drag race's replay: our own car, parked meanwhile, out of the picture; the replay has it)
     const meOff = !!dragRp && watch?.id === '~replay' && model.group.visible;

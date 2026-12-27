@@ -935,6 +935,20 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         pass(fin, was);
       } finally { info.autoReset = reset; renderer.shadowMap.autoUpdate = shadows; renderer.setRenderTarget(was); }
     },
+    // The scene as another camera sees it, into the canvas's bottom left corner, `cw` by `ch` of its pixels (the drag strip's photo at the line, which copies it out before the frame is drawn over it):
+    // through the frame's picture too, for the canvas has no depths of its own
+    corner(scene, camera, cw, ch) {
+      fit();
+      const k = Math.min(1, w / cw, h / ch), fw = Math.max(1, Math.round(cw * k)), fh = Math.max(1, Math.round(ch * k)), st = renderer.state;
+      frame.viewport.set(0, 0, fw, fh); frame.scissor.set(0, 0, fw, fh); frame.scissorTest = true;
+      try { renderer.setRenderTarget(frame); renderer.render(scene, camera); } finally {
+        frame.viewport.set(0, 0, w, h); frame.scissor.set(0, 0, w, h); frame.scissorTest = false;
+        renderer.setRenderTarget(null);
+      }
+      st.bindFramebuffer(gl.READ_FRAMEBUFFER, renderer.properties.get(frame).__webglFramebuffer); st.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, fw, fh, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+      st.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    },
     // the scene drawn into the frame's own picture by another camera, no passes after it (main.js drawRound)
     drawOnly(scene, camera) {
       if (!on) { bare(scene, camera); return; }

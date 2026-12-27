@@ -21,7 +21,7 @@ async function city(name) {
     const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(), errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript(() => localStorage.setItem('kvissuroam.car', 'm3'));
-    await p.goto(`http://localhost:${arg.port || 5198}/?drive&nointro&noonline&city=${name}`, { timeout: 180000 });
+    await p.goto(`http://localhost:${arg.port || 5198}/?drive&nointro&noonline&canvasdepth=1&city=${name}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.mode === 'drive' && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.evaluate(() => __game.jobs.setLive?.(false));
     for (const [x, z, yaw] of SPOTS[name]) {

@@ -1415,7 +1415,8 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
   let phCam = null, phCanvas = null;
   const phV = new THREE.Vector3();
   // (around(poses, draw): draw() with the two cars put where photoPoses has them and every other car hidden, main.js)
-  function takePhoto(renderer, scene, around = null) {
+  // (look: the picture's finish, src/look.js: where it runs the canvas has no depths and the scene is drawn through its frame)
+  function takePhoto(renderer, scene, around = null, look = null) {
     st.photoDue = false;
     try {
       if (!phCam) {
@@ -1451,7 +1452,8 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       const auto = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;       // (the sun's shadows as this frame has them)
       renderer.setViewport(0, 0, PH_W, PH_H); renderer.setScissor(0, 0, PH_W, PH_H); renderer.setScissorTest(true);
-      try { if (around) around(st.photoPoses, () => renderer.render(scene, phCam)); else renderer.render(scene, phCam); } finally {
+      const draw = () => { if (look) look.corner(scene, phCam, cw, ch); else renderer.render(scene, phCam); };
+      try { if (around) around(st.photoPoses, draw); else draw(); } finally {
         renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(scT); renderer.shadowMap.autoUpdate = auto;
       }
       phCanvas.width = cw; phCanvas.height = ch;
@@ -1530,7 +1532,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       return wv;
     },
     get result() { return st.res; },
-    // the photo finish wanted this frame: takePhoto(renderer, scene) just before the frame is drawn (main.js)
+    // the photo finish wanted this frame: takePhoto(renderer, scene, ...) just before the frame is drawn (main.js)
     get photoDue() { return st.photoDue; },
     get duelId() { return st.duel?.id || ''; },
     get photoUrl() { return st.photoUrl || ''; },

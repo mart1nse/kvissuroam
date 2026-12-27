@@ -205,7 +205,7 @@ export const RIGA_PREVIEW = RIGA && q.get('blender') !== '0';
 export const NEW_PREVIEW = HEL_PREVIEW || RIGA_PREVIEW;     // (either of the two)
 // The sights one drives into (27 Dec 2026, Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into"):
 // src/world/<city>/halls.js, set down by src/world/tartu/halls.js. They stand where the city's places made in Blender do, whose doors are open for them.
-export const DRIVE_IN = NEW_PREVIEW || (HML || NEW_LOOK) && q.get('blender') !== '0';
+export const DRIVE_IN = NEW_PREVIEW || HML || NEW_LOOK && q.get('blender') !== '0';
 // What stands by the Pirita-Kose lap from Blender too (Martin, 27 Dec 2026: "add blendered look to all houses and objects around the pirita kose
 // kloostrimetsa track now aswell ... make sure that tha track drives the same"): only what is drawn, never what a car meets. `&lapblend=0`: its objects as before
 export const LAP_BLEND = TLN_PREVIEW && new URLSearchParams(location.search).get('lapblend') !== '0';

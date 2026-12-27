@@ -2710,9 +2710,11 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 
 ## Finland's sights one drives into, live (27 Dec 2026)
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". Tartu's kit for halls with another city's
-name in it, and `tools/tartu/blender/naves.py` for vaults, domes, pews and altars; `tools/hel/README.md`, "Sights one drives into", has the table, what is known and what is guessed of each.
+name in it, and `tools/tartu/blender/naves.py` for vaults, domes, pews and altars; `tools/hel/README.md` (Helsinki's eight) and `tools/fin/README.md` (Hämeenlinna's six), "Sights one drives into", have the tables, what is
+known and what is guessed of each.
 - The inside is a recipe (`tools/hel/blender/in_<name>.py`), its outside the sight's own, whose doorways stand open: a wrong wall or door is mended there, never in the game. Another one is a line in `src/world/<map>/halls.js`.
 - What the map's survey has of the house is met by a car whatever is drawn: `S.free` over all of it, longer than the model if the survey is, or somebody stands before a wall nobody sees.
+- A house that stands on a slope or a knoll says `H.cut`, or the map's ground lies in a wedge along its walls inside.
 - After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
 
 ## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)
@@ -2730,11 +2732,11 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   the frame's own part, what is kept brought from last frame's light to this one's), or it trails behind the car.
   Two soft beams stand before each car, one from each head lamp (he, that evening, with two pictures: "show some kind of a double valgusvihk from the front lights when looking from the sides, and
   looking Back? and for other cars you shoudl see them too ... a bit from the chase aswell but less dramatic"): dark between the two, down to the road, which has two bands of light near
-  the car under them; for an eye behind the car under a third as strong, and their light on the road two fifths (`seen` there; 27 Dec, of the chase and
-  close views: "reduce front lights chase and close look intensity by 60%", "angle the front ligths abit more down( on any view)"), none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
+  the car under them; for an eye behind the car a fifth as strong, and their light on the road three tenths (`seen` there; 27 Dec, of the chase and
+  close views: "reduce front lights chase and close look intensity by 60%", "angle the front ligths abit more down( on any view)", that evening "angle them down more, and reduce intensity when looking from back by 30%"), none before a bright evening. The rays of that afternoon had been too much ("do not let the front lamps rays be such noticable visible and
   wide"): they were looked for step by step along a pixel's way, with a pattern in them. A beam is worked out whole now (`lampBeam` of `CAR_AIR` there): what a straight way goes through of a cone has an
   answer in a few figures, so there is no step or grain.
-  Since the night after they open into a fan as wide as they do in life, their under side on the road some 4 m ahead (`WIDER`, `DOWN`, `FLAT`), with a touch of rays (`rayIn`: soft lines out from the lamp by
+  Since the night after they open into a fan as wide as they do in life, their under side on the road some 3 m ahead (`WIDER`, `DOWN`, `FLAT`), with a touch of rays (`rayIn`: soft lines out from the lamp by
   the one figure that is the same all along such a line, so they cost nothing and stand still; he: "fan out a bit more and then fade out into the road ... just a touch or ray-ness"). And as the car nods,
   leans and turns the white goes over to blue and lilac, as a xenon's lens has it at its edge (`flash`, `S.hue`; he: "changed to blue and lilac in some logical lighty way"): by how far the body stands off from the
   last second's mean, so a hill or a car at rest is white; an eye on the edge of another car's beam sees its glass flash. And where something hangs in the air ("some more unifortm glow if driving through fog and dust and leaves") one soft even glow before the
@@ -2757,6 +2759,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   column goes askew through it, or the same tuft stands over itself.
 - Steam rises where a cover, a drain or a chimney is (`public/data/{hel,hml}/covers`, `tools/riga/covers.py`, from open street photographs), never at random: a place by hand is a row in `src/north/helair.js` or
   `hmlair.js`. None on the tracks' own tarmac but the Thunder circuit's own lids (`python3 tools/north/covers-clear.py` after a new survey or a changed lap). Nothing of it is met or felt by a car.
+  In all seven cities only on paved streets and squares since 27 Dec 2026 (Martin: "reduce the amount of the steaming manholes outside of the city and parks ... noting needed to be removed from city center"): none on gravel, grass or
+  park paths, a few on open roads, the towns' middles as they were (`tools/north/covers-paved.py`, a minute; last after a new survey or a bake of a city's ground).
 - What hangs in the air there multiplies its light by the breath and takes its colour from the haze: a grey of its own reads as smoke before that sky.
 - Its shade is drawn from the frame's own depths, never painted (Martin: "more shady on edges where road meets wall etc", then "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going
   that dark"): the broad shade at every foot, nook and kerb and the worn edges are `deep` of `src/corner.js` (`&deep=0`; the look's `deep`, `edges`), the streets' dimmer foot is `fall`, the moon's shadow soft

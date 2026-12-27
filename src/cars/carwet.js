@@ -14,7 +14,8 @@
 // car's own frame (`inv`, the car's matrix turned round), so the zones are the same on every kind and every scan.
 // Drops are made in the program from the place on the car (cells of 2.5 cm, one drop or none in each): a drop bends
 // the surface under it, so the mirror the paint already reads is bent too, and it is glassy; far away, where a drop
-// would be under a pixel, the drops give way to an even wet film. Dirt is a splatter from noise of the same places:
+// would be under a pixel, the drops give way to an even wet film. Dirt is an even film, thicker here than there by
+// noise of the same places:
 // the paint duller and brown under it, the clear coat gone, the glass less clear, a lamp dimmer.
 import * as THREE from 'three';
 import { DAMP } from '../world/terrain.js';
@@ -40,12 +41,13 @@ uniform vec4 uDirt;
 uniform vec4 uWetBox;
 uniform float uWetMud;
 uniform vec4 uWetWheel;
-float wetHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
-// (drops: a hash without stripes along a row of cells, Dave Hoskins's)
+// (hashes without stripes along a row of cells, Dave Hoskins's)
+float wetHash( vec3 p ) { p = fract( p * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }
+const mat3 WET_TURN = mat3( 0.8795, 0.3915, -0.2709, -0.2709, 0.8795, 0.3915, 0.3915, -0.2709, 0.8795 );
 vec2 wetHash2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.xx + q.yz ) * q.zy ); }
 vec4 wetHash4( vec2 p ) { vec4 q = fract( vec4( p.xyxy ) * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) ); q += dot( q, q.wzxy + 33.33 ); return fract( ( q.xxyz + q.yzzw ) * q.zywx ); }
 float wetNoise( vec3 x ) {
-	vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+	vec3 i = floor( x ), f = fract( x ); f = f * f * f * ( f * ( f * 6.0 - 15.0 ) + 10.0 );
 	return mix( mix( mix( wetHash( i ), wetHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( wetHash( i + vec3( 0, 1, 0 ) ), wetHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
 		mix( mix( wetHash( i + vec3( 0, 0, 1 ) ), wetHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( wetHash( i + vec3( 0, 1, 1 ) ), wetHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
 }
@@ -100,15 +102,21 @@ if ( uWetBox.w > 0.5 ) {
 		vec4 reachW = vec4( 0.3, 0.0, 0.2, 0.0 ) + 0.75 * uWet;
 		vec4 reachD = vec4( 0.25, 0.0, 0.15, 0.0 ) + vec4( 0.55, 0.0, 0.45, 0.0 ) * uDirt;
 		float rW = rearW * ( 1.0 - smoothstep( reachW.x, reachW.x + 0.25, yt ) ), sW = sideW;
-		float rD = rearW * ( 1.0 - smoothstep( reachD.x, reachD.x + 0.25, yt ) ), sD = sideW;
+		float rD = rearW * ( 1.0 - smoothstep( reachD.x, reachD.x + 0.45, yt ) ), sD = sideW;
 		float wet = max( max( uWet.x * rW, uWet.y * topW ), max( uWet.z * sW, uWet.w * lowW ) );
 		float dirt = max( max( uDirt.x * rD, uDirt.y * topW ), max( uDirt.z * sD, uDirt.w * lowW ) );
 		// (in patches, not evenly)
-		float n1 = wetNoise( wp * 3.1 ), n2 = wetNoise( wp * 11.0 + 7.0 ), n3 = wetNoise( wp * 37.0 + 3.0 );
+		// (each size of the noise turned its own way: along the car's own axes its cells stood as rows of squares on the
+		// flat boot and bumper; and each pushed about by the one before it, so no cell
+		// keeps its shape; the finest goes to its mean before a grain is under a pixel or two)
+		float n1 = wetNoise( WET_TURN * wp * 3.1 ), n2 = wetNoise( WET_TURN * ( WET_TURN * wp ) * 11.0 + 7.0 + 2.2 * n1 );
+		float n3 = mix( wetNoise( WET_TURN * ( WET_TURN * ( WET_TURN * wp ) ) * 37.0 + 3.0 + 2.6 * n2 ), 0.5, smoothstep( 0.2, 0.6, 37.0 * length( fwidth( wp ) ) ) );
 		wet = clamp( wet * ( 0.55 + 0.9 * n1 ), 0.0, 1.0 );
-		// the dirt: a splatter, thick low down and thinning upwards, specks over it
+		// the dirt: a film that thickens evenly from the first dust on, a little more of it here than there and more low
+		// down, and covers as a layer does, never all at once (Martin, 27 Dec 2026: "dirt buildup is nt very naturally
+		// smooth": it was the noise cut off at a height that rose with the dirt, so hard patches came up out of clean paint)
 		float sp = 0.5 * n1 + 0.32 * n2 + 0.18 * n3;
-		dirtMask = clamp( ( dirt * 1.4 - 0.92 + sp + 0.3 * lowW ) * 3.0, 0.0, 1.0 ) * min( 1.0, dirt * 4.0 );
+		dirtMask = 1.0 - exp( -2.0 * dirt * ( 0.55 + 0.9 * sp + 0.5 * lowW ) );
 		// the drops, in two sizes on the plane the surface faces most: many small beads in cells of 1.7 cm and a few
 		// big ones in cells of 3.5 cm, taller on upright faces where they run. A drop is drawn only where it is four
 		// pixels across or more; smaller, it is part of the even wet sheen round it (a drop of a pixel or two was a
@@ -239,8 +247,9 @@ export function carWetShader() {
 const MIST = [0.55, 0.25, 0.4, 0.6], MIST_RATE = [0.03, 0.02, 0.025, 0.035];
 const RAINED = [0.5, 0.62, 0.5, 0.55];       // (what a shower leaves on the back, the top, the sides, the bottoms)
 // how fast the dirt builds up, against the rates below (Martin 16 Dec 2026: "decrease the rate of dirt buildup"; the
-// mud/dust mix and how a puddle washes it off are as they were)
-const DIRT_RATE = 0.5;
+// mud/dust mix is as it was; 27 Dec 2026: "make the build up 10x slower also", 0.5 before, and what a puddle washes off
+// is as much slower, or a car would never get dirty where there are both)
+const DIRT_RATE = 0.05, WASH_RATE = 0.04;
 const NONE = [0, 0];
 const sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // The wetness and dirt of the player's car, kept from frame to frame: `update` from the frame (what is under its
@@ -320,7 +329,7 @@ export function createCarWet({ dryTarmac = false, dust: dustK = 1 } = {}) {
         mudMass += r * mud; dustMass += r * 0.1 * dust / (dustK || 1);
       }
       // a puddle off the gravel washes the sides and the bottom a little
-      if (wash > 0.01) { D[2] -= D[2] * r * 0.4 * wash; D[3] -= D[3] * r * 0.4 * wash; }
+      if (wash > 0.01) { D[2] -= D[2] * r * WASH_RATE * wash; D[3] -= D[3] * r * WASH_RATE * wash; }
       show();
     },
     // as it was given (the garage)

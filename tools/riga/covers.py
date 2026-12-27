@@ -9,6 +9,7 @@ Writes public/data/<city>/covers/<sx>_<sz>.bin, a file a map square (1 KB or so)
 square's corner (uint16), the covers first, then the drains.
 Where no photograph has been (the old town's lanes that nobody drives) a street gets them by the city's own habit: a cover every 26 m (a lane 14), off its middle,
 and a drain at its edge between two of them; never close to one that was seen.
+Then tools/north/covers-clear.py (none by a lap) and tools/north/covers-paved.py (none on gravel, in parks and few outside the town).
 Data (c) Mapillary, CC BY-SA.
 """
 import json, math, os, struct, sys, time
@@ -77,9 +78,9 @@ def main():
     far = lambda x, z, r: not any((x - p) ** 2 + (z - q) ** 2 < r * r for i in range(-11, 12) for j in range(-11, 12) for p, q in grid.get((int(x // 1.2) + i, int(z // 1.2) + j), ()))
     ruled = [0, 0]
     for r in json.load(open(os.path.join(OUT, 'vectors.json')))['roads']:
-        if r.get('s') in (3, 4): continue                    # (gravel and earth: no sewer under it)
-        w = r['w']; stone = r.get('s') == 2 or w < 5.6
-        if not (r['type'] == 'Tänav' or (r.get('s') == 2 and w >= 3.5)): continue
+        if r.get('s') in (2, 3, 4): continue                 # (gravel and earth: no sewer under it)
+        w = r['w']; stone = w < 5.6
+        if r['type'] != 'Tänav': continue
         step, s0, i = (14 if stone else 26), 4.0, 0
         for a, b in zip(r['pts'], r['pts'][1:]):
             dx, dz = b[0] - a[0], b[1] - a[1]

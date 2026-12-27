@@ -20,9 +20,9 @@ export { LOOK_MORE, MOTES_AT, NORTH_LOOK } from '../world/ee/look.js';
 export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (the broken edges of tarmac without a kerb, and what lies loose there)
 export { bareStreet } from '../world/wear/bare.js';
 export const wearSquares = { tartu, tallinn, parnu, rapla }[CITY];
-// (Martin, the same day: "head ligths that light the road only rapla, all other car lights in all EE"; so there alone, too, the soft glow of that light where a car drives through mist,
-// smoke, dust or whirled up leaves. In clear air none of it is seen: the two beams that stand before a car in Finland want its dark, `clear` in src/cars/carlights.js)
+// (Martin, the same day: "head ligths that light the road only rapla, all other car lights in all EE", and the night after: "add the same lights also to rapla": so there alone, too, the two
+// beams that stand before a car in Finland, and the soft glow of that light in mist, smoke, dust or whirled up leaves)
 export const CAR_BEAMS = RAPLA ? lamps.CAR_BEAMS : null, CAR_AIR = RAPLA ? lamps.CAR_AIR : null;
-// how dark it is there for a lamp, 0 to 1 (the northern lights are 1): a dusk by the kart track, where at a third the pool of light on the road could not be told, a bright evening elsewhere
-const DARK = RAPLA ? 0.65 : 0.5;
+// how dark it is there for a lamp, 0 to 1 (the northern lights are 1): a dusk by the kart track, dark enough for the beams (`clear` in src/cars/carlights.js), a bright evening elsewhere
+const DARK = RAPLA ? 0.85 : 0.5;
 export const CAR_DARK = () => DARK;

@@ -41,7 +41,7 @@ lining(PF, [street], Y, PC, CREAM, dado=dado)
 z = Line((PTS[1][0] - 0.1, -0.4), (W2.a[0] + 0.45, -0.4), (0, -1)); porch_ = Op(z.at(PTS[2][0] + 2.0, 0), 3.2, Y, Y + 2.85, 0.35); inner(z, [porch_], Y, EAVE, CREAM); edge(i, 'lit wood', z, porch_.pts(), 0.02, -0.12, DOORC, foot=False)
 
 # the wall to the ticket office: three round ticket windows in a wooden front, the clock over them; the wall to the café: a wide arch
-A = Line((U1, V0 + 0.2), (U1, 0), (1, 0)); top = [(0, vault_(0, V0 + 0.4)), (A.at(0, RID), vault_(0, RID)), (A.L, vault_(0, -0.4))]; kiosk = [Op(A.at(0, RID + d), 1.15, Y + 1.0, Y + 2.35) for d in (-2.1, 0.0, 2.1)]; door_ = Op(A.at(0, -1.7), 1.0, Y, Y + 2.2, 'flat')
+A = Line((U1, V0 + 0.2), (U1, 0), (1, 0)); rake = lambda l: [(s, vault_(0, l.p(s)[1])) for s in sorted((0, l.at(0, V0 + 0.4), l.at(0, RID), l.at(0, -0.4), l.L))]; top = rake(A); kiosk = [Op(A.at(0, RID + d), 1.15, Y + 1.0, Y + 2.35) for d in (-2.1, 0.0, 2.1)]; door_ = Op(A.at(0, -1.7), 1.0, Y, Y + 2.2, 'flat')
 inner(A, kiosk + [door_], Y, top, CREAM, dado=dado); a, b = kiosk[0].s - 1.1, kiosk[2].s + 1.1
 A.sheet(i, 'lit boards', door_.s - 0.5, door_.s + 0.5, Y, Y + 2.2, DOORC); front_ = box(a, Y, b, Y + 2.85).difference(unary_union([o.poly() for o in kiosk])); sheet(i, 'lit boards', A, front_, 0x8a5e3e, 0.1); edge(i, 'lit wood', A, [(a, Y), (b, Y), (b, Y + 2.85), (a, Y + 2.85)], 0, 0.1, 0x7c5236, into=False)
 A.block(i, 'lit wood', a - 0.1, b + 0.1, 0.0, 0.26, Y + 2.85, Y + 3.0, 0x7c5236); A.block(i, 'lit wood', a, b, 0.1, 0.42, Y + 0.94, Y + 1.0, 0xc79a6b); post(U1 + 0.2, RID, 0.2, (b - a) / 2, Y + 1.0)
@@ -57,8 +57,8 @@ def clock(l, s, y, r=0.55):
     for q, n in ((7.25 / 12, 0.52), (0.25, 0.78)): x, z_ = math.sin(q * 2 * math.pi), math.cos(q * 2 * math.pi); i.bar('lit render', l.P(s, 0.175, y), l.P(s + x * r * n, 0.175, y + z_ * r * n), 0.045, 0.02, 0x2f2a2d)
     H.lamps.append((*l.p(s, 0.6), y, 0.6))
 clock(A, A.at(0, RID), Y + 4.05)
-B = Line((U2, 0), (U2, V0 + 0.2), (-1, 0)); arch_ = Op(B.at(U2, -6.3), 4.2, Y, Y + 3.35, 0.7); top = [(0, vault_(0, -0.4)), (B.at(0, RID), vault_(0, RID)), (B.L, vault_(0, V0 + 0.4))]
-arches(B, 0.3, [arch_], Y, top, [(0, vault_(0, -0.4)), (B.at(0, RID), vault_(0, RID)), (B.L, vault_(0, V0 + 0.4))], CREAM, trim=0x8a5e3e, band=0.18); hall([B.p(arch_.s - 2.1, 0.01), B.p(arch_.s + 2.1, 0.01), B.p(arch_.s + 2.1, -0.31), B.p(arch_.s - 2.1, -0.31)], 'lit wood', DOORC, None, 1.2, first=True)
+B = Line((U2, 0), (U2, V0 + 0.2), (-1, 0)); arch_ = Op(B.at(U2, -6.3), 4.2, Y, Y + 3.35, 0.7); top = rake(B)
+arches(B, 0.3, [arch_], Y, top, top, CREAM, trim=0x8a5e3e, band=0.18); hall([B.p(arch_.s - 2.1, 0.01), B.p(arch_.s + 2.1, 0.01), B.p(arch_.s + 2.1, -0.31), B.p(arch_.s - 2.1, -0.31)], 'lit wood', DOORC, None, 1.2, first=True)
 letters(i, B, arch_.s - width('KOHVIK', 0.42) / 2, Y + 3.75, 'KOHVIK', 0.42, 0xa8423f, 0.05, 'lit paint', 0.05)
 
 # ---------------------------------------------------------------- the hall: its beams, lamps, benches back to back, the stove, a luggage cart, pictures of trains, the board of departures
@@ -100,7 +100,7 @@ def train(l, s, y, w, col, sky_, steam=False):
     if steam: q(0.6, 0.27, 0.88, 0.5, dim(col, 0.8), 0.07); q(0.8, 0.5, 0.85, 0.68, 0x3a3437, 0.07); [sheet(i, 'lit render', l, Op(s + w * (0.32 - 0.13 * n), w * (0.1 + 0.03 * n), y + h * (0.7 + 0.05 * n), y + h * (0.7 + 0.05 * n) + w * (0.1 + 0.02 * n), 'disc', 6).poly(), 0xf4ece2, 0.072 + 0.003 * n, size=9) for n in range(3)]
     for n in range(5 if not steam else 3): q(0.18 + n * 0.15, 0.42, 0.27 + n * 0.15, 0.54, 0xf6dfae, 0.075)
 sT = lambda u_: T.at(u_, V0); IT, IW = Line(T.p(0, -0.42), T.p(T.L, -0.42), (-T.n[0], -T.n[1])), Line(W1.p(0, -0.42), W1.p(W1.L, -0.42), (0, -1)); train(IT, IT.at(18.2 - 1.0, V0), Y + 1.55, 1.15, 0xd9743c, 0x9fb4d0); train(IT, IT.at(6.1, V0), Y + 1.5, 1.5, 0x4f6f60, 0xc3b6d6, True)
-IB = Line((U2 - 0.02, -0.4), (U2 - 0.02, V0 + 0.4), (-1, 0)); train(IB, IB.at(0, -11.3), Y + 3.0, 1.3, 0xa8423f, 0xb7c3d8, True); train(IB, IB.at(0, -1.8), Y + 1.55, 1.7, 0xd9743c, 0xb7c3d8)
+IB = Line((U2 - 0.02, -0.4), (U2 - 0.02, V0 + 0.4), (-1, 0)); train(IB, IB.at(0, -10.9), Y + 1.9, 1.3, 0xa8423f, 0xb7c3d8, True); train(IB, IB.at(0, -1.8), Y + 1.55, 1.7, 0xd9743c, 0xb7c3d8)
 
 u, l = 13.0, Line((13.0, -7.3), (13.0, -4.7), (1, 0))                    # (the board of departures hangs from a beam, both ways)
 for n in (l, Line((12.9, -4.7), (12.9, -7.3), (-1, 0))):

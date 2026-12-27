@@ -104,7 +104,7 @@ for u0 in (31.0, 34.2, 37.4):                                             # wall
     for d in (-0.98, 0.0, 0.98): E_.block(i, 'lit wood', E_.at(u0, V1) + d - 0.03, E_.at(u0, V1) + d + 0.03, 0.02, 0.18, Y, Y + 2.8, 0xb98f60, 'i')
 
 # ---------------------------------------------------------------- the lobby and the way: a desk, a case of cups, benches, tables to sit at; pictures of teams without faces: shirts
-m = Line((46.75, -55.6), (46.75, -50.4), (1, 0)); counter(i, m, 0, m.L, GREEN, 0xd9c6a4, solid=True); strip(i, (47.4, -56), (47.4, -50), SIDE + 0.9, 0.12); strip(i, (50.6, -56.5), (50.6, -44), SIDE + 1.16, 0.14, power=1.6)
+m = Line((46.75, -56.3), (46.75, -53.6), (1, 0)); counter(i, m, 0, m.L, GREEN, 0xd9c6a4, solid=True); strip(i, (47.4, -56), (47.4, -50), SIDE + 0.9, 0.12); strip(i, (50.6, -56.5), (50.6, -44), SIDE + 1.16, 0.14, power=1.6)
 case(i, 49.4, -57.0, (1, 0), 3.4, 0.6); [i.lathe('lit render', 48.1 + 0.62 * q, -57.0, [(0.1, Y + 0.88), (0.03, Y + 0.95), (0.03, Y + 1.05), (0.12, Y + 1.15), (0.14, Y + 1.32 + 0.06 * (q % 3))], (0xd9b566, 0xc9c9cc, 0xc08a5a)[q % 3], 7, cap=False) for q in range(5)]
 letters(i, Line((46.05, -57.55), (46.05, -42.0), (1, 0)), 15.55 / 2 - 1.0, Y + 2.7, 'SPORDIHOONE', 0.5, GREEN, 0.05, 'lit paint', 0.05)
 for v in (-10.6, -16.8, -23.0, -29.2): l = Line((45.62, v - 1.5), (45.62, v + 1.5), (1, 0)); l.block(i, 'lit boards', 0, 3.0, -0.2, 0.22, Y + 0.38, Y + 0.45, OAK2); [l.block(i, 'lit render', a, a + 0.08, -0.15, 0.17, Y, Y + 0.38, STEEL) for a in (0.2, 2.7)]; post(45.65, v, 0.3, 1.5, Y + 0.6)

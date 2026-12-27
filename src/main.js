@@ -1529,7 +1529,7 @@ function lookPut(k, v) {
   else if (k === 'wets') { if (wetMirror) wetMirror.streak = Math.max(0, v); }
   else if (k === 'wleaf') LEAVES.value = Math.max(0, v);
   else if (k === 'rwear' || k === 'rpaint' || k === 'rwater') roadWorn?.set(k, v);      // (how worn the streets are: src/world/roadwear.js)
-  else if (k === 'litwin') LIT.value = Math.min(1.5, Math.max(0, v));      // (Riga's houses: src/world/hml/houses.js)
+  else if (k === 'litwin') { LIT.value = Math.min(1.5, Math.max(0, v)); if (RIGA && ROOMS) ROOM.uRooms.value.x = 0.34 + 0.2 * LIT.value; }      // (Riga's houses: src/world/hml/houses.js)
   else if (k === 'rooms') ROOM.uRooms.value.x = Math.min(1, Math.max(0, v));      // (Helsinki's and Hämeenlinna's lit windows and how worn their walls are: src/world/rooms.js)
   else if (k === 'wear') ROOM.uRooms.value.w = Math.min(2, Math.max(0, v));
   else if (k === 'along') WALL_ALONG.value = Math.min(3, Math.max(0, v));      // (how much a wall changes from end to end: src/world/alongwall.js)

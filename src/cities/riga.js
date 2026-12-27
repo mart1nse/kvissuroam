@@ -35,6 +35,8 @@ export { createStreetAir } from '../streetair.js';
 export { createAmbience } from '../world/riga/ambience.js';
 // (the street lamps' light through the crowns, leaf shadows on road and walls: Helsinki's own, Martin's 19 of twenty)
 export { createLampLight } from '../lamplight.js';
+// (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)
+export { createAlive } from '../world/alive.js';
 export { createBikernieki } from '../world/riga/bikernieki.js';
 
 import BIK from '../race/bikernieki.json';

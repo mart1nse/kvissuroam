@@ -230,6 +230,24 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
 
+### The light inside, and real floors (27 Dec 2026)
+
+Martin: "would you be able to do a realism update to all the insides you are building or alreaedy built, use whatever tools needed to get photos or layouts". Any recipe over
+`halls.py` that is run again gets it by itself; a hall that was not goes on in its old light until then.
+- `lightmap.py` lets Blender's own renderer follow the light of `H.lamps`, the `lamp` faces, the windows (`H.open`) and the doorways, five times round the room, and lays it on the walls as
+  one picture a house: `<name>in.webp` beside the `.bin` (1024 dots wide, 100 to 250 KB, `-s.webp` half as wide for a phone). A lamp has a pool, a bench its shade. What is smaller than a
+  chair's seat has its light in its corners' colours. In the game (`src/world/halllight.js`) it is one picture a hall and one program for all: no lamp, no shadow, no drawing more.
+- A full bake takes 10 to 20 minutes on four processor cores, alone: never two at once. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
+- `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
+- `H.level` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
+- `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
+  limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says
+  nothing gets it on its six largest halls, by what they are laid of (`GLOSS`).
+- Floors and walls by their own scans (`tools/bake/inside_tiles.py`, all CC0): `lit terrazzo`, `polished` (granite slabs of 80 cm), `marble`, `parquet`, `strips`, `glazed`, `limestone`, `rock`,
+  `stacked`, `stencil`, beside the ones that are there. They are near grey: the face's colour says which stone it is.
+- `naves.py` has `coffers`, `lustre` (a chandelier), `panelled` walls, `boxpews`, `saint`, `sconce`, `icon` (a painted panel; no face on it) besides what it had.
+- Photographs before all else: the categories "Interior of ..." on Wikimedia Commons, looked at only, never in the repository. A plan with a scale mends more than any detail.
+
 ### Sights whose outside stays as it is: Pärnu and Rapla (27 Dec 2026)
 
 Martin: "find 5-10 places/buildkings/landmarks in every city (every one we have) and make them possible to drive into. try to locate the exact door

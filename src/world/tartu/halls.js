@@ -16,6 +16,7 @@ import { still, haze } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { askBake, bakedMesh, bakedModels } from '../tln/bake.js';
 import { SURFACE, surfaceArea } from '../data.js';
+import { askHallLight, hallLight, hallLightProbe } from '../halllight.js';
 import { doorway, hollow, within } from './hollow.js';
 import { driftPools } from './poolwater.js';
 
@@ -49,6 +50,7 @@ export const hallsOf = (LIST) => ({
     return out;
   },
   createHalls(scene, world, options) {
+    if (LIST.some((m) => m.plan.light)) hallLightProbe();
     const halls = LIST.map((m) => createHall(scene, world, m.plan, options));
     return {
       info: () => halls.map((h) => h.info()),
@@ -132,15 +134,16 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   // ---- what is seen of it
   // (the clear glass, the lit sheet that stands for it from afar and the halls behind them come and go together: one ball a zone for all three)
   const group = still(new THREE.Group()), looks = LOOK(shadows, touch), dark = [], room = [];
-  let shell = false, halls = false, busyNow = false;
+  let shell = false, halls = false, busyNow = false, light = null;
   scene.add(group);
   function* put(file) {
     const M = yield* bakedModels(file);
     if (!M) return;
+    if (PLAN.light && file !== FILE) light = yield* hallLight(file, PLAN.light, touch);
     for (const [id, parts] of Object.entries(M)) for (const { part, geo } of parts) {
       const [kind, z = ''] = id.split('_'), { ball, ...o } = looks[kind];
       if (ball) { const [u, y, v, r] = PLAN.balls[z]; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(u - mu, y, v - mv), r); }
-      const m = bakedMesh(part, geo, { x: X(mu, mv), z: Z(mu, mv), yaw: PLAN.yaw, name: `${name} ${id}`, ...o });
+      const m = bakedMesh(part, geo, { x: X(mu, mv), z: Z(mu, mv), yaw: PLAN.yaw, name: `${name} ${id}`, mat: light && geo.attributes.uv1 ? light.mat(part) : null, ...o });
       if (kind !== 'shell' && kind !== 'far') haze.inAside(m, false);
       if (kind === 'far') dark.push(m); else if (kind === 'near' || kind === 'in') room.push(m);
       group.add(m);
@@ -151,7 +154,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   function letGo() {
     for (const m of dark) m.userData.beyond = 0;
     for (const m of room) { group.remove(m); m.geometry.dispose(); }
-    room.length = 0; halls = false;
+    room.length = 0; halls = false; light?.dispose(); light = null;
   }
   // a car in a pool: a splash as it goes in, and some thrown up as it goes along
   const pools = (PLAN.pools || []).map((q) => ({ ...shape(q.p), y: q.y }));
@@ -189,7 +192,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       if (d > 640) { if (touch && halls && !busyNow && !busy()) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
       if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
-      if (shell && !halls && d < (touch ? 130 : 230) && !busy()) { halls = busyNow = true; askBake(`${FILE}in`); jobs.add(function* () { yield* put(`${FILE}in`); busyNow = false; }, `${name} inside`); }
+      if (shell && !halls && d < (touch ? 130 : 230) && !busy()) { halls = busyNow = true; askBake(`${FILE}in`); if (PLAN.light) askHallLight(`${FILE}in`, touch); jobs.add(function* () { yield* put(`${FILE}in`); busyNow = false; }, `${name} inside`); }
     },
   };
 }

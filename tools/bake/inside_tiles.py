@@ -72,6 +72,33 @@ def save(name, a, hold=1.0, colour=0.35, q=84):
     f = os.path.join(OUT, name + '.jpg'); Image.fromarray((srgb(np.clip(a, 0, 1)) * 255 + 0.5).astype(np.uint8)).save(f, quality=q, optimize=True); print(name, os.path.getsize(f) // 1024, 'KB, mean', round(float(a.mean()), 3))
 
 
+def bricks(seed=5):
+    """An old brick wall in its own colours: burnt bricks of 24 by 8 cm, each a red of its own, wide near-white joints. 1.8 m, 6 by 20 of them, in the monks' bond (two long, one short)."""
+    n = 1024; r = np.random.default_rng(seed); out = np.empty((n, n, 3), np.float32); out[:] = lin(np.array([206, 198, 186]) / 255); w = n / 20; fine = r.random((n, n))
+    for i in range(20):
+        x, k, off = 0.0, 0, (0.37 if i % 2 else 0) * n / 3 + r.uniform(-8, 8)
+        while x < n - 1:
+            L = n / 3 * (0.4 if k % 3 < 2 else 0.2); red = lin(np.array([[150, 86, 68], [140, 78, 64], [162, 98, 76], [122, 70, 60], [98, 62, 56]][r.choice(5, p=[0.36, 0.28, 0.2, 0.11, 0.05])]) / 255) * r.uniform(0.86, 1.14)
+            a, b, c, d = x + off + 4 + r.uniform(0, 3), x + off + L - 4 - r.uniform(0, 3), i * w + 4.5 + r.uniform(0, 2), (i + 1) * w - 4.5 - r.uniform(0, 2); X, Y = np.arange(int(a), int(b)), np.arange(int(c), int(d))
+            tone = 0.86 + 0.28 * fine[np.ix_(Y % n, X % n)]; tone[-3:] *= 0.72; tone[:2] *= 1.12; out[np.ix_(Y % n, X % n)] = red * tone[..., None]; x += L; k += 1
+    return out
+
+
+def quarry(seed=6):
+    """A floor of small red-brown clay tiles laid slantwise, in their own colours: 14 cm, thin pale joints. 1.2 m."""
+    n = 1024; r = np.random.default_rng(seed); y, x = np.mgrid[0:n, 0:n] / n * 6; p, q = x + y, x - y; i, j = np.floor(p).astype(int), np.floor(q).astype(int); e = np.minimum(np.minimum(p % 1, 1 - p % 1), np.minimum(q % 1, 1 - q % 1))
+    tone = r.uniform(0.72, 1.28, (12, 12)); a, b = (i + j) % 12, (i - j) % 12; t = tone[a, b] * (0.9 + 0.2 * r.random((n, n))); red = lin(np.array([126, 86, 74]) / 255); m = np.clip((e - 0.03) / 0.02, 0, 1)[..., None]
+    return red * t[..., None] * m + lin(np.array([168, 150, 136]) / 255) * (1 - m)
+
+
+def own(name, a, q=86):
+    """A picture that keeps its own colours (tilelist.js: own)."""
+    a = small(a); f = os.path.join(OUT, name + '.jpg'); Image.fromarray((srgb(np.clip(a, 0, 1)) * 255 + 0.5).astype(np.uint8)).save(f, quality=q, optimize=True, subsampling=0); print(name, os.path.getsize(f) // 1024, 'KB, mean', a.mean((0, 1)).round(3).tolist())
+
+
+own('oldbrick', bricks())                                                  # 1.8 m: a church's bricks (lightmap.py, OWN: their mean)
+own('quarry', quarry())                                                    # 1.2 m
+if len(sys.argv) < 2: sys.exit()                                            # (those two are painted: no scan is asked for)
 save('terrazzo', scan('Terrazzo013'), 0.55)                                 # 1.2 m
 save('polished', laid(scan('Granite002A'), 4, 5, 0.09, 0.45, 3), 0.42)      # 3.2 m: slabs of 80 cm
 save('marble', laid(scan('Marble012'), 4, 4, 0.05, 0.7, 5), 0.9)            # 2.4 m: slabs of 60 cm

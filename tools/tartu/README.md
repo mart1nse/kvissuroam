@@ -440,6 +440,11 @@ old malt house: the time tunnel, the round room under the malt tower, between th
 fronts (the slanted air photographs), what each room shows, how it looks and the order they come in (the museum's own pictures and texts, ollemaailm.alecoq.ee). Guessed: where each
 room lies and its size, that all of them are on the ground floor, the two doors in the end wall; the picture on that wall is made up. Route `alecoq`.
 
+Tartu Airport in Ülenurme (`lennujaam.py`, the hall of the survey's house 2985 and its porch 3305 taken out; the wing, the tower and the annex stay `src/world/lennujaam.js`'s, which leaves out its
+painted hall, porch and letters where `DRIVE_IN`): in by the porch, past the check-in desks, through security to the gate, over the apron, back in by the other gate past the baggage belt. Known: outline and
+heights (the laser flight), the front, the canopy and the letters (the slanted air photographs, the architects' drawing of 2009), the apron's side (airport.ee), the check-in hall with its desks, belts, signs and
+the wood upstairs (a newspaper's photograph of December 2009). Guessed: all that lies behind the desks, and which gate is for whom; no plan was found. Route `lennujaam`.
+
 Aparaaditehas on Riia (`aparaat.py`, outside and inside, the survey's house 2321 taken out): in by the gateway on Kastani, whose ceiling carries the two wings over it, round
 the open yard (the map's own ground), through between the bookshop and the café to Riia, along the bar of Kolm Tilli, through Armastuse saal to the gallery. Known: the outline,
 heights and roofs (the laser flight), the fronts, the signs and what stands in the yard (the slanted air photographs, aparaaditehas.ee), the doors (OpenStreetMap), how the rooms

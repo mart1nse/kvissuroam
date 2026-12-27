@@ -26,9 +26,11 @@ const land = (cc) => `<button class="lt" data-l="${cc}" style="--c:${COUNTRY[cc]
 const group = (c, wide) => { const n = inCity(c); return `<div class="g" style="--n:${n.length};--c:${CITY[c].c}"><h4>${CITY[c].name}${live(c)}</h4><div class="gc">${n.map((id) => tcard(id, wide)).join('')}</div></div>`; };
 const page = (cc) => { const rows = ROWS[cc].map((r) => r.filter((c) => CITY[c])), alone = (r) => r.length === 1 && inCity(r[0]).length === 1; return `<div class="pg n${inLand(cc).length}">${rows.map((r) => `<div class="gr">${r.map((c) => group(c, alone(r))).join('')}</div>`).join('')}</div>`; };
 // The row view, a draft beside this one (&garage=2; Martin 27 Dec 2026: "a combo of the current and the previous layout"): one city's
-// tracks in a row with the picked one larger, the cities beside the countries, the old garage's car part with two rows of cars, DRIVE at its right
+// tracks in a row with the picked one larger, the cities as pictures two by two under their countries, the old garage's car part with two rows of
+// cars, and at its right DRIVE over SUPPORT, both the same size
 const ROW = new URLSearchParams(location.search).get('garage') === '2', LASTT = {};
-let PK = ROW ? Math.min(5, Math.max(1, +new URLSearchParams(location.search).get('pick') || 1)) : 1, PICK = null;      // which way of picking a country and a city (picks.js)
+const cityPic = (c, on) => `<button class="pp ${on ? 'on' : ''}" data-town="${c}" style="--c:${CITY[c].c}" aria-pressed="${on}">${psPic(mainOf(c))}<span class="ps"></span><span class="pt"><b>${CITY[c].name}</b>${live(c)}</span></button>`;
+const cityPanel = (cc, city) => `${LANDS.length > 1 ? `<div class="pf">${LANDS.map((l) => `<button data-l="${l}" class="${l === cc ? 'on' : ''}" style="--c:${COUNTRY[l].c}" aria-pressed="${l === cc}">${flag(l)}<b>${COUNTRY[l].name}</b></button>`).join('')}</div>` : ''}<div class="pg4 n${TOWNS[cc].length}">${TOWNS[cc].map((c) => cityPic(c, c === city)).join('')}</div>`;
 const rcard = (id) => { const t = T[id], b = t.drift ? '' : best(t); return `<button class="rc" data-track="${id}" style="--c:${t.c}" aria-label="${t.name}">${pic(id)}<span class="rcs"></span>${outline(id)}<span class="rcx">${kind(id)}<b class="disp">${placeName(t)}</b><small>${km(t)}<i class="ro"> · ${t.about}</i>${b ? `<i class="rn"> · ${b}</i>` : ''}</small><span class="rcf">${figs(t)}</span>${who(t)}</span></button>`; };
 const MODES = [['tracks', 'TRACKS', 'Race a lap'], ['free', 'FREE ROAM', 'Just drive around'], ['map', 'MAP', `All ${ROUTE.length} cities`]];
 const modes = `<div class="md">${MODES.map(([k, name, sub], i) => `<button class="mb mb-${k}" data-mode="${k}" style="--i:${i}"><span class="mbp"></span><span class="mbs"></span>${k === 'tracks' ? '<span class="mbt"></span>' : ''}<b>${name}</b><small>${sub}</small></button>`).join('')}</div>`;
@@ -50,10 +52,10 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   const drive = $('#drive'), side = $('.gx', v); side.append(...['#menuleft', '#menuside'].map((s) => $(s)).filter(Boolean)); $('.r2f', v).append(drive);
   if (!phone && $('#driver', v)) $('.logo', v).after($('#driver', v));      // (room beside the logo on a computer)
   const pageEl = $('.r2p', v), bg = $('.r2bg', v), carsEl = $('.r2cars', v), allEl = $('.gmcars', v); let row = null, map = null, town = null, all = null, shown = '', off = 0, began = T[S.track].city, offT = 0, wait = '';
-  if (ROW) { import('./row.css'); const side = document.createElement('aside'); side.className = 'rws'; side.append($('.r2ct', v), $('.r2lt', v)); v.firstChild.append(side); v.firstChild.dataset.pk = PK; import('./picks.js').then((m) => { PICK = m; const b = document.createElement('button'); b.className = 'pkb'; b.dataset.pick = ''; $('.gx', v).prepend(b); show(); }); }
+  if (ROW) { import('./row.css'); const side = document.createElement('aside'), go = document.createElement('div'); side.className = 'rws'; side.append($('.r2ct', v)); v.firstChild.append(side); go.className = 'rgo'; go.append(...[drive, $('#kofi')].filter(Boolean)); $('.r2f', v).append(go); }
   const isTown = () => S.mode === 'free', isMap = () => S.mode !== 'tracks', mapNow = () => (isTown() ? town : map), cc = () => T[S.track].cc, em = () => parseFloat(getComputedStyle(v.firstChild).fontSize);
   // (how much of the screen lies over the maps: asked in every frame of theirs, so measured when the garage's size changes alone)
-  const R = { left: 0, right: 0, top: 0, foot: 0, pills: 0 }, measure = () => { const e = em(); const ct = $('.r2ct', v), side = getComputedStyle(ct).flexDirection === 'column'; R.left = $('.r2big', v).offsetWidth + e * 1.6; R.right = $('.r2lt', v).offsetWidth + e * 1.8 + (side && isTown() ? ct.offsetWidth + e * .5 : 0); R.top = $('.r2h', v).offsetHeight; R.pills = side ? 0 : e * 2.8; R.foot = $('.r2f', v).offsetHeight; if (ROW) { R.left = e * 3; R.right = $('.rws', v).offsetWidth + e * 2; R.foot *= .45; } };
+  const R = { left: 0, right: 0, top: 0, foot: 0, pills: 0 }, measure = () => { const e = em(); const ct = $('.r2ct', v), side = getComputedStyle(ct).flexDirection === 'column'; R.left = $('.r2big', v).offsetWidth + e * 1.6; R.right = $('.r2lt', v).offsetWidth + e * 1.8 + (side && isTown() ? ct.offsetWidth + e * .5 : 0); R.top = $('.r2h', v).offsetHeight; R.pills = side ? 0 : e * 2.8; R.foot = $('.r2f', v).offsetHeight; if (ROW) { R.left = isTown() ? $('.kp', v).offsetWidth + e * 2 : e * 3; R.right = $('.rws', v).offsetWidth + e * 2; R.foot *= .45; } };
   const sizes = new ResizeObserver(measure); for (const s of ['.r2big', '.r2lt', '.r2h', '.r2f', '.r2ct']) sizes.observe($(s, v));
   const took = () => { S.took = true; $('.r2hint', v).classList.add('no'); };
   const outName = () => {
@@ -65,7 +67,7 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   const pick = (id, told = true) => { if (!T[id]) return; S.track = id; S.free = false; if (told) onTrack(T[id].city, T[id].gid, !!T[id].drift); show(); };
   const spot = (id) => { const p = PL[id]; if (!p) return; S.free = true; S.spot = SPOT[p.city] = id; if (T[S.track].city !== p.city) S.track = T[LAST[p.cc]].city === p.city ? LAST[p.cc] : inCity(p.city)[0]; onPlace(p, T[S.track].gid); show(); };
   const mode = (m) => {
-    const was = S.mode; S.mode = m; if (m === 'free' && was !== 'free') began = T[S.track].city; v.firstChild.classList.toggle('m', isMap()); v.firstChild.classList.toggle('fr', m === 'free'); $$('[data-mode]', v).forEach((b) => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
+    const was = S.mode; S.mode = m; if (ROW) measure(); if (m === 'free' && was !== 'free') began = T[S.track].city; v.firstChild.classList.toggle('m', isMap()); v.firstChild.classList.toggle('fr', m === 'free'); $$('[data-mode]', v).forEach((b) => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
     clearTimeout(offT); if (m !== 'free' && town) offT = setTimeout(() => { town?.off(); town = null; wait = ''; $('.tw', v).innerHTML = ''; }, 450);
     clearTimeout(off); if (m === 'map') { const had = !!map; map ||= livingMap($('.lm', v), { ...room, at: cc(), right: () => (ROW ? R.right * 1.25 : 0), town: (c) => { if (T[S.track].city !== c) pick(inCity(c)[0]); map.go(c); } }); if (had) map.go(cc()); } else if (map) off = setTimeout(() => { map?.off(); map = null; $('.lm', v).innerHTML = ''; }, 450);
     if (m === 'free') { const c = T[S.track].city; spot(S.free && PL[S.spot].city === c ? S.spot : SPOT[c] || mainOf(c)); } else if (S.free && was === 'free') { S.free = false; if (T[S.track].city === began) onPlace(null); else pick(S.track); show(); } else show();
@@ -111,8 +113,7 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     if (!ROW) setHtml($('.r2big', v), S.free ? bigPlace(p) : bigCard(t.id));
     const now = ROW ? t.city : t.cc, turn = shown && shown !== now; setHtml(pageEl, ROW ? `<div class="rr">${inCity(t.city).map(rcard).join('')}</div>` : page(t.cc)); if (turn) { pageEl.classList.remove('turn'); requestAnimationFrame(() => pageEl.classList.add('turn')); } shown = now;
     $$('[data-track]', pageEl).forEach((e) => { const o = !S.free && e.dataset.track === t.id; e.classList.toggle('on', o); e.setAttribute('aria-pressed', o); }); $$('.lt[data-l]', v).forEach((b) => b.classList.toggle('on', b.dataset.l === t.cc));
-    const l = TOWNS[t.cc]; setHtml($('.r2ct', v), PICK && PK > 1 ? PICK.pickPanel(PK, t.cc, t.city) : ROW || (S.mode === 'free' && l.length > 1) ? l.map((c) => `<button class="pill ${c === t.city ? 'on' : ''}" data-town="${c}" style="--c:${CITY[c].c}">${ROW ? `<b>${CITY[c].name}</b>${live(c)}` : CITY[c].name}</button>`).join('') : '');
-    if (PICK) { const b = $('.pkb', v); b.textContent = `${PK}/${PICK.PICKS.length}`; b.title = `Cities and countries: ${PICK.PICKS[PK - 1]}`; b.setAttribute('aria-label', b.title); }
+    const l = TOWNS[t.cc]; setHtml($('.r2ct', v), ROW ? cityPanel(t.cc, t.city) : S.mode === 'free' && l.length > 1 ? l.map((c) => `<button class="pill ${c === t.city ? 'on' : ''}" data-town="${c}" style="--c:${CITY[c].c}">${CITY[c].name}</button>`).join('') : '');
     if (isTown()) townAt(p);
     modeView('tracks', `t-${t.id}`); modeView('free', `ps-${SPOT[t.city] || mainOf(t.city)}`); modeView('map', 'md-map');
     drawCars(); map?.mark(); count(); word();
@@ -121,13 +122,12 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   const toLand = (l) => { if (cc() !== l) { const c = T[LAST[l]].city; if (S.mode === 'free') spot(SPOT[c] || mainOf(c)); else pick(LAST[l]); } if (S.mode === 'map') map.go(l); };
   // (the row view: a city pressed, on whichever of the three pages)
   const toTown = (c) => { if (S.mode === 'free') { spot(SPOT[c] || mainOf(c)); return; } if (T[S.track].city !== c) pick(LASTT[c] || inCity(c)[0]); if (S.mode === 'map') map.go(c); };
-  const nextPick = () => { PK = PK % PICK.PICKS.length + 1; v.firstChild.dataset.pk = PK; const u = new URL(location.href); u.searchParams.set('pick', PK); history.replaceState(history.state, '', u); show(); };
   const takeCar = (id) => { if (id === S.car) return; S.car = id; onCar(id); drawCars(); word(); };
   const openCars = () => { allEl.hidden = false; all = carPage(allEl, { pick: takeCar, done() { all.off(); all = null; allEl.hidden = true; drawCars(); } }); };
   v.addEventListener('click', (e) => {
     const q = (s) => e.target.closest(s), d = (n) => q(`[data-${n}]`)?.dataset[n]; if (all) return;
     const x = d('track'); if (x) { pick(x); return; }
-    if (q('[data-pick]')) nextPick(); else if (d('spot')) spot(d('spot')); else if (q('.r2ct [data-town]')) toTown(d('town')); else if (q('[data-sort]')) { sort = d('sort'); rowCars(); } else if (d('six')) takeCar(d('six')); else if (q('[data-cars]')) openCars(); else if (d('mode')) mode(d('mode'));
+    if (d('spot')) spot(d('spot')); else if (q('.r2ct [data-town]')) toTown(d('town')); else if (q('[data-sort]')) { sort = d('sort'); rowCars(); } else if (d('six')) takeCar(d('six')); else if (q('[data-cars]')) openCars(); else if (d('mode')) mode(d('mode'));
     else if (q('[data-out]')) { if (isTown()) town?.home(); else map?.out(); } else if (d('z')) mapNow()?.zoom(+d('z')); else if (d('city')) pick(inCity(d('city'))[0]); else if (d('l')) toLand(d('l')); else return;
     e.target.closest('button')?.blur();                // (Enter and Space are DRIVE's again)
   });

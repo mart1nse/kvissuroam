@@ -16,6 +16,7 @@ import { fadeInto } from '../../reflect.js';
 import { ROOM, ROOMS, ROOM_GLSL, WEAR_GLSL } from '../rooms.js';
 import { ALONG, ALONG_GLSL, ALONG_VERTEX, WALL_ALONG } from '../alongwall.js';
 import { cardOnly } from '../cardonly.js';
+import { hollowIn } from '../tartu/hollow.js';
 import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 
 // by recipe (tools/fin/houses.py RECIPES): shed, villa, rinta, brick, modern, mbrick, oldblock, fifties, element, eighties,
@@ -93,11 +94,12 @@ function* geometrySteps(sector, hg) {
   // every triangle had three of 36, about half of it; 1.25 cm steps from the square's middle, src/world/housecells.js)
   const G = { n: 0, k: 0, pos: new Int16Array(nv * 4), nor: new Int8Array(nv * 4), col: new Uint8Array(nv * 4), aW: new Int16Array(nv * 4), aN: new Uint16Array(nv * 4), idx: new (nv > 65535 ? Uint32Array : Uint16Array)(nv) };
   const { pos, nor, col, aW, aN } = G, D = { pq, kq, bq };
-  const clamp = (v) => Math.max(-32767, Math.min(32767, Math.round(v)));
+  const clamp = (v) => Math.max(-32767, Math.min(32767, Math.round(v))), gone = hollowIn(sector);        // (a place stands in for part of a house: tartu/hollow.js)
   const house = (i0, i1) => {
     const rec = kq[i0] >> 3, { y0, seed } = footOf(D, sector, hg, i0, i1), first = G.n;
     for (let i = i0; i < i1;) {
       const from = G.n, part = kq[i] & 7, wall = part !== 1 && part !== 3, quad = wall && part !== 4, m = Math.min(i1 - i, quad ? 6 : 3), a = i * 3, b = a + 3;
+      if (gone !== null && gone(bq[i], sector.x0 + (pq[a] + pq[b] + pq[a + 6]) * 0.05 / 3, sector.z0 + (pq[a + 2] + pq[b + 2] + pq[a + 8]) * 0.05 / 3)) { i += m; continue; }
       let ux = 0, uz = 0, Lc = 0, top = 0, n = 0, every = 0, off = 0, nf = 1, two = 0;
       if (wall) {
         ux = (pq[b] - pq[a]) * 0.05; uz = (pq[b + 2] - pq[a + 2]) * 0.05;

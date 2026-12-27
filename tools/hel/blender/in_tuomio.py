@@ -19,7 +19,7 @@ HW, IN, BLK, FL = 11.6, 23.0, 16.6, 19.7                                        
 R, A1, R2, C = 7.6, 10.4, 8.9, 13.0                                                            # (the crossing's half width, how far the wide arches go, an arm's own half width, where it turns round)
 out = [(HW, IN), (HW, BLK), (BLK, BLK), (BLK, HW), (IN, HW), (IN, -HW), (BLK, -HW), (BLK, -BLK), (HW, -BLK), (HW, -IN), (-HW, -IN), (-HW, -BLK), (-BLK, -BLK), (-BLK, -HW), (-IN, -HW), (-IN, HW), (-BLK, HW), (-BLK, BLK), (-HW, BLK), (-HW, IN)]
 t = math.radians(-1.27); begin('tuomio', (377.2, 9852.2), (377.2 + math.cos(t), 9852.2 + math.sin(t)), out, FL, 46.0, FL + 5.4, 48.0, city='hel')
-SPRING = FL + 10.6; k = kit('in'); parts.hold(0.3); H.bright = 0.5
+SPRING = FL + 10.6; k = kit('in'); parts.hold(0.3); H.bright = 0.5; H.ways = 144      # (its piers are strips a few dots wide in the light's picture: with fewer ways followed they came out smudged)
 D = {n: door(q, at, 3.0, 2.6, FL + 5.4, g=FL) for n, q, at in ((0, 'the south portico', (0, IN)), (1, 'the west portico', (-IN, 0)), (2, 'the north portico', (0, -IN)))}
 for d in D.values(): gate(d, leaf=0xe9e6df, thick=1.05, col=CREAM)
 
@@ -56,7 +56,7 @@ for i in range(4):
         # the step out to the arm's own width, its straight wall
         q = Line(W(e * R, A1), W(e * R2, A1), W(0, 1)); face(k, 'lit render', q, sheet(0, q.L, FL, SPRING), 2.4, CREAM); both(q.a, q.b, q.n, SPRING)
         l = Line(W(e * R2, A1), W(e * R2, C), W(-e, 0)); face(k, 'lit boards', l, sheet(0, l.L, FL, FL + 5.5), 2.4, BOARD, up=True); face(k, 'lit render', l, sheet(0, l.L, FL + 5.5, SPRING), 2.4, WALLB); cornice(l, big=False); both(l.a, l.b, l.n, SPRING); sconce(k, l, l.L / 2, FL + 2.6, 0.03)
-    v = Line(W(0, R), W(0, C), W(1, 0)); coffers(k, v, (A1 - R) / 2, A1 - R, R, SPRING, R, CREAM, 17, 0.2, ends=False)
+    v = Line(W(0, R), W(0, C), W(1, 0)); coffers(k, v, (A1 - R) / 2 - 0.03, A1 - R + 0.06, R, SPRING, R, CREAM, 17, 0.2, ends=False)      # (out to the front of the band round it, or a slit of sky stands between them)
     q = Line(W(-R2, A1), W(R2, A1), W(0, 1)); face(k, 'lit render', q, lune(0, 2 * R2, SPRING, R2, 28).difference(lune(R2 - R + 0.2, R2 + R - 0.2, SPRING, R - 0.2, 17)), 2.4, CREAM)
     q = Line(W(-R, R), W(R, R), W(0, -1)); g = lune(0.2, 2 * R - 0.2, SPRING, R - 0.2, 17); face(k, 'lit render', q, g.buffer(0.42, join_style=2).difference(g).intersection(sheet(-1, 2 * R + 1, SPRING, 99)), 3.0, CREAM, 0.06)
     # the round end: blue-grey over the gallery, boards and doors under it, a light at the top of its half dome

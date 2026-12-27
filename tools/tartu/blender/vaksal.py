@@ -15,7 +15,7 @@ O = (503.0, 3574.0); S = Site('vaksal', O, 28.0); k, f = Kit(S.y0), Kit(S.y0)
 DEG = math.degrees(math.atan2(0.7409, 0.6716)); t = S.turn(k, (530.0, 3600.0), DEG, f); q = t.small()          # u along the tracks (towards Valga), v over them: + to the tracks, - to the square
 P = lambda u, v: (t.P(u, v)[0] + O[0], t.P(u, v)[1] + O[1]); gy = lambda u, v: M.ground(*P(u, v)); W = lambda *p: [P(*a) for a in p]
 OLIVE, OCHRE, CREAM, DARK, TIN, BRICK, PLAT, POST = 0xa89e7e, 0xd0ac6b, 0xf1ead6, 0x6a6462, 0xa7b2bd, 0xc3684c, 0xc4beb8, 0xe6dfc9
-FOOT = 0xbdb4aa; FL, FP = 29.9, 30.35                                                                     # the platforms' tops, the floor of the porch
+FOOT = 0xbdb4aa; WAY = 3.0; FL, FP = 29.9, 30.35                                                                     # the platforms' tops, the floor of the porch (WAY: how wide its four doors stand open: vaksalhall.py, its inside, has the same)
 rnd = random.Random(6)
 
 
@@ -160,7 +160,12 @@ def pavilion(sm, end, chims):
 
 
 # ---------------------------------------------------------------- the wings between them
-def wing(a, b, chims, dorm):
+def way(F, s, y0, y1, c=0.16):
+    """An open way in, wider than the door that is there in life (1.9 and 1.3 m), or no car would pass: its case, a leaf folded back at each side."""
+    F.cut(s, WAY, y0, y1, depth=0.3, reveal=CREAM, floor=False); a, b = s - WAY / 2, s + WAY / 2; F.box('plaster', a - c, a, 0, 0.06, y0, y1 + c, CREAM, 'b'); F.box('plaster', b, b + c, 0, 0.06, y0, y1 + c, CREAM, 'b'); F.box('plaster', a, b, 0, 0.06, y1, y1 + c, CREAM, 'lr')
+
+
+def wing(a, b, chims, dorm, open_):
     L = b - a; y0 = min(gy((a + b) / 2, -16), 29.1) - 0.3
     F = t.front((b, -15.6), (a, -15.6), 34.75, y0, OLIVE, part='boards'); timber(F, 29.75, False, 34.75); n = 9; p_ = L / n
     for i in range(n): F.win(p_ * (i + 0.5), 1.12, 31.2, 33.75, panes=(2, 4), frame=CREAM, fw=0.07, mull=0.08, trans=0.7, depth=0.12, sill=None, bar=0.03)
@@ -168,7 +173,8 @@ def wing(a, b, chims, dorm):
     F.box('plaster', 0, L, 0, 0.09, 33.92, 34.45, CREAM, ''); F.done(ends='')
     F = t.front((a, -1.4), (b, -1.4), 34.45, FL - 0.3, OLIVE, part='boards'); timber(F, FL, False, 34.45); n = 6; p_ = L / n
     for i in range(n):
-        if i in (2, 4): F.door(p_ * (i + 0.5), 1.3, FL + 0.05, 33.1, col=0x8d7b5f if i == 2 else 0xb9ae93, leaves=2, light=0.24, frame=CREAM, depth=0.14, case=0.16, cc=CREAM, kind='glass' if i == 2 else 'panel')
+        if i == open_: way(F, p_ * (i + 0.5), FL - 0.02, 33.1)
+        elif i in (2, 4): F.door(p_ * (i + 0.5), 1.3, FL + 0.05, 33.1, col=0x8d7b5f if i == 2 else 0xb9ae93, leaves=2, light=0.24, frame=CREAM, depth=0.14, case=0.16, cc=CREAM, kind='glass' if i == 2 else 'panel')
         else: win(F, p_ * (i + 0.5), 1.15, 31.2, 33.15, True, (2, 3), 0.2)
     F.done(ends='')
     tin([(b, -16.25, 34.85), (a, -16.25, 34.85), (a, -8.4, 37.3), (b, -8.4, 37.3)], (0, -0.3)); tin([(a, -0.85, 34.45), (b, -0.85, 34.45), (b, -8.4, 37.3), (a, -8.4, 37.3)], (0, 0.3)); lace((b, -16.25, 34.84), (a, -16.25, 34.84)); t.tube('metal', [(a, -8.4, 37.32), (b, -8.4, 37.32)], 0.07, dim(TIN, 0.92), 5)
@@ -200,14 +206,13 @@ def centre():
         va = v1 if y == 1 else v0; vb = va + 0.4 * y; base = FL if y == 1 else FP; lo = FL - 0.3 if y == 1 else 28.4
         F = t.front((s0, va) if y == 1 else (s1, va), (s1, va) if y == 1 else (s0, va), 39.58, lo, OCHRE)
         for s in (1.62, F.L - 1.62): F.win(s, 1.15, 31.1, 33.2, panes=(2, 3), frame=CREAM, fw=0.07, mull=0.09, trans=0.66, depth=0.16, sill=CREAM); F.win(s, 1.0, 35.98, 37.72, panes=(2, 3), frame=CREAM, fw=0.07, mull=0.09, trans=0.66, depth=0.16, sill=CREAM)
-        plaster(F, base)
+        F.cut(abs((s0 if y == 1 else s1) - sm), WAY, base - 0.02, 33.1, depth=0.3, reveal=CREAM, floor=False); plaster(F, base)
         for s in (0.34, F.L - 0.34): F.box('plaster', s - 0.34, s + 0.34, 0, 0.09, base, 35.38, OCHRE, 'b'); F.box('plaster', s - 0.34, s + 0.34, 0, 0.09, 35.62, 37.95, OCHRE, 'b')
         F.done(ends='')
         for s in (0.1, 1.25, 2.5, F.L - 2.5, F.L - 1.25, F.L - 0.1): bracket(s0 + s, va + y * 0.18, 39.55, 0, y, 0.6, 1.0)
         G = t.front((sm - 2, vb) if y == 1 else (sm + 2, vb), (sm + 2, vb) if y == 1 else (sm - 2, vb), [(0, 39.55), (2, 40.35), (4, 39.55)], lo, OCHRE)
-        G.door(2.0, 1.9, base + 0.06, 33.1, col=0x8a6a4a, leaves=2, light=0.25, frame=CREAM, depth=0.3, case=0.0, kind='glass'); G.win(2.0, 1.15, 35.98, 37.72, panes=(2, 3), frame=CREAM, fw=0.07, mull=0.09, trans=0.66, depth=0.16, sill=CREAM); plaster(G, base, True)
-        for s in (0.36, 3.64): G.box('plaster', s - 0.36, s + 0.36, 0, 0.1, base, 35.38, OCHRE, 'b'); G.box('plaster', s - 0.36, s + 0.36, 0, 0.1, 35.62, 37.95, OCHRE, 'b')
-        for s in (0.86, 3.14): G.box('plaster', s - 0.14, s + 0.14, 0, 0.04, 31.3, 32.7, CREAM, '')
+        way(G, 2.0, base - 0.02, 33.1, 0.1); G.win(2.0, 1.15, 35.98, 37.72, panes=(2, 3), frame=CREAM, fw=0.07, mull=0.09, trans=0.66, depth=0.16, sill=CREAM); plaster(G, base, True)
+        for s in (0.36, 3.64): e = 0.2 if s < 1 else 3.8; G.box('plaster', e - 0.2, e + 0.2, 0, 0.1, base, 35.38, OCHRE, 'b'); G.box('plaster', s - 0.36, s + 0.36, 0, 0.1, 35.62, 37.95, OCHRE, 'b')
         G.box('plaster', 1.3, 2.7, 0, 0.05, 37.84, 38.62, CREAM, ''); K, G.k = G.k, G.kf or G.k; c = [G.P(2.0 + 0.27 * math.cos(math.pi * i / 6), 0.07, 38.24 + 0.27 * math.sin(math.pi * i / 6)) for i in range(13)]; G.k.tube('plaster', c, 0.035, CREAM, 4); G.box('plaster', 1.4, 2.6, 0, 0.05, 38.8, 39.35, CREAM, ''); G.k = K; G.done(ends='lr')
         # (its own small gable over the bay, on two brackets)
         w = 2.35
@@ -235,7 +240,7 @@ def centre():
 
 pavilion(-29.1, -1, ((-31.0, -4.5, 40.9), (-25.6, -4.7, 40.6), (-31.4, -14.2, 40.7), (-27.6, -14.6, 41.1)))
 pavilion(18.9, 1, ((16.5, -4.8, 40.9), (20.4, -4.8, 41.0), (16.5, -14.5, 40.8), (20.6, -14.5, 41.0)))
-wing(-24.5, -9.6, ((-16.7, -5.8, 38.4), (-11.4, -6.4, 38.5), (-16.7, -11.0, 38.4)), (-20.0, -14.2)); wing(-0.6, 14.3, ((6.6, -6.0, 38.4), (1.1, -10.6, 38.6), (6.6, -10.8, 38.4)), (4.3, 10.2))
+wing(-24.5, -9.6, ((-16.7, -5.8, 38.4), (-11.4, -6.4, 38.5), (-16.7, -11.0, 38.4)), (-20.0, -14.2), 2); wing(-0.6, 14.3, ((6.6, -6.0, 38.4), (1.1, -10.6, 38.6), (6.6, -10.8, 38.4)), (4.3, 10.2), 2)
 centre()
 
 
@@ -243,8 +248,8 @@ centre()
 def porch():
     u0, u1, v0, v1 = -10.2, 0.2, -21.0, -16.2; G, G2 = 0xc49a8e, 0xb98f84; k_ = k
     for i in range(4): t.box('granite', u0 + (u1 - u0) * i / 4, u0 + (u1 - u0) * (i + 1) / 4, v0, v1, 28.4, FP, dim(0xc4a79c, 0.98 + 0.02 * (i % 2)), 'b' + ('l' if i else '') + ('r' if i < 3 else ''))
-    S.slab(W((u0, v0), (u1, v0), (u1, v1 + 0.3), (u0, v1 + 0.3)), FP)
-    g = min(gy(-5, -23.4), gy(-9, -23.2), gy(0, -23.2)); steps(S, k, *W((u1 - 0.9, v0), (u0 + 0.9, v0)), 2.4, g, FP, G, 0.16, 'granite'); sg = [gy(u0 - 2.4, -19), gy(u1 + 2.4, -19)]
+    S.slab(W((u0, v0), (u1, v0), (u1, v1 - 0.25), (u0, v1 - 0.25)), FP)          # (up to the open door: from there on the floor is the hall's)
+    g = min(gy(-5, -25.9), gy(-9, -25.9), gy(0, -25.9)); steps(S, k, *W((u1 - 0.9, v0), (u0 + 0.9, v0)), 4.9, g, FP, G, 0.16, 'granite'); sg = [gy(u0 - 2.4, -19), gy(u1 + 2.4, -19)]
     steps(S, k, *W((u0, v0 + 0.9), (u0, v1 - 0.9)), 2.2, sg[0], FP, G2, 0.16, 'granite'); steps(S, k, *W((u1, v1 - 0.9), (u1, v0 + 0.9)), 2.2, sg[1], FP, G2, 0.16, 'granite')
     for u, a in ((u0, -1), (u1, 1)):
         t.box('granite', *sorted((u + a * 0.75, u - a * 0.9)), v0 - 0.75, v0 + 0.9, 28.4, FP - 0.28, 0xcdb2a7); t.box('granite', *sorted((u + a * 0.8, u - a * 0.9)), v0 - 0.8, v0 + 0.9, FP - 0.28, FP + 0.04, 0xd8c4ba, ''); t.box('granite', *sorted((u, u + a * 2.3)), v1 - 0.9, v1 - 0.5, 28.4, FP, 0xcdb2a7)
@@ -308,9 +313,9 @@ def canopy():
         t.box('paint', *sorted((e - x * 0.3, e - x * 0.35)), -0.75, -0.25, yb, yb + 0.45, 0x7a5444, ''); [q.bar('metal', (e - x * 0.33, v, yb + 0.45), (e - x * 0.33, v, 33.03), 0.025, 0.025, IRON) for v in (-0.68, -0.32)]
         for s in (-1, 1): c_ = e - x * 0.325 + s * 0.032; q.box('paint', c_ - 0.004, c_ + 0.004, -0.53, -0.47, yb + 0.07, yb + 0.38, 0xf4efe6, ''); q.bar('paint', (c_, -0.5, yb + 0.37), (c_, -0.5 - s * x * 0.09, yb + 0.29), 0.008, 0.05, 0xf4efe6)
     t.bar('metal', (-40.7, 3.46, 33.5), (30.5, 3.46, 33.5), 0.1, 0.12, dim(TIN, 0.9)); t.bar('plaster', (-40.7, 3.38, 33.38), (30.5, 3.38, 33.38), 0.05, 0.16, POST); t.bar('plaster', (-40.5, 2.4, 33.5), (30.3, 2.4, 33.5), 0.16, 0.22, POST)
-    n = 17
-    for i in range(n):
-        u = -40.35 + (30.15 + 40.35) * i / (n - 1); out = u < a or u > b
+    n = 17; row = [-40.35 + (30.15 + 40.35) * i / (n - 1) for i in range(n)]
+    for u in [x for u in row for x in ((u - 1.95, u + 1.95) if min(abs(u + 5.0), abs(u + 18.3)) < 0.3 else (u,))]:        # (a pair of posts where one would stand before an open door)
+        out = u < a or u > b
         def post(v, wall):
             t.box('plaster', u - 0.12, u + 0.12, v - 0.12, v + 0.12, FL if wall else min(FL, gy(u, v) - 0.3), 33.42, POST, 'tb'); q.box('plaster', u - 0.15, u + 0.15, v - 0.15, v + 0.15, FL, FL + 0.7, POST, 'b'); q.box('plaster', u - 0.17, u + 0.17, v - 0.17, v + 0.17, 32.5, 32.62, POST, ''); S.post(*P(u, v), 0.2, 33.3)
             for x in (-1, 1):
@@ -480,7 +485,7 @@ def poles():
 
 def walls():
     """What a car meets of the house, and what of the map's makes room for it."""
-    for a, b, v0, v1 in ((-33.7, -24.5, -18.4, -1.4), (14.3, 23.5, -18.4, -1.4), (-24.5, 14.3, -15.7, -1.3)): S.solid(*P((a + b) / 2, (v0 + v1) / 2), DEG, (b - a) / 2 + 0.2, (v1 - v0) / 2 + 0.2, 37.0)
+    for a, b, v0, v1 in ((-33.7, -24.7, -18.4, -1.4), (14.5, 23.5, -18.4, -1.4)): S.solid(*P((a + b) / 2, (v0 + v1) / 2), DEG, (b - a) / 2 + 0.2, (v1 - v0) / 2 + 0.2, 37.0)      # (the two pavilions; between them the house is open, its walls are vaksalhall.py's)
     S.free(*P(-4, 0.3), DEG, 38, 3.3)                                                     # (the survey's walls stand under the platform's roof, 0.4 m from its posts' line: without this a car cannot get through there)
     S.solid(*P(24.5, -9.9), DEG, 1.2, 0.9, 30.4); S.clear(*W((-160, -2.2), (90, -2.2), (90, 24), (-160, 24))); S.clear(*W((-36, -24), (28, -24), (28, 0), (-36, 0)))
     for b, u, v in ((2692, None, None),): S.house(b, 533.8, 3590.0, hide=True, r=45)

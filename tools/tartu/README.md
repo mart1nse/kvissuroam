@@ -295,6 +295,7 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - A full bake takes 1 to 8 minutes on four processor cores, alone: never two at once. A house of many narrow strips (the Helsinki Cathedral's piers: three to five dots wide, nothing for the denoiser to
   go by) comes out smudged with the usual 24 ways a dot: `H.ways = 144` in its recipe. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
 - `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
+- `H.even` (m; none without): the light on small things that look one way is shared out over that many metres. A thousand seats or shells each ask a few ways of their own, and one came out black beside a white one.
 - `H.bright` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
 - `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
   limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says

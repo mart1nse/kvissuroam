@@ -1,6 +1,8 @@
 """The Old Market Hall by the South Harbour (tools/hel/blender/hel.py): its striped brick ends with three arched doors, the cross house in its middle, and between them
 the long aisles of dark timber over yellow brick with the red lozenges, under a raised row of windows. Size and heights from the laser flight, the rest from street photographs.
 
+Its four doors stand open (27 Dec 2026): what is inside is in_halli.py's.
+
     /tmp/bv/bin/python tools/hel/blender/halli.py
 """
 import math
@@ -11,6 +13,7 @@ from shapes import curve, reveal, ring
 S = Site('halli', (395.9, 10322.9), 3.0); k, f = Kit(S.y0), Kit(S.y0); T = S.turn(k, S.o, -1.24, f)
 BRICK, CREAM, YELLOW, RED, POST, FRAME, ROOF, DARK = 0xa85a48, 0xeadfc6, 0xd9b36a, 0x9c4f3c, 0x5c4d42, 0x4b4139, 0x5f6166, 0x33302e
 Y0, EA, L2, W2 = 2.78, 6.3, 42.85, 8.0                                                  # the street, the aisles' eaves, half its length, half its width
+FL, HEAD, WAY = 2.35, 5.55, 3.3                                                         # (the floor inside, and how high and how wide its doors stand open)
 yg = lambda F: (lambda s: min(M.ground(*(F.a[c] + F.d[c] * s + S.o[c] for c in (0, 1))), Y0 + 0.4))
 
 
@@ -20,23 +23,22 @@ def bands(F, s0, s1, y0, y1, step=0.62, h=0.24, p=0.05):
     while y + h < y1: F.box('plaster', s0 - 0.03, s1 + 0.03, 0, p, y, y + h, CREAM, 'b'); y += step
 
 
-def arched(F, m, w, y0, spring, col=DARK, glass=True, case=0.3, stones=3, depth=0.5):
+def arched(F, m, w, y0, spring, col=DARK, glass=True, case=0.3, stones=3, depth=0.5, open_=False):
     """An arched opening with its ring of light and red stones, a dark glazed door or window in it."""
-    top = spring + w / 2; o = F.cut(m, w, y0, top, 'round', w / 2, depth)
+    top = spring + w / 2; o = F.cut(m, w, y0, top, 'round', w / 2, depth, floor=not open_); y1 = HEAD if open_ else y0
     A, B = curve(m, w / 2, spring, spring, top), curve(m, w / 2 + case, spring, spring, top + case); ring(F, 'plaster', A, B, 0.05, CREAM, stones, 1); reveal(F, 'plaster', B, 0.0, 0.05, CREAM, False)
-    F.quad('glass' if glass else 'wood', [(m - w / 2, -depth, y0), (m + w / 2, -depth, y0), *[(s, -depth, y) for s, y in A[::-1][1:-1]]], 0x3d4650 if glass else col, F.dirs()[0])
+    F.quad('glass' if glass else 'wood', [(m - w / 2, -depth, y1), (m + w / 2, -depth, y1), *[(s, -depth, y) for s, y in A[::-1][1:-1] if y > y1 + 0.01]], 0x3d4650 if glass else col, F.dirs()[0])
     n = max(2, round(w / 0.6)); q = lambda a, b, y, z: F.box('metal', a, b, -depth, -depth + 0.07, y, z, col, 'b')
-    for i in range(n + 1): s = m - w / 2 + w * i / n; h = spring + math.sqrt(max(0.0, (w / 2) ** 2 - (s - m) ** 2)); q(max(m - w / 2, s - 0.05), min(m + w / 2, s + 0.05), y0, h)
-    for y in (y0, y0 + (spring - y0) * 0.36, spring - 0.08): q(m - w / 2, m + w / 2, y, y + (0.5 if y == y0 else 0.12))
+    for i in range(n + 1): s = m - w / 2 + w * i / n; h = spring + math.sqrt(max(0.0, (w / 2) ** 2 - (s - m) ** 2)); q(max(m - w / 2, s - 0.05), min(m + w / 2, s + 0.05), y1, h) if h > y1 else 0
+    for y in (HEAD - 0.06,) if open_ else (y0, y0 + (spring - y0) * 0.36, spring - 0.08): q(m - w / 2, m + w / 2, y, y + (0.5 if y == y0 else 0.12))
 
 
 def end(a, b, seed):
     """One end of the hall: three arched doors, a tall window under a small gable, side walls with round windows and steps."""
     m = W2; E = [(2.05, 10.8, 8.3), (5.3, 8.3, 7.35), (7.0, 7.35, 6.5)]; up = [(m + g * (d + o), y) for g in (-1, 1) for d, hi, lo in E for o, y in ((-0.005, hi), (0.005, lo))]
     F = T.front(a, b, [(0.0, 6.5), *sorted(up), (2 * m, 6.5)], Y0 - 0.5, BRICK, part='brick', proud=0.0, yg=yg(T.front(a, b, 1, 0, 0)), seed=seed); L = F.L
-    F.plinth(0.62, 0x8f8a86, 0.06)
-    arched(F, m, 2.5, Y0 + 0.05, 5.0); [arched(F, m + g * 4.05, 1.9, Y0 + 0.05, 4.75) for g in (-1, 1)]
-    for s0, s1 in ((0.0, m - 5.35), (m - 2.75, m - 1.6), (m + 1.6, m + 2.75), (m + 5.35, L)): bands(F, s0 + 0.03, s1 - 0.03, 3.4, 6.35)
+    arched(F, m, WAY, FL, 4.62, open_=True); F.plinth(0.62, 0x8f8a86, 0.06); [arched(F, m + g * 4.05, 1.9, Y0 + 0.05, 4.75) for g in (-1, 1)]
+    for s0, s1 in ((0.0, m - 5.35), (m - 2.75, m - 2.0), (m + 2.0, m + 2.75), (m + 5.35, L)): bands(F, s0 + 0.03, s1 - 0.03, 3.4, 6.35)
     F.cornice(0, L, 6.42, CREAM, 0.4, 0.32)
     F.win(m, 2.0, 7.35, 9.9, panes=(3, 4), head='round', rise=1.0, depth=0.35, case=0.28, cc=CREAM, cp=0.06, frame=FRAME, sill=CREAM); F.box('plaster', m - 1.35, m + 1.35, 0, 0.1, 6.85, 7.2, CREAM, 'b')
     for g in (-1, 1): bands(F, m + g * 1.72 - 0.3, m + g * 1.72 + 0.3, 6.95, 9.9)
@@ -88,16 +90,18 @@ CV, CU = 5.4, 9.1; TOPC, RID = 9.0, 11.6                                        
 end((W2, -L2), (-W2, -L2), 1); end((-W2, L2), (W2, L2), 2)
 for a, b, s in (((-W2, -L2), (-W2, -CV), 3), ((-W2, CV), (-W2, L2), 4), ((W2, L2), (W2, CV), 5), ((W2, -CV), (W2, -L2), 6)): aisle(a, b, s)
 for a, b, s, g in (((-CU, -CV), (-CU, CV), 7, -1), ((CU, CV), (CU, -CV), 8, 1)):
-    F = T.front(a, b, TOPC, Y0 - 0.5, BRICK, part='brick', proud=0.0, yg=yg(T.front(a, b, 1, 0, 0)), seed=s); m = CV; F.plinth(0.7, 0x8f8a86, 0.08); w, sp = 5.4, 5.7; o = F.cut(m, w, Y0 + 0.02, sp + w / 2, 'round', w / 2, 0.6)
+    F = T.front(a, b, TOPC, Y0 - 0.5, BRICK, part='brick', proud=0.0, yg=yg(T.front(a, b, 1, 0, 0)), seed=s); m = CV; w, sp = 5.4, 5.7; o = F.cut(m, w, FL, sp + w / 2, 'round', w / 2, 0.6, floor=False); F.plinth(0.7, 0x8f8a86, 0.08); P0 = WAY / 2; [F.box('stone', min(m + e * P0, m + e * w / 2), max(m + e * P0, m + e * w / 2), -0.62, 0, FL - 0.4, Y0, 0x8f8a86, 'b') for e in (-1, 1)]
     A, B = curve(m, w / 2, sp, sp, sp + w / 2, 18), curve(m, w / 2 + 0.55, sp, sp, sp + w / 2 + 0.55, 18); ring(F, 'plaster', A, B, 0.07, CREAM); reveal(F, 'plaster', B, 0, 0.07, CREAM, False)
     N = F.dirs()[0]
     for i, (p, q, r, t_) in enumerate(zip(A, A[1:], B, B[1:])):
         if i % 2 and p[1] > sp - 0.01: F.quad('brick', [(p[0], 0.085, p[1]), (q[0], 0.085, q[1]), (t_[0], 0.085, t_[1]), (r[0], 0.085, r[1])], BRICK, N)
-    F.quad('glass', [(m - w / 2, -0.6, Y0), (m + w / 2, -0.6, Y0), *[(s_, -0.6, y) for s_, y in A[::-1][1:-1]]], 0x39424c, N)
-    for e in (-1, 1): F.box('plaster', m + e * 1.55 - 0.32, m + e * 1.55 + 0.32, -0.55, 0.0, Y0, 7.9, CREAM, 'b'); F.box('plaster', m + e * 1.55 - 0.42, m + e * 1.55 + 0.42, -0.6, 0.1, 5.5, 5.75, CREAM, '')
-    F.box('plaster', m - w / 2, m + w / 2, -0.6, -0.1, 5.35, 5.62, CREAM, 'b')
-    for i in range(13): s_ = m - w / 2 + w * i / 12; h = sp + math.sqrt(max(0, (w / 2) ** 2 - (s_ - m) ** 2)); G = F.box('metal', s_ - 0.035, s_ + 0.035, -0.6, -0.54, Y0, h, DARK, 'b')
-    for y in (Y0 + 0.9, 4.4, 6.4, 7.2): F.box('metal', m - w / 2, m + w / 2, -0.6, -0.54, y, y + 0.09, DARK, 'b')
+    F.quad('glass', [(m - w / 2, -0.6, HEAD), (m + w / 2, -0.6, HEAD), *[(s_, -0.6, y) for s_, y in A[::-1][1:-1]]], 0x39424c, N)
+    for e in (-1, 1): q = sorted((m + e * P0, m + e * w / 2)); F.quad('glass', [(q[0], -0.6, Y0), (q[1], -0.6, Y0), (q[1], -0.6, HEAD), (q[0], -0.6, HEAD)], 0x39424c, N)          # (the open way in between its two pillars)
+    for e in (-1, 1): F.box('plaster', m + e * (P0 + 0.32) - 0.32, m + e * (P0 + 0.32) + 0.32, -0.6, 0.0, FL - 0.3, 7.7, CREAM, 'b'); F.box('plaster', m + e * (P0 + 0.32) - 0.38, m + e * (P0 + 0.32) + 0.42, -0.6, 0.1, 5.6, 5.85, CREAM, '')
+    F.box('plaster', m - w / 2, m + w / 2, -0.6, -0.1, HEAD, HEAD + 0.27, CREAM, '')
+    for i in range(13): s_ = m - w / 2 + w * i / 12; h = sp + math.sqrt(max(0, (w / 2) ** 2 - (s_ - m) ** 2)); F.box('metal', s_ - 0.035, s_ + 0.035, -0.6, -0.54, HEAD if abs(s_ - m) < P0 else Y0, h, DARK, 'b')
+    for y in (6.4, 7.2): F.box('metal', m - w / 2, m + w / 2, -0.6, -0.54, y, y + 0.09, DARK, 'b')
+    for y in (Y0 + 0.9, 4.4): [F.box('metal', min(m + e * P0, m + e * w / 2), max(m + e * P0, m + e * w / 2), -0.6, -0.54, y, y + 0.09, DARK, 'b') for e in (-1, 1)]
     for s0, s1 in ((0.0, m - w / 2 - 0.6), (m + w / 2 + 0.6, 2 * m)): bands(F, s0 + 0.03, s1 - 0.03, 3.55, 8.9)
     F.cornice(0, 2 * m, TOPC - 0.35, CREAM, 0.42, 0.4); F.done()
     t = T.turn((g * CU, 0), -90 * g); t.gable(-CV, CV, 0.0, TOPC, RID, CREAM, p=0.6, t=0.4, back=1.0, field=dim(CREAM, 0.97), roof=ROOF); t.small().lathe('paint', 0, 0.05, [(0, TOPC + 0.9)] + [(0.02, TOPC + 0.9)], 0x6c86a8, 6)
@@ -108,5 +112,6 @@ for g in (-1, 1):                                                               
     q = (-W2, W2) if g > 0 else (W2, -W2); F = T.front((q[0], g * CV), (q[1], g * CV), TOPC, 6.2, BRICK, part='brick', proud=0.0, yg=lambda s_: 6.2, foot=0.97, seed=13 + g); bands(F, 0, F.L, 6.4, 8.95, 0.62); F.done()
     T.face('metal', [(-CU - 0.3, g * (CV + 0.45), TOPC + 0.02), (CU + 0.3, g * (CV + 0.45), TOPC + 0.02), (CU + 0.3, 0, RID + 0.22), (-CU - 0.3, 0, RID + 0.22)], ROOF, (0, g * 0.45, 1))
 S.house(201, 395.9, 10322.9, hide=True, roof=True, r=60)
+S.free(395.9, 10322.9, -1.24, 9.2, L2 + 0.4)                                             # (what a car meets of it is in_halli.py's)
 k.shade(1.6, 24, 0.7, others=[f]); f.shade(0.6, 10, 0.6, others=[k])
 S.save({'main': k, 'fine': f})

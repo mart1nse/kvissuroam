@@ -216,6 +216,7 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - A sight whose outside another recipe draws has no `houses` and nothing but `in` and `near` in its recipe: open its doorways in that other recipe (no
   door leaves, no walls or `free` boxes across them in its plan) and set the inside behind them.
 - A house of the survey is taken away inside `hide` alone, in every city's way of drawing houses, Hämeenlinna's own too.
+- Churches and old halls: `naves.py` on top of it (`from naves import *`): arches cut through walls, vaults with windows cut in, domes, apses, pews, chandeliers, an organ. Helsinki's are the examples (`tools/hel/blender/in_*.py`).
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
 

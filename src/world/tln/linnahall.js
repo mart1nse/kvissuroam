@@ -119,6 +119,7 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
     // ---- the promenade: ten planters down the middle, with a dark wall, a bench and two lamps at each north end
     const at = (c, a, b) => [c[0] + AC[0] * a + AX[0] * b, c[1] + AC[1] * a + AX[1] * b];
     const roof = (x, z, fb) => { const r = world.roofTop(x, z, 16); return r > 8 && r < 13 ? r : fb; };
+    for (let k = 0; k < 10; k++) yield* world.roofTopSteps(-5246.6 + 0.88 * k, 1975 + 12 * k);      // (the halls below are open)
     for (let k = 0; k < 10; k++) {
       const c = [-5246.6 + 0.88 * k, 1975 + 12 * k], R = roof(c[0], c[1], 10.32 + 0.005 * k);
       const box = (w, h, d, col, a, b, y) => { const [x, z] = at(c, a, b); p.box(w, h, d, col, x, R + y, z, YP); };

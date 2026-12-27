@@ -1638,6 +1638,13 @@ export async function loadWorldData(onProgress = () => {}) {
         if (s !== undefined && s.state === 'ready' && !s.roofs) { yield* roofGridSteps(s, jobs.late); if (jobs.late()) yield; }
       }
     },
+    // The same for `roofTop`, a square's roofs triangle by triangle. The first who asks beside a wall has them made; over a hall that is open
+    // below (`addFree`) no wall is near, and what stands on such a roof asks this first.
+    *roofTopSteps(x, z) {
+      const s = sectors.get(key(Math.floor((x - G0) / S), Math.floor((z - G0) / S)));
+      if (s === undefined || s.state !== 'ready' || roofTris(s, false)) return;
+      while (!s.rtris && s.state === 'ready') yield 'wait';
+    },
     // The top of the houses at a point (m, as heights are; far below the ground where no house stands within a
     // couple of metres): what a car in the air has to be above to pass over the wall the distance field has there.
     roofAt(x, z) {

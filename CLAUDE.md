@@ -3055,6 +3055,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   browser; any city) say what is left; then the river's bridges and `bastejkalns` are baked again.
 - Where car people meet (he: "Oh and car underground culture hotspots too"): ten places, recipes `tools/riga/blender/cars_*.py` over `meetkit.py` and `carkit.py`, and four cars of Riga's own past
   (`raf977`, `raf2203`, `raf2203a`, `volga`), parked only. Real places and invented words: no club's name, no person, no maker's badge.
+- Driven through for bumps, walls and holes on 27 Dec 2026 (Martin: "do extensive testing on all latvia"): `node tools/street-drive-test.mjs city=<folder>` (any city, no page, minutes) takes the 190E along every street both ways
+  and tells where it is stopped, thrown up or jolted; `node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs` (after `npm run build`; `only=city|race`) the key, the room, the trips between cities, two players' laps and race.
+  A bank that reaches into a lane is a line in `tools/bake/lane_banks.py`. Riga's room holds laps to the seen line as Finland's do.
 - Eight of its landmarks are open to a car (27 Dec 2026; Martin: "find 5-10 places ... in every city ... and make them possible to drive into"): the cathedral, St Peter's, the Blackheads, the Opera, the market's five
   halls, the Nativity Cathedral, the library and the station, on Tartu's halls kit (`tools/riga/README.md`, "Landmarks one drives into", says of each what is known and what guessed). A wrong wall, door or floor is mended in
   its recipe, `tools/riga/blender/<name>in.py`, never in the game; then `node tools/tartu/malls-test.mjs city=riga <name>`. The map's ground is lowered under every hall there, or it stands up through the floor.

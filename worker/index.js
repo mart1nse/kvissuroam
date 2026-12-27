@@ -1736,7 +1736,7 @@ export class Lobby extends DurableObject {
   lineOf(car, track, pen) {
     if (!LINE_ROOMS.has(this.city) || !CARS[car] || (track !== TRACK && track !== RX_TRACK)) return null;
     const dims = dimsOf(CARS[car]);
-    return { car, pen, penSeen: (xs, zs, yaws) => (track === RX_TRACK ? this.rxCheck.rxPen(xs, zs, yaws, dims) : (this.raplaLimits ||= (this.city === 'helsinki' ? thunderLimits : ahvLimits)(this.course.LAP)).penIn(xs, zs, yaws, dims, 0.4)) };
+    return { car, pen, penSeen: (xs, zs, yaws) => (track === RX_TRACK ? this.rxCheck.rxPen(xs, zs, yaws, dims) : (this.raplaLimits ||= (this.city === 'helsinki' ? thunderLimits : this.city === 'riga' ? bikLimits : ahvLimits)(this.course.LAP)).penIn(xs, zs, yaws, dims, 0.4)) };
   }
 
   // How near play comes to each of the server's limits (Martin 26 Nov 2026: "check other such places as well to make

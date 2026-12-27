@@ -38,7 +38,11 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
 8. No bump in a street's own ground, the very last (26 Dec 2026; Martin: "yes fix riga aswell"): `python3 tools/bake/street_bumps.py city=riga` (a minute and a half; `tools/hel/README.md`, 15), then
    `node tools/street-bumps-test.mjs city=riga` (half a minute): 1,644 places before, 254 after, most of those a street or a ramp drawn over the wall beside it. The circuit's squares and `track.json` are held.
    The rails of `public/data/riga/lines.json` go with the ground by the tool itself; after it `node tools/riga/lines-test.mjs`. To do it anew: `git checkout -q HEAD -- public/data/riga/sec public/data/riga/lines.json` first.
-9. How worn the streets are (26 Dec 2026): `python3 -I tools/bake/roadwear.py city=riga src=<downloads>` (a minute; `wear/`, `src/world/riga/wearlist.json`), after any change to the streets, their lines
+9. The bank between two streets side by side at two heights out of the lower one's lane (27 Dec 2026; Martin: "do extensive testing on all latvia"): `python3 tools/bake/lane_banks.py city=riga` (seconds, after 8;
+   its four places are a list in it). `node tools/street-drive-test.mjs city=riga only=named list` finds such places: the 190E through the game's own physics along every named street both ways, 2,200 km,
+   some 12 minutes in four processes (`at=x,z,20` a place again). What it tells inside the outline now: the archways under houses, closed in the game (Vidrižu, Pīlādžu, Kalēju, Konventa sēta, Ūdensvada,
+   Mednieku, Zaķu iela), lanes a tree or a shed narrows, and one hop of half a second where Lubānas iela's lower lane brushes the foot of its own bridge.
+10. How worn the streets are (26 Dec 2026): `python3 -I tools/bake/roadwear.py city=riga src=<downloads>` (a minute; `wear/`, `src/world/riga/wearlist.json`), after any change to the streets, their lines
    or their kerbs. All out of OpenStreetMap (ODbL): street class, lights, bus stops. CLAUDE.md, "Worn streets"; the water in the tracks comes with the look's `rain`.
 
 After ANY new bake of squares: 3 (roofs), 4, 5, 6 and 8 again for them; and the Bikernieki thread's own ground tool where one of 12_-3, 12_-2, 13_-3, 13_-2, 13_-1 was written.

@@ -156,7 +156,7 @@ async function test(name) {
     const curved = ({ c: m, w, t }, u, v) => { const d = Math.hypot((u - m[0]) * w[0], (v - m[1]) * w[1]), i = t.findIndex((q) => d <= q[0]); return i < 1 ? t[i < 0 ? t.length - 1 : 0][1] : t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (d - t[i - 1][0])) / (t[i][0] - t[i - 1][0]); };
     const roofAt = (y, u, v) => (typeof y === 'number' ? y : y.t ? curved(y, u, v) : y[0] + y[1] * u + y[2] * v);
     const inside = (p, u, v) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > v) !== (b[1] > v) && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) q = !q; } return q; };
-    const floorsAt = (u, v) => PLAN.floors.filter((f) => inside(f.p, u, v)).map((f) => roofAt(f.y, u, v));
+    const floorsAt = (u, v) => [...PLAN.floors, ...(PLAN.decks || [])].filter((f) => inside(f.p, u, v)).map((f) => roofAt(f.y, u, v));      // (a footbridge or a gallery is a deck)
     // a way begins on a hall's own floor, or before its door on what lies there: a house on a terrace has the map's ground metres under both
     const upon = (u, v) => {
       const y = floorsAt(u, v); if (y.length) return y[0];

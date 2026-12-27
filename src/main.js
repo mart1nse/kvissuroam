@@ -156,6 +156,7 @@ import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 import { firstLand, landLine } from './citybar.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes, addKindProbe } from './warmkinds.js';
+import { askFrontRooms } from './world/frontrooms.js';
 import { createCareful, notDrawn } from './careful.js';
 import { createFirstDraws } from './firstdraw.js';
 import { createGroupCull } from './groupcull.js';
@@ -2856,6 +2857,7 @@ async function boot() {
   if (tartuKerbs) await tartuKerbs.load(walksReady);
   const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height), sendTex) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
   if (buildBuildings.probe && !isTouch) addKindProbe(buildBuildings.probe());
+  askFrontRooms();                                    // (the rooms behind the windows of the houses made by hand: src/world/frontrooms.js)
   if (NEW_TREES) await parts[CITY].treesBy(+params.get('treesby') || 20000);
   const buildTrees = createTrees(quality, renderer, world, RAYS_ANEW ? (trees) => parts[CITY].shadePainted(renderer, trees, { small: isTouch || !!xlow, sun: lights.sunOffset }) : null);
   if (buildTrees.near) scene.add(buildTrees.near);

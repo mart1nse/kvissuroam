@@ -81,7 +81,7 @@ const paint = (css) => {
   const v = _c.set(css).getHex(), r = v >> 16, g = (v >> 8) & 255, b = v & 255, l = 0.3 * r + 0.59 * g + 0.11 * b;
   return l > 148 ? 'pale' : r > b * 1.2 && l < 130 ? 'wood' : b >= g - 14 && b >= r - 14 && b - r < 70 && l < 135 ? 'glass' : '';
 };
-function openingsOf(R) {
+export function openingsOf(R) {
   if (R.openings) return R.openings;
   const S = [], out = R.openings = [];
   for (const [x, y, r, col, a0, a1] of R.arcs) {
@@ -137,7 +137,7 @@ function leftOf(s, i, { at, glass, n }) {
 }
 // (in steps: a hotel's wall has some hundred panes and thousands of strokes to hold each against, 50 ms of a frame in one go)
 function panesOf(R) { for (const step of paneSteps(R, () => false)) void step; }
-function* paneSteps(R, late) {
+export function* paneSteps(R, late) {
   if (R.paned) return;                                        // (R.panes: glass a painter drew itself, src/world/laifronts.js)
   R.paned = true;
   const S = R.strokes.filter((q) => typeof q[4] !== 'string' || !q[4].startsWith('rgba')), G = [];      // (a wash covers nothing)

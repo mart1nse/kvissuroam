@@ -2651,7 +2651,7 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `&r
   (`src/world/attached.js`) bring it and its portal (`src/world/portal.js`: one piece of quads, one program, four uniforms a frame).
 - The town's houses, kerbs, fences and plants are the shared tools' with `CITY=rongu` (`tools/rongu/looks.txt`: a house that looks wrong is
   a line there and `houses.py` again). Church, castle ruins, song stage, the Coop's front and KEVILI's grain terminal are Blender's: `tools/rongu/blender/landmarks.py`,
-  `src/world/rongu/marks.js`. Its one map star is the bakery's (`STARS` in `src/world/attached.js`; Martin, the same evening: "create poi rõngu pagar"), and the
+  `src/world/rongu/marks.js`. It has no map star and no place in the garage (the bakery had both until 27 Dec 2026; Martin: "remove rõngu bakery from tartu poi"); the
   portal is a neon line across the road on both maps (`portalLine` there).
 - Houses of it after Martin's own pictures (the same evening: "houses / parts of rõngu which are important to be with good detail", then "just a few
   streetview pics too ... use of course blender as previously"): whole houses in Blender by the kit `tools/rongu/blender/homes.py`, a file a neighbourhood

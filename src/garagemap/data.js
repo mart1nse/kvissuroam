@@ -72,11 +72,11 @@ export const live = (c) => `<span class="live" data-on="${c}"></span>`;
 export const pic = (name, cls = 'pic') => `<img class="${cls}" src="${BASE}garage/${name}.jpg" alt="" draggable="false">`;
 export const src = (name) => `${BASE}garage/${name}.jpg`;
 
-// ==== Free roam: no lap, no clock. Each city has its main place, the first one, and three or four more to start from ====
+// ==== Free roam: no lap, no clock. Each city has its main place, the first one, and two to four more to start from ====
 export const COMPASS = 'M10 1.8A8.2 8.2 0 1 0 10 18.2A8.2 8.2 0 1 0 10 1.8ZM13.4 6.6L11.4 11.4L6.6 13.4L8.6 8.6Z';
 // [id, name, one line, x, z, the big map's own spot there where it has one] in the game's metres
 const FREE = {
-  tartu: [['raeplats', 'Town Hall Square', 'The heart of the Old Town', 1450, 2840, 'raekoda'], ['erm', 'National Museum', 'A runway, then up onto its roof', 2800, 1020, 'erm'], ['laululava', 'Song Festival Grounds', 'Drive in under the great arch', 240, 1990], ['rongupagar', 'Rõngu bakery', 'Down the highway to a small town', -8374, 14256, 'rongupagar']],
+  tartu: [['raeplats', 'Town Hall Square', 'The heart of the Old Town', 1450, 2840, 'raekoda'], ['erm', 'National Museum', 'A runway, then up onto its roof', 2800, 1020, 'erm'], ['laululava', 'Song Festival Grounds', 'Drive in under the great arch', 240, 1990]],
   tallinn: [['oldtown', 'Town Hall Square', 'The heart of the Old Town', -5694, 2905, 'oldtown'], ['kadriorg', 'Kadriorg', 'The palace and its flower garden', -3060, 2790, 'kadriorg'], ['lennusadam', 'Seaplane Harbour', 'Old ships and the hangar by the sea', -6098, 1238, 'lennusadam'], ['linnahall', 'Linnahall', 'Up on the roof over the harbour', -5239, 1863, 'linnahall'], ['teletorn', 'TV Tower', 'A car lift up to the terrace', 2274, -1130, 'teletorn']],
   parnu: [['endla', 'Endla Theatre', 'The middle of the town', 2729, 1796, 'endla'], ['prnmud', 'Mud Baths', 'The garden on the way to the beach', 2726, 3051, 'prnmud'], ['gate', 'Tallinn Gate', 'Through the old town wall', 2645, 2233], ['beach', 'The beach', 'Rannahotell and the white sand', 3125, 3352]],
   rapla: [['raplakirik', 'Rapla Church', 'Two spires by the stone bridge', -2756, 1832, 'raplakirik'], ['kultuur', 'Culture Centre', 'The new central square', -2750, 2112], ['raplajaam', 'Railway station', 'The quiet end of the town', -562, 3344, 'raplajaam'], ['raplaloko', 'Steam engine', 'By the road to Tallinn', -2669, 1512, 'raplaloko']],

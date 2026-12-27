@@ -1,0 +1,260 @@
+// The Biķernieki speedway (?riga=1&city=riga; Martin, 27 Dec 2026: "build also the speedway track. go frame by frame and all in blender"): the
+// 383 m oval of red shale beside the circuit's start straight, as it stands on the evening of a big meeting: eight steel stands behind the fence
+// with their netting, the air cushions round the bends, the start gate with its tapes, a stage and rows of lamps on the grass. Its ground is in the
+// map's squares 13_-2 and 13_-1, its course src/race/speedway.json; what stands where is speedway-plan.json, what it looks like Blender's
+// (tools/riga/speedway/README.md). Nobody stands there: no people, his rule for tracks.
+//
+// Light by its making: every bay, stand and thing has a fine form near the car and a plain one past that, merged or copies, two drawings a part;
+// nothing of it is asked for before the car is near, and nothing works a frame but the tapes and a cone that was hit.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { nearby } from '../../still.js';
+import { bakedCopies, bakedLot, bakedMesh, bakedModels } from '../tln/bake.js';
+import { flatPaint } from '../tln/culture.js';
+import { SURFACE } from '../data.js';
+import SW from '../../race/speedway.json';
+import PLAN from './speedway-plan.json';
+
+// ---- where a place is by the course: the nearest of its points out of a grid of 4 m, then metres right of the middle (q)
+const { pts: P, L, R } = SW, N = P.length, RX = new Float32Array(N), RZ = new Float32Array(N), WL = new Float32Array(N), WR = new Float32Array(N);
+let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+for (let i = 0; i < N; i++) {
+  const dx = R[i][0] - L[i][0], dz = R[i][1] - L[i][1], l = Math.sqrt(dx * dx + dz * dz);
+  RX[i] = dx / l; RZ[i] = dz / l;
+  WL[i] = Math.sqrt((P[i][0] - L[i][0]) ** 2 + (P[i][1] - L[i][1]) ** 2); WR[i] = l - WL[i];
+  x0 = Math.min(x0, R[i][0]); x1 = Math.max(x1, R[i][0]); z0 = Math.min(z0, R[i][1]); z1 = Math.max(z1, R[i][1]);
+}
+x0 -= 8; z0 -= 8; x1 += 8; z1 += 8;
+const wrap = (i) => ((i % N) + N) % N;
+const G = 4, GC = Math.ceil((x1 - x0) / G), GR = Math.ceil((z1 - z0) / G), grid = new Int16Array(GC * GR);
+for (let r = 0; r < GR; r++) for (let c = 0; c < GC; c++) {
+  let best = Infinity;
+  for (let i = 0; i < N; i++) { const dx = P[i][0] - x0 - (c + 0.5) * G, dz = P[i][1] - z0 - (r + 0.5) * G, d = dx * dx + dz * dz; if (d < best) { best = d; grid[r * GC + c] = i; } }
+}
+const at = { i: -1, q: 0 };                       // (the one answer object, used again by the next call)
+function find(x, z) {
+  at.i = -1;
+  if (x < x0 || z < z0 || x >= x1 || z >= z1) return at;
+  const g = grid[Math.floor((z - z0) / G) * GC + Math.floor((x - x0) / G)];
+  let best = Infinity, i = g;
+  for (let k = g - 5; k <= g + 5; k++) { const j = k < 0 ? k + N : k >= N ? k - N : k, dx = x - P[j][0], dz = z - P[j][1], d = dx * dx + dz * dz; if (d < best) { best = d; i = j; } }
+  at.i = i; at.q = (x - P[i][0]) * RX[i] + (z - P[i][1]) * RZ[i];
+  return at;
+}
+// (metres past the shale: over 0 on the grass inside or behind the fence)
+const outOf = (f) => (f.q < 0 ? -f.q - WL[f.i] : f.q - WR[f.i]);
+const inside = (x, z) => { const f = find(x, z); return f.i >= 0 && f.q < WR[f.i] + 0.5; };
+const FENCE_SCRUB = 0.7;                          // what the fence takes of a car's speed while it leans on it (Helsinki Thunder's, src/world/hel/thunderplan.js): riding it round a bend never pays
+
+async function picture(phone) {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}data/riga/bake/speedway-shale.jpg`);
+    if (!r.ok) throw new Error(`${r.status}`);
+    const map = new THREE.Texture(await createImageBitmap(await r.blob(), phone ? { resizeWidth: 256, resizeHeight: 256, resizeQuality: 'high' } : undefined));
+    map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = phone ? 2 : 8; map.name = 'speedway shale'; map.needsUpdate = true;
+    return map;
+  } catch (e) { console.warn('speedway shale', e?.message || e); return null; }
+}
+
+// ---- before the map squares load (src/world/riga/world.js)
+export function speedWorld(world) {
+  const v = world.vectors, ring = { outer: R, holes: [L.slice().reverse()] };
+  // (shale to the wheels; its look is the ground picture's own, tools/riga/speedway/paint.py, so no gravel or tarmac is painted over it)
+  (v.areas ||= []).push({ t: 2, ...ring });
+  (v.overPaint ||= []).push({ outer: R, holes: [], cover: '#000' });
+  const was = v.markSkip;
+  v.markSkip = (x, z, level) => inside(x, z) || (was ? was(x, z, level) : false);
+  v.markSkip.baked = true;
+  world.addClearing({ bushes: true, test: (x, z) => { const f = find(x, z); return f.i >= 0 && f.q < WR[f.i] + 1.5; } });
+  // what each wheel is on, to the centimetre: shale from the white strip's inner side to the fence, the grass inside it
+  const mapAt = world.surfaceAt;
+  world.surfaceAt = function (x, z, y) {
+    if (x >= x0 && x < x1 && z >= z0 && z < z1) {
+      const f = find(x, z);
+      if (f.i >= 0 && f.q < WR[f.i] + 0.3 && (y === undefined || y - this.heightAt(x, z) < 0.9)) return f.q > -WL[f.i] - 0.1 ? SURFACE.GRAVEL : SURFACE.GRASS;
+    }
+    return mapAt.call(this, x, z, y);
+  };
+  world.surfaceAt.map = mapAt.map || ((x, z, y) => mapAt.call(world, x, z, y));
+  world.addSolids(PLAN.solids.map(([x, z, yaw, hx, hz, tall, fence]) => ({ x, z, yaw, hx, hz, tall, ...(fence ? { scrub: FENCE_SCRUB } : {}) })));
+  world.wallSwing = true;                         // (and a hard hit throws the car off and round: only at what says `scrub`, so here alone in Riga)
+}
+
+// ---- how near its fine form, how far any of it (m); what is not here goes by squares of ground
+const REACH = { st: [70, 900], temp: [60, 600], mast: [60, 900], stage: [55, 500], tent: [45, 400] }, SMALL = [38, 260], SQUARE = 50;
+const NET_UP = 0.02, TILE = 4;                    // (m the net lies over its own heights; m the shale's picture covers)
+const SW_BENDS = [[80, 215], [262, 397]];         // (course points of the two bends, as src/race/speedwayrules.js)
+const TAPE_UP = 2.6, TAPE_V = 14;                 // the tapes' way up the posts (m), and how fast they fly
+
+export function createSpeedway(scene, world, { shadows = true, phone = false } = {}) {
+  const group = nearby(new THREE.Group());
+  group.name = 'speedway';
+  scene.add(group);
+  const h = (x, z) => world.heightAt(x, z), f = phone ? 0.6 : 1;
+  let built = false, done = false, tape = null, tapeY = 0, tapeV = 0, cones = null, flying = 0;
+
+  // a fine lot and a plain one share a ball, so one of the two is drawn at any distance
+  const share = (made) => {
+    const ball = made[0].isInstancedMesh ? made[0].boundingSphere.clone() : made[0].geometry.boundingSphere.clone();
+    for (const m of made) ball.union(m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere);
+    for (const m of made) { if (m.isInstancedMesh) m.boundingSphere = ball; else m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
+  };
+  function* build() {
+    const M = yield* bakedModels('speedwaythings');
+    const S = yield* bakedModels('speedwaystands');
+    if (!M || !S) return;
+    Object.assign(M, S);
+    yield 'frame';
+    yield* shale();
+    yield* paint();
+    // ---- the start's tapes, a piece of their own: they fly up
+    const ty = h(PLAN.start.x, PLAN.start.z);
+    tape = M.tape.map(({ part, geo }) => { const m = bakedMesh(part, geo, { x: PLAN.start.x, y: ty, z: PLAN.start.z, yaw: PLAN.start.yaw, shadows, within: 160 * f, name: 'speedway tapes' }); m.scale.x = PLAN.start.wide / 12; m.updateMatrix(); m.userData.y = ty; group.add(m); return m; });
+    // ---- what stands once
+    const lots = new Map(), row = [];
+    for (const [name, x, z, yaw, up] of PLAN.things) {
+      if (!M[name]) { console.warn(`speedway: no model ${name}`); continue; }
+      if (name === 'cone') { row.push([x, h(x, z), z, yaw]); continue; }
+      const kind = REACH[name.replace(/\d+$|f$/, '')], key = kind ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+      let l = lots.get(key);
+      if (!l) lots.set(key, (l = { reach: kind || SMALL, fine: [], far: [] }));
+      const y = h(x, z) + up;
+      l.fine.push([M[name], x, y, z, yaw]);
+      if (M[`${name}far`]) l.far.push([M[`${name}far`], x, y, z, yaw]);
+      if (jobs.late()) yield;
+    }
+    for (const { reach: [near, far], fine, far: plain } of lots.values()) {
+      const made = yield* bakedLot(fine, { shadows: shadows && !plain.length, within: plain.length ? near * f : far * f, name: 'speedway things' });
+      if (plain.length) made.push(...(yield* bakedLot(plain, { shadows, beyond: near * f, within: far, name: 'speedway far things' })));
+      share(made);
+      yield;
+    }
+    // ---- the green net pegged down over the field, modelled on the measured ground (its heights are the map's own, over y)
+    const nets = [];
+    for (const [name, x, z, y] of PLAN.nets) if (M[name]) nets.push([M[name], x, y + NET_UP, z, 0]);
+    for (const m of yield* bakedLot(nets, { shadows: false, within: 420 * f, name: 'speedway nets' })) group.add(m);
+    yield;
+    // ---- the fence: copies of a few bays, each leaned along the ground
+    const lists = new Map();
+    for (const [name, x, z, yaw, k] of PLAN.bays) {
+      const w = ((name === 'airend' ? 1 : name.startsWith('air') ? 3 : 2.5) * k) / 2, c = Math.cos(yaw) * w, s = -Math.sin(yaw) * w, a = h(x - c, z - s), b = h(x + c, z + s);
+      const e = [x, (a + b) / 2, z, yaw, undefined, [k, 1, 1], (b - a) / (2 * w)];
+      for (const n of [name, `${name}far`]) if (M[n]) { const key = `${n} ${z < (z0 + z1) / 2 ? 'n' : 's'}${x < (x0 + x1) / 2 ? 'w' : 'e'}`; let l = lists.get(key); if (!l) lists.set(key, (l = [])); l.push(e); }
+    }
+    const quarters = new Map();
+    for (const [key, list] of lists) {
+      const [n, q] = key.split(' '), far = n.endsWith('far'), plain = !!M[`${n}far`];
+      let l = quarters.get(q);
+      if (!l) quarters.set(q, (l = []));
+      l.push(...bakedCopies(M[n], list, { shadows: shadows && (far || !plain), within: far ? 500 : plain ? 45 * f : 500, beyond: far ? 45 * f : 0, name: `speedway ${n}` }));
+      if (jobs.late()) yield;
+    }
+    for (const l of quarters.values()) { share(l); yield; }
+    // ---- the row of cones along the grass, a car sends them flying
+    if (row.length) { cones = { made: bakedCopies(M.cone, row, { shadows: false, within: 140 * f, name: 'speedway cones' }), all: row.map(([x, y, z, yaw]) => ({ x, y, z, yaw, X: x, Y: y, Z: z, vx: 0, vy: 0, vz: 0, turn: 0, spin: 0, hit: false })) }; for (const m of cones.made) { m.boundingSphere.radius += 25; group.add(m); } }
+    done = true;
+  }
+  // the shale: one piece from the white strip to the fence, its picture Blender's (tools/riga/speedway/blender/shale.py), the long lines of a meeting's
+  // slides and the loose stuff thrown out to the fence in its corners' colours
+  function* shale() {
+    let map; picture(phone).then((m) => { map = m; });
+    while (map === undefined) yield 'wait';
+    if (map) { jobs.upload(map); yield; }
+    const step = phone ? 2 : 1, cols = phone ? 10 : 18, rows = Math.ceil(N / step) + 1, n = rows * (cols + 1), pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), uv = new Float32Array(n * 2), idx = new Uint16Array((rows - 1) * cols * 6), turns = Math.round(SW.length / TILE) / (rows - 1);
+    let k = 0, t = 0;
+    for (let r = 0; r < rows; r++) {
+      const i = r === rows - 1 ? 0 : Math.min(N - 1, r * step), wide = WL[i] + WR[i] + 0.1;
+      for (let c = 0; c <= cols; c++, k++) {
+        const q = (c / cols) * wide, x = L[i][0] + RX[i] * q, z = L[i][1] + RZ[i] * q;
+        pos[k * 3] = x; pos[k * 3 + 1] = h(x, z) + 0.006; pos[k * 3 + 2] = z;
+        uv[k * 2] = r * turns; uv[k * 2 + 1] = q / TILE;
+        tint(r === rows - 1 ? 0 : r * step, c / cols, col, k * 4);
+        if (r < rows - 1 && c < cols) { const a = k, b = k + cols + 1; idx[t++] = a; idx[t++] = a + 1; idx[t++] = b; idx[t++] = a + 1; idx[t++] = b + 1; idx[t++] = b; }
+      }
+      if (jobs.late()) yield;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.boxed = true;
+    yield 'frame';
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }));
+    m.name = 'speedway shale'; m.userData.noOcc = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.ahead = true;
+    group.add(m);
+  }
+  // (across the track v 0 at the strip, 1 at the fence: paler and dusty inside, a darker groove where the bends are ridden, thrown up against the fence)
+  const SAND = new THREE.Color(0xb9a27c).multiplyScalar(1 / 0.52), lines = new Float32Array(64).map((_, i) => Math.sin(i * 12.9898) * 43758.5453 % 1);
+  const ridge = (u) => { const a = Math.floor(u), f = u - a, w = f * f * (3 - 2 * f); return lines[a & 63] * (1 - w) + lines[(a + 1) & 63] * w; };
+  function tint(i, v, col, o) {
+    const s = (i / N) * Math.PI * 2, bend = SW_BENDS.reduce((m, [a, b]) => Math.max(m, Math.min(1, Math.max(0, Math.min(i - a, b - i) / 25))), 0), sway = 0.09 * Math.sin(s * 2 + 0.6) + 0.05 * Math.sin(s * 5 + 2);
+    const ride = 0.30 + 0.22 * bend, d = (v - ride - sway) / 0.24, heap = Math.max(0, (v - 0.86) / 0.14);
+    const k = 1 - 0.13 * Math.exp(-d * d) + 0.10 * ridge((v + sway) * 23) + 0.05 * ridge(40 + (v - sway * 0.6) * 57) - 0.10 * heap + 0.05 * Math.sin(s * 9 + v * 4) * (1 - heap), warm = 1 + 0.05 * ridge(20 + i / 17 + v * 3);
+    col[o] = Math.min(255, Math.round(255 * SAND.r * k * warm)); col[o + 1] = Math.min(255, Math.round(255 * SAND.g * k)); col[o + 2] = Math.min(255, Math.round(255 * SAND.b * k / warm)); col[o + 3] = 255;
+  }
+  // the white strip along the grass, the start line over the shale and the four riders' places before it
+  function* paint() {
+    const p = flatPaint(h, 0.012), WHITE = 0xe2ddd8;
+    const near = (i, q) => { const j = wrap(i); return [P[j][0] + RX[j] * q, P[j][1] + RZ[j] * q]; };
+    for (let i = 0; i < N; i++) { p.quad(near(i, -WL[i]), near(i + 1, -WL[wrap(i + 1)]), near(i + 1, 0.32 - WL[wrap(i + 1)]), near(i, 0.32 - WL[i]), WHITE, 1); if (jobs.late()) yield; }
+    const F = SW.finish, dx = RZ[F], dz = -RX[F], spot = (a, q) => [P[F][0] + dx * a + RX[F] * q, P[F][1] + dz * a + RZ[F] * q];
+    const bar = (a, b, q, e, n = 1) => p.quad(spot(a, q), spot(a, e), spot(b, e), spot(b, q), WHITE, n);
+    bar(-0.1, 0.1, -WL[F], WR[F] - 0.1, 10);
+    for (let k = 0; k <= 4; k++) { const q = -WL[F] + 0.4 + (k * (WL[F] + WR[F] - 0.9)) / 4; bar(-2.2, -0.1, q - 0.05, q + 0.05, 2); }
+    const m = p.mesh();
+    m.traverse((o) => { o.userData.ahead = true; });
+    m.name = 'speedway lines'; m.userData.within = 220 * f;
+    group.add(m);
+    yield;
+  }
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _1 = new THREE.Vector3(1, 1, 1);
+  const set = (i) => { const c = cones.all[i]; _m.compose(_p.set(c.X, c.Y, c.Z), _q.setFromEuler(_e.set(c.turn, c.yaw, c.turn * 0.6)), _1); for (const im of cones.made) { im.setMatrixAt(i, _m); im.instanceMatrix.needsUpdate = true; } };
+  function fly(car, dt) {
+    const all = cones.all, s = Math.sin(car.yaw), c = Math.cos(car.yaw), hl = car.halfLen + 0.1, hw = car.halfWid + 0.1, v = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
+    for (let i = 0; i < all.length; i++) {
+      const k = all[i];
+      if (!k.hit) {
+        const dx = k.X - car.x, dz = k.Z - car.z, a = dx * s - dz * c, b = dx * c + dz * s;
+        if (a > hl || a < -hl || b > hw || b < -hw || v < 1) continue;
+        k.hit = true; flying++;
+        const go = Math.min(v, 22) * (0.7 + 0.3 * ((i * 7) % 5) / 5), out = b >= 0 ? 1 : -1;
+        k.vx = s * go + c * out * 1.6; k.vz = -c * go + s * out * 1.6; k.vy = 1.5 + go * 0.16; k.spin = 6 + go * 0.5;
+      }
+      if (k.vx === 0 && k.vz === 0 && k.vy === 0) continue;
+      k.X += k.vx * dt; k.Y += k.vy * dt; k.Z += k.vz * dt; k.vy -= 9.8 * dt; k.turn += k.spin * dt;
+      const f0 = find(k.X, k.Z);
+      if (f0.i >= 0 && f0.q > WR[f0.i] - 0.25) { const i0 = f0.i, w = k.vx * RX[i0] + k.vz * RZ[i0]; if (w > 0) { k.vx -= 1.4 * w * RX[i0]; k.vz -= 1.4 * w * RZ[i0]; } }        // (back off the fence)
+      const g = world.heightAt(k.X, k.Z);
+      if (k.Y < g) {
+        k.Y = g; k.vx *= 0.6; k.vz *= 0.6; k.vy = -k.vy * 0.35; k.spin *= 0.6;
+        if (k.vx * k.vx + k.vz * k.vz < 0.3) { k.vx = k.vy = k.vz = 0; k.turn = Math.PI * Math.round(k.turn / Math.PI) + 1.45; k.Y = g + 0.06; flying--; }
+      }
+      set(i);
+    }
+  }
+  const near = (x, z, r) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
+  const ready = () => { for (const i of [0, 60, 120, 180, 240, 300, 350]) if (!world.ready(R[i][0], R[i][1])) return false; return true; };
+  return {
+    group,
+    info: () => ({ built, done, bays: PLAN.bays.length, things: PLAN.things.length, solids: PLAN.solids.length, tape: tapeY, hit: cones ? cones.all.filter((c) => c.hit).length : 0 }),
+    // every frame (main.js): the tapes stand across the track while the car waits before them, and fly up as it goes; a cone it hits
+    tick(car, dt) {
+      if (!done || !near(car.x, car.z, 30)) return;
+      const w = find(car.x, car.z);
+      let to = TAPE_UP;
+      if (w.i >= 0 && w.q < WR[w.i] + 1) { let d = SW.finish - w.i; if (d < -N / 2) d += N; else if (d > N / 2) d -= N; if (d > 0.5 && d < 60 && car.vx * car.vx + car.vy * car.vy < 0.6) to = 0; }
+      if (tapeY !== to) {
+        tapeV = Math.min(TAPE_V, tapeV + 60 * dt);
+        tapeY = to > tapeY ? Math.min(to, tapeY + tapeV * dt) : Math.max(to, tapeY - 1.6 * dt);
+        if (tapeY === to) tapeV = 0;
+        for (const m of tape) { m.position.y = m.userData.y + tapeY; m.updateMatrix(); m.matrixWorld.copy(m.matrix); }
+      }
+      if (cones && w.i >= 0 && w.q < 4 - WL[w.i]) fly(car, dt); else if (flying > 0) fly(car, dt);
+    },
+    // H and the garage: its cones stand again
+    mend() { if (!cones) return; flying = 0; cones.all.forEach((c, i) => { if (!c.hit) return; Object.assign(c, { X: c.x, Y: c.y, Z: c.z, vx: 0, vy: 0, vz: 0, turn: 0, spin: 0, hit: false }); set(i); }); },
+    update(car) {
+      if (built || !car || !near(car.x, car.z, phone ? 260 : 420) || !ready()) return;
+      built = true;
+      jobs.add(build, 'the speedway', ready);
+    },
+  };
+}

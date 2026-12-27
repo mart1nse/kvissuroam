@@ -396,6 +396,9 @@ chandelier(k, 10.6, 0, F + 8.2, 0.75, 62.6, 2, power=20, n=10, col=BRASS_)
 for u, v in ((0, 9), (0, -9), (-8.6, 0), (8.8, 0)): H.lamps += [(u, v, F + 5.0, 24), (u, v, SP + 1.0, 26)]
 for u, v in ((3.4, 3.4), (-3.4, 3.4), (3.4, -3.4), (-3.4, -3.4)): H.lamps += [(u, v, SP + 0.6, 24), (u, v, F + 3.0, 10)]
 H.lamps += [(13.6, 0, SP + 0.5, 9), (-14, 0, 57, 12)]
+for u, v in ((0, 0), (0, 9.5), (0, -9.5), (-9.5, 0), (9.0, 0)): lamp_at(u, v, 57.5, 22)           # (the vaults' own light, what comes in high up by the windows)
+shine((-23, -E1, IC, E1), 56.0, F, 0.5, 5)
+H.bright = 1.08
 
 # from afar: a lit sheet in each open door
 far = kit('far')

@@ -40,6 +40,8 @@ export { createLampLight } from '../lamplight.js';
 // (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)
 export { createAlive } from '../world/alive.js';
 export { createBikernieki } from '../world/riga/bikernieki.js';
+export { createSpeedway } from '../world/riga/speedway.js';         // the speedway oval beside its start straight (tools/riga/speedway/README.md)
+export { createSpeedTrack } from '../race/speedlap.js';              // and its timed lap
 
 import BIK from '../race/bikernieki.json';
 import { behind } from '../world/riga/biksides.js';

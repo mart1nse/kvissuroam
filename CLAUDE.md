@@ -2722,7 +2722,7 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 
 ## Tallinn's landmarks one drives into, live (27 Dec 2026)
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
-the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
+the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `paviljon` the domed hall beside it, `kumu`) over Tartu's
 halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
 - Realism there comes from photographs and plans (Martin: "a realism update to all the insides"): a place's own icons, floors and stained glass are one painted picture (`<place>art.py` over `artkit.py`), its real colours are kept by `parts.hold(0.1)`, its light set by looking.
 - The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.
@@ -3056,6 +3056,10 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     mainly dry driven ideal line, but still some mirroring on the road (except not much on ideal trajectory). grass is still wet and there is the mist and everything"): `src/world/riga/dry.js` has his line and the 850 m
     over which the wet streets dry; how damp is left is one rule, `dampAt` and `poolLess` in `wetground.js`, read by the ground, what lies on it, the ruts' water, the spray and the drops on the car. Whatever is to be
     wet there next asks it too. The driven line is the fourth channel of the circuit's floor mask: no picture more. Only a look: every wheel in Riga has the dry road's grip, on every device.
+    The circuit has Rapla's kind of road since that night (he: "introduce Rapla style solution here for the dry main line, then damp patches and other mirroring stone and patches effects. Only to the racetrack"):
+    `lapWet`, `lapDamp`, `lapPool` in `wetground.js` within 13 m of the driven line, read by the ground and the spray alike; Riga's streets keep their own rule. And the fallen leaves lay in rows on his phone: whatever is
+    strewn by cells there takes `wetHash`, never a sine (a phone's knows few values 8 km from the map's middle), in nets turned askew to the map's axes. Where the line runs on the start straight is his, `HELD` in
+    `tools/riga/bikernieki/line.py` (metres along the lap, side, metres from that edge; any made-up line takes them): a wish about a line is a figure there, then `dryline.py`.
   - A square's stone made by hand lies ON the city's own pavement there (27 Dec 2026; Martin, driving onto Doma laukums on his phone: "In Riga city dampness layer disappears at some points"): on phones it had no wet
     surface at all, and the pavement, wet, came up through it in jagged patches, on computers too from some way off. What is laid underfoot is wet by `wetTop` on every device now (never `rainDark` alone), is drawn a little before
     the pavement (`OVER_PAVING` in `src/world/tln/bake.js`), and a phone lifts it with the coarser ground it draws (`liftLow` in `src/world/tln/remasterkit.js`). After every bake of a square there or a run of `pave.py`:
@@ -3135,6 +3139,15 @@ the sources, the tools in order and the checks.
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
   `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
+
+## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
+Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
+a board of its own, no races. `tools/riga/speedway/README.md` has the sources, the tools in order and the checks.
+- A track of the rallycross's kind on a name of its own: what `main.js` does for it is gathered in `src/race/speedlap.js`, what the server does goes by `isCourse(track)` (`worker/index.js`). Another small track in a
+  city that has `rx` already takes the same way.
+- Its two map squares and two photo tiles are shared with the circuit: after a new bake or the circuit's `again.sh` run `ground.py` and `paint.py` there, last. Nothing of the circuit's lap changes.
+- Banking is the rebuilt track's (3 and 7 %, off the organisers' picture he sent), not the older laser flight's.
+- `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

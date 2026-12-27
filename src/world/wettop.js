@@ -3,7 +3,8 @@
 // lines for it in terrain.js (RAIN); these are the same for a plain (Lambert) material: darker, and on what faces up a mirror as thin
 // as water's, strongest seen flat, on the stones' tops and hardly in their joints (told by the picture's own light and dark), of
 // the picture round the car the paint mirrors. Nothing while it is dry but one question. The material gets a program of its own for it,
-// made with the rest as the piece is let in; a phone has it on the pavements and the stone streets alone, the rest there is only darker (rainDark in terrain.js).
+// made with the rest as the piece is let in; a phone has a lighter form of it (`lite`) on all of them since 27 Dec 2026: what was only darker there (rainDark in terrain.js)
+// stood pale and dry in the middle of a wet street.
 import * as THREE from 'three';
 import { ENV_FADE } from '../reflect.js';
 import { DRY, LEAVES, WETA, WET_AIR } from '../wetalpha.js';

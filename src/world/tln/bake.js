@@ -20,11 +20,11 @@ import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
 import { oneGo } from '../../still.js';
-import { CITY, DATA, RIGA } from '../../city.js';
+import { BORN_NEW, CITY, DATA, RIGA } from '../../city.js';
 import { fogBlack } from '../../fogblack.js';
 import { multiplyMaterial } from './multiply.js';
 import { TOUCH } from '../../touch.js';
-import { RAIN, rainDark } from '../terrain.js';
+import { RAIN } from '../terrain.js';
 import { wetTop } from '../wettop.js';
 import { underLeaves } from '../leaftop.js';
 import { hasRooms, placeRooms, roomGlass, roomSteps } from '../landrooms.js';
@@ -111,6 +111,18 @@ const mats = new Map();
 const litKind = (part) => part.slice(4).split('~')[0];
 // (what a square is laid of: wet after rain with the street round it, Riga's AFTER RAIN)
 const UNDERFOOT = new Set(['setts', 'cobbles', 'flags', 'slabs', 'pavers', 'tarmac', 'grit']);
+// (in Helsinki and Riga a square made by hand lies on the city's own pavement (pave.js), some 2 cm over it, and that one is drawn nearer to the eye than it is: from
+// some way off it stood in front of the square's stones in patches. The square's go a little before it)
+const OVER_PAVING = BORN_NEW;
+// The wet of the street round it (src/world/wettop.js), after the stones' own lines, so they keep their depth. A phone too, in the light form its pavements
+// have: its squares were only darker, and pale and dry in the middle of wet streets (Martin, 27 Dec 2026, driving from Šķūņu iela onto Doma laukums on his
+// phone: "In Riga city dampness layer disappears at some points")
+function wetPaving(m) {
+  const own = Object.hasOwn(m, 'onBeforeCompile') ? m.onBeforeCompile : null, key = own ? m.customProgramCacheKey() : 'plain';
+  m.onBeforeCompile = function (sh, r) { own?.call(this, sh, r); wetTop(sh, WET_DARK, TOUCH); };
+  m.customProgramCacheKey = () => `${key} wet paving`;
+}
+const WET_DARK = TOUCH ? 0.7 : 0.62;
 // a place's own picture (its boards and banners): the faces of `part` lie in it, said before its models are set down; a part
 // whose name ends in 'lit' shines by itself (a screen)
 const own = new Map();
@@ -168,7 +180,10 @@ export function bakeMat(part, kind = '') {
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), RIGA && part === 'plaster' ? 'render' : part);      // (Riga's plaster clean: src/world/tartu/houses.js, RIGA_CLEAN)
   if (ROOMS && (part === 'glass' || part === 'panes')) roomGlass(m, part);
-  if (RAIN && UNDERFOOT.has(part)) { if (TOUCH) rainDark(m); else { m.onBeforeCompile = (sh) => wetTop(sh); m.customProgramCacheKey = () => 'wet paving'; } }
+  if (UNDERFOOT.has(part)) {
+    if (OVER_PAVING) { m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -2; }
+    if (RAIN) wetPaving(m);
+  }
   if (UNDERFOOT.has(part)) underLeaves(m);                         // (the trees' shade as on the road: leaftop.js)
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);

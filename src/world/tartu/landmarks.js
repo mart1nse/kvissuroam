@@ -164,9 +164,9 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
 
 // some indexed geometries as one
 // upright boards: the grain runs up them
-function turned(uv, from) { for (let i = from * 2; i < uv.length; i += 2) { const u = uv[i]; uv[i] = uv[i + 1]; uv[i + 1] = u; } }
+export function turned(uv, from) { for (let i = from * 2; i < uv.length; i += 2) { const u = uv[i]; uv[i] = uv[i + 1]; uv[i + 1] = u; } }
 
-function joined(gs) {
+export function joined(gs) {
   const n = gs.reduce((s, g) => s + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'color']) {
     const a = new Float32Array(n * 3);

@@ -172,11 +172,14 @@ towards the lane, v in from the road.
 - A room is a `Room` of `elva/rooms.py`: walls with the windows' own openings, lamps that light its corners in the bake (nothing glows in the game's sense: the parts `lit` and `things` take no light),
   furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
 - What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
-- `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
-- Behind it (the same day; "add a terrace behind it ... a 40 year old 180cm tall man ... making the last finishing touches of building it ... a tünnisaun which is steaming"): `elva/terrass.py` has
-  the terrace, what stands on it and the barrel sauna, baked with the house. `WORK` there is where the last boards are missing; the man (`builder` in `tools/heroes/blender/people.py`, his drill in
+- `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives through its fence and gates and at its walls; `tools/freeze-profile.cjs route=elva` past it.
+- Behind it (the same day; "add a terrace behind it ... a 40 year old 180cm tall man ... making the last finishing touches of building it ... a tünnisaun which is steaming", then "cut the end of the terrace off and make the sauna a tünnisaun", with a picture of a kümblustünn): `elva/terrass.py` has
+  the terrace, what stands on it and the hot tub with its stove, baked with the house. `WORK` there is where the last boards are missing; the man (`builder` in `tools/heroes/blender/people.py`, his drill in
   `gear.py`) kneels at it by the clock all players share (`src/world/elvabuilder.js`). The steam is Estonia's own air (`STEAM_35B`, the places by hand of `src/world/ee/air.js`: another city's file
   can say `STEAM_OWN` too). Nobody can drive onto the terrace. The photographs it was made after are private: none in the repository.
+- Its fence and gates break ("make the elva house fence break so you can drive into the garden"): `fence_units()` in the recipe writes a file of its own, `elva35bfence.bin`, a unit a panel (its ends in
+  `kinds`, three boards of it as pieces that come off), and `src/world/blenderfence.js` draws all of it as one piece, lets a panel fly as the car reaches it and writes it back where it lies. Another fence of
+  uneven panels can go through the same file. There is a way all round the house for a car: whatever is set down in the garden leaves it some 2.5 m.
 
 ## Shopping centres and halls one drives into
 

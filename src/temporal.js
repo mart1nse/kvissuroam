@@ -101,16 +101,19 @@ float shadeBy(vec3 v) {
 uniform sampler2D tLamp;
 uniform vec4 uLamp;       // w: a little of the light whatever is under it: what is black under the trees is not black under a lamp
 uniform vec4 uLampAt;     // the light picture's size, where in its pixel each looked
+float lampLo = 0.0, lampHi = 0.0;      // (the least and the most light of the four last asked for)
 float farOf(float d) { return -(uInv[2][2] * (d * 2.0 - 1.0) + uInv[3][2]) / (uInv[2][3] * (d * 2.0 - 1.0) + uInv[3][3]); }
 float lampAt(vec2 at, float d) {
   if (textureLod(tLamp, at, 0.0).r <= 0.0) return 0.0;      // (one smooth read goes over the same four: the most of a frame has no lamp's light)
   vec2 g = at * uLampAt.xy - 0.5, i = floor(g), f = g - i;
   float z = farOf(d), ws = 1e-5, s = 0.0;
+  lampLo = 9.0;
   for (int k = 0; k < 4; k++) {
     vec2 q = vec2(k & 1, k >> 1), uv = (i + q + 0.5) / uLampAt.xy;
     float w = (abs(1.0 - q.x - f.x) + 0.02) * (abs(1.0 - q.y - f.y) + 0.02) / (0.004 * z + abs(farOf(textureLod(tDepth, uv + uLampAt.zw, 0.0).r) - z)), v = textureLod(tLamp, uv, 0.0).r;
-    s += v * v * w; ws += w;
+    s += v * v * w; ws += w; lampLo = min(lampLo, v); lampHi = max(lampHi, v);
   }
+  lampLo *= lampLo * ${LAMP_MAX.toFixed(1)}; lampHi *= lampHi * ${LAMP_MAX.toFixed(1)};
   return ${LAMP_MAX.toFixed(1)} * s / ws;
 }
 // How much brighter each colour gets, from what stands there (the mean of the nine). What is dark is taken as dark paint in the evening's light, what is
@@ -133,7 +136,7 @@ vec3 ownLight(vec3 l) { return mix(vec3(1.0), (1.0 + 9.0 * l) / (1.0 + 9.0 * dot
 #endif
 vec3 toY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 toC(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
-#ifdef CARLIT
+#if defined(CARLIT) || defined(LAMPLIT)
 void boxIn(vec3 mid, vec3 h, vec3 g, inout vec3 a, inout vec3 b) {      // the box a..b widened by the box round mid, h to each side, in the light g
   vec3 m = toY(toC(mid) * g), s = abs(toY(toC(vec3(h.x, 0.0, 0.0)) * g)) + abs(toY(toC(vec3(0.0, h.y, 0.0)) * g)) + abs(toY(toC(vec3(0.0, 0.0, h.z)) * g));
   a = min(a, m - s); b = max(b, m + s);
@@ -180,9 +183,11 @@ void main() {
   }
   #endif
   #ifdef LAMPLIT
-  // (what is kept has its lamplight in it: taken off with the light of now, so the bounds below are the frame's own, and laid on again at the end)
+  // (it goes on the frame's own part and on what bounds the kept part. Until 27 Dec 2026 it was laid on whole at the end, by the one point this frame looked at: a
+  // fallen leaf or a kerb's edge, lit another way than the road beside it, then hopped between the two lights from frame to frame. Martin: "a touch of flickering
+  // still happening, mainly leaves but for instance the kerb aswell")
   float lamp = uLampAt.x > 0.0 && zc < 0.99999 ? lampAt(p / uSize, zc) : 0.0;
-  vec3 gain = lamp > 0.0 ? lampGain(wide.rgb, lamp) : vec3(1.0);
+  vec3 dark = wide.rgb, gain = lamp > 0.0 ? lampGain(dark, lamp) : vec3(1.0);
   #endif
   #ifdef CARLIT
   // The cars' lamps (src/cars/carlights.js), over the street's. Their light goes along with the cars, so it is laid on the frame's own part and on what bounds
@@ -226,7 +231,7 @@ void main() {
   }
   #endif
   #ifdef LAMPLIT
-  wide.rgb *= gain;
+  wide.rgb *= gain; fine.rgb *= gain;
   #endif
   // Where the point stood in the frame before (the nearest depth of the nine: an edge moves with what stands before)
   vec4 e = uInv * vec4(vUv * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
@@ -250,9 +255,6 @@ void main() {
   float k0 = w12.x * w0.y, k1 = w0.x * w12.y, k2 = w12.x * w12.y, k3 = w3.x * w12.y, k4 = w12.x * w3.y;
   vec4 h = (textureLod(tPast, vec2(t12.x, t0.y), 0.0) * k0 + textureLod(tPast, vec2(t0.x, t12.y), 0.0) * k1 + textureLod(tPast, t12, 0.0) * k2
     + textureLod(tPast, vec2(t3.x, t12.y), 0.0) * k3 + textureLod(tPast, vec2(t12.x, t3.y), 0.0) * k4) / (k0 + k1 + k2 + k3 + k4);
-  #ifdef LAMPLIT
-  h.rgb /= gain;
-  #endif
   #ifdef CARLIT
   if (onCar > 0.5) turned = vec3(1.0);
   h.rgb *= turned / stoneWas;
@@ -273,10 +275,10 @@ void main() {
     if (k > 0.0) {
       vec2 g = 0.5 / uOut;
       vec3 was9 = 0.25 * (textureLod(tPast, uv + g, 0.0).rgb + textureLod(tPast, uv - g, 0.0).rgb + textureLod(tPast, uv + vec2(g.x, -g.y), 0.0).rgb + textureLod(tPast, uv + vec2(-g.x, g.y), 0.0).rgb);
-      #ifdef LAMPLIT
-      was9 /= gain;
-      #endif
       vec3 is9 = toC(m1.xyz);
+      #ifdef LAMPLIT
+      is9 *= gain;
+      #endif
       #ifdef CARLIT
       was9 *= turned; is9 *= glow;
       #endif
@@ -295,6 +297,14 @@ void main() {
     mid.xyz = 0.5 * (la + lb); half4.xyz = 0.5 * (lb - la);
   }
   #endif
+  #ifdef LAMPLIT
+  if (lampHi > 0.0) {      // (as wide as the light differs right round here: on an even road not at all)
+    vec3 la = vec3(9.0), lb = vec3(-9.0);
+    boxIn(mid.xyz, half4.xyz, lampGain(dark, lampLo), la, lb);
+    boxIn(mid.xyz, half4.xyz, lampGain(dark, lampHi), la, lb);
+    mid.xyz = 0.5 * (la + lb); half4.xyz = 0.5 * (lb - la);
+  }
+  #endif
   vec4 off = y - mid;
   vec3 r = abs(off.xyz) / half4.xyz;
   y.xyz = mid.xyz + off.xyz / max(1.0, max(r.x, max(r.y, r.z)));
@@ -302,9 +312,6 @@ void main() {
   // (a sample right on the pixel goes in whole, one a frame pixel's corner away hardly at all)
   float add = uAdd * exp(-2.3 * uFine * dot(o, o)) * (1.0 + 0.8 * move);
   vec4 c = mix(h, fine / wf, add);
-  #ifdef LAMPLIT
-  c.rgb *= gain;
-  #endif
   #ifdef CARLIT
   c.rgb *= stone;
   #endif

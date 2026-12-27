@@ -21,6 +21,7 @@ import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
 import { PARKING, rnd } from '../race/landmarks.js';
 import { still, stir, haze } from '../still.js';
+import { gone } from './cardonly.js';
 import { CITY, TALLINN, PARNU, RAPLA, HML, HEL, RIGA } from '../city.js';
 import { parts } from '../cities/parts.js';
 import { onTopOf } from '../cars/tops.js';
@@ -278,7 +279,7 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
   T.awake = () => !!T.near;
   return withMaterials(T);
 }
-function letArrayGo() { this.array = null; }
+function letArrayGo() { gone(this); }
 // how high a car's roof is where a taxi's lamp stands, off the triangles there (its highest point is an aerial or a rail): read as the model is
 // made, whose points go once they are on the graphics card
 function roofOf(geo) {

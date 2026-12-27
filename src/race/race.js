@@ -11,7 +11,7 @@
 // more than about 14 m over a corner's inside cancels the lap (29 Nov 2026).
 // Near the track its edges glow faintly so the way is clear.
 import { splitTop } from './splitspot.js';
-import { setText } from '../settext.js';
+import { clockDue, setText } from '../settext.js';
 import { edgeLevel, pad } from './edgelevel.js';
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
@@ -851,7 +851,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       decor.group.visible = show;
       panel.classList.toggle('hidden', !show && !also?.());
       if (show) {
-        setText(elTime, st.running ? fmtTime(time - st.t0 + st.pen) : '0:00.00');
+        if (clockDue(elTime, st.running)) setText(elTime, st.running ? fmtTime(time - st.t0 + st.pen) : '0:00.00');
         drift?.frame(car, time, st.running);
         panel.classList.toggle('idle', !st.running);
         renderBest(carId, carShort);

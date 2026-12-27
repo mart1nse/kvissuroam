@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
+import { roundAll } from '../still.js';
 import { paintScale } from './paintscale.js';
 import { medianShift } from './keskustee.js';
 import { jobs } from '../jobs.js';
@@ -159,7 +160,7 @@ export function createKaubamaja(scene, world, { shadows = true } = {}) {
           im.setMatrixAt(k, m);
           im.setColorAt(k, col.setRGB(0.95 + t * 0.1, 0.92 + t * 0.1, 0.8 + t * 0.12));
         });
-        im.castShadow = shadows; im.customDepthMaterial = sp.soloDepth; im.frustumCulled = false;
+        im.castShadow = shadows; im.customDepthMaterial = sp.soloDepth; roundAll(im);
         group.add(im);
       } else for (const [x, z, hh] of list) {
         p.add(new THREE.CylinderGeometry(0.08, 0.12, hh * 0.5, 6), 0x6b5444, x, h(x, z) + hh * 0.25, z);

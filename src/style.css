@@ -237,14 +237,18 @@ body.touch #flipnote { left: calc(50% + 50vw - max(18px, env(safe-area-inset-lef
 #dial text { fill: #fff; font: italic 800 15px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
 #dial text.hot { fill: #ff2f3d; }
 #dial text.x1000 { font-size: 7px; font-weight: 600; letter-spacing: .1em; opacity: .7; }
-#dial .needle line { stroke: #fff; stroke-width: 3.6; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .8)); }
-#dial .needle.hot line { stroke: #ff2f3d; filter: drop-shadow(0 0 4px rgba(255, 47, 61, .9)); }
+/* The needle turns in every frame, so it lies on a small sheet of its own that the browser only turns (27 Dec 2026). In the dial's drawing it had the whole dial, its figures and three
+   soft shadows, painted anew each time. (The dial's own units: 12 to each side of its middle line, 38 to 104 out from the dial's middle.) */
+#needle { position: absolute; left: 44%; top: -2%; width: 12%; height: 33%; transform-origin: 50% 157.576%; will-change: transform; pointer-events: none; }
+#needle svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 1.5px rgba(10, 2, 30, .95)) drop-shadow(0 0 5px rgba(10, 2, 30, .5)); }
+#needle line { stroke: #fff; stroke-width: 3.6; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .8)); }
+#needle.hot line { stroke: #ff2f3d; filter: drop-shadow(0 0 4px rgba(255, 47, 61, .9)); }
 /* an electric car's power meter: green below zero (the battery taking power back), the kW under the speed */
 #dial path.chg { fill: none; stroke: #8ef3d6; stroke-width: 9; opacity: .75; }
 #dial text.chg { fill: #8ef3d6; }
 #dial text.kws, #dial text.chg { font-size: 12.5px; }
 #dial text.kw { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
-#dial .needle.chg line { stroke: #8ef3d6; filter: drop-shadow(0 0 4px rgba(142, 243, 214, .9)); }
+#needle.chg line { stroke: #8ef3d6; filter: drop-shadow(0 0 4px rgba(142, 243, 214, .9)); }
 #speed { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-60%); text-align: center; font-size: calc(var(--d) * .27); font-style: italic; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; padding-right: .06em;
   background: linear-gradient(to bottom, #fff 20%, var(--cyan) 60%, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(2px 2px 0 var(--hot)); }

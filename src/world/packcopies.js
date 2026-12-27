@@ -30,9 +30,12 @@ export const PACK = typeof location === 'undefined' || !/[?&]packcopies=0/.test(
 const FIG = 12;                             // figures a copy while it is written: x y z turn wide high r g b leanX leanZ deep
 const HI = 64, WI = 24;                     // steps to a doubling of the height (ten bits, from 1/64 m; the two widths have the other six) and of the width against it (a byte)
 
-const HEAD = `attribute vec4 pkA; attribute vec4 pkB; attribute vec4 pkC;
+// (whole numbers to the program too, ivec4 and uvec4, `ints` below. As floats of un-normalised shorts and bytes every such program was made
+// ONCE MORE on Windows, at the first drawing of a copy, while the page waited: tools/gl-states.cjs says why. 27 Dec 2026)
+const HEAD = `attribute ivec4 pkIA; attribute uvec4 pkIB; attribute uvec4 pkIC;
 mat4 pkMat; vec3 pkTint; const mat4 pkOne = mat4(1.0);
 void pkPut() {
+  vec4 pkA = vec4(pkIA), pkB = vec4(pkIB), pkC = vec4(pkIC);
   float h = floor((pkA.w + 32768.0) / 64.0), high = exp2(h / ${HI.toFixed(1)} - 6.0), wide = high * exp2((pkB.w - 128.0) / ${WI.toFixed(1)}), deep = wide * exp2((pkA.w + 32768.0 - 64.0 * h - 32.0) / 64.0), turn = pkB.z * ${(Math.PI * 2 / 256).toFixed(8)};
   vec2 u = (pkB.xy - 127.0) / 127.0; float c = cos(turn), s = sin(turn), uy = sqrt(max(0.0, 1.0 - dot(u, u))), k = 1.0 / (1.0 + uy);
   vec3 X = vec3(uy + u.y * u.y * k, -u.x, -u.x * u.y * k), Z = vec3(X.z, -u.y, uy + u.x * u.x * k);
@@ -46,6 +49,7 @@ void pkPut() {
 #define modelViewMatrix viewMatrix
 `;
 const HEAD_KINDS = HEAD.replace('void pkPut', 'float pkKind;\nvoid pkPut').replace('vec2 u = (pkB.xy - 127.0) / 127.0;', 'pkKind = pkB.x; const vec2 u = vec2(0.0);');
+const ints = (a) => { const at = new THREE.InstancedBufferAttribute(a, 4); at.gpuType = THREE.IntType; return at; };
 const twins = new WeakMap();
 // the material's twin that reads such copies: the same uniforms, pictures and lines
 export function packedMaterial(mat) {
@@ -147,7 +151,7 @@ class Copies {
     const g = new THREE.BufferGeometry();
     for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]);
     if (geometry.index) g.setIndex(geometry.index);
-    g.setAttribute('pkA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('pkB', new THREE.InstancedBufferAttribute(B, 4)); g.setAttribute('pkC', new THREE.InstancedBufferAttribute(C, 4));
+    g.setAttribute('pkIA', ints(A)); g.setAttribute('pkIB', ints(B)); g.setAttribute('pkIC', ints(C));
     for (const [s0, c0, m0] of geometry.groups.map((e) => [e.start, e.count, e.materialIndex])) g.addGroup(s0, c0, m0);
     g.boundingSphere = geometry.boundingSphere; g.boundingBox = geometry.boundingBox;
     const im = new THREE.InstancedMesh(g, Array.isArray(material) ? material.map(packedMaterial) : packedMaterial(material), 0);
@@ -163,7 +167,7 @@ class Copies {
     im.raycast = () => {};
     // (gone: this piece's lists alone, the shape and the two that all pieces show three.js stay)
     im.dispose = () => { for (const k in geometry.attributes) g.deleteAttribute(k); g.setIndex(null); g.dispose(); };
-    cardOnlyAttrs(g, ['pkA', 'pkB', 'pkC']);
+    cardOnlyAttrs(g, ['pkIA', 'pkIB', 'pkIC']);
     return im;
   }
 }

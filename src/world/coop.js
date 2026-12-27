@@ -9,6 +9,7 @@
 // front's west corner; y above the paving at the door. The car park is square to this frame.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
+import { roundAll } from '../still.js';
 import { streetKit, addHouseColours, GRASS } from './streetkit.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
@@ -585,7 +586,7 @@ export function createCoop(scene, world, { shadows = true } = {}) {
         im.setColorAt(k, col.setScalar(0.92 + t[4] * 0.14));
       });
       im.castShadow = shadows; im.customDepthMaterial = sp.soloDepth;
-      im.frustumCulled = false;
+      roundAll(im);
       group.add(im);
       return true;
     };

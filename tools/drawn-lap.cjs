@@ -1,6 +1,6 @@
 // A lap with the drawing ON: what reaches the graphics card INSIDE a drawing while somebody drives.
 //
-//   node tools/drawn-lap.cjs [q=rapla=1&audru=1&city=rapla] [n=400] [step=3] [touch] [json=out.json] [route=velo|sm|a freeze route] [port=5198]
+//   node tools/drawn-lap.cjs [q=rapla=1&audru=1&city=rapla] [n=400] [step=3] [touch] [json=out.json] [raw=<file>: every new state of the card, for tools/gl-states.cjs] [route=velo|sm|a freeze route] [port=5198]
 //   (a dev server on 5198: npx vite --port 5198 --host 127.0.0.1)
 //
 // Why (14 Dec 2026, Rapla; Martin's options window: "3 hitches in the last 2 min of driving, longest 116 ms
@@ -25,10 +25,11 @@
 // Exit code 1 when a program or a picture went inside a drawing.
 const { chromium, devices } = require('playwright');
 const FLY = require('./freeze-fly.cjs');
+const STATES = require('./gl-states.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 
 // (also a part of the perf check, tools/perf-budget.cjs: gives the figures and the report's lines)
-async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400, step = 3, touch = false, route = '' } = {}) {
+async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400, step = 3, touch = false, route = '', raw = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   let r;
@@ -38,6 +39,7 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
   const p = await ctx.newPage();
   p.on('pageerror', (e) => { errors.push(e.message); console.log('PAGE ERROR', e.message); });
   await p.addInitScript(FLY);
+  await p.addInitScript(STATES);
   await p.addInitScript(() => {
     window.__log = []; window.__n = 0; Error.stackTraceLimit = 80;
     const raf = window.requestAnimationFrame.bind(window);
@@ -129,10 +131,12 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
     });
     for (const l of __log) if (l[1] === 'buffer') { const arr = __bufs[l[6]]; l[6] = (arr && owner.get(arr)) || ''; }
     for (const l of __log) if (l[1] === 'picture') { const im = __imgs[l[6]]; l[6] = (im && who.get(im)) || [...(bySize[l[2]] || ['?'])].slice(0, 3).join(' or '); }
-    return { log: __log, frames: __n, programs: g.renderer.info.programs.length, level: g.gfx?.level, late: [...__progs.values()].filter((q) => q[0] >= 0).length };
+    return { log: __log, frames: __n, programs: g.renderer.info.programs.length, level: g.gfx?.level, late: [...__progs.values()].filter((q) => q[0] >= 0).length,
+      vs: [...__gls.vs.values()], fs: [...__gls.fs.values()], pipes: [...__gls.pipes.values()] };
   });
   } finally { await b.close().catch(() => {}); }
 
+  if (raw) require('fs').writeFileSync(raw, JSON.stringify(r));
   const inDraw = r.log.filter((l) => l[3]), ahead = r.log.filter((l) => !l[3]);
   const mpOf = (ls) => ls.filter((l) => l[1] === 'picture').reduce((s, l) => { const [w, h] = l[2].split('x').map(Number); return s + w * h / 1e6; }, 0);
   const kbOf = (ls) => ls.filter((l) => l[1] === 'buffer').reduce((s, l) => s + parseInt(l[2]), 0);
@@ -155,6 +159,13 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
   // (by the model it belongs to; one gone from the scene by the lap's end, or sent from data made for the sending, by where it was sent from)
   const by = {}; for (const l of inDraw) if (l[1] === 'buffer') { const k = l[7] || l[6] ? (l[7] || l[6]).split('/').slice(0, 2).join('/') : `(not in the scene at the end) ${l[4]}`; by[k] = (by[k] || 0) + parseInt(l[2]); }
   for (const [k, v] of Object.entries(by).sort((a, c) => c[1] - a[1]).slice(0, 8)) L.push(`     ${Math.round(v)} KB  ${k}`);
+  // (what a card's driver makes at a first drawing though the program is ready: tools/gl-states.cjs. The stand-ins of src/firstdraw.js, seen by nobody, are not counted)
+  const met = (l) => l.filter((x) => x[1] && !/first drawings/.test(x[2]));
+  const news = met(r.pipes), perFrame = {}; for (const x of news) perFrame[x[0]] = (perFrame[x[0]] || 0) + 1;
+  Object.assign(res, { pipelines: r.pipes.length, pipelinesOnTheWay: news.length, cornerProgramsAgain: r.vs.length, cornerProgramsAgainOnTheWay: met(r.vs).length });
+  L.push(`  kinds of drawing (a program with its lists, blending and target) first met on the way: ${res.pipelinesOnTheWay} of ${res.pipelines}, at most ${Math.max(0, ...Object.values(perFrame))} in a frame (shown, not judged)`);
+  for (const x of news.slice(0, 12)) L.push(`     frame ${x[0]}  ${x[2]}`);
+  L.push(`  corner programs Windows makes a second time, for whole numbers: ${res.cornerProgramsAgain}, on the way ${res.cornerProgramsAgainOnTheWay} (shown, not judged)`);
   if (errors.length) L.push(`  page errors: ${errors.length}`);
   return { ...res, lines: L };
 }
@@ -162,7 +173,7 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
 module.exports = { drawnLap };
 if (require.main === module) {
   const out = arg('json', '');
-  drawnLap({ port: +arg('port', 5198), q: arg('q', 'audru=1&rapla=1&city=rapla'), n: +arg('n', 400), step: +arg('step', 3), touch: process.argv.includes('touch'), route: arg('route', '') }).then((r) => {
+  drawnLap({ port: +arg('port', 5198), q: arg('q', 'audru=1&rapla=1&city=rapla'), n: +arg('n', 400), step: +arg('step', 3), touch: process.argv.includes('touch'), route: arg('route', ''), raw: arg('raw', '') }).then((r) => {
     const { lines, ...res } = r;
     console.log('\n' + lines.join('\n'));
     if (out) require('fs').writeFileSync(out, JSON.stringify(res, null, 1));

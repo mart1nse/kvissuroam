@@ -20,7 +20,7 @@
 //
 // All built from src/race/raadi.json (tools/race/build-raadi.py) when the car comes within 600 m.
 import { splitTop } from './splitspot.js';
-import { setText } from '../settext.js';
+import { clockDue, setText } from '../settext.js';
 import * as THREE from 'three';
 import STAGE from './raadi.json';
 import { jobs } from '../jobs.js';
@@ -1211,7 +1211,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
       const show = st.phase !== 'idle' || dStart < 120;
       panel.classList.toggle('hidden', !show);
       if (show) {
-        setText(elTime, fmtTime(st.phase === 'run' ? time - st.t0 + st.pen : st.phase === 'done' && st.doneT != null ? st.doneT : 0));
+        if (clockDue(elTime, st.phase === 'run')) setText(elTime, fmtTime(st.phase === 'run' ? time - st.t0 + st.pen : st.phase === 'done' && st.doneT != null ? st.doneT : 0));
         panel.classList.toggle('idle', st.phase !== 'run' && st.phase !== 'done');
         renderBest(carId, carShort);
         if (st.phase === 'idle' && !elMsg.textContent) elMsg.textContent = 'DRIVE TO THE START LINE';

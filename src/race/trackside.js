@@ -33,7 +33,7 @@ import { createTennis } from './tennis.js';
 import { createUueturu, uueturuClear, uueturuProps } from './uueturu.js';
 import { createPlaytech, playtechProps } from './playtech.js';
 import { jobs } from '../jobs.js';
-import { still } from '../still.js';
+import { still, roundAll } from '../still.js';
 import { crashHit } from '../cars/crash.js';
 import { winbaumLot } from '../world/winbaum.js';
 import { kerbsReady, kerbSkin, kerbStone, laid, mapUV } from './kerblook.js';
@@ -512,7 +512,7 @@ export function createTrackside(world, scene) {
         treeMesh.setColorAt(k, col.setScalar(0.92 + t.tint * 0.14));
       });
       treeMesh.castShadow = true; treeMesh.customDepthMaterial = lime.soloDepth;
-      treeMesh.frustumCulled = false;
+      roundAll(treeMesh);
       group.add(treeMesh);
       return;
     }

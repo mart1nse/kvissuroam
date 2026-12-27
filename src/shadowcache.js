@@ -38,6 +38,7 @@ const REFRESH = 0.5;
 const REFRESH_QUIET = 2;         // (the same with nothing being built and the box standing, `calm`)
 // how long a thing that moved is drawn with what moves after it last moved, s
 const REST = 2;
+const COLOURED = /[?&]shadowcolour=1/.test(typeof location !== 'undefined' ? location.search : '');
 
 // parts: in how many frames the still part is drawn (1: in one, one kept buffer); calm: seldom while nothing changes
 // shown(box): which box's picture this frame reads; ahead(): the still part is about to be drawn again, the box may step (the light's target moved)
@@ -123,6 +124,18 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r);
     state.bindFramebuffer(gl.FRAMEBUFFER, null);
     return [f, r];
+  }
+  // The shadow is depths alone, yet three.js gives its picture colours too: 2048 by 2048 of them are 16 MB of the card's memory that nothing reads, and a phone's card (Apple's too), which draws a
+  // picture in tiles, wrote them all out every frame. So they are taken off it once it is made (27 Dec 2026; `?shadowcolour=1` with), and the kept part and the shadow itself are one kind
+  // of picture: a program made ready for one is ready for the other.
+  function bare(map) {
+    const f = props.get(map).__webglFramebuffer, t = props.get(map.texture).__webglTexture;
+    if (COLOURED || !f || !t || !map.depthTexture) return;
+    state.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) gl.deleteTexture(t);       // (three.js deletes it once more when the shadow goes, which does nothing)
+    else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    state.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   function ensure(map) {
     if (fbo && w === map.width && h === map.height) return;
@@ -227,6 +240,7 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
       try { orig.call(sm, lights, sc, camera); } finally { for (let i = 0; i < hid.length; i++) hid[i].visible = true; }
       map = sun.shadow.map; mp = map && props.get(map).__webglFramebuffer;
       if (!mp) return;
+      if (map !== lastMap) bare(map);
       ensure(map);
       blit(mp, fbo);
       lastMap = map; dirty = whole = soft = false; since = 0; statics++; did = true; next.part = -1;

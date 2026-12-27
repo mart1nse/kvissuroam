@@ -159,7 +159,6 @@ export function createVeskiEnd(world, group, { shadows = true } = {}) {
         tree.scale.set(2.3, 4.4, 2.3);
         tree.rotation.y = 1.9;
         tree.castShadow = shadows; tree.customDepthMaterial = lime.soloDepth;
-        tree.frustumCulled = false;
         group.add(tree);
       } else {
         p.add(new THREE.CylinderGeometry(0.05, 0.07, 2.4, 7), COL.trunk, x, y + 1.2, z);

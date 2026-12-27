@@ -15,6 +15,9 @@
 // - A place that is hidden (far from the car) was walked like the rest: `skipHidden`.
 import * as THREE from 'three';
 
+// (the frame's walk over the scene notes here whether anything stands elsewhere than a frame ago: src/groupcull.js)
+const walked = { moved: false };
+
 // What stands outside a `still` group was put together from its place, turn and size every frame all the same, and all
 // that hangs on it with it: 470 things a frame in Tartu (24 Dec 2026, an office laptop's frame looked at piece by piece),
 // nearly all of them parts of hand-built places that never move. So a thing remembers what it was last put together from
@@ -29,6 +32,7 @@ if (!(typeof location !== 'undefined' && new URLSearchParams(location.search).ge
         || k[7] !== s.x || k[8] !== s.y || k[9] !== s.z || this.stoodOn !== this.parent) { keep(k, p, q, s); this.stoodOn = this.parent; this.updateMatrix(); }
     }
     if (this.matrixWorldNeedsUpdate || force) {
+      walked.moved = true;
       if (this.matrixWorldAutoUpdate === true) {
         if (this.parent === null) this.matrixWorld.copy(this.matrix);
         else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
@@ -47,6 +51,7 @@ const plain = THREE.Object3D.prototype.updateMatrixWorld;
 function settle(o, force) {
   if (o.matrixAutoUpdate) { o.updateMatrix(); o.matrixAutoUpdate = false; }      // (updateMatrix marks the world matrix as needing its update)
   if (o.matrixWorldNeedsUpdate || force) {
+    walked.moved = true;
     if (o.matrixWorldAutoUpdate === true) {
       if (o.parent === null) o.matrixWorld.copy(o.matrix);
       else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
@@ -109,6 +114,7 @@ export function nearby(group, hazed = false) {
   sparse.push(s);
   return group;
 }
+export const isNearby = (g) => sparse.some((s) => s.g === g);
 const ls = new THREE.Sphere();
 // (a piece's middle and how far off it counts as near; one that goes by the haze: its radius r as -1 - r)
 function sphereAt(s, i, o) {
@@ -172,7 +178,7 @@ export function skipHidden(scene) {
     if (rested.size > 200) rested.clear();          // (groups taken out of the scene while hidden)
     for (let i = 0, n = kids.length; i < n; i++) {
       const c = kids[i];
-      if (c.visible) { c.updateMatrixWorld(force); if (rested.size) rested.delete(c); }
+      if (c.visible) { walked.moved = false; c.updateMatrixWorld(force); if (walked.moved) c.userData.walked = (c.userData.walked || 0) + 1; if (rested.size) rested.delete(c); }
       else if (!rested.has(c)) { c.updateMatrixWorld(force); rested.add(c); }
     }
   };
@@ -234,7 +240,7 @@ function one(m) {
 // many triangles that is not asked about here), haze.inAside(o, true) shows it in them only (a simple stand-in for
 // that detail, invisible otherwise).
 const plainHit = THREE.Frustum.prototype.intersectsObject;
-const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, wide: 1, left: 0, small: 0, leftSmall: 0, side: false, ground: 0, groundFar: 0, sideSmall: 0, marks: false, main: null };
+export const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, wide: 1, left: 0, small: 0, leftSmall: 0, side: false, ground: 0, groundFar: 0, sideSmall: 0, marks: false, main: null };
 // (held weakly: the list kept every pavement, fence and fine model a place had ever put in it, long after the place had taken them out of
 // the scene. 80 MB of a phone's page after 26 km through Riga, 25 Dec 2026)
 const weakly = typeof WeakRef === 'function' ? (o) => new WeakRef(o) : (o) => ({ deref: () => o });
@@ -253,7 +259,7 @@ function sweepAsides() {
 }
 const hs = new THREE.Sphere();
 const EMPTY_OUT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('empties') === '1');       // (?empties=1: drawn, as before)
-const inHaze = (m) => (Array.isArray(m) ? m.length > 0 && m.every((q) => q && q.fog === true) : !!m && m.fog === true);
+export const inHaze = (m) => (Array.isArray(m) ? m.length > 0 && m.every((q) => q && q.fog === true) : !!m && m.fog === true);
 // (how far a square of ground, [x0, z0, x1, z1], lies from the camera over the map)
 function offBox(q) {
   const x = q[0] > hz.x ? q[0] - hz.x : hz.x > q[2] ? hz.x - q[2] : 0, z = q[1] > hz.z ? q[1] - hz.z : hz.z > q[3] ? hz.z - q[3] : 0;
@@ -315,6 +321,9 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
 // asked after like the others, with bounds round the whole world, so it is left out while it is empty (drawOrder.note, src/draworder.js)
 const WORLD = new THREE.Sphere(new THREE.Vector3(), 1e7);
 export function askAfter(o) { if (EMPTY_OUT && o.userData.bare === undefined) { o.boundingSphere = WORLD; o.frustumCulled = true; o.userData.bare = true; } }
+// a ball round all the copies of a piece and `room` metres more (what they sway, lean or are pushed by), so that it is asked after like anything else. With `frustumCulled = false` a piece is drawn from
+// anywhere in the city, its shadow with it: the limes of Toomemägi's start straight were 20 thousand triangles of every frame in Tartu, and again in the shadow pass (27 Dec 2026)
+export function roundAll(im, room = 2) { im.computeBoundingSphere(); im.boundingSphere.radius += room; im.frustumCulled = true; return im; }
 const from = (camera) => {
   const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
   hz.x = e[12]; hz.y = e[13]; hz.z = e[14];

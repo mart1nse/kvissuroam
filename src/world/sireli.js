@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { streetKit, addHouseColours } from './streetkit.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
+import { roundAll } from '../still.js';
 import { jobs } from '../jobs.js';
 
 const A = [4020.25, -2310.75], ROT = (10 * Math.PI) / 180, C = Math.cos(ROT), S = Math.sin(ROT);
@@ -519,7 +520,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
         im.setColorAt(k, col.setScalar(0.9 + t[4] * 0.16));
       });
       im.castShadow = shadows; im.customDepthMaterial = sp.soloDepth;
-      im.frustumCulled = false;
+      roundAll(im);
       group.add(im);
       return true;
     };

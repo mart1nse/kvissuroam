@@ -746,6 +746,16 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     lightT.setSize(dn[0].width, dn[0].height);
     if (lightK) { for (const k of lightK) k.setSize(dn[0].width, dn[0].height); rays.kept.cut(); }
   }
+  // The scene as it is, where the finish could not be made or is switched off: the canvas has no depths of its own under the finish, so the scene goes into the frame's picture, copied whole
+  function bare(scene, camera) {
+    if (renderer.getRenderTarget() || gl.getContextAttributes()?.depth) { renderer.render(scene, camera); return; }
+    fit();
+    try { renderer.setRenderTarget(frame); renderer.render(scene, camera); } finally { renderer.setRenderTarget(null); }
+    const st = renderer.state;
+    st.bindFramebuffer(gl.READ_FRAMEBUFFER, renderer.properties.get(frame).__webglFramebuffer); st.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, buf.x, buf.y, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    st.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  }
   function pass(m, target, over = false) {      // (over: laid on what the picture has, not in its place)
     mesh.material = m;
     renderer.setRenderTarget(target);
@@ -827,7 +837,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     },
     // one frame: the scene into the picture, the picture onto the screen
     render(scene, camera) {
-      if (!on) { renderer.render(scene, camera); return; }
+      if (!on) { bare(scene, camera); return; }
       fit();
       const was = renderer.getRenderTarget(), info = renderer.info, reset = info.autoReset, shadows = renderer.shadowMap.autoUpdate;
       // (the lens blur: on with the glow's rungs, as the streaks are; the distances are written while the frame is drawn)
@@ -927,7 +937,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     },
     // the scene drawn into the frame's own picture by another camera, no passes after it (main.js drawRound)
     drawOnly(scene, camera) {
-      if (!on) { renderer.render(scene, camera); return; }
+      if (!on) { bare(scene, camera); return; }
       fit();
       const was = renderer.getRenderTarget(), dof = glow && look.dof > 0;
       DOF.x = dof ? 1 : 0;

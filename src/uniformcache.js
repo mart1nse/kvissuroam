@@ -28,11 +28,45 @@ function sendM4(gl, v) {
   for (i = 0; i < 16; i++) F16[i] = c[i] = e[i];
   gl.uniformMatrix4fv(this.addr, false, F16);
 }
+// And the lists (the sun's shadow matrix is one, a list of one matrix; the haze's figures, the sky light's nine colours): three.js sends those with every drawing and never asks
+// whether they are what the program has. On a drive through Tartu's centre 117 such matrices a frame, 114 of them the ones sent before. Now the last one is kept here too.
+// (a function for each kind of thing in a list, as above: one that read them all made 22 KB of small objects a frame by itself)
+const LISTS = { 0x1406: [1, 'uniform1fv'], 0x8b50: [2, 'uniform2fv'], 0x8b51: [3, 'uniform3fv'], 0x8b52: [4, 'uniform4fv'], 0x8b5c: [16, 'uniformMatrix4fv'] };
+const same3 = (k, v, n) => { for (let i = 0, a = 0; a < n; i++, a += 3) { const q = v[i]; if (k[a] !== q.x || k[a + 1] !== q.y || k[a + 2] !== q.z) return false; } return true; };
+const keep3 = (k, v, n) => { for (let i = 0, a = 0; a < n; i++, a += 3) { const q = v[i]; k[a] = q.x; k[a + 1] = q.y; k[a + 2] = q.z; } };
+const same4 = (k, v, n) => { for (let i = 0, a = 0; a < n; i++, a += 4) { const q = v[i]; if (k[a] !== q.x || k[a + 1] !== q.y || k[a + 2] !== q.z || k[a + 3] !== q.w) return false; } return true; };
+const keep4 = (k, v, n) => { for (let i = 0, a = 0; a < n; i++, a += 4) { const q = v[i]; k[a] = q.x; k[a + 1] = q.y; k[a + 2] = q.z; k[a + 3] = q.w; } };
+const same16 = (k, v, n) => { for (let i = 0, a = 0; a < n; i++, a += 16) { const e = v[i].elements; for (let j = 0; j < 16; j++) if (k[a + j] !== e[j]) return false; } return true; };
+const keep16 = (k, v, n) => { for (let i = 0, a = 0; a < n; i++, a += 16) { const e = v[i].elements; for (let j = 0; j < 16; j++) k[a + j] = e[j]; } };
+const sameT = (k, v, n) => { for (let i = 0; i < n; i++) if (k[i] !== v[i]) return false; return true; };
+const keepT = (k, v, n) => { for (let i = 0; i < n; i++) k[i] = v[i]; };
+const sameN = (k, v, n) => { for (let i = 0; i < n; i++) if (k[i] !== v[i]) return false; return true; };
+const keepN = (k, v, n) => { for (let i = 0; i < n; i++) k[i] = v[i]; };
+function sendList(gl, v) {
+  const k = this.kept, n = k.length, a = v[0];
+  let same = sameN, keep = keepN;
+  if (v instanceof Float32Array) { same = sameT; keep = keepT; } else if (typeof a !== 'number') {
+    if (!a) { this.was(gl, v); return; }
+    if (a.isVector3 === true) { same = same3; keep = keep3; } else if (a.isVector4 === true) { same = same4; keep = keep4; } else if (a.isMatrix4 === true) { same = same16; keep = keep16; } else { this.was(gl, v); return; }
+  }
+  if ((same === sameN || same === sameT ? v.length : v.length * this.each) !== n) { this.was(gl, v); k.fill(NaN); return; }
+  if (same(k, v, n)) return;
+  keep(k, v, n);
+  const to = this.to;
+  for (let i = 0; i < n; i++) to[i] = k[i];
+  if (this.each === 16) gl.uniformMatrix4fv(this.addr, false, to); else gl[this.call](this.addr, to);
+}
 const WAYS = { 0x8b51: [3, send3], 0x8b52: [4, send4], 0x8b5b: [9, sendM3], 0x8b5c: [16, sendM4] };       // (vec3, vec4, mat3, mat4)
 const ON = typeof location === 'undefined' || !/[?&]plainuniforms=0/.test(location.search);
 
 function mend(u) {
   if (u.seq) { for (const q of u.seq) mend(q); return; }         // (a struct's)
+  if (u.size !== undefined && !u.was && LISTS[u.type]) {
+    const [each, call] = LISTS[u.type], n = u.size * each;
+    u.each = each; u.call = call; u.kept = new Float64Array(n).fill(NaN); u.to = new Float32Array(n);
+    u.was = u.setValue; u.setValue = sendList;
+    return;
+  }
   const way = u.size === undefined && !u.was ? WAYS[u.type] : undefined;
   if (!way) return;
   const to = new Float64Array(way[0]);

@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import * as R from './rxrules.js';
 import LAP from './audru.json';
 import { settle } from './knock.js';
+import { roundAll } from '../still.js';
 import { stoneKnock } from '../cars/stones.js';
 import { stats } from '../stats.js';
 import { HOME } from '../world/prn/audruhome.js';
@@ -143,7 +144,6 @@ export function createRidges({ group, spots, groundY, mid, near = 650, phone = f
   if (glow > 0) { mat.emissive.setScalar(glow); mat.emissiveMap = face; }
   const mesh = new THREE.InstancedMesh(ridgeGeometry(), mat, Math.max(1, n));
   mesh.count = n; mesh.name = name;
-  mesh.frustumCulled = false;                    // (they move about, and are spread over the whole course)
   mesh.castShadow = shadows; mesh.receiveShadow = false;
   group.add(mesh);
 
@@ -165,6 +165,7 @@ export function createRidges({ group, spots, groundY, mid, near = 650, phone = f
     put(i);
   }
   for (let i = 0; i < n; i++) stand(i);
+  if (n) roundAll(mesh, 40);                     // (they move about, and are spread over the whole course)
   mesh.instanceMatrix.needsUpdate = true;
 
   let clock = 0;

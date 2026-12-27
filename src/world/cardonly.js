@@ -24,8 +24,10 @@ export const asideOf = (l) => aside.get(l);
 export function letGo() {
   const k = aside.get(this);
   if (k && k.blob === null && this.array) { k.of = this.array.constructor; k.blob = new Blob([this.array]); }
-  this.array = null;
+  gone(this);
 }
+// (what sort of numbers they were stays known: src/firstdraw.js)
+export function gone(l) { if (l.array) l.madeOf = l.array.constructor; l.array = null; }
 // (index false: its triangle list is shared with other models and stays)
 export function cardOnly(geo, { index = true } = {}) {
   if (!on || !geo?.attributes?.position) return geo;
@@ -49,9 +51,9 @@ export function cardOnlyLater(geo) {
     if (stays()) return;
     if (!geo.boundingSphere) geo.computeBoundingSphere();
     if (!geo.boundingBox) geo.computeBoundingBox();
-    this.array = null;
+    gone(this);
   });
-  for (const k in geo.attributes) if (k !== 'position') { const a = geo.attributes[k]; (a.isInterleavedBufferAttribute ? a.data : a).onUpload(function () { if (!stays()) this.array = null; }); }
+  for (const k in geo.attributes) if (k !== 'position') { const a = geo.attributes[k]; (a.isInterleavedBufferAttribute ? a.data : a).onUpload(function () { if (!stays()) gone(this); }); }
   return geo;
 }
 // Only some of a model's lists, by name: one whose corners are written again later while the rest never is (the

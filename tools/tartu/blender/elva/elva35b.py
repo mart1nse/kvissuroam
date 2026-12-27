@@ -368,31 +368,31 @@ def pale_post(k, p, top_, w=0.13):
     g = k.ground(-p[0], -p[1]); post(k, 'wood', -p[0], -p[1], g - 0.3, top_ + 0.07, w, PALE); k.box('trim', -p[0] - w / 2 - 0.02, -p[0] + w / 2 + 0.02, -p[1] - w / 2 - 0.02, -p[1] + w / 2 + 0.02, top_ + 0.07, top_ + 0.095, CAP)
 
 
-def panel(k, a, b, y1, seed, board=0.095, gap=0.032, cap=True, foot_=0.07, frame=False):
-    """Upright boards with gaps on two rails between the posts a and b, a level cap on them, its foot as the ground goes. The street sees the boards' face, which begins at b on its left."""
-    f = front(b, a); g0, g1 = k.ground(-b[0], -b[1]), k.ground(-a[0], -a[1]); n = max(1, round((f.len - 0.13) / (board + gap))); w = (f.len - 0.13) / n; L = lambda s: g0 + (g1 - g0) * s / f.len
+def panel(k, a, b, y1, seed, board=0.095, gap=0.032, cap=True, foot_=0.07, frame=False, edge=(0.065, 0.065)):
+    """Upright boards with gaps on two rails between the posts a and b, a level cap on them, its foot as the ground goes. The street sees the boards' face, which begins at b on its left. Three of the boards are pieces of their own ('lose0' ...), which come off when a car goes through it."""
+    f = front(b, a); g0, g1 = k.ground(-b[0], -b[1]), k.ground(-a[0], -a[1]); n = max(1, round((f.len - sum(edge)) / (board + gap))); w = (f.len - sum(edge)) / n; L = lambda s: g0 + (g1 - g0) * s / f.len
+    lose = {min(n - 1, int(n * (j + 0.2 + 0.6 * rnd(seed, 'l', j)) / 3)): f'lose{j}' for j in range(3)}
     for i in range(n):
-        p = 0.065 + w * i + gap / 2; q = p + w - gap; y0 = L((p + q) / 2) + foot_ - 0.02 * rnd(seed, i); c = shade(PALE, 0.94 + 0.09 * rnd(seed, i, 1)); t = y1 - (0.0 if cap else 0.01)
-        f.quad(k, 'board', [(p, 0.02, y0), (q, 0.02, y0), (q, 0.02, t), (p, 0.02, t)], [shade(c, 0.86), shade(c, 0.86), c, c]); f.quad(k, 'board', [(p, 0.0, y0), (q, 0.0, y0), (q, 0.0, t), (p, 0.0, t)], shade(c, 0.88), (0, -1, 0))
-        for s, o in ((p, -1), (q, 1)): f.quad(k, 'trim', [(s, 0, y0), (s, 0.02, y0), (s, 0.02, t), (s, 0, t)], shade(c, 0.8), (o, 0, 0))
-    for y in (y1 - 0.22, None): beam(k, 'wood', f.at(0.06, -0.025, y if y else g0 + 0.24), f.at(f.len - 0.06, -0.025, y if y else g1 + 0.24), 0.045, 0.09, shade(PALE, 0.93), ends=False)
-    if cap: beam(k, 'wood', f.at(0.03, 0.005, y1), f.at(f.len - 0.03, 0.005, y1), 0.15, 0.032, CAP)
+        B, T = (lose[i],) * 2 if i in lose else ('board', 'trim'); p = edge[0] + w * i + gap / 2; q = p + w - gap; y0 = L((p + q) / 2) + foot_ - 0.02 * rnd(seed, i); c = shade(PALE, 0.94 + 0.09 * rnd(seed, i, 1)); t = y1 - (0.0 if cap else 0.01)
+        f.quad(k, B, [(p, 0.02, y0), (q, 0.02, y0), (q, 0.02, t), (p, 0.02, t)], [shade(c, 0.86), shade(c, 0.86), c, c]); f.quad(k, B, [(p, 0.0, y0), (q, 0.0, y0), (q, 0.0, t), (p, 0.0, t)], shade(c, 0.88), (0, -1, 0))
+        for s, o in ((p, -1), (q, 1)): f.quad(k, T, [(s, 0, y0), (s, 0.02, y0), (s, 0.02, t), (s, 0, t)], shade(c, 0.8), (o, 0, 0))
+    for y in (y1 - 0.22, None): beam(k, 'wood', f.at(edge[0] - 0.005, -0.025, y if y else g0 + 0.24), f.at(f.len - edge[1] + 0.005, -0.025, y if y else g1 + 0.24), 0.045, 0.09, shade(PALE, 0.93), ends=False)
+    if cap: beam(k, 'wood', f.at(edge[0] / 2, 0.005, y1), f.at(f.len - edge[1] / 2, 0.005, y1), 0.15, 0.032, CAP)
     if frame: [f.block(k, 'trim', s0, s1, 0.02, 0.035, L(s0) + 0.1, y1 - 0.02, shade(PALE, 0.96), 0.004) for s0, s1 in ((0.07, 0.15), (f.len - 0.15, f.len - 0.07))]
     return f
 
 
-def fence(first, last):
-    """The panels first..last of the walk down Elva and round into the lane as far as the gates."""
-    def fn(k):
-        P = run(ELVA); d = -10.6
-        for i, (a, b) in enumerate(zip(P, P[1:])):
-            y = Y(height(d + math.dist(a, b) / 2)); y0 = Y(height(d - 1.1)) if i else y; d += math.dist(a, b)
-            if first <= i < last:
-                pale_post(k, a, max(y, y0)); f = panel(k, a, b, y, ('fe', i))
-                if a[0] < 7.6 <= b[0]: f.block(k, 'trim', f.len / 2 - 0.29, f.len / 2 + 0.29, 0.022, 0.034, y - 0.27, y - 0.1, 0xf7f6f2, 0.004); plate(k, f, 'Elva 35', f.len / 2, y - 0.23, 0.095, 0.4, 0x3c4a6e, 0.036)      # (the street's sign)
-                if abs(b[1] - 17.32) < 0.01: oval(k, f, 0.28, Y(39.72)); pale_post(k, b, y)
-        if last >= len(P): gates(k)
-    return fn
+def fence():
+    """The walk down Elva and round into the lane as far as the gates, a panel with the post it begins at each: (a, b, fn)."""
+    P = run(ELVA); d = -10.6; out = []
+    for i, (a, b) in enumerate(zip(P, P[1:])):
+        y = Y(height(d + math.dist(a, b) / 2)); y0 = Y(height(d - 1.1)) if i else y; d += math.dist(a, b)
+        def fn(k, i=i, a=a, b=b, y=y, y0=y0):
+            pale_post(k, a, max(y, y0)); f = panel(k, a, b, y, ('fe', i))
+            if a[0] < 7.6 <= b[0]: f.block(k, 'trim', f.len / 2 - 0.29, f.len / 2 + 0.29, 0.022, 0.034, y - 0.27, y - 0.1, 0xf7f6f2, 0.004); plate(k, f, 'Elva 35', f.len / 2, y - 0.23, 0.095, 0.4, 0x3c4a6e, 0.036)      # (the street's sign)
+            if abs(b[1] - 17.32) < 0.01: oval(k, f, 0.28, Y(39.72)); letter_box(k, y)
+        out.append((a, b, fn))
+    return out
 
 
 def oval(k, f, s, y):
@@ -409,21 +409,52 @@ def plate(k, f, text, s, y, size, width, col=0xf6f3ec, d=0.058):
     for kind, faces, c, o in q.parts['trim']: k.parts['trim'].append(('quads', [[f.at(s + u, d, y + h) for u, h, v in P] for P in ([(p[0], p[2], p[1]) for p in F] for F in faces)], c, f.out(0, 1, 0)))
 
 
-def gates(k):
-    a, g0, g1, e = (10.77, 17.32), (10.755, 18.61), (10.68, 22.75), 0.07; y = Y(40.02)
-    f = panel(k, (a[0], a[1] + 0.03), (g0[0], g0[1] - 0.03), y, 'pg', 0.095, 0.02, True, 0.09, True); pale_post(k, g0, y, 0.12)                                     # (the little gate: hinges on the corner's side)
-    p = 0.18; f.block(k, 'trim', p - 0.025, p + 0.025, 0.02, 0.035, y - 0.62, y - 0.36, 0x55535a, 0.004); f.block(k, 'trim', p - 0.02, p + 0.12, 0.06, 0.08, y - 0.46, y - 0.435, 0x8b8a90, 0.004); f.block(k, 'trim', p - 0.012, p + 0.012, 0.03, 0.07, y - 0.46, y - 0.435, 0x8b8a90, 0.003)
-    for h in (y - 0.25, y - 0.85): f.block(k, 'trim', f.len - 0.42, f.len - 0.05, 0.02, 0.03, h, h + 0.04, 0x6d6b70, 0.003)
-    f = panel(k, (g0[0] + e, g0[1] + 0.07), (g1[0] + e, g1[1] + 0.3), y, 'cg', 0.12, 0.012, True, 0.1, True); pale_post(k, g1, y, 0.14)                               # (the car gate slides along behind the next panel)
-    s = f.len; beam(k, 'wall', f.at(0.05, -0.02, k.ground(-g0[0], -g0[1]) + 0.02), f.at(s - 0.05, -0.02, k.ground(-g1[0], -g1[1]) + 0.02), 0.06, 0.05, 0x7b7a7e); [f.block(k, 'trim', q, q + 0.09, -0.03, 0.03, k.ground(*f.at(q, 0, 0)[:2]) + 0.05, k.ground(*f.at(q, 0, 0)[:2]) + 0.14, 0x4a484e, 0.01) for q in (0.5, s - 0.7)]
-    b = (10.62, 16.75); g = k.ground(-b[0], -b[1]); k.box('wall', -b[0] - 0.0 + 0.06, -b[0] + 0.24, -b[1] - 0.2, -b[1] + 0.2, y - 0.42, y - 0.02, 0x3a383e); k.box('trim', -b[0] + 0.05, -b[0] + 0.25, -b[1] - 0.21, -b[1] + 0.21, y - 0.02, y + 0.005, 0x4a484e)      # (the letter box behind the fence)
+def letter_box(k, y):
+    b = (10.62, 16.75); k.box('wall', -b[0] + 0.06, -b[0] + 0.24, -b[1] - 0.2, -b[1] + 0.2, y - 0.42, y - 0.02, 0x3a383e); k.box('trim', -b[0] + 0.05, -b[0] + 0.25, -b[1] - 0.21, -b[1] + 0.21, y - 0.02, y + 0.005, 0x4a484e)      # (behind the fence)
 
 
-def lane_fence(k):
-    P = run(AFTER)
-    for i, (a, b) in enumerate(zip(P, P[1:])): y = Y(height(24 + i * 2.3)); panel(k, a, b, y, ('fl', i)); pale_post(k, b, y)
+def gates():
+    """The little gate, and the car gate in two halves, which breaks in the middle."""
+    a, g0, g1, e = (10.77, 17.32), (10.755, 18.61), (10.68, 22.75), 0.07; y = Y(40.02); c0, c1 = (g0[0] + e, g0[1] + 0.07), (g1[0] + e, g1[1] + 0.3); m = ((c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2)
+    def little(k):                                                       # (hinges on the corner's side)
+        pale_post(k, a, y); f = panel(k, (a[0], a[1] + 0.03), (g0[0], g0[1] - 0.03), y, 'pg', 0.095, 0.02, True, 0.09, True)
+        p = 0.18; f.block(k, 'trim', p - 0.025, p + 0.025, 0.02, 0.035, y - 0.62, y - 0.36, 0x55535a, 0.004); f.block(k, 'trim', p - 0.02, p + 0.12, 0.06, 0.08, y - 0.46, y - 0.435, 0x8b8a90, 0.004); f.block(k, 'trim', p - 0.012, p + 0.012, 0.03, 0.07, y - 0.46, y - 0.435, 0x8b8a90, 0.003)
+        for h in (y - 0.25, y - 0.85): f.block(k, 'trim', f.len - 0.42, f.len - 0.05, 0.02, 0.03, h, h + 0.04, 0x6d6b70, 0.003)
+    def near(k): pale_post(k, g0, y, 0.12); panel(k, c0, m, y, 'cg', 0.12, 0.012, True, 0.1, True, (0.0, 0.065))
+    def far(k): panel(k, m, c1, y, 'ch', 0.12, 0.012, True, 0.1, True, (0.065, 0.0)); pale_post(k, g1, y, 0.14)
+    return [(a, g0, little), (g0, m, near), (m, g1, far)]
+
+
+def gate_rail(k):
+    """The iron the car gate slides along, in the ground."""
+    a, b = (10.825, 18.68), (10.75, 23.05); beam(k, 'wall', (-a[0], -a[1], k.ground(-a[0], -a[1]) - 0.02), (-b[0], -b[1], k.ground(-b[0], -b[1]) - 0.02), 0.06, 0.05, 0x7b7a7e)
+
+
+def lane_panels():
+    P = run(AFTER); out = []
+    for i, (a, b) in enumerate(zip(P, P[1:])):
+        def fn(k, i=i, a=a, b=b): y = Y(height(24 + i * 2.3)); panel(k, a, b, y, ('fl', i)); pale_post(k, b, y)
+        out.append((a, b, fn))
+    return out
+
+
+def whole(k, fn):
+    """A panel as the game wants it: its boards, what is nailed to them in one piece, the loose ones."""
+    fn(k); k.parts['wood'] += k.parts['trim'] + k.parts['wall']; k.parts['trim'], k.parts['wall'] = [], []
+
+
+def fence_units():
+    out = []
+    for i, (a, b, fn) in enumerate(fence() + gates() + lane_panels()):
+        m = (-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2)
+        name, ends, make, _ = unit(f'p{i}', HOUSE, lambda k, fn=fn: whole(k, fn), (*m, 1.0), (m[0] - 2, m[0] + 2, m[1] - 2, m[1] + 2), kinds=tuple(round(q, 3) for q in (*a, *b)))
+        out.append((name, ends, make, ('wood', 'board', 'trim', 'wall', 'lose0', 'lose1', 'lose2')))
+    return out
+
+
+def sheds(k):
     # the slatted sheds by the lane at the garden's end
-    for v0, v1, s0, s1, seed in ((28.0, 30.4, 7.0, 9.4, 'sa'), (31.0, 33.6, 6.6, 9.2, 'sb')):
+    for v0, v1, s0, s1, seed in ((28.0, 30.4, 7.6, 10.0, 'sa'), (31.0, 33.6, 7.1, 9.7, 'sb')):
         a0, a1, r0, r1 = -s1, -s0, -v1, -v0; g = min(k.ground(a, r) for a in (a0, a1) for r in (r0, r1)); t = g + 2.05
         for a in (a0, (a0 + a1) / 2, a1):
             for r in (r0, r1): post(k, 'wood', a, r, g - 0.2, t, 0.1, PALE)
@@ -464,7 +495,7 @@ def garden(k):
 
 def bench(k):
     """The brown bench at the house's end."""
-    g = k.ground; a, r = 8.2, -12.6; b = g(a, r); BR = 0x80645a; [k.box('wood', a - 0.2 + 0.14 * i, a - 0.08 + 0.14 * i, r - 0.85, r + 0.85, b + 0.43, b + 0.47, BR) for i in range(3)]; [k.box('wood', a - 0.27, a - 0.23, r - 0.85, r + 0.85, b + 0.58 + 0.15 * i, b + 0.7 + 0.15 * i, BR) for i in range(3)]; [k.box('wood', a - 0.27, a + 0.2, r + z - 0.03, r + z + 0.03, b, b + 0.43, shade(BR, 0.85)) for z in (-0.7, 0.7)]; [k.box('wood', a - 0.3, a - 0.24, r + z - 0.03, r + z + 0.03, b, b + 1.0, shade(BR, 0.85)) for z in (-0.7, 0.7)]
+    g = k.ground; a, r = 7.55, -12.6; b = g(a, r); BR = 0x80645a; [k.box('wood', a - 0.2 + 0.14 * i, a - 0.08 + 0.14 * i, r - 0.85, r + 0.85, b + 0.43, b + 0.47, BR) for i in range(3)]; [k.box('wood', a - 0.27, a - 0.23, r - 0.85, r + 0.85, b + 0.58 + 0.15 * i, b + 0.7 + 0.15 * i, BR) for i in range(3)]; [k.box('wood', a - 0.27, a + 0.2, r + z - 0.03, r + z + 0.03, b, b + 0.43, shade(BR, 0.85)) for z in (-0.7, 0.7)]; [k.box('wood', a - 0.3, a - 0.24, r + z - 0.03, r + z + 0.03, b, b + 1.0, shade(BR, 0.85)) for z in (-0.7, 0.7)]
 
 
 def flag(k):
@@ -499,9 +530,10 @@ def together(*fns):
 
 
 MID, SIZE = (0.9, -16.0, 3.6), (-9, 9, -26, -8)
-n1, n2 = 9, len(run(ELVA))
 UNITS = [unit('maja', HOUSE, together(house, bay), MID, SIZE), unit('katus', HOUSE, roofs, (0.9, -16.0, 6.5), SIZE), unit('esik', HOUSE, together(porch, balcony), (-6.6, -18.6, 2.5), (-10, -4, -25, -12)),
          unit('all', HOUSE, ground_rooms, (0.0, -16.0, 1.9), SIZE), unit('peal', HOUSE, upper_rooms, (0.0, -16.0, 4.7), SIZE),
-         unit('aed1', HOUSE, together(fence(0, n1), bench), (0.0, -4.55, 0.4), (-12, 12, -14, -2)), unit('aed2', HOUSE, together(fence(n1, n2), flag, paving), (-10.4, -13.6, 2.6), (-13, -7, -24, -4)), unit('aed3', HOUSE, together(lane_fence, garden), (-1.6, -26.4, 1.2), (-13, 10, -36, -11)), *terrass.UNITS(HOUSE)]
+         unit('pink', HOUSE, bench, (7.4, -12.6, 0.6), (4, 11, -16, -9)), unit('aed2', HOUSE, together(gate_rail, flag, paving), (-10.4, -13.6, 2.6), (-13, -7, -24, -4)), unit('aed3', HOUSE, together(sheds, garden), (-1.6, -26.4, 1.2), (-13, 10, -36, -11)), *terrass.UNITS(HOUSE)]
 
-if __name__ == '__main__': S.main(UNITS, 'lm-elva35b')
+if __name__ == '__main__':
+    S.main(UNITS, 'lm-elva35b')
+    S.main(fence_units(), 'elva35bfence')                               # (a file of its own, a unit a panel: src/world/blenderfence.js lets a car go through them)

@@ -4,6 +4,7 @@
 // The GLB's emissive texture holds the tail lamps; they follow setLights like the procedural lamps.
 // A scan may carry its tail lamps as a mesh of their own with a finer picture (material 'lamps', the
 // Impreza), its headlamps too (material 'headlamps', the 530d: lit whenever the lights are on, brakes or not), and bare metal parts with their colour in the vertices (material 'pipe', its tailpipe).
+import { countryPlates } from '../plate.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { sharedKtx2 } from '../../ktx2.js';
@@ -36,6 +37,7 @@ function load(url) {
     cache.set(url, Promise.all([new GLTFLoader().loadAsync(url), packedBody(url)]).then(async ([g, packed]) => {
       const meshes = [];
       g.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      countryPlates(url.split('/').pop().replace(/\.glb.*$/, ''), meshes);     // (Finland's or Latvia's, in their cities: cars/plate.js)
       // the textured body gets a clear coat like the procedural paint; the glass keeps its own material
       for (const m of meshes) {
         if (!m.material.map) continue;

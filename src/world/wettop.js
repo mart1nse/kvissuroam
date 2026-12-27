@@ -6,7 +6,7 @@
 // made with the rest as the piece is let in; a phone has it on the pavements and the stone streets alone, the rest there is only darker (rainDark in terrain.js).
 import * as THREE from 'three';
 import { ENV_FADE } from '../reflect.js';
-import { LEAVES, WETA, WET_AIR } from '../wetalpha.js';
+import { DRY, LEAVES, WETA, WET_AIR } from '../wetalpha.js';
 import { DAMP, NOISE } from './terrain.js';
 import { wetGround } from './wetground.js';
 
@@ -16,7 +16,7 @@ import { wetGround } from './wetground.js';
 // (dark: how much darker than dry; lite: a phone's, leaves near by only)
 export function wetTop(sh, dark = 0.55, lite = false) {
   const [L0, L1] = lite ? ['12.0', '22.0'] : ['26.0', '46.0'];
-  sh.uniforms.uRain = DAMP.rain; sh.uniforms.uWetA = WETA; sh.uniforms.uWetEnv = DAMP.env; sh.uniforms.uWetPrev = ENV_FADE.prev; sh.uniforms.uWetFade = ENV_FADE.k; sh.uniforms.uWetGain = DAMP.gain; sh.uniforms.uWetN = NOISE; sh.uniforms.uLeaves = LEAVES;
+  sh.uniforms.uRain = DAMP.rain; sh.uniforms.uWetA = WETA; sh.uniforms.uWetEnv = DAMP.env; sh.uniforms.uWetPrev = ENV_FADE.prev; sh.uniforms.uWetFade = ENV_FADE.k; sh.uniforms.uWetGain = DAMP.gain; sh.uniforms.uWetN = NOISE; sh.uniforms.uLeaves = LEAVES; sh.uniforms.uDry = DRY;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWetP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWetP = (modelMatrix * vec4(position, 1.0)).xz;');
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', `#include <common>\nuniform float uRain;\nuniform vec2 uWetA;\nvarying vec2 vWetP;\nuniform sampler2D uWetN;\nfloat wetT = 0.0, wetU = 0.0, wetP = 0.0;\nuniform samplerCube uWetEnv, uWetPrev;\nuniform float uWetFade, uWetGain;\n${wetGround('uWetN')}`)
@@ -25,13 +25,14 @@ export function wetTop(sh, dark = 0.55, lite = false) {
       if (uRain > 0.0) {
         float wtK = min(1.0, uRain), wtD = length(vViewPosition), wtTop = smoothstep(0.02, 0.16, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
         wetU = smoothstep(0.75, 0.95, (vec4(normalize(vNormal), 0.0) * viewMatrix).y);
-        float wtN = wetHollow(vWetP);
-        wetP = wtK * wetU * wetPool(wtN + 0.06 * (uRain - 1.0), wtTop, 0.07);
+        float wtN = wetHollow(vWetP), wtDry = dryHere(vWetP);
+        wtK *= dampAt(wtDry, wtN, 0.0);
+        wetP = wtK * wetU * wetPool(wtN + 0.06 * (uRain - 1.0) - poolLess(wtDry, 0.0), wtTop, 0.07);
         float wetL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         diffuseColor.rgb = max(mix(vec3(wetL), diffuseColor.rgb, 1.0 + 0.35 * wetU * wtK), 0.0) * (1.0 - ${dark.toFixed(2)} * (0.5 + 0.5 * wetU) * wtK) * (1.0 - 0.45 * wetP);
         float wtLeaf = 0.0;
         if (wetU > 0.5 && wtD < ${L1}) {
-          vec4 lf = wetLeaves(vWetP, wetDrift(vWetP, wtN), max(length(wtDx), length(wtDy)));
+          vec4 lf = wetLeaves(vWetP, wetDrift(vWetP, wtN) * (1.0 - 0.4 * wtDry), max(length(wtDx), length(wtDy)));
           wtLeaf = lf.a * (1.0 - smoothstep(${L0}, ${L1}, wtD));
           diffuseColor.rgb = mix(diffuseColor.rgb, lf.rgb, 0.92 * wtLeaf);
           wetP *= 1.0 - wtLeaf;

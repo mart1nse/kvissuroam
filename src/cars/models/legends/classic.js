@@ -5,14 +5,17 @@
 // Metres, the front towards -z, z 0 half way between the axles, x > 0 the car's right side, y up from the road.
 import * as THREE from 'three';
 import { Soup, buildBody, cutArches, decals, probe, rpoly, rect, stroke, grow, box, blob, cyl, tube, quad, fromGeo, canvasTex, plate, assembleCar, tintPaint, tintGlass, raycast } from '../kit.js';
+import { drawPlate, drawOldPlate, plateCountry } from '../../drawplate.js';
 import { planLine, sideLine, sweep, lathe, spokeFace, ySpokeFace, bulge } from '../parts.js';
 
 // the one picture: each part's place in it (512 x 512)
 const S = 512, cell = (x, y, w, h) => ({ x, y, w, h, uv: [x / S, 1 - (y + h) / S, (x + w) / S, 1 - y / S] });
 export const CELL = { plate: cell(0, 0, 512, 112), grille: cell(0, 116, 512, 150), round: cell(2, 270, 140, 140), lamp: cell(146, 270, 200, 140), tail: cell(350, 270, 160, 140), name: cell(0, 414, 512, 96) };
 
-// A plate no car can have: a Finnish number never begins with a nought
+// A plate no car can have: a number never begins with a nought. A white one is today's, with the blue band, a black one an old car's; in Riga both are
+// Latvia's, the old one with the flag (cars/drawplate.js). Elsewhere (nowhere today) a plain Finnish one.
 export function finPlate(g, w, h, text, { black = false } = {}) {
+  if (plateCountry() !== 'EST') { if (black) drawOldPlate(g, 0, 0, w, h, text, true); else drawPlate(g, 0, 0, w, h, text); return; }
   g.fillStyle = black ? '#e8e8e4' : '#111'; g.beginPath(); g.roundRect(0, 0, w, h, h * 0.1); g.fill();
   g.fillStyle = black ? '#0b0b0c' : '#f1f1ec'; g.beginPath(); g.roundRect(h * 0.035, h * 0.035, w - h * 0.07, h * 0.93, h * 0.08); g.fill();
   g.fillStyle = black ? '#eeeeea' : '#0d0d0d'; g.font = `bold ${h * 0.76}px "DIN Alternate", "Arial Narrow", Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';

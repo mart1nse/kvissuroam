@@ -2735,6 +2735,9 @@ known and what is guessed of each.
 - The inside is a recipe (`tools/hel/blender/in_<name>.py`), its outside the sight's own, whose doorways stand open: a wrong wall or door is mended there, never in the game. Another one is a line in `src/world/<map>/halls.js`.
 - What the map's survey has of the house is met by a car whatever is drawn: `S.free` over all of it, longer than the model if the survey is, or somebody stands before a wall nobody sees.
 - A house that stands on a slope or a knoll says `H.cut`, or the map's ground lies in a wedge along its walls inside.
+- Their insides go by photographs since that evening (Martin: "a realism update to all the insides"); the README says of each what is known and what is guessed.
+- Every city: the outdoors stops at the door. `world.litRoom(x, y, z)` says whether a point is in a hall whose light is baked; there the frame's own corner shade is a quarter as strong, no sun's ray falls through the
+  roof and no mist drifts in (`roomPut` in `src/main.js`, `groundmist.js`). A new thing that hangs in the air, or that shades out of the frame's depths, asks the same.
 - After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
 
 ## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)

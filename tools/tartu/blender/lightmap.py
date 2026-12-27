@@ -33,12 +33,16 @@ def scene_():
     s.view_settings.view_transform = 'Standard'; return s
 
 
+# (a picture that keeps its own colours, src/world/tilelist.js `own`: its mean, for the light it hands on)
+OWN = {'lit oldbrick': (0.41, 0.22, 0.175), 'lit quarry': (0.265, 0.12, 0.088)}
+
+
 def solid_(name, faces, mat, shift=0.0, shrink=0.0):
     """Faces as one mesh, each with corners of its own and its colours."""
     V, C, L = [], [], []
     for f in faces:
-        m = np.mean(np.array(f.p), 0); n = np.array(f.n)
-        for p, c in zip(f.p, f.c): q = np.array(p); V.append(q + (m - q) * shrink + n * shift); C.append((*c, 1.0))
+        m = np.mean(np.array(f.p), 0); n = np.array(f.n); o = OWN.get(f.part, (1, 1, 1))
+        for p, c in zip(f.p, f.c): q = np.array(p); V.append(q + (m - q) * shrink + n * shift); C.append((c[0] * o[0], c[1] * o[1], c[2] * o[2], 1.0))
         L.append(len(f.p))
     me = bpy.data.meshes.new(name); V = np.array(V, np.float32); L = np.array(L, np.int32); st = np.r_[0, np.cumsum(L)[:-1]].astype(np.int32)
     me.vertices.add(len(V)); me.vertices.foreach_set('co', V.ravel()); me.loops.add(len(V)); me.loops.foreach_set('vertex_index', np.arange(len(V), dtype=np.int32))

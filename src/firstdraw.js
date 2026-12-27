@@ -113,9 +113,11 @@ export function createFirstDraws(renderer, scene) {
     if (!t) tints.set(key, t = new THREE.InstancedBufferAttribute(new (makerOf(a) || Float32Array)(a.itemSize), a.itemSize, a.normalized));
     return t;
   }
+  // (a packed picture whose levels the page has let go and that is off the card again: its map square went while it waited)
+  const lost = (t) => !!t?.isCompressedTexture && t.mipmaps[0]?.data === null && !renderer.properties.get(t).__webglTexture;
   function standIn([o, m, cast]) {
     const g = o.geometry;
-    if (!g?.attributes?.position || !whole(g)) return null;        // (let go while it waited)
+    if (!g?.attributes?.position || !whole(g) || lost(m.map)) return null;        // (let go while it waited)
     const props = {
       geometry: own(shapeOf(g, allOf(g))), material: own(m), children: own([]), parent: own(group), layers: own(LAYERS), visible: own(true), frustumCulled: own(false), userData: own({ seen: true }),
       castShadow: own(cast), onBeforeRender: own(none), onAfterRender: own(none), onBeforeShadow: own(none), onAfterShadow: own(none),

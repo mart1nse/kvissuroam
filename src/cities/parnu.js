@@ -43,3 +43,4 @@ export { audruLaneVectors } from '../world/prn/audrulane.js';
 export { createRxLap } from '../race/rxlap.js';
 export { PRN_ROWS, PRN_BUSES } from '../world/prn/parkedprn.js';
 export { AUDRU_ROWS, AUDRU_CARS } from '../world/prn/audrupaddock.js';
+export { hallsWorld, hallsClear, createHalls } from '../world/prn/halls.js';

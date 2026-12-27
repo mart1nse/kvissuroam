@@ -18,6 +18,7 @@ import { CITY, EE_MORE, NEW_PREVIEW, RAPLA, RIGA, TARTU } from '../../city.js';
 import { GLOW, LAMP, ROOMS } from '../rooms.js';
 import { PIECE, ungated } from '../riga/dress.js';
 import { bareTo } from './bare.js';
+import { inDoorway } from './hollow.js';
 import TRACK from '../../race/track.json';
 import STAGE from '../../race/raadi.json';
 import DRAG from '../../race/dragpath.json';
@@ -83,7 +84,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
   const rgb = (a, k = 1) => (Math.round(rows[o + a] * k) << 16) | (Math.round(rows[o + a + 1] * k) << 8) | Math.round(rows[o + a + 2] * k);
   const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, carved = cases && old && rec !== KIND.cottage, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
   const pipeCol = rec === KIND.funkis ? rgb(24) : PIPE[sd % PIPE.length];
-  const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
+  const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { if (!inDoorway(x, y, z)) out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
   W.length = 0;
   for (let w = w0, p = p0; w < w1; p += D.w8[w * 5 + 4], w++) {
     const a = w * 7, b = w * 5, np = D.w8[b + 4], style = D.w8[b + 3];

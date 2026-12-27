@@ -424,7 +424,8 @@ if (ONLY.includes('page')) {
   await p.evaluate(() => __game.setCar('rocket', true)); await sleep(1500);
   await p.click('[data-act="track-drift"]');
   await p.waitForFunction(() => !document.querySelector('#getready')?.classList.contains('show'), null, { timeout: 90000 }); await sleep(2500);
-  // (from the DRIFT button over the line and round to the finish; THRUST for 1.5 s in the first bend, FLIP pressed once further on)
+  // (from the DRIFT button over the line and round to the finish; THRUST for a second in the first bend, where the lap's clock still runs, FLIP pressed
+  // once further on, THRUST again for 1.5 s in the loop, where that drive has points to lose)
   const fly = await p.evaluate(({ rec, from }) => new Promise((done) => {
     const g = __game, D = g.driftRuns(), up = D.update, w = g.world, n = rec.length, was = D.runs.length, o = { lap: 0, blew: 0, lapUnder: 0, under: 0, flew: 0, says: '', bar: '', note: '' };
     const L = Math.hypot(rec[0][0] - from[0], rec[0][1] - from[1]), T0 = L / 25, key = (t, code) => window.dispatchEvent(new KeyboardEvent(t, { code, key: code === 'KeyX' ? 'x' : 'Shift', bubbles: true })); let t0 = null, held = 0, flip = 0;
@@ -438,12 +439,14 @@ if (ONLY.includes('page')) {
         car.vx = vx * s - vz * c; car.vy = vx * c + vz * s; car.yawRate = on ? 0 : (B[2] - A[2]) * 10; car.y = w.heightAt(car.x, car.z);
       }
       if (!held && f > 60) { held = 1; o.lap = g.race().running ? 1 : 0; key('keydown', 'ShiftLeft'); }
-      if (held === 1 && f > 75) { held = 2; o.says = document.querySelector('.lrun .rn').textContent; o.bar = document.querySelector('#thrust')?.innerText || ''; key('keyup', 'ShiftLeft'); }
+      if (held === 1 && f > 70) { held = 2; key('keyup', 'ShiftLeft'); }
+      if (held === 2 && f > 150) { held = 3; key('keydown', 'ShiftLeft'); }
+      if (held === 3 && f > 165) { held = 4; o.says = document.querySelector('.lrun .rn').textContent; o.bar = document.querySelector('#thrust')?.innerText || ''; key('keyup', 'ShiftLeft'); }
       if (!flip && f > 100) { flip = 1; key('keydown', 'KeyX'); }
       if (flip === 1 && f > 104) { flip = 2; key('keyup', 'KeyX'); }
       const p0 = D.judge.points;
       up(car, ...a);
-      if (car.thrustN > 0) { o.blew++; if (g.race().running) o.lapUnder++; if (held === 1 && f > 63) o.under += D.judge.points - p0; }
+      if (car.thrustN > 0) { o.blew++; if (g.race().running) o.lapUnder++; if (held === 3 && f > 153) o.under += D.judge.points - p0; }
       if (car.rocket?.flight) o.flew++;
       if (D.runs.length > was || f > n + 60) { D.update = up; o.run = D.runs.length > was ? D.runs.at(-1) : null; o.why = D.judge.why; done(o); }
     };
@@ -452,7 +455,7 @@ if (ONLY.includes('page')) {
   ok('no points while it does, and the box says so', fly.under === 0 && /THRUST · NO POINTS/.test(fly.says), `${fly.says} | ${fly.bar}`);
   ok('there is no FLIP on a run', fly.flew === 0);
   const honest = judge(GOOD, 'rocket');
-  ok('the run goes on to its finish, for less than without', fly.run && fly.run.pts > 1000 && fly.run.pts < honest.points, `${fly.run?.pts} and ${honest.points} ${fly.why || ''}`);
+  ok('the run goes on to its finish, for less than without', fly.run && fly.run.pts > 1000 && fly.run.pts < honest.points * 0.95, `${fly.run?.pts} and ${honest.points} ${fly.why || ''}`);
   let rk = null; for (let t0 = Date.now(); Date.now() - t0 < 30000 && !rk; await sleep(700)) rk = (await board()).find((r) => r.car === 'rocket');
   ok('the server has it on the board, counted as the page did', rk && rk.pts === fly.run?.pts, `${JSON.stringify(rk)} refused: ${await refused()}`);
   ok('no page errors', !errs.length, errs.join(' | '));

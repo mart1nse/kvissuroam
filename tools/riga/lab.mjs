@@ -11,7 +11,7 @@ const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 p.on('console', (m) => { if (m.type() !== 'log' && !/GPU stall|vite/.test(m.text())) console.log(m.type(), m.text().slice(0, 300)); });
 await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/tools/bakelab.html?city=riga&riga=1&name=${name}${opt('models') ? `&models=${opt('models')}` : ''}${opt('ground') ? `&ground=${opt('ground')}` : ''}`, { timeout: 120000 });
-await p.waitForFunction(() => window.__done, null, { timeout: 120000 });
+await p.waitForFunction(() => window.__done, null, { timeout: 40000 });
 for (const v of views) {
   const [n, c] = v.split(':'), a = c.split(',').map(Number);
   await p.evaluate(([a]) => __look(a.slice(0, 6), a[6]), [a]);

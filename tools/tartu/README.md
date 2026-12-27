@@ -164,6 +164,16 @@ The stars are `SIGHTS` in `src/world/spots.js`.
 Checks: `CITY=tartu node tools/hel/marks-test.mjs [only=<name>]` (`tools/tartu/drives/<name>.json`), `node tools/freeze-profile.cjs route=sights q=city=tartu`
 (and `touch`), `node tools/phone-lap-memory.cjs track=sights q=city=tartu`, `node tools/toome-parity.mjs` (the lap as it was), `node tools/map-spots-test.mjs only=tartu`.
 
+## Elva 35b, a house one can look into
+
+Martin, 27 Dec 2026: "make a revamp of the leva tn house in tartu, where the kia stands. in blender, as mucch detail as possible. also make the rooms glow (can be looked in)". The house, its yard and its
+fence are one recipe, `<python with bpy 5.3.1> tools/tartu/blender/elva/elva35b.py` (8 s) -> `public/data/tartu/bake/lm-elva35b.bin`, set down by `src/world/tartu/landmarks.js`. Its frame is `elva.js`'s: s along Elva
+towards the lane, v in from the road.
+- A room is a `Room` of `elva/rooms.py`: walls with the windows' own openings, lamps that light its corners in the bake (nothing glows in the game's sense: the parts `lit` and `things` take no light),
+  furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
+- What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
+- `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
+
 ## Shopping centres and halls one drives into
 
 Martin, 26 Dec 2026: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus, aura center and lõunakeskus in tartu". The Delta's way as a kit
@@ -198,6 +208,11 @@ the rink of the ice hall is ice (`H.ice`): three tenths of a tyre's grip, under 
 are roofs in the plan, what is under them a ceiling for the camera (`H.under`). `H.fat` makes the goods in the shops broader and fewer: the house has 90 thousand triangles inside
 with it, 120 without. The survey's house 3829 goes on to the west (Euronics, H&M): the ice hall stands in a hole in it.
 
+Kvissentali's Magaziin (`magaziin.py`, 27 Dec 2026; Martin: "kvissentali magaziin to be drivable") is the seventh, one room of 40 by 36 m. The survey is older than the house, so
+there is nothing of it to hide. Its place among the road's and Circle K's things was made by hand in `src/world/astelpaju.js`, which keeps the car park and the junipers. The outline is
+the Land Board's, the front and the place of its door are from his photographs, the door is widened; the goods gate on the south side and the whole inside are made up. Its red and
+blue are the chain's own: `parts.hold(0.3)` keeps more of a colour than the towns' pastel does.
+
 Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs] [way=<words>]` (every door both ways, the ways of `DRIVES`, every wall at full throttle, the
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.
@@ -211,8 +226,30 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - A sight whose outside another recipe draws has no `houses` and nothing but `in` and `near` in its recipe: open its doorways in that other recipe (no
   door leaves, no walls or `free` boxes across them in its plan) and set the inside behind them.
 - A house of the survey is taken away inside `hide` alone, in every city's way of drawing houses, Hämeenlinna's own too.
+- Churches and old halls: `naves.py` on top of it (`from naves import *`): arches cut through walls, vaults with windows cut in, domes, apses, pews, chandeliers, an organ. Helsinki's are the examples (`tools/hel/blender/in_*.py`).
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
+
+### Sights whose outside stays as it is: Pärnu and Rapla (27 Dec 2026)
+
+Martin: "find 5-10 places/buildkings/landmarks in every city (every one we have) and make them possible to drive into. try to locate the exact door
+locations and if possible floor plan etc." Pärnu: St Elizabeth's (`elis`), the Kuursaal (`kuur`), the Museum (`muus`), the Mud Baths (`mudin`), Endla
+(`teater`), the Concert Hall (`kontsert`), Tervise Paradiis (`vesi`), recipes in `tools/prn/blender/`; Rapla: the culture centre (`kultuurin.py`), the
+station (`jaamin.py`), the church (`kirikin.py`), the Sadolin sports hall (`spordin.py`) and Okta Centrum (`oktan.py`), in `tools/rpl/blender/`. Their kit is
+`sights.py` over `halls.py`: thick walls with arches (`arches`), roofs with their timber under the map's own (`under`), pews, counters, lamps.
+- Such a recipe says `kept()`: the house goes on being drawn and met by who draws it now (the survey, a painted front, a recipe house, a Blender page),
+  and each `gate` writes a doorway into the plan's `ways`. `doorway` in `src/world/tartu/hollow.js` hands those to everybody who draws a wall: `houses.js`
+  and its parts, the plain builder in `scenery.js`, the painted fronts in `houseskin.js`. A model with walls of its own asks `inDoorway` or `cutDoors`
+  (`src/world/prn/marksfine.js`), or gets its hole in its own recipe (`src/world/rpl/remaster.json`'s: `tools/rpl/blender/landmarks.py`, `places.py`).
+  Only Okta is drawn whole anew, as the survey has it as a plain block.
+- A door is where the real one is, about 3 m wide where it is 1.2 to 2 in life. What was read off a photograph and what is a guess is said at each
+  recipe's head; no plan of any of them was found, so the rooms are made up after what the house is for and the pictures there are of it.
+- Ground that stands higher than a floor (a house in a slope, a cellar step) is brought down inside the walls by itself (`dig`), and what the map draws
+  coarser than the walls is cut along them (`cuts`, `world.groundCuts`). `begin(..., banked=True)` for a house drawn anew that stands in a bank.
+- The map's lamps, signs and benches inside a hall or before its doors are left out (`hallsClear`), the low mist stays out of a house that is drawn anew
+  (`world.roofSoon`), its shop signs too. Trees and bushes: `world.addClearing`.
+- After a change to a wall of the house itself, look at each door from outside: `node tools/tartu/malls-test.mjs city=parnu` knows only what a car meets.
+- Routes for the freeze check: `prnhalls`, `prnbeachhalls` (`q=city=parnu`), `rplhalls`, `rplhalls2` (`q=city=rapla`).
 
 ## Delta, open on its ground floor
 
@@ -292,3 +329,36 @@ theirs (`frame.mine`) and keep the others' rows and names in the shared table an
 After a new bake of the streets, the kerbs or a place's own ground, dev server running: `node tools/roadside-dump.mjs tartu <dump.json>`, then
 `python3 -I tools/bake/roadwear.py city=tartu dump=<dump.json>` (under a minute; `wear/` and `src/world/tartu/wearlist.json`, Rõngu's with them).
 An edge that lies wrong is mended in that tool, never in the game (its head says how they are found). (Pärnu: `parnu` for the dump, `city=prn` for the bake.)
+
+## The sights' own insides
+
+Martin, 27 Dec 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". A
+sight whose outside another recipe draws gets its inside from a recipe of its own over `halls.py` and `inside.py` (walls with openings cut out of them, windows seen from
+inside with the evening's light falling in, vaults, pillars, beams): it writes only `<name>in.bin` and `<name>plan.json`, and a line without `houses` in `malls.js`. The outside
+recipe leaves the doorways open: no leaves, no `S.wall` or `S.solid` across them. Where the map's ground swells up under a house (it was guessed there) `H.dig` lowers it, deep along the walls, hardly at a door.
+A doorway is as wide as a car needs, 3.2 m at least, where the real one is; what is known and what is made up stands at the head of each recipe.
+
+St John's church (`jaanihall.py`, outside `jaani.py`) is the first: in from the street through the wall's gap and the great west doorway, under the tower, along the nave, out by the
+north door. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `CITY=tartu node tools/hel/marks-test.mjs only=jaani`, `node tools/freeze-profile.cjs route=jaani q=city=tartu`.
+
+The railway station (`vaksalhall.py`, outside `vaksal.py`): up the square's steps into the tall middle hall, a waiting room to the west and a buffet to the east, three doors out to the platform.
+The doors are where the house has them (widened to 3 m); no floor plan was found, so the rooms' walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
+porch's steps run out 4.9 m so that a car climbs them. From the rails nobody gets up onto the platform (0.8 m), so those drives are one way in `malls-test.mjs vaksalhall`. Route `vaksal`.
+
+The town hall (`raekodahall.py`, outside `raekoda.py`): up the front steps (5 m of them now, a car's slope) into the vestibule with its stair, through two arches a side into the visitors' room
+(south) and the pharmacy (north), out at the back between the parked cars (`ULIKOOLI_CARS` in `ulikooli.js` leaves the way free). The front door, windows and storeys are the house's; the back door, the
+walls inside and which room is whose are guessed. Route `raekoda`.
+
+Sireli 7a in Kõrveküla (`sirelihall.py`, 27 Dec 2026; Martin: "make the indows glow and you can look into them ... so you can drive upthe rterrace and drive thourgh the windowy part"): a home, not a
+hall. The house itself is still `src/world/sireli.js` (walls with real holes for the windows); the recipe has the lit rooms, the ramp onto the terrace and what a car meets. The great gable's lower
+panes and posts break when a car goes through and are whole again once it is 70 m off (`src/world/sireliglass.js`: another place's big panes can go the same way). The rooms and the ramp are made up. After a change to `sireli.js`:
+`forge-dump.mjs <dir> at=4020,-2311`, `forge.py`. Checks: `malls-test.mjs sirelihall`, `freeze-profile route=sireli` (and `touch`).
+The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.py`, new with it: columns, storeys and windows off the slanted air photographs): up the steps between the middle
+columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
+plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
+doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
+
+The market hall (`turg.py`, the whole house, outside and in; the survey's block is hidden): in by the glazed way on the river's side, by Vabaduse or by the goods' end, round four blocks of stalls under the
+gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round
+one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). Guessed: pillars, the gallery's width, stalls, the ramp's place, the
+goods' door and how wide the doors are. `keskus.js` keeps its painted fronts for `?blender=0`. Route `turg`.

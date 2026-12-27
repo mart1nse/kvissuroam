@@ -7,6 +7,13 @@ import AHHAA from './ahhaaplan.json';
 import KAUBAMAJA from './kaubamajaplan.json';
 import KVARTAL from './kvartalplan.json';
 import LOUNA from './lounakeskusplan.json';
+import MAGAZIIN from './magaziinplan.json';
+import JAANI from './jaanihallplan.json';
+import VAKSAL from './vaksalhallplan.json';
+import RAEKODA from './raekodahallplan.json';
+import SIRELI from './sirelihallplan.json';
+import ULIKOOL from './ulikoolhallplan.json';
+import TURG from './turgplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
@@ -15,6 +22,14 @@ const MALLS = [
   { plan: KAUBAMAJA, houses: [['3_6', 30]] },               // Tartu Kaubamaja on its hill: two floors, a ramp between them and the car park
   { plan: KVARTAL, houses: [['4_6', 69], ['4_6', 877]] },   // Kvartal across Turu: the hill inside it, two floors and two ramps (877: the survey's stray plate over its canopy)
   { plan: LOUNA, houses: [['-1_9', 3981], ['-1_9', 3829]] },  // Lõunakeskus: its streets of shops, Coop, the ice hall and the parking deck (3829 goes on to the west: only what is inside the plan's outline goes)
+  { plan: MAGAZIIN, houses: [] },                           // Magaziin by Circle K in Kvissentali (newer than the survey: nothing of it to hide)
+  { plan: TURG, houses: [['4_5', 23]] },                    // the market hall of 1937 on Vabaduse: the great hall under its gallery, a ramp down to the fish hall
+  // (the sights: their outsides are places.js's, their doorways stand open there)
+  { plan: JAANI },                                          // St John's church: in by the west doorway, out by the north door
+  { plan: VAKSAL },                                         // the railway station: its middle hall and the waiting room on each side, from the square to the platform
+  { plan: RAEKODA },                                        // the town hall: its vestibule, the visitors' room and the pharmacy, from the square to the yard behind
+  { plan: SIRELI },                                         // Sireli 7a in Kõrveküla: up a ramp onto the terrace and through the glazed gable (the house is src/world/sireli.js)
+  { plan: ULIKOOL },                                        // the University's main building: the lobby round the great stair and the Art Museum's halls, from the columns to the yard
 ];
 
 export const { hallsWorld: mallsWalls, createHalls: createMalls } = hallsOf(MALLS);

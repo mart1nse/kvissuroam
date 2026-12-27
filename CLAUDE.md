@@ -2450,6 +2450,11 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - A wrong wall, door or height is mended in the recipe, never in the game. A door is 6 m wide and 3.2 m high at least, a way between shops 8 m, and nothing stands before a door.
 - A house the survey shares with its neighbours goes only inside the plan's outline (`hollow.js`); something new of that kind uses it instead of hiding the whole house.
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
+- Kvissentali's Magaziin is the seventh (27 Dec 2026; `magaziin.py`): a shop's own strong colours are `parts.hold(0.3)` in its recipe, not a paler hex.
+- The sights' insides go the same way (27 Dec 2026; Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into"): a recipe over `inside.py` beside the one that draws the
+  outside, whose doorways then stand open; a line without `houses` in `malls.js`. St John's church (`jaanihall.py`) is the first.
+- Pärnu's seven and Rapla's five (27 Dec 2026; `src/world/prn/halls.js`, `src/world/rpl/halls.js`) keep the outside they had: a recipe over `sights.py` says `kept()`, and its doorways are cut into whatever draws
+  the walls there (`doorway` in `src/world/tartu/hollow.js`). So something new that draws a wall of such a house asks `doorsIn` or `inDoorway` there, or the door is painted shut. Rooms are made up; doors are the real ones, wider.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
 ## Five sights of Tartu, live (26 Dec 2026)
@@ -2700,6 +2705,13 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki`. No people, no screenshots or street photographs in the repository.
+
+## Finland's sights one drives into, live (27 Dec 2026)
+Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". Tartu's kit for halls with another city's
+name in it, and `tools/tartu/blender/naves.py` for vaults, domes, pews and altars; `tools/hel/README.md`, "Sights one drives into", has the table, what is known and what is guessed of each.
+- The inside is a recipe (`tools/hel/blender/in_<name>.py`), its outside the sight's own, whose doorways stand open: a wrong wall or door is mended there, never in the game. Another one is a line in `src/world/<map>/halls.js`.
+- What the map's survey has of the house is met by a car whatever is drawn: `S.free` over all of it, longer than the model if the survey is, or somebody stands before a wall nobody sees.
+- After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
 
 ## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)
 Martin, of what would bring those two cities' northern lights up "by a mile": the lights in the water and on the town, "use the same moon location though", mist off the water, steam ("i especially like 5
@@ -3046,6 +3058,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
 - Driven through for bumps, walls and holes on 27 Dec 2026 (Martin: "do extensive testing on all latvia"): `node tools/street-drive-test.mjs city=<folder>` (any city, no page, minutes) takes the 190E along every street both ways
   and tells where it is stopped, thrown up or jolted; `node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs` (after `npm run build`; `only=city|race`) the key, the room, the trips between cities, two players' laps and race.
   A bank that reaches into a lane is a line in `tools/bake/lane_banks.py`. Riga's room holds laps to the seen line as Finland's do.
+- Eight of its landmarks are open to a car (27 Dec 2026; Martin: "find 5-10 places ... in every city ... and make them possible to drive into"): the cathedral, St Peter's, the Blackheads, the Opera, the market's five
+  halls, the Nativity Cathedral, the library and the station, on Tartu's halls kit (`tools/riga/README.md`, "Landmarks one drives into", says of each what is known and what guessed). A wrong wall, door or floor is mended in
+  its recipe, `tools/riga/blender/<name>in.py`, never in the game; then `node tools/tartu/malls-test.mjs city=riga <name>`. The map's ground is lowered under every hall there, or it stands up through the floor.
 - Checks of a change: `freeze-profile route=rigacentre`, `rigatown` and `rigacars` (and `touch`), `drawn-lap` (0 programs, 0 pictures inside a drawing), `prn-phone-memory.cjs city=riga`,
   all with `q=city=riga&riga=1`; `look-test.mjs only=riga,rigaPhone` counts the ground program's pictures: 16, all a card takes, so none may be added.
 
@@ -3082,6 +3097,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   And what corrects the kept picture by its own mean takes that mean over half a pixel of it, never wider (27 Dec 2026, Martin, of an Ahvenisto replay: "just a touch of
   flcikering on some elements. for instance some plants"): a wider one sharpens the finest stripes anew each frame, and the road round a driving car was a weave (`by` in `src/temporal.js`).
   What a noisy pass knows of a place that has just come into view is one frame's guess: the corner shade begins at none there, or black specks blink round every leaf and post.
+  And light that is laid on out of the frame's depths (the street lamps') goes on the frame's own part and widens what bounds the kept part, as the cars' lamps do, never on
+  the whole at the end: there the one point a frame looks at says how bright the pixel is, and a fallen leaf or a kerb's edge blinks between two lights (the same day, "mainly leaves but for instance the kerb").
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's

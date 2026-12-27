@@ -164,6 +164,31 @@ drawn by nobody else: `d.own` in `marks.js`). Put a car on a bridge with `place(
 The ships are recipes too (`ships.py`, on `boats.py`'s `hull`, `liner`, `breaker`): MyStar and Megastar at West Harbour, Viking XPRS at Katajanokka, Silja Serenade at the Olympia
 quay, the six icebreakers at Katajanokka's north side, each at its own berth, length and height. Only looked at: nobody drives there.
 
+## Sights one drives into (27 Dec 2026)
+
+Martin: "find 5-10 places/buildkings/landmarks in every city (every one we have) and make them possible to drive into. try to locate the exact door locations and if possible floor plan etc. focus on main landmarks and
+sightseeing places like linnahalln in tallin, train station in helsinki etc." Eight here, each a recipe `blender/in_<name>.py` that writes the halls, their light and what a car meets there, behind the doors that the
+sight's own recipe (`blender/<name>.py`) leaves open. The kit is Tartu's `tools/tartu/blender/halls.py` (its README: "The same in another city"), with `naves.py` beside it for what a church or an old hall wants: walls
+cut by arches with their sides and mouldings, windows with their sky, barrel vaults cut into by windows (`lunettes`), domes on pendentives, apses, ribs, pews, chandeliers, an organ, open door leaves (`gate`).
+
+| Sight | Ways in | Known (plans, photographs, the laser scan, the air photo) | Guessed |
+|---|---|---|---|
+| Central Station, `in_station.py` | 13 doors: Kaivokatu, both sides, the platforms | the halls, their vaults and the doors, the way out to the trains | the depth of the rooms between, which shops stand where, a slope in place of the eastern porch's steps |
+| Helsinki Cathedral, `in_tuomio.py` (outside `senate.py`) | the doors under three of its four porticoes | the plan of four arms, the dome on its pillars, altar, pulpit, organ | the walls' depth, the vaults' height; an aisle in every arm and the crossing are kept free of pews |
+| Rock Church, `in_temppeli.py`, `temppeli_plan.py` | the street entrance, in and out the same way | the round of rock, the copper dome, the glass between, off the air photo and plans | how the rock runs behind the gallery, the pews' rows |
+| Old Market Hall, `in_halli.py` | four doors, one at each end and one on each side | the long hall, its cross house, iron and boards, the stalls | which stall sells what; the way between them is 4.4 m, wider than it is |
+| Oodi, `in_oodi.py` | two doors to the square, one to the street, one to the south | the ground floor under the wave of wood, the black stair, the cinema | where on the floor stair, escalators, cinema and restaurant stand, the door in the east |
+| Uspenski, `in_uspenski.py` | the bell tower's covered stairs (a slope here), the west porch | four pillars, the domes, the wall of icons | the pillars' height; the doors are 3.3 m wide for 2.3, the icons fields of colour |
+| Kallio Church, `in_kallio.py` | the great arch under the tower, in and out the same way | the barrel vault, galleries, organ, the altar's painting | the porch's inside, the columns' places |
+| National Museum, `in_museo.py` | the granite arch on Mannerheimintie, a door to the gravel yard | the entrance hall's painted vault, the prehistory hall, the church hall | which wing the church hall is in, the rooms round the yard, the yard door. The house is closed for its renovation till spring 2027 |
+
+- In the game: a line in `src/world/hel/halls.js`; the halls come within 230 m (a phone's 130). A wrong wall, door or height is mended in the recipe. No people, no real shop's name, no face on an icon.
+- A sight's old walls stop a car however wide its doorway stands open: `S.free` in the outer recipe over what the inside covers, and that inside's own `wall`s all round. The map's survey may be longer than the
+  model (the museum's great hall was, by 5 m: a car stood before a wall nobody saw): hold the recipe against `M.house(...)` and the air photo first.
+- A ceiling lower than the hall's `ceil` wants its lamps' height said (`spots(..., y=)`), or the room stays black.
+- After either recipe: `shops.py marks`, `litglass.py <name>`, `node tools/coplanar.mjs public/data/hel/bake <name>` and `.../bake/halls <name>`, then
+  `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name> only=drives` (and `touch`; `only=walls`), its ways in `src/world/hel/halls/drives.mjs`, and `marks-test.mjs only=<its line>`.
+
 ## Lit rooms, shops, neon and worn walls (26 Dec 2026, both Finnish cities; Martin: "Warm windows and lanterns ... not too dramatic with the gold and red")
 
 What it is in the game: `src/world/rooms.js` (the rooms behind the windows, which are lit, and the walls' weather), read by both cities' house programs

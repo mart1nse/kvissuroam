@@ -14,7 +14,7 @@
 // Walls are painted a wall at a time through skinHouses (9 to 12 px a metre) when the car comes within 420 m. Window
 // counts are fitted to each wall (guessed where no shot shows the wall). No street name anywhere.
 import * as THREE from 'three';
-import { addHouseColours } from '../streetkit.js';
+import { addHouseColours, setHouseColours } from '../streetkit.js';
 import * as plant from '../plantings.js';
 import { RAPLA, RPL_PREVIEW } from '../../city.js';
 import { F, H, n, row, shopWin, looks, mesh, shapes, createSites, ashlar, stoneWall, pillar, board, GLASS, DGLASS } from './kit.js';
@@ -25,7 +25,7 @@ const LIME = [206, 199, 184], ZINC = '#aab2b6', DOORRED = '#8f3a30', KBRICK = [1
 
 export function centreWalls(walls) {
   const e = (base, x, z, wall, roof, reach = 16) => ({ base, x, z, wall, roof, reach, plain: true });
-  if (RPL_PREVIEW) addHouseColours(walls, '-4_3', -3360, 1120, [{ base: 6307, x: -2720, z: 1751, wall: 0xcec7b8, reach: 34, hide: true }]);      // (Blender's church stands there: marks.js)
+  if (RPL_PREVIEW) setHouseColours(walls, '-4_3', -3360, 1120, [{ base: 6307, x: -2720, z: 1751, wall: 0xcec7b8, reach: 34, hide: true }]);      // (Blender's church stands there: marks.js; the survey's own entry for it would win over an added one)
   else addHouseColours(walls, '-4_3', -3360, 1120, [
     e(6307, -2740, 1751, 0xcec7b8, 0xaab2b6, 12), e(6307, -2725, 1751, 0xcec7b8, 0xaab2b6, 14), e(6307, -2708, 1751, 0xcec7b8, 0xaab2b6, 14), e(6307, -2698, 1751, 0xcec7b8, 0xaab2b6, 10),
   ]);

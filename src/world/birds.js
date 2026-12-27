@@ -164,9 +164,9 @@ export function createBirds(scene, world, { phone = false, places = [], water = 
       const s = part(p.x + i * 1.7, p.z - i * 2.3); let x, y, z, w = 0;
       if (sit) { x = sit[i * 3]; y = sit[i * 3 + 1]; z = sit[i * 3 + 2]; w = 1; }
       else {
-        // (more of them in the middle; none in a wall, on water or on a road that is driven)
+        // (more of them in the middle; none in a wall, on water, on a road that is driven or inside a house one drives into)
         const a = part(s, i) * 6.2832, r = p.r * part(i, s * 9) ** 0.7; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r;
-        if (p.y === undefined) { if (world.sdfAt(x, z) < 0.7 || world.surfaceAt(x, z) === 4) continue; y = world.floorAt ? world.floorAt(x, z, world.heightAt(x, z) + 0.5) : world.heightAt(x, z); } else y = p.y;
+        if (p.y === undefined) { if (world.sdfAt(x, z) < 0.7 || world.surfaceAt(x, z) === 4) continue; y = world.floorAt ? world.floorAt(x, z, world.heightAt(x, z) + 0.5) : world.heightAt(x, z); if (world.ceilAt && world.ceilAt(x, z, y + 0.3) < y + 20) continue; } else y = p.y;
       }
       if (part(i * 3.1, s) < (p.asleep || 0)) w = 2;
       l.push(x - p.x, y, z - p.z, 0, NEVER, NEVER, s, w, 0, 0, 1, 1);

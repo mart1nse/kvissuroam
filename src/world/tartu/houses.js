@@ -27,7 +27,7 @@ import { LIT } from '../../wetalpha.js';
 import { ROOM, ROOMS } from '../rooms.js';
 import { ALONG, ALONG_VERTEX, WALL_ALONG } from '../alongwall.js';
 import { bareTo } from './bare.js';
-import { hollowOut } from './hollow.js';
+import { doorsIn, hollowOut } from './hollow.js';
 
 // by kind (tools/tartu/houses.py KIND)
 export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13, funkis: 14 };
@@ -88,11 +88,11 @@ function* geometrySteps(sector, D, row0, generic) {
   for (let i = 0; i < D.plates; i++) more += (D.p8[i * 2] & 15) === PLATE.panel ? D.w8[D.p16[i * 5 + 4] * 5 + 4] - 1 : 1;
   let sheets = 0;
   if (RIGA) for (let i = 0; i < D.facets; i++) if (D.f8[i] < FACET) sheets++;
-  const max = nr * 3 + np * 4 + D.eaves * 12 + D.chims * 20 + (more + sheets) * 4;
+  const max = nr * 3 + np * 4 + D.eaves * 12 + D.chims * 20 + (more + sheets) * 4 + 96;        // (96: for the doorways cut into a wall)
   const G = {
     n: 0, k: 0, row: 0,
     pos: new Int16Array(max * 4), nor: new Int8Array(max * 4), aW: new Int16Array(max * 4), aN: new Int16Array(max * 4),
-    idx: new (max > 65535 ? Uint32Array : Uint16Array)(nr * 3 + np * 6 + D.eaves * 18 + D.chims * 30 + (more + sheets) * 6),
+    idx: new (max > 65535 ? Uint32Array : Uint16Array)(nr * 3 + np * 6 + D.eaves * 18 + D.chims * 30 + (more + sheets) * 6 + 144),
   };
   // ---- roofs and odd bits of wall: the map's own triangles, corners shared along a plane
   for (let h = 0; h < D.houses; h++) {
@@ -170,6 +170,12 @@ function roofOf(G, D, h, pq, nq, row0) {
   }
 }
 
+// the doorways cut into a wall for a sight one drives into (hollow.js): where along it (0..1) and how high (cm over the house's ground floor), or null
+function doorsAt(D, h, ax, az, ux, uz, L) {
+  const got = doorsIn(ax, az, ux, uz, L, -uz, ux);
+  if (got) for (const d of got) { d[0] /= L; d[1] /= L; d[3] = Math.round(d[3] * 100) - D.h16[h * 4]; }
+  return got;
+}
 function wallOf(G, D, w, p, row0, mx, mz) {
   const o = w * 7, W = D.w16, x0 = W[o], z0 = W[o + 1], x1 = W[o + 2], z1 = W[o + 3], h = W[o + 5], row = row0 + D.h32[h * 3 + 2];
   const y0 = D.h16[h * 4] * 0.8, n = D.w8[w * 5], nf = D.w8[w * 5 + 1], door = D.w8[w * 5 + 2], style = D.w8[w * 5 + 3] & 127, np = D.w8[w * 5 + 4];
@@ -178,16 +184,23 @@ function wallOf(G, D, w, p, row0, mx, mz) {
   // a dormer's front counts from its own foot
   const up = style & DORMER ? W[o + 6] : 0, top = W[o + 4] - up, bare = bareTo(mx + x0 / SC, mz + z0 / SC, mx + x1 / SC, mz + z1 / SC);
   const foot = bare < 0 ? W[o + 6] : Math.max(W[o + 6], Math.round(bare * 100) - D.h16[h * 4]);           // (up to there a landmark's own wall stands in for it: bare.js)
-  const a = n | (nf << 8), b = door | (style << 8);
+  const a = n | (nf << 8), b = door | (style << 8), ways = doorsAt(D, h, mx + x0 / SC, mz + z0 / SC, dx / l, dz / l, l / SC);
   let l0 = 0, h0 = 0, u0 = 0, y = 0;
   for (let i = 0; i < np; i++) {
     const u = D.pts[(p + i) * 2], t = Math.max(foot, D.pts[(p + i) * 2 + 1]), f = u / L, x = x0 + dx * f, z = z0 + dz * f;
-    if (i && (t > foot || y > foot)) {
-      const c0 = corner(G, x0 + dx * u0, y0 + foot * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, foot - up, L, y - foot, a, b, top);
-      const c1 = corner(G, x, y0 + foot * 0.8, z, row, nx, 0, nz, 2, u, foot - up, L, t - foot, a, b, top);
-      const c2 = corner(G, x, y0 + t * 0.8, z, row, nx, 0, nz, 2, u, t - up, L, 0, a, b, top);
-      const c3 = corner(G, x0 + dx * u0, y0 + y * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, y - up, L, 0, a, b, top);
-      face(G, c0, c1, c2); face(G, c0, c2, c3);
+    if (i && (t > foot || y > foot)) for (let k = 0, from = u0; from < f - 1e-5 && k < 9; k++) {
+      // (a doorway cut into it, hollow.js: the wall goes on over it)
+      let to = f, sill = foot;
+      if (ways) for (const [s, e, , high] of ways) { if (from >= e - 1e-5 || f <= s) continue; if (from < s - 1e-5) to = Math.min(to, s); else { to = Math.min(to, e); sill = Math.max(foot, high); } }
+      const g = (v) => y + ((t - y) * (v - u0)) / (f - u0), ya = ways ? g(from) : y, yb = ways ? g(to) : t;
+      if (ya > sill || yb > sill) {
+        const c0 = corner(G, x0 + dx * from, y0 + sill * 0.8, z0 + dz * from, row, nx, 0, nz, 2, from * L, sill - up, L, ya - sill, a, b, top);
+        const c1 = corner(G, x0 + dx * to, y0 + sill * 0.8, z0 + dz * to, row, nx, 0, nz, 2, to * L, sill - up, L, yb - sill, a, b, top);
+        const c2 = corner(G, x0 + dx * to, y0 + yb * 0.8, z0 + dz * to, row, nx, 0, nz, 2, to * L, yb - up, L, 0, a, b, top);
+        const c3 = corner(G, x0 + dx * from, y0 + ya * 0.8, z0 + dz * from, row, nx, 0, nz, 2, from * L, ya - up, L, 0, a, b, top);
+        face(G, c0, c1, c2); face(G, c0, c2, c3);
+      }
+      from = to;
     }
     u0 = f; y = t; l0 = x; h0 = z;
   }

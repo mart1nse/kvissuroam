@@ -104,16 +104,16 @@ def brickwork(S, t, B=0xb0593c, BP=0xc06c4c, FOOT=4.6, EAVE=22.4):
         big(F)
         if gut: F.gutter(s0, s1, y + 0.06, 0x59504f, 0.42, 0.09)
 
-    def buttress(F, s, w, out, y1, y2=None, out2=None, cap=LEAD):
+    def buttress(F, s, w, out, y1, y2=None, out2=None, cap=LEAD, foot=None):
         """A buttress on a front, w wide: `out` metres deep up to y1 where a sheet of lead slopes back to out2, and on so to y2."""
         y2, N = y2 or y1, F.dirs()[0]; g = F.yg(s)
-        for (o, a, b, back) in ((out, FOOT, y1, out2 or 0.0), (out2, y1, y2, 0.0)):
+        for (o, a, b, back) in ((out, FOOT if foot is None else foot, y1, out2 or 0.0), (out2, y1, y2, 0.0)):
             if not o or b <= a: continue
             h = (o - back) * 0.75; F.box('brick', s - w / 2, s + w / 2, 0, o, a, b - h, B, 'bt'); e = 0.07; last = back == 0.0
             F.quad('concrete', [(s - w / 2 - e, o + e, b - h), (s + w / 2 + e, o + e, b - h), (s + w / 2 + e, back, b), (s - w / 2 - e, back, b)], cap, (F.n[0], F.n[1], 1.3))
             F.quad('concrete', [(s - w / 2 - e, o + e, b - h), (s + w / 2 + e, o + e, b - h), (s + w / 2 + e, o + e, b - h - 0.1), (s - w / 2 - e, o + e, b - h - 0.1)], dim(cap, 0.9), N)
             for x, sg in ((s - w / 2, -1), (s + w / 2, 1)): F.quad('brick', [(x, o, b - h), (x, back, b - h), (x, back, b)], B, (sg * F.d[0], sg * F.d[1], 0))
-        if g: F.box('stone', s - w / 2 - 0.06, s + w / 2 + 0.06, 0, out + 0.06, FOOT, g + 0.55, 0xb9aea2, 'b')
+        if g and foot is None: F.box('stone', s - w / 2 - 0.06, s + w / 2 + 0.06, 0, out + 0.06, FOOT, g + 0.55, 0xb9aea2, 'b')
 
     def foot(F, h=0.55): F.plinth(h, 0xb9aea2, 0.07, 'stone')
 

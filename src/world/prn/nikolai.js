@@ -17,6 +17,7 @@ import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { skinHouses } from '../houseskin.js';
 import { shapes } from '../tln/piritasild.js';
+import { DRIVE_IN } from '../../city.js';
 
 const SQ = '5_4', SX = 2400, SZ = 1760;
 // (for tools/prn/roadfronts.py, which leaves out the blocks hand-made places paint: base: 407, base: 457, base: 412, base: 416, base: 400)
@@ -188,7 +189,7 @@ function* parts(world, group, shadows) {
 const F = (name, base, x, z, r, only) => ({ name, sec: SQ, base, at: [x, z], r, spec: {}, walls: [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.0, only }] });
 const SITES = [
   { name: 'nikolai', ppm: 13, at: [2940, 2240], need: [[2950, 2219], [2956, 2255], [2917, 2222]], build: parts, fronts: [
-    F('elisabeth', 407, 2950, 2219, 25, church),
+    ...(DRIVE_IN ? [] : [F('elisabeth', 407, 2950, 2219, 25, church)]),        // (halls.js has it, its doors open)
     F('elisabeth east', 457, 2967, 2229, 12, church),
     F('nikolai 24/1', 412, 2942, 2245, 9, red),
     F('steffani', 416, 2956, 2254, 21, steffani),

@@ -139,8 +139,8 @@ def tower():
 
 
 def portal(F, s):
-    """The west door: five orders of pale stone under a pointed arch, glass over two leaves of dark wood."""
-    g = 4.75; sp, ap = 8.2, 11.6; h0 = 2.5; st = 0.27; line = lambda h: [(s - h, g), *[(s + x, sp + y) for x, y in arc(2 * h, (ap - sp) * h / h0, 'point')], (s + h, g)]
+    """The west door: five orders of pale stone under a pointed arch, glass over the way in. It stands open (domsin.py), 3.4 m wide where the real one is some 2.6."""
+    g = 4.75; sp, ap = 8.2, 11.9; h0 = 2.78; st = 0.27; line = lambda h: [(s - h, g), *[(s + x, sp + y) for x, y in arc(2 * h, (ap - sp) * h / h0, 'point')], (s + h, g)]
     F.cut(s, 2 * h0, g, ap, 'point', ap - sp, 0.02); ring(F, 'stone', line(h0 + 0.5), line(h0), 0.12, SAND); reveal(F, 'stone', line(h0 + 0.5), 0.0, 0.12, SAND, False); ring(F, 'stone', line(h0 + 0.62), line(h0 + 0.4), 0.2, dim(SAND, 1.05)); reveal(F, 'stone', line(h0 + 0.4), 0.12, 0.2, SAND)
     for j in range(5):
         h, o = h0 - st * j, -0.24 * j; c = dim(SAND, 1.04 - 0.04 * j); reveal(F, 'stone', line(h), o - 0.24, o + (0.12 if j == 0 else 0), c)
@@ -149,13 +149,10 @@ def portal(F, s):
             for sg in (-1, 1): p = F.P(s + sg * (h - 0.12), o - 0.1, 0); F.kf.lathe('stone', p[0], p[1], [(0.13, g), (0.09, g + 0.25), (0.08, sp - 0.35), (0.14, sp - 0.05), (0.14, sp)], dim(SAND, 1.06), 6, cap=False)
     o = -1.2; h = h0 - st * 4; F.quad('stone', [(s - h0, 0, g), (s + h0, 0, g), (s + h0, o, g), (s - h0, o, g)], dim(SAND, 0.9), (0, 0, 1)); F.box('stone', s - h0 - 0.62, s + h0 + 0.62, 0, 0.3, FOOT, g, dim(SAND, 0.96), 'b'); top = sp + (ap - sp) * h / h0; N = F.dirs()[0]
     pat(F, s, 2 * h, sp + 0.12, top, o + 0.02, 0x66727c, 'glass', 'point', top - sp - 0.12); F.box('wood', s - h, s + h, o, o + 0.12, sp - 0.1, sp + 0.14, 0x5a3c30, 'lr')
-    for sg in (-1, 1):
-        a, b = sorted((s + sg * 0.02, s + sg * h)); F.box('wood', a, b, o, o + 0.06, g, sp - 0.1, 0x6e4836, 'lrb')
-        for y0, y1 in ((g + 0.25, g + 1.35), (g + 1.6, sp - 0.4)): F.box('wood', a + 0.16, b - 0.16, o + 0.06, o + 0.1, y0, y1, 0x7d5540, 'b')
     small(F)
     for i in range(-1, 2): F.box('wood', s + i * h * 0.5 - 0.03, s + i * h * 0.5 + 0.03, o, o + 0.09, sp + 0.1, top - (0.45 if i else 0.05), 0x5a3c30, 'tb')
     big(F)
-    for sg in (-1, 1): F.lantern(s + sg * 3.75, 7.9)
+    for sg in (-1, 1): F.lantern(s + sg * 4.0, 7.9)
 
 
 def helm():
@@ -227,7 +224,7 @@ def wings():
         gablecap(F); F.done(ends='lr')
         e0, e1 = (-18.6, -6.6) if g < 0 else (7.4, 19.65); c = COP if g < 0 else dim(COP, 0.97)
         slope((-6.85, e0), (-6.85, e1), None, None, (0.55, e0), (0.55, e1), 19.1, None, r, c); slope((7.95, e0), (7.95, e1), None, None, (0.55, e0), (0.55, e1), 19.8, None, r, dim(c, 0.95))
-    F = wall((7.55, -6.5), (7.55, -18.65), 19.8, 9.5); eaves(F, 19.8, None, gut=False); F.done(ends=''); F = wall((7.55, 19.7), (7.55, 6.5), 19.8, 15.0); eaves(F, 19.8, None, gut=False); F.done(ends='')
+    F = wall((7.55, -6.5), (7.55, -18.65), 19.8, 17.2); eaves(F, 19.8, None, gut=False); F.done(ends=''); F = wall((7.55, 19.7), (7.55, 6.5), 19.8, 17.2); eaves(F, 19.8, None, gut=False); F.done(ends='')
 
 
 # ---------------------------------------------------------------- the nave: roundels between pale twin arches, its roof with the small hooded airholes, the stepped gable of the east
@@ -281,7 +278,7 @@ def apse(u, v, r, faces, top, tip, win, foot_=8.4, squash=1.0, wins=(1.45, 9.2, 
 
 def porch():
     F = wall((21.8, -21.6), (7.4, -21.6), 9.9); m = 7.2; foot(F, 0.6); g = 4.95
-    o = F.cut(m, 3.4, g, 9.2, 'point', 2.1, 0.7, floor=False); F.casing(o, 0.36, BP, 0.08, 'brick'); F.pane(o, o['s0'], o['s1'], g, 9.2, 0.7, 0x5f6f7a, 'glass'); F.quad('stone', [(m - 1.7, 0, g + 0.02), (m + 1.7, 0, g + 0.02), (m + 1.7, -0.7, g + 0.02), (m - 1.7, -0.7, g + 0.02)], SAND, (0, 0, 1)); F.bars(o, 0.7, 0.58, 0x5a3c30, [(m, 0.16), (m - 0.85, 0.08), (m + 0.85, 0.08)], [(7.25, 0.16), (5.9, 0.08)], 0.12, 'wood')
+    o = F.cut(m, 3.4, g, 9.2, 'point', 2.1, 0.7, floor=False); F.casing(o, 0.36, BP, 0.08, 'brick'); F.quad('stone', [(m - 1.7, 0, g + 0.02), (m + 1.7, 0, g + 0.02), (m + 1.7, -0.7, g + 0.02), (m - 1.7, -0.7, g + 0.02)], SAND, (0, 0, 1))
     for x in (2.75, 11.65):
         o = F.cut(x, 3.0, 5.9, 9.0, 'point', 1.9, 0.5); F.casing(o, 0.28, BP, 0.06, 'brick'); F.pane(o, o['s0'], o['s1'], 7.7, 9.0, 0.36, PLAST, 'plaster'); F.pane(o, o['s0'], o['s1'], 5.9, 7.75, 0.5, DARK, 'glass'); F.box('stone', x - 1.6, x + 1.6, 0, 0.12, 5.72, 5.9, SAND, 'b')
         for i in (-1, 0, 1): p = F.P(x + i * 1.36, -0.24, 0); f.lathe('stone', p[0], p[1], [(0.17, 5.9), (0.1, 6.05), (0.1, 7.1), (0.18, 7.3), (0.18, 7.42)], SAND, 7)
@@ -292,7 +289,8 @@ def porch():
 
 
 def north():
-    F = wall((23.0, -19.4), (7.55, -19.4), EAVE); loops(F, 0, F.L, 14.6, 15.6, 0.85); eaves(F, EAVE, None); F.done(ends='')
+    F = wall((23.0, -19.4), (7.55, -19.4), EAVE); F.cut(8.4, 3.4, 4.85, 9.2, 'point', 2.1, 0.1, floor=False)      # (the way in from the porch goes on through it)
+    loops(F, 0, F.L, 14.6, 15.6, 0.85); eaves(F, EAVE, None); F.done(ends='')
     F = wall((49.5, -19.4), (27.2, -19.4), EAVE); s = lambda u: 49.5 - u; stonefoot(F, 6.35)
     for u in (46.4, 41.5, 35.3, 29.8): church(F, s(u), 2.55, 8.0, 14.3, 3, 'point', 1.75, 0.5, case=0.34); F.casing(F.o[-1], 0.16, B, 0.11, 'brick')
     F.ys.append(14.95); beside(F, *[(s(u), 2.55) for u in (46.4, 41.5, 35.3, 29.8)])
@@ -309,8 +307,9 @@ def north():
     for x, g in ((0, 1), (14.7, -1)): quoins(F, x, g, 8.6, 13.4)
     F.string(0, F.L, 19.5, BP, 0.2, 0.1, 'brick'); small(F); [F.box('brick', 0.2 + i * 0.6, 0.45 + i * 0.6, 0, 0.09, 19.25, 19.5, BP, 't') for i in range(24)]; big(F); [ring_(F, 7.35, y, 0.0, 0.2, 0, TAU, 0.015, DARK, 8, 'glass') for y in (22.2, 25.6)]; gablecap(F); F.done(ends='lr')
     for a, b in (((49.0, -19.3), (49.0, -6.4)), ((63.7, -6.4), (63.7, -19.3))):
-        F = wall(a, b, 20.5); stonefoot(F, 8.45 if a[0] > 60 else 6.35); eaves(F, 20.5, None); F.done(ends='')
-        if a[0] > 60: quoins(F, F.L, -1, 8.6, 13.4)
+        F = wall(a, b, 20.5) if a[0] > 60 else wall(a, b, 20.5, 16.6)               # (the west one stands over the aisle's roof alone: the church is open under it)
+        if a[0] > 60: stonefoot(F, 8.45); quoins(F, F.L, -1, 8.6, 13.4); F.cut(F.L - 7.2, 4.4, 4.85, 12.4, 'round', 2.2, 0.05, floor=False)
+        eaves(F, 20.5, None); F.done(ends='')
     for u, g in ((48.6, -1), (64.1, 1)): slope((u, -19.25), (u, -6.0), None, None, (56.35, -19.25), (56.35, -6.0), 20.55, None, 28.2, dim(COP, 1.0 if g > 0 else 0.96))
     apse(63.7, -12.1, 3.0, 5, 13.3, 16.0, (2,), 7.6, 0.55, (1.2, 8.6, 12.0), 0.6)
 
@@ -321,7 +320,9 @@ def choir():
     for u in (66.8, 70.3): church(F, s(u), 1.5, 12.9, 17.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=0.9)
     eaves(F, 19.0, None); F.done(ends=''); G = wall((63.4, 7.8), (77.0, 7.8), 19.0); G.string(0, G.L, 8.2, SAND, 0.2, 0.1, 'stone'); quoins(G, G.L, -1, 8.5, 14.6)
     for u in (66.8, 70.3): church(G, u - 63.4, 1.5, 12.9, 17.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=0.9)
-    eaves(G, 19.0, None); G.done(ends=''); F = wall((77.0, 7.8), (77.0, -6.7), 19.0); F.string(0, F.L, 8.2, SAND, 0.2, 0.1, 'stone'); quoins(F, 0, 1, 8.5, 14.6); quoins(F, F.L, -1, 8.5, 14.6); eaves(F, 19.0, None); F.done(ends='')
+    eaves(G, 19.0, None); G.done(ends=''); F = wall((77.0, 7.8), (77.0, -6.7), 19.0); F.cut(7.25, 8.6, 4.85, 15.0, 'round', 4.3, 0.05, floor=False)      # (open into the round end)
+    for s in (0, F.L - 2.9): F.string(s, s + 2.9, 8.2, SAND, 0.2, 0.1, 'stone')
+    quoins(F, 0, 1, 8.5, 14.6); quoins(F, F.L, -1, 8.5, 14.6); eaves(F, 19.0, None); F.done(ends='')
     apse(77.0, 0.55, 4.95, 7, 15.7, 18.5, (1, 3, 5), 8.0, 0.86, (1.5, 9.0, 13.9))
     mu, mv, hu, hv = 70.0, 0.55, 7.4, 7.75; L = [(1.0, 19.1), (0.9, 19.65), (0.76, 20.5), (0.6, 21.4), (0.42, 22.15), (0.25, 22.65), (0.13, 23.2), (0.05, 24.2), (0.02, 24.9)]
     for (a, b) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
@@ -331,7 +332,7 @@ def choir():
     t.lathe('paint', mu, mv, [(0.12, 24.8), (0.36, 25.1), (0.42, 25.4), (0.3, 25.75), (0.07, 25.95), (0.04, 27.6)], dim(COP, 0.6), 9); q.box('metal', mu - 0.45, mu + 0.45, mv - 0.03, mv + 0.03, 26.9, 26.97, 0x2c2c33, '')
     # the south transept: its gable over the cloister's east range
     F = wall((49.5, 19.6), (63.0, 19.6), [(0, 20.6), (5.7, 28.2), (5.7, 29.0), (6.3, 29.9), (7.2, 29.9), (7.8, 29.0), (7.8, 28.2), (13.5, 20.6)], 14.0); F.string(0, F.L, 20.4, BP, 0.2, 0.1, 'brick'); gablecap(F, -0.5, 0xc9beb0); F.done(ends='lr')
-    F = wall((49.5, 6.6), (49.5, 19.6), 20.6, 14.0); eaves(F, 20.6, None); F.done(ends=''); F = wall((63.0, 19.6), (63.0, 6.6), 20.6); eaves(F, 20.6, None); church(F, 9.8, 1.5, 11.0, 16.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=1.0); F.done(ends='')
+    F = wall((49.5, 6.6), (49.5, 19.6), 20.6, 14.0); eaves(F, 20.6, None); F.done(ends=''); F = wall((63.0, 19.6), (63.0, 6.6), 20.6); F.cut(5.4, 3.8, 4.85, 11.6, 'round', 1.9, 0.05, floor=False); eaves(F, 20.6, None); church(F, 9.8, 1.5, 11.0, 16.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=1.0); F.done(ends='')
     for u, g in ((49.1, -1), (63.4, 1)): slope((u, 6.4), (u, 19.5), None, None, (56.25, 6.4), (56.25, 19.5), 20.65, None, 28.4, dim(AISLE, 1.02 if g > 0 else 0.98))
     apse(63.0, 14.2, 2.6, 5, 12.4, 14.8, (2,), 6.6, 0.7, (1.0, 8.0, 11.0), 0.6)
 
@@ -445,7 +446,7 @@ for part in (tower, wings, nave, porch, north, choir, south, cloister, museum, a
 
 
 if __name__ == '__main__':
-    W = lambda u, v: (t.P(u, v)[0] + S.o[0], t.P(u, v)[1] + S.o[1]); S.free(*W(14.6, -23.45), 10.8, 7.7, 2.55); S.wall(W(21.9, -21.6), W(7.3, -21.6), top=11.5)       # (the city's model has a lean-to before the porch that is not there: a car goes up to the arches)
+    W = lambda u, v: (t.P(u, v)[0] + S.o[0], t.P(u, v)[1] + S.o[1]); S.free(*W(14.6, -23.45), 10.8, 7.7, 2.55); S.wall(W(21.9, -21.6), W(16.4, -21.6), top=11.5); S.wall(W(12.8, -21.6), W(7.3, -21.6), top=11.5)       # (the city's model has a lean-to before the porch that is not there: a car goes up to the arches)
     for ring_uv in ([(-7.2, -22.6), (83.2, -22.6), (83.2, 23.4), (-7.2, 23.4)], [(4.2, 19), (67.3, 19), (67.3, 68.3), (48, 68.3), (48, 56), (38.4, 56), (38.4, 80.8), (4.2, 80.8)]):
         gone(S, M, [(t.P(*p)[0] + S.o[0], t.P(*p)[1] + S.o[1]) for p in ring_uv])       # (the map's own cathedral and cloister: a car goes on meeting their walls)
 if __name__ == '__main__':

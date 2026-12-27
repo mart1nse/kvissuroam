@@ -112,7 +112,7 @@ def sidewall(P, flip):
             crest(X.T, m, 2.2, 24.5, 1.55); [shaft(X.T, x, 0.12, 20.2, 23.5, 0.15, CREAM, 6) for x in (0.35, L - 0.35)]
         elif j in (2, 4, 10, 12): X.win(m, 0.8, 12.2, 15.2, burst=5) if j in (4, 10) else None; [X.win(m + g * 0.5, 0.6, 20.6, 22.8, 0.09, burst=0) for g in (-1, 1)]
         elif j in (1, 5, 9, 13): X.win(m, 0.95, 11.9, 15.4, burst=5); [X.win(m + g * 0.52, 0.62, 20.6, 22.8, 0.09, burst=0) for g in (-1, 1)]
-        elif j == 7: arm(X, m)
+        elif j == 7: arm(X, m); gate(X, m, 9.85)
         elif j == 14:
             m = L * 0.56 if not flip else L * 0.44
             for g in (-1, 0, 1): X.win(m + g * 1.55, 1.05, 11.6, 14.9, col=None if g else 0xbfd3df, lattice=bool(g), burst=5); X.win(m + g * 1.3, 0.86, 20.6, 23.0, 0.12, burst=0)
@@ -132,6 +132,14 @@ def crest(T, m, w, y, h, p=0.34, back=1.6, field=STONE, d=0.0):
     return R
 
 
+DOOR, UP = 2.6, 3.9                                                              # (a door a car drives in by, wider than the real one: katedralein.py has the inside)
+
+
+def gate(X, m, y0):
+    """The wall opened for such a door."""
+    X.F.cut(m, DOOR, max(y0, X.y0), y0 + UP, 'round', DOOR / 2, 0.3, CREAM, floor=False); X.H.append((m - DOOR / 2 - 0.3, m + DOOR / 2 + 0.3, y0 - 0.1, y0 + UP - DOOR / 2, DOOR / 2 + 0.3, m))
+
+
 def arm(X, m):
     """The front of an arm: one great arch over three windows, a sunburst of stones round it, the gable's own arch."""
     T = X.T; o = X.big(m, 6.9, 16.9, 23.5); X.H.append((m - 5.3, m + 5.3, 20.05, 20.05, 5.3, m)); D = -0.55; T.face('plaster', [(m - 3.45, D, 16.9), (m + 3.45, D, 16.9), (m + 3.45, D, 20.05), (m - 3.45, D, 20.05)], CREAM, (0, 1, 0)); P = arcpts(m, 6.9, 16.9, 23.5, 10)
@@ -145,7 +153,8 @@ def arm(X, m):
 
 
 def west():
-    X = Wall((25.85, 6.85), (25.85, -6.85), 24.6); m = X.L / 2; [X.win(m + g * 4.6, 0.95, 12, 15.2, burst=5) for g in (-1, 1)]; [X.win(m + g * 1.5, 1.0, 20.6, 23.1 if g else 23.5, burst=0) for g in (-1, 0, 1)]; crest(X.T, m, 5.3, 24.5, 3.45, 0.42, 2.0); X.done()
+    X = Wall((25.85, 6.85), (25.85, -6.85), 24.6); m = X.L / 2; [X.win(m + g * 4.6, 0.95, 12, 15.2, burst=5) for g in (-1, 1)]; [X.win(m + g * 1.5, 1.0, 20.6, 23.1 if g else 23.5, burst=0) for g in (-1, 0, 1)]; crest(X.T, m, 5.3, 24.5, 3.45, 0.42, 2.0)
+    X.F.cut(m, 5.3, BASE, 15.7, 'round', 2.65, 0.1, CREAM, floor=False); X.H.append((m - 2.65, m + 2.65, BASE, 13.05, 2.65, m)); X.done()   # (where the passage from the bell tower comes in)
     X = Wall((-17.35, -6.65), (-17.35, 6.65), 24.6); crest(X.T, X.L / 2, 5.3, 24.5, 3.45, 0.42, 2.0); X.done()
 
 
@@ -237,8 +246,8 @@ def apse():
 
 
 # ---------------------------------------------------------------- a porch: white columns in pairs, an arch between them, a gable bent like a keel, a barrel roof
-def porch(T, hw, d, y0, y1, r, top, door=True, st=True, blue=True, sides=True, name=None):
-    """T: its middle on the wall, v out; hw half its width, d its depth, y0 its floor, y1 its columns' tops, r its arch, top the gable's point."""
+def porch(T, hw, d, y0, y1, r, top, door=True, st=True, blue=True, sides=True, name=None, way=False):
+    """T: its middle on the wall, v out; hw half its width, d its depth, y0 its floor, y1 its columns' tops, r its arch, top the gable's point. way: its door stands open."""
     for g in (-1, 1):
         T.box('stone', g * hw, g * (r + 0.05), 0, d, 6.6, y0 + 0.5, 0xa79a94, 'b'); u0, u1 = sorted((g * hw, g * (r + 0.05))); m = (u0 + u1) / 2; e = (u1 - u0) / 4 if u1 - u0 > 1.1 else 0.0
         for v in (d - 0.42, 0.42):
@@ -257,7 +266,8 @@ def porch(T, hw, d, y0, y1, r, top, door=True, st=True, blue=True, sides=True, n
     disc(T, 0, d + 0.05, (Y + r + top) / 2 + 0.05, 0.42, 0xd9a08c, 'plaster', 8); G = T.small(); G.box('plaster', -0.05, 0.05, d + 0.05, d + 0.09, (Y + r + top) / 2 - 0.25, (Y + r + top) / 2 + 0.35, CREAM, ''); G.box('plaster', -0.28, 0.28, d + 0.05, d + 0.09, (Y + r + top) / 2, (Y + r + top) / 2 + 0.1, CREAM, '')
     T.lathe('paint', 0, d - 0.3, [(0.16, top + 0.2), (0.24, top + 0.4), (0.1, top + 0.65)], GOLD, 6); C_ = T.turn((0, d - 0.3), 90); cross(C_, top + 0.6, 1.0)
     T.face('slabs', [(-r - 0.05, 0, y0), (r + 0.05, 0, y0), (r + 0.05, d, y0), (-r - 0.05, d, y0)], 0xc4b8ae, (0, 0, 1))
-    if door:
+    if way: ringed(T, 0, 0.02, DOOR, y0, y0 + UP, 0.24, 0.12)
+    elif door:
         w = min(r - 0.15, 1.15); T.face('wood', [(-w, 0.05, y0), (w, 0.05, y0), (w, 0.05, Y), (-w, 0.05, Y)], OAK, (0, 1, 0)); P = arcpts(0, 2 * w, y0, Y + w, 8)
         for a, b in zip(P[1:-1], P[2:-1]): T.face('wood', [(0, 0.05, Y), (a[0], 0.05, a[1]), (b[0], 0.05, b[1])], dim(OAK, 0.9), (0, 1, 0))
         ringed(T, 0, 0.02, 2 * w, y0, Y + w, 0.28, 0.12)
@@ -266,12 +276,12 @@ def porch(T, hw, d, y0, y1, r, top, door=True, st=True, blue=True, sides=True, n
 
 def walk(T, hw, d, y0, run, r=0, wide=0):
     """The way up to a porch, and what a car meets of it. T's v goes out of the wall. wide: half the width of the block the map's field has there, which is
-    cleared, so a car comes up between the columns (r half their gap) as far as the doors."""
+    cleared, so a car comes up between the columns (r half their gap) and in by the open door."""
     o = S.o; w = lambda u, v: (lambda p: (p[0] + o[0], p[1] + o[1]))(T.P(u, v)); g = M.ground(*w(0, d + run + 0.5)); steps(S, k, w(-hw - 0.5, d), w(hw + 0.5, d), run, g - 0.05, y0, 0xb9aea6); S.slab([w(-hw, -0.2), w(hw, -0.2), w(hw, d - 1.3), w(-hw, d - 1.3)], y0)
     for u, m in ((-hw - 0.9, -1), (hw + 0.9, 1)): T.box('stone', u - 0.4, u + 0.4, d - 0.4, d + 0.5, 6.6, y0 + 0.2, 0xa79a94)
     if not wide: return
     deg = math.degrees(math.atan2(*(lambda p, q: (q[1] - p[1], q[0] - p[0]))(w(0, 0), w(1, 0)))); e = d + run + 0.8; S.free(*w(0, (0.35 + e) / 2), deg, wide, (e - 0.35) / 2)
-    S.solid(*w(0, -0.45), deg, wide, 0.55, 16.0)                                     # (the doors and the wall beside them)
+    for h in (-1, 1): S.solid(*w(h * (wide + DOOR / 2) / 2, -0.35), deg, (wide - DOOR / 2) / 2, 0.45, 16.0)   # (the wall beside the open door)
     for h in (-1, 1): S.solid(*w(h * (hw + r + 0.05) / 2, d / 2), deg, (hw - r - 0.05) / 2, d / 2, 16.0); S.solid(*w(h * (hw + 0.72), d - 0.2 + 0.35 * run), deg, 0.2, 0.35 * run + 0.2, y0 + 0.1)
 
 
@@ -290,7 +300,8 @@ def belfry():
         if math.dist(a, b) < 0.05: continue
         X = Wall(a, b, 16.2); L = X.L
         if i in (2, 3, 4, 10, 11, 12): X.win(L / 2, 1.0 if L > 2.2 else 0.9, 11.3, 14.2, burst=5)
-        if i == 7: [X.win(L / 2 + g * 3.1, 0.8, 11.5, 14.0, burst=5) for g in (-1, 1)]
+        if i == 7: [X.win(L / 2 + g * 3.1, 0.8, 11.5, 14.0, burst=5) for g in (-1, 1)]; gate(X, L / 2, 9.75)
+        if a[0] == b[0] == u0: X.F.cut(L / 2, 5.3, BASE, 15.7, 'round', 2.65, 0.1, CREAM, floor=False); X.H.append((L / 2 - 2.65, L / 2 + 2.65, BASE, 13.05, 2.65, L / 2))
         X.done(15.2)
     t.mould(R, [(0, B2), (0.08, B2 + 0.05), (0.08, B2 + 0.4), (0.3, B2 + 0.65), (0.34, B2 + 0.95), (0, B2 + 1.05)], CREAM, True, 'plaster'); t.blocks(R, B2 + 0.42, 0.16, 0.2, 0.32, 0.22, CREAM, True, 'plaster')
     # the body over it, each side with its great arch; on two of them a bay with columns under half a dome
@@ -320,12 +331,12 @@ def belfry():
         ringed(A, 0, x, 2 * rr, Y, Y + rr, 0.16, 0.08, legs=False); rays(A.small(), 0, x + 0.03, Y, rr + 0.2, rr + 0.5, 9); [shaft(A, h * (hw - 0.22), x - 0.1, 27.2, Y, 0.16, CREAM, 6) for h in (-1, 1)]; aperture(A, 0, 2.7 * math.cos(pi / 8) - 0.0, 1.3, 27.4, 30.2, 0, 0, 0xcfa894, False, part='plaster')
     T.lathe('plaster', 0, 0, [(3.7, 30.8), (3.85, 30.95), (4.1, 31.4), (4.1, 31.75), (3.7, 31.9)], CREAM, 8, cap=False); D = t.turn((m, 0), 11.25); ribbed(D, 31.8, 3.62, [(1.03, 0.0), (1.0, 0.18), (0.93, 0.45), (0.78, 0.72), (0.55, 0.94), (0.25, 1.07), (0.08, 1.1)], GOLD, 0xf7d684, 16, 16, 0.06)
     D.lathe('paint', 0, 0, [(0.4, 35.6), (0.2, 35.9), (0.42, 36.2), (0.42, 36.4), (0.08, 36.8)], GOLD, 8, cap=False); cross(t.turn((m, 0)), 36.7, 2.3)
-    T = t.turn((u1, 0), -90); porch(T, 2.95, 2.5, 9.75, 13.2, 1.55, 17.9); walk(T, 2.95, 2.5, 9.75, 4.9, 1.55, 4.1)
+    T = t.turn((u1, 0), -90); porch(T, 2.95, 2.5, 9.75, 13.2, 1.55, 17.9, way=True); walk(T, 2.95, 2.5, 9.75, 4.9, 1.55, 4.1)
 
 
 sidewall(HALF, False); sidewall(OTHER, True); west(); bands(); drum(); apse(); passage(); belfry()
 for u in (-11.4, 11.3): corner(u, 11.05); corner(u, -11.05)
-for g in (1, -1): T = t.turn((-0.1, 17.2 * g), 0 if g > 0 else 180); porch(T, 2.85, 5.2, 9.85, 13.2, 1.45, 17.6); walk(T, 2.85, 5.2, 9.85, 4.2, 1.45, 6.5)
+for g in (1, -1): T = t.turn((-0.1, 17.2 * g), 0 if g > 0 else 180); porch(T, 2.85, 5.2, 9.85, 13.2, 1.45, 17.6, way=True); walk(T, 2.85, 5.2, 9.85, 4.2, 1.45, 6.5)
 S.house(689, 1025, -267, hide=True, r=60)
 k.shade(1.6, 26, 0.6, ground=7.5); f.shade(0.5, 10, 0.4, others=[k])
 S.save(dict(main=k, fine=f))

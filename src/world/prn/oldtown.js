@@ -14,7 +14,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { kit, BAYS } from './beach.js';
-import { PRN_PREVIEW } from '../../city.js';
+import { DRIVE_IN, PRN_PREVIEW } from '../../city.js';
 import { layGate, gateCut } from './marksfine.js';
 import { askPage, bakedPage, pageMaterial } from './blend.js';
 
@@ -135,7 +135,7 @@ const SITES = [
   { name: 'tallinn gate', at: [2645, 2233], build: gate },
   { name: 'red tower', at: [3109, 2069], build: redTower },
   { name: 'katariina', at: [2817, 2049], build: katariina },
-  { name: 'elisabeth', at: [2950, 2218], build: elisabeth },
+  ...(DRIVE_IN ? [] : [{ name: 'elisabeth', at: [2950, 2218], build: elisabeth }]),        // (halls.js has the church, its doors open)
 ];
 
 export function createOldTown(scene, world, { shadows = true } = {}) {

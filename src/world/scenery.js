@@ -15,7 +15,7 @@ import { trimTree } from './tln/treetrim.js';
 import { ringIndex } from './ringindex.js';
 import { copies } from './packcopies.js';
 import { nearby } from '../still.js';
-import { hollowIn } from './tartu/hollow.js';
+import { hollowIn, doorsOf, cutPlain, ROOM } from './tartu/hollow.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -101,8 +101,9 @@ function* buildingGeometrySteps(sector, walls, hg) {
     }
   }
 
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
-  const aKind = new Float32Array(nv), aBase = new Float32Array(nv), aInfo = new Float32Array(nv * 3);
+  const ways = doorsOf(sector.x0, sector.z0, 640), all = nv + (ways ? ROOM : 0);      // (doorways cut into its walls: tartu/hollow.js)
+  const pos = new Float32Array(all * 3), nor = new Float32Array(all * 3), col = new Float32Array(all * 3);
+  const aKind = new Float32Array(all), aBase = new Float32Array(all), aInfo = new Float32Array(all * 3);
   const gkey = new Float64Array(nv);
   const c = new THREE.Color();
   const groups = new Map();
@@ -197,6 +198,10 @@ function* buildingGeometrySteps(sector, walls, hg) {
   } };
   if (jobs.late()) yield;
   for (let i = 0; i < nv; i += PART * 2) { styles(i, Math.min(nv, i + PART * 2)); if (jobs.late()) yield; }
+  if (ways) cutPlain(ways, pos, nor, aKind, nv, sector.x0, sector.z0, (from, to) => {
+    for (const a of [nor, col, aInfo]) a.copyWithin(to * 3, from * 3, from * 3 + 3);
+    aKind[to] = aKind[from]; aBase[to] = aBase[from];
+  });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));

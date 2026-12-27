@@ -1,5 +1,5 @@
 // Driver names that are racist slurs or common swearing (Martin, 25 Nov 2026): Estonian, English and
-// Russian, the Russian in Cyrillic or typed in Latin letters. The server keeps such a name from everyone else
+// Russian, the Russian in Cyrillic or typed in Latin letters, and since 27 Dec 2026 Finnish and Latvian. The server keeps such a name from everyone else
 // without saying so (see where `badName` is used in index.js): a new name that is one is ignored,
 // a hello under one gets a random name, a lap under one is taken but not kept.
 //
@@ -27,6 +27,10 @@ const ANYWHERE = [
   // Russian swearing (пизда, блядь, ебать, пидор, мудак, гандон, залупа, говно, долбоёб, нахуй, похуй, хуйло, хуесос)
   'pizd', 'bliat', 'bliad', 'blad', 'iebat', 'iebal', 'iobt', 'eblan', 'zaieb', 'pidor', 'pidar', 'pidr', 'mudak', 'mudil',
   'gandon', 'zalupa', 'govno', 'dolbo', 'nahui', 'pohui', 'huilo', 'huies',
+  // Finnish (neekeri, mutakuono, mutiainen, rättipää, vinosilmä, ryssäläinen; Rissanen is a surname)
+  'neeker', 'mutakuono', 'mutiai', 'rattipaa', 'vinosilma', 'rissalai',
+  // Latvian (nēģeris, and the Russian words as Latvian spells them: nahuj, pohuj)
+  'negeri', 'negeru', 'nahuj', 'pohuj',
   // hatred of a race by its symbols
   'hitler', 'siegheil', 'vhitepover', 'vhitepride', 'kukluks', 'kukluh',
 ];
@@ -37,6 +41,10 @@ const WORDS = [
   'hac', 'hacik', 'zid', 'zidi', 'hohol', 'hohli', 'moskal', 'moskali', 'nerus',
   // Russian swearing: хуй, сука, сучка, ебло
   'hui', 'suka', 'sucka', 'eblo',
+  // Finnish: nekru, ryssä, jutku
+  'nekru', 'rissan', 'rissat', 'jutku', 'jutkut',
+  // Latvian: nēģers, čangalis, huj, jobans
+  'neger', 'cangalis', 'cangali', 'huj', 'hujna', 'jobans', 'jobanij', 'jobnut',
 ];
 
 // Swearing in English and Estonian (Martin, 25 Nov: the frequent ones). These are matched on a
@@ -48,14 +56,36 @@ const SWEAR_ANYWHERE = [
   // Estonian (perse, sitapea, nussima, pederast, mongoloid, munnipea, türapea, "on homo"; debiilik and raisk
   // are fine, Martin 25 Nov)
   'perse', 'sitapea', 'sitane', 'nussi', 'pederast', 'mongoloid', 'munnipea', 'turapea', 'onhomo', 'putsi',
+  // Finnish (vittu, paskiainen, kusipää, mulkku, runkkari, huora, hinttari, kyrpä, raiskaaja; perkele and
+  // saatana are let through, as kurat is)
+  'vittu', 'vituiks', 'vituill', 'vitutt', 'paskiai', 'paskap', 'paskanaama', 'hevonpask', 'kusipa', 'mulkku', 'mulkvist', 'mulkero',
+  'runkku', 'runkka', 'huora', 'huoria', 'hinttar', 'kyrpa', 'raiskaaj', 'raiskaus',
+  // Latvian (dirsa, dirst, pimpis, pautsitējs, izdrāzt, atpisies, sūdabrālis; velns is let through)
+  'dirsa', 'dirst', 'pimpis', 'pimpja', 'pautsit', 'izdraz', 'piedraz', 'atpisie', 'sudabral',
 ];
 const SWEAR_WORDS = [
   'fag', 'dick', 'cock', 'arse', 'tits', 'cum', 'rape', 'sex', 'wtf', 'stfu',
   'cyka', 'sitt', 'puts', 'tura', 'munn', 'munni', 'pede', 'lits', 'hoor', 'vitt', 'homo', 'homod',
+  // Finnish
+  'vitun', 'vitut', 'vitusti', 'paska', 'paskaa', 'paskan', 'paskat', 'pillu', 'pillua', 'pillun', 'hintti', 'hintit', 'lutka', 'lutkat',
+  'tussu', 'narttu', 'nartut',
+  // Latvian
+  'dirsu', 'mauka', 'kuce', 'kucu', 'peza', 'pezu', 'pezis', 'pisties', 'pisies', 'pisejs', 'drazt', 'drazties',
 ];
 const SWEAR_ALLOWED = ['scunth', 'pussycat', 'sperse', 'yperse', 'uperse', 'perseus', 'persev', 'perseph', 'persec', 'shitake',
-  'twater', 'twatch', 'pissar', 'fuku', 'nonhomo', 'kapuuts', 'penistone'];
-const ALLOWED = ['montenegr', 'stonegr', 'inegr', 'egregi', 'vhittl', 'negroni', 'nigeri', 'niggl', 'niggard', 'zidk', 'docurk', 'antibla', 'ltibla', 'eieba', 'muudak', 'piebal', 'lapidar', 'muddil', 'oblad', 'bladd', 'blade'];
+  'twater', 'twatch', 'pissar', 'fuku', 'nonhomo', 'kapuuts', 'penistone', 'sushit', 'fuksi', 'gfuk', 'mifuk',
+  // Finnish: agreed, needed, amused, fed, grown, coffee, six days, in the cupboard, booth, button, priest, penicillin
+  'sovittu', 'tarvittu', 'huvittu', 'huvitutt', 'ravittu', 'kasvittu', 'kahvitutt', 'kuusipa', 'typaska',
+  'kaapissa', 'kopissa', 'napissa', 'papissa', 'esitta', 'penisilli',
+  // Latvian: gradual, stage, lip, scarf, hose, to look, to litter
+  'kapenis', 'tupenis', 'lupenis', 'elpenis', 'slutene', 'paskapst', 'piedrazo'];
+// whole words that would be caught by their s (Finnish maukas is tasty, Latvian paskats is a look)
+const SWEAR_FINE = new Set(['maukas', 'paskats']);
+// Latvian shit, told from English suds by its long ū alone
+const SUDS_RE = /^sūd(?:s|i|a|u|us|os|iem|īgs|īga|īgais|ains|aina)$/;
+const ALLOWED = ['montenegr', 'stonegr', 'inegr', 'egregi', 'vhittl', 'negroni', 'nigeri', 'niggl', 'niggard', 'zidk', 'docurk', 'antibla', 'ltibla', 'eieba', 'muudak', 'piebal', 'lapidar', 'muddil', 'oblad', 'bladd', 'blade',
+  // Latvian: does not want, turn, mean to, grab, crumble, push; primer; and the name Pidriķis
+  'negrib', 'negriez', 'negrasi', 'negrasj', 'negraso', 'negroz', 'negrab', 'negrust', 'negrunt', 'pidrik'];
 const RAW = ['1488'];                                   // (digits that are not letters here)
 
 const CYR = {
@@ -99,7 +129,8 @@ export function badName(name) {
     const words = s.replace(/([\p{Ll}])(\p{Lu})/gu, '$1 $2').split(/[\s_.,:;'"`*+\-\/\\()[\]{}~^#%&=?<>]+/);
     for (const w of words) {
       const f = fold(w, digits), g = plain(w, digits);
-      if ((f && WORD_RE.test(f)) || (g && SWEAR_WORD_RE.test(g))) return true;
+      if ((f && WORD_RE.test(f)) || (g && SWEAR_WORD_RE.test(g) && !SWEAR_FINE.has(g))) return true;
+      if (SUDS_RE.test(w.toLowerCase().normalize('NFC'))) return true;
     }
   }
   return false;

@@ -1,0 +1,7 @@
+[
+["elva 35b: the fence along Elva stops it", 239.3, 4758.5, 231.7, 4749.2, {"stop": 6.4}],
+["elva 35b: the fence's round corner stops it", 225.9, 4765.0, 227.2, 4751.6, {"stop": 6}],
+["elva 35b: the lane's fence stops it", 218.4, 4757.5, 225.0, 4752.1, {"stop": 4.4}],
+["elva 35b: the car gate is shut", 212.4, 4750.1, 219.0, 4744.7, {"stop": 4.6}],
+["elva 35b: the house's end stops it", 239.8, 4736.2, 229.3, 4744.7, {"stop": 5.2}]
+]

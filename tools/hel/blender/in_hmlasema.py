@@ -66,7 +66,7 @@ for l, d in zip(ends, (street, track)):
 for u in (U0 + 0.32, U1 - 0.32):                                       # (the light behind the cornice, up into the coffers)
     for v in np.arange(V0 + 1.0, V1, 1.95): H.lamps.append((u + (0.35 if u < MID else -0.35), float(v), H0 + 0.6, 1.0))
     l = Line((u, V0), (u, V1), (1, 0)); l.block(k, 'lamp', 0.1, l.L - 0.1, -0.05, 0.05, H0 + 0.01, H0 + 0.05, 0xfff2d6, 'baz', True)
-    e = -1 if u < MID else 1; k.face('lit render', [(MID + e * 5.0, V0, H0), (MID + e * 5.0, V1, H0), (MID + e * VH, V1, VY), (MID + e * VH, V0, VY)], WHITE_, (-e, 0, 0.4))
+    e = -1 if u < MID else 1; k.face('lit render', [(MID + e * 5.0, V0, H0), (MID + e * 5.0, V1, H0), (MID + e * VH, V1, VY), (MID + e * VH, V0, VY)], WHITE_, (-e, 0, -1))
 
 # ---------------------------------------------------------------- the board of trains over the platform's doors, the benches, the radiators, lamps, a clock, the machine for tickets
 l = ends[1]; m = l.L / 2
@@ -108,7 +108,7 @@ def lattice(l, s0, s1, y0, y1, o=-0.12):
         for p, r in (((m - w, (a + b) / 2), (m, b - 0.08)), ((m, b - 0.08), (m + w, (a + b) / 2)), ((m + w, (a + b) / 2), (m, a + 0.12)), ((m, a + 0.12), (m - w, (a + b) / 2)), ((s0, (a + b) / 2), (m - w, (a + b) / 2)), ((m + w, (a + b) / 2), (s1, (a + b) / 2))): k.bar('lit wood', l.P(p[0], o + 0.01, p[1]), l.P(r[0], o + 0.01, r[1]), 0.05, 0.04, WHITE_, 'az')
 s0, s1 = span(REST, -3.75, -0.55); h = FL + 2.75
 for x in (s0 - 0.09, s1): REST.block(k, 'lit wood', x, x + 0.09, -0.5, 0.05, FL, h + 0.1, WHITE_, 'b')
-REST.block(k, 'lit wood', s0, s1, -0.5, 0.05, h, h + 0.1, WHITE_, ''); letters(k, REST, (s0 + s1) / 2, h + 0.18, 'RAVINTOLA', 0.24, 0xf0e2b8, 0.03, 'paint', 0.05)
+REST.block(k, 'lit wood', s0, s1, -0.5, 0.05, h, h + 0.1, WHITE_, ''); board(k, REST, (s0 + s1) / 2, h + 0.14, 'RAVINTOLA', 0.18, 0x3b6ea8, 0xf6f2e6, 0.2, 0.3, 0.1)      # (before the cornice's middle moulding, or it hides the letters' heads)
 for x in (s0, s1): p = REST.p(x); both(p, (p[0] - 0.5, p[1]), (0, 1), H0)
 for a_, b_ in ((s0 - 1.0, s0 - 0.1), (s1 + 0.1, s1 + 1.0)): lattice(REST, a_, b_, FL, h, 0.05)
 s0, s1 = span(KIOSK, -6.0, -2.6); h = FL + 2.6; KIOSK.block(k, 'lit wood', s0 - 0.08, s1 + 0.08, -0.1, 0.06, h, h + 0.12, WHITE_, 'i'); board(k, KIOSK, (s0 + s1) / 2, h + 0.14, 'KIOSKI', 0.2, 0x3b6ea8, 0xf6f2e6, 0.04, 0.3, 0.1)

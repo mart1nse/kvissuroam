@@ -43,7 +43,7 @@ F.box('metal', 0.1, 2 * W - 0.1, 0.0, 5.4, 7.55, 7.75, dim(COP, 0.55), ''); F.mo
 for s, sg in ((0.0, -1), (2 * W, 1)): F.quad('metal', [(s, 0, 7.55), (s, 5.5, 7.55), (s, 5.75, 8.4), (s, 0, 8.6)], COP, (sg, 0, 0))
 for i in range(44): s = 0.25 + (2 * W - 0.5) * i / 43; F.kf and q.box('metal', *(lambda p: (p[0] - 0.05, p[0] + 0.05, p[1] - 0.03, p[1] + 0.05))(t.P(s - W, v(ZF) + 5.5)), 7.35, 7.62, COP, '')
 for i in range(9): F.box('lamp', 1.2 + 2.45 * i - 0.3, 1.2 + 2.45 * i + 0.3, 1.6, 2.2, 7.5, 7.56, 0xffe2b0, 't', True)
-fs = q.front((-W, v(ZF)), (W, v(ZF)), 25, 4, G, proud=0.0); fs.sign(M, 8.66, 'RAUTATIEASEMA  JÄRNVÄGSSTATION', 0.52, dim(COP, 1.05), 0.08, o=5.2)
+fs = q.front((-W, v(ZF)), (W, v(ZF)), 25, 4, G, proud=0.0); [fs.sign(M + c, 8.66, w, 0.52, dim(COP, 1.05), 0.08, o=5.2) for c, w in ((-4.0, 'RAUTATIEASEMA'), (4.35, 'JÄRNVÄGSSTATION'))]          # (a word on each side of the clock)
 for s in (0.5, 7.4, 14.6, 21.5): k.tube('metal', [F.P(s, 5.3, 8.3), F.P(s, 0.0, 11.4 if 5 < s < 17 else 10.0)], 0.035, IRON, 5) if s in (0.5, 21.5) else None
 vault(t, 'metal', (0, v(9755.5)), (0, v(ZF)), [(o, y) for o, y in ((-10.6, 14.2), (-10.45, 16.6), (-9.6, 18.8), (-8.3, 20.7), (-6.5, 22.2), (-4.4, 23.25), (-2.2, 23.9), (0, 24.1), (2.2, 23.9), (4.4, 23.25), (6.5, 22.2), (8.3, 20.7), (9.6, 18.8), (10.45, 16.6), (10.6, 14.2))], ROOF, ends='a', endcol=dim(COP, 0.9))
 for i in range(12):

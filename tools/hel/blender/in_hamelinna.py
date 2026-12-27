@@ -3,8 +3,9 @@ doorways stand open at the same places.
 
 What is known (the building history of Senate Properties, 2010; its old plans; photographs): the keep is a square of some 34 m with a court in its middle open to the sky and
 halls all round it, walls of rough grey stone below and brick above, brick arches and vaults, floors of brick tiles; an old doorway with a round head in the middle of its south-east
-side; upstairs the King's Hall, two aisles of white star vaults on octagonal pillars down its middle; a brick hall where the armour stands; white blind arches round the court.
-What is guessed: a car cannot climb to the second floor, so the King's Hall and the armour stand on the ground floor here, one on each side; the floor is one level all through; the
+side; upstairs the King's Hall, two aisles of white star vaults on octagonal pillars down its middle; an arcade of white arches with niches behind them, a floor
+of bricks and a ceiling of pine, where the harnesses stand; a white hall under beams with seats in its deep windows and a hooded hearth; oak tables; a court with cobbles and white blind arches.
+What is guessed: a car cannot climb to the second floor, so the King's Hall stands on the ground floor here; the floor is one level all through; the
 openings from hall to hall and into the court are wide enough for a car; the second door, to the yard at the lake, is there so that one can drive out again.
 u: to the south-east, v: to the south-west, 0 0 in the court's middle at (2283.3, 94).
 Run: /tmp/bv/bin/python tools/hel/blender/in_hamelinna.py"""
@@ -54,9 +55,9 @@ def slot(l, s, y0, y1, w=0.8, deep=1.1, col=GRAN2, glow=0.8): g = arch(s, w, y0,
 def through(u, v, w, way):
     """The floor of an opening from hall to hall."""
     t = (CO - CI) / 2 + 0.02; hall(box(u - (t if way == 'u' else w / 2), v - (w / 2 if way == 'u' else t), u + (t if way == 'u' else w / 2), v + (w / 2 if way == 'u' else t)), col=CLAY, ceil=None, size=0.9, cy=FL + 4.4)
-def floorlamp(u, v, h=1.75):
+def floorlamp(u, v, h=1.75, solid=True):
     """The castle's own: a white square shade on a thin stand."""
-    k.box('lit metal', u - 0.16, u + 0.16, v - 0.16, v + 0.16, FL, FL + 0.03, INK_); k.box('lit metal', u - 0.02, u + 0.02, v - 0.02, v + 0.02, FL, FL + h - 0.5, INK_); k.box('lamp', u - 0.22, u + 0.22, v - 0.22, v + 0.22, FL + h - 0.55, FL + h, LIN, '', True); H.lamps.append((u, v, FL + h + 0.3, 0.7 * 2.6)); H.lamps.append((u, v, FL + h - 0.8, 2.2)); post(u, v, 0.18, 0.18, FL + h)
+    k.box('lit metal', u - 0.16, u + 0.16, v - 0.16, v + 0.16, FL, FL + 0.03, INK_); k.box('lit metal', u - 0.02, u + 0.02, v - 0.02, v + 0.02, FL, FL + h - 0.5, INK_); k.box('lamp', u - 0.22, u + 0.22, v - 0.22, v + 0.22, FL + h - 0.55, FL + h, LIN, '', True); H.lamps.append((u, v, FL + h + 0.3, 0.7 * 2.6)); H.lamps.append((u, v, FL + h - 0.8, 2.2)); post(u, v, 0.18, 0.18, FL + h) if solid else None
 def sconce(l, s, y=2.5, power=2.4): l.block(k, 'lit metal', s - 0.04, s + 0.04, 0.0, 0.3, FL + y - 0.3, FL + y - 0.24, INK_); l.block(k, 'lamp', s - 0.11, s + 0.11, 0.16, 0.38, FL + y - 0.24, FL + y + 0.08, LIN, '', True); H.lamps.append((*l.p(s, 0.55), FL + y, power))
 
 
@@ -148,7 +149,7 @@ for iu, cu_ in enumerate((nm - hw, nm + hw)):
             for b_ in (-1, 1): ribs((a_ * 0.965, b_ * 0.98), (0, 0)); ribs((a_ * 0.965, b_ * 0.98), (0, b_ * 0.42), 8); ribs((a_ * 0.965, b_ * 0.98), (a_ * 0.42, 0), 8)
             ribs((0, a_ * 0.42), (0, 0), 3); ribs((a_ * 0.42, 0), (0, 0), 3)
 for v in (-BAY, 0.0, BAY): k.lathe('lit render', nm, v, [(0.42, FL), (0.42, FL + 0.12), (0.36, FL + 0.2), (0.35, KS - 0.02), (0.39, KS + 0.02), (0.39, KS + 0.1), (0.3, KS + 0.5)], WASH, 8, cap=False); post(nm, v, 0.4, 0.4, FL + 5)
-for u, v in ((N0 + 0.42, 0.0), (N0 + 0.42, -BAY), (N0 + 0.42, BAY), (N1 - 0.42, 0.15), (N1 - 0.42, -7.7), (N1 - 0.42, 7.7), (N0 + 0.5, HI - 0.5), (N0 + 0.5, 0.5 - HI)): floorlamp(u, v, 1.62)
+for u, v in ((N0 + 0.26, 0.0), (N0 + 0.26, -BAY), (N0 + 0.26, BAY), (N1 - 0.26, 0.15), (N1 - 0.26, -7.7), (N1 - 0.26, 7.7), (N0 + 0.5, HI - 0.5), (N0 + 0.5, 0.5 - HI)): floorlamp(u, v, 1.62, solid=False)      # (a car passes between them and the pillars with a hand's breadth to spare: they hold nobody)
 
 # ---------------------------------------------------------------- the lakeside hall: white walls under beams, window seats in the thick wall, a hooded hearth; the way out
 LY = FL + 4.75; hall(box(-CI, -HI, CI, -CO), col=MIX(0x94573f, 0x8b503a, 0x9b5d44, 0x86503c), ceil=None, size=1.0, cy=LY); [through(e * (CO + CI) / 2, -AR, AW, 'u') for e in (-1, 1)]; shine((-CI, -HI, CI, -CO), LY, k=0.2, blur=8)

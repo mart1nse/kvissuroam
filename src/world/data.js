@@ -1385,6 +1385,11 @@ export async function loadWorldData(onProgress = () => {}) {
       }
       return c;
     },
+    // Whether a point stands in a hall whose light is baked, the shade of its nooks with it (`lit` of its ceiling: src/world/tartu/halls.js)
+    litRoom(x, y, z) {
+      for (let k = 0; k < ceilings.length; k++) { const b = ceilings[k]; if (b.lit && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.at(x, z, y) < Infinity) return true; }
+      return false;
+    },
     // A drivable roof (see slabs): { x0, z0, x1, z1, at(x, z) }.
     addSlab(b) { slabs.push(b); },
     // Leave a house's roofs out of the roof grids (see noRoofs): [{ base, x0, z0, x1, z1, test }]. A square whose grids

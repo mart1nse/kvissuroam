@@ -30,4 +30,4 @@ export const DRIVES = {
 };
 // (how far before a door a test drive begins: the yard between the keep and the ring is 10 to 14 m wide)
 export const ROOFS = {};
-export const SHORT = { hamelinna: { 'the old doorway': 6, 'the lakeside doorway': 5.5 }, vankila: { 'the north west door': 5 } };
+export const SHORT = { hamelinna: { 'the old doorway': 6, 'the lakeside doorway': 4.4 }, vankila: { 'the north west door': 5 } };

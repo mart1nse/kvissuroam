@@ -5,7 +5,7 @@
 // Three parts, and none is a light of three.js's, a picture or a second drawing of anything:
 // - What the lamps light (CAR_BEAMS): some lines in the pass that builds the picture up over several frames anyway (src/temporal.js, CARLIT there). A pixel's
 //   depth says where it stands, so where it stands before each of the four cars there; the light there is worked out from that alone and lies on what the
-//   frame has there, road, kerb, wall, tree or the car ahead alike, as much brighter as the light makes it. Low beams: a soft pool ahead that is gone by 55 m,
+//   frame has there, road, kerb, wall, tree or the car ahead alike, as much brighter as the light makes it. Low beams: a soft pool ahead that is gone by 45 m,
 //   cut off at the lamps' own height, and a car that stands in it throws its shadow. A breath of red on the road behind, more of it on the brakes.
 //   Our car and the two others nearest the camera (one on a phone and the middle rungs, on the bottom ones ours alone). Alone it is nothing the card would notice.
 // - The lamps themselves: one small piece of quads for all cars together, two a car: the glass lit, as wide and high as that car's own lamp is, and a faint
@@ -121,7 +121,7 @@ vec3 beam(int i, vec3 c) {
     k *= smoothstep(1.0, 9.0, d) * smoothstep(to, 0.31 * to, e) / (1.0 + 0.0035 * e * e);
     // (a low beam: little of it over the lamps' own height, half on what stands up from the road, or a car right ahead goes white; nothing on what lies far
     // under the car, a street under a bridge)
-    k *= mix(1.0, 0.16, smoothstep(-0.04, 0.5 + 0.015 * d, y)) * mix(1.0, 0.45, smoothstep(0.1, 0.45, c.y)) * smoothstep(-5.0, -2.2, c.y) * smoothstep(9.0, 2.0, y);
+    k *= mix(1.0, 0.16, smoothstep(-0.04, 0.5 + 0.015 * d, y + 0.03 * d)) * mix(1.0, 0.45, smoothstep(0.1, 0.45, c.y)) * smoothstep(-5.0, -2.2, c.y) * smoothstep(9.0, 2.0, y);
     vec4 B = uBeamBy[i];
     if (B.w > 0.0 && d > B.z) {
       float soft = A.w * (1.0 / B.z - 1.0 / d) + 0.012;
@@ -230,7 +230,7 @@ vec4 bell(vec4 x) { vec4 a = abs(x), q = 1.0 + a * (0.278393 + a * (0.230389 + a
 // Across, a beam is a bell curve w wide that grows evenly ahead, its light the thinner the wider it is: exp(-(r/w)^2) / w^2. On a straight way through it r and w both change evenly, and
 // seen from the lamp (as shares of w) the way is a straight line again; so what lies on it is one bell curve summed between two places on that line.
 // (LONG, AWAY: above; a metre on it is WIDER to each side, DOWN lower, and has lost the share FALL of its light; so many times as wide as high; no brighter than TOP at its thickest)
-const float LONG = ${LONG.toFixed(1)}, AWAY = ${AWAY}, WIDER = 0.135, DOWN = 0.05, FLAT = 2.0, FALL = 0.01, TOP = 0.6, RAYS = 0.75;
+const float LONG = ${LONG.toFixed(1)}, AWAY = ${AWAY}, WIDER = 0.135, DOWN = 0.09, FLAT = 2.0, FALL = 0.01, TOP = 0.6, RAYS = 0.75;
 // (its colour, an LED's white, and where it runs thin a hair of blue and violet: his "neony blue and purple touchj, very subtle")
 const vec3 CORE = vec3(0.72, 0.82, 1.14), RIM = vec3(0.62, 0.66, 1.30);
 // (and what a xenon's lens makes of the white while the car moves under it: blue one way, lilac the other, most of it at the beam's edges)
@@ -416,14 +416,14 @@ const GLASS_BLUE = [0.30, 0.52, 1.0], GLASS_LILAC = [0.62, 0.42, 1.0];
 //   pink on a white car and red on the signals; `rearFar`), on the brakes (`stopGlow`, wider and much brighter)
 // - `bare`: on a plain stand-in, which has no lamp of its own there: the lit glass covers its paint, or red added to a white box would be a pale pink
 // - `lampsBy`: how much of the head lamps' light on the road goes where street lamps light it all along
-// - In the air (CAR_AIR): the two beams (`beam`), how much of them an eye behind the car sees (`behind`), how much of them goes among street lamps (`beamBy`); the glow in thick air before
+// - In the air (CAR_AIR): the two beams (`beam`), how much of them an eye behind the car sees (`behind`; right by the lamps `bonnet`; of their light on the road `roadBehind`), how much of them goes among street lamps (`beamBy`); the glow in thick air before
 //   the nose (`airFront`), behind the tail (`airRear`) and there on the brakes (`airStop`)
 // - The xenon's flash: how much of the white goes at the most (`hue`), how much of it for the body's nod, its lean (each a radian) and its turning (a radian a second), and on the glass (`cut`)
 const S = {
   head: 3.4, tail: 1.35, stop: 2.6, back: 1.2, own: 0.44, ownStop: 0.95,
   front: 0.87, frontCover: 0.75, frontGlow: 0.08, frontFar: 0.37, rear: [0.20, 0.52], rearStop: [0.50, 0.48], rearGlow: 0.10, stopGlow: 0.24, rearFar: 0.36, white: 0.7, whiteGlow: 0.09,
   bare: 0.85, bareRear: 0.71, bareStop: 0.44, lampsBy: 0.25,
-  beam: 0.42, behind: 0.7, beamBy: 0.35, airFront: 0.122, airRear: 0.048, airStop: 0.117,
+  beam: 0.42, behind: 0.28, bonnet: 0.35, roadBehind: 0.4, beamBy: 0.35, airFront: 0.122, airRear: 0.048, airStop: 0.117,
   hue: 0.9, nod: 60, lean: 45, turn: 1.4, cut: 0.6,
 };
 // (the model's own head lamps: what colour they have there, and what a scan's picture of warm bulbs is multiplied by to have it: hardly any red or green, which the tone curve gives
@@ -572,9 +572,16 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
     OUT[0] = dx * e.s - dz * e.c - deep; OUT[1] = dx * e.c + dz * e.s; OUT[2] = o.hw * turn + o.hl * cross;
     return deep;
   }
+  // How much of a car's front light the eye is given: all of it from its side and from ahead, `far` of it from behind, as the chase and the close view have it, `near` right by its lamps,
+  // as from its own bonnet (Martin, 27 Dec 2026: "reduce front lights chase and close look intensity by 60%"). By where the eye stands, so nothing jumps as the views change over
+  const eyeAt = new THREE.Vector3();
+  function seen(e, far, near) {
+    const m = e.m, a = e.L.at[0], x = eyeAt.x - m[9] - m[6] * a, y = eyeAt.y - m[10] - m[7] * a - e.L.head[1], z = eyeAt.z - m[11] - m[8] * a, d = Math.sqrt(x * x + y * y + z * z) + 0.01;
+    return 1 - (1 - near - (far - near) * smooth(2.5, 5, d)) * smooth(0.5, 0.92, (x * m[6] + y * m[7] + z * m[8]) / d);
+  }
   // the light that shows in the air this frame (CAR_AIR): the nearest cars', each as long as it has a place and fading out before another takes it
   const order = [];
-  function airPut(cam) {
+  function airPut() {
     const u = CAR_AIR.uniforms, B = u.uAirLamp.value, Y = u.uAirBody.value, G = u.uAirGlow.value, clear = smooth(0.66, 0.95, dark);
     air.value = 0; CAR_AIR.frame = frame;
     if (!airy || !(rays > 0)) return;
@@ -584,10 +591,8 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
     for (let i = 0; i < nears && i < many; i++) {
       const e = order[i], L = e.L, on = e.on * rays * (1 - smooth(gone * 0.85, gone, e.d)) * (e.id === '' ? 1 : 1 - smooth(NEAR * 0.9, NEAR + 25, e.d));
       if (on < 0.01) continue;
-      const h = about(e), m = e.m, x = cam.x - m[9] - m[6] * L.at[0], y = cam.y - m[10] - m[7] * L.at[0] - L.head[1], z = cam.z - m[11] - m[8] * L.at[0];
-      // (seen from behind the car, as the chase camera has it, less of the beams than from its side and from ahead; from its bonnet, along them, less again)
-      const eye = Math.sqrt(x * x + y * y + z * z) + 0.01, after = smooth(0.5, 0.92, (x * m[6] + y * m[7] + z * m[8]) / eye);
-      const white = S.beam * on * clear * (1 - (1 - S.behind) * after) * (1 - 0.5 * after * (1 - smooth(2.5, 5, eye))) * (1 - S.beamBy * h.lampN) * (1 + 0.4 * h.airF);
+      const h = about(e);
+      const white = S.beam * on * clear * seen(e, S.behind, S.bonnet) * (1 - S.beamBy * h.lampN) * (1 + 0.4 * h.airF);
       const front = thin(h.airF) * S.airFront * on, back = thin(h.airT) * (S.airRear + S.airStop * h.lampB) * on;
       if (white + front + back < 0.0005) continue;
       // (a car that stands before a lamp has its beam end at its back, eased, or the beam would go out and come back at once as the two pass)
@@ -636,7 +641,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
         for (let i = 0; i < others.length; i++) { const r = others[i]; if (r.wheels) dress(whole(r.id)?.model, r.spec.id, lampsOf(r.spec, r.hw, r.hl)); }
         return;
       }
-      const cam = camera.position, ease = Math.min(1, dt * 16);
+      const cam = eyeAt.copy(camera.position), ease = Math.min(1, dt * 16);
       if (car && model) {
         own.lampB += ((car.brake > 0 ? 1 : 0) - own.lampB) * ease; own.lampR += ((car.reversing ? 1 : 0) - own.lampR) * ease;
         const group = model.group, s = car.spec, L = lampsOf(s, car.halfWid, car.halfLen), p = group.position, dry = car.inWater ? 0 : 1;
@@ -659,7 +664,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
         if (lit > 0.01) lamps(L, x, y, z, cam, d, lit, r.lampB, r.lampR, !g);
         if (d < NEAR + 25) note(r.id, r.spec, L, x, y, z, r.yaw, r.hw, r.hl, d, lit, r);
       }
-      airPut(cam);
+      airPut();
       geo.instanceCount = n;
       mesh.visible = n > 0;
       if (!n) return;
@@ -674,10 +679,10 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
       const f = e.beam, L = e.L, h = about(e), on = e.on * share * (id === '' ? 1 : 1 - smooth(NEAR * 0.72, NEAR, e.d));
       if (on < 0.01) return null;
       f[4] = -L.ends[0]; f[5] = L.ends[1]; f[6] = L.head[1]; f[7] = L.head[0];
-      f[0] = S.head * on * (1 - S.lampsBy * h.lampN); f[1] = (S.tail + S.stop * h.lampB) * on; f[2] = S.back * h.lampR * on; f[3] = (h.hueL + h.hueR) / 2;
+      f[0] = S.head * on * seen(e, S.roadBehind, 1) * (1 - S.lampsBy * h.lampN); f[1] = (S.tail + S.stop * h.lampB) * on; f[2] = S.back * h.lampR * on; f[3] = (h.hueL + h.hueR) / 2;
       f[8] = f[9] = f[10] = f[11] = 0;
       // (another's as far as ours only close by: what lies furthest from it lies right before the camera, where it is most of the picture and least of its light)
-      f[12] = id === '' ? 58 : 58 - 22 * smooth(12, 26, e.d);
+      f[12] = id === '' ? 46 : 46 - 14 * smooth(12, 26, e.d);
       // what stands in it: the nearest car ahead, as wide as it stands across the way
       let best = 32;
       for (let i = 0; i < nears; i++) {

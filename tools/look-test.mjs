@@ -253,9 +253,11 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
       await p.waitForTimeout(phone ? 5000 : 9000);
       return (await read((await p.screenshot({ timeout: 180000, clip })).toString('base64'))).mean;
     };
-    // (without the northern lights' own light on the town, which comes and goes meanwhile by as much as the lamps give; and with the lamps before and after, against without between)
+    // (without the northern lights' own light on the town, which comes and goes meanwhile by as much as the lamps give; and with the lamps before and after, against without between;
+    // at 2.5 of the slider, as an eye behind the car is given two fifths of their light since 27 Dec 2026)
     const glow = await p.evaluate(() => { const v = __game.lookGet('nglow'); if (v > 0) __game.lookPut('nglow', 0); return v; });
-    const lit = await road(1), dark = await road(0), again = await road(1);
+    const lit = await road(2.5), dark = await road(0), again = await road(2.5);
+    await p.evaluate(() => __game.lookPut('clights', 1));
     await p.evaluate((v) => { if (v > 0) __game.lookPut('nglow', v); }, glow);
     // (their two programs alone are counted: the place goes on making its own meanwhile, parked cars and all)
     const more = await p.evaluate(() => { const g = __game, gl = g.renderer.getContext(), of = (text) => g.renderer.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes(text)).length; return [of('vec3 beam(int'), of('varying vec2 vGlow'), gl.getError(), g.carLights.count]; });

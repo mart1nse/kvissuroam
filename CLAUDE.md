@@ -2810,6 +2810,11 @@ ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `too
   (`GLOW` among a house's parts, `LIT_PLACES` for a landmark's shops and a wall's lamp), never by a mesh of its own. A home's pane is dim, a shop's warm: his "not too dramatic".
 - Colours of light are given as the screen shows them and blended there (the frame is 8 bits a colour as shown), so a figure worked out in linear light comes out pale.
 - Shop signs that hang there by the city's register are the only real names; every neon sign and old board is invented.
+- And the houses made by hand, all seven cities (27 Dec 2026, Martin: "go over all the hand built houses in all cities but yes especially tartu and tallinn. make sure the toomemäe lap houses get them too, this addsa
+  lot of reality"; `src/world/frontrooms.js`): a sheet of glass a finger before each painted window, which falls together to nothing at its corners while the window is dark. Where the windows are it takes from what the
+  painter notes down (`relief.js`, `bareRelief()` for a wall that has no shapes), from the upright panes of glass colour among a place's plain boxes (`PANES` in `src/race/landmarks.js`; only one in a house's wall, by the
+  roof behind it), and from a landmark's `glass` part (`landrooms.js`). So a new front needs nothing for it but the painter's own `win`, `shop` and `door`; one where nobody lives says `rooms: false` in its spec, a landmark goes
+  into `NONE`, whatever is named a church is left dark by itself. One piece a 48 m of street, one program for all, made behind the bar. Orident's breaking glass has none.
 
 ## Helsinki Thunder, the street circuit of 1997, live since 26 Dec 2026 (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and

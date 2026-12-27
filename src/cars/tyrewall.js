@@ -31,6 +31,7 @@ const JAM = 0.03;                       // m: a stack pressed this far past its 
 const JAM_A = 26, JAM_K = 150;          // m/s² (+ per metre squeezed): what a squeezed stack takes off the car's speed into it
 const MOST = 3.2;                       // m: no stack goes further than this from where it stood
 const FLY_MAX = 72;                     // flying or lying tyres at once (the oldest lying one is taken for a new one)
+const LEAP = 0.38;                      // how much of its fall a loose tyre bounces up again with
 const CELL = 2;                         // m: the grid the stacks are found in (by where they stood)
 const RC = 0.45;                        // m: the car's outline's corners rounded this much
 const NEAR = 1.4;                       // m: stacks that stood closer than this can push each other
@@ -68,7 +69,10 @@ const SOFT_MOST = 40;                   // points one car touches at once
 // spring, home, rub: Helsinki Thunder's rows (Martin, 26 Dec 2026: "soft and bouncy and move"). spring: a stack squeezed against the wall behind pushes the car
 // off again, up to this many m/s, and `rock` is then its share of every knock; home: how hard its belt pulls a shoved stack back to its place (1/s², against the ground's rub, so a little of the shove stays); rub:
 // how much of the push goes into rubbing along the car's side. A stack's own `low`: a street goes over it, so a car that high up is not in it.
-export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1, rock = 1, take = 1, soft = null, spring = 0, home = 0, rub = RUBBER } = {}) {
+// free: stacks bound to nothing, which hop, knock into one another, rock and lose most of their tyres (Martin, 27 Dec 2026, of Biķernieki's: "make tyre
+// stacks bounce around, but make them fairly heavy"; tickFree). { hop: how much of a shove's speed goes up, knock: how much two of them bounce off
+// each other, back: off a wall, leap: a loose tyre off the ground, most: loose tyres of it at once, boxes: the solid things round it, [x, z, yaw, hx, hz, tall] }.
+export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1, rock = 1, take = 1, soft = null, spring = 0, home = 0, rub = RUBBER, free = null } = {}) {
   const n = stacks.length;
   const f = () => new Float64Array(n);
   const W = {
@@ -78,6 +82,9 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, off: false, touched: false, stamp: 0, seen: new Int32Array(n),
     // (a soft wall's: how far a point may lie from the next, how many times the usual it rubs, what holds which to the next, the shaking, the car against it just now)
     SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, RUB: soft?.rub || 1, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
+    // (a free one's: how high it is off the ground and how fast it rises, how it is turned, how it rocks)
+    FREE: free ? 1 : 0, HOP: free?.hop || 0, KNOCK: free?.knock || 0, BACK: free?.back || 0, LEAP: free?.leap || LEAP, LOOSE: free?.most || FLY_MAX, boxes: boxList(free?.boxes),
+    hy: new Float64Array(free ? n : 0), hv: new Float64Array(free ? n : 0), ya: new Float64Array(free ? n : 0), yv: new Float64Array(free ? n : 0), wx: new Float64Array(free ? n : 0), wz: new Float64Array(free ? n : 0),
   };
   let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
   stacks.forEach((s, i) => {
@@ -124,6 +131,33 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
   return W;
 }
 
+// solid boxes as one plain list, seven figures each: middle, its way along (cos, sin), half its length and depth, how tall
+function boxList(list) {
+  const B = new Float64Array(list ? list.length * 7 : 0);
+  for (let k = 0, o = 0; o < B.length; k++, o += 7) { const [x, z, yaw, hx, hz, tall] = list[k]; B[o] = x; B[o + 1] = z; B[o + 2] = Math.cos(yaw); B[o + 3] = Math.sin(yaw); B[o + 4] = hx; B[o + 5] = hz; B[o + 6] = tall; }
+  return B;
+}
+// how far (x, z) is from box o of such a list (under 0: in it); (boxX, boxZ) the way out of it
+let boxX = 0, boxZ = 0;
+function fromBox(B, o, x, z) {
+  const ex = x - B[o], ez = z - B[o + 1], c = B[o + 2], s = B[o + 3], u = ex * c - ez * s, v = ex * s + ez * c, ou = Math.abs(u) - B[o + 4], ov = Math.abs(v) - B[o + 5];
+  let nu = 0, nv = 0, d;
+  if (ou > 0 && ov > 0) { d = Math.sqrt(ou * ou + ov * ov); nu = (u < 0 ? -ou : ou) / d; nv = (v < 0 ? -ov : ov) / d; }
+  else if (ou > ov) { d = ou; nu = u < 0 ? -1 : 1; } else { d = ov; nv = v < 0 ? -1 : 1; }
+  boxX = nu * c + nv * s; boxZ = -nu * s + nv * c;
+  return d;
+}
+// how far a stack r round at (x, z) can go along (bx, bz) before one of `boxes` stops it, `most` at the furthest
+export function roomTo(boxes, x, z, bx, bz, r, most) {
+  const B = boxList(boxes);
+  let room = most;
+  for (let o = 0; o < B.length; o += 7) {
+    const d0 = Math.min(r, fromBox(B, o, x, z));               // (one it leans on already: no deeper)
+    for (let s = 0.02; s < room; s += 0.02) if (fromBox(B, o, x + bx * s, z + bz * s) < d0 - 0.005) { room = s - 0.02; break; }
+  }
+  return room;
+}
+
 // the tyres in the air or lying about, of every wall: { x, y, z, vx, vy, vz, ax, az (the axis it tumbles round), ang,
 // spin, yaw, lying, wall, stack (whose paint it has), t (when it last moved) }
 export const flying = [];
@@ -145,7 +179,7 @@ function clampRoom(W, i) {
 function launch(world, W, i, vx, vy, vz) {
   if (W.tyres[i] <= 1) return false;
   let slot = null;
-  if (flying.length >= FLY_MAX) {
+  if (flying.length >= W.LOOSE) {
     // (the one lying longest goes)
     let old = -1, t = Infinity;
     for (let k = 0; k < flying.length; k++) if (flying[k].lying && flying[k].t < t) { t = flying[k].t; old = k; }
@@ -316,13 +350,14 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
         W.vx[i] += nx * dv; W.vz[i] += nz * dv;
         // (leant over by the shove, and left leaning a little)
         W.tilt[i] = Math.max(W.tilt[i], Math.min(0.16, dv * 0.022));
+        if (W.FREE) hop(W, i, nx, nz, dv);
         // shoved hard: its top tyres fly, with it and up
         if (dv > W.FLY) {
-          const nfly = Math.min(3, 1 + Math.floor((dv - W.FLY) / 6));
+          const nfly = W.FREE ? Math.min(4, 1 + Math.floor((dv - W.FLY) / 3)) : Math.min(3, 1 + Math.floor((dv - W.FLY) / 6));
           for (let t = 0; t < nfly; t++) {
             if (t && Math.random() < 0.4) continue;
-            const sp = 0.55 + Math.random() * 0.6;
-            launch(world, W, i, W.vx[i] * sp + (Math.random() - 0.5) * 2.5, 1.8 + dv * (0.18 + Math.random() * 0.12), W.vz[i] * sp + (Math.random() - 0.5) * 2.5);
+            const sp = (0.55 + Math.random() * 0.6) * (W.FREE ? Math.min(0.75, 9 / dv) : 1);        // (a free stack's are heavy: a car at 160 throws them some 20 m)
+            launch(world, W, i, W.vx[i] * sp + (Math.random() - 0.5) * 2.5, 1.8 + (W.FREE ? Math.min(dv, 16) : dv) * (0.18 + Math.random() * 0.12), W.vz[i] * sp + (Math.random() - 0.5) * 2.5);
           }
         }
       }
@@ -425,6 +460,7 @@ function tickWall(W, dt) {
   const A = W.wake;
   if (!A.length) return;
   if (W.SOFT) { tickSoft(W, dt); return; }
+  if (W.FREE) { tickFree(W, dt); return; }
   const R2 = 2 * W.R;
   // (the ones woken in this pass move from the next frame on)
   let end = A.length;
@@ -481,6 +517,89 @@ function tickWall(W, dt) {
       A[a] = A[end - 1]; A[end - 1] = A[A.length - 1]; A.pop(); end--; a--;
     }
   }
+}
+
+// a free stack shoved at dv: up off the ground (one that has lost tyres less: what it lost is drawn under the ground), rocking away from the shove, turning
+function hop(W, i, nx, nz, dv) {
+  if (dv > 1 && W.hy[i] <= 0) W.hv[i] = Math.max(W.hv[i], Math.min(3.4, (dv - 1) * W.HOP) * (W.tyres[i] < W.tyres0[i] ? 0.4 : 1));
+  const k = Math.min(3, dv * 0.35);
+  W.wx[i] += nx * k; W.wz[i] += nz * k;
+  W.yv[i] = Math.max(-7, Math.min(7, W.yv[i] + (Math.random() - 0.5) * Math.min(10, dv * 1.2)));
+}
+// free stacks: each slides, hops, comes off walls and off whichever other stack it meets, and rocks till it stands still
+function tickFree(W, dt) {
+  const A = W.wake, R2 = 2 * W.R, B = W.boxes, turnG = Math.exp(-dt * 3.5), turnA = Math.exp(-dt * 0.3);
+  let end = A.length;
+  for (let a = 0; a < end; a++) {
+    const i = A[a];
+    if (W.hv[i] !== 0 || W.hy[i] > 0) {
+      W.hv[i] -= 9.81 * dt; W.hy[i] += W.hv[i] * dt;
+      if (W.hy[i] <= 0) {
+        const v = -W.hv[i];
+        W.hy[i] = 0;
+        if (v > 0.8) { if (v > out.landed) out.landed = v; W.hv[i] = v * 0.36; W.vx[i] *= 0.82; W.vz[i] *= 0.82; W.wx[i] += (Math.random() - 0.5) * v * 0.8; W.wz[i] += (Math.random() - 0.5) * v * 0.8; }
+        else W.hv[i] = 0;
+      }
+    }
+    const up = W.hy[i] > 0;
+    let sp = Math.sqrt(W.vx[i] * W.vx[i] + W.vz[i] * W.vz[i]);
+    if (sp > out.shoved) out.shoved = sp;
+    if (sp > 0) {
+      W.dx[i] += W.vx[i] * dt; W.dz[i] += W.vz[i] * dt;
+      if (clampRoom(W, i) > 0) { const vb = W.vx[i] * W.bx[i] + W.vz[i] * W.bz[i]; if (vb > 0) offWall(W, i, -W.bx[i], -W.bz[i], vb); }
+      for (let o = 0; o < B.length; o += 7) {
+        const x = W.rx[i] + W.dx[i], z = W.rz[i] + W.dz[i], far = B[o + 4] + B[o + 5] + W.R;
+        if (Math.abs(x - B[o]) > far || Math.abs(z - B[o + 1]) > far || W.hy[i] > B[o + 6]) continue;
+        const keep = Math.min(W.R, fromBox(B, o, W.rx[i], W.rz[i])), d = fromBox(B, o, x, z);
+        if (d >= keep - 0.005) continue;
+        W.dx[i] += boxX * (keep - d); W.dz[i] += boxZ * (keep - d);
+        const vb = -(W.vx[i] * boxX + W.vz[i] * boxZ);
+        if (vb > 0) offWall(W, i, boxX, boxZ, vb);
+      }
+      sp = Math.sqrt(W.vx[i] * W.vx[i] + W.vz[i] * W.vz[i]);
+      if (!up && sp > 0) { const keep = Math.max(0, sp - W.MU * dt) / sp; W.vx[i] *= keep; W.vz[i] *= keep; sp *= keep; }
+    }
+    if (sp > 0 || W.touched) for (let j = 0; j < W.n; j++) {
+      const ex = W.rx[j] + W.dx[j] - W.rx[i] - W.dx[i], ez = W.rz[j] + W.dz[j] - W.rz[i] - W.dz[i];
+      if (j === i || ex > R2 || ex < -R2 || ez > R2 || ez < -R2) continue;
+      const d = Math.sqrt(ex * ex + ez * ez);
+      if (d >= R2 - 0.015 || d < 1e-6 || Math.abs(W.hy[i] - W.hy[j]) > W.H * 4) continue;
+      const nx = ex / d, nz = ez / d, gap = R2 - 0.01 - d;
+      W.dx[j] += nx * gap * 0.5; W.dz[j] += nz * gap * 0.5;
+      const oj = clampRoom(W, j), give = gap * 0.5 + oj;
+      W.dx[i] -= nx * give; W.dz[i] -= nz * give;
+      clampRoom(W, i);
+      const vn = (W.vx[i] - W.vx[j]) * nx + (W.vz[i] - W.vz[j]) * nz;
+      if (vn > 0) {
+        // (two as heavy as each other; the one against a wall sends it all back)
+        const jv = vn * (1 + W.KNOCK) * (oj > 0 ? 1 : 0.5);
+        W.vx[i] -= nx * jv; W.vz[i] -= nz * jv;
+        if (oj <= 0) { W.vx[j] += nx * jv; W.vz[j] += nz * jv; hop(W, j, nx, nz, jv); }
+        if (vn > 1) hop(W, i, -nx, -nz, jv * 0.5);
+      }
+      if (gap > 0.004 || vn > 0) wake(W, j);
+    }
+    // it rocks on its foot, leaning the way it slides
+    const lean = up || sp < 0.01 ? 0 : Math.min(0.2, sp * 0.05) / sp;
+    W.wx[i] += ((W.vx[i] * lean - W.lx[i]) * 70 - W.wx[i] * (up ? 1 : 5)) * dt; W.wz[i] += ((W.vz[i] * lean - W.lz[i]) * 70 - W.wz[i] * (up ? 1 : 5)) * dt;
+    W.lx[i] += W.wx[i] * dt; W.lz[i] += W.wz[i] * dt;
+    const l = Math.sqrt(W.lx[i] * W.lx[i] + W.lz[i] * W.lz[i]);
+    if (l > 0.42) { W.lx[i] *= 0.42 / l; W.lz[i] *= 0.42 / l; W.wx[i] *= 0.5; W.wz[i] *= 0.5; }
+    W.ya[i] += W.yv[i] * dt; W.yv[i] *= up ? turnA : turnG;
+    if (W.sq[i] < 1) W.sq[i] = Math.min(1, W.sq[i] + dt * 2.5);
+    W.dirty[i] = 1; W.anyDirty = true;
+    if (sp < 0.01 && !up && W.hv[i] === 0 && l < 0.006 && Math.abs(W.wx[i]) + Math.abs(W.wz[i]) < 0.05 && Math.abs(W.yv[i]) < 0.05 && W.sq[i] >= 1) {
+      W.vx[i] = W.vz[i] = W.lx[i] = W.lz[i] = W.wx[i] = W.wz[i] = W.yv[i] = W.tilt[i] = 0; W.awake[i] = 0;
+      A[a] = A[end - 1]; A[end - 1] = A[A.length - 1]; A.pop(); end--; a--;
+    }
+  }
+  W.touched = false;
+}
+// (off a wall that faces (nx, nz), met at vb)
+function offWall(W, i, nx, nz, vb) {
+  const k = vb * (1 + (vb > 0.6 ? W.BACK : 0));
+  W.vx[i] += nx * k; W.vz[i] += nz * k;
+  if (vb > 1) hop(W, i, nx, nz, vb * 0.5);
 }
 
 // a soft wall's points: the ones beside a pushed one come along with it, all of it eases back to its dent
@@ -546,12 +665,13 @@ function tickFlying(world, car, dt) {
     T.x += T.vx * dt; T.y += T.vy * dt; T.z += T.vz * dt;
     T.ang += T.spin * dt;
     const g = world.heightAt(T.x, T.z) + T.wall.H / 2;
+    if (T.wall.FREE) tyreOffWalls(T, g);
     if (T.y < g) {
       T.y = g;
       if (T.vy < -1.4) {
         // a bounce: rubber, it comes up again a little and skids on
         out.landed = Math.max(out.landed, -T.vy);
-        T.vy = -T.vy * 0.38; T.vx *= 0.72; T.vz *= 0.72; T.spin *= 0.55; T.landed++;
+        T.vy = -T.vy * T.wall.LEAP; T.vx *= 0.72; T.vz *= 0.72; T.spin *= 0.55; T.landed++;
       } else {
         T.vy = 0;
         const s = Math.hypot(T.vx, T.vz), keep = s > 0 ? Math.max(0, s - 5 * dt) / s : 0;
@@ -569,6 +689,20 @@ function tickFlying(world, car, dt) {
   }
 }
 
+// a loose tyre off the solid things round its stacks, while it is no higher than they are
+function tyreOffWalls(T, g) {
+  const B = T.wall.boxes, r = 0.28;
+  for (let o = 0; o < B.length; o += 7) {
+    const far = B[o + 4] + B[o + 5] + r;
+    if (Math.abs(T.x - B[o]) > far || Math.abs(T.z - B[o + 1]) > far || T.y - g > B[o + 6]) continue;
+    const d = fromBox(B, o, T.x, T.z);
+    if (d >= r) continue;
+    const q = Math.min(r - d, 0.1), vb = -(T.vx * boxX + T.vz * boxZ);        // (out again a little a frame: one that began in the fence is not thrown)
+    T.x += boxX * q; T.z += boxZ * q;
+    if (vb > 0) { T.vx += boxX * vb * 1.45; T.vz += boxZ * vb * 1.45; if (vb > 1.5) T.spin = -T.spin; if (vb > out.landed) out.landed = vb; }
+  }
+}
+
 // the garage: every stack back where it stood, whole, and no tyres about
 // (only: one of them alone. A wall that is `off` is not there: no car meets it, Ahvenisto's rows for its rallycross)
 export function mendTyreWalls(world, only = null) {
@@ -580,6 +714,7 @@ export function mendTyreWalls(world, only = null) {
       W.dirty[i] = 1; W.anyDirty = true;
     }
     W.wake.length = 0;
+    if (W.FREE) { W.hy.fill(0); W.hv.fill(0); W.ya.fill(0); W.yv.fill(0); W.wx.fill(0); W.wz.fill(0); W.awake.fill(0); }
     if (W.SOFT) { W.wob.fill(0); W.held.fill(0); W.awake.fill(0); }
   }
   if (!only) flying.length = 0;

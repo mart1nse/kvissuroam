@@ -3064,6 +3064,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - The damp air of a street (`src/streetair.js`, a computer with the effects; `creep`, `airdeep`, `airlight`, `carmist`, `roofmist`): mist along the wet stones, a street in layers, light round lamps and before
     lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
     that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
+    Where a pixel's steps begin there is four beginnings over 2 x 2 pixels, whose mean the frame reads (27 Dec 2026, Martin, at speed: "some diagonal lines in the mist in latvia"): the usual noise for it
+    (`fract(52.98 * fract(...))`) has streaks up to the right, and what is kept over the frames holds them still on the road beside a driving car. A new small pass of soft, wide shapes takes the four, not that noise.
   - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
     market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`. It has Finland's three forms since
     27 Dec 2026 (`steamrise.js`; Martin: "the riga manhole cover steams do not look so nice"), stronger for its lighter streets (`STEAM` in `ambience.js`). What hangs over a wet street and hides it takes its share
@@ -3124,6 +3126,8 @@ the sources, the tools in order and the checks.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
+- Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
+  `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

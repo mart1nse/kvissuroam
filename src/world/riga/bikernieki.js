@@ -18,6 +18,7 @@ import { kerbBumps, kerbHeight, kerbMeshes, KERBS, kerbRuns } from './bikkerbs.j
 import { lines } from './biklines.js';
 import { sides } from './biksides.js';
 import { plants } from './bikplants.js';
+import { bikStacks, createBikTyres } from './biktyres.js';
 import PLAN from './bikernieki-plan.json';
 
 const NEAR = 500;                                     // m past the lap's box: built as the car comes this near
@@ -63,6 +64,7 @@ export function bikWorld(world) {
   exactEdge(world);
   kerbBumps(world);
   world.addSolids(PLAN.solids.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
+  bikStacks(world);
 }
 
 // what each wheel is on, to the centimetre at the tarmac's edge and on the kerbs (src/race/trackedge.js)
@@ -103,6 +105,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
   // (the map's heights carry the kerbs that world.addBump put there, the file's do not)
   const kerbNear = (x, z) => { const { out } = find(x, z); return out > -0.6 && out < 3 ? kerbHeight(x, z) : 0; };
   const bare = (x, z) => h(x, z) - kerbNear(x, z);
+  const tyres = createBikTyres(world, { phone, shadows });
   let built = false, done = false;
   function* build() {
     askBake('bikernieki-ground');
@@ -110,7 +113,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
     if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
     yield* lines(group, h, { phone });
     yield* kerbMeshes(group, bare, { phone });
-    yield* sides(group, bare, { phone, shadows });
+    yield* sides(group, bare, { phone, shadows, tyres });
     yield* plants(group, bare, { phone, shadows });
     // the verges' own blades from the tarmac or a kerb's back out, mown short; none on what is paved, gravel or bare
     if (RICH_LOOK) {
@@ -130,7 +133,9 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
   });
   return {
     group,
-    info: () => ({ built, done, runs: PLAN.runs.length, things: PLAN.things.length, solids: PLAN.solids.length }),
+    info: () => ({ built, done, runs: PLAN.runs.length, things: PLAN.things.length, solids: PLAN.solids.length, tyres: tyres.info() }),
+    tick: tyres.tick,
+    mend: tyres.mend,
     update(car) {
       if (worn && car && near(car)) worn.update(car);
       if (built || !car || !near(car) || !world.ready(car.x, car.z)) return;

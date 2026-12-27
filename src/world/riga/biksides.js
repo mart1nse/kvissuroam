@@ -11,6 +11,7 @@ import { ktx2Ready } from '../../ktx2.js';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { at, find, N, PACKED } from './biktrack.js';
 import PLAN from './bikernieki-plan.json';
+import { FREE } from './biktyres.js';
 
 const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore'];
 // a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
@@ -20,14 +21,13 @@ const BAY = {
   panel: [['panel1'], 'panelfar', 4, 42, 620, 60, 1], scuffpanel: [['panel2'], 'panelfar', 4, 42, 620, 60, 1], tallpanel: [['tallpanel'], 'tallpanelfar', 4, 42, 520, 60, 1], whitewall: [['whitewall'], 'whitewallfar', 5, 42, 620, 60, 1], oldwall: [['oldwall'], 'oldwallfar', 5, 42, 520, 60, 1],
   palewall: [['palewall'], 'palewallfar', 5, 42, 520, 60, 1], limewall: [['limewall'], 'limewallfar', 4, 42, 620, 60, 1], beltlong: [['beltlong'], 'beltlongfar', 5, 34, 520, 40, 1],
   beltwall: [['beltwall1'], 'beltwallfar', 5, 42, 620, 60, 1], beltred: [['beltwall2'], 'beltredfar', 5, 42, 620, 60, 1], belttyres: [['belttyres1', 'belttyres2'], 'belttyresfar', 5, 34, 520, 40, 1],
-  tyrestack: [['tyrestack1', 'tyrestack2', 'tyrestack3'], 'tyrestackfar', 0.64, 26, 420, 32, 1], tyrered: [['tyrered1'], 'tyreredfar', 0.64, 26, 420, 32, 1], tyreblock: [['tyreblock1'], 'tyreblockfar', 2.4, 26, 420, 32, 1],
   gwall: [['gwall1', 'gwall2', 'gwall3', 'gwall4', 'gwall5', 'gwall6'], 'far', 4.6, 90, 620, 60, 1], gravwall: [['gravwall'], 'gravwallfar', 4.1, 60, 620, 60, 1], creeper: [['creeper1', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0], creepred: [['creeper2', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0],
   pipefence: [['pipefence', 'pipefence', 'pipefenceb', 'pipefence', 'pipefence'], 'pipefencefar', 2.5, 46, 340, 48, 0], catch: [['catch'], 'catchfar', 4, 60, 420, 60, 0], trapfence: [['trapfence'], 'trapfencefar', 4, 60, 420, 60, 0],
   catchflat: [['catchflat'], 'catchflatfar', 4, 60, 420, 60, 0], trapflat: [['trapflat'], 'trapflatfar', 4, 60, 420, 60, 0],
   trapfence6: [['trapfence6'], 'trapfence6far', 6, 60, 420, 60, 0], chainlink: [['chainlink'], 'chainlinkfar', 3, 46, 300, 48, 0], rail2: [['rail2'], 'rail2far', 4, 46, 420, 60, 0], rail2foot: [['rail2foot'], 'rail2footfar', 4, 46, 420, 60, 0],
   rail3: [['rail3'], 'rail3far', 3, 46, 420, 60, 0], rail3w: [['rail3w'], 'rail3wfar', 3, 46, 420, 60, 0], whiterail: [['whiterail'], 'whiterailfar', 5, 46, 420, 60, 0], whiterailshort: [['whiterailshort'], '', 2.7, 200, 200, 60, 0], maroonrail: [['maroonrail'], 'maroonrailfar', 4.5, 46, 300, 60, 0],
   cablerail: [['cablerail'], 'cablerailfar', 4.5, 40, 300, 60, 0], stockfence: [['stockfence'], 'stockfencefar', 2.4, 40, 220, 48, 0], edging: [['edging'], '', 2, 60, 60, 40, 0], barepanel: [['barepanel'], 'barepanelfar', 6, 42, 420, 60, 1],
-  jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0], tyrerow: [['tyrerow'], 'tyrerowfar', 5.2, 34, 420, 40, 1],
+  jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0],
   crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
 };
 // (two pages of models have a cabin and a wooden pole each)
@@ -104,7 +104,7 @@ export function behind(x, z, wide = 0) {
 }
 const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
 
-export function* sides(group, h, { shadows = true, phone = false } = {}) {
+export function* sides(group, h, { shadows = true, phone = false, tyres = null } = {}) {
   let map = null, failed = false;
   for (const f of FILES) askBake(f);
   picture().then((t) => { map = t; }, (e) => { failed = true; console.warn('bik-graffiti', e?.message || e); });
@@ -118,7 +118,7 @@ export function* sides(group, h, { shadows = true, phone = false } = {}) {
   // ---- what stands once, first (a lot reads the models before any of them has gone to the card)
   const lots = new Map();
   for (const [name, x, z, yaw, up] of PLAN.things) {
-    if (!model(name)) continue;
+    if (FREE.test(name) || !model(name)) continue;            // (free stacks: biktyres.js)
     const big = BIG[name], key = big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
     let l = lots.get(key);
     if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [] }));
@@ -136,6 +136,7 @@ export function* sides(group, h, { shadows = true, phone = false } = {}) {
     for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
     yield;
   }
+  if (tyres) yield* tyres.build(group, M, h);
   // ---- the runs: a list a model, a run's bays in turn, each leaned along the ground
   const lists = new Map(), put = (name, e) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push(e); };
   let no = 0;

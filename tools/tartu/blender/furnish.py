@@ -2,6 +2,7 @@
 you are building or alreaedy built, use whatever tools needed to get photos or layouts"): spot lamps, glazed doors, niches, shutters, baths, instruments,
 framed pictures, folded walls, country chairs, antlers. On top of halls.py and sights.py; a recipe says `from furnish import *` and has all three. No photograph and no
 person of one is in here: a portrait is a soft field of colour."""
+from shapely import affinity                                             # noqa: F401
 from sights import *                                                   # noqa: F401,F403
 
 INKY, SMOKE, CLAY = 0x2c2a2b, 0x4a4643, 0xb98a6c
@@ -153,7 +154,48 @@ def ledge(k, line, s0, s1, y, col=WOOD, things=(0xd8cdb6, 0xb9a488, 0x8f7a63, 0x
     for j in range(int((s1 - s0 - 0.1) / each)): h = 0.12 + 0.12 * rnd.random(); k.lathe('lit render', *line.p(s0 + 0.18 + j * each, o * 0.55), [(0.06, y + 0.05), (0.07, y + 0.05 + h * 0.5), (0.05, y + 0.05 + h)], rnd.choice(things), 6, cap=False)
 
 
+def party(line, t, ops, y0, one, two, stop=None, jamb=None):
+    """A wall between two rooms that look different: one and two are (surface, colour, how high) of its face on the line and of the other; jamb: its openings' cheeks."""
+    i = kit('in'); inner(line, ops, y0, one[2], one[1], part=one[0]); l = back(line, t); inner(l, [Op(line.L - o.s, o.w, o.y0, o.y1, o.kind, o.n) for o in ops], y0, two[2], two[1], part=two[0]); x = 0.0
+    for o in ops: edge(i, 'lit render', line, o.pts(), 0, -t, jamb or one[1], foot=False)
+    for a, b in sorted((o.s - o.w / 2, o.s + o.w / 2) for o in ops if o.y0 < y0 + 0.5) + [(line.L, line.L)]:
+        if a - x > 0.05: post(*line.p((x + a) / 2, -t / 2), (a - x) / 2, t / 2, stop or max(one[2], two[2]), line.d)
+        x = b
+    return l
+def rubble(k, line, y0, y1, col=0xa08d7a, ops=(), n=None, stones=(0x9a9084, 0xb3a692, 0x8f7d6d, 0xa89885), big=0.24):
+    """Field stones showing in an old brick wall, a few courses of them in stretches."""
+    keep = unary_union([o.poly(0.1) for o in ops]) if ops else Polygon()
+    for _ in range(n or int(line.L * (y1 - y0) * 0.7)):
+        s, y, r = rnd.uniform(0.3, line.L - 0.3), rnd.uniform(y0 + 0.2, y1 - 0.2), big * rnd.uniform(0.6, 1.4)
+        if math.sin(s * 0.9 + 1.3 * math.sin(y * 1.1)) < -0.15: continue
+        q = Polygon([(s + r * rnd.uniform(0.75, 1.1) * math.cos(a), y + r * 0.72 * rnd.uniform(0.75, 1.1) * math.sin(a)) for a in np.arange(0, 6.2, 1.047)])
+        if not q.intersects(keep): c = rnd.choice(stones); k.face('lit render', [line.P(a, 0.03, b) for a, b in list(q.exterior.coords)[:-1]], dim(c, 0.85 + 0.3 * rnd.random()), line.N)
+def words(k, line, s, y, w, n, col=0xcfc8bc, o=0.02, h=0.035, step=0.075):
+    """Lines of small print, as bars."""
+    for j in range(n): line.sheet(k, 'lit render', s, s + w * (0.55 + 0.4 * rnd.random() if j % 6 == 5 else 0.92 + 0.08 * rnd.random()), y - step * j - h, y - step * j, col, o) if j % 6 != 0 or j == 0 else None
+def wheel(k, c, r, way, col=0x3a3230, n=12, spokes=6, w=0.04):
+    """A spoked wheel upright at c (u, v, its middle's height), rolling along `way`."""
+    q = lambda a, t: (c[0] + way[0] * t * math.cos(a), c[1] + way[1] * t * math.cos(a), c[2] + t * math.sin(a)); P = [q(2 * math.pi * i / n, r) for i in range(n)]
+    for a, b in zip(P, P[1:] + P[:1]): k.bar('lit render', a, b, w, w, col, 'az')
+    for i in range(spokes): k.bar('lit render', c, q(2 * math.pi * i / spokes, r), w * 0.6, w * 0.6, col, 'az')
+
+
 # ---------------------------------------------------------------- what stands on the floor
+def pews(k, u0, u1, v0, v1, look, step=1.0, col=0xece3cc, trim=0x7d5438, high=1.12):
+    """Rows of church pews with shaped ends, those who sit there looking `look`; trim: the edge on their ends and backs."""
+    along = abs(look[0]) > 0.5; w = 1 if look[0] + look[1] > 0 else -1; L = (u1 - u0) if along else (v1 - v0); y = H.floor
+    END = [(-0.36, 0.0), (0.3, 0.0), (0.27, 0.3), (0.33, 0.52), (0.2, 0.66), (-0.08, 0.72), (-0.16, 0.95), (-0.12, high), (-0.25, high + 0.09), (-0.37, high)]
+    for j in range(int(L / step + 0.1)):
+        x = 0.42 + step * j if w > 0 else L - 0.42 - step * j; a, b = ((u0 + x, v0), (u0 + x, v1)) if along else ((u0, v0 + x), (u1, v0 + x)); l = Line(a, b, look)
+        l.block(k, 'lit wood', 0.04, l.L - 0.04, -0.2, 0.25, y + 0.42, y + 0.47, dim(trim, 1.1), 'baz'); l.block(k, 'lit wood', 0.04, l.L - 0.04, -0.29, -0.23, y + 0.12, y + high - 0.06, col, 'baz'); l.block(k, 'lit wood', 0.0, l.L, -0.32, -0.19, y + high - 0.06, y + high, trim, 'az')
+        for s in (0.0, l.L):
+            for e in (-1, 1): k.face('lit wood', [l.P(s + e * 0.035, o, y + h) for o, h in END], col, (e * l.d[0], e * l.d[1], 0))
+            for (o, h), (p, g) in zip(END[2:], END[3:]): k.face('lit wood', [l.P(s - 0.04, o, y + h), l.P(s + 0.04, o, y + h), l.P(s + 0.04, p, y + g), l.P(s - 0.04, p, y + g)], trim, (l.n[0] * (g - h), l.n[1] * (g - h), o - p + 0.01))
+        post(*l.p(l.L / 2), l.L / 2, 0.26, y + 1.0, l.d)
+def carpet(k, poly, y, col=0xb8353a, hem=0xd9b98a, w=0.12):
+    """A runner with a pale stripe along its edges."""
+    a, b, c, d = poly.bounds; tiles(k, 'lit render', poly, y, 1.4, lambda u, v: dim(col, 0.95 + 0.1 * rnd.random()), 1); wide = c - a > d - b
+    for e in (0, 1): q = (b + 0.16 if e == 0 else d - 0.16 - w) if wide else (a + 0.16 if e == 0 else c - 0.16 - w); tiles(k, 'lit render', box(a, q, c, q + w) if wide else box(q, b, q + w, d), y + 0.006, 3.0, hem, 1)
 def country(k, u, v, way, col=0x8a5a38, y=None):
     """A country chair: a thick seat on four splayed legs, a board for its back with a heart cut out; whoever sits in it looks along -way."""
     f = fy(u, v) if y is None else y; l = Line((u + way[1] * 0.22, v - way[0] * 0.22), (u - way[1] * 0.22, v + way[0] * 0.22), way); l.block(k, 'lit wood', 0, 0.44, -0.21, 0.2, f + 0.42, f + 0.47, col, 'b')

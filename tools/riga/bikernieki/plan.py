@@ -38,6 +38,8 @@ RUN = {
 # how high its model stands (m), for the kinds whose height differs from place to place
 HIGH = {'barepanel': 1.7, 'block': 0.65, 'long': 0.65, 'mossy': 0.65, 'painted': 0.64, 'jersey': 0.96, 'jerseygrey': 0.83, 'pitwall': 0.9, 'panel': 0.92, 'scuffpanel': 0.92, 'tallpanel': 1.2, 'whitewall': 0.9, 'oldwall': 0.8, 'palewall': 0.8, 'limewall': 0.65, 'pipefence': 1.73, 'catch': 3.3, 'trapfence': 3.16,
         'trapfence6': 3.16, 'catchflat': 3.2, 'trapflat': 3.2, 'chainlink': 1.78, 'rail2': 1.05, 'rail2foot': 1.05, 'rail3': 1.0, 'rail3w': 1.0, 'whiterail': 0.75, 'whiterailshort': 0.85}
+# stacks bound to nothing: bodies a car sends off (src/world/riga/biktyres.js), so nothing solid here
+FREE = re.compile(r'^tyre(stack|red|block|row|short)\d*$')
 # a thing as a car meets it: boxes [u0, u1, v0, v1, tall]; the rest is only seen
 ROOM = {
     'gantry': [(-17.7, -16.6, -0.3, 0.8, 9), (16.6, 17.7, -0.3, 0.8, 9)], 'tower': [(-1.9, 2.6, -0.4, 7.4, 9)], 'pitbuilding': [(-10, 6.9, 0, 7.4, 5)], 'mast': [(-2.5, 2.5, -1, 4, 9)],
@@ -364,11 +366,13 @@ def main():
     ring = shapely.Polygon(F.L).symmetric_difference(shapely.Polygon(F.R)).buffer(0)
     firm = []
     for k, s, l, *_ in P['runs']:
-        if RUN[k][1] is None:
+        if RUN[k][1] is None or FREE.match(k):
             continue
         d = dense(np.array(l).reshape(-1, 2), 0.5)
         firm += boxes(xz(d[:, 0], d[:, 1]), RUN[k][1], RUN[k][2], RUN[k][3], s if l[0] <= l[-2] else -s)
     for n, x, z, yaw, y in P['things']:
+        if FREE.match(n):
+            continue
         c, s = np.cos(yaw), np.sin(yaw)
         for u0, u1, v0, v1, tall in ROOM.get(n, ROOM.get(re.sub(r'\d+$', '', n), [])):
             u, v = (u0 + u1) / 2, (v0 + v1) / 2

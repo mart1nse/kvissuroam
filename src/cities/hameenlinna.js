@@ -2,6 +2,7 @@
 // page of its own, loaded on Hämeenlinna's pages alone (src/start.js). The order is the one main.js had them in.
 export { STREET_CARS, CAR_LISTS } from './hameenlinna-cars.js';
 export { hmlPlacesWorld, createHmlPlaces } from '../world/hml/places.js';
+export { hallsWorld, createHalls } from '../world/hml/halls.js';      // (the sights one drives into)
 export { createHmlTown } from '../world/hml/town.js';
 export { createKerbWalks } from '../world/hml/kerbwalk.js';
 export { createHouseParts } from '../world/hml/houseparts.js';

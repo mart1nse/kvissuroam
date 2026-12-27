@@ -753,3 +753,25 @@ the circuit. CLAUDE.md, "Worn streets".
 glass as a colour among the metal's (0x232b35), so the game takes those faces out as the building comes (`takeGlass` in `src/world/landrooms.js`, `GLASS` in
 `src/world/hml/paddock.js`) and puts rooms behind them: race control half lit, a café in the south block. A change of that colour in `build.py` is a change there.
 The lamps over the garage doors, at the hall and by race control's doors are `lampsOf` in the same file.
+
+## Sights one drives into (27 Dec 2026)
+
+Martin: "find 5-10 places/buildkings/landmarks in every city (every one we have) and make them possible to drive into. try to locate the exact door locations and if possible floor plan etc." Helsinki's way
+(`tools/hel/README.md`, the section of the same name: the kit, the traps, what runs after a change). Each sight is two recipes in `tools/hel/blender/`: `<name>.py` its outside, measured on the laser survey's own
+outline, eaves and ridges, with its doorways open, and `in_<name>.py` its halls. `massing.py` is the kit for old houses of few flat walls and great roofs (`grown`, `wall`, `slope`, `eave`, `boulders`, `opening`).
+
+| Sight | Ways in | Known (the laser survey, photographs, what is written of it) | Guessed |
+|---|---|---|---|
+| Häme Castle, `hamelinna.py` | the old doorway, the doorway to the lake | the square keep round its open court, stone below and brick above, brick vaults, the old doorway's side, the King's Hall under white star vaults | the King's Hall and the armour stand on the ground floor, as a car cannot climb to them; one level all through; the doorway to the lake, the openings' width |
+| Hämeenlinna Church, `hmlkirkko.py` | the west door, the south door | the round hall of 1798 under its dome, the four arms of 1892, the golden altarpiece in the eastern recess, the round pulpit | the galleries' depth, the organ, the pews' rows, the doors' width |
+| Railway station, `hmlasema.py` | the forecourt, the platform | the outline, both fronts of 1921, the green hall under its white vault, the restaurant beside it | the wing's windows, the hall's exact size, the restaurant's depth, the kiosk; two doors at each end are one of 3.2 m |
+| Art Museum, `taidemuseo.py`, `in_taidemuseo.py` | the yellow granary's portal, the red one's door, both from the yard | both outlines and roofs, the fronts of 1838 and 1852, their glazed lanterns | nearly all of the inside, the sides nobody photographed; pictures are fields of colour |
+| Vanaja Church, `vanaja.py` | the west door, the porch | outline and roofs, the gables, porch and bell tower, one nave under star vaults, the carved altar cabinet, the pulpit | the vaults' pattern, where the furniture stands, the side windows, the tower's height to a metre or two |
+| The Old Prison by the castle, `vankila.py` | the yard's gable, the castle's side, the far gable | outline, gables, windows, the hall of cells open through three storeys, its galleries, brackets, nets and doors, a furnished cell | the far gable and its door, the back, the hall's width; its floor lies some metre lower than in life, at the yard's height, so that a car gets in |
+
+- In the game: a line in `src/world/hml/halls.js`, the ways the tests drive in `src/world/hml/halls/drives.mjs`. No people, no face on a picture, no real firm's name.
+- A house on a knoll or a slope says `H.cut` (an outline and a height): the map's ground ends clean at its walls. Without it a wedge of grass lies along the inside of a wall.
+- In a narrow way the door leaves are folded round against the wall (`gate(..., leaves='flat')`), or a car that turns at once hangs on one.
+- What is drawn solid is solid to its end: the prison's stairs stopped a car 0.7 m short of their landing, and the wall test went on behind them.
+- After a change: `node tools/coplanar.mjs public/data/hml/bake [name]` and `.../bake/halls [name]`, then `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=hameenlinna <name>`
+  (`only=drives`, `walls`, `touch` side by side) and `marks-test.mjs city=hameenlinna only=<its line>`.

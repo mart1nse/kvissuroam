@@ -149,6 +149,16 @@ const HML_DRIVES = [
   ['cars: through the drift camp', 3890, 2082, 3920.7, 2131.2, { over: 1 }],
   ['the road out to the works, past the old edge of the map', 5001.8, 2677.8, 5088.5, 2655.5, { over: 1 }],
   ['cars: the works\' hall stops it', 5535, 2850, 5575, 2845, { stop: 38 }],
+  // (sights one drives into, 27 Dec 2026)
+  ['castle: by the old doorway into the vaulted hall', 2299.3, 109.1, 2291.3, 101.6, { over: 1 }],
+  ['church: in by the west door', 2611.9, 859.8, 2625.0, 854.8, { over: 1 }],
+  ['church: its wall stops it', 2614.1, 865.4, 2627.1, 860.4, { stop: 12 }],
+  ['station: through to the platform', 3259.2, 285.8, 3276.3, 268.9, { over: 1 }],
+  ['museum: into the yellow granary', 3094.7, 762.8, 3083.4, 766.9, { over: 1 }],
+  ['museum: into the red granary', 3135.7, 745.0, 3146.9, 740.7, { over: 1 }],
+  ['Vanaja church: in by the west door', 4512.8, 2933.1, 4526.1, 2935.3, { over: 1 }],
+  ['prison: through the hall of cells', 2264.4, 201.0, 2238.5, 158.2, { over: 1 }],
+  ['prison: its long wall stops it', 2242.9, 196.5, 2254.9, 189.2, { stop: 12 }],
 ];
 const only = arg('only', ''), city = arg('city', process.env.CITY || 'helsinki'), ROOM = new URL(`../${city}/drives/`, import.meta.url);
 // (Riga's and Tartu's stand beside their recipes, a file a place)

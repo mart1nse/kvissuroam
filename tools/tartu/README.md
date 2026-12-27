@@ -173,6 +173,10 @@ towards the lane, v in from the road.
   furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
 - What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
 - `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
+- Behind it (the same day; "add a terrace behind it ... a 40 year old 180cm tall man ... making the last finishing touches of building it ... a tünnisaun which is steaming"): `elva/terrass.py` has
+  the terrace, what stands on it and the barrel sauna, baked with the house. `WORK` there is where the last boards are missing; the man (`builder` in `tools/heroes/blender/people.py`, his drill in
+  `gear.py`) kneels at it by the clock all players share (`src/world/elvabuilder.js`). The steam is Estonia's own air (`STEAM_35B`, the places by hand of `src/world/ee/air.js`: another city's file
+  can say `STEAM_OWN` too). Nobody can drive onto the terrace. The photographs it was made after are private: none in the repository.
 
 ## Shopping centres and halls one drives into
 
@@ -271,7 +275,13 @@ station (`jaamin.py`), the church (`kirikin.py`), the Sadolin sports hall (`spor
   (`src/world/prn/marksfine.js`), or gets its hole in its own recipe (`src/world/rpl/remaster.json`'s: `tools/rpl/blender/landmarks.py`, `places.py`).
   Only Okta is drawn whole anew, as the survey has it as a plain block.
 - A door is where the real one is, about 3 m wide where it is 1.2 to 2 in life. What was read off a photograph and what is a guess is said at each
-  recipe's head; no plan of any of them was found, so the rooms are made up after what the house is for and the pictures there are of it.
+  recipe's head.
+- The rooms are what photographs of them show since the same evening (he: "would you be able to do a realism update to all the insides you are building or
+  alreaedy built, use whatever tools needed to get photos or layouts"): colours, floors, ceilings, lamps and furniture of eleven of the twelve, off the houses'
+  own and the tourist boards' pictures (visitestonia.com, visitparnu.com, hga.ee, visitraplamaa.ee, raplakultuur.ee, failedarchitecture.com and the like, for
+  looking at only: none in the repository), and the Mud Baths' rooms where their architects' floor plan has them. Of the station nothing was found, nor a plan of
+  the other houses: where a room lies there follows the outline, the windows and the doors. What such rooms are furnished with is `furnish.py` over `sights.py`:
+  spots on rails, lamps in balls of slats, doors, pianos, pools, pews, pictures, folded and slatted walls.
 - Ground that stands higher than a floor (a house in a slope, a cellar step) is brought down inside the walls by itself (`dig`), and what the map draws
   coarser than the walls is cut along them (`cuts`, `world.groundCuts`). `begin(..., banked=True)` for a house drawn anew that stands in a bank.
 - The map's lamps, signs and benches inside a hall or before its doors are left out (`hallsClear`), the low mist stays out of a house that is drawn anew
@@ -385,6 +395,11 @@ The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
+
+Aparaaditehas on Riia (`aparaat.py`, outside and inside, the survey's house 2321 taken out): in by the gateway on Kastani, whose ceiling carries the two wings over it, round
+the open yard (the map's own ground), through between the bookshop and the café to Riia, along the bar of Kolm Tilli, through Armastuse saal to the gallery. Known: the outline,
+heights and roofs (the laser flight), the fronts, the signs and what stands in the yard (the slanted air photographs, aparaaditehas.ee), the doors (OpenStreetMap), how the rooms
+look (the house's own pictures of them). Guessed: each room's length and width, the furniture, that the gallery is beside the hall, the doors' width (4 m). Route `aparaat`.
 
 The Gunpowder Cellar on Toomemägi (`pyssihall.py`, front, yard and vault): in from the yard by any of its three doorways, round the floor under the vault past the bar and the stage. It lies UNDER a hill that stays
 as it is: `H.hill` in a recipe (the floor's height, the lip of the hill behind the front's top, how far along the front the ground is set anew, `lean` for buttresses) and `src/world/tartu/hillhall.js`,

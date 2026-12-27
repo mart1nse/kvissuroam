@@ -40,7 +40,6 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   menu.prepend(v); document.body.classList.add('gm');
   // (the garage's own things keep working in their new places: the name and plate, TYRES, LAP TIMES, CONTROLS, Ko-fi, DRIVE)
   const drive = $('#drive'), side = $('.gx', v); side.append(...['#menuleft', '#menuside'].map((s) => $(s)).filter(Boolean)); $('.rgo', v).append(...[drive, $('#kofi')].filter(Boolean));
-  if (!phone && $('#driver', v)) $('.logo', v).after($('#driver', v));      // (room beside the logo on a computer)
   const pageEl = $('.r2p', v), bg = $('.r2bg', v), carsEl = $('.r2cars', v), allEl = $('.gmcars', v); let row = null, map = null, town = null, all = null, shown = '', off = 0, began = T[S.track].city, offT = 0, wait = '';
   const isTown = () => S.mode === 'free', isMap = () => S.mode !== 'tracks', mapNow = () => (isTown() ? town : map), cc = () => T[S.track].cc, em = () => parseFloat(getComputedStyle(v.firstChild).fontSize);
   // (how much of the screen lies over the maps: asked in every frame of theirs, so measured when the garage's size changes alone)

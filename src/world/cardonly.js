@@ -80,6 +80,9 @@ export function cardOnlyLevels(tex) {
   tex.onUpdate = () => { tex.onUpdate = null; if (!on) return; for (const m of tex.mipmaps) m.data = null; if (tex.image?.data) tex.image.data = null; };
   return tex;
 }
+// A packed picture whose levels the page has let go once they were on the card (the ground's photos, the painted fronts, a car's
+// body): thrown away since, there is nothing left to send of it.
+export const levelsGone = (tex) => !!tex?.isCompressedTexture && tex.mipmaps[0]?.data === null;
 // A ground photo unpacked for the graphics card ahead of time (createImageBitmap, src/world/terrain.js) is held twice the
 // same way, 4 MB a tile, in memory the browser counts and the page's own figures do not: let go once it has been sent.
 export function cardOnlyPhoto(tex) {

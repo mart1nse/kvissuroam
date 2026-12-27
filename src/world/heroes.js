@@ -15,7 +15,7 @@ import { boyFine } from './herofine.js';
 import { STRIDE } from './kids.js';
 
 export const HEROES = TOOME_PREVIEW && new URLSearchParams(location.search).get('heroes') !== '0';
-const MADE = 1;                                                  // (raise it when gear.bin changes)
+const MADE = 2;                                                  // (raise it when gear.bin changes)
 const NAMES = ['mint', 'lilac'], SIZE = 0.79;                    // (the two boys, in the order of BOYS in kids.js, and how big they are drawn)
 let solid = null, clear = null;
 

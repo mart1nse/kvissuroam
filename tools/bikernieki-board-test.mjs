@@ -1,6 +1,7 @@
 // The Biķernieki lap on Riga's LAP TIMES (behind ?riga=1; src/race/bikernieki.json): a robot's lap in the real game goes to Riga's room (a Lobby over
 // node:sqlite, as tools/rapla-sm-board-test.mjs has Rapla's) with its split times, the record's drive is sent after it and passes the room's own checks
-// (gates, crashes, the car, the course's limits), the board shows it, and a lap quicker than the least believed is not kept.
+// (gates, crashes, the car, the course's limits), the board shows it, a press on its time plays it round the lap, and a lap quicker than the least
+// believed is not kept.
 //   node tools/bikernieki-board-test.mjs [port=5198] [secs=230]        (vite dev server; Playwright; about 3 minutes)
 import { register, createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
@@ -27,6 +28,8 @@ const sql = { exec: (q, ...a) => { const st = db.prepare(q); return cursor(/^\s*
 const room = new Lobby({ id: idOf('riga'), storage: { sql, setAlarm: () => Promise.resolve() }, setWebSocketAutoResponse() {}, getWebSockets: () => [], getWebSocketAutoResponseTimestamp: () => new Date(), acceptWebSocket() {}, blockConcurrencyWhile: (f) => f(), waitUntil() {} },
   { LOBBY: { idFromName: idOf, get: () => null }, STATS: { idFromName: () => 1, get: () => ({ addLoad: () => Promise.resolve(true), addRace: () => Promise.resolve() }) } });
 check(room.city === 'riga', "Riga's room knows its city", room.city);
+// (the server's lap clock left out, as in tools/rx-replay-test.mjs: this robot drives its lap in seconds; the clock is every track's own test)
+room.lapClock = () => '';
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const posted = [], replays = [], answers = [], ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
@@ -39,6 +42,10 @@ await ctx.route('**/api/**', async (r) => {
   if (q === '/api/replay' && post) replays.push(r.request().postDataJSON());
   // (a ticket from ten minutes back, signed by the room: the robot drives its lap in a few seconds of the clock)
   if (q === '/api/ticket' && riga) { const s = `${(Date.now() - 600000).toString(36)}.0123456789abcdef`; return r.fulfill({ json: { key: `${s}.${await room.sign(s)}` } }); }
+  if (q === '/api/replay' && riga && !post) {                                    // (packed bytes, with the room's own headers)
+    const res = await room.fetch(new Request(`https://www.linnaring.com${q}${u.search}`, { headers: { 'cf-connecting-ip': '10.1.2.5' } }));
+    return r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
+  }
   if (['/api/board', '/api/top', '/api/lap', '/api/replay', '/api/mark'].includes(q) && riga) {
     const [status, body] = await ask(`${q}${u.search}`, post ? 'POST' : 'GET', post ? r.request().postData() : undefined, '10.1.2.5');
     if (post) answers.push(`${q} ${status} ${body.slice(0, 200)}`);
@@ -78,9 +85,8 @@ const l = posted[0];
 check(!!l && (l.track || 'toome') === 'toome' && l.splits?.length === 2 && !!l.k, 'sent to the server as the lap of the city, with its split times and ticket', JSON.stringify(l || null).slice(0, 220));
 const kept = () => db.prepare("SELECT name, car, ms, splits, cp, hold FROM laps").all();
 const rep = answers.filter((a) => a.startsWith('/api/replay'));
-// (judged in this order: its gates, crashes, the car, the course's own limits, last the server's clock, which this robot outruns)
 check(answers.some((a) => /^\/api\/lap 200/.test(a)), "Riga's room takes the lap", answers.filter((a) => a.startsWith('/api/lap')).join(' | '));
-check(replays.length >= 1 && rep.length >= 1 && rep.every((a) => /replay 200|refused: clock/.test(a)), "the record's drive passes the room's gates, car check and limits (refused for nothing but the clock)", rep.join(' | ') || 'none sent');
+check(replays.length >= 1 && rep.length >= 1 && rep.every((a) => /replay 200/.test(a)), "the record's drive passes the room's gates, car check and limits", rep.join(' | ') || 'none sent');
 if (l) {
   const now = new Date().toISOString();
   sql.exec('DELETE FROM laps');
@@ -95,6 +101,18 @@ if (l) {
   await p.waitForFunction(() => /ROBOT/i.test(document.querySelector('#board')?.innerText || ''), null, { timeout: 20000 }).catch(() => {});
   const txt = await p.$eval('#board', (e) => e.innerText).catch(() => '');
   check(/BIKERNIEKI/.test(txt) && /ROBOT/i.test(txt), 'the board on the page shows BIKERNIEKI with it', txt.replace(/\s+/g, ' ').slice(0, 200));
+  // the replay: a press on the time, and the camera goes round the course (nothing drawn meanwhile: a replay's clock follows the frames)
+  await p.evaluate(() => { __game.renderer.render = () => {}; });
+  check(await p.$$eval('#board .rp', (e) => e.length) > 0, "its time is marked as one to watch");
+  await p.click('#board .rp:visible', { timeout: 15000 }).catch((e) => console.log('     click:', e.message.slice(0, 160)));
+  await p.waitForFunction(() => __game.watch?.()?.active, null, { timeout: 60000 }).catch(() => {});
+  const way = await p.evaluate(async (P) => {
+    const out = [], c = __game.camera.position;
+    for (let k = 0; k < 6; k++) { let d = 1e9, at = 0; P.forEach((q, i) => { const e = Math.hypot(c.x - q[0], c.z - q[1]); if (e < d) { d = e; at = i; } }); out.push([at, +d.toFixed(1)]); await new Promise((f) => setTimeout(f, 3000)); }
+    return { on: !!__game.watch?.()?.active, out };
+  }, LAP.pts);
+  const gone = (way.out[5][0] - way.out[0][0] + LAP.pts.length) % LAP.pts.length;                  // (it may begin just before the line)
+  check(way.on && gone > 10 && gone < LAP.pts.length / 2 && way.out.every((w) => w[1] < 30), 'and plays round the lap', JSON.stringify(way.out));
 }
 await b.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');

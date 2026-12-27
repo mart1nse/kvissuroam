@@ -465,6 +465,11 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   spawn places for drift (before the gantry)"; just past the line until then). So the laps' clocks begin beside its box, as for anybody over the line. But it was the run that was
   asked for (`asked`): the course's edges glow in the circuit's place until the road parts, and the walls give as below while the car is sideways, the first that does ending the
   lap without a word.
+- The Rocket (Martin, 27 Dec 2026: "open up tesla for ahvenisto drifting"): it was never kept out, but from the DRIFT button its screen said NO THRUST OR FLIP ON A TIMED RUN, the laps' clocks
+  running beside the box from the line on. THRUST works now for whoever is out for a run (`thrust` in `src/race/ahvdriftlap.js`, `runThrust` in `src/main.js`), those clocks are over with its first breath
+  (`lapsOff`), and it earns nothing: while the nozzles blow the car counts as driving straight, for points, zones and judges, a spin and a crash as ever (`gas` in the judge's `step`; each sample of a drive
+  has it among its flags, `BLOWS`, so the server reads the same). A drive with THRUST in it is judged by the car check with the gas allowed, any other by the motors and tyres alone. No FLIP on a run
+  (`noFlip`). `RUN_V` as it was: no kept run had a Rocket in it. In simulated runs that came to the finish, 4 to 7 s of it cost an eighth of the points and more.
 - The walls give a little while no timed lap runs (`world.softWalls`, `src/cars/softwall.js`; Martin: "make the surface of the walls just a touch
   softer too, so you can just get away with a few brushes there"): a cushion of 22 cm and a push that turns the car less. A tail that brushes
   the wall at 3 m/s was turned by 72 degrees a second at once and the slide was gone; 7 now, and it goes on. A crash at 9 m/s is a crash. Every other

@@ -39,6 +39,7 @@ import { layUnderLeaves } from './world/leaftop.js';
 import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, START as CARD_START } from './cardframes.js';
 import { createHold } from './hold.js';
+import { drawn, learnFrom, sentAhead } from './cardfree.js';
 import { createDynres, cardLate } from './dynres.js';
 import { createCardTrust } from './cardtrust.js';
 import { createSpotSharp } from './spotsharp.js';
@@ -75,7 +76,7 @@ import { createProps } from './world/props.js';
 import { thinProps, handZones } from './world/propspacing.js';
 import { createParked } from './world/parked.js';
 import { setFrontPacking } from './world/packfront.js';
-import { setCardOnly } from './world/cardonly.js';
+import { levelsGone, setCardOnly } from './world/cardonly.js';
 import { createFarPlace, setFarPlaces } from './world/farplace.js';
 import { kitFile } from './world/blenderkit.js';
 import { askWallGrain } from './world/prn/wallgrain.js';
@@ -461,7 +462,9 @@ CAR_KINDS.samples = aaSamples;     // (what a see-through car is drawn by: src/c
 let sentNow = 0;                 // pictures sent that way since the last frame's building began
 let carSent = 0;                 // (and a step of another player's car, or of what stands ahead: `cardStep`)
 let warmerOut = 0;               // frames in a row the warmer was left out after a long step of the queue (a phone hurried: see frame)
-const sendTex = (tex) => { sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
+// (not one that was thrown away while it waited for its turn, a ground photo the car has left behind: its page's copy is gone, and what went was empty.
+// Seen on an office laptop's drive through Tartu, 27 Dec 2026)
+const sendTex = (tex) => { if (levelsGone(tex) && !warmer.onCard(tex)) return; sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
 jobs.setUploader(sendTex);
 // Another player's car on its way to the graphics card, before it is first drawn (Martin 2026-11-25, 85 to 95
 // online: "some stutters every now and then" on a desktop whose frame times read fine). A kind of car's pictures
@@ -483,7 +486,8 @@ let cardRT = null, cardMesh = null, cardCam = null, cardWait = 0;
 // phone while a street comes in, and such a card (Apple's, most phones') starts and ends a pass for each, and builds a program anew for a new sort of list, all for a
 // triangle nobody sees. three.js hands every list of a shape over as it goes through the scene, whether its material shows or not; the list of triangles goes in the drawing itself, of none of them.
 const SEND_DRAW = params.get('senddraw') === '1';
-function sendBuffer(pos, name, attr, index) {
+// `of`: the shape the list is of, or the piece of copies whose places or colours it is: src/cardfree.js
+function sendBuffer(pos, name, attr, index, of) {
   if (!cardRT) {
     cardRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
     cardMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false }));
@@ -501,7 +505,7 @@ function sendBuffer(pos, name, attr, index) {
   const was = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, clears = renderer.autoClear;
   renderer.shadowMap.autoUpdate = false;
   if (!SEND_DRAW) { renderer.autoClear = false; cardMesh.material.visible = !!index; }
-  try { renderer.setRenderTarget(cardRT); renderer.render(cardMesh, cardCam); }
+  try { renderer.setRenderTarget(cardRT); renderer.render(cardMesh, cardCam); learnFrom(g, renderer); sentAhead(of); }
   finally {
     renderer.setRenderTarget(was); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = clears;
     // (let go of the borrowed buffers: the stand-in is never disposed, which would free them on the card)
@@ -534,7 +538,7 @@ function toCard(obj) {
           if (obj.userData.dropped) return;
           // (a buffer that would take the step past CARD_MB starts the next frame's)
           if (n > 0 && n + size(a) > CARD_MB * 1048576) { n = 0; yield 4e5; }
-          if (k) sendBuffer(pos, k, a, null); else sendBuffer(pos, '', null, a);
+          if (k) sendBuffer(pos, k, a, null, g); else sendBuffer(pos, '', null, a, g);
           n += size(a);
         }
       }
@@ -1957,6 +1961,8 @@ function dynresPut(s) {
   console.info(`sharpness: ${Math.round(s * 100)} % of the frame (${dynres.why})`);
 }
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
+  // (first what nobody can see: on such a card every frame with any of the mirror's work in it is late, so that work goes into fewer frames)
+  reflect && ["the mirror's work in fewer frames", () => { reflect.packed = true; }, () => { reflect.packed = false; }, () => !reflect.on],
   reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
   waterMirror && ["the water's true mirror at two pictures a second", () => { waterHeld = true; }, () => { waterHeld = false; }],
   // (a fourth: the step changes nothing now, its look's value at 0, so the hold goes past it; Martin, 20 Dec 2026, fog
@@ -2703,7 +2709,7 @@ async function boot() {
     // (a car's shaders compiled and its textures sent to the graphics card, one a frame, before it is shown)
     // (and the first use of its shader programs made ahead, a program a frame: see firstUse in src/warm.js)
     // (and its model: see toCard, whose own one-pixel drawing is made ready here, behind the loading screen)
-    { const g = new THREE.PlaneGeometry(1, 1); sendBuffer(g.attributes.position, '', null, g.index); g.dispose(); }
+    { const g = new THREE.PlaneGeometry(1, 1); sendBuffer(g.attributes.position, '', null, g.index, g); g.dispose(); }
     carModels.setCarWarmer(async (obj) => {
       await warmer.ready(obj);
       await toCard(obj);
@@ -2971,7 +2977,7 @@ async function boot() {
   centreMarks = TALLINN ? createCentreMarks(scene, world, { rails: !TLN_PREVIEW || params.get('rails') === '0' }) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
   roadWear = createRoadWear ? createRoadWear(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset, send: sendTex, keep: () => !!piritaHold(), sound: (kind, level) => audio.rubber?.(kind, level) }) : null;      // wheel tracks, stopping zones, cracks and broken edges of the new cities' streets (src/world/roadwear.js)
-  pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
+  pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride, keep: () => !!piritaHold() }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
   crownStreets(world);                                       // a few old streets of stone stand higher in their middle (src/world/crown.js)
   settFeelStart(world);
   driveIns = DRIVE_IN && createHalls ? createHalls(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) }) : null;
@@ -3576,7 +3582,8 @@ async function boot() {
   if (HML && parts[CITY].createDriftRuns) {
     driftRuns = parts[CITY].createDriftRuns({
       scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n), chime: (k) => audio.chime?.(k),
-      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, halo: hmlTrack?.driftHalo, sign: hmlTrack?.forkSign,
+      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, halo: hmlTrack?.driftHalo,
+      lapsOff: (asked) => { if (race.running) race.cancel(asked ? '' : 'THRUST · LAP CANCELLED', false, 'off', asked); if (rx?.counting) rx.cancel(); }, sign: hmlTrack?.forkSign,
       onMark: (e, ms) => mp.runMark(e, ms), onRun: (run, trace) => mp.sendRun(run, trace),
       onEvent: (k) => { if (k === 'start') timedOn('toome'); },
     });
@@ -5716,8 +5723,8 @@ async function aheadPass(x, z, t0) {
     for (let mb = 0; geos.length && mb < AHEAD_MB && performance.now() - f0 < 12;) {
       const [g, n] = geos.pop(), pos = g.attributes.position;
       try {
-        for (const k in g.attributes) if (listBytes(g.attributes[k])) sendBuffer(pos, k, g.attributes[k], null);
-        if (g.index) sendBuffer(pos, '', null, g.index);
+        for (const k in g.attributes) if (listBytes(g.attributes[k])) sendBuffer(pos, k, g.attributes[k], null, g);
+        if (g.index) sendBuffer(pos, '', null, g.index, g);
       } catch (err) { console.warn(err); }
       mb += n / 1048576;
     }
@@ -5758,7 +5765,7 @@ function cardAhead() {
   geos.sort((a, b) => away(a[2]) - away(b[2]));
   const size = listBytes;
   const live = (o) => { for (let q = o; q; q = q.parent) { if (q === scene) return true; if (!q.visible) return false; } return false; };
-  const list = geos.filter(([g]) => !g._listeners?.dispose?.length);
+  const list = geos.filter(([g]) => !drawn(g));
   const px = (t) => (t.image?.width || t.image?.naturalWidth || 0) * (t.image?.height || t.image?.naturalHeight || 0);
   aheadStart = { pictures: texs.size, MP: +([...texs.keys()].reduce((n, t) => n + px(t), 0) / 1e6).toFixed(1), models: list.length, MB: +(list.reduce((n, q) => n + q[1], 0) / 1048576).toFixed(1), ms: +(performance.now() - t0).toFixed(1), mode };
   if (!texs.size && !list.length) return;
@@ -5771,12 +5778,12 @@ function cardAhead() {
       }
       let n = 0;
       for (const [g, , o] of list) {
-        if (g._listeners?.dispose?.length || !live(o)) continue;       // (drawn meanwhile, or gone)
+        if (drawn(g) || !live(o)) continue;       // (drawn meanwhile, or gone)
         const pos = g.attributes.position;
         for (const [k, a] of [...Object.entries(g.attributes), ['', g.index]]) {
           if (!size(a)) continue;
           if (n > 0 && n + size(a) > CARD_MB * 1048576) { n = 0; yield 4e5; }
-          if (k) sendBuffer(pos, k, a, null); else sendBuffer(pos, '', null, a);
+          if (k) sendBuffer(pos, k, a, null, g); else sendBuffer(pos, '', null, a, g);
           n += size(a);
         }
       }
@@ -6542,11 +6549,12 @@ let shrinkTick = 0, tileTimer = 0, hudTimer = 0, elapsed = 0, mapTimer = 0;
 const s0Short = () => CARS[carId].short.toUpperCase();
 const idle = {};
 const aloft = {};                  // our car as the things on the ground see it while it flies a kickflip
-let rocketOff = false, flipOff = false;   // the thrusters' buttons do nothing just now (waiting for a start); no kickflip (a race, a timed lap)
+let rocketOff = false, flipOff = false, runThrust = false;   // the thrusters' buttons do nothing just now (waiting for a start); no kickflip (a race, a timed lap)
 let flipWas = false, boostWas = false;   // FLIP / BOOST held last frame (a press where it does nothing says why, once a press)
 // (Martin 27 Nov: "if a lap is ongoing, then quick small text pops up somewhere" when FLIP or X is pressed)
 const flipWhy = (w = 'FLIP') => (rocketOff ? `NO ${w} BEFORE THE START` : raceMode?.ghost ? `NO ${w} IN A RACE`
-  : stage?.running ? `NO ${w} ON STAGE` : (race?.running || velo?.running || ((RAPLA || HML || RX_FAR) && rx?.running)) ? `NO ${w} ON A TIMED LAP` : `NO ${w} ON THE TRACK`);
+  : stage?.running ? `NO ${w} ON STAGE` : (race?.running || velo?.running || ((RAPLA || HML || RX_FAR) && rx?.running)) ? `NO ${w} ON A TIMED LAP`
+  : driftRuns?.noFlip ? `NO ${w} ON A DRIFT RUN` : `NO ${w} ON THE TRACK`);
 
 // Coming back from another tab: the first frames arrive late and unevenly while the browser warms
 // up again. Don't count them as a struggling device, and ease the step size back in instead of
@@ -7110,7 +7118,10 @@ function frame(ts) {
       // with them, he: "perhaps some records had used it, let it be perhaps there if yes")
       ctl.flipOff = flipOff = !!(raceMode?.ghost || race?.running || stage?.running || velo?.running
         || (RAPLA && (rx?.running || race?.near || rx?.on)) || ((HML || RX_FAR) && (rx?.running || rx?.on)) || rocketOff);
-      ctl.boostOff = flipOff && !rocketOff;
+      // (Ahvenisto's drift runs: THRUST is his there, the laps' clocks beside one or not, and gives no points: src/race/ahvdriftlap.js)
+      runThrust = !!driftRuns?.thrust && !raceMode?.ghost && !rocketOff;
+      ctl.boostOff = flipOff && !rocketOff && !runThrust;
+      if (driftRuns?.noFlip) ctl.flipOff = flipOff = true;
       if (ctl.flip && !flipWas && flipOff && mode === 'drive' && !watch?.active) hud.note(flipWhy(), 1600);
       else if (ctl.boost && !boostWas && ctl.boostOff && mode === 'drive' && !watch?.active) hud.note(flipWhy('THRUST'), 1600);
       flipWas = !!ctl.flip; boostWas = !!ctl.boost;
@@ -7170,6 +7181,7 @@ function frame(ts) {
       if (orident.info()) orident.update(hitCar, dt, audio);          // (built: its glass corner breaks, every frame)
       if (sireli.tick) sireli.tick(hitCar, dt, audio);                 // Sireli 7a: the panes one drives through (src/world/sireliglass.js)
       discgolf.update(hitCar, dt);
+      elva.tick?.(camera);                                            // the man on the terrace of Elva 35b (src/world/elvabuilder.js)
       updateFences(hitCar, dt, audio);                             // breakable picket fences (Jakobi to Lai turn, Veski 20): src/world/breakfence.js
       pirita?.tick(hitCar, dt, audio, car);
       hmlTrack?.tick(hitCar, dt, audio, car);                        // the tyres and posts beside Ahvenisto's rallycross (src/world/hml/rxside.js)
@@ -7516,7 +7528,7 @@ function frame(ts) {
   if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(hc); }
   if (mode === 'drive') hud.needle(hc, dt);
   showPedals();
-  rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff);
+  rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff, runThrust);
   audio.update(car, mode === 'drive' && !bigmap.isOpen && !watch?.active);
   audio.updateRemotes(mp.remotes(), camera, mode === 'drive' && !bigmap.isOpen);
   audio.updateSpace(around(car), car, camera, dt, mode === 'drive' && !bigmap.isOpen && !watch?.active);
@@ -7633,7 +7645,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   step(inp = {}, n = 1) { for (let i = 0; i < n; i++) { stepCar(car, inp, around(car), 1 / 60); trackside.collide(car); props.update(car, 1 / 60); updateShelters(car, 1 / 60, audio); if (orident.info()) orident.update(car, 1 / 60, audio); if (sireli.tick) sireli.tick(car, 1 / 60, audio); updateFences(car, 1 / 60, audio); } },
   roadWear: () => roadWear,
   wetMirror, wetStreaks, rainbow, lampLight, carLights, streetAir, ambience, drawScene, ownLight: () => ownLight, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  groupCull: () => groupCull, skins: () => skinLog, tapaCross: () => tapaCross, thunderPlace: () => thunder, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, ferries: () => ferries, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, driftRuns: () => driftRuns, goDrift, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, sunBox, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
+  groupCull: () => groupCull, skins: () => skinLog, tapaCross: () => tapaCross, thunderPlace: () => thunder, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, ferries: () => ferries, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, driftRuns: () => driftRuns, goDrift, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, elva: () => elva, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, sunBox, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

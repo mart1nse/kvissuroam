@@ -43,6 +43,9 @@ if (only.includes('picks')) {
   await p.click('#gmap .kp'); ok(await p.locator('#gmap .gmcars').isVisible(), 'all cars open');
   await p.click('#gmap .gmcars [data-car=f40]'); await p.click('#gmap .gmcars [data-done]');
   ok(await until(p, () => localStorage && document.querySelector('#gmap .rk.on')?.dataset.six === 'f40'), 'the car picked there is the one in the row');
+  // (a real press where the box is seen: the logo lay over it from 26 to 27 Dec 2026 and nobody on a computer could change a name)
+  await p.click('#drivername', { timeout: 5000 }).catch(() => {}); await p.keyboard.press('Control+A'); await p.keyboard.type('Famg Test'); await p.keyboard.press('Enter');
+  ok(await p.evaluate(() => localStorage['kvissuroam.name'] === 'Famg Test' && window.__game.mode === 'menu') && (await on(p)).mode === 'tracks', 'the name can be pressed and typed over, its letters no keys of the garage');
   await p.click('#gmap [data-track=toome]');
   const s = await p.evaluate(() => [__game.car.x, __game.car.z]);
   await p.click('#drive');

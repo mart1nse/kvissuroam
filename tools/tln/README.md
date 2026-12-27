@@ -193,7 +193,7 @@ passages, posts with a foot over the road, domes, lofts, lamps, pews, vaults, gl
 | Linnahall | `linnahallin.py`, outside `linnahall.py` | both ways in under the ring, the courts, the arches under the walks, the stage tower, one hall of 4,200 seats entered from behind the stage, the ice hall on the town's side | the walls between them, the slopes down to the ice, the ice hall's two gates, the two doors to the sea |
 | Seaplane hangar | `lennusadamin.py`, outside `lennusadam.py` | domes, vaults, lanterns, piers, the two south doors, Lembit, the seaplane, the footbridge, the pool | where each thing stands exactly, the bridge's slope, the inner walls, the west door open wider |
 | Airport | `airportin.py`, outside `airport.py` | three street doors, arrivals and departures, the pier and its gates, the glass room at its end, how many desks, lanes and belts | every wall inside, the way down to the apron |
-| Alexander Nevsky | `nevski.py` | outline, eaves, ridges, domes, three porches with their doors, three altars | the pillars' exact places, the rooms by the choir, the paintings |
+| Alexander Nevsky | `nevski.py`, its paintings `nevskiart.py` | outline, eaves, ridges, domes, three porches with their doors, three altars; after some 35 photographs the carved white and gold screen before the altars with its icons, the painted arches, the blue vaults, the tiled floor, the icon cases and the great lamps | the pillars' exact places, the rooms by the choir, what each painting shows |
 | Kadriorg palace | `kadriorgin.py`, outside `kadriorg.py` | the low street door a storey under the garden's, the outer walls and windows, the great hall of two storeys, the banqueting hall | the rooms beside the great hall, two slopes for the stairs, the ways between rooms |
 | St Olaf's | `oleviste.py` | outline, tower, eaves and ridges, the pillars' rows, the choir's slender ones, the tower's walls, west door and south porch | the other walls' thickness, the vaults' ribs, all furniture |
 | Baltic station | `baltijaam.py` | the block, the covered way to the commuter trains, the canopies, the bridge to the hotel, roofs, the front | everything inside, and the doors' places but the street's |
@@ -205,6 +205,12 @@ Doors are widened to what a car needs (4.2 m at least), steps made slopes. No fl
 - `hallsClear` (`src/world/tartu/halls.js`) takes the map's lamps, signs and bins out of the way of each door, 14 m to both sides of it; its trees and bushes go with the walls inside `hide`.
 - `<python with numpy and shapely> tools/tln/groundcheck.py <name>` prints where the map's ground stands up through a floor (it is dug away by the recipe, `sunk`); with
   `PHONE=1` as a phone draws it, in triangles of 4 m: there the floors along a buried wall are cut out of the drawn ground (`phonecut`, `src/world/groundcut.js`). Both say 0 for every place.
+- The second pass (the same day; Martin: "a realism update to all the insides ... use whatever tools needed to get photos or layouts"), place by place, by photographs and plans for looking at only:
+  - A place's own painted things (icons, a patterned floor, stained glass) are one picture of 1024 px, painted by `<place>art.py` over `artkit.py` (shapes, curls, lettering, saints without faces of
+    anybody; a second or two): `public/data/tln/bake/halls/<place>art.webp`. The recipe says `art('<place>')` and lays a piece `R[...]` of it with `paint` (on a wall), `lay` (over any surface)
+    or `paint_shape`; the part `lit art <place>` is the light baked in times that picture (`bakeMat` in `src/world/tln/bake.js`). Pieces stand 8 px and more apart: each has a margin of 4 round it.
+  - `parts.hold(0.1)` at the inside's start keeps the real colours (without it every colour goes to the game's pastel), and `finish(power=...)` is found by a picture: pale walls with the usual
+    1.3 burn out. A lamp stands clear of its own metal, or that burns.
 - Checks: `node tools/tartu/malls-test.mjs city=tallinn [name]`, the outside's own test, `node tools/tln-parity.mjs area=lap` and `area=velo` (a hall is nothing to a lap), `node
   tools/freeze-profile.cjs route=tlninside q=city=tallinn` (and `touch`), `node tools/phone-lap-memory.cjs track=tlninside q=city=tallinn`, `node tools/coplanar.mjs public/data/tln/bake/halls <name>`.
 

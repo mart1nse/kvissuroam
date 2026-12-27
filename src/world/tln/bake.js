@@ -78,6 +78,11 @@ export function* bakedModels(name) {
   askTiles(kinds);
   while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
   for (const k of kinds) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
+  for (const k of new Set(head.map((q) => (q.part.startsWith('lit art ') ? q.part.slice(8) : '')))) {
+    const pic = k && askArt(k);
+    while (pic && pic.map === undefined && performance.now() - t0 < 2 * WAIT) yield 'wait';
+    if (pic?.map && !pic.sent) { pic.sent = true; yield 'frame'; jobs.upload(pic.map); yield; }
+  }
   for (const q of head) {
     let o = 4 + n0 + q.off;
     const take = (T, k) => { const a = new T(buf.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += (k * T.BYTES_PER_ELEMENT + 3) & ~3; return a; };
@@ -107,6 +112,20 @@ const UNDERFOOT = new Set(['setts', 'cobbles', 'flags', 'slabs', 'pavers', 'tarm
 // whose name ends in 'lit' shines by itself (a screen)
 const own = new Map();
 export function ownPicture(part, map) { own.set(part, map); }
+// A hall's own painted picture (part 'lit art nevski' lies in bake/halls/nevskiart.webp: icons, painted pillars, a carpet; tools/tln/blender/artkit.py),
+// asked for by its models and there before them; a phone's is half as fine. Lit as the rest of the hall is, in its corners' colours.
+const arts = new Map();
+function askArt(name) {
+  const got = arts.get(name) || { map: undefined, sent: false };
+  if (arts.has(name)) return got;
+  arts.set(name, got);
+  fetch(`${DATA}bake/halls/${name}art.webp`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob(); }).then((b) => (TOUCH ? createImageBitmap(b, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'high' }) : createImageBitmap(b))).then((im) => {
+    const map = new THREE.Texture(im);
+    map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.name = `${name} art`; map.needsUpdate = true;
+    got.map = map;
+  }).catch((e) => { got.map = null; console.warn(`${name}: its painted picture could not be loaded (${e.message})`); });
+  return got;
+}
 export function bakeMat(part, kind = '') {
   const key = part + kind;
   let m = mats.get(key);
@@ -129,6 +148,7 @@ export function bakeMat(part, kind = '') {
   else if (part === 'mesh' || part === 'twine') m = woven(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), part);
   // (a hall's own surfaces, 'lit slabs', 'lit plaster': the light of its lamps, its windows and the walls round it is worked out in Blender and stands
   // in the corners' colours, so nothing outside lights them; and glass to see a lit hall through)
+  else if (part.startsWith('lit art ')) m = new THREE.MeshBasicMaterial({ vertexColors: true, map: arts.get(part.slice(8))?.map || null });
   else if (part.startsWith('lit ')) { const k = part.slice(4); m = new THREE.MeshBasicMaterial({ vertexColors: true }); m = TILES[k] ? tiled(m, k) : k === 'paint' ? m : grainy(m, k); }
   // (its colour is a hair bluer than grey: src/glass.js then gives it a third of a window's mirror, plain along the pane and next to none straight through it)
   else if (part === 'clear') { m = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }); m.color.setRGB(0.062, 0.062, 0.0664); m.userData.glassWin = true; oneGo(m); }

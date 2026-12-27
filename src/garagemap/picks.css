@@ -1,0 +1,27 @@
+/* the other ways to pick a country and a city in the row view (picks.js), over row.css: one panel as wide as DRIVE under it */
+#gmap .pkb{flex:none;height:var(--bh);padding:0 .8em;border-radius:99px;font-weight:700;font-size:.92em;white-space:nowrap;background:var(--lilac);color:#1d0b44}
+#gmap .rw:not([data-pk="1"]).v-cards .rws .r2lt{display:none}
+#gmap .rw:not([data-pk="1"]) .r2ct.r2ct{border-radius:1.5em;gap:.45em}
+#gmap .pf{flex:none;display:flex;gap:.3em;padding:.3em;border-radius:1.1em;background:rgba(18,6,43,.5)}
+#gmap .pf button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:.5em;height:2.7em;border-radius:.9em;letter-spacing:.05em;transition:background .2s}#gmap .pf button:hover{background:color-mix(in srgb,var(--c) 34%,transparent)}#gmap .pf .on,#gmap .pf .on:hover{background:var(--c);color:#1d0b44}#gmap .pf .flag{flex:none;font-size:1.1em}
+/* (three countries: the flag over its name) */
+#gmap .pf:has(:nth-child(3)) button{flex-direction:column;gap:.2em;letter-spacing:0;line-height:1}#gmap .pf:has(:nth-child(3)) b{font-size:.72em}#gmap .pf:has(:nth-child(3)) .flag{font-size:.95em}
+#gmap .pc{flex:0 1 4.7em;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:0 1.1em;border-radius:1.05em;text-align:left;background:color-mix(in srgb,var(--c) 26%,rgba(35,16,79,.6));transition:background .2s}#gmap .pc:hover{background:color-mix(in srgb,var(--c) 48%,#23104f)}
+#gmap .rws :is(.pc,.pp) b{letter-spacing:.06em;font-size:1.05em;white-space:nowrap}#gmap .rws :is(.pc,.pp) small{display:flex;flex-direction:column;align-items:flex-end;font-size:.8em;font-weight:600;line-height:1.35;opacity:.9;white-space:nowrap}#gmap .rws small i{font-style:normal}
+#gmap .pc.on,#gmap .pc.on:hover{background:var(--c);color:#1d0b44;box-shadow:0 0 1.3em color-mix(in srgb,var(--c) 50%,transparent)}#gmap .rws .on .live::before{background:#1d0b44;box-shadow:none}
+/* 3: every city, its country's flag beside its own */
+#gmap .pl{flex:0 1 auto;min-height:0;display:flex;gap:.45em}#gmap .pn{flex:none;width:3.9em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;border-radius:1.05em;font-size:.8em;background:color-mix(in srgb,var(--c) 26%,rgba(18,6,43,.5));color:var(--c)}#gmap .pn b{font-size:.88em;letter-spacing:0}#gmap .pn .flag{font-size:1.5em}
+#gmap .pl > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:.35em}#gmap .pl .pc{flex-basis:3.3em;height:3.3em;padding:0 .95em}#gmap .pl .live{font-size:.74em;font-weight:600;white-space:nowrap}#gmap .rws .pl .pc b{letter-spacing:.02em;font-size:1em}#gmap .pl .pc{gap:.3em}
+/* 4: the city's main place behind its name */
+#gmap .pp{position:relative;isolation:isolate;overflow:hidden;flex:0 1 6.4em;min-height:0;border-radius:1.05em;text-align:left;background:#2b105c;transition:box-shadow .25s}#gmap .pp .pic{opacity:.72;transition:opacity .25s}#gmap .pp:hover .pic,#gmap .pp.on .pic{opacity:1}
+#gmap .ps{position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,6,43,.82),rgba(18,6,43,.3) 62%,rgba(18,6,43,.5))}#gmap .pp.on{box-shadow:0 0 0 .2em var(--c),0 0 1.5em color-mix(in srgb,var(--c) 60%,transparent)}#gmap .pp.on .ps{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,rgba(18,6,43,.85)),transparent 74%)}
+#gmap .pt{position:absolute;inset:0;padding:0 1.1em;display:flex;align-items:center;justify-content:space-between;gap:.5em;text-shadow:0 0 .5em rgba(18,6,43,.9)}#gmap .rws .pp.on .live::before{background:#9dffd8}
+/* 5: the country's own outline with its cities */
+#gmap .mm{flex:0 1 auto;min-height:0;width:100%;border-radius:1.05em;background:rgba(18,6,43,.62)}#gmap .mm path{fill:color-mix(in srgb,var(--c) 34%,#23104f);stroke:var(--c);stroke-width:3;stroke-linejoin:round}
+#gmap .mt{cursor:pointer;pointer-events:auto}#gmap .mt circle{fill:#fff}#gmap .mt .ha{fill:var(--c);opacity:.25}#gmap .mt rect{fill:rgba(29,11,68,.88);transition:fill .2s}#gmap .mt:hover rect{fill:color-mix(in srgb,var(--c) 45%,#23104f)}#gmap .mt text{fill:#fff;text-anchor:middle;font-weight:800;letter-spacing:.04em}
+#gmap .mt.on rect{fill:var(--c)}#gmap .mt.on text{fill:#1d0b44}#gmap .mt.on .ha{opacity:.5}
+@container stage (max-height:480px){
+#gmap .rw:not([data-pk="1"]) .r2ct.r2ct{border-radius:1.2em;gap:.35em}#gmap .pf{padding:.25em}#gmap .pf button{height:2.75em;font-size:.92em}#gmap .pc{padding:0 .85em;flex-basis:4.3em}#gmap .pp{flex-basis:4.9em}#gmap .pt{padding:0 .85em}
+#gmap .rws :is(.pc,.pp) b{font-size:1em}#gmap .pn{width:3.9em;font-size:.72em}#gmap .pl{gap:.35em}#gmap .pl > div{gap:.3em}#gmap .pl .pc{padding:0 .7em}#gmap .pl .live{font-size:.68em}#gmap .rws .pl .pc b{font-size:.95em}
+}
+@container stage (max-height:340px){#gmap .pkb ~ * #kofi .tx{display:none}#gmap .pf button{height:2.4em}#gmap .rws small{font-size:.74em}#gmap .pl .pc{flex-basis:2.7em;height:auto}}

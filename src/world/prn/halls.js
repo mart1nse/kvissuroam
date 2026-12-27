@@ -10,7 +10,7 @@ import TEATER from './halls/teater.json';
 import KONTSERT from './halls/kontsert.json';
 import VESI from './halls/vesi.json';
 
-export const { hallsWorld, createHalls } = hallsOf([
+export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: ELIS, houses: [['5_4', 407]] },          // St Elizabeth's church on Nikolai
   { plan: KUUR },                                  // the Kuursaal on Mere puiestee: its outside stays kuursaal.js's, with real doorways cut into it
   { plan: MUUS },                                  // Pärnu Museum on Aida, its outside the map's

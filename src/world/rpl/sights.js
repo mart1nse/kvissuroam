@@ -106,12 +106,12 @@ const policePer = (W) => {
 };
 
 const SITES = [
-  { name: 'okta centrum', ppm: 10, at: [-2538, 2794], need: [[-2538, 2794]], fronts: [F('okta centrum', '-3_5', 5993, -2538, 2794, 30, okta)] },
+  !DRIVE_IN && { name: 'okta centrum', ppm: 10, at: [-2538, 2794], need: [[-2538, 2794]], fronts: [F('okta centrum', '-3_5', 5993, -2538, 2794, 30, okta)] },      // (else halls/okta.json's, open to drive into)
   { name: 'sadolin hall', ppm: 9, at: [-1647, 2828], need: [[-1647, 2828]], fronts: [F('sadolin hall', '-2_5', 6072, -1647, 2828, 62, sadolin)] },
   { name: 'savi', ppm: 10, at: [-1010, 3250], need: [[-1019, 3265], [-916, 3195], [-1099, 3357]], near: 460, fronts: [
     F('trev2', '-1_6', 6238, -1019, 3265, 50, trev), H('workshop', '-1_6', 6193, -1099, 3357, 30, workshop),
     H('rescue', '-1_6', 6139, -916, 3195, 40, police, policePer),
   ] },
-];
+].filter(Boolean);
 
 export function createSights(scene, world, opts) { return createSites(scene, world, SITES, 'rpl', opts); }

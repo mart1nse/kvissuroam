@@ -112,10 +112,11 @@ export function cutDoors(tris, ux, uz, s0, doors) {
   }
   return list;
 }
-// the doorways in a map square, or null; and the plain builder's walls (scenery.js) opened there: corners nv on are free for what a cut triangle
-// leaves, `like(from, to)` gives a new corner what the old one had
+// the doorways in the houses of a map square, or null (a house belongs to one square and may reach far into the next); and the plain builder's walls
+// (scenery.js) opened there: corners nv on are free for what a cut triangle leaves, `like(from, to)` gives a new corner what the old one had
+const REACH = 150;
 export function doorsOf(x0, z0, span) {
-  const l = ways.filter((d) => d.x > x0 - 2 && d.x < x0 + span + 2 && d.z > z0 - 2 && d.z < z0 + span + 2);
+  const l = ways.filter((d) => d.x > x0 - REACH && d.x < x0 + span + REACH && d.z > z0 - REACH && d.z < z0 + span + REACH);
   return l.length ? l : null;
 }
 export const ROOM = 288;                          // (corners)
@@ -123,15 +124,19 @@ export function cutPlain(list, pos, nor, kind, nv, x0, z0, like) {
   let o = nv;
   for (let t = 0; t < nv; t += 3) {
     if (kind[t] === 1) continue;
+    const i = t * 3;
+    let holes = null, ux = 0, uz = 0;
     for (const d of list) {
-      const i = t * 3, dx = pos[i] + x0 - d.x, dz = pos[i + 2] + z0 - d.z;
+      const dx = pos[i] + x0 - d.x, dz = pos[i + 2] + z0 - d.z;
       if (Math.abs(dx * d.nx + dz * d.nz) > 0.9 || nor[i] * d.nx + nor[i + 2] * d.nz < 0.9) continue;
-      const ux = -d.nz, uz = d.nx, tri = [0, 3, 6].map((k) => [pos[i + k], pos[i + k + 1], pos[i + k + 2]]);
-      const s = (d.x - x0) * ux + (d.z - z0) * uz, got = cutDoors([tri], ux, uz, 0, [[s - d.w, s + d.w, d.y0, d.y1]]);
-      if (got.length === 1 && got[0] === tri || o + got.length * 3 > nv + ROOM) continue;
-      for (let k = 0; k < 9; k++) pos[i + k] = 0;
-      for (const g of got) for (const p of g) { like(t, o); pos[o * 3] = p[0]; pos[o * 3 + 1] = p[1]; pos[o * 3 + 2] = p[2]; o++; }
-      break;
+      if (!holes) { holes = []; ux = -d.nz; uz = d.nx; }           // (a long wall has all its doors along one line)
+      const s = (d.x - x0) * ux + (d.z - z0) * uz;
+      holes.push([s - d.w, s + d.w, d.y0, d.y1]);
     }
+    if (!holes) continue;
+    const tri = [0, 3, 6].map((k) => [pos[i + k], pos[i + k + 1], pos[i + k + 2]]), got = cutDoors([tri], ux, uz, 0, holes);
+    if ((got.length === 1 && got[0] === tri) || o + got.length * 3 > nv + ROOM) continue;
+    for (let k = 0; k < 9; k++) pos[i + k] = 0;
+    for (const g of got) for (const p of g) { like(t, o); pos[o * 3] = p[0]; pos[o * 3 + 1] = p[1]; pos[o * 3 + 2] = p[2]; o++; }
   }
 }

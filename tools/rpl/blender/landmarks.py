@@ -302,8 +302,8 @@ def kr_nave(k, bays, east):
             ledge(k, f, m - 2.5, m + 2.5, 4.5, 0, 0.2, ZINC, 0.18)
         masonry(k, f, 0, f.len, -0.7, 10.6, 0, LIME, holes, ('knw', side, east), other=WARM)
         frieze(k, f, 0, f.len, 10.1, 0.1, LIME, 0.62)
-        line = [f.at(0, 0, 0)[:2], f.at(f.len, 0, 0)[:2]]
-        plinth(k, line)
+        line = [f.at(0, 0, 0)[:2], f.at(f.len, 0, 0)[:2]]; gap = [S_(sum(bays[0]) / 2) + d for d in (-1.72, 1.72)] if side > 0 and east else []
+        for a, b in zip([0, *gap[1:]], [*gap[:1], f.len]): plinth(k, [f.at(a, 0, 0)[:2], f.at(b, 0, 0)[:2]])          # (none across the side door)
         mould(k, line, [(0.1, 10.24), (0.2, 10.34), (0.2, 10.5), (0.34, 10.6), (0.36, 10.74)], trim_col(LIME))
         for i, (b0, b1) in enumerate(bays):
             v = b1

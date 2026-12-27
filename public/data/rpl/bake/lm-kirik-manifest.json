@@ -1,8 +1,8 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 1543984,
- "hash": "7f147f27b24c",
+ "bytes": 1544788,
+ "hash": "6f4655e901fb",
  "triangles": {
   "front": 6128,
   "north": 4534,
@@ -10,7 +10,7 @@
   "spiren": 772,
   "spires": 772,
   "nave": 9354,
-  "navee": 9521,
+  "navee": 9545,
   "choir": 15469,
   "yardn": 2100,
   "yards": 2156,

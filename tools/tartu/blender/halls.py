@@ -44,7 +44,7 @@ SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 CLOTH = (0x2f3140, 0xe8e2d8, 0xb8788a, 0x6d86a6, 0xc9a25e, 0x7d9a7e, 0x8d6f95, 0x454a5c, 0xd9c4ae, 0xa3543f, 0xf3f0ea, 0x5b6472)
 BOLD, HEAVY, SEMI = ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % n for n in ('Bold', 'Black', 'SemiBold'))
 rnd = random.Random(26)
-K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], ice=[], under=[], hide=None, kept=False, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
+K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], ice=[], under=[], hide=None, kept=False, banked=False, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
 def kit(kind, zone=None): n = f'{kind}_{zone or H.zone}'; return K.setdefault(n, Kit(0.0, 61 + len(K)))
 def lerp(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
 def flat(y): return (lambda u, v: y) if not callable(y) else y          # (a height, or a plane f(u, v))
@@ -862,7 +862,7 @@ def plan(zones, free):
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     # (a house that stays as it is drawn: the doorways to cut into its walls, each [x, z, the way it looks, how wide, its foot and its top])
     cuts = []
-    if H.kept:                                                             # (the map's ground goes under every level floor, right to the walls)
+    if H.kept or H.banked:                                                 # (the map's ground goes under every level floor, right to the walls; banked: a house set into a bank)
         for y in sorted({h['floor'] for h in H.halls if not h['plane']}):
             g = unary_union([h['poly'].buffer(0.2) for h in H.halls if not h['plane'] and h['floor'] == y]).buffer(-0.25)
             H.dig += [(q.simplify(0.1), y - 0.08) for q in getattr(g, 'geoms', [g]) if q.area > 6]; cuts += rims(g.buffer(0.25), y)

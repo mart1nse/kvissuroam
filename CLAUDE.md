@@ -2712,6 +2712,7 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
 the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
 halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
+- Realism there comes from photographs and plans (Martin: "a realism update to all the insides"): a place's own icons, floors and stained glass are one painted picture (`<place>art.py` over `artkit.py`), its real colours are kept by `parts.hold(0.1)`, its light set by looking.
 - The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.
   `H.level = True` in a recipe brings the nodes down and cuts what is left out of a phone's ground; `tools/tln/groundcheck.py <name>`, with `PHONE=1` too, says 0 before a bake is believed.
 - A wall over a floor one drives on says how high its foot is (`low`), or it stops the car underneath; of the walls of such a house the one a car is deepest in counts (`room`, `src/world/data.js`).

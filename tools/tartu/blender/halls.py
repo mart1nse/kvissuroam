@@ -761,7 +761,7 @@ def _spread(f, keys):
 def light(power=1.3):
     """What each corner of the lit parts gets: from the lamps near it, from the low sun and the sky through the glass, and from the
     walls round it that got some (one round of that)."""
-    kits = [k for n, k in K.items() if n.startswith('in_')]; faces = [f for k in kits for f in k.f if f.part.startswith('lit')]
+    kits = [k for n, k in K.items() if n.startswith('in_')]; faces = [f for k in kits for f in k.f if f.part.startswith('lit') and not (f.lit and f.part.startswith('lit art'))]
     solid = [f for f in [*(f for k in kits for f in k.f), *(f for n, k in K.items() if n.startswith('shell_') for f in k.f)] if f.part not in ('clear', 'glass', 'lamp', 'pool')]
     verts, polys = [], []
     for f in solid: n = len(verts); verts += [Vector(p) for p in f.p]; polys.append(tuple(range(n, n + len(f.p))))

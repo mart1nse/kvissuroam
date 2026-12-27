@@ -347,12 +347,12 @@ def dais(k, poly, y0, y1, col, part='lit slabs', stairs=2, tread=0.35, stop=True
 
 
 # ---------------------------------------------------------------- its doors, and the end of such a recipe
-def gate(d, shape=None, leaf=0x7a5238, thick=0.9, col=None, frame=None, leaves=True, part='lit wood', glow=(0x4a3a2c, 0x9c7a50, 0x86684a)):
+def gate(d, shape=None, leaf=0x7a5238, thick=0.9, col=None, frame=None, leaves=True, part='lit wood', glow=(0x4a3a2c, 0x9c7a50, 0x86684a), side='lit render'):
     """A doorway cut through an old wall (d: a `door`): the wall's own depth, two leaves folded back into the hall (leaves='flat': right round against its wall, where
     a car has to turn at once), and the lit sheet that stands for the inside from afar."""
     l, a, b, y, h = d['line'], d['s'] - d['w'] / 2, d['s'] + d['w'] / 2, d['floor'], d['head']; shape = shape or sheet(a, b, y, h); k = kit('in'); b0, b1 = shape.bounds[1], shape.bounds[3]
     face(kit('far'), 'lit render', l, shape, 9.0, lambda u, v, w: mixed(glow[0], glow[1], (w - b0) / (b1 - b0) * 2) if w < (b0 + b1) / 2 else mixed(glow[1], glow[2], (w - b0) / (b1 - b0) * 2 - 1), -thick)
-    if col is not None: reveal(k, l, shape, 0.0, thick, col, foot=False)
+    if col is not None: reveal(k, l, shape, 0.0, thick, col, side, foot=False)
     if leaves:
         for s, e in ((a, -1), (b, 1)):
             flat = leaves == 'flat'; m = Line(l.p(s + e * 0.06, -thick - 0.1), l.p(s + e * (0.06 + d['w'] / 2 * 0.96), -thick - 0.1), l.I[:2]) if flat else Line(l.p(s + e * 0.06, -thick), l.p(s + e * 0.06, -thick - d['w'] / 2 * 0.96), (-e * l.d[0], -e * l.d[1])); t = min(b1, h) - 0.05

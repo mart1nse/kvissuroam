@@ -276,10 +276,10 @@ PAINTS = [(0x3b6f8c, 0xe8b7a0, 0xf3e9d8, 0xd1604f), (0xeef0ee, 0x8b9a94, 0x3f5a5
 RA, RB_, RC, RD, Y0, Y1 = 11.0, 27.4, 42.6, 54.2, 0.1, 19.15                 # (its cross walls)
 FLOORB = lambda i, j: (0x6d7f8c, 0x687a87)[(i + j) % 2]; CONC = lambda i, j: (0x97938c, 0x928e87)[(i + j) % 2]
 shop, way_, caf = box(RA, Y0, RB_, Y1), box(RB_, Y0, RC, Y1), box(RC, Y0, RD, Y1)
-hall(box(RA, 0, RD, Y0), 'lit slabs', 0x8d8f90, None); hall(shop, 'lit concrete', FLOORB, 0xeceae4, size=1.4); hall(way_, 'lit concrete', CONC, 0xe9e6df, size=1.4); hall(caf, 'lit boards', lambda i, j: (0x9a7650, 0x92704b)[(i + j) % 2], 0xe9e6df, size=1.1)
+hall(box(RA, 0, RD, Y0), 'lit slabs', 0x8d8f90, None); hall(shop, 'lit concrete', FLOORB, 0xeceae4, size=1.4); hall(way_, 'lit concrete', CONC, 0xe9e6df, size=1.4); hall(caf, 'lit strips', lambda i, j: (0x9a7650, 0x92704b)[(i + j) % 2], 0xe9e6df, size=1.1)
 BK = [F((RA, Y1), (RB_, Y1), (0, -1)), F((RB_, Y1), (RC, Y1), (0, -1)), F((RC, Y1), (RD, Y1), (0, -1))]; dg = neck(BK[1], D9, 0xeceae4)
-room(BK[0], CL, 'lit render', 0xf1efe9, foot=COAL); room(BK[1], CL, 'lit brick', 0xb58a70, [dg], foot=None); room(BK[2], CL, 'lit render', 0x47606a, foot=COAL)
-room(F((RA, Y0), (RA, Y1), (1, 0)), CL, 'lit render', 0xf1efe9, foot=COAL); room(F((RD, Y0), (RD, Y1), (-1, 0)), CL, 'lit brick', 0xb58a70)
+room(BK[0], CL, 'lit render', 0xf1efe9, foot=COAL); room(BK[1], CL, 'lit oldbrick', 0xf4e6de, [dg], foot=None); room(BK[2], CL, 'lit render', 0x47606a, foot=COAL)
+room(F((RA, Y0), (RA, Y1), (1, 0)), CL, 'lit render', 0xf1efe9, foot=COAL); room(F((RD, Y0), (RD, Y1), (-1, 0)), CL, 'lit oldbrick', 0xf4e6de)
 GP = [(1.4, 6.6), (11.2, 16.6)]                                              # (two openings in each cross wall, their frames red steel)
 REDS = 0xc22f33
 for u in (RB_, RC):
@@ -317,10 +317,10 @@ for u, v in ((51.6, 2.4), (52.2, 5.4), (48.8, 2.0), (49.4, 17.4), (52.2, 17.6 + 
 with zone('b'):
     k = kit('in')
     KU0, KU1, KV0, KV1 = 40.35, 54.2, 44.0, 66.4; PINK = 0xf0ddd4
-    kt = box(KU0, KV0, KU1, KV1); hall(box(40, KV0, KU0, KV1), 'lit wood', 0x9a7650, None); hall(kt, 'lit boards', lambda i, j: (0x86643f, 0x7e5d3a, 0x826140)[(i * 2 + j) % 3], 0xe6ded5, size=1.0)
+    kt = box(KU0, KV0, KU1, KV1); hall(box(40, KV0, KU0, KV1), 'lit wood', 0x9a7650, None); hall(kt, 'lit strips', lambda i, j: (0x86643f, 0x7e5d3a, 0x826140)[(i * 2 + j) % 3], 0xe6ded5, size=1.0)
     L4 = [F((KU0, KV0), (KU0, KV1), (1, 0)), F((KU1, KV0), (KU1, KV1), (-1, 0)), F((KU0, KV0), (KU1, KV0), (0, 1)), F((KU0, KV1), (KU1, KV1), (0, -1))]
-    gl = [neck(L4[0], d, 0xb0745a, 'lit brick') for d in (D7, D72)]; wins = [(a, b, 25.95, 28.2) for a, b in ((8.0, 10.2), (11.6, 13.8), (0.5, 2.3))]
-    room(L4[0], CL, 'lit brick', 0xb0745a, gl, wins); room(L4[1], CL, 'lit render', PINK); room(L4[2], CL, 'lit brick', 0xb0745a); room(L4[3], CL, 'lit render', PINK, foot=COAL)
+    gl = [neck(L4[0], d, 0xe0cec4, 'lit oldbrick') for d in (D7, D72)]; wins = [(a, b, 25.95, 28.2) for a, b in ((8.0, 10.2), (11.6, 13.8), (0.5, 2.3))]
+    room(L4[0], CL, 'lit oldbrick', 0xf0ded4, gl, wins); room(L4[1], CL, 'lit render', PINK); room(L4[2], CL, 'lit oldbrick', 0xf0ded4); room(L4[3], CL, 'lit render', PINK, foot=COAL)
     bar_ = F((KU1, 51.0), (KU1, 60.4), (-1, 0))
     for i in range(47): a = bar_.L * i / 47; bar_.block(k, 'lit render', a, a + 0.13, 0, 0.05, FL + 1.0, CL - 0.9, 0xf4f2ee, 'ib'); 
     bar_.sheet(k, 'lit render', 0, bar_.L, FL, CL - 0.9, 0xe2dfda, 0.012); strip(k, bar_.p(0.2, 0.3), bar_.p(bar_.L - 0.2, 0.3), CL - 0.95, 0.08, 1.6, 0xeaf6ff)
@@ -372,7 +372,7 @@ with zone('c'):
         c, h_, q = rnd.choice(FLAKE), rnd.random() * 6, [0.62 + 0.5 * rnd.random() for _ in range(11)]
         for f, o_, d in ((1.0, 0.012, c), (0.55, 0.02, rnd.choice(FLAKE))): face_([(a + r_ * f * q[i] * 1.25 * math.cos(h_ + 2 * math.pi * i / 11), y + r_ * f * q[i] * math.sin(h_ + 2 * math.pi * i / 11)) for i in range(11)], o_, d)
     WOODB = lambda i, j: ((0x846440, 0x7a5c3a, 0x8b6b46)[(i * 7 + j * 3) % 3])
-    hall(box(AU0, 94.6, GU1, AV0), 'lit slabs', 0x77746c, None); hall(box(AU0, AV0, AU1, AV1), 'lit boards', WOODB, None, size=0.8); tiles(k, 'lit render', box(AU0, AV0, AU1, AV1), CL, 1.4, 0x8b8579, -1)
+    hall(box(AU0, 94.6, GU1, AV0), 'lit slabs', 0x77746c, None); hall(box(AU0, AV0, AU1, AV1), 'lit strips', WOODB, None, size=0.8); tiles(k, 'lit render', box(AU0, AV0, AU1, AV1), CL, 1.4, 0x8b8579, -1)
     for _ in range(46): flake(lambda P_, o_, c: k.face('lit render', [(a, b, CL - o_) for a, b in P_], dim(c, 0.85), (0, 0, -1)), AU0 + 1 + 14.8 * rnd.random(), AV0 + 1 + 9 * rnd.random(), 0.25 + 0.5 * rnd.random())
     q0 = [F((AU0, AV0), (AU1, AV0), (0, 1)), F((AU0, AV1), (AU1, AV1), (0, -1)), F((AU0, AV0), (AU0, AV1), (1, 0)), F((AU1 - 0.11, AV0), (AU1 - 0.11, AV1), (-1, 0))]
     def raw(l, gaps=(), panes=()):

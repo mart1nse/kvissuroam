@@ -22,6 +22,7 @@ export function setCars(cars, groups) {
   POP.sort((a, b) => (WEEK[b] || 0) - (WEEK[a] || 0));
   HP = Math.max(...POP.map((id) => CAR[id].kw)); TOP = Math.max(...POP.map((id) => CAR[id].top)); QUICK = Math.min(...POP.map((id) => secs(CAR[id])));
 }
+export const KINDS = () => GROUPS;
 export const carPic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' ? BUS : id}.webp`;
 // a car's three figures: what, how much, of what, and its bar in % (the bus has a 0-50 time only)
 const secs = (c) => (c.z50 ? c.z * 2.4 : c.z);

@@ -65,7 +65,8 @@ export function createCareful({ renderer, scene, send, each = false }) {
     return [...out];
   };
   const sizeOf = (t) => { const i = Array.isArray(t.image) ? t.image[0] : t.image; return (i?.width || 0) * (i?.height || 0) * (i?.depth || 1); };
-  const targetKind = () => { const t = renderer.getRenderTarget(); return t ? `${t.texture?.type}.${t.texture?.format}.${t.samples}.${t.textures?.length}` : 'screen'; };
+  // (`depthsAlone`: the sun's shadow, whose colours are taken off it once it is made, src/shadowcache.js: no pixel to read there any more)
+  const targetKind = () => { const t = renderer.getRenderTarget(); return t ? `${t.depthsAlone ? 'depths alone ' : ''}${t.texture?.type}.${t.texture?.format}.${t.samples}.${t.textures?.length}` : 'screen'; };
 
   // a pixel read back: false when none comes, as the card is gone then. From the picture just drawn into, which has to be finished for it; which of
   // the two ways a kind of picture is read is tried once. Where neither does (depths alone, several samples a pixel) from a small one of our own

@@ -24,7 +24,9 @@ const line = route ? require('./freeze-routes.cjs')[route] : await p.evaluate(()
 await p.evaluate(() => {
   const g = __game, R = g.renderer, was = R.renderBufferDirect;
   window.__drawn = null;
-  R.renderBufferDirect = function (cam, scene, geo, mat, o, group) { if (window.__drawn) { const e = cam.matrixWorld.elements, kind = cam === g.camera ? 'frame' : cam.isOrthographicCamera ? 'shadow' : `look(${Math.round(e[8] * 2)},${Math.round(e[9] * 2)},${Math.round(e[10] * 2)})`; const m = window.__drawn, k = kind + ' ' + o.id; m.kinds.add(kind); if (!m.has(k)) m.set(k, o); } return was.apply(this, arguments); };
+  // (what is no part of the city, the box by which a look is written down among them, comes and goes by its own steps)
+  const inCity = (o) => { while (o.parent) o = o.parent; return o === g.scene; };
+  R.renderBufferDirect = function (cam, scene, geo, mat, o, group) { if (window.__drawn && inCity(o)) { const e = cam.matrixWorld.elements, kind = cam === g.camera ? 'frame' : cam.isOrthographicCamera ? 'shadow' : `look(${Math.round(e[8] * 2)},${Math.round(e[9] * 2)},${Math.round(e[10] * 2)})`; const m = window.__drawn, k = kind + ' ' + o.id; m.kinds.add(kind); if (!m.has(k)) m.set(k, o); } return was.apply(this, arguments); };
   g.startDriving();
 });
 let asked = 0, left = 0;

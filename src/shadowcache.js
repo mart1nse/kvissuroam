@@ -133,7 +133,7 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
     if (COLOURED || !f || !t || !map.depthTexture) return;
     state.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) gl.deleteTexture(t);       // (three.js deletes it once more when the shadow goes, which does nothing)
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { gl.deleteTexture(t); map.depthsAlone = true; }       // (three.js deletes it once more when the shadow goes, which does nothing)
     else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     state.bindFramebuffer(gl.FRAMEBUFFER, null);
   }

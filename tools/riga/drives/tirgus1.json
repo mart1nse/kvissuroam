@@ -1,8 +1,8 @@
 [
 ["into the first hall from the canal and down between its stalls", 892.5, 877.0, 916.3, 919.9, {"y": 5.42}],
-["through the first hall from the canal to the market", 892.5, 877.0, 936.0, 955.3, {"over": 1}],
+["from the middle of the first hall out to the market", 911.4, 911.1, 936.1, 955.5, {"over": 1, "at": 5.45}],
 ["through it from the market to the canal", 936.2, 955.7, 893.9, 879.7, {"over": 1}],
-["a stall in the hall stops it", 911.4, 911.1, 925.4, 903.4, {"stop": 8, "at": 5.45}],
+["a stall in the hall stops it", 915.4, 918.3, 929.4, 910.5, {"stop": 8, "at": 5.45}],
 ["the wall beside the hall's door stops it", 898.6, 873.6, 907.4, 889.4, {"stop": 12}],
 ["into the second hall from the canal", 939.7, 852.6, 945.6, 862.8, {"over": 1}],
 ["into the second hall from the market", 985.5, 930.7, 979.5, 920.6, {"over": 1}],

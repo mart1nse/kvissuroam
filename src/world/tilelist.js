@@ -7,4 +7,6 @@ export const TILES = {
   terrazzo: { m: 1.2 }, polished: { m: 3.2 }, marble: { m: 2.4 }, parquet: { m: 1.6 }, strips: { m: 2.0 }, herring: { m: 1.7 }, glazed: { m: 1.2 }, limestone: { m: 2.4 }, rock: { m: 3.0 }, stacked: { m: 2.4 }, stencil: { m: 2.6 },
   oldbrick: { m: 1.8, own: true }, quarry: { m: 1.2, own: true },       // (a brick church's walls with their white joints, its slanting clay tiles)
                    // (granite kerb blocks in four rows, old tarmac, fine gravel: layers of tln/pave.js; a square's concrete panels, 512 px; punched sheet steel, 256 by 512 px over 2.56 by 5.12 m)
+  // (what is painted in Riga's landmarks, sheets of cells in their own colours: tools/riga/blender/art.py)
+  rigaart: { m: 1, own: true }, rigaware: { m: 1, own: true },
 };

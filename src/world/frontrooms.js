@@ -16,6 +16,7 @@ import { TOUCH } from '../touch.js';
 import { PANES } from '../race/landmarks.js';
 import { jobs } from '../jobs.js';
 
+const CHURCH = /kirik|church|elisabeth/i;                              // (nobody lives there)
 const LANDS = !HEL && !HML && !RIGA;                                       // (the cities with landmarks of tartu/landmarks.js)
 const CELL = 48, FAR = TOUCH ? 110 : 230, ON = 4096;                 // (ON: a window painted with its lamp lit, always so)
 let material = null;
@@ -101,7 +102,7 @@ export function* layRooms(group, fronts, late, fine, sashes = () => false) {
   const by = new Map(), modern = new Map(), numbers = new Map();
   for (const f of fronts) {
     const R = f.relief;
-    if (!R || f.spec?.rooms === false) continue;
+    if (!R || f.spec?.rooms === false || CHURCH.test(f.of?.name || '')) continue;
     // (Tartu's own notes stay as they are: what a plain stroke painted as a pane is one for its room alone)
     f.seen = fine && !R.bare ? R : { ...R, wins: R.wins.slice(), doors: R.doors.slice() };
     yield* paneSteps(f.seen, late);

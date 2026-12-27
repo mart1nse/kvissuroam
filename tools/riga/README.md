@@ -132,4 +132,4 @@ shadows), `white+night` (lilac over mint, the lamps on), `jugendstil` (cream, sa
 shadows). `after+rain` has wet streets with a mirror of their own, streaks under the lamps, puddles, leaves, lit rooms and a rainbow (`CLAUDE.md`, "And AFTER RAIN"). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.
 What drifts, steams and shines (Martin, 26 Dec 2026) is `src/world/riga/ambience.js`; `CLAUDE.md`, "What drifts, steams and shines there", says how the parts hang together. Its one tool is `covers.py`: the
 manhole covers and drains of the whole city into `public/data/riga/covers/<square>.bin`, those that street photographs show (Mapillary's own finds) and, along streets nobody photographed, by rule: one each 26 m,
-each 14 m in a lane. Run it after a new bake of the streets.
+each 14 m in a lane. Run it after a new bake of the streets, then `python3 tools/north/covers-paved.py riga`, which takes those on gravel, in parks and most of those outside the town off.

@@ -36,7 +36,7 @@ import parts
 from parts import Kit, ROOT, Vector, dim, mixed, soft, write
 
 for g in ('slabs', 'boards', 'render', 'wood', 'pavers', 'flags', 'panels', 'brick', 'concrete', 'paint', 'metal'): parts.GRAIN[f'lit {g}'] = parts.GRAIN.get(g, 1.6)
-parts.GRAIN.update({f'lit {g}': m for g, m in dict(terrazzo=1.2, polished=3.2, marble=2.4, parquet=1.6, strips=2.0, glazed=1.2, limestone=2.4, oldbrick=1.8, quarry=1.2).items()})      # (what is laid inside: tools/bake/inside_tiles.py)
+parts.GRAIN.update({f'lit {g}': m for g, m in dict(terrazzo=1.2, polished=3.2, marble=2.4, parquet=1.6, strips=2.0, herring=1.7, glazed=1.2, limestone=2.4, oldbrick=1.8, quarry=1.2).items()})      # (what is laid inside: tools/bake/inside_tiles.py)
 parts.GRAIN['clear'] = 1.0
 DARK, WIN, GOLD, BLACK, PALE, CAP, SOLAR, ROOFC = 0x3f3d40, 0x4d6478, 0xc09a4e, 0x2b2b2e, 0xb9b8b4, 0xc9cdd0, 0x2f3d60, 0xd9dadb
 WHITE, OAK, OAK2, SLAB, STEEL, GREEN, PLANT = 0xf1ede6, 0xc79a6b, 0xb0804f, 0xcfc7bb, 0x34363b, 0x4f9a72, 0x5e7f57
@@ -63,6 +63,9 @@ class Round:
     def less(self, d): return Round(self.c, self.w, self.T, -d)
     def out(self): return dict(c=[round(q, 2) for q in self.c], w=list(self.w), t=[[round(a, 2), round(b, 2)] for a, b in self.T])
 def under(y, d): return y.less(d) if isinstance(y, Round) else (lambda u, v: y(u, v) - d) if callable(y) else y - d
+def high(y):
+    """A plan's own height (a number, [a, b, c] of a plane, a Round's figures) as f(u, v)."""
+    return Round(y['c'], y['w'], y['t']) if isinstance(y, dict) else (lambda u, v: y[0] + y[1] * u + y[2] * v) if isinstance(y, list) else flat(y)
 def abc(y):
     if isinstance(y, Round): return y.out()
     y = flat(y); q = [round(y(0, 0), 5), round(y(1, 0) - y(0, 0), 5), round(y(0, 1) - y(0, 0), 5)]; return q if any(q[1:]) else round(q[0], 3)
@@ -382,7 +385,7 @@ def shine(box_, y1, y=None, k=0.6, blur=4, at=None):
     """The floor inside a box [u0, v0, u1, v1] is polished: it mirrors the room, up to a ceiling at y1, as it is seen from the middle of that floor (at: from elsewhere).
     k: 1 polished granite, 0.6 worn stone, 0.35 waxed boards; blur: how many degrees its picture runs out. Asked in the order they are said; H.shone: a hall says its own, none is guessed."""
     H.shone = True; H.probes.append(dict(box=[round(q, 2) for q in box_], y1=round(y1, 2), y=H.floor if y is None else y, k=k, blur=blur, at=at or ((box_[0] + box_[2]) / 2, (box_[1] + box_[3]) / 2)))
-GLOSS = dict(slabs=(0.6, 4), flags=(0.45, 6), panels=(0.6, 4), pavers=(0.3, 8), boards=(0.3, 7), wood=(0.3, 7), terrazzo=(0.8, 3), polished=(0.9, 3), marble=(0.9, 3), parquet=(0.45, 6), strips=(0.45, 6), glazed=(0.6, 5), limestone=(0.6, 4), quarry=(0.4, 6))
+GLOSS = dict(slabs=(0.6, 4), flags=(0.45, 6), panels=(0.6, 4), pavers=(0.3, 8), boards=(0.3, 7), wood=(0.3, 7), terrazzo=(0.8, 3), polished=(0.9, 3), marble=(0.9, 3), parquet=(0.45, 6), strips=(0.45, 6), herring=(0.45, 6), glazed=(0.6, 5), limestone=(0.6, 4), quarry=(0.4, 6))
 def guess_shine():
     """The six largest halls of a house whose recipe says nothing of its floors."""
     Q = sorted((h for h in H.halls if h['part'] and not h['plane'] and h['part'][4:] in GLOSS and h['poly'].area > 50), key=lambda h: -h['poly'].area)[:6]
@@ -827,10 +830,10 @@ def sunk(floors):
         return node[i, j]
     best = {}
     for f in floors:
-        p = Polygon(f['p']).buffer(-0.03); y = f['y'] if isinstance(f['y'], list) else [f['y'], 0, 0]
+        p = Polygon(f['p']).buffer(-0.03); y = high(f['y'])
         if p.is_empty: continue
         a0, b0, a1, b1 = p.bounds; U, V = np.meshgrid(np.arange(a0 + 0.02, a1, 0.2), np.arange(b0 + 0.02, b1, 0.2)); ok = contains_xy(p, U, V)
-        for u, v in zip(U[ok], V[ok]): k = (round(u / 0.2), round(v / 0.2)); h = y[0] + y[1] * u + y[2] * v; best[k] = min(best.get(k, (0, 0, 999)), (u, v, h), key=lambda q: q[2])
+        for u, v in zip(U[ok], V[ok]): k = (round(u / 0.2), round(v / 0.2)); h = y(u, v); best[k] = min(best.get(k, (0, 0, 999)), (u, v, h), key=lambda q: q[2])
     for turn in range(40):
         left = 0
         for u, v, y in best.values():
@@ -864,7 +867,7 @@ def phonecut(floors, down):
             node[i, j] = h
         return node[i, j]
     for f in floors:
-        p = Polygon(f['p']).buffer(0); y = f['y'] if isinstance(f['y'], list) else [f['y'], 0, 0]
+        p = Polygon(f['p']).buffer(0); y = high(f['y'])
         for part in getattr(p, 'geoms', [p]):
             us = sorted({round(q[0], 2) for q in part.simplify(0.02).exterior.coords}); us = [a for k, a in enumerate(us) if not k or a - us[k - 1] > 0.05]
             for a, b in zip(us, us[1:]):
@@ -874,11 +877,13 @@ def phonecut(floors, down):
                     for u, v in zip(U[ok], V[ok]):
                         x, z = world(u, v); i, j = math.floor(x / 4) * 2, math.floor(z / 4) * 2; m, t = x / 4 - i / 2, z / 4 - j / 2
                         h = g(i, j) * (1 - m - t) + g(i + 2, j) * m + g(i, j + 2) * t if m + t <= 1 else g(i + 2, j + 2) * (m + t - 1) + g(i, j + 2) * (1 - m) + g(i + 2, j) * (1 - t)
-                        if h > y[0] + y[1] * u + y[2] * v - 0.03: hit.append((u, v))
+                        if h > y(u, v) - 0.03: hit.append((u, v))
                     if not hit: continue
                     lo = [min((q[1] for q in s.exterior.coords if abs(q[0] - e) < 0.02), default=None) for e in (a, b)]; hi = [max((q[1] for q in s.exterior.coords if abs(q[0] - e) < 0.02), default=None) for e in (a, b)]
                     if None in lo or None in hi: continue
                     v0, v1 = min(q[1] for q in hit) - 1.5, max(q[1] for q in hit) + 1.5; q = [(a, max(lo[0], v0)), (b, max(lo[1], v0)), (b, min(hi[1], v1)), (a, min(hi[0], v1))]
+                    d = (q[3][1] - q[0][1], q[2][1] - q[1][1])
+                    if min(d) <= 0.1 < max(d): k = d.index(min(d)); q[k] = (q[k][0], q[3 - k][1] - 0.12)      # (a slice that runs to a point, where a curved wall's floor ends: a finger's width there, or it was left out)
                     if q[3][1] - q[0][1] > 0.1 and q[2][1] - q[1][1] > 0.1: out.append([round(n, 2) for c in q for n in c] + [f['y']])
     print('cut on phones:', len(out), 'pieces'); return out
 def rims(g, y):
@@ -904,7 +909,7 @@ def rims(g, y):
 def plan(zones, free):
     P = lambda pts: [[round(p[0], 2), round(p[1], 2)] for p in pts]; ring_ = lambda g: P(g.exterior.coords[:-1]); floors, ceils = [], []
     for h in H.halls:
-        f = h['plane']; y = [round(q, 5) for q in ((f(0, 0), f(1, 0) - f(0, 0), f(0, 1) - f(0, 0)) if f else (h['floor'], 0, 0))]; floors.append(dict(p=ring_(h['poly']), y=y if any(y[1:]) else y[0])); ceils.append(dict(p=ring_(h['poly']), y=abc(under(h['y'], 0.1)))) if h['ceil'] is not None or h.get('cam') else None
+        floors.append(dict(p=ring_(h['poly']), y=abc(h['plane'] or h['floor']))); ceils.append(dict(p=ring_(h['poly']), y=abc(under(h['y'], 0.1)))) if h['ceil'] is not None or h.get('cam') else None
     for p, f, c in H.base or [(H.low, H.floor, H.ceil)]: floors.append(dict(p=P(p), y=f)); ceils.append(dict(p=P(p), y=abc(under(c, 0.1))))      # (under the shops too)
     floors = [f for i, f in enumerate(floors) if f not in floors[:i]]      # (a street is laid twice: once for its floor, once for its ceiling's height)
     for g, y in H.under: ceils.append(dict(p=ring_(g), y=abc(y)))      # (outside, under a deck or a roof one drives beneath)
@@ -920,8 +925,9 @@ def plan(zones, free):
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
     out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, **(dict(decks=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.decks]) if H.decks else {}), roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, **(dict(ways=ways) if ways else {}), **(dict(cuts=cuts) if cuts else {}), balls=balls, light=H.light, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(hill=H.hill) if getattr(H, 'hill', None) else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
     if H.level:
-        if (N := sunk(floors)): out['sunk'] = N
-        if (N := phonecut(floors, {(i, j): y for i, j, y in N})): out['phonecut'] = N
+        on = floors + out.get('decks', [])                              # (an upper floor over solid ground too: a slope may go up through the house)
+        if (N := sunk(on)): out['sunk'] = N
+        if (N := phonecut(on, {(i, j): y for i, j, y in N})): out['phonecut'] = N
     f = os.path.join(ROOT, 'src', 'world', *(['tartu', f'{H.name}plan.json'] if H.city == 'tartu' else [H.city, 'halls', f'{H.name}.json'])); os.makedirs(os.path.dirname(f), exist_ok=True)
     with open(f, 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
     print('plan:', len(H.walls), 'walls', len(H.posts), 'posts', len(H.doors), 'doors', len(out['free']), 'boxes')

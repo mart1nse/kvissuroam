@@ -17,6 +17,7 @@ import { jobs } from '../jobs.js';
 import { flying } from '../flying.js';
 import { TOOME_PREVIEW } from '../city.js';
 import { askBake, bakedMesh, bakedModels, bakeMat, ownPicture } from './tln/bake.js';
+import { askHallLight, hallLight } from './halllight.js';
 import { SURFACE, surfaceArea } from './data.js';
 import { ermAt } from './ermroof.js';
 
@@ -121,10 +122,10 @@ export function* pictures() {
     P.r(0, 0, N, 0.022, '#8d8479'); P.r(0, 0, 0.022, N, '#8d8479');
   });
   for (const t of [glass, mesh, floor]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  ownPicture('ermglass', glass); ownPicture('ermmeshlit', mesh); ownPicture('ermfloor', floor); ownPicture('ermfloorlit', floor);
-  // (the panes mirror the evening, a little more than half as much as a window; the lit ones are lit by the hall's lamps as its walls are: one program for all of it)
+  ownPicture('ermglass', glass); ownPicture('lit ermmesh', mesh); ownPicture('ermmesh', mesh); ownPicture('ermfloor', floor);
+  // (the panes mirror the evening, a little more than half as much as a window; the mesh and the floor in the hall are lit as its walls are: ../halllight.js)
   bakeMat('ermglass').userData.glassWin = 1.4;
-  for (const k of ['ermmeshlit', 'ermfloorlit']) bakeMat(k).toneMapped = true;
+  bakeMat('lit ermmesh').toneMapped = true;                          // (the funnel's own ceiling, out of doors)
   return (PIC = { glass, mesh, floor });
 }
 
@@ -150,11 +151,11 @@ export function createErmFront(group, world, { F, shadows = true, touch = !shado
     }));
     world.addPiers(PLAN.posts.map(([s, v, hs, hv, top, a, b]) => { const [px, pz] = F.at(s, v); return [px, pz, a * C + b * S, -a * S + b * C, hv, top, hs]; }));       // (a, b: its long way)
   }
-  function* set(M) {
+  function* set(M, light = null) {
     for (const [id, parts] of Object.entries(M)) for (const { part, geo } of parts) {
       const { ball, ...o } = LOOK[id];
       if (ball) geo.boundingSphere = BALL.clone();
-      const m = bakedMesh(part, geo, { x: OX, z: OZ, yaw: F.YAW, name: `erm ${id}`, ...o });
+      const m = bakedMesh(part, geo, { x: OX, z: OZ, yaw: F.YAW, name: `erm ${id}`, mat: light && geo.attributes.uv1 ? light.mat(part) : null, ...o });
       if (id !== 'shell' && id !== 'far') haze.inAside(m, false);
       if (id === 'far') FAR.push(m);
       group.add(m);
@@ -169,11 +170,11 @@ export function createErmFront(group, world, { F, shadows = true, touch = !shado
       if (!up || halls) return;
       const dx = car.x - OX, dz = car.z - OZ, r = touch ? 150 : 260;
       if (car.y > 31 || dx * dx + dz * dz > r * r || flying(car)) return;
-      halls = true; askBake('tartu/bake/ermin');
+      halls = true; askBake('tartu/bake/ermin'); askHallLight('tartu/bake/ermin', touch);
       jobs.add(function* () {
         const M = yield* bakedModels('tartu/bake/ermin');
         if (!M) return;
-        yield* set(M);
+        yield* set(M, yield* hallLight('tartu/bake/ermin', PLAN.light, touch));
         for (const m of FAR) m.userData.beyond = NEAR;               // (the sheets give way to the rooms once they are there)
       }, 'erm inside');
     },

@@ -261,4 +261,5 @@ for i in range(34):
 top = Line((99.2, -86.6), (66.5, -86.6), (0, -1)); w = width('kvartal', 3.4, SEMI); letters(s, top, 1.6 + w / 2, HIGH + 0.35, 'kvartal', 3.4, 0xf4f1ec, 0.0, 'paint', 0.3, SEMI, False, 0x9fa0a6)
 for i in range(6): p = top.p(2.0 + (w - 0.8) * i / 5, -0.3); s.bar('paint', (*p, HIGH - 0.3), (*p, HIGH + 2.4), 0.08, 0.08, BLACK)
 
-finish(ground=None, zones={'a': (75, -45, 4, 50), 'b': (24, -48, 7, 58)}, power=0.75, free=H.hide)
+H.bright, H.small, H.dots, H.ways = 0.44, 2.5, 1536, 16
+finish(ground=None, zones={'a': (75, -45, 4, 50), 'b': (24, -48, 7, 58)}, power=1.3, free=H.hide)

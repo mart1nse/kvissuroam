@@ -2364,8 +2364,8 @@ piece of it asks that. What is merged here everybody drives in now.
     under it; never `addSolids` there, whose boxes stand on whatever floor the car is on). A change goes into the recipe; then
     `node tools/tartu/laululava-test.mjs` (a minute, alone) and `freeze-profile route=laululava`. Its bake is read by Tallinn's `tln/bake.js` (`'tartu/bake/laululava'`: any city's).
   - Delta (Martin, 26 Dec 2026: "open up all the entrances to the inside of it so you can drive through it"; `delta.py`, `deltaplan.json`, `src/world/delta.js`;
-    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light baked
-    into the corners (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
+    `tools/tartu/README.md`): a house with halls to drive through is floor slab, ceiling, `addFree` and ledges out of the recipe's own numbers, its halls' light
+    Blender's picture as the malls' (`lit <kind>` parts of a bake), its glass a `clear` part. Another such house takes the same way; then a test like `node tools/tartu/delta-test.mjs`.
   - The ERM's west end (Martin, 26 Dec 2026: "it actual is not flat from the frotn ... also maek it possible to go in the main doors"; `erm.py`, `ermplan.json`,
     `src/world/ermfront.js`; `tools/tartu/README.md`): a deep funnel to the doors and a hall to drive round in, all of it UNDER the roof. The roof, its edges and the ground a jump
     lands on (`erm.js`'s slab, `ermroof.js`) are the jump board's and stay as they are to the last figure: `node tools/tartu/erm-test.mjs` holds the jumps against `?blender=0`,
@@ -3054,6 +3054,10 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     mainly dry driven ideal line, but still some mirroring on the road (except not much on ideal trajectory). grass is still wet and there is the mist and everything"): `src/world/riga/dry.js` has his line and the 850 m
     over which the wet streets dry; how damp is left is one rule, `dampAt` and `poolLess` in `wetground.js`, read by the ground, what lies on it, the ruts' water, the spray and the drops on the car. Whatever is to be
     wet there next asks it too. The driven line is the fourth channel of the circuit's floor mask: no picture more. Only a look: every wheel in Riga has the dry road's grip, on every device.
+  - A square's stone made by hand lies ON the city's own pavement there (27 Dec 2026; Martin, driving onto Doma laukums on his phone: "In Riga city dampness layer disappears at some points"): on phones it had no wet
+    surface at all, and the pavement, wet, came up through it in jagged patches, on computers too from some way off. What is laid underfoot is wet by `wetTop` on every device now (never `rainDark` alone), is drawn a little before
+    the pavement (`OVER_PAVING` in `src/world/tln/bake.js`), and a phone lifts it with the coarser ground it draws (`liftLow` in `src/world/tln/remasterkit.js`). After every bake of a square there or a run of `pave.py`:
+    `python3 tools/riga/overpave.py` lifts its stone over the kerbs' height. To find such a thing: hide one layer at a time and look, before thinking about it.
   - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
     Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
     And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").

@@ -295,7 +295,12 @@ Martin: "would you be able to do a realism update to all the insides you are bui
 - A full bake takes 1 to 8 minutes on four processor cores, alone: never two at once. A house of many narrow strips (the Helsinki Cathedral's piers: three to five dots wide, nothing for the denoiser to
   go by) comes out smudged with the usual 24 ways a dot: `H.ways = 144` in its recipe. `QUICK=1` in front makes a draft in one, coarse and grainy, for looking at; never merge a draft.
 - `/tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov]` (dev server; `&phone=1` a phone's light) shows a hall alone in some seconds, in its true light.
+- `H.even` (m; none without): the light on small things that look one way is shared out over that many metres. A thousand seats or shells each ask a few ways of their own, and one came out black beside a white one.
 - `H.bright` is how bright the middle of the floors is to be, 0.6 without: a dim church 0.42, a white library 0.7. The picture's scale follows it, so lamps are weighed only against each other.
+- A large house (a mall of 150 m) does not fit into 1024 dots: `H.dots = 1536` (a phone 768), `H.small` 2 to 2.5 m2 (what is smaller takes its light in its corners, 0.5 without) and
+  `H.ways = 16` (ways followed a dot, 24 without: Blender's denoiser, `clean`, takes the grain out; without it hundreds of lamps left cloudy patches on the floors at four times as many). `H.bright` 0.44 there: white walls and pale floors at 0.6 burn out. All four are said before `finish`.
+- A recipe that is not over `halls.py` (Delta, the ERM) calls `house(K, lamps, floor, path, shines=, sun=, bright=, small=, dots=, ways=)` of `lightmap.py`, puts what it gives into its plan as
+  `light`, and its game file asks `askHallLight` and `hallLight` as `delta.js` does. The laboratory knows both (`hall=delta`, `hall=erm`).
 - `shine((u0, v0, u1, v1), y1, k=0.6, blur=4, at=None)` polishes the floors of that room, whose ceiling is at y1: seen flat along it such a floor mirrors the room (0.3 worn
   limestone, 0.6 terrazzo, 0.8 new granite). One read more on that floor alone. A recipe that says
   nothing gets it on its six largest halls, by what they are laid of (`GLOSS`).
@@ -342,11 +347,11 @@ Martin, 26 Dec 2026: "tartu delta keskus. open up all the entrances to the insid
 the office block beside it (Narva mnt 18 and 20) stand hollow on their ground floors: 13 doors, a hall from the street to the river, the foyer, the south
 hall, the glass pavilion, the office corridor and the way under the south wing, all driven through; upstairs is only seen.
 
-`<python with bpy> tools/tartu/blender/delta.py` (15 s) writes two files of models in `public/data/tartu/bake/`, `delta.bin` (the shell, its net, gold frames,
+`<python with bpy> tools/tartu/blender/delta.py` (some 15 minutes, `QUICK=1` a draft) writes two files of models in `public/data/tartu/bake/`, `delta.bin` (the shell, its net, gold frames,
 sun blades and what stands for the ground floor from afar) and `deltain.bin` (the halls, asked for within 330 m, and what is seen only up close), and the
 numbers a car meets (`src/world/tartu/deltaplan.json`: outlines, floor, ceilings, walls, posts, doors), all in the house's own frame (u along the forecourt, v
-along the river, y the map's height). `src/world/delta.js` sets both down. The halls' light is worked out in Blender and stands in the corners' colours: parts
-called `lit <kind>` in a bake are drawn as they are (`bakeMat` in `src/world/tln/bake.js`), `clear` is glass to see a lit hall through. A wide hall's ceiling
+along the river, y the map's height). `src/world/delta.js` sets both down. The halls' light is the malls' ("The light inside", `house` of `lightmap.py`): parts
+called `lit <kind>` in a bake (`bakeMat` in `src/world/tln/bake.js`), `clear` is glass to see a lit hall through. A wide hall's ceiling
 says how much closer the camera may come under it (`close` in `world.addCeiling`; a tunnel's 1, Delta's 0.1). The rooms are from the house's plan and
 photographs since 27 Dec 2026 (the table above). Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
 tools/freeze-profile.cjs route=delta q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=delta q=city=tartu`, `node tools/coplanar.mjs
@@ -364,7 +369,7 @@ models in `public/data/tartu/bake/`, `erm.bin` (the funnel, the forecourt, what 
 `ermin.bin` (the hall and the rooms behind the glass, asked for within 260 m, a phone's 150, never by a car on the roof or in the air off it), and the
 numbers a car meets (`src/world/tartu/ermplan.json`), all in the frame of `src/world/erm.js` (s along the house, v across, y the map's height).
 `src/world/ermfront.js` sets both down and paints their three pictures (the printed glass, the mesh, the concrete); the hall's light is worked out in
-Blender, as Delta's. A page without the new look, or one the file does not reach, builds the flat front as before (`entrance` in `erm.js`).
+Blender, as Delta's, and laid on those pictures too (`lit ermmesh`, `lit ermfloor`). A page without the new look, or one the file does not reach, builds the flat front as before (`entrance` in `erm.js`).
 
 The jump off the roof goes by `src/world/ermroof.js`, and neither the roof nor its edges are the recipe's: the funnel is drawn to the game's roof,
 which reaches 4 m further west than the real one, and nothing solid stands before the west edge where a car flies (v -38 to 39). Checks: `node

@@ -375,4 +375,6 @@ for a in (0.0, math.pi): bent('AHHAA', 0.62, g + 9.8, RED, 1.35, a); bent('esa',
 OLD = unary_union([box(-13.4, -5.6, 60, 1), box(-13.4, 0, -4, 5), box(57.5, -4.5, 74.6, 10.5), Polygon([(58, 8), (62.4, 8), (73.6, 47), (73.6, 54.5), (66, 54.5)])])
 H.hide = unary_union([H.poly.buffer(0.7, join_style=2), OLD]).buffer(0.01)
 print('laid', len(H.shops), 'shops')
-finish(power=1.15, free=H.hide.buffer(0.4))
+GLOSS['concrete'] = (0.5, 5)                                             # (its floor is sealed concrete)
+H.bright, H.small, H.dots = 0.38, 1, 1024
+finish(power=1.3, free=H.hide.buffer(0.4))

@@ -10,8 +10,12 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 name, data, src = (sys.argv[1:] + ['tln', 'tln'][len(sys.argv) - 2:])[:3]
 P = json.load(open(f'{ROOT}/src/world/{src}/halls/{name}.json')); C, S = math.cos(P['yaw']), math.sin(P['yaw']); ox, oz = P['o']
 mapdata.SEC = os.path.join(ROOT, 'public', 'data', data, 'sec')
+def high(y):
+    """A plan's height as f(u, v): a number, a plane's [a, b, c], or by the way from a middle (halls.py, Round)."""
+    if isinstance(y, dict): d, h = zip(*y['t']); return lambda u, v: float(np.interp(math.hypot((u - y['c'][0]) * y['w'][0], (v - y['c'][1]) * y['w'][1]), d, h))
+    return (lambda u, v: y[0] + y[1] * u + y[2] * v) if isinstance(y, list) else lambda u, v: y
 W = lambda u, v: (ox + u * C + v * S, oz - u * S + v * C)
-F = [(Polygon(f['p']).buffer(-0.05), f['y'] if isinstance(f['y'], list) else [f['y'], 0, 0]) for f in P['floors']]; D = [(Polygon(d['p']), d['y'], d.get('up')) for d in P.get('dig', [])]
+F = [(Polygon(f['p']).buffer(-0.05), high(f['y'])) for f in P['floors'] + P.get('decks', [])]; D = [(Polygon(d['p']), d['y'], d.get('up')) for d in P.get('dig', [])]
 node = {(i, j): y for i, j, y in P.get('sunk', [])}
 def H(i, j):
     if (i, j) not in node:
@@ -23,7 +27,7 @@ def H(i, j):
 step = 4 if os.environ.get('PHONE') else 2; k = step // 2; cut = [Polygon([c[0:2], c[2:4], c[4:6], c[6:8]]).buffer(0.02) for c in P.get('phonecut', [])] if step == 4 else []; bad = []      # (PHONE=1: a phone draws the ground in triangles of 4 m)
 for u in np.arange(min(f[0].bounds[0] for f in F), max(f[0].bounds[2] for f in F), 0.7):
     for v in np.arange(min(f[0].bounds[1] for f in F), max(f[0].bounds[3] for f in F), 0.7):
-        y = [q[0] + q[1] * u + q[2] * v for p, q in F if contains_xy(p, u, v)]
+        y = [q(u, v) for p, q in F if contains_xy(p, u, v)]
         if not y: continue
         x, z = W(u, v); i, j = math.floor(x / step) * k, math.floor(z / step) * k; f, g = x / step - i / k, z / step - j / k
         a, b, c, d = H(i, j), H(i + k, j), H(i, j + k), H(i + k, j + k)      # (what a wheel feels, and what is drawn: two triangles, cut from b to c)

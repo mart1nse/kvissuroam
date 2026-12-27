@@ -216,6 +216,7 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - A sight whose outside another recipe draws has no `houses` and nothing but `in` and `near` in its recipe: open its doorways in that other recipe (no
   door leaves, no walls or `free` boxes across them in its plan) and set the inside behind them.
 - A house of the survey is taken away inside `hide` alone, in every city's way of drawing houses, Hämeenlinna's own too.
+- Churches and old halls: `naves.py` on top of it (`from naves import *`): arches cut through walls, vaults with windows cut in, domes, apses, pews, chandeliers, an organ. Helsinki's are the examples (`tools/hel/blender/in_*.py`).
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
 
@@ -321,3 +322,7 @@ Sireli 7a in Kõrveküla (`sirelihall.py`, 27 Dec 2026; Martin: "make the indows
 hall. The house itself is still `src/world/sireli.js` (walls with real holes for the windows); the recipe has the lit rooms, the ramp onto the terrace and what a car meets. The great gable's lower
 panes and posts break when a car goes through and are whole again once it is 70 m off (`src/world/sireliglass.js`: another place's big panes can go the same way). The rooms and the ramp are made up. After a change to `sireli.js`:
 `forge-dump.mjs <dir> at=4020,-2311`, `forge.py`. Checks: `malls-test.mjs sirelihall`, `freeze-profile route=sireli` (and `touch`).
+The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.py`, new with it: columns, storeys and windows off the slanted air photographs): up the steps between the middle
+columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
+plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
+doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.

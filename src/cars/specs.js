@@ -1029,8 +1029,8 @@ export const carHidden = (id, fin) => HIDDEN_CARS.includes(id) && !(fin && FIN_C
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [
-  { name: 'EVERYDAY', ids: ['passat', 'e61', 'crv', 'mazda6', 'rav4'] },
+  { name: 'EVERYDAY', ids: ['passat', 'crv', 'mazda6', 'rav4'] },
   { name: 'ELECTRIC', ids: ['enyaq', 'bz4x', 'rocket'] },
   { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'lfa', 'impreza', 'focus', 'murcielago', 'gt3rs'] },
-  { name: 'LOCAL HEROES', ids: ['w201', 'audi200', 'bus'] },   // the old Merc, the Audi wagon and the line 8 bus
+  { name: 'LOCAL HEROES', ids: ['w201', 'audi200', 'e61', 'bus'] },   // the old Merc, the Audi wagon, the 530d (Martin, 27 Dec 2026) and the line 8 bus
 ];

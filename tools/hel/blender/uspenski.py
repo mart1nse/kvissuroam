@@ -1,6 +1,7 @@
 """Uspenski cathedral (Aleksey Gornostayev, 1868) on its rock over Katajanokka: red brick, four gabled arms between eight square turrets, the drum with its
 twelve arches, green copper and thirteen gilded onions, the bell tower down the hill in front. The plan is the city register's outline, the heights are the
-laser scan's of 2008 (ground 18.2, eaves 31.2, ridges 39.3, drum 40 to 48.5, onion 61.7, cross 66.8), the fronts read off street photographs.
+laser scan's of 2008 (ground 18.2, eaves 31.2, ridges 39.3, drum 40 to 48.5, onion 61.7, cross 66.8), the fronts read off street photographs. The bell tower's door to the
+square, the covered stairs up from it and the west porch stand open (27 Dec 2026): in_uspenski.py is what is inside.
 
     /tmp/bv/bin/python tools/hel/blender/uspenski.py
 """
@@ -61,7 +62,8 @@ def lantern(u, v, y0, y1, r=0.82):
 
 # ---- the four arms: a gable each, its great window over a lower one, pairs of small ones beside, a turret at each side
 W = 6.3
-def arm(deg, d, plain=False, porch=False):
+FL, FOOT = 18.75, 14.9                                                        # (the church's floor, the foot of the covered stairs)
+def arm(deg, d, plain=False, porch=False, way=False):
     a = S.turn(k, (t.P(0, 0)[0] + C[0], t.P(0, 0)[1] + C[1]), -1.9 + deg, f); F = a.front((-W, d), (W, d), [(0, 34.9), (W, RIDGE), (2 * W, 34.9)], 17.0, B, part='brick', proud=0.0, yg=lambda s: G0)
     if not plain:
         arch(F, W, 3.1, 32.2, 36.6, 0.3, (4, 7), 0.45, lit=0); F.win(W, 3.0, 27.4, 30.6, (4, 5), frame=GLASS, fw=0.05, mull=0.05, bar=0.035, depth=0.4, case=0.2, cc=dim(B, 1.05), cp=0.08, sill=None, lit=0)
@@ -71,7 +73,8 @@ def arm(deg, d, plain=False, porch=False):
             for r0, r1, o, c in ((0.0, 0.52, 0.03, BD), (0.52, 0.78, 0.12, dim(B, 1.06))):
                 R = lambda r: [(m + r * math.cos(2 * math.pi * i / n), 33.6 + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
                 for (x0, y0), (x1, y1), (x2, y2), (x3, y3) in zip(R(r0), R(r0)[1:] + R(r0)[:1], R(r1), R(r1)[1:] + R(r1)[:1]): F.quad('brick', [p for p in ((x0, o, y0), (x1, o, y1), (x3, o, y3), (x2, o, y2)) if r0 or p[0] != x0 or p is not None][: 4 if r0 else 4], c, F.dirs()[0]) if r0 else F.quad('brick', [(m, o, 33.6), (x2, o, y2), (x3, o, y3)], c, F.dirs()[0])
-        if not porch: F.door(W, 2.6, G0 + 0.3, 22.8, 'round', 1.3, col=0x5a3b2c, light=0.32, depth=0.5, case=0.35, cc=dim(B, 1.06), cp=0.16, steps=2, sc=STONE)
+        if way: F.cut(W, 3.0, FL, FL + 4.2, 'round', 1.5, 0.5, floor=False)
+        elif not porch: F.door(W, 2.6, G0 + 0.3, 22.8, 'round', 1.3, col=0x5a3b2c, light=0.32, depth=0.5, case=0.35, cc=dim(B, 1.06), cp=0.16, steps=2, sc=STONE)
         F.plinth(1.3, STONE, 0.12)
     F.done(ends='', cap=False)
     bands(F, 0.0, 2 * W, 31.15); bands(F, 0.0, 2 * W, 25.7, 0.5, 0.2)
@@ -95,7 +98,7 @@ def rel(a, p):
     x, z = a.P(*p)[0] - t.o[0], a.P(*p)[1] - t.o[1]; return (x * t.c + z * t.s, -x * t.s + z * t.c)
 
 
-arm(0, 12.9); arm(90, 12.9, porch=True); arm(180, 12.4); arm(-90, 11.6, plain=True)
+arm(0, 12.9, way=True); arm(90, 12.9, way=True); arm(180, 12.4); arm(-90, 11.6, plain=True)
 
 # ---- the lower corners between them: arched windows, a cornice, copper roofs rising to the arms
 for g, h, d0, d1 in ((-1, 1, 12.3, 12.3), (-1, -1, 12.3, 11.6), (1, -1, 11.6, 11.6), (1, 1, 11.6, 12.3)):
@@ -159,7 +162,7 @@ onion(0, 0, 58.6, 1.45, 3.4, 4.4, 20, 0.55)
 def gabled(a0, b0, y, top, depth, foot, door=True, w=2.2):
     """A gabled brick porch: its front from a0 to b0 (left to right from outside), `depth` back."""
     F = t.front(a0, b0, [(0, y), (math.dist(a0, b0) / 2, top), (math.dist(a0, b0), y)], foot - 0.8, B, part='brick', proud=0.0, yg=lambda s: foot); L = F.L
-    if door: F.door(L / 2, w, foot + 0.15, foot + 3.9, 'round', w / 2, col=0x5a3b2c, light=0.3, depth=0.45, case=0.32, cc=dim(B, 1.06), cp=0.14, steps=1, sc=STONE)
+    if door: F.casing(F.cut(L / 2, 3.2, FL, FL + 3.75, 'round', 1.6, 0.8, floor=False), 0.3, dim(B, 1.06), 0.14)
     F.plinth(0.9, STONE, 0.1); F.done(ends='', cap=False); n = F.n; O = lambda p, d: (p[0] - n[0] * d, p[1] - n[1] * d)
     n_ = (-(b0[1] - a0[1]) / L, (b0[0] - a0[0]) / L); O = lambda p, d: (p[0] - n_[0] * d, p[1] - n_[1] * d); m = ((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2); dx, dz = (b0[0] - a0[0]) / L, (b0[1] - a0[1]) / L
     for p, s in ((a0, -1), (b0, 1)):
@@ -174,13 +177,11 @@ def gabled(a0, b0, y, top, depth, foot, door=True, w=2.2):
 gabled((-17.6, -2.7), (-17.6, 2.7), 23.6, 25.9, 5.2, G0)
 gabled((-2.75, 21.6), (2.75, 21.6), 23.8, 25.5, 9.0, 17.6, False)
 W_ = lambda u, v: (C[0] + t.P(u, v)[0], C[1] + t.P(u, v)[1])                       # (a point of the church's own frame on the map)
-S.wall(*[W_(*p) for p in ((-12.6, -2.7), (-17.6, -2.7), (-17.6, 2.7), (-12.6, 2.7))], top=23.6, both=True)      # (the map's house is the church's own block alone)
-for x in (-2.75, 2.75): S.wall(W_(x, 12.6), W_(x, 22.0), top=23.8, both=True)
-S.wall(*[W_(0.05 + 3.35 * a, 25.4 + 3.35 * b) for a, b in ((-1, -1), (-1, 1), (1, 1), (1, -1), (-1, -1))], top=33.0, both=True)
+S.free(C[0] + 2.4, C[1], -1.9, 21.5, 14.5); S.free(*W_(0.05, 21.0), -1.9, 4.0, 8.6)          # (what a car meets of it is in_uspenski.py's)
 u0, v0, h, YT = 0.05, 25.4, 3.35, 13.6; Q = [(u0 - h, v0 + h), (u0 + h, v0 + h), (u0 + h, v0 - h), (u0 - h, v0 - h)]
 for i, (a, b) in enumerate(zip(Q, Q[1:] + Q[:1])):
     F = t.front(a, b, 27.4, YT - 0.8, B, part='brick', proud=0.0, yg=lambda s: 14.3)
-    if i == 0: F.door(h, 2.3, 14.35, 18.6, 'round', 1.15, col=0x5a3b2c, light=0.32, depth=0.55, case=0.4, cc=dim(B, 1.07), cp=0.18, steps=2, sc=STONE); arch(F, h, 1.5, 22.4, 26.2, 0.26, (2, 5), 0.4)
+    if i == 0: F.casing(F.cut(h, 3.4, FOOT, FOOT + 4.6, 'round', 1.7, 0.9, floor=False), 0.4, dim(B, 1.07), 0.18); arch(F, h, 1.5, 22.4, 26.2, 0.26, (2, 5), 0.4)
     elif i != 2: arch(F, h, 1.0, 16.6, 19.4, 0.2, (2, 4)); arch(F, h, 1.5, 22.4, 26.2, 0.26, (2, 5), 0.4)
     F.plinth(1.6, STONE, 0.14); F.done(ends='', cap=False)
     for s in (0.45, 2 * h - 0.45): F.pilaster(s - 0.45, s + 0.45, YT, 27.0, dim(B, 1.03), 0.18, 'brick', cap=False)

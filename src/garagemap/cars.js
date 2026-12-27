@@ -42,7 +42,8 @@ export function carPage(root, { pick, done }) {
   const tile = (id) => { const c = CAR[id]; return `<button class="q" data-car="${id}" aria-label="${esc(c.name)}">${NEW.has(id) ? '<em>NEW</em>' : ''}<img src="${carPic(id)}" alt="" draggable="false"><b>${esc(c.short)}</b><small>${c.kw} kW · ${c.z} s</small><span class="qs" title="${pct(share(id))} of all driving"><i style="width:${Math.max(3, share(id) / max * 100)}%"></i></span></button>`; };
   const park = (ids) => (ids.length ? `<div class="qp"><span><b>Car park</b><small>rarely driven</small></span>${ids.map((id) => `<button class="q" data-car="${id}" aria-label="${esc(CAR[id].name)}"><img src="${carPic(id)}" alt="" draggable="false"><b>${esc(CAR[id].short)}</b></button>`).join('')}</div>` : '');
   const list = () => {
-    if (VIEW.order === 'type') return `<div class="qt">${GROUPS.map((g) => { const l = POP.filter((id) => g.ids.includes(id)); return `<section style="--k:${l.length > 5 ? 4 : l.length};--r:${Math.ceil(l.length / 5)}"><h3>${esc(g.name)}</h3><div class="qg">${l.map(tile).join('')}</div></section>`; }).join('')}</div>`;
+    // (the lower two kinds are twice as high: four cars there stand two by two)
+    if (VIEW.order === 'type') return `<div class="qt">${GROUPS.map((g, i) => { const l = POP.filter((id) => g.ids.includes(id)), k = l.length > 5 ? 4 : i > 1 && l.length === 4 ? 2 : l.length; return `<section style="--k:${k};--r:${Math.ceil(l.length / k)}"><h3>${esc(g.name)}</h3><div class="qg">${l.map(tile).join('')}</div></section>`; }).join('')}</div>`;
     const all = [...new Set([...(VIEW.order === 'you' ? yours() : []), ...POP.slice(0, 11), ...POP.filter((id) => NEW.has(id)), ...POP])];
     return `<div class="qg six">${all.slice(0, 12).map(tile).join('')}</div>${park(all.slice(12))}`;
   };

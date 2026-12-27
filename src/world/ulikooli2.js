@@ -19,6 +19,7 @@ import { skinHouses } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
+import { TOOME_PREVIEW as FINE } from '../city.js';      // the main building comes from Blender there (tools/tartu/blender/ulikool.py)
 import { S35, axes, bands, row, classic, fineWalls } from './ulikooli.js';
 
 const DEBUG = typeof location !== 'undefined' && /ulikoolidebug/.test(location.search);
@@ -168,7 +169,7 @@ export function createUlikooli2(scene, world, { shadows = true } = {}) {
   // (in steps, see ../jobs.js: each `yield` is a place to stop until the next frame)
   function* build() {
     const houses = HOUSES.map(([name, base, at, r, , , paint, walls, ppm]) => ({ name, sec: S35[0], base, at, r, spec: { wall: [225, 226, 230], floors: [], attic: null, eaves: false, ppm }, walls: [...walls, { near: [0, 0], within: 1e9, only: paint }] }));
-    skinHouses(world, group, houses, { shadows, ppm: 11, far: 6, faces: fineWalls(houses), debug: DEBUG, label: 'ulikooli2 fronts' });
+    skinHouses(world, group, FINE ? houses.filter((q) => q.name !== 'main') : houses, { shadows, ppm: 11, far: 6, faces: fineWalls(houses), debug: DEBUG, label: 'ulikooli2 fronts' });
     yield;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -202,7 +203,7 @@ export function createUlikooli2(scene, world, { shadows = true } = {}) {
     A.pave(FC, S0 + 0.8, S1 - 0.8, -16.4, -10.3, 'gravel');
     yield;
     A.pave(FC, S0 + 0.8, 22.4, -19.5, -16.4, 'gravel'); A.pave(FC, 47.2, S1 - 0.8, -19.5, -16.4, 'gravel');
-    for (let k = 0; k < 4; k++) A.box(FC, 34.8, -15.3 - k * 0.5, 10.6, 0.52, 0, 0.3 * (k + 1), 0xb9b4ae);       // the steps to the porch
+    if (!FINE) for (let k = 0; k < 4; k++) A.box(FC, 34.8, -15.3 - k * 0.5, 10.6, 0.52, 0, 0.3 * (k + 1), 0xb9b4ae);       // the steps to the porch
     yield;
     // ---- bike hoops along the path, benches by the steps, the flower pyramids
     for (const [a, b] of [[6, 20.5], [49.5, 64]]) for (let s = a; s < b; s += 0.95) {
@@ -215,8 +216,8 @@ export function createUlikooli2(scene, world, { shadows = true } = {}) {
       p.box(1.9, 0.07, 0.5, 0x3d3a38, x, y + 0.46, z, yaw); p.box(1.9, 0.5, 0.06, 0x3d3a38, x - Math.sin(yaw) * 0.26, y + 0.78, z - Math.cos(yaw) * 0.26, yaw);
       for (const e of [-0.85, 0.85]) p.box(0.07, 0.46, 0.46, 0x2c2c31, x + Math.cos(yaw) * e, y + 0.23, z - Math.sin(yaw) * e, yaw);
     };
-    for (const s of [24.2, 26.6, 43.0, 45.4]) bench(s, -15.6);
-    for (const s of [28.6, 41.0]) {
+    for (const s of FINE ? [21.4, 23.8, 45.6, 48.0] : [24.2, 26.6, 43.0, 45.4]) bench(s, -15.6);
+    for (const s of FINE ? [18.6, 51.2] : [28.6, 41.0]) {
       const [x, z] = FC.at(s, -14.9), y = h(x, z);
       p.add(new THREE.ConeGeometry(0.75, 1.9, 8), 0x4f8a4a, x, y + 0.95, z); p.add(new THREE.ConeGeometry(0.6, 0.9, 8), 0xc93a52, x, y + 0.62, z); p.add(new THREE.CylinderGeometry(0.8, 0.7, 0.3, 8), 0x6b6d72, x, y + 0.15, z);
     }

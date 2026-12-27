@@ -51,6 +51,11 @@ const CAM = {
   stadion: { eye: [-942, 5, 7878], look: [-990, 21, 8010], fov: 64 },
   linnanmaki: { eye: [-213.6, 4.6, 7695.2], look: [-232, 7, 7728], fov: 68 },
   kallio: { eye: [277, 6, 8386], look: [268, 24, 8300], fov: 62 },
+  // (four one drives into, 27 Dec 2026: the wooden doors under the dome; the tower over the covered stairs; the gable to the street; granite, gable and tower)
+  temppeli: { eye: [-1082, 5, 9566], look: [-1101, 3, 9530], fov: 58 },
+  uspenski: { eye: [797, 3, 10127], look: [799, 16, 10075], fov: 66 },
+  halli: { eye: [371.5, 3.2, 10337], look: [391, 5, 10318], fov: 66 },
+  museo: { eye: [-700, 3, 9276], look: [-724, 15, 9301], fov: 68 },
   lansisatama: { eye: [-1785, 12, 11990], look: [-1560, 14, 12010], fov: 58 },
   // where car people meet (tools/hel/blender/cars_*.py), Helsinki's and (city=hameenlinna q=fin=1) Hämeenlinna's
   kauppatori: { eye: [492, 2.2, 10201], look: [478, 2.3, 10196], fov: 60 },

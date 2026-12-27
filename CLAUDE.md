@@ -2997,6 +2997,8 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
     stand into the picture's own alpha, and `standUp(material, metres)` reads it; `tiled(material, 'slabs' | 'pavers' | 'setts' | 'flags')` does both by itself. One text for all of them, no picture more. Its uv has to lie flat on the ground.
   - The picture at the end of the eye's way is read once, plainly, after the branch, never by slopes of one's own (`textureGrad`): with the pictures' slant smoothing that one read was four fifths of what the depth cost. A
     square full of laid stones (Raekoja plats) was two fifths heavier for the software card with it, a sixteenth since, the same picture; Finland, Riga and Tallinn's pavements too.
+  - Tartu's Raekoja plats is the ground's own stones since 28 Dec 2026 (Martin: "could raekoja plats also have the sophisticated stones?"; `raekodaVectors` in `src/world/raekoda.js`): one tone over the square through
+    `toneOver`, `markSkip` for the streets' middle lines, and no sheet laid over it but its slab bands. Another square of setts goes the same way, never as a painted picture on a sheet.
 
 ## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
 Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the

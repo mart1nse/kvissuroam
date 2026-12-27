@@ -188,7 +188,7 @@ const RX_FAR = TAPA || VANTAA;
 // On another city's page these are undefined: they are only ever asked under that city's own flag (TARTU, TALLINN ...).
 const {
   createJanese, rowsFile, tartuPlacesWorld, createTartuPlaces, bareEdges, createAksi, aksiProps, createKarkna, createPootsmani, pootsmaniProps, pootsmaniWalls, createPootsmani12, pootsmani12Walls, createAngerja,
-  angerjaWalls, createRaekoda, raekodaWalls, createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns, createKuperjanovi, kuperjanoviWalls, createPepleri,
+  angerjaWalls, createRaekoda, raekodaVectors, raekodaWalls, createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns, createKuperjanovi, kuperjanoviWalls, createPepleri,
   pepleriWalls, pepleriProps, pepleriVectors, createKaubamaja, createWinbaum, winbaumClear, createKeskus, keskusWalls, keskusProps, createKeskusTee,
   keskusTeeVectors, createOrident, oridentWalls, createDelta, deltaWalls, createMalls, mallsWalls, createKvissentaliTee, kvissentaliProps, kvissentaliWalls, createSireli, sireliWalls, createCoop,
   coopWalls, coopProps, coopClear, coopSignSkip, createJaaaeg, jaaaegWalls, jaaaegProps, createDiscGolf, createJaneseMaja, janeseVectors, janeseWalls, createArhitekti,
@@ -2747,6 +2747,7 @@ async function boot() {
   raadiRoads(world.vectors);                    // Raadi park: the gravel cut-through the map lacks, gravel at the park road's mouth
   korveRoads(world.vectors);                    // road 210's fork and sweep where it meets the highway at Kõrveküla
   jakobiLaiVectors(world.vectors);              // road tones from Baeri through Jakobi to Lai
+  raekodaVectors(world.vectors);                // the town hall square laid stone by stone
   janeseVectors(world.vectors);                // Jänese tänav has no painted lines
   arhitektiVectors(world.vectors);             // nor has Arhitekti by 24 to 28
   elvaVectors(world.vectors);                  // nor has Elva by 33 to 37, nor the lane by 35b

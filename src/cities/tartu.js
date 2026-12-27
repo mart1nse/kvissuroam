@@ -10,7 +10,7 @@ export { createKarkna } from '../world/karkna.js';
 export { createPootsmani, pootsmaniProps, pootsmaniWalls } from '../world/pootsmani.js';
 export { createPootsmani12, pootsmani12Walls } from '../world/pootsmani12.js';
 export { createAngerja, angerjaWalls } from '../world/angerja.js';
-export { createRaekoda, raekodaWalls } from '../world/raekoda.js';
+export { createRaekoda, raekodaVectors, raekodaWalls } from '../world/raekoda.js';
 export { createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns } from '../world/kuuni.js';
 export { createKuperjanovi, kuperjanoviWalls } from '../world/kuperjanovi.js';
 export { createPepleri, pepleriWalls, pepleriProps, pepleriVectors } from '../world/pepleri.js';

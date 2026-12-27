@@ -67,7 +67,7 @@ def main():
     half = to(RX.W) / 2 + BESIDE
     y = to(c) + to(k) * np.clip(q[ok], -half, half)
     apart = np.where(np.isfinite(d := F.of(gx[ok], gz[ok], 40.0)[2]), d, 40.0)
-    w = smooth(1 - (out[ok] - BESIDE) / FADE) * smooth((apart - 1.8) / 4.0)
+    w = smooth(1 - (out[ok] - BESIDE) / FADE) * smooth((apart - 1.8) / 4.0) * ~shapely.contains_xy(X.speedway(), gx[ok], gz[ok])
     new = H.copy()
     new[ok] += w * (y - H[ok])
     new = np.round((new - OFF) / Q) * Q + OFF
@@ -94,7 +94,7 @@ def main():
         o = 32 + HN * HN * 2
         sur = np.frombuffer(r, 'u1', SN * SN, o).reshape(SN, SN).copy()
         cx, cz = np.meshgrid(X0 + np.arange(SN) + 0.5, Z0 + np.arange(SN) + 0.5)
-        apart = F.of(cx, cz, 30.0)[2] > 0.5
+        apart = (F.of(cx, cz, 30.0)[2] > 0.5) & ~shapely.contains_xy(X.speedway(), cx, cz)
         for kind, v in (('earth', 3), ('sand', 2), ('gravel', 2), ('paved', 1)):
             if not ground[kind].is_empty:
                 sur[apart & shapely.contains_xy(ground[kind], cx, cz)] = v
@@ -105,7 +105,7 @@ def main():
         b0 = o + DN * DN
         walls, V, _ = G.kept(r, b0, nv, X0, Z0, shapely.Polygon())
         tr = np.frombuffer(r, '<f4', nt * 6, b0 + nv * 15).reshape(-1, 6).copy()
-        no = shapely.unary_union([bare, *[shapely.Polygon(p).buffer(0) for p in P.get('clear', [])]])
+        no = shapely.unary_union([bare, *[shapely.Polygon(p).buffer(0) for p in P.get('clear', [])]]).difference(X.speedway())
         gone = shapely.contains_xy(no, tr[:, 0], tr[:, 2])
         tr = tr[~gone]
         near = shapely.contains_xy(ours, tr[:, 0], tr[:, 2])

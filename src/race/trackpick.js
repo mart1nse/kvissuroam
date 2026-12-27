@@ -9,6 +9,7 @@ import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO, THUNDER, BIKERNIEK
 import RX from './audrurx.json';
 import SM from './raplasm.json';
 import TAPA_LINE from './tapaline.json';
+import SPEED_LINE from './speedline.json';
 import VANTAA_LINE from './vantaaline.json';
 import AHVRX_LINE from './ahvrxline.json';
 import BIKRX_LINE from './bikrxline.json';
@@ -60,12 +61,15 @@ const vantaa = FIN_FLAG ? loopPath(VANTAA_LINE.pts, 1000, 60, 1, true, 14) : nul
 const bikernieki = RIGA_FLAG ? loopPath(BIKERNIEKI.pts, 1000, 60, 2) : null;
 // and its rallycross inside it (Martin 27 Dec 2026), from the line the two share
 const bikRx = RIGA_FLAG ? loopPath(BIKRX_LINE.pts, 1000, 60, 1, true, 14) : null;
+// and the speedway oval beside its start straight (Martin 27 Dec 2026), from its line on
+const speedway = RIGA_FLAG ? loopPath(SPEED_LINE.pts, 1000, 60, 1, true, 9) : null;
 // Tapa's autocross track, at the end of Tallinn's Narva maantee (TAPA in src/city.js; Martin 23 Dec 2026), from its line on
 const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 // (a drift board's tab, Ahvenisto's DRIFT button: two lines of tyres)
 export const DRIFT_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="DRIFT"><title>DRIFT</title><path d="M100 880Q160 300 880 160M240 900Q300 480 900 330"/></svg>';
 export const TRACK_ICON = {
+  speed: speedway ? `<svg class="trk" viewBox="0 0 ${speedway.w} ${speedway.h}" role="img" aria-label="SPEEDWAY"><title>SPEEDWAY</title><path d="${speedway.d}"/></svg>` : '',
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
   toome: RIGA ? `<svg class="trk" viewBox="0 0 ${bikernieki.w} ${bikernieki.h}" role="img" aria-label="BIKERNIEKI"><title>BIKERNIEKI</title><path d="${bikernieki.d}"/></svg>`
     : HEL ? `<svg class="trk" viewBox="0 0 ${thunder.w} ${thunder.h}" role="img" aria-label="HELSINKI THUNDER"><title>HELSINKI THUNDER</title><path d="${thunder.d}"/></svg>`
@@ -133,9 +137,11 @@ const VANTAA_CARD = !VANTAA_PRACTICE && FIN_FLAG && { id: 'rx', name: 'VANTAA KA
 const BIKERNIEKI_CARD = RIGA_FLAG && { id: 'toome', name: 'BIKERNIEKI', km: (BIKERNIEKI.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'RĪGA · THE FOREST CIRCUIT', modes: [['', 'TIME ATTACK']], path: bikernieki, loop: true, secs: 6 };
 // and its rallycross, the room's track 'rx', which has Riga's online races (Martin 27 Dec 2026: "shift the race part of bikernieki to this smaller track")
 const BIKRX_CARD = RIGA_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['BIKERNIEKI', 'RALLYCROSS'], km: (BIKRX_LINE.length / 1000).toFixed(2), surface: 'TARMAC · GRAVEL', meta: 'TARMAC AND PACKED GRAVEL · RACES OF 3 LAPS', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: bikRx, loop: true, secs: 3 };
-export const TRACKS = RIGA ? [BIKERNIEKI_CARD, BIKRX_CARD] : HEL ? [THUNDER_CARD, ...(VANTAA && VANTAA_CARD ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD, AHVRX_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
+// and its speedway: Riga's room's track 'speed', laps alone
+export const SPEED_CARD = RIGA_FLAG && { id: 'speed', name: 'SPEEDWAY', rows: ['BIKERNIEKI', 'SPEEDWAY'], km: (SPEED_LINE.length / 1000).toFixed(2), surface: 'SHALE', meta: 'SHALE OVAL · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: speedway, loop: true, secs: 2 };
+export const TRACKS = RIGA ? [BIKERNIEKI_CARD, BIKRX_CARD, SPEED_CARD] : HEL ? [THUNDER_CARD, ...(VANTAA && VANTAA_CARD ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD, AHVRX_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD, AHVRX_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, ...(VANTAA_CARD ? [VANTAA_CARD] : [])] : [], riga: BIKERNIEKI_CARD ? [BIKERNIEKI_CARD, BIKRX_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD, AHVRX_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, ...(VANTAA_CARD ? [VANTAA_CARD] : [])] : [], riga: BIKERNIEKI_CARD ? [BIKERNIEKI_CARD, BIKRX_CARD, SPEED_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose

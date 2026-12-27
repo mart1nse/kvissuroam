@@ -44,6 +44,8 @@ export { createBikernieki } from '../world/riga/bikernieki.js';
 export { BIKRX_RX, bikRxWay } from '../race/bikrxrules.js';
 export { BIKRX_LAP, BIKRX_LAPS } from '../race/bikrxrace.js';
 export { createRxLap } from '../race/rxlap.js';
+export { createSpeedway } from '../world/riga/speedway.js';         // the speedway oval beside its start straight (tools/riga/speedway/README.md)
+export { createSpeedTrack } from '../race/speedlap.js';              // and its timed lap
 
 import BIK from '../race/bikernieki.json';
 import BIKRX from '../race/bikrx.json';

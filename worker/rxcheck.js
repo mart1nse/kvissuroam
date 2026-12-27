@@ -11,6 +11,7 @@ import { TAPA_RX } from '../src/race/taparules.js';
 import { VANTAA_RX } from '../src/race/vantaarules.js';
 import { AHVRX_RX } from '../src/race/ahvrxrules.js';
 import { BIKRX_RX } from '../src/race/bikrxrules.js';
+import { SPEED_RX } from '../src/race/speedwayrules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -93,3 +94,5 @@ export const VANTAA_CHECK = rxChecker(VANTAA_RX);
 export const AHVRX_CHECK = rxChecker(AHVRX_RX);
 // (Biķernieki's rallycross, Riga's room: src/race/bikrxrules.js, 27 Dec 2026)
 export const BIKRX_CHECK = rxChecker(BIKRX_RX);
+// (the Biķernieki speedway, Riga's room, on the track name 'speed': src/race/speedwayrules.js, 27 Dec 2026)
+export const SPEED_CHECK = rxChecker(SPEED_RX);

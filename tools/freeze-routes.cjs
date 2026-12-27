@@ -407,4 +407,7 @@ ROUTES.ahvrx = [...ARX1, ...ARX1];
 // and Biķernieki's, from its button's place, twice round (27 Dec 2026, q=riga=1&city=riga; src/race/bikrx.json)
 const BRX = require('../src/race/bikrx.json').pts, BRX1 = [...BRX.slice(1230), ...BRX.slice(0, 1230)].filter((_, i) => i % 6 === 0);
 ROUTES.bikrx = [...BRX1, ...BRX1];
+// the Biķernieki speedway four times round from its spawn, off the circuit's start straight (27 Dec 2026, q=riga=1&city=riga; src/race/speedway.json)
+const SPW = require('../src/race/speedway.json').pts.filter((_, i) => i % 5 === 0);
+ROUTES.speedway = [...SPW, ...SPW, ...SPW, ...SPW];
 module.exports = ROUTES;

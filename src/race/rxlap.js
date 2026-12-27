@@ -34,8 +34,10 @@ export function tyresOf(tyT, now) {
 // are laps of this kind, and a racer whose lap ends so is out (main.js)
 // quiet(): the lap's clock runs, but nothing is said or shown of it and nobody is told: the car is on the way of another track that shares its
 // line (Ahvenisto, where every clock starts at the one line and the turn taken settles which it is: src/race/ahvtracks.js)
+// track: the room's name of it, where the room has another such lap (Biķernieki's speedway, src/race/speedlap.js, 'speed'). Two of these panels
+// may then stand in the page under one id: each hides itself while the car is not on its own ground.
 export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onStop = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false,
-  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false, brief = false, drift: driftOf = null, quiet = () => false }) {
+  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false, brief = false, drift: driftOf = null, quiet = () => false, track = RX_TRACK }) {
   const { WHEELS, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } = rules;
   let laps = [];
   // (practice: the laps are timed and judged, but they are this visit's alone, neither read from the browser nor kept in it,
@@ -241,7 +243,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
               const lapT = tc - st.t0 - st.loopT, pen = st.j.pen, total = lapT + pen;
               if (lapT * 1000 >= LAP_MIN_MS) {
                 const used = Object.entries(st.inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || inp;
-                const lap = { ms: Math.round(total * 1000), car: carId, carShort, at: new Date().toISOString(), inp: used, track: RX_TRACK, ty: tyresOf(st.tyT, car.tyres) };
+                const lap = { ms: Math.round(total * 1000), car: carId, carShort, at: new Date().toISOString(), inp: used, track, ty: tyresOf(st.tyT, car.tyres) };
                 if (pen) lap.pen = pen;
                 if (st.looped) lap.loop = 1;
                 if (st.cps.length === CPS.length && st.cps.every((v, i) => v > (st.cps[i - 1] || 0)) && st.cps[st.cps.length - 1] < lap.ms) { lap.splits = st.cps.slice(); lap.cp = SPLIT_KEY; }

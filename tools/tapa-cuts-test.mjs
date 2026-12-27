@@ -21,6 +21,7 @@ const root = new URL('..', import.meta.url).href;
 const TRACK = { tapa: ['src/race/taparules.js', 'TAPA_RX', 'TAPA_CHECK', { v: 19, free: 0.5, midAt: 600, cutAt: [326, 352, 1] }],
   vantaa: ['src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_CHECK', { v: 24, free: 0.2, midAt: 700, cutAt: [70, 110, 1] }],
   bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.5, midAt: 700, cutAt: [432, 486, 1] }],
+  speedway: ['src/race/speedwayrules.js', 'SPEED_RX', 'SPEED_CHECK', { v: 17, free: 0.2, midAt: 20, cutAt: [100, 190, 1] }],
   ahvenisto: ['src/race/ahvrxrules.js', 'AHVRX_RX', 'AHVRX_CHECK', { v: 15, free: 0.5, kinks: true, midAt: 520, midSide: -1, cutAt: [264, 306, -1], relax: ['src/race/ahvrxrelax.js', 'AHVRX_RELAX'] }] }[process.argv.find((a) => a.startsWith('track='))?.slice(6) || 'tapa'];
 const R = (await import(root + TRACK[0]))[TRACK[1]], CFG = TRACK[3];
 const { BACK_MAX } = await import(root + 'src/race/rxwheels.js');

@@ -13,7 +13,7 @@ import sys
 import numpy as np
 import shapely
 from PIL import Image, ImageDraw
-from rxframe import F, RX, SQUARES, base, plan, smooth
+from rxframe import F, RX, SQUARES, base, plan, smooth, speedway
 from scipy import ndimage as ndi
 
 X0, Z0, S = 7520.0, -2080.0, 0.3125
@@ -108,7 +108,7 @@ def main():
     # ---- under the road its own colour, so no green shows at its edges from afar
     on = (1 - step(0.0, 0.55, out)) * step(0.0, 0.5, circ)
     pic = lay(mix * pale[..., None] + col(128, 125, 122) * (1 - pale)[..., None], on)
-    touched = np.abs(pic - was).max(2) > 0.5
+    touched = (np.abs(pic - was).max(2) > 0.5) & ~rast(speedway())
     pic = np.where(touched[..., None], pic * fine[..., None], was)
     pic = np.clip(pic, 0, 255).astype('uint8')
     if len(sys.argv) > 1:

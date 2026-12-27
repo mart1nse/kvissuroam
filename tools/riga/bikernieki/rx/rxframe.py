@@ -13,7 +13,7 @@ import frame as F  # noqa: E402
 
 RX = F.Track(f'{F.ROOT}/src/world/riga/bikrx-shape.json')
 SQUARES = ['13_-2', '13_-1']
-BASE = 'c229cd8a'                                # the commit whose squares and ground pictures had the circuit's ground and nothing of this track
+BASE = '9c1cc354'                                # the commit whose squares and ground pictures had the circuit's and the speedway's ground and nothing of this track
 
 
 def base(path):
@@ -21,11 +21,19 @@ def base(path):
     return subprocess.run(['git', '-C', F.ROOT, 'show', f'{BASE}:{path}'], capture_output=True, check=True).stdout
 
 
+def speedway():
+    """The piece of these squares that is the speedway's (tools/riga/speedway/oval.py): nothing here touches it."""
+    import shapely
+    sys.path.append(f'{F.ROOT}/tools/riga/speedway')
+    from oval import OUTLINE
+    return shapely.Polygon(OUTLINE)
+
+
 def outline(past):
-    """The course and `past` metres round it."""
+    """The course and `past` metres round it, less the speedway's own ground."""
     import shapely
     ring = sorted((shapely.Polygon(r).buffer(0) for r in (RX.L, RX.R)), key=lambda p: p.area)
-    return ring[1].difference(ring[0]).buffer(past)
+    return ring[1].difference(ring[0]).buffer(past).difference(speedway())
 
 
 def plan():

@@ -2848,7 +2848,7 @@ svg.trk.ej path { stroke: var(--cyan); }
 
 /* ---- the Pirita velodrome's lap (src/race/velolap.js): on the oval its own panel stands where the Pirita-Kose lap's does */
 body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
-body.onrx :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
+body:is(.onrx, .onspeed) :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
 
 /* ---- the drag strip's last races (src/race/draghist.js, Martin 2 Dec 2026): a chip under the race button at the strip,
    opening a list where the race results show; the same table under the ÜLENURME tab of LAP TIMES */

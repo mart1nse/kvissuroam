@@ -57,9 +57,9 @@ const drive = (A, pts) => A.evaluate(async (pts) => {
     const fx = b[0] - a0[0], fz = b[1] - a0[1];
     c.x = a[0] + (b[0] - a[0]) * u; c.z = a[1] + (b[1] - a[1]) * u; c.yaw = Math.atan2(fx, -fz); c.vx = 12; c.vy = c.yawRate = 0;
     last = { x: c.x, z: c.z };
-    if (!__game.lane().on && !__game.race().running && !__game.rx?.running && !__game.velo?.on) { off++; offAt ||= [k]; offAt[1] = k; }
+    if (!__game.lane().on && !__game.race().running && !__game.rx?.running && !__game.velo?.on && !__game.speedLap?.()?.running) { off++; offAt ||= [k]; offAt[1] = k; }
   }
-  return { hit: +hit.toFixed(2), push: +push.toFixed(2), off, offAt, race: !!__game.race().running, rx: !!__game.rx?.running, velo: !!__game.velo?.on };
+  return { hit: +hit.toFixed(2), push: +push.toFixed(2), off, offAt, race: !!__game.race().running, rx: !!__game.rx?.running, velo: !!__game.velo?.on, speed: !!__game.speedLap?.()?.running };
 }, pts);
 
 // each way: its name, the points driven from the spawn, which of them the bus stands on, what runs at its end
@@ -113,7 +113,9 @@ const WAYS = {
   // (Riga's Biķernieki behind ?riga=1, 24 Dec 2026)
   riga: () => { const T = J('bikernieki'), K = T.pts, n = K.length; return [{ name: 'BIKERNIEKI', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) },
     // (and the rallycross over the same line the other way: its button's place to the line)
-    { name: 'RALLYCROSS', pts: along(J('bikrx').pts, J('bikrx').spawn + 2, J('bikrx').pts.length + 8), bus: along(J('bikrx').pts, J('bikrx').pts.length - 24, J('bikrx').pts.length - 22), runs: 'rx', put: true, out: along(J('bikrx').pts, 640, 656) }]; },
+    { name: 'RALLYCROSS', pts: along(J('bikrx').pts, J('bikrx').spawn + 2, J('bikrx').pts.length + 8), bus: along(J('bikrx').pts, J('bikrx').pts.length - 24, J('bikrx').pts.length - 22), runs: 'rx', put: true, out: along(J('bikrx').pts, 640, 656) },
+    // (its speedway from its own button's place, 27 Dec 2026)
+    ...(() => { const S = J('speedway'), Q = S.pts; return [{ name: 'SPEEDWAY', pts: along(Q, 2, S.finish + 4), bus: along(Q, S.finish - 12, S.finish - 11), runs: 'speed', put: true, out: along(Q, 225, 233) }]; })()]; },
   // (Majoraadi: its button puts a car on the line at once; driven to, the circle round the line does, so the bus stands before
   // that, on the way the stage's first metres point back along)
   tartu: () => {

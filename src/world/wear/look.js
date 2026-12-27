@@ -13,7 +13,7 @@ import { sunDirection } from '../sky.js';
 import { DAMP, gravelPile } from '../terrain.js';
 import { slopeLift } from '../tln/multiply.js';
 import { ENV_FADE } from '../../reflect.js';
-import { WETA } from '../../wetalpha.js';
+import { DRY, DRY_GLSL, WETA } from '../../wetalpha.js';
 import { WEAR_M } from '../asphalt.js';
 import { HALF, RIPPLE, WAVE } from './shape.js';
 
@@ -57,6 +57,7 @@ varying vec2 vS;
 varying vec4 vW;
 varying vec3 vK, vP;
 ${LANE}
+${DRY_GLSL}
 void main() {
   vec3 look = cameraPosition - vP;
   float far = length(look), fc = 1.0;
@@ -89,7 +90,7 @@ void main() {
       tilt += st * band * fine * 0.05 * cos(r);
       deep = max(deep, st * band * 0.75);
     }
-    if (uRain > 0.0 && deep > 0.1) fc -= 0.3 * min(1.0, uRain) * waterAt(deep, long2.a, long1.a, spots.a, uRain);
+    if (uRain > 0.0 && deep > 0.1) { float rk = uRain * (1.0 - 0.8 * dryHere(vP.xz)); fc -= 0.3 * min(1.0, rk) * waterAt(deep, long2.a, long1.a, spots.a, rk); }
     vec3 sun = uSunDir;
     vec2 to = vec2(dot(sun.xz, vec2(-way.y, way.x)), dot(sun.xz, way));
     fc *= clamp(1.0 + 1.35 * (lean * to.x + tilt * to.y) / max(0.25, sun.y), 0.8, 1.26);
@@ -128,7 +129,7 @@ export function trackMaterial(thin) {
   PILE.value = gravelPile();
   return (track = new THREE.ShaderMaterial({
     name: 'road wear', vertexShader: VERT(false), fragmentShader: FRAG, ...FLAT,
-    uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uPile: PILE, uSunDir: SUN, uThin: thin, uFar: WEAR.far, uAmount: WEAR.road, uRain: DAMP.rain }),
+    uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uPile: PILE, uSunDir: SUN, uThin: thin, uFar: WEAR.far, uAmount: WEAR.road, uRain: DAMP.rain, uDry: DRY }),
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...KEEP_ALPHA,
   }));
 }
@@ -148,6 +149,7 @@ varying vec2 vS;
 varying vec4 vW;
 varying vec3 vK, vP;
 ${LANE}
+${DRY_GLSL}
 void main() {
   if (vK.z > 0.5 || vW.x < 0.1 || uRain <= 0.0) discard;
   vec3 look = cameraPosition - vP;
@@ -157,7 +159,7 @@ void main() {
   float b = texture(uPile, vec3(x / 1.9, s / 24.0, 2.0)).a, a = texture(uPile, vec3(x / 2.4 + 0.37, s / 72.0 + 0.2, 2.0)).a, top = texture(uPile, vec3(vP.xz / ${f(WEAR_M * 0.34)}, 2.0)).a;
   x += 0.045 * sin(s * ${TURN(WAVE[2])});
   float deep = vW.x * trackAt(x, 0.2 + 0.05 * vW.x) * (1.0 + 0.42 * wvAt(s));
-  float wet = waterAt(deep, a, b, top, uRain) * min(1.0, uAmount) * there;
+  float wet = waterAt(deep, a, b, top, uRain * (1.0 - 0.8 * dryHere(vP.xz))) * min(1.0, uAmount) * there;
   if (wet < 0.01) discard;
   vec3 c = vec3(0.0);
   if (uWetA.y < 0.5) {
@@ -180,7 +182,7 @@ export function waterMaterial() {
   PILE.value = gravelPile();
   return (water = new THREE.ShaderMaterial({
     name: 'road wear, water', vertexShader: VERT(true), fragmentShader: WATER, ...FLAT, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-    uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uPile: PILE, uFar: WEAR.far, uAmount: WEAR.water, uRain: DAMP.rain, uWetA: WETA, uEnv: DAMP.env, uEnvWas: ENV_FADE.prev, uFade: ENV_FADE.k, uGain: DAMP.gain }),
+    uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uPile: PILE, uFar: WEAR.far, uAmount: WEAR.water, uRain: DAMP.rain, uDry: DRY, uWetA: WETA, uEnv: DAMP.env, uEnvWas: ENV_FADE.prev, uFade: ENV_FADE.k, uGain: DAMP.gain }),
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquationAlpha: THREE.MinEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
   }));
 }

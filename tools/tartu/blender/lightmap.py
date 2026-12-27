@@ -246,6 +246,7 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
     print('light: the picture', round(time.time() - t0, 1), 's', flush=True); o.select_set(False)
     if rest:
         q = solid_('small', rest, paint('small', 'diffuse'), 0.01, 0.16); hide(q); q.data.color_attributes.new('L', 'FLOAT_COLOR', 'CORNER'); q.data.color_attributes.active_color = q.data.color_attributes['L']; bpy.context.view_layer.objects.active = q; q.select_set(True)
+        S.cycles.samples = 16 if QUICK else round(min(480, max(120, 3e6 / len(rest))))      # (a corner has no neighbours for the denoiser: with the picture's 24 a white dome stood in coloured streaks)
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); got = np.empty(len(q.data.loops) * 4, np.float32); q.data.color_attributes['L'].data.foreach_get('color', got); got = shared(rest, got.reshape(-1, 4)[:, :3]); q.select_set(False)
         print('light: the small things', round(time.time() - t0, 1), 's', flush=True)
 

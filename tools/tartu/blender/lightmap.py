@@ -12,6 +12,7 @@ comes in (H.doors), and where there are whole fronts of glass the sky and the lo
 import math
 import os
 import time
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -21,14 +22,14 @@ from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
-PAD, SAMPLES, PROBE = 2, 64, 128                                            # (dots round each piece of the picture; ways followed from each dot; a room's look, dots across)
+PAD, SAMPLES, PROBE = 2, 24, 128                                            # (dots round each piece of the picture; ways followed from each dot; a room's look, dots across)
 QUICK = bool(os.environ.get('QUICK'))                                       # (a draft to look at, in a quarter of a minute: coarse and grainy, never to be merged)
 LAMP = (1.0, 0.87, 0.70)
 
 
-def scene_():
+def scene_(ways=SAMPLES):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles
-    c.device = 'CPU'; c.samples = 16 if QUICK else SAMPLES; c.use_adaptive_sampling = False; c.max_bounces = 6; c.diffuse_bounces = 5; c.glossy_bounces = c.transmission_bounces = 0
+    c.device = 'CPU'; c.samples = 8 if QUICK else ways; c.use_adaptive_sampling = False; c.max_bounces = 6; c.diffuse_bounces = 5; c.glossy_bounces = c.transmission_bounces = 0
     c.sample_clamp_indirect = 3.0; c.sample_clamp_direct = 0; c.use_denoising = False; s.render.threads_mode = 'FIXED'; s.render.threads = 4; c.blur_glossy = 1.0; c.seed = 5
     s.view_settings.view_transform = 'Standard'; return s
 
@@ -179,14 +180,30 @@ def smooth(img, ids, r=2, tol=0.16):
     return np.where(ids[..., None] >= 0, base / np.maximum(w, 1e-6)[..., None], img)
 
 
+def clean(img, ids):
+    """The same by the denoiser Blender brings along (Intel's Open Image Denoise, a file of the bpy package): a shop with hundreds of lamps is lit by another few of them at each dot, and what
+    `smooth` made of that lay on a mall's floor as cloudy patches (Kaubamaja, 27 Dec 2026). It wants the grain as it came, one dot not knowing of the next, so never both."""
+    f = next((q for q in (os.path.join(str(d), 'lib', 'libOpenImageDenoise.so.2') for d in Path(bpy.__file__).parents) if os.path.exists(q)), None)
+    if not f: print('light: no denoiser here', flush=True); return smooth(img, ids)
+    import ctypes as C
+    L, v, z = C.CDLL(f), C.c_void_p, C.c_size_t
+    for n, r, a in (('NewDevice', v, [C.c_int]), ('CommitDevice', None, [v]), ('NewFilter', v, [v, C.c_char_p]), ('SetSharedFilterImage', None, [v, C.c_char_p, v, C.c_int, z, z, z, z, z]), ('SetFilterBool', None, [v, C.c_char_p, C.c_bool]),
+                    ('CommitFilter', None, [v]), ('ExecuteFilter', None, [v]), ('GetDeviceError', C.c_int, [v, C.POINTER(C.c_char_p)]), ('ReleaseFilter', None, [v]), ('ReleaseDevice', None, [v])): q = getattr(L, 'oidn' + n); q.restype, q.argtypes = r, a
+    a = np.ascontiguousarray(flood(img.copy(), ids >= 0, PAD)[0], np.float32); o = np.empty_like(a); h, w = ids.shape; d = L.oidnNewDevice(1); L.oidnCommitDevice(d); g = L.oidnNewFilter(d, b'RT')      # (1: the processor)
+    L.oidnSetSharedFilterImage(g, b'color', a.ctypes.data, 3, w, h, 0, 0, 0); L.oidnSetSharedFilterImage(g, b'output', o.ctypes.data, 3, w, h, 0, 0, 0); L.oidnSetFilterBool(g, b'hdr', True); L.oidnCommitFilter(g); L.oidnExecuteFilter(g)
+    e = C.c_char_p(); bad = L.oidnGetDeviceError(d, C.byref(e)); L.oidnReleaseFilter(g); L.oidnReleaseDevice(d)
+    if bad: raise SystemExit(f'the denoiser: {e.value}')
+    return np.where(ids[..., None] >= 0, np.maximum(o, 0), img)
+
+
 # ---------------------------------------------------------------- the light
 def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=None, level=0.6, window=2.0, lamp=1.0, bounce=1.0, path=None):
     """Lights the lit parts of the `in` pieces. Their corners' colours stay what they are painted (the small ones': times their light), each gets its place in the picture
     (Face.lm), and the picture is written. level: how bright the middle of the floors is to be."""
     t0 = time.time(); kits = [k for n, k in K.items() if n.startswith('in_')]; shell = [k for n, k in K.items() if n.startswith('shell_')]
     own = [f for k in kits for f in k.f if f.lit and f.part.startswith('lit art')]; faces = [f for k in kits for f in k.f if f.part.startswith('lit') and not (f.lit and f.part.startswith('lit art'))]; lamps = [f for k in kits for f in k.f if f.part == 'lamp']; size = (size or H.dots) // (2 if QUICK else 1)
-    is_open = H.city == 'tartu' if H.open is None else H.open; S = scene_(); stuff = paint('stuff', 'diffuse'); shine = paint('shine', 'shine', window)
-    solid_('all', [*faces, *own, *(f for k in kits for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool') and not f.part.startswith('lit')), *(f for k in shell for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool'))], stuff)
+    is_open = H.city == 'tartu' if H.open is None else H.open; S = scene_(getattr(H, 'ways', SAMPLES)); stuff = paint('stuff', 'diffuse'); shine = paint('shine', 'shine', window)
+    solid_('all', [*faces, *own, *(f for k in kits for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool', 'glow') and not f.part.startswith('lit')), *(f for k in shell for f in k.f if f.part not in ('clear', 'glass', 'lamp', 'pool'))], stuff)
     if lamps: o = solid_('lamps', lamps, shine); o.visible_shadow = False
     W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes['Background']; bg.inputs[0].default_value = (*sky, 1.0); bg.inputs[1].default_value = 1.0 if is_open else 0.0
     if not is_open:                            # (a closed house: the evening stands in its doorways alone, so a hair's breadth between two walls lets nothing in)
@@ -203,7 +220,7 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
         L = bpy.data.lights.new('l', 'POINT'); L.energy = 60.0 * w * lamp; L.color = LAMP; L.shadow_soft_size = 0.12
         for q in Q: o = bpy.data.objects.new('l', L); o.location = q; S.collection.objects.link(o)
 
-    B = bent(faces); P, rest = pieces([f for i, f in enumerate(faces) if i not in B]); rest += [faces[i] for i in sorted(B)]
+    B = bent(faces); P, rest = pieces([f for i, f in enumerate(faces) if i not in B], small=getattr(H, 'small', 0.5)); rest += [faces[i] for i in sorted(B)]      # (H.small: a house of many shops has thousands of shelves: what is under so many m2 has its light in its corners)
     for p in P: up = p['n'][1]; y = p['d'] if up > 0.96 else np.mean([q[1] for f in p['f'] for q in f.p]); p['w'] = 1.35 if up > 0.9 else 0.55 if up < -0.3 else 1.0 if y < H.floor + 4.5 else 0.7
     probes = H.probes; cols = size // PROBE; rows = math.ceil(len(probes) / cols); foot = rows * PROBE + 4
     k, at = pack(P, size, foot, H.floor); print(f'light: {len(P)} pieces, {len(rest)} small faces, {k:.1f} dots a metre of wall, {len(H.lamps)} lamps', flush=True)
@@ -235,7 +252,7 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
     # ---- how bright: the middle of what is driven on
     fl = [i for i, p in enumerate(P) if p['n'][1] > 0.96 and p['d'] < H.floor + 1.0]; v = img[np.isin(ids, fl)].mean(-1); v = v[v > 0.004]; e = level * power / 1.3 / float(np.median(v)) if len(v) else 1.0
     # (dots under what lies flat on their wall, a carpet, a board, see nothing: they take their neighbours' light, or its edge gets a black line)
-    ids[img.max(-1) * e < 0.012] = -1; img = smooth(img, ids) * e; ok = ids >= 0; soft = lambda q: np.where(q > 0.9, 0.9 + (1 - np.exp(-(q - 0.9) / 0.9)) * 0.9, q)      # (a lamp's own spot on the wall beside it eases off)
+    ids[img.max(-1) * e < 0.012] = -1; img = clean(img, ids) * e; ok = ids >= 0; soft = lambda q: np.where(q > 0.9, 0.9 + (1 - np.exp(-(q - 0.9) / 0.9)) * 0.9, q)      # (a lamp's own spot on the wall beside it eases off)
     top = 1.8; v = np.sort(img[ok].mean(-1)); print(f'light: exposure {e:.2f}; a tenth, half, nine tenths, the most:', *(round(float(v[int((len(v) - 1) * q)]), 2) for q in (0.1, 0.5, 0.9, 1)), flush=True)
     img, _ = flood(img, ok, PAD + 1); img = soft(img)
 
@@ -246,7 +263,8 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
         shine.node_tree.nodes['Emission'].inputs['Strength'].default_value = window * 1.6
         cam = bpy.data.cameras.new('c'); cam.type = 'PANO'; (cam if hasattr(cam, 'panorama_type') else cam.cycles).panorama_type = 'EQUIRECTANGULAR'; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
         # (a camera looks along its -z with +y up: here its up is the house's y, and it looks along the house's -v)
-        co.matrix_world = Matrix.Identity(4); S.render.use_persistent_data = True; S.render.resolution_x, S.render.resolution_y = 512, 256; S.cycles.samples = 24 if QUICK else 128; S.render.image_settings.file_format = 'OPEN_EXR'; S.render.image_settings.color_depth = '32'
+        co.matrix_world = Matrix.Identity(4); S.render.use_persistent_data = True; S.render.resolution_x, S.render.resolution_y = 512, 256; S.cycles.samples = 12 if QUICK else 32;          # (each dot of the mirror is the mean of 25 of its places: 800 ways in all)
+        S.render.image_settings.file_format = 'OPEN_EXR'; S.render.image_settings.color_depth = '32'
         for i, q in enumerate(probes):
             co.location = (q['at'][0], q['y'] + 0.25, q['at'][1]); f = os.path.join('/tmp', f'probe-{os.getpid()}.exr'); S.render.filepath = f; bpy.ops.render.render(write_still=True)
             e_ = bpy.data.images.load(f, check_existing=False); e_.colorspace_settings.name = 'Non-Color'; w, h = e_.size; E = np.array(e_.pixels[:], np.float32).reshape(h, w, 4)[..., :3] * e; bpy.data.images.remove(e_); os.remove(f)
@@ -277,3 +295,15 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
     s = np.clip(img / top, 0, 1); s = np.where(s <= 0.0031308, 12.92 * s, 1.055 * s ** (1 / 2.4) - 0.055); q = Image.fromarray((s * 255 + 0.5).astype(np.uint8))      # (its first row is v = 0: the game does not turn it over)
     q.save(path + '.webp', quality=86, method=6); q.resize((size // 2, size // 2), Image.BOX).save(path + '-s.webp', quality=86, method=6)
     print('light:', round(time.time() - t0, 1), 's;', os.path.getsize(path + '.webp') // 1024, 'KB, a phone', os.path.getsize(path + '-s.webp') // 1024, 'KB', flush=True); return dict(top=top, shine=[dict(cell=[round(c, 6) for c in q['cell']], k=q['k'], box=[round(c, 2) for c in q['box']], y=round(q['y'], 2), y1=q['y1'], at=[round(float(c), 2) for c in q['at']]) for q in probes])
+
+
+def house(K, lamps, floor, path, shines=(), sun=None, bright=0.6, small=0.5, dots=1024, ways=SAMPLES):
+    """The same for a house with a recipe of its own beside halls.py (delta.py, erm.py): its pieces are named `in`, `in_...`, `shell`, `shell_...`. shines: the polished
+    floors, (box, y1, k, blur, at) each; sun: where the low one stands, or none. Gives what its plan is to say (`light`)."""
+    from types import SimpleNamespace
+    H = SimpleNamespace(lamps=lamps, floor=floor, dots=dots, small=small, ways=ways, sun=sun, open=True, doors=[], city='tartu', probes=[dict(box=list(b), y1=y1, y=floor, k=k, blur=blur, at=at) for b, y1, k, blur, at in shines])
+    named = {n if '_' in n else f'{n}_': k for n, k in K.items()}; out = light(H, named, level=bright, path=path, **({} if sun else dict(glow=(0, 0, 0))))
+    for n, k in named.items():
+        for f in k.f if n.startswith('in_') else ():                        # (their colours' roots, as halls.py's: squared again in the game)
+            if f.lm: f.c = [tuple(round(math.sqrt(max(0.0, q)) * 63.75) / 63.75 for q in c) for c in f.c]
+    return out

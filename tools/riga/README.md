@@ -32,7 +32,7 @@ Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), qu
 4. `pave.py` (kerbs and pavements), `looks.py` and `CITY=riga TT=$RIGA_SRC/tt python3 tools/tartu/houses.py` (a recipe a house).
 5. `bake.py --standing` (what stops a car, once `roofs.py` has said which houses of the register stand no longer).
 6. What covers the ground, stands and grows, each with its own tools and its own "run again": `parts/fronts.md` (the houses' fronts and colours),
-   `parts/ground-and-green.md`, `parts/flowers.md` (after a bake of the squares `bloom.py`, after `pave.py` `repave.py`, after `green.py` `unfence.py`), `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
+   `parts/ground-and-green.md`, `parts/flowers.md` (after a bake of the squares `bloom.py`, after `pave.py` `repave.py`, then `overpave.py` (the squares' stone over the pavements; after every bake of a square too), after `green.py` `unfence.py`), `parts/streets.md` (street things, shops, fuel stations, stores, parked cars), `parts/rails.md` (rails, stations, quays, boats, bridges).
 7. Last, `node tools/roadside-dump.mjs riga /tmp/riga.json` and `python3 tools/bake/roadside.py city=riga /tmp/riga.json`: lamps, signs, stops and the poles of the trams' wires that stand on a road as it is
    drawn go to its side (182 poles between the lanes of a street with trams in its middle stay); then `underdecks.py check`.
 8. No bump in a street's own ground, the very last (26 Dec 2026; Martin: "yes fix riga aswell"): `python3 tools/bake/street_bumps.py city=riga` (a minute and a half; `tools/hel/README.md`, 15), then

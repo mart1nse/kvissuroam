@@ -14,6 +14,7 @@ import { setHouseColours } from './streetkit.js';
 import { still, haze } from '../still.js';
 import { jobs } from '../jobs.js';
 import { askBake, bakedMesh, bakedModels } from './tln/bake.js';
+import { askHallLight, hallLight } from './halllight.js';
 import { SURFACE, surfaceArea } from './data.js';
 
 const { o: O, yaw: YAW, floor: FLOOR } = PLAN, C = Math.cos(YAW), S = Math.sin(YAW);
@@ -86,10 +87,11 @@ export function createDelta(scene, world, { shadows = true, touch = !shadows } =
   function* put(file) {
     const M = yield* bakedModels(file);
     if (!M) return;
+    const light = M.in ? yield* hallLight(file, PLAN.light, touch) : null;
     for (const [id, parts] of Object.entries(M)) for (const { part, geo } of parts) {
       const kind = id.split('_')[0], { ball, ...o } = LOOK[kind];
       if (ball) geo.boundingSphere = BALL.clone();
-      const m = bakedMesh(part, geo, { x: O[0], z: O[1], yaw: YAW, name: `delta ${id}`, ...o });
+      const m = bakedMesh(part, geo, { x: O[0], z: O[1], yaw: YAW, name: `delta ${id}`, mat: light && geo.attributes.uv1 ? light.mat(part) : null, ...o });
       if (kind !== 'shell' && kind !== 'far') haze.inAside(m, false);
       if (kind === 'far') dark.push(m);
       group.add(m);
@@ -106,7 +108,7 @@ export function createDelta(scene, world, { shadows = true, touch = !shadows } =
       if (d > 700 * 700) return;
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
       if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; askBake('tartu/bake/delta'); jobs.add(function* () { yield* put('tartu/bake/delta'); }, 'delta'); }
-      if (shell && !halls && d < (touch ? 230 * 230 : 330 * 330)) { halls = true; askBake('tartu/bake/deltain'); jobs.add(function* () { yield* put('tartu/bake/deltain'); }, 'delta inside'); }
+      if (shell && !halls && d < (touch ? 230 * 230 : 330 * 330)) { halls = true; askBake('tartu/bake/deltain'); askHallLight('tartu/bake/deltain', touch); jobs.add(function* () { yield* put('tartu/bake/deltain'); }, 'delta inside'); }
     },
   };
 }

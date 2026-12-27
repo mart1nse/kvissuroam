@@ -173,6 +173,10 @@ towards the lane, v in from the road.
   furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
 - What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
 - `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
+- Behind it (the same day; "add a terrace behind it ... a 40 year old 180cm tall man ... making the last finishing touches of building it ... a tünnisaun which is steaming"): `elva/terrass.py` has
+  the terrace, what stands on it and the barrel sauna, baked with the house. `WORK` there is where the last boards are missing; the man (`builder` in `tools/heroes/blender/people.py`, his drill in
+  `gear.py`) kneels at it by the clock all players share (`src/world/elvabuilder.js`). The steam is Estonia's own air (`STEAM_35B`, the places by hand of `src/world/ee/air.js`: another city's file
+  can say `STEAM_OWN` too). Nobody can drive onto the terrace. The photographs it was made after are private: none in the repository.
 
 ## Shopping centres and halls one drives into
 
@@ -369,6 +373,11 @@ The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
+
+Aparaaditehas on Riia (`aparaat.py`, outside and inside, the survey's house 2321 taken out): in by the gateway on Kastani, whose ceiling carries the two wings over it, round
+the open yard (the map's own ground), through between the bookshop and the café to Riia, along the bar of Kolm Tilli, through Armastuse saal to the gallery. Known: the outline,
+heights and roofs (the laser flight), the fronts, the signs and what stands in the yard (the slanted air photographs, aparaaditehas.ee), the doors (OpenStreetMap), how the rooms
+look (the house's own pictures of them). Guessed: each room's length and width, the furniture, that the gallery is beside the hall, the doors' width (4 m). Route `aparaat`.
 
 The Gunpowder Cellar on Toomemägi (`pyssihall.py`, front, yard and vault): in from the yard by any of its three doorways, round the floor under the vault past the bar and the stage. It lies UNDER a hill that stays
 as it is: `H.hill` in a recipe (the floor's height, the lip of the hill behind the front's top, how far along the front the ground is set anew, `lean` for buttresses) and `src/world/tartu/hillhall.js`,

@@ -31,8 +31,9 @@ export function createRocketUi({ pad, dial = null, bar, fan = null, touch, keys 
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   return {
     // car: the car being driven (or null: nothing shown); off: neither button works just now (waiting for a
-    // start); timed: a timed lap or the Majoraadi stage is on, where there is neither BOOST nor FLIP (Martin 27 Nov)
-    update(car, off = false, timed = false) {
+    // start); timed: a timed lap or the Majoraadi stage is on, where there is neither BOOST nor FLIP (Martin 27 Nov);
+    // drift: a drift run at Ahvenisto, where THRUST works and earns nothing while it blows (src/race/ahvdriftrun.js), and FLIP does not
+    update(car, off = false, timed = false, drift = false) {
       // (the suction fans, spec.fanDown: they never stop, and are run up by the pedal or by speed, as their
       // sound is in src/audio.js)
       if (fan) {
@@ -61,9 +62,9 @@ export function createRocketUi({ pad, dial = null, bar, fan = null, touch, keys 
       const short = r.tank < JUMP_S - 1e-6 && !r.flight;
       const left = short ? Math.ceil(((JUMP_S - r.tank) / TANK_S) * (r.refillS || REFILL_S)) : 0;
       // (no kickflip from the water, where BOOST still works: src/cars/swim.js)
-      const canFlip = !off && !timed && !car.inWater && r.tank >= JUMP_S - 1e-6, canBoost = !off && !timed && (r.on || (!r.dry && r.tank >= BOOST_MIN * TANK_S));
+      const canFlip = !off && !timed && !car.inWater && r.tank >= JUMP_S - 1e-6, canBoost = !off && (!timed || drift) && (r.on || (!r.dry && r.tank >= BOOST_MIN * TANK_S));
       const jumps = Math.floor(r.tank / JUMP_S + 1e-6);                    // kickflips in the tank
-      const key = `${pct}|${left}|${canFlip ? 1 : 0}|${canBoost ? 1 : 0}|${off ? 1 : 0}|${timed ? 1 : 0}|${using ? 1 : 0}`;
+      const key = `${pct}|${left}|${canFlip ? 1 : 0}|${canBoost ? 1 : 0}|${off ? 1 : 0}|${timed ? (drift ? 2 : 1) : 0}|${using ? 1 : 0}`;
       if (key === last) return;
       last = key;
       if (touch || dial) {
@@ -73,17 +74,17 @@ export function createRocketUi({ pad, dial = null, bar, fan = null, touch, keys 
           ring.flip[i].style.strokeDasharray = `${(share * HALF).toFixed(1)} 400`;
           cls(ring.flip[i], 'part', share < 1);
         }
-        text.boost.textContent = off || timed ? 'OFF' : `${Math.round(pct)}%`;
+        text.boost.textContent = off || (timed && !drift) ? 'OFF' : `${Math.round(pct)}%`;
         text.flip.textContent = timed || off ? 'OFF' : short ? (left < 60 ? `${left} s` : mmss(left)) : `×${jumps}`;
         cls(bBoost, 'no', !canBoost); cls(bFlip, 'no', !canFlip);
-        cls(bBoost, 'reload', !canBoost && !off && !timed);
+        cls(bBoost, 'reload', !canBoost && !off && (!timed || drift));
         cls(bBoost, 'use', using); cls(bFlip, 'use', using);
       }
       if (!touch) {
         fill.bar.style.width = `${pct}%`;
         const k = keys();
-        text.bar.textContent = off ? 'THRUSTERS WAIT FOR THE START' : timed ? 'NO THRUST OR FLIP ON A TIMED RUN' : short ? `${k.split(' · ')[0]} · FLIP IN ${mmss(left)}` : `${k} ×${jumps}`;
-        cls(bar, 'reload', !canBoost && !off && !timed); cls(bar, 'use', using);
+        text.bar.textContent = off ? 'THRUSTERS WAIT FOR THE START' : timed ? (drift ? `${k.split(' · ')[0]} · NO POINTS WHILE IT BLOWS` : 'NO THRUST OR FLIP ON A TIMED RUN') : short ? `${k.split(' · ')[0]} · FLIP IN ${mmss(left)}` : `${k} ×${jumps}`;
+        cls(bar, 'reload', !canBoost && !off && (!timed || drift)); cls(bar, 'use', using);
       }
     },
   };

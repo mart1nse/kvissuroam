@@ -1,16 +1,19 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 1981400,
- "hash": "79dd3dc01239",
+ "bytes": 2281644,
+ "hash": "a434e484df64",
  "triangles": {
-  "maja": 6532,
+  "maja": 7626,
   "katus": 2200,
   "esik": 5044,
   "all": 22696,
   "peal": 23316,
   "aed1": 1810,
   "aed2": 2910,
-  "aed3": 4680
+  "aed3": 4680,
+  "terrass": 1626,
+  "laud": 8278,
+  "saun": 2536
  }
 }

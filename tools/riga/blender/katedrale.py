@@ -154,7 +154,7 @@ def arm(X, m):
 
 def west():
     X = Wall((25.85, 6.85), (25.85, -6.85), 24.6); m = X.L / 2; [X.win(m + g * 4.6, 0.95, 12, 15.2, burst=5) for g in (-1, 1)]; [X.win(m + g * 1.5, 1.0, 20.6, 23.1 if g else 23.5, burst=0) for g in (-1, 0, 1)]; crest(X.T, m, 5.3, 24.5, 3.45, 0.42, 2.0)
-    X.F.cut(m, 5.3, BASE, 15.7, 'round', 2.65, 0.1, CREAM, floor=False); X.done()   # (where the passage from the bell tower comes in)
+    X.F.cut(m, 5.3, BASE, 15.7, 'round', 2.65, 0.1, CREAM, floor=False); X.H.append((m - 2.65, m + 2.65, BASE, 13.05, 2.65, m)); X.done()   # (where the passage from the bell tower comes in)
     X = Wall((-17.35, -6.65), (-17.35, 6.65), 24.6); crest(X.T, X.L / 2, 5.3, 24.5, 3.45, 0.42, 2.0); X.done()
 
 
@@ -301,7 +301,7 @@ def belfry():
         X = Wall(a, b, 16.2); L = X.L
         if i in (2, 3, 4, 10, 11, 12): X.win(L / 2, 1.0 if L > 2.2 else 0.9, 11.3, 14.2, burst=5)
         if i == 7: [X.win(L / 2 + g * 3.1, 0.8, 11.5, 14.0, burst=5) for g in (-1, 1)]; gate(X, L / 2, 9.75)
-        if a[0] == b[0] == u0: X.F.cut(L / 2, 5.3, BASE, 15.7, 'round', 2.65, 0.1, CREAM, floor=False)
+        if a[0] == b[0] == u0: X.F.cut(L / 2, 5.3, BASE, 15.7, 'round', 2.65, 0.1, CREAM, floor=False); X.H.append((L / 2 - 2.65, L / 2 + 2.65, BASE, 13.05, 2.65, L / 2))
         X.done(15.2)
     t.mould(R, [(0, B2), (0.08, B2 + 0.05), (0.08, B2 + 0.4), (0.3, B2 + 0.65), (0.34, B2 + 0.95), (0, B2 + 1.05)], CREAM, True, 'plaster'); t.blocks(R, B2 + 0.42, 0.16, 0.2, 0.32, 0.22, CREAM, True, 'plaster')
     # the body over it, each side with its great arch; on two of them a bay with columns under half a dome

@@ -224,7 +224,7 @@ def wings():
         gablecap(F); F.done(ends='lr')
         e0, e1 = (-18.6, -6.6) if g < 0 else (7.4, 19.65); c = COP if g < 0 else dim(COP, 0.97)
         slope((-6.85, e0), (-6.85, e1), None, None, (0.55, e0), (0.55, e1), 19.1, None, r, c); slope((7.95, e0), (7.95, e1), None, None, (0.55, e0), (0.55, e1), 19.8, None, r, dim(c, 0.95))
-    F = wall((7.55, -6.5), (7.55, -18.65), 19.8, 9.5); eaves(F, 19.8, None, gut=False); F.done(ends=''); F = wall((7.55, 19.7), (7.55, 6.5), 19.8, 15.0); eaves(F, 19.8, None, gut=False); F.done(ends='')
+    F = wall((7.55, -6.5), (7.55, -18.65), 19.8, 17.2); eaves(F, 19.8, None, gut=False); F.done(ends=''); F = wall((7.55, 19.7), (7.55, 6.5), 19.8, 17.2); eaves(F, 19.8, None, gut=False); F.done(ends='')
 
 
 # ---------------------------------------------------------------- the nave: roundels between pale twin arches, its roof with the small hooded airholes, the stepped gable of the east
@@ -289,7 +289,8 @@ def porch():
 
 
 def north():
-    F = wall((23.0, -19.4), (7.55, -19.4), EAVE); loops(F, 0, F.L, 14.6, 15.6, 0.85); eaves(F, EAVE, None); F.done(ends='')
+    F = wall((23.0, -19.4), (7.55, -19.4), EAVE); F.cut(8.4, 3.4, 4.85, 9.2, 'point', 2.1, 0.1, floor=False)      # (the way in from the porch goes on through it)
+    loops(F, 0, F.L, 14.6, 15.6, 0.85); eaves(F, EAVE, None); F.done(ends='')
     F = wall((49.5, -19.4), (27.2, -19.4), EAVE); s = lambda u: 49.5 - u; stonefoot(F, 6.35)
     for u in (46.4, 41.5, 35.3, 29.8): church(F, s(u), 2.55, 8.0, 14.3, 3, 'point', 1.75, 0.5, case=0.34); F.casing(F.o[-1], 0.16, B, 0.11, 'brick')
     F.ys.append(14.95); beside(F, *[(s(u), 2.55) for u in (46.4, 41.5, 35.3, 29.8)])
@@ -306,8 +307,9 @@ def north():
     for x, g in ((0, 1), (14.7, -1)): quoins(F, x, g, 8.6, 13.4)
     F.string(0, F.L, 19.5, BP, 0.2, 0.1, 'brick'); small(F); [F.box('brick', 0.2 + i * 0.6, 0.45 + i * 0.6, 0, 0.09, 19.25, 19.5, BP, 't') for i in range(24)]; big(F); [ring_(F, 7.35, y, 0.0, 0.2, 0, TAU, 0.015, DARK, 8, 'glass') for y in (22.2, 25.6)]; gablecap(F); F.done(ends='lr')
     for a, b in (((49.0, -19.3), (49.0, -6.4)), ((63.7, -6.4), (63.7, -19.3))):
-        F = wall(a, b, 20.5); stonefoot(F, 8.45 if a[0] > 60 else 6.35); eaves(F, 20.5, None); F.done(ends='')
-        if a[0] > 60: quoins(F, F.L, -1, 8.6, 13.4)
+        F = wall(a, b, 20.5) if a[0] > 60 else wall(a, b, 20.5, 16.6)               # (the west one stands over the aisle's roof alone: the church is open under it)
+        if a[0] > 60: stonefoot(F, 8.45); quoins(F, F.L, -1, 8.6, 13.4); F.cut(F.L - 7.2, 4.4, 4.85, 12.4, 'round', 2.2, 0.05, floor=False)
+        eaves(F, 20.5, None); F.done(ends='')
     for u, g in ((48.6, -1), (64.1, 1)): slope((u, -19.25), (u, -6.0), None, None, (56.35, -19.25), (56.35, -6.0), 20.55, None, 28.2, dim(COP, 1.0 if g > 0 else 0.96))
     apse(63.7, -12.1, 3.0, 5, 13.3, 16.0, (2,), 7.6, 0.55, (1.2, 8.6, 12.0), 0.6)
 
@@ -318,7 +320,9 @@ def choir():
     for u in (66.8, 70.3): church(F, s(u), 1.5, 12.9, 17.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=0.9)
     eaves(F, 19.0, None); F.done(ends=''); G = wall((63.4, 7.8), (77.0, 7.8), 19.0); G.string(0, G.L, 8.2, SAND, 0.2, 0.1, 'stone'); quoins(G, G.L, -1, 8.5, 14.6)
     for u in (66.8, 70.3): church(G, u - 63.4, 1.5, 12.9, 17.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=0.9)
-    eaves(G, 19.0, None); G.done(ends=''); F = wall((77.0, 7.8), (77.0, -6.7), 19.0); F.string(0, F.L, 8.2, SAND, 0.2, 0.1, 'stone'); quoins(F, 0, 1, 8.5, 14.6); quoins(F, F.L, -1, 8.5, 14.6); eaves(F, 19.0, None); F.done(ends='')
+    eaves(G, 19.0, None); G.done(ends=''); F = wall((77.0, 7.8), (77.0, -6.7), 19.0); F.cut(7.25, 8.6, 4.85, 15.0, 'round', 4.3, 0.05, floor=False)      # (open into the round end)
+    for s in (0, F.L - 2.9): F.string(s, s + 2.9, 8.2, SAND, 0.2, 0.1, 'stone')
+    quoins(F, 0, 1, 8.5, 14.6); quoins(F, F.L, -1, 8.5, 14.6); eaves(F, 19.0, None); F.done(ends='')
     apse(77.0, 0.55, 4.95, 7, 15.7, 18.5, (1, 3, 5), 8.0, 0.86, (1.5, 9.0, 13.9))
     mu, mv, hu, hv = 70.0, 0.55, 7.4, 7.75; L = [(1.0, 19.1), (0.9, 19.65), (0.76, 20.5), (0.6, 21.4), (0.42, 22.15), (0.25, 22.65), (0.13, 23.2), (0.05, 24.2), (0.02, 24.9)]
     for (a, b) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
@@ -328,7 +332,7 @@ def choir():
     t.lathe('paint', mu, mv, [(0.12, 24.8), (0.36, 25.1), (0.42, 25.4), (0.3, 25.75), (0.07, 25.95), (0.04, 27.6)], dim(COP, 0.6), 9); q.box('metal', mu - 0.45, mu + 0.45, mv - 0.03, mv + 0.03, 26.9, 26.97, 0x2c2c33, '')
     # the south transept: its gable over the cloister's east range
     F = wall((49.5, 19.6), (63.0, 19.6), [(0, 20.6), (5.7, 28.2), (5.7, 29.0), (6.3, 29.9), (7.2, 29.9), (7.8, 29.0), (7.8, 28.2), (13.5, 20.6)], 14.0); F.string(0, F.L, 20.4, BP, 0.2, 0.1, 'brick'); gablecap(F, -0.5, 0xc9beb0); F.done(ends='lr')
-    F = wall((49.5, 6.6), (49.5, 19.6), 20.6, 14.0); eaves(F, 20.6, None); F.done(ends=''); F = wall((63.0, 19.6), (63.0, 6.6), 20.6); eaves(F, 20.6, None); church(F, 9.8, 1.5, 11.0, 16.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=1.0); F.done(ends='')
+    F = wall((49.5, 6.6), (49.5, 19.6), 20.6, 14.0); eaves(F, 20.6, None); F.done(ends=''); F = wall((63.0, 19.6), (63.0, 6.6), 20.6); F.cut(5.4, 3.8, 4.85, 11.6, 'round', 1.9, 0.05, floor=False); eaves(F, 20.6, None); church(F, 9.8, 1.5, 11.0, 16.6, 2, 'round', None, 0.45, tracery=False, case=0.26, step=1.0); F.done(ends='')
     for u, g in ((49.1, -1), (63.4, 1)): slope((u, 6.4), (u, 19.5), None, None, (56.25, 6.4), (56.25, 19.5), 20.65, None, 28.4, dim(AISLE, 1.02 if g > 0 else 0.98))
     apse(63.0, 14.2, 2.6, 5, 12.4, 14.8, (2,), 6.6, 0.7, (1.0, 8.0, 11.0), 0.6)
 

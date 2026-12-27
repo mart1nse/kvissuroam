@@ -36,7 +36,7 @@ for v, D, n in ((-12.4, DN, (0, 1)), (13.0, DS, (0, -1))):
     l = line((-5.2, v), (49.5, v), n); arcade_(k, l, 0.9, [d + 5.2 for d in D], 0.5, F0, 9.4, 3.2, 17.0, 'lit render', WARM, edge=('lit brick', BRICKL), y0=9.6)
     for u in D[1:-1]: pier(k, u, v + math.copysign(0.45, v), 0.55, F0, 9.7, shaft=False)
     w = (-18.2, -13.3) if v < 0 else (13.9, 21.7)
-    for a, b in zip(D, D[1:]): vault(k, a, b, *w, 10.4, 5.4 if v < 0 else 5.6, PALE, BRICKL, w=0.26, n=3)
+    for a, b in zip(D, [*D[1:-1], 49.1]): vault(k, a, b, *w, 10.4, 5.4 if v < 0 else 5.6, PALE, BRICKL, w=0.26, n=3)
 for v0, v1 in ((-12.4, VN - 1.45), (VS + 1.45, 13.0)):
     for a, b in zip(PU, PU[1:]): vault(k, a, b, v0, v1, 10.4, 5.8, PALE, sides_='e')
 # the tower's room, the organ over the way out of it, a chapel on each side

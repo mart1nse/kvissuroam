@@ -37,8 +37,8 @@ R = [(9.2, up(33.2)), (9.75, up(33.05)), (10.25, up(32.85)), (10.1, up(32.5)), (
 HALF = [(C, 15.5), *R]; GABLE = Polygon([*[(2 * C - s, y) for s, y in R[::-1]], *R[1:]]).buffer(0)
 GABLE = GABLE.intersection(rect(-2.55, 15.4, 21, 40))
 
-# the wall under it, down to the forecourt's roof, and its four round-headed windows
-LOW = rect(0.0, G0 - 0.6, 20.92, 15.5); WINS = [3.75, 7.2, 10.65, 14.1]
+# the wall under it, down to the front house's roof (behind that house the hall's own arches stand), and its four round-headed windows
+LOW = rect(0.0, G0 - 0.6, 20.92, 15.5).difference(rect(2.95, G0 - 1, 20.1, 9.95)); WINS = [3.75, 7.2, 10.65, 14.1]
 tall = [(5.68, 1.95), (8.1, 2.0), (10.5, 2.0), (12.85, 1.9)]; side = [3.25, 15.15]
 NICHE = [lancet(m, w, 15.6, 27.15, 28.42) for m, w in tall] + [lancet(m, 2.0, 15.6, 20.95, 22.15) for m in side]
 hole = join(*NICHE, *[arched(m, 1.95, 10.5, 13.1, 14.12) for m in WINS])
@@ -305,10 +305,10 @@ arcade(Q, r, [rect(m - 0.62, 5.75, m + 0.62, 8.4) for m in QB], [rect(0.75, 8.62
 for m in QB: bay(Q, r, m, 1.24, 5.75, 8.4, kind='door')
 [Q.box('stone', a, b, 0, 0.14, G0 - 0.6, 6.25, PLINTH, 'b') for a, b in ((0.0, 1.32), (2.58, 3.82), (5.08, Q.L))]; [Q.box('stone', m - 0.75, m + 0.75, -0.2, 0.42, G0 - 0.5, 5.72, 0xa8a3a0, 'b') for m in QB]; Q.mould(-0.2, Q.L, 9.84, [(0.06, 0), (0.1, 0.03), (0.1, 0.14), (0.06, 0.17), (0.08, 0.27), (0.2, 0.36), (0.32, 0.42), (0.34, 0.5), (0.38, 0.58), (0.0, 0.62)], STONE_)
 ROOF = [(498.4, 474.9), (483.95, 482.85), (486.4, 489.2), (502.3, 482.9)]; from shapes import flat                       # noqa: E402
-flat(T, [S.uv(a) for a in ROOF], 9.25, LEAD, 'sheet', 4.0); wall_in = [S.uv(a) for a in ((486.4, 489.2), (483.95, 482.85), (498.4, 474.9))]
-for a, b, (cx, cy) in zip(wall_in, wall_in[1:], ((1, -0.3), (0.5, 0.87))): T.face('plaster', [(*a, 9.2), (*b, 9.2), (*b, 10.46), (*a, 10.46)], STONE_, (cx, cy, 0))
+flat(T, [S.uv(a) for a in ROOF], 10.0, LEAD, 'sheet', 4.0); wall_in = [S.uv(a) for a in ((486.4, 489.2), (483.95, 482.85), (498.4, 474.9))]
+for a, b, (cx, cy) in zip(wall_in, wall_in[1:], ((1, -0.3), (0.5, 0.87))): T.face('plaster', [(*a, 9.95), (*b, 9.95), (*b, 10.46), (*a, 10.46)], STONE_, (cx, cy, 0))
 for a, b, c, d in ((FA, FB, (483.95, 482.85), (498.4, 474.9)), (FB, (486.12, 489.33), (486.4, 489.2), (483.95, 482.85))): T.face('metal', [(*S.uv(z), 10.45) for z in (a, b, c, d)], LEAD, (0, 0, 1))
-u, v = S.uv((492.8, 480.6)); T.turn((u, v), -28.8).box('glass', -2.6, 2.6, -0.8, 0.8, 9.25, 9.6, 0x9fb6c6)
+u, v = S.uv((492.8, 480.6)); T.turn((u, v), -28.8).box('glass', -2.6, 2.6, -0.8, 0.8, 10.0, 10.35, 0x9fb6c6)
 
 
 # ================================================================== the long west side: a plaster ground floor with glazed doors, five tall windows in the brick over it

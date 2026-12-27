@@ -2463,6 +2463,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
   outside, whose doorways then stand open; a line without `houses` in `malls.js`. St John's church (`jaanihall.py`) is the first.
 - Pärnu's seven and Rapla's five (27 Dec 2026; `src/world/prn/halls.js`, `src/world/rpl/halls.js`) keep the outside they had: a recipe over `sights.py` says `kept()`, and its doorways are cut into whatever draws
   the walls there (`doorway` in `src/world/tartu/hollow.js`). So something new that draws a wall of such a house asks `doorsIn` or `inDoorway` there, or the door is painted shut. Rooms are made up; doors are the real ones, wider.
+- The light in all of them, every city's, is worked out by Blender's own renderer into one small picture a hall (27 Dec 2026; Martin: "a realism update to all the insides"; `lightmap.py`, `src/world/halllight.js`;
+  the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 10 to 20 minutes, one at a time; `QUICK=1` is a draft, never merged.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
 ## Five sights of Tartu, live (26 Dec 2026)

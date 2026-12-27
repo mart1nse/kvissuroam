@@ -134,27 +134,36 @@ async function test(name) {
     const turn = (tx, tz) => { const a = Math.atan2(tx - c.x, -(tz - c.z)) - c.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
     const start = (a, to) => {
       g.place({ x: X(...a), z: Z(...a), yaw: Math.atan2(X(...to) - X(...a), -(Z(...to) - Z(...a))) });
-      const y = a[2] || (PLAN.hill && a[1] > 0 ? PLAN.hill.y : 0);      // (a way that begins up on a deck, or in a hall under a hill)
+      const y = a[2] || (PLAN.hill && a[1] > 0 ? PLAN.hill.y : 0) || upon(a[0], a[1]);      // (a way that begins up on a deck, or in a hall under a hill)
       if (y) { c.airborne = true; c.airTime = 0.1; c.hy = c.y = y + 0.4; }
       g.sim(y ? 1 : 0.5, {});
     };
     const drive = (W, most = 8) => {
       start(W[0], W[1]);
-      let k = 1, t = 0, low = 99, up = -99, tilt = 0;
+      let k = 1, t = 0, low = 99, up = -99, tilt = 0, off = null;
       for (; t < 60 && k < W.length; t += 1 / 60) {
         const tx = X(...W[k]), tz = Z(...W[k]);
         if (Math.hypot(tx - c.x, tz - c.z) < 2.6) { k++; continue; }
         const e = turn(tx, tz), fast = Math.abs(e) > 0.35 ? 3.5 : most;
         g.sim(1 / 60, { up: c.vx < fast ? 0.7 : 0, down: c.vx > fast + 1 ? 0.6 : 0, left: Math.max(0, Math.min(1, -e * 3)), right: Math.max(0, Math.min(1, e * 3)) });
         up = Math.max(up, c.y); low = Math.min(low, c.y); tilt = Math.max(tilt, Math.abs(c.roll || 0));
+        if (!off && t > 0.5) { const q = uv(), y = floorsAt(...q); if (y.length && !y.some((h) => Math.abs(h - c.y) < 1.4)) off = [...r1(q), +c.y.toFixed(1), +y[0].toFixed(1)]; }      // (in the cellar under a hall, not in it)
       }
-      return { got: k, of: W.length, at: r1(uv()), t: +t.toFixed(1), y: [+low.toFixed(2), +up.toFixed(2)] };
+      return { off, got: k, of: W.length, at: r1(uv()), t: +t.toFixed(1), y: [+low.toFixed(2), +up.toFixed(2)] };
     };
     const out = { drives: {}, walls: [], roofs: [], tried: 0 };
     const within = (P, u, v) => { let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > v) !== (P[j][1] > v) && u < ((P[j][0] - P[i][0]) * (v - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) on = !on; return on; };
     const curved = ({ c: m, w, t }, u, v) => { const d = Math.hypot((u - m[0]) * w[0], (v - m[1]) * w[1]), i = t.findIndex((q) => d <= q[0]); return i < 1 ? t[i < 0 ? t.length - 1 : 0][1] : t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (d - t[i - 1][0])) / (t[i][0] - t[i - 1][0]); };
     const roofAt = (y, u, v) => (typeof y === 'number' ? y : y.t ? curved(y, u, v) : y[0] + y[1] * u + y[2] * v);
     const inside = (p, u, v) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > v) !== (b[1] > v) && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) q = !q; } return q; };
+    const floorsAt = (u, v) => PLAN.floors.filter((f) => inside(f.p, u, v)).map((f) => roofAt(f.y, u, v));
+    // a way begins on a hall's own floor, or before its door on what lies there: a house on a terrace has the map's ground metres under both
+    const upon = (u, v) => {
+      const y = floorsAt(u, v); if (y.length) return y[0];
+      const d = PLAN.doors.reduce((m, q) => { const l = Math.hypot(q.a[0] + (q.d[0] * q.w) / 2 - u, q.a[1] + (q.d[1] * q.w) / 2 - v); return l < m.l ? { l, q } : m; }, { l: 40 }).q;
+      const x = X(u, v), z = Z(u, v), top = d ? g.world.floorAt(x, z, d.g + 1) : 0;
+      return top > g.world.heightAt(x, z) + 1.5 ? top : 0;
+    };
     if (!only || only === 'drives') {
       for (const d of way ? [] : PLAN.doors) {
         const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [[...at(SHORT[d.name] || d.far + 6), d.g], at(1), [...at(-4), d.y]];      // (each on its own floor: a house may stand on a deck)
@@ -188,7 +197,7 @@ async function test(name) {
     }
     return out;
   }, { PLAN, DRIVES: DRIVES[name] || {}, ROOFS: ROOFS[name] || [], SHORT: SHORT[name] || {}, only, way: opt('way', '') });
-  for (const [n, L] of Object.entries(R.drives)) L.forEach((r, i) => say(r.got === r.of, 'STUCK', i ? 'back:' : '     ', n, r.got === r.of ? `${r.t} s, floor ${r.y.join(' to ')}` : `${r.got} of ${r.of}, at ${r.at}, ${r.y}`));
+  for (const [n, L] of Object.entries(R.drives)) L.forEach((r, i) => say(r.got === r.of && !r.off, r.off ? 'UNDER' : 'STUCK', i ? 'back:' : '     ', n, r.off ? `at ${r.off.slice(0, 2)} the car was ${r.off[2]} high, the floor there is ${r.off[3]}` : r.got === r.of ? `${r.t} s, floor ${r.y.join(' to ')}` : `${r.got} of ${r.of}, at ${r.at}, ${r.y}`));
   for (const w of R.walls) say(false, 'THROUGH', 'the wall', w.wall.join(','), 'from', w.from.join(','), 'stood at', w.at.join(','), `${-w.past} m past it, ${w.y} high`);
   if (R.tried) say(!R.walls.length, 'WALLS', R.tried, 'walls at full throttle,', R.walls.length, 'driven through');
   for (const [u, v, y, at, u1, v1, lo, hi] of R.roofs) say(Math.abs(at - y) < 0.6 || (hi > lo + 0.1 && at > lo - 0.4 && at < hi + 0.7 && at > hi - 3), 'WRONG', 'dropped on the roof at', u, v, y, 'stands at', at, ...(Math.hypot(u1 - u, v1 - v) > 1 ? ['having slid to', u1, v1] : []), ...(hi > lo + 0.1 ? [`(a roof of ${lo} to ${hi})`] : []));

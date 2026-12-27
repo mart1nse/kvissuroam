@@ -18,6 +18,7 @@ import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { jobs } from '../jobs.js';
 import { DRIVE_IN } from '../city.js';
+import { RUNWAY_FINE, BLEED, placeRunway, runwaySteps, runwayTarmac, paintMesh } from './runwayfine.js';
 
 const DEBUG = typeof location !== 'undefined' && /ljdebug/.test(location.search);
 const S0 = ['0_17', -800, 10080], S1 = ['1_17', -160, 10080];
@@ -162,7 +163,7 @@ export const RL = 1794.3, RH = 15.5;
 export const RUNWAY_LIFT = 0.02;
 const S_IN = 0;                       // (196 while the map's edge crossed the runway, before 23 Nov)
 // draped strips: quads s0..s1 x v0..v1 cut every ds and dv metres, onto the ground
-function strip(out, s0, s1, v0, v1, ds, dv, lift, h, uv = null) {
+function strip(out, s0, s1, v0, v1, ds, dv, lift, h, uv = null, ink = null) {
   const V0 = typeof v0 === 'function' ? v0 : () => v0, V1 = typeof v1 === 'function' ? v1 : () => v1;      // (either side may follow s)
   const n = Math.max(1, Math.ceil((s1 - s0) / ds)), m = Math.max(1, Math.ceil(Math.max(Math.abs(V1(s0) - V0(s0)), Math.abs(V1(s1) - V0(s1))) / dv));
   const pt = (s, v) => { const [x, z] = RW.at(s, v); return [x, h(x, z) + lift, z]; };
@@ -170,7 +171,7 @@ function strip(out, s0, s1, v0, v1, ds, dv, lift, h, uv = null) {
     const sa = s0 + (s1 - s0) * i / n, sb = s0 + (s1 - s0) * (i + 1) / n;
     const v = (S, f) => V0(S) + (V1(S) - V0(S)) * f;
     const q = [[sa, v(sa, j / m)], [sb, v(sb, j / m)], [sa, v(sa, (j + 1) / m)], [sb, v(sb, (j + 1) / m)]];
-    for (const k of [0, 2, 1, 1, 2, 3]) { out.pos.push(...pt(q[k][0], q[k][1])); if (uv) out.uv.push(...uv(q[k][0], q[k][1])); }
+    for (const k of [0, 2, 1, 1, 2, 3]) { out.pos.push(...pt(q[k][0], q[k][1])); if (uv) out.uv.push(...uv(q[k][0], q[k][1])); if (ink) out.ink.push(...ink(q[k][0], q[k][1])); }
   }
 }
 function mesh(out, mat) {
@@ -297,13 +298,15 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
   // own road)
   const PIECE = 200, pieces = [];
   for (let a = S_IN; a < RL; a += PIECE) pieces.push([a, Math.min(RL, a + PIECE)]);
+  if (RUNWAY_FINE) placeRunway(RW.at(0, 0), RW.U, DRAG_LINE);
   const done = { term: false, runway: pieces.map(() => false) };
   const inPiece = (x, z, sa, sb) => { const s = RW.sv(x, z)[0]; return s >= sa && (s < sb || sb >= RL); };
 
   let paintMat = null;                  // the white paint's material, shared by the pieces
   // ---- a piece of the runway
   function* runway(sa, sb) {
-    const surf = { pos: [], uv: [] }, white = { pos: [], uv: [] }, nums = { pos: [], uv: [] }, nums08 = { pos: [], uv: [] };
+    const fine = yield* runwaySteps();                                 // (Blender's stones, rubber and worn paint: src/world/runwayfine.js; else the plain look)
+    const surf = { pos: [], uv: [] }, white = { pos: [], uv: [], ink: [] }, nums = { pos: [], uv: [] }, nums08 = { pos: [], uv: [] };
     // (the 4 m cut along it follows the 2 m ground closely enough: the ground there bends by 2 cm at most)
     for (let s = sa; s < sb; s += 100) { strip(surf, s, Math.min(sb, s + 100), -RH, RH, 4, RH / 3, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]); if (jobs.late()) yield; }
     if (sb >= RL) {                                                    // the turning bay on the north side of the east end, and the end strip
@@ -311,7 +314,8 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
       strip(surf, RL - 110, RL - 85, (S) => -RH - (S - RL + 110) / 25 * 22.5, -RH, 2.5, 4.5, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]);
       strip(surf, RL, RL + 8, -RH, RH, 4, RH / 3, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]);
     }
-    const W = (s0, s1, v0, v1) => { const a = Math.max(s0, sa), b = Math.min(s1, sb); if (b > a) strip(white, a, b, v0, v1, 6, 50, RUNWAY_LIFT + 0.01, h); };
+    const W = (s0, s1, v0, v1) => { const a = Math.max(s0, sa), b = Math.min(s1, sb); if (!(b > a)) return; if (!fine) { strip(white, a, b, v0, v1, 6, 50, RUNWAY_LIFT + 0.01, h); return; }
+      const mid = (v0 + v1) / 2, half = (v1 - v0) / 2; strip(white, a, b, v0 - BLEED, v1 + BLEED, 6, 50, RUNWAY_LIFT + 0.01, h, null, (S, V) => [V - mid, half, 1]); };
     // the edge lines
     W(sa, sb, -RH, -RH + 0.9); W(sa, sb, RH - 0.9, RH);
     // the centre line: 30 m stripes, 20 m gaps, from past the numbers at one end to the numbers at the other
@@ -338,9 +342,9 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
       const pt = ([s, v]) => { const [x, z] = RW.at(s, v); return [x, h(x, z) + RUNWAY_LIFT + 0.015, z]; };
       for (const k of [0, 2, 1, 1, 2, 3]) { nums08.pos.push(...pt(corners[k])); nums08.uv.push(corners[k][2], corners[k][3]); }
     }
-    group.add(mesh(surf, runwayMaterial()));
+    group.add(mesh(surf, fine ? runwayTarmac() : runwayMaterial()));
     yield;
-    group.add(mesh(white, paintMat || (paintMat = new THREE.MeshLambertMaterial({ color: 0xe9e9e4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }))));
+    if (fine) { if (white.pos.length) group.add(paintMesh(white.pos, white.ink)); } else group.add(mesh(white, paintMat || (paintMat = new THREE.MeshLambertMaterial({ color: 0xe9e9e4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }))));
     if (nums.pos.length) {
       const tex = paintTexture(9.2, 0, 9.5, 14, (P) => runwayFigures(P, '26'), { alpha: true });
       group.add(mesh(nums, new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })));
@@ -512,9 +516,9 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
         if (done.runway[i]) continue;
         const [a, b] = pieces[i];
         if (Math.abs(s - (a + b) / 2) > PIECE / 2 + 900) continue;
-        const ok = [a, (a + b) / 2, b].every((q) => [-RH, RH].every((w) => { const [x, z] = RW.at(q, w); return world.ready(x, z); }))
+        const there = () => [a, (a + b) / 2, b].every((q) => [-RH, RH].every((w) => { const [x, z] = RW.at(q, w); return world.ready(x, z); }))
           && (b < RL || [RW.at(RL - 60, -38), RW.at(RL + 8, 0)].every(([x, z]) => world.ready(x, z)));
-        if (ok) { done.runway[i] = true; jobs.add(function* () { yield* runway(a, b); }, 'runway'); }
+        if (there()) { done.runway[i] = true; jobs.add(function* () { yield* runway(a, b); }, 'runway', there); }
       }
     },
   };

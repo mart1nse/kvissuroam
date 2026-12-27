@@ -1,0 +1,17 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 372168,
+ "hash": "1fd2666cc95b",
+ "triangles": {
+  "arch": 9402,
+  "tree": 3552,
+  "cone": 414,
+  "fence": 370,
+  "feather": 426,
+  "tent": 4374,
+  "finish": 1136,
+  "eighth": 258,
+  "beam": 148
+ }
+}

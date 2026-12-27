@@ -46,11 +46,12 @@ function geometries(size) {
 // near: metres from mid within which a car is looked at
 // own: other light things that a car sends off the same way (the straw bales by Rapla's jumps, src/world/rpl/supermoto.js): { forms
 // [[geometry, material]...], hx, hz, h (half sizes on the ground, the height), mass, free (they take no speed from the car) }
-export function createCones({ group, spots, groundY, mid, sound = null, size = 1, near = NEAR, color = 0xff5a14, footColor = 0xc8400c, own = null }) {
-  const n = spots.length, g = own ? null : geometries(size);
+// look: [geometry, material] drawn in place of the plain cone's three, of the same outline (the drag strip's from Blender, dragthings.js)
+export function createCones({ group, spots, groundY, mid, sound = null, size = 1, near = NEAR, color = 0xff5a14, footColor = 0xc8400c, own = null, look = null }) {
+  const n = spots.length, g = own || look ? null : geometries(size);
   const k3 = size * size * size, CBs = CB * size, CHs = CH * size, FOOTs = FOOT * size, R1s = R1 * size, COMs = own ? own.h / 2 : COM * size, touch = own ? own.hx * 0.7 : REACH * size;
   // (the foot a darker orange than the body: it reads on the grey runway, as the black one did not)
-  const meshes = (own ? own.forms : [[g.body, new THREE.MeshLambertMaterial({ color })], [g.bands, new THREE.MeshLambertMaterial({ color: 0xf4f4f0 })], [g.foot, new THREE.MeshLambertMaterial({ color: footColor })]])
+  const meshes = (own ? own.forms : look ? [look] : [[g.body, new THREE.MeshLambertMaterial({ color })], [g.bands, new THREE.MeshLambertMaterial({ color: 0xf4f4f0 })], [g.foot, new THREE.MeshLambertMaterial({ color: footColor })]])
     .map(([geo, mat]) => new THREE.InstancedMesh(geo, mat, n));
   // (they fly about, so their bounds are the spots' own and 90 m more all round, further than a cone can land; without any
   // the Audru circuit's were drawn in every picture of a drive through Pärnu's centre, 5 km off, 22 Dec 2026)

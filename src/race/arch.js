@@ -323,7 +323,8 @@ function flameMesh(jets) {
 // on instead of stopping dead: the velodrome's outer tower, Martin 3 Dec 2026, "give like 20cm deformation room")
 // lines: false with neon leaves the neon lines out too: the bare black gantry (the Audru circuit's, Martin 5 Dec 2026:
 // "you can remove the neon light effects from the ganry")
-export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false, lines = true, give = [0, 0], lift = 0 }) {
+// body: a mesh of the same outline to stand there in place of the plain gantry (the drag strip's from Blender, dragthings.js), no flames
+export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false, lines = true, give = [0, 0], lift = 0, body = null }) {
   const yaw = Math.atan2(tx, tz), a = half, rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const b = gather();
   // (it stands on the highest ground under its feet and its middle; the feet reach down into a slope)
@@ -333,11 +334,11 @@ export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow 
   const g = still(new THREE.Group());
   g.position.set(x, y, z);
   g.rotation.y = yaw;
-  g.add(b.mesh());
+  g.add(body || b.mesh());
   // the towers reach down to the ground under them
   for (const [k, s] of it.solids.entries()) {
     const drop = y - feet[k];
-    if (drop > 0.05 && !neon) {
+    if (drop > 0.05 && !neon && !body) {
       const f = gather();
       f.box(s.hx * 2 - 0.02, drop + 0.3, s.hz * 2 - 0.02, BLACK, s.x, -drop / 2 + 0.1, 0);
       g.add(f.mesh());
@@ -366,7 +367,7 @@ export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow 
       lights = neonLines(a, clear, feet.map((f) => y - f));
       g.add(lights.mesh);
     }
-  } else {
+  } else if (!body) {
     flames = flameMesh(it.jets);
     g.add(flames.mesh);
   }

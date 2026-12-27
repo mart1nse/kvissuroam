@@ -45,6 +45,10 @@ const DRIVES = {
     'Coop, the tills, the diagonal, the back street, under the deck': [[-82, -53.5], [-72, -53.5], [-60, -53.5], [-30, -53.5], [-20, -54.5], [-14, -66], [-11, -80], [-6, -88], [-4, -95], [-4, -120], [-4, -137.9], [-4, -150]],
     'up the ramp, round the parking deck': [[-70, -151.8], [-60, -151.8], [-40, -151.8], [-26, -151.4], [-14, -149.5], [40, -149.5], [60, -152], [62, -162], [50, -167], [0, -167], [-30, -167, 46.2]],
   },
+  magaziin: {
+    'the road, past the tills, the goods gate': [[19.8, 14], [19.8, 3], [19.8, -8], [20.2, -24], [23, -29.6], [32, -29], [40, -28.5], [50, -28.5]],
+    'round all the rows': [[19.8, 9], [19.8, -4], [17, -7.6], [6.5, -8], [5, -12], [5, -26], [7, -30.6], [14, -31], [27, -30.4], [33, -29.6], [35.3, -26], [35.3, -11], [33, -8.4], [24.5, -8], [20.4, -5], [19.8, 4], [19.8, 12]],
+  },
 };
 // (doors with less than the usual run before them: how many metres there are)
 const SHORT = { kaubamaja: { 'the terrace': 4 } };
@@ -56,6 +60,7 @@ const ROOFS = {
   kaubamaja: [[50, -38, 21.8], [30, -8, 21.8], [68.3, -19.9, 28.3], [63.5, -62.3, 27.7]],
   kvartal: [[88, -40, 28.8], [10, -40, 21.4], [63, -45, 21.65], [21, -55, 14.4], [55, -15, 28.8], [80, -96, 9.3]],
   lounakeskus: [[60, -6, 47.2], [60, -17, 50.1], [60, -50, 47.8], [-55, -60, 47.9], [150, -41, 55.42], [-55, -130, 69.5], [20, -160, 46.2], [60, -100, 57.5], [-45, -151.8, 44.99], [-15, -60, 52.7]],
+  magaziin: [[10, -20, 16.85], [30, -8, 16.85], [35, -33, 16.85]],
 };
 if (MAP && existsSync(new URL('drives.mjs', DIR))) { const m = await import(new URL('drives.mjs', DIR)); Object.assign(DRIVES, m.DRIVES); Object.assign(SHORT, m.SHORT); Object.assign(ROOFS, m.ROOFS); }
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

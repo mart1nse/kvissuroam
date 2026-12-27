@@ -306,6 +306,8 @@ const ROUTES = {
   // Delta (26 Dec 2026): up Narva mnt from 500 m off, in at its street door, through the halls to the river, round under the south wing into the
   // courtyard and out through the foyer to the forecourt and Ujula
   delta: [[1825, 2693], [1716, 2522], [1660, 2410], [1630, 2197], [1606, 2207], [1591, 2214], [1571, 2229], [1567, 2237], [1568, 2254], [1560, 2263], [1549, 2271], [1537, 2279], [1548, 2299], [1569, 2327], [1588, 2313], [1599, 2305], [1595, 2291], [1583, 2254], [1578, 2242], [1570, 2231], [1561, 2217], [1553, 2206], [1500, 2070], [1460, 2040]],
+  // Kvissentali's Magaziin driven through (27 Dec): down road 3 from the start's side, in off the road, round its shelves, out by the goods gate and in again
+  magaziin: [[482, 60], [485, -57], [489, -118], [500, -131], [515, -134], [530, -135], [540, -135.4], [548, -136.1], [558, -137.1], [567, -138], [570.5, -135], [571, -126], [571.7, -117], [571, -108], [562, -98], [545, -94], [530, -98], [520, -112], [515, -128], [530, -135], [540, -135.4], [548, -136.1], [540, -135.4], [520, -134], [500, -137], [488, -150], [474, -230]],
   // Tasku driven through (26 Dec): off the Riia corner along Turu, in by the door there, past the escalators and out to Soola, round the corner,
   // in again by the bus station's door, along the way to the curve and out to Riia
   tasku: [[1827, 3064], [1863, 3098], [1875, 3105], [1885, 3096], [1894, 3087], [1906, 3088], [1922, 3105], [1931, 3113], [1939, 3120], [1946, 3128], [1938, 3140], [1924, 3151], [1909, 3138], [1919, 3128], [1928, 3116], [1928, 3102], [1914, 3088], [1901, 3078], [1889, 3066], [1893, 3054], [1893, 3050], [1886, 3041], [1876, 3048], [1862, 3063]],

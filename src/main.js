@@ -3576,7 +3576,8 @@ async function boot() {
   if (HML && parts[CITY].createDriftRuns) {
     driftRuns = parts[CITY].createDriftRuns({
       scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n), chime: (k) => audio.chime?.(k),
-      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, halo: hmlTrack?.driftHalo, sign: hmlTrack?.forkSign,
+      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, halo: hmlTrack?.driftHalo,
+      lapsOff: (asked) => { if (race.running) race.cancel(asked ? '' : 'THRUST · LAP CANCELLED', false, 'off', asked); if (rx?.counting) rx.cancel(); }, sign: hmlTrack?.forkSign,
       onMark: (e, ms) => mp.runMark(e, ms), onRun: (run, trace) => mp.sendRun(run, trace),
       onEvent: (k) => { if (k === 'start') timedOn('toome'); },
     });
@@ -6542,11 +6543,12 @@ let shrinkTick = 0, tileTimer = 0, hudTimer = 0, elapsed = 0, mapTimer = 0;
 const s0Short = () => CARS[carId].short.toUpperCase();
 const idle = {};
 const aloft = {};                  // our car as the things on the ground see it while it flies a kickflip
-let rocketOff = false, flipOff = false;   // the thrusters' buttons do nothing just now (waiting for a start); no kickflip (a race, a timed lap)
+let rocketOff = false, flipOff = false, runThrust = false;   // the thrusters' buttons do nothing just now (waiting for a start); no kickflip (a race, a timed lap)
 let flipWas = false, boostWas = false;   // FLIP / BOOST held last frame (a press where it does nothing says why, once a press)
 // (Martin 27 Nov: "if a lap is ongoing, then quick small text pops up somewhere" when FLIP or X is pressed)
 const flipWhy = (w = 'FLIP') => (rocketOff ? `NO ${w} BEFORE THE START` : raceMode?.ghost ? `NO ${w} IN A RACE`
-  : stage?.running ? `NO ${w} ON STAGE` : (race?.running || velo?.running || ((RAPLA || HML || RX_FAR) && rx?.running)) ? `NO ${w} ON A TIMED LAP` : `NO ${w} ON THE TRACK`);
+  : stage?.running ? `NO ${w} ON STAGE` : (race?.running || velo?.running || ((RAPLA || HML || RX_FAR) && rx?.running)) ? `NO ${w} ON A TIMED LAP`
+  : driftRuns?.noFlip ? `NO ${w} ON A DRIFT RUN` : `NO ${w} ON THE TRACK`);
 
 // Coming back from another tab: the first frames arrive late and unevenly while the browser warms
 // up again. Don't count them as a struggling device, and ease the step size back in instead of
@@ -7110,7 +7112,10 @@ function frame(ts) {
       // with them, he: "perhaps some records had used it, let it be perhaps there if yes")
       ctl.flipOff = flipOff = !!(raceMode?.ghost || race?.running || stage?.running || velo?.running
         || (RAPLA && (rx?.running || race?.near || rx?.on)) || ((HML || RX_FAR) && (rx?.running || rx?.on)) || rocketOff);
-      ctl.boostOff = flipOff && !rocketOff;
+      // (Ahvenisto's drift runs: THRUST is his there, the laps' clocks beside one or not, and gives no points: src/race/ahvdriftlap.js)
+      runThrust = !!driftRuns?.thrust && !raceMode?.ghost && !rocketOff;
+      ctl.boostOff = flipOff && !rocketOff && !runThrust;
+      if (driftRuns?.noFlip) ctl.flipOff = flipOff = true;
       if (ctl.flip && !flipWas && flipOff && mode === 'drive' && !watch?.active) hud.note(flipWhy(), 1600);
       else if (ctl.boost && !boostWas && ctl.boostOff && mode === 'drive' && !watch?.active) hud.note(flipWhy('THRUST'), 1600);
       flipWas = !!ctl.flip; boostWas = !!ctl.boost;
@@ -7516,7 +7521,7 @@ function frame(ts) {
   if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(hc); }
   if (mode === 'drive') hud.needle(hc, dt);
   showPedals();
-  rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff);
+  rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff, runThrust);
   audio.update(car, mode === 'drive' && !bigmap.isOpen && !watch?.active);
   audio.updateRemotes(mp.remotes(), camera, mode === 'drive' && !bigmap.isOpen);
   audio.updateSpace(around(car), car, camera, dt, mode === 'drive' && !bigmap.isOpen && !watch?.active);

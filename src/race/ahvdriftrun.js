@@ -38,6 +38,10 @@
 // rallycross's gravel: ahvturns.js) or left the course for good (LEFT m from it for some seconds) is on no run any more, and hears no word of
 // it: what it had is worth nothing. Metres and zones count once, on the way ahead: turning back earns nothing.
 //
+// A car with thrusters may use them on its run (Martin, 27 Dec 2026: "open up tesla for ahvenisto drifting"), and earns nothing by it: while the
+// nozzles blow (gas; THRUST in the drive's own flags) it counts as driving straight, for points, zones and judges alike. A spin, a crash
+// and the road's edge are read as ever.
+//
 // A run begins by itself: a car that is sideways the right way at the cone by the first bend (the painted lines there are the
 // event's own) is on one, and one that only comes through on a timed lap never hears of it. The lap knows nothing of a run,
 // nor a run of the lap: neither touches the other's clock, limits or marks.
@@ -50,6 +54,7 @@ import { DRIFT_MIN, DRIFT_FULL, DRIFT_K, COMBO_RATE, GRACE_RWD } from './driftsc
 export const RUN_V = 6;                                   // the rules' number: the server counts its kept runs again when it changes
 export const MAX_S = 180;                                 // s: longer than this is no run (a clean one is some 35)
 const RAD = Math.PI / 180, STEP = 0.1;
+export const BLOWS = 128;                                 // the flag of a sample taken while the thrusters blow (BOOSTING, src/net/multiplayer.js)
 
 // (once round, and some metres past the line, where the course begins again: a place there is its beginning's, `place` takes the first of two alike)
 const PAST_LINE = 6, M = [...DRIFT.mid, ...DRIFT.mid.slice(0, PAST_LINE)], E = [...DRIFT.edge, ...DRIFT.home, ...DRIFT.edge.slice(0, PAST_LINE)], NE = E.length;
@@ -133,13 +138,14 @@ const FILLED = 0.25;                                      // a filled zone's sha
 export const PERFECT = 0.9;                               // of a zone filled: its points half again
 export const ZONE_OUT = 1000, ZONE_IN = 600, SWITCH = 500;// points at combo 1
 
-// One run. step(x, z, yaw, dims): a sample (m, rad), a tenth of a second after the last; what it is worth is read off the fields
+// One run. step(x, z, yaw, dims, hold, gas): a sample (m, rad), a tenth of a second after the last, gas: its thrusters blow; what it is worth is
+// read off the fields
 export function driftJudge() {
   const fill = ZONES.map((z) => new Float64Array(z.bins)), got = new Float64Array(ZONES.length), done = new Uint8Array(ZONES.length);
   const here = { s: 0, off: 0, i: 0, d: 0 }, w = { s: 0, off: 0, i: 0, d: 0 }, turned = otherTurn();
-  let has, px, pz, pyaw, hint, t, far, beta, pbeta, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways, spinN, halt, idle, leftT, slid;
+  let has, px, pz, pyaw, hint, t, far, beta, pbeta, real, blew, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways, spinN, halt, idle, leftT, slid;
   const reset = () => {
-    has = false; px = pz = pyaw = 0; hint = -1; t = 0; far = 0; beta = pbeta = 0; side = 0; live = false; began = -1; beganT = 0; quick = -1; twice = false; state = 0; why = '';
+    has = false; px = pz = pyaw = 0; hint = -1; t = 0; far = 0; beta = pbeta = real = 0; blew = false; side = 0; live = false; began = -1; beganT = 0; quick = -1; twice = false; state = 0; why = '';
     ang = wob = wobN = lossN = offN = line = vSum = vN = 0; straight = 0; offOn = 0; offT = 0; spinT = slowT = 0; change = [-1, -1]; sinceSide = 0; lastZone = -1; lastLoss = ''; angNow = 0; best = 0;
     sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0; spun = banked = 0; hitN = 0; hitT = 9; vx = vz = wx1 = wz1 = 0; ways = 0; spinN = 0; halt = slid = false; idle = 0; leftT = 0;
     for (const f of fill) f.fill(0);
@@ -198,7 +204,7 @@ export function driftJudge() {
   }
   return {
     reset,
-    step(x, z, yaw, dims = DIMS, hold = GRACE_RWD) {
+    step(x, z, yaw, dims = DIMS, hold = GRACE_RWD, gas = false) {
       if (state > 1) return;
       lastZone = -1; lastLoss = ''; gave = 0; gaveOf = ''; dropped = false; spun = banked = 0;
       if (!has) { place(x, z, 0, NE, here); has = true; px = x; pz = z; pyaw = yaw; far = here.s; hint = here.i; return; }
@@ -208,7 +214,10 @@ export function driftJudge() {
       const turn = Math.atan2(Math.sin(yaw - pyaw), Math.cos(yaw - pyaw));
       // (the way it goes between two samples against its heading half way between them)
       pbeta = beta;
-      if (v > 1.5) { const b = pyaw + turn / 2 - Math.atan2(dx, -dz); beta = Math.atan2(Math.sin(b), Math.cos(b)) / RAD; }
+      if (v > 1.5) { const b = pyaw + turn / 2 - Math.atan2(dx, -dz); real = beta = Math.atan2(Math.sin(b), Math.cos(b)) / RAD; }
+      // (real: as it is turned, whatever pushes it)
+      if (gas) beta = 0;
+      if (gas !== blew) { pbeta = beta; blew = gas; }
       const s0 = here.s, n = Math.max(1, Math.ceil(d / 0.25));
       for (let j = 1; j <= n; j++) { const f = j / n; place(px + dx * f, pz + dz * f, hint - 6, hint + 8, here); hint = here.i; sweep(px + dx * f, pz + dz * f, pyaw + turn * f, dims); }
       // (off the road and back on it somewhere else: across the grass from one part of the course to another, which are 55 m apart and more)
@@ -218,15 +227,16 @@ export function driftJudge() {
       // (how the car goes against two tenths ago)
       const ax = dx / STEP, az = dz / STEP, jolt = ways > 1 ? Math.hypot(ax - wx1, az - wz1) : 0;
       wx1 = vx; wz1 = vz; vx = ax; vz = az; ways++; hitT += STEP;
-      const s = here.s, on = moved ? 0 : Math.max(0, s - Math.max(far, s0)), way = Math.sign(beta), deg = Math.abs(beta);
+      const s = here.s, on = moved ? 0 : Math.max(0, s - Math.max(far, s0)), way = Math.sign(beta), deg = Math.abs(beta), round = Math.abs(real);
       if (deg > best && deg < SPIN) best = deg;
       live = deg >= SIDE;
       // ---- the start
       if (state === 0) {
         // (a car that comes sideways off the grass is no run: straight on the road first, then the slide)
         const e = E[here.i], m = here.off < 0 ? e[0] : e[1], road = Math.abs(here.off) < m;
-        if (!live && road) calm = true; else if (!road) calm = false;
-        if (calm && live && way > 0 && s > LINE_A - 30) { state = 1; began = s; beganT = t; side = 1; sinceSide = t; }
+        // (with the thrusters blowing too: the run is on, its points wait till they are shut)
+        if (round < SIDE && road) calm = true; else if (!road) calm = false;
+        if (calm && round >= SIDE && real > 0 && s > LINE_A - 30) { state = 1; began = s; beganT = t; side = 1; sinceSide = t; }
         else if (s > LINE_B + 14) { over(''); return; }                // (nobody's run: a car on its lap)
         if (s > far) far = s;
         return;
@@ -239,10 +249,10 @@ export function driftJudge() {
       if (leftT >= LEFT_S) { over(''); return; }
       if (t > MAX_S) { over('TOO LONG'); return; }
       // ---- a spin, once till he slides on
-      spinT = deg > SPIN && v > 1.5 ? spinT + STEP : 0; slowT = v < SLOW ? slowT + STEP : 0;
+      spinT = round > SPIN && v > 1.5 ? spinT + STEP : 0; slowT = v < SLOW ? slowT + STEP : 0;
       // (what costs something: a mistake in a slide, or with points at stake. On his way back to one nothing more is counted or said)
       const costs = slid || chain > 0, judged = s <= TOP ? 1 : 0;
-      if (!halt && (spinT >= SPIN_HOLD || (slowT >= SPIN_HOLD && deg > ACROSS))) { halt = true; if (costs) { spinN += judged; lose(); lastLoss = 'SPIN'; } slid = false; }
+      if (!halt && (spinT >= SPIN_HOLD || (slowT >= SPIN_HOLD && round > ACROSS))) { halt = true; if (costs) { spinN += judged; lose(); lastLoss = 'SPIN'; } slid = false; }
       // ---- the wheels on the road
       {
         const fx = Math.sin(yaw), fz = -Math.cos(yaw), [f, r, h] = dims, out = here.off < 0 ? 0 : 1; let off = 0, past = Infinity;
@@ -334,14 +344,14 @@ export function driftJudge() {
 // a whole drive's run (its samples as replay.js keeps them: whole numbers, f values a sample), judged
 export function runOf(data, n, f = 21, dims = DIMS, hold = GRACE_RWD) {
   const J = driftJudge();
-  for (let i = 0; i < n; i++) J.step(data[i * f] / 100, data[i * f + 1] / 100, data[i * f + 3] / 1000, dims, hold);
+  for (let i = 0; i < n; i++) J.step(data[i * f] / 100, data[i * f + 1] / 100, data[i * f + 3] / 1000, dims, hold, f > 20 && (data[i * f + 20] & BLOWS) > 0);
   return J;
 }
 // a replay's run as it goes (spectate.js): at each sample the points, the combo (x10), the judges' score, and the zones' fill (0 to 100, 255 not yet)
 export function runTrail(frames, dims = DIMS, hold = GRACE_RWD) {
   const J = driftJudge(), n = frames.length, pts = new Int32Array(n), chain = new Int32Array(n), combo = new Uint8Array(n), judges = new Int16Array(n), live = new Uint8Array(n), zones = new Uint8Array(n * ZONES.length).fill(255), spun = new Int32Array(n);
   for (let i = 0; i < n; i++) {
-    const q = frames[i]; J.step(q[0], q[1], q[3], dims, hold);
+    const q = frames[i]; J.step(q[0], q[1], q[3], dims, hold, (q[20] & BLOWS) > 0);
     pts[i] = J.points; chain[i] = J.chain; combo[i] = Math.round(J.combo * 10); judges[i] = J.judges; live[i] = J.live ? 1 : 0; spun[i] = J.spun;
     for (let k = 0; k < ZONES.length; k++) if (J.closed[k]) zones[i * ZONES.length + k] = Math.round(J.zones[k] * 100);
   }

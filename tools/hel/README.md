@@ -187,7 +187,7 @@ cut by arches with their sides and mouldings, windows with their sky, barrel vau
   model (the museum's great hall was, by 5 m: a car stood before a wall nobody saw): hold the recipe against `M.house(...)` and the air photo first.
 - A ceiling lower than the hall's `ceil` wants its lamps' height said (`spots(..., y=)`), or the room stays black.
 - After either recipe: `shops.py marks`, `litglass.py <name>`, `node tools/coplanar.mjs public/data/hel/bake <name>` and `.../bake/halls <name>`, then
-  `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name> only=drives` (and `touch`; `only=walls`), its ways in `src/world/hel/halls/drives.mjs`, and `marks-test.mjs only=<its line>`.
+  `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name> only=drives` (and `touch`; `only=walls`), its ways in `src/world/hel/halls/drives.mjs`, and `marks-test.mjs only=<its line>`; `freeze-profile route=helhalls q=city=helsinki` drives through six of them.
 
 ## Lit rooms, shops, neon and worn walls (26 Dec 2026, both Finnish cities; Martin: "Warm windows and lanterns ... not too dramatic with the gold and red")
 

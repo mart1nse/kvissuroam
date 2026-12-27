@@ -373,3 +373,8 @@ The Ice Age Centre in Äksi (`jaaaeg.py`, the whole house, outside and in; what 
 by the goods' door in the south end or from the square by the lake, round the mammoth under two floors of gallery and through the café. Outline, heights, windows, banners and the four doors' places are the house's (laser flight,
 slanted air photographs, street pictures); that a mammoth, an Irish elk, a cave lion, a cave for children, ice to touch and the polar bear Franz are shown there is told by the centre's own page (jaaaeg.ee). Guessed: where each of them stands,
 the well through the floors, desk, shop and café, the doors' width, the ramps. An animal is a field of distances (`statue.py`) whose corners' light is evened (`body`, `ROUND`): the way to anything round in a hall. Route `jaaaeg`.
+
+The Vanemuine concert house (`vanemuinehall.py`; its outside is `landmarks.py`'s `kh_block`, whose three glass doors stand open now, its terrace, ramp and steps `src/world/kontserdimaja.js`'s as before): up the steps
+from the park or the ramp from the yard, in by any of the three doors, through the foyer into the great hall, up a ramp onto the stage and back by the other aisle. Known: doors, terrace, the block and the brick
+box of the hall, that the hall is 400 m2 and 11 m high (the house's own page). No floor plan was found: that all of it lies level with the terrace, the seats, the stage and its ramps, the balcony, cloakroom and café
+are guessed. The foyer is within 16 m of the Toomemägi lap: `toome-parity.mjs` leaves out what lies behind its front wall (`open` there) and nothing else. Route `vanemuine`.

@@ -44,7 +44,7 @@ SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 CLOTH = (0x2f3140, 0xe8e2d8, 0xb8788a, 0x6d86a6, 0xc9a25e, 0x7d9a7e, 0x8d6f95, 0x454a5c, 0xd9c4ae, 0xa3543f, 0xf3f0ea, 0x5b6472)
 BOLD, HEAVY, SEMI = ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % n for n in ('Bold', 'Black', 'SemiBold'))
 rnd = random.Random(26)
-K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], cut=[], pools=[], ice=[], under=[], decks=[], hide=None, kept=False, banked=False, level=False, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
+K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], sunk=[], cut=[], pools=[], ice=[], under=[], decks=[], hide=None, kept=False, banked=False, level=False, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
 def kit(kind, zone=None): n = f'{kind}_{zone or H.zone}'; return K.setdefault(n, Kit(0.0, 61 + len(K)))
 def lerp(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
 def flat(y): return (lambda u, v: y) if not callable(y) else y          # (a height, or a plane f(u, v))
@@ -930,7 +930,12 @@ def rims(g, y):
             if L < 0.8 or max(land(a[0] + d[0] * s - n[0] * o, a[1] + d[1] * s - n[1] * o) for s in np.arange(0, L + 1, 1.0) for o in (0.3, 2.0)) < y - 0.07: continue
             p = lambda s, o: (a[0] + d[0] * s + n[0] * o, a[1] + d[1] * s + n[1] * o); room = q.buffer(0.02)
             for deep, e in ((w, e) for w in (4.2, 3.0, 2.0, 1.2, 0.6) for e in (0.0, 0.3, 0.8, 1.6)):
-                if L > 2 * e + 0.5 and room.contains(Polygon([p(e, 0), p(L - e, 0), p(L - e, deep), p(e, deep)])): out.append([[[round(x, 2) for x in p(*c)] for c in ((e, 0), (L - e, 0), (L - e, deep), (e, deep))], round(y - 0.08, 2)]); break
+                if L > 2 * e + 0.5 and room.contains(Polygon([p(e, 0), p(L - e, 0), p(L - e, deep), p(e, deep)])):
+                    out.append([[[round(x, 2) for x in p(*c)] for c in ((e, 0), (L - e, 0), (L - e, deep), (e, deep))], round(y - 0.08, 2)])
+                    for t, g in ((0, -1), (L, 1)):                         # (and on past a corner where the floor goes round it)
+                        c = [(t, 0.05), (t + g * 2.5, 0.05), (t + g * 2.5, 2.5), (t, 2.5)]
+                        if room.contains(Polygon([p(*x) for x in c])): out.append([[[round(x, 2) for x in p(*q)] for q in c], round(y - 0.08, 2)])
+                    break
     return out
 
 
@@ -943,15 +948,15 @@ def plan(zones, free):
     for g, y in H.under: ceils.append(dict(p=ring_(g), y=abc(y)))      # (outside, under a deck or a roof one drives beneath)
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     # (a house that stays as it is drawn: the doorways to cut into its walls, each [x, z, the way it looks, how wide, its foot and its top])
-    cuts = []
-    if H.kept or H.banked:                                                 # (the map's ground goes under every level floor, right to the walls; banked: a house set into a bank)
+    cuts = [[P(q), round(y, 2)] for q, y in H.cut]                         # (H.cut: a recipe's own level ground, [its corners, height])
+    if H.kept or H.banked:                                                 # (the map's ground goes under every level floor, right to the walls; banked: a house set into a bank; sunk: ramps up from such a floor, whose ground goes with it)
         for y in sorted({h['floor'] for h in H.halls if not h['plane']}):
-            g = unary_union([h['poly'].buffer(0.2) for h in H.halls if not h['plane'] and h['floor'] == y]).buffer(-0.25)
+            g = unary_union([h['poly'].buffer(0.2) for h in H.halls if not h['plane'] and h['floor'] == y] + [q.buffer(0.2) for q, f in H.sunk if f == y]).buffer(-0.25)
             H.dig += [(q.simplify(0.1), y - 0.08) for q in getattr(g, 'geoms', [g]) if q.area > 6]; cuts += rims(g.buffer(0.25), y)
     ways = [[round(q, 3) for q in (*world(*l.p(o.s)), l.n[0] * H.C + l.n[1] * H.S, -l.n[0] * H.S + l.n[1] * H.C, o.w, q['floor'] - 0.05, o.y1)] for q in H.doors for l, o in ((q['line'], q['op']),)] if H.kept else []
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
-    out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, **(dict(decks=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.decks]) if H.decks else {}), roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, **(dict(ways=ways) if ways else {}), **(dict(cuts=cuts) if cuts else {}), balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(cut=[dict(p=P(q), y=round(y, 2)) for q, y in H.cut]) if H.cut else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
+    out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, **(dict(decks=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.decks]) if H.decks else {}), roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, **(dict(ways=ways) if ways else {}), **(dict(cuts=cuts) if cuts else {}), balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
     if H.level:
         if (N := sunk(floors)): out['sunk'] = N
         if (N := phonecut(floors, {(i, j): y for i, j, y in N})): out['phonecut'] = N

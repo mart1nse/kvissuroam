@@ -1,13 +1,12 @@
 // Hämeenlinna's first façades by hand (21 Dec 2026, Martin: the city's façades should "closely resemble their real-world
-// counterparts"): the town hall on the market square (Raatihuoneenkatu 15) and the railway station, painted onto the
+// counterparts"): the town hall on the market square (Raatihuoneenkatu 15), painted onto the
 // bake's own walls (src/world/houseskin.js skinHouses) from the source pack's annotations of its photographs
 // (Hameenlinna/facade-seeds.json; the photographs themselves never in the build):
 //  - the town hall's square face: seven principal bays at 0.08 .. 0.916 of the face, the outer two rectangular windows
 //    with a round opening above, five arches between them, the middle one the tallest; a rusticated ground floor with
 //    a central arched entrance and smaller openings either side; paired columns and a balcony at the middle bay, a deep
 //    cornice; warm pale ochre with light trim and a grey base; its roof dark metal.
-//  - the station: red brick with pale trim at the window arches, small round-headed windows, a much larger central
-//    fanlight and a clock on the forecourt (south-west) face.
+// (The railway station was one too until 27 Dec 2026: Blender's now, tools/hel/blender/hmlasema.py.)
 // Each house's walls are found by its base in its map square (looked up here, not written in by hand: a new bake moves
 // it). Built when the car comes within 450 m.
 import * as THREE from 'three';
@@ -18,8 +17,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 const SITES = [
   { name: 'hml town hall', at: [2568.5, 949.6], r: 26, face: [[2577.3, 934.0], [2551.6, 943.7]], draw: 'hall', set: 'square' },
-  // mid: the projecting middle on the forecourt side, a rounded front of short walls (read off the bake's walls)
-  { name: 'hml station', at: [3278.0, 284.1], r: 60, draw: 'station', mid: [3278.4, 295.8], set: 'station' },
 ];
 const keyOf = (x, z) => `${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`;
 
@@ -105,39 +102,6 @@ function hallFace(P, W) {
   for (let x = mid - 1.9; x < mid + 1.9; x += 0.22) P.r(x, ya - 0.95, x + 0.05, ya - 0.25, '#3a3a40');
   P.r(mid - 2.1, ya - 1.05, mid + 2.1, ya - 0.95, TRIM);
 }
-// the station's brick, its round-headed windows; the forecourt face's big fanlight and clock
-function stationWall(P, W, forecourt) {
-  const L = W.len, top = W.eaves;
-  P.brick(0, P.y0, L, P.y1, [150, 62, 44], Math.round(W.mid[0]));
-  P.weather(0, P.y0, L, top, 0.4, 3);
-  P.r(0, P.y0, L, 0.55, '#8d8580');
-  const n = Math.max(1, Math.round(L / 2.6)), mid = L / 2;
-  for (let k = 0; k < n && !forecourt; k++) {
-    const x = (k + 0.5) * L / n;
-    for (const [ya, h] of [[1.0, 1.8], ...(top > 6 ? [[top - 2.4, 1.3]] : [])]) {
-      if (ya + h + 0.6 > top) continue;
-      const w = 0.5;
-      P.r(x - w - 0.1, ya - 0.08, x + w + 0.1, ya + h, '#efe6d6'); P.arc(x, ya + h, w + 0.1, '#efe6d6', Math.PI, Math.PI * 2);
-      P.r(x - w, ya, x + w, ya + h, GLASS); P.arc(x, ya + h, w, GLASS, Math.PI, Math.PI * 2);
-      P.r(x - 0.03, ya, x + 0.03, ya + h + w * 0.8, '#efe6d6');
-    }
-  }
-  if (forecourt) {
-    // a short wall of the rounded middle: pale trim, one tall arched opening, the clock over the one facing the forecourt
-    P.r(0, P.y0, L, P.y1, 'rgba(239,230,214,0.35)');
-    const r = Math.min(L * 0.36, 1.6), yc = Math.min(top - r - 1.4, 4.0);
-    P.r(mid - r - 0.15, 0, mid + r + 0.15, yc, '#efe6d6'); P.arc(mid, yc, r + 0.15, '#efe6d6', Math.PI, Math.PI * 2);
-    P.r(mid - r, 0.0, mid + r, yc, GLASS); P.arc(mid, yc, r, GLASS, Math.PI, Math.PI * 2);
-    for (let a = 1; a < 4; a++) { const t = Math.PI + a * Math.PI / 4; P.line(mid, yc, mid + Math.cos(t) * r, yc - Math.sin(t) * r, '#efe6d6', 0.06); }
-    if (W.nx < -0.35 && W.nz > 0.35) {
-      P.r(mid - r - 0.6, 2.3, mid + r + 0.6, 2.55, '#3d3a38');                       // the entrance canopy
-      const yk = Math.min(top - 0.8, yc + r + 1.0); P.arc(mid, yk, 0.6, '#efe6d6'); P.arc(mid, yk, 0.5, '#f8f4ea');
-      P.line(mid, yk, mid, yk + 0.36, '#222', 0.06); P.line(mid, yk, mid + 0.26, yk - 0.1, '#222', 0.06);
-    }
-  }
-  P.r(0, top - 0.3, L, top, '#efe6d6');
-}
-
 // the town hall's other walls: the same ochre, rusticated ground floor and arched upper floor under the dark roof
 function hallSide(P, W) {
   const L = W.len, top = W.eaves, g = Math.min(4.2, top * 0.3);
@@ -272,16 +236,11 @@ export function createHmlTown(scene, world, { shadows = true } = {}) {
   const sets = new Map();
   for (const S of SITES) { const l = sets.get(S.set) || []; l.push(S); sets.set(S.set, l); }
   sets.set('streets', [{ name: 'hml streets centre', at: [2560, 930], skip: true }, ...STREETS.map((q, k) => ({ name: `hml street ${k}`, ...q, draw: 'front' }))]);
-  const PPM = { square: 18, station: 18, streets: 12 };
+  const PPM = { square: 18, streets: 12 };
   const wallsOf = (S) => {
     if (S.draw === 'hall') {
       const [a, b] = S.face, fm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       return [{ near: fm, within: 8, only: (P, W) => hallFace(P, W) }, { near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: (P, W) => hallSide(P, W) }];
-    }
-    if (S.draw === 'station') {
-      // the short walls of the rounded middle on the forecourt (south-west) side, then all the rest
-      return [{ near: S.mid, within: 3.2, only: (P, W) => stationWall(P, W, true) },
-        { near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: (P, W) => stationWall(P, W, false) }];
     }
     return [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: (P, W) => front(P, W, S.d) }];
   };

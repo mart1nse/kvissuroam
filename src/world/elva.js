@@ -11,6 +11,9 @@
 //  - 37: across the lane, the small white one-and-a-half storey house with its steep grey gable roof, half hidden
 //    in its trees, the low rear annex and the shed, the weathered picket fence, the trampoline; a white estate at
 //    the kerb before it.
+// Where the city has Blender's look 35b is tools/tartu/blender/elva/elva35b.py instead (Martin, 27 Dec 2026), a house with rooms to look into:
+// tartu/landmarks.js sets it down with its fence and garden, elva35b.js has its plants and what a car meets. The one built here is the plain
+// page's, and stands where that file did not come (`came`).
 // What the photos do not show (door and gate colours, the exact window panes) is guessed. No street name is
 // painted on the road.
 // Everything is laid out in a street frame: s metres along Elva (positive to the south-west, s = 0 opposite the
@@ -20,6 +23,9 @@ import { streetKit, setHouseColours } from './streetkit.js';
 import { facadeKit, render, win, door, lantern, groundTextures, groundLayer, fenceMesh, signPlate, planks } from './arhitekti.js';
 import { BOX } from '../race/landmarks.js';
 import { jobs } from '../jobs.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { came } from './tartu/bare.js';
+import { garden35b, TREES_35B } from './elva35b.js';
 
 // the street frame
 const O = [238.18, 4755.58];                         // on the centre line, opposite the middle of 35b's front
@@ -83,7 +89,7 @@ export function createElva(scene, world, { shadows = true } = {}) {
     return s > -33.5 && s < 11.4 && v > 3.2 && v < 34;
   } });
   const TREES = [
-    [...L(-12.2, 7.0), 12.5, 5.2, 1],                // the tall spruce between the two front gardens
+    ...(TOOME_PREVIEW ? TREES_35B.map(([s, v, ...o]) => [...L(s, v), ...o]) : [[...L(-12.2, 7.0), 12.5, 5.2, 1]]),      // the tall spruce between the two front gardens
     [...L(-34.6, 7.5), 10.5, 4.6, 1],                // and one at 35c's north-east corner
     [...L(-12.5, 27.5), 6.2, 4.8, 0],                // a fruit tree in 35c's back garden, white with blossom in May
     // 37 stands half hidden in its trees: birches by the lane, a broad tree before the house
@@ -91,6 +97,7 @@ export function createElva(scene, world, { shadows = true } = {}) {
     [...L(26.8, 6.4), 11, 7.5, 0], [...L(32.2, 6.2), 9, 6, 0],
   ];
   world.addTrees(TREES);
+  if (TOOME_PREVIEW) garden35b(world, L, YAW);
 
   function* build() {
     built = true;
@@ -160,78 +167,81 @@ export function createElva(scene, world, { shadows = true } = {}) {
     const plinth = (P, len, top = 0.45) => P.r(0, -0.4, len, top, COL.plinth);
 
     // ================= 35b =================
+    const PLAIN = !came.elva35b;                        // (Blender's stands there otherwise)
     const G = hl(0, 15) - 0.02, E = 6.35;               // ground line, eaves
     const S0 = -6.65, S1 = 6.65, V0 = 10.05, V1 = 20.1, W0 = 0.6, W1 = 23.6;    // main block, rear wing (s W0..S1, v V1..W1)
-    if (jobs.late()) yield;
-    block(S0, S1, V0, V1, G, -0.6, E, 0xeceae2);
-    block(W0, S1, V1 - 0.1, W1, G, -0.6, E, 0xeceae2);
-    hipRoof(S0, S1, V0, V1, G, E, 7.75, 0.45, COL.roof);
-    gableRoof(W0, S1, 16.0, W1, G, E, 7.45, 0.45, COL.roof, 0xe9e7df);
-    chimney(3.2, 15.3, G, 6.5, 8.45);
-    chimney(-3.4, 13.4, G, 6.5, 8.3, 0.55);
-    // the front: two windows upstairs, the window on the left downstairs, the flat canopy over the wide
-    // window and the door
-    wall([S1, V0], [S0, V0], G, -0.35, E, COL.white, (P, len) => {
-      render(P, len, -0.35, E, COL.white, 101, 0.6);
-      plinth(P, len);
-      winB(P, 1.7, 3.95, 3.45, 5.3, { bars: 1 });
-      winB(P, 5.7, 3.95, 7.55, 5.3, { bars: 1 });
-      winB(P, 1.7, 0.95, 3.45, 2.3, { bars: 1 });
-      winB(P, 5.35, 0.9, 8.35, 2.3, { bars: 2 });
-      door(P, 8.75, 9.6, 0.45, 2.05, '#5f3f2f', { frame: '#4a3226', boards: 0.11, handle: '#c8c3b8' });
-      lantern(P, 10.05, 2.25);
-    });
-    if (jobs.late()) yield;
-    block(S1 - 9.65, S1 - 4.15, V0 - 1.05, V0, G, 2.62, 2.74, COL.canopy);                 // the canopy
-    block(S1 - 9.65, S1 - 4.15, V0 - 1.08, V0 - 1.02, G, 2.55, 2.76, 0x9d9a95);
-    for (let k = 0; k < 2; k++) block(S1 - 9.7, S1 - 8.65, V0 - 0.35 - k * 0.32, V0 - k * 0.32, G, -0.2, 0.45 - k * 0.15, 0xb3afa8);   // the door steps
-    // north-east end
-    wall([S0, V0], [S0, V1], G, -0.35, E, COL.white, (P, len) => {
-      render(P, len, -0.35, E, COL.white, 103, 0.6);
-      plinth(P, len);
-      for (const x of [1.0, 4.3]) winB(P, x, 3.95, x + 1.3, 5.2);
-      for (const x of [1.0, 4.3, 7.6]) winB(P, x, 1.0, x + 1.3, 2.25);
-    });
-    if (jobs.late()) yield;
-    // the back of the main block, with the garden door
-    wall([S0, V1], [W0, V1], G, -0.35, E, COL.white, (P, len) => {
-      render(P, len, -0.35, E, COL.white, 105, 0.7);
-      plinth(P, len);
-      winB(P, 1.6, 3.95, 2.85, 5.2); winB(P, 4.2, 3.95, 5.45, 5.2);
-      winB(P, 1.6, 1.0, 2.85, 2.25);
-      door(P, 4.4, 5.25, 0.45, 2.05, '#5f3f2f', { frame: '#4a3226', glass: '#55606b' });
-    });
-    block(S0 + 4.25, S0 + 5.4, V1, V1 + 0.6, G, -0.2, 0.42, 0xb3afa8);
-    // the rear wing: its side to the garden and its gable end
-    wall([W0, V1], [W0, W1], G, -0.35, E, COL.white, (P, len) => { render(P, len, -0.35, E, COL.white, 107, 0.6); plinth(P, len); winB(P, 1.2, 4.0, 2.3, 5.1); });
-    if (jobs.late()) yield;
-    wall([W0, W1], [S1, W1], G, -0.35, E, COL.white, (P, len) => {
-      render(P, len, -0.35, E, COL.white, 109, 0.7);
-      plinth(P, len);
-      winB(P, 1.4, 3.95, 3.6, 5.2, { bars: 2 });
-      winB(P, 1.0, 1.4, 1.8, 2.1, { bars: 0 }); winB(P, 2.7, 1.4, 3.5, 2.1, { bars: 0 });
-    });
-    // the south-west end towards the lane
-    wall([S1, W1], [S1, V0], G, -0.35, E, COL.white, (P, len) => {
-      render(P, len, -0.35, E, COL.white, 111, 0.6);
-      plinth(P, len);
-      for (const x of [3.6, 9.0]) winB(P, x, 3.95, x + 1.25, 5.2);
-      winB(P, 9.3, 1.0, 10.6, 2.25);
-    });
-    // the little side porch with its door to the drive
     const PS = 8.35, PV0 = 16.4, PV1 = 21.4, PH = 2.85;
-    if (jobs.late()) yield;
-    block(S1, PS, PV0, PV1, G, -0.5, PH, 0xe4e2da);
-    flatRoof(S1 - 0.05, PS + 0.12, PV0 - 0.12, PV1 + 0.12, G, PH);
-    wall([PS, PV1], [PS, PV0], G, -0.3, PH, COL.white2, (P, len) => {
-      render(P, len, -0.3, PH, COL.white2, 113, 0.5); plinth(P, len, 0.35);
-      door(P, 1.6, 2.5, 0.35, 2.05, '#6a4634', { frame: '#4a3226', glass: '#59646f' });
-      winB(P, 3.4, 1.1, 4.3, 2.0, { bars: 0 });
-    });
-    wall([S1, PV0], [PS, PV0], G, -0.3, PH, COL.white2, (P, len) => { render(P, len, -0.3, PH, COL.white2, 115, 0.5); plinth(P, len, 0.35); });
-    if (jobs.late()) yield;
-    wall([PS, PV1 - 0.001], [S1, PV1], G, -0.3, PH, COL.white2, (P, len) => { render(P, len, -0.3, PH, COL.white2, 117, 0.5); plinth(P, len, 0.35); });
-    for (let k = 0; k < 2; k++) block(PS, PS + 0.7 - k * 0.32, PV1 - 3.0, PV1 - 1.8, G, -0.2, 0.32 - k * 0.14, 0xb3afa8);
+    if (PLAIN) {
+      if (jobs.late()) yield;
+      block(S0, S1, V0, V1, G, -0.6, E, 0xeceae2);
+      block(W0, S1, V1 - 0.1, W1, G, -0.6, E, 0xeceae2);
+      hipRoof(S0, S1, V0, V1, G, E, 7.75, 0.45, COL.roof);
+      gableRoof(W0, S1, 16.0, W1, G, E, 7.45, 0.45, COL.roof, 0xe9e7df);
+      chimney(3.2, 15.3, G, 6.5, 8.45);
+      chimney(-3.4, 13.4, G, 6.5, 8.3, 0.55);
+      // the front: two windows upstairs, the window on the left downstairs, the flat canopy over the wide
+      // window and the door
+      wall([S1, V0], [S0, V0], G, -0.35, E, COL.white, (P, len) => {
+        render(P, len, -0.35, E, COL.white, 101, 0.6);
+        plinth(P, len);
+        winB(P, 1.7, 3.95, 3.45, 5.3, { bars: 1 });
+        winB(P, 5.7, 3.95, 7.55, 5.3, { bars: 1 });
+        winB(P, 1.7, 0.95, 3.45, 2.3, { bars: 1 });
+        winB(P, 5.35, 0.9, 8.35, 2.3, { bars: 2 });
+        door(P, 8.75, 9.6, 0.45, 2.05, '#5f3f2f', { frame: '#4a3226', boards: 0.11, handle: '#c8c3b8' });
+        lantern(P, 10.05, 2.25);
+      });
+      if (jobs.late()) yield;
+      block(S1 - 9.65, S1 - 4.15, V0 - 1.05, V0, G, 2.62, 2.74, COL.canopy);                 // the canopy
+      block(S1 - 9.65, S1 - 4.15, V0 - 1.08, V0 - 1.02, G, 2.55, 2.76, 0x9d9a95);
+      for (let k = 0; k < 2; k++) block(S1 - 9.7, S1 - 8.65, V0 - 0.35 - k * 0.32, V0 - k * 0.32, G, -0.2, 0.45 - k * 0.15, 0xb3afa8);   // the door steps
+      // north-east end
+      wall([S0, V0], [S0, V1], G, -0.35, E, COL.white, (P, len) => {
+        render(P, len, -0.35, E, COL.white, 103, 0.6);
+        plinth(P, len);
+        for (const x of [1.0, 4.3]) winB(P, x, 3.95, x + 1.3, 5.2);
+        for (const x of [1.0, 4.3, 7.6]) winB(P, x, 1.0, x + 1.3, 2.25);
+      });
+      if (jobs.late()) yield;
+      // the back of the main block, with the garden door
+      wall([S0, V1], [W0, V1], G, -0.35, E, COL.white, (P, len) => {
+        render(P, len, -0.35, E, COL.white, 105, 0.7);
+        plinth(P, len);
+        winB(P, 1.6, 3.95, 2.85, 5.2); winB(P, 4.2, 3.95, 5.45, 5.2);
+        winB(P, 1.6, 1.0, 2.85, 2.25);
+        door(P, 4.4, 5.25, 0.45, 2.05, '#5f3f2f', { frame: '#4a3226', glass: '#55606b' });
+      });
+      block(S0 + 4.25, S0 + 5.4, V1, V1 + 0.6, G, -0.2, 0.42, 0xb3afa8);
+      // the rear wing: its side to the garden and its gable end
+      wall([W0, V1], [W0, W1], G, -0.35, E, COL.white, (P, len) => { render(P, len, -0.35, E, COL.white, 107, 0.6); plinth(P, len); winB(P, 1.2, 4.0, 2.3, 5.1); });
+      if (jobs.late()) yield;
+      wall([W0, W1], [S1, W1], G, -0.35, E, COL.white, (P, len) => {
+        render(P, len, -0.35, E, COL.white, 109, 0.7);
+        plinth(P, len);
+        winB(P, 1.4, 3.95, 3.6, 5.2, { bars: 2 });
+        winB(P, 1.0, 1.4, 1.8, 2.1, { bars: 0 }); winB(P, 2.7, 1.4, 3.5, 2.1, { bars: 0 });
+      });
+      // the south-west end towards the lane
+      wall([S1, W1], [S1, V0], G, -0.35, E, COL.white, (P, len) => {
+        render(P, len, -0.35, E, COL.white, 111, 0.6);
+        plinth(P, len);
+        for (const x of [3.6, 9.0]) winB(P, x, 3.95, x + 1.25, 5.2);
+        winB(P, 9.3, 1.0, 10.6, 2.25);
+      });
+      // the little side porch with its door to the drive
+      if (jobs.late()) yield;
+      block(S1, PS, PV0, PV1, G, -0.5, PH, 0xe4e2da);
+      flatRoof(S1 - 0.05, PS + 0.12, PV0 - 0.12, PV1 + 0.12, G, PH);
+      wall([PS, PV1], [PS, PV0], G, -0.3, PH, COL.white2, (P, len) => {
+        render(P, len, -0.3, PH, COL.white2, 113, 0.5); plinth(P, len, 0.35);
+        door(P, 1.6, 2.5, 0.35, 2.05, '#6a4634', { frame: '#4a3226', glass: '#59646f' });
+        winB(P, 3.4, 1.1, 4.3, 2.0, { bars: 0 });
+      });
+      wall([S1, PV0], [PS, PV0], G, -0.3, PH, COL.white2, (P, len) => { render(P, len, -0.3, PH, COL.white2, 115, 0.5); plinth(P, len, 0.35); });
+      if (jobs.late()) yield;
+      wall([PS, PV1 - 0.001], [S1, PV1], G, -0.3, PH, COL.white2, (P, len) => { render(P, len, -0.3, PH, COL.white2, 117, 0.5); plinth(P, len, 0.35); });
+      for (let k = 0; k < 2; k++) block(PS, PS + 0.7 - k * 0.32, PV1 - 3.0, PV1 - 1.8, G, -0.2, 0.32 - k * 0.14, 0xb3afa8);
+    }
 
     // ================= 35c =================
     const GC = hl(-23, 18) - 0.02, EC = 6.1;
@@ -344,16 +354,24 @@ export function createElva(scene, world, { shadows = true } = {}) {
       K.ribbon(F, a, b, 3.45, 4.35, 'lawn', true);
     }
     // 35b: the front lawn, the side yard and drive, the back garden; the slab path to the door
-    K.ribbon(F, -8.2, 10.9, 4.65, V0, 'lawn', true);
-    K.ribbon(F, S1, 10.9, V0, 12.4, 'lawn', true);
-    K.ribbon(F, S1, 10.9, 17.6, PV1, 'lawn', true);
-    K.ribbon(F, -8.2, 10.9, W1, 33.5, 'lawn', true);
-    K.ribbon(F, -8.2, W0, V1, W1, 'lawn', true);
-    if (jobs.late()) yield;
-    K.ribbon(F, PS, 10.9, PV1, W1, 'lawn', true);
-    lay(TX.gravel, F, S1, 10.95, 12.4, 17.6, 0.07);     // the gravel drive from the car gate to the porch
-    lay(TX.slabs, F, -2.95, -1.85, 4.55, V0 - 0.05, 0.085);
-    lay(TX.slabs, F, S0 - 1.0, S1, V0 - 1.1, V0 - 0.05, 0.085);
+    if (PLAIN) {
+      K.ribbon(F, -8.2, 10.9, 4.65, V0, 'lawn', true);
+      K.ribbon(F, S1, 10.9, V0, 12.4, 'lawn', true);
+      K.ribbon(F, S1, 10.9, 17.6, PV1, 'lawn', true);
+      K.ribbon(F, -8.2, 10.9, W1, 33.5, 'lawn', true);
+      K.ribbon(F, -8.2, W0, V1, W1, 'lawn', true);
+      if (jobs.late()) yield;
+      K.ribbon(F, PS, 10.9, PV1, W1, 'lawn', true);
+      lay(TX.gravel, F, S1, 10.95, 12.4, 17.6, 0.07);     // the gravel drive from the car gate to the porch
+      lay(TX.slabs, F, -2.95, -1.85, 4.55, V0 - 0.05, 0.085);
+      lay(TX.slabs, F, S0 - 1.0, S1, V0 - 1.1, V0 - 0.05, 0.085);
+    } else {
+      // (the lawn between the house and the fence, the pavers before the gates left out)
+      for (const [s0, s1, v0, v1] of [[-10.1, 10.4, 4.7, 9.2], [5.6, 10.8, 9.2, 13.9], [8.1, 10.7, 13.9, 16.15], [-10.1, -7.25, 9.2, 23.6], [-7.25, -0.35, 19.65, 23.6], [-10.1, 10.4, 23.6, 33.5]]) {
+        K.ribbon(F, s0, s1, v0, v1, 'lawn', true);
+        if (jobs.late()) yield;
+      }
+    }
     // 35c: the lawn, the paved drive under the carport
     K.ribbon(F, -33.4, -8.5, 4.65, 13.0, 'lawn', true);
     K.ribbon(F, -26.0, -8.5, 13.0, 33.5, 'lawn');
@@ -375,29 +393,30 @@ export function createElva(scene, world, { shadows = true } = {}) {
         p.add(along ? BOX(w, 0.06, thick + 0.06) : BOX(thick + 0.06, 0.06, w), COL.wallCap, x, y + height + 0.03, z, YAW);
       }
     };
-    const WV = 4.45, WS = 11.05;
+    const WV = 4.45, WS = 11.05, gy = (s, v) => hl(s, v) + 0.04;
     if (jobs.late()) yield;
-    wallRun([-8.2, WV], [-3.0, WV]);
-    wallRun([-1.8, WV], [WS + 0.12, WV]);
-    wallRun([WS, WV], [WS, 12.6]);
-    wallRun([WS, 17.4], [WS, 33.5]);
-    // gate pillars and the gates: a dark metal one to the path, two leaves to the drive
-    for (const [s, v] of [[-3.1, WV], [-1.7, WV], [WS, 12.45], [WS, 17.55]]) {
-      const [x, z] = L(s, v); p.box(0.34, 1.55, 0.34, COL.wall, x, h(x, z) + 0.375, z, YAW);
-      p.box(0.4, 0.06, 0.4, COL.wallCap, x, h(x, z) + 1.18, z, YAW);
+    if (PLAIN) {
+      wallRun([-8.2, WV], [-3.0, WV]);
+      wallRun([-1.8, WV], [WS + 0.12, WV]);
+      wallRun([WS, WV], [WS, 12.6]);
+      wallRun([WS, 17.4], [WS, 33.5]);
+      // gate pillars and the gates: a dark metal one to the path, two leaves to the drive
+      for (const [s, v] of [[-3.1, WV], [-1.7, WV], [WS, 12.45], [WS, 17.55]]) {
+        const [x, z] = L(s, v); p.box(0.34, 1.55, 0.34, COL.wall, x, h(x, z) + 0.375, z, YAW);
+        p.box(0.4, 0.06, 0.4, COL.wallCap, x, h(x, z) + 1.18, z, YAW);
+      }
+      if (jobs.late()) yield;
+      fenceMesh(group, L(-2.9, WV), L(-1.9, WV), gy(-2.4, WV), () => 1.05, COL.gate, 3, { gap: 0.07, width: 0.035, rails: '#3d3f45' }, shadows);
+      fenceMesh(group, L(WS, 12.65), L(WS, 15.0), gy(WS, 13.8), (u) => 1.1 + 0.08 * Math.sin(Math.PI * u), COL.gate, 5, { gap: 0.08, width: 0.035, rails: '#3d3f45' }, shadows);
+      fenceMesh(group, L(WS, 15.0), L(WS, 17.35), gy(WS, 16.2), (u) => 1.1 + 0.08 * Math.sin(Math.PI * u), COL.gate, 7, { gap: 0.08, width: 0.035, rails: '#3d3f45' }, shadows);
+      if (jobs.late()) yield;
+      // the grey mailbox on the wall by the gate and the house number on its pillar
+      { const [x, z] = L(-3.75, WV - 0.2); p.box(0.36, 0.42, 0.2, 0x8a8d93, x, h(x, z) + 0.82, z, YAW); p.box(0.4, 0.04, 0.24, 0x6f7277, x, h(x, z) + 1.05, z, YAW); }
+      { const [x, z] = L(-3.1, WV - 0.19); signPlate(group, x, h(x, z) + 1.12, z, YAW + Math.PI, 0.26, 0.16, (g, w, hh) => {
+        g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, w, hh); g.strokeStyle = '#2b2d33'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, hh - 6);
+        g.fillStyle = '#2b2d33'; g.font = `700 ${hh * 0.62 | 0}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('35b', w / 2, hh * 0.54);
+      }); }
     }
-    const gy = (s, v) => hl(s, v) + 0.04;
-    if (jobs.late()) yield;
-    fenceMesh(group, L(-2.9, WV), L(-1.9, WV), gy(-2.4, WV), () => 1.05, COL.gate, 3, { gap: 0.07, width: 0.035, rails: '#3d3f45' }, shadows);
-    fenceMesh(group, L(WS, 12.65), L(WS, 15.0), gy(WS, 13.8), (u) => 1.1 + 0.08 * Math.sin(Math.PI * u), COL.gate, 5, { gap: 0.08, width: 0.035, rails: '#3d3f45' }, shadows);
-    fenceMesh(group, L(WS, 15.0), L(WS, 17.35), gy(WS, 16.2), (u) => 1.1 + 0.08 * Math.sin(Math.PI * u), COL.gate, 7, { gap: 0.08, width: 0.035, rails: '#3d3f45' }, shadows);
-    if (jobs.late()) yield;
-    // the grey mailbox on the wall by the gate and the house number on its pillar
-    { const [x, z] = L(-3.75, WV - 0.2); p.box(0.36, 0.42, 0.2, 0x8a8d93, x, h(x, z) + 0.82, z, YAW); p.box(0.4, 0.04, 0.24, 0x6f7277, x, h(x, z) + 1.05, z, YAW); }
-    { const [x, z] = L(-3.1, WV - 0.19); signPlate(group, x, h(x, z) + 1.12, z, YAW + Math.PI, 0.26, 0.16, (g, w, hh) => {
-      g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, w, hh); g.strokeStyle = '#2b2d33'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, hh - 6);
-      g.fillStyle = '#2b2d33'; g.font = `700 ${hh * 0.62 | 0}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('35b', w / 2, hh * 0.54);
-    }); }
     if (jobs.late()) yield;
     // 35c: the low mesh fence on dark posts along the street
     K.fence(F, -26.2, -8.6, WV, 1.0, COL.post);
@@ -412,20 +431,22 @@ export function createElva(scene, world, { shadows = true } = {}) {
     const Lf = K.leafy;
     const bush = (s, v, w, ht, tint = [0.82, 0.98, 0.78], depth = w) => { const [x, z] = L(s, v); if (Lf.ok) Lf.bush(x, h(x, z) - 0.05, z, w, ht, s * 1.7 + v, tint, depth); else p.add(new THREE.IcosahedronGeometry(w / 2, 1).scale(1, ht / w, 1), 0x5f9a5c, x, h(x, z) + ht / 2, z); };
     if (jobs.late()) yield;
-    // the thuja row between 35b and 35c, from behind the spruce to the back of the garden
-    for (let v = 9.6, k = 0; v < 33.2; v += 0.95, k++) { const [x, z] = L(-8.45, v); K.thuja(x, z, 3.6 + (k % 3) * 0.25, 0.62, k); }
-    // 35b: low shrubs at the foot of the front wall, a small round conifer in the back lawn
-    bush(-6.8, 5.4, 1.4, 1.0); bush(9.4, 5.4, 1.6, 1.1); bush(8.9, 9.0, 1.2, 0.9, [0.7, 0.9, 0.72]);
-    { const [x, z] = L(-4.0, 26.3); K.thuja(x, z, 1.8, 0.75, 4); }
-    // the long white polytunnel in the back garden
-    {
-      const len = 12.0, r = 1.05, tall = 1.75, [x, z] = L(0, 29.2), y = h(x, z);
-      const g = new THREE.CylinderGeometry(r, r, len, 18, 1, true, 0, Math.PI);
-      g.rotateZ(Math.PI / 2); g.scale(1, tall / r, 1);  // its axis along x, the arch up
-      const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf1f1ee, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
-      mesh.rotation.y = YAW; mesh.position.set(x, y, z); mesh.castShadow = shadows; mesh.receiveShadow = true;
-      group.add(mesh);
-      for (const s of [-6, 6]) for (const turn of [0.5, -0.5]) { const [x2, z2] = L(s, 29.2); p.add(new THREE.CircleGeometry(r, 18, 0, Math.PI).scale(1, tall / r, 1), 0xe9e9e6, x2, y, z2, YAW + Math.PI * turn); }
+    if (PLAIN) {
+      // the thuja row between 35b and 35c, from behind the spruce to the back of the garden
+      for (let v = 9.6, k = 0; v < 33.2; v += 0.95, k++) { const [x, z] = L(-8.45, v); K.thuja(x, z, 3.6 + (k % 3) * 0.25, 0.62, k); }
+      // 35b: low shrubs at the foot of the front wall, a small round conifer in the back lawn
+      bush(-6.8, 5.4, 1.4, 1.0); bush(9.4, 5.4, 1.6, 1.1); bush(8.9, 9.0, 1.2, 0.9, [0.7, 0.9, 0.72]);
+      { const [x, z] = L(-4.0, 26.3); K.thuja(x, z, 1.8, 0.75, 4); }
+      // the long white polytunnel in the back garden
+      {
+        const len = 12.0, r = 1.05, tall = 1.75, [x, z] = L(0, 29.2), y = h(x, z);
+        const g = new THREE.CylinderGeometry(r, r, len, 18, 1, true, 0, Math.PI);
+        g.rotateZ(Math.PI / 2); g.scale(1, tall / r, 1);  // its axis along x, the arch up
+        const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf1f1ee, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+        mesh.rotation.y = YAW; mesh.position.set(x, y, z); mesh.castShadow = shadows; mesh.receiveShadow = true;
+        group.add(mesh);
+        for (const s of [-6, 6]) for (const turn of [0.5, -0.5]) { const [x2, z2] = L(s, 29.2); p.add(new THREE.CircleGeometry(r, 18, 0, Math.PI).scale(1, tall / r, 1), 0xe9e9e6, x2, y, z2, YAW + Math.PI * turn); }
+      }
     }
     if (jobs.late()) yield;
     // 35c: the round bed of shrubs in the front lawn, the flagpole, bushes by the house
@@ -450,7 +471,7 @@ export function createElva(scene, world, { shadows = true } = {}) {
   return {
     update(car) {
       if (built || !car) return;
-      if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
+      if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 400 || (TOOME_PREVIEW && came.elva35b === undefined)) return;      // (which 35b it is to be)
       if ([L(-34, 3), L(-34, 30), L(40, 3), L(40, 30)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'elva'); }
     },
   };

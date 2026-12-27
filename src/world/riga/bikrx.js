@@ -1,16 +1,16 @@
 // Biķernieki's rallycross track (Martin, 27 Dec 2026: "build also the bikernieki rx track. joker not needed"): 1,282 m inside the circuit, over its start
 // straight the other way. Its course is src/race/bikrx.json (tools/riga/bikernieki/rx/course.py), what stands by it bikrx-plan.json, set down with the
-// circuit's own (biksides.js). Here is its ground: tarmac, and the pale part ("not tarmac but not also gravel. a bit dusty conrete perhaps?"): over 500 m
-// of it was laid of crushed minerals and cement, made to raise dust and to hold less than tarmac (tools/riga/bikernieki/README.md has the sources).
+// circuit's own (biksides.js). Here is its ground: tarmac, and the pale part ("still some kind of gravel. something very flat and firm it seems"): crushed
+// stone and cement laid by an asphalt paver, made to raise dust and to hold less than tarmac (tools/riga/bikernieki/README.md has the sources).
 import { jobs } from '../../jobs.js';
 import { flatPaint } from '../tln/culture.js';
-import { CIRCUIT, inRing, RXT } from './biktrack.js';
+import { inRing, RXT } from './biktrack.js';
 import { exactEdge } from './bikedge.js';
 import { kerbRuns } from './bikkerbs.js';
-import { paleGrip } from '../../race/bikrxgrip.js';
+import { bedAt } from '../../race/bikrxgrip.js';
 import PLAN from './bikrx-plan.json';
 
-const TARMAC = 'rgb(140,122,68)', PALE = ['rgb(206,139,44)', 'rgb(214,141,44)', 'rgb(198,137,44)'];
+const TARMAC = 'rgb(140,122,68)', PALE = 'rgb(240,130,0)';      // (over 0.9 the ground's program draws the firm bed: gHard in src/world/terrain.js)
 const { LEN, half, at, find, inBox } = RXT;
 
 // a ring of the road from m0 to m1, q0 to q1 as shares of its half width
@@ -29,13 +29,12 @@ export function rxGround(v) {
 }
 export function rxWorld(world, joined) {
   const v = world.vectors;
-  // the pale stretches: patches of a load each, no two quite alike, straight seams to the tarmac
+  // the pale stretches, straight seams to the tarmac
   for (const [m0, m1] of PLAN.pale) {
-    v.toneOver.push({ outer: strip(m0, m1), tone: PALE[0] });
-    for (let m = m0, k = 0; m < m1; k++) {
-      const l = 14 + 17 * Math.abs(Math.sin(m * 1.7)), e = Math.min(m1, m + l), s = Math.sin(m * 3.1) * 0.35;
-      if (k % 3) v.toneOver.push({ outer: k % 2 ? strip(m, e, -1, s) : strip(m, e, s, 1), tone: PALE[k % 3] });
-      m = e;
+    for (let m = m0; m < m1; m += 60) {
+      const e = Math.min(m1, m + (m1 - m < 80 ? 80 : 60));
+      v.overPaint.push({ outer: strip(m, e), cover: '#00f' }); v.toneOver.push({ outer: strip(m, e, -1, 1, 1.6), tone: PALE });
+      if (e === m1) break;
     }
   }
   const was = v.markSkip;
@@ -43,7 +42,9 @@ export function rxWorld(world, joined) {
   v.markSkip.baked = true;
   world.addClearing({ bushes: true, test: (x, z) => inBox(x, z) && find(x, z).out < 1.6 });
   exactEdge(world, RXT, kerbRuns(RXT), joined);
-  world.verge = paleGrip(RXT, PLAN.pale, CIRCUIT);
+  world.gravelAt = bedAt(RXT, PLAN.pale);
+  world.gravelOverPaved = true;
+  world.dustAt = world.gravelAt;                                      // (src/smoke.js, src/world/rpl/splash.js)
 }
 export const onPale = (x, z) => { const f = find(x, z); return f.i >= 0 && f.out < 0.1 && PLAN.pale.some(([a, b]) => f.m >= a && f.m < b); };
 export const onDust = (x, z) => PLAN.areas.dust.some((r) => inRing(r, x, z));

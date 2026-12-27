@@ -544,7 +544,7 @@ const RAIN_GLSL = `
                 if (all(greaterThan(rUv, vec2(0.0))) && all(lessThan(rUv, vec2(1.0)))) rLn = rD * (1.0 - smoothstep(${RUN_M[0].toFixed(1)}, ${RUN_M[1].toFixed(1)}, 16.0 * textureLod(uWood, rUv, 0.0).a + 6.0 * (rN - 0.5)));
               }
               gDried = 1.0 - dampAt(rD, rN + 0.1 * rEd, rLn);
-              float rW = rK * rH * mix(0.62, 1.0, smoothstep(0.22, 0.46, rN + 0.2 * rEd)) * (1.0 - gDried);
+              float rW = rK * rH * mix(0.62, 1.0, smoothstep(0.22, 0.46, rN + 0.2 * rEd)) * (1.0 - gDried) * (1.0 - 0.9 * gHard);
               gPool = rW * paved * wetPool(rN + 0.13 * rEd + 0.06 * (uRain - 1.0) - poolLess(rD, rLn), rTop, 0.012 + 0.06 * stone);
               gDampC = 0.4 * rW;
               gFilm = mix(gFilm, paved * (1.0 - 0.25 * stone) * mix(1.0, rTop, 0.7 * stone), rW);
@@ -554,7 +554,7 @@ const RAIN_GLSL = `
               float rLeaf = 0.0;
               if (G_FINE && rH > 0.5 && dist < 46.0) {
                 vec4 lf = wetLeaves(vWxz, (wetDrift(vWxz, rN) + 0.16 * rEd + 0.3 * (1.0 - smoothstep(0.4, 5.0, mk.a * ${FOOT_M.toFixed(1)}))) * (1.0 - 0.5 * rD - 0.49 * rLn), max(length(gDx), length(gDy)));
-                rLeaf = lf.a * (1.0 - smoothstep(26.0, 46.0, dist));
+                rLeaf = lf.a * (1.0 - smoothstep(26.0, 46.0, dist)) * (1.0 - gHard);      // (the cars sweep them off the rallycross's bed)
                 diffuseColor.rgb = mix(diffuseColor.rgb, lf.rgb, 0.92 * rLeaf);
                 gPool *= 1.0 - rLeaf; gFilm *= 1.0 - 0.75 * rLeaf;
               }
@@ -1040,7 +1040,7 @@ ${HML ? `          loose *= mix(1.0, rxS, rxB);
           paved = max(road, paved * (1.0 - smoothstep(0.85, 1.0, loose)));     // (gravel laid over a yard's tarmac: no tarmac's shine under it, and no lawn between the two)
 ` : ''}          // (the tone picture is tarmac's, stone's and gravel's alone: further off a field does not ask it, nor for the broad noise)
           vec4 tn = vec4(0.72, 0.5, 0.0, 1.0);
-          if (!gFar || paved > 0.0 || loose > 0.0) {
+${RIGA ? '          float gHard = 0.0;                                            // (the rallycross\'s bed of crushed stone and cement: pale, flat, firm)\n' : ''}          if (!gFar || paved > 0.0 || loose > 0.0) {
             tn = texture2D(uTone, suv);
             ${BORN_NEW ? 'if (gDeck > 0.5) tn = vec4(0.72, 0.5, 0.0, 1.0);' : ''}
             if (k <= 0.0${GRIT ? ' ? loose > 0.0 : gIn && tn.b > 0.4' : ''}) dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -1398,7 +1398,7 @@ ${TAPA ? '' : RIGA ? '              feLawn = feK * smoothstep(0.7, 0.8, feG); fW
 ${RIGA ? '              if (feLawn > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.1, 0.9, 0.56), 0.42 * feLawn);      // (their green as quiet as the city\'s lawns: under Riga\'s light sky the photo\'s stood out like neon)\n' : ''}              gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
             }
           #endif
-          vec4 gA = vec4(0.5), gB = vec4(0.5);
+${RIGA ? '          #ifdef FIN_EARTH\n            if (max(feQ.x, feQ.y) < 0.0) gHard = loose * smoothstep(0.86, 0.9, tn.r);\n          #endif\n' : ''}          vec4 gA = vec4(0.5), gB = vec4(0.5);
           if (gNeed > 0.0) {
             gA = ${GRAVEL_READ(`vWxz / ${GRAVEL_TILE.toFixed(2)}`)};
             gB = ${GRAVEL_READ('mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 3.13 + 0.37')};
@@ -1424,12 +1424,21 @@ ${RIGA ? '              if (feLawn > 0.0) diffuseColor.rgb = mix(diffuseColor.rg
               // metre or so inside a gravel road's edge, whether its width is known or not)
               float gLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0)));
               float gEdge = (1.0 - smoothstep(0.62, 0.92, textureLod(uRoad, suv, gLod).b${HML ? ' * (vWxz.y < 84.0 && rxB > 0.5 ? 1.28 : 1.0)' : ''})) * (1.0 - smoothstep(40.0, 80.0, dist));
-              gravelLife(vWxz, dist, rut, gEdge, uGrPat * (1.0 - smoothstep(90.0, 150.0, dist)), mix(1.0, gLit, k), gravel, earth);
+              gravelLife(vWxz, dist, rut, gEdge, uGrPat * (1.0 - smoothstep(90.0, 150.0, dist))${RIGA ? ' * (1.0 - gHard)' : ''}, mix(1.0, gLit, k), gravel, earth);
             }
           #endif
 ${RIGA ? `          #ifdef FIN_EARTH
             // (the traps beside the Biķernieki lap: cream pebbles, raked along the road; their tone says so, src/world/riga/bikernieki.js)
             if (loose > 0.0 && max(feQ.x, feQ.y) < 0.0) gravel *= mix(vec3(1.0), vec3(1.62, 1.72, 2.6), smoothstep(0.74, 0.8, tn.r));
+            // (and the rallycross's pale bed: crushed stone and cement laid by a paver, so small stones that all lie level in a dusty grey beige, a few
+            // loose ones on them; its tone is lighter still, src/world/riga/bikrx.js. Martin, 27 Dec 2026: "some kind of gravel. something very flat and firm")
+            if (gHard > 0.0) {
+              ${GRIT ? `float hL = 0.5 * log2(max(max(dot(gDx, gDx), dot(gDy, gDy)), 1e-12)) + log2(float(textureSize(uGravel, 0).x) / ${STONES_M}) - 0.6;
+              vec4 hS = textureLod(uGravel, vec3(vWxz / ${STONES_M}, 1.0), hL), hW = textureLod(uGravel, vec3(mat2(0.8, 0.6, -0.6, 0.8) * vWxz / ${WEAR_M}, 2.0), hL + ${Math.log2(STONES_M / WEAR_M).toFixed(3)});
+              float hG = (0.46 + 1.08 * hS.r) * (0.84 + 0.32 * hW.r) * (1.09 - 0.18 * hW.b);` : 'float hG = 0.7 + 0.6 * gGrain;'}
+              vec3 bed = vec3(0.5, 0.425, 0.325) * hG * mix(0.93, 1.07, dB) * mix(1.0, gA.g / 0.5, 0.35 * nearK);
+              gravel = mix(gravel, bed, gHard);
+            }
           #endif
 ` : ''}${HML ? `          #ifdef FIN_EARTH
             // (the rallycross's gravel is a brown grey sand with stones in it; the roads' own crushed stone reads olive in this light)

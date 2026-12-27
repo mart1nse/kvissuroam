@@ -3,7 +3,7 @@
   python3 tools/riga/bikernieki/rx/line.py       writes public/data/riga/bikrx-line.json; LOOK=x.png a picture of it
 
 After a change of the course (rx/course.py). Rallycross cars slide through every bend, so there are more and wider marks than on the circuit: in
-Martin's recordings the pale part has a dark band some 4 m wide along the line, with loose dust outside it, and every hairpin is black with arcs. By hand on
+Martin's recordings the pale part has a darker band some 4 m wide along the line, with loose dust outside it, and every hairpin is black with arcs. By hand on
 top: the launches from the start's boxes (survey.py GRID). Taken off it again: what the circuit's own line has worn where both lie on one road.
 When real laps have been driven: `CITY=riga TRACK=rx node tools/race/lap-lines.mjs fetch`, tools/race/lap-line-bake.py with them, and this file goes.
 """
@@ -33,7 +33,7 @@ pale = B.blur1(pale, 2.0, B.OS, 0, True)[:, None]
 top = np.maximum(out.max(1, keepdims=True), 0.05)
 firm = lambda a, b, x: ease((x - a) / (b - a))
 band = B.blur1(firm(0.28, 0.75, out / top), 0.4, B.OD, 1, False)
-out = np.clip(np.maximum(0.4 * out, (0.75 + 0.2 * pale) * band), 0, 1)
+out = np.clip(np.maximum(0.4 * out, (0.75 - 0.33 * pale) * band), 0, 1)
 
 # off it again: the circuit's line, or their shared straight would be twice as dark
 cx, cz = B.centre(rs); tx, tz = B.frame(rs)

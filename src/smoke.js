@@ -26,6 +26,7 @@ const MIST_LIFT = 0.5;     // ...or from one lifting off, whose steam also rises
 const BOIL_RATE = 26;      // puffs per second of a Rocket's BOOST blowing under water, boiling up at the surface over its tail
 const FAN_DUST = 16;       // puffs per second from a fan car's suction fans at full speed on gravel...
 const FAN_GROUND = [0, 0, 1, 0.7];   // ...and each ground's share of that: grass, paving, gravel, dirt (physics.js SURF)
+const BED_DUST = 15;       // puffs a second off each rear tyre at speed on a dusty bed (world.dustAt)
 const DUST = -0.85;        // a puff's shade for dust (below 0: towards the dust colour)
 const RATE = 24;           // puffs per second from one tyre at full smoke
 const WARM = 1.1;          // seconds for a tyre to come up to smoking heat
@@ -322,6 +323,30 @@ export function createSmoke(world) {
   }
   const myFan = { owed: 0 };
 
+  // The cloud a car draws behind it over a dusty bed (world.dustAt: Biķernieki's rallycross, whose crushed stone and cement was laid to raise one): off
+  // the rear tyres at speed, off all four in a slide, drawn along behind the car and left hanging
+  function bedDust(car, owed, dt) {
+    const v = Math.sqrt(car.vx * car.vx + car.vy * car.vy), side = Math.min(1, Math.abs(car.vy || 0) / 6), spin = Math.min(1, Math.max(0, (car.slipVR || 0) - 1) / 5);
+    const hard = Math.min(1.8, Math.min(1, Math.max(0, v - 4) / 18) + 0.8 * side + 0.8 * spin);
+    if (hard < 0.05) { owed[0] = owed[1] = owed[2] = owed[3] = 0; return; }
+    const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), sx = Math.cos(car.yaw), sz = Math.sin(car.yaw), ht = car.spec.track / 2;
+    const wvx = fx * car.vx + sx * car.vy, wvz = fz * car.vx + sz * car.vy;
+    for (let w = 0; w < 4; w++) {
+      const rear = w > 1, along = rear ? -car.b : car.a, off = w & 1 ? ht : -ht, x = car.x + fx * along + sx * off, z = car.z + fz * along + sz * off;
+      if (world.dustAt(x, z) <= 0) { owed[w] = 0; continue; }
+      owed[w] += BED_DUST * hard * (rear ? 1 : 0.7 * side) * thinK * dt;
+      if (owed[w] < 1) continue;
+      const y = world.groundAt(x, z, car.y + 0.4);
+      if (car.y - y > 0.5) { owed[w] = 0; continue; }                   // (in the air over a jump)
+      while (owed[w] >= 1) {
+        owed[w] -= 1;
+        const r = () => Math.random() - 0.5;
+        puff(x - fx * 0.3 + r() * 0.4, y + 0.1, z - fz * 0.3 + r() * 0.4, wvx * 0.4 + r() * 1.6, 0.3 + Math.random() * 0.7, wvz * 0.4 + r() * 1.6, 0.28 + 0.32 * Math.min(1, hard), DUST);
+      }
+    }
+  }
+  const myBed = [0, 0, 0, 0];
+
   // A car lying on its roof (crash.js; ours or another player's, known by how its body is turned): dust thrown
   // up as the roof comes down, then steam rising from the engine, thinning out over half a minute.
   // st: { t: how long it has lain there, owed }. A dozen puffs, then at most 4 a second.
@@ -359,6 +384,7 @@ export function createSmoke(world) {
       if (o.tyres) tyres(o, dt, st.tyres);
       if (o.noz) mist(o, o.noz, st.mist || (st.mist = [0, 0, 0, 0]), dt);
       if (o.spec.fanDown) fanDust(o, o.ground, st.fan || (st.fan = { owed: 0 }), dt);
+      if (world.dustAt) bedDust(o, st.bed || (st.bed = [0, 0, 0, 0]), dt);
       wreck(o, dt, st.wreck || (st.wreck = { t: 0, owed: 0 }));
     }
     if (theirs.size > others.length) for (const id of [...theirs.keys()]) if (!others.some((o) => o.id === id)) theirs.delete(id);
@@ -367,6 +393,7 @@ export function createSmoke(world) {
     if (active && car && car.rocket && !car.inWater) mist(car, car.rocket.noz, myMist, dt);
     if (active && car && car.rocket && car.inWater) boil(car, car.rocket.noz, myBoil, dt);
     if (active && car && car.spec.fanDown && !car.inWater) fanDust(car, car.surface, myFan, dt);
+    if (world.dustAt && active && car && !car.inWater) bedDust(car, myBed, dt);
     if (active && car) wreck(car, dt, myWreck);
 
     if (!alive && !fresh) return;

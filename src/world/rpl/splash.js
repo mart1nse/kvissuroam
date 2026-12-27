@@ -208,8 +208,10 @@ export function createRaplaSplash(scene, { phone = false, plain = false, rain = 
   // how much water stands at (x, z) on ground `surf` (0 grass, 1 paving, 2 gravel): 0 dry .. 1 a full puddle; `fine`
   // (out[1]): damp without standing water, for the fine spray
   const out = [0, 0];
+  let dusty = null;
   function depth(x, z, surf) {
     out[0] = out[1] = 0;
+    if (surf === 2 && dusty && dusty(x, z) > 0) return out;       // (a dusty bed is dry: Biķernieki's rallycross)
     // (Riga's streets after rain: where the ground's program has its puddles, src/world/wetground.js; all else of them wet)
     if (rain && DAMP.rain.value > 0) {
       const k = Math.min(1, DAMP.rain.value), n = 0.45 * (detailAt(x * 0.0035 + 0.4, z * 0.0035 + 0.4) * 2 - 1) + 0.55 * (detailAt(z * 0.017 + 0.2, x * 0.017 + 0.2) * 2 - 1);
@@ -360,6 +362,7 @@ export function createRaplaSplash(scene, { phone = false, plain = false, rain = 
     info: () => ({ thrown, sprayed, gritted, plunged, ready: !!px }),
     plunge,
     update(car, world, dt) {
+      dusty = world.dustAt || null;
       clock += dt;
       // (the clock is kept small for the card's sums: every hour it starts again, and what flies then is dropped)
       if (clock > 3600) { clock = 0; last = -10; wkt.fill(-100); wetAt.fill(-100); info.fill(-100); for (let i = 0; i < N; i++) info[i * 3 + 1] = 0; aInfo.clearUpdateRanges?.(); aInfo.needsUpdate = true; }

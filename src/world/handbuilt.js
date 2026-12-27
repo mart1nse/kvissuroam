@@ -12,6 +12,7 @@ import { paintScale } from './paintscale.js';
 import { TOWN_FINE } from '../city.js';
 import { jobs } from '../jobs.js';
 import { reliefFor } from './relief.js';
+import { bareRelief, layRooms } from './frontrooms.js';
 import { layFronts, wider } from './prn/frontfine.js';
 
 // A frame on the map: s metres along U from O, v metres across it (V is U turned a quarter to the left on the
@@ -196,7 +197,7 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
     c.save();
     c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
     c.fillStyle = base; c.fillRect(rect.x - 2, rect.y - 2, pw + 4, ph + 4);
-    const relief = TOWN_FINE ? reliefFor([0, 0]) : null;
+    const relief = TOWN_FINE ? reliefFor([0, 0]) : bareRelief();
     if (relief) relief.wall = base;
     draw(painter(c, rect.x, rect.y, w, y0, y1, pw / w, relief), w);
     c.restore();
@@ -240,6 +241,20 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
       m.receiveShadow = shadows;
       group.add(m);
     }
+    const fronts = [];
+    for (const j of pieces) if (j.C.relief?.bare && j.C.relief.wins.length + j.C.relief.strokes.length) fronts.push(frontOf(j, within(j, wider(j.C.relief, 1))));
+    if (fronts.length) yield* layRooms(group, fronts, () => queued && jobs.late(), false);
+  }
+  // a piece as a front for relief.js's kind of lists, its notes as wide as it is
+  function frontOf(j, relief, spec = {}) {
+    const len = Math.hypot(j.b[0] - j.a[0], j.b[1] - j.a[1]), ux = (j.b[0] - j.a[0]) / len, uz = (j.b[1] - j.a[1]) / len, k = len / j.C.w;
+    if (relief.bare) relief = wider(relief, k);
+    return { relief, x: j.a[0] - uz * 0.02, y: j.gy, z: j.a[1] + ux * 0.02, ux, uz, nx: -uz, nz: ux, len, line: null, lay: FLAT, spec, W: { foot: 0, eaves: j.C.y1 + 9 }, trim: '#efece4' };
+  }
+  // (a piece may be a cell cut to a gable: the windows that are whole in it)
+  function within(j, R) {
+    const o = j.outline, inside = (x, y) => { let c = false; for (let a = 0, b = o.length - 1; a < o.length; b = a++) if (o[a][1] > y !== o[b][1] > y && x < (o[b][0] - o[a][0]) * (y - o[a][1]) / (o[b][1] - o[a][1]) + o[a][0]) c = !c; return c; };
+    return { ...R, wins: R.wins.filter((w) => [w.x0 + 0.05, w.x1 - 0.05].every((x) => inside(x, w.ya + 0.05) && inside(x, w.yb - 0.05))) };
   }
   // Pärnu's preview: the windows, doors and belts painted in the cells as Blender's parts on every piece that shows them
   // (relief.js notes them, prn/frontfine.js lays them; `skip` the keys whose shapes a place builds itself)
@@ -248,14 +263,16 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
     for (const j of pieces) {
       const C = j.C, R = C.relief;
       if (!R || spec.skip?.some((k) => cells.get(k) === C) || !(R.wins.length || R.doors.length || R.shops.length || R.arcs.length || R.belts.length)) continue;
-      const len = Math.hypot(j.b[0] - j.a[0], j.b[1] - j.a[1]), ux = (j.b[0] - j.a[0]) / len, uz = (j.b[1] - j.a[1]) / len, k = Math.round((len / C.w) * 50) / 50;
+      const k = Math.round((Math.hypot(j.b[0] - j.a[0], j.b[1] - j.a[1]) / C.w) * 50) / 50;
       let of = sized.get(C);
       if (!of) sized.set(C, of = new Map());
       let r = of.get(k);
       if (!r) of.set(k, r = k === 1 ? R : wider(R, k));
-      fronts.push({ relief: r, x: j.a[0] - uz * 0.02, y: j.gy, z: j.a[1] + ux * 0.02, ux, uz, nx: -uz, nz: ux, len, line: null, lay: FLAT, spec: { eaves: false, corners: false, ...spec }, W: { foot: 0, eaves: C.y1 + 9 }, trim: '#efece4' });
+      fronts.push(frontOf(j, r, { eaves: false, corners: false, ...spec }));
     }
-    if (fronts.length) yield* layFronts(group, fronts, late);
+    if (!fronts.length) return;
+    yield* layFronts(group, fronts, late);
+    yield* layRooms(group, fronts, late, true);
   }
   return { cell, put, finish, finishSteps, fine, atlas };
 }

@@ -18,7 +18,7 @@ import { SIGNS, signLight } from './signs.js';
 import { canvasPage } from './packfront.js';
 import { fogBlack } from '../fogblack.js';
 import { haze, roundPlaces } from '../still.js';
-import { EE_MORE } from '../city.js';
+import { EE_MORE, RIGA } from '../city.js';
 
 const STEP = 7;                                // m the car goes before the lists are written again
 const N = 11;                                  // (figures of a part: src/world/partkit.js)
@@ -29,7 +29,8 @@ const WARM = [1, 0.58, 0.2], HALL = [1, 0.66, 0.32], SHOP = [1, 0.64, 0.28], LAN
 const RED = [1, 0.16, 0.08], PINK = [1, 0.28, 0.5], GREEN = [0.2, 1, 0.45], AMBER = [1, 0.55, 0.16], ICE = [0.45, 0.8, 1], BLUE = [0.25, 0.4, 1], TURQ = [0.2, 0.95, 0.85], LAMPLIT = [1, 0.66, 0.36];
 const BLADE = [ICE, GREEN, AMBER, PINK, RED, TURQ, PINK, ICE], ARM = [AMBER, RED, ICE, AMBER, PINK, AMBER, GREEN, BLUE], WORD = [AMBER, PINK, GREEN, AMBER, ICE, TURQ, RED, PINK];
 // what a shop's own sign says -> its upright sign, its sign on an arm, its word on the wall (-1: it has none)
-const TRADES = EE_MORE ? [
+// (Riga has its own neon and iron signs, src/world/riga/oldtown.js: the light on its pavements alone comes from here)
+const TRADES = RIGA ? [] : EE_MORE ? [
   [/hotell?\b|hostel|külaliste/i, 0, -1, -1], [/(?<!auto|vet.*)apteek|benu/i, 1, -1, -1], [/kohvik|\bcaf|coffee|caff|gelato/i, 2, 1, 0], [/\bkino|teater|cinamon|apollo/i, 3, -1, 7],
   [/pagar|leiva|saia|kondiiter/i, 2, 0, 3], [/pizz|resto|grill|kebab|sushi|burger|kitchen|bistro|söögi|kõrts/i, 4, -1, 6], [/\b(baar|bar|pub|pubi)\b|baar$|õlle|beer/i, 5, -1, 1], [/\blill|floris/i, 6, -1, 2],
   [/juuks|ilusalong|barber(?!i)|\bhair/i, -1, 4, 4], [/raamat(?!ukogu)|\bbook/i, -1, -1, 5], [/optik|prilli|silmaj|instrumentar/i, -1, 2, -1], [/\bkell|kuldm|\behte|juveel|goldtime/i, -1, 3, -1], [/kingsep|\bking[aia]|jalats|võtme/i, -1, 5, -1], [/muusik|plaadi/i, 7, 7, -1],
@@ -41,7 +42,7 @@ const TRADES = EE_MORE ? [
 
 // ------------------------------------------------------------------ the sheets of light
 // (before Estonia's bright evening two thirds of what a northern night has: three red shops in a row had the whole of Viru red)
-const EASY = EE_MORE ? ' * 0.65' : '';
+const EASY = EE_MORE || RIGA ? ' * 0.65' : '';
 const spillMat = (mul, phone) => {
   const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   fogBlack(m);
@@ -109,7 +110,7 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
     haze.inAside(m, false);
     return m;
   });
-  const neon = createNeon(phone, send);
+  const neon = RIGA ? { begin() {}, put() {}, end() {}, info: () => ({}), told: true, mesh: null } : createNeon(phone, send);
 
   let nv = 0, ni = 0, lx = 1e9, lz = 1e9, busy = false, there = false, seen = -1, last = 0, late = 0;
   const made = new WeakMap(), marks = new Map();                  // (what one house's list came to; a square's shop signs)

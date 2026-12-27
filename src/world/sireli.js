@@ -6,12 +6,17 @@
 // garden: garden house, apple trees, play set, swings, rotary dryer, sandpit and trampoline.
 // Everything is measured in the house's own frame: e metres along the south gable (east +), n metres along
 // the west wall (north +), from the main house's south-west corner; y above the ground at the house.
+// One drives into it since 27 Dec 2026 (Martin: "make the indows glow and you can look into them ... drive upthe rterrace and drive thourgh the
+// windowy part"): the walls here are thin and have real holes; the rooms behind them, the clear glass, the ramp and what a car meets
+// are tools/tartu/blender/sirelihall.py's (tartu/malls.js), the lower panes of the glazed gable sireliglass.js's. A window moved here is moved there.
 import * as THREE from 'three';
 import { streetKit, addHouseColours } from './streetkit.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
 import { roundAll } from '../still.js';
 import { jobs } from '../jobs.js';
+import { bakeMat } from './tln/bake.js';
+import { breakGlass } from './sireliglass.js';
 
 const A = [4020.25, -2310.75], ROT = (10 * Math.PI) / 180, C = Math.cos(ROT), S = Math.sin(ROT);
 const at = (e, n) => [A[0] + e * C + n * S, A[1] + e * S - n * C];
@@ -25,7 +30,7 @@ const PORT = { y0: 2.78, y1: 3.02, e1: 9.0, n0: -5.7 };                         
 const FENCE = { s: -14.2, w: -30, e: 12.5, n: 25.6 };
 const COL = {
   render: 0xf4f2ee, boards: 0xf1efe8, dark: 0x3d3e46, trim: 0x34353c, frame: 0x2c2d33, glass: 0x5f7889, glassBig: 0x6b8799,
-  roof: 0x3f4048, deckSide: 0x5a4034, plinth: 0x8a8990, wood: 0xc9a274, woodDark: 0x8a6a4a, white: 0xf3f2ee, fence: 0x30323a,
+  roof: 0x3f4048, deckSide: 0x5a4438, plinth: 0x8a8990, wood: 0xc9a274, woodDark: 0x8a6a4a, white: 0xf3f2ee, fence: 0x30323a,
   gardenHouse: 0x5c5e68, gardenRoof: 0x97a2b4, sand: 0xe6d6ab, metal: 0xb9bcc4, pipe: 0x2f3036,
 };
 
@@ -132,7 +137,7 @@ export const sireliDeckY = (world) => floorY(world) + DECK;
 export function createSireli(scene, world, { shadows = true } = {}) {
   const group = new THREE.Group();
   scene.add(group);
-  let built = false;
+  let built = false, glass = null;
 
   function* build() {
     built = true;
@@ -172,14 +177,22 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     // an upright patterned wall from (e0, n0) to (e1, n1)
     const wall = (kind, e0, n0, e1, n1, y0, y1) => quad(kind, [e0, y0, n0], [e1, y0, n1], [e0, y1, n0]);
 
-    // a pentagon (gabled) solid: cross-section over `a` (a0..a1, eaves, ridge at the middle), extruded b0..b1
-    const gabled = (alongN, a0, a1, b0, b1, yBase, yE, yR, hex) => {
-      const s = new THREE.Shape();
-      s.moveTo(a0, yBase); s.lineTo(a1, yBase); s.lineTo(a1, yE); s.lineTo((a0 + a1) / 2, yR); s.lineTo(a0, yE); s.closePath();
-      const g = new THREE.ExtrudeGeometry(s, { depth: b1 - b0, bevelEnabled: false });
-      if (alongN) g.translate(0, 0, -b1);                         // section in e, ridge along n
-      else g.rotateY(Math.PI / 2).translate(b0, 0, 0);            // section in n, ridge along e
+    // a thin wall with holes for its windows: `edge` its outline and `holes` in (metres along it, height); axisN and out as for `win`
+    const pierced = (axisN, pos, out, edge, holes, hex, t = 0.06) => {
+      const s = new THREE.Shape(), path = (q, L) => { L.forEach(([a, y], i) => (i ? q.lineTo(a, y) : q.moveTo(a, y))); q.closePath(); return q; };
+      path(s, edge);
+      for (const h of holes) s.holes.push(path(new THREE.Path(), h.length === 4 && typeof h[0] === 'number' ? [[h[0], h[2]], [h[1], h[2]], [h[1], h[3]], [h[0], h[3]]] : h));
+      const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false });
+      if (axisN) g.rotateY(Math.PI / 2).translate(out > 0 ? pos - t : pos, 0, 0);
+      else g.translate(0, 0, out > 0 ? -pos : -pos - t);
       add(g, hex);
+    };
+    // the same for a patterned surface, laid in strips round its holes [a0, a1, y0, y1]
+    const wallRound = (kind, axisN, pos, a0, a1, y0, y1, holes) => {
+      const strip = (a, b, lo, hi) => { if (b - a > 0.01 && hi - lo > 0.01) { if (axisN) wall(kind, pos, a, pos, b, lo, hi); else wall(kind, a, pos, b, pos, lo, hi); } };
+      let a = a0;
+      for (const h of [...holes].sort((p, q) => p[0] - q[0])) { strip(a, h[0], y0, y1); strip(h[0], h[1], y0, Math.max(y0, h[2])); strip(h[0], h[1], Math.min(y1, h[3]), y1); a = h[1]; }
+      strip(a, a1, y0, y1);
     };
     // one roof slope, 14 cm thick: ridge along n (axisN) at e = ridge, or along e at n = ridge; eave at `eave`, y0 -> y1,
     // from a0 to a1 along the ridge. Returns pt(u, v): the point u along the ridge, v metres up the slope, lifted `up`.
@@ -203,19 +216,27 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       for (const [ua, ub, va, vb] of [[u0, u1, v0, v0], [u0, u1, v1, v1], [u0, u0, v0, v1], [u1, u1, v0, v1]]) bar(sl.pt(ua, va, 0.035), sl.pt(ub, vb, 0.035), 0.06, COL.frame);
     };
     // a window in an upright wall. axisN: the wall runs along n at e = pos (else along e at n = pos); out: +1 / -1,
-    // the side it faces; a0..a1 along the wall
-    const win = (axisN, pos, out, a0, a1, y0, y1, { bars = 0, rails = 0, fw = 0.07, glass = COL.glass, frame = COL.frame } = {}) => {
+    // the side it faces; a0..a1 along the wall. glass: the colour of a shut leaf (a door); none: a hole one looks through
+    const win = (axisN, pos, out, a0, a1, y0, y1, { bars = 0, rails = 0, fw = 0.07, glass = null, frame = COL.frame } = {}) => {
       const slab = (b0, b1, v0, v1, d0, d1, hex) => (axisN ? box(pos + out * d0, pos + out * d1, b0, b1, v0, v1, hex) : box(b0, b1, pos + out * d0, pos + out * d1, v0, v1, hex));
-      slab(a0 - fw, a1 + fw, y0 - fw, y1 + fw, -0.02, 0.06, frame);
-      slab(a0, a1, y0, y1, 0, 0.075, glass);
+      if (glass) { slab(a0 - fw, a1 + fw, y0 - fw, y1 + fw, -0.02, 0.06, frame); slab(a0, a1, y0, y1, 0, 0.075, glass); } else {
+        slab(a0 - fw, a0, y0 - fw, y1 + fw, -0.07, 0.06, frame); slab(a1, a1 + fw, y0 - fw, y1 + fw, -0.07, 0.06, frame);
+        slab(a0, a1, y0 - fw, y0, -0.07, 0.06, frame); slab(a0, a1, y1, y1 + fw, -0.07, 0.06, frame);
+      }
       for (let k = 1; k <= bars; k++) { const s = a0 + ((a1 - a0) * k) / (bars + 1); slab(s - 0.03, s + 0.03, y0, y1, 0, 0.09, frame); }
       for (let k = 1; k <= rails; k++) { const y = y0 + ((y1 - y0) * k) / (rails + 1); slab(a0, a1, y - 0.03, y + 0.03, 0, 0.09, frame); }
     };
 
     // ================= the main house =================
     const M = MAIN, tanM = (M.ridge - M.eaves) / (M.w / 2);
+    const EAST = [[4.6, 5.8, 4.2, 5.3], [6.8, 8.0, 4.2, 5.3], [9.0, 10.2, 4.2, 5.3], [8.35, 8.7, 0.34, 2.25]];
     if (jobs.late()) yield;
-    gabled(true, 0, M.w, 0, M.l, -1, M.eaves, M.ridge, COL.render);
+    {
+      const SOUTH = [[1.5, 2.9, 3.9, 5.3], [3.9, 4.85, 0.35, 2.25]], NORTH = [[4.95, 5.55, 0.35, 2.1]], gable = [[0, -1], [M.w, -1], [M.w, M.eaves], [M.w / 2, M.ridge], [0, M.eaves]], side = [[0, -1], [M.l, -1], [M.l, M.eaves], [0, M.eaves]];
+      pierced(false, 0, -1, gable, SOUTH, COL.render); pierced(false, M.l, 1, gable, NORTH, COL.render);
+      pierced(true, 0, -1, side, [[1.9, 3.4, 3.9, 5.3], [8.5, 10.1, 4.15, 5.45], [1.75, 4.1, 0.38, 2.5], [5.2, 10.1, 0.3, 2.68]], COL.render);       // (the last: the way from the annex)
+      pierced(true, M.w, 1, side, EAST, COL.render);
+    }
     box(-0.03, M.w + 0.03, -0.03, M.l + 0.03, -1, 0.22, COL.plinth);
     {
       const ov = 0.3, g = 0.28;       // eaves and gable overhangs
@@ -231,8 +252,8 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     }
     if (jobs.late()) yield;
     // the east side and its corners are clad in dark shingles
-    wall('shingle', M.w + 0.035, 0, M.w + 0.035, M.l, PORT.y1, M.eaves);
-    wall('shingle', M.w + 0.035, 0, M.w + 0.035, M.l, 0, PORT.y0);
+    wallRound('shingle', true, M.w + 0.035, 0, M.l, PORT.y1, M.eaves, EAST.slice(0, 3));
+    wallRound('shingle', true, M.w + 0.035, 0, M.l, 0, PORT.y0, EAST.slice(3));
     for (const n of [0, M.l]) {                       // dark corner boards on both gables, up to the roof
       if (jobs.late()) yield;
       const s = n ? 1 : -1;
@@ -242,9 +263,9 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     if (jobs.late()) yield;
     // windows. South gable: one upstairs west of the middle, a glazed door under the carport
     win(false, 0, -1, 1.5, 2.9, 3.9, 5.3, {});
-    win(false, 0, -1, 3.9, 4.85, 0.25, 2.25, {});
+    win(false, 0, -1, 3.9, 4.85, 0.35, 2.25, {});
     // north gable: slim window and the back door, wall lamps
-    win(false, M.l, 1, 4.95, 5.55, 0.3, 2.1, {});
+    win(false, M.l, 1, 4.95, 5.55, 0.35, 2.1, {});
     win(false, M.l, 1, 1.2, 2.1, 0.22, 2.3, { glass: 0x6a6c76, frame: 0x55565f });
     for (const e of [0.75, 2.6]) box(e - 0.08, e + 0.08, M.l, M.l + 0.1, 2.5, 2.66, COL.frame);
     add(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12).rotateX(Math.PI / 2).translate(M.w / 2, M.ridge - 0.9, -(M.l + 0.03)), COL.metal);
@@ -257,18 +278,24 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     if (jobs.late()) yield;
     // east wall: three windows in a row upstairs with dark reveals, the front door under the canopy
     for (const n of [4.6, 6.8, 9.0]) {
-      box(M.w + 0.03, M.w + 0.07, n - 0.22, n + 1.42, 4.05, 5.45, 0x26272c);
+      pierced(true, M.w + 0.07, 1, [[n - 0.22, 4.05], [n + 1.42, 4.05], [n + 1.42, 5.45], [n - 0.22, 5.45]], [[n, n + 1.2, 4.2, 5.3]], 0x26272c, 0.04);
       win(true, M.w + 0.04, 1, n, n + 1.2, 4.2, 5.3, { bars: 1 });
     }
     win(true, M.w + 0.04, 1, 7.2, 8.2, 0.12, 2.25, { glass: 0x6b4a3c, frame: COL.frame });
-    win(true, M.w + 0.04, 1, 8.35, 8.7, 0.12, 2.25, {});
+    win(true, M.w + 0.04, 1, 8.35, 8.7, 0.34, 2.25, {});
     box(M.w + 0.04, M.w + 1.1, 6.9, 9.0, -0.3, 0.12, 0x9a99a2);        // door step
 
     // ================= the annex =================
     const X = ANNEX, nR = (X.n0 + X.n1) / 2, tanA = (X.ridge - X.eaves) / (nR - X.n0);
     const under = (n) => X.eaves + (nR - X.n0 - Math.abs(n - nR)) * tanA;          // underside of the roof at n
     if (jobs.late()) yield;
-    gabled(false, X.n0, X.n1, X.wall, 0.05, -1, X.eaves, X.ridge, COL.boards);
+    const g0 = X.n0 + 0.5, g1 = X.n1 - 0.5, FOOT = 0.36, RAIL = 2.62;               // the glazed gable: its glass from g0 to g1, its foot, the bar one drives under
+    const SOUTHS = [[-5.75, -5.0, 0.38, 2.45], [-4.2, -1.3, 0.38, 2.5]], NORTHS = [[-2.6, -1.8, 1.1, 2.0], [-4.1, -3.3, 1.1, 2.0], [-5.6, -5.25, 0.4, 2.2]];
+    {
+      const side = [[X.wall, -1], [0, -1], [0, X.eaves], [X.wall, X.eaves]];
+      pierced(false, X.n0, -1, side, SOUTHS, COL.boards); pierced(false, X.n1, 1, side, NORTHS, COL.boards);
+      pierced(true, X.wall, -1, [[X.n0, -1], [X.n1, -1], [X.n1, X.eaves], [nR, X.ridge], [X.n0, X.eaves]], [[[g0, 0.3], [g1, 0.3], [g1, under(g1) - 0.12], [nR, under(nR) - 0.12], [g0, under(g0) - 0.12]]], COL.boards);
+    }
     box(X.wall - 0.02, 0.02, X.n0 - 0.03, X.n1 + 0.03, -1, 0.2, COL.plinth);
     {
       const ov = 0.3, a0 = X.e0 - 0.15;
@@ -296,21 +323,16 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     }
     if (jobs.late()) yield;
     // walls: shingles on the north side, white boards to the terrace
-    wall('shingle', X.e0, X.n1 + 0.03, 0, X.n1 + 0.03, 0.2, X.eaves);
-    wall('boards', X.wall, X.n0 - 0.03, 0, X.n0 - 0.03, 0.2, X.eaves);
-    // the glazed gable: a wall of glass under the roof line with a door, uprights and a transom
+    wallRound('shingle', false, X.n1 + 0.03, X.e0, 0, 0.2, X.eaves, NORTHS);
+    wallRound('boards', false, X.n0 - 0.03, X.wall, 0, 0.2, X.eaves, SOUTHS);
+    // the glazed gable's frame under the roof line: what stands over the bar for good; the panes and posts under it break (sireliglass.js)
     {
-      const g0 = X.n0 + 0.5, g1 = X.n1 - 0.5, yb = 0.36, e = X.wall;
-      const s = new THREE.Shape();
-      s.moveTo(g0, yb); s.lineTo(g1, yb); s.lineTo(g1, under(g1) - 0.12); s.lineTo(nR, under(nR) - 0.12); s.lineTo(g0, under(g0) - 0.12); s.closePath();
-      add(new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false }).rotateY(Math.PI / 2).translate(e - 0.07, 0, 0), COL.glassBig);
-      const F = (n0, n1, y0, y1) => box(e - 0.1, e - 0.02, n0, n1, y0, y1, COL.frame);
-      for (const n of [g0, g0 + (g1 - g0) / 4, nR, g1 - (g1 - g0) / 4, g1]) F(n - 0.045, n + 0.045, yb, under(n) - 0.1);
-      F(g0, g1, 2.2, 2.29); F(g0, g1, yb - 0.08, yb + 0.02);
+      const e = X.wall, F = (n0, n1, y0, y1) => box(e - 0.1, e - 0.02, n0, n1, y0, y1, COL.frame), q = (g1 - g0) / 4;
+      for (const n of [g0, g1]) F(n - 0.045, n + 0.045, FOOT, under(n) - 0.1);
+      for (const n of [g0 + q, nR, g1 - q]) F(n - 0.045, n + 0.045, RAIL, under(n) - 0.1);
+      F(g0, g1, RAIL, RAIL + 0.09); F(g0, g1, FOOT - 0.08, FOOT - 0.03);
       for (const sg of [-1, 1]) bar([e - 0.06, under(g0) - 0.14, nR + sg * (nR - g0)], [e - 0.06, under(nR) - 0.14, nR], 0.09, COL.frame);
-      // the door in the second bay from the north
-      const d1 = nR + 0.95;
-      F(d1 - 0.05, d1, yb, 2.2); box(e - 0.14, e - 0.1, d1 - 0.16, d1 - 0.12, 1.25, 1.42, COL.metal);
+      glass = breakGlass(world, group, local, { e: e - 0.06, bays: [0, 1, 2, 3].map((k) => [g0 + q * k, g0 + q * (k + 1)]), posts: [g0 + q, nR, g1 - q], foot: FOOT - 0.03, top: RAIL, floor: DECK, y0: Y0, at, hex: COL.frame, shadows });
     }
     if (jobs.late()) yield;
     // south wall to the terrace: a tall slim window, the wide sliding door under the canopy
@@ -324,13 +346,18 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     // ================= terrace, canopy and furniture =================
     {
       const d = (e0, e1, n0, n1) => {
-        box(e0, e1, n0, n1, -0.6, DECK - 0.01, COL.deckSide);
+        box(e0, e1, n0, n1, -1, DECK - 0.01, COL.deckSide);
         quad('deck', [e0, DECK, n0], [e1, DECK, n0], [e0, DECK, n1]);
       };
       d(-10.4, 0, 1.55, X.n0);                        // along the annex and into the corner by the main house
       d(-10.4, X.wall, X.n0, X.n1 - 0.16);            // the porch floor and on past it to the west
-      box(-10.75, 0, 1.2, 1.55, -0.6, DECK / 2, COL.deckSide);         // a step all round
-      box(-10.75, -10.4, 1.2, X.n1 - 0.16, -0.6, DECK / 2, COL.deckSide);
+      box(-10.75, 0, 1.2, 1.55, -1, DECK / 2, COL.deckSide);         // a step all round
+      box(-10.75, -10.4, 1.2, 5.1, -1, DECK / 2, COL.deckSide);      // (north of it the ramp goes up)
+      // (its edges are clad in the same boards, over the seam between the floor and what carries it)
+      const west = (e, n0, n1, y0, y1) => quad('deck', [e, y0, n1], [e, y0, n0], [e, y1, n1]), south = (n, e0, e1, y0, y1) => quad('deck', [e0, y0, n], [e1, y0, n], [e0, y1, n]);
+      const S = DECK / 2 + 0.012;
+      west(-10.41, 1.54, 5.1, 0, DECK); south(1.54, -10.41, 0, 0, DECK); west(-10.76, 1.19, 5.1, -1, S); south(1.19, -10.76, 0, -1, S);
+      quad('deck', [-10.76, S, 1.19], [0, S, 1.19], [-10.76, S, 1.55]); quad('deck', [-10.76, S, 1.55], [-10.4, S, 1.55], [-10.76, S, 5.1]);
       // the canopy in the corner: a thin dark roof on slim posts
       box(-5.6, -0.02, 1.45, X.n0 - 0.02, 2.56, 2.68, COL.trim);
       box(-5.6, -0.02, 1.45, 1.55, 2.46, 2.56, COL.trim);
@@ -359,7 +386,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       // bench and wooden boxes on the porch side, a white planter
       box(-6.0, -4.9, 4.2, 4.6, DECK + 0.38, DECK + 0.44, COL.woodDark);
       for (const e of [-5.9, -5.0]) box(e - 0.04, e + 0.04, 4.22, 4.58, DECK, DECK + 0.38, COL.woodDark);
-      box(-8.6, -8.0, 5.3, 5.7, DECK, DECK + 0.26, COL.woodDark);
+      box(-6.9, -6.2, 4.2, 4.6, DECK, DECK + 0.26, COL.woodDark);
       box(-1.3, -0.5, 1.7, 2.0, DECK, DECK + 0.24, COL.white);
       // toy digger on the deck
       box(-5.5, -5.1, 2.0, 2.2, DECK, DECK + 0.2, 0xf1c232);
@@ -401,9 +428,17 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       // one-pitch roof, high on the east side
       put(BOX(w + 0.7, 0.14, l + 0.6).rotateZ(Math.atan2(h1 - h0, w)).translate(0, (h0 + h1) / 2 + 0.42, 0), COL.gardenRoof);
       // east face: glazed door, a wide window; a window to the south
-      put(BOX(0.06, 2.0, 1.7).translate(w / 2 + 0.02, 1.1, 1.6), COL.frame); put(BOX(0.06, 1.86, 1.56).translate(w / 2 + 0.035, 1.1, 1.6), COL.glass);
-      put(BOX(0.06, 1.1, 1.5).translate(w / 2 + 0.02, 1.5, -1.8), COL.frame); put(BOX(0.06, 0.96, 1.36).translate(w / 2 + 0.035, 1.5, -1.8), COL.glass);
-      put(BOX(1.4, 1.0, 0.06).translate(0, 1.5, l / 2 + 0.02), COL.frame); put(BOX(1.26, 0.86, 0.06).translate(0, 1.5, l / 2 + 0.035), COL.glass);
+      put(BOX(0.06, 2.0, 1.7).translate(w / 2 + 0.02, 1.1, 1.6), COL.frame);
+      put(BOX(0.06, 1.1, 1.5).translate(w / 2 + 0.02, 1.5, -1.8), COL.frame);
+      put(BOX(1.4, 1.0, 0.06).translate(0, 1.5, l / 2 + 0.02), COL.frame);
+      // (its panes lit from inside: warm at the top, dimmer below)
+      const lit = new Parts();
+      for (const [g, turned] of [[new THREE.PlaneGeometry(1.56, 1.86).translate(0, 1.1, 0), 1.6], [new THREE.PlaneGeometry(1.36, 0.96).translate(0, 1.5, 0), -1.8], [new THREE.PlaneGeometry(1.26, 0.86).translate(0, 1.5, l / 2 + 0.06), null]]) {
+        if (turned !== null) g.rotateY(Math.PI / 2).translate(w / 2 + 0.06, 0, turned);
+        lit.add(g.rotateY(ROT).translate(ce, y, -cn), 0xe0bb84, 0, 0, 0, 0);
+      }
+      const panes = yield* lit.meshSteps(bakeMat('lamp'));
+      panes.userData.within = 400; local.add(panes);
       // pale terrace at the south end
       put(BOX(w - 1.2, 0.5, 2.0).translate(0.4, -0.12, l / 2 + 1.0), 0xe4dfd2);
     }
@@ -552,11 +587,13 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     const solid = (e, n, he, hn, yaw = -ROT) => { const [x, z] = at(e, n); return { x, z, yaw, hx: he, hz: hn }; };
     world.addSolids([
       solid(1.35, -3.6, 1.4, 2.05), solid(7.85, 11.0, 1.15, 1.35), solid(8.0, PORT.n0 + 0.1, 1.0, 0.1), solid(-25, 18.2, 2.8, 4.3, 0),
-      solid(-10.4, -9.1, 1.8, 1.8), solid(-5.2, 3.1, 5.2, 1.6), solid(-8.7, 7.6, 1.7, 2.9),
+      solid(-10.4, -9.1, 1.8, 1.8),
     ]);
   }
 
   return {
+    tick(car, dt, sound) { if (glass) glass.update(car, dt, sound); },         // every frame: its glass breaks
+    glass: () => glass,
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;

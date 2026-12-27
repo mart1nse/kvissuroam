@@ -70,6 +70,10 @@ const DRIVES = {
     'one way: the middle hall, the buffet, the east door': [[-5, -28], [-5, -21], [-5, -15], [-4, -11], [-1, -8.7], [2, -7.8], [4.6, -5.4], [5.6, -2], [5.8, 1], [5.9, 6]],
     'one way: along the platform, round the west room and the middle hall, down the steps': [[-34, 0.6], [-26, 0.4], [-21, 0], [-18.6, -3], [-16.4, -6.4], [-13, -8.2], [-9, -8.7], [-6, -11], [-5, -15], [-5, -21], [-5, -30]],
   },
+  sirelihall: {
+    'one way: the lawn, the ramp, through the gable, the living room, the kitchen': [[-24, -7.7], [-15, -7.7], [-10, -7.7], [-4, -7.6], [0.5, -7.6], [3.2, -7.6]],
+    'one way: the ramp, the living room, the dining table': [[-24, -8.2], [-15, -8.2], [-10, -8.2], [-4, -8.2], [0, -7.9], [2.4, -6.2], [2.9, -4.6]],
+  },
 };
 // (doors with less than the usual run before them: how many metres there are)
 const SHORT = { ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };

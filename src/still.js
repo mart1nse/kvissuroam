@@ -324,6 +324,19 @@ export function askAfter(o) { if (EMPTY_OUT && o.userData.bare === undefined) { 
 // a ball round all the copies of a piece and `room` metres more (what they sway, lean or are pushed by), so that it is asked after like anything else. With `frustumCulled = false` a piece is drawn from
 // anywhere in the city, its shadow with it: the limes of Toomemägi's start straight were 20 thousand triangles of every frame in Tartu, and again in the shadow pass (27 Dec 2026)
 export function roundAll(im, room = 2) { im.computeBoundingSphere(); im.boundingSphere.radius += room; im.frustumCulled = true; return im; }
+// the same for a shape or a piece of copies whose list is written again as the car goes (light on the ground, steam, mist, the parts and lamps near it): a ball round the first n places of the list `a`, `step` figures apart, and `room` metres more. None
+// yet: a ball under the whole world, so it is not drawn at all. Four such empty or out-of-view things were in every frame of the lowest level along Majoraadi (27 Dec 2026)
+export function roundPlaces(o, a, step, n, room = 2) {
+  const s = o.boundingSphere || (o.boundingSphere = new THREE.Sphere());
+  if (n < 1) { s.center.set(0, -1e6, 0); s.radius = 0; return; }
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0, k = 0; i < n; i++, k += step) {
+    const x = a[k], y = a[k + 1], z = a[k + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  s.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  s.radius = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2 + (z1 - z0) ** 2) / 2 + room;
+}
 const from = (camera) => {
   const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
   hz.x = e[12]; hz.y = e[13]; hz.z = e[14];

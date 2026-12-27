@@ -21,7 +21,7 @@ const C = 128, part = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) *
 
 /** rings(): the outlines of the map's waters (shore.js), or null while they are not known; road(x, z, r): the nearest street. Another city hands over its own
  *  places and water (createBirds's), what else puts them up, and the boxes [x0, x1, z0, z1, ...] where the map is not asked for any, or (tracks) for no pigeons. */
-export function createFlocks(scene, world, { phone = false, rings = null, road = null, places = null, water = [], scare = null, none = [], tracks = TRACKS } = {}) {
+export function createFlocks(scene, world, { phone = false, rings = null, road = null, places = null, water = [], scare = null, keep = null, none = [], tracks = TRACKS } = {}) {
   if (!BIRDS) return null;
   const list = (l, kind) => l.map(([x, z, n, r]) => ({ x, z, n: phone ? Math.ceil(n * 0.6) : n, r, kind }));
   const birds = createBirds(scene, world, { phone, places: places || [...list(PIGEONS, 'pigeon'), ...list(CROWS, 'crow')], water, scare });
@@ -101,6 +101,7 @@ export function createFlocks(scene, world, { phone = false, rings = null, road =
         const key = i * 4096 + j; let c = cells.get(key); if (!c) cells.set(key, c = { i, j, state: 0, mesh: null, birds: [] });
         if (c.state === 0) { if (world.ready((i + 0.5) * C, (j + 0.5) * C)) build(c, i, j); else late = true; }
       }
+      if (keep?.()) return;                                         // (while lapping they stay)
       for (const [k, c] of cells) {
         const dx = (c.i + 0.5) * C - lx, dz = (c.j + 0.5) * C - lz; if (c.state === 1 || dx * dx + dz * dz < (NEAR + C * 2) * (NEAR + C * 2)) continue;
         if (c.mesh) { group.remove(c.mesh); c.mesh.dispose(); }

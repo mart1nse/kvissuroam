@@ -564,7 +564,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
     // (and what each breaks into, away until a car drives through one: five pieces of board and two pairs of legs)
     for (const [key, per] of [['piece', 5], ['legs', 2]]) {
       const m = new THREE.InstancedMesh(barrierGeometry(key), barMat, barriers.length * per);
-      m.frustumCulled = false;
+      m.frustumCulled = false; m.visible = false;          // (the boards' own material: nothing new for the card when they come)
       for (let n = 0; n < m.count; n++) { m.setMatrixAt(n, m4.makeScale(0, 0, 0)); bits.push({ m, n, of: Math.floor(n / per), k: n % per, legs: key === 'legs', live: false, rest: true, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), ax: new THREE.Vector3(), spin: 0, sx: 1 }); }
       bitMesh.push(m);
       group.add(m);
@@ -710,7 +710,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
         if (f.of !== n) continue;
         const u = f.legs ? (f.k ? 0.5 : -0.5) : -0.4 + 0.2 * f.k;          // where along the board it was
         const near = Math.max(0.15, 1 - Math.abs(u - hit * 0.5) * Math.abs(b.sx) / 3.5);
-        f.live = true; f.rest = false; f.sx = f.legs ? 1 : b.sx; flying++;
+        f.live = f.m.visible = true; f.rest = false; f.sx = f.legs ? 1 : b.sx; flying++;
         f.p.set(b.px + ax * u * Math.abs(b.sx), y + (f.legs ? 0.48 : 0.8), b.pz + az * u * Math.abs(b.sx));
         f.q.setFromAxisAngle(up, b.rot);
         const push = (0.45 + Math.random() * 0.4) * near;
@@ -751,6 +751,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
     for (const b of barriers) if (b.broken) { b.broken = false; any = true; }
     if (!any) return;
     for (const f of bits) if (f.live) { f.live = false; f.rest = true; f.m.setMatrixAt(f.n, m4.makeScale(0, 0, 0)); f.m.instanceMatrix.needsUpdate = true; }
+    for (const m of bitMesh) m.visible = false;
     flying = 0;
   }
 

@@ -17,7 +17,7 @@ import { LIT_PLACES, shopRooms } from './landrooms.js';
 import { SIGNS, signLight } from './signs.js';
 import { canvasPage } from './packfront.js';
 import { fogBlack } from '../fogblack.js';
-import { haze } from '../still.js';
+import { haze, roundPlaces } from '../still.js';
 import { EE_MORE } from '../city.js';
 
 const STEP = 7;                                // m the car goes before the lists are written again
@@ -102,10 +102,10 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
   for (const [n, a] of [['position', new THREE.BufferAttribute(P, 3)], ['aS', new THREE.BufferAttribute(S, 4)], ['aC', new THREE.BufferAttribute(C, 4, true)], ['aI', ints]]) { a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); }
   geo.setIndex(new THREE.BufferAttribute(I, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setDrawRange(0, 0);
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+  roundPlaces(geo, P, 3, 0);
   const sheets = (phone ? [false] : [true, false]).map((mul, k) => {
     const m = new THREE.Mesh(geo, spillMat(mul, phone));
-    m.name = `light on the ground ${k}`; m.renderOrder = -3 + k; m.matrixAutoUpdate = false; m.frustumCulled = false;
+    m.name = `light on the ground ${k}`; m.renderOrder = -3 + k; m.matrixAutoUpdate = false;
     haze.inAside(m, false);
     return m;
   });
@@ -264,7 +264,7 @@ export function createAlive(scene, world, { phone = false, send = null, parts = 
       for (let i = 0; i < m.signs.length; i += 7) neon.put(m.signs, i);
       if (jobs.late()) yield;
     }
-    geo.setDrawRange(0, ni);
+    geo.setDrawRange(0, ni); roundPlaces(geo, P, 3, ni ? nv : 0);
     for (const [n, k] of [['position', 3], ['aS', 4], ['aC', 4], ['aI', 3]]) { const a = geo.attributes[n]; a.clearUpdateRanges(); a.addUpdateRange(0, nv * k); a.needsUpdate = true; }
     geo.index.clearUpdateRanges(); geo.index.addUpdateRange(0, ni); geo.index.needsUpdate = true;
     neon.end();
@@ -307,7 +307,7 @@ function createNeon(phone, send) {
   for (const [n, a] of [['position', new THREE.BufferAttribute(P, 3)], ['aU', new THREE.BufferAttribute(U, 4)]]) { a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); }
   geo.setIndex(new THREE.BufferAttribute(I, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setDrawRange(0, 0);
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+  roundPlaces(geo, P, 3, 0);
   let nv = 0, ni = 0, n = 0;
   const laid = [];
   const self = { mesh: null, laid, told: false, begin, put, end, info: () => ({ signs: n, neon: !!self.mesh }) };
@@ -331,7 +331,7 @@ function createNeon(phone, send) {
     mat.customProgramCacheKey = () => 'neon sign';
     geo.setAttribute('uv', new THREE.BufferAttribute(new Uint8Array(V * 2), 2));      // (three.js wants one where there is a picture; the place read is aU's)
     const m = new THREE.Mesh(geo, mat);
-    m.name = 'neon signs'; m.matrixAutoUpdate = false; m.frustumCulled = false; m.userData.shadowStill = true;
+    m.name = 'neon signs'; m.matrixAutoUpdate = false; m.userData.shadowStill = true;
     send?.(tex); yield;
     self.mesh = m;
   }, 'neon signs');
@@ -374,7 +374,7 @@ function createNeon(phone, send) {
     }
   }
   function end() {
-    geo.setDrawRange(0, ni);
+    geo.setDrawRange(0, ni); roundPlaces(geo, P, 3, ni ? nv : 0);
     for (const [k, w] of [['position', 3], ['aU', 4]]) { const a = geo.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, nv * w); a.needsUpdate = true; }
     geo.index.clearUpdateRanges(); geo.index.addUpdateRange(0, ni); geo.index.needsUpdate = true;
   }

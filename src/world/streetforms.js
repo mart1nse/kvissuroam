@@ -14,7 +14,7 @@
 // that snaps shows the Blender shape too, while its weight, corners and bounces are the plain shape's (props.js makeBody).
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
-import { haze } from '../still.js';
+import { haze, roundPlaces } from '../still.js';
 import { grainy, metreUV } from './grain.js';
 import { WHOLE_FX } from './rpl/grassfx.js';
 import { RIGA } from '../city.js';
@@ -159,7 +159,10 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
         const look = same(low, im.material, 'in a look');
         look.receiveShadow = shadows;
         haze.inAside(im, false); haze.inAside(look, true);
-        const all = [im, look];
+        const all = [im, look], places = im.instanceMatrix.array.subarray(12);
+        roundPlaces(im, places, 16, 0);
+        if (!u.all.boundingSphere) u.all.computeBoundingSphere();
+        const ball = u.all.boundingSphere, room = (ball.center.length() + ball.radius) * 1.4 + 1;      // (a plate set higher has its post drawn out)
         if (shadows) {
           const twin = same(low, TWIN, 'shadow');
           twin.castShadow = true; twin.onBeforeShadow = twinShown; twin.onAfterShadow = twinHidden;
@@ -167,8 +170,8 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
           haze.inAside(twin, false);
           all.push(twin);
         }
-        for (const m of all) { m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; if (m !== look) m.visible = false; group.add(m); }
-        kits[name] = { im, look, twin: all[2] || null, cap, n: 0, reach: UNITS[name][phone ? 1 : 0], list: [] };
+        for (const m of all) { m.count = 0; m.boundingSphere = im.boundingSphere; m.matrixAutoUpdate = false; if (m !== look) m.visible = false; group.add(m); }
+        kits[name] = { im, places, room, look, twin: all[2] || null, cap, n: 0, reach: UNITS[name][phone ? 1 : 0], list: [] };
         if (jobs.late()) yield;
       }
       units = got; stale = true;
@@ -248,6 +251,7 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
     if (!n && !kit.n) return;
     kit.n = n;
     im.count = look.count = n; im.visible = n > 0;
+    roundPlaces(im, kit.places, 16, n, kit.room);          // (one ball for all three)
     if (twin) { twin.userData.shade = n; twin.visible = n > 0; }
     im.instanceMatrix.clearUpdateRanges();
     im.instanceMatrix.addUpdateRange(0, n * 16);

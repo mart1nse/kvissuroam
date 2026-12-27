@@ -13,6 +13,7 @@
 //   mirror too and on a phone (which has no such pass: there the sheet alone says that it is lit).
 import * as THREE from 'three';
 import { keepAlpha } from './fogblack.js';
+import { roundPlaces } from './still.js';
 
 export const FLOODS = 6;
 export const FLOOD_GLSL = /* glsl */ `
@@ -154,15 +155,24 @@ export function createFloods(scene, list, { phone = false, name = 'floodlight in
   g.instanceCount = H.length;
   const V = { uCam: { value: new THREE.Vector3() }, uFar: { value: 900 }, uK: { value: 0 } };
   const mesh = new THREE.Mesh(g, keepAlpha(new THREE.ShaderMaterial({ name, uniforms: V, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
-  mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false;
+  mesh.name = name; mesh.renderOrder = 4; mesh.visible = false;
   scene.add(mesh);
   const view = new THREE.Frustum(), m = new THREE.Matrix4(), pick = [];
+  // (the ball round the light in the air of those near enough to show, so the frame, a look or a mirror that sees none of them does not draw the sheets; none near, and nobody does)
+  const some = new Float32Array(H.length * 3); let wide = 0;
+  H.forEach((f, i) => { wide = Math.max(wide, at[i * 4 + 3], how[i * 4] * 1.12); });
+  const around = (p, far) => {
+    let n = 0;
+    for (let i = 0; i < H.length; i++) { const f = H[i]; if ((f.x - p.x) ** 2 + (f.z - p.z) ** 2 < far * far) { some[n * 3] = f.x; some[n * 3 + 1] = f.y[0]; some[n * 3 + 2] = f.z; n++; } }
+    roundPlaces(g, some, 3, n, wide * 1.5);
+  };
   let amount = 0;
   return {
     mesh, list: L, get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); }, get lit() { return amount > 0.01 && U.uFloods.value > 0; },
     update(camera, far) {
       mesh.visible = amount > 0.01;
       V.uCam.value.copy(camera.position); V.uK.value = amount * (phone ? 0.34 : 0.22); V.uFar.value = Math.max(300, far * 1.4);
+      if (mesh.visible) around(camera.position, V.uFar.value);
       if (phone || !mesh.visible) { U.uFloods.value = 0; return; }
       // the ones in view, the greatest on the screen first
       camera.updateMatrixWorld();

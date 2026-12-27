@@ -261,7 +261,7 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     const more = await p.evaluate(() => { const g = __game, gl = g.renderer.getContext(), of = (text) => g.renderer.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes(text)).length; return [of('vec3 beam(int'), of('varying vec2 vGlow'), gl.getError(), g.carLights.count]; });
     check(name, (lit + again) / 2 > dark * 1.08, `our car's lamps light the ground before it (brightness ${lit.toFixed(1)} and ${again.toFixed(1)} with them, ${dark.toFixed(1)} without)`);
     check(name, more[0] === 1 && more[1] === 1 && !more[2] && more[3] > 0 && !errs.length, `one program that lays their light on (${more[0]}) and one for the lamps (${more[1]}), graphics error ${more[2]}, ${more[3]} lamps drawn`);
-    // and what shows of it in the air (CAR_AIR there): in clear air two beams, dark between them (none in Rapla's bright evening), and an even glow round the car where something hangs in it (a bank of the test's own, src/thickair.js), in the light
+    // and what shows of it in the air (CAR_AIR there): in clear air two beams, dark between them, and an even glow round the car where something hangs in it (a bank of the test's own, src/thickair.js), in the light
     // worked out small, by the one program that light has
     const air = async (v, thick) => {
       await p.evaluate(async ([v, thick]) => {
@@ -289,11 +289,8 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
       });
     };
     const clear = await air(1, 0), some = await air(1, 1), none = await air(0, 1), back = await air(1, 1);
-    if (name === 'estoniaRapla') check(name, clear.on === 0 || clear.there > 0, `none of their light in clear air (${clear.on} where it is ${clear.there.toFixed(3)} thick by itself)`);
-    else {
-      const [l, m, r] = clear.spots.map((v, i) => v - none.spots[i]);
-      check(name, clear.on > 0 && Math.min(l, r) > 2 && Math.min(l, r) > 1.25 * m, `two beams in clear air, dark between them (${l.toFixed(1)} and ${r.toFixed(1)} of 255, ${m.toFixed(1)} in the middle)`);
-    }
+    const [l, m, r] = clear.spots.map((v, i) => v - none.spots[i]);
+    check(name, clear.on > 0 && Math.min(l, r) > 2 && Math.min(l, r) > 1.25 * m, `two beams in clear air, dark between them (${l.toFixed(1)} and ${r.toFixed(1)} of 255, ${m.toFixed(1)} in the middle)`);
     check(name, some.on > 0 && none.on === 0 && Math.min(some.mean, back.mean) > Math.max(none.mean, clear.there > 0 ? 0 : clear.mean) + 0.2, `a glow of it where the air is thick (${some.mean.toFixed(2)} and ${back.mean.toFixed(2)} of 255 on the whole with it, ${none.mean.toFixed(2)} without)`);
     check(name, some.programs === 1 && back.programs === 1 && !back.gl && !errs.length, `by the one program of the light there is (${some.programs} and ${back.programs}, graphics error ${back.gl})`);
   }

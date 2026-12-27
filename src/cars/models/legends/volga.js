@@ -41,7 +41,7 @@ export const buildVolga = () => classic({
   tails: [['chrome', [[0.693, 0.585], [0.803, 0.585], [0.803, 0.93], [0.693, 0.93]]], ['amber', [[0.704, 0.82], [0.792, 0.82], [0.792, 0.919], [0.704, 0.919]]],
     ['reflector', [[0.704, 0.68], [0.792, 0.68], [0.792, 0.814], [0.704, 0.814]]], ['lens', [[0.704, 0.596], [0.792, 0.596], [0.792, 0.674], [0.704, 0.674]]]],
   rearBits: [['chrome', [[-0.01, 0.618], [0.64, 0.618], [0.64, 0.64], [-0.01, 0.64]]], ['chrome', [[-0.01, 0.925], [0.64, 0.925], [0.64, 0.94], [-0.01, 0.94]]]],
-  plate: { f: 0.345, fo: 0.02, r: 0.74, text: '00-24 LV', black: true, w: 0.44 }, mirror: { z: -0.6, y: 0.975, w: 0.11, h: 0.1, out: 0.1 },
+  plate: { f: 0.345, fo: 0.02, r: 0.74, text: 'VL-0024', black: true, w: 0.44 }, mirror: { z: -0.6, y: 0.975, w: 0.11, h: 0.1, out: 0.1 },
   art: { grille: (g, w, h) => {      // the teeth: bright, rounded, forty over the whole width, and black round the lamps
     g.fillStyle = '#060708'; g.fillRect(0, 0, w, h);
     const e = w * 0.115, n = 37, p = (w - e * 2) / n;

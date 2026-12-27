@@ -27,6 +27,7 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
 6. `paint.py heights.npz rgb.tif`: the ground picture there anew, four tiles a square (a forest from above is a dark carpet under trees that stand there themselves), and
    the colours the tall grass takes. After `ground.py`.
 7. `line.py`: the worn line, the grid's launches, the tyre marks and the sealed cracks (`public/data/riga/bikernieki-line.json`). The drives are made up until laps are logged.
+   Then `dryline.py` (27 Dec 2026): the middle of that worn line into `src/world/riga/bikdry.json`, where the road has dried under the cars (`src/world/riga/dry.js`).
 8. `kerb.py`, `graffiti.py`: the two pictures (a metre of kerb a square; six painted panels of the yard's wall and five pieces, all invented, no letters or names).
    `blender/<file>.py` with the venv's Python: `walls`, `fences`, `pit`, `posts`, `stands`, `graffiti`, `back`, `more` -> `public/data/riga/bake/bik<file>.bin` (`bik.py` is their kit).
    `node tools/riga/bikernieki/lab.mjs` takes pictures of single models.

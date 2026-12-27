@@ -329,6 +329,12 @@ function physHook() {
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
 export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, spread = 3, apart = true, phone = false, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true, live = false } = {}) {
   let offKey = NaN;      // (the `mirror` the sky's picture was last written with, the mirror off)
+  // (how strong the pictures are written: a round keeps the figure it began with, and what reads the environment at its true
+  // strength, the wet road, the pools, the windows, divides by the figure of what is SHOWN (`strength` below, poolGain in main.js).
+  // Until 27 Dec 2026 it divided by the slider's new figure at once, up to some seconds before a picture was written with it,
+  // and the road beside the car changed as the paint's slider moved: Martin, "i think car mirroring also changed some parts of
+  // the orad mirrors")
+  let mRound = mirror.value, mShown = mirror.value, mWas = mirror.value;
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -455,7 +461,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     // over its horizon, so a lower graphics level keeps the clear coat's gloss; the last level, all the scene's soft
     // light, stays the sky's own. Martin, 17 Dec 2026: "is it possible to at least give full glossy look on all
     // levels? ... as soon as it goes of it is somewhat matte again"; offGloss false, ?offgloss=0, the sky alone at 1.)
-    U.uMirror.value = on || offGloss ? 1 + (mirror.value - 1) * (lod < 2 ? 1 : 0.4 * (1 - lod / last)) : 1;
+    U.uMirror.value = on || offGloss ? 1 + ((on ? mRound : mirror.value) - 1) * (lod < 2 ? 1 : 0.4 * (1 - lod / last)) : 1;
     U.uRidge.value = on || !offGloss ? 0 : 1 - lod / last;
     if (!on) offKey = mirror.value;
     renderer.autoClear = false;
@@ -467,6 +473,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   // program and no uniform knows.
   function change() {
     wasAt.copy(shownAt); shownAt.copy(doneAt); roadAt();
+    mWas = mShown; mShown = mRound;
     const a = renderer.properties.get(env.texture), b = renderer.properties.get(stage.texture);
     const t = a.__webglTexture, k = floorShown;
     a.__webglTexture = b.__webglTexture; floorShown = floorHidden;
@@ -486,7 +493,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   const ONE = ALL.map((f) => [f]), DOWN = [3];
   let floorShown = NaN, floorHidden = NaN, floorRest = NaN;
   function floorLevels() {
-    const key = mirror.value * 1000 + renderer.toneMappingExposure;
+    const key = mRound * 1000 + renderer.toneMappingExposure;
     if (key === floorHidden) return;
     floorHidden = key;
     for (let lod = 0; lod < last; lod++) level(lod, true, DOWN, stage);
@@ -567,7 +574,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     CAR_ROAD.at.value.set(shownAt.x, shownAt.y, shownAt.z, g);
     CAR_ROAD.was.value.set(wasAt.x, wasAt.y, wasAt.z, g);
   }
-  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; roadAt(); floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
+  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; roadAt(); floorShown = NaN; mWas = mShown = mirror.value; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
   // another sky (its environment, as createEnvironment makes it: src/sky/styles.js, a page whose sky changes its colours): its
   // softest level, all the scene's soft light, goes into every picture kept; the rest at the next round, or now while the paint
   // holds the sky alone
@@ -606,7 +613,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   }
   // the round's last writing: the floor if it is due, and the change to come
   function lastly() {
-    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); shownAt.copy(nextAt); roadAt(); return; }
+    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); shownAt.copy(nextAt); roadAt(); mWas = mShown = mRound; return; }
     if (test === 'looks') return;
     doneAt.copy(nextAt);
     floorLevels();
@@ -626,7 +633,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     const g = floor ? floor(x, z) : NaN;
     if (g > y - 0.5 && g < y + 3) y = g + 0.5;
     rig.position.set(x, y, z); nextAt.set(x, y, z);
-    begunAt.set(at.x, at.y, at.z);
+    begunAt.set(at.x, at.y, at.z); mRound = mirror.value;
     rig.updateMatrix(); rig.updateMatrixWorld(true);
     if (Math.abs(view - far) > 1) { far = view; for (const c of rig.children) { c.far = far; c.updateProjectionMatrix(); } }
     since = 0;
@@ -638,6 +645,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     get on() { return on; }, set on(v) { on = !!v; },
     // does the environment hold something of the place now (not the sky alone)? and the rounds finished
     get holds() { return holds; },
+    // the `mirror` the paint's picture holds just now, between two rounds' while one fades into the next
+    get strength() { return mWas + (mShown - mWas) * (FADE ? ENV_FADE.k.value : 1); },
     get rounds() { return rounds; },
     // where the picture shown was taken from (meaningful while `holds`)
     get at() { return shownAt; },
@@ -703,11 +712,11 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
       // begun only once it has gone 0.3 m from where the last one was taken, or every STILL_EVERY s for what moves round
       // it (another car going by). At the grid, the garage's door, a stop: the round's 14 drawings and writes go to
       // about one in eight.
-      if (step === 0 && holds && !test && since < STILL_EVERY) {
+      if (step === 0 && holds && !test && since < STILL_EVERY && mRound === mirror.value) {
         const dx = at.x - begunAt.x, dz = at.z - begunAt.z, dy = at.y - begunAt.y;
         if (dx * dx + dz * dz < 0.09 && Math.abs(dy) < 0.5 && Math.abs(view - far) <= 1) { stood++; return; }
       }
-      if (step === 0 && holds && !test && since < SLOW_EVERY && (calm || vel.x * vel.x + vel.z * vel.z < SLOW_V2)) { slowed++; return; }
+      if (step === 0 && holds && !test && since < SLOW_EVERY && mRound === mirror.value && (calm || vel.x * vel.x + vel.z * vel.z < SLOW_V2)) { slowed++; return; }
       const todo = STEPS[step], looks = todo.look >= 0 && !upKept(todo.look), writes = todo.sharp.length > 0 || todo.soft.length > 0;
       const turn = turns[looks ? 0 : 1];
       if ((looks || writes) && turn.waits(left)) return;      // (still due in the next frame)

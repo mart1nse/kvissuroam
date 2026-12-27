@@ -37,8 +37,8 @@ EC, EHEAD, EROOF, ETOP = 4.5, 4.25, 19.9, 20.75          # (the office block's c
 GAP = (88.8, 100.5)                                      # (the way through under the south wing)
 DARK, DARK2, WIN, GOLD, SLAT, BLACK, PALE = 0x3f3d40, 0x4a474a, 0x4d6478, 0xc09a4e, 0xe4e3df, 0x2b2b2e, 0xb9b8b4
 STONE, FELT, SOLAR, ROOFC, CAP, RIB = 0x66686c, 0x8b8e92, 0x2f3d60, 0xd9dadb, 0xc9cdd0, 0x38373b
-WHITE, OAK, OAK2, SLAB, CARPET, STEEL, GREEN = 0xf1ede6, 0xc79a6b, 0xb0804f, 0xcfc7bb, 0x7f8595, 0x34363b, 0x5e7f57
-for g in ('slabs', 'boards', 'render', 'wood'): parts.GRAIN[f'lit {g}'] = parts.GRAIN.get(g, 1.6)
+WHITE, OAK, OAK2, SLAB, CARPET, STEEL, GREEN = 0xf1ede6, 0xc79a6b, 0xb0804f, 0xd3d1cc, 0x7f8595, 0x34363b, 0x5e7f57
+for g in ('slabs', 'boards', 'render', 'wood', 'concrete'): parts.GRAIN[f'lit {g}'] = parts.GRAIN.get(g, 1.6)
 parts.GRAIN['clear'] = 1.0
 rnd = random.Random(26)
 K = {}
@@ -331,7 +331,7 @@ def partition(k, a, b, out, look, ceil, room):
     glass, doors, x = [], [], 0.0
     kinds = {'door glass': ((0.5, 1.5, 'd'), (2.0, L - 0.6, 'g')), 'glass door': ((0.6, L - 2.2, 'g'), (L - 1.6, L - 0.6, 'd')), 'pin': ((L / 2 - 0.5, L / 2 + 0.5, 'd'),), 'wood': ((L - 2.1, L - 1.1, 'd'),), 'slats': ((L / 2 - 1.0, L / 2 + 1.0, 'd'),),
              'white': ((1.0, 2.0, 'd'),), 'glass': ((0.4, L - 0.4, 'g'),), 'wall': (), 'gold': ()}[look]
-    part, col = {'wood': ('lit boards', OAK), 'slats': ('lit wood', OAK2), 'pin': ('lit render', 0xb9c4bd), 'gold': ('lit render', 0xe0b04a)}.get(look, ('lit render', WHITE))
+    part, col = {'wood': ('lit boards', OAK), 'slats': ('lit wood', OAK2), 'pin': ('lit render', FELT), 'gold': ('lit render', 0xe0b04a)}.get(look, ('lit concrete', BARE))
     if L < 2.6: kinds = ()
     for s0, s1, w in (*kinds, (L, L, 'e')):
         if s0 > x: inner(k, l, x, s0, FLOOR, ceil, part, col)
@@ -383,6 +383,7 @@ def chair(k, u, v, way, col):
     l = Line((u - way[0] * 0.22, v - way[1] * 0.22), (u + way[0] * 0.22, v + way[1] * 0.22), (-way[1], way[0]))
     l.block(k, 'lit render', 0, 0.44, -0.22, 0.22, FLOOR + 0.42, FLOOR + 0.47, col); l.block(k, 'lit render', 0, 0.44, 0.19, 0.23, FLOOR + 0.47, FLOOR + 0.86, col, 'b')
     l.block(k, 'lit render', 0.18, 0.26, -0.04, 0.04, FLOOR, FLOOR + 0.42, STEEL, 'tb')
+BARE, ASH, BLACK, FELT, MESH = 0xb3b2ad, 0xd8cdb8, 0x26272a, 0x5d6b3c, 0x3a3b3e        # (concrete left bare, pale slats, black steel, the steps' green felt, the ceilings' black mesh)
 SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 
 
@@ -420,8 +421,64 @@ def sofa(k, u, v, way, w, col):
     post(u, v, w / 2 + 0.05, 0.47, FLOOR + 1.0, way)
 
 
-def column(k, u, v, y0, y1, part='lit render', col=0xdad6ce, r=0.26, foot=None):
-    k.lathe(part, u, v, [(r, y0), (r, y0 + 1.2), (r, (y0 + y1) / 2), (r, y1)], col, 12, cap=False); post(u, v, r * 0.9, r * 0.9, y1 - 0.1)
+def column(k, u, v, y0, y1, part='lit concrete', col=BARE, r=0.3, foot=None):
+    """A square column of bare concrete on a black foot."""
+    for y, z, c, q in ((y0, y0 + 0.12, BLACK, r + 0.015), (y0 + 0.12, y0 + 1.3, col, r), (y0 + 1.3, (y0 + y1) / 2 + 0.4, col, r), ((y0 + y1) / 2 + 0.4, y1, col, r)): k.box(part if c != BLACK else 'lit render', u - q, u + q, v - q, v + q, y, z, c, 'tb')
+    post(u, v, r, r, y1 - 0.1)
+
+
+def fence(k, l, s0, s1, y0, y1=None, h=1.08, o=0.0, gap=0.13):
+    """The house's own railing: flat black bars set askew, one leaning this way and the next that, under a dark rail."""
+    y1 = y0 if y1 is None else y1; n = max(2, round((s1 - s0) / gap)); Y = lambda s: y0 + (y1 - y0) * (s - s0) / (s1 - s0)
+    for i in range(n):
+        a, b = s0 + (s1 - s0) * (i + 0.5) / n, 0.055 * (1 if i % 2 else -1); k.bar('lit render', l.P(a - b, o, Y(a) - 0.12), l.P(a + b, o, Y(a) + h), 0.012, 0.045, BLACK, 'az')
+    k.bar('lit wood', l.P(s0, o, y0 + h + 0.02), l.P(s1, o, y1 + h + 0.02), 0.06, 0.05, 0x4a3a30, ''); k.bar('lit render', l.P(s0, o, y0 - 0.1), l.P(s1, o, y1 - 0.1), 0.03, 0.05, BLACK, 'az')
+
+
+def slatted(k, l, y0, y1, floors):
+    """The wall over the long hall: pale slats of uneven length upright before grey, and ribbons of windows in dark frames between them."""
+    L = l.L; wins = []
+    for f, y in enumerate(floors):
+        s = 1.2 + 2.3 * (f % 2)
+        while s < L - 4:
+            w = (6.4, 3.6, 9.2, 5.0)[(f * 2 + len(wins)) % 4]; e = min(L - 0.8, s + w); wins.append((s, e, y + 0.95 + 0.12 * (len(wins) % 3), y + 2.65)); s = e + (1.5, 2.6, 1.1)[len(wins) % 3]
+    inner(k, l, 0, L, y0, y1, 'lit render', 0x8e9298, 2.4, tuple(y0 + 1.45 * i for i in range(1, 9)))
+    for a, b, c, d in wins:
+        n = max(1, round((b - a) / 1.15)); warm = (0xe9d6c8, 0xd8d3cf, 0xf0dcc0, 0xb9bcc6)[int(a * 7) % 4]
+        k.face('lamp', [l.P(a, 0.03, c), l.P(b, 0.03, c), l.P(b, 0.03, d), l.P(a, 0.03, d)], lambda u, v, y, c=c, d=d, w=warm: dim(w, 0.5 + 0.42 * (y - c) / (d - c)), l.N, lit=True)
+        for q, z in ((c - 0.06, c), (d, d + 0.06)): l.block(k, 'lit render', a - 0.05, b + 0.05, 0.02, 0.14, q, z, BLACK, 'ib')
+        for i in range(n + 1): x = a + (b - a) * i / n; l.block(k, 'lit render', x - 0.035, x + 0.035, 0.02, 0.12, c, d, BLACK, 'itb')
+        for i in range(n):
+            if (i * 3 + int(a)) % 4 == 1: x = a + (b - a) * (i + 0.5) / n; k.face('lit render', [l.P(x - 0.3, 0.05, c), l.P(x + 0.3, 0.05, c), l.P(x + 0.26, 0.05, c + 0.55), l.P(x - 0.26, 0.05, c + 0.55)], (0x5f7f86, 0x55585f)[i % 2], l.N)      # (a chair's back at the glass)
+    N = round(L / 0.27); H_ = y1 - y0
+    for i in range(N):
+        x = (i + 0.5) * L / N; cuts = [(c - 0.1, d + 0.1) for a, b, c, d in wins if a - 0.1 < x < b + 0.1 and i % 9]; y = y0 + 0.05 + 0.22 * (i % 5); seams = [y0 + H_ * q + 0.24 * ((i + 3 * j) % 6) for j, q in enumerate((0.3, 0.62))]
+        for lo, hi in zip([y, *[q + 0.03 for q in seams]], [*seams, y1 - 0.05]):
+            for c, d in sorted(cuts):
+                if c < hi and d > lo:
+                    if c - lo > 0.15: l.block(k, 'lit wood', x - 0.045, x + 0.045, 0.0, 0.09, lo, c, dim(ASH, 0.9 + 0.2 * ((i * 7) % 5) / 5), 'itb')
+                    lo = d
+            if hi - lo > 0.15: l.block(k, 'lit wood', x - 0.045, x + 0.045, 0.0, 0.09, lo, hi, dim(ASH, 0.9 + 0.2 * ((i * 7) % 5) / 5), 'itb')
+
+
+def blades(k, poly, y, gap=0.62, h=0.3, w=0.05):
+    """Boards on edge hung close under the ceiling, across the way in, row by row."""
+    u0, v0, u1, v1 = poly.bounds; v = v0 + gap / 2; i = 0
+    while v < v1:
+        g = poly.intersection(LineString([(u0, v), (u1, v)]))
+        for q in getattr(g, 'geoms', [g]):
+            if q.is_empty or q.length < 0.6: continue
+            (a, _), (b, _) = q.coords[0], q.coords[-1]; a, b = min(a, b), max(a, b); n = max(1, round((b - a) / 3.2)); s0 = 0.5 * (i % 3)
+            for j in range(n): p, e_ = a + (b - a) * j / n + (0.04 if (j + i) % 2 else 0), a + (b - a) * (j + 1) / n - 0.04; k.box('lit wood', p, e_, v - w / 2, v + w / 2, y - h - 0.08 * ((i + j) % 3), y - 0.02, OAK, 't')
+        v += gap; i += 1
+
+
+def slatbench_(k, u, v, w, d, way):
+    """A low broad bench of pale board over upright slats."""
+    l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (-way[1], way[0])); l.block(k, 'lit render', 0.1, w - 0.1, -d / 2 + 0.08, d / 2 - 0.08, FLOOR, FLOOR + 0.36, BLACK, 'b'); l.block(k, 'lit wood', 0, w, -d / 2, d / 2, FLOOR + 0.36, FLOOR + 0.44, 0xd9b98c)
+    for m, L in ((l, w), (Line(l.b, l.a, (-l.n[0], -l.n[1])), w)):
+        for i in range(round(L / 0.11)): x = 0.05 + i * 0.11; m.block(k, 'lit wood', x, x + 0.055, d / 2 - 0.08, d / 2 - 0.03, FLOOR + 0.05, FLOOR + 0.36, OAK, 'itb')
+    post(u, v, w / 2, d / 2, FLOOR + 0.5, way)
 
 
 def ring(k, u, v, y, r, col=0xfff0d6):
@@ -439,23 +496,20 @@ def ring(k, u, v, y, r, col=0xfff0d6):
 WELL = (40.0, 88.0, 13.2, 17.4)
 def well():
     k = kit('in_n'); u0, u1, v0, v1 = WELL; Y = [CEIL, 9.0, 13.3, 17.6]
-    for l in (Line((u0, v0), (u1, v0), (0, 1)), Line((u1, v1), (u0, v1), (0, -1)), Line((u0, v1), (u0, v0), (1, 0)), Line((u1, v0), (u1, v1), (-1, 0))):
-        n = max(1, round(l.L / 4))
+    for l in (Line((u0, v0), (u1, v0), (0, 1)), Line((u1, v1), (u0, v1), (0, -1))): slatted(k, l, CEIL - 0.25, 17.6, Y[:-1]); strip(k, l.P(0.3, 0.12, 0)[:2], l.P(l.L - 0.3, 0.12, 0)[:2], 17.55, 0.08, 0.8)
+    for l in (Line((u0, v1), (u0, v0), (1, 0)), Line((u1, v0), (u1, v1), (-1, 0))):                      # (at its ends the floors look into it over black railings, warm wood behind them)
         for f, y in enumerate(Y[:-1]):
-            z = Y[f + 1]; r = 1.7
-            for i in range(n):
-                a, b = l.L * i / n, l.L * (i + 1) / n; q = lambda s, o, y: l.P(s, -o, y)
-                k.face('lit boards', [q(a, 0, y), q(b, 0, y), q(b, 0, y + 1.65), q(a, 0, y + 1.65)], OAK, l.N)
-                k.face('lit render', [q(a, 0, y + 1.65), q(b, 0, y + 1.65), q(b, 0.2, y + 1.65), q(a, 0.2, y + 1.65)], WHITE, (0, 0, 1))
-                k.face('lit render', [q(a, r, y + 0.7), q(b, r, y + 0.7), q(b, r, z), q(a, r, z)], mixed(WHITE, SEATS[(i + f) % 6], 0.35), l.N)
-                k.face('lit render', [q(a, 0, z), q(b, 0, z), q(b, r, z), q(a, r, z)], WHITE, (0, 0, -1))
-                if i and n > 2: l.block(k, 'lit render', a - 0.1, a + 0.1, -0.3, -0.1, y + 1.65, z, WHITE, 'tb')
-            if l.L > 10: strip(k, l.P(0.5, -1.0, 0)[:2], l.P(l.L - 0.5, -1.0, 0)[:2], z - 0.02, 0.1, 0.7)
-    for i in range(24):                                                # (the glass over it: the evening sky, between its ribs)
-        a, b = u0 + (u1 - u0) * i / 24, u0 + (u1 - u0) * (i + 1) / 24
-        k.face('lamp', [(a, v0 - 1.7, 17.6), (b, v0 - 1.7, 17.6), (b, v1 + 1.7, 17.6), (a, v1 + 1.7, 17.6)], lambda u, v, y: mixed(0xc6cdea, 0xf0cfd6, (v - 11) / 9), (0, 0, -1), lit=True)
-        k.box('lit render', a - 0.05, a + 0.05, v0 - 1.7, v1 + 1.7, 17.35, 17.6, WHITE, 'tns')
-    for u in np.arange(u0 + 1, u1, 2.0): LAMPS.append((u, (v0 + v1) / 2, 17.0, 5.0))
+            z = Y[f + 1]; r = 2.4; q = lambda s, o, y: l.P(s, -o, y); L = l.L
+            k.face('lit render', [q(0, 0, y - 0.3), q(L, 0, y - 0.3), q(L, 0, y + 0.35), q(0, 0, y + 0.35)], WHITE, l.N); k.face('lit slabs', [q(0, 0, y + 0.35), q(L, 0, y + 0.35), q(L, r, y + 0.35), q(0, r, y + 0.35)], SLAB, (0, 0, 1)); k.face('lit render', [q(0, 0, z - 0.3), q(L, 0, z - 0.3), q(L, r, z - 0.3), q(0, r, z - 0.3)], MESH, (0, 0, -1))
+            for i in range(4): a, b = L * i / 4, L * (i + 1) / 4; k.face('lit boards' if i % 2 else 'lamp', [q(a, r, y + 0.35), q(b, r, y + 0.35), q(b, r, z - 0.3), q(a, r, z - 0.3)], 0xd9a95f if i % 2 else 0x9c8a78, l.N, **({} if i % 2 else {'lit': True}))
+            for x in (0, L): k.face('lit render', [q(x, 0, y + 0.35), q(x, r, y + 0.35), q(x, r, z - 0.3), q(x, 0, z - 0.3)], 0x55575c, (l.d[0] * (1 if x == 0 else -1), l.d[1] * (1 if x == 0 else -1), 0))
+            fence(k, l, 0, L, y + 0.4, o=-0.06); strip(k, l.P(0.4, -1.2, 0)[:2], l.P(L - 0.4, -1.2, 0)[:2], z - 0.32, 0.1, 1.2)
+    n = 40                                                             # (the glass over it on close dark ribs: the evening sky)
+    for i in range(n):
+        a, b = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+        k.face('lamp', [(a, v0, 17.6), (b, v0, 17.6), (b, v1, 17.6), (a, v1, 17.6)], lambda u, v, y: mixed(0xc6cdea, 0xf0cfd6, (v - 11) / 9), (0, 0, -1), lit=True)
+        k.box('lit render', a - 0.06, a + 0.06, v0, v1, 17.25, 17.6, 0x4a4e54, 'tns')
+    for u in np.arange(u0 + 1, u1, 2.0): LAMPS.append((u, (v0 + v1) / 2, 17.0, 6.0))
 
 
 def inside():
@@ -465,10 +519,18 @@ def inside():
     ways = MAIN.difference(unary_union([closed['in_n'], closed['in_s']])).buffer(0)
     nor, sou = ways.intersection(box(0, 0, 130, 45)), ways.intersection(box(0, 45, 130, 130))
     lane = unary_union([box(30, 12.6, 111, 18.0), box(45.2, 1, 51.2, 32)])     # (warm stone where one walks, oak in the foyer round it)
-    stone = nor.intersection(unary_union([lane, box(51.6, 0, 130, 32)])); tiles(n, 'lit slabs', stone, FLOOR, 1.3, SLAB, 1); tiles(n, 'lit boards', nor.difference(stone), FLOOR, 1.3, 0xd2a878, 1)
-    tiles(s, 'lit slabs', sou, FLOOR, 1.3, SLAB, 1); tiles(s, 'lit boards', PAVILION, FLOOR, 1.3, 0xd2a878, 1)
+    stone = nor.intersection(unary_union([lane, box(51.6, 0, 130, 32)])); tiles(n, 'lit concrete', stone, FLOOR, 1.3, SLAB, 1); tiles(n, 'lit concrete', nor.difference(stone), FLOOR, 1.3, SLAB, 1)
+    tiles(s, 'lit concrete', sou, FLOOR, 1.3, SLAB, 1); tiles(s, 'lit boards', PAVILION, FLOOR, 1.3, 0xd2a878, 1)
     hole = box(WELL[0], WELL[2], WELL[1], WELL[3])
-    tiles(n, 'lit render', nor.difference(hole), CEIL, 1.7, WHITE, -1); tiles(s, 'lit render', sou, CEIL, 1.7, WHITE, -1); tiles(s, 'lit render', PAVILION, CEIL, 1.7, WHITE, -1)
+    tiles(n, 'lit render', nor.difference(hole), CEIL, 1.7, lambda u, v, y: 0x8f7a5e if u < 45 else MESH, -1); tiles(s, 'lit render', sou, CEIL, 1.7, MESH, -1); tiles(s, 'lit render', PAVILION, CEIL, 1.7, 0x8f7a5e, -1)
+    # over the foyer, and in the pavilion, boards on edge; elsewhere black mesh in a dark grid with the lamps behind it
+    foy = nor.intersection(box(0, 0, 45, 45)).difference(hole.buffer(0.2)).buffer(-0.15); blades(n, foy, CEIL); blades(s, PAVILION.buffer(-0.3), CEIL)
+    for g, k in ((nor.difference(hole).intersection(box(45, 0, 130, 45)), n), (sou, s)):
+        u0, v0, u1, v1 = g.bounds
+        for cut_ in [LineString([(u, v0), (u, v1)]) for u in np.arange(math.ceil(u0 / 2.4) * 2.4, u1, 2.4)] + [LineString([(u0, v), (u1, v)]) for v in np.arange(math.ceil(v0 / 2.4) * 2.4, v1, 2.4)]:
+            q = g.intersection(cut_)
+            for t in getattr(q, 'geoms', [q]):
+                if t.geom_type == 'LineString' and t.length > 0.5: k.bar('lit render', (*t.coords[0], CEIL - 0.03), (*t.coords[-1], CEIL - 0.03), 0.09, 0.06, 0x17181a, 'azt')
     ew_ways = OFF.difference(closed['in_e']).buffer(0)
     tiles(o, 'lit slabs', ew_ways, FLOOR, 1.3, 0xb9b6b2, 1, ew); tiles(o, 'lit render', ew_ways, EC, 1.7, WHITE, -1, ew)
     tiles(s, 'lit boards', UNDER, CEIL + 0.02, 1.5, OAK2, -1)          # (the wooden underside over the way through)
@@ -493,16 +555,20 @@ def inside():
     # ---- the foyer: the broad steps one sits on, the desk, seats, plants
     for i in range(7):
         a = 27.0 + 0.78 * (7 - i); y = FLOOR + 0.42 * (i + 1)
-        l = Line((a, 27.0), (a, 17.2), (1, 0)); inner(n, l, 0, 9.8, y - 0.42, y, 'lit boards', OAK, 1.6); tiles(n, 'lit boards', box(a - 0.78, 17.2, a, 27.0), y, 1.6, OAK, 1)
+        l = Line((a, 27.0), (a, 17.2), (1, 0)); inner(n, l, 2.9, 9.8, y - 0.42, y, 'lit render', FELT, 1.6); tiles(n, 'lit render', box(a - 0.78, 17.2, a, 24.1), y, 1.6, dim(FELT, 1.12), 1)
+        for h_ in (0, 1): z = y - 0.21 * (1 - h_); x = a - 0.39 * h_; inner(n, Line((x, 27.0), (x, 24.1), (1, 0)), 0, 2.9, z - 0.21, z, 'lit slabs', 0xdedbd3, 1.5); tiles(n, 'lit slabs', box(a - 0.78, 24.1, x, 27.0), z, 1.6, 0xe6e3dc, 1)
+        n.face('lit render', [(a - 0.78, 24.1, y - 0.42), (a, 24.1, y - 0.42), (a, 24.1, y), (a - 0.78, 24.1, y)], FELT, (0, 1, 0)); n.box('lit render', a - 0.02, a + 0.004, 19.0, 19.1, y - 0.24, y - 0.16, WHITE)
         for v in (17.2, 27.0): n.face('lit render', [(27, v, y - 0.42), (a, v, y - 0.42), (a, v, y), (27, v, y)], WHITE, (0, v - 22, 0))
         if i in (1, 3): 
             for q in range(3): v = 18.6 + 2.9 * q + 0.9 * rnd.random(); n.box('lit render', a - 0.62, a - 0.16, v, v + 0.5, y, y + 0.1, SEATS[(q + i) % 6])
+    st = Line((27.0 + 0.78 * 7, 27.0), (27.0, 27.0), (0, 1)); fence(n, st, 0, st.L, FLOOR + 0.15, FLOOR + 2.95, 1.0, -0.06)
     A, B = (27.0 + 0.78 * 7, 17.2), (27.0 + 0.78 * 7, 27.0); both(A, B, (1, 0), 4.6); both((27, 17.2), A, (0, -1), 4.6); both((27, 27.0), B, (0, 1), 4.6)
-    l = Line((37.6, 27.6), (43.2, 27.6), (0, -1)); l.block(n, 'lit boards', 0, 5.6, -0.4, 0.4, FLOOR, FLOOR + 1.05, OAK, 'b'); l.block(n, 'lit render', -0.08, 5.68, -0.46, 0.46, FLOOR + 1.05, FLOOR + 1.12, WHITE); post(40.4, 27.6, 2.85, 0.5, 2.4)
+    l = Line((37.6, 27.6), (43.2, 27.6), (0, -1)); l.block(n, 'lit concrete', 0, 5.6, -0.4, 0.4, FLOOR, FLOOR + 1.05, BARE, 'b'); l.block(n, 'lit render', -0.08, 5.68, -0.46, 0.46, FLOOR + 1.05, FLOOR + 1.12, WHITE); post(40.4, 27.6, 2.85, 0.5, 2.4)
     letters(n, Line((37.6, 31.0), (44.6, 31.0), (0, -1)), 6.2, 0.05, 3.0, 0.62, 'DELTA', 0xe0b04a, 0.16, 'lamp', back=True)
-    for u, v, w, l, c in ((3.0, 15.0, (0, 1), 2.2, 0), (3.0, 19.4, (0, 1), 2.2, 2), (3.0, 25.6, (0, 1), 2.2, 4), (34.0, 3.0, (1, 0), 2.4, 1), (38.6, 3.0, (1, 0), 2.4, 5), (101.5, 4.0, (1, 0), 2.4, 3), (106.5, 4.0, (1, 0), 2.4, 0), (89.0, 30.2, (1, 0), 2.2, 2)): sofa(n, u, v, w if v > 5 and v < 30 else (-w[0], w[1]), l, SEATS[c])
+    for u, v, w, l, c in ((3.0, 15.0, (0, 1), 2.2, 0), (3.0, 19.4, (0, 1), 2.2, 2), (3.0, 25.6, (0, 1), 2.2, 4), (34.0, 3.0, (1, 0), 2.4, 1), (38.6, 3.0, (1, 0), 2.4, 5), (101.5, 4.0, (1, 0), 2.4, 3), (106.5, 4.0, (1, 0), 2.4, 0), (89.0, 30.2, (1, 0), 2.2, 2)): slatbench_(n, u, v, l, 0.9, w)
     for u, v in ((29.0, 3.0), (42.8, 3.2), (3.0, 22.5), (3.4, 31.0), (35.4, 30.2), (99.0, 3.2), (97.4, 10.2), (92.4, 30.2), (87.0, 20.4)): plant(n, u, v, 1.5 + 0.4 * rnd.random()); post(u, v, 0.36, 0.36, 2.6)
     for u, v in ((36.4, 11.0), (9.6, 31.0), (22.8, 31.0), (36.4, 20.4), (9.6, 43.4), (100.4, 11.2)): column(n, u, v, FLOOR, CEIL)
+    for u in (57.0, 66.5, 81.0): slatbench_(n, u, 17.6, 2.6, 0.9, (1, 0))
     # the cafe on the river side: round tables, out of the way
     for u, v, c in ((3.2, 42.8, 0), (6.4, 43.2, 2), (3.4, 32.6, 4), (3.0, 103.5, 1), (3.2, 110.5, 3), (2.9, 117.5, 5), (11.2, 106.4, 2), (10.0, 113.2, 0)):
         k = n if v < 45 else s

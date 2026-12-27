@@ -9,3 +9,4 @@ $PY ground.py "$D/heights.npz" "$D/trees.npz"
 (cd ../../.. && $PY tools/race/track-woods.py bikernieki)
 $PY paint.py "$D/heights.npz" "$D/rgb.tif"
 $PY line.py
+$PY dryline.py

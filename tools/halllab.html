@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- A hall one drives into by itself (tools/tartu/blender/halls.py: its shapes, its light and its floors' shine), in some seconds instead of the game's minute, for work on a
+     recipe. On the dev server: /tools/halllab.html?city=helsinki&hall=station&view=u,v,y,tu,tv,ty[,fov] (metres in the hall's own frame, heights as the plan's); &phone=1 a phone's
+     light. Its plan is src/world/<map>/halls/<hall>.json (Tartu's src/world/tartu/<hall>plan.json). `shoot([...])` draws another view. The look over the picture, the cars and
+     what stands outside are the game's alone. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#8b90a8;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { DATA } from '/src/city.js';
+import { bakedModels, bakedMesh } from '/src/world/tln/bake.js';
+import { hallLight } from '/src/world/halllight.js';
+const q = new URL(performance.getEntriesByType('navigation')[0].name).searchParams, city = q.get('city') || 'tartu', hall = q.get('hall'), MAP = { helsinki: 'hel', hameenlinna: 'hml', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', riga: 'riga' }[city];
+const PLAN = await fetch(`/src/world/${MAP ? `${MAP}/halls/${hall}` : `tartu/${hall}plan`}.json`).then((r) => r.json()), FILE = `${PLAN.dir || 'tartu/bake'}/${PLAN.name}`, [mu, mv] = PLAN.mid || [0, 0];
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8b90a8); scene.add(new THREE.HemisphereLight(0xd6cfe6, 0x8a7a78, 2.4));
+const run = async (g) => { for (;;) { const s = g.next(); if (s.done) return s.value; if (s.value === 'wait') await new Promise((f) => setTimeout(f, 20)); } };
+let light = null;
+for (const file of [...(PLAN.inside ? [] : [FILE]), `${FILE}in`]) {
+  const M = await run(bakedModels(file));
+  if (PLAN.light && file !== FILE) light = await run(hallLight(file, PLAN.light, q.has('phone')));
+  for (const [id, parts] of Object.entries(M || {})) if (!id.startsWith('far')) for (const { part, geo } of parts) scene.add(bakedMesh(part, geo, { x: mu, z: mv, mat: light && geo.attributes.uv1 ? light.mat(part) : null }));
+}
+const cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 600);
+window.shoot = ([u, v, y, tu, tv, ty, fov = 60]) => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(u, y, v); cam.lookAt(tu, ty, tv); r.render(scene, cam); return r.info.render; };
+shoot((q.get('view') || '0,0,3,0,-10,3').split(',').map(Number)); document.title = 'ready';
+</script></body></html>

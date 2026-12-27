@@ -74,11 +74,11 @@ export function* bakedModels(name) {
   asked.delete(name);
   const buf = got.buf, n0 = new DataView(buf).getUint32(0, true), out = {};
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
-  const kinds = [...new Set(head.map((q) => (q.part.startsWith('curtain ') ? 'panes' : q.part.startsWith('lit ') ? q.part.slice(4) : q.part)))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
+  const kinds = [...new Set(head.map((q) => (q.part.startsWith('curtain ') ? 'panes' : q.part.startsWith('lit ') ? litKind(q.part) : q.part)))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
   askTiles(kinds);
   while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
   for (const k of kinds) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
-  for (const k of new Set(head.map((q) => (q.part.startsWith('lit art ') ? q.part.slice(8) : '')))) {
+  for (const k of new Set(head.map((q) => (q.part.startsWith('lit art ') ? litKind(q.part).slice(4) : '')))) {
     const pic = k && askArt(k);
     while (pic && pic.map === undefined && performance.now() - t0 < 2 * WAIT) yield 'wait';
     if (pic?.map && !pic.sent) { pic.sent = true; yield 'frame'; jobs.upload(pic.map); yield; }
@@ -91,6 +91,7 @@ export function* bakedModels(name) {
     geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(take(Int8Array, q.n * 4), 4), 3, 0, true));
     geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(take(Uint8Array, q.n * 4), 4), 3, 0, true));
     geo.setAttribute('uv', new THREE.Float16BufferAttribute(take(Uint16Array, q.n * 2), 2));
+    if (q.lm) geo.setAttribute('uv1', new THREE.BufferAttribute(take(Uint16Array, q.n * 2), 2, true));        // (its place in the hall's picture of light: src/world/halllight.js)
     geo.setIndex(new THREE.BufferAttribute(take(q.n < 65536 ? Uint16Array : Uint32Array, q.t * 3), 1));
     // (a tyre mark's colour is what it turns the ground's by, and each of its corners says it is one: multiply.js)
     if (q.part === 'skid') { geo.setAttribute('f', geo.getAttribute('color')); geo.setAttribute('k', new THREE.BufferAttribute(new Float32Array(q.n).fill(2), 1)); }
@@ -106,6 +107,8 @@ export function* bakedModels(name) {
 // the materials, one a part, shared by every model of every file (never disposed with one); copies have their own, with and
 // without colours of their own (three.js works a material's program out again each time it goes between such things)
 const mats = new Map();
+// (a hall's surface: 'lit slabs', or 'lit slabs~2' where it mirrors the hall's third room)
+const litKind = (part) => part.slice(4).split('~')[0];
 // (what a square is laid of: wet after rain with the street round it, Riga's AFTER RAIN)
 const UNDERFOOT = new Set(['setts', 'cobbles', 'flags', 'slabs', 'pavers', 'tarmac', 'grit']);
 // a place's own picture (its boards and banners): the faces of `part` lie in it, said before its models are set down; a part
@@ -115,6 +118,7 @@ export function ownPicture(part, map) { own.set(part, map); }
 // A hall's own painted picture (part 'lit art nevski' lies in bake/halls/nevskiart.webp: icons, painted pillars, a carpet; tools/tln/blender/artkit.py),
 // asked for by its models and there before them; a phone's is half as fine. Lit as the rest of the hall is, in its corners' colours.
 const arts = new Map();
+export const artOf = (kind) => arts.get(kind.slice(4))?.map || null;              // (kind: 'art nevski')
 function askArt(name) {
   const got = arts.get(name) || { map: undefined, sent: false };
   if (arts.has(name)) return got;
@@ -147,9 +151,9 @@ export function bakeMat(part, kind = '') {
   else if (part === 'line') m = thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   else if (part === 'mesh' || part === 'twine') m = woven(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), part);
   // (a hall's own surfaces, 'lit slabs', 'lit plaster': the light of its lamps, its windows and the walls round it is worked out in Blender and stands
-  // in the corners' colours, so nothing outside lights them; and glass to see a lit hall through)
-  else if (part.startsWith('lit art ')) m = new THREE.MeshBasicMaterial({ vertexColors: true, map: arts.get(part.slice(8))?.map || null });
-  else if (part.startsWith('lit ')) { const k = part.slice(4); m = new THREE.MeshBasicMaterial({ vertexColors: true }); m = TILES[k] ? tiled(m, k) : k === 'paint' ? m : grainy(m, k); }
+  // in the corners' colours, or in one picture a hall (halllight.js), so nothing outside lights them; and glass to see a lit hall through)
+  else if (part.startsWith('lit art ')) m = new THREE.MeshBasicMaterial({ vertexColors: true, map: artOf(litKind(part)) });
+  else if (part.startsWith('lit ')) { const k = litKind(part); m = new THREE.MeshBasicMaterial({ vertexColors: true }); m = TILES[k] ? tiled(m, k) : k === 'paint' ? m : grainy(m, k); }
   // (its colour is a hair bluer than grey: src/glass.js then gives it a third of a window's mirror, plain along the pane and next to none straight through it)
   else if (part === 'clear') { m = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }); m.color.setRGB(0.062, 0.062, 0.0664); m.userData.glassWin = true; oneGo(m); }
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -193,15 +197,15 @@ const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part)
   m.userData.ahead = true;                                       // (its buffers go to the card before it is first drawn: warm.js)
   m.name = `${name} ${part}`.trim();
   if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();         // (a shape made in the game: a phone has no corners to ask later)
-  cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv', ...(m.geometry.attributes.aPane ? ['aPane', 'aRoom'] : [])]);
+  cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv', ...(m.geometry.attributes.aPane ? ['aPane', 'aRoom'] : []), ...(m.geometry.attributes.uv1 ? ['uv1'] : [])]);
   cardOnlyIndex(m.geometry);
   m.updateMatrix(); m.matrixAutoUpdate = false;
   return m;
 };
 
 // a part standing once: at x, y, z, turned by yaw (its u along (cos yaw, -sin yaw), as every box of a Parts)
-export function bakedMesh(part, geo, { x = 0, y = 0, z = 0, yaw = 0, ...o } = {}) {
-  const m = new THREE.Mesh(geo, bakeMat(part));
+export function bakedMesh(part, geo, { x = 0, y = 0, z = 0, yaw = 0, mat = null, ...o } = {}) {
+  const m = new THREE.Mesh(geo, mat || bakeMat(part));        // (mat: a hall's, with its own light)
   m.position.set(x, y, z); m.rotation.y = yaw;
   if (ROOMS) placeRooms(geo, x, y, z, yaw);
   return settle(m, o, part);

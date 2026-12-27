@@ -35,9 +35,9 @@ def arch(s, w, y0, spring, rise=None, n=12, pointed=False):
 def disc(s, y, r, n=16): return Polygon([(s + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n)) for i in range(n)])
 
 
-def face(k, part, line, shape, size, col, o=0.0, lit=False, back=False):
-    """A stretch of wall of any outline, in squares small enough for its light (back: seen from behind)."""
-    N = line.I if back else line.N
+def face(k, part, line, shape, size, col, o=0.0, lit=False, back=False, up=False):
+    """A stretch of wall of any outline, in squares small enough for its light (back: seen from behind; up: its boards stand)."""
+    N = line.I if back else line.N; size *= 3 if part.startswith('lit') else 1      # (its light is a picture's: lightmap.py)
     for g in getattr(shape, 'geoms', [shape]):
         if g.is_empty or g.geom_type != 'Polygon' or g.area < 0.01: continue
         a0, b0, a1, b1 = g.bounds; nu, nv = max(1, math.ceil((a1 - a0) / size)), max(1, math.ceil((b1 - b0) / size))
@@ -48,7 +48,8 @@ def face(k, part, line, shape, size, col, o=0.0, lit=False, back=False):
                     if r.geom_type != 'Polygon' or r.area < 0.002: continue
                     for m in convexes(r.simplify(0.002)):
                         p = [line.P(s, o, y) for s, y in m]
-                        for n in range(1, len(p) - 1, 2): k.face(part, [p[0], p[n], p[n + 1]] + ([p[n + 2]] if n + 2 < len(p) else []), col, N, lit)
+                        T = [(y, s) for s, y in m]
+                        for n in range(1, len(p) - 1, 2): J = [0, n, n + 1] + ([n + 2] if n + 2 < len(p) else []); k.face(part, [p[j] for j in J], col, N, lit, [T[j] for j in J] if up else None)
 
 
 def reveal(k, line, shape, o, deep, col, part='lit render', foot=True):
@@ -87,13 +88,17 @@ def window(k, line, shape, deep=0.5, col=WHITE, o=0.0, bars=(3, 4), bar=0xe9e4da
 
 # ---------------------------------------------------------------- vaults and domes, seen from below
 def barrel(k, a, b, half, y, rise, col, n=14, step=2.2, part='lit render', ribs=0.0, ribcol=None, pointed=False, holes=()):
-    """A vault along the line from a to b, `half` wide to each side, springing at y. ribs: an arch under it every so many metres; holes: stretches (s0, s1) left open."""
+    """A vault along the line from a to b, `half` wide to each side, springing at y. ribs: an arch under it every so many metres; holes: stretches (s0, s1) left open.
+    A part that is laid in stones (limestone, brick) has them in even rows round it."""
     l = Line(a, b, (-(b[1] - a[1]), b[0] - a[0])); m = max(1, round(l.L / step))
     q = lambda t: (-half * math.cos(math.pi * t), y + rise * (math.sin(math.pi * t) if not pointed else (1 - abs(2 * t - 1) ** 1.6)))
+    way = [0.0]; [way.append(way[-1] + math.dist(q(j / n), q((j + 1) / n))) for j in range(n)]
     for i in range(m):
         s0, s1 = l.L * i / m, l.L * (i + 1) / m
         if any(h0 < (s0 + s1) / 2 < h1 for h0, h1 in holes): continue
-        for j in range(n): (o0, y0), (o1, y1) = q(j / n), q((j + 1) / n); k.face(part, [l.P(s0, o0, y0), l.P(s1, o0, y0), l.P(s1, o1, y1), l.P(s0, o1, y1)], col, (-l.n[0] * (o0 + o1) * 0.1, -l.n[1] * (o0 + o1) * 0.1, -1))
+        for j in range(n):
+            (o0, y0), (o1, y1) = q(j / n), q((j + 1) / n); w0, w1 = way[j], way[j + 1]
+            k.face(part, [l.P(s0, o0, y0), l.P(s1, o0, y0), l.P(s1, o1, y1), l.P(s0, o1, y1)], col, (-l.n[0] * (o0 + o1) * 0.1, -l.n[1] * (o0 + o1) * 0.1, -1), uv=[(s0, w0), (s1, w0), (s1, w1), (s0, w1)])
     if ribs:
         for i in range(round(l.L / ribs) + 1):
             s = min(l.L - 0.25, max(0.25, l.L * i / round(l.L / ribs))); rib(k, l, s, 0.5, half, y, rise, ribcol or col, n, 0.25, part, q)
@@ -208,6 +213,67 @@ def globes(k, u, v, y, top, r=0.32, n=1, spread=0.0, col=0xffe9c4, power=1.4, st
         a = 2 * math.pi * i / n; p = (u + spread * math.cos(a), v + spread * math.sin(a)); k.lathe('lamp', *p, [(0.0, y - r), (r * 0.75, y - r * 0.66), (r, y), (r * 0.75, y + r * 0.66), (0.12, y + r)], col, 9, cap=False); k.bar('lit metal', (*p, y + r), (u, v, top) if spread else (*p, top), 0.03, 0.03, stem, 'az')
         for f in k.f[-36:]: f.lit = True
     H.lamps.append((u, v, y - r - 0.15, power * n)); H.lamps.append((u, v, y + r + 0.3, power * n * 0.35))
+def coffers(k, l, s, w, half, y, rise, col, n=15, deep=0.14, part='lit render', ends=True):
+    """The under side of a wide arch in sunk squares with a rosette in each: from s - w / 2 to s + w / 2 along the vault's line l, `n` squares round it."""
+    f = 1 - deep / half; g = 1 - deep / rise; q = lambda t: (-half * math.cos(math.pi * t), rise * math.sin(math.pi * t)); s0, s1 = s - w / 2, s + w / 2; e = w * 0.2; dark = dim(col, 0.9)
+    at = lambda z, t, i: l.P(z, q(t)[0] * (f if i else 1), y + q(t)[1] * (g if i else 1))                       # (i: on the arch's own face, or down in a square)
+    for j in range(n):
+        a, d = j / n, (j + 1) / n; b, c = a + 0.17 / n, d - 0.17 / n; m = q((a + d) / 2); N = (-l.n[0] * m[0], -l.n[1] * m[0], -m[1]); T = (l.n[0] * m[1], l.n[1] * m[1], -m[0])
+        for z0, z1, t0, t1 in ((s0, s1, a, b), (s0, s1, c, d), (s0, s0 + e, b, c), (s1 - e, s1, b, c)): k.face(part, [at(z0, t0, 1), at(z1, t0, 1), at(z1, t1, 1), at(z0, t1, 1)], col, N)
+        k.face(part, [at(s0 + e, b, 0), at(s1 - e, b, 0), at(s1 - e, c, 0), at(s0 + e, c, 0)], dark, N)
+        for t, h in ((b, 1), (c, -1)): k.face(part, [at(s0 + e, t, 0), at(s1 - e, t, 0), at(s1 - e, t, 1), at(s0 + e, t, 1)], dark, tuple(h * x for x in T))
+        for z, h in ((s0 + e, 1), (s1 - e, -1)): k.face(part, [at(z, b, 0), at(z, c, 0), at(z, c, 1), at(z, b, 1)], dark, (l.d[0] * h, l.d[1] * h, 0))
+        h = w * 0.13; t = (a + d) / 2; r = h / (math.pi * half); p0, p1 = [at(x, z, 0) for x, z in ((s - h, t - r), (s + h, t - r), (s + h, t + r), (s - h, t + r))], at(s, t, 0.8)
+        p1 = l.P(s, q(t)[0] * (1 - 0.7 * deep / half), y + q(t)[1] * (1 - 0.7 * deep / rise))
+        for i in range(4): k.face(part, [p0[i], p0[(i + 1) % 4], p1], col, N)
+        if ends:
+            for z, h in ((s0, -1), (s1, 1)): k.face(part, [at(z, a, 0), at(z, d, 0), at(z, d, 1), at(z, a, 1)], dim(col, 0.97), (l.d[0] * h, l.d[1] * h, 0))
+def lustre(k, u, v, y, r, top, n=12, col=0xd2a24a, power=1.0, tiers=2, step=0.6, high=1.5, candle=0.26):
+    """A gilt chandelier as they hang in churches: a turned stem, arms that swing down and up again to a cup with its candle, `tiers` rings of them, each smaller, one over the other."""
+    k.lathe('lit metal', u, v, [(0.02, y - 0.62), (r * 0.12, y - 0.5), (r * 0.16, y - 0.3), (r * 0.07, y - 0.14), (r * 0.1, y + 0.05), (r * 0.05, y + high * 0.45), (r * 0.11, y + high * 0.6), (r * 0.04, y + high * 0.8), (r * 0.08, y + high), (0.02, y + high + 0.12)], col, 9)
+    for t in range(tiers):
+        R, z = r * (1 - 0.36 * t), y + step * t; m = max(5, round(n * (1 - 0.3 * t)))
+        for i in range(m):
+            a = 2 * math.pi * (i + 0.5 * (t % 2)) / m; c, s = math.cos(a), math.sin(a); w = 0.022 + r * 0.012; P = [(u + c * R * x, v + s * R * x, z + h * r) for x, h in ((0.06, 0.02), (0.38, -0.17), (0.74, -0.15), (1.0, 0.06))]
+            for p, q in zip(P, P[1:]): k.bar('lit metal', p, q, w, w * 1.6, col, 'az')
+            p = P[-1]; k.lathe('lit metal', p[0], p[1], [(0.02, p[2] - 0.05), (0.075, p[2] + 0.02), (0.045, p[2] + 0.07)], col, 5); k.box('lamp', p[0] - 0.022, p[0] + 0.022, p[1] - 0.022, p[1] + 0.022, p[2] + 0.07, p[2] + 0.07 + candle, 0xfff0d2, 'b', True)
+        H.lamps.append((u, v, z - 0.5, 5.0 * power)); H.lamps.append((u, v, z + 0.8, 2.6 * power))
+    k.bar('lit metal', (u, v, y + high), (u, v, top), 0.03, 0.03, 0x6d5a34, 'az')
+def panelled(k, l, s0, s1, h, col, step=0.8, o=0.0, thick=0.07, y=None, both_=True, part='lit wood', cap=None):
+    """A partition of framed panels as closed pews have along an aisle, a moulded rail on it."""
+    y = H.floor if y is None else y; n = max(1, round((s1 - s0) / step)); w = (s1 - s0) / n; l.block(k, part, s0, s1, o - thick / 2, o + thick / 2, y, y + h - 0.06, dim(col, 0.9), 'b' if both_ else 'ib'); l.block(k, part, s0 - 0.03, s1 + 0.03, o - thick, o + thick, y + h - 0.06, y + h, cap or dim(col, 1.12))
+    for e in ((1, -1) if both_ else (1,)):
+        a, b = (o + thick / 2, o + thick / 2 + 0.03) if e > 0 else (o - thick / 2 - 0.03, o - thick / 2)
+        for i in range(n): x = s0 + w * i; l.block(k, part, x + w * 0.16, x + w * 0.84, a, b, y + h * 0.2, y + h * 0.78, col, 'i' if e > 0 else 'o')
+        l.block(k, part, s0, s1, a, b, y, y + 0.12, dim(col, 0.8), 'bi' if e > 0 else 'bo')
+def boxpews(k, u0, u1, v0, v1, look=(0, -1), gap=0.95, col=0xa9713c, high=0.95, sides_=(1, 1)):
+    """Closed pews: the benches, a panelled partition along both their ends (sides_: which of them) and before and behind."""
+    pews(k, u0 + 0.06, u1 - 0.06, v0 + 0.1, v1 - 0.1, look, gap, col, high=high - 0.06, stop=False, ends=dim(col, 0.8)); f = H.floor
+    L = [Line((u0, v0), (u0, v1), (-1, 0)), Line((u1, v0), (u1, v1), (1, 0)), Line((u0, v0), (u1, v0), (0, -1)), Line((u0, v1), (u1, v1), (0, 1))]; ends_ = L[2:] if look[0] else L[:2]; rows_ = L[:2] if look[0] else L[2:]
+    for l, on in zip(ends_, sides_):
+        if on: panelled(k, l, 0, l.L, high + 0.12, col, 0.62)
+    for l in rows_: panelled(k, l, 0, l.L, high + 0.05, col, 0.9)
+    post((u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2 + 0.05, (v1 - v0) / 2 + 0.05, f + high)
+def saint(k, u, v, y, h, way, col=0xeae5da, part='lit render', book=True, wings=False):
+    """A draped figure of plaster or gilt, nobody's portrait: a robe, a mantle over a shoulder, a head bowed a little."""
+    n = 12; x, z = -way[1], way[0]; P = lambda a, r, y_, lean=0.0: (u + (x * math.cos(a) * 1.18 + way[0] * math.sin(a) * 0.82) * r + way[0] * lean, v + (z * math.cos(a) * 1.18 + way[1] * math.sin(a) * 0.82) * r + way[1] * lean, y + y_ * h)
+    prof = [(0.17, 0.0), (0.155, 0.1), (0.135, 0.3), (0.125, 0.45), (0.12, 0.55), (0.135, 0.68), (0.14, 0.76), (0.11, 0.82), (0.045, 0.85), (0.045, 0.875)]; lean = [0, 0, 0.004, 0.01, 0.014, 0.014, 0.012, 0.012, 0.02, 0.026]
+    fold = lambda i, j: 1 + (0.09 * math.sin(i * 2.6 + j * 0.35) * (1 if j < 6 else 0.3))
+    for j in range(len(prof) - 1):
+        for i in range(n):
+            a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; (r0, y0), (r1, y1) = prof[j], prof[j + 1]
+            k.face(part, [P(a, r0 * h * fold(i, j), y0, lean[j] * h), P(b, r0 * h * fold(i + 1 if i < n - 1 else 0, j), y0, lean[j] * h), P(b, r1 * h * fold(i + 1 if i < n - 1 else 0, j + 1), y1, lean[j + 1] * h), P(a, r1 * h * fold(i, j + 1), y1, lean[j + 1] * h)], dim(col, 0.94 + 0.06 * (i % 2)), (x * math.cos((a + b) / 2) + way[0] * math.sin((a + b) / 2), z * math.cos((a + b) / 2) + way[1] * math.sin((a + b) / 2), 0.05))
+    c = (u + way[0] * 0.034 * h, v + way[1] * 0.034 * h); k.lathe(part, *c, [(0.02 * h, y + 0.87 * h), (0.05 * h, y + 0.9 * h), (0.058 * h, y + 0.94 * h), (0.045 * h, y + 0.985 * h), (0.0, y + h)], col, 9, cap=False)
+    A = lambda e, r, f, y_: (u + x * e * r * h + way[0] * f * h, v + z * e * r * h + way[1] * f * h, y + y_ * h)
+    for e, hand in ((1, (0.05, 0.17, 0.58)), (-1, (0.07, 0.16, 0.5))): k.bar(part, A(e, 0.15, 0.0, 0.76), A(e, 0.17, 0.05, 0.6), 0.075 * h, 0.075 * h, dim(col, 0.97)); k.bar(part, A(e, 0.17, 0.05, 0.6), A(e, *hand), 0.055 * h, 0.055 * h, col)
+    if book: k.bar(part, A(-1, 0.02, 0.18, 0.5), A(-1, 0.12, 0.17, 0.53), 0.035 * h, 0.15 * h, dim(col, 1.03))
+    if wings:
+        for e in (1, -1): k.face(part, [A(e, 0.05, -0.12, 0.78), A(e, 0.3, -0.2, 1.02), A(e, 0.34, -0.2, 0.62), A(e, 0.16, -0.14, 0.38)], col, (way[0], way[1], 0.2)); k.face(part, [A(e, 0.05, -0.13, 0.78), A(e, 0.3, -0.21, 1.02), A(e, 0.34, -0.21, 0.62), A(e, 0.16, -0.15, 0.38)], dim(col, 0.9), (-way[0], -way[1], 0.2))
+def sconce(k, l, s, y, o=0.0, power=0.8, col=BRASS, shade=0xffdfae):
+    """A small lamp on a wall."""
+    l.block(k, 'lit metal', s - 0.05, s + 0.05, o, o + 0.05, y - 0.16, y + 0.05, col, 'i'); u, v = l.p(s, o + 0.13); k.lathe('lamp', u, v, [(0.05, y - 0.02), (0.085, y + 0.07), (0.06, y + 0.17), (0.0, y + 0.2)], shade, 7, cap=False)
+    for f in k.f[-21:]: f.lit = True
+    H.lamps.append((*l.p(s, o + 0.4), y + 0.1, power))
 def organ(k, line, s, w, y0, h, o=0.0, deep=1.4, col=0x9a7048, pipe=0xd6d2c6, towers=3):
     """An organ's front: its case, towers of pipes with lower fields between them."""
     line.block(k, 'lit wood', s - w / 2, s + w / 2, o, o + deep, y0, y0 + h * 0.28, col, 'ib'); t = w / (towers * 1.0 + (towers - 1) * 1.4); x = s - w / 2
@@ -224,6 +290,14 @@ def picture(k, line, shape, o, cols, frame=0.22, col=BRASS):
     a0, b0, a1, b1 = shape.bounds
     def c(u, v, y): t = min(0.999, max(0, (y - b0) / (b1 - b0))) * (len(cols) - 1); return mixed(cols[int(t)], cols[int(t) + 1], t - int(t))
     face(k, 'lit render', line, shape, max(0.6, (b1 - b0) / (len(cols) * 1.5)), c, o + 0.05); band(k, line, shape, frame, col, o, 0.14, 'lit metal', False)
+def icon(k, line, shape, o, ground=0xc99a48, robe=0x7a2f2a, under=0x33507c, frame=0.1, two=False):
+    """A painted panel with somebody in a robe on it, a round of gold behind the head, nobody's face; two: a mother's cloak over a child."""
+    a0, b0, a1, b1 = shape.bounds; w, h, c = a1 - a0, b1 - b0, (a0 + a1) / 2; y = b0 + h * 0.76; r = min(w * 0.2, h * 0.1); P = lambda *q: Polygon([(c + x * w, b0 + z * h) for x, z in q])
+    face(k, 'lit render', line, shape, max(w, h), lambda u, v, y: mixed(dim(ground, 0.62), ground, min(1, max(0, (y - b0) / h * 1.5))), o + 0.03)
+    for q, col, z in ((P((-0.3, 0.02), (0.3, 0.02), (0.29, 0.42), (0.3, 0.56), (0.17, 0.68), (-0.17, 0.68), (-0.3, 0.56), (-0.29, 0.42)), robe, 0.034), (P((-0.13, 0.02), (0.1, 0.02), (0.02, 0.45), (0.08, 0.66), (-0.08, 0.66), (-0.12, 0.45)), under, 0.038), (disc(c, y, r * 1.75, 12), 0xecc860, 0.036), (disc(c, y - r * 0.1, r * 0.85, 9), 0x7a5138, 0.042), (P((-0.2, 0.42), (0.06, 0.36), (0.1, 0.44), (-0.18, 0.5)), dim(robe, 1.3), 0.042)):
+        if not (two and z == 0.038): face(k, 'lit render', line, q.intersection(shape), 9.0, col, o + z)
+    if two: face(k, 'lit render', line, disc(c + 0.12 * w, b0 + h * 0.56, r * 1.1, 10), 9.0, 0xecc860, o + 0.044); face(k, 'lit render', line, disc(c + 0.12 * w, b0 + h * 0.55, r * 0.6, 8), 9.0, 0x7a5138, o + 0.048); face(k, 'lit render', line, P((0.0, 0.3), (0.2, 0.3), (0.2, 0.5), (0.03, 0.5)), 9.0, 0xd8b070, o + 0.044)
+    band(k, line, shape, frame, BRASS, o, 0.1, 'lit metal', False)
 def dial(k, line, s, y, r, o=0.1, at=(10, 9), col=0xfff4de, rim=INK, lit=True):
     """A clock."""
     n = 18; line_ = line; P = [(s + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n)) for i in range(n)]

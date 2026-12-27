@@ -38,6 +38,13 @@ def sconce(k, line, s, y, o=0.0, power=1.2, w=0.42, col=WHITE):
 def bell(k, u, v, y, up, r=0.2, col=0xf1ede2, power=1.8, rod=SMOKE):
     """A small lamp with a shade like a bell, on a rod."""
     k.lathe('lit render', u, v, [(r, y), (r * 0.8, y + r * 0.45), (r * 0.25, y + r * 0.8), (0.03, y + r * 1.3)], col, 8, cap=False); k.lathe('lamp', u, v, [(0.0, y - 0.03), (r * 0.5, y + 0.01), (r * 0.86, y + 0.02)], 0xffe6ba, 8, cap=False); k.bar('lit render', (u, v, y + r * 1.2), (u, v, up), 0.02, 0.02, rod, 'az'); lamp(u, v, y - 0.15, power)
+def gantry(k, a, b, y, n, up, power=2.7, col=0xb9bec2):
+    """A truss of steel tubes with n lamps hung from it."""
+    q = Line(a, b, (0, 1) if abs(b[0] - a[0]) > 1 else (1, 0)); m = round(q.L / 0.55); bar = lambda s0, o0, h0, s1, o1, h1, w: k.bar('lit render', q.P(s0, o0, y + h0), q.P(s1, o1, y + h1), w, w, col, 'az')
+    for o, h in ((-0.2, 0.0), (0.2, 0.0), (0.0, 0.36)): bar(0, o, h, q.L, o, h, 0.05)
+    for j in range(m): x0, x1, o = q.L * j / m, q.L * (j + 1) / m, -0.2 if j % 2 else 0.2; bar(x0, o, 0, x1, 0, 0.36, 0.025); bar(x0, 0, 0.36, x1, -o, 0, 0.025)
+    for j in range(n): can(k, *q.p(q.L * (j + 0.5) / n), y - 0.42, power, r=0.13, h=0.3)
+    for x in (0.4, q.L - 0.4): k.bar('lit render', q.P(x, 0, y + 0.36), q.P(x, 0, up), 0.02, 0.02, INKY, 'az')
 def cups(k, u, v, y, up, r=0.55, n=5, col=BRASS, glow=0xfff0d6, power=1.4, cup=0.11):
     """A lamp of bent arms with an open glass cup on each."""
     k.lathe('lit render', u, v, [(0.0, y - 0.22), (0.07, y - 0.14), (0.04, y), (0.06, y + 0.3), (0.0, y + 0.4)], col, 7, cap=False); k.bar('lit render', (u, v, y + 0.35), (u, v, up), 0.03, 0.03, col, 'az')
@@ -181,6 +188,10 @@ def wheel(k, c, r, way, col=0x3a3230, n=12, spokes=6, w=0.04):
 
 
 # ---------------------------------------------------------------- what stands on the floor
+def covered(k, u, v, col, r=0.42, h=1.1, waist=0.0, glass=True):
+    """A round table under a cloth to the floor (waist: a stretch cloth drawn in half way down)."""
+    y = H.floor; k.lathe('lit render', u, v, [(r + 0.02, y), (r - 0.05 - waist, y + h * 0.5), (r - 0.03, y + h - 0.12), (r, y + h)], col, 14, cap=False); tiles(k, 'lit render', Point(u, v).buffer(r, 4), y + h, 1.5, dim(col, 1.1), 1); post(u, v, r, r, y + h)
+    if glass: k.lathe('lit render', u, v, [(0.05, y + h), (0.06, y + h + 0.12), (0.02, y + h + 0.2)], 0xe8efef, 6)
 def pews(k, u0, u1, v0, v1, look, step=1.0, col=0xece3cc, trim=0x7d5438, high=1.12):
     """Rows of church pews with shaped ends, those who sit there looking `look`; trim: the edge on their ends and backs."""
     along = abs(look[0]) > 0.5; w = 1 if look[0] + look[1] > 0 else -1; L = (u1 - u0) if along else (v1 - v0); y = H.floor

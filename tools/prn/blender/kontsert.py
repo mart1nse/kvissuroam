@@ -82,10 +82,7 @@ for y in (Y + 1.1, Y + 1.6, Y + 2.05):
     for s in np.arange(0.3, BK.L - 0.2, 0.24): u, v = BK.p(s, 0.12); i.lathe('lit render', u, v, [(0.045, y), (0.045, y + 0.17), (0.015, y + 0.24), (0.015, y + 0.3)], rnd.choice((0x7fa08a, 0xc79a6b, 0xa9626a, 0xd8d2b8, 0x5f7f98)), 6)
 post(-15.85, -12.9, 0.3, 2.2, Y + 2.4)
 for u, v in ((9.4, -5.4), (0.2, -4.2), (-6.2, -5.6), (-9.6, -11.0)): i.lathe('lit render', u, v, [(0.34, Y), (0.34, TOP)], 0xe9e4da, 16, cap=False); post(u, v, 0.32, 0.32, TOP)
-def covered(u, v, col, r=0.42, h=1.1):
-    """A high round table under a cloth to the floor."""
-    i.lathe('lit render', u, v, [(r + 0.02, Y), (r - 0.05, Y + h - 0.12), (r, Y + h)], col, 16, cap=False); tiles(i, 'lit render', Point(u, v).buffer(r, 4), Y + h, 1.5, dim(col, 1.1), 1); i.lathe('lit render', u, v, [(0.05, Y + h), (0.06, Y + h + 0.12), (0.02, Y + h + 0.2)], 0xe8efef, 6); post(u, v, r, r, Y + h)
-for n, (u, v) in enumerate(((-13.2, -7.2), (-11.0, -4.6), (-8.6, -2.9), (-11.7, -8.8), (-4.0, -2.3))): covered(u, v, 0xb93a38 if n % 2 == 0 else 0xf1ede6)
+for n, (u, v) in enumerate(((-13.2, -7.2), (-11.0, -4.6), (-8.6, -2.9), (-11.7, -8.8), (-4.0, -2.3))): covered(i, u, v, 0xb93a38 if n % 2 == 0 else 0xf1ede6)
 sofa(i, 13.9, -14.2, (0, 1), 3.4, WINE); plant(i, 9.6, -3.2, 2.2)
 for n in range(24):                                                    # (white tubes of light on long wires over the open middle)
     a, r = n * 2.4, 0.95 * math.sqrt(n + 0.5); u, v, h = r * 1.25 * math.cos(a), -7.4 + r * math.sin(a), 0.9 + 0.7 * (n % 3); y = 9.4 + 6.4 * ((n * 0.618) % 1.0); tube(i, u, v, y, h, 0.08, TOP, power=3.0 if n % 3 == 0 else 0.0)
@@ -154,13 +151,8 @@ for y in np.arange(16.9, 17.9, 0.2): ow.block(i, 'lit render', 0.0, ow.L, 0.2, 0
 for u in (-3.2, 0.0, 3.2): H.lamps.append((u, -50.6, 14.6, 4.0))
 # lamps on trusses under the white ceiling, two black columns of loudspeakers by the stage, chandeliers of hanging glass rods
 tiles(i, 'lit render', CORE, C1 - 0.02, 2.2, 0xe4e1da, -1)
-def gantry(a, b, y, n):
-    q = Line(a, b, (0, 1) if abs(b[0] - a[0]) > 1 else (1, 0)); m = round(q.L / 0.55); [i.bar('lit render', q.P(0, o, y + h), q.P(q.L, o, y + h), 0.05, 0.05, 0xb9bec2, 'az') for o, h in ((-0.2, 0.0), (0.2, 0.0), (0.0, 0.36))]
-    for j in range(m): x0, x1 = q.L * j / m, q.L * (j + 1) / m; o = -0.2 if j % 2 else 0.2; i.bar('lit render', q.P(x0, o, y), q.P(x1, 0.0, y + 0.36), 0.025, 0.025, 0xb9bec2, 'az'); i.bar('lit render', q.P(x0, 0.0, y + 0.36), q.P(x1, -o, y), 0.025, 0.025, 0xb9bec2, 'az')
-    for j in range(n): can(i, *q.p(q.L * (j + 0.5) / n), y - 0.42, 2.7, r=0.13, h=0.3)
-    for x in (0.4, q.L - 0.4): i.bar('lit render', q.P(x, 0, y + 0.36), q.P(x, 0, C1), 0.02, 0.02, INKY, 'az')
-for v in (-49.0, -45.0, -41.0): gantry((-7.5, v), (7.5, v), 14.6 if v < -42 else 15.2, 7)
-for v in (-34.5, -26.5): gantry((-7.0, v), (7.0, v), 15.8, 5)
+for v in (-49.0, -45.0, -41.0): gantry(i, (-7.5, v), (7.5, v), 14.6 if v < -42 else 15.2, 7, C1)
+for v in (-34.5, -26.5): gantry(i, (-7.0, v), (7.0, v), 15.8, 5, C1)
 for s in (-1, 1):
     for j in range(7): y = 13.9 - 0.42 * j; i.box('lit render', s * 8.1 - 0.42, s * 8.1 + 0.42, -40.4 - 0.05 * j * j * 0.3, -39.8 - 0.05 * j * j * 0.3, y, y + 0.4, INKY)
     i.bar('lit render', (s * 8.1, -40.1, 14.3), (s * 8.1, -40.1, C1), 0.03, 0.03, INKY, 'az')

@@ -47,14 +47,13 @@ export const KIND = {
 export const KIND_OF = { toome: 'street', raadi: 'rally', drag: 'drag', pirita: 'street', velo: 'oval', audru: 'circuit', audrurx: 'rx', kart: 'kart', sm: 'sm', thunder: 'street', malmi: 'drag', ahvenisto: 'circuit', ahvrx: 'rx', ahvdrift: 'drift', bikernieki: 'circuit' };
 for (const id in T) { const t = T[id]; t.id = id; t.cc = CITY[t.city].cc; t.c = CITY[t.city].c; t.short ||= t.name; Object.assign(t, SHAPES[id]); }
 export const ALL = ROUTE.flatMap((c) => Object.keys(T).filter((id) => T[id].city === c));
-export const inCity = (c) => ALL.filter((id) => T[id].city === c), inLand = (cc) => ALL.filter((id) => T[id].cc === cc);
+export const inCity = (c) => ALL.filter((id) => T[id].city === c);
 // (a track this page does not offer, the drag strip on a phone, goes off every list)
 export function keepTracks(ok) { for (let i = ALL.length - 1; i >= 0; i--) if (!ok(T[ALL[i]])) ALL.splice(i, 1); }
 export const trackOf = (city, gid) => inCity(city).find((id) => T[id].gid === gid && !T[id].drift) || inCity(city)[0];
 export const LANDS = ['ee', 'fi', 'lv'].filter((cc) => ROUTE.some((c) => CITY[c].cc === cc));
 const only = (l) => l.filter((c) => CITY[c]);
 export const TOWNS = { ee: only(['tartu', 'tallinn', 'parnu', 'rapla']), fi: only(['hameenlinna', 'helsinki']), lv: only(['riga']) };
-export const ROWS = { ee: [['tartu', 'parnu'], ['tallinn', 'rapla']], fi: [['hameenlinna'], ['helsinki']], lv: [['riga']] };
 // what is picked: the track, the place of free roam (free: DRIVE goes to it), the car, which of the three pages is up
 export const S = { track: 'toome', free: false, spot: '', mode: 'tracks', car: '', took: false };
 
@@ -73,7 +72,6 @@ export const pic = (name, cls = 'pic') => `<img class="${cls}" src="${BASE}garag
 export const src = (name) => `${BASE}garage/${name}.jpg`;
 
 // ==== Free roam: no lap, no clock. Each city has its main place, the first one, and two to four more to start from ====
-export const COMPASS = 'M10 1.8A8.2 8.2 0 1 0 10 18.2A8.2 8.2 0 1 0 10 1.8ZM13.4 6.6L11.4 11.4L6.6 13.4L8.6 8.6Z';
 // [id, name, one line, x, z, the big map's own spot there where it has one] in the game's metres
 const FREE = {
   tartu: [['raeplats', 'Town Hall Square', 'The heart of the Old Town', 1450, 2840, 'raekoda'], ['erm', 'National Museum', 'A runway, then up onto its roof', 2800, 1020, 'erm'], ['laululava', 'Song Festival Grounds', 'Drive in under the great arch', 240, 1990]],

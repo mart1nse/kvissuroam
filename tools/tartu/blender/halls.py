@@ -7,7 +7,11 @@ escalators, the light inside, and the numbers the game needs beside the shapes (
 The frame: u along the house's own front, v into it or out of it as the recipe likes, y the map's height. `begin` takes the map's
 points and turns them into it. What is seen is written as pieces by kind: `shell` (the house from outside), `fine` (thin bars, near only),
 `sun` (panels on the roof), `far` (one lit sheet behind each pane, for a hall seen from afar), `near` (the clear glass) and `in` (the
-halls, lit). The light is worked out here and stands in the corners' colours: no lamp in the scene, no picture."""
+halls, lit). The light is worked out here and stands in the corners' colours: no lamp in the scene, no picture.
+
+Any city's (27 Dec 2026, Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into"): `begin(...,
+city='hel')` takes that map's ground and writes public/data/<map>/bake/halls/<name>.bin and src/world/<map>/halls/<name>.json. A place whose outside is
+another recipe's (a church, a station) draws nothing but `in` and `near` here: its doorways are open in that recipe, and only the inside is this kit's."""
 import json
 import math
 import os
@@ -27,6 +31,7 @@ sys.path.insert(0, os.path.join(HERE, '..'))
 import walls as survey                                                  # noqa: E402  (the map's ground; before Tallinn's own `walls` could be found)
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tln', 'blender'))
 import bpy
+import mapdata
 import parts
 from parts import BVHTree, Kit, ROOT, Vector, dim, mixed, soft, write
 
@@ -38,7 +43,7 @@ SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 CLOTH = (0x2f3140, 0xe8e2d8, 0xb8788a, 0x6d86a6, 0xc9a25e, 0x7d9a7e, 0x8d6f95, 0x454a5c, 0xd9c4ae, 0xa3543f, 0xf3f0ea, 0x5b6472)
 BOLD, HEAVY, SEMI = ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % n for n in ('Bold', 'Black', 'SemiBold'))
 rnd = random.Random(26)
-K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], ice=[], under=[], hide=None, fat=1.0)      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
+K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], ice=[], under=[], hide=None, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
 def kit(kind, zone=None): n = f'{kind}_{zone or H.zone}'; return K.setdefault(n, Kit(0.0, 61 + len(K)))
 def lerp(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
 def flat(y): return (lambda u, v: y) if not callable(y) else y          # (a height, or a plane f(u, v))
@@ -100,9 +105,9 @@ def inset(poly, d):
     return out
 
 
-def begin(name, a, b, out, floor, ceil, head, top, sun=310):
+def begin(name, a, b, out, floor, ceil, head, top, sun=310, city='tartu'):
     """The house's frame (from a to b on the map u grows) and its outline (u, v), turned so that each front reads to the right."""
-    l = math.dist(a, b); ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l
+    l = math.dist(a, b); ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; H.city = city; mapdata.SEC = os.path.join(ROOT, 'public', 'data', city, 'sec')
     H.name, H.o, H.yaw, H.C, H.S = name, tuple(a), math.atan2(-uz, ux), ux, -uz
     H.floor, H.ceil, H.head, H.top = floor, ceil, head, top
     P = [tuple(p) for p in out]
@@ -115,7 +120,9 @@ def world(u, v): return (H.o[0] + u * H.C + v * H.S, H.o[1] - u * H.S + v * H.C)
 _squares = {}
 def land(u, v):
     """The map's ground there (its kerbs not counted)."""
-    x, z = world(u, v); k = (math.floor((x + 800) / 640), math.floor((z + 800) / 640))
+    x, z = world(u, v)
+    if H.city != 'tartu': return float(mapdata.ground(x, z))
+    k = (math.floor((x + 800) / 640), math.floor((z + 800) / 640))
     if k not in _squares: _squares[k] = survey.load(k)
     return float(survey.ground(_squares[k], np.array([x]), np.array([z]))[0])
 def ground_line(d):
@@ -794,7 +801,7 @@ def finish(ground=None, zones=None, shade=True, power=1.3, free=None, t0=time.ti
     if shade:
         for n, k in K.items():
             if n.startswith('shell'): k.shade(1.8, 12, 0.7, ground=ground)
-    parts.OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake'); M = {}
+    home = H.city == 'tartu'; parts.OUT = os.path.join(ROOT, 'public', 'data', H.city, 'bake', *([] if home else ['halls'])); os.makedirs(parts.OUT, exist_ok=True); M = {}
     # (a corner's place is 16 bits in steps of 5 mm, 160 m each way: a longer house has its shapes set out from its middle)
     us, vs = ([p[i] for k in K.values() for f in k.f for p in f.p] for i in (0, 2)); H.mid = (round((min(us) + max(us)) / 2), round((min(vs) + max(vs)) / 2)) if max(map(abs, (min(us), max(us), min(vs), max(vs)))) > 160 else None
     if H.mid:
@@ -808,7 +815,9 @@ def finish(ground=None, zones=None, shade=True, power=1.3, free=None, t0=time.ti
                 f.c = [tuple(round(q * 63.75) / 63.75 for q in c) for c in f.c]
                 if f.part == 'lit render' and max(math.dist(p, f.p[0]) for p in f.p) < 1.0: f.uv = [(0.0, 0.0)] * len(f.p)
             m.f.append(f)
-    write(H.name, {n: m for n, m in M.items() if n.split('_')[0] not in ('in', 'near')}); write(H.name + 'in', {n: m for n, m in M.items() if n.split('_')[0] in ('near', 'in')})
+    out = {n: m for n, m in M.items() if n.split('_')[0] not in ('in', 'near')}; H.shell = any(m.f for m in out.values())
+    if H.shell: write(H.name, out)
+    write(H.name + 'in', {n: m for n, m in M.items() if n.split('_')[0] in ('near', 'in')})
     count = {}
     for n, m in M.items(): count[n] = sum(len(f.p) - 2 for f in m.f)
     print('triangles', count, flush=True); plan(zones, free)
@@ -837,6 +846,7 @@ def plan(zones, free):
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
-    out = dict(name=H.name, o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
-    with open(os.path.join(ROOT, 'src', 'world', 'tartu', f'{H.name}plan.json'), 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
+    out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
+    f = os.path.join(ROOT, 'src', 'world', *(['tartu', f'{H.name}plan.json'] if H.city == 'tartu' else [H.city, 'halls', f'{H.name}.json'])); os.makedirs(os.path.dirname(f), exist_ok=True)
+    with open(f, 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
     print('plan:', len(H.walls), 'walls', len(H.posts), 'posts', len(H.doors), 'doors', len(out['free']), 'boxes')

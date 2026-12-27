@@ -29,9 +29,22 @@ const shape = (p) => { const u = p.map((q) => q[0]), v = p.map((q) => q[1]); ret
 const level = (y, u, v) => (typeof y === 'number' ? y : y[0] + y[1] * u + y[2] * v);
 const inside = (s, u, v) => u > s.a && u < s.b && v > s.c && v < s.d && within(s.p, u, v);
 
+// a city's list of such houses (src/world/<city>/halls.js, a line each: { plan, houses, also }): hallsWorld says them as the page starts, createHalls
+// sets them down. A house without `houses` stands inside a landmark that another recipe draws from outside.
+export const hallsOf = (LIST) => ({
+  hallsWorld() { for (const m of LIST) hallHouse(m.plan, m.houses, m.also); },
+  createHalls(scene, world, options) {
+    const halls = LIST.map((m) => createHall(scene, world, m.plan, options));
+    return {
+      info: () => halls.map((h) => h.info()),
+      update(car) { for (let i = 0; i < halls.length; i++) halls[i].update(car); },
+    };
+  },
+});
+
 // said as the page starts, before a map square is built: houses [[square, base (cm)] ...] of the survey that it stands in for, `also` further outlines
 // [[x, z] ...] of theirs that go with it (a canopy, a wall of the old model)
-export function hallHouse(PLAN, houses, also = []) {
+export function hallHouse(PLAN, houses = [], also = []) {
   const { X, Z } = frame(PLAN), P = PLAN.hide.map(([u, v]) => [X(u, v), Z(u, v)]);
   PLAN.gone = { houses, outlines: [P, ...also] };
   for (const key of new Set(houses.map((h) => h[0]))) for (const p of PLAN.gone.outlines) hollow(key, houses.filter((h) => h[0] === key).map((h) => h[1]), p);
@@ -45,7 +58,7 @@ const LOOK = (shadows, touch) => {
 };
 
 export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null } = {}) {
-  const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `tartu/bake/${name}`, [mu, mv] = PLAN.mid || [0, 0];      // (mid: where a long house's shapes are set out from)
+  const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `${PLAN.dir || 'tartu/bake'}/${name}`, [mu, mv] = PLAN.mid || [0, 0];      // (mid: where a long house's shapes are set out from)
   // ---- what a car meets
   const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
   const doors = PLAN.doors, top = Math.max(...ceils.flatMap((c) => c.p.map(([u, v]) => level(c.y, u, v))));
@@ -65,7 +78,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   world.addSlab({ ...box, at: over(roofY) });
   world.addCeiling({ ...box, close: 0.1, at: over(ceilY) });
   world.addFree(PLAN.free.map(([u, v, hx, hz]) => ({ x: X(u, v), z: Z(u, v), yaw: PLAN.yaw, hx, hz })));           // (the map had the house as solid down to the ground)
-  world.dropRoofs(PLAN.gone.houses.flatMap(([, base]) => PLAN.gone.outlines.map((p) => {
+  if (PLAN.gone.houses.length) world.dropRoofs(PLAN.gone.houses.flatMap(([, base]) => PLAN.gone.outlines.map((p) => {
     const x = p.map((q) => q[0]), z = p.map((q) => q[1]);
     return { base, x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z), test: (px, pz) => within(p, px, pz) };
   })));
@@ -152,7 +165,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       if (rinks.length) skating(car);
       if (d > 640) { if (touch && halls && !busyNow && !busy()) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
-      if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
+      if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
       if (shell && !halls && d < (touch ? 130 : 230) && !busy()) { halls = busyNow = true; askBake(`${FILE}in`); jobs.add(function* () { yield* put(`${FILE}in`); busyNow = false; }, `${name} inside`); }
     },
   };

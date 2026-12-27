@@ -26,6 +26,8 @@
 import * as THREE from 'three';
 import { haze } from '../../still.js';
 import { DAMP, detailAt, WAKE_N } from '../terrain.js';
+import { dried } from '../../wetalpha.js';
+import { dampAt, poolLess } from '../wetground.js';
 
 const G = 9.8;
 const DROP_LIFE = 0.75, MIST_LIFE = 1.3, TRAIL_LIFE = 1.6, GRIT_LIFE = 1.1;
@@ -211,7 +213,9 @@ export function createRaplaSplash(scene, { phone = false, plain = false, rain = 
     // (Riga's streets after rain: where the ground's program has its puddles, src/world/wetground.js; all else of them wet)
     if (rain && DAMP.rain.value > 0) {
       const k = Math.min(1, DAMP.rain.value), n = 0.45 * (detailAt(x * 0.0035 + 0.4, z * 0.0035 + 0.4) * 2 - 1) + 0.55 * (detailAt(z * 0.017 + 0.2, x * 0.017 + 0.2) * 2 - 1);
-      out[0] = surf === 1 ? 0.75 * k * step(0.615, 0.70, n) : 0; out[1] = (surf === 1 ? 0.12 : 0.06) * k;       // (a film, no more: a fine veil behind the car)
+      // (and where it has dried a little, by the same rule as the road is drawn: src/world/riga/dry.js)
+      const dry = dried.at(x, z), line = dry > 0 ? dry * (1 - step(1.8, 4.4, dried.off(x, z) + 6 * (n - 0.5))) : 0, wet = dry > 0 ? dampAt(dry, n, line) : 1;
+      out[0] = surf === 1 ? 0.75 * k * wet * step(0.615, 0.70, n - poolLess(dry, line)) : 0; out[1] = surf === 1 ? 0.12 * k * wet * wet : 0.06 * k;       // (a film, no more: a fine veil behind the car)
       return out;
     }
     const r = DAMP.rect.value;

@@ -85,7 +85,8 @@ export const needRestart = (n) => Math.floor(n / 2) + 1;
 export class RaceDesk {
   // lobby: the Durable Object (its sockets, meta storage and broadcast)
   constructor(lobby) {
-    this.home = lobby.course || TOOME;       // the lobby's circuit as the server follows it (follow.js: Toomemägi or Pirita-Kose)
+    this.home = lobby.raceCourse || lobby.course || TOOME;       // (Riga's races are not on its circuit: follow.js raceCourseOf)
+    // the lobby's circuit as the server follows it (follow.js: Toomemägi or Pirita-Kose)
     this.lobby = lobby;
     let s = null;
     try { s = JSON.parse(lobby.meta('race')); } catch { s = null; }
@@ -103,7 +104,7 @@ export class RaceDesk {
   // track"); Tartu's on the lobby's own circuit. And that race's clock: closed after maxMs, late joins up to lateMs, out after stillMs standing
   // or idleMs not getting on once the winner is through, no finish under minMs.
   get course() { return this.s.trk === 'velo' ? VELO_COURSE : this.home; }
-  get rules() { return this.s.trk === 'velo' ? VELO_RACE : { maxMs: MAX_RACE_MS, lateMs: LATE_MS, stillMs: STILL_MS, idleMs: IDLE_MS, minMs: this.lobby.lapMin ?? RACE_MIN_MS }; }
+  get rules() { return this.s.trk === 'velo' ? VELO_RACE : { maxMs: MAX_RACE_MS, lateMs: LATE_MS, stillMs: STILL_MS, idleMs: IDLE_MS, minMs: this.home.minMs ?? this.lobby.lapMin ?? RACE_MIN_MS }; }
   // The velodrome's grid order (Martin 3 Dec 2026: "always reverse order for last race results and newcomers come after
   // the previous race people"): the last velodrome race's finishers, the winner at the back of them, those who did not
   // finish in front of them all; anyone new behind (in the race's own random order, src/race/grid.js gridLayout).
@@ -227,7 +228,7 @@ export class RaceDesk {
     return {
       id: s.id, on: s.phase === 'on', tGrid: s.tGrid, tGreen: s.tGreen, seed: s.seed,
       // (without what the server keeps of each racer's lap for itself: gates, grid, the line, gaps, a finish not yet seen)
-      racers: s.racers.map(({ gt, gs, arm, fs, sk, skm, jp, cl, still, lt, vj, vs, vc, ...r }) => r), trk: s.trk || null, laps: s.trk === 'velo' ? VELO_RACE.laps : 1, vote: { kind: b.kind, ids: votes, need: b.need, of: b.of }, last: s.last, now,
+      racers: s.racers.map(({ gt, gs, arm, fs, sk, skm, jp, cl, still, lt, vj, vs, vc, ...r }) => r), trk: s.trk || null, laps: s.trk === 'velo' ? VELO_RACE.laps : this.home.laps || 1, vote: { kind: b.kind, ids: votes, need: b.need, of: b.of }, last: s.last, now,
     };
   }
   send() { this.lobby.broadcast({ t: 'race', r: this.view() }); }

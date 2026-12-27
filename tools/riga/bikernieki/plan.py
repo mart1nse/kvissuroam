@@ -71,7 +71,7 @@ r1, r2, r3 = (lambda v: round(float(v), 1)), (lambda v: round(float(v), 2)), (la
 
 def models():
     out = {}
-    for f in ('bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore'):
+    for f in ('bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings'):
         r = gzip.open(f'{F.RIGA}/bake/{f}.bin').read()
         for q in json.loads(r[4:4 + struct.unpack_from('<I', r)[0]]):
             out.setdefault(q['model'], set()).add(f)
@@ -227,6 +227,49 @@ def settled(P):
     return len(b), more
 
 
+OVERHEAD = {'gantry', 'lights', 'startclock', 'redmarks', 'startlights'}
+
+
+def opened(P):
+    """The rallycross track (rx/) crosses the circuit's walls in five places: there each wall, fence and thing is taken out as it is there now, its line
+    cut where that track's tarmac begins. What stands there for whoever drives the circuit is that track's own business (src/world/riga/bikrxrise.js)."""
+    f = f'{F.ROOT}/src/world/riga/bikrx-shape.json'
+    if not os.path.exists(f):
+        return []
+    X, told, runs = F.Track(f), [], []
+    for row in P['runs']:
+        k, s, flat, *tall = row
+        d = dense(np.array(flat, float).reshape(-1, 2), 0.25)
+        p = xz(d[:, 0], d[:, 1])
+        m, _, past = X.of(p[:, 0], p[:, 1], 24.0)
+        on = past < np.where((k == 'rail3') & (m > 780) & (m < 874), 2.9, 0.12)      # (a wall of tyres stands before that rail for the rallycross's hairpin)
+        if not on.any():
+            runs.append(row)
+            continue
+        told.append(f'{k} at m {flat[0]:.0f}: {on.sum() * 0.25:.1f} m of it opened for the rallycross track')
+        i, n = 0, len(d)
+        while i < n:
+            if on[i]:
+                i += 1
+                continue
+            j = i
+            while j + 1 < n and not on[j + 1]:
+                j += 1
+            if (j - i) * 0.25 > 1.2:
+                keep = d[np.unique(np.r_[i:j:6, j])]
+                runs.append([k, s, [r2(v) for v in keep.reshape(-1)], *tall])
+            i = j + 1
+    P['runs'] = runs
+    keep = []
+    for t in P['things']:
+        if t[0] not in OVERHEAD and X.of(np.array([t[1]]), np.array([t[2]]), 24.0)[2][0] < 0.5:
+            told.append(f'{t[0]} at {t[1]}, {t[2]}: gone for the rallycross track')
+        else:
+            keep.append(t)
+    P['things'] = keep
+    return told
+
+
 def main():
     S = [json.load(open(f)) for f in sorted(glob.glob(f'{HERE}/survey/sec*.json'))]
     G = json.load(open(f'{HERE}/things/graffiti.json'))
@@ -362,6 +405,7 @@ def main():
         p, o = near
         yaw = float(np.arctan2(o[0], o[1])) + (0 if 'cap' not in t['model'] else np.radians((t['yaw'] + 90 * s)))
         P['things'].append([t['model'], r2(p[0]), r2(p[1]), r3(yaw), r2(t.get('y') or 0)])
+    told += opened(P)
     # ---- what a car meets
     ring = shapely.Polygon(F.L).symmetric_difference(shapely.Polygon(F.R)).buffer(0)
     firm = []

@@ -655,6 +655,7 @@ def tyreblockfar():
     return k
 
 
-bake('walls', {f.__name__: f for f in (block1, block2, block3, blockfar, long1, long2, long3, longfar, mossy1, mossy2, mossyfar, painted1, painted2, paintedfar, jersey1, jersey2, jersey3, jerseyfar, jerseygrey1, jerseygrey2, jerseygreyfar, pitwall, pitwallfar,
-     panel1, panel2, panelfar, tallpanel, tallpanelfar, whitewall, whitewallfar, oldwall, oldwallfar, palewall, palewallfar, limewall, limewallfar, beltlong, beltlongfar, beltwall1, beltwall2, beltwallfar, beltredfar, belttyres1, belttyres2, belttyresfar,
-     tyrestack1, tyrestack2, tyrestack3, tyrestackfar, tyrered1, tyreredfar, tyreblock1, tyreblockfar)})
+if __name__ == '__main__':
+    bake('walls', {f.__name__: f for f in (block1, block2, block3, blockfar, long1, long2, long3, longfar, mossy1, mossy2, mossyfar, painted1, painted2, paintedfar, jersey1, jersey2, jersey3, jerseyfar, jerseygrey1, jerseygrey2, jerseygreyfar, pitwall, pitwallfar,
+         panel1, panel2, panelfar, tallpanel, tallpanelfar, whitewall, whitewallfar, oldwall, oldwallfar, palewall, palewallfar, limewall, limewallfar, beltlong, beltlongfar, beltwall1, beltwall2, beltwallfar, beltredfar, belttyres1, belttyres2, belttyresfar,
+         tyrestack1, tyrestack2, tyrestack3, tyrestackfar, tyrered1, tyreredfar, tyreblock1, tyreblockfar)})

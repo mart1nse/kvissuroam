@@ -68,20 +68,21 @@ export const cellKey = (c, r) => (c + 8192) * 16384 + r + 8192;     // (a small 
 
 let GATES = null, LAP = null;
 // (the lap's points, ways and grid are made once and shared: some forty places ask for them. Nobody writes into them)
-export function createTrack() {
-  const { P, HW, N, tan, s, nearest } = (LAP ||= lapOf());
-  const sp = TRACK.spawn;
+// T: another course than the city's circuit (Riga's races, on the rallycross: src/race/bikrxrace.js), made anew for whoever asks
+export function createTrack(T = TRACK) {
+  const { P, HW, N, tan, s, nearest } = T === TRACK ? (LAP ||= lapOf(TRACK)) : lapOf(T);
+  const sp = T.spawn;
   return {
-    P, HW, N, tan, s, length: TRACK.length, nearest, spawnI: sp,
-    checkpoints: TRACK.checkpoints.map((i) => ({ i, x: P[i][0], z: P[i][1] })),
+    P, HW, N, tan, s, length: T.length, nearest, spawnI: sp,
+    checkpoints: T.checkpoints.map((i) => ({ i, x: P[i][0], z: P[i][1] })),
     // (worked out once, in the work queue as the race is made (createRace): about 40 ms in all; here only if a lap
     // comes before that is done)
-    get gates() { return (GATES ||= lapGates(TRACK)); },
+    get gates() { return T === TRACK ? (GATES ||= lapGates(TRACK)) : lapGates(T); },
     spawn: { x: P[sp][0], z: P[sp][1], yaw: Math.atan2(tan[sp][0], -tan[sp][1]) },
   };
 }
-function lapOf() {
-  const P = TRACK.pts, HW = TRACK.hw, N = P.length;
+function lapOf(T) {
+  const P = T.pts, HW = T.hw, N = P.length;
   const tan = [], s = new Float64Array(N);
   for (let i = 0; i < N; i++) {
     const a = P[(i + N - 1) % N], b = P[(i + 1) % N];
@@ -422,7 +423,7 @@ function loadLocal() {
 // 15 s, 5 on Rapla's kart track)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null, also = null, silent = () => false }) {
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, noLap = () => false, screenAt = null, sound = null, also = null, silent = () => false }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   // Rapla's kart track, the Ahvenisto, the Thunder and the Biķernieki circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js, biklimits.js)
@@ -797,7 +798,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   if (!pb && !own) toast(`LAP · ${fmtTime(total)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}`, 4000, dpts != null ? { jump: true } : undefined);
                   onLap?.(lap, { rec: pb, prev: b, own, trace });
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
-              } else if (!silent()) toast('GO!', 1200);
+              } else if (noLap()) { st.prev = { x, z }; st.prevTime = time; return; }
+              else if (!silent()) toast('GO!', 1200);
               onEvent?.('start');
               st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; drift?.reset(); rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.hush = 0; st.dims = null; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap

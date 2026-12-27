@@ -6,11 +6,13 @@
 // real table (tools/make-pace.mjs): this is quicker on every stretch there.
 //   node tools/race/pace-geometric.mjs pirita       (writes worker/pace-pirita.json)
 //   node tools/race/pace-geometric.mjs audru        (worker/pace-audru.json: Pärnu's Audru circuit, 5 Dec 2026)
+//   node tools/race/pace-geometric.mjs bikrx        (worker/pace-bikrx.json: Riga's races, one lap of them, 27 Dec 2026)
 //   node tools/race/pace-geometric.mjs toome        (only compares with worker/pace.json)
 import { readFileSync, writeFileSync } from 'node:fs';
 const here = (p) => new URL(p, import.meta.url);
 const which = process.argv[2] || 'pirita';
-const LAP = JSON.parse(readFileSync(here(which === 'toome' ? '../../src/race/track.json' : `../../src/race/${which}.json`)));     // (pirita, audru)
+// (Riga's races are on Biķernieki's rallycross, whose file has a point a metre: the lap as a race follows it, src/race/bikrxrace.js)
+const LAP = which === 'bikrx' ? (await import(here('../../src/race/bikrxrace.js').href)).BIKRX_LAP : JSON.parse(readFileSync(here(which === 'toome' ? '../../src/race/track.json' : `../../src/race/${which}.json`)));     // (pirita, audru)
 const { lapGates } = await import(here('../../src/race/lapgates.js').href);
 const { finishLine } = await import(here('../../worker/lapline.js').href);
 const LAT = 30, V_MAX = 95;

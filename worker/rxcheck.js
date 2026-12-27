@@ -10,6 +10,7 @@ import { SM_RULES } from '../src/race/smrules.js';
 import { TAPA_RX } from '../src/race/taparules.js';
 import { VANTAA_RX } from '../src/race/vantaarules.js';
 import { AHVRX_RX } from '../src/race/ahvrxrules.js';
+import { BIKRX_RX } from '../src/race/bikrxrules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -68,7 +69,19 @@ function rxPen(xs, zs, yaws, dims) {
   for (let i = 1; i < xs.length; i++) judgeStep(st, xs[i], zs[i], 0.1, yaws?.[i], dims);
   return st.pen;
 }
-return { rxCheck, rxLoose, rxPen };
+// the same of a race of several laps, each with its own (worker/follow.js: Riga's races): a lap ends at the line, once it has been driven round
+// (or, where part of it was lost on the way here, LOST places after the last)
+const LOST = 250;
+function rxRacePen(xs, zs, yaws, dims) {
+  let st = newLap(EASE), sum = 0, from = 0;
+  st.i = xs.length ? where(xs[0], zs[0]).i : 0;
+  for (let i = 1; i < xs.length; i++) {
+    if (crossed(xs[i - 1], zs[i - 1], xs[i], zs[i]) >= 0 && (lapDone(st) || i - from > LOST)) { sum += st.pen; st = newLap(EASE); st.i = where(xs[i], zs[i]).i; from = i; }
+    judgeStep(st, xs[i], zs[i], 0.1, yaws?.[i], dims);
+  }
+  return sum + st.pen;
+}
+return { rxCheck, rxLoose, rxPen, rxRacePen };
 }
 export const { rxCheck, rxLoose } = rxChecker(AUDRU_RX);
 export const SM_CHECK = rxChecker(SM_RULES);
@@ -78,3 +91,5 @@ export const TAPA_CHECK = rxChecker(TAPA_RX);
 export const VANTAA_CHECK = rxChecker(VANTAA_RX);
 // (Ahvenisto's rallycross, Hämeenlinna's room: src/race/ahvrxrules.js, 25 Dec 2026)
 export const AHVRX_CHECK = rxChecker(AHVRX_RX);
+// (Biķernieki's rallycross, Riga's room: src/race/bikrxrules.js, 27 Dec 2026)
+export const BIKRX_CHECK = rxChecker(BIKRX_RX);

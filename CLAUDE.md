@@ -2455,6 +2455,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
   outside, whose doorways then stand open; a line without `houses` in `malls.js`. St John's church (`jaanihall.py`) is the first.
 - Pärnu's seven and Rapla's five (27 Dec 2026; `src/world/prn/halls.js`, `src/world/rpl/halls.js`) keep the outside they had: a recipe over `sights.py` says `kept()`, and its doorways are cut into whatever draws
   the walls there (`doorway` in `src/world/tartu/hollow.js`). So something new that draws a wall of such a house asks `doorsIn` or `inDoorway` there, or the door is painted shut. Rooms are made up; doors are the real ones, wider.
+- Its insides, Delta's and the ERM's go by real photographs and plans since 27 Dec 2026 (Martin: "a realism update to all the insides"; the kit is `real.py`): the README's table says of each what is known and
+  what is guessed. No photograph or plan in the repository. What stands on a floor hugs a wall: a bench in the middle of a way stops a car's turn.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 
 ## Five sights of Tartu, live (26 Dec 2026)

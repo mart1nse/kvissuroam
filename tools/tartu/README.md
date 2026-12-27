@@ -188,6 +188,28 @@ as slabs, walls as ledges, columns and stands as piers, a ceiling for the camera
 neighbour that shares the survey's house keeps its own. What the place had there by hand goes from that place's own file, and its forge piece is dumped and
 forged again. A way in is at least 6 m wide and 3.2 m high, a way between shops 8 m; a column hugs a shop's front; nothing stands before a door.
 
+### After real photographs and plans (27 Dec 2026)
+
+Martin: "would you be able to do a realism update to all the insides you are building or alreaedy built, use whatever tools needed to get photos or layouts". All eight insides of the day before
+(the six here, Delta, the ERM's hall) were made again. `tools/tartu/blender/real.py` (`from real import *`) is the kit over `halls.py`: inlaid floors, dropped rings and drums, atriums with
+their glass, lattices and ribs of wood, leaning and golden columns, slatted walls and benches, palms, trusses, `strong(k)` for what really has a strong colour. Photographs and plans are looked at only:
+none is in the repository. `node tools/tartu/hall-shots.mjs <dir> file=tartu/bake/<name>in u,y,v,tu,ty,tv[,fov] ...` (dev server, `halllab.html`) takes pictures of a bake alone.
+
+What each goes by, and what stays a guess:
+
+| | known | guessed |
+|---|---|---|
+| Tasku | the centre's own floor plan, photographs | which shop is where, the ways in from Turu through the row of shops; the gallery above is only seen |
+| Kvartal | floor plans, the architects' photographs | its two floors lie beside each other where the real ones lie over each other, a ramp where the escalators are, the way in from the loading gate, the way to Riia 6.8 m wide for 3.6 |
+| Kaubamaja | photographs | the plan of the rooms, the ramp, the shops' places |
+| Lõunakeskus | photographs | the same |
+| Aura | one good photograph of the pool hall, the pools' own figures (50 m, ten lanes) | where the small pools and slides stand, the café, the rooms at the back |
+| AHHAA | photographs | where each exhibit stands, the planetarium |
+| Delta | the ground floor's plan, photographs | which room is behind which wall, some furniture; the foyer's second stairs are left out |
+| ERM | Martin's pictures, the museum's own book of its house | measures by eye; the exhibition behind the glass is one hall of it, only looked at |
+
+A bench or a tree beside a way costs it 3 m: a car wants 5.5 m of radius. Whatever stands there hugs a wall, and the three ways of `DRIVES` say whether it is enough.
+
 Tasku was the first, Aura (`aura.py`) the second: a hall with pools instead of shops. Its floor slopes down into the water (`basin`, a level given by three figures), the
 water is a part of its own (`pool`: `src/world/tartu/poolwater.js`, ripples from one small picture and the clock, wheels throw it up), and where the map's ground lies
 higher than such a floor it is dug out under the house (`H.dig`). `H.hide` takes the survey's walls out a little past the outline where some stick out of the new ones.
@@ -199,7 +221,7 @@ Kaubamaja (`kaubamaja.py`) is the fourth, on a slope: two floors 3.25 m apart, e
 `first`). Under a floor that lies over the map's ground the ground is raised to just below it (`H.dig` with a third figure, True), or a car put down there stands in the storey under it.
 
 Kvartal (`kvartal.py`) is the fifth, on the same hill: a lower floor open to Turu, Riia and Soola, an upper one 3.15 m over it open to Aleksandri and the corner of Riia, two wide
-ramps between them. A canopy a car may land on is a roof in the plan (`H.roofs`). The new outline steps out of the survey's old one in places and in from it in others, so
+ramps between them (one, since 27 Dec). A canopy a car may land on is a roof in the plan (`H.roofs`). The new outline steps out of the survey's old one in places and in from it in others, so
 `H.hide` and `free` are both the union of the two.
 
 Lõunakeskus (`lounakeskus.py`) is the sixth and the longest, 265 m: more than 160 m from its first corner, so its shapes are set out from the house's middle (`mid` in the plan;
@@ -262,8 +284,8 @@ sun blades and what stands for the ground floor from afar) and `deltain.bin` (th
 numbers a car meets (`src/world/tartu/deltaplan.json`: outlines, floor, ceilings, walls, posts, doors), all in the house's own frame (u along the forecourt, v
 along the river, y the map's height). `src/world/delta.js` sets both down. The halls' light is worked out in Blender and stands in the corners' colours: parts
 called `lit <kind>` in a bake are drawn as they are (`bakeMat` in `src/world/tln/bake.js`), `clear` is glass to see a lit hall through. A wide hall's ceiling
-says how much closer the camera may come under it (`close` in `world.addCeiling`; a tunnel's 1, Delta's 0.1). The rooms are from what street photographs
-show through the glass, the rest made up. Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
+says how much closer the camera may come under it (`close` in `world.addCeiling`; a tunnel's 1, Delta's 0.1). The rooms are from the house's plan and
+photographs since 27 Dec 2026 (the table above). Checks: `node tools/tartu/delta-test.mjs` (`touch`; every door both ways, walls, roofs), `node
 tools/freeze-profile.cjs route=delta q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=delta q=city=tartu`, `node tools/coplanar.mjs
 public/data/tartu/bake delta`.
 

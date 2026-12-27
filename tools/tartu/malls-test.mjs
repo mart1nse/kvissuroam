@@ -152,16 +152,17 @@ async function test(name) {
     }
     if (!only || only === 'roofs') for (const [u, v, y] of ROOFS) {
       start([u, v], [u + 1, v]); c.airborne = true; c.airTime = 0.5; c.hy = c.y = y + 4; g.sim(2.5, {});
-      // (a pitched roof lets the car slide: then what counts is the roof where it stands now)
-      const dx = c.x - PLAN.o[0], dz = c.z - PLAN.o[1], u1 = dx * Math.cos(PLAN.yaw) - dz * Math.sin(PLAN.yaw), v1 = dx * Math.sin(PLAN.yaw) + dz * Math.cos(PLAN.yaw), under = PLAN.roofs.filter((r) => within(r.p, u1, v1)).map((r) => roofAt(r.y, u1, v1)).filter((h) => h < c.y + 0.9);
-      out.roofs.push([u, v, y, +c.y.toFixed(2), +u1.toFixed(1), +v1.toFixed(1), under.length ? +Math.max(...under).toFixed(2) : y]);
+      // (a pitched roof lets the car slide: then what counts is the roof where it stands now, its lowest and highest under a car's length)
+      const dx = c.x - PLAN.o[0], dz = c.z - PLAN.o[1], u1 = dx * Math.cos(PLAN.yaw) - dz * Math.sin(PLAN.yaw), v1 = dx * Math.sin(PLAN.yaw) + dz * Math.cos(PLAN.yaw);
+      const top = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => Math.max(...PLAN.roofs.filter((r) => within(r.p, u1 + a, v1 + b)).map((r) => roofAt(r.y, u1 + a, v1 + b)))).filter((h) => h > -Infinity);
+      out.roofs.push([u, v, y, +c.y.toFixed(2), +u1.toFixed(1), +v1.toFixed(1), +Math.min(y, ...top).toFixed(2), +Math.max(...top, top.length ? -Infinity : y).toFixed(2)]);
     }
     return out;
   }, { PLAN, DRIVES: DRIVES[name] || {}, ROOFS: ROOFS[name] || [], SHORT: SHORT[name] || {}, only, way: opt('way', '') });
   for (const [n, L] of Object.entries(R.drives)) L.forEach((r, i) => say(r.got === r.of, 'STUCK', i ? 'back:' : '     ', n, r.got === r.of ? `${r.t} s, floor ${r.y.join(' to ')}` : `${r.got} of ${r.of}, at ${r.at}, ${r.y}`));
   for (const w of R.walls) say(false, 'THROUGH', 'the wall', w.wall.join(','), 'from', w.from.join(','), 'stood at', w.at.join(','), `${-w.past} m past it, ${w.y} high`);
   if (R.tried) say(!R.walls.length, 'WALLS', R.tried, 'walls at full throttle,', R.walls.length, 'driven through');
-  for (const [u, v, y, at, u1, v1, y1] of R.roofs) say(Math.min(Math.abs(at - y), Math.abs(at - y1)) < 0.6, 'WRONG', 'dropped on the roof at', u, v, y, 'stands at', at, 'of', y1, ...(Math.hypot(u1 - u, v1 - v) > 1 ? ['having slid to', u1, v1] : []));
+  for (const [u, v, y, at, u1, v1, lo, hi] of R.roofs) say(Math.abs(at - y) < 0.6 || (hi > lo + 0.1 && at > lo - 0.4 && at < hi + 0.7 && at > hi - 3), 'WRONG', 'dropped on the roof at', u, v, y, 'stands at', at, ...(Math.hypot(u1 - u, v1 - v) > 1 ? ['having slid to', u1, v1] : []), ...(hi > lo + 0.1 ? [`(a roof of ${lo} to ${hi})`] : []));
   await ctx.close();
   console.log(`\n${name}\n${said.join('\n')}\n${bad.length ? `${bad.length} wrong` : 'all right'}`); wrong += bad.length;
 }

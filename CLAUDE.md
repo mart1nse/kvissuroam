@@ -2706,6 +2706,15 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki`. No people, no screenshots or street photographs in the repository.
 
+## Tallinn's landmarks one drives into, live (27 Dec 2026)
+Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into ... like linnahalln in tallin". Linnahall with its ice hall, the seaplane hangar, the airport from the street to
+the apron, Alexander Nevsky, Kadriorg palace, St Olaf's, the Baltic station and KUMU: recipes `tools/tln/blender/` (`linnahallin`, `lennusadamin`, `airportin`, `nevski`, `kadriorgin`, `oleviste`, `baltijaam`, `kumu`) over Tartu's
+halls, `src/world/tln/halls.js` the list. `tools/tln/README.md`, "Landmarks one drives into", says what of each is real and what is guessed.
+- The map's ground stands up through a floor beside a buried wall, and not where one looks for it: it is drawn as two triangles a square, on a phone in triangles of 4 m, neither of them the height a wheel feels.
+  `H.level = True` in a recipe brings the nodes down and cuts what is left out of a phone's ground; `tools/tln/groundcheck.py <name>`, with `PHONE=1` too, says 0 before a bake is believed.
+- A wall over a floor one drives on says how high its foot is (`low`), or it stops the car underneath; of the walls of such a house the one a car is deepest in counts (`room`, `src/world/data.js`).
+- After any change: `node tools/tartu/malls-test.mjs city=tallinn <name>` (`only=drives|walls|roofs`), `freeze-profile` routes `tlninside`, `tlninside2`, `3`, `4` with `q=city=tallinn`, plain and `touch`. None of them builds on a lap.
+
 ## Finland's sights one drives into, live (27 Dec 2026)
 Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". Tartu's kit for halls with another city's
 name in it, and `tools/tartu/blender/naves.py` for vaults, domes, pews and altars; `tools/hel/README.md`, "Sights one drives into", has the table, what is known and what is guessed of each.

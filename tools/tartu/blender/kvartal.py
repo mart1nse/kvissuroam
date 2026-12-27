@@ -1,11 +1,15 @@
 """Kvartal (Riia 2), the block of shops, a spa and offices between Riia, Turu, Soola and Aleksandri, open to drive through (halls.py). The hill
 comes down across it: from Aleksandri and the corner by Riia one drives into its upper floor, from Turu, from under the long canopy on Riia and by the
-loading gate on Soola into the lower one, 3.15 m further down; two wide ramps join them, so one goes round.
+loading gate on Soola into the lower one, 3.15 m further down; a wide ramp joins them.
+Its streets lie as on the architects' published plans of both floors (27 Dec 2026): slanted ones from both corners of Turu and from the corner of Riia to the
+atrium in the middle, a narrow one from under the canopy (3.6 m there, 6.8 here); their look (pale stone, folded white ceilings with light in the folds,
+ribbed columns with arms of white balls, glass balustrades with plants) is the architects' photographs'. Made up: the ramp where the escalators are, the
+way in from the loading gate through an empty shop, the floors standing beside each other instead of one above the other, which shop is where.
 Its heights are read from the Land Board's laser flight of 2024, its bays of brick, pale stone, brown timber and black plaster from street
 photographs and the slanted air photos; none of them is in the repository. The names over its doors are the ones that hang there.
 u: along Soola from Aleksandri to Turu; v: out over Soola, so the house lies at -v.
 Run: /tmp/bv/bin/python tools/tartu/blender/kvartal.py"""
-from halls import *
+from real import *
 
 BRICK, SALMON, TIMBER, BROWN, PLASTER, INK, SHADE = 0xc98058, 0xdca083, 0x71655f, 0x5a5250, 0xe2ded5, 0x41434d, 0x34363e
 FL, FU, CL, CU, TOP, HIGH, LOW = 1.4, 4.55, 5.9, 8.9, 21.4, 28.8, 14.4
@@ -19,77 +23,81 @@ def span(l, *us): return sorted(l.at(*((u, l.a[1]) if abs(l.d[0]) > 0.5 else (l.
 # ---------------------------------------------------------------- the ways in
 D1 = door('Turu, by Riia', (99.2, -75), 6.8, 4.2); D2 = door('Turu, by Soola', (99.2, -13.5), 6.8, 4.2); D3 = door('Riia, under the canopy', (67, -87.2), 6.8, 3.0)
 with level(2.45, CL, 5.7): D6 = door('Soola, the loading gate', (53.2, 0), 6.6, 3.0, col=0xd9b04a)
-with level(FU, CU, FU + 3.4): D4 = door('the corner of Riia', (4.4, -82.2), 6.6, 3.0); D5 = door('Aleksandri', (0, -10), 6.8, 3.0)
+with level(FU, CU, FU + 3.4): D4 = door('the corner of Riia', (4.4, -82.2), 6.6, 3.0); D5 = door('Aleksandri', (0.4, -69.4), 6.8, 3.0)
 
-# ---------------------------------------------------------------- the lower floor: the street from Riia to Soola, the ways to Turu
-TILE = lambda i, j: (0xd9d2c8, 0xd2cabe)[(i + j) % 2] if (i * 3 + j) % 11 else 0xc59a83
-S_, N_, G_, GATE = box(63, -87.2, 71, -9.5), box(71, -79, 99.2, -71), box(41, -17.5, 99.2, -9.5), box(49.5, -9.5, 57, 0)
-LOWER = [(40, -87.2), (99.2, -87.2), (99.2, 0), (40, 0)]; H.base = [(LOWER, FL, CL)]
-gate = slope((50, -3, 2.45), (57, -3, 2.45), (50, -9.5, FL)); hall(box(49.5, -9.5, 57, -3), 'lit concrete', 0xb9b3aa, size=1.6, plane=gate, first=True); hall(box(49.5, -3, 57, 0), 'lit concrete', 0xb9b3aa, size=1.6, plane=flat(2.45), first=True)
-hall(unary_union([S_, N_, G_]), 'lit slabs', TILE, size=1.6)
-arcade(((63, -62), (63, -40)), ((51.5, -62), (51.5, -40)), [(11, 'home', 'KODU', 0x8a6f5a), (11, 'sport', 'SPORTLAND', 0xb8443f)], ends=('wall', 'wall'))
-Shop([(63, -17.5), (41, -17.5), (41, -31.9), (63, -31.9)], 'grocery', 'coop', 0x3f74a8, looks=('shop', 'wall', 'wall', 'shop'), size=0.85, gate=8.0)
-Shop([(63, -84), (63, -72), (50, -72), (50, -84)], 'cafe', 'VAPIANO', 0xa8434a, size=0.6, air=1.25)
-arcade(((71, -79), (99.1, -79)), ((71, -87.1), (99.1, -87.1)), [(10, 'beauty', 'DOUGLAS', 0x4a8f8a), (8, 'phones', 'ELISA', 0x4f5f9a), (10, 'cafe', 'KOHVIK', 0x7a5a48)], ends=('shop', ''), back='')
-arcade(((71, -71), (99.1, -71)), ((71, -60), (99.1, -60)), [(10, 'pharmacy', 'APTEEK', 0xc0484c), (9, 'toys', 'MÄNGUD', 0xd39a4e), (9, 'shoes', 'CROCS', 0x5f9466)], ends=('shop', ''))
-Shop([(71, -60), (71, -34), (99.1, -34), (99.1, -60)], 'clothes', 'H&M', 0xf0ece6, ink=0xc8322e, looks=('shop', 'wall', '', 'wall'), size=0.85, air=1.4)
-arcade(((71, -17.5), (99.1, -17.5)), ((71, -33.9), (99.1, -33.9)), [(10, 'clothes', 'WEEKEND', 0x3f4a66), (9, 'books', 'RAAMATUD', 0x8d3f4e), (9, 'beauty', 'SALON+', 0xb0728c)], ends=('shop', ''))
-arcade(((57, -9.5), (99.1, -9.5)), ((57, -3), (99.1, -3)), [(9, 'home', 'LILLED', 0x7f9f7a), (8, 'beauty', 'JUUKSUR', 0x7f7fa8), (8, 'phones', 'PARANDUS', 0x5b7fa8), (8, 'toys', 'LEMMIK', 0xcf9a5a), (9, 'cafe', 'PAGAR', 0xb98f6a)], ends=('plain', 'wall'))
-H.extra += [[(40, -62), (51.5, -62), (51.5, -40), (40, -40)], [(40, -87.2), (63, -87.2), (63, -84), (40, -84)], [(40, -84), (50, -84), (50, -72), (40, -72)], [(40, -9.5), (49.5, -9.5), (49.5, 0), (40, 0)], [(57, -3), (99.2, -3), (99.2, 0), (57, 0)], [(40, -32), (41, -32), (41, -9.5), (40, -9.5)]]
-for a, c, n, look in (((41, -17.5), (41, -9.5), (1, 0), 'posters'), ((41, -9.5), (49.5, -9.5), (0, -1), 'wood'), ((49.5, -9.5), (49.5, 0), (1, 0), 'plain'), ((57, -3), (57, 0), (-1, 0), 'plain'), ((63, -87.2), (63, -84), (1, 0), 'brick')): plainwall(k, Line(a, c, n), look)
-l = Line((49.5, -9.5), (57, -9.5), (0, -1)); board(k, l, l.L / 2, 4.95, 'KAUBA LAADIMISALA', 0.42, 0xd9b04a, 0x33343a, 0.0, 0.3, 0.12, 'lit paint', lit=False)
-for x in (49.62, 56.88): k.box('lit paint', x - 0.1, x + 0.1, -9.6, -0.3, FL, 3.35, 0xd9b04a, 'b')
-for v in (-20, -26, -32, -38, -44, -50, -56, -62, -68, -84): strip(k, (64.6, v), (69.4, v), CL - 0.02, 0.14, 1.7)
-for u in (74, 79, 84, 89, 94, 98): strip(k, (u, -77.6), (u, -72.4), CL - 0.02, 0.14, 1.6)
-for u in (44, 49, 54, 59, 64.5, 69.5, 74, 79, 84, 89, 94, 98): strip(k, (u, -16.1), (u, -10.9), CL - 0.02, 0.14, 1.6)
-strip(k, (51.2, -5), (55.4, -5), CL - 0.02, 0.14, 1.5)
-for u, v in ((62.3, -83.4), (71.7, -80), (98.4, -71.6), (98.4, -78.4), (41.7, -10.2), (98.4, -10.1), (98.4, -16.9)): plant(k, u + (0.4 if u < 50 else 1.4 if u < 63 else -0.6 if 71 < u < 72 else -0.2), v, 1.6)
-well(box(64.4, -57, 69.6, -37), [6.55, 10.6], 14.3, deep=2.4, names=('SPAA', 'JÕUSAAL', 'KONTORID', 'SAUNAD', 'KOHVIK', 'STUUDIO'), power=4.0)
+# ---------------------------------------------------------------- the lower floor: from both corners of Turu to the atrium
+STONE_ = mixtone(0xcfd4da, 0xc6ccd4, 0xd6d8da, 0xcbd2d6); R0, R1, V0, V1 = 35.2, 42.6, -50.6, -32.6          # (the ramp: from V0 down to V1)
+MID = Polygon([(R1, -66.5), (50.2, -66.5), (50.2, -23.4), (R0, -23.4), (R0, V0), (R1, V0)]); PASS_ = box(63.6, -87.2, 70.4, -66.5); GATE = box(49.8, -9.5, 57, -23.4)
+NE = Polygon([(50.2, -66.5), (76.8, -66.5), (88.5, -78.4), (99.2, -78.4), (99.2, -71.6), (91.4, -71.6), (81, -58.8), (55, -58.8), (50.2, -53.5)]); SE = Polygon([(50.2, -32.6), (64.9, -32.6), (93, -16.9), (99.2, -16.9), (99.2, -10.1), (87, -10.1), (57, -23.4), (50.2, -23.4)])
+LOWER = [(R1, -87.2), (99.2, -87.2), (99.2, 0), (12, 0), (12, -33.2), (R0, -33.2), (R0, V0), (R1, V0)]; H.base = [(LOWER, FL, CL)]
+up = slope((R0, V0, FU), (R1, V0, FU), (R0, V1, FL)); RAMP = box(R0, V0, R1, V1); hall(RAMP, 'lit slabs', STONE_, None, 1.4, plane=up, first=True)
+gate = slope((50, -3, 2.45), (57, -3, 2.45), (50, -9.5, FL)); hall(box(49.8, -9.5, 57, -3), 'lit concrete', 0xb9b3aa, size=1.6, plane=gate, first=True); hall(box(49.8, -3, 57, 0), 'lit concrete', 0xb9b3aa, size=1.6, plane=flat(2.45), first=True)
+hall(MID.difference(RAMP), 'lit flags', STONE_, CHALK, 1.4, way=turned((0.7071, 0.7071))); hall(PASS_, 'lit flags', STONE_, CHALK, 1.4); hall(GATE, 'lit concrete', 0xb9b3aa, size=1.6)
+for q, w in ((NE, (0.7071, 0.7071)), (SE, (0.88, 0.475))): hall(q, 'lit flags', STONE_, None, 1.4, way=turned(w))
+looks(ZARA='glass', KVARTALI='wood', VAPIANO='wood', coop='black', MANGO='black', APOTHEKA='white', WEEKEND='black', KROOKS='wood'); FRONT['H&M'] = 0xb8323a
+Shop([(R0, -23.4), (R0, -32.6), (13, -32.6), (13, -6)], 'grocery', 'coop', 0x3f74a8, looks=('shop', 'wall', 'wall', 'wall'), size=0.85)
+Shop([(42.8, -66.5), (50.4, -66.5), (50.4, -78), (42.8, -78)], 'phones', 'ELISA', 0x4f5f9a)
+Shop([(50.4, -66.5), (57, -66.5), (57, -80), (50.4, -80)], 'beauty', 'DOUGLAS', INKY)
+Shop([(57, -66.5), (63.6, -66.5), (63.6, -87.1), (57, -87.1)], 'beauty', 'SALON', 0xb0728c, looks=('shop', 'plain', '', 'wall'))
+Shop([(70.4, -66.5), (76.8, -66.5), (76.8, -87.1), (70.4, -87.1)], 'phones', 'EUROONICS', 0x4f6f9a, looks=('shop', 'wall', '', 'plain'))
+Shop([(76.8, -66.5), (88.5, -78.4), (88.5, -87.1), (76.8, -87.1)], 'cafe', 'VAPIANO', 0xb98a5c, looks=('shop', 'wall', '', 'wall'), size=0.6, air=1.2)
+Shop([(88.5, -78.4), (99.1, -78.4), (99.1, -87.1), (88.5, -87.1)], 'cafe', 'KROOKS', 0xb98a5c, looks=('shop', '', '', 'wall'), air=1.2)
+Shop([(50.2, -53.5), (55, -58.8), (55, -46), (50.2, -46)], 'clothes', 'MANGO', INKY, looks=('shop', 'wall', 'wall', 'shop'))
+Shop([(50.2, -46), (50.2, -32.6), (64.9, -32.6), (64.9, -46)], 'clothes', 'ZARA', 0x3c3e42, looks=('shop', 'shop', 'wall', 'wall'), size=0.6)
+Shop([(55, -58.8), (81, -58.8), (81, -46), (55, -46)], 'clothes', 'H&M', 0xb8323a, looks=('shop', 'wall', 'wall', 'wall'), size=0.85, air=1.3)
+Shop([(81, -58.8), (91.4, -71.6), (91.4, -46), (81, -46)], 'home', 'KODU', 0x8a6f5a, looks=('shop', 'wall', 'wall', 'wall'))
+Shop([(91.4, -71.6), (99.1, -71.6), (99.1, -46), (91.4, -46)], 'pharmacy', 'BENU', 0x5a9a5f, looks=('shop', '', 'wall', 'wall'))
+Shop([(64.9, -32.6), (93, -16.9), (93, -46), (64.9, -46)], 'sport', 'WEEKEND', INKY, looks=('shop', 'wall', 'wall', 'wall'), size=0.6, air=1.3)
+Shop([(93, -16.9), (99.1, -16.9), (99.1, -46), (93, -46)], 'books', 'RAAMATUD', 0x8d3f4e, looks=('shop', '', 'wall', 'wall'))
+Shop([(57, -23.4), (72, -16.75), (72, -3), (57, -3)], 'sport', 'SPORTLAND', INKY, looks=('shop', 'wall', 'wall', 'plain'))
+Shop([(72, -16.75), (87, -10.1), (87, -3), (72, -3)], 'home', 'JYSK', 0x44608f)
+Shop([(87, -10.1), (99.1, -10.1), (99.1, -3), (87, -3)], 'cafe', 'PAGAR', 0xb98f6a, looks=('shop', '', 'wall', 'wall'))
+Shop([(R0, -23.4), (49.8, -23.4), (49.8, -10), (R0, -10)], 'pharmacy', 'APOTHEKA', 0xc0484c, looks=('shop', 'plain', 'wall', 'wall'))
+for a, c, n, look in (((R1, -66.5), (R1, -57.2), (1, 0), 'plain'), ((49.8, -10), (49.8, 0), (1, 0), 'plain'), ((57, -3), (57, 0), (-1, 0), 'plain')): plainwall(k, Line(a, c, n), look)
+l = Line((49.8, -9.5), (57, -9.5), (0, -1)); board(k, l, l.L / 2, 4.95, 'KAUBA LAADIMISALA', 0.42, 0xd9b04a, 0x33343a, 0.0, 0.3, 0.12, 'lit paint', lit=False)
+for x in (49.92, 56.88): k.box('lit paint', x - 0.1, x + 0.1, -9.6, -0.3, FL, 3.35, 0xd9b04a, 'b')
+for v in (-5, -12, -16, -20): strip(k, (51.2, v), (55.4, v), CL - 0.02, 0.14, 1.4)
+for v in (-84, -80, -76, -72): strip(k, (65, v), (69, v), CL - 0.02, 0.1, 1.5)
 
-# ---------------------------------------------------------------- the ramps between the floors
-with level(FL, CU), zone('b'):
-    b = kit('in'); up = slope((40, 0, FU), (40, -9, FU), (63, 0, FL))
-    for (v0, v1), cols, words in (((-72, -62), (0xe3a98d, 0xc58a78), ('II KORRUS', 'KVARTAL')), ((-40, -32), (0xb9c6de, 0x9fb0cc), ('II KORRUS', 'SPAA'))):
-        hall(box(40, v0, 63, v1), 'lit pavers', lambda i, j: 0xcdbfae if i % 3 else 0xb79c86, WHITE, 1.5, plane=up, first=True)
-        for v, w in ((v0, 1), (v1, -1)):
-            l = Line((40, v), (63, v), (0, w)); n = 11; both(l.a, l.b, l.n, CU)
-            for i in range(n):
-                x0, x1 = l.L * i / n, l.L * (i + 1) / n; q = lambda x: up(40 + x, 0)
-                for y0, y1, c in ((0.0, 1.0, cols[1]), (1.0, 2.7, cols[0]), (2.7, 9, WHITE)): P = lambda x, y: l.P(x, 0, min(CU, q(x) + y)); b.face('lit render', [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], c, l.N)
-                b.face('lit paint', [l.P(x0, 0.06, q(x0) + 0.92), l.P(x1, 0.06, q(x1) + 0.92), l.P(x1, 0.06, q(x1) + 1.02), l.P(x0, 0.06, q(x0) + 1.02)], STEEL, l.N)
-            b.face('lamp', [l.P(0.5, 0.05, up(40.5, 0) + 2.72), l.P(22.5, 0.05, up(62.5, 0) + 2.72), l.P(22.5, 0.05, up(62.5, 0) + 2.78), l.P(0.5, 0.05, up(40.5, 0) + 2.78)], 0xffe8c4, l.N, True)
-        l = Line((63, v0), (63, v1), (-1, 0)); inner(b, l, 0, l.L, CL, CU, 'lit render', cols[0], 2.4, ()); letters(b, l, l.L / 2, CL + 0.9, 'TURU TÄNAV', 0.8, 0x5b3f3a, 0.05, 'lit paint', 0, HEAVY)
-        l = Line((63, v0), (63, v1), (1, 0)); board(b, l, l.L / 2, CL - 0.78, words[0], 0.44, dim(cols[1], 0.8), 0xfff6e6, 0.0, 0.4, 0.1, 'lit paint')
-    for u in (43, 48, 53, 58): strip(b, (u, -38.6), (u, -33.4), CU - 0.02, 0.14, 2.0)
-    well(box(43, -71, 60, -63), [9.45, 13.6, 17.6], 21.5, names=('MYFITNESS', 'SPAA', 'JUHU', 'KONTORID', 'TANTSUKOOL', 'ILUSALONG', 'RESTORAN', 'KEEGEL'), power=6.5)
+# the atrium: galleries on two sides, the ramp on the third, the upper street's end on the fourth
+HOLE = Polygon([(R1, -57.1), (49, -57.1), (49, -30.8), (R0, -30.8), (R0, V0), (R1, V0)]); NAMES = [(n, c, i) for n, c, i in (('RESERVED', INKY, 0xfff6e6), ('MOHITO', CHALK, INKY), ('SINSAY', 0xd6a3a8, 0xfff6e6), ('RADEMAR', INKY, 0xfff6e6), ('MYFITNESS', 0x3c3e42, 0xfff6e6), ('AQVA SPA', CHALK, INKY), ('JUHU', 0xd88a4a, 0xfff6e6), ('JOIK', 0x9aa88a, 0xfff6e6))]
+atrium(HOLE, (6.4, 10.2), 13.9, deep=3.6, rails='glass', drop=0.7, edge=CHALK, fronts=NAMES, floorcol=0xcfd4da, handrail=0x9a9da0, roof='sky', over=unary_union([box(R1, -60.7, 52.6, -27.2), box(R0, -30.8, 52.6, -27.2)]), power=4.2, green=True,
+       shut=lambda u, v: FL if u < R0 + 0.1 else CU if v < V0 + 0.1 and u < R1 + 0.1 else None)
+for l, y in ((Line((R1, -57.2), (R1, V0), (1, 0)), lambda s: FU), (Line((R1, V0), (R1, V1), (1, 0)), lambda s: up(R1, V0 + s))):      # (the upper street's end and the ramp's open side)
+    n = max(2, round(l.L / 1.5))
+    for i in range(n):
+        a, c = l.L * i / n, l.L * (i + 1) / n; k.face('lit render', [l.P(a, 0.12, FL), l.P(c, 0.12, FL), l.P(c, 0.12, y(c) + 0.1), l.P(a, 0.12, y(a) + 0.1)], CHALK, l.N); k.face('lit render', [l.P(a, -0.04, y(a) + 0.1), l.P(c, -0.04, y(c) + 0.1), l.P(c, 0.12, y(c) + 0.1), l.P(a, 0.12, y(a) + 0.1)], CHALK, (0, 0, 1))
+        k.face('lit render', [l.P(a, -0.04, y(a) - 0.05), l.P(c, -0.04, y(c) - 0.05), l.P(c, -0.04, y(c) + 0.1), l.P(a, -0.04, y(a) + 0.1)], CHALK, l.I); kit('near').face('clear', [l.P(a, 0.04, y(a) + 0.1), l.P(c, 0.04, y(c) + 0.1), l.P(c, 0.04, y(c) + 1.0), l.P(a, 0.04, y(a) + 1.0)], 0x5a6f74, l.N)
+        k.bar('lit metal', l.P(a, 0.04, y(a) + 1.02), l.P(c, 0.04, y(c) + 1.02), 0.07, 0.06, 0x9a9da0, 'az')
+    for i in range(4): both(l.p(l.L * i / 4), l.p(l.L * (i + 1) / 4), l.n, y(l.L * i / 4) + 1.05)
+for i in range(1, 4): hanging(k, Line((R1, -57.2), (R1, V0), (1, 0)), 1.65 * i, FU + 0.62, 1.3)
+l = Line((R0, V0), (R0, V1), (1, 0)); both(l.a, l.b, l.n, CU)                                                                                    # (the wall the ramp goes down by: tall lit pictures between pale boards)
+for i in range(6):
+    a = 0.6 + i * 3.0; y = up(R0, V0 + a + 1.0); c = rnd.sample((0xf0c8a4, 0xc9b0dc, 0x9fc4dc, 0xf0b3bd, 0xf3e3b3, 0xb3d6c2), 2); l.block(k, 'lit paint', a - 0.07, a + 2.07, 0, 0.08, y + 0.8, y + 3.8, INKY, 'i'); l.sheet(k, 'lamp', a, a + 2, y + 0.87, y + 3.73, lambda u, v, w, c=c, y=y: mixed(*c, (w - y - 0.87) / 2.86), 0.09, True)
+# the folded ceilings of the slanted streets, a gallery's hole in each
+for q, h, w in ((NE, [(68.4, -64.6), (76.6, -64.6), (86.6, -74.6), (88.9, -71.8), (79.9, -61.0), (68.4, -61.0)], (0.7071, -0.7071)), (SE, [(66.5, -28.2), (88.4, -16.0), (87.2, -13.4), (64.9, -24.2)], (0.88, 0.475))):
+    h = Polygon(h); folds(k, q.difference(h), CL, w, power=0.9); atrium(h, (6.4,), 10.1, deep=2.6, rails='glass', drop=0.3, edge=CHALK, fronts=NAMES[3:], floorcol=0xcfd4da, handrail=0x9a9da0, roof='sky', power=3.0, green=True)
+for u, v in ((52.6, -64.8), (62.6, -60.6), (74.9, -65.4), (52.6, -31), (62.2, -31), (63.9, -22), (79.0, -23.0)): ribbed(k, u, v)
+for q in (MID.difference(HOLE).difference(RAMP),): spots(k, q.buffer(-0.5), 2.4, 1.3)
+for u, v, w in ((58.5, -62.8, (1, 0)), (57.8, -28.2, (1, 0)), (46.4, -61.6, (0, 1))):
+    slatbench(k, u, v, w, 2.4, col=0xb98a5c); tree(k, u + w[0] * 2.0, v + w[1] * 2.0, 2.3, 0.9, 0.3, 60)
+tree(k, 91.6, -77.3, 2.0, 0.8, 0.3, 50); tree(k, 98.3, -10.9, 2.0, 0.6, 0.3, 40)
 
-# ---------------------------------------------------------------- the upper floor: from the corner of Riia to Aleksandri
+# ---------------------------------------------------------------- the upper floor: from the corner of Riia and Aleksandri to the atrium
 with level(FU, CU), zone('b'):
-    U = [p for p in OUT if p[0] < 38.9]; UP = Polygon([(8.3, -100.6), (38.8, -100.6), (38.8, -87.2), (40, -87.2), (40, 0), (0, 0), (0.1, -33.6), (2.5, -33.6), (2.5, -57.7), (0.4, -57.7), (0.4, -82.2), (8.3, -82.2)])
-    H.base.append((list(UP.exterior.coords[:-1]), FU, CU))
-    hall(unary_union([box(0.4, -82.2, 16, -62), box(16, -72, 40, -62), box(8, -62, 16, -6), box(16, -40, 40, -32), box(0, -14, 8, -6)]), 'lit slabs', lambda i, j: (0xd9cfc4, 0xe0d8cd)[(i + j) % 2] if (i * j) % 9 else 0xb8a7c2, size=1.6)
-    Shop([(8.4, -82.2), (23, -82.2), (23, -100.5), (8.4, -100.5)], 'cafe', 'BURGER KING', 0xb5503c, looks=('shop', 'wall', '', ''), size=0.6, gate=4.2, air=1.45)
-    arcade(((16, -72), (39.9, -72)), ((16, -82), (39.9, -82)), [(8, 'beauty', 'JOIK', 0x9aa88a), (8, 'toys', 'JUHU', 0xd88a4a), (8, 'phones', 'EUROONICS', 0x4f6f9a)], ends=('shop', 'wall'))
-    arcade(((16, -62), (39.9, -62)), ((16, -52), (39.9, -52)), [(12, 'books', 'RAHVA RAAMAT', 0x8d3f4e), (12, 'sport', 'RADEMAR', 0x3f6a9a)], ends=('shop', 'wall'))
-    arcade(((16, -40), (39.9, -40)), ((16, -50), (39.9, -50)), [(12, 'clothes', 'DENIM DREAM', 0x3f5478), (12, 'shoes', 'ABC KING', 0xc0564c)], ends=('shop', 'wall'))
-    arcade(((16, -32), (39.9, -32)), ((16, -21), (39.9, -21)), [(12, 'home', 'JYSK', 0x44608f), (12, 'toys', 'MÄNGUKOOBAS', 0xc8708a)], ends=('shop', 'wall'))
-    Shop([(16, -20.9), (16, -6), (27, -6), (27, -20.9)], 'desk', 'MELIVA', 0x3f8f9a, looks=('shop', 'wall', 'wall', 'wall'))
-    arcade(((0.1, -6), (16, -6)), ((0.1, -0.2), (16, -0.2)), [(8, 'cafe', 'JÄÄTIS', 0xc98aa0), (8, 'home', 'LILLED', 0x7f9f7a)], ends=('', 'wall'))
-    Shop([(8, -57.7), (8, -61.9), (0.5, -61.9), (0.5, -57.7)], 'food', 'R-KIOSK', 0x3f64a8, looks=('shop', 'shop', '', 'wall'))
-    arcade(((8, -33.7), (8, -57.6)), ((2.6, -33.7), (2.6, -57.6)), [(12, 'pharmacy', 'BENU', 0x5a9a5f), (12, 'beauty', 'TOKUMARU', 0xa8434a)], ends=('wall', 'wall'))
-    Shop([(8, -14), (8, -33.6), (0.1, -33.6), (0.1, -14)], 'cafe', 'JOYCE', 0x4b4950, looks=('shop', 'wall', '', 'shop'), font='/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf', size=0.62, air=1.25)
-    H.extra += [[(16, -52), (40, -52), (40, -50), (16, -50)], [(23, -100.6), (38.8, -100.6), (38.8, -82), (23, -82)], [(27, -21), (40, -21), (40, 0), (27, 0)], [(16, -6), (27, -6), (27, 0), (16, 0)]]
-    plainwall(b, Line((16, -52), (16, -50), (-1, 0)), 'wood')
-    for v in (-79, -75, -66): strip(b, (2.6, v), (13.8, v), CU - 0.02, 0.14, 2.0)
-    for u in (18, 23, 28, 33, 38): strip(b, (u, -70.4), (u, -63.6), CU - 0.02, 0.14, 1.7); strip(b, (u, -38.6), (u, -33.4), CU - 0.02, 0.14, 1.6)
-    for v in (-59, -54, -49, -44, -39, -34, -29, -24, -19, -13, -8): strip(b, (9.6, v), (14.4, v), CU - 0.02, 0.14, 1.6)
-    strip(b, (3, -11.8), (3, -8.2), CU - 0.02, 0.14, 1.5); ring(b, 11.6, -77, CU - 0.9, 1.7)
-    b.lathe('lit render', 11.8, -76.8, [(1.3, FU), (1.3, FU + 0.45), (1.15, FU + 0.5), (0.0, FU + 0.5)], 0xe6e0d6, 14); post(11.8, -76.8, 1.0, 1.0, FU + 3.0); leaves(b, 11.8, -76.8, FU + 0.4, 2.6, 26); b.tube('lit wood', [(11.8, -76.8, FU + 0.4), (11.8, -76.8, FU + 1.8)], 0.07, OAK2, 6)
-    for u, v in ((1.1, -62.7), (15.2, -73.0), (8.7, -14.8), (0.8, -13.3), (15.3, -6.7), (15.3, -31.3), (15.3, -40.7), (15.3, -62.6)): plant(b, u, v, 1.7) if u < 15 else None
+    b = kit('in'); UP = Polygon([(8.3, -100.6), (38.8, -100.6), (38.8, -87.2), (R1, -87.2), (R1, V0), (R0, V0), (R0, -33.2), (12, -33.2), (12, 0), (0, 0), (0.1, -33.6), (2.5, -33.6), (2.5, -57.7), (0.4, -57.7), (0.4, -82.2), (8.3, -82.2)]); H.base.append((list(UP.exterior.coords[:-1]), FU, CU))
+    NW = Polygon([(0.4, -82.2), (8.3, -82.2), (8.3, -75), (37.3, -57.2), (R1, -57.2), (R1, V0), (R0, V0), (2.6, -61.3), (0.4, -62)]); hall(NW, 'lit flags', STONE_, None, 1.4, way=turned((0.85, 0.523)))
+    Shop([(8.3, -75), (20, -67.82), (20, -100.5), (8.4, -100.5)], 'cafe', 'BURGER KING', 0xb5503c, looks=('shop', 'wall', '', ''), size=0.6, air=1.45); plainwall(b, Line((8.3, -82.2), (8.3, -75), (-1, 0)), 'wood')
+    Shop([(20, -67.82), (28.65, -62.51), (28.65, -76), (20, -76)], 'clothes', 'DENIM DREAM', 0x3f5478); Shop([(28.65, -62.51), (37.3, -57.2), (37.3, -72), (28.65, -72)], 'clothes', 'GUESS', INKY); Shop([(37.3, -57.2), (R1 - 0.2, -57.2), (R1 - 0.2, -68), (37.3, -68)], 'beauty', 'JOIK', 0x9aa88a)
+    Shop([(2.6, -61.3), (13, -57.9), (13, -34), (2.6, -34)], 'cafe', 'TOKUMARU', 0xa8434a, looks=('shop', 'wall', 'wall', 'wall'), air=1.2); Shop([(13, -57.9), (24, -54.28), (24, -38), (13, -38)], 'books', 'RAHVA RAAMAT', 0x8d3f4e); Shop([(24, -54.28), (R0, V0), (R0, -38), (24, -38)], 'sport', 'RADEMAR', 0x3f6a9a)
+    plainwall(b, Line((0.4, -62), (2.6, -61.3), (0.3, -1)), 'plain'); Shop([(11.8, -14), (11.8, -33.1), (0.2, -33.1), (0.2, -14)], 'cafe', '', 0x4b4950, looks=('wall', 'wall', '', 'wall'), air=1.25); Shop([(11.8, -0.3), (11.8, -13.9), (0.2, -13.9), (0.2, -0.3)], 'home', '', 0x7f9f7a, looks=('wall', 'wall', '', 'wall'))
+    folds(b, NW, CU, (0.85, 0.523), power=1.0)
+    for u, v in ((10.2, -68.9), (33.6, -56.3)): ribbed(b, u, v)
+    slatbench(b, 13.0, -62.9, (0.85, 0.35), 2.4, col=0xb98a5c); tree(b, 10.6, -63.6, 2.3, 0.9, 0.3, 60); tree(b, 1.4, -81.2, 2.0, 0.5, 0.3, 40)
 
 # the map's ground: dug out under the lower floor, raised to just under the upper one
-H.dig = [(box(40.4, -86.9, 99, -84), 1.1), (box(40.4, -84.2, 98.9, -2.9), 1.05), (UP.buffer(-0.4, join_style=2), 4.3), (UP.difference(box(36.8, -101, 41, 1)).buffer(-3, join_style=2), 4.3, True)]
-H.dig[0] = (box(60.5, -86.9, 99, -83), 1.1)
+LOW_ = Polygon(LOWER).buffer(-0.4, join_style=2)
+H.dig = [(box(60.5, -86.9, 99, -83), 1.1), (LOW_.intersection(box(12, -84.2, 98.9, -2.9)), 1.05), (UP.buffer(-0.4, join_style=2), 4.3), (UP.difference(unary_union([box(33, -101, 44, 1), box(9, -36, 44, 1)])).buffer(-3, join_style=2), 4.3, True)]
 H.hide = Polygon(OUT).buffer(1.2, join_style=2).union(box(38, -104.5, 103.6, -86)).union(box(-3.2, -104.5, 40, -82))
 
 # ---------------------------------------------------------------- outside: the bays
@@ -176,7 +184,7 @@ bays(notch, 9.15, [(0.4, 8.3, 'brick')], first=False)
 for l, q, o in ((alek, (0, -33.6), 2.8), (step, (-33.6, -57.7), 5.2), (north, (-57.7, -76), 3.1)): canopy(l, *span(l, *q), o, 9.0, 0.42, SHADE, 0xa79f96)
 s.box('concrete', 0.5, 2.1, -57.2, -34.2, 3.3, 5.25, 0xa9b3ae, 'b'); post(1.3, -45.7, 0.8, 11.5, 5.9)
 for v in np.arange(-56.8, -34.4, 0.75): c = rnd.random(); leaves(kit('fine'), 1.3 + 0.5 * (rnd.random() - 0.5), v, 5.15, 0.55 + 0.25 * rnd.random(), 7, 'paint'); [s.box('paint', 1.0 + 0.6 * rnd.random(), 1.12 + 0.6 * rnd.random(), v + 0.1 * j, v + 0.1 * j + 0.12, 5.5, 5.62, 0xf3eef0, 'b') for j in range(1)]
-letters(s, alek, alek.at(0, -23), 7.98 + 0.25, 'JOYCE', 0.7, 0xf4f1ec, 0.1, 'lamp', 0, '/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf', True); letters(s, alek, alek.at(0, -10), 9.02, 'kvartal', 0.34, 0xf4f1ec, 2.83, 'paint', 0.03, SEMI)
+letters(s, alek, alek.at(0, -23), 7.98 + 0.25, 'JOYCE', 0.7, 0xf4f1ec, 0.1, 'lamp', 0, '/usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf', True); letters(s, north, north.at(0.4, -69.4), 9.02, 'kvartal', 0.34, 0xf4f1ec, 2.83, 'paint', 0.03, SEMI)
 for i, (l, v) in enumerate(((alek, -6), (alek, -17.5), (alek, -28), (north, -63), (north, -76.5))): flag(l, l.at(l.a[0], v), 10.2, 16.6, *((PINK, SAND), (BLUE, MINT))[i % 2])
 
 # Riia: the block by the corner with its tall glass, then the long canopy with the screen at its end
@@ -253,4 +261,4 @@ for i in range(34):
 top = Line((99.2, -86.6), (66.5, -86.6), (0, -1)); w = width('kvartal', 3.4, SEMI); letters(s, top, 1.6 + w / 2, HIGH + 0.35, 'kvartal', 3.4, 0xf4f1ec, 0.0, 'paint', 0.3, SEMI, False, 0x9fa0a6)
 for i in range(6): p = top.p(2.0 + (w - 0.8) * i / 5, -0.3); s.bar('paint', (*p, HIGH - 0.3), (*p, HIGH + 2.4), 0.08, 0.08, BLACK)
 
-finish(ground=None, zones={'a': (75, -45, 4, 50), 'b': (24, -48, 7, 58)}, power=1.15, free=H.hide)
+finish(ground=None, zones={'a': (75, -45, 4, 50), 'b': (24, -48, 7, 58)}, power=0.75, free=H.hide)

@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- The inside of a hall one drives into (public/data/<map>/bake/<name>in.bin, tools/tartu/blender/<name>.py) by itself, for tuning its recipe.
+     On the dev server: /tools/tartu/halllab.html?file=tartu/bake/taskuin, then look(u, y, v, tu, ty, tv, fov) in the console, all in the
+     house's own frame. Pictures of several views at once: node tools/tartu/hall-shots.mjs -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#c9b9c4;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { bakedModels, bakedMesh } from '/src/world/tln/bake.js';
+const q = new URLSearchParams(location.search), scene = new THREE.Scene();
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+scene.background = new THREE.Color(0xd8c7cf); scene.add(new THREE.HemisphereLight(0xd6cfe6, 0x8a7a78, 1.6));
+for (const f of (q.get('file') || 'tartu/bake/taskuin').split(',')) {
+  let M;
+  for (const g = bakedModels(f); ;) { const s = g.next(); if (s.done) { M = s.value; break; } await new Promise((ok) => setTimeout(ok, 0)); }
+  for (const parts of Object.values(M)) for (const { part, geo } of parts) { const m = bakedMesh(part, geo); m.visible = true; m.userData = {}; scene.add(m); }
+}
+window.look = (u, y, v, a, b, c, fov = 70) => {
+  const cam = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.05, 600);
+  cam.position.set(u, y, v); cam.lookAt(a, b, c); r.render(scene, cam);
+};
+look(0, 2, 0, 10, 2, 10); document.title = 'ready';
+</script></body></html>

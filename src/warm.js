@@ -493,7 +493,7 @@ export const warm = {
   // the first drawings made ahead (src/firstdraw.js; main.js sets it)
   firsts: null,
   // send(texture): puts a picture on the graphics card
-  // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
+  // sendBuffer(position, name, attribute, index, whose): puts one buffer of a model on the graphics card (main.js sendBuffer)
   // modelMB: megabytes of model let into the picture in a frame of 16.7 ms (a phone 1.5: held at 30 a second it let in
   // 6 MB a frame, inside the drawing that first showed them; the night of 17 Dec 2026. A computer 1.5 too since 26 Dec, 3 before: Martin,
   // driving round Helsinki, "perhaps a bit of stutteriness", and a ground square there went over in one frame)
@@ -670,7 +670,7 @@ export const warm = {
       // frame each, and it is let in after them; it came into the picture whole, 11 MB in one frame, Tallinn 29 Nov 2026)
       if (sendBuf && big(o) && mb === 0) {
         if (!S.bufs) S.bufs = buffersOf(o);
-        if (S.bufs.length) { const [pos, name, a, idx] = S.bufs.shift(); try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); } did = `a buffer of ${(arrOf(a || idx)?.byteLength / 1048576 || 0).toFixed(1)} MB of ${nameOf(o) || 'a big model'}`; return; }
+        if (S.bufs.length) { const [pos, name, a, idx] = S.bufs.shift(); try { sendBuf(pos, name, a, idx, o.geometry); } catch (err) { console.warn(err); } did = `a buffer of ${(arrOf(a || idx)?.byteLength / 1048576 || 0).toFixed(1)} MB of ${nameOf(o) || 'a big model'}`; return; }
         S.bufs = null;
       } else if (sendBuf && big(o)) break;
       const ahead = sendBuf ? aheadOf(o) : null;
@@ -684,7 +684,7 @@ export const warm = {
           if (!arr) { sentAttr.add(a || idx); continue; }
           const n = arr.byteLength / 1048576;
           if ((mb > 0 || full) && mb + n > room) { all = false; break; }
-          try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); }
+          try { sendBuf(pos, name, a, idx, a && (a === o.instanceMatrix || a === o.instanceColor) ? o : o.geometry); } catch (err) { console.warn(err); }
           sentAttr.add(a || idx); mb += n;
         }
         if (!all) break;                 // (the rest of its buffers in the next frame, then it is let in)

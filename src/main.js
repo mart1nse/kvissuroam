@@ -39,6 +39,7 @@ import { layUnderLeaves } from './world/leaftop.js';
 import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, START as CARD_START } from './cardframes.js';
 import { createHold } from './hold.js';
+import { drawn, learnFrom, sentAhead } from './cardfree.js';
 import { createDynres, cardLate } from './dynres.js';
 import { createCardTrust } from './cardtrust.js';
 import { createSpotSharp } from './spotsharp.js';
@@ -75,7 +76,7 @@ import { createProps } from './world/props.js';
 import { thinProps, handZones } from './world/propspacing.js';
 import { createParked } from './world/parked.js';
 import { setFrontPacking } from './world/packfront.js';
-import { setCardOnly } from './world/cardonly.js';
+import { levelsGone, setCardOnly } from './world/cardonly.js';
 import { createFarPlace, setFarPlaces } from './world/farplace.js';
 import { kitFile } from './world/blenderkit.js';
 import { askWallGrain } from './world/prn/wallgrain.js';
@@ -461,7 +462,9 @@ CAR_KINDS.samples = aaSamples;     // (what a see-through car is drawn by: src/c
 let sentNow = 0;                 // pictures sent that way since the last frame's building began
 let carSent = 0;                 // (and a step of another player's car, or of what stands ahead: `cardStep`)
 let warmerOut = 0;               // frames in a row the warmer was left out after a long step of the queue (a phone hurried: see frame)
-const sendTex = (tex) => { sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
+// (not one that was thrown away while it waited for its turn, a ground photo the car has left behind: its page's copy is gone, and what went was empty.
+// Seen on an office laptop's drive through Tartu, 27 Dec 2026)
+const sendTex = (tex) => { if (levelsGone(tex) && !warmer.onCard(tex)) return; sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
 jobs.setUploader(sendTex);
 // Another player's car on its way to the graphics card, before it is first drawn (Martin 2026-11-25, 85 to 95
 // online: "some stutters every now and then" on a desktop whose frame times read fine). A kind of car's pictures
@@ -483,7 +486,8 @@ let cardRT = null, cardMesh = null, cardCam = null, cardWait = 0;
 // phone while a street comes in, and such a card (Apple's, most phones') starts and ends a pass for each, and builds a program anew for a new sort of list, all for a
 // triangle nobody sees. three.js hands every list of a shape over as it goes through the scene, whether its material shows or not; the list of triangles goes in the drawing itself, of none of them.
 const SEND_DRAW = params.get('senddraw') === '1';
-function sendBuffer(pos, name, attr, index) {
+// `of`: the shape the list is of, or the piece of copies whose places or colours it is: src/cardfree.js
+function sendBuffer(pos, name, attr, index, of) {
   if (!cardRT) {
     cardRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
     cardMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false }));
@@ -501,7 +505,7 @@ function sendBuffer(pos, name, attr, index) {
   const was = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, clears = renderer.autoClear;
   renderer.shadowMap.autoUpdate = false;
   if (!SEND_DRAW) { renderer.autoClear = false; cardMesh.material.visible = !!index; }
-  try { renderer.setRenderTarget(cardRT); renderer.render(cardMesh, cardCam); }
+  try { renderer.setRenderTarget(cardRT); renderer.render(cardMesh, cardCam); learnFrom(g, renderer); sentAhead(of); }
   finally {
     renderer.setRenderTarget(was); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = clears;
     // (let go of the borrowed buffers: the stand-in is never disposed, which would free them on the card)
@@ -534,7 +538,7 @@ function toCard(obj) {
           if (obj.userData.dropped) return;
           // (a buffer that would take the step past CARD_MB starts the next frame's)
           if (n > 0 && n + size(a) > CARD_MB * 1048576) { n = 0; yield 4e5; }
-          if (k) sendBuffer(pos, k, a, null); else sendBuffer(pos, '', null, a);
+          if (k) sendBuffer(pos, k, a, null, g); else sendBuffer(pos, '', null, a, g);
           n += size(a);
         }
       }
@@ -2708,7 +2712,7 @@ async function boot() {
     // (a car's shaders compiled and its textures sent to the graphics card, one a frame, before it is shown)
     // (and the first use of its shader programs made ahead, a program a frame: see firstUse in src/warm.js)
     // (and its model: see toCard, whose own one-pixel drawing is made ready here, behind the loading screen)
-    { const g = new THREE.PlaneGeometry(1, 1); sendBuffer(g.attributes.position, '', null, g.index); g.dispose(); }
+    { const g = new THREE.PlaneGeometry(1, 1); sendBuffer(g.attributes.position, '', null, g.index, g); g.dispose(); }
     carModels.setCarWarmer(async (obj) => {
       await warmer.ready(obj);
       await toCard(obj);
@@ -2976,7 +2980,7 @@ async function boot() {
   centreMarks = TALLINN ? createCentreMarks(scene, world, { rails: !TLN_PREVIEW || params.get('rails') === '0' }) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
   roadWear = createRoadWear ? createRoadWear(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset, send: sendTex, keep: () => !!piritaHold(), sound: (kind, level) => audio.rubber?.(kind, level) }) : null;      // wheel tracks, stopping zones, cracks and broken edges of the new cities' streets (src/world/roadwear.js)
-  pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
+  pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride, keep: () => !!piritaHold() }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
   crownStreets(world);                                       // a few old streets of stone stand higher in their middle (src/world/crown.js)
   settFeelStart(world);
   driveIns = DRIVE_IN && createHalls ? createHalls(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) }) : null;
@@ -5722,8 +5726,8 @@ async function aheadPass(x, z, t0) {
     for (let mb = 0; geos.length && mb < AHEAD_MB && performance.now() - f0 < 12;) {
       const [g, n] = geos.pop(), pos = g.attributes.position;
       try {
-        for (const k in g.attributes) if (listBytes(g.attributes[k])) sendBuffer(pos, k, g.attributes[k], null);
-        if (g.index) sendBuffer(pos, '', null, g.index);
+        for (const k in g.attributes) if (listBytes(g.attributes[k])) sendBuffer(pos, k, g.attributes[k], null, g);
+        if (g.index) sendBuffer(pos, '', null, g.index, g);
       } catch (err) { console.warn(err); }
       mb += n / 1048576;
     }
@@ -5764,7 +5768,7 @@ function cardAhead() {
   geos.sort((a, b) => away(a[2]) - away(b[2]));
   const size = listBytes;
   const live = (o) => { for (let q = o; q; q = q.parent) { if (q === scene) return true; if (!q.visible) return false; } return false; };
-  const list = geos.filter(([g]) => !g._listeners?.dispose?.length);
+  const list = geos.filter(([g]) => !drawn(g));
   const px = (t) => (t.image?.width || t.image?.naturalWidth || 0) * (t.image?.height || t.image?.naturalHeight || 0);
   aheadStart = { pictures: texs.size, MP: +([...texs.keys()].reduce((n, t) => n + px(t), 0) / 1e6).toFixed(1), models: list.length, MB: +(list.reduce((n, q) => n + q[1], 0) / 1048576).toFixed(1), ms: +(performance.now() - t0).toFixed(1), mode };
   if (!texs.size && !list.length) return;
@@ -5777,12 +5781,12 @@ function cardAhead() {
       }
       let n = 0;
       for (const [g, , o] of list) {
-        if (g._listeners?.dispose?.length || !live(o)) continue;       // (drawn meanwhile, or gone)
+        if (drawn(g) || !live(o)) continue;       // (drawn meanwhile, or gone)
         const pos = g.attributes.position;
         for (const [k, a] of [...Object.entries(g.attributes), ['', g.index]]) {
           if (!size(a)) continue;
           if (n > 0 && n + size(a) > CARD_MB * 1048576) { n = 0; yield 4e5; }
-          if (k) sendBuffer(pos, k, a, null); else sendBuffer(pos, '', null, a);
+          if (k) sendBuffer(pos, k, a, null, g); else sendBuffer(pos, '', null, a, g);
           n += size(a);
         }
       }

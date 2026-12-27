@@ -143,13 +143,27 @@ def chandelier(k, u, v, y, r, up, tiers=2, col=0xc9a04e, power=60.0, n=12):
             a, b = 2 * math.pi * i / m, 2 * math.pi * (i + 1) / m; p = (u + q * math.cos(a), v + q * math.sin(a)); s = (u + q * math.cos(b), v + q * math.sin(b))
             k.bar('lit metal', (*p, z), (*s, z), 0.07, 0.09, col, 'az'); k.box('lamp', p[0] - 0.045, p[0] + 0.045, p[1] - 0.045, p[1] + 0.045, z + 0.06, z + 0.34, 0xffe9c0, 'b')
             if i % 2 == 0: k.bar('lit metal', (*p, z), (u, v, z + 0.6), 0.04, 0.04, col, 'az')
-    k.lathe('lit metal', u, v, [(0.05, y - 0.3), (0.2, y - 0.1), (0.08, y + 0.2), (0.08, y + 0.75 * tiers + 0.2)], col, 8); k.bar('lit render', (u, v, y + 0.75 * tiers), (u, v, up), 0.04, 0.04, 0x4a4038, 'az'); H.lamps.append((u, v, y - 0.4, power * 0.6)); H.lamps.append((u, v, y + 1.6, power * 0.4))
+    k.lathe('lit metal', u, v, [(0.05, y - 0.3), (0.2, y - 0.1), (0.08, y + 0.2), (0.08, y + 0.75 * tiers + 0.2)], col, 8); k.bar('lit render', (u, v, y + 0.75 * tiers), (u, v, up), 0.04, 0.04, 0x4a4038, 'az'); H.lamps.append((u, v, y - 1.4, power * 0.6)); H.lamps.append((u, v, y + 0.75 * tiers + 1.2, power * 0.4))
 
 
 def picture(k, line, s, y, w, h, cols, frame=0xb08d4a, o=0.03):
     """A painting on a wall: soft bands of its colours in a gilded frame."""
     line.block(k, 'lit wood', s - w / 2 - 0.09, s + w / 2 + 0.09, 0, o + 0.05, y - 0.09, y + h + 0.09, frame, 'i'); m = len(cols)
     for i in range(m): line.sheet(k, 'lit render', s - w / 2, s + w / 2, y + h * i / m, y + h * (i + 1) / m, lambda u, v, z, i=i: mixed(cols[i], cols[min(m - 1, i + 1)], (z - y - h * i / m) / (h / m)), o + 0.06)
+
+
+class Turn:
+    """A kit in a frame of its own (a boat, an aeroplane, a gun): u along it, v across, turned by a round (u, v)."""
+    def __init__(self, k, o=(0, 0), a=0.0): self.k, self.o, self.c, self.s = k, o, math.cos(a), math.sin(a)
+    def P(self, u, v): return (self.o[0] + u * self.c - v * self.s, self.o[1] + u * self.s + v * self.c)
+    def D(self, d): return (d[0] * self.c - d[1] * self.s, d[0] * self.s + d[1] * self.c, d[2])
+    def face(self, part, pts, col, out, lit=False, uv=None): self.k.face(part, [(*self.P(p[0], p[1]), p[2]) for p in pts], col, self.D(out), lit, uv)
+    def bar(self, part, a, b, w, h, col, skip=''): self.k.bar(part, (*self.P(a[0], a[1]), a[2]), (*self.P(b[0], b[1]), b[2]), w, h, col, skip)
+    def tube(self, part, path, r, col, n=6): self.k.tube(part, [(*self.P(p[0], p[1]), p[2]) for p in path], r, col, n)
+    def box(self, part, u0, u1, v0, v1, y0, y1, col, skip='b', lit=False):
+        for q, out, pts in (('w', (-1, 0, 0), [(u0, v0, y0), (u0, v1, y0), (u0, v1, y1), (u0, v0, y1)]), ('e', (1, 0, 0), [(u1, v0, y0), (u1, v1, y0), (u1, v1, y1), (u1, v0, y1)]), ('n', (0, -1, 0), [(u0, v0, y0), (u1, v0, y0), (u1, v0, y1), (u0, v0, y1)]),
+                            ('s', (0, 1, 0), [(u0, v1, y0), (u1, v1, y0), (u1, v1, y1), (u0, v1, y1)]), ('b', (0, 0, -1), [(u0, v0, y0), (u1, v0, y0), (u1, v1, y0), (u0, v1, y0)]), ('t', (0, 0, 1), [(u0, v0, y1), (u1, v0, y1), (u1, v1, y1), (u0, v1, y1)])):
+            if q not in skip: self.face(part, pts, col, out, lit)
 
 
 # ---------------------------------------------------------------- arches and vaults
@@ -236,3 +250,33 @@ def sign(k, u, v, y, text, h, col, ink=0xffffff, way=(0, 1), up=None):
 CASES = (0x35404f, 0x8d3f3a, 0x2c2e36, 0x55708f, 0xb8653f, 0x6e8c6c, 0xc9b28f, 0x7b5f86)
 def case(k, u, v, y, t):
     c, s = math.cos(t), math.sin(t); w, d, h = rnd.choice(((0.62, 0.3, 0.42), (0.72, 0.42, 0.32), (0.5, 0.26, 0.36))); l = Line((u - c * w / 2, v - s * w / 2), (u + c * w / 2, v + s * w / 2), (-s, c)); l.block(k, 'lit render', 0, w, -d / 2, d / 2, y, y + h, rnd.choice(CASES), 'b')
+
+
+# ---------------------------------------------------------------- a place's own painted picture (artkit.py): pieces of it laid on walls, vaults and floors
+def art(name): H.art = name; PART[0] = f'lit art {name}'; parts.GRAIN[PART[0]] = 1.0                   # (its corners' places are in the picture, 0 to 1)
+PART = ['']
+def bit(r, x, y, w, h): return (r[0] + x, r[1] + y, w, h)                  # (a piece of a piece)
+def lay(P, r, w, h, k=None, step=1.7, lit=False, tint=0xffffff, out=None, a=(0.0, 1.0), b=(0.0, 1.0)):
+    """A piece r of the picture over a surface P(a, b): a from its left (0) to its right (1), b from its foot (0) to its top (1); w, h: about how many metres. a, b: only so much of it."""
+    k = k or kit('in'); n, m = max(1, round(w * (a[1] - a[0]) / step)), max(1, round(h * (b[1] - b[0]) / step)); uv = lambda s, t: ((r[0] + r[2] * s) / 1024, (r[1] + r[3] * (1 - t)) / 1024); col = parts.PAINT if tint == 0xffffff else tint
+    for i in range(n):
+        for j in range(m):
+            q = [(a[0] + (a[1] - a[0]) * x / n, b[0] + (b[1] - b[0]) * y / m) for x, y in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; p = [P(*c) for c in q]
+            o = out(*[sum(c[z] for c in q) / 4 for z in (0, 1)]) if callable(out) else out
+            k.face(PART[0], p, col, o, lit, uv=[uv(*c) for c in q])
+def paint(l, s0, s1, y0, y1, r, o=0.03, wm=None, hm=None, k=None, step=1.7, lit=False, tint=0xffffff, up=False):
+    """A piece of the picture on a line's wall. wm, hm: how wide and high it is by itself, repeated from the left and from the foot (up: from the top)."""
+    W, L = s1 - s0, y1 - y0; wm, hm = wm or W, hm or L; S = lambda x: s0 + x if l.r else s1 - x
+    for i in range(math.ceil(W / wm - 0.01)):
+        for j in range(math.ceil(L / hm - 0.01)):
+            x0, z0 = i * wm, (y1 - (j + 1) * hm if up else y0 + j * hm); a = (0.0, min(1.0, (W - x0) / wm)); b = (max(0.0, (y0 - z0) / hm), 1.0) if up else (0.0, min(1.0, (y1 - z0) / hm))
+            lay(lambda p, q, x0=x0, z0=z0: l.P(S(x0 + p * wm), o, z0 + q * hm), r, wm, hm, k, step, lit, tint, l.N, a, b)
+def paint_shape(l, s, y, w, h, r, pts, o=0.03, k=None, lit=False, back=None):
+    """Only a part of a piece, inside corners given in shares of it [(a, b) ...] round a middle one: what is not a rectangle (a gable, a cross). s its middle, y its foot. back: a colour for its rim, that far back (m)."""
+    k = k or kit('in'); f = lambda a, b: l.P(s + (a - 0.5) * w * (1 if l.r else -1), o, y + b * h); uv = lambda a, b: ((r[0] + r[2] * a) / 1024, (r[1] + r[3] * (1 - b)) / 1024); c = pts[0]
+    for a, b in zip(pts[1:], pts[2:]): k.face(PART[0], [f(*c), f(*a), f(*b)], parts.PAINT, l.N, lit, uv=[uv(*c), uv(*a), uv(*b)])
+    if back:
+        d = np.array(l.N) * back[1]
+        for a, b in zip(pts[1:], pts[2:]):
+            p, q = f(*a), f(*b); e = np.array(q) - np.array(p); m = (np.array(p) + np.array(q)) / 2 - np.array(f(*c)); n = np.cross(e, np.array(l.N)); n = n if n @ m > 0 else -n
+            if np.linalg.norm(e) > 0.02: k.face('lit wood', [p, q, tuple(np.array(q) - d), tuple(np.array(p) - d)], back[0], tuple(n))

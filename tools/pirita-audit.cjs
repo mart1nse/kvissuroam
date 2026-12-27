@@ -21,6 +21,8 @@
 //   laterNear  the copies near the car laid again on those laps (street furniture, the houses' parts: src/world/streetforms.js,
 //              partkit.js; Pärnu and Rapla since their new looks, 23 Dec 2026): nothing is built or sent anew, a list is written
 //              again as a lamp or a farm comes into reach
+//   laterRefills  leaves, steam, lids, birds, the light on the pavement: lists near the car written again the same way (REFILL below).
+//              Shown with their time, not judged; one that adds a piece to the scene is a building job
 //   laterMP    megapixels of pictures sent to the graphics card on those laps (shown: the ground's, about 80, are in it)
 //   farAdds    pieces added on any lap that are smaller than FAR_SIZE seen from the lap's nearest point and farther
 //              than FAR_M from it (detail nobody on the lap can see: a playground at the TV tower)
@@ -63,6 +65,7 @@ const HOOKS = () => {
       P.add = function (...objs) {
         for (const o of objs) if (o && o.isObject3D && !o.isLight && !o.isCamera) {
           if (!__madeBy.has(o)) __madeBy.set(o, where());
+          if (__audit.on && __audit.now) __audit.now.added++;
           if (__audit.on) __audit.adds.push({ o, parent: this, by: __madeBy.get(o), at: car(), lap: __audit.lap });
         }
         if (__audit.on) {
@@ -129,7 +132,21 @@ const HOOKS = () => {
   window.__auditHook = () => {
     const g = __game;
     const jadd = g.jobs.add.bind(g.jobs);
-    g.jobs.add = (fn, label) => { if (__audit.on) __audit.jobs.push({ label, by: where(), at: car(), lap: __audit.lap }); return jadd(fn, label); };
+    // (each job's steps are timed, and what it puts in the scene is told to it: a refill that builds is no refill, REFILL below)
+    g.jobs.add = (fn, label, there) => {
+      if (!__audit.on) return jadd(fn, label, there);
+      const rec = { label, by: where(), at: car(), lap: __audit.lap, added: 0, ms: 0, most: 0 };
+      __audit.jobs.push(rec);
+      const job = jadd(fn, label, there), it = job.it;
+      if (job.audited || !it) return job;
+      job.audited = true;
+      job.it = { next() {
+        const t0 = performance.now(), was = __audit.now;
+        __audit.now = rec;
+        try { return it.next(); } finally { __audit.now = was; const d = performance.now() - t0; rec.ms += d; rec.most = Math.max(rec.most, d); }
+      } };
+      return job;
+    };
     const GL = WebGL2RenderingContext.prototype;
     for (const [name, k] of [['texImage2D', 3], ['texSubImage2D', 4]]) {
       const o = GL[name];
@@ -279,16 +296,23 @@ async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = 
 // stops, parked cars): what they build far from the lap is the map's view, not a place's (their laps after the first
 // are judged)
 const MAP = /^(main\.js|world\/(terrain|scenery|props|signs|busstops|shelter|decks|parked|roads|data|plantings|realtrees)\.js)/;
-const NEAR = /^street furniture near the car$| house parts$/;
+const NEAR = /^street furniture near the car$|^(?!carved timber ).* house parts$/;
+// lists written again as the car goes, as those are, that came to Estonia on 26 Dec 2026 (#2625): what lies, hangs or flies near
+// the car. 700 to 4,500 of them a lap, each step under 5 ms, nothing built or sent: they read as building jobs on the night of
+// 27 Dec. By name, so that a new job counts as building until somebody has looked at it; and one that puts a piece in the scene
+// counts as building whatever its name
+const REFILL = /^(fallen leaves|light on the pavement|lids near the car|steam|loose bits on the lap|birds near|mist on the water|carved timber house parts)$/;
 // the figures judged: work on the laps after the first, and detail too far and small to be seen from the lap
 function judge(r) {
   const later = (x) => x.lap > 0;
   const far = r.adds.filter((a) => a.placed && a.near != null && a.near > FAR_M && a.size < FAR_SIZE && a.tris > 0 && !MAP.test(a.by));
+  const refill = (j) => REFILL.test(j.label) && !j.added, refills = r.jobs.filter((j) => later(j) && refill(j));
   const loose = r.adds.filter((a) => !a.placed && a.own > 0);
   return {
     // (the map's sharp ground is not kept while lapping, main.js piritaHold: its pictures come back one a frame as the car
     // nears them, every lap, so its jobs and pictures are counted apart)
-    laterAdds: r.adds.filter(later).length, laterJobs: r.jobs.filter((j) => later(j) && j.label !== 'ground tile' && !NEAR.test(j.label)).length,
+    laterAdds: r.adds.filter(later).length, laterJobs: r.jobs.filter((j) => later(j) && j.label !== 'ground tile' && !NEAR.test(j.label) && !refill(j)).length,
+    laterRefills: refills.length, laterRefillMs: Math.round(refills.reduce((s, j) => s + j.ms, 0)), laterRefillMost: +refills.reduce((s, j) => Math.max(s, j.most), 0).toFixed(1),
     laterNear: r.jobs.filter((j) => later(j) && NEAR.test(j.label)).length,
     laterGround: r.jobs.filter((j) => later(j) && j.label === 'ground tile').length,
     laterMP: +r.pics.filter(later).reduce((s, q) => s + q.mp, 0).toFixed(2),
@@ -304,7 +328,7 @@ function report(r) {
   const L = [], J = judge(r);
   const MB = (n) => (n / 1e6).toFixed(2);
   L.push(`${r.lap === 'velo' ? 'the velodrome lap' : r.lap === 'rx' ? 'the Audru rallycross' : r.lap === 'audru' ? 'the Audru circuit' : r.lap === 'rapla' ? 'the Rapla kart track' : r.lap === 'ahvenisto' ? 'the Ahvenisto circuit' : r.lap === 'toome' ? 'the Toomemägi lap' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
-  L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles, ${J.laterNear} times the copies near the car), ${J.laterMP} megapixels sent; ` +
+  L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles, ${J.laterNear} times the copies near the car, ${J.laterRefills} lists of leaves, steam and the like written again: ${J.laterRefillMs} ms in all, the longest step ${J.laterRefillMost}), ${J.laterMP} megapixels sent; ` +
     `places' pieces too far and small to be seen (over ${FAR_M} m and under ${FAR_SIZE * 100}% of the view): ${J.farAdds} (${J.farTris} triangles, ${J.farMB} MB${J.farBy.length ? ': ' + J.farBy.join(', ') : ''})`);
   L.push(`not judged: models made on the laps and never put in the scene: ${J.unplaced} pieces, ${J.unplacedTris} triangles${J.unplacedBy.length ? ' (' + J.unplacedBy.join(', ') + ')' : ''}`);
   const by = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); const o = m.get(k) || []; o.push(x); m.set(k, o); } return [...m]; };

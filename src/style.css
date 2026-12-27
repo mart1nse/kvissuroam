@@ -32,14 +32,21 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
    "use the tartu line. move it to the left and move linnaring text to the right. there is a nice gap in the shape of
    the track"): a still of the game behind (the Kose bend through the pines, its soft blur and tone baked into the
    file: public/load-still.jpg, 120 KB, 0.9 megapixels; since 26 Dec 2026 a bend at Ahvenisto under the moon), the Toomemägi lap as the bar (index.html `__lap`) and the
-   logo in the lap's gap. Light: one picture, no filter over it, and only transforms move. */
-#loading { background: #12062b; overflow: hidden; }
+   logo in the lap's gap. Light: one picture, no filter over it, and only transforms move.
+   A computer gets the same view larger (Martin, 27 Dec 2026: "is it possible to have this background pic in higher reso for larger
+   screens?"): 2560 or 3840 pixels wide by its own screen, laid over the light one, which is there first. Never a phone or a tablet
+   (their memory). All three are one drawing: `node tools/load-still.mjs`. */
+#loading { background: #12062b; overflow: hidden; --still: url('/load-still.jpg') center 40% / cover no-repeat; }
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) { #loading { --still: url('/load-still-2560.jpg') center 40% / cover no-repeat, url('/load-still.jpg') center 40% / cover no-repeat; } }
+@media (min-width: 2200px) and (hover: hover) and (pointer: fine), (min-width: 1300px) and (min-resolution: 1.75dppx) and (hover: hover) and (pointer: fine) {
+  #loading { --still: url('/load-still-3840.jpg') center 40% / cover no-repeat, url('/load-still.jpg') center 40% / cover no-repeat; }
+}
 #loading::before {
   content: ""; position: absolute; inset: 0;
   background:
     linear-gradient(to right, rgba(13, 4, 32, .35), rgba(13, 4, 32, .1) 60%, rgba(13, 4, 32, .25)),
     linear-gradient(to bottom, rgba(13, 4, 32, .15), rgba(13, 4, 32, .05) 55%, rgba(13, 4, 32, .9)),
-    url('/load-still.jpg') center 40% / cover no-repeat, linear-gradient(to bottom, #12062b 0%, #3a1470 45%, #7a2a7e 70%, #12062b);
+    var(--still), linear-gradient(to bottom, #12062b 0%, #3a1470 45%, #7a2a7e 70%, #12062b);
 }
 @media (prefers-reduced-motion: no-preference) {
   #loading::before { animation: loaddrift 30s ease-in-out infinite alternate; }

@@ -147,7 +147,7 @@ for (const dir of walk(PUB, (f) => path.basename(f) === 'meta.json').map(path.di
 }
 for (const f of walk(PUB, (x) => /\.(png|jpe?g|webp)$/i.test(x))) {
   const r = rel(f);
-  if (/\/ortho\//.test(r) || /\/(mly|photos?)\//.test(r) || /menu-still|icon|favicon|og-|share/.test(r)) continue;   // ground photos above; street photos and page pictures are not drawn on the card whole
+  if (/\/ortho\//.test(r) || /\/(mly|photos?)\//.test(r) || /menu-still|load-still|icon|favicon|og-|share/.test(r)) continue;   // ground photos above; street photos and page pictures are not drawn on the card whole
   const sz = imageSize(f);
   if (sz && sz[0] * sz[1] > 1.05e6 && !fs.existsSync(f.replace(/\.\w+$/, '.ktx2'))) add('loose-picture', r);
 }

@@ -1,5 +1,6 @@
 [
-["the fourth hall's doors stop it", 1027.4, 793.5, 1039.4, 809.5, {"stop": 12}],
-["the third hall's market end stops it", 1035.4, 903.6, 1023.2, 885.3, {"stop": 14}],
+["into the fourth hall from the canal", 1027.9, 794.2, 1035.0, 803.6, {"over": 1}],
+["into the third hall from the canal", 983.9, 826.0, 990.4, 835.9, {"over": 1}],
+["into the third hall from the market", 1034.0, 901.5, 1027.5, 891.6, {"over": 1}],
 ["the pale house beside the chimney stops it", 1060.0, 886.5, 1050.0, 871.5, {"stop": 14}]
 ]

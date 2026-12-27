@@ -51,7 +51,7 @@ city's 3D model with a metre grid, `lab.mjs` shows a model alone, `CITY=riga nod
 The five map stars and what stands round them (each `.py` a page `public/data/riga/bake/<name>.bin`; what a car meets of it is in `src/world/riga/plan.json`, the map's houses it takes away in `remaster.json`):
 - **House of the Blackheads**: `melngalvji`, `ratslaukums` (with `ratusnams`, `okupacija`, `laukums`), St Peter's `petera`, the cathedral and its square `doms`, `domalaukums`.
 - **Freedom Monument**: `brivibas` (its mass is the city's own 3D model's, `brivibas.npz`), `bastejkalns` (the canal's gardens), `opera`.
-- **Central Market**: `tirgus1` to `tirgus6` (two halls can be driven through), the warehouses beside it `spikeri` to `spikeri5`.
+- **Central Market**: `tirgus1` to `tirgus6` (all five halls can be driven through), the warehouses beside it `spikeri` to `spikeri5`.
 - **National Library**: `biblioteka` with `biblioteka_square`.
 - **The Old Town**: the Cat House `kakunams`, the Three Brothers `trisbrali`, the Swedish Gate `zviedruvarti` (on `oldhouse`), and all that hangs and stands in its lanes: `parts/oldtown.md`.
 - **The flower market** `ziedi` and **the Kalnciema quarter** `kalnciema`, and with them the wooden houses' carved parts, the chestnuts and lilacs in bloom and their petals: `parts/flowers.md`.
@@ -62,6 +62,28 @@ Shared: `skykit`, `brickwork`, `squarekit`, `greenkit`, `warekit`, `tirguskit`, 
 pavements, asked by the recipe, so that two layers never lie in one place).
 Learned: a landmark whose map house is on `walls.json`'s list or under a recipe house keeps that one inside it unless `remaster.json` hides both (`hidden.py` says what is not found);
 light stone wants a colour a third darker than the photograph's (the evening's light is strong, or it bleaches to snow); figures and masks want their contact shade held (`parts.hold`).
+
+## Landmarks one drives into (`blender/*in.py`)
+
+Martin, 27 Dec 2026: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan etc." Eight in Riga, on the
+kit all cities have (`tools/tartu/README.md`, "The same in another city"). `blender/inside.py` is that kit with Riga's own: vaults on pillars, pews, an altar, an organ, stalls, chandeliers. What a car meets is
+in `src/world/riga/halls/<name>.json`, the list in `src/world/riga/halls.js`. Their outsides are the recipes from before, with the doorways left open there (no leaves, no wall across them).
+
+| recipe | the place, its doors | known | guessed |
+|---|---|---|---|
+| `peterain` | St Peter's: the west portals | 78.7 by 32.6 m, three aisles, the way round the choir with its chapels, the west portals | the chapels' things, the benches |
+| `domsin` | the Cathedral: the west tower's door, the porch on the square | nave and two aisles of four bays, transept, chancel and apse, the organ on its west loft | how high the vaults are, the glass, what stands in it |
+| `melngalvjiin` | the Blackheads: the great door on the square, one on the side street | where the doors are | the rooms: no plan was found, and the real festival hall is a floor higher |
+| `operain` | the Opera: the portico, the garden side, the scene dock | the proscenium (12.45 by 9.90 m), the stage (24.7 by 25.9), its apron, the pit, stalls, boxes and rings | the foyer, the way down the stalls' middle, the dock's gate, colours; the ramp over the pit is the game's own |
+| `tirgusb`, `c`, `d`, `g` (`tirgusin`) | the Central Market's halls, each by its ends | the four side by side and the meat hall across them, their steel | which trade is where and how the stalls stand |
+| `katedralein` | the Nativity Cathedral: the bell tower, the park, the esplanade | the outline, the domes | all of the inside, laid out from the outline |
+| `bibliotekain` | the National Library: the entrance, the terrace | the atrium of eight storeys, the entrance under the overhang with its two revolving doors | the ground floor's rooms; one revolving door stands open, and one bay of glass to the terrace |
+| `stacijain` | the Central Station: the hall's door, the one by the clock tower | the order of the rooms: hall, steps up to the platforms, under the departures board to the ticket hall | the rooms' sizes, kiosks, ticket windows; steps and passages are seen, not driven |
+
+A real door is some 1.9 m wide and a car as much, so every door here is 2.6 to 3 m. The first market hall has been open since the city was built.
+- `inside.py` lowers the map's ground under each hall (`H.dig`): the squares' ground, and the station's embankment, stood up through the floors. A new one looks at that first.
+- `CITY=riga <venv python> tools/riga/blender/<name>in.py` makes one (and the outside's own recipe after a changed doorway); then `node tools/tartu/malls-test.mjs city=riga [name] [only=drives|walls]`, `CITY=riga node
+  tools/hel/marks-test.mjs only=<name>`, `node tools/freeze-profile.cjs route=rigahalls | rigakate | rigabib "q=city=riga&riga=1"` (and `touch`), `prn-phone-memory.cjs city=riga`.
 
 ## Where car people meet (`blender/cars_*.py`)
 

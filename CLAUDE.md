@@ -3055,6 +3055,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   browser; any city) say what is left; then the river's bridges and `bastejkalns` are baked again.
 - Where car people meet (he: "Oh and car underground culture hotspots too"): ten places, recipes `tools/riga/blender/cars_*.py` over `meetkit.py` and `carkit.py`, and four cars of Riga's own past
   (`raf977`, `raf2203`, `raf2203a`, `volga`), parked only. Real places and invented words: no club's name, no person, no maker's badge.
+- Eight of its landmarks are open to a car (27 Dec 2026; Martin: "find 5-10 places ... in every city ... and make them possible to drive into"): the cathedral, St Peter's, the Blackheads, the Opera, the market's five
+  halls, the Nativity Cathedral, the library and the station, on Tartu's halls kit (`tools/riga/README.md`, "Landmarks one drives into", says of each what is known and what guessed). A wrong wall, door or floor is mended in
+  its recipe, `tools/riga/blender/<name>in.py`, never in the game; then `node tools/tartu/malls-test.mjs city=riga <name>`. The map's ground is lowered under every hall there, or it stands up through the floor.
 - Checks of a change: `freeze-profile route=rigacentre`, `rigatown` and `rigacars` (and `touch`), `drawn-lap` (0 programs, 0 pictures inside a drawing), `prn-phone-memory.cjs city=riga`,
   all with `q=city=riga&riga=1`; `look-test.mjs only=riga,rigaPhone` counts the ground program's pictures: 16, all a card takes, so none may be added.
 

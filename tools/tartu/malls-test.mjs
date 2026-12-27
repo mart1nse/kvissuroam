@@ -67,6 +67,12 @@ const DRIVES = {
     'one way: up the steps, the middle door, the east aisle, over the stage, the west aisle, the west door': [[-17, 1.95], [-12, 1.95], [-6, 1.95], [1, 1.9], [6, 2.5], [10.5, 2.4], [14.2, 0.2], [15, -3.5], [14, -7], [12.6, -10], [12.5, -14], [12.4, -19], [12.4, -27], [12.4, -33], [13.4, -36], [16, -37.8], [20, -38], [24, -37.8], [26.6, -36], [27.6, -33], [27.6, -27], [27.6, -19], [27.5, -14], [27, -10], [25.6, -5], [25.1, 0], [25.1, 3]],
     'one way: the west door, along the foyer, the east door': [[25.1, 3.4], [25.1, -1], [23.6, -6], [19, -9.6], [13, -9.4], [8.4, -7.4], [5.9, -3.6], [5.5, 0], [5.5, 3]],
   },
+  pyssihall: {
+    'the west doorway, past the bar, along the vault, out by the east doorway': [[7, -9], [7, -3], [7, 2], [8.2, 5.2], [11.6, 8], [16, 8.4], [20, 7.9], [23, 5.8], [24.5, 2], [24.5, -3], [24.4, -9]],
+    'the middle doorway, before the stage, round by the bar, out by the west doorway': [[15.9, -9], [15.9, -2], [15.9, 2], [15.4, 5.6], [12.6, 8.2], [9.6, 7.8], [7.4, 5.4], [7, 1], [7, -4], [7.4, -9]],
+    'one way: down the drive, the yard, the middle doorway, under the east gallery, the east doorway': [[31, -26], [30.5, -19], [27, -13.6], [20, -10.4], [16.4, -6], [15.9, -1], [15.9, 3], [17.4, 6.8], [20, 8.2], [22.8, 7], [24.4, 4], [24.5, 0], [24.5, -5]],
+    'one way: along the hill over it': [[7, 8, 30], [13, 8], [19, 8], [25, 8]],
+  },
   turg: {
     'the river side, between the stalls, down to the fish and out': [[13, -10], [17, -8], [21.6, -5], [23.6, -1], [23.6, 8], [23.6, 20], [23.6, 30], [23.4, 35], [20.6, 38.6], [15, 39.2], [7, 39], [-3, 39]],
     'Vabaduse, the long way, the goods end': [[-10, 16.15], [-1, 16.15], [12, 16.15], [30, 16.15], [44, 16.15], [51, 16.15], [60, 16.15]],
@@ -90,7 +96,7 @@ const DRIVES = {
   },
 };
 // (doors with less than the usual run before them: how many metres there are)
-const SHORT = { vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
+const SHORT = { pyssihall: { 'the west doorway': 6, 'the middle doorway': 8, 'the east doorway': 8 }, vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],
@@ -121,8 +127,9 @@ async function test(name) {
     const turn = (tx, tz) => { const a = Math.atan2(tx - c.x, -(tz - c.z)) - c.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
     const start = (a, to) => {
       g.place({ x: X(...a), z: Z(...a), yaw: Math.atan2(X(...to) - X(...a), -(Z(...to) - Z(...a))) });
-      if (a[2]) { c.airborne = true; c.airTime = 0.1; c.hy = c.y = a[2] + 0.4; }      // (a way that begins up on a deck)
-      g.sim(a[2] ? 1 : 0.5, {});
+      const y = a[2] || (PLAN.hill && a[1] > 0 ? PLAN.hill.y : 0);      // (a way that begins up on a deck, or in a hall under a hill)
+      if (y) { c.airborne = true; c.airTime = 0.1; c.hy = c.y = y + 0.4; }
+      g.sim(y ? 1 : 0.5, {});
     };
     const drive = (W, most = 8) => {
       start(W[0], W[1]);

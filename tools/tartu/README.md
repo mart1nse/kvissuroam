@@ -364,6 +364,12 @@ columns, the lobby round the great stair, out to the yard by either of its two d
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
 
+The Gunpowder Cellar on Toomemägi (`pyssihall.py`, front, yard and vault): in from the yard by any of its three doorways, round the floor under the vault past the bar and the stage. It lies UNDER a hill that stays
+as it is: `H.hill` in a recipe (the floor's height, the lip of the hill behind the front's top, how far along the front the ground is set anew, `lean` for buttresses) and `src/world/tartu/hillhall.js`,
+which gives whoever is down there the hall's own floor and whoever is on the grass over it the hill's, as Helsinki's tunnels do; another cellar takes the same. A line of `malls.js` may say `walls`: the map's own
+garden walls that go (told by their first point). Known: where the front stands and the hill (laser flight), the doors, buttresses, hood, canopy and all of the inside's look (photographs of the house's own page,
+pyss.ee). Guessed: the walls' thickness, the vault's length and width, what is under the eastern gallery, the doorways' width (3.2 to 3.4 m). Route `pyssi`.
+
 The market hall (`turg.py`, the whole house, outside and in; the survey's block is hidden): in by the glazed way on the river's side, by Vabaduse or by the goods' end, round four blocks of stalls under the
 gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round
 one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). Guessed: pillars, the gallery's width, stalls, the ramp's place, the

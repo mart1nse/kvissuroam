@@ -1335,6 +1335,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). In the shine a stone is
   a fifth smaller than the road's own (`GLINT_FINE`; 25 Dec: "a little bit more fine grained ... dark spots less stand out. 20% less both"), which takes that much off its dark gaps too. A new light on the
   tarmac is multiplied by `gShine` and leans by `gTip`, or it lies on it like a smooth sheet.
+  A rule that leaves work out is to be seen false somewhere: this one never was until 27 Dec 2026 (it added a sine to a cosine, never under 1), so the shine's two reads were made on every road in sight, 6 to 14 % of what the ground costs a card
+  wherever the camera does not look towards the light. To weigh such a thing: the program with the block taken out beside the one with it, on the same drawings, several copies of each, the quickest of each copy.
   And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
   old, red how light, and a place that knows better paints the same with `vectors.toneOver`. A circuit keeps its own tone but for a stretch or two (Audru, KART); Ahvenisto

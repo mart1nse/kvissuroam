@@ -73,6 +73,12 @@ const DRIVES = {
     'one way: down the drive, the yard, the middle doorway, under the east gallery, the east doorway': [[31, -26], [30.5, -19], [27, -13.6], [20, -10.4], [16.4, -6], [15.9, -1], [15.9, 3], [17.4, 6.8], [20, 8.2], [22.8, 7], [24.4, 4], [24.5, 0], [24.5, -5]],
     'one way: along the hill over it': [[7, 8, 30], [13, 8], [19, 8], [25, 8]],
   },
+  aparaat: {
+    'the gateway from Kastani, round the yard, out to Riia': [[-10, 52.7], [-3, 52.7], [8, 52.7], [19, 52.8], [25, 55], [30, 60], [31.5, 70], [30, 79], [24.5, 82.4], [19.4, 78], [19, 68], [21.5, 58], [27, 50], [30.5, 42], [31.4, 32], [31, 24], [31, 18], [32.5, 13], [35.6, 7], [37.5, 2], [37.5, -4]],
+    'the way between Riia and the yard, into the bookshop and back, the cafe': [[37.5, -4], [37.5, 1], [35.6, 5], [31, 5.6], [25.5, 4.4], [21, 5.4], [17.8, 7], [21, 12], [25, 14], [30, 14], [36, 14], [42, 13.9], [46.6, 12.6], [47.2, 8], [45, 4.6], [41, 4.2], [36, 6], [32, 12], [31, 17], [31, 24]],
+    'Kolm Tilli: in by the first door, past the bar, out by the terrace': [[32, 48.9], [38, 48.9], [41.6, 49], [43.8, 50.6], [44.8, 54], [44.8, 57.6], [43.8, 60.6], [41, 62.2], [38, 62.2], [32, 62.2]],
+    'Armastuse saal, through to the gallery and out': [[17.6, 86], [17.6, 93], [18.4, 96.4], [21.6, 98.7], [25, 99.4], [29, 98.9], [32, 97.8], [33.2, 95], [33.2, 88]],
+  },
   turg: {
     'the river side, between the stalls, down to the fish and out': [[13, -10], [17, -8], [21.6, -5], [23.6, -1], [23.6, 8], [23.6, 20], [23.6, 30], [23.4, 35], [20.6, 38.6], [15, 39.2], [7, 39], [-3, 39]],
     'Vabaduse, the long way, the goods end': [[-10, 16.15], [-1, 16.15], [12, 16.15], [30, 16.15], [44, 16.15], [51, 16.15], [60, 16.15]],
@@ -96,7 +102,7 @@ const DRIVES = {
   },
 };
 // (doors with less than the usual run before them: how many metres there are)
-const SHORT = { pyssihall: { 'the west doorway': 6, 'the middle doorway': 8, 'the east doorway': 8 }, vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
+const SHORT = { aparaat: { 'Riia': 4.6 }, pyssihall: { 'the west doorway': 6, 'the middle doorway': 8, 'the east doorway': 8 }, vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],
@@ -105,6 +111,7 @@ const ROOFS = {
   kaubamaja: [[50, -38, 21.8], [30, -8, 21.8], [68.3, -19.9, 28.3], [63.5, -62.3, 27.7]],
   kvartal: [[88, -40, 28.8], [10, -40, 21.4], [63, -45, 21.65], [21, -55, 14.4], [55, -15, 28.8], [80, -96, 9.3]],
   lounakeskus: [[60, -6, 47.2], [60, -17, 50.1], [60, -50, 47.8], [-55, -60, 47.9], [150, -41, 55.42], [-55, -130, 69.5], [20, -160, 46.2], [60, -100, 57.5], [-45, -151.8, 44.99], [-15, -60, 52.7]],
+  aparaat: [[30, 5, 43.6], [25, 10, 45.8], [12, 30, 42.6], [45, 40, 37.5], [47, 80, 38.8]],
   jaaaeg: [[20, 11.6, 33.21], [48, 16, 26.81], [55, 4, 29.61]],
   magaziin: [[10, -20, 16.85], [30, -8, 16.85], [35, -33, 16.85]],
 };

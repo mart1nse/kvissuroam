@@ -14,7 +14,7 @@ import { CARS } from '../src/cars/specs.js';
 import { judgeDrive } from '../src/race/plausible.js';
 import { dimsOf } from '../src/race/raplalimits.js';
 import { holdOf } from '../src/race/driftscore.js';
-import { runOf, RUN_V, RUN_TOP, RUN_LEAST, MAX_S } from '../src/race/ahvdriftrun.js';
+import { runOf, BLOWS, RUN_V, RUN_TOP, RUN_LEAST, MAX_S } from '../src/race/ahvdriftrun.js';
 import { driftSeen, seenOk, SEEN_MS } from './driftcheck.js';
 
 const TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
@@ -130,7 +130,11 @@ export class DriftRuns {
     if (!mark) return refuse(`seen: ${c.miss} of the ${c.n} places the car was seen at are not the drive's`);
     let lim = null;
     try { lim = await L.carLimit(car); } catch (err) { console.error('car limits', car, err); }
-    const j = judgeDrive(xs, zs, ys, lim, { roll, noGas: true });
+    // (a Rocket's THRUST is allowed on a run, and earns nothing while it blows: ahvdriftrun.js. Its drive says so sample by sample, and one
+    // that does not is judged by the motors and the tyres alone)
+    let blew = false;
+    for (let i = 0; i < n && !blew; i++) blew = (data[i * f + 20] & BLOWS) > 0;
+    const j = judgeDrive(xs, zs, ys, lim, { roll, noGas: !blew });
     if (j.why) return refuse(`car: ${j.why} (s over: pull ${j.pull}, grip ${j.grip}, stop ${j.stop}, top ${j.top})`);
     // (one drive is one run: the same one sent again, by a page whose answer was lost, is no second, nor is another drive for it)
     if (mark.used) return json({ ok: true, kept: false, pts: run.pts, judges: run.judges });

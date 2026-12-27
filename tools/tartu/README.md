@@ -386,6 +386,11 @@ columns, the lobby round the great stair, out to the yard by either of its two d
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
 
+Aparaaditehas on Riia (`aparaat.py`, outside and inside, the survey's house 2321 taken out): in by the gateway on Kastani, whose ceiling carries the two wings over it, round
+the open yard (the map's own ground), through between the bookshop and the café to Riia, along the bar of Kolm Tilli, through Armastuse saal to the gallery. Known: the outline,
+heights and roofs (the laser flight), the fronts, the signs and what stands in the yard (the slanted air photographs, aparaaditehas.ee), the doors (OpenStreetMap), how the rooms
+look (the house's own pictures of them). Guessed: each room's length and width, the furniture, that the gallery is beside the hall, the doors' width (4 m). Route `aparaat`.
+
 The Gunpowder Cellar on Toomemägi (`pyssihall.py`, front, yard and vault): in from the yard by any of its three doorways, round the floor under the vault past the bar and the stage. It lies UNDER a hill that stays
 as it is: `H.hill` in a recipe (the floor's height, the lip of the hill behind the front's top, how far along the front the ground is set anew, `lean` for buttresses) and `src/world/tartu/hillhall.js`,
 which gives whoever is down there the hall's own floor and whoever is on the grass over it the hill's, as Helsinki's tunnels do; another cellar takes the same. A line of `malls.js` may say `walls`: the map's own

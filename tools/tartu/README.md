@@ -216,6 +216,7 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - A sight whose outside another recipe draws has no `houses` and nothing but `in` and `near` in its recipe: open its doorways in that other recipe (no
   door leaves, no walls or `free` boxes across them in its plan) and set the inside behind them.
 - A house of the survey is taken away inside `hide` alone, in every city's way of drawing houses, Hämeenlinna's own too.
+- Churches and old halls: `naves.py` on top of it (`from naves import *`): arches cut through walls, vaults with windows cut in, domes, apses, pews, chandeliers, an organ. Helsinki's are the examples (`tools/hel/blender/in_*.py`).
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
 - More than one floor over the same ground: `H.decks.append(dict(p=, y=))` is a gallery or a bridge a car is on and under (`y` a height or a plane), and whatever stands
@@ -224,6 +225,27 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
   out of what is drawn there (`phonecut`). `tools/tln/groundcheck.py <name> [map folder] [source folder]` says what is left, `PHONE=1` for a phone.
 - A hall's walls are felt one by one, the deepest first (`room` of a ledge, `ledgePush` in `src/world/data.js`): in a corner the shallow one had pushed a car through the other.
 - The map's lamps, signs and bins before a door go by themselves (`hallsClear`).
+
+### Sights whose outside stays as it is: Pärnu and Rapla (27 Dec 2026)
+
+Martin: "find 5-10 places/buildkings/landmarks in every city (every one we have) and make them possible to drive into. try to locate the exact door
+locations and if possible floor plan etc." Pärnu: St Elizabeth's (`elis`), the Kuursaal (`kuur`), the Museum (`muus`), the Mud Baths (`mudin`), Endla
+(`teater`), the Concert Hall (`kontsert`), Tervise Paradiis (`vesi`), recipes in `tools/prn/blender/`; Rapla: the culture centre (`kultuurin.py`), the
+station (`jaamin.py`), the church (`kirikin.py`), the Sadolin sports hall (`spordin.py`) and Okta Centrum (`oktan.py`), in `tools/rpl/blender/`. Their kit is
+`sights.py` over `halls.py`: thick walls with arches (`arches`), roofs with their timber under the map's own (`under`), pews, counters, lamps.
+- Such a recipe says `kept()`: the house goes on being drawn and met by who draws it now (the survey, a painted front, a recipe house, a Blender page),
+  and each `gate` writes a doorway into the plan's `ways`. `doorway` in `src/world/tartu/hollow.js` hands those to everybody who draws a wall: `houses.js`
+  and its parts, the plain builder in `scenery.js`, the painted fronts in `houseskin.js`. A model with walls of its own asks `inDoorway` or `cutDoors`
+  (`src/world/prn/marksfine.js`), or gets its hole in its own recipe (`src/world/rpl/remaster.json`'s: `tools/rpl/blender/landmarks.py`, `places.py`).
+  Only Okta is drawn whole anew, as the survey has it as a plain block.
+- A door is where the real one is, about 3 m wide where it is 1.2 to 2 in life. What was read off a photograph and what is a guess is said at each
+  recipe's head; no plan of any of them was found, so the rooms are made up after what the house is for and the pictures there are of it.
+- Ground that stands higher than a floor (a house in a slope, a cellar step) is brought down inside the walls by itself (`dig`), and what the map draws
+  coarser than the walls is cut along them (`cuts`, `world.groundCuts`). `begin(..., banked=True)` for a house drawn anew that stands in a bank.
+- The map's lamps, signs and benches inside a hall or before its doors are left out (`hallsClear`), the low mist stays out of a house that is drawn anew
+  (`world.roofSoon`), its shop signs too. Trees and bushes: `world.addClearing`.
+- After a change to a wall of the house itself, look at each door from outside: `node tools/tartu/malls-test.mjs city=parnu` knows only what a car meets.
+- Routes for the freeze check: `prnhalls`, `prnbeachhalls` (`q=city=parnu`), `rplhalls`, `rplhalls2` (`q=city=rapla`).
 
 ## Delta, open on its ground floor
 
@@ -318,3 +340,16 @@ north door. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `
 The railway station (`vaksalhall.py`, outside `vaksal.py`): up the square's steps into the tall middle hall, a waiting room to the west and a buffet to the east, three doors out to the platform.
 The doors are where the house has them (widened to 3 m); no floor plan was found, so the rooms' walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
 porch's steps run out 4.9 m so that a car climbs them. From the rails nobody gets up onto the platform (0.8 m), so those drives are one way in `malls-test.mjs vaksalhall`. Route `vaksal`.
+
+The town hall (`raekodahall.py`, outside `raekoda.py`): up the front steps (5 m of them now, a car's slope) into the vestibule with its stair, through two arches a side into the visitors' room
+(south) and the pharmacy (north), out at the back between the parked cars (`ULIKOOLI_CARS` in `ulikooli.js` leaves the way free). The front door, windows and storeys are the house's; the back door, the
+walls inside and which room is whose are guessed. Route `raekoda`.
+
+Sireli 7a in Kõrveküla (`sirelihall.py`, 27 Dec 2026; Martin: "make the indows glow and you can look into them ... so you can drive upthe rterrace and drive thourgh the windowy part"): a home, not a
+hall. The house itself is still `src/world/sireli.js` (walls with real holes for the windows); the recipe has the lit rooms, the ramp onto the terrace and what a car meets. The great gable's lower
+panes and posts break when a car goes through and are whole again once it is 70 m off (`src/world/sireliglass.js`: another place's big panes can go the same way). The rooms and the ramp are made up. After a change to `sireli.js`:
+`forge-dump.mjs <dir> at=4020,-2311`, `forge.py`. Checks: `malls-test.mjs sirelihall`, `freeze-profile route=sireli` (and `touch`).
+The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.py`, new with it: columns, storeys and windows off the slanted air photographs): up the steps between the middle
+columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
+plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
+doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.

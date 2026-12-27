@@ -25,7 +25,7 @@ HALF, BAYS, DOME, ARCH, POSTS, BEAM = LS.HALF, LS.BAYS, LS.DOME, LS.ARCH, LS.POS
 RAW, RAWD, SEA, SEA2, TEAL, NIGHT = 0xcdc4b6, 0xa79f93, 0x66798a, 0x5b6d7f, 0x8fc3cc, 0x35465c
 UNDER = 0.4                                                              # (how far the shells one sees from inside are under those seen from outside)
 OUT = [(-25.4, -62.0), (25.4, -62.0), (25.4, 61.9), (-25.4, 61.9)]
-begin('lennusadam', LS.O, (LS.O[0] + LS.CS, LS.O[1] - LS.SN), OUT, F, 13.0, 12.0, 13.2, city='tln')
+begin('lennusadam', LS.O, (LS.O[0] + LS.CS, LS.O[1] - LS.SN), OUT, F, 13.0, 12.0, 13.2, city='tln'); H.level = True
 H.G = []; k = kit('in')
 raw = LS.conc(RAW, 0.1); rawd = LS.conc(RAWD, 0.1); wet = LS.conc(RAW, 0.12, foot=F)
 

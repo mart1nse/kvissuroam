@@ -18,13 +18,17 @@ export function helsinkiWorld(world) {
 
 // The city's own places (their pictures: node tools/spot-shots.mjs <id,id> city=helsinki q=fin=1), each on ground a car stands on, facing its sight.
 const PLACES = [
-  { id: 'senaatintori', name: 'Senate Square', sub: 'The Cathedral and its great steps', x: 372, z: 9972, to: [366, 9900] },
+  { id: 'senaatintori', name: 'Senate Square', sub: 'The Cathedral on its steps, its doors open', x: 372, z: 9972, to: [366, 9900] },
   { id: 'kauppatori', name: 'Market Square', sub: 'Cruising Night ends here · harbour, SkyWheel', x: 515.5, z: 10203.9, to: [480, 10196.5] },
-  { id: 'rautatientori', name: 'Central Station', sub: 'The four stone men with their lamps', x: -214, z: 9826, to: [-214, 9780] },
-  { id: 'kansalaistori', name: 'Citizens\' Square', sub: 'Oodi, Parliament, Kiasma', x: -448, z: 9462, to: [-386, 9425] },
+  { id: 'rautatientori', name: 'Central Station', sub: 'Drive in past the four stone men, out to the trains', x: -214, z: 9826, to: [-214, 9780] },
+  { id: 'kansalaistori', name: 'Citizens\' Square', sub: 'Drive in to Oodi · Parliament, Kiasma', x: -448, z: 9462, to: [-386, 9425] },
   { id: 'stadion', name: 'Olympic Stadium', sub: 'On the running track', x: -962, z: 7880, to: [-955, 7990] },
   { id: 'linnanmaki', name: 'Linnanmäki', sub: 'In by the gate, among its rides', x: -211, z: 7701, to: [-238, 7730] },
-  { id: 'kallio', name: 'Kallio Church', sub: 'At the top of Siltasaarenkatu', x: 268, z: 8360, to: [268, 8300] },
+  { id: 'kallio', name: 'Kallio Church', sub: 'At the top of Siltasaarenkatu, its great doors open', x: 268, z: 8360, to: [268, 8300] },
+  { id: 'temppeli', name: 'Rock Church', sub: 'Drive in under the copper dome', x: -1089.6, z: 9555.9, to: [-1100.6, 9530.2] },
+  { id: 'uspenski', name: 'Uspenski Cathedral', sub: 'Up the covered stairs, in under the golden vaults', x: 800.5, z: 10114, to: [799.7, 10089] },
+  { id: 'halli', name: 'Old Market Hall', sub: 'In between the stalls, out to the harbour', x: 373.8, z: 10323.4, to: [398.8, 10322.8] },
+  { id: 'museo', name: 'National Museum', sub: 'In under the painted vault', x: -705.7, z: 9289.7, to: [-728.5, 9302.1] },
   { id: 'lansisatama', name: 'West Harbour', sub: 'The ships to Tallinn', x: -1763, z: 12005, to: [-1650, 12060] },
   { id: 'heureka', name: 'Heureka', sub: 'Vantaa Cruising · every third Friday', x: 5880.2, z: -3056.5, to: [5872, -3010] },
   { id: 'malmi', name: 'Malmi Airport', sub: 'Street drags on the old runway', x: 5681.3, z: 647.1, to: [5686.3, 611.5] },

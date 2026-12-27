@@ -24,7 +24,7 @@ U0, U1, UE, VN, VS = -32.8, 31.7, 60.6, -15.0, 15.0                        # (th
 P0, P1, PT = -11.6, -4.3, 20.5                                             # (the covered way, its roof)
 G = 14.0                                                                   # (as deep as any foot goes)
 OUT = [(U0, VN), (U1, VN), (U1, P0), (UE, P0), (UE, P1), (U1, P1), (U1, VS), (U0, VS)]
-begin('baltijaam', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, C, HEAD, TOP, city='tln')
+begin('baltijaam', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, C, HEAD, TOP, city='tln'); H.level = True
 LIME, LIME2, DARK_, PALE_, ROOF_, POST = 0xd9c7a0, 0xc6b48e, 0x2c3034, 0xdfe0de, 0x565a60, 0x33373c
 s, far = kit('shell'), kit('far')
 street, rails, west, end = front(0, VS), front(0, VN), front(U0, 0), front(UE, -8)

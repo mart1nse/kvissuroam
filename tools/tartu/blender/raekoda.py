@@ -61,16 +61,23 @@ def hallwall(F, axes, panels, pil, front=False, risalit=False, door=None, lo=0.0
     F.done(ends='')
 
 
+def way(F, s, y0, w=3.0, c=0.36):
+    """An open way in (what is behind it: raekodahall.py), wider than the door that is there in life, or no car would pass; its white case."""
+    F.cut(s, w, y0, E + 4.0, depth=0.42, reveal=WH, floor=False)
+    for a, b in ((s - w / 2 - c, s - w / 2), (s + w / 2, s + w / 2 + c)): F.box('plaster', a, b, 0, 0.14, y0, E + 4.0 + c * 0.8, WH, 'b')
+    F.box('plaster', s - w / 2, s + w / 2, 0, 0.14, E + 4.0, E + 4.0 + c * 0.8, WH, 'lr')
+
+
 F = t.front((0, 0), (R0, 0), Y['top'] - 0.6, 4.6, WH); hallwall(F, AXES[:3], [(1.9, 4.3), (5.2, 7.55), (8.45, 10.75)], [(-0.12, 1.3, 1), (4.36, 5.14, 0), (7.61, 8.39, 0)], True)
 F = t.front((R1, 0), (L, 0), Y['top'] - 0.6, 4.6, WH); hallwall(F, [x - R1 for x in AXES[6:]], [(0.65, 2.95), (3.85, 6.2), (7.1, 9.5)], [(3.01, 3.79, 0), (6.26, 7.04, 0), (10.1, 11.52, 1)], True)
 F = t.front((R0, RV), (R1, RV), Y['top'] - 0.6, 4.6, WH); s = AXES[4] - R0
-F.door(s, 1.75, E + 1.12, E + 4.0, col=0xe9e2da, leaves=2, light=0.27, frame=WH, depth=0.42, case=0.42, cc=WH, cp=0.14)
+way(F, s, E + 1.12)
 hallwall(F, [x - R0 for x in AXES[3:6]], [(1.35, 3.5), (5.35, 8.25), (10.1, 12.25)], [(-0.02, 1.3, 1), (3.56, 4.26, 0), (4.42, 5.12, 0), (8.42, 9.12, 0), (9.28, 9.98, 0), (12.3, 13.62, 1)], True, True, 1)
 for a, b in (((R0, 0), (R0, RV)), ((R1, RV), (R1, 0))): x = -1 if a[0] == R0 else 1; t.face('plaster', [(*a, 4.6), (*b, 4.6), (*b, Y['belt']), (*a, Y['belt'])], RED, (x, 0, 0)); t.face('plaster', [(*a, Y['belt']), (*b, Y['belt']), (*b, Y['top'] - 0.5), (*a, Y['top'] - 0.5)], WH, (x, 0, 0))
 SIDE = [2.55 + 3.62 * i for i in range(5)]
 for a, b in (((0, -D), (0, 0)), ((L, 0), (L, -D))):
     F = t.front(a, b, Y['top'] - 0.6, 4.6, WH); hallwall(F, SIDE, [(s - 1.2, s + 1.2) for s in SIDE], [(0.0, 1.2, 1)] + [(s + 1.42, s + 2.2, 0) for s in SIDE[:-1]] + [(D - 1.2, D, 1)])
-F = t.front((L, -D), (0, -D), Y['top'] - 0.6, 5.4, WH); B9 = [L - x for x in AXES[::-1]]; hallwall(F, B9, [(s - 1.2, s + 1.2) for s in B9], [(-0.12, 1.3, 1)] + [((a + b) / 2 - 0.4, (a + b) / 2 + 0.4, 0) for a, b in zip(B9, B9[1:])] + [(L - 1.3, L + 0.12, 1)])
+F = t.front((L, -D), (0, -D), Y['top'] - 0.6, 5.4, WH); B9 = [L - x for x in AXES[::-1]]; way(F, B9[3], 6.45); hallwall(F, B9, [(s - 1.2, s + 1.2) for s in B9], [(-0.12, 1.3, 1)] + [((a + b) / 2 - 0.4, (a + b) / 2 + 0.4, 0) for a, b in zip(B9, B9[1:])] + [(L - 1.3, L + 0.12, 1)], door=3)
 for u, v, x, w in ((0, 0, -1, 1), (L, 0, 1, 1), (L, -D, 1, -1), (0, -D, -1, -1)):         # (the corners between two walls, each of which stands 18 cm proud of its line)
     for y0, y1, c, r in ((4.6, Y['plinth'], GRAN, 0.18), (Y['plinth'], Y['belt'], RED, 0.222), (Y['belt'], Y['ent'], WH, 0.297)): t.box('plaster', *sorted((u - 0.02 * x, u + r * x)), *sorted((v - 0.02 * w, v + r * w)), y0, y1, c, 'tb')
 t.mould(PATH, [(0.0, Y['belt'] - 0.05), (0.14, Y['belt']), (0.16, Y['belt'] + 0.42), (0.34, Y['belt'] + 0.56), (0.34, Y['belt'] + 0.7), (0.02, Y['up'])], BELT, True, 'stone')
@@ -107,13 +114,11 @@ for i, u in enumerate(AXES):
     for j, y in enumerate((Y['s1'], Y['s2'])): t.small().box('wood', u - 0.72, u + 0.72, v + 0.1, v + 0.38, y - 0.4, y - 0.16, 0x6d5148, ''); flowers(t, u, v + 0.32, y - 0.14, 1.9, 0.72, 0.58, 10 * i + j, 95)
     if i != 4: t.box('plaster', u - 0.68, u + 0.68, v + 0.07, v + 0.42, E + 1.0, E + 1.32, WH, ''); flowers(t, u, v + 0.34, E + 1.4, 1.8, 0.66, 0.5, 300 + i, 80)
 # (the door's steps, handrails, the carved light over it, flags)
-steps(S, k, P(15.2, 1.35), P(21.2, 1.35), 2.0, 5.45, E + 1.12, 0xa88c82, 0.16)
+steps(S, k, P(15.2, 1.35), P(21.2, 1.35), 5.0, 5.22, E + 1.12, 0xa88c82, 0.16)
 t.box('stone', 15.2, 21.2, RV - 0.4, 1.36, 5.0, E + 1.12, 0xa88c82, 'bn')
 for x in (16.15, 20.25):
-    a, b = (x, 1.35, E + 1.12), (x, 3.25, 5.62); q.tube('paint', [(x, 0.62, a[2] + 0.95), (x, a[1], a[2] + 0.95), (x, b[1], b[2] + 0.92), (x, b[1] + 0.2, b[2] + 0.75)], 0.03, BLACK, 5)
-    for e in (0, 0.5, 1): y = a[2] + (b[2] - a[2]) * e; q.tube('paint', [(x, a[1] + (b[1] - a[1]) * e, y - 0.1), (x, a[1] + (b[1] - a[1]) * e, y + 0.94)], 0.022, BLACK, 5)
-y = Y['gt'] - 0.62
-for i in range(7): a = math.pi * (i + 0.5) / 7; q.bar('paint', (18.2, RV - 0.33, y), (18.2 + 0.72 * math.cos(a), RV - 0.33, y + 0.5 * math.sin(a)), 0.03, 0.03, WH)
+    a, b = (x, 1.35, E + 1.12), (x, 6.15, 5.4); q.tube('paint', [(x, 0.62, a[2] + 0.95), (x, a[1], a[2] + 0.95), (x, b[1], b[2] + 0.92), (x, b[1] + 0.2, b[2] + 0.75)], 0.03, BLACK, 5)
+    for e in (0, 0.25, 0.5, 0.75, 1): y = a[2] + (b[2] - a[2]) * e; q.tube('paint', [(x, a[1] + (b[1] - a[1]) * e, y - 0.1), (x, a[1] + (b[1] - a[1]) * e, y + 0.94)], 0.022, BLACK, 5)
 
 
 def flag(u, v, y, side, bands, h=1.35, l=2.1):
@@ -126,7 +131,7 @@ def flag(u, v, y, side, bands, h=1.35, l=2.1):
         s += w
 
 
-flag(16.0, RV + 0.1, E + 3.6, -1, ((0.34, 0x5f8fc9), (0.33, 0x34333d), (0.33, WH))); flag(20.4, RV + 0.1, E + 3.6, 1, ((0.5, WH), (0.5, 0xc64f57)))
+flag(15.75, RV + 0.1, E + 3.6, -1, ((0.34, 0x5f8fc9), (0.33, 0x34333d), (0.33, WH))); flag(20.65, RV + 0.1, E + 3.6, 1, ((0.5, WH), (0.5, 0xc64f57)))
 # (the clock tower in near-black sheet)
 TV = -D / 2 + 0.2; T = t.turn((18.2, TV), 0); DK, DK2 = 0x474652, 0x565564
 

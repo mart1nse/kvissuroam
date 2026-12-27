@@ -186,6 +186,7 @@ def redwin(f, s, w, y0, y1, panes=(2, 1), **o): f.win(s, w, y0, y1, **{**dict(pa
 
 
 def kultuur():
+    # (its two red doors stand open: the rooms behind them are kultuurin.py's)
     PL = place.Place('kultuur', (-2750.0, 2112.0), 62.6); k = Kit(PL.y0, 31); G = 62.62
     keep = portal(PL, k); skip = [(2088.5, 2099.2)]
     for i, (a, b, T) in enumerate(walls('-4_4', 6028, -2744, 2113)):
@@ -229,7 +230,8 @@ def kultuur():
                 k.lathe('metal', c[0], c[1], [(0.28, g + 0.02), (0.26, g + 0.08), (0.035, g + 0.1), (0.035, g + 2.9)], 0x8b8e92, 7); k.lathe('sheet', c[0], c[1], [(0.05, g + 1.0), (0.17, g + 1.15), (0.14, g + 1.9), (0.19, g + 2.2), (0.09, g + 2.75), (0.02, g + 2.95)], 0xd9d2c2, 8)
         elif near(-2749.4, 2135.0):                                       # the white block over its open entrance
             f = PL.front(k, a, b, G + 10.95, MILK, **{**o, 'part': 'plaster'}); g = f.yg(4)
-            f.shop(4.4, 7.0, g + 0.05, g + 3.0, 5, REDW, 0.9, 0.25, trans=0.75); f.zone(G + 3.0, G + 3.35, 0x6a6c72)
+            for s, w in ((1.72, 1.6), (7.05, 1.7)): f.shop(s, w, g + 0.05, g + 3.0, 2, REDW, 0.9, 0.25, trans=0.75)
+            f.cut(4.35, 3.4, 61.8, 65.07, depth=0.3, reveal=REDW, floor=False); f.zone(G + 3.0, G + 3.35, 0x6a6c72)
             for s in (0.45, 8.0): f.box('concrete', s - 0.22, s + 0.22, 0, 0.5, g - 0.4, G + 3.2, 0xb9b7b2, 'b')
             screen(f, 0.02, 8.3, G + 3.3, G + 10.9, 1); f.done()
         elif near(-2734.2, 2138.4):
@@ -242,7 +244,7 @@ def kultuur():
             f = PL.front(k, a, b, G + 10.95, MILK, **{**o, 'part': 'plaster'}); g = f.yg(10)
             for y in (1.2, 4.4, 7.6):
                 for s in spread(1.0, 20.5, 6): redwin(f, s, 1.3, G + y, G + y + 1.25, frame=0x6d7076, cc=0xcfd0d0, sill=0xb9bbbd)
-            f.shop(24.6, 3.6, g + 0.05, g + 2.9, 3, REDW, 0.2, 0.1); f.shop(24.6, 3.6, G + 3.5, G + 9.6, 3, REDW, 0.2, 0.0, trans=0.5); f.box('metal', 22.5, 26.7, 0, 1.3, g + 3.05, g + 3.17, REDW, ''); f.plinth(0.45, 0x9a9a9c, part='concrete'); f.done()
+            f.cut(24.6, 3.3, 61.0, 65.02, depth=0.3, reveal=REDW, floor=False); f.shop(24.6, 3.6, G + 3.5, G + 9.6, 3, REDW, 0.2, 0.0, trans=0.5); f.box('metal', 22.5, 26.7, 0, 1.3, 65.2, 65.32, REDW, ''); f.plinth(0.45, 0x9a9a9c, part='concrete'); f.done()
         elif near(-2755.9, 2121.3):                                       # the black wing to the yard
             f = PL.front(k, a, b, T, BLACK, **{**o, 'part': 'plaster'}); g = f.yg(7)
             for s in (2.4, 7.0, 11.4): redwin(f, s, 1.5, G + 4.4, G + 5.9); redwin(f, s, 1.5, g + 1.2, g + 2.7)
@@ -511,7 +513,8 @@ def jaam():
         elif porch: q = [('d', 1.95)]
         elif L > 2.2: q = [L / 2]
         for s in q:
-            if isinstance(s, tuple): swin(f, s[1], 1.15 if not porch else 1.35, g + 0.16, G + 2.75, door=True); f.box('concrete', s[1] - 0.95, s[1] + 0.95, 0, 1.0, g - 0.3, g + 0.15, 0xaaa69e, '')
+            if isinstance(s, tuple) and (porch or s[1] in (4.6, 13.0) and L > 20): f.cut(s[1], 2.8 if porch else 2.9, 61.7, 62.12 + 2.75, depth=0.25, reveal=RB, floor=False)     # (open: the rooms behind are jaamin.py's)
+            elif isinstance(s, tuple): swin(f, s[1], 1.15 if not porch else 1.35, g + 0.16, G + 2.75, door=True); f.box('concrete', s[1] - 0.95, s[1] + 0.95, 0, 1.0, g - 0.3, g + 0.15, 0xaaa69e, '')
             else: swin(f, s, 1.0, y0, y1)
         f.band(0, L, G + 0.84, 0.14, 0.05, YB, 'plaster')
         if gable:

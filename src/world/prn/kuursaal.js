@@ -15,6 +15,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { skinHouses } from '../houseskin.js';
 import { shapes } from '../tln/piritasild.js';
+import { DRIVE_IN } from '../../city.js';
 
 // (for tools/prn/roadfronts.py, which leaves out the blocks hand-made places paint: base: 212)
 const GLASS = '#55657a';
@@ -50,6 +51,7 @@ function pavilion(P, x0, x1, h, arched) {
   P.r(x0, h - 1.55, x1, h - 1.4, BROWN); P.r(x0, h - 1.15, x1, h - 1.02, BROWN);                           // the cornice's two lines
   P.r(x0, h - 0.3, x1, h, SAGE2);
   for (const x of [x0 + w * 0.15, x1 - w * 0.15]) pane(P, x - 0.85, 1.0, x + 0.85, 3.0, '#f1efe8');
+  if (DRIVE_IN && arched) return;                                                    // (its doors stand open: halls/kuur.json cuts them into this wall and sets its own frames)
   if (arched) {
     P.r(c - 0.95, 0, c + 0.95, 2.5, '#7d6a5c'); P.arc(c, 2.5, 0.95, '#3f4650', Math.PI, Math.PI * 2);
     for (let k = 1; k < 6; k++) { const a = Math.PI + (k / 6) * Math.PI; P.line(c, 2.5, c + Math.cos(a) * 0.95, 2.5 - Math.sin(a) * 0.95, '#efece4', 0.05); }
@@ -59,8 +61,7 @@ function pavilion(P, x0, x1, h, arched) {
     for (const s of [-1, 1]) { const x = c + s * 1.75; P.poly([[x - 0.35, 2.4], [x, 2.75], [x + 0.35, 2.4]], '#8a6a52'); P.r(x - 0.32, 1.55, x + 0.32, 2.4, '#8a6a52'); P.r(x - 0.24, 1.65, x + 0.24, 2.3, '#e4ddc9'); }
     P.r(c - 1.9, h - 2.7, c + 1.9, h - 1.85, '#6b6a3e'); P.text('KUURSAAL', c, h - 2.25, 0.5, '#e8d58c', '700 %px Georgia, serif');
   } else {
-    P.r(c - 0.9, 0, c + 0.9, 2.6, '#2b2e33'); P.r(c - 0.75, 1.3, c - 0.1, 2.3, '#6b7078'); P.r(c + 0.1, 1.3, c + 0.75, 2.3, '#6b7078');
-    P.r(c - 1.1, 2.6, c + 1.1, 3.1, SAGE3);
+    if (!DRIVE_IN) { P.r(c - 0.9, 0, c + 0.9, 2.6, '#2b2e33'); P.r(c - 0.75, 1.3, c - 0.1, 2.3, '#6b7078'); P.r(c + 0.1, 1.3, c + 0.75, 2.3, '#6b7078'); P.r(c - 1.1, 2.6, c + 1.1, 3.1, SAGE3); }
     P.brick(c - 2.0, h - 3.0, c + 2.0, h - 0.4, [154, 150, 142], 212);              // the old brick where the plaster fell off
     for (const [x, y] of [[x0 + 0.8, 1.6], [x0 + w * 0.25, 0.8], [x1 - 1.2, 1.1], [x1 - w * 0.33, 3.4]]) P.r(x, y, x + 0.6, y + 0.9, '#c9cbbf');
     P.r(x1 - 2.2, 2.0, x1 - 1.6, 2.9, '#2d3034');                                    // the plaque
@@ -139,7 +140,7 @@ function hall(P, W) {
     const x = 0.6 + ((k + 0.5) * (len - 4.2)) / m;
     pane(P, x - 0.62, 0.95, x + 0.62, Math.min(3.45, top - 0.9));
   }
-  for (const x of [len - 3.1, len - 1.2]) P.door(x - 0.5, x + 0.5, 2.3, '#8a6c58', { frame: '#e9e6dc', panels: 2, light: 0 });
+  for (const x of DRIVE_IN ? [] : [len - 3.1, len - 1.2]) P.door(x - 0.5, x + 0.5, 2.3, '#8a6c58', { frame: '#e9e6dc', panels: 2, light: 0 });
   if (len > 20) {
     P.r(1.2, top - 1.85, 13.2, top - 0.45, '#7d8a63'); P.r(1.35, top - 1.72, 13.05, top - 0.58, '#ece4cc');
     P.text('KUURSAAL', 7.2, top - 0.98, 0.78, '#7e5a46', '700 %px Georgia, serif');

@@ -19,4 +19,4 @@ export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: OLEVISTE, houses: [['-8_5', 1509]] },
   { plan: BALTIJAAM, houses: [['-9_5', 1378], ['-9_5', 1903], ['-9_5', 1881], ['-9_5', 1993]] },
   { plan: KUMU, houses: [['-4_5', 2119]] },
-]);
+], { front: 14 });

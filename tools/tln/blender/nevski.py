@@ -22,7 +22,7 @@ O, YAW, G, F = (-6044.5, 3113.0), 0.3405, 43.2, 45.4                      # (G: 
 WALL, TRIM, STONE, ROOF, DOME, GILT, DOOR = 0xe0a58c, 0xf6f1ea, 0x9a6a66, 0x4a4858, 0x27252f, 0xd9b25c, 0x5b3a36
 OUT = [(-28.2, -4.2), (-23.4, -4.2), (-23.4, -12.7), (-12.5, -12.7), (-12.5, -13.2), (-6.4, -13.2), (-6.4, -14.0), (-4.2, -14.0), (-4.2, -19.2), (4.2, -19.2), (4.2, -14.0), (6.4, -14.0), (6.4, -13.2), (20.2, -13.2), (20.2, -5.6), (23.2, -5.6), (26.2, -2.4)]
 OUT += [(u, -v) for u, v in reversed(OUT)]
-begin('nevski', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, 52.0, F + 4.7, 64.0, city='tln')
+begin('nevski', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, 52.0, F + 4.7, 64.0, city='tln'); H.level = True
 DW, FAR = 4.4, 8.0
 ways = [door('west', (-28.2, 0), DW, far=FAR), door('north', (0, -19.2), DW, far=FAR), door('south', (0, 19.2), DW, far=FAR)]
 

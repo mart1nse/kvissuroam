@@ -33,7 +33,7 @@ NDOOR = [R(c - 3.6, -42.2, c + 3.6, N0 + 0.1) for c in LH.NDOORS]
 COURT = R(4.6, 49.1, 12.2, 69.9)                                          # the light court, open to the sky
 
 out = [(W0, N0), (W1, N0), (W1, S1), (C1, S1), (C1, 64), (I1, 64), (I1, IS1), (I0, IS1), (I0, 64), (C0, 64), (C0, S1), (W0, S1)]
-begin('linnahall', LH.O, (LH.O[0] + LH.CS, LH.O[1] - LH.SN), out, F0, 14.6, 8.6, 16.0, city='tln')
+begin('linnahall', LH.O, (LH.O[0] + LH.CS, LH.O[1] - LH.SN), out, F0, 14.6, 8.6, 16.0, city='tln'); H.level = True
 H.G = []                                        # (its walls are said one by one below)
 Kf, Kc, Ki = (lambda: kit('in', 'b')), (lambda: kit('in', 'a')), (lambda: kit('in', 'c'))
 

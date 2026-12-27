@@ -30,7 +30,7 @@ RV0, RV1, RU0, RU1 = 8.6, 14.0, 26.0, -20.0                                # (th
 HALL = 22.0                                                                # (from here east the lobby is open to the top)
 BACK = [(47.0, 14.6), *curve(44.6, -39.0, RO, 33), (-41.2, 18.1)]
 OUT = [(-53.7, 0.0), (53.7, 0.0), (50.4, 2.7), (43.0, 8.8), *BACK, (-38.8, 11.9), (-43.2, 8.7), (-48.2, 5.2)]
-begin('kumu', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, C, HEAD, TOP, city='tln')
+begin('kumu', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, C, HEAD, TOP, city='tln'); H.level = True
 GLASS, FRAME, STONE_, STONE2, CONC, ROOF_ = 0x5f9c92, 0x26443f, 0xd9d2c2, 0xc9c1af, 0xcfccc4, 0x9b9d9a
 s, far = kit('shell'), kit('far')
 yard = front(0, 0.0); X = lambda u: yard.at(u, 0.0)

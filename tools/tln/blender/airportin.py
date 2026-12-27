@@ -22,7 +22,7 @@ import airport as AP                                                     # noqa:
 
 O = (-2620.0, 5230.0); F, C, HEAD = AP.DECK + 0.03, 48.0, AP.HEAD
 OUT = [(-21.9, -108.5), (-21.9, -45.7), (-17.4, -45.7), (-17.4, 63.0), (-21.9, 63.0), (-21.9, 96.8), (32.5, 96.8), (32.5, 15.2), (222.9, 15.2), (222.9, 9.9), (244.4, 6.6), (244.4, -6.6), (222.9, -10.1), (222.9, -15.8), (32.5, -15.8), (32.5, -108.5)]
-begin('airport', O, (O[0] + 1, O[1]), OUT, F, C, HEAD, 49.6, city='tln')
+begin('airport', O, (O[0] + 1, O[1]), OUT, F, C, HEAD, 49.6, city='tln'); H.level = True
 STONE, STONED, WOOD, CLAY, MOSS, NIGHT, SKYA, SKYB = 0xcfc9be, 0xb9b2a6, 0xc49a68, 0xd0562a, 0x7f9a62, 0x343a44, 0xe9b7a8, 0xb7b9dc
 DOORS = [z - O[1] for z in AP.DOORS]; FRONT = next(l for l in H.G if abs(l.L - 108.7) < 0.1)
 for n, v in zip(('north', 'middle', 'south'), DOORS): door(n, (-17.4, v), 5.8, far=4.6, head=HEAD, line=FRONT, g=F)

@@ -24,7 +24,7 @@ F, M, C0 = 10.36, 14.3, 13.95                                              # (th
 UW, UE, VN, VS, BE = -21.2, -8.0, -18.2, 18.2, -0.55                       # (the main block from inside, the banqueting hall's garden wall)
 OUT = [(-25.5, -5.2), (-21.94, -5.2), (-21.94, -5.45), (-21.6, -5.45), (-21.6, -18.65), (-7.45, -18.65), (-7.45, -12.6), (-0.15, -12.6)]
 OUT += [(u, -v) for u, v in reversed(OUT)]
-begin('kadriorg', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, C0, 13.24, 26.6, city='tln')
+begin('kadriorg', O, (O[0] + math.cos(YAW), O[1] - math.sin(YAW)), OUT, F, C0, 13.24, 26.6, city='tln'); H.level = True
 WHITE_, WARM, STUC, PINK, OCHRE, GREEN, WINE, GILT, OAK_, MARB, SKY, FLOOR_ = 0xf3eee4, 0xefe4cf, 0xfaf7f0, 0xe9cdbd, 0xeedaa6, 0x7f9482, 0x9a5a52, 0xcaa04a, 0xa87c52, 0xcfc8bd, 0xbcd0dc, 0xb7ada0
 k = kit('in')
 front_ = door('porch', (-25.5, 0), 4.3, far=3.2)

@@ -2463,6 +2463,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
   outside, whose doorways then stand open; a line without `houses` in `malls.js`. St John's church (`jaanihall.py`) is the first.
 - Pärnu's seven and Rapla's five (27 Dec 2026; `src/world/prn/halls.js`, `src/world/rpl/halls.js`) keep the outside they had: a recipe over `sights.py` says `kept()`, and its doorways are cut into whatever draws
   the walls there (`doorway` in `src/world/tartu/hollow.js`). So something new that draws a wall of such a house asks `doorsIn` or `inDoorway` there, or the door is painted shut. Rooms are made up; doors are the real ones, wider.
+- Its insides, Delta's and the ERM's go by real photographs and plans since 27 Dec 2026 (Martin: "a realism update to all the insides"; the kit is `real.py`): the README's table says of each what is known and
+  what is guessed. No photograph or plan in the repository. What stands on a floor hugs a wall: a bench in the middle of a way stops a car's turn.
 - The light in all of them, every city's, is worked out by Blender's own renderer into one small picture a hall (27 Dec 2026; Martin: "a realism update to all the insides"; `lightmap.py`, `src/world/halllight.js`;
   the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 10 to 20 minutes, one at a time; `QUICK=1` is a draft, never merged.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
@@ -2476,6 +2478,8 @@ Tower and the railway station with its platforms, each a recipe in `tools/tartu/
   the points the wrong way round a car climbs up onto the platform and nothing else shows it.
 - After a new bake of squares 1_6 and 2_6 `python3 tools/tartu/tracks.py`, or the ground stands up through the station's ramps and rails.
 - Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
+- Five more since 27 Dec 2026 (Martin: "research how kaarsild looks and buidl it in ... also check how lodjakoda looks and ... a few more"): Kaarsild, Lodjakoda with its hall to drive through, St Paul's, the
+  botanical garden's palm house (by the lap: only drawn) and the Upside Down House; `freeze-profile route=kaarsild`. Kaarsild's humped deck is a record in `vectors.json` that a new bake of decks loses.
 
 ## The local heroes in Blender, live (26 Dec 2026)
 Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and
@@ -3037,10 +3041,18 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
     look's `wetk`), found in the frame itself by its depths, drawn out downwards as wet stone does; and under each lamp a long streak towards the eye (`src/world/wetstreaks.js`, phones too;
-    `?streaks=0`; `wets`). The lens blur uses the same alpha, so a theme with `rain` has `dof` 0. Something see-through laid ON the wet ground keeps that alpha (`keepWet` in `wettop.js`).
+    `?streaks=0`; `wets`). Something see-through laid ON the wet ground keeps that alpha (`keepWet` in `wettop.js`). The lens blur wants the same alpha: on a wet page the mirror's last pass writes each pixel's
+    distance there once the wetness is used up (27 Dec 2026; Martin: "lens blu 0.00 and 0.05 have two ttoally different tarmac mirroring colors"), so the slider no longer changes the road.
   - Puddles, their edges round the stones that stand out of them, and the limes' leaves (`wleaf`) are the same lines for the ground and for what lies on it (`src/world/wetground.js`): change them there alone.
   - Lamps in more rooms and shops (`litwin`, `hWindow` in `src/world/hml/houses.js`), a rainbow across from the sun (`bow`, `src/sky/rainbow.js`; `?bow=0`), beads on the whole car and a veil of water
     behind it (`rain` in `src/world/rpl/splash.js`, `RAINED` in `src/cars/carwet.js`). `node tools/look-test.mjs only=rain,rainPhone` after a change to any of it.
+  - Dried round Biķernieki (27 Dec 2026; Martin, with a line drawn on the map: "have some part of riga more dried up ... bikernieki circuit would be driven as dry. it can have some damp patches on tarmac, but
+    mainly dry driven ideal line, but still some mirroring on the road (except not much on ideal trajectory). grass is still wet and there is the mist and everything"): `src/world/riga/dry.js` has his line and the 850 m
+    over which the wet streets dry; how damp is left is one rule, `dampAt` and `poolLess` in `wetground.js`, read by the ground, what lies on it, the ruts' water, the spray and the drops on the car. Whatever is to be
+    wet there next asks it too. The driven line is the fourth channel of the circuit's floor mask: no picture more. Only a look: every wheel in Riga has the dry road's grip, on every device.
+  - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
+    Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
+    And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").
   And on a page without the new look, an old phone's by `src/lighter.js` (27 Dec 2026; Martin: "something can be added to the plain look there for old phones like iphone 13? rainbow for instance"): AFTER RAIN's colours, haze and light, heaps
   of cloud and the rainbow (`src/world/riga/plainsky.js`; `?plainsky=0`), all lines in the one sky's program: no picture, no memory, the same frame time. What else such a page is to get costs as little, or it is what the phone died of. Its streets stay dry.
 - What drifts, steams and shines there (26 Dec 2026; Martin, of twenty things "that would add ambience, richness, fullness, interest, stunningness to the city": "Do, 1 2 3 4 5 8 9 ... 17 (BIG YES, try to add ato as
@@ -3050,7 +3062,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     lit shops, the car parting it, scarves over the roofs. One pass at half the frame each way, out of the frame's depths and one small 3D noise (`src/mistnoise.js`), kept over the frames, and laid on by a second pass
     that keeps the frame's alpha (the wet street's). It costs nothing where all five are 0 and nothing is floodlit.
   - Steam (`src/world/steam.js`, `steamplaces.js`; `steam`) out of 180,000 covers and drains, where street photographs show them and by rule elsewhere (`tools/riga/covers.py`), chimneys, kitchen vents, the
-    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`.
+    market's halls and stalls: 34 % at most of the nearest pool's copies for one kind, so no kind starves another. A new place adds its own with `steamAt([[x, y, z, 'stall', k]])`. The covers' irons: `irons.js`. It has Finland's three forms since
+    27 Dec 2026 (`steamrise.js`; Martin: "the riga manhole cover steams do not look so nice"), stronger for its lighter streets (`STEAM` in `ambience.js`). What hangs over a wet street and hides it takes its share
+    of the frame's alpha too (`onBeforeRender` in `steam.js`), or the stones' mirror is laid over it in bands.
   - Mist on the water (`src/world/hangmist.js`; `river`): a pool of banks round the camera; any city hands it a function that says where water is.
   - Landmarks lit from below (`src/floodlight.js`; `flood`): no lamp in the scene. What of the frame lies inside a landmark's own bounds is lit by what it is, in the street air's last pass; six at most, those
     greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.

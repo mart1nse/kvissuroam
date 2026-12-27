@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { DAMP } from '../world/terrain.js';
 import { groundOf } from '../world/rpl/splash.js';
+import { dried } from '../wetalpha.js';
 
 // rear, top, side, low: how wet (0..1) and how dirty each zone is; box: the car's half length, half width, height,
 // and 1 while anything shows; mud: 0 dry dust .. 1 wet mud
@@ -286,7 +287,7 @@ export function createCarWet({ dryTarmac = false, dust: dustK = 1 } = {}) {
       dt = Math.min(dt, 0.1);
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), sx = Math.cos(car.yaw), sz = Math.sin(car.yaw);
       const v = Math.hypot(car.vx, car.vy), fast = sat((v - 3) / 18), high = sat((v - 12) / 15);
-      const ht = car.spec.track / 2, b = car.b ?? car.spec.wheelbase / 2, rainy = DAMP.rain.value;      // (streets wet after rain: Riga's)
+      const ht = car.spec.track / 2, b = car.b ?? car.spec.wheelbase / 2, rainy = DAMP.rain.value, dry = rainy > 0 ? dried.at(car.x, car.z) : 0;      // (streets wet after rain: Riga's, and where they have dried a little)
       let deep = 0, fine = 0, gravel = 0, gDeep = 0, gFine = 0, wash = 0, spinWet = 0, spinGravel = 0;
       for (let w = 0; w < 4; w++) {
         const along = w < 2 ? car.a : -b, side = w & 1 ? 1 : -1;
@@ -314,7 +315,7 @@ export function createCarWet({ dryTarmac = false, dust: dustK = 1 } = {}) {
       }
       // and it dries where nothing is thrown, faster in the wind of the car's speed; a car standing keeps its drops
       // (and out of the rain itself: beads all over it, there within some seconds and staying)
-      if (rainy > 0) for (let i = 0; i < 4; i++) { const to = RAINED[i] * Math.min(1, rainy); if (W[i] < to) W[i] += (to - W[i]) * Math.min(1, dt * 0.5); }
+      if (rainy > 0) for (let i = 0; i < 4; i++) { const to = RAINED[i] * Math.min(1, rainy) * (1 - 0.75 * dry); if (W[i] < to) W[i] += (to - W[i]) * Math.min(1, dt * 0.5); }
       if (deep + fine < 0.01 && spinWet < 0.01 && (dryTarmac || !(DAMP.film?.value > 0.05))) {
         const dry = dt * (0.002 + 0.008 * fast);
         for (let i = 0; i < 4; i++) W[i] -= W[i] * dry * (i === 1 ? 1.5 : 1);

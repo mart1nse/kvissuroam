@@ -431,7 +431,7 @@ export function buildDeckBodies(world, s) {
   const group = new THREE.Group(), dam = RIGA ? { pos: [], col: [] } : null;
   const body = out.concrete, e0 = [0, 0, 0, 0], e1 = [0, 0, 0, 0];
   for (const d of world.decks) {
-    if (d.own || d.bare) continue;                       // (bare: only its top is drawn here, the rest is a model's, src/world/hml/life.js)
+    if (d.own || d.bare || (TOOME_PREVIEW && d.name === 'Kaarsild')) continue;       // (bare: only its top is drawn here, the rest is a model's, src/world/hml/life.js; Kaarsild: tools/tartu/blender/kaarsild.py)
     if (d.x1 < s.x0 || d.x0 > s.x0 + S || d.z1 < s.z0 || d.z0 > s.z0 + S) continue;
     measure(d);
     const P = d.pts, last = P.length - 1;

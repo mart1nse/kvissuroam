@@ -3,7 +3,7 @@ from the car park or from the yard, and round under the two silver domes among t
 measured on the Land Board's laser flight, the looks from its slanted air photos and street photographs; none of them is in the repository.
 u: from the car park's corner along the promenade towards the plaza; v: into the house.
 Run: /tmp/bv/bin/python tools/tartu/blender/ahhaa.py"""
-from halls import *
+from real import *
 
 PANEL, DOT, WHITEP, SILVER, FRAME, RED, ORANGE, BRICK = 0xb4b8bb, 0xe9ebec, 0xe9eaea, 0xb9c0c8, 0xc9d2cf, 0xd2503f, 0xe8692c, 0xc48f7c
 OUT = [(70.7, 54.6), (42.8, 61.1), (12.0, 60.7), (11.9, 50.8), (0.6, 45.8), (-1.2, 48.8), (-21.0, 38.9), (-4.8, 5.4), (0, 0), (58.7, 0), (59.1, 8.4), (69.5, 50.0)]
@@ -17,8 +17,8 @@ arc = lambda c, r, a0, a1, n: [(c[0] + r * math.cos(a0 + (a1 - a0) * i / n), c[1
 A2 = math.atan2(-T2[1], -T2[0]); rD, rH = 13.6, 13.8; HOLE1, HOLE2 = arc(D1, rD, 0, 2 * math.pi, 28)[:-1], arc(D2, rH, A2, A2 - math.pi, 16)
 
 # ---------------------------------------------------------------- the halls
-k = kit('in'); TILE = lambda i, j: 0xbfb9b0 if (i * 5 + j * 3) % 11 else (0xe2a58c, 0x9fb9cf, 0xe3c987)[(i + j) % 3]
-hall(H.poly, 'lit slabs', TILE, 0xeceae6, 1.7, csize=2.3); H.holes += [Polygon(HOLE1), Polygon(HOLE2)]; H.dig.append((H.poly.buffer(-2.9, join_style=2), F - 0.3))
+k = kit('in'); TILE = lambda i, j: (0xdcd8d1, 0xd6d2cb, 0xe0dcd5)[(i * 2 + j) % 3]          # (pale terrazzo in big slabs)
+hall(H.poly, 'lit concrete', TILE, 0xeceae6, 3.0, csize=2.3); H.holes += [Polygon(HOLE1), Polygon(HOLE2)]; H.dig.append((H.poly.buffer(-2.9, join_style=2), F - 0.3))
 Shop([(49.5, 9.6), (59.2, 9.6), (62.7, 23.4), (49.5, 23.4)], 'toys', 'AHHAA POOD', ORANGE, looks=('shop', '', 'shop', 'shop'), floor=0xd9b58c, size=0.5)
 Shop([(49.5, 37.4), (66.2, 37.4), (69.3, 49.7), (49.5, 54.0)], 'dark', '', DARK, looks=('posters', '', '', ''))
 Shop([(33.0, 48.6), (45.2, 48.6), (45.2, 60.4), (33.0, 60.6)], 'desk', 'LABOR', 0x4f8f8a, looks=('shop', 'plain', 'wall', 'plain'), floor=0xcfd8d6)
@@ -30,7 +30,7 @@ lab = Line((33.0, 48.6), (45.2, 48.6), (0, -1)); cloak = Line((21, 51.4), (21, 6
 th = Line((49.5, 37.4), (66.2, 37.4), (0, -1)); board(k, th, 8.4, 4.35, 'TEADUSTEATER', 0.5, 0xb8463a, 0xffe6c0, 0.03)
 sp = Line((-14.9, 26.3), (2.6, 34.8), (0.43, -0.9)); board(k, sp, sp.L / 2, 4.35, 'MAAILM VEES', 0.5, 0x2f5f86, 0xd9f2ff, 0.03)
 # the planetarium's wall: the night with a ringed planet
-pw = Line((20.6, 11.62), (38.4, 11.62), (0, 1)); night = lambda u, v, y: mixed(0xb06a96, 0x3d447f, max(0, min(1, (y - F) / 3.6)))
+pw = Line((20.6, 11.62), (38.4, 11.62), (0, 1)); night = lambda u, v, y: mixed(0x4a4668, 0x23263f, max(0, min(1, (y - F) / 3.6)))
 inner(k, pw, 0, pw.L, F, H.ceil, 'lit render', night, 1.5); both(pw.a, pw.b, pw.n, H.ceil)
 def disc(k, l, s, y, r, col, o=0.04, n=8, part='paint', lit=False, sq=1.0, a0=0.4):
     P = [l.P(s + r * math.cos(a0 + 2 * math.pi * i / n), o, y + r * sq * math.sin(a0 + 2 * math.pi * i / n)) for i in range(n)]
@@ -68,17 +68,33 @@ for i in range(5):
     for p, q in (((-0.9, 0.7), (0.9, 0.7)), ((0.9, 0.7), (0.9, 2.3)), ((0.9, 2.3), (-0.9, 2.3)), ((-0.9, 2.3), (-0.9, 0.7))): s.bar('paint', cut.P(16.5 + p[0], p[1], y), cut.P(16.5 + q[0], q[1], y + 1.1 * (i % 2)), 0.07, 0.07, 0x7f868d, 'az')
 for c, r, P in ((D1, 15.6, arc(D1, 15.6, 0, 2 * math.pi, 16)), (D2, 16.4, arc(D2, 16.4, A2, A2 - math.pi, 9) + [cut.p(0)])):
     for a, b in zip(P, P[1:]): both(a, b, ((a[0] + b[0]) / 2 - c[0] + 0.01, (a[1] + b[1]) / 2 - c[1]), 15.5, R + 0.3)
-drum(k, 'lit render', HOLE1, H.ceil, 9.3, 0x666dba, c=D1); T = [0x666dba, 0x8674bd, 0xb980b2, 0xe5a0a4, 0xf6c49c]
-shell_(k, 'lit render', D1, rD, 9.3, 8.0, lambda i, j: dim(mixed(T[min(3, j * 4 // 7)], T[min(3, j * 4 // 7) + 1], (j * 4 / 7) % 1), 0.94 if i % 2 else 1.04), 28, 7, True)
-drum(k, 'lit render', HOLE2, H.ceil, 9.3, 0xf1ded2, c=D2, close=False); shell_(k, 'lit render', D2, rH, 9.3, 7.6, lambda i, j: dim(mixed(0xf3dccb, 0x9fc6d6, j / 7), 0.95 if i % 2 else 1.03), 16, 7, True, A2, A2 - math.pi)
+# Inside, after a photograph of the big hall: white perforated shells on ribs of glued timber, and round the big one a gallery behind a smooth grey
+# parapet, show cases standing in the light along its back wall.
+GREYP, GLULAM, GAL = 0xbdbec0, 0xcf9f63, 6.75
+def ribs_(c, r, y0, h, n, a0=0.0, a1=2 * math.pi, m=7):
+    for i in range(n):
+        a = a0 + (a1 - a0) * (i + 0.5) / n; f = lambda t, o: (c[0] + (r - o) * math.cos(t) * math.cos(a), c[1] + (r - o) * math.cos(t) * math.sin(a), y0 + (h - o) * math.sin(t)); w = (-math.sin(a) * 0.11, math.cos(a) * 0.11)
+        for j in range(m):
+            t, u = 1.42 * j / m, 1.42 * (j + 1) / m; A, B, C, D = f(t, 0.02), f(u, 0.02), f(u, 0.46), f(t, 0.46); sh = lambda P, e: [(q[0] + w[0] * e, q[1] + w[1] * e, q[2]) for q in P]
+            for e in (1, -1): k.face('lit wood', sh((A, B, C, D), e), GLULAM, (w[0] * e, w[1] * e, 0))
+            k.face('lit wood', [*sh((D, C), 1), *sh((C, D), -1)], GLULAM, (c[0] - D[0], c[1] - D[1], -0.4))
+drum(k, 'lit render', HOLE1, H.ceil, GAL, GREYP, c=D1); BACK = arc(D1, 15.45, 0, 2 * math.pi, 28)[:-1]; RIM = arc(D1, rD + 0.05, 0, 2 * math.pi, 28)[:-1]
+for i in range(28):
+    a, b, c, d = RIM[i], RIM[(i + 1) % 28], BACK[(i + 1) % 28], BACK[i]; k.face('lit slabs', [(*a, 5.75), (*b, 5.75), (*c, 5.75), (*d, 5.75)], 0xc4c0ba, (0, 0, 1)); k.face('lit render', [(*a, 8.6), (*b, 8.6), (*c, 8.6), (*d, 8.6)], WHITE, (0, 0, -1))
+    l = Line(d, c, (D1[0] - d[0], D1[1] - d[1])); l.sheet(k, 'lit render', 0, l.L, 5.75, 8.6, 0xe9e6e0); q = Line(a, b, (D1[0] - a[0], D1[1] - a[1])); q.block(k, 'lit render', 0, q.L, -0.2, 0.06, GAL, GAL + 0.08, 0x9fa1a4, 'az'); q.block(k, 'lit render', 0, q.L, -0.1, 0.0, 8.5, 9.3, 0xf1efeb, 'iz')
+    if i % 4 != 3: l.block(k, 'lit paint', 0.35, l.L - 0.35, 0.05, 0.5, 5.75, 8.0, 0x2b2b30, 'b'); l.sheet(k, 'lamp', 0.45, l.L - 0.45, 6.0, 7.85, lambda u, v, y: mixed(0xb89a72, 0xf6e2bc, (y - 6) / 1.85), 0.51, True); goodswall_ = [l.block(k, 'lit render', x, x + 0.3, 0.51, 0.56, y, y + 0.28, rnd.choice(CLOTH), 'ib') for y in (6.35, 6.95, 7.45) for x in (0.7, 1.4, 2.1)]
+    H.lamps.append((*l.p(l.L / 2, 1.0), 8.3, 1.6))
+PALE_ = lambda i, j: dim(0xf0eeea, 0.975 if (i + j) % 2 else 1.02)
+shell_(k, 'lit render', D1, rD, 9.3, 8.0, PALE_, 28, 7, True); ribs_(D1, rD, 9.3, 8.0, 14)
+drum(k, 'lit render', HOLE2, H.ceil, 9.3, 0xeceae6, c=D2, close=False); shell_(k, 'lit render', D2, rH, 9.3, 7.6, PALE_, 16, 7, True, A2, A2 - math.pi); ribs_(D2, rH, 9.3, 7.6, 8, A2, A2 - math.pi)
 ci = Line(HOLE2[0], HOLE2[-1], N2)
 for i in range(16):                                                      # (inside, the cut is a wall of tall panes: the evening in them)
     a, b = -math.pi / 2 + math.pi * i / 16, -math.pi / 2 + math.pi * (i + 1) / 16; f = lambda t: (rH + rH * math.sin(t), 9.3 + 7.6 * math.cos(t)); (s0, y0), (s1, y1) = f(a), f(b)
-    k.face('lit render', [ci.P(s0, 0, H.ceil), ci.P(s1, 0, H.ceil), ci.P(s1, 0, 9.3), ci.P(s0, 0, 9.3)], 0xf1ded2, ci.N); k.face('lamp', [ci.P(s0, 0, 9.3), ci.P(s1, 0, 9.3), ci.P(s1, 0, y1), ci.P(s0, 0, y0)], mixed(0xf0b7a4, 0xb9a6da, i / 15), ci.N, True); ci.block(k, 'lit render', s0 - 0.06, s0 + 0.06, 0, 0.12, 9.3, max(9.32, y0), 0x4a4c60, 'ib') if i else None
+    k.face('lit render', [ci.P(s0, 0, H.ceil), ci.P(s1, 0, H.ceil), ci.P(s1, 0, 9.3), ci.P(s0, 0, 9.3)], 0xeceae6, ci.N); k.face('lamp', [ci.P(s0, 0, 9.3), ci.P(s1, 0, 9.3), ci.P(s1, 0, y1), ci.P(s0, 0, y0)], mixed(0xf0b7a4, 0xb9a6da, i / 15), ci.N, True); ci.block(k, 'lit render', s0 - 0.06, s0 + 0.06, 0, 0.12, 9.3, max(9.32, y0), 0x4a4c60, 'ib') if i else None
 for i in range(28): a = 2 * math.pi * (i + 0.5) / 28; H.lamps.append((D1[0] + 12.9 * math.cos(a), D1[1] + 12.9 * math.sin(a), 9.2, 5.5)); H.lamps.append((D1[0] + 13.0 * math.cos(a), D1[1] + 13.0 * math.sin(a), 5.2, 2.6))
 for i in range(12): a = A2 - math.pi * (i + 0.5) / 12; H.lamps.append((D2[0] + 12.9 * math.cos(a), D2[1] + 12.9 * math.sin(a), 9.2, 7.0)); H.lamps.append((D2[0] + 13.0 * math.cos(a), D2[1] + 13.0 * math.sin(a), 5.2, 3.0))
 for P, c, cl in ((HOLE1, D1, True), (HOLE2, D2, False)):                   # (a line of light round each opening)
-    for a, b in zip(P, P[1:] + ([P[0]] if cl else [])): l = Line(a, b, (c[0] - a[0], c[1] - a[1])); l.block(k, 'lamp', 0, l.L, 0, 0.07, 5.36, 5.48, 0xffe2c4, 'iaz', True); l.block(k, 'lit render', 0, l.L, 0, 0.16, 9.05, 9.3, 0xe9c8b8, 'iaz')
+    for a, b in zip(P, P[1:] + ([P[0]] if cl else [])): l = Line(a, b, (c[0] - a[0], c[1] - a[1])); l.block(k, 'lit render', 0, l.L, 0, 0.05, 5.3, 5.36, 0x8f9194, 'iaz')
 for i in range(8): a = math.radians(12 + 45 * i); column(k, D1[0] + 14.6 * math.cos(a), D1[1] + 14.6 * math.sin(a), 0.32, 0xe9e4da)
 for i in (1, 3, 5): a = A2 - math.pi * i / 6; column(k, D2[0] + 14.7 * math.cos(a), D2[1] + 14.7 * math.sin(a), 0.32, 0xe9e4da)
 
@@ -93,13 +109,87 @@ def ball(k, u, v, y, r, col, n=14, m=8, part='lit render', lit=False):
 def hung(k, u, v, y, r, *a, **o): ball(k, u, v, y, r, *a, **o); k.bar('lit render', (u, v, y + r), (u, v, 9.3 + 8.0 * math.sqrt(max(0, 1 - ((u - D1[0]) ** 2 + (v - D1[1]) ** 2) / rD ** 2))), 0.03, 0.03, 0x8a8894, 'az')
 def bands(*c): return lambda t, h: c[min(len(c) - 1, int(h * len(c)))]
 def earth(t, h): a = math.sin(t * 12.5 + h * 5) + math.sin(t * 25 - h * 9) * 0.6 + math.sin(h * 14) * 0.5; return 0xf4f2ee if h < 0.1 or h > 0.92 else 0x7fae7e if a > 0.55 else 0xd9c08e if a > 0.4 else 0x4f8fbd
-e0 = D1; k.lathe('lit render', *e0, [(2.6, F), (2.6, F + 0.35), (0.6, F + 0.5), (0.45, F + 1.0), (0.0, F + 1.0)], 0xe6dfd4, 18, cap=False); ball(k, *e0, F + 2.9, 1.95, earth, 20, 12); ring(k, *e0, F + 0.4, 2.45, 0xffd9a8, 20, F + 0.4); post(*e0, 2.3, 2.3, F + 4.6); post(*e0, 2.3, 2.3, F + 4.6, (0.7071, 0.7071))
-hung(k, 33.4, 29.6, 12.6, 1.35, 0xffd79a, 16, 8, 'lamp', True); H.lamps.append((33.4, 29.6, 10.9, 65.0)); H.lamps.append((33.4, 29.6, 14.4, 16.0))
-for a, d, y, r, c in ((0.6, 3.4, 11.6, 0.3, 0xb9a48c), (2.0, 4.9, 12.7, 0.45, 0xe8c892), (3.4, 6.4, 11.3, 0.5, earth), (4.7, 7.7, 12.2, 0.38, 0xcf7a55), (5.7, 9.2, 10.9, 1.05, bands(0xd9b48e, 0xf0dcc0, 0xc98f6c, 0xf3e2c8, 0xb97f63, 0xe9cda6, 0xd2a37e)), (1.2, 9.6, 11.1, 0.85, bands(0xe9d3a4, 0xd9bd86, 0xf0dfba, 0xcfae78)), (2.9, 11.0, 10.3, 0.6, 0x9fd4d8), (4.1, 11.3, 10.8, 0.58, 0x5f7fc4)): hung(k, 33.4 + d * math.cos(a), 29.6 + d * math.sin(a), y, r, c)
-q = (33.4 + 9.6 * math.cos(1.2), 29.6 + 9.6 * math.sin(1.2))              # (the ringed one)
-for i in range(20):
-    f = lambda t, r: (q[0] + r * math.cos(t), q[1] + r * math.sin(t), 11.1 + 0.28 * r * math.cos(t)); a, b = 2 * math.pi * i / 20, 2 * math.pi * (i + 1) / 20
-    for up in (1, -1): k.face('lit render', [f(a, 1.15), f(b, 1.15), f(b, 1.8), f(a, 1.8)], 0xd9c4a0, (0, 0, up))
+e0 = D1
+def spiky(u, v, y, r):
+    """The silver ball of reflector cones that hangs under the dome."""
+    n = 150
+    for i in range(n):
+        z = 1 - 2 * (i + 0.5) / n; a = i * 2.39996; q = math.sqrt(1 - z * z); d = (q * math.cos(a), q * math.sin(a), z); e = (-math.sin(a), math.cos(a), 0.0); g = (d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]); w = 0.2
+        A = tuple(c + x * r * 0.55 for c, x in zip((u, v, y), d)); P = [tuple(c + x * r + m * w * math.cos(t) + o * w * math.sin(t) for c, x, m, o in zip((u, v, y), d, e, g)) for t in (0, 2.094, 4.189)]
+        for j in range(3): B, C = P[j], P[(j + 1) % 3]; N = [((B[m] + C[m]) / 2 - (A[m] + d[m] * r * 0.45)) for m in range(3)]; k.face('lit metal', [A, B, C], dim(0xc6c9ce, (0.75, 1.0, 1.25)[j]), N)
+        k.face('lit metal', P, dim(0x8f9298, 0.8 + 0.5 * rnd.random()), d)
+    k.bar('lit render', (u, v, y + r * 0.7), (u, v, 17.2), 0.03, 0.03, 0x8a8894, 'az')
+spiky(34.6, 30.6, 12.2, 1.9); H.lamps += [(33.4, 29.6, 9.6, 60.0), (33.4, 29.6, 14.8, 22.0)]
+def truss(c, r, y, tilt, a0, a1, n=40, w=0.34):
+    """A ring of a light silver lattice girder, hung aslant."""
+    f = lambda i, o, z: (lambda a: (c[0] + (r + o) * math.cos(a), c[1] + (r + o) * math.sin(a), y + z + tilt * math.cos(a - 0.8)))(a0 + (a1 - a0) * i / n); Q = ((-w / 2, 0), (w / 2, 0), (0, w * 0.85))
+    for i in range(n):
+        for o, z in Q: k.bar('lit metal', f(i, o, z), f(i + 1, o, z), 0.055, 0.055, 0xd4d7da, 'az')
+        for (o, z), (p, q) in zip(Q, Q[1:] + Q[:1]): k.bar('lit metal', f(i, o, z), f(i + 1, p, q), 0.025, 0.025, 0xb9bcc0, 'az')
+truss(D1, 6.4, 5.6, 0.9, 0, 2 * math.pi)
+for a in (0.8, 2.9, 5.0): k.bar('lit render', (D1[0] + 6.4 * math.cos(a), D1[1] + 6.4 * math.sin(a), 5.9 + 0.9 * math.cos(a - 0.8)), (D1[0] + 6.4 * math.cos(a), D1[1] + 6.4 * math.sin(a), 15.6), 0.025, 0.025, 0x8a8894, 'az')
+def robot(u, v, way, name='AHHAA'):
+    """An orange factory robot on a black drum, its arm out over the visitors' seat."""
+    l = Line((u, v), (u + way[0], v + way[1]), (-way[1], way[0])); k.lathe('lit render', u, v, [(0.62, F), (0.62, F + 1.5), (0.0, F + 1.5)], 0x2a2a2e, 18, cap=False); post(u, v, 0.75, 0.75, F + 3.6)
+    for i in range(4): m = Line((u, v), (u + math.cos(i * 1.5708), v + math.sin(i * 1.5708)), (-math.sin(i * 1.5708), math.cos(i * 1.5708))); m = Line(m.p(-0.5, 0.61), m.p(0.5, 0.61), m.n); letters(k, m, 0.5, F + 0.95, name, 0.24, 0xfff6e6, 0.02, 'lit paint', 0, BOLD)
+    with strong():
+        O = 0xe07a22; k.lathe('lit paint', u, v, [(0.55, F + 1.5), (0.55, F + 1.72), (0.42, F + 1.8), (0.4, F + 2.1), (0.0, F + 2.15)], O, 14, cap=False)
+        J = lambda x, y, o=0.0: l.P(x, o, F + y)
+        for o in (-0.24, 0.24): k.bar('lit paint', J(0.1, 2.0, o), J(-0.55, 3.35, o), 0.16, 0.42, O, '')
+        k.bar('lit paint', J(-0.9, 3.45), J(1.1, 3.2), 0.4, 0.44, O, ''); k.bar('lit paint', J(1.1, 3.2), J(1.55, 3.05), 0.26, 0.28, O, '')
+        for x, y in ((0.1, 2.05), (-0.55, 3.35)): k.bar('lit paint', J(x, y, -0.42), J(x, y, 0.42), 0.4, 0.4, dim(O, 0.85), '')
+    k.bar('lit render', J(1.55, 3.05), J(1.72, 2.98), 0.3, 0.3, 0x2f3034, ''); k.bar('lit render', J(1.75, 2.35), J(1.75, 3.35), 0.5, 0.16, 0x2f3034, ''); k.bar('lit render', J(1.75, 2.4), J(2.35, 2.4), 0.5, 0.14, 0x2f3034, '')
+def blackdisc(u, v, way, w=2.5):
+    """A big black drum on its side in a dark frame, to put one's head in and listen."""
+    l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (-way[1], way[0])); y = F + w * 0.52
+    for a, b, c, d in ((0, w, 0, 0.1), (0, w, w, w + 0.1), (0, 0.1, 0.1, w), (w - 0.1, w, 0.1, w)): l.block(k, 'lit render', a, b, -0.55, 0.55, F + c, F + d, 0x55565a)
+    for m, q in ((l, 1), (Line(l.b, l.a, (way[1], -way[0])), -1)):
+        for r0, r1, o0, o1, c in ((w * 0.44, w * 0.36, 0.5, 0.42, 0x3a3b3f), (w * 0.36, w * 0.1, 0.42, 0.12, 0x26272a), (w * 0.1, 0.0, 0.12, 0.1, 0x5f6064)):
+            for i in range(22): a, b = 6.2832 * i / 22, 6.2832 * (i + 1) / 22; f = lambda t, r, o: m.P(w / 2 + r * math.cos(t), o, y + r * math.sin(t)); k.face('lit render', [f(a, r0, o0), f(b, r0, o0), f(b, r1, o1), f(a, r1, o1)] if r1 else [f(a, r0, o0), f(b, r0, o0), f(a, 0, o1)], c, m.N)
+    post(u, v, w / 2, 0.55, F + 3, way)
+def wheel(u, v, way, r=1.35, w=1.3):
+    """The squirrel's wheel for people."""
+    l = Line((u, v), (u + way[0], v + way[1]), (-way[1], way[0])); y = F + r + 0.18; f = lambda t, o, R=r: l.P(R * math.cos(t), o, y + R * math.sin(t))
+    for i in range(24):
+        a, b = 6.2832 * i / 24, 6.2832 * (i + 1) / 24; N = lambda z: [z * (math.cos(a) * l.d[0]), z * math.cos(a) * l.d[1], z * math.sin(a)]
+        for z in (1, -1): k.face('lit render', [f(a, -w / 2), f(a, w / 2), f(b, w / 2), f(b, -w / 2)], 0x4a4b50 if i % 2 else 0x3f4045, N(z))
+        for o in (-w / 2, w / 2): k.bar('lit metal', f(a, o, r + 0.03), f(b, o, r + 0.03), 0.08, 0.08, 0xb9bcc0, '')
+    for x in (-0.8, 0.8): l.block(k, 'lit render', x - 0.12, x + 0.12, -w / 2 - 0.15, w / 2 + 0.15, F, F + 0.5, 0x55565a, 'b')
+    post(u, v, r, w / 2, F + 2.9, way)
+def jeep(u, v, way, col=0xb8322c):
+    """The open red off-roader that children climb into."""
+    l = Line((u - way[0] * 1.7, v - way[1] * 1.7), (u + way[0] * 1.7, v + way[1] * 1.7), (-way[1], way[0])); B = lambda a, b, o0, o1, y0, y1, c, **o: l.block(k, 'lit paint', a, b, o0, o1, F + y0, F + y1, c)
+    with strong(): B(0.1, 3.3, -0.55, 0.55, 0.45, 0.75, col); B(2.1, 3.25, -0.5, 0.5, 0.75, 1.08, col); [B(a, b, o, p, 0.75, 1.0, col) for a, b in ((0.0, 0.95), (2.35, 3.4)) for o, p in ((-0.82, -0.5), (0.5, 0.82))]; [B(0.1, 2.1, o, o + 0.06, 0.6, 1.0, col) for o in (-0.62, 0.56)]; B(0.05, 0.12, -0.6, 0.6, 0.6, 1.05, col)
+    for a in (0.5, 2.85):
+        for o in (-0.72, 0.72): k.bar('lit render', l.P(a, o - 0.13, F + 0.4), l.P(a, o + 0.13, F + 0.4), 0.78, 0.56, 0x2a2a2d, ''); k.bar('lit render', l.P(a, o - 0.12, F + 0.4), l.P(a, o + 0.12, F + 0.4), 0.56, 0.78, 0x2a2a2d, ''); k.bar('lit paint', l.P(a, o - 0.15, F + 0.4), l.P(a, o + 0.15, F + 0.4), 0.32, 0.32, 0xe4e0d8, '')
+    for o in (-0.3, 0.3): B(0.95, 1.4, o - 0.22, o + 0.22, 0.75, 0.9, 0x35353a); B(0.88, 0.96, o - 0.22, o + 0.22, 0.85, 1.35, 0x35353a)
+    for o in (-0.58, 0.58): k.bar('lit render', l.P(2.1, o, F + 1.05), l.P(1.95, o, F + 1.62), 0.05, 0.05, 0x35353a, '')
+    k.bar('lit render', l.P(1.95, -0.6, F + 1.62), l.P(1.95, 0.6, F + 1.62), 0.05, 0.05, 0x35353a, ''); [l.block(k, 'lamp', 3.25, 3.29, o - 0.1, o + 0.1, F + 0.8, F + 0.98, 0xfff0d0, '', True) for o in (-0.36, 0.36)]; post(u, v, 1.75, 0.85, F + 1.7, way)
+def spun(u, v, lean=0.35, a=0.0, col=0xd9562a):
+    """A chair like a top, to sit and turn in."""
+    with strong():
+        prof = [(0.12, 0.02), (0.3, 0.12), (0.2, 0.34), (0.42, 0.5), (0.5, 0.78), (0.4, 0.72), (0.12, 0.5)]; T = lambda r, y, t: (u + r * math.cos(t) + lean * y * math.cos(a), v + r * math.sin(t) + lean * y * math.sin(a), F + y - lean * r * math.cos(t - a) * 0.6 + 0.1)
+        for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+            for i in range(12): t, q = 6.2832 * i / 12, 6.2832 * (i + 1) / 12; m = 1 if (r0, y0) not in prof[4:] else -1; k.face('lit paint', [T(r0, y0, t), T(r0, y0, q), T(r1, y1, q), T(r1, y1, t)], col, (m * math.cos(t), m * math.sin(t), -0.2 if m > 0 else 0.6))
+def pod(u, v, way, w=2.2):
+    """A white rounded booth with a screen in it."""
+    l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (-way[1], way[0]))
+    for a, b, y0, y1, o in ((0, w, 0, 0.75, 0.5), (0, w, 1.75, 2.5, 0.5), (0, 0.45, 0.75, 1.75, 0.5), (w - 0.45, w, 0.75, 1.75, 0.5), (0.15, w - 0.15, 2.5, 2.62, 0.38)): l.block(k, 'lit paint', a, b, -o, o, F + y0, F + y1, 0xf0eeea)
+    for m in (l, Line(l.b, l.a, (way[1], -way[0]))): m.sheet(k, 'lamp', 0.5, w - 0.5, F + 0.85, F + 1.65, lambda a, b, y: mixed(0x2f6f8f, 0x8fd0e6, (y - F - 0.85) / 0.8), 0.1, True)
+    post(u, v, w / 2, 0.55, F + 2.7, way)
+def benchlab(u, v, way, w=2.6):
+    """A black table with instruments standing on it."""
+    l = Line((u - way[0] * w / 2, v - way[1] * w / 2), (u + way[0] * w / 2, v + way[1] * w / 2), (-way[1], way[0])); l.block(k, 'lit render', 0.1, w - 0.1, -0.4, 0.4, F, F + 0.8, 0x2c2c30, 'b'); l.block(k, 'lit render', 0, w, -0.5, 0.5, F + 0.8, F + 0.86, 0x47474c)
+    for i in range(5): a = 0.3 + i * (w - 0.6) / 4; l.block(k, 'lit paint', a - 0.1, a + 0.1, -0.15, 0.15, F + 0.86, F + 1.02 + 0.2 * rnd.random(), rnd.choice((0xf0eeea, 0xd9562a, 0x4f7f9f, 0xe0b04a)), 'b')
+    post(u, v, w / 2, 0.5, F + 1.3, way)
+def scope(u, v, a, col=0xb8322c):
+    """A red telescope barrel on a stand."""
+    k.bar('lit render', (u, v, F), (u, v, F + 1.05), 0.1, 0.1, 0x2c2c30, 'az'); c, d = math.cos(a), math.sin(a)
+    with strong(): barrel(k, 'lit paint', (u - c * 0.45, v - d * 0.45, F + 1.0), (u + c * 0.45, v + d * 0.45, F + 1.3), 0.2, 0.27, col)
+    barrel(k, 'lit metal', (u + c * 0.43, v + d * 0.43, F + 1.295), (u + c * 0.5, v + d * 0.5, F + 1.32), 0.29, 0.29, 0xd4d7da); post(u, v, 0.4, 0.4, F + 1.7)
+blackdisc(33.0, 28.4, (0.94, 0.34)); blackdisc(34.2, 31.2, (0.94, 0.34), 1.9); spun(31.2, 29.6, 0.35, 2.0); spun(35.6, 29.4, 0.3, 0.4); post(33.4, 29.8, 2.1, 2.0, F + 3.0)
+glass_ = [(25.3, 24.9), (28.1, 24.0), (29.0, 26.8), (26.2, 27.7)]; k.face('lit paint', [(*p, F + 0.012) for p in glass_], 0x6fa09c, (0, 0, 1)); [k.bar('lit metal', (*a, F + 0.015), (*b, F + 0.015), 0.08, 0.02, 0x8f9194, '') for a, b in zip(glass_, glass_[1:] + glass_[:1])]      # (the glass over the room below)
+jeep(26.4, 33.6, (0.55, 0.835)); wheel(30.4, 37.4, (0.9, 0.42)); robot(43.6, 36.2, (-0.8, -0.6)); robot(26.0, 18.0, (0.4, 0.92)); scope(38.6, 33.6, 2.2); scope(37.9, 25.6, -0.8)
 # the bicycle on the high wire across the dome
 wa, wb = (D1[0] + 13.5 * math.cos(2.5), D1[1] + 13.5 * math.sin(2.5), 7.0), (D1[0] + 13.5 * math.cos(-0.64), D1[1] + 13.5 * math.sin(-0.64), 7.0); k.bar('lit render', wa, wb, 0.045, 0.045, STEEL, 'az')
 w = Line(wa[:2], wb[:2], (0, 1)); Q = lambda x, y, o=0.0: w.P(8.2 + x * 1.35, o, 7.02 + y * 1.35)
@@ -146,10 +236,9 @@ def gear(k, l, s, y, r, col, o=0.12, n=12, a0=0.0):
         P = [f(a + t * 0.2, r * 0.84, o), f(a + t * 0.8, r * 0.84, o), f(a + t * 0.68, r * 1.05, o), f(a + t * 0.32, r * 1.05, o)]; k.face('lit paint', P, col, l.N)
     disc(k, l, s, y, r * 0.2, dim(col, 0.7), o + 0.01, 8, 'lit paint')
     for i in range(3): a = a0 + i * 2.094; k.bar('lit paint', f(a, r * 0.12, o - 0.03), f(a, r * 0.46, o - 0.03), 0.14, 0.05, dim(col, 0.88), 'az')
-helix(14.0, 42.2); tesla(6.6, 40.6); tornado(47.2, 44.8); tornado(43.4, 10.3)
-ballrun(2.2, 15.2, (1, 0)); water(12.8, 31.4, (0.907, 0.42)); water(17.0, 47.6, (1, 0), 4.0)
-for i, (u, v) in enumerate(((0.4, 28.6), (17.4, 13.6))): plinth(u, v, 0.7, 0.9, SEATS[i], 12); ball(k, u, v, F + 1.65, 0.62, (lambda t, h, i=i: mixed((0x9f7fd0, 0xe58fa0)[i], 0xffe0d0, abs(math.sin(t * 19 + h * 7)))), 14, 8, 'lamp', True); H.lamps.append((u, v, F + 2.6, 1.2))      # (plasma balls)
-gw = Line((49.44, 37.4), (49.44, 54.0), (-1, 0)); inner(k, gw, 0, gw.L, F, H.ceil, 'lit render', lambda u, v, y: 0x7a7fae if int(v / 1.6) % 2 else 0x7277a6, 1.6); both(gw.a, gw.b, gw.n, H.ceil)                         # (gears that mesh, on the theatre's long wall)
+tesla(6.6, 40.6); pod(14.0, 42.2, (0.907, 0.42)); pod(47.2, 44.8, (0, 1)); benchlab(43.4, 10.3, (1, 0)); benchlab(2.2, 15.2, (1, 0), 3.4); water(12.8, 31.4, (0.907, 0.42)); water(17.0, 47.6, (1, 0), 4.0)
+scope(0.4, 28.6, 0.6); spun(17.4, 13.6, 0.3, 1.0); post(17.4, 13.6, 0.6, 0.6, F + 1.4)
+gw = Line((49.44, 37.4), (49.44, 54.0), (-1, 0)); inner(k, gw, 0, gw.L, F, H.ceil, 'lit render', lambda u, v, y: 0x4a4c55 if int(v / 1.6) % 2 else 0x44464f, 1.6); both(gw.a, gw.b, gw.n, H.ceil)                         # (gears that mesh, on the theatre's long wall)
 for s0, y, r, c, a in ((3.8, 2.3, 1.15, 0xd97a7a, 0), (5.85, 3.0, 0.95, 0xe8c25c, 0.1), (7.55, 2.1, 0.95, 0x74a7cf, 0.25), (9.35, 2.95, 1.0, 0x86bf8a, 0), (11.25, 2.2, 1.0, 0xb78bc6, 0.2), (13.0, 3.0, 0.9, 0xec9a86, 0)): gear(k, gw, s0, F + y - 0.45, r, c, 0.14, 12, a)
 # round lamps, rows of light over the ways, seats, plants
 for a, b in (((40, 4.4), (57.5, 4.4)), ((49.5, 27.5), (63.5, 27.5)), ((49.5, 32.8), (64.5, 32.8)), ((24.2, 47.5), (24.2, 59.8)), ((30.2, 47.5), (30.2, 59.8)), ((10.5, 2.0), (10.5, 13.5)), ((14.6, 2.0), (14.6, 9.5)), ((18.2, 2.0), (18.2, 9.0)), ((-10.2, 21.0), (2.5, 27.0)), ((-8.2, 14.2), (3, 14.2)), ((4, 38.0), (12, 46.8)), ((8.5, 38.0), (18, 48.6)), ((41, 13.2), (48, 18.5)), ((46.4, 47), (48.6, 47))): strip(k, a, b, None, 0.14, 2.2)
@@ -286,4 +375,4 @@ for a in (0.0, math.pi): bent('AHHAA', 0.62, g + 9.8, RED, 1.35, a); bent('esa',
 OLD = unary_union([box(-13.4, -5.6, 60, 1), box(-13.4, 0, -4, 5), box(57.5, -4.5, 74.6, 10.5), Polygon([(58, 8), (62.4, 8), (73.6, 47), (73.6, 54.5), (66, 54.5)])])
 H.hide = unary_union([H.poly.buffer(0.7, join_style=2), OLD]).buffer(0.01)
 print('laid', len(H.shops), 'shops')
-finish(power=1.05, free=H.hide.buffer(0.4))
+finish(power=1.15, free=H.hide.buffer(0.4))

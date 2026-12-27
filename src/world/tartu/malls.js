@@ -18,6 +18,8 @@ import JAAAEG from './jaaaegplan.json';
 import VANEMUINE from './vanemuinehallplan.json';
 import PYSSI from './pyssihallplan.json';
 import APARAAT from './aparaatplan.json';
+import ALECOQ from './alecoqplan.json';
+import LENNUHALL from './lennujaamhallplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
@@ -30,6 +32,8 @@ const MALLS = [
   { plan: TURG, houses: [['4_5', 23]] },                    // the market hall of 1937 on Vabaduse: the great hall under its gallery, a ramp down to the fish hall
   { plan: JAAAEG, houses: [['-2_-20', 1968]] },             // the Ice Age Centre in Äksi: round the mammoth under its gallery, the café by the lake (what stands round it is src/world/jaaaeg.js)
   { plan: APARAAT, houses: [['2_7', 2321]], also: [[[1033.4, 3906.0], [1078.4, 3867.6], [1149.6, 3950.8], [1097.9, 3995.0], [1088.5, 3984.0], [1095.1, 3978.2]]] },   // Aparaaditehas on Riia: the gateway from Kastani, its yard, the bookshop and the café, Kolm Tilli, Armastuse saal
+  { plan: ALECOQ, houses: [['2_4', 2117], ['2_4', 2237]] },  // the A. Le Coq brewery's beer museum in Tähtvere: the shop, the time tunnel, the malt tower, the drums and the pub
+  { plan: LENNUHALL, houses: [['1_17', 2985], ['1_17', 3305]] },      // Tartu Airport: the check-in hall, security and the gate, the apron, the baggage belt (the wing and the tower stay lennujaam.js's)
   // (the sights: their outsides are places.js's, their doorways stand open there)
   { plan: JAANI },                                          // St John's church: in by the west doorway, out by the north door
   { plan: VAKSAL },                                         // the railway station: its middle hall and the waiting room on each side, from the square to the platform

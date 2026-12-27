@@ -11,6 +11,7 @@
 //    tools/fin/ahvenisto-earth.py).
 import { AHVENISTO } from '../../race/circuit.js';
 import { SURFACE, surfaceArea } from '../data.js';
+import RX from '../../race/ahvrx.json';
 import SHAPE from './ahvenisto-shape.json';
 import RAILS from './rails.js';
 import { GARAGES, TOWER } from './paddock.js';
@@ -78,13 +79,13 @@ export const COVERS = [
     parts: [[4.2, SHEET, 1], [4.3, TARP, 1], [6.2, SHEET, 2], [2.6, TARP, 1], [2, SHEET, 1], [2.9, TARP, 1], [5.1, SHEET, 1, 1], [4.8, SHEET, 1], [8.1, TARP, 2], [2.1, SHEET, 1]], taut: true },
   { line: run(704, 744, 1, [3.1, 3.1]), turn: [TARP, SHEET] },
   { line: run(940, 1012, -1, [4.6, 4.3, 3.9, 3.1]), turn: [SHEET, TARP] },
-  { line: run(1056, 1064, 1, [5.6, 4.8]), turn: [SHEET, TARP] },
+  { line: run(1056, 1064, 1, [5.6, 4.8]), turn: [SHEET, TARP], rub: 0.5 },      // (inside the bend, where leaning on it wins nothing: half the speed taken)
   // the left-hander after the bridge as Martin's four pictures from the car have it (26 Dec 2026: "the barriers in this corner are a bit
   // different from the incar"): where the outer rail begins, sheets hung on before it, dark, blue, dark, blue, to stacks of blue tyres
   { line: run(1270.4, 1290.6, 1, [6, 4.7, 4.1, 3.6, 3]), parts: [[4.1, CHARCOAL, 1], [6.8, TARP, 2], [5.4, CHARCOAL, 1], [4.7, TARP, 1]], rail: true, tyres: true },
   // then a gap where a path goes up the bank, and the low white and blue row at its foot, behind the sand
   { line: [[-484.6, 213], [-485.6, 209.5], [-486.6, 206], [-488.2, 201], [-489.4, 195.5], [-490.6, 191.5], [-493.3, 185.5], [-495.3, 181.5]],
-    parts: [[3.3, SHEET, 1], [3.6, TARP, 1], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1]], high: 0.8 },
+    parts: [[3.3, SHEET, 1], [3.6, TARP, 1], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1], [6, TARP, 2], [4, SHEET, 1]], high: 0.8, rub: 0.5 },
   // ... and round the first corner's outside, from the rail past the bridge to the rail at the bank's foot
   { line: FIRST_BEND.map(([m, d]) => at(m, -1, d + 0.45).slice(0, 2)),
     parts: [[5, SHEET, 1], [6.5, TARP, 2], [6.1, SHEET, 2], [6.1, TARP, 2], [4.6, SHEET, 1, 1], [2.1, SHEET, 1], [6, TARP, 2], [5.5, SHEET, 1], [7.3, TARP, 2], [4.5, SHEET, 1]],
@@ -192,6 +193,27 @@ export function seenWorld(world) {
 // of a bend steered a car round it that hardly braked, with no penalty: 1.3 s quicker at 1,400 to 1,600 m, a third of a second in the
 // first bend. With it every such ride found is slower than the road (tools/soft-wall-test.mjs)
 export const SCRUB = 0.7;
+// and that much only where riding it could win anything (he, the next day: "leave stickyness only to the places where potential time win and even there use some
+// spin animation"; Helsinki Thunder's way): along the outside of the bends whose quickest ride along the wall comes near the road's when it takes only
+// SCRUB_LIGHT, [side of the lap (1 right), from m, to m], and of the rallycross's own on its way round. Everywhere else a touch costs hardly more than at any
+// other wall. A hard hit throws the car off and round on both (world.wallSwing in src/cars/physics.js). After a change: tools/soft-wall-test.mjs
+export const SCRUB_LIGHT = 0.1;
+export const OUTER = [[-1, 146, 350], [1, 476, 612], [1, 690, 850], [-1, 935, 1132], [1, 1254, 1620], [-1, 2280, 2480], [1, 2736, 2972]];
+export const OUTER_RX = [[1, 40, 66], [1, 196, 230], [-1, 234, 270]];
+// how far from a course's middle a wall is still that course's (m)
+const WALL_REACH = 17;
+const beside = (pts, step, zones, x, z) => {
+  const N = pts.length, on = (i) => pts[((i % N) + N) % N];
+  return zones.some(([side, from, to]) => {
+    let best = WALL_REACH * WALL_REACH, at = null;
+    for (let i = Math.round(from / step); i <= Math.round(to / step); i++) { const p = on(i), d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < best) { best = d; at = i; } }
+    if (at === null) return false;
+    const a = on(at - 1), b = on(at + 1), p = on(at), dx = b[0] - a[0], dz = b[1] - a[1], along = ((x - p[0]) * dx + (z - p[1]) * dz) / Math.hypot(dx, dz);
+    // (past a zone's end is not beside it)
+    return Math.abs(along) < step + 1 && side * ((z - p[1]) * dx - (x - p[0]) * dz) > 0;
+  });
+};
+export const scrubAt = (x, z) => (beside(P, AHVENISTO.length / N, OUTER, x, z) || beside(RX.pts, RX.length / RX.pts.length, OUTER_RX, x, z) ? SCRUB : SCRUB_LIGHT);
 // ---- what a car meets of it (world.addSolids): boxes, hx along, hz across (`cover`: a covered wall's, which gives: softcovers.js)
 let solidList = null;
 export function seenSolids() {

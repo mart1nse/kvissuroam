@@ -217,8 +217,9 @@ def parish():
     under(F, e + 1.0); F.done(ends='')
     # the roofs: one across, against the nave, one forward to the street, hipped, with two round-headed dormers over the end
     o, y = 0.55, e + 0.75; c = 6.6; r = 41.2; L, Z = (-38.7 - o, -15.0); g = [(L, -0.7 - o), (L, 14.3 + o)]
-    roof([(L, 14.3 + o, y), (Z, 14.3 + o, y), (Z, c, r), (L + 5.5, c, r)], (0, 0.6, 1)); roof([(Z, -0.7 - o, y), (L, -0.7 - o, y), (L + 5.5, c, r), (Z, c, r)], (0, -0.6, 1)); roof([(L, -0.7 - o, y), (L, 14.3 + o, y), (L + 5.5, c, r)], (-1, 0, 1))
-    ridge((L + 5.5, c, r), (Z, c, r)); [ridge((*p, y), (L + 5.5, c, r)) for p in g]
+    H_ = -16.4                                                                  # (to the front it ends in a hip on the church's own roof, over the corner between the two)
+    roof([(L, 14.3 + o, y), (-22.6, 14.3 + o, y), (H_, c, r), (L + 5.5, c, r)], (0, 0.6, 1)); roof([(-22.6, 14.3 + o, y), (-22.6, 10.1, 36.6), (H_, c, 40.4), (H_, c, r)], (1, 0.6, 0.8)); roof([(Z, -0.7 - o, y), (L, -0.7 - o, y), (L + 5.5, c, r), (Z, c, r)], (0, -0.6, 1)); roof([(L, -0.7 - o, y), (L, 14.3 + o, y), (L + 5.5, c, r)], (-1, 0, 1))
+    ridge((L + 5.5, c, r), (H_, c, r)); [ridge((*p, y), (L + 5.5, c, r)) for p in g]
     y = e - 0.25; A, C, V = a - o, b + o, v1 + o; m = (A + C) / 2; top = 40.6; rv = V - 6.2
     roof([(A, V, y), (C, V, y), (m, rv, top)], (0, 1, 1)); roof([(C, V, y), (C, 8.0, y), (m, 8.0, top), (m, rv, top)], (0.7, 0, 1)); roof([(A, 8.0, y), (A, V, y), (m, rv, top), (m, 8.0, top)], (-0.7, 0, 1))
     ridge((m, 8.0, top), (m, rv, top)); ridge((A, V, y), (m, rv, top)); ridge((C, V, y), (m, rv, top))

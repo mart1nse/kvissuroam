@@ -2019,6 +2019,8 @@ Martin picked it out of clickable drafts ("yep i think we have a winner"): TRACK
 what an older test that clicks `#cards` or `#carlist` wants in its address); `src/garagemap/` has it all, `index.js` the page, `data.js` what it knows.
 - A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` and its pictures in `public/garage/`;
   `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
+- Laid out anew on 27 Dec 2026 (he: "a combo of the current and the previous layout", then "you can switch this live already"; `row.css`): one city's tracks in a row with the picked one larger, at the right the open country's
+  cities as pictures, two a row, its panel ending level with that row; at the foot the picked car large, the others in two rows, DRIVE over SUPPORT, each as high as the row of cars beside it. All of it keeps to three columns (`--l`, `--w`, what is left).
 - The page keeps no pick of its own: a press goes through `pick` in `src/main.js`, the track cards of before still say what DRIVE does, and a place picked in another city goes along in the address (`at`).
 - Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
 

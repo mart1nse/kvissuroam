@@ -264,6 +264,8 @@ const ROUTES = {
   // Jänese tänav past the lifter and his car (src/world/janese.js), and Sireli 7a's garden with the disc golf family (src/world/discgolf.js),
   // each come to from outside its reach and left again: the figures and their things made in Blender arrive and go
   janese: [[1700, 1330], [1800, 1386], [1917, 1444], [1955, 1472], [2026, 1533], [1955, 1472], [1917, 1444], [1800, 1386]],
+  // (past Elva 35b's lit rooms from Soinaste's side and up its lane)
+  elva: [[440, 4591], [331, 4680], [238, 4756], [231, 4762], [224, 4762], [213, 4750], [189, 4719], [213, 4750], [224, 4762], [231, 4762], [238, 4756], [331, 4680], [440, 4591]],
   sireli: [[4227, -2222], [4165, -2250], [4058, -2286], [4004, -2296], [3991, -2289], [4004, -2296], [4058, -2286], [4165, -2250], [4227, -2222]],
   // Nõela village road
   noela: [[-6300, -6500], [-7040, -7130], [-7650, -7600]],

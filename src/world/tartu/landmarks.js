@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { loadUnits, spent, tinted } from '../blenderkit.js';
 import { cardOnly } from '../cardonly.js';
 import { grainy, metreUV } from '../grain.js';
+import { bakeMat } from '../tln/bake.js';
 import { slim } from '../slim.js';
 import { noteWall } from '../houseskin.js';
 import { leafyPlants, wallOf } from '../streetkit.js';
@@ -52,6 +53,8 @@ export const PLACES = [
   // Tüümian on Lai, the DUO lofts (tyymian.py), and what stands out from the pink house beside it (lai34.py; its walls are src/world/laifronts.js's)
   { file: 'tyymian', a: [1284.4, 2468.8], b: [1248.5, 2483.3], y: 3.6, near: 480 },
   { file: 'lai34', a: [1312.7, 2456.45], b: [1294.32, 2463.31], y: 3.3, near: 320 },
+  // Elva 35b with its fence and garden (tools/tartu/blender/elva), clear panes and lit rooms behind them; its plants and what a car meets are src/world/elva35b.js's
+  { file: 'elva35b', a: [209, 4745], b: [249, 4745], y: 38.7, near: 420 },
   // the houses and gardens round the runners in Äksi (tools/heroes/blender/aksi, measured on the slanted air photographs of 2024), in the map's own
   // axes about a middle; what a car meets of the gardens is src/world/angerja.js's
   ...[['aksikoll', -1762, -13280, 23], ['aksipruun', -1757, -13238, 24], ['aksilaane', -1800, -13225, 24], ['aksipohi', -1808, -13291, 23], ['aksiaed', -1739, -13238, 24]]
@@ -95,6 +98,8 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
       ['wood', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'wood')],
       ['trim', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
       ['clear', () => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.5, side: THREE.DoubleSide }); oneGo(m); return m; }],       // (a railing's tinted panes)
+      ['things', () => new THREE.MeshBasicMaterial({ vertexColors: true })],       // (what stands in a lit room, its light worked out in the corners: seen from near alone)
+      ['pane', () => bakeMat('clear')],                                             // (clear glass before such a room, the street mirrored in it)
     ]) {
       if (p.fine && name === 'stone') { yield* nearAndFar(p, file, group, make()); continue; }
       const parts = [];
@@ -112,8 +117,8 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
       if (jobs.late()) yield;
       slim(g);
       const m = new THREE.Mesh(g, make());
-      m.castShadow = shadows && !!GRAIN[name] && name !== 'trim'; m.receiveShadow = shadows && name !== 'lit' && name !== 'clear';
-      m.userData.within = name === 'trim' ? p.fine || FINE : p.near;
+      m.castShadow = shadows && !!GRAIN[name] && name !== 'trim'; m.receiveShadow = shadows && !['lit', 'things', 'clear', 'pane'].includes(name);
+      m.userData.within = name === 'trim' || name === 'things' ? p.fine || FINE : p.near;
       cardOnly(g);
       group.add(m);
       yield;

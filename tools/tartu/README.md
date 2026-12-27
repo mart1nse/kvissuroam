@@ -164,6 +164,16 @@ The stars are `SIGHTS` in `src/world/spots.js`.
 Checks: `CITY=tartu node tools/hel/marks-test.mjs [only=<name>]` (`tools/tartu/drives/<name>.json`), `node tools/freeze-profile.cjs route=sights q=city=tartu`
 (and `touch`), `node tools/phone-lap-memory.cjs track=sights q=city=tartu`, `node tools/toome-parity.mjs` (the lap as it was), `node tools/map-spots-test.mjs only=tartu`.
 
+## Elva 35b, a house one can look into
+
+Martin, 27 Dec 2026: "make a revamp of the leva tn house in tartu, where the kia stands. in blender, as mucch detail as possible. also make the rooms glow (can be looked in)". The house, its yard and its
+fence are one recipe, `<python with bpy 5.3.1> tools/tartu/blender/elva/elva35b.py` (8 s) -> `public/data/tartu/bake/lm-elva35b.bin`, set down by `src/world/tartu/landmarks.js`. Its frame is `elva.js`'s: s along Elva
+towards the lane, v in from the road.
+- A room is a `Room` of `elva/rooms.py`: walls with the windows' own openings, lamps that light its corners in the bake (nothing glows in the game's sense: the parts `lit` and `things` take no light),
+  furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
+- What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
+- `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
+
 ## Shopping centres and halls one drives into
 
 Martin, 26 Dec 2026: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus, aura center and lõunakeskus in tartu". The Delta's way as a kit

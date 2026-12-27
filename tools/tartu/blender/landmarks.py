@@ -537,20 +537,16 @@ def kh_block(k, s0, s1, first, last):
     for i in range(9):
         s = 3.3 + 4.5 * i
         if e0 <= s < e1: column(k, s, -1.2, 0 if s > 9 else -0.9, y)
-    # under it: a wall of dark tiles, three wide doors with the foyer behind them, posters in cases between
+    # under it: a wall of dark tiles, three wide open doorways, posters in cases between
     doors = [d for d in ((13.5, 18.3), (24.0, 29.6), (33.6, 37.4)) if e0 <= (d[0] + d[1]) / 2 < e1]
     if any(d[1] > e1 or d[0] < e0 for d in doors): raise ValueError('a door over the cut')
     g0 = -0.86
     panels(k, a, b, g0 if first else 0.0, y, KG, 0.9, 0.66, TILE, skip=[(Us(q), Us(p), 0.0, 2.98) for p, q in doors])
     if first: panels(k, Us(3.65), Us(0.75), g0, 2.4, KG + 0.03, 2.9, 0.2, 0x73767c)
-    for p, q in doors:
-        n = round((q - p) / 1.2)
-        quad(k, 'wall', [(Us(q), KG - 0.02, 0), (Us(p), KG - 0.02, 0), (Us(p), KG - 0.02, 2.98), (Us(q), KG - 0.02, 2.98)], 0x2a2c30, (0, 1, 0))
-        grid(k, Us(q), Us(p), 0.02, 2.92, KG, n, [2.25], 0x34363c, lambda i, j: ('lit', 0x8a6458, 0xf2cda6) if rnd('kd', p, i) < 0.7 else ('glass', GLASS, None), w=0.09, t=0.07, edge=0.09)
-        for i in range(n):
-            u = Us(q) + (q - p) * (i + (0.82 if i % 2 == 0 else 0.18)) / n
-            pipe(k, [(u, KG + 0.07, 0.95), (u, KG + 0.12, 1.0), (u, KG + 0.12, 1.5), (u, KG + 0.07, 1.55)], 0.014, 5, 0xc9ccd4, 'wall')
-        bar(k, Us(q) - 0.1, Us(p) + 0.1, KG, KG + 0.12, 2.92, 3.06, PAND, 0.012, 'wall')
+    for p, q in doors:                                        # (open to drive through since 27 Dec 2026: the hall behind them is vanemuinehall.py's)
+        for x0, x1 in ((Us(q), Us(q) + 0.1), (Us(p) - 0.1, Us(p))): k.box('wall', x0, x1, KG - 0.32, KG + 0.09, 0.0, 2.98, 0x34363c)
+        k.box('wall', Us(q), Us(p), KG - 0.32, KG + 0.09, 2.88, 2.98, 0x34363c)
+        bar(k, Us(q) - 0.1, Us(p) + 0.1, KG, KG + 0.12, 2.96, 3.06, PAND, 0.012, 'wall')
     for s in (11.4, 21.2, 31.6, 39.2):
         if not e0 < s < e1: continue
         u = Us(s)
@@ -599,7 +595,8 @@ def kh_block(k, s0, s1, first, last):
     rough(k, p, q, lambda s: line(GY, s) - 0.25, lambda s: 0.1, 0.6, ('terrace', first))
     caps(k, [p, q], lambda s: 0.1, 0.04, 0.65)
     quad(k, 'wall', [(Us(q), 0.05, 0), (Us(p), 0.05, 0), (Us(p), 0.05, 0.1), (Us(q), 0.05, 0.1)], 0x9d9688, (0, -1, 0))
-    quad(k, 'wall', [(a, KBACK, -0.9), (b, KBACK, -0.9), (b, KBACK, KTOP), (a, KBACK, KTOP)], 0x8b8e92, (0, -1, 0))
+    for p, q in ((e0, min(e1, 10.7)), (max(e0, 31.3), e1)):              # (its back, but for the way through into the hall)
+        if q > p: quad(k, 'wall', [(Us(q), KBACK, -0.9), (Us(p), KBACK, -0.9), (Us(p), KBACK, KTOP), (Us(q), KBACK, KTOP)], 0x8b8e92, (0, -1, 0))
 
 
 S_ = lambda e, last: 41.0 if last else e

@@ -23,7 +23,7 @@ function load(file) {
   return list.map((q) => {
     let o = b.byteOffset + 4 + head + q.off;
     const take = (T, n) => { const a = new T(b.buffer.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += (n * T.BYTES_PER_ELEMENT + 3) & ~3; return a; };
-    const at = take(Int16Array, q.n * 3); take(Int8Array, q.n * 4); take(Uint8Array, q.n * 4); take(Uint16Array, q.n * 2);
+    const at = take(Int16Array, q.n * 3); take(Int8Array, q.n * 4); take(Uint8Array, q.n * 4); take(Uint16Array, q.n * 2); if (q.lm) take(Uint16Array, q.n * 2);        // (its place in a hall's picture of light)
     return { part: q.part, model: q.model, at, index: take(q.n < 65536 ? Uint16Array : Uint32Array, q.t * 3) };
   });
 }

@@ -99,10 +99,15 @@ def shared(faces, got):
 
 def pieces(faces, small=0.5, thin=0.12):
     """Faces that lie side by side in one plane, as one piece each: [faces, its plane's two ways (t, b), the point both count from, the box round it (m)]; and what is too small for one."""
-    by = {}
-    for f in faces: n = f.n; by.setdefault((round(n[0], 2) + 0.0, round(n[1], 2) + 0.0, round(n[2], 2) + 0.0, round(sum(a * b for a, b in zip(n, f.p[0])) * 50)), []).append(f)
+    way, by = {}, []
+    for f in faces: n = f.n; way.setdefault((round(n[0], 2) + 0.0, round(n[1], 2) + 0.0, round(n[2], 2) + 0.0), []).append((sum(a * b for a, b in zip(n, f.p[0])), f))
+    for D in way.values():                                                  # (one plane: no step of over 6 mm from one face to the next; a carpet over its floor is another)
+        D.sort(key=lambda q: q[0]); at = -1e9
+        for d, f in D:
+            if d - at > 0.006: by.append([])
+            by[-1].append(f); at = d
     out, rest = [], []
-    for F in by.values():
+    for F in by:
         n = np.array(F[0].n); n /= np.linalg.norm(n)
         if abs(n[1]) > 0.96: t = np.array([1.0, 0, 0])
         else: t = np.array([n[2], 0, -n[0]])
@@ -122,7 +127,7 @@ def pieces(faces, small=0.5, thin=0.12):
             for j in got: c = P[j].centroid; cells.setdefault((min(nu - 1, int((c.x - a0) / (a1 - a0) * nu)), min(nv - 1, int((c.y - b0) / (b1 - b0) * nv))), []).append(j)
             whole = unary_union([P[j].buffer(0.003, join_style=2) for j in got])
             for J in cells.values():
-                B = np.array([P[j].bounds for j in J]); out.append(dict(f=[F[j] for j in J], t=t, b=b, n=n, d=float(np.dot(F[0].p[0], n)), box=(B[:, 0].min(), B[:, 1].min(), B[:, 2].max(), B[:, 3].max()), whole=whole))
+                B = np.array([P[j].bounds for j in J]); out.append(dict(f=[F[j] for j in J], t=t, b=b, n=n, d=max(float(np.dot(p, n)) for j in J for p in F[j].p), box=(B[:, 0].min(), B[:, 1].min(), B[:, 2].max(), B[:, 3].max()), whole=whole))
     return out, rest
 
 
@@ -229,7 +234,8 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
 
     # ---- how bright: the middle of what is driven on
     fl = [i for i, p in enumerate(P) if p['n'][1] > 0.96 and p['d'] < H.floor + 1.0]; v = img[np.isin(ids, fl)].mean(-1); v = v[v > 0.004]; e = level * power / 1.3 / float(np.median(v)) if len(v) else 1.0
-    img = smooth(img, ids) * e; ok = ids >= 0; soft = lambda q: np.where(q > 0.9, 0.9 + (1 - np.exp(-(q - 0.9) / 0.9)) * 0.9, q)      # (a lamp's own spot on the wall beside it eases off)
+    # (dots under what lies flat on their wall, a carpet, a board, see nothing: they take their neighbours' light, or its edge gets a black line)
+    ids[img.max(-1) * e < 0.012] = -1; img = smooth(img, ids) * e; ok = ids >= 0; soft = lambda q: np.where(q > 0.9, 0.9 + (1 - np.exp(-(q - 0.9) / 0.9)) * 0.9, q)      # (a lamp's own spot on the wall beside it eases off)
     top = 1.8; v = np.sort(img[ok].mean(-1)); print(f'light: exposure {e:.2f}; a tenth, half, nine tenths, the most:', *(round(float(v[int((len(v) - 1) * q)]), 2) for q in (0.1, 0.5, 0.9, 1)), flush=True)
     img, _ = flood(img, ok, PAD + 1); img = soft(img)
 
@@ -260,9 +266,9 @@ def light(H, K, power=1.3, sky=(0.62, 0.6, 0.8), glow=(1.0, 0.72, 0.45), size=No
             f.lm = []
             for q in f.p: c, r = (np.dot(q, p['t']) - a0) * d + PAD, (np.dot(q, p['b']) - b0) * d + PAD; f.lm.append(((x + r) / size, (y + c) / size) if turn else ((x + c) / size, (y + r) / size))
     if rest:
-        i = 0
-        for f in rest:
-            L = got[i:i + len(f.p)] * e; i += len(f.p); m = L.mean(0); L = soft(L * 0.6 + m * 0.4); f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, float(a * b)) for a, b in zip(c, l / top)) for c, l in zip(f.c, L)]
+        i = 0; own_ = len(rest) - len(B)                                     # (what is round comes last: its corners are one with their neighbours' and stay so, or a vault shows its facets)
+        for j, f in enumerate(rest):
+            L = got[i:i + len(f.p)] * e; i += len(f.p); m = L.mean(0); L = soft(L * 0.6 + m * 0.4 if j < own_ else L); f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, float(a * b)) for a, b in zip(c, l / top)) for c, l in zip(f.c, L)]
     for f in own: f.lm = [white] * len(f.p); f.c = [tuple(min(1.0, q / top) for q in c) for c in f.c]      # (a painted window: as bright as it is painted)
     for i, q in enumerate(probes):                                          # (the floors that mirror them: parts of their own)
         a, b, c, d = q['box']

@@ -98,10 +98,10 @@ for u, v in ((-15.6, -21), (15.6, -46), (-14.6, -51.5)): bench(i, u, v, (0, 1), 
 
 # ---------------------------------------------------------------- the great hall
 AIS = 2.35; TIER = lambda u, v: Y + 0.14 + 2.2 * max(0.0, (v + 32.8) / 12.4)
-hall(CORE, 'lit wood', lambda a, b: dim(PARQUET, 0.96 + 0.08 * rnd.random()), None, 1.8, cy=C1); under(over, 'the hall', CORE, C1, 1.0)
+hall(CORE, 'lit parquet', lambda a, b: dim(PARQUET, 0.96 + 0.08 * rnd.random()), None, 1.8, cy=C1); under(over, 'the hall', CORE, C1, 1.0)
 for a, b, c, d in ((-10.4, -39.4, 10.4, -39.3), (-10.4, -33.6, 10.4, -33.5), (-10.4, -39.3, -10.3, -33.6), (10.3, -39.3, 10.4, -33.6), (-1.9, -33.4, -1.82, -18.2), (1.82, -33.4, 1.9, -18.2)): tiles(i, 'lit render', box(a, b, c, d), Y + 0.012, 4.0, 0xe2b45a, 1)
 for a, b in ((-10.9, -AIS), (AIS, 10.9)):
-    blk = box(a, -32.8, b, -18.4).intersection(CORE.buffer(-0.02)); tiles(i, 'lit wood', blk, TIER, 1.8, PARQUET, 1)
+    blk = box(a, -32.8, b, -18.4).intersection(CORE.buffer(-0.02)); tiles(i, 'lit parquet', blk, TIER, 1.8, PARQUET, 1)
     rows(i, a + 0.35, b - 0.35, -32.6, -20.6, (0, -1), step=1.05, kind='seat', cloth=WINE, col=DOOR, plane=TIER, solid=False); post((a + b) / 2, -25.6, (b - a) / 2, 7.2, Y + 3.2)
     u, n = (b, 1) if b < 0 else (a, -1)
     for v0, v1 in zip(np.linspace(-32.8, -17.7, 8), np.linspace(-32.8, -17.7, 8)[1:]): [i.face('lit boards', [(u - q * n, v0, Y), (u - q * n, v1, Y), (u - q * n, v1, TIER(u, v1) + 0.95), (u - q * n, v0, TIER(u, v0) + 0.95)], DOOR, (e * n, 0, 0)) for q, e in ((0.0, 1), (0.1, -1))]
@@ -126,7 +126,7 @@ for a, b in zip(c, c[1:]):
 for l in SD:
     q = Line(l.p(0, -0.6), l.p(l.L, -0.6), (-l.n[0], -l.n[1]))
     for v in (-26.0, -43.4): leafdoor(i, q, q.at(q.p(0)[0], v), 1.9, Y + (0.0 if v < -34 else 1.6), 2.5, DOOR, leaves=2); leafdoor(i, q, q.at(q.p(0)[0], v - 5.2), 1.7, BY + 0.45, 2.3, DOOR)
-STG = CORE.intersection(box(-12, -60, 12, -40.2)); tiles(i, 'lit wood', STG, S, 1.6, PARQUET, 1); sf = Line((-10.99, -40.2), (10.99, -40.2), (0, 1)); sf.block(i, 'lit boards', 0, sf.L, -0.1, 0.0, Y, S, 0xb98a5c, 'itb'); sf.block(i, 'lit wood', 0, sf.L, -0.08, 0.05, S - 0.08, S + 0.015, 0x6b5a4a, 'i')
+STG = CORE.intersection(box(-12, -60, 12, -40.2)); tiles(i, 'lit strips', STG, S, 1.6, PARQUET, 1); sf = Line((-10.99, -40.2), (10.99, -40.2), (0, 1)); sf.block(i, 'lit boards', 0, sf.L, -0.1, 0.0, Y, S, 0xb98a5c, 'itb'); sf.block(i, 'lit wood', 0, sf.L, -0.08, 0.05, S - 0.08, S + 0.015, 0x6b5a4a, 'i')
 post(0, -47.0, 10.9, 6.75, S)
 pn = 0x1f2126                                                          # (a grand piano with its lid up, the players' chairs and desks in arcs, drums behind)
 G = [(-6.2, -42.0), (-4.5, -42.0), (-4.5, -42.5), (-4.55, -43.3), (-4.95, -44.0), (-5.35, -44.35), (-5.9, -44.3), (-6.2, -43.8)]; g_ = Polygon(G)
@@ -161,4 +161,5 @@ def rods(u, v, y, r=0.5):
     i.lathe('lit render', u, v, [(r + 0.06, y), (r + 0.06, y + 0.12), (0.0, y + 0.2)], STEEL_, 12, cap=False); i.bar('lit render', (u, v, y + 0.2), (u, v, C1), 0.02, 0.02, STEEL_, 'az'); lamp(u, v, y - 2.2, 5.0)
 for u in (-5.6, 5.6): rods(u, -30.4, 16.0); rods(u, -22.6, 16.0)
 solid(12.0)
+H.bright, H.open = 0.5, True      # (the low evening sun comes in at the windows)
 finish(power=1.15)

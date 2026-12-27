@@ -165,4 +165,5 @@ i.lathe('lit render', 0, E1_ + 1.0, [(0.62, Y + 0.3), (0.72, Y + 0.62), (0.66, Y
 for e in (-1, 1): sheet(i, 'lit brick', Rf, box(*sorted((7.9 + e * 3.2, 7.9 + e * 5.0))[:1], Y, max(7.9 + e * 3.2, 7.9 + e * 5.0), LOW), RED, 0.012, size=1.0); lamp(*Rf.p(7.9 + e * 4.1, 0.5), Y + 0.5, 1.2); lamp(e * 4.5, -48.0, LOW - 0.3, 1.6)
 Rf.block(i, 'lit render', 1.0, 2.6, 0, 0.3, Y, Y + 0.95, INKY, 'ib'); Rf.sheet(i, 'lamp', 1.15, 2.45, Y + 0.35, Y + 0.62, 0xff7a3a, 0.31, True); lamp(*Rf.p(1.8, 0.7), Y + 0.5, 0.7); post(*Rf.p(1.8, 0.15), 0.8, 0.15, Y + 1.2)
 solid(9.0)
+H.bright, H.open = 0.5, True      # (the low evening sun comes in at the windows)
 finish(power=1.35)

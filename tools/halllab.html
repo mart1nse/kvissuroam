@@ -17,9 +17,11 @@ let light = null;
 for (const file of [...(PLAN.inside ? [] : [FILE]), `${FILE}in`]) {
   const M = await run(bakedModels(file));
   if (PLAN.light && file !== FILE) light = await run(hallLight(file, PLAN.light, q.has('phone')));
-  for (const [id, parts] of Object.entries(M || {})) if (!id.startsWith('far')) for (const { part, geo } of parts) scene.add(bakedMesh(part, geo, { x: mu, z: mv, mat: light && geo.attributes.uv1 ? light.mat(part) : null }));
+  for (const [id, parts] of Object.entries(M || {})) if (!id.startsWith('far')) for (const { part, geo } of parts) { const m = bakedMesh(part, geo, { x: mu, z: mv, mat: light && geo.attributes.uv1 ? light.mat(part) : null }); m.userData.part = part; scene.add(m); }
 }
 const cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 600);
 window.shoot = ([u, v, y, tu, tv, ty, fov = 60]) => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(u, y, v); cam.lookAt(tu, ty, tv); r.render(scene, cam); return r.info.render; };
+// (what one looks at: a share of the picture's width and height -> what lies there one behind another)
+window.scene = scene; window.pick = (x, y) => { const R = new THREE.Raycaster(); R.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), cam); return R.intersectObjects(scene.children).slice(0, 6).map((h) => [h.object.userData.part || h.object.material.name, h.distance, ...h.point.toArray(), ...h.face.normal.toArray()].map((c) => (typeof c === 'number' ? +c.toFixed(2) : c)).join(' ')); };
 shoot((q.get('view') || '0,0,3,0,-10,3').split(',').map(Number)); document.title = 'ready';
 </script></body></html>

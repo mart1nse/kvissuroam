@@ -28,7 +28,7 @@ yard = gate('the school yard', D, D.at(54.5, -53.4), 3.2, 3.0, 'flat', far=3.0, 
 U0, U1, V0, V1 = 7.35, 44.85, -0.45, -41.25; MID = (U0 + U1) / 2; VM = (V0 + V1) / 2; GAL = U0 + 5.4       # (the gallery's front)
 roof = lambda u, v=0: 74.75 - 2.55 * abs(u - 26.2) / 19.0
 ARENA = box(U0, V1, U1, V0); court = box(MID - 7.5, VM - 14, MID + 7.5, VM + 14); field = box(MID - 10, VM - 19.2, MID + 10, VM + 19.2)
-hall(ARENA, 'lit boards', PARQUET, None, 1.7, cy=71.8); vault(ARENA, roof, 1.7, 0xdccbaa); under(over, 'the arena', ARENA, lambda u, v: roof(u))
+hall(ARENA, 'lit strips', PARQUET, None, 1.7, cy=71.8); vault(ARENA, roof, 1.7, 0xdccbaa); under(over, 'the arena', ARENA, lambda u, v: roof(u))
 GYM, PING, WAY, LOBBY = box(45.3, -16.6, 50.9, V0), box(45.3, -33.4, 50.9, -16.6), box(45.3, -41.9, 50.9, -33.4), Polygon([(46.05, -57.55), (54.05, -57.55), (54.05, -49.9), (51.0, -42.0), (46.05, -42.0)])
 hall(GYM, 'lit render', lambda a, b: dim(0x5b5654, 0.99 + 0.02 * ((a * 3 + b * 7) % 5) / 4), WHITE_, 0.9, cy=SIDE); hall(PING, 'lit slabs', lambda a, b: (0xdcd3b8, 0x4d5557, 0x6f9076, 0xdcd3b8)[(a % 2) * 2 + b % 2] if (a // 2 + b // 2) % 3 else (0xdcd3b8, 0x6f9076, 0x4d5557, 0xdcd3b8)[(a % 2) * 2 + b % 2], WHITE_, 0.62, cy=SIDE)
 hall(WAY, 'lit slabs', lambda a, b: (GREYF, 0xc2c0ba)[(a + b) % 2], CREAM, 1.2, cy=SIDE); hall(LOBBY, 'lit slabs', lambda a, b: (GREYF, 0xc2c0ba)[(a + b) % 2], CREAM, 1.2, cy=SIDE + 1.2, first=True)
@@ -214,4 +214,6 @@ letters(k, sg, mid_, Y + 4.25, 'Sadolin', 1.0, 0xf6f5f0, 0.22, 'paint', 0.12); l
 for q in range(3):
     for a, b in ((-51.3, -51.75), (-55.1, -57.4)): v0, v1 = sorted((a, b)); k.box('flags', 54.5, 56.2 - 0.38 * q, v0, v1, low, Y - 0.32 + 0.15 * q, 0x9d9b95); post(55.3, (a + b) / 2, 0.8, abs(a - b) / 2, Y) if not q else None
 solid(6.0); wall((U0 - 0.05, V0), (U0 - 0.05, V1), (1, 0), Y + 8)
+for q, y, k, b in ((LOBBY, SIDE + 1.2, 0.6, 4), (WAY, SIDE, 0.5, 5), (PING, SIDE, 0.5, 5), (ARENA, 71.8, 0.75, 3)): shine(q.bounds, y, k=k, blur=b)      # (the arena's floor is varnished: every lamp stands in it)
+H.bright, H.open = 0.55, True      # (the low evening sun comes in at the windows)
 finish(free=unary_union([H.poly.buffer(0.5, join_style=2), box(-0.8, -1, 52, 3.6)]), power=1.2)

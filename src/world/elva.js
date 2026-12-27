@@ -25,7 +25,8 @@ import { BOX } from '../race/landmarks.js';
 import { jobs } from '../jobs.js';
 import { TOOME_PREVIEW } from '../city.js';
 import { came } from './tartu/bare.js';
-import { garden35b, TREES_35B } from './elva35b.js';
+import { garden35b, TREES_35B, BUILDER_35B, STEAM_35B } from './elva35b.js';
+import { builderSteps } from './elvabuilder.js';
 
 // the street frame
 const O = [238.18, 4755.58];                         // on the centre line, opposite the middle of 35b's front
@@ -34,6 +35,8 @@ const L = (s, v) => [O[0] + D[0] * s + N[0] * v, O[1] + D[1] * s + N[1] * v];
 const F = { at: (s, v) => L(s, v) };                 // the frame for streetKit and the ground layers
 const YAW = Math.atan2(N[0], N[1]);                  // a box turned so that its x runs along s and its z along v
 const CENTRE = L(0, 14);
+// what steams by hand in Tartu (src/world/ee/air.js): the barrel sauna behind 35b
+export const STEAM_OWN = STEAM_35B.map(([s, v, y, kind, k]) => { const [x, z] = L(s, v); return [x, y, z, kind, k]; });
 
 // ---------------------------------------------------------------- what the map's own data needs
 // The map's blocks for the three houses (LOD2 bases in cm, sector 1_8) are replaced by the ones built here.
@@ -80,7 +83,7 @@ const COL = {
 export function createElva(scene, world, { shadows = true } = {}) {
   const group = new THREE.Group();
   scene.add(group);
-  let built = false;
+  let built = false, builder = null;
 
   // keep the map's trees out of 35b's and 35c's gardens (37 keeps its own, they are its real trees); the
   // spruce and the thujas are planted here instead
@@ -466,9 +469,15 @@ export function createElva(scene, world, { shadows = true } = {}) {
     yield* FK.finishSteps();
     lay.finish();
     yield* K.finishSteps();
+    if (!PLAIN) {                                         // (who finishes the terrace behind the house)
+      const man = yield* builderSteps(scene, shadows);
+      if (man) { const [s, v, y] = BUILDER_35B, [x, z] = L(s, v); man.group.position.set(x, y, z); man.group.rotation.y = Math.atan2(-N[0], -N[1]); scene.add(man.group); builder = man; }
+    }
   }
 
   return {
+    get builder() { return builder; },
+    tick(camera) { if (builder) builder.update(camera); },
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 400 || (TOOME_PREVIEW && came.elva35b === undefined)) return;      // (which 35b it is to be)

@@ -1,0 +1,52 @@
+/* The row view of the garage (&garage=2, ROW in index.js), over garagemap.css: a grid of three columns that all of it keeps to, the car
+   (--l), the two rows of cars, and at the right (--w) the cities with their countries over DRIVE; --f how high the car part is, --d DRIVE */
+#gmap .rw{--l:24em;--w:19em;--f:18.4em;--d:7.4em;--g:1.1em;--top:5em}
+#gmap .rw.v-cards .r2m{grid-template-columns:minmax(0,1fr);padding-right:calc(var(--p) + var(--w) + var(--g))}
+#gmap .rw.v-cards .r2big,#gmap .rw.m .r2big{display:none}
+#gmap .rw.v-cards .r2p{padding:0;border-radius:0;background:none}
+#gmap .rw .r2f{height:calc(var(--f) + 1.3em);padding:var(--g) var(--p) 1.3em;gap:var(--g);align-items:stretch;pointer-events:none}#gmap .rw .r2f button{pointer-events:auto}
+#gmap .rw .r2cars{align-items:stretch;gap:var(--g)}
+/* the city's tracks: the picked one wide with its figures, the others lower beside it */
+#gmap .rr{height:100%;display:flex;align-items:center;gap:var(--g)}
+#gmap .rc{position:relative;isolation:isolate;overflow:hidden;flex:1 1 0;min-width:0;height:80%;border-radius:1.5em;background:#2b105c;transition:flex-grow .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+#gmap .rc .pic{opacity:.62;transition:opacity .25s}#gmap .rc:hover .pic{opacity:.95}
+#gmap .rcs{position:absolute;inset:0;background:linear-gradient(rgba(18,6,43,.3),rgba(18,6,43,.06) 36%,rgba(18,6,43,.36) 56%,rgba(18,6,43,.94) 94%)}
+#gmap .rc .trk{position:absolute;left:22%;top:11%;width:56%;height:44%}#gmap .rc .t{stroke-width:26}#gmap .rc:not(.on) :is(.d,.h){display:none}
+#gmap .rcx{position:absolute;left:1.2em;right:1em;bottom:1.05em;display:flex;flex-direction:column;gap:.18em}#gmap .rcx b{font-size:1.3em;line-height:1.05;white-space:nowrap}#gmap .rcx small{font-weight:600;opacity:.92;white-space:nowrap}#gmap .rcx i{font-style:normal}
+#gmap .rc:not(.on) :is(.rcf,.who,.ro){display:none}#gmap .rc.on .rn{display:none}
+#gmap .rc.on{flex-grow:2.35;height:100%;border-radius:1.8em;box-shadow:0 0 2.6em color-mix(in srgb,var(--c) 62%,transparent),0 0 .7em color-mix(in srgb,var(--c) 62%,transparent)}
+#gmap .rc.on .pic{opacity:1}#gmap .rc.on .rcs{background:linear-gradient(90deg,rgba(18,6,43,.84),rgba(18,6,43,.42) 46%,rgba(18,6,43,.06) 76%),linear-gradient(transparent 50%,rgba(18,6,43,.6))}
+#gmap .rc.on .trk{left:52%;width:43%;top:13%;height:74%}#gmap .rc.on .t{stroke-width:20}
+#gmap .rc.on .rcx{left:1.7em;bottom:1.5em;gap:.28em}#gmap .rc.on .rcx > b{font-size:2.35em}#gmap .rc.on .ty{font-size:1.08em}#gmap .rcf{display:flex;gap:1.6em;margin-top:.7em}
+/* the cities, and the countries as tabs on their edge */
+#gmap .rws{position:absolute;z-index:5;right:var(--p);top:var(--top);bottom:calc(1.3em + var(--d) + var(--g));width:var(--w);display:flex;pointer-events:none}#gmap .rws button{pointer-events:auto}
+#gmap .rw .r2ct.r2ct{visibility:visible;position:static;inset:auto;margin:0;width:auto;max-height:100%;align-self:flex-start;align-items:stretch;justify-content:flex-start;flex:1;min-width:0;display:flex;flex-direction:column;gap:.4em;padding:.6em;border-radius:1.5em 0 1.5em 1.5em;background:color-mix(in srgb,var(--c) 24%,rgba(29,11,68,.86))}
+#gmap .rw .r2ct .pill{flex:0 1 5.6em;min-height:0;width:100%;flex-direction:column;align-items:flex-start;justify-content:center;gap:.1em;padding:0 1.1em;border-radius:1.05em;font-size:1em;background:color-mix(in srgb,var(--c) 26%,rgba(35,16,79,.6))}#gmap .rw .r2ct .pill b{letter-spacing:.07em;font-size:1.05em}#gmap .rw .r2ct .live{font-size:.8em;font-weight:600;opacity:.85}#gmap .rw .r2ct .live:empty{display:none}#gmap .rw .r2ct .on .live::before{background:#1d0b44;box-shadow:none}
+#gmap .rw .r2ct .pill:hover{background:color-mix(in srgb,var(--c) 48%,#23104f)}#gmap .rw .r2ct .pill.on{background:var(--c)}
+#gmap .rw.v-cards .rws .r2lt{position:static;display:flex;flex-direction:column;gap:.45em}#gmap .rw.v-cards .rws .lt,#gmap .rw.v-cards.m .rws .lt{border-radius:0 1.2em 1.2em 0;width:5.4em}
+/* the car part */
+#gmap .rw .kp{flex:0 0 var(--l);height:auto;margin:0;padding:1em 1.3em 1.1em}#gmap .rw .kp > b{font-size:1.45em}#gmap .rw .kp > img{margin:-.9em 0 0;object-position:50% 50%}#gmap .rw .kf b{font-size:1em}#gmap .rw .k .kf small{font-size:.66em}
+#gmap .rl{flex:1;min-width:0;display:flex;flex-direction:column;gap:.6em;padding:.75em 0 .8em .8em;border-radius:1.4em;overflow:hidden;background:linear-gradient(165deg,rgba(120,92,200,.42),rgba(58,38,128,.56) 70%);transition:opacity .3s;pointer-events:auto}
+#gmap .rg{flex:none;display:flex;gap:.35em}#gmap .rg button{padding:.3em .8em;border-radius:99px;font-size:.82em;font-weight:700;letter-spacing:.07em;white-space:nowrap;background:rgba(29,11,68,.42);transition:background .2s}#gmap .rg button:hover{background:rgba(92,52,166,.9)}#gmap .rg .on,#gmap .rg .on:hover{background:var(--lilac);color:#1d0b44}
+#gmap .rw .ks{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:14.9em;gap:.55em;margin:0;padding:0 .8em 0 0}
+#gmap .rk{min-width:0;display:flex;align-items:center;gap:.5em;padding:0 .7em 0 .5em;border-radius:1.05em;background:linear-gradient(165deg,rgba(150,120,225,.4),rgba(72,50,146,.42) 70%);cursor:inherit;transition:background .2s}#gmap .rk:hover{background:linear-gradient(165deg,rgba(166,136,240,.62),rgba(96,66,180,.66) 70%)}#gmap .ks.held .rk{pointer-events:none}
+#gmap .rk img{flex:none;width:5.7em;height:90%;object-fit:contain}#gmap .rk > span{flex:1;min-width:0}#gmap .rk b{display:block;font-weight:800;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:.15em}#gmap .rk small{display:none}
+#gmap .rk em{display:flex;gap:.5em;margin-top:.3em;font-style:normal;font-size:.78em;font-weight:700;white-space:nowrap}#gmap .rk em i{font-style:normal;font-size:.66em;font-weight:600;opacity:.75;margin-left:.1em}#gmap .rk em > span{flex:1 1 auto}#gmap .rk u{display:block;height:2px;margin-top:.25em;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#gmap .rk u i{display:block;height:100%;margin:0;opacity:1;background:linear-gradient(90deg,#9dffd8,#ffd6f0)}
+#gmap .rk.on,#gmap .rk.on:hover{background:linear-gradient(100deg,#9dffd8,#a9c8ff);color:#1d0b44;box-shadow:0 0 1em rgba(157,255,216,.35)}#gmap .rk.on u{background:rgba(29,11,68,.2)}#gmap .rk.on u i{background:#6a34c9}
+#gmap .rw #drive{align-self:flex-end;width:calc(var(--w)/2.26);min-width:0;height:calc(var(--d)/2.26)}
+#gmap .rw #drive small{letter-spacing:.1em}
+/* on the maps the rows of cars make room, the car, the cities and DRIVE stay where they are */
+#gmap .rw.m .rl{opacity:0;visibility:hidden;pointer-events:none}#gmap .rw.v-cards .r2out{left:var(--p);top:var(--top)}#gmap .rw .r2z{position:absolute;right:calc(var(--p) + var(--w) + var(--g));bottom:1.3em;margin:0;flex-direction:row}#gmap .rw .r2hint{position:absolute;left:calc(var(--p) + var(--l) + var(--g));bottom:1.6em;margin:0}
+@container stage (max-height:480px){
+#gmap .rw{--l:18.4em;--w:16.6em;--f:14.6em;--d:5.9em;--g:.75em;--top:4.2em}#gmap .rw .r2f{height:calc(var(--f) + .9em);padding-bottom:.9em}
+#gmap .rws{bottom:calc(.9em + var(--d) + var(--g))}#gmap .rw .r2ct.r2ct{padding:.45em;gap:.3em;border-radius:1.2em 0 1.2em 1.2em}#gmap .rw .r2ct .pill{padding:0 .8em;font-size:.95em;gap:0;flex-basis:4.6em}#gmap .rw.v-cards .rws .lt,#gmap .rw.v-cards.m .rws .lt{width:5em}
+#gmap .rc .trk{top:9%;height:40%}#gmap .rcx{left:.9em;right:.6em;bottom:.75em;gap:.1em}#gmap .rcx b{font-size:1.1em}#gmap .rc:not(.on) .rn{display:none}#gmap .rc.on .rcx{left:1.3em;bottom:1em;gap:.15em}#gmap .rc.on .rcx > b{font-size:1.9em}#gmap .rcf{margin-top:.35em}
+#gmap .rw .kp{padding:.7em 1em .75em}#gmap .rw .kp > b{font-size:1.2em}#gmap .rw .kp > img{margin:-.5em 0 0}#gmap .rw .kf b{font-size:.86em}#gmap .rw .k .kf small{font-size:max(.58em,6px)}
+#gmap .rl{padding:.5em 0 .55em .55em;gap:.45em;border-radius:1.2em}#gmap .rg{gap:.25em}#gmap .rg button{font-size:.74em;padding:.42em .75em;letter-spacing:.04em}
+#gmap .rw .ks{grid-auto-columns:12.6em;gap:.4em;margin:0;padding:0 .55em 0 0}#gmap .rk{gap:.3em;padding:0 .4em 0 .3em}#gmap .rk img{width:5.2em}#gmap .rk b{font-size:.92em}#gmap .rk em{display:none}#gmap .rk small{display:block;font-size:.78em;opacity:.85;white-space:nowrap}
+#gmap .rw #drive{width:calc(var(--w)/2.07);height:calc(var(--d)/2.07)}#gmap .rw .r2z{bottom:.9em}
+}
+@container stage (max-height:340px){
+#gmap .rw{--f:11.6em;--d:5.2em}#gmap .rc .trk{top:8%;height:36%}#gmap .rc:not(.on){height:88%}#gmap .rc:not(.on) .rcx small{display:none}#gmap .rc.on .rcx{bottom:.7em}#gmap .rc.on .rcx > b{font-size:1.6em}#gmap .rcf{margin-top:.1em}#gmap .rcf .fig{flex-direction:row;align-items:baseline;gap:.4em}#gmap .rc.on .who{display:none}
+#gmap .rg button{padding:.25em .75em}#gmap .rl{padding:.4em 0 .4em .5em;gap:.35em}#gmap .rw .r2ct .live{display:none}#gmap .rw.v-cards .rws .lt{padding:.6em .2em}
+}

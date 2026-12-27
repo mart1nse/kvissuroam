@@ -2235,6 +2235,10 @@ const DRIVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '
 addEventListener('keydown', (e) => { if (DRIVE_KEYS.has(e.code) || (e.code === 'KeyA' && input.wasd)) pads.keyUsed(); }, true);
 let ctl = input.state;           // what drives the car this frame: the keys, or pads.state
 const audio = createAudio();
+// whether a hall one drives into (src/world/tartu/halls.js) must wait: the car is on a lap or in a race. Not once it is LAP_LEFT m off the lap's middle,
+// however long the lap is still counted (300 m driven beside it): it drives into town then
+const LAP_LEFT = 35, lapLeft = { d: Infinity, d2: Infinity, i: -1, t: 0 };
+const hallsWait = (c) => !!(stage?.running || velo?.running) || (!!(race?.running || raceMode?.ghost || raceMode?.pin) && race.track.nearest(c.x, c.z, -1, LAP_LEFT, lapLeft).d <= LAP_LEFT);
 let winbaum, adViews, kuperjanovi, kaubamaja, keskus, keskusTee, pepleri, pepVan, orident, delta, malls, driveIns = null, kuuni, vabadusLights;
 let raceMode = null;               // the online race (src/race/racemode.js)
 let rocketUi = null, plumes = null;               // the thrusters' tank on screen (src/rocketui.js)
@@ -2966,7 +2970,7 @@ async function boot() {
   keskusTee = hand(createKeskusTee)(scene, world, { shadows: !isTouch });
   orident = hand(createOrident)(scene, world, { shadows: !isTouch });
   delta = hand(createDelta)(scene, world, { shadows: !isTouch });
-  malls = hand(createMalls)(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) });
+  malls = hand(createMalls)(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: hallsWait });
   vabadusLights = hand(createVabadusLights)(scene);
   kvissentali = hand(createKvissentaliTee)(scene, world, { shadows: !isTouch });
   sireli = hand(createSireli)(scene, world, { shadows: !isTouch });
@@ -2994,7 +2998,7 @@ async function boot() {
   pave = TALLINN || BORN_NEW ? createPave(scene, world, { phone: isTouch, shadows: !isTouch, stride: quality.terrainStride, keep: () => !!piritaHold() }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
   crownStreets(world);                                       // a few old streets of stone stand higher in their middle (src/world/crown.js)
   settFeelStart(world);
-  driveIns = DRIVE_IN && createHalls ? createHalls(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) }) : null;
+  driveIns = DRIVE_IN && createHalls ? createHalls(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: hallsWait }) : null;
   remaster = BORN_NEW ? createMarks(scene, world, { shadows: !isTouch, stride: quality.terrainStride }) : HML ? createHmlPlaces(scene, world, { shadows: !isTouch }) : TALLINN || RPL_PREVIEW ? createRemaster(scene, world, { shadows: !isTouch }) : TOOME_PREVIEW ? createTartuPlaces(scene, world, { shadows: !isTouch }) : null;     // the places and streets made in Blender (src/world/tln/remaster.js; Helsinki's and Riga's: src/world/{hel,riga}/marks.js, Hämeenlinna's: src/world/hml/places.js)
   raeplats = TALLINN ? createRaeplats(scene, world, { shadows: !isTouch }) : null;     // the town hall's front and tower, the Christmas market (src/world/tln/raeplats.js)
   gates = TALLINN ? createGates(scene, world, { shadows: !isTouch }) : null;           // Viru gate's towers (src/world/tln/gates.js)
@@ -7648,6 +7652,7 @@ function frame(ts) {
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : (function testHook() { return {   // (a function's own list, not this file's body's: it was an eighth of that, and 58 KB is the most a function may have)
   newSky, north, lastFrame, alive: () => alive,
+  halls: () => (driveIns || malls)?.info(),
   hmlParts: () => (hmlParts || tartuParts)?.info(), rigaParts: () => rigaParts?.info(), rigaOld: () => rigaOld?.info(), rigaTimber: () => rigaTimber?.info(), rigaPetals: () => rigaPetals?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),

@@ -404,4 +404,7 @@ ROUTES.ahvdrift = [...AHV, ...AHV, [59.4, 109.5], [84, 147], [109.8, 186.5], [12
 // and its rallycross twice round, from the place its button puts a car at (25 Dec 2026, q=fin=1&city=hameenlinna; src/race/ahvrx.json)
 const ARX = require('../src/race/ahvrx.json').pts, ARX1 = [...ARX.slice(848), ...ARX.slice(0, 848)].filter((_, i) => i % 6 === 0);
 ROUTES.ahvrx = [...ARX1, ...ARX1];
+// and Biķernieki's, from its button's place, twice round (27 Dec 2026, q=riga=1&city=riga; src/race/bikrx.json)
+const BRX = require('../src/race/bikrx.json').pts, BRX1 = [...BRX.slice(1230), ...BRX.slice(0, 1230)].filter((_, i) => i % 6 === 0);
+ROUTES.bikrx = [...BRX1, ...BRX1];
 module.exports = ROUTES;

@@ -1,7 +1,7 @@
 // Riga among the other cities, on the built game's own server (behind ?riga=1; Martin, 27 Dec 2026: "do extensive testing on all latvia"):
 //   city    without the key nothing says Riga or can open it; with it Riga is a seventh city with a room, a lap and boards of its own, and the
 //           driving screen's row goes there from Tartu and Helsinki and back
-//   race    two players there see each other, vote a race and drive it whole: both finish in the time they drove, the winner first; then one watches
+//   race    two players there see each other, vote a race and drive it whole, three laps of the rallycross: both finish in the time they drove, the winner first; then one watches
 //           the other, and each one's lap of the race is taken by Riga's room
 //   npm run build, then node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs [only=city|race] [port=<a running wrangler dev>]
 //   (each part some 4 minutes; the two can run side by side, each with a server of its own)
@@ -92,18 +92,20 @@ if (only.includes('city')) {
 
 if (only.includes('race')) {
   console.log('two players');
-  // a drive of the lap as a good one goes: by its bends (`g`, m/s2 to the side), its brakes and what the car pulls, a place every tenth
+  // the race's own course, Biķernieki's rallycross, three laps of it (src/race/bikrxrace.js); the best and the last word of each lap are the page's own
+  const P = JSON.parse(readFileSync(new URL('../src/race/bikrx.json', import.meta.url))).pts.filter((q, i) => i % 2 === 0), N = P.length, ROUNDS = 3;
+  // a drive of it as a good one goes: by its bends (`g`, m/s2 to the side), its brakes and what the car pulls, a place every tenth
   const lap = (g, side, power) => {
     const line = P.map((q, i) => { const a = P[(i + N - 1) % N], c = P[(i + 1) % N], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [q[0] - (c[1] - a[1]) / l * side, q[1] + (c[0] - a[0]) / l * side]; });
-    const at = (i) => line[((i % N) + N) % N], len = (i) => Math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1]), M = 2 * N + 60, v = [];
+    const at = (i) => line[((i % N) + N) % N], len = (i) => Math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1]), M = (ROUNDS + 1) * N + 60, v = [];
     for (let i = 0; i < M; i++) { const a = at(i - 5), m = at(i), c = at(i + 5), t = Math.abs(Math.atan2((m[0] - a[0]) * (c[1] - m[1]) - (m[1] - a[1]) * (c[0] - m[0]), (m[0] - a[0]) * (c[0] - m[0]) + (m[1] - a[1]) * (c[1] - m[1]))); v.push(Math.min(46, Math.sqrt(g * (Math.hypot(m[0] - a[0], m[1] - a[1]) + Math.hypot(c[0] - m[0], c[1] - m[1])) / 2 / Math.max(t, 1e-4)))); }
     for (let i = M - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * 5 * len(i)));
     v[0] = 5; for (let i = 1; i < M; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * Math.max(0.05, Math.min(2.2, power / v[i - 1]) - 0.15 - 0.0004 * v[i - 1] ** 2) * len(i - 1)));
-    const out = []; let i = 0, f = 0;
-    while (i < N + 25) { const a = at(i), c = at(i + 1); out.push([+(a[0] + (c[0] - a[0]) * f).toFixed(2), +(a[1] + (c[1] - a[1]) * f).toFixed(2)]); let d = (v[i] + (v[i + 1] - v[i]) * f) * 0.1; while (d > 0) { const l = len(i) * (1 - f); if (d < l) { f += d / len(i); d = 0; } else { d -= l; i++; f = 0; } } }
-    return out;
+    const out = []; let i = 0, f = 0, end = 0;
+    while (i < ROUNDS * N + 25) { if (i < ROUNDS * N) end = out.length; const a = at(i), c = at(i + 1); out.push([+(a[0] + (c[0] - a[0]) * f).toFixed(2), +(a[1] + (c[1] - a[1]) * f).toFixed(2)]); let d = (v[i] + (v[i + 1] - v[i]) * f) * 0.1; while (d > 0) { const l = len(i) * (1 - f); if (d < l) { f += d / len(i); d = 0; } else { d -= l; i++; f = 0; } } }
+    return { pts: out, end };
   };
-  const pages = await Promise.all([['Ann', 'm3', 6.5, 1.2, 85], ['Bert', 'w201', 5, -1.5, 48]].map(async ([name, car, g, side, power]) => { const p = await open('&riga=1&city=riga', name); await drives(p, car); p.who = name; p.path = lap(g, side, power); return p; }));
+  const pages = await Promise.all([['Ann', 'm3', 5.2, 1.2, 85], ['Bert', 'w201', 4, -1.5, 48]].map(async ([name, car, g, side, power]) => { const p = await open('&riga=1&city=riga', name); await drives(p, car); p.who = name; p.path = lap(g, side, power); return p; }));
   const [A, B] = pages;
   check("both in Riga's room", (await inRoom('riga', 'Ann')) && (await inRoom('riga', 'Bert')));
   check('each has the other on its list', (await Promise.all(pages.map((p, i) => p.waitForFunction((n) => (document.querySelector('#people')?.innerText || '').includes(n), i ? 'Ann' : 'Bert', { timeout: 20000 }).then(() => true, () => false)))).every(Boolean));
@@ -111,7 +113,7 @@ if (only.includes('race')) {
   let race = null, last = null; const words = [];
   A.race = (m) => { race = m; if (m.last?.racers?.length) last = m.last; const w = `${m.on ? 'on' : 'off'} ${m.racers.length} of ${m.vote?.of}, last ${m.last?.racers?.length ?? 0}`; if (w !== words.at(-1)) words.push(w); };
   for (const p of pages) await p.evaluate(() => __game.raceMode().act());
-  for (const p of pages) await p.evaluate((pts) => {
+  for (const p of pages) await p.evaluate(({ pts, end }) => {
     // (from its lights on the car goes from its grid place onto the drive)
     const car = __game.car, rm = __game.raceMode(); let pin = false, path = null, t0 = 0, was = 0, t = 0, cur = null, yaw = 0;
     const at = (t) => { const k = Math.min(path.length - 1.001, Math.max(0, t / 0.1)), i = Math.floor(k), f = k - i, a = path[i], q = path[i + 1], dx = q[0] - a[0], dz = q[1] - a[1]; return { x: a[0] + dx * f, z: a[1] + dz * f, yaw: Math.hypot(dx, dz) > 0.01 ? Math.atan2(dx, -dz) : null, v: Math.hypot(dx, dz) / 0.1 }; };
@@ -123,7 +125,7 @@ if (only.includes('race')) {
         if (!pin) return;
         const L = Math.hypot(pts[0][0] - car.x, pts[0][1] - car.z), g = [car.x, car.z]; path = [];
         for (let t = 0; t * t < L; t += 0.1) path.push([g[0] + (pts[0][0] - g[0]) * t * t / L, g[1] + (pts[0][1] - g[1]) * t * t / L]);
-        path.push(...pts); t0 = was = performance.now(); window.__end = path.length - pts.length + pts.findIndex((q, k) => k > 500 && Math.hypot(q[0] - pts[0][0], q[1] - pts[0][1]) < 12); yaw = car.yaw; cur = at(0);
+        path.push(...pts); t0 = was = performance.now(); window.__end = path.length - pts.length + end; yaw = car.yaw; cur = at(0);
         const v = { x: () => cur.x, z: () => cur.z, yaw: () => yaw, vx: () => cur.v, vy: () => 0, yawRate: () => 0 };
         for (const k in v) Object.defineProperty(car, k, { get: v[k], set() {}, configurable: true });
       }
@@ -135,7 +137,7 @@ if (only.includes('race')) {
     setInterval(() => { for (const t of ['keyup', 'keydown']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW' })); }, 5000);
   }, p.path);
   let id = null, end = null; const far = [];
-  for (let t0 = Date.now(); Date.now() - t0 < 330000 && !end; await sleep(1000)) {
+  for (let t0 = Date.now(); Date.now() - t0 < 420000 && !end; await sleep(1000)) {
     if (race?.on && race.racers.length) id = race.id;
     if (last?.racers.some((r) => r.name === 'Ann')) end = last;
     // (where Ann's page has Bert's car, against where Bert's page has it)

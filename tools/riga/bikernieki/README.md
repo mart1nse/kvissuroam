@@ -58,7 +58,26 @@ Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 an
   heights beside the lap are a small file of its own (`bake/bikernieki-ground.bin`, step 5).
 - The rays through the trees are worked out from the map's trees by the light's own code: nothing of it here.
 
+## The rallycross track
+Martin, 27 Dec 2026: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of
+bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit and over its start line the other way; everything of it is in `rx/` and in `bikrx*` files.
+- **What it is of.** Tarmac, and 551 m of a pale bed (`PALE` in `rx/survey.py`: m 470 to 920 and 966 to 1066). He first took it for dusty concrete, then: "the lighter part is then still some
+  kind of gravel. something very flat and firm it seems". That is what it is: the builder's own pages (Binders, the project and its news of 8 June 2016) and the patent of 2019 say crushed
+  stone and mineral material mixed with cement, laid by asphalt pavers as smooth as they can, rough on purpose to take grip and raise dust, bonded to the tarmac beside it by a straight seam; the
+  track's own figures are 60 % tarmac and 40 % "gravel, dirt". Three small jumps lie in it.
+- **In the game** it is gravel laid over tarmac (`bedAt` in `src/race/bikrxgrip.js`, `world.gravelAt`): six tenths of the way from tarmac to loose gravel for a wheel, dust behind every
+  car (`world.dustAt`, `bedDust` in `src/smoke.js`), and a look of its own in the ground's program (`gHard` in `src/world/terrain.js`, wherever a gravel's tone is over 0.9 inside the circuit's box). The
+  circuit's own road has none of it: its laps are what they were.
+- **Order** after a new bake of 13_-2 or 13_-1, after `again.sh`: `rx/course.py`, `rx/ground.py`, `rx/paint.py` (with the tiles' KTX2), `blender/rxwalls.py` and `rxthings.py`, `rx/plan.py`, `rx/line.py`.
+  `rx/rxframe.py` `BASE` is the commit whose squares and tiles the patches start from: they are safe to run twice, and `BASE` moves on when another thread has changed those files.
+- **Rules**: `src/race/bikrxrules.js` (all four wheels 0.5 m past an edge +2 s, 1.5 m +5 s, hidden gates every 10 m). Track `rx` of Riga's room. Which of the two tracks a car is on where they share the road is
+  told by the way it looks (`bikRxWay`).
+- **Races** are here and not on the circuit: `src/race/bikrxrace.js` (`BIKRX_LAPS`, three; the server reads the same file). The circuit keeps its timed laps and its board.
+- The recordings and photographs were for looking at only; the names on the cloths (`rx/banners.py`) are made up, and there are no people.
+
 ## Checks
-`node tools/bikernieki-test.mjs` (dev server; `only=road`, `only=walls from= to=`, `only=laps`, side by side), `node tools/bikernieki-shots.mjs <dir> [views]`,
+`node tools/bikernieki-test.mjs` (dev server; `only=road`, `only=walls from= to=`, `only=laps`, `only=rx`, side by side), `node tools/bikernieki-shots.mjs <dir> [views]`,
 `node tools/freeze-profile.cjs route=lap "q=riga=1&city=riga"` (and `touch`), `node tools/phone-lap-memory.cjs track=bikernieki`,
 `node tools/drawn-lap.cjs "q=riga=1&city=riga"`, `node tools/start-way-test.mjs city=riga`.
+The rallycross: `node tools/tapa-cuts-test.mjs track=bikrx` (no page), `node tools/bikernieki-shots.mjs <dir> rx [views]`, `freeze-profile` and `phone-lap-memory` with `route=bikrx`, `track=bikrx`,
+and a race of two players, `node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs only=race` (after `npm run build`, 6 minutes).

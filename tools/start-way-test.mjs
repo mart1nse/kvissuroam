@@ -111,7 +111,9 @@ const WAYS = {
       { name: 'DRIFT', pts: along(K, n - 10, n + 4), bus: along(K, n - 5, n - 4), runs: 'race', put: true, out: along(K, 690, 698) }];
   },
   // (Riga's Biķernieki behind ?riga=1, 24 Dec 2026)
-  riga: () => { const T = J('bikernieki'), K = T.pts, n = K.length; return [{ name: 'BIKERNIEKI', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) }]; },
+  riga: () => { const T = J('bikernieki'), K = T.pts, n = K.length; return [{ name: 'BIKERNIEKI', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) },
+    // (and the rallycross over the same line the other way: its button's place to the line)
+    { name: 'RALLYCROSS', pts: along(J('bikrx').pts, J('bikrx').spawn + 2, J('bikrx').pts.length + 8), bus: along(J('bikrx').pts, J('bikrx').pts.length - 24, J('bikrx').pts.length - 22), runs: 'rx', put: true, out: along(J('bikrx').pts, 640, 656) }]; },
   // (Majoraadi: its button puts a car on the line at once; driven to, the circle round the line does, so the bus stands before
   // that, on the way the stage's first metres point back along)
   tartu: () => {

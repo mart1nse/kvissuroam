@@ -2406,10 +2406,10 @@ const groundKept = (PARNU || RAPLA || HML || BORN_NEW || TOOME_HOLD) && params.g
 const LAP_AHEAD = (groundKept || RX_FAR) && !isTouch && !xlow && params.get('lapahead') !== '0';
 const lapAhead = () => LAP_AHEAD && !shrinker && (RAPLA || atLapStart());
 // (on a Tallinn page Tapa's autocross alone: Pirita's loop is too long for it; on Helsinki's Vantaa's kart track, 0.35 by 0.33 km)
-const FAR_START = RX_FAR ? rxSpawn() : null;
+const FAR_START = RX_FAR ? rxSpawn() : null, RX_START = RIGA ? rxSpawn() : null;      // (Biķernieki's rallycross starts beyond the circuit's line, inside its hold)
 const atFar = () => RX_FAR && rxBox(car.x, car.z, 100);
 function atLapStart() {
-  const s = FAR_START || circuitPose || startPose;
+  const s = RX_START && Math.abs(car.x - RX_START.x) < 60 && Math.abs(car.z - RX_START.z) < 60 ? RX_START : FAR_START || circuitPose || startPose;
   return !settling && !!s && Math.abs(car.x - s.x) < 60 && Math.abs(car.z - s.z) < 60 && Math.hypot(car.vx, car.vy) < 4;
 }
 // (where the sharp ground reaches 380 m, the phones' setup, which a weak desktop gets too; a desktop's reaches 560 m)

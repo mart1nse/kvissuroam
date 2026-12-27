@@ -229,6 +229,12 @@ A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hm
 - Churches and old halls: `naves.py` on top of it (`from naves import *`): arches cut through walls, vaults with windows cut in, domes, apses, pews, chandeliers, an organ. Helsinki's are the examples (`tools/hel/blender/in_*.py`).
 - `node tools/tartu/malls-test.mjs city=helsinki [name]` drives every door by itself; the ways through, roofs to be dropped on and short runs before
   a door are in `src/world/<map>/halls/drives.mjs` (`DRIVES`, `ROOFS`, `SHORT`, a key a name).
+- More than one floor over the same ground: `H.decks.append(dict(p=, y=))` is a gallery or a bridge a car is on and under (`y` a height or a plane), and whatever stands
+  on it or hangs under it has a foot (`low`: a car lower than that passes beneath), or it stops cars on the floor below.
+- The ground digs itself out: `plan()` lowers the map's nodes that stand up through a floor (`sunk`), and where a phone's coarser ground still would, the floor is cut
+  out of what is drawn there (`phonecut`). `tools/tln/groundcheck.py <name> [map folder] [source folder]` says what is left, `PHONE=1` for a phone.
+- A hall's walls are felt one by one, the deepest first (`room` of a ledge, `ledgePush` in `src/world/data.js`): in a corner the shallow one had pushed a car through the other.
+- The map's lamps, signs and bins before a door go by themselves (`hallsClear`).
 
 ### Sights whose outside stays as it is: Pärnu and Rapla (27 Dec 2026)
 

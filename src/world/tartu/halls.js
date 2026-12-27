@@ -26,15 +26,20 @@ const frame = (PLAN) => {
 };
 // (an outline with the box round it, asked first)
 const shape = (p) => { const u = p.map((q) => q[0]), v = p.map((q) => q[1]); return { p, a: Math.min(...u), b: Math.max(...u), c: Math.min(...v), d: Math.max(...v) }; };
-// (a height, or a plane [y, a metre of u, a metre of v])
-const level = (y, u, v) => (typeof y === 'number' ? y : y[0] + y[1] * u + y[2] * v);
+// (a height, or a plane [y, a metre of u, a metre of v], or a dome's or a vault's own curve: { c: its middle, w: which ways count, t: [[metres from there, height] ...] })
+const level = (y, u, v) => (typeof y === 'number' ? y : y.t ? curve(y, u, v) : y[0] + y[1] * u + y[2] * v);
+function curve({ c, w, t }, u, v) {
+  const a = (u - c[0]) * w[0], b = (v - c[1]) * w[1], d = Math.sqrt(a * a + b * b);
+  for (let i = 1; i < t.length; i++) if (d <= t[i][0]) return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (d - t[i - 1][0])) / (t[i][0] - t[i - 1][0]);
+  return t[t.length - 1][1];
+}
 // (nothing stands within 5 m of a door: its middle and how far, in the house's frame)
 const doorsOf = (PLAN) => PLAN.doors.map((d) => [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2, d.w / 2 + 2.5]);
 const inside = (s, u, v) => u > s.a && u < s.b && v > s.c && v < s.d && within(s.p, u, v);
 
 // a city's list of such houses (src/world/<city>/halls.js, a line each: { plan, houses, also }): hallsWorld says them as the page starts, createHalls
 // sets them down. A house without `houses` stands inside a landmark that another recipe draws from outside.
-export const hallsOf = (LIST) => ({
+export const hallsOf = (LIST, { front = 0 } = {}) => ({
   // (walls: walls of the map's own list, vectors.json, that it stands in for: a point of each)
   hallsWorld(vectors) {
     for (const m of LIST) {
@@ -42,12 +47,14 @@ export const hallsOf = (LIST) => ({
       if (m.walls && vectors?.walls) vectors.walls = vectors.walls.filter((w) => !w.some((p) => m.walls.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5)));
     }
   },
-  // the survey's lamps, signs and posts (props.json) that would stand in a hall or before its doors: their ids, for createProps' `clear`
+  // the survey's lamps, signs and posts (props.json) that would stand in a hall or before its doors (`front`: how far straight out of one, beside the 5 m round
+  // it): their ids, for createProps' `clear`
   hallsClear(d) {
     const out = [], P = LIST.map(({ plan }) => {
       const { C, S } = frame(plan), house = shape(plan.hide), ways = doorsOf(plan), [x, z] = plan.o;
-      const r = Math.max(...[...plan.hide, ...plan.doors.map((q) => q.a)].map(([u, v]) => Math.hypot(u, v))) + 12;
-      return { x, z, r, in: (px, pz) => { const a = px - x, b = pz - z, u = a * C - b * S, v = a * S + b * C; return (!plan.hill && inside(house, u, v)) || ways.some((w) => Math.hypot(u - w[0], v - w[1]) < w[2]); } };
+      const before = (u, v) => plan.doors.some((q) => { const a = u - q.a[0], b = v - q.a[1], s = a * q.d[0] + b * q.d[1]; return s > -0.6 && s < q.w + 0.6 && Math.abs(a * q.d[1] - b * q.d[0]) < front; });
+      const r = Math.max(...[...plan.hide, ...plan.doors.map((q) => q.a)].map(([u, v]) => Math.hypot(u, v))) + Math.max(12, front + 4);
+      return { x, z, r, in: (px, pz) => { const a = px - x, b = pz - z, u = a * C - b * S, v = a * S + b * C; return (!plan.hill && inside(house, u, v)) || ways.some((w) => Math.hypot(u - w[0], v - w[1]) < w[2]) || (front > 0 && before(u, v)); } };
     });
     for (const [key, a] of Object.entries(d.sectors)) for (let i = 0; i < a.length; i += d.stride) {
       const x = a[i + 1], z = a[i + 2];
@@ -83,8 +90,8 @@ const LOOK = (shadows, touch) => {
 export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null } = {}) {
   const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `${PLAN.dir || 'tartu/bake'}/${name}`, [mu, mv] = PLAN.mid || [0, 0];      // (mid: where a long house's shapes are set out from)
   // ---- what a car meets
-  const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
-  const doors = PLAN.doors, top = Math.max(...ceils.flatMap((c) => c.p.map(([u, v]) => level(c.y, u, v))));
+  const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), decks = (PLAN.decks || []).map((d) => ({ ...shape(d.p), y: d.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
+  const doors = PLAN.doors, top = Math.max(...ceils.flatMap((c) => (c.y.t ? c.y.t.map((q) => q[1]) : c.p.map(([u, v]) => level(c.y, u, v)))));
   const floorY = (u, v) => {
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i], a = u - d.a[0], b = v - d.a[1], s = a * d.d[0] + b * d.d[1], t = a * d.n[0] + b * d.n[1];
@@ -93,12 +100,13 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (inside(f, u, v)) return level(f.y, u, v); }
     return -Infinity;
   };
-  const roofY = (u, v) => { let y = -Infinity; for (let i = 0; i < roofs.length; i++) if (inside(roofs[i], u, v)) y = Math.max(y, level(roofs[i].y, u, v)); return y; };
+  const highest = (list) => (u, v) => { let y = -Infinity; for (let i = 0; i < list.length; i++) if (inside(list[i], u, v)) y = Math.max(y, level(list[i].y, u, v)); return y; };
   const ceilY = (u, v, y) => { if (y < top) for (let i = 0; i < ceils.length; i++) if (inside(ceils[i], u, v)) { const c = level(ceils[i].y, u, v); if (y < c) return c; } return Infinity; };
   const xs = PLAN.hide.map(([u, v]) => X(u, v)), zs = PLAN.hide.map(([u, v]) => Z(u, v)), far = Math.max(5, ...doors.map((d) => d.far));
   const box = { x0: Math.min(...xs) - far, x1: Math.max(...xs) + far, z0: Math.min(...zs) - far, z1: Math.max(...zs) + far };
   world.addSlab({ ...box, at: over(floorY) });
-  world.addSlab({ ...box, at: over(roofY) });
+  if (decks.length) world.addSlab({ ...box, at: over(highest(decks)) });       // (a gallery or a footbridge inside, its ramp with it: under the roof, over the floor)
+  world.addSlab({ ...box, at: over(highest(roofs)) });
   world.addCeiling({ ...box, close: 0.1, at: over(ceilY) });
   world.addFree(PLAN.free.map(([u, v, hx, hz]) => ({ x: X(u, v), z: Z(u, v), yaw: PLAN.yaw, hx, hz })));           // (the map had the house as solid down to the ground)
   if (PLAN.gone.houses.length) world.dropRoofs(PLAN.gone.houses.flatMap(([, base]) => PLAN.gone.outlines.map((p) => {
@@ -107,7 +115,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   })));
   world.addLedges(PLAN.walls.map(([u0, v0, u1, v1, t, foot]) => {
     const l = Math.hypot(u1 - u0, v1 - v0), nu = (v1 - v0) / l, nv = -(u1 - u0) / l, nx = nu * C + nv * S, nz = -nu * S + nv * C;       // (n: out of the wall, to the car)
-    return { x: X((u0 + u1) / 2, (v0 + v1) / 2) - nx * 0.1, z: Z((u0 + u1) / 2, (v0 + v1) / 2) - nz * 0.1, yaw: Math.atan2(-nx, -nz), hx: l / 2, hz: 0.1, top: t, low: foot };
+    return { x: X((u0 + u1) / 2, (v0 + v1) / 2) - nx * 0.1, z: Z((u0 + u1) / 2, (v0 + v1) / 2) - nz * 0.1, yaw: Math.atan2(-nx, -nz), hx: l / 2, hz: 0.1, top: t, low: foot, room: true };
   }));
   world.addPiers(PLAN.posts.map(([u, v, hu, hv, t, a, b]) => [X(u, v), Z(u, v), a * C + b * S, -a * S + b * C, hv, t, hu]));            // (a, b: its long way)
   // (the map's ground under its pools and its lower floors: a node of the map's grid at a time, only those inside; `up`: brought up to a floor that
@@ -123,6 +131,21 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
         if ((d.up || H[r * G.n + c] > raw) && within(d.p, s.x0 + c * G.res, s.z0 + r * G.res)) H[r * G.n + c] = raw;
     }
   });
+  // (and single nodes that would stand up through a floor beside a wall or on a ramp: [i, j, height], 2 m a step)
+  if (PLAN.sunk) world.onSectorGround((s) => {
+    const H = s.H;
+    if (!H) return;
+    for (const [i, j, y] of PLAN.sunk) {
+      const c = i - s.x0 / G.res, r = j - s.z0 / G.res;
+      if (c >= 0 && r >= 0 && c < G.n && r < G.n) H[r * G.n + c] = Math.min(H[r * G.n + c], Math.round((y - G.offset) / G.scale));
+    }
+  });
+  // (and on a phone, which draws the ground in triangles of 4 m, whole pieces of it cut out along such a wall: groundcut.js. Only drawn: a wheel has the slab)
+  if (PLAN.phonecut) {
+    const low = (c) => level(c[8], (c[0] + c[4]) / 2, (c[1] + c[5]) / 2), at = (c, i) => [X(c[i], c[i + 1]), Z(c[i], c[i + 1])], prev = world.groundCuts;
+    const cuts = PLAN.phonecut.slice().sort((a, b) => low(a) - low(b)).map((c) => ({ q: [at(c, 0), at(c, 2), at(c, 4), at(c, 6)], y: over((u, v) => level(c[8], u, v) - 0.3) }));      // (the lowest floor first: it counts)
+    world.groundCuts = (step) => { const more = prev ? prev(step) : []; return step > 2 ? more.concat(cuts) : more; };
+  }
   // (and the drawn ground cut level along the walls outside which it stands higher than the floor)
   if (PLAN.cuts) {
     const mine = PLAN.cuts.map(([q, y]) => ({ q: q.map(([u, v]) => [X(u, v), Z(u, v)]), y: () => y })), before = world.groundCuts;

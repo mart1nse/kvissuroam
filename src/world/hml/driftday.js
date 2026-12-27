@@ -71,7 +71,6 @@ function pitches() {
 // ---- everything set down one by one: [unit, x, z, the way it looks (x, z), first colour, second, half its length and depth for a car (none: not
 // solid), up]
 const T = [
-  ['startlight', ...road(2.2, -10.4), [-fx, -fz], 0, 0, 0.36, 0.32],
   // (by the gap in the wall: recovery trucks, the loader, the camera's lift)
   ['recovery', 34.4, 47.2, [-0.55, -0.83], ORANGE, 0, 1.15, 3.85], ['recovery', 38.9, 54, [-0.52, -0.85], WHITE, 0, 1.15, 3.85], ['picker', 28, 47.6, [-0.6, -0.8], 0, 0, 1.1, 2.8], ['loader', 30.4, 67, [-0.3, -0.95], 0, 0, 1.35, 2.8],
   ['semitrailer', 44.6, 62.6, [-0.547, -0.837], WHITE, 0x2f3038, 1.3, 6.1], ['awning', 41.1, 64.9, [-0.837, 0.547], 0x2f3038, 0x2f3038], ['barbox', 37.6, 76.4, [0.837, -0.547], 0, 0, 2.15, 1.25],
@@ -196,7 +195,7 @@ export function* layDay({ world, put, cloth, phone, late }) {
   }
   yield;
   for (const [name, x, z, [wx, wz], c1, c2] of T) {
-    const yaw = Math.atan2(wx, wz), y = H(x, z), post = name === 'flood' || name === 'truss' || name === 'startlight' || name === 'screen';
+    const yaw = Math.atan2(wx, wz), y = H(x, z), post = name === 'flood' || name === 'truss' || name === 'screen';
     put(name, x, z, yaw, c1 || 0xffffff, c2, y, post ? undefined : { tip: tip(x, z) });
     const l = Math.hypot(wx, wz), nx = wx / l, nz = wz / l;
     if (name === 'screen') face(x + nx * 0.635, y + 2.68, z + nz * 0.635, yaw, 4.68, 2.7, CELL.screen);

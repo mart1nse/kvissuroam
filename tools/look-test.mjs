@@ -242,10 +242,10 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     }
   }
   if (name.startsWith('north') || name === 'estoniaRapla') {
-    // the cars' lamps (src/cars/carlights.js): the ground 14 to 22 m before our car lighter with them than without, by one program each
+    // the cars' lamps (src/cars/carlights.js): the ground 10 to 17 m before our car lighter with them than without, by one program each
     const clip = await p.evaluate(() => {
       const g = __game, c = g.car, at = (d) => { const x = c.x + Math.sin(c.yaw) * d, z = c.z - Math.cos(c.yaw) * d, v = g.camera.position.clone().set(x, g.world.heightAt(x, z), z).project(g.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
-      const [x, y] = at(22), low = at(14)[1];
+      const [x, y] = at(17), low = at(10)[1];
       return { x: Math.round(x - innerWidth / 30), y: Math.round(y), width: Math.round(innerWidth / 15), height: Math.max(4, Math.round(low - y)) };
     });
     const road = async (v) => {
@@ -254,9 +254,9 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
       return (await read((await p.screenshot({ timeout: 180000, clip })).toString('base64'))).mean;
     };
     // (without the northern lights' own light on the town, which comes and goes meanwhile by as much as the lamps give; and with the lamps before and after, against without between;
-    // at 2.5 of the slider, as an eye behind the car is given two fifths of their light since 27 Dec 2026)
+    // at 3.5 of the slider, as an eye behind the car is given three tenths of their light since 27 Dec 2026)
     const glow = await p.evaluate(() => { const v = __game.lookGet('nglow'); if (v > 0) __game.lookPut('nglow', 0); return v; });
-    const lit = await road(2.5), dark = await road(0), again = await road(2.5);
+    const lit = await road(3.5), dark = await road(0), again = await road(3.5);
     await p.evaluate(() => __game.lookPut('clights', 1));
     await p.evaluate((v) => { if (v > 0) __game.lookPut('nglow', v); }, glow);
     // (their two programs alone are counted: the place goes on making its own meanwhile, parked cars and all)
@@ -290,8 +290,9 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
         return { mean: sum / (W * H), there, spots, on: g.look.carAir, programs: R.info.programs.filter((q) => gl.getShaderSource(q.fragmentShader)?.includes('void lampAir(')).length, gl: gl.getError() };
       });
     };
-    const clear = await air(1, 0), some = await air(1, 1), none = await air(0, 1), back = await air(1, 1);
-    const [l, m, r] = clear.spots.map((v, i) => v - none.spots[i]);
+    // (against the same clear air without them, or Rapla's sun rays are counted with them; at 1.5 of the slider: an eye behind the car is given that much less of the beams since the evening of 27 Dec 2026)
+    const plain = await air(0, 0), clear = await air(1.5, 0), some = await air(1, 1), none = await air(0, 1), back = await air(1, 1);
+    const [l, m, r] = clear.spots.map((v, i) => v - plain.spots[i]);
     check(name, clear.on > 0 && Math.min(l, r) > 2 && Math.min(l, r) > 1.25 * m, `two beams in clear air, dark between them (${l.toFixed(1)} and ${r.toFixed(1)} of 255, ${m.toFixed(1)} in the middle)`);
     check(name, some.on > 0 && none.on === 0 && Math.min(some.mean, back.mean) > Math.max(none.mean, clear.there > 0 ? 0 : clear.mean) + 0.2, `a glow of it where the air is thick (${some.mean.toFixed(2)} and ${back.mean.toFixed(2)} of 255 on the whole with it, ${none.mean.toFixed(2)} without)`);
     check(name, some.programs === 1 && back.programs === 1 && !back.gl && !errs.length, `by the one program of the light there is (${some.programs} and ${back.programs}, graphics error ${back.gl})`);

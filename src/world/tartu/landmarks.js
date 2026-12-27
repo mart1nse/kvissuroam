@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { loadUnits, spent, tinted } from '../blenderkit.js';
 import { cardOnly } from '../cardonly.js';
 import { grainy, metreUV } from '../grain.js';
+import { hasRooms, landGlass, placeRooms, roomSteps } from '../landrooms.js';
 import { bakeMat } from '../tln/bake.js';
 import { slim } from '../slim.js';
 import { noteWall } from '../houseskin.js';
@@ -85,7 +86,7 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
     loadUnits(url).then((f) => { file = f; });
     while (file === undefined) yield 'wait';
     if (!file) { came[p.file] = false; return; }
-    const group = still(new THREE.Group());
+    const group = still(new THREE.Group()), rooms = hasRooms('glass', p.file);      // (what is behind its windows: src/world/landrooms.js)
     for (const [name, make] of [
       ['wall', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
       ['render', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'render')],
@@ -93,7 +94,7 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
       ['mortar', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone')],
       ['brick', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
       ['lime', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
-      ['glass', () => Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } })],
+      ['glass', () => rooms ? landGlass() : Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } })],
       ['lit', () => new THREE.MeshBasicMaterial({ vertexColors: true })],
       ['wood', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'wood')],
       ['trim', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
@@ -116,6 +117,7 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
       if (name === 'wood') turned(g.attributes.uv.array, level);
       if (jobs.late()) yield;
       slim(g);
+      if (rooms && name === 'glass') { yield* roomSteps(g, p.file); placeRooms(g, p.x, p.y, p.z, p.yaw); }
       const m = new THREE.Mesh(g, make());
       m.castShadow = shadows && !!GRAIN[name] && name !== 'trim'; m.receiveShadow = shadows && !['lit', 'things', 'clear', 'pane'].includes(name);
       m.userData.within = name === 'trim' || name === 'things' ? p.fine || FINE : p.near;

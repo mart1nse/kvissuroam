@@ -5,7 +5,7 @@
 //   chimneys             the houses' own: their recipes' list (src/world/tartu/houses.js), or what `chimneys(sector, put)` says (Hämeenlinna's)
 //   vents                a kitchen behind one shop front in three
 //   own                  a place's by hand: [x, y, z, 'hall', strength, metres up], y left out (null) where it goes by the ground under it
-// Nothing of it lies inside a house, on a kerb's edge or in the water; a square's heights are asked once, as it first comes near.
+// Nothing of it lies inside a house, on a kerb's edge or in the water, and no cover or drain on grass, gravel or earth (tools/north/covers-paved.py); a square's heights are asked once, as it first comes near.
 // (Riga's, src/world/riga/steamplaces.js, was the first; this one knows no city.)
 import { jobs } from '../jobs.js';
 import { KIND } from './steam.js';
@@ -36,7 +36,7 @@ export function createSteamPlaces(world, { houses = null, chimneys = null, base,
     if (world.deckUnder(x, z, 1e4)) return null;      // (on a bridge or under one: the photographs do not say which)
     for (let k = 0; k < 9; k++) {
       const a = k * 0.785, r = k ? 0.9 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-      if (world.sdfAt(px, pz) < (drain ? 0.4 : 0.6) || world.surfaceAt(px, pz) === SURFACE.WATER) continue;
+      if (world.sdfAt(px, pz) < (drain ? 0.4 : 0.6) || world.surfaceAt(px, pz) !== SURFACE.PAVED) continue;
       const g = world.heightAt(px, pz);
       let even = true;
       for (let i = 0; i < 4 && even; i++) if (Math.abs(world.heightAt(px + OFF[i], pz + OFF[i + 1]) - g) > 0.05) even = false;

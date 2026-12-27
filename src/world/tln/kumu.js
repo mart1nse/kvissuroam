@@ -14,6 +14,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { paintScale } from '../paintscale.js';
+import { DRIVE_IN } from '../../city.js';
 
 const C = { x: -2782.8, z: 2978.0, R: 79.7 };              // the circle of the wedge's curved back and of the arc wing
 const P0 = [-2855.6, 2984.9], P1 = [-2770.3, 3050.1];       // the wedge's straight face over the courtyard
@@ -85,7 +86,7 @@ export function createKumu(scene, world, { shadows = true } = {}) {
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 4;
     const glassMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
     yield;
-    {
+    if (!DRIVE_IN) {                                          // (the straight face with its doors is Blender's: tools/tln/blender/kumu.py)
       const n = 12, pts = [], nrm = [], y0 = [];
       const U = [P1[0] - P0[0], P1[1] - P0[1]], len = Math.hypot(U[0], U[1]), N = [U[1] / len, -U[0] / len];
       for (let i = 0; i <= n; i++) {

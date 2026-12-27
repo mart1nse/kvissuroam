@@ -385,6 +385,8 @@ class Front:
                 if hole:                                                  # beside and over an arched head
                     A = [t for t in hole['arc'] if a - 1e-3 <= t[0] <= b + 1e-3]
                     A = ([(a, self.headat(hole, a))] if not A or A[0][0] > a + 1e-3 else []) + A + ([(b, self.headat(hole, b))] if not A or A[-1][0] < b - 1e-3 else [])
+                    # (cut where it goes from this row into the next: held to the row at its ends alone, it cut a notch into the arch)
+                    A = [t for (x0, h0), (x1, h1) in zip(A, A[1:]) for t in ((x0, h0), *sorted((x0 + (x1 - x0) * (y - h0) / (h1 - h0), y) for y in (p, q) if min(h0, h1) + 1e-3 < y < max(h0, h1) - 1e-3))] + A[-1:]
                     for (x0, h0), (x1, h1) in zip(A, A[1:]):
                         h0, h1 = min(q, max(h0, p)), min(q, max(h1, p))
                         if x1 - x0 < 1e-4 or min(h0, h1) > q - 1e-4: continue

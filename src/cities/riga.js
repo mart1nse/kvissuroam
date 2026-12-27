@@ -28,6 +28,8 @@ export const SKY_THEMES = ['ROSE', 'BALTIC AMBER', 'WHITE NIGHT', 'JUGENDSTIL', 
 export { createWetMirror } from '../wetmirror.js';
 export { createWetStreaks } from '../world/wetstreaks.js';
 export { createRainbow } from '../sky/rainbow.js';
+// (and the plain page's sky, an old phone's: Martin, 27 Dec 2026)
+export { createRainSky, RAIN_TONE } from '../world/riga/plainsky.js';
 // (its pigeons, crows and gulls; Martin, 26 Dec 2026)
 export { createNature } from '../world/riga/birds.js';
 // (its air and light: mist in the streets, steam, one wind; Martin, 26 Dec 2026)
@@ -35,6 +37,8 @@ export { createStreetAir } from '../streetair.js';
 export { createAmbience } from '../world/riga/ambience.js';
 // (the street lamps' light through the crowns, leaf shadows on road and walls: Helsinki's own, Martin's 19 of twenty)
 export { createLampLight } from '../lamplight.js';
+// (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)
+export { createAlive } from '../world/alive.js';
 export { createBikernieki } from '../world/riga/bikernieki.js';
 
 import BIK from '../race/bikernieki.json';

@@ -85,6 +85,10 @@ const CAM = {
   kimppa: { eye: [6793, 1.8, 3], look: [6806, 2.1, 1], fov: 60 },
   hmltori: { eye: [2545.5, 1.6, 892], look: [2553.5, 0.6, 882.5], fov: 66 },
   hmllinna: { eye: [2309, 1.8, 232.2], look: [2322, 3.2, 234.8], fov: 72 },
+  // its sights one drives into: the prison's gate to the castle, the yard between the two granaries, the west gable and the bell tower
+  hmlvankila: { eye: [2275, 2.2, 213], look: [2258.5, 5.6, 188], fov: 66 },
+  taidemuseo: { eye: [3122, 2.2, 751.5], look: [3146, 4.4, 741], fov: 66 },
+  vanajakirkko: { eye: [4499, 2.2, 2938], look: [4522, 7.5, 2932], fov: 66 },
   kantola: { eye: [3826, 1.9, 2147], look: [3813, 4.5, 2112], fov: 62 },
   areena: { eye: [776.5, 1.5, -174.8], look: [777.3, 1.7, -165.4], fov: 62 },
   tiirio: { eye: [8.4, 1.6, -1158.5], look: [-1.8, 5.5, -1147.5], fov: 80 },

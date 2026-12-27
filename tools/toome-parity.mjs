@@ -34,7 +34,9 @@ const { chromium } = require(require.resolve('playwright', { paths: [process.cwd
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
 const port = arg('port', 5198), every = +arg('every', 40), only = arg('only', ''), json = arg('json', ''), prove = arg('prove', '') === '1';
 const COURSE = {
-  toome: { file: 'track', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  // (open: houses beside the lap that one drives into since 27 Dec 2026, [corner, along, across, how wide, how deep]: what stands and lies behind their
+  // front wall is another on purpose and is not compared; everything before it and all drives are. The Vanemuine concert house, from 0.6 m behind its wall)
+  toome: { file: 'track', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW', open: [{ o: [1488.95, 3242.27], d: [0.770, -0.637], n: [0.637, 0.770], w: 41, l: 42 }] },
   audru: { file: 'audru', q: 'audru=1&city=parnu&blender=0', on: 'audru=1&city=parnu', flag: 'PRN_PREVIEW', area: [-460, -470, 420, 640] },
   raadi: { file: 'raadi', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
   drag: { file: 'dragpath', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
@@ -107,7 +109,7 @@ async function run(q, post = false) {
       const t0 = Date.now();
       await settle(i, 260, CALM);
       if (post) await page.evaluate(([x, z, yaw]) => __game.world.addSolids([{ x: x + Math.cos(yaw) * 5, z: z + Math.sin(yaw) * 5, yaw: 0, hx: 0.02, hz: 0.02 }]), pose(i));
-      const r = await page.evaluate(probe, { i, P: LAP.pts, N, every, NEW, far });
+      const r = await page.evaluate(probe, { i, P: LAP.pts, N, every, NEW, far, OPEN: COURSE.open || [] });
       out.stations.push(r);
       console.log(`${q.padEnd(22)} station ${String(i).padStart(4)}  ${r.hash}  ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     }
@@ -130,7 +132,8 @@ function place([x0, z0, x1, z1]) {
 }
 
 // in the page: the world along this station's stretch and three drives from it
-function probe({ i, P, N, every, NEW, far }) {
+function probe({ i, P, N, every, NEW, far, OPEN }) {
+  const open = (x, z) => OPEN.some(({ o, d, n, w, l }) => { const a = x - o[0], b = z - o[1], s = a * d[0] + b * d[1], t = a * n[0] + b * n[1]; return s > -1 && s < w && t > 0 && t < l; });
   const g = __game, w = g.world, car = g.car;
   const q = (v) => (v == null || v === false ? 'n' : v === true ? 't' : typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 1e4) : String(v)) : typeof v === 'object' ? 'o' : String(v));
   let h = 0x811c9dc5;
@@ -145,7 +148,8 @@ function probe({ i, P, N, every, NEW, far }) {
     for (let k = i; k < i + every; k++) {
       const j = k % N, [nx, nz] = nrm(j);
       for (let m = -16; m <= 16; m++) {
-        const x = P[j][0] + nx * m, z = P[j][1] + nz * m, y0 = w.heightAt(x, z), y = w.groundAt(x, z, y0 + 0.6);
+        const x = P[j][0] + nx * m, z = P[j][1] + nz * m; if (open(x, z)) { row('open'); continue; }
+        const y0 = w.heightAt(x, z), y = w.groundAt(x, z, y0 + 0.6);
         row([q(y0), q(y), q(w.surfaceAt(x, z, y)), q(w.kerbAt(x, z)), far && far[k - i][m + 16] <= w.sdfAt(x, z) + 0.6 ? 'new' : q(w.sdfAt(x, z)), q(w.ceilAt(x, z, y)), q(w.topAt(x, z)), q(w.deckUnder(x, z, y)?.name), q(w.roofAt?.(x, z))].join(','));
       }
     }
@@ -154,7 +158,8 @@ function probe({ i, P, N, every, NEW, far }) {
     for (let k = i; k < i + every; k += 2) {
       const j = k % N, [nx, nz] = nrm(j);
       for (let m = -16; m <= 16; m += 2) {
-        const x = P[j][0] + nx * m, z = P[j][1] + nz * m, y = w.groundAt(x, z, w.heightAt(x, z) + 0.6);
+        const x = P[j][0] + nx * m, z = P[j][1] + nz * m; if (open(x, z)) continue;
+        const y = w.groundAt(x, z, w.heightAt(x, z) + 0.6);
         out.length = 0; w.solidsNear(x, z, 2, out); const had = out.filter(old); mix('s' + had.length); for (const b of had) { const v = `solid at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}, half sizes ${b.hx.toFixed(2)} x ${b.hz.toFixed(2)}, turned ${b.yaw.toFixed(3)}, tall ${q(b.tall)}`; mix(v); near.add(v); }
         tmp.length = 0; w.trunksNear?.(x, z, 2, tmp); mix('t' + tmp.length); for (const t of tmp) { const v = 'trunk ' + (typeof t === 'number' ? q(t) : [q(t.x ?? t[0]), q(t.z ?? t[1]), q(t.r ?? t[2])].join(',')); mix(v); near.add(v); }
         mix([q(w.pierAt(x, z, y, 1, rail) && rail.x), q(w.railPush(x, z, y, 1, rail) && rail.x), q(w.ledgePush(x, z, y, 1, rail) && rail.x), q(w.wallTop?.(x, z, y))].join(','));

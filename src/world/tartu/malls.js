@@ -14,6 +14,9 @@ import RAEKODA from './raekodahallplan.json';
 import SIRELI from './sirelihallplan.json';
 import ULIKOOL from './ulikoolhallplan.json';
 import TURG from './turgplan.json';
+import JAAAEG from './jaaaegplan.json';
+import VANEMUINE from './vanemuinehallplan.json';
+import PYSSI from './pyssihallplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
@@ -24,12 +27,16 @@ const MALLS = [
   { plan: LOUNA, houses: [['-1_9', 3981], ['-1_9', 3829]] },  // Lõunakeskus: its streets of shops, Coop, the ice hall and the parking deck (3829 goes on to the west: only what is inside the plan's outline goes)
   { plan: MAGAZIIN, houses: [] },                           // Magaziin by Circle K in Kvissentali (newer than the survey: nothing of it to hide)
   { plan: TURG, houses: [['4_5', 23]] },                    // the market hall of 1937 on Vabaduse: the great hall under its gallery, a ramp down to the fish hall
+  { plan: JAAAEG, houses: [['-2_-20', 1968]] },             // the Ice Age Centre in Äksi: round the mammoth under its gallery, the café by the lake (what stands round it is src/world/jaaaeg.js)
   // (the sights: their outsides are places.js's, their doorways stand open there)
   { plan: JAANI },                                          // St John's church: in by the west doorway, out by the north door
   { plan: VAKSAL },                                         // the railway station: its middle hall and the waiting room on each side, from the square to the platform
   { plan: RAEKODA },                                        // the town hall: its vestibule, the visitors' room and the pharmacy, from the square to the yard behind
   { plan: SIRELI },                                         // Sireli 7a in Kõrveküla: up a ramp onto the terrace and through the glazed gable (the house is src/world/sireli.js)
   { plan: ULIKOOL },                                        // the University's main building: the lobby round the great stair and the Art Museum's halls, from the columns to the yard
+  { plan: VANEMUINE },                                      // the Vanemuine concert house: the foyer behind the terrace, the great hall and its stage (its outside is kontserdimaja.js's)
+  // the Gunpowder Cellar on Toomemägi: under the vault in the hill, which stays as it is over it (hillhall.js); the survey's plates over its canopy and pergola go, and the map's wall across its yard
+  { plan: PYSSI, houses: [['3_5', 1665], ['3_5', 1102]], also: [[[1214, 2949], [1234, 2947.5], [1235, 2960], [1214, 2961.5]], [[1199, 2924], [1233, 2924], [1233, 2956], [1199, 2956]]], walls: [[1233.7, 2941.9]] },
 ];
 
 export const { hallsWorld: mallsWalls, createHalls: createMalls } = hallsOf(MALLS);

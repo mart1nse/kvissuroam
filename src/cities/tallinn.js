@@ -86,3 +86,4 @@ export { createStations as createHelStations } from '../world/hel/stations.js';
 export { createTramTunnel } from '../world/tln/tramtunnel.js';
 export { drawTltName } from '../cars/models/bus.js';
 export { tramTreeMoves } from '../world/tln/treemoves.js';
+export { hallsWorld, hallsClear, createHalls } from '../world/tln/halls.js';           // (the landmarks one drives into)

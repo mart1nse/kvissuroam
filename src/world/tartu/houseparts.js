@@ -192,7 +192,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
         const y1 = Math.min(sh - 0.62, 2.75), wd = classic || old ? Math.min(cw * 0.5 - 0.3, 1.05) : cw * 0.5 - 0.16;
         lit(x, 0.4, i, wd * 2, LAMP.shop);
         if (s5 > 0.62 && wd > 0.5) at(x, y1 + 0.16 - 2.95, 'awning', (wd * 2 + 0.24) / 3, 1, 1, CLOTH[sd % CLOTH.length]);
-        else if (!ROOMS && !signed && hung < 2 && w.L > 4) { signed = true; hung++; at(s3 > 0.5 ? 0.42 : w.L - 0.42, Math.min(3.35, sh - 0.25), 'sign', 1, 1, 1, BOARD[(sd >> 2) % BOARD.length]); }
+        else if ((!ROOMS || RIGA) && !signed && hung < 2 && w.L > 4) { signed = true; hung++; at(s3 > 0.5 ? 0.42 : w.L - 0.42, Math.min(3.35, sh - 0.25), 'sign', 1, 1, 1, BOARD[(sd >> 2) % BOARD.length]); }
       }
       if (kind === SPARSE && hash(i + 31, sd * 3 + n) % 16 < (old ? 4 : 3)) continue;
       const ow = Math.min(LOOK.w[rec], cw - 0.46), hh = Math.min(LOOK.h[rec], sh - LOOK.sill[rec] - 0.42);

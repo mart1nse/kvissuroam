@@ -66,7 +66,7 @@ def gatearch(k):
 
 # ------------------------------------------------------------------ the start and what stands along the road
 def startlight(k):
-    """The start's post: a black column on a heavy foot, three ambers and a green in two rows."""
+    """The start's post: a black column on a heavy foot, three ambers and a green in two rows. Not set down since 27 Dec 2026 (Martin: "perhaps remove the traffic lights prop in ahvenisto")."""
     k.box('wall', -0.34, 0.34, -0.3, 0.3, 0, 0.2, DARK); k.box('wall', -0.13, 0.13, -0.11, 0.11, 0.2, 2.15, BLACK); k.box('wall', -0.16, 0.16, -0.13, 0.13, 2.15, 2.2, YELLOW)
     for s in (-1, 1):
         k.box('wall', s * 0.13, s * 0.35, -0.09, 0.09, 1.0, 2.1, BLACK)

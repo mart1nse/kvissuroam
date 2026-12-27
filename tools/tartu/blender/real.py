@@ -282,3 +282,42 @@ def ridge(top, rise=2.4, bay=1.5, ribs=WHITE, along=None):
         k.bar('lit render', P(x0, m, top + rise - 0.1), P(x1, m, top + rise - 0.1), 0.1, 0.14, ribs, '')
         for x, N in ((x0, 1), (x1, -1)): k.face('lit render', [P(x, z0, top), P(x, z1, top), P(x, m, top + rise)], WHITE, P(N, 0, 0))
     return roof
+
+
+# ---------------------------------------------------------------- a long dark way of today
+def slatwave(k, a, b, y, wide=4.4, swing=0.7, wave=17.0, pitch=0.36, col=0xc79a6c, edge=0x242428, high=0.5, lamp=2.2, phase=0.0):
+    """A band of wooden slats hung under a dark ceiling from a to b, its two edges winding like a river's, each with a dark rim. y: the ceiling's height."""
+    l = Line(a, b, (-(b[1] - a[1]), b[0] - a[0])); L, e = l.L, lambda s, w: w * wide / 2 + swing * math.sin(6.2832 * s / wave + phase + (0.9 if w > 0 else 0)); n = round(L / pitch); y0 = y - high
+    for i in range(n):
+        s = L * (i + 0.5) / n; l.block(k, 'lit wood', s - 0.045, s + 0.045, e(s, -1), e(s, 1), y0 + 0.06, y0 + 0.2, dim(col, 0.9 + 0.2 * rnd.random()), 'zio')
+    m = round(L / 1.1)
+    for w in (-1, 1):
+        for i in range(m):
+            s, t = L * i / m, L * (i + 1) / m; P = [l.P(s, e(s, w), y0), l.P(t, e(t, w), y0), l.P(t, e(t, w), y), l.P(s, e(s, w), y)]; N = [x * w for x in l.N]; k.face('lit render', P, edge, N); k.face('lit render', P, dim(edge, 0.7), [-x for x in N])
+            Q = [l.P(s, e(s, w), y0), l.P(t, e(t, w), y0), l.P(t, e(t, w) + 0.16 * w, y0 + 0.02), l.P(s, e(s, w) + 0.16 * w, y0 + 0.02)]; k.face('lit render', Q, dim(edge, 1.3), (0, 0, -1))
+    for i in range(round(L / 4.2)):
+        s = 2.1 + 4.2 * i
+        if s > L - 1: break
+        for o in (-0.8, 0.9): l.block(k, 'lamp', s - 0.7, s + 0.7, o - 0.05, o + 0.05, y0 + 0.02, y0 + 0.05, 0xfff0d8, 'ew', True)
+        H.lamps.append((*l.p(s, 0.0), y0 - 0.25, lamp))
+        for w in (-1, 1): x, z = l.p(s + 2.0, w * (wide / 2 + swing + 0.75)); k.box('lamp', x - 0.1, x + 0.1, z - 0.1, z + 0.1, y - 0.12, y - 0.02, 0xfff4e2, 't', lit=True); H.lamps.append((x, z, y - 0.4, lamp * 0.6))
+
+
+def greenwall(k, l, s0, s1, y0, y1, name=''):
+    """A wall grown over with leaves."""
+    inner(k, l, s0, s1, y0, y1, 'lit render', 0x3f5f40, 1.4, ())
+    for i in range(int((s1 - s0) * (y1 - y0) * 9)):
+        a, z, o, r, t = rnd.uniform(s0 + 0.1, s1 - 0.1), rnd.uniform(y0 + 0.1, y1 - 0.1), rnd.uniform(0.03, 0.13), rnd.uniform(0.1, 0.2), rnd.uniform(-0.7, 0.7)
+        k.face('lit render', [l.P(a - r, o, z), l.P(a + t * r, o + 0.03, z - r * 1.3), l.P(a + r, o, z), l.P(a - t * r, o + 0.02, z + r * 1.3)], dim(rnd.choice((0x4f8a4a, 0x6aa45a, 0x3f7a48, 0x87b06a)), rnd.uniform(0.75, 1.15)), l.N)
+    if name: letters(k, l, (s0 + s1) / 2, (y0 + y1) / 2, name, 0.6, 0xfff6e6, 0.18, 'lamp', 0, HEAVY, True)
+
+
+def slatstand(k, l, s0, s1, y, top, red=0xb8432f, name=''):
+    """A food stand let into a wall: a counter of patterned tiles, red slats over it and beside it, warm light behind."""
+    l.sheet(k, 'lamp', s0, s1, y + 1.05, top - 0.9, lambda u, v, w: mixed(0x7a4a34, 0xf0c48e, (w - y - 1.05) / max(0.5, top - 1.95 - y)), -0.02, True); l.block(k, 'lit render', s0, s1, 0, 0.62, y, y + 1.0, 0xe9dcc6, 'b'); l.block(k, 'lit wood', s0, s1, -0.02, 0.68, y + 1.0, y + 1.05, 0x9a6a44, 'b')
+    for i in range(int((s1 - s0) / 0.25)):
+        for j in range(4): a = s0 + 0.25 * i; l.sheet(k, 'lit render', a, a + 0.25, y + 0.25 * j, y + 0.25 * (j + 1), rnd.choice((0xd9a95a, 0xc9583f, 0x4f7f86, 0xeee3cf, 0x6f4a3a, 0xe0c08a)), 0.63)
+    for s in np.arange(s0, s1, 0.3): l.block(k, 'lit wood', s, s + 0.13, 0.5, 0.62, top - 0.9, top, red, 'a')
+    for a, b in ((s0, s0 + 1.2), (s1 - 1.2, s1)):
+        for s in np.arange(a, b, 0.3): l.block(k, 'lit wood', s, s + 0.13, 0.4, 0.52, y + 1.05, top - 0.9, red, 'tb')
+    if name: letters(k, l, (s0 + s1) / 2, top - 0.66, name, 0.42, 0xfff6e6, 0.66, 'lamp', 0, HEAVY, True)

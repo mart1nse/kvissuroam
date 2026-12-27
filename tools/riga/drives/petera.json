@@ -1,5 +1,5 @@
 [
-["through the gate between the stone posts, the middle portal stops it", 586, 457, 640, 452.5, {"stop": 28}],
+["through the gate between the stone posts and in by the middle portal", 586, 457, 614.5, 455.7, {"over": 1}],
 ["a stone post of the chains before the west front stops it", 592, 442.7, 625, 442.7, {"stop": 13.4}],
 ["the south aisle stops it", 628, 481, 628, 455, {"stop": 11}],
 ["the north aisle stops it", 650, 398, 652, 440, {"stop": 37}],

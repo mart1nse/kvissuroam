@@ -63,8 +63,10 @@ function unit() {
   return UNIT;
 }
 const fr = Math.fround;
+// (what makes rooms behind the panes among the boxes, set by src/world/frontrooms.js: a thin upright box of glass in a house's wall)
+export const PANES = { isPane: null, lay: null };
 export class Parts {
-  constructor() { this.P = new Float32Array(0); this.N = this.C = this.P; this.count = 0; }
+  constructor() { this.P = new Float32Array(0); this.N = this.C = this.P; this.count = 0; this.glass = null; }
   // n corners from `pos`/`nor` (through `idx` if given), sized by sx, sy, sz, turned by yaw and moved to x, y, z
   put(pos, nor, idx, n, sx, sy, sz, hex, x, y, z, yaw) {
     const at = this.count * 3, need = at + n * 3;
@@ -99,7 +101,10 @@ export class Parts {
     g.dispose();
   }
   // a box of w x h x d: the same as add(BOX(w, h, d), ...) without the geometry in between
-  box(w, h, d, hex, x, y, z, yaw = 0) { const u = unit(); this.put(u[0], u[1], null, 36, w, h, d, hex, x, y, z, yaw); }
+  box(w, h, d, hex, x, y, z, yaw = 0) {
+    if (PANES.isPane !== null && h > 0.9 && w < 60 && d < 60 && (w < 0.6) !== (d < 0.6) && w + d > 1.2 && PANES.isPane(hex)) (this.glass ||= []).push([w, h, d, hex, x, y, z, yaw]);
+    const u = unit(); this.put(u[0], u[1], null, 36, w, h, d, hex, x, y, z, yaw);
+  }
   mesh(mat) { return jobs.run(this.meshSteps(mat)); }
   // the same in steps, inside a queued build: `const m = yield* p.meshSteps(mat)`
   *meshSteps(mat) {
@@ -114,6 +119,7 @@ export class Parts {
       g.setAttribute('color', new THREE.BufferAttribute(C.slice(0, n), 3));
     }
     const m = new THREE.Mesh(g, mat);
+    if (this.glass) { const l = this.glass; this.glass = null; if (mat) yield* PANES.lay(m, l); }
     if (FORGE) offer(m, P, C, count);         // (the piece as Blender made it takes its place, if there is one)
     return m;
   }

@@ -148,8 +148,8 @@ def stalls(t, u0, u1, v0, v1, seed, gy=5.35, brollies=True, flowers=4):
     q = lambda *p: (lambda z: (z[0] + S.o[0], z[1] + S.o[1]))(t.P(*p)); S.wall(q(u0, v0), q(u0, v1 + 0.35), q(u1, v1 + 0.35), q(u1, v0), q(u0, v0), top=7.6)
 
 
-for i, (a, b) in enumerate(((-36.7, -24.0), (-23.5, -10.7), (-6.6, 7.9), (9.0, 17.8), (21.3, 33.5), (34.3, 45.1), (51.3, 77.0), (80.1, 99.8))): stalls(of((a + b) / 2), a, b, -28.5, -25.7, 100 + i, brollies=True)
-B = S.turn(K['w'], (965.0, 937.0), -29.0, K['wfine']); stalls(B, 2.1, 20.7, -1.7, 1.3, 120); stalls(B, -14.4, -4.8, -1.4, 1.4, 121, flowers=2)
+for i, (a, b) in enumerate(((-33.9, -24.0), (-23.5, -10.7), (-6.6, 7.9), (9.0, 17.8), (21.3, 33.5), (34.3, 45.1), (51.3, 77.0), (80.1, 99.8))): stalls(of((a + b) / 2), a, b, -28.5, -25.7, 100 + i, brollies=True)
+B = S.turn(K['w'], (965.0, 937.0), -29.0, K['wfine']); stalls(B, 2.1, 17.8, -1.7, 1.3, 120); stalls(B, -14.4, -4.8, -1.4, 1.4, 121, flowers=2)
 FLOW = (0xf0a0b4, 0xf6d26a, 0xffffff, 0xd98acb, 0xf08a6c, 0xb9a0e4)
 for i, (u, v) in enumerate(((-25.0, 11.0), (-20.5, 11.0), (-16.0, 11.0), (-22.5, 16.0), (-17.5, 16.0))):       # the plant sellers
     f = W_.small(); W_.box('wood', u - 1.7, u + 1.7, v - 0.6, v + 0.6, 5.0, 5.75, 0xc9b79a, 'b'); [bunch(f, u - 1.4 + 0.56 * k, v - 0.25 + 0.5 * (k % 2), 5.75, FLOW[(k + i) % 6], 0.22, 0.6, i * 9 + k) for k in range(6)]; S.wall(*ring(u - 1.7, u + 1.7, v - 0.6, v + 0.6), top=6.2)

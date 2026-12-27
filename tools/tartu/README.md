@@ -164,6 +164,16 @@ The stars are `SIGHTS` in `src/world/spots.js`.
 Checks: `CITY=tartu node tools/hel/marks-test.mjs [only=<name>]` (`tools/tartu/drives/<name>.json`), `node tools/freeze-profile.cjs route=sights q=city=tartu`
 (and `touch`), `node tools/phone-lap-memory.cjs track=sights q=city=tartu`, `node tools/toome-parity.mjs` (the lap as it was), `node tools/map-spots-test.mjs only=tartu`.
 
+## Elva 35b, a house one can look into
+
+Martin, 27 Dec 2026: "make a revamp of the leva tn house in tartu, where the kia stands. in blender, as mucch detail as possible. also make the rooms glow (can be looked in)". The house, its yard and its
+fence are one recipe, `<python with bpy 5.3.1> tools/tartu/blender/elva/elva35b.py` (8 s) -> `public/data/tartu/bake/lm-elva35b.bin`, set down by `src/world/tartu/landmarks.js`. Its frame is `elva.js`'s: s along Elva
+towards the lane, v in from the road.
+- A room is a `Room` of `elva/rooms.py`: walls with the windows' own openings, lamps that light its corners in the bake (nothing glows in the game's sense: the parts `lit` and `things` take no light),
+  furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
+- What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
+- `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
+
 ## Shopping centres and halls one drives into
 
 Martin, 26 Dec 2026: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus, aura center and lõunakeskus in tartu". The Delta's way as a kit
@@ -353,3 +363,13 @@ The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
+
+The market hall (`turg.py`, the whole house, outside and in; the survey's block is hidden): in by the glazed way on the river's side, by Vabaduse or by the goods' end, round four blocks of stalls under the
+gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round
+one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). Guessed: pillars, the gallery's width, stalls, the ramp's place, the
+goods' door and how wide the doors are. `keskus.js` keeps its painted fronts for `?blender=0`. Route `turg`.
+
+The Ice Age Centre in Äksi (`jaaaeg.py`, the whole house, outside and in; what stands round it, the piers with it, is still `src/world/jaaaeg.js`, which keeps its plain house for `?blender=0`): in by the glass doors, by the side door,
+by the goods' door in the south end or from the square by the lake, round the mammoth under two floors of gallery and through the café. Outline, heights, windows, banners and the four doors' places are the house's (laser flight,
+slanted air photographs, street pictures); that a mammoth, an Irish elk, a cave lion, a cave for children, ice to touch and the polar bear Franz are shown there is told by the centre's own page (jaaaeg.ee). Guessed: where each of them stands,
+the well through the floors, desk, shop and café, the doors' width, the ramps. An animal is a field of distances (`statue.py`) whose corners' light is evened (`body`, `ROUND`): the way to anything round in a hall. Route `jaaaeg`.

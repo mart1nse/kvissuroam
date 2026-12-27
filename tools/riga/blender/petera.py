@@ -175,19 +175,15 @@ def portal(v, half, door, y1, cols, ped, ent, top):
     halves of a broken pediment with a figure lying on each, vases at the ends."""
     c = 0xd9d1c2; U = UW - 0.32; G = t.front((U, v - half), (U, v + half), ent[1], FOOT, c, part='plaster', proud=0.0, yg=lambda s: ground(UW, v - half + s), foot=0.93, seed=int(v) + 30); m = half; g = ground(UW - 1, v)
     lit = v == 0.0; o = G.cut(m, door, FOOT, y1, 'round', door / 2, 0.75, floor=False); yl = o['sp'] - 0.1
-    if lit:                                                                      # (the great door: one leaf open on the light inside, a fan of bars in the round)
-        G.pane(o, o['s0'], o['s1'], yl, y1, 0.75, lambda u, v_, y: 0xe9b878 if y < yl + 0.3 else 0xc98f52, 'lamp', True); G.pane(o, m - 0.1, o['s1'], FOOT, yl, 0.75, lambda u, v_, y: 0x9a6a40 if y < 7 else 0xe2ab6a, 'lamp', True)
-        for a, b in ((o['s0'], m - 0.05),): G.pane(o, a, b, FOOT, yl, 0.62, DOOR, 'wood'); [G.box('wood', a + 0.16, b - 0.12, -0.62, -0.57, y, y + h, dim(DOOR, 1.15), '') for y, h in ((g + 0.35, 0.95), (g + 1.55, 1.1), (g + 2.85, 0.8))]
-        for y in (g + 2.45,): G.box('wood', m, o['s1'], -0.74, -0.68, y, y + 0.09, 0xc7a36a, '')
-        for x in (m + 0.02, m + 0.62): G.box('wood', x, x + 0.08, -0.74, -0.68, FOOT, yl, 0xc7a36a, 'bt')
-        G.quad('wood', [(o['s1'] - 0.02, -0.7, FOOT), (o['s1'] - 0.12, 0.5, FOOT), (o['s1'] - 0.12, 0.5, yl), (o['s1'] - 0.02, -0.7, yl)], DOOR, (0, -1, 0)); G.quad('wood', [(o['s1'] + 0.04, -0.7, FOOT), (o['s1'] - 0.06, 0.5, FOOT), (o['s1'] - 0.06, 0.5, yl), (o['s1'] + 0.04, -0.7, yl)], dim(DOOR, 0.8), (0, 1, 0)); G.quad('wood', [(o['s1'] - 0.12, 0.5, FOOT), (o['s1'] - 0.06, 0.5, FOOT), (o['s1'] - 0.06, 0.5, yl), (o['s1'] - 0.12, 0.5, yl)], DOOR, (-1, 0, 0))
+    if lit:                                                                      # (the great door stands open: behind it is the church, peterain.py, driven into; its leaves lie back against the jambs)
+        for x, sg in ((o['s0'], 1), (o['s1'], -1)): G.box('wood', x - 0.02 * sg, x + 0.07 * sg, -0.75, -0.02, g + 0.1, yl, DOOR, 'b')
     else:
         G.pane(o, o['s0'], o['s1'], FOOT, y1, 0.75, dim(DOOR, 0.72), 'wood')
         for a, b in ((o['s0'] + 0.03, m - 0.02), (m + 0.02, o['s1'] - 0.03)): [G.box('wood', a + 0.12, b - 0.12, -0.75, -0.69, y, y + h, dim(DOOR, 0.86), '') for y, h in ((g + 0.35, 0.95), (g + 1.5, 1.1), (g + 2.8, 0.75))]
-    G.box('metal', o['s0'], o['s1'], -0.75, -0.6, yl - 0.09, yl + 0.09, dim(DOOR, 0.8), 'lr'); small(G)
-    n = 9
-    for i in range(1, n): a = math.pi * i / n; r = door / 2; p = lambda r, d: (m + r * math.cos(a) - d * math.sin(a), -0.66, o['sp'] + r * math.sin(a) + d * math.cos(a)); G.quad('metal', [p(0.3, -0.025), p(r, -0.025), p(r, 0.025), p(0.3, 0.025)], DOOR, G.dirs()[0])
-    ring_(G, m, o['sp'], 0.26, 0.34, 0, math.pi, -0.655, DOOR, 8, 'metal'); ring_(G, m, o['sp'], door * 0.33, door * 0.33 + 0.05, 0, math.pi, -0.655, DOOR, 10, 'metal'); big(G)
+    if not lit: G.box('metal', o['s0'], o['s1'], -0.75, -0.6, yl - 0.09, yl + 0.09, dim(DOOR, 0.8), 'lr')
+    small(G); n = 9
+    for i in range(1, 1 if lit else n): a = math.pi * i / n; r = door / 2; p = lambda r, d: (m + r * math.cos(a) - d * math.sin(a), -0.66, o['sp'] + r * math.sin(a) + d * math.cos(a)); G.quad('metal', [p(0.3, -0.025), p(r, -0.025), p(r, 0.025), p(0.3, 0.025)], DOOR, G.dirs()[0])
+    if not lit: ring_(G, m, o['sp'], 0.26, 0.34, 0, math.pi, -0.655, DOOR, 8, 'metal'); ring_(G, m, o['sp'], door * 0.33, door * 0.33 + 0.05, 0, math.pi, -0.655, DOOR, 10, 'metal'); big(G)
     G.casing(o, 0.26, dim(c, 1.04), 0.09, 'plaster'); ring_(G, m, o['sp'], door / 2 + 0.02, door / 2 + 0.12, 0, math.pi, 0.13, dim(c, 1.08), 9)
     for x in (o['s0'] - 0.3, o['s1'] + 0.02): G.box('plaster', x, x + 0.28, -0.1, 0.16, o['sp'] - 0.2, o['sp'], dim(c, 1.06), '')
     G.box('plaster', m - 0.16, m + 0.16, 0, 0.3, y1 - 0.02, y1 + 0.42, dim(c, 1.06), '')
@@ -308,7 +304,7 @@ def around():
 
 
 kiosk(); around()
-west(); portal(0.0, 4.35, 2.6, 11.55, (1.95, 3.7), 8.1, (12.35, 13.35), False)
+west(); portal(0.0, 4.35, 3.1, 11.55, (1.95, 3.7), 8.1, (12.35, 13.35), False)
 for v in (-10.25, 10.1): portal(v, 3.7, 2.1, 11.1, (1.62, 3.05), 7.95, (11.85, 12.65), True)
 tower()
 if __name__ == '__main__':

@@ -18,6 +18,8 @@ import { layFronts } from './prn/frontfine.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
 import { bytes3 } from './cardonly.js';
+import { ROOMS } from './rooms.js';
+import { layRooms } from './frontrooms.js';
 
 const REACH = 2.3, NEAR = 95, CELL = 48;
 let material = null;
@@ -26,7 +28,7 @@ let material = null;
 const hasHouses = (x, z) => HOUSE_SQUARES.has(`${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`);
 // a front's notes for its painter to write its windows and belts in, or null (another page, or another part of the town)
 export function reliefFor(...at) {
-  return FINE_FRONTS || (TOOME_PREVIEW && at.some(([x, z]) => hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], panes: [], strokes: [], arcs: [], texts: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
+  return FINE_FRONTS || (TOOME_PREVIEW && at.some(([x, z]) => hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], panes: [], strokes: [], arcs: [], texts: [], grids: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
 }
 // (those squares' houses have eaves, gutters and rain pipes of their own, and sides painted by nobody: src/world/tartu/houses.js.
 // All of Tallinn's do; no place with painted fronts is near its lap, whose houses are the map's)
@@ -40,9 +42,10 @@ function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest 
   c.fillStyle = g; c.fillRect(P.X(x0), P.Y(yb), P.X(x1) - P.X(x0), P.Y(ya) - P.Y(yb));
 }
 // a painted window: called by the painters' `win` after its own paint, with the options it was painted by
-export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, hood = 0, sill = 0, lit = 0, glass, bars = 0, rails = 0, T = false }) {
+export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, hood = 0, sill = 0, lit = 0, glass, bars = 0, rails = 0, T = false, own = null }) {
   const w = x1 - x0, h = yb - ya, bot = ya - surround * 0.6 - sill;
-  P.relief.wins.push({ x0, ya, x1, yb, m: surround || 0.055, col: surround ? sc : frame, sill, hood, under: 0, hid: false, frame, fw, glass, bars, rails, T, lit, sc, surround, kit: false });
+  P.relief.wins.push({ x0, ya, x1, yb, m: surround || 0.055, col: surround ? sc : frame, sill, hood, under: 0, hid: false, frame, fw, glass, bars, rails, T, lit, sc, surround, kit: false, own });
+  if (P.relief.bare) return;
   if (w < 0.3 || h < 0.3) return;
   const k = lit ? 0.5 : 1;
   fade(P, x0 + fw, yb - fw - Math.min(0.34, h * 0.24), x1 - fw, yb - fw, 0.55 * k);                 // the head's shade on the glass
@@ -54,7 +57,9 @@ export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, ho
 // eight points round its frame under paint and it gets no shapes, the paint's picture stands. Asked by the painters' own
 // strokes; a wash (rgba) covers nothing.
 export function covers(relief, x0, ya, x1, yb, col) {
-  if (FINE_FRONTS) { const all = x0 < 0.02 && x1 > relief.w - 0.02; if (all) bandOf(relief, ya, yb, col); if (x1 - x0 > 0.5 && x1 - x0 < 200 && yb - ya > (all ? 0.55 : 0.3) && !(all && (yb - ya > 3.5 || ya < 0.05 && yb < 1.4))) relief.strokes.push([Math.max(0, x0), ya, Math.min(relief.w, x1), yb, col]); }
+  if (FINE_FRONTS || ROOMS) { const all = x0 < 0.02 && x1 > relief.w - 0.02; if (all && FINE_FRONTS) bandOf(relief, ya, yb, col); if (x1 - x0 > 0.5 && x1 - x0 < 200 && yb - ya > (all ? 0.55 : 0.3) && !(all && (yb - ya > 3.5 || ya < 0.05 && yb < 1.4))) relief.strokes.push([Math.max(0, x0), ya, Math.min(relief.w, x1), yb, col]); }
+  // (the thin ones too where a room is to be laid behind the panes: a painted window's bars stay before its room, src/world/frontrooms.js)
+  if (relief.bare && relief.thin.length < 4000 && Math.min(x1 - x0, yb - ya) <= 0.3 && Math.max(x1 - x0, yb - ya) > 0.4 && !(typeof col === 'string' && col.startsWith('rgba'))) relief.thin.push([x0, ya, x1, yb]);
   const W = relief.wins;
   if (!W.length || (typeof col === 'string' && col.startsWith('rgba'))) return;
   for (let k = 0; k < W.length; k++) {
@@ -323,6 +328,10 @@ function noteKit(f) {
 // fronts: [{ relief (reliefFor's), x, z (the painted face at its left end), y (its ground line), ux, uz, nx, nz, len,
 //   line ([s, y] points of its upper edge, or none), out (how far its eaves stand out), trim, pipe, lay (layOf's) }]
 export function* addRelief(group, fronts, late) {
+  yield* addShapes(group, fronts.filter((f) => !f.relief?.bare), late);
+  yield* layRooms(group, fronts, late, FINE_FRONTS, (f, w) => !FINE_FRONTS && !f.relief.bare && paintScale() >= 1 && !!w.glass && ownEaves(f.x, f.z));
+}
+function* addShapes(group, fronts, late) {
   if (FINE_FRONTS) { yield* layFronts(group, fronts, late); return; }        // (Pärnu's and Tallinn's: Blender-made parts, their phones too)
   if (!TOOME_PREVIEW || paintScale() < 1) return;
   const by = new Map();

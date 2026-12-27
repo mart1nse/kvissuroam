@@ -1,0 +1,16 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 1981400,
+ "hash": "79dd3dc01239",
+ "triangles": {
+  "maja": 6532,
+  "katus": 2200,
+  "esik": 5044,
+  "all": 22696,
+  "peal": 23316,
+  "aed1": 1810,
+  "aed2": 2910,
+  "aed3": 4680
+ }
+}

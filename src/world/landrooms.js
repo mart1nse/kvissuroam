@@ -6,13 +6,14 @@
 // No picture and no piece more; one program a kind of glass in place of the plain one.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
-import { ROOM, ROOM_GLSL, ROOMS, hash } from './rooms.js';
+import { LIT_GLSL, ROOM, ROOM_GLSL, ROOMS, hash } from './rooms.js';
 
-const STEPS = 250;                                               // (a corner's figures: 4 mm)
+export const STEPS = 250;                                        // (a corner's figures: 4 mm)
+export const SPLIT = 1.55, SHOP = 3;                             // (half as wide as a room, a shop: a wide window is several)
 // homes on the upper floors (a ship's cabins); elsewhere offices
-const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|kallio|^tori|kappeli|thunder|star$|silja|viking|vabafronts|oldtown|^tapa-(lai|pikk|valve|pollu|linn|meie|yleviste)/;
+const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|kallio|^tori|kappeli|thunder|star$|silja|viking|vabafronts|oldtown|trisbrali|kalnciema|^tapa-(lai|pikk|valve|pollu|linn|meie|yleviste)|^(alberta\d|elizabetes|kuuni7|veski5|kuperjanovi5|tyymian|lai34|aksi.*|pargi.*|pollu.*|vahe|pilli|keskus|viljandi)$/;
 // trains, trams and what stands at a fair have no rooms
-const NONE = /^(rolling|railcars|metro|life|linnanmaki|vantaa|army|harbour|lennusadam|laulu|laululava|things|fkthings|pit|paddock|tapa(cross|paddock|-train|-vedur|-wagons|-perroon|-oigeusu|-jakobi)|tv.*|velodrome|start|muur-.*|sild|.*in)$/;
+const NONE = /^(rolling|railcars|metro|life|linnanmaki|vantaa|army|harbour|lennusadam|maarja|jaani|katoliku|kirik|linnus|lava|kevili|laulu|laululava|things|fkthings|pit|paddock|tapa(cross|paddock|-train|-vedur|-wagons|-perroon|-oigeusu|-jakobi)|tv.*|doms|petera|jana|gertrude|katedrale|bastejkalns|brivibas|zviedruvarti|river|ships|lines|(vansu|salu|akmens|dienvidu|dzelzcels|kruunu)\d|bik.*|velodrome|start|elva35b|elis|muur-.*|sild|.*in)$/;
 
 // (a house whose lamps are mostly on: Vantaa's race control)
 const OWN = { vantaahouses: 12 };
@@ -44,7 +45,7 @@ function grow(P, A, i, r, box) {
 // [middle x, foot y, z, the wall's way, width, number, house], for the light they throw on the pavement (src/world/alive.js).
 // `shopsToo` false: no window of it is a shop's, however wide; `own`: its house's number (which says what shop it is, how many windows are lit)
 export function* roomSteps(geo, name, shopsToo = true, own = 0) {
-  const P = geo.attributes.position.array, A = geo.attributes.normal.data.array, I = geo.index.array, n = P.length / 3;
+  const P = geo.attributes.position.array, A = (geo.attributes.normal.data || geo.attributes.normal).array, I = geo.index.array, n = P.length / 3;
   const up = new Int32Array(n), at = new Map(), box = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { up[i] = i; box[i * 4] = box[i * 4 + 2] = 1e6; box[i * 4 + 1] = box[i * 4 + 3] = -1e6; }
   for (let t = 0; t < I.length; t += 900) { join(P, A, I, t, Math.min(I.length, t + 900), up, at); if (jobs.late()) yield; }
@@ -107,14 +108,17 @@ export function placeRooms(geo, x, y, z, yaw) {
 }
 
 // the glass drawn with them. A shape without windows (a copy, a lot) has no such corners, and nothing of it is a room
-export function roomGlass(m, part) {
+// `lone` (src/world/frontrooms.js): each pane stands by itself before a front that has its windows already, so an unlit one is not drawn at all,
+// one numbered 4096 and more is always lit, and all of them fade out by `far` m
+export function roomGlass(m, part, { lone = false, far = 0 } = {}) {
   const plain = THREE.MeshLambertMaterial.prototype.onBeforeCompile;
   m.onBeforeCompile = (sh) => {
     plain?.call(m, sh);
     Object.assign(sh.uniforms, ROOM);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec4 aPane; attribute vec2 aRoom; varying vec4 vPane; flat varying vec2 vRoom; varying vec3 vInto;`)
+        attribute vec4 aPane; attribute vec2 aRoom; varying vec4 vPane; flat varying vec2 vRoom; varying vec3 vInto;${lone ? ` flat varying float vLit; varying float vNear;
+        ${LIT_GLSL}` : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         {
           mat4 at = modelMatrix;
@@ -123,21 +127,25 @@ export function roomGlass(m, part) {
           #endif
           vec3 n = normalize(mat3(at) * vec3(normal.x, 0.0, normal.z) + vec3(0.0, 0.0, 1e-6)), e = (at * vec4(transformed, 1.0)).xyz - cameraPosition;
           vPane = aPane.z > 1.5 ? aPane / ${STEPS}.0 : vec4(0.0); vRoom = aRoom; vInto = vec3(e.x * n.z - e.z * n.x, e.y, -dot(e, n));
+          ${lone ? `int about = int(aRoom.y + 0.5);
+          vLit = (about >= 4096 ? 1.0 : roomLit(int(aRoom.x + 0.5), (about >> 2) & 1023, (about & 3) == 3 ? 3 : 0));
+          vNear = 1.0 - smoothstep(${(far * 0.75).toFixed(1)}, ${far.toFixed(1)}, length(e));
+          if (vLit < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
         }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec4 vPane; flat varying vec2 vRoom; varying vec3 vInto; vec3 roomGlow = vec3(0.0);
+        varying vec4 vPane; flat varying vec2 vRoom; varying vec3 vInto; vec3 roomGlow = vec3(0.0);${lone ? ' flat varying float vLit; varying float vNear;' : ''}
         ${ROOM_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           float px = max(length(dFdx(vPane.xy)), length(dFdy(vPane.xy)));
           if (vPane.z > 0.3 && vInto.z > 0.01) {
             int about = int(vRoom.y + 0.5);
-            kKind = about & 3; kHouse = about >> 2;
-            vec2 q = vPane.xy, hf = vPane.zw, n = max(vec2(1.0), floor(vec2(hf.x / (kKind == 3 ? 3.0 : 1.55), hf.y > 2.6 ? hf.y / 1.8 : 1.0) + 0.5)), c = hf * 2.0 / n, k = clamp(floor((q + hf) / c), vec2(0.0), n - 1.0);
+            kKind = about & 3; kHouse = (about >> 2) & 1023;
+            vec2 q = vPane.xy, hf = vPane.zw, n = max(vec2(1.0), floor(vec2(hf.x / (kKind == 3 ? ${SHOP}.0 : ${SPLIT}), hf.y > 2.6 ? hf.y / 1.8 : 1.0) + 0.5)), c = hf * 2.0 / n, k = clamp(floor((q + hf) / c), vec2(0.0), n - 1.0);
             q += hf - (k + 0.5) * c; hf = c * 0.5;
             kWin = int(vRoom.x + 0.5) + int(k.x) * 37 + int(k.y) * 101;
-            kLit = roomLit(kWin, kHouse, kKind == 3 ? 3 : 0);
+            kLit = ${lone ? 'vLit * vNear' : 'roomLit(kWin, kHouse, kKind == 3 ? 3 : 0)'};
             vec3 face;
             roomGlow = roomBehind(q, hf, vInto.xy / vInto.z, max(px, 0.0005), face);
             diffuseColor.rgb = mix(diffuseColor.rgb, face, 0.8 * kLit);
@@ -147,4 +155,11 @@ export function roomGlass(m, part) {
   };
   m.customProgramCacheKey = () => `rooms in ${part}`;
   return m;
+}
+
+// the Estonian landmarks' glass (src/world/tartu/landmarks.js), one material for all of them
+let land = null;
+export function landGlass() {
+  if (!land) { land = new THREE.MeshLambertMaterial({ vertexColors: true }); land.userData.glassWin = true; roomGlass(land, 'glass'); }
+  return land;
 }

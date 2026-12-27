@@ -18,6 +18,7 @@ import { streetKit, wallOf, addHouseColours } from '../world/streetkit.js';
 import { drapeSteps } from '../world/drape.js';
 import { paintScale } from '../world/paintscale.js';
 import { paintBricks } from '../world/houseskin.js';
+import { bareRelief } from '../world/frontrooms.js';
 import { reliefFor, covers, notesWindow, notesWall, addRelief, ownEaves } from '../world/relief.js';
 import { noteWall } from '../world/houseskin.js';
 import { jobs } from '../jobs.js';
@@ -155,7 +156,7 @@ export function facade(wm, y0, y1, ppm, draw, relief = null) {
       if (lit) P.grad(x0 + fw, ya + fw, x1 - fw, yb - fw, '#fff0c4', '#f6d79a'); else P.grad(x0 + fw, ya + fw, x1 - fw, yb - fw, glass, shade(glass, 0.78));
       for (let k = 1; k <= bars; k++) { const x = x0 + (x1 - x0) * k / (bars + 1); P.r(x - fw / 2, ya, x + fw / 2, yb, frame); }
       for (let k = 1; k <= rails; k++) { const y = ya + (yb - ya) * k / (rails + 1); P.r(x0, y - fw / 2, x1, y + fw / 2, frame); }
-      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit });
+      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit, own: { glass, bars, rails } });
     },
     // brickwork: courses of 9 cm, each brick its own shade
     brick(x0, ya, x1, yb, rgb, seed = 1) { clothe(1, x0, ya, x1, yb); if (relief !== null) covers(relief, x0, ya, x1, yb); paintBricks(c, X, Y, ppm, [0, 0, cv.width, cv.height], x0, ya, x1, yb, rgb, seed); },
@@ -185,6 +186,7 @@ export function facade(wm, y0, y1, ppm, draw, relief = null) {
       const r = rnd(seed);
       P.r(x0, ya, x1, yb, mull);
       const nx = Math.max(1, Math.round((x1 - x0) / cw)), ny = Math.max(1, Math.round((yb - ya) / ch));
+      relief?.grids?.push({ x0, ya, x1, yb, nx, ny, col: `rgb(${top.map((v, k) => Math.round((v + bottom[k]) / 2))})` });
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const t = (j + 0.5) / ny, k = 0.94 + r() * 0.12;
         const cA = top.map((v, q) => (bottom[q] + (v - bottom[q]) * t) * k);
@@ -200,7 +202,7 @@ export function facade(wm, y0, y1, ppm, draw, relief = null) {
     },
   };
   draw(P);
-  if (relief?.wins.length) notesWall(P, {});
+  if (relief?.wins.length && !relief.bare) notesWall(P, {});
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -230,10 +232,10 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
 
     // a painted front on wall w from s0 to s1 (default: all of it), from 1 m under the ground line to the top
     const skin = (w, draw, { s0 = 0, s1 = w.len, y0 = -1.2, y1 = w.top - w.y, ppm = 26, off = 0.1 } = {}) => {
-      const relief = w.glassy ? null : reliefFor(w.at(s0, 0), w.at((s0 + s1) / 2, 0), w.at(s1, 0));
-      noteWall(w, s0, s1, relief);
+      const relief = (w.glassy ? null : reliefFor(w.at(s0, 0), w.at((s0 + s1) / 2, 0), w.at(s1, 0))) || bareRelief();
+      noteWall(w, s0, s1, relief?.bare ? null : relief);
       const tex = facade(s1 - s0, y0, y1, ppm, draw, relief);
-      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && w !== W.T4 ? 0 : 0.14 }); }
+      if (relief?.wins.length || relief?.grids?.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && w !== W.T4 ? 0 : 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       extra.push([g, w.glassy ? Object.assign(new THREE.MeshLambertMaterial({ map: tex }), { userData: { glassWin: true } }) : grainFront(g, tex, s1 - s0, y0, y1)]);

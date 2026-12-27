@@ -35,6 +35,12 @@ firm = lambda a, b, x: ease((x - a) / (b - a))
 band = B.blur1(firm(0.28, 0.75, out / top), 0.4, B.OD, 1, False)
 out = np.clip(np.maximum(0.4 * out, (0.75 - 0.33 * pale) * band), 0, 1)
 
+# where the wet streets have dried under the cars, a point every 8 m (as ../dryline.py; src/world/riga/dry.js reads both)
+q = (out ** 2 * cs).sum(1) / np.maximum((out ** 2).sum(1), 1e-6); n = 9; h = np.hanning(n + 2)[1:-1]
+q = np.convolve(np.concatenate([q[-n:], q, q[:n]]), h / h.sum(), 'same')[n:-n]
+i = np.searchsorted(rs, np.arange(0, B.LEN - 4, 8.0)); x, z = B.centre(rs[i]); tx, tz = B.frame(rs[i])
+json.dump({'line': [[round(float(a), 1), round(float(b), 1)] for a, b in zip(x - tz * q[i], z + tx * q[i])]}, open(ROOT + 'src/world/riga/bikrxdry.json', 'w'), separators=(',', ':'))
+
 # off it again: the circuit's line, or their shared straight would be twice as dark
 cx, cz = B.centre(rs); tx, tz = B.frame(rs)
 X = cx[:, None] - tz[:, None] * cs; Z = cz[:, None] + tx[:, None] * cs

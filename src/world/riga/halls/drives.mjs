@@ -13,6 +13,10 @@ export const DRIVES = {
   opera: {
     'the portico, the foyer, down the stalls, over the pit, across the stage, out by the scene dock': [[11.2, 24], [11.2, 15], [11.2, 8], [11.2, 0], [11.2, -10], [11.2, -20], [11.2, -28], [11.2, -36], [12.5, -42], [16, -45.4], [21, -46.1], [28, -46.1], [36, -46.1]],
   },
+  katedrale: {
+    'the bell tower, the nave, under the dome, out by the porch on the park': [[52, 0], [44, 0], [38, 0], [30, 0], [20, 0], [10, 0], [4, 0.6], [0.8, 3.5], [-0.1, 8], [-0.1, 14], [-0.1, 20], [-0.1, 30]],
+    'in from the esplanade, round a pillar by the corner room, out by the bell tower': [[-0.1, -30], [-0.1, -20], [-0.1, -13], [2.2, -9.6], [6.4, -9], [8.8, -8], [10.5, -5.4], [13, -1.8], [18, 0], [30, 0], [40, 0], [52, 0]],
+  },
   tirgusb: {
     'in from the canal, over the cross street, down a side aisle, out to the market': [[0, -3], [0, 6], [0, 20], [1.5, 25.5], [5, 28], [7.3, 32], [7.5, 40], [7.1, 46], [4.5, 49.5], [1.2, 52.5], [0, 57], [0, 80]],
   },
@@ -28,4 +32,5 @@ export const DRIVES = {
   },
 };
 export const ROOFS = {};
-export const SHORT = { opera: { stage: 4.5 } };
+// (how far before a door its test begins: nearer where something stands across the street, farther where 7 m off is the middle of its steps)
+export const SHORT = { opera: { stage: 4.5 }, katedrale: { west: 13, park: 15, esplanade: 15 } };

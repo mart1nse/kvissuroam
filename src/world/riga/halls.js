@@ -6,9 +6,10 @@ import PETERA from './halls/petera.json';
 import DOMS from './halls/doms.json';
 import MELNGALVJI from './halls/melngalvji.json';
 import OPERA from './halls/opera.json';
+import KATEDRALE from './halls/katedrale.json';
 import TIRGUSB from './halls/tirgusb.json';
 import TIRGUSC from './halls/tirgusc.json';
 import TIRGUSD from './halls/tirgusd.json';
 import TIRGUSG from './halls/tirgusg.json';
 
-export const { hallsWorld, createHalls } = hallsOf([{ plan: PETERA }, { plan: DOMS }, { plan: MELNGALVJI }, { plan: OPERA }, { plan: TIRGUSB }, { plan: TIRGUSC }, { plan: TIRGUSD }, { plan: TIRGUSG }]);
+export const { hallsWorld, createHalls } = hallsOf([{ plan: PETERA }, { plan: DOMS }, { plan: MELNGALVJI }, { plan: OPERA }, { plan: KATEDRALE }, { plan: TIRGUSB }, { plan: TIRGUSC }, { plan: TIRGUSD }, { plan: TIRGUSG }]);

@@ -17,9 +17,12 @@ import { setHouseColours, addHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { jobs } from '../jobs.js';
+import { DRIVE_IN } from '../city.js';
 
 const DEBUG = typeof location !== 'undefined' && /ljdebug/.test(location.search);
 const S0 = ['0_17', -800, 10080], S1 = ['1_17', -160, 10080];
+// the check-in hall is open to drive through where a page has that (tartu/lennujaamhallplan.json): its walls, porch, canopy and letters are that recipe's
+const HALL = (x, z) => { const c = 0.99721, s = -0.07447, dx = x + 130.1, dz = z - 10687.8, u = dx * c + dz * s, v = dz * c - dx * s; return u > -0.5 && u < 25.4 && v > -10.2 && v < 34.4; };
 const SANS = '700 %px Arial, sans-serif';
 
 // [name, sector, base, at, reach, wall, roof]
@@ -367,7 +370,7 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
 
   // ---- the terminal, the car park, the hangars
   function* terminal() {
-    const houses = HOUSES.map(([name, S, base, at0, r]) => ({ name, sec: S[0], base, at: at0, r, spec: { wall: [200, 200, 200], floors: [], attic: null, eaves: false }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
+    const houses = HOUSES.map(([name, S, base, at0, r]) => ({ name, sec: S[0], base, at: at0, r, pick: DRIVE_IN ? (x, z) => !HALL(x, z) : null, spec: { wall: [200, 200, 200], floors: [], attic: null, eaves: false }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
     skinHouses(world, group, houses, { shadows, ppm: 12, far: 5, faces: (W) => W.len > 6 && W.ylo - W.yref < 2, debug: DEBUG, label: 'lennujaam fronts' });
     yield;
     const A = areaKit(world, group, { shadows });
@@ -376,20 +379,22 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
     const white = 0xeef0f1;
 
     // LENNUJAAM on the hall's roof, silver letters standing at its front edge
-    { const tex = paintTexture(21, 0, 2.4, 22, (P) => { P.text('LENNUJAAM', 10.5, 1.2, 2.9, '#5d646c', '700 %px Arial, sans-serif'); P.text('LENNUJAAM', 10.45, 1.25, 2.9, '#dfe3e7', '700 %px Arial, sans-serif'); }, { alpha: true });
+    if (!DRIVE_IN) { const tex = paintTexture(21, 0, 2.4, 22, (P) => { P.text('LENNUJAAM', 10.5, 1.2, 2.9, '#5d646c', '700 %px Arial, sans-serif'); P.text('LENNUJAAM', 10.45, 1.25, 2.9, '#dfe3e7', '700 %px Arial, sans-serif'); }, { alpha: true });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(21, 2.4), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }));
       m.position.set(-116, GL + 12.05 + 1.2, 10687.6); m.rotation.y = Math.PI; group.add(m);
       for (const x of [-124, -116, -108]) p.box(0.08, 0.6, 0.08, 0x8f98a2, x, GL + 12.2, 10687.7); }
     // the entrance canopy before the glass, its slanted struts at the east end, the blue sign on its fascia
-    p.box(14.0, 0.55, 8.6, white, -118.2, g0 + 3.65, 10681.6);
-    p.box(5.8, 3.3, 7.6, 0x2a3440, -118.35, g0 + 1.65, 10681.0);                               // the glass porch
-    for (const x of [-121.2, -118.35, -115.5]) p.box(0.1, 3.3, 0.1, 0x9aa3ad, x, g0 + 1.65, 10677.15);
-    p.box(2.2, 2.3, 0.05, 0x6d8297, -118.35, g0 + 1.15, 10677.15);
-    p.box(13.6, 0.05, 8.2, 0xb9bec4, -118.2, g0 + 3.36, 10681.6);
-    for (const z of [10678.2, 10684.6]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.1, 0.22), new THREE.MeshLambertMaterial({ color: white })); m.position.set(-110.6, g0 + 1.8, z); m.rotation.z = 0.32; m.castShadow = shadows; group.add(m); }
-    { const tex = paintTexture(1.2, 0, 1.2, 60, (P) => { P.arc(0.6, 0.6, 0.6, '#ffffff'); P.arc(0.6, 0.6, 0.55, '#2b8be0'); P.poly([[0.6, 1.0], [0.67, 0.68], [0.95, 0.52], [0.95, 0.46], [0.66, 0.54], [0.64, 0.3], [0.74, 0.22], [0.74, 0.18], [0.6, 0.22], [0.46, 0.18], [0.46, 0.22], [0.56, 0.3], [0.54, 0.54], [0.25, 0.46], [0.25, 0.52], [0.53, 0.68]], '#ffffff'); }, { alpha: true });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
-      m.position.set(-115.5, g0 + 3.7, 10677.25); m.rotation.y = Math.PI; group.add(m); }
+    if (!DRIVE_IN) {
+      p.box(14.0, 0.55, 8.6, white, -118.2, g0 + 3.65, 10681.6);
+      p.box(5.8, 3.3, 7.6, 0x2a3440, -118.35, g0 + 1.65, 10681.0);                               // the glass porch
+      for (const x of [-121.2, -118.35, -115.5]) p.box(0.1, 3.3, 0.1, 0x9aa3ad, x, g0 + 1.65, 10677.15);
+      p.box(2.2, 2.3, 0.05, 0x6d8297, -118.35, g0 + 1.15, 10677.15);
+      p.box(13.6, 0.05, 8.2, 0xb9bec4, -118.2, g0 + 3.36, 10681.6);
+      for (const z of [10678.2, 10684.6]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.1, 0.22), new THREE.MeshLambertMaterial({ color: white })); m.position.set(-110.6, g0 + 1.8, z); m.rotation.z = 0.32; m.castShadow = shadows; group.add(m); }
+      { const tex = paintTexture(1.2, 0, 1.2, 60, (P) => { P.arc(0.6, 0.6, 0.6, '#ffffff'); P.arc(0.6, 0.6, 0.55, '#2b8be0'); P.poly([[0.6, 1.0], [0.67, 0.68], [0.95, 0.52], [0.95, 0.46], [0.66, 0.54], [0.64, 0.3], [0.74, 0.22], [0.74, 0.18], [0.6, 0.22], [0.46, 0.18], [0.46, 0.22], [0.56, 0.3], [0.54, 0.54], [0.25, 0.46], [0.25, 0.52], [0.53, 0.68]], '#ffffff'); }, { alpha: true });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
+        m.position.set(-115.5, g0 + 3.7, 10677.25); m.rotation.y = Math.PI; group.add(m); }
+    }
     yield;
     // the tower: the balcony rail round the cab, the white roof edge, masts and dishes on top
     { const ty = GL, y = ty + 19.75;

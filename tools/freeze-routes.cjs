@@ -406,4 +406,7 @@ ROUTES.ahvdrift = [...AHV, ...AHV, [59.4, 109.5], [84, 147], [109.8, 186.5], [12
 // and its rallycross twice round, from the place its button puts a car at (25 Dec 2026, q=fin=1&city=hameenlinna; src/race/ahvrx.json)
 const ARX = require('../src/race/ahvrx.json').pts, ARX1 = [...ARX.slice(848), ...ARX.slice(0, 848)].filter((_, i) => i % 6 === 0);
 ROUTES.ahvrx = [...ARX1, ...ARX1];
+// the Biķernieki speedway four times round from its spawn, off the circuit's start straight (27 Dec 2026, q=riga=1&city=riga; src/race/speedway.json)
+const SPW = require('../src/race/speedway.json').pts.filter((_, i) => i % 5 === 0);
+ROUTES.speedway = [...SPW, ...SPW, ...SPW, ...SPW];
 module.exports = ROUTES;

@@ -16,7 +16,8 @@ page whose file did not come.
   `public/data/heroes/<name>.bin` and `.webp`, with two thinner lists of triangles over the same points and a bone half way in each joint.
   It also hangs a shirt's back straight from side to side, brings what is worn under it behind it and lets that go with the cloth (else a leg that runs comes through in dark splinters),
   and paints the scalp as the hair. After any change look at the figures from behind, running and bent: `tools/herolab.html?who=mint&at=0,0.25,0.5&view=...`.
-- `blender/people.py` is the list: one recipe a person. `python people.py drape <name>`, `make <name>`, `look <name>`, then `pack.py <name>`.
+- `blender/people.py` is the list: one recipe a person. `python people.py drape <name>`, `make <name>`, `look <name>`, then `pack.py <name>`. A ninth since 27 Dec 2026: `builder`, who
+  finishes the terrace behind Elva 35b (`src/world/elvabuilder.js`), nobody's likeness.
 - `blender/gear.py`: rack, bar, plates, plate tree, mat, basket, discs, bag, garden chair, tables, drinks (`public/data/heroes/gear.bin`).
 
 After a change to a file in `public/data/heroes` raise `MADE` in `src/world/figure.js`, or a browser keeps the old one for a year.

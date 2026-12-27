@@ -298,9 +298,16 @@ def phone(k):
     for i in range(len(q)): a, b = q[i], q[(i + 1) % len(q)]; poly(k, [(*a, -.004), (*b, -.004), (*b, .004), (*a, .004)], 0x6d7080, (a[0] + b[0], a[1] + b[1], 0))
     poly(k, [(.008, .048, -.0055), (.03, .048, -.0055), (.03, .068, -.0055), (.008, .068, -.0055)], 0x2a2b33, (0, 0, -1))
 
+def drill(k):
+    """a cordless drill for whoever builds (src/world/elvabuilder.js): the middle of its grip at 0, its bit forward, the battery under the hand; no maker's name"""
+    loose(k); BODY, DARK = 0x3f7f86, 0x2b2c30; rod = lambda v0, v1, r0, r1, c, n=12, y=.082: turned(k, [(.0001, v0), (r0, v0 + .001), (r1, v1 - .001), (.0001, v1)], n, c, 0, y, to='body', axis='v')
+    rod(-.075, -.062, .024, .031, DARK); rod(-.062, .05, .032, .033, BODY, 14); rod(.05, .075, .033, .024, DARK, 14); rod(.075, .112, .021, .019, 0x4a4b50); rod(.112, .125, .017, .008, 0x8f9499); rod(.12, .196, .0032, .0032, 0xb9bdc2, 6)
+    lump(k, 'body', (0, -.004, .004), (.0165, .022, .062), BODY, e=.5, n=(12, 6), tilt=.12); lump(k, 'body', (0, -.021, .004), (.012, .009, .05), DARK, e=.6, n=(10, 5), tilt=.12); lump(k, 'body', (0, .024, .038), (.006, .008, .014), 0xc4553a, e=.6, n=(8, 5))
+    lump(k, 'body', (0, .008, -.066), (.031, .05, .012), BODY, e=.25, n=(16, 4)); lump(k, 'body', (0, .01, -.09), (.034, .058, .018), DARK, e=.22, n=(16, 4)); lump(k, 'body', (.0325, .01, -.088), (.003, .03, .008), 0xc9c4b8, e=.3, n=(8, 4))
+
 UNITS = [('phone', ['phone'], phone, ('body',)), ('rack', ['rack'], rack, ('rack', 'plates', 'soft')), ('tree', ['tree'], tree, ('rack', 'plates')), ('floor', ['floor'], floor, ('mat', 'soft')), ('bar', ['bar'], barbell, ('bar', 'plates')),
          ('rackfar', ['rack'], afar(lambda k: (rack(k), tree(k), floor(k))), ('rack', 'plates', 'soft', 'mat')), ('barfar', ['bar'], afar(barbell), ('bar', 'plates')), ('basketfar', ['basket'], afar(basket), ('body', 'chains')),
-         ('basket', ['basket'], basket, ('body', 'chains')), ('disc', ['disc'], disc, ('disc', 'print')), ('bag', ['bag'], bag, ('body',)),
+         ('drill', ['drill'], drill, ('body',)), ('basket', ['basket'], basket, ('body', 'chains')), ('disc', ['disc'], disc, ('disc', 'print')), ('bag', ['bag'], bag, ('body',)),
          ('chair', ['chair'], chair, ('frame', 'soft')), ('sidetable', ['sidetable'], sidetable, ('frame',)), ('glass', ['glass'], glass, ('body', 'clear', 'own')), ('drinks', ['drinks'], drinks, ('body', 'clear'))]
 def ahead(fn):
     """v forward is the game's -z, where street.py's file has it as z"""

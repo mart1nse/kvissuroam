@@ -326,3 +326,8 @@ The University's main building (`ulikoolhall.py`; its whole outside is `ulikool.
 columns, the lobby round the great stair, out to the yard by either of its two doors and on to Jakobi through the gate; through two arches into the Art Museum in the Jakobi side, whose hall of
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
+
+The market hall (`turg.py`, the whole house, outside and in; the survey's block is hidden): in by the glazed way on the river's side, by Vabaduse or by the goods' end, round four blocks of stalls under the
+gallery, down a ramp into the fish hall and out by its own door. Outline, heights, windows, roofs and the river side's glazed way are the house's (laser flight, slanted air photographs); that it has a gallery round
+one great hall, how high its ceiling is and how big the two halls are is told by a study of the house (TalTech, digikogu.taltech.ee). Guessed: pillars, the gallery's width, stalls, the ramp's place, the
+goods' door and how wide the doors are. `keskus.js` keeps its painted fronts for `?blender=0`. Route `turg`.

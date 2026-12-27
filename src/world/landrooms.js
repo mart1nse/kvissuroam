@@ -11,9 +11,9 @@ import { LIT_GLSL, ROOM, ROOM_GLSL, ROOMS, hash } from './rooms.js';
 export const STEPS = 250;                                        // (a corner's figures: 4 mm)
 export const SPLIT = 1.55, SHOP = 3;                             // (half as wide as a room, a shop: a wide window is several)
 // homes on the upper floors (a ship's cabins); elsewhere offices
-const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|kallio|^tori|kappeli|thunder|star$|silja|viking|vabafronts|oldtown|trisbrali|kalnciema|^tapa-(lai|pikk|valve|pollu|linn|meie|yleviste)|^(alberta\d|elizabetes|kuuni7|veski5|kuperjanovi5|tyymian|lai34|aksi.*|pargi.*|pollu.*|vahe|pilli|keskus|viljandi)$/;
+const HOMES = /aleksi|kaivokatu|kauppatori|asematori|asemaaukio|^tori|kappeli|thunder|star$|silja|viking|vabafronts|oldtown|trisbrali|kalnciema|^tapa-(lai|pikk|valve|pollu|linn|meie|yleviste)|^(alberta\d|elizabetes|kuuni7|veski5|kuperjanovi5|tyymian|lai34|aksi.*|pargi.*|pollu.*|vahe|pilli|keskus|viljandi)$/;
 // trains, trams and what stands at a fair have no rooms
-const NONE = /^(rolling|railcars|metro|life|linnanmaki|vantaa|army|harbour|lennusadam|maarja|jaani|katoliku|kirik|linnus|lava|kevili|laulu|laululava|things|fkthings|pit|paddock|tapa(cross|paddock|-train|-vedur|-wagons|-perroon|-oigeusu|-jakobi)|tv.*|doms|petera|jana|gertrude|katedrale|bastejkalns|brivibas|zviedruvarti|river|ships|lines|(vansu|salu|akmens|dienvidu|dzelzcels|kruunu)\d|bik.*|velodrome|start|elva35b|elis|muur-.*|sild|.*in)$/;
+const NONE = /^(rolling|railcars|metro|life|linnanmaki|vantaa|army|harbour|lennusadam|maarja|jaani|katoliku|kirik|linnus|kallio|temppeli|uspenski|hmlkirkko|vanaja|lava|kevili|laulu|laululava|things|fkthings|pit|paddock|tapa(cross|paddock|-train|-vedur|-wagons|-perroon|-oigeusu|-jakobi)|tv.*|doms|petera|jana|gertrude|katedrale|bastejkalns|brivibas|zviedruvarti|river|ships|lines|(vansu|salu|akmens|dienvidu|dzelzcels|kruunu)\d|bik.*|velodrome|start|elva35b|elis|muur-.*|sild|.*in)$/;
 
 // (a house whose lamps are mostly on: Vantaa's race control)
 const OWN = { vantaahouses: 12 };

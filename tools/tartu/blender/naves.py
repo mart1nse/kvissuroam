@@ -251,17 +251,18 @@ def dais(k, poly, y0, y1, col, part='lit slabs', stairs=2, tread=0.35, stop=True
 
 # ---------------------------------------------------------------- its doors, and the end of such a recipe
 def gate(d, shape=None, leaf=0x7a5238, thick=0.9, col=None, frame=None, leaves=True, part='lit wood', glow=(0x4a3a2c, 0x9c7a50, 0x86684a)):
-    """A doorway cut through an old wall (d: a `door`): the wall's own depth, two leaves folded back into the hall, and the lit sheet that stands for the inside from afar."""
+    """A doorway cut through an old wall (d: a `door`): the wall's own depth, two leaves folded back into the hall (leaves='flat': right round against its wall, where
+    a car has to turn at once), and the lit sheet that stands for the inside from afar."""
     l, a, b, y, h = d['line'], d['s'] - d['w'] / 2, d['s'] + d['w'] / 2, d['floor'], d['head']; shape = shape or sheet(a, b, y, h); k = kit('in'); b0, b1 = shape.bounds[1], shape.bounds[3]
     face(kit('far'), 'lit render', l, shape, 9.0, lambda u, v, w: mixed(glow[0], glow[1], (w - b0) / (b1 - b0) * 2) if w < (b0 + b1) / 2 else mixed(glow[1], glow[2], (w - b0) / (b1 - b0) * 2 - 1), -thick)
     if col is not None: reveal(k, l, shape, 0.0, thick, col, foot=False)
     if leaves:
         for s, e in ((a, -1), (b, 1)):
-            m = Line(l.p(s + e * 0.06, -thick), l.p(s + e * 0.06, -thick - d['w'] / 2 * 0.96), (-e * l.d[0], -e * l.d[1])); t = min(b1, h) - 0.05
+            flat = leaves == 'flat'; m = Line(l.p(s + e * 0.06, -thick - 0.1), l.p(s + e * (0.06 + d['w'] / 2 * 0.96), -thick - 0.1), l.I[:2]) if flat else Line(l.p(s + e * 0.06, -thick), l.p(s + e * 0.06, -thick - d['w'] / 2 * 0.96), (-e * l.d[0], -e * l.d[1])); t = min(b1, h) - 0.05
             for o0, o1 in ((-0.09, 0.0),): m.block(k, part, 0, m.L, o0, o1, y + 0.03, t, leaf, 'b')
             for i in (0, 1):
                 for j in range(3): g = (t - y - 0.4) / 3; m.block(k, part, m.L * (0.08 + 0.46 * i), m.L * (0.46 + 0.46 * i), 0.0, 0.035, y + 0.2 + g * j, y + 0.08 + g * (j + 1), dim(leaf, 1.14), 'i')
-            post(*m.p(m.L / 2, -0.05), 0.08, m.L / 2, t, l.d)
+            if not flat: post(*m.p(m.L / 2, -0.05), 0.08, m.L / 2, t, l.d)
     sill(d)
 def sill(d, col=0x9b968e, part='concrete'):
     """The ramp from the threshold down to the ground before it."""

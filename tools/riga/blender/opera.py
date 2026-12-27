@@ -148,7 +148,10 @@ for v in np.linspace(B0 + 2, B1 - 2, 16):
 # ================================================================ the portico: five deep openings, a balcony, six Ionic columns, the gable
 P0, P1, PV = 1.9, 20.5, 12.7; FL = 10.9; X = [M_ + 0.05 + 3.35 * (i - 2.5) for i in range(6)]
 F = wall((P0, PV), (P1, PV), 5.0, FL, LOW, yg=lambda s: gy(P0 + s, PV + 0.6))
-for i in range(5): F.win(X[i] + 1.675 - P0, 1.9, 6.12, 9.7, panes=(2, 3), frame=DOOR, fw=0.12, depth=1.7, sill=None, curtain=False, lit=True, tone=0xffe2b4)
+DW, DG = 2.6, -46.1                                                                # (open for a car, operain.py: the middle door, 2.6 m where the real one is 1.9, and a gate of the scene dock on the side street)
+for i in range(5):
+    if i == 2: F.cut(X[i] + 1.675 - P0, DW, 5.0, 10.0, depth=1.8, floor=False)
+    else: F.win(X[i] + 1.675 - P0, 1.9, 6.12, 9.7, panes=(2, 3), frame=DOOR, fw=0.12, depth=1.7, sill=None, curtain=False, lit=True, tone=0xffe2b4)
 F.zone(5.0, 6.75, FOOT, 'stone'); F.string(0, F.L, 6.72, TRIM, 0.12, 0.05); F.done(ends='', cap=False)
 for side, a, b in ((1, (P1, PV), (P1, V1)), (-1, (P0, V1), (P0, PV))):
     F = wall(a, b, 5.0, FL, LOW, yg=lambda s: 5.7); F.win(F.L / 2, 2.2, 6.4, 9.7, panes=(2, 3), frame=DOOR, fw=0.1, depth=0.5, sill=None, curtain=False, lit=True, tone=0xffe2b4); F.zone(5.0, 6.75, FOOT, 'stone'); F.string(0, F.L, 6.72, TRIM, 0.12, 0.05); F.done(ends='', cap=False)
@@ -252,6 +255,7 @@ key(F, 0.3, L - 0.3, 11.12)
 D = {0: 6.0, 1: 6.0, 9: 7.55}
 for i, s in enumerate(xs):
     if i in D: F.door(s, 1.6, D[i] - 0.02, D[i] + 3.2, col=DOOR, light=0.2, depth=0.35, case=0.18, cc=TRIM, cp=0.07, kind='panel')
+    elif i == 11: F.cut(4.2 - DG, 3.4, 5.0, 9.2, depth=0.7, floor=False)
     else: F.win(s, 1.05, 7.5, 9.6, panes=(2, 3), frame=FRAME, depth=0.32, case=0.0, sill=0xd8d2c6, curtain=False, bar=0.03)
 F.done(ends='', cap=False); F.k = f
 for i in (0, 1, 9):
@@ -398,7 +402,8 @@ for i in range(300):
 
 # ================================================================ what a car meets, what the map leaves out
 OUT = [(P0, PV), (P1, PV), (P1, V1), (U1, V1), (U1, 4.2), (31.2, 4.2), (31.2, -53.0), (24.8, -53.0), (24.8, -56.4), (20.5, -56.4), (20.5, -72.7)] + p[::-1] + [(2.0, -72.7), (2.0, -59.1), (-21.0, -59.7), (-31.2, -59.7), (-31.2, -44.7), (-37.4, -44.7), (-37.4, -28.0), (-38.0, -28.0), (-38.0, -20.8), (-31.2, -20.8), (-31.2, -1.1), (-33.8, -1.1), (-33.8, 19.2), (-27.4, 19.2)] + [(pc[0] + 3.1 * math.cos(math.radians(a)), pc[1] + 3.1 * math.sin(math.radians(a))) for a in (150, 120, 90, 60, 30, 0)] + [(-20.5, 19.2), (-20.5, -2.0), (-8.8, -2.0), (-8.8, 4.2), (U0, 4.2), (U0, V1), (P0, V1), (P0, PV)]
-for a, b in zip(OUT, OUT[1:]):
+MD = X[2] + 1.675; OPEN = [((P0, PV), (MD - DW / 2, PV)), ((MD + DW / 2, PV), (P1, PV)), ((31.2, 4.2), (31.2, DG + 1.7)), ((31.2, DG - 1.7), (31.2, -53.0))]
+for a, b in [e for e in zip(OUT, OUT[1:]) if e not in (((P0, PV), (P1, PV)), ((31.2, 4.2), (31.2, -53.0)))] + OPEN:
     if math.hypot(a[0] - b[0], a[1] - b[1]) > 0.3: S.wall(W(*a), W(*b), top=16.0, half=0.15)
 q_ = [(-26.3, -62.9), (-2.0, -62.9), (-2.0, -100.0), (-26.3, -100.0), (-26.3, -62.9)]
 for a, b in zip(q_, q_[1:]): S.wall(W(*a), W(*b), top=11.0, half=0.15)

@@ -10,6 +10,9 @@ export const DRIVES = {
   melngalvji: {
     'the great door, through the arches, round the festival hall, the side street': [[9.9, 18], [8.9, 10], [8.2, 5], [6.8, 0.6], [6.8, -5], [8, -14], [12, -15], [16, -12.6], [20, -12.3], [24, -12.3], [31, -12.4]],
   },
+  opera: {
+    'the portico, the foyer, down the stalls, over the pit, across the stage, out by the scene dock': [[11.2, 24], [11.2, 15], [11.2, 8], [11.2, 0], [11.2, -10], [11.2, -20], [11.2, -28], [11.2, -36], [12.5, -42], [16, -45.4], [21, -46.1], [28, -46.1], [36, -46.1]],
+  },
   tirgusb: {
     'in from the canal, over the cross street, down a side aisle, out to the market': [[0, -3], [0, 6], [0, 20], [1.5, 25.5], [5, 28], [7.3, 32], [7.5, 40], [7.1, 46], [4.5, 49.5], [1.2, 52.5], [0, 57], [0, 80]],
   },
@@ -25,4 +28,4 @@ export const DRIVES = {
   },
 };
 export const ROOFS = {};
-export const SHORT = {};
+export const SHORT = { opera: { stage: 4.5 } };

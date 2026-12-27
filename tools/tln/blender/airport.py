@@ -120,6 +120,8 @@ EY = lambda x: 54.5 - 0.418 * (x - RID1)
 LOW = 53.75; LW, LE = FOOT + (LOW - 50) / 0.6543, RID1 + (54.5 - LOW) / 0.418
 RTOP = 63.7
 WAY0, WAY1, WALLX = 5184.3, 5293.0, -2637.4                # (the arcade before the doors, its back wall)
+DOORS, HEAD = [5196.0, 5222.5, 5259.5], 47.3               # (its three doors, open on the hall behind: airportin.py; how high)
+ENDW, ENDH, ENDL = 7.0, 48.0, 24.0                         # (the way out of the glass room at the pier's end, down a ramp to the apron: made up)
 
 
 def term(k, f):
@@ -232,7 +234,7 @@ def term(k, f):
     for z in (WAY0, WAY1): panes(k, f, (G, z), (WALLX, z), (0, 1 if z == WAY0 else -1), DECK, 48.12, seed=int(z), rail=(47.2,), glow=0.7)
     flat(k, 'metal', [(FX + 0.1, WAY0), (WALLX, WAY0), (WALLX, WAY1), (FX + 0.1, WAY1)], 48.12, 0x33363d, -1, cell=9); flat(k, 'metal', [(FX, ZA), (G, ZA), (G, WAY0), (FX, WAY0)], 48.12, 0x33363d, -1); flat(k, 'metal', [(FX, WAY1), (G, WAY1), (G, ZC), (FX, ZC)], 48.12, 0x33363d, -1)
     flat(k, 'pavers', [(FX, WAY0), (WALLX, WAY0), (WALLX, WAY1), (FX, WAY1)], DECK + 0.03, 0xb9a79c, cell=6)
-    doors = [5196.0, 5222.5, 5259.5]; wave0, wave1 = 5264.0, 5291.5; at = WAY0
+    doors = DOORS; wave0, wave1 = 5264.0, 5291.5; at = WAY0
     for i, z in enumerate(doors):
         panes(k, f, (WALLX, at), (WALLX, z - 3), (-1, 0), DECK, 48.12, seed=40 + i, rail=(47.0,), glow=0.9); at = z + 3; portal(k, f, z)
     panes(k, f, (WALLX, at), (WALLX, wave0), (-1, 0), DECK, 48.12, seed=47, rail=(47.0,), glow=0.9)
@@ -253,9 +255,11 @@ def term(k, f):
         for x, sg in ((x0, -1), (x1, 1)): k.face('plaster', [(x, z - 0.45, 47.0), (x, z + 0.45, 47.0), (x, z + 1.75, 48.12), (x, z - 1.75, 48.12)], 0x5e4b45, (sg, 0, 0))
     for i, z in enumerate(range(int(WAY0) + 2, int(WAY1), 3)):                       # (ceiling lights, benches, bins, bollards)
         f.box('lamp', FX + 1.9, FX + 2.2, z - 0.15, z + 0.15, 48.09, 48.12, LAMP, 't', True)
-        if i % 4 == 1: f.box('wood', WALLX - 0.75, WALLX - 0.25, z - 1.1, z + 1.1, DECK + 0.4, DECK + 0.48, 0x8a5a44, ''); [f.box('metal', WALLX - 0.7, WALLX - 0.3, z + o - 0.05, z + o + 0.05, DECK, DECK + 0.4, WHITE) for o in (-0.9, 0.9)]
-        if i % 4 == 3: f.lathe('metal', WALLX - 0.6, z + 1, [(0.24, DECK), (0.24, DECK + 0.8), (0.27, DECK + 0.82), (0.2, DECK + 0.95)], 0x9aa0a6, 8)
-        for o in (0, 1.5): f.lathe('metal', FX - 0.12, z + o, [(0.07, DECK), (0.07, DECK + 0.85), (0.05, DECK + 0.9)], BLACK, 6)
+        clear = all(abs(z - d) > 5.5 for d in DOORS)
+        if i % 4 == 1 and clear: f.box('wood', WALLX - 0.75, WALLX - 0.25, z - 1.1, z + 1.1, DECK + 0.4, DECK + 0.48, 0x8a5a44, ''); [f.box('metal', WALLX - 0.7, WALLX - 0.3, z + o - 0.05, z + o + 0.05, DECK, DECK + 0.4, WHITE) for o in (-0.9, 0.9)]
+        if i % 4 == 3 and clear: f.lathe('metal', WALLX - 0.6, z + 1, [(0.24, DECK), (0.24, DECK + 0.8), (0.27, DECK + 0.82), (0.2, DECK + 0.95)], 0x9aa0a6, 8)
+        for o in (0, 1.5):
+            if all(abs(z + o - d) > 3.6 for d in DOORS): f.lathe('metal', FX - 0.12, z + o, [(0.07, DECK), (0.07, DECK + 0.85), (0.05, DECK + 0.9)], BLACK, 6)
     ends(k, f)
 
 
@@ -279,14 +283,13 @@ def roofglass(k, f, x0, x1, z0, z1):
 
 
 def portal(k, f, z):
-    """A glass porch before the back wall, its sliding doors open on a lit hall."""
+    """A glass porch before the back wall, open from side to side: a car goes in through it."""
     x0, x1, a, b, h = WALLX - 1.7, WALLX, z - 3, z + 3, 47.55
-    for zz, s in ((a, -1), (b, 1)): panes(k, f, (x0, zz), (x1, zz), (0, s), DECK, h, 1.7, glow=0.9, seed=int(zz))
-    panes(k, f, (x0, a), (x0, z - 1.3), (-1, 0), DECK, h, 1.7, seed=5, rail=(47.0,), glow=1.0); panes(k, f, (x0, z + 1.3), (x0, b), (-1, 0), DECK, h, 1.7, seed=6, rail=(47.0,), glow=1.0)
-    k.face('glass', [(x0 + 0.25, z - 1.3, DECK), (x0 + 0.25, z + 1.3, DECK), (x0 + 0.25, z + 1.3, 47.0), (x0 + 0.25, z - 1.3, 47.0)], lambda x, zz, y: 0xffe2b4 if y > 46 else 0x9c8f80, (-1, 0, 0))
-    k.box('metal', x0 - 0.12, x1, a - 0.1, b + 0.1, h, h + 0.25, STEEL, ''); f.box('metal', x0 - 0.1, x0 + 0.3, z - 1.4, z + 1.4, 47.0, 47.3, STEEL, '')
-    for zz in (z - 0.75, z + 0.75): f.box('metal', x0 + 0.1, x0 + 0.16, zz - 0.03, zz + 0.03, DECK, 47.0, STEEL, '')
-    f.box('metal', x0 - 0.5, x0 - 0.42, z + 1.6, z + 2.6, 46.9, 47.35, AMBER, '')
+    for zz, s in ((a, -1), (b, 1)):
+        panes(k, f, (x0, zz), (x1, zz), (0, s), DECK, h, 1.7, glow=0.9, seed=int(zz)); k.face('glass', [(x0, zz - s * 0.06, DECK), (x1, zz - s * 0.06, DECK), (x1, zz - s * 0.06, h), (x0, zz - s * 0.06, h)], lambda x, q, y: 0xd9c3a0 if y > 46 else 0x8f8a84, (0, -s, 0))
+        k.box('metal', x0 - 0.06, x0 + 0.06, zz - 0.09, zz + 0.09, DECK, h, STEEL, 'bt')
+    k.box('metal', x0 - 0.12, x1, a - 0.1, b + 0.1, h, h + 0.25, STEEL, ''); k.box('metal', x0 - 0.1, x0 + 0.1, a, b, HEAD, h, STEEL, 't'); k.face('metal', [(x0, a, h - 0.02), (x1, a, h - 0.02), (x1, b, h - 0.02), (x0, b, h - 0.02)], 0x6a6f78, (0, 0, -1))
+    f.box('metal', x0 - 0.5, x0 - 0.42, b + 0.4, b + 1.4, 46.9, 47.35, AMBER, '')
 
 
 def ends(k, f):
@@ -448,8 +451,10 @@ def pier(k, f):
     k.face('concrete', R, wear(FELT), (0, 0, 1))
     for (a, b, y), (c, d, w) in zip(R, R[1:]):
         L = math.hypot(c - a, d - b); n = ((d - b) / L, -(c - a) / L); g = 40.0
-        k.face('metal', [(a, b, y - 1.0), (c, d, w - 1.0), (c, d, w + 0.12), (a, b, y + 0.12)], 0x41474f, (*n, 0)); k.face('plaster', [(a, b, 43.9), (c, d, 43.9), (c, d, 45.0), (a, b, 45.0)], AMBER, (*n, 0)); k.face('concrete', [(a, b, g), (c, d, g), (c, d, 43.9), (a, b, 43.9)], wear(0x8f949a), (*n, 0))
-        panes(k, f, (a, b), (c, d), n, 45.0, min(y, w) - 1.0, 2.0, seed=int(L), glow=0.95, rail=(47.6,), foot=0)
+        k.face('metal', [(a, b, y - 1.0), (c, d, w - 1.0), (c, d, w + 0.12), (a, b, y + 0.12)], 0x41474f, (*n, 0)); k.face('concrete', [(a, b, g), (c, d, g), (c, d, 43.9), (a, b, 43.9)], wear(0x8f949a), (*n, 0)); w0, w1 = 5230.0 - ENDW / 2, 5230.0 + ENDW / 2
+        for (p, q), (r, t) in ([((a, b), (a, w0)), ((a, w1), (c, d))] if a == c else [((a, b), (c, d))]):      # (its doors to the apron stand open)
+            k.face('plaster', [(p, q, 43.9), (r, t, 43.9), (r, t, 45.0), (p, q, 45.0)], AMBER, (*n, 0)); panes(k, f, (p, q), (r, t), n, 45.0, min(y, w) - 1.0, 2.0, seed=int(L), glow=0.95, rail=(47.6,), foot=0)
+        if a == c: panes(k, f, (a, w0), (a, w1), n, ENDH, min(y, w) - 1.0, 2.0, seed=5, glow=0.95, foot=0); k.face('plaster', [(a, w0, 43.9), (a, w1, 43.9), (a, w1, DECK + 0.02), (a, w0, DECK + 0.02)], AMBER, (*n, 0)); apron(k, f, a, w0, w1)
         if abs(y - w) > 0.5: k.face('glass', [(a, b, min(y, w) - 1.0), (c, d, min(y, w) - 1.0), (c, d, w - 1.0), (a, b, y - 1.0)], 0x8a7a68, (*n, 0))
     L = Front(k, (-2376.4, 5236.4), (-2376.4, 5223.8), 53, 50, WHITE, proud=0.0); L.sign(L.L / 2, 51.35, 'TALLINN', 1.6, WHITE, 0.18, font=BOLD)
     for z in (5225, 5227.6, 5230.2, 5232.8, 5235.4): f.bar('metal', (-2376.5, z, 50.9), (-2376.5, z, 52.0), 0.08, 0.08, GREY, 'az'); f.bar('metal', (-2376.5, z, 51.9), (-2378.2, z, 51.05), 0.06, 0.06, GREY, 'az')
@@ -504,6 +509,18 @@ def joint(k, f, x):
             k.bar('metal', R(16.0), (x + e * W(13), RZ + s * 13.0, py(13) + 0.12), 0.12, 0.12, GREEN, 'az'); k.bar('metal', (x + e * W(13), RZ + s * 13.0, py(13) + 0.12), (x + e * W(3.4), RZ + s * 3.4, py(3.4) + 0.12), 0.12, 0.12, GREEN, 'az')
         k.bar('metal', (x, RZ + s * 16, Y(16)), (x, RZ, Y(0)), 0.16, 0.16, GREEN, 'az')
         k.face('metal', [(x - W(16), RZ + s * 16, 48.3), (x + W(16), RZ + s * 16, 48.3), (x, RZ + s * 16, Y(16))], GREEN, (0, s, 0))
+
+
+def apron(k, f, x, z0, z1):
+    """The way down from the glass room's doors to the apron: a ramp of concrete between two parapets."""
+    n = 8; Y = lambda q: DECK + 0.03 + (ground(x + ENDL, (z0 + z1) / 2) - DECK - 0.03) * (q - x) / ENDL; w = 0.25
+    for i in range(n):
+        a, b = x + ENDL * i / n, x + ENDL * (i + 1) / n; k.face('concrete', [(a, z0, Y(a)), (b, z0, Y(b)), (b, z1, Y(b)), (a, z1, Y(a))], dim(CONC, 0.92 + 0.05 * (i % 2)), (0, 0, 1))
+        for z, s in ((z0 - w, -1), (z1 + w, 1)):
+            e = z - s * w; low = min(ground(a, z), ground(b, z)) - 0.5
+            k.face('concrete', [(a, z, low), (b, z, low), (b, z, Y(b) + 0.9), (a, z, Y(a) + 0.9)], wear(CONC), (0, s, 0)); k.face('concrete', [(a, e, Y(a)), (b, e, Y(b)), (b, e, Y(b) + 0.9), (a, e, Y(a) + 0.9)], CONC, (0, -s, 0)); k.face('concrete', [(a, z, Y(a) + 0.9), (b, z, Y(b) + 0.9), (b, e, Y(b) + 0.9), (a, e, Y(a) + 0.9)], PALE, (0, 0, 1))
+    for z in (z0 - w / 2, z1 + w / 2): f.bar('metal', (x, z, Y(x) + 1.15), (x + ENDL, z, Y(x + ENDL) + 1.15), 0.07, 0.07, STEEL, 'az')
+    for z in (z0 - w, z1 + w): k.face('concrete', [(x + ENDL, min(z, z + math.copysign(w, 5230 - z)), 40), (x + ENDL, max(z, z + math.copysign(w, 5230 - z)), 40), (x + ENDL, max(z, z + math.copysign(w, 5230 - z)), Y(x + ENDL) + 0.9), (x + ENDL, min(z, z + math.copysign(w, 5230 - z)), Y(x + ENDL) + 0.9)], CONC, (1, 0, 0))
 
 
 def gate(k, f, x, s, tall, n):

@@ -95,7 +95,7 @@ async function test(name) {
     const inside = (p, u, v) => { let q = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > v) !== (b[1] > v) && u < ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0]) q = !q; } return q; };
     if (!only || only === 'drives') {
       for (const d of way ? [] : PLAN.doors) {
-        const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [at(SHORT[d.name] || d.far + 6), at(1), at(-4)];
+        const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [[...at(SHORT[d.name] || d.far + 6), d.g], at(1), [...at(-4), d.y]];      // (each on its own floor: a house may stand on a deck)
         out.drives[`the door '${d.name || r1(m)}'`] = [drive(W), drive([...W].reverse())];
       }
       for (const [n, W] of Object.entries(DRIVES)) if (n.includes(way)) out.drives[n] = [drive(W), drive([...W].reverse())];

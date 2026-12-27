@@ -43,14 +43,28 @@ SEATS = (0xc7899a, 0x86a3b8, 0xd6b06a, 0x8fae94, 0x9a8fb8, 0xd99a7c)
 CLOTH = (0x2f3140, 0xe8e2d8, 0xb8788a, 0x6d86a6, 0xc9a25e, 0x7d9a7e, 0x8d6f95, 0x454a5c, 0xd9c4ae, 0xa3543f, 0xf3f0ea, 0x5b6472)
 BOLD, HEAVY, SEMI = ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % n for n in ('Bold', 'Black', 'SemiBold'))
 rnd = random.Random(26)
-K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], ice=[], under=[], hide=None, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
+K, H = {}, SimpleNamespace(zone='a', floor=0.0, ceil=4.0, head=3.6, halls=[], shops=[], doors=[], walls=[], posts=[], lamps=[], roofs=[], holes=[], base=[], extra=[], cuts=[], dig=[], pools=[], ice=[], under=[], decks=[], hide=None, fat=1.0, city='tartu')      # (fat: how much broader the things on its shelves are than a small house's: one with fifty shops has twice the corners else)
 def kit(kind, zone=None): n = f'{kind}_{zone or H.zone}'; return K.setdefault(n, Kit(0.0, 61 + len(K)))
 def lerp(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
 def flat(y): return (lambda u, v: y) if not callable(y) else y          # (a height, or a plane f(u, v))
 def slope(p, q, r):
     """The plane through three points (u, v, y)."""
     a, b, c = np.linalg.solve(np.array([[*x[:2], 1.0] for x in (p, q, r)]), np.array([x[2] for x in (p, q, r)])); return lambda u, v: float(a * u + b * v + c)
-def abc(y): y = flat(y); q = [round(y(0, 0), 5), round(y(1, 0) - y(0, 0), 5), round(y(0, 1) - y(0, 0), 5)]; return q if any(q[1:]) else round(q[0], 3)
+class Round:
+    """A height that goes by the way from a middle c: a dome's (way (1, 1)), a vault's along u or v ((0, 1), (1, 0)); T: [(metres, height) ...]. In a plan as it is,
+    so a car stands on the shell itself (src/world/tartu/halls.js, `level`)."""
+    def __init__(self, c, way, T, dy=0.0): self.c, self.w, self.T = c, way, [(a, b + dy) for a, b in T]
+    def __call__(self, u, v):
+        d = math.hypot((u - self.c[0]) * self.w[0], (v - self.c[1]) * self.w[1])
+        for (a, ya), (b, yb) in zip(self.T, self.T[1:]):
+            if d <= b: return ya + (yb - ya) * (d - a) / (b - a)
+        return self.T[-1][1]
+    def less(self, d): return Round(self.c, self.w, self.T, -d)
+    def out(self): return dict(c=[round(q, 2) for q in self.c], w=list(self.w), t=[[round(a, 2), round(b, 2)] for a, b in self.T])
+def under(y, d): return y.less(d) if isinstance(y, Round) else (lambda u, v: y(u, v) - d) if callable(y) else y - d
+def abc(y):
+    if isinstance(y, Round): return y.out()
+    y = flat(y); q = [round(y(0, 0), 5), round(y(1, 0) - y(0, 0), 5), round(y(0, 1) - y(0, 0), 5)]; return q if any(q[1:]) else round(q[0], 3)
 
 
 # ---------------------------------------------------------------- lines and outlines
@@ -836,17 +850,50 @@ def strips(poly, step=3.0):
     return [[round((a + c) / 2, 2), round((b + d) / 2, 2), round((c - a) / 2, 2), round((d - b) / 2, 2)] for a, b, c, d in out]
 
 
+def sunk(floors):
+    """The nodes of the map's 2 m ground that stand up through a floor once the digs are made, each brought down as far as that takes: [[i, j, height]],
+    x = 2 i, z = 2 j. (tools/tln/groundcheck.py looks at the result.)"""
+    from shapely import contains_xy
+    C, S = math.cos(H.yaw), math.sin(H.yaw); node, down = {}, {}; D = [(p, *q) for p, *q in H.dig]
+    def g(i, j):
+        if (i, j) not in node:
+            x, z = i * 2.0, j * 2.0; h = float(mapdata.ground(x, z)); a, b = x - H.o[0], z - H.o[1]; u, v = a * C - b * S, a * S + b * C
+            for p, y, *up in D:
+                if ((up and up[0]) or h > y) and contains_xy(p, u, v): h = y
+            node[i, j] = h
+        return node[i, j]
+    best = {}
+    for f in floors:
+        p = Polygon(f['p']).buffer(-0.06); y = f['y'] if isinstance(f['y'], list) else [f['y'], 0, 0]
+        if p.is_empty: continue
+        a0, b0, a1, b1 = p.bounds; U, V = np.meshgrid(np.arange(a0 + 0.02, a1, 0.7), np.arange(b0 + 0.02, b1, 0.7)); ok = contains_xy(p, U, V)
+        for u, v in zip(U[ok], V[ok]): k = (round(u / 0.35), round(v / 0.35)); h = y[0] + y[1] * u + y[2] * v; best[k] = max(best.get(k, (0, 0, -99)), (u, v, h), key=lambda q: q[2])
+    for turn in range(40):
+        left = 0
+        for u, v, y in best.values():
+            x, z = world(u, v); i, j = math.floor(x / 2), math.floor(z / 2); s, t = x / 2 - i, z / 2 - j; Q = ((i, j, (1 - s) * (1 - t)), (i + 1, j, s * (1 - t)), (i, j + 1, (1 - s) * t), (i + 1, j + 1, s * t))
+            h = sum(g(a, b) * w for a, b, w in Q)
+            if h < y + 0.01 - 0.04: continue
+            left += 1
+            for a, b, w in Q:
+                at = g(a, b)
+                if at > y - 0.12 and w > 0.02: node[a, b] = down[a, b] = max(y - 0.12, at - (h - y + 0.06) * 1.6)
+        if not left: break
+    print('sunk:', len(down), 'nodes,', left, 'left'); return [[i, j, round(y, 2)] for (i, j), y in sorted(down.items())]
+
+
 def plan(zones, free):
     P = lambda pts: [[round(p[0], 2), round(p[1], 2)] for p in pts]; ring_ = lambda g: P(g.exterior.coords[:-1]); floors, ceils = [], []
     for h in H.halls:
-        f = h['plane']; y = [round(q, 5) for q in ((f(0, 0), f(1, 0) - f(0, 0), f(0, 1) - f(0, 0)) if f else (h['floor'], 0, 0))]; floors.append(dict(p=ring_(h['poly']), y=y if any(y[1:]) else y[0])); ceils.append(dict(p=ring_(h['poly']), y=abc(lambda u, v, c=flat(h['y']): c(u, v) - 0.1))) if h['ceil'] is not None else None
-    for p, f, c in H.base or [(H.low, H.floor, H.ceil)]: floors.append(dict(p=P(p), y=f)); ceils.append(dict(p=P(p), y=round(c - 0.1, 2)))      # (under the shops too)
+        f = h['plane']; y = [round(q, 5) for q in ((f(0, 0), f(1, 0) - f(0, 0), f(0, 1) - f(0, 0)) if f else (h['floor'], 0, 0))]; floors.append(dict(p=ring_(h['poly']), y=y if any(y[1:]) else y[0])); ceils.append(dict(p=ring_(h['poly']), y=abc(under(h['y'], 0.1)))) if h['ceil'] is not None or h.get('cam') else None
+    for p, f, c in H.base or [(H.low, H.floor, H.ceil)]: floors.append(dict(p=P(p), y=f)); ceils.append(dict(p=P(p), y=abc(under(c, 0.1))))      # (under the shops too)
     floors = [f for i, f in enumerate(floors) if f not in floors[:i]]      # (a street is laid twice: once for its floor, once for its ceiling's height)
-    for g, y in H.under: ceils.append(dict(p=ring_(g), y=round(y, 2)))      # (outside, under a deck or a roof one drives beneath)
+    for g, y in H.under: ceils.append(dict(p=ring_(g), y=abc(y)))      # (outside, under a deck or a roof one drives beneath)
     d = [dict(name=q['name'], a=P([q['line'].p(q['s'] - q['w'] / 2 - 0.1)])[0], d=[round(x, 5) for x in q['line'].d], n=[round(x, 5) for x in q['line'].n], w=round(q['w'] + 0.2, 2), far=q['far'], y=q['floor'], g=round(q['g'] - 0.04, 3)) for q in H.doors]
     a0, b0, a1, b1 = H.poly.bounds; c = ((a0 + a1) / 2, (b0 + b1) / 2); r = math.hypot(a1 - a0, b1 - b0) / 2; balls = {z: [round(q, 1) for q in (u, y, v, s)] for z, (u, v, y, s) in (zones or {}).items()} or {'': [round(q, 1) for q in (c[0], H.floor + 4, c[1], r)]}
     hide = P((H.hide or H.poly.buffer(0.7, join_style=2)).exterior.coords[:-1])
-    out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
+    out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, **(dict(decks=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.decks]) if H.decks else {}), roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, balls=balls, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
+    if H.city != 'tartu' and (N := sunk(floors)): out['sunk'] = N
     f = os.path.join(ROOT, 'src', 'world', *(['tartu', f'{H.name}plan.json'] if H.city == 'tartu' else [H.city, 'halls', f'{H.name}.json'])); os.makedirs(os.path.dirname(f), exist_ok=True)
     with open(f, 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')
     print('plan:', len(H.walls), 'walls', len(H.posts), 'posts', len(H.doors), 'doors', len(out['free']), 'boxes')

@@ -25,14 +25,36 @@ const frame = (PLAN) => {
 };
 // (an outline with the box round it, asked first)
 const shape = (p) => { const u = p.map((q) => q[0]), v = p.map((q) => q[1]); return { p, a: Math.min(...u), b: Math.max(...u), c: Math.min(...v), d: Math.max(...v) }; };
-// (a height, or a plane [y, a metre of u, a metre of v])
-const level = (y, u, v) => (typeof y === 'number' ? y : y[0] + y[1] * u + y[2] * v);
+// (a height, or a plane [y, a metre of u, a metre of v], or a dome's or a vault's own curve: { c: its middle, w: which ways count, t: [[metres from there, height] ...] })
+const level = (y, u, v) => (typeof y === 'number' ? y : y.t ? curve(y, u, v) : y[0] + y[1] * u + y[2] * v);
+function curve({ c, w, t }, u, v) {
+  const a = (u - c[0]) * w[0], b = (v - c[1]) * w[1], d = Math.sqrt(a * a + b * b);
+  for (let i = 1; i < t.length; i++) if (d <= t[i][0]) return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (d - t[i - 1][0])) / (t[i][0] - t[i - 1][0]);
+  return t[t.length - 1][1];
+}
 const inside = (s, u, v) => u > s.a && u < s.b && v > s.c && v < s.d && within(s.p, u, v);
 
 // a city's list of such houses (src/world/<city>/halls.js, a line each: { plan, houses, also }): hallsWorld says them as the page starts, createHalls
 // sets them down. A house without `houses` stands inside a landmark that another recipe draws from outside.
 export const hallsOf = (LIST) => ({
   hallsWorld() { for (const m of LIST) hallHouse(m.plan, m.houses, m.also); },
+  // (the map's lamps, signs and bins that would stand in one of their doorways or right before it, by their ids: createProps' `clear`)
+  hallsClear(data) {
+    const out = new Set();
+    for (const { plan } of LIST) {
+      const { O, X, Z } = frame(plan), D = plan.doors.map((d) => ({ x: X(d.a[0], d.a[1]), z: Z(d.a[0], d.a[1]), dx: X(d.a[0] + d.d[0], d.a[1] + d.d[1]) - X(d.a[0], d.a[1]), dz: Z(d.a[0] + d.d[0], d.a[1] + d.d[1]) - Z(d.a[0], d.a[1]), w: d.w }));
+      const reach = 45 + Math.max(...plan.hide.map((p) => Math.hypot(p[0], p[1])));
+      for (const [key, a] of Object.entries(data.sectors)) for (let k = 0; k < a.length; k += data.stride) {
+        const x = a[k + 1], z = a[k + 2];
+        if (Math.abs(x - O[0]) > reach || Math.abs(z - O[1]) > reach) continue;
+        for (const d of D) {
+          const s = (x - d.x) * d.dx + (z - d.z) * d.dz, o = Math.abs((x - d.x) * d.dz - (z - d.z) * d.dx);
+          if (s > -0.6 && s < d.w + 0.6 && o < 14) out.add(`${key}:${k / data.stride}`);
+        }
+      }
+    }
+    return out;
+  },
   createHalls(scene, world, options) {
     const halls = LIST.map((m) => createHall(scene, world, m.plan, options));
     return {
@@ -60,8 +82,8 @@ const LOOK = (shadows, touch) => {
 export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null } = {}) {
   const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `${PLAN.dir || 'tartu/bake'}/${name}`, [mu, mv] = PLAN.mid || [0, 0];      // (mid: where a long house's shapes are set out from)
   // ---- what a car meets
-  const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
-  const doors = PLAN.doors, top = Math.max(...ceils.flatMap((c) => c.p.map(([u, v]) => level(c.y, u, v))));
+  const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), decks = (PLAN.decks || []).map((d) => ({ ...shape(d.p), y: d.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
+  const doors = PLAN.doors, top = Math.max(...ceils.flatMap((c) => (c.y.t ? c.y.t.map((q) => q[1]) : c.p.map(([u, v]) => level(c.y, u, v)))));
   const floorY = (u, v) => {
     for (let i = 0; i < doors.length; i++) {
       const d = doors[i], a = u - d.a[0], b = v - d.a[1], s = a * d.d[0] + b * d.d[1], t = a * d.n[0] + b * d.n[1];
@@ -70,12 +92,13 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (inside(f, u, v)) return level(f.y, u, v); }
     return -Infinity;
   };
-  const roofY = (u, v) => { let y = -Infinity; for (let i = 0; i < roofs.length; i++) if (inside(roofs[i], u, v)) y = Math.max(y, level(roofs[i].y, u, v)); return y; };
+  const highest = (list) => (u, v) => { let y = -Infinity; for (let i = 0; i < list.length; i++) if (inside(list[i], u, v)) y = Math.max(y, level(list[i].y, u, v)); return y; };
   const ceilY = (u, v, y) => { if (y < top) for (let i = 0; i < ceils.length; i++) if (inside(ceils[i], u, v)) { const c = level(ceils[i].y, u, v); if (y < c) return c; } return Infinity; };
   const xs = PLAN.hide.map(([u, v]) => X(u, v)), zs = PLAN.hide.map(([u, v]) => Z(u, v)), far = Math.max(5, ...doors.map((d) => d.far));
   const box = { x0: Math.min(...xs) - far, x1: Math.max(...xs) + far, z0: Math.min(...zs) - far, z1: Math.max(...zs) + far };
   world.addSlab({ ...box, at: over(floorY) });
-  world.addSlab({ ...box, at: over(roofY) });
+  if (decks.length) world.addSlab({ ...box, at: over(highest(decks)) });       // (a gallery or a footbridge inside, its ramp with it: under the roof, over the floor)
+  world.addSlab({ ...box, at: over(highest(roofs)) });
   world.addCeiling({ ...box, close: 0.1, at: over(ceilY) });
   world.addFree(PLAN.free.map(([u, v, hx, hz]) => ({ x: X(u, v), z: Z(u, v), yaw: PLAN.yaw, hx, hz })));           // (the map had the house as solid down to the ground)
   if (PLAN.gone.houses.length) world.dropRoofs(PLAN.gone.houses.flatMap(([, base]) => PLAN.gone.outlines.map((p) => {
@@ -98,6 +121,15 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       const raw = Math.round((d.y - G.offset) / G.scale);
       for (let r = Math.max(0, Math.ceil((d.c - s.z0) / G.res)); r < G.n && s.z0 + r * G.res <= d.d; r++) for (let c = Math.max(0, Math.ceil((d.a - s.x0) / G.res)); c < G.n && s.x0 + c * G.res <= d.b; c++)
         if ((d.up || H[r * G.n + c] > raw) && within(d.p, s.x0 + c * G.res, s.z0 + r * G.res)) H[r * G.n + c] = raw;
+    }
+  });
+  // (and single nodes that would stand up through a floor beside a wall or on a ramp: [i, j, height], 2 m a step)
+  if (PLAN.sunk) world.onSectorGround((s) => {
+    const H = s.H;
+    if (!H) return;
+    for (const [i, j, y] of PLAN.sunk) {
+      const c = i - s.x0 / G.res, r = j - s.z0 / G.res;
+      if (c >= 0 && r >= 0 && c < G.n && r < G.n) H[r * G.n + c] = Math.min(H[r * G.n + c], Math.round((y - G.offset) / G.scale));
     }
   });
   // no tree, bush, lamp or bench of the map's stands in it, nor within 5 m of a door

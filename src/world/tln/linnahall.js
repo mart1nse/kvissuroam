@@ -129,10 +129,10 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
       box(7.2, 0.4, 0.1, COL.dark, 0, -4.15, 0.2);
       for (const b of [-2.8, 1.2]) { box(0.12, 3.2, 0.12, COL.post, 4.05, b, 1.6); box(0.36, 0.26, 0.36, COL.lamp, 4.05, b, 3.3); }
       const [x, z] = at(c, 0, -0.2), [bx, bz] = at(c, 0, -3.95);
-      // (those over Rumbi tn, which passes under the promenade, stand up on its deck: `low`, a car drives under them)
-      const up = (z) => (z > 2045 && z < 2085 ? { low: R - 0.3 } : null);
-      solids.push({ x, z, yaw: YP, hx: 3.95, hz: 3.45, tall: R + 0.85 - g0(x, z), ...up(z) });
-      solids.push({ x: bx, z: bz, yaw: YP, hx: 3.6, hz: 0.3, tall: R + 0.5 - g0(bx, bz), ...up(bz) });
+      // (they stand up on the promenade's deck: `low`, a car drives under them, on Rumbi tn and in the ice hall)
+      const low = R - 0.3;
+      solids.push({ x, z, yaw: YP, hx: 3.95, hz: 3.45, tall: R + 0.85 - g0(x, z), low });
+      solids.push({ x: bx, z: bz, yaw: YP, hx: 3.6, hz: 0.3, tall: R + 0.5 - g0(bx, bz), low });
       if (jobs.late()) yield;
     }
     // the two stair hatches near the south end: a low parapet round a dark stairwell

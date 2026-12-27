@@ -24,7 +24,7 @@ roof_ = lambda a: glass(a + way)                                                
 rock = lambda a: roof_(a) - 1.75 + 0.25 * math.sin(7 * a + 1)                               # (the hall's foot)
 edge = Polygon([((roof_(a) + 2.3) * math.cos(a), (roof_(a) + 2.3) * math.sin(a)) for a in (math.radians(q) for q in range(0, 360, 12))])
 out = list(unary_union([edge, box(M - HW - 3.6, 0, M + HW + 3.6, G)]).exterior.coords)[:-1]
-begin('temppeli', C, (C[0] + math.cos(way), C[1] + math.sin(way)), out, FL, 38.0, CEIL, 38.0, city='hel'); k = kit('in'); parts.hold(0.3); H.level = 0.42
+begin('temppeli', C, (C[0] + math.cos(way), C[1] + math.sin(way)), out, FL, 38.0, CEIL, 38.0, city='hel'); k = kit('in'); parts.hold(0.3); H.bright = 0.42
 d = door('the street entrance', (M, G), 2 * HW - 1.4, 2.6, CEIL, g=FL); gate(d, leaves=False, thick=0.4)
 
 # ---------------------------------------------------------------- the floor; the way in from the street, between walls of concrete under copper

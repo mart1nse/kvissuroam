@@ -526,10 +526,17 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   const STEP = (look, sharp = [], soft = []) => ({ look, sharp, soft });
   const SOFT = Array.from({ length: Math.max(0, last - 2) }, (_, i) => i + 2);
   const APART = !!stage && apart;
-  const STEPS = !APART ? [STEP(0), STEP(1, [0]), STEP(2, [1]), STEP(3, [2]), STEP(4, [3]), STEP(-1, [4], SOFT)]
+  //
+  // Together again where the card has no room even for one of them (27 Dec 2026, Martin's race on the Thunder circuit, his line: "none 14.7, a
+  // look 20.9, a look written 21.1, blurred levels 23.3 ms" of 16.7): there each of the three costs some seven milliseconds however small it is,
+  // so fifteen frames of a round came late where six do. The same looks as often, the same picture; src/hold.js asks for it (`packed`)
+  // and gives it back if it bought nothing. Taken up where a round begins.
+  const TOGETHER = [STEP(0), STEP(1, [0]), STEP(2, [1]), STEP(3, [2]), STEP(4, [3]), STEP(-1, [4], SOFT)];
+  const SPREAD = !APART ? TOGETHER
     : phone ? [STEP(0), STEP(1), STEP(-1, [0, 1]), STEP(2), STEP(3), STEP(-1, [2, 3]), STEP(4), STEP(-1, [4], SOFT.slice(0, 1)), STEP(-1, [], SOFT.slice(1, 3)), STEP(-1, [], SOFT.slice(3))]
       : [...FACES.flatMap((_, i) => [STEP(i), STEP(-1, [i])]), STEP(-1, [], SOFT.slice(0, 1)), STEP(-1, [], SOFT.slice(1, 3)), STEP(-1, [], SOFT.slice(3, 5)), STEP(-1, [], SOFT.slice(5)), STEP(-1)];
-  const LAST = APART && !phone ? STEPS.length - 2 : STEPS.length - 1;      // (the round's last writing; a rest may follow)
+  let STEPS = SPREAD, packed = false;
+  const lastStep = () => (APART && !phone && STEPS === SPREAD ? STEPS.length - 2 : STEPS.length - 1);      // (the round's last writing; a rest may follow)
   // The change waits LAG frames after the picture's last writing (his Mac in fullscreen, 18:26 on 15 Dec 2026: the
   // frames shown twice in a recording fell at two places of the round's 15 frames, 80 of 232 over what an even
   // spread gives: the frame after the change read, for the first time, the picture the frame before had just
@@ -639,6 +646,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     // the round's step to come, and how many it has
     get step() { return step; },
     get steps() { return STEPS.length; },
+    // the round's work in few frames, not one small thing in each (from the next round on)
+    get packed() { return packed; }, set packed(v) { packed = !!v; },
     // what the last frame did of the round: 0 a look, 1 a look's face written, 2 blurred levels, -1 nothing (src/cardframes.js)
     get did() { return did; },
     // frames a round was not begun because the car stood still (for the tests)
@@ -684,6 +693,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
       // (the fade over about one round's time, as the rounds have lately taken)
       if (FADE) { sinceChange += dt; ENV_FADE.k.value = Math.min(1, sinceChange / Math.max(0.05, took)); }
       if (changeIn > 0 && --changeIn === 0) change();
+      if (step === 0) STEPS = packed ? TOGETHER : SPREAD;
       // (the round's steps come evenly over its time, one a frame at the most; what has had to wait comes the sooner)
       due = Math.min(2, due + dt * pace * STEPS.length);
       if (due < 1) return;
@@ -706,7 +716,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
       if (step === 0) begin(at, view, floor);
       if (looks) aside(() => lookStep(scene, todo.look, round));
       if (stage && writes) aside(() => writeStep(todo));
-      if (step === LAST) {
+      if (step === lastStep()) {
         aside(lastly);
         holds = true;
         rounds++;

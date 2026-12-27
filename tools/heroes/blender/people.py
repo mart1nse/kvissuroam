@@ -163,6 +163,15 @@ def boy8(drape): return son('boy8', 1.33, .135, 0xc9574f, 0x3a4260, 0xad9874, 0x
 def boy6(drape): return son('boy6', 1.19, .10, 0xecc84e, 0x6a7080, 0x6a4a30, 0x8f6843, 0xfbf3da, 0x6d5a45, 0xe8c0a8, drape, 0x7a5a3c)
 
 @who
+def builder(drape):
+    """The man who finishes the terrace behind Elva 35b (src/world/elvabuilder.js): forty, 1.80 m, lean and strong; nobody's likeness."""
+    s = Figure('builder', 1.80, 0xd9a585, gender=1, age=.62, muscle=.74, weight=.36, height=.5); h = s.h; h.fingers('R', (.95, 1.15, .6), (.4, .35)); h.fingers('L', **LOOSE)
+    s.cloth('trousers', wear.trousers, 1.07, .062, wide=(.08, .07, .07), longer=1.02, frames=30); s.cloth('top', wear.top, .95, sleeve=.6, ease=.018, arm=.011, neck=(.012, -.034), frames=32)
+    if drape: return s
+    s.wearing('trousers', 0x5a5247, 1000); s.wearing('top', 0x8f9aa6, 950); s.bare(sleeve=.4, collar=.03, tris=1900, brow=0x43352a, stubble=.3, stub=0x6b5a50, blush=.2); s.eyes(0x66808c)
+    s.shoes(0x6b4f3a, 0x3a3634, 0xb08a5c, 0x51402f, 0x6b4f3a); s.short(0x54463a, 0x85776a, length=.025); return s
+
+@who
 def mum(drape):
     s = Figure('mum', 1.69, 0xe2b59b, shod=.014, gender=0, age=.62, muscle=.45, weight=.48, height=.5, cupsize=.45); h, e, k = s.h, s.eye(), s.k; h.sit((1.25, 1.40), (.64, 1.26), (.04, -.02), (-.38, -.14)); low = min(h.V[:13380][h.bone('footR', 'toeR')[:13380] > .5][:, 1].min(), 9); h.V[:, 1] -= low - .014; h.places(); e = s.eye()
     h.fingers('R', (.5, .9, .5), (.5, .35)); h.fingers('L', **LOOSE); w = h.J['belly'][1] + .055

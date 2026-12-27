@@ -28,7 +28,7 @@ export { createJaaaeg, jaaaegWalls, jaaaegProps } from '../world/jaaaeg.js';
 export { createDiscGolf } from '../world/discgolf.js';
 export { createJaneseMaja, janeseVectors, janeseWalls } from '../world/janesemaja.js';
 export { createArhitekti, arhitektiWalls, arhitektiProps, arhitektiVectors } from '../world/arhitekti.js';
-export { createElva, elvaWalls, elvaVectors } from '../world/elva.js';
+export { createElva, elvaWalls, elvaVectors, STEAM_OWN } from '../world/elva.js';
 export { createVanemuise, vanemuiseWalls } from '../world/vanemuise.js';
 export { createPepleriVanemuise, pepleriVanemuiseWalls } from '../world/peplerivanemuise.js';
 export { createKorvekula, korveWalls, korveRoads } from '../world/korvekula.js';

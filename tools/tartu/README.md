@@ -173,6 +173,10 @@ towards the lane, v in from the road.
   furniture by the wall it stands at. The panes before it are `pane`, see-through and drawn once for all of them; inside is drawn within 70 m alone. What is in the rooms is made up.
 - What grows there and what a car meets is `src/world/elva35b.js`. The plain house of before is still in `src/world/elva.js`, for `?blender=0` and for a page whose file did not come.
 - `CITY=tartu node tools/hel/marks-test.mjs only=elva` drives at its fence, gates and walls; `tools/freeze-profile.cjs route=elva` past it.
+- Behind it (the same day; "add a terrace behind it ... a 40 year old 180cm tall man ... making the last finishing touches of building it ... a tünnisaun which is steaming"): `elva/terrass.py` has
+  the terrace, what stands on it and the barrel sauna, baked with the house. `WORK` there is where the last boards are missing; the man (`builder` in `tools/heroes/blender/people.py`, his drill in
+  `gear.py`) kneels at it by the clock all players share (`src/world/elvabuilder.js`). The steam is Estonia's own air (`STEAM_35B`, the places by hand of `src/world/ee/air.js`: another city's file
+  can say `STEAM_OWN` too). Nobody can drive onto the terrace. The photographs it was made after are private: none in the repository.
 
 ## Shopping centres and halls one drives into
 

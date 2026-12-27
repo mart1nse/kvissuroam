@@ -1,8 +1,8 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 1200660,
- "hash": "53b74dc4ed3c",
+ "bytes": 1215692,
+ "hash": "1ac892a1da52",
  "triangles": {
   "phone": 84,
   "rack": 9620,
@@ -12,6 +12,7 @@
   "rackfar": 7276,
   "barfar": 2760,
   "basketfar": 1462,
+  "drill": 948,
   "basket": 8616,
   "disc": 676,
   "bag": 1782,

@@ -129,8 +129,8 @@ def plaster(col, old=None, seed=0, amt=0.8, foot=0.7, to='wall', step=1.6):
     return lambda k, f, s0, s1, y0, y1, holes, lo, d: marks.plaster(k, f, s0, s1, y0, y1, skin, [(*h[:4],) for h in holes], lo, d, step, to)
 
 
-def lap(col, old=None, seed=0, pitch=0.16, tone=0.12, to='wood', amt=0.8, lean=0.014):
-    """Boards laid level, each leaning out over the one under it."""
+def lap(col, old=None, seed=0, pitch=0.16, tone=0.12, to='wood', amt=0.8, lean=0.014, under=0.45):
+    """Boards laid level, each leaning out over the one under it (`under`: how dark its foot is, lighter on pale boards, or it is a row of dots from afar)."""
     t = worn(col, old if old is not None else shade(col, 0.82), seed, amt)
 
     def fn(k, f, s0, s1, y0, y1, holes, lo, d):
@@ -138,7 +138,7 @@ def lap(col, old=None, seed=0, pitch=0.16, tone=0.12, to='wood', amt=0.8, lean=0
         for j in range(n):
             a, b = y0 + h * j, y0 + h * (j + 1); m = (a + b) / 2
             for p, q in apart(s0, s1, [(x[0], x[1]) for x in holes if x[2] < m < x[3]]):
-                if lean and (not lo or a < min(lo(p), lo(q))): f.quad(k, 'trim', [(p, d, a), (q, d, a), (q, d + lean, a), (p, d + lean, a)], shade(col, 0.45), (0, 0.3, -1))
+                if lean and (not lo or a < min(lo(p), lo(q))): f.quad(k, 'trim', [(p, d, a), (q, d, a), (q, d + lean, a), (p, d + lean, a)], shade(col, under), (0, 0.3, -1))
                 x = p
                 while x < q - 1e-6:                                              # (boards 2 to 5 m long, their joints never over one another)
                     e = x + 2.2 + 3.0 * rnd(seed, j, round(x, 2)); e = q if q - e < 1.2 else e

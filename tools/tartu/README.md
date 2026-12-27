@@ -312,3 +312,7 @@ north door. Checks: `node tools/tartu/malls-test.mjs jaanihall` (and `touch`), `
 The railway station (`vaksalhall.py`, outside `vaksal.py`): up the square's steps into the tall middle hall, a waiting room to the west and a buffet to the east, three doors out to the platform.
 The doors are where the house has them (widened to 3 m); no floor plan was found, so the rooms' walls and all furniture are made up. The canopy's posts stand clear of the open doors, and the
 porch's steps run out 4.9 m so that a car climbs them. From the rails nobody gets up onto the platform (0.8 m), so those drives are one way in `malls-test.mjs vaksalhall`. Route `vaksal`.
+
+The town hall (`raekodahall.py`, outside `raekoda.py`): up the front steps (5 m of them now, a car's slope) into the vestibule with its stair, through two arches a side into the visitors' room
+(south) and the pharmacy (north), out at the back between the parked cars (`ULIKOOLI_CARS` in `ulikooli.js` leaves the way free). The front door, windows and storeys are the house's; the back door, the
+walls inside and which room is whose are guessed. Route `raekoda`.

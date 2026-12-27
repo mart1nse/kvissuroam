@@ -58,6 +58,8 @@ export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, ho
 // strokes; a wash (rgba) covers nothing.
 export function covers(relief, x0, ya, x1, yb, col) {
   if (FINE_FRONTS || ROOMS) { const all = x0 < 0.02 && x1 > relief.w - 0.02; if (all && FINE_FRONTS) bandOf(relief, ya, yb, col); if (x1 - x0 > 0.5 && x1 - x0 < 200 && yb - ya > (all ? 0.55 : 0.3) && !(all && (yb - ya > 3.5 || ya < 0.05 && yb < 1.4))) relief.strokes.push([Math.max(0, x0), ya, Math.min(relief.w, x1), yb, col]); }
+  // (the thin ones too where a room is to be laid behind the panes: a painted window's bars stay before its room, src/world/frontrooms.js)
+  if (relief.bare && relief.thin.length < 4000 && Math.min(x1 - x0, yb - ya) <= 0.3 && Math.max(x1 - x0, yb - ya) > 0.4 && !(typeof col === 'string' && col.startsWith('rgba'))) relief.thin.push([x0, ya, x1, yb]);
   const W = relief.wins;
   if (!W.length || (typeof col === 'string' && col.startsWith('rgba'))) return;
   for (let k = 0; k < W.length; k++) {
@@ -327,7 +329,7 @@ function noteKit(f) {
 //   line ([s, y] points of its upper edge, or none), out (how far its eaves stand out), trim, pipe, lay (layOf's) }]
 export function* addRelief(group, fronts, late) {
   yield* addShapes(group, fronts.filter((f) => !f.relief?.bare), late);
-  yield* layRooms(group, fronts, late, FINE_FRONTS, (f, w) => paintScale() >= 1 && !!w.glass && ownEaves(f.x, f.z));
+  yield* layRooms(group, fronts, late, FINE_FRONTS, (f, w) => !FINE_FRONTS && !f.relief.bare && paintScale() >= 1 && !!w.glass && ownEaves(f.x, f.z));
 }
 function* addShapes(group, fronts, late) {
   if (FINE_FRONTS) { yield* layFronts(group, fronts, late); return; }        // (Pärnu's and Tallinn's: Blender-made parts, their phones too)

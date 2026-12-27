@@ -25,7 +25,7 @@ const glass = () => {
 };
 
 // a front's notes where it gets no shapes (a wall all of glass, a side): for its rooms alone
-export const bareRelief = () => (ROOMS ? { bare: true, wins: [], belts: [], doors: [], shops: [], panes: [], strokes: [], arcs: [], texts: [], grids: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null);
+export const bareRelief = () => (ROOMS ? { bare: true, thin: [], wins: [], belts: [], doors: [], shops: [], panes: [], strokes: [], arcs: [], texts: [], grids: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null);
 
 const typed = (n) => ({ pos: new Float32Array(n * 3), nor: new Int8Array(n * 4), col: new Uint8Array(n * 4), pane: new Int16Array(n * 4), room: new Uint16Array(n * 2), idx: new Uint16Array(n * 3), nv: 0, ni: 0, cap: n, shops: [] });
 let SPARE = null;
@@ -77,6 +77,21 @@ function between({ x0, ya, x1, yb, fw = 0.07, bars = 0, rails = 0, T }) {
   return out;
 }
 
+// the same for a pane that was painted with plain strokes: the thin ones that go across it, from side to side or from foot to head
+function cutBy(thin, x0, y0, x1, y1) {
+  const xs = [], ys = [], E = 0.06;
+  for (const t of thin) {
+    if (t[0] >= x1 || t[2] <= x0 || t[1] >= y1 || t[3] <= y0) continue;
+    const w = Math.min(t[2], x1) - Math.max(t[0], x0), h = Math.min(t[3], y1) - Math.max(t[1], y0);
+    if (t[2] - t[0] <= 0.3 && h > (y1 - y0) * 0.55 && t[0] > x0 + E && t[2] < x1 - E) xs.push([t[0], t[2]]);
+    else if (t[3] - t[1] <= 0.3 && w > (x1 - x0) * 0.55 && t[1] > y0 + E && t[3] < y1 - E) ys.push([t[1], t[3]]);
+  }
+  if (!xs.length && !ys.length || xs.length > 12 || ys.length > 12) return null;
+  const gaps = (l, a, b) => { const o = []; l.sort((p, q) => p[0] - q[0]); for (const [p, q] of l) { if (p > a) o.push([a, p]); a = Math.max(a, q); } if (b > a) o.push([a, b]); return o; };
+  const H = gaps(ys, y0, y1);
+  return gaps(xs, x0, x1).flatMap(([a, b]) => H.map(([c, d]) => [a, c, b, d]));
+}
+
 // The rooms of a place's fronts, in the place's own job after their shapes: `fronts` as addRelief has them. `fine`: panes and sashes stand
 // before the paint there (Blender's, prn/frontfine.js), else `sashes(front, window)` says where one does
 export function* layRooms(group, fronts, late, fine, sashes = () => false) {
@@ -116,12 +131,14 @@ export function* layRooms(group, fronts, late, fine, sashes = () => false) {
         F.on = blender ? [0, 0, here] : p;
         return true;
       };
+      let nth = 0;
       for (const w of R.wins) {
+        const plain = nth++ >= f.relief.wins.length && f.relief.thin?.length;
         const l = w.x1 - w.x0, h = w.yb - w.ya, own = w.own || w;
         if (w.hid === true || l < 0.45 || h < 0.55 || l > 60 || !stand(w.x0, w.ya, w.x1, w.yb)) continue;
         const sash = blender || sashes(f, w), fw = w.fw || 0.07, shop = !R.wood && w.ya < 1.3 && (l > 1.7 && h > 1.7 || l > 1 && h > 2.2);
         F.out = blender ? 0.018 : sash ? 0.014 : 0.008;
-        rooms(G, F, w.x0 + fw, w.ya + fw, w.x1 - fw, w.yb - fw, sash ? [[w.x0 + fw * 0.6, w.ya + fw * 0.6, w.x1 - fw * 0.6, w.yb - fw * 0.6]] : between({ ...w, ...own, fw }), shop ? 3 : office ? 1 : 0, own.glass, w.lit);
+        rooms(G, F, w.x0 + fw, w.ya + fw, w.x1 - fw, w.yb - fw, sash ? [[w.x0 + fw * 0.6, w.ya + fw * 0.6, w.x1 - fw * 0.6, w.yb - fw * 0.6]] : plain && cutBy(f.relief.thin, w.x0 + fw, w.ya + fw, w.x1 - fw, w.yb - fw) || between({ ...w, ...own, fw }), shop ? 3 : office ? 1 : 0, own.glass, w.lit);
         if (late()) yield;
       }
       for (const s of R.shops) {

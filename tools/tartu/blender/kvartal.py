@@ -79,7 +79,7 @@ for q, h, w in ((NE, [(68.4, -64.6), (76.6, -64.6), (86.6, -74.6), (88.9, -71.8)
     h = Polygon(h); folds(k, q.difference(h), CL, w, power=0.9); atrium(h, (6.4,), 10.1, deep=2.6, rails='glass', drop=0.3, edge=CHALK, fronts=NAMES[3:], floorcol=0xcfd4da, handrail=0x9a9da0, roof='sky', power=3.0, green=True)
 for u, v in ((52.6, -64.8), (62.6, -60.6), (74.9, -65.4), (52.6, -31), (62.2, -31), (63.9, -22), (79.0, -23.0)): ribbed(k, u, v)
 for q in (MID.difference(HOLE).difference(RAMP),): spots(k, q.buffer(-0.5), 2.4, 1.3)
-for u, v, w in ((58.5, -62.8, (1, 0)), (57.8, -28.2, (1, 0)), (46.4, -61.6, (0, 1))):
+for u, v, w in ((55.4, -65.7, (1, 0)), (55.6, -31.8, (1, 0)), (43.4, -63.0, (0, 1))):
     slatbench(k, u, v, w, 2.4, col=0xb98a5c); tree(k, u + w[0] * 2.0, v + w[1] * 2.0, 2.3, 0.9, 0.3, 60)
 tree(k, 91.6, -77.3, 2.0, 0.8, 0.3, 50); tree(k, 98.3, -10.9, 2.0, 0.6, 0.3, 40)
 
@@ -92,8 +92,8 @@ with level(FU, CU), zone('b'):
     Shop([(2.6, -61.3), (13, -57.9), (13, -34), (2.6, -34)], 'cafe', 'TOKUMARU', 0xa8434a, looks=('shop', 'wall', 'wall', 'wall'), air=1.2); Shop([(13, -57.9), (24, -54.28), (24, -38), (13, -38)], 'books', 'RAHVA RAAMAT', 0x8d3f4e); Shop([(24, -54.28), (R0, V0), (R0, -38), (24, -38)], 'sport', 'RADEMAR', 0x3f6a9a)
     plainwall(b, Line((0.4, -62), (2.6, -61.3), (0.3, -1)), 'plain'); Shop([(11.8, -14), (11.8, -33.1), (0.2, -33.1), (0.2, -14)], 'cafe', '', 0x4b4950, looks=('wall', 'wall', '', 'wall'), air=1.25); Shop([(11.8, -0.3), (11.8, -13.9), (0.2, -13.9), (0.2, -0.3)], 'home', '', 0x7f9f7a, looks=('wall', 'wall', '', 'wall'))
     folds(b, NW, CU, (0.85, 0.523), power=1.0)
-    for u, v in ((10.2, -68.9), (33.6, -56.3)): ribbed(b, u, v)
-    slatbench(b, 13.0, -62.9, (0.85, 0.35), 2.4, col=0xb98a5c); tree(b, 10.6, -63.6, 2.3, 0.9, 0.3, 60); tree(b, 1.4, -81.2, 2.0, 0.5, 0.3, 40)
+    for u, v in ((10.2, -68.9), (30.4, -59.0)): ribbed(b, u, v)
+    slatbench(b, 13.4, -59.1, (0.95, 0.31), 2.4, col=0xb98a5c); tree(b, 10.8, -59.9, 2.3, 0.9, 0.3, 60); tree(b, 1.4, -81.2, 2.0, 0.5, 0.3, 40); tree(b, 1.7, -63.3, 2.0, 1.0, 0.3, 50)
 
 # the map's ground: dug out under the lower floor, raised to just under the upper one
 LOW_ = Polygon(LOWER).buffer(-0.4, join_style=2)

@@ -1348,6 +1348,16 @@ export async function loadWorldData(onProgress = () => {}) {
       return ((H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + hn] * (1 - u) + H[i + hn + 1] * u) * v) * hs + hoff;
     },
 
+    // How far the ground as a phone draws it, from every `step`th of its points, stands over that sheet: 0 where it does not, or where its square is not in
+    drawnOver(x, z, step) {
+      const s = find(x, z);
+      if (s === null) return 0;
+      const fx = (x - s.x0) / hres, fz = (z - s.z0) / hres, c = Math.min(hn - 2, Math.floor(fx)), r = Math.min(hn - 2, Math.floor(fz)), H = s.H, i = r * hn + c, u = fx - c, v = fz - r;
+      const h = (H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + hn] * (1 - u) + H[i + hn + 1] * u) * v;
+      const C = Math.min(hn - 1 - step, c - (c % step)), R = Math.min(hn - 1 - step, r - (r % step)), k = R * hn + C, a = (fx - C) / step, b = (fz - R) / step, A = H[k], B = H[k + step], D = H[k + step * hn], E = H[k + step * hn + step];
+      return Math.max(0, (a + b <= 1 ? A + (B - A) * a + (D - A) * b : E + (D - E) * (1 - a) + (B - E) * (1 - b)) - h) * hs;      // (the two triangles of indexFor, src/world/terrain.js)
+    },
+
     // The same without the kerbs, what they stand on: heightAt less kerbAt, neither of them asked (a square's walks are laid by
     // tens of thousands of such points)
     bareAt(x, z) {

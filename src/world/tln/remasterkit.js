@@ -59,9 +59,25 @@ function block(world, [x, z, a, l, w, low, top]) {
   world.addSlab({ x0: x - R, x1: x + R, z0: z - R, z1: z + R, at: (px, pz) => (Math.abs((px - x) * c + (pz - z) * s) < l / 2 && Math.abs((pz - z) * c - (px - x) * s) < w / 2 ? top : -Infinity) });
 }
 
+// A phone draws the ground from every second of its points (`stride` 2, main.js terrainStride), and over a hollow between them that stands up to 5 cm over the map's
+// own sheet, the city's pavements with it (pavetile.js): a square's stones, laid 4 cm over that sheet, went under it in jagged patches (Doma laukums, 27 Dec 2026).
+// So what lies within a hand of the ground is lifted by as much as the ground round it stands proud (1.1 m each way, as the stones' triangles are 3 m long), lines and
+// lids and the foot of a wall with it, and what stands higher less and less. Only drawn so: the wheels go by the sheet, as everywhere on a phone.
+const REACH = [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]];
+function liftLow(world, P, [x, y, z], stride, from, to) {
+  for (let i = from; i < to; i += 3) {
+    const X = P[i] + x, Z = P[i + 2] + z, dy = P[i + 1] + y - world.rawAt(X, Z);
+    if (dy < -0.06 || dy > 0.4) continue;
+    let up = 0;
+    for (let k = 0; k < 5; k++) { const u = world.drawnOver(X + REACH[k][0], Z + REACH[k][1], stride); if (u > up) up = u; }
+    P[i + 1] += dy < 0.2 ? up : up * (0.4 - dy) / 0.2;
+  }
+}
+const STEP = 1500 * 3, AROUND = [[0, 0], [110, 110], [-110, 110], [110, -110], [-110, -110]];      // figures a step; m
+
 // (rest: m from the car past which a phone lets an area's models go again, and builds them anew from the file as it comes back: a city of seventy such
 // places held every one the car had passed, 100 MB after 26 km through Riga. What a car meets of them is the world's own and stays)
-export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, rest = 0, dir = '' } = {}) {
+export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, rest = 0, dir = '', stride = 1 } = {}) {
   const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
   for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
   if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
@@ -76,6 +92,7 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
     for (const [model, parts] of Object.entries(M)) {
       const fine = model.endsWith('fine') ? FINE * (phone ? 0.45 : 1) : 0;
       for (const { part, geo } of parts) {
+        if (stride > 1) { const P = geo.attributes.position.array; for (let i = 0; i < P.length; i += STEP) { liftLow(world, P, A.at, stride, i, Math.min(P.length, i + STEP)); if (jobs.late()) yield; } }
         const within = fine || WITHIN[part] || 0;
         const m = bakedMesh(part, geo, { x, y, z, shadows: shadows && !fine && part !== 'sheet', within, name: `${A.name} ${model}` });
         if (within) haze.inAside(m, false);
@@ -111,7 +128,8 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
         if (!A.asked) { A.asked = true; askBake(dir + A.name); }
         if (d > NEAR) continue;
         A.built = true;
-        jobs.add(function* () { yield* build(A); }, `remaster ${A.name}`);
+        // (not before the ground under it is in, where it is read)
+        jobs.add(function* () { yield* build(A); }, `remaster ${A.name}`, stride > 1 ? () => AROUND.every(([x, z]) => world.ready(A.at[0] + x, A.at[2] + z)) : null);
         return;
       }
     },

@@ -196,7 +196,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
   }
   function streetMat() {
     if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true;
-      if (RAIN && !phone) { _street.onBeforeCompile = (sh) => wetTop(sh, 0.34); _street.customProgramCacheKey = () => 'wet track'; } else rainDark(_street);
+      if (RAIN) { _street.onBeforeCompile = (sh) => wetTop(sh, 0.34, phone); _street.customProgramCacheKey = () => 'wet track'; }
       if (RAIN) keepWet(_street);
       if (NORTH) { const { railMirror } = parts[CITY]; _street.onBeforeCompile = (sh) => railMirror(sh, { at: SMALL, half: SHALF }); _street.customProgramCacheKey = () => 'track that mirrors the sky'; }
       if (STONE_3D) {                    // (its setts stand up out of their joints, the rails out of their groove: src/world/stone3d.js)

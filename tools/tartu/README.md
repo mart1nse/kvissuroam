@@ -416,6 +416,11 @@ columns, the lobby round the great stair, out to the yard by either of its two d
 plaster casts and mummy chamber are told by the museum's own page. Doors, windows and storeys are the house's; the inside walls, how the museum's halls lie and all furniture are guessed, the open
 doors widened to 3 to 3.4 m, the steps drawn out to 4.6 m. `ulikooli2.js` keeps its painted house and the old steps for `?blender=0`. Route `ulikool`.
 
+The A. Le Coq brewery in Tähtvere (`alecoq.py`, outside and inside, the survey's houses 2117 and 2237 taken out): through the shop and over its yard into the beer museum in the
+old malt house: the time tunnel, the round room under the malt tower, between the green drums and out through the pub. Known: outlines, heights and roofs (the laser flight), the
+fronts (the slanted air photographs), what each room shows, how it looks and the order they come in (the museum's own pictures and texts, ollemaailm.alecoq.ee). Guessed: where each
+room lies and its size, that all of them are on the ground floor, the two doors in the end wall; the picture on that wall is made up. Route `alecoq`.
+
 Aparaaditehas on Riia (`aparaat.py`, outside and inside, the survey's house 2321 taken out): in by the gateway on Kastani, whose ceiling carries the two wings over it, round
 the open yard (the map's own ground), through between the bookshop and the café to Riia, along the bar of Kolm Tilli, through Armastuse saal to the gallery. Known: the outline,
 heights and roofs (the laser flight), the fronts, the signs and what stands in the yard (the slanted air photographs, aparaaditehas.ee), the doors (OpenStreetMap), how the rooms

@@ -112,7 +112,7 @@ uniform vec4 uRunway; varying vec2 vRw; varying vec3 vRp; varying vec3 vRu;
   {
     // what a dry road throws back seen flat along it: the sky, and the sun's own streak on the tops of its stones, where the sun's light arrives
     float flat1 = 1.0 - clamp(dot(geometryViewDir, rwFlat), 0.0, 1.0), f5 = flat1 * flat1 * flat1 * flat1 * flat1;
-    float shine = (0.5 + 1.1 * rwTop) * (1.0 + 1.1 * rwRub) * (1.0 - 0.45 * rwSeal);
+    float shine = (0.5 + 1.1 * rwTop) * (1.0 - 0.7 * rwRub) * (1.0 - 0.45 * rwSeal);
     vec3 wR = inverseTransformDirection(reflect(-geometryViewDir, rwFlat), viewMatrix);
     totalEmissiveRadiance += vec3(0.80, 0.47, 0.58) * (0.10 * uGloss * f5 * shine);
     #ifdef MIRROR

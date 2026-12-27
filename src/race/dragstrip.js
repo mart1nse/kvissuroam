@@ -111,7 +111,7 @@ function atlas(soft = false) {
     const [x, y, w, h] = CELL.flag(i), bg = soft ? SOFT_FLAGS[i] : bg0;
     g.fillStyle = bg; g.fillRect(x, y, w, h);
     g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(-Math.PI / 2);
-    text(i % 2 ? 'LINNARING' : 'DRAG', -h / 2, -w / 2, h, w, bg0 === '#111114' || bg0 === '#ff2bd6' ? (soft ? '#f3ece4' : '#ffffff') : soft ? '#2f2c38' : '#111114', 30);
+    text(i % 2 ? 'LINNARING' : 'DRAG', -h / 2, -w / 2, h, w, bg0 === '#111114' || bg0 === '#ff2bd6' ? (soft ? '#f3ece4' : '#ffffff') : soft ? '#352c2a' : '#111114', 30);
     g.restore();
   });
   if (soft) weather(g);

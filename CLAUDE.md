@@ -3043,6 +3043,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   browser; any city) say what is left; then the river's bridges and `bastejkalns` are baked again.
 - Where car people meet (he: "Oh and car underground culture hotspots too"): ten places, recipes `tools/riga/blender/cars_*.py` over `meetkit.py` and `carkit.py`, and four cars of Riga's own past
   (`raf977`, `raf2203`, `raf2203a`, `volga`), parked only. Real places and invented words: no club's name, no person, no maker's badge.
+- Driven through for bumps, walls and holes on 27 Dec 2026 (Martin: "do extensive testing on all latvia"): `node tools/street-drive-test.mjs city=<folder>` (any city, no page, minutes) takes the 190E along every street both ways
+  and tells where it is stopped, thrown up or jolted; `node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs` (after `npm run build`; `only=city|race`) the key, the room, the trips between cities, two players' laps and race.
+  A bank that reaches into a lane is a line in `tools/bake/lane_banks.py`. Riga's room holds laps to the seen line as Finland's do.
 - Checks of a change: `freeze-profile route=rigacentre`, `rigatown` and `rigacars` (and `touch`), `drawn-lap` (0 programs, 0 pictures inside a drawing), `prn-phone-memory.cjs city=riga`,
   all with `q=city=riga&riga=1`; `look-test.mjs only=riga,rigaPhone` counts the ground program's pictures: 16, all a card takes, so none may be added.
 

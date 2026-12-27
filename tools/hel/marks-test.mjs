@@ -157,16 +157,17 @@ await p.waitForFunction(() => window.__game?.world && window.__game.car, null, {
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
 for (const [name, x, z, tx, tz, want] of LIST.filter((d) => d[0].includes(only))) {
-  const r = await p.evaluate(async ([x, z, tx, tz, y, round]) => {
+  const r = await p.evaluate(async ([x, z, tx, tz, y, round, stop]) => {
     const g = __game, c = g.car, l = Math.hypot(tx - x, tz - z), ux = (tx - x) / l, uz = (tz - z) / l;
     await g.world.loadAround(x, z, 160);
     g.place({ x, z, yaw: Math.atan2(tx - x, -(tz - z)), y });
-    for (let i = 0; i < 40 && (i < 12 || g.jobs.pending); i++) await new Promise((r) => setTimeout(r, 100));          // (what is built, and stops a car, as it comes near)
+    for (let i = 0; i < 200 && (i < 12 || g.jobs.pending); i++) await new Promise((r) => setTimeout(r, 100));          // (what is built, and stops a car, as it comes near)
     g.sim(0.8, {});
+    // (a car at a wall leans along it and in the end round its corner: what it goes once it is a metre off its line is not through the wall)
     let far = 0, roll = 0, near = 99;
-    for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); if (round) near = Math.min(near, Math.hypot(c.x - round[0], c.z - round[1])); }
+    for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); if (!stop || Math.abs((c.x - x) * uz - (c.z - z) * ux) < 1) far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); if (round) near = Math.min(near, Math.hypot(c.x - round[0], c.z - round[1])); }
     return { l: +l.toFixed(1), far: +far.toFixed(1), at: [+c.x.toFixed(1), +c.z.toFixed(1)], y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2), ...(round ? { near: +near.toFixed(2) } : {}) };
-  }, [x, z, tx, tz, want.at, want.round]);
+  }, [x, z, tx, tz, want.at, want.round, !!want.stop]);
   const there = r.far > r.l - 0.5;
   say(want.round ? r.near > want.round[2] + 0.7 && r.near < want.round[2] + 3.2 : want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);
 }

@@ -12,7 +12,7 @@
 import { LIVE_BACK, LIVE_FWD } from './livecheck.js';
 import { driftSeen, seenOk, SEEN_MIN } from './driftcheck.js';
 
-export const LINE_ROOMS = new Set(['hameenlinna', 'helsinki']);
+export const LINE_ROOMS = new Set(['hameenlinna', 'helsinki', 'riga']);
 const PLACE_R = 2.5;                       // m: a seen place is a whole metre each way, and between two of the drive's samples
 const PLACE_FREE = 2, PLACE_MISS = 0.1;    // places that may miss: this many, or this share
 const SLOT = 10, SLOT_SHARE = 0.6;         // s: of the lap's stretches this long, the share the car must have been seen in

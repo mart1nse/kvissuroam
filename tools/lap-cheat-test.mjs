@@ -1,4 +1,4 @@
-// Laps forged or changed on their way to the board, on the three tracks of Finland that are held to the line their car was seen on
+// Laps forged or changed on their way to the board, on the three tracks of Finland and Riga's that are held to the line their car was seen on
 // (worker/seenline.js; Martin, 26 Dec 2026: "do cheating and edge case and innovative approaches checks for ahvenisto rallycross, ahvenisto circuit,
 // helsinki thunder track"). No page and no players' drives: the room's own code (worker/index.js) on a database in memory, and a made-up lap of
 // each track along its own line, sent the way a page sends one: a mark at the line, places as it drives, the finish, then the lap and its drive.
@@ -89,11 +89,12 @@ async function play(city, { live, post = live, car = 'w201', name = 'Driver', kn
 const ring = (P, from = 0) => [...P.slice(from), ...P.slice(0, from), P[from]].map((q) => [q[0], q[1]]);
 // (a line pulled `out` metres to one side between two of its points, eased in and out)
 const pulled = (L, a, b, out) => L.map((q, i) => { if (i <= a || i >= b) return q; const u = Math.min(1, (i - a) / 15, (b - i) / 15), p = L[i - 1], n = L[i + 1], l = Math.hypot(n[0] - p[0], n[1] - p[1]), m = out * u * u * (3 - 2 * u); return [q[0] - (n[1] - p[1]) / l * m, q[1] + (n[0] - p[0]) / l * m]; });
-const AHV = J('src/race/ahvenisto.json'), THU = J('src/race/thunder.json'), RX = J('src/race/ahvrx.json');
+const AHV = J('src/race/ahvenisto.json'), THU = J('src/race/thunder.json'), RX = J('src/race/ahvrx.json'), BIK = J('src/race/bikernieki.json');
 const TRACKS = [
   { name: 'Ahvenisto circuit', city: 'hameenlinna', track: 'toomemagi', line: ring(AHV.pts), lap: AHV, wide: [AHV.hw, [700, 760]], skips: [['a lap with 200 m left out', 300, 400], ['one that goes over to the other road where the lap crosses itself', 555, 965, true]] },
   { name: 'Ahvenisto rallycross', city: 'hameenlinna', track: 'rx', line: ring(RX.pts, RX.finish), top: 20, cut: [140, 420] },
   { name: 'Helsinki Thunder', city: 'helsinki', track: 'toomemagi', line: ring(THU.pts), lap: THU, wide: [THU.hw, [380, 440]], skips: [['a lap with 200 m left out', 300, 400]] },
+  { name: 'Biķernieki', city: 'riga', track: 'toomemagi', line: ring(BIK.pts), lap: BIK, wide: [BIK.hw, [700, 760]], skips: [['a lap with 200 m left out', 300, 400]] },
 ];
 for (const T of TRACKS) {
   const live = drive(T.line, { top: T.top }), go = (o) => play(T.city, { live, track: T.track, ...o }), s = (d) => (d.ms / 1000).toFixed(1);

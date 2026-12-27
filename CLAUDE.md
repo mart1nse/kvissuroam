@@ -2704,6 +2704,13 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki`. No people, no screenshots or street photographs in the repository.
 
+## Finland's sights one drives into, live (27 Dec 2026)
+Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into. try to locate the exact door locations and if possible floor plan". Tartu's kit for halls with another city's
+name in it, and `tools/tartu/blender/naves.py` for vaults, domes, pews and altars; `tools/hel/README.md`, "Sights one drives into", has the table, what is known and what is guessed of each.
+- The inside is a recipe (`tools/hel/blender/in_<name>.py`), its outside the sight's own, whose doorways stand open: a wrong wall or door is mended there, never in the game. Another one is a line in `src/world/<map>/halls.js`.
+- What the map's survey has of the house is met by a car whatever is drawn: `S.free` over all of it, longer than the model if the survey is, or somebody stands before a wall nobody sees.
+- After any change: `node --import ./tools/draw-nothing.mjs tools/tartu/malls-test.mjs city=helsinki <name>` (`only=drives`, `walls`, `touch` side by side), a minute.
+
 ## Under the northern lights: Helsinki and Hämeenlinna, live since 26 Dec 2026 (26 Dec 2026)
 Martin, of what would bring those two cities' northern lights up "by a mile": the lights in the water and on the town, "use the same moon location though", mist off the water, steam ("i especially like 5
 (if we have info on the drains and street sewage top caps opoenings etc)"), rails that "can mirror the sky anyway even if not that damp", lamplight through the trees, "use blender. add also to the racetracks which might

@@ -191,4 +191,4 @@ for u, v, r, y in ((52.4, -54.6, 1.5, 9.3), (37, -54.3, 1.5, 5.2)):
     g_ = land(u, v); s.lathe('concrete', u, v, [(r, g_ - 0.4), (r, (g_ + y) / 2), (r, y - 0.5)], 0xf1f0ec, 18, cap=False); s.lathe('metal', u, v, [(r + 0.12, y - 0.5), (r + 0.12, y - 0.15), (0.0, y)], 0xdfe2e2, 18, cap=False); post(u, v, r * 0.88, r * 0.88, y); post(u, v, r * 0.88, r * 0.88, y, (0.7071, 0.7071))
 print('laid', len(H.shops), 'shops')
 H.hide = unary_union([H.poly.buffer(0.7, join_style=2), box(63, -51.8, 74, -36), box(-1.3, -48.9, 0.1, 0.9)]).buffer(0.01)
-finish(power=0.78)
+finish(power=0.7)

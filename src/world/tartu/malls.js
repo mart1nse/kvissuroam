@@ -8,6 +8,7 @@ import KAUBAMAJA from './kaubamajaplan.json';
 import KVARTAL from './kvartalplan.json';
 import LOUNA from './lounakeskusplan.json';
 import MAGAZIIN from './magaziinplan.json';
+import JAANI from './jaanihallplan.json';
 
 const MALLS = [
   { plan: TASKU, houses: [['4_6', -38]] },                  // Tasku, by the Riia and Turu junction (its neighbours by the bus station share the survey's house)
@@ -17,6 +18,8 @@ const MALLS = [
   { plan: KVARTAL, houses: [['4_6', 69], ['4_6', 877]] },   // Kvartal across Turu: the hill inside it, two floors and two ramps (877: the survey's stray plate over its canopy)
   { plan: LOUNA, houses: [['-1_9', 3981], ['-1_9', 3829]] },  // Lõunakeskus: its streets of shops, Coop, the ice hall and the parking deck (3829 goes on to the west: only what is inside the plan's outline goes)
   { plan: MAGAZIIN, houses: [] },                           // Magaziin by Circle K in Kvissentali (newer than the survey: nothing of it to hide)
+  // (the sights: their outsides are places.js's, their doorways stand open there)
+  { plan: JAANI },                                          // St John's church: in by the west doorway, out by the north door
 ];
 
 export const { hallsWorld: mallsWalls, createHalls: createMalls } = hallsOf(MALLS);

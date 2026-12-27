@@ -43,6 +43,7 @@ def opening(F, s, w, y0, y1, rise, kind='point', orders=2, order=0.24, deep=0.2,
         c = pale if pale and i == orders else dim(col, 0.98 - 0.02 * i); part = 'plaster' if pale and i == orders else 'brick'
         reveal(F, part, A[i], o_(i), o_(i) + deep, c)
         if i < orders: band(F, 'brick', A[i], A[i + 1], o_(i), dim(col, 1.04 if i % 2 else 1.0))
+    if fill is None: return A[-1]                                                       # (an open way: what is behind it another recipe draws, jaanihall.py)
     d = o_(orders); G = A[-1]; H = G[m:-m]; sp = y1 - rise; a, b = s - w / 2, s + w / 2
     if fill == 'louvres':
         F.quad('wood', [(a, d, y0), (b, d, y0), (b, d, sp), (a, d, sp)], 0x3a3432, N)

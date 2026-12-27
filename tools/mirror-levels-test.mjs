@@ -56,15 +56,19 @@ async function run(spread, phone) {      // (a small window: the looks are the s
   });
   // (a phone's round is ten frames long, a small thing in each, where it was six until 26 Dec 2026: four rounds of it are as many as those six were)
   const went = await round(phone ? 4 : 6), r = await read();
-  let half = null, ev = null;
+  let half = null, ev = null, pk = null;
   if (spread && !phone) {
     await p.evaluate(() => { __game.reflect.small = true; });
     half = { went: await round(r.rounds + 5), ...await read() };
     await p.evaluate(() => { __game.reflect.even = true; });
     ev = { went: await round(half.rounds + 5), ...await read() };
+    await p.evaluate(() => { __game.reflect.packed = true; });
+    pk = { went: await round(ev.rounds + 5), steps: await p.evaluate(() => __game.reflect.steps), ...await read() };
+    await p.evaluate(() => { __game.reflect.packed = false; });
+    pk.back = await round(pk.rounds + 2) && await p.evaluate(() => __game.reflect.steps);
   }
   await p.close();
-  return { went, errs, half, ev, ...r };
+  return { went, errs, half, ev, pk, ...r };
 }
 
 const NAMES = ['right', 'left', 'up', 'down', 'behind', 'ahead'];
@@ -103,6 +107,11 @@ check(a.half.went && a.ev.went && a.ev.holds && a.ev.glError === 0, `it goes on 
 check(edges < 0.05, `the sharp levels hold nearly the light and the contrast they held, the lamps' own aside (${(edges * 100).toFixed(2)} % apart at most)`);
 check(lamps < 0.12, `and with the lamps' (${(lamps * 100).toFixed(2)} %)`);
 check(blurred < 0.04, `and the blurred ones what they held (${(blurred * 100).toFixed(2)} % apart)`);
+console.log("the round's work in fewer frames (src/hold.js, on a card with no room), on the same page");
+let packed = 0;
+for (let i = 0; i < (a.res?.length || 0); i++) packed = Math.max(packed, apart(a.pk.res[i], a.ev.res[i]));
+check(a.pk.went && a.pk.holds && a.pk.glError === 0 && a.pk.steps === 6 && a.pk.back === 15, `it goes round in ${a.pk.steps} frames, and in ${a.pk.back} again after (graphics error ${a.pk.glError})`);
+check(packed < 0.05, `the same picture (${(packed * 100).toFixed(2)} % apart, the clouds' own drift in it)`);
 console.log('a phone, its lighter mirror');
 const ph = await run(true, true);
 check(ph.went && ph.holds && ph.stage && ph.rest && ph.glError === 0 && !ph.errs.length, `it goes round and holds the place (${ph.rounds} rounds, ${ph.size} pixels, graphics error ${ph.glError}${ph.errs.length ? ', ' + ph.errs[0] : ''})`);

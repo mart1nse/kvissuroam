@@ -19,6 +19,7 @@ import homes                                                        # noqa: E402
 from homes import S, At, Face, Ground, beam, casing, chimney, door, lap, marks, mix, plaster, post, quad, rnd, shade, shed, slope, spout, tube, turned, unit, upright, wall, win      # noqa: E402
 from landmarks import letters, ring_band      # noqa: E402
 from rooms import BRASS, OAK, PINE, WALNUT, Room      # noqa: E402
+import terrass                                                      # noqa: E402
 
 S.OUT = os.path.join(S.ROOT, 'public', 'data', 'tartu', 'bake')
 homes.PIECES = homes.PIECES + ('pane', 'things')                     # (clear glass before a room; what stands in it)
@@ -39,7 +40,7 @@ class Lawn(Ground):
 HOUSE = At(Lawn(), O, (-D[0], -D[1]), BASE)
 SIDING, SIDINGO, TRIM, PLINTH, FRAME, CASE = 0xeeebe4, 0xd3cec4, 0xf4f1ea, 0x9b9791, 0x38302f, 0x46362f
 SHEET, SHEETO, SOFFIT, BOARD, GUTTER, BRICK, TILE = 0x5f6a68, 0x4b5552, 0x8a6a5a, 0x73554a, 0x5c6066, 0x8c6a5c, 0xa0705f
-SKIN, FOOT = lap(SIDING, SIDINGO, 'e35', 0.125, 0.045, 'render', 0.45), plaster(PLINTH, 0x7d7a75, 'e35f', 0.7, 0.2, step=2.0)
+SKIN, FOOT = lap(SIDING, SIDINGO, 'e35', 0.125, 0.045, 'render', 0.45, under=1.15), plaster(PLINTH, 0x7d7a75, 'e35f', 0.7, 0.2, step=2.0)
 CLEAR = lambda i, j: ('pane', 0x9aa6b4, None)
 LINE, FRONT, BACK = Y(39.45), 45.26, 45.2                            # (where the boards begin; the roof over the front and the back wall)
 roof = lambda v: (46.2 - (14.6 - v) * 0.198 if v < 14.6 else 46.2 - (v - 14.6) * 0.2)      # (its height over the map, v metres in)
@@ -95,9 +96,12 @@ def house(k):
     f = front((-7.2, 19.6), (-0.3, 19.6)); at = lambda q: (q[0] + 7.2, q[1] + 7.2, Y(q[2]), Y(q[3])); H = {n: at(q) for n, q in BACKS.items()}; walls(k, f, Y(45.08), [*H.values(), at(GARDEN)])
     for n, h in H.items(): window(k, f, h, BACKS[n][4], n)
     corner(k, f, 0, LINE, Y(45.06)); d = at(GARDEN); door(k, f, d, 0x5a4038, CASE, 0.1, 0.1, 'gd', glass=None, style='panel', handle=1); f.rect(k, 'lit', d[0] + 0.2, d[1] - 0.2, d[2] + 1.15, d[3] - 0.22, -0.05, 0xe9c48f); casing(k, f, (d[0] + 0.2, d[1] - 0.2, d[2] + 1.15, d[3] - 0.22), 0.05, -0.06, -0.03, 0x5a4038)
-    for i in range(3): k.box('wall', 0.98 - 0.0, 2.12, -19.6 - 0.32 * (i + 1) - 0.25, -19.6, Y(38.3), Y(39.4) - 0.21 * i, shade(0xaaa59f, 1 - 0.04 * i))
-    lamp(k, f, d[1] + 0.35, Y(41.35))
-    f = front((-0.3, 19.6), (-0.3, 23.5)); walls(k, f, Y(45.1), (), top(f)); corner(k, f, f.len - 0.1, LINE, Y(44.25))
+    surround(k, f, d, 0.3); lantern_hook(k, f, 3.42, Y(41.35))
+    lamp(k, f, d[1] + 0.55, Y(41.35))
+    f = front((-0.3, 19.6), (-0.3, 23.5)); d = (0.55, 1.4, Y(39.42), Y(41.2)); walls(k, f, Y(45.1), [d], top(f)); corner(k, f, f.len - 0.1, LINE, Y(44.25))
+    door(k, f, d, 0x3b3f48, None, 0.1, 0.16, 'fd2', style='plain', handle=1, frame=0x33292a); surround(k, f, d, 0.2)                 # (the low dark door in the wing's flank, the hose beside it)
+    for i in range(3): tube(k, [f.at(2.25 + (0.2 - 0.02 * i) * math.cos(a), 0.05 + 0.035 * i, Y(40.75) + (0.2 - 0.02 * i) * math.sin(a)) for a in (math.pi * 2 * j / 14 for j in range(15))], 0.013, (0x3f86a0, 0x4b93ad, 0x3a7c95)[i], 5)
+    f.block(k, 'trim', 2.19, 2.31, 0, 0.13, Y(40.9), Y(40.98), 0x35343a, 0.006)
     f = front((-0.3, 23.5), (5.5, 23.5)); at = lambda q: (q[0] + 0.3, q[1] + 0.3, Y(q[2]), Y(q[3])); H = {n: at(q) for n, q in WING.items()}; walls(k, f, Y(roof(23.5)) - 0.12, H.values())
     for n, h in H.items(): window(k, f, h, WING[n][4], n)
     corner(k, f, 0, LINE, Y(44.25)); corner(k, f, f.len - 0.1, LINE, Y(44.25))
@@ -109,6 +113,22 @@ def house(k):
     door(k, f, bal, 0xe9e2d4, CASE, 0.09, 0.1, 'bd', style='plain', handle=1); f.rect(k, 'pane', bal[0] + 0.14, bal[1] - 0.14, bal[2] + 0.7, bal[3] - 0.16, -0.045, 0x9aa6b4); f.rect(k, 'lit', bal[0] + 0.14, bal[1] - 0.14, bal[2] + 0.7, bal[3] - 0.16, -0.048, 0xf0cd9a)
     f.rect(k, 'wall', bal[0] - 0.9, 23.5 - 18.25, Y(42.0), Y(42.02), 0.02, 0xd9cfbd)
     lamp(k, f, 23.5 - 20.1, Y(43.75), 0xf5f1ea)
+
+
+def surround(k, f, h, w):
+    """Near-black brick round a garden door, standing out from the boards, each brick a shade of its own."""
+    a, b, y0, y1 = h; DARK = 0x4a3835
+    for s0, s1, p, q in ((a - w, a, y0, y1), (b, b + w, y0, y1), (a - w, b + w, y1, y1 + w)):
+        f.block(k, 'brick', s0, s1, 0, 0.07, p, q, shade(DARK, 0.62), 0.004, flat=True); n, m = max(1, round((q - p) / 0.068)), max(1, round((s1 - s0) / 0.2)); u = (s1 - s0) / m
+        for j in range(n):
+            for i in range(m + 1):
+                x0, x1 = max(s0, s0 + u * (i - 0.5 * (j % 2))), min(s1, s0 + u * (i + 1 - 0.5 * (j % 2)))
+                if x1 - x0 > 0.03: f.rect(k, 'trim', x0 + 0.004, x1 - 0.004, p + (q - p) * j / n + 0.005, p + (q - p) * (j + 1) / n - 0.004, 0.073, shade(DARK, 0.8 + 0.5 * rnd('dbr', i, j, s0)))
+
+
+def lantern_hook(k, f, s, y):
+    """The wrought iron arm beside the window."""
+    f.block(k, 'trim', s - 0.02, s + 0.02, 0, 0.012, y - 0.13, y + 0.1, 0x9a7a4c, 0.003); tube(k, [f.at(s, d, y + h) for h, d in ((-0.1, 0.02), (0.02, 0.06), (0.09, 0.14), (0.08, 0.22), (0.03, 0.24), (0.02, 0.2))], 0.008, 0x25242a, 5)
 
 
 def grille(k, f, p, y, w=0.25):
@@ -482,6 +502,6 @@ MID, SIZE = (0.9, -16.0, 3.6), (-9, 9, -26, -8)
 n1, n2 = 9, len(run(ELVA))
 UNITS = [unit('maja', HOUSE, together(house, bay), MID, SIZE), unit('katus', HOUSE, roofs, (0.9, -16.0, 6.5), SIZE), unit('esik', HOUSE, together(porch, balcony), (-6.6, -18.6, 2.5), (-10, -4, -25, -12)),
          unit('all', HOUSE, ground_rooms, (0.0, -16.0, 1.9), SIZE), unit('peal', HOUSE, upper_rooms, (0.0, -16.0, 4.7), SIZE),
-         unit('aed1', HOUSE, together(fence(0, n1), bench), (0.0, -4.55, 0.4), (-12, 12, -14, -2)), unit('aed2', HOUSE, together(fence(n1, n2), flag, paving), (-10.4, -13.6, 2.6), (-13, -7, -24, -4)), unit('aed3', HOUSE, together(lane_fence, garden), (-1.6, -26.4, 1.2), (-13, 10, -36, -11))]
+         unit('aed1', HOUSE, together(fence(0, n1), bench), (0.0, -4.55, 0.4), (-12, 12, -14, -2)), unit('aed2', HOUSE, together(fence(n1, n2), flag, paving), (-10.4, -13.6, 2.6), (-13, -7, -24, -4)), unit('aed3', HOUSE, together(lane_fence, garden), (-1.6, -26.4, 1.2), (-13, 10, -36, -11)), *terrass.UNITS(HOUSE)]
 
 if __name__ == '__main__': S.main(UNITS, 'lm-elva35b')

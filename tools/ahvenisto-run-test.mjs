@@ -60,6 +60,17 @@ if (ONLY.includes('rules')) {
   ok('nor with the tail out the wrong way', !other.finished || other.points < a.points * 0.05, `${other.points}`);
   const hurt = judge(GOOD.map((q, i) => (i >= 40 && i < 55 ? [q[0], q[1], straight[i][2]] : q)));
   ok('a slide lost and found again goes on, for less', hurt.finished && hurt.points < a.points && hurt.judges < a.judges, `${hurt.points}, judges ${hurt.judges / 10}`);
+  // a car with thrusters (27 Dec 2026, "open up tesla for ahvenisto drifting"): while they blow it drives straight as far as the points go, but not for a spin
+  {
+    const { driftJudge } = await import('../src/race/ahvdriftrun.js'), D = dimsOf(CARS.rocket), H = holdOf(CARS.rocket);
+    const run = (d, a = 0, b = 0) => { const j = driftJudge(), loss = []; let under = 0; d.forEach(([x, z, w], i) => { const gas = i >= a && i < b, p = j.points; j.step(x / 100, z / 100, w / 1000, D, H, gas); if (gas) under += Math.max(0, j.points - p); if (j.loss) loss.push(j.loss); }); return { fin: j.finished, on: j.on, pts: j.points, jud: j.judges, under, loss }; };
+    const none = run(GOOD), some = run(GOOD, 120, 170), all_ = run(GOOD, 0, 999), tap = run(GOOD, 140, 145);
+    ok('metres driven with THRUST are worth nothing, the rest of the run counts', some.fin && some.under === 0 && some.pts < none.pts && some.pts > none.pts * 0.2 && some.jud < none.jud, `${some.pts} and judges ${some.jud / 10} with 5 s of it, ${none.pts} and ${none.jud / 10} without`);
+    ok('half a second of it is worth nothing either, and costs less', tap.fin && tap.under === 0 && tap.pts < none.pts && tap.pts > some.pts, `${tap.pts}`);
+    ok('a run all under THRUST is on, and worth nothing', all_.fin && all_.pts === 0, `${all_.pts}`);
+    const spun = run(halt(150, 1, 6283), 145, 185);
+    ok('nor does THRUST hide a spin', spun.loss.includes('SPIN'), spun.loss.join(', '));
+  }
   // what is at stake (25 Dec 2026, "more like the most popular drift games"): sample by sample, what was made safe and what was lost
   const { driftJudge, HIT, MAX_S, onCourse, wayAt } = await import('../src/race/ahvdriftrun.js');
   const { DIMS } = await import('../src/race/raplalimits.js');
@@ -154,7 +165,7 @@ if (ONLY.includes('rules')) {
   const sql = { exec(q, ...a) { const s = db.prepare(q); let rows = []; if (/^\s*SELECT/i.test(q)) rows = s.all(...a); else s.run(...a); return { toArray: () => rows, one: () => rows[0] }; } };
   const R = new DriftRuns({ sql, city: 'hameenlinna', over: () => false, meta: (k) => meta.get(k), setMeta: (k, v) => meta.set(k, v), readTicket: async (k) => ({ sid: k }), carLimit: async (c) => carLimits(CARS[c]), broadcast() {} },
     { json: (o, s = 200) => ({ s, ...o }), gunzip: async (b) => gunzipSync(b).toString(), cleanName: (n) => n || '', cleanCar: (c) => (CARS[c] ? c : null), badName: () => false });
-  const packed = (d) => { const o = [1, 21, (d.length - 1) * 100, d.length]; let p = new Array(21).fill(0); for (const q of d) { const v = new Array(21).fill(0); v[0] = Math.round(q[0]); v[1] = Math.round(q[1]); v[3] = Math.round(q[2]); o.push(...v.map((x, k) => x - p[k])); p = v; } return gzipSync(Buffer.from(o.join(','))).toString('base64'); };
+  const packed = (d) => { const o = [1, 21, (d.length - 1) * 100, d.length]; let p = new Array(21).fill(0); for (const q of d) { const v = new Array(21).fill(0); v[0] = Math.round(q[0]); v[1] = Math.round(q[1]); v[3] = Math.round(q[2]); v[20] = q[3] || 0; o.push(...v.map((x, k) => x - p[k])); p = v; } return gzipSync(Buffer.from(o.join(','))).toString('base64'); };
   let clock = 1e12;
   const drive = (d, me, end = me) => { const t0 = clock; R.mark('sid', 's', 0, t0, 'c', me); d.forEach((q, i) => R.place('sid', q[0] / 100, q[1] / 100, q[2] / 1000, t0 + i * 100, 'c')); R.mark('sid', 'f', (d.length - 1) * 100, t0 + (d.length - 1) * 100, 'c', end); clock += d.length * 100 + 60000; };
   const post = (d, name, car) => R.take({ text: async () => JSON.stringify({ k: 'sid', name, car, ty: 'road', z: packed(d) }) }, 'ip');
@@ -176,6 +187,12 @@ if (ONLY.includes('rules')) {
   const redrawn = await post(GOOD.map((q) => [q[0], q[1], q[2] + 120]), 'Edna', FIX.car), aside = await post(GOOD.map((q) => [q[0] + 100, q[1], q[2]]), 'Edna', FIX.car);
   ok('a drive turned 7 degrees further than the car was seen, or a metre beside it, is refused', [redrawn, aside].every((r) => r.s === 400 && /seen/.test(r.error)) && R.top().length === 2, JSON.stringify([redrawn, aside]));
   ok('and the same run as it was driven is kept', (await post(GOOD, 'Edna', FIX.car)).kept && R.top().length === 3, lines());
+  // a Rocket's run, THRUST used on a part of it: its drive says where, and is worth what the rules say of it
+  { const TESLA = { name: 'Fred', car: 'rocket' }, blown = GOOD.map((q, i) => (i >= 120 && i < 170 ? [...q, 128] : q)), n = R.top().length;
+    drive(GOOD, TESLA); const clean = await post(GOOD, 'Fred', 'rocket');
+    drive(GOOD, { ...TESLA, name: 'Gina' }); const gas = await post(blown, 'Gina', 'rocket');
+    ok('a Rocket\'s run is kept, with THRUST on a part of it too, that part worth nothing', clean.kept && gas.kept && gas.pts < clean.pts && gas.pts > 1000 && R.top().length === n + 2, `${clean.pts} and ${gas.pts} ${clean.error || ''}${gas.error || ''}`);
+    db.exec("DELETE FROM driftruns WHERE car = 'rocket'"); R.list = null; }
   // (the rules' number goes up: a kept run that is a whole one by them stays, one that ended at the event's own finish leaves the board, its drive kept)
   { const before = R.top().length;
     db.prepare('INSERT INTO driftruns (name, car, pts, judges, ms, at, data) VALUES (?, ?, ?, ?, ?, ?, ?)').run('Old', FIX.car, 30000, 600, 34000, '', Buffer.from(packed(GOOD.slice(0, 344)), 'base64'));
@@ -402,6 +419,45 @@ if (ONLY.includes('page')) {
   ok('and the box says what the spin cost, and no RUN OVER', /SPIN · −\d/.test(said) && !/RUN OVER/.test(said), said);
   let gt = null; for (let t0 = Date.now(); Date.now() - t0 < 30000 && !gt; await sleep(700)) gt = (await board()).find((r) => r.car === 'gt3rs');
   ok('the server takes it as it is', posts.length === sentN + 1 && gt?.pts === three.run?.pts, `${JSON.stringify(gt)} refused: ${await refused()}`);
+
+  console.log('\nA ROCKET ON A RUN');
+  await p.evaluate(() => __game.setCar('rocket', true)); await sleep(1500);
+  await p.click('[data-act="track-drift"]');
+  await p.waitForFunction(() => !document.querySelector('#getready')?.classList.contains('show'), null, { timeout: 90000 }); await sleep(2500);
+  // (from the DRIFT button over the line and round to the finish; THRUST for a second in the first bend, where the lap's clock still runs, FLIP pressed
+  // once further on, THRUST again for 1.5 s in the loop, where that drive has points to lose)
+  const fly = await p.evaluate(({ rec, from }) => new Promise((done) => {
+    const g = __game, D = g.driftRuns(), up = D.update, w = g.world, n = rec.length, was = D.runs.length, o = { lap: 0, blew: 0, lapUnder: 0, under: 0, flew: 0, says: '', bar: '', note: '' };
+    const L = Math.hypot(rec[0][0] - from[0], rec[0][1] - from[1]), T0 = L / 25, key = (t, code) => window.dispatchEvent(new KeyboardEvent(t, { code, key: code === 'KeyX' ? 'x' : 'Shift', bubbles: true })); let t0 = null, held = 0, flip = 0;
+    D.update = (car, ...a) => {
+      if (t0 == null) t0 = car.time;
+      const t = car.time - t0, f = Math.max(0, t - T0) * 10, i = Math.min(n - 2, Math.floor(f)), k = Math.min(1, f - i), A = rec[i], B = rec[i + 1];
+      if (f < n - 2.5) {
+        const ux = (rec[0][0] - from[0]) / L, uz = (rec[0][1] - from[1]) / L, on = t < T0;
+        car.x = on ? from[0] + ux * 25 * t : A[0] + (B[0] - A[0]) * k; car.z = on ? from[1] + uz * 25 * t : A[1] + (B[1] - A[1]) * k; car.yaw = on ? Math.atan2(ux, -uz) : A[2] + (B[2] - A[2]) * k;
+        const vx = on ? ux * 25 : (B[0] - A[0]) * 10, vz = on ? uz * 25 : (B[1] - A[1]) * 10, s = Math.sin(car.yaw), c = Math.cos(car.yaw);
+        car.vx = vx * s - vz * c; car.vy = vx * c + vz * s; car.yawRate = on ? 0 : (B[2] - A[2]) * 10; car.y = w.heightAt(car.x, car.z);
+      }
+      if (!held && f > 60) { held = 1; o.lap = g.race().running ? 1 : 0; key('keydown', 'ShiftLeft'); }
+      if (held === 1 && f > 70) { held = 2; key('keyup', 'ShiftLeft'); }
+      if (held === 2 && f > 150) { held = 3; key('keydown', 'ShiftLeft'); }
+      if (held === 3 && f > 165) { held = 4; o.says = document.querySelector('.lrun .rn').textContent; o.bar = document.querySelector('#thrust')?.innerText || ''; key('keyup', 'ShiftLeft'); }
+      if (!flip && f > 100) { flip = 1; key('keydown', 'KeyX'); }
+      if (flip === 1 && f > 104) { flip = 2; key('keyup', 'KeyX'); }
+      const p0 = D.judge.points;
+      up(car, ...a);
+      if (car.thrustN > 0) { o.blew++; if (g.race().running) o.lapUnder++; if (held === 3 && f > 153) o.under += D.judge.points - p0; }
+      if (car.rocket?.flight) o.flew++;
+      if (D.runs.length > was || f > n + 60) { D.update = up; o.run = D.runs.length > was ? D.runs.at(-1) : null; o.why = D.judge.why; done(o); }
+    };
+  }), { rec: GOOD.map(([x, z, w]) => [x / 100, z / 100, w / 1000]), from: SPOT });
+  ok('THRUST blows on it, and the lap whose clock ran beside it is over', fly.lap === 1 && fly.blew > 5 && fly.lapUnder === 0, JSON.stringify(fly));
+  ok('no points while it does, and the box says so', fly.under === 0 && /THRUST · NO POINTS/.test(fly.says), `${fly.says} | ${fly.bar}`);
+  ok('there is no FLIP on a run', fly.flew === 0);
+  const honest = judge(GOOD, 'rocket');
+  ok('the run goes on to its finish, for less than without', fly.run && fly.run.pts > 1000 && fly.run.pts < honest.points * 0.95, `${fly.run?.pts} and ${honest.points} ${fly.why || ''}`);
+  let rk = null; for (let t0 = Date.now(); Date.now() - t0 < 30000 && !rk; await sleep(700)) rk = (await board()).find((r) => r.car === 'rocket');
+  ok('the server has it on the board, counted as the page did', rk && rk.pts === fly.run?.pts, `${JSON.stringify(rk)} refused: ${await refused()}`);
   ok('no page errors', !errs.length, errs.join(' | '));
   await b.close();
 }

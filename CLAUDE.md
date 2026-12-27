@@ -636,6 +636,9 @@ enough to make that happen at DRIVE.
   - The car's look round does one small thing a frame (`STEPS` in `src/reflect.js`; `?mirrorapart=0` its six frames): a look, or one look written
     down, or a blurred level or two, 15 frames a round on a computer (10 on a phone) and as many rounds a second as before. A look and a writing in one
     frame were the dear ones on his card; either alone hardly shows. `reflect.did` says which a frame was, and the card's line has a mean for each.
+    Together again where the card has no room even for one of them (27 Dec 2026, his race on the Thunder circuit: a frame without the mirror's work 14.7 ms, with a look, a
+    writing or a blurred level 21 to 23 of 16.7, so fifteen frames of a round were late where six do): `reflect.packed`, the hold's first step, judged as
+    the others by what the card did after it. The same rounds and the same picture. A small thing's cost on a real card is not its size: read that line first.
   - What goes to the card is cut the same way (`modelMB`, above), and what is written again as the car goes is made good for longer first (the ground's lists of
     triangles, `AHEAD` in `src/world/groundlod.js`). Something new that is done every so many frames is cut into as many equal parts as it has
     frames, and gives way to a frame that has one of these.
@@ -2123,7 +2126,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the parked ones. The black of the slides on the road is a picture baked along the course (`tools/fin/ahvenisto-drift-rubber.py`, after `ahvenisto-drift.py`; `driftrubber.js`),
   always there, and its edges, the sign over the fork and the lit zones (`drifthalo.js`, `forksign.js`, `src/race/ahvzonelights.js`) are light alone: what they show when is told in
   one place, the end of `update` in `src/race/ahvdriftlap.js`. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
-  that one switch. `node tools/ahvenisto-run-test.mjs`.
+  that one switch. A Rocket may use THRUST on a run and earns nothing while it blows (27 Dec; the sample's own flag, read by page and server alike). `node tools/ahvenisto-run-test.mjs`.
 - Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
   `?softcovers=0`), on timed laps too: `soft` of `addTyreWall` (`src/cars/tyrewall.js`), any wall's that says how far each of its points may go. It takes speed as long as a car leans on it, more than the
   road costs: a wall made soft anywhere else is searched for a quicker way along it first. `node tools/soft-wall-test.mjs` (no page, some seconds).

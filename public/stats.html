@@ -1170,7 +1170,7 @@
   function deaths(t) {
     var o = t.death || {}, keys = Object.keys(o);
     if (!keys.length && !Object.keys(t.dth || {}).length) return '';
-    var where = { load: 'loading', menu: 'garage', drive: 'driving', tab: 'unknown (new tab)' };
+    var where = { load: 'loading', menu: 'garage', drive: 'driving', tab: 'unknown (new tab)', card: 'the graphics alone' };
     keys.sort(function (a, b) { return o[b] - o[a]; });
     var body = '<table class="trouble"><thead><tr><th>Device</th><th>Memory</th><th>Level, then cap</th><th>Where</th><th>On screen</th><th>Script memory</th><th>Pictures</th><th>Screen, browser (iPhone)</th><th class="n">Times</th></tr></thead><tbody>' +
       keys.map(function (k) {
@@ -1186,10 +1186,10 @@
     if (last.length) body += '<table class="trouble"><thead><tr><th>iPhone or iPad</th><th>What went</th><th>Where, or how long after DRIVE</th><th>Others online</th><th>Their kinds of car drawn whole</th><th>Being built</th><th>Lighter start</th><th class="n">Times</th></tr></thead><tbody>' +
       last.map(function (k) {
         var p = k.split('|');
-        return '<tr><td>' + esc(p[0] + ', ' + p[1] + ', iOS ' + p[2].slice(1)) + '</td><td>' + (p[4] === 'card' ? 'the graphics' : 'the page') + '</td><td>' + esc({ load: 'loading', garage: 'garage', bar: "DRIVE's loading bar" }[p[5]] || p[5] + ' s') +
+        return '<tr><td>' + esc(p[0] + ', ' + p[1] + ', iOS ' + p[2].slice(1)) + '</td><td>' + ({ card: 'the graphics', tab: 'perhaps nothing (a new tab)' }[p[4]] || 'the page') + '</td><td>' + esc({ load: 'loading', garage: 'garage', garage0: 'garage, its first 10 s', garage10: 'garage, 10 to 60 s', garage60: 'garage, over a minute', back: 'garage after a drive', bar: "DRIVE's loading bar" }[p[5]] || p[5] + ' s') +
           '</td><td>' + esc(p[6].slice(1)) + '</td><td>' + esc(p[7].slice(1)) + '</td><td>' + esc(p[8]) + '</td><td>' + esc((p[3].slice(1, 2) === '0' ? 'no' : 'step ' + p[3].slice(1, 2)) + ({ l1: ', without the newest look', l2: ', the plain look' }[(/l\d/.exec(p[3]) || [])[0]] || '') + (/n\d/.test(p[3]) ? ', page ' + p[3].slice(-1) + ' of the game in that tab' : '')) + '</td><td class="n"><b>' + fmt(d[k]) + '</b></td></tr>';
       }).join('') + '</tbody></table>';
-    return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone\'s or iPad\'s size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. Counted from 24 Nov 2026.', body);
+    return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone\'s or iPad\'s size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. New tab: the mark was found by another tab than the one it was left in, which is as a rule a browser closed by hand; since 28 Dec 2026 it lowers nothing on an iPhone or iPad. Counted from 24 Nov 2026.', body);
   }
 
   // ---- what each freeze of 1 s or more was (src/stats.js whatWas(), from 23 Dec 2026): a line a cause, the most seen first

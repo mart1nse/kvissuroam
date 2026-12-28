@@ -275,7 +275,9 @@ export const stats = {
     this.chip('n'); if (plain) this.chip('plain'); if (lean) this.chip('lean');
     // The graphics crash guard found that the last visit died on screen (src/quality.js): one line of
     // clues, so /stats can tell a phone out of memory from a page killed for something else (Martin
-    // 2026-11-24). 'tab': the guard saw it but this tab did not (opened afresh after the death).
+    // 2026-11-24). 'tab': the guard saw it but this tab did not (opened afresh after the death, or after a browser that was only closed: src/quality.js);
+    // 'card': not the page but its graphics were taken away, and it loaded itself again (src/gfxloss.js; in with 'tab' until 28 Dec 2026).
+    const lost = !!gone && !gone.away;
     if (death) {
       const dm = navigator.deviceMemory > 0 ? String(navigator.deviceMemory) : '?';
       const t = death.s == null ? '?' : death.s < 60 ? '<1' : death.s < 300 ? '1-5' : death.s < 900 ? '5-15' : '15+';
@@ -284,18 +286,19 @@ export const stats = {
       // (and on an iPhone or iPad the screen's size and the browser, to tell the older iPhones from the newer and Safari
       // from Chrome: Martin, 19 Dec 2026, src/iphone.js)
       const ios = first.os === 'iOS' ? ['s' + SCREEN, IOS_BROWSER] : [];
-      inc(b.death, [first.dev, first.os, `m${dm}`, `L${death.level + 1}`, `c${death.cap + 1}`, crash || 'tab', `t${t}`, `h${h}`, `x${x}`, ...ios].join('|'));
+      inc(b.death, [first.dev, first.os, `m${dm}`, `L${death.level + 1}`, `c${death.cap + 1}`, lost ? 'card' : crash || 'tab', `t${t}`, `h${h}`, `x${x}`, ...ios].join('|'));
     }
     // An iPhone's or iPad's page that died on screen, or whose graphics were taken away there (src/gfxloss.js), in its own words of a second
     // before (24 Dec 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13"; src/main.js deathClue): the screen, the browser,
     // the system, the lighter start's step (src/early.js), how much less of the look and how many pages of the game the tab had held in one go, from two on (src/lighter.js), where it was (or how many seconds after DRIVE), how many others were online and
     // how many of their kinds of car drawn whole, and what it was building
-    const last = first.os === 'iOS' ? gone && !gone.away ? { ...gone.clue, gl: true } : death?.clue : null;
+    // (`what`: the page, its graphics, or a page found gone in a new tab, which is as a rule a browser closed by hand)
+    const last = first.os === 'iOS' ? (lost ? gone.clue : death?.clue) : null, what = lost ? 'card' : death?.doubtful ? 'tab' : 'page';
     if (last) {
-      const at = typeof last.at === 'number' ? ['0-5', '5-10', '10-20', '20-40', '40-90', '90+'][[5, 10, 20, 40, 90, Infinity].findIndex((x) => last.at < x)] : last.at || '?';
+      const at = typeof last.at === 'number' ? ['0-5', '5-10', '10-20', '20-40', '40-90', '90+'][[5, 10, 20, 40, 90, Infinity].findIndex((x) => last.at < x)] : last.at === 'garage' && last.g != null ? (last.g < 0 ? 'back' : `garage${last.g < 10 ? 0 : last.g < 60 ? 10 : 60}`) : last.at || '?';
       const v = (/Version\/(\d+)/.exec(navigator.userAgent) || / OS (\d+)_/.exec(navigator.userAgent) || [0, '?'])[1];
       const o = last.o == null ? '?' : last.o < 1 ? '0' : last.o < 5 ? '1-4' : last.o < 15 ? '5-14' : '15+';
-      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}${last.l ? `l${last.l}` : ''}${last.n > 1 ? `n${Math.min(9, last.n)}` : ''}`, last.gl ? 'card' : 'page', at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
+      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}${last.l ? `l${last.l}` : ''}${last.n > 1 ? `n${Math.min(9, last.n)}` : ''}`, what, at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
     }
     this.phase('load');
     addEventListener('error', (e) => this.error(`${e.message || 'error'}${e.filename ? ` @ ${e.filename}:${e.lineno}` : ''}`));

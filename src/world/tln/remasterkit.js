@@ -6,13 +6,16 @@
 // - A model whose name ends in `fine` is drawn from near only (FINE m), throws no shadow and is in no mirror; so are small things of the others by
 //   their part (WITHIN), but for the shadow.
 import * as THREE from 'three';
-import { RICH_LOOK } from '../../city.js';
+import { RICH_LOOK, RICH_TOWN } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { askBake, bakedMesh, bakedModels, dropBake } from './bake.js';
 
-const NEAR = RICH_LOOK ? 700 : 2200, ASK = NEAR + 600;       // m from the car to the area's point (the richer look's haze hides what is past 330 m)
+// m from the car to the area's point (the richer look's haze hides what is past 330 m). Tartu and Tallinn say that they have that look by a name of
+// their own (RICH_TOWN), which this had lost: from 24 to 28 Dec 2026 every sight of theirs within 2.2 km was built and held, all thirteen of Tartu's
+// from the garage on, 24 of the 98 MB of lists a phone's page had there.
+const NEAR = RICH_LOOK || RICH_TOWN ? 700 : 2200, REST = 600;
 const WITHIN = { metal: 170, sheet: 320, lamp: 420 }, FINE = 200;
 const OFF = 0.5;                                    // m: how near a new wall's line the map's own wall is to be left out
 const S = 640, G0 = -800;                           // the map's squares
@@ -75,9 +78,13 @@ function liftLow(world, P, [x, y, z], stride, from, to) {
 }
 const STEP = 1500 * 3, AROUND = [[0, 0], [110, 110], [-110, 110], [110, -110], [-110, -110]];      // figures a step; m
 
-// (rest: m from the car past which a phone lets an area's models go again, and builds them anew from the file as it comes back: a city of seventy such
-// places held every one the car had passed, 100 MB after 26 km through Riga. What a car meets of them is the world's own and stays)
-export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, rest = 0, dir = '', stride = 1 } = {}) {
+// (A phone lets an area's models go again and builds them anew from the file as it comes back, in every city: one of seventy such places held every one
+// the car had passed, 100 MB after 26 km through Riga. What a car meets of them is the world's own and stays. Always REST m past where they are built,
+// never by a figure of its own: let go at 1.3 km and built within 2.2 km, two of Tartu's were fetched, built and let go again every ten seconds on every
+// phone, in the garage too, from 26 to 28 Dec 2026.
+// near(): a phone short of memory says how far from the car they are worth anything to it, by its own haze; their file is asked for only 250 m before
+// that, as it lies there unpacked till then. keep(car): nothing is let go meanwhile, a lap, or each lap would build it again)
+export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, near = null, keep = null, dir = '', stride = 1 } = {}) {
   const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
   for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
   if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
@@ -112,21 +119,22 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
     info: () => areas.map((A) => ({ name: A.name, built: A.built, done: A.done, ms: A.ms })),
     update(car) {
       if (!car) return;
+      const far = near ? Math.min(NEAR, near()) : NEAR, ask = far + (near ? 250 : 600), rest = far + REST;
       for (let i = 0; i < areas.length; i++) {
         const A = areas[i];
-        if (A.built && !(rest && phone && A.done)) continue;
+        if (A.built && !(phone && A.done)) continue;
         const d = Math.hypot(car.x - A.at[0], car.z - A.at[2]);
         if (A.built) {
-          if (d < rest) { A.since = 0; continue; }
+          if (d < rest || (keep && keep(car))) { A.since = 0; continue; }
           A.since ||= performance.now();
           if (performance.now() - A.since < 8000) continue;
           A.done = false;
           jobs.add(function* () { yield* leave(A); }, `remaster ${A.name} rests`);
           return;
         }
-        if (d > ASK) { if (A.asked && d > ASK + 300) A.asked = !dropBake(dir + A.name); continue; }
+        if (d > ask) { if (A.asked && d > ask + 300) A.asked = !dropBake(dir + A.name); continue; }
         if (!A.asked) { A.asked = true; askBake(dir + A.name); }
-        if (d > NEAR) continue;
+        if (d > far) continue;
         A.built = true;
         // (not before the ground under it is in, where it is read)
         jobs.add(function* () { yield* build(A); }, `remaster ${A.name}`, stride > 1 ? () => AROUND.every(([x, z]) => world.ready(A.at[0] + x, A.at[2] + z)) : null);

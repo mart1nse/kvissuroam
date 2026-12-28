@@ -307,8 +307,8 @@ export default {
       if (away) return away;
       const res = env.ASSETS ? await env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
       // (a built file that is not here, another build's: a browser may not keep that answer, or it would keep it for the year that
-      // public/_headers gives the files that are, and a later build may have the very same file again)
-      if (res.status === 404 && url.pathname.startsWith('/assets/')) return new Response(res.body, { status: 404, headers: { 'cache-control': 'no-store' } });
+      // public/_headers gives the files that are, and a later build may have the very same file again; the garage's pictures, an hour there, alike)
+      if (res.status === 404 && /^\/(assets|garage)\//.test(url.pathname)) return new Response(res.body, { status: 404, headers: { 'cache-control': 'no-store' } });
       return res;
     }
     // The old kvissuroam.parttime.workers.dev address does not pass Cloudflare's rate-limit rule for

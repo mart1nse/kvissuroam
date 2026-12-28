@@ -306,3 +306,15 @@ rolling road, a judges' scaffold, paddock tents, wheels, turbos and a car carrie
 ## Leaves, moss, creeper, reeds, birds and the wind (26 Dec 2026)
 Helsinki has them from the same files as Hämeenlinna: `tools/fin/README.md`, "Nature under the northern lights". What is Helsinki's own is three lists: the squares' pigeons and crows
 (`src/world/fin/flocks.js`), where creeper is at home (`HOME` in `src/world/housewalls.js`) and how much of a natural shore has reeds (`SHARE` in `src/world/fin/shore.js`).
+
+## The SkyWheel that takes a car round
+
+Martin, 28 Dec 2026: "skywheel helsinki - make it possible to dfive on to it and then it will take you for a loop. you can use arrows to look rigth left and jump of at any time".
+
+- What stands is `blender/allas.py`'s (legs, axle, deck, a ramp to the street and one to the quay, the booth, and what a car meets of them); what turns is `blender/skywheel.py`'s (rims and spokes, a cabin,
+  the open gondola in the place of three cabins); how it moves is `src/world/hel/skywheel.js`, whose figures `R`, `HANG`, `SLOT` and `HUB` are the recipes' own: change them together.
+- The gondola comes down for a car within 95 m, takes it at up to 40 km/h (no bus), goes round in 45 s and lets it go towards the street. The arrows turn the view, GAS pressed anew (or the
+  handbrake) leaps the way one looks, BRAKE holds the wheel. Straight across near the deck, at least 37 degrees out of the wheel higher up: its rims stand along it. Nothing goes over the net for it: a
+  page sees another player's car on the wheel by where that car is and turns its own wheel by it, or gives it a gondola of its own while our car rides.
+- `python3 -I tools/hel/greencut.py allas` cuts the baked hedges and fences out of a landmark's `clear` without `green.py` for the whole city; `green.py` leaves them out by itself.
+- `node --import ./tools/draw-nothing.mjs tools/hel/skywheel-test.mjs only=ride` and `only=leaps` (dev server, a minute each).

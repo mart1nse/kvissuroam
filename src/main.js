@@ -452,6 +452,9 @@ try {
   // (three.js asks each new program for its error texts before its first use: three questions the browser answers only when it is through with all that was asked before, 140 to 170 times a
   // start. A program that fails is seen here, in testing. `?shadercheck=1` anywhere)
   renderer.debug.checkShaderErrors = import.meta.env.DEV || params.has('shadercheck');
+  // (a `flat` value is a triangle's last corner's by WebGL's rule, and an iPhone's and a Mac's card knows the first alone: the browser there wrote the triangles of every recipe house and
+  // Blender part anew before each drawing. Ours are the same at either corner, so it may take the first. tools/flat-corner-test.mjs; `?firstcorner=0` the last)
+  if (params.get('firstcorner') !== '0') { const first = renderer.getContext().getExtension('WEBGL_provoking_vertex'); first?.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL); }
 } catch (err) { noGraphics(); throw err; }
 carKtx2(renderer, !isTouch);                       // (the car bodies' packed pictures: src/cars/models/glbbody.js)
 // samples of the picture's edge smoothing, 0 without (asked now, with the picture itself still the place drawn to):

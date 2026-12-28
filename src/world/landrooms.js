@@ -21,11 +21,11 @@ const OWN = { vantaahouses: 12 };
 export const hasRooms = (part, name) => ROOMS && (part === 'glass' || part === 'panes') && !NONE.test(name.slice(name.lastIndexOf('/') + 1));      // (`tartu/bake/laululava`: any city's)
 
 const find = (up, i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
-// triangles `from` to `to`: corners in one place and one plane belong together (`at`: the first corner of each place)
+// triangles `from` to `to`: corners in one place and one plane belong together (`at`: the first corner of each place), and a triangle's three
 function join(P, A, I, from, to, up, at) {
   for (let t = from; t < to; t++) {
     const i = I[t], first = I[t - t % 3];
-    if (Math.abs(A[i * 4 + 1]) > 38) { up[i] = up[first] = i; continue; }                      // (a slope or a roof)
+    if (Math.abs(A[i * 4 + 1]) > 38) { up[find(up, i)] = find(up, first); continue; }           // (a slope or a roof)
     const way = Math.round((Math.atan2(A[i * 4], A[i * 4 + 2]) / Math.PI + 1) * 15.5);
     const key = ((Math.round(P[i * 3] * 100) + 32768) * 65536 + Math.round(P[i * 3 + 2] * 100) + 32768) * 2097152 + (Math.round(P[i * 3 + 1] * 100) + 32768) * 32 + way;
     let o = at.get(key);
@@ -49,7 +49,8 @@ export function* roomSteps(geo, name, shopsToo = true, own = 0) {
   const up = new Int32Array(n), at = new Map(), box = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { up[i] = i; box[i * 4] = box[i * 4 + 2] = 1e6; box[i * 4 + 1] = box[i * 4 + 3] = -1e6; }
   for (let t = 0; t < I.length; t += 900) { join(P, A, I, t, Math.min(I.length, t + 900), up, at); if (jobs.late()) yield; }
-  for (let i = 0; i < n; i++) if (Math.abs(A[i * 4 + 1]) <= 38) grow(P, A, i, find(up, i), box);
+  // (glass that bends over from upright is no window, all of it: a pane with a room behind some of its corners alone)
+  for (let i = 0; i < n; i++) { const r = find(up, i); if (Math.abs(A[i * 4 + 1]) <= 38) grow(P, A, i, r, box); else box[r * 4 + 1] = 1e6; }
   if (jobs.late()) yield;
   const house = own || OWN[name] || [...name].reduce((h, c) => hash(h, c.charCodeAt(0)), 7) & 1023, home = HOMES.test(name);
   const pane = new Int16Array(n * 4), room = new Uint16Array(n * 2), shops = [];

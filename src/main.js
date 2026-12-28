@@ -39,11 +39,12 @@ import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { layUnderLeaves } from './world/leaftop.js';
 import { createHitches, outside } from './hitches.js';
-import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, START as CARD_START } from './cardframes.js';
+import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, SIZE as CARD_SIZE, LEVEL as CARD_LEVEL, START as CARD_START } from './cardframes.js';
 import { createHold } from './hold.js';
 import { drawn, learnFrom, sentAhead } from './cardfree.js';
 import { createDynres, cardLate } from './dynres.js';
 import { createCardTrust } from './cardtrust.js';
+import { createEvenClock } from './evenclock.js';
 import { createSpotSharp } from './spotsharp.js';
 import { createCool } from './cool.js';
 import { createWeigh, weighPanel } from './weigh.js';
@@ -955,6 +956,13 @@ function cardWhat(progs0, tex0) {
   return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || carSent > 0 ? CARD_SENT : 0)
     | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0)
     | (shadowCache?.did ? CARD_SHADOW : 0) | (waterMirror?.drew ? CARD_WATER : 0);
+}
+// whether the frame is another size than the last one, or another graphics level (only the account of hitches asks: src/hitches.js)
+let rowsWas = 0, levelWas = -1;
+function sizeWhat() {
+  const rows = look ? look.rows : renderer.domElement.height, lv = gfx.level, w = (rows !== rowsWas && rowsWas ? CARD_SIZE : 0) | (lv !== levelWas && levelWas >= 0 ? CARD_LEVEL : 0);
+  rowsWas = rows; levelWas = lv;
+  return w;
 }
 const lag = createLag(renderer.getContext());   // how far the picture is behind the game (see createLag)
 let lagTurn = 0;      // (a marker sends the card off with what it has so far: every frame while the start waits for the card, then one in twelve, for the options' line)
@@ -6654,6 +6662,7 @@ function setFlyFade(o) {
 const smooth = (t) => t * t * (3 - 2 * t);
 const flyQ = new THREE.Quaternion();
 const clock = new THREE.Timer();
+const evenClock = params.get('evendt') === '0' ? null : createEvenClock();      // (the steps of the game's time in whole refreshes: src/evenclock.js)
 let photos = null, treesHidden = false;
 let shrinkTick = 0, tileTimer = 0, hudTimer = 0, elapsed = 0, mapTimer = 0;
 const s0Short = () => CARS[carId].short.toUpperCase();
@@ -6764,7 +6773,7 @@ function speedCutStep(rawDt) {
   const sm = SMALL_CUT * c, now = haze.small;
   if (now !== sm) haze.small = Math.abs(sm - now) < 2e-5 ? sm : now + (sm - now) * Math.min(1, rawDt / 0.4);
 }
-const lastFrame = { js: 0, all: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
+const lastFrame = { did: 0, js: 0, all: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();
@@ -7179,7 +7188,7 @@ function frame(ts) {
   if (readyOn) getReadyStep(t0);
   lag.poll();
   clock.update(ts);
-  const rawDt = clock.getDelta();
+  const rawDt = clock.getDelta(), evenDt = evenClock ? evenClock.step(rawDt, steadyPace.known ? steadyPace.refresh / 1000 : 0) : rawDt;
   // (no time gone by: three's Timer gives 0 for a frame run while the page is hidden, and a step of 0 s broke the car
   // into NaN, the speedo reading NaN and the car gone, 2 Dec 2026; such a frame has nothing to move or draw)
   if (!(rawDt > 0)) return;
@@ -7187,13 +7196,13 @@ function frame(ts) {
   const gapJs = lastFrame.js;                 // (the page's work in the time since the last picture)
   const gapFrom = frameTs;
   frameTs = ts;
-  let dt = Math.min(rawDt, 0.05);
+  let dt = Math.min(evenDt, 0.05);
   if (settle > 0) {
     settle -= dt;
     dtSmooth += (Math.min(dt, 1 / 30) - dtSmooth) * 0.15;
     dt = dtSmooth;
   } else dtSmooth = dt;
-  lostMs += Math.max(0, rawDt - dt) * 1000;
+  lostMs += Math.max(0, evenDt - dt) * 1000;
   elapsed += dt;
   // controllers: read every frame; one that was touched last (or chosen in the options) drives
   ctl = pads.poll(mode === 'drive' && !setup.isOpen) ? pads.state : input.state;
@@ -7643,7 +7652,7 @@ function frame(ts) {
   buildHere = !BUILD_LAST || !built;
   if (buildHere) buildStep();
   built = false;
-  lastFrame.draw = lastFrame.progs = lastFrame.tex = 0;
+  lastFrame.did = lastFrame.draw = lastFrame.progs = lastFrame.tex = 0;
   hudTimer -= dt;
   // (spectating: the watched car's speed, revs, street and minimap)
   const hc = watch?.view || car;
@@ -7700,7 +7709,7 @@ function frame(ts) {
       if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null, 60, reflect?.wasAt);
       if (waterMirror) waterMirrorFrame(sentNow > 0 || carSent > 0 || !!shadowCache?.did, mirrorRoom());
     } finally { haze.end(); if (meOff) model.group.visible = true; }
-    gpuTimer.end(cardWhat(progs0, tex0));
+    gpuTimer.end(lastFrame.did = cardWhat(progs0, tex0)); lastFrame.did |= sizeWhat();
     if (still || readyWait || !(++lagTurn % 12)) lag.mark();
     lastFrame.draw = performance.now() - d0;
     if (mode === 'drive') drawnSincePlaced++;

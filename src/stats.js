@@ -233,6 +233,7 @@ function freeze(s, ms) {
 // plain driving (up to 60 a visit) counts as "device:kind:value" in the bundle's `hit`:
 //   why  build | draw | online | game | card | page:net | page:car | page:sound   what the frame before was busy with
 //   new  shaders | pictures | car | none      what that frame sent to the graphics card first
+//   aft  level | size | first | shadow | water | sent | none   for a `card` one: what the card had been given in the three frames before
 //   len (ms), on (others online), t (since DRIVE or since the car was last put somewhere)
 // and `hitT` the seconds of such driving per "device:others online", so /stats can say hitches per 10 minutes
 // alone and in a crowd. `hitT`'s "device:uneven" is the part of those seconds with an uneven frame rate (four
@@ -247,6 +248,7 @@ function hitch(h) {
     len: bucket(h.ms, [50, 100, 250], ['<50', '50-100', '100-250', '250+']),
     t: bucket(h.since, [30, 120, 600], ['<30s', '30s-2m', '2-10m', '10m+']),
   };
+  if (h.aft) facts.aft = h.aft;
   for (const [k, v] of Object.entries(facts)) inc(b.hit, `${d}:${k}:${v}`);
 }
 

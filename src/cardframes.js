@@ -25,6 +25,8 @@
 export const SENT = 8, FIRST = 16, SHADOW = 32, WATER = 64;
 // (not a frame at all but one of the views a first visit's start is weighed by, src/startweigh.js, its number over START)
 export const START = 128;
+// (for the account of hitches alone, src/hitches.js, never noted here: the frame's sharpness changed, the graphics level did)
+export const SIZE = 256, LEVEL = 512;
 const N = 600;                  // frames kept: ten seconds on a 60 Hz screen
 const LIMIT = 0.94;             // of a refresh: the rest is the browser's own, putting the page on the screen
 const MINUTES = 30;

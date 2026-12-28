@@ -389,8 +389,8 @@ def stockmann(k):
     word(k, D, 70.0, 18.4, 'KATHARINENTHAL', 0.36, WHITE, 0.05, 0.1); word(k, D, 70.0, 17.8, 'CAFE & BAKERY', 0.24, WHITE, 0.05, 0.1)
     def poster(s0, s1, y0, y1, a, b, shapes=(), text=()):
         ledge(k, 'metal', D, s0 - 0.12, s1 + 0.12, 0.02, 0.24, y0 - 0.12, y1 + 0.12, 0x33363b); strip(k, 'metal', D, s0, s1, y0, y1, lambda u, v, y: mixed(a, b, (y - y0) / (y1 - y0)), 0.26, lit=True)
-        for q0, q1, z0, z1, col in shapes: strip(k, 'metal', D, s0 + q0, s0 + q1, y0 + z0, y0 + z1, col, 0.27, lit=True)
-        for s, y, t, h, col in text: word(k, D, s0 + s, y0 + y, t, h, col, 0.0, 0.28)
+        for i, (q0, q1, z0, z1, col) in enumerate(shapes): strip(k, 'metal', D, s0 + q0, s0 + q1, y0 + z0, y0 + z1, col, 0.275 + 0.015 * i, lit=True)       # (each before the one under it, or they flicker)
+        for s, y, t, h, col in text: word(k, D, s0 + s, y0 + y, t, h, col, 0.0, 0.29 + 0.015 * len(shapes))
     poster(43.6, 58.4, 15.6, 21.6, 0xdfe6e6, 0xb9cccb, ((1.0, 4.4, 0.4, 4.4, 0x2f7a62), (1.4, 4.0, 0.8, 4.0, 0xf3f3ee), (2.62, 2.78, 2.3, 3.7, 0x33383c), (2.7, 3.6, 2.3, 2.46, 0x33383c), (5.4, 6.4, 0.4, 1.4, 0xc4473f), (5.8, 6.0, 0.4, 1.4, 0xf0e6d6), (9.2, 13.8, 0.3, 2.0, 0xf4f5f3)), ((10.9, 4.4, 'JÕULUDEL ON', 0.55, WHITE), (10.9, 3.6, 'AADRESS', 0.55, WHITE)))
     poster(24.0, 37.0, 15.8, 25.6, 0xf2f1ee, 0xe0e4e8, ((7.0, 12.2, 0.8, 9.0, 0x8fa6c6), (8.4, 10.8, 0.8, 7.0, 0x5a7294)), ((3.4, 6.6, 'stockmann', 0.62, 0x33383c),))
     poster(6.0, 19.0, 15.8, 25.6, 0xe9e2dc, 0xf3efe9, ((1.0, 6.0, 0.8, 9.0, 0xc9a89a), (2.4, 4.8, 0.8, 6.8, 0x9b7566)), ((9.4, 5.6, 'KAUBAMAJA', 0.62, 0x4a4340),))
@@ -450,5 +450,8 @@ if __name__ == '__main__':
             for q in k.f: q.lit = q.lit or q.part.startswith('curtain')
             print(name, sum(len(q.p) - 2 for q in k.f), 'triangles', flush=True)
         for h in H: place.house(*h, None, hide=True, reach={490: 90, 509: 64}.get(h[0], 0))             # (long ones: their far ends too)
+        # (the colour survey has a point of its own on Stockmann's corner by the hotel, over 30 m from the house's middle: not named here it kept the map's
+        # walls round it, in the plane of the new brick, and the two flickered)
+        if place is PS: place.houses.insert(1, dict(base=490, x=-4760.8, z=3437.2, wall=place.last, reach=90, hide=1))
         for q in ((-4776, 3332, -4678, 3404), (-4654, 3326, -4620, 3400)) if place is PL else ((-4842, 3424, -4735, 3566),): place.bare(*q)      # (the map's own shop signs hung before the new fronts)
         if not only: place.save(K)

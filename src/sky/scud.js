@@ -24,6 +24,7 @@ void main() {
   vec2 p = vec2(0.5 + turned * vUv.x, 0.5 - vUv.y), at = vec2(0.25 * floor(mod(own, 4.0)), 0.875), of = vec2(0.25, 0.125);
   vec2 uv = at + of * p;
   vec2 a = texture2D(tA, uv).rg;
+  if (a.x < 0.003) discard;      // (nothing of it here, and nothing more is read for it)
   // (nearer than its picture is fine: the same picture again, three times as small, says where the edge is ragged)
   vec2 f = abs(fract(p * vec2(1.7, 1.45) + vShape.z * 7.0 + vec2(uTime * 0.0016, 0.0)) * 2.0 - 1.0) * 0.94 + 0.03;
   float fine = texture2D(tA, vec2(0.25 * floor(mod(own + 2.0, 4.0)), 0.875) + of * f).r;
@@ -49,4 +50,4 @@ void main() {
 }`;
 
 // (the skin for createSkyClouds: its program, the pictures it reads, no heaps (those stand high now), and fewer of them)
-export const scud = (pics) => ({ frag: FRAG, uniforms: { ...pics, uTone: TONES }, kind: (k) => (k < 0.5 ? 1 : 2), count: 0.42 });
+export const scud = (pics) => ({ frag: FRAG, uniforms: { ...pics, uTone: TONES }, kind: (k) => (k < 0.5 ? 1 : 2), count: 0.32 });

@@ -22,6 +22,7 @@ import { SURFACE } from '../data.js';
 import { WALLS } from '../housewalls.js';              // (Finland's walls have a creeper of their own: src/world/fin/creeper.js)
 import { WIND, WINDY, WIND_GLSL } from '../wind.js';
 import { leafPicture } from '../leafpic.js';
+import { NEAR_REACH } from '../nearreach.js';
 import { treeTone } from '../realtrees.js';
 import { KIND, EDGE, DORMER, PLATE, further } from '../tartu/houses.js';
 import { HEDGE, posts } from './yards.js';
@@ -351,7 +352,7 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
 export function createGreens(scene, world, houses, { phone = false, shadows = true, send = null, lamps = null } = {}) {
   if (!GREENS || typeof createImageBitmap !== 'function') return null;
   greenSquares(world);
-  const REACH = phone ? 0.52 : 1, FAR = 120 * REACH, room = phone ? [1500, 420, 40] : [6500, 2100, 160], uniforms = { time: { value: 0 }, eye: { value: new THREE.Vector3() } };
+  const REACH = (phone ? 0.52 : 1) * NEAR_REACH, FAR = 120 * REACH, room = phone ? [1500, 420, 40] : [6500, 2100, 160], uniforms = { time: { value: 0 }, eye: { value: new THREE.Vector3() } };
   const chunks = new Map(), known = new Map(), pieces = [];
   let state = 0, got = null, lx = 1e9, lz = 1e9, filling = false, come = 0;
   world.onSectorLoad(() => { come ||= performance.now(); });

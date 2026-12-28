@@ -29,7 +29,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   let layers = false, was = 0;
   skyPicsKind(renderer);
   skyPics(`${DIR}layers${end}.bin`, (name, t) => {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 8; t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 4; t.needsUpdate = true;      // (8 until 28 Dec 2026: a quarter of a point of 255 apart, a sixth of the sky's cost)
     send(t); LAYERS[name === 'L' ? 'tL' : 'tM'].value = t;
   }, () => { layers = true; });
   skyPics(`${DIR}clouds${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; send(t); pics[`t${name}`].value = t; }, (info) => { clouds.ready(info); });

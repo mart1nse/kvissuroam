@@ -9,6 +9,7 @@
 // Nothing here is solid or known to the world.
 import * as THREE from 'three';
 import { askPage, bakedPage, pageMaterial, createLay } from './blend.js';
+import { NEAR_REACH } from '../nearreach.js';
 
 const CELL = 40, NEAR = 48, FAR = 150, FAR_PHONE = 70;
 const UW = 1.2, UT = 1.6;                                    // the opening the window's parts are made for
@@ -354,7 +355,7 @@ export function* layFronts(group, fronts, late) {
     }
     if (late()) yield;
   }
-  for (const m of yield* lay.meshes(mat, small ? { simple: true, within: FAR_PHONE } : {})) {
+  for (const m of yield* lay.meshes(mat, small ? { simple: true, within: FAR_PHONE * NEAR_REACH } : {})) {
     if (!small) { if (m.userData.beyond !== undefined) m.userData.within = FAR; else m.userData.within ||= NEAR; }
     group.add(m);
     yield;

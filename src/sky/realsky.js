@@ -149,6 +149,7 @@ ${CLOUD_ART}
 ${SKY_RAYS_GLSL}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${SKY_KEPT ? '' : CURTAINS + STARS}// how far a way that climbs by y goes to a layer h km up over a round earth (km)
+float sizeOf(float w) { return max(0.0, log2(w * float(textureSize(tL, 0).x))); }      // (which smaller copy of a picture has a dot as wide as w of it)
 float reach(float y, float h) { float b = 6371.0 * y; return sqrt(b * b + 12742.0 * h + h * h) - b; }
 
 void main() {
@@ -158,10 +159,13 @@ void main() {
   vec2 sw = normalize(uSun.xz);
 ${SKY_KEPT ? SKY_STARS + EVENING_BAND : NIGHT}  float veil = 0.0;            // (how much stands before the sun)
   if (h > 0.012 && uLay.z > 0.0) {
+    // (what is read blurred on purpose is read at a size worked out here, by how wide a pixel is up there, not by the card's own way of reading along a
+    // slant: that took up to eight looks for each of these, and they were half of what the sky costs, itself a tenth of a frame. 28 Dec 2026)
+    float px = length(dFdx(d));
     // cirrus: 8.5 km up, a square of 24 km, read twice at sizes that never fall together, so no square is seen again
     float t = reach(h, 8.5);
     vec2 p = d.xz * t + vec2(uTime * 0.012, uTime * 0.004);
-    float ice = texture2D(tM, p * 0.0417).r * (0.25 + 1.5 * texture2D(tM, p * 0.0113 + 0.37, 4.0).r);      // (a blurred second read: where there is more of it)
+    float ice = texture2D(tM, p * 0.0417).r * (0.25 + 1.5 * textureLod(tM, p * 0.0113 + 0.37, sizeOf(t * px * 0.0113) + 4.0).r);      // (a blurred second read: where there is more of it)
     ice = clamp(ice * ice * 0.80, 0.0, 1.0) * T_fxC.z * uLay.y * uLay.z * smoothstep(0.012, 0.10, h);
     float fw = mu * mu * mu; fw *= fw;
     vec3 lit = mix(T_ciA, T_ciS, 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), sw));
@@ -171,7 +175,7 @@ ${SKY_KEPT ? SKY_STARS + EVENING_BAND : NIGHT}  float veil = 0.0;            // 
     t = reach(h, 3.6);
     p = d.xz * t + vec2(uTime * 0.009, uTime * 0.002);
     vec2 q = vec2(dot(p, sw), dot(p, vec2(-sw.y, sw.x))) * 0.2;
-    float flock = texture2D(tL, q * 0.105 + 0.21, 3.0).r;
+    float flock = textureLod(tL, q * 0.105 + 0.21, sizeOf(t * px * 0.021) + 3.0).r;
     float some = smoothstep(0.86 - 0.62 * uLay.x, 1.30 - 0.62 * uLay.x, flock + 0.16), hole = 9.0;
     // (a fallstreak hole, cavum: where the layer's drops froze and fell out of it, 6 km off to the sun's right; the layer is whole round it)
     vec2 in0 = vec2(0.0);
@@ -184,13 +188,13 @@ ${SKY_KEPT ? SKY_STARS + EVENING_BAND : NIGHT}  float veil = 0.0;            // 
     if (some > 0.0) {
       vec2 a = texture2D(tL, q).rg;
       // (a thin milk between the heads, more of it high up where each is seen large, and light from one to the next)
-      vec2 wide = texture2D(tL, q, 3.0).rg;
+      vec2 wide = textureLod(tL, q, sizeOf(t * px * 0.2) + 3.0).rg;
       a = mix(a, wide, 0.50 + 0.20 * smoothstep(0.15, 0.55, h));
       a.x = 1.0 - (1.0 - a.x) * (1.0 - 0.55 * wide.x * wide.x);
       // (a thin sheet of it all round the hole, so that it is seen as one)
       if (hole < 3.6) a = mix(a, vec2(1.0 - 0.40 * (1.0 - a.x), mix(0.74, a.y, min(1.0, 2.0 * a.x))), 0.85 * smoothstep(3.6, 1.7, hole));
       if (hole < 1.6) a *= smoothstep(0.86, 1.06, hole + 0.22 * (a.x - 0.5));
-      float sky = texture2D(tM, q).g, solid = a.x * some * uLay.z * T_fxC.y * smoothstep(0.02, 0.09, h);
+      float sky = textureLod(tM, q, sizeOf(t * px * 0.2) + 1.0).g, solid = a.x * some * uLay.z * T_fxC.y * smoothstep(0.02, 0.09, h);
       float thin = 1.0 - a.x * a.x, f4 = mu * mu * mu * mu;
       vec3 c = T_acSun * a.y * a.y * (0.75 + 2.4 * f4 * thin) + mix(T_acA, T_acS, 0.25 + 0.5 * f4) * sky * sky + T_acB;
       c = cloudArt(pow(1.0 - exp(-1.3 * c), vec3(0.4545)), wide.x, mu);

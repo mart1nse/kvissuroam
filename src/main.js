@@ -1796,6 +1796,13 @@ let mistDetail = 1, mistHeld = false, fogFour = false, fogHeld = false;      // 
 const FINE_TO = +(params.get('finefar') || (RIGA ? 1e5 : 30));
 let fineTo = 1e5;
 function fineStep() { FINE.value = fineTo > 0 && fineTo < 1e4 ? Math.max(1, fineTo * Math.min(1, (110 - speedCut.kmh) / 40)) : fineTo; }
+// (what is not seen at speed: the lens blur, gone from 70 to 110 km/h, and four in ten of the looks along the sun's rays; `?fastlook=0`)
+const FAST_LOOK = params.get('fastlook') !== '0';
+function fastPut() {
+  const f = FAST_LOOK ? Math.min(1, Math.max(0, (speedCut.kmh - 70) / 40)) : 0;
+  if (look) look.blurAt = 1 - f;
+  if (RAYS_ANEW) sunRays.fast = f;
+}
 function applyFx() {
   const l = gfx.levels[gfx.level];
   if (!l) return;
@@ -7609,7 +7616,7 @@ function frame(ts) {
   // less detail at speed: the leafy trees nearer, small far things left out (src/speedcut.js)
   speedCutStep(rawDt);
   calmInStep();
-  fineStep();
+  fineStep(); fastPut();
   updateTrees(elapsed, camera.position);
   kuuni?.frame(dt, camera);                       // the Anderson's hologram turns to the camera
   tileTimer -= dt;

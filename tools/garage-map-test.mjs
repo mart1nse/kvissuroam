@@ -73,6 +73,7 @@ if (only.includes('mark')) {
     const last = await p.evaluate(() => [...document.querySelectorAll('#gmap .rc')].pop().dataset.mark); await p.click(`#gmap [data-mark=${id}]`);
     const o = await on(p); ok(last === id && o.mark === id && o.mode === 'tracks' && (await p.locator('#gmap .rc.on').count()) === 1, `${c}: ${last}, ${(await p.evaluate(() => document.querySelector('#drive').innerText)).replace(/\s+/g, ' ')}`);
   }
+  ok(!/no clock/i.test(await p.evaluate(() => document.querySelector('#gmap').textContent)), 'no card speaks of a clock it has not');
   await p.keyboard.press('ArrowLeft'); const l = await on(p); await p.keyboard.press('ArrowRight'); ok(l.track && (await on(p)).mark === 'raeplats', `the arrows go from it to ${l.track} and back`);
   await p.click('#drive'); ok(await drives(p, near(1441, 2834, 90)), `the car stands at Tartu's town hall: ${await where(p)}`); await onRoad(p);
   await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu');

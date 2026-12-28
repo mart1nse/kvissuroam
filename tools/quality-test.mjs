@@ -166,6 +166,27 @@ function runSharp(start, card, seconds = 300, timed = true) {
   const d2 = visit().death;
   check(d2 && d2.s === null && d2.heap === null && d2.cap === 2, `an old mark without clues (${JSON.stringify(d2)})`);
   check(visit().death === null, 'no death after a visit that closed in the ordinary way');
+  // a level picked by hand on an iPhone gives way to AUTO after a page that surely died on it (28 Dec 2026: five times in one morning on HIGH), and is there again when picked again
+  const picked = (pick, mark, o = { phone: true, givesWay: true }) => {
+    mem.clear(); tab.clear();
+    const pid = `${caps.dpr}/${caps.shadow}/${caps.trees}/${caps.load}`;
+    mem.set('kvissuroam.gfx', pick);
+    if (mark) (mark.shared ? mem : tab).set('kvissuroam.alive2', JSON.stringify({ ladder: pid, level: 6, t: Date.now() - (mark.ago || 3000) }));
+    const q = createQuality(hooks(), caps, o);
+    mem.delete('kvissuroam.alive2'); tab.delete('kvissuroam.alive2');
+    return q;
+  };
+  const high = picked('high', {});
+  check(high.mode === 'auto' && high.gaveWay === 'high' && high.level <= high.cap && mem.get('kvissuroam.gfx') === 'auto', `iPhone: HIGH gives way to AUTO after a page that died on it (level ${high.level}, cap ${high.cap})`);
+  high.setMode('high');
+  check(high.mode === 'high' && mem.get('kvissuroam.gfx') === 'high', 'and can be picked again');
+  check(picked('high', null).mode === 'high', 'HIGH stays HIGH after a page that closed in the ordinary way');
+  check(picked('high', { shared: true, ago: 60000 }).mode === 'high' && picked('high', { ago: 5 * 60000 }).mode === 'high', 'and after a mark that may be a browser closed from the app switcher');
+  check(picked('low', {}).mode === 'low', 'LOW is under any cap and stays');
+  check(picked('high', {}, { phone: true }).mode === 'high', 'other phones and computers keep what was picked');
+  const lost = picked('high', null, { phone: true, givesWay: true, gone: { s: 20, clue: { level: 7, tex: 200 } } });
+  check(lost.mode === 'auto' && lost.gaveWay === 'high', 'graphics taken away on screen count as such a page');
+  mem.clear(); tab.clear();
   // another window of the game on screen beside this one (Martin's Mac, 26 Nov 2026): its mark in the browser's
   // store, written a moment ago, is no crash; one nobody has written for a minute is (a tab opened after a death);
   // a mark of the old kind, with no time, from another tab is not taken for one either

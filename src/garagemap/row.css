@@ -14,7 +14,7 @@
 #gmap .rcs{position:absolute;inset:0;background:linear-gradient(rgba(18,6,43,.3),rgba(18,6,43,.06) 36%,rgba(18,6,43,.36) 56%,rgba(18,6,43,.94) 94%)}
 #gmap .rc .trk{position:absolute;left:22%;top:11%;width:56%;height:44%}#gmap .rc .t{stroke-width:26}#gmap .rc:not(.on) :is(.d,.h){display:none}
 #gmap .rcx{position:absolute;left:1.2em;right:1em;bottom:1.05em;display:flex;flex-direction:column;gap:.18em}#gmap .rcx b{font-size:1.3em;line-height:1.05;white-space:nowrap}#gmap .rcx small{font-weight:600;opacity:.92;white-space:nowrap}#gmap .rcx i{font-style:normal}
-#gmap .mk .pic{object-position:50% 18%}#gmap .rc:not(.on) :is(.rcf,.who,.ro){display:none}#gmap .rc.on :is(.rn,.ru){display:none}
+#gmap .mk .pic{object-position:50% 18%}#gmap .rc:not(.on) :is(.rcf,.who,.ro){display:none}#gmap .rc.on .rn{display:none}
 #gmap .rc.on{flex-grow:2.35;height:100%;border-radius:1.8em;box-shadow:0 0 2.6em color-mix(in srgb,var(--c) 62%,transparent),0 0 .7em color-mix(in srgb,var(--c) 62%,transparent)}
 #gmap .rc.on .pic{opacity:1}#gmap .rc.on .rcs{background:linear-gradient(90deg,rgba(18,6,43,.84),rgba(18,6,43,.42) 46%,rgba(18,6,43,.06) 76%),linear-gradient(transparent 50%,rgba(18,6,43,.6))}
 #gmap .rc.on .trk{left:52%;width:43%;top:13%;height:74%}#gmap .rc.on .t{stroke-width:20}

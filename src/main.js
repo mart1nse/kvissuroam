@@ -20,6 +20,7 @@ import { MIST_LIGHT } from './world/mistlight.js';
 import { createSkyClouds } from './world/skyclouds.js';
 import { createLook, DOF, builtK } from './look.js';
 import { createPlainUniforms } from './uniformcache.js';
+import { letTextsGo } from './shadertexts.js';
 import { LEAVES, LIT } from './wetalpha.js';
 import { ROOM, ROOMS } from './world/rooms.js';
 import { createTemporal, sharperPictures, CARS as MOVERS } from './temporal.js';
@@ -455,6 +456,7 @@ try {
   // (a `flat` value is a triangle's last corner's by WebGL's rule, and an iPhone's and a Mac's card knows the first alone: the browser there wrote the triangles of every recipe house and
   // Blender part anew before each drawing. Ours are the same at either corner, so it may take the first. tools/flat-corner-test.mjs; `?firstcorner=0` the last)
   if (params.get('firstcorner') !== '0') { const first = renderer.getContext().getExtension('WEBGL_provoking_vertex'); first?.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL); }
+  if (!renderer.debug.checkShaderErrors) letTextsGo(renderer.getContext());
 } catch (err) { noGraphics(); throw err; }
 carKtx2(renderer, !isTouch);                       // (the car bodies' packed pictures: src/cars/models/glbbody.js)
 // samples of the picture's edge smoothing, 0 without (asked now, with the picture itself still the place drawn to):
@@ -4481,7 +4483,7 @@ function buildMenu() {
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
-  gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone,
+  gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone, calm: IOS || smallPhone,
     has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, ask: () => { board.askOnline(); board.loadOthers(); },
     onCar: (id) => setCar(id),
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },

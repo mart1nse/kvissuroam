@@ -62,3 +62,12 @@
 #gmap .rw{--f:11.6em;--rc:1.45em;--ra:.4em;--re:.4em;--ri:.35em}#gmap .rc .trk{top:8%;height:36%}#gmap .rc:not(.on){height:88%}#gmap .rc:not(.on) .rcx small{display:none}#gmap .rc.on .rcx{bottom:.7em}#gmap .rc.on .rcx > b{font-size:1.6em}#gmap .rcf{margin-top:.1em}#gmap .rcf .fig{flex-direction:row;align-items:baseline;gap:.4em}#gmap .rc.on .who{display:none}
 #gmap .rg button{padding:0 .75em}#gmap .rl{padding-left:.5em}#gmap .pf button{height:26px}#gmap .rw #drive{gap:0}#gmap .rw #drive b{font-size:.78em}#gmap .rw #drive small{line-height:1.05;margin:0}
 }
+/* An iPhone, and a phone short of memory (calm, index.js; 28 Dec 2026): what this page shows is held as pictures by the part of the phone that draws the 3D too, and an iPhone ends that part
+   at some 300 MB. Whatever fades, is blurred or is painted anew in each frame is one more picture there as big as what it lies on, two or three times over: a track picked was 40 MB more for
+   half a second, the light going round it the whole card and what lies behind it painted 55 times a second. So nothing here fades or blurs, and nothing is painted while nothing is pressed
+   but DRIVE's own bar; the light is a few dots that the browser moves (light.js). A new thing on this page keeps to that by itself, unless a script moves it */
+#gmap.calm :not(.rgo,.rgo *),#gmap.calm :not(.rgo,.rgo *)::before,#gmap.calm :not(.rgo,.rgo *)::after{transition:none!important;animation:none!important}
+#gmap.calm .r2bg .pic{opacity:1;filter:none;transform:none}#gmap.calm .r2bg::after{background:linear-gradient(rgba(18,6,43,.62),rgba(18,6,43,.34) 40%,rgba(18,6,43,.5)),linear-gradient(rgba(29,11,68,.25),rgba(29,11,68,.25))}
+#gmap.calm .kp{backdrop-filter:none;-webkit-backdrop-filter:none}#gmap.calm .mb::after{display:none}#gmap.calm .trk .d{stroke:none}
+#gmap .lapl{position:absolute;inset:0;z-index:6;pointer-events:none}#gmap .lapl i{position:absolute;left:0;top:0;border-radius:50%;background:#fff}#gmap .lapl i:nth-child(3n+2){opacity:.75}#gmap .lapl i:nth-child(3n){opacity:.45}
+body.drivego #gmap .lapl{display:none}body.drivego #gmap.calm .r2>*,body.drivego #gmap.calm .r2cars{filter:none!important}

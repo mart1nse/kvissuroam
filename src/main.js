@@ -2005,7 +2005,7 @@ const SHARP = +params.get('sharp');
 if (look && SHARP > 0.5 && SHARP < 1) { look.shrink = 1 / SHARP; HOLD.length = 0; }
 const hold = createHold(HOLD.length, holdIdle);
 // (the first ones, out of sight altogether: the car's mirror and the water's)
-const HOLD_UNSEEN = HOLD.findIndex((h) => !/mirror/.test(h[0]));
+const HOLD_UNSEEN = Math.max(0, HOLD.findIndex((h) => !/mirror/.test(h[0])));
 let holdAt = 0;
 function holdTo(m) {
   if (!m) return;

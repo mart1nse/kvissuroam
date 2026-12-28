@@ -302,8 +302,9 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     // the dark felt on the west wing's north end, the paler east wing's; north of the deck the west corner with the
     // steel stair's slot, the terminal under its glass roof, the east block
     // (in felt laid in strips across the wing, each a little another shade, the laps a line darker, and pale worn
-    // patches where the feet and the wheels go)
-    {
+    // patches where the feet and the wheels go; not over the Blender paving, which is that roof itself in the very same plane:
+    // the two flickered through one another, Martin, 28 Dec 2026)
+    if (!LH_BLEND) {
       const a0 = W[0] - 0.6, a1 = W[1], n = 9, d = (-141 - DECK_N) / n;
       for (let i = 0; i < n; i++) box(DECK_N + d * i, DECK_N + d * (i + 1), a0, a1, hw - 0.3, hw, [COL.felt, COL.felt2, COL.felt3, COL.dark][Math.floor(rnd() * 4)]);
       for (let i = 1; i < n; i++) box(DECK_N + d * i - 0.05, DECK_N + d * i + 0.05, a0, a1, hw, hw + 0.012, 0x353434);
@@ -312,7 +313,9 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
         box(a, a + l, b, b + w, hw, hw + 0.016 + rnd() * 0.006, [COL.worn, COL.worn2, COL.worn3][Math.floor(rnd() * 3)]);
       }
     }
-    for (const [v0, v1] of [[W[0] - 1.1, PIER.v0 - 0.2], [PIER.v1 + 0.2, -5 + DV]]) { box(PIER.s1, DECK_N, v0, v1, 1.2, hw - 0.06, COL.wall); box(PIER.s1 + 0.15, DECK_N, v0 + 0.15, v1 - 0.15, hw - 0.06, hw, COL.dark); }
+    const END = DECK_N - 0.2;                                // (inside the low wall that stands across them, not in the plane of its stones)
+    const CAP = LH_BLEND ? -170.5 : DECK_N;                  // (the Blender wings reach 2 m further north, at the height of these tops)
+    for (const [v0, v1] of [[W[0] - 1.1, PIER.v0 - 0.2], [PIER.v1 + 0.2, -5 + DV]]) { box(PIER.s1, END, v0, v1, 1.2, hw - 0.06, COL.wall); box(PIER.s1 + 0.15, CAP, v0 + 0.15, v1 - 0.15, hw - 0.06, hw, COL.dark); }
     {
       // the stair in the slot: steel steps down to the pier
       const [fx, fz] = xz(PIER.s1 - 1, (PIER.v0 + PIER.v1) / 2), g = world.heightAt(fx, fz), n = 20, d = (PIER.s0 - PIER.s1) / n;
@@ -320,8 +323,8 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     }
     box(-182, -169, -5 + DV, 19.5 + DV, 1.2, 5.6, COL.wall);
     { const n = 7, w = 24.5 / n; for (let i = 0; i < n; i++) box(-181.7, -169.3, -5 + DV + w * i + 0.15, -5 + DV + w * (i + 1) - 0.15, 5.6, 6.3, COL.glass); for (let i = 0; i <= n; i++) box(-181.8, -169.2, -5 + DV + w * i - 0.15, -5 + DV + w * i + 0.15, 5.6, 6.45, COL.rib); }
-    box(-177, DECK_N, 19.5 + DV, E[1] + 0.3, 1.2, he - 0.06, COL.wall);
-    box(-176.85, DECK_N, 19.65 + DV, E[1] + 0.15, he - 0.06, he, COL.dark);
+    box(-177, END, 19.5 + DV, E[1] + (LH_BLEND ? 0.25 : 0.3), 1.2, he - 0.06, COL.wall);
+    box(-176.85, CAP, 19.65 + DV, E[1] + 0.15, he - 0.06, he, COL.dark);
     // the row of arches along the west side
     for (let i = 0; i < 14; i++) {
       const s = -164.5 + i * 4.5, v = LH_BLEND ? -19.42 : W[0] - 1.42, g = 2.3;
@@ -335,7 +338,7 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     const TONES = [COL.stone, 0xaba596, 0xb9b3a3, 0xa8a291, 0xb0ab9b];
     for (const [s0, s1, v0, v1] of EDGES) {
       const long = s1 - s0 >= v1 - v0, L = long ? s1 - s0 : v1 - v0, y0 = DECK_H - 0.4, y1 = DECK_H + 0.83, ym = DECK_H + 0.42;
-      box(s0 + 0.02, s1 - 0.02, v0 + 0.02, v1 - 0.02, y0, y1, 0x7e796e, stone);         // the mortar behind the joints
+      box(s0 + 0.02, s1 - 0.02, v0 + 0.02, v1 - 0.02, y0 + 0.02, y1 - 0.02, 0x7e796e, stone);         // the mortar behind the joints
       for (const [ya, yb, off] of [[y0, ym - 0.012, 0], [ym + 0.012, y1, 0.6]]) {
         for (let a = -off; a < L - 0.01;) {
           const b = Math.min(L, a + 1.1 + rnd() * 0.8), c = Math.max(0, a), col = TONES[Math.floor(rnd() * TONES.length)];

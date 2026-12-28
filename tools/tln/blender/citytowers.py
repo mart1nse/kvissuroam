@@ -456,7 +456,8 @@ def skyon(k):
         for y in (top + 1.3, top + 3.2): k.bar('metal', F.P(-5.4, 0.15, y), F.P(5.4, 0.15, y), 0.08, 0.08, STEEL)
     # its foot: the map's own block there, five storeys, shops and the bank at the street, the terrace with a rail over them
     for w in walls(k, PL, 451, -4913, 3428, 30):
-        if w.mid[0] > -4893 or w.y1 < 15: w.face('plaster', w.poly, 0xc9b9a6); continue
+        if w.mid[0] > -4896: continue                                                # (the house beside it has the same number: the map's own, not drawn again here)
+        if w.y1 < 15: w.face('plaster', w.poly, 0xc9b9a6); continue
         g = M.ground(*w.at(w.L / 2, 1.0)); street = w.y0 < g + 1.5
         if w.L < 1.2: w.face('metal', w.poly, 0x4a5361); continue
         if faces(w, 0, 1, 0.3) and w.mid[1] > 3436: w.face('concrete', w.poly, lambda u, v, y: mixed(0xcfd2d3, 0xe6e8e8, (y - 4) / 18)); w.coping(0xdfe2e3, y=15); continue
@@ -474,7 +475,7 @@ def skyon(k):
             w.shops(w.zone(-99, y0), g, 5.2, 2.6, 0x2f343c, fc=0x3a414b)
             if w.L > 20: w.sign(w.L * 0.5, w.y1 - 1.9, 'coop Pank', 1.5, WHITE, o=0.3); w.door(w.L * 0.5, g)
         w.coping(0x59616c, y=15)
-    roofs(k, PL, 451, -4913, 3428, lambda x, z, y, n: (0x9b968e if y > 15 else ('pantiles', 0xb0705c)) if x < -4893 else None, r=30)
+    roofs(k, PL, 451, -4913, 3428, lambda x, z, y, n: (0x9b968e if y > 15 else ('pantiles', 0xb0705c)) if x < -4896 else None, r=30)
     m = X(l / 2, SKY['w'] / 2); PL.block(m[0] - 4880, m[1] + 3330, SKY['a'], l, SKY['w'], 12, top - 0.9)
 
 
@@ -616,4 +617,6 @@ if __name__ == '__main__':
             for q in k.f: q.lit = q.lit or q.part == 'panes' or q.part.startswith('curtain')
             print(name, sum(len(q.p) - 2 for q in k.f), 'triangles', flush=True)
         for h in H: place.house(*h, None, hide=True, reach={453: 72}.get(h[0], 0))
+        if place is PL: place.houses.append(dict(base=451, x=-4915.3, z=3427.7, wall=place.last, reach=26, hide=1))      # (SKYON's foot alone: its neighbour bears the same number)
+        if place is PQ: place.houses.insert(2, dict(base=462, x=-4875.0, z=3491.0, wall=place.last, hide=1))      # (the colour survey's second point on that house, as tartumnt.py's Stockmann has)
         if not only: place.save(K)

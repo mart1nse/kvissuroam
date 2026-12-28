@@ -84,7 +84,7 @@ def ring_sign():
 gateroof(); ring_sign()
 IN = [(-229.6, 7701.6), (-219.2, 7712.0), (-225.6, 7719.0), (-239.4, 7731.0), (-242.4, 7740.6), (-262.0, 7744.4), (-257.0, 7734.0), (-236.4, 7712.0)]
 carpet(Z, [(-226.0, 7698.2), (-216.0, 7708.2), (-227.4, 7719.6), (-237.4, 7709.6)], (0x8f6a58, 0xb9b6ae), 1.15, -135.0, 0.035, 'pavers')      # (the wide steps: brown and grey strips)
-for u in (-5.6, 5.7):                                                                                                                   # (pink double rails on blue posts)
+for u in (-7.4, 5.7):                                                                                                                   # (pink double rails on blue posts; the left one out of the way of a car that starts on the square)
     for h in (0.6, 1.0): AF.tube('paint', [(u, 5.5 - 2.4 * i, gy(A, u, 5.5 - 2.4 * i) + h) for i in range(6)], 0.045, PINK, 5)
     for i in range(6): AF.tube('paint', [(u, 5.5 - 2.4 * i, gy(A, u, 5.5 - 2.4 * i) - 0.1), (u, 5.5 - 2.4 * i, gy(A, u, 5.5 - 2.4 * i) + 1.0)], 0.05, NAVY, 5)
 y = gy(A, 0, -13.2)                                                                                                                     # (the wrought-iron arch)
@@ -92,10 +92,6 @@ for u in (-6.2, 6.0): A.bar('metal', (u, -13.2, y - 0.4), (u, -13.2, y + 4.6), 0
 for r, h in ((0.0, 4.2), (0.75, 5.0)): AF.tube('metal', [(-6.1 + 12.0 * i / 16, -13.2, y + h + 0.9 * math.sin(math.pi * i / 16)) for i in range(17)], 0.05, BLACK, 5)
 for i in range(1, 24): q = -6.1 + 12.0 * i / 24; b = 0.9 * math.sin(math.pi * i / 24); AF.tube('metal', [(q, -13.2, y + 4.2 + b), (q, -13.2, y + 5.0 + b)], 0.022, BLACK, 3)
 word(A, 'LINNANMÄKI', 0.0, -13.12, y + 5.25, 0.55, GOLD, True, 0.0, SERIF, True)
-for u, w in ((-10.5, 5.0),):                                                                                                            # (the rockery in its red granite)
-    g = gy(A, u, 3.0); A.box('stone', u - w / 2, u + w / 2, -0.4, 5.4, g - 1.0, g + 0.65, 0x7a4a42, 'b')
-    for i in range(14): blob(AF, 'stone' if i % 3 else 'paint', (u + R.uniform(-w / 2 + 0.5, w / 2 - 0.5), R.uniform(0.2, 4.8), g + 0.7), (R.uniform(0.3, 0.7), R.uniform(0.3, 0.6), R.uniform(0.25, 0.6)), R.choice((0x8d8a86, 0x77756f)) if i % 3 else R.choice((0x4f7d43, 0x6a944c, 0xc05a7c)), 7, 4)
-    p = A.P(u, 2.5); S.solid(p[0] + O[0], p[1] + O[1], -135.0, w / 2, 2.9, g + 0.65)
 
 
 # ---------------------------------------------------------------- the fronts along the way in
@@ -185,9 +181,9 @@ arcade()
 E0, E1 = (-226.9, 7717.0), (-239.0, 7730.6)                                                                             # (the east wing's side of the way in)
 row(E0, E1, [(6.2, 40.6, 42.6, 'gable', 0x2f6fae, WHITE, 'boards', orange_blue), (6.4, 40.4, 41.9, 'steps', 0xa8b83e, 0x3d4a3a, 'boards', limehouse), (5.6, 40.8, 42.2, 'round', 0x6a4a3a, 0xc9a86a, 'boards', brownhouse)])
 W = front(Z, (-235.5, 7733.8), (-242.3, 7740.8), 41.1, 0x3a6a8a, 'boards', 0.15); g = W.yg(5); shopwin(W, 2.8, 4.2, g, g + 2.8, WHITE, 3); W.door(6.6, 1.8, g, g + 2.5, col=RED, leaves=2, kind='glass', case=0.1); win(W, 5.0, 3.6, g + 4.0, g + 5.4, WHITE, (4, 1)); done(W); W.cornice(0, 9.7, 40.8, MAG, 0.35, 0.3, 'paint')
-W = front(Z, (-217.4, 7725.2), (-225.1, 7718.3), 41.9, 0xe0708c, 'panels', 0.1); g = W.yg(5)                             # (towards the street: pink sheet with yellow corners)
+W = front(Z, (-217.4, 7725.2), (-225.1, 7718.3), 41.9, 0xf79ab2, 'panels', 0.1); g = W.yg(5)                             # (towards the street: pink sheet with yellow corners)
 for s in (0.2, 10.1): W.box('paint', s - 0.2, s + 0.2, 0, 0.12, g - 0.4, 41.9, YELLOW, 'b')
-W.box('paint', 1.6, 8.7, 0, 0.16, g + 4.0, g + 6.3, WHITE, ''); W.sign(5.15, g + 4.7, 'Tivoli', 1.0, RED, 0.02, 'lamp', 0.17, True, SCRIPT); done(W); W.copings(YELLOW, 0.14, 0.12, -0.3, 'paint')
+done(W); W.copings(YELLOW, 0.14, 0.12, -0.3, 'paint')
 
 
 def teller(W, w, g, e):                                                          # (dark green with a white balcony)
@@ -248,7 +244,7 @@ for i in range(8):
     W.win(s, 5.0, 35.2, 36.3, (5, 1), frame=0x2a3f58, case=0.0, sill=0xd2b070, lit=False, curtain=False); W.win(s, 5.0, 38.6, 39.8, (5, 1), frame=0x2a3f58, case=0.0, sill=None, lit=False, curtain=False)
     W.box('brick', s + 2.75, s + 3.45, 0, 0.18, 27.6, 34.6, 0xc9a563, 'bt')
 W.band(0, 50.6, 34.45, 0.3, 0.2, 0xe2c88c, 'concrete'); done(W); W.copings(0x2a3f58, 0.2, 0.12, -0.3, 'paint')
-W = front(Z, (-230.4, 7703.0), (-245.0, 7688.5), 41.5, 0xcc5270, 'panels', foot=28.4)                                    # (its end by the street: raspberry red)
+W = front(Z, (-230.4, 7703.0), (-245.0, 7688.5), 41.5, 0xf287a2, 'panels', foot=28.4)                                    # (its end by the street: raspberry pink)
 for i in range(3): win(W, 4.5 + i * 5.8, 2.4, W.yg(4.5 + i * 5.8) + 4.6, W.yg(4.5 + i * 5.8) + 6.2, WHITE, (3, 1))
 W.box('paint', 0, 0.4, 0, 0.12, 28.4, 41.5, YELLOW, 'b'); done(W); W.copings(YELLOW, 0.2, 0.14, -0.3, 'paint')
 W = front(Z, (-280.5, 7724.5), (-266.2, 7739.1), 41.5, 0x3c6890, 'panels', foot=38.9); done(W)

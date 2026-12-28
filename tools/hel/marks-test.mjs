@@ -55,6 +55,10 @@ export const DRIVES = [
   ['the wooden coaster\'s fence stops it', -98, 7829, -135, 7827, { stop: 25 }],
   // (Linnanmäki: tools/hel/blender/linna*.py)
   ['park: in by the gate over the striped court', -224, 7708, -249, 7736, { over: 1 }],
+  ['park: over the square before the gate, along the street', -209.7, 7708.9, -217.4, 7696.9, { over: 1 }],
+  ['park: from the square where a car is set down in by the gate', -211, 7701, -233, 7721, { over: 1 }],
+  ['park: the red ticket kiosk stops it', -205, 7706, -216.2, 7713.1, { stop: 12.5 }],
+  ['park: the blue ticket kiosk stops it', -219.5, 7694, -230.1, 7699.4, { stop: 11 }],
   ['park: the ticket hall\'s front stops it', -240, 7728, -258, 7712, { stop: 20 }],
   ['park: between the cup carousel and the theatre', -236, 7752, -223, 7769, { over: 1 }],
   ['park: the brick water tank stops it', -222, 7856, -221, 7890, { stop: 14 }],

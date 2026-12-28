@@ -145,6 +145,9 @@ photographs of 2022 to 2026 (looked at only), their places off the city's 5 cm a
 `bulbs`, `word`, `stall`, `table`, `disc`): `linnanmaki.py` (the coasters by their measured courses in `linnanmaki.json`, the towers, the big wheel, the brick water tower), `linnagate.py` (gate, theatre, cup carousel, round restaurant, terraces, old
 carousel), `linnayard.py` (ghost hotel, food court, Kirnu, Kehrä, bumper cars), `linnasouth.py` (Magia, Hiphop, the rapids, the small coasters, the playground), `linnaeast.py` (Kingi's castle, Swingi, chain carousel, circus castle,
 haunted lane, games) and `linnasea.py` (Mustekala, Pilotti, the sea world, the stage). Outlines read off the air photo are in `linnanmaki-plan.json`. What a new thing there wants to know:
+- The square before the gate, where a car is set down (28 Dec 2026; Martin: "just make it a lot nicer"), is a seventh, `linnaentry.py`: paving, bulbs, kiosks, the two walls dressed, flowers. It lies level in the bank because
+  `python3 tools/hel/linnacourt.py` cut it there: after a new bake of square 0_13, last of all (15), then `linnagate.py` and `linnaentry.py`. Paving laid over a bank there goes by the ground's drawn triangles (`laid`), and the way
+  straight ahead from the car into the gate stays free of things.
 - Under ten thousand triangles a big ride, 3 MB a zone on the page: a trestle's member, a cable, a handrail is one face of the part `net` (seen from both sides, still), not a box; small things go into `t.small()` (drawn within 200 m).
 - The hill is 16 m high: a floor stands on `gy(...)` where it is asked, not on one height; a hall whose floor would lie in the hill is built out before it, as in life.
 - The park's own name and its rides' names are on their signs; a sponsor's never (their stands have invented words). Nobody stands in it.

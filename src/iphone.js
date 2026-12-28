@@ -18,3 +18,8 @@ export const NEW_IPHONE = IPHONE && NEWER.has(SCREEN);
 export const IOS = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 // the browser on an iPhone or iPad: Safari, Chrome or another (each another app round the same engine)
 export const IOS_BROWSER = /CriOS/.test(ua) ? 'chrome' : /FxiOS|EdgiOS|OPiOS|GSA\//.test(ua) ? 'other' : 'safari';
+// To another page of the game: another city, or this one with the whole look again. Safari's engine keeps a page that is left, whole, for a way back to it (the swipe from the screen's
+// edge), the game's open connection or not. So after a change of city two cities lay in one process: 1,480 MB at rest and 1,970 at most while the new one loaded, against 1,130 and 1,440
+// where the new page takes the old one's place in the tab's history, for then the old one goes at once (28 Dec 2026, what was left of an iPhone 13's crashes; measured in that engine
+// here, Tartu to Tallinn). There the way back leaves the game; every other browser keeps its own.
+export const goPage = (url) => { if (IOS) location.replace(url); else location.href = url; };

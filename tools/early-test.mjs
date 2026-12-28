@@ -49,6 +49,7 @@ const H = 36e5, day = (...h) => h.map((x) => now - x * H);
 check(stepOf(day(1, 2), now) === 0, 'graphics lost twice in a day: the whole look still');
 check(stepOf(day(1, 2, 3), now) === 1 && stepOf(day(1, 2, 3, 4, 5), now) === 2, 'three times: without the newest parts; four and more: the plain page');
 check(stepOf(day(1, 2, 25, 26, 30), now) === 0, 'what is over a day ago does not count');
+check(stepOf(day(1, 2, 3), now, 1) === 1 && stepOf(day(1, 2, 3, 4, 5, 6), now, 1) === 1, 'an iPhone never goes to the plain page, however often its page went');
 check(lighterSearch('?riga=1', 1) === '?riga=1&newlook=0&taa=0&lighter=newlook.taa', 'the switches go into the address, with a note of what was put there');
 check(lighterSearch('?riga=1&newlook=0&taa=0&lighter=newlook.taa', 0) === '?riga=1', 'and out of it again');
 check(lighterSearch('?riga=1&taa=1', 1) === '?riga=1&taa=1&newlook=0&lighter=newlook', 'what a person wrote there stays');
@@ -62,13 +63,24 @@ let lost = [];
 for (const t of [now - 9000, now - 9000, now - 8900, now - 4000, now]) lost = oneMore(lost, t);
 check(lost.length === 3 && oneMore(lost, 0) === lost, 'the same death told twice counts once');
 check(stepOf(oneMore(oneMore(day(5), now - 60000), now - 5000), now) === 1, 'the third page thrown out in a day opens the next one with less of the look');
+// another page of the game takes this one's place on an iPhone or iPad alone (goPage in src/iphone.js)
+const phone = async (ua) => {
+  let went = '';
+  Object.defineProperty(globalThis, 'navigator', { value: { userAgent: ua, maxTouchPoints: 5 }, configurable: true });
+  globalThis.location = { search: '', set href(u) { went = `kept ${u}`; }, replace(u) { went = `replaced ${u}`; } };
+  (await import(`../src/iphone.js?${encodeURIComponent(ua)}`)).goPage('/?city=parnu');
+  return went;
+};
+check(await phone('Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/150.0 Mobile Safari/604.1') === 'replaced /?city=parnu',
+  'an iPhone\'s change of city takes the place of the page before, which Safari\'s engine would keep whole');
+check(await phone('Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/150.0 Mobile Safari/537.36') === 'kept /?city=parnu', 'any other browser keeps its way back');
 // the statistics
 const { addBundle } = await import('../worker/stats.js');
 const t = {};
 addBundle(t, { v: 1, city: 'tartu', dth: {
-  '844x390|chrome|v18|e0|page|0-5|o5-14|k0|parked passat': 1, '844x390|chrome|v18|e1|card|garage|o0|k0|-': 2, '844x390|chrome|v18|e2l1|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l3|page|90+|o0|k0|-': 1,
+  '844x390|chrome|v18|e0|page|0-5|o5-14|k0|parked passat': 1, '844x390|chrome|v18|e1|card|garage|o0|k0|-': 2, '844x390|chrome|v18|e2l1|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l1n2|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l3|page|90+|o0|k0|-': 1,
   '844x390|chrome|v18|e0|page|<b>|o0|k0|x': 1, '844x390|opera|v18|e0|page|0-5|o0|k0|x': 1, '844x390|chrome|v18|e7|page|0-5|o0|k0|x': 1 } });
-check(Object.keys(t.dth || {}).length === 3, 'the three real lines of a page that died are counted, four made-up ones are not');
+check(Object.keys(t.dth || {}).length === 4, 'the four real lines of a page that died are counted, four made-up ones are not');
 const full = {};
 for (let i = 0; i < 9; i++) addBundle(full, { v: 1, city: 'tartu', dth: Object.fromEntries(Array.from({ length: 100 }, (_, k) => [`844x390|chrome|v18|e0|page|0-5|o0|k0|job ${i} ${k}`, 1])) });
 check(Object.keys(full.dth).length === 300, 'and no more than 300 different ones a day');

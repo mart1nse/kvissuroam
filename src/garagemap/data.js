@@ -7,8 +7,8 @@ import SHAPES from './shapes.json';
 
 const BASE = import.meta.env.BASE_URL;
 export const esc = escapeHtml;
-// rec(t), mine(t): { ms, name, car } or null; on(city): how many are in its room, null while nobody knows; cars: the game's list
-export const HOOK = { rec: () => null, mine: () => null, on: () => null, small: false };
+// rec(t), mine(t): { ms, name, car } or null; on(city): how many are in its room, null while nobody knows; small: a phone, tight: one short of memory
+export const HOOK = { rec: () => null, mine: () => null, on: () => null, small: false, tight: false };
 
 export const COUNTRY = { ee: { name: 'EESTI', en: 'Estonia', c: '#6fd6ff' }, fi: { name: 'SUOMI', en: 'Finland', c: '#8dffd0' }, lv: { name: 'LATVIJA', en: 'Latvia', c: '#ff9ecb' } };
 // c: every city has a shade of its own within its country's colour. at: where it stands on the map of src/race/wheregeo.js

@@ -21,16 +21,18 @@ const who = (t) => { const r = !t.drift && HOOK.rec(t); return r?.name ? `<small
 const LASTT = {};         // the track last picked in each city
 const cityPic = (c, on) => `<button class="pp ${on ? 'on' : ''}" data-town="${c}" style="--c:${CITY[c].c}" aria-pressed="${on}">${pic(`pc-${c}`)}<span class="ps"></span><span class="pt"><b>${CITY[c].name}</b>${live(c)}</span></button>`;
 const cityPanel = (cc, city) => `${LANDS.length > 1 ? `<div class="pf">${LANDS.map((l) => `<button data-l="${l}" class="${l === cc ? 'on' : ''}" style="--c:${COUNTRY[l].c}" aria-pressed="${l === cc}">${flag(l)}<b>${COUNTRY[l].name}</b></button>`).join('')}</div>` : ''}<div class="pg4 n${TOWNS[cc].length}">${TOWNS[cc].map((c) => cityPic(c, c === city)).join('')}</div>`;
-const rcard = (id) => { const t = T[id], b = t.drift ? '' : best(t); return `<button class="rc" data-track="${id}" style="--c:${t.c}" aria-label="${t.name}">${pic(id)}<span class="rcs"></span>${outline(id)}<span class="rcx">${kind(id)}<b class="disp">${placeName(t)}</b><small>${km(t)}<i class="ro"> · ${t.about}</i>${b ? `<i class="rn"> · ${b}</i>` : ''}</small><span class="rcf">${figs(t)}</span>${who(t)}</span></button>`; };
+// (m-: the same picture at 800 by 450, where the page is short of memory; unpacked 1.4 MB each for 3.5)
+const rcard = (id) => { const t = T[id], b = t.drift ? '' : best(t); return `<button class="rc" data-track="${id}" style="--c:${t.c}" aria-label="${t.name}">${pic(HOOK.tight ? `m-${id}` : id)}<span class="rcs"></span>${outline(id)}<span class="rcx">${kind(id)}<b class="disp">${placeName(t)}</b><small>${km(t)}<i class="ro"> · ${t.about}</i>${b ? `<i class="rn"> · ${b}</i>` : ''}</small><span class="rcf">${figs(t)}</span>${who(t)}</span></button>`; };
 // (the city's landmark, last among its tracks: a place of free roam in one press)
 const mcard = (c) => { const p = PL[markOf(c)]; return `<button class="rc mk" data-mark="${p.id}" style="--c:${p.c}" aria-label="${esc(p.name)}, free roam">${pic(`pl-${p.id}`)}<span class="rcs"></span><span class="rcx">${markKind}<b class="disp">${markName(c)}</b><small class="ro">${esc(p.sub)}</small></span></button>`; };
 const MODES = [['tracks', 'TRACKS', 'Race a lap'], ['free', 'FREE ROAM', 'Just drive around'], ['map', 'MAP', `All ${ROUTE.length} cities`]];
 const modes = `<div class="md">${MODES.map(([k, name, sub], i) => `<button class="mb mb-${k}" data-mode="${k}" style="--i:${i}"><span class="mbp"></span><span class="mbs"></span>${k === 'tracks' ? '<span class="mbt"></span>' : ''}<b>${name}</b><small>${sub}</small></button>`).join('')}</div>`;
 
-// menu: #menu. cars, groups, car: the game's cars. has(city, gid): is there such a track here. rec, mine, on: see HOOK. small: a phone.
+// menu: #menu. cars, groups, car: the game's cars. has(city, gid): is there such a track here. rec, mine, on: see HOOK. small: a phone,
+// tight: one short of memory.
 // onCar(id); onTrack(city, gid, drift); onPlace(place, its city's track; null: free roam left again); fresh(): is something newly picked, or does DRIVE go on where the car stands
-export function createGarageMap({ menu, cars, groups, car, city, track, small: phone, has, rec, mine, on, ask, onCar, onTrack, onPlace, fresh }) {
-  Object.assign(HOOK, { rec, mine, on, small: phone });
+export function createGarageMap({ menu, cars, groups, car, city, track, small: phone, tight, has, rec, mine, on, ask, onCar, onTrack, onPlace, fresh }) {
+  Object.assign(HOOK, { rec, mine, on, small: phone, tight });
   keepTracks((t) => has(t.city, t.gid)); setCars(cars, groups);
   S.car = car; S.track = trackOf(city, track); S.spot = mainOf(city);
   const ORDER = LANDS.flatMap((cc) => TOWNS[cc].flatMap((c) => [...inCity(c), markOf(c)]));
@@ -58,10 +60,11 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   const spot = (id) => { const p = PL[id]; if (!p) return; S.free = true; S.spot = SPOT[p.city] = id; if (T[S.track].city !== p.city) S.track = T[LAST[p.cc]].city === p.city ? LAST[p.cc] : inCity(p.city)[0]; onPlace(p, T[S.track].gid); show(); };
   // (among the tracks its city's own track is picked first, so there is one to come back to)
   const mark = (id) => { const c = PL[id].city; if (T[S.track].city !== c) pick(LASTT[c] || inCity(c)[0]); spot(id); };
+  const noTown = () => { clearTimeout(offT); town?.off(); town = null; wait = ''; $('.tw', v).innerHTML = ''; }, noMap = () => { clearTimeout(off); map?.off(); map = null; $('.lm', v).innerHTML = ''; };
   const mode = (m) => {
     const was = S.mode; S.mode = m; if (carsEl.dataset.k) measure(); if (m === 'free' && was !== 'free') began = T[S.track].city; v.firstChild.classList.toggle('m', isMap()); v.firstChild.classList.toggle('fr', m === 'free'); $$('[data-mode]', v).forEach((b) => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
-    clearTimeout(offT); if (m !== 'free' && town) offT = setTimeout(() => { town?.off(); town = null; wait = ''; $('.tw', v).innerHTML = ''; }, 450);
-    clearTimeout(off); if (m === 'map') { const had = !!map; map ||= livingMap($('.lm', v), { ...room, at: cc(), right: () => R.right * 1.25, town: (c) => { if (T[S.track].city !== c) pick(inCity(c)[0]); map.go(c); } }); if (had) map.go(cc()); } else if (map) off = setTimeout(() => { map?.off(); map = null; $('.lm', v).innerHTML = ''; }, 450);
+    clearTimeout(offT); if (m !== 'free' && town) offT = setTimeout(noTown, 450);
+    clearTimeout(off); if (m === 'map') { const had = !!map; map ||= livingMap($('.lm', v), { ...room, at: cc(), right: () => R.right * 1.25, town: (c) => { if (T[S.track].city !== c) pick(inCity(c)[0]); map.go(c); } }); if (had) map.go(cc()); } else if (map) off = setTimeout(noMap, 450);
     if (m === 'free') { const c = T[S.track].city; spot(S.free && PL[S.spot].city === c ? S.spot : SPOT[c] || mainOf(c)); } else if (S.free && was === 'free') { S.free = false; if (T[S.track].city === began) onPlace(null); else pick(S.track); show(); } else show();
     outName();
   };
@@ -112,14 +115,21 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   swipe(pageEl, (d) => { const l = LANDS.flatMap((c) => TOWNS[c]), c = l[l.indexOf(T[S.track].city) + (d === 'r' ? 1 : d === 'l' ? -1 : 0)]; if (c) toTown(c); });
   // (who is where, every few seconds while the garage is up)
   const count = () => { for (const e of $$('[data-on]', v)) { const w = onText(e.dataset.on); if (e.textContent !== w) e.textContent = w; } };
-  let beat = 0; const wake = (yes) => { doze(!yes); clearInterval(beat); beat = 0; if (yes) { ask(); count(); beat = setInterval(() => { ask(); count(); }, 3000); } };
+  let beat = 0, rests = false; const wake = (yes) => { doze(!yes); clearInterval(beat); beat = 0; if (yes) { ask(); count(); beat = setInterval(() => { ask(); count(); }, 3000); } };
   mode(S.mode); count(); wake(true);
   return {
     // (something of the garage changed by itself: a record came in, the car was changed elsewhere)
-    sync(id) { if (id && CAR[id]) S.car = id; show(); count(); },
+    sync(id) { if (id && CAR[id]) S.car = id; if (rests) return; show(); count(); },
     // the garage opens after a drive: on the track the car is at, nothing newly picked
-    open(c, gid) { S.free = false; if (gid !== '') S.track = trackOf(c, gid || T[S.track].gid); else if (T[S.track].city !== c) S.track = trackOf(c, 'toome'); if (S.mode !== 'tracks') mode('tracks'); wake(true); show(); },
+    open(c, gid) { rests = false; for (const e of $$('img[data-src]', v)) { if (!e.hasAttribute('src')) e.src = e.dataset.src; delete e.dataset.src; } S.free = false; if (gid !== '') S.track = trackOf(c, gid || T[S.track].gid); else if (T[S.track].city !== c) S.track = trackOf(c, 'toome'); if (S.mode !== 'tracks') mode('tracks'); wake(true); show(); },
     sleep() { drove(S.car); order = null; wake(false); },
+    // (the garage is off the screen for a drive. Its maps go: driven off from FREE ROAM or MAP their canvases, as big as the screen, stood there for all of
+    // it. And on a phone short of memory its pictures leave the page until it opens again: a browser keeps every picture a page has shown unpacked for as
+    // long as its element has it, hidden or not, 25 MB of an iPhone 13's page all through the drive, 28 Dec 2026)
+    rest() {
+      rests = true; noTown(); noMap(); if (!tight) return;
+      while (bg.children.length > 1) bg.firstChild.remove(); for (const e of $$('img[src]', v)) { e.dataset.src = e.getAttribute('src'); e.removeAttribute('src'); }
+    },
     word, get rolls() { return !!row?.busy; }, get place() { return S.free ? PL[S.spot] : null; }, get trackName() { return T[S.track].name; }, get cityName() { return CITY[T[S.track].city].name; },
     key(e) {
       const k = e.key; if (all) return all.key(k);

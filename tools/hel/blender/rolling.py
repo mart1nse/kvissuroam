@@ -167,9 +167,9 @@ def timetable():
                 u = a + 0.12 + 0.34 * i
                 for j in range(7):
                     if i < 2 or a > 0:
-                        face(u, u + 0.27 - 0.05 * ((i + j) % 3), 0.9 + 0.16 * j, 0.96 + 0.16 * j, 0x8d8f99, 0.057, True)
+                        face(u, u + 0.27 - 0.05 * ((i + j) % 3), 0.9 + 0.16 * j, 0.96 + 0.16 * j, 0x8d8f99, 0.061, True)
             if a < 0:
-                face(a + 0.8, a + 1.08, 0.9, 1.9, 0xb9cfd0, 0.057, True)
+                face(a + 0.8, a + 1.08, 0.9, 1.9, 0xb9cfd0, 0.061, True)
     k.shade(0.5, 24, 0.75)
     return k
 

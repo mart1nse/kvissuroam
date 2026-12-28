@@ -152,7 +152,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { DRIVE_IN, LAP_BLEND, GARAGE_MAP, ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { LEAN, DRIVE_IN, LAP_BLEND, GARAGE_MAP, ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 import { firstLand, landLine } from './citybar.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
@@ -427,7 +427,7 @@ const noGraphics = () => {
   $('#loadmsg').after(say);         // (over the button: under it a phone's browser bar cut it off, 25 Dec 2026)
   if (isTouch) gfxLoss.whenBack();
 };
-if (PLAIN_WHY) console.info('Plain look (no richer look on this computer):', PLAIN_WHY);
+if (PLAIN_WHY) console.info(LEAN ? 'The look\'s light form on this computer:' : 'Plain look (no richer look on this computer):', PLAIN_WHY);
 if (gpu.software) markPlain('graphics card not in use');
 if (!gpu.webgl) noGraphics();
 let renderer;
@@ -579,7 +579,7 @@ const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${impo
 const poolsPut = () => { POOLS_NEAR.value = lampLight.on && lampLight.strength > 0 ? 62 : 0; };
 // (and the damp air of its narrow streets, a computer's: src/streetair.js; ?air=0 without)
 const streetAir = LOOK && RIGA && RAIN && temporal && !isTouch && params.get('air') !== '0' ? parts[CITY].createStreetAir(renderer) : EE_MORE && LOOK && temporal && !isTouch ? parts[CITY].createFloodPass() : null;      // (Estonia's: the landmarks' own lamps alone, src/floodpass.js)
-const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW ? parts[CITY].RAYS_LIGHT : null, carAir: CAR_RAYS ? parts[CITY].CAR_AIR : null, wet: wetMirror, lamps: lampLight, air: streetAir }) : null;
+const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW ? parts[CITY].RAYS_LIGHT : null, carAir: CAR_RAYS ? parts[CITY].CAR_AIR : null, wet: wetMirror, lamps: lampLight, air: streetAir, lean: !RIGA && params.get('leanfin') !== '0' }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
 // A sharper picture on a computer's low rungs for nothing (24 Dec 2026, of office laptops): under full sharpness the canvas is smaller than
@@ -828,7 +828,7 @@ const fogPut = () => {
   if (typeof look !== 'undefined' && look) { FOG_SHOWN.copy(scene.fog.color).convertLinearToSRGB(); look.set({ fogCol: [FOG_SHOWN.r, FOG_SHOWN.g, FOG_SHOWN.b] }); }
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
-const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
+const LOW_ON = LIGHT_LOOK && !LEAN && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
 // (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
 const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
@@ -857,7 +857,7 @@ const MOTES_AT = EE_MORE ? parts[CITY].MOTES_AT : null;
 const motes = (RICH || MOTES_AT) && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(MOTES_AT ? MOTES_AT : PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : HML ? { at: [-148, 164], reach: 650, mask: { n: 128, m: 900 } } : {}) }) : null;
 // (and low mist drifting over the ground round the camera, every page with the richer look: src/world/groundmist.js; the
 // look's gmist LOW MIST, gmsize LOW MIST SIZE and gmwide LOW MIST WIDTH; ?gmist=0 without)
-const groundMist = LIGHT_LOOK && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
+const groundMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
 // (and mist lying over the pond by the Ahvenisto circuit, whose look has no low mist elsewhere; Martin, 22 Dec 2026, the ten
 // things: "the pond: morning mist, a pair of swans, a flock of birds over the wood": wide low sheets of the same program that
 // show only round the pond; ?pondmist=0 without)
@@ -865,7 +865,7 @@ const pondMist = HML && LIGHT_LOOK && params.get('pondmist') !== '0' ? createGro
 if (pondMist) pondMist.spot = { x: -355, z: 277, r: 118, add: 1.7 };
 // (the medium mist, Martin 17 Dec: "add medium mist? so the floor of that one is higher": the same, its floor 4 m up,
 // bigger patches; the look's gmmid MEDIUM MIST, gmmidh MEDIUM MIST FLOOR, gmmidsz MEDIUM MIST SIZE; ?gmmid=0 without)
-const midMist = LIGHT_LOOK && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
+const midMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -912,7 +912,7 @@ function sunHeight(deg) {
 // Sun rays through the woods as placed sheets of light (src/world/sunrays.js; the look's `srays` SUN RAYS, 1; ?sunrays=0
 // without; Martin, 16 Dec 2026: the fog shadows' rays read from the shadow picture came out as blobs, "lets start with
 // option 2 indeed"): pages with the richer look, phones too.
-const sunRays = RAYS_ANEW ? parts[CITY].createRays({ phone: isTouch || !!xlow, tight: tightPhone, sunOffset: lights.sunOffset }) : LIGHT_LOOK && params.get('sunrays') !== '0' ? createSunRays(scene, { sunOffset: lights.sunOffset, phone: isTouch, tight: tightPhone }) : null;
+const sunRays = RAYS_ANEW ? parts[CITY].createRays({ phone: isTouch || !!xlow, tight: tightPhone, sunOffset: lights.sunOffset }) : LIGHT_LOOK && !LEAN && params.get('sunrays') !== '0' ? createSunRays(scene, { sunOffset: lights.sunOffset, phone: isTouch, tight: tightPhone }) : null;
 const gpuTimer = createGpuTimer(renderer.getContext());
 // every frame's own time on the card while driving, with what the frame did (src/cardframes.js: frames the card
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
@@ -1858,13 +1858,13 @@ else if (xlow || (tightPhone && Math.min(screen.width, screen.height) < 700)) se
 else if (lite) setPaintScale(0.6);
 if (liteWhy) console.info('Light mode (small pictures, still menu, simpler parked cars):', liteWhy);
 // anonymous game stats (src/stats.js): only on www.linnaring.com
-stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null, kind: CHIP, plain: !!PLAIN_WHY });
+stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null, kind: CHIP, plain: !!PLAIN_WHY, lean: LEAN });
 watchEarly(() => mode === 'drive');
 // Graphics lost in the background (Android, another app and back): the page loads again, the car where it
 // was (src/gfxloss.js). Nothing of it runs in a frame.
 gfxLoss.watch(canvas, {
   // (a computer's card lost while on screen: the page that loads again, and every one after, has the plain look)
-  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && RICH_TOWN) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
+  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && (RICH_TOWN || LEAN)) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
   clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures, city: CITY, bar: $('#loadbar')?.style.width, p: renderer.info.programs?.length || 0, making: (calm?.doing || '').slice(0, 80), drawing: careful?.doing.slice(0, 260) || '', slow: careful?.slowest || '', less: LIGHTER, card: String(gpu.renderer || '').slice(0, 90), warm: warm < WARM_FRAMES ? warm : 0 }),

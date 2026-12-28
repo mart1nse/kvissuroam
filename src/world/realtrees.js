@@ -6,7 +6,7 @@
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
 import { cardOnlyData } from './cardonly.js';
-import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
+import { LEAN, TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { bakeImpostor, clearFill, impostorGeometry, impostorMaterial } from './impostor.js';
 import { DIS_VERT, DIS_FRAG_NEAR, DIS_FRAG_FAR, dis3, FAR3_M } from './treefade.js';
 export { DISSOLVE_OUT } from './treefade.js';
@@ -869,6 +869,10 @@ const TONE_COLOUR = `#include <color_fragment>
           diffuseColor.rgb = mix(vec3(tn), diffuseColor.rgb * (tn / tl), uTSat);
         }`;
 // (and with less TREE CONTRAST the side away from the sun takes some of the light coming through the leaves)
+// On the light page (LEAN) the same calmer greens without a power a pixel, and none of the crown's own light and gaps worked out leaf by leaf: at a town square's
+// trees that was a fifth of an office laptop's frame. What the corners say (dark at the foot and within, each tree's own green) it has, as that costs nothing.
+const TONE_LEAN = `#include <color_fragment>
+        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, 1.2 * uTSat) * vec3(1.2, 1.5, 1.05);`;
 const TONE_FILL = `reflectedLight.indirectDiffuse += (1.0 - min(uCon, 1.0)) * 0.5 * directionalLights[0].color * diffuseColor.rgb;`;
 const TONE_FOG = `#ifdef USE_FOG
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir, uTFit * (0.4 + 0.6 * smoothstep(4.0, 60.0, vFogDepth)));
@@ -949,7 +953,7 @@ function treeMaterial(map, uniforms, opts) {
         ${RICH ? `{
           float own = fract(sin(dot(floor(root.xz * 4.0), vec2(127.1, 311.7))) * 43758.5453), hue = fract(own * 7.31);
           vOwn = own;
-          vColor.rgb *= mix(0.46, 1.0, smoothstep(0.1, 0.95, position.y)) * (0.74 + 0.3 * own) * mix(vec3(1.02, 0.97, 0.74), vec3(0.8, 0.95, 1.02), hue);
+          vColor.rgb *= mix(0.46, 1.0, smoothstep(0.1, 0.95, position.y)) * (0.74 + 0.3 * own) * mix(vec3(${LEAN ? '0.98, 1.0, 0.8' : '1.02, 0.97, 0.74'}), vec3(0.8, 0.95, 1.02), hue);
         }` : ''}
         ${RICH ? '' : 'vOwn = 0.0;'}
         vLeaf = ${opts.flat ? '1.0' : 'step(uv.x, 0.51)'};
@@ -983,7 +987,12 @@ function treeMaterial(map, uniforms, opts) {
       // the picture is read, so a crown keeps its body at any distance: a few sums per pixel, nothing to build or hold.
       .replace('#include <map_fragment>', `#include <map_fragment>
         float tRim = 0.0;
-        ${RICH && opts.flat ? `// DEPTH: a flat tree's picture says how near each bough stood (snapshot): the boughs that reach out
+        ${LEAN && RICH && opts.flat ? `{
+          // (the far tree's depth, below, by its simplest rule)
+          float a = diffuseColor.a;
+          diffuseColor.rgb *= 0.62 + 0.55 * smoothstep(0.55, 0.95, a);
+          diffuseColor.a = min(1.0, a * 2.0);
+        }` : RICH && opts.flat ? `// DEPTH: a flat tree's picture says how near each bough stood (snapshot): the boughs that reach out
         // take the light and the hollows between them lie in shade, so a far crown has a body and is no cutout
         // (EDGES: a texel at a bough's rim is the picture's cover mixed with the clear air round it, so its cover reads
         // as the crown's far side and every rim was drawn in the hollows' shade, a dark outline round each bough and the
@@ -1009,7 +1018,7 @@ function treeMaterial(map, uniforms, opts) {
           diffuseColor.a *= 1.0 + mip * ${MIP_COVER.toFixed(2)};
         }
         #endif
-        ${RICH ? `{
+        ${RICH && !LEAN ? `{
           // gaps in the crown that the sky shows through, and the leaves round a gap in shade: a crown is boughs with
           // air between them, not one green body (three sines of the place in the tree, no picture)
           vec3 q = vObj * vec3(15.0, 19.0, 15.0);
@@ -1038,7 +1047,7 @@ function treeMaterial(map, uniforms, opts) {
           // one's, or the lift drew every outline darker again; Martin, 17 Dec: "still ... the dark edge mainly")
           diffuseColor.rgb *= mix(0.86 + 0.75 * smoothstep(0.05, 0.3, lum) * vLeaf, 1.45, tRim) * mix(1.0, ${(opts.lift || 1).toFixed(2)}, vLeaf);
         }` : ''}`)
-      .replace('#include <color_fragment>', RICH ? TONE_COLOUR : '#include <color_fragment>')
+      .replace('#include <color_fragment>', LEAN && RICH ? TONE_LEAN : RICH ? TONE_COLOUR : '#include <color_fragment>')
       // (TREES IN THE AIR, `tfit`: a veil of the air's own colour (the haze's undarkened, as the low clouds have it: uAir,
       // set by main.js's fogPut) over the near leaves too, as over a wall, so a crown
       // by the road is not the one dark cutout in a hazy street)
@@ -1049,8 +1058,8 @@ function treeMaterial(map, uniforms, opts) {
         #if NUM_DIR_LIGHTS > 0
           // sunlight coming through the leaves on the far side of the crown
           float through = max(0.0, dot(-normal, directionalLights[0].direction)) * 0.5 + 0.12;
-          ${RICH ? `through *= 0.75 + 1.5 * smoothstep(0.16, 0.48, ${opts.flat ? 'abs(vObj.x)' : 'length(vObj.xz)'});` : ''}
-          reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * ${RICH ? 'vec3(1.0, 0.8, 0.36)' : 'vec3(0.95, 1.0, 0.45)'};
+          ${RICH && LEAN ? 'through *= 1.5;' : RICH ? `through *= 0.75 + 1.5 * smoothstep(0.16, 0.48, ${opts.flat ? 'abs(vObj.x)' : 'length(vObj.xz)'});` : ''}
+          reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * ${RICH && !LEAN ? 'vec3(1.0, 0.8, 0.36)' : 'vec3(0.95, 1.0, 0.45)'};
           ${RICH ? TONE_FILL : ''}
         #endif`);
   };

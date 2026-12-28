@@ -338,10 +338,12 @@ void main() {
   // (a lens's colour fringe towards the frame's edges, the look's fringe: red read a touch outward and blue a touch inward
   // of the pixel, nothing in the middle third; two reads more only where it shows, Finland's look since 21 Dec 2026, the
   // realism run's "film quality" ideas)
+#ifndef LEAN
   if (uFringe > 0.0) {
     vec2 fo = (vUv - 0.5) * smoothstep(0.12, 0.5, length(vUv - 0.5)) * uFringe * 0.006;
     if (dot(fo, fo) > 1e-9) { c.r = texture2D(tMap, vUv + fo).r; c.b = texture2D(tMap, vUv - fo).b; }
   }
+#endif
   vec4 ae = uAA > 0.0 ? smoothEdge(vUv, c) : vec4(c, 0.0);
   c = ae.rgb;
   // A frame drawn less sharp than the screen is stretched sharply (Martin, 15 Dec 2026, the fifth general win: "75 %
@@ -375,6 +377,7 @@ void main() {
     c = clamp(c + (c - (a + b + d + e) * 0.25) * uCrisp * sqrt(amp), lo, hi);
   }
 #endif
+#ifndef LEAN
   // The streaks of speed: what is near the screen's edges is drawn out along the line it moves on, away from the point
   // the whole picture streams out of; the middle (the road ahead, what is far) and the car stay sharp. Six more reads
   // of the frame where there is a streak, none where there is not, and none at all standing still. The reads are
@@ -473,10 +476,17 @@ void main() {
       }
     }
   }
+#else
+  float kBlur = 0.0;
+#endif
 #ifdef DOF_SHOW
   gl_FragColor = vec4(vec3(1.0 - c0.a), 1.0); return;
 #endif
+#ifdef LEAN
+  vec3 g = vec3(0.0);
+#else
   vec3 g = uGlow + uHalo > 0.0 ? texture2D(tGlow, vUv).rgb : vec3(0.0);
+#endif
   vec3 more = vec3(0.0);
 #ifdef LIGHT_SMALL
   // (worked out at a quarter of the size: LIGHT)
@@ -548,6 +558,7 @@ void main() {
     more += SUN_LIT(vec3(1.0, 0.62, 0.42)) * (s * s * uAir * uSun.z * (0.5 * exp(-far * far * 1.6) + 0.35 * exp(-far * 0.9)));
   }
 #endif
+#ifndef LEAN
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
   // (and the glow itself a third less while the lens is shut down: less light let in)
   // (and both the glow and the fog's light round the sun less for an open disc too, without the frame darker: the
@@ -566,6 +577,9 @@ void main() {
   // the lens has not yet shut, a fifth darker once it has shut all the way for a frame full of light; Martin, 15 Dec 2026: "it can light up as it would like a real
   // camera shutter and then transition to darker ... darken a bit more to accommodate the full on sun")
   c *= (1.0 + 0.2 * max(lensNow.g - shut, 0.0)) * (1.0 - 0.2 * shut);
+#else
+  c = sqrt(c * c + more);
+#endif
   c = c / (1.0 + max(max(c.r, max(c.g, c.b)) - 1.0, 0.0));               // (over white: down, colour kept)
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(c, c * c * (3.0 - 2.0 * c), uCurve);
@@ -601,7 +615,11 @@ void main() {
   // instead of fine")
   // The cells' size is the look's bgsize, BLUR GRAIN SIZE (1: three and seven pixels; he, 17 Dec 2026: "perhaps grain
   // size adjustment, would like to check how enlarging it works")
+#ifdef LEAN
+  float bg = 0.0;
+#else
   float bg = 0.7 * hash(floor(gl_FragCoord.xy / (3.0 * uBgsize)) + fract(uTime) * 53.0) + 0.3 * hash(floor(gl_FragCoord.xy / (7.0 * uBgsize)) + fract(uTime) * 19.0) - 0.5;
+#endif
   // (film's grain, the look's film: strongest in the middle tones and least in deep shade and bright light, each colour's
   // grain a little apart, as a negative's three layers; 0 the even grain as before)
   float gl = dot(c, vec3(0.299, 0.587, 0.114)), gk = mix(1.0, 0.35 + 2.6 * gl * (1.0 - gl), uFilm);
@@ -636,7 +654,7 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
-export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, carAir = null, wet = null, lamps = null, air = null } = {}) {
+export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, carAir = null, wet = null, lamps = null, air = null, lean = false } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
   let up = 1, shrink = 1, scale = 1, crispUp = 0;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
@@ -703,6 +721,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}),
   }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}), ...(rays ? { SUN_RAYS: '' } : {}) });
   if (rays) fin.uniforms.uLit = { value: 0 };
+  // The finish of the bottom rungs, where nothing of the glow is drawn: the grade, the light added and the stretch alone, the rest left out of the program (28 Dec 2026, "a light rich
+  // page for office laptops"). The same values, the same picture: what it leaves out is at 0 there. Made with the others, behind the first bar
+  const leanM = lean ? mat(FINISH, fin.uniforms, { ...fin.defines, LEAN: '' }) : null;
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
   // (its depths are of no use once the frame is drawn: not kept, see `spent` below)
@@ -917,7 +938,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = done; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture;
         if (built) fin.uniforms.uPx.value.set(1 / buf.x, 1 / buf.y); else fin.uniforms.uPx.value.set(1 / w, 1 / h);
-        fin.uniforms.uAA.value = aa && !built ? 1 : 0; fin.uniforms.uCrisp.value = built ? (look.crisp ?? 0.35) + crispUp : 0;
+        fin.uniforms.uAA.value = aa && !built && !(leanM && !glow) ? 1 : 0; fin.uniforms.uCrisp.value = built ? (look.crisp ?? 0.35) + crispUp : 0;
         fin.uniforms.uAir.value = built && glow ? temporal.air : 0; fin.uniforms.tCorner.value = built && temporal.air > 0 ? temporal.corner.texture : null;
         fin.uniforms.uGlow.value = passes ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
@@ -939,7 +960,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         fin.uniforms.tLight.value = (keepM ? lightK[lightAt] : lightT).texture; fin.uniforms.uLightPx.value.set(1 / lightT.width, 1 / lightT.height);
         fin.uniforms.uSharp.value = !built && up * shrink / scale > 1.001 ? Math.max(0.001, look.sharp ?? 0.5) : 0;
         fin.uniforms.uTime.value = (t = (t + 0.618) % 64);
-        pass(fin, was);
+        pass(leanM && !glow ? leanM : fin, was);
       } finally { info.autoReset = reset; renderer.shadowMap.autoUpdate = shadows; renderer.setRenderTarget(was); }
     },
     // The scene as another camera sees it, into the canvas's bottom left corner, `cw` by `ch` of its pixels (the drag strip's photo at the line, which copies it out before the frame is drawn over it):
@@ -978,7 +999,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       if (air) air.warming = true;
       if (lamps) lamps.warm = true;
       if (clouds) { clouds.on = true; clouds.warming = true; }
-      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { warming = false; look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
+      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } if (leanM) { glow = false; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { warming = false; look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
       on = was; glow = glowed;
       return true;
     },

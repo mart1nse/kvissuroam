@@ -1026,6 +1026,15 @@ drawn, whatever each holds. For every city:
   too, and that a slower game is over.
 - Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 
+## The look on slower machines (28 Dec 2026)
+Martin: "try to think of 10 things on slower machines. iphones 13, older office laptops, weaker android phones. which would make the rich look realism come into effect in lower levels too?", "they could not take more
+resources, even better if they take less"; of the ten "i think all are good ideas. only is it possible to elave out riga currenlty". So none of this in Riga until he says so (`!RIGA`, one word to take out each time).
+- An office laptop, an old chip, two cores or LOW saved get the look's light form (`LEAN` in `src/city.js`; `?lean=0` the plain page; `?chip=office&realplain=1` with `kvissuroam.gfx` low tries it in a test browser),
+  not the wholly plain page: its colours, haze, sky, evening light, real-looking crowns and stony tarmac, for what the plain page cost (six cities, 0.9 to 1.1 of it). The page that lost its graphics or has 4 GB stays plain.
+  A new part of the look is left out there unless it costs nothing: what is under `RICH_LOOK` alone comes along by itself, so weigh it with `?chip=office` first and write `!LEAN` where it is dear.
+- There the finish is a short program of its own (`leanM` in `src/look.js`: grade and haze, no glow, no edge smoothing), the trees do their tone by one line (`TONE_LEAN` in `realtrees.js`), and the tarmac's stones and wear are one picture mixed
+  ahead (`tarmac()` in `src/world/asphalt.js`, `uTar` in terrain.js; `?tar=0`): one read in the place of the noise's.
+
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying
 in rapla, especially the ones which actually might have some positive effect as things are not that well visible far away".

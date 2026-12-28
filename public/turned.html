@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#1a0b3b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>LINNARING</title>
+<style>
+  * { box-sizing: border-box; touch-action: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #12062b; }
+  body { position: fixed; inset: 0; }
+  iframe { position: absolute; border: 0; background: #12062b; }
+  #ins { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+</head>
+<body>
+<div id="ins"></div>
+<script>
+// The game lying on its side on a phone whose screen will not turn (src/turn.js sends the page here; Martin, 28 Dec 2026).
+// The whole game is a page of its own in a frame as wide as the phone is high, and the frame is turned. So the game itself knows
+// nothing of it: its sizes, its media queries and where a finger is are those of a phone held sideways, worked out by the browser.
+// Once the screen does turn by itself the frame lies straight, nothing loads again. node tools/turn-test.mjs
+(function () {
+  var MARK = 'kvissuroam.turned', kept = {};
+  try { kept = JSON.parse(sessionStorage.getItem(MARK)) || {}; } catch (e) { /* storage blocked */ }
+  // (the address is the game's own again, for whoever reloads or shares it: src/turn.js comes back here by the mark)
+  var search = location.search;
+  try { history.replaceState(null, '', '/' + search); } catch (e) { /* as it is */ }
+  // (Chrome, Firefox and Edge on an iPhone: the plain viewport, as in index.html)
+  if (/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)) document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+
+  var side = kept.side === -90 ? -90 : 90;      // which way the picture is turned; 90: for a phone turned to the left
+  var straight = false;                         // the screen has turned by itself: from then on the frame lies as the screen does
+  var f = document.createElement('iframe'), was = null;
+  f.title = 'LINNARING';
+  // (full screen is asked for out here, `tap`: in the frame it would be the frame alone, and the browser would lay it straight)
+  f.allow = "autoplay; gamepad; screen-wake-lock; accelerometer; gyroscope; fullscreen 'none'";
+
+  function lay() {
+    var W = innerWidth, H = innerHeight, typing = false;
+    // (a name is being typed: the keyboard takes a part of the height, the game keeps its size under it)
+    try { var a = f.contentDocument.activeElement; typing = !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName); } catch (e) { /* not there yet */ }
+    if (typing && was && was.W === W && H < was.H) return;
+    was = { W: W, H: H };
+    if (W > H) straight = true;
+    var c = getComputedStyle(document.getElementById('ins')), n = function (k) { return parseFloat(c[k]) || 0; };
+    var l = n('paddingLeft'), r = n('paddingRight'), t = n('paddingTop'), b = n('paddingBottom');
+    var turned = !straight, w = W - l - r, h = H - t - b;
+    f.style.width = (turned ? h : w) + 'px';
+    f.style.height = (turned ? w : h) + 'px';
+    f.style.left = l + w / 2 + 'px';
+    f.style.top = t + h / 2 + 'px';
+    f.style.transform = 'translate(-50%, -50%)' + (turned ? ' rotate(' + side + 'deg)' : '');
+  }
+
+  // held the other way round for a moment: the picture is turned over (src/turn.js for the figures' signs)
+  var since = 0, to = 0, IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  addEventListener('devicemotion', function (e) {
+    var g = e.accelerationIncludingGravity;
+    if (!g || g.x == null || straight) return;
+    var x = IOS ? -g.x : g.x, s = x > 6.5 ? 90 : x < -6.5 ? -90 : 0;
+    if (!s || s === side) { since = 0; return; }
+    if (s !== to || !since) { to = s; since = e.timeStamp; return; }
+    if (e.timeStamp - since > 700) { since = 0; side = s; lay(); }
+  });
+
+  // for the game in the frame (src/turn.js)
+  var asked = false;
+  window.__turned = {
+    ref: String(kept.ref || ''),
+    get side() { return straight ? 0 : side; },
+    // the screen turned once and is upright again, and somebody wants the picture turned
+    turn: function () { straight = false; lay(); },
+    // any finger lifted: the whole screen where the browser gives it, and then perhaps the screen turns after all
+    tap: function () {
+      var el = document.documentElement;
+      if (asked || document.hidden || !document.fullscreenEnabled || document.fullscreenElement || !el.requestFullscreen) return;
+      asked = true;
+      Promise.resolve().then(function () { return el.requestFullscreen({ navigationUI: 'hide' }); })
+        .then(function () { return screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); })
+        .catch(function () { /* turned as it is */ }).then(function () { asked = false; });
+    },
+  };
+
+  addEventListener('resize', lay);
+  addEventListener('orientationchange', function () { lay(); setTimeout(lay, 400); });
+  addEventListener('pageshow', lay);
+  f.addEventListener('load', lay);
+  lay();
+  f.src = '/' + search;
+  document.body.appendChild(f);
+})();
+</script>
+</body>
+</html>

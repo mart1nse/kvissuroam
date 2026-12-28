@@ -2094,6 +2094,9 @@ Martin: "some buttons like options etc some times do not react on iPhone. Also c
   Something held down, not tapped, is a `[data-ctl]` (`src/input.js`).
 - Heights on the screen are `var(--vh)` and widths while driving `var(--vw)` (`src/style.css`, its head), never `vh` and `vw`: an iPhone counts those as if the browser's bars and the notch were not there, and the HUD ran over
   itself. `node tools/iphone-bars-test.mjs` after a new thing on the driving screen.
+- A phone whose screen will not turn (auto-rotate off, Facebook's own browser) plays the game lying on its side in a frame (`src/turn.js`, `public/turned.html`; 28 Dec 2026, Martin, of a player's picture of the turn-your-phone screen: "yep improve"):
+  by TURN IT FOR ME, or by itself after two seconds on its side. In the frame every size, media query and finger is a phone's held sideways, so new code needs nothing for it, but full screen is the outer page's (`TURNED`) and `window.top` is not the
+  game. A link out is always `_blank`. /stats counts `turned`. `node tools/turn-test.mjs only=screen|held|button` (dev server, half a minute each).
 - An iPhone lets no page go to full screen. FULL shows a card there (`src/iphonefull.js`): a swipe up sends the bars away, Add to Home Screen does it for good; /stats counts whether the swipe did (`barsAway`, `barsKept`). For the swipe the page is
   tall behind a fixed body, so nothing may count on `scrollY` being 0. `node tools/tap-test.mjs`, `node tools/iphone-full-test.mjs` (dev server, under a minute each).
 

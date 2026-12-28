@@ -176,6 +176,10 @@ line and again before the PR. The sections under it say why and how; this is wha
   - A level picked by hand gives way to AUTO there after a page that surely died on it (`gaveWay` in `src/quality.js`): the guard's cap holds AUTO alone, and one iPhone 13 died on HIGH five times in a morning.
   - The built scripts are plain ASCII (`tools/vite-ascii.mjs`, a step of the build; the same day): with one letter past that in a script (a č, a dash, a ▶) that engine holds its whole text a second time beside the file.
     Some 7 MB of such a page in Tartu. Nothing to do for it in new code but no `String.raw`.
+  - One paint for many pieces, never a paint a piece (the same day): three.js keeps a copy of its own of all a paint's values for each it has drawn, 80 to 148 of them, 10 to 17 KB, whether they share a program or not. Tallinn's 675
+    pieces of water had one each, for good; now a piece wears its kind's and gets one of its own only while its square's banks are read (`shoreAt` in `src/world/scenery.js`). And streets near a place are asked of `roadBoxes`
+    (`src/world/roadnear.js`), never of a grid of one's own of all the city's streets, nor is anything cut or worked out for a whole city at the start that a map square can work out as it is built (`passed` in
+    `src/world/tln/centremarks.js`). A Tallinn page's own objects in that engine 155 to 124 MB with these three.
 - The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
   died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
   near, the browser held 1,930 MB 10 s after DRIVE, 1,290 since. For every city:
@@ -640,7 +644,8 @@ enough to make that happen at DRIVE.
   that only looked was free, and each that wrote into the hidden picture, which had been the shown one two frames
   before, still cost six milliseconds. The card works a frame or two behind the page, so that picture was still being
   read. A computer has three now (`rest`), taken in turn, so the one written was last read a whole round ago (34 MB
-  more than one; a phone has three too since 18 Dec 2026, for the fade, about 4 MB more on its card). `?mirrorspread=2` is two, `?mirrorspread=0` the
+  more than one; a phone has three too since 18 Dec 2026, for the fade, about 4 MB more on its card, but
+  the third and the look round itself only while its level has looks: `keep` in `src/reflect.js`, 28 Dec 2026). `?mirrorspread=2` is two, `?mirrorspread=0` the
   old way. `node tools/mirror-levels-test.mjs` (dev server, 4 minutes) holds that both ways show the same picture. What
   it bought on a real card is read in that line, not here. A new picture that is kept up while somebody drives and read
   by the frame is made the same way: written where nothing reads it, then put in place.

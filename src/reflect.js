@@ -395,9 +395,6 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   const calmed = half && even ? new THREE.WebGLCubeRenderTarget(size >> 1, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }) : null;
   if (calmed) { calmed.texture.name = 'look round, its edges evened'; renderer.initRenderTarget(calmed); }
   let cur = world, shift = 0, upIn = null, small = false;
-  // (both made on the graphics card now, nobody driving, not at the first look)
-  renderer.initRenderTarget(world);
-  renderer.initRenderTarget(env);
   // The round's light before it shows (Martin's Mac, 15 Dec 2026, the options window's line after each of three laps:
   // "the mirror's six frames 10.7 10.9 10.1 11.2 10.9 25.9 ms", 38.7 by the third lap: the frame that wrote every level
   // of the environment took the graphics card two refreshes and more, every sixth frame, and the screen showed the
@@ -412,7 +409,6 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   if (stage) {
     for (let lod = 0; lod <= last; lod++) stage.texture.mipmaps.push({ width: size >> lod, height: size >> lod });
     stage.texture.name = 'PMREM, the round being written';
-    renderer.initRenderTarget(stage);
   }
   // And a third, which rests (his Mac again, an hour on: "the mirror's six frames 10.5 16.7 16.7 17.2 16.9 22.9": with
   // two pictures the round's first frame, which only looks, was free, and every frame that wrote into the hidden one
@@ -423,10 +419,18 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   if (rest) {
     for (let lod = 0; lod <= last; lod++) rest.texture.mipmaps.push({ width: size >> lod, height: size >> lod });
     rest.texture.name = 'PMREM, the round before';
-    renderer.initRenderTarget(rest);
   }
+  // (all made on the graphics card now, nobody driving, not at the first look. But a phone makes what only the looks need, the look round
+  // and the third picture, when its level first has looks, and lets them go once it has had none for 20 s: its lower levels, where an older
+  // iPhone is, held 6 MB for nothing, 28 Dec 2026. The skyline goes over between the two that stay; where there is none, one is enough)
+  const OFF_FOR = 20, three = [env, stage, rest].filter(Boolean), looksOnly = [world, skyline ? null : stage, rest].filter(Boolean);
+  let there = !phone, idle = 0;
+  const own = new Map(), make = (t) => { renderer.initRenderTarget(t); own.set(t, renderer.properties.get(t.texture).__webglTexture); };
+  const kept = () => three.filter((t) => there || !looksOnly.includes(t));
+  for (const t of there ? [world, ...three] : kept()) make(t);
   const FADE = !!rest && fade;
-  if (FADE) { ENV_FADE.prev.value = rest.texture; ENV_FADE.k.value = 1; }
+  const fadeFrom = () => { ENV_FADE.prev.value = (there ? rest : skyline ? stage : env).texture; ENV_FADE.k.value = 1; };
+  if (FADE) fadeFrom();
   let sinceChange = 1e9;
 
   // the six ways to look, as three.js turns them for a picture of this kind; `rig` goes with the car, `eye` stays
@@ -501,7 +505,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     const a = renderer.properties.get(env.texture), b = renderer.properties.get(stage.texture);
     const t = a.__webglTexture, k = floorShown;
     a.__webglTexture = b.__webglTexture; floorShown = floorHidden;
-    if (rest) {
+    if (rest && there) {
       // (the one shown till now rests for a round; the one that rested is written next)
       const c = renderer.properties.get(rest.texture);
       b.__webglTexture = c.__webglTexture; floorHidden = floorRest;
@@ -510,7 +514,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
       // this change in the same call, so the next frame showed the new picture whole, then the old one again, then
       // the fade; one frame's flash at each change on his Mac's recording, 15 Dec 2026)
       sinceChange = 0; if (FADE) ENV_FADE.k.value = 0;
-    } else { b.__webglTexture = t; floorHidden = k; }
+    } else { b.__webglTexture = t; floorHidden = k; if (FADE) { sinceChange = 0; ENV_FADE.k.value = 0; } }
   }
   // The way straight down is the sky's dark floor times the look's `mirror`, the same in every round: written into
   // each of the two pictures when that figure changes, not ten times a second.
@@ -538,7 +542,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
 
   // at start: the sky's own in every level (and the levels' program made ready, nobody driving)
   let ok = true;
-  try { aside(() => { for (let lod = 0; lod <= last; lod++) { level(lod, false); if (stage) level(lod, false, ALL, stage); if (rest) level(lod, false, ALL, rest); } }); } catch (err) { console.warn('reflections off:', err); ok = false; }
+  const skyInto = (list) => aside(() => { for (const t of list) for (let lod = 0; lod <= last; lod++) level(lod, false, ALL, t); });
+  try { skyInto(kept()); } catch (err) { console.warn('reflections off:', err); ok = false; }
   if (!ok) { env.dispose(); world.dispose(); half?.dispose(); calmed?.dispose(); stage?.dispose(); rest?.dispose(); return null; }
 
   // The round, a frame each: { look: which of FACES is looked at (-1 none), sharp: which looks are turned to light in the two
@@ -605,7 +610,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   function lineFrame(at, dt, busy) {
     if (FADE) { sinceChange += dt; ENV_FADE.k.value = Math.min(1, sinceChange / 0.7); }
     if (lineK < 0) { if (skyline.look(at, dt)) lineK = 0; return; }
-    if (busy) return;
+    if (busy || (!there && ENV_FADE.k.value < 1)) return;      // (of two pictures the hidden one is the one faded from)
     if (lineK < last) { const lod = lineK; aside(() => level(lod, false, ALL, stage)); lineK++; return; }
     if (lineK++ < last + LAG) return;
     lineK = -1; floorHidden = NaN; mRound = mirror.value; change();
@@ -615,8 +620,18 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   // holds the sky alone
   function skyFrom(tex) {
     U.tSky.value = tex; floorHidden = floorRest = NaN;
-    aside(() => { for (const t of [env, stage, rest]) if (t) level(last, false, ALL, t); });
+    aside(() => { for (const t of kept()) level(last, false, ALL, t); });
     if (!on || !holds) skyAgain();
+  }
+  // (a phone's: what only the looks need made, with the sky in it as at the start, or let go. Each target takes the picture it was made with
+  // back first: three.js writes a picture's levels through what it made with it, and what holds a picture keeps it on the card however it is let go)
+  function keep(yes) {
+    if (!yes) for (const t of three) renderer.properties.get(t.texture).__webglTexture = own.get(t);
+    there = yes; upIn = null; lineK = -1; floorHidden = floorRest = NaN;
+    for (const t of looksOnly) if (yes) make(t); else t.dispose();
+    skyInto(yes ? looksOnly.filter((t) => t !== world) : kept());
+    if (!yes) skyAgain();
+    if (FADE) { fadeFrom(); sinceChange = 1e9; }
   }
   // a look's face turned to light in the hidden picture's two sharp levels (the half-size level is made from the look itself, four
   // pixels to one: its own smaller copies are only made with the last look)
@@ -677,7 +692,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     texture: env.texture,
     skyFrom,
     // wanted (the graphics level's rungs, applyFx in main.js; not while another's car is watched)
-    get on() { return on; }, set on(v) { on = !!v; },
+    get on() { return on; }, set on(v) { on = !!v; if (on) { idle = 0; if (!there) keep(true); } },
     // does the environment hold something of the place now (not the sky alone)? and the rounds finished
     get holds() { return holds; },
     // the `mirror` the paint's picture holds just now, between two rounds' while one fades into the next
@@ -723,6 +738,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
       did = -1;
       roadAt(at.y);
       if (!on) {
+        if (phone && there && (idle += dt) > OFF_FOR) keep(false);
         if (holds || (offGloss && offKey !== mirror.value)) skyAgain();
         step = 0; due = 0; changeIn = 0; placed = false;
         if (skyline && stage) lineFrame(at, dt, busy);

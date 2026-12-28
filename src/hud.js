@@ -1,5 +1,6 @@
 import { setText } from './settext.js';
 import { speedKmh, stickAt } from './cars/physics.js';
+import { roadBoxes } from './world/roadnear.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -73,27 +74,20 @@ export function createHud(world) {
     needleShown = -999;
   }            // extra drawing in world coordinates (race track, other players)
 
-  // spatial hash of named road segments for the street label
-  // (cells are found by a number, and the map below is drawn with plain loops: 225 text keys and a small
-  // function call per road point, sixteen times a second, were 100 MB of garbage a lap, 22 Nov 2026)
-  const cell = 60, cellKey = (c, r) => (c + 4096) * 8192 + r + 4096;
-  const grid = new Map();
-  const roads = world.vectors.roads;
-  roads.forEach((r, ri) => {
-    for (let i = 0; i < r.pts.length - 1; i++) {
-      const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i + 1];
-      const c0 = Math.floor(Math.min(x0, x1) / cell), c1 = Math.floor(Math.max(x0, x1) / cell);
-      const r0 = Math.floor(Math.min(z0, z1) / cell), r1 = Math.floor(Math.max(z0, z1) / cell);
-      for (let c = c0; c <= c1; c++) for (let rr = r0; rr <= r1; rr++) {
-        const k = cellKey(c, rr);
-        let l = grid.get(k);
-        if (!l) grid.set(k, (l = []));
-        l.push(ri, i);
-      }
-    }
-  });
+  // the streets about the car, for the street label and the small map: looked for again once it has gone 60 m (src/world/roadnear.js; a grid
+  // of every piece of every street of the city was 4 MB of a Tallinn page, 28 Dec 2026). The map's circle ends 213 m from the car (1.25 of its
+  // 170 m); half of the widest street more, an airfield's runway of 81 m
+  // (the map below is drawn with plain loops: 225 text keys and a small function call per road point, sixteen times a second, were 100 MB
+  // of garbage a lap, 22 Nov 2026)
+  const roads = world.vectors.roads, boxes = roadBoxes(roads), SHOWN = 255, GONE = 60, about = [];
+  let aboutX = Infinity, aboutZ = 0;
+  const lookAbout = (x, z) => {
+    if (Math.abs(x - aboutX) <= GONE && Math.abs(z - aboutZ) <= GONE) return;
+    aboutX = x; aboutZ = z;
+    boxes.near(x, z, SHOWN + GONE, about);
+  };
 
-  const seen = new Set(), seenOwn = new Set();
+  const seenOwn = new Set();
   const waterPolys = [];
   for (const w of world.vectors.water) {
     for (const p of w.polys) {
@@ -105,15 +99,15 @@ export function createHud(world) {
 
   function streetAt(x, z) {
     let best = 14, name = '';
-    const c = Math.floor(x / cell), r = Math.floor(z / cell);
-    for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
-      const l = grid.get(cellKey(c + dc, r + dr));
-      if (!l) continue;
-      for (let k = 0; k < l.length; k += 2) {
-        const road = roads[l[k]];
-        if (!(road.label ?? road.name)) continue;          // (a yard road the street map does not name: label '')
-        const [x0, z0] = road.pts[l[k + 1]], [x1, z1] = road.pts[l[k + 1] + 1];
-        const dx = x1 - x0, dz = z1 - z0;
+    lookAbout(x, z);
+    const B = boxes.list;
+    for (let k = 0; k < about.length; k++) {
+      const b = 4 * about[k], road = roads[about[k]], far = best + road.w / 2;
+      if (B[b] > x + far || B[b + 1] < x - far || B[b + 2] > z + far || B[b + 3] < z - far) continue;
+      if (!(road.label ?? road.name)) continue;            // (a yard road the street map does not name: label '')
+      const p = road.pts;
+      for (let i = 0; i + 1 < p.length; i++) {
+        const x0 = p[i][0], z0 = p[i][1], dx = p[i + 1][0] - x0, dz = p[i + 1][1] - z0;
         const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
         const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t) - road.w / 2;
         if (d < best) { best = d; name = road.label ?? road.name; }
@@ -140,6 +134,7 @@ export function createHud(world) {
   const trace = (pts) => { ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); };
   function drawMap(car) {
     const n = map.width, R = n / 2, scale = R / 170;    // 170 m radius, heading up
+    const x0 = car.x - SHOWN, x1 = car.x + SHOWN, z0 = car.z - SHOWN, z1 = car.z + SHOWN;
     ctx.clearRect(0, 0, n, n);
     ctx.save();
     ctx.beginPath(); ctx.arc(R, R, R, 0, 7); ctx.clip();
@@ -155,7 +150,7 @@ export function createHud(world) {
     for (const sea of [true, false]) {
       ctx.beginPath();
       for (const p of waterPolys) {
-        if (p.sea !== sea || p.minX > car.x + 420 || p.maxX < car.x - 420 || p.minZ > car.z + 420 || p.maxZ < car.z - 420) continue;
+        if (p.sea !== sea || p.minX > x1 || p.maxX < x0 || p.minZ > z1 || p.maxZ < z0) continue;
         trace(p.outer);
         ctx.closePath();
         for (const h of p.holes) { trace(h); ctx.closePath(); }
@@ -163,12 +158,8 @@ export function createHud(world) {
       ctx.fill(sea ? 'evenodd' : 'nonzero');
     }
     ctx.lineCap = 'round';
-    seen.clear();
-    const c0 = Math.floor(car.x / cell), r0 = Math.floor(car.z / cell);
-    for (let dc = -7; dc <= 7; dc++) for (let dr = -7; dr <= 7; dr++) {
-      const l = grid.get(cellKey(c0 + dc, r0 + dr));
-      if (l) for (let k = 0; k < l.length; k += 2) seen.add(l[k]);
-    }
+    lookAbout(car.x, car.z);
+    const B = boxes.list;
     const draw = (r) => {
       const path = r.type === 'Rada' || r.type === 'Kergliiklustee';
       ctx.strokeStyle = path ? 'rgba(255,95,162,.45)' : 'rgba(255,225,245,.92)';
@@ -177,14 +168,14 @@ export function createHud(world) {
       trace(r.pts);
       ctx.stroke();
     };
-    for (const ri of seen) draw(roads[ri]);
+    for (let k = 0; k < about.length; k++) { const b = 4 * about[k]; if (B[b] <= x1 && B[b + 1] >= x0 && B[b + 2] <= z1 && B[b + 3] >= z0) draw(roads[about[k]]); }
     // map squares with their own roads (src/world/data.js sv files): a road crossing two squares is in
     // both, drawn once (by its id)
     const own = world.vecSectors?.();
     if (own && own.size) {
       seenOwn.clear();
       for (const sq of own) {
-        if (sq.x0 > car.x + 420 || sq.x1 < car.x - 420 || sq.z0 > car.z + 420 || sq.z1 < car.z - 420) continue;
+        if (sq.x0 > x1 || sq.x1 < x0 || sq.z0 > z1 || sq.z1 < z0) continue;
         for (const r of sq.vec.roads) if (!seenOwn.has(r.id)) { seenOwn.add(r.id); draw(r); }
       }
     }

@@ -1501,28 +1501,32 @@ export function createWater(world, { clear = false, shore = false } = {}) {
     }
   }
   const join = (parts, n) => { const out = new (parts[0].constructor)(n); let o = 0; for (const q of parts) { out.set(q, o); o += q.length; } return out; };
-  // (a piece inside one of the map's sectors reads that sector's banks, terrain.js SHORE: a material of its own that
-  // shares the kind's ripples and program, its picture put in as the sector's ground mask comes and goes)
-  const SEC = world.meta.sector.size, G0 = world.meta.sector.grid0, bySec = new Map();
+  // (a piece inside one of the map's sectors reads that sector's banks, terrain.js SHORE: while the sector's ground mask is there it wears
+  // a material of its own that shares the kind's ripples and program, else the kind's. The materials go from square to square: one for each
+  // of them from the start was 675 in Tallinn and 479 in Tartu, each with three.js's own copy of all 148 values, 28 Dec 2026)
+  const SEC = world.meta.sector.size, G0 = world.meta.sector.grid0, bySec = new Map(), spare = { pond: [], river: [], sea: [] };
+  const shoreWater = (kind) => { const m = clearWater(normalMap, kind); m.userData.fine = kinds[kind].userData.fine; return m; };
   const shoreAt = (sx, sz, mask) => {
     const list = bySec.get(sx + '_' + sz);
-    if (list) for (const m of list) { const u = m.userData.shore; u.tex.value = mask ? mask.tex : null; u.at.value.set(mask ? mask.x0 : 0, mask ? mask.z0 : 0, mask ? mask.size : 1, mask ? 1 : 0); }
+    if (list) for (const w of list) {
+      const m = w.material || (mask ? spare[w.kind].pop() || shoreWater(w.kind) : null);
+      if (!m) continue;
+      const u = m.userData.shore;
+      u.tex.value = mask ? mask.tex : null; u.at.value.set(mask ? mask.x0 : 0, mask ? mask.z0 : 0, mask ? mask.size : 1, mask ? 1 : 0);
+      if (!mask) spare[w.kind].push(m);
+      w.material = mask ? m : null;
+      for (const mesh of w.meshes) mesh.material = w.material || kinds[w.kind];
+    }
   };
   const addMesh = (geo, key, level, sec = null) => {
     const kind = key === 'river' ? 'river' : key.startsWith('own') ? 'sea' : 'pond';
-    let material = kinds ? kinds[kind] : mat;
+    const mesh = new THREE.Mesh(cardOnly(geo), kinds ? kinds[kind] : mat);
     if (kinds && shore && sec) {
       let list = bySec.get(sec);
       if (!list) bySec.set(sec, list = []);
-      material = list.find((m) => m.userData.kind === kind);
-      if (!material) {
-        material = clearWater(normalMap, kind);
-        material.userData.fine = kinds[kind].userData.fine;
-        material.userData.kind = kind;
-        list.push(material);
-      }
+      const w = list.find((q) => q.kind === kind);
+      if (w) w.meshes.push(mesh); else list.push({ kind, meshes: [mesh], material: null });
     }
-    const mesh = new THREE.Mesh(cardOnly(geo), material);
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 2;
     // (the water's level, for the true mirror; a square's ponds at several levels have none)

@@ -15,6 +15,7 @@
 const PATH = new Set(['Rada', 'Kergliiklustee']);
 
 import { ATTACHED, DATA, TOWN_DATA } from './city.js';
+import { roadBoxes } from './world/roadnear.js';
 
 export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spots = [], onSpot }) {
   const root = document.querySelector('#bigmap');
@@ -26,24 +27,26 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     bounds.x0 = Math.min(bounds.x0, x); bounds.x1 = Math.max(bounds.x1, x);
     bounds.z0 = Math.min(bounds.z0, z); bounds.z1 = Math.max(bounds.z1, z);
   }
-  const boxOf = (r) => {
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (const [x, z] of r.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    return [x0, x1, z0, z1];
-  };
-  const boxes = roads.map(boxOf);
-  // each pond's and sea piece's box: those out of the painted view or under a pixel across are left out (Tallinn has
-  // 3000 ponds, 36 000 points, that took most of a repaint)
+  const boxes = roadBoxes(roads);
+  // each pond's and sea piece's box, measured when the map is first painted: those out of the painted view or under a pixel across are left
+  // out (Tallinn has 3000 ponds, 36 000 points, that took most of a repaint)
   const wbox = new Map();
-  for (const w of world.vectors.water) for (const p of w.polys) wbox.set(p, boxOf({ pts: p.outer }));
+  const boxOf = (p) => {
+    let b = wbox.get(p);
+    if (b) return b;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of p.outer) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    wbox.set(p, (b = [x0, x1, z0, z1]));
+    return b;
+  };
   // the roads of the map squares that bring their own (src/world/data.js sv files) are not in vectors.json: a
   // lighter copy of them for this map (bent less finely), fetched the first time the map opens and let go when it shuts
   const svFile = world.meta.sector.svmap;
-  let far = null, farBoxes = null, farLoading = false;
+  let far = null, farLoading = false;
   const farRoads = () => {
     if (!svFile || far || farLoading) return;
     farLoading = true;
-    fetch((ATTACHED ? TOWN_DATA : DATA) + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farBoxes = far.map(boxOf); farLoading = false; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch(() => { farLoading = false; });
+    fetch((ATTACHED ? TOWN_DATA : DATA) + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farLoading = false; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch(() => { farLoading = false; });
   };
   // which of the map's roads pass within 80 m of a square of 128 m, looked up when first asked: what grows, perches and drives beside a street asks for the nearest one by the hundred
   // while somebody drives, and each time all of a city's roads were gone over (some 0.3 s on a Toomemägi lap)
@@ -53,15 +56,13 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     const i = Math.floor(x / SQ), j = Math.floor(z / SQ), k = (i + 4096) * 8192 + j + 4096;
     if (known !== roads.length) { known = roads.length; passing.clear(); }
     let l = passing.get(k);
-    if (!l) {
-      const x0 = i * SQ - NEAR, x1 = x0 + SQ + 2 * NEAR, z0 = j * SQ - NEAR, z1 = z0 + SQ + 2 * NEAR;
-      l = [];
-      for (let q = 0; q < roads.length; q++) { const b = boxes[q]; if (!b || b[0] <= x1 && b[1] >= x0 && b[2] <= z1 && b[3] >= z0) l.push(q); }
-      passing.set(k, l);
-    }
+    if (!l) passing.set(k, (l = boxes.near((i + 0.5) * SQ, (j + 0.5) * SQ, SQ / 2 + NEAR, [])));
     return l;
   };
-  const eachRoad = (f) => { roads.forEach((r, i) => f(r, boxes[i])); if (far) far.forEach((r, i) => f(r, farBoxes[i])); };
+  // (f(road, box): one list of four numbers for them all, good until the next)
+  const box = new Float32Array(4), boxAt = (B, k) => { box[0] = B[k]; box[1] = B[k + 1]; box[2] = B[k + 2]; box[3] = B[k + 3]; return box; };
+  const each = (list, f) => { const B = roadBoxes(list).list; for (let i = 0; i < list.length; i++) f(list[i], boxAt(B, 4 * i)); };
+  const eachRoad = (f) => { each(roads, f); if (far) each(far, f); };
 
   // view: world point (cx, cz) at the centre of the canvas, k pixels per metre
   let cx = 0, cz = 0, k = 0.1, kMin = 0.05, W = 1, H = 1, dpr = 1;
@@ -246,7 +247,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     // from the map (its `halo`: rings that fade, so it does not end at the rectangle's straight sides); lakes and
     // streams see-through as before
     const ring = (r) => r.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
-    const seen = (p) => { const b = wbox.get(p); return !(b[0] > vx1 || b[1] < vx0 || b[2] > vz1 || b[3] < vz0) && Math.max(b[1] - b[0], b[3] - b[2]) * k > 0.7; };
+    const seen = (p) => { const b = boxOf(p); return !(b[0] > vx1 || b[1] < vx0 || b[2] > vz1 || b[3] < vz0) && Math.max(b[1] - b[0], b[3] - b[2]) * k > 0.7; };
     // (lakes and streams in one shape: a lake cut into pieces, Ülemiste, showed its seams as a grid)
     ctx.beginPath();
     for (const w of world.vectors.water) if (!w.river) for (const p of w.polys) if (seen(p)) { ring(p.outer); ctx.closePath(); }
@@ -494,7 +495,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
       }
     };
     if (maxD > NEAR) eachRoad(one);
-    else { for (const q of roadsBy(x, z)) one(roads[q], boxes[q]); if (far) far.forEach((r, i) => one(r, farBoxes[i])); }
+    else { const B = boxes.list; for (const q of roadsBy(x, z)) one(roads[q], boxAt(B, 4 * q)); if (far) each(far, one); }
     // (and the full roads of the loaded map squares that bring their own: src/world/data.js sv files)
     for (const sq of world.vecSectors?.() || []) if (x > sq.x0 - best && x < sq.x1 + best && z > sq.z0 - best && z < sq.z1 + best) for (const r of sq.vec.roads) one(r, null);
     return hit;
@@ -516,6 +517,6 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
       clamp(); pts.clear(); redraw();
     },
     focus(x, z) { cx = x; cz = z; k = Math.max(k, 0.6); clamp(); redraw(); },
-    hide() { open = false; pts.clear(); hot = null; onCard = false; clearTimeout(lose); showCard(null); root.classList.add('hidden'); far = farBoxes = null; drop(lv); drop(old); lv = old = null; for (const c of pool) c.width = c.height = 0; pool.length = 0; clearTimeout(settle); },
+    hide() { open = false; pts.clear(); hot = null; onCard = false; clearTimeout(lose); showCard(null); root.classList.add('hidden'); far = null; drop(lv); drop(old); lv = old = null; for (const c of pool) c.width = c.height = 0; pool.length = 0; clearTimeout(settle); },
   };
 }

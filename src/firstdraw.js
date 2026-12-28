@@ -93,7 +93,7 @@ export function createFirstDraws(renderer, scene, send = null) {
     if (!lit && !cast) return 0;
     if (lit) known.add(key);
     if (cast) known.add(dark);
-    waiting.push([o, m, cast]);
+    waiting.push([o, m, cast, key, dark]);
     return 1;
   }
   function see(o) {
@@ -115,11 +115,12 @@ export function createFirstDraws(renderer, scene, send = null) {
     if (!t) tints.set(key, t = new THREE.InstancedBufferAttribute(new (makerOf(a) || Float32Array)(a.itemSize), a.itemSize, a.normalized));
     return t;
   }
-  // (a packed picture whose levels the page has let go and that is off the card again: its map square went while it waited)
-  const lost = (t) => levelsGone(t) && !renderer.properties.get(t).__webglTexture;
+  // (a picture that is off the card again and whose numbers the page has let go: a packed one's levels, its map square went while it waited; or an
+  // unpacked one closed, a hall's baked light as the car jumped away from it, 28 Dec 2026)
+  const lost = (t) => !!t && (levelsGone(t) || t.image?.width === 0) && !renderer.properties.get(t).__webglTexture;
   function standIn([o, m, cast]) {
     const g = o.geometry;
-    if (!g?.attributes?.position || !whole(g) || lost(m.map)) return null;        // (let go while it waited)
+    if (!g?.attributes?.position || !whole(g) || lost(m.map) || lost(m.lightMap)) return null;        // (let go while it waited)
     const props = {
       geometry: own(shapeOf(g, allOf(g))), material: own(m), children: own([]), parent: own(group), layers: own(LAYERS), visible: own(true), frustumCulled: own(false), userData: own({ seen: true }),
       castShadow: own(cast), onBeforeRender: own(none), onAfterRender: own(none), onBeforeShadow: own(none), onAfterShadow: own(none),
@@ -173,8 +174,8 @@ export function createFirstDraws(renderer, scene, send = null) {
         // the warmer's pictures and sent a megapixel inside the drawing, 28 Dec 2026)
         const t = send && toSend(waiting[0][1]);
         if (t) { tried.add(t); send(t); if (n > 1) continue; break; }
-        const s = standIn(waiting.shift());
-        if (!s) continue;
+        const w = waiting.shift(), s = standIn(w);
+        if (!s) { known.delete(w[3]); known.delete(w[4]); continue; }      // (the next of its kind gets one)
         group.children.push(s); k++; dark ||= s.castShadow;
       }
       if (dark) MOVING.add(group);                      // (into the shadow with what moves: never into its kept part)

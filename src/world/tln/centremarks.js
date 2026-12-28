@@ -14,6 +14,7 @@
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import * as THREE from 'three';
+import { roadBoxes } from '../roadnear.js';
 import { markMesh } from './multiply.js';
 import { centreMarksData } from './centre.js';
 
@@ -58,39 +59,24 @@ export function createCentreMarks(scene, world, { rails = true } = {}) {
   scene.add(group);
   const cells = new Map();
   const cellOf = (x, z) => {
-    const k = `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
+    const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = (i + 4096) * 8192 + j + 4096;
     let c = cells.get(k);
-    if (!c) cells.set(k, (c = { cx: (Math.floor(x / CELL) + 0.5) * CELL, cz: (Math.floor(z / CELL) + 0.5) * CELL, roads: [], holes: [], rails: [], built: false, mesh: null }));
+    if (!c) cells.set(k, (c = { cx: (i + 0.5) * CELL, cz: (j + 0.5) * CELL, holes: [], rails: [], built: false, mesh: null }));
     return c;
   };
 
-  // the asphalt streets, cut into the stretches each square holds
-  const roads = [];
-  for (const r of world.vectors.roads) {
-    if (!CAR.has(r.type) || r.s === 1 || r.s === 2 || r.s === 3 || r.e || r.w < 4 || r.pts.length < 2) continue;
-    const m = r.pts[r.pts.length >> 1];
-    if (!inArea(m[0], m[1])) continue;
-    const L = line(r.pts);
-    if (L.len < 6) continue;
-    const road = { r, L, seed: (Math.round(r.pts[0][0] * 10) * 73856093) ^ (Math.round(r.pts[0][1] * 10) * 19349663) };
-    roads.push(road);
-    let prev = null, s0 = 0;
-    for (let s = 0; ; s += 8) {
-      const e = Math.min(s, L.len), p = L.at(e), c = cellOf(p[0], p[1]);
-      if (c !== prev) { if (prev) prev.roads.push([road, s0, e]); prev = c; s0 = e; }
-      if (e >= L.len) { prev.roads.push([road, s0, L.len]); break; }
-    }
+  // the asphalt streets. Which squares they pass (by their boxes) is all that is known of them at the start; a square's own are cut into
+  // the stretches it holds when it is built. (Cut and kept for the whole centre they were 6 MB of a Tallinn page, 28 Dec 2026)
+  const asphalt = (r) => CAR.has(r.type) && !(r.s === 1 || r.s === 2 || r.s === 3 || r.e || r.w < 4 || r.pts.length < 2);
+  const ours = (r) => { if (!asphalt(r)) return false; const m = r.pts[r.pts.length >> 1]; return inArea(m[0], m[1]); };
+  const roads = world.vectors.roads, boxes = roadBoxes(roads), passed = new Set();
+  for (let q = 0, B = boxes.list; q < roads.length; q++) {
+    if (!ours(roads[q])) continue;
+    const i1 = Math.floor(B[4 * q + 1] / CELL), j1 = Math.floor(B[4 * q + 3] / CELL);
+    for (let i = Math.floor(B[4 * q] / CELL); i <= i1; i++) for (let j = Math.floor(B[4 * q + 2] / CELL); j <= j1; j++) passed.add((i + 4096) * 8192 + j + 4096);
   }
-  // map squares that bring their own roads and lids (src/world/data.js sv files, the suburbs ring): their asphalt
-  // streets are cut into cells when a cell is built, from the squares loaded round it, and let go with them
-  const svDone = new WeakSet(), svCuts = new WeakMap();
-  const svRoad = (r) => CAR.has(r.type) && !(r.s === 1 || r.s === 2 || r.s === 3 || r.e || r.w < 4 || r.pts.length < 2);
-  const cutOf = (r) => {                                  // road -> { road, by: Map(cell key -> [[s0, s1], ...]) }
-    let o = svCuts.get(r);
-    if (o) return o;
-    const L = line(r.pts), by = new Map();
-    o = { road: { r, L, seed: (Math.round(r.pts[0][0] * 10) * 73856093) ^ (Math.round(r.pts[0][1] * 10) * 19349663) }, by };
-    svCuts.set(r, o);
+  const cut = (r) => {                                    // road -> { road, by: Map(cell key -> [[s0, s1], ...]) }
+    const L = line(r.pts), by = new Map(), o = { road: { r, L, seed: (Math.round(r.pts[0][0] * 10) * 73856093) ^ (Math.round(r.pts[0][1] * 10) * 19349663) }, by };
     if (L.len < 6) return o;
     const keyAt = (p) => `${Math.floor(p[0] / CELL)}_${Math.floor(p[1] / CELL)}`;
     let prev = null, s0 = 0;
@@ -101,12 +87,17 @@ export function createCentreMarks(scene, world, { rails = true } = {}) {
     }
     return o;
   };
+  const keyOf = (c) => `${Math.floor(c.cx / CELL)}_${Math.floor(c.cz / CELL)}`;
+  // map squares that bring their own roads and lids (src/world/data.js sv files, the suburbs ring): their asphalt streets
+  // are cut from the squares loaded round a cell, and the cuts let go with them
+  const svDone = new WeakSet(), svCuts = new WeakMap();
+  const cutOf = (r) => { let o = svCuts.get(r); if (!o) svCuts.set(r, (o = cut(r))); return o; };
   const svStretches = (c) => {
-    const out = [], holes = [], used = new Set(), key = `${Math.floor(c.cx / CELL)}_${Math.floor(c.cz / CELL)}`;
+    const out = [], holes = [], used = new Set(), key = keyOf(c);
     for (const sq of world.vecSectors?.() || []) {
       if (sq.x1 < c.cx - CELL || sq.x0 > c.cx + CELL || sq.z1 < c.cz - CELL || sq.z0 > c.cz + CELL) continue;
       for (const r of sq.vec.roads) {
-        if (used.has(r.id) || !svRoad(r)) continue;
+        if (used.has(r.id) || !asphalt(r)) continue;
         used.add(r.id);
         const o = cutOf(r), a = o.by.get(key);
         if (a) for (const [sa, sb] of a) out.push([o.road, sa, sb]);
@@ -140,11 +131,18 @@ export function createCentreMarks(scene, world, { rails = true } = {}) {
   function* build(c) {
     const gen = c.gen;
     const M = markMesh(y);
+    const own = [], key = keyOf(c);
+    for (const q of boxes.near(c.cx, c.cz, CELL / 2, [])) {
+      if (!ours(roads[q])) continue;
+      const o = cut(roads[q]);
+      for (const [sa, sb] of o.by.get(key) || []) own.push([o.road, sa, sb]);
+      if (jobs.late()) yield;
+    }
     const [svRoads, svHoles] = c.sv ? svStretches(c) : [[], []];
     const holes = svHoles.length ? c.holes.concat(svHoles) : c.holes;
     const spots = [];                                     // where lids are, so a made-up one keeps clear of them
     for (let i = 0; i < holes.length; i += 4) spots.push(holes[i + 1], holes[i + 2]);
-    for (const [road, sa, sb] of svRoads.length ? c.roads.concat(svRoads) : c.roads) {
+    for (const [road, sa, sb] of svRoads.length ? own.concat(svRoads) : own) {
       const { r, L } = road, h = r.w / 2;
       const along = (a, b, o, step = 1.5) => {
         const out = [];
@@ -232,7 +230,7 @@ export function createCentreMarks(scene, world, { rails = true } = {}) {
   let lastX = Infinity, lastZ = Infinity, all = [];
   return {
     // (for the tests: how much is known and built)
-    info: () => ({ cells: cells.size, roads: roads.length, holes: found, built: [...cells.values()].filter((c) => c.mesh).length }),
+    info: () => ({ cells: cells.size, passed: passed.size, holes: found, built: [...cells.values()].filter((c) => c.mesh).length }),
     update(car) {
       if (!car || Math.hypot(car.x - lastX, car.z - lastZ) < 12) return;
       lastX = car.x; lastZ = car.z;
@@ -242,6 +240,9 @@ export function createCentreMarks(scene, world, { rails = true } = {}) {
         svDone.add(sq.vec);
         for (let x = sq.x0 + CELL / 2; x < sq.x1; x += CELL) for (let z = sq.z0 + CELL / 2; z < sq.z1; z += CELL) cellOf(x, z).sv = true;
       }
+      // (and those about the car that a street passes)
+      const j0 = Math.floor((car.z - NEAR) / CELL), i1 = Math.floor((car.x + NEAR) / CELL), j1 = Math.floor((car.z + NEAR) / CELL);
+      for (let i = Math.floor((car.x - NEAR) / CELL); i <= i1; i++) for (let j = j0; j <= j1; j++) if (passed.has((i + 4096) * 8192 + j + 4096)) cellOf((i + 0.5) * CELL, (j + 0.5) * CELL);
       if (all.length !== cells.size) all = [...cells.values()];
       for (let i = 0; i < all.length; i++) {
         const c = all[i], x = c.cx - car.x, z = c.cz - car.z, d = Math.sqrt(x * x + z * z);

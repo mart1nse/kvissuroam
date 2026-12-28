@@ -67,6 +67,14 @@ const CH_KEEP = 60000;          // the lanes kept for an accepted challenge's tw
 const AWAY_ASK = 32000;         // the question stands this long in the other city
 const AWAY_COME = 150000;       // and a yes this long for its page to come over (a new page, the map to load)
 const AWAY_K = /^[a-z0-9]{8,16}$/;
+// A yes whose asker is on a run just then (Martin 28 Dec 2026: challenged from Malmi, said yes in Tartu, "went there and was not
+// placed with the person. when i clicked wait for others, i was put together with the inital requestor": the asker, waiting on
+// the line meanwhile, had been paired with somebody who pulled in). Nobody else is put with an asker any more once their
+// challenge is taken, and where they are on a run all the same (one of their own, one begun before the yes) the two race next:
+const DUE_KEEP = 150000;        // the race of the two stands this long (a run holds a lane RUN_MAX at most)
+const DUE_REST = 5000;          // begins this long after the run is over: its figures are read first (at once for one back on the line)
+const DUE_JUDGE = 15000;        // and this long after our own at most where the other lane's figures do not come
+const DUE_GONE = 8000;          // a driver of it with no connection for this long is gone (a page is back within a few seconds)
 const AWAY_MAX = 20000;         // a lane held while its car is this long away from its line (a page left, a socket kept open) is freed
 const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
 // races on the strip at once, waiting pairs and pairs kept for a rematch or a challenge counted (each 'lanes' message
@@ -117,6 +125,9 @@ export class DragDesk {
     this.chAt = new Map();      // id: when they last challenged
     this.fin = new Map();       // id: the run they last ended or left (its figures are taken once, and not after leaving it)
     this.open = new Map();      // run: its history entry until its runs are in { at, k: 'd' race / 'p' practice, l: [slot, slot] }
+    this.due = [];              // races of two still to come, one of the two on a run: { a, b (ids), an, bn (names), end, ran (who was on a run), ... } settle()
+    this.offs = new Map();      // the key of a challenge taken and then called off by its asker: { name, why }, for the one who comes over all the same
+    this.lost = new Map();      // id: a taken challenge (xa) of an asker whose connection went, for when their page is back
     this.born = Date.now();     // (a run told 'back' only this soon after: see BACK_MS)
     // (a challenge across the cities is kept on the sockets, as the room may restart while the other city's driver
     // makes up their mind or loads this city: xa on the asker's { k, name, at, ok }, xc on the one asked { k, at })
@@ -161,6 +172,14 @@ export class DragDesk {
     this.pairs.push(p);
     return p;
   }
+  // true for a driver whose opponent is on their way over from another city, or whose race with somebody is still to come (due):
+  // nobody else is put opposite them, unless they ask for it themselves (RACE on a driver waiting)
+  promised(e, now = Date.now()) {
+    if (!e) return false;
+    if (this.dueOf(e.id)) return true;
+    try { const xa = e.ws?.deserializeAttachment()?.xa; return !!xa?.ok && now - xa.at < AWAY_COME; } catch { return false; }
+  }
+  dueOf(id) { return this.due.find((d) => d.a === id || d.b === id) || null; }
   // pairs with nobody in them go
   tidy() { this.pairs = this.pairs.filter((p) => p.l[0] || p.l[1]); }
   // a run's history entry begins (l: the lanes' holders, null for an empty lane)
@@ -213,16 +232,19 @@ export class DragDesk {
     if (id) drivers.forEach((s, i) => this.to(s.id, { t: 'drag', op: 'rpk', run, id, k: keys[i] }));
   }
   // (w: kept for a driver on their way, after a challenge or a rematch question; s: theirs alone, for a PRACTICE RUN picked in the
-  // start place at Malmi, so nobody is paired with them: Martin 26 Dec 2026)
+  // start place at Malmi, so nobody is paired with them: Martin 26 Dec 2026; and for one whose opponent is
+  // on their way, promised(), with u: 1)
   view() {
-    const v = (l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1, ...(l.gar ? { g: 1 } : {}) } : {}), ...(l.s ? { s: 1 } : {}) };
+    const v = (l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1, ...(l.gar ? { g: 1 } : {}) } : {}), ...(l.s ? { s: 1 } : !l.run && !l.wait && this.promised(l) ? { s: 1, u: 1 } : {}) };
     return { t: 'drag', op: 'lanes', p: this.pairs.map((p) => p.l.map(v)) };
   }
   tell() { this.match(Date.now()); this.lobby.broadcast(this.view()); }
   // two drivers alone in opposite lanes of two pairs (one's kept opponent never came, one's left): into one pair, the
   // one who waited longer staying, and their race starts
   match(now) {
-    const lone = (p, k) => { const e = p.l[k]; return e && !p.l[1 - k] && !e.run && !e.wait && !e.s ? e : null; };
+    const free = new Set();     // (those who wait for whoever comes)
+    for (const p of this.pairs) for (const e of p.l) if (e && !e.run && !e.wait && !e.s && !this.promised(e, now)) free.add(e);
+    const lone = (p, k) => { const e = p.l[k]; return e && !p.l[1 - k] && free.has(e) ? e : null; };
     for (let i = 0; i < this.pairs.length; i++) {
       for (let j = i + 1; j < this.pairs.length; j++) {
         const P = this.pairs[i], Q = this.pairs[j];
@@ -262,10 +284,53 @@ export class DragDesk {
   sweep(now) {
     let changed = false;
     for (const p of this.pairs) {
+      // (an opponent from another city who never came: the asker is anybody's again)
+      for (const l of p.l) { const xa = l && this.xaOf(l); if (xa?.ok && now - xa.at >= AWAY_COME) { this.setA(l.ws, 'xa', null); changed = true; } }
       for (let k = 0; k < 2; k++) { const l = p.l[k]; if ((l?.run && now - l.at > RUN_MAX) || (l?.wait && now > l.wait)) { p.l[k] = null; this.mark(l.ws); changed = true; } }
     }
     if (changed) this.tidy();
     for (const [run, h] of this.open) if (now - h.at > RUN_MAX) this.close(run);
+    if (this.due.length) changed = this.settle(now) || changed;
+    return changed;
+  }
+  xaOf(e) { try { return e.ws?.deserializeAttachment()?.xa || null; } catch { return null; } }
+  // A and B race next: one of them is on a run (or has only just ended one). Both told, `on` to the one who waits for the
+  // other's run. False when either has such a race with somebody else already.
+  owe(A, B, now) {
+    const was = this.dueOf(A.a.id) || this.dueOf(B.a.id);
+    if (was && !((was.a === A.a.id && was.b === B.a.id) || (was.a === B.a.id && was.b === A.a.id))) return false;
+    if (!was) this.due.push({ a: A.a.id, b: B.a.id, an: A.a.name, bn: B.a.name, end: now + DUE_KEEP, ran: [A, B].filter((x) => this.running(x.a.id)).map((x) => x.a.id), free: 0, in: 0, miss: 0 });
+    for (const [x, y] of [[A, B], [B, A]]) this.send(x.ws, { t: 'drag', op: 'chnext', id: y.a.id, name: y.a.name, ...(this.running(y.a.id) ? { on: 1 } : {}) });
+    return true;
+  }
+  // such a race called off: the driver(s) other than `by` told why
+  undo(d, by, why) {
+    this.due = this.due.filter((x) => x !== d);
+    for (const [x, y, nm] of [[d.a, d.b, d.bn], [d.b, d.a, d.an]]) if (x !== by) this.to(x, { t: 'drag', op: 'chno', id: y, name: nm, why });
+  }
+  // the races still to come whose drivers are free now: begun; those with a driver gone, or that stood too long: off
+  settle(now) {
+    let changed = false;
+    for (const d of [...this.due]) {
+      const A = this.sock(d.a), B = this.sock(d.b);
+      if (!A || !B) {
+        d.miss ||= now;
+        if (now - d.miss > DUE_GONE) { this.undo(d, A ? d.b : d.a, 'gone'); changed = true; }
+        continue;
+      }
+      d.miss = 0;
+      if (now > d.end) { this.undo(d, '', 'busy'); changed = true; continue; }
+      if (this.running(d.a) || this.running(d.b)) { d.free = d.in = 0; continue; }
+      d.free ||= now;
+      const open = [...this.open.values()].some((h) => h.l.some((s) => s && (s.id === d.a || s.id === d.b)));
+      if (!open || now - d.free > DUE_JUDGE) d.in ||= now;
+      // (back on a line already: they have seen what they wanted of it)
+      const back = d.ran.length && d.ran.every((id) => { const f = this.find(id); return f && !f.e.wait; });
+      if (!d.in || (now - d.in < DUE_REST && !back)) continue;
+      this.due = this.due.filter((x) => x !== d);
+      this.start(A, B, now);
+      changed = true;
+    }
     return changed;
   }
   // lane k of pair p kept for a driver on their way (a challenge's yes, a rematch question); false when it cannot be
@@ -317,6 +382,8 @@ export class DragDesk {
   start(A, B, now) {
     for (const x of [A, B]) this.ch.delete(x.a.id);
     const busy = [A, B].find((x) => this.running(x.a.id));
+    if (busy && this.owe(A, B, now)) { this.tell(); return; }
+    this.due = this.due.filter((d) => d.a !== A.a.id && d.a !== B.a.id && d.b !== A.a.id && d.b !== B.a.id);
     const pl = !busy && this.plan(A.a.id, B.a.id);
     if (!pl) {
       for (const [x, y] of [[A, B], [B, A]]) this.send(x.ws, { t: 'drag', op: 'chno', id: y.a.id, name: y.a.name, why: busy ? 'busy' : 'strip' });
@@ -334,6 +401,9 @@ export class DragDesk {
       if (f && (f.p !== p || f.k !== k)) { f.p.l[f.k] = null; this.mark(f.e.ws); }
     }
     this.keep(p, ka, A, now + CH_KEEP); this.keep(p, 1 - ka, B, now + CH_KEEP);
+    // (a race of two from here, whatever either had picked in the start place: a PRACTICE RUN not begun yet stayed `s`, and the
+    // two stood opposite one another with no race. `ch`: the lane is kept for a challenge, see 'out')
+    for (const e of p.l) if (e) { e.s = 0; e.ch = 1; this.mark(e.ws); }
     this.tidy();
     this.stat({ k: 'ask', a: 'chgo' });
     this.send(A.ws, { t: 'drag', op: 'chgo', id: B.a.id, name: B.a.name, l: ka });
@@ -352,12 +422,17 @@ export class DragDesk {
     this.tidy();
     return true;
   }
+  // a challenge's lane given up before its driver stood on it: the other one, on their line or on the way to it, told
+  stoodUp(me, why) {
+    const f = this.find(me.id), o = f?.e.ch && f.e.wait ? f.p.l[1 - f.k] : null;
+    if (o && !o.run) this.to(o.id, { t: 'drag', op: 'chno', id: me.id, name: me.name, why });
+  }
   // our last opponent (and we theirs: nobody else raced since), on a line alone, idle, not kept for anyone: { p, k, e }
   partner(id) {
     const o = this.last.get(id)?.opp;
     if (!o || this.last.get(o)?.opp !== id) return null;
     const g = this.find(o);
-    if (!g || g.e.run || g.e.wait || g.e.s || g.p.l[1 - g.k] || g.e.avoid === id) return null;
+    if (!g || g.e.run || g.e.wait || g.e.s || this.promised(g.e) || this.dueOf(id) || g.p.l[1 - g.k] || g.e.avoid === id) return null;
     return g;
   }
   // a page told to take lane l instead (its last opponent waits opposite): on the line in the wrong lane, it moves
@@ -419,7 +494,7 @@ export class DragDesk {
       }
       if (f && f.k === m.l && f.e.wait) {
         // (the driver a lane was kept for, there now: theirs, and the pair's race of two may start)
-        f.e.wait = 0; f.e.gar = 0; f.e.ws = ws; f.e.at = now; f.e.away = 0;
+        f.e.wait = 0; f.e.gar = 0; f.e.ch = 0; f.e.ws = ws; f.e.at = now; f.e.away = 0;
         this.mark(ws);
         this.tell();
         this.pair(f.p, now);
@@ -429,7 +504,7 @@ export class DragDesk {
       // whatever pair we were in, as long as they still wait alone on the other line
       const to = typeof m.to === 'string' && m.to.length < 40 ? m.to : '';
       const tg = to && to !== me.id && !(f && f.e.wait) ? this.find(to) : null;
-      if (tg && tg.k === 1 - m.l && !tg.e.run && !tg.e.wait && !tg.e.s && !tg.p.l[m.l] && tg.e.avoid !== me.id && tg.p !== f?.p) {
+      if (tg && tg.k === 1 - m.l && !tg.e.run && !tg.e.wait && !tg.e.s && !this.promised(tg.e, now) && !tg.p.l[m.l] && tg.e.avoid !== me.id && tg.p !== f?.p) {
         if (f) { if (f.e.run) this.quit(me.id); f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
         if (this.held(me.ip) >= IP_LANES) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
         tg.p.l[m.l] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '' };
@@ -450,7 +525,9 @@ export class DragDesk {
       // our last opponent waiting alone in this same lane (one pressed BACK TO THE LINE, the other REMATCH, which
       // takes the other lane: both ended up in the left lane, Martin 2 Dec 2026): the other lane of their pair, kept
       // for us, and the page moved there
-      const g = avoid ? null : this.partner(me.id);
+      // (one whose opponent is on their way: a pair of their own, nobody put opposite)
+      const own = this.promised({ id: me.id, ws }, now);
+      const g = avoid || own ? null : this.partner(me.id);
       if (g && g.k === m.l) {
         g.p.l[1 - g.k] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '', wait: now + SWAP_KEEP };
         this.mark(ws);
@@ -462,17 +539,17 @@ export class DragDesk {
       // opponent first: both back on their lines after a race, they race again, 2 Dec 2026)
       let p = null;
       const was = this.last.get(me.id)?.opp, rank = (o) => (o.id === was ? -Infinity : o.at);
-      for (const x of this.pairs) {
+      for (const x of own ? [] : this.pairs) {
         const o = x.l[1 - m.l];
-        if (x.l[m.l] || !o || o.run || o.wait || o.s || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
+        if (x.l[m.l] || !o || o.run || o.wait || o.s || this.promised(o, now) || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
         if (!p || rank(o) < rank(p.l[1 - m.l])) p = x;
       }
       if (this.held(me.ip) >= IP_LANES) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
       // (nobody opposite, but somebody waiting in this very lane, and the strip races whoever waits: we go to the other)
-      if (!p && this.strip.any) {
+      if (!p && !own && this.strip.any) {
         for (const x of this.pairs) {
           const o = x.l[m.l];
-          if (x.l[1 - m.l] || !o || o.run || o.wait || o.s || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
+          if (x.l[1 - m.l] || !o || o.run || o.wait || o.s || this.promised(o, now) || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
           if (!p || rank(o) < rank(p.l[m.l])) p = x;
         }
         if (p) {
@@ -527,6 +604,7 @@ export class DragDesk {
         changed = true;
       }
     } else if (m.op === 'out') {
+      this.stoodUp(me, m.why === 'busy' ? 'busy' : 'left');
       this.quit(me.id);
       changed = this.out(me.id) || changed;
     } else if (m.op === 'solo' && Number.isFinite(m.go)) {
@@ -553,7 +631,10 @@ export class DragDesk {
       const mutual = l && l.opp === m.id && (!l.said || this.last.get(m.id)?.opp === me.id);
       // (a rematch the room cannot pass on: the asker told at once, and their page asks it as a challenge instead)
       if (m.op === 're' && !mutual && m.id.length < 40) this.send(ws, { t: 'drag', op: 'reno', id: m.id, why: 'lost' });
-      if (mutual && (m.op === 'reno' || now - l.re > RE_GAP)) {
+      // (one whose next race is with somebody else, a challenge's: the asker told, no lane kept)
+      const tk = m.op === 're' && mutual && this.find(m.id);
+      if (m.op === 're' && mutual && (this.dueOf(m.id) || this.dueOf(me.id) || (tk && !tk.e.run && this.promised(tk.e, now)))) { this.send(ws, { t: 'drag', op: 'reno', id: m.id, name: this.sock(m.id)?.a.name || '', why: 'next' }); }
+      else if (mutual && (m.op === 'reno' || now - l.re > RE_GAP)) {
         if (m.op === 're') {
           l.re = now;
           this.stat({ k: 'ask', a: 're' });
@@ -635,7 +716,11 @@ export class DragDesk {
     } else if (m.op === 'chin' && typeof m.k === 'string' && AWAY_K.test(m.k)) {
       // a driver come over from the other city after their yes: the race of two with the one who asked
       const A = this.askerOf(m.k);
-      if (!A?.a.xa.ok || now - A.a.xa.at > AWAY_COME || A.a.id === me.id) { this.send(ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: '', why: 'gone' }); return true; }
+      if (!A?.a.xa.ok || now - A.a.xa.at > AWAY_COME || A.a.id === me.id) {
+        const off = this.offs.get(m.k);
+        this.send(ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: off?.name || '', why: off?.why || 'gone' });
+        return true;
+      }
       this.setA(A.ws, 'xa', null);
       A.a = A.ws.deserializeAttachment();
       if (DRAG_NO_CARS.has(rides(me))) { this.send(ws, { t: 'drag', op: 'chno', id: A.a.id, name: A.a.name, why: 'car' }); this.send(A.ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: me.name, why: 'car' }); return true; }
@@ -645,8 +730,15 @@ export class DragDesk {
       if (me.xc?.k === m.id.slice(2)) { this.setA(ws, 'xc', null); this.lobby.dragAnswer?.(me.xc.k, m.op === 'chok', me.name, m.why === 'busy' ? 'busy' : 'no', me.xc.city); }
     } else if (m.op === 'chx' && typeof m.id === 'string' && m.id.startsWith('x:')) {
       // our driver takes back their challenge to one in the other city
-      if (me.xa?.k === m.id.slice(2)) { this.setA(ws, 'xa', null); if (!me.xa.ok) this.lobby.dragCancel?.(me.xa.k, me.xa.city); }
+      if (me.xa?.k === m.id.slice(2)) {
+        this.setA(ws, 'xa', null);
+        if (!me.xa.ok) this.lobby.dragCancel?.(me.xa.k, me.xa.city);
+        else { this.offNote(me.xa.k, me.name, 'back'); changed = true; }      // (they are on their way: told when they are here)
+      }
     } else if (m.op === 'chx' && typeof m.id === 'string') {
+      // (the race that was to come next, left by one of the two)
+      const d = this.dueOf(me.id);
+      if (d && (d.a === m.id || d.b === m.id)) { this.undo(d, me.id, 'back'); changed = true; }
       const c = this.ch.get(me.id);
       if (c?.to === m.id) { this.ch.delete(me.id); this.to(m.id, { t: 'drag', op: 'chx', id: me.id }); }
     } else if (m.op === 'end' && typeof m.run === 'string' && m.run.length < 24 && m.r && typeof m.r === 'object') {
@@ -764,7 +856,7 @@ export class DragDesk {
   // stamp: when the page took that place (ms within the minute, its own clock: worker/index.js STAMP), for how fast
   // the car went between places that came in bunches (seenRun)
   seen(id, x, z, now = Date.now(), stamp) {
-    if (!this.pairs.length) return;
+    if (!this.pairs.length && !this.due.length) return;
     // (kept lanes run out, and runs gone quiet are freed, with nobody saying anything: once a second here)
     if (now - (this.swept || 0) > 1000) { this.swept = now; if (this.sweep(now)) this.tell(); }
     const f = this.find(id);
@@ -812,6 +904,7 @@ export class DragDesk {
   }
   gone(me) {
     if (!me?.id) return;
+    this.stoodUp(me, 'gone');
     this.quit(me.id);
     // (their challenges: off, the other side told)
     for (const [asker, c] of [...this.ch]) {
@@ -820,6 +913,9 @@ export class DragDesk {
     }
     // (and those across the cities: theirs off, the other city told; a question to them from there answered as gone)
     if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k, me.xa.city);
+    // (taken already, its driver on the way here: they are told who is gone; and ours again if the page is back on a new
+    // connection, back() below)
+    if (me.xa?.ok) { this.offNote(me.xa.k, me.name, 'gone'); if (this.lost.size > 200) this.lost.clear(); this.lost.set(me.id, me.xa); }
     if (me.xc && Date.now() - me.xc.at < AWAY_ASK) this.lobby.dragAnswer?.(me.xc.k, false, me.name, 'gone', me.xc.city);
     if (this.out(me.id)) this.tell();
   }
@@ -849,7 +945,8 @@ export class DragDesk {
     const A = this.askerOf(k);
     if (!A || A.a.xa.ok) return;
     const id = `x:${k}`, nm = String(name || A.a.xa.name).slice(0, 40);
-    if (ok) { this.setA(A.ws, 'xa', { ...A.a.xa, ok: 1, at: Date.now() }); this.send(A.ws, { t: 'drag', op: 'chway', id, name: nm }); }
+    // (from here nobody else is put opposite our driver: everyone's list says so)
+    if (ok) { this.setA(A.ws, 'xa', { ...A.a.xa, ok: 1, at: Date.now() }); this.send(A.ws, { t: 'drag', op: 'chway', id, name: nm }); if (this.find(A.a.id)) this.tell(); }
     else { this.setA(A.ws, 'xa', null); this.send(A.ws, { t: 'drag', op: 'chno', id, name: nm, why: why === 'busy' || why === 'gone' ? why : 'no' }); }
   }
   // the other city's question to ours taken back
@@ -861,7 +958,7 @@ export class DragDesk {
     for (const ws of this.lobby.ctx?.getWebSockets?.() || []) {
       let a = null;
       try { a = ws.deserializeAttachment(); } catch { continue; }
-      if (a?.id && !a.ghost) yield [ws, a];
+      if (a?.id && !a.ghost && !a.x) yield [ws, a];
     }
   }
   // the one whose challenge to the other city has key k: { ws, a }
@@ -870,6 +967,20 @@ export class DragDesk {
   setA(ws, f, v) {
     try { const a = ws.deserializeAttachment(); if (!a?.id) return; if (v == null) delete a[f]; else a[f] = v; ws.serializeAttachment(a); } catch { /* closing */ }
   }
-  // the same page on a new connection (a lost one taken over): its lane follows it
-  back(id, ws) { const f = this.find(id); if (f) { f.e.ws = ws; this.mark(ws); } }
+  // why a challenge with key k that was taken is off, for its driver, on the way here (chin)
+  offNote(k, name, why) { if (this.offs.size > 200) this.offs.clear(); this.offs.set(k, { name, why }); }
+  // the same page on a new connection (a lost one taken over): its lane follows it, and its challenges to and from other
+  // cities, which are kept on the socket (`was`: the old one's attachment, or this one's before its hello. They were lost with
+  // it: the asker's phone changed cells while the other loaded the city, and the other was told they were gone)
+  back(id, ws, was = null) {
+    const xa = was?.xa || this.lost.get(id), xc = was?.xc, now = Date.now();
+    this.lost.delete(id);
+    if (xa && now - xa.at < (xa.ok ? AWAY_COME : AWAY_ASK)) { this.setA(ws, 'xa', xa); if (this.offs.get(xa.k)?.why === 'gone') this.offs.delete(xa.k); }
+    if (xc && now - xc.at < AWAY_ASK) this.setA(ws, 'xc', xc);
+    const f = this.find(id);
+    if (f) { f.e.ws = ws; this.mark(ws); }
+    // (and the race that comes next: a page forgets it when it comes online)
+    const d = this.dueOf(id), o = d && (d.a === id ? d.b : d.a);
+    if (d) this.send(ws, { t: 'drag', op: 'chnext', id: o, name: d.a === id ? d.bn : d.an, ...(this.running(o) ? { on: 1 } : {}) });
+  }
 }

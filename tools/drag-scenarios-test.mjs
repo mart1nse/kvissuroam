@@ -912,4 +912,213 @@ ok('H10 a run given up before green (no R/T, no ET): no finish, not refused for 
   assert.deepEqual(refused, []);
   assert.equal(desk.open.get(g.run).l[1].nc, false);
 });
+// ---- N a challenge taken in another city, and the asker not free as its driver arrives (Martin 28 Dec 2026: challenged from
+// Malmi while in Tartu, "went there and was not placed with the person. when i clicked wait for others, i was put together
+// with the inital requestor": the asker, on the line meanwhile, had been paired with somebody who pulled in)
+const K = 'abcdefgh12';
+let told = [];
+lobby.dragCall = () => 'sent';
+lobby.dragCancel = (k) => told.push(['cancel', k]);
+// the asker's challenge out and answered yes in the other city
+const yes = (A, name = 'Eve') => { A.serializeAttachment({ ...me(A), xa: { k: K, name, at: Date.now(), ok: 0, city: 'tartu' } }); desk.answered(K, true, name); };
+const later = (ms, fn) => { const real = Date.now; Date.now = () => real() + ms; try { return fn(); } finally { Date.now = real; } };
+// a finished run of a driver, its lane left after it as the page does
+const done = (ws, run) => { say(ws, { op: 'end', run, r: { ...fig }, inp: 'kb' }); say(ws, { op: 'out' }); };
+const beat = (ms = 0) => later(ms, () => desk.seen('nobody', 0, 0, Date.now()));
+
+ok('N1 the asker on the line is kept for the one on the way: a stranger pulling in is not put opposite', () => {
+  fresh();
+  const A = sock('a', 'Ann'), C = sock('c', 'Cid');
+  say(A, { op: 'in', l: 0 });
+  yes(A);
+  assert.ok(got(A, 'chway'), 'told: said yes, on the way');
+  assert.deepEqual([last('lanes').p[0][0].s, last('lanes').p[0][0].u], [1, 1], 'and nobody is offered a race with Ann');
+  say(C, { op: 'in', l: 1 });
+  assert.equal(goes(), 0, 'no race with Cid');
+  say(C, { op: 'out' }); say(C, { op: 'in', l: 1, to: 'a' });
+  assert.equal(goes(), 0, 'nor by RACE from an old page');
+  // Eve is here: hers, the lanes kept
+  const E = sock('e', 'Eve');
+  say(E, { op: 'chin', k: K });
+  assert.deepEqual(got(E, 'chgo'), { t: 'drag', op: 'chgo', id: 'a', name: 'Ann', l: 1 });
+  assert.equal(got(A, 'chgo').l, 0, 'Ann stays in her lane');
+  assert.equal(goes(), 0);
+  say(E, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['a', 'e'], 'Ann stands there already: the race');
+});
+ok('N1b the yes first, then the asker onto the line, somebody waiting there already: still kept', () => {
+  fresh();
+  const A = sock('a', 'Ann'), C = sock('c', 'Cid');
+  say(C, { op: 'in', l: 1 });
+  yes(A);
+  say(A, { op: 'in', l: 0 });
+  assert.equal(goes(), 0, 'not put with Cid');
+  // (she may: RACE CID pressed)
+  say(A, { op: 'in', l: 0, to: 'c' });
+  assert.deepEqual(last('go').l, ['a', 'c']);
+});
+ok('N2 28 Dec 2026 as it was: the asker in a race with a stranger as the other arrives: they race next, by themselves', () => {
+  fresh();
+  const A = sock('a', 'Ann'), C = sock('c', 'Cid');
+  say(A, { op: 'in', l: 0 });
+  say(C, { op: 'in', l: 1 });             // (before the yes)
+  const g = last('go');
+  yes(A);
+  const E = sock('e', 'Eve');
+  say(E, { op: 'chin', k: K });
+  assert.equal(got(E, 'chno'), undefined, 'no BUSY');
+  assert.deepEqual(got(E, 'chnext'), { t: 'drag', op: 'chnext', id: 'a', name: 'Ann', on: 1 });
+  assert.deepEqual(got(A, 'chnext'), { t: 'drag', op: 'chnext', id: 'e', name: 'Eve' });
+  // (nobody else is put with Eve meanwhile, wherever she stands)
+  say(E, { op: 'in', l: 0 });
+  const D = sock('d', 'Dee');
+  say(D, { op: 'in', l: 1 });
+  assert.equal(goes(), 1);
+  say(D, { op: 'out' });
+  L('a').go = L('c').go = Date.now() - 13000;
+  done(A, g.run);
+  beat(1000);
+  assert.equal(got(A, 'chgo'), undefined, 'Cid is still running: the result first');
+  done(C, g.run);
+  beat(2000); beat(3000);
+  assert.equal(got(A, 'chgo'), undefined, 'and a moment to read it');
+  // (a REMATCH of Cid's meanwhile: no lane kept for it)
+  say(C, { op: 're', id: 'a', l: 1 });
+  assert.deepEqual(got(C, 'reno'), { t: 'drag', op: 'reno', id: 'a', name: 'Ann', why: 'next' });
+  assert.equal(got(A, 're'), undefined);
+  beat(8200);
+  assert.equal(got(A, 'chgo').id, 'e');
+  assert.equal(got(E, 'chgo').id, 'a');
+  assert.equal(got(E, 'chgo').l, 0, 'Eve stays on the line she stands on');
+  say(E, { op: 'in', l: 0 }); say(A, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['e', 'a']);
+  assert.equal(desk.due.length, 0);
+});
+ok('N3 the asker on a practice run: next, at once when she is back on the line', () => {
+  fresh();
+  const A = sock('a', 'Ann');
+  yes(A);
+  say(A, { op: 'in', l: 1, s: 1 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+  const g = last('go');
+  const E = sock('e', 'Eve');
+  say(E, { op: 'chin', k: K });
+  assert.equal(got(E, 'chnext').on, 1);
+  L('a').go = Date.now() - 13000;
+  done(A, g.run);
+  say(A, { op: 'in', l: 1 });
+  beat(200);
+  assert.equal(got(A, 'chgo')?.l, 1);
+  assert.equal(got(E, 'chgo')?.l, 0);
+});
+ok('N4 PRACTICE RUN picked but not begun as the other arrives: a race of two, not two cars side by side', () => {
+  fresh();
+  const A = sock('a', 'Ann');
+  yes(A);
+  say(A, { op: 'in', l: 0, s: 1 });
+  const E = sock('e', 'Eve');
+  say(E, { op: 'chin', k: K });
+  say(A, { op: 'solo', go: Date.now() + 1000 });
+  say(E, { op: 'in', l: 1 }); say(A, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['a', 'e']);
+});
+ok('N5 taken back after the yes: the one arriving is told who and why; and Ann is anybody\'s again', () => {
+  fresh();
+  const A = sock('a', 'Ann'), C = sock('c', 'Cid');
+  say(A, { op: 'in', l: 0 });
+  yes(A);
+  say(C, { op: 'in', l: 1 });
+  assert.equal(goes(), 0);
+  say(A, { op: 'chx', id: `x:${K}` });
+  assert.deepEqual(last('go').l, ['a', 'c'], 'Cid, who waited on the other line');
+  const E = sock('e', 'Eve');
+  say(E, { op: 'chin', k: K });
+  assert.deepEqual(got(E, 'chno'), { t: 'drag', op: 'chno', id: `x:${K}`, name: 'Ann', why: 'back' });
+});
+ok('N6 left while waiting for it, by either: the other told', () => {
+  for (const who of ['e', 'a']) {
+    fresh();
+    const A = sock('a', 'Ann');
+    yes(A);
+    say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+    const E = sock('e', 'Eve');
+    say(E, { op: 'chin', k: K });
+    const [x, y, id] = who === 'e' ? [E, A, 'a'] : [A, E, 'e'];
+    say(x, { op: 'chx', id });
+    assert.equal(got(y, 'chno').why, 'back');
+    assert.equal(got(y, 'chno').id, who);
+    assert.equal(got(x, 'chno'), undefined);
+    assert.equal(desk.due.length, 0);
+  }
+});
+ok('N7 one of the two gone: 8 s, then the other is told; back within it, they race', () => {
+  for (const back of [false, true]) {
+    fresh();
+    const A = sock('a', 'Ann');
+    yes(A);
+    say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+    const E = sock('e', 'Eve');
+    say(E, { op: 'chin', k: K });
+    const was = me(A);
+    socks = [E]; desk.gone(was);
+    beat(1000); beat(5000);
+    assert.equal(got(E, 'chno'), undefined, 'a moment for a phone changing cells');
+    if (back) {
+      const A2 = sock('a', 'Ann'); desk.back('a', A2, null);
+      beat(6500); beat(12500);
+      assert.equal(got(A2, 'chgo')?.id, 'e');
+    } else {
+      beat(10000);
+      assert.deepEqual([got(E, 'chno').why, got(E, 'chno').name], ['gone', 'Ann']);
+    }
+  }
+});
+ok('N8 the asker\'s connection lost and back while the other loads the city: the challenge stands', () => {
+  // (the old socket closed first, and the old one still open as the new one says hello)
+  for (const first of [true, false]) {
+    fresh();
+    const A = sock('a', 'Ann');
+    yes(A);
+    const was = me(A);
+    socks = [];
+    if (first) desk.gone(was);
+    const A2 = sock('a', 'Ann');
+    desk.back('a', A2, first ? null : was);
+    const E = sock('e', 'Eve');
+    say(E, { op: 'chin', k: K });
+    assert.equal(got(E, 'chgo')?.id, 'a');
+    assert.equal(got(A2, 'chgo')?.id, 'e');
+  }
+});
+ok('N9 the asker gone for good: the one arriving hears who; one who never comes: Ann is anybody\'s again after 150 s', () => {
+  fresh();
+  const A = sock('a', 'Ann');
+  yes(A);
+  const was = me(A);
+  socks = []; desk.gone(was);
+  const E = sock('e', 'Eve');
+  say(E, { op: 'chin', k: K });
+  assert.deepEqual([got(E, 'chno').why, got(E, 'chno').name], ['gone', 'Ann']);
+  fresh();
+  const B = sock('b', 'Bob'), C = sock('c', 'Cid');
+  say(B, { op: 'in', l: 0 });
+  yes(B);
+  say(C, { op: 'in', l: 1 });
+  assert.equal(goes(), 0);
+  beat(151000);
+  assert.deepEqual(last('go').l, ['b', 'c']);
+});
+ok('N10 a yes from the same city with the asker on a run: next too; a lane kept and given up: the other told', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'ch', id: 'b' });
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+  say(B, { op: 'chok', id: 'a' });
+  assert.equal(got(B, 'chnext').on, 1);
+  fresh();
+  const C = sock('c', 'Cid'), D = sock('d', 'Dee');
+  say(C, { op: 'ch', id: 'd' }); say(D, { op: 'chok', id: 'c' });
+  say(C, { op: 'in', l: 0 });
+  say(D, { op: 'out', why: 'busy' });
+  assert.deepEqual(got(C, 'chno'), { t: 'drag', op: 'chno', id: 'd', name: 'Dee', why: 'busy' });
+});
 console.log(`OK: ${n} drag scenarios on the server's side`);

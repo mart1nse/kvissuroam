@@ -3805,6 +3805,8 @@ async function boot() {
     beep: (kind) => audio.beep?.(kind),
     // (a cone knocked flying: the hollow plastic bonk)
     knock: (level) => audio.rubber?.('bounce', level),
+    // (in the garage as our race of two is made: the lane is kept, and DRIVE goes onto it)
+    inGarage: () => mode === 'menu',
     // (a challenge taken: onto lane l's line from anywhere, out of whatever else first)
     goStrip: (l) => goDrag(l),
     // (REPLAY on the result banner or the timeslip: the action replay of the run, src/race/dragreplay.js)

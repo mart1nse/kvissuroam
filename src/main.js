@@ -134,6 +134,7 @@ import { createStartWeigh, fitRung } from './startweigh.js';
 import { createAfter, createOwed, room as buildRoom, keep as buildKeep } from './buildroom.js';
 import { createSaver } from './saver.js';
 import { TOUCH, touchChoice } from './touch.js';
+import { TURNED } from './turn.js';
 import { touchTaps, SCROLLS } from './taps.js';
 import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
@@ -1886,6 +1887,7 @@ else if (lite) setPaintScale(0.6);
 if (liteWhy) console.info('Light mode (small pictures, still menu, simpler parked cars):', liteWhy);
 // anonymous game stats (src/stats.js): only on www.linnaring.com
 stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null, kind: CHIP, plain: !!PLAIN_WHY, lean: LEAN });
+if (TURNED) stats.trouble('turned');       // (played on its side in a frame, on a phone whose screen will not turn)
 watchEarly(() => mode === 'drive');
 // Graphics lost in the background (Android, another app and back): the page loads again, the car where it
 // was (src/gfxloss.js). Nothing of it runs in a frame.
@@ -4926,7 +4928,7 @@ function driveBar() {
 // The FULL button in the top bar turns that off and on (and full screen on a computer). An iPhone has no
 // full screen for pages: there FULL, and a pill in the garage, tell how to get rid of the browser's bars while they
 // are up (src/iphonefull.js, 26 Dec 2026; no button there before). None in the game started from a Home Screen.
-let wantFull = isTouch, fullAsked = false;
+let wantFull = isTouch && !TURNED, fullAsked = false;
 const fullOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function goFull() {
   const el = document.documentElement;
@@ -4948,7 +4950,7 @@ if (!installed && canFull) {
   document.addEventListener('webkitfullscreenchange', mark);
 }
 let phoneFull = null;
-if (!installed && !canFull && IPHONE) {
+if (!installed && !canFull && IPHONE && !TURNED) {
   import('./iphonefull.js').then((m) => { phoneFull = m.createIphoneFull({ btn: fullBtn, menu: $('#menu'), toast: (t, ms) => hud?.toast(t, ms), count: (k) => stats.trouble(k) }); }).catch(() => {});
 }
 function toggleFull() {

@@ -63,7 +63,7 @@ export function* hallLight(name, L, small) {
   if (!got.map) return null;
   const map = new THREE.Texture(got.map), mats = new Map();
   map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.generateMipmaps = false; map.minFilter = map.magFilter = THREE.LinearFilter; map.channel = 1; map.userData.keepImage = true; map.needsUpdate = true;
-  cardOnlyPhoto(map); yield 'frame'; jobs.sendNow(map); yield;
+  cardOnlyPhoto(map); yield 'frame'; yield* jobs.uploadSteps(map); yield;
   return {
     mat(part) { let m = mats.get(part); if (!m) { const [kind, i] = part.slice(4).split('~'); mats.set(part, (m = hallMat(kind, map, L.top, i === undefined ? null : L.shine[+i]))); } return m; },
     dispose() { for (const m of mats.values()) m.dispose(); mats.clear(); map.dispose(); map.image?.close?.(); },

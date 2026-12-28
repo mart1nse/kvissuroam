@@ -465,7 +465,7 @@ let warmerOut = 0;               // frames in a row the warmer was left out afte
 // (not one that was thrown away while it waited for its turn, a ground photo the car has left behind: its page's copy is gone, and what went was empty.
 // Seen on an office laptop's drive through Tartu, 27 Dec 2026)
 const sendTex = (tex) => { if (levelsGone(tex) && !warmer.onCard(tex)) return; sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
-jobs.setUploader(sendTex);
+jobs.setUploader(sendTex, renderer);
 // Another player's car on its way to the graphics card, before it is first drawn (Martin 2026-11-25, 85 to 95
 // online: "some stutters every now and then" on a desktop whose frame times read fine). A kind of car's pictures
 // went up one a frame already, but its model did not: the 4 to 13 MB of a car's pieces were all sent in the frame
@@ -616,7 +616,7 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, qu
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
 warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer, modelMB: +params.get('modelmb') || 1.5, swaps: !isTouch });
 // (the first drawing of each new kind of thing by a stand-in, where nobody sees the card at it: src/firstdraw.js)
-const firstDraws = warmer.firsts = createFirstDraws(renderer, scene);
+const firstDraws = warmer.firsts = createFirstDraws(renderer, scene, sendTex);
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 // (the cars whose own way the kept picture goes by: ours and the three nearest others, and how high the camera stands.
 // Their boxes hold the whole model: a bumper reaches up to 0.34 m past the length the car meets things with, the

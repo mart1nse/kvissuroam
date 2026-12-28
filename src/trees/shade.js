@@ -14,15 +14,56 @@ export const SIDES = 8;
 export const LOW = -0.35, HIGH = 1.40;        // the sheet's foot and top over the ground, in the tree's heights
 const cell = (k) => [(k % 4) / 4, (k >> 2) / 2];
 
-export function shadeGeometry(half) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-half, LOW, 0, half, LOW, 0, -half, HIGH, 0, half, HIGH, 0], 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0.25, 0, 0, 0.5, 0.25, 0.5], 2));      // (the first side's; the rest by the copy: depth below)
-  g.setIndex([0, 1, 2, 1, 3, 2]);
-  return g;
+// The sheet cut to the crown (28 Dec 2026, Martin, of ten ideas for smoothness; `?sheetcut=0` the whole oblong): over half of an oblong was air above, below and at the
+// corners of the tree, asked dot by dot in the heaviest part of the sun's shadow, four fifths of a redraw in a town with trees. It is the outline round all eight
+// sides now, worked out from the tree's own corners: twelve straight cuts, a little outside every one of them, so no dot of the shade is lost.
+const SHEET_CUT = !/[?&]sheetcut=0/.test(typeof location === 'undefined' ? '' : location.search);
+const WAYS = 12, ROOM = 0.02;          // (the cuts; and how far outside the outermost corner each lies, in shares of the sheet: the picture's coarse copies reach that far over)
+// pos: the tree's corners; big, half, slope: as `make` below reads them. The outline in the sheet's own shares, 0 to 1 each way: [x, y, x, y, ...]
+export function outline(pos, big, half, slope) {
+  const far = new Float64Array(WAYS).fill(-Infinity), cx = [], cy = [];
+  for (let w = 0; w < WAYS; w++) { cx.push(Math.cos(w / WAYS * Math.PI * 2)); cy.push(Math.sin(w / WAYS * Math.PI * 2)); }
+  for (let k = 0; k < SIDES; k++) {
+    const s = Math.sin(k / SIDES * Math.PI * 2), c = Math.cos(k / SIDES * Math.PI * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) * big, y = pos.getY(i) * big, z = pos.getZ(i) * big;
+      const u = (x * c + z * s) / half * 0.5, v = (y - (z * c - x * s) * slope - LOW) / (HIGH - LOW) - 0.5;
+      for (let w = 0; w < WAYS; w++) { const d = u * cx[w] + v * cy[w]; if (d > far[w]) far[w] = d; }
+    }
+  }
+  // (the whole sheet, cut by each of them in turn)
+  let ring = [-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5];
+  for (let w = 0; w < WAYS; w++) {
+    const out = [], n = ring.length / 2, reach = far[w] + ROOM;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, ax = ring[i * 2], ay = ring[i * 2 + 1], bx = ring[j * 2], by = ring[j * 2 + 1];
+      const a = reach - ax * cx[w] - ay * cy[w], b = reach - bx * cx[w] - by * cy[w];
+      if (a >= 0) out.push(ax, ay);
+      if ((a >= 0) !== (b >= 0)) { const t = a / (a - b); out.push(ax + (bx - ax) * t, ay + (by - ay) * t); }
+    }
+    ring = out;
+  }
+  return ring.map((v) => v + 0.5);
 }
 
+const WHOLE = [0, 0, 1, 0, 1, 1, 0, 1];
+export function shadeGeometry(half, ring = WHOLE, into = new THREE.BufferGeometry()) {
+  const n = ring.length / 2, at = [], up = [], uv = [], order = [];
+  for (let i = 0; i < n; i++) {
+    const u = ring[i * 2], v = ring[i * 2 + 1];
+    at.push((u * 2 - 1) * half, LOW + (HIGH - LOW) * v, 0); up.push(0, 0, 1);
+    uv.push(u * 0.25, v * 0.5);                                       // (the first side's; the rest by the copy: depth below)
+    if (i > 1) order.push(0, i - 1, i);
+  }
+  into.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  into.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3));
+  into.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  into.setIndex(order);
+  into.userData.half = half;
+  return into;
+}
+
+const slopeOf = (wide) => SUN.value.y / Math.max(0.05, Math.hypot(SUN.value.x, SUN.value.z)) * wide;
 export function shadeMaker(renderer, px) {
   const W = px * 4, H = px * 2, work = new THREE.WebGLRenderTarget(W * 2, H * 2, { depthBuffer: false, format: THREE.RedFormat, generateMipmaps: false });
   // (painted: a tree of src/world/realtrees.js, whose corners say less. The left half of its one picture is leaves, cut out by their cover)
@@ -66,9 +107,9 @@ export function shadeMaker(renderer, px) {
     make({ geo, pic, big = 1, half, wide, name, tall = 18, thin = 1, painted = false }, into) {
       const rt = into || new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2 });
       rt.texture.name = `${name}, as the sun sees it`;
-      const s = SUN.value, keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
+      const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
       const mat = (mats[+painted] ||= reader(painted)), U = mat.uniforms;
-      U.tA.value = pic; U.uBig.value = big; U.uHalf.value = half; U.uSize.value.set(tall * wide, tall); U.uThin.value = thin; U.uSlope.value = s.y / Math.max(0.05, Math.hypot(s.x, s.z)) * wide;
+      U.tA.value = pic; U.uBig.value = big; U.uHalf.value = half; U.uSize.value.set(tall * wide, tall); U.uThin.value = thin; U.uSlope.value = slopeOf(wide);
       mesh.geometry = geo; mesh.material = mat; renderer.autoClear = false;
       renderer.setRenderTarget(work); work.scissorTest = false; renderer.state.setScissorTest(false); clearFill(renderer, new THREE.Color(0, 0, 0));
       work.scissorTest = true;
@@ -94,15 +135,16 @@ export function shadeSet(renderer, phone) {
     // what: what `make` above is given, and `leaves`, which of the four kinds of leaf its shade ends in (src/world/leafedge.js). What throws the kind's shade, as src/world/scenery.js and src/rays/canopy.js ask for it
     add(what) {
       const rt = maker.make(what), map = rt.texture;
-      all.push([what, rt]);
-      return { far: shadeGeometry(what.half), farMat: new THREE.MeshBasicMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(map, what.leaves), sides: SIDES, leaves: what.leaves || 0 };
+      const ring = () => (SHEET_CUT ? outline(what.geo.attributes.position, what.big || 1, what.half, slopeOf(what.wide)) : WHOLE), far = shadeGeometry(what.half, ring());
+      all.push([what, rt, far, ring]);
+      return { far, farMat: new THREE.MeshBasicMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(map, what.leaves), sides: SIDES, leaves: what.leaves || 0 };
     },
     done() { maker.dispose(); maker = null; },
     look() {
       if (SUN.value.distanceToSquared(stood) <= 1e-4) return;
       stood.copy(SUN.value);
       const m = shadeMaker(renderer, px);
-      for (const [what, rt] of all) m.make(what, rt);
+      for (const [what, rt, far, ring] of all) { m.make(what, rt); if (SHEET_CUT) { far.dispose(); shadeGeometry(what.half, ring(), far); } }
       m.dispose();
     },
   };

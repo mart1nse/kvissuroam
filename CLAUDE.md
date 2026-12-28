@@ -566,6 +566,14 @@ enough to make that happen at DRIVE.
     whatever judges frames.
   - A hitch "graphics card or browser" says what the card had been given in the three frames before it (`aft` in `src/hitches.js`; on /stats too): three quarters of a computer's hitches were that, with nothing known of them. Work of a new
     kind for the card gets a bit in `lastFrame.did` and a line in `AFTER` there. Read that row before guessing.
+- Ten changes that may cost the eye up to 5 % (28 Dec 2026; Martin: "for as many machines and cities as possible", then "do all"), every city; the first four:
+  - A tree's shadow sheet is cut close round what is on it (`outline` in `src/trees/shade.js`; `?sheetcut=0`): half of each sheet was empty, read and thrown away dot by dot. A redraw of the kept shadow in Tartu is nine tenths
+    those sheets: a fifth lighter, the same shade. A new sheet of leaves with much air round it is cut the same way.
+  - The first half minute after the road opens is kept calm (`src/calmin.js`; `?calmin=0`; `node tools/calmin-test.mjs`): the water's and the car's mirrors are drawn half as often, half as long after a jump across the map. 43 in 100
+    of the hitches players had came then. What else can wait or be drawn less often then asks `calmIn`.
+  - The ground's program is whole only within 30 m of the eye, and that way is drawn in from 70 km/h to nothing at 110 (`fineStep` in `src/main.js`, `gFine` in `src/world/terrain.js`; `?finefar=100000`): the office laptops' light form past
+    it, about a fifth of the ground's weight at speed, some 2 of 255 from the picture before. So a new second or third read there asks `G_FINE`; what the corners judged, or what shows far off (water's mirror), asks `uFine > 0.5`. Not Riga's.
+  - Weighed and left out: small far things left out at any speed. In four cities 1 to 4 of 120 to 270 pieces a frame were that small.
 - An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
   kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:
   - Work of the queue stood before the drawing, so the picture was handed over late in its refresh: over 12 ms into it 1.45 times a second, 0.06 with the building after it

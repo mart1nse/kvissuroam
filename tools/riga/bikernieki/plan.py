@@ -364,6 +364,13 @@ def main():
         x, z = xz(m, q)[0]
         P['free'].append([[r1(x + r * np.cos(a)), r1(z + r * np.sin(a))] for a in np.arange(8) * np.pi / 4])
     # ---- the bushes (plants.json)
+    # (none on the rallycross track or the speedway, which came later: two stood in a bend of the rallycross's; Martin, 28 Dec 2026)
+    others = []
+    for f in ('bikrx', 'speedway'):
+        T = json.load(open(f'{F.ROOT}/src/race/{f}.json'))
+        n = len(T['L'])
+        others += [shapely.Polygon([T['L'][i], T['L'][(i + 1) % n], T['R'][(i + 1) % n], T['R'][i]]).buffer(0.5) for i in range(n)]
+    others = shapely.union_all(others)
     P['plants'], rng = [], np.random.default_rng(7)
     for m, q, wide, high, deep, tint, _ in json.load(open(f'{F.ROOT}/tools/riga/bikernieki/plants.json'))['plants']:
         if isinstance(m, list):
@@ -375,6 +382,8 @@ def main():
         for i, (a, b) in enumerate(row):
             e = rng.random(4) if len(row) > 1 else np.full(4, 0.5)
             p, t = xz(a + (e[0] - 0.5) * wide * 0.3, b)[0], along(a)
+            if others.distance(shapely.Point(p)) < (wide + deep) / 4:
+                continue
             P['plants'].append([tint, r2(p[0]), r2(p[1]), r2(wide * (0.85 + 0.3 * e[1])), r2(high * (0.82 + 0.3 * e[2])), r2(deep * (0.85 + 0.3 * e[3])), r2(np.arctan2(-t[1], t[0])), 0])
     # ---- the painted pieces on the walls that stand there now: each moved onto the face of the nearest run
     walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25)) for k, s, l, *_ in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'catchflat', 'trapflat', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'rail3w', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []

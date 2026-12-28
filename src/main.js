@@ -2004,25 +2004,30 @@ const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !cardTrust.wrong && 
 const SHARP = +params.get('sharp');
 if (look && SHARP > 0.5 && SHARP < 1) { look.shrink = 1 / SHARP; HOLD.length = 0; }
 const hold = createHold(HOLD.length, holdIdle);
+// (the first ones, out of sight altogether: the car's mirror and the water's)
+const HOLD_UNSEEN = Math.max(0, HOLD.findIndex((h) => !/mirror/.test(h[0])));
 let holdAt = 0;
 function holdTo(m) {
   if (!m) return;
   while (holdAt < m.to) HOLD[holdAt++][1]();
   while (holdAt > m.to) HOLD[--holdAt][2]();
   dynres?.reset();
-  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : m.why === 'timer' ? "the card's timer is wrong, all of it back" : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
+  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : m.why === 'timer' ? "the card's timer is wrong, only what nobody sees stays given up" : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
 }
 // The card's timer read more than there was time for (src/cardtrust.js): whatever went by it is given back and begun again
-// from the frames themselves.
+// from the frames themselves. But for the hold's first steps, which nobody sees: those are taken then and stay for the visit, as nothing is left to
+// judge them by and a card whose timer says so has hardly a moment to spare (Martin, 28 Dec 2026, his Mac from Toomemägi to the Kaubamaja and on
+// Raekoja plats: "some stutters". The timer had been left out of account, so nothing was given up at all: two frames in three at the card's
+// limit, those with a bit of the mirror's work in them 5 to 9 ms longer than the rest, fifteen frames of every round where six do).
 function timerWrong() {
   console.info(`the graphics card's timer reads ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)}: left out of account`);
-  holdTo({ to: 0, why: 'timer' });
+  holdTo({ to: HOLD_UNSEEN, why: 'timer' });
   spotSharp?.forget();
   dynresPut(dynres?.afresh("the card's timer left out of account"));
 }
 // for the options window: what is held now and what it bought, or that nothing the game gives up helps
 function holdLine() {
-  if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be`;
+  if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be${holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : ''}`;
   if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)';
   if (!holdAt) return '';
   const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;

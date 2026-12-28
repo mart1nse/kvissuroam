@@ -25,6 +25,7 @@ import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '..
 import { HOUSE_GLSL } from '../hml/houses.js';
 import { LIT } from '../../wetalpha.js';
 import { ROOM, ROOMS } from '../rooms.js';
+import { LOWLIGHT, LOW_UNIFORMS } from '../lowlight.js';
 import { ALONG, ALONG_VERTEX, WALL_ALONG } from '../alongwall.js';
 import { bareTo } from './bare.js';
 import { doorsIn, hollowOut } from './hollow.js';
@@ -573,7 +574,7 @@ ${ROOMS ? '      if (!dormer) c *= wFall(h, h + d);\n' : ''}      // the shade u
       if (!plain${RIGA ? ' && !gab' : ''}) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
       float far = smoothstep(0.13, 0.31, px);
       c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (${RIGA ? 'neat ? 0.2 : ' : ''}wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
-      c *= 1.0 - ${RIGA ? '(neat ? 0.08 : 0.22)' : '0.22'} * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);
+      c *= 1.0 - ${RIGA ? '(neat ? 0.08 : 0.22)' : '0.22'} * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);${LOWLIGHT ? '\n      if (!dormer) c *= lowFoot(h + pl);' : ''}
 
       if (!plain && !fire && !dormer) {
         if (old && wood || rec == 2) {
@@ -729,7 +730,7 @@ ${ROOMS ? `
       c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover);
     }` : `
     if (win) { c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover); if (wr.y > 8.0) kGlow *= 0.72; }`}
-    diffuseColor.rgb = c;
+    diffuseColor.rgb = c${LOWLIGHT ? ' * mix(lowLamps(dv, wn), vec3(1.0), kGlass)' : ''};
   }`;
 
 // ------------------------------------------------------------------ what the game asks for
@@ -765,6 +766,7 @@ export function createTartuHouses(world, rest, send = null) {
     fadeInto(sh);
     sh.uniforms.uLooks = uLooks;
     if (RIGA) sh.uniforms.uLit = LIT;
+    if (LOWLIGHT) Object.assign(sh.uniforms, LOW_UNIFORMS);
     if (ROOMS) Object.assign(sh.uniforms, ROOM);
     if (ALONG) sh.uniforms.uAlong = WALL_ALONG;
     sh.vertexShader = sh.vertexShader

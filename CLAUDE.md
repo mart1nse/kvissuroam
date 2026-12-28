@@ -1052,6 +1052,10 @@ resources, even better if they take less"; of the ten "i think all are good idea
 - Where no round of the car's look round is drawn (every phone's low rungs, that light form) the paint mirrors what stands round the car all the same (`src/skyline.js`; `?skyline=0`): how high trees and roofs reach in 48
   ways is asked every 20 m, a few ways a frame, and the environment's levels are written anew from it, one a frame, faded in. No drawing of the scene; 12 MB on an office laptop's card, nothing more held on a phone.
 - And there the damp picture of Rapla's laps and Audru's is painted into the light ground (`LEAN_DAMP` in terrain.js; `?leandamp=0`): puddles and damp tarmac that mirror that same environment, no measurable cost. No other city has it.
+- Where the corner shade's pass and the lamps' own light (`src/lamplight.js`) are not drawn, the houses' program does a little of both (`src/world/lowlight.js`; `?lowcorner=0`, `?lowlamps=0`): a broad shade at a wall's foot, on
+  the ground beside it out of the ground's mask, and the nearest six lamps on the recipe houses' walls. No measurable cost, no picture, program or drawing. It shows under the northern lights, hardly in Estonia's bright evenings.
+- Weighed and not built: one painted sky (the sky is 2 % of a frame), far streets as one piece (houses 3 to 6 %), sheets of sun rays on the laptops' page (they stood as torn patches before the crowns; phones have the real rays on every level).
+  To judge an on and off pair here, wait 4 s after the switch: the picture built up over several frames still shows the one before.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying

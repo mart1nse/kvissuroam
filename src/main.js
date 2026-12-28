@@ -97,6 +97,7 @@ import { createSkidMarks } from './skidmarks.js';
 import { createCarShade } from './cars/carshade.js';
 import { STONE_3D, stoneAt, stoneDepth } from './world/stone3d.js';
 import { FEET } from './world/feet.js';
+import { LOWLIGHT, lowLightOn, lowLightUpdate } from './world/lowlight.js';
 import { crownStreets } from './world/crown.js';
 import { settFeel, settFeelStart } from './world/settfeel.js';
 import { TREE_PIC, MOVING_PIC, TREE_SHADE } from './world/treeshade.js';
@@ -1787,6 +1788,7 @@ function applyFx() {
   if (look) look.glow = k >= 0.6;
   if (wetMirror) wetMirror.on = k >= 0.6 && !isTouch;      // (the wet streets' own mirror: a computer's with the effects)
   if (lampLight) { lampLight.on = k >= 0.6; poolsPut(); }
+  lowLightOn(k < 0.6 || !temporal, !(lampLight?.on && lampLight.strength > 0));      // (what stands in their place without those passes: src/world/lowlight.js)
   if (ambience) ambience.detail(k);
   roadWear?.detail(k);
   if (carLights) carLights.detail(k);      // (the light of the cars' lamps on the road: our own car's alone on the bottom rungs)
@@ -2950,7 +2952,7 @@ async function boot() {
     if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
-  const attachProps = props = createProps(world, { shadows: !isTouch, heads: !!wetStreaks || !!lampLight || (!!carLights && !!parts[CITY].CAR_BEAMS), lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW && !LAP_BLEND ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(DRIVE_IN && hallsClear ? hallsClear(d) : []), ...(withStops ? busStopClear(d) : [])]) : new Set([...(PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : []), ...((DRIVE_IN && hallsClear?.(d)) || [])])) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, heads: (LIGHT_LOOK && LOWLIGHT) || !!wetStreaks || !!lampLight || (!!carLights && !!parts[CITY].CAR_BEAMS), lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW && !LAP_BLEND ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(DRIVE_IN && hallsClear ? hallsClear(d) : []), ...(withStops ? busStopClear(d) : [])]) : new Set([...(PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : []), ...((DRIVE_IN && hallsClear?.(d)) || [])])) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -7560,6 +7562,7 @@ function frame(ts) {
   if (rigaPetals) rigaPetals.drive(watch?.active ? WV || car : car, mp.remotes(), dt);
   if (thunder) thunder.drive(watch?.active ? WV || car : car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (leaves and litter along its walls, iron in its road)
   if (rainbow) rainbow.update();
+  if (LIGHT_LOOK) lowLightUpdate(camera.position, props ? props.heads : NO_HEADS, dt);
   if (lampLight) lampLight.update(camera.position, world, props ? props.heads : NO_HEADS, dt, ambience ? ambience.gust : 1);
   if (wetStreaks) wetStreaks.update(Math.min(1, DAMP.rain.value) * wetMirror.streak, camera.position, world, props ? props.heads : NO_HEADS, Math.floor(scene.fog.far), dt);
   if (ambience) ambienceFrame(dt);

@@ -237,7 +237,7 @@ export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || RIGA || H
 //   CALM_SHADOW the sun's kept shadow drawn a share a frame, and phones' kept too (src/shadowcache.js; ?calmshadow=0 as before)
 export const CALM_SHADOW = NEW_LOOK && q.get('calmshadow') !== '0';
 //   GROUND_FEET shade, earth and long grass where things meet the ground (src/world/feet.js; ?feet=0 without)
-export const GROUND_FEET = NEW_LOOK && q.get('feet') !== '0';
+export const GROUND_FEET = (NEW_LOOK || LEAN) && q.get('feet') !== '0';
 //   SQUARE_WORKER a map square's roads and ground mask painted in a background worker (src/world/groundfar.js; ?bgsquares=0 without). A weak
 //               computer's page too since 24 Dec 2026: the same picture to the pixel, and of all pages that one's processor has least to spare
 export const SQUARE_WORKER = OPENED && q.get('bgsquares') !== '0';

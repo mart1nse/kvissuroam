@@ -14,6 +14,7 @@ import { RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { ROOM, ROOMS, ROOM_GLSL, WEAR_GLSL } from '../rooms.js';
+import { LOWLIGHT, LOW_GLSL, LOW_UNIFORMS } from '../lowlight.js';
 import { ALONG, ALONG_GLSL, ALONG_VERTEX, WALL_ALONG } from '../alongwall.js';
 import { cardOnly } from '../cardonly.js';
 import { hollowIn } from '../tartu/hollow.js';
@@ -166,7 +167,7 @@ export const HOUSE_GLSL = `
   float hBox(float x, float a, float b, float e) { return clamp((x - a) / e + 0.5, 0.0, 1.0) * clamp((b - x) / e + 0.5, 0.0, 1.0); }
   // a dark line every p metres, w of p wide, gone before it is under a pixel
   float hLine(float x, float p, float w, float e) { float d = e / p, f = abs(fract(x / p) - 0.5); return (1.0 - smoothstep(w, w + d + 0.02, 0.5 - f)) * (1.0 - smoothstep(0.2, 0.55, d)); }
-  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);${RIGA ? ' uniform float uLit;' : ''}${ROOMS ? ROOM_GLSL + WEAR_GLSL : ''}${ALONG ? ALONG_GLSL : ''}
+  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);${RIGA ? ' uniform float uLit;' : ''}${ROOMS ? ROOM_GLSL + WEAR_GLSL : ''}${ALONG ? ALONG_GLSL : ''}${LOW_GLSL}
 
   // an opening hx by hy (halves) round the middle: p from its middle, d the way of the eye per metre inwards
   // style: 0 one pane, 1 two lights, 2 two lights under a transom, 3 a vent at one side, 4 lights of 0.9 m, 5 six small panes
@@ -326,7 +327,7 @@ const BODY = `
         c *= mix(0.6, 1.0, smoothstep(0.0, reach * 1.7, top - h + 0.05));
         c *= 1.0 - 0.13 * smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))) * (wood ? 0.6 : 1.0);
       } else c *= 0.8;
-      c *= 1.0 - 0.2 * exp(-max(h + hPl[rec], 0.0) * 2.4);
+      c *= 1.0 - 0.2 * exp(-max(h + hPl[rec], 0.0) * 2.4);${LOWLIGHT ? ' c *= lowFoot(h + hPl[rec]);' : ''}
       if (wood && !slim && !second && part != 4) {
         float cb = max(hBox(u, -1.0, 0.11, eu), hBox(u, L - 0.11, L + 1.0, eu));
         if (rec == 1 && nf > 1) cb = max(cb, hBox(h, top / float(nf) - 0.16, top / float(nf) - 0.02, eh));
@@ -440,7 +441,7 @@ ${ROOMS ? `      if (part != 4) c = wWall(c, base, u, L, h, top - h, h + hPl[rec
       c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover);
       c = mix(c * (1.0 - shaded), rail, railed); kGlass *= 1.0 - railed; kGlow *= 1.0 - railed;
     }
-    diffuseColor.rgb = c;
+    diffuseColor.rgb = c${LOWLIGHT ? ' * mix(lowLamps(dv, wn), vec3(1.0), kGlass)' : ''};
   }`;
 
 export function createHouses(world, hg) {
@@ -448,6 +449,7 @@ export function createHouses(world, hg) {
   mat.onBeforeCompile = (sh) => {
     fadeInto(sh);
     sh.uniforms.uParts = PARTS;
+    if (LOWLIGHT) Object.assign(sh.uniforms, LOW_UNIFORMS);
     if (ROOMS) Object.assign(sh.uniforms, ROOM);
     if (ALONG) sh.uniforms.uAlong = WALL_ALONG;
     sh.vertexShader = sh.vertexShader

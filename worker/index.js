@@ -26,6 +26,7 @@ import { throughGate } from '../src/race/lapgates.js';
 import { LAP_GATES, MAX_SKIPS, courseOf, raceCourseOf } from './follow.js';
 import { ADJ, NOUN } from '../src/net/names.js';
 import { badName } from './badnames.js';
+import { milderIn, renameOld } from './oldnames.js';
 import { cleanPlate, plateLetters } from '../src/net/plates.js';
 import { carLimitsSteps, judgeDrive, OVER_MAX, GAS_OVER } from '../src/race/plausible.js';
 import { OLD_PAGES_UNTIL, LIVE_FROM } from './cutover.js';
@@ -792,6 +793,14 @@ export class Lobby extends DurableObject {
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     // Ahvenisto's drift runs, Hämeenlinna's room's (worker/driftruns.js; Martin, 25 Dec 2026)
     this.runs = this.city === 'hameenlinna' ? new DriftRuns(this, { json, gunzip, cleanName, cleanCar, badName }) : null;
+    // One-off (Martin, 28 Dec 2026): the rude names already on the boards made milder (worker/oldnames.js)
+    if (!this.meta('milder-names')) {
+      try {
+        renameOld(this.sql);
+        if (this.race.s.last) { this.race.s.last = milderIn(this.race.s.last); this.race.save(); }
+      } catch (e) { console.log(`milder-names: ${e?.message}`); }
+      this.setMeta('milder-names', '1');
+    }
     this.initPoses();
     this.initLoad();
   }

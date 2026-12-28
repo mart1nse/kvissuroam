@@ -22,7 +22,7 @@ const about = (part) => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); ret
 
 const wasSo = process.argv.includes('old');
 const GARAGE = 8000, STEADY = 23000;    // ms: the light picture of the garage, then driving; judged from 15 s after the start on
-const STEPS = 5, STEP_GAIN = 0.03;      // the hold's steps before the sharpness, and what each takes off the card's work
+const STEPS = 5, UNSEEN = 3, STEP_GAIN = 0.03;      // the hold's steps before the sharpness, and what each takes off the card's work
 
 // A computer. load(seconds): { js, geo, px }: the game's code a picture (ms), and the card's work at its full clock that does not and
 // that does go by the pixels. timer: what the card's timer reads of each true millisecond (0: there is none). other(seconds): ms
@@ -46,7 +46,7 @@ function computer({ hz = 60, load, timer = 1, other = null, sixty = true, androi
     trust.card(ms); holdTo(hold.note(ms, meter)); peak = Math.max(peak, ms);
   }
   function told(ms, js, every, base) {
-    if (trust.frame(ms, t > GARAGE)) { note(`timer wrong: ${trust.read.toFixed(1)} ms of ${trust.had.toFixed(1)}`); holdTo({ to: 0, why: 'timer' }); put(dynres.afresh('timer')); }
+    if (trust.frame(ms, t > GARAGE)) { note(`timer wrong: ${trust.read.toFixed(1)} ms of ${trust.had.toFixed(1)}`); holdTo({ to: UNSEEN, why: 'timer' }); put(dynres.afresh('timer')); }
     const card = !timer || trust.wrong ? null : peak >= 0 ? peak : mean, per = pace.known ? pace.refresh : R, judged = t > STEADY;
     peak = -1;
     pace.frame(ms, js, card, judged, base);

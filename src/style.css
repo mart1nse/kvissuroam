@@ -1064,9 +1064,10 @@ body.touch #people .count:has(.split:not(.hidden)) { align-items: flex-end; }
 #people .feed li.rename::before { content: '~ '; color: var(--sun); }
 #people .feed li.out { opacity: 0; }
 /* many cities in several countries (src/citybar.js; Martin, 26 Dec 2026): ONLINE TOTAL and the city you drive in, joined, then on a
-   computer the three busiest others, each a button */
-#people .count.oline { flex-direction: row; gap: 5px; white-space: nowrap; letter-spacing: .07em; color: #fff; text-shadow: none; }
+   computer the three busiest others, each a button, in a row of their own under it (28 Dec: "so it does not go too wide") */
+#people .count.oline { flex-direction: column; align-items: flex-start; gap: 4px; white-space: nowrap; letter-spacing: .07em; color: #fff; text-shadow: none; }
 #people .count.oline b { pointer-events: auto; cursor: pointer; font-weight: 800; border-radius: 999px; padding: .3em .9em; background: rgba(18, 6, 43, .74); touch-action: manipulation; }
+#people .count.oline .others { display: flex; gap: 5px; }
 #people .count.oline em { font-style: normal; margin-left: .35em; color: var(--cyan); font-variant-numeric: tabular-nums; }
 #people .count.oline b.all { display: inline-flex; padding: 0; }
 #people .count.oline b.all span { padding: .3em .8em .3em .9em; }

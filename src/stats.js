@@ -83,6 +83,7 @@ const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
   && !(loadMs && !once.has('load')) && !(loaded && !once.has('loaded')) && !(drove && !once.has('drove'));
 
 function send(leaving = false, closing = false) {
+  if (window.__turning) return;      // (off to the turned page, which counts this visit: src/turn.js)
   if (!on) return;      // (Rapla's pages counted from its launch, 19 Dec 2026, as Pärnu's from 9 Dec)
   // a lap still running as the page closes was given up
   if (closing && lapCp >= 0) { stats.lap('quit', lapCp); lapCp = -1; }

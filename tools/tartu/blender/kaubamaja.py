@@ -1,8 +1,9 @@
 """Tartu Kaubamaja (Riia 1), the department store on the hill between the town hall's street and the bus station, open to drive through
-(halls.py). It stands on a slope: from Küüni, from the park's steps and from the terrace on Riia one comes into its upper floor, from Turu,
-from under the K on Riia and by the car park into the lower one, 3.25 m further down, and a wide ramp under a skylight joins the two.
+(halls.py). It stands on a slope: from Küüni and from the park's steps one comes into its upper floor, from Turu
+and by the car park into the lower one, 3.25 m further down, and a wide ramp under a skylight joins the two.
 Its roof on white columns, its fronts and what stands on its roof are after the Land Board's 3D houses and slanted air photos and street
-photographs; none of them is in the repository. The columns stand where they stood: a car met them there before.
+photographs; none of them is in the repository. On Riia there is no way in for a car (Martin, 28 Dec 2026: "no large doors actually on this
+side"): a white wall down to the pavement under the K, a corner shop under the canopy, shop windows behind the terrace. The columns stand where they stood: a car met them there before.
 u: along the park's front from Turu to Küüni; v: out to the park, so the house lies at -v.
 Run: /tmp/bv/bin/python tools/tartu/blender/kaubamaja.py"""
 from real import *
@@ -18,8 +19,8 @@ over = [(-0.4, -77.7), (104.9, -77.7), (104.9, 0.4), (-0.4, 0.4)]; roof(over, TO
 RO = sides(over if area(over) < 0 else over[::-1]); edge = lambda u, v: front(u, v, RO)
 
 # ---------------------------------------------------------------- the ways in, and the paving round the house that leads to them
-door('Turu', (U0, -55.85), 6.8, 4.0); door('Riia, under the K', (39.5, V0), 6.8, 8.8); D4 = door('the car park', (39.1, V1), 6.8, 8.6, FL + 2.85, ORANGE, g=3.06)
-with level(FU, CU, FU + 3.5): door('Küüni', (U1, -21.4), 7.0, 2.6, g=4.86); door('the park', (65.0, V1), 7.0, 3.4, g=FU - 0.01); door('the terrace', (65.4, V0), 7.0, 2.6, g=FU - 0.01)
+door('Turu', (U0, -55.85), 6.8, 4.0); D4 = door('the car park', (39.1, V1), 6.8, 8.6, FL + 2.85, ORANGE, g=3.06)
+with level(FU, CU, FU + 3.5): door('Küüni', (U1, -21.4), 7.0, 2.6, g=4.86); door('the park', (65.0, V1), 7.0, 3.4, g=FU - 0.01)
 s = kit('shell')
 def pave(poly, y, col=0xc4bfb9, part='slabs', size=3.0, drawn=True):
     """Paving before the house: a floor to drive on, over the map's ground."""
@@ -50,25 +51,36 @@ TE = [(57.4, V0), (57.4, -79.6), (90.6, -79.6), (97.0, -76.6), (97.0, V0)]; pave
 for a, b in ((TE[0], TE[1]), (TE[1], TE[2]), (TE[2], TE[3])): kerbwall(a, b, FU, FU, 0.3, foot=2.6, meets=False); l = Line(a, b, (0, -1) if a[1] < -75 else (-1, 0)); both(a, b, l.n, FU + 1.35)
 for a, b in ((TE[1], TE[2]), (TE[2], TE[3])):
     l = Line(a, b, (0, -1)); n = round(l.L / 2.4)
-    for y in (0.72, 1.1): l.block(s, 'paint', 0, l.L, -0.025, 0.025, FU + y, FU + y + 0.05, STEEL, 'az')
+    for y in (0.36, 1.1): l.block(s, 'paint', 0, l.L, -0.025, 0.025, FU + y, FU + y + 0.05, STEEL, 'az')
+    for x in np.arange(0.15, l.L, 0.3): l.block(kit('near'), 'paint', x - 0.02, x + 0.02, -0.02, 0.02, FU + 0.4, FU + 1.1, STEEL, 'tb')
     for i in range(n + 1): x = l.L * i / n; l.block(s, 'paint', max(0, x - 0.03), min(l.L, x + 0.03), -0.03, 0.03, FU + 0.3, FU + 1.1, STEEL, 'tb')
 for u in (62, 69, 76, 83):                                               # (benches before the wall, down on the pavement)
     y = 2.0 + 0.0205 * (u - 36) + 0.12; [s.box('wood', u - 1.1, u + 1.1, -80.5 - o, -80.38 - o, y + 0.42, y + 0.48, OAK) for o in (0, 0.17, 0.34)]; [s.box('paint', u + x - 0.04, u + x + 0.04, -80.9, -80.36, y - 0.1, y + 0.42, STEEL, 'tb') for x in (-0.8, 0.8)]
-canopy(riia, *sorted((riia.at(57.2, V0), riia.at(79.5, V0))), 7.9, 9.35, 0.6, 0x55555c, 0xd9d5cd)
+canopy(riia, *sorted((riia.at(46.2, V0), riia.at(79.5, V0))), 7.9, 8.95, 1.1, PANEL, 0xd9d5cd)
+# the corner shop under the canopy's end: glass in a dark frame down to the pavement, a violet band over it, a door for people
+for a, b, n, y0 in (((46.5, -79.3), (57.3, -79.3), (0, -1), 1.9), ((46.5, V0), (46.5, -79.3), (-1, 0), 1.9), ((57.3, V0), (57.3, -79.3), (1, 0), FU - 0.1)):
+    l = Line(a, b, n); m = max(1, round(l.L / 1.8)); curtain(l, 0, l.L, y0, 6.3, 'shopglass', l.L / m, 4.4, 0x8f9aa0, 0.0, y0); l.sheet(s, 'paint', 0, l.L, 6.3, 8.95, 0x54457c)
+    for i in range(m + 1): x = l.L * i / m; l.block(s, 'paint', max(0, x - 0.05), min(l.L, x + 0.05), 0, 0.07, y0, 8.95, INK, 'tb')
+    for y in (4.75, 6.3, 7.6): l.block(s, 'paint', 0, l.L, 0, 0.06, y - 0.05, y + 0.05, INK, 'az') if y > y0 + 0.3 else None
+    both(a, b, n, 9.0)
+    if n[1]:
+        for x in (4.6, 5.6, 6.6): l.block(s, 'paint', x - 0.05, x + 0.05, 0, 0.1, 2.3, 4.7, WHITE, 'b')
+        l.block(s, 'paint', 4.55, 6.65, 0, 0.1, 4.62, 4.72, WHITE, 'iaz')
+s.box('render', 46.2, 46.7, -79.5, -78.9, 1.8, 8.95, PANEL, 'tb')
 for u in (58.0, 71.6, 78.8): s.box('metal', u - 0.17, u + 0.17, -79.5, -79.16, FU - 0.1, 9.4, PANEL, 'tb'); post(u, -79.33, 0.2, 0.2, 9.3)
-PIT = [((13.4, V0), (13.4, -80.6)), ((13.4, -80.6), (28.6, -80.6)), ((28.6, -80.6), (28.6, V0))]
-for (a, b), y in zip(PIT, ((1.4, 1.4), (1.4, 1.82), (1.82, 1.82))): kerbwall(a, b, *y, foot=2.0)
+PIT = [((13.4, V0), (13.4, -80.6)), ((13.4, -80.6), (34.0, -80.6)), ((34.0, -80.6), (34.0, V0))]
+for (a, b), y in zip(PIT, ((1.4, 1.4), (1.4, 1.97), (1.97, 1.97))): kerbwall(a, b, *y, foot=2.0)
 for i in range(7): u = 27.2 - i * 0.55; s.box('concrete', u - 0.55, u, -80.3, -78.2, 0.1, 1.55 - i * 0.2, 0xb8b2ab, 'b')
 # trees and shrubs in troughs against the lower walls
 def trough(u0, u1, v0, v1, y, h=0.75, col=0xb9b3ad, tall=1.1, meets=True):
     s.box('concrete', u0, u1, v0, v1, y - 1.2, y + h, col, 'b'); s.face('rubble', [(u0 + 0.12, v0 + 0.12, y + h + 0.01), (u1 - 0.12, v0 + 0.12, y + h + 0.01), (u1 - 0.12, v1 - 0.12, y + h + 0.01), (u0 + 0.12, v1 - 0.12, y + h + 0.01)], 0x5b4a40, (0, 0, 1)); a = u1 - u0 > v1 - v0; L = max(u1 - u0, v1 - v0)
     for x in np.arange(0.5, L - 0.3, 0.8): c = ((v0 + v1) / 2 if a else (u0 + u1) / 2) + (rnd.random() - 0.5) * (min(u1 - u0, v1 - v0) - 1.0); leaves(kit('fine'), *((u0 + x, c) if a else (c, v0 + x)), y + h - 0.15, tall * (0.75 + 0.5 * rnd.random()), 10, 'paint')
     if meets: post((u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, y + h + 0.8)
-trough(29.0, 35.5, -74.7, V0 - 0.05, 2.35); trough(43.5, 57.2, -74.7, V0 - 0.05, 2.45)
-for u in (35.6, 43.4): kerbwall((u, V0), (u, -80.6), 2.35, 2.0, 0.8, foot=1.6)
+trough(29.0, 33.8, -74.7, V0 - 0.05, 2.35)
+pave(box(34.1, -80.4, 46.5, V0), lambda u, v: 2.07 + 0.0285 * (u - 36))                                     # (the pavement up to the white wall under the K)
 
 # the map's ground: under the floors, and out under the paving
-H.dig = [(box(U0 + 0.4, V0 + 0.3, 55.0, -2.2), 1.35), (box(28.0, -74.2, 55.5, V0 + 1), 1.35), (box(36.6, -79.2, 42.4, V0), 1.35), (box(36.2, V1, 42.0, 1.4), 1.35), (box(2.0, V1, 35.0, 2.2), 1.5), (box(43, V1, 57, 1.5), 2.7),
+H.dig = [(box(U0 + 0.4, V0 + 0.3, 55.0, -2.2), 1.35), (box(28.0, -74.2, 46.0, V0 + 1), 1.35), (box(34.4, -79.2, 46.0, V0), 1.35), (box(46.0, -74.2, 55.5, V0 + 1), 1.35), (box(36.2, V1, 42.0, 1.4), 1.35), (box(2.0, V1, 35.0, 2.2), 1.5), (box(43, V1, 57, 1.5), 2.7),
          (box(55.0, V0 + 0.4, 101.8, V1), 4.45), (box(74.5, V1 - 1, 102.6, 2.2), 3.55), (box(100, -20, 104.2, 0), 4.5)]
 high = Polygon([(U1, V1), (52, V1), (52, -27), (44, -27), (44, -38), (RAMP, -38), (RAMP, -48), (44, -48), (44, V0), (U1, V0)]).buffer(-3, join_style=2)
 H.dig.append((unary_union([high, box(58.5, -9, 72.5, -1.5), box(60.2, -77, 95, -69)]), 4.62, True))     # (and up under the upper floor, the landing and the terrace)
@@ -86,7 +98,7 @@ for a, b, n in (((35, -38), (35, V0), (1, 0)), ((35, -38), (44, -38), (0, -1))):
 end = Line((44, -48), (44, V0), (-1, 0)); inner(k, end, 0, 11.9, FL, FU + 0.14, 'lit render', CHALK, 2.0, (1.4,)); inner(k, end, 11.9, end.L, FL, CU, 'lit render', WHITE, 2.0)
 for x, t, c in ((3.2, 'MOEMAAILM', 0xf0c8a4), (8.6, 'ILUMAAILM', 0xe7bccb), (15.6, 'KINO', 0xb9d6d0), (20.9, 'KOHVIK', 0xf0d3a8)): end.sheet(k, 'lamp', x - 2.2, x + 2.2, FL + 0.75, FL + 2.75, lambda u, v, y, c=c: mixed(c, 0xc9b0dc, (y - FL - 0.75) / 2), 0.05, True); letters(k, end, x, FL + 1.55, t, 0.42, 0x6b3f4d, 0.08, 'lit paint')
 both((44, -48), (44, V0), (1, 0), CU)
-back = Line((35, V0 + 0.12), (44, V0 + 0.12), (0, 1)); inner(k, back, 0, 9, FL + 3.4, CU, 'lit render', WHITE, 2.2, ())
+back = Line((35, V0 + 0.12), (44, V0 + 0.12), (0, 1)); inner(k, back, 0, 9, FL, CU, 'lit render', WHITE, 2.2, ())
 def kring(line, k, x, y, R, part, col, o, w=0.13, d=0.12):
     """The house's K: a ring cut by an upright bar, the letter's two arms within it."""
     q = lambda a, r: line.P(x + (1 if line.r else -1) * r * math.cos(a), o + d, y + r * math.sin(a)); n = 40; z = lambda P: [line.P(x + (1 if line.r else -1) * p, o + d, y + h) for p, h in P]
@@ -110,7 +122,9 @@ for v in (-40.2, -45.8): strip(k, (18.5, v), (34.4, v), CL - 0.02, 0.14, 1.7)
 strip(k, (21, -28.5), (21, -37), CL - 0.02, 0.14, 1.6); strip(k, (21, -48.5), (21, -58.5), CL - 0.02, 0.14, 1.6)
 for v in (-53.8, -57.9): strip(k, (2.6, v), (34, v), CL - 0.02, 0.14, 1.5)
 for u in (37, 42): strip(k, (u, -39), (u, V0 + 1), CU - 0.02, 0.16, 2.6)
-bench(k, 36.0, -63.2, (0, 1), 2.4); bench(k, 36.0, -67.4, (0, 1), 2.4); plant(k, 36.0, -65.3, 1.8); plant(k, 36.0, -70.9, 1.9); plant(k, 43.2, -71.0, 1.9); plant(k, 18.0, -28.0, 1.7); plant(k, 24.2, -28.0, 1.7); plant(k, 2.6, -52.6, 1.7)
+l = Line((37.0, V0 + 2.0), (42.0, V0 + 2.0), (0, 1)); counter(k, l, 0, l.L, OAK2, WHITE, solid=True); goods(k, l, 0.4, 2.6, 0.0, FL + 1.06, 0.3, 0.4, SHELVES['food'][2]); letters(k, back, 4.5, FL + 2.7, 'KOHVIK', 0.5, 0x6b3f4d, 0.05, 'lit paint')
+for u, v in ((37.0, -66.4), (39.6, -64.4), (42.2, -66.6), (37.2, -62.6), (42.0, -62.4)): cafe(k, u, v, 0xc98a6a)
+plant(k, 35.8, -71.2, 1.9); plant(k, 43.2, -71.2, 1.9); plant(k, 35.8, -60.8, 1.8); plant(k, 18.0, -28.0, 1.7); plant(k, 24.2, -28.0, 1.7); plant(k, 2.6, -52.6, 1.7)
 
 # the car park under the stone: orange and yellow, tubes along the lanes, the doors to the food hall at its far side
 GC = 4.62
@@ -257,16 +271,28 @@ with level(FU, CU, FU + 3.5): glassfront(park, *span(park, 59.6, 71.6), CU, foot
 tall(park, *span(park, 59.6, 71.6), CU); a, c = span(park, 60.4, 69.6); canopy(park, a, c, 2.6, CU - 0.35, 0.3, PANEL); board(s, park, (a + c) / 2, CU + 0.05, 'tartu kaubamaja', 0.62, PANEL, 0xdc5a2c, 2.3, 0.2, 0.12, lit=False)
 stonewall(park, *span(park, 71.6, 87.6), 2.6, SOFFIT, [S_(park, 73.4, 86.6, 5.4, 7.9), S_(park, 84.2, 87.0, 9.6, 18.2)]); poster(park, *span(park, 75.8, 82.0), 9.4, 18.4, 0xd9707c, 0xf0b0a8, '%', 2.6, 0xfbe8dc); boards(park, *span(park, 87.6, U1), CU, SOFFIT)
 # Riia: pale panels cut by dark slits, the glass over the terrace, the K over the lower doors, the ballet's poster
-SL = lambda *us: [S_(riia, u, u + 0.75, 6.8 if u < 40 else 9.95, 19.3, 0x3a4048) for u in us]
-stonewall(riia, *span(riia, U0, 35.0), 0.0, SOFFIT, [S_(riia, 25.2, 28.0, 2.3, 19.2, 0x5f8480), *SL(6.5, 8.0, 13.6, 21.6, 23.2, 31.0), S_(riia, 3, 24.4, 2.3, 5.1, 0x5f8480)], PANEL)
-with level(FL, CL, FL + 3.4): glassfront(riia, *span(riia, 35.0, 44.0), FL + 3.75, foot=0.8)
-stonewall(riia, *span(riia, 35.0, 44.0), FL + 3.75, SOFFIT, [], PANEL); kring(riia, s, riia.at(38.1, V0), 12.4, 6.2, 'paint', INK, 0.0)
-stonewall(riia, *span(riia, 44.0, 58.6), 1.6, SOFFIT, [S_(riia, 46.2, 57.6, 5.6, 8.2, 0x5f8480), *SL(47.5, 49.0, 55.4)], PANEL)
+def clipped(l, x0, y0, shape, col, o):
+    """A shape (metres from x0, y0 on a wall, to the right and up) laid on it, cut off by the roof's underside."""
+    shape = shape.intersection(box(-30, -30, 30, SOFFIT - y0))
+    for g in getattr(shape, 'geoms', [shape]):
+        if g.geom_type == 'Polygon' and g.area > 0.01:
+            for q in convexes(g):
+                for z in range(1, len(q) - 1, 2): s.face('paint', [l.P(x0 + (1 if l.r else -1) * p[0], o, y0 + p[1]) for p in ([q[0], q[z], q[z + 1]] + ([q[z + 2]] if z + 2 < len(q) else []))], col, l.N)
+# (the great K, measured: 21 m across, its foot 2 m over the pavement, its head behind the roof's edge)
+R, KX, KY = 10.5, riia.at(36.8, V0), 14.4; disc = Point(0, 0).buffer(R - 1.62, 24); n = 48; q = lambda i, r: (r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n))
+for i in range(n): clipped(riia, KX, KY, Polygon([q(i, R - 1.6), q(i + 1, R - 1.6), q(i + 1, R), q(i, R)]), INK, 0.03)
+bar = box(-4.6, -R, -2.95, R); high_ = Polygon([(-2.95, -5.2), (-2.95, -2.8), (7.4, 8.6), (9.0, 7.95)]); low_ = Polygon([(-0.95, -2.95), (0.45, -0.9), (9.4, -8.9), (8.2, -10.0)]).difference(high_)
+for c in (bar, high_, low_): clipped(riia, KX, KY, c.intersection(disc), INK, 0.03)
+stonewall(riia, *span(riia, U0, 46.5), 0.0, SOFFIT, [S_(riia, 6.2, 23.1, 17.1, 18.8, 0x5f8480), S_(riia, 2.6, 23.0, 2.3, 5.1, 0x5f8480)], PANEL)
+riia.block(s, 'concrete', *span(riia, 18.6, 23.0), 0, 0.1, 5.35, 11.4, 0x96929a, 'i'); poster(riia, *span(riia, 9.4, 17.8), 5.8, 16.2, 0xb8434e, 0xe08a88, 'BALLETT', 0.95, 0xf6dcd0)
+for q, y0, y1 in (((23.2, 25.5), 2.3, 18.8), ((48.2, 50.2), 10.05, 16.8)): curtain(riia, *span(riia, *q), y0, y1, 'office', 1.15, 1.65, 0x86b4b0, 0.02)          # (the stairs' tall glass)
+a, c = span(riia, 23.45, 24.95)                                          # (the stairs' own door in the tall glass)
+for x in (a, (a + c) / 2, c): riia.block(s, 'paint', x - 0.05, x + 0.05, 0, 0.1, 2.3, 4.6, WHITE, 'b')
+riia.block(s, 'paint', a, c, 0, 0.1, 4.5, 4.62, WHITE, 'iaz')
+stonewall(riia, *span(riia, 46.5, 58.6), 1.6, CU, [], PANEL); stonewall(riia, *span(riia, 72.4, U1), 2.6, CU, [S_(riia, 73.4, 90.0, 5.3, 8.3, 0x5f8480), S_(riia, 91.5, 99.6, 5.2, 8.2, 0x5f8480)], PANEL)
 with level(FU, CU, FU + 3.5): glassfront(riia, *span(riia, 58.6, 72.4), CU, foot=1.4, stone=[tuple(span(riia, 58.6, 61.6)), tuple(span(riia, 69.2, 72.4))]); [curtain(riia, *span(riia, *q), FU - 0.2, CU, 'office', 1.35, 1.9, 0xa9c0c6, 0.03, FU) for q in ((58.6, 61.6), (69.2, 72.4))]
-tall(riia, *span(riia, 58.6, 72.4), 9.95, 14.6); stonewall(riia, *span(riia, 58.6, 72.4), 14.6, SOFFIT, [], PANEL); riia.block(s, 'metal', *span(riia, 58.6, 72.4), -0.05, 0.12, CU, 9.95, 0x55555c, 'iaz')
-stonewall(riia, *span(riia, 72.4, U1), 2.6, SOFFIT, [S_(riia, 73.4, 90.0, 5.3, 8.3, 0x5f8480), *SL(77.6, 79.2, 87.4, 95.2, 96.8), S_(riia, 91.5, 99.6, 5.2, 8.2, 0x5f8480)], PANEL)
-poster(riia, *span(riia, 14.8, 20.6), 7.4, 16.8, 0xb8434e, 0xe08a88, 'BALLETT', 0.95, 0xf6dcd0); poster(riia, *span(riia, 88.6, 94.6), 10.0, 17.8, 0x55565f, 0x8c8893, 'UUS HOOAEG', 0.9, 0xe9b594)
-board(s, riia, riia.at(65.4, V0), 9.98, 'tartu kaubamaja', 0.7, 0x55555c, 0xffc9a4, 7.9, 0.12, 0.14)
+stonewall(riia, *span(riia, 46.5, U1), CU, SOFFIT, [S_(riia, 50.3, 80.2, 15.0, 16.8, 0x5f8480), S_(riia, 90.2, 95.6, 15.0, 16.8, 0x5f8480)], PANEL); boards(riia, *span(riia, 96.2, U1), CU, SOFFIT)
+poster(riia, *span(riia, 80.9, 89.3), 9.2, 18.6, 0x55565f, 0x8c8893, 'UUS HOOAEG', 0.9, 0xe9b594)
 # Turu: the black strip with its golden rings along the pavement, a band of windows under the roof, the doors under a yellow banner
 a, c = span(turu, -52.2, -59.6); stonewall(turu, *span(turu, -56.0 + 3.8, V1), 0.6, SOFFIT, [S_(turu, -15, -51.6, 15.6, 16.7)]); stonewall(turu, a, c, FL + 3.5, SOFFIT)
 stonewall(turu, *span(turu, -59.5, -61), 0.6, SOFFIT); boards(turu, *span(turu, -61, V0), 5.6, SOFFIT); curtain(turu, *span(turu, -61, V0), 0.8, 5.6, 'shopglass', 1.9, 3.9, 0x8f9aa0, 0.0, FL)

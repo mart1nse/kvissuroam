@@ -31,8 +31,9 @@ const DRIVES = {
   },
   kaubamaja: {
     'Küüni, the upper floor, down the ramp, Turu': [[112, -21.4], [99, -21.4], [83.6, -21.6], [83.4, -32], [80, -43], [66, -43], [44, -43], [30, -43], [21, -44], [21, -54], [10, -55.8], [0, -55.8], [-9, -55.8]],
-    'the park, straight through, the terrace, Küüni': [[65, 14], [65, 3], [65, -10], [65.2, -30], [65.3, -43], [65.4, -60], [65, -69], [67, -73.6], [71, -75.8], [79, -75.6], [90, -74.4], [101, -74], [110, -73]],
-    'under the K, past the stalls, the car park, the park': [[39.5, -92], [39.5, -80], [39.5, -70], [39.5, -56], [37, -44], [24, -43], [21, -36], [21, -24], [30, -15.6], [38.6, -11], [39.1, -3], [39.1, 5], [39.1, 14]],
+    'the park, the upper floor, Küüni': [[65, 14], [65, 3], [65, -10], [65.2, -30], [66.4, -40], [72, -43], [80, -42.4], [83.4, -36], [84, -26], [88, -21.6], [99, -21.4], [112, -21.4]],
+    'Küüni, the terrace on Riia': [[110, -73], [101, -74], [90, -74.4], [79, -75.6], [68, -75.8]],
+    'Turu, past the stalls, the car park, the park': [[-9, -55.8], [0, -55.8], [12, -55.8], [21, -54], [21, -44], [21, -36], [21, -24], [30, -15.6], [38.6, -11], [39.1, -3], [39.1, 5], [39.1, 14]],
   },
   kvartal: {
     'Turu by Riia, the atrium, the south hall, Turu by Soola': [[110, -75], [99, -75], [92, -75], [86, -71], [79.6, -63.4], [72, -62.4], [58, -62.4], [50, -60], [46.4, -53], [46.4, -40], [48.4, -30], [58, -27.6], [66, -26.6], [90, -13.6], [99, -13.5], [110, -13.5]],
@@ -115,7 +116,7 @@ const DRIVES = {
   },
 };
 // (doors with less than the usual run before them: how many metres there are)
-const SHORT = { aparaat: { 'Riia': 4.6 }, pyssihall: { 'the west doorway': 6, 'the middle doorway': 8, 'the east doorway': 8 }, vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, kaubamaja: { 'the terrace': 4 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
+const SHORT = { aparaat: { 'Riia': 4.6 }, pyssihall: { 'the west doorway': 6, 'the middle doorway': 8, 'the east doorway': 8 }, vanemuinehall: { 'the west door': 2, 'the middle door': 2, 'the east door': 2 }, turg: { 'the river side': 5 }, ulikoolhall: { 'the main door': 10 }, vaksalhall: { 'the door to the square': 12, 'the middle door to the platform': 2.4, 'the west room\'s door to the platform': 2.4, 'the east room\'s door to the platform': 2.4 } };
 // (roofs: u, v, how high)
 const ROOFS = {
   tasku: [[70, 12, 23.8], [2.5, 30, 20.1], [2, 12, 12.8], [80, 70, 23.8]],

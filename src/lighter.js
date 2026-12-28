@@ -6,18 +6,20 @@
 // They are the switches every page has, written into the page's own address before anything reads it (so this is the first thing src/city.js
 // imports), with `lighter=` naming what was put there: the next page takes them out again and asks anew. A day after the losses it is over. In the garage a
 // line in small print says so, and a tap on it opens the whole look (`wholeLook`).
-// An iPhone or iPad the same way since 26 Dec 2026 (Martin, of an iPhone 13: "landing on the erm jump made a refresh unfortunately"; of the fifteen such pages on /stats that
-// day every one had started lighter by src/early.js already, and that has two steps). There the browser throws out the whole page for what it holds, at a limit nobody is told, and
-// loads it again without a word: what tells is the crash guard's mark (src/quality.js), read here before the guard takes it (`thrownOut`). The plain page holds some 85 MB of 380
-// less there. Not on a test's page (`?realearly=1` lets it). `node tools/early-test.mjs` holds the rules.
+// An iPhone or iPad since 26 Dec 2026 (Martin, of an iPhone 13: "landing on the erm jump made a refresh unfortunately"), by every page its browser threw out on screen: for what the page
+// holds, at a limit nobody is told, and loaded again without a word. What tells is the crash guard's mark (src/quality.js), read here before the guard takes it (`thrownOut`). It goes
+// down the first step alone since 28 Dec 2026 (he: "lets not perhaps drop back to plain look? moreover if the plain look is crashing too": five pages had died in the garage of the plain
+// one the day before). What weighs there is to be made lighter for all such phones instead (`smallPhone` in src/main.js).
+// Not on a test's page (`?realearly=1` lets it). `node tools/early-test.mjs` holds the rules.
 import { TOUCH } from './touch.js';
-import { IOS, NEW_IPHONE } from './iphone.js';
+import { goPage, IOS, NEW_IPHONE } from './iphone.js';
 
 const KEY = 'kvissuroam.glLosses', ALIVE = 'kvissuroam.alive2', DAY = 864e5;
 const LESS = [{}, { newlook: '0', taa: '0' }, { newlook: '0', taa: '0', blender: '0', rich: '0' }];
+const MOST = IOS ? 1 : 2;
 
 // losses: when the graphics went on screen within a page's first 75 s; on an iPhone when a page or its graphics went on screen, however long it had been open
-export const stepOf = (losses, now = Date.now()) => { const n = losses.filter((t) => now - t < DAY && t <= now).length; return n >= 4 ? 2 : n >= 3 ? 1 : 0; };
+export const stepOf = (losses, now = Date.now(), most = 2) => { const n = losses.filter((t) => now - t < DAY && t <= now).length; return Math.min(most, n >= 4 ? 2 : n >= 3 ? 1 : 0); };
 // When an iPhone's last page was thrown out on screen, 0 if it was not. own: this tab's mark, sure while it is fresh (the browser loads such a page again by itself or at a tap,
 // and a page that is closed or goes to the background takes its mark away); shared: the browser's, for a tab opened afterwards, which counts as in src/early.js: of that page's
 // first 75 s, nobody having written it for 25 s, on an older iPhone
@@ -55,18 +57,29 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.sli
 
 // the graphics went, on screen (src/gfxloss.js)
 export const lostAt = (s) => { if (ON && (IOS || s <= 75)) keep(oneMore(losses(), Date.now())); };
+const mark = (store) => { try { return JSON.parse(store().getItem(ALIVE) || 'null'); } catch { return null; } };
+const own = IOS ? mark(() => sessionStorage) : null;
 if (ON && IOS) {
-  const mark = (store) => { try { return JSON.parse(store().getItem(ALIVE) || 'null'); } catch { return null; } };
-  const t = thrownOut({ own: mark(() => sessionStorage), shared: mark(() => localStorage), older: !NEW_IPHONE });
+  const t = thrownOut({ own, shared: mark(() => localStorage), older: !NEW_IPHONE });
   if (t) keep(oneMore(losses(), t));
 }
-export const LIGHTER = ON ? stepOf(losses()) : 0;
+// How many pages of the game an iPhone's tab has held in one go, this one with them (a page that was thrown out takes its process with it, so the count begins anew): said with a
+// page that died (src/stats.js `dth`), to tell a page after a change of city from one that was alone from the start (goPage in src/iphone.js)
+export const PAGES = (() => {
+  if (!IOS) return 1;
+  try {
+    const n = own ? 1 : 1 + (Number(sessionStorage.getItem('kvissuroam.pages')) || 0);
+    sessionStorage.setItem('kvissuroam.pages', n);
+    return n;
+  } catch { return 1; }
+})();
+export const LIGHTER = ON ? stepOf(losses(), Date.now(), MOST) : 0;
 export function wholeLook() {
   keep([]);
-  location.search = lighterSearch(location.search, 0);
+  goPage(location.pathname + lighterSearch(location.search, 0));
 }
 if (ON) {
   const s = lighterSearch(location.search, LIGHTER);
   if (s !== location.search) try { history.replaceState(history.state, '', location.pathname + s + location.hash); } catch { /* as it is */ }
-  if (LIGHTER) console.warn(`${IOS ? 'The game was thrown out' : 'The graphics were taken away'} ${losses().length} times${IOS ? '' : ' as a page opened'}: this one has less of the look (step ${LIGHTER} of 2)`);
+  if (LIGHTER) console.warn(`${IOS ? 'The game was thrown out' : 'The graphics were taken away'} ${losses().length} times${IOS ? '' : ' as a page opened'}: this one has less of the look (step ${LIGHTER} of ${MOST})`);
 }

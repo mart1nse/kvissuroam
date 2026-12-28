@@ -544,7 +544,7 @@ export function createQuality(hooks, caps, opts = {}) {
   const ALIVE = 'kvissuroam.alive2', CAPKEY = 'kvissuroam.gfxCap2', OPEN = 'kvissuroam.open';
   const CAP_V = 4;                 // (raised whenever Android's rule below changes: a cap kept by an older one goes there)
   const sess = () => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
-  let cap = top, crashed = false, death = null;
+  let cap = top, crashed = false, death = null, gaveWay = '';
   try {
     let c = carry(readLevel(CAPKEY, true), CAPKEY);
     const oldDroid = (opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || ''))) && !(c?.v >= CAP_V);
@@ -604,6 +604,10 @@ export function createQuality(hooks, caps, opts = {}) {
       // something else? Only logged for now; the cap above is the same either way.)
       death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, clue: alive.clue || null };
       store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap, t: Date.now(), v: CAP_V }));
+      // A level picked by hand over that cap gives way to AUTO where the browser throws pages out for what they hold (`opts.givesWay`: an iPhone, an iPad), and only after a
+      // death that is sure: this tab's own mark, fresh. The cap holds AUTO alone, so a page on HIGH that was thrown out opened on HIGH again: five times in one morning on one
+      // iPhone 13 (28 Dec 2026). It says so (src/main.js), and HIGH picked again is HIGH again
+      if (opts.givesWay && ownTab && recent && fixed[mode] > cap) { gaveWay = mode; mode = 'auto'; store(KEY, mode); }
       console.warn(`The last visit ended on screen at level ${alive.level + 1} (out of memory?): auto graphics stay at ${cap + 1} or lower`);
     }
   } catch {}
@@ -787,7 +791,7 @@ export function createQuality(hooks, caps, opts = {}) {
 
   return {
     levels, get level() { return current; }, get mode() { return mode; }, get fps() { return gov.fps; }, meter,
-    get auto() { return mode === 'auto' && auto; }, get cap() { return cap < top ? cap : null; }, crashed, death,
+    get auto() { return mode === 'auto' && auto; }, get cap() { return cap < top ? cap : null; }, crashed, death, gaveWay,
     get capped() { return mode === 'auto' && auto ? gov.capped : 0; },
     // the shaders of another shadow setting are being made ready (see setShadows); and: the rung with shadows is
     // waiting for a moment when nobody watches the road (see `gate`)

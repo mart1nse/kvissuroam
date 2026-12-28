@@ -7,6 +7,7 @@
 // choice of city on). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
 import './lighter.js';                         // (first of all: it may take parts of the look out of the address)
+import { goPage } from './iphone.js';
 import { COARSE_FILE, VEC_FILE, VEC_PACK } from './world/vecpack.js';
 import { CHIP } from './chips.js';
 import { TOUCH as TOUCH_PAGE } from './touch.js';
@@ -366,5 +367,5 @@ export function goCity(city, { drive = false, track = '', dch = '', at = '' } = 
   if (dch) u.searchParams.set('dch', dch);
   u.searchParams.delete('at');
   if (at) u.searchParams.set('at', at);
-  location.href = u.toString();
+  goPage(u.toString());
 }

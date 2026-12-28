@@ -157,6 +157,7 @@ export function createTrackWoods(scene, world, list, opts = {}) {
   };
 }
 
+const FIN_AT = [[60, 50], [-135, 120], [-400, 300], [100, 300]];       // (Ahvenisto's map squares, a point in each)
 function createArea(scene, world, data, { phone = false, tight = false, send = null } = {}) {
   const group = nearby(new THREE.Group());          // (hundreds of squares, each seen only near: src/still.js)
   group.name = `${data.name} woods`;
@@ -206,10 +207,17 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
       kit, distTo, ok: data.okAt ? (x, z) => distTo(x, z) > 6 && data.okAt(x, z, 0.5) : (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
       grid: { NC, wood: plantWood, mask: data.mask, cover: data.cover }, send, openNear: data.openNear, ends: data.okAt ? (x, z) => data.okAt(x, z, 0.4) : null, pictures: data.pictures ?? null,
     });
-    // (Ahvenisto's banks: the grasses, the willowherb and the heather shaped in Blender, once the map's squares are there)
+    // (Ahvenisto's banks: the grasses, the willowherb and the heather shaped in Blender. A job of their own, in the queue while the map's
+    // squares there are on their way and set aside while they are not: a car sent to Häme Castle before they had come left it waiting
+    // for good, and GETTING READY and DRIVE's bar wait for the queue, 15 s at every trip to the garage; Martin, 28 Dec 2026)
     if (data.pictures && plants && !tight && floor.own.mat) {
-      while (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((a) => world.ready(a[0], a[1]))) yield 'wait';
-      tufts = yield* parts.hameenlinna.finPlants(group, world, { data, dist, heightAt, phone, mat: floor.own.mat });
+      const ready = () => FIN_AT.every((a) => world.ready(a[0], a[1]));
+      let begun = false;
+      jobs.add(function* () {
+        while (!ready()) yield 'wait';
+        begun = true;
+        tufts = yield* parts.hameenlinna.finPlants(group, world, { data, dist, heightAt, phone, mat: floor.own.mat });
+      }, `${data.name} plants`, () => ready() || (!begun && world.pending() > 0));
     }
     // young trees between the stems within 55 m of the lap, by two trees in three, as at Rapla (undergrowth.js)
     const T = data.trees;

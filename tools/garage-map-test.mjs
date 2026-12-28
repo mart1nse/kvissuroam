@@ -1,10 +1,10 @@
 // The garage of three countries (GARAGE_MAP in src/city.js, src/garagemap/): what is picked there is where DRIVE goes.
 // Run with the dev server on 5198, nothing drawn:
-//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,mark,place,other,malmi,riga,phone,plain]
+//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,mark,place,trip,other,malmi,riga,phone,plain]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
-const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,mark,place,other,malmi,riga,phone,plain').split(',');
+const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,mark,place,trip,other,malmi,riga,phone,plain').split(',');
 const browser = await chromium.launch();
 let bad = 0;
 const fail = (m) => { bad++; console.log('  FAIL', m); }, ok = (yes, m) => (yes ? console.log('  ok  ', m) : fail(m));
@@ -24,6 +24,23 @@ const onRoad = (p, ms = 90000) => until(p, () => window.__game?.mode === 'drive'
 const near = (x, z, r) => ({ x, z, r });
 const drives = (p, at) => until(p, ({ x, z, r }) => window.__game?.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) < r, at, 200000);
 const where = (p) => p.evaluate(() => [Math.round(__game.car.x), Math.round(__game.car.z), __game.mode].join());
+
+// (Martin, 28 Dec 2026: "clicked continue and it started loading again. just for a quick trip to the garage")
+if (only.includes('trip')) {
+  console.log('a quick trip to the garage from Häme Castle, reached straight from the start');
+  const p = await page('city=hameenlinna');
+  await p.click('#gmap [data-mark]'); await p.waitForTimeout(400); await p.click('#drive');
+  ok(await onRoad(p), 'at the castle');
+  for (const s of [1, 5]) {
+    await p.waitForTimeout(s * 1000); await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu'); await p.waitForTimeout(1200);
+    const t = Date.now(), a = (await where(p)).replace('menu', 'drive');
+    await p.click('#drive'); await onRoad(p);
+    const ms = Date.now() - t;
+    ok(ms < 2500 && (await where(p)) === a, `CONTINUE after ${s} s there: on the road in ${ms} ms, the car where it was`);
+  }
+  ok(await p.evaluate(() => __game.jobs.pending === 0), 'and nothing waits in the queue for good');
+  await p.context().close();
+}
 
 if (only.includes('picks')) {
   console.log('picks, keys and the way back (Tartu, a computer)');

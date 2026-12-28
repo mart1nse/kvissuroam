@@ -8,4 +8,4 @@ import { planWorld } from '../placeplan.js';
 import { layAreas } from '../tln/remasterkit.js';
 
 export const tartuPlacesWorld = (world) => planWorld(AREAS, PLAN, world);
-export const createTartuPlaces = (scene, world, o) => layAreas(AREAS, scene, world, { dir: 'tartu/bake/', rest: 1300, ...o });
+export const createTartuPlaces = (scene, world, o) => layAreas(AREAS, scene, world, { dir: 'tartu/bake/', ...o });

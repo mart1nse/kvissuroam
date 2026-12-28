@@ -3007,7 +3007,9 @@ async function boot() {
   crownStreets(world);                                       // a few old streets of stone stand higher in their middle (src/world/crown.js)
   settFeelStart(world);
   driveIns = DRIVE_IN && createHalls ? createHalls(scene, world, { shadows: !isTouch, touch: isTouch, wade: wadeSplash, busy: hallsWait }) : null;
-  remaster = BORN_NEW ? createMarks(scene, world, { shadows: !isTouch, stride: quality.terrainStride }) : HML ? createHmlPlaces(scene, world, { shadows: !isTouch }) : TALLINN || RPL_PREVIEW ? createRemaster(scene, world, { shadows: !isTouch }) : TOOME_PREVIEW ? createTartuPlaces(scene, world, { shadows: !isTouch }) : null;     // the places and streets made in Blender (src/world/tln/remaster.js; Helsinki's and Riga's: src/world/{hel,riga}/marks.js, Hämeenlinna's: src/world/hml/places.js)
+  // (a phone short of memory has the sights that its haze lets it see, and a street more; none is let go on a lap)
+  const sights = { shadows: !isTouch, near: tightPhone ? () => hazeEnd + 300 : null, keep: hallsWait };
+  remaster = BORN_NEW ? createMarks(scene, world, { ...sights, stride: quality.terrainStride }) : HML ? createHmlPlaces(scene, world, sights) : TALLINN || RPL_PREVIEW ? createRemaster(scene, world, sights) : TOOME_PREVIEW ? createTartuPlaces(scene, world, sights) : null;     // the places and streets made in Blender (src/world/tln/remaster.js; Helsinki's and Riga's: src/world/{hel,riga}/marks.js, Hämeenlinna's: src/world/hml/places.js)
   raeplats = TALLINN ? createRaeplats(scene, world, { shadows: !isTouch }) : null;     // the town hall's front and tower, the Christmas market (src/world/tln/raeplats.js)
   gates = TALLINN ? createGates(scene, world, { shadows: !isTouch }) : null;           // Viru gate's towers (src/world/tln/gates.js)
   toompea = TALLINN ? createToompea(scene, world, { shadows: !isTouch }) : null;       // Nevski cathedral (src/world/tln/toompea.js)

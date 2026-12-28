@@ -104,7 +104,7 @@ export function createCanopy(renderer, world, { phone = false, tight = false, su
     const m = p ? p.mesh.material : oneTree.clone();                   // (a picture each, the one program)
     // (a phone has no other shade of the trees than this picture: its crowns keep more of their thin places, or there is no edge to cut leaves out of, src/world/leafedge.js)
     m.uniforms.map.value = sp.farMat.map; m.uniforms.uRect.value = rect; m.uniforms.uLeaves.value = 1 - 0.25 * sp.leaves; if (LEAF_EDGE && phone) m.uniforms.uFull.value = 0.95;
-    return (pool[k] = { g, where, more, room, n: 0, half: Math.abs(sp.far.attributes.position.getX(0)), mesh: add(g, m, 0) });
+    return (pool[k] = { g, where, more, room, n: 0, half: sp.far.userData.half, mesh: add(g, m, 0) });
   }
   const flat = new THREE.BufferGeometry(); flat.setIndex(order); flat.setAttribute('position', quad);
   const gaps = add(flat, gapMat(), 1);

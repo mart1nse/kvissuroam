@@ -1,6 +1,6 @@
 // What the city map garage is drawn and moved with (src/garagemap/index.js): a small camera over a flat map on a plain 2D
 // canvas, the hand that drags and zooms it, a track as a ribbon in the air, and a row that is scrolled by finger, mouse or wheel.
-import { T } from './data.js';
+import { HOOK, T } from './data.js';
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 export const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -89,7 +89,7 @@ export function doze(on) { asleep = on; if (!on) for (const w of LOOPS) w(); }
 // a canvas that fills its box and is drawn while it is on the screen
 export function canvasLoop(cv, draw) {
   const ctx = cv.getContext('2d'); let id = 0, last = 0, off = false, w = 0, h = 0, px = 1;
-  const fit = () => { w = cv.clientWidth; h = cv.clientHeight; px = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * px); cv.height = Math.round(h * px); };
+  const fit = () => { w = cv.clientWidth; h = cv.clientHeight; px = Math.min(HOOK.calm ? 1.5 : 2, devicePixelRatio || 1); cv.width = Math.round(w * px); cv.height = Math.round(h * px); };
   const ro = new ResizeObserver(fit); ro.observe(cv);
   const go = (t) => {
     id = 0;

@@ -272,6 +272,15 @@ Checks: `node tools/tartu/malls-test.mjs [name] [touch] [only=drives|walls|roofs
 roofs), `node tools/freeze-profile.cjs route=<name> q=city=tartu` (and `touch`), `node tools/phone-lap-memory.cjs track=<name> q=city=tartu`,
 `node tools/coplanar.mjs public/data/tartu/bake <name>`.
 
+Nothing in one place twice (28 Dec 2026; Martin, in the door of the Old Prison beside Häme Castle: "flickering here. coming out of doors ... have seen some flickering in other insides too"). A card
+that finds two surfaces equally far off shows now one, now the other. There were two kinds: the house's recipe and the hall's both draw a doorway's sides (16 m2 of them in the prison), each file clean by
+itself; and inside one file a shop's sign lay in the plane of its wall, a lamp in its ceiling, one floor in another (280 m2 in Lõunakeskus, 180 in Tallinn's airport). So a hall's own surfaces are drawn 8 mm
+nearer to the eye than they stand (`NEARER` in `src/world/halllight.js`, four words in their program), and the files were put right by a tool, in all seven cities, without a new bake or new light:
+- `node --import ./tools/draw-nothing.mjs tools/same-place.mjs [city=] [hall ...] mend` (dev server, some 15 s a hall) goes to each hall in the game, lists every pair of faces that lie in one another as they stand there,
+  whichever files they come from, and with `mend` rewrites the bakes (`tools/apart.mjs`): what is drawn twice in one colour is left out, what lies on a larger face comes forward with all of its flat piece, 5 mm in a hall, 10
+  outside. Run it after EVERY bake of a hall or of the house round it, twice where the first run listed much. `HIDDEN` beside a pair: it does not flicker, one now lies behind the other for good.
+- In a recipe: two centimetres between what lies on a wall and the wall, never the same number for both; a lamp hangs a centimetre under its ceiling; a floor ends where the next begins.
+
 ### The same in another city (27 Dec 2026)
 
 A recipe says whose it is in `begin(..., city='hel')` (the map's folder: hel, hml, tln, prn, rpl, riga). Its ground is that map's, its two files go to

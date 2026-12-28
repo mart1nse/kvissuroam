@@ -197,6 +197,8 @@ export const STYLES = [
     sun: [1.0, 0.89, 0.70], sunK: 1.1, hemi: [0.92, 0.95, 0.90], ground: [0.66, 0.62, 0.50], hemiK: 1.55, air: [1.0, 0.94, 0.72],
     look: { steam: 0.5, river: 0.3, flood: 0.5, sunh: 24, amber: 0.15, sat: 0.78, green: 0.3, curve: 0.22, tsat: 0.5, autumn: 0.9, grain: 0.022, filmg: 0.7, vig: 0.55, dark: [0.030, 0.042, 0.030], light: [1.03, 1.0, 0.92] } },
   // after the rain: the front going off in grey and violet, the sky under it washed pink, and every stone of the streets wet
+  // (its look as Martin set it, 28 Dec 2026, "lets try new latvia defaults": darker by a quarter, the lamps half as strong, less steam and mist,
+  // calmer trees; every other value of his line is the page's own in LOOK_OPTS, src/main.js)
   { name: 'AFTER RAIN', own: 'riga',
     zen: [0.150, 0.215, 0.410], midA: [0.270, 0.325, 0.530], midS: [0.45, 0.37, 0.58], lowA: [0.48, 0.42, 0.61], lowS: [0.80, 0.49, 0.53],
     horA: [0.72, 0.52, 0.65], horS: [0.95, 0.63, 0.49], glow: [0.80, 0.42, 0.29],
@@ -207,7 +209,7 @@ export const STYLES = [
     great: [0, 0, 0, 0, 0, 0.5, 0.5, 1],
     fxB: [0.5, 0.4, 0], hazeA: [0.53, 0.49, 0.65], hazeS: [0.70, 0.48, 0.50], warm: [0.95, 0.68, 0.56], rose: [0.94, 0.70, 0.84],
     sun: [1.0, 0.80, 0.70], sunK: 0.78, hemi: [0.80, 0.84, 1.0], ground: [0.48, 0.45, 0.57], hemiK: 0.94, air: [0.95, 0.78, 0.86],
-    look: { sunh: 20, rain: 1, dof: 0, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.7, bow: 1, lamps: 2, leafy: 0.55, creep: 1, airdeep: 0.45, airlight: 0.85, roofmist: 0.9, steam: 0.9, river: 1, flood: 1, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.24, tsat: 1.1, feet: 0.8, curve: 0.36, dark: [0.010, 0.009, 0.032] } },
+    look: { sunh: 20, rain: 1, dof: 0.15, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.9, bow: 1, lamps: 1, leafy: 0.55, creep: 1, airdeep: 0.45, airlight: 0.85, roofmist: 0.7, steam: 0.7, river: 1, flood: 1, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.15, tsat: 0.7, feet: 0.95, curve: 0.36, dusk: 0.25, vig: 0.66, bgrain: 2, dside: 0.6, mdark: 0.25, wear: 0.05, dark: [0.010, 0.009, 0.032] } },
   // Riga '86: a slide out of a drawer: teal in the shadows, warm reds, faded whites, the film's own grain
   { name: 'RIGA 86', own: 'riga',
     zen: [0.22, 0.46, 0.58], midA: [0.46, 0.64, 0.68], midS: [0.62, 0.73, 0.70], lowA: [0.74, 0.78, 0.72], lowS: [0.90, 0.82, 0.70],

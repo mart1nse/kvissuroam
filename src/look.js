@@ -771,6 +771,11 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   let clouds = null;
   const spent = () => { if (!samples && !temporal && !rays && !wet && gl.invalidateFramebuffer) try { gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH); } catch { /* the depths are kept: no harm */ } };
   let on = true, glow = true, t = 0, aa = FXAA;
+  // Is the lens blur on? With the glow's rungs; and not on a wet street that has no mirror of its own (a phone, the lower rungs): the frame's
+  // alpha says there how wet the stones are, by which the lamps' streaks are laid, and only that mirror's last pass can put the distances
+  // in its place (src/wetmirror.js). The lamps on the stones stay, the blur gives way (28 Dec 2026, Riga's look with a little of it).
+  let warming = false;
+  const blurs = () => glow && look.dof > 0 && (warming || !wet || !(wet.rain > 0) || (wet.active && !!temporal?.on));
   const api = {
     get on() { return on; }, set on(v) { on = !!v; },
     // the glow follows the graphics level (applyFx in main.js): without it the finish is its one pass over the screen
@@ -842,7 +847,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       const was = renderer.getRenderTarget(), info = renderer.info, reset = info.autoReset, shadows = renderer.shadowMap.autoUpdate;
       // (the lens blur: on with the glow's rungs, as the streaks are; the distances are written while the frame is drawn)
       // (over a wet street the frame's alpha is the water's until its mirror is laid, which then puts the distances there: src/wetmirror.js)
-      const dof = glow && look.dof > 0, soaked = dof && !!wet && wet.active && !!temporal?.on;
+      const dof = blurs(), soaked = dof && !!wet && wet.active && !!temporal?.on;
       DOF.x = dof && !soaked ? 1 : 0; DOF.z = 1 + Math.max(0, look.droad ?? 2);
       const clearA = renderer.getClearAlpha(), clear0 = DOF.x > 0;
       if (clear0) renderer.setClearAlpha(0);
@@ -955,7 +960,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     drawOnly(scene, camera) {
       if (!on) { bare(scene, camera); return; }
       fit();
-      const was = renderer.getRenderTarget(), dof = glow && look.dof > 0;
+      const was = renderer.getRenderTarget(), dof = blurs();
       DOF.x = dof ? 1 : 0;
       const clearA = renderer.getClearAlpha();
       if (dof) renderer.setClearAlpha(0);
@@ -967,13 +972,13 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       const s = new THREE.Scene(), was = on, glowed = glow;
       const dof = look.dof, lens = look.lens, shade = temporal?.shade;
       if (temporal) temporal.shade = 1;
-      on = glow = true; look.dof = 1; look.lens = lens || 1;
+      on = glow = warming = true; look.dof = 1; look.lens = lens || 1;
       const cOn = clouds ? clouds.on : false, wOn = wet?.on, rain = wet?.rain;
       if (wet) { wet.on = true; wet.rain = 1; }
       if (air) air.warming = true;
       if (lamps) lamps.warm = true;
       if (clouds) { clouds.on = true; clouds.warming = true; }
-      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
+      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { warming = false; look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
       on = was; glow = glowed;
       return true;
     },

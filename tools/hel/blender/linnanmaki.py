@@ -8,6 +8,7 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import raketti  # noqa: E402
 from linna import (BLACK, BULB, CREAM, FONT, GOLD, GREEN, IRON, M, RED, SCRIPT, TAU, WARM, WHITE, YELLOW, around, barrel, blob, bulbring, bulbs, dim, disc, flag, hoop, mast,  # noqa: E402
                    outline, rail, word, zone)
 
@@ -275,14 +276,22 @@ for w0, w1, y0, y1 in ((1.25, 1.35, 55.6, 56.0), (1.35, 2.15, 56.0, 58.6), (2.15
     for i in range(4): c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[i]; e = T.turn((u, v), 90.0 * i); e.face('paint', [(-w0, w0, g + y0), (w0, w0, g + y0), (w1, w1, g + y1), (-w1, w1, g + y1)], MAG if y0 < 58 else dim(MAG, 1.12), (0, 1, (w0 - w1) / (y1 - y0)))
 T.box('paint', u - 1.75, u + 1.75, v - 1.75, v + 1.75, g + 59.5, g + 59.6, dim(MAG, 0.9)); flag(T, u, v, g + 59.6, 5.0, 0xe3dff0, 2.2, 1.3)
 for i in range(4): e = T.turn((u, v), 90.0 * i); word(e, 'RAKETTI', 0, 2.0, g + 57.15, 0.62, 0xffd0f0); bulbs(e, [(-2.1 + 0.42 * j, 2.17, g + 58.62) for j in range(11)], 0xffb8ec, 0.09, (0, 1, 0)); bulbs(e, [(0.99 * s, 0.99, g + 3 + 2.4 * j) for j in range(23) for s in (-1, 1)], 0xe9a0ff, 0.09, (0, 1, 0))
-yb = g + 25.0
-for i in range(4):                                                                             # (its ring: a white frame round the mast, four black seats to a side)
-    e = T.turn((u, v), 90.0 * i); d = e.small()
-    for h in (0.0, 1.9, 3.1): e.bar('paint', (-1.6, 1.6, yb + h), (1.6, 1.6, yb + h), 0.12, 0.12, WHITE)
-    for a in (-1.55, -0.5, 0.5, 1.55): d.bar('paint', (a, 1.6, yb), (a, 1.6, yb + 3.1), 0.07, 0.07, WHITE, 'az')
-    for a in range(4): x = -1.35 + 0.9 * a; e.box('paint', x - 0.34, x + 0.34, 1.7, 2.35, yb + 0.35, yb + 0.5, BLACK, ''); e.box('paint', x - 0.3, x + 0.3, 1.66, 1.84, yb + 0.5, yb + 1.5, BLACK, 'n'); d.bar('paint', (x, 2.0, yb + 1.45), (x, 2.3, yb + 0.6), 0.3, 0.1, 0xe07a28)
-    e.box('paint', -0.75, 0.75, 1.68, 1.74, yb + 2.0, yb + 2.7, MAG, ''); word(e, 'RAKETTI', 0, 1.75, yb + 2.22, 0.24, 0xffe0f4)
-    e.box('paint', -2.6, 2.6, 2.45, 2.6, g - 0.4, g + 1.1, 0xe8e4ec, 'b'); e.box('paint', -2.6, 2.6, 2.4, 2.65, g + 1.1, g + 1.22, MAG, '')
+# (its carriage moves and takes a car up: raketti.py. Here what stands: the low walls round its foot on the three sides without the car's deck, the floor the deck
+#  leaves behind, a ramp up to it from the north and the south with lit arrows, and arrows up the mast)
+for i in (0, 2, 3): e = T.turn((u, v), 90.0 * i); a, b = ((-1.6, 2.6), (-2.6, 1.6), (-2.6, 2.6))[(0, 2, 3).index(i)]; e.box('paint', a, b, 2.45, 2.6, g - 0.4, g + 1.1, 0xe8e4ec, 'b'); e.box('paint', a - 0.05, b + 0.05, 2.4, 2.65, g + 1.1, g + 1.22, MAG, '')
+e = T.turn((raketti.DECK[0] - O[0], raketti.DECK[1] - O[1])); h, R, y0, y1, lo = raketti.HALF, raketti.HALF + 2.8, raketti.PIT, raketti.REST, raketti.REST - 0.62; W = lambda P: [(raketti.DECK[0] + a, raketti.DECK[1] + b) for a, b in P]
+e.box('paint', -h - 0.02, h, -h - 0.02, h + 0.02, y0 - 0.7, y0, 0x2f2b38, 'b'); S.slab(W([(-h, -h), (h, -h), (h, h), (-h, h)]), y0)
+# (a ramp from the north and one from the south; the ground falls away to the west, so a low wall there from end to end)
+e.box('paint', -h - 0.32, -h - 0.1, -R, R, lo - 1.0, y1 + 0.5, 0xe8e4ec, 'b'); e.box('paint', -h - 0.36, -h - 0.06, -R - 0.04, R + 0.04, y1 + 0.5, y1 + 0.6, MAG, ''); S.solid(*W([(-h - 0.21, 0)])[0], 0, 0.13, R, y1 + 0.6)
+for P in ([(h, -h), (-h, -h), (-h, -R), (h, -R)], [(-h, h), (h, h), (h, R), (-h, R)]):
+    P = [tuple(q + (0.03 if q > 0 else -0.03) * (abs(q) == h) for q in p) for p in P]; Q = [(*p, y1 if i < 2 else lo) for i, p in enumerate(P)]; n = ((P[2][0] + P[3][0]) - (P[0][0] + P[1][0]), (P[2][1] + P[3][1]) - (P[0][1] + P[1][1])); l = math.hypot(*n); n = (n[0] / l, n[1] / l)
+    e.face('concrete', Q, 0x8d8798, (0.2 * n[0], 0.2 * n[1], 1)); S.slab(W(P), [(*w, q[2]) for w, q in zip(W(P[:3]), Q)])
+    r = e.turn((0, 0), math.degrees(math.atan2(-n[0], n[1])))                                # (v outwards here)
+    for j in range(3): m = h + 0.75 + 0.75 * j; Y = lambda v_: y1 + (lo - y1) * (v_ - h) / (R - h) + 0.02; [r.face('lamp', [(0, m - 0.45, Y(m - 0.45)), (s * 1.3, m, Y(m)), (s * 1.3, m + 0.22, Y(m + 0.22)), (0, m - 0.23, Y(m - 0.23))], (0xff7ae6, 0xc65bd8, 0x8a4ab8)[j], (0, 0.2, 1), True) for s in (-1, 1)]
+for s in (-1, 1): e.face('concrete', [(h, s * h, y1), (h, s * R, lo), (h, s * R, lo - 0.6), (h, s * h, lo - 0.6)], 0x8d8798, (1, 0, 0))
+e = T.turn((u, v), 90.0)
+for j in range(12): y = g + 5.5 + 4.2 * j; [e.face('lamp', [(0, 1.02, y + 0.8), (s * 0.7, 1.02, y), (s * 0.7, 1.02, y - 0.3), (0, 1.02, y + 0.5)], dim(0xff7ae6, 0.55 + 0.04 * j), (0, 1, 0), True) for s in (-1, 1)]
+S.solid(raketti.MAST[0] + 0.5, raketti.MAST[1], 0, 2.1, 2.6, g + 1.22); S.clear(*W([(-R - 1.5, -R - 9), (h + 1, -R - 9), (h + 1, R + 9), (-R - 1.5, R + 9)]))
 u, v = -177.2 - O[0], 7916.8 - O[1]; g = G(u, v)                                               # Panoraama: a smooth white shaft, a round cabin that turns as it climbs, its blue and white bowl lettered in red
 T.lathe('paint', u, v, [(1.25, g - 0.3), (1.05, g + 3), (1.0, g + 46.5)], 0xe9ecec, 14, False)
 for s in (-1, 1): T.bar('paint', (u + 1.08 * s, v + 0.25, g + 2), (u + 1.08 * s, v + 0.25, g + 46), 0.1, 0.14, 0xb9c0c4, 'az')
@@ -296,7 +305,8 @@ for j in range(2): around(T, 'LINNANMÄKI', u, v, 4.16, yb + 1.12, 0.6, 0xff5548
 T.lathe('paint', u, v, [(4.1, yb + 0.95), (4.14, yb + 1.0), (4.14, yb + 1.85), (4.25, yb + 1.95)], C2, 28, False); T.lathe('glass', u, v, [(4.25, yb + 1.95), (4.62, yb + 3.55)], 0x6f93a8, 28, False); T.lathe('paint', u, v, [(4.66, yb + 3.5), (4.74, yb + 3.65), (4.7, yb + 3.95), (1.1, yb + 4.5)], 0x9cc4de, 28, False); bulbring(T, u, v, 4.76, yb + 3.7, 42, WARM, 0.09)
 T.lathe('lamp', u, v, [(4.0, yb + 1.96), (4.0, yb + 2.1)], 0xffdf9e, 28, False)
 for i in range(14): a = TAU * i / 14; F.bar('paint', (u + 4.28 * math.cos(a), v + 4.28 * math.sin(a), yb + 1.95), (u + 4.65 * math.cos(a), v + 4.65 * math.sin(a), yb + 3.55), 0.09, 0.09, 0xdfe6ea, 'az')
-for q in ((-150.2, 7892.8, 3.5), (-205.8, 7774.0, 3.2), (-177.2, 7916.8, 2.7)): S.post(*q, 60.0)
+for q in ((-150.2, 7892.8, 3.5), (-177.2, 7916.8, 2.7)): S.post(*q, 60.0)
+S.post(*raketti.MAST, 1.3, raketti.FOOT + 59.6)
 S.post(-280.5, 7878.0, 10.6, c0 + 4)
 
 # ---- the old water tank, 65 m across: a drum of brown-red brick in two stages, piers round its foot, a garden on its roof; Linnunrata, the dark coaster, runs inside it

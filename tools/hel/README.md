@@ -151,6 +151,11 @@ haunted lane, games) and `linnasea.py` (Mustekala, Pilotti, the sea world, the s
 - After any of them: `python3 tools/hel/greenclear.py` (what the map plants on the new paving goes), `shops.py marks` (map shop signs inside the park go), `node tools/coplanar.mjs public/data/hel/bake linnagate` (and the
   others), `node tools/hel/marks-test.mjs only=park:`, `freeze-profile route=hellinna`.
 
+Raketti takes a car up (28 Dec 2026; Martin: "there is something that shoots you straight up. perhaps allow for the car to go onto it, and theen shoot to the air?"): `blender/raketti.py`
+(the carriage: deck, turning disc, flames; where they stand in `src/world/hel/raketti.json`), the ramps and the low wall in `linnanmaki.py`, the ride in `src/world/hel/raketti.js` (a count of three,
+40 m/s up, let go at 45 m, then speed the way the nose points once over the mast's head: 190 m off, 310 with gas). A height or a pace is a figure at the head of that file. After a change:
+`node --import ./tools/draw-nothing.mjs tools/hel/raketti-test.mjs only=ramps,ride` (and `only=round`, `cars`, `touch`), a minute each.
+
 Round the Central Station (24 Dec 2026, Martin's nine street pictures: "some more details around houses etc near helsinki train station"): `kaivokatu.py` (City-Center, Ylva's white house, the granite hotel),
 `asemaaukio.py` (Sokos and Vaakuna, the Post House, Vltava, the way down to the metro, the bus stops' roof), `asematori.py` (what stands on the squares: the tram stop's glass and railings, the garage ramp one drives
 down, bikes, planters, signs), `ateneum.py`, the National Theatre `teatteri.py` and the station's office wing beside it, a hotel now, `asemasiipi.py` (its map house is one with the station's, which `station.py` hides: whatever of that block neither draws is an empty lot). The square's east side is `rautatientori.py`: the casino, the Jugend house, the long cinema block, and the brown brick house that closes Kaivokatu; whole map houses are hidden

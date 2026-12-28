@@ -2848,6 +2848,7 @@ export class Lobby extends DurableObject {
       let id = me?.id;
       if (!id && tk) id = (await this.sign(`id.${tk.sid}`)).slice(0, 8);
       if (!id) id = crypto.randomUUID().slice(0, 8);
+      let was = me;                                // (what the drag strip kept on the old connection: challenges between cities)
       if (!me?.id) {
         // the same page's old connection, not closed yet: it is this one now. Same id: a lost connection
         // (quietly taken over). Same page id but another id: the tab was reloaded and its old socket lingers,
@@ -2856,7 +2857,7 @@ export class Lobby extends DurableObject {
           if (old === ws) continue;
           const oa = old.deserializeAttachment();
           if (!oa || oa.x || !((oa.id && oa.id === id) || (me?.pw && oa.pw === me.pw))) continue;
-          if (oa.id === id) { this.dropPose(old, id); this.shut(old, oa); try { old.close(1000, 'reconnected'); } catch { /* already closed */ } }
+          if (oa.id === id) { was = oa; this.dropPose(old, id); this.shut(old, oa); try { old.close(1000, 'reconnected'); } catch { /* already closed */ } }
           else this.release(old, oa, 1000, 'reconnected');
         }
       }
@@ -2888,7 +2889,7 @@ export class Lobby extends DurableObject {
       // (a spectator back on: the count of whom they watch)
       if (!ghost && (me?.on || '') !== on) this.watchTold([me?.on, on]);
       this.race.sendTo(ws);
-      this.drag.back(id, ws);
+      this.drag.back(id, ws, was);
       this.drag.sendTo(ws);
       return;
     }

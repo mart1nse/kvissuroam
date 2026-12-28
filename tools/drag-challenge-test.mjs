@@ -158,9 +158,10 @@ await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.drag().phase 
 assert.equal(await B.evaluate(() => __game.drag().lane), 1 - annLane, 'Bob in the lane kept for him');
 console.log(`3b) rematch taken with the DRAG STRIP button: Bob in lane ${1 - annLane}, the race on`);
 // (the photo finish's way of drawing only the two racers: everything back as it was after)
-const shown0 = await A.evaluate(() => __game.scene?.children?.filter((c) => c.visible).length ?? -1);
-assert.equal(await A.evaluate(() => __game.mp().only(new Set(), () => 7)), 7);
-assert.equal(await A.evaluate(() => __game.scene?.children?.filter((c) => c.visible).length ?? -1), shown0, 'all shown again after');
+// (in one go: something of the place may be built between two questions to the page)
+const [shown0, seven, shown1] = await A.evaluate(() => { const n = () => __game.scene?.children?.filter((c) => c.visible).length ?? -1; return [n(), __game.mp().only(new Set(), () => 7), n()]; });
+assert.equal(seven, 7);
+assert.equal(shown1, shown0, 'all shown again after');
 await B.keyboard.press('Backspace');
 await bigIs(A, /NO WINNER/, 90000);
 await A.waitForTimeout(4200);

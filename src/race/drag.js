@@ -41,6 +41,7 @@ import { CARS } from '../cars/specs.js';
 import { DRAG_NO_CARS, dragOut, SERIES_GAP } from './dragrules.js';
 import { jobs } from '../jobs.js';
 import { createDragTape } from './dragreplay.js';
+import { createFollow } from './dragfollow.js';
 import { THUMB } from '../net/people.js';
 import { NAMES, CITIES } from '../city.js';
 import { LAPS_STAY } from './driftboards.js';
@@ -72,6 +73,7 @@ const STUCK_S = 4;                          // the clutch dropped and the car no
 const RE_WAIT = 30000;                       // ms a rematch question stands (asked, or to answer)
 const CH_WAIT = 30000;                       // ms a challenge stands (asked, or to answer)
 const HERE = COURSE.city;                    // (the strip's city)
+const NEXT_WAIT = 165000;                    // ms a race that comes after somebody's run is waited for (worker/drag.js DUE_KEEP, and a little)
 const AWAY_WAIT = 150000;                    // ms a yes from the other city has to get here (a new page, the map to load)
 // m away from the strip after a run: its figures on the panel and the race's outcome go (Martin 28 Nov: "let the drag
 // results stay for a longer time", it was 260 m, a few seconds' roll-out past the finish), and half a minute at least
@@ -172,7 +174,7 @@ function linePose(car, lane) {
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
 // goAway(city, k): over to that city's strip, a challenge from there taken (its key k: src/race/dragcall.js does the same where a city has no strip)
 // onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
-export function createDrag({ makeStrip, makeWear = null, world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, goAway = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false, knock = null, phone = touch }) {
+export function createDrag({ makeStrip, makeWear = null, world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, inGarage = () => false, goStrip = null, goAway = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false, knock = null, phone = touch }) {
   const strip = makeStrip({ world, scene, shadows, sound: knock, phone });
   // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
   const lineGroup = makeWear ? new THREE.Group() : null;
@@ -185,12 +187,13 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     choose: false,          // on the line and asked what for (COURSE.choose): nothing is said to the server yet
     solo: false,            // PRACTICE RUN picked there: a lane of our own, nobody paired with it
     said: false,            // the server told that we hold the lane (once the place around the line is ready)
+    next: null,             // a challenge taken while one of the two is on a run: whom we race after it, by itself { id, name, on (it is theirs), at }
     callUntil: 0,           // come over from the other city after a yes to its challenge: our lane not said until its answer
     tA: 0, carA: 0, red: false, leave: null, prev: null, t: {}, v: {}, foul: false, dnf: false, res: null, lanes: [null, null], pairs: [],
     feedT: 0, lastD: 0, lastV: 0, stagedD: 0,
     series: null,           // the running score with the one we last raced: { opp (name, lower case), name, me, them, at }
   };
-  // (a race of two: { id, lane, name, res } of the other driver; feed: their place as last heard, see dragPose)
+  // (a race of two: { id, lane, name, res } of the other driver; feed: their place as last heard and as drawn, dragfollow.js)
   const feed = new Map();
   // the others' runs seen on the tree (anyone's: practice or a race), by lane: { go, red, done, win }
   const shown = [null, null];
@@ -375,6 +378,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     else if (b.dataset.re === 'chyes') answerChallenge(true);
     else if (b.dataset.re === 'chno') answerChallenge(false);
     else if (b.dataset.re === 'chx') takeBack();
+    else if (b.dataset.re === 'nx') leaveNext();
     else if (b.dataset.re === 'ku') {
       const id = st.duel?.id;
       if (!id || !mp?.kudos(id)) return;
@@ -925,6 +929,12 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     st.chOut = null;
     if (c) mp?.dragSend({ t: 'drag', op: 'chx', id: c.id });
   }
+  // the race that was to come after a run (st.next) called off by us
+  function leaveNext() {
+    const n = st.next;
+    st.next = null;
+    if (n) mp?.dragSend({ t: 'drag', op: 'chx', id: n.id });
+  }
   // theirs answered: yes waits for the server, which puts both on their lines ('chgo')
   function answerChallenge(yes) {
     const c = st.chIn;
@@ -1012,17 +1022,23 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     const at = st.car && Math.hypot(st.car.x - MID[0], st.car.z - MID[1]) < NEAR_M;
     const runs = st.phase === 'tree' || st.phase === 'run' || st.jump;
     const chal = !!st.chIn && canDrive && !runs;
-    const sent = !chal && !!st.chOut && canDrive && !runs;
+    const res = st.phase === 'done' && !!st.duel?.res && !st.jump && st.wonOff !== st.run;
+    // (our challenge taken, its driver on the way for a minute or two: the result of the race just driven first)
+    const sent = !chal && !!st.chOut && canDrive && !runs && !(st.chOut.way && res);
     const asked = !chal && !sent && st.reFrom && canDrive && at && (st.phase === 'done' || st.phase === 'off' || st.choose) && !st.jump;
-    const over = !chal && !sent && !asked && st.phase === 'done' && st.duel?.res && !st.jump && st.wonOff !== st.run;
+    const over = !chal && !sent && !asked && res;
+    // (a race that comes by itself after somebody's run: said until it does; on the result card too, below)
+    if (st.next && now - st.next.at > NEXT_WAIT) st.next = null;
+    const next = !chal && !sent && !asked && !over && !!st.next && canDrive && !runs;
     const ready = holding();
     let key = '';
     if (ready) key = `r${st.run}`;
     else if (chal) key = `c${st.chIn.id}`;
     else if (sent) key = `s${st.chOut.id}${st.chOut.way ? 'w' : ''}`;
     else if (asked) key = `q${st.reFrom.id}`;
-    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}${kuState()}${seriesWith(st.duel.name)}`;     // (judged again when the other's figures come late)
-    if (key === wonKey) { if (key && 'csq'.includes(key[0]) && now - fitAt > 400) fitAsk(now); return; }
+    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}${kuState()}${seriesWith(st.duel.name)}|${st.next?.id || ''}`;     // (judged again when the other's figures come late)
+    else if (next) key = `n${st.next.id}${st.next.on ? 'o' : ''}`;
+    if (key === wonKey) { if (key && 'csqn'.includes(key[0]) && now - fitAt > 400) fitAsk(now); return; }
     wonKey = key;
     won.classList.toggle('hidden', !key);
     won.style.top = '';
@@ -1060,11 +1076,19 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       fitAsk(now);
       return;
     }
+    if (next) {
+      won.className = 'ask sent';
+      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.next.name || 'THE OTHER DRIVER')}</b> ${st.next.on ? 'IS ON A RUN' : 'IS HERE'} · YOU RACE NEXT</p>
+        <div class="btns"><button data-re="nx" class="no">CALL IT OFF</button></div>`;
+      fitAsk(now);
+      return;
+    }
     won.className = st.win ? 'win' : 'loss';
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
     won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.verdict === 'NO RESULT' ? 'NO RESULT' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
       ${scoreBlock(st.duel.name) || `<p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${kuBtn()}</p>`}
-      <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay" aria-label="Replay">▶<i> REPLAY</i></button>' : ''}${touch && lastSlip ? '<button class="no sl" data-re="slip">SLIP</button>' : ''}<button class="no" data-re="new" aria-label="New opponent">NEW<i> OPPONENT</i></button></div>`;
+${st.next ? `<p class="by nx"><b>${escapeHtml(st.next.name || 'THE OTHER DRIVER')}</b> IS HERE · YOU RACE NEXT</p>` : ''}
+      <div class="btns col">${st.next ? '' : '<button data-re="ask">↺ REMATCH</button>'}${canReplay() ? '<button class="rp" data-re="replay" aria-label="Replay">▶<i> REPLAY</i></button>' : ''}${touch && lastSlip ? '<button class="no sl" data-re="slip">SLIP</button>' : ''}${st.next ? '<button class="no" data-re="nx">CALL IT OFF</button>' : '<button class="no" data-re="new" aria-label="New opponent">NEW<i> OPPONENT</i></button>'}</div>`;
   }
   function showAsk() {
     ask.classList.remove('hidden');
@@ -1230,6 +1254,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     if (m.op === 'welcome') {
       // (online again, or the server restarted: it hears the lanes from the pages again; who holds one comes next)
       st.lanes = [null, null]; st.pairs = []; paired.clear();
+      st.next = null;         // (said again where it still stands: worker/drag.js back)
       if (st.phase === 'line' && st.said) mp?.dragSend(inMsg());
       // (and whom we last raced: a restart forgets it, and a REMATCH asked after went nowhere, 3 Dec 2026)
       if (st.lastOpp) mp?.dragSend({ t: 'drag', op: 'last', id: st.lastOpp });
@@ -1244,7 +1269,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       }
     } else if (m.op === 'lanes' && Array.isArray(m.p)) {
       // the races on the strip, a pair of lanes each; ours is st.lanes (none: both empty)
-      const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w, g: !!x.g, s: !!x.s } : null);
+      const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w, g: !!x.g, s: !!x.s, u: !!x.u } : null);
       st.pairs = m.p.slice(0, 100).filter(Array.isArray).map((p) => [one(p[0]), one(p[1])]);
       st.lanes = st.pairs.find((p) => p[0]?.id === mp?.id || p[1]?.id === mp?.id) || [null, null];
       paired.clear();
@@ -1313,21 +1338,35 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
     } else if (m.op === 'chx' && typeof m.id === 'string') {
       if (st.chIn?.id === m.id) { toast(`${(st.chIn.name || 'THEY').toUpperCase()} TOOK THE CHALLENGE BACK`, 2200); st.chIn = null; }
     } else if (m.op === 'chno' && typeof m.id === 'string') {
-      st.callUntil = 0;           // (the challenge we came over for is gone: on the line as for a practice)
-      const nm = String(m.name || mp?.nameOf(m.id) || st.chOut?.name || 'THEY').toUpperCase();
-      const why = m.why === 'strip' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : m.why === 'busy' ? `${nm} IS BUSY · TRY AGAIN SOON` : m.why === 'cannot' ? `${nm} CANNOT DRAG RACE HERE` : m.why === 'car' ? `${nm} IS IN AN ELECTRIC CAR · NO DRAG RACE` : m.why === 'gone' ? `${nm} IS GONE` : `${nm} SAID NO${st.chOut?.re ? ' TO A REMATCH' : ''}`;
+      // (one we said yes to: come over for it, waited for as the next race, or its lanes kept for both of us already. Whatever became
+      // of it is said: until 28 Dec 2026 the one who had come from another city found BUSY and stood there with no word)
+      const ours = st.chOut?.id !== m.id && (now < st.callUntil || m.id.startsWith('x:') || st.next?.id === m.id || st.lanes.some((l) => l?.id === m.id));
+      if (st.next?.id === m.id) st.next = null;
+      if (ours || st.chOut?.id === m.id) st.callUntil = 0;           // (the challenge we came over for is gone: on the line as for a practice)
+      const nm = String(m.name || mp?.nameOf(m.id) || (ours ? 'THE ONE WHO ASKED' : st.chOut?.name || 'THEY')).toUpperCase();
+      const why = m.why === 'strip' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : m.why === 'busy' ? `${nm} IS BUSY · TRY AGAIN SOON` : m.why === 'cannot' ? `${nm} CANNOT DRAG RACE HERE` : m.why === 'car' ? `${nm} IS IN AN ELECTRIC CAR · NO DRAG RACE` : m.why === 'gone' ? `${nm} IS GONE` : m.why === 'back' ? `${nm} TOOK THE CHALLENGE BACK` : m.why === 'left' ? `${nm} LEFT THE LINE` : `${nm} SAID NO${st.chOut?.re ? ' TO A REMATCH' : ''}`;
       if (st.chOut?.id === m.id) { st.chOut = null; toast(why, 2600); }
-      else if (m.why === 'strip' || m.why === 'gone') toast(why, 2600);         // (our yes, too late or with the strip in use)
+      else if (ours || m.why === 'strip' || m.why === 'gone') toast(why, 4500);         // (our yes, too late or with the strip in use)
+    } else if (m.op === 'chnext' && typeof m.id === 'string') {
+      // a challenge taken, and one of the two on a run: the race of the two comes after it, by itself ('chgo'; Martin 28 Dec 2026)
+      st.callUntil = 0;
+      st.chIn = null; st.chOut = null; st.reFrom = null;
+      if (st.reAsked) { st.reAsked = null; if (st.phase === 'line') otherText(); }
+      st.next = { id: m.id, name: String(m.name || mp?.nameOf(m.id) || ''), on: !!m.on, at: now };
     } else if (m.op === 'chgo' && typeof m.id === 'string' && (m.l === 0 || m.l === 1)) {
       // a challenge taken: the server keeps lane l for us, onto its line from wherever we are
       st.callUntil = 0;
-      st.chIn = null; st.chOut = null; st.reAsked = null; st.reFrom = null;
+      st.chIn = null; st.chOut = null; st.reAsked = null; st.reFrom = null; st.next = null; st.solo = false; st.autoP = 0;
       const lanes = [null, null];
       lanes[m.l] = { id: mp?.id, name: '', run: '', w: true };
       lanes[1 - m.l] = { id: m.id, name: String(m.name || ''), run: '', w: true };
       st.lanes = lanes;
-      // (busy since our challenge or our yes, a race or a stage run, watching, the garage: not pulled out of it)
-      if (!free()) { mp?.dragSend({ t: 'drag', op: 'out' }); toast('DRAG CHALLENGE OFF · YOU ARE BUSY', 2400); return; }
+      // (in the garage: the lane kept, the other told we change car, and DRIVE goes onto that line, as garage() has it)
+      if (inGarage()) { mp?.dragSend({ t: 'drag', op: 'hold' }); st.phase = 'off'; st.held = true; st.pin = null; return; }
+      // (our own run's replay still up: over, as ACCEPT does it)
+      if (replaying()) leaveReplay?.();
+      // (busy since our challenge or our yes, a race or a stage run, watching: not pulled out of it)
+      if (!free()) { mp?.dragSend({ t: 'drag', op: 'out', why: 'busy' }); toast('DRAG CHALLENGE OFF · YOU ARE BUSY', 2400); return; }
       const ok = goStrip ? goStrip(m.l) : goLine(st.car, false, false, m.l);
       if (!ok || st.phase !== 'line' || st.lane !== m.l) mp?.dragSend({ t: 'drag', op: 'out' });
     } else if (m.op === 'reno' && typeof m.id === 'string' && m.why === 'lost') {
@@ -1340,7 +1379,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
         if (st.phase === 'line') otherText();
       }
     } else if (m.op === 'reno' && typeof m.id === 'string') {
-      if (st.reAsked?.id === m.id) { st.reAsked = null; toast(`${String(m.name || 'THE OTHER DRIVER').toUpperCase()} SAID NO TO A REMATCH`, 2400); if (st.phase === 'line') otherText(); }
+      if (st.reAsked?.id === m.id) { st.reAsked = null; toast(`${String(m.name || 'THE OTHER DRIVER').toUpperCase()} ${m.why === 'next' ? 'RACES SOMEBODY ELSE NEXT' : 'SAID NO TO A REMATCH'}`, 2400); if (st.phase === 'line') otherText(); }
     } else if (m.op === 'res' && m.r && typeof m.r === 'object') {
       const k = shown.findIndex((s) => s && s.id === m.id && s.run === m.run);
       if (k >= 0) { shown[k].red = !!m.r.red; shown[k].res = m.r; }
@@ -1365,25 +1404,27 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
   // their place 30 times a second, in a race of two (or anyone's we hear): [d, w, speed, acceleration, server ms, red light, yaw off the strip's]
   function heard(id, a) {
     if (!Array.isArray(a) || a.length < 5 || !a.every(Number.isFinite)) return;
-    feed.set(id, { d: a[0], w: a[1], v: a[2], acc: a[3], at: a[4], red: !!a[5], yaw: Number.isFinite(a[6]) && Math.abs(a[6]) <= 3.2 ? a[6] : 0, seen: performance.now() });
+    let f = feed.get(id);
+    if (!f) feed.set(id, f = createFollow(FINISH, FEED_LOST));
+    f.hear(a[0], a[1], a[2], a[4], Number.isFinite(a[6]) && Math.abs(a[6]) <= 3.2 ? a[6] : 0, performance.now());
     if (a[5]) for (const s of shown) if (s && s.id === id) s.red = true;
     if (st.duel?.id === id && a[5] && !st.duel.red) st.duel.red = true;
   }
-  // the other driver's car drawn where it is now on the strip, from the last feed and its speed (multiplayer.js)
+  // the other driver's car, `f`, moved on to this frame (src/race/dragfollow.js); false: nothing of theirs to go by
+  const followed = (f) => !!mp && f.step(mp.frameMs(), mp.frameNow());
+  // their car drawn where it is now on the strip, from their feed (multiplayer.js: p its ordinary place, written over)
   // (the feed's d is the nose, the pose the car's own place: drawn at the nose it was a car's length ahead of the
   // true gap, 2 Dec; spec: theirs)
+  // (their feed gone quiet halfway down the strip (a deploy or a blip, theirs or ours): carried on at its last speed
+  // for up to FEED_LOST s, not stood still and left behind until it comes again, Martin 3 Dec 2026)
   function dragPose(id, p, spec = null) {
     const f = feed.get(id);
-    // (their feed gone quiet halfway down the strip (a deploy or a blip, theirs or ours): carried on at its last speed
-    // for up to FEED_LOST s, not stood still and left behind until it comes again, Martin 3 Dec 2026)
-    const off = !!f && f.d < FINISH && f.v > 5;
-    if (!f || performance.now() - f.seen > (off ? FEED_LOST * 1000 : 600) || !mp) return false;
-    const age = Math.min(off ? FEED_LOST : 0.35, Math.max(0, (mp.serverNow() - f.at) / 1000)), a = Math.min(0.35, age);
-    const n = f.d + f.v * age + f.acc * a * (age - a / 2);
+    if (!f || !followed(f)) return false;
     // (turned as theirs is: on the line up to LINE_YAW either way, Martin 2 Dec "cars do not appear to be in the same line";
     // sideways in a drift too, its foremost corner where the feed says, 4 Dec)
-    const q = spec?.wheelbase ? crossPose(n, f.w, f.yaw, spec) : (([x, z]) => ({ x, z, yaw: STRIP_YAW + f.yaw }))(D.at(n, f.w));
-    p[0] = q.x; p[1] = q.z; p[3] = q.yaw;
+    const q = spec?.wheelbase ? crossPose(f.d, f.w, f.yaw, spec) : (([x, z]) => ({ x, z, yaw: STRIP_YAW + f.yaw }))(D.at(f.d, f.w));
+    const k = f.share, dy = q.yaw - p[3];
+    p[0] += (q.x - p[0]) * k; p[1] += (q.z - p[1]) * k; p[3] += (dy - 2 * Math.PI * Math.round(dy / (2 * Math.PI))) * k;
     return true;
   }
   // The photo finish's two cars, from both runs' figures as both pages have them (ours as sent: the same numbers on
@@ -1406,8 +1447,8 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
   function oppD() {
     const f = st.duel && feed.get(st.duel.id);
     if (!f || !mp) return null;
-    const age = Math.min(0.35, Math.max(0, (mp.serverNow() - f.at) / 1000));
-    return f.d + f.v * age + 0.5 * f.acc * age * age;
+    followed(f);
+    return f.d;
   }
 
   // into the bottom left corner of the picture, copied out at once (before the frame is drawn over it), then a small
@@ -1572,8 +1613,8 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
       if (st.choose && st.phase === 'line') {
         if (now - threeAt > 500) showThree(now);
         // (a question or our own challenge up in the middle of the screen: the panel waits under it; and nothing to choose while the
-        // challenge we came over for has no answer yet)
-        const up = !!st.chOut || !!st.chIn || !!st.reFrom || now < st.callUntil;
+        // challenge we came over for has no answer yet, or its race comes after a run of theirs)
+        const up = !!st.chOut || !!st.chIn || !!st.reFrom || !!st.next || now < st.callUntil;
         if (up !== ask.classList.contains('hidden')) ask.classList.toggle('hidden', up);
       }
       strip.update(car, look);
@@ -1740,7 +1781,7 @@ export function createDrag({ makeStrip, makeWear = null, world, scene, place, to
         if (st.feedT <= 0) {
           st.feedT = 1 / FEED_HZ;
           const v = car.vx, acc = dt > 0 ? (v - st.lastV) / dt : 0;
-          mp.dragFeed([+d.toFixed(2), +w.toFixed(2), +v.toFixed(2), +Math.max(-15, Math.min(15, acc)).toFixed(1), Math.round(mp.serverNow()), st.red ? 1 : 0, +(((car.yaw - STRIP_YAW + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI).toFixed(3)]);
+          mp.dragFeed([+d.toFixed(2), +w.toFixed(2), +v.toFixed(2), +Math.max(-15, Math.min(15, acc)).toFixed(1), Math.round(mp.frameNow()), st.red ? 1 : 0, +(((car.yaw - STRIP_YAW + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI).toFixed(3)]);
         }
       }
       st.lastV = car.vx;

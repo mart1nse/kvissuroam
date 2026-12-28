@@ -2682,6 +2682,8 @@ body.touch #dragwin.ask { top: max(30%, 112px); }
 #dragwin.ready .by { animation: dragready .9s ease-in-out infinite alternate; }
 @keyframes dragready { to { opacity: .45; } }
 #dragwin .by { margin: 6px 0 0; font: 800 clamp(16px, 1.9vw, 26px) ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--sun); text-shadow: 0 0 10px rgba(255, 212, 94, .6); }
+#dragwin .by.nx { margin: 0 0 12px; font-size: clamp(12px, 1.2vw, 16px); }
+#dragwin .by.nx b { color: #fff; }
 #dragwin .vs { margin: 6px 0 12px; font-size: 13px; letter-spacing: .2em; color: #e8d9ff; }
 #dragwin.ask .vs { margin: 0 0 12px; font-size: clamp(15px, 1.6vw, 20px); letter-spacing: .14em; }
 #dragwin.sent { top: max(12%, 90px); padding: 8px 20px 10px; }

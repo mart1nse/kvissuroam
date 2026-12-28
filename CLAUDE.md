@@ -2902,6 +2902,12 @@ code (`src/race/drag.js`, `worker/drag.js`), and what differs is in two places a
   switch that changes how the car drives (`LAPS_STAY`) sends its run with `nb`: judged, in the history, on no board. `node --import ./tools/draw-nothing.mjs tools/drag-board-test.mjs`, two minutes.
 - A driver on either strip can challenge one in any other city: the yes is a page change onto that strip's line (`dch` in the address), where nothing is chosen while the challenge waits for its answer (`expectCall`).
   A page that does not know the asking city says no by itself. `node --import ./tools/draw-nothing.mjs tools/drag-cities-test.mjs`, four minutes.
+- Whoever asked is kept for the one who said yes (28 Dec 2026; Martin, come over from Tartu: "went there and was not placed with the person. when i clicked wait for others, i was put together with the inital
+  requestor": the asker had been paired with somebody who pulled in meanwhile, and nothing was said). `promised` in `worker/drag.js`: nobody else is put opposite them, so every new way of pairing asks it.
+  Where one of the two is on a run all the same they race next by themselves (`due`, `settle`; the page's `st.next`), and a challenge that comes to nothing always says why. All cases: `drag-scenarios-test`
+  (N1 on), with real pages `node --import ./tools/draw-nothing.mjs tools/drag-next-test.mjs only=<part>` (a minute and a half each, two at once at most: a page is some 2 GB).
+- The other car of a race of two is drawn by `src/race/dragfollow.js` (the same day; "other car in drag can be hitchy"): how far it really got between its page's messages, not the speed it says, as a slow page
+  drives in slow motion. On a real page it went back 145 times in one run before, once since. `node tools/drag-follow-test.mjs` (a second) after any change to the feed or to it.
 - Whoever stands on a line and still chooses is in no pair and not known to the server: others see them, `crowded` in drag.js leaves them out where they stand in one's own place.
   While somebody waits there the panel has that race and a practice run alone, no choosing of others (Martin, the same evening); a button that moves there takes no click for its first 0.4 s (`showThree`). `node --import ./tools/draw-nothing.mjs tools/drag-choose-test.mjs`, a minute.
 - The rubber worn into both lanes at the start (`src/race/malmirubber.js`; `?dragrubber=0`; Martin, the same night: "I like the" Ahvenisto "drift marks perhaps use that approach") is one grey picture that darkens the runway, made

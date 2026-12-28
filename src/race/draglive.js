@@ -41,8 +41,8 @@ export function dragRows(pairs, runs, now, me, near) {
   for (const p of pairs || []) {
     const h = p.filter(Boolean);
     if (!h.length) continue;
-    // (s: alone for a practice run, about to begin)
-    if (h.some((x) => x.run || x.s)) { prog.push({ k: h.length === 2 ? 'run' : 'solo', l: h }); h.forEach((x) => busy.add(x.id)); }
+    // (s: alone for a practice run, about to begin; u: for the one they challenged, who is on the way)
+    if (h.some((x) => x.run || x.s)) { prog.push({ k: h.length === 2 ? 'run' : h[0].u && !h[0].run ? 'next' : 'solo', l: h }); h.forEach((x) => busy.add(x.id)); }
     else if (h.length === 2) { prog.push({ k: h.some((x) => x.w) ? 're' : 'line', l: h }); h.forEach((x) => busy.add(x.id)); }
     else if (h[0].w) { prog.push({ k: 're', l: h }); busy.add(h[0].id); }
     else wait.push({ id: h[0].id, name: h[0].name, me: h[0].id === me, lane: p[0] ? 0 : 1 });
@@ -151,7 +151,7 @@ export function createDragLive({ mp, finish, place: where = 'ÜLENURME', mark = 
         t: x.nc ? '' : why(x) ? '' : f3(x.et),
         x: x.nc ? '<i>NOT COUNTED</i>' : why(x) ? `<i>${why(x)}</i>` : i === 1 ? gap : '' })));
     }
-    const tag = r.k === 'run' ? 'RACING' : r.k === 'solo' ? 'PRACTICE' : r.k === 'line' ? 'LINED UP' : 'REMATCH';
+    const tag = r.k === 'run' ? 'RACING' : r.k === 'solo' ? 'PRACTICE' : r.k === 'next' ? 'CHALLENGE' : r.k === 'line' ? 'LINED UP' : 'REMATCH';
     const w = r.l.find((x) => x.id !== mp.id && !x.w) || r.l.find((x) => x.id !== mp.id);
     // (two drivers again after a race of theirs: the series so far)
     const sc = r.l.length === 2 ? scoreOf(r.l[0].name, r.l[1].name, performance.now()) : null;

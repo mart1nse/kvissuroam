@@ -404,3 +404,10 @@ meets: heights, solids, rows and kerb lines stay in the game's own code, and onl
 After a change to a hand-made place by the lap: `node tools/tartu/forge-dump.mjs <dir> city=tallinn at=pirita`, then `CITY=tallinn <venv python> tools/tartu/blender/forge.py <dir> --only <key>`,
 then `node tools/tartu/forge-check.mjs city=tallinn`. Then the lap itself: `node tools/tln-parity.mjs area=lap` in parts, `area=velo`, `prove=1`, `node tools/pirita-audit.cjs`
 (a second lap builds nothing), `node tools/drawn-lap.cjs q=city=tallinn`.
+
+## A house drawn twice (28 Dec 2026)
+Martin, of Stockmann's brick strips and of Linnahall's helipad: "flickering heavily". What a recipe draws over a house of the map goes only while the map's own walls there are hidden, or both lie in one plane:
+- `houses` in `remaster.json` hides the colour survey's points (`public/data/tln/walls.json`) within 30 m of the house's middle, and each triangle goes to the nearest point. A large house may have a point further off, round
+  which its walls stay: it gets a line of its own there (Stockmann, Postimees). Two houses can bear one number: then `reach` keeps the line to its own (SKYON's foot).
+- What a place's code still draws itself (`linnahalltop.js`) asks `LH_BLEND` or the like before it lays anything where Blender's paving is now.
+- `tools/same-place.mjs` lists such pairs for the halls.

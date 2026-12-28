@@ -18,7 +18,10 @@ const bad = ['nigger', 'NiGgA', 'n1gg3r', 'n i g g e r', 'xXniggaXx', 'Neeger', 
   'Runkkari', 'runkku', 'Huora', 'huoranpenikka', 'hintti', 'Hinttari', 'kyrpä', 'Pillu', 'perseennuolija', 'lutka', 'raiskaaja', 'hevonvittu',
   // Latvian (27 Dec)
   'Nēģeris', 'negeris', 'nēģeri', 'nēģers', 'žīds', 'čangalis', 'dirsa', 'Dirsā', 'dirst', 'Pimpis', 'p1mpis', 'pimpja galva', 'Mauka', 'kuce', 'Kuces',
-  'peža', 'Pežu', 'pautsitējs', 'izdrāzt', 'atpisies', 'pisies', 'sūds', 'Sūdi', 'Sūdabrālis', 'pidars', 'pidaras', 'nahuj', 'pohuj', 'huj', 'jobans', 'bļaģ, nahuj'];
+  'peža', 'Pežu', 'pautsitējs', 'izdrāzt', 'atpisies', 'pisies', 'sūds', 'Sūdi', 'Sūdabrālis', 'pidars', 'pidaras', 'nahuj', 'pohuj', 'huj', 'jobans', 'bļaģ, nahuj',
+  // vitu at the beginning of a word (28 Dec), and the names seen on the boards
+  'vitu', 'Vitu', 'VITU', 'vitu kollane kreem', 'vituwheels', 'VituWheels', 'v1tu', 'v i t u', 'v.i.t.u', 'vituuu', 'witu', '69vitu', 'suur vitu', 'SuurVitu', 'vitupea', 'vitukas', 'vitud',
+  'neekeri', 'türaneekeri2', 'NEEKERIT', 'n e e k e r i', 'neek3ri', 'neeeekeri', 'neekerit'];
 const good = ['Montenegro', 'Montenegrin', 'Negroni', 'Nigeria', 'Niggle', 'niggardly', 'spicy', 'Raccoon', 'Tycoon',
   'Cocoon', 'Hachiko', 'Hachi', 'Khachapuri', 'Clarissa', 'Japan', 'Japp', 'Moskalenko', 'Gogol', 'mustikas', 'Zhidkiy',
   'дочурка', 'Kuklus', 'Snickers', 'Wogan', 'Dagobert', 'Heebie', 'hats', 'spits', 'antiblack', 'multiblade', 'whittler',
@@ -29,6 +32,8 @@ const good = ['Montenegro', 'Montenegrin', 'Negroni', 'Nigeria', 'Niggle', 'nigg
   // Finnish (27 Dec); perkele and saatana as kurat
   'Perkele', 'Saatana', 'Helvetti', 'Rissanen', 'Ryssälä', 'Paasikivi', 'Virtanen', 'Räikkönen', 'Häkkinen', 'Mutanen', 'Paskala', 'Pilli', 'Hintsa',
   'tupenis', 'negrasos', 'negrust',   'sovittu', 'tarvittu', 'huvittunut', 'ravittu', 'selvitetty', 'maukas', 'kuusipäivä', 'kaapissa', 'esittäjä', 'penisilliini', 'Kulli', 'Vitus', 'Huovinen',
+  // vitu inside or at the end of a word, and real names that begin with it (28 Dec)
+  'pilvitu', 'Pilvitu', 'PILVITU', 'pilvitu taevas', 'Vitus Bering', 'VitusBering', 'Vitusson', 'Vitucci', 'Vitullo', 'Vituzzo', 'vituperate', 'Vito', 'Vitali', 'A B C', 'V I P',
   // Latvian (27 Dec); velns and bļāviens too
   'Velns', 'Bērziņš', 'Kalniņš', 'Ozoliņš', 'Jānis', 'Krišjānis', 'negribu', 'Negriez', 'pakāpeniski', 'paskats', 'paskaties', 'šļūtene', 'kucēns',
   'sūdzība', 'suds', 'Drazas', 'bļāviens', 'Pistole', 'Kučera', 'Sushi Töölö', 'küsi', 'fuksia'];

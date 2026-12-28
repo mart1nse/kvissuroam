@@ -1049,6 +1049,10 @@ resources, even better if they take less"; of the ten "i think all are good idea
   (`src/rays/canopy.js`), without rays in the air, for 1 to 3 % of a frame. Before, a page without the sun's own shadow stood in full sun under its trees.
 - A phone's bottom rungs take the ground's light form too (`FINE` in `applyFx`): 5 to 14 % of a frame there, the same picture. Not Riga's.
 
+- Where no round of the car's look round is drawn (every phone's low rungs, that light form) the paint mirrors what stands round the car all the same (`src/skyline.js`; `?skyline=0`): how high trees and roofs reach in 48
+  ways is asked every 20 m, a few ways a frame, and the environment's levels are written anew from it, one a frame, faded in. No drawing of the scene; 12 MB on an office laptop's card, nothing more held on a phone.
+- And there the damp picture of Rapla's laps and Audru's is painted into the light ground (`LEAN_DAMP` in terrain.js; `?leandamp=0`): puddles and damp tarmac that mirror that same environment, no measurable cost. No other city has it.
+
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying
 in rapla, especially the ones which actually might have some positive effect as things are not that well visible far away".

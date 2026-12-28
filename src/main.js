@@ -25,6 +25,7 @@ import { LEAVES, LIT } from './wetalpha.js';
 import { ROOM, ROOMS } from './world/rooms.js';
 import { createTemporal, sharperPictures, CARS as MOVERS } from './temporal.js';
 import { LED_LOOK } from './fogblack.js';
+import { createSkyline } from './skyline.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE, CAR_LIFT, CAR_ROAD, CAR_DAPPLE } from './reflect.js';
 import { glassMirror, GLASS, GLASS_MORE, GLASS_OTHER } from './glass.js';
 import { ALONG, WALL_ALONG, wallsAlong } from './world/alongwall.js';
@@ -1402,6 +1403,9 @@ const FILM_ON = SHEEN_ON;
 // (and Tartu's trial since the evening of 15 Dec, Martin: "i think mirroring would be the next major step?": the cars'
 // paint and glass mirror the streets, as at the tracks)
 const REFLECT_ON = LIGHT_LOOK && !xlow && params.get('reflect') !== '0';
+// (what the paint mirrors on a level without the look round: the trees and houses that stand round the car, src/skyline.js. The look's light
+// form has that alone, STILL_MIRROR. Not Riga, whose look is still being made)
+const SKYLINE_ON = !RIGA && params.get('skyline') !== '0', STILL_MIRROR = LEAN && SKYLINE_ON && params.get('reflect') !== '0';
 // the water a clear mirror, not the vaporwave violet (createWater in src/world/scenery.js; Martin, 15 Dec 2026: on the
 // pages with the richer look, "no water tags needed actually"; ?water=1 tries it on any other page): it reads the
 // scene's environment, where the look round above is kept up the picture as seen from where that round was taken
@@ -1427,7 +1431,7 @@ const CAR_ROAD_ON = REFLECT_ON && params.get('facing') !== '0' && params.get('ca
 // Phones too since 18 Dec 2026 (Martin, of his phone: "phone mirror fades (on tarmac, walls, glass and cars) ... seems jumpy
 // from one mirror frame to another"; a phone never had it, its two pictures left no round before to fade from): a third
 // picture of 256 pixels (about 4 MB on its card) and a second read of the environment where a surface mirrors it.
-const MIRROR_FADE = REFLECT_ON && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
+const MIRROR_FADE = (REFLECT_ON || STILL_MIRROR) && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
 if (MIRROR_FADE) envFade();
 // (the player's car wet from the damp track and dirty from the supermoto gravel, the garage cleans it: src/cars/carwet.js;
 // ?carwet=0 without. Lines in three.js's chunks too, so after the two above and before any program is made)
@@ -1470,7 +1474,7 @@ const duskPut = () => { lights.sun.intensity = DUSK.sun * DUSK.sunK * (1 - DUSK.
 // low CAR PAINT MIRRORS, Martin, 16 Dec 2026: "car paint mirror impacts some houses aswell?"; the slider stops at 0.02)
 // (by what the picture shown holds, not by the slider: `strength` in src/reflect.js)
 const HELD = { by: null, m: NaN };
-const poolGain = () => { const m = HELD.m = Math.max(0.02, HELD.by ? HELD.by.strength : MIRROR.value); DAMP.gain.value = WATER_GAIN.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
+const poolGain = () => { const m = HELD.m = Math.max(0.02, HELD.by ? HELD.by.strength : MIRROR.value); DAMP.gain.value = WATER_GAIN.value = REFLECT_ON || STILL_MIRROR ? 1 / m : 1; DAMP.soft.value = REFLECT_ON || STILL_MIRROR ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
 poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; it asks the damp
 // picture of the place, DAMP_PIC: Rapla's kart track and gravel, the Audru circuit's tarmac and grass)
@@ -1811,7 +1815,7 @@ function applyFx() {
   // sun's shadow at a quarter, one round a second with the fade between rounds: Martin, 15 Dec 2026, "would be cool if
   // some mirroring at least the car and tarmac is possible to keep at lower levels with lower quality". Those rungs
   // come after the frame has given up its sharpness, 92 and 85 %: `fx` 1 is every rung at the effects' full measure.)
-  fxReflect = k === 1 && (l.shadow >= (isTouch ? 1024 : MIRROR_FADE ? 0 : 2048) || params.get('reflect') === '1');
+  fxReflect = k === 1 && !STILL_MIRROR && (l.shadow >= (isTouch ? 1024 : MIRROR_FADE ? 0 : 2048) || params.get('reflect') === '1');
   mirrorLite = isTouch || l.shadow >= 2048 ? 1 : l.shadow > 0 ? 0.5 : 0.25;
   // (the clear coat lifted on a rung without the sun's shadow, where the car stands in full sun everywhere: CAR_LIFT in src/reflect.js)
   CAR_LIFT.value = l.shadow > 0 || params.get('carlift') === '0' ? 1 : +(params.get('carlift') || 1.7);
@@ -1899,7 +1903,7 @@ function northFrame(dt, elapsed) {
   const even = north.frame(dt, elapsed, lights.sun, !!waterMirror, sentNow > 0 || carSent > 0, camera);
   if (even !== DUSK.north) { DUSK.north = even; duskPut(); }
 }
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { pace: MIRROR_PACE, phone: REFLECT_PHONE, apart: MIRROR_FADE && params.get('mirrorapart') !== '0', fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && !REFLECT_PHONE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : (REFLECT_PHONE && !MIRROR_FADE) || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '', offGloss: params.get('offgloss') !== '0', even: params.get('mirroreven') !== '0', live: !!north }) : null;
+const reflect = REFLECT_ON || STILL_MIRROR ? createReflect(renderer, skyEnv, MIRROR, { pace: MIRROR_PACE, phone: REFLECT_PHONE, apart: MIRROR_FADE && params.get('mirrorapart') !== '0', fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && !REFLECT_PHONE && !STILL_MIRROR && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : (REFLECT_PHONE && !MIRROR_FADE) || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '', offGloss: params.get('offgloss') !== '0', even: params.get('mirroreven') !== '0', live: !!north, skyline: SKYLINE_ON ? createSkyline(() => world) : null, still: STILL_MIRROR }) : null;
 HELD.by = reflect;
 // (its rounds a second: halved by the hold, and halved on a computer's rung with the lighter shadow, see applyFx)
 // The water's true mirror (src/world/watermirror.js; Martin, 15 Dec 2026, of a bridge over the river: "any structures in
@@ -1907,7 +1911,7 @@ HELD.by = reflect;
 // faded between, two a second the first thing the hold gives up after that mirror's rate (`waterHeld`); ?watermirror=0 without. A look as thin as the car's, a little
 // further out (the far bank).
 const WATER_THIN = { ground: 40, far: 200, small: 0.02 };
-const waterMirror = WATER_CLEAR && reflect && !isTouch && params.get('watermirror') !== '0' ? createWaterMirror(renderer, { thin: WATER_THIN }) : null;
+const waterMirror = WATER_CLEAR && reflect && !STILL_MIRROR && !isTouch && params.get('watermirror') !== '0' ? createWaterMirror(renderer, { thin: WATER_THIN }) : null;
 if (waterMirror) useMirror(waterMirror.U);
 let waterHeld = false;
 const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); mp?.simple(true); try { fn(); } finally { mp?.simple(false); treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };

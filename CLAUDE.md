@@ -169,6 +169,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
     that is left, whole, for the way back to it, with the game's connection open too: from Tartu's garage onto the road at Audru 1,630 MB before, 1,150 since. `dth` says `n2` and on for a page after others.
   - A level picked by hand gives way to AUTO there after a page that surely died on it (`gaveWay` in `src/quality.js`): the guard's cap holds AUTO alone, and one iPhone 13 died on HIGH five times in a morning.
+  - The built scripts are plain ASCII (`tools/vite-ascii.mjs`, a step of the build; the same day): with one letter past that in a script (a č, a dash, a ▶) that engine holds its whole text a second time beside the file.
+    Some 7 MB of such a page in Tartu. Nothing to do for it in new code but no `String.raw`.
 - The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
   died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
   near, the browser held 1,930 MB 10 s after DRIVE, 1,290 since. For every city:
@@ -545,6 +547,10 @@ enough to make that happen at DRIVE.
   - What moves every frame over the picture lies on a small sheet of its own and is only turned or moved (`transform`, `will-change`): the rev counter's needle sat in the dial's drawing, so the whole dial, its figures
     and their soft shadows were painted anew in every frame. A clock that runs goes through `clockDue(el, running)` (`src/settext.js`): some 30 times a second, at once when it stops.
   - The marker that says how far the card is behind (`lag.mark`) sends the card off with half a frame: one frame in twelve while driving, each one only while the start waits for it.
+  - A value handed over as `flat` is the same at a triangle's first corner as at its last (28 Dec 2026; a recipe house's kind, a part's colour, a window's room). WebGL takes the last one's, an iPhone's and a Mac's
+    card knows the first alone, so the browser there wrote such a thing's whole list of triangles anew before each drawing: 12 to 23 times a frame on an iPhone 13 in Tartu. The page asks for the first where it can
+    (`WEBGL_provoking_vertex` in `src/main.js`; `?firstcorner=0`). Android, Linux and the test machine go on taking the last, so a value that differs looks right here and wrong there: after a new one
+    `node tools/flat-corner-test.mjs [city=...] [touch]` (dev server, a minute a city).
   - Weighed and left alone: an opaque canvas (dearer on some cards), shared uniforms sent once a program, garbage in many small places.
 - An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
   kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:

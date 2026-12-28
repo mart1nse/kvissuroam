@@ -220,7 +220,8 @@ function lineMaterial(sheet, K) {
   float lnOf = mod(aKind.x, 8.0), lnJoint = aKind.w * (aKind.z < 1.5 ? 0.05 : -0.05), lnBend = aKind.z > 0.5 && (lnOf < 0.5 || lnOf > 5.5) ? (aKind.z < 1.5 ? aLive.z : aLive.w) * aKind.y * 0.005 : 0.0;
   if (lnBend != 0.0) objectNormal.xz = lnTurn(objectNormal.xz, lnBend);`).replace('#include <begin_vertex>', `#include <begin_vertex>
   if (lnBend != 0.0) { transformed.x -= lnJoint; transformed.xz = lnTurn(transformed.xz, lnBend); transformed.x += lnJoint; }`).replace('#include <project_vertex>', `#include <project_vertex>
-  vLoc = vec4(position, aSheet.x); vKind = aKind; vLive = vec4(aLive.xy, normalize(instanceMatrix[0].xz));
+  vLoc = vec4(position, aSheet.x); vLive = vec4(aLive.xy, normalize(instanceMatrix[0].xz));
+  vKind = lnOf < 0.5 || lnOf > 5.5 ? vec4(aKind.x, 0.0, 0.0, 0.0) : aKind;      // (how far a corner turns is its own: a flat value is the same at all three)
   vLook = vec4((cameraPosition - modelMatrix[3].xyz - instanceMatrix[3].xyz) * mat3(instanceMatrix), aSheet.y);`);
     s.fragmentShader = frag(K.looks) + s.fragmentShader.replace('#include <color_fragment>', PAINT).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += lnLit;\n#include <emissivemap_fragment>')
       .replace('#include <opaque_fragment>', MIRROR).replace('#include <fog_fragment>', PIERCE);

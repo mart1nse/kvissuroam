@@ -1,16 +1,18 @@
 // The garage of three countries (GARAGE_MAP in src/city.js, src/garagemap/): what is picked there is where DRIVE goes.
 // Run with the dev server on 5198, nothing drawn:
-//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,mark,place,trip,other,malmi,riga,phone,plain]
+//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,mark,place,trip,other,malmi,riga,phone,still,plain]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
-const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,mark,place,trip,other,malmi,riga,phone,plain').split(',');
+const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,mark,place,trip,other,malmi,riga,phone,still,plain').split(',');
 const browser = await chromium.launch();
 let bad = 0;
 const fail = (m) => { bad++; console.log('  FAIL', m); }, ok = (yes, m) => (yes ? console.log('  ok  ', m) : fail(m));
 const until = (p, fn, arg, ms = 90000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 150 }).then(() => true, () => false);
-const page = async (q, phone) => {
-  const c = await browser.newContext(phone ? { viewport: { width: phone[0], height: phone[1] }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' } : { viewport: { width: 1440, height: 900 } });
+const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.6723.90 Mobile/15E148 Safari/604.1';
+const page = async (q, phone, userAgent = PIXEL) => {
+  const c = await browser.newContext(phone ? { viewport: { width: phone[0], height: phone[1] }, hasTouch: true, isMobile: true, userAgent } : { viewport: { width: 1440, height: 900 } });
   const p = await c.newPage();
   p.on('pageerror', (e) => fail(`page error: ${e.message}`));
   await p.goto(`${base}/?${q}&gfx=low`, { timeout: 90000 });
@@ -178,6 +180,20 @@ if (only.includes('phone')) {
     }
     await p.context().close();
   }
+}
+// (28 Dec 2026: whatever fades, blurs or is painted by itself on this page is paid by the part of an iPhone that draws the 3D, which it ends at some 300 MB)
+if (only.includes('still')) {
+  console.log("an iPhone's garage lies still");
+  const p = await page('city=tartu', [844, 390], IPHONE);
+  // (what moves on the page: the dots round the picked track, anything else by its name)
+  const moves = () => p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest('#gmap')).map((a) => { const e = a.effect.target; return e.closest('.lapl') ? 'dot' : `${e.id || e.className} ${a.animationName || a.transitionProperty}`; }));
+  const still = async (what, dots) => { const now = await moves(), else_ = now.filter((m) => m !== 'dot'); ok(!else_.length && (now.length > 0) === dots, `${what}: ${now.length - else_.length} dots move and nothing else ${else_.slice(0, 4).join(', ')}`); };
+  await p.waitForTimeout(800); await still('as it opens', true);
+  for (const [what, sel, dots] of [['another track', '.rc:not(.on)[data-track]', true], ['another city', '.r2ct .pp:not(.on)', true], ['another car', '.ks .rk:not(.on)', true], ['free roam', '[data-mode=free]', false], ['the tracks again', '[data-mode=tracks]', true]]) {
+    await p.tap(`#gmap ${sel}`); await p.waitForTimeout(120); await still(what, dots); await p.waitForTimeout(500);
+  }
+  await p.tap('#drive'); ok(await onRoad(p), 'on the road'); await still('driving', false);
+  await p.context().close();
 }
 if (only.includes('plain')) {
   for (const q of ['city=tartu&fin=0', 'city=tartu&fin=1&garage=0']) {

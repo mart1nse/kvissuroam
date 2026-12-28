@@ -4127,7 +4127,7 @@ function arriveReveal(ghost) {
       ghost.style.opacity = '0';
       setTimeout(() => {
         ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove();
-        if (mode === 'drive') input.enable(true);
+        if (mode === 'drive') input.enable(true); else gmap?.open(CITY, '');
         audio.setBackground?.(document.hidden || tabAside);
         requestAnimationFrame(() => { dark.style.opacity = '0'; setTimeout(() => dark.remove(), 760); });
       }, 320);
@@ -4294,7 +4294,7 @@ function cityWake(fade) {
       if (mode !== 'drive') {
         // (a phone still making its shaders ready: what DRIVE would say, under the bar)
         if (readyWait) fade.set(creep(), $('#drive b').textContent);
-        else if (now - t0 > 3000) wake();             // (gone to the garage meanwhile, or the like)
+        else if (now - t0 > 3000) { gmap?.open(CITY, ''); wake(); }             // (gone to the garage meanwhile, or the like)
         return;
       }
       fade.set(creep(), '');
@@ -4449,7 +4449,9 @@ function buildMenu() {
   const defs = CAR_GROUPS.map((g, i) => ({ name: g.name, ids: [...g.ids, ...(i === CAR_GROUPS.length - 1 ? CAR_ORDER.filter((id) => !listed.has(id)) : [])] }));
   garage = createGarage({ root: $('#cards'), cars: CARS, groups: defs, picked: carId, onPick: (id) => setCar(id) });
   layoutMenu();
-  if (GARAGE_MAP) gmapSoon = import('./garagemap/index.js').then(mapGarage).catch((err) => console.warn('the garage of before:', err)).finally(() => { gmapSoon = null; });
+  // (gm from here on, not from when its file is in: with it the still picture behind the garage is never asked for, style.css)
+  document.body.classList.toggle('gm', GARAGE_MAP);
+  if (GARAGE_MAP) gmapSoon = import('./garagemap/index.js').then(mapGarage).catch((err) => { document.body.classList.remove('gm'); console.warn('the garage of before:', err); }).finally(() => { gmapSoon = null; });
   $('#drive').addEventListener('click', () => startDriving());
   // (a key typed into the name or the plate never gets here: those boxes keep their keys to themselves)
   addEventListener('keydown', (e) => {
@@ -4476,14 +4478,18 @@ function buildMenu() {
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
-  gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch,
+  gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone,
     has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, ask: () => { board.askOnline(); board.loadOthers(); },
     onCar: (id) => setCar(id),
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
     // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)
     onPlace: (p, gid) => { if (!p) { pick(gmTrack); return; } pick({ place: p }); board.pick(p.city, gid); layoutMenu(); },
     fresh: () => !!gmPick || !drivenOnce });
+  // (a page come from another city goes straight onto the road: its garage sleeps until it is opened)
+  if (arrival || mode === 'drive') { gmap.sleep(); gmap.rest(); }
 }
+// the garage off the screen for a drive (its maps, and an older iPhone's pictures, out of the page meanwhile)
+function menuGone() { $('#menu').classList.add('hidden'); gmap?.rest(); }
 const wayAt = () => (gmPick?.drift ? 'drift' : gmPick?.place ? [gmPick.place.x, gmPick.place.z, gmPick.place.star || ''].join() : '');
 // come from another city's garage with a place picked there (goCity's `at`)
 let AT = params.has('go') ? params.get('at') || '' : '';
@@ -4515,8 +4521,9 @@ let awayPic = null;
 // (a computer's far ground goes from its small photo to the packed one once the garage is up: src/world/terrain.js farPhoto)
 setTimeout(function sharper() { if (!$('#loading').classList.contains('hidden')) setTimeout(sharper, 400); else terrain?.farPhoto(); }, 1000);
 // (fetched quietly once the garage is up, so that the first tap on the other city shows it at once; until 22 Dec 2026 4 s
-// after the page began, 0.7 MB in the middle of the loading bar beside this city's own map)
-if (TLN_FLAG) setTimeout(function quietly() {
+// after the page began, 0.7 MB in the middle of the loading bar beside this city's own map. The garage of three countries lies
+// whole over these pictures, so its page asks for none of them: until 28 Dec 2026 every visit fetched a megabyte nobody saw)
+if (TLN_FLAG && !GARAGE_MAP) setTimeout(function quietly() {
   if (!$('#loading').classList.contains('hidden')) { setTimeout(quietly, 1000); return; }
   for (const c of OTHERS) new Image().src = `${import.meta.env.BASE_URL}${STILL_PIC[c]}`;
 }, 4000);
@@ -4553,9 +4560,11 @@ function offTo(city, track, name, garage = false, dch = '', at = '') {
     fill.animate?.([{ transform: 'scaleX(0)' }, { transform: 'scaleX(0.04)' }], { duration: 900, easing: 'ease-out' });
     $('#menu').style.pointerEvents = 'none';
     for (const i of document.querySelectorAll('#menu input')) i.setAttribute('value', i.value);     // (the name and plate typed: in the copy too)
-    let shot = '';
+    // (none behind the garage of three countries, which covers all of it)
+    const bare = gmap ? 'none' : '';
+    let shot = bare;
     // (the other city's still picture, as the garage showed it; the 3D view only where something else is behind it)
-    if (STILL_PIC[city]) shot = new URL(`${import.meta.env.BASE_URL}${STILL_PIC[city]}`, location.href).href;
+    if (gmap) { /* nothing of it would be seen */ } else if (STILL_PIC[city]) shot = new URL(`${import.meta.env.BASE_URL}${STILL_PIC[city]}`, location.href).href;
     else if (!still) try { drawScene(); shot = $('#view').toDataURL('image/jpeg', 0.72); } catch { /* the plain backdrop */ }
     // (its style sheets by address: the copy is a page of its own, in a frame, so that nothing of it is taken for the
     // real menu; a dev server has none to name and gets the loading screen)
@@ -4571,7 +4580,7 @@ function offTo(city, track, name, garage = false, dch = '', at = '') {
     const leave = (text) => {
       if (left) return;
       left = true;
-      if (css.length) try { keep(shot, text); } catch { try { keep('', text); } catch { try { keep('', ''); } catch { /* no room: the loading screen shows */ } } }
+      if (css.length) try { keep(shot, text); } catch { try { keep(bare, text); } catch { try { keep(bare, ''); } catch { /* no room: the loading screen shows */ } } }
       // (where the browser can, the old page stays in the picture until the new one has painted, and fades into it)
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
@@ -4738,7 +4747,7 @@ function startDriving(forced) {
     intro = null;
     terrain.update(new THREE.Vector3(car.x, 0, car.z));   // start the sharp ground tiles around the car loading now
   } else camSwoop = 0.9;
-  if (!held) { $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); }
+  if (!held) { menuGone(); $('#hud').classList.remove('hidden'); }
   if (gpu.software && !softwareTold) { softwareTold = true; setTimeout(() => hud.toast(isTouch ? 'GRAPHICS CARD NOT IN USE · GAME WILL BE SLOW' : 'GRAPHICS CARD NOT IN USE · SEE OPTIONS (O)', 6000), 2500); }
   if (isTouch) {
     if (!held) $('#touch').classList.remove('hidden');
@@ -4838,7 +4847,7 @@ function driveOpen() {
     $('#menu').style.pointerEvents = '';
     const c = $('#garageshot');
     if (mode !== 'drive') { c?.classList.add('gone'); document.body.classList.toggle('still', still); return; }
-    $('#menu').classList.add('hidden');
+    menuGone();
     $('#hud').classList.remove('hidden');
     if (isTouch) $('#touch').classList.remove('hidden');
     document.body.classList.remove('still');

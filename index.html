@@ -159,7 +159,7 @@
       var vt = document.createElement('style'); vt.id = 'ghostvt'; vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }'; document.head.appendChild(vt);
       var esc = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
       var w = document.createElement('iframe'); w.id = 'ghost'; w.title = 'Loading';
-      var back = '#12062b url("' + esc(g.shot || '/menu-still.jpg') + '") center / cover no-repeat';
+      var back = '#12062b' + (g.shot === 'none' ? '' : ' url("' + esc(g.shot || '/menu-still.jpg') + '") center / cover no-repeat');
       var page = '<!doctype html><html class="' + esc(g.root) + '" style="' + esc(g.rootStyle) + '"><he' + 'ad><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         + (g.cssText ? '<style>' + String(g.cssText).replace(/<\/style/gi, '<\\/style') + '</style>' : g.css.map(function (h) { return '<link rel="stylesheet" href="' + esc(h) + '">'; }).join(''))
         + '<style>html, body { margin: 0; height: 100%; overflow: hidden; background: ' + back + ' !important; }'

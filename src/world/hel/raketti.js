@@ -38,7 +38,7 @@ export function createRaketti(scene, world, { shadows = true, note = () => {}, c
   const put = (to) => { h = to < 0 ? 0 : to > TOP ? TOP : to; top.y = REST + h - 0.1; };
   const draw = (yaw) => {
     if (!ready) return;
-    deck.position.y = h; disc.position.y = REST + h; disc.rotation.y = -yaw;
+    deck.position.y = disc.position.y = REST + h; disc.rotation.y = -yaw;
     fire.visible = st === 'shoot' || (guest && v > 8);
     if (fire.visible) fire.scale.y = 0.8 + 0.25 * Math.sin(performance.now() * 0.045);
   };
@@ -50,8 +50,7 @@ export function createRaketti(scene, world, { shadows = true, note = () => {}, c
     const set = (model, group) => { for (const { part, geo } of M[model]) { const m = bakedMesh(part, geo, { shadows: shadows && part !== 'lamp', within: NEAR + 100, name: `raketti ${model}` }); haze.inAside(m, false); group.add(m); } };
     deck = new THREE.Group(); disc = new THREE.Group(); fire = new THREE.Group();
     set('deck', deck); set('disc', disc); set('fire', fire);
-    for (const m of deck.children) m.position.y = REST;
-    deck.position.set(X, 0, Z); disc.position.set(X, REST, Z); fire.position.y = REST;
+    deck.position.set(X, REST, Z); disc.position.set(X, REST, Z);
     deck.add(fire);
     scene.add(deck, disc);
     ready = true;
@@ -160,7 +159,7 @@ export function createRaketti(scene, world, { shadows = true, note = () => {}, c
       guest = !!o;
       if (st === 'idle') draw(at.aim);
     },
-    // the camera while it has the car: from the open side in the count, below it on the way up, round behind it in the air (main.js driveCam). Gives the view's angle.
+    // the camera while it has the car: from the open side in the count, level with it on the way up, round behind it in the air (main.js driveCam). Gives the view's angle.
     view(camPos, camLook, tg, fov, dt, on) {
       const has = on && ready && (st === 'fly' ? t < 3.2 : st !== 'idle'), behind = at.aim + Math.PI;
       if (has && cam.k === 0) { cam.a = -2.8; cam.up = 2.6; cam.r = 11.5; }
@@ -168,7 +167,7 @@ export function createRaketti(scene, world, { shadows = true, note = () => {}, c
       if (!has && cam.k < 0.003) cam.k = 0;
       if (cam.k === 0) return fov;
       const s = 1 - Math.exp(-2.2 * dt), fly = st === 'fly' || st === 'idle';
-      cam.up += ((st === 'shoot' ? -7 : fly ? 3.6 : 2.6) - cam.up) * s;
+      cam.up += ((st === 'shoot' ? 1.6 : fly ? 3.6 : 2.6) - cam.up) * s;
       cam.r += ((st === 'shoot' ? 13 : fly ? 12 : 11.5) - cam.r) * s;
       if (fly) cam.a += wrap(behind - cam.a) * s;
       eye.set(tg.x + Math.sin(cam.a) * cam.r, tg.y + cam.up, tg.z - Math.cos(cam.a) * cam.r);

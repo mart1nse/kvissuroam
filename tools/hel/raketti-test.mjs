@@ -101,6 +101,13 @@ const res = await p.evaluate(async ([only, part, parts]) => {
     fresh(-6, 20, 0); const t = till(() => car.z < Z - 12, () => ({ up: kmh() < 25 ? 1 : 0, left: car.x > X - 5.6 ? 1 : 0, right: car.x < X - 6.4 ? 1 : 0 }), 900);
     check(car.z < Z - 12, 'past it on the west side', `${t.toFixed(1)} s, ${(car.x - X).toFixed(1)} ${(car.z - Z).toFixed(1)}`);
   }
+  // (what is drawn stands where the car does)
+  if (only.includes('ride')) {
+    fresh(0, 13, 0); till(() => st() !== 'idle', go(15), 600); till(() => R.info().h > 20, {}, 900);
+    const box = [Infinity, -Infinity]; let n = 0; g.scene.updateMatrixWorld(true);
+    g.scene.traverse((m) => { if (m.isMesh && /^raketti deck/.test(m.name)) { const s = m.geometry.boundingSphere, y = m.matrixWorld.elements[13] + s.center.y; n++; box[0] = Math.min(box[0], y); box[1] = Math.max(box[1], y); } });
+    check(n > 0 && box[0] > car.y - 6 && box[1] < car.y + 6, 'the deck is drawn under the car on the way up', `${n} pieces, ${(box[0] - car.y).toFixed(1)} to ${(box[1] - car.y).toFixed(1)} m from it`);
+  }
   if (only.includes('round')) {
     for (let k = part; k < 16; k += parts) { const a = k / 16 * Math.PI * 2 - Math.PI; for (const gas of [false, true]) { const o = ride(a, gas); check(good(o), `aimed ${Math.round(a * 57.3)}${gas ? ' with gas' : ''}`, say(o) + ` rest ${o.rest.map(Math.round)}`); } }
   }

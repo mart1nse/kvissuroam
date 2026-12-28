@@ -64,7 +64,7 @@ export function createDelta(scene, world, { shadows = true, touch = !shadows } =
   world.addSlab({ ...box, at: over(floorY) });
   world.addSlab({ ...box, at: over(roofY) });
   const low = over((u, v) => (inside(PLAN.main, u, v) || inside(PLAN.pavilion, u, v) || inside(PLAN.under, u, v) ? PLAN.ceil : inside(PLAN.office, u, v) ? PLAN.eceil : Infinity));
-  world.addCeiling({ ...box, close: 0.1, at: (px, pz, y) => (y < PLAN.ceil ? low(px, pz) : Infinity) });
+  world.addCeiling({ ...box, close: 0.1, indoor: true, at: (px, pz, y) => (y < PLAN.ceil ? low(px, pz) : Infinity) });
   // the map had the house as solid down to the ground, the two bridges between the wings and the office block with it
   const free = (u, v, hx, hz, turn = 0) => ({ x: X(u, v), z: Z(u, v), yaw: YAW + turn, hx, hz });
   world.addFree([free(59, 16, 64, 20), free(17, 79, 21, 50), free(56.5, 64.5, 44, 13, -2.2577), { x: 1605.6, z: 2230.8, yaw: YAW, hx: 8, hz: 3 }, { x: 1586.8, z: 2294, yaw: -1.2258, hx: 9, hz: 3 }]);

@@ -143,7 +143,7 @@ export function createErmFront(group, world, { F, shadows = true, touch = !shado
     const box = { x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z) };
     world.addSlab({ ...box, at: over(floorY) });
     const low = over((s, v) => (s < S_ || s > S1 || v < V_ || v > V1 ? Infinity : inside(LOBBY, s, v) ? LOBBY_Y : inside(CLOAK, s, v) ? CLOAK_Y : inside(HALL, s, v) ? HIGH : s < -117 && inside(FORE.p, s, v) ? canopy(s) : Infinity));
-    world.addCeiling({ ...box, close: 0.1, at: (px, pz, y) => (y < C0 ? low(px, pz) : Infinity) });
+    world.addCeiling({ ...box, close: 0.1, indoor: true, at: (px, pz, y) => (y < C0 ? low(px, pz) : Infinity) });
     world.addClearing({ ...box, test: (px, pz) => over(floorY)(px, pz) > -Infinity, bushes: true });
     world.addLedges(PLAN.walls.map(([s0, v0, s1, v1, top, foot]) => {
       const l = Math.hypot(s1 - s0, v1 - v0), ns = (v1 - v0) / l, nv = -(s1 - s0) / l, nx = ns * C + nv * S, nz = -ns * S + nv * C, [px, pz] = F.at((s0 + s1) / 2, (v0 + v1) / 2);       // (n: out of the wall, to the car)

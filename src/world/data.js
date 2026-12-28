@@ -1400,6 +1400,11 @@ export async function loadWorldData(onProgress = () => {}) {
       for (let k = 0; k < ceilings.length; k++) { const b = ceilings[k]; if (b.lit && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.at(x, z, y) < Infinity) return true; }
       return false;
     },
+    // The height of the ceiling over a point in any building one drives into (`lit`, or `indoor` of its ceiling), 0 where it is in none: src/cars/roomlight.js
+    roomOver(x, y, z) {
+      for (let k = 0; k < ceilings.length; k++) { const b = ceilings[k]; if ((b.lit || b.indoor) && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) { const c = b.at(x, z, y); if (c < Infinity) return c; } }
+      return 0;
+    },
     // A drivable roof (see slabs): { x0, z0, x1, z1, at(x, z) }.
     addSlab(b) { slabs.push(b); },
     // Leave a house's roofs out of the roof grids (see noRoofs): [{ base, x0, z0, x1, z1, test }]. A square whose grids

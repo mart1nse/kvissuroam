@@ -22,6 +22,7 @@ import { askHallLight, hallLight, hallLightProbe } from '../halllight.js';
 import { doorway, hollow, within } from './hollow.js';
 import { driftPools } from './poolwater.js';
 import { hillHall } from './hillhall.js';
+import { FRONTS, createClosedFront } from '../closedfront.js';
 
 const frame = (PLAN) => {
   const O = PLAN.o, C = Math.cos(PLAN.yaw), S = Math.sin(PLAN.yaw);
@@ -67,7 +68,7 @@ export const hallsOf = (LIST, { front = 0 } = {}) => ({
   },
   createHalls(scene, world, options) {
     if (LIST.some((m) => m.plan.light)) hallLightProbe();
-    const halls = LIST.map((m) => createHall(scene, world, m.plan, options));
+    const halls = LIST.map((m) => createHall(scene, world, m.plan, { ...options, front: m.front }));
     return {
       info: () => halls.map((h) => h.info()),
       update(car) { for (let i = 0; i < halls.length; i++) halls[i].update(car); },
@@ -91,7 +92,7 @@ const LOOK = (shadows, touch) => {
   return { shell: { shadows }, fine: { within: touch ? 60 : 160 }, sun: { within: touch ? 90 : 300 }, far: { ball: 1 }, near, in: near };
 };
 
-export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null } = {}) {
+export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null, front = null, others } = {}) {
   const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `${PLAN.dir || 'tartu/bake'}/${name}`, [mu, mv] = PLAN.mid || [0, 0];      // (mid: where a long house's shapes are set out from)
   // ---- what a car meets
   const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), decks = (PLAN.decks || []).map((d) => ({ ...shape(d.p), y: d.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
@@ -219,16 +220,19 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   }
   const entries = doorsOf(PLAN), entered = over((u, v, y) => { for (let i = 0; i < entries.length; i++) { const w = entries[i], a = u - w[0], b = v - w[1]; if (a * a + b * b < w[2] * w[2]) return true; } return inside(house, u, v) && floorY(u, v) > -Infinity && y > floorY(u, v) - 3 && y < top; });
   const CORNERS = PLAN.hide.filter((_, i) => i % Math.max(1, Math.floor(PLAN.hide.length / 10)) === 0).map(([u, v]) => [X(u, v), Z(u, v)]);
+  // (its own old front until a car comes near: closedfront.js)
+  const closed = FRONTS && front ? createClosedFront(PLAN, front, { X, Z, group, busy, entered, ready: () => halls && !busyNow, others, touch }) : null;
   return {
-    info: () => ({ name, shell, halls, n: group.children.length }),
+    info: () => ({ name, shell, halls, n: group.children.length, ...(closed ? { fronts: closed.info() } : null) }),
     update(car) {
       if (!car) return;
       const d = Math.hypot(car.x - PLAN.c[0], car.z - PLAN.c[1]) - PLAN.r;
       if (pools.length && d < 60) wading(car);
       if (rinks.length) skating(car);
+      closed?.update(car, room);
       if (d > 640) { if (touch && halls && !busyNow && !busy(car)) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
-      if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
+      if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (closed) { askBake(front.file); jobs.add(closed.build, `${name} front`); } if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
       if (shell && !halls && d < (touch ? 130 : 230) && (!busy(car) || entered(car.x, car.z, car.y))) { halls = busyNow = true; askBake(`${FILE}in`); if (PLAN.light) askHallLight(`${FILE}in`, touch); jobs.add(function* () { yield* put(`${FILE}in`); busyNow = false; }, `${name} inside`); }
     },
   };

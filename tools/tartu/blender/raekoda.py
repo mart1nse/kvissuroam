@@ -61,9 +61,13 @@ def hallwall(F, axes, panels, pil, front=False, risalit=False, door=None, lo=0.0
     F.done(ends='')
 
 
-def way(F, s, y0, w=3.0, c=0.36):
-    """An open way in (what is behind it: raekodahall.py), wider than the door that is there in life, or no car would pass; its white case."""
+def way(F, s, y0, w=3.0):
+    """An open way in (what is behind it: raekodahall.py), wider than the door that is there in life, or no car would pass; its white case (`casing`) and
+    the real door that stands in it until a car comes near are raekodafront.py's."""
     F.cut(s, w, y0, E + 4.0, depth=0.42, reveal=WH, floor=False)
+
+
+def casing(F, s, y0, w=3.0, c=0.36):
     for a, b in ((s - w / 2 - c, s - w / 2), (s + w / 2, s + w / 2 + c)): F.box('plaster', a, b, 0, 0.14, y0, E + 4.0 + c * 0.8, WH, 'b')
     F.box('plaster', s - w / 2, s + w / 2, 0, 0.14, E + 4.0, E + 4.0 + c * 0.8, WH, 'lr')
 

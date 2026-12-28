@@ -31,7 +31,8 @@ function sortOf(a) {
 }
 const whole = (g) => { for (const k in g.attributes) { const a = g.attributes[k]; if (!makerOf(a.isInterleavedBufferAttribute ? a.data : a)) return false; } return true; };
 
-export function createFirstDraws(renderer, scene) {
+// send(texture): puts a picture on the card (main.js sendTex)
+export function createFirstDraws(renderer, scene, send = null) {
   const known = new Set(), shapes = new Map(), group = new THREE.Group();
   let waiting = [], unbuilt = [], drawn = 0, fence = null, fenceT = 0;
   group.name = 'first drawings'; group.matrixAutoUpdate = false;
@@ -128,6 +129,18 @@ export function createFirstDraws(renderer, scene) {
     return Object.create(o, props);
   }
 
+  // a picture of this material that is not on the card yet, null when none is (one that would not go is not asked for again)
+  const tried = new WeakSet();
+  function toSend(m) {
+    for (const k in m) {
+      const t = m[k];
+      if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || tried.has(t) || levelsGone(t) || !(t.version > 0)) continue;
+      if (!t.image || t.image.complete === false || !(t.image.width > 0) || renderer.properties.get(t).__version === t.version) continue;
+      return t;
+    }
+    return null;
+  }
+
   // (the card through with the last ones? The marker of src/warm.js: asking for its state does not wait. 2 s at most)
   const gl = renderer.getContext();
   function through() {
@@ -156,6 +169,10 @@ export function createFirstDraws(renderer, scene) {
       if (unbuilt.length) { const again = unbuilt; unbuilt = []; for (const [o, m] of again) if (o.geometry?.attributes?.position && whole(o.geometry)) look(o, m); }
       let k = 0, dark = false;
       while (waiting.length && k < n) {
+        // (its pictures go to the card before it, on the road one a frame and nothing else in that frame: a scanned car's stand-in came ahead of
+        // the warmer's pictures and sent a megapixel inside the drawing, 28 Dec 2026)
+        const t = send && toSend(waiting[0][1]);
+        if (t) { tried.add(t); send(t); if (n > 1) continue; break; }
         const s = standIn(waiting.shift());
         if (!s) continue;
         group.children.push(s); k++; dark ||= s.castShadow;

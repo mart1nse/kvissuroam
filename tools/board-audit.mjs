@@ -124,7 +124,7 @@ async function audit(city) {
     }
     if (l.track === 'rx') {
       const { rxCheck, rxLoose } = city === 'rapla' ? RXC.SM_CHECK : city === 'hameenlinna' ? RXC.AHVRX_CHECK : city === 'helsinki' ? RXC.VANTAA_CHECK : city === 'riga' ? RXC.BIKRX_CHECK : RXC;
-      row.rx = rxCheck(xs, zs, l.pen || 0);
+      row.rx = rxCheck(xs, zs, l.pen || 0, yaws, dimsOf(spec));      // (its headings and its own wheels, as the server: by a car's a bus had 2 s it had not earned, 28 Dec 2026)
       if (row.rx) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE LAP DOES NOT HOLD by the ${city === 'rapla' ? 'SUPERMOTO lap' : 'rallycross'}'s rules (${row.rx})`);
       where.loose = rxLoose(xs, zs);
     }

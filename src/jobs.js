@@ -21,7 +21,7 @@
 import { pastel } from './world/pastel.js';
 
 const queue = [], aside = [];               // aside: jobs whose ground is not there now (`there` above)
-let live = false, restUntil = 0, uploader = null, doubles = 0, sent = 0, stepAt = Infinity;
+let live = false, restUntil = 0, uploader = null, card = null, doubles = 0, sent = 0, stepAt = Infinity;
 let top = '', topMs = 0;                    // the longest step of the last tick and its job's label (for the hitch account)   // stepAt: when the step now running began (Infinity outside the queue)
 const slow = [];                            // the last steps that took over 20 ms: [label, step, ms] (for looking into pauses)
 const STEP = 5;                             // ms: a step's usual length (`late`)
@@ -169,12 +169,35 @@ export const jobs = {
     }
   },
   // sending a picture to the graphics card ahead of the frame that first shows it (set by main.js)
-  setUploader(f) { uploader = f; },
+  setUploader(f, r = null) { uploader = f; card = r; },
   upload(tex) { if (uploader && live) { sent += (tex.image?.width || 0) * (tex.image?.height || 0) || 1; try { uploader(tex); } catch (err) { console.warn(err); } } },
   // (a small picture that many places share, sent as soon as it is there, while nobody drives too: what is built behind the
   // loading bar over 400 m from the start sends nothing ahead, and Tallinn's glass towers' windows went up in the drawing that
   // first showed them, 23 Dec 2026. Never a page of one place's own: a phone's card has no room for all of them)
   sendNow(tex) { if (uploader) try { uploader(tex); } catch (err) { console.warn(err); } },
+  // a big picture (an ImageBitmap without smaller copies), some rows a frame while somebody drives: `yield* jobs.uploadSteps(tex)`. The light of a big hall
+  // (src/world/halllight.js, 1536 px) was 2.4 megapixels in one frame on the way past Tartu's Kvartal (28 Dec 2026)
+  *uploadSteps(tex, px = 1.2e6) {
+    const im = tex.image, W = im?.width || 0, H = im?.height || 0;
+    if (!live || !card || W * H <= px) { if (live) this.upload(tex); else this.sendNow(tex); return; }
+    const done = tex.onUpdate, gl = card.getContext(), st = card.state, many = Math.max(1, Math.floor(px / W));
+    tex.onUpdate = null; tex.source.dataReady = false;      // (three.js makes the room for it and sends nothing)
+    this.sendNow(tex);
+    tex.source.dataReady = true;
+    const id = card.properties.get(tex).__webglTexture;
+    for (let y = 0; y < H; y += many) {
+      if (y) yield 'frame';
+      const h = Math.min(many, H - y);
+      st.bindTexture(gl.TEXTURE_2D, id);
+      st.pixelStorei(gl.UNPACK_ALIGNMENT, tex.unpackAlignment);
+      st.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, W, h, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      st.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      sent += W * h;
+    }
+    st.unbindTexture();
+    done?.(tex);
+  },
   // pixels the queue has sent to the graphics card in this frame (the warmer then sends none of its own)
   get sentPx() { return sent; },
   // something else sent this much in this frame (another player's car on its way to the card, main.js): counted

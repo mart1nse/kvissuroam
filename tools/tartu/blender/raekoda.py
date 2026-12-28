@@ -254,7 +254,7 @@ def along(line, side, first, every, fn):
 UV = lambda x, z: (lambda a, b: (a * t.c + b * t.s, -a * t.s + b * t.c))(x - O[0] - t.o[0], z - O[1] - t.o[1])
 along(SOUTH, -1, 6, 16, lambda x, z, n_, d, s: lantern(*UV(x + n_[0] * 3.6, z + n_[1] * 3.6), 1, s)); along(SOUTH, -1, 14, 16, lambda x, z, n_, d, s: None if math.dist((x, z), (1425.1, 2870.1)) < 5 else bench(*UV(x + n_[0] * 4.3, z + n_[1] * 4.3), d))
 along(NORTH, 1, 6, 16, lambda x, z, n_, d, s: lantern(*UV(x + n_[0] * (1.9 if any(a - 1 < x < b + 1 for a, b in TERR) else 3.6), z + n_[1] * (1.9 if any(a - 1 < x < b + 1 for a, b in TERR) else 3.6)), 1, 50 + s))
-for i in range(5):                                                                       # (granite posts across the mouth of Rüütli)
+for i in (0, 4):                                                                         # (two granite posts at the sides of the mouth of Rüütli; there were five, and no car got through)
     x, z = 1388.8 + 4.8 * i / 4, 2841.0 - 8.6 * i / 4; g = M.ground(x, z); u, v = UV(x, z); t.lathe('granite', u, v, [(0.22, g - 0.1), (0.17, g + 0.72), (0.19, g + 0.78), (0.15, g + 0.92), (0.0, g + 1.0)], GRAN, 9); S.post(x, z, 0.2, g + 1.55)
 
 # ---------------------------------------------------------------- the town's government, Raekoja plats 3: pale yellow, a porch of white columns under a balcony of flowers

@@ -427,8 +427,8 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       for (const s of [2.5, 33.9]) { const [x, z] = F.at(s, 4.2); lantern(x, z); }
       for (const s of [6, 30.4]) { const [x, z] = F.at(s, 5.4); bench(x, z, F.yaw); }
       if (jobs.late()) yield;
-      // bollards across the mouth of Rüütli, between the hall and the north row
-      for (let k = 0; k <= 4; k++) { const t = k / 4; bollard(1386.8 + (1391.6 - 1386.8) * t + 2.0, 2840.0 + (2831.4 - 2840.0) * t + 1.0); }
+      // a bollard at each side of the mouth of Rüütli, a car's way between (as in tools/tartu/blender/raekoda.py)
+      for (const k of [0, 4]) { const t = k / 4; bollard(1386.8 + (1391.6 - 1386.8) * t + 2.0, 2840.0 + (2831.4 - 2840.0) * t + 1.0); }
     }
 
     // cafe terraces with a deck, white planter fence, square white umbrellas, tables and chairs

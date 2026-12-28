@@ -3,5 +3,9 @@
 ["the fountain stops it", 1445, 2831, 1405, 2852, {"stop": 36}],
 ["past the fountain up to the hall", 1450, 2838, 1412, 2857, {"over": 1}],
 ["over the square before the Leaning House", 1560, 2806, 1536, 2813.5, {"over": 1}],
-["the Leaning House stops it", 1546, 2810, 1533, 2780, {"stop": 28}]
+["the Leaning House stops it", 1546, 2810, 1533, 2780, {"stop": 28}],
+["between the posts into Rüütli", 1404, 2839, 1376, 2837.6, {"over": 1}],
+["between the posts, by the lantern", 1404, 2840, 1384, 2838, {"over": 1}],
+["between the posts, from across the square", 1408, 2831, 1388.5, 2837.6, {"over": 1}],
+["out of Rüütli between the posts", 1376, 2837.6, 1404, 2839, {"over": 1}]
 ]

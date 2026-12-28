@@ -161,6 +161,13 @@ export const PLAIN_WHY = (() => {
     });
   } catch { return ''; }   // (no storage, or the car worker: nothing of the look there)
 })();
+// A computer that cannot carry the whole of the richer look has its light part (Martin, 28 Dec 2026, of ten ideas for "older office laptops": "i think all are good ideas. only is it
+// possible to elave out riga"): the plain page's own city, its houses, trees and map as they are there, with the look's sky, haze, colours and finish over them, which weigh no more than what they
+// hide. What was plain until then: over half of all visits on the office laptops of 2016 to 2021. The wholly plain page is left to the computers it was made for, whose graphics stopped under the
+// look once (the mark), and to those with 4 GB of memory or less. `?lean=0` the plain page for all of them. Riga has it when its look is done: RIGA out of the line below.
+export function leanFor(why) { return ['two processor cores', 'graphics set low', 'slow last time', 'old graphics chip'].includes(why); }
+export const LEAN = leanFor(PLAIN_WHY) && !RIGA && q.get('lean') !== '0';
+const RICH_PAGE = q.get('rich') !== '0' && (!PLAIN_WHY || LEAN);
 // The cities made anew in Blender open to everyone one by one (Martin, 23 Dec 2026: "lets staert rolling out the belnderized
 // cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets switch those new looks live to
 // all!"). NEW_LOOK is every page of a city in LAUNCHED (Finland's two since 26 Dec 2026), and Riga's behind its own key. ?blender=0 on a
@@ -248,14 +255,14 @@ export const SQUARE_WORKER = OPENED && q.get('bgsquares') !== '0';
 // cannot carry the look (PLAIN_WHY above, as Tartu's and Tallinn's) gets the plain page there too, unless ?rich=1.
 // Pärnu's the same since 20 Dec 2026 (Martin: "launch rich look to pärnu"): every Pärnu page has it, ?rich=0 without, a
 // weak computer plain.
-export const RICH_LOOK = (RAPLA || PARNU || HML || BORN_NEW) && q.get('rich') !== '0' && !PLAIN_WHY;
+export const RICH_LOOK = (RAPLA || PARNU || HML || BORN_NEW) && RICH_PAGE;
 export const RICH_AUDRU = PARNU && RICH_LOOK;
-export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
+export const RICH_TARTU = TARTU && RICH_PAGE;
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same
 // way to tallinn too, with same parameters, etc. track specific stuff both for velodrome and pirita kose"): ?rich=1 on a
 // Tallinn page is Tartu's look, Tartu's line of values, the racing line's gloss on the Pirita-Kose lap and the velodrome.
 // Every Tallinn page has it since 18 Dec 2026, as Tartu's; ?rich=0 without. Code that is the same for both asks RICH_TOWN.
-export const RICH_TALLINN = TALLINN && q.get('rich') !== '0' && !PLAIN_WHY;
+export const RICH_TALLINN = TALLINN && RICH_PAGE;
 export const RICH_TOWN = RICH_TARTU || RICH_TALLINN;
 // every city a page may be in or go to, in the order they are shown, and how each is written
 export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla', ...(FIN_FLAG ? ['hameenlinna', 'helsinki'] : []), ...(RIGA_FLAG ? ['riga'] : [])] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
@@ -277,7 +284,7 @@ export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
 // were (SKY_KEPT). Since 25 Dec 2026 the clouds and the sun's rays are every player's in a launched city (NEW_LOOK; Martin: "switch live the new
 // clouds adn sun rays look in current live worlds, like tartu, tallinn and rapla"), and since the night after it the trees too (shown beside the painted
 // ones: "trees ok yes to put live"). ?blender=0 and ?rich=0 are pages without all of it. Its code comes in a file of its own (src/cities/newlook.js), on such a page alone.
-export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || NEW_LOOK) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
+export const FIN_LOOK = !LEAN && (COUNTRY_OF[CITY] === 'fi' || RIGA || NEW_LOOK) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
 export const NEW_SKY = FIN_LOOK && q.get('newsky') !== '0';
 export const SKY_KEPT = NEW_SKY && countryOf(CITY) === 'ee';
 export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';

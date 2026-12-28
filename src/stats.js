@@ -256,7 +256,7 @@ export const stats = {
   // a short hitch while driving (src/hitches.js)
   hitch(h) { if (on) try { hitch(h); } catch { /* never in the way of the game */ } },
   // once, at the start: what kind of device this is
-  start({ isTouch, lite, software, death, gone = null, kind = '', plain = false }) {
+  start({ isTouch, lite, software, death, gone = null, kind = '', plain = false, lean = false }) {
     if (!on) return;
     let ret = false, crash = '';
     try {
@@ -272,7 +272,7 @@ export const stats = {
     first = { ...device(isTouch), ret, crash, lite: !!lite, sw: !!software, src };
     dev = first.dev;
     chip = dev !== 'desktop' ? (IPHONE ? (NEW_IPHONE ? 'iphn' : 'iph') : IOS ? 'ipad' : 'andr') : software ? 'software' : kind || 'other';
-    this.chip('n'); if (plain) this.chip('plain');
+    this.chip('n'); if (plain) this.chip('plain'); if (lean) this.chip('lean');
     // The graphics crash guard found that the last visit died on screen (src/quality.js): one line of
     // clues, so /stats can tell a phone out of memory from a page killed for something else (Martin
     // 2026-11-24). 'tab': the guard saw it but this tab did not (opened afresh after the death, or after a browser that was only closed: src/quality.js);

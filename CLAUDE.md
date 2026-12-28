@@ -181,7 +181,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   - Other players' cars are drawn whole there from 12 s after the road opens, two kinds within 60 m in the first minute, then as on every phone (`wholeCars`).
   - A page that finds its last one dead within 75 s, or its graphics taken from it that early, starts lighter by a step, two at most, until it has been driven
     for 5 minutes (`src/early.js`; `?early=1`, `2`; `node tools/early-test.mjs`). What an iPhone's page was at a second before it died is on /stats (`dth`, in the
-    card "Pages that died on screen"): read that before guessing.
+    card "Pages that died on screen"): read that before guessing. There only this tab's own mark, or graphics taken away, is a crash (28 Dec 2026): a mark found in a new tab came with
+    3 or 4 visits in 100 whatever memory the phone has, a browser closed by hand, and lowers nothing any more (`tab` in both lists).
 - A phone asks for its graphics programs two at a time (25 Dec 2026, Martin's Android phone at Riga's loading bar: "The browser has turned 3D graphics off for this
   page"). All a browser's tabs and its own screen share one graphics process, and the start asked for 26 programs inside the first warm-up drawing and 43 more in one go after it,
   in every city. Now `calmStart` (`src/warm.js`, `calmFrame` in `src/main.js`; `?calmstart=0`) asks for two, waits by a marker until the browser is past them, and only

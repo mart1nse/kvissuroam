@@ -78,12 +78,13 @@ const MAPS = {
   runKm: [LIST('lap', 'race', 'stage', 'velo', 'rx', 'tower'), KM],
   smash: [LIST('prop', 'glass'), 200],
   // a page that died on screen, found by the graphics crash guard: device|os|memory GB|level|cap after|
-  // where (load, menu, drive; tab: a new tab)|time on screen|script memory MB|pictures on the card (src/stats.js)
-  death: [(k) => /^(desktop|phone|tablet)\|(Windows|macOS|iOS|Android|Linux|ChromeOS|other)\|m(\?|0\.25|0\.5|1|2|4|8|16|32)\|L\d{1,2}\|c\d{1,2}\|(load|menu|drive|tab)\|t(\?|<1|1-5|5-15|15\+)\|h(\?|<200|200-400|400-700|700\+)\|x(\?|<150|150-300|300-500|500\+)(\|s\d{3,4}x\d{3,4}\|(safari|chrome|other))?$/.test(k), 2],
-  // an iPhone's or iPad's page that died on screen (or whose graphics were taken away there: card), by what it noted a second before
-  // (src/stats.js start(), from 24 Dec 2026): screen|browser|system|lighter start's step, less of the look, the tab's pages|page or card|where or seconds after DRIVE|others
+  // where (load, menu, drive; tab: a new tab; card: its graphics alone were taken away)|time on screen|script memory MB|pictures on the card (src/stats.js)
+  death: [(k) => /^(desktop|phone|tablet)\|(Windows|macOS|iOS|Android|Linux|ChromeOS|other)\|m(\?|0\.25|0\.5|1|2|4|8|16|32)\|L\d{1,2}\|c\d{1,2}\|(load|menu|drive|tab|card)\|t(\?|<1|1-5|5-15|15\+)\|h(\?|<200|200-400|400-700|700\+)\|x(\?|<150|150-300|300-500|500\+)(\|s\d{3,4}x\d{3,4}\|(safari|chrome|other))?$/.test(k), 2],
+  // an iPhone's or iPad's page that died on screen (card: its graphics were taken away there; tab: found gone in a new tab, a browser closed by hand as a rule), by what it noted a
+  // second before (src/stats.js start(), from 24 Dec 2026): screen|browser|system|lighter start's step, less of the look, the tab's pages|page, card or tab|where (the garage by how
+  // long it had stood, 0 to 10 s, to 60 and over; back: after a drive) or seconds after DRIVE|others
   // online|their kinds of car drawn whole|what was being built
-  dth: [(k) => /^\d{3,4}x\d{3,4}\|(safari|chrome|other)\|v(\?|\d{1,3})\|e(\?|[0-2])(l[12])?(n[2-9])?\|(page|card)\|(\?|load|garage|bar|0-5|5-10|10-20|20-40|40-90|90\+)\|o(\?|0|1-4|5-14|15\+)\|k\d\|[\w -]{1,30}$/.test(k), 2],
+  dth: [(k) => /^\d{3,4}x\d{3,4}\|(safari|chrome|other)\|v(\?|\d{1,3})\|e(\?|[0-2])(l[12])?(n[2-9])?\|(page|card|tab)\|(\?|load|garage(0|10|60)?|back|bar|0-5|5-10|10-20|20-40|40-90|90\+)\|o(\?|0|1-4|5-14|15\+)\|k\d\|[\w -]{1,30}$/.test(k), 2],
   // what each freeze of 1 s or more while driving had going on (src/stats.js freeze()): "device:kind:value"
   frz: [(k) => /^(desktop|phone|tablet|other):(why:(game:(build|draw|other)|page:[A-Za-z0-9._:-]{1,40}|paint)|new:(shaders|pictures|none)|kpc:(yes|no)|gc:yes|os:(Windows|macOS|iOS|Android|Linux|ChromeOS|other)|mem:(\?|0\.25|0\.5|1|2|4|8|16|32)|lvl:(\?|1[0-5]|[0-9])|on:(0|1-9|10-29|30\+)|t:(<30s|30s-2m|2-10m|10m\+)|len:(1-3s|3-10s|10s\+)|do:(free|hotlap|race|stage)|kmh:(<5|5-50|50\+)|at:-?\d{1,3},-?\d{1,3})$/.test(k), 8],
   // and what each of them was, in one line: "device|system|what|before|length" (src/stats.js whatWas(), from 23 Dec 2026)

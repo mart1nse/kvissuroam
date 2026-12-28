@@ -4,6 +4,11 @@
 // three.js's, no shadow and no drawing more. In a strip of the same picture lies what each room looks like from the middle of its floor, looking up: a polished floor reads it
 // there along the way the eye's ray leaves it, brought to the walls it stands between, the more the flatter it is seen. One read more, on such floors alone.
 //
+// And such a surface stands before whatever else is in its place, by the width of a finger: a doorway's sides and its lintel are in the house's outside and in its inside, both
+// right, and the card took one or the other from pixel to pixel (Martin, 28 Dec 2026, coming out of the Old Prison by Häme Castle: "flickering here ... have seen some
+// flickering in other insides too"). Only its depth is moved (NEARER), in every hall of every city, so no recipe has to know what another draws. Two surfaces of one file
+// in one place are that file's own: tools/same-place.mjs finds both kinds, and mends the second.
+//
 // One program for every such surface of every hall in every city (a tile's picture, a grain's, or none: then a white dot), made ready behind the first loading bar (addKindProbe).
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
@@ -26,6 +31,9 @@ export function askHallLight(name, small) {
 const white = () => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.userData.keepImage = true; t.needsUpdate = true; return t; };
 let WHITE = null;
 
+// (8 mm towards the eye, 4 at a metre, where the two files' corners are 5 mm apart at most: a constant added to the depth before it is divided, so a face stays flat)
+export const NEARER = '#include <project_vertex>\n  gl_Position.z += projectionMatrix[3].z * 0.008 / max(2.0, -mvPosition.z);';
+
 // a material of that kind. uShine: the room's place in the picture (x, y, how wide) and how polished; uRoom0, uRoom1: the room's box, where the floor and the ceiling are; uSeen: where it was seen from
 function hallMat(kind, map, top, shine) {
   let m = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -40,7 +48,7 @@ function hallMat(kind, map, top, shine) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n  varying vec3 vAt, vWay;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n  vColor *= vColor;  // (kept as roots: halls.py)\n  vAt = position; vWay = position - (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);');
+      .replace('#include <project_vertex>', `${NEARER}\n  vColor *= vColor;  // (kept as roots: halls.py)\n  vAt = position; vWay = position - (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n  varying vec3 vAt, vWay;\n  uniform vec4 uShine;\n  uniform vec3 uRoom0, uRoom1, uSeen;')
       .replace('#include <envmap_fragment>', `if (uShine.w > 0.0) {
         vec3 r = normalize(vWay); r.y = max(0.02, -r.y);

@@ -1040,6 +1040,9 @@ resources, even better if they take less"; of the ten "i think all are good idea
   A new part of the look is left out there unless it costs nothing: what is under `RICH_LOOK` alone comes along by itself, so weigh it with `?chip=office` first and write `!LEAN` where it is dear.
 - There the finish is a short program of its own (`leanM` in `src/look.js`: grade and haze, no glow, no edge smoothing), the trees do their tone by one line (`TONE_LEAN` in `realtrees.js`), and the tarmac's stones and wear are one picture mixed
   ahead (`tarmac()` in `src/world/asphalt.js`, `uTar` in terrain.js; `?tar=0`): one read in the place of the noise's.
+- That light form has the shade of its trees and houses on the ground, the cars and the grass (`LEAN_SHADE` in `src/city.js`, `src/cities/leanshade.js`; `?leanshade=0`): the crowns' one picture of the new sun rays
+  (`src/rays/canopy.js`), without rays in the air, for 1 to 3 % of a frame. Before, a page without the sun's own shadow stood in full sun under its trees.
+- A phone's bottom rungs take the ground's light form too (`FINE` in `applyFx`): 5 to 14 % of a frame there, the same picture. Not Riga's.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying

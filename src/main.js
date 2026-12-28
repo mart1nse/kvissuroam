@@ -582,7 +582,7 @@ const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${impo
 const poolsPut = () => { POOLS_NEAR.value = lampLight.on && lampLight.strength > 0 ? 62 : 0; };
 // (and the damp air of its narrow streets, a computer's: src/streetair.js; ?air=0 without)
 const streetAir = LOOK && RIGA && RAIN && temporal && !isTouch && params.get('air') !== '0' ? parts[CITY].createStreetAir(renderer) : EE_MORE && LOOK && temporal && !isTouch ? parts[CITY].createFloodPass() : null;      // (Estonia's: the landmarks' own lamps alone, src/floodpass.js)
-const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW ? parts[CITY].RAYS_LIGHT : null, carAir: CAR_RAYS ? parts[CITY].CAR_AIR : null, wet: wetMirror, lamps: lampLight, air: streetAir, lean: !RIGA && params.get('leanfin') !== '0' }) : null;
+const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW && !LEAN ? parts[CITY].RAYS_LIGHT : null, carAir: CAR_RAYS ? parts[CITY].CAR_AIR : null, wet: wetMirror, lamps: lampLight, air: streetAir, lean: !RIGA && params.get('leanfin') !== '0' }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
 // A sharper picture on a computer's low rungs for nothing (24 Dec 2026, of office laptops): under full sharpness the canvas is smaller than
@@ -1790,7 +1790,7 @@ function applyFx() {
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   if (alive) alive.detail(k);      // (Helsinki's and Hämeenlinna's lit windows: their light on the ground in one drawing on the bottom rungs)
   if (parked) parked.detail = k;      // (whole parked cars: fewer and nearer on the lower rungs)
-  FINE.value = k >= 0.6 || isTouch || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on a computer's bottom rungs, src/world/terrain.js)
+  FINE.value = k >= 0.6 || (isTouch && RIGA) || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on the bottom rungs, a phone's too since 28 Dec 2026, 5 to 14 % of its frame there; Riga's as it was: src/world/terrain.js)
   stoneDepth.on = k >= 0.6;      // (paving stones stand up out of their joints: with the effects alone)
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)

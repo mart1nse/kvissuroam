@@ -2474,6 +2474,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
 - A hall waits while the car is on a lap, never because a lap is still counted (27 Dec 2026, Martin's picture from inside the town hall, all of it air: a lap goes on for 300 m beside the track): `hallsWait` in
   `src/main.js`, every city's; a car in a doorway always gets its hall. `node tools/tartu/halls-lap-test.mjs [city=]`. Whatever else one can drive into says the same.
+- An old house shows its own front until a car comes near (28 Dec 2026, Martin, the town hall as a tryout: "show the original facade from far with a small icon to it"; `src/world/closedfront.js`, `?fronts=0`): the
+  opening is always there for the wheels, the real door in it is a small bake that dissolves, never a wall or a second model of the house. Malls and really open fronts have none. `node tools/closed-front-test.mjs`.
 
 ## Five sights of Tartu, live (26 Dec 2026)
 Martin: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, Raekoja plats, St John's church, the Snail

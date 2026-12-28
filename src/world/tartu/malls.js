@@ -39,7 +39,7 @@ const MALLS = [
   // (the sights: their outsides are places.js's, their doorways stand open there)
   { plan: JAANI },                                          // St John's church: in by the west doorway, out by the north door
   { plan: VAKSAL },                                         // the railway station: its middle hall and the waiting room on each side, from the square to the platform
-  { plan: RAEKODA },                                        // the town hall: its vestibule, the visitors' room and the pharmacy, from the square to the yard behind
+  { plan: RAEKODA, front: { file: 'tartu/bake/raekodafront', at: [1412, 5, 2856] } },      // the town hall: its vestibule, the visitors' room and the pharmacy, from the square to the yard behind
   { plan: SIRELI },                                         // Sireli 7a in Kõrveküla: up a ramp onto the terrace and through the glazed gable (the house is src/world/sireli.js)
   { plan: ULIKOOL },                                        // the University's main building: the lobby round the great stair and the Art Museum's halls, from the columns to the yard
   { plan: VANEMUINE },                                      // the Vanemuine concert house: the foyer behind the terrace, the great hall and its stage (its outside is kontserdimaja.js's)

@@ -2362,6 +2362,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // the online race
     get id() { return myId; },
     serverNow: () => Date.now() + clockOff,
+    // the frame's own moment, the one the cars in it stand at: by this page's clock (ms, performance.now()'s) and by the server's
+    frameMs: () => { const ft = document.timeline?.currentTime; return Number.isFinite(ft) ? ft : performance.now(); },
+    frameNow: () => { const ft = document.timeline?.currentTime; return Date.now() + clockOff - (Number.isFinite(ft) ? Math.max(0, Math.min(200, performance.now() - ft)) : 0); },
     raceSend(m) { if (!STEALTH) send(m); },
     // the drag strip (src/race/drag.js, worker/drag.js): its messages, and our place to the other driver
     dragSend(m) { if (!STEALTH) send(m); },

@@ -76,6 +76,8 @@ bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit an
 - **Races** are here and not on the circuit: `src/race/bikrxrace.js` (`BIKRX_LAPS`, three; the server reads the same file). The circuit keeps its timed laps and its board.
 - The recordings and photographs were for looking at only; the names on the cloths (`rx/banners.py`) are made up, and there are no people.
 
+Where that track cuts the circuit's walls, `opened` in `plan.py` ends them 2.8 m from its border (`BACK`), behind its own row of walls, and leaves out a circuit's wall that stands where the rallycross has one. After either plan runs, the other runs too: `plan.py`, then `rx/plan.py`.
+
 ## Checks
 `node tools/bikernieki-test.mjs` (dev server; `only=road`, `only=walls from= to=`, `only=laps`, `only=rx`, side by side), `node tools/bikernieki-shots.mjs <dir> [views]`,
 `node tools/freeze-profile.cjs route=lap "q=riga=1&city=riga"` (and `touch`), `node tools/phone-lap-memory.cjs track=bikernieki`,

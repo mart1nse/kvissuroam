@@ -230,6 +230,9 @@ def settled(P):
 OVERHEAD = {'gantry', 'lights', 'startclock', 'redmarks', 'startlights'}
 
 
+BACK = 2.8          # m from the rallycross track's border to the cut end of a circuit's wall
+
+
 def opened(P):
     """The rallycross track (rx/) crosses the circuit's walls in five places: there each wall, fence and thing is taken out as it is there now, its line
     cut where that track's tarmac begins. What stands there for whoever drives the circuit is that track's own business (src/world/riga/bikrxrise.js)."""
@@ -242,8 +245,15 @@ def opened(P):
         d = dense(np.array(flat, float).reshape(-1, 2), 0.25)
         p = xz(d[:, 0], d[:, 1])
         m, _, past = X.of(p[:, 0], p[:, 1], 24.0)
+        if k != 'rail3' and past.max() < 2.0 and F.of(p[:, 0], p[:, 1], 24.0)[2].min() > 4:
+            told.append(f'{k} at m {flat[0]:.0f}: gone, the rallycross track has a wall of its own there')
+            continue
+        # (an end of its own that points at that track: as one cut for it)
+        points = lambda e, o: k != 'rail3' and past[e] < BACK and past[e] < past[o] - 0.5
+        i0 = points(0, min(10, len(d) - 1))
+        i1 = points(-1, -min(11, len(d)))
         on = past < np.where((k == 'rail3') & (m > 780) & (m < 874), 2.9, 0.12)      # (a wall of tyres stands before that rail for the rallycross's hairpin)
-        if not on.any():
+        if not (on.any() or i0 or i1):
             runs.append(row)
             continue
         told.append(f'{k} at m {flat[0]:.0f}: {on.sum() * 0.25:.1f} m of it opened for the rallycross track')
@@ -255,10 +265,18 @@ def opened(P):
             j = i
             while j + 1 < n and not on[j + 1]:
                 j += 1
+            after = j + 1
+            # (an end that points at that track goes back behind its own row of walls: Martin, 28 Dec 2026, "some barrier ends extending too far")
+            if (i or i0) and k != 'rail3':
+                while i < j and past[i] < BACK:
+                    i += 1
+            if (j < n - 1 or i1) and k != 'rail3':
+                while j > i and past[j] < BACK:
+                    j -= 1
             if (j - i) * 0.25 > 1.2:
                 keep = d[np.unique(np.r_[i:j:6, j])]
                 runs.append([k, s, [r2(v) for v in keep.reshape(-1)], *tall])
-            i = j + 1
+            i = after
     P['runs'] = runs
     keep = []
     for t in P['things']:
@@ -364,6 +382,13 @@ def main():
         x, z = xz(m, q)[0]
         P['free'].append([[r1(x + r * np.cos(a)), r1(z + r * np.sin(a))] for a in np.arange(8) * np.pi / 4])
     # ---- the bushes (plants.json)
+    # (none on the rallycross track or the speedway, which came later: two stood in a bend of the rallycross's; Martin, 28 Dec 2026)
+    others = []
+    for f in ('bikrx', 'speedway'):
+        T = json.load(open(f'{F.ROOT}/src/race/{f}.json'))
+        n = len(T['L'])
+        others += [shapely.Polygon([T['L'][i], T['L'][(i + 1) % n], T['R'][(i + 1) % n], T['R'][i]]).buffer(0.5) for i in range(n)]
+    others = shapely.union_all(others)
     P['plants'], rng = [], np.random.default_rng(7)
     for m, q, wide, high, deep, tint, _ in json.load(open(f'{F.ROOT}/tools/riga/bikernieki/plants.json'))['plants']:
         if isinstance(m, list):
@@ -375,6 +400,8 @@ def main():
         for i, (a, b) in enumerate(row):
             e = rng.random(4) if len(row) > 1 else np.full(4, 0.5)
             p, t = xz(a + (e[0] - 0.5) * wide * 0.3, b)[0], along(a)
+            if others.distance(shapely.Point(p)) < (wide + deep) / 4:
+                continue
             P['plants'].append([tint, r2(p[0]), r2(p[1]), r2(wide * (0.85 + 0.3 * e[1])), r2(high * (0.82 + 0.3 * e[2])), r2(deep * (0.85 + 0.3 * e[3])), r2(np.arctan2(-t[1], t[0])), 0])
     # ---- the painted pieces on the walls that stand there now: each moved onto the face of the nearest run
     walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25)) for k, s, l, *_ in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'catchflat', 'trapflat', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'rail3w', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []

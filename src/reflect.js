@@ -137,6 +137,10 @@ vec4 evened(vec3 d) {
   return mix(t, vec4(sqrt(sum.rgb), sum.a), sure);
 }
 #endif
+#ifdef SKYLINE
+uniform vec4 uLine[24];
+vec2 lineAt(int k) { vec4 v = uLine[k >> 1]; return (k & 1) == 0 ? v.xy : v.zw; }
+#endif
 void main() {
   vec3 d = normalize(vWorldDirection);
   #ifdef EVEN
@@ -182,8 +186,27 @@ void main() {
     vec3 hz = textureLod(tSky, normalize(vec3(d.x, 0.15, d.z) + vec3(0.0, 0.0, 1e-4)), 20.0).rgb;      // (the sky's softest level: its light round about, not the sun's glow)
     float wood = 1.0 - smoothstep(h - soft, h + soft, d.y);
     float ground = 1.0 - smoothstep(-0.03 - soft, -0.03 + soft, d.y);
+    #ifdef SKYLINE
+    // (and where the page says what stands round the car, src/skyline.js: crowns, and roofs with some lit windows, as high as they are there)
+    float w = (az / 6.2831853 + 0.5) * SKYLINE, wi = floor(w), wf = w - wi;
+    int k0 = int(mod(wi, SKYLINE)), k1 = int(mod(wi + (wf < 0.5 ? -1.0 : 1.0), SKYLINE));
+    vec2 one = lineAt(k0), two = lineAt(k1);
+    float rag = (h - 0.105) / 0.103;                              // (-1 to 1, the crowns' ragged edge)
+    float ht = mix(one.x, two.x, abs(wf - 0.5)) * (0.9 + 0.12 * rag), far = 0.03 + 0.012 * rag;
+    float line = 1.0 - smoothstep(far - soft, far + soft, d.y);
+    float roof = one.y > 0.0 ? 1.0 - smoothstep(one.y - soft, one.y + soft, d.y) : 0.0;
+    float crown = ht > 0.02 ? 1.0 - smoothstep(ht - soft, ht + soft, d.y) : 0.0;
+    vec2 pane = vec2(w * 2.0, d.y / 0.075), at = floor(pane), q = abs(fract(pane) - 0.5);
+    float lit = step(0.72, fract(sin(at.x * 12.9 + at.y * 78.2) * 437.6)) * step(d.y, one.y - 0.03) * step(0.02, d.y) * (1.0 - smoothstep(0.2, 0.2 + soft * 9.0, q.x)) * (1.0 - smoothstep(0.24, 0.24 + soft * 9.0, q.y));
+    vec3 wall = mix(hz * (0.2 + 0.08 * fract(wi * 0.37)), vec3(0.85, 0.55, 0.28), lit * exp2(-uLod));
+    vec3 made = mix(hz * 0.45, wall, roof);
+    made = mix(made, hz * vec3(0.06, 0.075, 0.05), crown);
+    made = mix(made, hz * 0.2, ground);
+    sky = mix(sky, made, max(max(line, ground), max(roof, crown)) * uRidge);
+    #else
     vec3 made = mix(hz * 0.06, hz * 0.2, ground);
     sky = mix(sky, made, wood * uRidge);
+    #endif
   }
   gl_FragColor = vec4((sum.rgb + sky * (1.0 - sum.a)) * uMirror, 1.0 - lamp);
 }`;
@@ -327,7 +350,7 @@ function physHook() {
 // smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
 // magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, spread = 3, apart = true, phone = false, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true, live = false } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, spread = 3, apart = true, phone = false, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true, live = false, skyline = null, still = false } = {}) {
   let offKey = NaN;      // (the `mirror` the sky's picture was last written with, the mirror off)
   // (how strong the pictures are written: a round keeps the figure it began with, and what reads the environment at its true
   // strength, the wet road, the pools, the windows, divides by the figure of what is SHOWN (`strength` below, poolGain in main.js).
@@ -349,7 +372,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
 
   // the look round: drawn into as the screen is (see the top; its format said outright, or three.js gives the picture
   // one format and writes it in another, src/look.js), its smaller copies made when the last of the five is drawn
-  const world = new THREE.WebGLCubeRenderTarget(size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+  // (`still`: a page that never looks round, whose paint holds the sky and the skyline alone)
+  const world = new THREE.WebGLCubeRenderTarget(still ? 4 : size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
   world.isXRRenderTarget = true;
   world.texture.colorSpace = renderer.outputColorSpace;
   world.texture.internalFormat = 'RGBA8';
@@ -421,10 +445,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
   eye.updateMatrixWorld(true);
   const U = {
     tWorld: { value: world.texture }, tSky: { value: sky }, uLod: { value: 0 }, uRead: { value: 0 }, uRing: { value: 0 },
-    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 }, uRidge: { value: 0 }, uEven: { value: 0 }, uLive: { value: 0 }, tLiveSky: LIVE_SKY,
+    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 }, uRidge: { value: 0 }, uEven: { value: 0 }, uLive: { value: 0 }, tLiveSky: LIVE_SKY, ...(skyline ? { uLine: { value: skyline.list } } : {}),
   };
   const box = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), new THREE.ShaderMaterial({
-    name: 'reflect', defines: { ...(calmed ? { EVEN: 1 } : {}), ...(live ? { LIVE: 1 } : {}) }, uniforms: U, vertexShader: THREE.ShaderChunk.cube_vert, fragmentShader: FILTER,
+    name: 'reflect', defines: { ...(calmed ? { EVEN: 1 } : {}), ...(live ? { LIVE: 1 } : {}), ...(skyline ? { SKYLINE: '48.0' } : {}) }, uniforms: U, vertexShader: THREE.ShaderChunk.cube_vert, fragmentShader: FILTER,
     side: THREE.BackSide, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false, fog: false,
   }));
   box.frustumCulled = false;
@@ -575,6 +599,17 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
     CAR_ROAD.was.value.set(wasAt.x, wasAt.y, wasAt.z, g);
   }
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; roadAt(); floorShown = NaN; mWas = mShown = mirror.value; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
+  // What stands round the car, written into the hidden picture a level a frame, then the two change places and the paint fades over
+  // to it (the mirror off alone; the smallest level, all the scene's soft light, stays the sky's)
+  let lineK = -1;
+  function lineFrame(at, dt, busy) {
+    if (FADE) { sinceChange += dt; ENV_FADE.k.value = Math.min(1, sinceChange / 0.7); }
+    if (lineK < 0) { if (skyline.look(at, dt)) lineK = 0; return; }
+    if (busy) return;
+    if (lineK < last) { const lod = lineK; aside(() => level(lod, false, ALL, stage)); lineK++; return; }
+    if (lineK++ < last + LAG) return;
+    lineK = -1; floorHidden = NaN; mRound = mirror.value; change();
+  }
   // another sky (its environment, as createEnvironment makes it: src/sky/styles.js, a page whose sky changes its colours): its
   // softest level, all the scene's soft light, goes into every picture kept; the rest at the next round, or now while the paint
   // holds the sky alone
@@ -690,8 +725,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { pace = 4, 
       if (!on) {
         if (holds || (offGloss && offKey !== mirror.value)) skyAgain();
         step = 0; due = 0; changeIn = 0; placed = false;
+        if (skyline && stage) lineFrame(at, dt, busy);
         return;
       }
+      lineK = -1;
       // (how fast the car goes over the ground, for where it will be; a car put elsewhere stands still for a frame)
       if (placed && dt > 0.001) {
         const dx = at.x - was.x, dy = at.y - was.y, dz = at.z - was.z;

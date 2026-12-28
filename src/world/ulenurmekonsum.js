@@ -115,7 +115,6 @@ export function createUlenurmeKonsum(scene, world, { shadows = true } = {}) {
   const SPOTS = [[1700, 10070], [1665, 10090], [1695, 10117]];        // (the shop's block is kept in the square north of 10080)
   const loaded = ([x, z]) => world.sectors.get((Math.floor((x + 800) / 640) + 512) * 4096 + Math.floor((z + 800) / 640) + 512)?.state === 'ready';
   function* build() {
-    while (!SPOTS.every(loaded)) yield 'wait';
     const houses = HOUSES.map(([name, S, base, at0, r]) => ({ name, sec: S[0], base, at: at0, r, spec: { wall: [220, 220, 220], floors: [], attic: null, eaves: false }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
     skinHouses(world, group, houses, { shadows, ppm: 14, far: 5, faces: (W) => W.len > 4 && W.ylo - W.yref < 2, debug: DEBUG, label: 'ulenurme konsum fronts' });
     yield 'frame';
@@ -163,7 +162,7 @@ export function createUlenurmeKonsum(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;
-      if (SPOTS.every(loaded)) { built = true; jobs.add(build, 'ulenurme konsum'); }
+      if (SPOTS.every(loaded)) { built = true; jobs.add(build, 'ulenurme konsum', () => SPOTS.every(loaded)); }
     },
   };
 }

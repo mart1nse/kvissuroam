@@ -19,6 +19,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   And a build that waits on anything (a picture, a font, a bake) and then reads the ground says which ground: `jobs.add(fn, name, there)`, `there()` true while its
   map squares are in (Martin, 26 Dec 2026, of Ahvenisto: "drift marks layer floating in space"). The car may be put across the map meanwhile; without it the rest is laid on the coarse
   far ground, up to metres off, for the whole visit. `node tools/ground-wait-test.mjs` (dev server): a new track gets a line in its `PAGES`.
+  And never `yield 'wait'` on map squares without `there` (28 Dec 2026, Martin: "clicked continue and it started loading again. just for a quick trip to the garage"): with the car elsewhere they never come, and
+  the loading bars wait for the queue, 15 s each time. CONTINUE on the spot one left opens at once whatever is queued (`sameRoad` in `src/main.js`); `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=trip`.
 - Seen only near: `userData.within` (m), or a distance like the parked cars' `VIEW`; seen from far: a simple far form or
   a limit that follows the graphics level. Nothing off a lap builds or loads while lapping (`busy`, `keep`). A far-away
   hand-made area builds when the car comes near, never at start.

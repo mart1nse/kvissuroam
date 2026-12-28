@@ -7,7 +7,7 @@
 // sends up: no picture, no lamp, no drawing. Where the car's look round is on (src/reflect.js), what it shows of the hall stays under them.
 //
 // In and out: whether the car's nose and its tail are under a hall's ceiling is asked each frame, each eased over some half a second, and the light lies between the two along the
-// car. So it comes in at the bonnet and leaves by the boot, and a car that stops in a doorway stands half in it. A car within some 10 m of ours has the same light.
+// car. So it comes in at the bonnet and leaves by the boot, and a car that stops in a doorway stands half in it. What stands over 7 m from the car (one parked outside the wall) has none of it.
 //
 // Lines in three.js's own chunks behind the hook the standard and physical materials share: no program more; out of doors one look at a uniform. `?roomlight=0` without.
 import * as THREE from 'three';
@@ -41,7 +41,7 @@ const SEEN = /* glsl */ `
 	if ( carRoomK.x + carRoomK.y > 0.0 ) {
 		vec3 crP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
 		vec2 crD = crP.xz - carRoomAt.xy;
-		carIn = mix( carRoomK.x, carRoomK.y, smoothstep( -2.2, 2.2, dot( crD, carRoomAt.zw ) ) ) * ( 1.0 - smoothstep( 8.0, 16.0, length( crD ) ) );
+		carIn = mix( carRoomK.x, carRoomK.y, smoothstep( -2.2, 2.2, dot( crD, carRoomAt.zw ) ) ) * ( 1.0 - smoothstep( 4.0, 7.0, length( crD ) ) );
 		vec3 crN = transformDirectionByInverseViewMatrix( geometryNormal, viewMatrix );
 		vec3 crSoft = ROOM_WARM * ( 0.95 + 0.55 * crN.y );
 		irradiance = mix( irradiance, crSoft * 0.5, carIn );

@@ -152,7 +152,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { DRIVE_IN, LAP_BLEND, GARAGE_MAP, ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
+import { LEAN, DRIVE_IN, LAP_BLEND, GARAGE_MAP, ATTACHED, EE_MORE, LEAF_EDGE, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, COUNTRY_TITLE, CITIES, CITY_BAR, NEW_SKY, NORTH, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW, NEW_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 import { firstLand, landLine } from './citybar.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
@@ -427,7 +427,7 @@ const noGraphics = () => {
   $('#loadmsg').after(say);         // (over the button: under it a phone's browser bar cut it off, 25 Dec 2026)
   if (isTouch) gfxLoss.whenBack();
 };
-if (PLAIN_WHY) console.info('Plain look (no richer look on this computer):', PLAIN_WHY);
+if (PLAIN_WHY) console.info(LEAN ? 'The look\'s light form on this computer:' : 'Plain look (no richer look on this computer):', PLAIN_WHY);
 if (gpu.software) markPlain('graphics card not in use');
 if (!gpu.webgl) noGraphics();
 let renderer;
@@ -452,6 +452,9 @@ try {
   // (three.js asks each new program for its error texts before its first use: three questions the browser answers only when it is through with all that was asked before, 140 to 170 times a
   // start. A program that fails is seen here, in testing. `?shadercheck=1` anywhere)
   renderer.debug.checkShaderErrors = import.meta.env.DEV || params.has('shadercheck');
+  // (a `flat` value is a triangle's last corner's by WebGL's rule, and an iPhone's and a Mac's card knows the first alone: the browser there wrote the triangles of every recipe house and
+  // Blender part anew before each drawing. Ours are the same at either corner, so it may take the first. tools/flat-corner-test.mjs; `?firstcorner=0` the last)
+  if (params.get('firstcorner') !== '0') { const first = renderer.getContext().getExtension('WEBGL_provoking_vertex'); first?.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL); }
 } catch (err) { noGraphics(); throw err; }
 carKtx2(renderer, !isTouch);                       // (the car bodies' packed pictures: src/cars/models/glbbody.js)
 // samples of the picture's edge smoothing, 0 without (asked now, with the picture itself still the place drawn to):
@@ -579,7 +582,7 @@ const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${impo
 const poolsPut = () => { POOLS_NEAR.value = lampLight.on && lampLight.strength > 0 ? 62 : 0; };
 // (and the damp air of its narrow streets, a computer's: src/streetair.js; ?air=0 without)
 const streetAir = LOOK && RIGA && RAIN && temporal && !isTouch && params.get('air') !== '0' ? parts[CITY].createStreetAir(renderer) : EE_MORE && LOOK && temporal && !isTouch ? parts[CITY].createFloodPass() : null;      // (Estonia's: the landmarks' own lamps alone, src/floodpass.js)
-const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW ? parts[CITY].RAYS_LIGHT : null, carAir: CAR_RAYS ? parts[CITY].CAR_AIR : null, wet: wetMirror, lamps: lampLight, air: streetAir }) : null;
+const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW && !LEAN ? parts[CITY].RAYS_LIGHT : null, carAir: CAR_RAYS ? parts[CITY].CAR_AIR : null, wet: wetMirror, lamps: lampLight, air: streetAir, lean: !RIGA && params.get('leanfin') !== '0' }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
 // A sharper picture on a computer's low rungs for nothing (24 Dec 2026, of office laptops): under full sharpness the canvas is smaller than
@@ -828,7 +831,7 @@ const fogPut = () => {
   if (typeof look !== 'undefined' && look) { FOG_SHOWN.copy(scene.fog.color).convertLinearToSRGB(); look.set({ fogCol: [FOG_SHOWN.r, FOG_SHOWN.g, FOG_SHOWN.b] }); }
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
-const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
+const LOW_ON = LIGHT_LOOK && !LEAN && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
 // (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
 const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
@@ -857,7 +860,7 @@ const MOTES_AT = EE_MORE ? parts[CITY].MOTES_AT : null;
 const motes = (RICH || MOTES_AT) && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(MOTES_AT ? MOTES_AT : PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : HML ? { at: [-148, 164], reach: 650, mask: { n: 128, m: 900 } } : {}) }) : null;
 // (and low mist drifting over the ground round the camera, every page with the richer look: src/world/groundmist.js; the
 // look's gmist LOW MIST, gmsize LOW MIST SIZE and gmwide LOW MIST WIDTH; ?gmist=0 without)
-const groundMist = LIGHT_LOOK && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
+const groundMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
 // (and mist lying over the pond by the Ahvenisto circuit, whose look has no low mist elsewhere; Martin, 22 Dec 2026, the ten
 // things: "the pond: morning mist, a pair of swans, a flock of birds over the wood": wide low sheets of the same program that
 // show only round the pond; ?pondmist=0 without)
@@ -865,7 +868,7 @@ const pondMist = HML && LIGHT_LOOK && params.get('pondmist') !== '0' ? createGro
 if (pondMist) pondMist.spot = { x: -355, z: 277, r: 118, add: 1.7 };
 // (the medium mist, Martin 17 Dec: "add medium mist? so the floor of that one is higher": the same, its floor 4 m up,
 // bigger patches; the look's gmmid MEDIUM MIST, gmmidh MEDIUM MIST FLOOR, gmmidsz MEDIUM MIST SIZE; ?gmmid=0 without)
-const midMist = LIGHT_LOOK && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
+const midMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -912,7 +915,7 @@ function sunHeight(deg) {
 // Sun rays through the woods as placed sheets of light (src/world/sunrays.js; the look's `srays` SUN RAYS, 1; ?sunrays=0
 // without; Martin, 16 Dec 2026: the fog shadows' rays read from the shadow picture came out as blobs, "lets start with
 // option 2 indeed"): pages with the richer look, phones too.
-const sunRays = RAYS_ANEW ? parts[CITY].createRays({ phone: isTouch || !!xlow, tight: tightPhone, sunOffset: lights.sunOffset }) : LIGHT_LOOK && params.get('sunrays') !== '0' ? createSunRays(scene, { sunOffset: lights.sunOffset, phone: isTouch, tight: tightPhone }) : null;
+const sunRays = RAYS_ANEW ? parts[CITY].createRays({ phone: isTouch || !!xlow, tight: tightPhone, sunOffset: lights.sunOffset }) : LIGHT_LOOK && !LEAN && params.get('sunrays') !== '0' ? createSunRays(scene, { sunOffset: lights.sunOffset, phone: isTouch, tight: tightPhone }) : null;
 const gpuTimer = createGpuTimer(renderer.getContext());
 // every frame's own time on the card while driving, with what the frame did (src/cardframes.js: frames the card
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
@@ -1787,7 +1790,7 @@ function applyFx() {
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   if (alive) alive.detail(k);      // (Helsinki's and Hämeenlinna's lit windows: their light on the ground in one drawing on the bottom rungs)
   if (parked) parked.detail = k;      // (whole parked cars: fewer and nearer on the lower rungs)
-  FINE.value = k >= 0.6 || isTouch || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on a computer's bottom rungs, src/world/terrain.js)
+  FINE.value = k >= 0.6 || (isTouch && RIGA) || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on the bottom rungs, a phone's too since 28 Dec 2026, 5 to 14 % of its frame there; Riga's as it was: src/world/terrain.js)
   stoneDepth.on = k >= 0.6;      // (paving stones stand up out of their joints: with the effects alone)
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
@@ -1859,13 +1862,13 @@ else if (xlow || (tightPhone && Math.min(screen.width, screen.height) < 700)) se
 else if (lite) setPaintScale(0.6);
 if (liteWhy) console.info('Light mode (small pictures, still menu, simpler parked cars):', liteWhy);
 // anonymous game stats (src/stats.js): only on www.linnaring.com
-stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null, kind: CHIP, plain: !!PLAIN_WHY });
+stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null, kind: CHIP, plain: !!PLAIN_WHY, lean: LEAN });
 watchEarly(() => mode === 'drive');
 // Graphics lost in the background (Android, another app and back): the page loads again, the car where it
 // was (src/gfxloss.js). Nothing of it runs in a frame.
 gfxLoss.watch(canvas, {
   // (a computer's card lost while on screen: the page that loads again, and every one after, has the plain look)
-  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && RICH_TOWN) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
+  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && (RICH_TOWN || LEAN)) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
   clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures, city: CITY, bar: $('#loadbar')?.style.width, p: renderer.info.programs?.length || 0, making: (calm?.doing || '').slice(0, 80), drawing: careful?.doing.slice(0, 260) || '', slow: careful?.slowest || '', less: LIGHTER, card: String(gpu.renderer || '').slice(0, 90), warm: warm < WARM_FRAMES ? warm : 0 }),
@@ -4669,7 +4672,8 @@ function startDriving(forced) {
   // (not in one's own race, from its count to its finish: with Raadi still picked a racer who had opened the garage
   // on the grid was sent to Raadi by DRIVE, fetched back by the grid and left on gravel tyres for the tarmac race)
   gmap?.sleep();
-  if (garageWay(forced)) {
+  const away = garageWay(forced);
+  if (away) {
     // (a place, the drift course, or a start picked again from across the town: src/garagemap/)
     trackPicked = false;
     droveOnce = true;
@@ -4728,7 +4732,7 @@ function startDriving(forced) {
   if (!atRaadi() && Math.hypot(car.x - startPose.x, car.z - startPose.z) < 1) { const f = freeStart(); if (f !== startPose) place(f); lane?.begin(f.x, f.z); }
   parked.hold(smallPhone ? 20 : 8);                 // phones: no whole parked cars built while the drive starts (their plain forms stand there: parkedfar.js)
   // (work left for this DRIVE: the garage stays up with DRIVE as its loading bar until the road is ready, driveBar)
-  const held = driveBusy();
+  const held = !(leftRoad && !away && sameRoad()) && driveBusy();
   if (!held) careful?.stop();
   if (held) {
     driveHold();
@@ -4792,6 +4796,12 @@ function startDriving(forced) {
 // as before. `?drivebar=0` the old way.
 const DRIVE_BAR = params.get('drivebar') !== '0';
 let driveBarOn = false, driveBarUp = false, driveT0 = 0;
+// Back to the road the car was left on (Martin, 28 Dec 2026, Hämeenlinna: "clicked Garage. then clicked continue and it started loading
+// again. just for a quick trip to the garage"): the same car on the same spot was driving there a moment ago, so whatever is left in the queue
+// goes on a little a frame as it did then, and the garage opens at once. The bar only for what stops the road itself.
+let leftRoad = null;                 // where the garage was opened, with which car (openGarage); null: that road was not ready either
+const sameRoad = () => leftRoad.car === car && Math.hypot(car.x - leftRoad.x, car.z - leftRoad.z) < 3 && world.ready(car.x, car.z)
+  && !readyOn && !dropping && !respawning && !gfx.switching && !((shrinker?.pending || 0) > 0);
 // (the parked cars' models: a phone built none before DRIVE and held them 8 s past it, then built them one by one
 // while somebody drove, a scanned body 100 to 250 MB churned each; under the bar now, a short pause between them.
 // An iPhone keeps its hold: its reloads at DRIVE came from that churn, bar or not. Waited for 6 s at most: a spot with
@@ -4800,13 +4810,13 @@ const PARK_NOW = isTouch && !tightPhone && params.get('parkbar') !== '0', PARK_W
 const driveBusy = () => DRIVE_BAR && !driveBarOn && !document.documentElement.classList.contains('ghosted') && (readyOn > 0 || jobs.pending > 0
   || warmer.waiting > 0 || warmer.unbuilt > 0 || shadersLeft() || terrain?.pending() > 0 || !world.ready(car.x, car.z) || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3
   || gfx.switching || dropping || respawning || cardQueue.length > 0 || (PARK_NOW && !!parked?.busy));
-const busyWhat = () => [readyOn > 0 && 'getting ready', jobs.pending > 0 && `queue ${jobs.pending}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
+const busyWhat = () => [readyOn > 0 && 'getting ready', jobs.pending > 0 && `queue ${jobs.pending} (${jobs.first})`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
   (warmer.unbuilt > 0 || shadersLeft()) && `shaders ${warmer.unbuilt}`, terrain?.pending() > 0 && 'ground', !world.ready(car.x, car.z) && 'map square', (shrinker?.pending || 0) > 0 && 'pictures',
   gfx.switching && 'graphics level', cardQueue.length > 0 && `to the card ${cardQueue.length}`, firstDraws.waiting > 0 && `first drawings ${firstDraws.waiting}`, parked?.busy && 'parked cars'].filter(Boolean);
 let driveLabel = '';
 // (the garage held: DRIVE as the bar, a computer's last garage frame kept over the road being readied)
 function driveHold() {
-  driveBarUp = true; driveT0 = performance.now();
+  driveBarUp = true; driveT0 = performance.now(); window.__driveWhy = busyWhat();
   if (PARK_NOW) parked?.release?.(true);
   const dv = $('#drive'), b = dv.querySelector('b');
   driveLabel = b.textContent; b.textContent = 'LOADING';
@@ -4975,6 +4985,7 @@ function openGarage() {
   carWet?.reset();                                    // (and washes the car: src/cars/carwet.js)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
+  leftRoad = readyOn || dropping || respawning || drawnSincePlaced < 3 ? null : { car, x: car.x, z: car.z };
   gmPick = null;
   gmap?.open(CITY, here === null ? board?.track : here);
   if (here !== null) { board?.follow(here); layoutMenu(); }      // ('': at a track with no card, none lit)
@@ -7733,7 +7744,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   // time and nothing else, so a page with the Toomemägi remaster and one without can be driven the same and compared)
   step(inp = {}, n = 1) { for (let i = 0; i < n; i++) { stepCar(car, inp, around(car), 1 / 60); trackside.collide(car); props.update(car, 1 / 60); updateShelters(car, 1 / 60, audio); if (orident.info()) orident.update(car, 1 / 60, audio); if (sireli.tick) sireli.tick(car, 1 / 60, audio); updateFences(car, 1 / 60, audio); } },
   roadWear: () => roadWear,
-  temporal, wetMirror, wetStreaks, rainbow, lampLight, carLights, streetAir, ambience, drawScene, ownLight: () => ownLight, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  temporal, wetMirror, wetStreaks, rainbow, lampLight, carLights, streetAir, ambience, drawScene, ownLight: () => ownLight, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, mapSpots: () => SPOTS, busyWhat, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   groupCull: () => groupCull, skins: () => skinLog, tapaCross: () => tapaCross, thunderPlace: () => thunder, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, ferries: () => ferries, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, driftRuns: () => driftRuns, goDrift, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, elva: () => elva, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, sunBox, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

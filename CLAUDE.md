@@ -19,6 +19,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   And a build that waits on anything (a picture, a font, a bake) and then reads the ground says which ground: `jobs.add(fn, name, there)`, `there()` true while its
   map squares are in (Martin, 26 Dec 2026, of Ahvenisto: "drift marks layer floating in space"). The car may be put across the map meanwhile; without it the rest is laid on the coarse
   far ground, up to metres off, for the whole visit. `node tools/ground-wait-test.mjs` (dev server): a new track gets a line in its `PAGES`.
+  And never `yield 'wait'` on map squares without `there` (28 Dec 2026, Martin: "clicked continue and it started loading again. just for a quick trip to the garage"): with the car elsewhere they never come, and
+  the loading bars wait for the queue, 15 s each time. CONTINUE on the spot one left opens at once whatever is queued (`sameRoad` in `src/main.js`); `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=trip`.
 - Seen only near: `userData.within` (m), or a distance like the parked cars' `VIEW`; seen from far: a simple far form or
   a limit that follows the graphics level. Nothing off a lap builds or loads while lapping (`busy`, `keep`). A far-away
   hand-made area builds when the car comes near, never at start.
@@ -169,6 +171,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
     that is left, whole, for the way back to it, with the game's connection open too: from Tartu's garage onto the road at Audru 1,630 MB before, 1,150 since. `dth` says `n2` and on for a page after others.
   - A level picked by hand gives way to AUTO there after a page that surely died on it (`gaveWay` in `src/quality.js`): the guard's cap holds AUTO alone, and one iPhone 13 died on HIGH five times in a morning.
+  - The built scripts are plain ASCII (`tools/vite-ascii.mjs`, a step of the build; the same day): with one letter past that in a script (a č, a dash, a ▶) that engine holds its whole text a second time beside the file.
+    Some 7 MB of such a page in Tartu. Nothing to do for it in new code but no `String.raw`.
 - The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
   died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
   near, the browser held 1,930 MB 10 s after DRIVE, 1,290 since. For every city:
@@ -545,6 +549,10 @@ enough to make that happen at DRIVE.
   - What moves every frame over the picture lies on a small sheet of its own and is only turned or moved (`transform`, `will-change`): the rev counter's needle sat in the dial's drawing, so the whole dial, its figures
     and their soft shadows were painted anew in every frame. A clock that runs goes through `clockDue(el, running)` (`src/settext.js`): some 30 times a second, at once when it stops.
   - The marker that says how far the card is behind (`lag.mark`) sends the card off with half a frame: one frame in twelve while driving, each one only while the start waits for it.
+  - A value handed over as `flat` is the same at a triangle's first corner as at its last (28 Dec 2026; a recipe house's kind, a part's colour, a window's room). WebGL takes the last one's, an iPhone's and a Mac's
+    card knows the first alone, so the browser there wrote such a thing's whole list of triangles anew before each drawing: 12 to 23 times a frame on an iPhone 13 in Tartu. The page asks for the first where it can
+    (`WEBGL_provoking_vertex` in `src/main.js`; `?firstcorner=0`). Android, Linux and the test machine go on taking the last, so a value that differs looks right here and wrong there: after a new one
+    `node tools/flat-corner-test.mjs [city=...] [touch]` (dev server, a minute a city).
   - Weighed and left alone: an opaque canvas (dearer on some cards), shared uniforms sent once a program, garbage in many small places.
 - An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
   kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:
@@ -1025,6 +1033,18 @@ drawn, whatever each holds. For every city:
   to the drive's limits: after a change to either, `node tools/pace-test.cjs` (dev server, alone on the machine, some 10 minutes) holds that today's game is inside, on a slower machine
   too, and that a slower game is over.
 - Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
+
+## The look on slower machines (28 Dec 2026)
+Martin: "try to think of 10 things on slower machines. iphones 13, older office laptops, weaker android phones. which would make the rich look realism come into effect in lower levels too?", "they could not take more
+resources, even better if they take less"; of the ten "i think all are good ideas. only is it possible to elave out riga currenlty". So none of this in Riga until he says so (`!RIGA`, one word to take out each time).
+- An office laptop, an old chip, two cores or LOW saved get the look's light form (`LEAN` in `src/city.js`; `?lean=0` the plain page; `?chip=office&realplain=1` with `kvissuroam.gfx` low tries it in a test browser),
+  not the wholly plain page: its colours, haze, sky, evening light, real-looking crowns and stony tarmac, for what the plain page cost (six cities, 0.9 to 1.1 of it). The page that lost its graphics or has 4 GB stays plain.
+  A new part of the look is left out there unless it costs nothing: what is under `RICH_LOOK` alone comes along by itself, so weigh it with `?chip=office` first and write `!LEAN` where it is dear.
+- There the finish is a short program of its own (`leanM` in `src/look.js`: grade and haze, no glow, no edge smoothing), the trees do their tone by one line (`TONE_LEAN` in `realtrees.js`), and the tarmac's stones and wear are one picture mixed
+  ahead (`tarmac()` in `src/world/asphalt.js`, `uTar` in terrain.js; `?tar=0`): one read in the place of the noise's.
+- That light form has the shade of its trees and houses on the ground, the cars and the grass (`LEAN_SHADE` in `src/city.js`, `src/cities/leanshade.js`; `?leanshade=0`): the crowns' one picture of the new sun rays
+  (`src/rays/canopy.js`), without rays in the air, for 1 to 3 % of a frame. Before, a page without the sun's own shadow stood in full sun under its trees.
+- A phone's bottom rungs take the ground's light form too (`FINE` in `applyFx`): 5 to 14 % of a frame there, the same picture. Not Riga's.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying

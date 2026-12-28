@@ -152,3 +152,21 @@ export function wear(n = 512) {
   }
   return out;
 }
+
+// Tarmac mixed ahead for the light page (Martin, 28 Dec 2026, of ten ideas for old office laptops: "i think all are good ideas"): the stones and the wear above, put together once
+// into one small picture of one channel, so the ground's program has them for the one read that was a soft noise before. TAR_M a side; 128 neither lighter nor darker. n is
+// a multiple of 4: four of the stones' tiles go each way, each of their dots the mean of a square of the finer picture.
+export const TAR_M = 4 * STONES_M;
+export function tarmac(n = 512) {
+  const f = 512, st = stones(f), we = wear(n), out = new Uint8Array(n * n), k = 4 * f / n, V = new Float32Array(n * n);
+  let mean = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let a = 0;
+    for (let b = 0; b < k; b++) for (let c = 0; c < k; c++) a += st[((((y * k + b) % f) * f) + ((x * k + c) % f)) * 4];
+    const o = y * n + x, i = o * 4, v = (1 + (a / (k * k) / 128 - 1) * 1.6) * (1 + (we[i] / 128 - 1) * 0.6) * (1 + 0.16 * (we[i + 1] / 255 - 0.3)) * (1 + 0.1 * (we[i + 3] / 128 - 1));
+    V[o] = v; mean += v;
+  }
+  mean /= V.length;
+  for (let o = 0; o < V.length; o++) out[o] = byte(0.5 * V[o] / mean);
+  return out;
+}

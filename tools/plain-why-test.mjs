@@ -7,6 +7,7 @@ const src = readFileSync(new URL('../src/city.js', import.meta.url), 'utf8');
 const a = src.indexOf('export function plainWhy('), b = src.indexOf('\n}\n', a) + 2;
 const plainWhy = new Function(`return (${src.slice(a + 7, b)})`)();
 const h = src.indexOf('export function heldBefore('), heldBefore = new Function(`return (${src.slice(h + 7, src.indexOf('\n', h))})`)();
+const l = src.indexOf('export function leanFor('), leanFor = new Function(`return (${src.slice(l + 7, src.indexOf('\n', l))})`)();
 const cases = [
   ['a fast desktop', {}, ''],
   ['desktop, GRAPHICS LOW saved, reloaded', { gfx: 'low' }, 'graphics set low'],
@@ -44,6 +45,12 @@ for (const [what, saved, want] of saves) {
   const got = heldBefore(saved), ok = got === want;
   if (!ok) bad++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} held before, ${what}: ${got}`);
+}
+// (28 Dec 2026: which of them have the look's light form in place of the wholly plain page)
+for (const [why, want] of [['', false], ['old graphics chip', true], ['graphics set low', true], ['slow last time', true], ['two processor cores', true], ['graphics lost', false], ['3D graphics refused', false], ['4 GB of memory', false]]) {
+  const got = leanFor(why), ok = got === want;
+  if (!ok) bad++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} the light form for "${why}": ${got}`);
 }
 console.log(bad ? `${bad} failed` : 'all ok');
 process.exit(bad ? 1 : 0);

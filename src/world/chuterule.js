@@ -1,4 +1,4 @@
-// The TV tower's parachute (teletornjump.js): its rule alone, with nothing imported, so that a test in node reads it
+// The towers' parachute (towerjump.js): its rule alone, with nothing imported, so that a test in node reads it
 // (tools/tower-chute-test.mjs).
 // May a car in the air begin the way down off the terrace? Only the car that stood up there a moment ago, by its own
 // clock (a car changed in the garage starts its clock at 0 again: with the old car's time kept, every jump anywhere for

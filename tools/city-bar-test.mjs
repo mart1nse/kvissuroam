@@ -77,13 +77,13 @@ const look = (p) => p.evaluate(() => {
   const box = (e, t) => { const r = e.getBoundingClientRect(); return { t: t || e.textContent.trim().slice(0, 22), x: r.left, y: r.top, r: r.right, b: r.bottom }; };
   const some = (sel, t) => [...document.querySelectorAll(sel)].filter(vis).map((e) => box(e, t && (e.dataset.ctl || t)));
   const text = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '');
-  const line = some('#people .count > *'), names = some('#people .who:not(.st):not(.hidden)', 'names'), row = some('#trackpills button'), still = [...some('#topbar button', 'top'), ...some('[data-ctl]', 'pedal')];
+  const line = some('#people .count > b, #people .count .others > b, #people .count:not(.oline) > *'), names = some('#people .who:not(.st):not(.hidden)', 'names'), row = some('#trackpills button'), still = [...some('#topbar button', 'top'), ...some('[data-ctl]', 'pedal')];
   // (the clock's words, not its panel)
   const clock = [...document.querySelectorAll('#lap *')].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => box(e));
   const over = [], lies = (as, bs) => { for (const a of as) for (const b of bs) if (Math.min(a.r, b.r) - Math.max(a.x, b.x) > 1.5 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 1.5) over.push(`${a.t} over ${b.t}`); };
   lies(line, still); lies(line, row); lies(line, clock); lies(names, still); lies(names, line); lies(names, clock); lies(row, clock);
   for (const a of [...line, ...names, ...row]) if (a.x < 0 || a.r > innerWidth + .5 || a.y < 0 || a.b > innerHeight) over.push(`${a.t} off the screen`);
-  return { line: [...document.querySelectorAll('#people .count > *')].filter(vis).map(text).join(' / '), high: Math.min(...line.map((q) => q.b - q.y)), over, row: [...document.querySelectorAll('#trackpills .crow button')].filter(vis).map((e) => text(e)).join(' / '),
+  return { line: [...document.querySelectorAll('#people .count > b, #people .count .others > b, #people .count:not(.oline) > *')].filter(vis).map(text).join(' / '), high: Math.min(...line.map((q) => q.b - q.y)), over, row: [...document.querySelectorAll('#trackpills .crow button')].filter(vis).map((e) => text(e)).join(' / '),
     names: [...document.querySelectorAll('#people .who:not(.st):not(.hidden) li')].filter(vis).map(text), me: vis(document.querySelector('#people .me')) ? text(document.querySelector('#people .me')) : '' };
 });
 const fits = (nm, s) => check(`${nm}: nothing over the clock, the buttons or a pedal, all on the screen`, !s.over.length && s.high > 11, `${s.over.join(', ')}; the line ${s.high} px high`);
@@ -92,6 +92,8 @@ async function computer() {
   const p = await open('pc', 'helsinki', { lobby: 'busy' });
   let s = await look(p); await p.pic(0);
   check('computer: ONLINE TOTAL, your city, the three busiest', s.line === 'ONLINE TOTAL 81HELSINKI 34 / TALLINN 12 / RAPLA 9 / TARTU 8', s.line);
+  const rows = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), a = r('#people .count .all'), o = r('#people .count .others'), m = r('#minimap'), y = r('#people .me'); return { under: o.top >= a.bottom, clear: o.bottom <= m.top && y.bottom <= a.top + 1, wide: Math.max(a.right, o.right) - a.left, tops: new Set([...document.querySelectorAll('#people .count .others b')].map((e) => Math.round(e.getBoundingClientRect().top))).size }; });
+  check('computer: the three in one row under it, over the small map, your name over both', rows.under && rows.clear && rows.tops === 1 && rows.wide < 340, JSON.stringify(rows));
   check('computer: the names of this city stand over the line, yours with them', s.names.length >= 5 && /^YOU: /.test(s.me) && !s.names.some((n) => n.startsWith('GO TO')), JSON.stringify([s.names.length, s.me]));
   fits('computer', s);
   await p.press('#people [data-sel="tallinn"]'); s = await look(p); await p.pic(1);

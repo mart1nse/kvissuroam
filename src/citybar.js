@@ -3,7 +3,8 @@
 // TOTAL 50 TARTU 10 (tartu is then the city currently selected). on phones group the countries and cities to the upper line together in some clever
 // way ... i do like the pink text though. on computer show ONLINE TOTAL 50 TARTU 10 and then max 3 cities more. keep the players list that goes up").
 //   The online line     everybody, the city you drive in, and on a computer the three busiest others: a press on one of those and the list over it
-//                       shows who is there with the way to go, a press on ONLINE TOTAL and everybody is back. On a phone your name and
+//                       shows who is there with the way to go, a press on ONLINE TOTAL and everybody is back. The three have a row of their own
+//                       under it (28 Dec: "group the online players town in two rows perhaps? so it does not go too wide"). On a phone your name and
 //                       as many others as fit stand under it, down to GAS (Martin, the same night: "add my username back and in cases there is
 //                       room, others too"), and a press on the line shows more of them. src/net/people.js draws and presses it.
 //   A phone's city row  every country a flag, always in the same order. One of them is open and shows its cities; the others say only how many
@@ -24,7 +25,7 @@ export function busiest(others, keep = null) {
 // the online line: `here` how many in this city, `all` in all of them, `top` the others shown (none on a phone), `sel` the one whose names show
 export function onlineLine({ here, all, top = [], sel = null, touch = false }) {
   const chip = (o) => `<b class="${o.city === sel ? 'on' : ''}" data-sel="${o.city}" title="Who is in ${TITLE[o.city]}">${NAMES[o.city]} <em>${o.n}</em></b>`;
-  return `<b class="all" data-sel="" title="${touch ? 'Who is here' : 'Everybody online'}"><span><i>ONLINE </i>TOTAL <em>${all}</em></span><span class="mine">${NAMES[CITY]} <em>${here}</em></span></b>${top.map(chip).join('')}`;
+  return `<b class="all" data-sel="" title="${touch ? 'Who is here' : 'Everybody online'}"><span><i>ONLINE </i>TOTAL <em>${all}</em></span><span class="mine">${NAMES[CITY]} <em>${here}</em></span></b>${top.length ? `<span class="others">${top.map(chip).join('')}</span>` : ''}`;
 }
 
 // a phone's city row with the country `open` showing its cities (the one you are in has its place in the online line)

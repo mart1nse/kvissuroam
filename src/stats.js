@@ -397,7 +397,7 @@ export const stats = {
     } catch { /* never in the way of the game */ }
   },
   // Tallinn's two short laps (Martin 1 Dec 2026): the velodrome (src/race/velolap.js) and the TV tower's terrace
-  // (src/world/tln/teletornlift.js). In the bundle's `tl`: velo:start (a lap clock started on the line), velo:finish,
+  // (src/world/towerlift.js). In the bundle's `tl`: velo:start (a lap clock started on the line), velo:finish,
   // velo:x (a lap cancelled by its rules), velo:pen (a lap given penalty seconds), tower:start, tower:finish; `tlCar`
   // the finishes per "velo:<car>" and "tower:<car>". Pärnu's Audru rallycross the same as rx:... (9 Dec 2026, its launch).
   short(track, k, car) {

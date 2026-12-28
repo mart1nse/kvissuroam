@@ -1,8 +1,8 @@
-// The TV tower's parachute opens only for a car that goes off the terrace (`offTop` in src/world/tln/chuterule.js).
+// The TV tower's parachute opens only for a car that goes off the terrace (`offTop` in src/world/chuterule.js).
 // Martin 1 Dec 2026: "parachute is shown on other random driving jumps aswell": after a car change the new car's clock
 // started at 0 under the old car's time on the terrace, so any jump on the ground counted as one off the top.
 //   node tools/tower-chute-test.mjs
-import { offTop } from '../src/world/tln/chuterule.js';
+import { offTop } from '../src/world/chuterule.js';
 
 const TOP = 200, out = [];
 const check = (ok, what) => { out.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); };

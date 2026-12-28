@@ -1,4 +1,4 @@
-// The jump off the TV tower's terrace (src/world/tln/teletornjump.js): the board's kicker throws a car up and out, the
+// The jump off the TV tower's terrace (src/world/towerjump.js): the board's kicker throws a car up and out, the
 // parachute opens by itself and brings it down slowly and level, steering turns it, BRAKE under it hangs over the target, it touches down softly and is
 // measured from the target; BRAKE held keeps the parachute shut; the board's sides hold a car on it.
 // Needs vite on :5173.   node tools/tower-jump-test.mjs [--verbose]

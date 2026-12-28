@@ -1212,7 +1212,7 @@ export async function loadWorldData(onProgress = () => {}) {
     // Make obstacles in a rectangle reach out by metres further (a house that cars should keep a little
     // further from than its baked footprint): { x0, z0, x1, z1, by, edge = 1 }.
     addGrow(r) { grows.push({ edge: 1, ...r }); },
-    // (`low`: and only cars above that, as the TV tower lift's sides up at the terrace: src/world/tln/teletornlift.js)
+    // (`low`: and only cars above that, as the TV tower lift's sides up at the terrace: src/world/towerlift.js)
     // (`give(ledge, speed, overlap, dt)`: a barrier that gives, src/world/tln/lukati.js: a car closing on it at that
     // speed (m/s) and that far into its face presses the face back; it sets ledge.dent (m) and returns null (a hard
     // wall after all) or { depth, dv, hit }: how far the car is still put back, how much of its speed into the barrier
@@ -1519,7 +1519,7 @@ export async function loadWorldData(onProgress = () => {}) {
       if (y !== undefined && decks.length !== 0 && deckAt(x, z, y + UNDER) && hit.y > this.heightAt(x, z) + 0.3) return SURFACE.PAVED;
       if (y !== undefined && slabs.length !== 0 && slabAt(x, z, y + UNDER) > this.heightAt(x, z) + 0.3) return SURFACE.PAVED;
       if (y !== undefined && y - this.heightAt(x, z) > ROOF_UP && roofOver(x, z, y + UNDER) > this.heightAt(x, z) + 0.3) return SURFACE.PAVED;
-      // (a vehicle top marked paved: the TV tower lift's platform, src/world/tln/teletornlift.js)
+      // (a vehicle top marked paved: the TV tower lift's platform, src/world/towerlift.js)
       if (y !== undefined && topCount !== 0) {
         for (const list of tops.values()) for (let i = 0; i < list.length; i++) {
           const v = list[i];

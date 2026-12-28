@@ -2770,6 +2770,8 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   paint and run again. They stand still but for the metro (`METRO` in `hel/metro.js`, by the clock all players share); one that is to drive wants Riga's ways and times (`tools/riga/lines.py`).
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
+- The Olympic Stadium's tower has a car lift and a board to jump off (28 Dec 2026; Martin: "yes create a lift there, with jumpg off etc"): Tallinn's TV tower's, made into a kit for any tower
+  (`src/world/towersite.js`, `towerlift.js`, `towerjump.js`; `tools/hel/README.md`). A change there is a change in both cities: `tools/tower-lift-test.mjs`, `tower-jump-test.mjs`, `tools/hel/stadiontower-test.mjs`.
 - The SkyWheel by the Allas pools turns and takes a car once round (28 Dec 2026; `src/world/hel/skywheel.js`; the README's last section): something else that carries a car goes the same way, a vehicle's
   top under it (`world.setTops`), `before` and `after` round the car's step, no message over the net. `node --import ./tools/draw-nothing.mjs tools/hel/skywheel-test.mjs only=ride`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),

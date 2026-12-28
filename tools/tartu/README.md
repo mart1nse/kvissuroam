@@ -249,6 +249,8 @@ new outline, so both `H.hide` and `finish(free=...)` reach over all of the old o
 
 Kaubamaja (`kaubamaja.py`) is the fourth, on a slope: two floors 3.25 m apart, each level with the streets it opens to, and a ramp between them (a hall with a `plane`, asked
 `first`). Under a floor that lies over the map's ground the ground is raised to just below it (`H.dig` with a third figure, True), or a car put down there stands in the storey under it.
+Its side on Riia has no way in for a car (28 Dec 2026, Martin: "no large doors actually on this side of kaubamaja in tartu"), measured off street photographs: the K, 21 m across, on a
+white wall down to the pavement, a corner shop under the canopy, shop windows behind the terrace. The ways in are Küüni, the park, the car park and Turu.
 
 Kvartal (`kvartal.py`) is the fifth, on the same hill: a lower floor open to Turu, Riia and Soola, an upper one 3.15 m over it open to Aleksandri and the corner of Riia, two wide
 ramps between them (one, since 27 Dec). A canopy a car may land on is a roof in the plan (`H.roofs`). The new outline steps out of the survey's old one in places and in from it in others, so

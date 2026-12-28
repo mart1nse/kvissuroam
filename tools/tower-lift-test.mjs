@@ -1,4 +1,4 @@
-// The TV tower's car lift (src/world/tln/teletornlift.js, Martin 29 Nov 2026): onto it, up with nothing pressed,
+// The TV tower's car lift (src/world/towerlift.js, Martin 29 Nov 2026): onto it, up with nothing pressed,
 // off at the top onto the terrace, a timed lap round it, the rail and the lift's outer side holding a car at full
 // throttle, back down with brake held, gas and brake on the way, put elsewhere mid-ride, a car run in fast, and
 // another player's car in the shaft getting a platform. Drives with the game's own physics in the page, the lift's

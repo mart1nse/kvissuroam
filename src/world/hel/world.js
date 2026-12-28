@@ -22,7 +22,7 @@ const PLACES = [
   { id: 'kauppatori', name: 'Market Square', sub: 'Cruising Night ends here · harbour, SkyWheel', x: 515.5, z: 10203.9, to: [480, 10196.5] },
   { id: 'rautatientori', name: 'Central Station', sub: 'Drive in past the four stone men, out to the trains', x: -214, z: 9826, to: [-214, 9780] },
   { id: 'kansalaistori', name: 'Citizens\' Square', sub: 'Drive in to Oodi · Parliament, Kiasma', x: -448, z: 9462, to: [-386, 9425] },
-  { id: 'stadion', name: 'Olympic Stadium', sub: 'On the running track', x: -962, z: 7880, to: [-955, 7990] },
+  { id: 'stadion', name: 'Olympic Stadium', sub: 'Lift up the tower, jump off with a parachute', x: -1000.9, z: 8071.6, to: [-1006.2, 8058.6] },   // (Martin, 28 Dec 2026: "should then go near the tower lift")
   { id: 'linnanmaki', name: 'Linnanmäki', sub: 'In by the gate, among its rides', x: -211, z: 7701, to: [-238, 7730] },
   { id: 'kallio', name: 'Kallio Church', sub: 'At the top of Siltasaarenkatu, its great doors open', x: 268, z: 8360, to: [268, 8300] },
   { id: 'temppeli', name: 'Rock Church', sub: 'Drive in under the copper dome', x: -1089.6, z: 9555.9, to: [-1100.6, 9530.2] },

@@ -53,7 +53,7 @@ const CAM = {
   senaatintori: { eye: [388, 7, 9998], look: [366, 17, 9880], fov: 52 },
   rautatientori: { eye: [-204, 4, 9834], look: [-216, 11, 9780], fov: 62 },
   kansalaistori: { eye: [-462, 6, 9474], look: [-386, 9, 9425], fov: 60 },
-  stadion: { eye: [-942, 5, 7878], look: [-990, 21, 8010], fov: 64 },
+  stadion: { eye: [-978, 6, 8112], look: [-1012, 42, 8042], fov: 66 },          // (its tower with the lift's light and the deck, over the forecourt)
   linnanmaki: { eye: [-213.6, 4.6, 7695.2], look: [-232, 7, 7728], fov: 68 },
   kallio: { eye: [277, 6, 8386], look: [268, 24, 8300], fov: 62 },
   // (four one drives into, 27 Dec 2026: the wooden doors under the dome; the tower over the covered stairs; the gable to the street; granite, gable and tower)

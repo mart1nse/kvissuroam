@@ -301,3 +301,14 @@ rolling road, a judges' scaffold, paddock tents, wheels, turbos and a car carrie
 ## Leaves, moss, creeper, reeds, birds and the wind (26 Dec 2026)
 Helsinki has them from the same files as Hämeenlinna: `tools/fin/README.md`, "Nature under the northern lights". What is Helsinki's own is three lists: the squares' pigeons and crows
 (`src/world/fin/flocks.js`), where creeper is at home (`HOME` in `src/world/housewalls.js`) and how much of a natural shore has reeds (`SHARE` in `src/world/fin/shore.js`).
+
+## The lift up the Olympic Stadium's tower
+
+Martin, 28 Dec 2026: "yes create a lift there, with jumpg off etc - helsinki stadium i mean", and of its map star "should then go near the tower lift". Tallinn's TV tower's lift and jump, made into a
+kit any tower can take: `src/world/towersite.js` (the sums of a place: where the lift, the rail's gaps and the board are), `towerlift.js`, `towerjump.js`, `chuterule.js`.
+- `src/world/hel/stadiontowersite.js` is the place: the lift on the forecourt, a deck 71 m up, the board towards the pitch, the target on its centre spot. A figure changed there wants
+  `tools/hel/blender/stadiontower.py` run again (it asks node for the rail's line) and `node --import ./tools/draw-nothing.mjs tools/hel/stadiontower-test.mjs` (dev server, half a minute).
+- The deck is made up: the real platform is 7.5 by 4.6 m. The roofs of the stands hold a car that comes down on them (`stadion.py`).
+- No terrace lap there (too small) and no board on the server: the best landing is kept in the browser, as in Tallinn.
+- Another tower is a site of its own, a deck, and a file like `src/world/hel/stadiontower.js`; `main.js` asks `tower`, the one of the page's city. `beam` is how bright the column of light is.
+- `freeze-profile route=helstadion` drives in under it.

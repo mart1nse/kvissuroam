@@ -79,6 +79,10 @@ const SWEAR_ALLOWED = ['scunth', 'pussycat', 'sperse', 'yperse', 'uperse', 'pers
   'kaapissa', 'kopissa', 'napissa', 'papissa', 'esitta', 'penisilli',
   // Latvian: gradual, stage, lip, scarf, hose, to look, to litter
   'kapenis', 'tupenis', 'lupenis', 'elpenis', 'slutene', 'paskapst', 'piedrazo'];
+// "vitu" at the beginning of a word (Martin, 28 Dec 2026: "vitu kollane kreem", "vituwheels"), never inside or at the end
+// of one: pilvitu is real Estonian. Nothing decent begins so in Estonian, Finnish or Latvian; what does elsewhere is
+// let through: Vitus (and Vitusbering, Vitush), the surnames Vitucci, Vituzzo, Vitullo, Vitulli, Vitulano, Vituška, and vituperate.
+const VITU_RE = /^[vw]+itu+(?!s$|sbering|ss?on$|sh|sk|cc|zz|ll[oi]$|lano$|perat)/;
 // whole words that would be caught by their s (Finnish maukas is tasty, Latvian paskats is a look)
 const SWEAR_FINE = new Set(['maukas', 'paskats']);
 // Latvian shit, told from English suds by its long ū alone
@@ -126,10 +130,12 @@ export function badName(name) {
   for (const digits of [true, false]) {
     if (ANY_RE.test(fold(s, digits).replace(ALLOW_RE, '-'))) return true;
     if (SWEAR_RE.test(plain(s, digits).replace(SWEAR_ALLOW_RE, '-'))) return true;
-    const words = s.replace(/([\p{Ll}])(\p{Lu})/gu, '$1 $2').split(/[\s_.,:;'"`*+\-\/\\()[\]{}~^#%&=?<>]+/);
+    // (single letters in a row are one word too: v i t u)
+    const words = s.replace(/([\p{Ll}])(\p{Lu})/gu, '$1 $2').replace(/(?<![\p{L}\d])([\p{L}\d])[\s_.\-]+(?=[\p{L}\d](?![\p{L}\d]))/gu, '$1').split(/[\s_.,:;'"`*+\-\/\\()[\]{}~^#%&=?<>]+/);
     for (const w of words) {
       const f = fold(w, digits), g = plain(w, digits);
       if ((f && WORD_RE.test(f)) || (g && SWEAR_WORD_RE.test(g) && !SWEAR_FINE.has(g))) return true;
+      if (VITU_RE.test(g)) return true;
       if (SUDS_RE.test(w.toLowerCase().normalize('NFC'))) return true;
     }
   }

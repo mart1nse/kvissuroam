@@ -3,7 +3,7 @@ import { createRichFlip, herePose } from './richflip.js';
 import { NEW_IPHONE, IPHONE, IOS } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
 import { EARLY, watchEarly } from './early.js';
-import { LIGHTER, wholeLook } from './lighter.js';
+import { LIGHTER, PAGES, wholeLook } from './lighter.js';
 import './race/forget.js';   // (before the lap lists are read: a car gone live starts clean in this browser)
 import { carKtx2 } from './cars/models/glbbody.js';
 import { PLANTED } from './world/plantings.js';
@@ -966,7 +966,7 @@ function wholeCars() {
 // less of the look (src/lighter.js).
 function deathClue() {
   return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
-    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER };
+    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES };
 }
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
@@ -1742,7 +1742,7 @@ const FLY_KEEP = tightPhone ? +(params.get('flykeep') || 150) : 500;
 const keepR = () => loadR() + (flying(car) ? FLY_KEEP : 500);
 // (calm: nobody is watching the road, in the garage or under GETTING READY; phones take the rung with shadows there)
 const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), shadows: (r) => warmer.shadows(r), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
-  locked: lockedLow, software: gpu.software, phone: isTouch, clue: IOS ? deathClue : null, gone: IOS ? gfxLoss.gone : null,
+  locked: lockedLow, software: gpu.software, phone: isTouch, clue: IOS ? deathClue : null, gone: IOS ? gfxLoss.gone : null, givesWay: IOS,
   headless: navigator.webdriver && params.get('gfx') !== 'auto',   // automated test runs keep the full settings, so their pictures stay comparable
   // (a computer's first visit starts where a graphics chip like its own can hold 60 a second: src/chips.js)
   first: CHIP ? (levels) => firstRung(CHIP, levels, innerWidth * innerHeight / 1e6) : null, plain: !!PLAIN_WHY, careful: !!CHIP,
@@ -2587,14 +2587,15 @@ window.__careful = careful;                       // (tools/careful-test.mjs)
 function warmDone() {
   if (!careful?.on) return;
   if (careful.end() && warm > 0) warm--;
-  else if (warm >= WARM_FRAMES) { careful.begin(false); if (!careful.each) careful.stop(); if (careful.without || LIGHTER) sayWithout(careful.without); }
+  else if (warm >= WARM_FRAMES) { careful.begin(false); if (!careful.each) careful.stop(); if (careful.without || LIGHTER || gfx.gaveWay) sayWithout(careful.without); }
 }
 // what the card died of on an earlier page is drawn plain or not at all, or the page has less of the look (src/lighter.js): said once, small, in the garage (a
 // player can send it on), with a way back to the whole look
 function sayWithout(what) {
   const p = document.createElement('p');
   p.id = 'without';
-  p.textContent = [what && `Lighter where this phone's graphics stopped: ${what}`, LIGHTER && (IOS ? 'The browser closed the game several times today, so it opens with a simpler look for now.' : 'This phone\'s graphics stopped several times, so the game opens with a simpler look today.')].filter(Boolean).join(' ');
+  p.textContent = [what && `Lighter where this phone's graphics stopped: ${what}`, LIGHTER && (IOS ? 'The browser closed the game several times today, so it opens with a simpler look for now.' : 'This phone\'s graphics stopped several times, so the game opens with a simpler look today.'),
+    gfx.gaveWay && `The game closed itself on GRAPHICS ${gfx.gaveWay.toUpperCase()}: it is back on AUTO, which goes easier on this device.`].filter(Boolean).join(' ');
   p.style.cssText = 'position:fixed;left:8px;right:8px;top:2px;margin:0;z-index:60;font-size:9px;line-height:1.25;color:#fff;opacity:.8;pointer-events:none;text-align:center;text-shadow:0 1px 3px #000';
   if (LIGHTER) {
     const b = document.createElement('button');

@@ -166,6 +166,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   - What the screen has said and is sent only later is kept in the browser until the server has answered it, and what a page did not live to send the next one sends (the same
     day; `keepJump`, `sendKeptJump` in `src/net/multiplayer.js`): a jump goes to its board some 20 s after its metres are shown, and that player's page was gone before.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
+  - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
+    that is left, whole, for the way back to it, with the game's connection open too: from Tartu's garage onto the road at Audru 1,630 MB before, 1,150 since. `dth` says `n2` and on for a page after others.
+  - A level picked by hand gives way to AUTO there after a page that surely died on it (`gaveWay` in `src/quality.js`): the guard's cap holds AUTO alone, and one iPhone 13 died on HIGH five times in a morning.
 - The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
   died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
   near, the browser held 1,930 MB 10 s after DRIVE, 1,290 since. For every city:
@@ -197,8 +200,9 @@ line and again before the PR. The sections under it say why and how; this is wha
 - And when neither is enough it opens all the same (`src/lighter.js`; the same day, "drawing something seen before, up to murcielago_glb": his own car's paint): graphics lost three times in a
   day in a page's first 75 s take the newest parts out of the page's address (`newlook=0&taa=0`), four times the Blender city and the richer look too (`blender=0&rich=0`), for a day, with a
   button back to the whole look in the garage. So those switches must go on working in every city, each a page that opens and drives.
-  iPhones and iPads the same way since 26 Dec 2026: there every page counts that the browser threw out on screen, however long it had been open (`thrownOut`, by the crash guard's
-  mark in that tab), as it goes for what it holds and loads again without a word; the plain page holds some 85 MB of 380 less. On /stats `dth` says `l1`, `l2` for such a page.
+  iPhones and iPads since 26 Dec 2026: there every page counts that the browser threw out on screen, however long it had been open (`thrownOut`, by the crash guard's
+  mark in that tab), as it goes for what it holds and loads again without a word. But never the plain page there since 28 Dec 2026 (Martin: "lets not perhaps drop back to plain look? moreover if the
+  plain look is crashing too", as it was): the first step alone, and what weighs is made lighter for all such phones. On /stats `dth` says `l1`, `l2` for such a page.
   The car's own paint is the longest program a phone draws and handed over 15 values a corner, all a phone's card has room for: 12 now, the other cars' number. A new one there goes into
   the free part of a vec4 that is there (`vCarNY`, `vCarAO`), never as a `varying` of its own.
   The far trees' program had 17 of them till the night it went live in Estonia, 12 since, packed (`HANDED` in `src/trees/views.js`): `calm-start-test.mjs` holds that no program of a

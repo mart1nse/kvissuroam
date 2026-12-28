@@ -167,6 +167,9 @@ line and again before the PR. The sections under it say why and how; this is wha
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
   - What the screen has said and is sent only later is kept in the browser until the server has answered it, and what a page did not live to send the next one sends (the same
     day; `keepJump`, `sendKeptJump` in `src/net/multiplayer.js`): a jump goes to its board some 20 s after its metres are shown, and that player's page was gone before.
+  - What draws there is a process of its own that holds the 3D's pictures, lists and programs and the page's own layers together, and iOS ends it at some 300 MB, whatever the page itself holds ("card" in `dth`;
+    [measured on an iPhone 13](https://andersonmancini.dev/blog/endurance-racing-iphone-gpu-memory); 28 Dec 2026). So a program's two texts go once it is made (`src/shadertexts.js`): three.js leaves them hanging on it for
+    good, 10 MB of text on the page and 15 MB of Chrome's graphics process for the 159 programs of a drive in Tartu. The dev server and `?shadercheck=1` keep them.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
   - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
     that is left, whole, for the way back to it, with the game's connection open too: from Tartu's garage onto the road at Audru 1,630 MB before, 1,150 since. `dth` says `n2` and on for a page after others.
@@ -1045,6 +1048,10 @@ resources, even better if they take less"; of the ten "i think all are good idea
 - That light form has the shade of its trees and houses on the ground, the cars and the grass (`LEAN_SHADE` in `src/city.js`, `src/cities/leanshade.js`; `?leanshade=0`): the crowns' one picture of the new sun rays
   (`src/rays/canopy.js`), without rays in the air, for 1 to 3 % of a frame. Before, a page without the sun's own shadow stood in full sun under its trees.
 - A phone's bottom rungs take the ground's light form too (`FINE` in `applyFx`): 5 to 14 % of a frame there, the same picture. Not Riga's.
+
+- Where no round of the car's look round is drawn (every phone's low rungs, that light form) the paint mirrors what stands round the car all the same (`src/skyline.js`; `?skyline=0`): how high trees and roofs reach in 48
+  ways is asked every 20 m, a few ways a frame, and the environment's levels are written anew from it, one a frame, faded in. No drawing of the scene; 12 MB on an office laptop's card, nothing more held on a phone.
+- And there the damp picture of Rapla's laps and Audru's is painted into the light ground (`LEAN_DAMP` in terrain.js; `?leandamp=0`): puddles and damp tarmac that mirror that same environment, no measurable cost. No other city has it.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying
@@ -2061,6 +2068,10 @@ what an older test that clicks `#cards` or `#carlist` wants in its address); `sr
 - While somebody drives it rests (`rest` there, `menuGone` in `src/main.js`; 28 Dec 2026, an iPhone 13's crashes just after DRIVE): Safari's engine keeps every `<img>` unpacked for the whole visit, seen or not, 25 MB
   of the garage's. So its two maps go, and on a phone short of memory (`smallPhone`) each picture gives its address away until the garage opens again (`open`): a new `<img>` there needs nothing for it. And nothing is
   loaded to lie behind it: a city's still picture (`STILL_PIC`) is the garage of before's alone.
+- On an iPhone, an iPad and a phone short of memory it lies still (`calm`: the end of `row.css`, `light.js`; the same day; per 100 iPhone visits 3 pages had died in the garage before this one, 4 to 9 since): the part of an
+  iPhone that draws the 3D holds what a page shows too, as pictures, and is ended at some 300 MB. Whatever fades, blurs or is painted in each frame is one more there, as big as what it lies on: a track picked was 70 MB of
+  them for half a second and is 27, and the page was painted 55 times a second with nobody touching it. So nothing new there fades or moves by itself on such a phone, unless a script moves a small thing of its own:
+  `only=still` of the test below.
 - Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
 
 ## Buttons and full screen on phones (26 Dec 2026)
@@ -2503,6 +2514,9 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
   `src/main.js`, every city's; a car in a doorway always gets its hall. `node tools/tartu/halls-lap-test.mjs [city=]`. Whatever else one can drive into says the same.
 - An old house shows its own front until a car comes near (28 Dec 2026, Martin, the town hall as a tryout: "show the original facade from far with a small icon to it"; `src/world/closedfront.js`, `?fronts=0`): the
   opening is always there for the wheels, the real door in it is a small bake that dissolves, never a wall or a second model of the house. Malls and really open fronts have none. `node tools/closed-front-test.mjs`.
+- Two surfaces in one place flicker (28 Dec 2026, Martin, coming out of the Old Prison beside Häme Castle: "flickering here ... have seen some flickering in other insides too"): the house outside and the hall
+  inside had both drawn the doorway's sides, a shop's sign lay in its wall. A hall's own surfaces are drawn 8 mm nearer now (`NEARER` in `src/world/halllight.js`), so whatever else is set in a doorway stands 2 cm
+  or more off them. After every bake of a hall or of its house: `node --import ./tools/draw-nothing.mjs tools/same-place.mjs city=<city> <hall> mend` (dev server, a minute; it puts the bake's own file right, no light baked anew).
 
 ## Five sights of Tartu, live (26 Dec 2026)
 Martin: "add a few tartu POI's and detail them in high detail, with blender if possible. Pick 5 spots". The cathedral ruins on Toomemägi, Raekoja plats, St John's church, the Snail
@@ -2754,6 +2768,8 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - The Olympic Stadium's tower has a car lift and a board to jump off (28 Dec 2026; Martin: "yes create a lift there, with jumpg off etc"): Tallinn's TV tower's, made into a kit for any tower
   (`src/world/towersite.js`, `towerlift.js`, `towerjump.js`; `tools/hel/README.md`). A change there is a change in both cities: `tools/tower-lift-test.mjs`, `tower-jump-test.mjs`, `tools/hel/stadiontower-test.mjs`.
+- The SkyWheel by the Allas pools turns and takes a car once round (28 Dec 2026; `src/world/hel/skywheel.js`; the README's last section): something else that carries a car goes the same way, a vehicle's
+  top under it (`world.setTops`), `before` and `after` round the car's step, no message over the net. `node --import ./tools/draw-nothing.mjs tools/hel/skywheel-test.mjs only=ride`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki`. No people, no screenshots or street photographs in the repository.
 

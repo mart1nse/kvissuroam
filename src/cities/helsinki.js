@@ -10,7 +10,9 @@ export { createQuays } from '../world/hel/quays.js';
 export { createTunnels } from '../world/hel/tunnels.js';
 export { createThunder } from '../world/hel/thunder.js';
 export { bindThunderAds } from '../world/hel/thunderads.js';
+export { createRaketti } from '../world/hel/raketti.js';      // (Linnanmäki's tower that shoots a car up)
 export { createMetro } from '../world/hel/metro.js';
+export { createSkywheel } from '../world/hel/skywheel.js';
 export { createHelLines } from '../world/hel/lines.js';       // (its trams, trains and metro)
 export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';

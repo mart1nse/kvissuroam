@@ -9,6 +9,7 @@ import './row.css';
 import { CITY, COUNTRY, HOOK, LANDS, PL, ROUTE, S, T, TOWNS, arrow, esc, flag, ico, inCity, keepTracks, kind, km, live, mainOf, markKind, markName, markOf, onText, outline, pic, placeName, psPic, spotsOf, src, time, trackOf } from './data.js';
 import { $, $$, doze, handRow, swipe } from './kit.js';
 import { CAR, POP, KINDS, carFigs, carPage, carPic, carRow, drove, setCars } from './cars.js';
+import { lapLight } from './light.js';
 import { livingMap } from './livingmap.js';
 import { fetchTown, townMap } from './townmap.js';
 
@@ -29,19 +30,19 @@ const MODES = [['tracks', 'TRACKS', 'Race a lap'], ['free', 'FREE ROAM', 'Just d
 const modes = `<div class="md">${MODES.map(([k, name, sub], i) => `<button class="mb mb-${k}" data-mode="${k}" style="--i:${i}"><span class="mbp"></span><span class="mbs"></span>${k === 'tracks' ? '<span class="mbt"></span>' : ''}<b>${name}</b><small>${sub}</small></button>`).join('')}</div>`;
 
 // menu: #menu. cars, groups, car: the game's cars. has(city, gid): is there such a track here. rec, mine, on: see HOOK. small: a phone,
-// tight: one short of memory.
+// tight: one short of memory, calm: one whose browser may hold little of a page's pictures (see the end of row.css).
 // onCar(id); onTrack(city, gid, drift); onPlace(place, its city's track; null: free roam left again); fresh(): is something newly picked, or does DRIVE go on where the car stands
-export function createGarageMap({ menu, cars, groups, car, city, track, small: phone, tight, has, rec, mine, on, ask, onCar, onTrack, onPlace, fresh }) {
-  Object.assign(HOOK, { rec, mine, on, small: phone, tight });
+export function createGarageMap({ menu, cars, groups, car, city, track, small: phone, tight, calm, has, rec, mine, on, ask, onCar, onTrack, onPlace, fresh }) {
+  Object.assign(HOOK, { rec, mine, on, small: phone, tight, calm });
   keepTracks((t) => has(t.city, t.gid)); setCars(cars, groups);
   S.car = car; S.track = trackOf(city, track); S.spot = mainOf(city);
   const ORDER = LANDS.flatMap((cc) => TOWNS[cc].flatMap((c) => [...inCity(c), markOf(c)]));
-  const v = document.createElement('div'); v.id = 'gmap';
+  const v = document.createElement('div'); v.id = 'gmap'; v.classList.toggle('calm', !!calm);
   v.innerHTML = `<div class="r2 v-cards rw"><div class="r2bg"></div><div class="r2map lm"></div><div class="r2map tw"></div><header class="r2h"><div class="logo"><span>LINNA</span><span>RING</span></div>${modes}<div class="gx"></div></header>
     <main class="r2m"><section class="r2p"></section></main><button class="pill r2out" data-out>${arrow('l')}<span></span></button>
     <p class="r2hint">Drag to move, scroll or pinch to zoom</p><div class="r2z"><button data-z=".6" aria-label="Zoom in">${ico('M10 4V16M4 10H16')}</button><button data-z="1.7" aria-label="Zoom out">${ico('M4 10H16')}</button></div>
     <footer class="r2f"><div class="r2cars"></div><div class="rgo"></div></footer><aside class="rws"><nav class="r2ct"></nav></aside></div><div class="gmcars" hidden></div>`;
-  menu.prepend(v); document.body.classList.add('gm');
+  menu.prepend(v); document.body.classList.add('gm'); const light = calm ? lapLight(v.firstChild) : null;
   // (the garage's own things keep working in their new places: the name and plate, TYRES, LAP TIMES, CONTROLS, Ko-fi, DRIVE)
   const drive = $('#drive'), side = $('.gx', v); side.append(...['#menuleft', '#menuside'].map((s) => $(s)).filter(Boolean)); $('.rgo', v).append(...[drive, $('#kofi')].filter(Boolean));
   const pageEl = $('.r2p', v), bg = $('.r2bg', v), carsEl = $('.r2cars', v), allEl = $('.gmcars', v); let row = null, map = null, town = null, all = null, shown = '', off = 0, began = T[S.track].city, offT = 0, wait = '';
@@ -88,21 +89,27 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   const setHtml = (e, html) => { if (e._h !== html) { e._h = html; e.innerHTML = html; } };
   function show() {
     const t = T[S.track], p = PL[S.spot], root = v.firstChild, name = S.free ? `ps-${S.spot}` : `t-${t.id}`; LAST[t.cc] = LASTT[t.city] = S.track; root.classList.toggle('isfree', S.free); v.style.setProperty('--c', COUNTRY[t.cc].c); v.style.setProperty('--t', t.c); root.dataset.cc = t.cc;
-    if (bg.dataset.t !== name) { bg.dataset.t = name; const im = document.createElement('img'); im.className = 'pic'; im.src = src(name); im.alt = ''; bg.append(im); requestAnimationFrame(() => requestAnimationFrame(() => im.classList.add('in'))); while (bg.children.length > 3) bg.firstChild.remove(); }
+    if (bg.dataset.t !== name) {
+      bg.dataset.t = name; const im = document.createElement('img'); im.className = 'pic'; im.alt = '';
+      if (calm) { im.classList.add('in'); im.onload = im.onerror = () => { while (im.isConnected && im.previousSibling) im.previousSibling.remove(); }; } else requestAnimationFrame(() => requestAnimationFrame(() => im.classList.add('in')));
+      im.src = src(name); bg.append(im); while (bg.children.length > 3) bg.firstChild.remove();
+    }
     const now = t.city, turn = shown && shown !== now; setHtml(pageEl, `<div class="rr">${inCity(now).map(rcard).join('')}${mcard(now)}</div>`); if (turn) { pageEl.classList.remove('turn'); requestAnimationFrame(() => pageEl.classList.add('turn')); } shown = now;
     $$('[data-track]', pageEl).forEach((e) => { const o = !S.free && e.dataset.track === t.id; e.classList.toggle('on', o); e.setAttribute('aria-pressed', o); });
     const mk = $('[data-mark]', pageEl), mo = S.free && S.spot === mk.dataset.mark; mk.classList.toggle('on', mo); mk.setAttribute('aria-pressed', mo);
     setHtml($('.r2ct', v), cityPanel(t.cc, t.city));
     if (isTown()) townAt(p);
     modeView('tracks', `t-${t.id}`); modeView('free', `ps-${SPOT[t.city] || mainOf(t.city)}`); modeView('map', 'md-map');
-    drawCars(); map?.mark(); count(); word();
+    drawCars(); map?.mark(); count(); word(); lit();
   }
+  // (the light round the picked track, while its card is what is seen)
+  const lit = () => light?.(rests || all || isMap() ? null : $('.rc.on .trk', pageEl));
   const word = () => { if (!drive.classList.contains('going')) { const b = $('b', drive), w = fresh() ? 'DRIVE' : 'CONTINUE', d = $('#drivecar', drive), one = (x) => x.replace(/ /g, '\u00a0'), to = `${one(CAR[S.car].short)}${fresh() ? ` · ${one(S.free ? PL[S.spot].name : T[S.track].name)}` : ''}`; if (b.textContent !== w) b.textContent = w; if (d && d.textContent !== to) d.textContent = to; } };
   const toLand = (l) => { if (cc() !== l) { const c = T[LAST[l]].city; if (S.mode === 'free') spot(SPOT[c] || mainOf(c)); else pick(LAST[l]); } if (S.mode === 'map') map.go(l); };
   // a city pressed, on whichever of the three pages
   const toTown = (c) => { if (S.mode === 'free') { spot(SPOT[c] || mainOf(c)); return; } if (T[S.track].city !== c) pick(LASTT[c] || inCity(c)[0]); if (S.mode === 'map') map.go(c); };
   const takeCar = (id) => { if (id === S.car) return; S.car = id; onCar(id); drawCars(); word(); };
-  const openCars = () => { allEl.hidden = false; all = carPage(allEl, { pick: takeCar, done() { all.off(); all = null; allEl.hidden = true; drawCars(); } }); };
+  const openCars = () => { allEl.hidden = false; all = carPage(allEl, { pick: takeCar, done() { all.off(); all = null; allEl.hidden = true; drawCars(); lit(); } }); lit(); };
   v.addEventListener('click', (e) => {
     const q = (s) => e.target.closest(s), d = (n) => q(`[data-${n}]`)?.dataset[n]; if (all) return;
     const x = d('track'); if (x) { pick(x); return; }
@@ -122,12 +129,12 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     sync(id) { if (id && CAR[id]) S.car = id; if (rests) return; show(); count(); },
     // the garage opens after a drive: on the track the car is at, nothing newly picked
     open(c, gid) { rests = false; for (const e of $$('img[data-src]', v)) { if (!e.hasAttribute('src')) e.src = e.dataset.src; delete e.dataset.src; } S.free = false; if (gid !== '') S.track = trackOf(c, gid || T[S.track].gid); else if (T[S.track].city !== c) S.track = trackOf(c, 'toome'); if (S.mode !== 'tracks') mode('tracks'); wake(true); show(); },
-    sleep() { drove(S.car); order = null; wake(false); },
+    sleep() { drove(S.car); order = null; wake(false); light?.(null); },
     // (the garage is off the screen for a drive. Its maps go: driven off from FREE ROAM or MAP their canvases, as big as the screen, stood there for all of
     // it. And on a phone short of memory its pictures leave the page until it opens again: a browser keeps every picture a page has shown unpacked for as
     // long as its element has it, hidden or not, 25 MB of an iPhone 13's page all through the drive, 28 Dec 2026)
     rest() {
-      rests = true; noTown(); noMap(); if (!tight) return;
+      rests = true; noTown(); noMap(); lit(); if (!tight) return;
       while (bg.children.length > 1) bg.firstChild.remove(); for (const e of $$('img[src]', v)) { e.dataset.src = e.getAttribute('src'); e.removeAttribute('src'); }
     },
     word, get rolls() { return !!row?.busy; }, get place() { return S.free ? PL[S.spot] : null; }, get trackName() { return T[S.track].name; }, get cityName() { return CITY[T[S.track].city].name; },
@@ -142,6 +149,6 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     // Esc: a step back inside the garage first (false: there is none, and Esc goes back to the car)
     back() { if (all) return all.key('Escape'); if (S.mode === 'free' && town?.loose) town.home(); else if (S.mode === 'map' && map && (map.at !== 'all' || map.loose)) map.out(); else if (S.mode !== 'tracks') mode('tracks'); else return false; return true; },
     // the maps as pictures, for the copy of the garage the next page puts up while it loads (offTo in main.js)
-    freeze() { for (const c of $$('canvas', v)) { if (!c.width) continue; try { const i = new Image(); i.className = c.className; i.src = c.toDataURL('image/webp', .7); c.replaceWith(i); } catch { /* left out of the copy */ } } },
+    freeze() { light?.(null); for (const c of $$('canvas', v)) { if (!c.width) continue; try { const i = new Image(); i.className = c.className; i.src = c.toDataURL('image/webp', .7); c.replaceWith(i); } catch { /* left out of the copy */ } } },
   };
 }

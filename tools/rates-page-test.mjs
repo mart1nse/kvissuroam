@@ -80,6 +80,7 @@ await Promise.all([
   drive(b, { js: 4.5, geo: 5, px: 9, timer: 1.4 }, 36).then((r) => {
     ok(r.fps > 59.5 && r.sharp === 1 && r.extra === 0 && !r.said.length, `a card with time to spare, its timer 1.4 times too long: ${r.fps.toFixed(1)} a second, ${Math.round(r.sharp * 100)} % sharp ${r.said.join('; ')}`);
     ok(r.wrong && /that timer is left out of account/.test(r.text) && r.drops === 0, `its timer left out of account, ${r.drops} frames dropped`);
+    ok(/out of sight: the mirror's work in fewer frames, the mirror at half its rate, the water's true mirror/.test(r.text), 'and only what nobody sees stays given up');
   }),
   drive(b, { js: 6, geo: 10, px: 20, timer: 1 }, 36).then((r) => {
     ok(r.fps > 29.5 && r.fps < 31 && r.extra === 1 && !r.wrong, `a card with nearly twice as much as it can do: an even ${r.fps.toFixed(1)} a second (${r.said.join('; ')})`);

@@ -91,6 +91,7 @@ import { skipHidden, onePass, onePassOf, haze } from './still.js';
 import { createDrawOrder } from './draworder.js';
 import { createOcclusion } from './occlude.js';
 import { createSpeedCut, TREE_CUT, SMALL_CUT, COARSE_CUT } from './speedcut.js';
+import { createCalmIn } from './calmin.js';
 import { createSigns } from './world/signs.js';
 import { createFuelStations } from './world/fuel.js';
 import { createStores } from './world/stores.js';
@@ -1791,6 +1792,10 @@ function ambienceFrame(dt) {
 // soot smoke is thinned out, and on the bottom rungs the engine sound loses its echoes and reverb,
 // only the nearest other car is heard and other cars smoke only close by.
 let mistDetail = 1, mistHeld = false, fogFour = false, fogHeld = false;      // (fxHoldPut, below)
+// (how far from the eye the ground is drawn whole, and that way drawn in as the car goes faster: the road streams past there. Riga's stays: its wet stones shine far off)
+const FINE_TO = +(params.get('finefar') || (RIGA ? 1e5 : 30));
+let fineTo = 1e5;
+function fineStep() { FINE.value = fineTo > 0 && fineTo < 1e4 ? Math.max(1, fineTo * Math.min(1, (110 - speedCut.kmh) / 40)) : fineTo; }
 function applyFx() {
   const l = gfx.levels[gfx.level];
   if (!l) return;
@@ -1814,7 +1819,7 @@ function applyFx() {
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   if (alive) alive.detail(k);      // (Helsinki's and Hämeenlinna's lit windows: their light on the ground in one drawing on the bottom rungs)
   if (parked) parked.detail = k;      // (whole parked cars: fewer and nearer on the lower rungs)
-  FINE.value = k >= 0.6 || (isTouch && RIGA) || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on the bottom rungs, a phone's too since 28 Dec 2026, 5 to 14 % of its frame there; Riga's as it was: src/world/terrain.js)
+  fineTo = params.get('lightground') === '0' ? 1e5 : k >= 0.6 || (isTouch && RIGA) ? FINE_TO : 0;      // (the ground's second and third reads: none on the bottom rungs, a phone's too since 28 Dec 2026, 5 to 14 % of its frame there; Riga's as it was: src/world/terrain.js)
   stoneDepth.on = k >= 0.6;      // (paving stones stand up out of their joints: with the effects alone)
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
@@ -1931,6 +1936,9 @@ const WATER_THIN = { ground: 40, far: 200, small: 0.02 };
 const waterMirror = WATER_CLEAR && reflect && !STILL_MIRROR && !isTouch && params.get('watermirror') !== '0' ? createWaterMirror(renderer, { thin: WATER_THIN }) : null;
 if (waterMirror) useMirror(waterMirror.U);
 let waterHeld = false;
+// (the first half minute on the road: src/calmin.js)
+const calmIn = createCalmIn({ on: params.get('calmin') !== '0' });
+function calmInStep() { if (calmIn.step(mode === 'drive' && !driveBarUp && !readyOn, performance.now(), Math.max(driveT, openT), placedAt)) mirrorRate(); }
 const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); mp?.simple(true); try { fn(); } finally { mp?.simple(false); treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
 const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
 let waterDt = 1 / 60, waterT = 0;
@@ -1939,12 +1947,12 @@ function waterMirrorFrame(busy, left) {
   waterMirror.on = fxReflect && !watch?.active && !weighOff.water;
   // (on a timed lap of Helsinki Thunder the sea shows only in slits between walls, houses and sheds, and each picture of it was one heavy frame in twelve; Martin,
   // 26 Dec 2026: "perhaps a bit stuttery or not fully smooth")
-  waterMirror.held = waterHeld || (HEL && !!race?.running && mode === 'drive');
+  waterMirror.held = waterHeld || calmIn.water || (HEL && !!race?.running && mode === 'drive');
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
   waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did !== 0, waterDt, left);      // (not beside a look round the car)
 }
-function mirrorRate() { if (reflect) reflect.pace = MIRROR_PACE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
+function mirrorRate() { if (reflect) reflect.pace = MIRROR_PACE * (mirrorHeld || calmIn.mirror ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
 // the mirror was super, even in full mode it does not need to be that good"; ?mirrorfull=1 sharp, half size over 80 km/h)
 if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull') !== '1') reflect.small = true;
@@ -7598,6 +7606,8 @@ function frame(ts) {
   edge.mat.uniforms.uTime.value = elapsed;
   // less detail at speed: the leafy trees nearer, small far things left out (src/speedcut.js)
   speedCutStep(rawDt);
+  calmInStep();
+  fineStep();
   updateTrees(elapsed, camera.position);
   kuuni?.frame(dt, camera);                       // the Anderson's hologram turns to the camera
   tileTimer -= dt;

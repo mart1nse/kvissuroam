@@ -12021,7 +12021,7 @@ Boards:
 - BOARDS (Pärnu): 38 records (38 drives judged against their car), 4170 laps' split times compared. Nothing stands out.
 - BOARDS (Rapla): 38 records (38 drives judged against their car), 3699 laps' split times compared. Nothing stands out.
 - BOARDS (Hämeenlinna): 21 records (21 drives judged against their car), 157 laps' split times compared. 1 worth a look:
-- rx bus 1:02.28 Kaimar: THE LAP DOES NOT HOLD by the rallycross's rules (penalties: the drive has 2 s of corner cuts, its time 0)
+- rx bus 1:02.28 Kaimar: THE LAP DOES NOT HOLD by the rallycross's rules (penalties: the drive has 2 s of corner cuts, its time 0) (Corrected 28 Dec: the lap holds. The audit used a normal car's wheels for the bus; mended in #2746.)
 - BOARDS (Helsinki): 16 records (16 drives judged against their car), 170 laps' split times compared. 1 worth a look:
 
 Commits merged in the 24 h before the run:

@@ -95,6 +95,7 @@ uniform sampler2D tBright, tPrev;
 uniform vec3 uSun;
 uniform vec3 uPace;        // the screen's width over its height, this frame's step shutting, and opening
 uniform float uShaft;      // the shafts' strength as the finish has it (with the fog's share)
+uniform float uLone;       // 1: only the sun's light reads these pictures, which are not drawn while the camera looks away from it (GLOW_REST)
 float lum(vec2 p) { vec3 q = texture2D(tBright, clamp(p, vec2(0.02), vec2(0.98))).rgb; return max(q.r, max(q.g, q.b)); }
 float toward(float was, float aim) { return was + clamp(aim - was, -uPace.z, uPace.y); }
 void main() {
@@ -114,7 +115,7 @@ void main() {
   for (int i = 0; i < 4; i++) sky += lum(vec2(0.125 + float(i) * 0.25, 0.8)) * 0.25;
   float facing = uSun.z > 0.0 ? smoothstep(0.0, 0.5, uSun.z) : 0.0;
   float disc = smoothstep(0.14, 0.38, op) * facing;
-  float light = 0.2 * near * facing * uShaft * (1.0 - 0.8 * disc) + 0.3 * all;
+  float light = 0.2 * near * facing * uShaft * (1.0 - 0.8 * disc) + 0.3 * all * mix(1.0, facing, uLone);
   // (and an open sun low in the frame, down in the haze over a street's end, a third of the way: Martin, that evening,
   // of the town's streets towards the sun, "seems still fairly light ... just a tad darker", while the start straight's
   // sun, high over the trees, was right as it was)
@@ -180,6 +181,7 @@ uniform vec3 uSunTint;
 // `?lightpass=0` the old way, all of it in the finish.
 const LIGHT = /* glsl */ `
 precision highp float;
+#define SHAFT_READS 10      // (looks along the line to the sun, times the four beginnings below; sixteen until 28 Dec 2026)
 uniform sampler2D tGlow, tBright, tLens;
 uniform vec4 uFlow;
 uniform vec4 uKeep;
@@ -199,9 +201,9 @@ void main() {
     float k = uSun.z * uShaft * (1.0 + 4.0 * uMist) * smoothstep(1.4, 0.1, far) * (0.55 + 0.45 * smoothstep(0.4, 2.6, length(kq)));
     if (k > 0.002) {
       // (the line's nearer part gives nothing where the sun is far: the reads begin where it starts to)
-      float f0 = max(0.0, 1.0 - 0.75 / max(far, 0.001)), st = (0.97 - f0) / 16.0;
+      float f0 = max(0.0, 1.0 - 0.75 / max(far, 0.001)), st = (0.97 - f0) / float(SHAFT_READS);
       vec3 s = vec3(0.0);
-      for (int i = 0; i < 16; i++) {
+      for (int i = 0; i < SHAFT_READS; i++) {
         float f = f0 + (float(i) + j) * st;
         vec3 q = texture2D(tBright, vUv + to * f).rgb;
         s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
@@ -653,6 +655,8 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 // ?fxaa=0: the finish smooths no edges (smoothEdge)
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
+// (?glowrest=0: the small pictures of what is bright drawn in every frame, whoever reads them)
+const GLOW_REST = !(typeof location !== 'undefined' && /[?&]glowrest=0/.test(location.search));
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
 export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, carAir = null, wet = null, lamps = null, air = null, lean = false } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
@@ -696,7 +700,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   const bright = mat(BRIGHT, { tMap: { value: null }, uPx: v2(), uKnee: { value: look.knee } });
   const down = mat(DOWN, { tMap: { value: null }, uPx: v2() });
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
-  const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
+  const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 }, uLone: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
   const lightM = LIGHT_PASS ? mat(LIGHT, { tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}) }, sunTint ? { SUN_TINT: '' } : {}) : null;
   let keepM = null, lightK = null, lightAt = 0;      // (that light kept over the frames: `kept` of src/rays/light.js)
@@ -796,7 +800,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   // alpha says there how wet the stones are, by which the lamps' streaks are laid, and only that mirror's last pass can put the distances
   // in its place (src/wetmirror.js). The lamps on the stones stay, the blur gives way (28 Dec 2026, Riga's look with a little of it).
   let warming = false;
-  const blurs = () => glow && look.dof > 0 && (warming || !wet || !(wet.rain > 0) || (wet.active && !!temporal?.on));
+  // (how much of the lens blur there is at this speed, `blurAt`; when the camera last had the sun before it, ms)
+  let dofK = 1, sunWhen = 0;
+  const blurs = () => glow && look.dof * dofK > 0.01 && (warming || !wet || !(wet.rain > 0) || (wet.active && !!temporal?.on));
   const api = {
     get on() { return on; }, set on(v) { on = !!v; },
     // the glow follows the graphics level (applyFx in main.js): without it the finish is its one pass over the screen
@@ -822,6 +828,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     focus(d) { fin.uniforms.uFocus.value = d / (d + DOF.y); DOF.w = d; },
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
     get facing() { return fin.uniforms.uSun.value.z; },
+    // the share of the look's lens blur that is drawn (1: all of it): none at speed, where everything at the edges streaks already, and with none its two small pictures and every read of them go (fastPut in src/main.js)
+    get blurAt() { return dofK; }, set blurAt(v) { dofK = v; },
     // the lens's pixel as it stands: [shut, its aim, the disc's openness], 0 to 255 (tests only: reads back from the card)
     lensRead() { const px = new Uint8Array(4); renderer.readRenderTargetPixels(lensT[lensAt], 0, 0, 1, 1, px); return [px[0], px[1], px[2], px[3]]; },
     // the edges smoothed in the finish (smoothEdge; ?fxaa=0 starts without): __game.look.aa = false to compare
@@ -900,7 +908,12 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         // light round the sun and the lens's shutting all read their pictures; with all of those at 0 the passes are
         // left out, not only their light; Martin, 20 Dec 2026: "which are the sliders for glow? let me try perhaps
         // with them off")
-        const passes = glow && ((look.glow || 0) > 0 || (look.shaft || 0) > 0 || (look.lens || 0) > 0 || (look.mist || 0) > 0 || (look.halo || 0) > 0);
+        // (and where only the sun's light reads them, the shafts and the fog round it, as in Estonia's cities and Riga: not while the camera looks away from
+        // the sun, 28 Dec 2026, once the lens has had the 3 s to open again: seven small passes a frame for nothing on most of a round; `?glowrest=0`)
+        const others = (look.glow || 0) > 0 || (look.lens || 0) > 0 || (look.halo || 0) > 0, sunny = fin.uniforms.uSun.value.z > 0, tNow = performance.now();
+        if (sunny || warming) sunWhen = tNow;
+        const passes = glow && (others || (((look.shaft || 0) > 0 || (look.mist || 0) > 0) && (!GLOW_REST || tNow - sunWhen < 3000)));
+        lensM.uniforms.uLone.value = others || !GLOW_REST ? 0 : 1;
         if (passes) {
           bright.uniforms.tMap.value = done; bright.uniforms.uPx.value.set(1 / w, 1 / h);
           pass(bright, dn[0]);
@@ -934,14 +947,14 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
           pass(softM, soft[1]);
         }
         fin.uniforms.tSoft.value = soft[0].texture; fin.uniforms.tSoft2.value = soft[1].texture;
-        fin.uniforms.uDof.value = dof || DOF_SHOW ? look.dof || 0 : 0;
+        fin.uniforms.uDof.value = dof || DOF_SHOW ? (look.dof || 0) * dofK : 0;
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = done; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture;
         if (built) fin.uniforms.uPx.value.set(1 / buf.x, 1 / buf.y); else fin.uniforms.uPx.value.set(1 / w, 1 / h);
         fin.uniforms.uAA.value = aa && !built && !(leanM && !glow) ? 1 : 0; fin.uniforms.uCrisp.value = built ? (look.crisp ?? 0.35) + crispUp : 0;
         fin.uniforms.uAir.value = built && glow ? temporal.air : 0; fin.uniforms.tCorner.value = built && temporal.air > 0 ? temporal.corner.texture : null;
         fin.uniforms.uGlow.value = passes ? look.glow : 0;
-        fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
+        fin.uniforms.uShaft.value = passes ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = passes ? look.mist || 0 : 0;
         // (the light added, worked out small: only while there is some to add)
         // (the rays through the crowns on every level: they read nothing of the glow's. The cars' lamps in a picture built up, as their light on the road is)
         const cars = built && api.carAir > 0;
@@ -991,7 +1004,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // the passes' programs made ready ahead (at start-up, nobody driving): a frame of nothing through all of them
     warm() {
       const s = new THREE.Scene(), was = on, glowed = glow;
-      const dof = look.dof, lens = look.lens, shade = temporal?.shade;
+      const dof = look.dof, lens = look.lens, shade = temporal?.shade, blurK = dofK;
+      dofK = 1;
       if (temporal) temporal.shade = 1;
       on = glow = warming = true; look.dof = 1; look.lens = lens || 1;
       const cOn = clouds ? clouds.on : false, wOn = wet?.on, rain = wet?.rain;
@@ -999,7 +1013,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       if (air) air.warming = true;
       if (lamps) lamps.warm = true;
       if (clouds) { clouds.on = true; clouds.warming = true; }
-      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } if (leanM) { glow = false; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { warming = false; look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
+      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } if (leanM) { glow = false; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { warming = false; dofK = blurK; look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
       on = was; glow = glowed;
       return true;
     },

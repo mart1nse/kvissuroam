@@ -18,6 +18,7 @@ import { haze, roundPlaces } from '../still.js';
 import { grainy, metreUV } from './grain.js';
 import { WHOLE_FX } from './rpl/grassfx.js';
 import { RIGA } from '../city.js';
+import { NEAR_REACH } from './nearreach.js';
 
 const FILE = '/data/tartu/bake/street.bin';
 const OWN = RIGA ? '/data/riga/bake/street.bin' : null;      // (Riga's own things, and its lamp post: tools/riga/blender/streetthings.py)
@@ -171,7 +172,7 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
           all.push(twin);
         }
         for (const m of all) { m.count = 0; m.boundingSphere = im.boundingSphere; m.matrixAutoUpdate = false; if (m !== look) m.visible = false; group.add(m); }
-        kits[name] = { im, places, room, look, twin: all[2] || null, cap, n: 0, reach: UNITS[name][phone ? 1 : 0], list: [] };
+        kits[name] = { im, places, room, look, twin: all[2] || null, cap, n: 0, reach: UNITS[name][phone ? 1 : 0] * NEAR_REACH, list: [] };
         if (jobs.late()) yield;
       }
       units = got; stale = true;

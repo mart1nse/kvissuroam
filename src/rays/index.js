@@ -16,13 +16,14 @@ export function createRays({ phone = false, tight = false, sunOffset } = {}) {
     get canopy() { return canopy; },
     // the level's share of the effects: how far the rays are looked for, in how many steps at most
     set detail(k) { reach = phone ? (k < 0.6 ? 70 : 85) : k < 0.6 ? 80 : 110; steps = phone ? (k === 1 ? 24 : k >= 0.6 ? 20 : 16) : k === 1 ? 32 : k >= 0.6 ? 24 : 18; },
+    fast: 0,          // (0 to 1: at speed fewer steps, down to six tenths of them; what goes by quicker than the eye follows is an even light there anyway, `uRaySweep`)
     // once the map is there. kit, houses, cast: see canopy.js
     start(renderer, world, opts) { canopy = createCanopy(renderer, world, { phone, tight, sunOffset, ...opts }); },
     // each frame, the camera as it will be drawn; at: what the light is wanted round (x, z); live: somebody drives and sees the road
     update(camera, world, at, live) {
       if (!canopy) return;
       canopy.update(at.x, world.heightAt(at.x, at.z), at.z, live, performance.now());
-      raysPut(camera, api.amount / WHOLE * api.light * (1 - api.indoors), reach, steps);
+      raysPut(camera, api.amount / WHOLE * api.light * (1 - api.indoors), reach, Math.round(steps * (1 - 0.4 * api.fast)));
     },
     cloudBeams() {},
   };

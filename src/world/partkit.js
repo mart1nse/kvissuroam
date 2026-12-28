@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { haze, roundPlaces } from '../still.js';
 import { WINDY, WIND, WIND_GLSL } from './wind.js';
+import { NEAR_REACH } from './nearreach.js';
 
 const STEP = 9;                                  // m driven between two fillings
 const SHADE = 105;                               // (m from the car: further off no part's shadow falls into the sun's shadow box, 70 m to each side)
@@ -128,7 +129,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
   const R = Math.max(...units.map((u) => u[1])), FAR = phone ? 45 : 80, kits = [], all = [], known = new Map();
   let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0, free = 0, gap = 0;     // (free: m the car may go from (lx, lz) before a part comes, goes or changes its form; gap: the same while a filling counts it)
   world.onSectorLoad(() => { come ||= performance.now(); });      // (a square that has come since the last filling)
-  const reachOf = (k) => units[k][phone ? 3 : 1], roomOf = (k) => units[k][phone ? 4 : 2];
+  const reachOf = (k) => units[k][phone ? 3 : 1] * NEAR_REACH, roomOf = (k) => units[k][phone ? 4 : 2];
 
   function* load() {
     const t0 = performance.now();

@@ -8,6 +8,7 @@
 // its own reach, and the walls' painted balconies give way to the real ones over the same metres (PARTS in houses.js).
 import { WALLS, wallsOf } from '../housewalls.js';
 import { createPartCopies } from '../partkit.js';
+import { NEAR_REACH } from '../nearreach.js';
 import { GLOW, LAMP, ROOMS } from '../rooms.js';
 import { hollowIn } from '../tartu/hollow.js';
 import { HOUSE, EDGE, REC, PARTS, columnsOf, cellOf, footOf, storeysOf } from './houses.js';
@@ -229,7 +230,7 @@ export function createHouseParts(scene, world, hg, { phone = false, shadows = tr
   const parts = createPartCopies(scene, world, {
     units: UNITS, fars: true, url: '/data/hml/bake/houseparts', name: 'hml', phone, shadows, index, send,
     items(I, h, s, out) { if (!skip?.(I.key, h.b)) partsOf(world, s, hg, I.D, h.i0, h.i1, out); },
-    ready() { PARTS.value = phone ? 100 : 170; },
+    ready() { PARTS.value = (phone ? 100 : 170) * NEAR_REACH; },
   });
   return { ...parts, update(car) { if (car) nearer?.(car.x, car.z); parts.update(car); } };
 }

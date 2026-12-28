@@ -16,6 +16,7 @@ const PATH = new Set(['Rada', 'Kergliiklustee']);
 
 import { ATTACHED, DATA, TOWN_DATA } from './city.js';
 import { roadBoxes } from './world/roadnear.js';
+import { loadUnder } from './mapunder.js';
 
 export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spots = [], onSpot }) {
   const root = document.querySelector('#bigmap');
@@ -30,14 +31,16 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
   const boxes = roadBoxes(roads);
   // each pond's and sea piece's box, measured when the map is first painted: those out of the painted view or under a pixel across are left
   // out (Tallinn has 3000 ponds, 36 000 points, that took most of a repaint)
-  const wbox = new Map();
+  let ponds = null, edge = null;      // ponds: { list, B }, B four numbers a pond; edge: the map's border as one path
+  const measured = (list) => {
+    const B = new Float32Array(4 * list.length);
+    list.forEach((p, i) => B.set(boxOf(p), 4 * i));
+    return { list, B };
+  };
   const boxOf = (p) => {
-    let b = wbox.get(p);
-    if (b) return b;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of p.outer) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    wbox.set(p, (b = [x0, x1, z0, z1]));
-    return b;
+    return [x0, x1, z0, z1];
   };
   // the roads of the map squares that bring their own (src/world/data.js sv files) are not in vectors.json: a
   // lighter copy of them for this map (bent less finely), fetched the first time the map opens and let go when it shuts
@@ -47,6 +50,13 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     if (!svFile || far || farLoading) return;
     farLoading = true;
     fetch((ATTACHED ? TOWN_DATA : DATA) + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farLoading = false; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch(() => { farLoading = false; });
+  };
+  // the houses, woods and parks under the streets (src/mapunder.js), asked for the first time the map opens and kept
+  let under = null, underAsked = /[?&]mapunder=0/.test(location.search);
+  const askUnder = () => {
+    if (underAsked) return;
+    underAsked = true;
+    loadUnder(`${DATA}under.bin`).then((f) => { under = f; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch((err) => { console.warn(err); underAsked = false; });
   };
   // which of the map's roads pass within 80 m of a square of 128 m, looked up when first asked: what grows, perches and drives beside a street asks for the nearest one by the hundred
   // while somebody drives, and each time all of a city's roads were gone over (some 0.3 s on a Toomemägi lap)
@@ -63,6 +73,13 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
   const box = new Float32Array(4), boxAt = (B, k) => { box[0] = B[k]; box[1] = B[k + 1]; box[2] = B[k + 2]; box[3] = B[k + 3]; return box; };
   const each = (list, f) => { const B = roadBoxes(list).list; for (let i = 0; i < list.length; i++) f(list[i], boxAt(B, 4 * i)); };
   const eachRoad = (f) => { each(roads, f); if (far) each(far, f); };
+  // (for a tile: only those whose box comes into it, told by the numbers before the street itself is touched)
+  const roadsIn = (x0, x1, z0, z1, f) => {
+    for (const list of far ? [roads, far] : [roads]) {
+      const B = roadBoxes(list).list;
+      for (let i = 0, k = 0; i < list.length; i++, k += 4) if (B[k] <= x1 && B[k + 1] >= x0 && B[k + 2] <= z1 && B[k + 3] >= z0) f(list[i], B[k] >= x0 && B[k + 1] <= x1 && B[k + 2] >= z0 && B[k + 3] <= z1);
+    }
+  };
 
   // view: world point (cx, cz) at the centre of the canvas, k pixels per metre
   let cx = 0, cz = 0, k = 0.1, kMin = 0.05, W = 1, H = 1, dpr = 1;
@@ -235,11 +252,14 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     const [vx0, vz0] = toWorld(0, 0), [vx1, vz1] = toWorld(W, H);
 
     // drivable area
-    ctx.beginPath();
-    world.meta.boundary.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
-    ctx.closePath();
-    ctx.fillStyle = '#2a0f5c'; ctx.fill();
-    ctx.strokeStyle = '#2ff3ff'; ctx.lineWidth = 2.5 / k; ctx.stroke();
+    if (!edge) {
+      edge = new Path2D();
+      world.meta.boundary.forEach(([x, z], i) => (i ? edge.lineTo(x, z) : edge.moveTo(x, z)));
+      edge.closePath();
+    }
+    ctx.fillStyle = '#2a0f5c'; ctx.fill(edge);
+    under?.(ctx, vx0, vx1, vz0, vz1, k);
+    ctx.strokeStyle = '#2ff3ff'; ctx.lineWidth = 2.5 / k; ctx.stroke(edge);
 
     // water over it: the sea (the `river` water, in Tallinn the whole sea of the map's rectangle, tools/bake/sea.py)
     // as one solid shape, so the coast reads as the edge of the map's land and the map's edge out at sea is under it
@@ -247,18 +267,20 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     // from the map (its `halo`: rings that fade, so it does not end at the rectangle's straight sides); lakes and
     // streams see-through as before
     const ring = (r) => r.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
-    const seen = (p) => { const b = boxOf(p); return !(b[0] > vx1 || b[1] < vx0 || b[2] > vz1 || b[3] < vz0) && Math.max(b[1] - b[0], b[3] - b[2]) * k > 0.7; };
+    const each = ({ list, B }, f) => {
+      for (let i = 0, b = 0; i < list.length; i++, b += 4) if (B[b] <= vx1 && B[b + 1] >= vx0 && B[b + 2] <= vz1 && B[b + 3] >= vz0 && Math.max(B[b + 1] - B[b], B[b + 3] - B[b + 2]) * k > 0.7) f(list[i]);
+    };
+    if (!ponds) {
+      ponds = measured(world.vectors.water.filter((w) => !w.river).flatMap((w) => w.polys));
+      ponds.seas = world.vectors.water.filter((w) => w.river).map((w) => ({ halo: w.halo, ...measured(w.polys) }));
+    }
     // (lakes and streams in one shape: a lake cut into pieces, Ülemiste, showed its seams as a grid)
     ctx.beginPath();
-    for (const w of world.vectors.water) if (!w.river) for (const p of w.polys) if (seen(p)) { ring(p.outer); ctx.closePath(); }
+    each(ponds, (p) => ring(p.outer));
     ctx.fillStyle = 'rgba(47,160,255,.85)';
     ctx.fill();
-    for (const w of world.vectors.water) {
-      if (!w.river) continue;
-      const sea = () => {
-        ctx.beginPath();
-        for (const p of w.polys) if (seen(p)) { ring(p.outer); ctx.closePath(); for (const h of p.holes || []) { ring(h); ctx.closePath(); } }
-      };
+    for (const w of ponds.seas) {
+      const sea = () => { ctx.beginPath(); each(w, (p) => { ring(p.outer); for (const h of p.holes || []) ring(h); }); };
       ctx.fillStyle = '#2d8ae6';
       if (!w.halo) { sea(); ctx.fill('evenodd'); continue; }
       // (outermost first; each ring adds its own share over what the rings outside it left)
@@ -281,17 +303,18 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
       const lw = pass ? Math.max(6, 1.4 / k) : Math.max(2, 1 / k);
       // (a street's pieces that reach into the tile, the half of its width round them: the rest of a long one left out)
       const e = lw / 2 + 2 / k, x0 = vx0 - e, x1 = vx1 + e, z0 = vz0 - e, z1 = vz1 + e;
-      eachRoad((r, b) => {
+      const fine = 0.6 / k;                  // (a bend of under a pixel is not drawn)
+      roadsIn(x0, x1, z0, z1, (r, inside) => {
         if (PATH.has(r.type) !== (pass === 0)) return;
-        if (b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0) return;
         if (pass === 1 && k < 0.12 && r.type === 'Tänav' && r.w < 6) return;   // thin out when zoomed far out
-        const P = r.pts, inside = b[0] >= x0 && b[1] <= x1 && b[2] >= z0 && b[3] <= z1;
-        let on = false;
-        for (let j = 1; j < P.length; j++) {
-          const [ax, az] = P[j - 1], [bx, bz] = P[j];
-          if (!inside && ((ax > x1 && bx > x1) || (ax < x0 && bx < x0) || (az > z1 && bz > z1) || (az < z0 && bz < z0))) { on = false; continue; }
+        const P = r.pts, last = P.length - 1;
+        let on = false, ax = P[0][0], az = P[0][1];
+        for (let j = 1; j <= last; j++) {
+          const bx = P[j][0], bz = P[j][1];
+          if (j < last && Math.abs(bx - ax) < fine && Math.abs(bz - az) < fine) continue;
+          if (!inside && ((ax > x1 && bx > x1) || (ax < x0 && bx < x0) || (az > z1 && bz > z1) || (az < z0 && bz < z0))) { on = false; ax = bx; az = bz; continue; }
           if (!on) ctx.moveTo(ax, az);
-          ctx.lineTo(bx, bz); on = true;
+          ctx.lineTo(bx, bz); on = true; ax = bx; az = bz;
         }
       });
       ctx.strokeStyle = pass ? 'rgba(255,225,245,.9)' : 'rgba(255,95,162,.5)';
@@ -510,7 +533,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     // somewhere else, zoomed far out). Other players are on it as before, a drag away.
     show(c) {
       car = c; open = true;
-      farRoads();
+      farRoads(); askUnder();
       root.classList.remove('hidden');
       resize();
       cx = c.x; cz = c.z; k = Math.max(kMin, Math.min(W, H) / 2400);

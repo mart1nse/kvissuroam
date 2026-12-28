@@ -2,11 +2,12 @@
 // it around (at least in mobile)"). Opens the map on a phone-sized page with the processor slowed (cpu=4) and drags it
 // round in circles for a few seconds, then pinches in and out with the mouse wheel; prints the frames' lengths (rAF
 // gaps), the page's busiest moments (long tasks) and what the map's own drawing took.
-// Needs the dev server: npx vite --port 5198, then node tools/map-pan-test.mjs [city=tartu|tallinn] [cpu=4] [port=5198] [shot=file.png]
+// Needs the dev server: npx vite --port 5198, then node tools/map-pan-test.mjs [city=tartu|tallinn] [cpu=4] [port=5198] [shot=file.png] [q=mapunder=0]
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`${k}=`)); return a ? a.slice(k.length + 1) : d; };
 const port = arg('port', '5198'), city = arg('city', 'tartu'), cpu = +arg('cpu', '4'), shot = arg('shot', '');
+const more = process.argv.find((s) => s.startsWith('q='))?.slice(2);                    // (q=city=helsinki&mapunder=0: more of the page's address)
 const stub = arg('draw3d', '1') === '0', line = arg('line', '') === '1';
 const W = +arg('w', '844'), H = +arg('h', '390');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -14,7 +15,7 @@ const ctx = await browser.newContext({ viewport: { width: W, height: H }, device
 const p = await ctx.newPage();
 let errs = 0;
 p.on('pageerror', (e) => { errs++; console.log('page error:', e.message); });
-await p.goto(`http://localhost:${port}/?q=low${city === 'tallinn' ? '&tln=1&city=tallinn' : ''}`, { timeout: 240000 });
+await p.goto(`http://localhost:${port}/?q=low${city === 'tallinn' ? '&tln=1&city=tallinn' : ''}${more ? `&${more}` : ''}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.car, null, { timeout: 240000 });
 await p.evaluate(() => __game.startDriving());
 await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 240000 });

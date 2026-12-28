@@ -3477,6 +3477,13 @@ against one idea of where the road is (a middle line at its width, or a carriage
   over those lists passes them by.
 - It leaves what stands within 20 m of a timed lap and tells how many (41 in Tartu): the records were driven with them.
 
+## What lies under the streets on the big map (28 Dec 2026)
+Martin: "a very simplified underlay in the map when you open the large one", then of three drafts "houses + woods looks great", with fainter greens, and "make sure map functions über msoothly and quick".
+`src/mapunder.js` draws it, `under.bin` in each city's data folder holds it (`?mapunder=0` without).
+- After a bake that changes a city's houses or trees: `python3 tools/bake/map_under.py <tartu|tln|prn|rpl|hml|hel|riga>` (seconds; numpy and OpenCV). A new city runs it once, or its big map has streets alone.
+- It is painted into the map's tiles as they are made, never on the way of a drag. What a tile draws is picked by lists of numbers (`roadsIn`, `ponds` in `src/bigmap.js`) before any street or pond is touched, and a
+  bend or a house too small to see is left out: with the houses a tile takes a third of the page's time it took without them. Something new on that map goes the same way, then `node tools/map-pan-test.mjs city=tallinn line=1` (`q=mapunder=0`).
+
 ## A new track's ground: its real tilt (13 Dec 2026)
 A real track is tilted into its corners, and the map's bake takes that away: it levels every road from side to side
 (`tools/bake/terrain.py` grade_roads), so a track the map data has as a road comes out flat across, with its edges up to

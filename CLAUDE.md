@@ -3061,12 +3061,14 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with AFTER RAIN (Martin, 26 Dec 2026: "Riga sky to after rain default"), ROSE is `&sky=rose`. The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
+  AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
     look's `wetk`), found in the frame itself by its depths, drawn out downwards as wet stone does; and under each lamp a long streak towards the eye (`src/world/wetstreaks.js`, phones too;
     `?streaks=0`; `wets`). Something see-through laid ON the wet ground keeps that alpha (`keepWet` in `wettop.js`). The lens blur wants the same alpha: on a wet page the mirror's last pass writes each pixel's
-    distance there once the wetness is used up (27 Dec 2026; Martin: "lens blu 0.00 and 0.05 have two ttoally different tarmac mirroring colors"), so the slider no longer changes the road.
+    distance there once the wetness is used up (27 Dec 2026; Martin: "lens blu 0.00 and 0.05 have two ttoally different tarmac mirroring colors"), so the slider no longer changes the road. Where that
+    mirror is not (a phone, the lower rungs) a wet page has no lens blur at all, whatever the slider says: it would take the lamps' streaks away (`blurs` in `src/look.js`).
   - Puddles, their edges round the stones that stand out of them, and the limes' leaves (`wleaf`) are the same lines for the ground and for what lies on it (`src/world/wetground.js`): change them there alone.
   - Lamps in more rooms and shops (`litwin`, `hWindow` in `src/world/hml/houses.js`), a rainbow across from the sun (`bow`, `src/sky/rainbow.js`; `?bow=0`), beads on the whole car and a veil of water
     behind it (`rain` in `src/world/rpl/splash.js`, `RAINED` in `src/cars/carwet.js`). `node tools/look-test.mjs only=rain,rainPhone` after a change to any of it.

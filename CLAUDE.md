@@ -2524,6 +2524,9 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 - The light in all of them, every city's, is worked out by Blender's own renderer into one small picture a hall (27 Dec 2026; Martin: "a realism update to all the insides"; `lightmap.py`, `src/world/halllight.js`;
   the README, "The light inside, and real floors"): a recipe hands over lamps, windows and polished floors (`shine`), never a real light. A full bake is 1 to 8 minutes, one at a time; `QUICK=1` is a draft, never merged.
 - After any change: `node tools/tartu/malls-test.mjs <name>` (`only=drives`, `walls`, `roofs` side by side), then the README's checks.
+- A car in any of them has the room's light (28 Dec 2026; Martin: "some simple mirroring on the car when driving inside. some regular warm light from above and lets it just transition nicely when going in and
+  coming out"; `src/cars/roomlight.js`; `?roomlight=0`): warm from above, no sun or evening sky, and rows of lamps gliding over its paint, worked out from the ray a surface sends up: no picture, lamp or program. It goes by
+  `world.roomOver(x, y, z)` at the nose and the tail, so by the hall's own `world.addCeiling`: one with `lit` has it by itself, another room says `indoor: true` (Delta, the ERM); a gateway or a bridge says neither.
 - A hall waits while the car is on a lap, never because a lap is still counted (27 Dec 2026, Martin's picture from inside the town hall, all of it air: a lap goes on for 300 m beside the track): `hallsWait` in
   `src/main.js`, every city's; a car in a doorway always gets its hall. `node tools/tartu/halls-lap-test.mjs [city=]`. Whatever else one can drive into says the same.
 - An old house shows its own front until a car comes near (28 Dec 2026, Martin, the town hall as a tryout: "show the original facade from far with a small icon to it"; `src/world/closedfront.js`, `?fronts=0`): the

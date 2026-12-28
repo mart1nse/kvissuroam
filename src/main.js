@@ -172,6 +172,7 @@ import { createRaplaMotes } from './world/rpl/motes.js';
 import { createGroundMist } from './world/groundmist.js';
 import { createSunRays } from './world/sunrays.js';
 import { createRaplaSplash } from './world/rpl/splash.js';
+import { roomLight, roomLightHook, roomLightFrame } from './cars/roomlight.js';
 import { carWetShader, createCarWet } from './cars/carwet.js';
 import { carAOShader, CAR_AO, carAOLow, carAOKind, bakeCarAO, carAOBox, carAOFrame } from './cars/carao.js';
 import { SM_RULES } from './race/smrules.js';
@@ -1428,6 +1429,9 @@ const GLASS_ON = REFLECT_ON && (RICH_TOWN || EE_MORE) && params.get('glass') !==
 if (EE_MORE) GLASS_MORE.value.set(0.004, 0.014, PARNU || RAPLA ? 4.5 : 1.2);
 if (GLASS_ON) glassMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain });
 wallsAlong();      // (and a plain wall is not one tone from end to end: src/world/alongwall.js, ?alongwall=0 without; after the windows' hook, which it goes round)
+// (in a hall one drives into the car has a room's warm light from above, src/cars/roomlight.js; ?roomlight=0 without. Its lines go before carFacing's, whose shares count for the lamps too)
+const ROOM_LIGHT = (REFLECT_ON || STILL_MIRROR) && params.get('roomlight') !== '0';
+if (ROOM_LIGHT) roomLight();
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
 if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear), rglass: +(params.get('rglass') ?? CAR_FACING.rglass), low: +(params.get('carlow') ?? CAR_FACING.low), back: params.get('carback') !== '0', road: params.get('carroad') === '0' ? 0 : params.get('roadpar') === '0' ? 1 : 2, cut: params.get('rroadcut') !== '0', dapple: !isTouch && params.get('cdapple') !== '0' });
@@ -1442,6 +1446,7 @@ const CAR_ROAD_ON = REFLECT_ON && params.get('facing') !== '0' && params.get('ca
 // picture of 256 pixels (about 4 MB on its card) and a second read of the environment where a surface mirrors it.
 const MIRROR_FADE = (REFLECT_ON || STILL_MIRROR) && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
 if (MIRROR_FADE) envFade();
+if (ROOM_LIGHT) roomLightHook();
 // (the player's car wet from the damp track and dirty from the supermoto gravel, the garage cleans it: src/cars/carwet.js;
 // ?carwet=0 without. Lines in three.js's chunks too, so after the two above and before any program is made)
 // (the wood's floor carried out to the track: Rapla's woods round the laps, Pirita-Kose's; src/world/rpl/woodfloor.js)
@@ -7570,6 +7575,7 @@ function frame(ts) {
   if (RAYS_ANEW) sunRays.update(camera, world, intro ? introFocus : WF, jobs.live); else sunRays?.update(camera, world);
   sunRays?.cloudBeams(skyClouds, camera, midMist);      // (beams under the clouds towards the sun: after both are placed)
   if (CAR_AO.value.y > 0) carAOPut();
+  if (ROOM_LIGHT) roomLightFrame(WV || car, world, dt, !!reflect?.on && reflect.holds);
   if (SHEEN_RICH) dapplePut();      // (the dapple and the clouds' shadows on the ground: after the clouds are placed)
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (plunges !== splash) plunges?.update(RAIN && mode === 'drive' && !watch?.active ? car : null, world, dt);

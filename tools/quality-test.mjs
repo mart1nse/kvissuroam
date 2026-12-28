@@ -182,6 +182,10 @@ function runSharp(start, card, seconds = 300, timed = true) {
   check(high.mode === 'high' && mem.get('kvissuroam.gfx') === 'high', 'and can be picked again');
   check(picked('high', null).mode === 'high', 'HIGH stays HIGH after a page that closed in the ordinary way');
   check(picked('high', { shared: true, ago: 60000 }).mode === 'high' && picked('high', { ago: 5 * 60000 }).mode === 'high', 'and after a mark that may be a browser closed from the app switcher');
+  // and a mark in the browser's store alone, found by a new tab, lowers nothing there: a browser closed from the app switcher leaves it (28 Dec 2026)
+  const shut = picked('auto', { shared: true, ago: 60000 }), lostTab = picked('auto', { shared: true, ago: 60000 }, { phone: true });
+  check(shut.cap === null && !shut.crashed && shut.death?.doubtful && lostTab.cap === 5 && lostTab.crashed, `iPhone: a mark found in a new tab is no crash (cap ${shut.cap}; a computer's still is, cap ${lostTab.cap})`);
+  check(picked('auto', { ago: 5 * 60000 }).cap === 5, 'its own tab\'s is, however long it lay there');
   check(picked('low', {}).mode === 'low', 'LOW is under any cap and stays');
   check(picked('high', {}, { phone: true }).mode === 'high', 'other phones and computers keep what was picked');
   const lost = picked('high', null, { phone: true, givesWay: true, gone: { s: 20, clue: { level: 7, tex: 200 } } });

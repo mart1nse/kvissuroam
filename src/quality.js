@@ -589,10 +589,13 @@ export function createQuality(hooks, caps, opts = {}) {
     const discarded = opts.discarded ?? (typeof document !== 'undefined' && !!document.wasDiscarded);
     const recent = alive?.t > 0 && Date.now() - alive.t < 90000;
     const reloaded = opts.reloaded ?? (typeof performance !== 'undefined' && performance.getEntriesByType?.('navigation')[0]?.type === 'reload');
-    const doubtful = android && !(ownTab && open && recent && reloaded && !discarded);
+    // On an iPhone or iPad (`opts.givesWay`) a mark found in another tab than its own is no crash since 28 Dec 2026: in three days such marks came to 8 in
+    // 210 visits of the older iPhones and to 11 in 343 of the newer, about the same share whatever memory the phone has, while pages that loaded again in
+    // their own tab came to 20 and 16. So they are a browser closed from the app switcher, and the cap took the detail away for nothing.
+    const doubtful = android ? !(ownTab && open && recent && reloaded && !discarded) : !!opts.givesWay && !ownTab;
     if (alive && alive.ladder === ladderId && alive.level >= 0 && !opts.headless && doubtful) {
-      death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, doubtful: true };
-      console.info(`The last visit's mark was left at level ${alive.level + 1}, most likely by Android closing the browser: not taken for a crash`);
+      death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, clue: alive.clue || null, doubtful: true };
+      console.info(`The last visit's mark was left at level ${alive.level + 1}, most likely by the browser being closed: not taken for a crash`);
     } else if (alive && alive.ladder === ladderId && alive.level >= 0 && !opts.headless) {
       crashed = true;
       // (two levels down when the last one was under half an hour ago: a phone far above what its memory

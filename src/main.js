@@ -951,7 +951,7 @@ const lag = createLag(renderer.getContext());   // how far the picture is behind
 let lagTurn = 0;      // (a marker sends the card off with what it has so far: every frame while the start waits for the card, then one in twelve, for the options' line)
 // short hitches while driving and what each was (src/hitches.js), for the options window and /stats
 const hitches = createHitches({ report: (h) => stats.hitch(h) });
-let driveT = 0, openT = 0;                 // (DRIVE pressed; its loading bar gone and the road open)
+let driveT = 0, openT = 0, menuT = 0;      // (DRIVE pressed; its loading bar gone and the road open; the garage up)
 // Other players' cars drawn whole on an older iPhone (src/net/multiplayer.js LEAN_KINDS): none while the garage's still picture lies over the road
 // nor in a drive's first seconds, when the map, the ground and the pictures all come at once; two kinds, near, in its first minute; then
 // as on every phone. After a page that died that early (src/early.js) one kind, or none. The rest are their stand-ins, as past 120 m.
@@ -962,10 +962,11 @@ function wholeCars() {
   return s < (EARLY ? 25 : 12) || EARLY > 1 ? NO_KINDS : EARLY ? ONE_KIND : s < 60 ? TWO_KINDS : null;
 }
 // What an iPhone's page was at, kept by the crash guard's mark every second of its first two minutes and told to the statistics by the next
-// page if this one dies (src/stats.js): where, how many others are online and drawn whole, what is being built, the lighter start's step, how much
-// less of the look (src/lighter.js).
+// page if this one dies (src/stats.js): where (in the garage `g` says for how many seconds, -1 after a drive), how many others are online and drawn whole,
+// what is being built, the lighter start's step, how much less of the look (src/lighter.js).
 function deathClue() {
   return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
+    g: drivenOnce ? -1 : Math.round((performance.now() - menuT) / 1000),
     o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES };
 }
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
@@ -4053,7 +4054,7 @@ async function boot() {
     window.history.replaceState(null, '', u);                // (a refresh opens this city's garage, not the loading again)
   }
   $('#menu').classList.remove('hidden');
-  mode = 'menu';
+  mode = 'menu'; menuT = performance.now();
   window.__gameUp = true; $('#retrybtn')?.remove();          // (index.html's start watch: up after all, its TRY AGAIN goes)
   // (a tab left open across a deploy loads the new build after 5 minutes untouched in the garage: src/fresh.js)
   watchFresh({ idle: () => mode === 'menu' && !raceMode?.holding && !raceMode?.ghost && !board?.open && !$('#cityfade'), since: () => idlePark.here,

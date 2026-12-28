@@ -12,7 +12,7 @@
 // one the day before). What weighs there is to be made lighter for all such phones instead (`smallPhone` in src/main.js).
 // Not on a test's page (`?realearly=1` lets it). `node tools/early-test.mjs` holds the rules.
 import { TOUCH } from './touch.js';
-import { goPage, IOS, NEW_IPHONE } from './iphone.js';
+import { goPage, IOS } from './iphone.js';
 
 const KEY = 'kvissuroam.glLosses', ALIVE = 'kvissuroam.alive2', DAY = 864e5;
 const LESS = [{}, { newlook: '0', taa: '0' }, { newlook: '0', taa: '0', blender: '0', rich: '0' }];
@@ -20,13 +20,9 @@ const MOST = IOS ? 1 : 2;
 
 // losses: when the graphics went on screen within a page's first 75 s; on an iPhone when a page or its graphics went on screen, however long it had been open
 export const stepOf = (losses, now = Date.now(), most = 2) => { const n = losses.filter((t) => now - t < DAY && t <= now).length; return Math.min(most, n >= 4 ? 2 : n >= 3 ? 1 : 0); };
-// When an iPhone's last page was thrown out on screen, 0 if it was not. own: this tab's mark, sure while it is fresh (the browser loads such a page again by itself or at a tap,
-// and a page that is closed or goes to the background takes its mark away); shared: the browser's, for a tab opened afterwards, which counts as in src/early.js: of that page's
-// first 75 s, nobody having written it for 25 s, on an older iPhone
-export function thrownOut({ own = null, shared = null, older = true, now = Date.now() }) {
-  if (own?.t > 0) return now - own.t < 90000 ? own.t : 0;
-  return older && shared?.t > 0 && now - shared.t > 25000 && shared.s != null && shared.s <= 75 ? shared.t : 0;
-}
+// When an iPhone's last page was thrown out on screen, 0 if it was not: by this tab's own mark, sure while it is fresh (the browser loads such a page again by itself or at a tap,
+// and a page that is closed or goes to the background takes its mark away). A mark found in another tab is a browser closed from the app switcher (src/quality.js)
+export const thrownOut = (own, now = Date.now()) => (own?.t > 0 && now - own.t < 90000 ? own.t : 0);
 // one more in the list, once: a mark can still be there on the page after the next, and a page's graphics and its mark tell of the same moment
 export const oneMore = (list, t) => (!t || list.some((x) => Math.abs(x - t) < 2000) ? list : [...list, t]);
 // the address with less of the look, or with what an earlier page put there taken out
@@ -57,10 +53,9 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.sli
 
 // the graphics went, on screen (src/gfxloss.js)
 export const lostAt = (s) => { if (ON && (IOS || s <= 75)) keep(oneMore(losses(), Date.now())); };
-const mark = (store) => { try { return JSON.parse(store().getItem(ALIVE) || 'null'); } catch { return null; } };
-const own = IOS ? mark(() => sessionStorage) : null;
+const own = (() => { try { return IOS ? JSON.parse(sessionStorage.getItem(ALIVE) || 'null') : null; } catch { return null; } })();
 if (ON && IOS) {
-  const t = thrownOut({ own, shared: mark(() => localStorage), older: !NEW_IPHONE });
+  const t = thrownOut(own);
   if (t) keep(oneMore(losses(), t));
 }
 // How many pages of the game an iPhone's tab has held in one go, this one with them (a page that was thrown out takes its process with it, so the count begins anew): said with a

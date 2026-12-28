@@ -10,31 +10,42 @@ from hel import Kit, M, Site, dim  # noqa: E402
 from shapes import vault  # noqa: E402
 
 O = (700.0, 10235.0); S = Site('allas', O, 2.4); k, f = Kit(S.y0), Kit(S.y0); T = S.turn(k, O, 0.0, f); F = T.small(); W = lambda x, z: (x - O[0], z - O[1]); G = M.ground
-for b, x, z, r in ((218, 692, 10227, 60), (222, 735, 10234, 60), (225, 679, 10239, 12), (237, 735, 10246, 25), (249, 756.6, 10278, 12), (258, 759, 10262, 12), (-380, 655, 10252, 12)): S.house(b, x, z, hide=True, r=r, reach=r)
+for b, x, z, r in ((218, 692, 10227, 60), (222, 735, 10234, 60), (225, 679, 10239, 12), (237, 735, 10246, 25), (249, 756.6, 10278, 12), (258, 759, 10262, 12), (-380, 655, 10252, 12), (275, 779, 10272, 8), (264, 775, 10286, 8)): S.house(b, x, z, hide=True, r=r, reach=r)
 WHITE, WOOD, PLANK, GLASS, BLUE, IRON = 0xf1f2f2, 0xc79d6b, 0xb9a88f, 0x55666e, 0x2c6fb4, 0x3a3c40
 
 
-# ---- the wheel: two rims, its spokes, thirty cabins, four legs to each side
-at, m = W(769.6, 10275.8), 30; D = T.turn(at, 90.0); d = D.small(); c0 = 2.9; r = 17.6; hub = c0 + 21.4; ring = lambda q, r, v: (r * math.cos(q), v, hub + r * math.sin(q))
-for v in (-1.25, 1.25):
-    for r_, w in ((r, 0.17), (r - 1.5, 0.1)): D.tube('paint', [ring(2 * math.pi * i / m, r_, v) for i in range(m + 1)], w, WHITE, 5)
-    for i in range(m):
-        q = 2 * math.pi * i / m; d.tube('paint', [ring(q, r - 1.5, v), ring(q + math.pi / m, r, v), ring(q + 2 * math.pi / m, r - 1.5, v)], 0.05, WHITE, 3)
-        if i % 2 == 0: D.tube('paint', [ring(q + 0.12, 0.9, v * 1.3), ring(q, r - 1.5, v)], 0.07, WHITE, 3)
-    for r_ in (6.2, 11.6): d.tube('paint', [ring(2 * math.pi * i / 15, r_, v * 1.1) for i in range(16)], 0.05, WHITE, 3)
-for i in range(m):
-    q = 2 * math.pi * i / m; u, _, y = ring(q, r + 0.3, 0); D.bar('paint', (u, -1.3, y), (u, 1.3, y), 0.14, 0.14, WHITE, 'az'); vip = i == 7; c = 0x2b2c31 if vip else WHITE
-    D.box('paint', u - 0.85, u + 0.85, -0.95, 0.95, y - 2.35, y - 1.75, c, ''); D.box('glass', u - 0.8, u + 0.8, -0.9, 0.9, y - 1.75, y - 0.62, 0x7fb6cc if not vip else 0x3c4650, 'tb'); D.box('paint', u - 0.85, u + 0.85, -0.95, 0.95, y - 0.62, y - 0.32, c if vip else 0x58b4dc, '')
-    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)): d.box('paint', u + a * 0.8 - 0.05, u + a * 0.8 + 0.05, b * 0.9 - 0.05, b * 0.9 + 0.05, y - 1.75, y - 0.62, c, 'tb')
-    d.box('paint', u - 0.7, u + 0.7, -0.98, 0.98, y - 2.2, y - 1.95, 0x58b4dc, 'tb')
+# ---- the wheel's stand: its axle, four legs to each side, the deck with a ramp up from the street and one down to the square. The rims, the cabins and the gondola
+# a car rides round on turn, and are a file of their own (skywheel.py; src/world/hel/skywheel.js). u down the harbour (south), v to the west
+at = W(769.6, 10275.8); D = T.turn(at, 90.0); d = D.small(); c0 = 2.9; hub = c0 + 21.4; DECK = c0 + 0.75; LANE = 4.0; FOOT = {1: (17.0, 2.45), -1: (17.4, 2.1)}          # (FOOT: a ramp's end from the wheel's middle, the ground there)
 D.tube('paint', [(0, -3.4, hub), (0, 3.4, hub)], 0.62, WHITE, 10)
 for v in (-3.2, 3.2):
-    for u in (-9.6, -4.4, 4.4, 9.6): D.bar('paint', (u, v * (2.1 if abs(u) > 6 else 1.7), c0 + 0.7), (0, v, hub), 0.42, 0.42, WHITE, 'az')
+    for u in (-9.6, -4.9, 4.9, 9.6): D.bar('paint', (u, v * (2.1 if abs(u) > 6 else 1.7), c0 + 0.7), (0, v, hub), 0.42, 0.42, WHITE, 'az')
     for y, w in ((c0 + 7.4, 6.6), (c0 + 14.0, 3.4)): d.bar('paint', (-w, v * (1 + 0.95 * (hub - y) / 21), y), (w, v * (1 + 0.95 * (hub - y) / 21), y), 0.2, 0.2, WHITE, 'az')
-D.box('boards', -11.5, 11.5, -8.0, 8.0, c0 - 0.8, c0 + 0.75, dim(PLANK, 0.9)); D.box('boards', -5.0, -1.0, 4.0, 7.0, c0 + 0.75, c0 + 3.6, WOOD); D.box('paint', -5.4, -0.6, 3.6, 7.4, c0 + 3.6, c0 + 3.85, IRON, ''); D.box('glass', -4.6, -1.4, 6.98, 7.03, c0 + 1.4, c0 + 3.0, GLASS, 'nb')
-for v in (-7.9, 7.9):
-    for j in range(2): d.bar('paint', (-11.4, v, c0 + 1.25 + 0.5 * j), (11.4, v, c0 + 1.25 + 0.5 * j), 0.05, 0.05, WHITE)
-    for i in range(12): u = -11.4 + 22.8 * i / 11; d.box('paint', u - 0.04, u + 0.04, v - 0.04, v + 0.04, c0 + 0.75, c0 + 1.8, WHITE)
+n = 12
+for i in range(n): p, q = -11.5 + 23.0 * i / n, -11.5 + 23.0 * (i + 1) / n; D.box('boards', p, q, -8.0, 8.0, c0 - 1.3, DECK, dim(PLANK, 0.86 + 0.06 * (i % 3)), 'b')
+NEON = 0x7fe8ff
+for o in (1, -1):
+    f1, g1 = FOOT[o]; m = 6
+    for i in range(m):                                                                       # (the ramp in planks across, solid down to the ground at its sides)
+        a, b = 8.0 + (f1 - 8.0) * i / m, 8.0 + (f1 - 8.0) * (i + 1) / m; h0, h1 = DECK + (g1 - DECK) * i / m, DECK + (g1 - DECK) * (i + 1) / m
+        D.face('boards', [(-LANE, o * a, h0), (LANE, o * a, h0), (LANE, o * b, h1), (-LANE, o * b, h1)], dim(PLANK, 0.86 + 0.07 * (i % 2)), (0, 0, 1))
+        for e in (-1, 1): D.face('paint', [(e * LANE, o * a, h0 - 1.5), (e * LANE, o * b, h1 - 1.5), (e * LANE, o * b, h1), (e * LANE, o * a, h0)], 0x6f7682, (e, 0, 0))
+    for e in (-1, 1):                                                                         # (a line of light and a rail along each side, posts between)
+        L0, L1 = (e * LANE, o * 7.9, DECK), (e * LANE, o * (f1 - 0.6), DECK + (g1 - DECK) * (f1 - 0.6 - 8) / (f1 - 8)); d.bar('lamp', (L0[0], L0[1], L0[2] + 0.06), (L1[0], L1[1], L1[2] + 0.06), 0.07, 0.07, NEON)
+        for h in (0.5, 1.0): D.bar('paint', (L0[0], L0[1], L0[2] + h), (L1[0], L1[1], L1[2] + h), 0.06, 0.06, WHITE)
+        for i in range(6): t = i / 5; y = L0[2] + (L1[2] - L0[2]) * t; d.box('paint', e * LANE - 0.04, e * LANE + 0.04, o * (7.9 + (f1 - 8.5) * t) - 0.04, o * (7.9 + (f1 - 8.5) * t) + 0.04, y - 0.1, y + 1.0, WHITE, 'b')
+        for h in (0.5, 1.0): D.bar('paint', (e * LANE, o * 7.9, DECK + h), (e * 11.4, o * 7.9, DECK + h), 0.05, 0.05, WHITE)
+        for i in range(5): u = e * (LANE + (11.4 - LANE) * i / 4); d.box('paint', u - 0.04, u + 0.04, o * 7.9 - 0.04, o * 7.9 + 0.04, DECK, DECK + 1.05, WHITE, 'b')
+for e in (-1, 1):
+    for h in (0.5, 1.0): D.bar('paint', (e * 11.4, -7.9, DECK + h), (e * 11.4, 7.9, DECK + h), 0.05, 0.05, WHITE)
+    for i in range(8): v = -7.9 + 15.8 * i / 7; d.box('paint', e * 11.4 - 0.04, e * 11.4 + 0.04, v - 0.04, v + 0.04, DECK, DECK + 1.05, WHITE, 'b')
+for o in (1, -1):                                                                             # (arrows of light up each ramp, and a line where the gondola comes down)
+    for j in range(3):
+        v = 14.6 - 2.3 * j; y = lambda v_: DECK + (FOOT[o][1] - DECK) * (v_ - 8) / (FOOT[o][0] - 8) + 0.03
+        for e in (-1, 1): d.face('lamp', [(0, o * (v - 0.9), y(v - 0.9)), (e * 1.1, o * v, y(v)), (e * 1.1, o * (v + 0.34), y(v + 0.34)), (0, o * (v - 0.56), y(v - 0.56))], dim(NEON, 0.55), (0, 0, 1))
+    d.box('lamp', -3.3, 3.3, o * 1.62 - 0.05, o * 1.62 + 0.05, DECK, DECK + 0.02, dim(NEON, 0.6), 'b')
+K = T.turn(W(784.6, 10286.5), 90.0); kk = K.small()                                           # (the ticket booth, beside the ramp from the street)
+K.box('boards', -1.7, 1.7, -1.3, 1.3, 1.7, 5.0, WOOD, 'b'); K.box('paint', -2.1, 2.1, -1.7, 1.7, 5.0, 5.2, IRON, ''); K.box('lamp', -1.2, 1.2, -1.36, -1.3, 3.2, 4.4, 0xb98a52, 'sb'); kk.box('boards', -1.4, 1.4, -1.6, -1.3, 3.05, 3.15, PLANK); kk.box('paint', -0.05, 0.05, -1.4, -1.34, 3.2, 4.4, IRON, 'sb')
 
 # ---- the house of the pools: wood and glass, terraces that step up over it from its north point
 A = T.turn(W(693.5, 10197.4), 78.18); a = A.small()                                           # (u down the harbour, v to the sea)
@@ -137,7 +148,16 @@ for i in range(16): z = Z0 + 1 + (Z1 - Z0 - 2) * i / 15; p = W(X1 - 0.15, z); F.
 
 w = lambda u, v: (O[0] + A.P(u, v)[0], O[1] + A.P(u, v)[1]); h = lambda u, v: (O[0] + B.P(u, v)[0], O[1] + B.P(u, v)[1]); e = lambda u, v: (O[0] + D.P(u, v)[0], O[1] + D.P(u, v)[1])
 S.wall(w(-7, 0), w(-7, w0), w(64, w0), w(64, 0), w(-7, 0), top=9.6, both=True); S.wall(w(44, w0), w(44, w1), w(63.5, w1), w(63.5, w0), top=6.5, both=True); S.wall(h(0, -9.1), h(0, 0), h(L, 0), h(L, -9.1), h(0, -9.1), top=H + 0.3, both=True)
-S.wall(e(-11.5, -8), e(-11.5, 8), e(11.5, 8), e(11.5, -8), e(-11.5, -8), top=5.0, both=True); S.wall((719.1, 10262.6), (719.1, 10276.4), (734.9, 10276.4), (734.9, 10262.6), (719.1, 10262.6), top=8.5, both=True)
-S.clear(w(-8, -1), w(-8, w0 + 1), w(43, w0 + 1), w(43, w1 + 1), w(65, w1 + 1), w(65, -1)); S.clear(h(-1, -10), h(-1, 1), h(L + 1, 1), h(L + 1, -10)); S.clear(e(-13, -9), e(-13, 9), e(13, 9), e(13, -9))
+S.wall((719.1, 10262.6), (719.1, 10276.4), (734.9, 10276.4), (734.9, 10262.6), (719.1, 10262.6), top=8.5, both=True)
+S.clear(w(-8, -1), w(-8, w0 + 1), w(43, w0 + 1), w(43, w1 + 1), w(65, w1 + 1), w(65, -1)); S.clear(h(-1, -10), h(-1, 1), h(L + 1, 1), h(L + 1, -10)); S.clear(e(-13, -10), e(-13, 10), e(13, 10), e(13, -10)); S.clear((774, 10255.2), (796, 10266), (796, 10284), (777, 10292)); S.clear((746, 10270), (757, 10270), (757, 10292), (746, 10292))       # (the hedge before the ramp from the street, the quay's fence before the other)
+S.slab([e(-11.5, -8), e(-11.5, 8), e(11.5, 8), e(11.5, -8)], DECK)
+for o in (1, -1):                                                                             # (up and down: no wall across the two ramps, one beside each)
+    f1, g1 = FOOT[o]; p = lambda u, v, y: (*e(u, v), y); S.slab([e(-LANE, o * 7.5), e(LANE, o * 7.5), e(LANE, o * f1), e(-LANE, o * f1)], (p(0, o * 8, DECK), p(0, o * f1, g1 - 0.02), p(LANE, o * 8, DECK)), top=DECK)
+    for s_ in (-1, 1): S.wall(e(s_ * 11.4, o * 7.9), e(s_ * LANE, o * 7.9), top=DECK + 1.0, both=True); S.wall(e(s_ * LANE, o * 7.9), e(s_ * LANE, o * (f1 - 0.6)), top=DECK + 0.7, both=True)
+for s_ in (-1, 1): S.wall(e(s_ * 11.4, -7.9), e(s_ * 11.4, 7.9), top=DECK + 1.0, both=True)
+for u, v in ((9.6, 6.72), (4.9, 5.44)):
+    for s_ in (-1, 1): S.post(*e(u * s_, v), 0.34, 16.0); S.post(*e(u * s_, -v), 0.34, 16.0)
+S.solid(784.6, 10286.5, 0, 1.4, 1.8, 5.2)
+for x, z, hx, hz in ((756.6, 10277.8, 2.5, 3.9), (759.2, 10262.6, 2.6, 2.8), (779, 10272, 3.1, 5.9), (775.1, 10285.8, 4.6, 4.4)): S.free(x, z, 0, hx, hz)
 k.shade(2.4, 24, 0.7); f.shade(0.5, 8, 0.4)
 S.save({'main': k, 'fine': f})

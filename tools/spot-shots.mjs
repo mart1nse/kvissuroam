@@ -14,6 +14,8 @@ const out = new URL('../public/spots/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 // a camera of its own: eye and look as [x, height over the car, z]
 const CAM = {
+  // the SkyWheel over its street, a car's gondola waiting at the deck
+  skywheel: { eye: [806, 5, 10256], look: [771, 15, 10277], fov: 74 },
   oldtown: { eye: [-5699, 5, 2893], look: [-5704, 15, 2960] },
   kadriorg: { eye: [-3051.9, 6, 2793.1], look: [-3116.5, 6, 2772.0] },
   teletorn: { eye: [2262, 6, -1190], look: [2307, 95, -940], fov: 72 },

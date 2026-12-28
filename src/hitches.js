@@ -16,6 +16,9 @@
 //            worker)
 //   card     none of those: the page was free and the picture still came late (the graphics card, the browser
 //            putting the page together, or the system)
+// What the card had been given just before a `card` one is told too (28 Dec 2026: three quarters of all hitches on computers were "card", 97 in 100 of them with
+// nothing new, so nobody could say what to mend). A card works a frame or two behind the page, so the last three frames' work counts, by the same bits
+// the card's own account goes by (src/cardframes.js), the rarest first: `aft`, in the line, the report and on /stats.
 // A frame is late at 1.75 times the usual frame (29 ms at 60 a second: a frame missed); late frames one after
 // another are one hitch. A second or more is a freeze, counted in src/stats.js.
 //
@@ -39,6 +42,8 @@
 // (Martin's Mac, 24 Dec 2026: "87 frames dropped" on half a lap that had hardly lost any).
 
 // time taken on the page outside the game's frame, since the last frame: note(what, t0) from the handlers
+import { SENT, FIRST, SHADOW, WATER, SIZE, LEVEL } from './cardframes.js';
+
 export const outside = {
   ms: 0, what: '', most: 0,
   note(what, t0) { const d = performance.now() - t0; this.ms += d; if (d > this.most) { this.most = d; this.what = what; } },
@@ -48,6 +53,9 @@ export const outside = {
 const SPAN = 300;                  // seconds of driving remembered
 export const WHY = { build: 'building', draw: 'drawing', online: 'other players', game: 'game code', card: 'graphics card or browser', 'page:net': 'server messages', 'page:car': 'a new car model', 'page:sound': 'engine sound', 'page:kerbs': 'a map square\'s kerbs' };
 
+// [bit, its name in the report, in words]. (bits: src/cardframes.js)
+const AFTER = [[LEVEL, 'level', 'the graphics level changed'], [SIZE, 'size', 'the sharpness changed'], [FIRST, 'first', 'something drawn for the first time'], [SHADOW, 'shadow', 'the shadow drawn'],
+  [WATER, 'water', "the water's mirror drawn"], [SENT, 'sent', 'a picture or model sent']];
 const lateAt = (ms) => Math.max(ms * 1.75, ms + 6);
 // a frame this long is felt however uneven the frame rate (a refresh missed at 60 Hz: see above)
 const FELT = 29;
@@ -58,6 +66,7 @@ export function createHitches({ report = null } = {}) {
   const rough = new Float32Array(SPAN / 10), roughAt = new Int32Array(SPAN / 10).fill(-1);   // uneven seconds per 10 s of driving
   const slips = [];                // driving clock s of each one-refresh slip
   const drops = [];                // [driving clock s, why] of each frame dropped on an uneven frame rate
+  let did1 = 0, did2 = 0, did3 = 0;      // what the last three frames gave the card
   let base = 16.7, top = 16.7, clock = 0, frames = 0, wi = 0, run = false, uneven = false, hz = 0, every = 1;
   const usual = { js: 0, build: 0, draw: 0, net: 0 };
   // what the frame before a late one was busy with, beyond the usual
@@ -74,18 +83,21 @@ export function createHitches({ report = null } = {}) {
   function what(why, f) {
     if (why === 'build') return f.bwhat || '';
     if (why === 'draw') return f.progs > 0 ? `${f.progs} new ${f.progs === 1 ? 'shader' : 'shaders'}${f.pnames ? `: ${f.pnames}` : ''}` : f.tex > 0 ? `${f.tex} new ${f.tex === 1 ? 'picture' : 'pictures'}` : '';
+    if (why === 'card') return after()?.[2] || '';
     return '';
   }
+  const after = () => AFTER.find((a) => (did1 | did2 | did3) & a[0]);
   return {
     // is the frame rate uneven now (four or more of the last 120 frames late)?
     get uneven() { return uneven; },
     // each frame. ms: how long the frame before lasted; felt: plain driving (see quietAt in main.js);
-    // f: what that frame did ({ js, build, draw, net, progs, tex, car }, ms); s: { others, since } for the report;
+    // f: what that frame did ({ js, build, draw, net, progs, tex, car }, ms; did: the bits of src/cardframes.js); s: { others, since } for the report;
     // refresh: the screen's refresh (ms) and every: the refreshes a picture is meant to stay (main.js frame)
     frame(ms, felt, f, s = {}, refresh = 0, each = 1) {
       if (each !== every) { every = each; wi = 0; run = false; }
       if (refresh > 0) hz = 1000 / refresh;
       const out = outside.take();
+      did3 = did2; did2 = did1; did1 = f.did | 0;
       if (!felt || !(ms > 0) || ms >= 1000) { run = false; return null; }
       clock += ms / 1000;
       frames++;
@@ -120,7 +132,7 @@ export function createHitches({ report = null } = {}) {
       if (run && log.length) { const last = log[log.length - 1]; if (ms > last[1]) last[1] = ms; return null; }
       run = true;
       const why = cause(ms, f, out);
-      const hit = { ms, why, news: f.progs > 0 ? 'shaders' : f.tex > 0 ? 'pictures' : f.car ? 'car' : 'none', others: s.others || 0, since: s.since || 0, what: what(why, f) };
+      const hit = { ms, why, news: f.progs > 0 ? 'shaders' : f.tex > 0 ? 'pictures' : f.car ? 'car' : 'none', others: s.others || 0, since: s.since || 0, what: what(why, f), aft: why === 'card' ? after()?.[1] || 'none' : '' };
       log.push([clock, ms, why, hit.since, hit.what]);
       try { report?.(hit); } catch { /* never in the way of the game */ }
       return hit;

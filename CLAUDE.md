@@ -561,6 +561,11 @@ enough to make that happen at DRIVE.
     (`WEBGL_provoking_vertex` in `src/main.js`; `?firstcorner=0`). Android, Linux and the test machine go on taking the last, so a value that differs looks right here and wrong there: after a new one
     `node tools/flat-corner-test.mjs [city=...] [touch]` (dev server, a minute a city).
   - Weighed and left alone: an opaque canvas (dearer on some cards), shared uniforms sent once a program, garbage in many small places.
+- Even steps and named hitches (28 Dec 2026; Martin, of five general ideas: "do 3 and 4"), every city:
+  - The game's time goes in whole refreshes (`src/evenclock.js`; `?evendt=0`; `node tools/evenclock-test.mjs`): Safari and Firefox say a frame's time in whole milliseconds, 16, 17, 17. `rawDt` in `frame` stays what really went by, for
+    whatever judges frames.
+  - A hitch "graphics card or browser" says what the card had been given in the three frames before it (`aft` in `src/hitches.js`; on /stats too): three quarters of a computer's hitches were that, with nothing known of them. Work of a new
+    kind for the card gets a bit in `lastFrame.did` and a line in `AFTER` there. Read that row before guessing.
 - An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
   kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:
   - Work of the queue stood before the drawing, so the picture was handed over late in its refresh: over 12 ms into it 1.45 times a second, 0.06 with the building after it

@@ -138,5 +138,14 @@ const drive = (h, secs, frame, since0 = 0) => {
   ok('a picture two refreshes late at the steady 30 is one', n === 1, n);
 }
 
+// 12. what the card had been given just before a hitch it held (28 Dec 2026): of the last three frames, the rarest first
+{
+  const run = (bits, back) => { const h = createHitches(); let hit = null; for (let i = 0; i < 600; i++) hit = h.frame(i === 150 ? 40 : 16.7, true, { ...F, did: i === 150 - back ? bits : 1 }, { since: 50 }) || hit; return [hit, h.line]; };
+  const [a, line] = run(256 | 8, 2), [b] = run(256, 3), [c] = run(8, 0);
+  ok('a hitch after a step of sharpness says so', a.why === 'card' && a.aft === 'size' && /40 ms graphics card or browser \(the sharpness changed\)/.test(line), [a, line]);
+  ok('three frames before is too long ago', b.aft === 'none' && b.what === '', b);
+  ok('a picture sent', c.aft === 'sent', c);
+}
+
 console.log(fails ? `\n${fails} failed` : '\nall ok');
 process.exit(fails ? 1 : 0);

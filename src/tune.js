@@ -165,6 +165,7 @@ export const GROUPS = [
     ]],
     ["THE CAR'S LIGHT AND SHADE", [
       ['clights', 'CAR LIGHTS', 0, 2, 0.05, 'headlights brake lamps'],
+      ['clworld', 'LAMPS ON THE WORLD', 0, 2, 0.05, 'headlights front lights mirror walls windows signs shadows riga'],
       ['clrays', 'CAR LIGHT BEAMS', 0, 3, 0.05, 'headlights brake lamps rays glow air fog mist dust leaves smoke'],
       ['cdapple', 'CAR SUN DAPPLE', 0, 2, 0.05, 'shadows paint'],
       ['cshadow', 'SHADE UNDER CARS', 0, 1, 0.05, 'cars shadow tyres'],

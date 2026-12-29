@@ -42,6 +42,23 @@ assert.equal(desk.s.phase, 'on');
 over(1, 160000); msg(1, { t: 'rf', ms: 160000 });
 assert.equal(desk.s.phase, 'idle', 'all through: closed');
 assert.deepEqual(desk.s.last.racers.map((r) => [r.id, r.ms, r.out]), [['a', 150000, null], ['b', 160000, null], ['c', null, 'left'], ['d', null, 'left']]);
+// (and what the track's card in the garage says of it: src/race/racelive.js)
+{
+  const { raceNews, dragNews, raceWords } = await import(root + '/src/race/racelive.js');
+  const say = (s, at) => raceWords(raceNews(s, at), at), home = desk.s.last.go + 150000, R = (ms, out) => ({ name: 'x', ms, out });
+  assert.deepEqual(say(desk.view(), home + 130000), ['RACE WON', 'a', '2 min ago'], 'the first one home, by when that was');
+  assert.ok(say(desk.view(), home + 299000)); assert.equal(say(desk.view(), home + 300000), null, 'five minutes and no more');
+  assert.equal(say({ on: false, racers: [], last: null }, home), null);
+  assert.deepEqual(say({ on: true, tGreen: home + 9000, racers: [R(), R()], last: desk.s.last }, home), ['RACE STARTING', '', '2 drivers'], 'a new race before the last one');
+  assert.deepEqual(say({ on: true, tGreen: home - 9000, racers: [R(), R(null, 'left')] }, home), ['RACE ON', '', '1 driver']);
+  const late = { on: true, tGreen: home - 90000, racers: [R(80000), R()] };
+  assert.deepEqual(say(late, home), ['RACE WON', 'x', 'just now'], 'the first one home while the others drive');
+  assert.deepEqual(say(late, home + 400000), ['RACE ON', '', '2 drivers']);
+  assert.deepEqual(say({ on: false, last: { at: home, racers: [R(80000)] } }, home + 1000), ['RACE OVER', '', 'just now'], 'a race of one, kept before the lights were');
+  const d = { k: 'd', at: new Date(home).toISOString(), l: [{ name: 'p', win: 0 }, { name: 'q', win: 1, tot: 12 }] };
+  assert.deepEqual(raceWords(dragNews(false, d, home + 80000), home + 80000), ['RACE WON', 'q', '1 min ago']);
+  assert.equal(raceWords(dragNews(true, d, home), home)[0], 'RACE ON'); assert.equal(dragNews(false, { ...d, k: 'p' }, home), null); assert.equal(dragNews(false, null, home), null);
+}
 // (and what the other cities' pages are told of it: src/recnote.js)
 assert.deepEqual(desk.won(), { name: 'a', car: 'w201', at: new Date(desk.s.last.at).toISOString(), n: 4 });
 { const l = desk.s.last; desk.s.last = { ...l, racers: l.racers.slice(0, 1) }; assert.equal(desk.won(), null, 'a race of one is no news'); desk.s.last = null; assert.equal(desk.won(), null); desk.s.last = l; }

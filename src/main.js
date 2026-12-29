@@ -148,6 +148,7 @@ import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as velo
 import { VELO_RACE } from './race/veloline.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
+import { raceNews, dragNews, raceWords, raceGid } from './race/racelive.js';
 import { COURSE as DRAG_COURSE } from './race/dragcourse.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
@@ -2362,6 +2363,7 @@ let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.g
 if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
 let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
+let dragLast = null;             // the strip's last race of two as this page heard it judged, for its card (raceOf)
 let dragHist = null;             // the drag strip's last races: a chip at the strip and its tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
@@ -3562,7 +3564,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? (dragHist?.add(m.e), drag?.heardHist(m.e)) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
+    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? (m.e?.k === 'd' && (dragLast = m.e), dragHist?.add(m.e), drag?.heardHist(m.e)) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
       : m.op === 'rpk' ? (dragRpKey = { run: String(m.run || ''), id: m.id, k: String(m.k || ''), at: performance.now() }) : drag ? drag.message(m) : dragCall?.message(m)),
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
@@ -4545,11 +4547,21 @@ function buildMenu() {
 // The garage of three countries over the one of before (GARAGE_MAP, src/garagemap/index.js): it is what is seen and pressed,
 // the picks go to the track picker and setCar as ever. gmPick: what was picked there since the last drive, null when
 // nothing was (DRIVE says CONTINUE then, and the car stays where it is).
+// (the online race of a card's track, in words: its own room's as the race list has it, another city's from what askOnline brought; src/race/racelive.js)
+function raceOf({ city, gid }) {
+  const own = city === CITY, away = own ? null : board.live(city), now = own ? mp.serverNow() : away ? performance.now() + away.off : 0;
+  if (gid === raceGid(city)) return raceWords(own ? raceNews(raceMode?.view(), now) : away?.race, now);
+  if (gid !== 'drag') return null;
+  if (!own) return raceWords(away?.drag, now);
+  // (a pair stands on its run until the two leave the strip: one just judged is over)
+  const e = dragLast || dragHist?.list?.find((x) => x.k === 'd'), over = e && now - Date.parse(e.at) < 40000 ? e.l.map((l) => l?.name).join() : null;
+  return raceWords(dragNews(!!drag?.pairs?.some((p) => p[0]?.run && p[1]?.run && p.map((l) => l.name).join() !== over), e, now), now);
+}
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone, calm: IOS || smallPhone,
-    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, ask: () => { board.askOnline(); board.loadOthers(); },
+    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, race: raceOf, ask: () => { board.askOnline(); board.loadOthers(); dragHist?.load(); },
     onCar: (id) => setCar(id),
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
     // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)

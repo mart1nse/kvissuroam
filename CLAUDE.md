@@ -2126,6 +2126,8 @@ what an older test that clicks `#cards` or `#carlist` wants in its address); `sr
   iPhone that draws the 3D holds what a page shows too, as pictures, and is ended at some 300 MB. Whatever fades, blurs or is painted in each frame is one more there, as big as what it lies on: a track picked was 70 MB of
   them for half a second and is 27, and the page was painted 55 times a second with nobody touching it. So nothing new there fades or moves by itself on such a phone, unless a script moves a small thing of its own:
   `only=still` of the test below.
+- A card says when a race is on there or was won in the last five minutes (29 Dec 2026, Martin; `src/race/racelive.js`, read by the page and by the rooms' `/api/online` alike). Which track a city's online races are on is `raceGid` there: a city whose races
+  move, or a new one, gets its word in it. `only=race` of the test below.
 - Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
 
 ## Buttons and full screen on phones (26 Dec 2026)

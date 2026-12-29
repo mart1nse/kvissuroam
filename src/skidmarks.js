@@ -19,7 +19,7 @@ import { haze } from './still.js';
 import { jobs } from './jobs.js';
 import { RIGA } from './city.js';
 
-const MAX_HERE = 5000, MAX_PHONE = 3000;     // quads kept (a computer about 1250 m of marks; more where tyres only roll over grass)
+const MAX_HERE = RIGA ? 14000 : 5000, MAX_PHONE = RIGA ? 5000 : 3000;     // quads kept (a computer about 1250 m of marks; more where tyres only roll over grass; in Riga some three laps of the speedway)
 const STEP = 0.25;         // metres between ribbon points
 const STEP_ROLL = 0.42;    // and where a tyre only rolls over grass
 const TYRE = 0.2;          // tyre width, unless the car's spec gives its own (spec.tyreWidth: [front, rear])
@@ -50,6 +50,10 @@ LOOKS[LOOK.DIRT] = { w: [0, 0, 1, 0], c: [0.5, 0.4, 0.3], s: 0.85, k: GK * 1.7 /
 // pale. Its weight is the third one under nought, and it is the FK times as wide as the tyre)
 const FK = 1.8;
 LOOKS[LOOK.FIRM] = { w: [0, 0, -1, 0], c: RUBBER, s: 0.62, k: FK };
+// (the speedway's shale, whose world says `shaleAt`: a track of the kind that is worn in there already, shaleMark below. Its weight is the fourth one under nought, and it is
+// SK times as wide as the tyre: what is pushed up beside it lies in the rest)
+const SK = 2.7, SHALE_STEP = [0.6, 0.4];                          // (m between its points: rolling, sliding)
+LOOKS[LOOK.SHALE] = { w: [0, 0, 0, -1], c: RUBBER, s: 1, k: SK };
 const SLAB = 1.7;                      // m of rubber a tyre leaves there as it comes down from a jump
 const MUD = [0.45, 0.34, 0.24];        // mud carried onto hard ground
 const soft = (l) => l === LOOK.GRASS || l === LOOK.DIRT;
@@ -225,6 +229,27 @@ vec3 firmMark(float a, vec3 tint, float slip) {
   float loose = max(0.7 * side, torn * a * (1.0 - smoothstep(0.35, 1.0, ax)) * smoothstep(0.3, 0.6, worn));
   return mix(vec3(1.0), tint, rub * (1.0 - torn)) * (1.0 + 0.09 * band * (1.0 - torn)) * (1.0 + 1.5 * grit * loose);
 }
+// The speedway's shale (Martin, 29 Dec 2026: "perhaps the car shoudl leave the exact same deep tracks that look liek the ones there are now?"): the same rut with the same soft
+// sides and the same heap beside it as tools/riga/speedway/blender/worn.py presses into its field (track there), in metres, lit by the same sum and coloured by the same figures as
+// the worn ones (wornShale in src/world/riga/speedway.js). T: how deep (3 cm), how high the heap (4 cm), half the mark's width (m), how packed. The picture of turf's soil is its clods.
+// (height; how much of it is the rut's floor; how much the heap)
+vec3 shaleField(vec2 m, float w, vec4 T, float slip, float px) {
+  float n = texture2D(turf, vec2(m.x * 0.9 + 0.5, m.y * 0.31)).r;
+  float e = abs(m.x) - 0.5 * w + 0.07 * (n - 0.5), so = max(0.05, px), rw = 0.075 + 0.5 * px;
+  float inn = 1.0 - smoothstep(-so, so, e), x = (e - 0.07) / rw;
+  float rim = exp(-x * x) * (0.075 / rw) * clamp(1.0 + 1.1 * slip * clamp(m.x / 0.1, -1.0, 1.0), 0.0, 1.7) * (0.75 + 0.5 * n);
+  return vec3(-0.03 * T.x * inn + 0.04 * T.y * rim + 0.006 * n * rim * step(0.01, T.y), inn, rim);
+}
+vec3 shaleMark(float a, vec4 T, vec3 S) {
+  float hw = max(T.z, 0.12), w = 2.0 * hw / ${SK.toFixed(2)};
+  vec2 m = vec2((vUv.x * 2.0 - 1.0) * hw, vUv.y * TILE), sun = normalize(vec2(S.y * 2.0 * hw, S.z * TILE) + 1e-5);
+  float px = fwidth(m.x), d = max(0.03, 0.6 * px);
+  vec3 h = shaleField(m, w, T, S.x, px), up = shaleField(m + sun * d, w, T, S.x, px);
+  float lie = clamp(1.0 - 0.8 * a * (up.x - h.x) / d, 0.6, 1.17);
+  float edge = 1.0 - smoothstep(0.86, 1.0, abs(vUv.x * 2.0 - 1.0));
+  float lo = edge * a * smoothstep(0.24, 0.75, h.z * T.y * 1.6), pk = a * T.w * h.y * (1.0 - lo) * (0.45 + 0.7 * texture2D(turf, vec2(vUv.x * 0.6 + 0.2, m.y * 0.045)).b);
+  return pow(lie, 1.9) * mix(vec3(1.0), vec3(0.55, 0.48, 0.41), pk) * mix(vec3(1.0), vec3(1.17, 1.14, 1.09), lo);
+}
 #endif
 // gravel and dirt: q.x across the swept band's share of the mark (the band to about +-0.64, stones thrown out beyond),
 // slip: which way across the mark the tyre slid (+ towards u = 1); a: the mark's strength (low where it fades in or out)
@@ -284,8 +309,10 @@ void main() {
   vec3 one = vec3(1.0);
   #ifdef FIRM_BED
   float firm = max(0.0, -vLook.z);
-  wR = max(0.0, wR - 2.0 * firm);
-  vec3 f = one * (wR + vLook.y + abs(vLook.z) + vLook.x + vLook.w);
+  float shale = max(0.0, -vLook.w);
+  wR = max(0.0, wR - 2.0 * (firm + shale));
+  vec3 f = one * (wR + vLook.y + abs(vLook.z) + vLook.x + abs(vLook.w));
+  if (shale > 0.001) f -= shale * (one - shaleMark(a, vTurf, vSlip));
   if (firm > 0.001) f -= firm * (one - firmMark(a, tint, vSlip.x));
   #else
   vec3 f = one * (wR + vLook.y + vLook.z + vLook.x + vLook.w);
@@ -390,6 +417,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
   // gravel as the physics has it (src/cars/physics.js), not the grass or tarmac of the map's grid under it.
   const deck = (x, z, y) => y !== undefined && world.groundAt(x, z, y + 0.4) > world.heightAt(x, z) + 0.3;
   const laid = (x, z) => {
+    if (world.shaleAt !== undefined && world.shaleAt(x, z)) return LOOK.SHALE;
     const s = world.surfaceAt(x, z);
     return world.gravelAt && (s !== 1 || world.gravelOverPaved) && s !== 4 && world.gravelAt(x, z) > 0.5 ? (world.firmBed ? LOOK.FIRM : LOOK.GRAVEL) : GRID[s];
   };
@@ -485,7 +513,21 @@ export function createSkidMarks(world, { phone = false } = {}) {
     return press;
   }
 
+  // And on the speedway's shale, into tT as shaleMark reads it (all but the width): even a rolling tyre sinks in, more in some stretches; one that slides or spins digs deeper and throws
+  // out more. Where a track lies already the ground is packed: its colour is not laid on a second time, only what it stands up
+  function shaleOf(w, x, z, d, k1, sb) {
+    w.run += d;
+    const some = 0.45 + 0.75 * along(w.run / 7, w.id) * (0.6 + 0.5 * over(x, z, 5, 5)), dig = k1 * (0.5 + 0.6 * along(w.run / 2.2, w.id + 71));
+    const c = cellAt(x, z), old = laidN - by[c] < MAX && !(who[c] === (w.id & 65535) && laidN - by[c] < 60);
+    if (!old) had[c] = 0;
+    const q = had[c] / 255;
+    tT[0] = lim((0.012 * some + 0.011 * dig) / 0.03); tT[1] = lim((0.011 * some + (0.010 + 0.012 * sb) * dig) / 0.04); tT[3] = lim(0.5 + 0.35 * some + 0.2 * dig) * (1 - 0.75 * q);
+    had[c] = Math.max(had[c], 255 * lim(0.6 + tT[3])); by[c] = laidN; who[c] = w.id;
+  }
+
   const tL = [0, 0, 0, 0], tC = [0, 0, 0], nL = [0, 0, 0, 0], nC = [0, 0, 0], nT = [0, 0, 0, 0];
+  // how far the front tyre's way lies from the rear one's behind it, 0 the same track, 1 one of its own (tx, tz: its way; fx, fz: the car's)
+  const apart = (car, tx, tz, fx, fz) => lim(((car.spec.wheelbase || car.a + car.b) * Math.abs(tx * fz - tz * fx) - 0.12) / 0.16);
   let sunX = 0.5, sunZ = -0.75;                        // (the way to the sun over the ground: how long its shade is with it)
   // rolls: whether its wheels lay the grass flat where they only roll (another player's far off do not)
   function update(car, wheels = mine, rolls = true) {
@@ -519,15 +561,16 @@ export function createSkidMarks(world, { phone = false } = {}) {
       const k = live ? Math.max((front ? car.skidF : car.skidR) || 0, down ? 0.62 : 0) : 0;
       const print = w.mud > 0.05 && hard(w.look) && !car.airborne;      // a muddy tyre rolling on tarmac
       const grass = live && rolls && w.look === LOOK.GRASS;
+      const shale = live && rolls && w.look === LOOK.SHALE;
       // (another player's browser does not say that the car is in the air: its height does)
-      const up = grass && (car.airborne === undefined ? car.y - world.groundAt(x, z, car.y + 0.4) > 0.35 : car.airborne);
+      const up = (grass || shale) && (car.airborne === undefined ? car.y - world.groundAt(x, z, car.y + 0.4) > 0.35 : car.airborne);
       if (up) { if (car.airTime === undefined || car.airTime > 0.12) w.air = true; }
       else if (w.air) { w.air = false; w.bump = grass ? Math.min(1, 0.35 + (car.landed || 2) / 7) : 0; w.since = 0; }
-      const roll = grass && !up;
+      const roll = (grass || shale) && !up;
       if (k < 0.08 && !print && !roll) { close(w); continue; }
       const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
       if (w.on && d > 3) w.on = false;              // the car was moved: not one mark
-      if (w.on && d < (roll && k < 0.08 && w.bump === 0 && w.T[0] < 0.05 ? STEP_ROLL : STEP)) continue;
+      if (w.on && d < (shale ? SHALE_STEP[k < 0.08 ? 0 : 1] : roll && k < 0.08 && w.bump === 0 && w.T[0] < 0.05 ? STEP_ROLL : STEP)) continue;
       const look = lookAt(x, z, car.y);
       if (!look) { w.on = false; continue; }
       // what is laid here: the ground's own look, with mud over it from a tyre that carries some
@@ -544,6 +587,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
         w.T.fill(0); w.kap = 0;
         Object.assign(w, { on: true, x, z, a: down ? 0.55 : 0, v: Math.random() * 64, tx: 0, tz: 0, hw, s: 0,
           lx: x - sx * hw, ly: y, lz: z - sz * hw, rx: x + sx * hw, ry: y, rz: z + sz * hw });
+        if (look === LOOK.SHALE) w.T[2] = hw;
         for (let j = 0; j < 4; j++) { w.L[j] = tL[j]; if (j < 3) w.C[j] = tC[j]; }
         continue;
       }
@@ -562,23 +606,30 @@ export function createSkidMarks(world, { phone = false } = {}) {
       const tx = dx / d, tz = dz / d;
       const yawW = car.yaw + (front ? car.steer || 0 : 0);
       const cb = Math.abs(tx * Math.sin(yawW) - tz * Math.cos(yawW)), sb = Math.sqrt(Math.max(0, 1 - cb * cb));
-      const onTurf = look === LOOK.GRASS;
-      let wide = Math.max(0.1, tyre * cb + (onTurf ? PATCH_SOFT : PATCH) * sb), ease = 0.45;
+      const onTurf = look === LOOK.GRASS, onShale = look === LOOK.SHALE;
+      let wide = Math.max(0.1, tyre * cb + (onTurf || onShale ? PATCH_SOFT : PATCH) * sb), ease = 0.45;
       if (onTurf) {
         const bend = w.tx || w.tz ? (w.tx * tz - w.tz * tx) / d : 0;                    // (1/m, + to the right)
         w.kap += (Math.max(-0.2, Math.min(0.2, bend)) - w.kap) * 0.25;
         const rub = (front ? car.rubF : car.rubR) ?? 6, k1 = lim((k - 0.08) / 0.55);
         want = turfOf(w, car, x, z, d, v0, k1 * k1 * (3 - 2 * k1), rub, sb, i % 2 ? 1 : -1, front);
         // (going straight the rear tyre rolls where the front one did: one track, not two)
-        if (front) { const o = car.spec.wheelbase || car.a + car.b, off = lim((o * Math.abs(tx * fz - tz * fx) - 0.12) / 0.16); want *= off + (1 - off) * k1; }
+        if (front) { const off = apart(car, tx, tz, fx, fz); want *= off + (1 - off) * k1; }
         if (want < 0.02 && w.a < 0.02 && tT[0] < 0.02) { w.x = x; w.z = z; w.tx = w.tz = 0; w.on = false; continue; }
         wide *= 0.8 + 0.22 * Math.min(1, want * 1.5) + 0.2 * tT[1];                      // (a light wheel stands on the middle of its tread, a heavy one sinks in)
         ease = 0.5;
+      } else if (onShale) {
+        const k1 = lim((k - 0.08) / 0.55);
+        want = front ? apart(car, tx, tz, fx, fz) : 1;
+        if (want < 0.02 && w.a < 0.02) { w.x = x; w.z = z; w.tx = w.tz = 0; w.on = false; continue; }
+        shaleOf(w, x, z, d, k1, sb);
+        ease = 0.5;
       } else tT[0] = tT[1] = tT[2] = tT[3] = 0;
-      const a = w.a + (want - w.a) * (want > w.a && !onTurf ? 0.3 : ease);
+      const a = w.a + (want - w.a) * (want > w.a && !onTurf && !onShale ? 0.3 : ease);
       for (let j = 0; j < 4; j++) nT[j] = w.T[j] + (tT[j] - w.T[j]) * (tT[j] > w.T[j] ? 0.48 : 0.4);
       const hw = (w.hw + (wide / 2 * G.k - w.hw) * 0.5);
       const px = -tz, pz = tx;
+      if (onShale) nT[2] = hw;
       const lx = x - px * hw, lz = z - pz * hw, rx = x + px * hw, rz = z + pz * hw;
       const v = w.v + d / TILE;
       if (!w.tx && !w.tz) {
@@ -589,11 +640,13 @@ export function createSkidMarks(world, { phone = false } = {}) {
       const hx = Math.sin(yawW), hz = -Math.cos(yawW), th = tx * hx + tz * hz, hp = hx * px + hz * pz;
       const s = w.s + (Math.max(-1, Math.min(1, -2.2 * th * hp)) - w.s) * 0.4;
       const su = (sunX * px + sunZ * pz) / (2 * hw), sv = (sunX * tx + sunZ * tz) / TILE;
-      quad(w, lx, y, lz, rx, y, rz, a, v, nL, nC, s, nT, su, sv);
+      // (over ruts and a banked bend each edge as high as the ground is there)
+      const yl = onShale ? world.groundAt(lx, lz, y + 0.4) + LIFT : y, yr = onShale ? world.groundAt(rx, rz, y + 0.4) + LIFT : y;
+      quad(w, lx, yl, lz, rx, yr, rz, a, v, nL, nC, s, nT, su, sv);
       w.s = s; w.su = su; w.sv = sv;
       w.x = x; w.z = z; w.a = a; w.v = v; w.tx = tx; w.tz = tz; w.hw = hw; 
       for (let j = 0; j < 4; j++) { w.L[j] = nL[j]; w.T[j] = nT[j]; if (j < 3) w.C[j] = nC[j]; }
-      w.lx = lx; w.ly = y; w.lz = lz; w.rx = rx; w.ry = y; w.rz = rz;
+      w.lx = lx; w.ly = yl; w.lz = lz; w.rx = rx; w.ry = yr; w.rz = rz;
     }
   }
 

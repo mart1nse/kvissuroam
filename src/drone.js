@@ -1,0 +1,236 @@
+// The drone (Martin, 29 Dec 2026: "pressing D makes the cam go up, like half the wasy of the overhead cam but tilted a bit more to the front. the car
+// shoudl still be visible ... the controls control the drone. left or right button turns the drone left or right. up and down buttons are for forward and
+// backward movement ... only for desktop. button to get back to my car, for instance C takes you back and D takes you back", then "are we using 1 and 2
+// anywhere? perhaps use those for up and down movmement").
+//
+// D (V where WASD drives, since D steers there) sends it up behind the car, and D, C, V or Esc bring the view back. The car brakes by itself and stands,
+// seen by the others as ever; no lap or race knows of the drone. A computer's alone. What of the game follows it, not the car, asks `body` (a stand-in with
+// a car's fields, at the ground under the drone; null while it is not flying): the map round it, the places, the minimap, the shadows.
+// tools/drone-test.mjs holds the rules.
+import { setText } from './settext.js';
+
+const UP = 15, BACK = 17, TILT = -0.42;     // m over and behind the car as it goes up, and how far it looks down (rad)
+const SLOW = 13, FAST = 30, FAST_AT = 45;   // m/s near the ground, and from this height (m)
+const RISE = 9;                             // m/s up and down
+const TURN = 1.35;                          // rad/s
+const EASE = 2.8, TURN_EASE = 5;            // how briskly it comes up to speed and stops (1/s)
+const OVER = 1.3;                           // m it keeps over what is under it
+const HIGH = 80;                            // m over the ground, at most
+const REACH = 500, EDGE = 60;               // m from the car, at most, and the way over which it slows down to that
+const GLIDE = 0.9;                          // s from the car's view to the drone's, and back when it is near
+const NEAR = 70;                            // m from the car: from further off the view goes dark and is back at the car
+const DARK = 0.25, LIGHT = 0.45;            // s of that
+const SKIN = 0.9;                           // m it keeps from a wall
+const DRAG = 0.0032;                        // rad a pixel of a mouse drag
+const LOW_TILT = -1.45, HIGH_TILT = 0.35;
+
+const KEYS = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Digit1: 'up', Numpad1: 'up', Digit2: 'down', Numpad2: 'down' };
+const WASD = { KeyW: 'ahead', KeyS: 'back', KeyA: 'left', KeyD: 'right' };
+// (keys that would do something to the car or to the view meanwhile)
+const REST = new Set(['Space', 'KeyB', 'KeyA', 'KeyZ', 'KeyX', 'KeyY', 'Tab', 'KeyU', 'KeyK', 'KeyQ', 'KeyE', 'KeyW', 'KeyS', 'ShiftLeft', 'ShiftRight', 'Digit5', 'Digit6', 'Numpad5', 'Numpad6', 'KeyP', 'Backspace']);
+const smooth = (t) => t * t * (3 - 2 * t);
+
+// o: { root: the HUD, canvas, input, busy(): a screen lies over the road, may(): whether it can go up now (says why itself), started(), landed(),
+//      fade(0..1): the view's darkness }
+export function createDrone(o) {
+  const held = { ahead: 0, back: 0, left: 0, right: 0, up: 0, down: 0 };
+  // (what holds the car meanwhile: its brake, then its handbrake)
+  const hold = { up: 0, down: 0, left: 0, right: 0, steer: 0, handbrake: 0, look: 0, boost: 0, flip: 0, steerDirect: false };
+  const aim = { x: 0, y: 0, z: 0 };         // the ground some way before it, for the sun's shadow
+  const grad = [0, 0];
+  let state = '';                           // '' not flying, 'up' coming from the car's view, 'fly', 'home' gliding back, 'dark' going dark on the way back
+  let mix = 0, t = 0, light = 0;
+  let x = 0, y = 0, z = 0, yaw = 0, tilt = TILT, vx = 0, vz = 0, vy = 0, vYaw = 0, ground = 0;
+  let world = null, body = null, shown = 0, pad = null;
+  let el = null, elH = null, elD = null, elKey = null, wasdShown = null;
+
+  const free = () => { for (const k in held) held[k] = 0; };
+
+  function panel(on) {
+    if (on && !el) {
+      el = document.createElement('div');
+      el.id = 'drone';
+      el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span></div>'
+        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd class="bk">D</kbd>BACK TO YOUR CAR</span></div>';
+      o.root.appendChild(el);
+      elH = el.querySelector('.h'); elD = el.querySelector('.d'); elKey = el.querySelector('.bk');
+    }
+    if (on && wasdShown !== o.input.wasd) {
+      wasdShown = o.input.wasd;
+      elKey.textContent = wasdShown ? 'V' : 'D';
+      el.querySelector('.mv').textContent = wasdShown ? 'W S' : '↑ ↓';
+      el.querySelector('.tn').textContent = wasdShown ? 'A D' : '← →';
+    }
+    if (el) el.classList.toggle('hidden', !on);
+    document.body.classList.toggle('droning', on);
+  }
+
+  // What it must stay over at a point, asked from height h: the ground, water, and any deck or roof that is under it.
+  function under(px, pz, h) {
+    const g = world.groundAt(px, pz, h - 1.5, h - 0.4), w = world.surfaceAt(px, pz) === 4 && world.waterLevelAt ? world.waterLevelAt(px, pz) : -1e9;
+    return g > w ? g : w;
+  }
+  // Whether a house, a wall or the map's edge stands there. (A house whose roof is not worked out yet counts as one.)
+  function stands(px, pz, h) {
+    if (!world.ready(px, pz)) return true;
+    if (world.sdfAt(px, pz) > SKIN) return false;
+    if (world.roofSoon(px, pz) === undefined) return true;
+    return h < world.wallTop(px, pz, h) + 0.7;
+  }
+
+  function start(w, car, camYaw) {
+    if (state || !o.may()) return;
+    world = w;
+    yaw = camYaw; tilt = TILT;
+    // (as far behind as nothing stands there: right over the car at the least, which is in the open or it could not go up)
+    let back = BACK;
+    y = car.y + UP;
+    const sx = Math.sin(yaw), sz = -Math.cos(yaw);
+    while (back > 5 && stands(car.x - sx * back, car.z - sz * back, y)) back -= 3;
+    x = car.x - sx * back; z = car.z - sz * back;
+    tilt = Math.min(TILT, 0.36 - Math.atan2(UP, back));      // (nearer, it looks down more: the car stays in the picture)
+    ground = under(x, z, y);
+    y = Math.max(y, ground + 6);
+    vx = vy = vz = vYaw = 0;
+    body = Object.assign({}, car, { vx: 0, vy: 0, yawRate: 0, hit: 0, car0x: car.x, car0z: car.z, airborne: false, inWater: false, tipped: false, crash: null, mark: '#2ff3ff' });
+    state = 'up'; mix = t = light = shown = 0; pad = null;
+    follow();
+    free();
+    panel(true);
+    o.started();
+  }
+  // Back to the car. now: at once, for whatever puts the car or the view elsewhere.
+  function land(now = false) {
+    if (!state) return;
+    free();
+    if (now) { done(); return; }
+    if (state === 'home' || state === 'dark') return;
+    const d = Math.sqrt((x - body.car0x) ** 2 + (z - body.car0z) ** 2);
+    if (d < NEAR) state = 'home'; else { state = 'dark'; t = 0; }
+    panel(false);
+  }
+  function done(lit = 0) {
+    state = ''; body = null; mix = 0; light = lit;
+    panel(false);
+    o.landed();
+  }
+
+  function follow() {
+    body.x = x; body.z = z; body.yaw = yaw; body.y = world.heightAt(x, z);
+    const f = Math.min(35, 12 + (y - ground));
+    aim.x = x + Math.sin(yaw) * f; aim.z = z - Math.cos(yaw) * f; aim.y = body.y;
+  }
+
+  function move(dt, car) {
+    const still = state !== 'fly' && state !== 'up' || o.busy(), p = pad;
+    const ahead = still ? 0 : held.ahead - held.back + (p ? p.up - p.down : 0), turn = still ? 0 : held.right - held.left + (p ? p.right - p.left : 0);
+    const rise = still ? 0 : held.up - held.down + (p ? p.boost - p.handbrake : 0);
+    const e = 1 - Math.exp(-EASE * dt), h = y - ground;
+    vYaw += (turn * TURN - vYaw) * (1 - Math.exp(-TURN_EASE * dt));
+    yaw += vYaw * dt;
+    if (yaw > Math.PI) yaw -= 2 * Math.PI; else if (yaw < -Math.PI) yaw += 2 * Math.PI;
+    const s = (SLOW + (FAST - SLOW) * Math.min(1, Math.max(0, h / FAST_AT))) * Math.max(-1, Math.min(1, ahead));
+    vx += (Math.sin(yaw) * s - vx) * e;
+    vz += (-Math.cos(yaw) * s - vz) * e;
+    vy += (Math.max(-1, Math.min(1, rise)) * RISE - vy) * (1 - Math.exp(-4 * dt));
+    // (its reach: what takes it further from the car fades out before the end of it)
+    const ox = x - car.x, oz = z - car.z, od = Math.sqrt(ox * ox + oz * oz);
+    if (od > REACH - EDGE) {
+      const out = (vx * ox + vz * oz) / od;
+      if (out > 0) { const cut = out * Math.min(1, (od - REACH + EDGE) / EDGE); vx -= ox / od * cut; vz -= oz / od * cut; }
+    }
+    // along the ground: round a wall, not through it
+    let nx = x + vx * dt, nz = z + vz * dt;
+    if (stands(nx, nz, y)) {
+      world.sdfGrad(nx, nz, grad);
+      const into = vx * grad[0] + vz * grad[1];
+      if (into < 0) { vx -= grad[0] * into; vz -= grad[1] * into; }
+      nx = x + vx * dt; nz = z + vz * dt;
+      if (stands(nx, nz, y)) {
+        // (in a corner it stands; one that is in a wall already, as a square has just come in round it, may leave)
+        if (stands(x, z, y) && world.ready(x, z)) { y += 6 * dt; world.sdfGrad(x, z, grad); nx = x + grad[0] * 3 * dt; nz = z + grad[1] * 3 * dt; }
+        else { vx = vz = 0; nx = x; nz = z; }
+      }
+    }
+    x = nx; z = nz;
+    // up and down: under a ceiling, over the ground and whatever roof or bridge is below
+    const was = under(x, z, y);
+    let ny = y + vy * dt;
+    if (ny > y && (under(x, z, ny) > was + 0.5 || ny > world.ceilAt(x, z, y) - 0.7)) { ny = y; vy = 0; }
+    if (ny < y && stands(x, z, ny) && !stands(x, z, y)) { ny = y; vy = 0; }
+    ground = was;
+    const low = ground + OVER, top = body.y + HIGH;
+    if (ny > top) { ny = Math.max(top, y - RISE * dt); if (vy > 0) vy = 0; }
+    if (ny < low) { ny = Math.max(ny + (low - ny) * (1 - Math.exp(-10 * dt)), ground + 0.6); if (vy < 0) vy = 0; }
+    y = ny;
+  }
+
+  // ---- the keys, before the car's own (a listener on the way down to the page; whatever counts keys as somebody being there still hears them)
+  addEventListener('keydown', (e) => {
+    if (!state || e.metaKey || e.altKey || e.ctrlKey || o.busy()) return;
+    if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+    const c = e.code, k = KEYS[c] || (o.input.wasd ? WASD[c] : undefined);
+    if (k) held[k] = 1;
+    else if (c === 'KeyD' || c === 'KeyV' || c === 'KeyC' || c === 'Escape') { if (!e.repeat) land(); }
+    else if (!REST.has(c)) return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  addEventListener('keyup', (e) => { const k = KEYS[e.code] || WASD[e.code]; if (k) held[k] = 0; }, true);
+  addEventListener('blur', free);
+
+  // ---- the mouse: a drag on the picture turns it and tilts it (and is no click on what lies there)
+  let dragId = -1, mx = 0, my = 0, gone = 0;
+  o.canvas.addEventListener('pointerdown', (e) => { gone = 0; if (state === 'fly' && e.button === 0) { dragId = e.pointerId; mx = e.clientX; my = e.clientY; } });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dragId || state !== 'fly') return;
+    const dx = e.clientX - mx, dy = e.clientY - my;
+    mx = e.clientX; my = e.clientY; gone += Math.abs(dx) + Math.abs(dy);
+    yaw += dx * DRAG;
+    tilt = Math.max(LOW_TILT, Math.min(HIGH_TILT, tilt - dy * DRAG));
+  });
+  const letGo = (e) => { if (e.pointerId === dragId) dragId = -1; };
+  addEventListener('pointerup', letGo);
+  addEventListener('pointercancel', letGo);
+  o.canvas.addEventListener('click', (e) => { if (gone > 6) { gone = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
+  return {
+    start, land,
+    get on() { return state !== ''; },
+    get body() { return body; },
+    get aim() { return aim; },
+    get mix() { return mix; },
+    // m from the car (0 while it is not flying)
+    get away() { return shown; },
+    get pose() { return { state, x, y, z, yaw, tilt, ground, vx, vy, vz }; },      // (for tests)
+    // What drives the car this frame while it flies: nobody, it brakes and stands. A controller's stick and pedals fly the drone.
+    drives(ctl, isPad, car) {
+      pad = isPad ? ctl : null;
+      const roll = car.vx > 1.5;
+      hold.down = roll ? 1 : 0; hold.handbrake = roll ? 0 : 1;
+      return hold;
+    },
+    // Each frame, after the car's own view is worked out: the drone moves, and the camera goes to it, or on its way there or back.
+    // Returns whether it placed the camera.
+    frame(dt, rawDt, car, camera, look) {
+      if (!state) {
+        if (light > 0) { light = Math.max(0, light - rawDt / LIGHT); o.fade(smooth(light)); }
+        return false;
+      }
+      body.car0x = car.x; body.car0z = car.z;
+      move(dt, car);
+      follow();
+      const ax = x - car.x, az = z - car.z;
+      shown = Math.sqrt(ax * ax + az * az);
+      setText(elH, String(Math.max(0, Math.round(y - ground))));
+      setText(elD, String(Math.round(shown)));
+      if (state === 'up') { mix = Math.min(1, mix + rawDt / GLIDE); if (mix >= 1) state = 'fly'; }
+      else if (state === 'home') { mix -= rawDt / GLIDE; if (mix <= 0) { done(); return false; } }
+      else if (state === 'dark') { t += rawDt; o.fade(Math.min(1, t / DARK)); if (t >= DARK + 0.05) { done(1); return false; } }
+      const k = smooth(mix), c = Math.cos(tilt) * 20, P = camera.position;
+      P.x += (x - P.x) * k; P.y += (y - P.y) * k; P.z += (z - P.z) * k;
+      look.x += (x + Math.sin(yaw) * c - look.x) * k; look.y += (y + Math.sin(tilt) * 20 - look.y) * k; look.z += (z - Math.cos(yaw) * c - look.z) * k;
+      camera.fov += (55 - camera.fov) * k;
+      return true;
+    },
+  };
+}

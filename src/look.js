@@ -958,6 +958,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         }
         fin.uniforms.tSoft.value = soft[0].texture; fin.uniforms.tSoft2.value = soft[1].texture;
         fin.uniforms.uDof.value = dof || DOF_SHOW ? tele > 0.01 ? tele : (look.dof || 0) * dofK : 0;
+        // (the blur's grain is as strong as the blur, and a long lens blurs several times as much as a look does: the grain stays what the look's own blur has;
+        // Martin, 30 Dec 2026, of the drone's: "when i zoom in the grsain of the blur gets really big, can this perhaps be kept similar")
+        fin.uniforms.uBgrain.value = (look.bgrain || 0) * (tele > 0.01 ? Math.min(1, (look.dof || 0) / tele) : 1);
         fin.uniforms.uDahead.value = tele > 0.01 ? 0 : look.dahead ?? 0; fin.uniforms.uDside.value = tele > 0.01 ? 0 : look.dside ?? 0;
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = done; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture;

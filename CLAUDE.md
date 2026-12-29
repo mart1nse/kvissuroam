@@ -2147,7 +2147,7 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - While it flies `drone.body` stands in for the car at the ground under it (`FD` in `frame`): the map, places, plants, the sun's shadow and the dial map go round that. So something new that goes along with the view takes
   `WV || FD || car`, and something that is the car's own (its lamps, its mirror, its sound) stays with `car`. It reaches 500 m from the car and 80 m up: the map round the car is kept (300 m), and past the haze nothing is loaded.
 - Its keys are caught before the car's (a listener on the way down): a new key that means something in the air goes there, or it still acts for the car. Back from far off the view stays dark until what stands near the
-  car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 5 times (`lens`), and a long one
+  car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 50 times (`lens`), and a long one
   has a blur of its own, sharp at what stands in the picture's middle (`tele`, `sight`; `look.focus(d, t)`), whatever the look's LENS BLUR. It lands by `drone.land(true)` for whatever takes the car or the view
   (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|phone [q=city=...]` (dev server, a minute a part).

@@ -37,6 +37,8 @@ const LIST = [
   ['nacre0', 34, 66, 15, 52, 0.15], ['nacre0', -38, 56, 15, 44, -0.35], ['nacre0', 88, 74, 15.5, 54, -0.55], ['nacre0', -104, 66, 15.5, 46, 0.75],
 ];
 
+const GREAT = { KINDS, HOW, LIST };
+
 const VERT = /* glsl */ `
 attribute vec4 aPlace;      // where it stands (x, z from where the page began, m), its foot over the ground (m), its kind + its own number
 attribute vec4 aSize;       // its width and height (m), how near it may come and how far go (m)
@@ -117,7 +119,8 @@ void main() {
   gl_FragColor = vec4(c * cover, cover);
 }`;
 
-export function createGreatClouds(scene) {
+// set: which clouds (greatclouds.js's own; Riga's dream ones, dreamclouds.js): the same mesh and the very same program with another list and pictures
+export function createGreatClouds(scene, { name = 'great clouds', KINDS, HOW, LIST } = GREAT) {
   const sun = sunDirection(), az = Math.atan2(sun.x, -sun.z), list = LIST.map(([cell, off, km, foot, wide, own]) => {
     const a = az + off * Math.PI / 180, kind = KINDS.indexOf(cell.slice(0, -1));
     return { cell, kind, km, x: Math.sin(a) * km * 1000, z: -Math.cos(a) * km * 1000, foot: foot * 1000, w: wide * 1000, own: Math.abs(own), turn: own < 0 ? -1 : 1 };
@@ -130,9 +133,9 @@ export function createGreatClouds(scene) {
   const A = [place, size, cell].map((v, i) => { const at = new THREE.InstancedBufferAttribute(v, 4); g.setAttribute(['aPlace', 'aSize', 'aCell'][i], at); return at; });
   g.instanceCount = N;
   const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sun }, uTime: { value: 0 }, uGround: { value: 0 }, uIn: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uKind: { value: kinds }, uGo: { value: new Float32Array(HOW.flatMap((h) => [h[3], h[4]])) }, uAmber: { value: 0.35 }, uTone: TONES };
-  const mat = new THREE.ShaderMaterial({ name: 'great clouds', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
+  const mat = new THREE.ShaderMaterial({ name, uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
-  mesh.name = 'great clouds';
+  mesh.name = name;
   mesh.frustumCulled = false;
   mesh.renderOrder = -101;                    // (behind the heaped clouds, over the sky)
   mesh.visible = false;

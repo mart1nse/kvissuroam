@@ -2126,7 +2126,7 @@ what an older test that clicks `#cards` or `#carlist` wants in its address); `sr
   iPhone that draws the 3D holds what a page shows too, as pictures, and is ended at some 300 MB. Whatever fades, blurs or is painted in each frame is one more there, as big as what it lies on: a track picked was 70 MB of
   them for half a second and is 27, and the page was painted 55 times a second with nobody touching it. So nothing new there fades or moves by itself on such a phone, unless a script moves a small thing of its own:
   `only=still` of the test below.
-- A card says "Race ongoing" while one is on there, its city's picture "Race on" beside how many are online, and neither anything else ever (29 Dec 2026, Martin; `src/race/racelive.js`, read by the page and by the rooms' `/api/online` alike). Which track a city's online races are on is `raceGid` there: a city whose races
+- A card says "Race on" while one is on there (the picked one in its lower right corner), its city's picture the same under how many are online, and neither anything else ever (29 Dec 2026, Martin; `src/race/racelive.js`, read by the page and by the rooms' `/api/online` alike). Which track a city's online races are on is `raceGid` there: a city whose races
   move, or a new one, gets its word in it. `only=race` of the test below.
 - Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
 
@@ -3192,6 +3192,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
+  And five skies with clouds no weather makes (29 Dec 2026; Martin: "alternative stunningly beautiful, ethereal and a bit out of this world cloud formations and sky color theme"): SKY GATE, SERAPH, OPAL VEILS, NEBULA,
+  CLOUDFALLS (`&tune=1&sky=sky+gate`), waiting for his pick; `tools/sky/README.md`, "The dream clouds". Their file (0.7 MB, a phone's 0.3) and their one piece come only to a page under such a sky (`dream` in `src/sky/styles.js`).
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
@@ -3294,6 +3296,9 @@ the sources, the tools in order and the checks.
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
   `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
+- It has a look of its own inside Riga's (29 Dec 2026; Martin, with a line of sliders: "new defaults to bikernieki race track and a few hundred meters to each side of it ... leav rest of riga as is"): his line stands in
+  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN alone (`src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A
+  value is put only where it differs from the city's, by the place of the view, so another place's own look is a file like it; nothing that makes a program may be in one. `node tools/bik-look-test.mjs`.
 
 ## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)
 Martin: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of bikernieki to this smaller track", and of its
@@ -3319,7 +3324,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
 - Its worn line, tyre tracks and loose shale (29 Dec 2026; Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks"; `&swworn=0`): one field of heights by
   `blender/worn.py`, lit whole in Blender and read by the shale's own mesh (`wornShale` in `src/world/riga/speedway.js`), so no picture goes into the ground's program there. Its loose stones lie where that same
   field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
-  computers get the same tracks four times as fine across, once all else stands (`sharpen`). For the eye alone: no grip or lap knows of it.
+  computers get the same tracks four times as fine across, once all else stands (`sharpen`). Its ruts are felt
+  too, some 5 cm in all and soft (the same night; `src/world/riga/speedruts.js`, `&swruts=0`): heights and a gentle push down their sides, on every device alike, never a grip.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)

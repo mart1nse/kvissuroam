@@ -71,8 +71,8 @@ export const time = (t, ms) => (t.gid === 'drag' ? (ms / 1000).toFixed(3) : t.gi
 // how many are in a city's room now, as words; written again every few seconds into whatever has data-on
 export const onNow = (c) => HOOK.on(c), onText = (c) => { const n = onNow(c); return n ? `${n} online` : ''; };
 // (a race on the card's track just now, and nothing where there is none; src/race/racelive.js)
-export const raceText = (t) => (HOOK.race(t) ? 'Race ongoing' : '');
-// (and beside how many are online in a city, while any of its tracks has one)
+export const raceText = (t) => (HOOK.race(t) ? 'Race on' : '');
+// (and under how many are online in a city, while any of its tracks has one)
 export const raceIn = (c) => (Object.values(T).some((t) => t.city === c && !t.drift && HOOK.race(t)) ? 'Race on' : '');
 export const live = (c) => `<span class="live" data-on="${c}"></span>`;
 export const pic = (name, cls = 'pic') => `<img class="${cls}" src="${BASE}garage/${name}.jpg" alt="" draggable="false">`;

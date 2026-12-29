@@ -8,9 +8,11 @@ from where the game's sun stands, so a rut's light side is the right one all the
       -> public/data/riga/bake/speedway-worn.webp     4096 x 256: along the lap by 16 m out from the white strip. Red the light on the relief (0.5 flat ground), green how
                                                        packed and damp it is (0 dry sand), blue how much lies loose there
          public/data/riga/bake/speedway-loose.bin      stones and clods to lie there one by one (src/world/riga/speedloose.js): u16 along (1/65536 of the lap), u8 out (1/16 m), u8 kind and size
+         public/data/riga/bake/speedway-ruts.bin       the same ground as a tyre feels it (src/world/riga/speedruts.js): 2048 x 128 heights of half a millimetre, gzip
   with `fine` (some minutes; the same tracks to the centimetre, twice as fine along and four times across, with crumbled edges and grooves of its own)
       -> public/data/riga/bake/speedway-worn-fine.bin  8192 x 1024 twice, grey (tools/sky/pack.py's way): the light, and how packed (`sharpen` in src/world/riga/speedway.js)
 """
+import gzip
 import json
 import math
 import os
@@ -244,10 +246,16 @@ shrink = lambda a: a.reshape(PQ, Q // PQ, PS, S // PS).mean((1, 3))
 pic = np.stack([g, np.clip(shrink(pack), 0, 1), np.clip(shrink(loose), 0, 1)], -1)
 Image.fromarray((pic * 255 + .5).astype('uint8')).save(os.path.join(BAKE, 'speedway-worn.webp'), quality=90, method=6)       # (its first row the strip's side)
 
+# ---- as the wheels feel it: evened over a tyre's own foot, so every edge is as soft as sand's, and pressed together, 5 cm from the deepest to the highest; all of it over 0, let out to nothing at the strip (what is drawn may not sink under the map's ground)
+foot = gaussian_filter(high, (.06 / dq, .16 / ds), mode=('nearest', 'wrap')).reshape(128, Q // 128, 2048, S // 2048).mean((1, 3))
+qf = (np.arange(128) + .5) * OUT_W / 128; felt = .026 * (1 + np.tanh((foot - np.median(foot)) / .045)) * step(0, .7, qf)[:, None]
+print('ruts: mean %.1f mm, spread %.1f, most %.1f' % tuple(1000 * v for v in (felt.mean(), felt.std(), felt.max())))
+with open(os.path.join(BAKE, 'speedway-ruts.bin'), 'wb') as o_: o_.write(gzip.compress((felt * 2000 + .5).astype('u1').tobytes(), 9, mtime=0))
+
 # ---- the coarse ones, one by one: where it lies loose, most in the ridges
 keep = (QQ > .35) & (QQ < W[None] - .12); p = np.where(keep, np.clip(loose - .22, 0, 1) ** 1.6 + .004 * (1 - pack), 0).astype('f8'); p /= p.sum()
 MANY = 11000; got = r.choice(p.size, MANY, replace=False, p=p.ravel()); qi, si = np.divmod(got, S)
 kind = r.choice(4, MANY, p=(.44, .20, .06, .30)); size = np.clip((r.random(MANY) ** 2.4 * 63), 0, 63).astype(int)          # stone, pebble, clod, soil
 row = np.zeros(MANY, np.dtype([('s', '<u2'), ('q', 'u1'), ('k', 'u1')])); row['s'] = ((si + r.random(MANY)) / S * 65536) % 65536; row['q'] = np.clip((q[qi] + (r.random(MANY) - .5) * .06) * 16, 0, 255); row['k'] = kind * 64 + size
 row.tofile(os.path.join(BAKE, 'speedway-loose.bin'))
-for n_ in ('speedway-worn.webp', 'speedway-loose.bin'): print(n_, os.path.getsize(os.path.join(BAKE, n_)) // 1024, 'KB')
+for n_ in ('speedway-worn.webp', 'speedway-ruts.bin', 'speedway-loose.bin'): print(n_, os.path.getsize(os.path.join(BAKE, n_)) // 1024, 'KB')

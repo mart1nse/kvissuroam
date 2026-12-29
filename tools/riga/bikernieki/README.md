@@ -104,3 +104,9 @@ and the belted one (`belttyres`, on this track alone; the circuit's stands firm)
 `node tools/drawn-lap.cjs "q=riga=1&city=riga"`, `node tools/start-way-test.mjs city=riga`.
 The rallycross: `node tools/tapa-cuts-test.mjs track=bikrx` (no page), `node tools/bikernieki-shots.mjs <dir> rx [views]`, `freeze-profile` and `phone-lap-memory` with `route=bikrx`, `track=bikrx`,
 and a race of two players, `node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs only=race` (after `npm run build`, 6 minutes).
+
+## Its own look
+
+The sliders' values that Martin sent for the circuit on 29 Dec 2026 are `LINE` in `src/world/riga/biklook.js`; `src/placelook.js` lays them over the city's as
+the view comes within 600 m of the circuit's middle line, whole from 300 m (`?placelook=0` without, `?tune=1` shows the ones in force). A phone keeps its own
+car mirror (`PHONE_KEEPS`). `node tools/bik-look-test.mjs` (dev server) after a change.

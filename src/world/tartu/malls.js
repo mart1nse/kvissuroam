@@ -48,3 +48,5 @@ const MALLS = [
 ];
 
 export const { hallsWorld: mallsWalls, createHalls: createMalls } = hallsOf(MALLS);
+// two road signs of the survey that stood in the Kaubamaja's food hall, one where a car lands that jumps down through the railing upstairs (their ids, for createProps' `clear`)
+export const mallsClear = () => ['3_6:421', '3_6:422'];

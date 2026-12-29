@@ -16,6 +16,7 @@ import { bakedCopies, bakedLot, bakedMesh, bakedModels } from '../tln/bake.js';
 import { flatPaint } from '../tln/culture.js';
 import { SURFACE } from '../data.js';
 import { createSpeedLoose } from './speedloose.js';
+import { createRuts, RUTS } from './speedruts.js';
 import SW from '../../race/speedway.json';
 import PLAN from './speedway-plan.json';
 
@@ -64,6 +65,7 @@ async function picture(file, wide, high, phone) {
 // much lies loose, over the whole lap in one picture. The shale's own picture says where within a few centimetres the one gives way to the other, so an edge is grains, not a blur;
 // packed shale is darker, damper and smooth, what is thrown out paler and coarse (the same picture read again, larger, where it lies).
 const WORN = !/[?&]swworn=0/.test(globalThis.location?.search || ''), WORN_OUT = 16;
+const ruts = WORN && RUTS ? createRuts({ find, L, RX, RZ, WL, WR }) : null;                                     // (its ruts and ridges under the wheels: speedruts.js)
 // A computer reads the light and the packed ground from a picture four times as fine across and twice along once that is in (FINE, below; Martin, the same evening: "looks a bit
 // soft and low resolution when more far away ... on computers if there is room, then perhaps indeed make it sharper"): `sharp` is the soft picture until then, whose first two channels are the same.
 function wornShale(m, worn, turns, phone, sharp) {
@@ -108,6 +110,8 @@ export function speedWorld(world) {
   };
   world.surfaceAt.map = mapAt.map || ((x, z, y) => mapAt.call(world, x, z, y));
   world.addSolids(PLAN.solids.map(([x, z, yaw, hx, hz, tall, fence]) => ({ x, z, yaw, hx, hz, tall, ...(fence ? { scrub: FENCE_SCRUB } : {}) })));
+  if (ruts) world.addBump({ x0, z0, x1, z1, noKerb: true, clearOf: () => true, at: ruts.at });
+  if (WORN) world.shaleAt = (x, z) => { if (x < x0 || x >= x1 || z < z0 || z >= z1) return false; const f = find(x, z); return f.i >= 0 && f.q > -WL[f.i] && f.q < WR[f.i]; };      // (where a tyre leaves a track like the worn ones: src/skidmarks.js)
   world.wallSwing = true;                         // (and a hard hit throws the car off and round: only at what says `scrub`, so here alone in Riga)
 }
 
@@ -121,7 +125,8 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
   const group = nearby(new THREE.Group());
   group.name = 'speedway';
   scene.add(group);
-  const h = (x, z) => world.heightAt(x, z), f = phone ? 0.6 : 1;
+  // the ground as it was measured, and the shale's top as it is drawn: the ruts evened over its own corners' distance, never under the map's ground
+  const h = (x, z) => world.heightAt(x, z) - (ruts ? ruts.at(x, z) : 0), top = (x, z) => h(x, z) + (ruts ? ruts.even(x, z) : 0), f = phone ? 0.6 : 1;
   const sharp = { value: null };                 // (what the shale's program reads its light and packed ground from: wornShale)
   let built = false, done = false, tape = null, tapeY = 0, tapeV = 0, cones = null, flying = 0;
 
@@ -140,6 +145,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     if (!M || !S) return;
     Object.assign(M, S);
     yield 'frame';
+    if (ruts) { let in_ = false; ruts.load().then(() => { in_ = true; }); while (!in_) yield 'wait'; if (ruts.here) world.rutTug = ruts.tug; }
     yield* shale();
     yield* paint();
     // ---- the start's tapes, a piece of their own: they fly up
@@ -208,7 +214,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     while (map === undefined || worn === undefined) yield 'wait';
     if (map) { jobs.upload(map); yield; }
     if (worn) { jobs.upload(worn); yield; }
-    const step = phone ? 2 : 1, cols = phone ? 10 : 18, rows = Math.ceil(N / step) + 1, n = rows * (cols + 1), pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), uv = new Float32Array(n * 2), idx = new Uint16Array((rows - 1) * cols * 6), turns = Math.round(SW.length / TILE) / (rows - 1);
+    const step = phone ? 2 : 1, cols = phone ? 10 : ruts?.here ? 36 : 18, rows = Math.ceil(N / step) + 1, n = rows * (cols + 1), pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), uv = new Float32Array(n * 2), idx = new Uint16Array((rows - 1) * cols * 6), turns = Math.round(SW.length / TILE) / (rows - 1);
     let k = 0, t = 0;
     for (let r = 0; r < rows; r++) {
       const i = r === rows - 1 ? 0 : Math.min(N - 1, r * step), wide = WL[i] + WR[i] + 0.1;
@@ -223,7 +229,9 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.boxed = true;
+    g.computeVertexNormals();                      // (the light on the ruts themselves is in their picture)
+    if (ruts?.here) for (let i = 0; i < n; i++) { pos[i * 3 + 1] += ruts.even(pos[i * 3], pos[i * 3 + 2]); if (jobs.late()) yield; }
+    g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.boxed = true;
     yield 'frame';
     const mat = new THREE.MeshLambertMaterial({ map, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 });
     if (map && worn) { sharp.value = worn; wornShale(mat, worn, turns * (rows - 1), phone, sharp); underLeaves(mat); }
@@ -242,12 +250,12 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
   }
   // the white strip along the grass, the start line over the shale and the four riders' places before it
   function* paint() {
-    const p = flatPaint(h, 0.012), WHITE = 0xe2ddd8;
+    const p = flatPaint(top, 0.012), WHITE = 0xe2ddd8;
     const near = (i, q) => { const j = wrap(i); return [P[j][0] + RX[j] * q, P[j][1] + RZ[j] * q]; };
     for (let i = 0; i < N; i++) { p.quad(near(i, -WL[i]), near(i + 1, -WL[wrap(i + 1)]), near(i + 1, 0.32 - WL[wrap(i + 1)]), near(i, 0.32 - WL[i]), WHITE, 1); if (jobs.late()) yield; }
     const F = SW.finish, dx = RZ[F], dz = -RX[F], spot = (a, q) => [P[F][0] + dx * a + RX[F] * q, P[F][1] + dz * a + RZ[F] * q];
     const bar = (a, b, q, e, n = 1) => p.quad(spot(a, q), spot(a, e), spot(b, e), spot(b, q), WHITE, n);
-    bar(-0.1, 0.1, -WL[F], WR[F] - 0.1, 10);
+    bar(-0.1, 0.1, -WL[F], WR[F] - 0.1, 40);
     for (let k = 0; k <= 4; k++) { const q = -WL[F] + 0.4 + (k * (WL[F] + WR[F] - 0.9)) / 4; bar(-2.2, -0.1, q - 0.05, q + 0.05, 2); }
     const m = p.mesh();
     m.traverse((o) => { o.userData.ahead = true; });

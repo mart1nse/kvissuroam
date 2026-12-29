@@ -10,12 +10,13 @@
 // varied and make it a lot louder"): the rattle itself is 'kerb-rattle' in public/tyre-worklet.js (KerbCore), every
 // wheel with its own clock and every bump its own (how hard, the body's ring, the band of the tread's slap, now and
 // then a hard one with a clatter), about 10 dB louder than the first version.
-import { RIB, COBBLE, PITCH } from './race/rattle.js';
+import { RIB, RIB_SOFT, COBBLE, PITCH } from './race/rattle.js';
 import { tyreWorklet } from './audio-tyres.js';
 
 // per kind: thrum and slap levels at full, the slap's band, how far the rate wanders, the thrum's top
 const KIND = {
   [RIB]: { thrum: 0.6, slap: 0.4, band: 1100, q: 0.8, wander: 0.05, top: 520 },
+  [RIB_SOFT]: { thrum: 0.3, slap: 0.2, band: 1100, q: 0.8, wander: 0.05, top: 520 },
   [COBBLE]: { thrum: 0.15, slap: 0.18, band: 1700, q: 0.6, wander: 0.16, top: 700 },
 };
 export const KERB_LEVEL = 1;
@@ -25,6 +26,7 @@ export const KERB_REAL_LEVEL = 0.27;
 // how much more of the tread's slap (450-950 Hz) than the street of setts has: the drone under it lies at 90 to 180 Hz, which a laptop's or a
 // phone's speakers hardly play
 const KERB_SLAP = 6;
+const LOUD = { [RIB_SOFT]: 0.5 };        // (a kind's share of that level, 1 where it says none)
 const ROUGH = { [RIB]: 0, [COBBLE]: 1 };
 const bits = (m) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1);
 
@@ -38,7 +40,7 @@ export function createKerbRattle(ctx, noiseBuf, out) {
       node.connect(out);
       node.parameters.get('level').value = KERB_REAL_LEVEL;
       const slap = node.parameters.get('slap'); if (slap) slap.value = KERB_SLAP;   // (an older worklet out of the browser's store has none)
-      real = { mask: node.parameters.get('mask'), speed: node.parameters.get('speed'), pitch: node.parameters.get('pitch'), rough: node.parameters.get('rough') };
+      real = { mask: node.parameters.get('mask'), speed: node.parameters.get('speed'), pitch: node.parameters.get('pitch'), rough: node.parameters.get('rough'), level: node.parameters.get('level') };
       ready = true;
     } catch { real = null; }
   });
@@ -53,12 +55,12 @@ export function createKerbRattle(ctx, noiseBuf, out) {
         if (plain) plain.step(t, 0, v, k);
         const on = n > 0 && v > 1.5;
         state.wheels = n; state.real = true; state.kind = k || state.kind;
-        state.level = on ? KERB_REAL_LEVEL * Math.min(1, (v - 1.5) / 6) : 0; state.hz = on ? v / PITCH[state.kind || RIB] : 0;
+        state.level = on ? KERB_REAL_LEVEL * (LOUD[state.kind] || 1) * Math.min(1, (v - 1.5) / 6) : 0; state.hz = on ? v / PITCH[state.kind || RIB] : 0;
         if (!on && !live) return;
         live = on;
         real.mask.value = on ? mask : 0;
         real.speed.setTargetAtTime(v, t, 0.02);
-        if (k) { real.pitch.value = PITCH[k]; real.rough.value = ROUGH[k] || 0; }
+        if (k) { real.pitch.value = PITCH[k]; real.rough.value = ROUGH[k] || 0; real.level.value = KERB_REAL_LEVEL * (LOUD[k] || 1); }
         return;
       }
       if (!plain) { if (!n) return; plain = createPlainRattle(ctx, noiseBuf, out); }

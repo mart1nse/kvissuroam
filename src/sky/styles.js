@@ -14,6 +14,7 @@ import { SKY_KEPT } from '../city.js';
 
 export const EASE = 1.5;      // (seconds from one style to the next, its look's too: themes.js)
 export const N = 27;
+const DREAMS = 7;               // (room for the dream clouds' kinds: dreamclouds.js, `dream` in a style, five of them there)
 const AT = {
   zen: 0,                    // overhead
   midA: 1, midS: 2,          // half way up, away from the sun and towards it
@@ -69,6 +70,9 @@ if (SKY_KEPT) {
   // (no breaking waves there: they stand by the sun, right over the road at Toomemägi's start, and read as a row of curls)
   NATURAL.great = [0.5, 0, 0, 0, 0, 0.6, 0, 0.85];
 }
+// (what a sky over streets still wet has on the ground and in the air: AFTER RAIN's own, for the skies out of this world)
+const WET = { sunh: 20, rain: 1, dof: 0.15, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.9, lamps: 1, leafy: 0.55, creep: 0.35, airdeep: 0.45, airlight: 0.85, roofmist: 0.5, steam: 0.5, river: 1, flood: 1, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.15, tsat: 0.7, feet: 0.95, curve: 0.36, dusk: 0.25, vig: 0.6, bgrain: 2, dside: 0.6, mdark: 0.25, wear: 0.05 };
+
 export const STYLES = [
   { name: 'EVENING' },
   // white night: a pale sky of eau de nil and cream, and clouds of mother of pearl, as the polar ones in a northern winter
@@ -223,6 +227,69 @@ export const STYLES = [
     fxB: [0.5, 0, 0], hazeA: [0.71, 0.76, 0.73], hazeS: [0.95, 0.80, 0.68], warm: [0.95, 0.76, 0.60], rose: [1.0, 0.84, 0.72],
     sun: [1.0, 0.86, 0.70], sunK: 1.15, hemi: [0.86, 0.95, 0.96], ground: [0.60, 0.56, 0.48], hemiK: 1.4, air: [1.1, 0.88, 0.66],
     look: { steam: 0.9, river: 0.4, flood: 0.5, sunh: 22, amber: 0.2, sat: 0.92, curve: 0.2, vig: 0.85, grain: 0.034, filmg: 1, print: 0.7, halo: 1, fringe: 0.7, tsat: 0.6, autumn: 1, dark: [0.006, 0.044, 0.050], light: [1.06, 0.98, 0.90] } },
+  // Five skies out of this world (Martin, 29 Dec 2026: "draw some alternative stunningly beautiful, ethereal and a bit out of this world cloud
+  // formations and sky color theme ... absolutely brathtaking and wow effect"), each with a cloud no weather makes (`dream`: a gate round the sun,
+  // wings, veils of silk, pillars, islands with falls; dreamclouds.js). The streets stay as wet as after the rain, or they would mirror none of it
+  // sky gate: a ring of cloud turning round the sun, molten rose and gold in it, ink blue round it
+  { name: 'SKY GATE', own: 'riga',
+    zen: [0.070, 0.120, 0.330], midA: [0.150, 0.225, 0.480], midS: [0.42, 0.33, 0.60], lowA: [0.36, 0.36, 0.62], lowS: [0.95, 0.56, 0.50],
+    horA: [0.62, 0.48, 0.68], horS: [1.0, 0.72, 0.46], glow: [1.0, 0.56, 0.26],
+    ciA: [0.66, 0.60, 0.82], ciS: [1.0, 0.80, 0.68], ciG: [0.34, 0.20, 0.08],
+    acSun: [2.8, 1.5, 1.0], acA: [0.22, 0.27, 0.52], acS: [0.90, 0.50, 0.46], acB: [0.030, 0.032, 0.066],
+    discL: [1.0, 0.70, 0.40], discH: [1.0, 0.96, 0.78], halo: [1.0, 0.62, 0.32], under: [0.22, 0.20, 0.34],
+    cSun: [4.2, 2.05, 1.10], cOver: [0.24, 0.32, 0.68], cSide: [0.62, 0.28, 0.40], cBase: [0.040, 0.034, 0.080],
+    great: [0, 0, 0, 0, 0, 1, 0.5, 0], dream: [1, 0, 0, 0, 0, 0, 0],
+    fxA: [0.8, 0, 0], fxB: [0.3, 0.3, 1], fxC: [0, 0, 0.45], hazeA: [0.50, 0.46, 0.66], hazeS: [0.92, 0.62, 0.50], warm: [0.96, 0.68, 0.48], rose: [0.98, 0.72, 0.82],
+    sun: [1.0, 0.80, 0.62], sunK: 1.0, hemi: [0.78, 0.80, 1.0], ground: [0.52, 0.45, 0.56], hemiK: 1.05, air: [1.1, 0.84, 0.72],
+    look: { ...WET, shaft: 2, dusk: 0.15, dark: [0.012, 0.008, 0.034] } },
+  // seraph: a pearl morning, two wings of ice opened from under the sun
+  { name: 'SERAPH', own: 'riga',
+    zen: [0.13, 0.25, 0.62], midA: [0.27, 0.42, 0.78], midS: [0.50, 0.50, 0.80], lowA: [0.74, 0.72, 0.90], lowS: [1.0, 0.80, 0.74],
+    horA: [0.92, 0.76, 0.84], horS: [1.0, 0.87, 0.68], glow: [0.72, 0.44, 0.24],
+    ciA: [0.98, 0.94, 1.0], ciS: [1.0, 0.94, 0.86], ciG: [0.30, 0.22, 0.14],
+    acSun: [3.0, 2.3, 1.8], acA: [0.62, 0.70, 0.94], acS: [1.0, 0.80, 0.76], acB: [0.07, 0.07, 0.10],
+    discL: [1.0, 0.80, 0.58], discH: [1.0, 0.98, 0.86], halo: [0.70, 0.46, 0.28], under: [0.46, 0.42, 0.54],
+    cSun: [3.8, 2.95, 2.30], cOver: [0.60, 0.74, 1.05], cSide: [0.66, 0.56, 0.68], cBase: [0.10, 0.10, 0.14],
+    great: [0, 0, 0, 0, 0, 0.8, 0, 0], dream: [0, 1, 0, 0, 0, 0, 0],
+    fxB: [0.3, 0.6, 1], fxC: [0, 0, 0], fxD: [0.7, 0, 0], hazeA: [0.78, 0.74, 0.88], hazeS: [0.99, 0.84, 0.74], warm: [0.98, 0.80, 0.66], rose: [0.98, 0.82, 0.92],
+    sun: [1.0, 0.89, 0.78], sunK: 1.15, hemi: [0.90, 0.92, 1.0], ground: [0.66, 0.60, 0.64], hemiK: 1.4, air: [1.0, 0.94, 0.90],
+    look: { ...WET, shaft: 0.9, glow: 0.2, dusk: 0.1, vig: 0.4, lamps: 0.6, dark: [0.014, 0.012, 0.030], light: [1.02, 1.0, 1.0] } },
+  // opal veils: silk folded over itself in every colour of a shell, aqua and rose over periwinkle
+  { name: 'OPAL VEILS', own: 'riga',
+    zen: [0.150, 0.190, 0.500], midA: [0.250, 0.380, 0.680], midS: [0.50, 0.42, 0.74], lowA: [0.38, 0.62, 0.78], lowS: [0.90, 0.58, 0.76],
+    horA: [0.60, 0.76, 0.82], horS: [1.0, 0.74, 0.72], glow: [0.86, 0.46, 0.52],
+    ciA: [0.80, 0.90, 1.0], ciS: [1.0, 0.82, 0.92], ciG: [0.22, 0.16, 0.20],
+    acSun: [2.5, 1.7, 1.9], acA: [0.36, 0.56, 0.80], acS: [0.92, 0.60, 0.80], acB: [0.045, 0.055, 0.095],
+    discL: [1.0, 0.58, 0.72], discH: [1.0, 0.93, 0.88], halo: [0.95, 0.56, 0.70], under: [0.28, 0.30, 0.46],
+    cSun: [2.9, 1.95, 2.10], cOver: [0.36, 0.62, 0.92], cSide: [0.56, 0.40, 0.66], cBase: [0.060, 0.070, 0.120],
+    great: [0, 0, 0, 0, 0, 0, 0.9, 0], dream: [0, 0, 1, 0, 0, 0, 0],
+    fxA: [0.6, 0, 0], fxB: [0, 1, 1], fxC: [0, 0, 0.3], hazeA: [0.54, 0.62, 0.78], hazeS: [0.86, 0.64, 0.76], warm: [0.94, 0.74, 0.82], rose: [0.90, 0.80, 1.0],
+    sun: [1.0, 0.84, 0.86], sunK: 0.92, hemi: [0.78, 0.90, 1.0], ground: [0.52, 0.52, 0.64], hemiK: 1.2, air: [0.95, 0.82, 1.0],
+    look: { ...WET, dusk: 0.1, dark: [0.006, 0.014, 0.040] } },
+  // nebula: pillars of cloud with stars over them, coral and gold where the sun finds them, teal in their shade
+  { name: 'NEBULA', own: 'riga',
+    zen: [0.040, 0.085, 0.215], midA: [0.070, 0.225, 0.370], midS: [0.32, 0.22, 0.48], lowA: [0.160, 0.420, 0.500], lowS: [0.86, 0.38, 0.50],
+    horA: [0.42, 0.56, 0.60], horS: [1.0, 0.62, 0.44], glow: [1.0, 0.44, 0.34],
+    ciA: [0.44, 0.66, 0.76], ciS: [1.0, 0.64, 0.70], ciG: [0.28, 0.12, 0.10],
+    acSun: [2.6, 1.2, 1.0], acA: [0.12, 0.34, 0.46], acS: [0.86, 0.36, 0.48], acB: [0.020, 0.038, 0.058],
+    discL: [1.0, 0.46, 0.44], discH: [1.0, 0.90, 0.70], halo: [1.0, 0.44, 0.44], under: [0.16, 0.24, 0.32],
+    cSun: [4.4, 1.75, 1.15], cOver: [0.14, 0.56, 0.72], cSide: [0.80, 0.20, 0.52], cBase: [0.040, 0.044, 0.090],
+    great: [0, 0, 0, 0, 0, 0.7, 0, 0], dream: [0, 0, 0, 1, 0, 0, 0],
+    fxA: [1, 0, 0], fxB: [0.2, 0.5, 1], fxC: [0, 0, 0.4], hazeA: [0.38, 0.52, 0.58], hazeS: [0.84, 0.52, 0.52], warm: [0.96, 0.62, 0.52], rose: [0.92, 0.62, 0.84],
+    sun: [1.0, 0.78, 0.68], sunK: 0.95, hemi: [0.70, 0.90, 1.0], ground: [0.46, 0.46, 0.54], hemiK: 1.05, air: [1.0, 0.78, 0.84],
+    look: { ...WET, dark: [0.004, 0.016, 0.034] } },
+  // cloudfalls: islands of cloud afloat over the roofs, their mist falling off the rims, a lagoon for a sky
+  { name: 'CLOUDFALLS', own: 'riga',
+    zen: [0.030, 0.150, 0.270], midA: [0.055, 0.320, 0.440], midS: [0.24, 0.44, 0.52], lowA: [0.26, 0.58, 0.62], lowS: [0.94, 0.60, 0.46],
+    horA: [0.72, 0.78, 0.76], horS: [1.0, 0.76, 0.50], glow: [0.90, 0.46, 0.24],
+    ciA: [0.92, 0.98, 1.0], ciS: [1.0, 0.92, 0.82], ciG: [0.28, 0.18, 0.10],
+    acSun: [3.0, 2.0, 1.5], acA: [0.44, 0.70, 0.86], acS: [1.0, 0.76, 0.66], acB: [0.05, 0.07, 0.09],
+    discL: [1.0, 0.64, 0.44], discH: [1.0, 0.96, 0.78], halo: [0.80, 0.46, 0.28], under: [0.22, 0.32, 0.36],
+    cSun: [3.8, 2.30, 1.65], cOver: [0.36, 0.72, 0.92], cSide: [0.70, 0.46, 0.54], cBase: [0.070, 0.090, 0.125],
+    great: [0, 0, 0, 0, 0, 0.5, 0, 0], dream: [0, 0, 0, 0, 1, 0, 0],
+    fxB: [0.3, 0.2, 1], fxC: [0, 0, 0.6], hazeA: [0.70, 0.76, 0.80], hazeS: [0.98, 0.80, 0.68], warm: [0.98, 0.78, 0.62], rose: [0.98, 0.80, 0.84],
+    sun: [1.0, 0.86, 0.72], sunK: 1.12, hemi: [0.84, 0.96, 1.0], ground: [0.60, 0.60, 0.62], hemiK: 1.35, air: [1.0, 0.90, 0.82],
+    look: { ...WET, shaft: 1, dusk: 0, vig: 0.45, lamps: 0.7, dark: [0.006, 0.018, 0.030], light: [1.02, 1.0, 0.98] } },
 ];
 
 // what the programs read (a typed list: three.js hands it to the card as it stands, and every material shares the one)
@@ -231,14 +298,14 @@ export const TONES_GLSL = `uniform vec3 uTone[${N}];\n${Object.entries(AT).map((
 // how far the haze leans from the natural evening's, away from the sun and towards it, and the light in it (haze.js): nothing at 0
 export const HAZE_LEAN = { value: new Float32Array(9) };
 
-const REST = ['hazeA', 'hazeS', 'warm', 'rose', 'sun', 'hemi', 'ground', 'air'], M = N + REST.length, ALL = M * 3 + 2 + NATURAL.great.length;
+const REST = ['hazeA', 'hazeS', 'warm', 'rose', 'sun', 'hemi', 'ground', 'air'], M = N + REST.length, GREAT = NATURAL.great.length, ALL = M * 3 + 2 + GREAT + DREAMS;
 // a style as one list of numbers: the programs' colours, the rest, the two strengths, the great clouds
 function numbers(s, old) {
   const o = new Float32Array(ALL), put = (i, v) => { o[i * 3] = v[0]; o[i * 3 + 1] = v[1]; o[i * 3 + 2] = v[2]; };
   const of = (k) => { const a = s[k] || NATURAL[k], b = old > 0 && OLD[k]; return b ? a.map((v, i) => v + (b[i] - v) * old) : a; };
   for (const k in AT) put(AT[k], of(k));
   REST.forEach((k, i) => put(N + i, of(k)));
-  o[M * 3] = s.sunK ?? 1; o[M * 3 + 1] = s.hemiK ?? 1; o.set(s.great || NATURAL.great, M * 3 + 2);
+  o[M * 3] = s.sunK ?? 1; o[M * 3 + 1] = s.hemiK ?? 1; o.set(s.great || NATURAL.great, M * 3 + 2); if (s.dream) o.set(s.dream, M * 3 + 2 + GREAT);
   return o;
 }
 const NAT = numbers(STYLES[0], 0);
@@ -248,7 +315,7 @@ const NAT = numbers(STYLES[0], 0);
 export function createStyles({ style = 0, old = 0, change = () => {}, settled = () => {} } = {}) {
   let to = null, from = null, k = 1, moved = false;
   const now = new Float32Array(ALL);
-  const tone = { haze: [0, 0, 0], warm: [0, 0, 0], rose: [0, 0, 0], sun: [0, 0, 0], hemi: [0, 0, 0], ground: [0, 0, 0], air: [0, 0, 0], sunK: 1, hemiK: 1, great: now.subarray(M * 3 + 2) };
+  const tone = { haze: [0, 0, 0], warm: [0, 0, 0], rose: [0, 0, 0], sun: [0, 0, 0], hemi: [0, 0, 0], ground: [0, 0, 0], air: [0, 0, 0], sunK: 1, hemiK: 1, great: now.subarray(M * 3 + 2), dream: now.subarray(M * 3 + 2 + GREAT) };
   const take = (into, name) => { const i = (N + REST.indexOf(name)) * 3; into[0] = now[i]; into[1] = now[i + 1]; into[2] = now[i + 2]; };
   function show() {
     TONES.value.set(now.subarray(0, N * 3));

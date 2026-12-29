@@ -32,7 +32,7 @@ After a new bake of the two squares, or the circuit's `again.sh`: 2 and 3 once m
 ## The worn line and what is thrown out of it (29 Dec 2026)
 
 Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks and perhaps some car tracks use blender if needed and go for realism".
-`blender/worn.py` (a minute and a half; `draft` guesses the light, 50 s) works out the quickest way round between the strip and the fence and then 64 cars' and 120 bikes' tracks near it, some of them
+`blender/worn.py` (a minute and a half; `draft` guesses the light, 50 s) works out the quickest way round between the strip and the fence and then 44 cars' tracks near it and 30 more that take the bends wide, every one as wide as a car's tyre, some of them
 slides, in a field of heights 4096 by 512 over the lap: each track presses the shale down and throws a ridge out beside it, more in the bends, and the fence gathers the rest. Cycles lights that field on the
 oval itself with the game's own sun.
 
@@ -57,3 +57,10 @@ shale, so riding it does not pay. Under 11.5 s no lap is believed.
 - `node tools/speedway-board-test.mjs`: a lap into the room, its board and its replay; `node tools/start-way-test.mjs city=riga only=SPEEDWAY`
 - `node tools/freeze-profile.cjs route=speedway step=0.35 "q=riga=1&city=riga"` (and `touch`), `phone-lap-memory.cjs track=speedway`, `drawn-lap.cjs route=speedway`
 - `node tools/speedway-shots.mjs <dir> [views]`
+
+- `speedway-ruts.bin` (written by `worn.py`, `draft` too) is the same field as the wheels feel it (`src/world/riga/speedruts.js`; `&swruts=0` without): evened over a tyre's foot and
+  pressed together to 5 cm in all. Each wheel stands on it, and the sides of ruts and ridges push a tyre softly down them (`SOFT`). No grip changes, on every device alike. After a change
+  `tools/speedway-test.mjs only=laps`: four cars' laps were the same within 0.1 s with and without it.
+- A car's own tracks look the same (29 Dec 2026, Martin: "the car shoudl leave the exact same deep tracks that look liek the ones there are now? i think the physics of the track and ridges can remain the same",
+  "the worn in tracks perhaps need to be from wider tyres? as we are going around with cars and not motos"): `LOOK.SHALE` in `src/skidmarks.js`, wherever a world says `shaleAt(x, z)`. Its lines there
+  (`shaleField`, `shaleMark`) are `worn.py`'s rut and ridge lit by the same sun and in `wornShale`'s colours: a change to one is a change to the other. Rolling tyres leave them too. No wheel feels them.

@@ -7,6 +7,7 @@
 // - A pool is a floor whose sides slope down a hand or two, its water a sheet over it (poolwater.js): a car goes through it and throws some up
 //   (`wade`); the map's ground under it, and wherever it stands higher than a floor, is lowered as its square comes (PLAN.dig).
 // - A rink is ice under each wheel (PLAN.ice).
+// - A glass railing on an upper floor (PLAN.glass) bursts as a car touches it, which then drops to the floor below; whole again once the car is out of the house.
 // - A ceiling over each hall keeps the chase camera inside (driveCam in main.js).
 // - The survey's house is left out inside its outline alone (hollow.js): what else shares it is drawn as it was.
 // - From afar its ground floor is one lit sheet in the halls' warm tones; near it is clear glass with the halls behind it. The halls come as the
@@ -21,6 +22,7 @@ import { SURFACE, surfaceArea } from '../data.js';
 import { askHallLight, hallLight, hallLightProbe } from '../halllight.js';
 import { doorway, hollow, within } from './hollow.js';
 import { driftPools } from './poolwater.js';
+import { breakGlass } from '../sireliglass.js';
 import { hillHall } from './hillhall.js';
 import { FRONTS, createClosedFront } from '../closedfront.js';
 
@@ -72,6 +74,7 @@ export const hallsOf = (LIST, { front = 0 } = {}) => ({
     return {
       info: () => halls.map((h) => h.info()),
       update(car) { for (let i = 0; i < halls.length; i++) halls[i].update(car); },
+      tick(car, dt, sound) { for (let i = 0; i < halls.length; i++) halls[i].tick?.(car, dt, sound); },       // (each step of the car's: what it breaks in there)
     };
   },
 });
@@ -86,6 +89,7 @@ export function hallHouse(PLAN, houses = [], also = []) {
   if (!PLAN.hill) for (const f of PLAN.floors) surfaceArea(f.p.map(([u, v]) => [X(u, v), Z(u, v)]), SURFACE.PAVED);      // (its floors are hard ground, whatever the map has there)
 }
 
+const REDWOOD = 0x9a5238;     // (a handrail in a hall's light)
 const ICE_GRIP = 0.3;       // (of a tyre's grip on tarmac)
 const LOOK = (shadows, touch) => {
   const near = { within: touch ? 25 : 60, ball: 1 };
@@ -187,7 +191,21 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     }
     if (room.length) for (const m of dark) m.userData.beyond = looks.near.within;      // (the lit sheets give way to the halls once they are there)
   }
+  // its glass railings: panes and handrail stand by themselves (sireliglass.js), the floors on both sides of them the hall's own
+  let rails = null;
+  function glassRails() {
+    const local = new THREE.Group(), floorAt = over(floorY);
+    local.position.set(O[0], 0, O[1]); local.rotation.y = PLAN.yaw; local.name = `${name} railings`;
+    rails = { local, list: PLAN.glass.map((q) => {
+      const [v0, v1] = q.v, w = (v1 - v0) / q.n;
+      return breakGlass(world, group, local, { e: q.u, bays: Array.from({ length: q.n }, (_, i) => [-v1 + w * i, -v1 + w * (i + 1)]), posts: [], foot: q.y + q.foot, top: q.y + q.top, floor: q.y, y0: 0,
+        at: (u, n) => [X(u, -n), Z(u, -n)], hex: 0xffffff, shadows: false, hand: { w: q.hand[0], h: q.hand[1], hex: REDWOOD }, rest: (x, z) => floorAt(x, z), name, mendAt: 110 });
+    }) };
+    for (const m of local.children) haze.inAside(m, false);
+    group.add(local);
+  }
   function letGo() {
+    if (rails) { group.remove(rails.local); for (const g of rails.list) g.dispose(); rails = null; }
     for (const m of dark) m.userData.beyond = 0;
     for (const m of room) { group.remove(m); m.geometry.dispose(); }
     room.length = 0; halls = false; light?.dispose(); light = null;
@@ -224,6 +242,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
   const closed = FRONTS && front ? createClosedFront(PLAN, front, { X, Z, group, busy, entered, ready: () => halls && !busyNow, others, touch }) : null;
   return {
     info: () => ({ name, shell, halls, n: group.children.length, ...(closed ? { fronts: closed.info() } : null) }),
+    ...(PLAN.glass ? { tick(car, dt, sound) { if (rails) for (let i = 0; i < rails.list.length; i++) rails.list[i].update(car, dt, sound); } } : null),
     update(car) {
       if (!car) return;
       const d = Math.hypot(car.x - PLAN.c[0], car.z - PLAN.c[1]) - PLAN.r;
@@ -233,7 +252,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       if (d > 640) { if (touch && halls && !busyNow && !busy(car)) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
       if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (closed) { askBake(front.file); jobs.add(closed.build, `${name} front`); } if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
-      if (shell && !halls && d < (touch ? 130 : 230) && (!busy(car) || entered(car.x, car.z, car.y))) { halls = busyNow = true; askBake(`${FILE}in`); if (PLAN.light) askHallLight(`${FILE}in`, touch); jobs.add(function* () { yield* put(`${FILE}in`); busyNow = false; }, `${name} inside`); }
+      if (shell && !halls && d < (touch ? 130 : 230) && (!busy(car) || entered(car.x, car.z, car.y))) { halls = busyNow = true; askBake(`${FILE}in`); if (PLAN.light) askHallLight(`${FILE}in`, touch); jobs.add(function* () { yield* put(`${FILE}in`); if (PLAN.glass) glassRails(); busyNow = false; }, `${name} inside`); }
     },
   };
 }

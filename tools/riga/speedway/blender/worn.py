@@ -1,6 +1,6 @@
 """What a meeting and a day of cars have made of the speedway's shale (Martin, 29 Dec 2026: "add speedway worn ideal line and gravel and sand thron out of the
 csar tracks and perhaps some car tracks use blender if needed and go for realism"): the packed dark groove of the ideal line, single cars' wheel tracks that
-wander off it and slide out of the bends, the riders' thin ones, the sand and gravel all of them throw out, lying in ridges beside the tracks, in fans on the outside of the
+wander off it and slide out of the bends, all of them as wide as a car's tyres (he, that night: "we are going around with cars and not motos"), the sand and gravel all of them throw out, lying in ridges beside the tracks, in fans on the outside of the
 bends and against the fence, and the holes spun before the tapes. The whole oval is one height field on the course itself, 9 cm by 3 cm a point, lit in Blender
 from where the game's sun stands, so a rut's light side is the right one all the way round.
 
@@ -8,9 +8,11 @@ from where the game's sun stands, so a rut's light side is the right one all the
       -> public/data/riga/bake/speedway-worn.webp     4096 x 256: along the lap by 16 m out from the white strip. Red the light on the relief (0.5 flat ground), green how
                                                        packed and damp it is (0 dry sand), blue how much lies loose there
          public/data/riga/bake/speedway-loose.bin      stones and clods to lie there one by one (src/world/riga/speedloose.js): u16 along (1/65536 of the lap), u8 out (1/16 m), u8 kind and size
+         public/data/riga/bake/speedway-ruts.bin       the same ground as a tyre feels it (src/world/riga/speedruts.js): 2048 x 128 heights of half a millimetre, gzip
   with `fine` (some minutes; the same tracks to the centimetre, twice as fine along and four times across, with crumbled edges and grooves of its own)
       -> public/data/riga/bake/speedway-worn-fine.bin  8192 x 1024 twice, grey (tools/sky/pack.py's way): the light, and how packed (`sharpen` in src/world/riga/speedway.js)
 """
+import gzip
 import json
 import math
 import os
@@ -146,25 +148,26 @@ high += ((.002 if FINE else .007) * fans * lines).astype('f4'); loose = np.maxim
 
 # ---- single cars and riders over all that
 HALF = .76
-for k in range(64):             # a car on its way round: near the line, wider now and then, four tyres where its tail hangs out
+for k in range(44):             # a car on its way round: near the line, wider now and then, four tyres where its tail hangs out
     off = r.normal(0, .55) + (.5 + .45 * r.random()) * sway(26 + 30 * r.random())[0] + (r.random() < .45) * r.uniform(.8, 4.5) * np.clip(bend, 0, 1)
     c = np.clip(way + off, .5, W - .55); there = step(.35, 1.0, sway(17)[0] + r.uniform(-.15, .75)) * patchy(2.2, .1)
     if r.random() < .22: c = np.clip(way + (r.uniform(1.4, W.min() - 1.4) - way) * step(.55, .15, bend) + off * .4, .6, W - .55)      # (the odd one down the straights' inside)
     slide = np.clip(sway(20)[0] - .1 + .5 * bend, 0, 1.6) * r.uniform(.15, .75)
     deep, throw = r.uniform(.004, .013), r.uniform(.005, .016)
     for s in (-1, 1):
-        track(c + s * HALF, r.uniform(.19, .24), deep, throw, there, side=0)
-        if slide.max() > .25: track(np.minimum(c + s * HALF + slide, W - .2), .24 + .10 * r.random(), deep * 1.3, throw * 1.6, there * step(.12, .4, slide), side=1)
-for k in range(120):            # the riders: one thin line each, out to the fence in the bends
-    c = np.clip(way + r.uniform(-1.4, 1.2) + (.3 + r.random() * 8.5) * np.clip(bend, 0, 1) * (.8 + .25 * sway(24)[0]) + .3 * sway(9)[0] + (r.uniform(1.2, 9.4) - way) * step(.6, .1, bend) * r.uniform(0, .9), .35, W - r.uniform(.4, 1.0))
-    track(c, r.uniform(.10, .15), r.uniform(.004, .013), r.uniform(.005, .014), step(.1, .9, sway(12)[0] + r.uniform(-.1, .8)), soft=.03, side=1)
+        track(c + s * HALF, r.uniform(.23, .30), deep, throw, there, side=0)
+        if slide.max() > .25: track(np.minimum(c + s * HALF + slide, W - .2), .28 + .10 * r.random(), deep * 1.3, throw * 1.6, there * step(.12, .4, slide), side=1)
+for k in range(30):             # and those who take the bends wide, out to the fence: both tyres of a side show where the tail hangs out, or one pair
+    c = np.clip(way + r.uniform(-1.4, 1.2) + (.3 + r.random() * 8.0) * np.clip(bend, 0, 1) * (.8 + .25 * sway(24)[0]) + .3 * sway(9)[0] + (r.uniform(1.4, 9.0) - way) * step(.6, .1, bend) * r.uniform(0, .9), 1.15, W - r.uniform(1.15, 1.6))
+    deep, throw, there, w = r.uniform(.005, .014), r.uniform(.006, .016), step(.1, .9, sway(12)[0] + r.uniform(-.2, .6)), r.uniform(.24, .33)
+    for s in (-1, 1): track(c + s * HALF, w, deep * r.uniform(.7, 1), throw, there, side=1)
 # slides that end: a car's four tyres swept out of the bend's way, short and deep, the heap where they stopped
 for k in range(15):
     at = int(r.choice(S0, p=(bend[::K] + .02) / (bend[::K] + .02).sum())) * K; n = int(r.uniform(9, 22) / ds); t = (np.arange(S) - at) % S / n; on = step(0, .35, t) * step(1.0, .8, t) * r.uniform(.45, .9)
     go = r.uniform(1.2, 3.4) * np.clip(t, 0, 1) ** 2.2
     for s, w in ((-.8, 0), (.75, 0), (-.8, .9), (.75, .9)):
         c = np.minimum(way + r.normal(0, .15) + s + go + w * np.clip(t * 2, 0, 1), W - .3)
-        track(c, .22 + .16 * np.clip(t.mean(), 0, 1), .014, .024, on * np.clip(.8 + .3 * sway(1.5)[0], .2, 1), side=1)
+        track(c, .27 + .16 * np.clip(t.mean(), 0, 1), .014, .024, on * np.clip(.8 + .3 * sway(1.5)[0], .2, 1), side=1)
 
 # (the newest of what is thrown lies over the older tracks; and where all go, the rubbed ground shows through all of them)
 again = np.clip(heap * np.clip(.75 + .45 * smooth(.8, .14), 0, 1.5) - .22, 0, 1)
@@ -175,11 +178,13 @@ loose = (loose * (1 - .45 * np.clip(worn * wheels * 1.6, 0, 1))).astype('f4')
 F = int(SW['finish'] * S / N)
 for k in range(4):
     c0 = .4 + (k + .5) * (W[F] - .9) / 4
-    for j in range(4):
-        c = c0 + r.normal(0, .22); at = F - int(r.uniform(.9, 2.6) / ds); s = ((np.arange(S) - at + S // 2) % S - S // 2) * ds; dd = QQ - c
-        hole = np.exp(-(dd / .13) ** 2 - (s[None] / r.uniform(.35, .7)) ** 2); back = np.exp(-(dd / (.16 + .16 * np.clip(-s[None], 0, 3))) ** 2) * step(-.3, -.8, s)[None] * step(-3.4, -.8, s)[None]
-        high += (-.030 * hole + .016 * back * np.clip(.8 + .4 * smooth(.12, .07), 0, 2)).astype('f4'); pack = np.maximum(pack, hole).astype('f4'); loose = np.maximum(loose * (1 - hole), .9 * back).astype('f4')
-        track(np.clip(c + (way - c) * step(0, 34, s) * (s > 0), .4, W - .4), .10, .008, .009, step(-.2, .5, s) * step(26, 9, s) * (s > -1), side=0)
+    for j in range(3):
+        c1 = np.clip(c0 + r.normal(0, .25), 1.2, W[F] - 1.3); at = F - int(r.uniform(.9, 2.6) / ds); s = ((np.arange(S) - at + S // 2) % S - S // 2) * ds; long = r.uniform(.4, .75)
+        for h_ in (-HALF, HALF):                 # (a car's two driven tyres)
+            c = c1 + h_; dd = QQ - c
+            hole = np.exp(-(dd / .19) ** 4 - (s[None] / long) ** 2); back = np.exp(-(dd / (.22 + .16 * np.clip(-s[None], 0, 3))) ** 2) * step(-.3, -.8, s)[None] * step(-3.4, -.8, s)[None]
+            high += (-.026 * hole + .016 * back * np.clip(.8 + .4 * smooth(.12, .07), 0, 2)).astype('f4'); pack = np.maximum(pack, hole).astype('f4'); loose = np.maximum(loose * (1 - hole), .9 * back).astype('f4')
+            track(np.clip(c + (way + h_ - c) * step(0, 34, s) * (s > 0), .4, W - .4), .26, .009, .010, step(-.2, .5, s) * step(26, 9, s) * (s > -1), side=0)
 
 # ---- the stuff itself: loose ground is lumpy, packed ground is smooth with fine lines along it
 clods = np.clip(smooth(.09, .035) - 1.1, 0, 1.8)
@@ -244,10 +249,16 @@ shrink = lambda a: a.reshape(PQ, Q // PQ, PS, S // PS).mean((1, 3))
 pic = np.stack([g, np.clip(shrink(pack), 0, 1), np.clip(shrink(loose), 0, 1)], -1)
 Image.fromarray((pic * 255 + .5).astype('uint8')).save(os.path.join(BAKE, 'speedway-worn.webp'), quality=90, method=6)       # (its first row the strip's side)
 
+# ---- as the wheels feel it: evened over a tyre's own foot, so every edge is as soft as sand's, and pressed together, 5 cm from the deepest to the highest; all of it over 0, let out to nothing at the strip (what is drawn may not sink under the map's ground)
+foot = gaussian_filter(high, (.06 / dq, .16 / ds), mode=('nearest', 'wrap')).reshape(128, Q // 128, 2048, S // 2048).mean((1, 3))
+qf = (np.arange(128) + .5) * OUT_W / 128; felt = .026 * (1 + np.tanh((foot - np.median(foot)) / .045)) * step(0, .7, qf)[:, None]
+print('ruts: mean %.1f mm, spread %.1f, most %.1f' % tuple(1000 * v for v in (felt.mean(), felt.std(), felt.max())))
+with open(os.path.join(BAKE, 'speedway-ruts.bin'), 'wb') as o_: o_.write(gzip.compress((felt * 2000 + .5).astype('u1').tobytes(), 9, mtime=0))
+
 # ---- the coarse ones, one by one: where it lies loose, most in the ridges
 keep = (QQ > .35) & (QQ < W[None] - .12); p = np.where(keep, np.clip(loose - .22, 0, 1) ** 1.6 + .004 * (1 - pack), 0).astype('f8'); p /= p.sum()
 MANY = 11000; got = r.choice(p.size, MANY, replace=False, p=p.ravel()); qi, si = np.divmod(got, S)
 kind = r.choice(4, MANY, p=(.44, .20, .06, .30)); size = np.clip((r.random(MANY) ** 2.4 * 63), 0, 63).astype(int)          # stone, pebble, clod, soil
 row = np.zeros(MANY, np.dtype([('s', '<u2'), ('q', 'u1'), ('k', 'u1')])); row['s'] = ((si + r.random(MANY)) / S * 65536) % 65536; row['q'] = np.clip((q[qi] + (r.random(MANY) - .5) * .06) * 16, 0, 255); row['k'] = kind * 64 + size
 row.tofile(os.path.join(BAKE, 'speedway-loose.bin'))
-for n_ in ('speedway-worn.webp', 'speedway-loose.bin'): print(n_, os.path.getsize(os.path.join(BAKE, n_)) // 1024, 'KB')
+for n_ in ('speedway-worn.webp', 'speedway-ruts.bin', 'speedway-loose.bin'): print(n_, os.path.getsize(os.path.join(BAKE, n_)) // 1024, 'KB')

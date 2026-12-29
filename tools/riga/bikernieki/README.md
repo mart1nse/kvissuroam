@@ -76,7 +76,7 @@ bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit an
 - **Tyre marks on the bed** (29 Dec 2026; he: "revamp the tire marks, check the videos how they looked ... a combination of fain black rubber tire marks + then some tracks ... perhaps main place where
   the pieces of blacks lines, were the landing of the jump?", as the recordings have it): short black slabs in pairs behind the jump, a fan of thin streaks under the brakes, broken arcs and torn up grit round the bends,
   rubber just past the seams. Which lies where is `rx/marks.py` (seconds; `LOOK=x.png` a picture of them), what they are painted with `rx/markpaint.py`; `line.py`'s soft ones stay on the tarmac. A car's own marks there
-  (`LOOK.FIRM`, `firmMark` in `src/skidmarks.js`, where the world says `firmBed`) are the same kind by the same program, a slab under each tyre as it lands: nothing is swept aside on such a bed, so no ruts.
+  (`LOOK.FIRM`, `firmMark` in `src/skidmarks.js`, where the world says `firmBed`) are the same kind by the same program, a slab under each tyre as it lands (its colour from dust brown to black by how hard it slides and how much worn rubber `marks.py` laid there, `world.rubberAt`): nothing is swept aside on such a bed, so no ruts.
 - **Rules**: `src/race/bikrxrules.js` (all four wheels 0.5 m past an edge +2 s, 1.5 m +5 s, hidden gates every 10 m). Track `rx` of Riga's room. Which of the two tracks a car is on where they share the road is
   told by the way it looks (`bikRxWay`).
 - **Races** are here and not on the circuit: `src/race/bikrxrace.js` (`BIKRX_LAPS`, three; the server reads the same file). The circuit keeps its timed laps and its board.

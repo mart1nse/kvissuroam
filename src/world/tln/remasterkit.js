@@ -39,7 +39,7 @@ export function takeWalls(AREAS, walls) {
     for (const h of A.houses) {
       const [sx, sz] = h.sq ? h.sq.split('_').map(Number) : [Math.floor((h.x - G0) / S), Math.floor((h.z - G0) / S)], key = `${sx}_${sz}`, x0 = G0 + sx * S, z0 = G0 + sz * S;
       const a = (walls.sectors[key] ||= []), extra = ((walls.extra ||= {})[key] ||= {});
-      const own = { reach: h.reach || 45, ...(h.hide ? { hide: true } : { cut: cutter(A.walls, !!h.roof) }), ...(h.style === undefined ? null : { style: h.style }) };      // (style: scenery.js's kind of house, where its size said another)
+      const own = { reach: h.reach || 45, ...(h.hide ? { hide: true } : { cut: cutter(A.walls, !!h.roof) }), ...(h.style === undefined ? null : { style: h.style }), ...(h.carport ? { shelter: true } : null) };      // (carport: a bare roof on posts, which scenery.js knows apart; style: scenery.js's kind of house, where its size said another)
       let n = 0;
       // (every part of that house the map holds under the same number: the front stood before one part and the wall of the
       // other, uncut, showed through its great window: the Art Hall)

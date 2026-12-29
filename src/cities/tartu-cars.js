@@ -37,6 +37,7 @@ import { LENNUAKADEEMIA_CARS } from '../world/lennuakadeemia.js';
 import { ULENURME_KONSUM_CARS } from '../world/ulenurmekonsum.js';
 import { POOTSMANI12_CARS } from '../world/pootsmani12.js';
 import { KVISSENTALI_CARS } from '../world/kvissentalitee.js';
+import { TERMINAL_CARS } from '../world/karknaterminal.js';
 import { RONGU_CARS } from '../world/rongu/cars.js';
 export { uueturuParked } from '../race/uueturu.js';
 
@@ -79,4 +80,5 @@ export const CAR_LISTS = [
   ['pt', POOTSMANI12_CARS],
   ['rg', RONGU_CARS],
   ['kt', KVISSENTALI_CARS],
+  ['te', TERMINAL_CARS],
 ];

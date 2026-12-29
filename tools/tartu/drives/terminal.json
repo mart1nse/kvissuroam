@@ -1,0 +1,15 @@
+[
+["the glass tower stops it", -3028.2, -5942.6, -3013.4, -5963.9, {"stop": 21.5}],
+["the porch stops it", -3018.8, -5948.2, -3011.6, -5959.0, {"stop": 14}],
+["the long house's front stops it", -3006.7, -5932.5, -2991.9, -5953.9, {"stop": 21}],
+["its yellow end stops it", -2961.4, -5932.7, -2979.4, -5945.2, {"stop": 17}],
+["its back stops it", -2976.1, -5974.6, -2989.8, -5954.9, {"stop": 20}],
+["under the canopy between the pumps", -3029.3, -5938.4, -3019.3, -5952.8, {"over": 1}],
+["under the canopy past the outer pumps", -3035.9, -5943.1, -3024.5, -5959.5, {"over": 1}],
+["a pump stops it", -3035.4, -5959.3, -3022.2, -5950.2, {"stop": 14}],
+["the price sign stops it", -3001.5, -5909.4, -2991.2, -5924.2, {"stop": 14.5}],
+["over the forecourt from one way in to the other", -3011.8, -5931.9, -3057.6, -5962.4, {"over": 1}],
+["on to a bay to charge", -3041.4, -5963.9, -3035.5, -5972.5, {"over": 1}],
+["the terrace's fence stops it", -3012.9, -5985.5, -3022.6, -5971.5, {"stop": 13.5}],
+["into the back yard", -2963.7, -5953.8, -2989.7, -5974.3, {"over": 1}]
+]

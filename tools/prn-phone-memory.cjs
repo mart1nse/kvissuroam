@@ -1,5 +1,5 @@
 // What a phone holds in Pärnu (?audru=1&city=parnu): at DRIVE on the Audru circuit, round its lap, round the rallycross,
-// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [q=rich=1] [json=out.json] [city=hml|hel] [routes=helshore,helmalmi]
+// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check|centre] [q=rich=1] [json=out.json] [city=hml|hel] [routes=helshore,helmalmi]
 //
 // Martin, 9 Dec 2026: "do some extensive perf, stutter and memory tests on the pärnu tracks and the city". Needs the dev
 // server (npx vite --port 5198). The page is the perf check's phone (Chromium dressed as an iPhone 13, sideways; light
@@ -25,9 +25,9 @@ const ROUTES = require('./freeze-routes.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 // (city=hml: Hämeenlinna's centre behind ?fin=1, its town route; 21 Dec 2026)
 // (city=hel: Helsinki's centre and 18 km through the town, behind ?fin=1 too; city=riga Riga's, 26 km, behind ?riga=1; 24 Dec 2026)
-const HML = process.argv.includes('city=hml'), HEL = process.argv.includes('city=hel'), RIGA = process.argv.includes('city=riga');
-const PLACE = RIGA ? 'Bikernieki' : HEL ? 'Thunder' : HML ? 'Ahvenisto' : 'Audru';
-const TOWN = arg('routes') ? arg('routes').split(',') : RIGA ? ['rigacentre', 'rigatown'] : HEL ? ['helcentre', 'heltown'] : HML ? ['hmltown', 'hmlwide'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
+const CITY_ARG = ['hml', 'hel', 'riga'].find((c) => process.argv.includes('city=' + c)) || '';
+// (part=centre, 29 Dec 2026: what the nightly check runs of those three, 2 to 3 minutes a city: DRIVE at the circuit, then the 2 km of the centre its town drive takes)
+const CENTRE = { hml: 'hmltown', hel: 'helcity', riga: 'rigacity' };
 
 // hops along a line of [x, z]: every `every` metres, facing along it
 function hopsOf(R, every) {
@@ -47,7 +47,10 @@ function thin(R, every) {
 }
 
 // (extra: more of the address, e.g. rich=1 for the Audru circuit's trial of the richer look, 14 Dec 2026)
-async function measure({ port = 5198, part = 'both', extra = '', log = console.log } = {}) {
+async function measure({ port = 5198, part = 'both', extra = '', log = console.log, city = CITY_ARG } = {}) {
+  const HML = city === 'hml', HEL = city === 'hel', RIGA = city === 'riga';
+  const PLACE = RIGA ? 'Bikernieki' : HEL ? 'Thunder' : HML ? 'Ahvenisto' : 'Audru';
+  const TOWN = arg('routes') ? arg('routes').split(',') : RIGA ? ['rigacentre', 'rigatown'] : HEL ? ['helcentre', 'heltown'] : HML ? ['hmltown', 'hmlwide'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
   const url = `http://localhost:${port}/?gfx=auto&${RIGA ? 'riga=1&city=riga' : HEL ? 'fin=1&city=helsinki' : HML ? 'fin=1&city=hameenlinna' : 'audru=1&city=parnu'}${extra ? '&' + extra : ''}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const out = { when: new Date().toISOString(), errors: [], rows: [], read: {} };
@@ -92,6 +95,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       out.driveSpike = await p.evaluate(() => __spike);
       row(`DRIVE at the ${PLACE} start`, await take(), `   (peak in the first 5 s ${out.driveSpike})`, 'drive');
       out.canvasesAtDrive = await p.evaluate(() => __perfCanvases());
+      if (part !== 'centre') {
       const lap = await p.evaluate(() => {
         const P = __game.race().track.P, o = [];
         for (let i = 0, d = 0; i < P.length - 3; i++) {
@@ -111,16 +115,17 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       }   // (Hämeenlinna has no rallycross)
       out.tracksGlPeak = Math.max(out.read.lap.glPeak, out.read.rx?.glPeak || 0);
       out.canvasesTracks = await p.evaluate(() => __perfCanvases());
-      if (part === 'check') {
-        const hops = hopsOf(ROUTES.prnsouth, 120);
+      }
+      if (part === 'check' || part === 'centre') {
+        const hops = part === 'centre' ? hopsOf(thin(ROUTES[CENTRE[city]], 120), 120) : hopsOf(ROUTES.prnsouth, 120);
         await p.evaluate(() => __perfPeak());
         worst = await hop(hops);
-        row(`then the centre south of the bridge (${hops.length} hops)`, await take(), `   (most at a hop ${worst})`, 'centre');
+        row(`then ${part === 'centre' ? 'the city centre' : 'the centre south of the bridge'} (${hops.length} hops)`, await take(), `   (most at a hop ${worst})`, 'centre');
         out.canvasesCentre = await p.evaluate(() => __perfCanvases());
       }
       await ctx.close();
     }
-    if (part !== 'tracks' && part !== 'check') {
+    if (part !== 'tracks' && part !== 'check' && part !== 'centre') {
       const { ctx, p, take, hop } = await fresh('town');
       await p.evaluate(() => __game.startDriving());
       await p.waitForTimeout(15000);

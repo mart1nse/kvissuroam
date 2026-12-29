@@ -28,6 +28,8 @@
 //            circuit, hops round its lap and round the rallycross, then 2.1 km of hops on through the town's centre
 //            south of the bridge, all on one page (Martin, 9 Dec 2026, after that day's tests of Pärnu read fine by
 //            hand: "yes add"). What the phone holds after each and the card's peaks.
+//            And a fresh page each in Helsinki, Hämeenlinna and Riga (the same tool, part=centre): DRIVE at the circuit, then 1
+//            to 2 km of hops through the centre (Martin, 29 Dec 2026: "yes add memory in all citties").
 //            And an iPhone on a timed lap (tools/phone-lap-memory.cjs, about 7 minutes): a fresh page at Tallinn's
 //            Pirita-Kose lap and one at Pärnu's Audru circuit, DRIVE, then the car round the lap from before the line so
 //            that the game times it, and what the phone holds after the lap and the most on the way (Martin, 9 Dec
@@ -97,6 +99,8 @@
 //            And a drive through Mai and Papiniidu in Pärnu (route prnmai), as a phone alone: the blocks of flats with
 //            every house a recipe, their balconies, fences and plants near the car, which no track passes (the tenth of
 //            ten ideas after Pärnu's optimization; Martin, 23 Dec 2026: "Do 1 2 3 4 5 6 7 8 10").
+//            And the centres of Helsinki, Hämeenlinna and Riga (routes helcity, hmltown, rigacity), as a phone alone too
+//            (Martin, 29 Dec 2026: "yes add memory in all citties and driving thourhg the new towns, but do not go overboard").
 //            Why: Martin, 10 Dec 2026, "add the hitch check to all the tracks that don't have it as nightly": only
 //            Toomemägi, the Raadi stage and Pirita-Kose were driven for hitches.
 //   an old computer (light mode, the extra low setup, GRAPHICS LOW): the pieces drawn and the triangles in
@@ -258,6 +262,9 @@ const TRACK_DRIVES = [
   ['tapacross', 'tapax', 'city=tallinn', 0.4, 'Tapa autocross drive, a lap (on Tallinn\'s map)'],
   ['vantaa', 'vantaa', 'fin=1&city=helsinki', 0.4, 'Vantaa kart track drive, a lap (on Helsinki\'s map, ?fin=1)'],
   ['prnmai', 'prnmai', 'city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu)', 'phone'],
+  ['helcity', 'helcity', 'city=helsinki', 0.8, 'Helsinki centre drive, 2 km', 'phone'],
+  ['hmlcity', 'hmltown', 'city=hameenlinna', 0.8, 'Hämeenlinna centre drive, 1.1 km', 'phone'],
+  ['rigacity', 'rigacity', 'riga=1&city=riga', 0.8, 'Riga centre drive, 2 km (?riga=1)', 'phone'],
 ];
 const byDevice = ([who, , , , , only]) => [[who, ''], [who + 'Phone', ' as a phone']].filter(([, as]) => as || only !== 'phone');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
@@ -604,6 +611,16 @@ async function waitForServer(url, ms) {
       out.phone.parnu = { drive: m.read.drive || null, driveSpike: m.driveSpike, lap: m.read.lap || null, rx: m.read.rx || null, tracksGlPeak: m.tracksGlPeak, centre: m.read.centre || null };
       out.phone.parnuCanvases = m.canvasesCentre || m.canvasesTracks;
     } catch (e) { out.phone.parnu = null; console.warn('the phone pass in Pärnu failed:', e.message); }
+    // ---- the phone in Helsinki, Hämeenlinna and Riga (part=centre of the same tool, 2 to 3 minutes a city): a fresh page, DRIVE at
+    // the city's circuit, then hops of 120 m along the 2 km of the centre that its town drive takes (Martin, 29 Dec 2026; _newCitiesPhone)
+    for (const city of ['hel', 'hml', 'riga']) {
+      try {
+        const m = await prnMemory({ port: PORT, part: 'centre', city, log: () => {} });
+        for (const e of m.errors) errors.push(city + ': ' + e);
+        out.phone[city] = { drive: m.read.drive || null, driveSpike: m.driveSpike, centre: m.read.centre || null };
+        out.phone[city + 'Canvases'] = m.canvasesCentre;
+      } catch (e) { out.phone[city] = null; console.warn(`the phone pass in ${city} failed:`, e.message); }
+    }
     // ---- an iPhone on a timed lap of each city's race track (tools/phone-lap-memory.cjs, see the top): what it holds
     // after the lap and the most on the way, garbage included (Martin, 9 Dec 2026: the iPhone 13 reloading "when going
     // on the racetrack", Pirita-Kose and Audru; the first readings in tools/perf-budget.json, _lapPhone)
@@ -919,6 +936,11 @@ async function waitForServer(url, ms) {
     ['phone graphics card peak round the Audru lap and the rallycross', out.phone.parnu?.tracksGlPeak, budget.phone.prnTracksGlPeakMB],
     ["phone total after 2 km more through Pärnu's centre", out.phone.parnu?.centre?.total, budget.phone.prnCentreTotalMB],
     ["phone graphics card peak through Pärnu's centre", out.phone.parnu?.centre?.glPeak, budget.phone.prnCentreGlPeakMB],
+    ...[['hel', 'Helsinki'], ['hml', 'Hämeenlinna'], ['riga', 'Riga (?riga=1)']].flatMap(([c, name]) => [
+      [`phone total at DRIVE in ${name}`, out.phone[c]?.drive?.total, budget.phone[c + 'DriveTotalMB']],
+      [`phone total through the centre of ${name}`, out.phone[c]?.centre?.total, budget.phone[c + 'CentreTotalMB']],
+      [`phone graphics card peak through the centre of ${name}`, out.phone[c]?.centre?.glPeak, budget.phone[c + 'CentreGlPeakMB']],
+    ]),
     ['iPhone after a timed lap of Pirita-Kose (?tln=1): total', out.phone.lap?.kose?.total, budget.phone.koseLapTotalMB],
     ['iPhone on a timed lap of Pirita-Kose: the most on the way, garbage included', out.phone.lap?.kose?.most, budget.phone.koseLapMostMB],
     ["iPhone after a timed lap of Pärnu's Audru circuit: total", out.phone.lap?.audru?.total, budget.phone.audruLapTotalMB],
@@ -1244,6 +1266,7 @@ async function waitForServer(url, ms) {
   if (out.over.some((n) => n.includes('through the centre'))) console.log('biggest canvas makers after the centre:\n' + (out.phone.centreCanvases || []).join('\n'));
   if (out.over.some((n) => n.includes('Tallinn'))) console.log("biggest canvas makers after Tallinn's old town:\n" + (out.phone.tlnCanvases || []).join('\n'));
   if (out.over.some((n) => n.startsWith('phone') && (n.includes('Pärnu') || n.includes('Audru')))) console.log("biggest canvas makers after Pärnu's centre:\n" + (out.phone.parnuCanvases || []).join('\n'));
+  for (const [c, name] of [['hel', 'Helsinki'], ['hml', 'Hämeenlinna'], ['riga', 'Riga']]) if (out.over.some((n) => n.startsWith('phone') && n.includes(name))) console.log(`biggest canvas makers after the centre of ${name}:\n` + (out.phone[c + 'Canvases'] || []).join('\n'));
   if (out.over.some((n) => n.includes('Raadi stage') && n.includes('phone'))) console.log('biggest canvas makers at the Raadi stage:\n' + (out.phone.raadiCanvases || []).join('\n'));
   if (out.over.some((n) => n.startsWith('phone') && n.includes('Pirita'))) console.log('biggest canvas makers along the Pirita lap:\n' + (out.phone.piritaCanvases || []).join('\n'));
   if (out.levelTests?.length) console.log(out.levelTests.join('\n'));

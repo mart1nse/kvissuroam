@@ -417,4 +417,9 @@ ROUTES.bikrx = [...BRX1, ...BRX1];
 // the Biķernieki speedway four times round from its spawn, off the circuit's start straight (27 Dec 2026, q=riga=1&city=riga; src/race/speedway.json)
 const SPW = require('../src/race/speedway.json').pts.filter((_, i) => i % 5 === 0);
 ROUTES.speedway = [...SPW, ...SPW, ...SPW, ...SPW];
+// the first 2.1 km of Helsinki's and Riga's centres (29 Dec 2026, what the nightly check drives and measures: helcity from Parliament past the station, the Senate
+// Square and the Market Square, rigacity past the Freedom Monument and the Opera; Hämeenlinna's is hmltown, 1.1 km round its square)
+const first = (R, metres) => { let d = 0; return R.filter((q, i) => { if (i) d += Math.hypot(q[0] - R[i - 1][0], q[1] - R[i - 1][1]); return d <= metres; }); };
+ROUTES.helcity = first(ROUTES.helcentre, 2100);
+ROUTES.rigacity = first(ROUTES.rigacentre, 2100);
 module.exports = ROUTES;

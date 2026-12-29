@@ -152,7 +152,7 @@ function putBack(o) {
 const marks = new Map();        // what happened -> when it last did
 const words = (v, n) => String(v || '').replace(/[^A-Za-z ,:'-]+/g, ' ').replace(/ +/g, ' ').trim().slice(0, n).trim();      // (no figures: the same cause is one line)
 function whatWas(why, f) {
-  const card = f.progs > 0 ? `new shaders ${words((f.pnames || '').split(',')[0], 30)}`.trim() : f.tex > 0 ? 'new pictures' : f.car ? "another player's car" : '';
+  const card = f.progs > 0 ? `new shaders ${words((f.pnames || '').split(',')[0], 30)}`.trim() : f.sized > 0 ? 'the sharpness changed' : f.tex > 0 ? 'new pictures' : f.car ? "another player's car" : '';
   if (why === 'game:build') return `building: ${words(f.bwhat, 48) || 'unnamed'}`;
   if (why === 'game:draw') return `drawing: ${card || 'nothing new'}`;
   if (why === 'game:other') return f.net > f.js * 0.4 ? 'game code: messages from other players' : 'game code';

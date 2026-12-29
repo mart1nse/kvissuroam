@@ -40,6 +40,13 @@ try {
   await page.waitForTimeout(5000);
   await page.evaluate(() => { __game.place({ x: 72, z: 60, yaw: 0 }); setTimeout(function () { const t0 = performance.now(); while (performance.now() - t0 < 1700); }, 400); });
   await page.waitForTimeout(5000);
+  // (a stop in the drawing right after the frame's sharpness changed, whose pictures are made anew then)
+  await page.evaluate(() => {
+    const { scene, look } = __game, was = scene.onAfterRender; let n = 0;
+    look.scale = look.scale > 0.85 ? 0.8 : 0.95;
+    scene.onAfterRender = function (...a) { was?.apply(this, a); if (n++) return; const t0 = performance.now(); while (performance.now() - t0 < 1700); scene.onAfterRender = was; };
+  });
+  await page.waitForTimeout(5000);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('pagehide')); });
   await page.waitForTimeout(500);
   for (const q of bundles) addBundle(t, q);
@@ -47,6 +54,7 @@ try {
   console.log(had.map((k) => `     ${k}`).join('\n') || '     none');
   ok(had.some((k) => /\|building: a made up place\|/.test(k)), "the job's name is the freeze's cause");
   ok(had.some((k) => /\|page: [^|]+\|[^|]*put somewhere near/.test(k)), 'the page busy outside the frame, right after the car was put somewhere');
+  ok(had.some((k) => /\|drawing: the sharpness changed\|/.test(k)), 'a stop in the drawing right after the sharpness changed');
   const u = {};
   addBundle(u, { v: 1, city: 'rapla', frw: { 'desktop|Windows|<b>x</b>||1-3s': 1, 'desktop|Windows|building: x||1-3s': 1, 'desktop|Windows|drawing: new shaders|graphics level up, new shaders|3-10s': 2 } });
   ok(Object.keys(u.rpl.frw).length === 2, 'a made up cause is not counted');

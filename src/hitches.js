@@ -82,7 +82,7 @@ export function createHitches({ report = null } = {}) {
   // the card, the warmer, a phone's pictures sent ahead), for drawing the new shader programs or pictures in it
   function what(why, f) {
     if (why === 'build') return f.bwhat || '';
-    if (why === 'draw') return f.progs > 0 ? `${f.progs} new ${f.progs === 1 ? 'shader' : 'shaders'}${f.pnames ? `: ${f.pnames}` : ''}` : f.tex > 0 ? `${f.tex} new ${f.tex === 1 ? 'picture' : 'pictures'}` : '';
+    if (why === 'draw') return f.progs > 0 ? `${f.progs} new ${f.progs === 1 ? 'shader' : 'shaders'}${f.pnames ? `: ${f.pnames}` : ''}` : f.sized > 0 ? 'the sharpness changed' : f.tex > 0 ? `${f.tex} new ${f.tex === 1 ? 'picture' : 'pictures'}` : '';
     if (why === 'card') return after()?.[2] || '';
     return '';
   }

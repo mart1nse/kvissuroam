@@ -65,6 +65,7 @@ import { dimsOf } from './race/raplalimits.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
 import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, stickShift, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
+import { sweepTyres } from './cars/tyrewall.js';
 import { buildPlaceholder } from './cars/placeholder.js';
 import { settleWheels, settleShare } from './cars/suspension.js';
 import { createInput } from './input.js';
@@ -148,11 +149,13 @@ import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as velo
 import { VELO_RACE } from './race/veloline.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
+import { raceOn, raceGid } from './race/racelive.js';
 import { COURSE as DRAG_COURSE } from './race/dragcourse.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
+import { createDrone } from './drone.js';
 import { createCarCams } from './carcams.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
@@ -1145,7 +1148,10 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
   float hazeKnee = fract( fogFar ), hazeHold = fract( fogNear );
   if ( hazeKnee > 0.0 ) {
     float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth ), hazeTail = smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
-    fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail * ( 1.0 - hazeHold );
+    fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail * ( 1.0 - hazeHold );${RIGA && PLAIN_TONE ? `
+    // (Riga's haze goes over into Biķernieki's, whose far things end with it, src/world/riga/biklook.js: without a jump from the one form to the other)
+    float hazeAll = smoothstep( fogNear, fogFar, vFogDepth );
+    fogFactor = mix( fogFactor, mix( hazeAll, min( hazeAll, smoothstep( fogNear, fogFar, 0.7 * fogFar ) ), hazeHold ), smoothstep( 0.9, 0.948, hazeKnee ) );` : ''}
   }${PLAIN_TONE ? ` else fogFactor = mix( fogFactor, min( fogFactor, smoothstep( fogNear, fogFar, 0.7 * fogFar ) ), hazeHold );` : ''}
   // Low clouds over the trees (the look's lowc, src/lowcloud.js): what of them stands in front of this surface, in
   // their own paler colour, laid over the haze with the fog shadows' shade and rays (lcA, at the fog's last line)
@@ -1763,9 +1769,12 @@ for (const n of Object.keys(LOOK_OPTS)) lookOpts[n] = lookPairs(LOOK_OPTS[n]);
 function lookOpt(n) { const o = Object.keys(lookOpts).includes(String(n)) ? lookOpts[n] : null; if (o) lookSet(o); return !!o; }
 if (params.get('opt')) lookOpt(params.get('opt')); else if (LIGHT_LOOK) lookOpt(LOOK_START);
 newSky?.dress(lookGet, lookPut);
-lookSet(lookPairs(params.get('set')));
+// (a place in the city with a look of its own, worn by where the view is: Biķernieki's, src/world/riga/biklook.js; ?placelook=0 without. A value from the address or a slider goes before it)
 let tuneUi = null;
-if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => { tuneUi = m.createTune({ get: lookGet, put: lookPut, phone: isTouch, skies: newSky && !SKY_KEPT ? { names: newSky.names, list: parts[CITY].skyList(parts[CITY].SKY_THEMES), label: parts[CITY].SKY_THEMES ? `${CITY} THEME`.toUpperCase() : 'SKY', keep: (i) => parts[CITY].skyKeep(i, parts[CITY].SKY_FIRST) } : null }); });
+const placeLook = newSky && HAZE && parts[CITY].createBikLook && !params.get('opt') && params.get('placelook') !== '0' ? parts[CITY].createBikLook({ get: lookGet, put: lookPut, styles: newSky.styleNow, phone: isTouch, told: () => tuneUi?.show() }) : null;
+if (placeLook) newSky.styleNow.leaving = placeLook.off;
+{ const own = lookPairs(params.get('set')); lookSet(own); if (placeLook) for (const [k] of own) placeLook.free(k); }
+if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => { tuneUi = m.createTune({ get: lookGet, put: placeLook ? (k, v) => { placeLook.free(k); lookPut(k, v); } : lookPut, base: placeLook?.base, again: placeLook?.again, phone: isTouch, skies: newSky && !SKY_KEPT ? { names: newSky.names, list: parts[CITY].skyList(parts[CITY].SKY_THEMES), label: parts[CITY].SKY_THEMES ? `${CITY} THEME`.toUpperCase() : 'SKY', keep: (i) => parts[CITY].skyKeep(i, parts[CITY].SKY_FIRST) } : null }); });
 // (RICH · ON / OFF: the same spot reloaded with the richer look turned over, on a page whose address names rich; src/richflip.js)
 createRichFlip({ pose: () => (mode === 'drive' ? { x: car.x, z: car.z, yaw: car.yaw } : null), line: () => tuneUi?.text(), shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen });
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more
@@ -1808,7 +1817,7 @@ function fineStep() { FINE.value = fineTo > 0 && fineTo < 1e4 ? Math.max(1, fine
 const FAST_LOOK = params.get('fastlook') !== '0';
 function fastPut() {
   const f = FAST_LOOK ? Math.min(1, Math.max(0, (speedCut.kmh - 70) / 40)) : 0;
-  if (look) look.blurAt = 1 - f;
+  if (look) look.blurAt = (1 - f) * (1 - (drone?.mix || 0));      // (nor from the drone, whose car may be anywhere: src/drone.js)
   if (RAYS_ANEW) sunRays.fast = f;
 }
 function applyFx() {
@@ -2361,7 +2370,9 @@ const DRAG_CALL = !TARTU && !DRAG && params.get('drag') !== '0';
 let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
 if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
+let drone = null;                // the drone flown from the car (src/drone.js)
 let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
+let dragLast = null;             // the strip's last race of two as this page heard it judged, for its card (raceOf)
 let dragHist = null;             // the drag strip's last races: a chip at the strip and its tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
@@ -3188,7 +3199,7 @@ async function boot() {
   raketti = HEL && HEL_PREVIEW ? createRaketti(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), clunk: (kind, level) => audio.cover?.(kind, level) }) : null;      // Linnanmäki's tower that shoots a car up (src/world/hel/raketti.js)
   bikernieki = RIGA ? createBikernieki(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // the Biķernieki circuit's walls, fences, stands and kerbs (src/world/riga/bikernieki.js)
   bikRxHalo = RIGA ? createBikRxHalo(scene, world) : null;       // (its rallycross's glowing edges)
-  speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
+  speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset, renderer, fine: !isTouch && !xlow && !liteWhy && !LEAN && CHIP !== 'old' }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
   // its Anderson's boards open the taproom's page, counted as their own (src/world/hel/thunderads.js, 'ht')
   if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
   helMetro = HEL ? createMetro(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;             // the metro's viaduct and station over it (src/world/hel/metro.js)
@@ -3342,17 +3353,21 @@ async function boot() {
   // with it in powerful cars, a tap against a small slide turning the wheels too far. Martin: "if it has impact on current lap times,
   // then leave it", then "or perhaps yes for bigger slides only? ... and do not add that quick of a steering as ahvenisto, slighlty
   // slowe": so Rapla has WIDE, only from 20 degrees of slide on and whole from 40, and those laps are as quick as they were.
-  // ?opprate=N another figure (0: the game's own, as in every other city) and ?oppfrom=N where it begins (0: at once), in both cities whole.
+  // And all of Riga steers as Rapla, angles and quickness (`raplas`; Martin, 29 Dec 2026: "add little bit of a quicker steering to riga
+  // aswell", picked after simulated laps of Biķernieki's circuit and rallycross track: as quick as before with fewer mistakes, where
+  // the stadium area's was slower in the Carrera GT).
+  // ?opprate=N another figure (0: the game's own, as in every other city) and ?oppfrom=N where it begins (0: at once), in these cities whole.
   const QUICK = 90, WIDE = 70, WIDE_FROM = 20, fig = (k, most, d) => params.has(k) ? Math.max(0, Math.min(most, +params.get(k) || 0)) : d;
-  if (RAPLA || HML) {
-    world.oppRate = fig('opprate', 400, RAPLA ? WIDE : 0) * Math.PI / 180;
-    world.oppFrom = fig('oppfrom', 60, RAPLA ? WIDE_FROM : 0) * Math.PI / 180;
+  const raplas = RAPLA || RIGA;
+  if (raplas || HML) {
+    world.oppRate = fig('opprate', 400, raplas ? WIDE : 0) * Math.PI / 180;
+    world.oppFrom = fig('oppfrom', 60, raplas ? WIDE_FROM : 0) * Math.PI / 180;
   }
   if (params.get('opplock') !== '0') {
     const kart = { all: 60, rwd: 70, hot: 85 }, town = 50, own = ['opplock', 'rwdlock', 'hotlock'].some((k) => params.has(k));
-    const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? kart.all : town;
-    const rl = params.has('rwdlock') ? +params.get('rwdlock') : RAPLA ? kart.rwd : 0;
-    const hl = params.has('hotlock') ? +params.get('hotlock') : RAPLA ? kart.hot : 0;
+    const ol = params.has('opplock') ? +params.get('opplock') : raplas ? kart.all : town;
+    const rl = params.has('rwdlock') ? +params.get('rwdlock') : raplas ? kart.rwd : 0;
+    const hl = params.has('hotlock') ? +params.get('hotlock') : raplas ? kart.hot : 0;
     if (ol > 0) world.oppLock = ol * Math.PI / 180;
     if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
@@ -3468,10 +3483,9 @@ async function boot() {
     const a = ctl === pads.state ? pads.active : null;
     return a ? `${buttonName(a.gp, a.prof.btn.boost)} THRUST · ${buttonName(a.gp, a.prof.btn.flip)} FLIP` : 'SHIFT THRUST · X FLIP';
   } });
-  skids = createSkidMarks(world);
+  skids = createSkidMarks(world, { phone: isTouch || !!xlow });
   if (CAR_SHADE) carShade = createCarShade(scene, { phone: isTouch });
   if (carShade && TARTU) carShade.also.push(janese.bmw);
-  skids.setGrass(grassMarks);
   skids.setSun(lights.sunOffset);
   scene.add(skids.mesh);
   smoke = createSmoke(world);
@@ -3562,7 +3576,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? (dragHist?.add(m.e), drag?.heardHist(m.e)) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
+    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? (m.e?.k === 'd' && (dragLast = m.e), dragHist?.add(m.e), drag?.heardHist(m.e)) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
       : m.op === 'rpk' ? (dragRpKey = { run: String(m.run || ''), id: m.id, k: String(m.k || ''), at: performance.now() }) : drag ? drag.message(m) : dragCall?.message(m)),
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
@@ -3602,6 +3616,7 @@ async function boot() {
       return true;
     },
     onStart: (o, first) => {
+      drone?.land(true);
       if (first) {
         // your own car waits where it is, stopped; a lap or a stage run in progress ends
         car.vx = car.vy = car.yawRate = 0;
@@ -3631,6 +3646,9 @@ async function boot() {
     const r = canvas.getBoundingClientRect();
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
   };
+  // (a timed lap of the circuit begins on a clean road where a rallycross shares it: Biķernieki, Audru)
+  const lapNear = { d: Infinity, d2: Infinity, i: -1, t: 0 };
+  const onLapRoad = (x, z) => { const n = race.track.nearest(x, z, -1, 20, lapNear); return n.i >= 0 && n.d < race.track.HW[n.i] + 0.5; };
   race = createRace({
     world, scene, toast: (t, ms, o) => hud.toast(t, ms, o),
     rec: createRecorder(mp.pose),
@@ -3656,7 +3674,7 @@ async function boot() {
     onEvent: (k, cps) => {
       // (Ahvenisto: turned off onto the rallycross's gravel; the clock those watching us see goes on, it is that lap's)
       if (ways?.leaving) { if (!rx.counting) mp.lapTell('x'); stats.lap('off', cps); return; }
-      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); }
+      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); if (RIGA || PARNU) sweepTyres(world, onLapRoad); }
       if (k === 'off' || k === 'cut' || k === 'jump' || k === 'reset' || k === 'missed') mp.lapTell('x');
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)
       if (k === 'cp1') { stats.lap('cp1', carId); return; }
@@ -4019,7 +4037,7 @@ async function boot() {
     mapHits.length = 0;
     const own = ownCar();
     const players = mp.players().filter((p) => p.id !== watch?.id), rim = new Map();
-    if (watch?.view) players.push({ id: null, x: own.x, z: own.z, yaw: own.yaw, colour: '#ffd45e' });
+    if (watch?.view || drone?.on) players.push({ id: null, x: own.x, z: own.z, yaw: own.yaw, colour: '#ffd45e' });
     if (!players.length) return;
     const m = ctx.getTransform(), R = ctx.canvas.width / 2;
     const me = m.transformPoint(new DOMPoint(car.x, car.z));
@@ -4545,11 +4563,21 @@ function buildMenu() {
 // The garage of three countries over the one of before (GARAGE_MAP, src/garagemap/index.js): it is what is seen and pressed,
 // the picks go to the track picker and setCar as ever. gmPick: what was picked there since the last drive, null when
 // nothing was (DRIVE says CONTINUE then, and the car stays where it is).
+// (is there an online race on a card's track: its own room's as the race list has it, another city's as askOnline brought it; src/race/racelive.js)
+function raceOf({ city, gid }) {
+  const own = city === CITY, away = own ? null : board.racing(city);
+  if (gid === raceGid(city)) return own ? raceOn(raceMode?.view()) : !!away?.race;
+  if (gid !== 'drag') return false;
+  if (!own) return !!away?.drag;
+  // (a pair stands on its run until the two leave the strip: one just judged is over)
+  const over = dragLast && mp.serverNow() - Date.parse(dragLast.at) < 40000 ? dragLast.l.map((l) => l?.name).join() : null;
+  return !!drag?.pairs?.some((p) => p[0]?.run && p[1]?.run && p.map((l) => l.name).join() !== over);
+}
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone, calm: IOS || smallPhone,
-    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, ask: () => { board.askOnline(); board.loadOthers(); },
+    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, race: raceOf, ask: () => { board.askOnline(); board.loadOthers(); },
     onCar: (id) => setCar(id),
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
     // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)
@@ -5030,6 +5058,7 @@ function openGarage() {
   board?.hide(); optEl.classList.add('hidden');
   closeMap();
   watch?.stop();
+  drone?.land(true);
   mode = 'menu';
   input.enable(false);
   $('#menu').classList.remove('hidden');
@@ -5346,6 +5375,7 @@ function place(pose, keep = false) {
   ways?.put(keep ? 'same' : '');
   if (!keep) { veloAt = -1e9; veloRedo = false; }  // (H goes back to the velodrome only from a drive that was on it; R keeps it)
   watch?.stop();                                   // (put somewhere: back in your own car)
+  drone?.land(true);
   recNote.hide();                                  // (and the other city's record pill goes)
   const moved = Math.hypot(car.x - pose.x, car.z - pose.z);
   placedAt = performance.now();
@@ -6197,9 +6227,6 @@ touchChoice({ box: $('#opt-touch'), view: renderer.domElement, driving: () => mo
 // Tyre squeal: the modelled squeal of public/tyre-worklet.js (B) is the only one since Martin 2026-11-23 took the
 // A/B choice out of the options; ?squeal=note still brings the held note of src/audio-tyres.js back for comparing.
 audio.setSquealKind(params.get('squeal') === 'note' ? 'note' : 'real');
-// Tyre marks on grass: A, the torn soil ruts of #513, is the only look since Martin 2026-11-23 took the A/B/C
-// choice out of the options; ?grassmarks=b or c still shows the other two (tools/skid-shots.mjs, SKID_QUERY).
-const grassMarks = ['b', 'c'].includes(params.get('grassmarks')) ? params.get('grassmarks') : 'a';
 // Tyres (Martin 2026-11-23): road or gravel on every car, picked in the garage, by the tyre icon beside the
 // gear on the dial, or Y. Switched on the fly, even on the start lights or mid time attack. Starting the Raadi
 // stage fits gravel tyres and a Toomemägi race road tyres; whatever is on stays on after a lap, race or stage.
@@ -6386,7 +6413,7 @@ if (DRAG) {
 // with WASD driving the gears of a lever (the drag strip's, the MANUAL gearbox's) are E and Q (A steers there; Q, BOOST's
 // key, is read before the key list so it shifts down; a car with thrusters keeps the automatic then, see fitBox)
 addEventListener('keydown', (e) => {
-  if (e.repeat || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !(drag?.stick || car?.hand) || board.open || overlayOpen()) return;
+  if (e.repeat || drone?.on || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !(drag?.stick || car?.hand) || board.open || overlayOpen()) return;
   if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;      // (typed, in the sliders' search box: src/tune.js)
   gearBy(e.code === 'KeyE' ? 1 : -1);
   e.preventDefault();
@@ -6501,6 +6528,7 @@ if (camBtn) {
   showCamBtn();
 }
 function nextView() {
+  if (drone?.on) { drone.land(); return; }      // (a controller's button; the key itself never comes here from the drone)
   if (sideCam.side) { sideCam.off(); return; }   // (from a side view C goes back to the one it left)
   camView = VIEWS[(VIEWS.indexOf(camView) + 1) % VIEWS.length];
   if (camView === 'drone') { droneYaw = camYaw; droneDir.set(Math.sin(camYaw), -Math.cos(camYaw)); }
@@ -6508,6 +6536,30 @@ function nextView() {
   showCamBtn();
 }
 input.on('KeyC', unlessMap(nextView));
+// D (V where WASD drives): the drone, a computer's (src/drone.js). It goes up from a car that is nobody's just then: not in a race, on a stage or a drag run, on a
+// lift, under a roof; a lap that is driven is not lost to a key pressed by mistake, one that stands ends.
+drone = isTouch ? null : createDrone({ root: $('#hud'), canvas: renderer.domElement, input, busy: () => !!overlayOpen(), may: droneMay, fade: setFlyFade,
+  started: () => { sideCam.off(); if (!onLap()) return; race?.cancel('LAP CANCELLED'); rx?.teleported(); velo?.teleported(); speedLap?.teleported(); driftRuns?.off(); },
+  landed: () => { camSnap = true; } });
+const onLap = () => !!(race?.running || rx?.running || velo?.running || speedLap?.running || driftRuns?.armed);
+function droneMay() {
+  if (mode !== 'drive' || readyOn || driveBarUp || dropping || respawning || flyIn || watch?.active || !world.ready(car.x, car.z)) return false;
+  let why = '';
+  if (raceMode?.holding || raceMode?.pin || raceMode?.ghost) why = 'NO DRONE DURING A RACE';
+  else if (stageBusy() || stage?.pin || stage?.running) why = 'NO DRONE ON A STAGE RUN';
+  else if (drag && drag.phase !== 'off' && drag.phase !== 'done') why = 'NO DRONE ON THE DRAG STRIP';
+  else if (tower?.lift.carried() || teletorn?.lift?.lapOn() || skywheel?.carried() || raketti?.carried() || car.airborne || car.crash || car.rocket?.flight) why = 'NO DRONE JUST NOW';
+  else if (onLap() && car.vx * car.vx + car.vy * car.vy > 9) why = 'STOP FIRST: THE DRONE ENDS YOUR LAP';
+  else if (around(car) !== world || world.ceilAt(car.x, car.z, car.y + 0.3) < Infinity) why = 'NO ROOM FOR THE DRONE UNDER A ROOF';
+  if (why) hud.note(why, 1800);
+  return !why;
+}
+if (drone) { const up = unlessMap(() => drone.start(world, car, camYaw)); input.on('KeyD', up); input.on('KeyV', up); }
+// (what a race, a stage or a drag run takes the car for brings the view back to it)
+function droneFrame(dt, rawDt) {
+  if (drone.on && (raceMode?.holding || raceMode?.pin || stage?.pin || (drag && drag.phase !== 'off' && drag.phase !== 'done'))) drone.land(true);
+  if (drone.frame(dt, rawDt, car, camera, camLook)) { eyeOn = false; tunnel = 0; }
+}
 // how much of the chase camera's way back with speed a phone takes, in both chase views (Martin, 26 Dec 2026: "Only on mobile,
 // don't let the chase cam go out that far with speed. Reduce the max amount by 40%"); standing still it is where it was.
 // And CLOSE half of that again (the same evening: "On mobile, reduce the close camera going out with speed once more, now by 50 percent less")
@@ -7245,6 +7297,7 @@ function frame(ts) {
   elapsed += dt;
   // controllers: read every frame; one that was touched last (or chosen in the options) drives
   ctl = pads.poll(mode === 'drive' && !setup.isOpen) ? pads.state : input.state;
+  if (drone?.on) ctl = drone.drives(ctl, ctl === pads.state, car);
   setup.update();
   padMenu();
   if (!car) return;
@@ -7259,7 +7312,8 @@ function frame(ts) {
   const felt = gapFrom > quietAt && crawl < 4;
   // spectating (src/spectate.js): WV the watched car once the camera is on it, WF where the world
   // streams in (the watched car, even before that); our own car waits, stopped
-  const WV = watch?.view || null, WF = watch?.focus || car;
+  // (FD: the drone's stand-in while it flies, a car's fields at the ground under it: what goes along with the view goes with that)
+  const FD = drone?.body || null, WV = watch?.view || null, WF = watch?.focus || FD || car;
   jobs.setLive(mode === 'drive' && !dropping && !document.hidden && crawl < 4 && world.ready(WF.x, WF.z));
 
   // hold the car still while the ground under it is still loading (after a jump across the map)
@@ -7362,13 +7416,13 @@ function frame(ts) {
     // (a replay's slider being slid, src/spectate.js: nothing new is streamed in round each still frame it shows)
     const scrubbing = !!watch?.scrubbing;
     warmer.scope(() => parked.update(car, dt, scrubbing ? WF : camera.position));
-    busStops?.update(scrubbing ? WF : WV || car);
+    busStops?.update(scrubbing ? WF : WV || FD || car);
     vabadusLights.update(performance.now() / 1000);          // clock time: the lights fade at their own pace
     // The hand-made places build themselves when the car comes near. One at a time while driving: after one
     // has built (a long step), the others wait for later frames, and so does the queued work (src/jobs.js).
     // Three streets coming due in one frame used to be one freeze of their sum.
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
-    const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
+    const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : FD || car;
     if (!jobs.resting) {
       PLACES ||= RIGA ? [bikernieki, speedway, helRails, helStations, helQuays, rigaRiver, railLines, pave, roadWear, remaster, tartuParts, rigaParts, rigaOld, rigaTimber, rigaPetals, prnYards, prnGreens, trackWoods, nature, fuel, stores].filter(Boolean) : HEL ? [alive, thunder, stadiumTower, raketti, helMetro, skywheel, helRails, helStations, railLines, helTunnels, helQuays, pave, roadWear, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, nature, fuel, stores].filter(Boolean) : HML ? [alive, rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, roadWear, remaster, hmlParts, trackWoods, nature, fuel].filter(Boolean) : RAPLA ? [roadWear, tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, roadWear, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, roadWear, tartuParts, prnYards, prnGreens, centreMarks, helRails, helStations, railLines, tramTunnel, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, ferries, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, roadWear, tartuParts, tartuMarks, remaster, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, malls, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       if (driveIns && !PLACES.includes(driveIns)) PLACES.push(driveIns);
@@ -7387,11 +7441,11 @@ function frame(ts) {
       }
     }
     skids.update(car);
-    skids.updateOthers(mp.remotes(), WV || car);
+    skids.updateOthers(mp.remotes(), WV || FD || car);
     smoke.update(car, dt, mode === 'drive', mp.remotes());
   } else smoke.update(null, dt, false, mp.remotes());
-  nature?.frame(WV || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());
-  roadWear?.frame(WV || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());
+  nature?.frame(WV || FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());
+  roadWear?.frame(WV || FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());
   plumes.update(mode === 'drive' && !watch?.active ? car : null, mp.remotes(), camera.position, dt);
   // (a spectator sends no position: the others do not see the parked car meanwhile)
   const n0 = performance.now();
@@ -7406,7 +7460,7 @@ function frame(ts) {
   mp.setDriving(((mode === 'drive' && !document.hidden && !watch?.active) || !!raceMode?.holding) && !stageBusy(), stageBusy());
   mp.setWhere(document.hidden ? 'away' : watch?.active ? 'watch' : mode === 'drive' ? 'map' : 'garage', watch?.id || '');   // (the menu is the garage)
   // a car left standing with nobody at the controls: a countdown, then the garage (src/idlepark.js)
-  idlePark.update(mode === 'drive' && !watch?.active && !readyOn && !dropping && !respawning, ctl, pads.acted(), !!(raceMode?.holding || raceMode?.pin || stage?.pin || stage?.phase === 'count'),
+  idlePark.update(mode === 'drive' && !watch?.active && !readyOn && !dropping && !respawning, drone?.on ? idle : ctl, pads.acted(), !!(raceMode?.holding || raceMode?.pin || stage?.pin || stage?.phase === 'count'),
     idleAlways || !!mp?.tight || alwaysJudged(car.spec.id));
   restCheck();
   raceMode?.update(car, dt);
@@ -7506,7 +7560,7 @@ function frame(ts) {
     drag?.update(car, dt, watch?.focus);
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
     hmlTrack?.cones(watch?.focus ? null : car, dt, () => mp.players());    // (Ahvenisto's drift layout's cone)
-    hmlTrack?.litter(watch?.focus || car, watch?.focus ? null : car, dt, mp.remotes());   // (dust, rubber and stones off its line: src/race/litter.js)
+    hmlTrack?.litter(watch?.focus || FD || car, watch?.focus ? null : car, dt, mp.remotes());   // (dust, rubber and stones off its line: src/race/litter.js)
     audruPlace?.marshals(watch?.focus || car, dt, () => mp.players());   // (its marshal posts' flag panels: yellow before a stopped car)
     rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
     rplSm?.ridges(watch?.focus ? null : car, dt, () => mp.players());     // (and Rapla's supermoto loop's, inside its second bend)
@@ -7565,6 +7619,7 @@ function frame(ts) {
   const speed = Math.hypot(tg.vx, tg.vy);
   if (mode === 'drive') {
     driveCam(tg, speed, dt, rawDt, WV);
+    if (drone) droneFrame(dt, rawDt);
   } else if (intro) {
     introFocus = intro.step(dt, camPos, camLook);
     camera.position.copy(camPos);
@@ -7593,9 +7648,9 @@ function frame(ts) {
   }
 
   // ---- world updates
-  { const f = intro ? introFocus : dropTo && !watch?.active ? dropTo : WF; placeHaze(f.x, f.z); }      // (the haze of the place the map is loaded round: see HAZE)
-  portal?.frame(WV || car, dt);
-  lookFlow(dt, WV || car);
+  { const f = intro ? introFocus : dropTo && !watch?.active ? dropTo : WF; placeLook?.frame(f.x, f.z); placeHaze(f.x, f.z); }      // (the haze of the place the map is loaded round: see HAZE)
+  portal?.frame(WV || FD || car, dt);
+  lookFlow(dt, WV || FD || car);
   lookSun();
   skyRaysPut();
   mistLightPut();
@@ -7612,9 +7667,9 @@ function frame(ts) {
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (plunges !== splash) plunges?.update(RAIN && mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash || (RAIN ? plunges : null), dt);
-  if (rigaPetals) rigaPetals.drive(watch?.active ? WV || car : car, mp.remotes(), dt);
-  if (speedway) speedway.drive(watch?.active ? WV || car : car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (the speedway's loose stones: src/world/riga/speedloose.js)
-  if (thunder) thunder.drive(watch?.active ? WV || car : car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (leaves and litter along its walls, iron in its road)
+  if (rigaPetals) rigaPetals.drive(watch?.active ? WV || car : FD || car, mp.remotes(), dt);
+  if (speedway) speedway.drive(watch?.active ? WV || car : FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (the speedway's loose stones: src/world/riga/speedloose.js)
+  if (thunder) thunder.drive(watch?.active ? WV || car : FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (leaves and litter along its walls, iron in its road)
   if (rainbow) rainbow.update();
   if (LIGHT_LOOK) lowLightUpdate(camera.position, props ? props.heads : NO_HEADS, dt);
   if (lampLight) lampLight.update(camera.position, world, props ? props.heads : NO_HEADS, dt, ambience ? ambience.gust : 1);
@@ -7623,7 +7678,7 @@ function frame(ts) {
   railLines?.frame((mp ? mp.serverNow() : Date.now()) / 1000, rawDt, camera, scene.fog.far);      // (the trams and trains where they are at this second)
   carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.bodies() || NO_CARS, parked, camera.position, lights.sunOffset, sunShade(), !isTouch, model?.wheels, railLines?.under);
   if (carLights) carLightsFrame(dt);
-  sunFrame(dt, intro ? camLook : tg, intro ? null : camera);      // (the box of the sun's shadow: src/sunbox.js)
+  sunFrame(dt, intro ? camLook : FD ? drone.aim : tg, intro ? null : camera);      // (the box of the sun's shadow: src/sunbox.js)
   water.update(elapsed);
   edge.mat.uniforms.uCam.value.copy(camera.position);
   edge.mat.uniforms.uTime.value = elapsed;
@@ -7673,6 +7728,7 @@ function frame(ts) {
     // iphones might start restarting". It holds one place at a time: our own surroundings stay only until the camera
     // is on the watched car, then they are let go as after a jump across the map, and GETTING READY brings them back)
     else if (watch?.active) world.update(WF.x, WF.z, loadR(), loadR() + 500, isTouch && watch.away && !WATCH_KEEP ? null : { x: car.x, z: car.z, r: 300 });
+    else if (FD) world.update(FD.x, FD.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });      // (the drone's way: round it, and a little round the car)
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });
@@ -7698,11 +7754,11 @@ function frame(ts) {
   // (spectating: the watched car's speed, revs, street and minimap)
   const hc = watch?.view || car;
   if (hc !== car && hc.spec !== watchSpec) { watchSpec = hc.spec; hud.setCar(hc.spec); }
-  if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(hc); }
+  if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(FD && !WV ? FD : hc); }
   if (mode === 'drive') hud.needle(hc, dt);
   showPedals();
   rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff, runThrust);
-  audio.update(car, mode === 'drive' && !bigmap.isOpen && !watch?.active);
+  audio.update(car, mode === 'drive' && !bigmap.isOpen && !watch?.active && !(drone?.away > 150));      // (the drone far off: its own engine is not heard)
   audio.updateRemotes(mp.remotes(), camera, mode === 'drive' && !bigmap.isOpen);
   audio.updateSpace(around(car), car, camera, dt, mode === 'drive' && !bigmap.isOpen && !watch?.active);
 
@@ -7810,7 +7866,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),
   nature: () => nature, hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack, thunder: () => thunder?.info(), bik: () => bikernieki?.info(), rxHalo: () => bikRxHalo, speedway: () => speedway?.info(), speedLap: () => speedLap, helMetro: () => helMetro?.info(), skywheel: () => skywheel, helRails: () => helRails?.info(), railLines: () => railLines, helStations: () => helStations?.info(), helQuays: () => helQuays?.info(), helTunnels: () => helTunnels,
-  portal: () => portal, rays: () => sunRays, ways: () => ways,
+  drone: () => drone, input, portal: () => portal, rays: () => sunRays, ways: () => ways,
   hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, around(car), 1 / 60); },
@@ -7818,7 +7874,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   // time and nothing else, so a page with the Toomemägi remaster and one without can be driven the same and compared)
   step(inp = {}, n = 1) { for (let i = 0; i < n; i++) { stepCar(car, inp, around(car), 1 / 60); trackside.collide(car); props.update(car, 1 / 60); updateShelters(car, 1 / 60, audio); if (orident.info()) orident.update(car, 1 / 60, audio); if (sireli.tick) sireli.tick(car, 1 / 60, audio); updateFences(car, 1 / 60, audio); } },
   roadWear: () => roadWear,
-  temporal, wetMirror, wetStreaks, rainbow, lampLight, carLights, streetAir, ambience, drawScene, ownLight: () => ownLight, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, mapSpots: () => SPOTS, busyWhat, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  temporal, wetMirror, wetStreaks, rainbow, lampLight, carLights, streetAir, ambience, drawScene, ownLight: () => ownLight, placeLook, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, mapSpots: () => SPOTS, busyWhat, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   groupCull: () => groupCull, skins: () => skinLog, tapaCross: () => tapaCross, thunderPlace: () => thunder, raketti: () => raketti, stadiumTower: () => stadiumTower, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, ferries: () => ferries, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, driftRuns: () => driftRuns, goDrift, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, elva: () => elva, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, sunBox, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
 
 boot().then(() => { warmer.countLights(); requestAnimationFrame(frame); }).catch((err) => {

@@ -6,7 +6,7 @@
 //   node tools/bik-tyres-test.mjs [log]        (about a second)
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
-import { addTyreWall, flying, mendTyreWalls, roomTo, tickTyreWalls } from '../src/cars/tyrewall.js';
+import { addTyreWall, flying, mendTyreWalls, roomTo, sweepTyres, tickTyreWalls } from '../src/cars/tyrewall.js';
 import { BOUNCE, STACK } from '../src/world/riga/bikstack.js';
 
 const dt = 1 / 60, log = process.argv.includes('log');
@@ -69,6 +69,15 @@ for (const id of ['w201', 'gt3rs']) {
   check(`${id}: none through the fence, none past ${STACK.most} m`, all.every((r) => r.ok && !r.past && r.far <= STACK.most + 0.05), `${Math.max(...all.map((r) => r.far)).toFixed(1)} m at most`);
   check(`${id}: all lie still within 3 s of the car's going`, all.every((r) => r.rest < 3), `${Math.max(...all.map((r) => r.rest)).toFixed(1)} s`);
   check(`${id}: the garage puts them back`, all.every((r) => r.mended));
+}
+// a circuit's lap begins on a clean road (Martin, 29 Dec 2026): what lies past x 1.5 is on it, what lies before is not
+{
+  const w = ground(99), W = w.wall, road = (x) => x > 1.5, tyre = (x) => flying.push({ x, y: 0.1, z: 0, lying: true, wall: W, stack: 0, t: 0 });
+  flying.length = 0; tyre(3); tyre(1); tyre(5);
+  W.dx[4] = 4; W.tyres[4] = 2; W.lx[4] = 0.1; W.dx[9] = 0.8; W.off = false;
+  const n = sweepTyres(w, road);
+  check('a lap starts: the tyres and stacks on the road go, those beside it stay', n === 3 && flying.length === 1 && flying[0].x === 1 && W.dx[4] === 0 && W.tyres[4] === W.tyres0[4] && W.lx[4] === 0 && W.dx[9] === 0.8 && W.dirty[4] === 1);
+  flying.length = 0;
 }
 console.log(bad ? `${bad} FAILED` : 'all ok');
 process.exit(bad ? 1 : 0);

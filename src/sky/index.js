@@ -64,6 +64,8 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_mares ...)
   const want = { ccum: SKY_KEPT ? 0.9 : 0.7, calto: L.x, ccir: L.y, sky: 0, skyold: 0.6, ...look };
   // (what stands outside the sky and takes its colour from the style: main.js's `skyTonePut`, told by `tones` below)
+  // (for a place's own look, src/placelook.js: which style is on, whether it stands, and `leaving`, asked just before it changes)
+  const styleNow = { list: STYLES, get at() { return styles; }, still: () => styles.still, leaving: null };
   let told = null, again = null, heaps = 1, theme = null;
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
@@ -75,11 +77,11 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     has: (k) => (k in want && !(SKY_KEPT && k.startsWith('sky'))) || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
       if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
-      if (k === 'sky' || k === 'skyold') { const s = styles.style; styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); dreamSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
+      if (k === 'sky' || k === 'skyold') { const s = styles.style; if (k === 'sky' && Math.round(v) !== s) styleNow.leaving?.(); styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); dreamSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
       want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum * heaps; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
     },
     // the styles' names, and who is told of their colours: change(tone) as they move, settled() when they stand
-    names: STYLES.map((s) => s.name), styles,
+    names: STYLES.map((s) => s.name), styles, styleNow,
     tones(change, settled) { told = change; again = settled; styles.tell(); },
     // what a style changes outside the sky (its `look`, themes.js): the page's values by name, to read and to put; hand(name): somebody puts one himself
     dress(get, put) { theme = createThemeLook(get, put); theme.wear(styles.style, false); if (STYLES[styles.style].look) styles.again(); },

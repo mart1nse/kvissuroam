@@ -40,6 +40,7 @@ export { createLampLight } from '../lamplight.js';
 // (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)
 export { createAlive } from '../world/alive.js';
 export { createBikernieki } from '../world/riga/bikernieki.js';
+export { createBikLook } from '../world/riga/biklook.js';          // (and its own look, worn round it: Martin, 29 Dec 2026)
 // (its rallycross: the timed lap, and the course of Riga's races; Martin, 27 Dec 2026)
 export { BIKRX_RX, bikRxWay } from '../race/bikrxrules.js';
 export { BIKRX_LAP, BIKRX_LAPS } from '../race/bikrxrace.js';

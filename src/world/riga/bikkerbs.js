@@ -9,6 +9,7 @@ import { cutSquares } from '../cutsquares.js';
 import { slimNormals } from '../slim.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { DATA } from '../../city.js';
+import { addRattle, RIB } from '../../race/rattle.js';
 import { CIRCUIT, PACKED, RXT } from './biktrack.js';
 import PLAN from './bikernieki-plan.json';
 import RALLY from './bikrx-plan.json';
@@ -71,8 +72,12 @@ function pieceAt(K, j0, j1, x, z) {
   return best;
 }
 
-// into the physics, as the page starts
+// into the physics, as the page starts: the bumps under the wheels, and the tyres' sound on them (src/race/rattle.js)
 export function kerbBumps(world) {
+  for (const K of KERBS) for (let j = 0; j < K.n; j = Math.min(K.n, j + 2)) {
+    const e = Math.min(K.n, j + 2), at = (i, d) => [K.X[i] + K.OX[i] * d, K.Z[i] + K.OZ[i] * d];
+    addRattle([at(j, K.begins - 0.1), at(j, K.begins + wideAt(K, K.M[j]) + 0.05), at(e, K.begins + wideAt(K, K.M[e]) + 0.05), at(e, K.begins - 0.1)], RIB);
+  }
   for (const K of KERBS) for (let j0 = 0; j0 < K.n; j0 += PIECE) {
     const j1 = Math.min(K.n, j0 + PIECE), far = K.ends + BACK;
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;

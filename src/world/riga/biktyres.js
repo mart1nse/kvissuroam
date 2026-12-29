@@ -7,7 +7,7 @@
 // Drawn as copies, a stretch of a row at a time: Blender's three stacks near the car, one plain column past that, whose shadow is both's. Only what
 // moved is written again; nothing runs while all of them stand.
 import * as THREE from 'three';
-import { addTyreWall, flying, mendTyreWalls, roomTo, tickTyreWalls } from '../../cars/tyrewall.js';
+import { addTyreWall, flying, mendTyreWalls, pickUpTyres, roomTo, tickTyreWalls } from '../../cars/tyrewall.js';
 import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { bakedCopies, bakeMat } from '../tln/bake.js';
@@ -174,6 +174,8 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
     for (const R of risen) {
       const W = R.row.W;
       if (from === 0) mendTyreWalls(world, W);
+      // (down again: the tyres knocked off them go too, or they lie on the circuit's straight for good)
+      if (up === 0) pickUpTyres((T) => T.wall === W);
       W.off = up < 0.5;
       W.dirty.fill(1); W.anyDirty = true;
       for (const m of R.all) m.count = up > 0 ? m.userData.copies : 0;

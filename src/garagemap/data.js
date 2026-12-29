@@ -9,7 +9,7 @@ const BASE = import.meta.env.BASE_URL;
 export const esc = escapeHtml;
 // rec(t), mine(t): { ms, name, car } or null; on(city): how many are in its room, null while nobody knows; small: a phone, tight: one short of memory, calm: nothing fades or
 // is painted again and again (row.css, its end)
-export const HOOK = { rec: () => null, mine: () => null, on: () => null, small: false, tight: false, calm: false };
+export const HOOK = { rec: () => null, mine: () => null, on: () => null, race: () => false, small: false, tight: false, calm: false };
 
 export const COUNTRY = { ee: { name: 'EESTI', en: 'Estonia', c: '#6fd6ff' }, fi: { name: 'SUOMI', en: 'Finland', c: '#8dffd0' }, lv: { name: 'LATVIJA', en: 'Latvia', c: '#ff9ecb' } };
 // c: every city has a shade of its own within its country's colour. at: where it stands on the map of src/race/wheregeo.js
@@ -70,6 +70,10 @@ export const flag = (cc) => `<i class="flag ${cc}" role="img" aria-label="${COUN
 export const time = (t, ms) => (t.gid === 'drag' ? (ms / 1000).toFixed(3) : t.gid === 'velo' ? fmtTime(ms / 1000, 3) : fmtTime(ms / 1000));
 // how many are in a city's room now, as words; written again every few seconds into whatever has data-on
 export const onNow = (c) => HOOK.on(c), onText = (c) => { const n = onNow(c); return n ? `${n} online` : ''; };
+// (a race on the card's track just now, and nothing where there is none; src/race/racelive.js)
+export const raceText = (t) => (HOOK.race(t) ? 'Race on' : '');
+// (and under how many are online in a city, while any of its tracks has one)
+export const raceIn = (c) => (Object.values(T).some((t) => t.city === c && !t.drift && HOOK.race(t)) ? 'Race on' : '');
 export const live = (c) => `<span class="live" data-on="${c}"></span>`;
 export const pic = (name, cls = 'pic') => `<img class="${cls}" src="${BASE}garage/${name}.jpg" alt="" draggable="false">`;
 export const src = (name) => `${BASE}garage/${name}.jpg`;

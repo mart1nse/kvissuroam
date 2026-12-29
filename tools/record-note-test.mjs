@@ -256,7 +256,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   await p.evaluate(() => __game.board().askOnline(true));
   await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 12000 }).catch(() => {});
   let s = await pill(p);
-  check(`race won, ${kind}: shown, inside the screen, not cut`, s.on && s.t.includes('TALLINN') && s.t.includes('VELODROME RACE OF 6 WON BY ELVAJONN') && s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, `${s.t} ${JSON.stringify(s)}`);
+  check(`race won, ${kind}: shown, inside the screen, not cut`, s.on && s.t === 'TALLINNVELODROME RACE WON BY ELVAJONN' && s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, `${s.t} ${JSON.stringify(s)}`);
   await p.waitForTimeout(400);
   await shot(p, `race-won-${kind.replace(' ', '-')}`);
   await p.waitForTimeout(6500);

@@ -65,6 +65,7 @@ const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 import { heldToLine, paceOf, LINE_ROOMS } from './seenline.js';
 import { DriftRuns } from './driftruns.js';
+import { raceNews, dragNews } from '../src/race/racelive.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
 // within 0.6 s, the page's being up to the crashes' penalty seconds later (it counts them as they happen)
@@ -1046,6 +1047,10 @@ export class Lobby extends DurableObject {
     if (keys.length) this.sql.exec('INSERT OR REPLACE INTO drag_rp (id, at, keys, data) VALUES (?, ?, ?, NULL)', id, Date.now(), keys.join(','));
     this.broadcast({ t: 'drag', op: 'hist', e: { id, ...e } });
     return id;
+  }
+  dragLive(now) {
+    const row = this.sql.exec("SELECT data FROM drag_hist WHERE json_extract(data, '$.k') = 'd' ORDER BY id DESC LIMIT 1").toArray()[0];
+    return dragNews(this.drag.pairs.some((p) => p.l.every((l) => l?.run?.startsWith('d') && !l.kept)), row ? JSON.parse(row.data) : null, now);
   }
   dragHistList() {
     const rp = new Set(this.sql.exec('SELECT id FROM drag_rp WHERE data IS NOT NULL').toArray().map((r) => r.id));
@@ -2569,6 +2574,8 @@ export class Lobby extends DurableObject {
       this.waitClean(now);
       const cap = Math.max(1, Math.min(MAX_SOCKETS, Number(this.env?.MAX_ONLINE) || MAX_SOCKETS));
       return json({ now, total: players.length, here: players.length - (at.away || 0), rec: this.outright(), drv: players.filter((p) => p.drv).length, at, waiting: this.waiting.size, queue: ((q) => q.list.length + q.added)(this.queue(now)), cap, players: players.slice(0, lim), more: Math.max(0, players.length - lim),
+        // (what a race here says on its track's card in the other cities' garages, src/race/racelive.js)
+        live: { race: raceNews({ ...race.s, on }, now), drag: this.dragLive(now) },
         race: on ? { phase: ph, racers: race.s.racers.length, racing: race.active().filter((r) => r.ms == null).length, finished: race.finished().length, green: race.s.tGreen } : null });
     }
 

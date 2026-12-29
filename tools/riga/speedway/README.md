@@ -18,7 +18,7 @@ Frame as the city's: x = E - 506000, z = 312000 - N (EPSG:3059). `edges.json`: b
 2. `ground.py <heights.npz>` (the circuit's half metre laser grid, in the project's folder): banking, concrete, surfaces, trees and blocks out of the way. Safe to run again.
 3. `paint.py` (with a file name it only makes a picture to look at): the two photo tiles, then their KTX2: copy the two JPGs with `meta.json` into an empty `ortho` folder,
    `BASISU=<basisu> node tools/bake/ortho-ktx2.mjs <that folder>`, and copy the two `.ktx2` back.
-4. `blender/speedstands.py`, `speedthings.py`, `shale.py` -> `public/data/riga/bake/speedway*`
+4. `blender/speedstands.py`, `speedthings.py`, `shale.py`, `worn.py` -> `public/data/riga/bake/speedway*`
 5. `plan.py` -> `src/world/riga/speedway-plan.json`: every bay, thing and box. It stops if one stands in another.
 
 After a new bake of the two squares, or the circuit's `again.sh`: 2 and 3 once more, last.

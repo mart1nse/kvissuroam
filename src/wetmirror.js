@@ -28,14 +28,18 @@ out vec4 outColor;
 vec3 lit(vec3 c) { return c * c * 8.0; }
 vec3 put(vec3 c) { return sqrt(clamp(c * 0.125, 0.0, 1.0)); }
 `;
-const STEPS = 18, CARS = 2;
+const STEPS = 20, CARS = 2;
 const WALK = HEAD + /* glsl */ `
 uniform sampler2D tNow, tNoise;
 uniform highp sampler2D tDepth;
 uniform samplerCube tRound, tRoundWas;
+<<<<<<< Updated upstream
 uniform float uFade, uGain, uTurn, uTime;
 uniform sampler2D tWorld;             // the cars' lamps' light on what the frame shows (src/cars/worldlamps.js), and whether there is any
 uniform float uWorld;
+=======
+uniform float uFade, uGain, uTime;
+>>>>>>> Stashed changes
 uniform vec2 uSize, uHalf;
 uniform mat4 uInv, uProj, uEye;       // the screen to the camera's space, that to the screen, that to the world
 uniform int uCars;                    // the cars near the camera: the camera's space to each one's own, and its box there
@@ -45,12 +49,15 @@ vec3 spotAt(vec2 uv, float z) { vec4 e = uInv * vec4(uv * 2.0 - 1.0, z * 2.0 - 1
 float farAt(vec2 uv) { return -spotAt(uv, textureLod(tDepth, uv, 0.0).r).z; }
 // the frame's own values back to light, what is near the screen's white far over it: a lamp, a lit window, the sun's edge of a cloud
 vec3 light(vec3 c) { c = pow(c, vec3(2.2)); return c / max(1.0 - 0.84 * max(c.r, max(c.g, c.b)), 0.14); }
+// (how far over the mirroring spot stands what is seen at uv: seen nearly flat one dot further on the same ground is half a metre further off, so the way took
+// the paving itself for what it met, now and then, and the foot of every wall far off flickered; 30 Dec 2026, Martin, by Riga's Opera: "some flickering")
+float over(vec2 uv, vec3 c) { return dot(vec3(uEye[0].y, uEye[1].y, uEye[2].y), spotAt(uv, textureLod(tDepth, uv, 0.0).r) - c); }
 void main() {
   float wet = 1.0 - textureLod(tNow, vUv, 0.0).a;
   if (wet < 0.004) { outColor = vec4(0.0); return; }
   float z = textureLod(tDepth, vUv, 0.0).r;
   vec3 c = spotAt(vUv, z);
-  float d = length(c), n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn);
+  float d = length(c), n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (z > 0.99999 || d > 260.0) { outColor = vec4(0.0); return; }
   vec3 w = (uEye * vec4(c, 1.0)).xyz, v = mat3(uEye) * (c / d);
   if (v.y > -0.004) { outColor = vec4(0.0); return; }
@@ -59,11 +66,11 @@ void main() {
   vec2 lean = vec2(textureLod(tNoise, w.xz * 0.0197, 0.0).r, textureLod(tNoise, w.zx * 0.0223 + 0.31, 0.0).r) - 0.75;
   vec3 n = vec3(lean.x, 0.0, lean.y) * mix(0.10, 0.012, pool) * (1.0 - smoothstep(18.0, 60.0, d));
   // the last drops off the eaves: a ring now and then on standing water (one place in a square of 0.8 m, each at its own time)
-  if (pool > 0.0 && d < 26.0) {
+  if (pool > 0.0 && d < 12.0) {
     vec2 g = w.xz / 0.8, id = floor(g);
     vec2 h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5453);
     float t = fract(uTime * (0.16 + 0.12 * h.x) + h.y), r = length(fract(g) - 0.3 - 0.4 * h) * 0.8, x = (r - 0.36 * t * 1.6) * 34.0;
-    if (h.x > 0.45 && t < 0.62) n.xz += normalize(fract(g) - 0.3 - 0.4 * h + 1e-4) * cos(x) * exp(-0.12 * x * x) * 0.16 * (1.0 - t / 0.62) * pool * (1.0 - smoothstep(14.0, 26.0, d));
+    if (h.x > 0.45 && t < 0.62) n.xz += normalize(fract(g) - 0.3 - 0.4 * h + 1e-4) * cos(x) * exp(-0.12 * x * x) * 0.16 * (1.0 - t / 0.62) * pool * (1.0 - smoothstep(5.0, 12.0, d));
   }
   n = normalize(vec3(n.x, 1.0, n.z));
   vec3 rw = reflect(v, n);
@@ -78,9 +85,9 @@ void main() {
     if (t2 > t3 && t3 < car.x) car = vec2(t3, t2);
   }
   // the walk: each step a third longer than the one before
-  float t0 = 0.0, t1 = (0.12 + 0.012 * d) * (0.7 + 0.6 * n1), hit = -1.0, gone = 0.0;
-  float before = -1.0;
-  vec2 at = vUv;
+  float t0 = 0.0, t1 = (0.06 + 0.006 * d) * (0.7 + 0.6 * n1), hit = -1.0, gone = 0.0;
+  float low = 0.03 + 0.003 * d;
+  vec2 at = vUv, back = vec2(-1.0);      // (back: where it first went behind something: what is shown if it meets nothing at all)
   for (int i = 0; i < ${STEPS}; i++) {
     vec3 p = c + r * t1;
     if (p.z > -0.3) { gone = 1.0; break; }
@@ -88,7 +95,7 @@ void main() {
     vec2 uv = s.xy / s.w * 0.5 + 0.5;
     if (uv.y > 1.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0) { gone = 1.0; break; }
     float dz = -p.z - farAt(uv);
-    if (dz > 0.0) {
+    if (dz > 0.0 && over(uv, c) > low) {
       // (behind what is seen there: where between this step and the last did it go in? Twice as fine four times over)
       float a = t0, b = t1;
       vec2 u2 = uv;
@@ -99,15 +106,17 @@ void main() {
         vec4 e = uProj * vec4(q, 1.0);
         vec2 um = e.xy / e.w * 0.5 + 0.5;
         float dk = -q.z - farAt(um);
-        if (dk > 0.0) { b = m; u2 = um; dm = dk; } else a = m;
+        if (dk > 0.0 && over(um, c) > low) { b = m; u2 = um; dm = dk; } else a = m;
       }
       // (behind a car or a post and not in it: go on)
-      if (dm < 0.12 + 0.02 * -p.z + 0.3 * (b - a)) { hit = b; at = u2; break; }
+      if (dm < 0.12 + 0.02 * -p.z + 0.3 * (b - a) + low / rw.y) { hit = b; at = u2; break; }
+      if (back.x < 0.0) back = u2;
     }
     at = uv;
     t0 = t1; t1 = t1 * 1.36 + 0.04;
     if (t0 < car.y && t1 > car.x) t1 = min(t1, max(t0, car.x) + 0.24);
   }
+  if (hit < 0.0 && gone < 0.5 && back.x >= 0.0) at = back;
   vec3 roundC = vec3(0.0);
   float seen = 0.0;
   if (hit > 0.0 || gone < 0.5) seen = smoothstep(0.0, 0.05, at.x) * smoothstep(0.0, 0.05, 1.0 - at.x) * smoothstep(0.0, 0.10, 1.0 - at.y);
@@ -124,7 +133,7 @@ void main() {
     col = mix(roundC, l, seen);
   }
   float hd = hit > 0.0 ? hit : 400.0;
-  outColor = vec4(put(col), max(0.02, hd / (hd + d)));
+  outColor = vec4(put(col), max(0.09, hd / (hd + d)));
 }
 `;
 // along the screen's height: `uStep` 1/7 of the smear first, then all of it. The last one works out what is to be laid over the frame.
@@ -159,7 +168,11 @@ void main() {
   ${last ? /* glsl */ `
   // (standing water keeps the clear picture)
   float pool = smoothstep(0.72, 0.92, wet);
-  vec3 col = mix(s, lit(textureLod(tClear, vUv, 0.0).rgb), pool);
+  // (four of its dots: by itself one was a wall in one frame and the night beside it in the next)
+  vec3 calm = vec3(0.0);
+  float cw = 0.0;
+  for (int i = 0; i < 4; i++) { vec4 q = textureLod(tClear, vUv + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * 1.2 / uHalf, 0.0); float o = q.a > 0.0 ? 1.0 : 0.0; calm += lit(q.rgb) * o; cw += o; }
+  vec3 col = cw > 0.0 ? mix(s, calm / cw, pool) : s;
   vec3 v = mat3(uEye) * normalize(e.xyz / e.w);
   // as water gives light back: hardly any seen from above, nearly all seen flat
   float f = 1.0 - clamp(-v.y, 0.0, 1.0);

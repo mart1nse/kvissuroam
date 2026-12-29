@@ -301,6 +301,9 @@ line and again before the PR. The sections under it say why and how; this is wha
     simulated phone that warms up (`node tools/cool-test.mjs`) has fewer late ones with it, no real phone has been tried yet.
   - A circuit saved ready-built was weighed and not made: building Ahvenisto's is some 2 s of the 25 s an old computer is busy after the start, and
     its shapes would be several MB to fetch. What a build asks thousands of times (`near` in `src/world/hml/tarmac.js`) goes over plain typed lists instead.
+- A file that does not come is asked for again (`src/surefetch.js`; `?surefetch=0`; 29 Dec 2026, Martin, in Helsinki: "parts of the city it seems were never built, also car sound was from build 1"). Each file was asked for
+  once and what failed stayed away for the visit: ten lost seconds were a start without a house. The page's own `fetch`, `new Image()` and three.js's loaders ask again by themselves now, for two minutes, so new code needs nothing for it; a
+  worker that fetches imports that file first, a sound's worklet comes by `sureModule`. A 404 stays an answer. `node tools/lost-files-test.mjs [q=city=...]` (dev server, a minute).
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are

@@ -5,6 +5,7 @@
 // do not need it): their motor whine and tyres sound as they did before it.
 // Combustion engines run through the engine synthesiser worklet (public/engine-worklet.js, tuned per car
 // in src/engine-sounds.js); the old two-oscillator buzz stays as the fallback where worklets are missing.
+import { sureModule } from './surefetch.js';
 import { ENGINE_SOUNDS } from './engine-sounds.js';
 import { createSpace, chaseBack, revRoom } from './audio-space.js';
 import { blowOff, shiftBlowOff } from './audio-turbo.js';
@@ -136,7 +137,8 @@ export function createAudio() {
 
   function loadSynth() {
     if (!ctx.audioWorklet || typeof AudioWorkletNode !== 'function') return;
-    ctx.audioWorklet.addModule(`${import.meta.env.BASE_URL}engine-worklet.js`).then(() => {
+    sureModule(ctx, `${import.meta.env.BASE_URL}engine-worklet.js`).then((ok) => {      // (until it is in, and where it never comes: the plain sound of the first builds)
+      if (!ok) return;
       workletReady = true;
       synth = new AudioWorkletNode(ctx, 'engine-sound', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
       // (our own engine tells of its anti-lag bangs, cfg.antilag: each big one is seen as a flame, smoke.js)
@@ -1019,6 +1021,8 @@ export function createAudio() {
     // (and whether its suction fans, src/audio-fan.js, have been made)
     get fanOn() { return !!fan; },
     get ownOn() { return ownOn; },
+    // (for tests: the engine is the modelled one, not the plain loop it starts with)
+    synthOn: () => !!synth,
     // (for tests: which other cars have a voice, how far off they are and how loud)
     get remoteVoices() { return voices.filter((v) => v.id !== null).map((v) => ({ id: v.id, car: v.carId, d: v.d, gain: v.out.gain.value, delay: v.delay.delayTime.value, pan: v.pan?.pan.value, synth: !!v.synth, motor: v.motor?.kind || null, fan: !!v.fan, node: v.out })); },
   };

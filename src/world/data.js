@@ -499,7 +499,7 @@ export async function loadWorldData(onProgress = () => {}) {
         yield* done();
         resolve();
       }, 'carve'));
-    }, (err) => { loading--; s.state = 'failed'; console.warn(err); });
+    }, (err) => { loading--; s.state = 'failed'; s.askAt = performance.now() + 10000; console.warn(err); });
     return s.promise;
   }
 
@@ -1278,7 +1278,7 @@ export async function loadWorldData(onProgress = () => {}) {
         // (its roofs for a car made in the queue before the car stands at a wall there, which made them at once: 60 ms by
         // Vabaduse väljak's houses, 23 Dec 2026)
         if (s.state === 'ready' && s.d < 60 && !s.rtris && !s.rjob && s.buildings) roofTris(s, false);
-        if (s.state === 'idle' && d < rLoad) want.push(s);
+        if ((s.state === 'idle' || (s.state === 'failed' && performance.now() > s.askAt)) && d < rLoad) want.push(s);      // (one that did not come: again after 10 s)
         else if (s.state === 'ready' && d > rKeep && !held(s, hold) && !(keepOnly && along && s.alongD < rLoad)) unload(s);
       }
       want.sort((a, b) => a.pri - b.pri || a.d - b.d);

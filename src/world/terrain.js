@@ -2423,7 +2423,7 @@ export function createTerrain(world, renderer, opts) {
           occlude(km, mesh);                         // (10 cm over the tile: inside its box)
           mesh.userData.kerb = km;
         }
-        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, early: null, askedAt: 0, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, half: tile / 2, gone: false };
+        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, early: null, askedAt: 0, askAt: Infinity, lost: -1, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, half: tile / 2, gone: false };
         s.chunks.push(ch);
         chunks.add(ch);
         if (cut) geo.userData.ownUv = true;
@@ -2506,10 +2506,7 @@ export function createTerrain(world, renderer, opts) {
       // (the packed levels are dropped once sent: only the card's copy is kept, as cardOnlyPhoto does for a bitmap)
       tex.onUpdate = () => { tex.onUpdate = null; for (const m of tex.mipmaps) m.data = null; };
       done(tex);
-    }, undefined, (err) => {
-      if (++ktxFails >= 3) { console.warn('ground photos: KTX2 failed three times, JPGs from now on', err); ktx = false; }
-      fail(err);
-    });
+    }, undefined, fail);
   }
   // The far ground's overview packed too, on a computer (the same evening): Tartu's 3024 x 4292 JPG was 69 MB on the
   // card with its mipmaps and unpacked on the page at start, its 4096 x 4096 KTX2 is 22 (made square in a power of
@@ -2525,7 +2522,14 @@ export function createTerrain(world, renderer, opts) {
   }
   if (!small) farPhoto();
   function loadPhoto(url, done, fail) {
-    if (ktx !== false && ktxLoader()) { loadPacked(url, done, () => loadJpg(url, done, fail)); return; }
+    if (ktx !== false && ktxLoader()) { 
+      // (counted only where the JPG does come: a line that is down says nothing of the packed files)
+      loadPacked(url, done, (err) => loadJpg(url, (tex) => {
+        if (++ktxFails >= 3 && ktx !== false) { console.warn('ground photos: KTX2 failed three times, JPGs from now on', err); ktx = false; }
+        done(tex);
+      }, fail));
+      return;
+    }
     loadJpg(url, done, fail);
   }
   function loadJpg(url, done, fail) {
@@ -2589,6 +2593,9 @@ export function createTerrain(world, renderer, opts) {
     }, 'ground tile, its photo on the way');
   }
   function dropEarly(ch) { if (ch.early && ch.early !== true) ch.early.dispose(); ch.early = null; }
+  // (a photo that did not come is asked for again later, 5 s and then twice as long each time, a minute at most: one lost line left the ground
+  // pale for the whole visit, 29 Dec 2026)
+  const later = (ch) => performance.now() + Math.min(60000, 5000 * 2 ** (ch.lost = Math.min(9, ch.lost + 1)));
   function load(ch) {
     ch.state = 'loading'; ch.askedAt = performance.now();
     loading++;
@@ -2621,7 +2628,7 @@ export function createTerrain(world, renderer, opts) {
         ch.state = 'hi';
         dropEarly(ch);
       }, 'ground tile');
-    }, () => { loading--; ch.state = 'failed'; });
+    }, () => { loading--; ch.state = 'failed'; ch.askAt = later(ch); });
   }
   // extra-sharp version of a tile, swapped in only close to the camera
   function loadX(ch) {
@@ -2640,7 +2647,7 @@ export function createTerrain(world, renderer, opts) {
         setMat(ch, ch.matX);
         ch.xstate = 'on';
       }, 'sharp tile');
-    }, () => { loading--; ch.xstate = 'failed'; });
+    }, () => { loading--; ch.xstate = 'failed'; ch.askAt = later(ch); });
   }
   function dropX(ch) {
     if (ch.matX) { setMat(ch, ch.matHi || matLow); ch.matX.map.dispose(); ch.matX.dispose(); ch.matX = null; }
@@ -2658,6 +2665,7 @@ export function createTerrain(world, renderer, opts) {
     heldWait = nearWait = 0;
     for (const ch of chunks) {
       ch.d = Math.hypot(ch.cx - camPos.x, ch.cz - camPos.z);
+      if (now > ch.askAt) { ch.askAt = Infinity; if (ch.state === 'failed') ch.state = 'low'; if (ch.xstate === 'failed') ch.xstate = 'none'; }
       if (hold && ch.holdFor !== hold) {
         // (as far as the camera loads sharp ground, unless the hold says less: the tiles a drive along the points loads)
         const r = hold.r ?? rHi;
@@ -2705,7 +2713,7 @@ export function createTerrain(world, renderer, opts) {
     LOD4 = Math.min(LOD4_AT, Math.max(460, end * 1.1));
   }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
-  return { group, update, lod, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, setReach, farPhoto, pending: () => (slowLine ? nearWait : loading + heldWait), held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
+  return { group, update, lod, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, setReach, farPhoto, pending: () => (slowLine ? nearWait : loading + heldWait), tiles: () => chunks, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
 }
 
 // The triangles from vertex v0 on (a bump's rounded top, world.bumpTops smoothFrom): each corner the mean of the normals of

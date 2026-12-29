@@ -135,9 +135,9 @@ const VERT = /* glsl */ `
 #include <fog_pars_vertex>
 attribute vec4 tint;
 attribute vec4 look;
-attribute vec3 slip;
+attribute vec4 slip;
 attribute vec4 torn;
-varying vec3 vSlip;
+varying vec4 vSlip;
 varying vec4 vTurf;
 varying vec2 vUv;
 varying vec4 vTint;
@@ -159,7 +159,7 @@ const FRAG = /* glsl */ `
 #include <fog_pars_fragment>
 uniform sampler2D map;
 uniform vec3 sunDir;
-varying vec3 vSlip;
+varying vec4 vSlip;
 varying vec4 vTurf;
 varying vec2 vUv;
 varying vec4 vTint;
@@ -176,7 +176,7 @@ float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1
 uniform sampler2D turf;
 #define TH ${(1 / TK).toFixed(3)}
 float bare(float x, float g, float tear, float w) { float e = abs(x) / (TH * 1.12); return smoothstep(-w, w, tear * 1.2 - 0.08 - 0.86 * g - 0.42 * e * e * e); }
-vec3 turfMark(float press, vec4 T, vec3 S) {
+vec3 turfMark(float press, vec4 T, vec3 S, float grey) {
   float x = vUv.x * 2.0 - 1.0, ax = abs(x), side = S.x * sign(x);
   float far = clamp(fwidth(vUv.x) * 9.0 - 0.12, 0.0, 1.0), w = mix(0.07, 0.45, far);
   vec2 p = vec2(vUv.x, vUv.y * ${(TILE / TURF_L).toFixed(4)}), to = S.yz * (0.014 + 0.036 * T.y);
@@ -186,14 +186,16 @@ vec3 turfMark(float press, vec4 T, vec3 S) {
   float soil = bare(xc, t.g, T.x, w), there = bare(xc + 2.0 * to.x, lit.g, T.x, w);
   // the grass: laid along the way the tyre went, a shade darker, its blades told apart; and what was torn loose, dry, lying over it
   float band = 1.0 - smoothstep(TH * 0.7, TH * 1.3, ax + (t.g - 0.5) * 0.24);
-  vec3 f = mix(vec3(1.0), vec3(0.64, 0.68, 0.55) + (t.b - 0.42) * vec3(0.75, 0.72, 0.5), press * band);
+  vec3 f = mix(vec3(1.0), mix(vec3(0.64, 0.68, 0.55), vec3(0.74, 0.72, 0.7), grey) + (t.b - 0.42) * vec3(0.75, 0.72, 0.5), press * band);
   float loose = T.z * smoothstep(0.38, 0.72, t.b + 0.3 * (0.5 - t.g)) * (1.0 - smoothstep(TH * 1.1, TH * (2.0 + 0.6 * side), ax));
   f *= mix(vec3(1.0), vec3(1.42, 1.16, 0.95), loose);
   // earth rubbed into the blades that still stand by it
-  f *= mix(vec3(1.0), vec3(0.66, 0.6, 0.52), 0.85 * bare(xc, t.g * 0.6 + 0.2, T.x, 0.38));
+  f *= mix(vec3(1.0), vec3(0.66, 0.6, 0.52), (0.85 - 0.7 * grey) * bare(xc, t.g * 0.6 + 0.2, T.x, 0.38));
   f *= 1.0 + 0.16 * (1.0 - soil) * there * (1.0 - far);                 // (the turf's edge that the sun meets)
   // the soil: crumbs and clods lit from the sun's side, in the shade of the turf's edge where it lies deep
   vec3 earth = mix(vec3(0.58, 0.47, 0.38), vec3(1.24, 1.0, 0.8), T.w) * (0.6 + 0.78 * t.r);
+  // (grey, dry ground has no fresh earth to show: its own dust, scuffed pale and a little uneven)
+  earth = mix(earth, vec3(1.13, 1.08, 1.02) * (0.68 + 0.62 * t.r), 0.88 * grey);
   float rise = clamp((t.r - lit.r) * 2.4, -0.5, 0.6) * (1.0 - far);
   vec3 dug = earth * (1.0 + rise) * (1.0 - 0.14 * T.y) * (1.0 - (0.2 + 0.35 * T.y) * (1.0 - there));
   // (and grass torn off lies on it, dry)
@@ -302,7 +304,7 @@ void main() {
     f -= vLook.x * (one - mix(one, tint, a * sk.r * joint * stone));
   }
   // turf
-  if (vLook.y > 0.001) f -= vLook.y * (one - turfMark(a, vTurf, vSlip));
+  if (vLook.y > 0.001) f -= vLook.y * (one - turfMark(a, vTurf, vSlip.xyz, vSlip.w));
   // gravel and dirt: a band swept through the loose stones
   if (vLook.z > 0.001) f -= vLook.z * (one - gravelMark(a, sk, gu, gv, vSlip.x));
   // a muddy tread: lugs across the tyre, angled out from its middle
@@ -341,12 +343,12 @@ export function createSkidMarks(world, { phone = false } = {}) {
   const col = new Uint8Array(MAX * 4 * 4);
   const uv = new Float32Array(MAX * 4 * 2);
   const lk = new Int8Array(MAX * 4 * 4);
-  const sl = new Float32Array(MAX * 4 * 3);
+  const sl = new Float32Array(MAX * 4 * 4);
   const tn = new Uint8Array(MAX * 4 * 4);
   const idx = new Uint16Array(MAX * 6);
   for (let q = 0; q < MAX; q++) idx.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4 + 2, q * 4 + 1, q * 4 + 3], q * 6);
   const geo = new THREE.BufferGeometry();
-  const aPos = new THREE.BufferAttribute(pos, 3), aCol = new THREE.BufferAttribute(col, 4, true), aUv = new THREE.BufferAttribute(uv, 2), aLook = new THREE.BufferAttribute(lk, 4, true), aSlip = new THREE.BufferAttribute(sl, 3), aTorn = new THREE.BufferAttribute(tn, 4, true);
+  const aPos = new THREE.BufferAttribute(pos, 3), aCol = new THREE.BufferAttribute(col, 4, true), aUv = new THREE.BufferAttribute(uv, 2), aLook = new THREE.BufferAttribute(lk, 4, true), aSlip = new THREE.BufferAttribute(sl, 4), aTorn = new THREE.BufferAttribute(tn, 4, true);
   const attrs = [aPos, aCol, aUv, aLook, aSlip, aTorn];
   for (const a of attrs) a.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', aPos);
@@ -381,7 +383,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
   // look there (pattern weights L, colour C), and the mud the tyre carries
   const wheelSet = () => [0, 1, 2, 3].map(() => ({ on: false, x: 0, z: 0, lx: 0, ly: 0, lz: 0, rx: 0, ry: 0, rz: 0, a: 0, v: 0, tx: 0, tz: 0, hw: TYRE / 2,
     L: [0, 0, 0, 0], C: RUBBER, mud: 0, mx: 0, mz: 0, look: LOOK.PAVED, s: 0, slab: 0,
-    id: ++wheelN, T: [0, 0, 0, 0], su: 0, sv: 0, run: bit(wheelN, 3) * 900, kap: 0, air: false, bump: 0, since: 9 }));
+    id: ++wheelN, T: [0, 0, 0, 0], su: 0, sv: 0, grey: 0, greyAt: 0, run: bit(wheelN, 3) * 900, kap: 0, air: false, bump: 0, since: 9 }));
   const mine = wheelSet(), theirs = new Map();
 
   // the look under a point: what a hand-built place laid there, else the map's surface (0 on water). With y (the
@@ -398,16 +400,16 @@ export function createSkidMarks(world, { phone = false } = {}) {
   const lookAt = (x, z, y) => (world.inTunnel !== undefined && y !== undefined && world.inTunnel(x, y + 0.4, z) ? 0 : deck(x, z, y) ? (world.surfaceAt(x, z, y) === 2 ? LOOK.GRAVEL : LOOK.PAVED) : 0) || groundLook(x, z) || laid(x, z) || 0;
 
   // one quad from the wheel's last point to a new one (its look L, colour C)
-  function quad(w, lx, ly, lz, rx, ry, rz, a, v, L, C, s, T, su, sv) {
+  function quad(w, lx, ly, lz, rx, ry, rz, a, v, L, C, s, T, su, sv, grey) {
     const o = next * 12, c = next * 16, t = next * 8;
     pos[o] = w.lx; pos[o + 1] = w.ly; pos[o + 2] = w.lz;
     pos[o + 3] = w.rx; pos[o + 4] = w.ry; pos[o + 5] = w.rz;
     pos[o + 6] = lx; pos[o + 7] = ly; pos[o + 8] = lz;
     pos[o + 9] = rx; pos[o + 10] = ry; pos[o + 11] = rz;
     for (let k = 0; k < 4; k++) {
-      const old = k < 2, P = old ? w.C : C, Q = old ? w.L : L, U = old ? w.T : T, e = next * 12 + k * 3;
+      const old = k < 2, P = old ? w.C : C, Q = old ? w.L : L, U = old ? w.T : T, e = c + k * 4;
       col[c + k * 4 + 3] = (old ? w.a : a) * 255 + 0.5;
-      sl[e] = old ? w.s : s; sl[e + 1] = old ? w.su : su; sl[e + 2] = old ? w.sv : sv;
+      sl[e] = old ? w.s : s; sl[e + 1] = old ? w.su : su; sl[e + 2] = old ? w.sv : sv; sl[e + 3] = old ? w.grey : grey;
       for (let j = 0; j < 4; j++) {
         if (j < 3) col[c + k * 4 + j] = P[j] * 255 + 0.5;
         lk[c + k * 4 + j] = Math.round(Q[j] * 127); tn[c + k * 4 + j] = U[j] * 255 + 0.5;
@@ -415,7 +417,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
     }
     uv[t] = 0; uv[t + 1] = w.v; uv[t + 2] = 1; uv[t + 3] = w.v; uv[t + 4] = 0; uv[t + 5] = v; uv[t + 6] = 1; uv[t + 7] = v;
     // only this quad goes to the graphics card again (three.js joins neighbouring ranges), not all 3000
-    aPos.addUpdateRange(o, 12); aCol.addUpdateRange(c, 16); aUv.addUpdateRange(t, 8); aLook.addUpdateRange(c, 16); aSlip.addUpdateRange(o, 12); aTorn.addUpdateRange(c, 16);
+    aPos.addUpdateRange(o, 12); aCol.addUpdateRange(c, 16); aUv.addUpdateRange(t, 8); aLook.addUpdateRange(c, 16); aSlip.addUpdateRange(c, 16); aTorn.addUpdateRange(c, 16);
     next = (next + 1) % MAX; laidN++;
     if (laidN <= MAX) geo.setDrawRange(0, laidN * 6);
     for (const at of attrs) at.needsUpdate = true;
@@ -426,7 +428,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
     if (w.on && w.a > 0.01 && (w.tx || w.tz)) {
       const L = STEP * 2.2, x = w.x + w.tx * L, z = w.z + w.tz * L, hw = w.hw * 0.8;
       const y = world.groundAt(x, z, w.ly + 0.4) + LIFT;
-      quad(w, x + w.tz * hw, y, z - w.tx * hw, x - w.tz * hw, y, z + w.tx * hw, 0, w.v + L / TILE, w.L, w.C, w.s, w.T, w.su, w.sv);
+      quad(w, x + w.tz * hw, y, z - w.tx * hw, x - w.tz * hw, y, z + w.tx * hw, 0, w.v + L / TILE, w.L, w.C, w.s, w.T, w.su, w.sv, w.grey);
     }
     w.on = false;
   }
@@ -476,12 +478,16 @@ export function createSkidMarks(world, { phone = false } = {}) {
     let deep = lim(work * (0.25 + 0.95 * spin) * (0.45 + 0.8 * soft) * (0.6 + 0.7 * near) + 1.0 * dig);
     let loose = lim(work * (0.45 + 0.75 * sb) * (1.35 - 0.8 * soft) * (0.45 + 1.1 * (1 - wide)) + 0.3 * dry * (1 - soft) * lim(W));
     let press = lim((0.12 + 0.5 * Math.min(1.5, W)) * (0.62 + 0.6 * soft) * (0.72 + 0.5 * wide) * lim(4 * W) + 0.45 * work);
+    // hard grey ground: a wheel scuffs it, opens little of it, and there is hardly any grass to lay flat
+    const green = world.greenAt ? world.greenAt(x, z) : -1, grey = green < 0 ? 0 : 1 - lim((green - 0.18) / 0.55);
+    w.greyAt += (grey - w.greyAt) * Math.min(1, d * 1.6);
+    torn *= 1 - 0.5 * grey; deep *= 1 - 0.85 * grey; loose *= 1 - 0.6 * grey; press *= 1 - 0.6 * grey;
     const c = cellAt(x, z), ago = laidN - by[c], other = ago < MAX && !(who[c] === (w.id & 65535) && ago < 60);
     if (other) { const q = had[c] / 255; torn *= 1 - 0.72 * q; deep *= 1 - 0.5 * q; loose *= 1 - 0.6 * q; press *= 1 - 0.75 * flat[c] / 255; }
     if (!other || torn * 255 > had[c]) had[c] = torn * 255;
     if (!other || press * 255 > flat[c]) flat[c] = press * 255;
     by[c] = laidN; who[c] = w.id;
-    tT[0] = torn; tT[1] = deep; tT[2] = loose; tT[3] = lim(0.05 + 0.75 * dry + 0.4 * (along(w.run / 2.6, w.id + 201) - 0.3) - 0.35 * deep);
+    tT[0] = torn; tT[1] = deep; tT[2] = loose; tT[3] = lim(0.05 + 0.75 * dry + 0.4 * (along(w.run / 2.6, w.id + 201) - 0.3) - 0.35 * deep + 0.4 * grey);
     return press;
   }
 
@@ -541,7 +547,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
       if (!w.on) {
         // a new mark starts from nothing and builds over the next points
         const hw = tyre / 2 * G.k;
-        w.T.fill(0); w.kap = 0;
+        w.T.fill(0); w.kap = 0; w.grey = w.greyAt;
         Object.assign(w, { on: true, x, z, a: down ? 0.55 : 0, v: Math.random() * 64, tx: 0, tz: 0, hw, s: 0,
           lx: x - sx * hw, ly: y, lz: z - sz * hw, rx: x + sx * hw, ry: y, rz: z + sz * hw });
         for (let j = 0; j < 4; j++) { w.L[j] = tL[j]; if (j < 3) w.C[j] = tC[j]; }
@@ -589,7 +595,8 @@ export function createSkidMarks(world, { phone = false } = {}) {
       const hx = Math.sin(yawW), hz = -Math.cos(yawW), th = tx * hx + tz * hz, hp = hx * px + hz * pz;
       const s = w.s + (Math.max(-1, Math.min(1, -2.2 * th * hp)) - w.s) * 0.4;
       const su = (sunX * px + sunZ * pz) / (2 * hw), sv = (sunX * tx + sunZ * tz) / TILE;
-      quad(w, lx, y, lz, rx, y, rz, a, v, nL, nC, s, nT, su, sv);
+      quad(w, lx, y, lz, rx, y, rz, a, v, nL, nC, s, nT, su, sv, w.greyAt);
+      w.grey = w.greyAt;
       w.s = s; w.su = su; w.sv = sv;
       w.x = x; w.z = z; w.a = a; w.v = v; w.tx = tx; w.tz = tz; w.hw = hw; 
       for (let j = 0; j < 4; j++) { w.L[j] = nL[j]; w.T[j] = nT[j]; if (j < 3) w.C[j] = nC[j]; }

@@ -147,7 +147,8 @@ export function bakeMat(part, kind = '') {
   const key = part + kind;
   let m = mats.get(key);
   if (m) return m;
-  if (own.has(part)) m = part.startsWith('lit ') ? new THREE.MeshBasicMaterial({ vertexColors: true, map: own.get(part), toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: own.get(part) });
+  if (typeof own.get(part) === 'function') m = own.get(part)();     // (a paint of its own, made anew for each kind: riga/bikturf.js)
+  else if (own.has(part)) m = part.startsWith('lit ') ? new THREE.MeshBasicMaterial({ vertexColors: true, map: own.get(part), toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: own.get(part) });
   else if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
   // (lacquer, cloth, rubber: no grain, their shade and dirt are in the corners' colours)
   else if (part === 'paint') m = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -205,7 +206,7 @@ const woven = (m, part) => {
   return m;
 };
 
-const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
+export const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
   m.castShadow = shadows && !NO_SHADOW.has(part) && !part.startsWith('lit '); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid' && part !== 'pool';
   if (part === 'skid') m.renderOrder = 2;
   if (within) m.userData.within = within;

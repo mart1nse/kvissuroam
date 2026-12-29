@@ -9,7 +9,7 @@ detail in blender"), read off his three recordings and street photographs of 202
     rxboard1, 2          5.0   two cloths one over the other on a frame of tubes, 2.3 m: outside the turn into the wood
     rxscreen             4.0   dark mesh on tall posts, 3 m: along the jump, so nobody walks there
     rxwater1, 2          2.0   barriers of white and of red plastic filled with water
-    rxbank               5.0   big tyres off trucks, two high and set in the bank, grass and weeds on top of them (rxbank.py)
+    rxbank1, 2           5.0   big tyres off trucks, two high and set in the bank, grass and weeds on top of them, and how that runs out into the field (rxbank.py)
     rxrail               3.0   three steel beams one over the other, a printed cloth tied over them
     rx<cloth>end, belttyresend, rxbankend      what closes a wall at either end
 
@@ -17,7 +17,7 @@ A bay lies as walls.py's do: u along it, its driver's face at v = 0, its foot 5 
 from walls import *
 from walls import BLACKS, tyres_row
 from fences import cables, net, rail3, rail3far, rod
-from rxbank import rxbank, rxbankend, rxbankendfar, rxbankfar
+from rxbank import rxbank1, rxbank2, rxbankback, rxbankend, rxbankendback, rxbankendfar, rxbankfar
 sys.path.insert(0, os.path.join(HERE, '..', 'rx'))
 from banners import CELLS, H as PH, W as PW
 import parts
@@ -204,4 +204,4 @@ def rxrailfar():
 if __name__ == '__main__':
     ends = [ending(n, q) for n in CLOTHS for q in (True, False)]
     made = [f(n, 401 + 7 * i) if f is printed else f(n) for i, n in enumerate(CLOTHS) for f in (printed, printedfar)]
-    bake('rxwalls', {f.__name__: f for f in (*made, *ends, belttyresend, belttyresendfar, rxbankend, rxbankendfar, rxblocks, rxblocksfar, rxbluewall, rxbluewallfar, rxboard1, rxboard1far, rxboard2, rxboard2far, rxscreen, rxscreenfar, rxwater1, rxwater1far, rxwater2, rxwater2far, rxbank, rxbankfar, rxrail, rxrailfar)})
+    bake('rxwalls', {f.__name__: f for f in (*made, *ends, belttyresend, belttyresendfar, rxbankend, rxbankendfar, rxbankendback, rxblocks, rxblocksfar, rxbluewall, rxbluewallfar, rxboard1, rxboard1far, rxboard2, rxboard2far, rxscreen, rxscreenfar, rxwater1, rxwater1far, rxwater2, rxwater2far, rxbank1, rxbank2, rxbankfar, rxbankback, rxrail, rxrailfar)})

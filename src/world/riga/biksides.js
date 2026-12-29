@@ -12,6 +12,7 @@ import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/
 import { at, find, N, PACKED, RXT } from './biktrack.js';
 import PLAN from './bikplan.js';
 import { FREE } from './biktyres.js';
+import { askTurf } from './bikturf.js';
 import { baysOf, gives, lineOf } from './bikbays.js';
 
 const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings'];
@@ -91,6 +92,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     jobs.upload(t.map);
     yield;
   }
+  yield* askTurf(phone);
   const files = {}, M = {}, f = phone ? 0.55 : 1, told = new Set();
   for (const n of FILES) { const own = yield* bakedModels(n); if (own) { files[n] = own; Object.assign(M, own); } }
   const model = (n) => { const w = MODEL[n], m = w ? files[w[0]]?.[w[1]] : M[n]; if (!m && !told.has(n)) { told.add(n); console.warn(`bikernieki: no model ${n}`); } return m; };

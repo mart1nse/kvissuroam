@@ -9,7 +9,7 @@
 // its corners moved in here: in all of them no work at all until a car has touched one, then only while something still moves.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { bakedCopies } from '../tln/bake.js';
+import { bakedCopies, bakeMat, settle } from '../tln/bake.js';
 import { L, PER } from './bikbays.js';
 
 const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -24,6 +24,41 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
   // (how it creases, a figure a corner, worked out once)
   const creases = (P, u0) => { const c = new Float32Array(P.length / 3); for (let v = 0, i = 0; v < P.length; v += 3, i++) c[i] = 0.05 * Math.sin((P[v] + u0) * 13 + P[v + 1] * 7); return c; };
 
+  // How a bank runs out into the field behind it (`back`): Blender's shape, its heights over the ground, laid here on the ground as it is. At the bays (K.deep behind the face) it is
+  // theirs, corner by corner; from there it goes over to the field's own heights and, where the line bends, to a way half between two bays', so there is no step and no gap.
+  const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, LIFT = phone ? 0.04 : 0;
+  const turned = (a, b) => { const d = b - a; return a + 0.5 * Math.atan2(Math.sin(d), Math.cos(d)); };
+  function* outOf(run, M, h) {
+    const { K, kind, bays } = run, A = M[K.back]?.[0]?.geo, E = M[`${kind}endback`]?.[0]?.geo;
+    if (!A || !E) return null;
+    const n = A.attributes.position.count * bays.length + E.attributes.position.count * 2, t = A.index.count * bays.length + E.index.count * 2;
+    const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), uv = new Uint16Array(n * 2), idx = n < 65536 ? new Uint16Array(t) : new Uint32Array(t);
+    let v0 = 0, t0 = 0;
+    const lay = (g, b, off, end) => {
+      const P = g.attributes.position.array, N = g.attributes.normal.data.array, C = g.attributes.color.data.array, U = g.attributes.uv.array, I = g.index.array, i = bays.indexOf(b), k = end ? 1 : b.k, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+      const left = bays[i + (b.back ? 1 : -1)], right = bays[i + (b.back ? -1 : 1)], yl = left ? turned(b.yaw, left.yaw) : b.yaw, yr = right ? turned(b.yaw, right.yaw) : b.yaw;
+      for (let q = 0; q < P.length / 3; q++) {
+        const u = P[q * 3] * k + off, v = P[q * 3 + 2], w = end ? 1 : ease((v - K.deep) / 0.9), f = u / b.half, yaw = end ? b.yaw : b.yaw + (f < 0 ? -f * (yl - b.yaw) : f * (yr - b.yaw)), far = v - K.deep, over = end ? 0 : Math.max(0, far);
+        const near = v - over, x = b.x + u * c + near * s + over * Math.sin(yaw), z = b.z - u * s + near * c + over * Math.cos(yaw), o = v0 + q;
+        pos[o * 3] = x; pos[o * 3 + 1] = (1 - w) * (b.y + b.climb * u) + w * (h(x, z) + LIFT) + P[q * 3 + 1]; pos[o * 3 + 2] = z;
+        nor[o * 4] = N[q * 4] * c + N[q * 4 + 2] * s; nor[o * 4 + 1] = N[q * 4 + 1]; nor[o * 4 + 2] = N[q * 4 + 2] * c - N[q * 4] * s;
+        for (let j = 0; j < 3; j++) col[o * 4 + j] = Math.min(255, C[q * 4 + j] * (1 + (b.shade - 1) * (1 - w)));
+        col[o * 4 + 3] = 255; uv[o * 2] = U[q * 2]; uv[o * 2 + 1] = U[q * 2 + 1];
+      }
+      for (let q = 0; q < I.length; q++) idx[t0 + q] = v0 + I[q];
+      v0 += P.length / 3; t0 += I.length;
+    };
+    for (const b of bays) { lay(A, b, 0, false); if (jobs.late()) yield; }
+    for (const last of [false, true]) { const b = bays[last ? bays.length - 1 : 0]; lay(E, b, (last !== b.back ? 1 : -1) * (b.half - 0.01), true); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nor, 4), 3, 0, true));
+    geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(col, 4), 3, 0, true));
+    geo.setAttribute('uv', new THREE.Float16BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.boxed = true;
+    return settle(new THREE.Mesh(geo, bakeMat('rxturf')), { within: K.near * 3.4 * f, name: `bikernieki ${K.back}` }, 'rxturf');
+  }
+
   function* build(group, M, h) {
     let no = 0;
     for (const run of runs) {
@@ -33,7 +68,7 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
       bays.forEach((b, i) => {
         const c = Math.cos(b.yaw), s = Math.sin(b.yaw), a = h(b.x - c * b.half, b.z + s * b.half), d = h(b.x + c * b.half, b.z - s * b.half), y = (a + d) / 2, r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r;
         const dip = Math.min(0.12, Math.max(0, y - h(b.x, b.z) - 0.04)), tint = new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)), name = names[Math.floor(rnd(no * 97 + i, 2) * names.length)], climb = (d - a) / (2 * b.half);
-        b.at = []; b.forms = [];
+        b.at = []; b.forms = []; b.y = y - dip; b.climb = climb; b.shade = g;
         const piece = (n, u, k) => {
           const e = [b.x + u * c, y - dip + u * climb, b.z - u * s, b.yaw, tint, [k, 1, 1], climb];
           b.forms.push({ name: n, e, u });
@@ -59,6 +94,7 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
       ball.radius += 0.6;
       for (const m of all) { m.boundingSphere = ball; group.add(m); }
       run.M = M; run.group = group;
+      if (K.back) { const m = yield* outOf(run, M, h); if (m) group.add(m); }
       yield;
     }
   }

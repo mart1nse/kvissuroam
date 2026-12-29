@@ -6,7 +6,7 @@
 // smaller copies), the same kind of material as the car's badges (no new shader), and nothing at all on a car
 // that keeps its own plate. Stand-ins and the far cars carry none.
 import * as THREE from 'three';
-import { drawPlate, drawOldPlate, plateCountry } from './drawplate.js';
+import { drawPlate, drawOldPlate } from './drawplate.js';
 import { paintScale } from '../world/paintscale.js';
 import { solidKind } from './carkinds.js';
 
@@ -114,12 +114,12 @@ function picture(text, two, old = false) {
   return t;
 }
 
-// A scanned body's own plates are Estonia's, in its file. In another country's cities they are drawn as that country's as the file comes, once a kind:
+// A scanned body's own plates are Estonia's in its file, in the lettering of before 29 Dec 2026. They are drawn anew, the city's country's, as the file comes, once a kind:
 // the picture on the scan's plate quads is changed for one, smaller than the file's, so nothing more is drawn or held. The Carrera GT's are part of
 // its body's picture: it gets sheets of its own, a piece more for that car. `id`: the file's name, the car's; meshes: its pieces as they were loaded.
 export function countryPlates(id, meshes) {
   const own = OWN_PLATE[id];
-  if (plateCountry() === 'EST' || !own) return;
+  if (!own) return;
   for (const m of meshes) {
     const old = m.material.name === 'ov_plate_old';
     if (!old && m.material.name !== 'ov_plate') continue;

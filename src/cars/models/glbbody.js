@@ -37,7 +37,7 @@ function load(url) {
     cache.set(url, Promise.all([new GLTFLoader().loadAsync(url), packedBody(url)]).then(async ([g, packed]) => {
       const meshes = [];
       g.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
-      countryPlates(url.split('/').pop().replace(/\.glb.*$/, ''), meshes);     // (Finland's or Latvia's, in their cities: cars/plate.js)
+      countryPlates(url.split('/').pop().replace(/\.glb.*$/, ''), meshes);     // (the city's country's: cars/plate.js)
       // the textured body gets a clear coat like the procedural paint; the glass keeps its own material
       for (const m of meshes) {
         if (!m.material.map) continue;

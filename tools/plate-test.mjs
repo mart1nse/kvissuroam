@@ -5,11 +5,11 @@ import { badName } from '../worker/badnames.js';
 
 const okPlate = (s) => { const p = cleanPlate(s); return p && !badName(p) && !badName(plateLetters(p)) ? p : ''; };
 const typed = [
-  ['123abc', '123 ABC'], ['123 a b c', '123 ABC'], ['ab12', '12'], ['1234', '123'], ['123 õäö', '123 ÕÄÖ'], ['123ABCD', '123 ABC'], ['019 tdi', '019 TDI'], ['12a', '12'],
+  ['123abc', '123 ABC'], ['123 a b c', '123 ABC'], ['ab12', '12'], ['1234', '123'], ['123 õäö', '123 ÕÄÖ'], ['123ABCD', '123 ABC'], ['019 tdi', '019 TDI'], ['001abc', '001 ABC'], ['00', '00'], ['000 xyz', '000 XYZ'], ['12a', '12'],
   ['tao213', 'TAO-213', 'FIN'], ['TAO-', 'TAO', 'FIN'], ['ab1', 'AB-1', 'FIN'], ['a1', 'A', 'FIN'], ['abc0123', 'ABC-123', 'FIN'], ['abcd12345', 'ABC-123', 'FIN'], ['abc12d3', 'ABC-123', 'FIN'], ['åäö 5', 'ÅÄÖ-5', 'FIN'],
   ['ab1234', 'AB-1234', 'LV'], ['abc12345', 'AB-1234', 'LV'], ['ä b 0 7', 'B', 'LV'], ['ta-213', 'TA-213', 'LV'],
 ];
-const good = ['123 ABC', '019 TDI', '777 ŽÜÄ', '000 ÕÕÕ', '420 BHR', 'ABC-123', 'AB-1', 'ÅÄÖ-999', 'TA-213', 'AB-1234'];
+const good = ['123 ABC', '019 TDI', '777 ŽÜÄ', '000 ÕÕÕ', '001 ABC', '420 BHR', 'ABC-123', 'AB-1', 'ÅÄÖ-999', 'TA-213', 'AB-1234'];
 const bad = ['123 SEX', '666 FUK', '000 NIG', '100 KKK', '123 FCK', 'SEX-123', 'KKK-1', '12 ABC', '123 AB', '1234 ABC', '123 A1C', 'ABC 123', 'ABC-012', 'ABC-1234', 'AB-12345', 'A-1', 'AB-', '', null, 7];
 // one country's plate in another's way: a plate that is that country's already stays, and one that cannot be told
 const moved = [

@@ -1,0 +1,162 @@
+// What gives beside Biķernieki's rallycross track (Martin, 29 Dec 2026, of the tyres inside the hairpin in the wood: "make the inside tyres soft so they
+// compress a little when cutting the corner", and of the walls outside its bends: "make this outside wall soft, a bit like the ahvenisto soft walls but
+// perhaps not that much"): the banks of lorry tyres, the tyre walls under a printed cloth, the one under black belt. A car leans into them, is slowed
+// on the way (src/cars/tyrewall.js, `soft`: the points of a line, each with its room), and they come back when it goes: the banks nearly all the way,
+// the walls to half of the dent, which stays until the garage. What stands firm behind is the plan's (tools/riga/bikernieki/rx/plan.py, GIVE: the same
+// rooms as here).
+//
+// Drawn as copies of Blender's bays, fine near the car and plain past that. A bay that is pushed is taken out of both and drawn by a shape of its own,
+// its corners moved in here: in all of them no work at all until a car has touched one, then only while something still moves.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { bakedCopies } from '../tln/bake.js';
+import { L, PER } from './bikbays.js';
+
+const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
+const rnd = (i, k) => { const n = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
+
+export function createBikGives(world, { shadows = true, phone = false } = {}) {
+  const runs = world.bikGives, own = [], MOST = phone ? 6 : 16, f = phone ? 0.55 : 1, SRC = new Map(), D = new Float64Array((PER + 2) * 3), G = new Float64Array(5);
+  let clock = 0, turn = 0;
+
+  // a model's corners as Blender made them (a phone's page lets its own copy go once the card has them)
+  const kept = (parts) => { let s = SRC.get(parts); if (!s) SRC.set(parts, (s = parts.map(({ geo }) => ({ pos: geo.attributes.position.array.slice(), nor: geo.attributes.normal.data.array.slice() })))); return s; };
+  // (how it creases, a figure a corner, worked out once)
+  const creases = (P, u0) => { const c = new Float32Array(P.length / 3); for (let v = 0, i = 0; v < P.length; v += 3, i++) c[i] = 0.05 * Math.sin((P[v] + u0) * 13 + P[v + 1] * 7); return c; };
+
+  function* build(group, M, h) {
+    let no = 0;
+    for (const run of runs) {
+      const { K, kind, bays } = run, lists = new Map(), names = K.names || [kind];
+      no++;
+      const put = (b, name, e, far) => { if (!M[name]) { console.warn(`bikernieki: no model ${name}`); return; } let l = lists.get(name); if (!l) lists.set(name, (l = { far, e: [], b: [] })); l.e.push(e); l.b.push(b); };
+      bays.forEach((b, i) => {
+        const c = Math.cos(b.yaw), s = Math.sin(b.yaw), a = h(b.x - c * b.half, b.z + s * b.half), d = h(b.x + c * b.half, b.z - s * b.half), y = (a + d) / 2, r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r;
+        const dip = Math.min(0.12, Math.max(0, y - h(b.x, b.z) - 0.04)), tint = new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)), name = names[Math.floor(rnd(no * 97 + i, 2) * names.length)], climb = (d - a) / (2 * b.half);
+        b.at = []; b.forms = [];
+        const piece = (n, u, k) => {
+          const e = [b.x + u * c, y - dip + u * climb, b.z - u * s, b.yaw, tint, [k, 1, 1], climb];
+          b.forms.push({ name: n, e, u });
+          put(b, n, e, false); put(b, n === name && K.far ? K.far : `${n}far`, e, true);
+        };
+        piece(name, 0, b.k);
+        // (its ends, closed)
+        for (const last of [false, true]) if (i === (last ? bays.length - 1 : 0)) piece(`${kind}end`, (last !== b.back ? 1 : -1) * (b.half - 0.01), 1);
+      });
+      const all = [];
+      for (const [name, l] of lists) {
+        if (!l.far) kept(M[name]);
+        for (const m of bakedCopies(M[name], l.e, { shadows: shadows && l.far, within: l.far ? K.reach : K.near * f, beyond: l.far ? K.near * f : 0, name: `bikernieki ${name}` })) {
+          if (l.far) { m.userData.casts = true; m.userData.shadowStill = 'now'; }
+          l.b.forEach((b, j) => b.at.push(m, j));
+          all.push(m);
+        }
+        if (jobs.late()) yield;
+      }
+      if (!all.length) continue;
+      const ball = all[0].boundingSphere.clone();
+      for (const m of all) ball.union(m.boundingSphere);
+      ball.radius += 0.6;
+      for (const m of all) { m.boundingSphere = ball; group.add(m); }
+      run.M = M; run.group = group;
+      yield;
+    }
+  }
+
+  const show = (b, on) => { for (let j = 0; j < b.at.length; j += 2) { const m = b.at[j], i = b.at[j + 1]; m.setMatrixAt(i, on ? b.was[j / 2] : HIDE); m.instanceMatrix.needsUpdate = true; } };
+  // a pushed bay's own shape: the copies' material and lists, its corners its own
+  function take(run, b) {
+    if (own.length >= MOST) { let old = 0; for (let k = 1; k < own.length; k++) if (own[k].turn < own[old].turn) old = k; drop(own[old]); own.splice(old, 1); }
+    b.run = run; b.meshes = [];
+    b.was = [];
+    for (let j = 0; j < b.at.length; j += 2) { const m = new THREE.Matrix4(); b.at[j].getMatrixAt(b.at[j + 1], m); b.was.push(m); }
+    for (const { name, e, u } of b.forms) {
+      const parts = run.M[name], src = parts && SRC.get(parts);
+      if (!src) continue;
+      parts.forEach(({ part, geo }, q) => {
+        const g = new THREE.BufferGeometry(), pos = src[q].pos.slice(), nor = src[q].nor.slice();
+        for (const [n, a] of Object.entries(geo.attributes)) if (n !== 'position' && n !== 'normal') g.setAttribute(n, a);
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+        const list = new THREE.InterleavedBuffer(nor, 4).setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute('normal', new THREE.InterleavedBufferAttribute(list, 3, 0, true));
+        g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere.clone(); g.boundingSphere.radius += 0.5;
+        const like = b.at.find((m, j) => !(j & 1) && m.name === `bikernieki ${name} ${part}`), m = new THREE.InstancedMesh(g, like.material, 1);
+        m.setMatrixAt(0, b.was[b.at.indexOf(like) / 2]); m.setColorAt(0, e[4]); m.computeBoundingSphere();
+        m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = `bikernieki pushed ${part}`;
+        m.userData.within = run.K.reach; m.userData.shadowStill = 'now';
+        run.group.add(m);
+        b.meshes.push({ m, src: src[q], pos, nor, list, u: u / b.k });
+      });
+    }
+    show(b, false);
+    own.push(b);
+  }
+  function drop(b) {
+    show(b, true);
+    for (const { m } of b.meshes) {
+      m.removeFromParent();
+      // (what it shares with the bay's own shape stays on the card: only its own two lists go)
+      for (const n of Object.keys(m.geometry.attributes)) if (n !== 'position' && n !== 'normal') m.geometry.deleteAttribute(n);
+      m.geometry.setIndex(null); m.geometry.dispose(); m.dispose();
+    }
+    b.meshes = null;
+  }
+
+  // how far it is pushed at u: into the wall, along it, its shaking, and how the first changes along it (a soft curve through the points beside)
+  function at(u) {
+    const t = (u / L + 0.5) * PER + 0.5, j = Math.max(1, Math.min(PER, Math.round(t))), q = Math.max(-0.5, Math.min(0.5, t - j)), a = 0.5 * (0.5 - q) * (0.5 - q), c = 0.5 * (0.5 + q) * (0.5 + q), b = 1 - a - c, k = j * 3;
+    G[0] = D[k - 3] * a + D[k] * b + D[k + 3] * c; G[1] = D[k - 2] * a + D[k + 1] * b + D[k + 4] * c; G[2] = D[k - 1] * a + D[k + 2] * b + D[k + 5] * c;
+    G[3] = ((q - 0.5) * D[k - 3] - 2 * q * D[k] + (q + 0.5) * D[k + 3]) * (PER / L);
+  }
+  function bend(run, b, i) {
+    const { W, K } = run, bx = Math.sin(b.yaw), bz = Math.cos(b.yaw);
+    for (let j = -1; j <= PER; j++) {
+      const n = Math.max(0, Math.min(W.n - 1, i * PER + (b.back ? PER - 1 - j : j))), o = (j + 1) * 3;
+      D[o] = W.dx[n] * bx + W.dz[n] * bz; D[o + 1] = (W.dx[n] * bz - W.dz[n] * bx) / b.k; D[o + 2] = W.wob[n];
+    }
+    for (const { m, src, pos, nor, list, u: u0 } of b.meshes) {
+      const P = src.pos, N = src.nor, C = (src.crease ||= creases(P, u0)), thin = K.thin > 0.99;
+      for (let v = 0, w = 0; v < P.length; v += 3, w += 4) {
+        const u = P[v] + u0, y = P[v + 1], z = P[v + 2];
+        // (behind what gives nothing moves)
+        if (thin && z >= K.deep) continue;
+        at(u);
+        const d = G[0], t = Math.max(0, Math.min(1, z / K.deep)), deep = 1 - K.thin * t * t * (3 - 2 * t), lean = y > 0.7 ? 1 - 0.5 * Math.min(0.6, y - 0.7) : 1, foot = y < 0.15 ? 0.8 + Math.max(0, y) * 1.33 : 1, e = deep * lean * foot;
+        const crease = d * C[w >> 2], shake = G[2] < 0.001 ? 0 : G[2] * Math.sin(clock * 17 + u * 2.4) * Math.max(0, y) * deep;
+        pos[v] = P[v] + G[1] * e; pos[v + 1] = y + (y > 0.1 ? d * K.rise * Math.min(1, y / 0.5) * (1 - t * 0.6) : 0); pos[v + 2] = z + (d + crease) * e + shake;
+        // (which way it faces now)
+        const gz = -(d * K.thin * 6 * t * (1 - t)) / K.deep, k = N[w + 2] / Math.max(0.25, 1 + gz), nx = N[w] - G[3] * e * k, nz = k, ny = N[w + 1], len = 127 / Math.max(1, Math.sqrt(nx * nx + ny * ny + nz * nz));
+        nor[w] = nx * len; nor[w + 1] = ny * len; nor[w + 2] = nz * len;
+      }
+      m.geometry.attributes.position.needsUpdate = true; list.needsUpdate = true;
+      m.userData.shadowNow = true;
+    }
+    b.turn = ++turn;
+  }
+
+  return {
+    build,
+    info: () => ({ runs: runs.length, bays: runs.reduce((s, r) => s + r.bays.length, 0), pushed: own.length }),
+    // every frame, after the walls' own tick (biktyres.js) and before their marks are wiped
+    tick(dt) {
+      clock += dt;
+      for (let r = 0; r < runs.length; r++) {
+        const run = runs[r], W = run.W;
+        if (!W.anyDirty) continue;
+        W.anyDirty = false;
+        if (!run.group) continue;
+        for (let i = 0; i < run.bays.length; i++) {
+          const b = run.bays[i];
+          let moved = false, pushed = false;
+          for (let n = Math.max(0, i * PER - 1), e = Math.min(W.n, (i + 1) * PER + 1); n < e; n++) {
+            if (W.dirty[n]) moved = true;
+            if (W.dx[n] * W.dx[n] + W.dz[n] * W.dz[n] > 1e-5 || W.wob[n] > 0.002) pushed = true;
+          }
+          if (!moved) continue;
+          if (pushed) { if (!b.meshes) take(run, b); bend(run, b, i); } else if (b.meshes) { own.splice(own.indexOf(b), 1); drop(b); }
+        }
+        W.dirty.fill(0);
+      }
+    },
+  };
+}

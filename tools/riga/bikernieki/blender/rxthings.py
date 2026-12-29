@@ -15,6 +15,7 @@ detail in blender"), as his three recordings and street photographs show it; eve
 Each stands on its own foot, v = 0 its front, looking to -v. <name>far is the plain form."""
 from rxwalls import *
 from rxwalls import cloth, printed, rod, uvs
+from rxbank import rxwrap
 POLE, DARK, WHITEP = 0xb9bec2, 0x33343c, 0xe9e8e3
 
 
@@ -136,16 +137,6 @@ def rxflex(near=True):
     k = Kit(); n = 8 if near else 4; k.lathe('paint', 0, 0, [(0.13, 0), (0.12, 0.035), (0.05, 0.06)], 0x2c2c31, n)
     for i in range(5): y = 0.06 + 0.19 * i; k.lathe('paint', 0, 0, [(0.042, y), (0.042, y + 0.19)] + ([(0.0, y + 0.21)] if i == 4 else []), (0xd5524c, 0xf1efe9)[i % 2], n)
     return k
-
-
-def rxwrap(near=True):
-    k = Kit(); n = 14 if near else 7; r = random.Random(9); P = []
-    for i in range(n): a = 2 * math.pi * i / n; q = 0.62 + 0.05 * math.cos(4 * a + 0.4) + 0.015 * r.random(); P.append((q * math.cos(a), 0.66 + q * math.sin(a)))
-    for a, b in zip(P, P[1:] + P[:1]):
-        for y0, y1, s in ((-0.05, 0.38, 0.86), (0.38, 0.78, 0.95), (0.78, 1.02, 1.0)): k.face('paint', [(*a, y0), (*b, y0), (*b, y1), (*a, y1)], dim(0xeeece6, s * (0.95 + 0.06 * r.random())), (a[0] + b[0], a[1] + b[1] - 1.32, 0))
-    k.face('paint', [(*p, 1.02) for p in P], 0xe2e0da, UP)
-    if near: [tyre(k, u, v, 1.0, 0.3, 0.19, 7 + i, 10, None, BLACKS[i], top=True) for i, (u, v) in enumerate(((-0.28, 0.5), (0.3, 0.82)))]
-    return done(k, near, 0.5, 0.4)
 
 
 def rxjet(near=True):

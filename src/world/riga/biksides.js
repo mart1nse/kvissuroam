@@ -12,6 +12,7 @@ import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/
 import { at, find, N, PACKED, RXT } from './biktrack.js';
 import PLAN from './bikplan.js';
 import { FREE } from './biktyres.js';
+import { baysOf, gives, lineOf } from './bikbays.js';
 
 const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings'];
 // a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
@@ -28,10 +29,9 @@ const BAY = {
   rail3: [['rail3'], 'rail3far', 3, 46, 420, 60, 0], rail3w: [['rail3w'], 'rail3wfar', 3, 46, 420, 60, 0], whiterail: [['whiterail'], 'whiterailfar', 5, 46, 420, 60, 0], whiterailshort: [['whiterailshort'], '', 2.7, 200, 200, 60, 0], maroonrail: [['maroonrail'], 'maroonrailfar', 4.5, 46, 300, 60, 0],
   cablerail: [['cablerail'], 'cablerailfar', 4.5, 40, 300, 60, 0], stockfence: [['stockfence'], 'stockfencefar', 2.4, 40, 220, 48, 0], edging: [['edging'], '', 2, 60, 60, 40, 0], barepanel: [['barepanel'], 'barepanelfar', 6, 42, 420, 60, 1],
   jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0],
-  // the rallycross track's: tyre walls under printed banners, blocks, boards, barriers (blender/rxwalls.py)
-  ...Object.fromEntries(['pink', 'yellow', 'blue', 'violet', 'white', 'teal', 'coral', 'night'].map((c) => [`rx${c}`, [[`rx${c}`], 'far', 5, 60, 420, 60, 1]])),
+  // the rallycross track's: blocks, boards, barriers (blender/rxwalls.py; its tyre walls give: bikgive.js)
   rxblocks: [['rxblocks'], 'far', 2.5, 46, 420, 60, 1], rxbluewall: [['rxbluewall'], 'far', 4, 60, 420, 60, 1], rxboard1: [['rxboard1', 'rxboard2'], 'far', 5, 80, 420, 60, 1], rxscreen: [['rxscreen'], 'far', 4, 60, 420, 60, 0],
-  rxwater1: [['rxwater1'], 'far', 2, 46, 420, 60, 1], rxwater2: [['rxwater2'], 'far', 2, 46, 420, 60, 1], rxbank: [['rxbank'], 'far', 5, 40, 360, 48, 1], rxrail: [['rxrail'], 'far', 3, 60, 420, 60, 0],
+  rxwater1: [['rxwater1'], 'far', 2, 46, 420, 60, 1], rxwater2: [['rxwater2'], 'far', 2, 46, 420, 60, 1], rxrail: [['rxrail'], 'far', 3, 60, 420, 60, 0],
   crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
 };
 // (two pages of models have a cabin and a wooden pole each)
@@ -50,37 +50,6 @@ async function picture(name) {
 }
 const rnd = (i, k) => { const n = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
 
-// a run's line as places 0.5 m apart or so, and how far along each is
-// (a circuit's run is metres along it and metres to the right of its middle, `flat` of the rallycross track's places on the map)
-function lineOf(flat, laid = false) {
-  const X = [], Z = [], S = [];
-  let far = 0;
-  for (let i = 0; i + 3 < flat.length; i += 2) {
-    const m0 = flat[i], q0 = flat[i + 1], m1 = flat[i + 2], q1 = flat[i + 3], n = Math.max(1, Math.ceil(Math.sqrt((m1 - m0) ** 2 + (q1 - q0) ** 2) * 1.5));
-    for (let k = i ? 1 : 0; k <= n; k++) {
-      const m = m0 + ((m1 - m0) * k) / n, q = q0 + ((q1 - q0) * k) / n, [x, z] = laid ? [m, q] : at(m, q), j = X.length;
-      if (j) far += Math.sqrt((x - X[j - 1]) ** 2 + (z - Z[j - 1]) ** 2);
-      X.push(x); Z.push(z); S.push(far);
-    }
-  }
-  return { X, Z, S, far, w: 0 };
-}
-function onLine(l, s) {
-  while (l.w && l.S[l.w] > s) l.w--;
-  while (l.w < l.S.length - 2 && l.S[l.w + 1] < s) l.w++;
-  const a = l.S[l.w], b = l.S[l.w + 1], t = b > a ? (s - a) / (b - a) : 0;
-  return [l.X[l.w] + (l.X[l.w + 1] - l.X[l.w]) * t, l.Z[l.w] + (l.Z[l.w + 1] - l.Z[l.w]) * t];
-}
-// its bays from end to end: [x, z, yaw, half its length, how drawn out, its number]
-export function* baysOf([, side, flat, , laid], long) {
-  const l = lineOf(flat, laid), n = Math.max(1, Math.round(l.far / long)), rising = laid || flat[flat.length - 2] >= flat[0] ? side : -side;
-  let a = onLine(l, 0);
-  for (let i = 0; i < n; i++) {
-    const b = onLine(l, (l.far * (i + 1)) / n), dx = b[0] - a[0], dz = b[1] - a[1], w = Math.sqrt(dx * dx + dz * dz);
-    if (w > 0.05) yield [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2((-dz / w) * rising, (dx / w) * rising), w / 2, w / long, i];
-    a = b;
-  }
-}
 // may a plant stand at (x, z), its green `wide` across? Behind the last wall or fence beside the course there, or 2.6 m clear of the tarmac where
 // none stands (the wood floor's ferns and young trees, src/cities/riga.js)
 let walls = null;
@@ -110,7 +79,7 @@ export function behind(x, z, wide = 0) {
 }
 const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
 
-export function* sides(group, h, { shadows = true, phone = false, tyres = null } = {}) {
+export function* sides(group, h, { shadows = true, phone = false, own: places = [] } = {}) {
   for (const f of FILES) askBake(f);
   // (the painted walls' picture and the rallycross banners')
   const got = [['bik-graffiti', ['graff']], ['bik-rx', ['rxprint', 'rxprintlit']]].map(([name, parts]) => { const t = { map: null, parts, done: false }; picture(name).then((m) => { m.name = name; t.map = m; t.done = true; }, (e) => { t.done = true; console.warn(name, e?.message || e); }); return t; });
@@ -148,13 +117,13 @@ export function* sides(group, h, { shadows = true, phone = false, tyres = null }
     for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
     yield;
   }
-  if (tyres) yield* tyres.build(group, M, h);
+  for (const p of places) yield* p.build(group, M, h);       // (what a car moves: biktyres.js, bikgive.js)
   // ---- the runs: a list a model, a run's bays in turn, each leaned along the ground
   const lists = new Map(), put = (name, e) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push(e); };
   let no = 0;
   for (const run of PLAN.runs) {
     const K = BAY[run[0]];
-    if (!K) continue;
+    if (!K || gives(run)) continue;
     no++;
     const [names, far, long] = K, tall = run[3] || 1, own = run[0] === 'gwall' || run[0] === 'creeper' || run[0] === 'creepred', tint = K[6] === 1;
     for (const [x, z, yaw, w, k, i] of baysOf(run, long)) {

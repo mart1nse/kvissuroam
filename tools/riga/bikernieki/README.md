@@ -80,6 +80,20 @@ bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit an
 
 Where that track cuts the circuit's walls, `opened` in `plan.py` ends them 2.8 m from its border (`BACK`), behind its own row of walls, and leaves out a circuit's wall that stands where the rallycross has one. After either plan runs, the other runs too: `plan.py`, then `rx/plan.py`.
 
+### What gives there
+
+Martin, 29 Dec 2026: "make the inside tyres soft so they compress a little when cutting the corner", "make this outside wall soft, a bit like the ahvenisto
+soft walls but perhaps not that much", "softness pls also to this wall". The banks of lorry tyres (`rxbank`), the walls under a printed cloth (`rxpink` ...)
+and the belted one (`belttyres`, on this track alone; the circuit's stands firm).
+
+- How far, how much of it stays, how it holds a car that leans on it: `KIND` in `src/world/riga/bikbays.js`. A bank gives 28 cm and comes back, a wall 42 cm
+  (Ahvenisto's 90) and keeps half of it until the garage. The same rooms are `GIVE` in `rx/plan.py`, whose boxes stand firm behind each bay: change
+  both, run `rx/plan.py`, then `node tools/bik-gives-test.mjs` (seconds, no page). It also drives round each bend leaning on the wall: with less `rub` that
+  is quicker than the road.
+- `src/world/riga/bikgive.js` draws them: a bay that is pushed gets a shape of its own whose corners move, the rest are copies. So a long face of such a model
+  is made in pieces (`cut` in `blender/walls.py`, `printed` in `blender/rxwalls.py`), or it stays straight and comes out through the cloth.
+- The bank, its grass and the wrapped bundle are `blender/rxbank.py`; every run has its end closed by a piece of its own (`<kind>end`).
+
 ## Checks
 `node tools/bikernieki-test.mjs` (dev server; `only=road`, `only=walls from= to=`, `only=laps`, `only=rx`, side by side), `node tools/bikernieki-shots.mjs <dir> [views]`,
 `node tools/freeze-profile.cjs route=lap "q=riga=1&city=riga"` (and `touch`), `node tools/phone-lap-memory.cjs track=bikernieki`,

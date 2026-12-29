@@ -24,6 +24,29 @@ CLOTHS = ('pink', 'yellow', 'blue', 'violet', 'white', 'teal', 'coral', 'night')
 # a run as a car meets it: metres a bay, face and back behind its line, how high
 P.RUN |= {f'rx{c}': (5, 0, 0.62, 0.97) for c in CLOTHS} | {'rxblocks': (2.5, 0, 0.5, 0.78), 'rxbluewall': (4, 0, 0.2, 0.95), 'rxboard1': (5, 0, 0.4, 2.2), 'rxboard2': (5, 0, 0.4, 2.2),
           'rxscreen': (4, -0.05, 0.1, 3), 'rxwater1': (2, 0, 0.5, 0.84), 'rxwater2': (2, 0, 0.5, 0.84), 'rxbank': (5, 0, 1.2, 0.7), 'rxrail': (3, 0, 0.12, 1.0)}
+# (what gives: how far, m; the firm box stands behind that. The same rooms as src/world/riga/bikbays.js)
+GIVE = {f'rx{c}': 0.42 for c in CLOTHS} | {'belttyres': 0.42, 'rxbank': 0.28}
+def behind(q, k, back, side):
+    """what stands firm behind a run that gives: a box behind each of its bays, on the very chords the game lays them on (baysOf in bikbays.js)"""
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+    n = max(1, int(np.floor(d[-1] / 5 + 0.5)))
+    t = np.linspace(0, d[-1], n + 1)
+    e = np.c_[np.interp(t, d, q[:, 0]), np.interp(t, d, q[:, 1])]
+    face, out = GIVE[k] + 0.04, []
+    way = np.unwrap(np.arctan2(*np.diff(e, axis=0).T[::-1]))
+    for i in range(n):
+        a, b = e[i], e[i + 1]
+        l = np.hypot(*(b - a))
+        u = (b - a) / l
+        # (inside a bend the boxes would reach past each other's faces)
+        cut = [max(0.0, side * np.tan((way[j + 1] - way[j]) / 2)) * face if 0 <= j < n - 1 else 0.0 for j in (i - 1, i)]
+        a, b = a + u * cut[0], b - u * cut[1]
+        o = np.array([-u[1], u[0]]) * side
+        c = (a + b) / 2 + o * (face + back) / 2
+        out.append([P.r2(c[0]), P.r2(c[1]), P.r3(np.arctan2(o[0], o[1])), P.r2(np.hypot(*(b - a)) / 2), P.r2((back - face) / 2), P.RUN[k][3]])
+    return out
+
+
 ROOM = {'rxarm': [(-0.55, 0.55, -0.55, 0.55, 5)], 'rxtent': [(u - 0.12, u + 0.12, v - 0.12, v + 0.12, 2) for u in (-1.5, 1.5) for v in (0, 3)] + [(-0.8, 0.8, 1.5, 2.1, 0.8)], 'rxcage': [(-0.8, 0.8, 0, 1.2, 2.2)], 'rxhut': [(-1.5, 1.5, 0, 2.2, 2.6)],
         'rxwire': [(-0.2, 0.2, -0.2, 0.2, 7)], 'rxjump': [(-0.85, 0.85, -0.05, 0.1, 1.75)], 'rxfinish': [(-1.7, 1.7, -0.05, 0.1, 1.96)], 'rxsplit': [(-0.6, 0.6, 0, 1.2, 1.2)], 'rxwrap': [(-0.6, 0.6, 0.05, 1.27, 1.1)], 'rxjet': [(-0.42, 0.85, 0, 0.7, 0.5)],
         'rxlift': [(-1.35, 1.35, 0, 1.15, 5)], 'rxbig': [(-2.5, 2.5, 0, 1.9, 4.2)], 'rxflag1': [(-0.1, 0.1, -0.1, 0.1, 4)], 'rxflag2': [(-0.1, 0.1, -0.1, 0.1, 4)], 'rxlight': [(-0.3, 0.3, -0.1, 0.3, 2.5)]}
@@ -76,7 +99,7 @@ def main():
             keep = q[np.unique(np.r_[0:len(q):3, len(q) - 1])]
             out['runs'].append([k, s, [r2(v) for v in keep.reshape(-1)], 1, 1])
             if not P.FREE.match(k):
-                firm += P.boxes(q, face, back, P.RUN[k][3], s)
+                firm += behind(np.array(out['runs'][-1][2]).reshape(-1, 2), k, back, s) if k in GIVE else P.boxes(q, face, back, P.RUN[k][3], s)
     turn = {'on': lambda s: 180, 'road': lambda s: -90 * s, 'away': lambda s: 90 * s, 'along': lambda s: 0}
     for n, m, side, d, look in S.THINGS:
         s = sgn(side)

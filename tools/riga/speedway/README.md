@@ -57,3 +57,7 @@ shale, so riding it does not pay. Under 11.5 s no lap is believed.
 - `node tools/speedway-board-test.mjs`: a lap into the room, its board and its replay; `node tools/start-way-test.mjs city=riga only=SPEEDWAY`
 - `node tools/freeze-profile.cjs route=speedway step=0.35 "q=riga=1&city=riga"` (and `touch`), `phone-lap-memory.cjs track=speedway`, `drawn-lap.cjs route=speedway`
 - `node tools/speedway-shots.mjs <dir> [views]`
+
+- `speedway-ruts.bin` (written by `worn.py`, `draft` too) is the same field as the wheels feel it (`src/world/riga/speedruts.js`; `&swruts=0` without): evened over a tyre's foot and
+  pressed together to 5 cm in all. Each wheel stands on it, and the sides of ruts and ridges push a tyre softly down them (`SOFT`). No grip changes, on every device alike. After a change
+  `tools/speedway-test.mjs only=laps`: four cars' laps were the same within 0.1 s with and without it.

@@ -31,14 +31,15 @@ const REST = new Set(['Space', 'KeyB', 'KeyA', 'KeyZ', 'KeyX', 'KeyY', 'Tab', 'K
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // o: { root: the HUD, canvas, input, busy(): a screen lies over the road, may(): whether it can go up now (says why itself), started(), landed(),
-//      fade(0..1): the view's darkness }
+//      fade(0..1): the view's darkness, settle(): what stands near the car is made again, which is waited for while settling() }
 export function createDrone(o) {
   const held = { ahead: 0, back: 0, left: 0, right: 0, up: 0, down: 0 };
   // (what holds the car meanwhile: its brake, then its handbrake)
   const hold = { up: 0, down: 0, left: 0, right: 0, steer: 0, handbrake: 0, look: 0, boost: 0, flip: 0, steerDirect: false };
   const aim = { x: 0, y: 0, z: 0 };         // the ground some way before it, for the sun's shadow
   const grad = [0, 0];
-  let state = '';                           // '' not flying, 'up' coming from the car's view, 'fly', 'home' gliding back, 'dark' going dark on the way back
+  let state = '';                           // '' not flying, 'up' coming from the car's view, 'fly', 'home' gliding back, 'dark' going dark on the way back,
+                                            // 'back' at the car again, dark until what stands near it is there
   let mix = 0, t = 0, light = 0;
   let x = 0, y = 0, z = 0, yaw = 0, tilt = TILT, vx = 0, vz = 0, vy = 0, vYaw = 0, ground = 0;
   let world = null, body = null, shown = 0, pad = null;
@@ -104,7 +105,7 @@ export function createDrone(o) {
     if (!state) return;
     free();
     if (now) { done(); return; }
-    if (state === 'home' || state === 'dark') return;
+    if (state === 'home' || state === 'dark' || state === 'back') return;
     const d = Math.sqrt((x - body.car0x) ** 2 + (z - body.car0z) ** 2);
     if (d < NEAR) state = 'home'; else { state = 'dark'; t = 0; }
     panel(false);
@@ -115,10 +116,12 @@ export function createDrone(o) {
     o.landed();
   }
 
+  // (gliding home the stand-in is at the car already: the small things near it, parked cars, litter, fences, are laid again on the way, not after it)
   function follow() {
-    body.x = x; body.z = z; body.yaw = yaw; body.y = world.heightAt(x, z);
+    const home = state === 'home';
+    body.x = home ? body.car0x : x; body.z = home ? body.car0z : z; body.yaw = yaw; body.y = world.heightAt(body.x, body.z);
     const f = Math.min(35, 12 + (y - ground));
-    aim.x = x + Math.sin(yaw) * f; aim.z = z - Math.cos(yaw) * f; aim.y = body.y;
+    aim.x = x + Math.sin(yaw) * f; aim.z = z - Math.cos(yaw) * f; aim.y = home ? ground : body.y;
   }
 
   function move(dt, car) {
@@ -159,7 +162,7 @@ export function createDrone(o) {
     if (ny > y && (under(x, z, ny) > was + 0.5 || ny > world.ceilAt(x, z, y) - 0.7)) { ny = y; vy = 0; }
     if (ny < y && stands(x, z, ny) && !stands(x, z, y)) { ny = y; vy = 0; }
     ground = was;
-    const low = ground + OVER, top = body.y + HIGH;
+    const low = ground + OVER, top = world.heightAt(x, z) + HIGH;
     if (ny > top) { ny = Math.max(top, y - RISE * dt); if (vy > 0) vy = 0; }
     if (ny < low) { ny = Math.max(ny + (low - ny) * (1 - Math.exp(-10 * dt)), ground + 0.6); if (vy < 0) vy = 0; }
     y = ny;
@@ -196,6 +199,7 @@ export function createDrone(o) {
   return {
     start, land,
     get on() { return state !== ''; },
+    get back() { return state === 'back'; },
     get body() { return body; },
     get aim() { return aim; },
     get mix() { return mix; },
@@ -216,6 +220,11 @@ export function createDrone(o) {
         if (light > 0) { light = Math.max(0, light - rawDt / LIGHT); o.fade(smooth(light)); }
         return false;
       }
+      if (state === 'back') {        // (the car's own view, dark; the car stands until it is seen)
+        o.fade(1);
+        if (!o.settling()) { state = ''; light = 1; }
+        return false;
+      }
       body.car0x = car.x; body.car0z = car.z;
       move(dt, car);
       follow();
@@ -225,7 +234,7 @@ export function createDrone(o) {
       setText(elD, String(Math.round(shown)));
       if (state === 'up') { mix = Math.min(1, mix + rawDt / GLIDE); if (mix >= 1) state = 'fly'; }
       else if (state === 'home') { mix -= rawDt / GLIDE; if (mix <= 0) { done(); return false; } }
-      else if (state === 'dark') { t += rawDt; o.fade(Math.min(1, t / DARK)); if (t >= DARK + 0.05) { done(1); return false; } }
+      else if (state === 'dark') { t += rawDt; o.fade(Math.min(1, t / DARK)); if (t >= DARK + 0.05) { done(1); state = 'back'; shown = 0; o.settle(); return false; } }
       const k = smooth(mix), c = Math.cos(tilt) * 20, P = camera.position;
       P.x += (x - P.x) * k; P.y += (y - P.y) * k; P.z += (z - P.z) * k;
       look.x += (x + Math.sin(yaw) * c - look.x) * k; look.y += (y + Math.sin(tilt) * 20 - look.y) * k; look.z += (z - Math.cos(yaw) * c - look.z) * k;

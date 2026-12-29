@@ -5,7 +5,7 @@
 // Quiet while the player is on a clock of their own (a lap, a stage run, a race, the velodrome, the terrace, the ERM
 // roof): a record that comes then waits, the newest a track, and shows once the player is free, unless it is old by then.
 // And who won an online race there (Martin 29 Dec 2026: "are race win results also broadcasted to other cities? ... worth
-// a shot"): "TARTU · TOOMEMÄGI RACE OF 6 WON BY ELVAJONN", from the same answer (`rec.race`, worker/race.js won), races
+// a shot"): "TARTU · TOOMEMÄGI RACE WON BY ELVAJONN" (no count, no car: "perhaps just like this"), from the same answer (`rec.race`, worker/race.js won), races
 // of two and more, the newest a city and only while it is a few minutes old. No drag races.
 // Light: one small element made at the first record, text and a class changed, the fading done by CSS.
 import { badName } from '../worker/badnames.js';
@@ -56,11 +56,11 @@ export function createRecNote(parent, { cars = {}, busy = () => false } = {}) {
     }
     cityEl.textContent = CITY_WORD[city] || city.toUpperCase();
     const won = track === 'race';
-    whatEl.textContent = won ? `${RACES[city]} RACE OF ${r.n}` : `${TRACKS[city][track]} RECORD`;
+    whatEl.textContent = won ? `${RACES[city]} RACE` : `${TRACKS[city][track]} RECORD`;
     timeEl.textContent = won ? '' : figure(track, r);
     byEl.textContent = won ? ' WON BY ' : 'BY ';
     whoEl.textContent = r.name.toUpperCase();
-    carEl.textContent = cars[r.car]?.short ? ` · ${cars[r.car].short}` : '';
+    carEl.textContent = !won && cars[r.car]?.short ? ` · ${cars[r.car].short}` : '';
     // (high up, just under the lap clock's lines, out of the way of the road ahead: Martin 1 Dec 2026, "move higher
     // away from sight a bit". Measured once as it shows, under whichever clock panel is up)
     let top = 0;

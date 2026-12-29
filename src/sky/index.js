@@ -3,6 +3,7 @@
 import { createRealSky, LAYERS } from './realsky.js';
 import { createRealClouds } from './realclouds.js';
 import { createGreatClouds, KINDS } from './greatclouds.js';
+import { DREAM } from './dreamclouds.js';
 import { scud } from './scud.js';
 import { skyPics, skyPicsKind } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
@@ -39,6 +40,19 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     for (const [name, t] of greatPics.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); G[`t${name}`].value = t; yield 'frame'; }
     great.ready(info);
   }, 'the great clouds'));
+  // (the dream clouds of Riga's skies out of this world, their mesh and three pictures: only once a style that has some is on. A page that never
+  // sees one holds and fetches nothing of them)
+  let dream = null;
+  const dreamSoon = () => {
+    if (dream || SKY_KEPT || !STYLES[styles.style].dream) return;
+    dream = createGreatClouds(scene, DREAM);
+    const got = [], D = dream.uniforms;
+    skyPics(`${DIR}dream${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; got.push([name, t]); }, (info) => jobs.add(function* () {
+      for (const [name, t] of got.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); D[`t${name}`].value = t; yield 'frame'; }
+      dream.ready(info);
+    }, 'the dream clouds'));
+    styles.tell();
+  };
   // (the moon's face, 60 KB, a third of a megabyte on the card: only once a style with a moon in the sun's place is on. It comes in with the disc
   // as it is; behind the loading bar on a page that opens with one)
   let moon = false;
@@ -50,22 +64,24 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_mares ...)
   const want = { ccum: SKY_KEPT ? 0.9 : 0.7, calto: L.x, ccir: L.y, sky: 0, skyold: 0.6, ...look };
   // (what stands outside the sky and takes its colour from the style: main.js's `skyTonePut`, told by `tones` below)
+  // (for a place's own look, src/placelook.js: which style is on, whether it stands, and `leaving`, asked just before it changes)
+  const styleNow = { list: STYLES, get at() { return styles; }, still: () => styles.still, leaving: null };
   let told = null, again = null, heaps = 1, theme = null;
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
-  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
-  moonSoon();
+  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); if (dream) DREAM.KINDS.forEach((_, i) => dream.put(i, t.dream[i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
+  moonSoon(); dreamSoon();
   return {
     clouds, great, scud: scud(pics),
     // the look's values: how much cumulus, altocumulus and cirrus
     has: (k) => (k in want && !(SKY_KEPT && k.startsWith('sky'))) || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
       if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
-      if (k === 'sky' || k === 'skyold') { const s = styles.style; styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
+      if (k === 'sky' || k === 'skyold') { const s = styles.style; if (k === 'sky' && Math.round(v) !== s) styleNow.leaving?.(); styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); dreamSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
       want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum * heaps; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
     },
     // the styles' names, and who is told of their colours: change(tone) as they move, settled() when they stand
-    names: STYLES.map((s) => s.name), styles,
+    names: STYLES.map((s) => s.name), styles, styleNow,
     tones(change, settled) { told = change; again = settled; styles.tell(); },
     // what a style changes outside the sky (its `look`, themes.js): the page's values by name, to read and to put; hand(name): somebody puts one himself
     dress(get, put) { theme = createThemeLook(get, put); theme.wear(styles.style, false); if (STYLES[styles.style].look) styles.again(); },
@@ -76,6 +92,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
       U.uAmber.value = G.uAmber.value = sky.material.uniforms.uAmber.value;
       theme?.step(dt); styles.step(dt);
       clouds.update(camera, elapsed, world); great.update(camera, elapsed, world);
+      if (dream) { dream.uniforms.uAmber.value = U.uAmber.value; dream.update(camera, elapsed, world); }
     },
   };
 }

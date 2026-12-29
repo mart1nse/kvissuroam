@@ -18,3 +18,18 @@ const LIST = [
   ['isle1', -72, 38, -2.1, 10, 0.25], ['isle0', -98, 18, -6.5, 11.5, 0.6], ['isle0', 101, 34, -2.6, 9.5, 0.35], ['isle1', 124, 17, -6.2, 11.5, -0.7], ['isle1', -134, 30, -3.2, 10, -0.45], ['isle0', 156, 38, -2.8, 9.5, 0.55], ['isle0', -166, 18, -6.5, 11.5, -0.8],
 ];
 export const DREAM = { name: 'dream clouds', KINDS, HOW, LIST };
+
+// The second set (Martin, 29 Dec 2026, with eleven pictures: "try a few more * ethereal (but somewhat real) cloud types * sky themes and colors ... a touch
+// darker too ... "teal and orange""): clouds as they are at their greatest, tools/sky/visions.py (vision.bin; `vision` in a style). HEART is the tower again, lit
+// from inside, DUST the mountains with stars before them: the same pictures, their light in greatclouds.js (VISION_GLSL).
+const SEEN = ['tower', 'massif', 'wisp', 'river', 'bolt', 'heart', 'dust'];
+const HOW2 = [[0.10, 5, 0, 0, 1.15], [0.10, 5, 0, 0, 1.15], [0, 1, 0, 900, 2.3], [0, 1, 0, 0, 1], [0, 1, 0, 0, 1], [0.10, 5, 0, 0, 1.1], [0.30, 3, 0, 0, 1.1]];
+const TOWERS = [['tower0', -29, 40, -6.8, 33, 0.1], ['tower1', 31, 52, -6.1, 30, -0.3], ['tower1', -74, 46, -5.0, 24, 0.2], ['tower0', 82, 40, -7.0, 34, -0.15], ['tower0', 126, 52, -5.4, 26, 0.4], ['tower1', -120, 40, -5.4, 26, -0.25], ['tower0', 176, 44, -5.4, 26, 0.35], ['tower1', -158, 60, -5.4, 26, 0.6]];
+const RANGES = [['massif0', -37, 44, -3.2, 40, 0.1], ['massif1', 38, 46, -3.2, 40, 0.12], ['massif0', -88, 48, -3.2, 38, 0.2], ['massif1', 90, 45, -3.2, 38, -0.25], ['massif0', 138, 48, -3.4, 40, 0.3], ['massif1', -136, 46, -3.4, 40, 0.35], ['massif1', 180, 52, -3.4, 42, -0.4]];
+const LIST2 = [
+  ...TOWERS, ...RANGES, ...TOWERS.map((v) => [...v, 'heart']), ...RANGES.map((v) => [...v, 'dust']),
+  ['wisp0', -20, 30, 5.0, 30, 0.1], ['wisp0', 34, 34, 4.6, 32, -0.2], ['wisp0', 84, 30, 4.8, 30, 0.3], ['wisp0', -78, 33, 5.0, 32, -0.15], ['wisp0', -132, 30, 4.8, 30, 0.4], ['wisp0', 138, 33, 4.6, 32, -0.35], ['wisp0', 184, 31, 5.0, 30, 0.45],
+  ['river0', 14, 60, -7, 118, 0.1], ['river0', -166, 60, -7, 118, 0.2],
+  ...TOWERS.map((v, i) => [`bolt${i % 2}`, v[1] + (i % 2 ? 3 : -2), v[2] - 2, 9 + 3 * (i % 3), 14, (i % 4 > 1 ? -1 : 1) * (0.08 + 0.11 * i)]),
+];
+export const VISION = { name: 'vision clouds', KINDS: SEEN, HOW: HOW2, LIST: LIST2, more: { VISION: 1 } };

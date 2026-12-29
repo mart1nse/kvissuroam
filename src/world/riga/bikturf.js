@@ -1,0 +1,28 @@
+// The picture everything on the banks inside the rallycross track's bends lies in: lorry tyres' tread and side walls, turf, its ragged edge over the field, tufts and hanging grass, each
+// modelled and rendered by Blender (tools/riga/bikernieki/blender/rxturf.py; Martin, 29 Dec 2026: "a bit omre realism if at all possible ... the tires, the grass ontop of it, make it look
+// real and the transition over to the field"). One paint for all of it, so a bay of tyres, earth and grass is one drawing.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { DATA } from '../../city.js';
+import { leafPicture } from '../leafpic.js';
+import { ownPicture } from '../tln/bake.js';
+
+const NOR = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');      // (a blade is lit alike from both its sides)
+
+export function* askTurf(phone) {
+  const got = { map: null, nor: null, wait: 2 }, end = (e) => { got.wait--; if (e) console.warn('rxturf', e.message || e); };
+  leafPicture(`${DATA}bake/rxturf.webp`, 1024, 2048, phone).then((t) => { got.map = t; end(); }, end);
+  // (how the tread, the letters and the turf stand up: a computer's)
+  if (phone) got.wait--;
+  else fetch(`${DATA}bake/rxturf-n.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+    .then((img) => { const t = new THREE.Texture(img); t.flipY = false; t.needsUpdate = true; got.nor = t; end(); }, end);
+  while (got.wait) yield 'wait';
+  if (!got.map) return;
+  for (const t of [got.map, got.nor]) if (t) { t.wrapS = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 8; t.name = 'rxturf'; yield 'frame'; jobs.upload(t); yield; }
+  ownPicture('rxturf', () => {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: got.map, normalMap: got.nor, color: new THREE.Color(1.4, 1.42, 1.4), alphaTest: 0.42, side: THREE.DoubleSide });
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', NOR); };
+    m.customProgramCacheKey = () => 'rxturf';
+    return m;
+  });
+}

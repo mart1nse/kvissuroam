@@ -97,6 +97,12 @@ and the belted one (`belttyres`, on this track alone; the circuit's stands firm)
 - `src/world/riga/bikgive.js` draws them: a bay that is pushed gets a shape of its own whose corners move, the rest are copies. So a long face of such a model
   is made in pieces (`cut` in `blender/walls.py`, `printed` in `blender/rxwalls.py`), or it stays straight and comes out through the cloth.
 - The bank, its grass and the wrapped bundle are `blender/rxbank.py`; every run has its end closed by a piece of its own (`<kind>end`).
+- What they look like up close (the same evening; Martin: "a bit omre realism if at all possible ... the tires, the grass ontop of it, make it look real and the transition
+  over to the field") is one picture, modelled blade by blade and rendered: `blender/rxturf.py` (tread, side wall, turf, its ragged edge, fringes, tufts; 3 minutes, a row alone by
+  its name), then `tools/bake/leaf-small.py` for the phone's, then `blender/rxwalls.py` and `rxthings.py`, whose shapes read its `ROWS`. Tyres, earth and grass wear one paint
+  (`src/world/riga/bikturf.js`), so a bay is one drawing; its greens are lighter in the picture than they should look, the evening takes them down.
+- Only a bay's front dents. What lies behind (`rxbankback`, one piece a run) is laid on the real ground by `outOf` in `bikgive.js` and ends in the turf's torn edge over the
+  field. A bank's end is its own round piece (`rxbankend`), as high as the bank where they meet.
 
 ## Checks
 `node tools/bikernieki-test.mjs` (dev server; `only=road`, `only=walls from= to=`, `only=laps`, `only=rx`, side by side), `node tools/bikernieki-shots.mjs <dir> [views]`,

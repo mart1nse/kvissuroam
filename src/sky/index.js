@@ -3,7 +3,7 @@
 import { createRealSky, LAYERS } from './realsky.js';
 import { createRealClouds } from './realclouds.js';
 import { createGreatClouds, KINDS } from './greatclouds.js';
-import { DREAM } from './dreamclouds.js';
+import { DREAM, VISION } from './dreamclouds.js';
 import { scud } from './scud.js';
 import { skyPics, skyPicsKind } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
@@ -42,22 +42,25 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   }, 'the great clouds'));
   // (the dream clouds of Riga's skies out of this world, their mesh and three pictures: only once a style that has some is on. A page that never
   // sees one holds and fetches nothing of them)
-  let dream = null;
+  const sets = [['dream', DREAM, null], ['vision', VISION, null]];      // (a set's name in a style and its file's, what stands in it, the mesh once there is one)
   const dreamSoon = () => {
-    if (dream || SKY_KEPT || !STYLES[styles.style].dream) return;
-    dream = createGreatClouds(scene, DREAM);
-    const got = [], D = dream.uniforms;
-    skyPics(`${DIR}dream${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; got.push([name, t]); }, (info) => jobs.add(function* () {
-      for (const [name, t] of got.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); D[`t${name}`].value = t; yield 'frame'; }
-      dream.ready(info);
-    }, 'the dream clouds'));
-    styles.tell();
+    if (SKY_KEPT) return;
+    for (const set of sets) {
+      const [key, what] = set;
+      if (set[2] || !STYLES[styles.style][key]) continue;
+      const made = set[2] = createGreatClouds(scene, what), got = [], D = made.uniforms;
+      skyPics(`${DIR}${key}${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; got.push([name, t]); }, (info) => jobs.add(function* () {
+        for (const [name, t] of got.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); D[`t${name}`].value = t; yield 'frame'; }
+        made.ready(info);
+      }, 'the dream clouds'));
+      styles.tell();
+    }
   };
   // (the moon's face, 60 KB, a third of a megabyte on the card: only once a style with a moon in the sun's place is on. It comes in with the disc
   // as it is; behind the loading bar on a page that opens with one)
   let moon = false;
   const moonSoon = () => {
-    if (moon || SKY_KEPT || !STYLES[styles.style].fxC?.[0]) return;
+    if (moon || SKY_KEPT || !(STYLES[styles.style].fxC?.[0] > 0)) return;
     moon = true;
     skyPics(`${DIR}moon${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; send(t); LAYERS.tN.value = t; LAYERS.uFace.value.x = 1; });
   };
@@ -69,7 +72,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   let told = null, again = null, heaps = 1, theme = null;
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
-  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); if (dream) DREAM.KINDS.forEach((_, i) => dream.put(i, t.dream[i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
+  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); for (const [key, what, made] of sets) if (made) what.KINDS.forEach((_, i) => made.put(i, t[key][i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
   moonSoon(); dreamSoon();
   return {
     clouds, great, scud: scud(pics),
@@ -92,7 +95,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
       U.uAmber.value = G.uAmber.value = sky.material.uniforms.uAmber.value;
       theme?.step(dt); styles.step(dt);
       clouds.update(camera, elapsed, world); great.update(camera, elapsed, world);
-      if (dream) { dream.uniforms.uAmber.value = U.uAmber.value; dream.update(camera, elapsed, world); }
+      for (const set of sets) if (set[2]) { set[2].uniforms.uAmber.value = U.uAmber.value; set[2].update(camera, elapsed, world); }
     },
   };
 }

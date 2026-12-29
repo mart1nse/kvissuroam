@@ -825,7 +825,9 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       // (Martin, 20 Dec 2026: "the audru grass as a bit light or sharp ... blend in just a touch more ... cheaper too": the
       // blades at the ground's own tone, 1.02 for 1.2, their tips lighter and glowing with the sun behind by 0.6 of the
       // other tracks', a tenth shorter, 8 blades a tuft and 0.6 of the tufts: 0.6 of the triangles)
-      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.6, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9 });
+      // (a job of its own, once the ground is in all round the lap: a blade is asked for its height and for what it stands on once, and the squares
+      // that were still coming had it on the coarse far ground, up to 0.35 m off, and on the paddock's tarmac; 29 Dec 2026)
+      jobs.add(function* () { yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.6, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9 }); }, 'audru circuit: tall grass', () => { for (let i = 0; i < N; i += 20) if (!world.ready(P[i][0], P[i][1])) return false; return true; });
     }
     done = true;
     // (the squares that came while it was being built: lifted now)

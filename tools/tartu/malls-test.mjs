@@ -34,6 +34,7 @@ const DRIVES = {
     'the park, the upper floor, Küüni': [[65, 14], [65, 3], [65, -10], [65.2, -30], [66.4, -40], [72, -43], [80, -42.4], [83.4, -36], [84, -26], [88, -21.6], [99, -21.4], [112, -21.4]],
     'Küüni, the terrace on Riia': [[110, -73], [101, -74], [90, -74.4], [79, -75.6], [68, -75.8]],
     'Turu, past the stalls, the car park, the park': [[-9, -55.8], [0, -55.8], [12, -55.8], [21, -54], [21, -44], [21, -36], [21, -24], [30, -15.6], [38.6, -11], [39.1, -3], [39.1, 5], [39.1, 14]],
+    'one way: the park, through the glass railing upstairs, down into the food hall, Turu': [[65, 14], [65, 3], [65, -10], [65.2, -40], [66, -50], [62.4, -58], [56, -59], [50, -58.6], [40, -57.6], [32, -56], [21, -55.4], [10, -55.8], [0, -55.8], [-9, -55.8]],
   },
   kvartal: {
     'Turu by Riia, the atrium, the south hall, Turu by Soola': [[110, -75], [99, -75], [92, -75], [86, -71], [79.6, -63.4], [72, -62.4], [58, -62.4], [50, -60], [46.4, -53], [46.4, -40], [48.4, -30], [58, -27.6], [66, -26.6], [90, -13.6], [99, -13.5], [110, -13.5]],
@@ -155,7 +156,7 @@ async function test(name) {
       if (y) { c.airborne = true; c.airTime = 0.1; c.hy = c.y = y + 0.4; }
       g.sim(y ? 1 : 0.5, {});
     };
-    const drive = (W, most = 8) => {
+    const drive = (W, jump = false, most = 8) => {
       start(W[0], W[1]);
       const OVER = PLAN.hill && W[0][2] > PLAN.hill.y + 5 ? PLAN.hill.y + 5 : 0;
       let k = 1, t = 0, low = 99, up = -99, tilt = 0, off = null;
@@ -165,7 +166,7 @@ async function test(name) {
         const e = turn(tx, tz), fast = Math.abs(e) > 0.35 ? 3.5 : most;
         g.sim(1 / 60, { up: c.vx < fast ? 0.7 : 0, down: c.vx > fast + 1 ? 0.6 : 0, left: Math.max(0, Math.min(1, -e * 3)), right: Math.max(0, Math.min(1, e * 3)) });
         up = Math.max(up, c.y); low = Math.min(low, c.y); tilt = Math.max(tilt, Math.abs(c.roll || 0));
-        if (!off && t > 0.5) { const q = uv(), y = OVER ? [c.y > OVER ? c.y : W[0][2]] : floorsAt(...q); if (y.length && !y.some((h) => Math.abs(h - c.y) < 1.4)) off = [...r1(q), +c.y.toFixed(1), +y[0].toFixed(1)]; }      // (in the cellar under a hall, not in it; or fallen through the hill it was to drive over)
+        if (!off && t > 0.5) { const q = uv(), y = OVER ? [c.y > OVER ? c.y : W[0][2]] : floorsAt(...q); if (y.length && !y.some((h) => Math.abs(h - c.y) < 1.4 || (jump && c.y > h))) off = [...r1(q), +c.y.toFixed(1), +y[0].toFixed(1)]; }      // (in the cellar under a hall, not in it, but for a way that jumps down from an upper floor; or fallen through the hill it was to drive over)
       }
       return { off, got: k, of: W.length, at: r1(uv()), t: +t.toFixed(1), y: [+low.toFixed(2), +up.toFixed(2)] };
     };
@@ -187,7 +188,7 @@ async function test(name) {
         const m = [d.a[0] + d.d[0] * d.w / 2, d.a[1] + d.d[1] * d.w / 2], at = (t) => [m[0] + d.n[0] * t, m[1] + d.n[1] * t], W = [[...at(SHORT[d.name] || d.far + 6), d.g], at(1), [...at(-4), d.y]];      // (each on its own floor: a house may stand on a deck)
         out.drives[`the door '${d.name || r1(m)}'`] = [drive(W), drive([...W].reverse())];
       }
-      for (const [n, W] of Object.entries(DRIVES)) if (n.includes(way)) out.drives[n] = n.startsWith('one way') ? [drive(W)] : [drive(W), drive([...W].reverse())];
+      for (const [n, W] of Object.entries(DRIVES)) if (n.includes(way)) out.drives[n] = n.startsWith('one way') ? [drive(W, n.includes('railing'))] : [drive(W), drive([...W].reverse())];
     }
     // every wall a car can stand before: from 5 m off (or 3), square on, at full throttle for as long as it takes to reach it twice over
     if (!only || only === 'walls') for (const [u0, v0, u1, v1, top, foot] of PLAN.walls) {

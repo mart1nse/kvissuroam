@@ -22,6 +22,11 @@ const NEAR = 70;                            // m from the car: from further off 
 const DARK = 0.25, LIGHT = 0.45;            // s of that
 const SKIN = 0.9;                           // m it keeps from a wall
 const DRAG = 0.0032;                        // rad a pixel of a mouse drag
+// The lens (he, the same evening: "perhaps scroll zooms in and out? liek telezoom optics to wide lens"): how many times nearer than the drone's own view of
+// 55 degrees. From some 84 degrees to 12.
+const FOV = 55, T0 = Math.tan(FOV * Math.PI / 360), WIDE = 0.58, TELE = 5, NOTCH = 0.0016, LENS_EASE = 9;
+// And a long one has a little lens blur (he, a minute on: "telephoto can have a bit of lens blur too"): sharp where it looks, soft before and behind that
+const BLUR = 0.95, BLUR_FROM = 1.4, BLUR_ALL = 4, SEES = 400;
 const LOW_TILT = -1.45, HIGH_TILT = 0.35;
 
 const KEYS = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Digit1: 'up', Numpad1: 'up', Digit2: 'down', Numpad2: 'down' };
@@ -31,18 +36,21 @@ const REST = new Set(['Space', 'KeyB', 'KeyA', 'KeyZ', 'KeyX', 'KeyY', 'Tab', 'K
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // o: { root: the HUD, canvas, input, busy(): a screen lies over the road, may(): whether it can go up now (says why itself), started(), landed(),
-//      fade(0..1): the view's darkness }
+//      fade(0..1): the view's darkness, settle(): what stands near the car is made again, which is waited for while settling() }
 export function createDrone(o) {
   const held = { ahead: 0, back: 0, left: 0, right: 0, up: 0, down: 0 };
   // (what holds the car meanwhile: its brake, then its handbrake)
   const hold = { up: 0, down: 0, left: 0, right: 0, steer: 0, handbrake: 0, look: 0, boost: 0, flip: 0, steerDirect: false };
   const aim = { x: 0, y: 0, z: 0 };         // the ground some way before it, for the sun's shadow
   const grad = [0, 0];
-  let state = '';                           // '' not flying, 'up' coming from the car's view, 'fly', 'home' gliding back, 'dark' going dark on the way back
+  let state = '';                           // '' not flying, 'up' coming from the car's view, 'fly', 'home' gliding back, 'dark' going dark on the way back,
+                                            // 'back' at the car again, dark until what stands near it is there
   let mix = 0, t = 0, light = 0;
   let x = 0, y = 0, z = 0, yaw = 0, tilt = TILT, vx = 0, vz = 0, vy = 0, vYaw = 0, ground = 0;
   let world = null, body = null, shown = 0, pad = null;
-  let el = null, elH = null, elD = null, elKey = null, wasdShown = null;
+  let lens = 1, lensTo = 1;                  // as it stands, and as the wheel asks
+  let sight = 40, sightTo = 40, sightIn = 0;      // how far off it is sharp, where that goes to, and the frames until it is looked for again
+  let el = null, elZ = null, elH = null, elD = null, elKey = null, wasdShown = null;
 
   const free = () => { for (const k in held) held[k] = 0; };
 
@@ -50,10 +58,10 @@ export function createDrone(o) {
     if (on && !el) {
       el = document.createElement('div');
       el.id = 'drone';
-      el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span></div>'
-        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd class="bk">D</kbd>BACK TO YOUR CAR</span></div>';
+      el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span><span><i class="z">1.0</i>×</span></div>'
+        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd class="bk">D</kbd>BACK TO YOUR CAR</span></div>';
       o.root.appendChild(el);
-      elH = el.querySelector('.h'); elD = el.querySelector('.d'); elKey = el.querySelector('.bk');
+      elH = el.querySelector('.h'); elZ = el.querySelector('.z'); elD = el.querySelector('.d'); elKey = el.querySelector('.bk');
     }
     if (on && wasdShown !== o.input.wasd) {
       wasdShown = o.input.wasd;
@@ -78,6 +86,19 @@ export function createDrone(o) {
     return h < world.wallTop(px, pz, h) + 0.7;
   }
 
+  // How far it is to what stands in the middle of its picture: the car if it is there, else the first house or ground along the way (m)
+  function looksAt(car) {
+    const c = Math.cos(tilt), dx = Math.sin(yaw) * c, dy = Math.sin(tilt), dz = -Math.cos(yaw) * c;
+    const ox = car.x - x, oy = car.y + 0.7 - y, oz = car.z - z, along = ox * dx + oy * dy + oz * dz;
+    const off = ox * ox + oy * oy + oz * oz - along * along, wide = 2.5 + 0.03 * along;
+    for (let d = 3; d < SEES; d *= 1.07) {
+      if (along > 0 && d >= along && off < wide * wide) return along;
+      const px = x + dx * d, py = y + dy * d, pz = z + dz * d;
+      if (py < world.heightAt(px, pz) || (world.ready(px, pz) && stands(px, pz, py))) return d;
+    }
+    return SEES;
+  }
+
   function start(w, car, camYaw) {
     if (state || !o.may()) return;
     world = w;
@@ -93,6 +114,7 @@ export function createDrone(o) {
     y = Math.max(y, ground + 6);
     vx = vy = vz = vYaw = 0;
     body = Object.assign({}, car, { vx: 0, vy: 0, yawRate: 0, hit: 0, car0x: car.x, car0z: car.z, airborne: false, inWater: false, tipped: false, crash: null, mark: '#2ff3ff' });
+    lens = lensTo = 1; sight = sightTo = 40; sightIn = 0;
     state = 'up'; mix = t = light = shown = 0; pad = null;
     follow();
     free();
@@ -104,7 +126,7 @@ export function createDrone(o) {
     if (!state) return;
     free();
     if (now) { done(); return; }
-    if (state === 'home' || state === 'dark') return;
+    if (state === 'home' || state === 'dark' || state === 'back') return;
     const d = Math.sqrt((x - body.car0x) ** 2 + (z - body.car0z) ** 2);
     if (d < NEAR) state = 'home'; else { state = 'dark'; t = 0; }
     panel(false);
@@ -115,10 +137,12 @@ export function createDrone(o) {
     o.landed();
   }
 
+  // (gliding home the stand-in is at the car already: the small things near it, parked cars, litter, fences, are laid again on the way, not after it)
   function follow() {
-    body.x = x; body.z = z; body.yaw = yaw; body.y = world.heightAt(x, z);
+    const home = state === 'home';
+    body.x = home ? body.car0x : x; body.z = home ? body.car0z : z; body.yaw = yaw; body.y = world.heightAt(body.x, body.z);
     const f = Math.min(35, 12 + (y - ground));
-    aim.x = x + Math.sin(yaw) * f; aim.z = z - Math.cos(yaw) * f; aim.y = body.y;
+    aim.x = x + Math.sin(yaw) * f; aim.z = z - Math.cos(yaw) * f; aim.y = home ? ground : body.y;
   }
 
   function move(dt, car) {
@@ -126,7 +150,7 @@ export function createDrone(o) {
     const ahead = still ? 0 : held.ahead - held.back + (p ? p.up - p.down : 0), turn = still ? 0 : held.right - held.left + (p ? p.right - p.left : 0);
     const rise = still ? 0 : held.up - held.down + (p ? p.boost - p.handbrake : 0);
     const e = 1 - Math.exp(-EASE * dt), h = y - ground;
-    vYaw += (turn * TURN - vYaw) * (1 - Math.exp(-TURN_EASE * dt));
+    vYaw += (turn * TURN / Math.max(1, lens) - vYaw) * (1 - Math.exp(-TURN_EASE * dt));
     yaw += vYaw * dt;
     if (yaw > Math.PI) yaw -= 2 * Math.PI; else if (yaw < -Math.PI) yaw += 2 * Math.PI;
     const s = (SLOW + (FAST - SLOW) * Math.min(1, Math.max(0, h / FAST_AT))) * Math.max(-1, Math.min(1, ahead));
@@ -159,7 +183,7 @@ export function createDrone(o) {
     if (ny > y && (under(x, z, ny) > was + 0.5 || ny > world.ceilAt(x, z, y) - 0.7)) { ny = y; vy = 0; }
     if (ny < y && stands(x, z, ny) && !stands(x, z, y)) { ny = y; vy = 0; }
     ground = was;
-    const low = ground + OVER, top = body.y + HIGH;
+    const low = ground + OVER, top = world.heightAt(x, z) + HIGH;
     if (ny > top) { ny = Math.max(top, y - RISE * dt); if (vy > 0) vy = 0; }
     if (ny < low) { ny = Math.max(ny + (low - ny) * (1 - Math.exp(-10 * dt)), ground + 0.6); if (vy < 0) vy = 0; }
     y = ny;
@@ -185,9 +209,17 @@ export function createDrone(o) {
     if (e.pointerId !== dragId || state !== 'fly') return;
     const dx = e.clientX - mx, dy = e.clientY - my;
     mx = e.clientX; my = e.clientY; gone += Math.abs(dx) + Math.abs(dy);
-    yaw += dx * DRAG;
-    tilt = Math.max(LOW_TILT, Math.min(HIGH_TILT, tilt - dy * DRAG));
+    const k = DRAG / Math.max(1, lens);       // (through a long lens it turns as much slower as things are nearer)
+    yaw += dx * k;
+    tilt = Math.max(LOW_TILT, Math.min(HIGH_TILT, tilt - dy * k));
   });
+  // (a wheel counts in pixels, lines or pages; a touchpad's pinch comes as small steps with ctrl)
+  o.canvas.addEventListener('wheel', (e) => {
+    if (state !== 'fly' && state !== 'up' || o.busy()) return;
+    e.preventDefault();
+    const d = Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1) * (e.ctrlKey ? 6 : 1)));
+    lensTo = Math.max(WIDE, Math.min(TELE, lensTo * Math.exp(-d * NOTCH)));
+  }, { passive: false });
   const letGo = (e) => { if (e.pointerId === dragId) dragId = -1; };
   addEventListener('pointerup', letGo);
   addEventListener('pointercancel', letGo);
@@ -196,12 +228,16 @@ export function createDrone(o) {
   return {
     start, land,
     get on() { return state !== ''; },
+    get back() { return state === 'back'; },
     get body() { return body; },
     get aim() { return aim; },
     get mix() { return mix; },
+    // the long lens's blur just now, and how far off it is sharp
+    get tele() { return state === '' || state === 'back' ? 0 : BLUR * smooth(mix) * smooth(Math.min(1, Math.max(0, (lens - BLUR_FROM) / (BLUR_ALL - BLUR_FROM)))); },
+    get sight() { return sight; },
     // m from the car (0 while it is not flying)
     get away() { return shown; },
-    get pose() { return { state, x, y, z, yaw, tilt, ground, vx, vy, vz }; },      // (for tests)
+    get pose() { return { state, lens, x, y, z, yaw, tilt, ground, vx, vy, vz }; },      // (for tests)
     // What drives the car this frame while it flies: nobody, it brakes and stands. A controller's stick and pedals fly the drone.
     drives(ctl, isPad, car) {
       pad = isPad ? ctl : null;
@@ -216,20 +252,29 @@ export function createDrone(o) {
         if (light > 0) { light = Math.max(0, light - rawDt / LIGHT); o.fade(smooth(light)); }
         return false;
       }
+      if (state === 'back') {        // (the car's own view, dark; the car stands until it is seen)
+        o.fade(1);
+        if (!o.settling()) { state = ''; light = 1; }
+        return false;
+      }
       body.car0x = car.x; body.car0z = car.z;
       move(dt, car);
       follow();
       const ax = x - car.x, az = z - car.z;
       shown = Math.sqrt(ax * ax + az * az);
       setText(elH, String(Math.max(0, Math.round(y - ground))));
+      lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
+      if (lens > BLUR_FROM && --sightIn <= 0) { sightIn = 8; sightTo = looksAt(car); }
+      sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
+      setText(elZ, lens.toFixed(1));
       setText(elD, String(Math.round(shown)));
       if (state === 'up') { mix = Math.min(1, mix + rawDt / GLIDE); if (mix >= 1) state = 'fly'; }
       else if (state === 'home') { mix -= rawDt / GLIDE; if (mix <= 0) { done(); return false; } }
-      else if (state === 'dark') { t += rawDt; o.fade(Math.min(1, t / DARK)); if (t >= DARK + 0.05) { done(1); return false; } }
+      else if (state === 'dark') { t += rawDt; o.fade(Math.min(1, t / DARK)); if (t >= DARK + 0.05) { done(1); camera.fov = FOV; state = 'back'; shown = 0; o.settle(); return false; } }
       const k = smooth(mix), c = Math.cos(tilt) * 20, P = camera.position;
       P.x += (x - P.x) * k; P.y += (y - P.y) * k; P.z += (z - P.z) * k;
       look.x += (x + Math.sin(yaw) * c - look.x) * k; look.y += (y + Math.sin(tilt) * 20 - look.y) * k; look.z += (z - Math.cos(yaw) * c - look.z) * k;
-      camera.fov += (55 - camera.fov) * k;
+      camera.fov += (Math.atan(T0 / lens) * 360 / Math.PI - camera.fov) * k;
       return true;
     },
   };

@@ -2146,7 +2146,9 @@ Martin: "some buttons like options etc some times do not react on iPhone. Also c
 Martin: "drone flight ... pressing D makes the cam go up ... the controls control the drone", desktop only, every city; 1 and 2 are up and down. `src/drone.js`; the C view from high up is still `drone` in the code, OVERHEAD to players.
 - While it flies `drone.body` stands in for the car at the ground under it (`FD` in `frame`): the map, places, plants, the sun's shadow and the dial map go round that. So something new that goes along with the view takes
   `WV || FD || car`, and something that is the car's own (its lamps, its mirror, its sound) stays with `car`. It reaches 500 m from the car and 80 m up: the map round the car is kept (300 m), and past the haze nothing is loaded.
-- Its keys are caught before the car's (a listener on the way down): a new key that means something in the air goes there, or it still acts for the car. It lands by `drone.land(true)` for whatever takes the car or the view
+- Its keys are caught before the car's (a listener on the way down): a new key that means something in the air goes there, or it still acts for the car. Back from far off the view stays dark until what stands near the
+  car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 5 times (`lens`), and a long one
+  has a blur of its own, sharp at what stands in the picture's middle (`tele`, `sight`; `look.focus(d, t)`), whatever the look's LENS BLUR. It lands by `drone.land(true)` for whatever takes the car or the view
   (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|phone [q=city=...]` (dev server, a minute a part).
 
@@ -2569,6 +2571,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 (`src/world/tartu/<name>plan.json`); `src/world/tartu/malls.js` is the list, `halls.js` sets one down. `tools/tartu/README.md` has the rest.
 - A wrong wall, door or height is mended in the recipe, never in the game. A door is 6 m wide and 3.2 m high at least, a way between shops 8 m, and nothing stands before a door.
 - A house the survey shares with its neighbours goes only inside the plan's outline (`hollow.js`); something new of that kind uses it instead of hiding the whole house.
+- The Kaubamaja's glass railing upstairs breaks and a car drops into the food hall (29 Dec 2026, Martin: "could i drive through the glass here and jump down?"): `H.glass` in its recipe, `glassRails` in `halls.js`. Another such railing: leave it
+  out of the bake, a wall under it that holds only whoever comes from below, and nothing standing where one lands.
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - Kvissentali's Magaziin is the seventh (27 Dec 2026; `magaziin.py`): a shop's own strong colours are `parts.hold(0.3)` in its recipe, not a paler hex.
 - The sights' insides go the same way (27 Dec 2026; Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into"): a recipe over `inside.py` beside the one that draws the
@@ -3563,6 +3567,9 @@ them together". `src/skidmarks.js`: `turfOf` works out what each wheel did there
 `turfMark` draws that out of one picture (`tools/race/turfmarks.py` -> `public/data/litter/turf.webp`, a phone's `-s`). Something new that marks grass goes in as one of those four figures, never as a look or a picture of its own.
 - A mark multiplies the ground under it, so its soil is a share of the grass's own brightness: under some 0.4 it is black on a dark lawn. Look at it on a pale field, a dark lawn and under the northern lights.
 - Nothing remembers a mark but the 0.2 m squares in `turfOf`, or two over one another are a black cross. For the eye alone: no grip knows of it. `node tools/skid-shots.mjs <dir> lawn:-240,10980,0,30,all` (dev server, port 5173).
+- How green the ground is there comes from `world.greenAt(x, z)` (`src/world/groundtone.js`; the same evening, Martin: "take also into account the color the ground is at that point. the grey parts are perhaps more dry"; -1 not known
+  yet): the card draws a tile's photo once in dots of 2.5 m as a wheel first stands on its grass, and the page reads that back some frames later. Grey ground is scuffed pale, hardly opened. Its rule is the ground program's own for a
+  lawn (`PHOTO_CALM`): a change there is a change here. A packed photo keeps one colour for 4 by 4 dots in every smaller copy too, so a colour is read off the photo itself, never off a small copy.
 
 ## What lies under the streets on the big map (28 Dec 2026)
 Martin: "a very simplified underlay in the map when you open the large one", then of three drafts "houses + woods looks great", with fainter greens, and "make sure map functions über msoothly and quick".

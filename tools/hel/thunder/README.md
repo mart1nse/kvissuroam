@@ -45,8 +45,9 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
    5 cm air photo of 2026 along the whole lap, a list a kind there, less the course and its walls. `src/world/hel/thunderground.js` lays them into the game's road picture and
    surface grid as the page starts, so they need no bake and the wheels feel them. Why: the city's register of surfaces says nothing for most ground beside this lap (depots, building sites,
    verges), and what it says nothing of the game takes for tarmac (Martin, 24 Dec 2026: "coming out of the birdge, the side is tarmacy in the game and under the bridge too").
-7. `line.py` works out the worn racing line, the launch marks on the grid and the locked wheels before the tyre rows (`public/data/hel/thunder-line.json`, drawn by
-   `src/world/hel/thunderline.js`). It is made up, as Ahvenisto's was, until laps are logged there; then `tools/race/lap-line-bake.py thunder`.
+7. `line.py` bakes the worn racing line and the slides' marks from the laps players have driven (`CITY=helsinki node tools/race/lap-lines.mjs fetch` first; `tools/race/lap-line-bake.py
+   thunder`: finished laps since the launch within 10 % of their car's best, 130 of them on 29 Dec 2026) and puts the launch marks on the grid on top (`public/data/hel/thunder-line.json`,
+   drawn by `src/world/hel/thunderline.js`). The rubber beside the line (`thundermarbles.js`) reads that same file, so it moves with it.
 
 ## In the game
 - `src/world/hel/thunderplan.js` is where everything stands, by metres along the lap (a station is 2 m) and metres behind the edge; `src/world/hel/thunder.js` draws it

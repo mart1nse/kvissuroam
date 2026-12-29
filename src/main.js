@@ -3188,7 +3188,7 @@ async function boot() {
   raketti = HEL && HEL_PREVIEW ? createRaketti(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), clunk: (kind, level) => audio.cover?.(kind, level) }) : null;      // Linnanmäki's tower that shoots a car up (src/world/hel/raketti.js)
   bikernieki = RIGA ? createBikernieki(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // the Biķernieki circuit's walls, fences, stands and kerbs (src/world/riga/bikernieki.js)
   bikRxHalo = RIGA ? createBikRxHalo(scene, world) : null;       // (its rallycross's glowing edges)
-  speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
+  speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
   // its Anderson's boards open the taproom's page, counted as their own (src/world/hel/thunderads.js, 'ht')
   if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
   helMetro = HEL ? createMetro(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;             // the metro's viaduct and station over it (src/world/hel/metro.js)
@@ -7613,6 +7613,7 @@ function frame(ts) {
   if (plunges !== splash) plunges?.update(RAIN && mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash || (RAIN ? plunges : null), dt);
   if (rigaPetals) rigaPetals.drive(watch?.active ? WV || car : car, mp.remotes(), dt);
+  if (speedway) speedway.drive(watch?.active ? WV || car : car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (the speedway's loose stones: src/world/riga/speedloose.js)
   if (thunder) thunder.drive(watch?.active ? WV || car : car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (leaves and litter along its walls, iron in its road)
   if (rainbow) rainbow.update();
   if (LIGHT_LOOK) lowLightUpdate(camera.position, props ? props.heads : NO_HEADS, dt);

@@ -33,11 +33,12 @@ def bent(a, *waves):
 
 
 grain = smooth(.0035, .0035) * .9 + smooth(.009, .008) * .8
-clods = np.clip(smooth(.011, .010) - 1.55, 0, 1.6) * np.clip(.7 + .7 * smooth(.35, .2), .1, 2)
-ruts = bent(smooth(.45, .014), (.16, 1, .4), (.05, 2, 1)) * .5 + bent(smooth(.7, .034), (.22, 1, 2.6), (.04, 3, 0)) * .75 + bent(smooth(.25, .008), (.10, 1, 4.4)) * .3
-worn = np.clip(.6 + .6 * smooth(.45, .22), .05, 1.6)
-high = .0021 * grain + .0062 * clods + .0036 * ruts * worn + .004 * smooth(.3, .26)
-tone = 1 + .11 * smooth(.004, .004) + .05 * smooth(.012, .011) + .055 * bent(smooth(.6, .02), (.16, 1, .4)) + .06 * smooth(.4, .24) + .22 * np.clip(clods, 0, 1)
+clods = np.clip(smooth(.011, .010) - 1.55, 0, 1.6) * np.clip(.7 + .4 * smooth(.12, .1), .1, 2)
+# (faint: the tyres' own tracks are the lap's, worn.py; a tile's would come again every 4 m)
+ruts = .4 * (bent(smooth(.45, .014), (.05, 1, .4), (.02, 2, 1)) * .5 + bent(smooth(.7, .034), (.06, 1, 2.6)) * .5 + bent(smooth(.25, .008), (.03, 1, 4.4)) * .3)
+worn = np.clip(.7 + .3 * smooth(.12, .06), .05, 1.6)
+high = .0021 * grain + .0062 * clods + .0036 * ruts * worn + .0012 * smooth(.09, .08)
+tone = 1 + .11 * smooth(.004, .004) + .05 * smooth(.012, .011) + .025 * bent(smooth(.6, .02), (.05, 1, .4)) + .02 * smooth(.07, .05) + .22 * np.clip(clods, 0, 1)
 
 M = 64; n = N + 2 * M + 1; k = (np.arange(n) - M) % N; H = high[np.ix_(k, k)]; T = np.clip(tone[np.ix_(k, k)] * .5, .05, .95)
 g = (np.arange(n) - M) * W / N; X, Y = np.meshgrid(g, g)

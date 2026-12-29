@@ -29,6 +29,20 @@ After a new bake of the two squares, or the circuit's `again.sh`: 2 and 3 once m
 - `src/race/speedwayrules.js` course and rules, `speedlap.js` what `main.js` asks of the lap (clock, H, map, start lane). `speedline.json` is its outline on the cards.
 - Limits: all four wheels over the white line and 0.2 m +2 s, past 1.2 m +5 s, once in each part of the lap; 50 m the wrong way ends it. On the outside stands the fence.
 
+## The worn line and what is thrown out of it (29 Dec 2026)
+
+Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks and perhaps some car tracks use blender if needed and go for realism".
+`blender/worn.py` (a minute and a half; `draft` guesses the light, 50 s) works out the quickest way round between the strip and the fence and then 64 cars' and 120 bikes' tracks near it, some of them
+slides, in a field of heights 4096 by 512 over the lap: each track presses the shale down and throws a ridge out beside it, more in the bends, and the fence gathers the rest. Cycles lights that field on the
+oval itself with the game's own sun.
+
+- `speedway-worn.webp` (4096 x 256 px, the lap by 16 m out from the white strip): red the light on the relief (a half is flat ground), green how packed and damp, blue how loose. `wornShale` in
+  `src/world/riga/speedway.js` reads it; the shale's own grains (`shale.py`) say where within a few centimetres the packed gives way to the loose.
+- `speedway-loose.bin`: 11,186 stones, pebbles, crumbs and lumps, four bytes each (how far round, how far out, kind and size), thickest on the ridges. `src/world/riga/speedloose.js` lays them near the car
+  and tyres throw them. `clod` there is a lump of shale: the other tracks' own is torn-up turf.
+- The tile of `shale.py` holds nothing larger than some 12 cm: a larger patch comes again every 4 m and shows as a lattice from above.
+- `&swworn=0` is the oval without any of it. No height, grip or lap changes.
+
 ## The lap
 From before the tapes: a robot that never slides takes 24.8 to 29.4 s by car. One that leans on the fence flat out takes 27.7 s where the same car has 24.8 on the
 shale, so riding it does not pay. Under 11.5 s no lap is believed.

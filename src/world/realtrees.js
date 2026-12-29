@@ -425,7 +425,7 @@ function makeAtlas(draw, fill) {
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 4;
+  tex.anisotropy = LEAF_LIGHT ? 1 : 4;            // (a tenth of an office laptop's frame, and at the light page's few dots the same leaves)
   tex.needsUpdate = true;
   return cardOnlyData(tex);      // (phones: cardonly.js)
 }
@@ -820,6 +820,8 @@ const TIER_GLSL = `
 // (and Tartu's trial of the look, ?rich=1 on a Tartu page, for its autumn: Martin, 15 Dec 2026, "perhaps autumn as one
 // option in its yellowness and fewer leaves")
 const RICH = (RICH_LOOK || RICH_TOWN) && !(typeof location !== 'undefined' && /[?&]crowns=0/.test(location.search));
+// (the light page's leafy trees: their light at the leaves' corners and their picture read plainly, below at LIT_VERT)
+const LEAF_LIGHT = LEAN && RICH && !(typeof location !== 'undefined' && /[?&]leaflight=0/.test(location.search));
 export const CROWNS = RICH;
 // (a touch of late summer in the broadleaves there, Martin: "where the leaves are starting to catch just a touch of colour"; ?autumn=0 without)
 const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
@@ -905,6 +907,23 @@ export function treeTone(mat, kind = 'plant') {
   mat.customProgramCacheKey = () => k0 + ':tone:' + kind;
   return mat;
 }
+
+// The light page's leafy trees take their light at the leaves' corners (Martin, 29 Dec 2026: "what could be done to office laptops to work better. some novel ideas
+// to keep almost the same look but with nice savings"; `?leaflight=0` in every dot, as before). A leaf is a card lit by its crown's shape, not by the way it faces, so
+// the sun, the sky and what comes through the leaves run smoothly over it; worked out in every dot, with the sky's picture read there, they were a sixth of such a tree's cost.
+const LIT_VERT = (through, last) => `{
+          vec3 n = normalize(transformedNormal), by = directionalLights[0].color;
+          float toSun = dot(n, directionalLights[0].direction);
+          vec3 sky = ambientLightColor;
+          #if NUM_HEMI_LIGHTS > 0
+            sky += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.5 * dot(n, hemisphereLights[0].direction) + 0.5);
+          #endif
+          vLit = (max(toSun, 0.0) * by + sky) * RECIPROCAL_PI + (1.0 - min(uCon, 1.0)) * 0.5 * by
+            + vLeaf * (max(-toSun, 0.0) * 0.5 + 0.12) * ${(1.5 * through).toFixed(3)} * by * vec3(0.95, 1.0, 0.45);
+          #ifdef USE_ENVMAP
+            vLit += textureLod(envMap, envMapRotation * (vec4(n, 0.0) * viewMatrix).xyz, ${last}).rgb * envMapIntensity;
+          #endif
+        }`;
 
 // Shared by the close tree and the flat one: each tree draws itself only on its side of LOD,
 // sways in the wind, and lets some sun through its leaves.
@@ -1063,6 +1082,24 @@ function treeMaterial(map, uniforms, opts) {
           ${RICH ? TONE_FILL : ''}
         #endif`);
   };
+  if (LEAF_LIGHT && !opts.flat) {
+    const before = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      before(sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+        #include <lights_pars_begin>
+        #ifdef USE_ENVMAP
+          uniform float envMapIntensity; uniform mat3 envMapRotation; uniform samplerCube envMap;
+        #endif
+        uniform float uCon; varying vec3 vLit;`).replace('#include <fog_vertex>', `#include <fog_vertex>
+        #if NUM_DIR_LIGHTS > 0
+        ${LIT_VERT(opts.through, (sh.envMapMaxLod || 0).toFixed(1))}
+        #endif`);
+      const f = sh.fragmentShader, a = f.indexOf('#include <specularmap_fragment>'), b = f.indexOf('#include <opaque_fragment>');
+      if (a < 0 || b < a) { console.warn('leaf light: the program\'s lines not found'); return; }
+      sh.fragmentShader = f.slice(0, a).replace('#include <common>', '#include <common>\nvarying vec3 vLit;') + 'vec3 outgoingLight = diffuseColor.rgb * vLit;\n' + f.slice(b);
+    };
+  }
   if (opts.moss) {
     const before = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => {
@@ -1079,7 +1116,7 @@ function treeMaterial(map, uniforms, opts) {
         }`);
     };
   }
-  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}:${RICH}:${opts.lift || 1}:${opts.autumn || 0}:${opts.wood ? 1 : 0}:${opts.moss ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}:${RICH}:${opts.lift || 1}:${opts.autumn || 0}:${opts.wood ? 1 : 0}:${opts.moss ? 1 : 0}${LEAF_LIGHT && !opts.flat ? ':lit' : ''}`;
   return mat;
 }
 

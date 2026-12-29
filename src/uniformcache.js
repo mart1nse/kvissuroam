@@ -75,10 +75,15 @@ function mend(u) {
 }
 
 export function createPlainUniforms(renderer) {
-  let frame = 0, was = null;
+  let frame = 0, was = null, inside = false;
+  const first = renderer.renderBufferDirect;
   const done = new WeakSet();
   const look = function (camera, scene, geometry, material, object, group) {
-    was.call(renderer, camera, scene, geometry, material, object, group);
+    // (a test tool that puts a drawing hook of its own round this one, in the one frame of 120 it is there, goes on calling it for the rest of the page: three.js's own then,
+    // and never round and round. 29 Dec 2026: the nightly check's jump to Lauluväljak drew nothing at all, "reading 'call'" of null in every frame)
+    if (inside || !was) return first.call(renderer, camera, scene, geometry, material, object, group);
+    inside = true;
+    try { was.call(renderer, camera, scene, geometry, material, object, group); } finally { inside = false; }
     const list = renderer.properties.get(material).currentProgram?.getUniforms().seq;      // (all of the program's: the object's own matrices too)
     if (!list || done.has(list)) return;
     done.add(list);

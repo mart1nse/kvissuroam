@@ -37,7 +37,9 @@ async function open(view, touch) {
   await page.addInitScript(() => { localStorage.setItem('kvissuroam.car', 'm3'); localStorage.setItem('kvissuroam.tyres', 'road'); });
   await page.goto(`http://127.0.0.1:${port}/?drive&nointro&audru=1&city=parnu&q=low`, { timeout: 240000 });
   await page.waitForFunction(() => window.__game?.rx && __game.car && __game.mode === 'drive', null, { timeout: 240000 });
-  await page.waitForTimeout(2500);
+  // (the driving screen itself: behind DRIVE's bar there is no tyre icon and no key does anything)
+  await page.waitForFunction(() => document.querySelector('#hud').getBoundingClientRect().width > 0 && !document.body.classList.contains('drivego'), null, { timeout: 60000 });
+  await page.waitForTimeout(1500);
   await page.evaluate(() => { const x = __game.rx; window.__rxUp = x.update; x.update = () => {}; });
   return { ctx, page };
 }
@@ -84,7 +86,7 @@ const state = (page) => page.evaluate(() => {
     return { nag: Math.round(nagAt - t0), up: Math.round(upAt - nagAt), shown: Math.round(performance.now() - upAt), text, still: t.classList.contains('nag') };
   }, { p: R[GRAVEL], q: R[GRAVEL + 1] });
   let s = await state(page);
-  ok(times.up >= 1400 && times.up <= 2300 && /On gravel: press Y for gravel tyres/.test(times.text), 'about 2 s on the wrong tyres: the reminder, in the tyre note\'s place', JSON.stringify(times));
+  ok(times.up >= 1400 && times.up <= 2300 && /On gravel: Y for gravel tyres/.test(times.text), 'about 2 s on the wrong tyres: the reminder, in the tyre note\'s place', JSON.stringify(times));
   ok(times.shown >= 4700 && times.shown <= 6000 && times.still, 'gone 5 s later, the icon still pulsing', JSON.stringify(times));
   let n0;
   ok(s.surf === 2 && s.tyres === 'road' && s.nag && s.want === 'gravel', 'road tyres on the gravel: the icon pulses, ring for gravel', JSON.stringify(s));
@@ -96,7 +98,7 @@ const state = (page) => page.evaluate(() => {
   ok(s.surf === 1 && s.nag && s.want === 'road', 'gravel tyres on the tarmac: pulses, ring for road', JSON.stringify(s));
   await page.waitForTimeout(1600);
   n0 = await note();
-  ok(n0.on && /On tarmac: press Y for road tyres/.test(n0.text), 'the other way round: the reminder for road tyres', JSON.stringify(n0));
+  ok(n0.on && /On tarmac: Y for road tyres/.test(n0.text), 'the other way round: the reminder for road tyres', JSON.stringify(n0));
   ok(!/Enter|click/i.test(n0.text), 'the note does not tell of Enter or a click', n0.text);
   // (Enter while it shows changes the tyres; Martin 10 Dec 2026)
   await page.keyboard.press('Enter'); await page.waitForTimeout(150);
@@ -144,7 +146,7 @@ for (const view of [{ width: 844, height: 390 }, { width: 800, height: 304 }]) {
   ok(s.nag && s.want === 'gravel', `phone ${view.width}x${view.height}: road tyres on the gravel pulse`, JSON.stringify(s));
   await page.waitForTimeout(1800);
   const n = await page.evaluate(() => { const e = document.querySelector('#tyretoast'), r = e.getBoundingClientRect(); return { on: e.classList.contains('show'), text: e.textContent, l: r.left, r: r.right, b: r.bottom }; });
-  ok(n.on && /tap the tyre/.test(n.text) && n.l >= 0 && n.r <= view.width && n.b <= view.height, `phone ${view.width}x${view.height}: the reminder says tap, on screen`, JSON.stringify(n));
+  ok(n.on && /: tap for gravel tyres/.test(n.text) && n.l >= 0 && n.r <= view.width && n.b <= view.height, `phone ${view.width}x${view.height}: the reminder says tap, on screen`, JSON.stringify(n));
   const over = await page.evaluate(() => { const a = document.querySelector('#tyretoast').getBoundingClientRect();
     return [...document.querySelectorAll('[data-ctl]')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top).length; });
   ok(over === 0, `phone ${view.width}x${view.height}: the reminder clear of the pedals and steering pads`, `${over} overlapping`);

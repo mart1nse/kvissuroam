@@ -56,6 +56,7 @@ import { flying } from './flying.js';
 import { createWalks, walksFile, walksList } from './world/hml/walks.js';
 import { createBuildings, createTrees, realTreeKit, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
+import { createTyreNag } from './race/tyrenag.js';
 import { driftTrail, holdOf } from './race/driftscore.js';
 import { TRACK as LAP_JSON } from './race/circuit.js';
 import { dimsOf } from './race/raplalimits.js';
@@ -6210,37 +6211,23 @@ function setTyres(k) {
 const tyreSwap = () => { if (mode === 'drive') setTyres(tyres === 'gravel' ? 'road' : 'gravel'); };
 input.on('KeyY', tyreSwap);
 input.on('Tab', tyreSwap);   // (Tab as well as Y, Martin 12 Dec 2026)
-// On a rallycross lap the tyre icon pulses while the tyres on are not the ground's (Martin 10 Dec 2026: "make the tire
-// icon pulsating ... if i am not using tarmac tires on tarmac and gravel tires on gravel", a reminder of Y). Tarmac wants
-// road tyres, gravel gravel tyres; grass, dirt and water keep the last wish. A new wish holds 0.35 s first, so the 10 m
-// blends and a wheel over a border do not flicker it; a press of Y stops it in the same frame. Only a class changes.
-// And a note in the tyre change's own place and look once the wrong tyres have been on the new ground for 2 s, gone after
-// 5 s (Martin 10 Dec 2026: "if the player has transitioned from gravel to tarmac, then if no change after 2s, show a quick
-// notification that disappears in 5s ... also the opposite"), once a time; it goes sooner when the tyres or the ground
-// put it right, and a change of tyres puts its own note there.
-const TYRE_HINT_AFTER = 2000, TYRE_HINT_FOR = 5000;
-let tyreWant = null, tyreWantAt = 0, tyreNagOn = null, tyreNagAt = 0;
-function tyreNag(on, surf) {
-  const now = performance.now();
-  let moved = false;
-  if (!on) tyreWant = null;
-  else {
-    const s = surf === 1 ? 'road' : surf === 2 ? 'gravel' : null;
-    if (!tyreWant || !s || s === tyreWant) { tyreWant ||= s; tyreWantAt = 0; }
-    else if (!tyreWantAt) tyreWantAt = now;
-    else if (now - tyreWantAt > 350) { tyreWant = s; tyreWantAt = 0; moved = true; }
-  }
-  const nag = tyreWant && tyreWant !== tyres ? tyreWant : null;
-  if (nag !== tyreNagOn) {
+// On a rallycross lap the tyre icon pulses while the tyres on are not the ground's, and once they have been wrong for 2 s a note in the tyre change's own
+// place and look says so for 5 s, once a time (Martin 10 Dec 2026; the rule is src/race/tyrenag.js). It goes sooner when the tyres or the ground put it
+// right, and a change of tyres puts its own note there. Kept short (Martin 29 Dec 2026: "shorten the pill length a bit"). Which tyres a city's lap never asks for:
+// Rapla's SUPERMOTO is a gravel lap with a bridge and a strip of tarmac on it (Martin 16 Dec 2026), and Biķernieki's pale half is so firm that road tyres
+// hold more on it too (src/race/bikrxgrip.js), but for the speedway's shale.
+const TYRE_HINT_FOR = 5000, TYRE_NEVER = RAPLA ? 'road' : RIGA ? 'gravel' : null;
+const tyreRule = createTyreNag();
+let tyreNagOn = null;
+function tyreNag(on, surf, never = TYRE_NEVER) {
+  const r = tyreRule.step(performance.now(), on, surf, tyres, never), nag = r.nag;
+  if (r.changed) {
     tyreNagOn = nag; hud?.nagTyres(nag);
-    // (counted from the car reaching the new ground, the 0.35 s hold in it)
-    tyreNagAt = nag ? now - (moved ? 350 : 0) : 0;
     if (tyreHint) { tyreHint = false; tyreToast.classList.remove('show', 'hint'); clearTimeout(tyreToastT); }
   }
-  if (nag && tyreNagAt && now - tyreNagAt >= TYRE_HINT_AFTER && mode === 'drive') {
-    tyreNagAt = 0; tyreHint = true;
-    const how = isTouch ? 'tap the tyre' : 'press Y or Tab';
-    tyreToast.innerHTML = `${tyreIcon(nag)}<span>${nag === 'gravel' ? 'On gravel' : 'On tarmac'}: ${how} for <b>${nag}</b> tyres</span>`;
+  if (r.say && mode === 'drive') {
+    tyreHint = true;
+    tyreToast.innerHTML = `${tyreIcon(nag)}<span>${nag === 'gravel' ? 'On gravel' : 'On tarmac'}: ${isTouch ? 'tap' : 'Y'} for <b>${nag}</b> tyres</span>`;
     tyreToast.className = `show hint ${nag}`;
     clearTimeout(tyreToastT);
     tyreToastT = setTimeout(() => { tyreHint = false; tyreToast.classList.remove('show', 'hint'); }, TYRE_HINT_FOR);
@@ -7446,9 +7433,7 @@ function frame(ts) {
     if (driftRuns) { driftRuns.update(car, carId, s0Short(), inpNow()); if (driftRuns.shown || driftRuns.armed) driftT = performance.now(); }
     if (rx) {
       if (!HML) rx.update(car, carId, s0Short(), inpNow());
-      // (Rapla's SUPERMOTO is a gravel lap with a bridge and a strip of tarmac on it: gravel tyres all round, so the
-      // tarmac's call for road tyres is not made there, Martin 16 Dec 2026; the gravel's call for gravel tyres stays)
-      tyreNag(rx.running && !watch?.active, (RAPLA || HML) && car.surface === 1 ? 0 : car.surface);
+      if (!speedLap?.running) tyreNag(rx.running && !watch?.active, car.surface);
       const on = HML ? ways.on : (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
       // (Rapla's SUPERMOTO halo, as the Audru rallycross's: on its lap, and near the gravel with no kart lap or race)
@@ -7466,7 +7451,7 @@ function frame(ts) {
       bikRxHalo?.mode(rx.running || raceMode?.ghost || raceMode?.holding ? 'all' : race?.running || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
       tapaCross?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !atFar() ? 'off' : 'own');
     }
-    if (speedLap) { speedLap.update(car, carId, s0Short(), inpNow()); tyreNag(speedLap.running && !watch?.active, car.surface); }
+    if (speedLap) { speedLap.update(car, carId, s0Short(), inpNow()); if (speedLap.running) tyreNag(!watch?.active, car.surface, null); }
     if (velo) {
       velo.update(car, carId, s0Short(), inpNow());
       const on = velo.on || velo.running;

@@ -1,6 +1,7 @@
 // The drone flown from the car (src/drone.js; Martin, 29 Dec 2026). In a desktop browser, on the real page:
 //  - D sends it up behind the car, which stays in the picture; the car brakes and stands;
 //  - the arrows fly and turn it, 1 and 2 are its height, and none of them moves the car or votes for a race;
+//  - the mouse's wheel is its lens, from wide to long, and the car's view has its own again;
 //  - D, C, V and Esc bring the view back, from far off too; V sends it up where WASD drives;
 //  - it goes into no house and not under the ground, keeps its reach and its height, and the map is there wherever it is;
 //  - none on a moving lap, under a race's hold, with the map open; put somewhere (H) or in the garage the view is the car's again;
@@ -61,13 +62,21 @@ b = await pose();
 await hold('ArrowUp', ([x, z]) => Math.hypot(__game.drone().pose.x - x, __game.drone().pose.z - z) > 25, [b.x, b.z]);
 c = await pose(); check('up arrow flies the way it looks', ((c.x - b.x) * Math.sin(b.yaw) - (c.z - b.z) * Math.cos(b.yaw)) > 15);
 check('the car stood still meanwhile', Math.hypot(c.cx - car0[0], c.cz - car0[1]) < 0.5 && c.kmh < 1);
+const wheel = (d, n) => p.evaluate(([d, n]) => { for (let i = 0; i < n; i++) document.querySelector('canvas').dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true })); }, [d, n]);
+await wheel(-100, 30); check('scrolling in is a long lens', await until(() => __game.camera.fov < 12.5 && __game.drone().pose.lens > 4.9, null, 15000), await p.evaluate(() => __game.camera.fov.toFixed(1)));
+check('with a little blur, sharp where it looks', await until(() => __game.drone().tele > 0.8 && __game.drone().sight > 3 && __game.drone().sight < 400, null, 10000), await p.evaluate(() => `${__game.drone().tele.toFixed(2)}, ${__game.drone().sight.toFixed(0)} m`));
+await shot('tele');
+await wheel(100, 60); check('scrolling out a wide one', await until(() => __game.camera.fov > 82 && __game.camera.fov < 86, null, 15000), await p.evaluate(() => __game.camera.fov.toFixed(1)));
+check('and none in a wide one', await p.evaluate(() => __game.drone().tele === 0));
+await shot('wide');
 for (const back of ['KeyD', 'KeyC', 'KeyV', 'Escape']) {
   if (!(await pose()).on) { await key('KeyD'); await flying(); }
   await key(back); check(`${back} brings the view back`, await down());
 }
 check('Esc from the drone did not open the garage', await p.evaluate(() => __game.mode === 'drive'));
 await p.waitForTimeout(1500);
-a = await pose(); check('the camera is behind the car again', Math.hypot(a.cam[0] - a.cx, a.cam[2] - a.cz) < 14);
+a = await pose(); check('and with the car\'s own lens', await p.evaluate(() => __game.camera.fov > 40 && __game.camera.fov < 75), await p.evaluate(() => __game.camera.fov.toFixed(1)));
+check('the camera is behind the car again', Math.hypot(a.cam[0] - a.cx, a.cam[2] - a.cz) < 14);
 }
 
 if (part('walls')) {
@@ -100,6 +109,8 @@ check('its height', W.high > 70 && W.high < 84, W.high.toFixed(0));
 check('the map is there all the way', W.notReady === 0, `${W.notReady} of ${W.n} frames`);
 console.log(`     longest step between frames ${W.long.toFixed(0)} ms, ${W.n25} of ${W.n} over 25 ms, furthest move in one ${W.step.toFixed(1)} m`);
 await key('KeyC'); check('C from far off', await down());
+// (the first moment the car is seen again: nothing of what stands near it is still to be built; Martin, the same evening: "no regression with this with loading objects etc")
+{ const at = await p.evaluate(() => ({ jobs: __game.jobs.pending, ready: __game.world.ready(__game.car.x, __game.car.z) })); check('what stands near the car is there as the view opens', at.jobs <= 1 && at.ready, `${at.jobs} jobs`); }
 a = await pose(); check('at the car at once', Math.hypot(a.cam[0] - a.cx, a.cam[2] - a.cz) < 14);
 check('the map round the car is there', await p.evaluate(() => __game.world.ready(__game.car.x, __game.car.z)));
 }

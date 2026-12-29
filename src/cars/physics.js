@@ -827,7 +827,7 @@ const tmpW = [0, 0, 0, 0, 0, 0, 0, 0], tmpH = [0, 0, 0, 0], tmpE = [0, 0, 0, 0];
 // default for future tracks too"): a wheel on the grass has the grass's grip, drag and shake, one on the tarmac the
 // tarmac's, and two wheels over the white line cost what they would. Elsewhere the axle's middle speaks for both, as
 // always (Tartu's and Tallinn's boards were driven so).
-const VG = new Float64Array(12), WHEEL_F = {}, WHEEL_R = {};
+const TUG = new Float64Array(2), VG = new Float64Array(12), WHEEL_F = {}, WHEEL_R = {};
 const VG_NONE = Float64Array.of(1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0);     // (no verge: every wheel's grip whole, no dip, no drag)
 const VERGE_LT = 1;              // the share of the load the outer wheel takes in a bend: ay / g x cgHeight / track x this
 const VERGE_SCRAPE = 0.05;       // drag (x the car's weight) while a low car's floor rides the kerb's top, a wheel down in a dip
@@ -1984,12 +1984,19 @@ function substep(car, input, world, dt) {
   const roll = Math.abs(car.vx) > 0.1 ? Math.sign(car.vx) * crr : 0;
   const slopeX = -m * G * Math.sin(car.groundPitch) * load;     // the slope pushes through the tyres
   const slopeY = m * G * Math.sin(car.groundRoll) * load;
+  // (ruts and ridges narrower than the car push each tyre down their sides: src/world/riga/speedruts.js, that oval alone)
+  let tugF = 0, tugR = 0;
+  if (world.rutTug !== undefined && load > 0) {
+    world.rutTug(TUG, pFLx, pFLz, pFRx, pFRz, pRLx, pRLz, pRRx, pRRz, rx, rz);
+    const k = m * G * load * Math.min(1, Math.abs(car.vx) / 4) / L;
+    tugF = TUG[0] * k * car.b; tugR = TUG[1] * k * car.a;
+  }
 
   // (rear thrusters, thrust.js: a push on the body itself, whatever the tyres are doing)
   const FX = fxF * cd - fyF * sd + fxR - drag - roll + slopeX + (car.thrustN || 0);
   car.fxOwn = FX - (car.thrustN || 0);     // (the push along the car without its thrusters: thrust.js gives what is missing near the top)
-  const FY = fyF * cd + fxF * sd + fyR + slopeY - 0.5 * RHO * s.cdA * 1.6 * car.vy * Math.abs(car.vy);
-  let MZ = car.a * (fyF * cd + fxF * sd) - car.b * fyR;
+  const FY = fyF * cd + fxF * sd + fyR + slopeY + tugF + tugR - 0.5 * RHO * s.cdA * 1.6 * car.vy * Math.abs(car.vy);
+  let MZ = car.a * (fyF * cd + fxF * sd + tugF) - car.b * (fyR + tugR);
   // Limited-slip differentials (spec.lsd = [front, rear], each the share of an axle's drive its differential can send
   // to one side; Martin 2026-12-05 on the Murciélago, 25 % front and 45 % rear: "the understeery nature on throttle can
   // perhaps be alleviated with limited slip differential modelling"). The single-track model has no left and right

@@ -59,6 +59,24 @@ how much of the old sky's colours the evening has). A city's pages open with its
 A style may bring values of the look with it (`look: { sunh: 20, ... }`, the names of the sliders of `?tune=1`; `src/sky/themes.js` puts them on and gives the page's own back) and
 belong to one city (`own: 'riga'`; Riga's five themes, picked by its `SKY_THEMES`): then it is a theme, and other cities' SKY pills go past it.
 
+## The dream clouds (Riga, 29 Dec 2026)
+
+Martin: "for riga, draw some alternative stunningly beautiful, ethereal and a bit out of this world cloud formations and sky color theme". Five
+formations no weather makes, each with colours of its own: SKY GATE (a ring of cloud turning round the sun), SERAPH (two wings of ice), OPAL VEILS (folded
+silk, mother of pearl), NEBULA (columns), CLOUDFALLS (islands whose mist falls to the horizon). `dreams.py` grows them as `wonders.py` does the great ones,
+into `dream.bin` (0.7 MB) and `dream-s.bin` (0.3); `src/sky/dreamclouds.js` says where they stand, and `greatclouds.js` draws them by its own program text. The
+styles are the last five of `src/sky/styles.js`; `dream` there is how much of each formation a sky has. A page whose sky has none asks for no file
+and makes no piece.
+
+    /tmp/bv/bin/python tools/sky/dreams.py --only isle --sheet /tmp/d.png     # a minute or two a formation, packed by itself once all were grown
+    node tools/sky/riga-shots.mjs <dir> cloudfalls views=skyline,east         # over the Old Town's roofs, in the game (dev server)
+
+- A place is by how high its middle is to stand over the roofs: a driver sees the lowest 20 degrees, and what stands higher only from an open square.
+  A foot under the ground (a height below nothing) is right for columns and falls: the horizon cuts them, not the picture's own edge.
+- The torn edge (`HOW`, the first figure) is 0 for all of them: on a body as wide as these its tile showed as a quilt.
+- Threads hold hardly any light when it is walked through them: a fall gets what its cloud's body gives back (`make`).
+- Away from the sun a sky needs its own formation, or half the streets have none.
+
 ## Under the northern lights (Helsinki and Hämeenlinna, 26 Dec 2026)
 
 Martin, of ten elements "that would bring the jaw dropping eye bleach level up by a mile in the nrothern light settings of hämeenlinna and helsinki": the lights in

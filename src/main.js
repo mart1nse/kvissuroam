@@ -205,7 +205,7 @@ const {
   createJanese, rowsFile, tartuPlacesWorld, createTartuPlaces, bareEdges, createAksi, aksiProps, createKarkna, createPootsmani, pootsmaniProps, pootsmaniWalls, createPootsmani12, pootsmani12Walls, createAngerja,
   angerjaWalls, createRaekoda, raekodaVectors, raekodaWalls, createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns, createKuperjanovi, kuperjanoviWalls, createPepleri,
   pepleriWalls, pepleriProps, pepleriVectors, createKaubamaja, createWinbaum, winbaumClear, createKeskus, keskusWalls, keskusProps, createKeskusTee,
-  keskusTeeVectors, createOrident, oridentWalls, createDelta, deltaWalls, createMalls, mallsWalls, createKvissentaliTee, kvissentaliProps, kvissentaliWalls, createSireli, sireliWalls, createCoop,
+  keskusTeeVectors, createOrident, oridentWalls, createDelta, deltaWalls, createMalls, mallsWalls, mallsClear, createKvissentaliTee, kvissentaliProps, kvissentaliWalls, createSireli, sireliWalls, createCoop,
   coopWalls, coopProps, coopClear, coopSignSkip, createJaaaeg, jaaaegWalls, jaaaegProps, createDiscGolf, createJaneseMaja, janeseVectors, janeseWalls, createArhitekti,
   arhitektiWalls, arhitektiProps, arhitektiVectors, createElva, elvaWalls, elvaVectors, createVanemuise, vanemuiseWalls, createPepleriVanemuise, pepleriVanemuiseWalls,
   createKorvekula, korveWalls, korveRoads, raadiRoads, raadiClear, raadiClearing, createKorvekula2, korve2Walls, createRiia, riiaWalls, riiaVectors, createTeatripark,
@@ -781,7 +781,8 @@ function lookFlow(dt, who) {
   else if (d < 0.6) look.flow(ex, ey, len, camera.aspect, 0.5, 0.5, 0, 0);
   else look.flow(ex, ey, len, camera.aspect, flowP.x / d * P[0] * 0.5 + 0.5, flowP.y / d * P[5] * 0.5 + 0.5, 2.6 / d * P[0] * 0.5, 2.6 / d * P[5] * 0.5);
   // (the lens blur's focus: the car's middle; from the car itself, the road some way ahead)
-  look.focus(eyeOn && mode === 'drive' ? 14 : Math.max(2, d));
+  if (drone?.tele > 0.01) look.focus(drone.sight, drone.tele);      // (through the drone's long lens: on what it looks at)
+  else look.focus(eyeOn && mode === 'drive' ? 14 : Math.max(2, d));
 }
 // The sun in the frame, for its shafts through the trees (the finish's `sun`, src/look.js; Martin, 14 Dec 2026, of the
 // options offered: "all of these seem needed too"): where the sky's sun is as the camera sees it, and how much the
@@ -3010,7 +3011,7 @@ async function boot() {
     if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
-  const attachProps = props = createProps(world, { shadows: !isTouch, heads: (LIGHT_LOOK && LOWLIGHT) || !!wetStreaks || !!lampLight || (!!carLights && !!parts[CITY].CAR_BEAMS), lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW && !LAP_BLEND ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(DRIVE_IN && hallsClear ? hallsClear(d) : []), ...(withStops ? busStopClear(d) : [])]) : new Set([...(PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : []), ...((DRIVE_IN && hallsClear?.(d)) || [])])) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, heads: (LIGHT_LOOK && LOWLIGHT) || !!wetStreaks || !!lampLight || (!!carLights && !!parts[CITY].CAR_BEAMS), lampLight: !!lampLight, forms: TOWN_PREVIEW ? scene : null, plainOnly: TLN_PREVIEW && !LAP_BLEND ? (x, z) => !!lapBeside(x, z) : RPL_PREVIEW ? (x, z) => Math.hypot(x - 40, z + 40) < 320 : null, city: TARTU ? '' : CITY, drape: HML, poolLight: HML ? 0.4 : 0, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : ronguMarks ? ronguMarks.ronguSkip : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...kadriClear(d), ...vabaClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...fyClear(d), ...(DRIVE_IN && hallsClear ? hallsClear(d) : []), ...(withStops ? busStopClear(d) : [])]) : new Set([...(PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : []), ...((DRIVE_IN && hallsClear?.(d)) || [])])) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of mallsClear()) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -6543,7 +6544,10 @@ input.on('KeyC', unlessMap(nextView));
 // lift, under a roof; a lap that is driven is not lost to a key pressed by mistake, one that stands ends.
 drone = isTouch ? null : createDrone({ root: $('#hud'), canvas: renderer.domElement, input, busy: () => !!overlayOpen(), may: droneMay, fade: setFlyFade,
   started: () => { sideCam.off(); if (!onLap()) return; race?.cancel('LAP CANCELLED'); rx?.teleported(); velo?.teleported(); speedLap?.teleported(); driftRuns?.off(); },
-  landed: () => { camSnap = true; } });
+  landed: () => { camSnap = true; },
+  // (from far off the parked cars, litter, fences and fine forms near the car had gone and came back before one's eyes for a second; Martin, 29 Dec 2026:
+  // "check that no regression with this with loading objects etc when coming back to the car")
+  settle: () => getReady(true, 3000), settling: () => readyOn > 0 });
 const onLap = () => !!(race?.running || rx?.running || velo?.running || speedLap?.running || driftRuns?.armed);
 function droneMay() {
   if (mode !== 'drive' || readyOn || driveBarUp || dropping || respawning || flyIn || watch?.active || !world.ready(car.x, car.z)) return false;
@@ -7401,6 +7405,7 @@ function frame(ts) {
       karkna.update(hitCar, dt);
       if (orident.info()) orident.update(hitCar, dt, audio);          // (built: its glass corner breaks, every frame)
       if (sireli.tick) sireli.tick(hitCar, dt, audio);                 // Sireli 7a: the panes one drives through (src/world/sireliglass.js)
+      (driveIns || malls)?.tick?.(hitCar, dt, audio);                  // a glass railing upstairs in a hall one drives into (src/world/tartu/halls.js)
       discgolf.update(hitCar, dt);
       elva.tick?.(camera);                                            // the man on the terrace of Elva 35b (src/world/elvabuilder.js)
       updateFences(hitCar, dt, audio);                             // breakable picket fences (Jakobi to Lai turn, Veski 20): src/world/breakfence.js
@@ -7731,7 +7736,7 @@ function frame(ts) {
     // iphones might start restarting". It holds one place at a time: our own surroundings stay only until the camera
     // is on the watched car, then they are let go as after a jump across the map, and GETTING READY brings them back)
     else if (watch?.active) world.update(WF.x, WF.z, loadR(), loadR() + 500, isTouch && watch.away && !WATCH_KEEP ? null : { x: car.x, z: car.z, r: 300 });
-    else if (FD) world.update(FD.x, FD.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });      // (the drone's way: round it, and a little round the car)
+    else if (FD) world.update(FD.x, FD.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 }, (sh = groundHold()) ? sh.pts : null, !!sh?.keep);      // (the drone's way: round it, a little round the car, and what a lap keeps)
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });

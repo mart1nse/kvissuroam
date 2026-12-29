@@ -2146,7 +2146,9 @@ Martin: "some buttons like options etc some times do not react on iPhone. Also c
 Martin: "drone flight ... pressing D makes the cam go up ... the controls control the drone", desktop only, every city; 1 and 2 are up and down. `src/drone.js`; the C view from high up is still `drone` in the code, OVERHEAD to players.
 - While it flies `drone.body` stands in for the car at the ground under it (`FD` in `frame`): the map, places, plants, the sun's shadow and the dial map go round that. So something new that goes along with the view takes
   `WV || FD || car`, and something that is the car's own (its lamps, its mirror, its sound) stays with `car`. It reaches 500 m from the car and 80 m up: the map round the car is kept (300 m), and past the haze nothing is loaded.
-- Its keys are caught before the car's (a listener on the way down): a new key that means something in the air goes there, or it still acts for the car. It lands by `drone.land(true)` for whatever takes the car or the view
+- Its keys are caught before the car's (a listener on the way down): a new key that means something in the air goes there, or it still acts for the car. Back from far off the view stays dark until what stands near the
+  car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 5 times (`lens`), and a long one
+  has a blur of its own, sharp at what stands in the picture's middle (`tele`, `sight`; `look.focus(d, t)`), whatever the look's LENS BLUR. It lands by `drone.land(true)` for whatever takes the car or the view
   (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|phone [q=city=...]` (dev server, a minute a part).
 
@@ -2569,6 +2571,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 (`src/world/tartu/<name>plan.json`); `src/world/tartu/malls.js` is the list, `halls.js` sets one down. `tools/tartu/README.md` has the rest.
 - A wrong wall, door or height is mended in the recipe, never in the game. A door is 6 m wide and 3.2 m high at least, a way between shops 8 m, and nothing stands before a door.
 - A house the survey shares with its neighbours goes only inside the plan's outline (`hollow.js`); something new of that kind uses it instead of hiding the whole house.
+- The Kaubamaja's glass railing upstairs breaks and a car drops into the food hall (29 Dec 2026, Martin: "could i drive through the glass here and jump down?"): `H.glass` in its recipe, `glassRails` in `halls.js`. Another such railing: leave it
+  out of the bake, a wall under it that holds only whoever comes from below, and nothing standing where one lands.
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - Kvissentali's Magaziin is the seventh (27 Dec 2026; `magaziin.py`): a shop's own strong colours are `parts.hold(0.3)` in its recipe, not a paler hex.
 - The sights' insides go the same way (27 Dec 2026; Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into"): a recipe over `inside.py` beside the one that draws the
@@ -3191,6 +3195,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
+  And five skies with clouds no weather makes (29 Dec 2026; Martin: "alternative stunningly beautiful, ethereal and a bit out of this world cloud formations and sky color theme"): SKY GATE, SERAPH, OPAL VEILS, NEBULA,
+  CLOUDFALLS (`&tune=1&sky=sky+gate`), waiting for his pick; `tools/sky/README.md`, "The dream clouds". Their file (0.7 MB, a phone's 0.3) and their one piece come only to a page under such a sky (`dream` in `src/sky/styles.js`).
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
@@ -3321,7 +3327,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
 - Its worn line, tyre tracks and loose shale (29 Dec 2026; Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks"; `&swworn=0`): one field of heights by
   `blender/worn.py`, lit whole in Blender and read by the shale's own mesh (`wornShale` in `src/world/riga/speedway.js`), so no picture goes into the ground's program there. Its loose stones lie where that same
   field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
-  computers get the same tracks four times as fine across, once all else stands (`sharpen`). For the eye alone: no grip or lap knows of it.
+  computers get the same tracks four times as fine across, once all else stands (`sharpen`). Its ruts are felt
+  too, some 5 cm in all and soft (the same night; `src/world/riga/speedruts.js`, `&swruts=0`): heights and a gentle push down their sides, on every device alike, never a grip.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)

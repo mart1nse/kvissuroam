@@ -292,9 +292,14 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // and over), so moving on writes only the rows come in.
 function createGrid() {
   const data = new Uint16Array(N * N * 4), at = new Int32Array(N * N * 2).fill(0x7fffffff), half = THREE.DataUtils.toHalfFloat;
-  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  let cur = 0, old = 0, dirty = 0;
+  // (three pictures of the one list, taken in turn: some ten times a second one is written, and never the one the card may still be reading
+  // for the frame before: on Martin's Mac a write into a picture just read held a frame up by 6 ms, CLAUDE.md "Never write into a picture the frame reads")
+  const three = [0, 1, 2].map(() => {
+    const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    return tex;
+  });
+  let cur = 0, old = 0, dirty = 0, shown = 0;
   const round = [[8, 0], [-8, 0], [0, 8], [0, -8], [5.5, 5.5], [-5.5, 5.5], [5.5, -5.5], [-5.5, -5.5]];
   function ask(k, i, j, world) {
     const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, d = world.sdfAt(x, z);
@@ -305,7 +310,7 @@ function createGrid() {
     at[k * 2] = i; at[k * 2 + 1] = j;
   }
   return {
-    tex,
+    get tex() { return three[shown]; },
     // `most` spots asked at most, those the eye has come to first, some of the old ones over again
     step(cx, cz, world, most) {
       const i0 = Math.floor(cx / CELL) - N / 2, j0 = Math.floor(cz / CELL) - N / 2;
@@ -317,7 +322,7 @@ function createGrid() {
         ask(k, i, j, world); left--; dirty++;
       }
       for (let n = Math.min(left, 24); n > 0; n--) { const k = old; old = (old + 1) % (N * N); if (at[k * 2] !== 0x7fffffff) { ask(k, at[k * 2], at[k * 2 + 1], world); dirty += 0.02; } }
-      if (dirty >= 1 && (left > 0 || dirty > 1500)) { tex.needsUpdate = true; dirty = 0; return true; }
+      if (dirty >= 1 && (left > 0 || dirty > 1500)) { shown = (shown + 1) % 3; three[shown].needsUpdate = true; dirty = 0; return true; }
       return false;
     },
     // where a spot's middle is its texel's middle
@@ -385,6 +390,7 @@ export function createStreetAir(renderer) {
       if (!api.misty) return;
       const x = camera.position.x, z = camera.position.z;
       grid.step(x, z, world, have ? 260 : 1200);
+      U.tGrid.value = grid.tex;
       const w = WIND.value, g = gustAt(x, z);
       const v = 0.35 + 0.95 * g;
       flowX += w.x * v * dt; flowZ += w.y * v * dt;

@@ -543,6 +543,9 @@ enough to make that happen at DRIVE.
     whole numbers read as plain ones. So each new kind of thing is drawn once ahead by a stand-in that covers no pixel (`src/firstdraw.js`; `?firstdraw=0`): behind the bars all of them, on the road one at a time
     before the warmer lets the thing in. New code needs nothing for it but the warmer. Whole numbers go to a program as whole numbers (`attribute ivec4`, `gpuType = THREE.IntType`, as in `packcopies.js`) or normalised.
     `tools/gl-states.cjs` counts both kinds from the calls alone, in `drawn-lap.cjs`'s last lines (`raw=<file>` all of it).
+    What a stand-in is to be is all that the thing will be (29 Dec 2026; Martin's Mac at Biķernieki; laps flown in five cities had 1 to 4 left each, none since): a way of blending that changes with the page is set by the
+    material's own `onBeforeRender`, never the mesh's (a stand-in has none of the mesh's); see-through things get a second one as the car's look round draws them (`ALPHA` there); a material swapped onto a tile is made ready with
+    each shape that will wear it (`ready` in `src/world/terrain.js`). And the lights are counted before the first frame (`countLights` in `src/warm.js`), or every shadow program is made twice.
   - Nothing is drawn to send a list (`sendBuffer` in `src/main.js`; `?senddraw=1` as before): three.js hands a shape's lists over with nothing of it drawn. Any piece of over 60 KB goes ahead that way (`aheadOf`), so a
     lap of Tartu has 2.6 MB inside its drawings for 11.2.
   - And what was sent so leaves the card with its shape (`src/cardfree.js`; `?freeahead=0`; found while testing Riga, for every city): three.js frees a shape's lists only once it has drawn it, and much of a street is

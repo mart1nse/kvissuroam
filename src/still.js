@@ -360,7 +360,7 @@ export const haze = {
   set marks(v) { hz.marks = !!v; },
   // `o` in every look aside: left out (shown false), or shown in them alone (true: it is made invisible here)
   // (a piece with a `within` is in none of them by that alone, so it needs no place in the list that every look goes over)
-  inAside(o, shown) { if (shown) o.visible = false; asides.push([weakly(o), !!shown, false]); asidesNew = true; if (asides.length > asidesMost) sweepAsides(); },
+  inAside(o, shown) { if (shown) o.visible = false; else o.userData.noLook = true; asides.push([weakly(o), !!shown, false]); asidesNew = true; if (asides.length > asidesMost) sweepAsides(); },
   // draw() as a small look from `camera` (its place in the world worked out already), by the rules at the top;
   // ground: how far the sharp ground is drawn (m), far: how far a 2 km square of the coarse ground (from its nearest
   // edge), small: the share of its distance a thing must be to be drawn.

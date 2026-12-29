@@ -2476,8 +2476,12 @@ export function createTerrain(world, renderer, opts) {
     let done = false;
     const probe = new THREE.Mesh(ch.mesh.geometry, m);
     probe.receiveShadow = ch.mesh.receiveShadow;       // (part of which program it needs)
-    warm.ready(probe).then(() => { done = true; }, () => { done = true; });
+    // (what wears it with the tile, a bridge's top and the raised pavement, has lists of another sort: a Mac's driver builds the program once more for each, src/firstdraw.js)
+    const all = [probe];
+    for (const it of [ch.mesh.userData.deck, ch.mesh.userData.kerb]) if (it) { const p = new THREE.Mesh(it.geometry, m); p.receiveShadow = it.receiveShadow; all.push(p); }
+    Promise.all(all.map((p) => warm.ready(p))).then(() => { done = true; }, () => { done = true; });
     for (let k = 0; !done && k < 240 && !ch.gone; k++) yield;
+    for (let k = 0; warm.firsts?.waiting > 0 && k < 60 && !ch.gone; k++) yield;      // (and drawn once by its stand-in)
   }
   const setMat = (ch, m) => { ch.mesh.material = m; if (ch.mesh.userData.deck) ch.mesh.userData.deck.material = m; if (ch.mesh.userData.kerb) ch.mesh.userData.kerb.material = m; };
 

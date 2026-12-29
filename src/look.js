@@ -23,6 +23,7 @@
 // its nature, and the fine grain at the screen's own sharpness, which is what hides the softness.
 import * as THREE from 'three';
 import { WETA } from './wetalpha.js';
+import { ALPHA } from './firstdraw.js';
 
 const VERT = /* glsl */ `
 precision highp float;
@@ -673,6 +674,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   let kept = false;
   const st = renderer.state, setMat = st.setMaterial;
   st.setMaterial = function (m, cw) {
+    if (ALPHA.own) return setMat.call(this, m, cw);      // (a stand-in for the car's look round, which draws without all this: src/firstdraw.js)
     if (WETA.value.x > 0 && m.blending === THREE.AdditiveBlending) {
       // (light laid over a wet street takes nothing of its mirror: the same alpha's factors, src/wetmirror.js)
       const s = m.blendSrc, d = m.blendDst, sa = m.blendSrcAlpha, da = m.blendDstAlpha, e = m.blendEquation, ea = m.blendEquationAlpha;

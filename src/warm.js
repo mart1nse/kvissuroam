@@ -534,6 +534,10 @@ export const warm = {
     return Promise.resolve(renderer.compileAsync({ traverseVisible() {}, traverse: (f) => eachDrawn(obj, f) }, camera, scene)).then(() => firstUse(obj)).then(() => (shade.length ? firstUse(new Set(shade)) : undefined))
       .then(() => { if (this.firsts) eachDrawn(obj, (o) => this.firsts.see(o)); });
   },
+  // Once, before the first frame. three.js counts the scene's lights after the shadow pass of a frame, and a depth program is named by that count too, so
+  // the first frame's shadow pass asked for its programs as if there were none, and every one of them was made a second time later on, the kinds
+  // drawn ahead with the first ones once more out on the road (src/firstdraw.js; a flown lap of Ahvenisto, 29 Dec 2026)
+  countLights() { renderer.compile(new THREE.Group(), camera, scene); },
   // the shadow pass's programs for these things, asked for now: their depth materials, for firstUse
   shadows(roots) { return shadowPrograms(roots); },
   // the programs of what was built while nobody drove, made now (see readyUnseen): only where nobody watches the road

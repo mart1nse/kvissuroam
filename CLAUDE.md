@@ -3316,6 +3316,7 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own, its grip apart from that (0.88 of tarmac's; Martin, 29 Dec 2026; `GRIP` in `src/race/bikrxgrip.js`); a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
 - Tyres rub off on that bed, they do not dig (29 Dec 2026; Martin: "fain black rubber tire marks + then some tracks ... the landing of the jump"): what is worn in is `rx/marks.py`, a car's own marks `LOOK.FIRM`
   (`src/skidmarks.js`) where a world says `firmBed`. Another firm bed says the same and brings the picture (`bikrxmarks.js`).
+  A car's own marks go from the bed's dust brown to black with how hard the tyre slides and how much rubber is worn in there (the same evening; `firmOf`, by `world.rubberAt`).
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and

@@ -54,6 +54,10 @@ LOOKS[LOOK.FIRM] = { w: [0, 0, -1, 0], c: RUBBER, s: 0.62, k: FK };
 // SK times as wide as the tyre: what is pushed up beside it lies in the rest)
 const SK = 2.7, SHALE_STEP = [0.6, 0.4];                          // (m between its points: rolling, sliding)
 LOOKS[LOOK.SHALE] = { w: [0, 0, 0, -1], c: RUBBER, s: 1, k: SK };
+// Its colour goes with the rubber (Martin, the same evening: "move the color also to darker perhaps? ... some nice way to combine"): a tyre that only scuffs
+// leaves the bed's own brown dust ground into it, one that slides hard leaves black, and where the races have worn rubber in (world.rubberAt,
+// src/world/riga/bikrxmarks.js) it is black and heavier, and the tyre takes some of that along for GUM m, so one kind runs over into the other
+const FIRM_DUST = [0.27, 0.2, 0.145], FIRM_BLACK = [0.035, 0.035, 0.05], GUM = 5;
 const SLAB = 1.7;                      // m of rubber a tyre leaves there as it comes down from a jump
 const MUD = [0.45, 0.34, 0.24];        // mud carried onto hard ground
 const soft = (l) => l === LOOK.GRASS || l === LOOK.DIRT;
@@ -408,8 +412,9 @@ export function createSkidMarks(world, { phone = false } = {}) {
   geo.setDrawRange(0, 0);
   // per wheel: the last ribbon point (centre, its two edges, strength, distance along the mark, heading), the
   // look there (pattern weights L, colour C), and the mud the tyre carries
+  // (a colour list of its own for each wheel: C is written into, and shared it turned every city's black rubber brown after a drive over grass)
   const wheelSet = () => [0, 1, 2, 3].map(() => ({ on: false, x: 0, z: 0, lx: 0, ly: 0, lz: 0, rx: 0, ry: 0, rz: 0, a: 0, v: 0, tx: 0, tz: 0, hw: TYRE / 2,
-    L: [0, 0, 0, 0], C: RUBBER, mud: 0, mx: 0, mz: 0, look: LOOK.PAVED, s: 0, slab: 0,
+    L: [0, 0, 0, 0], C: [...RUBBER], gum: 0, mud: 0, mx: 0, mz: 0, look: LOOK.PAVED, s: 0, slab: 0,
     id: ++wheelN, T: [0, 0, 0, 0], su: 0, sv: 0, grey: 0, greyAt: 0, run: bit(wheelN, 3) * 900, kap: 0, air: false, bump: 0, since: 9 }));
   const mine = wheelSet(), theirs = new Map();
 
@@ -531,6 +536,14 @@ export function createSkidMarks(world, { phone = false } = {}) {
     had[c] = Math.max(had[c], 255 * lim(0.6 + tT[3])); by[c] = laidN; who[c] = w.id;
   }
 
+  // The rubber wheel w lays on a firm bed here, its colour into tC and as its answer how much of it. hard: how far over its limit the tyre is, 0 to 1
+  function firmOf(w, x, z, d, hard) {
+    w.gum = Math.max(world.rubberAt ? world.rubberAt(x, z) : 0, w.gum * Math.exp(-d / GUM));
+    const g = lim(0.8 * hard * hard + 0.9 * w.gum + 0.7 * (over(x, z, 6, 41) - 0.62));
+    for (let j = 0; j < 3; j++) tC[j] = FIRM_DUST[j] + (FIRM_BLACK[j] - FIRM_DUST[j]) * g;
+    return 0.56 + 0.28 * g;
+  }
+
   const tL = [0, 0, 0, 0], tC = [0, 0, 0], nL = [0, 0, 0, 0], nC = [0, 0, 0], nT = [0, 0, 0, 0];
   // how far the front tyre's way lies from the rear one's behind it, 0 the same track, 1 one of its own (tx, tz: its way; fx, fz: the car's)
   const apart = (car, tx, tz, fx, fz) => lim(((car.spec.wheelbase || car.a + car.b) * Math.abs(tx * fz - tz * fx) - 0.12) / 0.16);
@@ -590,7 +603,8 @@ export function createSkidMarks(world, { phone = false } = {}) {
       if (!w.on) {
         // a new mark starts from nothing and builds over the next points
         const hw = tyre / 2 * G.k;
-        w.T.fill(0); w.kap = 0; w.grey = w.greyAt;
+        w.T.fill(0); w.kap = 0; w.gum = 0; w.grey = w.greyAt;
+        if (look === LOOK.FIRM) firmOf(w, x, z, 0, down ? 1 : 0);
         Object.assign(w, { on: true, x, z, a: down ? 0.55 : 0, v: Math.random() * 64, tx: 0, tz: 0, hw, s: 0,
           lx: x - sx * hw, ly: y, lz: z - sz * hw, rx: x + sx * hw, ry: y, rz: z + sz * hw });
         if (look === LOOK.SHALE) w.T[2] = hw;
@@ -602,7 +616,8 @@ export function createSkidMarks(world, { phone = false } = {}) {
       if (skid) {
         const rub = (front ? car.rubF : car.rubR) ?? 6;
         const k1 = Math.min(1, (k - 0.08) / 0.55);
-        want = G.s * k1 * k1 * (3 - 2 * k1) * (0.5 + 0.5 * Math.min(1, rub / 7));
+        const over1 = k1 * k1 * (3 - 2 * k1) * (0.5 + 0.5 * Math.min(1, rub / 7));
+        want = (look === LOOK.FIRM ? firmOf(w, x, z, d, down ? 1 : over1) : G.s) * over1;
       }
       if (m > 0) want = Math.max(want, 0.65 * Math.min(1, m * 1.2));
       if (down) { w.slab -= d; want = Math.max(want, 0.72 * Math.min(1, Math.max(0, w.slab) + 0.3)); }

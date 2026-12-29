@@ -1092,6 +1092,9 @@ resources, even better if they take less"; of the ten "i think all are good idea
   A new part of the look is left out there unless it costs nothing: what is under `RICH_LOOK` alone comes along by itself, so weigh it with `?chip=office` first and write `!LEAN` where it is dear.
 - There the finish is a short program of its own (`leanM` in `src/look.js`: grade and haze, no glow, no edge smoothing), the trees do their tone by one line (`TONE_LEAN` in `realtrees.js`), and the tarmac's stones and wear are one picture mixed
   ahead (`tarmac()` in `src/world/asphalt.js`, `uTar` in terrain.js; `?tar=0`): one read in the place of the noise's.
+- Its leafy trees (the painted ones: that page has none of the new kinds, nor what is done for them) take their light at the leaves' corners and read their picture plainly (`LEAF_LIGHT` in `src/world/realtrees.js`; `?leaflight=0`;
+  29 Dec 2026, Martin: "some novel ideas to keep almost the same look but with nice savings"): 14 to 18 % of a frame under Tartu's park trees, less in an open street, the same picture but for slightly softer leaves. Weighed there and left out: the picture
+  built up over several frames (15 % for half the road's fine detail while driving), the own car drawn first, leafy trees nearer, trees in fewer pieces (nothing). The ground and other pictures read plainly would be another tenth, but blur at a slant.
 - That light form has the shade of its trees and houses on the ground, the cars and the grass (`LEAN_SHADE` in `src/city.js`, `src/cities/leanshade.js`; `?leanshade=0`): the crowns' one picture of the new sun rays
   (`src/rays/canopy.js`), without rays in the air, for 1 to 3 % of a frame. Before, a page without the sun's own shadow stood in full sun under its trees.
 - A phone's bottom rungs take the ground's light form too (`FINE` in `applyFx`): 5 to 14 % of a frame there, the same picture. Not Riga's.

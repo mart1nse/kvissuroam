@@ -42,6 +42,9 @@ assert.equal(desk.s.phase, 'on');
 over(1, 160000); msg(1, { t: 'rf', ms: 160000 });
 assert.equal(desk.s.phase, 'idle', 'all through: closed');
 assert.deepEqual(desk.s.last.racers.map((r) => [r.id, r.ms, r.out]), [['a', 150000, null], ['b', 160000, null], ['c', null, 'left'], ['d', null, 'left']]);
+// (and what the other cities' pages are told of it: src/recnote.js)
+assert.deepEqual(desk.won(), { name: 'a', car: 'w201', at: new Date(desk.s.last.at).toISOString(), n: 4 });
+{ const l = desk.s.last; desk.s.last = { ...l, racers: l.racers.slice(0, 1) }; assert.equal(desk.won(), null, 'a race of one is no news'); desk.s.last = null; assert.equal(desk.won(), null); desk.s.last = l; }
 
 // a racer just away from their lights is not put out (the grace after their own go)
 for (const s of sockets) s.a.drv = true;

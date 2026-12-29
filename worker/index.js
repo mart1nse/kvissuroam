@@ -1982,6 +1982,10 @@ export class Lobby extends DurableObject {
     // broadcast work to other citys")
     const d = this.drift ? this.driftTop()[0] : null;
     if (d) out.drift = one(d, { pts: d.pts });
+    // (and the last online race's winner, no record but told the same way: Martin 29 Dec 2026. Not the drag strips':
+    // "less perhaps drag results")
+    const w = this.race.won();
+    if (w) out.race = w;
     return out;
   }
 

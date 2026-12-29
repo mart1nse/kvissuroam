@@ -1,18 +1,19 @@
 // The garage of three countries (GARAGE_MAP in src/city.js, src/garagemap/): what is picked there is where DRIVE goes.
 // Run with the dev server on 5198, nothing drawn:
-//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,mark,place,trip,other,malmi,riga,phone,still,plain]
+//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,race,mark,place,trip,other,malmi,riga,phone,still,plain]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
-const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,mark,place,trip,other,malmi,riga,phone,still,plain').split(',');
+const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,race,mark,place,trip,other,malmi,riga,phone,still,plain').split(',');
 const browser = await chromium.launch();
 let bad = 0;
 const fail = (m) => { bad++; console.log('  FAIL', m); }, ok = (yes, m) => (yes ? console.log('  ok  ', m) : fail(m));
 const until = (p, fn, arg, ms = 90000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 150 }).then(() => true, () => false);
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.6723.90 Mobile/15E148 Safari/604.1';
-const page = async (q, phone, userAgent = PIXEL) => {
+const page = async (q, phone, userAgent = PIXEL, first = null) => {
   const c = await browser.newContext(phone ? { viewport: { width: phone[0], height: phone[1] }, hasTouch: true, isMobile: true, userAgent } : { viewport: { width: 1440, height: 900 } });
+  if (first) await first(c);
   const p = await c.newPage();
   p.on('pageerror', (e) => fail(`page error: ${e.message}`));
   await p.goto(`${base}/?${q}&gfx=low`, { timeout: 90000 });
@@ -84,6 +85,27 @@ if (only.includes('picks')) {
   ok(await until(p, ([x, z]) => __game.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) > 300, b.split(',').map(Number), 60000), 'Majoraadi goes to its stage');
   await p.context().close();
 }
+// (Martin, 29 Dec 2026: "a text ... saying "Race ongoing" and no more details. if race is not on, nothing is shown", and on the city pictures "3 online and then red dot "race on"")
+if (only.includes('race')) {
+  console.log('an online race on its track\'s card');
+  const room = { tartu: { race: true, drag: true }, tallinn: { race: true, drag: false }, parnu: { race: false, drag: false } };
+  for (const [size, phone] of [['1440x900', null], ['844x390', [844, 390]], ['800x304', [800, 304]]]) {
+    const p = await page('city=rapla', phone, PIXEL, (c) => c.route(/\/api\/online/, (r) => { const c = new URL(r.request().url()).searchParams.get('city') || 'tartu'; return r.fulfill({ json: { now: Date.now(), total: 23, here: 23, players: [], racing: room[c] } }); }));
+    const said = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#gmap [data-race]')].map((e) => [e.dataset.race, e.offsetWidth ? e.innerText : ''])));
+    const fits = () => p.evaluate(() => [...document.querySelectorAll('#gmap [data-race]')].filter((e) => e.textContent).every((e) => { const a = e.getBoundingClientRect(), b = e.closest('.rc').getBoundingClientRect(), k = e.nextElementSibling; return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= k.getBoundingClientRect().top + 1 && getComputedStyle(e).font === getComputedStyle(k).font; }));
+    const town = async (c) => { await p.evaluate((c) => document.querySelector(`#gmap [data-town=${c}]`).click(), c); await p.waitForTimeout(500); };
+    ok(Object.values(await said()).every((x) => !x), `${size}: no race, nothing on the card`);
+    await town('tartu'); ok(await until(p, () => document.querySelector('[data-race=toome]')?.textContent, null, 8000), 'the race of another city is there');
+    let a = await said(); ok(a.toome === 'Race ongoing' && a.drag === 'Race ongoing' && !a.raadi, `Tartu: ${JSON.stringify(a)}`); ok(await fits(), 'over its kind, in the same letters, inside the card');
+    if (arg('shots')) await p.screenshot({ path: `${arg('shots')}/on-${size}.png` });
+    const on = await p.evaluate(() => [...document.querySelectorAll('#gmap [data-racing]')].map((e) => { const r = e.closest('.pp').getBoundingClientRect(), a = e.getBoundingClientRect(), l = e.previousElementSibling.getBoundingClientRect(); return [e.dataset.racing, e.offsetWidth ? e.innerText : '', !e.offsetWidth || (a.left > l.right && a.right <= r.right && Math.abs(a.top - l.top) < 3), Math.round((r.right - a.right) * 10) / 10]; }));
+    ok(on.map((x) => x[1]).join() === 'Race on,Race on,,' && on.every((x) => x[2]), `beside how many are online in the city: ${JSON.stringify(on)}`);
+    await town('parnu'); ok(Object.values(await said()).every((x) => !x), 'Pärnu has none: nothing');
+    await town('tallinn'); a = await said(); ok(a.velo && !a.pirita, `Tallinn's races are the velodrome's: ${JSON.stringify(a)}`);
+    await p.context().close();
+  }
+}
+
 if (only.includes('mark')) {
   console.log('each city\'s landmark, the last card among its tracks');
   const p = await page('city=tartu&fin=1&riga=1');

@@ -4,7 +4,7 @@
 // straight line, broader when it is dragged sideways. The oldest marks are overwritten by the newest.
 //
 // What a mark looks like follows the ground under the wheel (Martin, 22 Nov 2026): black rubber on tarmac and
-// concrete, the same broken up by the joints on setts and block paving, torn turf with the soil showing on grass,
+// concrete, the same broken up by the joints on setts and block paving, laid and torn turf on grass (turfOf, turfMark),
 // a band swept through the loose stones on gravel and dirt (below). The look changes over half a metre or so
 // where the ground does, and a tyre that has been churning grass or dirt carries mud onto the tarmac: brown
 // prints of its tread, even rolling, fading out over the next 15 m or so.
@@ -16,11 +16,14 @@
 import * as THREE from 'three';
 import { groundLook, LOOK } from './world/groundlook.js';
 import { haze } from './still.js';
+import { jobs } from './jobs.js';
 import { RIGA } from './city.js';
 
-const MAX = 3000;          // quads kept (about 750 m of marks)
+const MAX_HERE = 5000, MAX_PHONE = 3000;     // quads kept (a computer about 1250 m of marks; more where tyres only roll over grass)
 const STEP = 0.25;         // metres between ribbon points
+const STEP_ROLL = 0.42;    // and where a tyre only rolls over grass
 const TYRE = 0.2;          // tyre width, unless the car's spec gives its own (spec.tyreWidth: [front, rear])
+const PATCH_SOFT = 0.31;   // and in turf, where the tyre sinks in
 const PATCH = 0.15;        // length of the contact patch: the width of a mark laid fully sideways
 const LIFT = 0.025;        // above the ground, with polygon offset on top
 const LIFT_DEPTH = 0.1;    // how much higher it is for the depth test (over the hand-laid ground, see above)
@@ -34,7 +37,10 @@ const LOOKS = [];
 const RUBBER = [0.07, 0.07, 0.08];
 LOOKS[LOOK.PAVED] = { w: [0, 0, 0, 0], c: RUBBER, s: 0.74, k: 1 };
 LOOKS[LOOK.SETTS] = { w: [1, 0, 0, 0], c: RUBBER, s: 0.72, k: 1 };
-LOOKS[LOOK.GRASS] = { w: [0, 1, 0, 0], c: [0.42, 0.3, 0.19], s: 0.9, k: 2.1 };
+// (a grass mark is drawn TK times as wide as the tyre: the clods and the dry grass beside it lie in the rest)
+const TK = 2.7;
+const TURF_L = 5.2;                    // m of a mark in the picture of turf
+LOOKS[LOOK.GRASS] = { w: [0, 1, 0, 0], c: [0.42, 0.3, 0.19], s: 0.9, k: TK };
 // (gravel and dirt marks are as wide as the stones thrown out beside them: the swept band is the middle 64 %, GK below)
 const GK = 2.8;
 LOOKS[LOOK.GRAVEL] = { w: [0, 0, 1, 0], c: [0.6, 0.52, 0.42], s: 0.85, k: GK };
@@ -47,6 +53,17 @@ LOOKS[LOOK.FIRM] = { w: [0, 0, -1, 0], c: RUBBER, s: 0.62, k: FK };
 const SLAB = 1.7;                      // m of rubber a tyre leaves there as it comes down from a jump
 const MUD = [0.45, 0.34, 0.24];        // mud carried onto hard ground
 const soft = (l) => l === LOOK.GRASS || l === LOOK.DIRT;
+
+// What a tyre did to the grass, by what really happens to it. Soft noise, 0 to 1: along a wheel's own way, and over the ground (so the same hollow is soft
+// for every car that comes by)
+const bit = (a, b) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const along = (v, k) => { const i = Math.floor(v), f = v - i, t = f * f * (3 - 2 * f), a = bit(i, k); return a + (bit(i + 1, k) - a) * t; };
+const over = (x, z, m, k) => {
+  const u = x / m, v = z / m, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g);
+  const n = j * 57 + k, a = bit(i, n), b = bit(i, n + 57), p = a + (bit(i + 1, n) - a) * s;
+  return p + (b + (bit(i + 1, n + 57) - b) * s - p) * t;
+};
+const lim = (v) => (v > 1 ? 1 : v > 0 ? v : 0);
 const hard = (l) => l === LOOK.PAVED || l === LOOK.SETTS;
 
 // One small picture with a pattern in each channel (64 across the mark, 256 along it, wrapping along):
@@ -107,9 +124,7 @@ function markTexture() {
 // blending below), so a rut keeps the grass photo's own light, shade and texture under it, and the ground darkens
 // or browns rather than being covered. The factor per look, at full strength:
 //  - rubber (tarmac, setts, a muddy print): towards the tint where the pattern is;
-//  - turf: a wide soft band of grass pressed flat (a little darker and yellower, streaked along the way the tyre
-//    went), and inside it, once the slide is hard enough, soil where the turf tore: the harder the slide, the
-//    wider the tear, with wandering edges, a slightly lighter lip of turf thrown up along them, and crumbs;
+//  - turf: grass laid flat, torn off and dug up, each as much as the wheel did there (turfMark);
 //  - gravel and dirt (Martin 9 Dec 2026, look E of four he was shown): the tyre sweeps the loose stones off the firmer,
 //    darker ground under them, a soft flat band with feathered edges; the stones it pushed aside lie a shade lighter
 //    beside it, more on the side the tyre slid to (the attribute slip); a hard slide throws some further out.
@@ -120,14 +135,16 @@ const VERT = /* glsl */ `
 #include <fog_pars_vertex>
 attribute vec4 tint;
 attribute vec4 look;
-attribute float slip;
-varying float vSlip;
+attribute vec3 slip;
+attribute vec4 torn;
+varying vec3 vSlip;
+varying vec4 vTurf;
 varying vec2 vUv;
 varying vec4 vTint;
 varying vec4 vLook;
 varying vec3 vW;
 void main() {
-  vUv = uv; vTint = tint; vLook = look; vW = position; vSlip = slip;
+  vUv = uv; vTint = tint; vLook = look; vW = position; vSlip = slip; vTurf = torn;
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   #include <fog_vertex>
   vec3 ray = normalize(mvPosition.xyz);
@@ -141,94 +158,52 @@ const FRAG = /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
 uniform sampler2D map;
-uniform float grassMode;
 uniform vec3 sunDir;
-varying float vSlip;
+varying vec3 vSlip;
+varying vec4 vTurf;
 varying vec2 vUv;
 varying vec4 vTint;
 varying vec4 vLook;
 varying vec3 vW;
 float h1(float x) { return fract(sin(x * 127.1) * 43758.5453); }
 float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
-// C (Martin 23 Nov 2026, "something very real"): the mark as a shape in the ground, lit by the sun. The height
-// across and along the mark (metres): a trough as wide as the tyre, the ground it pushed aside heaped beside it, and
-// the tread pressed into the bottom: blocks when the tyre rolls, combed lines when it slides.
-// q: x across the mark (-1 to 1), y along it in metres; D: depth; tH: half the tyre's share of the mark's width.
-float rutH(vec2 q, float D, float tH, float smear, float wv) {
-  float ax = abs(q.x), side = step(0.0, q.x);
-  float e = ax + ((n1(q.y * 5.0 + side * 17.0) - 0.5) * 0.08 + (n1(q.y * 23.0 + side * 5.0) - 0.5) * 0.04) * wv;
-  float trough = 1.0 - smoothstep(tH - 0.16, tH + 0.02, e);
-  float berm = exp(-pow((e - tH - 0.1) / 0.09, 2.0));
-  float t = fract(q.y * 14.0 + ax * 0.7);
-  float lug = smoothstep(0.3, 0.42, t) * smoothstep(0.9, 0.78, t) * smoothstep(0.02, 0.06, fract(ax * 2.6 + 0.3)) * smoothstep(0.02, 0.06, 1.0 - fract(ax * 2.6 + 0.3));
-  float ln = floor(q.x * 34.0);
-  float comb = h1(ln + 7.0) * (0.6 + 0.4 * n1(q.y * 9.0 + ln));
-  return D * (0.45 * berm - trough) + 0.004 * mix(lug, comb, smear) * trough;
-}
-// C: the factor for a mark in grass (grass 1) or loose earth (grass 0), with its relief lit by the sun
-vec3 realMark(float a, vec3 tint, vec4 sk, float grass, vec2 gu, vec2 gv) {
-  vec3 one = vec3(1.0);
-  float d = clamp(a / 0.9, 0.0, 1.0);
-  vec2 q = vec2(vUv.x * 2.0 - 1.0, vUv.y * TILE);
-  float tH = mix(0.58, 0.48, grass);
-  // grass tears open only in a hard slide, in patches; earth is dug all along
-  // grass (Martin 23 Nov 2026 evening: "more consistent, not a lot of variance"): one even rut whose depth and torn
-  // core follow the slide's strength alone, edges nearly straight; earth and gravel keep their wander
-  float torn = grass > 0.5 ? smoothstep(0.55, 0.95, d) : 1.0;
-  float D = grass > 0.5 ? 0.004 + 0.022 * d : 0.008 + 0.035 * d;
-  float wv = grass > 0.5 ? 0.3 : 1.0;
-  float smear = smoothstep(0.25, 0.7, d);
-  float h0 = rutH(q, D, tH, smear, wv);
-  float hx = (rutH(q + vec2(0.02, 0.0), D, tH, smear, wv) - rutH(q - vec2(0.02, 0.0), D, tH, smear, wv)) / 0.04;
-  float hv = (rutH(q + vec2(0.0, 0.01), D, tH, smear, wv) - rutH(q - vec2(0.0, 0.01), D, tH, smear, wv)) / 0.02;
-  vec2 eye = vW.xz - cameraPosition.xz;
-  float dist = length(eye);
-  // the slope on the ground (fades out far away, where it would only shimmer)
-  vec2 gh = (2.0 * hx * gu + TILE * hv * gv) * (1.0 - smoothstep(30.0, 80.0, dist));
-  gh *= 1.0 / max(1.0, length(gh) / 1.2);
-  vec3 n = normalize(vec3(-gh.x, 1.0, -gh.y));
-  float lit = (0.55 + max(dot(n, sunDir), 0.0)) / (0.55 + max(sunDir.y, 0.05));
-  float ao = 1.0 - 0.3 * clamp(-h0 / 0.04, 0.0, 1.0);
-  // what the ground is made of where it is
-  float ax = abs(q.x);
-  float trough = 1.0 - smoothstep(tH - 0.12, tH + 0.04, ax + (sk.g - 0.5) * 0.12 * wv);
-  float berm = exp(-pow((ax - tH - 0.1) / 0.1, 2.0));
-  vec3 base; float wet;
-  if (grass > 0.5) {
-    // crushed blades the width of the tyre, evenly a shade darker; in a harder slide a steady core of soil down the
-    // middle of it, wet and dark, as even as the slide
-    vec3 crushed = mix(one, vec3(0.88, 0.9, 0.8), trough * (0.35 + 0.65 * smoothstep(0.0, 0.6, d)));
-    float core = 1.0 - smoothstep(tH * 0.5, tH * 0.72, ax + (sk.g - 0.5) * 0.04);
-    float soil = 0.85 * torn * core;
-    vec3 earth = tint * (1.0 + 0.2 * sk.g);
-    base = mix(crushed, earth, soil);
-    wet = soil;
-  } else {
-    // earth and gravel: the bottom pressed smooth and a shade darker, the loose stuff pushed up lighter, stones in it
-    base = mix(one, tint * (0.9 + 0.25 * sk.b), trough * (0.3 + 0.4 * d)) * (1.0 + 0.18 * berm * (0.6 + 0.8 * sk.a));
-    wet = 0.4 * trough * d;
-  }
-  vec3 V = normalize(cameraPosition - vW);
-  float spec = pow(max(dot(n, normalize(sunDir + V)), 0.0), 60.0) * 0.4 * wet;
-  vec3 fC = base * lit * ao + spec;
-  // clods thrown out in a hard slide: little lumps lit on the sun's side, each with its shadow
-  vec2 cg = vec2(vUv.x * 6.0, vUv.y * 14.0), ci = floor(cg), cf = fract(cg) - 0.5;
-  float ha = fract(sin(dot(ci, vec2(41.3, 289.1))) * 43758.5453), hb = fract(sin(dot(ci, vec2(17.7, 113.9))) * 23421.631);
-  float p = grass > 0.5 ? 0.0 : 0.35 * smoothstep(0.6, 1.0, d) * smoothstep(0.3, 0.8, ax);   // (none on grass: kept even)
-  if (hb < p) {
-    vec2 cq = (cf - (vec2(ha, hb) - 0.5) * 0.4) * vec2(7.0, 10.0);
-    float r = 1.2 + 2.2 * fract(ha * 7.13);
-    vec2 du = gu / max(length(gu), 1e-6), dv = gv / max(length(gv), 1e-6);
-    vec2 sm = vec2(dot(sunDir.xz, du), dot(sunDir.xz, dv));       // the sun's way in the mark's own directions
-    float shadow = 1.0 - smoothstep(r * 0.5, r, length(cq + sm * r * 1.2));
-    float body = 1.0 - smoothstep(r * 0.75, r, length(cq));
-    vec2 l = cq / r;
-    vec3 nc = normalize(vec3(l.x * du.x + l.y * dv.x, 0.9, l.x * du.y + l.y * dv.y));
-    float cl = (0.55 + max(dot(nc, sunDir), 0.0)) / (0.55 + max(sunDir.y, 0.05));
-    fC *= 1.0 - 0.35 * shadow * (1.0 - body);
-    fC = mix(fC, tint * (0.8 + 0.35 * fract(hb * 13.7)) * cl, body);
-  }
-  return fC;
+// Turf (Martin, 29 Dec 2026, with photographs: "rethink tracks on grass. have a lot of variety which is natural if the car is a bit more light, if it
+// bounces down, if it is sideways, if it is straight. make it different avery x meters, fade them together"). One picture of turf (tools/race/turfmarks.py)
+// says in which order its blades go, how the bare soil stands and how each blade lies; what the tyre did there, point by point, is the page's to say
+// (turfOf below): press, how flat the grass is laid; T.x how much of the turf is torn off, T.y how deep, T.z how much of it lies there dry and
+// pulled loose, T.w how dry the soil is. So a mark goes from two faint lines of laid grass to a rut and back without a seam.
+// S: which way across the mark the tyre slid, and 1 m of ground towards the sun in the mark's own u and v
+uniform sampler2D turf;
+#define TH ${(1 / TK).toFixed(3)}
+float bare(float x, float g, float tear, float w) { float e = abs(x) / (TH * 1.12); return smoothstep(-w, w, tear * 1.2 - 0.08 - 0.86 * g - 0.42 * e * e * e); }
+vec3 turfMark(float press, vec4 T, vec3 S) {
+  float x = vUv.x * 2.0 - 1.0, ax = abs(x), side = S.x * sign(x);
+  float far = clamp(fwidth(vUv.x) * 9.0 - 0.12, 0.0, 1.0), w = mix(0.07, 0.45, far);
+  vec2 p = vec2(vUv.x, vUv.y * ${(TILE / TURF_L).toFixed(4)}), to = S.yz * (0.014 + 0.036 * T.y);
+  vec3 t = texture2D(turf, p).rgb;
+  vec2 lit = textureLod(turf, p + to * vec2(1.0, ${(TILE / TURF_L).toFixed(4)}), log2(1.0 + fwidth(vUv.x) * 256.0)).rg;      // the same a little way towards the sun
+  float xc = x - 0.1 * S.x * T.x;
+  float soil = bare(xc, t.g, T.x, w), there = bare(xc + 2.0 * to.x, lit.g, T.x, w);
+  // the grass: laid along the way the tyre went, a shade darker, its blades told apart; and what was torn loose, dry, lying over it
+  float band = 1.0 - smoothstep(TH * 0.7, TH * 1.3, ax + (t.g - 0.5) * 0.24);
+  vec3 f = mix(vec3(1.0), vec3(0.64, 0.68, 0.55) + (t.b - 0.42) * vec3(0.75, 0.72, 0.5), press * band);
+  float loose = T.z * smoothstep(0.38, 0.72, t.b + 0.3 * (0.5 - t.g)) * (1.0 - smoothstep(TH * 1.1, TH * (2.0 + 0.6 * side), ax));
+  f *= mix(vec3(1.0), vec3(1.42, 1.16, 0.95), loose);
+  // earth rubbed into the blades that still stand by it
+  f *= mix(vec3(1.0), vec3(0.66, 0.6, 0.52), 0.85 * bare(xc, t.g * 0.6 + 0.2, T.x, 0.38));
+  f *= 1.0 + 0.16 * (1.0 - soil) * there * (1.0 - far);                 // (the turf's edge that the sun meets)
+  // the soil: crumbs and clods lit from the sun's side, in the shade of the turf's edge where it lies deep
+  vec3 earth = mix(vec3(0.58, 0.47, 0.38), vec3(1.24, 1.0, 0.8), T.w) * (0.6 + 0.78 * t.r);
+  float rise = clamp((t.r - lit.r) * 2.4, -0.5, 0.6) * (1.0 - far);
+  vec3 dug = earth * (1.0 + rise) * (1.0 - 0.14 * T.y) * (1.0 - (0.2 + 0.35 * T.y) * (1.0 - there));
+  // (and grass torn off lies on it, dry)
+  dug = mix(dug, vec3(1.45, 1.27, 0.98) * (0.6 + 0.6 * t.b), 0.8 * T.z * smoothstep(0.56, 0.78, t.b + 0.12 * T.z));
+  f = mix(f, dug, soil);
+  // clods thrown out beside it, most to the side the tyre slid to, each with its shade
+  float throwK = clamp(T.x * 0.9 + T.y * 0.6 - 0.3, 0.0, 1.0) * (0.55 + 0.45 * side) * (1.0 - smoothstep(0.55, 1.0, ax)) * (1.0 - soil);
+  float cut = 1.0 - 0.78 * throwK, lump = smoothstep(cut, cut + 0.12, t.r) * step(0.02, throwK), shade = smoothstep(cut, cut + 0.12, lit.r) * step(0.02, throwK);
+  f = mix(f * (1.0 - 0.4 * shade * (1.0 - lump)), earth * (1.0 + rise), lump);
+  return f;
 }
 #ifdef FIRM_BED
 uniform sampler2D firmMap;
@@ -311,7 +286,7 @@ void main() {
   float firm = max(0.0, -vLook.z);
   wR = max(0.0, wR - 2.0 * firm);
   vec3 f = one * (wR + vLook.y + abs(vLook.z) + vLook.x + vLook.w);
-  if (firm > 0.001) f -= firm * (one - firmMark(a, tint, vSlip));
+  if (firm > 0.001) f -= firm * (one - firmMark(a, tint, vSlip.x));
   #else
   vec3 f = one * (wR + vLook.y + vLook.z + vLook.x + vLook.w);
   #endif
@@ -327,64 +302,9 @@ void main() {
     f -= vLook.x * (one - mix(one, tint, a * sk.r * joint * stone));
   }
   // turf
-  if (vLook.y > 0.001 && abs(grassMode - 1.0) < 0.5) {
-    // grass B (Martin 23 Nov 2026, to compare): mostly grass laid flat, which shows by its sheen rather than as a
-    // rut. Blades combed over the way the tyre went are lighter seen along that way and darker seen against it (as
-    // mown stripes in a lawn), so a slide reads pale from behind and a donut shows light and dark arcs. Only a hard
-    // slide or wheelspin tears the turf, in chunks, not one ribbon: dark wet soil with the tread printed in it and
-    // clods thrown out beside it.
-    float d = clamp(a / 0.9, 0.0, 1.0);
-    float x = abs(vUv.x - 0.5) * 2.0;
-    float side = step(0.5, vUv.x);
-    // the way the tyre went: how far along the mark changes across the screen, turned into metres on the ground
-    vec2 g = gv;
-    vec2 dir = g / max(length(g), 1e-6);
-    vec2 eye = vW.xz - cameraPosition.xz;
-    float sh = dot(eye / max(length(eye), 1e-3), dir) * step(1e-6, length(g));
-    float wob = (n1(vUv.y * 7.0 + side * 17.0) - 0.5) * 0.12 + (n1(vUv.y * 40.0 + side * 5.0) - 0.5) * 0.05;
-    float band = 1.0 - smoothstep(0.5, 0.64, x + wob);
-    float line = floor(vUv.x * 46.0);
-    float comb = 0.6 + 0.6 * h1(line + 1.0) * (0.6 + 0.4 * n1(vUv.y * 21.0 + line * 3.7));
-    float press = clamp(band * comb * (0.3 + 0.7 * smoothstep(0.0, 0.55, d)), 0.0, 1.0);
-    vec3 fP = (one + sh * vec3(0.28, 0.27, 0.32)) * vec3(0.95, 0.97, 0.9);
-    vec3 fT = mix(one, fP, press);
-    // torn turf in chunks along the way, wider the harder the slide
-    float chunk = 0.6 * n1(vUv.y * 3.3 + side * 3.0 + 11.0) + 0.4 * n1(vUv.y * 13.0 + side * 9.0);
-    float tearW = 0.4 * smoothstep(0.8, 1.1, d * (0.4 + 0.9 * chunk));
-    float rag = (sk.g - 0.5) * 0.24 + wob;
-    float soil = (1.0 - smoothstep(tearW - 0.12, tearW, x + rag)) * step(0.03, tearW);
-    float rim = exp(-pow((x + rag - tearW - 0.05) / 0.06, 2.0)) * step(0.03, tearW);
-    float t = fract(vUv.y * 30.0 + x * 0.8);
-    float lug = smoothstep(0.4, 0.55, t) * smoothstep(0.95, 0.8, t);
-    vec3 wet = tint * (0.72 + 0.5 * sk.g) * (0.86 + 0.24 * lug);
-    fT = mix(fT * (1.0 - 0.18 * rim), wet, soil);
-    // clods: bits of soil and turf thrown out, more and further the harder the slide
-    vec2 cg = vec2(vUv.x * 6.0, vUv.y * 14.0), ci = floor(cg), cf = fract(cg) - 0.5;
-    float ha = fract(sin(dot(ci, vec2(41.3, 289.1))) * 43758.5453), hb = fract(sin(dot(ci, vec2(17.7, 113.9))) * 23421.631);
-    float p = 0.3 * smoothstep(0.6, 1.0, d) * smoothstep(0.25, 0.75, x) * smoothstep(0.3, 0.7, chunk);
-    vec2 cq = (cf - (vec2(ha, hb) - 0.5) * 0.5) * vec2(7.0, 10.0);
-    float r = 1.5 + 2.5 * fract(ha * 7.13);
-    float clod = (1.0 - smoothstep(r * 0.55, r, length(cq))) * step(hb, p);
-    fT = mix(fT, tint * (fract(hb * 13.7) > 0.4 ? 0.85 : 1.25) * (0.85 + 0.4 * sk.g), clod * (1.0 - soil) * (0.6 + 0.4 * fract(ha * 3.1)));
-    f -= vLook.y * (one - fT);
-  } else if (vLook.y > 0.001 && grassMode > 1.5) {
-    f -= vLook.y * (one - realMark(a, tint, sk, 1.0, gu, gv));
-  } else if (vLook.y > 0.001) {
-    float d = clamp(a / 0.9, 0.0, 1.0);
-    float x = abs(vUv.x - 0.5) * 2.0;                              // 0 in the middle, 1 at the edge
-    float side = step(0.5, vUv.x);
-    float wob = (n1(vUv.y * 9.0 + side * 17.0) - 0.5) * 0.18 + (n1(vUv.y * 31.0 + side * 5.0) - 0.5) * 0.06;
-    float pressed = (1.0 - smoothstep(0.45, 1.0, x + wob * 0.5)) * (0.78 + 0.44 * h1(floor(vUv.x * 19.0) + 3.0));
-    float tear = 0.5 * smoothstep(0.3, 0.95, d * (0.6 + 0.7 * n1(vUv.y * 2.3 + 7.0)));
-    float soil = (1.0 - smoothstep(tear - 0.16, tear + 0.02, x + wob)) * step(0.02, tear);
-    float lip = exp(-pow((x + wob - tear - 0.1) / 0.1, 2.0)) * smoothstep(0.08, 0.3, tear);
-    vec3 fT = mix(one, vec3(0.78, 0.8, 0.6), clamp(pressed * (0.3 + 0.5 * d), 0.0, 1.0))
-      * mix(one, tint * (0.55 + 0.9 * sk.g), soil * (0.35 + 0.4 * d))
-      * (1.0 + 0.08 * lip);
-    f -= vLook.y * (one - fT);
-  }
+  if (vLook.y > 0.001) f -= vLook.y * (one - turfMark(a, vTurf, vSlip));
   // gravel and dirt: a band swept through the loose stones
-  if (vLook.z > 0.001) f -= vLook.z * (one - gravelMark(a, sk, gu, gv, vSlip));
+  if (vLook.z > 0.001) f -= vLook.z * (one - gravelMark(a, sk, gu, gv, vSlip.x));
   // a muddy tread: lugs across the tyre, angled out from its middle
   if (vLook.w > 0.001) {
     float t = fract(vUv.y * 36.0 + abs(vUv.x - 0.5) * 1.6);
@@ -398,27 +318,47 @@ void main() {
   gl_FragColor = vec4(max(f - 1.0 + al, 0.0), al);
 }`;
 
-export function createSkidMarks(world) {
+// the picture of turf, once the page is up; until it is there a grass mark is the same in plain tones
+function turfPicture(uniform, phone) {
+  uniform.value = new THREE.DataTexture(new Uint8Array([90, 128, 108, 255]), 1, 1);
+  uniform.value.needsUpdate = true;
+  fetch(`${import.meta.env.BASE_URL}data/litter/turf${phone ? '-s' : ''}.webp`, { priority: 'low' })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+    .then((pic) => jobs.add(function* () {
+      const t = new THREE.Texture(pic);
+      t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = phone ? 2 : 4; t.needsUpdate = true;
+      yield 'frame';
+      jobs.sendNow(t);
+      const was = uniform.value;
+      uniform.value = t; was.dispose();
+    }, 'tyre marks: turf'), (e) => console.warn(`the picture of turf did not come (${e.message})`));
+}
+
+export function createSkidMarks(world, { phone = false } = {}) {
+  const MAX = phone ? MAX_PHONE : MAX_HERE;
   const pos = new Float32Array(MAX * 4 * 3);
-  const col = new Float32Array(MAX * 4 * 4);
+  const col = new Uint8Array(MAX * 4 * 4);
   const uv = new Float32Array(MAX * 4 * 2);
-  const lk = new Float32Array(MAX * 4 * 4);
-  const sl = new Float32Array(MAX * 4);
+  const lk = new Int8Array(MAX * 4 * 4);
+  const sl = new Float32Array(MAX * 4 * 3);
+  const tn = new Uint8Array(MAX * 4 * 4);
   const idx = new Uint16Array(MAX * 6);
   for (let q = 0; q < MAX; q++) idx.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4 + 2, q * 4 + 1, q * 4 + 3], q * 6);
   const geo = new THREE.BufferGeometry();
-  const aPos = new THREE.BufferAttribute(pos, 3), aCol = new THREE.BufferAttribute(col, 4), aUv = new THREE.BufferAttribute(uv, 2), aLook = new THREE.BufferAttribute(lk, 4), aSlip = new THREE.BufferAttribute(sl, 1);
-  const attrs = [aPos, aCol, aUv, aLook, aSlip];
+  const aPos = new THREE.BufferAttribute(pos, 3), aCol = new THREE.BufferAttribute(col, 4, true), aUv = new THREE.BufferAttribute(uv, 2), aLook = new THREE.BufferAttribute(lk, 4, true), aSlip = new THREE.BufferAttribute(sl, 3), aTorn = new THREE.BufferAttribute(tn, 4, true);
+  const attrs = [aPos, aCol, aUv, aLook, aSlip, aTorn];
   for (const a of attrs) a.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', aPos);
   geo.setAttribute('tint', aCol);
   geo.setAttribute('uv', aUv);
   geo.setAttribute('look', aLook);
   geo.setAttribute('slip', aSlip);
+  geo.setAttribute('torn', aTorn);
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: RIGA ? { FIRM_BED: 1 } : {},
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, grassMode: { value: 0 }, sunDir: { value: new THREE.Vector3(0.5, 0.44, -0.75).normalize() } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, turf: { value: null }, sunDir: { value: new THREE.Vector3(0.5, 0.44, -0.75).normalize() } }]),
     transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
     blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -428,17 +368,20 @@ export function createSkidMarks(world) {
     polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -8,
   });
   mat.uniforms.map.value = markTexture();
+  turfPicture(mat.uniforms.turf, phone);
   if (RIGA) { mat.uniforms.firmMap = { value: null }; world.markPaint = mat; }     // (the marks worn into that bed are drawn with it too: src/world/riga/bikrxmarks.js)
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   haze.inAside(mesh, false);       // (not in the small looks round the car that its paint mirrors, src/reflect.js)
 
-  let next = 0;
+  let next = 0, laidN = 0, wheelN = 0;
+  geo.setDrawRange(0, 0);
   // per wheel: the last ribbon point (centre, its two edges, strength, distance along the mark, heading), the
   // look there (pattern weights L, colour C), and the mud the tyre carries
   const wheelSet = () => [0, 1, 2, 3].map(() => ({ on: false, x: 0, z: 0, lx: 0, ly: 0, lz: 0, rx: 0, ry: 0, rz: 0, a: 0, v: 0, tx: 0, tz: 0, hw: TYRE / 2,
-    L: [0, 0, 0, 0], C: RUBBER, mud: 0, mx: 0, mz: 0, look: LOOK.PAVED, s: 0, slab: 0 }));
+    L: [0, 0, 0, 0], C: RUBBER, mud: 0, mx: 0, mz: 0, look: LOOK.PAVED, s: 0, slab: 0,
+    id: ++wheelN, T: [0, 0, 0, 0], su: 0, sv: 0, run: bit(wheelN, 3) * 900, kap: 0, air: false, bump: 0, since: 9 }));
   const mine = wheelSet(), theirs = new Map();
 
   // the look under a point: what a hand-built place laid there, else the map's surface (0 on water). With y (the
@@ -455,23 +398,26 @@ export function createSkidMarks(world) {
   const lookAt = (x, z, y) => (world.inTunnel !== undefined && y !== undefined && world.inTunnel(x, y + 0.4, z) ? 0 : deck(x, z, y) ? (world.surfaceAt(x, z, y) === 2 ? LOOK.GRAVEL : LOOK.PAVED) : 0) || groundLook(x, z) || laid(x, z) || 0;
 
   // one quad from the wheel's last point to a new one (its look L, colour C)
-  function quad(w, lx, ly, lz, rx, ry, rz, a, v, L, C, s = 0) {
+  function quad(w, lx, ly, lz, rx, ry, rz, a, v, L, C, s, T, su, sv) {
     const o = next * 12, c = next * 16, t = next * 8;
     pos[o] = w.lx; pos[o + 1] = w.ly; pos[o + 2] = w.lz;
     pos[o + 3] = w.rx; pos[o + 4] = w.ry; pos[o + 5] = w.rz;
     pos[o + 6] = lx; pos[o + 7] = ly; pos[o + 8] = lz;
     pos[o + 9] = rx; pos[o + 10] = ry; pos[o + 11] = rz;
     for (let k = 0; k < 4; k++) {
-      const P = k < 2 ? w.C : C, Q = k < 2 ? w.L : L;
-      col[c + k * 4] = P[0]; col[c + k * 4 + 1] = P[1]; col[c + k * 4 + 2] = P[2];
-      col[c + k * 4 + 3] = k < 2 ? w.a : a;
-      sl[next * 4 + k] = k < 2 ? w.s : s;
-      lk[c + k * 4] = Q[0]; lk[c + k * 4 + 1] = Q[1]; lk[c + k * 4 + 2] = Q[2]; lk[c + k * 4 + 3] = Q[3];
+      const old = k < 2, P = old ? w.C : C, Q = old ? w.L : L, U = old ? w.T : T, e = next * 12 + k * 3;
+      col[c + k * 4 + 3] = (old ? w.a : a) * 255 + 0.5;
+      sl[e] = old ? w.s : s; sl[e + 1] = old ? w.su : su; sl[e + 2] = old ? w.sv : sv;
+      for (let j = 0; j < 4; j++) {
+        if (j < 3) col[c + k * 4 + j] = P[j] * 255 + 0.5;
+        lk[c + k * 4 + j] = Math.round(Q[j] * 127); tn[c + k * 4 + j] = U[j] * 255 + 0.5;
+      }
     }
     uv[t] = 0; uv[t + 1] = w.v; uv[t + 2] = 1; uv[t + 3] = w.v; uv[t + 4] = 0; uv[t + 5] = v; uv[t + 6] = 1; uv[t + 7] = v;
     // only this quad goes to the graphics card again (three.js joins neighbouring ranges), not all 3000
-    aPos.addUpdateRange(o, 12); aCol.addUpdateRange(c, 16); aUv.addUpdateRange(t, 8); aLook.addUpdateRange(c, 16); aSlip.addUpdateRange(next * 4, 4);
-    next = (next + 1) % MAX;
+    aPos.addUpdateRange(o, 12); aCol.addUpdateRange(c, 16); aUv.addUpdateRange(t, 8); aLook.addUpdateRange(c, 16); aSlip.addUpdateRange(o, 12); aTorn.addUpdateRange(c, 16);
+    next = (next + 1) % MAX; laidN++;
+    if (laidN <= MAX) geo.setDrawRange(0, laidN * 6);
     for (const at of attrs) at.needsUpdate = true;
   }
 
@@ -480,7 +426,7 @@ export function createSkidMarks(world) {
     if (w.on && w.a > 0.01 && (w.tx || w.tz)) {
       const L = STEP * 2.2, x = w.x + w.tx * L, z = w.z + w.tz * L, hw = w.hw * 0.8;
       const y = world.groundAt(x, z, w.ly + 0.4) + LIFT;
-      quad(w, x + w.tz * hw, y, z - w.tx * hw, x - w.tz * hw, y, z + w.tx * hw, 0, w.v + L / TILE, w.L, w.C, w.s);
+      quad(w, x + w.tz * hw, y, z - w.tx * hw, x - w.tz * hw, y, z + w.tx * hw, 0, w.v + L / TILE, w.L, w.C, w.s, w.T, w.su, w.sv);
     }
     w.on = false;
   }
@@ -491,14 +437,59 @@ export function createSkidMarks(world) {
       if (!o.tyres || (me && (o.x - me.x) ** 2 + (o.z - me.z) ** 2 > 350 * 350)) continue;
       let set = theirs.get(o.id);
       if (!set) theirs.set(o.id, set = wheelSet());
-      update(o, set);
+      update(o, set, !me || (o.x - me.x) ** 2 + (o.z - me.z) ** 2 < 70 * 70);
     }
     if (theirs.size > list.length) for (const [id, set] of [...theirs]) if (!list.some((o) => o.id === id)) { set.forEach(close); theirs.delete(id); }
   }
 
-  const tL = [0, 0, 0, 0], tC = [0, 0, 0];
-  function update(car, wheels = mine) {
-    const live = !car.inWater;
+  // Where turf is torn or laid already (squares of 0.2 m, by a number made of their place; which quad did it, which wheel, how much): a mark over another
+  // has little left to tear. The marks multiply the ground, so two whole ones over one another would be a black cross
+  const CELLS = 65536, by = new Int32Array(CELLS).fill(-1e9), who = new Uint16Array(CELLS), had = new Uint8Array(CELLS), flat = new Uint8Array(CELLS);
+  const cellAt = (x, z) => (Math.imul(Math.floor(x * 5), 73856093) ^ Math.imul(Math.floor(z * 5), 19349663)) & (CELLS - 1);
+
+  // What wheel w does to the grass here, into tT (torn, how deep, dry and loose, how dry the soil) and as its answer how flat the grass is laid.
+  // d: m since its last point; v: m/s; k1: how far over its limit the tyre is, rub: how fast its tread slides (m/s); sb: how far across its own way it stands
+  // (0 straight, 1 broadside); lean: this wheel's side, -1 or 1; front: that axle
+  const tT = [0, 0, 0, 0];
+  function turfOf(w, car, x, z, d, v, k1, rub, sb, lean, front) {
+    w.run += d; w.since += d;
+    const soft = 0.62 * over(x, z, 8, 1) + 0.38 * over(x, z, 2.1, 2), dry = 0.55 * over(x, z, 29, 3) + 0.45 * over(x, z, 4.5, 4);
+    // the weight on this wheel, 1 its share standing: a bend leans on the outer pair, brakes on the front, a crest lifts all of them, and a wheel hops over
+    // rough ground some seven times a second, further apart the faster it goes
+    const g = Math.max(-0.75, Math.min(0.75, v * v * w.kap / 14)), ax = car.ax === undefined ? 0 : Math.max(-0.4, Math.min(0.4, car.ax / 22));
+    let W = Math.min(1.8, car.load ?? 1) * (1 - lean * g) * (1 + (front ? -ax : ax));
+    W *= 1 + Math.min(0.85, v / 26) * (2 * along(w.run / (0.8 + v * 0.085), w.id) - 1) * (0.6 + 0.6 * soft);
+    // down from the air: it digs in, comes up again, and settles
+    const b = w.bump, s = w.since;
+    let dig = 0;
+    if (b > 0) {
+      const at = Math.max(0.9, v * 0.14), h = Math.exp(-s / (0.35 * at)) + 0.55 * Math.exp(-(((s - 2.1 * at) / (0.4 * at)) ** 2)), up = Math.exp(-(((s - 1.15 * at) / (0.45 * at)) ** 2));
+      W *= (1 + 1.5 * b * h) * (1 - 0.92 * b * up); dig = b * h * (0.6 + 0.6 * soft);
+      if (s > 5 * at) w.bump = 0;
+    }
+    W = Math.max(0, W);
+    // how much of it goes on over the next metres: shorter and longer stretches, let into one another
+    const near = along(w.run / 1.3, w.id + 71), wide = along(w.run / 6.5, w.id + 133);
+    const work = k1 * (0.35 + 0.65 * Math.min(1, rub / 9)) * Math.min(1.7, 0.25 + 0.75 * W);
+    const spin = lim(1 - 1.15 * sb) * Math.min(1, rub / Math.max(2, v));        // (a wheel that spins on the spot digs; one dragged across scrapes)
+    let torn = lim(work * (0.42 + 0.6 * soft) * (0.4 + 0.6 * near + 0.55 * wide) * (0.92 + 0.2 * sb) + 1.35 * dig);
+    let deep = lim(work * (0.25 + 0.95 * spin) * (0.45 + 0.8 * soft) * (0.6 + 0.7 * near) + 1.0 * dig);
+    let loose = lim(work * (0.45 + 0.75 * sb) * (1.35 - 0.8 * soft) * (0.45 + 1.1 * (1 - wide)) + 0.3 * dry * (1 - soft) * lim(W));
+    let press = lim((0.12 + 0.5 * Math.min(1.5, W)) * (0.62 + 0.6 * soft) * (0.72 + 0.5 * wide) * lim(4 * W) + 0.45 * work);
+    const c = cellAt(x, z), ago = laidN - by[c], other = ago < MAX && !(who[c] === (w.id & 65535) && ago < 60);
+    if (other) { const q = had[c] / 255; torn *= 1 - 0.72 * q; deep *= 1 - 0.5 * q; loose *= 1 - 0.6 * q; press *= 1 - 0.75 * flat[c] / 255; }
+    if (!other || torn * 255 > had[c]) had[c] = torn * 255;
+    if (!other || press * 255 > flat[c]) flat[c] = press * 255;
+    by[c] = laidN; who[c] = w.id;
+    tT[0] = torn; tT[1] = deep; tT[2] = loose; tT[3] = lim(0.05 + 0.75 * dry + 0.4 * (along(w.run / 2.6, w.id + 201) - 0.3) - 0.35 * deep);
+    return press;
+  }
+
+  const tL = [0, 0, 0, 0], tC = [0, 0, 0], nL = [0, 0, 0, 0], nC = [0, 0, 0], nT = [0, 0, 0, 0];
+  let sunX = 0.5, sunZ = -0.75;                        // (the way to the sun over the ground: how long its shade is with it)
+  // rolls: whether its wheels lay the grass flat where they only roll (another player's far off do not)
+  function update(car, wheels = mine, rolls = true) {
+    const live = !car.inWater, v0 = Math.sqrt(car.vx * car.vx + car.vy * car.vy) || 0;
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
     const sx = Math.cos(car.yaw), sz = Math.sin(car.yaw);
     const ht = car.spec.track / 2;
@@ -527,10 +518,16 @@ export function createSkidMarks(world) {
       const down = w.slab > 0 && !car.airborne;
       const k = live ? Math.max((front ? car.skidF : car.skidR) || 0, down ? 0.62 : 0) : 0;
       const print = w.mud > 0.05 && hard(w.look) && !car.airborne;      // a muddy tyre rolling on tarmac
-      if (k < 0.08 && !print) { close(w); continue; }
+      const grass = live && rolls && w.look === LOOK.GRASS;
+      // (another player's browser does not say that the car is in the air: its height does)
+      const up = grass && (car.airborne === undefined ? car.y - world.groundAt(x, z, car.y + 0.4) > 0.35 : car.airborne);
+      if (up) { if (car.airTime === undefined || car.airTime > 0.12) w.air = true; }
+      else if (w.air) { w.air = false; w.bump = grass ? Math.min(1, 0.35 + (car.landed || 2) / 7) : 0; w.since = 0; }
+      const roll = grass && !up;
+      if (k < 0.08 && !print && !roll) { close(w); continue; }
       const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
       if (w.on && d > 3) w.on = false;              // the car was moved: not one mark
-      if (w.on && d < STEP) continue;
+      if (w.on && d < (roll && k < 0.08 && w.bump === 0 && w.T[0] < 0.05 ? STEP_ROLL : STEP)) continue;
       const look = lookAt(x, z, car.y);
       if (!look) { w.on = false; continue; }
       // what is laid here: the ground's own look, with mud over it from a tyre that carries some
@@ -544,9 +541,10 @@ export function createSkidMarks(world) {
       if (!w.on) {
         // a new mark starts from nothing and builds over the next points
         const hw = tyre / 2 * G.k;
-        Object.assign(w, { on: true, x, z, a: down ? 0.55 : 0, v: Math.random(), tx: 0, tz: 0, hw, s: 0,
+        w.T.fill(0); w.kap = 0;
+        Object.assign(w, { on: true, x, z, a: down ? 0.55 : 0, v: Math.random() * 64, tx: 0, tz: 0, hw, s: 0,
           lx: x - sx * hw, ly: y, lz: z - sz * hw, rx: x + sx * hw, ry: y, rz: z + sz * hw });
-        w.L = [...tL]; w.C = [...tC];
+        for (let j = 0; j < 4; j++) { w.L[j] = tL[j]; if (j < 3) w.C[j] = tC[j]; }
         continue;
       }
       // strength: how far over the limit the tyre is, and how fast the tread is rubbing; a print: how muddy it is
@@ -558,14 +556,28 @@ export function createSkidMarks(world) {
       }
       if (m > 0) want = Math.max(want, 0.65 * Math.min(1, m * 1.2));
       if (down) { w.slab -= d; want = Math.max(want, 0.72 * Math.min(1, Math.max(0, w.slab) + 0.3)); }
-      const a = w.a + (want - w.a) * (want > w.a ? 0.3 : 0.45);
       // the look turns into the next one over about half a metre
-      const L = w.L.map((q, j) => q + (tL[j] - q) * 0.5), C = w.C.map((q, j) => q + (tC[j] - q) * 0.5);
+      for (let j = 0; j < 4; j++) { nL[j] = w.L[j] + (tL[j] - w.L[j]) * 0.5; if (j < 3) nC[j] = w.C[j] + (tC[j] - w.C[j]) * 0.5; }
       // width: the tyre seen across its path (wider in loose ground: what it throws up beside it)
       const tx = dx / d, tz = dz / d;
       const yawW = car.yaw + (front ? car.steer || 0 : 0);
       const cb = Math.abs(tx * Math.sin(yawW) - tz * Math.cos(yawW)), sb = Math.sqrt(Math.max(0, 1 - cb * cb));
-      const hw = (w.hw + (Math.max(0.1, tyre * cb + PATCH * sb) / 2 * G.k - w.hw) * 0.5);
+      const onTurf = look === LOOK.GRASS;
+      let wide = Math.max(0.1, tyre * cb + (onTurf ? PATCH_SOFT : PATCH) * sb), ease = 0.45;
+      if (onTurf) {
+        const bend = w.tx || w.tz ? (w.tx * tz - w.tz * tx) / d : 0;                    // (1/m, + to the right)
+        w.kap += (Math.max(-0.2, Math.min(0.2, bend)) - w.kap) * 0.25;
+        const rub = (front ? car.rubF : car.rubR) ?? 6, k1 = lim((k - 0.08) / 0.55);
+        want = turfOf(w, car, x, z, d, v0, k1 * k1 * (3 - 2 * k1), rub, sb, i % 2 ? 1 : -1, front);
+        // (going straight the rear tyre rolls where the front one did: one track, not two)
+        if (front) { const o = car.spec.wheelbase || car.a + car.b, off = lim((o * Math.abs(tx * fz - tz * fx) - 0.12) / 0.16); want *= off + (1 - off) * k1; }
+        if (want < 0.02 && w.a < 0.02 && tT[0] < 0.02) { w.x = x; w.z = z; w.tx = w.tz = 0; w.on = false; continue; }
+        wide *= 0.8 + 0.22 * Math.min(1, want * 1.5) + 0.2 * tT[1];                      // (a light wheel stands on the middle of its tread, a heavy one sinks in)
+        ease = 0.5;
+      } else tT[0] = tT[1] = tT[2] = tT[3] = 0;
+      const a = w.a + (want - w.a) * (want > w.a && !onTurf ? 0.3 : ease);
+      for (let j = 0; j < 4; j++) nT[j] = w.T[j] + (tT[j] - w.T[j]) * (tT[j] > w.T[j] ? 0.48 : 0.4);
+      const hw = (w.hw + (wide / 2 * G.k - w.hw) * 0.5);
       const px = -tz, pz = tx;
       const lx = x - px * hw, lz = z - pz * hw, rx = x + px * hw, rz = z + pz * hw;
       const v = w.v + d / TILE;
@@ -576,18 +588,16 @@ export function createSkidMarks(world) {
       // which way across the mark the tyre slid over the ground (+ towards its right edge): where the stones went
       const hx = Math.sin(yawW), hz = -Math.cos(yawW), th = tx * hx + tz * hz, hp = hx * px + hz * pz;
       const s = w.s + (Math.max(-1, Math.min(1, -2.2 * th * hp)) - w.s) * 0.4;
-      quad(w, lx, y, lz, rx, y, rz, a, v, L, C, s);
-      w.s = s;
-      w.x = x; w.z = z; w.a = a; w.v = v; w.tx = tx; w.tz = tz; w.hw = hw; w.L = L; w.C = C;
+      const su = (sunX * px + sunZ * pz) / (2 * hw), sv = (sunX * tx + sunZ * tz) / TILE;
+      quad(w, lx, y, lz, rx, y, rz, a, v, nL, nC, s, nT, su, sv);
+      w.s = s; w.su = su; w.sv = sv;
+      w.x = x; w.z = z; w.a = a; w.v = v; w.tx = tx; w.tz = tz; w.hw = hw; 
+      for (let j = 0; j < 4; j++) { w.L[j] = nL[j]; w.T[j] = nT[j]; if (j < 3) w.C[j] = nC[j]; }
       w.lx = lx; w.ly = y; w.lz = lz; w.rx = rx; w.ry = y; w.rz = rz;
     }
   }
 
-    // grass marks A (torn soil ruts, #513), B (grass laid flat with its sheen, #537) or C (the mark as a shape in the
-  // ground lit by the sun, also on gravel and dirt): all in the one shader, so switching costs nothing and changes the
-  // marks already laid too. setSun: the way to the sun (sky.js createLights' sunOffset).
-  const MODES = { a: 0, b: 1, c: 2 };
-  const setGrass = (k) => { mat.uniforms.grassMode.value = MODES[k] ?? 0; };
-  const setSun = (v) => { mat.uniforms.sunDir.value.copy(v).normalize(); };
-  return { mesh, update: (car) => update(car), updateOthers, get count() { return next; }, lookAt, setGrass, setSun, get grass() { return 'abc'[mat.uniforms.grassMode.value]; } };
+  // the way to the sun (sky.js createLights' sunOffset)
+  const setSun = (v) => { const S = mat.uniforms.sunDir.value.copy(v).normalize(), h = Math.sqrt(S.x * S.x + S.z * S.z) || 1, k = Math.min(1.6, 0.9 * h / Math.max(0.1, S.y)) / h; sunX = S.x * k; sunZ = S.z * k; };
+  return { mesh, update: (car) => update(car), updateOthers, get count() { return next; }, get laid() { return laidN; }, lookAt, setSun };
 }

@@ -106,6 +106,19 @@ if (doing('walls')) {
 }
 
 if (doing('laps')) {
+  // what a rallycross lap left on the start straight (Martin, 29 Dec 2026): a row's loose tyre goes as the row goes down, the rest as the lap's clock starts
+  const left = await p.evaluate(async ({ P }) => {
+    const { flying } = await import('/src/cars/tyrewall.js'), { RX_RISE } = await import('/src/world/riga/bikrxrise.js'), w = __game.world, rows = w.bikStacks, W = rows.find((r) => !r.rise).W, rise = rows.find((r) => r.rise).W;
+    const tyre = (k, wall) => flying.push({ x: P[k][0], y: w.heightAt(...P[k]) + 0.1, z: P[k][1], vx: 0, vy: 0, vz: 0, ax: 1, az: 0, ang: 0, spin: 0, yaw: 0, lying: true, wall, stack: 0, t: 0, landed: 1, slot: -1, drawn: -1 });
+    flying.length = 0; RX_RISE.on = false; RX_RISE.up = 0.2;
+    await new Promise((ok) => setTimeout(ok, 1500));
+    RX_RISE.up = 0.3; tyre(20, rise); tyre(14, W);
+    for (let k = 0; k < 100 && flying.length > 1; k++) await new Promise((ok) => setTimeout(ok, 100));
+    const row = flying.length === 1 && flying[0].wall === W;
+    W.dx[0] = P[12][0] - W.rx[0]; W.dz[0] = P[12][1] - W.rz[0];
+    return { row, up: RX_RISE.up };
+  }, { P: LAP.pts });
+  check('the tyres knocked off the rallycross\'s rows go down with them', left.row && left.up === 0, JSON.stringify(left));
   const lap = await p.evaluate(({ secs, P, HW, S }) => {
     const g = __game, car = g.car, race = g.race(), dt = 1 / 60, N = P.length;
     { const k = N - 22, q = P[k], n = P[k + 1]; g.place({ x: q[0], z: q[1], yaw: Math.atan2(n[0] - q[0], -(n[1] - q[1])) }); g.sim(1, {}); }
@@ -136,6 +149,7 @@ if (doing('laps')) {
     o.laps = race.laps.slice(laps0).map((l) => ({ ms: l.ms, pen: l.pen || 0, splits: l.splits || null }));
     return o;
   }, { secs: +arg('secs', '420'), P: LAP.pts, HW: LAP.hw, S: SHAPE });
+  check('the lap started on a clean road', await p.evaluate(async () => { const { flying } = await import('/src/cars/tyrewall.js'), W = __game.world.bikStacks.find((r) => !r.rise).W; return !flying.length && W.dx[0] === 0 && W.dz[0] === 0; }));
   console.log(JSON.stringify(lap));
   check('two laps timed by the lap\'s own clock, no penalty', lap.laps.length >= 2 && lap.laps.every((l) => l.ms > 80000 && l.ms < 260000 && !l.pen), lap.laps.map((l) => (l.ms / 1000).toFixed(2) + (l.pen ? ` +${l.pen}` : '')).join(', '));
   check('both checkpoints timed on each', lap.laps.length > 0 && lap.laps.every((l) => l.splits?.length === 2), JSON.stringify(lap.laps.map((l) => l.splits)));

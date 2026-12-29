@@ -74,6 +74,16 @@ await city('?city=tallinn', async (p) => {
   console.log('Tallinn:', JSON.stringify(await p.evaluate(() => __game.rattleInfo())));
   ok((await share(p, fkOn, 1)) > 0.9, `FK kart: painted kerbs rattle (${((await share(p, fkOn, 1)) * 100).toFixed(1)} %)`);
 });
+await city('?riga=1&city=riga', async (p) => {
+  const [n, on, off] = await p.evaluate(async () => {
+    const { KERBS } = await import('/src/world/riga/bikkerbs.js');
+    let n = 0, on = 0, off = 0;
+    // (0.15 m in from a kerb's track side, as a white tail runs out to a point; and 3 m in on the road)
+    for (const K of KERBS) for (let j = 1; j < K.n; j += 3) { const at = (d) => __game.rattleAt(K.X[j] + K.OX[j] * d, K.Z[j] + K.OZ[j] * d); n++; if (at(K.begins + 0.15)) on++; if (at(-3)) off++; }
+    return [n, on, off];
+  });
+  ok(on > n * 0.97 && off < n * 0.02, `Biķernieki: both tracks' kerbs rattle (${on}/${n}), the road beside them does not (${off})`);
+});
 await city('', async (p) => {
   ok((await p.evaluate(() => __game.rattleInfo().pieces)) === 0, 'Tartu: no circuit kerbs, nothing rattles');
 });

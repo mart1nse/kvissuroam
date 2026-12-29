@@ -111,6 +111,7 @@ if (does('rx')) {
   for (const q of r.rows) console.log('     ', JSON.stringify(q));
   check(r.d.round && !r.d.hits.length, 'the robot drives the whole rallycross, hitting nothing', `${r.d.secs} s ${JSON.stringify(r.d.hits)}`);
   check(r.rx.length === 1 && r.running && !r.laps, 'its lap is timed over the one line, and the next one runs', `${r.rx.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''} ${l.ty} cps ${l.splits}`).join(' ')}`);
+  check([1, 2].every((k) => r.told.some((t) => t.startsWith('#rxsplit CHECKPOINT ' + k)) && r.told.some((t) => t.startsWith(`#rxlap .msg CHECKPOINT ${k} ·`))), 'both its splits are shown, and each stays in the clock\'s line after its pill');
   check(!r.told.some((t) => /CANCELLED|NO LAP|OFF TRACK|CIRCUIT/.test(t)), 'the circuit\'s lap went without a word', JSON.stringify(r.told));
   check(r.shared?.s === 2 && r.shared?.t === 2, 'the stretch it shares with the drift course is gravel to its wheels', JSON.stringify(r.shared));
   check(!r.both, 'one clock on the screen at a time', `${r.both} looks with two`);

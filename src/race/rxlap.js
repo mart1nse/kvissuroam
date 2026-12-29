@@ -91,6 +91,8 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
     if (quiet()) return;
     onSplit?.(t, recT != null ? recT / 1000 : null, k === 'ms');   // (for those watching this car: main.js mp.lapTell)
+    // (and it stays in the panel's line until the next one, as a circuit's and the stage's; Martin, 29 Dec 2026: "let the split times keep up")
+    if (!brief || k !== 'ms') st.split = `${label} · ${fmtTime(t)}${ds ? ` ${ds}` : ''}`;
     const r = panel.getBoundingClientRect(), top = splitTop(panel);   // (read before the write)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
     split.classList.remove('two');
@@ -103,13 +105,13 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   }
   function hideSplit() { clearTimeout(splitTimer); split.classList.add('hidden'); }
 
-  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, cps: [], inpT: {}, tyT: {}, msg: '', msgUntil: 0, last: null, wi: -1, wrong: 0 };
+  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, cps: [], inpT: {}, tyT: {}, msg: '', msgUntil: 0, split: '', line: '', last: null, wi: -1, wrong: 0 };
   const say = (t, s = 2.2) => { st.msg = t; st.msgUntil = performance.now() / 1000 + s; };
 
   // onPart(trace, kind, car): a lap given up after RX_PART_S seconds of it, its drive so far (src/race/laplines.js LINE_RX)
   function cancel(why, loud = true) {
     if (!st.running) return;
-    st.running = false;
+    st.running = false; st.split = '';
     const part = rec?.cancel(onPart ? RX_PART_S * 10 : Infinity);     // (10 samples a second)
     if (part) onPart(part, /SHORT CUT|CORNER CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
     onStop?.(/SHORT CUT|CORNER CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : /ANOTHER CAR/.test(why) ? 'car' : 'jump');
@@ -224,7 +226,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
             // just before one does not count it)
             const k = st.cps.length;
             if (k < CPS.length && st.j.secs >= cpSecs(k)) {
-              const g = crossedCp(k, st.prev.x, st.prev.z, x, z);
+              const g = crossedCp(k, st.prev.x, st.prev.z, x, z, st.j.i);
               if (g >= 0) {
                 const t = st.prevT + (time - st.prevT) * g - st.t0 - st.loopT + st.j.pen;
                 st.cps.push(Math.round(t * 1000));
@@ -303,8 +305,9 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
       else if (wall < st.msgUntil) m = st.msg;
       else if (!st.running) m = st.wrong > WRONG_SAY ? 'WRONG WAY · TURN ROUND' : practice ? 'CROSS THE LINE TO START' : 'CROSS THE LINE TO START THE LAP';
       else if (st.j.exc) m = st.j.offIn > 0 ? `OFF THE TRACK ${st.j.offIn.toFixed(1)} / ${OFF_LONG} S` : `OFF THE TRACK ${st.j.off.toFixed(1)} / ${OFF_OUT} S`;
+      else if (st.split) m = `${st.split}${st.j.pen ? ` · +${st.j.pen} S` : ''}`;
       else if (st.j.pen) m = `PENALTIES +${st.j.pen} S`;
-      if (elMsg.textContent !== m) elMsg.textContent = m;
+      if (st.line !== m) { st.line = m; elMsg.innerHTML = m; }
     },
     // where on the course (for tests)
     where,

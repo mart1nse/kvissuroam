@@ -65,6 +65,7 @@ import { dimsOf } from './race/raplalimits.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
 import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, stickShift, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
+import { sweepTyres } from './cars/tyrewall.js';
 import { buildPlaceholder } from './cars/placeholder.js';
 import { settleWheels, settleShare } from './cars/suspension.js';
 import { createInput } from './input.js';
@@ -148,6 +149,7 @@ import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as velo
 import { VELO_RACE } from './race/veloline.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
+import { raceOn, raceGid } from './race/racelive.js';
 import { COURSE as DRAG_COURSE } from './race/dragcourse.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
@@ -2362,6 +2364,7 @@ let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.g
 if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
 let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
+let dragLast = null;             // the strip's last race of two as this page heard it judged, for its card (raceOf)
 let dragHist = null;             // the drag strip's last races: a chip at the strip and its tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
@@ -3561,7 +3564,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? (dragHist?.add(m.e), drag?.heardHist(m.e)) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
+    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? (m.e?.k === 'd' && (dragLast = m.e), dragHist?.add(m.e), drag?.heardHist(m.e)) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
       : m.op === 'rpk' ? (dragRpKey = { run: String(m.run || ''), id: m.id, k: String(m.k || ''), at: performance.now() }) : drag ? drag.message(m) : dragCall?.message(m)),
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
@@ -3630,6 +3633,9 @@ async function boot() {
     const r = canvas.getBoundingClientRect();
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
   };
+  // (a timed lap of the circuit begins on a clean road where a rallycross shares it: Biķernieki, Audru)
+  const lapNear = { d: Infinity, d2: Infinity, i: -1, t: 0 };
+  const onLapRoad = (x, z) => { const n = race.track.nearest(x, z, -1, 20, lapNear); return n.i >= 0 && n.d < race.track.HW[n.i] + 0.5; };
   race = createRace({
     world, scene, toast: (t, ms, o) => hud.toast(t, ms, o),
     rec: createRecorder(mp.pose),
@@ -3655,7 +3661,7 @@ async function boot() {
     onEvent: (k, cps) => {
       // (Ahvenisto: turned off onto the rallycross's gravel; the clock those watching us see goes on, it is that lap's)
       if (ways?.leaving) { if (!rx.counting) mp.lapTell('x'); stats.lap('off', cps); return; }
-      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); }
+      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); if (RIGA || PARNU) sweepTyres(world, onLapRoad); }
       if (k === 'off' || k === 'cut' || k === 'jump' || k === 'reset' || k === 'missed') mp.lapTell('x');
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)
       if (k === 'cp1') { stats.lap('cp1', carId); return; }
@@ -4544,11 +4550,21 @@ function buildMenu() {
 // The garage of three countries over the one of before (GARAGE_MAP, src/garagemap/index.js): it is what is seen and pressed,
 // the picks go to the track picker and setCar as ever. gmPick: what was picked there since the last drive, null when
 // nothing was (DRIVE says CONTINUE then, and the car stays where it is).
+// (is there an online race on a card's track: its own room's as the race list has it, another city's as askOnline brought it; src/race/racelive.js)
+function raceOf({ city, gid }) {
+  const own = city === CITY, away = own ? null : board.racing(city);
+  if (gid === raceGid(city)) return own ? raceOn(raceMode?.view()) : !!away?.race;
+  if (gid !== 'drag') return false;
+  if (!own) return !!away?.drag;
+  // (a pair stands on its run until the two leave the strip: one just judged is over)
+  const over = dragLast && mp.serverNow() - Date.parse(dragLast.at) < 40000 ? dragLast.l.map((l) => l?.name).join() : null;
+  return !!drag?.pairs?.some((p) => p[0]?.run && p[1]?.run && p.map((l) => l.name).join() !== over);
+}
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone, calm: IOS || smallPhone,
-    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, ask: () => { board.askOnline(); board.loadOthers(); },
+    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, race: raceOf, ask: () => { board.askOnline(); board.loadOthers(); },
     onCar: (id) => setCar(id),
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
     // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)

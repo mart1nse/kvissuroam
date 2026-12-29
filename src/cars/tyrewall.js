@@ -720,6 +720,31 @@ export function mendTyreWalls(world, only = null) {
   if (!only) flying.length = 0;
 }
 
+// the loose tyres `gone(T)` says yes to picked up
+export function pickUpTyres(gone) {
+  let n = 0;
+  for (let k = 0; k < flying.length; k++) if (!gone(flying[k])) flying[n++] = flying[k];
+  const had = flying.length - n;
+  flying.length = n;
+  return had;
+}
+// A lap's road swept as its clock starts (Martin, 29 Dec 2026, of rallycross tyres on a circuit's start straight: "if circuit timed lap starts remove
+// the tires"): loose tyres lying where on(x, z) says yes are picked up, and stacks shoved there stand where they stood again, whole. All else stays as the car left it.
+export function sweepTyres(world, on) {
+  let n = pickUpTyres((T) => on(T.x, T.z));
+  for (const W of world.tyreWalls || []) {
+    if (W.off || W.SOFT) continue;
+    for (let i = 0; i < W.n; i++) {
+      if ((W.dx[i] === 0 && W.dz[i] === 0) || !on(W.rx[i] + W.dx[i], W.rz[i] + W.dz[i]) || on(W.rx[i], W.rz[i])) continue;
+      W.dx[i] = W.dz[i] = W.vx[i] = W.vz[i] = W.lx[i] = W.lz[i] = W.tilt[i] = 0;
+      W.sq[i] = W.sqDent[i] = 1; W.tyres[i] = W.tyres0[i];
+      if (W.FREE) W.hy[i] = W.hv[i] = W.ya[i] = W.yv[i] = W.wx[i] = W.wz[i] = 0;
+      W.dirty[i] = 1; W.anyDirty = true; n++;
+    }
+  }
+  return n;
+}
+
 // (for the tools)
 export function tyreWallInfo(world) {
   return (world.tyreWalls || []).map((W) => {

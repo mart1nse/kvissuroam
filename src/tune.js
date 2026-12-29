@@ -243,10 +243,11 @@ export function search(typed) {
 // have reads undefined and gets no slider); phone: the panel in the middle of the bottom edge, folded (the thumbs have
 // both sides), else down the right; skies: { names, list, label, keep }, the names of the look's `sky` by number, the numbers this page
 // goes through, what their line is called, and keep(number), which writes the pick into the address
-export function createTune({ get, put, phone = false, skies = null }) {
+// base(name): the page's own value of what a place wears a look of its own over (src/placelook.js), again(): the place takes all of it back
+export function createTune({ get, put, base = get, again = null, phone = false, skies = null }) {
   const rows = ROWS.filter(([k]) => get(k) !== undefined);
   const sky = skies && get('sky') !== undefined ? skies : null;
-  const first = Object.fromEntries((sky ? ['sky'] : []).concat(rows.map(([k]) => k)).map((k) => [k, get(k)]));
+  const first = Object.fromEntries((sky ? ['sky'] : []).concat(rows.map(([k]) => k)).map((k) => [k, base(k)]));
   const digits = (step) => (step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3);
 
   const BACK = 'rgba(20,10,34,.8)';
@@ -455,7 +456,7 @@ export function createTune({ get, put, phone = false, skies = null }) {
     // (a button pressed would keep the keyboard: the next Space would press it again, and no key would reach the car)
     e.target.closest('button')?.blur();
     if (a === 'fold') fold(!folded);
-    else if (a === 'reset') { for (const k in first) put(k, first[k]); if (sky) skies.keep(first.sky); show(); }
+    else if (a === 'reset') { for (const k in first) put(k, first[k]); again?.(); if (sky) skies.keep(first.sky); show(); }
     else if (a === 'copy') {
       const t = text(), b = e.target.closest('button');
       (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => { b.textContent = 'COPIED'; }, () => { b.textContent = 'SELECT IT'; wanted = true; line.style.display = ''; line.style.maxHeight = 'none'; bar(); }).finally(() => setTimeout(() => { b.textContent = 'COPY'; }, 1400));

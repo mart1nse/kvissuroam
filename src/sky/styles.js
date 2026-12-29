@@ -267,7 +267,7 @@ export function createStyles({ style = 0, old = 0, change = () => {}, settled = 
   return {
     tell() { change(tone); },
     again() { moved = true; },      // (what is made of the colours once they stand, made once more)
-    get style() { return style; }, get old() { return old; },
+    get style() { return style; }, get still() { return !moved; }, get old() { return old; },
     // (soft: over a second and a half; else at once)
     set(s, o, soft = true) {
       s = Math.min(STYLES.length - 1, Math.max(0, Math.round(s))); o = Math.min(1, Math.max(0, o));

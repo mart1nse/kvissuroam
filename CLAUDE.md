@@ -3566,6 +3566,9 @@ them together". `src/skidmarks.js`: `turfOf` works out what each wheel did there
 `turfMark` draws that out of one picture (`tools/race/turfmarks.py` -> `public/data/litter/turf.webp`, a phone's `-s`). Something new that marks grass goes in as one of those four figures, never as a look or a picture of its own.
 - A mark multiplies the ground under it, so its soil is a share of the grass's own brightness: under some 0.4 it is black on a dark lawn. Look at it on a pale field, a dark lawn and under the northern lights.
 - Nothing remembers a mark but the 0.2 m squares in `turfOf`, or two over one another are a black cross. For the eye alone: no grip knows of it. `node tools/skid-shots.mjs <dir> lawn:-240,10980,0,30,all` (dev server, port 5173).
+- How green the ground is there comes from `world.greenAt(x, z)` (`src/world/groundtone.js`; the same evening, Martin: "take also into account the color the ground is at that point. the grey parts are perhaps more dry"; -1 not known
+  yet): the card draws a tile's photo once in dots of 2.5 m as a wheel first stands on its grass, and the page reads that back some frames later. Grey ground is scuffed pale, hardly opened. Its rule is the ground program's own for a
+  lawn (`PHOTO_CALM`): a change there is a change here. A packed photo keeps one colour for 4 by 4 dots in every smaller copy too, so a colour is read off the photo itself, never off a small copy.
 
 ## What lies under the streets on the big map (28 Dec 2026)
 Martin: "a very simplified underlay in the map when you open the large one", then of three drafts "houses + woods looks great", with fainter greens, and "make sure map functions über msoothly and quick".

@@ -85,22 +85,23 @@ if (only.includes('picks')) {
   ok(await until(p, ([x, z]) => __game.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) > 300, b.split(',').map(Number), 60000), 'Majoraadi goes to its stage');
   await p.context().close();
 }
-// (Martin, 29 Dec 2026: "show if there is a race ongoing or if the first racer has finished up to 5 min ago")
+// (Martin, 29 Dec 2026: "a text ... saying "Race ongoing" and no more details. if race is not on, nothing is shown", and on the city pictures "3 online and then red dot "race on"")
 if (only.includes('race')) {
   console.log('an online race on its track\'s card');
-  const now = Date.now(), room = { tartu: { race: { k: 'on', n: 5, go: now - 9000 }, drag: { k: 'won', name: 'Sideways Kalle', at: now - 70000 } }, tallinn: { race: { k: 'won', name: 'Ann', at: now - 130000 }, drag: null }, parnu: { race: { k: 'won', name: 'A Very Long Driver Name Of Tartu', at: now - 190000 }, drag: null } };
+  const room = { tartu: { race: true, drag: true }, tallinn: { race: true, drag: false }, parnu: { race: false, drag: false } };
   for (const [size, phone] of [['1440x900', null], ['844x390', [844, 390]], ['800x304', [800, 304]]]) {
-    const p = await page('city=rapla', phone, PIXEL, (c) => c.route(/\/api\/online/, (r) => { const c = new URL(r.request().url()).searchParams.get('city') || 'tartu'; return r.fulfill({ json: { now: Date.now(), total: 3, here: 3, players: [], live: room[c] || { race: null, drag: null } } }); }));
-    const pills = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#gmap [data-race]')].map((e) => [e.dataset.race, getComputedStyle(e).display === 'none' ? '' : e.innerText.replace(/\s+/g, ' ')])));
-    const fits = () => p.evaluate(() => [...document.querySelectorAll('#gmap .rcr')].filter((e) => e.innerHTML).every((e) => { const a = e.getBoundingClientRect(), b = e.closest('.rc').getBoundingClientRect(), t = e.closest('.rc').querySelector('.rcx').getBoundingClientRect(), l = e.lastElementChild.getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.bottom <= t.top && l.right <= a.right; }));
+    const p = await page('city=rapla', phone, PIXEL, (c) => c.route(/\/api\/online/, (r) => { const c = new URL(r.request().url()).searchParams.get('city') || 'tartu'; return r.fulfill({ json: { now: Date.now(), total: 23, here: 23, players: [], racing: room[c] } }); }));
+    const said = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#gmap [data-race]')].map((e) => [e.dataset.race, e.offsetWidth ? e.innerText : ''])));
+    const fits = () => p.evaluate(() => [...document.querySelectorAll('#gmap [data-race]')].filter((e) => e.textContent).every((e) => { const a = e.getBoundingClientRect(), b = e.closest('.rc').getBoundingClientRect(), k = e.nextElementSibling; return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= k.getBoundingClientRect().top + 1 && getComputedStyle(e).font === getComputedStyle(k).font; }));
     const town = async (c) => { await p.evaluate((c) => document.querySelector(`#gmap [data-town=${c}]`).click(), c); await p.waitForTimeout(500); };
-    ok(Object.values(await pills()).every((x) => !x), `${size}: no race, nothing on the card`);
+    ok(Object.values(await said()).every((x) => !x), `${size}: no race, nothing on the card`);
     await town('tartu'); ok(await until(p, () => document.querySelector('[data-race=toome]')?.textContent, null, 8000), 'the race of another city is there');
-    let a = await pills(); ok(a.toome === 'RACE ON · 5 drivers' && a.drag === 'RACE WON', `Tartu: ${JSON.stringify(a)}`); ok(await fits(), 'inside its card, over its name');
+    let a = await said(); ok(a.toome === 'Race ongoing' && a.drag === 'Race ongoing' && !a.raadi, `Tartu: ${JSON.stringify(a)}`); ok(await fits(), 'over its kind, in the same letters, inside the card');
     if (arg('shots')) await p.screenshot({ path: `${arg('shots')}/on-${size}.png` });
-    await town('parnu'); a = await pills(); ok(/^RACE WON by A Very.*· 3 min ago$/.test(a.audru) && !a.audrurx, `Pärnu: ${JSON.stringify(a)}`); ok(await fits(), 'a long name is cut, not the time');
-    if (arg('shots')) await p.screenshot({ path: `${arg('shots')}/won-${size}.png` });
-    await town('tallinn'); a = await pills(); ok(a.velo && !a.pirita, `Tallinn's races are the velodrome's: ${JSON.stringify(a)}`);
+    const on = await p.evaluate(() => [...document.querySelectorAll('#gmap [data-racing]')].map((e) => { const r = e.closest('.pp').getBoundingClientRect(), a = e.getBoundingClientRect(), l = e.previousElementSibling.getBoundingClientRect(); return [e.dataset.racing, e.offsetWidth ? e.innerText : '', !e.offsetWidth || (a.left > l.right && a.right <= r.right && Math.abs(a.top - l.top) < 3), Math.round((r.right - a.right) * 10) / 10]; }));
+    ok(on.map((x) => x[1]).join() === 'Race on,Race on,,' && on.every((x) => x[2]), `beside how many are online in the city: ${JSON.stringify(on)}`);
+    await town('parnu'); ok(Object.values(await said()).every((x) => !x), 'Pärnu has none: nothing');
+    await town('tallinn'); a = await said(); ok(a.velo && !a.pirita, `Tallinn's races are the velodrome's: ${JSON.stringify(a)}`);
     await p.context().close();
   }
 }

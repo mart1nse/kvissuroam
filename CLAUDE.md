@@ -3285,6 +3285,8 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
 - It crosses the circuit's start line the other way, so nothing asks which track is meant: the way the car looks says it (`bikRxWay` in `src/race/bikrxrules.js`). Nothing solid of it may stand on the circuit's road.
 - Online races in Riga are three laps of it (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
+- Its tyre banks and the tyre walls outside its bends give under a car (29 Dec 2026; Martin: "soft so they compress a little", "a bit like the ahvenisto soft walls but perhaps not that
+  much"; `src/world/riga/bikbays.js`, drawn by `bikgive.js`): how far is said there and in `rx/plan.py` alike, then `node tools/bik-gives-test.mjs` (seconds): leaning on one is no quicker than the road.
 - Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own; a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)

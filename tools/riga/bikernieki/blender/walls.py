@@ -600,8 +600,9 @@ def tyreredfar(): return lit(stackfar([tyrered1()], 0.63, 3), 1.13, 0.90, 0.81)
 
 
 ARC = (math.pi * 0.92, math.pi * 2.08)                            # (the half of a stack that looks at the road, and a little round)
-def tyres_row(seed, sheets, bare, L=5.0, n=8):
-    """Eight stacks shoulder to shoulder; before most of them a sheet of belt, bulging where a stack stands."""
+def tyres_row(seed, sheets, bare, L=5.0, n=8, cut=1):
+    """Eight stacks shoulder to shoulder; before most of them a sheet of belt, bulging where a stack stands.
+    cut: its long dark faces in so many pieces, where the wall gives and they have to bend with it (src/world/riga/bikgive.js)."""
     k = Kit(seed=seed); r = random.Random(seed); p = L / n; bolts = []
     for i in range(n):
         u = -L / 2 + p * (i + 0.5); hid = i not in bare
@@ -613,16 +614,17 @@ def tyres_row(seed, sheets, bare, L=5.0, n=8):
         m = max(2, round((u1 - u0) / 1.25))
         for q in range(m):
             u = u0 + 0.12 + (u1 - u0 - 0.24) * q / (m - 1); y = h - 0.13 + 0.03 * r.random(); bolts.append((u, V(u, y) - 0.014, y))
-    k.face('paint', [(-L / 2, 0.12, 0.84), (L / 2, 0.12, 0.84), (L / 2, 0.62, 0.84), (-L / 2, 0.62, 0.84)], 0x1a1a1e, UP)         # (the dark between the stacks, from above)
-    k.face('paint', [(-L / 2, 0.62, UNDER), (L / 2, 0.62, UNDER), (L / 2, 0.62, 0.92), (-L / 2, 0.62, 0.92)], 0x3c3c41, BACK)
-    k.face('paint', [(-L / 2, 0.30, 0.0), (L / 2, 0.30, 0.0), (L / 2, 0.30, 0.86), (-L / 2, 0.30, 0.86)], 0x1d1d21, FRONT)
+    for a, b in [(-L / 2 + L * i / cut, -L / 2 + L * (i + 1) / cut) for i in range(cut)]:
+        k.face('paint', [(a, 0.12, 0.84), (b, 0.12, 0.84), (b, 0.62, 0.84), (a, 0.62, 0.84)], 0x1a1a1e, UP)         # (the dark between the stacks, from above)
+        k.face('paint', [(a, 0.62, UNDER), (b, 0.62, UNDER), (b, 0.62, 0.92), (a, 0.62, 0.92)], 0x3c3c41, BACK)
+        k.face('paint', [(a, 0.30, 0.0), (b, 0.30, 0.0), (b, 0.30, 0.86), (a, 0.30, 0.86)], 0x1d1d21, FRONT)
     shaded(k, ground=0, strength=0.5, reach=0.6)
     for q in bolts: disc(k, 'paint', *q, 0.032, 0x9b9c9f, 5)
     return k
 @lru_cache(None)
-def belttyres1(): return tyres_row(211, ((-2.49, 1.89, 1.06, BLACK),), (7,))
+def belttyres1(): return tyres_row(211, ((-2.49, 1.89, 1.06, BLACK),), (7,), cut=8)
 @lru_cache(None)
-def belttyres2(): return tyres_row(223, ((-2.49, -0.61, 1.08, 0x45454a), (-0.02, 2.49, 1.03, 0x515056)), (3,))
+def belttyres2(): return tyres_row(223, ((-2.49, -0.61, 1.08, 0x45454a), (-0.02, 2.49, 1.03, 0x515056)), (3,), cut=8)
 @lru_cache(None)
 def beltlong(): return tyres_row(229, ((-2.5, 2.5, 1.05, 0x4b4b50),), ())          # (one sheet from end to end: no stack to be seen)
 def beltlongfar():

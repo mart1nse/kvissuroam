@@ -20,6 +20,8 @@ import { lines } from './biklines.js';
 import { sides } from './biksides.js';
 import { plants } from './bikplants.js';
 import { bikStacks, createBikTyres } from './biktyres.js';
+import { bikGives } from './bikbays.js';
+import { createBikGives } from './bikgive.js';
 import PLAN from './bikernieki-plan.json';
 import ALL from './bikplan.js';                        // (with what stands beside the rallycross track)
 
@@ -70,6 +72,7 @@ export function bikWorld(world) {
   kerbBumps(world);
   world.addSolids(ALL.solids.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
   bikStacks(world);
+  bikGives(world);
 }
 
 export function createBikernieki(scene, world, { shadows = true, phone = false } = {}) {
@@ -93,7 +96,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
   // (the map's heights carry the kerbs that world.addBump put there, the file's do not)
   const by = (out) => out > -0.6 && out < 3, kerbNear = (x, z) => (by(find(x, z).out) || by(RXT.find(x, z).out) ? kerbHeight(x, z) : 0);
   const bare = (x, z) => h(x, z) - kerbNear(x, z);
-  const tyres = createBikTyres(world, { phone, shadows });
+  const gives = createBikGives(world, { phone, shadows }), tyres = createBikTyres(world, { phone, shadows });
   let built = false, done = false;
   function* build() {
     askBake('bikernieki-ground');
@@ -102,7 +105,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
     yield* lines(group, h, { phone });
     yield* rxLines(group, h, { phone });
     yield* kerbMeshes(group, bare, { phone });
-    yield* sides(group, bare, { phone, shadows, tyres });
+    yield* sides(group, bare, { phone, shadows, own: [tyres, gives] });
     yield* plants(group, bare, { phone, shadows });
     // the verges' own blades from the tarmac or a kerb's back out, mown short; none on what is paved, gravel or bare
     if (RICH_LOOK) {
@@ -127,8 +130,8 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
   });
   return {
     group,
-    info: () => ({ built, done, runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info() }),
-    tick: tyres.tick,
+    info: () => ({ built, done, runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info(), gives: gives.info() }),
+    tick(car, dt, sound, own) { tyres.tick(car, dt, sound, own); gives.tick(dt); },
     mend: tyres.mend,
     update(car) {
       if (worn && car && near(car)) { worn.update(car); if (RXT.inBox(car.x, car.z, NEAR)) wornRx.update(car); }

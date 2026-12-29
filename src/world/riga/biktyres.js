@@ -12,7 +12,7 @@ import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { bakedCopies, bakeMat } from '../tln/bake.js';
 import { LIT, tyreOne } from '../tln/tyrewear.js';
-import { baysOf } from './biksides.js';
+import { baysOf } from './bikbays.js';
 import { find, RX, RZ } from './biktrack.js';
 import { BOUNCE, STACK } from './bikstack.js';
 import { RX_RISE, risingRows, rxWay, sunk } from './bikrxrise.js';

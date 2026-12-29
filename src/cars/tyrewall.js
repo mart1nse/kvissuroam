@@ -50,7 +50,7 @@ const FOOT_A = 3, FOOT_K = 110, FOOT_RUB = 0.15, FOOT_V = 6;
 // speed is a long push and never a stop at once; SOFT_A at least, more the deeper, so a car that only leans on it goes nowhere. It
 // rubs along its side (SOFT_RUB of the push, and SOFT_DRAG for the cloth that catches), more than a hard wall does: to lean on it
 // through a bend is no way round quicker (tools/soft-wall-test.mjs). A point takes the ones beside it along (`slope` m from one to
-// the next at most), comes back a little when the car goes (SOFT_KEEP of it stays: the dent), and shakes for a second (`wob`, m).
+// the next at most), comes back a little when the car goes (SOFT_KEEP of it stays, or the wall's own `keep`: the dent), and shakes for a second (`wob`, m).
 const SOFT_A = 18, SOFT_K = 1.5, SOFT_G = 1.15, SOFT_RUB = 0.5, SOFT_DRAG = 4, SOFT_KEEP = 0.74, SOFT_BACK = 3.2;
 const SOFT_SKIN = 0.03;                 // m: a point this near the car is still held where it is
 const SOFT_MOST = 40;                   // points one car touches at once
@@ -81,7 +81,7 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
     wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, off: false, touched: false, stamp: 0, seen: new Int32Array(n),
     // (a soft wall's: how far a point may lie from the next, how many times the usual it rubs, what holds which to the next, the shaking, the car against it just now)
-    SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, RUB: soft?.rub || 1, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
+    SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, RUB: soft?.rub || 1, KEEP: soft?.keep ?? SOFT_KEEP, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
     // (a free one's: how high it is off the ground and how fast it rises, how it is turned, how it rocks)
     FREE: free ? 1 : 0, HOP: free?.hop || 0, KNOCK: free?.knock || 0, BACK: free?.back || 0, LEAP: free?.leap || LEAP, LOOSE: free?.most || FLY_MAX, boxes: boxList(free?.boxes),
     hy: new Float64Array(free ? n : 0), hv: new Float64Array(free ? n : 0), ya: new Float64Array(free ? n : 0), yv: new Float64Array(free ? n : 0), wx: new Float64Array(free ? n : 0), wz: new Float64Array(free ? n : 0),
@@ -625,7 +625,7 @@ function tickSoft(W, dt) {
     const i = A[a];
     // (lx, lz: where it comes to rest)
     const d2 = W.dx[i] * W.dx[i] + W.dz[i] * W.dz[i], r2 = W.lx[i] * W.lx[i] + W.lz[i] * W.lz[i];
-    if (d2 * SOFT_KEEP * SOFT_KEEP > r2) { W.lx[i] = W.dx[i] * SOFT_KEEP; W.lz[i] = W.dz[i] * SOFT_KEEP; }
+    if (d2 * W.KEEP * W.KEEP > r2) { W.lx[i] = W.dx[i] * W.KEEP; W.lz[i] = W.dz[i] * W.KEEP; }
     W.wob[i] *= calm;
     let rest = false;
     // (a car that stands against it holds it where it is)

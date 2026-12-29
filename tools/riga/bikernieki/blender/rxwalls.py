@@ -9,13 +9,15 @@ detail in blender"), read off his three recordings and street photographs of 202
     rxboard1, 2          5.0   two cloths one over the other on a frame of tubes, 2.3 m: outside the turn into the wood
     rxscreen             4.0   dark mesh on tall posts, 3 m: along the jump, so nobody walks there
     rxwater1, 2          2.0   barriers of white and of red plastic filled with water
-    rxbank               5.0   big tyres off trucks, two high and set in the bank, grass and weeds on top of them
+    rxbank               5.0   big tyres off trucks, two high and set in the bank, grass and weeds on top of them (rxbank.py)
     rxrail               3.0   three steel beams one over the other, a printed cloth tied over them
+    rx<cloth>end, belttyresend, rxbankend      what closes a wall at either end
 
 A bay lies as walls.py's do: u along it, its driver's face at v = 0, its foot 5 cm in the ground. <name>far is the plain form."""
 from walls import *
 from walls import BLACKS, tyres_row
 from fences import cables, net, rail3, rail3far, rod
+from rxbank import rxbank, rxbankend, rxbankendfar, rxbankfar
 sys.path.insert(0, os.path.join(HERE, '..', 'rx'))
 from banners import CELLS, H as PH, W as PW
 import parts
@@ -53,8 +55,10 @@ def printed(name, seed):
         for i in range(n):                                       # (behind the cloth only the top tyres are seen, and one more lies crooked on some)
             u = -L / 2 + p * (i + 0.5); y = 0.80 + 0.03 * r.random(); tyre(k, u + 0.04 * (r.random() - 0.5), 0.34, y, 0.31, 0.215, seed + i, 9, None, BLACKS[i % 4], top=True, tilt=((r.random() - 0.5) * 0.06,) * 2)
             if r.random() < 0.2: tyre(k, u + 0.06, 0.38, y + 0.205, 0.30, 0.2, seed + 40 + i, 9, None, BLACKS[(i + 1) % 4], top=True, tilt=(0.05, -0.03))
-        k.face('paint', [(-L / 2, 0.1, 0.80), (L / 2, 0.1, 0.80), (L / 2, 0.64, 0.80), (-L / 2, 0.64, 0.80)], 0x1a1a1e, UP)
-        for y0, y1 in ((UNDER, 0.4), (0.4, 0.92)): k.face('paint', [(-L / 2, 0.64, y0), (L / 2, 0.64, y0), (L / 2, 0.64, y1), (-L / 2, 0.64, y1)], 0x3c3c41, BACK)
+        cut = [(-L / 2 + p * i, -L / 2 + p * (i + 1)) for i in range(n)]              # (all that is long in pieces: the wall gives, and they bend with it)
+        for a, b in cut:
+            k.face('paint', [(a, 0.1, 0.80), (b, 0.1, 0.80), (b, 0.64, 0.80), (a, 0.64, 0.80)], 0x1a1a1e, UP)
+            k.face('paint', [(a, 0.64, UNDER), (b, 0.64, UNDER), (b, 0.64, 0.92), (a, 0.64, 0.92)], 0x3c3c41, BACK)
         for i in range(n):                                       # (the stacks' own backs, round, before that dark)
             u = -L / 2 + p * (i + 0.5)
             for a, b in ((0.18, 0.5), (0.5, 0.82)):
@@ -64,9 +68,11 @@ def printed(name, seed):
         V = lambda u, t: -0.035 + 0.05 * abs(math.cos(math.pi * (u + L / 2) / p)) * (0.5 + 0.5 * t) + 0.014 * math.sin(u * 2.1 + ph) * math.sin(3 * t) - 0.03 * clamp(1 - t * 3)
         Y0 = lambda u: 0.05 + 0.03 * math.sin(u * 1.3 + ph); Y1 = lambda u: 0.97 - 0.025 * abs(math.sin(math.pi * u / 1.25)) + 0.01 * math.sin(u * 3 + ph)
         shaded(k, ground=0, strength=0.5, reach=0.6)
-        k.face('paint', [(-L / 2, 0.03, UNDER), (L / 2, 0.03, UNDER), (L / 2, 0.03, 0.93), (-L / 2, 0.03, 0.93)], 0x26262b, FRONT)
+        for a, b in cut:
+            for y0, y1 in ((UNDER, 0.15), (0.15, 0.7), (0.7, 0.93)): k.face('paint', [(a, 0.075, y0), (b, 0.075, y0), (b, 0.075, y1), (a, 0.075, y1)], 0x26262b, FRONT)
         cloth(k, name, -L / 2 + 0.03, L / 2 - 0.03, V, Y0, Y1, nu=16)
-        k.face('rxprint', [(-L / 2 + 0.03, -0.02, 0.955), (L / 2 - 0.03, -0.02, 0.955), (L / 2 - 0.03, 0.06, 0.965), (-L / 2 + 0.03, 0.06, 0.965)], 0xd8d8d8, UP, uv=[uvs(name, 0.02, 0.97)] * 4)
+        for a, b in cut:
+            a, b = max(a, -L / 2 + 0.03), min(b, L / 2 - 0.03); k.face('rxprint', [(a, -0.02, 0.955), (b, -0.02, 0.955), (b, 0.06, 0.965), (a, 0.06, 0.965)], 0xd8d8d8, UP, uv=[uvs(name, 0.02, 0.97)] * 4)
         hems(k, -L / 2, L / 2, V, Y1)
         return k
     make.__name__ = 'rx' + name; return make
@@ -168,38 +174,24 @@ def rxwater1far(): return waterfar(0xe4e2dc)
 def rxwater2far(): return waterfar(0xbd5750)
 
 
-# ---------------------------------------------------------------- the bank of big tyres, the rail with a cloth
-def tuft(k, u, v, y, r, n=7):
-    """Grass that leans every way out of one place: blades of three points, pale at the tip."""
-    for i in range(n):
-        a = r.random() * 6.283; l = 0.14 + 0.24 * r.random(); w = 0.02 + 0.015 * r.random(); o = (math.cos(a), math.sin(a)); q = 0.35 + 0.4 * r.random(); g = r.random()
-        c = mixed(0x6f8a4a, 0xa9a765, g * 0.8); base = (u + o[0] * 0.03, v + o[1] * 0.03)
-        pts = [(base[0] - o[1] * w, base[1] + o[0] * w, y - 0.03), (base[0] + o[1] * w, base[1] - o[0] * w, y - 0.03), (base[0] + o[0] * l * q, base[1] + o[1] * l * q, y + l)]
-        for f in ((-o[1], o[0], 0.4), (o[1], -o[0], 0.4)): k.face('paint', pts, lambda uu, vv, yy: dim(c, 0.72) if yy < y else mixed(c, 0xd8cf8c, 0.35), f)
-
-
-def rxbank():
-    k = Kit(seed=351); r = random.Random(351); L = 5.0; n = 5; p = L / n
-    for i in range(n):
-        u = -L / 2 + p * (i + 0.5)
-        for j, (v, y) in enumerate(((0.5, -0.04), (0.60, 0.29))):
-            tyre(k, u + (0.06 * (r.random() - 0.5)), v, y, 0.505, 0.33, 351 + i * 2 + j, 14, (math.pi * 0.95, math.pi * 2.05), BLACKS[(i + j) % 4], dust=0x9b8d74, wear=0.16)
-        core(k, u, 0.55, 0, 0.6, 0.36, 5, math.pi, 2 * math.pi)
-    m = 12; soil = lambda u, v, y: mixed(0x7d8f4e, 0x9a8a62, clamp(0.45 + 0.6 * noise(u * 1.1, v * 2.4, 351)))
-    H = lambda u, v: 0.56 + 0.20 * clamp((v - 0.2) / 0.5) + 0.07 * noise(u * 1.3, v * 2, 9) * clamp((v - 0.3) * 3)
-    vs = (0.2, 0.5, 0.95, 1.5, 2.1)
-    for i in range(m):
-        a, b = -L / 2 + L * i / m, -L / 2 + L * (i + 1) / m
-        for v0, v1 in zip(vs, vs[1:]):
-            h = lambda u, v: H(-L / 2 if abs(u) > L / 2 - 1e-6 else u, v) * (1 if v < 1.6 else 0.0) - (0.08 if v > 1.6 else 0)
-            pts = [(a, v0, h(a, v0)), (b, v0, h(b, v0)), (b, v1, h(b, v1)), (a, v1, h(a, v1))]; k._smooth('paint', pts, [(0, -0.25 if v0 < 0.6 else 0.5 if v0 > 1.2 else 0.0, 0.95)] * 4, [soft(soil(*q)) for q in pts])
-    shaded(k, ground=UNDER, strength=0.5, reach=0.6)
-    for i in range(26): u = -L / 2 + L * r.random(); v = 0.24 + 1.0 * r.random() ** 1.4; tuft(k, u, v, H(u, v), r)
+# ---------------------------------------------------------------- a wall's open end (Martin, 29 Dec 2026: "a side is missing"), the rail with a cloth
+def side(k, part, V, Y1, col, near, uv=None):
+    """A cloth brought round a wall's end, from its face to its back: one piece for either end, so it is seen from both sides."""
+    n = 6 if near else 1; q = [(V[0] + (V[1] - V[0]) * i / n, 0.022 * math.sin(i * 2.2) if near else 0.0) for i in range(n + 1)]; ts = (0.0, 0.35, 0.7, 1.0) if near else (0.0, 1.0)
+    for (v0, d0), (v1, d1) in zip(q, q[1:]):
+        for t0, t1 in zip(ts, ts[1:]):
+            for s in (-1, 1):
+                p = [((s * 0.006 + 0.03 * s * math.sin(math.pi * t) + d) if near else s * 0.01, v, UNDER + (Y1 - UNDER) * t) for v, d, t in ((v0, d0, t0), (v1, d1, t0), (v1, d1, t1), (v0, d0, t1))]
+                g = 0.80 + 0.12 * math.sin(v0 * 14) if near else 0.84
+                if uv: h = round(255 * g); k.face(part, p, (h << 16) | (h << 8) | h, (s, 0, 0), uv=[uv(v, t) for v, t in ((v0, t0), (v1, t0), (v1, t1), (v0, t1))])
+                else: k.face(part, p, lambda u, v, y: mixed(dim(col, g), 0x7a756c, 0.5 * clamp(1 - y / 0.2)), (s, 0, 0))
+    if near: k.face(part if not uv else 'paint', [(-0.03, V[0], Y1), (0.03, V[0], Y1), (0.03, V[1], Y1), (-0.03, V[1], Y1)], 0x3c3c41, UP)
     return k
-def rxbankfar():
-    k = Kit(); L = 5.0
-    for y0, y1, v in ((UNDER, 0.27, 0.0), (0.30, 0.60, 0.10)): k.face('paint', [(-L / 2, v, y0), (L / 2, v, y0), (L / 2, v + 0.03, y1), (-L / 2, v + 0.03, y1)], lambda u, w, y: 0x55514b if y < 0.1 else 0x4a4a4e, FRONT)
-    k.face('paint', [(-L / 2, 0.1, 0.6), (L / 2, 0.1, 0.6), (L / 2, 0.9, 0.80), (-L / 2, 0.9, 0.80)], 0x87905a, UP); k.face('paint', [(-L / 2, 0.9, 0.80), (L / 2, 0.9, 0.80), (L / 2, 2.1, -0.05), (-L / 2, 2.1, -0.05)], 0x7f8d52, (0, 0.6, 0.8)); return k
+def ending(name, near):
+    def make(): return side(Kit(seed=3), 'rxprint', (-0.03, 0.645), 0.955, 0, near, uv=lambda v, t: uvs(name, 0.004 + 0.128 * clamp((0.645 - v) / 0.675), t))
+    make.__name__ = f'rx{name}end' + ('' if near else 'far'); return make
+def belttyresend(): return side(Kit(seed=3), 'paint', (-0.03, 0.63), 1.03, 0x4a4a4f, True)
+def belttyresendfar(): return side(Kit(seed=3), 'paint', (-0.03, 0.63), 1.03, 0x4a4a4f, False)
 
 
 def rxrail():
@@ -210,5 +202,6 @@ def rxrailfar():
 
 
 if __name__ == '__main__':
+    ends = [ending(n, q) for n in CLOTHS for q in (True, False)]
     made = [f(n, 401 + 7 * i) if f is printed else f(n) for i, n in enumerate(CLOTHS) for f in (printed, printedfar)]
-    bake('rxwalls', {f.__name__: f for f in (*made, rxblocks, rxblocksfar, rxbluewall, rxbluewallfar, rxboard1, rxboard1far, rxboard2, rxboard2far, rxscreen, rxscreenfar, rxwater1, rxwater1far, rxwater2, rxwater2far, rxbank, rxbankfar, rxrail, rxrailfar)})
+    bake('rxwalls', {f.__name__: f for f in (*made, *ends, belttyresend, belttyresendfar, rxbankend, rxbankendfar, rxblocks, rxblocksfar, rxbluewall, rxbluewallfar, rxboard1, rxboard1far, rxboard2, rxboard2far, rxscreen, rxscreenfar, rxwater1, rxwater1far, rxwater2, rxwater2far, rxbank, rxbankfar, rxrail, rxrailfar)})

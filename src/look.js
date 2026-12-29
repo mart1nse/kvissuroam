@@ -809,7 +809,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   let warming = false;
   // (how much of the lens blur there is at this speed, `blurAt`; when the camera last had the sun before it, ms)
   let dofK = 1, sunWhen = 0;
-  const blurs = () => glow && look.dof * dofK > 0.01 && (warming || !wet || !(wet.rain > 0) || (wet.active && !!temporal?.on));
+  let tele = 0;                    // (a long lens's own blur, in the look's place while it is over 0: the drone's, src/drone.js)
+  const blurs = () => glow && (look.dof * dofK > 0.01 || tele > 0.01) && (warming || !wet || !(wet.rain > 0) || (wet.active && !!temporal?.on));
   const api = {
     get on() { return on; }, set on(v) { on = !!v; },
     // the glow follows the graphics level (applyFx in main.js): without it the finish is its one pass over the screen
@@ -832,7 +833,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // faces it (0: not at all, no shafts). The shafts' strength is the look's `shaft`, the lens's streak `lens`; both
     // are read from the glow's picture and go with it.
     // The lens blur's focus for this frame: how far the car's middle is from the camera (m, along its view)
-    focus(d) { fin.uniforms.uFocus.value = d / (d + DOF.y); DOF.w = d; },
+    // tele: a long lens's blur (0 none, about 1): then everything before and behind that distance is soft by how many times nearer or farther it
+    // stands, the ground as the rest, and nothing is kept sharper for being road or before the car
+    focus(d, t = 0) { tele = t; DOF.y = t > 0.01 ? Math.max(8, d) : 40; fin.uniforms.uFocus.value = d / (d + DOF.y); DOF.w = d; },
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
     get facing() { return fin.uniforms.uSun.value.z; },
     // the share of the look's lens blur that is drawn (1: all of it): none at speed, where everything at the edges streaks already, and with none its two small pictures and every read of them go (fastPut in src/main.js)
@@ -884,7 +887,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       // (the lens blur: on with the glow's rungs, as the streaks are; the distances are written while the frame is drawn)
       // (over a wet street the frame's alpha is the water's until its mirror is laid, which then puts the distances there: src/wetmirror.js)
       const dof = blurs(), soaked = dof && !!wet && wet.active && !!temporal?.on;
-      DOF.x = dof && !soaked ? 1 : 0; DOF.z = 1 + Math.max(0, look.droad ?? 2);
+      DOF.x = dof && !soaked ? 1 : 0; DOF.z = tele > 0.01 ? 1 : 1 + Math.max(0, look.droad ?? 2);
       const clearA = renderer.getClearAlpha(), clear0 = DOF.x > 0;
       if (clear0) renderer.setClearAlpha(0);
       // (the clouds' small picture first: the scene's own sheet lays it in, shown for this drawing alone)
@@ -954,7 +957,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
           pass(softM, soft[1]);
         }
         fin.uniforms.tSoft.value = soft[0].texture; fin.uniforms.tSoft2.value = soft[1].texture;
-        fin.uniforms.uDof.value = dof || DOF_SHOW ? (look.dof || 0) * dofK : 0;
+        fin.uniforms.uDof.value = dof || DOF_SHOW ? tele > 0.01 ? tele : (look.dof || 0) * dofK : 0;
+        fin.uniforms.uDahead.value = tele > 0.01 ? 0 : look.dahead ?? 0; fin.uniforms.uDside.value = tele > 0.01 ? 0 : look.dside ?? 0;
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = done; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture;
         if (built) fin.uniforms.uPx.value.set(1 / buf.x, 1 / buf.y); else fin.uniforms.uPx.value.set(1 / w, 1 / h);

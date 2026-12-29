@@ -34,7 +34,7 @@ export function keyListHtml(o) {
   groups.push(['DRONE', [
     [o.wasd ? 'V' : 'D', 'up from the car; the same key, C or Esc brings you back to it'],
     [o.wasd ? 'W S' : '↑ ↓', 'fly forward / back'], [o.wasd ? 'A D' : '← →', 'turn'], ['1 2', 'up / down'],
-  ], 'Drag the picture with the mouse to look around. The car brakes and waits; a lap ends, and there is no drone in a race.']);
+  ], 'Drag the picture with the mouse to look around, scroll to zoom. The car brakes and waits; a lap ends, and there is no drone in a race.']);
   groups.push(['MOVING THE CAR', [
     ['R', 'back to the last spot (+5 s on a Majoraadi run)'],
     ['H', 'back to the start; at Majoraadi, the stage start'],

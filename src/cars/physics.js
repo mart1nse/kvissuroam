@@ -238,12 +238,14 @@ export const TYRE_GRIP = (tyres, cls) => (tyres === 'gravel' ? SURF_G : SURF)[cl
 // the grip of a point on a soft gravel edge: the gravel eased into the surface beside it (tarmac and water kept)
 const EDGE_F = { ...SURF[2] }, EDGE_R = { ...SURF[2] };
 // (world.gravelOverPaved: the gravel also eases over tarmac, the Audru rallycross's tarmac to gravel, src/world/prn/rallycross.js)
+// (world.gravelHold: how much of the gravel's own loss of grip is left where it is packed hard, Biķernieki's rallycross, src/race/bikrxgrip.js)
 function gravelEdge(world, x, z, cls, own, o, table) {
   if ((cls === 1 && !world.gravelOverPaved) || cls === WATER) return own;
   const t = world.gravelAt(x, z);
   if (t <= 0) return own;
   const g = table[2];
   for (const k in g) o[k] = own[k] + (g[k] - own[k]) * t;
+  if (world.gravelHold > 0) o.mu = own.mu + (g.mu - own.mu) * t * world.gravelHold;
   return o;
 }
 

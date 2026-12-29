@@ -67,7 +67,8 @@ bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit an
   kind of gravel. something very flat and firm it seems". That is what it is: the builder's own pages (Binders, the project and its news of 8 June 2016) and the patent of 2019 say crushed
   stone and mineral material mixed with cement, laid by asphalt pavers as smooth as they can, rough on purpose to take grip and raise dust, bonded to the tarmac beside it by a straight seam; the
   track's own figures are 60 % tarmac and 40 % "gravel, dirt". Three small jumps lie in it.
-- **In the game** it is gravel laid over tarmac (`bedAt` in `src/race/bikrxgrip.js`, `world.gravelAt`): six tenths of the way from tarmac to loose gravel for a wheel, dust behind every
+- **In the game** it is gravel laid over tarmac (`bedAt` in `src/race/bikrxgrip.js`, `world.gravelAt`): six tenths of the way from tarmac to loose gravel for a wheel but for
+  its grip, which is 0.88 of tarmac's (`GRIP` there, `world.gravelHold`; Martin, 29 Dec 2026: "lets try 88?"; 0.83 before), dust behind every
   car (`world.dustAt`, `bedDust` in `src/smoke.js`), and a look of its own in the ground's program (`gHard` in `src/world/terrain.js`, wherever a gravel's tone is over 0.9 inside the circuit's box). The
   circuit's own road has none of it: its laps are what they were.
 - **Order** after a new bake of 13_-2 or 13_-1, after `again.sh`: `rx/course.py`, `rx/ground.py`, `rx/paint.py` (with the tiles' KTX2), `blender/rxwalls.py` and `rxthings.py`, `rx/plan.py`, `rx/line.py`.

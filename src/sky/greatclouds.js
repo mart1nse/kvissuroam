@@ -130,7 +130,7 @@ void main() {
     a.x = clamp(a.x - (0.62 - 0.75 * torn) * thin - (0.55 - 1.1 * tuft) * thin * smoothstep(0.02, 0.4, a.x), 0.0, 1.0);
   }
 #ifdef VISION
-  if (int(vKind) == 2) a.x = min(1.0, a.x * 1.9);      // (threads: thin in their picture, so they keep their steps)
+  if (int(vKind) == 2) a.x = min(1.0, a.x * 1.55);      // (threads: thin in their picture, so they keep their steps)
 #endif
   float gone = 0.45 * (1.0 - vShow.x), cover = clamp((a.x - gone) / (1.0 - gone), 0.0, 1.0) * vShow.x;
   if (cover < 0.004) discard;
@@ -164,7 +164,7 @@ void main() {
   if (kind == 3) {        // (the Milky Way's three lights are colours, not ways of the sun; its dust gives none)
     c = 1.0 - exp(-2.6 * (T_cSide * b.x + T_cOver * b.y + T_cSun * 0.30 * a.y)); c = pow(c, vec3(0.70)) * up;
     c += dustStars(vIn, 0.35 + 1.6 * (b.x + a.y)) * up; cover *= up;
-  } else if (kind == 6) c += dustStars(vIn * 0.8 + vShow.y, 1.5 * smoothstep(0.30, 0.62, torn) * (0.4 + thick)) * up * vec3(1.25, 0.95, 0.55);
+  } else if (kind == 6) c += dustStars(vIn * 0.8 + vShow.y, 2.6 * smoothstep(0.30, 0.62, torn) * (0.4 + thick)) * up * vec3(1.25, 0.95, 0.55);
   else if (kind == 4) { c = vec3(1.0, 0.93, 0.98); cover *= boltNow(uTime, vShow.y); }
 #endif
   gl_FragColor = vec4(c * cover, cover);

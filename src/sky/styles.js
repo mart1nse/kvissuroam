@@ -294,19 +294,19 @@ export const STYLES = [
   // some can be a touch darker too and also perhaps try one to be "teal and orange")"): clouds as they stand at their greatest (`vision`, dreamclouds.js)
   // teal and orange: towers of cloud to the top of the weather, gold on the sun's side, slate in their shade, rain under them before a strip of orange
   { name: 'TEAL AND ORANGE', own: 'riga',
-    zen: [0.020, 0.105, 0.185], midA: [0.045, 0.215, 0.310], midS: [0.15, 0.32, 0.38], lowA: [0.14, 0.36, 0.42], lowS: [0.90, 0.52, 0.27],
+    zen: [0.004, 0.125, 0.200], midA: [0.010, 0.255, 0.345], midS: [0.045, 0.355, 0.430], lowA: [0.10, 0.41, 0.47], lowS: [0.90, 0.52, 0.27],
     horA: [0.50, 0.44, 0.38], horS: [1.0, 0.62, 0.24], glow: [1.0, 0.46, 0.12],
-    ciA: [0.44, 0.60, 0.64], ciS: [1.0, 0.76, 0.52], ciG: [0.34, 0.18, 0.04],
+    ciA: [0.34, 0.64, 0.68], ciS: [0.95, 0.76, 0.54], ciG: [0.34, 0.18, 0.04],
     acSun: [2.4, 1.1, 0.35], acA: [0.08, 0.26, 0.33], acS: [0.80, 0.38, 0.16], acB: [0.015, 0.035, 0.048],
     discL: [1.0, 0.52, 0.18], discH: [1.0, 0.92, 0.62], halo: [1.0, 0.50, 0.16], under: [0.12, 0.20, 0.24],
-    cSun: [4.4, 1.62, 0.36], cOver: [0.05, 0.27, 0.38], cSide: [0.10, 0.13, 0.15], cBase: [0.012, 0.036, 0.054],
+    cSun: [4.4, 1.62, 0.36], cOver: [0.02, 0.36, 0.50], cSide: [0.03, 0.17, 0.21], cBase: [0.012, 0.036, 0.054],
     great: [0, 0, 0, 0, 0, 0.7, 0, 0], vision: [1, 0, 0, 0, 0, 0, 0],
     fxB: [0.2, 0, 1], fxC: [0, 0, 0.7], hazeA: [0.33, 0.44, 0.49], hazeS: [0.93, 0.60, 0.36], warm: [0.96, 0.64, 0.38], rose: [0.98, 0.80, 0.66],
     sun: [1.0, 0.76, 0.48], sunK: 1.0, hemi: [0.66, 0.88, 0.96], ground: [0.50, 0.42, 0.34], hemiK: 0.95, air: [1.1, 0.80, 0.52],
     look: { ...WET, dusk: 0.2, dark: [0.000, 0.020, 0.032], light: [1.04, 1.0, 0.93] } },
   // rose canyon: mountains of cloud down both sides of the evening, salmon where it reaches them, slate blue where not
   { name: 'ROSE CANYON', own: 'riga',
-    zen: [0.150, 0.270, 0.390], midA: [0.250, 0.400, 0.500], midS: [0.46, 0.50, 0.56], lowA: [0.44, 0.50, 0.58], lowS: [0.98, 0.70, 0.58],
+    zen: [0.075, 0.275, 0.410], midA: [0.165, 0.420, 0.535], midS: [0.32, 0.50, 0.60], lowA: [0.44, 0.50, 0.58], lowS: [0.98, 0.70, 0.58],
     horA: [0.72, 0.58, 0.60], horS: [1.0, 0.78, 0.60], glow: [0.95, 0.46, 0.26],
     ciA: [0.72, 0.70, 0.76], ciS: [1.0, 0.82, 0.74], ciG: [0.26, 0.14, 0.08],
     acSun: [2.8, 1.35, 0.98], acA: [0.28, 0.36, 0.48], acS: [0.92, 0.52, 0.45], acB: [0.035, 0.042, 0.062],
@@ -371,11 +371,11 @@ export const STYLES = [
     ciA: [0.16, 0.16, 0.27], ciS: [0.42, 0.28, 0.32], ciG: [0.06, 0.04, 0.03],
     acSun: [0.3, 0.2, 0.2], acA: [0.03, 0.03, 0.07], acS: [0.12, 0.07, 0.09], acB: [0.003, 0.003, 0.010],
     discL: [0.5, 0.3, 0.3], discH: [0.5, 0.3, 0.3], halo: [0, 0, 0], under: [0.09, 0.08, 0.16],
-    cSun: [2.3, 1.15, 0.60], cOver: [0.30, 0.38, 0.95], cSide: [1.05, 0.42, 0.72], cBase: [0.008, 0.008, 0.024],
+    cSun: [3.6, 1.9, 0.95], cOver: [0.36, 0.48, 1.20], cSide: [1.35, 0.50, 0.86], cBase: [0.008, 0.008, 0.024],
     great: [0, 0, 0, 0, 0, 0, 0, 0], vision: [0, 0, 0, 1, 0, 0, 0],
     fxA: [2, 0, 0], fxB: [0, 0, 1], fxC: [-1, 0, 0.25], hazeA: [0.27, 0.25, 0.40], hazeS: [0.56, 0.36, 0.38], warm: [0.72, 0.46, 0.40], rose: [0.80, 0.70, 0.95],
     sun: [0.90, 0.80, 0.98], sunK: 0.55, hemi: [0.68, 0.70, 1.0], ground: [0.34, 0.30, 0.42], hemiK: 1.15, air: [0.55, 0.45, 0.65],
-    look: { ...WET, lamps: 1.7, dusk: 0, shaft: 0.3, srays: 0.8, dark: [0.006, 0.006, 0.032] } },
+    look: { ...WET, lamps: 1.7, dusk: 0, shaft: 0.3, srays: 0.8, lowc: 0.12, dark: [0.006, 0.006, 0.032] } },
 ];
 
 // what the programs read (a typed list: three.js hands it to the card as it stands, and every material shares the one)

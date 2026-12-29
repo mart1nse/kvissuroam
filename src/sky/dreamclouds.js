@@ -24,7 +24,7 @@ export const DREAM = { name: 'dream clouds', KINDS, HOW, LIST };
 // from inside, DUST the mountains with stars before them: the same pictures, their light in greatclouds.js (VISION_GLSL).
 const SEEN = ['tower', 'massif', 'wisp', 'river', 'bolt', 'heart', 'dust'];
 const HOW2 = [[0.10, 5, 0, 0, 1.15], [0.10, 5, 0, 0, 1.15], [0, 1, 0, 900, 2.3], [0, 1, 0, 0, 1], [0, 1, 0, 0, 1], [0.10, 5, 0, 0, 1.1], [0.30, 3, 0, 0, 1.1]];
-const TOWERS = [['tower0', -29, 40, -6.5, 30, 0.1], ['tower1', 31, 52, -5.8, 27, -0.3], ['tower1', -74, 46, -4.7, 22, 0.2], ['tower0', 82, 40, -6.7, 31, -0.15], ['tower0', 126, 52, -5.2, 24, 0.4], ['tower1', -120, 40, -5.2, 24, -0.25], ['tower0', 176, 44, -5.2, 24, 0.35], ['tower1', -158, 60, -5.2, 24, 0.6]];
+const TOWERS = [['tower0', -29, 40, -6.8, 33, 0.1], ['tower1', 31, 52, -6.1, 30, -0.3], ['tower1', -74, 46, -5.0, 24, 0.2], ['tower0', 82, 40, -7.0, 34, -0.15], ['tower0', 126, 52, -5.4, 26, 0.4], ['tower1', -120, 40, -5.4, 26, -0.25], ['tower0', 176, 44, -5.4, 26, 0.35], ['tower1', -158, 60, -5.4, 26, 0.6]];
 const RANGES = [['massif0', -37, 44, -3.2, 40, 0.1], ['massif1', 38, 46, -3.2, 40, 0.12], ['massif0', -88, 48, -3.2, 38, 0.2], ['massif1', 90, 45, -3.2, 38, -0.25], ['massif0', 138, 48, -3.4, 40, 0.3], ['massif1', -136, 46, -3.4, 40, 0.35], ['massif1', 180, 52, -3.4, 42, -0.4]];
 const LIST2 = [
   ...TOWERS, ...RANGES, ...TOWERS.map((v) => [...v, 'heart']), ...RANGES.map((v) => [...v, 'dust']),

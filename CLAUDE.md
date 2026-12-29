@@ -2142,6 +2142,14 @@ Martin: "some buttons like options etc some times do not react on iPhone. Also c
 - An iPhone lets no page go to full screen. FULL shows a card there (`src/iphonefull.js`): a swipe up sends the bars away, Add to Home Screen does it for good; /stats counts whether the swipe did (`barsAway`, `barsKept`). For the swipe the page is
   tall behind a fixed body, so nothing may count on `scrollY` being 0. `node tools/tap-test.mjs`, `node tools/iphone-full-test.mjs` (dev server, under a minute each).
 
+## The drone one flies (29 Dec 2026)
+Martin: "drone flight ... pressing D makes the cam go up ... the controls control the drone", desktop only, every city; 1 and 2 are up and down. `src/drone.js`; the C view from high up is still `drone` in the code, OVERHEAD to players.
+- While it flies `drone.body` stands in for the car at the ground under it (`FD` in `frame`): the map, places, plants, the sun's shadow and the dial map go round that. So something new that goes along with the view takes
+  `WV || FD || car`, and something that is the car's own (its lamps, its mirror, its sound) stays with `car`. It reaches 500 m from the car and 80 m up: the map round the car is kept (300 m), and past the haze nothing is loaded.
+- Its keys are caught before the car's (a listener on the way down): a new key that means something in the air goes there, or it still acts for the car. It lands by `drone.land(true)` for whatever takes the car or the view
+  (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|phone [q=city=...]` (dev server, a minute a part).
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its

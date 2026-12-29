@@ -1,7 +1,7 @@
 // The KEYBOARD section of the options (desktop): every key the game answers to and what it does (Martin 27 Nov: "add
 // an explainer of all keyboard buttons usable to options submenu"). Written from the code that listens to them:
 // src/input.js (driving), the input.on(...) list and the garage's own keys in src/main.js, src/race/racemode.js (1, Esc
-// on the race call), src/spectate.js (watching a player or a replay), src/race/drag.js (the drag strip). A key added there gets a
+// on the race call), src/spectate.js (watching a player or a replay), src/drone.js (the drone), src/race/drag.js (the drag strip). A key added there gets a
 // line here. What only some cars or ?drag=1 have is listed only then.
 //   o: { wasd: WASD drives (the options' KEYS), manual: the MANUAL gearbox (the options' GEARBOX), drag: the drag strip is on, boost: the car has thrusters (BOOST and
 //        the kickflip), fans: the car has suction fans, full: the browser can go full screen }
@@ -27,10 +27,14 @@ export function keyListHtml(o) {
     groups.push(['THIS CAR', c]);
   }
   groups.push(['CAMERA', [
-    ['C', o.cams ? 'the next view: chase, close, bonnet, bumper, drone; from a side view, back to the view you had'
-      : 'chase camera or drone view; from a side view, back to the view you had'],
+    ['C', o.cams ? 'the next view: chase, close, bonnet, bumper, overhead; from a side view, back to the view you had'
+      : 'chase camera or overhead view; from a side view, back to the view you had'],
     ['5 6', 'side view from the left / the right; the same key again goes back'],
   ]]);
+  groups.push(['DRONE', [
+    [o.wasd ? 'V' : 'D', 'up from the car; the same key, C or Esc brings you back to it'],
+    [o.wasd ? 'W S' : '↑ ↓', 'fly forward / back'], [o.wasd ? 'A D' : '← →', 'turn'], ['1 2', 'up / down'],
+  ], 'Drag the picture with the mouse to look around. The car brakes and waits; a lap ends, and there is no drone in a race.']);
   groups.push(['MOVING THE CAR', [
     ['R', 'back to the last spot (+5 s on a Majoraadi run)'],
     ['H', 'back to the start; at Majoraadi, the stage start'],

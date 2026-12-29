@@ -405,6 +405,7 @@ const QUAD = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
 // cream: an LED's white is written much bluer than it is to be, and with `front` it stays under that top. FAR: a faint point far off is not warmed so, and was violet)
 // (and what is red has next to nothing else in it, or the brakes come out orange, the colour of the signals beside them)
 const TINT = [0.66, 0.74, 1.0], FAR = [0.84, 0.89, 1.0], TAIL = [1.0, 0.03, 0.05], STOP = [1.0, 0.0, 0.04], BACK = [0.78, 0.87, 1.0];
+const HOT = [0.86, 0.92, 1.0];
 const GLASS_BLUE = [0.30, 0.52, 1.0], GLASS_LILAC = [0.62, 0.42, 1.0];
 // How strong each part is.
 // - The light on the road: `head` lamps, `tail` lamps, more on the brakes (`stop`), in reverse (`back`)
@@ -423,6 +424,7 @@ const GLASS_BLUE = [0.30, 0.52, 1.0], GLASS_LILAC = [0.62, 0.42, 1.0];
 const S = {
   head: 3.4, tail: 1.35, stop: 2.6, back: 1.2, own: 0.44, ownStop: 0.95,
   front: 0.87, frontCover: 0.75, frontGlow: 0.08, frontFar: 0.37, rear: [0.20, 0.52], rearStop: [0.50, 0.48], rearGlow: 0.10, stopGlow: 0.24, rearFar: 0.36, white: 0.7, whiteGlow: 0.09,
+  hot: 0.7, hotInto: 0.25, halo: 0.2, haloInto: 0.3, wide: 0.6, wideInto: 0.7,
   bare: 0.85, bareRear: 0.71, bareStop: 0.44, lampsBy: 0.25,
   beam: 0.42, behind: 0.196, bonnet: 0.35, roadBehind: 0.28, beamBy: 0.35, airFront: 0.122, airRear: 0.048, airStop: 0.117,
   hue: 0.9, nod: 60, lean: 45, turn: 1.4, cut: 0.6,
@@ -436,7 +438,8 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // phone: a phone's page; beams: false, the lit lamps alone, nothing of their light on the road or in the air (a city whose src/cities/<city>.js hands over no CAR_BEAMS);
 // night: how dark it is there, 0 to 1, asked each frame, in a city whose sky has no styles to go by; heads: the street lamps' lit heads there, a list of x, y, z a map square
 // (`heads` of src/world/props.js; one knocked over far under the ground)
-export function createCarLights(scene, { phone = false, beams = true, night = null, heads = null } = {}) {
+// burn: how much the head lamps are seen to burn by whoever stands before the car (a city's CAR_BURN; 0: the lit glass alone, as in the dark cities, where that is enough)
+export function createCarLights(scene, { phone = false, beams = true, night = null, heads = null, burn = 0 } = {}) {
   const MAX = phone ? 56 : 140, REACH = phone ? 260 : 400, NEAR = 60;
   const at = new Float32Array(MAX * 4), wide = new Float32Array(MAX * 4), tint = new Float32Array(MAX * 4), glow = new Float32Array(MAX * 2);
   const geo = new THREE.InstancedBufferGeometry();
@@ -457,7 +460,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
   haze.inAside(mesh, false);              // (not in the small looks round the car that its paint mirrors)
   scene.add(mesh);
 
-  const pale = [0, 0, 0];
+  const pale = [0, 0, 0], CORE = [0, 0, 0, 0];
   let n = 0, k = 1, dark = 0.35, most = phone ? 1 : 2, rays = 1, airy = true, step = 0, clock = 0, frame = 0;
   const air = CAR_AIR.uniforms.uLampAir;
   // the cars near enough for their light to matter, used again each frame: [0] ours, if it is drawn
@@ -511,6 +514,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
       const over = (R[3] * ex + R[4] * ey + R[5] * ez) / (df + 3) - 0.035, blue = S.cut * Math.exp(-(over * over) / 0.0005) * smooth(6, 14, d), lil = smooth(0, 0.03, over);
       for (let i = 0, w = smooth(80, 170, d); i < 3; i++) { const v = TINT[i] + (FAR[i] - TINT[i]) * w; pale[i] = v + (GLASS_BLUE[i] + (GLASS_LILAC[i] - GLASS_BLUE[i]) * lil - v) * blue; }
       pair(ox, oy, oz, H, za, H[0] + H[2] / 2, lat, df, pale, glass, ring, 0.5, Math.min(1, (bare ? 1 : S.frontCover * L.add) * kf * on));
+      if (burn > 0 && d < 170) burns(ox, oy, oz, H, za, lat, df, side, ey, kf * on * burn * (1 - smooth(110, 170, d)));
     }
     if (kb < 0.02) return;
     const q = kb * on, edge = L.edge || (L.edge = edgeOf(L)), ring = (S.rearGlow + S.stopGlow * brake + S.rearFar * far) * q;
@@ -520,6 +524,13 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
     for (let i = 0; i < L.tail.length; i++) pair(ox, oy, oz, L.tail[i], zb, edge, lat, db, TAIL, red, i ? 0 : ring, 0.36, 0);
     if (brake > 0.02) for (let i = 0; i < L.stop.length; i++) pair(ox, oy, oz, L.stop[i], zb, edge, lat, db, STOP, stop, 0, 0.1, 0);
     if (back > 0.02) pair(ox, oy, oz, L.back, zb, edge, lat, db, BACK, S.white * back * q, S.whiteGlow * back * q, 0.22, 0);
+  }
+  // Lamps that burn (Martin, 30 Dec 2026, of Riga: "have them show that they are working when looking form the front too"): in each lamp the light itself, small and white, and round it a soft
+  // glow that swells as the eye comes into its beam, as a real lamp dazzles more the straighter one looks into it. Under the top of the picture, or the film finish makes it cream
+  function burns(ox, oy, oz, H, za, lat, df, side, ey, on) {
+    const away = Math.sqrt(side * side + 4 * ey * ey) / Math.max(0.1, df), into = 1 - smooth(0.1, 0.9, away), w = Math.min(0.13, H[2] * 0.6), h = Math.min(0.1, H[3] * 0.85);
+    CORE[0] = H[0]; CORE[1] = H[1]; CORE[2] = w; CORE[3] = h;
+    pair(ox, oy, oz, CORE, za, H[0] + w, lat, df, HOT, (S.hot + S.hotInto * into) * on, (S.halo + S.haloInto * into) * on, S.wide + S.wideInto * into, Math.min(1, 0.8 * on));
   }
   // A model's own lamps in the dark: its red ones as bright as lamps are there, its head lamps electric (`night` of applyLights in src/cars/models/kit.js). Said once a car, and again
   // when the dark or the slider changes
@@ -620,6 +631,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
   }
   return {
     mesh, lampsOf,
+    get burn() { return burn; }, set burn(v) { burn = v; },
     // the look's `clights` (CAR LIGHTS; 0 none)
     get k() { return k; }, set k(v) { k = Math.min(2, Math.max(0, v)); darks++; },
     // the look's `clrays` (CAR LIGHT BEAMS; 0 none): how much of their light shows in the air

@@ -8,9 +8,10 @@
 
 export const RIB = 1;           // a racing kerb: ribs across it every RIB_PITCH metres, the classic "brrrr"
 export const COBBLE = 2;        // a raised kerb of stone sets: a rougher, finer judder (none placed yet: Tartu has no circuit kerbs, Martin 5 Dec)
+export const RIB_SOFT = 3;      // the same at half the volume (Martin, 29 Dec 2026: "perhaps bikernieki kerbs, reduce volume by 50%")
 // metres from one bump to the next for each kind (the tyre meets one at speed / pitch a second)
 // (RIB 0.5 m until Martin, 6 Dec 2026: "perhaps a bit higher pitched or more frequent bumps")
-export const PITCH = { [RIB]: 0.32, [COBBLE]: 0.13 };
+export const PITCH = { [RIB]: 0.32, [RIB_SOFT]: 0.32, [COBBLE]: 0.13 };
 
 // flat convex four-cornered pieces on the ground, found by the 8 m cell they touch (also the Audru kerbs' hard ground,
 // src/world/prn/audru.js)

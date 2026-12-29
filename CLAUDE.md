@@ -3219,6 +3219,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     surface at all, and the pavement, wet, came up through it in jagged patches, on computers too from some way off. What is laid underfoot is wet by `wetTop` on every device now (never `rainDark` alone), is drawn a little before
     the pavement (`OVER_PAVING` in `src/world/tln/bake.js`), and a phone lifts it with the coarser ground it draws (`liftLow` in `src/world/tln/remasterkit.js`). After every bake of a square there or a run of `pave.py`:
     `python3 tools/riga/overpave.py` lifts its stone over the kerbs' height. To find such a thing: hide one layer at a time and look, before thinking about it.
+  - What is underfoot there AND makes walls (concrete, stone, panels, brick, boards: the National Library's chequered terrace, steps, monument bases, quay copings) is wet on what faces up alone (`wetPaving(material, true)` in `wettop.js`,
+    `TOPS` in `src/world/tln/bake.js`; 29 Dec 2026, Martin: "the checkers tiles should have their own mirror? Check other places too around city"); a material laid only on the ground takes `wetPaving(material)`. So a new kind of floor goes into one of those
+    two lists, or it stands pale and dry in the wet city.
   - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
     Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
     And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").

@@ -1,6 +1,7 @@
 // Helsinki's railway platforms, what stands on them, and the trains and trams that stand still (tools/hel/platforms.py -> public/data/hel/platforms.json, the
 // models tools/hel/blender/rolling.py); Riga's, and Tallinn's (tools/tln/platforms.py), where nothing stands still. A platform is drawn as what a car stands on: the same triangles, paved with a pale edge along the rails; its ends come down
 // in a ramp, and from the tracks its edge stops a car. In squares of CELL m as the rails beside them (rails.js).
+import { wetPaving } from '../wettop.js';
 import * as THREE from 'three';
 import { CITY, DATA, RIGA, TALLINN } from '../../city.js';
 import { still } from '../../still.js';
@@ -50,7 +51,7 @@ export function createStations(scene, world, { phone = false, shadows = true, wh
     for (let i = 0; i < T.length; i += 3) { box[0] = Math.min(box[0], T[i]); box[1] = Math.max(box[1], T[i]); box[2] = Math.min(box[2], T[i + 2]); box[3] = Math.max(box[3], T[i + 2]); }
     world.addSlab({ x0: box[0], x1: box[1], z0: box[2], z1: box[3], at: height });
     models = yield* bakedModels(TALLINN ? '../hel/bake/rolling' : 'rolling');
-    const mat = (kind) => { const m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), kind); m.userData.shared = m.userData.pastel = true; return m; };
+    const mat = (kind) => { const m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), kind); m.userData.shared = m.userData.pastel = true; return wetPaving(m); };
     top = mat('tarmac'); edge = mat('slabs');
     there = true;
     cells.again();

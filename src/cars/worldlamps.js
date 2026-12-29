@@ -16,7 +16,7 @@ import { CAR_BEAMS as BASE } from './carlights.js';
 import { dried } from '../wetalpha.js';
 
 // (how much stronger than the plain lamps: those are for the dark under the northern lights, Riga's streets after rain are dusk, and there their light was gone)
-const GAIN = 10, MORE = 2;      // (MORE: what goes on from the road and the walls, beside the beams themselves)
+const GAIN = 12, MORE = 3;      // (MORE: what goes on from the road and the walls, beside the beams themselves)
 const BEHIND = 0.5;            // (an eye behind the car is given 0.28 of the beams' light on the road in the dark cities; in this bright evening that hardly showed: 0.64 here)
 const CARS = 4, STANDS = 8, BACKS = 8, WALLS = 3;
 const cut = BASE.glsl.indexOf('#ifdef STONY'), end = BASE.glsl.indexOf('void beamsAt'), BEAM = BASE.glsl.slice(0, cut), STONES = BASE.glsl.slice(cut, end);

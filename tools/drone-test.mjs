@@ -100,6 +100,8 @@ check('its height', W.high > 70 && W.high < 84, W.high.toFixed(0));
 check('the map is there all the way', W.notReady === 0, `${W.notReady} of ${W.n} frames`);
 console.log(`     longest step between frames ${W.long.toFixed(0)} ms, ${W.n25} of ${W.n} over 25 ms, furthest move in one ${W.step.toFixed(1)} m`);
 await key('KeyC'); check('C from far off', await down());
+// (the first moment the car is seen again: nothing of what stands near it is still to be built; Martin, the same evening: "no regression with this with loading objects etc")
+{ const at = await p.evaluate(() => ({ jobs: __game.jobs.pending, ready: __game.world.ready(__game.car.x, __game.car.z) })); check('what stands near the car is there as the view opens', at.jobs <= 1 && at.ready, `${at.jobs} jobs`); }
 a = await pose(); check('at the car at once', Math.hypot(a.cam[0] - a.cx, a.cam[2] - a.cz) < 14);
 check('the map round the car is there', await p.evaluate(() => __game.world.ready(__game.car.x, __game.car.z)));
 }

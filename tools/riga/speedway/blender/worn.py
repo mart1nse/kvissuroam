@@ -4,14 +4,17 @@ wander off it and slide out of the bends, the riders' thin ones, the sand and gr
 bends and against the fence, and the holes spun before the tapes. The whole oval is one height field on the course itself, 9 cm by 3 cm a point, lit in Blender
 from where the game's sun stands, so a rut's light side is the right one all the way round.
 
-  /tmp/bv/bin/python tools/riga/speedway/blender/worn.py [draft: its light guessed, not rendered]
+  /tmp/bv/bin/python tools/riga/speedway/blender/worn.py [draft: its light guessed, not rendered] [fine: a computer's picture alone]
       -> public/data/riga/bake/speedway-worn.webp     4096 x 256: along the lap by 16 m out from the white strip. Red the light on the relief (0.5 flat ground), green how
                                                        packed and damp it is (0 dry sand), blue how much lies loose there
          public/data/riga/bake/speedway-loose.bin      stones and clods to lie there one by one (src/world/riga/speedloose.js): u16 along (1/65536 of the lap), u8 out (1/16 m), u8 kind and size
+  with `fine` (some minutes; the same tracks to the centimetre, twice as fine along and four times across, with crumbled edges and grooves of its own)
+      -> public/data/riga/bake/speedway-worn-fine.bin  8192 x 1024 twice, grey (tools/sky/pack.py's way): the light, and how packed (`sharpen` in src/world/riga/speedway.js)
 """
 import json
 import math
 import os
+import struct
 import sys
 
 import bpy
@@ -26,8 +29,10 @@ BAKE = os.path.join(ROOT, 'public', 'data', 'riga', 'bake')
 SW = json.load(open(os.path.join(ROOT, 'src', 'race', 'speedway.json')))
 DRAFT = 'draft' in sys.argv
 OUT_W = 16.0                                    # m across the picture, from the white strip out
-S, Q = 4096, 512                                # points along and across
-PS, PQ = 4096, 256                              # the picture's
+FINE = 'fine' in sys.argv
+S0, Q0 = 4096, 512; K = 2 if FINE else 1         # points along and across that the dice are thrown for: the same with `fine`, so its tracks are the same ones
+S, Q = S0 * K, Q0 * K                            # the field's own
+PS, PQ = (S, Q) if FINE else (4096, 256)         # the picture's
 SUN_AZ, SUN_UP = 310, 20                        # src/world/sky.js, Riga's
 GAIN = 2.4                                      # how much of the light's own contrast is kept: the game lays its sun and shade over it again, and a picture 6 cm a point has lost the sharpest of it
 r = np.random.default_rng(1229)
@@ -44,16 +49,32 @@ QQ = np.broadcast_to(q[:, None], (Q, S))
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
+def finer(a):
+    """What was thrown for the coarse points at the field's own (along by a curve through them, across half way between)."""
+    if K == 1: return a
+    b = np.empty((a.shape[0], S), a.dtype); b[:, ::2] = a; b[:, 1::2] = (9 * (a + np.roll(a, -1, 1)) - np.roll(a, 1, 1) - np.roll(a, -2, 1)) / 16
+    if a.shape[0] != Q0: return b
+    e = np.concatenate([b[:1], b, b[-1:]]); o = np.empty((Q, S), a.dtype); o[::2] = .75 * b + .25 * e[:-2]; o[1::2] = .75 * b + .25 * e[2:]
+    return o
+
+
 def smooth(along, across, seed=None):
     """Noise `along` by `across` metres, the lap's ends meeting; spread 1."""
-    a = gaussian_filter((np.random.default_rng(seed) if seed else r).normal(size=(Q, S)).astype('f4'), (across / dq, along / ds), mode=('reflect', 'wrap'))
+    a = gaussian_filter((np.random.default_rng(seed) if seed else r).normal(size=(Q0, S0)).astype('f4'), (across / dq / K, along / ds / K), mode=('reflect', 'wrap'))
+    return finer(a / a.std())
+
+
+own = np.random.default_rng(77)
+def small(along, across):
+    """Noise finer than the coarse points have, for `fine` alone, from dice of its own; spread 1."""
+    a = gaussian_filter(own.normal(size=(Q, S)).astype('f4'), (across / dq, along / ds), mode=('reflect', 'wrap'))
     return a / a.std()
 
 
 def sway(m, n=1):
     """A slow wander along the lap, m metres long; spread 1."""
-    a = gaussian_filter(r.normal(size=(n, S)), (0, m / ds), mode='wrap')
-    return a / a.std(axis=1, keepdims=True)
+    a = gaussian_filter(r.normal(size=(n, S0)), (0, m / ds / K), mode='wrap')
+    return finer(a / a.std(axis=1, keepdims=True))
 
 
 # ---- the ideal line: the least bent way round between the strip and the fence, a car's width off each
@@ -76,11 +97,16 @@ print('the line lies', ideal.min().round(1), 'to', ideal.max().round(1), 'm out;
 high = np.zeros((Q, S), 'f4'); pack = np.zeros((Q, S), 'f4'); loose = np.zeros((Q, S), 'f4')
 
 
+crumb = small(.09, .024) if FINE else None         # (what is crumbled off a track's edge)
+groove = small(.9, .013) if FINE else None         # (the fine lines a tyre draws along its way)
+
+
 def track(c, w, deep, throw, much, soft=.03, side=0):
     """One tyre's way: its middle c (m out, a value along), width w, how deep, how much lies thrown up beside it, how much of it there is along (0 to 1)."""
     lo, hi = max(0, int((c.min() - 1) / dq)), min(Q, int((c.max() + 1) / dq) + 1)
     if hi <= lo: return
     d = QQ[lo:hi] - c[None]; e = np.abs(d) - w / 2
+    if FINE: e = e + .006 * crumb[lo:hi]; soft = soft * .6
     inn = step(soft, -soft, e) * much; rim = np.exp(-((e - .05) / .055) ** 2) * (d * side > -.02 if side else 1) * much
     high[lo:hi] += (-deep * inn + throw * rim).astype('f4')
     pack[lo:hi] = np.maximum(pack[lo:hi], (inn * min(1, deep / .012)).astype('f4'))
@@ -112,10 +138,11 @@ high += (.012 * strip).astype('f4'); loose = np.maximum(loose, .55 * strip).asty
 AL = np.broadcast_to(np.arange(S)[None], (Q, S)); fan = smooth(.10, .10, 7)
 shear = 1.9                                      # m on for each metre out
 lines = np.zeros((Q, S), 'f4')
-streak = gaussian_filter(np.random.default_rng(8).normal(size=(Q, S)).astype('f4'), (.55 / dq, .05 / ds), mode=('reflect', 'wrap')); streak /= streak.std()
+streak = gaussian_filter(np.random.default_rng(8).normal(size=(Q0, S0)).astype('f4'), (.55 / dq / K, .05 / ds / K), mode=('reflect', 'wrap')); streak = finer(streak / streak.std())
 for k in range(Q): lines[k] = np.roll(streak[k], int(q[k] * shear / ds))
+# (four times as fine they stood as a comb across the tracks: fainter there)
 fans = step(-.2, .5, o) * step(5.2, .6, o) * (.35 + .75 * bend[None]) * np.clip(.6 + .5 * sway(5)[0], 0, 1.4)[None]
-high += (.007 * fans * lines).astype('f4'); loose = np.maximum(loose, np.clip(.55 * fans * (.45 + .5 * lines), 0, .9)).astype('f4')
+high += ((.002 if FINE else .007) * fans * lines).astype('f4'); loose = np.maximum(loose, np.clip(.55 * fans * (.45 + .5 * lines), 0, .9)).astype('f4')
 
 # ---- single cars and riders over all that
 HALF = .76
@@ -133,7 +160,7 @@ for k in range(120):            # the riders: one thin line each, out to the fen
     track(c, r.uniform(.10, .15), r.uniform(.004, .013), r.uniform(.005, .014), step(.1, .9, sway(12)[0] + r.uniform(-.1, .8)), soft=.03, side=1)
 # slides that end: a car's four tyres swept out of the bend's way, short and deep, the heap where they stopped
 for k in range(15):
-    at = int(r.choice(S, p=(bend + .02) / (bend + .02).sum())); n = int(r.uniform(9, 22) / ds); t = (np.arange(S) - at) % S / n; on = step(0, .35, t) * step(1.0, .8, t) * r.uniform(.45, .9)
+    at = int(r.choice(S0, p=(bend[::K] + .02) / (bend[::K] + .02).sum())) * K; n = int(r.uniform(9, 22) / ds); t = (np.arange(S) - at) % S / n; on = step(0, .35, t) * step(1.0, .8, t) * r.uniform(.45, .9)
     go = r.uniform(1.2, 3.4) * np.clip(t, 0, 1) ** 2.2
     for s, w in ((-.8, 0), (.75, 0), (-.8, .9), (.75, .9)):
         c = np.minimum(way + r.normal(0, .15) + s + go + w * np.clip(t * 2, 0, 1), W - .3)
@@ -157,6 +184,10 @@ for k in range(4):
 # ---- the stuff itself: loose ground is lumpy, packed ground is smooth with fine lines along it
 clods = np.clip(smooth(.09, .035) - 1.1, 0, 1.8)
 high += (loose * (.0045 * smooth(.09, .035) + .012 * clods) + (1 - .8 * pack) * .0022 * smooth(.12, .05) + pack * .0016 * smooth(1.2, .035)).astype('f4')
+if FINE:                                         # (crumbs and small stones of 3 to 6 cm where it lies loose, fine lines where it is packed)
+    lump = np.clip(small(.035, .017) - 1.2, 0, 1.6)
+    high += (loose * (.0010 * crumb + .006 * lump) + (1 - loose) * (.0004 * crumb + .003 * np.clip(lump - .7, 0, 1)) + pack * .0005 * groove).astype('f4')
+    pack = np.clip(pack * (1 + .09 * groove + .05 * crumb), 0, 1).astype('f4')
 high = np.where(QQ > W[None] + .1, high[np.clip(((W + .1) / dq).astype(int), 0, Q - 1), np.arange(S)][None], high).astype('f4')
 # (the ground between: here a little damper, there dusted over)
 broad = np.clip(.13 + .10 * smooth(3.4, .8) + .05 * smooth(.7, .25), 0, .5)
@@ -171,28 +202,43 @@ if DRAFT:                                        # (a guess by the slopes alone,
     lit = .55 + 1.02 * np.clip(math.sin(up) - math.cos(up) * (gq * toq[None] + gs * tos[None]), 0, None) / np.sqrt(1 + gq ** 2 + gs ** 2)
     light = lit.reshape(PQ, Q // PQ, PS, 1).mean((1, 3)) * .5
 else:
-    SP = np.concatenate([np.arange(S), [0]]); X = C0[SP, 0][None] + OO[SP, 0][None] * q[:, None]; Y = -(C0[SP, 1][None] + OO[SP, 1][None] * q[:, None])
-    cx, cy = X.mean(), Y.mean(); n = S + 1; H = high[:, SP]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    me = bpy.data.meshes.new('worn'); me.vertices.add(Q * n); me.vertices.foreach_set('co', np.stack([X - cx, Y - cy, H], -1).astype('f4').ravel())
-    v = (np.arange(Q - 1)[:, None] * n + np.arange(S)[None]).ravel(); quad = np.stack([v, v + n, v + n + 1, v + 1], -1)
-    me.loops.add(quad.size); me.loops.foreach_set('vertex_index', quad.ravel().astype('i4')); me.polygons.add(len(quad)); me.polygons.foreach_set('loop_start', np.arange(len(quad), dtype='i4') * 4); me.update()
-    uu = np.broadcast_to((np.arange(n) + .5 * 0) / S, (Q, n)); vv = np.broadcast_to((q / OUT_W)[:, None], (Q, n)); uv = np.stack([uu, vv], -1).reshape(-1, 2)
-    me.uv_layers.new(name='uv').data.foreach_set('uv', uv[quad.ravel()].astype('f4').ravel())
-    if me.polygons[0].normal.z < 0: me.flip_normals()
-    me.polygons.foreach_set('use_smooth', np.ones(len(quad), bool)); me.update()
-    m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.5, .5, .5, 1); b.inputs['Roughness'].default_value = 1; b.inputs['Specular IOR Level'].default_value = 0
-    img = bpy.data.images.new('b', PS, PQ, float_buffer=True); img.colorspace_settings.name = 'Non-Color'; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; nt.nodes.active = t; me.materials.append(m)
-    sc = bpy.context.scene; ob = bpy.data.objects.new('worn', me); sc.collection.objects.link(ob)
-    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 96; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 1
-    w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55; sc.world = w
-    s = bpy.data.lights.new('s', 'SUN'); s.energy = 3.2; s.angle = .12; so = bpy.data.objects.new('s', s); sc.collection.objects.link(so)
-    so.rotation_euler = Vector((math.sin(az) * math.cos(up), math.cos(az) * math.cos(up), math.sin(up))).to_track_quat('Z', 'Y').to_euler()
-    bpy.context.view_layer.objects.active = ob; ob.select_set(True)
-    bpy.ops.object.bake(type='COMBINED', margin=4)
-    px = np.empty(PS * PQ * 4, 'f4'); img.pixels.foreach_get(px); light = px.reshape(PQ, PS, 4)[..., 0]
+    # (a stretch of the lap at a time, each with some of its neighbours round it for the shade they throw)
+    def stretch(a, b, pad):
+        SP = np.arange(a - pad, b + pad + 1) % S; n = len(SP); X = C0[SP, 0][None] + OO[SP, 0][None] * q[:, None]; Y = -(C0[SP, 1][None] + OO[SP, 1][None] * q[:, None])
+        cx, cy = X.mean(), Y.mean(); H = high[:, SP]; wide_, tall_ = (b - a) * PS // S, PQ
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        me = bpy.data.meshes.new('worn'); me.vertices.add(Q * n); me.vertices.foreach_set('co', np.stack([X - cx, Y - cy, H], -1).astype('f4').ravel())
+        v = (np.arange(Q - 1)[:, None] * n + np.arange(n - 1)[None]).ravel(); quad = np.stack([v, v + n, v + n + 1, v + 1], -1)
+        me.loops.add(quad.size); me.loops.foreach_set('vertex_index', quad.ravel().astype('i4')); me.polygons.add(len(quad)); me.polygons.foreach_set('loop_start', np.arange(len(quad), dtype='i4') * 4); me.update()
+        uu = np.broadcast_to((np.arange(n) - pad) / (b - a), (Q, n)); vv = np.broadcast_to((q / OUT_W)[:, None], (Q, n)); uv = np.stack([uu, vv], -1).reshape(-1, 2)
+        me.uv_layers.new(name='uv').data.foreach_set('uv', uv[quad.ravel()].astype('f4').ravel())
+        if me.polygons[0].normal.z < 0: me.flip_normals()
+        me.polygons.foreach_set('use_smooth', np.ones(len(quad), bool)); me.update()
+        m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; b_ = nt.nodes['Principled BSDF']; b_.inputs['Base Color'].default_value = (.5, .5, .5, 1); b_.inputs['Roughness'].default_value = 1; b_.inputs['Specular IOR Level'].default_value = 0
+        img = bpy.data.images.new('b', wide_, tall_, float_buffer=True); img.colorspace_settings.name = 'Non-Color'; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; nt.nodes.active = t; me.materials.append(m)
+        sc = bpy.context.scene; ob = bpy.data.objects.new('worn', me); sc.collection.objects.link(ob)
+        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 96; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 1
+        w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55; sc.world = w
+        s = bpy.data.lights.new('s', 'SUN'); s.energy = 3.2; s.angle = .12; so = bpy.data.objects.new('s', s); sc.collection.objects.link(so)
+        so.rotation_euler = Vector((math.sin(az) * math.cos(up), math.cos(az) * math.cos(up), math.sin(up))).to_track_quat('Z', 'Y').to_euler()
+        bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+        bpy.ops.object.bake(type='COMBINED', margin=4 if not pad else 0)
+        px = np.empty(wide_ * tall_ * 4, 'f4'); img.pixels.foreach_get(px); return px.reshape(tall_, wide_, 4)[..., 0]
+    many = 8 if FINE else 1
+    light = np.concatenate([stretch(k * S // many, (k + 1) * S // many, 24 if FINE else 0) for k in range(many)], 1)
+    if FINE:                                     # (the first and last half point lie past the outermost corners)
+        light[0], light[-1] = light[1], light[-2]
 print('light', light.mean().round(3), light.std().round(3), light.min().round(3), light.max().round(3))
 half = np.median(light); g = np.clip(.5 * (light / half) ** GAIN, 0, 1)
+
+if FINE:
+    if not DRAFT: np.save('/tmp/worn-fine.npy', np.stack([light, pack]).astype('f2'))
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'sky')); import pack as skypack
+    v = {k: skypack.webp((np.clip(a, 0, 1) * 255 + .5).astype('uint8'), 78) for k, a in (('light', g), ('packed', pack))}
+    head = json.dumps({'pics': [[k, len(b)] for k, b in v.items()], 'pairs': [['worn', 'light', 'packed']], 'info': None}, separators=(',', ':')).encode()
+    with open(os.path.join(BAKE, 'speedway-worn-fine.bin'), 'wb') as o_: o_.write(struct.pack('<I', len(head)) + head + b''.join(v.values()))
+    print('speedway-worn-fine.bin', os.path.getsize(os.path.join(BAKE, 'speedway-worn-fine.bin')) // 1024, 'KB')
+    sys.exit()
 
 shrink = lambda a: a.reshape(PQ, Q // PQ, PS, S // PS).mean((1, 3))
 pic = np.stack([g, np.clip(shrink(pack), 0, 1), np.clip(shrink(loose), 0, 1)], -1)

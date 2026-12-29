@@ -118,7 +118,8 @@ export function createSteam(scene, { ask, colour, sunWay, jobs, warmer, lamps = 
   const mesh = new THREE.Mesh(g, mat);
   roundPlaces(g, at, 4, 0);
   mesh.name = name; mesh.renderOrder = 3; mesh.visible = false;
-  mesh.onBeforeRender = () => { const wet = WETA.value.x > 0; mat.blendSrcAlpha = wet ? THREE.OneFactor : THREE.ZeroFactor; mat.blendDstAlpha = wet ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor; };
+  // (by the material, not the piece: the stand-in that is drawn ahead, src/firstdraw.js, has to blend as the steam will, or the driver builds it again out on the road)
+  mat.onBeforeRender = () => { const wet = WETA.value.x > 0; mat.blendSrcAlpha = wet ? THREE.OneFactor : THREE.ZeroFactor; mat.blendDstAlpha = wet ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor; };
   haze.inAside(mesh, false);
   scene.add(mesh);
 

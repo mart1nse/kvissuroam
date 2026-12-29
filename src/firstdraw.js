@@ -22,6 +22,12 @@ import { levelsGone } from './world/cardonly.js';
 
 const ON = !/[?&]firstdraw=0/.test(typeof location !== 'undefined' ? location.search : '');
 const none = () => {};
+// A see-through thing goes to the card in two ways: the frame keeps its own alpha under it (src/look.js), the pictures of the car's look round and the
+// water's mirror do not, and to a Mac's driver those are two kinds. So where such pictures are drawn a second stand-in goes as they
+// draw it, and says so here while it is drawn (29 Dec 2026: on Toomemägi all four first drawings left out on the lap were these).
+export const ALPHA = { own: false };
+const asIs = () => { ALPHA.own = true; }, asWas = () => { ALPHA.own = false; };
+const inLooks = (o) => { if (o.userData.within > 0 && o.frustumCulled) return false; for (let q = o; q; q = q.parent) if (q.userData.noLook) return false; return true; };
 
 // (a list whose numbers the page has let go once they were on the card, src/world/cardonly.js: it says what they were, `madeOf`)
 const makerOf = (d) => (d.array ? d.array.constructor : d.madeOf);
@@ -92,7 +98,9 @@ export function createFirstDraws(renderer, scene, send = null) {
       if (o.customDepthMaterial) dark += allOf(g);
     }
     const lit = !known.has(key), cast = dark !== '' && !known.has(dark);
-    if (!lit && !cast) return 0;
+    const see2 = api.looks() && ((m.transparent && m.blending === THREE.NormalBlending) || m.blending === THREE.AdditiveBlending) && !known.has(`${key}|look`) && inLooks(o);
+    if (see2) { known.add(`${key}|look`); waiting.push([o, m, false, `${key}|look`, '', true]); }
+    if (!lit && !cast) return see2 ? 1 : 0;
     if (lit) known.add(key);
     if (cast) known.add(dark);
     waiting.push([o, m, cast, key, dark]);
@@ -120,12 +128,12 @@ export function createFirstDraws(renderer, scene, send = null) {
   // (a picture that is off the card again and whose numbers the page has let go: a packed one's levels, its map square went while it waited; or an
   // unpacked one closed, a hall's baked light as the car jumped away from it, 28 Dec 2026)
   const lost = (t) => !!t && (levelsGone(t) || t.image?.width === 0) && !renderer.properties.get(t).__webglTexture;
-  function standIn([o, m, cast]) {
+  function standIn([o, m, cast, , , own2]) {
     const g = o.geometry;
     if (!g?.attributes?.position || !whole(g) || lost(m.map) || lost(m.lightMap)) return null;        // (let go while it waited)
     const props = {
       geometry: own(shapeOf(g, allOf(g))), material: own(m), children: own([]), parent: own(group), layers: own(LAYERS), visible: own(true), frustumCulled: own(false), userData: own({ seen: true }),
-      castShadow: own(cast), onBeforeRender: own(none), onAfterRender: own(none), onBeforeShadow: own(none), onAfterShadow: own(none),
+      castShadow: own(cast), onBeforeRender: own(own2 ? asIs : none), onAfterRender: own(own2 ? asWas : none), onBeforeShadow: own(none), onAfterShadow: own(none),
       modelViewMatrix: own(new THREE.Matrix4()), normalMatrix: own(new THREE.Matrix3()), updateMatrixWorld: own(none),
     };
     if (o.isInstancedMesh) { props.count = own(1); props.instanceMatrix = own(PLACE); if (o.instanceColor) props.instanceColor = own(tintLike(o.instanceColor)); }
@@ -156,8 +164,9 @@ export function createFirstDraws(renderer, scene, send = null) {
     return true;
   }
 
-  return {
+  const api = {
     on: ON,
+    looks: () => false,                                // is the scene drawn into such pictures now? (main.js)
     see,
     // everything under `root`, hidden or not. Returns how many kinds wait
     seeAll(root) { if (ON && root) root.traverse((o) => { if (o !== group) see(o); }); return waiting.length; },
@@ -191,4 +200,5 @@ export function createFirstDraws(renderer, scene, send = null) {
       try { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); fenceT = performance.now(); } catch { fence = null; }
     },
   };
+  return api;
 }

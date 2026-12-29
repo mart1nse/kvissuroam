@@ -254,13 +254,15 @@ export function createCanopy(renderer, world, { phone = false, tight = false, su
   // waited for all that was being built before it, on a slow Windows computer 19 s behind Tartu's bar for the trees' and 0.8 s out on the road
   // for the houses', where none stands near the start; `node tools/first-use-test.mjs`, 26 Dec 2026)
   {
-    const none = new THREE.BufferGeometry(), keep = renderer.getRenderTarget(); none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    // (the houses' of their own sort of list, whole numbers four a corner: a Mac's driver builds a program once more for another sort, and did so out on Biķernieki's lap, 29 Dec 2026)
+    const none = new THREE.BufferGeometry(), house = new THREE.BufferGeometry(), keep = renderer.getRenderTarget(); none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    house.setAttribute('position', new THREE.BufferAttribute(new Int16Array(12), 4)); house.setIndex(new THREE.BufferAttribute(new Uint16Array(3), 1));
     oneTree.uniforms.uRect.value = oneHouse.uniforms.uRect.value = rect;
-    const three = [oneTree, gaps.material, oneHouse].map((m) => add(none, m, 0));
+    const three = [oneTree, gaps.material, oneHouse].map((m) => add(m === oneHouse ? house : none, m, 0));
     gaps.visible = false;
     renderer.setRenderTarget(pics[1].rt); renderer.render(scene, eye); renderer.setRenderTarget(keep);
     for (const m of three) m.removeFromParent();
-    none.dispose();
+    none.dispose(); house.dispose();
   }
 
   // ---- the other picture brought to the window

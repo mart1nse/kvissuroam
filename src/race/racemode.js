@@ -140,7 +140,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   const lamps = [...lights.querySelectorAll('.lamps i')], lCap = lights.querySelector('.cap');
 
   let r = null;                   // the server's latest word on the race (between messages the phase follows mp.serverNow)
-  let placedFor = 0, pin = null, dismissed = 0, finishedMs = null, outSent = 0, sentRf = null, sentRd = null, askQuit = 0, quitFor = 0, hidFor = 0, hidGrid = 0;
+  let placedFor = 0, pin = null, freeFor = 0, leftAt = 0, dismissed = 0, finishedMs = null, outSent = 0, sentRf = null, sentRd = null, askQuit = 0, quitFor = 0, hidFor = 0, hidGrid = 0;
   let listUntil = 0, listOpen = false, showLast = false;
   let finAt = 0;                  // when we crossed the line (phones: the full results open 5 s later)
   const track_ = new Map();       // racer id -> { hint, prog, crossed, marks[], t }
@@ -178,6 +178,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   const lp = { hd: null, tb: null, ft: null, body: null, head: '', rows: [], key: '', ro: null, ask: false, top: undefined, at: 0 };   // the list's three parts (see render) and its table's rows (putRows)
   function setText(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
   function show(el, on) { el.classList.toggle('hidden', !on); }
+  // (off the grid by one's own press: free at once, though the list has us until the server answers; hold)
+  const leaving = () => { pin = null; leftAt = performance.now(); };
   // (in a car that does not race, noRace: a vote or a join says which car it races in instead, swapTo, the last one
   // driven before it; the server puts that car on the list and the page swaps into it on the grid. Martin 27 Nov,
   // the Tesla: "vote, then swap car")
@@ -200,8 +202,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       if (!mine && joinable(ph)) { unbusy?.(); send({ t: 'rj', on: 1 }); dismissed = 0; }
       return;
     }
-    if (ph === 'count') { send({ t: 'rj', on: mine ? 0 : 1 }); dismissed = 0; return; }
-    if (ph === 'grid') { if (mine) { send({ t: 'rj', on: 0 }); pin = null; } else if (lateOk()) send({ t: 'rj', on: 1 }); else openCur(!(listOpen && !showLast)); return; }
+    if (ph === 'count') { send({ t: 'rj', on: mine ? 0 : 1 }); if (mine) leaving(); else leftAt = 0; dismissed = 0; return; }
+    if (ph === 'grid') { if (mine) { send({ t: 'rj', on: 0 }); leaving(); } else if (lateOk()) send({ t: 'rj', on: 1 }); else openCur(!(listOpen && !showLast)); return; }
     if (ph === 'race' && !mine && lateOk() && r.vote.kind !== 'start') { send({ t: 'rj', on: 1 }); return; }
     // the last one still in, with others about: the button ends the race (no restart into a race of one)
     if (ph === 'race' && loneRacer()) { send({ t: 'rj', on: 0 }); quitFor = r.id; toast('RACE ENDED', 2000); return; }
@@ -789,6 +791,40 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${owe ? `<div class="k lt">INCL. +${owe} S PENALTY NOT SERVED</div>` : ''}`, 4800, '');
   }
 
+  // On the grid a racer is held until their own lights go out, by the list and the clock each frame, whatever became of the hold meanwhile
+  // (Martin 29 Dec 2026: "i was put to th start line but i was able to drive away wiht th eligths still on"). It was given once, as the car was put
+  // there, and any one frame that did not read as the grid took it for good: the server's clock as this page knows it is set again now and then,
+  // and set back over the end of the countdown just after the car was placed it left the racer free under the red lights.
+  // Not whoever pressed themselves off the grid (leaving) and waits for the server's word, nor a car the lights have let go (a second for the clock).
+  function hold(car, m, mph, t) {
+    if (!m) { pin = null; placedFor = freeFor = leftAt = 0; return; }       // (left on the grid, then back in late: placed again)
+    const left = greenT(m) - t;
+    if (mph === 'idle' || left <= 0) { pin = null; freeFor = r.id; return; }
+    if (leftAt) {
+      // (the word that we left did not get through: said again)
+      if (performance.now() - leftAt > RESEND_MS) { leftAt = performance.now(); mp.raceSend({ t: 'rj', on: 0 }); }
+      return;
+    }
+    if (mph !== 'grid' || (freeFor === r.id && left < 1000)) return;         // (counting down: a car that is on its spot already stays held)
+    if (placedFor !== r.id) {
+      // onto the grid when the countdown runs out (in a random order; a late joiner at the back, by the order of joining)
+      placedFor = r.id;
+      // (on the list in another car than this one, the one it said it races in: into it, behind GETTING READY)
+      if (noRace() && m.car !== car.spec.id && cars[m.car] && swapCar) { car = swapCar(m.car) || car; toast(`RACING IN THE ${(cars[m.car].short || '').toUpperCase()}`, 2500); }
+      pin = gridPose(m);
+      if (pin) place(pin);
+    } else if (!pin) {
+      pin = gridPose(m);
+      if (pin && Math.hypot(car.x - pin.x, car.z - pin.z) > 1) place(pin);
+    } else if (left > 1000) {
+      // the places behind move when a racer leaves, or changes into or out of a bus (the server's list says which
+      // car each races in): every page works them out from the same list, so we move with them, held as before.
+      // (not in the last second: the server takes where it last saw the car stand as its start)
+      const want = gridPose(m);
+      if (want && Math.hypot(want.x - pin.x, want.z - pin.z) > 0.3) pin = want;
+    }
+  }
+
   const RESEND_MS = 2500;
   let resentAt = -1e9;
   const api = {
@@ -800,7 +836,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // (or for not getting on with the lap a minute after the winner: IDLE_MS)
       const outNow = wasIn && r.id === prevId ? me()?.out : null;
       if (outNow === 'still' || outNow === 'idle') toast(`OUT OF THE RACE · ${outNow === 'still' ? 'STOOD STILL' : 'IDLE'}`, 3000);
-      if (r.id !== prevId) { track_.clear(); finishedMs = null; outSent = 0; sentRf = sentRd = null; dismissed = 0; handAt = -1e9; if (!r.on) pin = null; else if (prevId !== undefined) { showLast = false; listOpen = false; } }
+      if (r.id !== prevId) { track_.clear(); finishedMs = null; outSent = 0; sentRf = sentRd = null; dismissed = 0; handAt = -1e9; pin = null; leftAt = 0; if (r.on && prevId !== undefined) { showLast = false; listOpen = false; } }
       // our finish or our drop-out never got through (the connection was down as it was sent, Martin 2026-11-24:
       // a race that everyone was through kept running): the server still has us racing, so say it once more
       const mm = r.on && me();
@@ -912,7 +948,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       const m = me(), ph = phaseFor(m);
       if (!m) return;
       if (ph === 'count' || ph === 'grid') {
-        if (kind === 'start' || kind === 'map') { mp.raceSend({ t: 'rj', on: 0 }); pin = null; toast('LEFT THE RACE', 2000); }
+        if (kind === 'start' || kind === 'map') { mp.raceSend({ t: 'rj', on: 0 }); leaving(); toast('LEFT THE RACE', 2000); }
         return;
       }
       if (ph !== 'race' || !active(m) || finishedMs != null || outSent === r.id) return;
@@ -935,22 +971,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // the velodrome race on this page: our laps and penalties, while we race (not once through or out)
       if (isVelo() && m && active(m) && mph === 'race' && finishedMs == null) veloStep(car, m, t, dt);
       else if (loop?.active && !(isVelo() && m && active(m))) loop.reset(car);
-      // onto the grid when the countdown runs out (in a random order; a late joiner at the back, by the order of joining)
-      if (mph === 'grid' && m && placedFor !== r.id) {
-        placedFor = r.id;
-        // (on the list in another car than this one, the one it said it races in: into it, behind GETTING READY)
-        if (noRace() && m.car !== car.spec.id && cars[m.car] && swapCar) { car = swapCar(m.car) || car; toast(`RACING IN THE ${(cars[m.car].short || '').toUpperCase()}`, 2500); }
-        pin = gridPose(m);
-        if (pin) place(pin);
-      } else if (mph === 'grid' && m && pin && t < greenT(m) - 1000) {
-        // the places behind move when a racer leaves, or changes into or out of a bus (the server's list says which
-        // car each races in): every page works them out from the same list, so we move with them, held as before.
-        // (not in the last second: the server takes where it last saw the car stand as its start)
-        const want = gridPose(m);
-        if (want && Math.hypot(want.x - pin.x, want.z - pin.z) > 0.3) pin = want;
-      }
-      if (mph !== 'grid' || !m) pin = null;
-      if (!m) placedFor = 0;                                  // (left on the grid, then back in late: placed again)
+      hold(car, m, mph, t);
       // the race closed by the clock without a word from the server yet
       if (ph === 'race' && t > r.tGreen + rules().maxMs + 3000) r.on = false;
       // live order: positions ten times a second, on every page (racing or not: the places over the racers' cars)

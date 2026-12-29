@@ -23,7 +23,7 @@ export { createPetals } from '../world/riga/petals.js';
 export { createOldTown } from '../world/riga/oldtown.js';
 export const SKY_FIRST = 'AFTER RAIN';      // (the sky its pages open with, src/sky/styles.js; Martin, 26 Dec 2026: "Riga sky to after rain default")
 // (what its SKY pill and the sliders' first line, RIGA THEME, go through: Martin, 25 Dec 2026: "Let's try all? Add a new slide for easier flicking between the new ones")
-export const SKY_THEMES = ['ROSE', 'BALTIC AMBER', 'WHITE NIGHT', 'JUGENDSTIL', 'AFTER RAIN', 'RIGA 86'];
+export const SKY_THEMES = ['ROSE', 'BALTIC AMBER', 'WHITE NIGHT', 'JUGENDSTIL', 'AFTER RAIN', 'RIGA 86', 'SKY GATE', 'SERAPH', 'OPAL VEILS', 'NEBULA', 'CLOUDFALLS'];
 // (after rain: the street mirrored in its wet stones, the lamps' streaks on them, a rainbow; Martin, 25 Dec 2026)
 export { createWetMirror } from '../wetmirror.js';
 export { createWetStreaks } from '../world/wetstreaks.js';

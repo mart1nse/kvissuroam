@@ -3191,6 +3191,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
+  And five skies with clouds no weather makes (29 Dec 2026; Martin: "alternative stunningly beautiful, ethereal and a bit out of this world cloud formations and sky color theme"): SKY GATE, SERAPH, OPAL VEILS, NEBULA,
+  CLOUDFALLS (`&tune=1&sky=sky+gate`), waiting for his pick; `tools/sky/README.md`, "The dream clouds". Their file (0.7 MB, a phone's 0.3) and their one piece come only to a page under such a sky (`dream` in `src/sky/styles.js`).
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the

@@ -588,6 +588,8 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   (numpy, scipy; a minute or two) -> `public/data/hml/ahvrx-line.json`. Forty made up drives (`tools/race/made_line.py`, as the circuit's) that keep off the tyre rows inside the bends, and the real ones laid in, each
   worth two of those: eight by that night. Run both again when it has seen more laps. `createRallycrossLine` in `src/world/hml/rallycross.js` lays it (`?pline=0` the drawn way of before): packed dark
   gravel and rubber on the road for everybody, the stretch shared with the drift loop only for whoever sees gravel there. For the eye alone: no grip knows of it.
+- Its two splits (29 Dec 2026): one lap in four had none, as it went by a checkpoint out on the free ground. A checkpoint's line reaches 20 m past both borders now, on every small
+  course (`crossedCp` in `src/race/rxrules.js`): a new course or a moved checkpoint is held by `node tools/rx-splits-test.mjs` (no page, a second).
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
 

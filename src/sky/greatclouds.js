@@ -39,6 +39,33 @@ const LIST = [
 
 const GREAT = { KINDS, HOW, LIST };
 
+// What the second set of Riga's skies has over the clouds' own light (dreamclouds.js VISION; no other set's program holds a line of it): a storm lit
+// from inside by lightning nobody sees, which swells and goes over some seconds (never a hard flash, never twice in quick succession); the dust of stars,
+// each at least a pixel wide, so none blinks as the car goes; a bolt, there for a second in every ten or so
+const VISION_GLSL = /* glsl */ `#ifdef VISION
+varying float vKind;
+float vHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float swell(float t, float a, float b) { float s = 0.5 + 0.5 * sin(t * a + b) * sin(t * a * 0.43 + b * 2.7); return s * s * s; }
+vec3 heartLight(vec2 p, float t, float own, float front, float over, float back, float a) {
+  float o = own * 40.0;
+  vec3 g = vec3(0.03, 0.60, 1.05) * exp(-dot(p - vec2(-0.20, 0.06), p - vec2(-0.20, 0.06)) * 38.0) * (0.45 + 2.0 * swell(t, 1.1, o));
+  g += vec3(0.46, 0.07, 1.10) * exp(-dot(p - vec2(0.02, 0.30), p - vec2(0.02, 0.30)) * 26.0) * (0.45 + 1.9 * swell(t, 0.83, o + 2.1));
+  g += vec3(1.7, 0.36, 0.02) * exp(-dot(p - vec2(0.19, -0.16), p - vec2(0.19, -0.16)) * 30.0) * (0.55 + 2.0 * swell(t, 0.97, o + 4.4));
+  return g * (0.06 + 1.7 * front * front + 0.8 * over) * smoothstep(0.1, 0.8, a);
+}
+vec3 dustStars(vec2 p, float thick) {
+  vec3 c = vec3(0.0);
+  for (int i = 0; i < 2; i++) {
+    vec2 q = p * (i == 0 ? 95.0 : 210.0), n = floor(q); float w = max(length(vec2(dFdx(p.x), dFdy(p.x))) * (i == 0 ? 95.0 : 210.0), 1e-4), h = vHash(n + float(i) * 37.0);
+    if (h > 0.55 * thick) continue;
+    float g = vHash(n.yx + 11.0), r = max(0.10, 0.85 * w), d = length(fract(q) - 0.5 - 0.5 * (vec2(g, vHash(n + 5.0)) - 0.5));
+    c += mix(vec3(1.0, 0.86, 0.70), vec3(0.80, 0.88, 1.0), step(0.6, fract(g * 7.0))) * smoothstep(r, 0.2 * r, d) * (0.25 + 0.95 * g * g * g) * min(1.0, 0.012 / (r * r)) * smoothstep(0.6, 0.35, w);
+  }
+  return c;
+}
+float boltNow(float t, float own) { float T = 9.0 + 9.0 * own, s = mod(t + own * 57.0, T); return smoothstep(0.0, 0.10, s) * exp(-3.2 * max(s - 0.15, 0.0)); }
+#endif`;
+
 const VERT = /* glsl */ `
 attribute vec4 aPlace;      // where it stands (x, z from where the page began, m), its foot over the ground (m), its kind + its own number
 attribute vec4 aSize;       // its width and height (m), how near it may come and how far go (m)
@@ -52,6 +79,9 @@ varying vec2 vUv, vIn;
 varying vec4 vShow;         // how much of it shows, its number, how frayed, mother of pearl
 varying vec3 vFine;         // how fine it is frayed, its light, whether nothing but the night lights it (the jellyfish)
 varying vec3 vW, vDir, vSide;
+#ifdef VISION
+varying float vKind;
+#endif
 void main() {
   int kind = int(aPlace.w); float own = fract(aPlace.w);
   vec4 K = uKind[kind];
@@ -59,6 +89,11 @@ void main() {
   float far2 = dot(rel, rel), way = sqrt(far2);
   float show = uIn * smoothstep(own - 0.08, own + 0.08, K.x) * smoothstep(aSize.z, aSize.z * 1.35, way) * (1.0 - smoothstep(aSize.w * 0.85, aSize.w, way));
   vShow = vec4(show, own, K.y, K.w); vFine = vec3(K.z, uGo[kind].y, kind == 4 ? 1.0 : 0.0);
+  vec2 at = position.xy * aSize.xy;
+#ifdef VISION
+  vKind = aPlace.w; vFine.z = 0.0;
+  if (kind == 3) at = mat2(0.848, 0.530, -0.530, 0.848) * at;      // (the Milky Way stands up from the horizon)
+#endif
   if (show <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float y = uGround + aPlace.z - cameraPosition.y - far2 / 1.2742e7;       // (the earth is round: 12742 km across)
   vec3 c = vec3(rel.x, y + aSize.y * 0.5, rel.y), dir = normalize(c), right = normalize(vec3(-dir.z, 0.0, dir.x)), up = cross(right, dir);
@@ -68,7 +103,7 @@ void main() {
   vec3 s = vec3(dot(uSun, right) * turned, dot(uSun, up), dot(uSun, dir));
   vW = s * s; vSide = step(vec3(0.0), s);
   float z2 = vW.z * vW.z; if (s.z > 0.0) vW.z *= mix(0.10, 0.60, z2 * z2);
-  vec3 p = c + right * position.x * aSize.x + up * position.y * aSize.y;
+  vec3 p = c + right * at.x + up * at.y;
   vDir = p;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
   gl_Position.z = gl_Position.w;
@@ -84,6 +119,7 @@ varying vec3 vFine;
 varying vec3 vW, vDir, vSide;
 ${SKY_TONE}
 ${CLOUD_ART}
+${VISION_GLSL}
 void main() {
   vec2 a = texture2D(tA, vUv).rg;
   float thick = a.x, torn = 0.5;
@@ -93,6 +129,9 @@ void main() {
     float tuft = texture2D(tA, vec2(0.25 * floor(fract(vShow.y * 13.0) * 4.0) + 0.25 * q.x, 0.875 + 0.125 * q.y)).r, thin = (1.0 - a.x) * vShow.z;
     a.x = clamp(a.x - (0.62 - 0.75 * torn) * thin - (0.55 - 1.1 * tuft) * thin * smoothstep(0.02, 0.4, a.x), 0.0, 1.0);
   }
+#ifdef VISION
+  if (int(vKind) == 2) a.x = min(1.0, a.x * 1.9);      // (threads: thin in their picture, so they keep their steps)
+#endif
   float gone = 0.45 * (1.0 - vShow.x), cover = clamp((a.x - gone) / (1.0 - gone), 0.0, 1.0) * vShow.x;
   if (cover < 0.004) discard;
   vec2 b = texture2D(tB, vUv).rg, e = texture2D(tC, vUv).rg;
@@ -106,6 +145,10 @@ void main() {
   vec3 c = T_cSun * mix(vec3(1.0), vec3(1.0, 0.947, 0.787), uAmber * T_fxB.x) * sun + T_cOver * over + T_cSide * side + T_cBase;
   // (the jellyfish stand away from the moon, a kilometre or two of thick cloud: before northern lights they are pale as the scraps are, scud.js)
   c += vFine.z * T_fxD.z * (0.30 + 0.9 * over) * mix(T_ciA, T_ciS, 0.6);
+#ifdef VISION
+  int kind = int(vKind);
+  if (kind == 5) c += heartLight(vIn, uTime, vShow.y, front, over, back, a.x);
+#endif
   // (a thread or an edge is light all through: little stands before it, and its neighbours shine into it)
   c = pow(1.0 - exp(-1.15 * vFine.y * (1.0 + 0.7 * (1.0 - thick)) * c), vec3(0.4545));
   // (mother of pearl: which colour a thin cloud of even crystals throws on goes by how thick it is there)
@@ -116,13 +159,21 @@ void main() {
   // (the air between, thinner the higher the cloud stands over it: a storm's foot is lost in the haze where its anvil is clear)
   float k = max(vDir.y, 60.0) / 2600.0, air = 1.0 - exp(-way * (1.0 - exp(-k)) / k / 45000.0);
   c = mix(c, skyTone(dir, uSun, uAmber), max(0.12 + 0.16 * vW.z / (0.2 + vW.z), air));
+#ifdef VISION
+  float up = smoothstep(0.03, 0.22, dir.y);
+  if (kind == 3) {        // (the Milky Way's three lights are colours, not ways of the sun; its dust gives none)
+    c = 1.0 - exp(-2.6 * (T_cSide * b.x + T_cOver * b.y + T_cSun * 0.30 * a.y)); c = pow(c, vec3(0.70)) * up;
+    c += dustStars(vIn, 0.35 + 1.6 * (b.x + a.y)) * up; cover *= up;
+  } else if (kind == 6) c += dustStars(vIn * 0.8 + vShow.y, 1.5 * smoothstep(0.30, 0.62, torn) * (0.4 + thick)) * up * vec3(1.25, 0.95, 0.55);
+  else if (kind == 4) { c = vec3(1.0, 0.93, 0.98); cover *= boltNow(uTime, vShow.y); }
+#endif
   gl_FragColor = vec4(c * cover, cover);
 }`;
 
 // set: which clouds (greatclouds.js's own; Riga's dream ones, dreamclouds.js): the same mesh and the very same program with another list and pictures
-export function createGreatClouds(scene, { name = 'great clouds', KINDS, HOW, LIST } = GREAT) {
-  const sun = sunDirection(), az = Math.atan2(sun.x, -sun.z), list = LIST.map(([cell, off, km, foot, wide, own]) => {
-    const a = az + off * Math.PI / 180, kind = KINDS.indexOf(cell.slice(0, -1));
+export function createGreatClouds(scene, { name = 'great clouds', KINDS, HOW, LIST, more = null } = GREAT) {
+  const sun = sunDirection(), az = Math.atan2(sun.x, -sun.z), list = LIST.map(([cell, off, km, foot, wide, own, as]) => {
+    const a = az + off * Math.PI / 180, kind = KINDS.indexOf(as || cell.slice(0, -1));
     return { cell, kind, km, x: Math.sin(a) * km * 1000, z: -Math.cos(a) * km * 1000, foot: foot * 1000, w: wide * 1000, own: Math.abs(own), turn: own < 0 ? -1 : 1 };
   }).sort((a, b) => b.km - a.km), N = list.length;
   const place = new Float32Array(N * 4), size = new Float32Array(N * 4), cell = new Float32Array(N * 4), kinds = new Float32Array(K * 4);
@@ -133,7 +184,7 @@ export function createGreatClouds(scene, { name = 'great clouds', KINDS, HOW, LI
   const A = [place, size, cell].map((v, i) => { const at = new THREE.InstancedBufferAttribute(v, 4); g.setAttribute(['aPlace', 'aSize', 'aCell'][i], at); return at; });
   g.instanceCount = N;
   const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sun }, uTime: { value: 0 }, uGround: { value: 0 }, uIn: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uKind: { value: kinds }, uGo: { value: new Float32Array(HOW.flatMap((h) => [h[3], h[4]])) }, uAmber: { value: 0.35 }, uTone: TONES };
-  const mat = new THREE.ShaderMaterial({ name, uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
+  const mat = new THREE.ShaderMaterial({ name, uniforms: U, defines: more || {}, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = name;
   mesh.frustumCulled = false;

@@ -77,6 +77,22 @@ and makes no piece.
 - Threads hold hardly any light when it is walked through them: a fall gets what its cloud's body gives back (`make`).
 - Away from the sun a sky needs its own formation, or half the streets have none.
 
+### The second set (Riga, the same evening)
+
+Martin, with eleven pictures of real and painted skies (for looking at only): "try a few more: ethereal (but somewhat real) cloud types, sky themes and colors (perhaps some can
+be a touch darker too and also perhaps try one to be teal and orange)". Seven styles: TEAL AND ORANGE (storm towers), ROSE CANYON (mountains of cloud), SORBET (the same in candy
+colours, with wisps), STARDRIFT (a moon, wisps before stars), STORM HEART (towers lit from inside, a bolt now and then), AMETHYST (golden star dust), MILKY WAY (no sun, no moon).
+`visions.py` grows their clouds with `dreams.py`'s own code into `vision.bin` (1.0 MB; `vision-s.bin` 0.4); `VISION` in `src/sky/dreamclouds.js` says where they stand and
+`vision` in a style how much of each it has (tower, massif, wisp, river, bolt, heart, dust). Their extra light is lines behind `#ifdef VISION` in `greatclouds.js`: no other
+set's program has them, and a page whose sky has none asks for no file.
+
+    /tmp/bv/bin/python tools/sky/visions.py --draft --only massif --sheet /tmp/d.png     # 20 s; without --draft 4 minutes a cloud; --pack packs what was grown
+
+- A cloud lit through its whole body looks flat: `carved` draws its heads out from how far off each stands. A summit keeps clear of its cell's top edge, or it is cut straight.
+- The lightning swells over seconds and a bolt fades in and out: never a hard flash.
+- A tower's foot is brought down to the horizon by its width; hung higher it reads as a cut-out.
+- `fxA[0]` 2 is a sky full of stars without northern lights, `fxC[0]` -1 a sky with no sun or moon in it.
+
 ## Under the northern lights (Helsinki and Hämeenlinna, 26 Dec 2026)
 
 Martin, of ten elements "that would bring the jaw dropping eye bleach level up by a mile in the nrothern light settings of hämeenlinna and helsinki": the lights in

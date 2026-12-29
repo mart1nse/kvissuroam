@@ -1,5 +1,6 @@
 // Unpacks a file of the sky's pictures (tools/sky/pack.py: grey pictures one after another, a list of them at its head) and packs
 // them two and two for the graphics card (rgpack.js). Nothing of it is done on the page.
+import '../surefetch.js';
 import { packPair, plainPair } from './rgpack.js';
 
 async function grey(blob) {

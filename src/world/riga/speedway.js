@@ -9,9 +9,11 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
+import { underLeaves } from '../leaftop.js';
 import { bakedCopies, bakedLot, bakedMesh, bakedModels } from '../tln/bake.js';
 import { flatPaint } from '../tln/culture.js';
 import { SURFACE } from '../data.js';
+import { createSpeedLoose } from './speedloose.js';
 import SW from '../../race/speedway.json';
 import PLAN from './speedway-plan.json';
 
@@ -46,14 +48,37 @@ const outOf = (f) => (f.q < 0 ? -f.q - WL[f.i] : f.q - WR[f.i]);
 const inside = (x, z) => { const f = find(x, z); return f.i >= 0 && f.q < WR[f.i] + 0.5; };
 const FENCE_SCRUB = 0.7;                          // what the fence takes of a car's speed while it leans on it (Helsinki Thunder's, src/world/hel/thunderplan.js): riding it round a bend never pays
 
-async function picture(phone) {
+// (a phone's half as fine)
+async function picture(file, wide, high, phone) {
   try {
-    const r = await fetch(`${import.meta.env.BASE_URL}data/riga/bake/speedway-shale.jpg`);
+    const r = await fetch(`${import.meta.env.BASE_URL}data/riga/bake/${file}`);
     if (!r.ok) throw new Error(`${r.status}`);
-    const map = new THREE.Texture(await createImageBitmap(await r.blob(), phone ? { resizeWidth: 256, resizeHeight: 256, resizeQuality: 'high' } : undefined));
-    map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = phone ? 2 : 8; map.name = 'speedway shale'; map.needsUpdate = true;
+    const map = new THREE.Texture(await createImageBitmap(await r.blob(), phone ? { resizeWidth: wide / 2, resizeHeight: high / 2, resizeQuality: 'high' } : undefined));
+    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = phone ? 2 : 8; map.name = file.split('.')[0].replace('-', ' '); map.needsUpdate = true;
     return map;
-  } catch (e) { console.warn('speedway shale', e?.message || e); return null; }
+  } catch (e) { console.warn(file, e?.message || e); return null; }
+}
+// What the cars and riders have made of it (tools/riga/speedway/blender/worn.py; `&swworn=0` without): the light on the ruts and ridges, how packed the ground is and how
+// much lies loose, over the whole lap in one picture. The shale's own picture says where within a few centimetres the one gives way to the other, so an edge is grains, not a blur;
+// packed shale is darker, damper and smooth, what is thrown out paler and coarse (the same picture read again, larger, where it lies).
+const WORN = !/[?&]swworn=0/.test(globalThis.location?.search || ''), WORN_OUT = 16;
+function wornShale(m, worn, turns, phone) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWorn = { value: worn };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uWorn;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        vec3 w = texture2D(uWorn, vec2(vMapUv.x / ${turns.toFixed(1)}, vMapUv.y * ${(TILE / WORN_OUT).toFixed(4)})).rgb;
+        float t = sampledDiffuseColor.g / 0.52;
+        float lo = smoothstep(0.24, 0.62, w.b + 0.30 * (t - 1.0));
+        float pk = smoothstep(0.08, 0.78, w.g - 0.16 * (t - 1.0)) * (1.0 - lo);
+        ${phone ? 'float big = 1.0 + 0.5 * (t - 1.0);' : 'float big = 1.0; if (lo > 0.0) big = 1.0 + 1.5 * (texture2D(map, vMapUv.yx * 1.63).g / 0.52 - 1.0);'}
+        diffuseColor.rgb *= mix(1.0, 1.0 / max(t, 0.4), 0.55 * pk);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.55, 0.48, 0.41), pk) * mix(vec3(1.0), vec3(1.17, 1.14, 1.09) * big, lo);
+        diffuseColor.rgb *= clamp(2.0 * w.r, 0.35, 1.7);
+      }`);
+  };
+  m.customProgramCacheKey = () => `speedway worn ${turns} ${phone}`;
 }
 
 // ---- before the map squares load (src/world/riga/world.js)
@@ -86,12 +111,15 @@ const NET_UP = 0.02, TILE = 4;                    // (m the net lies over its ow
 const SW_BENDS = [[80, 215], [262, 397]];         // (course points of the two bends, as src/race/speedwayrules.js)
 const TAPE_UP = 2.6, TAPE_V = 14;                 // the tapes' way up the posts (m), and how fast they fly
 
-export function createSpeedway(scene, world, { shadows = true, phone = false } = {}) {
+export function createSpeedway(scene, world, { shadows = true, phone = false, sun = null } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'speedway';
   scene.add(group);
   const h = (x, z) => world.heightAt(x, z), f = phone ? 0.6 : 1;
   let built = false, done = false, tape = null, tapeY = 0, tapeV = 0, cones = null, flying = 0;
+
+  const loose = WORN ? createSpeedLoose({ world, phone, sun, may: (x, z) => { const w = find(x, z); return w.i >= 0 && w.q > -WL[w.i] && w.q < WR[w.i] - 0.1; },
+    at: (s, q) => { const u = s * N, i = Math.floor(u) % N, j = (i + 1) % N, k = u - Math.floor(u), l = Math.min(q, WL[i] + WR[i] - 0.1); return [(L[i][0] + RX[i] * l) * (1 - k) + (L[j][0] + RX[j] * l) * k, (L[i][1] + RZ[i] * l) * (1 - k) + (L[j][1] + RZ[j] * l) * k]; } }) : null;
 
   // a fine lot and a plain one share a ball, so one of the two is drawn at any distance
   const share = (made) => {
@@ -153,13 +181,16 @@ export function createSpeedway(scene, world, { shadows = true, phone = false } =
     // ---- the row of cones along the grass, a car sends them flying
     if (row.length) { cones = { made: bakedCopies(M.cone, row, { shadows: false, within: 140 * f, name: 'speedway cones' }), all: row.map(([x, y, z, yaw]) => ({ x, y, z, yaw, X: x, Y: y, Z: z, vx: 0, vy: 0, vz: 0, turn: 0, spin: 0, hit: false })) }; for (const m of cones.made) { m.boundingSphere.radius += 25; group.add(m); } }
     done = true;
+    if (loose) yield* loose.build(group);
   }
   // the shale: one piece from the white strip to the fence, its picture Blender's (tools/riga/speedway/blender/shale.py), the long lines of a meeting's
   // slides and the loose stuff thrown out to the fence in its corners' colours
   function* shale() {
-    let map; picture(phone).then((m) => { map = m; });
-    while (map === undefined) yield 'wait';
+    let map, worn; picture('speedway-shale.jpg', 512, 512, phone).then((m) => { if (m) m.colorSpace = THREE.SRGBColorSpace; map = m; });
+    if (WORN) picture('speedway-worn.webp', 4096, 256, phone).then((m) => { worn = m; }); else worn = null;
+    while (map === undefined || worn === undefined) yield 'wait';
     if (map) { jobs.upload(map); yield; }
+    if (worn) { jobs.upload(worn); yield; }
     const step = phone ? 2 : 1, cols = phone ? 10 : 18, rows = Math.ceil(N / step) + 1, n = rows * (cols + 1), pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), uv = new Float32Array(n * 2), idx = new Uint16Array((rows - 1) * cols * 6), turns = Math.round(SW.length / TILE) / (rows - 1);
     let k = 0, t = 0;
     for (let r = 0; r < rows; r++) {
@@ -168,7 +199,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false } =
         const q = (c / cols) * wide, x = L[i][0] + RX[i] * q, z = L[i][1] + RZ[i] * q;
         pos[k * 3] = x; pos[k * 3 + 1] = h(x, z) + 0.006; pos[k * 3 + 2] = z;
         uv[k * 2] = r * turns; uv[k * 2 + 1] = q / TILE;
-        tint(r === rows - 1 ? 0 : r * step, c / cols, col, k * 4);
+        tint(r === rows - 1 ? 0 : r * step, c / cols, col, k * 4, worn ? 0 : 1);
         if (r < rows - 1 && c < cols) { const a = k, b = k + cols + 1; idx[t++] = a; idx[t++] = a + 1; idx[t++] = b; idx[t++] = a + 1; idx[t++] = b + 1; idx[t++] = b; }
       }
       if (jobs.late()) yield;
@@ -177,17 +208,19 @@ export function createSpeedway(scene, world, { shadows = true, phone = false } =
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.boxed = true;
     yield 'frame';
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }));
+    const mat = new THREE.MeshLambertMaterial({ map, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 });
+    if (map && worn) { wornShale(mat, worn, turns * (rows - 1), phone); underLeaves(mat); }
+    const m = new THREE.Mesh(g, mat);
     m.name = 'speedway shale'; m.userData.noOcc = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.ahead = true;
     group.add(m);
   }
-  // (across the track v 0 at the strip, 1 at the fence: paler and dusty inside, a darker groove where the bends are ridden, thrown up against the fence)
-  const SAND = new THREE.Color(0xb9a27c).multiplyScalar(1 / 0.52), lines = new Float32Array(64).map((_, i) => Math.sin(i * 12.9898) * 43758.5453 % 1);
+  // (across the track v 0 at the strip, 1 at the fence; `plain` 1 without the picture of the wear: a darker groove where the bends are ridden, thrown up against the fence)
+  const SAND = new THREE.Color(0xab967a).multiplyScalar(1 / 0.52), lines = new Float32Array(64).map((_, i) => Math.sin(i * 12.9898) * 43758.5453 % 1);
   const ridge = (u) => { const a = Math.floor(u), f = u - a, w = f * f * (3 - 2 * f); return lines[a & 63] * (1 - w) + lines[(a + 1) & 63] * w; };
-  function tint(i, v, col, o) {
+  function tint(i, v, col, o, plain) {
     const s = (i / N) * Math.PI * 2, bend = SW_BENDS.reduce((m, [a, b]) => Math.max(m, Math.min(1, Math.max(0, Math.min(i - a, b - i) / 25))), 0), sway = 0.09 * Math.sin(s * 2 + 0.6) + 0.05 * Math.sin(s * 5 + 2);
     const ride = 0.30 + 0.22 * bend, d = (v - ride - sway) / 0.24, heap = Math.max(0, (v - 0.86) / 0.14);
-    const k = 1 - 0.13 * Math.exp(-d * d) + 0.10 * ridge((v + sway) * 23) + 0.05 * ridge(40 + (v - sway * 0.6) * 57) - 0.10 * heap + 0.05 * Math.sin(s * 9 + v * 4) * (1 - heap), warm = 1 + 0.05 * ridge(20 + i / 17 + v * 3);
+    const k = 1 - plain * (0.13 * Math.exp(-d * d) - 0.10 * ridge((v + sway) * 23) - 0.05 * ridge(40 + (v - sway * 0.6) * 57) + 0.10 * heap) + 0.05 * Math.sin(s * 9 + v * 4) * (1 - heap), warm = 1 + 0.05 * ridge(20 + i / 17 + v * 3);
     col[o] = Math.min(255, Math.round(255 * SAND.r * k * warm)); col[o + 1] = Math.min(255, Math.round(255 * SAND.g * k)); col[o + 2] = Math.min(255, Math.round(255 * SAND.b * k / warm)); col[o + 3] = 255;
   }
   // the white strip along the grass, the start line over the shale and the four riders' places before it
@@ -232,9 +265,13 @@ export function createSpeedway(scene, world, { shadows = true, phone = false } =
   }
   const near = (x, z, r) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
   const ready = () => { for (const i of [0, 60, 120, 180, 240, 300, 350]) if (!world.ready(R[i][0], R[i][1])) return false; return true; };
+  // (dry and loose: a car draws its dust behind it here as on the rallycross's bed beside it, src/smoke.js)
+  if (WORN) { const was = world.dustAt; world.dustAt = (x, z) => { if (x > x0 && x < x1 && z > z0 && z < z1) { const w = find(x, z); if (w.i >= 0 && w.q > -WL[w.i] && w.q < WR[w.i]) return 1; } return was ? was(x, z) : 0; }; }
   return {
     group,
-    info: () => ({ built, done, bays: PLAN.bays.length, things: PLAN.things.length, solids: PLAN.solids.length, tape: tapeY, hit: cones ? cones.all.filter((c) => c.hit).length : 0 }),
+    // every frame: round whom the loose stones are drawn, our own car or null, the others'
+    drive(round, own, dt, others) { if (loose && done && round && near(round.x, round.z, 60)) loose.update(round, own, dt, others); },
+    info: () => ({ loose: loose?.info(), built, done, bays: PLAN.bays.length, things: PLAN.things.length, solids: PLAN.solids.length, tape: tapeY, hit: cones ? cones.all.filter((c) => c.hit).length : 0 }),
     // every frame (main.js): the tapes stand across the track while the car waits before them, and fly up as it goes; a cone it hits
     tick(car, dt) {
       if (!done || !near(car.x, car.z, 30)) return;

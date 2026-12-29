@@ -3298,6 +3298,9 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
   city that has `rx` already takes the same way.
 - Its two map squares and two photo tiles are shared with the circuit: after a new bake or the circuit's `again.sh` run `ground.py` and `paint.py` there, last. Nothing of the circuit's lap changes.
 - Banking is the rebuilt track's (3 and 7 %, off the organisers' picture he sent), not the older laser flight's.
+- Its worn line, tyre tracks and loose shale (29 Dec 2026; Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks"; `&swworn=0`): one field of heights by
+  `blender/worn.py`, lit whole in Blender and read by the shale's own mesh (`wornShale` in `src/world/riga/speedway.js`), so no picture goes into the ground's program there. Its loose stones lie where that same
+  field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool. For the eye alone: no grip or lap knows of it.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)

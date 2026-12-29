@@ -42,32 +42,35 @@ function drawCountryPlate(g, x, y, w, h, text, country, { old = false, black = f
   g.restore();
 }
 
+// The figures with their middle at `a`, the letters ending at `b` (side 1) or with their middle there; no space in the text: all of it in the middle
+function estText(g, text, a, b, side, y, mid) {
+  const F = FACES.EST, sp = text.indexOf(' ');
+  if (sp < 0) { plateText(g, F, text, mid, y, 420); return; }
+  plateText(g, F, text.slice(0, sp), a, y, 157); plateText(g, F, text.slice(sp + 1), b, y, 226, 0, side);
+}
+
 // An Estonian plate: white, black border, blue EU strip with "EST"; or the plate of the country the page is in, or of the one named (the bus's own).
 // Draws into rect (x,y,w,h).
 export function drawPlate(g, x, y, w, h, text, country = here) {
   text = plateIn(country, text);
   if (country !== 'EST') { drawCountryPlate(g, x, y, w, h, text, country); return; }
-  g.save(); g.translate(x, y);
-  const r = h * 0.1;
-  g.fillStyle = '#111'; g.beginPath(); g.roundRect(0, 0, w, h, r); g.fill();
-  const b = h * 0.035;
-  g.fillStyle = '#f4f4f1'; g.beginPath(); g.roundRect(b, b, w - 2 * b, h - 2 * b, r * 0.7); g.fill();
-  const sw = w * 0.085;
-  g.save(); g.beginPath(); g.roundRect(b, b, w - 2 * b, h - 2 * b, r * 0.7); g.clip();
-  g.fillStyle = '#12399c'; g.fillRect(0, 0, sw + b, h);
-  g.restore();
+  // in the millimetres of the real one, 520 x 113 (Riigi Teataja, minister's order 49 of 2011, annex 3): a band of 50, the figures' field 157 wide from 81, the letters
+  // ending 24 from the rim, 25 or more between the two; what is narrower (a 1) stands in the middle of the figures' field, as photographs of plates have it
+  g.save(); g.translate(x, y); g.scale(w / 520, h / 113);
+  g.fillStyle = '#111'; g.beginPath(); g.roundRect(0, 0, 520, 113, 10); g.fill();
+  g.beginPath(); g.roundRect(5, 5, 510, 103, 6); g.fillStyle = '#f4f4f1'; g.fill(); g.save(); g.clip();
+  g.fillStyle = '#12399c'; g.fillRect(0, 0, 57, 113); g.restore();
   g.fillStyle = '#f5c400';
-  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.arc(b + sw / 2 + Math.cos(a) * sw * 0.27, h * 0.33 + Math.sin(a) * sw * 0.27, sw * 0.045, 0, 7); g.fill(); }
-  g.fillStyle = '#fff'; g.font = `bold ${h * 0.2}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(country, b + sw / 2, h * 0.76);
-  g.fillStyle = '#0c0c0c'; g.font = `bold ${h * 0.74}px "DIN Alternate", "Arial Narrow", Arial, Helvetica, sans-serif`;
-  const tx = sw + b + (w - sw - 2 * b) / 2;
-  g.save(); g.translate(tx, h * 0.54); g.scale(0.86, 1); g.fillText(text, 0, 0); g.restore();
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.arc(31.5 + Math.sin(a) * 17, 38 - Math.cos(a) * 17, 2.3, 0, 7); g.fill(); }
+  g.fillStyle = '#fff'; g.font = 'bold 26px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText(country, 31.5, 94.5, 45);
+  g.fillStyle = g.strokeStyle = '#0c0c0c';
+  estText(g, text, 159.5, 489, 1, 17.5, 276);
   g.restore();
 }
 
 // Estonia's older plate (before the EU strip, still common; Martin's own 190E's front plate, 333 ALJ): white, a thin
-// black frame line, no strip, narrow black lettering, the digits left and the letters right with a wide gap between.
+// black frame line, no strip, the same lettering, the digits left and the letters right with a wide gap between.
 // (Finland's and Latvia's of the same years where the page is there)
 export function drawOldPlate(g, x, y, w, h, text, black = false) {
   if (here !== 'EST') { drawCountryPlate(g, x, y, w, h, plateIn(here, text), here, { old: true, black: black && here === 'FIN' }); return; }
@@ -76,8 +79,7 @@ export function drawOldPlate(g, x, y, w, h, text, black = false) {
   const b = h * 0.03, i = h * 0.07;
   g.fillStyle = '#f2f2ee'; g.beginPath(); g.roundRect(b, b, w - 2 * b, h - 2 * b, h * 0.06); g.fill();
   g.strokeStyle = '#141414'; g.lineWidth = Math.max(1, h * 0.022); g.beginPath(); g.roundRect(i, i, w - 2 * i, h - 2 * i, h * 0.05); g.stroke();
-  g.fillStyle = '#0e0e0e'; g.font = `${h * 0.74}px "DIN Alternate", "Arial Narrow", Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const sp = text.indexOf(' '), parts = sp > 0 ? [[text.slice(0, sp), 0.285], [text.slice(sp + 1), 0.705]] : [[text, 0.5]];
-  for (const [t, cx] of parts) { g.save(); g.translate(w * cx, h * 0.54); g.scale(0.8, 1); g.fillText(t, 0, 0); g.restore(); }
+  g.fillStyle = g.strokeStyle = '#0e0e0e'; g.scale(w / 520, h / 113);
+  estText(g, text, 148, 370, 0, 18, 260);
   g.restore();
 }

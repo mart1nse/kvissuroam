@@ -178,6 +178,7 @@ export const GROUPS = [
       ['moonc', 'MOON SHINE', 0, 5, 1, 'road colour reflection streak silver blue green violet copper', ['A · WARM CREAM', 'B · SILVER', 'C · SILVER, BLUE', 'D · SILVER, GREEN', 'E · ROSE, VIOLET', 'F · COPPER']],
       ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05, 'tarmac road gloss race track'],
       ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05, 'road asphalt reflection wet'],
+      ['pfilm', 'PAVING MIRROR (THIN)', 0, 3, 0.05, 'pavement setts slabs tiles stones reflection'],
       ['line', 'MIRROR ON THE RACING LINE', 0, 2, 0.05, 'road tarmac race track'],
       ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05, 'road tarmac grit'],
       ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05, 'road tarmac'],

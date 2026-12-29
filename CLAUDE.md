@@ -3126,6 +3126,9 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
     square full of laid stones (Raekoja plats) was two fifths heavier for the software card with it, a sixteenth since, the same picture; Finland, Riga and Tallinn's pavements too.
   - Tartu's Raekoja plats is the ground's own stones since 28 Dec 2026 (Martin: "could raekoja plats also have the sophisticated stones?"; `raekodaVectors` in `src/world/raekoda.js`): one tone over the square through
     `toneOver`, `markSkip` for the streets' middle lines, and no sheet laid over it but its slab bands. Another square of setts goes the same way, never as a painted picture on a sheet.
+- Dry paving has the tarmac's thin mirror too (29 Dec 2026; Martin: "just lsightly without wetness ... add the same mirroring to the new nice pavement aswell? just a touvh of mirror"; `paveFilm` in
+  `stone3d.js`; the look's `pfilm` PAVING MIRROR, 0 none): whatever goes through `stoneTop` or `standUp` has it by itself, on the stones' tops, no program or picture more, under 2 % of a frame in a square full of
+  it. It goes with the road's `film` and patches, a little softer than the car's paint sees them, or it reads as wet. Not Riga's, whose paving is wet.
 
 ## Worn streets: Helsinki, Hämeenlinna and Riga (26 Dec 2026)
 Martin: "regular roads in new cities and countries ... some heavy used street lanes have more of a double track look, also a bit perhaps worn into lower than the other part of the

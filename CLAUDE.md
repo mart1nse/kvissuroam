@@ -3330,6 +3330,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
   field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
   computers get the same tracks four times as fine across, once all else stands (`sharpen`). Its ruts are felt
   too, some 5 cm in all and soft (the same night; `src/world/riga/speedruts.js`, `&swruts=0`): heights and a gentle push down their sides, on every device alike, never a grip.
+- What a car leaves there looks like those worn tracks (the same night; `LOOK.SHALE` in `src/skidmarks.js`, where a world says `shaleAt`), for the eye alone: laps stay alike. The two share their
+  colours and light, so one is not changed without the other.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)

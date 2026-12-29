@@ -30,7 +30,8 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
    (27 Dec 2026: 9 laps in Riga's room, 6 of them a bus's, too few to bake from). Since that day the line is firm, 3 m wide, with pairs of tyre marks into each bend (Martin: "also perhaps add the
    ideal line too?": the one of before was 8 m wide and lost in the damp road's blotches). How dark: `rubber`, `tyre` and `blot` in `src/world/riga/bikernieki.js`, bluer than elsewhere because the
    mist over it is tan: a grey there reads as brown. The dry strip it lies on: `RUN_M` in `src/world/wetground.js`.
-   On the start straight it runs as Martin drives it (his recording of 27 Dec 2026): left past the line, the inside kerb, the left kerb before the hairpin; `HELD` in the file.
+   From the last corner (Seiler) over the start straight to the kerb inside the first right-hander it is his own pink line of 29 Dec 2026, a point every 10 m (`DRAWN` in the file: another drawn stretch goes the same way);
+   then the left kerb before the hairpin (`HELD`: single places).
    Then `dryline.py` (27 Dec 2026): the middle of that worn line into `src/world/riga/bikdry.json`, where the road has dried under the cars (`src/world/riga/dry.js`).
 8. `kerb.py`, `graffiti.py`: the two pictures (a metre of kerb a square; six painted panels of the yard's wall and five pieces, all invented, no letters or names).
    `blender/<file>.py` with the venv's Python: `walls`, `fences`, `pit`, `posts`, `stands`, `graffiti`, `back`, `more` -> `public/data/riga/bake/bik<file>.bin` (`bik.py` is their kit).

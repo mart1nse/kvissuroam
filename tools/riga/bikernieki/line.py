@@ -42,11 +42,19 @@ made_line.lsq_linear = quick
 B = load_bake('bikernieki')
 RND = np.random.default_rng(1966)
 DAY = '2026-12-24'
-# The start straight as he drives it (27 Dec 2026, Martin, with a recording: "after coming out of the last corner, move slowly to the left, about when the
-# barrier on the left start turning in right, go smoothly to the kerbs inside and then smoothly to th eoutside kerb on the left before turning in to
-# the righthander"); read off its frames by the lap's clock and the speed. By least bend alone it ran down the road's middle there.
-HELD = [(3654, -1, 5.0), (70, -1, 2.9), (120, -1, 2.6), (282, 1, 1.4), (314, 1, 1.3), (420, -1, 1.4), (436, -1, 1.3)]
-used, marks, rs, cs, out = make(B, RND, 48, room=1.3, clear=1.0, day=DAY, near=0.55, held=HELD)
+# From the last corner over the start straight to the first right-hander the line is his (29 Dec 2026, Martin, a pink line on the picture from above: "just a
+# few touches. the corner before the main sstraight, the main straight itself and then the turnin point to the first corner"), read off it every 10 m
+# (metres along the lap, metres right of its middle): wide out of the corner to the kerb on the right by 3440 m, then slowly over to the left, hard by the
+# barrier until 200 m and only there across to the kerb inside. HELD are single places after it: outside on the left before the righthander.
+DRAWN = [(3370, -2.7), (3380, -2.8), (3390, -1.7), (3400, 0.3), (3410, 1.8), (3420, 3.0), (3430, 4.1), (3440, 4.5), (3450, 4.4),
+         (3460, 3.9), (3470, 3.2), (3480, 2.9), (3490, 2.7), (3500, 2.4), (3510, 1.6), (3520, 1.3), (3530, 0.8), (3540, 0.3),
+         (3550, -0.1), (3560, -0.4), (3570, -0.8), (3580, -1.2), (3590, -1.3), (3600, -1.5), (3610, -1.8), (3620, -2.2), (3630, -2.4),
+         (3640, -2.8), (3650, -3.1), (0, -3.3), (10, -3.5), (20, -3.8), (30, -4.1), (40, -4.4), (50, -4.6), (60, -4.8),
+         (70, -5.1), (80, -5.3), (90, -5.4), (100, -5.5), (110, -5.7), (120, -5.9), (130, -6.0), (140, -6.3), (150, -6.6),
+         (160, -6.9), (170, -6.6), (180, -6.5), (190, -6.2), (200, -5.7), (210, -4.8), (220, -3.3), (230, -1.4), (240, 0.8),
+         (250, 2.8), (260, 4.3), (270, 4.9), (280, 5.0), (290, 5.1), (300, 4.9), (310, 4.6)]
+HELD = [(420, -1, 1.4), (436, -1, 1.3)]
+used, marks, rs, cs, out = make(B, RND, 48, room=1.3, clear=1.0, day=DAY, near=0.55, held=HELD, drawn=DRAWN)
 ribbon = ribbons(B, marks)
 # A line one sees (27 Dec 2026; Martin: "also perhaps add the ideal line too?", of a circuit that had one, 8 m wide, its edges lost in the
 # damp road's own blotches): whole over the 3 m or so where nearly every car runs, over within a metre to each side, with a faint

@@ -244,6 +244,27 @@ def wing(name, W, H, rng, seed, k):
 
 
 THIN = {'silk': silk, 'wing': wing}
+SHAPES = {'gate': gate, 'pillar': pillar, 'isle': isle}
+CARVE = {}                        # (kind: how strongly its heads stand out)
+LOOSE = {'gate', 'isle'}          # (thin parts: the walks' chance is smoothed wider)
+
+
+def carved(im, rho, sig, A, much, W):
+    """Heads that stand out as they do in life, where a cloud ten kilometres high has creases a kilometre deep and the grid's few hundred cells have not:
+    each light goes by which way the skin faces it, at three sizes, and what lies deeper than its surroundings gets less of all of them."""
+    t = np.cumsum(rho, 0, dtype=np.float32) * sig
+    z = np.where(t[-1] > 0.7, (t > 0.7).argmax(0), np.nan).astype(np.float32); ok = np.isfinite(z); w = ok.astype(np.float32); z = np.nan_to_num(z)
+    soft = lambda s: gaussian_filter(z * w, s) / np.maximum(gaussian_filter(w, s), 1e-3)
+    k = W / 640; nx, ny, deep = 0, 0, 0
+    for s, m in ((1.2, 0.30), (4.0, 0.5), (11.0, 0.5)):
+        q = soft(s * k); gy, gx = np.gradient(q); nx, ny = nx + m * gx, ny + m * gy
+        deep = deep + m * (q - soft(s * k * 3.5)) / (s * k * 2.2)
+    n = np.sqrt(1 + nx * nx + ny * ny); nx, ny, nz = nx / n, ny / n, 1 / n; body = w * np.clip(A, 0, 1) ** 2
+    pit = 0.42 + 0.58 * np.exp(-0.9 * np.clip(deep, -0.4, 2.0))
+    for l, d in enumerate((nx, -nx, ny, -ny, nz, nz)):
+        # (the grid's rows go up: z grows away from the eye, so where it grows to the right the skin faces right)
+        face = 0.34 + 1.15 * np.clip(d, 0, 1) if l < 4 else 0.45 + 0.65 * d
+        im[..., l] *= 1 + much * body * (face * pit - 1)
 
 
 def make(name, c, draft=False):
@@ -253,7 +274,7 @@ def make(name, c, draft=False):
     if kind in THIN:
         im, A = THIN[kind](name, W, H, rng, seed, 2 if draft else 1)
         print(f'{name}: {time.time() - t0:.0f} s', flush=True); return im, A
-    rho, unit, cell = globals()[kind](name, W, H, math.radians(c['up']), rng, seed)
+    rho, unit, cell = SHAPES[kind](name, W, H, math.radians(c['up']), rng, seed)
     yy, xx = np.mgrid[0:H, 0:W]
     rho *= np.clip(np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy)) / (min(H, W) * 0.05), 0, 1).astype(np.float32)[None]
     t1 = time.time(); sig = unit * cell
@@ -262,17 +283,20 @@ def make(name, c, draft=False):
     T, Q = lights(h, sig * 2, G)
     im = trace(rho, T, Q, sig, G, H, W, 1.0, 24 if draft else 90, 150, DIRS)
     A = 1 - np.exp(-sig * rho.sum(0))
-    for l in range(6): im[..., l] = calm(im[..., l], A, (0.8 if draft else 1.0) * (1.5 if kind in ('gate', 'isle') else 1.0))
+    for l in range(6): im[..., l] = calm(im[..., l], A, (0.8 if draft else 1.0) * (1.5 if kind in LOOSE else 1.0))
+    if kind in CARVE: carved(im, rho, sig, A, CARVE[kind], W)
     if kind == 'isle':       # (its falls are threads: what little light stays in one is lost beside the cloud's, so they get what its body gives back)
         thin = np.clip((np.arange(H)[::-1] / H - 0.44) * 12, 0, 1)[:, None].astype(np.float32)
         for l in range(6):
             body = np.percentile(im[..., l][A > 0.98], 60)
             im[..., l] = np.maximum(im[..., l], thin * A * body)
     print(f'{name}: {W}x{H}x{rho.shape[0]}, shape {t1 - t0:.0f} s, light {time.time() - t1:.0f} s, a cell {sig:.2f}', flush=True)
-    return im[::-1], A[::-1]
+    im, A = im[::-1], A[::-1]
+    return AFTER[kind](im, A) if kind in AFTER else (im, A)
 
 
-KEEP = '/tmp/sky/parts'
+AFTER = {}                        # (kind: what is done to its finished picture)
+KEEP, FILE = '/tmp/sky/parts', 'dream'          # (visions.py grows a second set with all of this)
 
 
 def scraps(path):
@@ -298,7 +322,7 @@ def pack(out, d=''):
     way = ['right', 'left', 'above', 'below', 'eye', 'behind']
     pics = {'cover': cov, **{k: np.sqrt(np.clip(six[..., way.index(k)] / m, 0, 1)) for k, m in MOST.items()}}
     for k, v in scraps(os.path.join(ROOT, 'public/data/sky/great.bin')).items(): pics[k][S * 7 // 8:] = v
-    write(f'{out}/dream', pics, [('A', 'cover', 'above'), ('B', 'right', 'left'), ('C', 'eye', 'behind')],
+    write(f'{out}/{FILE}', pics, [('A', 'cover', 'above'), ('B', 'right', 'left'), ('C', 'eye', 'behind')],
           {'most': MOST, 'cells': {n: list(c['at']) for n, c in CELLS.items()}, 'size': S})
 
 

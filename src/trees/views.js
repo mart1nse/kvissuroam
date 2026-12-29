@@ -14,6 +14,7 @@ import { clearFill } from '../world/impostor.js';
 import { DIS_VERT, DIS_FRAG_FAR, dis3, FAR3_M } from '../world/treefade.js';
 import { LIGHT_VERT, CAST, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, lookOf, figuresOf } from './light.js';
 import { leafGrain } from './grain.js';
+import { sheetHull } from './hull.js';
 import { TIER_GLSL, TIER_VERT, CUT, EDGE_ON, BOW } from './skin.js';
 import { WINDY, WIND, WIND_GLSL } from '../world/wind.js';
 
@@ -56,7 +57,7 @@ const TALL = 1024, BLOOM = 2048, slim = (half) => half < 0.27, cellOf = (i, j, t
 // the drawing of the views of `many` kinds: a big working picture, shared, twice as fine as what is kept
 export function viewMaker(renderer, px, many) {
   const S = N * px, a = target(S, many, THREE.RGFormat, 'far trees: views'), b = target(S / 2, many, THREE.RGBAFormat, "far trees: views' light");
-  const work = new THREE.WebGLRenderTarget(S * 2, S * 2, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), kinds = [], forms = []; let flowers = false;
+  const work = new THREE.WebGLRenderTarget(S * 2, S * 2, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), kinds = [], forms = [], hulls = []; let flowers = false;
   // (a kept pixel is the mean of the drawn ones a leaf or wood stands in, and clear air takes the nearest ones' figures: whatever mixes
   // at a crown's rim later is leaf with leaf, or every crown had a dark or a pale line round it. `solo`: the first figure is the cover)
   const down = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, n: { value: 2 }, solo: { value: 1 } }, depthTest: false, depthWrite: false,
@@ -82,6 +83,7 @@ export function viewMaker(renderer, px, many) {
       const no = forms.length, tall = slim(half), pw = tall ? px / 2 : px, ph = tall ? px * 2 : px;
       let row = kinds.findIndex((k) => k.leaf === kind.leaf); if (row < 0) row = kinds.push(kind) - 1;      // (an open form has its kind's figures)
       forms.push([half, ...kind.grain, no + 32 * row + (tall ? TALL : 0) + (kind.bloom ? BLOOM : 0)]); flowers ||= !!kind.bloom;
+      hulls.push(sheetHull(geo, big, half));
       a.texture.generateMipmaps = b.texture.generateMipmaps = no === many - 1;      // (the smaller copies of all layers, once the last is drawn)
       const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
       renderer.autoClear = false; mesh.geometry = geo;
@@ -107,7 +109,7 @@ export function viewMaker(renderer, px, many) {
     // what the far trees are drawn from, once all are made; the working picture goes
     done() {
       work.dispose(); down.dispose(); what.dispose(); shade.dispose(); quad.geometry.dispose();
-      return { a: a.texture, b: b.texture, px, forms: new Float32Array(forms.flat()), many, figures: figuresOf(kinds), rows: kinds.length, flowers };
+      return { a: a.texture, b: b.texture, px, forms: new Float32Array(forms.flat()), hulls: new Float32Array(hulls.flat()), many, figures: figuresOf(kinds), rows: kinds.length, flowers };
     },
   };
 }
@@ -124,10 +126,10 @@ export function viewsMaterial(v, shared, one = -1) {
   const lod = one < 0, side = f(N * v.px), mat = new THREE.MeshLambertMaterial({ alphaTest: 0.42, side: THREE.DoubleSide });
   if (lod) mat.defines = { PK_KINDS: 1 };
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, lookOf(), { tA: { value: v.a }, tB: { value: v.b }, uLod: shared.uLod, uForms: { value: v.forms }, uKinds: { value: v.figures }, uOne: { value: one }, tGrain: { value: leafGrain() } });
+    Object.assign(sh.uniforms, lookOf(), { tA: { value: v.a }, tB: { value: v.b }, uLod: shared.uLod, uForms: { value: v.forms }, uHulls: { value: v.hulls }, uKinds: { value: v.figures }, uOne: { value: one }, tGrain: { value: leafGrain() } });
     if (WINDY) sh.uniforms.uWind = WIND;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-  uniform float uLod, uOne; uniform vec4 uForms[${v.many}]; float crown;
+  uniform float uLod, uOne; uniform vec4 uForms[${v.many}], uHulls[${v.many}]; float crown;
   ${HANDED}
   const float IN_ = ${f(N)};
   ${LIGHT_VERT}${WINDY ? WIND_GLSL + BOW : ''}
@@ -144,7 +146,7 @@ export function viewsMaterial(v, shared, one = -1) {
   #ifdef USE_INSTANCING
     M = M * instanceMatrix;
   #endif
-  vec4 form = uForms[int(${lod ? 'pkKind' : 'uOne'} + 0.5)]; crown = form.x;
+  int no = int(${lod ? 'pkKind' : 'uOne'} + 0.5); vec4 form = uForms[no], hull = uHulls[no]; crown = form.x;
   mat3 Ai = inverse(mat3(M));
   vec3 root = M[3].xyz;
   const vec3 C = vec3(0.0, ${f(CY)}, 0.0);
@@ -156,11 +158,13 @@ export function viewsMaterial(v, shared, one = -1) {
   if (fr.x + fr.y < 1.0) { c0 = b0; w = vec3(1.0 - fr.x - fr.y, fr.x, fr.y); } else { c0 = b0 + vec2(1.0); w = vec3(fr.x + fr.y - 1.0, 1.0 - fr.y, 1.0 - fr.x); }
   vec3 rgt = abs(d.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), d)), upv = cross(d, rgt);
   float e = asin(clamp(d.y, 0.0, 1.0)), rh = (C.y * cos(e) + crown * sin(e)) * 1.1, rw = crown * 1.1;
-  vec3 q = rgt * position.x * rw + upv * position.y * rh;
+  // (the sheet cut close round the tree: foot, knee, top, hull.js; the whole of it for an eye above)
+  vec2 at = vec2(position.x * mix(position.y < -0.5 ? hull.x : position.y > 0.5 ? hull.w : hull.y, 1.0, min(1.0, d.y * 8.0)), abs(position.y) > 0.5 ? position.y : hull.z);
+  vec3 q = rgt * at.x * rw + upv * at.y * rh;
   // (the nearest leads, and one of under a twentieth is left out: an even blend of three is a blur, and each is two reads)
   w = w * w * w; w /= w.x + w.y + w.z; w = max(w - 0.05, 0.0); w /= w.x + w.y + w.z;
   vIn = vec4(inView(c0, q), inView(c1, q)); vIn2 = vec4(inView(c2, q), w.xy);
-  vAt = vec4((vec2(position.x * rw * length(M[0].xyz), position.y * rh * length(M[1].xyz)) + root.xz * 0.37) * form.yz, cellAt(c0, form.w), cellAt(c1, form.w));
+  vAt = vec4((vec2(at.x * rw * length(M[0].xyz), at.y * rh * length(M[1].xyz)) + root.xz * 0.37) * form.yz, cellAt(c0, form.w), cellAt(c1, form.w));
   vec4 wp = M * vec4(C + q, 1.0);${WINDY ? '\n  wp.xz += bowAt(root.xz, max(0.0, C.y + q.y), 0.11);      // (as its near form does: skin.js)' : ''}
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -221,9 +225,9 @@ export function viewsMaterial(v, shared, one = -1) {
 }
 export const viewsGeometry = () => {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-  g.setIndex([0, 1, 2, 2, 1, 3]);
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5]);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.2);
   return g;
 };

@@ -44,6 +44,7 @@ import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CAR
 import { createHold } from './hold.js';
 import { drawn, learnFrom, sentAhead } from './cardfree.js';
 import { createDynres, cardLate } from './dynres.js';
+import { createStrain } from './strain.js';
 import { createCardTrust } from './cardtrust.js';
 import { createEvenClock } from './evenclock.js';
 import { createSpotSharp } from './spotsharp.js';
@@ -934,13 +935,15 @@ const gpuTimer = createGpuTimer(renderer.getContext());
 const cardFrames = createCardFrames();
 // whether that timer can be believed (src/cardtrust.js; Martin, 24 Dec 2026: his Mac's reads longer than there is time for)
 const cardTrust = createCardTrust();
+// and one it cannot, but which reads far more than it does when all is well (src/strain.js; ?strain=0)
+const strain = params.get('strain') !== '0' ? createStrain() : null;
 gpuTimer.each = (ms, what) => {
   if (what >= CARD_START) { startW?.note(what - CARD_START, ms); return; }      // (a view of the start's weighing, `startWeigh`: no frame)
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
   { const w = weighing(); if (w) { if (!(what & (CARD_SENT | CARD_FIRST))) w.note(ms); return; } }      // (the effect weigh's frames: nothing else judges them)
-  if (cardTrust.wrong) return;
+  if (cardTrust.wrong) { if (driving && !(what & (CARD_SENT | CARD_FIRST))) strain?.card(ms); return; }
   cardTrust.card(ms);
   if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) { holdTo(hold.note(ms, gfx.meter.frame)); cardPeak = Math.max(cardPeak, ms); }
 };
@@ -1997,6 +2000,12 @@ function spotPut(c) {
 }
 // (a phone that has been seen to tire, some minutes into a drive, is eased before it does, src/cool.js: on AUTO only; `?cool=0`)
 const cool = DYNRES && isTouch && params.get('cool') !== '0' ? createCool() : null;
+function strainFrame(ms, judged) {
+  // (on AUTO alone, and not while its steady rate gives a picture twice the time)
+  const changed = strain.frame(ms, judged && gfx.mode === 'auto' && !(steadyPace.extra > 0)), to = gfx.mode === 'auto' ? Math.min(strain.sharp, cool ? cool.sharp : 1) : 1;
+  if (changed) console.info(`the graphics card reads ${strain.ratio.toFixed(2)} times the time there is: ${strain.useless ? 'a less sharp frame bought nothing' : `${Math.round(strain.sharp * 100)} % sharp at most`}`);
+  if (dynres.top !== to) dynresPut(dynres.limit(to, 'a card far over its time'));
+}
 function coolFrame(ms, longest, judged, moved) {
   const auto = gfx.mode === 'auto', eased = cool.frame(ms, longest, judged && auto, moved, dynres.scale < cool.sharp - 0.07 || steadyPace.extra > 0);
   if (dynres.top !== (auto ? cool.sharp : 1)) dynresPut(dynres.limit(auto ? cool.sharp : 1, 'a phone that tires'));
@@ -2076,7 +2085,7 @@ function timerWrong() {
 }
 // for the options window: what is held now and what it bought, or that nothing the game gives up helps
 function holdLine() {
-  if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be${holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : ''}`;
+  if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be${strain?.sharp < 1 ? `; it reads far over it, so ${Math.round(strain.sharp * 100)} % sharp at most` : ''}${holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : ''}`;
   if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)';
   if (!holdAt) return '';
   const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;
@@ -4155,27 +4164,31 @@ let settling = null;
 // heard while still seeing garage ... the car appears in a way that shows only tires first and then car ... add a fade
 // from black when car is opened"). The garage's copy stays up, its DRIVE filling (index.html __bar), until the car's
 // body is on it (a scanned body comes after the wheels: `model.ready`), the map under it is there, nothing is held by
-// the warmer and three frames have been drawn; 12 s at most. Then DRIVE fills to its end, the copy fades to a dark
+// the warmer and three frames have been drawn. Then DRIVE fills to its end, the copy fades to a dark
 // screen and the road comes out of it. The sound and the keys wait for that too.
+// And until GETTING READY has nothing left (Martin, 29 Dec 2026, with a recording of Riga's garage to the Thunder circuit: "loads the items fairky slowly
+// when already on the track ... add a 0.5 safety delay before actually showint the pic"): the copy went after the warmer's first empty moment, and the
+// walls, trees and houses came in over the next 5 s of driving. 20 s at most (GETTING READY's own is 15).
 function arriveReveal(ghost) {
-  const t0 = performance.now(), CAP = 12000;
+  const t0 = performance.now(), CAP = 20000, calm = calmFor();
   const dark = document.createElement('div');
   dark.id = 'arrivefade';
   document.body.appendChild(dark);
   audio.setBackground?.(true);
   input.enable(false);
   barTo(88, 99, CAP / 1000);                       // (DRIVE's fill creeps on meanwhile, as the loading bar does under settleBehindBar)
-  let whole = false, frames = 0;
+  let whole = false, frames = 0, round = false;
   const m = model;
   Promise.resolve(m?.ready).then(() => { whole = true; }, () => { whole = true; });
   const look = () => {
     if (!ghost.isConnected && !dark.isConnected) return;
     const now = performance.now();
-    const ok = whole && model === m && world.ready(car.x, car.z) && warmer.waiting === 0 && !(shrinker?.pending > 0);
+    const ok = whole && model === m && world.ready(car.x, car.z) && !readyOn && !startBusy();
+    if (ok && !round) { round = true; rounded = false; drawRound(); }      // (the scene round the spot drawn once each way, under the garage's copy: see drawRound)
     frames = ok ? frames + 1 : 0;
-    if (frames < 3 && now - t0 < CAP && !tabAside) { requestAnimationFrame(look); return; }
+    if (!(calm(ok, now) && frames >= 3) && now - t0 < CAP && !tabAside) { requestAnimationFrame(look); return; }
     window.__arrived = Math.round(now - t0);
-    drawRound();      // (the scene round the spot drawn once each way, under the garage's copy: see drawRound)
+    if (!ok) console.info('garage copy gone at the cap', busyWhat().join(', '));
     barTo(100, 100, 0.25);
     setTimeout(() => {
       ghost.style.transition = 'opacity .3s';
@@ -4331,6 +4344,7 @@ function cityWake(fade) {
   // switching tracks inside game from the pills, the car sound popped up during the loading part end")
   audio.setBackground?.(true);
   let t0 = performance.now(), look = 0;
+  const calm = calmFor();
   const wake = () => {
     clearInterval(look);
     fade.set(1, '');
@@ -4355,7 +4369,7 @@ function cityWake(fade) {
       fade.set(creep(), '');
       // (come over for a drag challenge: also until its answer has put the car on its lane's line, drag.expectCall)
       const set = !readyOn && !flyIn && drawnSincePlaced >= 3 && world.ready(car.x, car.z) && now - driveT > 900 && !drag?.calling;
-      if (set || now - driveT > 17000) wake();
+      if (calm(set && !startBusy(), now) || now - driveT > 20000) wake();
     }, 100);
   };
   const go = () => {
@@ -4847,6 +4861,13 @@ function startDriving(forced) {
 // (#garageshot), a phone its still picture. Where nothing is left to do at DRIVE no bar is shown: the drone's glide
 // as before. `?drivebar=0` the old way.
 const DRIVE_BAR = params.get('drivebar') !== '0';
+// What the start of a drive still has to bring in, whichever cover lies over the road: the queue, the warmer, the ground, the card.
+const startBusy = () => jobs.pending > 0 || warmer.waiting > 0 || warmer.unbuilt > 0 || shadersLeft() || terrain?.pending() > 0 || (shrinker?.pending || 0) > 0
+  || cardQueue.length > 0 || firstDraws.waiting > 0;
+// And half a second of it with nothing more to bring before the road is shown (he, 29 Dec 2026): what asks for a file as the car comes near queues its
+// building only once that is here, a moment after everything else looked done. `calm(clear, now)`: true once `clear` has held so long.
+const CALM_OPEN = 500;
+function calmFor(ms = CALM_OPEN) { let from = 0; return (clear, now) => { if (!clear) { from = 0; return false; } from ||= now; return now - from >= ms; }; }
 let driveBarOn = false, driveBarUp = false, driveT0 = 0;
 // Back to the road the car was left on (Martin, 28 Dec 2026, Hämeenlinna: "clicked Garage. then clicked continue and it started loading
 // again. just for a quick trip to the garage"): the same car on the same spot was driving there a moment ago, so whatever is left in the queue
@@ -4923,9 +4944,9 @@ function driveBar() {
   driveBarOn = true;
   const t0 = driveT0 || performance.now(), CAP = 15000, gaps = [];
   let last = t0, round = false;
-  const busyNow = () => readyOn > 0 || jobs.pending > 0 || warmer.waiting > 0 || warmer.unbuilt > 0 || shadersLeft() || terrain?.pending() > 0 || !world.ready(car.x, car.z)
-    || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3 || gfx.switching || dropping || respawning
-    || cardQueue.length > 0 || firstDraws.waiting > 0 || (!!parked?.busy && performance.now() - t0 < PARK_WAIT);
+  const calm = calmFor();
+  const busyNow = () => readyOn > 0 || startBusy() || !world.ready(car.x, car.z)
+    || drawnSincePlaced < 3 || gfx.switching || dropping || respawning || (!!parked?.busy && performance.now() - t0 < PARK_WAIT);
   const end = () => { driveBarOn = false; driveOpen(); };
   const look = () => {
     try {
@@ -4933,9 +4954,10 @@ function driveBar() {
       const now = performance.now();
       gaps.push(now - last); last = now;
       if (gaps.length > 10) gaps.shift();
-      if (busyNow()) gaps.length = 0;
+      const busy = busyNow(), still = calm(!busy, now);
+      if (busy) gaps.length = 0;
       const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
-      const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
+      const even = gaps.length >= 10 && still && Math.max(...gaps) < Math.max(80, 2 * mid);
       if (even && !round && now - t0 < CAP) { round = true; rounded = false; drawRound(true); gaps.length = 0; requestAnimationFrame(look); return; }
       if (even || now - t0 > CAP || tabAside) { if (!even) console.info('drive bar gone at the cap', busyWhat().join(', ') || 'frames uneven'); window.__driveBar = Math.round(now - t0); end(); return; }
       requestAnimationFrame(look);
@@ -6822,6 +6844,7 @@ function ratesFrame(ms, js, every, capMs, driving, moved) {
   // a steady 30 is not: its steady rate comes before its sharpness, src/dynres.js)
   dynresFrame(ms, js, card, budget, judged, longest + (SIXTY ? per : budget) / 2);
   if (cool) coolFrame(ms, longest, judged, moved);
+  if (strain && dynres?.on && SIXTY && cardTrust.wrong) strainFrame(ms, judged);
   if (steadyPace.extra !== paceWas) paceStepped();
 }
 // the drag strip's photo finish (src/race/drag.js): draw() with our car and the other racer's put where the race's

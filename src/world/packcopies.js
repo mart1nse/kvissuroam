@@ -94,10 +94,11 @@ class Copies {
   }
   // the piece: drawn, culled and thinned (`count`) as an InstancedMesh, `userData.copies` of them in all, `userData.sphere`
   // where it stands on the map
+  // kept: a phone's page keeps the places too, as they are put in another order while one drives (src/trees/hull.js)
   // shadows: it casts them; own: its tints stay as they are where a place's paint goes pastel (src/world/pastel.js)
-  mesh(geometry, material, { shadows = false, own = false } = {}) {
+  mesh(geometry, material, { shadows = false, own = false, kept = false } = {}) {
     if (pastel.on && !own) softList(this.a, this.n * FIG, FIG, 6);
-    const im = PACK || material.defines?.PK_KINDS ? this.packed(geometry, material) : this.plain(geometry, material);
+    const im = PACK || material.defines?.PK_KINDS ? this.packed(geometry, material, kept) : this.plain(geometry, material);
     im.castShadow = shadows;
     if (shadows && PACK) im.customDepthMaterial = packedDepth(material);
     im.userData.copies = this.n;
@@ -119,7 +120,7 @@ class Copies {
     im.userData.sphere = im.boundingSphere;
     return im;
   }
-  packed(geometry, material) {
+  packed(geometry, material, kept) {
     const n = this.n, a = this.a, kinds = !!material.defines?.PK_KINDS;
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -167,7 +168,7 @@ class Copies {
     im.raycast = () => {};
     // (gone: this piece's lists alone, the shape and the two that all pieces show three.js stay)
     im.dispose = () => { for (const k in geometry.attributes) g.deleteAttribute(k); g.setIndex(null); g.dispose(); };
-    cardOnlyAttrs(g, ['pkIA', 'pkIB', 'pkIC']);
+    if (!kept) cardOnlyAttrs(g, ['pkIA', 'pkIB', 'pkIC']);
     return im;
   }
 }

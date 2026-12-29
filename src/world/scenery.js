@@ -14,6 +14,7 @@ import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
 import { ringIndex } from './ringindex.js';
 import { copies } from './packcopies.js';
+import { keepOrder, dropOrder, orderTrees, nearFirst } from '../trees/hull.js';
 import { nearby } from '../still.js';
 import { hollowIn, doorsOf, cutPlain, ROOM } from './tartu/hollow.js';
 
@@ -615,6 +616,7 @@ export function updateTrees(time, cam) {
   realTrees.update(time);
   easeLeafy(time);
   if (pools && cam) pools.update(cam);
+  if (cam) orderTrees(cam.x, cam.z);
 }
 // A device that struggles gets fewer leafy trees: returns false once there is nothing left to give.
 // The distance where the flat picture gives way to the leafy tree, set by the graphics quality
@@ -855,6 +857,7 @@ function treePools(real, world, opts, casts) {
           const list = found[type][b], n = list.length / 2;
           let im = pool[type][b];
           if (!n) { im.count = 0; im.visible = false; continue; }
+          if (n > 1) nearFirst(list, cam.x, cam.z);
           if (n > im.instanceMatrix.count) im = make(type, b, Math.max(n, im.instanceMatrix.count * 2));
           let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, wide = 0, key = n;
           for (let k = 0; k < n; k++) {
@@ -986,13 +989,13 @@ export function createTrees(opts, renderer, world, shade = null) {
         im.setColorAt(k, col);
       });
       if (all && all === mixed) continue;
-      if (all) im = all.mesh(sp.imp ? sp.imp.geo : sp.far, sp.imp ? sp.imp.mat : sp.farMat);
+      if (all) im = all.mesh(sp.imp ? sp.imp.geo : sp.far, sp.imp ? sp.imp.mat : sp.farMat, { kept: true });
       else { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
       im.matrixAutoUpdate = false;
       group.add(im);
       if (sp) {
         // the flat tree stays on; close to the camera the pool draws the leafy tree in its place
-        alwaysMeshes.push(im);
+        alwaysMeshes.push(im); keepOrder(im);
         continue;
       }
       farMeshes.push(im);
@@ -1009,7 +1012,7 @@ export function createTrees(opts, renderer, world, shade = null) {
         nearMeshes.push(im2);
       }
     }
-    if (mixed?.n) { const im = mixed.mesh(realTrees.oneFar.geometry, realTrees.oneFar.material); group.add(im); alwaysMeshes.push(im); }
+    if (mixed?.n) { const im = mixed.mesh(realTrees.oneFar.geometry, realTrees.oneFar.material, { kept: true }); group.add(im); alwaysMeshes.push(im); keepOrder(im); }
     // (Tallinn: the trees by the lap stand in straw sacks, as for the races of the 2000s: tln/treebags.js)
     if (TALLINN) {
       const bags = treeBags(rec, n, (i) => bagKind[i] !== 255, (i) => (real[bagKind[i]] && real[bagKind[i]].stem) || null, bagTurn);
@@ -1024,7 +1027,7 @@ export function createTrees(opts, renderer, world, shade = null) {
         for (const x of nearMeshes) x.visible = v;
         for (const x of farMeshes) x.visible = !v;
       },
-      dispose() { for (const x of farMeshes) x.dispose(); for (const x of alwaysMeshes) x.dispose(); sector.treeKind = sector.treeLook = sector.treeTier = null; if (pools) pools.touch(); },
+      dispose() { for (const x of farMeshes) x.dispose(); for (const x of alwaysMeshes) { dropOrder(x); x.dispose(); } sector.treeKind = sector.treeLook = sector.treeTier = null; if (pools) pools.touch(); },
     };
   }
   const build = (sector) => jobs.run(steps(sector));

@@ -87,6 +87,10 @@ if 'hw' not in LAP:                # (the rallycross: borders either side of its
 # drives left out (Martin 29 Nov 2026: "exclude all laps from tesla" on Toomemägi: the Rocket's line is not the others')
 # (and on Pirita since 2 Dec 2026: the Rocket flies over the lap's corners, its line is not the others' either)
 SKIP = {'rocket'}
+# the ideal line alone (Martin 29 Dec 2026: "let audru have more ideal line baked in. like ahvenisto but not quite like the drift
+# part"): only finished laps within this much of their car's best. Everybody's laps, slow ones and those given up, wore Audru's
+# whole width a little and no groove stood out of it
+QUICK = {'audru': 1.07}.get(TRACK)
 TAPER_M = 45.0
 QUARTER_M = 402.336
 FADE_TO = 1.0
@@ -155,7 +159,8 @@ PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is
 
 def load(d):
     p = os.path.join(d, 'runs.ndjson')
-    return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+    runs = [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+    return quick(runs) if QUICK else runs
 
 
 def frames(r):
@@ -377,6 +382,27 @@ def merge(runs):
     return W, used, marks, meta, cover
 
 
+def merge_parts(runs):
+    """merge(runs) a part a processor, the parts' wear put together again: the same figures"""
+    from multiprocessing import Pool
+    k = min(os.cpu_count() or 1, 8); size = math.ceil(len(runs) / k)
+    with Pool(k) as pool: got = pool.map(merge, [runs[a:a + size] for a in range(0, len(runs), size)])
+    cover = sum(g[4] for g in got); used = []; marks = []; meta = []
+    W = sum(g[0] * np.maximum(1, g[4])[:, None] for g in got) / np.maximum(1, cover)[:, None]
+    for g in got:
+        meta += [(m[0] + len(used), *m[1:]) for m in g[3]]
+        used += g[1]; marks += g[2]
+    return W, used, marks, meta, cover
+
+
+def quick(runs):
+    """the finished laps within QUICK of their car's best among these"""
+    best = {}
+    for r in runs:
+        if not r.get('part'): best[r['car']] = min(best.get(r['car'], 1e9), r['ms'])
+    return [r for r in runs if not r.get('part') and r['ms'] <= best[r['car']] * QUICK]
+
+
 def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
@@ -385,7 +411,7 @@ def merged(runs):
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
     if os.path.exists(p): got = pickle.load(open(p, 'rb'))
-    else: got = merge(runs); pickle.dump(got, open(p, 'wb'))
+    else: got = merge(runs) if OPEN or len(runs) < 40 else merge_parts(runs); pickle.dump(got, open(p, 'wb'))
     W, used, marks, meta, cover = got
     return W, used, pick(marks, meta, W.shape[0], cover)
 
@@ -417,12 +443,24 @@ def pick(marks, meta, rows, cover):
     return [marks[i] for i in keep]
 
 
+# (and no stretch of it so faint that the groove breaks off: where cars spread out, on a straight, its darkest is lifted to
+# EVEN[0] + EVEN[1] of itself, over EVEN_M metres along; Ahvenisto's stands at 0.5 to 0.8 all round)
+EVEN = {'audru': (0.5, 0.42)}.get(TRACK)
+EVEN_M = 12.0
+
+
+def even(B):
+    if not EVEN: return B
+    top = np.maximum(0.05, blur1(B.max(1), EVEN_M, DS, 0, True))
+    return np.minimum(1, B * np.maximum(1, (EVEN[0] + EVEN[1] * top) / top)[:, None])
+
+
 def band(W):
     top = float(np.percentile(W[W > 0.05], TOP_PCT)) if (W > 0.05).any() else 1.0
     if FLOOR_PCT:
         # (only the wear over the track's ordinary level: the line itself, the rest of the track left clean)
         floor = float(np.percentile(W[W > 0.05], FLOOR_PCT))
-        return 1 - np.exp(-K * np.maximum(0, W - floor) / (top - floor)), top
+        return even(1 - np.exp(-K * np.maximum(0, W - floor) / (top - floor))), top
     return 1 - np.exp(-K * W / top), top
 
 

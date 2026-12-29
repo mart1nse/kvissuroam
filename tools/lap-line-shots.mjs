@@ -18,6 +18,8 @@ const TRACKS = {
   velo: { lap: '../src/race/velopath.json', q: '&tln=1&city=tallinn', line: () => __game.velodroom()?.line(), label: 'velo line', go: [-850, -10] },
   // (the Audru circuit in Pärnu, src/world/prn/audruline.js)
   audru: { lap: '../src/race/audru.json', q: '&audru=1&city=parnu', line: () => __game.audru()?.line, label: 'audru line' },
+  // (Ahvenisto, src/world/hml/tarmac.js: to hold another lap's strength against)
+  ahvenisto: { lap: '../src/race/ahvenisto.json', q: '&city=hameenlinna', line: () => { const i = __game.ahv?.()?.info(); return i?.line?.loaded && { info: () => i.line }; }, label: 'ahvenisto line' },
   // (Rapla's KART and SUPERMOTO laps, src/world/rpl/kartline.js and smline.js: the SUPERMOTO line over the bridge's deck too)
   rapla: { lap: '../src/race/rapla.json', q: '&rapla=1&city=rapla', line: () => __game.rplKart()?.line, label: 'rapla kart line' },
   sm: { lap: '../src/race/raplasm.json', q: '&rapla=1&city=rapla', line: () => __game.rplSm()?.line, label: 'rapla supermoto line' },

@@ -121,12 +121,14 @@ void settStreet(vec2 uv, vec2 w, float mpt, float px) {
 // ---- one stone: which (sI), where in it (sM, metres from its middle), how big (sB, half of it), and its own way along (sX), all in the street's way
 vec2 sI = vec2(0.0), sM = vec2(0.0), sB = vec2(0.1), sX = vec2(1.0, 0.0);
 float sH1 = 0.0, sH3 = 0.0, sGone = 0.0;
+vec2 sZ = vec2(1.0);                                // (2: two stones drawn as one, that way: settLook, further off)
 void settCell(vec2 p) {
   if (sArc > 0.5) {
     // arcs 1.36 m from string to string, a quarter of a circle each; every course the one before moved on, so its stones narrow to the sides as they do in a street
-    const float W = 1.36, R = 0.9617, H = 0.112;
+    const float W = 1.36, R = 0.9617;
+    float H = 0.112 * sZ.y;
     float u = p.x / W, col = floor(u), x = (u - col - 0.5) * W, th = asin(clamp(x / R, -1.0, 1.0)), ct = cos(th), st = x / R;
-    float y = p.y - R * ct + 0.37 * W * mod(col, 2.0), r = floor(y / H), dy = y - r * H, n = 12.0, l = 2.0 * 0.7854 * R / n;
+    float y = p.y - R * ct + 0.37 * W * mod(col, 2.0), r = floor(y / H), dy = y - r * H, n = 12.0 / sZ.x, l = 2.0 * 0.7854 * R / n;
     float h = sHash(vec2(r, col + 7.0)), along = (R * th - dy * st) / l + 0.5 * mod(r, 2.0) + 0.2 * (h - 0.5);
     sI = vec2(floor(along) + 31.0 * col, r);
     sB = 0.5 * vec2(l, H * ct);
@@ -135,10 +137,10 @@ void settCell(vec2 p) {
   } else {
     // rows across the street: in an old one no two of a width, and none quite straight
     p.y += sWear * (0.030 * sin(p.y * 4.7 + 1.3) + 0.022 * sin(p.y * 11.9) + 0.012 * sin(p.x * 2.9 + p.y * 0.7));
-    float r = floor(p.y * 6.6), h = sHash(vec2(r, 3.0)), l = 5.4 * (0.78 + 0.5 * fract(h * 7.7));
-    vec2 q = vec2(p.x * l + h, p.y * 6.6);
+    float k = 6.6 / sZ.y, r = floor(p.y * k), h = sHash(vec2(r, 3.0)), l = 5.4 / sZ.x * (0.78 + 0.5 * fract(h * 7.7));
+    vec2 q = vec2(p.x * l + h, p.y * k);
     sI = floor(q);
-    sB = 0.5 / vec2(l, 6.6);
+    sB = 0.5 / vec2(l, k);
     sM = (fract(q) - 0.5) * 2.0 * sB;
     sX = vec2(1.0, 0.0);
   }
@@ -168,17 +170,24 @@ ${settMarch('settLaid', 'settHigh')}
 // how deep this street's joints are, 1: a sett's of before
 float settDeep() { return (0.62 + 0.85 * sWear) * (1.0 - 0.35 * sTrack); }
 // what is between the stones and on them. p: where the eye meets them, w: on the map; near: how much of them stands up (stone3d.js)
+// (sFw: how wide a pixel is on the ground, across the street and along it)
 vec3 settLook(vec2 w, vec2 sFw, float grain, float kerbside, float foot, float near, out float shine, out vec2 lean, out float seen) {
   float W = max(sFw.x, sFw.y);
-  seen = 1.0 - smoothstep(0.055, 0.16, W);
+  seen = 1.0 - smoothstep(0.17, 0.38, W);
   // moss and grass where nobody drives: from the kerbs and the posts' feet inwards, and in a quiet street all over; an olive, no emerald before northern lights
   float ms = texture2D(uDetail, w * 0.031 + 0.61).r * 2.5 - 1.68 + 0.34 * kerbside + 0.36 * foot + ${RIGA ? '0.24' : '0.42'} * (sQuiet - 0.6) + 0.10 * (sWear - 0.4) - 0.7 * sTrack - 0.5 * (1.0 - smoothstep(0.08, 0.3, sWear));
   float again = sPatch.w < 8.0 ? 1.0 - smoothstep(-0.02, 0.02 + W, sPatch.w) : 0.0, top = 0.0;
   vec3 c, close = vec3(0.0);
   lean = vec2(0.0);
-  // (the stones themselves only where one is still to be seen: some 15 to 20 m, and most of a street lies further off)
+  // (the stones themselves only where one is still to be seen: some 25 m, and most of a street lies further off. Until 29 Dec 2026 they were let out from 10 m
+  // and gone by 16, as a course is a pixel high there: a line across the street beside the car, detailed before it and one dark shade after (Martin: "possible to
+  // extend ahead for like 10 more m or so the detailed part?"). Seen so flat a stone is ten times as wide as high: two courses drawn as one stand
+  // for them further on, whole stone by whole stone, and nobody sees which is which)
   if (seen > 0.0) {
-    settCell(sTp);
+    vec2 big = smoothstep(0.09, 0.16, sFw);
+    float bg = max(big.x, big.y);
+    if (bg > 0.0) { sZ = 1.0 + step(bg, big); settCell(sTp); if (fract(sH1 * 7.31) >= bg) sZ = vec2(1.0); }
+    if (bg <= 0.0 || sZ == vec2(1.0)) settCell(sTp);
     float h4 = fract(sH1 * 29.31 + 0.11), h5 = fract(sH1 * 83.9 + 0.47), h2 = fract(sH1 * 17.13 + 0.31), d = settEdge();
     // (how steep its round edge falls away there, less of it down at its foot, which stands in its neighbour's shade, and where a pixel is as wide as the edge: it sparkled)
     if (near > 0.0) {
@@ -189,6 +198,7 @@ vec3 settLook(vec2 w, vec2 sFw, float grain, float kerbside, float foot, float n
     // (a stretch laid again, by whole stones: tighter and of another load)
     if (sPatch.w < 8.0) again = 1.0 - smoothstep(-0.02, 0.02 + W, sPatch.w - dot(sM, sX));
     top = (1.0 - smoothstep(-0.006 - 0.5 * W, 0.004 + 0.5 * W, d)) * (1.0 - sGone);
+    top = mix(top, 0.85, smoothstep(0.14, 0.32, W));      // (a joint is no line there, or they come and go from frame to frame)
     // the granite: greys, warm and cool; in a mixed street pink, dark red and near black among them
     c = mix(vec3(0.298, 0.274, 0.252), vec3(0.262, 0.268, 0.285), smoothstep(0.35, 0.65, h4));
     float pink = mix(0.05, 0.27, sMix), red = mix(0.015, 0.085, sMix), dark = mix(0.05, 0.17, sMix);
@@ -212,7 +222,8 @@ vec3 settLook(vec2 w, vec2 sFw, float grain, float kerbside, float foot, float n
     close = mix(fill, c, top) * (0.82 + 0.36 * (grain - 0.25) * (1.0 - 0.5 * sTrack));
   } else ms = smoothstep(0.46, 0.72, ms - 0.4 * again);
   // beyond the single stone: courses and patches of a metre, of four and of twenty; a new street is one even shade
-  float q0 = texture2D(uDetail, w * vec2(0.055, 0.12) + 0.6).r * 2.0 - 1.0, q1 = texture2D(uDetail, w * vec2(0.013, 0.027)).r * 2.0 - 1.0, q2 = texture2D(uDetail, w * 0.0041 + 0.4).r * 2.0 - 1.0, q3 = texture2D(uDetail, w * 0.0009 + 0.7).r * 2.0 - 1.0;
+  float q0 = 0.0, q1 = texture2D(uDetail, w * vec2(0.013, 0.027)).r * 2.0 - 1.0, q2 = texture2D(uDetail, w * 0.0041 + 0.4).r * 2.0 - 1.0, q3 = texture2D(uDetail, w * 0.0009 + 0.7).r * 2.0 - 1.0;
+  if (seen < 1.0) q0 = textureLod(uDetail, w * vec2(0.055, 0.12) + 0.6, max(0.0, log2(W * 20.0))).r * 2.0 - 1.0;       // (near the car nothing asks for it: what the stones further on cost is given back there)
   float uneven = 0.45 + 0.55 * min(1.0, sWear * 1.5);
   vec3 far = vec3(0.248, 0.224, 0.21) * mix(0.98, 0.48 + 0.34 * q0 + 0.32 * q1 + 0.3 * q2, uneven) * mix(vec3(1.06), vec3(1.05, 0.965, 0.95), sMix) * (1.0 - 0.2 * sTrack) * (1.0 + again * mix(-0.2, 0.2, sPatch.x));
   far = mix(far, far * vec3(0.86, 0.95, 0.62), 0.5 * ms);

@@ -2126,7 +2126,7 @@ what an older test that clicks `#cards` or `#carlist` wants in its address); `sr
   iPhone that draws the 3D holds what a page shows too, as pictures, and is ended at some 300 MB. Whatever fades, blurs or is painted in each frame is one more there, as big as what it lies on: a track picked was 70 MB of
   them for half a second and is 27, and the page was painted 55 times a second with nobody touching it. So nothing new there fades or moves by itself on such a phone, unless a script moves a small thing of its own:
   `only=still` of the test below.
-- A card says "Race ongoing" while one is on there, its city's picture "Race on" beside how many are online, and neither anything else ever (29 Dec 2026, Martin; `src/race/racelive.js`, read by the page and by the rooms' `/api/online` alike). Which track a city's online races are on is `raceGid` there: a city whose races
+- A card says "Race on" while one is on there (the picked one in its lower right corner), its city's picture the same under how many are online, and neither anything else ever (29 Dec 2026, Martin; `src/race/racelive.js`, read by the page and by the rooms' `/api/online` alike). Which track a city's online races are on is `raceGid` there: a city whose races
   move, or a new one, gets its word in it. `only=race` of the test below.
 - Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
 
@@ -3090,6 +3090,8 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   How much lies on which lap is `MUCH` there (27 Dec 2026; Martin: "a greatful amount of marbling to pärnu ... different size marbles. but nnot larger than current ones", "a bit more to rapla", then Pirita-Kose and
   Toomemägi with "Ahvenisto amount ... some with smaller grain size"): bits a metre, how many small grains among them, how far a ridge runs on after a bend. No bit is larger than `BIG`. A phone is laid two fifths of them
   from the start (`PHONE`), never all and most thrown away; the most that are ever round a car are `caps`, so a denser lap costs its shapes there and nothing else.
+  At Audru the ridge is painted on the road ahead too (29 Dec 2026, Martin: "teh marbkles appear when you are very close to them, so the road ahead seems without marbles"; `src/world/ee/farbits.js`): from where the
+  models thin out to 230 m, strips with one tiling picture multiplied over the tarmac, bits twice as large and a lumpy shade coming in with distance, as a real bit is under a pixel from 25 m. Another lap has it by `far: true` in `MUCH`.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
   them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`).
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
@@ -3139,6 +3141,8 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
     square full of laid stones (Raekoja plats) was two fifths heavier for the software card with it, a sixteenth since, the same picture; Finland, Riga and Tallinn's pavements too.
   - Tartu's Raekoja plats is the ground's own stones since 28 Dec 2026 (Martin: "could raekoja plats also have the sophisticated stones?"; `raekodaVectors` in `src/world/raekoda.js`): one tone over the square through
     `toneOver`, `markSkip` for the streets' middle lines, and no sheet laid over it but its slab bands. Another square of setts goes the same way, never as a painted picture on a sheet.
+- A street's single stones are seen to some 25 m (29 Dec 2026; Martin, of a line across the setts beside the car: "possible to extend ahead for like 10 more m or so the detailed part?"; `settLook` in setts.js). A course is under
+  a pixel high past 14 m, so there two courses are drawn as one, whole stone by whole stone (`sZ`): no finer lines than the picture has dots, so nothing flickers. A frame costs the same: a read near the car that nobody saw went for it.
 - Dry paving has the tarmac's thin mirror too (29 Dec 2026; Martin: "just lsightly without wetness ... add the same mirroring to the new nice pavement aswell? just a touvh of mirror"; `paveFilm` in
   `stone3d.js`; the look's `pfilm` PAVING MIRROR, 0 none): whatever goes through `stoneTop` or `standUp` has it by itself, on the stones' tops, no program or picture more, under 2 % of a frame in a square full of
   it. It goes with the road's `film` and patches, a little softer than the car's paint sees them, or it reads as wet. Not Riga's, whose paving is wet.
@@ -3284,6 +3288,7 @@ the sources, the tools in order and the checks.
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
+- All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
@@ -3315,7 +3320,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
 - Banking is the rebuilt track's (3 and 7 %, off the organisers' picture he sent), not the older laser flight's.
 - Its worn line, tyre tracks and loose shale (29 Dec 2026; Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks"; `&swworn=0`): one field of heights by
   `blender/worn.py`, lit whole in Blender and read by the shale's own mesh (`wornShale` in `src/world/riga/speedway.js`), so no picture goes into the ground's program there. Its loose stones lie where that same
-  field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool. For the eye alone: no grip or lap knows of it.
+  field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
+  computers get the same tracks four times as fine across, once all else stands (`sharpen`). For the eye alone: no grip or lap knows of it.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)

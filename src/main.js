@@ -3199,7 +3199,7 @@ async function boot() {
   raketti = HEL && HEL_PREVIEW ? createRaketti(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), clunk: (kind, level) => audio.cover?.(kind, level) }) : null;      // Linnanmäki's tower that shoots a car up (src/world/hel/raketti.js)
   bikernieki = RIGA ? createBikernieki(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // the Biķernieki circuit's walls, fences, stands and kerbs (src/world/riga/bikernieki.js)
   bikRxHalo = RIGA ? createBikRxHalo(scene, world) : null;       // (its rallycross's glowing edges)
-  speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
+  speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset, renderer, fine: !isTouch && !xlow && !liteWhy && !LEAN && CHIP !== 'old' }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
   // its Anderson's boards open the taproom's page, counted as their own (src/world/hel/thunderads.js, 'ht')
   if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
   helMetro = HEL ? createMetro(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;             // the metro's viaduct and station over it (src/world/hel/metro.js)
@@ -3353,17 +3353,21 @@ async function boot() {
   // with it in powerful cars, a tap against a small slide turning the wheels too far. Martin: "if it has impact on current lap times,
   // then leave it", then "or perhaps yes for bigger slides only? ... and do not add that quick of a steering as ahvenisto, slighlty
   // slowe": so Rapla has WIDE, only from 20 degrees of slide on and whole from 40, and those laps are as quick as they were.
-  // ?opprate=N another figure (0: the game's own, as in every other city) and ?oppfrom=N where it begins (0: at once), in both cities whole.
+  // And all of Riga steers as Rapla, angles and quickness (`raplas`; Martin, 29 Dec 2026: "add little bit of a quicker steering to riga
+  // aswell", picked after simulated laps of Biķernieki's circuit and rallycross track: as quick as before with fewer mistakes, where
+  // the stadium area's was slower in the Carrera GT).
+  // ?opprate=N another figure (0: the game's own, as in every other city) and ?oppfrom=N where it begins (0: at once), in these cities whole.
   const QUICK = 90, WIDE = 70, WIDE_FROM = 20, fig = (k, most, d) => params.has(k) ? Math.max(0, Math.min(most, +params.get(k) || 0)) : d;
-  if (RAPLA || HML) {
-    world.oppRate = fig('opprate', 400, RAPLA ? WIDE : 0) * Math.PI / 180;
-    world.oppFrom = fig('oppfrom', 60, RAPLA ? WIDE_FROM : 0) * Math.PI / 180;
+  const raplas = RAPLA || RIGA;
+  if (raplas || HML) {
+    world.oppRate = fig('opprate', 400, raplas ? WIDE : 0) * Math.PI / 180;
+    world.oppFrom = fig('oppfrom', 60, raplas ? WIDE_FROM : 0) * Math.PI / 180;
   }
   if (params.get('opplock') !== '0') {
     const kart = { all: 60, rwd: 70, hot: 85 }, town = 50, own = ['opplock', 'rwdlock', 'hotlock'].some((k) => params.has(k));
-    const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? kart.all : town;
-    const rl = params.has('rwdlock') ? +params.get('rwdlock') : RAPLA ? kart.rwd : 0;
-    const hl = params.has('hotlock') ? +params.get('hotlock') : RAPLA ? kart.hot : 0;
+    const ol = params.has('opplock') ? +params.get('opplock') : raplas ? kart.all : town;
+    const rl = params.has('rwdlock') ? +params.get('rwdlock') : raplas ? kart.rwd : 0;
+    const hl = params.has('hotlock') ? +params.get('hotlock') : raplas ? kart.hot : 0;
     if (ol > 0) world.oppLock = ol * Math.PI / 180;
     if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }

@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
 import { underLeaves } from '../leaftop.js';
+import { packedSteps } from '../../ktx2.js';
+import { skyPics } from '../../sky/skypics.js';
 import { bakedCopies, bakedLot, bakedMesh, bakedModels } from '../tln/bake.js';
 import { flatPaint } from '../tln/culture.js';
 import { SURFACE } from '../data.js';
@@ -62,13 +64,17 @@ async function picture(file, wide, high, phone) {
 // much lies loose, over the whole lap in one picture. The shale's own picture says where within a few centimetres the one gives way to the other, so an edge is grains, not a blur;
 // packed shale is darker, damper and smooth, what is thrown out paler and coarse (the same picture read again, larger, where it lies).
 const WORN = !/[?&]swworn=0/.test(globalThis.location?.search || ''), WORN_OUT = 16;
-function wornShale(m, worn, turns, phone) {
+// A computer reads the light and the packed ground from a picture four times as fine across and twice along once that is in (FINE, below; Martin, the same evening: "looks a bit
+// soft and low resolution when more far away ... on computers if there is room, then perhaps indeed make it sharper"): `sharp` is the soft picture until then, whose first two channels are the same.
+function wornShale(m, worn, turns, phone, sharp) {
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWorn = { value: worn };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uWorn;')
+    sh.uniforms.uWorn = { value: worn }; sh.uniforms.uSharp = sharp;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uWorn;${phone ? '' : '\nuniform sampler2D uSharp;'}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
-        vec3 w = texture2D(uWorn, vec2(vMapUv.x / ${turns.toFixed(1)}, vMapUv.y * ${(TILE / WORN_OUT).toFixed(4)})).rgb;
+        vec2 at = vec2(vMapUv.x / ${turns.toFixed(1)}, vMapUv.y * ${(TILE / WORN_OUT).toFixed(4)});
+        vec3 w = texture2D(uWorn, at).rgb;${phone ? '' : `
+        w.rg = texture2D(uSharp, at).rg;`}
         float t = sampledDiffuseColor.g / 0.52;
         float lo = smoothstep(0.24, 0.62, w.b + 0.30 * (t - 1.0));
         float pk = smoothstep(0.08, 0.78, w.g - 0.16 * (t - 1.0)) * (1.0 - lo);
@@ -111,11 +117,12 @@ const NET_UP = 0.02, TILE = 4;                    // (m the net lies over its ow
 const SW_BENDS = [[80, 215], [262, 397]];         // (course points of the two bends, as src/race/speedwayrules.js)
 const TAPE_UP = 2.6, TAPE_V = 14;                 // the tapes' way up the posts (m), and how fast they fly
 
-export function createSpeedway(scene, world, { shadows = true, phone = false, sun = null } = {}) {
+export function createSpeedway(scene, world, { shadows = true, phone = false, sun = null, renderer = null, fine = false } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'speedway';
   scene.add(group);
   const h = (x, z) => world.heightAt(x, z), f = phone ? 0.6 : 1;
+  const sharp = { value: null };                 // (what the shale's program reads its light and packed ground from: wornShale)
   let built = false, done = false, tape = null, tapeY = 0, tapeV = 0, cones = null, flying = 0;
 
   const loose = WORN ? createSpeedLoose({ world, phone, sun, may: (x, z) => { const w = find(x, z); return w.i >= 0 && w.q > -WL[w.i] && w.q < WR[w.i] - 0.1; },
@@ -182,6 +189,16 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     if (row.length) { cones = { made: bakedCopies(M.cone, row, { shadows: false, within: 140 * f, name: 'speedway cones' }), all: row.map(([x, y, z, yaw]) => ({ x, y, z, yaw, X: x, Y: y, Z: z, vx: 0, vy: 0, vz: 0, turn: 0, spin: 0, hit: false })) }; for (const m of cones.made) { m.boundingSphere.radius += 25; group.add(m); } }
     done = true;
     if (loose) yield* loose.build(group);
+    if (fine && sharp.value) sharpen();
+  }
+  // FINE: 8192 x 1024 of the same tracks (tools/riga/speedway/blender/worn.py fine), two channels packed by the sky pictures' worker (BC5, 11 MB on the card) and sent 2 MB a frame; the
+  // soft one stands until it is all there, and stays where a card reads no such blocks
+  function sharpen() {
+    skyPics(`${import.meta.env.BASE_URL}data/riga/bake/speedway-worn-fine.bin`, (_, t) => {
+      if (!t.isCompressedTexture) return;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; t.name = 'speedway worn, fine'; t.needsUpdate = true;
+      jobs.add(function* () { yield* packedSteps(renderer, t); yield 'frame'; sharp.value = t; }, 'speedway wear, fine');
+    });
   }
   // the shale: one piece from the white strip to the fence, its picture Blender's (tools/riga/speedway/blender/shale.py), the long lines of a meeting's
   // slides and the loose stuff thrown out to the fence in its corners' colours
@@ -209,7 +226,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.boxed = true;
     yield 'frame';
     const mat = new THREE.MeshLambertMaterial({ map, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 });
-    if (map && worn) { wornShale(mat, worn, turns * (rows - 1), phone); underLeaves(mat); }
+    if (map && worn) { sharp.value = worn; wornShale(mat, worn, turns * (rows - 1), phone, sharp); underLeaves(mat); }
     const m = new THREE.Mesh(g, mat);
     m.name = 'speedway shale'; m.userData.noOcc = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.ahead = true;
     group.add(m);
@@ -271,7 +288,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     group,
     // every frame: round whom the loose stones are drawn, our own car or null, the others'
     drive(round, own, dt, others) { if (loose && done && round && near(round.x, round.z, 60)) loose.update(round, own, dt, others); },
-    info: () => ({ loose: loose?.info(), built, done, bays: PLAN.bays.length, things: PLAN.things.length, solids: PLAN.solids.length, tape: tapeY, hit: cones ? cones.all.filter((c) => c.hit).length : 0 }),
+    info: () => ({ sharp: sharp.value?.name, loose: loose?.info(), built, done, bays: PLAN.bays.length, things: PLAN.things.length, solids: PLAN.solids.length, tape: tapeY, hit: cones ? cones.all.filter((c) => c.hit).length : 0 }),
     // every frame (main.js): the tapes stand across the track while the car waits before them, and fly up as it goes; a cone it hits
     tick(car, dt) {
       if (!done || !near(car.x, car.z, 30)) return;

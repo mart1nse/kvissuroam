@@ -3287,7 +3287,7 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - Online races in Riga are three laps of it (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
 - Its tyre banks and the tyre walls outside its bends give under a car (29 Dec 2026; Martin: "soft so they compress a little", "a bit like the ahvenisto soft walls but perhaps not that
   much"; `src/world/riga/bikbays.js`, drawn by `bikgive.js`): how far is said there and in `rx/plan.py` alike, then `node tools/bik-gives-test.mjs` (seconds): leaning on one is no quicker than the road.
-- Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own; a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
+- Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own, its grip apart from that (0.88 of tarmac's; Martin, 29 Dec 2026; `GRIP` in `src/race/bikrxgrip.js`); a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and

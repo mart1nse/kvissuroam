@@ -27,7 +27,7 @@ export function createNature(scene, world, { phone = false, sun, sound = null, s
   const laps = EE_MORE && LAP_BITS;                                                // (rubber and stones on the timed laps there go with the leaves: one engine)
   const litter = LEAVES || MOSS ? createLitter({ world, phone, sun, kinds: laps ? { ...FALLEN, ...LAP_KINDS } : FALLEN, units: laps ? ['data/nature/ground.bin', 'data/litter/units.bin'] : ['data/nature/ground.bin'], room: (phone ? 2600 : 9000) + (laps ? LAP_ROOM(phone) : 0), most: phone ? 24 : 60, sound }) : null;
   const fallen = litter ? createFallen(litter, world, { phone, wind, keepOut: EE_MORE ? EE.bare : null }) : null;
-  const loose = litter && laps ? createLapBits(litter, world, phone) : null;
+  const loose = litter && laps ? createLapBits(litter, world, phone, group) : null;
   const creeper = createCreeper(group, world, { phone, send, road, keep }), shore = EE_MORE ? null : createShore(group, world, { phone, send });
   let waters = null;
   if (EE_MORE) jobs.add(function* () { waters = yield* outlines(world); }, 'shores');

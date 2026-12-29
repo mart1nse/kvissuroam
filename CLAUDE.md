@@ -3315,7 +3315,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
 - Its worn line, tyre tracks and loose shale (29 Dec 2026; Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks"; `&swworn=0`): one field of heights by
   `blender/worn.py`, lit whole in Blender and read by the shale's own mesh (`wornShale` in `src/world/riga/speedway.js`), so no picture goes into the ground's program there. Its loose stones lie where that same
   field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
-  computers get the same tracks four times as fine across, once all else stands (`sharpen`). For the eye alone: no grip or lap knows of it.
+  computers get the same tracks four times as fine across, once all else stands (`sharpen`). Its ruts are felt
+  too, some 5 cm in all and soft (the same night; `src/world/riga/speedruts.js`, `&swruts=0`): heights and a gentle push down their sides, on every device alike, never a grip.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)

@@ -85,21 +85,25 @@ if (only.includes('picks')) {
   ok(await until(p, ([x, z]) => __game.mode === 'drive' && Math.hypot(__game.car.x - x, __game.car.z - z) > 300, b.split(',').map(Number), 60000), 'Majoraadi goes to its stage');
   await p.context().close();
 }
-// (Martin, 29 Dec 2026: "a text ... saying "Race ongoing" and no more details. if race is not on, nothing is shown", and on the city pictures "3 online and then red dot "race on"")
+// (Martin, 29 Dec 2026: "a text ... saying "Race ongoing" and no more details. if race is not on, nothing is shown", and on the city pictures "3 online and then red dot "race on"", that
+// evening under it, the picked track's in its lower right corner, all of them "Race on")
 if (only.includes('race')) {
   console.log('an online race on its track\'s card');
   const room = { tartu: { race: true, drag: true }, tallinn: { race: true, drag: false }, parnu: { race: false, drag: false } };
   for (const [size, phone] of [['1440x900', null], ['844x390', [844, 390]], ['800x304', [800, 304]]]) {
     const p = await page('city=rapla', phone, PIXEL, (c) => c.route(/\/api\/online/, (r) => { const c = new URL(r.request().url()).searchParams.get('city') || 'tartu'; return r.fulfill({ json: { now: Date.now(), total: 23, here: 23, players: [], racing: room[c] } }); }));
     const said = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#gmap [data-race]')].map((e) => [e.dataset.race, e.offsetWidth ? e.innerText : ''])));
-    const fits = () => p.evaluate(() => [...document.querySelectorAll('#gmap [data-race]')].filter((e) => e.textContent).every((e) => { const a = e.getBoundingClientRect(), b = e.closest('.rc').getBoundingClientRect(), k = e.nextElementSibling; return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= k.getBoundingClientRect().top + 1 && getComputedStyle(e).font === getComputedStyle(k).font; }));
+    const fits = () => p.evaluate(() => [...document.querySelectorAll('#gmap [data-race]')].filter((e) => e.textContent).every((e) => { const a = e.getBoundingClientRect(), b = e.closest('.rc').getBoundingClientRect(), k = e.nextElementSibling, own = e.closest('.on') && innerHeight > 330 ? [...e.closest('.rc').querySelectorAll('.rcx small, .rcx > b, .fig b')].every((x) => { const w = document.createRange(); w.selectNodeContents(x); const o = (x.className === 'who' ? x : w).getBoundingClientRect(); return !o.width || o.right <= a.left || o.bottom <= a.top + 1 || o.top >= a.bottom - 1; }) && b.right - a.right < 40 && b.bottom - a.bottom < 40 : a.bottom <= k.getBoundingClientRect().top + 1; return own && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom && getComputedStyle(e).font === getComputedStyle(k).font; }));
     const town = async (c) => { await p.evaluate((c) => document.querySelector(`#gmap [data-town=${c}]`).click(), c); await p.waitForTimeout(500); };
     ok(Object.values(await said()).every((x) => !x), `${size}: no race, nothing on the card`);
     await town('tartu'); ok(await until(p, () => document.querySelector('[data-race=toome]')?.textContent, null, 8000), 'the race of another city is there');
-    let a = await said(); ok(a.toome === 'Race ongoing' && a.drag === 'Race ongoing' && !a.raadi, `Tartu: ${JSON.stringify(a)}`); ok(await fits(), 'over its kind, in the same letters, inside the card');
+    let a = await said(); ok(a.toome === 'Race on' && a.drag === 'Race on' && !a.raadi, `Tartu: ${JSON.stringify(a)}`); ok(await fits(), 'over its kind or in the picked one\'s corner, over nothing else, in the same letters');
     if (arg('shots')) await p.screenshot({ path: `${arg('shots')}/on-${size}.png` });
-    const on = await p.evaluate(() => [...document.querySelectorAll('#gmap [data-racing]')].map((e) => { const r = e.closest('.pp').getBoundingClientRect(), a = e.getBoundingClientRect(), l = e.previousElementSibling.getBoundingClientRect(); return [e.dataset.racing, e.offsetWidth ? e.innerText : '', !e.offsetWidth || (a.left > l.right && a.right <= r.right && Math.abs(a.top - l.top) < 3), Math.round((r.right - a.right) * 10) / 10]; }));
-    ok(on.map((x) => x[1]).join() === 'Race on,Race on,,' && on.every((x) => x[2]), `beside how many are online in the city: ${JSON.stringify(on)}`);
+    // (with a record, a time of one's own and the longest of names there)
+    await p.evaluate(() => { const f = document.querySelector('#gmap .rc.on .rcf'); f.innerHTML = '<span class="fig"><small>RECORD</small><b>2:48.888</b></span><span class="fig"><small>YOU</small><b>2:58.888</b></span>'; f.parentNode.querySelector('.who')?.remove(); f.insertAdjacentHTML('afterend', '<small class="who">WWWWWWWWWWWW · Murciélago</small>'); });
+    ok(await fits(), 'beside a record and one\'s own time too'); if (arg('shots')) await p.screenshot({ path: `${arg('shots')}/rec-${size}.png` });
+    const on = await p.evaluate(() => [...document.querySelectorAll('#gmap [data-racing]')].map((e) => { const r = e.closest('.pp').getBoundingClientRect(), a = e.getBoundingClientRect(), l = e.previousElementSibling.getBoundingClientRect(); return [e.dataset.racing, e.offsetWidth ? e.innerText : '', !e.offsetWidth || (Math.abs(a.left - l.left) < 1 && a.top >= l.bottom - 1 && a.bottom <= r.bottom && e.closest('.pt').getBoundingClientRect().top >= r.top), Math.round((r.bottom - a.bottom) * 10) / 10]; }));
+    ok(on.map((x) => x[1]).join() === 'Race on,Race on,,' && on.every((x) => x[2]), `under how many are online in the city: ${JSON.stringify(on)}`);
     await town('parnu'); ok(Object.values(await said()).every((x) => !x), 'Pärnu has none: nothing');
     await town('tallinn'); a = await said(); ok(a.velo && !a.pirita, `Tallinn's races are the velodrome's: ${JSON.stringify(a)}`);
     await p.context().close();

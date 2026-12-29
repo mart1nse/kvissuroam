@@ -463,7 +463,7 @@ export function createAudio() {
         if (r) { n++; kind = r; mask |= 1 << k; }
       }
     }
-    if (!rattle) { if (!n || !noiseBuf) return; rattle = createKerbRattle(ctx, noiseBuf, bus); }
+    if (!rattle) { if (!n || !noiseBuf) return; rattle = createKerbRattle(ctx, noiseBuf, space.burst); }   // (round the compressor: in it a louder kerb only pressed the engine and itself down)
     rattle.step(t, mask, v, kind);
   }
 

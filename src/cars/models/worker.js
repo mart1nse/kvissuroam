@@ -4,6 +4,7 @@
 // (Canvas textures are drawn on OffscreenCanvas; the scanned GLB bodies are put on in the page.)
 // It also makes the parked cars' models, near and far versions and all (src/world/parkedbake.js).
 // (read back once, into the car's data: a canvas kept in memory, not on the graphics card, reads back fast)
+import '../../surefetch.js';
 self.document = {
   createElement: () => {
     const c = new OffscreenCanvas(1, 1), get = c.getContext.bind(c);

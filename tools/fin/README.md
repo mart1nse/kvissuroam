@@ -588,6 +588,8 @@ times and in the garage's small print (`model` in `src/race/ahvrxline.json`; it 
   (numpy, scipy; a minute or two) -> `public/data/hml/ahvrx-line.json`. Forty made up drives (`tools/race/made_line.py`, as the circuit's) that keep off the tyre rows inside the bends, and the real ones laid in, each
   worth two of those: eight by that night. Run both again when it has seen more laps. `createRallycrossLine` in `src/world/hml/rallycross.js` lays it (`?pline=0` the drawn way of before): packed dark
   gravel and rubber on the road for everybody, the stretch shared with the drift loop only for whoever sees gravel there. For the eye alone: no grip knows of it.
+- Its two splits (29 Dec 2026): one lap in four had none, as it went by a checkpoint out on the free ground. A checkpoint's line reaches 20 m past both borders now, on every small
+  course (`crossedCp` in `src/race/rxrules.js`): a new course or a moved checkpoint is held by `node tools/rx-splits-test.mjs` (no page, a second).
 
 ## What two in-car recordings of the real lap show (23 Dec 2026)
 
@@ -702,6 +704,8 @@ things "1, 2, 3 and perhaps a not so dramatci 5 too" (stones dragged onto the ro
 - Rubber and dust by the worn line (the same day, Martin): each lap point's line has its two sides (`low`, `high`, evened over 14 m); on the outer side of a turn a ridge lies some 0.8 to 1.3 m past
   it (`heap` for the fine bits, `HEAP` coarse ones a lap point where it is thickest), faded out where the line has taken the whole road; `airy` is how readily dust flies up (`W[6]` of `layFine`,
   never drawn). In the ridge the fine bits are read a second time, twice as large, and go on as a faint dark streak where they are too small to see (`litterfine.js`).
+- Less dust off the tarmac, more off the rallycross's gravel (29 Dec 2026, Martin): `airy` goes from a hundredth by the line to an eighth at the edge (a tenth to whole before): some 12 puffs a second for 83
+  at 90 km/h off the line. On the gravel (`bed`) some 130 a second and 60 on a phone, none before; how many, how thick and how light is `BED` in `src/race/litter.js`.
 - What a car does: `src/race/litter.js` (wheels, the wind behind a car, tyres that bring earth and stones back from the verge) for the player's own car and the six nearest others.
 - `__game.ahv().info().litter` says what lies round the car, and how much was thrown, blown, brought and raised since the page started.
 

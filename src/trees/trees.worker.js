@@ -1,6 +1,7 @@
 // Unpacks a tree's file (tools/trees/build.py: four grey pictures and the tree's lists) and packs the pictures two and two for the
 // graphics card (src/sky/rgpack.js), off the page. The leaves' cover keeps its share in the smaller copies: averaged as it is, a leaf
 // among gaps falls under the cut a few copies down and the crown thins to its stems.
+import '../surefetch.js';
 import { packPair, plainPair } from '../sky/rgpack.js';
 
 async function grey(blob) {

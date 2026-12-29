@@ -15,6 +15,7 @@
 // No nodes are made while driving: each voice is one oscillator that stays, and the sound is only
 // automation laid on it (a few numbers a frame on the page, nothing when the tyres grip).
 
+import { sureModule } from './surefetch.js';
 export const SQUEAL_LEVEL = 0.035;
 // the modelled squeal's output gain (public/tyre-worklet.js, V in the game), set so it is as loud to the ear as
 // the held note (A-weighted, in a 190E burnout and donut: tools/engine-space-demo.mjs --tyres --real)
@@ -91,7 +92,7 @@ export function createSquealer(ctx, noise, out, { voices = 2 } = {}) {
 const loaded = new WeakMap();
 export function loadTyreWorklet(ctx, url) {
   if (!ctx.audioWorklet || typeof AudioWorkletNode !== 'function') return Promise.resolve(false);
-  if (!loaded.has(ctx)) loaded.set(ctx, ctx.audioWorklet.addModule(url).then(() => true, () => false));
+  if (!loaded.has(ctx)) loaded.set(ctx, sureModule(ctx, url));
   return loaded.get(ctx);
 }
 // (the same promise for other sounds in the worklet: the kerb rattle, src/audio-kerb.js)

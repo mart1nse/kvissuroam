@@ -11,6 +11,7 @@
 const AWAY = 3 * 60e3;          // hidden this long before the check (a glance at another app is not worth a request)
 const SITTING = 15 * 60e3;      // and every so often while the garage stays up in view
 const QUIET = 5 * 60e3;         // a newer build loads after this long in the garage with no key, touch, mouse or pad
+const BACK = 3e3;               // or at once when the tab comes back after QUIET and more out of sight, before anybody has begun anything (Martin, 29 Dec 2026: a tab from the evening before)
 const LOOK = 30e3;              // how often a page that knows of a newer build looks whether that time has come
 
 // idle(): the garage is up with nothing going on there; since(): when somebody was last there (Date.now(), any input)
@@ -18,7 +19,7 @@ export function watchFresh({ idle, since, onStale, quiet = QUIET }) {
   if (import.meta.env.DEV) return;
   const mine = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src');
   if (!mine) return;
-  let hiddenAt = document.hidden ? Date.now() : 0, asking = false, stale = false;
+  let hiddenAt = document.hidden ? Date.now() : 0, backAt = 0, asking = false, stale = false;
   async function check() {
     if (asking || stale || !navigator.onLine) return;
     asking = true;
@@ -30,14 +31,16 @@ export function watchFresh({ idle, since, onStale, quiet = QUIET }) {
     } catch { /* offline or blocked: the page goes on as it is */ } finally { asking = false; }
   }
   function go() {
-    if (!stale || document.hidden || !idle() || Date.now() - since() < quiet) return;
+    if (!stale || document.hidden || !idle() || (Date.now() - since() < quiet && !(Date.now() - backAt < BACK))) return;
     onStale?.();
     location.reload();
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    if (away > quiet) backAt = Date.now();
     if (stale) go();
-    else if (hiddenAt && Date.now() - hiddenAt > AWAY) check();
+    else if (away > AWAY) check();
   });
   // (a page brought back from the browser's back-forward cache)
   addEventListener('pageshow', (e) => { if (e.persisted) check(); });

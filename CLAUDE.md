@@ -301,6 +301,9 @@ line and again before the PR. The sections under it say why and how; this is wha
     simulated phone that warms up (`node tools/cool-test.mjs`) has fewer late ones with it, no real phone has been tried yet.
   - A circuit saved ready-built was weighed and not made: building Ahvenisto's is some 2 s of the 25 s an old computer is busy after the start, and
     its shapes would be several MB to fetch. What a build asks thousands of times (`near` in `src/world/hml/tarmac.js`) goes over plain typed lists instead.
+- A file that does not come is asked for again (`src/surefetch.js`; `?surefetch=0`; 29 Dec 2026, Martin, in Helsinki: "parts of the city it seems were never built, also car sound was from build 1"). Each file was asked for
+  once and what failed stayed away for the visit: ten lost seconds were a start without a house. The page's own `fetch`, `new Image()` and three.js's loaders ask again by themselves now, for two minutes, so new code needs nothing for it; a
+  worker that fetches imports that file first, a sound's worklet comes by `sureModule`. A 404 stays an answer. `node tools/lost-files-test.mjs [q=city=...]` (dev server, a minute).
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
@@ -2249,6 +2252,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   which metre is the place's own (`src/world/hml/tracklitter.js`: rubber out of the bends off the worn line, stones where cars run wide, earth and turf where they cut in, needles by the
   woods, two faint powder streaks). Another track gives its own list and, for its own things, a file of units and a kind's figures; never a mesh of its own. Only for the eye: no grip,
   no lap knows of it. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
+  Since 29 Dec 2026 (Martin: "the main asphalt road is failry dusty ... reduce it on the asphalt circuit everywhere. add it however to the rallycross parts") a wheel raises an eighth of that dust at
+  most on the circuit's tarmac (`airy`), and the rallycross's gravel has a cloud and small stones of its own (`BED`, `bed` of `createLitter`; `gravelUnder` in `rallycross.js`: on the stretch it shares
+  with the drift loop only for whoever sees gravel there), out of the same pool of puffs. A place with loose gravel off its lap says `bed` the same way; how strong it is anywhere is `BED`.
   Rubber lies as one uneven ridge just outside the line in a turn, thinner on out to the edge, none on the inside, and the dust a wheel raises grows with the way from the line, a tenth by it,
   whole from some 5 m (the same day; he, with pictures: "it usually happens in the outer sides of the ideal line in a turn ... but can be a lot less dramatic", "less intense near the ideal
   line"): both are read off the worn line itself (`low`, `high`, `heap`, `airy` in `tracklitter.js`; `HEAP` how much rubber), so another track with a worn line gets them the same way.

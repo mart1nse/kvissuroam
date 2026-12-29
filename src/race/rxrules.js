@@ -284,12 +284,16 @@ export function rxRules(RX, O = {}) {
   const archRoom = (w) => (w.i >= ARCH_FROM && w.i <= ARCH_TO ? (w.off >= 0 ? FIN_OUT_L : FIN_OUT_R) : 0);
   const FIN = (() => { const i = FINISH_I, l = WL[i] + (FIN_OUT_L || 0), r = WR[i] + (FIN_OUT_R || 1); return [P[i][0] + NX[i] * l, P[i][1] + NZ[i] * l, P[i][0] - NX[i] * r, P[i][1] - NZ[i] * r]; })();
   const TX0 = -NZ[FINISH_I], TZ0 = NX[FINISH_I];     // (the way the course goes at the line: the left turned back)
-  const CPL = CPS.map((i) => ({ seg: across(i), tx: -NZ[i], tz: NX[i] }));
+  // (a checkpoint's line goes on past the borders as far as a lap may go out: at a metre past them one lap in four of Ahvenisto's,
+  // the quick ones wide over the free ground there, passed beside it and had no split at all; Martin, 29 Dec 2026: "i think no splits
+  // in rallycross?". The other stretches of the course it then reaches over are told apart by the car's own place on the lap)
+  const CPL = CPS.map((i) => ({ seg: across(i, FAR_OUT), tx: -NZ[i], tz: NX[i] }));
   const FINISH = FIN;
   function crossed(ax, az, bx, bz) { return cross(ax, az, bx, bz, FIN, TX0, TZ0); }
   // checkpoint k: crossed (the share of the move, or -1), and how many sectors of the lap must be done before it counts
   // (two short of its own: a car that starts a lap near it does not count it)
-  function crossedCp(k, ax, az, bx, bz) { const c = CPL[k]; return cross(ax, az, bx, bz, c.seg, c.tx, c.tz); }
+  // (at: the lap's last place, a point of the course)
+  function crossedCp(k, ax, az, bx, bz, at = CPS[k]) { const c = CPL[k]; if (Math.abs(wrap(at - CPS[k] + N / 2) - N / 2) > 30) return -1; return cross(ax, az, bx, bz, c.seg, c.tx, c.tz); }
   const cpSecs = (k) => Math.floor((wrap(CPS[k] - FINISH_I) / N) * SECTORS) - 2;
   const lapDone = (st) => st.secs >= SECTORS - 1;
   // The RALLYCROSS spawn (Martin 8 Dec 2026 19:05, his screenshot: "lets change the rallycross spawn point here, in this

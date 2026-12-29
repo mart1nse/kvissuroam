@@ -68,8 +68,10 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           # Ahvenisto's rallycross (Martin 26 Dec 2026: "Ahven rallycross, add ideal worn line"): eight drives of it by then, so mostly made up
           # by tools/fin/ahvenisto-rx-line.py, which lays those in (`CITY=hameenlinna TRACK=rx node tools/race/lap-lines.mjs fetch`)
           'ahvrx': ('src/race/ahvrx.json', 'public/data/hml/ahvrx-line.json', '/mnt/project-files/finland/ahvenisto-rx-lines', 2.2, 0.3, 70, 0.02),
-          # Helsinki Thunder (24 Dec 2026), made up the same way by tools/hel/thunder/line.py; drawn by src/world/hel/thunderline.js
-          'thunder': ('src/race/thunder.json', 'public/data/hel/thunder-line.json', '/mnt/project-files/thunder-lines', 1.6, 0.5, 200, 0.02),
+          # Helsinki Thunder: made up at first (24 Dec 2026), from the drives players have logged since 29 Dec (Martin, asked whether to bake
+          # them: "perhaps yes use it"; `CITY=helsinki node tools/race/lap-lines.mjs fetch`). Run it by tools/hel/thunder/line.py, which
+          # puts the grid's launches on it; drawn by src/world/hel/thunderline.js
+          'thunder': ('src/race/thunder.json', 'public/data/hel/thunder-line.json', '/mnt/project-files/thunder-lines', 1.6, 0.5, 200, 0.2),
           # Biķernieki in Riga (24 Dec 2026), made up the same way by tools/riga/bikernieki/line.py; drawn by src/world/riga/bikernieki.js
           'bikernieki': ('src/race/bikernieki.json', 'public/data/riga/bikernieki-line.json', '/mnt/project-files/bikernieki-lines', 1.6, 0.5, 230, 0.02),
           # the rallycross track inside it (27 Dec 2026), made up by tools/riga/bikernieki/rx/line.py; drawn by src/world/riga/bikernieki.js
@@ -90,7 +92,9 @@ SKIP = {'rocket'}
 # the ideal line alone (Martin 29 Dec 2026: "let audru have more ideal line baked in. like ahvenisto but not quite like the drift
 # part"): only finished laps within this much of their car's best. Everybody's laps, slow ones and those given up, wore Audru's
 # whole width a little and no groove stood out of it
-QUICK = {'audru': 1.07}.get(TRACK)
+QUICK = {'audru': 1.07, 'thunder': 1.1}.get(TRACK)
+# (and only drives from then on: before its launch Thunder's walls could be ridden for a quicker lap, and its line went along them)
+SINCE = {'thunder': '2026-12-26T21:30'}.get(TRACK, '')
 TAPER_M = 45.0
 QUARTER_M = 402.336
 FADE_TO = 1.0
@@ -105,9 +109,10 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
         'rav4': (2.69, 0.42, 1.605, None), 'passat': (2.703, 0.38, 1.499, None), 'mazda6': (2.75, 0.4, 1.59, None),
         'bz4x': (2.85, 0.5, 1.605, None), 'f40': (2.45, 0.58, 1.6, (0.245, 0.335)), 'cgt': (2.73, 0.58, 1.587, (0.265, 0.335)),
         'audi200': (2.687, 0.41, 1.511, None), 'm3': (2.761, 0.5, 1.539, (0.245, 0.265)), 'impreza': (2.52, 0.43, 1.49, (0.235, 0.235)),
-        'focus': (2.615, 0.45, 1.55, (0.225, 0.225)), 'rocket': (2.65, 0.52, 1.64, (0.245, 0.325)), 'bus': (5.95, 0.62, 1.98, (0.275, 0.55)),
+        'e61': (2.886, 0.49, 1.57, (0.245, 0.275)), 'focus': (2.615, 0.45, 1.55, (0.225, 0.225)), 'rocket': (2.65, 0.52, 1.64, (0.245, 0.325)), 'bus': (5.95, 0.62, 1.98, (0.275, 0.55)),
         'lfa': (2.605, 0.52, 1.57, (0.265, 0.305)), 'murcielago': (2.665, 0.58, 1.665, (0.245, 0.335)), 'gt3rs': (2.457, 0.6, 1.606, (0.275, 0.335))}
 
+TIGHT = TRACK == 'thunder'   # (its hairpins are driven at the wall: to_band, squeeze)
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
 E = 20.0 if TRACK == 'drag' else 9.0 if TRACK in ('rx', 'sm', 'ahvrx') else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
@@ -135,7 +140,7 @@ if TRACK == 'drag':
 # worn grid is drawn there: the line as a band, about half the track's area.
 # (Audru from 10 Dec 2026, 761 drives: the whole track and its run-offs faintly worn, 67 % of the band's grid; over the
 # 30th percentile, 22 %: the line itself, unbroken round the lap, and less than half the old band's quads for a phone)
-FLOOR_PCT = float(os.environ.get('FLOOR', 45 if TRACK == 'velo' else 30)) if TRACK in ('velo', 'audru', 'rapla', 'ahvenisto') else 0
+FLOOR_PCT = float(os.environ.get('FLOOR', 45 if TRACK == 'velo' else 30)) if TRACK in ('velo', 'audru', 'rapla', 'ahvenisto', 'thunder') else 0
 OFF = 4.0                    # a drive is off the lap where its middle is this far past the lap's half width (Pirita 2.5 until 1 Dec)
 # wear counted only where the car's middle was on hard ground (replay flag 4)? Not on Pirita since 1 Dec 2026: its kerbs'
 # footways and its cuts are grass to the map's grid, so the footways and cut corners got none; the game draws worn soil
@@ -151,7 +156,7 @@ LEAD_M, LEAD_SL = 6.0, 0.5   # a mark reaches back up to LEAD_M before its slide
 FADE_IN, FADE_OUT = 12.0, 5.0   # metres a mark grows over from its start, and dies over before its end
 # pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
 LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
-LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rapla', 'rx', 'sm', 'ahvrx')   # (not the drag strip: there the launches are the point; the velodrome's
+LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rapla', 'rx', 'sm', 'ahvrx', 'thunder')   # (not the drag strip: there the launches are the point; the velodrome's
                                   # race starts from its grid and pulling away after a spin leave none, as on Pirita)
 COARSE, CAND = 8, 3          # to_lap: every COARSE-th lap point looked at first, the CAND nearest of them searched round
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)
@@ -160,6 +165,7 @@ PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is
 def load(d):
     p = os.path.join(d, 'runs.ndjson')
     runs = [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+    runs = [r for r in runs if r['at'] >= SINCE]
     return quick(runs) if QUICK else runs
 
 
@@ -235,7 +241,20 @@ def to_band(x, z):
     s, _, i = to_lap(x, z)
     cx, cz = centre(s); tx, tz = frame(s)
     ex, ez = x - cx, z - cz
+    if TIGHT:
+        # (on till the place lies straight across the frame there: on the inside of a hairpin the nearest piece of the lap
+        # jumps from one side of the bend to the other, and one step left a hole in the line at its apex)
+        for _ in range(12):
+            s = np.mod(s + np.clip(0.6 * (ex * tx + ez * tz), -2, 2), LEN)
+            cx, cz = centre(s); tx, tz = frame(s); ex, ez = x - cx, z - cz
+        return s, ex * -tz + ez * tx, i
     return np.mod(s + ex * tx + ez * tz, LEN), ex * -tz + ez * tx, i
+
+
+def squeeze(s, d):
+    """how long a metre of the lap is d metres right of its line: under 1 on the inside of a bend, where as much rubber lies on less road"""
+    (ax, az), (bx, bz) = frame(s - 1), frame(s + 1)
+    return np.clip(1 - d * wrap(np.arctan2(bz, bx) - np.arctan2(az, ax)) / 2, 0.3, 2)
 
 
 def to_lap(x, z, hint=None):
@@ -330,6 +349,10 @@ def merge(runs):
             lz = launches(D); D[lz, 3] = 0; D[lz, 4] = 0                    # (no slide: wheelspin pulling away leaves nothing)
         # which metres of the lap it drove (on the lap)
         cov = np.zeros(rows, bool); cov[np.clip((s[on] / DS).astype(int), 0, rows - 1)] = True
+        if TIGHT:
+            # (nor is the metre of a hairpin's apex it was never nearest to one it did not drive)
+            for a, b in zip(s[:-1][on[1:] & on[:-1]], s[1:][on[1:] & on[:-1]]):
+                if 1 < b - a < 25: cov[int(a / DS):int(b / DS) + 1] = True
         cover += blur1(cov.astype(float), 3.0, DS, 0, True) > 0.3
         brake = D[:, 7] > 0.5; hard = D[:, 8] > 0.5
         for wn, (wx, wz, sl, tyre) in enumerate(wheels(D, r['car'])):
@@ -337,6 +360,7 @@ def merge(runs):
             step = np.r_[np.hypot(np.diff(wx), np.diff(wz)), 0]
             ok = on & (hard if HARD_ONLY else True) & (step < 3) & (np.abs(wd) < E)
             w = step * (ROLL + BRAKE * brake + SLIDE * sl)
+            if TIGHT: w = w / squeeze(ws, wd)
             ri = np.clip((ws / DS).astype(int), 0, rows - 1); ci = np.clip(np.round((wd + E) / DD).astype(int), 0, cols - 1)
             np.add.at(wear, (ri[ok], ci[ok]), w[ok])
             # its marks: where it slid, a ribbon of [i, x, z, width, strength] points
@@ -399,14 +423,14 @@ def quick(runs):
     """the finished laps within QUICK of their car's best among these"""
     best = {}
     for r in runs:
-        if not r.get('part'): best[r['car']] = min(best.get(r['car'], 1e9), r['ms'])
-    return [r for r in runs if not r.get('part') and r['ms'] <= best[r['car']] * QUICK]
+        if not r.get('part') and r['car'] not in SKIP: best[r['car']] = min(best.get(r['car'], 1e9), r['ms'])
+    return [r for r in runs if not r.get('part') and r['car'] in best and r['ms'] <= best[r['car']] * QUICK]
 
 
 def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
-    key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + inspect.getsource(launches) + repr(CARS) +
+    key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + inspect.getsource(launches) + inspect.getsource(to_band) + repr(CARS) +
                         repr([FADE_TO, TOP_PCT, OD, OPEN, LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
@@ -445,7 +469,7 @@ def pick(marks, meta, rows, cover):
 
 # (and no stretch of it so faint that the groove breaks off: where cars spread out, on a straight, its darkest is lifted to
 # EVEN[0] + EVEN[1] of itself, over EVEN_M metres along; Ahvenisto's stands at 0.5 to 0.8 all round)
-EVEN = {'audru': (0.5, 0.42)}.get(TRACK)
+EVEN = {'audru': (0.5, 0.42), 'thunder': (0.5, 0.42)}.get(TRACK)
 EVEN_M = 12.0
 
 
@@ -460,6 +484,8 @@ def band(W):
     if FLOOR_PCT:
         # (only the wear over the track's ordinary level: the line itself, the rest of the track left clean)
         floor = float(np.percentile(W[W > 0.05], FLOOR_PCT))
+        # (where the cars spread out over a wide road there is less of it everywhere: the floor goes down with it, or the line breaks off)
+        if TIGHT: floor = np.minimum(floor, 0.6 * blur1(W.max(1), EVEN_M, DS, 0, True))[:, None]
         return even(1 - np.exp(-K * np.maximum(0, W - floor) / (top - floor))), top
     return 1 - np.exp(-K * W / top), top
 

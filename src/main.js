@@ -100,6 +100,8 @@ import { createSigns } from './world/signs.js';
 import { createFuelStations } from './world/fuel.js';
 import { createStores } from './world/stores.js';
 import { createSkidMarks } from './skidmarks.js';
+import { COVER } from './world/tln/coverfile.js';
+import { createGroundTone } from './world/groundtone.js';
 import { createCarShade } from './cars/carshade.js';
 import { PAVE_FILM, STONE_3D, stoneAt, stoneDepth } from './world/stone3d.js';
 import { FEET } from './world/feet.js';
@@ -779,7 +781,8 @@ function lookFlow(dt, who) {
   else if (d < 0.6) look.flow(ex, ey, len, camera.aspect, 0.5, 0.5, 0, 0);
   else look.flow(ex, ey, len, camera.aspect, flowP.x / d * P[0] * 0.5 + 0.5, flowP.y / d * P[5] * 0.5 + 0.5, 2.6 / d * P[0] * 0.5, 2.6 / d * P[5] * 0.5);
   // (the lens blur's focus: the car's middle; from the car itself, the road some way ahead)
-  look.focus(eyeOn && mode === 'drive' ? 14 : Math.max(2, d));
+  if (drone?.tele > 0.01) look.focus(drone.sight, drone.tele);      // (through the drone's long lens: on what it looks at)
+  else look.focus(eyeOn && mode === 'drive' ? 14 : Math.max(2, d));
 }
 // The sun in the frame, for its shafts through the trees (the finish's `sun`, src/look.js; Martin, 14 Dec 2026, of the
 // options offered: "all of these seem needed too"): where the sky's sun is as the camera sees it, and how much the
@@ -3483,6 +3486,7 @@ async function boot() {
     const a = ctl === pads.state ? pads.active : null;
     return a ? `${buttonName(a.gp, a.prof.btn.boost)} THRUST · ${buttonName(a.gp, a.prof.btn.flip)} FLIP` : 'SHIFT THRUST · X FLIP';
   } });
+  world.greenAt = createGroundTone(renderer, terrain, COVER).greenAt;      // (how green the ground is where a tyre marks it)
   skids = createSkidMarks(world, { phone: isTouch || !!xlow });
   if (CAR_SHADE) carShade = createCarShade(scene, { phone: isTouch });
   if (carShade && TARTU) carShade.also.push(janese.bmw);

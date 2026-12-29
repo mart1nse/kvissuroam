@@ -104,9 +104,12 @@ function tuftShape(blades, spread = 1, tip = 1, tall = 1) {
 // tip: how much lighter a blade's tip is than its foot and how much it glows with the sun behind it (1; under 1 the
 // blades sit into the ground's colour, the Audru circuit's); blades: a tuft's blades (10, a phone's 8); tall: their height.
 // own: the blades keep their green where a place's paint goes pastel (src/world/pastel.js: a meadow is not paint).
+// y(x, z): the ground's height, for a lap longer than the map loaded round the car as it is built. Without it the far part's blades stand on the
+// coarse far ground, up to a metre in the air (Biķernieki; Martin, 29 Dec 2026: "some grass in the air").
 // green: only where the picture's ground is not pale (Majoraadi's pale worn verges, the drag strip's pale shoulders beside
 // the runway: blades of their colour stood like frost on them).
-export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false, tint = null, tip = 1, blades = 0, tall = 1, own = false } = {}) {
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false, tint = null, tip = 1, blades = 0, tall = 1, own = false, y = null } = {}) {
+  const ground = y || ((x, z) => world.heightAt(x, z));
   const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
   // the ground's colours: asked for first, waited for without holding the frame, decoded off the page
   // (createImageBitmap) and read off a canvas a strip a step (Majoraadi's megapixel read in one go was 10 ms)
@@ -235,7 +238,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           if (world.surfaceAt(x + nx * far, z + nz * far) !== 0) continue;
           if (ok && !ok(x, z)) continue;
           under(x, z, shade);
-          list.push(x, world.heightAt(x, z) + lift - 0.005, z, yaw, size, size * (0.8 + rnd() * 0.45), c.r, c.g, c.b);
+          list.push(x, ground(x, z) + lift - 0.005, z, yaw, size, size * (0.8 + rnd() * 0.45), c.r, c.g, c.b);
         }
         if (jobs.late()) yield;
       }
@@ -261,7 +264,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         const x = cx + rnd() * CELL, z = cz + rnd() * CELL, size = 1 + rnd() * 0.6, yaw = rnd() * 6.283, tall = 0.8 + rnd() * 0.45, shade = TONE * (0.84 + rnd() * 0.3);
         if (!inside(x, z) || !grass(x, z) || !grass(x + eps, z) || !grass(x - eps, z) || !grass(x, z + eps) || !grass(x, z - eps)) continue;
         under(x, z, shade);
-        list.push(x, world.heightAt(x, z) + lift - 0.005, z, yaw, size, tall, c.r, c.g, c.b);
+        list.push(x, ground(x, z) + lift - 0.005, z, yaw, size, tall, c.r, c.g, c.b);
       }
       if (!list.length) continue;
       const im = thinned(wide, mat, list);

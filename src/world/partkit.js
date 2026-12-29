@@ -17,7 +17,10 @@ const N = 11;                                    // figures an item: unit, x, y,
 // ------------------------------------------------------------------ the one material
 const VERT = `
   attribute vec4 aCol; attribute vec4 aIn; attribute vec2 aShade;
-  flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;`;
+  attribute vec4 aBar;
+  flat varying vec3 vPCol; flat varying vec3 vBar; varying vec2 vShadeAt; varying float vGone; varying vec4 vPP;
+  #define vLit vBar.z
+`;
 // A sheet of netting or of thin bars (tools/prn/blender/fences.py WEAVES), for a kit that says `weave`: the wires' share of
 // each pixel (each line drawn at least a pixel wide and as much fainter), left out by a screen pattern, gone by 60 m
 export const WIRE = `
@@ -32,6 +35,54 @@ const WOVEN = `
           float wv = vWeave > 2.5 ? wire(vPP.x, 0.125, 0.018) : vWeave > 1.5 ? max(wire(vPP.x + vPP.y, 0.075, 0.0045), wire(vPP.x - vPP.y, 0.075, 0.0045)) : max(wire(vPP.x, 0.05, 0.005), wire(vPP.y, 0.2, 0.009));
           if (wv * (1.0 - smoothstep(28.0, 60.0, vWeaveD)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.94 + 0.04) discard;
         }`;
+// The upright bars of a balcony's or a window's railing are one sheet too, in every kit (29 Dec 2026, Martin: "some flickering in riga"): bars of 14 mm a hand
+// apart, seen along the street, stand a pixel from one another, so each frame hit them in other places and dark stripes ran over the railing. The program works out
+// how much of a pixel is bar, and as they close up goes over to their mean. By the unit's name, in m of it: along x ('x') or z, the first bar's middle,
+// the way to the next, how many, how wide and how deep a bar is, the plane they stand in, from and to what height. The baked bars themselves are left out (`sheeted`).
+const BARS = {
+  rail: [['x', -0.47, 0.94 / 9, 10, 0.014, 0.014, 0.07, 0.09, 0.98]],
+  balcRail: [['x', -1.48, 2.96 / 23, 24, 0.018, 0.005, 1.1175, 0.1, 1.0]],
+  balcony: [['x', -1.195, 2.39 / 16, 17, 0.02, 0.01, 0.895, 0.1, 0.94], ['z', 0.06, 0.145, 6, 0.02, 0.01, -1.195, 0.1, 0.94], ['z', 0.06, 0.145, 6, 0.02, 0.01, 1.195, 0.1, 0.94]],
+};
+const BARRED = `
+        if (vBar.x != 0.0) {
+          float bp = (vBar.x > 0.0 ? vPP.x : vPP.z) - vBar.y, bt = abs(vBar.x), bd = max(fwidth(bp), 1e-5), bw = min(vPP.w, bt), bg = abs(bp - bt * floor(bp / bt + 0.5));
+          float bs = clamp(min(bg + bd * 0.5, bw * 0.5) - max(bg - bd * 0.5, -bw * 0.5), 0.0, bd) / bd;
+          if (mix(bs, bw / bt, smoothstep(0.3, 0.65, bd / bt)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.94 + 0.04) discard;
+        }`;
+// (a unit's corners with its bars taken out and a sheet in their place, both sides of it; `from` the first corner of the sheets)
+function sheeted(list, { pos, nor, col, at }, n) {
+  const drop = new Uint8Array(n / 3), sheets = [], M = 0.005;
+  for (const [axis, first, step, count, wide, deep, plane, y0, y1] of list) {
+    const a = axis === 'x' ? 0 : 2, c = 2 - a;
+    let one = -1;
+    for (let t = 0; t < n; t += 3) {
+      let lo = 1e9, hi = -1e9, bot = 1e9, top = -1e9, off = 0;
+      for (let i = t * 4; i < t * 4 + 12; i += 4) { const p = pos[i + a] * M, y = pos[i + 1] * M; lo = Math.min(lo, p); hi = Math.max(hi, p); bot = Math.min(bot, y); top = Math.max(top, y); off = Math.max(off, Math.abs(pos[i + c] * M - plane)); }
+      const mid = ((lo + hi) / 2 - first) / step;
+      if (top - bot > 0.5 && bot > y0 - 0.02 && top < y1 + 0.02 && hi - lo < wide + 0.006 && off < deep / 2 + 0.006 && Math.abs(mid - Math.round(mid)) * step < wide / 2 + 0.004) { drop[t / 3] = 1; if (one < 0) one = t; }
+    }
+    if (one >= 0) sheets.push({ a, c, one, first, step, wide, deep, plane, y0, y1, p0: first - wide / 2, p1: first + step * (count - 1) + wide / 2 });
+  }
+  if (!sheets.length) return null;
+  const from = (n / 3 - drop.reduce((q, v) => q + v, 0)) * 3, N = from + sheets.length * 12;
+  const out = { pos: new Int16Array(N * 4), nor: new Int8Array(N * 4), col: new Uint8Array(N * 4), at: new at.constructor(N * 2) }, bar = new Float32Array(N * 4);
+  const take = (i, o) => { for (let q = 0; q < 4; q++) { out.pos[o * 4 + q] = pos[i * 4 + q]; out.nor[o * 4 + q] = nor[i * 4 + q]; out.col[o * 4 + q] = col[i * 4 + q]; } out.at[o * 2] = at[i * 2]; out.at[o * 2 + 1] = at[i * 2 + 1]; };
+  let o = 0;
+  for (let i = 0; i < n; i++) if (!drop[(i / 3) | 0]) take(i, o++);
+  for (const s of sheets) for (const side of [1, -1]) {
+    // (round the side it is seen from: x to z goes the other way about y than z to x)
+    const turn = (s.a === 0 ? 1 : -1) * side;
+    for (const [e, y] of turn > 0 ? [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] : [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]) {
+      take(s.one, o);
+      out.pos[o * 4 + s.a] = Math.round((e ? s.p1 : s.p0) / M); out.pos[o * 4 + 1] = Math.round((y ? s.y1 : s.y0) / M); out.pos[o * 4 + s.c] = Math.round(s.plane / M);
+      out.nor[o * 4 + s.a] = out.nor[o * 4 + 1] = 0; out.nor[o * 4 + s.c] = 127 * side;
+      bar.set([s.a === 0 ? s.step : -s.step, s.first, s.wide, s.deep], o * 4);
+      o++;
+    }
+  }
+  return { ...out, bar, n: N, from };
+}
 // What hangs in the street moves with the page's one wind (src/world/wind.js; Martin, 26 Dec 2026, of twenty things for Riga: "5", one wind through
 // trees, flags, awnings and leaves): the strip of cloth along an awning's edge ripples, a shop sign swings on its bracket. A byte a corner says how
 // far, made as the unit is read; the other units have none, and an attribute that is not there is 0. By the unit's name, or
@@ -62,19 +113,26 @@ function material(ao, weave, neon) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VERT}${WINDY ? `attribute float aSway;${WIND_GLSL}` : ''}${weave ? 'flat varying float vWeave; varying float vWeaveD;' : ''}${neon ? 'flat varying float vNeon;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 pc = mix(aIn.rgb, aCol.rgb, step(0.5, aCol.a));
-        vLit = step(0.5, aCol.a) * step(aCol.a, 0.998);
-        vPCol = pc * pc * (0.68 + 0.32 * pc); vShadeAt = aShade; vPP = position * 0.005;      // (aShade under nothing: a far form's corner, its own light)
+        vBar = vec3(aBar.xy, step(0.5, aCol.a) * step(aCol.a, 0.998));
+        vPCol = pc * pc * (0.68 + 0.32 * pc); vShadeAt = aShade; vPP = vec4(position * 0.005, 0.0);      // (aShade under nothing: a far form's corner, its own light)
         ${neon ? 'vNeon = step(0.3, aCol.a) * step(aCol.a, 0.5);' : ''}
+        if (aBar.x != 0.0) {                                                    // (how wide a bar stands before the eye: its side is seen too, the more the flatter one looks along the railing)
+          vec3 bv = cameraPosition - (instanceMatrix * vec4(position, 1.0)).xyz;
+          bv = vec3(dot(instanceMatrix[0].xyz, bv) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 0.0, dot(instanceMatrix[2].xyz, bv) / dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz));
+          bv.xz = abs(aBar.x > 0.0 ? bv.xz : bv.zx);
+          vPP.w = aBar.z + aBar.w * min(bv.x / max(bv.z, 1e-4), 20.0);
+        }
         float rch = aIn.a * 510.0;
         vGone = smoothstep(rch * 0.86, rch, distance(instanceMatrix[3].xyz, cameraPosition));
         ${weave ? 'vWeave = aCol.a < 0.5 && aCol.r < 0.5 ? floor(aCol.r * 255.0 + 0.5) : 0.0; vWeaveD = distance((instanceMatrix * vec4(position.xyz, 1.0)).xyz, cameraPosition);' : ''}${WINDY ? SWAYS : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;
+        flat varying vec3 vPCol; flat varying vec3 vBar; varying vec2 vShadeAt; varying float vGone; varying vec4 vPP;
+        #define vLit vBar.z
         uniform sampler2D tShade;${neon ? 'flat varying float vNeon;' : ''}${weave ? `${WEAVE} varying float vWeaveD;` : ''}
         float pR(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
       .replace('#include <color_fragment>', `
-        if (vGone > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vGone) discard;${weave ? WOVEN : ''}
-        diffuseColor.rgb = vPCol * (0.93 + 0.1 * pR(floor(vPP * 23.0)) * (1.0 - smoothstep(0.0, 0.05, fwidth(vPP.x) + fwidth(vPP.y))));
+        if (vGone > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vGone) discard;${BARRED}${weave ? WOVEN : ''}
+        diffuseColor.rgb = vPCol * (0.93 + 0.1 * pR(floor(vPP.xyz * 23.0)) * (1.0 - smoothstep(0.0, 0.05, fwidth(vPP.x) + fwidth(vPP.y))));
         ${ao ? 'diffuseColor.rgb *= vShadeAt.x < 0.0 ? -vShadeAt.x : mix(0.28, 1.0, texture2D(tShade, vShadeAt).r);' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vPCol * vec3(0.95, 0.72, 0.42) * vLit;${neon ? '\n        totalEmissiveRadiance += vPCol * 1.7 * vNeon;' : ''}`);      // (a lantern's glass; a neon's tube)
@@ -139,7 +197,8 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     const dv = new DataView(got.buf), mat = material(got.tex, weave, neon), fars = farForms(got.far, got.buf.byteLength);
     // (one unit's corners from byte `o` of a file, as a piece of copies with room for `cap`)
     const piece = (dv, o, n, k, cap, far) => {
-      const { pos, nor, col, at } = corners(dv, o, n, far);
+      const got = corners(dv, o, n, far), bars = BARS[units[k][0]] && !far ? sheeted(BARS[units[k][0]], got, n) : null, { pos, nor, col, at } = bars || got;
+      if (bars) n = bars.n;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 4));
       g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
@@ -147,6 +206,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       g.setAttribute('aShade', new THREE.BufferAttribute(at, 2, true));
       const sway = WINDY && SWAY[units[k][7] ?? units[k][0]];
       if (sway) g.setAttribute('aSway', new THREE.BufferAttribute(swayOf(sway, pos, n), 4, true));
+      if (bars) g.setAttribute('aBar', new THREE.BufferAttribute(bars.bar, 4));
       const inst = new THREE.InstancedBufferAttribute(new Uint8Array(cap * 4), 4, true);
       inst.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('aIn', inst);
@@ -163,10 +223,10 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       haze.inAside(m, false);
       // (the houses go into a piece of copies the nearest first, so the ones that can cast into the shadow box lead it: the
       // shadow pass draws those alone. All balconies within 190 m were 49 thousand triangles in it at Mai, Pärnu, 22 Dec 2026)
-      const kit = { m, cap, inst, places, reach: farthest(pos, n), n: 0, lead: 0, shade: 0, all: 0, far: null };
+      const kit = { m, cap, inst, places, reach: farthest(pos, n), n: 0, lead: 0, shade: 0, all: 0, far: null, bars: !!bars };
       if (m.castShadow) {
-        m.onBeforeShadow = () => { kit.all = m.count; m.count = Math.min(kit.all, kit.shade); };
-        m.onAfterShadow = () => { m.count = kit.all; };
+        m.onBeforeShadow = () => { kit.all = m.count; m.count = Math.min(kit.all, kit.shade); if (bars) g.setDrawRange(0, bars.from); };      // (a sheet's shade would be a board's)
+        m.onAfterShadow = () => { m.count = kit.all; if (bars) g.setDrawRange(0, Infinity); };
       }
       all.push(kit);
       return kit;
@@ -175,7 +235,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       const n = dv.getUint32(o, true), cap = roomOf(k), far = fars.get(k);
       o += 4;
       const kit = cap ? piece(dv, o, n, k, cap, false) : null;
-      if (kit && far) kit.far = piece(far.dv, far.o, far.n, k, cap, true);
+      if (kit && far && !kit.bars) kit.far = piece(far.dv, far.o, far.n, k, cap, true);
       kits.push(kit);
       o += n * 20;
       if (jobs.late()) yield;

@@ -945,6 +945,8 @@ enough to make that happen at DRIVE.
   another's place asks `warm.holding`; a long program that only some places have is made behind the first bar (`addKindProbe` in `src/warmkinds.js`, as the recipe houses'); a small one of
   a pass's own is made where the pass is made, not at its first drawing (`src/rays/canopy.js`), or it stands in the queue behind the long ones.
   `node tools/first-use-test.mjs [q=city=...] [jump=<spot>] [glb=1000]` (dev server, a minute) plays such a computer and allows no stop.
+- Upright bars in a railing are one sheet, not shapes, in every city (29 Dec 2026, Martin, of Riga's windows: "some flickering"): bars of 14 mm a hand apart stand a pixel from one another as one looks along the
+  street, so each frame hit others and dark stripes ran over them. `BARS` in `src/world/partkit.js` says where a unit's bars stand; the program goes over to their mean as they close up. A new railing in a house kit gets its line there.
 - What a lower level keeps of the tracks' small pieces (`PIECE_FX` in `src/world/rpl/grassfx.js`, set in `applyFx`; the same day): LOW drew
   473 thousand triangles at KART's start where HIGH draws 592. The wood floor's ferns, bilberry and scrub at every city's laps are
   seven tenths and under half of themselves on the lower rungs (`thin` in `woodfloor.js`: a piece's plants stand in a mixed order,
@@ -3229,6 +3231,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   each of them by `lower.py`, `ends.py` (with `spans`, `through`, `joints`, `feet`) and `clear.py`, the photo and what stands below by `underdecks.py`, whose `roads` ALWAYS runs last after anything
   that writes `vectors.json` (`tools/riga/parts/rails.md`). A lip, a hump or a wall at a bridge is mended there. `node tools/overpass-test.mjs city=riga --drive` and `--onoff [x z radius]` (no
   browser; any city) say what is left; then the river's bridges and `bastejkalns` are baked again.
+- No pits in its paving (29 Dec 2026, Martin: "some flickering in riga"): the height scan looks down the stairs of underpasses, and the paving sank into them by up to 3 m, dark patches that came and went before a car.
+  After a new bake of its squares or `pave.py`: `python3 tools/riga/pits.py` (a minute), then `street_bumps.py city=riga`.
 - Where car people meet (he: "Oh and car underground culture hotspots too"): ten places, recipes `tools/riga/blender/cars_*.py` over `meetkit.py` and `carkit.py`, and four cars of Riga's own past
   (`raf977`, `raf2203`, `raf2203a`, `volga`), parked only. Real places and invented words: no club's name, no person, no maker's badge.
 - Driven through for bumps, walls and holes on 27 Dec 2026 (Martin: "do extensive testing on all latvia"): `node tools/street-drive-test.mjs city=<folder>` (any city, no page, minutes) takes the 190E along every street both ways

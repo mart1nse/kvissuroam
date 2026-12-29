@@ -7,6 +7,10 @@
 // takes it as rubber; grass, gravel and dirt (a cut, a run wide) as worn soil, lighter. The kerbs lie 4.5 cm up, but the band
 // and the marks are depth-tested 10 cm higher than they lie (the same materials and shader programs as Pirita's), so they
 // darken the kerbs too. Each stretch is kept once built (drop Infinity): a hotlap builds nothing after its first lap.
+//
+// The groove itself since 29 Dec 2026 (Martin: "let audru have more ideal line baked in. like ahvenisto but not quite like the drift
+// part"): baked from the quickest laps of each car alone (QUICK, EVEN in the bake), unbroken round the lap and darker (0.5 for 0.6),
+// the tyre marks as light as they were.
 import LAP from '../../race/audru.json';
 import { DATA } from '../../city.js';
 import { createLapLine } from '../../race/lapline.js';
@@ -26,6 +30,6 @@ export function createAudruLine(group, world) {
   return createLapLine(group, {
     lap: LAP, url: `${DATA}audru-line.json`, label: 'audru line',
     y: (x, z) => world.heightAt(x, z), share, soil, ready: (x, z) => world.ready(x, z),
-    rubber: [0.6, 0.6, 0.62], tyre: [0.56, 0.56, 0.58], drop: Infinity,
+    rubber: [0.5, 0.5, 0.53], tyre: [0.56, 0.56, 0.58], core: 1.2, drop: Infinity,
   });
 }

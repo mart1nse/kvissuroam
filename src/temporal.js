@@ -290,9 +290,12 @@ void main() {
   // whose stones differ as much as a soft shade does, the bounds below let it stay behind for some frames, a step for each.
   // (its mean round here, by four filtered reads; not across an edge, 1 - z being one over the distance. The four stand half a pixel
   // of the kept picture off: a wider four takes the finest stripes for their opposite, the correction then sharpens them a little more each
-  // frame, and the road was a shimmering weave. And a small difference is a stone's, not a shade's: left alone, or the stones go soft)
+  // frame, and the road was a shimmering weave. And a small difference is a stone's, not a shade's: left alone, or the stones go soft.
+  // How small goes by how much the nine pixels here differ (rel): under the moon a car's whole shadow is less than a gritty road's stones
+  // by day, and by one fixed bound its old edges lay across Malmi's runway behind the car, a slanted step for each frame)
   if (onCar < 0.5 && 1.0 - z < 1.12 * (1.0 - zf)) {
-    float k = shadeBy(v), least = 0.15, whole = 0.4;
+    float rel = sqrt(max(m2.x - m1.x * m1.x, 0.0)) / max(m1.x, 0.02);
+    float k = shadeBy(v), least = min(0.15, 0.01 + 0.4 * rel), whole = min(0.4, 0.03 + rel);
     #ifdef SOAKED
     float m = uSoak > 0.0 ? mirrored(v) : 0.0;
     if (m > 0.0) { k = max(k, m); least = 0.03; whole = 0.12; }

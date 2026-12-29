@@ -3319,6 +3319,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   kept picture let it through: round a car that drives the kept picture is brought to the mean it has now first (`shadeBy` in `src/temporal.js`). So a new
   light or shade that goes along with something over the ground wants its place in `shadeBy`. To judge such a thing: the drive's last frame
   beside the same moment held still for some 14 frames, both blurred a little and their contrast drawn out.
+  What counts as a shade there goes by how gritty the road looks just there, not by one fixed bound (29 Dec 2026; Martin, at 200 km/h on Malmi: "a bit blocky and not smooth", "a touch
+  of diagonals": under the moon a car's whole shadow is a smaller step than the stones by day). So whatever is judged by how much it differs is looked at in Finland's light too.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
   Each tyre has a dark foot of its own in it (Martin, 23 Dec 2026, of the M3 at Ahvenisto: "the tire looks as if it is somewhat in the

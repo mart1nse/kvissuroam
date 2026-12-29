@@ -2252,6 +2252,9 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   which metre is the place's own (`src/world/hml/tracklitter.js`: rubber out of the bends off the worn line, stones where cars run wide, earth and turf where they cut in, needles by the
   woods, two faint powder streaks). Another track gives its own list and, for its own things, a file of units and a kind's figures; never a mesh of its own. Only for the eye: no grip,
   no lap knows of it. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
+  Since 29 Dec 2026 (Martin: "the main asphalt road is failry dusty ... reduce it on the asphalt circuit everywhere. add it however to the rallycross parts") a wheel raises an eighth of that dust at
+  most on the circuit's tarmac (`airy`), and the rallycross's gravel has a cloud and small stones of its own (`BED`, `bed` of `createLitter`; `gravelUnder` in `rallycross.js`: on the stretch it shares
+  with the drift loop only for whoever sees gravel there), out of the same pool of puffs. A place with loose gravel off its lap says `bed` the same way; how strong it is anywhere is `BED`.
   Rubber lies as one uneven ridge just outside the line in a turn, thinner on out to the edge, none on the inside, and the dust a wheel raises grows with the way from the line, a tenth by it,
   whole from some 5 m (the same day; he, with pictures: "it usually happens in the outer sides of the ideal line in a turn ... but can be a lot less dramatic", "less intense near the ideal
   line"): both are read off the worn line itself (`low`, `high`, `heap`, `airy` in `tracklitter.js`; `HEAP` how much rubber), so another track with a worn line gets them the same way.

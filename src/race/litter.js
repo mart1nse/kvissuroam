@@ -24,6 +24,8 @@
 // itself how many of it are ever round a car (`cap`), and then, whenever wanted (a job's step for some hundreds):
 //   const h = litter.add(bits);  ...  litter.drop(h);
 // `most`: how many bits a frame may set off (26; more for leaves: each is some microseconds, the ground's height where it comes down).
+// A bed of loose gravel off the lap (Ahvenisto's rallycross): `bed(x, z)` says how much of it lies there, 0 none, and `puffs` more places for the cloud a car
+// draws over it than the few that a road's edge wants. It needs `fine` too, whose picture and program the puffs are.
 // And the wind that is there without a car (src/world/wind.js): `litter.breeze(gustAt, way)` once a frame lifts a few light ones where a gust passes,
 // `litter.fall(kind, x, y, z, tint, ux, uz)` lets one down from up in a tree.
 //
@@ -248,6 +250,8 @@ function roughOf(g, how) {
 // the dust a wheel raises: puffs a second where much lies, how thick, how light, how wide, and the share of the car's speed it is drawn along at (the air behind a car goes with it:
 // dust that stood where it was raised was past the camera behind the car in a quarter of a second, and nobody saw it)
 export const DUST = { rate: 40, ratePhone: 14, thick: 1.3, tone: 1.25, wide: 1, along: 0.5 };
+// ... and over a bed of loose gravel (`bed`): a rear wheel's puffs a second at speed (a front one's are a third)
+export const BED = { rate: 48, ratePhone: 20, thick: 0.76, thickPhone: 1.05, tone: 1.25, along: 0.4 };
 let seed = 77003;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const hue = (a, b, t) => { const q = (sh) => { const v = (((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) / 255; return Math.round(63 * Math.sqrt(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); }; return q(16) + 64 * q(8) + 4096 * q(0); };
@@ -261,7 +265,7 @@ function poolOf(g, mat, cap, r, name) {
   return { im, a: im.instanceMatrix.array, ids: new Int32Array(cap), n: 0, cap, r };
 }
 
-export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26 }) {
+export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26, bed = null, puffs = 0 }) {
   const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, whirl: 1, shade: 1, stay: false, rough: '', fine: 15, ...kinds[n] })), M = K.length;
   for (const k of K) { if (phone) { k.fine *= 0.6; k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
   const U = { value: new THREE.Vector4(0, 0, 0, 0.7) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
@@ -480,6 +484,18 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       (0.32 * d + 0.2 * s + 0.44 * p) * w * DUST.tone, (0.29 * d + 0.155 * s + 0.415 * p) * w * DUST.tone, (0.25 * d + 0.11 * s + 0.36 * p) * w * DUST.tone, 0.05 + 0.08 * rnd());
   }
 
+  // under a wheel on a bed of gravel: a cloud that rolls out behind the car, the rear wheels' most, more of it as they spin or slide, and small stones and sand in it
+  function plough(much, x, y, z, v, vx, vz, ux, uz, side, spin, dt, share, slide) {
+    const go = Math.min(1, Math.max(0, (v - 1.5) / 16)) + 0.5 * Math.min(1, spin / 4) + 0.5 * slide;
+    if (go <= 0) return;
+    near = -1;
+    crumbs(iStone, 9 * much * share * (1 + spin + 2 * slide), x, y, z, v, vx, vz, ux, uz, side, 0.9, dt);
+    crumbs(iSoil, 11 * much * share * (1 + spin + 2 * slide), x, y, z, v, vx, vz, ux, uz, side, 0.9, dt);
+    if (rnd() > (phone ? BED.ratePhone : BED.rate) * much * Math.min(1.5, go) * share * (0.4 + 0.6 * level) * dt) return;
+    const big = Math.min(1, go), keep = BED.along * (0.6 + 0.8 * rnd()), out = side * (0.3 + 1.1 * rnd()) * (0.4 + big), t = BED.tone * (0.9 + 0.2 * rnd());
+    raise(x - ux * 0.35, y + 0.08, z - uz * 0.35, vx * keep - uz * out, 0.35 + 0.9 * rnd() * big, vz * keep + ux * out, 1.1 + 1.1 * rnd(), 0.35 + 0.25 * rnd(), (1.5 + 1.7 * rnd()) * (0.4 + 0.6 * big), (phone ? BED.thickPhone : BED.thick) * (0.35 + 0.65 * big), 0.36 * t, 0.315 * t, 0.26 * t, 0.08 + 0.12 * rnd());
+  }
+
   // ---- how thick the air is with it round a place, for whoever asks (src/thickair.js): the dust that hangs there, and the leaves a car has whirled up a moment ago (WHIRLS: where,
   // when, how many; one for each 0.08 s that a car throws some up, good for 0.9 s)
   const WHIRLS = new Float32Array(48 * 4).fill(-99), OWED = new Float32Array(CARS + 2), SAID = new Float32Array(CARS + 2).fill(-9);
@@ -531,7 +547,9 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       const spin = Math.min(9, Math.abs((w < 2 ? car.slipVF : car.slipVR) || 0));
       if (v < 0.6 && spin < 1) continue;
       roll(x0, z0, x, z, car.y, 0.02 + 0.5 * (tw ? tw[w < 2 ? 0 : 1] : 0.24), v, ux, uz, spin);
-      if (near >= 0) { fine.under(x, z, near, LIES); stir(x, car.y, z, v, vx, vz, ux, uz, side, spin, dt, own ? 1 : 0.5); }
+      const loam = bed ? bed(x, z) : 0;
+      if (loam > 0) { const p = near; plough(w < 2 ? loam * 0.33 : loam, x, car.y, z, v, vx, vz, ux, uz, side, spin, dt, own ? 1 : 0.5, v > 4 ? Math.min(1, Math.abs(car.vy) / 6) : 0); near = p; }
+      else if (near >= 0) { fine.under(x, z, near, LIES); stir(x, car.y, z, v, vx, vz, ux, uz, side, spin, dt, own ? 1 : 0.5); }
       if (own && (near >= 0 || !fine)) brings(x, z, car.y, was + w, v, vx, vz, ux, uz, side, dt);
     }
     if (v > 7 && widest > 0) { const tail = b + 0.9; gust(car.x - hx * tail - vx * dt, car.z - hz * tail - vz * dt, car.x - hx * tail, car.z - hz * tail, car.y, ht + 0.2, v, ux, uz); }
@@ -611,7 +629,7 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       }
       if (pic) {
         pic.colorSpace = THREE.NoColorSpace; pic.flipY = false; pic.generateMipmaps = false; pic.minFilter = pic.magFilter = THREE.LinearFilter; pic.name = 'track dust'; pic.needsUpdate = true;
-        pn = phone ? PUFFS_PHONE : PUFFS;
+        pn = (phone ? PUFFS_PHONE : PUFFS) + puffs;
         const g = new THREE.PlaneGeometry(1, 1); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
         puff = new THREE.InstancedMesh(g, puffMaterial(pic, U, SUN), pn); pa = puff.instanceMatrix.array; pa.fill(0); puff.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         puff.name = 'track dust'; puff.count = 0; puff.matrixAutoUpdate = false; puff.castShadow = false; puff.receiveShadow = true; puff.renderOrder = 3; puff.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);

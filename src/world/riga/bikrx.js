@@ -46,6 +46,7 @@ export function rxWorld(world, joined) {
   exactEdge(world, RXT, kerbRuns(RXT), joined);
   world.gravelAt = bedAt(RXT, PLAN.pale);
   world.gravelOverPaved = true;
+  world.firmBed = true;                                                // (a tyre rubs off on it, it does not dig: src/skidmarks.js)
   world.dustAt = world.gravelAt;                                      // (src/smoke.js, src/world/rpl/splash.js)
 }
 export const onPale = (x, z) => { const f = find(x, z); return f.i >= 0 && f.out < 0.1 && PLAN.pale.some(([a, b]) => f.m >= a && f.m < b); };

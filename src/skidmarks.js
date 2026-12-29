@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { groundLook, LOOK } from './world/groundlook.js';
 import { haze } from './still.js';
+import { RIGA } from './city.js';
 
 const MAX = 3000;          // quads kept (about 750 m of marks)
 const STEP = 0.25;         // metres between ribbon points
@@ -38,6 +39,12 @@ LOOKS[LOOK.GRASS] = { w: [0, 1, 0, 0], c: [0.42, 0.3, 0.19], s: 0.9, k: 2.1 };
 const GK = 2.8;
 LOOKS[LOOK.GRAVEL] = { w: [0, 0, 1, 0], c: [0.6, 0.52, 0.42], s: 0.85, k: GK };
 LOOKS[LOOK.DIRT] = { w: [0, 0, 1, 0], c: [0.5, 0.4, 0.3], s: 0.85, k: GK * 1.7 / 1.8 };
+// (a bed of crushed stone and cement, laid by a paver: Biķernieki's rallycross, whose world says `firmBed`. Martin, 29 Dec 2026: "a combination of
+// fain black rubber tire marks + then some tracks": nothing to sweep aside there, so the tread rubs off on it in broken stripes, in a track scuffed
+// pale. Its weight is the third one under nought, and it is the FK times as wide as the tyre)
+const FK = 1.8;
+LOOKS[LOOK.FIRM] = { w: [0, 0, -1, 0], c: RUBBER, s: 0.62, k: FK };
+const SLAB = 1.7;                      // m of rubber a tyre leaves there as it comes down from a jump
 const MUD = [0.45, 0.34, 0.24];        // mud carried onto hard ground
 const soft = (l) => l === LOOK.GRASS || l === LOOK.DIRT;
 const hard = (l) => l === LOOK.PAVED || l === LOOK.SETTS;
@@ -223,6 +230,27 @@ vec3 realMark(float a, vec3 tint, vec4 sk, float grass, vec2 gu, vec2 gv) {
   }
   return fC;
 }
+#ifdef FIRM_BED
+uniform sampler2D firmMap;
+// a firm bed: firmMap (tools/riga/bikernieki/rx/markpaint.py) has the tread's rubber in stripes (r), loose grit lying on the bed (g, 0.5 none) and where
+// a mark has gone and where it has stayed (b). a: how much rubber; tint: its colour; slip: which way the tyre slid, and what is over 1 how much
+// grit is torn up, all over the mark (the bed's own marks alone: src/world/riga/bikrxmarks.js)
+vec3 firmMark(float a, vec3 tint, float slip) {
+  float x = vUv.x * 2.0 - 1.0, ax = abs(x), y = vUv.y * TILE;
+  float worn = 0.6 * texture2D(firmMap, vec2(vUv.x * 0.31 + 0.17, y * 0.113)).b + 0.4 * texture2D(firmMap, vec2(vUv.x * 0.5, y * 0.47 + 0.3)).b;
+  float tread = texture2D(firmMap, vec2(clamp(x * ${(FK / 2).toFixed(2)} + 0.5, 0.0, 1.0), y * 0.42)).r;
+  tread = mix(tread, 0.55 * worn + 0.2, 0.3);
+  float d = clamp(a / 0.8, 0.0, 1.0);
+  float rub = tread * smoothstep(0.62 - 0.45 * d, 0.95 - 0.45 * d, worn) * (0.35 + 0.65 * d);
+  // (the scuffed track: a shade paler, whole in the middle and gone at its edges, with crumbs of the bed along the side the tyre slid to)
+  float band = (1.0 - smoothstep(0.55, 1.0, ax + 0.3 * (worn - 0.5))) * smoothstep(0.0, 0.25, a);
+  float torn = clamp(abs(slip) - 1.0, 0.0, 1.0);
+  float grit = texture2D(firmMap, vW.xz * 0.83).g - 0.5;
+  float side = smoothstep(0.45, 0.75, ax) * (1.0 - smoothstep(0.8, 1.0, ax)) * clamp(slip * sign(x), 0.0, 1.0) * d;
+  float loose = max(0.7 * side, torn * a * (1.0 - smoothstep(0.35, 1.0, ax)) * smoothstep(0.3, 0.6, worn));
+  return mix(vec3(1.0), tint, rub * (1.0 - torn)) * (1.0 + 0.09 * band * (1.0 - torn)) * (1.0 + 1.5 * grit * loose);
+}
+#endif
 // gravel and dirt: q.x across the swept band's share of the mark (the band to about +-0.64, stones thrown out beyond),
 // slip: which way across the mark the tyre slid (+ towards u = 1); a: the mark's strength (low where it fades in or out)
 vec3 gravelMark(float a, vec4 sk, vec2 gu, vec2 gv, float slip) {
@@ -279,7 +307,14 @@ void main() {
   float a = vTint.a;
   float wR = max(0.0, 1.0 - vLook.x - vLook.y - vLook.z - vLook.w);
   vec3 one = vec3(1.0);
+  #ifdef FIRM_BED
+  float firm = max(0.0, -vLook.z);
+  wR = max(0.0, wR - 2.0 * firm);
+  vec3 f = one * (wR + vLook.y + abs(vLook.z) + vLook.x + vLook.w);
+  if (firm > 0.001) f -= firm * (one - firmMark(a, tint, vSlip));
+  #else
   vec3 f = one * (wR + vLook.y + vLook.z + vLook.x + vLook.w);
+  #endif
   // rubber
   f -= wR * (one - mix(one, tint, a * sk.r));
   // setts and block paving: rubber on the stones' tops, none in the joints, each stone its own share
@@ -382,7 +417,7 @@ export function createSkidMarks(world) {
   geo.setAttribute('slip', aSlip);
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const mat = new THREE.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: FRAG, fog: true,
+    vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: RIGA ? { FIRM_BED: 1 } : {},
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, grassMode: { value: 0 }, sunDir: { value: new THREE.Vector3(0.5, 0.44, -0.75).normalize() } }]),
     transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
@@ -393,6 +428,7 @@ export function createSkidMarks(world) {
     polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -8,
   });
   mat.uniforms.map.value = markTexture();
+  if (RIGA) { mat.uniforms.firmMap = { value: null }; world.markPaint = mat; }     // (the marks worn into that bed are drawn with it too: src/world/riga/bikrxmarks.js)
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
@@ -402,7 +438,7 @@ export function createSkidMarks(world) {
   // per wheel: the last ribbon point (centre, its two edges, strength, distance along the mark, heading), the
   // look there (pattern weights L, colour C), and the mud the tyre carries
   const wheelSet = () => [0, 1, 2, 3].map(() => ({ on: false, x: 0, z: 0, lx: 0, ly: 0, lz: 0, rx: 0, ry: 0, rz: 0, a: 0, v: 0, tx: 0, tz: 0, hw: TYRE / 2,
-    L: [0, 0, 0, 0], C: RUBBER, mud: 0, mx: 0, mz: 0, look: LOOK.PAVED, s: 0 }));
+    L: [0, 0, 0, 0], C: RUBBER, mud: 0, mx: 0, mz: 0, look: LOOK.PAVED, s: 0, slab: 0 }));
   const mine = wheelSet(), theirs = new Map();
 
   // the look under a point: what a hand-built place laid there, else the map's surface (0 on water). With y (the
@@ -412,7 +448,7 @@ export function createSkidMarks(world) {
   const deck = (x, z, y) => y !== undefined && world.groundAt(x, z, y + 0.4) > world.heightAt(x, z) + 0.3;
   const laid = (x, z) => {
     const s = world.surfaceAt(x, z);
-    return world.gravelAt && (s !== 1 || world.gravelOverPaved) && s !== 4 && world.gravelAt(x, z) > 0.5 ? LOOK.GRAVEL : GRID[s];
+    return world.gravelAt && (s !== 1 || world.gravelOverPaved) && s !== 4 && world.gravelAt(x, z) > 0.5 ? (world.firmBed ? LOOK.FIRM : LOOK.GRAVEL) : GRID[s];
   };
   // (a deck the place says is gravel, Rapla's supermoto bridge, is gravel here too: Martin, "convert the bridge gravel to act as gravel")
   // (none in a tunnel under a hill: they lie on the map's ground, src/world/hel/tunnels.js)
@@ -482,7 +518,14 @@ export function createSkidMarks(world) {
           w.mx = x; w.mz = z;
         }
       }
-      const k = live ? (front ? car.skidF : car.skidR) || 0 : 0;
+      // (down from a jump onto a firm bed: a slab of rubber under each tyre)
+      if (world.firmBed) {
+        if (!live) w.slab = 0;
+        else if (car.airborne) { if (car.airTime > 0.25) w.slab = SLAB; }
+        else if (w.slab > 0 && lookAt(x, z, car.y) !== LOOK.FIRM) w.slab = 0;
+      }
+      const down = w.slab > 0 && !car.airborne;
+      const k = live ? Math.max((front ? car.skidF : car.skidR) || 0, down ? 0.62 : 0) : 0;
       const print = w.mud > 0.05 && hard(w.look) && !car.airborne;      // a muddy tyre rolling on tarmac
       if (k < 0.08 && !print) { close(w); continue; }
       const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
@@ -501,7 +544,7 @@ export function createSkidMarks(world) {
       if (!w.on) {
         // a new mark starts from nothing and builds over the next points
         const hw = tyre / 2 * G.k;
-        Object.assign(w, { on: true, x, z, a: 0, v: Math.random(), tx: 0, tz: 0, hw, s: 0,
+        Object.assign(w, { on: true, x, z, a: down ? 0.55 : 0, v: Math.random(), tx: 0, tz: 0, hw, s: 0,
           lx: x - sx * hw, ly: y, lz: z - sz * hw, rx: x + sx * hw, ry: y, rz: z + sz * hw });
         w.L = [...tL]; w.C = [...tC];
         continue;
@@ -514,6 +557,7 @@ export function createSkidMarks(world) {
         want = G.s * k1 * k1 * (3 - 2 * k1) * (0.5 + 0.5 * Math.min(1, rub / 7));
       }
       if (m > 0) want = Math.max(want, 0.65 * Math.min(1, m * 1.2));
+      if (down) { w.slab -= d; want = Math.max(want, 0.72 * Math.min(1, Math.max(0, w.slab) + 0.3)); }
       const a = w.a + (want - w.a) * (want > w.a ? 0.3 : 0.45);
       // the look turns into the next one over about half a metre
       const L = w.L.map((q, j) => q + (tL[j] - q) * 0.5), C = w.C.map((q, j) => q + (tC[j] - q) * 0.5);

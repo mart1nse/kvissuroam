@@ -14,6 +14,7 @@ import RALLY from '../../race/bikrx.json';
 import { DATA, RICH_LOOK } from '../../city.js';
 import { at, border, BOX, CIRCUIT, find, half, HEIGHTS, HW, inBox, inRing, L, N, P, R, RX, RXT, RZ } from './biktrack.js';
 import { exactEdge } from './bikedge.js';
+import { wornBed } from './bikrxmarks.js';
 import { rxGround, rxLines, rxWorld } from './bikrx.js';
 import { kerbBumps, kerbHeight, kerbMeshes, KERBS, kerbRuns } from './bikkerbs.js';
 import { lines } from './biklines.js';
@@ -101,6 +102,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
     if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
     yield* lines(group, h, { phone });
     yield* rxLines(group, h, { phone });
+    yield* wornBed(group, world, h, { phone });
     yield* kerbMeshes(group, bare, { phone });
     yield* sides(group, bare, { phone, shadows, tyres });
     yield* plants(group, bare, { phone, shadows });

@@ -64,6 +64,16 @@ for m0, q0 in GRID:
         for w in (-0.76, 0.76):
             u = np.linspace(0, 1, max(8, int(L_ / 0.7))); p = np.array([at(m0 - 1 + v * L_, q0 + o + w + drift * v * v) for v in u])
             ribbon(p[:, 0], p[:, 1], 0.24, dark * RND.uniform(0.8, 1), 0.6, 5)
+
+
+# (none of these soft ones on the pale bed: what tyres leave there is marks.py's, 29 Dec 2026)
+def off_bed(m):
+    q = np.array(m[1:], float).reshape(-1, 4); d = ((B.P[None] - (q[:, None, :2] / 100 + B.P[0])) ** 2).sum(2).argmin(1)
+    ok = ~np.any([(d >= a) & (d < b) for a, b in PALE], 0); runs = np.split(np.arange(len(q)), np.nonzero(np.diff(ok.astype(int)))[0] + 1)
+    return [[int(d[r[0]])] + q[r].astype(int).ravel().tolist() for r in runs if ok[r[0]] and len(r) > 4]
+
+
+marks = [k for m in marks for k in off_bed(m)]
 write(B, ROOT + 'public/data/riga/bikrx-line.json', used, marks, rs, cs, out, DAY)
 if os.environ.get('LOOK'):
     from PIL import Image, ImageDraw

@@ -331,7 +331,7 @@ export class GravelCore {
 export class KerbCore {
   constructor(sr, seed = 7) {
     this.sr = sr; this.seed = seed >>> 0 || 7;
-    this.p = { mask: 0, speed: 0, pitch: 0.5, rough: 0, level: 1 };
+    this.p = { mask: 0, speed: 0, pitch: 0.5, rough: 0, level: 1, slap: 1 };
     this.w = [0, 1, 2, 3].map(() => ({ ph: this.rnd(), next: 1, env: 0 }));
     this.wander = 0; this.wanderT = 0;
     // voices: a small pool of bumps sounding at once (body ring, slap burst, clatter ring)
@@ -357,7 +357,7 @@ export class KerbCore {
     v.c1 = 2 * dec * Math.cos(w); v.c2 = -dec * dec; v.y1 = a * Math.sin(w) * 0.9; v.y2 = 0;
     // the slap: noise in a band of its own, 3-7 ms
     v.bp.set('bp', 450 + 500 * this.rnd() + this.p.rough * 700 * this.rnd(), 0.8, sr);
-    v.ns = a * (0.8 + 0.6 * this.rnd()); v.nd = Math.exp(-1 / ((0.003 + 0.004 * this.rnd()) * sr));
+    v.ns = a * this.p.slap * (0.8 + 0.6 * this.rnd()); v.nd = Math.exp(-1 / ((0.003 + 0.004 * this.rnd()) * sr));
     // the clatter of something loose: only on a hard one, a ring of 280-620 Hz
     if (hard && this.rnd() < 0.3) {
       const fr = 280 + 340 * this.rnd(), dr = Math.exp(-1 / ((0.012 + 0.02 * this.rnd()) * sr)), wr = TAU * fr / sr;
@@ -474,6 +474,7 @@ if (typeof AudioWorkletProcessor === 'function') {
         { name: 'pitch', defaultValue: 0.5, minValue: 0.05, maxValue: 5, automationRate: 'k-rate' },
         { name: 'rough', defaultValue: 0, minValue: 0, maxValue: 2, automationRate: 'k-rate' },
         { name: 'level', defaultValue: 1, minValue: 0, maxValue: 10, automationRate: 'k-rate' },
+        { name: 'slap', defaultValue: 1, minValue: 0, maxValue: 10, automationRate: 'k-rate' },
       ];
     }
     constructor(opts) {
@@ -484,7 +485,7 @@ if (typeof AudioWorkletProcessor === 'function') {
     }
     process(_in, outputs, P) {
       const o = outputs[0], q = this.q;
-      q.mask = Math.round(P.mask[0]); q.speed = P.speed[0]; q.pitch = P.pitch[0]; q.rough = P.rough[0]; q.level = P.level[0];
+      q.mask = Math.round(P.mask[0]); q.speed = P.speed[0]; q.pitch = P.pitch[0]; q.rough = P.rough[0]; q.level = P.level[0]; q.slap = P.slap[0];
       this.core.set(q);
       this.core.process(o[0]);
       for (let ch = 1; ch < o.length; ch++) o[ch].set(o[0]);

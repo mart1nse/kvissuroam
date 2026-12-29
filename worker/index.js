@@ -65,6 +65,7 @@ const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 import { heldToLine, paceOf, LINE_ROOMS } from './seenline.js';
 import { DriftRuns } from './driftruns.js';
+import { raceOn } from '../src/race/racelive.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
 // within 0.6 s, the page's being up to the crashes' penalty seconds later (it counts them as they happen)
@@ -1047,6 +1048,8 @@ export class Lobby extends DurableObject {
     this.broadcast({ t: 'drag', op: 'hist', e: { id, ...e } });
     return id;
   }
+  // (two on a run against each other just now)
+  dragOn() { return this.drag.pairs.some((p) => p.l.every((l) => l?.run?.startsWith('d') && !l.kept)); }
   dragHistList() {
     const rp = new Set(this.sql.exec('SELECT id FROM drag_rp WHERE data IS NOT NULL').toArray().map((r) => r.id));
     return this.sql.exec('SELECT id, data FROM drag_hist ORDER BY id DESC LIMIT ?', DRAG_HIST).toArray().map((r) => {
@@ -2569,6 +2572,8 @@ export class Lobby extends DurableObject {
       this.waitClean(now);
       const cap = Math.max(1, Math.min(MAX_SOCKETS, Number(this.env?.MAX_ONLINE) || MAX_SOCKETS));
       return json({ now, total: players.length, here: players.length - (at.away || 0), rec: this.outright(), drv: players.filter((p) => p.drv).length, at, waiting: this.waiting.size, queue: ((q) => q.list.length + q.added)(this.queue(now)), cap, players: players.slice(0, lim), more: Math.max(0, players.length - lim),
+        // (what a race here says on its track's card in the other cities' garages, src/race/racelive.js)
+        racing: { race: raceOn({ on }), drag: this.dragOn() },
         race: on ? { phase: ph, racers: race.s.racers.length, racing: race.active().filter((r) => r.ms == null).length, finished: race.finished().length, green: race.s.tGreen } : null });
     }
 

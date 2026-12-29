@@ -15,13 +15,16 @@ import { tyreWorklet } from './audio-tyres.js';
 
 // per kind: thrum and slap levels at full, the slap's band, how far the rate wanders, the thrum's top
 const KIND = {
-  [RIB]: { thrum: 0.33, slap: 0.15, band: 1100, q: 0.8, wander: 0.05, top: 520 },
+  [RIB]: { thrum: 0.6, slap: 0.4, band: 1100, q: 0.8, wander: 0.05, top: 520 },
   [COBBLE]: { thrum: 0.15, slap: 0.18, band: 1700, q: 0.6, wander: 0.16, top: 700 },
 };
 export const KERB_LEVEL = 1;
-// the worklet's output gain: with one side's wheels on a kerb at speed about 0.09 RMS, 10-11 dB over the first
-// version and a little over the engine's own level in the car's bus (~0.07)
-export const KERB_REAL_LEVEL = 0.135;   // (0.11 while it rattled; the solid vibration of 6 Dec at the same loudness)
+// the worklet's output gain: with one side's wheels on a kerb at speed well over the engine's own level in the car's bus
+// (0.11 while it rattled, 0.135 as the solid vibration of 6 Dec. Martin, 29 Dec 2026: "circuit kerb sound is not very loud, make it louder")
+export const KERB_REAL_LEVEL = 0.27;
+// how much more of the tread's slap (450-950 Hz) than the street of setts has: the drone under it lies at 90 to 180 Hz, which a laptop's or a
+// phone's speakers hardly play
+const KERB_SLAP = 6;
 const ROUGH = { [RIB]: 0, [COBBLE]: 1 };
 const bits = (m) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1);
 
@@ -34,6 +37,7 @@ export function createKerbRattle(ctx, noiseBuf, out) {
       const node = new AudioWorkletNode(ctx, 'kerb-rattle', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
       node.connect(out);
       node.parameters.get('level').value = KERB_REAL_LEVEL;
+      const slap = node.parameters.get('slap'); if (slap) slap.value = KERB_SLAP;   // (an older worklet out of the browser's store has none)
       real = { mask: node.parameters.get('mask'), speed: node.parameters.get('speed'), pitch: node.parameters.get('pitch'), rough: node.parameters.get('rough') };
       ready = true;
     } catch { real = null; }

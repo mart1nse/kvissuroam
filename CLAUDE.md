@@ -2126,6 +2126,8 @@ what an older test that clicks `#cards` or `#carlist` wants in its address); `sr
   iPhone that draws the 3D holds what a page shows too, as pictures, and is ended at some 300 MB. Whatever fades, blurs or is painted in each frame is one more there, as big as what it lies on: a track picked was 70 MB of
   them for half a second and is 27, and the page was painted 55 times a second with nobody touching it. So nothing new there fades or moves by itself on such a phone, unless a script moves a small thing of its own:
   `only=still` of the test below.
+- A card says "Race ongoing" while one is on there, its city's picture "Race on" beside how many are online, and neither anything else ever (29 Dec 2026, Martin; `src/race/racelive.js`, read by the page and by the rooms' `/api/online` alike). Which track a city's online races are on is `raceGid` there: a city whose races
+  move, or a new one, gets its word in it. `only=race` of the test below.
 - Buttons have no borders and no yellow; two sizes of phone, 844x390 and 800x304, lying down. `node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs only=<part>` (dev server, a minute or two a part, side by side).
 
 ## Buttons and full screen on phones (26 Dec 2026)
@@ -2139,6 +2141,14 @@ Martin: "some buttons like options etc some times do not react on iPhone. Also c
   game. A link out is always `_blank`. /stats counts `turned`. `node tools/turn-test.mjs only=screen|held|button` (dev server, half a minute each).
 - An iPhone lets no page go to full screen. FULL shows a card there (`src/iphonefull.js`): a swipe up sends the bars away, Add to Home Screen does it for good; /stats counts whether the swipe did (`barsAway`, `barsKept`). For the swipe the page is
   tall behind a fixed body, so nothing may count on `scrollY` being 0. `node tools/tap-test.mjs`, `node tools/iphone-full-test.mjs` (dev server, under a minute each).
+
+## The drone one flies (29 Dec 2026)
+Martin: "drone flight ... pressing D makes the cam go up ... the controls control the drone", desktop only, every city; 1 and 2 are up and down. `src/drone.js`; the C view from high up is still `drone` in the code, OVERHEAD to players.
+- While it flies `drone.body` stands in for the car at the ground under it (`FD` in `frame`): the map, places, plants, the sun's shadow and the dial map go round that. So something new that goes along with the view takes
+  `WV || FD || car`, and something that is the car's own (its lamps, its mirror, its sound) stays with `car`. It reaches 500 m from the car and 80 m up: the map round the car is kept (300 m), and past the haze nothing is loaded.
+- Its keys are caught before the car's (a listener on the way down): a new key that means something in the air goes there, or it still acts for the car. It lands by `drone.land(true)` for whatever takes the car or the view
+  (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
@@ -3284,6 +3294,8 @@ the sources, the tools in order and the checks.
 ## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)
 Martin: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of bikernieki to this smaller track", and of its
 pale part: "still some kind of gravel. something very flat and firm it seems". 1,282 m inside the circuit, track `rx` of Riga's room; `tools/riga/bikernieki/README.md`, "The rallycross track".
+- A timed lap of the circuit starts on a clean road (29 Dec 2026, Martin; Audru too): `sweepTyres` in `src/cars/tyrewall.js` takes loose tyres and shoved stacks off it as the clock starts. Another circuit that shares
+  its road with a rallycross says so where main.js calls it.
 - What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
 - It crosses the circuit's start line the other way, so nothing asks which track is meant: the way the car looks says it (`bikRxWay` in `src/race/bikrxrules.js`). Nothing solid of it may stand on the circuit's road.
 - Online races in Riga are three laps of it (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
@@ -3533,6 +3545,13 @@ against one idea of where the road is (a middle line at its width, or a carriage
 - A thing's number in `props.json` is its name in the game (`clear` lists, a place's own `cleared` ids): never take one out of the middle of a list. One left out has kind -1, a bus stop a length of 0; code that goes
   over those lists passes them by.
 - It leaves what stands within 20 m of a timed lap and tells how many (41 in Tartu): the records were driven with them.
+
+## Tyre tracks on grass, every city (29 Dec 2026)
+Martin, with six photographs: "rethink tracks on grass. have a lot of variety which is natural if the car is a bit more light, if it bounces down, if it is sideways, if it is straight. make it different avery x meters, fade
+them together". `src/skidmarks.js`: `turfOf` works out what each wheel did there (its weight in a bend, under brakes and over a hop, spin or sideways slide, a landing with its rebound, how soft and dry the ground is just there),
+`turfMark` draws that out of one picture (`tools/race/turfmarks.py` -> `public/data/litter/turf.webp`, a phone's `-s`). Something new that marks grass goes in as one of those four figures, never as a look or a picture of its own.
+- A mark multiplies the ground under it, so its soil is a share of the grass's own brightness: under some 0.4 it is black on a dark lawn. Look at it on a pale field, a dark lawn and under the northern lights.
+- Nothing remembers a mark but the 0.2 m squares in `turfOf`, or two over one another are a black cross. For the eye alone: no grip knows of it. `node tools/skid-shots.mjs <dir> lawn:-240,10980,0,30,all` (dev server, port 5173).
 
 ## What lies under the streets on the big map (28 Dec 2026)
 Martin: "a very simplified underlay in the map when you open the large one", then of three drafts "houses + woods looks great", with fainter greens, and "make sure map functions über msoothly and quick".

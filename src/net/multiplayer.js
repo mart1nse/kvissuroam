@@ -15,6 +15,7 @@ import { DRIFT_ON, RUNS_ON, SWITCHED, LAPS_STAY, driftLap } from '../race/driftb
 import { RUN_TOP, RUN_LEAST } from '../race/driftruns.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
 import { MOVING } from '../shadowcache.js';
+import { evenDepth } from '../evendepth.js';
 import * as THREE from 'three';
 import { CARS } from '../cars/specs.js';
 import { escapeHtml, fmtTime } from '../race/race.js';
@@ -201,7 +202,7 @@ function nearHidden() { this.count = 0; }
 // (drawn once, with none in it: its program and shape are on the card, and from then on it is in the scene only while a
 // whole car stands near. Twenty empty kinds went through the shadow pass and the frame every frame, 22 Dec 2026)
 function nearDrawn() { this.userData.drawn = true; }
-const NEAR_DEPTH = new THREE.MeshDepthMaterial();      // (their own depth material, the same program as three's: that one went from copies to plain shapes and back in every shadow pass, its program looked up anew each time)
+const NEAR_DEPTH = evenDepth(new THREE.MeshDepthMaterial());      // (their own depth material, the same program as three's: that one went from copies to plain shapes and back in every shadow pass, its program looked up anew each time)
 function farCars(scene, max) {
   const pos = [], col = [];
   const PAINT = [1, 1, 1], GLASS = [0.1, 0.11, 0.14], TYRE = [0.05, 0.05, 0.05];

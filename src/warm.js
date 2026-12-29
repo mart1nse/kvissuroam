@@ -12,6 +12,7 @@
 //
 // Only what is added to the scene inside a `warm.scope` is held: the places' own update, the work queue
 // (jobs.js). Smoke, skid marks, broken glass and whatever else must be there at once are not touched.
+import { EVEN_DEPTH } from './evendepth.js';
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
 import { onePassOf } from './still.js';
@@ -405,18 +406,20 @@ function shadowPrograms(roots, most = 0) {      // (most: these things themselve
     }
     for (const m of [o.material].flat()) {
       if (!m || m.visible === false) continue;
-      const side = m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : vsm ? m.side : SHADOW_SIDE[m.side];
       const cut = m.alphaToCoverage === true ? 0.5 : m.alphaTest || 0;
+      // (what has no cut-out is drawn by one program, its picture and side left out: src/evendepth.js; three.js's own rule for which those are)
+      const even = EVEN_DEPTH && m.alphaToCoverage !== true && !(cut > 0 && (m.map || m.alphaMap)), map = even ? null : m.map, alphaMap = even ? null : m.alphaMap;
+      const side = even ? THREE.FrontSide : m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : vsm ? m.side : SHADOW_SIDE[m.side];
       const kind = [o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '', o.isSkinnedMesh ? 's' : '', o.isBatchedMesh ? 'b' : '', o.isPoints ? 'p' : o.isLine ? 'l' : '', o.morphTexture ? 'mt' : '', attrsOf(o.geometry),
-        side, m.map ? 'm' + (m.map.channel || 0) : '', m.alphaMap ? 'a' + (m.alphaMap.channel || 0) : '', cut > 0 ? 'cut' : '', m.wireframe ? 'w' : '', m.displacementMap && m.displacementScale !== 0 ? 'd' : ''].join('|');
+        side, map ? 'm' + (map.channel || 0) : '', alphaMap ? 'a' + (alphaMap.channel || 0) : '', cut > 0 && !even ? 'cut' : '', m.wireframe ? 'w' : '', m.displacementMap && m.displacementScale !== 0 ? 'd' : ''].join('|');
       if (shadeKinds.has(kind) || (m.displacementMap && m.displacementScale !== 0)) continue;     // (a displaced one: left to its first shadow, none in the game)
       const d = new THREE.MeshDepthMaterial();
       d.name = 'shadow ahead';
-      d.side = side; d.alphaTest = cut; d.wireframe = m.wireframe === true;
-      if (m.map || m.alphaMap) {
+      d.side = side; d.alphaTest = even ? 0 : cut; d.wireframe = m.wireframe === true;
+      if (map || alphaMap) {
         if (!shadePx) { shadePx = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); shadePx.needsUpdate = true; }
         const px = (t) => { if (!t) return null; if (!t.channel) return shadePx; const c = shadePx.clone(); c.channel = t.channel; return c; };
-        d.map = px(m.map); d.alphaMap = px(m.alphaMap);
+        d.map = px(map); d.alphaMap = px(alphaMap);
       }
       shadeKinds.set(kind, d);
       probes.push(Object.create(o, { material: { value: d } }));

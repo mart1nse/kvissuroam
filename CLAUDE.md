@@ -550,6 +550,9 @@ enough to make that happen at DRIVE.
   - A place out of the picture is asked about once, not piece by piece (`src/groupcull.js`; `?groupcull=0`): a ball round each group that stands in the scene and round each thing in it. 1,535 asks a frame to 977 in Tartu,
     1,029 to 662 on a phone in Helsinki. It hides nothing three.js would have drawn: `node tools/group-cull-test.mjs q=city=... [touch]` (dev server, a minute or two) compares the two, piece by piece. A group whose
     pieces are put where they stand by hand in the drawing itself says `userData.noGroupCull`.
+  - What a thing is drawn BY never changes with speed, level or the order of drawing (29 Dec 2026; Martin, on Ahvenisto's rallycross with his M3 Mac: "perhaps also abit hitchy"): to a Mac's card each change of blending, target or
+    program is a new kind of drawing, made in the frame that first has it. Every see-through thing's alpha factors flipped as the lens blur went with speed (`kept` in `src/look.js`), and three.js's one shadow material took
+    a program by whatever cast before it (`src/evendepth.js`; `?evendepth=0`). Kinds first met on a lap there: 17, up to 7 in a frame, and 4, never over 1, since: `drawn-lap.cjs` counts them (`first met on the way`).
   - Lists of matrices and vectors are sent when they differ (`sendList` in `uniformcache.js`): 114 of 117 shadow matrices a frame were the ones the program had.
   - The canvas has no depths of its own under the finish (`?canvasdepth=1`), the sun's shadow no colour picture (`bare` in `src/shadowcache.js`, 16 MB of a computer's card and 4 of a phone's; `?shadowcolour=1`), and a look's
     or the water mirror's depths are thrown away once it is drawn (`src/nodepths.js`): a phone's card wrote each of them out. A new picture drawn into and read for its colours alone calls `noDepths(renderer)` at its end.

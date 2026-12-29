@@ -17,6 +17,7 @@
 // card is through with the last, before the thing itself is let in (src/warm.js). `?firstdraw=0` without.
 import * as THREE from 'three';
 import { MOVING } from './shadowcache.js';
+import { EVEN_DEPTH } from './evendepth.js';
 import { levelsGone } from './world/cardonly.js';
 
 const ON = !/[?&]firstdraw=0/.test(typeof location !== 'undefined' ? location.search : '');
@@ -86,7 +87,8 @@ export function createFirstDraws(renderer, scene, send = null) {
     let dark = '';
     if (o.castShadow === true && renderer.shadowMap.enabled) {
       const a = g.attributes;
-      dark = `S|${o.customDepthMaterial?.id || `${m.map || m.alphaMap ? (a.uv ? sortOf(a.uv) : '-') : ''}${m.alphaTest > 0}|${m.side}|${a.normal ? '' : 'bare'}`}|${sortOf(a.position)}|${o.isInstancedMesh ? (o.instanceColor ? 'IC' : 'I') : ''}${o.isSkinnedMesh ? 'S' : ''}`;
+      const even = EVEN_DEPTH && m.alphaToCoverage !== true && !(m.alphaTest > 0 && (m.map || m.alphaMap)) && !(m.displacementMap && m.displacementScale !== 0);     // (src/evendepth.js)
+      dark = `S|${o.customDepthMaterial?.id || (even ? 'even' : `${m.map || m.alphaMap ? (a.uv ? sortOf(a.uv) : '-') : ''}${m.alphaTest > 0}|${m.side}|${a.normal ? '' : 'bare'}`)}|${sortOf(a.position)}|${o.isInstancedMesh ? (o.instanceColor ? 'IC' : 'I') : ''}${o.isSkinnedMesh ? 'S' : ''}`;
       if (o.customDepthMaterial) dark += allOf(g);
     }
     const lit = !known.has(key), cast = dark !== '' && !known.has(dark);

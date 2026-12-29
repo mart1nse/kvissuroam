@@ -12,6 +12,7 @@ import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection, sunTo } from './world/sky.js';
 import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
+import { withEvenDepth } from './evendepth.js';
 import { createSunBox, sunWinLines } from './sunbox.js';
 import { OWN_SLOPES, shadowRead } from './shadowread.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
@@ -456,7 +457,7 @@ try {
   // (under the picture's finish the frame is drawn into a picture of its own, which has the edge smoothing: src/look.js)
   // (nor has the canvas depths of its own then, 4 bytes a pixel that nothing reads and a phone's card writes out every frame; `?canvasdepth=1` with. src/look.js `bare` draws the scene
   // where the finish cannot be made)
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: wantAA && !LOOK, powerPreference: 'high-performance', depth: !LOOK || params.get('canvasdepth') === '1' || params.get('photos') === '1' });
+  renderer = withEvenDepth(() => new THREE.WebGLRenderer({ canvas, antialias: wantAA && !LOOK, powerPreference: 'high-performance', depth: !LOOK || params.get('canvasdepth') === '1' || params.get('photos') === '1' }));
   // (three.js asks each new program for its error texts before its first use: three questions the browser answers only when it is through with all that was asked before, 140 to 170 times a
   // start. A program that fails is seen here, in testing. `?shadercheck=1` anywhere)
   renderer.debug.checkShaderErrors = import.meta.env.DEV || params.has('shadercheck');

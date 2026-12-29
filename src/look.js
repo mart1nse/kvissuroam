@@ -666,6 +666,11 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   // wood beside it (he, 16 Dec 2026: "if light is falling, then it blocks the blur of the background"). Blending is
   // state, not a program: while the frame is drawn with the blur on, a blended material's own colour sum is given
   // with the alpha's factors 0 and 1, for that call only.
+  // And with the blur off as well, but over a wet street, whose own alpha that is: nothing reads the alpha then, and a Mac's and an iPhone's card
+  // makes each program anew for every way of blending. Since the blur goes with the speed (`blurAt`) every see-through thing in sight, fences, clouds,
+  // mist, litter and painted lines, was made ready again in one frame as a car passed 110 km/h (29 Dec 2026, Martin's Mac on Ahvenisto's
+  // rallycross: "abit hitchy"; 7 kinds at once in a flown lap).
+  let kept = false;
   const st = renderer.state, setMat = st.setMaterial;
   st.setMaterial = function (m, cw) {
     if (WETA.value.x > 0 && m.blending === THREE.AdditiveBlending) {
@@ -675,7 +680,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       m.blendSrc = m.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
       try { return setMat.call(this, m, cw); } finally { m.blending = THREE.AdditiveBlending; m.blendSrc = s; m.blendDst = d; m.blendSrcAlpha = sa; m.blendDstAlpha = da; m.blendEquation = e; m.blendEquationAlpha = ea; }
     }
-    if (DOF.x === 0 || !(m.transparent || m.blending === THREE.AdditiveBlending) || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending)) return setMat.call(this, m, cw);
+    if (!kept || !(m.transparent || m.blending === THREE.AdditiveBlending) || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending)) return setMat.call(this, m, cw);
     const b = m.blending, s = m.blendSrc, d = m.blendDst, sa = m.blendSrcAlpha, da = m.blendDstAlpha, e = m.blendEquation, ea = m.blendEquationAlpha;
     m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendEquationAlpha = THREE.AddEquation;
     m.blendSrc = m.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor;
@@ -892,8 +897,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       if (built) temporal.begin(camera, w, h);
       // (a wet street: the ground writes how wet it is into the frame's alpha, src/wetmirror.js; where no such mirror is, the lens blur has that alpha for itself)
       const damp = !!wet && !DOF.x && wet.rain > 0, mirror = damp && wet.active;
-      WETA.value.set(damp ? 1 : 0, mirror ? 1 : 0);
-      try { renderer.render(scene, camera); } finally { WETA.value.set(0, 0); if (built) temporal.end(camera); DOF.x = 0; if (clear0) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
+      WETA.value.set(damp ? 1 : 0, mirror ? 1 : 0); kept = !damp;
+      try { renderer.render(scene, camera); } finally { WETA.value.set(0, 0); kept = false; if (built) temporal.end(camera); DOF.x = 0; if (clear0) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
       spent();
       // (the passes: counted with the frame's own pieces, and no shadow pass of their own)
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
@@ -999,7 +1004,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       const clearA = renderer.getClearAlpha();
       if (dof) renderer.setClearAlpha(0);
       renderer.setRenderTarget(frame);
-      try { renderer.render(scene, camera); } finally { DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); renderer.setRenderTarget(was); }
+      kept = dof || !(wet && wet.rain > 0);
+      try { renderer.render(scene, camera); } finally { DOF.x = 0; kept = false; if (dof) renderer.setClearAlpha(clearA); renderer.setRenderTarget(was); }
     },
     // the passes' programs made ready ahead (at start-up, nobody driving): a frame of nothing through all of them
     warm() {

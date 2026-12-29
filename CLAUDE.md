@@ -3250,6 +3250,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     Finland's lamps there; the look's `clworld` LAMPS ON THE WORLD). The beams are `carlights.js`'s; where their light goes on to is one pass at half the frame out of its depths, before the wet street's mirror, which
     reads it: up off the wet road onto walls and crowns, back from a street's windows, two shadows a post or parked car, the lamps in dark glass, signs and reflectors that answer. Which walls, posts and signs is asked
     of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so `GAIN` there is twelve times the dark cities'.
+    And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `CAR_BURN` in `src/cities/riga.js`, `burns` in `carlights.js`): a small white light in
+    each lamp and a glow that swells as the eye comes into its beam. The dark cities' lamps show without it.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).

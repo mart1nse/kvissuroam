@@ -23,8 +23,9 @@ const DARK = 0.25, LIGHT = 0.45;            // s of that
 const SKIN = 0.9;                           // m it keeps from a wall
 const DRAG = 0.0032;                        // rad a pixel of a mouse drag
 // The lens (he, the same evening: "perhaps scroll zooms in and out? liek telezoom optics to wide lens"): how many times nearer than the drone's own view of
-// 55 degrees. From some 84 degrees to 12.
-const FOV = 55, T0 = Math.tan(FOV * Math.PI / 360), WIDE = 0.58, TELE = 5, NOTCH = 0.0016, LENS_EASE = 9;
+// 55 degrees. From some 84 degrees to 1.2 (50 times: he, 30 Dec 2026, "allow to zoom in more in the drone shot, like to 50x"; 5 before). Past CALM it also flies and climbs the
+// slower the longer the lens, or what it looks at is out of the picture at a touch.
+const FOV = 55, T0 = Math.tan(FOV * Math.PI / 360), WIDE = 0.58, TELE = 50, CALM = 5, NOTCH = 0.002, LENS_EASE = 9;
 // And a long one has a little lens blur (he, a minute on: "telephoto can have a bit of lens blur too"): sharp where it looks, soft before and behind that
 const BLUR = 0.95, BLUR_FROM = 1.4, BLUR_ALL = 4, SEES = 400;
 const LOW_TILT = -1.45, HIGH_TILT = 0.35;
@@ -90,7 +91,7 @@ export function createDrone(o) {
   function looksAt(car) {
     const c = Math.cos(tilt), dx = Math.sin(yaw) * c, dy = Math.sin(tilt), dz = -Math.cos(yaw) * c;
     const ox = car.x - x, oy = car.y + 0.7 - y, oz = car.z - z, along = ox * dx + oy * dy + oz * dz;
-    const off = ox * ox + oy * oy + oz * oz - along * along, wide = 2.5 + 0.03 * along;
+    const off = ox * ox + oy * oy + oz * oz - along * along, wide = 2.5 + 0.03 * along * Math.min(1, CALM / lens);
     for (let d = 3; d < SEES; d *= 1.07) {
       if (along > 0 && d >= along && off < wide * wide) return along;
       const px = x + dx * d, py = y + dy * d, pz = z + dz * d;
@@ -149,14 +150,14 @@ export function createDrone(o) {
     const still = state !== 'fly' && state !== 'up' || o.busy(), p = pad;
     const ahead = still ? 0 : held.ahead - held.back + (p ? p.up - p.down : 0), turn = still ? 0 : held.right - held.left + (p ? p.right - p.left : 0);
     const rise = still ? 0 : held.up - held.down + (p ? p.boost - p.handbrake : 0);
-    const e = 1 - Math.exp(-EASE * dt), h = y - ground;
+    const e = 1 - Math.exp(-EASE * dt), h = y - ground, calm = Math.max(1, lens / CALM);
     vYaw += (turn * TURN / Math.max(1, lens) - vYaw) * (1 - Math.exp(-TURN_EASE * dt));
     yaw += vYaw * dt;
     if (yaw > Math.PI) yaw -= 2 * Math.PI; else if (yaw < -Math.PI) yaw += 2 * Math.PI;
-    const s = (SLOW + (FAST - SLOW) * Math.min(1, Math.max(0, h / FAST_AT))) * Math.max(-1, Math.min(1, ahead));
+    const s = (SLOW + (FAST - SLOW) * Math.min(1, Math.max(0, h / FAST_AT))) * Math.max(-1, Math.min(1, ahead)) / Math.sqrt(calm);
     vx += (Math.sin(yaw) * s - vx) * e;
     vz += (-Math.cos(yaw) * s - vz) * e;
-    vy += (Math.max(-1, Math.min(1, rise)) * RISE - vy) * (1 - Math.exp(-4 * dt));
+    vy += (Math.max(-1, Math.min(1, rise)) * RISE / calm - vy) * (1 - Math.exp(-4 * dt));
     // (its reach: what takes it further from the car fades out before the end of it)
     const ox = x - car.x, oz = z - car.z, od = Math.sqrt(ox * ox + oz * oz);
     if (od > REACH - EDGE) {
@@ -266,7 +267,7 @@ export function createDrone(o) {
       lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
       if (lens > BLUR_FROM && --sightIn <= 0) { sightIn = 8; sightTo = looksAt(car); }
       sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
-      setText(elZ, lens.toFixed(1));
+      setText(elZ, lens.toFixed(lens < 9.95 ? 1 : 0));
       setText(elD, String(Math.round(shown)));
       if (state === 'up') { mix = Math.min(1, mix + rawDt / GLIDE); if (mix >= 1) state = 'fly'; }
       else if (state === 'home') { mix -= rawDt / GLIDE; if (mix <= 0) { done(); return false; } }

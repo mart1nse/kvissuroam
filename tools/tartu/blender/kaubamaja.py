@@ -95,9 +95,11 @@ Shop([(17, -51.8), (17, -27), (U0 + 0.1, -27), (U0 + 0.1, -51.8)], 'grocery', 'T
 arcade(((U0 + 0.1, -59.9), (35, -59.9)), ((U0 + 0.1, V0 + 0.1), (35, V0 + 0.1)), [(8.4, 'pharmacy', 'APTEEK', 0x58a07c), (8.2, 'phones', 'TELEFONID', 0x5b7fa8), (8.4, 'home', 'LEMMIKLOOMAD', 0xcf9a5a), (8.4, 'toys', 'MÄNGUASJAD', 0xc8708a)], ends=('wall', 'shop'))
 # (the tall end by the ramp: white walls over the shops, the K once more, the railing of the floor above)
 for a, b, n in (((35, -38), (35, V0), (1, 0)), ((35, -38), (44, -38), (0, -1))): inner(k, Line(a, b, n), 0, math.dist(a, b), CL, CU, 'lit render', WHITE, 2.2, ())
-end = Line((44, -48), (44, V0), (-1, 0)); inner(k, end, 0, 11.9, FL, FU + 0.14, 'lit render', CHALK, 2.0, (1.4,)); inner(k, end, 11.9, end.L, FL, CU, 'lit render', WHITE, 2.0)
+end = Line((44, -48), (44, V0), (-1, 0)); inner(k, end, 0, 16, FL, FU + 0.04, 'lit render', CHALK, 2.0, (1.4,)); inner(k, end, 16, end.L, FL, CU, 'lit render', WHITE, 2.0)
 for x, t, c in ((3.2, 'MOEMAAILM', 0xf0c8a4), (8.6, 'ILUMAAILM', 0xe7bccb), (15.6, 'KINO', 0xb9d6d0), (20.9, 'KOHVIK', 0xf0d3a8)): end.sheet(k, 'lamp', x - 2.2, x + 2.2, FL + 0.75, FL + 2.75, lambda u, v, y, c=c: mixed(c, 0xc9b0dc, (y - FL - 0.75) / 2), 0.05, True); letters(k, end, x, FL + 1.55, t, 0.42, 0x6b3f4d, 0.08, 'lit paint')
-both((44, -48), (44, V0), (1, 0), CU)
+# (Martin, 29 Dec 2026: "could i drive through the glass here and jump down?": the railing over it breaks, H.glass below, so the wall under it holds only whoever comes from the lower
+# floor. Nothing stands where one lands, nor before the glass between the sofas and the bookshop)
+wall((44, -48), (44, -64), (-1, 0), FU - 0.15); both((44, -64), (44, V0), (1, 0), CU)
 back = Line((35, V0 + 0.12), (44, V0 + 0.12), (0, 1)); inner(k, back, 0, 9, FL, CU, 'lit render', WHITE, 2.2, ())
 def kring(line, k, x, y, R, part, col, o, w=0.13, d=0.12):
     """The house's K: a ring cut by an upright bar, the letter's two arms within it."""
@@ -123,8 +125,8 @@ strip(k, (21, -28.5), (21, -37), CL - 0.02, 0.14, 1.6); strip(k, (21, -48.5), (2
 for v in (-53.8, -57.9): strip(k, (2.6, v), (34, v), CL - 0.02, 0.14, 1.5)
 for u in (37, 42): strip(k, (u, -39), (u, V0 + 1), CU - 0.02, 0.16, 2.6)
 l = Line((37.0, V0 + 2.0), (42.0, V0 + 2.0), (0, 1)); counter(k, l, 0, l.L, OAK2, WHITE, solid=True); goods(k, l, 0.4, 2.6, 0.0, FL + 1.06, 0.3, 0.4, SHELVES['food'][2]); letters(k, back, 4.5, FL + 2.7, 'KOHVIK', 0.5, 0x6b3f4d, 0.05, 'lit paint')
-for u, v in ((37.0, -66.4), (39.6, -64.4), (42.2, -66.6), (37.2, -62.6), (42.0, -62.4)): cafe(k, u, v, 0xc98a6a)
-plant(k, 35.8, -71.2, 1.9); plant(k, 43.2, -71.2, 1.9); plant(k, 35.8, -60.8, 1.8); plant(k, 18.0, -28.0, 1.7); plant(k, 24.2, -28.0, 1.7); plant(k, 2.6, -52.6, 1.7)
+for u, v in ((37.0, -66.6), (39.6, -67.8), (42.2, -66.6)): cafe(k, u, v, 0xc98a6a)
+plant(k, 35.8, -71.2, 1.9); plant(k, 43.2, -71.2, 1.9); plant(k, 35.8, -64.6, 1.8); plant(k, 18.0, -28.0, 1.7); plant(k, 24.2, -28.0, 1.7); plant(k, 2.6, -52.6, 1.7)
 
 # the car park under the stone: orange and yellow, tubes along the lanes, the doors to the food hall at its far side
 GC = 4.62
@@ -204,8 +206,10 @@ with level(FU, CU), zone('b'):
     dept(45.2, -36.6, 60.0, -28.2, 'MEESTEMOOD', ('rack', 'clothes', 'rack', 'shelf'), INKY); dept(69.6, -37.4, 79.2, -26.0, 'NAISTEMOOD', ('rack', 'rack', 'clothes', 'rack'), INKY); dept(69.6, -55.4, 79.2, -48.4, 'LASTEMAAILM', ('shelf', 'toys', 'rack'), INKY)
     dept(48.5, -55.0, 60.2, -49.2, 'JALATSID', ('shelf', 'shoes'), INKY)
     for u, v, du in ((60.5, -28.4, -0.9), (60.5, -55.2, -0.9), (69.0, -26.0, 1.0), (79.8, -37.2, -1.0), (69.0, -55.2, 1.0), (79.8, -48.6, -1.0), (52.6, -27.7, 0.8)): leaning(b, u, v, du, 0)
-    rail = Line((44.12, -48), (44.12, -64), (1, 0)); rail.block(b, 'lit render', 0, 16, -0.1, 0.1, FU, FU + 0.14, WHITE, 'b'); rail.block(b, 'lit wood', 0, 16, -0.05, 0.05, FU + 1.1, FU + 1.16, REDWOOD, 'az'); [rail.sheet(kit('near'), 'clear', x, x + 2, FU + 0.14, FU + 1.1, TEAL) for x in range(0, 16, 2)]
-    for v in (-50.5, -53.5): sofa(b, 46.2, v, (0, 1), 2.0, SEATS[int(-v) % 6]); plant(b, 45.2, v - 1.6, 1.6)
+    rail = Line((44.12, -48), (44.12, -64), (1, 0)); rail.block(b, 'lit render', 0, 16, -0.12, 0.1, FU, FU + 0.04, WHITE, 'b')
+    H.glass = [dict(u=44.12, v=[-64, -48], n=8, y=FU, foot=0.04, top=1.1, hand=[0.1, 0.06])]       # (its panes and the handrail on them are the game's: src/world/sireliglass.js)
+    for v in (-50.5, -53.5): sofa(b, 46.2, v, (0, 1), 2.0, SEATS[int(-v) % 6])
+    plant(b, 45.2, -52.0, 1.6)
     for u, v in ((64.0, -57.5), (66.4, -21.4), (83.6, -43)): H.lamps.append((u, v, CU - 0.8, 3.0))
     for u, v in ((87.0, -26.3), (87.0, -36.8), (87.0, -49.0), (87.0, -63.2), (99.2, -24.6), (99.2, -18.3), (53.0, -26.2), (61.9, -5.6), (68.4, -5.6), (61.9, -71.2), (68.4, -71.2)): plant(b, u, v, 1.8)
     for v in (-41, -45): bench(b, 86.6, v, (0, 1), 2.2)

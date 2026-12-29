@@ -2571,6 +2571,8 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
 (`src/world/tartu/<name>plan.json`); `src/world/tartu/malls.js` is the list, `halls.js` sets one down. `tools/tartu/README.md` has the rest.
 - A wrong wall, door or height is mended in the recipe, never in the game. A door is 6 m wide and 3.2 m high at least, a way between shops 8 m, and nothing stands before a door.
 - A house the survey shares with its neighbours goes only inside the plan's outline (`hollow.js`); something new of that kind uses it instead of hiding the whole house.
+- The Kaubamaja's glass railing upstairs breaks and a car drops into the food hall (29 Dec 2026, Martin: "could i drive through the glass here and jump down?"): `H.glass` in its recipe, `glassRails` in `halls.js`. Another such railing: leave it
+  out of the bake, a wall under it that holds only whoever comes from below, and nothing standing where one lands.
 - The halls come within 230 m (a phone's 130, let go past 640) and are drawn within 60 m (25); before that a lit sheet behind each pane stands for them.
 - Kvissentali's Magaziin is the seventh (27 Dec 2026; `magaziin.py`): a shop's own strong colours are `parts.hold(0.3)` in its recipe, not a paler hex.
 - The sights' insides go the same way (27 Dec 2026; Martin: "find 5-10 places/buildkings/landmarks in every city ... and make them possible to drive into"): a recipe over `inside.py` beside the one that draws the

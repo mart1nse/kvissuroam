@@ -11,6 +11,7 @@
 // The groove itself since 29 Dec 2026 (Martin: "let audru have more ideal line baked in. like ahvenisto but not quite like the drift
 // part"): baked from the quickest laps of each car alone (QUICK, EVEN in the bake), unbroken round the lap and darker (0.5 for 0.6),
 // the tyre marks as light as they were.
+// The same evening "bake the line harder": 0.34 for 0.5, and its darkness reaching further out from the middle (core 1 for 1.2).
 import LAP from '../../race/audru.json';
 import { DATA } from '../../city.js';
 import { createLapLine } from '../../race/lapline.js';
@@ -30,6 +31,6 @@ export function createAudruLine(group, world) {
   return createLapLine(group, {
     lap: LAP, url: `${DATA}audru-line.json`, label: 'audru line',
     y: (x, z) => world.heightAt(x, z), share, soil, ready: (x, z) => world.ready(x, z),
-    rubber: [0.5, 0.5, 0.53], tyre: [0.56, 0.56, 0.58], core: 1.2, drop: Infinity,
+    rubber: [0.34, 0.34, 0.37], tyre: [0.5, 0.5, 0.52], core: 1, drop: Infinity,
   });
 }

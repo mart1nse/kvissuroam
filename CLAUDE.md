@@ -3090,6 +3090,8 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   How much lies on which lap is `MUCH` there (27 Dec 2026; Martin: "a greatful amount of marbling to pärnu ... different size marbles. but nnot larger than current ones", "a bit more to rapla", then Pirita-Kose and
   Toomemägi with "Ahvenisto amount ... some with smaller grain size"): bits a metre, how many small grains among them, how far a ridge runs on after a bend. No bit is larger than `BIG`. A phone is laid two fifths of them
   from the start (`PHONE`), never all and most thrown away; the most that are ever round a car are `caps`, so a denser lap costs its shapes there and nothing else.
+  At Audru the ridge is painted on the road ahead too (29 Dec 2026, Martin: "teh marbkles appear when you are very close to them, so the road ahead seems without marbles"; `src/world/ee/farbits.js`): from where the
+  models thin out to 230 m, strips with one tiling picture multiplied over the tarmac, bits twice as large and a lumpy shade coming in with distance, as a real bit is under a pixel from 25 m. Another lap has it by `far: true` in `MUCH`.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
   them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`).
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
@@ -3314,7 +3316,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
 - Banking is the rebuilt track's (3 and 7 %, off the organisers' picture he sent), not the older laser flight's.
 - Its worn line, tyre tracks and loose shale (29 Dec 2026; Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks"; `&swworn=0`): one field of heights by
   `blender/worn.py`, lit whole in Blender and read by the shale's own mesh (`wornShale` in `src/world/riga/speedway.js`), so no picture goes into the ground's program there. Its loose stones lie where that same
-  field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool. For the eye alone: no grip or lap knows of it.
+  field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
+  computers get the same tracks four times as fine across, once all else stands (`sharpen`). For the eye alone: no grip or lap knows of it.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)

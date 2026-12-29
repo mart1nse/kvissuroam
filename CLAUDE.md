@@ -3284,6 +3284,8 @@ the sources, the tools in order and the checks.
 ## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)
 Martin: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of bikernieki to this smaller track", and of its
 pale part: "still some kind of gravel. something very flat and firm it seems". 1,282 m inside the circuit, track `rx` of Riga's room; `tools/riga/bikernieki/README.md`, "The rallycross track".
+- A timed lap of the circuit starts on a clean road (29 Dec 2026, Martin; Audru too): `sweepTyres` in `src/cars/tyrewall.js` takes loose tyres and shoved stacks off it as the clock starts. Another circuit that shares
+  its road with a rallycross says so where main.js calls it.
 - What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
 - It crosses the circuit's start line the other way, so nothing asks which track is meant: the way the car looks says it (`bikRxWay` in `src/race/bikrxrules.js`). Nothing solid of it may stand on the circuit's road.
 - Online races in Riga are three laps of it (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.

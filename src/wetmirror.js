@@ -33,13 +33,9 @@ const WALK = HEAD + /* glsl */ `
 uniform sampler2D tNow, tNoise;
 uniform highp sampler2D tDepth;
 uniform samplerCube tRound, tRoundWas;
-<<<<<<< Updated upstream
 uniform float uFade, uGain, uTurn, uTime;
 uniform sampler2D tWorld;             // the cars' lamps' light on what the frame shows (src/cars/worldlamps.js), and whether there is any
 uniform float uWorld;
-=======
-uniform float uFade, uGain, uTime;
->>>>>>> Stashed changes
 uniform vec2 uSize, uHalf;
 uniform mat4 uInv, uProj, uEye;       // the screen to the camera's space, that to the screen, that to the world
 uniform int uCars;                    // the cars near the camera: the camera's space to each one's own, and its box there

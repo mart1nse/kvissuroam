@@ -71,8 +71,12 @@ bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit an
   its grip, which is 0.88 of tarmac's (`GRIP` there, `world.gravelHold`; Martin, 29 Dec 2026: "lets try 88?"; 0.83 before), dust behind every
   car (`world.dustAt`, `bedDust` in `src/smoke.js`), and a look of its own in the ground's program (`gHard` in `src/world/terrain.js`, wherever a gravel's tone is over 0.9 inside the circuit's box). The
   circuit's own road has none of it: its laps are what they were.
-- **Order** after a new bake of 13_-2 or 13_-1, after `again.sh`: `rx/course.py`, `rx/ground.py`, `rx/paint.py` (with the tiles' KTX2), `blender/rxwalls.py` and `rxthings.py`, `rx/plan.py`, `rx/line.py`.
+- **Order** after a new bake of 13_-2 or 13_-1, after `again.sh`: `rx/course.py`, `rx/ground.py`, `rx/paint.py` (with the tiles' KTX2), `blender/rxwalls.py` and `rxthings.py`, `rx/plan.py`, `rx/line.py`, `rx/marks.py`.
   `rx/rxframe.py` `BASE` is the commit whose squares and tiles the patches start from: they are safe to run twice, and `BASE` moves on when another thread has changed those files.
+- **Tyre marks on the bed** (29 Dec 2026; he: "revamp the tire marks, check the videos how they looked ... a combination of fain black rubber tire marks + then some tracks ... perhaps main place where
+  the pieces of blacks lines, were the landing of the jump?", as the recordings have it): short black slabs in pairs behind the jump, a fan of thin streaks under the brakes, broken arcs and torn up grit round the bends,
+  rubber just past the seams. Which lies where is `rx/marks.py` (seconds; `LOOK=x.png` a picture of them), what they are painted with `rx/markpaint.py`; `line.py`'s soft ones stay on the tarmac. A car's own marks there
+  (`LOOK.FIRM`, `firmMark` in `src/skidmarks.js`, where the world says `firmBed`) are the same kind by the same program, a slab under each tyre as it lands: nothing is swept aside on such a bed, so no ruts.
 - **Rules**: `src/race/bikrxrules.js` (all four wheels 0.5 m past an edge +2 s, 1.5 m +5 s, hidden gates every 10 m). Track `rx` of Riga's room. Which of the two tracks a car is on where they share the road is
   told by the way it looks (`bikRxWay`).
 - **Races** are here and not on the circuit: `src/race/bikrxrace.js` (`BIKRX_LAPS`, three; the server reads the same file). The circuit keeps its timed laps and its board.

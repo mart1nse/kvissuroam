@@ -46,6 +46,7 @@ export function rxWorld(world, joined) {
   exactEdge(world, RXT, kerbRuns(RXT), joined);
   world.gravelAt = bedAt(RXT, PLAN.pale);
   world.gravelOverPaved = true;
+  world.firmBed = true;                                                // (a tyre rubs off on it, it does not dig: src/skidmarks.js)
   world.gravelHold = BED_HOLD;                                        // (0.88 of tarmac's grip there)
   world.dustAt = world.gravelAt;                                      // (src/smoke.js, src/world/rpl/splash.js)
 }

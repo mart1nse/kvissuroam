@@ -16,6 +16,7 @@ import { createLitter, LITTER, BITS } from '../../race/litter.js';
 import { bends, apexes } from './tarmac.js';
 import { DRIFT_LINES } from './driftrubber.js';
 import DRIFT from './ahvenisto-drift.json';
+import { gravelUnder } from './rallycross.js';
 import RUBBER from './drift-rubber.json';
 
 export { LITTER };
@@ -52,7 +53,8 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
       from += l;
     }
   }
-  if (LITTER) litter = createLitter({ world, phone, sun, sound, mayLand, kinds: { ...BITS, roll: { ...BITS.roll, see: 31 }, crumb: { ...BITS.crumb, see: 30 } } });      // (a ridge is to be seen as one along the bend)
+  if (LITTER) litter = createLitter({ world, phone, sun, sound, mayLand, kinds: { ...BITS, roll: { ...BITS.roll, see: 31 }, crumb: { ...BITS.crumb, see: 30 } },
+    bed: (x, z) => (gravelUnder(world, x, z) ? 1 : 0), puffs: phone ? 40 : 110 });      // (a ridge is to be seen as one along the bend)
 
   function* build(group) {
     if (!litter) return;
@@ -126,8 +128,9 @@ export function createTrackLitter({ world, phone, sun, sound, P, HW, NORM, Y, fl
     const dLow = new Float32Array(N), dHigh = new Float32Array(N), dL = new Float32Array(N), dR = new Float32Array(N);
     for (const c of COURSE) if (c.i >= 0) { const o = (c.x - P[c.i][0]) * NORM[c.i][0] + (c.z - P[c.i][1]) * NORM[c.i][1]; dLow[c.i] = o + c.low; dHigh[c.i] = o + c.high; dL[c.i] = c.l; dR[c.i] = c.r; }
     const shed = (i, o) => { const a = dLow[i] - o, b = o - dHigh[i]; return 0.9 * (dL[i] * step(-0.5, 0.2, a) * step(2.6, 0.3, a) + dR[i] * step(-0.5, 0.2, b) * step(2.6, 0.3, b)); };
-    // how readily dust flies up under a wheel there: a tenth by the line, whole from some five metres off its middle
-    const airy = (i, o) => 0.08 + 0.92 * step(1.5, 4.8, Math.abs(o - 0.5 * (low[i] + high[i])));
+    // how readily dust flies up under a wheel there: next to none by the line, an eighth of the kit's own from some five metres off its middle (Martin, 29 Dec 2026: "the main
+    // asphalt road is failry dusty and it rhows it up. reduce it on the asphalt circuit everywhere"). The rallycross's gravel has a cloud of its own (`bed` above)
+    const airy = (i, o) => 0.01 + 0.12 * step(1.5, 4.8, Math.abs(o - 0.5 * (low[i] + high[i])));
     const powder = (i, o) => {
       let w = 0;
       for (const [s, sd, long, much] of POWDER) {

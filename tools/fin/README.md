@@ -702,6 +702,8 @@ things "1, 2, 3 and perhaps a not so dramatci 5 too" (stones dragged onto the ro
 - Rubber and dust by the worn line (the same day, Martin): each lap point's line has its two sides (`low`, `high`, evened over 14 m); on the outer side of a turn a ridge lies some 0.8 to 1.3 m past
   it (`heap` for the fine bits, `HEAP` coarse ones a lap point where it is thickest), faded out where the line has taken the whole road; `airy` is how readily dust flies up (`W[6]` of `layFine`,
   never drawn). In the ridge the fine bits are read a second time, twice as large, and go on as a faint dark streak where they are too small to see (`litterfine.js`).
+- Less dust off the tarmac, more off the rallycross's gravel (29 Dec 2026, Martin): `airy` goes from a hundredth by the line to an eighth at the edge (a tenth to whole before): some 12 puffs a second for 83
+  at 90 km/h off the line. On the gravel (`bed`) some 130 a second and 60 on a phone, none before; how many, how thick and how light is `BED` in `src/race/litter.js`.
 - What a car does: `src/race/litter.js` (wheels, the wind behind a car, tyres that bring earth and stones back from the verge) for the player's own car and the six nearest others.
 - `__game.ahv().info().litter` says what lies round the car, and how much was thrown, blown, brought and raised since the page started.
 

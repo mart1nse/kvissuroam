@@ -34,6 +34,8 @@ export function rallycrossWorld(world) {
   };
   world.surfaceAt.map = before.map;
 }
+// (a wheel's own ground on it, as the car that asks came: what raises its dust, tracklitter.js)
+export const gravelUnder = (world, x, z) => x > -90 && x < 150 && z > -30 && z < 215 && gravelHere(x, z) && world.ahvenistoEdge.at(x, z) !== SURFACE.PAVED;
 const gravelHere = (x, z) => always(x, z) || (F.z > -EDGE && both(x, z) && Math.sqrt((x - MOUTH[0]) ** 2 + (z - MOUTH[1]) ** 2) < F.z);
 
 // how far the things have come up that stand on the shared tarmac for a car on the rallycross alone (rxside.js): 0 none of them there, 1 up

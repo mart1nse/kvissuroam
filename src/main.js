@@ -148,7 +148,7 @@ import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as velo
 import { VELO_RACE } from './race/veloline.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
-import { raceNews, dragNews, raceWords, raceGid } from './race/racelive.js';
+import { raceOn, raceGid } from './race/racelive.js';
 import { COURSE as DRAG_COURSE } from './race/dragcourse.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
@@ -4547,21 +4547,21 @@ function buildMenu() {
 // The garage of three countries over the one of before (GARAGE_MAP, src/garagemap/index.js): it is what is seen and pressed,
 // the picks go to the track picker and setCar as ever. gmPick: what was picked there since the last drive, null when
 // nothing was (DRIVE says CONTINUE then, and the car stays where it is).
-// (the online race of a card's track, in words: its own room's as the race list has it, another city's from what askOnline brought; src/race/racelive.js)
+// (is there an online race on a card's track: its own room's as the race list has it, another city's as askOnline brought it; src/race/racelive.js)
 function raceOf({ city, gid }) {
-  const own = city === CITY, away = own ? null : board.live(city), now = own ? mp.serverNow() : away ? performance.now() + away.off : 0;
-  if (gid === raceGid(city)) return raceWords(own ? raceNews(raceMode?.view(), now) : away?.race, now);
-  if (gid !== 'drag') return null;
-  if (!own) return raceWords(away?.drag, now);
+  const own = city === CITY, away = own ? null : board.racing(city);
+  if (gid === raceGid(city)) return own ? raceOn(raceMode?.view()) : !!away?.race;
+  if (gid !== 'drag') return false;
+  if (!own) return !!away?.drag;
   // (a pair stands on its run until the two leave the strip: one just judged is over)
-  const e = dragLast || dragHist?.list?.find((x) => x.k === 'd'), over = e && now - Date.parse(e.at) < 40000 ? e.l.map((l) => l?.name).join() : null;
-  return raceWords(dragNews(!!drag?.pairs?.some((p) => p[0]?.run && p[1]?.run && p.map((l) => l.name).join() !== over), e, now), now);
+  const over = dragLast && mp.serverNow() - Date.parse(dragLast.at) < 40000 ? dragLast.l.map((l) => l?.name).join() : null;
+  return !!drag?.pairs?.some((p) => p[0]?.run && p[1]?.run && p.map((l) => l.name).join() !== over);
 }
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone, calm: IOS || smallPhone,
-    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, race: raceOf, ask: () => { board.askOnline(); board.loadOthers(); dragHist?.load(); },
+    has: board.has, rec: (t) => board.rec(t.city, t.gid), mine: (t) => board.best(t.city, t.gid), on: board.online, race: raceOf, ask: () => { board.askOnline(); board.loadOthers(); },
     onCar: (id) => setCar(id),
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
     // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)

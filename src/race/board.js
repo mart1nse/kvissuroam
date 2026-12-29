@@ -358,8 +358,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     fetch(apiOf(c, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (!j || !Number.isFinite(j.total)) return;
       o.online = Number.isFinite(j.here) ? j.here : j.total;
-      // (its race and its drag strip's, for the garage's cards, with that room's clock: src/race/racelive.js)
-      o.live = j.live && Number.isFinite(j.now) ? { ...j.live, off: j.now - performance.now() } : null;
+      // (is a race on there, and one on its drag strip, for the garage's cards: src/race/racelive.js)
+      o.racing = j.racing || null;
       // (and whether its room is full: every place taken, or pages already waiting in its queue. Martin 2 Dec 2026:
       // "show a warning that server is full on the city card, so people would be going to the other one")
       o.full = (Number.isFinite(j.cap) && j.total >= j.cap) || j.queue > 0;
@@ -799,5 +799,5 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
 
   return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => OTHERS.map((c) => oc[c].list).filter(Boolean), follow: (id) => picker?.follow(id), card: () => picker?.render(), home: () => picker?.home(),
     // (for the garage of three countries, src/garagemap/: a track picked, whether a city has it, its record and this browser's best)
-    pick: (city, id) => picker?.pick(city, id), has: (city, id) => !!picker?.has(city, id), live: (city) => oc[city]?.live || null, rec: (city, id) => (city === CITY ? record(id) : recordOf(city, id)), best: (city, id) => (city === CITY ? mine(id) : mineOf(city, id)), loadOthers: () => loadOther(), show, reopen, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+    pick: (city, id) => picker?.pick(city, id), has: (city, id) => !!picker?.has(city, id), racing: (city) => oc[city]?.racing || null, rec: (city, id) => (city === CITY ? record(id) : recordOf(city, id)), best: (city, id) => (city === CITY ? mine(id) : mineOf(city, id)), loadOthers: () => loadOther(), show, reopen, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

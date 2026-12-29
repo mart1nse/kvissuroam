@@ -19,6 +19,7 @@ let rec = {};
 let recOf = null;
 const answer = (city = '') => ({ now: Date.now(), total: 1, here: 1, drv: 1, at: { drv: 1 }, waiting: 0, queue: 0, cap: 100, players: [{ name: 'kose', car: 'm3', drv: true, at: 'drv' }], more: 0, race: null, rec: recOf?.[city] || rec });
 
+const only = arg('only', '');           // (only=race: that part alone)
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function open(ctx, query) {
   const p = await (await browser.newContext(ctx)).newPage();
@@ -47,7 +48,7 @@ const pill = (p) => p.evaluate(() => { const e = document.querySelector('#recnot
 const shot = async (p, name) => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };
 
 // ---- ?tln=0: nothing asked, nothing shown
-{
+if (only !== 'race') {
   rec = { lap: { ms: 61234, name: 'Fresh', car: 'f40', at: ago(1) } };
   const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&tln=0');
   await p.waitForTimeout(4000);
@@ -56,7 +57,7 @@ const shot = async (p, name) => { if (out) await p.screenshot({ path: `${out}/${
   await p.context().close();
 }
 
-for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['desktop 1920x1080', { viewport: { width: 1920, height: 1080 } }],
+if (only !== 'race') for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['desktop 1920x1080', { viewport: { width: 1920, height: 1080 } }],
   ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }], ['phone 800x304', { ...devices['Pixel 7'], viewport: { width: 800, height: 304 } }]]) {
   // what the room had when the page opened: an old record (seen, not news)
   rec = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) }, velo: { ms: 16100, name: 'Slowpoke', car: 'f40', at: ago(120) } };
@@ -116,7 +117,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
 }
 
 // ---- Tallinn with ?tln=1: Tartu's records, the ERM jump in metres
-{
+if (only !== 'race') {
   rec = { lap: { ms: 70000, name: 'A', car: 'm3', at: ago(500) }, raadi: { ms: 300000, name: 'B', car: 'impreza', at: ago(500) }, jump: { m: 40.2, name: 'C', car: 'm3', at: ago(500) } };
   const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&tln=1&city=tallinn&audru=0');
   await ask(p);
@@ -130,7 +131,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   await p.context().close();
 }
 // ---- three cities (?audru=1, 8 Dec 2026): Pärnu's record shown in Tartu, and Tartu's and Tallinn's shown in Pärnu
-{
+if (only !== 'race') {
   const old = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) } };
   recOf = { tallinn: old, parnu: old };
   const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&audru=1&rapla=0');
@@ -154,7 +155,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   check('three cities, Tartu: rallycross pill inside the screen, not cut', s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, JSON.stringify(s));
   await p.context().close();
 }
-{
+if (only !== 'race') {
   // (a phone in Tallinn: the longest pill there is, PÄRNU · AUDRU RALLYCROSS RECORD, not cut)
   recOf = { tartu: {}, parnu: { rx: { ms: 76100, name: 'ElvaJonn', car: 'focus', at: ago(0.2) } } };
   const { p } = await open({ ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }, '&city=tallinn');
@@ -166,7 +167,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   await shot(p, 'tallinn-phone-parnu-rx-record');
   await p.context().close();
 }
-{
+if (only !== 'race') {
   // (with ?audru=0, the off switch since Pärnu's launch, a Tartu page never asks Pärnu's room: nothing of it can show)
   recOf = { parnu: { lap: { ms: 90000, name: 'Hidden', car: 'f40', at: ago(0.2) } } };
   rec = {};
@@ -175,7 +176,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   check('?audru=0: Pärnu\'s room not asked, no pill', !asked.some((u) => u.includes('city=parnu')) && !(await pill(p)).on, asked.slice(-3).join(' '));
   await p.context().close();
 }
-for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }]]) {
+if (only !== 'race') for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }]]) {
   const t0 = { lap: { ms: 70000, name: 'A', car: 'm3', at: ago(500) }, raadi: { ms: 300000, name: 'B', car: 'impreza', at: ago(500) } };
   const l0 = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) }, velo: { ms: 16100, name: 'Slowpoke', car: 'f40', at: ago(120) } };
   recOf = { tartu: t0, tallinn: l0 };
@@ -202,7 +203,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
 // ---- four cities (Rapla live since 19 Dec 2026): Rapla's KART, SUPERMOTO and KART drift records shown in Tartu, and
 // the longest of them not cut on a phone in Tallinn (Martin 19 Dec 2026: "does rapla lap and drift record broadcast
 // work to other citys")
-{
+if (only !== 'race') {
   const r0 = { lap: { ms: 62000, name: 'Old', car: 'm3', at: ago(300) }, rx: { ms: 36000, name: 'Old', car: 'm3', at: ago(300) }, drift: { pts: 2000, name: 'Old', car: 'm3', at: ago(300) } };
   recOf = { tallinn: {}, parnu: {}, rapla: r0 };
   const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '');
@@ -231,7 +232,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   check('four cities, Tartu: a lower drift score is not shown', !(await pill(p)).on);
   await p.context().close();
 }
-{
+if (only !== 'race') {
   recOf = { tartu: {}, parnu: {}, rapla: { drift: { pts: 12345, name: 'ElvaJonn', car: 'murcielago', at: ago(0.2) } } };
   const { p } = await open({ ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }, '&city=tallinn');
   await p.evaluate(() => __game.board().askOnline(true));
@@ -239,6 +240,44 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   const s = await pill(p);
   check('four cities, Tallinn phone: Rapla drift record shows, not cut', s.on && s.t.includes('RAPLA KART DRIFT RECORD') && s.t.includes('12,345 PTS') && s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, `${s.t} ${JSON.stringify(s)}`);
   await shot(p, 'tallinn-phone-rapla-drift-record');
+  await p.context().close();
+}
+// ---- who won an online race in another city (Martin 29 Dec 2026): told once, while fresh, races of two and more
+for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['phone 800x304', { ...devices['Pixel 7'], viewport: { width: 800, height: 304 } }]]) {
+  const race = (city, r) => { recOf = { tallinn: {}, parnu: {}, rapla: {}, [city]: { race: r } }; };
+  race('tallinn', { name: 'Old', car: 'm3', at: ago(8), n: 4 });
+  const { p } = await open(ctx, '');
+  await ask(p);
+  check(`race won, ${kind}: one from 8 minutes ago is not shown`, !(await pill(p)).on);
+  race('tallinn', { name: 'Alone', car: 'm3', at: ago(0.1), n: 1 });
+  await ask(p);
+  check(`race won, ${kind}: a race of one is not shown`, !(await pill(p)).on);
+  race('tallinn', { name: 'ElvaJonn', car: 'f40', at: ago(0.2), n: 6 });
+  await p.evaluate(() => __game.board().askOnline(true));
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 12000 }).catch(() => {});
+  let s = await pill(p);
+  check(`race won, ${kind}: shown, inside the screen, not cut`, s.on && s.t.includes('TALLINN') && s.t.includes('VELODROME RACE OF 6 WON BY ELVAJONN') && s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, `${s.t} ${JSON.stringify(s)}`);
+  await p.waitForTimeout(400);
+  await shot(p, `race-won-${kind.replace(' ', '-')}`);
+  await p.waitForTimeout(6500);
+  await ask(p);
+  check(`race won, ${kind}: not shown twice`, !(await pill(p)).on);
+  // (a record after it still has its figure and its BY)
+  recOf = { tallinn: {}, parnu: {}, rapla: { lap: { ms: 61302, name: 'Karter', car: 'w201', at: ago(0.2) } } };
+  await p.evaluate(() => __game.board().askOnline(true));
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 12000 }).catch(() => {});
+  s = await pill(p);
+  check(`race won, ${kind}: a record after it reads as before`, s.on && s.t.includes('RAPLA KART RECORD1:01.30BY KARTER'), s.t);
+  // (the player on a lap: it waits, and is dropped once it is old)
+  await p.waitForTimeout(6500);
+  await p.evaluate(() => { window.__busy = true; Object.defineProperty(__game.race(), 'running', { get: () => window.__busy, configurable: true }); });
+  race('tallinn', { name: 'Late', car: 'm3', at: ago(4.8), n: 3 });
+  await ask(p);
+  const waited = await p.evaluate(() => __game.recNote.waiting);
+  await p.waitForTimeout(9000);
+  await p.evaluate(() => { window.__busy = false; });
+  await p.waitForTimeout(4600);
+  check(`race won, ${kind}: waits during a lap, gone once 5 minutes old`, waited === 1 && !(await pill(p)).on && (await p.evaluate(() => __game.recNote.waiting)) === 0);
   await p.context().close();
 }
 recOf = null;

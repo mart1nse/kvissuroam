@@ -279,6 +279,15 @@ export class RaceDesk {
     // and everyone had to vote again. A restart vote goes with its race.)
     for (const [id, v] of Object.entries(s.votes)) if (v.k !== 'start') delete s.votes[id];
   }
+  // The last race's winner, for the other cities' pages (Martin 29 Dec 2026: race wins told there too; index.js outright,
+  // src/recnote.js): { name, car, at: when the race closed, n: how many were in it }; none for a race of one.
+  won() {
+    const l = this.s.last, all = l?.racers || [];
+    if (all.length < 2) return null;
+    let w = null;
+    for (const r of all) if (r.ms != null && (!w || r.ms < w.ms)) w = r;
+    return w && { name: w.name, car: w.car, at: new Date(l.at).toISOString(), n: all.length };
+  }
   // everyone done?
   check(now) {
     const s = this.s;

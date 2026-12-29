@@ -2463,7 +2463,8 @@ body.touch #kudonote { top: auto; bottom: calc(max(14px, env(safe-area-inset-bot
 #recnote .c::after { content: ' · '; color: #fff; opacity: .6; font-weight: 600; }
 #recnote .w { opacity: .85; }
 #recnote .t { color: #ffd23a; font-weight: 800; margin: 0 .5em; }
-#recnote .by { opacity: .7; font-size: .9em; }
+#recnote .t:empty { display: none; }
+#recnote .by { opacity: .7; font-size: .9em; white-space: pre; }
 #recnote .n { font-weight: 800; }
 #recnote small { font-size: .85em; opacity: .7; }
 /* (phones: smaller, the car left out) */

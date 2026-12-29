@@ -966,6 +966,8 @@ let rowsWas = 0, levelWas = -1;
 function sizeWhat() {
   const rows = look ? look.rows : renderer.domElement.height, lv = gfx.level, w = (rows !== rowsWas && rowsWas ? CARD_SIZE : 0) | (lv !== levelWas && levelWas >= 0 ? CARD_LEVEL : 0);
   rowsWas = rows; levelWas = lv;
+  // (its pictures are made anew in this frame, the second of each pair in the next: a stop in either is named by it, not as "new pictures")
+  lastFrame.sized = w & CARD_SIZE ? 2 : Math.max(0, (lastFrame.sized | 0) - 1);
   return w;
 }
 const lag = createLag(renderer.getContext());   // how far the picture is behind the game (see createLag)
@@ -6784,7 +6786,7 @@ function speedCutStep(rawDt) {
   const sm = SMALL_CUT * c, now = haze.small;
   if (now !== sm) haze.small = Math.abs(sm - now) < 2e-5 ? sm : now + (sm - now) * Math.min(1, rawDt / 0.4);
 }
-const lastFrame = { did: 0, js: 0, all: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
+const lastFrame = { did: 0, js: 0, all: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, sized: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();

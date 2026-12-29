@@ -100,6 +100,8 @@ import { createSigns } from './world/signs.js';
 import { createFuelStations } from './world/fuel.js';
 import { createStores } from './world/stores.js';
 import { createSkidMarks } from './skidmarks.js';
+import { COVER } from './world/tln/coverfile.js';
+import { createGroundTone } from './world/groundtone.js';
 import { createCarShade } from './cars/carshade.js';
 import { PAVE_FILM, STONE_3D, stoneAt, stoneDepth } from './world/stone3d.js';
 import { FEET } from './world/feet.js';
@@ -3484,6 +3486,7 @@ async function boot() {
     const a = ctl === pads.state ? pads.active : null;
     return a ? `${buttonName(a.gp, a.prof.btn.boost)} THRUST · ${buttonName(a.gp, a.prof.btn.flip)} FLIP` : 'SHIFT THRUST · X FLIP';
   } });
+  world.greenAt = createGroundTone(renderer, terrain, COVER).greenAt;      // (how green the ground is where a tyre marks it)
   skids = createSkidMarks(world, { phone: isTouch || !!xlow });
   if (CAR_SHADE) carShade = createCarShade(scene, { phone: isTouch });
   if (carShade && TARTU) carShade.also.push(janese.bmw);

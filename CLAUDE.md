@@ -3318,6 +3318,7 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own, its grip apart from that (0.88 of tarmac's; Martin, 29 Dec 2026; `GRIP` in `src/race/bikrxgrip.js`); a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
 - Tyres rub off on that bed, they do not dig (29 Dec 2026; Martin: "fain black rubber tire marks + then some tracks ... the landing of the jump"): what is worn in is `rx/marks.py`, a car's own marks `LOOK.FIRM`
   (`src/skidmarks.js`) where a world says `firmBed`. Another firm bed says the same and brings the picture (`bikrxmarks.js`).
+  A car's own marks go from the bed's dust brown to black with how hard the tyre slides and how much rubber is worn in there (the same evening; `firmOf`, by `world.rubberAt`).
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
@@ -3331,6 +3332,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
   field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
   computers get the same tracks four times as fine across, once all else stands (`sharpen`). Its ruts are felt
   too, some 5 cm in all and soft (the same night; `src/world/riga/speedruts.js`, `&swruts=0`): heights and a gentle push down their sides, on every device alike, never a grip.
+- What a car leaves there looks like those worn tracks (the same night; `LOOK.SHALE` in `src/skidmarks.js`, where a world says `shaleAt`), for the eye alone: laps stay alike. The two share their
+  colours and light, so one is not changed without the other.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
@@ -3568,6 +3571,9 @@ them together". `src/skidmarks.js`: `turfOf` works out what each wheel did there
 `turfMark` draws that out of one picture (`tools/race/turfmarks.py` -> `public/data/litter/turf.webp`, a phone's `-s`). Something new that marks grass goes in as one of those four figures, never as a look or a picture of its own.
 - A mark multiplies the ground under it, so its soil is a share of the grass's own brightness: under some 0.4 it is black on a dark lawn. Look at it on a pale field, a dark lawn and under the northern lights.
 - Nothing remembers a mark but the 0.2 m squares in `turfOf`, or two over one another are a black cross. For the eye alone: no grip knows of it. `node tools/skid-shots.mjs <dir> lawn:-240,10980,0,30,all` (dev server, port 5173).
+- How green the ground is there comes from `world.greenAt(x, z)` (`src/world/groundtone.js`; the same evening, Martin: "take also into account the color the ground is at that point. the grey parts are perhaps more dry"; -1 not known
+  yet): the card draws a tile's photo once in dots of 2.5 m as a wheel first stands on its grass, and the page reads that back some frames later. Grey ground is scuffed pale, hardly opened. Its rule is the ground program's own for a
+  lawn (`PHOTO_CALM`): a change there is a change here. A packed photo keeps one colour for 4 by 4 dots in every smaller copy too, so a colour is read off the photo itself, never off a small copy.
 
 ## What lies under the streets on the big map (28 Dec 2026)
 Martin: "a very simplified underlay in the map when you open the large one", then of three drafts "houses + woods looks great", with fainter greens, and "make sure map functions über msoothly and quick".

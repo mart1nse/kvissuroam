@@ -234,7 +234,7 @@ const SETTS_LINES = !SETTS ? '' : `
             float sK = settDeep(), sShine, sSeen;
             vec2 sLean;
             if (s3 > 0.0) { gDots *= sK; sTp = settLaid(sTp, vec2(dot(sRun, sAc), dot(sRun, sAl)) * sK, G_FINE); }
-            setts = settLook(vWxz, sFw, grain, ${HML ? '1.0 - smoothstep(0.6, 1.0, rdS.r)' : '1.0 - smoothstep(0.45, 0.98, rdS.g)'}, ${FEET_ON ? `1.0 - smoothstep(0.1, 0.9, mk.a * ${FOOT_M.toFixed(1)})` : '0.0'}, s3, sShine, sLean, sSeen) * mix(vec3(1.0), tint, 0.5);
+            setts = settLook(vWxz, abs(vec2(dot(sGa, sAc), dot(sGa, sAl))) + abs(vec2(dot(sGb, sAc), dot(sGb, sAl))), grain, ${HML ? '1.0 - smoothstep(0.6, 1.0, rdS.r)' : '1.0 - smoothstep(0.45, 0.98, rdS.g)'}, ${FEET_ON ? `1.0 - smoothstep(0.1, 0.9, mk.a * ${FOOT_M.toFixed(1)})` : '0.0'}, s3, sShine, sLean, sSeen) * mix(vec3(1.0), tint, 0.5);
             gLean -= (sAc * gSt.x + sAl * gSt.y) * 0.4 * sK * (1.0 - sWet) * stone;
             gSett = mix(1.0, sShine, stone);
             gSettN = sLean * stone;

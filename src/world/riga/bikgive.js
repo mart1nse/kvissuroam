@@ -21,6 +21,8 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
 
   // a model's corners as Blender made them (a phone's page lets its own copy go once the card has them)
   const kept = (parts) => { let s = SRC.get(parts); if (!s) SRC.set(parts, (s = parts.map(({ geo }) => ({ pos: geo.attributes.position.array.slice(), nor: geo.attributes.normal.data.array.slice() })))); return s; };
+  // (how it creases, a figure a corner, worked out once)
+  const creases = (P, u0) => { const c = new Float32Array(P.length / 3); for (let v = 0, i = 0; v < P.length; v += 3, i++) c[i] = 0.05 * Math.sin((P[v] + u0) * 13 + P[v + 1] * 7); return c; };
 
   function* build(group, M, h) {
     let no = 0;
@@ -113,12 +115,14 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
       D[o] = W.dx[n] * bx + W.dz[n] * bz; D[o + 1] = (W.dx[n] * bz - W.dz[n] * bx) / b.k; D[o + 2] = W.wob[n];
     }
     for (const { m, src, pos, nor, list, u: u0 } of b.meshes) {
-      const P = src.pos, N = src.nor;
+      const P = src.pos, N = src.nor, C = (src.crease ||= creases(P, u0)), thin = K.thin > 0.99;
       for (let v = 0, w = 0; v < P.length; v += 3, w += 4) {
         const u = P[v] + u0, y = P[v + 1], z = P[v + 2];
+        // (behind what gives nothing moves)
+        if (thin && z >= K.deep) continue;
         at(u);
         const d = G[0], t = Math.max(0, Math.min(1, z / K.deep)), deep = 1 - K.thin * t * t * (3 - 2 * t), lean = y > 0.7 ? 1 - 0.5 * Math.min(0.6, y - 0.7) : 1, foot = y < 0.15 ? 0.8 + Math.max(0, y) * 1.33 : 1, e = deep * lean * foot;
-        const crease = d * 0.05 * Math.sin(u * 13 + y * 7), shake = G[2] * Math.sin(clock * 17 + u * 2.4) * Math.max(0, y) * deep;
+        const crease = d * C[w >> 2], shake = G[2] < 0.001 ? 0 : G[2] * Math.sin(clock * 17 + u * 2.4) * Math.max(0, y) * deep;
         pos[v] = P[v] + G[1] * e; pos[v + 1] = y + (y > 0.1 ? d * K.rise * Math.min(1, y / 0.5) * (1 - t * 0.6) : 0); pos[v + 2] = z + (d + crease) * e + shake;
         // (which way it faces now)
         const gz = -(d * K.thin * 6 * t * (1 - t)) / K.deep, k = N[w + 2] / Math.max(0.25, 1 + gz), nx = N[w] - G[3] * e * k, nz = k, ny = N[w + 1], len = 127 / Math.max(1, Math.sqrt(nx * nx + ny * ny + nz * nz));

@@ -3471,10 +3471,9 @@ async function boot() {
     const a = ctl === pads.state ? pads.active : null;
     return a ? `${buttonName(a.gp, a.prof.btn.boost)} THRUST · ${buttonName(a.gp, a.prof.btn.flip)} FLIP` : 'SHIFT THRUST · X FLIP';
   } });
-  skids = createSkidMarks(world);
+  skids = createSkidMarks(world, { phone: isTouch || !!xlow });
   if (CAR_SHADE) carShade = createCarShade(scene, { phone: isTouch });
   if (carShade && TARTU) carShade.also.push(janese.bmw);
-  skids.setGrass(grassMarks);
   skids.setSun(lights.sunOffset);
   scene.add(skids.mesh);
   smoke = createSmoke(world);
@@ -6213,9 +6212,6 @@ touchChoice({ box: $('#opt-touch'), view: renderer.domElement, driving: () => mo
 // Tyre squeal: the modelled squeal of public/tyre-worklet.js (B) is the only one since Martin 2026-11-23 took the
 // A/B choice out of the options; ?squeal=note still brings the held note of src/audio-tyres.js back for comparing.
 audio.setSquealKind(params.get('squeal') === 'note' ? 'note' : 'real');
-// Tyre marks on grass: A, the torn soil ruts of #513, is the only look since Martin 2026-11-23 took the A/B/C
-// choice out of the options; ?grassmarks=b or c still shows the other two (tools/skid-shots.mjs, SKID_QUERY).
-const grassMarks = ['b', 'c'].includes(params.get('grassmarks')) ? params.get('grassmarks') : 'a';
 // Tyres (Martin 2026-11-23): road or gravel on every car, picked in the garage, by the tyre icon beside the
 // gear on the dial, or Y. Switched on the fly, even on the start lights or mid time attack. Starting the Raadi
 // stage fits gravel tyres and a Toomemägi race road tyres; whatever is on stays on after a lap, race or stage.

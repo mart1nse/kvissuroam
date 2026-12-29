@@ -197,6 +197,15 @@ towards the lane, v in from the road.
   `kinds`, three boards of it as pieces that come off), and `src/world/blenderfence.js` draws all of it as one piece, lets a panel fly as the car reaches it and writes it back where it lies. Another fence of
   uneven panels can go through the same file. There is a way all round the house for a car: whatever is set down in the garden leaves it some 2.5 m.
 
+## The Terminal station in Kärkna (29 Dec 2026)
+Martin, with a picture of the game and one of the street: "terminal in kärkna". The round tower of dark glass, the long teal house with its yellow end, the
+canopy, the charging bays, the terrace and the price sign are one recipe, `blender/terminal.py` (7 s; the station's own frame: u along the long house's front,
+v towards the road), measured on the air photos, the laser flight and the street pictures. The laser is older than the station, so the map had a building site there.
+- The ground first: `python3 tools/tartu/terminal_ground.py` levels the site's pit and trench. ONCE after a new bake of square -4_-9, then `terminal.py`.
+- The site's netting is out of `tools/prn/town/tartu-yards.bin`, and `handmade.py` keeps fences and plants away (its two circles by Kärkna).
+- The tower's glass is the kind `terminal` of `src/world/curtain.js`: it mirrors a row of trees, not a street's houses (`cTown` 0). Parked cars: `src/world/karknaterminal.js`.
+- `CITY=tartu node tools/hel/marks-test.mjs only=terminal`, `node tools/freeze-profile.cjs route=karkna q=city=tartu` (and `touch`).
+
 ## The drag strip at Ülenurme (28 Dec 2026)
 
 `runway.py` makes the runway's pictures (`runway-stones`, a smaller one for phones, `runway-wear`, `runway-rubber`; `stones`, `wear` or `rubber` alone after a

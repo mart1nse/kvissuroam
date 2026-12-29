@@ -25,7 +25,7 @@ import { DAMP } from './terrain.js';
 // sill of the window over its panel; 0 none) and how wide. mirror: the share given back straight on; tint: its colour. lean: a pane's
 // own lean, belly: how far its glass is bowed (radians). rooms: how much of the rooms shows, lit: how bright a lit one is.
 // panel: the share of a floor under the sill that is a panel, not a window (no rooms), and how much darker. odd: the share of panes that
-// are dull (an open light, a louvre).
+// are dull (an open light, a louvre). country: trees across the road in the mirror, not a street's houses.
 const KINDS = {
   // Swissôtel's towers: near black glass, a grid as thin as a line, and the bright blue sheet up the middle of their broad sides
   swiss: { size: [1.45, 3.3], bars: [0.045, 0.05], proud: [0.05, 0.04], bar: 0x26303c, sub: [0.36, 0.04], panel: [0.36, 0.7], mirror: 0.27, tint: [0.72, 0.84, 1.06], lean: 0.010, belly: 0.012, rooms: 0.35, lit: 0.5 },
@@ -38,6 +38,8 @@ const KINDS = {
   drum: { size: [1.4, 3.4], bars: [0.06, 0.07], proud: [0.07, 0.07], bar: 0x3d5660, sub: [0.36, 0.05], panel: [0.36, 0.8], mirror: 0.42, tint: [0.70, 0.95, 1.06], lean: 0.012, belly: 0.012, rooms: 0.3, lit: 0.4 },
   stripes: { size: [1.35, 3.4], bars: [0.05, 0.07], proud: [0.06, 0.06], bar: 0x59636a, sub: [0.27, 0.07], panel: [0.27, 0.22], mirror: 0.54, tint: [0.96, 1.0, 1.03], lean: 0.014, belly: 0.012, rooms: 0.2, lit: 0.35 },
   greenfoot: { size: [1.7, 1.75], bars: [0.07, 0.07], proud: [0.08, 0.06], bar: 0x59706a, mirror: 0.26, tint: [0.80, 1.0, 0.96], lean: 0.010, belly: 0.010, rooms: 0.75, lit: 0.7 },
+  // the Terminal station's round tower in Kärkna: near black panes in thin dark bars, the evening in them
+  terminal: { size: [1.64, 2.55], bars: [0.05, 0.06], proud: [0.05, 0.04], bar: 0x23262d, country: true, mirror: 0.25, tint: [0.80, 0.86, 1.0], lean: 0.010, belly: 0.012, rooms: 0.35, lit: 0.45 },
   // OlyBet's leaning front: big dark plates in pale bars
   plate: { size: [1.75, 1.8], bars: [0.07, 0.07], proud: [0.08, 0.08], bar: 0xb4bcc0, mirror: 0.36, tint: [0.86, 0.94, 1.02], lean: 0.014, belly: 0.012, rooms: 0.3, lit: 0.4 },
   // Stockmann's two floors of shop windows
@@ -69,6 +71,7 @@ uniform vec4 cRooms;     // how much of the rooms shows, how bright a lit one is
 uniform vec4 cPanel;     // the second level bar: at what share of a floor, how wide; the panel under it: its share of a floor, its shade
 uniform vec3 cTint;
 uniform vec3 cBar;
+uniform float cTown;      // what stands across the road: a street's houses (1) or, out in the country, a row of trees (0)
 uniform samplerCube cEnv;
 uniform samplerCube cPrev;
 uniform float cFade;
@@ -143,6 +146,7 @@ const BODY = /* glsl */`
 		vec2 cWi = fract( vec2( cAt * 17.0 / ( 2.3 + 2.4 * cHh.y ), cHit.y / ( 3.1 + 0.7 * cHh.x ) ) );
 		float cGrid = step( cHh.x > 0.55 ? 0.07 : 0.3, cWi.x ) * step( cWi.x, 0.8 ) * step( 0.32, cWi.y ) * step( cWi.y, 0.8 );
 		cGrid = mix( 0.28, cGrid, 1.0 - smoothstep( 0.6, 1.6, fwidth( cHit.y ) + fwidth( cAt ) * 17.0 ) );
+		if ( cTown < 0.5 ) { cRoof = 5.0 + 6.0 * cNoise( vec2( cAt * 2.6, 3.5 ) ) + 3.0 * cNoise( vec2( cAt * 9.0, 7.5 ) ); cBlock = 1.0 - smoothstep( cRoof - cSoft - 0.5, cRoof + cSoft + 0.5, cHit.y ); cGrid = 0.8; cHh.y = 0.1; }
 		vec3 cWall = mix( vec3( dot( fogColor, vec3( 0.3, 0.59, 0.11 ) ) ), fogColor, 0.6 ) * mix( vec3( 0.30, 0.28, 0.36 ), vec3( 0.62, 0.50, 0.50 ), cHh.y );
 		cWall *= mix( 0.72, 1.0, smoothstep( 4.0, 9.0, cHit.y ) );
 		cE = mix( cE, mix( cWall, cWall * 0.62, cGrid ), cBlock * 0.86 );
@@ -169,7 +173,7 @@ export function curtain(material, kind) {
   material.userData.curtain = {
     cSize: v4(k.size[0], k.size[1], k.bars[0], k.bars[1]), cMirror: v4(k.mirror, k.lean, k.belly, k.odd || 0),
     cRooms: v4(k.rooms, k.lit, k.proud[0], k.proud[1]), cPanel: v4(k.sub?.[0] || 0, k.sub?.[1] || 0, k.panel?.[0] || 0, k.panel?.[1] ?? 1),
-    cTint: { value: new THREE.Vector3(...k.tint) }, cBar: { value: lin(k.bar) },
+    cTint: { value: new THREE.Vector3(...k.tint) }, cBar: { value: lin(k.bar) }, cTown: { value: k.country ? 0 : 1 },
   };
   material.onBeforeCompile = hook;
   return material;

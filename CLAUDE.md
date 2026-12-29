@@ -593,6 +593,11 @@ enough to make that happen at DRIVE.
   - At speed, from 70 km/h to 110, the lens blur goes (its two passes with it) and the sun's rays are looked for in six tenths of the steps (`fastPut` in `src/main.js`; `?fastlook=0`): that pass a third lighter. What else is not seen at speed goes in there.
   - A quarter fewer of the scraps of cloud at the treetops (`count` in `src/sky/scud.js`).
   - On a phone all small things near the car are drawn a fifth less far: house parts, fences, street furniture's fine forms, borders and shrubs (`NEAR_REACH` in `src/world/nearreach.js`; `?nearreach=1`). A new kind of copies near the car multiplies its reach by it.
+- Far trees near first, and a card that reads far over its time (29 Dec 2026; Martin, two laps at Biķernieki on his Mac: "not quite fully smooth"; that forest was 35 % of a frame, Ahvenisto's 19), every city:
+  - A square's far trees are put in order as the camera goes (`src/trees/hull.js`; `?treeorder=0`), so a crown that is hidden is not worked out, and their sheets are cut close round each kind (`?treehull=0`): the heaviest such piece
+    143 to 77 ms on the software card, all trees a quarter less, the same picture. A new big piece of cut-out copies that stand one behind another goes the same way: `keepOrder(im)`, `dropOrder(im)` as it goes.
+  - Where a Mac's timer is out of account but reads over 1.4 times the time there is, AUTO's frame is 90 % sharp, 85 at the least, given back where the work gets light or where it bought nothing (`src/strain.js`; `?strain=0`; the options
+    line says so). Not tried on a real card. `node tools/rates-test.mjs`.
 - An iPhone plays as evenly as it can hold (26 Dec 2026; Martin, of an iPhone 13's player: "Crashes seem to be a lot better. However a bit of stutteriness or
   kaktkendlikkus is reported"). Driven in Safari's engine here along Toomemägi, as that phone; no real one was tried:
   - Work of the queue stood before the drawing, so the picture was handed over late in its refresh: over 12 ms into it 1.45 times a second, 0.06 with the building after it
@@ -849,6 +854,9 @@ enough to make that happen at DRIVE.
   under it; its frames are no hitches in the account (they read as the first 30 s' hitches); an Android phone's parked
   car models are built under it, up to 6 s of them (an iPhone keeps its 8 s hold; `?parkbar=0`); the cars going to the
   card (`cardQueue`) are waited for. At the cap the console says what it still waited for.
+- No cover over the road goes before all is in and half a second more has passed with nothing to bring (`startBusy`, `calmFor` in `src/main.js`; 29 Dec 2026; Martin, from Riga's garage to the Thunder circuit: "loads the items fairky
+  slowly when already on the track ... add a 0.5 safety delay"): DRIVE, the city button and the way from another city's garage (`arriveReveal`), which had opened at the warmer's first empty moment, with 14 jobs left and houses
+  coming in 76 m away. Something new that a start has to wait for goes into `startBusy`, never into one of the three.
 - What stands in the scene when a page starts (15 Dec 2026, the same pass at Rapla). What is built while the garage is
   up is in the scene at once, as at a jump, and on a computer a picture or a model of it that the garage's view never
   showed went to the graphics card in the drawing that first showed it, out on the road: at Rapla the bus shelters'

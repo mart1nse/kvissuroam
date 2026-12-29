@@ -10,6 +10,7 @@ import { createPace } from '../src/pace.js';
 import { createDynres } from '../src/dynres.js';
 import { createHold } from '../src/hold.js';
 import { createCardTrust } from '../src/cardtrust.js';
+import { createStrain } from '../src/strain.js';
 import { createGovernor } from '../src/quality.js';
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) || '';
@@ -30,7 +31,7 @@ const STEPS = 5, UNSEEN = 3, STEP_GAIN = 0.03;      // the hold's steps before t
 // two pictures wait for the card; the card slows its clock until it is busy for four fifths of the time, as real ones do.
 function computer({ hz = 60, load, timer = 1, other = null, sixty = true, android = false }) {
   const R = 1000 / hz, log = [], shown = [], flight = [], reads = [];
-  const dynres = createDynres({ computer: sixty }), hold = createHold(timer ? STEPS : 0), trust = createCardTrust();
+  const dynres = createDynres({ computer: sixty }), hold = createHold(timer ? STEPS : 0), trust = createCardTrust(), strain = createStrain();
   const pace = createPace({ saved: 'auto', store: false, computer: sixty, easier: () => dynres.helps, lighter: () => { const ch = !wasSo && gov?.lighter(5); if (ch) { note(`level ${ch.to + 1} (${ch.why})`); dynres.reset(); } return !!ch; } });
   // an Android phone: its graphics levels too, 8 of them, the pixels of each beside the top one's (1.5, 1.25, 1, 1 and 1 as sharp, shadows in the last)
   const LEVEL = [0.1, 0.12, 0.17, 0.25, 0.32, 0.4, 0.69, 1], gov = android ? createGovernor({ levels: 8, start: 7, slow: true, brisk: true }) : null;
@@ -41,6 +42,7 @@ function computer({ hz = 60, load, timer = 1, other = null, sixty = true, androi
   const put = (s) => { if (s != null) note(`${Math.round(s * 100)} % sharp (${dynres.why})`); };
   const waits = () => timer > 0 && held < STEPS - 1 && !trust.wrong && !hold.outside && !hold.resting;
   function cardCame(ms) {
+    if (trust.wrong && t > STEADY && sixty) strain.card(ms);
     if (trust.wrong || t < GARAGE) return;
     mean = mean == null ? ms : mean + (ms - mean) * 0.1;
     trust.card(ms); holdTo(hold.note(ms, meter)); peak = Math.max(peak, ms);
@@ -51,6 +53,10 @@ function computer({ hz = 60, load, timer = 1, other = null, sixty = true, androi
     peak = -1;
     pace.frame(ms, js, card, judged, base);
     put(dynres.frame(ms, js, card, per * every, judged, per * (sixty ? every + 0.5 : every * 1.5), waits()));
+    if (trust.wrong && sixty) {
+      if (strain.frame(ms, judged && !(pace.extra > 0))) note(`strain ${strain.ratio.toFixed(2)}: ${strain.useless ? 'bought nothing' : strain.sharp}`);
+      if (dynres.top !== strain.sharp) put(dynres.limit(strain.sharp, 'strain'));
+    }
     if (pace.extra !== paceWas) { paceWas = pace.extra; note(`${Math.round(1000 / (pace.refresh * pace.every(base)))} a second (${pace.why})`); if (sixty) put(dynres.paced(pace.why, paceWas > 0)); }
   }
   function drive(seconds) {
@@ -99,7 +105,7 @@ function computer({ hz = 60, load, timer = 1, other = null, sixty = true, androi
     });
     return { fps: 1000 * g.length / T, uneven: 100 * uneven / g.length, sharp: g.reduce((a, x) => a + x[2] * x[1], 0) / T };
   }
-  return { drive, ran, log, pace, dynres, hold, trust, gov, R };
+  return { drive, ran, log, pace, dynres, hold, trust, strain, gov, R };
 }
 
 // one computer driven for so many seconds: what is asked of it, as { fps: [least, most], uneven: at most, sharp: at least }
@@ -122,6 +128,10 @@ const spell = (s) => (s > 60 && s < 120 ? 14 : 0);
 test('his Mac (timer 1.4 times too long), card at 84 %', { load: even(4.5, 5, 9), timer: 1.4 }, 300, { fps: [59.9, 60.1], uneven: 0.1, sharp: 1 }, (d) => ok(d.trust.wrong && d.pace.extra === 0, `  its timer left out of account (${d.trust.read.toFixed(1)} ms where there were ${d.trust.had.toFixed(1)})`));
 test('his Mac, card at 105 %', { load: even(4.5, 6, 11.5), timer: 1.4 }, 300, { fps: [59.7, 60.1], uneven: 0.5, sharp: 0.9 });
 test('his Mac on a lap at 90 % on average', { load: lap(1.2), timer: 1.4 }, 600, { fps: [58, 60.1], uneven: 2.5, sharp: 0.85 });
+//    and one lap much heavier than the others, whose timer reads half as much again (Biķernieki, 29 Dec 2026): a tenth off the sharpness, no more
+//    than 0.85, and back to full where the work gets light; a timer that does not follow the pixels gets its sharpness back
+test('his Mac, a lap its timer reads half as much again', { load: even(4.5, 5.5, 11.5), timer: 1.65 }, 300, { fps: [59.7, 60.1], uneven: 0.5, sharp: 0.84 }, (d) => ok(d.strain.sharp < 1 && !d.strain.useless, `  ${Math.round(d.strain.sharp * 100)} % sharp, the timer at ${d.strain.ratio.toFixed(2)}`));
+test('his Mac, that lap and then a light street', { load: (s) => (s < 120 ? { js: 4.5, geo: 5.5, px: 11.5 } : { js: 3, geo: 2, px: 4 }), timer: 1.65 }, 500, { fps: [59.7, 60.1], uneven: 0.5, sharp: 0.85 }, (d) => console.log(`       (at the end ${Math.round(d.dynres.scale * 100)} % sharp, the timer at ${d.strain.ratio.toFixed(2)})`));
 // 2. a true timer is believed, and a card with less than a quarter of a refresh to spare holds 60 (the rule of "room" never let it back)
 test('card at 40 %', { load: even(3, 2, 4) }, 200, { fps: [59.9, 60.1], uneven: 0.1, sharp: 1 }, (d) => ok(!d.trust.wrong, '  a true timer is believed'));
 test('card at 85 %', { load: even(4, 5, 9) }, 200, { fps: [59.9, 60.1], uneven: 0.1, sharp: 1 }, (d) => ok(!d.trust.wrong, '  a true timer is believed'));

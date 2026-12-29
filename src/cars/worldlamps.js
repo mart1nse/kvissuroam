@@ -17,6 +17,7 @@ import { dried } from '../wetalpha.js';
 
 // (how much stronger than the plain lamps: those are for the dark under the northern lights, Riga's streets after rain are dusk, and there their light was gone)
 const GAIN = 10, MORE = 2;      // (MORE: what goes on from the road and the walls, beside the beams themselves)
+const BEHIND = 0.5;            // (an eye behind the car is given 0.28 of the beams' light on the road in the dark cities; in this bright evening that hardly showed: 0.64 here)
 const CARS = 4, STANDS = 8, BACKS = 8, WALLS = 3;
 const cut = BASE.glsl.indexOf('#ifdef STONY'), end = BASE.glsl.indexOf('void beamsAt'), BEAM = BASE.glsl.slice(0, cut), STONES = BASE.glsl.slice(cut, end);
 // (what the two passes and the wet mirror share: this frame's light and the last one's, how deep into the frame it reaches)
@@ -308,7 +309,10 @@ export function createWorldLamps({ noise, phone = false }) {
       for (let i = 0; i < m.length && n < CARS; i += 5) {
         const o = m[i], f = m[i + 4], q = o.matrixWorld?.elements;
         if (!f || !q) continue;
+        const seen = f[0];
+        f[0] = seen * (1 - BEHIND) + f[13] * BEHIND;
         deep = Math.max(deep, BASE.put(mat.uniforms, n, f, o.matrixWorld, o.matrixWorld, view, proj));
+        f[0] = seen;
         U.uCarIn.value[n].copy(o.matrixWorld).invert().multiply(camera.matrixWorld);
         const y = f[6], z = -f[4];
         U.uLampW.value[n].set(q[4] * y + q[8] * z + q[12] - e[12], q[5] * y + q[9] * z + q[13] - e[13], q[6] * y + q[10] * z + q[14] - e[14], f[13]);

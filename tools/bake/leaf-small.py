@@ -11,7 +11,8 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 # (the file, the size of its first copy)
-FILES = {'public/data/prn/bake/greens.webp': (1024, 1280), 'public/data/hml/plants.webp': (1024, 768), 'public/data/nature/creeper.webp': (1024, 1024)}
+FILES = {'public/data/prn/bake/greens.webp': (1024, 1280), 'public/data/hml/plants.webp': (1024, 768), 'public/data/nature/creeper.webp': (1024, 1024),
+         'public/data/riga/bake/rxturf.webp': (1024, 2048)}
 LIST = 'public/data/leaf-small.json'
 
 made = {}

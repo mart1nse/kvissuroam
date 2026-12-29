@@ -42,7 +42,7 @@ export const L = 5, PER = 10;
 // car that leans along it (with less, a bend taken flat out along a wall was quicker than on the road: tools/bik-gives-test.mjs); near, reach: the fine form, any form, m
 const CLOTH = { room: 0.42, keep: 0.5, r: 0.42, deep: 0.64, thin: 0.35, rise: 0.10, slope: 0.21, rub: 2.6, near: 55, reach: 420, high: 0.95 };
 const KIND = {
-  rxbank: { room: 0.28, keep: 0.12, r: 0.5, deep: 1.05, thin: 1, rise: 0.30, slope: 0.17, rub: 1.3, near: 36, reach: 360, high: 0.6 },
+  rxbank: { room: 0.28, keep: 0.12, r: 0.5, deep: 1.05, thin: 1, rise: 0.30, slope: 0.17, rub: 1.3, near: 36, reach: 360, high: 0.6, names: ['rxbank1', 'rxbank2'], far: 'rxbankfar', back: 'rxbankback' },
   belttyres: { ...CLOTH, near: 36, names: ['belttyres1', 'belttyres2'], far: 'belttyresfar' },
   ...Object.fromEntries(['pink', 'yellow', 'blue', 'violet', 'white', 'teal', 'coral', 'night'].map((c) => [`rx${c}`, CLOTH])),
 };

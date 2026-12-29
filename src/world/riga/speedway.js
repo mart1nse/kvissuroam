@@ -111,6 +111,7 @@ export function speedWorld(world) {
   world.surfaceAt.map = mapAt.map || ((x, z, y) => mapAt.call(world, x, z, y));
   world.addSolids(PLAN.solids.map(([x, z, yaw, hx, hz, tall, fence]) => ({ x, z, yaw, hx, hz, tall, ...(fence ? { scrub: FENCE_SCRUB } : {}) })));
   if (ruts) world.addBump({ x0, z0, x1, z1, noKerb: true, clearOf: () => true, at: ruts.at });
+  if (WORN) world.shaleAt = (x, z) => { if (x < x0 || x >= x1 || z < z0 || z >= z1) return false; const f = find(x, z); return f.i >= 0 && f.q > -WL[f.i] && f.q < WR[f.i]; };      // (where a tyre leaves a track like the worn ones: src/skidmarks.js)
   world.wallSwing = true;                         // (and a hard hit throws the car off and round: only at what says `scrub`, so here alone in Riga)
 }
 

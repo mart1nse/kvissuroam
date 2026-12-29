@@ -24,8 +24,8 @@ import { BORN_NEW, CITY, DATA, RIGA } from '../../city.js';
 import { fogBlack } from '../../fogblack.js';
 import { multiplyMaterial } from './multiply.js';
 import { TOUCH } from '../../touch.js';
-import { RAIN } from '../terrain.js';
-import { wetTop } from '../wettop.js';
+import { RAIN, rainDark } from '../terrain.js';
+import { wetPaving } from '../wettop.js';
 import { underLeaves } from '../leaftop.js';
 import { hasRooms, placeRooms, roomGlass, roomSteps } from '../landrooms.js';
 import { ROOMS } from '../rooms.js';
@@ -114,15 +114,10 @@ const UNDERFOOT = new Set(['setts', 'cobbles', 'flags', 'slabs', 'pavers', 'tarm
 // (in Helsinki and Riga a square made by hand lies on the city's own pavement (pave.js), some 2 cm over it, and that one is drawn nearer to the eye than it is: from
 // some way off it stood in front of the square's stones in patches. The square's go a little before it)
 const OVER_PAVING = BORN_NEW;
-// The wet of the street round it (src/world/wettop.js), after the stones' own lines, so they keep their depth. A phone too, in the light form its pavements
-// have: its squares were only darker, and pale and dry in the middle of wet streets (Martin, 27 Dec 2026, driving from Šķūņu iela onto Doma laukums on his
-// phone: "In Riga city dampness layer disappears at some points")
-function wetPaving(m) {
-  const own = Object.hasOwn(m, 'onBeforeCompile') ? m.onBeforeCompile : null, key = own ? m.customProgramCacheKey() : 'plain';
-  m.onBeforeCompile = function (sh, r) { own?.call(this, sh, r); wetTop(sh, WET_DARK, TOUCH); };
-  m.customProgramCacheKey = () => `${key} wet paving`;
-}
-const WET_DARK = TOUCH ? 0.7 : 0.62;
+// (and what a square, its steps and its edges are made of as well as walls: the National Library's chequered terrace is `panels`, the plain skin under it `floor`, and
+// both stood dry in the wet streets (Martin, 29 Dec 2026: "I think the checkers tiles should have their own mirror? Check other places too around city"). What faces up
+// of them is wet, their walls as they were)
+const TOPS = new Set(['panels', 'floor', 'stone', 'granite', 'ashlar', 'concrete', 'brick', 'boards']);
 // a place's own picture (its boards and banners): the faces of `part` lie in it, said before its models are set down; a part
 // whose name ends in 'lit' shines by itself (a screen)
 const own = new Map();
@@ -147,7 +142,8 @@ export function bakeMat(part, kind = '') {
   const key = part + kind;
   let m = mats.get(key);
   if (m) return m;
-  if (own.has(part)) m = part.startsWith('lit ') ? new THREE.MeshBasicMaterial({ vertexColors: true, map: own.get(part), toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: own.get(part) });
+  if (typeof own.get(part) === 'function') m = own.get(part)();     // (a paint of its own, made anew for each kind: riga/bikturf.js)
+  else if (own.has(part)) m = part.startsWith('lit ') ? new THREE.MeshBasicMaterial({ vertexColors: true, map: own.get(part), toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: own.get(part) });
   else if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
   // (lacquer, cloth, rubber: no grain, their shade and dirt are in the corners' colours)
   else if (part === 'paint') m = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -183,8 +179,9 @@ export function bakeMat(part, kind = '') {
   if (ROOMS && (part === 'glass' || part === 'panes')) roomGlass(m, part);
   if (UNDERFOOT.has(part)) {
     if (OVER_PAVING) { m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -2; }
-    if (RAIN) wetPaving(m);
-  }
+    wetPaving(m);
+  } else if (RAIN && !kind && TOPS.has(part)) wetPaving(m, true);
+  else if (part === 'lawn') rainDark(m);                         // (as dark as the wet grass round it)
   if (UNDERFOOT.has(part)) underLeaves(m);                         // (the trees' shade as on the road: leaftop.js)
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);
@@ -205,7 +202,7 @@ const woven = (m, part) => {
   return m;
 };
 
-const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
+export const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
   m.castShadow = shadows && !NO_SHADOW.has(part) && !part.startsWith('lit '); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid' && part !== 'pool';
   if (part === 'skid') m.renderOrder = 2;
   if (within) m.userData.within = within;

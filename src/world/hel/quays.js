@@ -6,6 +6,7 @@
 // - the wall below it, a coping of granite blocks along the edge, and within 130 m of the car timber fenders and ladders on some of the old
 //   granite ones, rubber fenders on the harbours' concrete. A square's wall and coping are a piece each, their materials shared by all, nothing of it worked at in a frame.
 // `&quays=0` without them.
+import { wetPaving } from '../wettop.js';
 import * as THREE from 'three';
 import { DATA as CITY_DATA, NEW_PREVIEW, RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
@@ -240,7 +241,7 @@ export function createQuays(scene, world, { phone = false } = {}) {
   group.name = 'quays';
   scene.add(group);
   askTiles(KINDS);
-  const mat = (kind) => { let m = mats.get(kind); if (!m) { mats.set(kind, (m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), kind))); m.name = `quays ${kind}`; m.userData.shared = true; } return m; };
+  const mat = (kind) => { let m = mats.get(kind); if (!m) { mats.set(kind, (m = wetPaving(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), kind), true))); m.name = `quays ${kind}`; m.userData.shared = true; } return m; };
   const build = (key) => {
     const e = { meshes: [] };
     live.set(key, e);

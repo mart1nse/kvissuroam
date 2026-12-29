@@ -10,7 +10,7 @@
 // The marking runs as a job in the work queue, a few thousand triangles a step, so it adds nothing to a frame.
 import { jobs } from '../jobs.js';
 
-export const LOOK = { PAVED: 1, SETTS: 2, GRASS: 3, GRAVEL: 4, DIRT: 5, FIRM: 6 };
+export const LOOK = { PAVED: 1, SETTS: 2, GRASS: 3, GRAVEL: 4, DIRT: 5, FIRM: 6, SHALE: 7 };
 
 const C = 32;                       // metres per square
 const squares = new Map();

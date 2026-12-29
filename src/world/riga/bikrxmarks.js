@@ -12,7 +12,34 @@ import { haze } from '../../still.js';
 const STRETCH = 90, TILE = 1.4;                         // m a mesh covers; (as src/skidmarks.js)
 // what each kind is laid with: its colour, how many times as wide as its rubber it is drawn, how much grit (over 1: nothing but that)
 const KINDS = [{ c: [18, 18, 21], k: 1.8, s: 0 }, { c: [122, 106, 88], k: 1.9, s: 0.5 }, { c: [128, 120, 110], k: 1, s: 2 }];
+const FULL = 0.16;                                      // m2 of worn rubber on a square metre that count as black all over
 const AS_IS = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+
+// How much rubber lies worn in round a place, 0 to 1 (squares of 1 m, let into one another): what a car's own marks there darken by (firmOf in src/skidmarks.js)
+function rubberMap({ from: [ox, oz], marks }) {
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  for (const m of marks) for (let k = 1; k < m.length; k += 4) { const x = m[k] / 100, z = m[k + 1] / 100; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  x0 = Math.floor(x0) - 3; z0 = Math.floor(z0) - 3;
+  const W = Math.ceil(x1) - x0 + 4, H = Math.ceil(z1) - z0 + 4, sum = new Float32Array(W * H), out = new Uint8Array(W * H);
+  for (const m of marks) {
+    if (m[0]) continue;                                 // (only the black ones)
+    for (let k = 5; k < m.length; k += 4) {
+      const dx = m[k] - m[k - 4], dz = m[k + 1] - m[k - 3];     // (m2 of rubber, by how strong it is)
+      sum[Math.floor(m[k + 1] / 100 - z0) * W + Math.floor(m[k] / 100 - x0)] += Math.sqrt(dx * dx + dz * dz) * m[k + 2] * m[k + 3] * 1e-6;
+    }
+  }
+  for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) {
+    let s = 0;
+    for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) s += sum[(z + b) * W + x + a] * (a ? 1 : 2) * (b ? 1 : 2) / 16;
+    out[z * W + x] = 255 * Math.min(1, s / FULL);
+  }
+  return (x, z) => {
+    const u = x - ox - x0 - 0.5, v = z - oz - z0 - 0.5, i = Math.floor(u), j = Math.floor(v);
+    if (i < 0 || j < 0 || i > W - 2 || j > H - 2) return 0;
+    const f = u - i, g = v - j, o = j * W + i;
+    return ((out[o] * (1 - f) + out[o + 1] * f) * (1 - g) + (out[o + W] * (1 - f) + out[o + W + 1] * f) * g) / 255;
+  };
+}
 
 export function* wornBed(group, world, h, { phone = false } = {}) {
   const mat = world.markPaint;
@@ -28,6 +55,8 @@ export function* wornBed(group, world, h, { phone = false } = {}) {
   mat.uniforms.firmMap.value = t;                       // (the cars' own marks read it too)
   if (!list || /[?&]pline=0/.test(location.search)) return;
   yield 'frame';
+  world.rubberAt = rubberMap(list);
+  yield;
   // by the piece of ground a mark begins on
   const cells = new Map(), [ox, oz] = list.from;
   for (const m of list.marks) {

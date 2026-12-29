@@ -84,9 +84,9 @@ const EVENING_BAND = /* glsl */ `  if (uCloud > 0.0 && uLay.z > 0.0 && h > 0.02 
 const NIGHT = /* glsl */ `  // (northern lights and stars, behind every cloud: nothing of either is worked out for a style without them)
   vec3 north = vec3(0.0);
   if (T_fxA.z > 0.0 && h > 0.0) { vec3 l = northernLights(d) * T_fxA.z; north = 0.80 * (1.0 - exp(-1.05 * l)); col = col * (1.0 - 0.35 * min(l.g, 1.0)) + north; }
-  if (T_fxA.x > 0.0 && T_fxA.z > 0.5 && uEnv < 0.5 && h > 0.04) {
-    // (under northern lights a sky's whole night: src/north/stars.js. Fewer near the horizon's haze, before a bright curtain and round the moon)
-    col += northStars(d) * T_fxA.x * smoothstep(0.04, 0.34, h) * (1.0 - 0.8 * smoothstep(0.10, 0.60, col.g)) * (1.0 - 0.75 * smoothstep(0.90, 0.99, mu));
+  if (T_fxA.x > 0.0 && (T_fxA.z > 0.5 || T_fxA.x > 1.5) && uEnv < 0.5 && h > 0.04) {
+    // (under northern lights, and where a style has twice the stars, 2, a sky's whole night: src/north/stars.js. Fewer near the horizon's haze, before a bright curtain and round the moon)
+    col += northStars(d) * min(T_fxA.x, 1.0) * smoothstep(0.04, 0.34, h) * (1.0 - 0.8 * smoothstep(0.10, 0.60, col.g)) * (1.0 - 0.75 * smoothstep(0.90, 0.99, mu));
   } else if (T_fxA.x > 0.0 && uEnv < 0.5 && h > 0.10) {
     vec2 uv = vec2(atan(d.z, d.x) * 60.0, asin(h) * 60.0), cell = floor(uv);
     float r = hash(cell);
@@ -101,7 +101,7 @@ const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 
   if (ang < R * 3.2) {
     float y = (d.y - uSun.y) / R;
     vec3 sunCol = mix(T_discL, T_discH, smoothstep(-0.95, 0.55, y));
-    float disc = 1.0 - smoothstep(R * 0.93, R * 1.01, ang), bar = 1.0;
+    float disc = (1.0 - smoothstep(R * 0.93, R * 1.01, ang)) * (1.0 + min(T_fxC.x, 0.0)), bar = 1.0;
     if (y < 0.25 && uLay.w < 0.5 && T_fxC.x + T_fxB.z < 0.5) {
       float k = (0.25 - y) / 1.25, wob = texture2D(tM, vec2(dot(d.xz, vec2(-sw.y, sw.x)) * 1.7, y * 0.09)).r;
       bar = 1.0 - 0.85 * smoothstep(0.42, 0.62 + 0.2 * (1.0 - k), abs(fract(k * 4.6 + 0.35 * wob) - 0.5) + 0.30 * k) * smoothstep(0.0, 0.25, k);

@@ -3197,6 +3197,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
   And five skies with clouds no weather makes (29 Dec 2026; Martin: "alternative stunningly beautiful, ethereal and a bit out of this world cloud formations and sky color theme"): SKY GATE, SERAPH, OPAL VEILS, NEBULA,
   CLOUDFALLS (`&tune=1&sky=sky+gate`), waiting for his pick; `tools/sky/README.md`, "The dream clouds". Their file (0.7 MB, a phone's 0.3) and their one piece come only to a page under such a sky (`dream` in `src/sky/styles.js`).
+  Seven more after his own pictures (the same evening: "ethereal (but somewhat real ) cloud types", "a touch darker too", "teal and orange"): TEAL AND ORANGE, ROSE CANYON, SORBET, STARDRIFT, STORM HEART, AMETHYST,
+  MILKY WAY, on a second file (`vision.bin`, 1.0 MB, a phone's 0.4; `vision` in a style, `VISION` in `src/sky/dreamclouds.js`). A new formation goes into one of those two files, never into the live cities' great clouds.
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
@@ -3219,6 +3221,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     surface at all, and the pavement, wet, came up through it in jagged patches, on computers too from some way off. What is laid underfoot is wet by `wetTop` on every device now (never `rainDark` alone), is drawn a little before
     the pavement (`OVER_PAVING` in `src/world/tln/bake.js`), and a phone lifts it with the coarser ground it draws (`liftLow` in `src/world/tln/remasterkit.js`). After every bake of a square there or a run of `pave.py`:
     `python3 tools/riga/overpave.py` lifts its stone over the kerbs' height. To find such a thing: hide one layer at a time and look, before thinking about it.
+  - What is underfoot there AND makes walls (concrete, stone, panels, brick, boards: the National Library's chequered terrace, steps, monument bases, quay copings) is wet on what faces up alone (`wetPaving(material, true)` in `wettop.js`,
+    `TOPS` in `src/world/tln/bake.js`; 29 Dec 2026, Martin: "the checkers tiles should have their own mirror? Check other places too around city"); a material laid only on the ground takes `wetPaving(material)`. So a new kind of floor goes into one of those
+    two lists, or it stands pale and dry in the wet city.
   - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
     Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
     And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").
@@ -3320,6 +3325,7 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own, its grip apart from that (0.88 of tarmac's; Martin, 29 Dec 2026; `GRIP` in `src/race/bikrxgrip.js`); a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
 - Tyres rub off on that bed, they do not dig (29 Dec 2026; Martin: "fain black rubber tire marks + then some tracks ... the landing of the jump"): what is worn in is `rx/marks.py`, a car's own marks `LOOK.FIRM`
   (`src/skidmarks.js`) where a world says `firmBed`. Another firm bed says the same and brings the picture (`bikrxmarks.js`).
+  A car's own marks go from the bed's dust brown to black with how hard the tyre slides and how much rubber is worn in there (the same evening; `firmOf`, by `world.rubberAt`).
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
@@ -3333,6 +3339,8 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
   field has its ridges (`speedloose.js`, over `src/race/litter.js`). A line or a ridge that is wrong is mended in the tool, which then runs twice (`worn.py`, `worn.py fine`):
   computers get the same tracks four times as fine across, once all else stands (`sharpen`). Its ruts are felt
   too, some 5 cm in all and soft (the same night; `src/world/riga/speedruts.js`, `&swruts=0`): heights and a gentle push down their sides, on every device alike, never a grip.
+- What a car leaves there looks like those worn tracks (the same night; `LOOK.SHALE` in `src/skidmarks.js`, where a world says `shaleAt`), for the eye alone: laps stay alike. The two share their
+  colours and light, so one is not changed without the other.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
@@ -3570,6 +3578,9 @@ them together". `src/skidmarks.js`: `turfOf` works out what each wheel did there
 `turfMark` draws that out of one picture (`tools/race/turfmarks.py` -> `public/data/litter/turf.webp`, a phone's `-s`). Something new that marks grass goes in as one of those four figures, never as a look or a picture of its own.
 - A mark multiplies the ground under it, so its soil is a share of the grass's own brightness: under some 0.4 it is black on a dark lawn. Look at it on a pale field, a dark lawn and under the northern lights.
 - Nothing remembers a mark but the 0.2 m squares in `turfOf`, or two over one another are a black cross. For the eye alone: no grip knows of it. `node tools/skid-shots.mjs <dir> lawn:-240,10980,0,30,all` (dev server, port 5173).
+- How green the ground is there comes from `world.greenAt(x, z)` (`src/world/groundtone.js`; the same evening, Martin: "take also into account the color the ground is at that point. the grey parts are perhaps more dry"; -1 not known
+  yet): the card draws a tile's photo once in dots of 2.5 m as a wheel first stands on its grass, and the page reads that back some frames later. Grey ground is scuffed pale, hardly opened. Its rule is the ground program's own for a
+  lawn (`PHOTO_CALM`): a change there is a change here. A packed photo keeps one colour for 4 by 4 dots in every smaller copy too, so a colour is read off the photo itself, never off a small copy.
 
 ## What lies under the streets on the big map (28 Dec 2026)
 Martin: "a very simplified underlay in the map when you open the large one", then of three drafts "houses + woods looks great", with fainter greens, and "make sure map functions über msoothly and quick".

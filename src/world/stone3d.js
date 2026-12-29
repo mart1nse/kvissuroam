@@ -119,6 +119,42 @@ float paverHigh(vec2 p, vec2 u) {
   return 0.5 + 0.5 * (1.0 - k * k);
 }${laid('paverLaid', 'paverHigh', ', vec2 u', ', u')}`;
 
+// ---------------------------------------------------------------- a touch of mirror on dry paving
+// Martin, 29 Dec 2026: "in the towns where there is tarmac mirrorin, just lsightly without wetness, like tartu etc. perhaps add the same mirroring to the new nice
+// pavement aswell? just a touvh of mirror". The road's thin film (`film`, terrain.js) on what is laid beside it: the same picture round the car, by the same sliders
+// (TARMAC MIRROR and its broad patches, which go on from the road onto the pavement), on the stones' tops and not in their joints, and by one of its own over both the
+// pavements and the streets' setts (the look's `pfilm` PAVING MIRROR; `?set=pfilm:0` none). A surface that takes a stone's depth has it by itself: no program, picture or
+// drawing more, and one read of the picture round the car where the paving is seen flat enough to show it, two while a round of it fades into the next.
+// terrain.js, whose uniforms these are, hands them over as it loads (it reads this file, not the other way round); none in Riga, whose paving is wet (wettop.js).
+export const PAVE_FILM = { value: 1 };
+let film = null;
+export function paveFilm(uniforms) { film = uniforms; }
+const PAVE_K = 0.42;                                 // (of a mirror, seen flat along it: the tarmac's, broken by its stones, comes to some 0.15; paving is paler, and at that it hardly showed)
+const FILM_HEAD = `uniform samplerCube uPvEnv, uPvWas;
+uniform sampler2D uPvNoise;
+uniform float uPvFade, uPvGain, uPvFilm, uPvPatch, uPvFine, uPave;
+float stTop = 1.0;
+`;
+// (a stone's top from its joint by the picture's own light and dark: no read more)
+const FILM_TOP = 'stTop = smoothstep(0.02, 0.2, dot(stT.rgb, vec3(0.3, 0.59, 0.11)));';
+const FILM_LINES = `#include <emissivemap_fragment>
+      if (uPvFilm * uPave > 0.0) {
+        vec3 pvE = (vec4(vViewPosition, 0.0) * viewMatrix).xyz, pvV = normalize(pvE), pvN = (vec4(normal, 0.0) * viewMatrix).xyz;
+        float pvF = 1.0 - clamp(pvV.y, 0.0, 1.0);
+        pvF *= pvF;
+        float pvM = ${PAVE_K} * uPvFilm * uPave * stTop * smoothstep(0.75, 0.95, (vec4(normalize(vNormal), 0.0) * viewMatrix).y) * (0.04 + 0.96 * pvF * pvF);
+        if (pvM > 0.004) {
+          vec2 pvP = cameraPosition.xz - pvE.xz;
+          pvM *= mix(1.0, 1.5 * smoothstep(-0.08, 0.11, textureLod(uPvNoise, pvP * 0.0031 + 0.37, 0.0).r - 0.75), uPvPatch);
+          // (each stone's edge a little its own way, the rest as the road beside it)
+          vec3 pvR = reflect(-pvV, normalize(vec3(0.25 * pvN.x, 1.0, 0.25 * pvN.z)));
+          float pvL = uPvFine > 0.5 ? 1.6 : 2.0;                    // (softer than the car's paint: the sharp picture read as wet stone)
+          vec3 pvC = textureLod(uPvEnv, pvR, pvL).rgb;
+          if (uPvFade < 0.999 && uPvFine > 0.5) pvC = mix(textureLod(uPvWas, pvR, pvL).rgb, pvC, uPvFade);
+          totalEmissiveRadiance += pvC * uPvGain * pvM;
+        }
+      }`;
+
 // ---------------------------------------------------------------- a surface with a picture of stones: lines for a plain (Lambert) material
 // o.read(uv, lod): GLSL for how high the picture stands there (0 to 1); o.uv: the picture's place;
 // o.deep: GLSL for its depth in m, 0 where nothing stands up; o.px: how many dots the picture has along uv's 1 (two figures); o.hold: GLSL that keeps `stU` where
@@ -126,8 +162,9 @@ float paverHigh(vec2 p, vec2 u) {
 // Afterwards `stT` is the picture's colour (vec4) at `stU`.
 export function stoneTop(sh, o) {
   sh.uniforms.uStone = STONE;
+  if (film) { Object.assign(sh.uniforms, film); sh.uniforms.uPave = PAVE_FILM; }
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', `#include <common>\n${RUN_GLSL}vec3 stN = vec3(0.0);\nvec2 stU = vec2(0.0);\nvec4 stT = vec4(1.0);\n${o.head || ''}`)
+    .replace('#include <common>', `#include <common>\n${RUN_GLSL}vec3 stN = vec3(0.0);\nvec2 stU = vec2(0.0);\nvec4 stT = vec4(1.0);\n${film ? FILM_HEAD : ''}${o.head || ''}`)
     .replace('#include <map_fragment>', `
       {
         ${o.first || ''}
@@ -162,6 +199,7 @@ export function stoneTop(sh, o) {
           }
         }
         stT = ${o.plain};                                              // (one plain read for all, the card's own measure of a pixel: by explicit slopes it was half the weight of all this)
+        ${film ? FILM_TOP : ''}
       }
       #ifdef USE_MAP
       vec4 sampledDiffuseColor = stT;                                  // (three.js's own name for it, which a material's other lines may read: the windows' mirror, src/glass.js; without it Tallinn's tram tracks were not drawn)
@@ -169,6 +207,7 @@ export function stoneTop(sh, o) {
       ${o.use}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (stN.x != 0.0 || stN.z != 0.0) normal = normalize(normal + (viewMatrix * vec4(stN, 0.0)).xyz);`);
+  if (film) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', FILM_LINES);
 }
 
 // ---------------------------------------------------------------- paving laid by hand (Martin, 26 Dec 2026, of the Estonian cities: "tiled stone parts ... make sure it

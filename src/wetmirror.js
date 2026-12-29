@@ -34,6 +34,8 @@ uniform sampler2D tNow, tNoise;
 uniform highp sampler2D tDepth;
 uniform samplerCube tRound, tRoundWas;
 uniform float uFade, uGain, uTurn, uTime;
+uniform sampler2D tWorld;             // the cars' lamps' light on what the frame shows (src/cars/worldlamps.js), and whether there is any
+uniform float uWorld;
 uniform vec2 uSize, uHalf;
 uniform mat4 uInv, uProj, uEye;       // the screen to the camera's space, that to the screen, that to the world
 uniform int uCars;                    // the cars near the camera: the camera's space to each one's own, and its box there
@@ -115,7 +117,12 @@ void main() {
     roundC *= uGain;
   }
   vec3 col = roundC;
-  if (seen > 0.001) col = mix(roundC, light(textureLod(tNow, at, 0.0).rgb), seen);
+  if (seen > 0.001) {
+    vec3 l = light(textureLod(tNow, at, 0.0).rgb);
+    // (the frame has the cars' light only once it is built up, after this: what they light stands in the road as they light it)
+    if (uWorld > 0.0) { vec3 e = textureLod(tWorld, at, 0.0).rgb, t = l + e * (l / (1.0 + 9.0 * l) + 0.006); l = t / (1.0 + t * 0.5 * e.r / (1.0 + e.r)); }
+    col = mix(roundC, l, seen);
+  }
   float hd = hit > 0.0 ? hit : 400.0;
   outColor = vec4(put(col), max(0.02, hd / (hd + d)));
 }
@@ -177,7 +184,7 @@ export function createWetMirror({ env, prev, fade, gain, noise }) {
   const mat = (fragmentShader, uniforms, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...more });
   const long = { value: 40 };
   const each = (f) => Array.from({ length: CARS }, f), carIn = each(() => new THREE.Matrix4()), carLo = each(() => new THREE.Vector3()), carHi = each(() => new THREE.Vector3());
-  const walk = mat(WALK, { ...U, tNoise: noise, tRound: env, tRoundWas: prev, uFade: fade, uGain: gain, uTime: { value: 0 }, uCars: { value: 0 }, uCarIn: { value: carIn }, uCarLo: { value: carLo }, uCarHi: { value: carHi } });
+  const walk = mat(WALK, { ...U, tNoise: noise, tRound: env, tRoundWas: prev, uFade: fade, uGain: gain, tWorld: t(), uWorld: { value: 0 }, uTime: { value: 0 }, uCars: { value: 0 }, uCarIn: { value: carIn }, uCarLo: { value: carLo }, uCarHi: { value: carHi } });
   const first = mat(SMEAR(false), { tMap: t(), uHalf: U.uHalf, uLong: long });
   const second = mat(SMEAR(true), { ...U, tMap: t(), tClear: t(), uLong: long, uK: { value: 1 }, uNear: v2() });
   // (laid over the frame by how wet it says it is: what it has, and this by one less its alpha; the alpha stays)
@@ -195,7 +202,7 @@ export function createWetMirror({ env, prev, fade, gain, noise }) {
     // 27 Dec 2026: "lens blu 0.00 and 0.05 have two ttoally different tarmac mirroring colors"). Now the distances are put into the alpha
     // as the mirror is laid, which is the last that asks it for the wet: what stands at a depth z gets y / (z + y), and the wet
     // ground a little more (ROAD KEPT SHARPER). The same drawings: only how that last one's alpha is blended.
-    draw(frame, camera, pass, w, h, now, blur = null, cars = NONE) {
+    draw(frame, camera, pass, w, h, now, blur = null, cars = NONE, world = null) {
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
       if (pics[0].width !== a || pics[0].height !== b) for (const p of pics) p.setSize(a, b);
       no = (no + 1) % 64;
@@ -203,7 +210,7 @@ export function createWetMirror({ env, prev, fade, gain, noise }) {
       U.uSize.value.set(w, h); U.uHalf.value.set(a, b);
       U.uProj.value.copy(camera.projectionMatrix); U.uInv.value.copy(camera.projectionMatrixInverse); U.uEye.value.copy(camera.matrixWorld);
       U.uTurn.value = (no * 0.618034) % 1;
-      walk.uniforms.uTime.value = (now / 1000) % 1000;
+      walk.uniforms.uTime.value = (now / 1000) % 1000; walk.uniforms.tWorld.value = world; walk.uniforms.uWorld.value = world ? 1 : 0;
       // (`cars`: temporal's movers, five things a car, ours first)
       const n = Math.min(CARS, cars.length / 5);
       for (let i = 0; i < n; i++) { carIn[i].copy(cars[i * 5].matrixWorld).invert().multiply(camera.matrixWorld); carLo[i].copy(cars[i * 5 + 1]); carHi[i].copy(cars[i * 5 + 2]); }

@@ -3246,6 +3246,10 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     greatest in the view. A phone has their glow in the air alone. A landmark is a line in `src/world/riga/floods.js`, its heights measured on its model.
   - The street lamps' light on what stands round them, through the crowns, leaf shadows with it (`src/lamplight.js`, Finland's own; the look's `leafy`): 0.55 after rain, where the wet stones mirror the lamps already, 0.35 in its
     bright evenings, where a lamp as strong as at night hid the joints between the stones and paled the walls.
+  - The cars' head lamps (29 Dec 2026; Martin: "in riga lets try a new sort of front lights ... lghts that interact with the world, create mirrorings on other places"; `src/cars/worldlamps.js`; `?worldlamps=0`
+    Finland's lamps there; the look's `clworld` LAMPS ON THE WORLD). The beams are `carlights.js`'s; where their light goes on to is one pass at half the frame out of its depths, before the wet street's mirror, which
+    reads it: up off the wet road onto walls and crowns, back from a street's windows, two shadows a post or parked car, the lamps in dark glass, signs and reflectors that answer. Which walls, posts and signs is asked
+    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so `GAIN` there is twelve times the dark cities'.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).

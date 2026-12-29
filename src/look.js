@@ -659,7 +659,7 @@ const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search)
 // (?glowrest=0: the small pictures of what is bright drawn in every frame, whoever reads them)
 const GLOW_REST = !(typeof location !== 'undefined' && /[?&]glowrest=0/.test(location.search));
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
-export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, carAir = null, wet = null, lamps = null, air = null, lean = false } = {}) {
+export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null, rays = null, carAir = null, wet = null, lamps = null, carsLight = null, air = null, lean = false } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
   let up = 1, shrink = 1, scale = 1, crispUp = 0;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
@@ -909,7 +909,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
       try {
         if (lamps && built) { if (lamps.active) lamps.draw(frame, camera, pass, w, h, temporal); else temporal.lamplight(null); }      // (the street lamps' light through the trees: src/lamplight.js)
-        if (mirror) wet.draw(frame, camera, pass, w, h, performance.now(), soaked ? { y: DOF.y, road: Math.min(0.15, 0.04 * (DOF.z - 1)) } : null, temporal?.movers);
+        if (carsLight && built) carsLight.draw(frame, camera, pass, w, h, temporal);      // (what the cars' lamps light, where it goes on from there: src/cars/worldlamps.js)
+        if (mirror) wet.draw(frame, camera, pass, w, h, performance.now(), soaked ? { y: DOF.y, road: Math.min(0.15, 0.04 * (DOF.z - 1)) } : null, temporal?.movers, carsLight?.light);
         const seen = air?.active ? air.draw(frame, camera, pass, w, h) : frame;      // (with the damp air of a street over all of it: src/streetair.js)
         if (built) temporal.soak = mirror ? 0.17 * wet.streak : 0;
         const done = built ? temporal.resolve(seen, camera, pass) : seen.texture;
@@ -1027,8 +1028,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       if (wet) { wet.on = true; wet.rain = 1; }
       if (air) air.warming = true;
       if (lamps) lamps.warm = true;
+      if (carsLight) carsLight.warm = true;
       if (clouds) { clouds.on = true; clouds.warming = true; }
-      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } if (leanM) { glow = false; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { warming = false; dofK = blurK; look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
+      try { api.render(s, cam); if (wet) { look.dof = 0; api.render(s, cam); } if (leanM) { glow = false; api.render(s, cam); } } catch (err) { console.warn(err); on = false; return false; } finally { warming = false; dofK = blurK; look.dof = dof; look.lens = lens; if (temporal) temporal.shade = shade; if (wet) { wet.on = wOn; wet.rain = rain; } if (air) air.warming = false; if (lamps) lamps.warm = false; if (carsLight) carsLight.warm = false; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
       on = was; glow = glowed;
       return true;
     },

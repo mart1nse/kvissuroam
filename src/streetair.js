@@ -130,9 +130,11 @@ void main() {
       // the car's own light in it
       if (uTailK.y > 0.0 && s < 45.0) {
         vec3 k = (uCarIn * vec4(p, 1.0)).xyz + vec3(0.0, ${'-'}0.62, uCarBox.z);
-        float r = length(k), f = max(-k.z / max(r, 0.01), 0.0);
-        f *= f; f *= f; f *= f; f *= f; f *= f;      // (its 32nd power: some 12 degrees to each side)
-        light += through * vec3(1.0, 0.86, 0.66) * (f * uTailK.y * uAmt.z * 0.05 * ds / (1.0 + 0.02 * r * r) * (0.35 + 1.1 * n) * step(k.z, 0.0) * smoothstep(0.2, 1.5, r));
+        // (two cones in the white of the lamps themselves, a dark gap between them close to the car: src/cars/carlights.js; one warm cone until 29 Dec 2026)
+        float side = uCarBox.x * 0.72, r = length(k), a2 = length(vec3(k.x - side, k.yz)), b2 = length(vec3(k.x + side, k.yz));
+        vec2 f = max(-k.z / max(vec2(a2, b2), 0.01), 0.0);
+        f *= f; f *= f; f *= f; f *= f; f *= f; f *= f;      // (its 64th power: some 9 degrees to each side)
+        light += through * vec3(0.84, 0.90, 1.08) * ((f.x + f.y) * 0.62 * uTailK.y * uAmt.z * 0.05 * ds / (1.0 + 0.02 * r * r) * (0.35 + 1.1 * n) * step(k.z, 0.0) * smoothstep(0.2, 1.5, r));
       }
     }
   }

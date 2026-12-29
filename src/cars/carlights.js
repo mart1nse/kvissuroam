@@ -71,7 +71,7 @@ const LAMPS = {
   bus: { ends: [-6.10, 6.34], at: [-5.674, 6.328], head: [0.965, 0.81, 0.21, 0.10], add: 0.4, red: 1, tail: [[1.12, 0.86, 0.11, 0.11]], stop: [[1.12, 0.86, 0.11, 0.11], [1.12, 1.0, 0.11, 0.11]], back: [1.12, 0.58, 0.09, 0.09] },
 };
 const guess = new Map();      // (a car without its line: about where any car has them)
-function lampsOf(spec, hw, hl) {
+export function lampsOf(spec, hw, hl) {
   const own = LAMPS[spec.id];
   if (own) return own;
   let g = guess.get(spec.id);
@@ -90,8 +90,8 @@ const dots = (uv) => `log2(sPix * ${uv.replace(/^\w+ \* p \* /, '').replace(/ \+
 export const CAR_BEAMS = {
   defines: STONY ? { STONY: '' } : {},
   // (a car's figures for a frame: how strong ahead, behind and in reverse, the xenon's flash of blue or lilac; its nose and its tail, the lamps' height, how far out they stand; what stands in its
-  // light: which way (m to the side a metre ahead), how wide, from how far on, how much of it; how far ahead its light reaches)
-  size: 13,
+  // light: which way (m to the side a metre ahead), how wide, from how far on, how much of it; how far ahead its light reaches; how bright its lamps are whoever looks)
+  size: 14,
   uniforms: () => {
     const v4 = () => Array.from({ length: CARS }, () => new THREE.Vector4());
     return { uBeams: { value: 0 }, uBeam: { value: v4() }, uBeamAt: { value: v4() }, uBeamBy: { value: v4() }, uBeamTo: { value: new Float32Array(CARS) },
@@ -164,11 +164,12 @@ void beamsAt(vec3 v, float z, out vec3 now, out vec3 was) {      // (z: its dept
   }
 }
 `,
+  stones: gravelPile,
   // a car's figures (Float32Array of `size`, null: it has none) into the uniforms' place n; `then`: where it stood a frame ago, `now` where it stands; the camera's two
   // matrices. How deep into the frame its light reaches
   put(u, n, f, then, now, view, proj) {
     const Z = u.uBeamZ.value[n], v = view.elements;
-    if (STONY && n === 0) {
+    if (STONY && n === 0 && u.tStones) {
       if (!u.tStones.value) u.tStones.value = gravelPile();
       u.uMapX.value.set(v[0], v[1], v[2], -(v[0] * v[12] + v[1] * v[13] + v[2] * v[14])); u.uMapZ.value.set(v[8], v[9], v[10], -(v[8] * v[12] + v[9] * v[13] + v[10] * v[14]));
     }
@@ -618,7 +619,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
     air.value = n;
   }
   return {
-    mesh,
+    mesh, lampsOf,
     // the look's `clights` (CAR LIGHTS; 0 none)
     get k() { return k; }, set k(v) { k = Math.min(2, Math.max(0, v)); darks++; },
     // the look's `clrays` (CAR LIGHT BEAMS; 0 none): how much of their light shows in the air
@@ -681,7 +682,7 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
       if (on < 0.01) return null;
       f[4] = -L.ends[0]; f[5] = L.ends[1]; f[6] = L.head[1]; f[7] = L.head[0];
       f[0] = S.head * on * seen(e, S.roadBehind, 1) * (1 - S.lampsBy * h.lampN); f[1] = (S.tail + S.stop * h.lampB) * on; f[2] = S.back * h.lampR * on; f[3] = (h.hueL + h.hueR) / 2;
-      f[8] = f[9] = f[10] = f[11] = 0;
+      f[8] = f[9] = f[10] = f[11] = 0; f[13] = S.head * on * (1 - S.lampsBy * h.lampN);
       // (another's as far as ours only close by: what lies furthest from it lies right before the camera, where it is most of the picture and least of its light)
       f[12] = id === '' ? 40 : 40 - 10 * smooth(12, 26, e.d);
       // what stands in it: the nearest car ahead, as wide as it stands across the way

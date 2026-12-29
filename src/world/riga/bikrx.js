@@ -7,7 +7,7 @@ import { flatPaint } from '../tln/culture.js';
 import { inRing, RXT } from './biktrack.js';
 import { exactEdge } from './bikedge.js';
 import { kerbRuns } from './bikkerbs.js';
-import { bedAt } from '../../race/bikrxgrip.js';
+import { bedAt, BED_HOLD } from '../../race/bikrxgrip.js';
 import PLAN from './bikrx-plan.json';
 
 const TARMAC = 'rgb(140,122,68)', PALE = 'rgb(240,130,0)';      // (over 0.9 the ground's program draws the firm bed: gHard in src/world/terrain.js)
@@ -47,6 +47,7 @@ export function rxWorld(world, joined) {
   world.gravelAt = bedAt(RXT, PLAN.pale);
   world.gravelOverPaved = true;
   world.firmBed = true;                                                // (a tyre rubs off on it, it does not dig: src/skidmarks.js)
+  world.gravelHold = BED_HOLD;                                        // (0.88 of tarmac's grip there)
   world.dustAt = world.gravelAt;                                      // (src/smoke.js, src/world/rpl/splash.js)
 }
 export const onPale = (x, z) => { const f = find(x, z); return f.i >= 0 && f.out < 0.1 && PLAN.pale.some(([a, b]) => f.m >= a && f.m < b); };

@@ -38,6 +38,10 @@ oval itself with the game's own sun.
 
 - `speedway-worn.webp` (4096 x 256 px, the lap by 16 m out from the white strip): red the light on the relief (a half is flat ground), green how packed and damp, blue how loose. `wornShale` in
   `src/world/riga/speedway.js` reads it; the shale's own grains (`shale.py`) say where within a few centimetres the packed gives way to the loose.
+- `speedway-worn-fine.bin` (`worn.py fine`, 8 minutes; Martin, the same evening: "a bit soft and low resolution when more far away ... on computers if there is room, then perhaps indeed make it sharper"): the
+  same tracks at 8192 x 1024, 4.7 by 1.6 cm a pixel, the light and the packed ground alone, for computers. The soft one was what one saw far off: seen flat along the track a pixel of the screen is 2 to 4 cm across at
+  40 to 60 m, and the soft one has 6. It comes once all else stands, packed by a worker (11 MB on the card) and sent 2 MB a frame, and takes the soft one's place (`sharpen`); a phone, a weak computer and a card
+  without such blocks never ask for it. Run both (`worn.py`, then `worn.py fine`) after any change of the tracks: the dice are thrown alike, so they lie in the same places.
 - `speedway-loose.bin`: 11,186 stones, pebbles, crumbs and lumps, four bytes each (how far round, how far out, kind and size), thickest on the ridges. `src/world/riga/speedloose.js` lays them near the car
   and tyres throw them. `clod` there is a lump of shale: the other tracks' own is torn-up turf.
 - The tile of `shale.py` holds nothing larger than some 12 cm: a larger patch comes again every 4 m and shows as a lattice from above.

@@ -65,6 +65,7 @@ import { dimsOf } from './race/raplalimits.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
 import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, stickShift, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
+import { sweepTyres } from './cars/tyrewall.js';
 import { buildPlaceholder } from './cars/placeholder.js';
 import { settleWheels, settleShare } from './cars/suspension.js';
 import { createInput } from './input.js';
@@ -3633,6 +3634,9 @@ async function boot() {
     const r = canvas.getBoundingClientRect();
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
   };
+  // (a timed lap of the circuit begins on a clean road where a rallycross shares it: Biķernieki, Audru)
+  const lapNear = { d: Infinity, d2: Infinity, i: -1, t: 0 };
+  const onLapRoad = (x, z) => { const n = race.track.nearest(x, z, -1, 20, lapNear); return n.i >= 0 && n.d < race.track.HW[n.i] + 0.5; };
   race = createRace({
     world, scene, toast: (t, ms, o) => hud.toast(t, ms, o),
     rec: createRecorder(mp.pose),
@@ -3658,7 +3662,7 @@ async function boot() {
     onEvent: (k, cps) => {
       // (Ahvenisto: turned off onto the rallycross's gravel; the clock those watching us see goes on, it is that lap's)
       if (ways?.leaving) { if (!rx.counting) mp.lapTell('x'); stats.lap('off', cps); return; }
-      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); }
+      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); driftRuns?.line(); if (RIGA || PARNU) sweepTyres(world, onLapRoad); }
       if (k === 'off' || k === 'cut' || k === 'jump' || k === 'reset' || k === 'missed') mp.lapTell('x');
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)
       if (k === 'cp1') { stats.lap('cp1', carId); return; }

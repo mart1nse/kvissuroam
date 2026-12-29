@@ -779,7 +779,8 @@ function lookFlow(dt, who) {
   else if (d < 0.6) look.flow(ex, ey, len, camera.aspect, 0.5, 0.5, 0, 0);
   else look.flow(ex, ey, len, camera.aspect, flowP.x / d * P[0] * 0.5 + 0.5, flowP.y / d * P[5] * 0.5 + 0.5, 2.6 / d * P[0] * 0.5, 2.6 / d * P[5] * 0.5);
   // (the lens blur's focus: the car's middle; from the car itself, the road some way ahead)
-  look.focus(eyeOn && mode === 'drive' ? 14 : Math.max(2, d));
+  if (drone?.tele > 0.01) look.focus(drone.sight, drone.tele);      // (through the drone's long lens: on what it looks at)
+  else look.focus(eyeOn && mode === 'drive' ? 14 : Math.max(2, d));
 }
 // The sun in the frame, for its shafts through the trees (the finish's `sun`, src/look.js; Martin, 14 Dec 2026, of the
 // options offered: "all of these seem needed too"): where the sky's sun is as the camera sees it, and how much the

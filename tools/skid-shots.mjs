@@ -3,13 +3,15 @@
 //   node tools/skid-shots.mjs <out dir> <name:x,z,heading-deg,length[,mode]> ...
 // mode: slide (default, the rear sliding, the front a little), vary (the rear's slide builds and eases), roll (no slide: only a muddy tyre leaves prints),
 // mud (slides over the first third, rolls after), arc (a hard slide round a circle of radius len/6).
-// SKID_QUERY=grassmarks=b adds to the page's address (grass marks B). Needs the vite dev server on :5173 and Playwright.
+// On grass (29 Dec 2026), all on one line's length: light (rolling, half the weight), land (rolls, flies 5 m, comes down hard, twice), start (the rear spins off from
+// standing), brake (all four locked), side (broadside), cross (rolls out and slides back over it), all (the lot, side by side, 5 m apart).
+// SKID_QUERY=city=hameenlinna adds to the page's address, SKID_PHONE=1 is a phone. Needs the vite dev server on :5173 and Playwright.
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out, ...spots] = process.argv.slice(2);
 const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const b = await chromium.launch({ args });
-const p = await b.newPage({ viewport: { width: 960, height: 540 } });
+const p = await (await b.newContext(process.env.SKID_PHONE ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36' } : { viewport: { width: 1280, height: 720 } })).newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 p.on('console', (m) => { if (m.type() === 'error') console.log('console', m.type(), m.text().slice(0, 200)); });
 await p.goto(`http://127.0.0.1:5173/?drive&nointro${process.env.SKID_QUERY ? '&' + process.env.SKID_QUERY : ''}`);
@@ -25,26 +27,38 @@ for (const spot of spots) {
     __game.place({ x: x - Math.sin(yaw) * 40, z: z + Math.cos(yaw) * 40, yaw });
   }, [+x, +z, yaw]);
   await p.waitForTimeout(14000);
-  const looks = await p.evaluate(([x, z, yaw, len, mode, top]) => {
-    const g = __game, sk = g.skids(), fx = Math.sin(yaw), fz = -Math.cos(yaw);
-    const car = { x, z, y: top ? g.world.groundAt(x, z, 999) : g.world.heightAt(x, z), yaw, steer: 0, a: 1.3, b: 1.4, spec: { track: 1.55 }, skidF: 0, skidR: 0, rubF: 0, rubR: 0 };
-    const seen = [];
-    for (let d = 0; d <= len; d += 0.08) {
-      const wig = Math.sin(d / 5) * 0.25;              // a slow wiggle: the tail out one way and the other
-      car.yaw = yaw + wig;
-      car.x = x + fx * d + Math.cos(yaw) * Math.sin(d / 5) * 1.2; car.z = z + fz * d + Math.sin(yaw) * Math.sin(d / 5) * 1.2;
-      if (mode === 'arc') {           // round a circle ahead, the tail out
-        const R = len / 6, th = d / R, cx = x + fx * R * 2, cz = z + fz * R * 2;
-        car.x = cx - Math.cos(th) * R; car.z = cz - Math.sin(th) * R; car.yaw = th + 0.5;
+  const looks = await p.evaluate(([x0, z0, yaw, len, mode0, top]) => {
+    const g = __game, sk = g.skids(), fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
+    const h = (a, b, y) => (top ? g.world.groundAt(a, b, y ?? 999) : g.world.heightAt(a, b));
+    const seen = [], modes = mode0 === 'all' ? ['light', 'roll', 'land', 'start', 'brake', 'slide', 'side'] : [mode0];
+    modes.forEach((mode, n) => {
+      const off = mode0 === 'all' ? (n - 3) * 5 : 0, x = x0 + rx * off, z = z0 + rz * off;
+      const car = { x, z, y: h(x, z), yaw, steer: 0, a: 1.3, b: 1.4, spec: { track: 1.55, wheelbase: 2.7, tyreWidth: [0.225, 0.245] }, skidF: 0, skidR: 0, rubF: 0, rubR: 0, load: 1, airborne: false, airTime: 0, landed: 0, ax: 0, vx: 14, vy: 0 };
+      const step = 0.08;
+      for (let pass = 0; pass < (mode === 'cross' ? 2 : 1); pass++) for (let q = 0; q <= len; q += step) {
+        const d = pass ? len - q : q, face = pass ? yaw + Math.PI : yaw;
+        const slide = pass || ['slide', 'vary', 'side'].includes(mode) || (mode === 'mud' && d < len / 3), bend = ['slide', 'vary', 'mud', 'side', 'cross'].includes(mode) ? 1.2 : 0.25;
+        const dx = Math.sin(d / 5 + pass) * bend;
+        car.x = x + fx * d + rx * dx; car.z = z + fz * d + rz * dx;
+        car.yaw = face + (mode === 'side' ? 1.15 : slide ? 0.35 * Math.sin(d / 5) : 0);
+        car.vx = mode === 'start' ? 1 + d * 0.5 : 14; car.ax = mode === 'start' ? 4 : mode === 'brake' ? -6 : 0;
+        car.load = mode === 'light' ? 0.45 : 1;
+        car.skidR = slide ? (mode === 'vary' ? 0.12 + 0.7 * Math.abs(Math.sin(d / 9)) : 0.75) : 0; car.rubR = slide ? 8 : 0; car.skidF = slide ? 0.3 : 0; car.rubF = slide ? 4 : 0;
+        if (mode === 'side') { car.skidF = car.skidR = 0.9; car.rubF = car.rubR = 12; }
+        if (mode === 'start') { car.skidR = Math.max(0, 1 - d / 16); car.rubR = 12 * car.skidR; }
+        if (mode === 'brake') { car.skidF = 0.85; car.skidR = 0.5 + 0.4 * Math.sin(d); car.rubF = car.rubR = 9; }
+        if (mode === 'arc') {           // round a circle ahead, the tail out
+          const R = len / 6, th = d / R, cx = x + fx * R * 2, cz = z + fz * R * 2;
+          car.x = cx - Math.cos(th) * R; car.z = cz - Math.sin(th) * R; car.yaw = th + 0.6; car.skidR = 0.9; car.rubR = 11; car.vx = 7; car.skidF = 0.25;
+        }
+        const fly = mode === 'land' && ((d > 6 && d < 11) || (d > 21 && d < 24));
+        if (fly) { car.airborne = true; car.airTime += step / 14; car.load = 0; } else { if (car.airborne) car.landed = d < 15 ? 5 : 2.5; car.airborne = false; car.airTime = 0; }
+        car.y = h(car.x, car.z, car.y + 1) + (fly ? 1 : 0);
+        sk.update(car);
+        if (!n && Math.abs(d % 2) < step) seen.push(sk.lookAt(car.x, car.z, car.y));
       }
-      car.y = top ? g.world.groundAt(car.x, car.z, car.y + 1) : g.world.heightAt(car.x, car.z);
-      const slide = mode === 'slide' || mode === 'vary' || mode === 'arc' || (mode === 'mud' && d < len / 3);
-      // vary: the slide builds and eases off again along the way
-      car.skidR = mode === 'vary' ? 0.12 + 0.7 * Math.abs(Math.sin(d / 9)) : slide ? 0.75 : 0; car.rubR = slide ? 8 : 0; car.skidF = slide ? 0.3 : 0; car.rubF = slide ? 4 : 0;
-      sk.update(car);
-      if (Math.abs(d % 2) < 0.08) seen.push(sk.lookAt ? sk.lookAt(car.x, car.z, car.y) : '?');
-    }
-    for (let k = 0; k < 4; k++) { car.skidR = car.skidF = 0; car.x += fx * 0.3; car.z += fz * 0.3; sk.update(car); }
+      car.inWater = true; sk.update(car);
+    });
     return seen.join('');
   }, [+x, +z, yaw, +len, mode, !!process.env.SKID_TOP]);
   // looking along the marks from behind and above, then down on them

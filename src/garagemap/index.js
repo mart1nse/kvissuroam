@@ -6,7 +6,7 @@
 // setCar and startDriving in src/main.js), whose own cards are hidden under it (body.gm). Loaded on such a page alone.
 import './garagemap.css';
 import './row.css';
-import { CITY, COUNTRY, HOOK, LANDS, PL, ROUTE, S, T, TOWNS, arrow, esc, flag, ico, inCity, keepTracks, kind, km, live, mainOf, markKind, markName, markOf, onText, raceText, outline, pic, placeName, psPic, spotsOf, src, time, trackOf } from './data.js';
+import { CITY, COUNTRY, HOOK, LANDS, PL, ROUTE, S, T, TOWNS, arrow, esc, flag, ico, inCity, keepTracks, kind, km, live, mainOf, markKind, markName, markOf, onText, raceIn, raceText, outline, pic, placeName, psPic, spotsOf, src, time, trackOf } from './data.js';
 import { $, $$, doze, handRow, swipe } from './kit.js';
 import { CAR, POP, KINDS, carFigs, carPage, carPic, carRow, drove, setCars } from './cars.js';
 import { lapLight } from './light.js';
@@ -20,10 +20,10 @@ const best = (t) => { const r = HOOK.rec(t); return r ? time(t, r.ms) : ''; };
 const figs = (t) => { const r = HOOK.rec(t), m = HOOK.mine(t); return t.drift ? '<span class="fig nw"><small>DRIFT POINTS</small><b>Nine zones, one combo</b></span>' : r ? fig('RECORD', time(t, r.ms)) + (m ? fig('YOU', time(t, m.ms)) : '') : '<span class="fig nw"><small>NO TIMES YET</small><b>First lap is yours</b></span>'; };
 const who = (t) => { const r = !t.drift && HOOK.rec(t); return r?.name ? `<small class="who">${esc(r.name)}${r.car ? ` · ${esc(r.car)}` : ''}</small>` : ''; };
 const LASTT = {};         // the track last picked in each city
-const cityPic = (c, on) => `<button class="pp ${on ? 'on' : ''}" data-town="${c}" style="--c:${CITY[c].c}" aria-pressed="${on}">${pic(`pc-${c}`)}<span class="ps"></span><span class="pt"><b>${CITY[c].name}</b>${live(c)}</span></button>`;
+const cityPic = (c, on) => `<button class="pp ${on ? 'on' : ''}" data-town="${c}" style="--c:${CITY[c].c}" aria-pressed="${on}">${pic(`pc-${c}`)}<span class="ps"></span><span class="pt"><b>${CITY[c].name}</b><span class="po">${live(c)}<span class="rcr" data-racing="${c}"></span></span></span></button>`;
 const cityPanel = (cc, city) => `${LANDS.length > 1 ? `<div class="pf">${LANDS.map((l) => `<button data-l="${l}" class="${l === cc ? 'on' : ''}" style="--c:${COUNTRY[l].c}" aria-pressed="${l === cc}">${flag(l)}<b>${COUNTRY[l].name}</b></button>`).join('')}</div>` : ''}<div class="pg4 n${TOWNS[cc].length}">${TOWNS[cc].map((c) => cityPic(c, c === city)).join('')}</div>`;
 // (m-: the same picture at 800 by 450, where the page is short of memory; unpacked 1.4 MB each for 3.5)
-const rcard = (id) => { const t = T[id], b = t.drift ? '' : best(t); return `<button class="rc" data-track="${id}" style="--c:${t.c}" aria-label="${t.name}">${pic(HOOK.tight ? `m-${id}` : id)}<span class="rcs"></span>${outline(id)}${t.drift ? '' : `<span class="rcr" data-race="${id}"></span>`}<span class="rcx">${kind(id)}<b class="disp">${placeName(t)}</b><small>${km(t)}<i class="ro"> · ${t.about}</i>${b ? `<i class="rn"> · ${b}</i>` : ''}</small><span class="rcf">${figs(t)}</span>${who(t)}</span></button>`; };
+const rcard = (id) => { const t = T[id], b = t.drift ? '' : best(t); return `<button class="rc" data-track="${id}" style="--c:${t.c}" aria-label="${t.name}">${pic(HOOK.tight ? `m-${id}` : id)}<span class="rcs"></span>${outline(id)}<span class="rcx">${t.drift ? '' : `<span class="ty rcr" data-race="${id}"></span>`}${kind(id)}<b class="disp">${placeName(t)}</b><small>${km(t)}<i class="ro"> · ${t.about}</i>${b ? `<i class="rn"> · ${b}</i>` : ''}</small><span class="rcf">${figs(t)}</span>${who(t)}</span></button>`; };
 // (the city's landmark, last among its tracks: a place of free roam in one press)
 const mcard = (c) => { const p = PL[markOf(c)]; return `<button class="rc mk" data-mark="${p.id}" style="--c:${p.c}" aria-label="${esc(p.name)}, free roam">${pic(`pl-${p.id}`)}<span class="rcs"></span><span class="rcx">${markKind}<b class="disp">${markName(c)}</b><small class="ro">${esc(p.sub)}</small></span></button>`; };
 const MODES = [['tracks', 'TRACKS', 'Race a lap'], ['free', 'FREE ROAM', 'Just drive around'], ['map', 'MAP', `All ${ROUTE.length} cities`]];
@@ -121,7 +121,8 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
   const step = (n) => { if (isTown()) { const l = spotsOf(T[S.track].city); spot(l[(l.indexOf(S.spot) + n + l.length) % l.length]); return; } const l = isMap() ? ORDER.filter((id) => T[id]) : ORDER, id = l[(Math.max(0, l.indexOf(S.free && !isMap() ? S.spot : S.track)) + n + l.length) % l.length]; if (T[id]) pick(id); else mark(id); };
   swipe(pageEl, (d) => { const l = LANDS.flatMap((c) => TOWNS[c]), c = l[l.indexOf(T[S.track].city) + (d === 'r' ? 1 : d === 'l' ? -1 : 0)]; if (c) toTown(c); });
   // (who is where, every few seconds while the garage is up)
-  const count = () => { for (const e of $$('[data-on]', v)) { const w = onText(e.dataset.on); if (e.textContent !== w) e.textContent = w; } for (const e of $$('[data-race]', v)) setHtml(e, raceText(T[e.dataset.race])); };
+  const say = (key, word) => { for (const e of $$(`[data-${key}]`, v)) { const w = word(e.dataset[key]); if (e.textContent !== w) e.textContent = w; } };
+  const count = () => { say('on', onText); say('race', (id) => raceText(T[id])); say('racing', raceIn); };
   let beat = 0, rests = false; const wake = (yes) => { doze(!yes); clearInterval(beat); beat = 0; if (yes) { ask(); count(); beat = setInterval(() => { ask(); count(); }, 3000); } };
   mode(S.mode); count(); wake(true);
   return {

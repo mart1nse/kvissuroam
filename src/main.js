@@ -1026,8 +1026,11 @@ function wholeCars() {
 function deathClue() {
   return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
     g: drivenOnce ? -1 : Math.round((performance.now() - menuT) / 1000),
-    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES, c: OWN_PROCESS };
+    o: mp?.count || 0, k: mp?.kinds || 0, w: RIGA ? hiddenAt() : carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES, c: OWN_PROCESS };
 }
+// (a city still behind its key is named nowhere on /stats, nor what is built there: which of its tracks the car is at as a number, 1 the circuit, 2 the rallycross, 3 the speedway, 0 none of
+// them; the graphics level; `b` while something is being built. 30 Dec 2026, Martin: "iphone 13, speedway, with chrome crashed unfortunately", and such a page had left no word)
+const hiddenAt = () => `t${speedLap && speedLap.away(car.x, car.z) < 320 ? 3 : rx?.on ? 2 : race?.near ? 1 : 0} l${gfx.level}${jobs.first ? ' b' : ''}`;
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
 // tried in Rapla; ?haze=0 the one haze of everywhere else). Rapla's kart track lies in a clearing of the woods: the

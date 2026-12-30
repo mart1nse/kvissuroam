@@ -91,5 +91,9 @@ check(Object.keys(t.death || {}).length === 1, 'and so are graphics taken away, 
 const full = {};
 for (let i = 0; i < 9; i++) addBundle(full, { v: 1, city: 'tartu', dth: Object.fromEntries(Array.from({ length: 100 }, (_, k) => [`844x390|chrome|v18|e0|page|0-5|o0|k0|job ${i} ${k}`, 1])) });
 check(Object.keys(full.dth).length === 300, 'and no more than 300 different ones a day');
+// (a city still behind its key: its line lies apart, without the city's name, and nothing else of it is told)
+const hidden = {};
+addBundle(hidden, { v: 1, dtx: { '844x390|chrome|v18|e0n2c|page|20-40|o0|k0|t3 l5 b': 1, '844x390|chrome|v18|e0|page|20-40|o0|k0|<b>': 1 } });
+check(JSON.stringify(hidden.dtx) === '{"844x390|chrome|v18|e0n2c|page|20-40|o0|k0|t3 l5 b":1}' && !hidden.dth, 'a hidden city\'s line lies apart from the others');
 console.log(bad ? `${bad} wrong` : 'all as it should be');
 process.exit(bad ? 1 : 0);

@@ -1321,6 +1321,10 @@ body.touch:has(#options:not(.hidden)) #touch { visibility: hidden; }
 #options .seg button { flex: 1; padding: 6px 0; font-size: 10px; letter-spacing: .12em; color: #fff; background: rgba(47, 243, 255, .14); border: none; border-radius: 999px; cursor: pointer; font-family: inherit; }
 #options .seg button.on { background: var(--hot); box-shadow: 0 0 10px rgba(255, 43, 214, .6); }
 #options #opt-gfxnow { margin: 6px 0 8px; }
+#options #opt-whole { margin: 8px 0 10px; }
+#options #opt-whole.hidden { display: none; }
+#options #opt-whole small { display: block; font-size: 11px; line-height: 1.35; opacity: .8; }
+#options #opt-whole button { width: 100%; margin-top: 6px; padding: 8px 0; letter-spacing: .12em; color: #fff; background: var(--hot); border: none; border-radius: 999px; cursor: pointer; font-family: inherit; }
 #options .optwarn { margin: 0 0 10px; font-size: 11px; line-height: 1.4; color: #ffd36b; }
 #options .optwarn.hidden { display: none; }
 

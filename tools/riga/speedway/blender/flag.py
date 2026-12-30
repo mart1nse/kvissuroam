@@ -1,6 +1,6 @@
 """The long flag of Latvia over the rows of the two stands by the start line (Martin, 30 Dec 2026, of a still of a meeting: "the logn latvian flag for the grandstands", then
-"make sure the flag is in blender anw tih high quality and some small wavy wrinkles"): 39 m of cloth from one stair to the other, let fall on the seats by Blender's own cloth,
-so it hangs from back to back, dips over the two ways and bridges the gap between the stands; its creases lit once, from where the game's sun stands.
+"make sure the flag is in blender anw tih high quality and some small wavy wrinkles"): 33 m of cloth let fall on the seats by Blender's own cloth, so it hangs from
+back to back, dips a little over the two ways (it is held taut there) and bridges the gap between the stands; its creases lit once, from where the game's sun stands.
 
     /tmp/bv/bin/python tools/riga/speedway/blender/flag.py [keep: the cloth as it fell last time, /tmp/flag.npy]        (4 minutes)
       -> public/data/riga/bake/speedway-flag.bin     its shape, a grid: u16 along, u16 across, then x y z of every point, i16 of 2 mm, in stand st3's own frame moved by MID
@@ -32,7 +32,8 @@ A, B = PLAN['st3'], PLAN['st4']
 c, s = math.cos(A[2]), math.sin(A[2]); dx, dz = B[0] - A[0], B[1] - A[1]
 OU, OV, TURN = dx * c - dz * s, dx * s + dz * c, B[2] - A[2]             # where st4 stands in st3's frame (u the looker's left, v away from the track)
 way = lambda l: l * .2                                                  # (a stand's two ways lie so far from its middle)
-U0, U1 = way(LONG[0]) - .72, OU - way(LONG[1]) + .72                      # from one stair's edge to the other's
+U0, U1 = way(LONG[0]) - .72 - 2.0, OU - way(LONG[1]) + .72 + 4.0          # its ends, where Martin drew them (30 Dec 2026: "make the sides shorter of the flag. also the outer row dips,make them more shallow")
+DIP = .13                                                               # how far it sinks over a way, under the line of the seats' backs
 ga, gb = -LONG[0] / 2, OU + LONG[1] / 2                                   # the gap between the stands
 print('cloth', round(U0 - U1, 1), 'm by', round((E1 - E0) * math.hypot(RUN, RISE), 1), 'm; the gap', round(ga - gb, 2), 'm wide,', round(OV, 2), 'm of a step in it')
 shift = lambda u: (lambda t: OV * t * t * (3 - 2 * t))(np.clip((ga + .3 - u) / (ga - gb + .6), 0, 1)) + np.where(u < gb, (u - OU) * -TURN, 0)
@@ -42,14 +43,15 @@ def under(u, v):
     """How high the steps and seats stand at (u, v)."""
     on2 = u < (ga + gb) / 2; ul = np.where(on2, u - OU, u); vl = v - shift(u); l = np.where(on2, LONG[1], LONG[0])
     k = np.clip(np.floor((vl - SLAB) / RUN), 0, 12); f = vl - SLAB - k * RUN; y = HS + FIRST + RISE * k
-    w = np.minimum(abs(ul - way(l)), abs(ul + way(l))) < .66; h = y + np.where(w & (f > RUN / 2), RISE / 2, 0)
+    d = np.minimum(abs(ul - way(l)), abs(ul + way(l))); w = d < .66
+    h = np.where(w, HS + FIRST + RISE * ((vl - SLAB) / RUN - .43) + .46 - DIP * (1 - (d / .66) ** 2), y)      # (over a way: what holds the cloth up is its own pull, from back to back)
     n = np.round((l * .4 - 1.3) / .5); L = (l * .4 - 1.3) / n; i = np.abs(((ul + way(l) - .65) / L) % 1 - .5)         # (a seat's middle at 0)
     back = (f > .27) & (f < .40) & (i < .45); pan = (f <= .27) & (i < .45)
     h = np.where(~w & back, y + .48 - .10 * np.clip((i - .34) / .11, 0, 1), np.where(~w & pan, y + .12, h))
     return np.where((u < ga) & (u > gb), 0, h)
 
 
-NU, NV = 640, 118
+NU, NV = 540, 118
 eu = np.linspace(0, 1, NU); ev = np.linspace(0, 1, NV)
 if 'keep' not in sys.argv:
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -83,7 +85,7 @@ if 'keep' not in sys.argv:
 C = np.load('/tmp/flag.npy').astype('f8')
 P = np.stack([C[..., 0], -C[..., 1], C[..., 2]], -1)
 # (where a seat's corner by the gap caught it, it is stroked flat)
-jj, ii = np.mgrid[0:NV, 0:NU]; knot = np.exp(-(((ii - .532 * NU) / 9) ** 2 + ((jj - .62 * NV) / 11) ** 2) ** 2)[..., None]
+KNOT = (U0 + 15.84) / (U0 - U1) * NU; jj, ii = np.mgrid[0:NV, 0:NU]; knot = np.exp(-(((ii - KNOT) / 9) ** 2 + ((jj - .62 * NV) / 11) ** 2) ** 2)[..., None]
 P = P * (1 - knot) + gaussian_filter(P, (7, 7, 0)) * knot
 print('over the seats', np.percentile(P[..., 2] - under(P[..., 0], P[..., 1]), (0, 2, 50, 98)).round(3))
 

@@ -174,17 +174,22 @@ again = np.clip(heap * np.clip(.75 + .45 * smooth(.8, .14), 0, 1.5) - .22, 0, 1)
 high += (.018 * again).astype('f4'); loose = np.maximum(loose, again).astype('f4'); pack = (np.maximum(pack, .8 * worn) * (1 - .8 * again)).astype('f4')
 loose = (loose * (1 - .45 * np.clip(worn * wheels * 1.6, 0, 1))).astype('f4')
 
-# ---- before the tapes: four places, each with the hole its rear tyre spun and what flew back out of it; a fan of tracks on from there
-F = int(SW['finish'] * S / N)
+# ---- before the tapes: four places, where the cars roll up out of the groove, spin a shallow hole and go. No two stand as far on or dug as hard, and each one's tracks come in from
+# behind it and lead on, so nothing begins or ends straight across the track (Martin, 30 Dec 2026, of the band of thrown sand there was: "fairly sharp cut to the speedway tracks on the line")
+F = int(SW['finish'] * S / N); st = np.random.default_rng(31)       # (dice of its own: the rest of the lap stays as it was thrown)
 for k in range(4):
     c0 = .4 + (k + .5) * (W[F] - .9) / 4
     for j in range(3):
-        c1 = np.clip(c0 + r.normal(0, .25), 1.2, W[F] - 1.3); at = F - int(r.uniform(.9, 2.6) / ds); s = ((np.arange(S) - at + S // 2) % S - S // 2) * ds; long = r.uniform(.4, .75)
+        c1 = np.clip(c0 + r.normal(0, .25), 1.2, W[F] - 1.3); r.uniform(); long = r.uniform(.4, .75)
+        back_, hard, turn, come = (.8, 2.6, 5.2)[j] + st.uniform(-.6, 1.6), st.uniform(.35, .9), st.uniform(24, 40), st.uniform(16, 34)
+        at = F - int(back_ / ds); s = ((np.arange(S) - at + S // 2) % S - S // 2) * ds
         for h_ in (-HALF, HALF):                 # (a car's two driven tyres)
-            c = c1 + h_; dd = QQ - c
-            hole = np.exp(-(dd / .19) ** 4 - (s[None] / long) ** 2); back = np.exp(-(dd / (.22 + .16 * np.clip(-s[None], 0, 3))) ** 2) * step(-.3, -.8, s)[None] * step(-3.4, -.8, s)[None]
-            high += (-.026 * hole + .016 * back * np.clip(.8 + .4 * smooth(.12, .07), 0, 2)).astype('f4'); pack = np.maximum(pack, hole).astype('f4'); loose = np.maximum(loose * (1 - hole), .9 * back).astype('f4')
-            track(np.clip(c + (way + h_ - c) * step(0, 34, s) * (s > 0), .4, W - .4), .26, .009, .010, step(-.2, .5, s) * step(26, 9, s) * (s > -1), side=0)
+            c = c1 + h_; to = way + h_ - c; there = np.where(s > 0, step(turn, turn * .3, s), step(-come, -come * .35, s) * .8) * np.clip(.8 + .3 * sway(3)[0], .25, 1)
+            way_ = np.clip(c + to * np.where(s > 0, step(0, 34, s), step(-2, -come - 8, s)), .4, W - .4); dd = QQ - way_[None]
+            hole = hard * np.exp(-(dd / .19) ** 4 - (np.abs(s)[None] / (long * np.where(s > 0, 3.2, 1.3))) ** 2)
+            back = .55 * hard * np.exp(-(dd / (.20 + .10 * np.clip(-s[None], 0, 4))) ** 2) * (step(-.2, -.9, s) * step(-3.6 - 1.6 * long, -1.2, s))[None] * np.clip(.35 + .75 * smooth(.35, .10), 0, 1.3)
+            track(way_, .26, .009, .009, there, side=0)
+            high += (-.018 * hole + .012 * back).astype('f4'); pack = np.maximum(pack, hole).astype('f4'); loose = np.maximum(loose * (1 - hole), back).astype('f4')
 
 # ---- the stuff itself: loose ground is lumpy, packed ground is smooth with fine lines along it
 clods = np.clip(smooth(.09, .035) - 1.1, 0, 1.8)

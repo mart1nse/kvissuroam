@@ -24,7 +24,7 @@ ok(lim.penIn(...drive((i) => 0.4 * Math.sin(i / 9) * HW[i]), DIMS) === 0, 'weavi
 // the sharpest bends: the point where the chord bows most, and its inside
 const bends = []; for (let i = 0; i < N; i++) { const b = bowAt(i); if (Math.abs(b) > 3 && Math.abs(b) >= Math.abs(bowAt((i + 1) % N)) && Math.abs(b) >= Math.abs(bowAt((i - 1 + N) % N))) bends.push([i, Math.sign(b)]); }
 ok(bends.length >= 6, 'bends found', bends.length);
-const h = -DIMS[2];   // (two wheels count: the car's outer pair is half a track outside its middle)
+const h = DIMS[2];
 // (the drawn ground: each line's side, 1 right, -1 left, its first lap point and how many on it reaches; and the bends of the white
 // line's own rule, those with none of it at their apex on the side looked at)
 const edge = (i, s) => { i = (i % N + N) % N; const [nx, nz] = nrm(i); return [P[i][0] + nx * s * HW[i], P[i][1] + nz * s * HW[i]]; };
@@ -33,7 +33,7 @@ const zones = BIK_RELAX.map((c) => { const a = nearEdge(c[0]), b = nearEdge(c[c.
 const drawn = (i, s, room = 6) => zones.some((z) => z.s === s && (i - z.i + room + N) % N <= z.n + 2 * room);
 let inLight = 0, inPen = 0, ins = 0, outFree = 0, outLight = 0, outs = 0;
 for (const [i, s] of bends) {
-  // two wheels a little past the inside line at the apex: the car's middle HW - half track + d
+  // all four wheels a little past the inside line at the apex: the car's middle HW + half track + d
   const one = (side, d) => { const [xs, zs, ws] = drive((j) => (Math.abs(j - i) <= 2 ? side * (HW[j] + h + d) : 0)); return lim.penIn(xs, zs, ws, DIMS); };
   if (!drawn(i, s)) {
     ins++;
@@ -49,7 +49,7 @@ for (const [i, s] of bends) {
 ok(inLight === ins, 'inside of every bend with no ground drawn: 0.2 m past free, 0.45 m past +2 s', `${inLight}/${ins} of ${bends.length}`);
 ok(inPen === ins, 'inside of the same: 1.6 m past +5 s', `${inPen}/${ins}`);
 ok(outFree === outs && outLight === outs, `outside of every such bend: free up to ${BIK_FREE + BIK_OUT_MORE} m, then +2 s`, `${outFree}, ${outLight}/${outs}`);
-// everywhere else that no ground is drawn: how far past the white line two wheels may be, FREE or OUT_MORE more
+// everywhere else that no ground is drawn: how far past the white line the innermost wheel may be, FREE or OUT_MORE more
 {
   const seen = {};
   for (let i = 0; i < N; i += 3) for (const s of [1, -1]) {
@@ -71,8 +71,6 @@ ok(zones.every((z) => z.same && z.off < 0.02 && z.n > 10 && z.n < 300), `${zones
 const Z0 = [0, 0, 0];
 // how far out the limit lies at each lap point, right and left
 const LIM = [1, -1].map((s) => P.map((_, i) => { const [nx, nz] = nrm(i); let d = HW[i]; for (let e = HW[i]; e < HW[i] + 60; e += 0.25) { if (lim.least(P[i][0] + nx * s * e, P[i][1] + nz * s * e, 0, Z0, i) > 0) break; d = e; } return d; }));
-// (its middle that far inside the limit: the outer pair of wheels is still free as the car turns)
-const WHEEL = DIMS[2] + 0.3;
 const limitAt = (i, s) => LIM[s > 0 ? 0 : 1][(i % N + N) % N];
 // a lap's gates as the server takes them (worker/index.js checkTrace): the next one, or the one after it
 const pass = (gate, a, b) => { for (;;) { if (g[gate] && throughGate(g[gate], a[0], a[1], b[0], b[1])) gate++; else if (g[gate + 1] && throughGate(g[gate + 1], a[0], a[1], b[0], b[1])) gate += 2; else return gate; } };
@@ -80,8 +78,6 @@ const gates = (pts, from = 0) => { for (let k = 1; k < pts.length; k++) from = p
 const yaws = (pts) => pts.map((_, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)]; return Math.atan2(b[0] - a[0], -(b[1] - a[1])); });
 const secs = (pts, ws = yaws(pts)) => lim.penIn(pts.map((p) => p[0]), pts.map((p) => p[1]), ws, DIMS);
 let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-// (a car goes out and in at 35 degrees at most: where a line comes in square it is in before that)
-const calm = (o) => { for (const d of [1, -1]) for (let q = 0; q < 2 * N; q++) { const i = d > 0 ? q % N : N - 1 - q % N, b = o[(i + d + N) % N]; o[i] = Math.sign(o[i]) * Math.min(Math.abs(o[i]), (Math.sign(b) === Math.sign(o[i]) ? Math.abs(b) : 0) + 1.4); } };
 // laps that go out to anywhere on every zone's ground, wandering in and out as they like, and one right along every line
 {
   let pen = 0, short = 0;
@@ -93,10 +89,9 @@ const calm = (o) => { for (const d of [1, -1]) for (let q = 0; q < 2 * N; q++) {
       for (let k = 0; k <= z.n; k++) {
         const i = (z.i + k) % N, u = l ? Math.min(1, Math.max(0, 0.5 + 0.45 * Math.sin(k / w1 + a) + 0.25 * Math.sin(k / w2 + b))) : 1;
         // (whole again by its ends, a car's width inside its line)
-        o[i] = z.s * Math.max(0, limitAt(i, z.s) - WHEEL - 1.4) * u * Math.min(1, k / 6, (z.n - k) / 6);
+        o[i] = z.s * Math.max(0, limitAt(i, z.s) - 0.3) * u * Math.min(1, k / 6, (z.n - k) / 6);
       }
     }
-    calm(o);
     const pts = []; for (let i = 0; i <= N; i++) { const j = i % N, [nx, nz] = nrm(j); pts.push([P[j][0] + nx * o[j], P[j][1] + nz * o[j]]); }
     if (secs(pts)) pen++;
     if (gates(pts) !== g.length) short++;
@@ -104,7 +99,7 @@ const calm = (o) => { for (const d of [1, -1]) for (let q = 0; q < 2 * N; q++) {
   ok(!pen, `${LAPS} laps all over the drawn ground cost nothing`, pen && `${pen} did`);
   ok(!short, 'and miss no gates', short && `${short} did`);
 }
-// past a line, beside every 2 m of it: two wheels up to FREE past it free, then +2 s, a metre further +5 s
+// past a line, beside every 2 m of it: the innermost wheel up to FREE past it free, then +2 s, a metre further +5 s
 {
   let all = 0, bad0 = 0, bad2 = 0, bad5 = 0;
   for (const z of zones) for (let j = 1; j + 2 < z.c.length; j++) {
@@ -130,7 +125,7 @@ const calm = (o) => { for (const d of [1, -1]) for (let q = 0; q < 2 * N; q++) {
   const mid = Array.from({ length: N + 1 }, (_, i) => P[i % N]), by = [0];
   for (let i = 1; i <= N; i++) by.push(pass(by[i - 1], mid[i - 1], mid[i]));
   ok(by[N] === g.length, 'the middle passes every gate');
-  const FAST = 14, WIN = 30, sides = (i) => [WHEEL - limitAt(i, -1), -HW[i] + WHEEL, 0, HW[i] - WHEEL, limitAt(i, 1) - WHEEL];
+  const FAST = 14, WIN = 30, sides = (i) => [0.5 - limitAt(i, -1), -HW[i], 0, HW[i], limitAt(i, 1) - 0.5];
   let tried = 0, counts = 0, pays = 0, most = [0, 0, 0];
   for (let a = 2; a < N - 8; a += 5) for (let n = 6; n <= 400 && a + n <= N - 2; n += 4) {
     const b = a + n, na = nrm(a), nb = nrm(b);
@@ -173,7 +168,7 @@ if (process.argv.includes('page')) {
     const out = []; for (let k = 0; k + 1 < q.length; k++) { const [a, b] = [q[k], q[k + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5)), w = Math.atan2(b[0] - a[0], -(b[1] - a[1])); for (let e = 0; e < n; e++) out.push([a[0] + (b[0] - a[0]) * e / n, a[1] + (b[1] - a[1]) * e / n, w]); }
     return out;
   };
-  const wide = (past = -WHEEL - 1.4, only = null) => { const o = new Float64Array(N); for (const z of only ? [only] : zones) for (let k = 0; k <= z.n; k++) { const i = (z.i + k) % N; if (i > 4 && i < N - 4) o[i] = z.s * (limitAt(i, z.s) + past) * Math.min(1, k / 6, (z.n - k) / 6); } if (past < 0) calm(o); return (i) => o[i]; };
+  const wide = (past = -0.3, only = null) => { const o = new Float64Array(N); for (const z of only ? [only] : zones) for (let k = 0; k <= z.n; k++) { const i = (z.i + k) % N; if (i > 4 && i < N - 4) o[i] = z.s * (limitAt(i, z.s) + past) * Math.min(1, k / 6, (z.n - k) / 6); } return (i) => o[i]; };
   const cases = [
     ['a lap along the middle', path(() => 0), 0],
     ['a lap right along every drawn line', path(wide()), 0],

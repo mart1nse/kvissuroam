@@ -12,6 +12,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   past 58 KB of bytecode, leaves a ground photo or a big picture without its KTX2, grows a model's pictures, or adds a
   track to the perf check without its budget lines. Old code passes as it stood on 16 Dec (`tools/light-lint-baseline.json`);
   `--update` only with the reason in the commit, as for a budget.
+- `node --import ./tools/draw-nothing.mjs tools/cities-open-test.mjs` (dev server, some two minutes) before every PR that touches code more than one city runs, also when the change is "for Riga alone": it opens all
+  seven cities' pages. On 30 Dec 2026 a change to Riga's sky stopped every Estonian city from starting, for all players, for the better part of an hour (their first sky style had no `great` list of its own).
 - Built while somebody drives: a generator in the work queue (`jobs.add(function* () {...}, 'name')`), the `built` flag
   set before `jobs.add`, `if (jobs.late()) yield;` in long loops, `yield 'frame'` before a long step, `yield 'wait'` while
   waiting on something async, hot loops in plain functions the generator calls. Added inside a place's `update`, the queue

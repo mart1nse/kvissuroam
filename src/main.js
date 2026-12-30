@@ -336,7 +336,7 @@ quality.realTrees = params.get('trees') !== 'old';
 quality.treePics = +params.get('treepics') || (smallPhone ? 0.5 : 1);      // (each way: PX in src/world/realtrees.js)
 if (params.get('donut') === '1') { setDonutHelp(true); console.info('donut helper on (?donut=1)'); }
 if (params.get('donutspin') === '0') { setDonutSpin(false); console.info('donuts of rear-driven cars straighten as before (?donutspin=0)'); }
-if (params.get('donutawd') === '1') { setDonutAwd(true); console.info('donuts of four-wheel-drive cars go on turning, both axles free (?donutawd=1)'); }
+if (params.get('donutawd') === '1') { setDonutAwd(true); console.info('donuts of four-wheel-drive cars go on turning, the rear axle free (?donutawd=1)'); }
 if (params.get('turnin') === 'normal') { setTurnIn('normal'); console.info('old fixed steering into a slide (?turnin=normal)'); }
 if (params.get('inward') === '0') { setInward(false); console.info('held steering stops at the grip limit (?inward=0)'); }
 // cars with an engine start like manuals (clutch drop); ?launch=0 brings back the torque converter,

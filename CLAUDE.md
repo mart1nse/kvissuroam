@@ -173,6 +173,8 @@ line and again before the PR. The sections under it say why and how; this is wha
     good, 10 MB of text on the page and 15 MB of Chrome's graphics process for the 159 programs of a drive in Tartu. The dev server and `?shadercheck=1` keep them.
   - A place made of hundreds of small pieces puts their lists on shared ones on phones (30 Dec 2026, Martin: "iphone 13 restarts in riga"; `createShelf(group, on)` in `src/world/shelf.js`; `?shelf=0`): `on.add(piece)` in the place of
     `group.add`, `yield* on.flush()` between a build's parts. Each list is an object of its own to an iPhone's card, with room round it: Biķernieki had 6,760 of them where Tartu's centre has 1,800, and has 2,900 since, the picture the same.
+    The Thunder circuit (4,800 to 3,300 on its lap, 23 MB less room), Ahvenisto (2,900 to 2,300) and every track's fine litter go so too since that day ("Check similar memory things in other places with new effects like finland"). What moves,
+    dents or is written again keeps to `on.real`, the plain group (thrown cones, tyres, a swan, a dented cloth).
     Only for what stands as long as the page does and is never written again. A phone packs such a place's own opaque pictures too, on the page: `yield* packedPhoto(map)` in `src/world/packfront.js`.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
   - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
@@ -799,6 +801,8 @@ enough to make that happen at DRIVE.
   'now', at once (tyres that a car shoves). A thing gone for good from the kept shadow, a lamp knocked over, says `userData.shadowNow = true` once. Only the frame's own drawing (`arm` before `drawScene`): the look
   round and the water's mirror use the shadow as it stands, as before. A Tartu page with `?rich=1`: draws a frame 369
   to 251 standing, 561 to 434 driving, the picture the same to the bit as the old way's.
+  And what moves far from its box is nobody's business there (`away`, 30 Dec 2026): Helsinki's SkyWheel, 400 m from the Senate Square, had all of the square's still shadow drawn again twice in eight seconds. A parked car drawn whole casts
+  from its far form (`?parkedshade=0`), an eighth of its triangles: seven of them were a third of such a redraw.
 - What stands wholly behind something is not drawn (`src/occlude.js`, `occlude(mesh)`; `?occlude=0` off, `?occlude=1` on a
   page without the richer look; Martin, 17 Dec 2026, the night's pass: "make sure things are not loaded or bringing
   excessive weight if they are behind something"). Asked of the card on the Toomemägi lap with `?rich=1`, six in ten of
@@ -3137,6 +3141,9 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   a joint that shows gets the steps, and nothing is asked where all of it would move under half a dot. A third to six tenths of what the depth cost went, the same picture to the eye. How a street's stone leans is worked out from its
   shape (`sN` in setts.js), not by looking twice more; a stone of a street is worked out only where one is seen (some 15 to 20 m); and the eight covers' dips are asked all at once first: one after another they were a tenth of a street's drawing.
   Such a cut is judged moving too (the same frames 12 mm apart, how much each pixel jumps): a whole number of steps flickered where it went from three to four, and a slope that did not ease off as a pixel grows as wide as the edge sparkled.
+- Its depth is lighter in every city since 30 Dec 2026, a fifth off all that the Senate Square's paving costs (measured there alone; Martin, in Helsinki's Senate Square: "some hitches in helsinki square"; then "see if the paving making lighter fix can go everywhere else"): a pavement's picture is read one smaller copy at a time
+  (a whole `lod`), never again where the eye's way meets the stone, and once towards the sun for how it leans (Riga's wet mirror wants both ways). It is all in `stoneTop`, so what goes through that or `standUp` has it. What a program's change costs,
+  its text beside the old one on the same drawings: `node tools/program-cost.cjs name= has= v= city= pos=` (dev server, alone on the machine, a minute or two); whole frames differ by a third from run to run.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 - No two streets of stone are laid or worn alike there (the same day; Martin, with three street photographs: "some more depth and variance. different gaps. different levels of worness", wheel tracks, repaired

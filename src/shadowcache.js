@@ -51,7 +51,7 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
   // is given to three.js as a target of our own, a framebuffer of depths with no colours, so its own pass draws into it)
   const next = { fbo: null, rb: null, rt: null, part: -1, at: new THREE.Vector3() }, SHARE = 1 << 28;
   let checked = false, dead = false, partDraws = 0;
-  const at = new THREE.Vector3(NaN, 0, 0), way = new THREE.Vector3();
+  const at = new THREE.Vector3(NaN, 0, 0), way = new THREE.Vector3(), mid = new THREE.Vector3();
   const roots = [], skip = new Set();
   // what casts in the kept part, and how each stood when it was drawn (a matrix's first and last column, the
   // copies' version and count, shown or not): one that changes is drawn with what moves until it has rested
@@ -97,12 +97,24 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
     if (snap.length < casters.length * 8) snap = new Float64Array(casters.length * 10);
     for (let i = 0; i < casters.length; i++) put(casters[i], i * 8);
   }
+  // Whether a caster that has moved lies nowhere near the shadow's box, now or a moment ago: nothing of it is in the kept part, so its moving is nobody's
+  // business here (30 Dec 2026, Martin, standing in Helsinki's Senate Square: "some hitches in helsinki square": the SkyWheel 400 m off starts and stops, and
+  // each time all of the square's still shadow was drawn again, twice in eight seconds). When the box steps near it, all is drawn anyway
+  function away(o, k) {
+    const b = o.isInstancedMesh ? o.boundingSphere : o.boundingSphere || o.geometry.boundingSphere, e = o.matrixWorld.elements;
+    if (!b || Math.abs(e[12] - snap[k + 2]) + Math.abs(e[14] - snap[k + 4]) > 20) return false;
+    mid.copy(b.center).applyMatrix4(o.matrixWorld);
+    const c = next.part < 0 ? at : next.at, x = mid.x - c.x, z = mid.z - c.z, r = b.radius * o.matrixWorld.getMaxScaleOnAxis() + 200;
+    return x * x + z * z > r * r;
+  }
   // what has moved since it was kept: drawn with what moves from now, and the kept part drawn again without it
   function look() {
     for (let i = 0; i < casters.length; i++) {
       const o = casters[i], k = i * 8;
       if (!moved(o, k)) continue;
+      const off = away(o, k);
       put(o, k);
+      if (off) { movers.delete(o); continue; }
       // (a piece laid anew now and then, as the trees' shadow piece as the box moves: in the kept part with its next drawing)
       const still = o.userData.shadowStill;
       if (still) { if (still === 'now' || o.userData.shadowNow) { o.userData.shadowNow = false; dirty = true; why.still++; } else soft = true; continue; }
@@ -152,7 +164,7 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
   }
   // The casters shared out among the frames: each its own bit in its layers (28 up; the cameras look at none of those),
   // so three's own pass, asked for that layer alone, draws that share. As many triangles near the box in each.
-  const load = new Float64Array(8), mid = new THREE.Vector3();
+  const load = new Float64Array(8);
   function share() {
     skip.clear();
     for (let i = 0; i < roots.length; i++) skip.add(roots[i]);

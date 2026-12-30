@@ -4,6 +4,7 @@
 // 10 cm of its corner that lie at the wall: that corner is stopped, the rest of the car goes on round it, its tail out into the road.
 //
 // addSnags(world, list): [{ x, z, nx, nz }], a block's foot on the wall's face and the way out into the road. Only numbers, a car meets nothing else of them:
+// (a post of rubber says how much more it takes and how much less it turns the car, `take` and `spin`, and reads `hit`, the last blow along the wall in m/s, to bend by it)
 // it rolls past one at a walking pace, and whoever stays a hand off the wall never knows of them. The look: src/world/snagblocks.js.
 import { tyreThrow } from './tyrestacks.js';
 
@@ -16,8 +17,8 @@ const CELL = 8, key = (c, r) => c * 65536 + r;
 export function addSnags(world, list) {
   const S = world.snags || (world.snags = { grid: new Map(), list: [] });
   for (const s of list) {
-    const x = s.x + s.nx * SNAG_OUT, z = s.z + s.nz * SNAG_OUT, k = key(Math.floor(x / CELL), Math.floor(z / CELL)), q = { x, z, nx: s.nx, nz: s.nz };
-    S.list.push(q);
+    const x = s.x + s.nx * SNAG_OUT, z = s.z + s.nz * SNAG_OUT, k = key(Math.floor(x / CELL), Math.floor(z / CELL)), q = { x, z, nx: s.nx, nz: s.nz, take: s.take || TAKE, spin: s.spin || SPIN, hit: 0 };
+    S.list.push(q); s.snag = q;
     if (S.grid.has(k)) S.grid.get(k).push(q); else S.grid.set(k, [q]);
   }
 }
@@ -58,10 +59,11 @@ export function snagStep(car, world, fx, fz, rx, rz, hl, hw) {
 function snagHit(car, q, u, v, fx, fz, rx, rz, hl, hw) {
   const tx = -q.nz, tz = q.nx, wx = car.vx * fx + car.vy * rx, wz = car.vx * fz + car.vy * rz, vt = wx * tx + wz * tz, sp = Math.abs(vt), k = Math.min(1, (sp - SLOW) / SPAN);
   if (k <= 0) return;
-  const ox = fx * u + rx * v, oz = fz * u + rz * v, dv = -vt * TAKE * k, off = sp * OFF * k;
+  q.hit = vt * k;
+  const ox = fx * u + rx * v, oz = fz * u + rz * v, dv = -vt * q.take * k, off = sp * OFF * k;
   const ax = wx + tx * dv + q.nx * off, az = wz + tz * dv + q.nz * off;
   car.vx = ax * fx + az * fz; car.vy = ax * rx + az * rz;
-  car.yawRate = Math.max(-TURN, Math.min(TURN, car.yawRate + ((ox * tz - oz * tx) * dv * SPIN * car.spec.mass) / car.iz));
+  car.yawRate = Math.max(-TURN, Math.min(TURN, car.yawRate + ((ox * tz - oz * tx) * dv * q.spin * car.spec.mass) / car.iz));
   tyreThrow(car, 0.8 + sp * 0.12 * k, u, v, hl, hw);
   car.hit = Math.max(car.hit, sp * 0.18 * k);
 }

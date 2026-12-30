@@ -79,10 +79,10 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
         for (const last of [false, true]) if (i === (last ? bays.length - 1 : 0)) piece(`${kind}end`, (last !== b.back ? 1 : -1) * (b.half - 0.01), 1);
       });
       const all = [];
-      // (the posts driven in before it round a bend, which throw whoever rides it off: bikbays.js `poles`; they stay where they are when it gives)
+      // (the posts of black rubber before it round a bend, which take the speed of whoever rides it: bikbays.js `poles`)
       if (run.poles?.length && M.rxpole) {
         const list = run.poles.map((q, i) => { const r = rnd(no * 97 + i, 5), g = 0.88 + 0.18 * r; return [q.x, h(q.x, q.z), q.z, q.yaw, new THREE.Color(g, g, g), [0.96 + 0.1 * r, 0.93 + 0.12 * rnd(no * 97 + i, 6), 1], 0]; });
-        for (const far of [false, true]) for (const m of bakedCopies(M[far ? 'rxpolefar' : 'rxpole'], list, { shadows: shadows && far, within: far ? 260 * f : 45 * f, beyond: far ? 45 * f : 0, name: 'bikernieki poles' })) group.add(m);
+        for (const far of [false, true]) for (const m of bakedCopies(M[far ? 'rxpolefar' : 'rxpole'], list, { shadows: shadows && far, within: far ? 260 * f : 45 * f, beyond: far ? 45 * f : 0, name: 'bikernieki poles' })) { group.add(m); if (!far) postsOf(run, m, M.rxpole); }
       }
       for (const [name, l] of lists) {
         if (!l.far) kept(M[name]);
@@ -175,12 +175,75 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
     b.turn = ++turn;
   }
 
+  // A post that a car has hit bends along the wall, the more the nearer its foot, and swings back upright (Martin, 30 Dec 2026: "a dark pole, which bends somewhat but takes the speed
+  // out"): drawn meanwhile by a shape of its own, its corners laid round an arc here; three at once, no work at all for one that stands.
+  const posts = [], bent = [], BENT = 3, TALL = 1.12, ROOT = 0.07;
+  function postsOf(run, m, parts) {
+    const src = kept(parts), q = parts.findIndex(({ part }) => m.name === `bikernieki poles ${part}`);
+    if (q < 0) return;
+    run.poles.forEach((p, i) => { if (!p.made) posts.push((p.made = { snag: p.snag, forms: [], own: null, a: 0, v: 0, m: new THREE.Matrix4() })); p.made.forms.push({ copies: m, i, src: src[q], geo: parts[q].geo }); });
+  }
+  function raise(p) {
+    p.forms[0].copies.getMatrixAt(p.forms[0].i, p.m);
+    p.own = p.forms.map(({ copies, i, src, geo }) => {
+      const g = new THREE.BufferGeometry(), pos = src.pos.slice(), nor = src.nor.slice(), list = new THREE.InterleavedBuffer(nor, 4).setUsage(THREE.DynamicDrawUsage), tint = new THREE.Color();
+      for (const [n, a] of Object.entries(geo.attributes)) if (n !== 'position' && n !== 'normal') g.setAttribute(n, a);
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+      g.setAttribute('normal', new THREE.InterleavedBufferAttribute(list, 3, 0, true));
+      g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere.clone(); g.boundingSphere.radius += 0.6;
+      const m = new THREE.InstancedMesh(g, copies.material, 1);
+      copies.getColorAt(i, tint); m.setMatrixAt(0, p.m); m.setColorAt(0, tint); m.computeBoundingSphere();
+      m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'bikernieki bent post'; m.userData.shadowStill = 'now';
+      copies.parent.add(m); copies.setMatrixAt(i, HIDE); copies.instanceMatrix.needsUpdate = true;
+      return { m, src, pos, nor, list };
+    });
+  }
+  function lower(p) {
+    p.forms.forEach(({ copies, i }) => { copies.setMatrixAt(i, p.m); copies.instanceMatrix.needsUpdate = true; });
+    for (const { m } of p.own) {
+      m.removeFromParent();
+      for (const n of Object.keys(m.geometry.attributes)) if (n !== 'position' && n !== 'normal') m.geometry.deleteAttribute(n);
+      m.geometry.setIndex(null); m.geometry.dispose(); m.dispose();
+    }
+    p.own = null; p.a = p.v = 0;
+  }
+  function arc(p) {
+    const k = Math.abs(p.a) < 1e-4 ? 1e-4 : p.a / (TALL - ROOT);
+    for (const { src, pos, nor, list, m } of p.own) {
+      const P = src.pos, N = src.nor;
+      for (let v = 0, w = 0; v < P.length; v += 3, w += 4) {
+        const y = P[v + 1] - ROOT;
+        if (y <= 0) continue;
+        const f = k * y, c = Math.cos(f), s = Math.sin(f);
+        pos[v] = (1 - c) / k + P[v] * c; pos[v + 1] = ROOT + s / k - P[v] * s;
+        nor[w] = N[w] * c + N[w + 1] * s; nor[w + 1] = N[w + 1] * c - N[w] * s;
+      }
+      m.geometry.attributes.position.needsUpdate = true; list.needsUpdate = true;
+    }
+  }
+  function sway(dt) {
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i], hit = p.snag.hit;
+      if (hit === 0) continue;
+      p.snag.hit = 0;
+      if (!p.forms[0].copies.parent) continue;
+      if (!p.own) { if (bent.length >= BENT) lower(bent.shift()); raise(p); bent.push(p); }
+      p.v += Math.max(-13, Math.min(13, hit * 0.75));                    // (rad/s: some 50 degrees at the head at 60 km/h)
+    }
+    for (let i = bent.length - 1; i >= 0; i--) {
+      const p = bent[i];
+      for (let left = Math.min(dt, 0.1); left > 0; left -= 0.008) { const h = Math.min(left, 0.008); p.v += (-120 * p.a - 6.5 * p.v) * h; p.a = Math.max(-1.1, Math.min(1.1, p.a + p.v * h)); }
+      if (Math.abs(p.a) < 0.006 && Math.abs(p.v) < 0.06) { lower(p); bent.splice(i, 1); } else arc(p);
+    }
+  }
+
   return {
     build,
     info: () => ({ runs: runs.length, bays: runs.reduce((s, r) => s + r.bays.length, 0), pushed: own.length }),
     // every frame, after the walls' own tick (biktyres.js) and before their marks are wiped
     tick(dt) {
       clock += dt;
+      sway(dt);
       for (let r = 0; r < runs.length; r++) {
         const run = runs[r], W = run.W;
         if (!W.anyDirty) continue;

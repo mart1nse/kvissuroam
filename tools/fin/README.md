@@ -237,8 +237,8 @@ each behind its own switch and compared with the shipped look before it grows.
   and tyres are the fine shapes within 120 m, the plain ones beyond (`userData.beyond`, one sphere for both, the same
   section numbers so no colour changes). A phone keeps the plain shapes. The catch fence stands behind the wall.
 
-- An old crash, badly mended (30 Dec 2026, Martin: "a small opening that is stickyng out. like an old crash shite which is not mended rightly"): `railcrash` and `railcrashl` (cars from the other side), 2 m of rail laid into a gap
-  of the run (`gaps` of `layRun`) at each bump of `railSnags`. The torn end stands out as far as the bump does. `--furniture railcrash railcrashl` bakes the two alone.
+- A rail bent out from its joint (30 Dec 2026, Martin: "take againb the regular barrier, and bend it out a touch from the junction"): `railcrash` and `railcrashl` (cars from the other side), 2 m of the rail as it stands
+  everywhere, laid into a gap of the run (`gaps` of `layRun`) at each bump of `railSnags`. The end of one length has sprung out of the joint, as far as the bump does. No rust, patches, straps or torn steel. `--furniture railcrash railcrashl` bakes the two alone.
 
 ## The whole city's houses (22 Dec 2026, Martin: "go all in on the city aswell and start doing the whole city, use blender for immersion")
 No model a house: every house keeps its real outline and gets its real roof, a kind of house drawn by one program, and

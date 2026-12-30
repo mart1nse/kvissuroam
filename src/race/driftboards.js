@@ -18,8 +18,8 @@ export const driftLap = (lap) => !!DRIFT_ON && (lap.track || 'toome') === DRIFT_
 // Martin: "Only the three cheats"). A new switch of that kind gets its name here. In Finland's cities and Riga it sends no laps either (submitLap in
 // src/net/multiplayer.js), and softcovers=0 is one too: Ahvenisto's tyre walls as hard as they were are other walls than everybody else's.
 const SWITCHES = ['opplock', 'rwdlock', 'hotlock', 'opprate', 'oppfrom', 'donut', 'turnin', 'inward', 'linegrip', 'softcovers', 'launch'];
-export const switchedIn = (search) => { const p = new URLSearchParams(search); return SWITCHES.some((k) => p.has(k)) || p.get('donutspin') === '0'; };
+export const switchedIn = (search) => { const p = new URLSearchParams(search); return SWITCHES.some((k) => p.has(k)) || p.get('donutspin') === '0' || p.get('donutawd') === '1'; };
 export const SWITCHED = typeof location !== 'undefined' && switchedIn(location.search);
-// (?donutspin=0, donuts as they were until 30 Dec 2026, sends none anywhere; =1 is what everybody has)
-export const LAPS_STAY = SWITCHED && (HML || HEL || RIGA || new URLSearchParams(location.search).get('donutspin') === '0');
+// (?donutspin=0, donuts as they were until 30 Dec 2026, sends none anywhere; =1 is what everybody has. Nor does ?donutawd=1, on trial)
+export const LAPS_STAY = SWITCHED && (HML || HEL || RIGA || new URLSearchParams(location.search).get('donutspin') === '0' || new URLSearchParams(location.search).get('donutawd') === '1');
 if (SWITCHED && (DRIFT_ON || RUNS_ON)) console.info('steering switches in the address: drift scores (and in Finland and Riga laps) stay on this page');

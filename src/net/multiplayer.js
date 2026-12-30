@@ -987,9 +987,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       }
       case 'hn': {          // a horn (src/audio-horn.js): from where their car is drawn now
         const o = others.get(m.id);
-        if (o?.pose) onHorn?.(o.id, o.car, o.pose);
+        if (o?.pose) onHorn?.(o.id, o.car);
         break;
       }
+      case 'hx': onHorn?.(m.id, null); break;   // and they let go of it
       case 'at': {          // where they are: map, garage or away
         const o = others.get(m.id);
         if (o) o.w = typeof m.w === 'string' ? m.w : '';
@@ -2378,6 +2379,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     dragFeed(a) { if (!STEALTH && ws && ws.readyState === 1) ws.send(`{"t":"dp","a":${JSON.stringify(a)}}`); },
     // our horn, for whoever is near (how often: src/net/hornrules.js, asked before this)
     horn() { if (!STEALTH && online && others.size) send({ t: 'hn' }); },
+    hornEnd() { if (!STEALTH && online && others.size) send({ t: 'hx' }); },
     // our Rocket has left the ground on a kickflip: the plan of the whole flight, for the others to fly it by
     sendFlip(plan) {
       if (STEALTH || !others.size) return;

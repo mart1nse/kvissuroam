@@ -30,7 +30,7 @@ export { createWetMirror } from '../wetmirror.js';
 export { createWetStreaks } from '../world/wetstreaks.js';
 export { createRainbow } from '../sky/rainbow.js';
 // (and the plain page's sky, an old phone's: Martin, 27 Dec 2026)
-export { createRainSky, RAIN_TONE } from '../world/riga/plainsky.js';
+export { plainSky } from '../sky/plainsky.js';
 // (its pigeons, crows and gulls; Martin, 26 Dec 2026)
 export { createNature } from '../world/riga/birds.js';
 // (its air and light: mist in the streets, steam, one wind; Martin, 26 Dec 2026)

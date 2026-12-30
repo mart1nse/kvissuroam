@@ -5,15 +5,16 @@
 // (what the figures of plan.json are: src/world/placeplan.js)
 import AREAS from './remaster.json';
 import PLAN from './plan.json';
+import LOOSE from './loose.json';
 import { HEL_PREVIEW } from '../../city.js';
-import { planWorld } from '../placeplan.js';
+import { planWorld, standFirm } from '../placeplan.js';
 import { layAreas } from '../tln/remasterkit.js';
 
 // what a car meets, all at the start: a few hundred figures
 export function marksWorld(world) {
   if (!HEL_PREVIEW) return;
   for (const d of world.decks) if (d.name === 'Kruunuvuorensilta') d.own = 1;          // (drawn by blender/kruunu.py, tops and all: decks.js leaves it)
-  planWorld(AREAS, PLAN, world);
+  planWorld(AREAS, PLAN, world, LOOSE);
 }
 
-export const createMarks = (scene, world, o) => (HEL_PREVIEW ? layAreas(AREAS, scene, world, o) : null);
+export const createMarks = (scene, world, o) => (HEL_PREVIEW ? layAreas(AREAS, scene, world, { ...o, loose: LOOSE, firm: (name, e) => standFirm(PLAN[name], e, world) }) : null);

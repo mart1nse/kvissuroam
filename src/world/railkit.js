@@ -30,7 +30,8 @@ export function strip() {
 }
 
 // as one shape about x0, z0: normals four signed bytes, colours four bytes, places as they are
-export function shape(S, x0, z0, uv = false) {
+// (cut: its list of triangles stays on the page, for what is taken out of it later: src/world/loosecut.js)
+export function shape(S, x0, z0, uv = false, cut = false) {
   const n = S.n, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), q = new Int8Array(n * 4), c = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
     p[3 * i] = S.p[3 * i] - x0; p[3 * i + 1] = S.p[3 * i + 1]; p[3 * i + 2] = S.p[3 * i + 2] - z0;
@@ -40,16 +41,16 @@ export function shape(S, x0, z0, uv = false) {
   if (uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(S.uv), 2));
   g.setIndex(new THREE.BufferAttribute(new (n < 65536 ? Uint16Array : Uint32Array)(S.i), 1));
   g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.boxed = true;
-  cardOnly(g);
+  cardOnly(g, { index: !cut });
   return g;
 }
 
 // Squares of ground, `size` m a side, that are built in the queue once the car is within `near` of them (and the ground under their four corners is the
-// real one) and go when it is past `far`. `make(i, j)`: a new square's own lists; `build*(c)` returns its group.
-export function squares(scene, world, name, { size, near, far, make, build }) {
+// real one) and go when it is past `far`. `make(i, j)`: a new square's own lists; `leave(c)`: it goes now; `build*(c)` returns its group.
+export function squares(scene, world, name, { size, near, far, make, build, leave }) {
   const cells = new Map(), key = (i, j) => i * 4096 + j;
   let last = NaN, missing = false;
-  const drop = (c) => { scene.remove(c.group); c.group.traverse((o) => { if (o.geometry && !o.isInstancedMesh) o.geometry.dispose(); else if (o.isInstancedMesh) o.dispose(); }); c.group = null; c.built = false; };
+  const drop = (c) => { leave?.(c); scene.remove(c.group); c.group.traverse((o) => { if (o.geometry && !o.isInstancedMesh) o.geometry.dispose(); else if (o.isInstancedMesh) o.dispose(); }); c.group = null; c.built = false; };
   function* put(c) { const g = yield* build(c); scene.add(g); c.group = g; }
   return {
     at(x, z) {

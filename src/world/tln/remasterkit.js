@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { RICH_LOOK, RICH_TOWN } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
+import { cutOut } from '../loosecut.js';
 import { addHouseColours } from '../streetkit.js';
 import { askBake, bakedMesh, bakedModels, dropBake } from './bake.js';
 
@@ -83,8 +84,8 @@ const STEP = 1500 * 3, AROUND = [[0, 0], [110, 110], [-110, 110], [110, -110], [
 // never by a figure of its own: let go at 1.3 km and built within 2.2 km, two of Tartu's were fetched, built and let go again every ten seconds on every
 // phone, in the garage too, from 26 to 28 Dec 2026.
 // near(): a phone short of memory says how far from the car they are worth anything to it, by its own haze; their file is asked for only 250 m before
-// that, as it lies there unpacked till then. keep(car): nothing is let go meanwhile, a lap, or each lap would build it again)
-export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, near = null, keep = null, dir = '', stride = 1 } = {}) {
+// that, as it lies there unpacked till then. loose, firm: the city's loose.json, and what makes such a thing solid after all. keep(car): nothing is let go meanwhile, a lap, or each lap would build it again)
+export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, near = null, keep = null, dir = '', stride = 1, loose = null, firm = null } = {}) {
   const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
   for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
   if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
@@ -95,22 +96,35 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
   function* build(A) {
     const t0 = performance.now(), M = yield* bakedModels(dir + A.name);
     if (!M) return;
-    const [x, y, z] = A.at;
+    const [x, y, z] = A.at, give = world.giveWay && loose?.[A.name], cut = give ? new Map() : null;
     for (const [model, parts] of Object.entries(M)) {
       const fine = model.endsWith('fine') ? FINE * (phone ? 0.45 : 1) : 0;
       for (const { part, geo } of parts) {
         if (stride > 1) { const P = geo.attributes.position.array; for (let i = 0; i < P.length; i += STEP) { liftLow(world, P, A.at, stride, i, Math.min(P.length, i + STEP)); if (jobs.late()) yield; } }
-        const within = fine || WITHIN[part] || 0;
-        const m = bakedMesh(part, geo, { x, y, z, shadows: shadows && !fine && part !== 'sheet', within, name: `${A.name} ${model}` });
+        const within = fine || WITHIN[part] || 0, own = give && give.m[`${model} ${part}`];
+        if (own) { if (own[0] === geo.attributes.position.count && own[1] * 3 === geo.index.count) geo.setIndex(new THREE.BufferAttribute(geo.index.array.slice(), 1)); else cut.old = true; }      // (a list of its own: the file's is there for the next time)
+        const m = bakedMesh(part, geo, { x, y, z, shadows: shadows && !fine && part !== 'sheet', within, name: `${A.name} ${model}`, cut: !!own });
+        if (own) cut.set(`${model} ${part}`, m);
         if (within) haze.inAside(m, false);
         group.add(m); A.own.push(m);
         yield;
       }
     }
+    if (give) {
+      if (cut.old || cut.size < Object.keys(give.m).length) { console.warn(`${A.name}: baked anew since tools/loose/plan.mjs, its posts stand firm`); if (!A.firm) { A.firm = true; for (const e of give.e) firm(A.name, e); } } else world.giveWay(`place ${A.name}`, give.e.map((e, i) => given(A, e, i, cut)));
+    }
     A.done = true; A.ms = Math.round(performance.now() - t0);
   }
 
+  // (a post, a lamp, a box as src/world/props.js wants it: tools/loose/plan.mjs says what is of it)
+  function given(A, { at: [a, b, c], box: q, kg, r, t }, i, cut) {
+    const x = A.at[0] + a, y = A.at[1] + b, z = A.at[2] + c, w = Math.max(q[3] - q[0], q[5] - q[2]), h = q[4] - b;
+    return { id: `p:${A.name}_${i}`, x, y, z, up: true, mass: kg, reach: Math.max(0.08, r[0][2]), span: r.length > 1 ? r : undefined, stands: [Math.max(0.1, r[0][2]), h], long: h > 3 && h > 3 * w ? h : 0,
+      ...cutOut(Object.entries(t).map(([k, l]) => [cut.get(k), l.map((n) => n * 3)]), x, y, z, [q[0] - a, q[1] - b, q[2] - c, q[3] - a, q[4] - b, q[5] - c]) };
+  }
+
   function* leave(A) {
+    if (loose?.[A.name]) world.giveWay?.(`place ${A.name}`);
     while (A.own.length) { const m = A.own.pop(); group.remove(m); m.geometry.dispose(); if (jobs.late()) yield; }
     A.built = A.asked = false; A.since = 0;
   }

@@ -24,6 +24,7 @@ import { bikStacks, createBikTyres } from './biktyres.js';
 import { bikGives } from './bikbays.js';
 import { createBikGives } from './bikgive.js';
 import PLAN from './bikernieki-plan.json';
+import { FIRM } from './bikloose.js';
 import ALL from './bikplan.js';                        // (with what stands beside the rallycross track)
 
 const NEAR = 500;                                     // m past the lap's box: built as the car comes this near
@@ -71,7 +72,7 @@ export function bikWorld(world) {
   exactEdge(world, CIRCUIT, kerbRuns(), (x, z) => onRing(paved, x, z));
   rxWorld(world, (x, z) => find(x, z).out < 0.02 || onRing(paved, x, z));
   kerbBumps(world);
-  world.addSolids(ALL.solids.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
+  world.addSolids(FIRM.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
   bikStacks(world);
   bikGives(world);
 }
@@ -107,7 +108,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
     yield* rxLines(group, h, { phone });
     yield* wornBed(group, world, h, { phone });
     yield* kerbMeshes(group, bare, { phone });
-    yield* sides(group, bare, { phone, shadows, own: [tyres, gives] });
+    yield* sides(group, bare, { phone, shadows, own: [tyres, gives], world });
     yield* plants(group, bare, { phone, shadows });
     // the verges' own blades from the tarmac or a kerb's back out, mown short; none on what is paved, gravel or bare
     if (RICH_LOOK) {

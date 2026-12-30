@@ -14,6 +14,8 @@ import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { bakeMat } from '../tln/bake.js';
 import { cardOnly } from '../cardonly.js';
+import { cutOut } from '../loosecut.js';
+import { poleShaft } from '../props.js';
 import { thinFade } from '../thinfade.js';
 import { RAIN, rainDark, dappleTop } from '../terrain.js';
 import { wetTop, keepWet } from '../wettop.js';
@@ -34,7 +36,7 @@ const LIFT = 0.018;                                                // (a tram's 
 export function createRails(scene, world, { phone = false, shadows = true, when = null } = {}) {
   const NEAR = phone ? 200 : 330, FAR = NEAR + 120;
   let R = null, asked = false, lifted = false, bed = null, street = null, streetHigh = null, _bed = null, _street = null, _steel = null, _wire = null, _shade = null;
-  const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], lamps: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
+  const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, leave: (c) => { if (c.said) { c.said = false; world.giveWay(`rails ${c.x0} ${c.z0}`); } }, make: () => ({ runs: [], masts: [], wire: [], across: [], lamps: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
 
   // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
   let tracksSoFar = 0;
@@ -149,7 +151,8 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
     const B = strip(), S = strip(), iron = strip(), steel = strip(), poles = strip(), deck = strip(), wire = [];
     for (const r of c.runs) { if (r.T.kind < ASPHALT || r.T.kind === BALLAST) lay(r, B, iron); else flush(r, S, steel); if (jobs.late()) yield; }
     for (const m of c.masts) { support(m, poles); if (jobs.late()) yield; }
-    for (const p of c.poles) { pole(p, poles, wire); if (jobs.late()) yield; }
+    const own = [];
+    for (const p of c.poles) { const a = poles.i.length; pole(p, poles, wire); if (p[3] !== 2) own.push([p, a, poles.i.length - a]); if (jobs.late()) yield; }
     for (const D of c.decks) { bridge(D, deck); if (jobs.late()) yield; }
     for (const w of c.wire) { if (w[6] === 1) hang(w, wire); else if (w[6]) twin(w, wire); else sagging(w, 0.12, 3, wire); }
     for (const w of c.across) sagging(w, 0.35, 4, wire);
@@ -157,16 +160,18 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
     yield;
     const { x0, z0 } = c;
     const put = (m, within) => { m.position.set(x0, 0, z0); m.userData.within = within; m.userData.ahead = true; m.name = `${CITY} rails`; group.add(m); };
-    const solid = (T, mat, within, cast, uv = false) => {
-      if (!T.i.length) return;
-      const m = new THREE.Mesh(shape(T, x0, z0, uv), mat);
+    const solid = (T, mat, within, cast, uv = false, cut = false) => {
+      if (!T.i.length) return null;
+      const m = new THREE.Mesh(shape(T, x0, z0, uv, cut), mat);
       m.receiveShadow = shadows; m.castShadow = cast && shadows; put(m, within);
+      return m;
     };
     solid(B, bedMat(), phone ? 190 : 310, false, true); yield;
     solid(S, streetMat(), phone ? 170 : 300, false, true); yield;
     solid(iron, bakeMat('paint'), phone ? 45 : 100, false); yield;
     solid(steel, steelMat(), phone ? 40 : 90, false); yield;
-    solid(poles, bakeMat('paint'), phone ? 190 : 320, true); yield;
+    const up = solid(poles, bakeMat('paint'), phone ? 190 : 320, true, false, own.length > 0); yield;
+    if (own.length && world.giveWay) { world.giveWay(`rails ${x0} ${z0}`, own.map((o) => loosePole(up, ...o))); c.said = true; }
     solid(deck, bakeMat('concrete'), FAR, true); yield;
     if (wire.length) {
       const g = new THREE.BufferGeometry(), p = new Float32Array(wire.length);
@@ -183,7 +188,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
   function* stop(c) {
     const list = [];
     for (const M of c.masts) for (const o of M.hi === null ? [M.lo] : [M.lo, M.hi]) list.push({ x: M.x - Math.sin(M.w) * o, z: M.z + Math.cos(M.w) * o, yaw: -M.w, hx: 0.22, hz: 0.22 });
-    for (const [x, z, , kind] of c.poles) if (kind !== 2) list.push({ x, z, yaw: 0, hx: 0.13, hz: 0.13 });
+    if (!world.giveWay) for (const [x, z, , kind] of c.poles) if (kind !== 2) list.push({ x, z, yaw: 0, hx: 0.13, hz: 0.13 });
     if (list.length) yield* world.addSolidsSteps(list);
     const legs = [];
     for (const D of c.decks) for (const s of D.legs) { const p = at(D.T, s); legs.push([p.x, p.z, p.tx, p.tz, 1.35, deckY(D, s) - 1, 0.45]); }
@@ -354,9 +359,18 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
     for (const q of own) { const o = q + (q - lo > hi - q ? -1 : 1) * 1.9; bar(Q(o, low), Q(o, y0 + 5.7), 0.05, ZINC); arm(o, q); }
   }
 
+  // where such a pole's foot is (on a bridge it stands in the deck, 6.9 m under its top, not on the sea's floor)
+  const deckPole = (x, z, top) => world.heightAt(x, z) < top - 9.5;
+  // and a car knocks it over (src/world/props.js: Martin, 30 Dec 2026, of these: "a few fairly heavy posts that dont move in riga"); the wires stay up
+  function loosePole(mesh, [x, z, top, kind, way, reach], first, count) {
+    const up = deckPole(x, z, top), y = up ? top - 6.9 : world.heightAt(x, z), h = top - y, arm = kind === 1;
+    // (the pole's own frame has its arm along +z)
+    let sh = null;
+    return { ...cutOut([[mesh, [first, count], true]], x, y, z), make: undefined, id: `w:${x}_${z}`, x, y, z, up, cs: arm ? Math.sin(way) : 1, sn: arm ? Math.cos(way) : 0, mass: 230, reach: 0.15, stands: [0.12, h], get sh() { return (sh ||= poleShaft(h, arm ? reach : 0)); } };
+  }
   // a tram's pole: a round one with a collar; with an arm of its own over the tracks and the stay that holds it
   function pole([x, z, top, kind, way, reach], S, wire) {
-    const h = world.heightAt(x, z), g = h < top - 9.5 ? top - 7.2 : h - 0.3;      // (on a bridge it stands in the deck, 6.9 m under its top, not on the sea's floor)
+    const g = deckPole(x, z, top) ? top - 7.2 : world.heightAt(x, z) - 0.3;
     if (kind !== 2) { tube(S, x, z, g, g + 1.5, 0.135, 0.125, POLE_FOOT); tube(S, x, z, g + 1.5, top, 0.105, 0.075, POLE); tube(S, x, z, top, top + 0.12, 0.09, 0.03, POLE_FOOT); }
     if (!kind) return;
     const c = Math.cos(way), s = Math.sin(way), Q = (r, y) => [x + c * r, y, z + s * r], y = top - 0.9;

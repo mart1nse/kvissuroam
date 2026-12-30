@@ -4,6 +4,9 @@
 // `python3 tools/race/lap-line-bake.py toome bake` into public/data/toome-line.json; drawn by src/race/lapline.js.
 // The band takes the road to 0.7 of its colour at most (0.8 at first, 28 Nov: "slight"; Martin 29 Nov: "make the racing line
 // darker"; Pirita's goes to 0.68).
+// Five of its braking zones and corners are worn more, with braking marks where the logged drives really brake (Martin 30 Dec
+// 2026: "a bit of darkness wear to some braking zones and corners"): ZONES in lap-line-bake.py, then `... toome zones` (a
+// minute). What is worn more there is only drawn so (`more` in the JSON): the line's shine and the loose rubber stay.
 // ?pline=0 leaves it out.
 import * as THREE from 'three';
 import LAP from './track.json';

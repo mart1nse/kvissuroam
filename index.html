@@ -121,9 +121,9 @@
         if (!bar) return;
         var now = Date.now(), p = parseInt(bar.style.width, 10) || 0;
         // (only time on screen counts: a page in the background is held back by the browser. Nor the time it asks
-        // YOU'RE PLAYING IN ANOTHER TAB: it waits for CONTINUE HERE, and after 45 s it read as a map that did not come)
+        // YOU'RE PLAYING IN ANOTHER TAB: it waits for CONTINUE HERE, and after 45 s it read as a map that did not come. Nor the time an iPhone is held upright: src/turn.js, onItsSide)
         var aside = document.getElementById('othertab');
-        if (document.hidden || (aside && !aside.classList.contains('hidden'))) { seen = now; return; }
+        if (document.hidden || window.__upright || (aside && !aside.classList.contains('hidden'))) { seen = now; return; }
         still += now - seen; seen = now;
         if (p !== last) { last = p; still = 0; if (err) errAt = now; }
         if (err && p === 0 && now - errAt > 8000) window.__loadFail('Could not start the game (' + err + '). Close this tab and open LINNARING in a new one; if that does not help, close the browser fully and open it again.');

@@ -14,7 +14,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
-  const ctx = await b.newContext({ ...devices['iPhone 14 Pro Max'], deviceScaleFactor: 1 });
+  const ctx = await b.newContext({ ...devices['iPhone 14 Pro Max'], userAgent: devices['Pixel 7'].userAgent, deviceScaleFactor: 1 });
+  // (that size by an Android's name: an iPhone held upright does not start the game until it is turned, src/turn.js)
   const p = await ctx.newPage();
   await p.addInitScript(() => {
     for (const ev of ['resize', 'orientationchange']) addEventListener(ev, (e) => e.stopImmediatePropagation(), true);

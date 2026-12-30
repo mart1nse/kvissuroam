@@ -412,10 +412,10 @@ ROUTES.ahvdrift = [...AHV, ...AHV, [59.4, 109.5], [84, 147], [109.8, 186.5], [12
 const ARX = require('../src/race/ahvrx.json').pts, ARX1 = [...ARX.slice(848), ...ARX.slice(0, 848)].filter((_, i) => i % 6 === 0);
 ROUTES.ahvrx = [...ARX1, ...ARX1];
 // and Biķernieki's, from its button's place, twice round (27 Dec 2026, q=riga=1&city=riga; src/race/bikrx.json)
-const BRX = require('../src/race/bikrx.json').pts, BRX1 = [...BRX.slice(1230), ...BRX.slice(0, 1230)].filter((_, i) => i % 6 === 0);
+const { pts: BRX, spawn: BRX0 } = require('../src/race/bikrx.json'), BRX1 = [...BRX.slice(BRX0), ...BRX.slice(0, BRX0)].filter((_, i) => i % 6 === 0);
 ROUTES.bikrx = [...BRX1, ...BRX1];
 // the Biķernieki speedway four times round from its spawn, off the circuit's start straight (27 Dec 2026, q=riga=1&city=riga; src/race/speedway.json)
-const SPW = require('../src/race/speedway.json').pts.filter((_, i) => i % 5 === 0);
+const SPO = require('../src/race/speedway.json'), SPW = [...SPO.pts.slice(SPO.spawn), ...SPO.pts.slice(0, SPO.spawn)].filter((_, i) => i % 5 === 0);
 ROUTES.speedway = [...SPW, ...SPW, ...SPW, ...SPW];
 // the first 2.1 km of Helsinki's and Riga's centres (29 Dec 2026, what the nightly check drives and measures: helcity from Parliament past the station, the Senate
 // Square and the Market Square, rigacity past the Freedom Monument and the Opera; Hämeenlinna's is hmltown, 1.1 km round its square)

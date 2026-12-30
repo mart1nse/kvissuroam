@@ -3476,7 +3476,7 @@ async function boot() {
   startPose = { x: s.x, z: s.z, yaw: s.heading, y: world.heightAt(s.x, s.z) };
   const startTrack = createTrack();
   // (Rapla's spare spots go back along KART's lap from the general spot, two side by side, as Tartu's do from its start)
-  startSpots = PARNU ? [{ ...startPose, d: 0 }, ...AUDRU_SLOTS] : RAPLA ? startSlots({ ...startTrack, spawnI: startTrack.nearest(startPose.x, startPose.z).i }, startPose, false) : startSlots(startTrack, startPose, !HML);
+  startSpots = PARNU ? [{ ...startPose, d: 0 }, ...AUDRU_SLOTS] : RAPLA ? startSlots({ ...startTrack, spawnI: startTrack.nearest(startPose.x, startPose.z).i }, startPose, false) : startSlots(startTrack, startPose, !HML && !RIGA);
   // (Tallinn: the paving from the start pad onto the lap counts as the start's, as Tartu's bays do)
   // (Rapla and Pärnu: from the general spawn, not the grid or the circuit's own spot; the lane began 35 and 12 m past that
   // spawn, so a car put there passed through nobody but for 2 and 5 s. And in Tallinn, Pärnu and Rapla the way to the second

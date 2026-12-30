@@ -96,7 +96,7 @@ def main():
         k = np.abs(((np.arange(N) - i + N // 2) % N) - N // 2)
         return float(np.hypot(*(mid[k > 40] - mid[i]).T).min())
     cps = [max(range(a - 90, a + 90), key=lonely) for a in (N // 3, 2 * N // 3)]
-    lap = {'name': 'Bikernieki', 'length': round(length, 1), 'pts': np.round(mid, 2).tolist(), 'hw': np.round(hw, 2).tolist(), 'checkpoints': cps, 'spawn': N - 22}
+    lap = {'name': 'Bikernieki', 'length': round(length, 1), 'pts': np.round(mid, 2).tolist(), 'hw': np.round(hw, 2).tolist(), 'checkpoints': cps, 'spawn': N - 147}
     json.dump(lap, open(f'{ROOT}/src/race/bikernieki.json', 'w'), separators=(',', ':'))
     at = ground(sys.argv[1])
     M, u, w, k = fitted(L, R, at)

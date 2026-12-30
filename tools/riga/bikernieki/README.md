@@ -116,3 +116,9 @@ and a race of two players, `node --import ./tools/draw-nothing.mjs tools/riga-ci
 The sliders' values that Martin sent for the circuit on 29 Dec 2026 are `LINE` in `src/world/riga/biklook.js`; `src/placelook.js` lays them over the city's as
 the view comes within 600 m of the circuit's middle line, whole from 300 m (`?placelook=0` without, `?tune=1` shows the ones in force). A phone keeps its own
 car mirror (`PHONE_KEEPS`). `node tools/bik-look-test.mjs` (dev server) after a change.
+
+## Where a car is put (30 Dec 2026)
+
+Martin: "move speedway spawn back 50m, RX spawn back 100m. bikerniki circuit back 250m". Buttons, H, the garage's cards and the page's start: the circuit 294 m before its line (`spawn` 1680 of `bikernieki.json`,
+`lap.py`), the rallycross 154 m, ahead of its last hairpin (`SPAWN` in `rx/course.py`; it faces along the course, `spawnAhead` in `src/race/bikrxrules.js`), the speedway 97 m, in its south bend (`SPAWN_M` in
+`../speedway/course.py`). The road is some 9 m wide at the circuit's, so its spare spots go back along the lap only, none beside it (`startSlots` in `src/main.js`).

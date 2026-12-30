@@ -317,12 +317,12 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
     group.add(day.mesh(map, DAY_PIC, 'ahvenisto drift day cloths', phone ? 200 : 420));
     yield;
   }
-  if (side) yield* side.lay({ units, put: set, tip, solid, group, shadows, phone });
+  if (side) yield* side.lay({ units, put: set, tip, solid, group: group.real || group, shadows, phone });
   // ---- into the scene
   const mat = alive(new THREE.MeshLambertMaterial({ vertexColors: true }), '');
   const reach = phone ? 200 : 420;
   // (the tyre walls under cloth, which give: each a piece of its own, softcovers.js)
-  if (covers) yield* covers.lay({ units, piece: (x, z, y) => new Piece(x, z, y, false), group, mat, shadows, reach, phone });
+  if (covers) yield* covers.lay({ units, piece: (x, z, y) => new Piece(x, z, y, false), group: group.real || group, mat, shadows, reach, phone });
   for (const p of still.values()) { const m = p.mesh(mat, 'ahvenisto life'); m.castShadow = shadows; m.userData.within = reach; haze.inAside(m, false); group.add(m); yield; }
   // (the bridge over the lower road, whole and seen from as far as its deck: src/world/decks.js draws only its top)
   if (units.has('bridge')) { const [x, z, y] = BRIDGE.at, p = new Piece(x, z, y, false); p.lay(units.get('bridge'), x, y, z, 0); const m = p.mesh(mat, 'ahvenisto bridge'); m.castShadow = shadows; group.add(m); yield; }

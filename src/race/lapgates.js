@@ -25,7 +25,7 @@ import { thunderLimits } from './thunderlimits.js';
 import { bikLimits } from './biklimits.js';
 import { trackLimits } from './raplalimits.js';
 const CROSS_CLEAR = 16;    // m: no Ahvenisto gate this near the other road where the lap crosses itself
-const AHV_OWN = 1.5;       // m past the ground Martin gave each part (ahvrelax.js) its gates always reach
+const AHV_OWN = 1.5;       // m past the ground Martin gave each part (ahvrelax.js, bikrelax.js) its gates always reach
 
 export const WIDE = 50;             // metres beyond the road a gate reaches
 export const INSIDE = 14;           // ... on the inside of a bend
@@ -143,7 +143,7 @@ export function* lapGatesSteps(track, gates) {
   if (track.name === 'Helsinki Thunder') { yield* raplaGatesSteps(track, gates, thunderLimits(track)); return; }
   // (Biķernieki's rallycross, where Riga's races are: as far out as its own lap allows before it is lost, rxrules.js FAR_OUT)
   if (track.name === 'Bikernieki RX') { yield* raplaGatesSteps(track, gates, trackLimits(track, { free: 0.5 }), 0, -Infinity, 20); return; }
-  if (track.name === 'Bikernieki') { yield* raplaGatesSteps(track, gates, bikLimits(track)); return; }
+  if (track.name === 'Bikernieki') { yield* raplaGatesSteps(track, gates, bikLimits(track), 0, AHV_OWN); return; }
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;
   const bendStep = BEND_STEP[track.name] || GATE_STEP, dense = bendStep < GATE_STEP;
   const corners = (CORNERS[track.name]?.() || []).map((c) => ({ ...c, L: limitOf(c, P, HW), s: -Infinity }));

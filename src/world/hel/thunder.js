@@ -9,11 +9,13 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
+import { createShelf } from '../shelf.js';
 import { DATA } from '../../city.js';
 import { SURFACE } from '../data.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { gridOf, GRID_LINE, RAPLA_BOX } from '../../race/grid.js';
 import THUNDER from '../../race/thunder.json';
+import { AD_TAP, tapMarks, tapPaint, tapTick } from './thundertap.js';
 import { askBake, bakedBytes, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
@@ -28,6 +30,8 @@ import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, EDGE, ESCAPE, GANTRY, HATCHED,
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
 const TOP = 1.12;                                                       // m: the wall
+// (where a car is put for a lap: the boards one sees from there keep their corners open)
+const OPEN = 60, byStart = (x, z) => { const [a, b] = THUNDER.pts[THUNDER.spawn]; return (x - a) * (x - a) + (z - b) * (z - b) < OPEN * OPEN; };
 const gap = (x, z) => Math.max(X0 - x, x - X1, Z0 - z, z - Z1, 0);
 
 // ---- how much ground each lone thing takes, as a car meets it: [u0, u1, v0, v1]
@@ -248,7 +252,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     while (!map && !failed) yield 'wait';
     const buf = yield* bakedBytes('thunder-ground');
     if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
-    if (map) { map.name = 'thunder boards'; map.anisotropy = phone ? 2 : 8; ownPicture('ads', map); ownPicture('adslit', map); jobs.upload(map); yield; }
+    if (map) { map.name = 'thunder boards'; map.anisotropy = phone ? 2 : 8; ownPicture('ads', AD_TAP ? () => tapPaint(map) : map); ownPicture('adslit', map); jobs.upload(map); yield; }
     // ---- everything as copies: a list a model, then a piece a square of ground
     const lists = new Map(), put = (name, x, y, z, yaw, c, k = 1, climb = 0) => { if (FACE[name]) adBoards.push([name, x, y, z, yaw]); let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push([x, y, z, yaw, c, k, climb]); };
     // a thing `half` metres to each side of its middle along its u, leaning along the ground with it
@@ -307,6 +311,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       for (const q of [l, r]) put('leg', q[0], h(q[0], q[1]) - 0.05, q[1], yaw);
     }
     yield;
+    const on = createShelf(group, phone);          // (a phone's many small lists on shared ones: src/world/shelf.js)
     // ---- the pieces: what is seen how far (m, a computer's; a phone's near half of it), in squares of ground `cut` wide. A kind with a far
     // form gives way to it at `near`, both of a square in one ball, so one of the two is drawn (still.js)
     const f = phone ? 0.5 : 1;
@@ -328,7 +333,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
         for (const [n, c] of fine) if (c.has(k)) F.push(...bakedCopies(told(n), c.get(k), { within: near, name: `thunder ${n}` }));
         const ball = F[0].boundingSphere.clone();
         for (const m of F) ball.union(m.boundingSphere);
-        for (const m of F) { m.boundingSphere = ball; group.add(m); }
+        for (const m of F) { m.boundingSphere = ball; on.add(m); }
         if (jobs.late()) yield;
       }
       for (const n of [K.far, ...K.fine]) lists.delete(n);
@@ -337,7 +342,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       if (!SEEN[name] || !told(name)) continue;
       const [within, cut] = SEEN[name];
       for (const c of cells(l, cut).values()) {
-        for (const m of bakedCopies(M[name], c, { shadows: shadows && !PLAIN.has(name), within: within > 400 ? within : within * f, name: `thunder ${name}` })) group.add(m);
+        for (const m of bakedCopies(M[name], c, { shadows: shadows && !PLAIN.has(name), within: within > 400 ? within : within * f, name: `thunder ${name}` })) on.add(m);
         if (jobs.late()) yield;
       }
       lists.delete(name);
@@ -347,10 +352,13 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     for (const [flat, within] of [[true, 260 * (phone ? 0.7 : 1)], [false, 600]]) {
       yield;
       const all = [];
-      for (const [name, l] of lists) if ((name[0] === 'w') === flat && told(name)) for (const [x, y, z, yaw, , k] of l) all.push([x, y, z, M[name], yaw, k]);
-      for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) group.add(m);
+      for (const [name, l] of lists) if ((name[0] === 'w') === flat && told(name)) for (const [x, y, z, yaw, , k] of l) all.push([x, y, z, M[name], yaw, k, FACE[name] ? adBoards.findIndex((b) => b[0] === name && b[1] === x && b[3] === z) : -1]);
+      for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) {
+        if (AD_TAP) tapMarks(m, c.map((q) => [q[3], q[6], q[6] >= 0 && byStart(q[0], q[2])]));      // (its drop and its loose corner: thundertap.js)
+        on.add(m);
+      }
     }
-    yield;
+    yield* on.flush();
     // ---- the tyres and the cones, which move (thundertyres.js)
     yield* tyres.build(group, M, h);
     yield;
@@ -371,12 +379,13 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     for (const j of painted(paint)) if (j || jobs.late()) yield;
     const lines = paint.mesh();
     lines.name = 'thunder paint'; lines.userData.within = 200;
-    group.add(lines);
+    on.add(lines);
     yield;
     // ---- the wear: iron in the road, leaves, what cars left on the wall, old markings (a slab with a board on it, or beside a long one, has none)
     const hidden = new Set();
     for (const [s, half] of boarded) { const i = W.indexOf(s), n = Math.max(0, Math.ceil((half - 1.2) / 2.4)); for (let j = i - n; j <= i + n; j++) hidden.add(j); }
-    wear = yield* thunderWear({ group, h, boards: hidden, phone });
+    wear = yield* thunderWear({ group: on, h, boards: hidden, phone });
+    yield* on.flush();
     // (and what lies loose, which a car's wind and wheels stir)
     yield* loose.build(group, h, wear?.bits ?? [], worn);
     land = null;
@@ -389,7 +398,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     tick(at, dt, sound, own, others) { if (at && gap(at.x, at.z) < 60) tyres.tick(at, dt, sound, own, others); },
     mend: tyres.mend,
     // once a frame: round whom, our own car or null, the time, the other cars (what lies loose, and the iron under our wheels)
-    drive(at, car, dt, others) { if (done && at && gap(at.x, at.z) < 200) loose.update(at, car, dt, others); },
+    drive(at, car, dt, others) { if (AD_TAP) tapTick(dt); if (done && at && gap(at.x, at.z) < 200) loose.update(at, car, dt, others); },
     update(car) {
       if (!car || gap(car.x, car.z) > NEAR) return;
       worn?.update(car);

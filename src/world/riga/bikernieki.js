@@ -9,6 +9,7 @@ import { nearby } from '../../still.js';
 import { askBake, bakedBytes } from '../tln/bake.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { createLapLine } from '../../race/lapline.js';
+import { createShelf } from '../shelf.js';
 import LAP from '../../race/bikernieki.json';
 import RALLY from '../../race/bikrx.json';
 import { DATA, RICH_LOOK } from '../../city.js';
@@ -104,19 +105,23 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
     askBake('bikernieki-ground');
     const buf = yield* bakedBytes('bikernieki-ground');
     if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
-    yield* lines(group, h, { phone });
-    yield* rxLines(group, h, { phone });
-    yield* wornBed(group, world, h, { phone });
-    yield* kerbMeshes(group, bare, { phone });
-    yield* sides(group, bare, { phone, shadows, own: [tyres, gives], world });
-    yield* plants(group, bare, { phone, shadows });
+    const on = createShelf(group, phone);          // (a phone's many small lists on shared ones: src/world/shelf.js)
+    yield* lines(on, h, { phone });
+    yield* rxLines(on, h, { phone });
+    yield* wornBed(on, world, h, { phone });
+    yield* kerbMeshes(on, bare, { phone });
+    yield* on.flush();
+    yield* sides(on, bare, { phone, shadows, own: [tyres, gives], world });
+    yield* on.flush();
+    yield* plants(on, bare, { phone, shadows });
     // the verges' own blades from the tarmac or a kerb's back out, mown short; none on what is paved, gravel or bare
     if (RICH_LOOK) {
       const back = { 1: new Float32Array(N).fill(0.2), '-1': new Float32Array(N).fill(0.2) }, no = [...HARD, ...[...PLAN.areas.sand, ...PLAN.areas.earth, ...PLAN.areas.dust].map(boxed)];
       for (const K of KERBS) if (K.T === CIRCUIT) for (let i = Math.floor(K.from / 2); i <= Math.ceil(K.to / 2); i++) { const k = ((i % N) + N) % N; back[K.side][k] = Math.max(back[K.side][k], K.ends + 0.08); }
-      yield* tallGrass(group, world, { P, HW, NORM: P.map((p, i) => [RX[i], RZ[i]]), N }, (side, s) => back[side][((Math.round(s) % N) + N) % N], {
+      yield* tallGrass(on, world, { P, HW, NORM: P.map((p, i) => [RX[i], RZ[i]]), N }, (side, s) => back[side][((Math.round(s) % N) + N) % N], {
         phone, thin: 1, pic: GRASS_PIC, tone: 1, tip: 0.4, tall: 0.34, tint: [0.42, 0.5, 0.24, 0.6], own: true, y: h, bandOk: (x, z) => find(x, z).out > 0 && RXT.find(x, z).out > 1 && !onRing(no, x, z) });
     }
+    yield* on.flush();
     land = null;
     done = true;
   }

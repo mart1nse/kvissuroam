@@ -16,7 +16,7 @@
 // Where a course has an `edge` ([side, metres], side 1 its left; the Biķernieki speedway's white line, Martin, 30 Dec 2026: "if the two wheels go over
 // more than 20cm from the whiteline, add the 2s penalty"), two wheels that far past that border are enough for LIGHT; all four go on as above.
 //
-// Where a line is drawn further out (relax: lines as src/race/ahvrxrelax.js has them; none elsewhere) the ground up to it is the course's: no
+// Where a line is drawn further out (relax: lines as src/race/ahvrxrelax.js and bikrxrelax.js have them; none elsewhere) the ground up to it is the course's: no
 // seconds, no gate missed, no time off the course, however far from the border; past it all three go by the metres from the line.
 //
 // The wrong way: metres driven back along the lap, which going forwards again pays back. BACK_SAY of them and the panel says

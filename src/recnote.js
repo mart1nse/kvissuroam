@@ -63,8 +63,9 @@ export function createRecNote(parent, { cars = {}, busy = () => false } = {}) {
     carEl.textContent = !won && cars[r.car]?.short ? ` · ${cars[r.car].short}` : '';
     // (high up, just under the lap clock's lines, out of the way of the road ahead: Martin 1 Dec 2026, "move higher
     // away from sight a bit". Measured once as it shows, under whichever clock panel is up)
+    // (on a computer below a message that shows there already, src/hud.js toast)
     let top = 0;
-    for (const p of document.querySelectorAll('#lap, #stage, #velo, #drag, #rxlap')) {
+    for (const p of document.querySelectorAll(`#lap, #stage, #velo, #drag, #rxlap${document.body.classList.contains('touch') ? '' : ', #toast.show'}`)) {
       if (!p.offsetParent) continue;
       const r = p.getBoundingClientRect();
       if (r.height > 0 && r.left < innerWidth / 2 && r.right > innerWidth / 2) top = Math.max(top, r.bottom);

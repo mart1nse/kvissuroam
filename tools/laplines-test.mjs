@@ -138,7 +138,8 @@ if (LINE_VELO) {
 // the Audru rallycross (Martin 7 Dec 2026: "Start logging the ideal line too"): Pärnu's room, every lap and laps given up, 'rx'
 if (LINE_RX) {
   const was = L.city;
-  assert.deepEqual(await post({ k: await ticket(9), track: 'rx', car: 'impreza', ms: 52000, z: await pack(drive(52000)) }, 'rx0'), [410, 'gone'], 'rx: not in Tallinn\'s room');
+  L.city = 'tartu';     // (Tallinn has a second course since Tapa's)
+  assert.deepEqual(await post({ k: await ticket(9), track: 'rx', car: 'impreza', ms: 52000, z: await pack(drive(52000)) }, 'rx0'), [410, 'gone'], 'rx: not in Tartu\'s room');
   L.city = 'parnu';
   const v = async (b, ip = 'rx1') => post({ k: await ticket(9), track: 'rx', car: 'impreza', ...b }, ip);
   assert.deepEqual(await v({ ms: 52000, z: await pack(drive(52000)) }), [200, 'ok'], 'rx: a lap');
@@ -155,6 +156,25 @@ if (LINE_RX) {
   for (let i = 0; i < RX_HOUR; i++) assert.equal((await v({ ms: 6000, part: 'off', z: await pack(drive(6000)) }, 'rx2'))[0], 200);
   assert.deepEqual(await v({ ms: 6000, part: 'off', z: await pack(drive(6000)) }, 'rx2'), [429, 'too many requests'], 'rx: RX_HOUR an hour');
   L.city = was;
+}
+// the Biķernieki speedway and rallycross (Martin 30 Dec 2026: "make it record them perhaps"): Riga's room, each on its own track
+{
+  const was = [L.city, L.rxMin];
+  const v = async (track, b, ip = 'sw1') => post({ k: await ticket(9), track, car: 'w201', ...b }, ip);
+  L.city = 'parnu';
+  assert.deepEqual(await v('speed', { ms: 29000, z: await pack(drive(29000)) }), [410, 'gone'], 'speed: not in Pärnu\'s room');
+  L.city = 'riga'; L.rxMin = 40000;
+  const rx0 = (await get('?track=rx')).total;
+  assert.deepEqual(await v('speed', { ms: 29000, z: await pack(drive(29000)) }), [200, 'ok'], 'speed: a lap');
+  assert.deepEqual(await v('speed', { ms: 31000, pen: 2, z: await pack(drive(29000)) }), [200, 'ok'], 'speed: a lap with +2');
+  assert.deepEqual(await v('speed', { ms: 11000, z: await pack(drive(11000)) }), [400, 'invalid'], 'speed: under the lap floor');
+  assert.deepEqual(await v('speed', { ms: 6000, part: 'off', z: await pack(drive(6000)) }), [200, 'ok'], 'speed: given up after 6 s');
+  assert.deepEqual(await v('rx', { ms: 78000, z: await pack(drive(78000)) }), [200, 'ok'], 'Riga: a rallycross lap');
+  assert.deepEqual((await get('?track=speed&after=0&limit=60')).rows.map((r) => [r.ms, r.part || null]), [[29000, null], [31000, null], [6000, 'off']]);
+  const c = await get('?track=speed');
+  assert.deepEqual([c.track, c.total], ['speed', 3]);
+  assert.equal((await get('?track=rx')).total, rx0 + 1);
+  [L.city, L.rxMin] = was;
 }
 // Rapla's kart track (Martin 13 Dec 2026: "oh start logging the line too"): Rapla's room, as the Audru circuit's: every lap,
 // kept or not, in a hidden car too, and the laps given up from RAPLA_PART_S seconds; RAPLA_HOUR an hour of each
@@ -188,7 +208,7 @@ if (LINE_RAPLA) {
   [L.city, L.lapMin] = was;
 }
 L.city = 'tartu';
-assert.deepEqual(await post({ k: await ticket(9), car: 'gt3rs', ms: 157000, z: z157 }, 'hid'), [400, 'invalid'], 'Tartu: no hidden car');
+assert.deepEqual(await post({ k: await ticket(9), car: 'nosuch', ms: 157000, z: z157 }, 'hid'), [400, 'invalid'], 'Tartu: no car the game does not have');
 assert.deepEqual(await post({ k: await ticket(9), track: 'velo', car: 'impreza', ms: 15400, z: await pack(drive(15400)) }, 'velo3'), [410, 'gone'], 'Tartu: no velodrome');
 assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver3'), [410, 'gone'], 'Tartu: no laps given up');
 console.log('OK: the server side');

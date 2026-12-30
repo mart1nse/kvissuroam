@@ -50,6 +50,18 @@
 // knock:   a diesel's clatter: each firing's jolt rings the engine block at knockRes [Hz, Q, gain], after a light tap from
 //          the pilot injection (pilot, its share); knockBias: how unlike the cylinders knock. Most at idle and floored
 //          before the boost is there, less at full boost and high revs, none with the throttle shut over idle (no fuel)
+// real:    a diesel's engine as a recording has it, beside the pipe (class Real in the worklet). By revs (`rpm`): `tone`, how loud
+//          each half order of the crank is (dB, 48 of them, -99 none), and `noise`, how loud the rattle is in each of `bands` (Hz).
+//          knock: how much of the rattle comes in knocks, one a firing, and what is left runs on evenly; hold, att, dec (s) a knock's
+//          shape, pilot and pilotGap the light tap before it, cylLo and cylHi how hard each cylinder knocks under and over band `split`,
+//          same: how much of a cylinder's knock is alike from turn to turn at idle. bind: the share of the rattle that comes back with
+//          each firing at revs (free noise is heard as a hiss), alike: how much of that all cylinders share, drift: how much of it is new
+//          each turn (none: a loop), short: no knock longer than this share of the way to the next. body: the block's own
+//          notes [Hz, Q, dB] over all of it. rough, toneRough, wander: how unlike the knocks, the note's strength and its
+//          timing (degrees) are from firing to firing. load: dB more at full boost; liftTone, liftNoise: dB less off the throttle
+// climb:   firings less alike once the revs are up, the idle as it was: bias a cylinder's own strength, stagger its pulse up to so
+//          many degrees late, rough and jitter (degrees) from one to the next. Without it a four's note is one clean tone
+// whistleAir: the share of the turbo whistle's own rush of air, which is plain noise (default 1)
 // firstRise: rpm a second: in 1st gear the revs are heard climbing at most this fast, so spinning tyres wind the
 //          engine up to its limiter instead of putting it there at once (src/audio-shift.js heardFirst; only the sound)
 
@@ -73,40 +85,109 @@ export const ENGINE_SOUNDS = {
   // VW AFN: 1.9 litre 8-valve TDI four, 1-3-4-2, direct injection with a variable-vane turbo. A hard,
   // knocking diesel clatter at idle (the injectors and the combustion itself), a gruff low drone under load
   // and almost nothing above 4000; the turbo whistles and the tired silencer lets plenty through.
+  // Its engine is measured off a real one since 31 Dec 2026 (`real`, from Martin's recording; the pipe above it keeps the low
+  // end, which such a recording has cut). What he said of the drafts, so it stays: the idle is to be heard, louder than a petrol
+  // car's; no white noise as the revs climb (`bind`, `whistleAir`, `hiss`); its note not too even, or it is digital (`climb`,
+  // `drift`); and less rattle the higher it revs (the noise rows are 1 to 5.5 dB under the recording from 1500 rpm up).
   passat: {
     revUp: 13000, blipLag: 0.05,
     crackle: 0,               // (a diesel: nothing to light in the exhaust)
     seed: 19, order: [1, 3, 4, 2], banks: [0, 0, 0, 0],
     pipes: [{ len: 1.7, fb: -0.4, damp: 0.5 }],
     res: [[85, 1.4, 0.65], [190, 2, 0.5], [420, 2.5, 0.22], [1300, 3, 0.1]], dry: 0.45,
-    lp0: 300, lpRpm: 110, lpLoad: 560, hp: 28,
-    base: 0.55, overrun: 0.6, pulseDeg: 22, noise: 0.16, rough: 0.09, bias: 0.06,
-    intake: 0.2, intakeF: 520, intakeQ: 1.3, tick: 0.09, tickF: 2600,
-    jitter: 1.4, lope: 5, drive: 1.9, gain: 0.8, idleVol: 0.42,
-    edge: 0.2, rasp: 0.1,
-    turbo: true, turboMuffle: 320, hiss: 0.035, whistle: 0.85, whistleF: 1.15,
+    lp0: 210, lpRpm: 70, lpLoad: 420, hp: 28,
+    base: 0.66, overrun: 0.8, pulseDeg: 22, noise: 0.06, rough: 0.05, bias: 0.05,
+    intake: 0.18, intakeF: 520, intakeQ: 1.3, tick: 0,
+    jitter: 0.6, lope: 5, drive: 1.9, gain: 0.8, idleVol: 0.54,
+    edge: 0.2, rasp: 0.08,
+    turbo: true, turboMuffle: 130, hiss: 0.018, whistle: 0.55, whistleF: 1.15, whistleAir: 0.35,
+    climb: { bias: 0.12, stagger: 7, rough: 0.18, jitter: 3 },
+    real: {
+      seed: 107, q: 1.25, top: 9500, low: 330, split: 4, load: 1, liftTone: 6, liftNoise: 9,
+      hold: 0.0065, att: 0.0008, dec: 0.004, pilotGap: 0, pilot: 0, peak: 2.4,
+      cylLo: [0.95, 1.25, 1, 0.85], cylHi: [1.15, 0.9, 1.2, 0.8],
+      body: [[315, 3, -7], [445, 8, 4], [690, 6, 4], [940, 6, -3], [1300, 3, 2], [2250, 4, -2], [2800, 6, 3], [9000, 3, -4]],
+      rpm: [830, 1500, 2100, 2800, 3500, 4200],
+      knock: [0.7, 0.27, 0.256, 0.225, 0.196, 0.175], bind: [0, 0.5, 0.82, 0.92, 0.92, 0.92], bindLow: 0.65, alike: 0.55, drift: 0.3, short: 0.4,
+      rough: [0.2, 0.35, 0.35, 0.35, 0.35, 0.35], toneRough: [0.14, 0.3, 0.3, 0.3, 0.3, 0.3], wander: [1.5, 3.5, 3.5, 3.5, 3.5, 3.5],
+      bands: [200, 315, 500, 800, 1250, 2000, 3150, 5000, 8000, 12500],
+      same: [0.6, 0.5, 0.4, 0.2, 0.1, 0, 0, 0, 0, 0],
+      noise: [
+        [-16.5, -18.8, -29.2, -25.2, -37.5, -39.7, -43.6, -58.2, -57.8, -53],
+        [-46.9, -25.8, -18.5, -16.6, -29.3, -46.3, -53.2, -63.6, -55.6, -53.8],
+        [-30.3, -25.9, -20.9, -19.3, -32.7, -50.7, -57.6, -73.2, -64.8, -60.3],
+        [-29.9, -27.4, -21.5, -28.2, -36.1, -46.2, -51.9, -69.4, -65.5, -59.7],
+        [-13.7, -24.4, -30.8, -30.3, -33.3, -40.7, -47.2, -63.4, -63.4, -59],
+        [-36.5, -27.2, -32.4, -29.5, -34, -41.5, -46.7, -61.9, -62.2, -58.7],
+      ],
+      tone: [
+        [-99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99,
+          -70, -65, -45, -55, -55, -61, -99, -47, -53, -59, -99, -99, -69, -99, -55, -51, -71, -99, -57, -46, -59, -52, -50, -52],
+        [-99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99,
+          -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -58, -61, -99, -59, -60, -99, -99, -99, -58, -99, -44, -99],
+        [-99, -99, -99, -99, -99, -99, -99, -99, -47, -49, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -56, -99, -99,
+          -99, -99, -99, -99, -99, -99, -99, -99, -51, -55, -99, -58, -55, -57, -55, -99, -99, -51, -99, -99, -99, -99, -99, -99],
+        [-99, -99, -99, -99, -60, -99, -38, -99, -48, -43, -99, -99, -99, -99, -99, -99, -99, -51, -99, -99, -99, -99, -99, -44,
+          -99, -99, -99, -60, -99, -53, -99, -99, -99, -99, -99, -49, -53, -46, -55, -41, -99, -57, -52, -57, -99, -58, -99, -57],
+        [-99, -99, -99, -99, -49, -44, -42, -99, -99, -49, -99, -99, -99, -48, -46, -99, -46, -41, -42, -99, -44, -48, -41, -37,
+          -46, -99, -99, -44, -99, -99, -99, -99, -50, -42, -44, -35, -48, -42, -45, -36, -51, -59, -99, -48, -99, -99, -53, -40],
+        [-99, -99, -44, -99, -39, -35, -38, -99, -37, -99, -99, -99, -49, -39, -40, -99, -39, -35, -44, -99, -43, -45, -41, -53,
+          -40, -52, -43, -99, -49, -44, -46, -35, -52, -43, -43, -37, -45, -99, -36, -45, -52, -47, -52, -47, -43, -53, -54, -43],
+      ],
+    },
   },
   // BMW M57D30TU (530d, E61): 3.0 litre 24-valve straight-six diesel, 1-5-3-6-2-4, second-generation common rail with a
   // pilot injection that takes the worst out of the knock, one variable-vane turbo behind a single manifold, one big
   // silencer and twin tips. Three firings to a turn: a low drone that hardens into a deep growl under load, a soft
-  // clatter from the block over it (the Passat's four has only its ticks), a thin whistle as the boost comes, done by 4500.
-  // More of a diesel since 22 Dec 2026 (Martin: "a bit more of diesel character"): it was nearly one clean note, 40 dB
-  // over everything between its firing orders and next to nothing over 250 Hz at idle. The knock is new, and the
-  // cylinders are less alike (stagger, bias, rough), which puts the half orders 15 to 25 dB under the note as in a real
-  // engine. His whistle "just a touch" lower: 0.7 to 0.52.
+  // clatter from the block over it, a thin whistle as the boost comes, done by 4500.
+  // Its engine is measured off a real one since 31 Dec 2026, as the Passat's above (`real`; Martin: "emulate the game engine sounds as
+  // closely as possible to the clips"): the light tap of the pilot injection before each knock at idle, the strong order 4.5 as
+  // it pulls. The whistle and the turbo's own air are down again, as that air was most of a hiss he heard when the revs climbed.
   e61: {
     revUp: 15000, blipLag: 0.05,
     crackle: 0,               // (a diesel: nothing to light in the exhaust)
-    seed: 57, order: [1, 5, 3, 6, 2, 4], banks: [0, 0, 0, 0, 0, 0], stagger: 8,
+    seed: 57, order: [1, 5, 3, 6, 2, 4], banks: [0, 0, 0, 0, 0, 0], stagger: 4,
     pipes: [{ len: 1.85, fb: -0.42, damp: 0.5 }],
     res: [[78, 1.3, 0.75], [165, 2, 0.55], [370, 1.8, 0.36], [980, 3, 0.1]], dry: 0.4,
-    lp0: 280, lpRpm: 125, lpLoad: 640, hp: 26,
-    base: 0.5, overrun: 0.6, pulseDeg: 25, noise: 0.12, rough: 0.08, bias: 0.12,
-    intake: 0.24, intakeF: 460, intakeQ: 1.3, tick: 0.05, tickF: 2900,
-    jitter: 0.9, lope: 4, drive: 1.9, gain: 0.85, idleVol: 0.38,
-    edge: 0.32, rasp: 0.16,
-    knock: 0.9, knockRes: [[620, 4, 0.8], [1250, 6, 1], [2150, 7, 0.9], [3400, 7, 0.55]], knockBias: 0.35, pilot: 0.4,
-    turbo: true, turboMuffle: 220, hiss: 0.025, whistle: 0.52, whistleF: 1.0,
+    lp0: 230, lpRpm: 70, lpLoad: 430, hp: 26,
+    base: 0.62, overrun: 0.8, pulseDeg: 25, noise: 0.06, rough: 0.05, bias: 0.07,
+    intake: 0.2, intakeF: 460, intakeQ: 1.3, tick: 0,
+    jitter: 0.5, lope: 4, drive: 1.9, gain: 0.85, idleVol: 0.5,
+    edge: 0.32, rasp: 0.1,
+    turbo: true, turboMuffle: 120, hiss: 0.012, whistle: 0.44, whistleF: 1, whistleAir: 0.3,
+    real: {
+      seed: 103, q: 1.25, top: 8500, low: 180, split: 5, load: 1, liftTone: 6, liftNoise: 8,
+      hold: 0.0045, att: 0.0007, dec: 0.0035, pilotGap: 0.004, pilot: 0.45, peak: 2.2,
+      cylLo: [1.25, 0.9, 1.15, 0.7, 1.2, 0.8], cylHi: [1.2, 1.05, 0.85, 0.9, 0.8, 1.2],
+      body: [[530, 6, 3], [1000, 2.5, -5], [1500, 9, 6], [2150, 4, 3], [3250, 8, 2]],
+      rpm: [680, 1500, 1950, 2550, 3200, 3850],
+      knock: [0.6, 0.3, 0.32, 0.3, 0.28, 0.25], bind: [0, 0.45, 0.76, 0.86, 0.88, 0.88], alike: 0.55, short: 0.4,
+      rough: 0.2, toneRough: 0.14, wander: 1.5,
+      bands: [200, 315, 500, 800, 1250, 2000, 3150, 5000, 8000, 12500],
+      same: [0.4, 0.3, 0.15, 0.05, 0, 0, 0, 0, 0, 0],
+      noise: [
+        [-7.4, -24.9, -28.6, -35.1, -36.6, -36.4, -39.3, -40.6, -50.5, -51.2],
+        [-7.6, -20.7, -36.4, -30.2, -28.2, -24.3, -43.3, -50.7, -53.7, -49.7],
+        [-4.7, -28.2, -44.8, -33.4, -32.8, -31.2, -47.4, -57.3, -59.1, -51],
+        [-4.6, -16.1, -40.9, -33.6, -36.4, -37.8, -49.2, -60.8, -62.1, -49.8],
+        [0.8, -17.1, -28.3, -21.5, -33.6, -42.9, -48.6, -64.4, -65.7, -55.9],
+        [-3.7, -14.1, -26.4, -20.6, -35.2, -42.2, -45.1, -62.1, -63.2, -56.6],
+      ],
+      tone: [
+        [-99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -99, -50, -99, -60, -99, -55, -59, -60, -99,
+          -58, -57, -99, -99, -99, -57, -46, -66, -45, -63, -49, -46, -61, -99, -42, -41, -63, -99, -54, -99, -99, -64, -99, -52],
+        [-99, -99, -99, -99, -99, -99, -99, -47, -30, -39, -99, -99, -99, -99, -30, -99, -45, -99, -48, -99, -99, -99, -99, -99,
+          -99, -99, -99, -99, -99, -99, -99, -62, -99, -99, -99, -99, -60, -63, -99, -99, -67, -99, -99, -99, -99, -99, -99, -99],
+        [-99, -99, -99, -99, -99, -99, -99, -45, -26, -42, -47, -99, -50, -38, -24, -58, -67, -99, -63, -99, -99, -99, -99, -99,
+          -99, -56, -99, -99, -65, -99, -99, -52, -99, -99, -99, -99, -49, -61, -99, -55, -99, -99, -99, -53, -99, -99, -99, -99],
+        [-99, -99, -99, -99, -41, -99, -99, -36, -20, -42, -48, -99, -99, -44, -38, -99, -99, -99, -99, -38, -99, -99, -99, -99,
+          -99, -45, -99, -99, -99, -99, -63, -46, -99, -55, -99, -99, -99, -50, -99, -55, -99, -99, -99, -48, -99, -99, -99, -43],
+        [-99, -99, -99, -35, -99, -99, -99, -32, -23, -45, -51, -99, -53, -56, -99, -99, -99, -99, -50, -99, -99, -99, -48, -99,
+          -99, -53, -99, -99, -99, -99, -99, -44, -99, -99, -99, -99, -99, -99, -57, -41, -99, -99, -99, -99, -99, -99, -99, -49],
+        [-99, -99, -31, -32, -49, -99, -99, -31, -25, -99, -99, -99, -45, -99, -32, -99, -55, -99, -53, -38, -99, -99, -99, -99,
+          -99, -48, -99, -99, -99, -99, -99, -46, -99, -99, -45, -54, -99, -47, -50, -42, -99, -51, -99, -61, -45, -59, -58, -42],
+      ],
+    },
   },
   // Honda R20A2: 2.0 SOHC 16-valve i-VTEC four, 1-3-4-2, 4-2-1 manifold (1+4, 2+3), quiet SUV silencing.
   crv: {

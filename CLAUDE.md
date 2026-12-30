@@ -3789,6 +3789,12 @@ bumpers, sills and arches' foot, up to some 0.6 m; the Focus takes 0.3 of it, `L
 2 m deep, only while over 0). `?carao=0` without. A new part put on the car after its build goes through `aoFill`.
 A Rapla page has as many programs with it as without (94).
 
+## A diesel's sound off a recording (31 Dec 2026)
+Martin, with recordings of a 530d and a 1.9 TDI: "try to emulate the game engine sounds as closely as possible to the clips". The two diesels have a layer of their own in the engine synthesiser (`real` in `src/engine-sounds.js`,
+class `Real` in `public/engine-worklet.js`): tones and rattle by revs as measured, over the pipe every car has, which keeps the low end that a phone's recording cuts.
+- What a recording has as steady noise at revs is a hiss in the game: the rattle is tied to the firings there (`bind`), and the turbo's own air kept low (`whistleAir`). A note whose firings are all alike is "too digital" (`climb`).
+- Another car's config never changes by it: render all of them with main's worklet and the new one, the same to the bit. `node tools/engine-sound-test.mjs <dir> <cars>`. He hears clips, now and then new, before a sound goes in.
+
 ## A car's model: what turns and what does not (16 Dec 2026)
 Martin, of the GT3 RS: "brake calipers move with the car, should be stationary (this actually might be regular mistake -
 review others and add as build guidance fo future cars)". Five cars had them in the spinning wheel (LFA, M3, Carrera GT,

@@ -69,6 +69,97 @@ function rng(seed) {
   return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
 
+// A diesel measured off a recording (cfg.real): what is heard of the engine itself beside its pipe. Rows by revs say how
+// loud each half order of the crank is (tone) and how loud the rattle is, a band at a time (noise); at idle the rattle
+// comes in knocks, one a firing, each cylinder's its own and much alike from turn to turn, and as the revs rise the
+// knocks run together into one even roar (knock), as they do on the recording.
+const RT = 1024;
+class Real {
+  constructor(sr, c, n, seed) {
+    const r = rng(seed); this.sr = sr; this.c = c; this.n = n; this.rows = c.rpm.length; this.B = c.bands.length; this.K = c.tone[0].length;
+    this.f = c.bands.map((f) => new Biquad().set('bp', Math.min(f, sr * 0.42), c.q || 1.1, sr));
+    this.ph = new Float32Array(this.K); for (let k = 0; k < this.K; k++) this.ph[k] = r() * 6.2832;
+    this.tab = new Float32Array(this.rows * (RT + 1)); this.todo = 0;
+    this.L = Math.round(sr * 0.05); this.rep = new Float32Array(this.L * n); for (let i = 0; i < this.rep.length; i++) this.rep[i] = r() * 2 - 1;
+    // (at revs the rattle comes back with every firing instead of running on as steady noise, which is heard as a hiss: `bind` how much of it, by revs, `alike` how much the cylinders share)
+    if (c.bind) { const al = c.alike ?? 0.5, p = Math.sqrt(al), q = Math.sqrt(1 - al); this.p = p; this.q = q; this.com = new Float32Array(this.L); for (let i = 0; i < this.L; i++) this.com[i] = r() * 2 - 1; if (!c.drift) for (let i = 0; i < this.rep.length; i++) this.rep[i] = this.rep[i] * q + this.com[i % this.L] * p; }
+    // (`drift`: what comes back is never quite the same twice, or it is heard as a loop: how much of it is new after each cycle)
+    this.dr = c.bind && c.drift || 0; this.e1 = Math.sqrt(1 - this.dr); this.n1 = Math.sqrt(this.dr); this.e2 = (1 - this.dr) ** (0.5 / n); this.n2 = Math.sqrt(1 - this.e2 * this.e2); this.was = 0; this.bd = 0;
+    // (the idle's own, `same`, stays as it was drawn)
+    this.own = this.dr ? this.rep.map((v, i) => v * this.q + this.com[i % this.L] * this.p) : this.rep; this.wi = new Float64Array(this.B);
+    this.lo = c.cylLo || new Array(n).fill(1); this.hi = c.cylHi || new Array(n).fill(1);
+    this.fTop = new Biquad().set('lp', c.top || 9000, 0.65, sr); this.fLow = new Biquad().set('hp', c.low || 150, 0.7, sr);
+    this.body = (c.body || []).map(([f, q, db]) => ({ f: new Biquad().set('bp', f, q, sr), g: 10 ** (db / 20) - 1 }));
+    this.g = new Float64Array(this.B); this.gt = new Float64Array(this.B); this.wr = new Float64Array(this.B); this.wf = new Float64Array(this.B);
+    this.cyl = 0; this.age = 1e9; this.aL = 0; this.aH = 0; this.eL = 0; this.eH = 0; this.tg = 1; this.tw = 1; this.i0 = 0; this.i1 = 0; this.mix = 0; this.tl = 0; this.tlt = 0; this.d = 0; this.lv = 0; this.hold = 0; this.warp = 0; this.wt = 0; this.on = 0;
+    this.vR = 0.15; this.vT = 0.12; this.vW = 1.5;
+  }
+  // (one row of the tone table: a turn of the cycle as this row's orders make it; one a block, so nothing is long)
+  build() {
+    const R = this.todo++, a = this.c.tone[R], o = R * (RT + 1), t = this.tab;
+    for (let k = 0; k < this.K; k++) {
+      if (a[k] < -90) continue;
+      const g = 10 ** (a[k] / 20), w = 6.283185307 * (k + 1) / RT, cw = Math.cos(w), sw = Math.sin(w);
+      let x = g * Math.cos(this.ph[k]), y = g * Math.sin(this.ph[k]);
+      for (let i = 0; i <= RT; i++) { t[o + i] += x; const q = x * cw - y * sw; y = x * sw + y * cw; x = q; }
+    }
+  }
+  fire(cyl, rnd) {
+    const v = 1 + this.vR * (rnd() * 2 - 1);
+    this.cyl = cyl; this.age = 0; this.aL = this.lo[cyl] * v; this.aH = this.hi[cyl] * v;
+    this.tw = 1 + this.vT * (rnd() * 2 - 1); this.wt = (rnd() * 2 - 1) * this.vW / 720 * RT;
+  }
+  // (what the revs, the throttle and the boost make of the rows, once a block)
+  block(rpm, load, boost, idle, on, cut, free, len) {
+    if (this.todo < this.rows) this.build();
+    const c = this.c, P = c.rpm, sr = this.sr; let i = 0; while (i < this.rows - 2 && P[i + 1] < rpm) i++;
+    const m = Math.max(0, Math.min(1, (rpm - P[i]) / (P[i + 1] - P[i]))), mix = (a) => a[i] + (a[i + 1] - a[i]) * m;
+    this.i0 = i * (RT + 1); this.i1 = this.i0 + RT + 1; this.mix = m;
+    const up = Math.max(0, Math.min(1, (rpm - idle - 100) / 700)), lift = up * (1 - Math.min(1, load * (free ? 3 : 1.6))), past = Math.max(0, rpm / P[this.rows - 1] - 1);
+    const k = free ? 0.5 : 1, L = (on * (1 + 0.6 * past) * (cut ? 0.5 : 1)) * 10 ** ((c.load || 0) * load * boost / 20);
+    const by = (a, d) => (a === undefined ? d : a.length ? mix(a) : a); this.vR = by(c.rough, 0.15); this.vT = by(c.toneRough, 0.12); this.vW = by(c.wander, 1.5);
+    this.on = on; this.d = Math.min(1, mix(c.knock) * (1 + (c.knockLoad ?? 0.8) * load * (1 - boost) * up) * (1 - 0.7 * lift));
+    this.tlt = L * 10 ** (-(c.liftTone ?? 6) * k * lift / 20);
+    const nl = L * 10 ** (-(c.liftNoise ?? 8) * k * lift / 20), a = c.noise[i], b = c.noise[i + 1], idl = Math.max(0, 1 - up * 1.4), bd = c.bind ? mix(c.bind) : 0; this.bd = bd;
+    for (let j = 0; j < this.B; j++) {
+      this.gt[j] = nl * 10 ** ((a[j] + (b[j] - a[j]) * m) / 20);
+      const s0 = (c.same?.[j] || 0) * idl, s = Math.max(0, (j < 4 ? bd * (c.bindLow ?? 1) : bd) - s0); this.wi[j] = Math.sqrt(s0); this.wr[j] = Math.sqrt(s); this.wf[j] = Math.sqrt(1 - s0 - s);
+    }
+    this.hold = Math.round((c.hold ?? 0.006) * sr); this.ka = 1 - Math.exp(-1 / (sr * (c.att ?? 0.0008))); this.kd = 1 - Math.exp(-1 / (sr * (c.dec ?? 0.004)));
+    let pg = c.pilotGap ?? 0;
+    // (`short`: no knock lasts longer than this share of the way to the next, or they run together at revs)
+    if (c.short) { const w = 120 / Math.max(300, rpm) / this.n * c.short; this.hold = Math.min(this.hold, Math.round(w * sr)); this.kd = Math.max(this.kd, 1 - Math.exp(-1 / (sr * w * 0.7))); pg = Math.min(pg, w * 0.8); }
+    this.pg = Math.round(pg * sr); this.pk = c.pilot ?? 0;
+    this.ks = 1 - Math.exp(-1 / (sr * 0.006));
+  }
+  run(th, rnd) {
+    const age = this.age++, ks = this.ks;
+    // the knock's own rise and fall (a light one first, pilot, where the engine has one)
+    const push = age < this.pg ? (age < this.pg * 0.45 ? this.pk : 0) : age < this.pg + this.hold ? 1 : 0;
+    let w = push * this.aL; this.eL += (w - this.eL) * (w > this.eL ? this.ka : this.kd);
+    w = push * this.aH; this.eH += (w - this.eH) * (w > this.eH ? this.ka : this.kd);
+    const d = this.d, fl = 1 - d, pk = this.c.peak ?? 2, xl = fl + d * pk * this.eL, xh = fl + d * pk * this.eH;
+    const fr = rnd() * 2 - 1; let rp = fr, ro = fr;
+    if (age < this.L) {
+      const at = this.cyl * this.L + age; rp = this.rep[at]; ro = this.own[at];
+      if (this.dr > 0) { const o = this.com[age]; if (this.bd > 0) { this.rep[at] = rp * this.e1 + fr * this.n1; this.com[age] = o * this.e2 + this.was * this.n2; } rp = rp * this.q + o * this.p; }
+    }
+    this.was = fr;
+    const g = this.g, gt = this.gt, wr = this.wr, wf = this.wf, wi = this.wi, F = this.f, split = this.c.split ?? 4;
+    let y = 0;
+    for (let j = 0; j < g.length; j++) { g[j] += (gt[j] - g[j]) * ks; y += F[j].run((ro * wi[j] + rp * wr[j] + fr * wf[j]) * (j < split ? xl : xh)) * g[j]; }
+    y = this.fTop.run(this.fLow.run(y));
+    this.tl += (this.tlt - this.tl) * ks; this.tg += (this.tw - this.tg) * 0.004; this.warp += (this.wt - this.warp) * 0.002;
+    let p = th / 720 * RT + this.warp; if (p < 0) p += RT; else if (p >= RT) p -= RT;
+    const k = p | 0, f = p - k, t = this.tab, a = this.i0 + k, b = this.i1 + k, u = t[a] + (t[a + 1] - t[a]) * f, v = t[b] + (t[b + 1] - t[b]) * f;
+    y += (u + (v - u) * this.mix) * this.tl * this.tg;
+    // (the block and its covers colour all of it, whatever the revs)
+    const E = this.body;
+    for (let j = 0; j < E.length; j++) y += E[j].f.run(y) * E[j].g;
+    return y;
+  }
+}
+
 export class EngineCore {
   constructor(sr) {
     this.sr = sr;
@@ -101,6 +192,10 @@ export class EngineCore {
     const step = 720 / c.order.length;
     // (cylGain: a fixed strength for each cylinder, 1..n, on top: a boxer's long and short manifold runners)
     this.bias = c.order.map((_, i) => (1 + (r() * 2 - 1) * c.bias) * (c.cylGain ? c.cylGain[i] : 1));
+    // (climb: how much less alike its firings are once the revs are up, where the idle is to stay as it is: `bias` a cylinder's own strength,
+    // `stagger` its pulse up to that many degrees late, `rough` and `jitter` from one firing to the next)
+    const cr = c.climb ? rng((c.seed || 7) + 3000) : null;
+    this.cBias = cr && c.order.map(() => (cr() * 2 - 1) * c.climb.bias); this.cLate = cr && c.order.map(() => cr() * c.climb.stagger);
     this.events = c.order.map((cyl, k) => {
       const a = (c.fireAt ? c.fireAt[k] : k * step) + (c.stagger ? (r() * 2 - 1) * c.stagger : 0);
       return { a: ((a % 720) + 720) % 720, cyl, bank: c.bankOf(cyl) };
@@ -124,7 +219,7 @@ export class EngineCore {
     this.exHp1 = new Biquad().set('hp', c.raspF || 1100, 0.7, sr); this.exHp2 = new Biquad().set('hp', c.raspF || 1100, 0.7, sr);
     this.exLp = new Biquad().set('lp', c.raspTop || 7000, 0.6, sr); this.exDc = new Biquad().set('hp', 400, 0.7, sr);
     // turbo whistle: level (0 = none) and pitch scale (a small turbo spins faster and sings higher)
-    this.wh = c.turbo ? c.whistle ?? 1 : 0; this.whF = c.whistleF ?? 1;
+    this.wh = c.turbo ? c.whistle ?? 1 : 0; this.whF = c.whistleF ?? 1; this.whA = c.whistleAir ?? 1;
     this.airBp = new Biquad().set('bp', 1500, 1.6, sr); this.bladeBp = new Biquad().set('bp', 3000, 7, sr);
     // anti-lag: the crack of a bang (broadband, its lowest part cut so it snaps rather than thumps) and the
     // rattle between them, ticks rung through two narrow bands (the hot manifold and its heat shield)
@@ -134,6 +229,7 @@ export class EngineCore {
     this.pulses.length = 0;
     // a diesel's knock: the block and its covers ring at a few notes of their own (knockRes, as res), and no two
     // cylinders knock alike (knockBias), which is what makes the clatter lope along at half the crank's speed
+    this.real = c.real ? new Real(sr, c.real, c.order.length, c.real.seed || (c.seed || 7) + 2000) : null;
     this.knock = c.knock || 0;
     if (this.knock) {
       const k = rng((c.seed || 7) + 1000);
@@ -153,8 +249,9 @@ export class EngineCore {
     // (ovRough, ovNoise, ovJitter: on the overrun, revs falling with the throttle shut, the firings come out unlike each other,
     // with more air in them and less on the beat; os is how far into the overrun, faded in and out)
     const os = this.ovS;
-    const rgh = c.rough * (1 + 5 * ov) + (c.roughIdle || 0) * (1 - ld) * clamp(1 - (rpm - idle) / 1500, 0, 1) + (c.ovRough || 0) * os;
-    let amp = (c.base + (1 - c.base) * ld) * this.bias[ev.cyl - 1] * (1 + (n() * 2 - 1) * rgh);
+    const up = c.climb ? clamp((rpm - idle - 300) / 900, 0, 1) * (0.4 + 0.6 * ld) : 0;
+    const rgh = c.rough * (1 + 5 * ov) + (c.roughIdle || 0) * (1 - ld) * clamp(1 - (rpm - idle) / 1500, 0, 1) + (c.ovRough || 0) * os + (up && c.climb.rough * up);
+    let amp = (c.base + (1 - c.base) * ld) * (this.bias[ev.cyl - 1] + (up && this.cBias[ev.cyl - 1] * up)) * (1 + (n() * 2 - 1) * rgh);
     let nz = c.noise * (0.6 + 0.8 * ld) + (c.ovNoise || 0) * os, tauDeg = c.pulseDeg * (0.85 + 0.3 * ld);
     // an upshift biting: the first firings in the new gear bark, harder and sharper (src/audio-shift.js)
     const bk = this.brk;
@@ -198,12 +295,13 @@ export class EngineCore {
     // (pulseMax: an open race exhaust's pulse stays short at low revs too, s; so its idle is hard and bright)
     const tau = clamp(tauDeg / (rpm * 6) * this.sr, this.sr * 0.00022, this.sr * (c.pulseMax || 0.004));
     // no two combustions are alike: the pulse also lands a fraction of a degree early or late
-    const late = Math.max(0, (n() * 2 - 1) * c.jitter * (1 + 3 * ov + (c.ovJitter || 0) * os) / (rpm * 6) * this.sr);
+    const late = Math.max(0, (n() * 2 - 1) * c.jitter * (1 + 3 * ov + (c.ovJitter || 0) * os) / (rpm * 6) * this.sr) + (up && (this.cLate[ev.cyl - 1] + n() * c.climb.jitter) * up / (rpm * 6) * this.sr);
     // (edge: the pulse rises in a fraction of its blowdown time, the front of a near-shock wave; louder and
     // more so under load)
     const rise = tau * (1 - this.edge * (0.55 + 0.3 * ld));
     if (this.pulses.length < 24) this.pulses.push({ bank: ev.bank, amp, nz, tau, rise, t: -late });
     if (this.knk > 0.001) this.knockAt(ev, rpm);
+    if (this.real) this.real.fire(ev.cyl - 1, n);
     // valvetrain / injector tick for this cylinder. With smoothTop it is heard at idle and low revs, then
     // lost under the engine (kept up on a loud engine, the ticks run together into a sharp hiss)
     const quiet = clamp(1 - (rpm - idle) / (0.3 * this.in.redline), 0, 1);
@@ -427,6 +525,8 @@ export class EngineCore {
     const crackLv = (c.crack ?? 0.9) * c.gain * this.on, rtlLv = 0.2 * c.gain * this.on * this.alsRattle;
     // (the knock comes from the engine, not the pipe: it grows with the throttle far less than the note does)
     const knLv = this.knock * c.gain * this.on * (0.35 + 0.65 * load), knFall = Math.exp(-1 / (sr * 0.00025));
+    const real = this.real, realLv = c.gain * (c.realLv ?? 1);
+    if (real) real.block(rpm, load, this.boost, I.idle, this.on, I.cut || I.shift, I.free, len);
     for (let s = 0; s < len; s++) {
       const th0 = this.theta; let th1 = th0 + dTheta;
       for (let k = 0; k < ev.length; k++) {
@@ -476,6 +576,7 @@ export class EngineCore {
         o += (this.rtlBp1.run(tk) + 0.7 * this.rtlBp2.run(tk)) * rtlLv; this.rtl *= rtlFall;
       }
       if (knLv > 0) o += this.knockRun(knFall) * knLv;
+      if (real) o += real.run(this.theta, n) * realLv;
       if (hl > 1e-4) {
         this.hp0 += hf; if (this.hp0 > 1) this.hp0 -= 1;
         o += (Math.sin(6.2832 * this.hp0) + 0.35 * Math.sin(12.566 * this.hp0)) * hl * (0.75 + 0.25 * Math.sin(6.2832 * this.theta / 720 * ev.length));
@@ -485,7 +586,7 @@ export class EngineCore {
         if (this.wp0 > 1) this.wp0 -= 1; if (this.wp1 > 1) this.wp1 -= 1; if (this.wp2 > 1) this.wp2 -= 1;
         const tone = Math.sin(6.2832 * this.wp0) + 0.55 * Math.sin(6.2832 * this.wp1) + 0.14 * Math.sin(6.2832 * this.wp2);
         const fp = this.theta * wd, am = 1 - wfd * 0.5 * (1 + Math.cos(6.2832 * (fp - Math.floor(fp))));
-        o += (tone * 0.6 * am + this.airBp.run(n() * 2 - 1) * 2.2 + this.bladeBp.run(n() * 2 - 1) * 2 * wsp * am) * wl;
+        o += (tone * 0.6 * am + this.airBp.run(n() * 2 - 1) * 2.2 * this.whA + this.bladeBp.run(n() * 2 - 1) * 2 * this.whA * wsp * am) * wl;
       }
       out[s] = o;
       this.n++;

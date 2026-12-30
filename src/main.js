@@ -1,6 +1,7 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
 import { createRichFlip, herePose } from './richflip.js';
-import { NEW_IPHONE, IPHONE, IOS } from './iphone.js';
+import { GAVE_WAY, highBad, highFrame, highPicked } from './highword.js';
+import { NEW_IPHONE, IPHONE, IOS, goPage } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
 import { EARLY, watchEarly } from './early.js';
 import { LIGHTER, PAGES, wholeLook } from './lighter.js';
@@ -415,8 +416,10 @@ try {
 } catch { /* no BroadcastChannel: say nothing */ }
 // (a page asked to think it has such a chip, `?chip=`, takes that chip's page also where the drawing is done in software: a test machine's, tools/freeze-profile.cjs `laptop`)
 const chipGpu = CHIP ? { ...gpu, software: false } : gpu;
+// (HIGH picked by hand has the whole game, not the light setups below: src/highword.js)
+const highSaid = !isTouch && !PLAIN_WHY && !gpu.software && stored('kvissuroam.gfx') === 'high';
 const xlow = isTouch || params.get('xlow') === '0' ? '' : params.has('xlow') ? 'asked for with ?xlow'
-  : navigator.webdriver && !CHIP ? '' : weakDesktop(chipGpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
+  : highSaid || (navigator.webdriver && !CHIP) ? '' : weakDesktop(chipGpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
 if (xlow) {
   Object.assign(quality, { terrainStride: 2, tileRadius: 380, treeShadows: false, thinTrees: true, anisotropy: 4, xTiles: false, roadTex: 512 });
   console.info('Extra low (simple ground, no edge smoothing):', xlow);
@@ -1915,7 +1918,7 @@ gfx.onChange(() => { dynres?.reset(); spotSharp?.forget(); });
 // on any computer, ?lite=0 turns it off. (Test runs draw without a graphics card: they stay full.)
 const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1; };
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
-  : navigator.webdriver ? '' : weakDesktop(chipGpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
+  : highSaid || navigator.webdriver ? '' : weakDesktop(chipGpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;
 // What a small graphics chip reads less of, for the visit (src/chips.js says which kind it is).
 function forSmallChip() {
@@ -1947,7 +1950,7 @@ watchEarly(() => mode === 'drive');
 // was (src/gfxloss.js). Nothing of it runs in a frame.
 gfxLoss.watch(canvas, {
   // (a computer's card lost while on screen: the page that loads again, and every one after, has the plain look)
-  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && (RICH_TOWN || LEAN)) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
+  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible') { highBad('lost'); if (RICH_TOWN || LEAN) markPlain('graphics lost'); } stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
   clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures, city: CITY, bar: $('#loadbar')?.style.width, p: renderer.info.programs?.length || 0, making: (calm?.doing || '').slice(0, 80), drawing: careful?.doing.slice(0, 260) || '', slow: careful?.slowest || '', less: LIGHTER, card: String(gpu.renderer || '').slice(0, 90), warm: warm < WARM_FRAMES ? warm : 0 }),
@@ -2393,7 +2396,7 @@ const DRAG_CALL = !TARTU && !DRAG && params.get('drag') !== '0';
 // (here after a yes to a challenge from the other city: its key, said to the room on arrival; out of the address so a
 // reload does not say it again)
 let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
-if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
+if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); window.history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
 let drone = null;                // the drone flown from the car (src/drone.js)
 let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
@@ -4790,6 +4793,7 @@ function startDriving(forced) {
   mode = 'drive';
   stats.drive();
   if (HERE) setTimeout(hereDrop, 0);
+  sayHighGave();
   driveT = performance.now();
   // the track picked on the start screen: DRIVE starts there. With Raadi picked always, unless the
   // car is at Raadi already (the line under DRIVE says RAADI; Martin 23 Nov: H, then the menu, then DRIVE stayed
@@ -6031,6 +6035,8 @@ let HERE = herePose();
 function hereDrop() {
   const h = HERE;
   HERE = null;
+  // (once: a page loaded again later opens as ever. The page RICH · ON / OFF turns over keeps it)
+  if (!params.has('rich')) try { const u = new URL(location.href); u.searchParams.delete('here'); window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash); } catch { /* stays */ }
   if (h) dropAt(h.x, h.z, { x: h.x, z: h.z, yaw: h.yaw, name: 'SAME SPOT' });
 }
 async function dropAt(x, z, at = null) {
@@ -6370,6 +6376,7 @@ function showGfx(force) {
   if (!force && now - gfxShown < 500) return;
   gfxShown = now;
   for (const b of $('#opt-gfx').children) b.classList.toggle('on', b.dataset.gfx === gfx.mode);
+  showWhole();
   for (const b of $('#opt-pace').children) { b.classList.toggle('on', b.dataset.pace === steadyPace.choice); b.classList.toggle('hidden', !steadyPace.can(b.dataset.pace)); }
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
@@ -6385,12 +6392,39 @@ document.getElementById('opt-pace').addEventListener('click', (e) => {
   showGfx(true);
   hud.toast(`FRAME RATE ${b.dataset.pace === 'auto' || b.dataset.pace === 'full' ? b.dataset.pace.toUpperCase() : `${steadyPace.even(b.dataset.pace) ? 'STEADY' : 'AT MOST'} ${b.dataset.pace}`}`, 1600);
 });
+// HIGH picked on a page that started without the whole look: the look's programs and pieces are made as a page starts, so it comes with a page loaded again, when the player presses for it, never
+// by itself in the middle of a drive (src/highword.js). In the garage nothing is lost by it; from the road the car comes back to where it stood
+const lookWaits = () => gfx.mode === 'high' && !gpu.software && !isTouch && (!!PLAIN_WHY || !!xlow && !params.has('xlow'));
+function showWhole() { $('#opt-whole').classList.toggle('hidden', !lookWaits()); }
+$('#opt-whole button').addEventListener('click', () => {
+  highPicked();
+  try { localStorage.removeItem(PLAIN_KEY); } catch { /* kept */ }
+  const u = new URL(location.href);
+  u.searchParams.set('city', CITY);
+  if (mode === 'drive' && !car.inWater) u.searchParams.set('here', `${car.x.toFixed(1)},${car.z.toFixed(1)},${car.yaw.toFixed(3)}`);
+  goPage(u.pathname + u.search + u.hash);
+});
+// HIGH did not do well the last time: said once, on the road, where the toasts are seen
+let gaveSaid = !GAVE_WAY;
+function sayHighGave() {
+  if (gaveSaid) return;
+  gaveSaid = true;
+  // (once DRIVE's bar is gone and the road stands open)
+  const say = () => driveBarUp || mode !== 'drive' ? void setTimeout(say, 1000) : hud.toast(`${GAVE_WAY === 'slow' ? 'HIGH RAN SLOWLY' : 'THE GAME STOPPED ON HIGH'} LAST TIME · GRAPHICS ARE ON AUTO`, 6000);
+  setTimeout(say, 2500);
+}
+// (a picture of a drive on HIGH, for how the next visit opens; not the first seconds after DRIVE, which bring the city in, nor what a battery saver holds back)
+function highDrive(ms) {
+  if (gfx.mode !== 'high' || isTouch || mode !== 'drive' || driveBarUp || readyOn || document.hidden || settle > 0 || still || bigmap?.isOpen || weighing()) return;
+  if (performance.now() - Math.max(driveT, openT, placedAt) > 10000 && world.ready(car.x, car.z)) highFrame(ms, Math.min(+steadyPace.choice || 1e3, saver?.fps || 1e3) % 1e3);
+}
 document.getElementById('opt-gfx').addEventListener('click', (e) => {
   const b = e.target.closest('[data-gfx]');
   if (!b) return;
   gfx.setMode(b.dataset.gfx);
   // (HIGH asked for: the richer look again from the next page, if a lost card had put it aside: src/city.js PLAIN_WHY)
   if (b.dataset.gfx === 'high') try { localStorage.removeItem(PLAIN_KEY); } catch { /* kept */ }
+  highPicked();
   b.blur();
   showGfx(true);
   hud.toast(`GRAPHICS ${b.dataset.gfx.toUpperCase()}`, 1600);
@@ -7873,6 +7907,7 @@ function frame(ts) {
   const jsMs = performance.now() - t0 + (buildHere ? 0 : builtMs);      // (the page's work a frame: with the last building done after one)
   lastFrame.js = lastFrame.all = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
+  highDrive(rawDt * 1000);
   const ch = gfx.frame(rawDt * 1000, jsMs, cardTrust.wrong ? null : gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
   ratesFrame(rawDt * 1000, BUILD_LAST ? gapJs : jsMs, every, capMs, steadyNow, !!ch);
   if (back) {

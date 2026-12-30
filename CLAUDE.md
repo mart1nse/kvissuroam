@@ -1065,6 +1065,9 @@ drawn, whatever each holds. For every city:
   has held a level with the richer look, and MEDIUM or HIGH picked by hand is always given. What the name cannot say (battery, heat, one memory module) four views round
   the car say, drawn some twelve times more behind the bar with the card's timer on (`src/startweigh.js`; `?startweigh=0`, `=1`; not on a Mac). The level held
   is what the next visit starts on, after one visit.
+- HIGH picked by hand is given whatever is known of the computer (30 Dec 2026; Martin: "force high does not put the game into the rich look"; `plainWhy` in `src/city.js`), and one that did badly (under 36 a second for a third of its
+  driving, graphics lost, page dead) opens on AUTO the next time (`src/highword.js`; computers alone). The look comes with a page loaded anew, by LOAD THE FULL LOOK in the options, never by itself while somebody drives. A new rule
+  that makes a page plainer or lighter lets HIGH by. `node tools/high-word-test.mjs`, `node tools/high-page-test.mjs`.
 - A battery-saving browser (Chrome's Energy Saver, Edge's efficiency mode) hands out 20 to 30 frames a second whatever is drawn: `src/saver.js` finds that in the calm
   garage and AUTO gives up no graphics for it (`?saver=0`; `node tools/saver-test.mjs`). In a small chip's first minute AUTO asks for more room before it climbs: its boost is short.
 - A laptop whose screen can be touched is a computer (`src/touch.js`, the one place that says so: `isTouch`, `TOUCH`; `?touch=1`, `0`; `node tools/touch-test.mjs`). Never tell a phone from a
@@ -2163,7 +2166,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - 7 sends it up and 8 fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
   the drone goes along with the car from where it hung, over or nearer past a house between them, and the car is driven, so `body` is null and `drone.flying` false while `drone.on` is true: what asks whether the car's keys are its own
   asks `flying`. O is the options, P the drag strip's practice, as before the drone.
-- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|phone [q=city=...]` (dev server, a minute a part).
+- 9 leaves its camera standing where it hangs and the car is driven, in the picture or far out of it (the same day; Martin: "the drone shots stays where i put it"; `drone.stays`): `body` is then a point some way before the camera and never
+  moves, so what is laid finely stays with the picture, and the map comes in round the car too (`too` of `world.update`). A new hand-made place needs nothing for it (`placesByCar`); something laid near the view that follows it goes into
+  `NEAR_VIEW` there. What is the car's own on the screen (gauges, dial map) asks `drone.stays` before it takes `FD`. D is 7's twin where the arrows drive, RESET in its line puts it where it began.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|reset|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

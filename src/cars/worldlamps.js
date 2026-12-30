@@ -15,14 +15,7 @@ import * as THREE from 'three';
 import { CAR_BEAMS as BASE } from './carlights.js';
 import { dried } from '../wetalpha.js';
 
-// (how much stronger than the plain lamps: those are for the dark under the northern lights, Riga's streets after rain are dusk, and there their light was gone)
-// more: what goes on from the road and the walls, beside the beams themselves; behind: how much of what an eye behind the car is not given of the beams it has after all (0.28 of them in the
-// dark cities; in this bright evening that hardly showed: 0.64 here); red: how much of the red behind a car; tint: the beams' white; damp: how much a dry road throws on (a city whose streets
-// are wet says so itself, `rain`); glass: a pane is darker than the first, no pane from the second on
-const RIGA = { gain: 12, more: 3, behind: 0.5, red: 0.18, tint: [1.10, 1.0, 0.88], damp: 0, glass: [0.10, 0.30], wet: true };
-// The dark cities (30 Dec 2026, Martin: "they look a m a z i n g", then "we should add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): under
-// half as strong as in Riga, and less goes on from the road, as theirs are dry. A city's own figures over these are its CAR_WORLD
-const DARK = { gain: 5, more: 3.5, behind: 0.35, red: 0.2, tint: [1.05, 1, 0.94], damp: 0.35, glass: [0.03, 0.09], wet: false };
+// (how strong all of it is, one base for every city and the few figures that are a city's own: src/cars/lampbase.js)
 const CARS = 4, STANDS = 8, BACKS = 8, WALLS = 3;
 const cut = BASE.glsl.indexOf('#ifdef STONY'), end = BASE.glsl.indexOf('void beamsAt'), BEAM = BASE.glsl.slice(0, cut), STONES = BASE.glsl.slice(cut, end);
 // (what the two passes and the wet mirror share: this frame's light and the last one's, how deep into the frame it reaches)
@@ -224,8 +217,8 @@ void main() {
 }
 `;
 
-export function createWorldLamps({ noise, phone = false, city = null }) {
-  const C = city ? { ...DARK, ...city } : RIGA;
+// C: lampsHere(a city's CAR_LAMPS)
+export function createWorldLamps({ noise, phone = false, light: C }) {
   const v4 = (n) => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), v2 = () => ({ value: new THREE.Vector2() });
   const { tStones, uMapX, uMapZ, uCarThen, ...beams } = BASE.uniforms();
   const U = {

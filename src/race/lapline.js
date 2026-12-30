@@ -140,6 +140,15 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
   // a road's softened edge: 1 well on it, 0 off it
   const roadShare = share || ((x, z) => (onRoad(x, z, -0.7) ? 0.4 : 0) + (onRoad(x, z, -0.35) ? 0.3 : 0) + (onRoad(x, z, 0) ? 0.3 : 0));
 
+  // how much more worn than baked the line is drawn s metres along (data.more: [from, to, how much], eased over 25 m at both ends; Toomemägi's
+  // braking zones, Martin 30 Dec 2026, tools/race/lap-line-bake.py ZONES). worn() knows nothing of it: the loose rubber stays where it lies
+  const eased = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  function moreAt(s) {
+    let g = 0;
+    if (data.more) for (const [a, b, k] of data.more) { const q = s < a ? s + LEN : s; if (q < b) g = Math.max(g, k * eased((q - a) / 25) * eased((b - q) / 25)); }
+    return g;
+  }
+
   function* buildBand(st) {
     const { rows, cols, os, od, e } = data;
     const r0 = Math.floor(st.s0 / os), r1 = Math.min(rows - 1, Math.ceil(st.s1 / os));
@@ -152,20 +161,21 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     const pos = [], wa = [], sa = [], idx = [];
     let n = 0;
     // (a row's place on the lap and its way, once for all its points: they were looked up anew for each, some 25 a row)
-    const at = new Float64Array((nr + 1) * 5);
+    const at = new Float64Array((nr + 1) * 5), up = new Float32Array(nr + 1);
     for (let q = 0; q <= nr; q++) {
       const c = centre((r0 + q) * os), t = frame((r0 + q) * os), k = q * 5;
-      at[k] = c[0]; at[k + 1] = c[1]; at[k + 2] = c[2]; at[k + 3] = t[0]; at[k + 4] = t[1];
+      at[k] = c[0]; at[k + 1] = c[1]; at[k + 2] = c[2]; at[k + 3] = t[0]; at[k + 4] = t[1]; up[q] = moreAt(row(r0 + q) * os);
     }
     const wOf = (q, c) => {
       const k = q * cols + c;
       if (wq[k] >= 0) return wq[k];
       const bv = band[row(r0 + q) * cols + c];
       if (bv < 4) return (wq[k] = 0);
+      const v = bv / 255, b = up[q] > 0 ? 1 - Math.pow(1 - v, 1 + up[q] * eased((v - 0.3) / 0.5)) : v;     // (the line's middle, not its faint edges: else the whole road goes dark)
       const a = q * 5, d = -e + c * od, x = at[a] - at[a + 4] * d, z = at[a + 1] + at[a + 3] * d;
       const hs = roadShare(x, z), ss = soil ? soil(x, z) : 0;
       sq[k] = hs + ss > 0 ? ss / (hs + ss) : 0;
-      return (wq[k] = (bv / 255) * Math.min(1, hs + soilW * ss));
+      return (wq[k] = b * Math.min(1, hs + soilW * ss));
     };
     const vert = (q, c) => {
       const k = q * cols + c;
@@ -178,7 +188,8 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     // (a quad is drawn only where its wear shows: none where the ground there takes none, off the velodrome's track or
     // the drag strip's runway, Martin 6 Dec 2026 "a few hitches on the new skid mark baked velodrome" on his Xiaomi: every
     // quad is a see-through layer the graphics card fills, and a third of them were over the turf and past the top)
-    const SHOW = 0.015;
+    // (and none whose darkening is under half of one of the screen's 255 steps: that is w to the power `core`, so more of a faint edge goes)
+    const SHOW = Math.max(0.015, Math.pow(0.004, 1 / core));
     // (rows r0 to r1: the next stretch starts at r1, so its first row of quads is not drawn here too, twice as dark; the
     // last stretch's reach round to the first row, so the band closes over the line)
     const nq = st.s1 >= LEN ? nr : nr - 1;

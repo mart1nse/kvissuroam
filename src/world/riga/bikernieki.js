@@ -22,6 +22,7 @@ import { lines } from './biklines.js';
 import { sides } from './biksides.js';
 import { plants } from './bikplants.js';
 import { bikStacks, createBikTyres } from './biktyres.js';
+import { createBikMarbles } from './bikmarbles.js';
 import { bikGives } from './bikbays.js';
 import { createBikGives } from './bikgive.js';
 import PLAN from './bikernieki-plan.json';
@@ -78,7 +79,7 @@ export function bikWorld(world) {
   bikGives(world);
 }
 
-export function createBikernieki(scene, world, { shadows = true, phone = false } = {}) {
+export function createBikernieki(scene, world, { shadows = true, phone = false, sun = null } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'bikernieki';
   scene.add(group);
@@ -136,13 +137,16 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
     lap: RALLY, url: `${DATA}bikrx-line.json`, label: 'bikernieki rallycross line', y: (x, z) => world.heightAt(x, z), ready: (x, z) => world.ready(x, z),
     share: (x, z) => { const { out } = RXT.find(x, z); return out < 0 ? 1 : out < 1 ? 1 - out : 0; }, soil: () => 0, rubber: [0.4, 0.42, 0.5], tyre: [0.36, 0.4, 0.5], core: 1, blot: 0.6, drop: Infinity,
   });
+  const marbles = worn && createBikMarbles(group, world, { phone, sun });          // (it asks the worn lines where nothing lies)
   return {
     group,
-    info: () => ({ built, done, runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info(), gives: gives.info() }),
+    // once a frame: round whom the loose rubber is drawn, our own car or null, the others'
+    drive(round, own, dt, others) { if (marbles && round && near(round)) marbles.drive(round, own, dt, others); },
+    info: () => ({ built, done, marbles: marbles?.info(), runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info(), gives: gives.info() }),
     tick(car, dt, sound, own) { tyres.tick(car, dt, sound, own); gives.tick(dt); },
     mend: tyres.mend,
     update(car) {
-      if (worn && car && near(car)) { worn.update(car); if (RXT.inBox(car.x, car.z, NEAR)) wornRx.update(car); }
+      if (worn && car && near(car)) { worn.update(car); if (RXT.inBox(car.x, car.z, NEAR)) wornRx.update(car); if (done && worn.loaded() && (wornRx.loaded() || !RXT.inBox(car.x, car.z, NEAR))) marbles?.update(car); }
       if (built || !car || !near(car) || !world.ready(car.x, car.z)) return;
       built = true;
       jobs.add(build, 'bikernieki');

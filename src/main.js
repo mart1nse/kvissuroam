@@ -3240,7 +3240,7 @@ async function boot() {
   hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset, sound: (level) => audio.rubber?.('bounce', level), rattle: (kind, level) => audio.rubber?.(kind, level) }) : null;
   thunder = HEL ? createThunder(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset, clunk: (kind, level) => audio.cover?.(kind, level) }) : null;          // Helsinki Thunder's walls, boards and stands (src/world/hel/thunder.js)
   raketti = HEL && HEL_PREVIEW ? createRaketti(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), clunk: (kind, level) => audio.cover?.(kind, level) }) : null;      // Linnanmäki's tower that shoots a car up (src/world/hel/raketti.js)
-  bikernieki = RIGA ? createBikernieki(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // the Biķernieki circuit's walls, fences, stands and kerbs (src/world/riga/bikernieki.js)
+  bikernieki = RIGA ? createBikernieki(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset }) : null;   // the Biķernieki circuit's walls, fences, stands and kerbs (src/world/riga/bikernieki.js)
   bikRxHalo = RIGA ? createBikRxHalo(scene, world) : null;       // (its rallycross's glowing edges)
   speedHalo = RIGA ? createSpeedHalo(scene, world) : null;       // (the speedway's)
   speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset, renderer, fine: !isTouch && !xlow && !liteWhy && !LEAN && CHIP !== 'old' }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
@@ -3267,7 +3267,7 @@ async function boot() {
   rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
   rplHome = RAPLA ? createRaplaHome(scene, world) : null;   // the floating KART and SUPERMOTO pills over Rapla's spawn (src/world/rpl/home.js)
   rplSm = RAPLA ? createSupermoto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // Rapla's SUPERMOTO lap: its bridge over the pit lane and the start straight (src/world/rpl/supermoto.js)
-  tapaCross = TAPA ? createTapaCross(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, renderer, fine: !isTouch && !xlow && !liteWhy && !LEAN && CHIP !== 'old', water: (geo, y) => { const m = water.addPiece(geo, y); waterMirror?.watch([m]); return m; } }) : null;   // Tapa's autocross track: its tyres, boards and tapes (src/world/tln/tapacross.js)
+  tapaCross = TAPA ? createTapaCross(scene, world, { sun: lights.sunOffset, shadows: !isTouch, phone: isTouch || !!xlow, renderer, fine: !isTouch && !xlow && !liteWhy && !LEAN && CHIP !== 'old', water: (geo, y) => { const m = water.addPiece(geo, y); waterMirror?.watch([m]); return m; } }) : null;   // Tapa's autocross track: its tyres, boards and tapes (src/world/tln/tapacross.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)
   kopliLiinid = TALLINN ? createKopliLiinid(scene, world, { shadows: !isTouch }) : null;   // Kopli liinid's houses and lanes and the seaside promenade (src/world/tln/kopliliinid.js)
   laike = TALLINN ? createLaike(scene, world, { shadows: !isTouch }) : null;     // the Mercedes and Tesla dealers on Läike tee in Peetri (src/world/tln/laike.js)
@@ -7808,6 +7808,8 @@ function frame(ts) {
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash || (RAIN ? plunges : null), dt);
   if (rigaPetals) rigaPetals.drive(watch?.active ? WV || car : FD || car, mp.remotes(), dt);
   if (speedway) speedway.drive(watch?.active ? WV || car : FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (the speedway's loose stones: src/world/riga/speedloose.js)
+  if (tapaCross) tapaCross.drive(watch?.active ? WV || car : FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (its loose clods: src/world/tln/tapaclods.js)
+  if (bikernieki) bikernieki.drive(watch?.active ? WV || car : FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (the rubber beside its worn lines: src/world/riga/bikmarbles.js)
   if (thunder) thunder.drive(watch?.active ? WV || car : FD || car, mode === 'drive' && !watch?.active ? car : null, dt, mp.remotes());      // (leaves and litter along its walls, iron in its road)
   if (rainbow) rainbow.update();
   if (LIGHT_LOOK) lowLightUpdate(camera.position, props ? props.heads : NO_HEADS, dt);

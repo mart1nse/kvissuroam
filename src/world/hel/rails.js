@@ -12,6 +12,7 @@ import { CITY, DATA, NORTH, RIGA, TALLINN } from '../../city.js';
 import { parts } from '../../cities/parts.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
+import { warm } from '../../warm.js';
 import { bakeMat } from '../tln/bake.js';
 import { cardOnly } from '../cardonly.js';
 import { cutOut } from '../loosecut.js';
@@ -100,6 +101,8 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
     [street, streetHigh] = yield* streetPicture(phone ? 256 : 512);
     world.addSlab({ x0: REACH[0], x1: REACH[1], z0: REACH[2], z1: REACH[3], at: onDeck });
     R = tracks; cells.again();
+    if (NORTH) underLeaves(steelMat());
+    if (NORTH || RAIN) for (const m of [streetMat(), steelMat()]) warm.soon(m, { shadows });      // (their programs as the city starts, not as the first track comes near)
   }
 
   // where along a track, with its way there

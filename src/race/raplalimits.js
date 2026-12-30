@@ -110,7 +110,7 @@ export function drawnGround(lines, EX, EZ, beside = 3) {
 // of the part's bend (a drawn line has none: it says itself how far out the track goes). The metres given out are taken
 // less those, so FREE, STEP and DEEP read the same for every track. beside: lap points before and after a drawn line's own at which
 // the metres past it are still counted from it (ground that bulges back past the line's beginning, round a bend, is nearest them).
-export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0, beside = 3, two = false } = {}) {
+export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0, beside = 3 } = {}) {
   const P = lap.pts, N = P.length, HW = Array.isArray(lap.hw) ? lap.hw : P.map(() => lap.hw);
   // (the right of the lap's way, as kart.js NORM: z grows south)
   const NX = new Float64Array(N), NZ = new Float64Array(N);
@@ -164,27 +164,23 @@ export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0
     return d > 0 ? drawn(k, i, x, z, d) : d;
   }
   // m the car's innermost wheel is past a white line: under 0 while any wheel is on the track's side of it
-  // (two: m the second of its wheels is, as two past the line are enough there: Biķernieki, biklimits.js. `metres` stays the innermost wheel's:
-  // whether the car is still on the track at all)
   function least(x, z, yaw, dims, hint = -1, reach = Infinity) {
     let i = nearest(x, z, hint);
     if (hint >= 0 && Math.abs(((i - hint + N + N / 2) % N) - N / 2) >= 38) i = nearest(x, z, -1);
     last = i;
     const lat = (x - P[i][0]) * NX[i] + (z - P[i][1]) * NZ[i];
     // (its middle is between the lines, as nearly always)
-    if (Math.abs(lat) < HW[i] - (two ? 3 : 0)) return metres = -1;
+    if (Math.abs(lat) < HW[i]) return metres = -1;
     const k = lat >= 0 ? 0 : 1, more = outMore && k !== IN[K[i]] ? outMore : 0;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [a, b, h] = dims;
-    let m = Infinity, m1 = -Infinity, m2 = -Infinity;
+    let m = Infinity;
     for (let w = 0; w < 4; w++) {
       const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v, reach, more);
       if (d < m) m = d;
-      if (d > m1) { m2 = m1; m1 = d; } else if (d > m2) m2 = d;
     }
-    metres = m - SHIFT;
-    return two ? m2 - SHIFT : metres;
+    return metres = m - SHIFT;
   }
-  // how far the car is over a line with all four wheels (two: with two): null, or [part, m the innermost of them is past the line]
+  // how far the car is over a line with all four wheels: null, or [part, m its innermost wheel is past the line]
   function over(x, z, yaw, dims, hint = -1) {
     const m = least(x, z, yaw, dims, hint);
     return m > 0 && m < DEEP ? [K[last], m] : null;

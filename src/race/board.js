@@ -602,7 +602,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const r = least(V0?.allTime || []);
     const about = T2 === 'velo' ? '333 m round the Pirita velodrome\'s concrete · the line in front of the main building'
       : T2 === 'speed' ? '383 m round the shale of the Biķernieki speedway, to the left · from before the start tapes, the line in front of the stands · all four wheels 20 cm past the white line +2 S'
-      : RIGA ? '1.28 km of tarmac and hard packed gravel inside the Biķernieki circuit · over the circuit\'s own line, the other way · all four wheels 50 cm past an edge +2 S, a metre more +5 S'
+      : RIGA ? '1.28 km of tarmac and hard packed gravel inside the Biķernieki circuit · over the circuit\'s own line, the other way · two wheels 30 cm past the line +2 S, a metre more +5 S'
       : HML ? '890 m of tarmac and gravel at the Ahvenisto circuit · over the circuit\'s own line, then the first gravel on the left · all four wheels 50 cm past an edge +2 S, a metre more +5 S'
         + ` · course redrawn from a <a href="${AHVRX_MODEL.url}" target="_blank" rel="noopener">3D model by ${AHVRX_MODEL.by}</a>, ${AHVRX_MODEL.licence}`
       : CITY === 'helsinki' ? '1.29 km round the Vantaa kart track beside the airport · from the rolling start\'s lane, the line on the start straight · all four wheels 20 cm past the white line +2 S, a metre more +5 S'

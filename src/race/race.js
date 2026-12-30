@@ -430,7 +430,7 @@ function loadLocal() {
 export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, noLap = () => false, screenAt = null, sound = null, also = null, silent = () => false }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
-  // Rapla's kart track, the Ahvenisto, the Thunder and the Biķernieki circuit: all four wheels past a white line, two at Biķernieki (raplalimits.js, ahvlimits.js, thunderlimits.js, biklimits.js)
+  // Rapla's kart track, the Ahvenisto, the Thunder and the Biķernieki circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js, biklimits.js)
   const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : HEL ? thunderLimits(TRACK) : RIGA ? bikLimits(TRACK) : null;
   // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js;
   // also(): a drift run shows in the lap's panel, away from the lap too: src/race/ahvdriftlap.js; silent(): the car is on the

@@ -97,7 +97,7 @@ export function createCreeper(scene, world, { phone = false, send = null, road =
   if (!CREEPER) return null;
   const group = still(new THREE.Group()), known = new Map(), NEAR = phone ? 90 : 190, DROP = NEAR + 70;
   group.name = 'creeper'; scene.add(group);
-  let cards = null, lx = 1e9, lz = 1e9, fresh = false, laid = 0;
+  let cards = leafCards(phone, send), lx = 1e9, lz = 1e9, fresh = false, laid = 0;
   const say = (key, walls) => { if (known.has(key) || !walls.length) return; let x = 0, z = 0; for (const w of walls) { x += (w.x + w.ux * w.L / 2) / walls.length; z += (w.z + w.uz * w.L / 2) / walls.length; } known.set(key, { x, z, walls, mesh: null, state: 0 }); fresh = true; };
   // a wall given by its middle and its way out
   function along(q) {

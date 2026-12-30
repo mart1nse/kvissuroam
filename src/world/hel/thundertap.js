@@ -8,7 +8,10 @@
 // All of it is lines in the one program the boards were drawn with already: no shape, picture or drawing more, nothing worked out on the page but the clock. A corner says which board
 // it is by two bytes (`aTap`), the corners' program works out how far its drop and its corner are, and only an Anderson's own dots look at it. What is asked in dots is the
 // boards' picture's (tools/hel/thunder/boards.py, ADS): the long board lies 764 wide and 146 high in it, the small one 256 by 112.
+// On a computer a mouse pointer that clicks is there in the place of TAP (he, that afternoon: "keep tap for phones. for computers instead of tap perhaps a click icon of sorts?"); which
+// of the two is settled as the page starts (`TOUCH`), so a page has the one program as before.
 import * as THREE from 'three';
+import { TOUCH } from '../../touch.js';
 
 export const AD_TAP = !/[?&]adtap=0/.test(location.search);
 const TURN = 16, uT = { value: 0 }, uOn = { value: new THREE.Vector2(-1, 0) };             // (s until all of it comes round again; the board under the mouse, how far its corner is up)
@@ -32,11 +35,10 @@ const VERT_AT = `
 	if ( abs( aTap.x - uTapOn.x ) < 0.002 ) o = max( o, uTapOn.y );
 	vTap = vec3( mod( t, 8.0 ) - 0.6, o * ( 1.0 + 0.035 * sin( 5.0 * a ) + 0.025 * sin( 13.0 * a + 1.0 ) ), step( 0.25, aTap.y ) );
 }`;
-const FRAG = `
-varying vec3 vTap;
-float tapSeg( vec2 p, vec2 a, vec2 b ) { p -= a; b -= a; return length( p - b * clamp( dot( p, b ) / dot( b, b ), 0.0, 1.0 ) ); }
+const TAP = `
 // TAP and an arrow, 30 high and 116 wide, by lines
-float tapWord( vec2 p ) {
+float tapSign( vec2 c ) {
+	vec2 p = vec2( c.x - 10.0, 38.0 - c.y ) * 1.13;
 	float d = min( tapSeg( p, vec2( 0.0, 30.0 ), vec2( 22.0, 30.0 ) ), tapSeg( p, vec2( 11.0, 30.0 ), vec2( 11.0, 0.0 ) ) );
 	d = min( d, min( tapSeg( p, vec2( 28.0, 0.0 ), vec2( 40.0, 30.0 ) ), tapSeg( p, vec2( 40.0, 30.0 ), vec2( 52.0, 0.0 ) ) ) );
 	d = min( d, tapSeg( p, vec2( 33.0, 10.0 ), vec2( 47.0, 10.0 ) ) );
@@ -45,6 +47,23 @@ float tapWord( vec2 p ) {
 	d = min( d, tapSeg( p, vec2( 93.0, 4.0 ), vec2( 116.0, 28.0 ) ) );
 	return min( d, min( tapSeg( p, vec2( 99.0, 28.0 ), vec2( 116.0, 28.0 ) ), tapSeg( p, vec2( 116.0, 28.0 ), vec2( 116.0, 11.0 ) ) ) );
 }`;
+// a pointer as a computer has it, its tip in five short strokes that jump out as it presses, every 1.6 s (twice in the 3.2 by the spawn)
+const CLICK = `
+uniform float uTapT;
+float tapSign( vec2 c ) {
+	float s = mod( uTapT, 1.6 ), press = smoothstep( 0.4, 0.52, s ) * ( 1.0 - smoothstep( 0.6, 0.85, s ) ), out1 = smoothstep( 0.5, 0.62, s ) * ( 1.0 - smoothstep( 0.8, 1.2, s ) );
+	vec2 q = c - vec2( 45.0, 27.0 ), p = q * ( 1.0 + 0.16 * press );
+	float d = max( - p.x, max( dot( p, vec2( 0.7071, - 0.7071 ) ), dot( p - vec2( 0.0, 36.0 ), vec2( 0.3827, 0.9239 ) ) ) );
+	d = min( d, tapSeg( p, vec2( 9.0, 24.0 ), vec2( 15.5, 39.0 ) ) - 3.4 ) + 2.4;
+	float r = 9.0 + 3.0 * out1, e = r + 7.0 + 2.0 * out1;
+	d = min( d, min( tapSeg( q, vec2( - r, 0.0 ), vec2( - e, 0.0 ) ), tapSeg( q, vec2( 0.0, - r ), vec2( 0.0, - e ) ) ) );
+	d = min( d, tapSeg( q, vec2( - 0.7071 * r ), vec2( - 0.7071 * e ) ) );
+	return min( d, min( tapSeg( q, vec2( - 0.7071, 0.7071 ) * r, vec2( - 0.7071, 0.7071 ) * e ), tapSeg( q, vec2( 0.7071, - 0.7071 ) * r, vec2( 0.7071, - 0.7071 ) * e ) ) );
+}`;
+const FRAG = `
+varying vec3 vTap;
+float tapSeg( vec2 p, vec2 a, vec2 b ) { p -= a; b -= a; return length( p - b * clamp( dot( p, b ) / dot( b, b ), 0.0, 1.0 ) ); }
+${TOUCH ? TAP : CLICK}`;
 const FRAG_AT = `
 vec2 tq = vec2( vMapUv.x, 1.0 - vMapUv.y ) * 1024.0;
 float tw = max( fwidth( tq.x ), fwidth( tq.y ) );
@@ -83,7 +102,7 @@ if ( vTap.z > 0.5 ) {
 		float tip = 30.0 * vTap.y * pow( clamp( s < 0.74 ? s / 0.74 : ( 1.0 - s ) / 0.26, 0.0, 1.0 ), 0.8 );
 		if ( over < 0.0 ) {
 			vec3 b = tTeal * ( 0.62 + 0.38 * smoothstep( 0.0, 16.0, - over ) );
-			b = mix( b, vec3( 1.15 ), smoothstep( 2.9 + aw, 2.9 - aw, tapWord( vec2( c.x - 10.0, 38.0 - c.y ) * 1.13 ) ) );
+			b = mix( b, vec3( 1.15 ), smoothstep( 2.9 + aw, 2.9 - aw, tapSign( c ) ) );
 			diffuseColor.rgb = b;
 		} else if ( s > 0.0 && s < 1.0 ) {
 			diffuseColor.rgb *= 1.0 - 0.42 * smoothstep( 16.0, 0.0, over - tip ) * smoothstep( 0.0, 10.0, tip );

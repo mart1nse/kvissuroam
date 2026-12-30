@@ -3596,6 +3596,13 @@ along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, a
   is to stay is a line in `STAY` there. At Biķernieki it is a weight by name in `src/world/riga/bikloose.js`; what has none is a wall to `tools/bikernieki-test.mjs`.
 - `node --import ./tools/draw-nothing.mjs tools/loose/drive-test.mjs city=riga|helsinki [at=x,z] [touch]` (dev server, a minute for two spots) drives at each: it falls, comes to rest lying, and lies there still after the car was away.
 
+## Nothing hangs over the ground (30 Dec 2026)
+Martin, with four pictures from Helsinki: "Some fences barriers and bollards low poles hanging in the air".
+- A height asked once for a whole ring, row or fence hangs where the ground falls away from it: each post asks `M.ground` at its own place. The laser saw a statue's own base as ground, so never take a square's height at its statue. A wall's list of
+  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now.
+- After a bake of any place: `<venv python> tools/bake/floating.py hel|hml|riga|tln|tartu|rpl <place>` (some seconds; numpy and bpy). It names what ends in the air or has no back, with a view for `tools/hel/shots.mjs`: look before mending, as most
+  of what it names in a whole city hangs in life too or stands on a floor the camera is under.
+
 ## Tyre tracks on grass, every city (29 Dec 2026)
 Martin, with six photographs: "rethink tracks on grass. have a lot of variety which is natural if the car is a bit more light, if it bounces down, if it is sideways, if it is straight. make it different avery x meters, fade
 them together". `src/skidmarks.js`: `turfOf` works out what each wheel did there (its weight in a bend, under brakes and over a hop, spin or sideways slide, a landing with its rebound, how soft and dry the ground is just there),

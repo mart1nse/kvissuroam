@@ -290,9 +290,10 @@ class Turn:
 
 
 # ---------------------------------------------------------------- granite: walls that hold a terrace, flights of steps
-def granite_wall(S, k, pts, top, col=RED_GRANITE, foot=None, part='ashlar', t=0.5, coping=0.28, over=0.08, inner=None, solid=True, deep=0.6, cc=None, low=None):
+def granite_wall(S, k, pts, top, col=RED_GRANITE, foot=None, part='ashlar', t=0.5, coping=0.28, over=0.08, inner=None, solid=True, deep=0.6, cc=None, low=None, behind=True):
     """A wall of cut stone along points (x, z), outside to the left of the way it goes seen from above with z down (as Turn.mould): its face from the ground
-    up to `top` (a height, or one a point), a coping `t` wide on it; `inner`: the floor behind it, whose side is drawn down to there too."""
+    up to `top` (a height, or one a point), a coping `t` wide on it; its back goes down into the ground behind it, or to `inner`, the
+    floor laid there, whichever is lower (`behind=False`: nobody ever gets to see it, a floor lies against its top); without one its top hung in the air, seen from there."""
     T = top if isinstance(top, (list, tuple)) else [top] * len(pts); foot = foot or (lambda x, z: M.ground(x, z)); cc = cc or dim(col, 1.08)
     for (a, ta), (b, tb) in zip(zip(pts, T), zip(pts[1:], T[1:])):
         L = math.hypot(b[0] - a[0], b[1] - a[1]); d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); o = (-d[1], d[0]); n = max(1, round(L / 4.0)); A = S.uv(a)
@@ -304,7 +305,9 @@ def granite_wall(S, k, pts, top, col=RED_GRANITE, foot=None, part='ashlar', t=0.
             k.face(part, [q(s0, 0, g0), q(s1, 0, g1), q(s1, 0, m1), q(s0, 0, m0)], dim(col, 0.82 * tone), (*o, 0)); k.face(part, [q(s0, 0, m0), q(s1, 0, m1), q(s1, 0, h1), q(s0, 0, h0)], dim(col, tone), (*o, 0))
             for w, sg in ((over, 1), (-t - over, -1)): k.face('stone', [q(s0, w, h0), q(s1, w, h1), q(s1, w, h1 + coping), q(s0, w, h0 + coping)], cc, (o[0] * sg, o[1] * sg, 0))
             k.face('stone', [q(s0, over, h0 + coping), q(s1, over, h1 + coping), q(s1, -t - over, h1 + coping), q(s0, -t - over, h0 + coping)], cc, (0, 0, 1)); k.face('stone', [q(s0, 0, h0), q(s1, 0, h1), q(s1, over, h1), q(s0, over, h0)], dim(cc, 0.8), (0, 0, -1))
-            if inner is not None: k.face(part, [q(s0, -t, inner - 0.2), q(s1, -t, inner - 0.2), q(s1, -t, h1), q(s0, -t, h0)], dim(col, 0.94), (-o[0], -o[1], 0))
+            b0, b1 = (min(M.ground(a[0] + d[0] * s - o[0] * (t + e), a[1] + d[1] * s - o[1] * (t + e)) for e in (0.05, 0.8)) - 0.3 for s in (s0, s1))
+            if inner is not None: b0, b1 = min(b0, inner - 0.2), min(b1, inner - 0.2)
+            if behind and (b0 < h0 or b1 < h1): k.face(part, [q(s0, -t, min(b0, h0)), q(s1, -t, min(b1, h1)), q(s1, -t, h1), q(s0, -t, h0)], dim(col, 0.94), (-o[0], -o[1], 0)); k.face('stone', [q(s0, -t, h0), q(s1, -t, h1), q(s1, -t - over, h1), q(s0, -t - over, h0)], dim(cc, 0.8), (0, 0, -1))
         for s, sg in ((0, -1), (L, 1)): k.face('stone', [q(s, over, tp(s) - coping), q(s, -t - over, tp(s) - coping), q(s, -t - over, tp(s)), q(s, over, tp(s))], cc, (d[0] * sg, d[1] * sg, 0))
         if solid: S.wall((a[0] - o[0] * t / 2, a[1] - o[1] * t / 2), (b[0] - o[0] * t / 2, b[1] - o[1] * t / 2), top=max(ta, tb), low=low, half=t / 2)
 

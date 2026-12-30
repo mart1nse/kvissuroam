@@ -164,7 +164,7 @@ export const CARS = {
     cdA: 0.285 * 2.12,
     drive: 'fwd',
     abs: 0.8,                   // Bosch ABS 5.3
-    dpfSmoke: true,             // black smoke on throttle, and soot building up on the tailgate (see smoke.js)
+    dpfSmoke: 1,                // black smoke on throttle (1 the most, a share of it on another diesel), and soot building up on the tailgate (see smoke.js)
     exhaust: { x: -0.42, y: 0.27, back: 0.99 },   // tailpipe: left, under the bumper, behind the rear axle
     engine: {
       type: 'ice',
@@ -766,6 +766,7 @@ export const CARS = {
     tc: 1,                      // DSC: holds the tyres at their grip limit while the wheel is straight
     tcSlip: 2,                  // ...its DTC button pressed: floored on the move the rears may spin up a little
     abs: 0.8,
+    dpfSmoke: 0.4,              // black smoke on throttle, two fifths of the Passat's (Martin, 30 Dec 2026: "about 40% of what the passat puts out")
     exhaust: { x: -0.44, y: 0.29, back: 1.05, twin: true },   // twin tips side by side, on the left
     engine: {
       type: 'ice',

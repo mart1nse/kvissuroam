@@ -11,7 +11,7 @@ import { rxRules } from './rxrules.js';
 export const BIKRX_LAP_MIN = 26500;
 // the inside of each bend by course point (left 1, right -1), read off the course's own line
 export const BIKRX_BENDS = [[96, 118, 1], [126, 152, -1], [280, 316, 1], [432, 486, 1], [506, 584, -1], [608, 628, 1], [788, 856, 1], [922, 962, -1], [1056, 1086, -1], [1132, 1240, 1]];
-export const BIKRX_RX = rxRules(RX, { lapMin: BIKRX_LAP_MIN, bends: BIKRX_BENDS, wheels: { free: 0.5, step: 1 }, spawn: RX.spawn, finOutL: 1.5, finOutR: 1.5 });
+export const BIKRX_RX = rxRules(RX, { lapMin: BIKRX_LAP_MIN, bends: BIKRX_BENDS, wheels: { free: 0.5, step: 1 }, spawn: RX.spawn, spawnAhead: 8, finOutL: 1.5, finOutR: 1.5 });
 
 // Whether a car at x, z looks the way the rallycross goes, on it or a step beside it. The two tracks of Biķernieki share the start line and some 200 m of
 // road, driven the opposite ways, so the way a car looks says which of them it is on (the online list's tag on the page and in the room: worker/index.js)

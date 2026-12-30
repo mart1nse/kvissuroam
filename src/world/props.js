@@ -773,6 +773,8 @@ export function createProps(world, opts = {}) {
     }
     const corners = [];
     for (const X of [box.min.x, box.max.x]) for (const Y of [box.min.y, box.max.y]) for (const Z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(X - c.x, Y - c.y, Z - c.z));
+    // (what says itself where it touches the ground: a box round a thing that stands askew on the map is far wider than it, and a board came to rest on its edge)
+    if (e.feel) { corners.length = 0; for (const [u, y, v] of e.feel) corners.push(new THREE.Vector3(spanX(0, cs, sn, [u, v]) - c.x, y - c.y, spanZ(0, cs, sn, [u, v]) - c.z)); }
     // (a pole of another file's has its foot, its head and its arm's tip, not the wide box round them: that stood on its head on its arm)
     if (kind === GUEST && (sh || e.long)) {
       for (const q of corners) { q.x = Math.max(-0.12, Math.min(0.12, q.x + c.x)) - c.x; q.z = Math.max(-0.12, Math.min(0.12, q.z + c.z)) - c.z; }
@@ -1147,7 +1149,7 @@ export function createProps(world, opts = {}) {
   };
   attach.update = update;
   // a file's things that give way (`guests` above): `list` of { id, x, y, z, mass, reach, hide(), stands: [half its width, height], up: on a bridge,
-  // span: feet of its own as SPAN's, and sh (with cs, sn: which way its arm points) or make() and, for what is tall and thin, long }. The knocked ones among them lie where they came to
+  // span: feet of its own as SPAN's, and sh (with cs, sn: which way its arm points) or make() and, for what is tall and thin, long; feel: the corners it lies on, [along, up, through] }. The knocked ones among them lie where they came to
   // rest at once. Said again with the same key, or with no list, the ones before go
   attach.guests = (key, list) => {
     const old = guests.get(key);

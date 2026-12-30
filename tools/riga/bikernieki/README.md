@@ -104,6 +104,22 @@ and the belted one (`belttyres`, on this track alone; the circuit's stands firm)
 - Only a bay's front dents. What lies behind (`rxbankback`, one piece a run) is laid on the real ground by `outOf` in `bikgive.js` and ends in the turf's torn edge over the
   field. A bank's end is its own round piece (`rxbankend`), as high as the bank where they meet.
 
+### What stands beside both tracks, up close, and what falls
+
+Martin, 30 Dec 2026: "the track side elements ... redo them with high immersion and quality in blender. aim for the same realism as was with th erx inner corner tires and
+grass. also make the poles and flags and tents and other stuff be possibel to knock over".
+
+- Pictures first, shapes after: `blender/gear.py` (tent cloth, flags, worn paint, zinc, boards, a cabinet's door, lamps: one sheet for all, 4 minutes, then
+  `tools/bake/leaf-small.py`) and `blender/rxcloth.py` (the printed cloths, hung and creased), both rendered by `studio.py`. Nearly all of the sheet is pale: a corner's
+  colour paints it, so a new colour needs no picture.
+- `blender/dress.py` lays that sheet on a model: every plain painted, wooden, zinc or concrete face finds its row by its paint's name and its size, so a new thing in
+  `bik.py` or `rxthings.py` needs nothing more than the usual paints. All of it wears the turf's kind of paint (`askGear` in `src/world/riga/bikturf.js`), one program.
+- What falls is its weight by name in `src/world/riga/bikloose.js`. One with boxes of its own in the plan (a tent's legs, a cage, a booth, a year board) has them in
+  `FEET` there, and they go with it. `feelOf` in `biksides.js` says which box it lies on: its own, not the one along the map's axes, or a tent that stands askew comes to
+  rest on end and a board on its edge.
+- Firm on purpose: gantry, tower, masts, stands, the big screen, the lift, huts of concrete, containers, whatever hangs on a fence, and the wrapped blocks.
+- After a bake: `bikernieki-test` (`only=walls`, `rx`, `laps`), then `node --import ./tools/draw-nothing.mjs tools/loose/drive-test.mjs city=riga at=x,z`.
+
 ## Checks
 `node tools/bikernieki-test.mjs` (dev server; `only=road`, `only=walls from= to=`, `only=laps`, `only=rx`, side by side), `node tools/bikernieki-shots.mjs <dir> [views]`,
 `node tools/freeze-profile.cjs route=lap "q=riga=1&city=riga"` (and `touch`), `node tools/phone-lap-memory.cjs track=bikernieki`,
@@ -116,3 +132,9 @@ and a race of two players, `node --import ./tools/draw-nothing.mjs tools/riga-ci
 The sliders' values that Martin sent for the circuit on 29 Dec 2026 are `LINE` in `src/world/riga/biklook.js`; `src/placelook.js` lays them over the city's as
 the view comes within 600 m of the circuit's middle line, whole from 300 m (`?placelook=0` without, `?tune=1` shows the ones in force). A phone keeps its own
 car mirror (`PHONE_KEEPS`). `node tools/bik-look-test.mjs` (dev server) after a change.
+
+## Where a car is put (30 Dec 2026)
+
+Martin: "move speedway spawn back 50m, RX spawn back 100m. bikerniki circuit back 250m". Buttons, H, the garage's cards and the page's start: the circuit 294 m before its line (`spawn` 1680 of `bikernieki.json`,
+`lap.py`), the rallycross 154 m, ahead of its last hairpin (`SPAWN` in `rx/course.py`; it faces along the course, `spawnAhead` in `src/race/bikrxrules.js`), the speedway 97 m, in its south bend (`SPAWN_M` in
+`../speedway/course.py`). The road is some 9 m wide at the circuit's, so its spare spots go back along the lap only, none beside it (`startSlots` in `src/main.js`).

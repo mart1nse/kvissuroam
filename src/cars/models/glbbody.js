@@ -212,7 +212,7 @@ export function useGlbBody(car, file, opts = {}) {
     // the pieces as they are worn: the lamps' materials each car's own (car.lit), and all of them the player's own car's, which alone takes the
     // contact shading (car.ownAO, set by setCar in main.js; src/cars/carao.js), so other cars' materials never read the shapes' corners for it.
     // Marked for it from the start, over corners that say none until they are baked below: one program each, not one now and another then
-    const own = !!car.ownAO, name = `${car.group.name}_glb`;
+    const steers = new Set(Object.values(car.wheels).map((w) => w.steer)), own = !!car.ownAO, name = `${car.group.name}_glb`;
     const pieces = meshes.map((src) => {
       const mine = own || !!src.material.userData.lit, m = scanMesh(src.geometry, mine ? src.material.clone() : src.material), g = src.geometry;
       if (mine) delete m.material.userData.glb;                  // (freed with the car)
@@ -226,25 +226,41 @@ export function useGlbBody(car, file, opts = {}) {
     // (the player's own car stands in the picture already: on a computer its scan's programs are built before the stand-in goes, or the drawing
     // that first shows the scan waits for them, 3 s and more for each on Windows; 26 Dec 2026, /stats. A minute at most. And while somebody
     // drives the stand-in stays until the warmer lets the scan in, so no moment is without a body)
-    const asked = own ? askFor(pieces) : null;
+    const asked = own ? askFor(pieces) : null, wells = {};
+    const out = (k, w) => (wheelOut ? Math.sign(w.steer.position.x) * (k[0] === 'f' ? wheelOut.front : wheelOut.rear) : 0);
+    const well = (w, dx) => { const p = w.steer.position.clone(); p.x += dx; p.y += lower - (w.steer.userData.susY || 0); return archLiner(meshes, p, liner, p.y + (liner.gap ?? 0.035)); };   // (where the wheel stands at rest: src/cars/suspension.js)
+    // The own car's contact shading (once a kind: the scan's own picture has some, so less of it) and its wheel wells are worked out while its
+    // programs are being built, before the scan is shown: after them an old laptop had it all on the road, 133 ms at once in Toomemägi's
+    // first corner (Martin, 30 Dec 2026). For the first step, which looks at the car, the scan stands in it and the stand-in does not.
+    if (own) {
+      yield 'wait';                                              // (into the queue, a step a frame, in the garage too)
+      if (!meshes[0].geometry.userData.aoBaked) {
+        const hid = standIn.filter((o) => !steers.has(o) && o.visible), ws = Object.entries(car.wheels), at = ws.map(([, w]) => w.steer.position.x);
+        const steps = bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === name, gain: 0.6, late: () => jobs.late() });
+        for (const o of hid) o.visible = false;
+        ws.forEach(([k, w]) => { w.steer.position.x += out(k, w); });
+        car.group.add(...pieces);
+        steps.next();
+        car.group.remove(...pieces);
+        ws.forEach(([, w], i) => { w.steer.position.x = at[i]; });
+        for (const o of hid) o.visible = true;
+        yield;
+        yield* steps;
+        meshes[0].geometry.userData.aoBaked = true;
+      }
+      if (liner) for (const [k, w] of Object.entries(car.wheels)) { yield; wells[k] = yield* well(w, out(k, w)); }
+    }
     if (asked && warm.swaps(car.group)) for (const t0 = performance.now(); !asked.done && performance.now() - t0 < 60000;) yield 'wait';
     car.group.add(...pieces);
     for (let k = 0; k < 240 && pieces.some((m) => warm.holding(m)); k++) yield 'wait';
-    if (wheelOut) for (const [k, w] of Object.entries(car.wheels)) w.steer.position.x += Math.sign(w.steer.position.x) * (k[0] === 'f' ? wheelOut.front : wheelOut.rear);
-    const keep = new Set(Object.values(car.wheels).map((w) => w.steer));
-    for (const o of standIn) if (!keep.has(o)) { o.visible = false; o.userData.under = true; }     // (never drawn again: no programs made for it, src/warm.js)
+    for (const [k, w] of Object.entries(car.wheels)) w.steer.position.x += out(k, w);
+    for (const o of standIn) if (!steers.has(o)) { o.visible = false; o.userData.under = true; }     // (never drawn again: no programs made for it, src/warm.js)
     car.glbLoaded = true;
     meshes.forEach((src, i) => {
       if (src.material.userData.lit) car.lit[LIT_AS[src.material.name] || 'glb'] = pieces[i].material;
       car.triangles = (car.triangles || 0) + src.geometry.index.count / 3;
     });
     car.setLights();
-    // (its contact shading, once a kind: the scan's own picture has some, so less of it)
-    if (own && meshes.length && !meshes[0].geometry.userData.aoBaked) {
-      const steps = bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === name, gain: 0.6 });
-      for (;;) { if (steps.next().done) break; if (jobs.late()) yield; }
-      meshes[0].geometry.userData.aoBaked = true;
-    }
     if (onLoad) {
       yield 'frame';
       const more = onLoad(meshes, car);
@@ -252,10 +268,9 @@ export function useGlbBody(car, file, opts = {}) {
     }
     // dark wheel wells: the scan has no arch liners, so without these you would see through the car.
     // Each liner is shaped to the arch: rays from the hub find the bodywork, so it never pokes through.
-    if (liner) for (const w of Object.values(car.wheels)) {
-      yield 'frame';
-      const p = w.steer.position.clone(); p.y += lower - (w.steer.userData.susY || 0);   // (where the wheel stands at rest: src/cars/suspension.js)
-      const l = yield* archLiner(meshes, p, liner, p.y + (liner.gap ?? 0.035)); l.position.y = -lower;
+    if (liner) for (const [k, w] of Object.entries(car.wheels)) {
+      if (!wells[k]) yield 'frame';
+      const l = wells[k] || (yield* well(w, 0)); l.position.y = -lower;
       car.group.add(l);
     }
     if (car.ownAO) { aoFill(car.group); carAOBox(car.group); }

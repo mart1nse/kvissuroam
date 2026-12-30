@@ -171,6 +171,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   - What draws there is a process of its own that holds the 3D's pictures, lists and programs and the page's own layers together, and iOS ends it at some 300 MB, whatever the page itself holds ("card" in `dth`;
     [measured on an iPhone 13](https://andersonmancini.dev/blog/endurance-racing-iphone-gpu-memory); 28 Dec 2026). So a program's two texts go once it is made (`src/shadertexts.js`): three.js leaves them hanging on it for
     good, 10 MB of text on the page and 15 MB of Chrome's graphics process for the 159 programs of a drive in Tartu. The dev server and `?shadercheck=1` keep them.
+  - A place made of hundreds of small pieces puts their lists on shared ones on phones (30 Dec 2026, Martin: "iphone 13 restarts in riga"; `createShelf(group, on)` in `src/world/shelf.js`; `?shelf=0`): `on.add(piece)` in the place of
+    `group.add`, `yield* on.flush()` between a build's parts. Each list is an object of its own to an iPhone's card, with room round it: Biķernieki had 6,760 of them where Tartu's centre has 1,800, and has 2,900 since, the picture the same.
+    Only for what stands as long as the page does and is never written again. A phone packs such a place's own opaque pictures too, on the page: `yield* packedPhoto(map)` in `src/world/packfront.js`.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
   - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
     that is left, whole, for the way back to it, with the game's connection open too: from Tartu's garage onto the road at Audru 1,630 MB before, 1,150 since. `dth` says `n2` and on for a page after others.
@@ -1073,6 +1076,9 @@ drawn, whatever each holds. For every city:
   And what draws the scene once more in a frame (the car's look round, the water's mirror) waits for a frame with room for it, 20 and 8 frames at most (`createTurn` there,
   `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
+- What the player's own car still needs once its scan is there (its contact shading, its wheel wells) is worked out while its programs are being built, before the scan is shown (`put` in `src/cars/models/glbbody.js`; 30 Dec 2026, Martin's
+  T440s in Toomemägi's first corner: "a few very long hitches", 133 and 100 ms of "scanned car body"): Windows builds them for longer than DRIVE's bar waits, and whatever comes after that wait is done on the road.
+  The garage says in small words over DRIVE that the graphics are turned well down there (`src/garagemap/lownote.js`; `?lownote=1`): computers alone, never for LOW picked by hand.
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
 - Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, 30 frames a second, every frame prepared whole; a part of the perf check,
   `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
@@ -2150,9 +2156,9 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
   car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 50 times (`lens`), and a long one
   has a blur of its own, sharp at what stands in the picture's middle (`tele`, `sight`; `look.focus(d, t)`), whatever the look's LENS BLUR. It lands by `drone.land(true)` for whatever takes the car or the view
   (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
-- O sends it up and P fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
+- 7 sends it up and 8 fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
   the drone goes along with the car from where it hung, over or nearer past a house between them, and the car is driven, so `body` is null and `drone.flying` false while `drone.on` is true: what asks whether the car's keys are its own
-  asks `flying`. OPTIONS are on I since then. P is the drag strip's practice on the strip, and anywhere in a visit in which the drone has not been up.
+  asks `flying`. O is the options, P the drag strip's practice, as before the drone.
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
@@ -3312,6 +3318,8 @@ the sources, the tools in order and the checks.
   They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
+- What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on
+  by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
@@ -3390,6 +3398,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   evening, at Ahvenisto: "they trail behind the car in a patchy way"): a tyre's foot is as far off as the road that comes out from behind it, so
   no rule of distances told them apart, and its shade stayed behind as pairs of dark squares, the car's outline faint round them.
   A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
+  On stairs the steps beside a car stand out of the road's plane under it and passed for the car's own, without shade, a pale frame round it (30 Dec 2026, Martin, Helsinki's cathedral steps). Where the
+  ground under it is steeper than any street (`STAIRS` in `src/main.js`, 17 %) what is low and outside body and tyres is the ground's (`besideCar` in `src/temporal.js`); elsewhere nothing of that runs.
   And what lies on the road is the road's however a car leans (24 Dec 2026; he, of a Murciélago at 83 km/h in a Toomemägi bend: "Stepped shadows on
   higher speeds"): a car's box leans with it and held a strip of the road, which was moved along with the car and stayed behind as darker patches
   with straight edges, one a frame's way long. The road under each car is a plane of its own now (`roadUnder` in `src/main.js`, `uCarRoad`). And

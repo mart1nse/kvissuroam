@@ -6,6 +6,7 @@
 // stands once is merged by squares of ground, a fine lot near the car and a plain one from afar, one of the two drawn.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { packedPhoto } from '../packfront.js';
 import { DATA } from '../../city.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
@@ -109,6 +110,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     while (!t.done) yield 'wait';
     if (!t.map) continue;
     t.map.anisotropy = phone ? 2 : 8;
+    if (phone) { t.map = yield* packedPhoto(t.map); yield 'frame'; }
     for (const p of t.parts) ownPicture(p, t.map);
     jobs.upload(t.map);
     yield;
@@ -143,9 +145,10 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     made.forEach((m, i) => { if (i) ball.union(m.geometry.boundingSphere); else ball.copy(m.geometry.boundingSphere); });
     for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
     if (l.loose.size) world?.giveWay?.(`bikernieki ${l.key}`, [...new Set(l.loose.values())].map(loose));
+    yield* group.flush(4);
     yield;
   }
-  for (const p of places) yield* p.build(group, M, h);       // (what a car moves: biktyres.js, bikgive.js)
+  for (const p of places) yield* p.build(group.real, M, h);       // (what a car moves: biktyres.js, bikgive.js)
   // ---- the runs: a list a model, a run's bays in turn, each leaned along the ground
   const lists = new Map(), put = (name, e) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push(e); };
   let no = 0;
@@ -185,6 +188,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
       for (const m of F) ball.union(m.boundingSphere);
       for (const m of F) { m.boundingSphere = ball; if (m.userData.beyond) m.userData.casts = true; group.add(m); }
     }
+    yield* group.flush(4);
     yield;
   }
 }

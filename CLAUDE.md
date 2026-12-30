@@ -171,6 +171,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   - What draws there is a process of its own that holds the 3D's pictures, lists and programs and the page's own layers together, and iOS ends it at some 300 MB, whatever the page itself holds ("card" in `dth`;
     [measured on an iPhone 13](https://andersonmancini.dev/blog/endurance-racing-iphone-gpu-memory); 28 Dec 2026). So a program's two texts go once it is made (`src/shadertexts.js`): three.js leaves them hanging on it for
     good, 10 MB of text on the page and 15 MB of Chrome's graphics process for the 159 programs of a drive in Tartu. The dev server and `?shadercheck=1` keep them.
+  - A place made of hundreds of small pieces puts their lists on shared ones on phones (30 Dec 2026, Martin: "iphone 13 restarts in riga"; `createShelf(group, on)` in `src/world/shelf.js`; `?shelf=0`): `on.add(piece)` in the place of
+    `group.add`, `yield* on.flush()` between a build's parts. Each list is an object of its own to an iPhone's card, with room round it: Biķernieki had 6,760 of them where Tartu's centre has 1,800, and has 2,900 since, the picture the same.
+    Only for what stands as long as the page does and is never written again. A phone packs such a place's own opaque pictures too, on the page: `yield* packedPhoto(map)` in `src/world/packfront.js`.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
   - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
     that is left, whole, for the way back to it, with the game's connection open too: from Tartu's garage onto the road at Audru 1,630 MB before, 1,150 since. `dth` says `n2` and on for a page after others.
@@ -3395,6 +3398,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   evening, at Ahvenisto: "they trail behind the car in a patchy way"): a tyre's foot is as far off as the road that comes out from behind it, so
   no rule of distances told them apart, and its shade stayed behind as pairs of dark squares, the car's outline faint round them.
   A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
+  On stairs the steps beside a car stand out of the road's plane under it and passed for the car's own, without shade, a pale frame round it (30 Dec 2026, Martin, Helsinki's cathedral steps). Where the
+  ground under it is steeper than any street (`STAIRS` in `src/main.js`, 17 %) what is low and outside body and tyres is the ground's (`besideCar` in `src/temporal.js`); elsewhere nothing of that runs.
   And what lies on the road is the road's however a car leans (24 Dec 2026; he, of a Murciélago at 83 km/h in a Toomemägi bend: "Stepped shadows on
   higher speeds"): a car's box leans with it and held a strip of the road, which was moved along with the car and stayed behind as darker patches
   with straight edges, one a frame's way long. The road under each car is a plane of its own now (`roadUnder` in `src/main.js`, `uCarRoad`). And

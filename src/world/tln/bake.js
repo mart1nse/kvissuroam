@@ -211,7 +211,7 @@ export const settle = (m, { shadows = false, within = 0, beyond = 0, name = '', 
   m.name = `${name} ${part}`.trim();
   if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();         // (a shape made in the game: a phone has no corners to ask later)
   cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv', ...(m.geometry.attributes.aPane ? ['aPane', 'aRoom'] : []), ...(m.geometry.attributes.uv1 ? ['uv1'] : [])]);
-  if (!cut) cardOnlyIndex(m.geometry);                          // (cut: a car may knock things out of it, src/world/loosecut.js)
+  if (cut) m.userData.cut = true; else cardOnlyIndex(m.geometry);                          // (cut: a car may knock things out of it, src/world/loosecut.js)
   m.updateMatrix(); m.matrixAutoUpdate = false;
   return m;
 };

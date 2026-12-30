@@ -30,6 +30,14 @@ const ROAD = 0.04, KERB = 0.2;    // m over the road under a car: what is lower 
 // and stayed behind on the road as a darker, smoother patch with straight edges, one a frame's way long: "stepped shadows
 // on higher speeds" (Martin, 24 Dec 2026). So the road under each car is said as a plane of its own (uCarRoad, in the
 // car's space), and what lies on it is never the car's, however the car leans.
+//
+// And on stairs (Martin, 30 Dec 2026, of the great steps before Helsinki's cathedral: "shade when driving up stairs"): each step stands out of
+// that plane and its front faces the car, so the steps inside the box, a hand's breadth round the body, passed for the car's own, went along
+// with it and had no shade: a pale frame round the car. So where the ground under the car is as steep as stairs are (no street is), what is
+// low and stands outside the body and its tyres is the ground's (`besideCar`, the corner shade's too; `uCarWide`: how far out those reach, 0 off stairs).
+export const BESIDE = /* glsl */ `
+bool besideCar(vec3 c, float wide, float hl) { return wide > 0.0 && c.y < 0.3 && (abs(c.x) > wide || abs(c.z) > hl - 0.1); }      // (0.1: a bumper reaches some 0.33 m past the length, the box 0.45)
+`;
 const WAS = /* glsl */ `
 uniform mat4 uWas;            // the camera's space to the screen of the frame before
 uniform vec4 uGround;         // the level plane under the camera, in the camera's space
@@ -37,6 +45,8 @@ uniform int uCars;
 uniform mat4 uCarIn[${CARS}], uCarWas[${CARS}];
 uniform vec3 uCarLo[${CARS}], uCarHi[${CARS}];
 uniform vec4 uCarRoad[${CARS}];
+uniform float uCarWide[${CARS}];
+${BESIDE}
 float onCar = 0.0;            // (1 where the point last asked for is a car's)
 vec3 spot(ivec2 q) {          // the place, in the camera's space, a texel of the frame shows
   float z = texelFetch(tDepth, clamp(q, ivec2(0), ivec2(uSize) - 1), 0).r;
@@ -59,6 +69,7 @@ vec4 wasAt(vec3 v, float z, ivec2 q) {      // (q: the texel v was read from)
     if (any(lessThan(c, uCarLo[i])) || any(greaterThan(c, uCarHi[i]))) continue;
     float up = dot(uCarRoad[i], vec4(c, 1.0));
     if (up < ${ROAD.toFixed(2)} || (up < ${KERB.toFixed(2)} && dot(faceAt(q, spot(q)), uGround.xyz) > 0.8)) continue;
+    if (besideCar(c, uCarWide[i], uCarHi[i].z)) continue;
     onCar = 1.0;
     return uCarWas[i] * vec4(c, 1.0);
   }
@@ -369,17 +380,17 @@ export function createTemporal({ five = false, corners = false, deep = false, la
     uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uSeed: { value: 0 },
     uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
     tLamp: { value: null }, uLamp: { value: new THREE.Vector4() }, uLampAt: { value: new THREE.Vector4() },
-    tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uSoak: { value: 0 }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
+    tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uSoak: { value: 0 }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) }, uCarWide: { value: new Float32Array(CARS) },
     ...(beams ? beams.uniforms() : {}),
   };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(soaked ? { SOAKED: '' } : {}), ...(beams ? { CARLIT: '', ...beams.defines } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const corner = corners ? createCorner({ phone: five, deep, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
+  const corner = corners ? createCorner({ phone: five, deep, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad, uCarWide: u.uCarWide } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;
   let e8 = 0, e9 = 0, W = 4, H = 4;
   const proj = new THREE.Matrix4(), projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), placeWas = new THREE.Vector3(), place = new THREE.Vector3();
   // what moves on its own: the object, its box in its own space (lo, hi) and the road under it (a point of it and how much it
-  // rises a metre to the east and to the south: five figures), what its lamps throw (src/cars/carlights.js `beam`; none: nothing), and each one's place in the last frame
+  // rises a metre to the east and to the south: five figures; and on stairs how far out its tyres reach), what its lamps throw (src/cars/carlights.js `beam`; none: nothing), and each one's place in the last frame
   const movers = [], stood = new WeakMap(), ball = new THREE.Vector4();
   // the part of the screen the first n cars were in in the frame before, each as a ball round its box (none: nowhere)
   function wasIn(n) {
@@ -452,6 +463,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
           // (how high a point of the car's space stands over that road, as a plane)
           const r = movers[i + 3], a = -r[3], b = -r[4];
           u.uCarRoad.value[n].set(a * e[0] + e[1] + b * e[2], a * e[4] + e[5] + b * e[6], a * e[8] + e[9] + b * e[10], a * (e[12] - r[0]) + e[13] - r[1] + b * (e[14] - r[2]));
+          u.uCarWide.value[n] = r[5] || 0;
           if (beams) deep = Math.max(deep, beams.put(u, n, movers[i + 4], s.m, w, camera.matrixWorldInverse, proj));
           n++;
         }

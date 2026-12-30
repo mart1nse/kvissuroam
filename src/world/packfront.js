@@ -132,6 +132,27 @@ export function* canvasPage(cv) {
   return tex;
 }
 
+// packedPhoto: an opaque picture file's texture packed the same way for a phone's card (`map = yield* packedPhoto(map)`; its unpacked one goes), on its way there in a
+// frame of its own. As it was where nothing is packed, on a computer, or where the picture has a side that is no multiple of 4 (Martin, 30 Dec 2026: "iphone 13 restarts in riga")
+export function* packedPhoto(map) {
+  const im = map?.image, w = im?.width, h = im?.height;
+  if (!pack || kind !== 'etc2' || !(w > 0) || w % 4 || h % 4) return map;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  if (!map.flipY) { c.translate(0, h); c.scale(1, -1); }           // (the worker stores the rows bottom first)
+  c.drawImage(im, 0, 0);
+  yield;
+  const got = yield* packPage(cv);
+  while (got.tex === undefined) yield 'wait';
+  cv.width = cv.height = 0;
+  const tex = got.tex;
+  if (!tex) return map;
+  tex.name = map.name; tex.wrapS = map.wrapS; tex.wrapT = map.wrapT; tex.anisotropy = map.anisotropy; tex.colorSpace = map.colorSpace;
+  map.dispose(); map.image = null;
+  return tex;
+}
+
 function packed(levels, w, h) {
   const tex = new THREE.CompressedTexture(levels.map((l) => ({ data: l.data, width: l.width, height: l.height })), w, h, kind === 'etc2' ? THREE.RGB_ETC2_Format : THREE.RGB_S3TC_DXT1_Format);
   tex.colorSpace = THREE.SRGBColorSpace;

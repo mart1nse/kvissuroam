@@ -5405,7 +5405,7 @@ function place(pose, keep = false) {
   ways?.put(keep ? 'same' : '');
   if (!keep) { veloAt = -1e9; veloRedo = false; }  // (H goes back to the velodrome only from a drive that was on it; R keeps it)
   watch?.stop();                                   // (put somewhere: back in your own car)
-  drone?.land(true);
+  if (!(keep && drone?.stays)) drone?.land(true);  // (R with the camera left standing: it goes on standing)
   recNote.hide();                                  // (and the other city's record pill goes)
   const moved = Math.hypot(car.x - pose.x, car.z - pose.z);
   placedAt = performance.now();
@@ -6599,8 +6599,11 @@ function droneMay() {
 if (drone) {
   const up = unlessMap(() => drone.start(world, car, camYaw));
   // 8 from the car: the shot as it was fixed last in this visit
-  const again = unlessMap(() => { if (mode !== 'drive') return; if (drone.shot) drone.again(world, car); else hud.note('7 FLIES THE DRONE, THEN 8 FIXES ITS SHOT', 2400); });
-  for (const pad of ['Digit', 'Numpad']) { input.on(pad + 7, up); input.on(pad + 8, again); }
+  const again = unlessMap(() => { if (mode !== 'drive') return; if (drone.shot) drone.again(world, car); else hud.note('7 FLIES THE DRONE, THEN 8 LETS IT FOLLOW', 2400); });
+  // 9 from the car: the camera where it was left standing last
+  const back = unlessMap(() => { if (mode !== 'drive') return; if (drone.spot) drone.backTo(world, car); else hud.note('7 FLIES THE DRONE, THEN 9 LEAVES IT THERE', 2400); });
+  for (const pad of ['Digit', 'Numpad']) { input.on(pad + 7, up); input.on(pad + 8, again); input.on(pad + 9, back); }
+  input.on('KeyD', unlessMap(() => { if (!input.wasd) drone.start(world, car, camYaw); }));
 }
 // (what a race, a stage or a drag run takes the car for brings the view back to it)
 function droneFrame(dt, rawDt) {
@@ -6886,6 +6889,23 @@ function skipRefresh(ts, every, per, capMs = 0, screen = per) {
   return false;
 }
 let crawl = 4;                              // frames in a row that took over 0.2 s (a crawl until the first quick frame: the start's own work is done at once)
+// The drone's camera left standing (9, src/drone.js) and the car driven far from it: what is laid finely near the view stays with the camera, but a hand-made
+// place the car comes to is built there too, or it would drive through its walls. One place a frame, all of them once each 120 m of the car's way (a lap's worn
+// line lets go of what the camera is far from: asked all the time it would be built and thrown away again and again); the camera's word is the last.
+let byCarAt = -1, byCarX = 1e9, byCarZ = 1e9, NEAR_VIEW = null;
+function placesByCar(FD) {
+  if ((FD.x - car.x) ** 2 + (FD.z - car.z) ** 2 < 200 * 200) return;
+  if (byCarAt < 0) {
+    if ((byCarX - car.x) ** 2 + (byCarZ - car.z) ** 2 < 120 * 120) return;
+    byCarX = car.x; byCarZ = car.z; byCarAt = PLACES.length;
+  }
+  NEAR_VIEW ||= new Set([helTunnels, pave, roadWear, tartuParts, hmlParts, rigaParts, rigaOld, rigaTimber, rigaPetals, alive, nature, prnYards, prnGreens, hmlWalks, tartuKerbs, trackWoods, helRails, tapaRails, centreMarks, fuel, stores]);
+  const P = PLACES[--byCarAt];
+  if (!P || NEAR_VIEW.has(P)) return;
+  pastel.on = !TARTU && P !== velodroom && P !== linnahallGate;
+  jobs.place = true;
+  try { warmer.scope(() => { P.update(car); P.update(FD); }); } finally { pastel.on = jobs.place = false; }
+}
 let PLACES = null, placeAt = 0;             // the places that build on approach, and which one is asked first
 // For the freeze count in the stats (src/stats.js): when the game was last somewhere a long frame is not a
 // freeze a player feels while driving (garage, GETTING READY, a jump or reset, the city map or options open,
@@ -7466,13 +7486,14 @@ function frame(ts) {
     // has built (a long step), the others wait for later frames, and so does the queued work (src/jobs.js).
     // Three streets coming due in one frame used to be one freeze of their sum.
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
-    const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : FD || car;
+    const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : FD && !(drone.stays && (FD.x - car.x) ** 2 + (FD.z - car.z) ** 2 < 200 * 200) ? FD : car;
     if (!jobs.resting) {
       PLACES ||= RIGA ? [bikernieki, speedway, helRails, helStations, helQuays, rigaRiver, railLines, pave, roadWear, remaster, tartuParts, rigaParts, rigaOld, rigaTimber, rigaPetals, prnYards, prnGreens, trackWoods, nature, fuel, stores].filter(Boolean) : HEL ? [alive, thunder, stadiumTower, raketti, helMetro, skywheel, helRails, helStations, railLines, helTunnels, helQuays, pave, roadWear, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, nature, fuel, stores].filter(Boolean) : HML ? [alive, rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, roadWear, remaster, hmlParts, trackWoods, nature, fuel].filter(Boolean) : RAPLA ? [roadWear, tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, roadWear, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, roadWear, tartuParts, prnYards, prnGreens, centreMarks, helRails, helStations, railLines, tramTunnel, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, ferries, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, roadWear, tartuParts, tartuMarks, remaster, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, malls, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       if (driveIns && !PLACES.includes(driveIns)) PLACES.push(driveIns);
       if (portal && !PLACES.includes(portal)) PLACES.push(portal);
       if (tapaRails && !PLACES.includes(tapaRails)) PLACES.push(tapaRails);
       if (EE_MORE && !eePlaces) { eePlaces = [nature, alive, rigaOld, rigaTimber].filter(Boolean); for (const P of eePlaces) if (!PLACES.includes(P)) PLACES.push(P); }      // (what the Estonian cities got later: src/cities/estonia.js)
+      if (drone?.stays && !watch?.active) placesByCar(FD);
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];
@@ -7762,7 +7783,7 @@ function frame(ts) {
     }
     if (!jobs.resting) {
       const b0 = performance.now();
-      warmer.scope(() => { trackside.update(WF.x, WF.z); trackKerbs.update(WF.x, WF.z); });
+      warmer.scope(() => { trackside.update(WF.x, WF.z); trackKerbs.update(WF.x, WF.z); if (drone?.stays) { trackside.update(car.x, car.z); trackKerbs.update(car.x, car.z); } });
       if (jobs.live && performance.now() - b0 > 6) jobs.rest();
     }
     let sh = null;                 // (the Majoraadi stage's hold: see groundHold)
@@ -7772,7 +7793,7 @@ function frame(ts) {
     // iphones might start restarting". It holds one place at a time: our own surroundings stay only until the camera
     // is on the watched car, then they are let go as after a jump across the map, and GETTING READY brings them back)
     else if (watch?.active) world.update(WF.x, WF.z, loadR(), loadR() + 500, isTouch && watch.away && !WATCH_KEEP ? null : { x: car.x, z: car.z, r: 300 });
-    else if (FD) world.update(FD.x, FD.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 }, (sh = groundHold()) ? sh.pts : null, !!sh?.keep);      // (the drone's way: round it, a little round the car, and what a lap keeps)
+    else if (FD) world.update(FD.x, FD.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 }, (sh = groundHold()) ? sh.pts : null, !!sh?.keep, null, drone.stays ? { x: car.x, z: car.z, r: 350 } : null);      // (the drone's way: round it, a little round the car, and what a lap keeps)
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });
@@ -7798,7 +7819,7 @@ function frame(ts) {
   // (spectating: the watched car's speed, revs, street and minimap)
   const hc = watch?.view || car;
   if (hc !== car && hc.spec !== watchSpec) { watchSpec = hc.spec; hud.setCar(hc.spec); }
-  if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(FD && !WV ? FD : hc); }
+  if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(FD && !WV && !drone.stays ? FD : hc); }
   if (mode === 'drive') hud.needle(hc, dt);
   showPedals();
   rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff, runThrust);

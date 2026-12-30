@@ -43,7 +43,8 @@ export const L = 5, PER = 10;
 // car that leans along it (with less, a bend taken flat out along a wall was quicker than on the road: tools/bik-gives-test.mjs); near, reach: the fine form, any form, m
 // 2.6 and 1.3 of rub until 30 Dec 2026: a car that touched one at 60 km/h and 30 degrees stood still (Martin: "riga rallycorss had some very sticky prts"). Little now, and whoever rides one
 // round a bend meets its poles (POLE: src/cars/snag.js), as at the other tracks' walls.
-const RUB = 0.6, WIDE_RUB = 1.1;            // (more only along the two wide bends' walls, where the poles alone would not do: a GT3 RS)
+// 0.6 for an evening; a third of the old 2.6 since ("bring back a third of the friction they had earlier").
+const RUB = 0.87, WIDE_RUB = 1.1;           // (more only along the two wide bends' walls, where the poles alone would not do: a GT3 RS)
 const CLOTH = { room: 0.42, keep: 0.5, r: 0.42, deep: 0.64, thin: 0.35, rise: 0.10, slope: 0.21, rub: RUB, near: 55, reach: 420, high: 0.95 };
 const KIND = {
   rxbank: { room: 0.28, keep: 0.12, r: 0.5, deep: 1.05, thin: 1, rise: 0.30, slope: 0.17, rub: 0.4, near: 36, reach: 360, high: 0.6, names: ['rxbank1', 'rxbank2'], far: 'rxbankfar', back: 'rxbankback' },
@@ -73,12 +74,13 @@ function rampAt(ex, ez, ux, uz, bx, bz, room) {
   return { x: ex + ux * u - bx * w, z: ez + uz * u - bz * w, yaw: Math.atan2(-dz, dx), hx: l / 2, hz, tall: 0.9 };
 }
 // the places of its poles, 10 cm out of its face, where a run goes round the outside of a bend: [{ x, z, nx, nz }], as addSnags has them
-const TURN = 0.6, POLE = 2;
+// (posts of black rubber, which bend and take the speed out: more of it than a steel edge does, the car turned about as far)
+const TURN = 0.6, POLE = 2, POST_TAKE = 0.17, POST_SPIN = 1.1;
 function polesOf(bays) {
   if (bays.length < 5) return [];
   let turn = 0;
   for (let i = 1; i < bays.length; i++) { const d = bays[i].yaw - bays[i - 1].yaw; turn += Math.atan2(Math.sin(d), Math.cos(d)); }
-  return (bays[0].back ? -turn : turn) < TURN ? [] : bays.filter((_, i) => i % POLE === 1).map((b) => ({ x: b.x, z: b.z, nx: -Math.sin(b.yaw), nz: -Math.cos(b.yaw), yaw: b.yaw }));
+  return (bays[0].back ? -turn : turn) < TURN ? [] : bays.filter((_, i) => i % POLE === 1).map((b) => ({ x: b.x, z: b.z, nx: -Math.sin(b.yaw), nz: -Math.cos(b.yaw), yaw: b.yaw, take: POST_TAKE, spin: POST_SPIN }));
 }
 
 // every such run: its bays and, ten a bay, the points of its line in order from end to end

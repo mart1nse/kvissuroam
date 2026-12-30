@@ -7,7 +7,8 @@
 // - It opens for our car within NEAR m before the door, sooner at speed; for any other car right at it; at once for a car already in the house or put down
 //   beside it. Never before the hall behind it is there, and not on a lap or in a race (`busy`), but for a car that drives in all the same.
 // - While all of a house's doors are shut its hall is not drawn at all: a town hall one passes costs less than it did.
-// - Over a shut door hangs a small neon sign, a doorway with an arrow into it (one picture, one program for all), from FAR m on; gone as the door opens.
+// - On a shut door stands a neon sign as wide as the door, a doorway with an arrow into it (one picture, one program for all), from FAR m on; gone as the
+//   door opens (over the door and small until 30 Dec 2026, Martin: "change the icon to be bigger and on the door").
 // A house gets it by `front` in its line of the city's list (src/world/tartu/malls.js). `?fronts=0` without: the openings as they were.
 import * as THREE from 'three';
 import { bakedModels } from './tln/bake.js';
@@ -18,7 +19,7 @@ import { sharpSign } from './neonpill.js';
 
 export const FRONTS = !(typeof location !== 'undefined' && /[?&]fronts=0/.test(location.search));
 export const RULE = { NEAR: 40, MOST: 90, AHEAD: 1.3, KEEP: 14, GUEST: 14 };
-const FADE = 0.55, FAR = 170, SEEN = 100;      // s; m the sign is seen from; m from the camera an open house's hall is drawn from
+const FADE = 0.55, FAR = 170, SEEN = 100, SIGN = 1.7;      // s; m the sign is seen from; m from the camera an open house's hall is drawn from; the sign's width (m)
 
 // Is the door to stand open? out: m from the door, along: m straight out before its wall (under 0: on the other side of it), v: our car's speed (m/s),
 // was: it is open now, guest: another car's m from it
@@ -79,10 +80,13 @@ function sign(uShow) {
     // (it faces the camera, and grows with distance so that it stays a small sign and not a dot)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uShow;\nvarying float vShow;')
       .replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        // (its depth is that of a point 1.6 m nearer: seen from the side it does not sink into the wall)
         float dSign = -mvPosition.z;
         vShow = uShow * (1.0 - smoothstep(${(FAR * 0.82).toFixed(1)}, ${FAR.toFixed(1)}, dSign));
-        mvPosition.xy += position.xy * clamp(dSign * 0.026, 1.0, 3.0) * (0.7 + 0.3 * uShow);
-        gl_Position = projectionMatrix * mvPosition;`);
+        mvPosition.xy += position.xy * clamp(dSign * 0.032, ${SIGN.toFixed(1)}, 3.4) * (0.7 + 0.3 * uShow);
+        gl_Position = projectionMatrix * mvPosition;
+        vec4 nearSign = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + 1.6, 1.0);
+        gl_Position.z = nearSign.z / nearSign.w * gl_Position.w;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShow;').replace('#include <alphatest_fragment>', 'diffuseColor.a *= vShow;\n#include <alphatest_fragment>');
   };
   m.customProgramCacheKey = () => 'drive in sign';
@@ -91,7 +95,7 @@ function sign(uShow) {
   return o;
 }
 
-// front: { file, at: [x, y, z] where its models are measured from, sign: how far over the shut front the sign's middle hangs (m) }
+// front: { file, at: [x, y, z] where its models are measured from, sign: how high over the floor its middle stands (m) }
 export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, ready, others = () => [], touch = false }) {
   const doors = PLAN.doors.map((d) => {
     const u = d.a[0] + d.d[0] * d.w / 2, v = d.a[1] + d.d[1] * d.w / 2, nx = X(d.n[0], d.n[1]) - X(0, 0), nz = Z(d.n[0], d.n[1]) - Z(0, 0);
@@ -110,7 +114,7 @@ export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, rea
         if (!geo) return null;
         const m = new THREE.Mesh(geo, dissolving(D.uDoor, shut));
         m.position.set(x, y, z); m.receiveShadow = true; m.name = `${PLAN.name} ${model}`; m.userData.ahead = true;
-        if (shut) { geo.computeBoundingBox(); const b = geo.boundingBox; D.uDoor.value.set(D.x - x, (b.min.y + b.max.y) / 2, D.z - z, D.k); D.top = y + b.max.y; }
+        if (shut) { geo.computeBoundingBox(); const b = geo.boundingBox; D.uDoor.value.set(D.x - x, (b.min.y + b.max.y) / 2, D.z - z, D.k); }
         cardOnlyAttrs(geo, ['position', 'normal', 'color', 'uv']); cardOnlyIndex(geo);
         haze.inAside(m, false);
         return m;
@@ -118,7 +122,7 @@ export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, rea
       D.shut = put(`shut${i}`, true); D.open = put(`open${i}`, false);
       if (D.shut) {
         D.sign = sign(D.show);
-        D.sign.position.set(D.x + D.nx * 1.5, D.top + (front.sign ?? 0.55), D.z + D.nz * 1.5);
+        D.sign.position.set(D.x + D.nx * 0.3, D.y + (front.sign ?? 1.6), D.z + D.nz * 0.3);
         haze.inAside(D.sign, false);
       }
       for (const o of [D.shut, D.open, D.sign]) if (o) group.add(o);

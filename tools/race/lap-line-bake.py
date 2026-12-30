@@ -9,6 +9,7 @@ record. `node tools/race/lap-lines.mjs fetch` (Toomemägi) and `CITY=tallinn nod
 (Pirita) copy them to /mnt/project-files/toomemagi-lines/ and pirita-lines/runs.ndjson.
 
   python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|rx|sm|drag> bake [dir]       the JSON the game draws (public/data/...)
+  python3 tools/race/lap-line-bake.py toome zones [dir]                                           only its most worn places (ZONES)
   python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|rx|sm|drag> map [dir] [out]  the worn band laid out straight, to look at
 
 How the drives are merged. Each drive is drawn again between its samples (along the speeds at both ends, as the
@@ -596,10 +597,100 @@ def draw_map(d, out):
     print(f'{len(used)} drives, {out}')
 
 
+# Where Toomemägi is worn most (Martin 30 Dec 2026, of Baeri, Jakobi, Veski, Pepleri and Küüni: "a bit of darkness wear to some
+# braking zones and corners", "the tire marks are ok, but the line should be more worn", "these two corners should actually get a
+# bit of more tire marks ... not quite ahvenisto drift, but half of it", "coming down the vanemuine tänav, then let the brake marks
+# start quite a bit earlier"). (from, to: metres along the lap; more: how much more worn the line is DRAWN there, eased in and out;
+# brake: from, to, drives: that many drives' front wheels while they brake there; slide: from, to, marks: the hardest slides there;
+# hard: a braking tyre's strength in place of ZONE_BRAKE, on dark tarmac; early: over 1, more of the drives that brake early.)
+# The band itself stays as it was baked: the shine's picture (toome-gloss.py) and the loose rubber (src/world/ee/lapbits.js) read it.
+ZONES = [
+    dict(name='Baeri', at=(1235, 1350), more=2.2, hard=0.62, brake=(1240, 1310, 8), slide=(1285, 1350, 8)),
+    dict(name='Jakobi', at=(2850, 2985), more=1.6, brake=(2855, 2925, 6), slide=(2900, 2980, 10)),
+    dict(name='Veski', at=(3590, 3775), more=1.6, hard=0.5, brake=(3600, 3735, 9), slide=(3700, 3770, 10)),
+    dict(name='Pepleri', at=(4140, 4300), more=1.5, brake=(4150, 4225, 8), slide=(4200, 4300, 26)),
+    dict(name='Vanemuise', at=(4600, 4835), more=1.8, hard=0.5, early=2.0, brake=(4615, 4780, 16), slide=(4740, 4840, 26)),
+    dict(name='Küüni', at=(4800, 4965), more=3.5, brake=None, slide=(20, 110, 10)),        # (over the line: the lap is 4,883 m)
+]
+ZONE_MAX, ZONE_BRAKE = 0.5, 0.34     # the hardest slide's and a braking tyre's strength (the lap's other marks: MARK_MAX)
+
+
+def zone_drive(r):
+    """one drive's braking and slides in each of ZONES: [zone, kind, how much, where it begins, the mark]"""
+    got = frames(r)
+    if got is None: return []
+    D = redraw(*got)
+    if len(D) < 200: return []
+    s, d, i = to_lap(D[:, 0], D[:, 1])
+    ok = (np.abs(d) < HW[i] + 1.0) & (D[:, 8] > 0.5); W = wheels(D, r['car']); out = []
+    yaw = D[:, 2]; hx, hz = np.sin(yaw), -np.cos(yaw)
+    def ease(t): t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
+    def runs(on):
+        e = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0]))
+        return zip(e[::2], e[1::2] - 1)
+    def ribbon(w, a, b, strong, every, fin, fout):
+        wx, wz, _, tyre = W[w]; pts = list(range(a, b, every)) + [b]
+        step = np.r_[0, np.cumsum(np.hypot(np.diff(wx[a:b + 1]), np.diff(wz[a:b + 1])))]
+        if step[-1] < 6 or step[-1] > 170: return None
+        m = [int(i[a])]
+        for q in pts:
+            g0, g1 = max(a, q - 1), min(b, q + 1); dx, dz = wx[g1] - wx[g0], wz[g1] - wz[g0]; l = math.hypot(dx, dz)
+            cb = min(1.0, abs(dx * hx[q] + dz * hz[q]) / l) if l > 0.02 else 1.0
+            c = step[q - a]; v = strong(q) * ease(c / fin) * ease((step[-1] - c) / fout)
+            m += [int(round((wx[q] - P[0, 0]) * 100)), int(round((wz[q] - P[0, 1]) * 100)), int(round((tyre * cb + PATCH * math.sqrt(1 - cb * cb)) * 100)), int(round(v * 100))]
+        return m
+    for zi, z in enumerate(ZONES):
+        if z['brake']:
+            a, b, _ = z['brake']
+            for j, k in runs(ok & (D[:, 7] > 0.5) & (s >= a) & (s < b)):
+                if s[k] - s[j] < 0.25 * (b - a): continue
+                for w in (0, 1):
+                    m = ribbon(w, j, k, lambda q: z.get('hard', ZONE_BRAKE) * (0.7 + 0.3 * math.sin(s[q] * 0.21 + w + r['id'])), 6, 16.0, 10.0)
+                    if m: out.append((zi, 'brake', r['id'], float(s[j]), m))
+        a, b, _ = z['slide']
+        for w in (2, 3):
+            sl = W[w][2]
+            for j, k in runs(ok & (sl > MARK_MIN) & (s >= a) & (s < b)):
+                if sl[j:k + 1].max() < MARK_SHOW: continue
+                m = ribbon(w, j, k, lambda q: ZONE_MAX * min(1.0, sl[q] / 0.8), 4, 10.0, 6.0)
+                if m: out.append((zi, 'slide', float(sl[j:k + 1].sum()), float(s[j]), m))
+    return out
+
+
+def zones(d):
+    """the wear and the marks of ZONES put into the baked file (again: in the place of those it has)"""
+    from multiprocessing import Pool
+    runs = [r for r in load(d) if r['car'] not in SKIP]
+    with Pool() as pool: got = [x for g in pool.imap(zone_drive, runs, 8) for x in g]
+    o = json.load(open(ROOT + OUT)); marks = o['marks'][:len(o['marks']) - o.get('zoned', 0)]; new = []
+    for zi, z in enumerate(ZONES):
+        n = [0, 0]; first = 0
+        if z['brake']:
+            # (drives spread evenly from the earliest braking to the latest, so the marks thicken towards the corner)
+            by = {}
+            for _, _, rid, s0, m in (x for x in got if x[0] == zi and x[1] == 'brake'): by.setdefault(rid, [s0, []])[1].append(m)
+            by = sorted(v for v in by.values() if len(v[1]) == 2); k = z['brake'][2]
+            for q in 0.01 + 0.79 * np.linspace(0, 1, k) ** z.get('early', 1.0): new += by[int(q * (len(by) - 1))][1]; n[0] += 2
+            first = by[int(0.01 * (len(by) - 1))][0]
+        # (the hardest, but no two that begin within half a metre of each other: spread over the corner)
+        kept = []
+        for x in sorted((x for x in got if x[0] == zi and x[1] == 'slide'), key=lambda x: -x[2]):
+            if len(kept) >= z['slide'][2]: break
+            if all(math.hypot(x[4][1] - y[1], x[4][2] - y[2]) > 50 for y in kept): kept.append(x[4])
+        new += kept; n[1] = len(kept)
+        print(f"  {z['name']}: {n[0]} braking marks (from {first:.0f} m), {n[1]} slides")
+    o['marks'] = marks + new; o['zoned'] = len(new); o['more'] = [[*z['at'], z['more']] for z in ZONES]
+    json.dump(o, open(ROOT + OUT, 'w'), separators=(',', ':'))
+    print(f"{len(runs)} drives; {len(marks)} marks and {len(new)} of the zones, {sum((len(m) - 1) // 4 for m in marks)} and {sum((len(m) - 1) // 4 for m in new)} points; {os.path.getsize(ROOT + OUT) // 1024} KB")
+
+
 if __name__ == '__main__':
     cmd = sys.argv[2] if len(sys.argv) > 2 else ''
     a = sys.argv[3:]
     d = a[0] if a else DIR
-    if cmd == 'bake': bake(d)
+    if cmd == 'bake':
+        bake(d)
+        if TRACK == 'toome': zones(d)
+    elif cmd == 'zones' and TRACK == 'toome': zones(d)      # (only the places worn most, the line itself as it is)
     elif cmd == 'map': draw_map(d, a[1] if len(a) > 1 else os.path.join(d, 'band.png'))
     else: sys.exit(__doc__)

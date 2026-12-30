@@ -36,7 +36,7 @@ D = {
         ulikoolhall={i: dict(t=0.12, h=3.35, wall=WHITE, w=1.9, dh=3.1, col=OAK, light=0.24, side=0.5) for i in (0, 1, 2)},
         vaksalhall={i: dict(t=0.1, h=3.3, wall=srgb(.87, .82, .67), w=w, dh=3.05, col=OAK, light=0.26, kind='glass', side=0.45) for i, w in ((0, 1.9), (1, 1.9), (2, 1.3), (3, 1.3))},
         tahetorn={i: dict(t=-0.02, h=3.2, wall=srgb(.92, .85, .71), w=1.9, win=(0.75, 2.95, (4, 5)), frame=RED) for i in (1, 2)}),
-    'tln': dict(kadriorg={0: dict(t=-0.45, h=4.6, wall=srgb(.88, .84, .76), w=2.0, dh=2.9, col=OAK, light=0.2, side=0.9),
+    'tln': dict(kadriorg={0: dict(t=-3.58, h=3.0, wall=0x8b9caa, w=1.7, dh=2.6, col=0x8b9caa, kind='glass', side=0.8),
                           1: dict(t=-0.25, h=4.2, wall=srgb(.88, .84, .76), w=1.9, dh=3.3, col=OAK, light=0.25, kind='glass', side=0.9)}),
     'prn': dict(
         kuur={i: dict(t=0.0, h=3.4, wall=WHITE, w=1.6, dh=2.45, col=OAK, light=0.0, kind='glass', side=0.42, steps=3) for i in (0, 1, 2)},

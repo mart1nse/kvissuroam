@@ -2,6 +2,7 @@
 // drive into"), a line each: its recipe is tools/prn/blender/<name>.py, over tools/tartu/blender/halls.py and sights.py, the plan what that writes
 // (tools/tartu/README.md, "The same in another city"). What a place had there by hand before goes from that place's own file by DRIVE_IN.
 import { hallsOf } from '../tartu/halls.js';
+import views from './farviews.json';
 import ELIS from './halls/elis.json';
 import KUUR from './halls/kuur.json';
 import MUUS from './halls/muus.json';
@@ -18,4 +19,4 @@ export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: TEATER },                                // Endla Theatre, its outside endlafine.js's
   { plan: KONTSERT },                              // the Concert Hall, its outside marksfine.js's
   { plan: VESI },                                  // the water park of Tervise Paradiis, its outside places.js's
-]);
+], { views });

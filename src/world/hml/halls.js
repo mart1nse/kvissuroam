@@ -2,6 +2,7 @@
 // tools/tartu/blender/halls.py and naves.py). The outsides are landmarks of places.js, their doors open at the same places; the survey's
 // houses go inside the outline given here (its base in cm in its map square).
 import { hallsOf } from '../tartu/halls.js';
+import views from './farviews.json';
 import LINNA from './halls/hamelinna.json';
 import KIRKKO from './halls/hmlkirkko.json';
 import ASEMA from './halls/hmlasema.json';
@@ -25,4 +26,4 @@ export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: VANAJA, houses: [['8_5', -1171]], also: [box(4505, 2908, 4562, 2968)] },
   // the old prison beside the castle: in by the yard's gable, through the hall of cells, out by the castle's door or the far gable
   { plan: VANKILA, houses: [['4_1', -1502]], also: [box(2225, 150, 2285, 215)], front: [0, 1, 2] },
-]);
+], { views });

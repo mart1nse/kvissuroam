@@ -141,11 +141,15 @@ export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, rea
         haze.inAside(m, false);
         return m;
       });
-      D.uDoor.value.set(dx * C - dz * S, D.y + 1.5 - y, dx * S + dz * C, D.k);
+      // (how far out its shut door stands from the doorway's own line: one under a porch metres in; the opening spreads from there and the sign hangs there)
+      const nu = D.nx * C - D.nz * S, nv = D.nx * S + D.nz * C, u = dx * C - dz * S, v = dx * S + dz * C;
+      let t = front.at ? 0 : -9;
+      if (!front.at) for (const { geo } of M[`shut${i}`] || []) { const P = geo.attributes.position; for (let j = 0; j < P.count; j++) if (P.getY(j) + y > D.y + 1.2) t = Math.max(t, (P.getX(j) - u) * nu + (P.getZ(j) - v) * nv); }
+      D.uDoor.value.set(u + nu * t, D.y + 1.5 - y, v + nv * t, D.k);
       D.shut = put(`shut${i}`, true); D.open.push(...put(`open${i}`, false));
       if (D.shut.length) {
         D.sign = sign(D.show);
-        D.sign.position.set(D.x + D.nx * 0.3, D.y + (front.sign ?? 1.6), D.z + D.nz * 0.3);
+        D.sign.position.set(D.x + D.nx * (t + 0.3), D.y + (front.sign ?? 1.6), D.z + D.nz * (t + 0.3));
         haze.inAside(D.sign, false);
       }
       for (const o of [...D.shut, ...D.open, D.sign]) if (o) group.add(o);

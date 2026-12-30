@@ -3,6 +3,7 @@
 // (tools/tartu/README.md, "The same in another city"). Their outsides stay remaster.json's and marks.js's, with real doorways cut
 // into them; the octagon's is its recipe's own.
 import { hallsOf } from '../tartu/halls.js';
+import views from './farviews.json';
 import KULTUUR from './halls/kultuur.json';
 import JAAM from './halls/jaam.json';
 import KIRIK from './halls/kirik.json';
@@ -15,4 +16,4 @@ export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: KIRIK },                                 // the church of Mary Magdalene
   { plan: SPORDI },                                // the Sadolin sports hall
   { plan: OKTA, houses: [['-3_5', 5993]] },        // Okta Centrum, the octagon: all of it, in the map's house's place
-]);
+], { views });

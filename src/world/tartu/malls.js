@@ -1,6 +1,7 @@
 // The houses of Tartu that one drives into (halls.js), a line each: a new one is its recipe (tools/tartu/blender/<name>.py, over halls.py), the
 // plan that writes and the survey's houses it stands in for. What a place had there by hand before goes from that place's own file.
 import { hallsOf } from './halls.js';
+import views from './farviews.json';
 import TASKU from './taskuplan.json';
 import AURA from './auraplan.json';
 import AHHAA from './ahhaaplan.json';
@@ -47,6 +48,6 @@ const MALLS = [
   { plan: PYSSI, houses: [['3_5', 1665], ['3_5', 1102]], also: [[[1214, 2949], [1234, 2947.5], [1235, 2960], [1214, 2961.5]], [[1199, 2924], [1233, 2924], [1233, 2956], [1199, 2956]]], walls: [[1233.7, 2941.9]] },
 ];
 
-export const { hallsWorld: mallsWalls, createHalls: createMalls } = hallsOf(MALLS);
+export const { hallsWorld: mallsWalls, createHalls: createMalls } = hallsOf(MALLS, { views });
 // two road signs of the survey that stood in the Kaubamaja's food hall, one where a car lands that jumps down through the railing upstairs (their ids, for createProps' `clear`)
 export const mallsClear = () => ['3_6:421', '3_6:422'];

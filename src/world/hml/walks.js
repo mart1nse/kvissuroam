@@ -19,6 +19,7 @@ import { MOSSY, MOSS_GLSL } from '../fin/moss.js';
 import { STONE_3D, stoneTop } from '../stone3d.js';
 import { DATA } from '../../city.js';
 import { jobs } from '../../jobs.js';
+import { warm } from '../../warm.js';
 import { haze, still } from '../../still.js';
 import { SURFACE } from '../data.js';
 import { calmAt } from '../terrain.js';
@@ -413,9 +414,8 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
     world.kerbLines = (s) => s.walks?.lines || null;
   };
   const raw = (x, z) => world.bareAt(x, z);
-  const build = (k, sq) => {
-    live.set(k, { mesh: null, x: sq[0], z: sq[1] });
-    jobs.add(function* () {
+  // (the one material, made as the city starts, its program with it: src/warm.js `soon`)
+  function* surface() {
       if (!mat) {
         mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: yield* picture(phone, !L || L.v !== null) });
         if (MOSSY || STONE_3D) {
@@ -435,8 +435,14 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
           mat.customProgramCacheKey = () => `walks ${MOSSY} ${STONE_3D}`;
         }
         underLeaves(mat);
+        warm.soon(mat, { shadows });
         yield 'frame';
       }
+  }
+  const build = (k, sq) => {
+    live.set(k, { mesh: null, x: sq[0], z: sq[1] });
+    jobs.add(function* () {
+      yield* surface();
       const e = squares.get(k);
       if (!e) { live.delete(k); return; }
       const geo = yield* squareSteps(e.L, e.segs, raw);
@@ -450,7 +456,7 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
   };
   return {
     // (the file is asked for as the page starts and waited for, so the ground is the raised one before anything stands on it)
-    load: async (buf) => { const f = await buf; if (f?.list) await startSquares(f); else start(f); },
+    load: async (buf) => { const f = await buf; if (f?.list) await startSquares(f); else start(f); jobs.add(surface, 'walks'); },
     info: () => ({ points: L?.n || [...world.sectors.values()].reduce((n, s) => n + (s.walks?.L.n || 0), 0), squares: live.size, tris: [...live.values()].reduce((a, e) => a + (e.mesh ? e.mesh.geometry.index.count / 3 : 0), 0) }),
     update(car) {
       if (!squares || !car) return;

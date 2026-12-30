@@ -1,6 +1,6 @@
 // A lap with the drawing ON: what reaches the graphics card INSIDE a drawing while somebody drives.
 //
-//   node tools/drawn-lap.cjs [q=rapla=1&audru=1&city=rapla] [n=400] [step=3] [touch] [json=out.json] [raw=<file>: every new state of the card, for tools/gl-states.cjs] [route=velo|sm|a freeze route] [port=5198]
+//   node tools/drawn-lap.cjs [q=rapla=1&audru=1&city=rapla] [n=400] [step=3] [touch] [gfx=high: a phone with HIGH picked by hand] [json=out.json] [raw=<file>: every new state of the card, for tools/gl-states.cjs] [route=velo|sm|a freeze route] [port=5198]
 //   (a dev server on 5198: npx vite --port 5198 --host 127.0.0.1)
 //
 // Why (14 Dec 2026, Rapla; Martin's options window: "3 hitches in the last 2 min of driving, longest 116 ms
@@ -29,13 +29,13 @@ const STATES = require('./gl-states.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 
 // (also a part of the perf check, tools/perf-budget.cjs: gives the figures and the report's lines)
-async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400, step = 3, touch = false, route = '', raw = '' } = {}) {
+async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400, step = 3, touch = false, route = '', raw = '', gfx = touch ? '' : 'high' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   let r;
   try {
   const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } : { viewport: { width: 960, height: 540 } });
-  await ctx.addInitScript((t) => { localStorage.setItem('kvissuroam.car', 'm3'); if (!t) localStorage.setItem('kvissuroam.gfx', 'high'); }, touch);
+  await ctx.addInitScript((g) => { localStorage.setItem('kvissuroam.car', 'm3'); if (g) localStorage.setItem('kvissuroam.gfx', g); }, gfx);
   const p = await ctx.newPage();
   p.on('pageerror', (e) => { errors.push(e.message); console.log('PAGE ERROR', e.message); });
   await p.addInitScript(FLY);
@@ -173,7 +173,7 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
 module.exports = { drawnLap };
 if (require.main === module) {
   const out = arg('json', '');
-  drawnLap({ port: +arg('port', 5198), q: arg('q', 'audru=1&rapla=1&city=rapla'), n: +arg('n', 400), step: +arg('step', 3), touch: process.argv.includes('touch'), route: arg('route', ''), raw: arg('raw', '') }).then((r) => {
+  drawnLap({ port: +arg('port', 5198), q: arg('q', 'audru=1&rapla=1&city=rapla'), n: +arg('n', 400), step: +arg('step', 3), touch: process.argv.includes('touch'), route: arg('route', ''), raw: arg('raw', ''), ...(arg('gfx', '') ? { gfx: arg('gfx', '') } : {}) }).then((r) => {
     const { lines, ...res } = r;
     console.log('\n' + lines.join('\n'));
     if (out) require('fs').writeFileSync(out, JSON.stringify(res, null, 1));

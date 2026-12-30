@@ -205,9 +205,20 @@ const firstUsed = new WeakSet();
 // then, the shadow pass's too: by main.js while somebody is in DRIVE and nobody watches the road (a jump, the loading
 // bar, GETTING READY), not in the garage, which is to stay usable at once (#1912); what the garage built waits for DRIVE.
 const unready = [];
+// A surface a place will want once the car comes near something (the raised walks, the trams' track, creeper): `warm.soon(material, how)` as the place is
+// made, and its program is made with those of the list above, by one small corner that is never drawn (Martin, 30 Dec 2026, his Xiaomi's first half minute
+// at Ahvenisto and in Helsinki: 192, 375 and 491 ms of "first use of 1 shader (lambert)"). `how`: { shadows: the thing takes them, bare: no normals, copies }
+const soon = [];
+function sampleOf(material, { shadows = true, bare = false, copies = false }) {
+  const g = new THREE.BufferGeometry(), put = (k, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(3 * n), n));
+  put('position', 3); if (!bare) put('normal', 3); if (material.map) put('uv', 2); if (material.vertexColors) put('color', 3);
+  const m = copies ? new THREE.InstancedMesh(g, material, 1) : new THREE.Mesh(g, material);
+  m.receiveShadow = shadows; m.frustumCulled = false;
+  return m;
+}
 function readyUnseen() {
-  if (!unready.length || !renderer) return;
-  const list = unready.splice(0).filter(attached);
+  if (!(unready.length || soon.length) || !renderer) return;
+  const list = [...unready.splice(0).filter(attached), ...soon.splice(0)];
   if (!list.length) return;
   let mats = [], shade = [];
   try { mats = [...renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const o of list) o.traverse(f); } }, camera, scene)]; } catch (err) { console.warn(err); }
@@ -519,8 +530,10 @@ export const warm = {
     THREE.Object3D.prototype.add = function (...objs) {
       add.apply(this, objs);
       for (const o of objs) if (o && o.isObject3D) onePassOf(o);
-      if (depth > 0 && jobs.live && attached(this)) for (const o of objs) if (o && o.isObject3D) hold(o);
-      else if (!jobs.live && attached(this) && unready.length < 20000) for (const o of objs) if (o && o.isObject3D) unready.push(o);
+      // (the braces matter: without them the `else` was the inner `if`'s, nothing was ever listed, and what came in while nobody drove made its
+      // programs out on the road; Martin's Xiaomi, 30 Dec 2026, Tallinn 167 ms for a kerb at Rummu, Ahvenisto 200 ms for the wood floor's scrub)
+      if (jobs.live ? !depth : unready.length >= 20000) return this;
+      if (attached(this)) for (const o of objs) { if (o && o.isObject3D) { if (jobs.live) hold(o); else unready.push(o); } }
       return this;
     };
   },
@@ -543,6 +556,8 @@ export const warm = {
   shadows(roots) { return shadowPrograms(roots); },
   // the programs of what was built while nobody drove, made now (see readyUnseen): only where nobody watches the road
   readyUnseen() { if (!off) readyUnseen(); },
+  soon(material, how = {}) { if (!off && material) soon.push(sampleOf(material, how)); },
+  get soonLeft() { return soon.length; },
   asideUnbuilt,
   swapsAhead: false,
   swaps(o) { return this.swapsAhead && attached(o); },

@@ -4236,23 +4236,21 @@ let settling = null;
 // when already on the track ... add a 0.5 safety delay before actually showint the pic"): the copy went after the warmer's first empty moment, and the
 // walls, trees and houses came in over the next 5 s of driving. 20 s at most (GETTING READY's own is 15).
 function arriveReveal(ghost) {
-  const t0 = performance.now(), CAP = 20000, calm = calmFor();
+  const t0 = performance.now(), calm = calmFor(), over = capFor(20000);
   const dark = document.createElement('div');
   dark.id = 'arrivefade';
   document.body.appendChild(dark);
   audio.setBackground?.(true);
   input.enable(false);
   barTo(88, 99, CAP / 1000);                       // (DRIVE's fill creeps on meanwhile, as the loading bar does under settleBehindBar)
-  let whole = false, frames = 0, round = false;
-  const m = model;
-  Promise.resolve(m?.ready).then(() => { whole = true; }, () => { whole = true; });
+  let frames = 0, round = false;
   const look = () => {
     if (!ghost.isConnected && !dark.isConnected) return;
     const now = performance.now();
-    const ok = whole && model === m && world.ready(car.x, car.z) && !readyOn && !startBusy();
+    const ok = world.ready(car.x, car.z) && !readyOn && !startBusy();
     if (ok && !round) { round = true; rounded = false; drawRound(); }      // (the scene round the spot drawn once each way, under the garage's copy: see drawRound)
     frames = ok ? frames + 1 : 0;
-    if (!(calm(ok, now) && frames >= 3) && now - t0 < CAP && !tabAside) { requestAnimationFrame(look); return; }
+    if (!(calm(ok, now) && frames >= 3) && !over(now - t0) && !tabAside) { requestAnimationFrame(look); return; }
     window.__arrived = Math.round(now - t0);
     if (!ok) console.info('garage copy gone at the cap', busyWhat().join(', '));
     barTo(100, 100, 0.25);
@@ -4410,9 +4408,10 @@ function cityWake(fade) {
   // switching tracks inside game from the pills, the car sound popped up during the loading part end")
   audio.setBackground?.(true);
   let t0 = performance.now(), look = 0;
-  const calm = calmFor();
+  const calm = calmFor(), over = capFor(20000);
   const wake = () => {
     clearInterval(look);
+    if (warmer.unbuilt > 0 || shadersLeft()) warmer.asideUnbuilt();     // (as driveOpen)
     fade.set(1, '');
     setTimeout(() => {
       if (mode === 'drive') input.enable(true);
@@ -4435,7 +4434,7 @@ function cityWake(fade) {
       fade.set(creep(), '');
       // (come over for a drag challenge: also until its answer has put the car on its lane's line, drag.expectCall)
       const set = !readyOn && !flyIn && drawnSincePlaced >= 3 && world.ready(car.x, car.z) && now - driveT > 900 && !drag?.calling;
-      if (calm(set && !startBusy(), now) || now - driveT > 20000) wake();
+      if (calm(set && !startBusy(), now) || over(now - driveT)) wake();
     }, 100);
   };
   const go = () => {
@@ -4942,11 +4941,35 @@ function startDriving(forced) {
 const DRIVE_BAR = params.get('drivebar') !== '0';
 // What the start of a drive still has to bring in, whichever cover lies over the road: the queue, the warmer, the ground, the card.
 const startBusy = () => jobs.pending > 0 || warmer.waiting > 0 || warmer.unbuilt > 0 || shadersLeft() || terrain?.pending() > 0 || (shrinker?.pending || 0) > 0
-  || cardQueue.length > 0 || firstDraws.waiting > 0;
+  || cardQueue.length > 0 || firstDraws.waiting > 0 || warmer.soonLeft > 0 || !carWhole();
 // And half a second of it with nothing more to bring before the road is shown (he, 29 Dec 2026): what asks for a file as the car comes near queues its
 // building only once that is here, a moment after everything else looked done. `calm(clear, now)`: true once `clear` has held so long.
 const CALM_OPEN = 500;
 function calmFor(ms = CALM_OPEN) { let from = 0; return (clear, now) => { if (!clear) { from = 0; return false; } from ||= now; return now - from >= ms; }; }
+// A cover's time is up (`over(now - t0)`) at its cap, but not while what it waits for is still coming in, `CAP_MOST` at most (Martin, 30 Dec 2026, his
+// Xiaomi in Helsinki: the road was shown at the cap with the car's body and the walls still held back; "load a bit more before"). Coming in: some
+// count of what is left has changed within the last 5 s, so a file that never comes holds nobody.
+const ghosted = () => document.documentElement.classList.contains('ghosted');     // (the blur or the garage of the city come from still lies over the road)
+const CAP_MOST = 45000;
+const leftNow = () => [jobs.pending, warmer.waiting, warmer.unbuilt, shadersLeft() ? 1 : 0, terrain?.pending() || 0, shrinker?.pending || 0, cardQueue.length, firstDraws.waiting, carWhole() ? 0 : 1];
+function capFor(cap) {
+  let was = '', at = performance.now();
+  return (ms) => {
+    const left = leftNow(), sig = left.join(), t = performance.now();
+    if (sig !== was) { was = sig; at = t; }
+    return ms > CAP_MOST || (ms > cap && (t - at > 5000 || !left.some((n) => n > 0)));
+  };
+}
+// (our own car with its scanned body on, or as whole as it gets)
+let wholeOf = null, wholeIs = false;
+function carWhole() {
+  if (wholeOf !== model) {
+    const m = wholeOf = model; wholeIs = false;
+    const yes = () => { if (wholeOf === m) wholeIs = true; };
+    Promise.resolve(m?.ready).then(yes, yes);
+  }
+  return wholeIs;
+}
 let driveBarOn = false, driveBarUp = false, driveT0 = 0;
 // Back to the road the car was left on (Martin, 28 Dec 2026, Hämeenlinna: "clicked Garage. then clicked continue and it started loading
 // again. just for a quick trip to the garage"): the same car on the same spot was driving there a moment ago, so whatever is left in the queue
@@ -4961,7 +4984,7 @@ const sameRoad = () => leftRoad.car === car && Math.hypot(car.x - leftRoad.x, ca
 const PARK_NOW = isTouch && !tightPhone && params.get('parkbar') !== '0', PARK_WAIT = 6000;
 const driveBusy = () => DRIVE_BAR && !driveBarOn && !document.documentElement.classList.contains('ghosted') && (readyOn > 0 || jobs.pending > 0
   || warmer.waiting > 0 || warmer.unbuilt > 0 || shadersLeft() || terrain?.pending() > 0 || !world.ready(car.x, car.z) || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3
-  || gfx.switching || dropping || respawning || cardQueue.length > 0 || (PARK_NOW && !!parked?.busy));
+  || gfx.switching || dropping || respawning || cardQueue.length > 0 || warmer.soonLeft > 0 || (PARK_NOW && !!parked?.busy));
 const busyWhat = () => [readyOn > 0 && 'getting ready', jobs.pending > 0 && `queue ${jobs.pending} (${jobs.first})`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
   (warmer.unbuilt > 0 || shadersLeft()) && `shaders ${warmer.unbuilt}`, terrain?.pending() > 0 && 'ground', !world.ready(car.x, car.z) && 'map square', (shrinker?.pending || 0) > 0 && 'pictures',
   gfx.switching && 'graphics level', cardQueue.length > 0 && `to the card ${cardQueue.length}`, firstDraws.waiting > 0 && `first drawings ${firstDraws.waiting}`, parked?.busy && 'parked cars'].filter(Boolean);
@@ -5023,7 +5046,7 @@ function driveBar() {
   driveBarOn = true;
   const t0 = driveT0 || performance.now(), CAP = 15000, gaps = [];
   let last = t0, round = false;
-  const calm = calmFor();
+  const calm = calmFor(), over = capFor(CAP);
   const busyNow = () => readyOn > 0 || startBusy() || !world.ready(car.x, car.z)
     || drawnSincePlaced < 3 || gfx.switching || dropping || respawning || (!!parked?.busy && performance.now() - t0 < PARK_WAIT);
   const end = () => { driveBarOn = false; driveOpen(); };
@@ -5038,7 +5061,7 @@ function driveBar() {
       const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
       const even = gaps.length >= 10 && still && Math.max(...gaps) < Math.max(80, 2 * mid);
       if (even && !round && now - t0 < CAP) { round = true; rounded = false; drawRound(true); gaps.length = 0; requestAnimationFrame(look); return; }
-      if (even || now - t0 > CAP || tabAside) { if (!even) console.info('drive bar gone at the cap', busyWhat().join(', ') || 'frames uneven'); window.__driveBar = Math.round(now - t0); end(); return; }
+      if (even || over(now - t0) || tabAside) { if (!even) console.info('drive bar gone at the cap', busyWhat().join(', ') || 'frames uneven'); window.__driveBar = Math.round(now - t0); end(); return; }
       requestAnimationFrame(look);
     } catch (err) { console.error(err); end(); }
   };
@@ -7300,7 +7323,7 @@ function buildStep() {
   const q0 = performance.now();
   sentNow = carSent = 0;
   // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
-  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp);
+  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp || ghosted());
   // (and after the picture there is only as much of it as the frame has left: src/buildroom.js)
   const share = Math.max(2.5, Math.min(14, frameMs * 0.3)), some = BUILD_LAST ? buildRoom(share, buildLeft(), jobs.waited) : share;
   warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : some, Math.max(12, frameMs * 0.25), hurry, BUILD_LAST && !hurry));
@@ -7326,7 +7349,7 @@ function buildStep() {
   // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
   // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
   // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
-  const covered = !jobs.live || readyOn > 0 || driveBarUp, phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
+  const covered = !jobs.live || readyOn > 0 || driveBarUp || ghosted(), phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
   // (after the picture, with nothing left of the frame: every third frame only)
   const spent = BUILD_LAST && !covered && buildLeft() < 1 && warmerOut < 2;
   if (!jobs.live || wHurry || (q1 - q0 < Math.max(8, frameMs * 0.15) && !spent) || (phoneStep && hurry && warmerOut > 0)) {

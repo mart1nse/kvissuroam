@@ -12,6 +12,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   past 58 KB of bytecode, leaves a ground photo or a big picture without its KTX2, grows a model's pictures, or adds a
   track to the perf check without its budget lines. Old code passes as it stood on 16 Dec (`tools/light-lint-baseline.json`);
   `--update` only with the reason in the commit, as for a budget.
+- No world falls back to the simple look to be lighter (Martin, 30 Dec 2026: "no world should revert pack to the simple look when potimizing things"). Whatever a page leaves out for a weak computer, an old phone, GRAPHICS LOW or
+  after a crash, it keeps its world's own sky, moon or sun, northern lights, haze and light, by a cheap form of them; what goes is how finely things are drawn. Weigh the cheap form beside what it replaces: as light or
+  lighter. `src/sky/plainsky.js` does it for the sky out of the city's own style ("The look on slower machines"); `node tools/plain-start-test.mjs` holds it.
 - `node --import ./tools/draw-nothing.mjs tools/cities-open-test.mjs` (dev server, some two minutes) before every PR that touches code more than one city runs, also when the change is "for Riga alone": it opens all
   seven cities' pages. On 30 Dec 2026 a change to Riga's sky stopped every Estonian city from starting, for all players, for the better part of an hour (their first sky style had no `great` list of its own).
 - Built while somebody drives: a generator in the work queue (`jobs.add(function* () {...}, 'name')`), the `built` flag
@@ -1119,6 +1122,9 @@ resources, even better if they take less"; of the ten "i think all are good idea
 - And there the damp picture of Rapla's laps and Audru's is painted into the light ground (`LEAN_DAMP` in terrain.js; `?leandamp=0`): puddles and damp tarmac that mirror that same environment, no measurable cost. No other city has it.
 - Where the corner shade's pass and the lamps' own light (`src/lamplight.js`) are not drawn, the houses' program does a little of both (`src/world/lowlight.js`; `?lowcorner=0`, `?lowlamps=0`): a broad shade at a wall's foot, on
   the ground beside it out of the ground's mask, and the nearest six lamps on the recipe houses' walls. No measurable cost, no picture, program or drawing. It shows under the northern lights, hardly in Estonia's bright evenings.
+- Every page without the new look's sky has its own world's by its colours alone (`src/sky/plainsky.js`; `?plainsky=0`; 30 Dec 2026; before, a light page in Finland stood under Estonia's pink evening): lines in the one sky's
+  program, worked out from the style in the city's `SKY_FIRST`, no picture, for what the old sky cost. What changes slowly over it is worked out at the sphere's corners: in the pixel it was twice as dear. A new city whose sky is
+  not Estonia's hands over `plainSky` beside `SKY_FIRST` and gets its line in `OWN` of `plain-start-test.mjs`.
 - Weighed and not built: one painted sky (the sky is 2 % of a frame), far streets as one piece (houses 3 to 6 %), sheets of sun rays on the laptops' page (they stood as torn patches before the crowns; phones have the real rays on every level).
   To judge an on and off pair here, wait 4 s after the switch: the picture built up over several frames still shows the one before.
 
@@ -3268,8 +3274,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
     Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
     And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").
-  And on a page without the new look, an old phone's by `src/lighter.js` (27 Dec 2026; Martin: "something can be added to the plain look there for old phones like iphone 13? rainbow for instance"): AFTER RAIN's colours, haze and light, heaps
-  of cloud and the rainbow (`src/world/riga/plainsky.js`; `?plainsky=0`), all lines in the one sky's program: no picture, no memory, the same frame time. What else such a page is to get costs as little, or it is what the phone died of. Its streets stay dry.
+  And on a page without the new look, an old phone's by `src/lighter.js` (27 Dec 2026; Martin: "something can be added to the plain look there for old phones like iphone 13? rainbow for instance"): the colours, haze and light of the sky its pages
+  open with (`src/sky/plainsky.js`, every city's since 30 Dec; under AFTER RAIN heaps of cloud and the rainbow too): no picture, no memory, the same frame time. What else such a page is to get costs as little, or it is what the phone died of. Its streets stay dry.
 - What drifts, steams and shines there (26 Dec 2026; Martin, of twenty things "that would add ambience, richness, fullness, interest, stunningness to the city": "Do, 1 2 3 4 5 8 9 ... 17 (BIG YES, try to add ato as
   many places as possible)", and of his picture of a narrow street after rain: "some kind of a dampness, mist flowing or haning around? Think of 5 ways"). One file makes it all, asks it once a frame and
   knows its sliders by name (`src/world/riga/ambience.js`; `?ambience=0`, `?air=0` without the street's air); AFTER RAIN has all of it, the other themes less (`look` in `src/sky/styles.js`):

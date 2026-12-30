@@ -37,6 +37,7 @@ export { createAmbience } from '../north/helair.js';
 export { createNorth, railMirror, NORTH_LOOK, NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } from '../north/index.js';
 // (the sky its pages open with, src/sky/styles.js; Martin, 25 Dec 2026: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too")
 export const SKY_FIRST = 'AURORA';
+export { plainSky } from '../sky/plainsky.js';      // (the same sky on the light pages, by its colours alone)
 // (its woods' floor and the grass round it: src/world/trackwoods.js, `python3 tools/race/track-woods.py vantaa`)
 import { VANTAA_LAP as VK } from '../race/vantaalap.js';
 export const VANTAA_FLOOR = { name: 'vantaa', laps: [VK.pts], openNear: 30 };

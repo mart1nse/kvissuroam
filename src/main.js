@@ -595,8 +595,8 @@ const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null
 const RAYS_ANEW = NEW_RAYS && LIGHT_LOOK && params.get('sunrays') !== '0';
 // (Riga after rain: the street mirrored in its own wet stones, src/wetmirror.js; ?wetmirror=0 the picture round the car alone)
 const wetMirror = LOOK && RAIN && temporal && params.get('wetmirror') !== '0' ? parts[CITY].createWetMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain, noise: NOISE }) : null;
-// (Riga's head lamps: what their light does once it has left them, src/cars/worldlamps.js; ?worldlamps=0 Finland's lamps there)
-const worldLamps = CAR_LIT && temporal && WORLD_LIT ? parts[CITY].createWorldLamps({ noise: NOISE, phone: isTouch }) : null;
+// (the head lamps of Riga, Helsinki, Hämeenlinna and Rapla: what their light does once it has left them, src/cars/worldlamps.js; ?worldlamps=0 the beams alone)
+const worldLamps = CAR_LIT && temporal && WORLD_LIT ? parts[CITY].createWorldLamps({ noise: NOISE, phone: isTouch, city: parts[CITY].CAR_WORLD || null }) : null;
 const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${import.meta.env.BASE_URL}data/`, stand: (NORTH || EE_MORE) && params.get('lampshade') !== '0' }) : null;
 const poolsPut = () => { POOLS_NEAR.value = lampLight.on && lampLight.strength > 0 ? 62 : 0; };
 // (and the damp air of its narrow streets, a computer's: src/streetair.js; ?air=0 without)

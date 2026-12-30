@@ -1,4 +1,4 @@
-// Head lamps that light the world, tried in Riga (Martin, 29 Dec 2026: "turn them on for riga, but in riga lets try a new sort of front lights. the pattern they throw and the angles can
+// Head lamps that light the world, tried in Riga first, in Helsinki, Hämeenlinna and Rapla since the day after (Martin, 29 Dec 2026: "turn them on for riga, but in riga lets try a new sort of front lights. the pattern they throw and the angles can
 // remain roughly the same, but i am looking more for lghts that interact with the world, create mirrorings on other places etc. think of some real ways how front lights should interact with
 // the surroundings and the road"). The beams are those of src/cars/carlights.js; what is new is where their light goes once it has left the lamp:
 // - A wet road throws most of it on, not back: the road under the beam is dimmer than a dry one, and the light goes up again onto whatever stands ahead (a wall, a crown, the underside of a
@@ -10,14 +10,19 @@
 // - And all of that stands in the wet road again, since the road's mirror (src/wetmirror.js) reads the same light.
 // It is one small pass at half the frame each way, before the wet road's mirror; the light goes into a picture, and the pass that builds the picture up over the frames (CARLIT of
 // src/temporal.js) reads this frame's and the last one's where the beams were worked out before, so nothing trails behind a car. No lamp in the scene, no list made a frame.
-// `?worldlamps=0`: Riga with Finland's lamps. The look's `clworld` (LAMPS ON THE WORLD): all of it but the beams, 0 to 2.
+// `?worldlamps=0`: the beams alone. The look's `clworld` (LAMPS ON THE WORLD): all of it but the beams, 0 to 2.
 import * as THREE from 'three';
 import { CAR_BEAMS as BASE } from './carlights.js';
 import { dried } from '../wetalpha.js';
 
 // (how much stronger than the plain lamps: those are for the dark under the northern lights, Riga's streets after rain are dusk, and there their light was gone)
-const GAIN = 12, MORE = 3;      // (MORE: what goes on from the road and the walls, beside the beams themselves)
-const BEHIND = 0.5;            // (an eye behind the car is given 0.28 of the beams' light on the road in the dark cities; in this bright evening that hardly showed: 0.64 here)
+// more: what goes on from the road and the walls, beside the beams themselves; behind: how much of what an eye behind the car is not given of the beams it has after all (0.28 of them in the
+// dark cities; in this bright evening that hardly showed: 0.64 here); red: how much of the red behind a car; tint: the beams' white; damp: how much a dry road throws on (a city whose streets
+// are wet says so itself, `rain`); glass: a pane is darker than the first, no pane from the second on
+const RIGA = { gain: 12, more: 3, behind: 0.5, red: 0.18, tint: [1.10, 1.0, 0.88], damp: 0, glass: [0.10, 0.30], wet: true };
+// The dark cities (30 Dec 2026, Martin: "they look a m a z i n g", then "we should add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): under
+// half as strong as in Riga, and less goes on from the road, as theirs are dry. A city's own figures over these are its CAR_WORLD
+const DARK = { gain: 5, more: 3.5, behind: 0.35, red: 0.2, tint: [1.05, 1, 0.94], damp: 0.35, glass: [0.03, 0.09], wet: false };
 const CARS = 4, STANDS = 8, BACKS = 8, WALLS = 3;
 const cut = BASE.glsl.indexOf('#ifdef STONY'), end = BASE.glsl.indexOf('void beamsAt'), BEAM = BASE.glsl.slice(0, cut), STONES = BASE.glsl.slice(cut, end);
 // (what the two passes and the wet mirror share: this frame's light and the last one's, how deep into the frame it reaches)
@@ -71,7 +76,9 @@ uniform mat4 uInv;
 uniform mat3 uEye;
 uniform vec3 uCam;
 uniform vec2 uOff, uPx;
-uniform float uRain, uK, uGain;       // how wet the streets are here; how strong all but the beams is; and everything (GAIN)
+uniform float uRain, uK, uGain, uRed;  // how wet the streets are here; how strong all but the beams is; and everything (`gain`)
+uniform vec2 uGlass;
+uniform vec3 uTint;
 uniform int uCars, uOwn, uStands, uBacks, uWalls;
 uniform mat4 uCarIn[${CARS}];
 uniform vec4 uLampW[${CARS}];         // the middle between a car's two lamps; how bright they are whoever looks
@@ -97,7 +104,11 @@ void main() {
   vec3 r = spotAt(at + vec2(uPx.x, 0.0)) - c, l = c - spotAt(at - vec2(uPx.x, 0.0)), u = spotAt(at + vec2(0.0, uPx.y)) - c, o = c - spotAt(at - vec2(0.0, uPx.y));
   vec3 n = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(o.z) ? u : o); n /= max(length(n), 1e-9);
   vec4 here = textureLod(tNow, at, 0.0);
+  #ifdef WET
   float wet = 1.0 - here.a;
+  #else
+  const float wet = 0.0;      // (the frame's alpha says something else there)
+  #endif
   vec3 w = uEye * c, nw = uEye * n, E = vec3(0.0);
   float lies = smoothstep(0.55, 0.9, nw.y);
   for (int i = 0; i < ${CARS}; i++) {
@@ -105,10 +116,10 @@ void main() {
     if (z < uBeamZ[i].x || z > uBeamZ[i].y) continue;
     vec3 p = (uCarIn[i] * vec4(c, 1.0)).xyz;
     if (abs(p.x) > 3.0 + 1.6 * abs(p.z) || p.z < -7.0 - uBeamTo[i] || p.z > 13.0 || abs(p.y) > 12.0) continue;
-    vec3 b = beam(i, p) * vec3(1.10, 1.0, 0.88), nc = mat3(uCarIn[i]) * n;
+    vec3 b = beam(i, p) * uTint, nc = mat3(uCarIn[i]) * n;
     vec4 A = uBeamAt[i];
     float d = -p.z - A.x, full = uLampW[i].w;
-    b *= mix(0.18, 1.0, smoothstep(-1.2, 0.2, d));      // (the red behind is hardly brighter than elsewhere)
+    b *= mix(uRed, 1.0, smoothstep(-1.2, 0.2, d));      // (the red behind is hardly brighter than elsewhere)
     if (d > 0.0) {
       // (what stands up is lit by the way it faces; the wet road keeps half of what falls on it, the rest goes on)
       vec3 lamp = vec3(clamp(p.x, -A.w, A.w), A.z, -A.x) - p;
@@ -179,7 +190,7 @@ void main() {
         }
       } else if (a > -0.45 && dot(W.xy, W.zw) < 0.0) {
         // the two lamps in its dark panes, as the eye sees them there
-        float glass = smoothstep(0.30, 0.10, dot(here.rgb, vec3(0.3, 0.55, 0.15))) * (1.0 - lies);
+        float glass = smoothstep(uGlass.y, uGlass.x, dot(here.rgb, vec3(0.3, 0.55, 0.15))) * (1.0 - lies);
         if (glass > 0.0) {
           vec3 way = normalize(w), off = vec3(-uAhead.y, 0.0, uAhead.x) * uAhead.z;
           off -= vec3(W.z, 0.0, W.w) * (2.0 * dot(off.xz, W.zw));
@@ -199,15 +210,16 @@ void main() {
 }
 `;
 
-export function createWorldLamps({ noise, phone = false }) {
+export function createWorldLamps({ noise, phone = false, city = null }) {
+  const C = city ? { ...DARK, ...city } : RIGA;
   const v4 = (n) => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), v2 = () => ({ value: new THREE.Vector2() });
   const { tStones, uMapX, uMapZ, uCarThen, ...beams } = BASE.uniforms();
   const U = {
     ...beams, tNow: { value: null }, tDepth: { value: null }, tNoise: noise, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Matrix3() }, uCam: { value: new THREE.Vector3() }, uOff: v2(), uPx: v2(),
-    uRain: { value: 0 }, uK: { value: 1 }, uGain: { value: 1 }, uCars: { value: 0 }, uOwn: { value: -1 }, uStands: { value: 0 }, uBacks: { value: 0 }, uWalls: { value: 0 }, uCarIn: { value: Array.from({ length: CARS }, () => new THREE.Matrix4()) },
+    uRain: { value: 0 }, uK: { value: 1 }, uGain: { value: 1 }, uRed: { value: C.red }, uGlass: { value: new THREE.Vector2(C.glass[0], C.glass[1]) }, uTint: { value: new THREE.Vector3(...C.tint) }, uCars: { value: 0 }, uOwn: { value: -1 }, uStands: { value: 0 }, uBacks: { value: 0 }, uWalls: { value: 0 }, uCarIn: { value: Array.from({ length: CARS }, () => new THREE.Matrix4()) },
     uLampW: v4(CARS), uAhead: { value: new THREE.Vector4() }, uStand: v4(STANDS), uStandK: { value: new Float32Array(STANDS) }, uBack: v4(BACKS), uBackK: v4(BACKS), uWall: v4(WALLS), uWallK: v4(WALLS), uWallAt: v4(WALLS),
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uCarThen }, defines: phone ? { STREAKS: '' } : {}, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uCarThen }, defines: { ...(C.wet ? { WET: '' } : {}), ...(C.wet && phone ? { STREAKS: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   mat.name = "the cars' light on the world";
   const pics = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   let which = 0, no = 0, warming = false, wait = 0, clock = 0, fx = true, things = null;
@@ -272,9 +284,9 @@ export function createWorldLamps({ noise, phone = false }) {
   }
   let turn = 0;
   const api = {
-    gain: GAIN, more: MORE,
+    gain: C.gain, more: C.more, behind: C.behind,
     k: 1,                              // the look's `clworld`
-    rain: 0,                           // how wet the city is
+    rain: C.damp,                      // how wet the city is
     set warm(v) { warming = v; },
     detail(v) { fx = v >= 0.6; },
     // things: { props: () => src/world/props.js's, parked: () => the parked cars' bodies }
@@ -310,7 +322,7 @@ export function createWorldLamps({ noise, phone = false }) {
         const o = m[i], f = m[i + 4], q = o.matrixWorld?.elements;
         if (!f || !q) continue;
         const seen = f[0];
-        f[0] = seen * (1 - BEHIND) + f[13] * BEHIND;
+        f[0] = seen + (f[13] - seen) * api.behind;
         deep = Math.max(deep, BASE.put(mat.uniforms, n, f, o.matrixWorld, o.matrixWorld, view, proj));
         f[0] = seen;
         U.uCarIn.value[n].copy(o.matrixWorld).invert().multiply(camera.matrixWorld);

@@ -801,6 +801,8 @@ enough to make that happen at DRIVE.
   'now', at once (tyres that a car shoves). A thing gone for good from the kept shadow, a lamp knocked over, says `userData.shadowNow = true` once. Only the frame's own drawing (`arm` before `drawScene`): the look
   round and the water's mirror use the shadow as it stands, as before. A Tartu page with `?rich=1`: draws a frame 369
   to 251 standing, 561 to 434 driving, the picture the same to the bit as the old way's.
+  And what moves far from its box is nobody's business there (`away`, 30 Dec 2026): Helsinki's SkyWheel, 400 m from the Senate Square, had all of the square's still shadow drawn again twice in eight seconds. A parked car drawn whole casts
+  from its far form (`?parkedshade=0`), an eighth of its triangles: seven of them were a third of such a redraw.
 - What stands wholly behind something is not drawn (`src/occlude.js`, `occlude(mesh)`; `?occlude=0` off, `?occlude=1` on a
   page without the richer look; Martin, 17 Dec 2026, the night's pass: "make sure things are not loaded or bringing
   excessive weight if they are behind something"). Asked of the card on the Toomemägi lap with `?rich=1`, six in ten of
@@ -3017,7 +3019,7 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's,
   printed on pale cloth, never their neon on black, the name black and on every other one teal (`inTurn` in `thunderplan.js`; Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
   That they can be pressed they say themselves (30 Dec 2026, Martin, out of five drafts: a drop with its rings, "the loose corner" with TAP and an arrow; `src/world/hel/thundertap.js`; `?adtap=0`): lines in the program they were drawn with
-  already, no shape, picture or drawing more, told by two bytes a corner which board it is. A drop every 8 s, the corner up for 5 s of 16, always by the spawn. A new board of theirs needs only its line in `FACE`; a new size of it in `boards.py` also its place in the picture there.
+  already, no shape, picture or drawing more, told by two bytes a corner which board it is. A drop every 8 s, the corner up for 5 s of 16, by the spawn 2 s up and 1 s shut, over and over. A new board of theirs needs only its line in `FACE`; a new size of it in `boards.py` also its place in the picture there.
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
 - Its wear (26 Dec 2026; Martin: "do 1, 2, 3, 4 in blender of course and just a touch of 4 in some parts of the track"): covers and grates that clunk softly under our wheels, leaves and litter at the walls' foot that
@@ -3142,6 +3144,9 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   a joint that shows gets the steps, and nothing is asked where all of it would move under half a dot. A third to six tenths of what the depth cost went, the same picture to the eye. How a street's stone leans is worked out from its
   shape (`sN` in setts.js), not by looking twice more; a stone of a street is worked out only where one is seen (some 15 to 20 m); and the eight covers' dips are asked all at once first: one after another they were a tenth of a street's drawing.
   Such a cut is judged moving too (the same frames 12 mm apart, how much each pixel jumps): a whole number of steps flickered where it went from three to four, and a slope that did not ease off as a pixel grows as wide as the edge sparkled.
+- Its depth is lighter in every city since 30 Dec 2026, a fifth off all that the Senate Square's paving costs (measured there alone; Martin, in Helsinki's Senate Square: "some hitches in helsinki square"; then "see if the paving making lighter fix can go everywhere else"): a pavement's picture is read one smaller copy at a time
+  (a whole `lod`), never again where the eye's way meets the stone, and once towards the sun for how it leans (Riga's wet mirror wants both ways). It is all in `stoneTop`, so what goes through that or `standUp` has it. What a program's change costs,
+  its text beside the old one on the same drawings: `node tools/program-cost.cjs name= has= v= city= pos=` (dev server, alone on the machine, a minute or two); whole frames differ by a third from run to run.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.
 - A kind of yard has to be hard ground in the cover picture too, or its stones never show (`UNDER` in roadtex.js: Helsinki's 3,000 stone forecourts and park paths were plain tarmac until then).
 - No two streets of stone are laid or worn alike there (the same day; Martin, with three street photographs: "some more depth and variance. different gaps. different levels of worness", wheel tracks, repaired
@@ -3323,6 +3328,8 @@ implement everything without asking". `?riga=1&city=riga`, the BIKERNIEKI button
 the sources, the tools in order and the checks.
 - The High Speed Ring, 3,654 m, clockwise, as both recordings drive it; its edges, heights and tilts are the laser flight's (6.5 % in the long rights by the forest).
   They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
+- Ground beside the lap that costs nothing, mostly out to behind the fences (30 Dec 2026, Martin's yellow lines on a picture from above): `src/race/bikrelax.js`, read by the page, the races, the server and the hidden gates as Ahvenisto's
+  `ahvrelax.js`. A line is changed there alone, then `node tools/bikernieki-limits-test.mjs` (`page` for the page's lap timer) and `node tools/race/pace-geometric.mjs bikernieki`.
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
 - What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on
@@ -3345,6 +3352,8 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - A timed lap of the circuit starts on a clean road (29 Dec 2026, Martin; Audru too): `sweepTyres` in `src/cars/tyrewall.js` takes loose tyres and shoved stacks off it as the clock starts. Another circuit that shares
   its road with a rallycross says so where main.js calls it.
 - What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
+- Its limit runs behind the barriers all the way round, with his run-off areas (30 Dec 2026, Martin: "move the line behind the fence/barrier everywhere"): `src/race/bikrxrelax.js`. With a barrier moved its line moves too; then
+  `node tools/tapa-cuts-test.mjs track=bikrx part=1/4` to `4/4` side by side (a minute): no short cut over it pays.
 - It crosses the circuit's start line the other way, so nothing asks which track is meant: the way the car looks says it (`bikRxWay` in `src/race/bikrxrules.js`). Nothing solid of it may stand on the circuit's road.
 - Online races in Riga are one lap of it (30 Dec 2026, Martin) (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
 - Its tyre banks and the tyre walls outside its bends give under a car (29 Dec 2026; Martin: "soft so they compress a little", "a bit like the ahvenisto soft walls but perhaps not that
@@ -3616,7 +3625,8 @@ along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, a
 ## Nothing hangs over the ground (30 Dec 2026)
 Martin, with four pictures from Helsinki: "Some fences barriers and bollards low poles hanging in the air".
 - A height asked once for a whole ring, row or fence hangs where the ground falls away from it: each post asks `M.ground` at its own place. The laser saw a statue's own base as ground, so never take a square's height at its statue. A wall's list of
-  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now.
+  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now. So too its open ends (the same day,
+  of Uspenski's: "this part seems in the air"); better still, a wall on a hill goes on until it meets something. Pavement the registers have where a bank stands today is cut by a line in `tools/hel/pavestray.py`.
 - After a bake of any place: `<venv python> tools/bake/floating.py hel|hml|riga|tln|tartu|rpl <place>` (some seconds; numpy and bpy). It names what ends in the air or has no back, with a view for `tools/hel/shots.mjs`: look before mending, as most
   of what it names in a whole city hangs in life too or stands on a floor the camera is under.
 

@@ -44,6 +44,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground (bare sand, gravel yards and rock
    where neither city's map says what lies there: by the land cover and the air photo, `bare()`). `green.py`: hedges, shrubs, flower beds, fences (none inside a landmark's `clear`; in
    the old centre's parks the knee-high rail they have).
+   After it `pavestray.py` (a second): pavement and kerbs the registers still have where a bank stands today, a list of outlines.
 8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands. Then `shopfronts.py` (the windows under the signs, below).
    After it and after `rails.py` (11): `node tools/roadside-dump.mjs helsinki /tmp/hel.json` and `python3 tools/bake/roadside.py city=helsinki /tmp/hel.json`: what stands on a road as it is drawn goes to its side.
 9. `quays.py` (10 to 40 s, or its squares by name; once more after step 13): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in

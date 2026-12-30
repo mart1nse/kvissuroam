@@ -25,6 +25,7 @@ import { gone } from './cardonly.js';
 import { CITY, TALLINN, PARNU, RAPLA, HML, HEL, RIGA } from '../city.js';
 import { parts } from '../cities/parts.js';
 import { onTopOf } from '../cars/tops.js';
+import { piece } from '../cars/carshadow.js';
 
 // ---------------------------------------------------------------- what stands where
 // paint: colour, and solid (not metallic) for the plain whites
@@ -211,6 +212,7 @@ function lodMaterial(name, own = null) {
 let copyMat = null;
 const copyMaterial = () => (copyMat ||= wear(new THREE.MeshStandardMaterial({ vertexColors: true }), null));
 
+const LIGHT_SHADE = typeof location === 'undefined' || !/[?&]parkedshade=0/.test(location.search);
 const FAR_FILES = typeof location === 'undefined' || !/[?&]parkedfiles=0/.test(location.search);
 const templates = new Map();
 // scan: wear the scanned body where the model has one (then the answer is a promise: the body has to load)
@@ -619,11 +621,15 @@ export function createParked(scene, world, opts = {}) {
     if (!on && !b.T.showing) b.T.letGo?.();
     if (on && !b.near) {
       b.near = new THREE.Mesh(b.T.near, b.T.materials(b.s.paint));
-      b.near.castShadow = !!opts.shadows; b.near.receiveShadow = true;
+      b.near.receiveShadow = true;
+      // (its shadow from its far form, some 6,000 triangles for up to 48 thousand, as another player's car's: seven such cars by Helsinki's Senate Square
+      // were a third of all that a redraw of the kept shadow drew, 30 Dec 2026; `?parkedshade=0` the whole car)
+      if (opts.shadows && LIGHT_SHADE && b.T.lod) { b.cast = piece(b.T.lod, b.far.material.side, 'parked shadow'); b.g.add(b.cast); } else b.near.castShadow = !!opts.shadows;
       b.near.renderOrder = b.s.order || 0;
       b.g.add(b.near);
     }
     if (b.near) b.near.visible = on;
+    if (b.cast) b.cast.visible = on;
     // (a detailed body just made is still on its way to the graphics card, unseen (warm.js): the plain one stays till then)
     if (on && warm.holding(b.near)) { b.far.visible = true; if (!swapping.includes(b)) swapping.push(b); } else b.far.visible = !on;
   }

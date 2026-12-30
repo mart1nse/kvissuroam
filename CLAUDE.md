@@ -2150,9 +2150,9 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
   car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 50 times (`lens`), and a long one
   has a blur of its own, sharp at what stands in the picture's middle (`tele`, `sight`; `look.focus(d, t)`), whatever the look's LENS BLUR. It lands by `drone.land(true)` for whatever takes the car or the view
   (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
-- O sends it up and P fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
+- 7 sends it up and 8 fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
   the drone goes along with the car from where it hung, over or nearer past a house between them, and the car is driven, so `body` is null and `drone.flying` false while `drone.on` is true: what asks whether the car's keys are its own
-  asks `flying`. OPTIONS are on I since then. P is the drag strip's practice on the strip, and anywhere in a visit in which the drone has not been up.
+  asks `flying`. O is the options, P the drag strip's practice, as before the drone.
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
@@ -3312,6 +3312,8 @@ the sources, the tools in order and the checks.
   They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
+- What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on
+  by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).

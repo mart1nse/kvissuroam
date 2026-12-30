@@ -4872,7 +4872,7 @@ function startDriving(forced) {
     terrain.update(new THREE.Vector3(car.x, 0, car.z));   // start the sharp ground tiles around the car loading now
   } else camSwoop = 0.9;
   if (!held) { menuGone(); $('#hud').classList.remove('hidden'); }
-  if (gpu.software && !softwareTold) { softwareTold = true; setTimeout(() => hud.toast(isTouch ? 'GRAPHICS CARD NOT IN USE · GAME WILL BE SLOW' : 'GRAPHICS CARD NOT IN USE · SEE OPTIONS (I)', 6000), 2500); }
+  if (gpu.software && !softwareTold) { softwareTold = true; setTimeout(() => hud.toast(isTouch ? 'GRAPHICS CARD NOT IN USE · GAME WILL BE SLOW' : 'GRAPHICS CARD NOT IN USE · SEE OPTIONS (O)', 6000), 2500); }
   if (isTouch) {
     if (!held) $('#touch').classList.remove('hidden');
     wantFull = true;
@@ -6175,7 +6175,7 @@ const shiftBy = (dir) => unlessMap(() => {
   if (mode !== 'drive' || board.open || input.wasd) return;
   gearBy(dir);
 });
-// Options (I): WASD driving, which turns the A / Z gear keys off. Off by default; remembered per browser.
+// Options (O): WASD driving, which turns the A / Z gear keys off. Off by default; remembered per browser.
 const optEl = $('#options'), optKeys = $('#opt-keys');
 let wasdSaved = false;
 try { wasdSaved = localStorage.getItem('kvissuroam.wasd') === '1'; } catch {}
@@ -6413,24 +6413,18 @@ for (const ev of ['click', 'touchstart']) {
     e.stopPropagation();
   }, { capture: true, passive: false });
 }
-input.on('KeyI', toggleOptions);      // (O until 30 Dec 2026: the drone's now, beside P)
+input.on('KeyO', toggleOptions);
 input.on('Digit1', () => raceMode?.act());
 input.on('Numpad1', () => raceMode?.act());
 input.on('KeyA', shiftBy(1));
 input.on('KeyZ', shiftBy(-1));
-// P: the drone's fixed shot, once it has been up in this visit (src/drone.js), else the drag strip's practice (off the line: onto it, and the practice starts there by itself,
-// Martin 2 Dec 2026), which on the strip itself comes first
-input.on('KeyP', () => {
-  if (mode !== 'drive') return;
-  if (DRAG && drag) {
-    if (drag.practice() !== 'off') return;
-    if (drag.again() || drag.lineAgain()) { drag.soon(); return; }
-  }
-  if (drone?.flown) { if (drone.shot) unlessMap(() => drone.again(world, car))(); else hud.note('O FLIES THE DRONE, THEN P FIXES ITS SHOT', 2400); return; }
-  if (DRAG && drag && goDrag()) drag.soon();
-});
 // the drag strip (src/race/drag.js): P practice, Backspace off the line (its gears with WASD: below)
 if (DRAG) {
+  // (off the line: onto it, and the practice starts there by itself, Martin 2 Dec 2026)
+  input.on('KeyP', () => {
+    if (mode !== 'drive' || !drag || drag.practice() !== 'off') return;
+    if (drag.again() || drag.lineAgain() || goDrag()) drag.soon();
+  });
   input.on('Backspace', () => { if (mode === 'drive') drag?.leave(); });
   // (Enter on the race's outcome card: REMATCH; on the other driver's rematch question: ACCEPT, Martin 8 Dec 2026. Its
   // own listener, not the driving keys', so it works while the race's replay plays too; not while a screen is open over
@@ -6460,7 +6454,7 @@ pads.on('reset', padDrive(() => input.press('KeyR')));
 pads.on('home', padDrive(() => input.press('KeyH')));
 pads.on('map', padDrive(() => input.press('KeyM')));
 pads.on('laps', padDrive(() => input.press('KeyL')));
-pads.on('options', padDrive(() => input.press('KeyI')));
+pads.on('options', padDrive(() => input.press('KeyO')));
 pads.on('garage', padDrive(() => input.press('KeyG')));
 // in the garage: d-pad left / right picks the car, up / down the group, A (or Menu) drives; B or View
 // opens the lap times. With the lap times open, B closes them.
@@ -6567,7 +6561,7 @@ function nextView() {
   showCamBtn();
 }
 input.on('KeyC', unlessMap(nextView));
-// O: the drone, a computer's (src/drone.js). It goes up from a car that is nobody's just then: not in a race, on a stage or a drag run, on a
+// 7: the drone, a computer's (src/drone.js). It goes up from a car that is nobody's just then: not in a race, on a stage or a drag run, on a
 // lift, under a roof; a lap that is driven is not lost to a key pressed by mistake, one that stands ends.
 drone = isTouch ? null : createDrone({ root: $('#hud'), canvas: renderer.domElement, input, busy: () => !!overlayOpen(), may: droneMay, fade: setFlyFade, note: (t) => hud.note(t, 4500),
   open: () => around(car) === world, shot: () => mode === 'drive' && !readyOn && !driveBarUp && !dropping && !respawning && !flyIn && !watch?.active && !carTaken(),
@@ -6590,7 +6584,12 @@ function droneMay() {
   if (why) hud.note(why, 1800);
   return !why;
 }
-if (drone) input.on('KeyO', unlessMap(() => drone.start(world, car, camYaw)));
+if (drone) {
+  const up = unlessMap(() => drone.start(world, car, camYaw));
+  // 8 from the car: the shot as it was fixed last in this visit
+  const again = unlessMap(() => { if (mode !== 'drive') return; if (drone.shot) drone.again(world, car); else hud.note('7 FLIES THE DRONE, THEN 8 FIXES ITS SHOT', 2400); });
+  for (const pad of ['Digit', 'Numpad']) { input.on(pad + 7, up); input.on(pad + 8, again); }
+}
 // (what a race, a stage or a drag run takes the car for brings the view back to it)
 function droneFrame(dt, rawDt) {
   if (drone.on && carTaken()) drone.land(true);

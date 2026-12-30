@@ -9,20 +9,24 @@ import { ownPicture } from '../tln/bake.js';
 
 const NOR = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');      // (a blade is lit alike from both its sides)
 
-export function* askTurf(phone) {
-  const got = { map: null, nor: null, wait: 2 }, end = (e) => { got.wait--; if (e) console.warn('rxturf', e.message || e); };
-  leafPicture(`${DATA}bake/rxturf.webp`, 1024, 2048, phone).then((t) => { got.map = t; end(); }, end);
-  // (how the tread, the letters and the turf stand up: a computer's)
+export const askTurf = (phone) => atlas('rxturf', [1.4, 1.42, 1.4], phone);
+// (and what stands beside both tracks: cloth, worn paint, zinc, old boards, flags: blender/gear.py; a corner's colour paints it)
+export const askGear = (phone) => atlas('bikgear', [1.25, 1.25, 1.25], phone, 'rxgear');
+
+function* atlas(name, light, phone, part = name) {
+  const got = { map: null, nor: null, wait: 2 }, end = (e) => { got.wait--; if (e) console.warn(name, e.message || e); };
+  leafPicture(`${DATA}bake/${name}.webp`, 1024, 2048, phone).then((t) => { got.map = t; end(); }, end);
+  // (how the tread, the letters, the turf, a fold stand up: a computer's)
   if (phone) got.wait--;
-  else fetch(`${DATA}bake/rxturf-n.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+  else fetch(`${DATA}bake/${name}-n.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
     .then((img) => { const t = new THREE.Texture(img); t.flipY = false; t.needsUpdate = true; got.nor = t; end(); }, end);
   while (got.wait) yield 'wait';
   if (!got.map) return;
-  for (const t of [got.map, got.nor]) if (t) { t.wrapS = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 8; t.name = 'rxturf'; yield 'frame'; jobs.upload(t); yield; }
-  ownPicture('rxturf', () => {
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: got.map, normalMap: got.nor, color: new THREE.Color(1.4, 1.42, 1.4), alphaTest: 0.42, side: THREE.DoubleSide });
+  for (const t of [got.map, got.nor]) if (t) { t.wrapS = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 8; t.name = name; yield 'frame'; jobs.upload(t); yield; }
+  ownPicture(part, () => {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: got.map, normalMap: got.nor, color: new THREE.Color(...light), alphaTest: 0.42, side: THREE.DoubleSide });
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', NOR); };
-    m.customProgramCacheKey = () => 'rxturf';
+    m.customProgramCacheKey = () => 'rxturf';                              // (one program for both)
     return m;
   });
 }

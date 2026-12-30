@@ -14,7 +14,7 @@ import PLAN from './bikplan.js';
 import { LOOSE } from './bikloose.js';
 import { cutOut } from '../loosecut.js';
 import { FREE } from './biktyres.js';
-import { askTurf } from './bikturf.js';
+import { askGear, askTurf } from './bikturf.js';
 import { baysOf, gives, lineOf } from './bikbays.js';
 
 const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings'];
@@ -44,10 +44,10 @@ const BIG = { gantry: 170, tower: 130, pitbuilding: 130, mast: 160, canopy: 110,
   officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200, rxarm: 130, rxbig: 130 };
 const NIGH = 60, SQUARE = 70;
 
-async function picture(name) {
+async function picture(name, phone) {
   const k = PACKED && !/[?&]ktx2=0/.test(location.search) ? ktx2Ready() : null;
   if (k) try { return await k.loadAsync(`${DATA}bake/${name}.ktx2`); } catch (e) { console.warn(`${name}.ktx2`, e?.message || e); }
-  const t = await new THREE.TextureLoader().loadAsync(`${DATA}bake/${name}.jpg`);
+  const t = await new THREE.TextureLoader().loadAsync(`${DATA}bake/${name}${phone && name === 'bik-rx' ? '-s' : ''}.jpg`);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -80,17 +80,31 @@ export function behind(x, z, wide = 0) {
   const w = walls[f.q > 0 ? 1 : 0][f.i];
   return f.out > (w ? w + 0.5 : 2.6) + wide;
 }
+// where a thing touches the ground once it has fallen: the corners of its own box, as it stands in its model. A tent's are its frame's (its ropes and bags
+// give way to the ground), and a thin board stands on a line, so that it goes over
+const felt = new Map();
+function feelOf(name, model) {
+  let l = felt.get(name);
+  if (l) return l;
+  const b = [9e9, 9e9, 9e9, -9e9, -9e9, -9e9];
+  if (name.startsWith('rxtent')) b.splice(0, 6, -1.55, 0, 0, 1.55, 2.7, 3.05);
+  else for (const { geo } of model) for (let p = geo.attributes.position.array, i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { if (p[i + k] < b[k]) b[k] = p[i + k]; if (p[i + k] > b[k + 3]) b[k + 3] = p[i + k]; }
+  const mid = (b[2] + b[5]) / 2, thin = b[5] - b[2] < 0.6 && b[4] - b[1] > 1.6 * (b[5] - b[2]);
+  felt.set(name, (l = []));
+  for (const u of [b[0], b[3]]) for (const y of [b[1], b[4]]) for (const v of [b[2], b[5]]) l.push([u, y, thin && y === b[1] ? mid + (v - mid) * 0.1 : v]);
+  return l;
+}
 // (one of them as src/world/props.js wants it)
-function loose({ t, y, pieces, box }) {
-  const [name, x, z, yaw] = t, { kg, reach, feet } = LOOSE.get(t), h = box[4];
-  return { id: `b:${name}_${x}_${z}`, x, y, z, cs: Math.cos(yaw), sn: Math.sin(yaw), mass: kg, reach, span: feet, stands: [Math.max(0.1, reach), h], long: h > 3 && h > 3 * Math.max(box[3] - box[0], box[5] - box[2]) ? h : 0, ...cutOut(pieces, x, y, z, box) };
+function loose({ t, y, pieces, box, model }) {
+  const [name, x, z, yaw] = t, { kg, reach, feet } = LOOSE.get(t), h = box[4], long = h > 3 && h > 3 * Math.max(box[3] - box[0], box[5] - box[2]) ? h : 0;
+  return { id: `b:${name}_${x}_${z}`, x, y, z, cs: Math.cos(yaw), sn: Math.sin(yaw), mass: kg, reach, span: feet, stands: [Math.max(0.1, reach), h], long, feel: long ? undefined : feelOf(name, model), ...cutOut(pieces, x, y, z, box) };
 }
 const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
 
 export function* sides(group, h, { shadows = true, phone = false, own: places = [], world = null } = {}) {
   for (const f of FILES) askBake(f);
   // (the painted walls' picture and the rallycross banners')
-  const got = [['bik-graffiti', ['graff']], ['bik-rx', ['rxprint', 'rxprintlit']]].map(([name, parts]) => { const t = { map: null, parts, done: false }; picture(name).then((m) => { m.name = name; t.map = m; t.done = true; }, (e) => { t.done = true; console.warn(name, e?.message || e); }); return t; });
+  const got = [['bik-graffiti', ['graff']], ['bik-rx', ['rxprint', 'rxprintlit']]].map(([name, parts]) => { const t = { map: null, parts, done: false }; picture(name, phone).then((m) => { m.name = name; t.map = m; t.done = true; }, (e) => { t.done = true; console.warn(name, e?.message || e); }); return t; });
   for (const t of got) {
     while (!t.done) yield 'wait';
     if (!t.map) continue;
@@ -100,6 +114,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     yield;
   }
   yield* askTurf(phone);
+  yield* askGear(phone);
   const files = {}, M = {}, f = phone ? 0.55 : 1, told = new Set();
   for (const n of FILES) { const own = yield* bakedModels(n); if (own) { files[n] = own; Object.assign(M, own); } }
   const model = (n) => { const w = MODEL[n], m = w ? files[w[0]]?.[w[1]] : M[n]; if (!m && !told.has(n)) { told.add(n); console.warn(`bikernieki: no model ${n}`); } return m; };
@@ -114,7 +129,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     let l = lots.get(key);
     if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [], loose: new Map(), key }));
     const y = h(x, z) + up - (up ? 0 : 0.02);
-    const own = LOOSE.has(t) ? { t, y, pieces: [], box: [9e9, 9e9, 9e9, -9e9, -9e9, -9e9] } : null;
+    const own = LOOSE.has(t) ? { t, y, model: model(name), pieces: [], box: [9e9, 9e9, 9e9, -9e9, -9e9, -9e9] } : null;
     const put = (list, m) => { const e = [m, x, y, z, yaw]; list.push(e); if (own) l.loose.set(e, own); };
     put(l.fine, model(name));
     const plain = farOf(name);

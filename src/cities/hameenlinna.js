@@ -19,6 +19,8 @@ export { stadiumLock } from '../race/ahvlock.js';
 // (what its northern lights do to the town, the water and the streets: src/north/)
 export { createLampLight } from '../lamplight.js';
 export { createCarLights, CAR_BEAMS, CAR_AIR } from '../cars/carlights.js';      // (and every driven car's lamps lit)
+export { createWorldLamps, WORLD_BEAMS } from '../cars/worldlamps.js';      // (and where their light goes on to: walls, windows, signs, shadows)
+export const CAR_WORLD = {}, CAR_BURN = 0.6;
 export { createAmbience } from '../north/hmlair.js';
 export { createNorth, railMirror, NORTH_LOOK, NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } from '../north/index.js';
 export const SKY_FIRST = 'AURORA';      // (the sky its pages open with, src/sky/styles.js; Martin, 24 Dec 2026: "for ahjvenisto lets go for aurora default on now")

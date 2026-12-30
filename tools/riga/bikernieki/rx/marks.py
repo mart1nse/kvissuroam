@@ -31,15 +31,15 @@ U, R1 = RND.uniform, RND.normal
 marks = []
 
 
-def lay(kind, m, q, width, strong, fin=0.6, fout=1.5):
-    """through these places (m along, q right of the middle), none past the borders nor off the bed"""
+def lay(kind, m, q, width, strong, fin=0.6, fout=1.5, tarmac=False):
+    """through these places (m along, q right of the middle), none past the borders nor off the bed (tarmac: over its seam too)"""
     m = np.asarray(m, float); q = np.broadcast_to(q, m.shape); i = np.round(m).astype(int) % B.N
-    ok = (q > LEFT[i] + 0.35) & (q < RIGHT[i] - 0.35) & np.any([(m >= a) & (m < b) for a, b in PALE], 0)
+    ok = (q > LEFT[i] + 0.35) & (q < RIGHT[i] - 0.35) & (tarmac | np.any([(m >= a) & (m < b) for a, b in PALE], 0))
     if ok.sum() < 3: return
     j = np.nonzero(ok)[0]; j = np.arange(j[0], j[-1] + 1) if ok[j[0]:j[-1] + 1].all() else max(np.split(j, np.nonzero(np.diff(j) > 1)[0] + 1), key=len)
     if len(j) < 3: return
     m, q = m[j], q[j]; s = np.interp(m, np.arange(B.N + 1), B.SS); x, z = B.centre(s); fx, fz = B.frame(s); x = x - fz * q; z = z + fx * q
-    d = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]; g = np.broadcast_to(strong, len(ok))[j] * ease(d / max(fin, 1e-3) + (fin <= 0)) * ease((d[-1] - d) / fout)
+    d = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]; g = np.broadcast_to(strong, len(ok))[j] * ease(d / max(fin, 1e-3) + (fin <= 0)) * ease((d[-1] - d) / max(fout, 1e-3) + (fout <= 0))
     o = [kind]
     for k in range(len(x)): o += [int(round((x[k] - B.P[0, 0]) * 100)), int(round((z[k] - B.P[0, 1]) * 100)), int(round(width * 100)), int(round(float(g[k]) * 100))]
     marks.append(o)
@@ -84,16 +84,29 @@ for a, b, n in ((800, 866, 24), (520, 635, 16), (884, 912, 4), (476, 505, 3), (1
         m0 = U(a, b); m = np.arange(m0, m0 + U(5, 17), 0.8); side = RND.choice([-1, 1], p=[0.35, 0.65]) * -np.sign(K[int(m0) % B.N] or 1)
         lay(2, m, LINE(m) + side * U(1.3, 3.4) + 0.2 * np.sin(m / 3 + U(0, 6)), U(0.45, 1.1), U(0.5, 1), 2, 3)
 # ---- rubber brought along from the tarmac
+seam = []
 for a in (470, 966):
     for _ in range(17):
         q = LINE(a) + R1(0, 1.5); L = U(3, 15); m = np.arange(a + 0.05, a + L, 0.7); k = U(0.35, 0.8)
-        for s in (-HALF, HALF): lay(0, m, q + s + R1(0, 0.01) * (m - a), U(0.2, 0.28), k * (1 - 0.6 * (m - a) / L), 0, 2.5)
+        for s in (-HALF, HALF):
+            w = R1(0, 0.01); o = U(0.2, 0.28); lay(0, m, q + s + w * (m - a), o, k * (1 - 0.6 * (m - a) / L), 0, 2.5); seam.append((a, q + s, w, o, k))
 # ---- the straights: a dusty track here and there, a single thin streak
 for a, b, n in ((634, 690, 7), (872, 915, 9), (985, 1040, 6), (690, 716, 3)):
     for _ in range(n):
         m0 = U(a - 6, b - 14); m = np.arange(m0, min(b, m0 + U(14, 44)), 1.0); q = LINE(m) + R1(0, 1.3) + R1(0, 0.012) * (m - m0); k = U(0.3, 0.6)
         for s in (-HALF, HALF): lay(1, m, q + s, U(0.24, 0.32), k * U(0.6, 1), 4, 6)
     m0 = U(a, b - 12); m = np.arange(m0, m0 + 11, 0.8); lay(0, m, LINE(m) + R1(0, 1.2), 0.16, 0.35, 2, 3)
+
+# ---- over the seams (Martin, 30 Dec 2026: "add more tire lines to the tarmac in these places to make the amount of tire lines and hence the transition more
+# even"): the same tyres' lines on the tarmac before the bed, thinning out backwards, and lines from the bed's last metres out onto the tarmac behind it
+RND = np.random.default_rng(3012); U, R1 = RND.uniform, RND.normal
+for a, q, w, o, k in seam:
+    L = 6 + 30 * U(0, 1) ** 1.3; m = np.r_[np.arange(a - L, a - 0.2, 0.9), a + 0.06]; near = LINE(m) - LINE(a)
+    lay(0, m, q + near + w * (m - a), o, min(1, 1.3 * k), 0.65 * L, 0, True)
+for a, room in ((920, 40), (1066, 34)):
+    for _ in range(20):
+        off = R1(0, 1.75); back = 3 + 26 * U(0, 1) ** 1.6; L = 5 + (room - 5) * U(0, 1) ** 1.5; m = np.arange(a - back, a + L, 0.8); k = U(0.4, 0.85); w = R1(0, 0.012)
+        for s in (-HALF, HALF): lay(0, m, LINE(m) + off + s + w * (m - a), U(0.2, 0.28), k * U(0.75, 1) * (1 - 0.35 * ease((m - a) / room)), 0.7 * back, 0.7 * L, True)
 
 RND.shuffle(marks)
 path = ROOT + 'public/data/riga/bikrx-marks.json'

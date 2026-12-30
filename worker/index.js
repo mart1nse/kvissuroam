@@ -57,6 +57,7 @@ import { ahvLimits } from '../src/race/ahvlimits.js';
 import { thunderLimits } from '../src/race/thunderlimits.js';
 import { bikLimits } from '../src/race/biklimits.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
+import { HORN_MAX, HORN_WINDOW_S, HORN_REACH } from '../src/net/hornrules.js';
 import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
@@ -2987,6 +2988,19 @@ export class Lobby extends DurableObject {
       if (!done) return;
       this.rl.delete(`k|${me.id}|${to}`);
       this.broadcast({ t: 'kx', id: me.id, to });
+    } else if (m.t === 'hn') {
+      // a horn (Martin, 30 Dec 2026: others hear it "but not too intrusively"): told only to those whose car is near, and
+      // to whoever has none on the map (watching somebody: their page knows whether it is near). The page holds itself to
+      // HORN_MAX; two more here, for messages that come in a bunch.
+      const at = this.poses.get(me.id);
+      if (me.ghost || !at || at.ws !== ws || this.over(`hn|${me.id}`, HORN_MAX + 2, HORN_WINDOW_S * 1000)) return;
+      const cars = new Map(), s = JSON.stringify({ t: 'hn', id: me.id });
+      for (const e of this.poses.values()) cars.set(e.ws, e.p);
+      for (const to of this.ctx.getWebSockets()) {
+        const p = cars.get(to);
+        if (to === ws || (p ? Math.hypot(p[0] - at.p[0], p[1] - at.p[1]) > HORN_REACH : to.deserializeAttachment()?.w !== 'watch')) continue;
+        try { to.send(s); } catch { /* closing */ }
+      }
     } else if (m.t === 'jmp') {
       // a Rocket's kickflip: the flight's plan (src/cars/thrust.js: 19 numbers) and the sender's clock at the
       // press, told to the others so that each flies that car along the same curve. A tank holds two.

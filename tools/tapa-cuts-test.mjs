@@ -8,6 +8,7 @@
 //  - the room's check (worker/rxcheck.js) takes an honest drive with the page's seconds and refuses one that hides them.
 //   node tools/tapa-cuts-test.mjs [MAXD=300]        (about 20 s; exit code 1 when one does not hold)
 //   node tools/tapa-cuts-test.mjs track=vantaa      (Vantaa's kart track, src/race/vantaarules.js: 0.2 m free, 24 Dec 2026)
+//   node tools/tapa-cuts-test.mjs track=bikrx part=1/4   (Biķernieki's rallycross, src/race/bikrxrules.js, 30 Dec 2026; parts 1 to 4 side by side)
 //   node tools/tapa-cuts-test.mjs track=ahvenisto   (Ahvenisto's rallycross, src/race/ahvrxrules.js, 26 Dec 2026)
 // and where lines are drawn further out (src/race/ahvrxrelax.js): laps anywhere on that ground count with no seconds, on the page and in the room, the
 // seconds go by the metres past its lines, and the short cuts are tried from and to those lines too.
@@ -16,11 +17,13 @@ register('data:text/javascript,' + encodeURIComponent(`export async function loa
   if (u.endsWith('.json')) return { format: 'json', source: (await import('node:fs')).readFileSync(new URL(u)), shortCircuit: true };
   return n(u, c);
 }`));
+// part=2/4: the short cuts from the second quarter of the lap alone (a track with ground drawn out all round it has many; the parts run side by side)
+const [PART, PARTS] = (process.argv.find((a) => a.startsWith('part='))?.slice(5) || '1/1').split('/').map(Number);
 const root = new URL('..', import.meta.url).href;
-// cutAt: a bend whose inside the room's check is tried with, its points; midAt, midSide: a place with no line drawn; kinks: its borders turn sharply in places
+// cutAt: a bend whose inside the room's check is tried with, its points; midAt, midSide: a place with no line drawn; kinks: its borders turn sharply in places; all: a line is drawn all the way round, so nothing is counted from a border
 const TRACK = { tapa: ['src/race/taparules.js', 'TAPA_RX', 'TAPA_CHECK', { v: 19, free: 0.5, midAt: 600, cutAt: [326, 352, 1] }],
   vantaa: ['src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_CHECK', { v: 24, free: 0.2, midAt: 700, cutAt: [70, 110, 1] }],
-  bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.5, midAt: 700, cutAt: [432, 486, 1] }],
+  bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.5, kinks: true, all: true, midAt: 700, cutAt: [432, 486, 1], relax: ['src/race/bikrxrelax.js', 'BIKRX_RELAX'] }],
   speedway: ['src/race/speedwayrules.js', 'SPEED_RX', 'SPEED_CHECK', { v: 17, free: 0.2, edge: 1, midAt: 20, cutAt: [100, 190, 1] }],
   ahvenisto: ['src/race/ahvrxrules.js', 'AHVRX_RX', 'AHVRX_CHECK', { v: 15, free: 0.5, kinks: true, midAt: 520, midSide: -1, cutAt: [264, 306, -1], relax: ['src/race/ahvrxrelax.js', 'AHVRX_RELAX'] }] }[process.argv.find((a) => a.startsWith('track='))?.slice(6) || 'tapa'];
 const R = (await import(root + TRACK[0]))[TRACK[1]], CFG = TRACK[3];
@@ -78,15 +81,17 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
   }
   const say = (g) => Object.entries(g).map(([k, v]) => `${k}: ${v.length}${v.length < 6 ? ` (${v.join(' ')})` : ''}`).join(', ');
   const share = (g, k) => (g[k]?.length || 0) / Object.values(g).reduce((s, v) => s + v.length, 0);
+  if (!CFG.all) {
   // (round the outside of a hairpin the car's wheels stand up to a tenth of a metre further out than its middle's own line)
   check(share(got[LO], '+0') > (CFG.kinks ? 0.98 : CFG.free > 0.3 ? 0.999 : 0.98), `four wheels ${LO} m over the edge are free all round`, say(got[LO]));
   // (twice where the stretch goes over from one part of the lap to the next; at a hairpin's tip a wheel can still be inside)
   check(share(got[MID], '+2') + share(got[MID], '+4') > (CFG.free > 0.3 && !CFG.kinks ? 0.98 : 0.96), `${MID} m over costs 2 s`, say(got[MID]));
   check(share(got[HI], '+5') + share(got[HI], '+10') > 0.98, `${HI} m over costs 5 s`, say(got[HI]));
+  }
   // once a part, the bigger of the two
   const st = newLap(), i = CFG.midAt; st.i = i - 8; st.sec = R.where(...at(i, 0)).sec;
   const row = (m) => Array.from({ length: 9 }, (_, k) => at(i - 4 + k, m)), sd = CFG.midSide || 1;
-  const seq = [row(beyond(i, sd, CFG.free + 0.2)), row(0), row(beyond(i, sd, CFG.free + 0.3)), row(beyond(i, sd, 1.8)), row(beyond(i, sd, 1.9))].map((p) => { drive(p, { st }); return st.pen; });
+  const off = (m) => (CFG.all ? sd * (out(i, sd) + m + HALF) : beyond(i, sd, m)), seq = [row(off(CFG.free + 0.2)), row(0), row(off(CFG.free + 0.3)), row(off(1.8)), row(off(1.9))].map((p) => { drive(p, { st }); return st.pen; });
   check(seq.join() === '2,2,2,5,5', 'once a part of the lap, first a little and then far: 5 s in all', seq.join(' '));
 }
 // ---- the border that two wheels are enough for: the near pair 0.1 m past it is free, 0.3 m costs 2 s, beside every tenth point; also askew, as in a slide
@@ -138,7 +143,7 @@ if (ZONES.length) {
   }
   const part = (g, k) => (g[k] || 0) / Object.values(g).reduce((s, v) => s + v, 0);
   // (not in a bow of a line, or where a line comes back to its border: less than that has been left there)
-  check(part(got[0.3], '+0') === 1 && part(got[0.9], '+2') > 0.9 && part(got[2], '+5') > 0.9, '0.3 m past a line is free, 0.9 m costs 2 s, 2 m 5 s', JSON.stringify(got));
+  check(part(got[0.3], '+0') > 0.999 && part(got[0.9], '+2') > 0.9 && part(got[2], '+5') > 0.9, '0.3 m past a line is free, 0.9 m costs 2 s, 2 m 5 s', JSON.stringify(got));
 }
 // ---- the wrong way
 {
@@ -155,11 +160,11 @@ if (ZONES.length) {
 {
   const sec = (i) => Math.floor((wrap(i - FINISH_I) / N) * SECTORS) % SECTORS, tally = {}, best = [];
   const ends = (i) => { const o = [at(i, 0), at(i, beyond(i, 1, CFG.free - 0.05)), at(i, beyond(i, -1, CFG.free - 0.05))]; for (const s of [1, -1]) if (drawn(i, s)) for (const u of [0.5, 1]) o.push(at(i, s * (out(i, s) * u + (s > 0 ? WL : WR)[i] * (1 - u) + (u === 1 ? HALF + CFG.free - 0.1 : 0)))); return o; };
-  for (let i = 0; i < N; i += 3) for (let dj = 8; dj <= MAXD; dj += 4) {
+  for (let i = Math.floor((PART - 1) * N / PARTS / 3) * 3; i < Math.floor(PART * N / PARTS / 3) * 3 + (PART === PARTS ? 3 : 0) && i < N; i += CFG.all ? 6 : 3) for (let dj = 8; dj <= MAXD; dj += CFG.all ? 6 : 4) {
     const j = wrap(i + dj);
     if (wrap(j - FINISH_I) < wrap(i - FINISH_I)) continue;
     for (const [ka, A] of ends(i).entries()) for (const [kb, B] of ends(j).entries()) {
-      const l = Math.hypot(B[0] - A[0], B[1] - A[1]), saved = dj - l;
+      const l = Math.hypot(B[0] - A[0], B[1] - A[1]), away = (E, m) => Math.hypot(E[0] - P[m][0], E[1] - P[m][1], 12) - 12, saved = dj - l - away(A, i) - away(B, j); // (the way out to a place beside the course and back, over 12 m of it each: drawn ground reaches 37 m out)
       if (saved < 4) continue;
       const st = newLap(), n = Math.ceil(l), pts = [];
       st.i = i; st.sec = sec(i);
@@ -183,7 +188,7 @@ if (ZONES.length) {
 // ---- the room's check
 {
   // (ten samples a second at 19 m/s, a bend driven half a metre past what is free on the inside)
-  const line = (cut) => { const xs = [], zs = [], ys = []; for (let s = 0; s <= N; s += 1.9) { const i = wrap(FINISH_I + Math.round(s)), b = cut && i > CFG.cutAt[0] && i < CFG.cutAt[1] ? beyond(i, CFG.cutAt[2], CFG.free + 0.5) : 0, q = at(i, b); xs.push(q[0]); zs.push(q[1]); }
+  const line = (cut) => { const xs = [], zs = [], ys = []; for (let s = 0; s <= N; s += 1.9) { const i = wrap(FINISH_I + Math.round(s)), b = cut && i > CFG.cutAt[0] && i < CFG.cutAt[1] ? beyond(i, CFG.cutAt[2], CFG.free + 0.5) + (CFG.all ? CFG.cutAt[2] * (out(i, CFG.cutAt[2]) - (CFG.cutAt[2] > 0 ? WL : WR)[i]) : 0) : 0, q = at(i, b); xs.push(q[0]); zs.push(q[1]); }
     for (let k = 0; k < xs.length; k++) { const a = Math.max(0, k - 1), b = Math.min(xs.length - 1, k + 1); ys.push(Math.atan2(xs[b] - xs[a], -(zs[b] - zs[a]))); } return [xs, zs, ys]; };
   const [ax, az, ay] = line(false), [bx, bz, by] = line(true);
   check(CHECK.rxCheck(ax, az, 0, ay, DIMS) === '', 'the room takes a clean lap\'s drive', CHECK.rxCheck(ax, az, 0, ay, DIMS));

@@ -3390,6 +3390,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   evening, at Ahvenisto: "they trail behind the car in a patchy way"): a tyre's foot is as far off as the road that comes out from behind it, so
   no rule of distances told them apart, and its shade stayed behind as pairs of dark squares, the car's outline faint round them.
   A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
+  On stairs the steps beside a car stand out of the road's plane under it and passed for the car's own, without shade, a pale frame round it (30 Dec 2026, Martin, Helsinki's cathedral steps). Where the
+  ground under it is steeper than any street (`STAIRS` in `src/main.js`, 17 %) what is low and outside body and tyres is the ground's (`besideCar` in `src/temporal.js`); elsewhere nothing of that runs.
   And what lies on the road is the road's however a car leans (24 Dec 2026; he, of a Murciélago at 83 km/h in a Toomemägi bend: "Stepped shadows on
   higher speeds"): a car's box leans with it and held a strip of the road, which was moved along with the car and stayed behind as darker patches
   with straight edges, one a frame's way long. The road under each car is a plane of its own now (`roadUnder` in `src/main.js`, `uCarRoad`). And

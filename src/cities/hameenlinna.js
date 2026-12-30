@@ -20,10 +20,11 @@ export { stadiumLock } from '../race/ahvlock.js';
 export { createLampLight } from '../lamplight.js';
 export { createCarLights, CAR_BEAMS, CAR_AIR } from '../cars/carlights.js';      // (and every driven car's lamps lit)
 export { createWorldLamps, WORLD_BEAMS } from '../cars/worldlamps.js';      // (and where their light goes on to: walls, windows, signs, shadows)
-export const CAR_WORLD = {}, CAR_BURN = 0.6;
+export const CAR_LAMPS = {};      // (the base as it stands, as dark as the sky's style is: src/cars/lampbase.js)
 export { createAmbience } from '../north/hmlair.js';
 export { createNorth, railMirror, NORTH_LOOK, NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } from '../north/index.js';
 export const SKY_FIRST = 'AURORA';      // (the sky its pages open with, src/sky/styles.js; Martin, 24 Dec 2026: "for ahjvenisto lets go for aurora default on now")
+export { plainSky } from '../sky/plainsky.js';      // (the same sky on the light pages, by its colours alone)
 export { createNature } from '../world/fin/nature.js';      // (what grows, lies and moves outdoors in both cities of Finland)
 export { createAlive } from '../world/alive.js';      // (the light in its houses, on its pavements and in its signs)
 export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)

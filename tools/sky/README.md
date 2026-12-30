@@ -95,6 +95,10 @@ clouds. have some movement within the cloud formations, let them do cloudy stuff
   each is worked out in the pixel (`starGrid`: four scatters, never smaller than a dot, a star anywhere in its cell: kept near the cells' middles they stood in rows); the gas and the Milky Way get their fine drawing from the tile of threads; and computers with a card of their own take
   `galaxy-l.bin`, the same clouds twice as fine each way (`galaxies.py --large`; 50 MB on the card for 17; `?skyfine=0`, `1`), phones, small chips and the lighter page what they had. In return `great.bin` comes only
   to a sky that has great clouds, which this one has not. A new cloud there is baked both ways.
+- And no finer pictures than that (Martin, the same evening, of the wall before the Milky Way: "cloud edge seems still a bit off. also is it possibel t have higher reso on the cloud too?"): they have as many dots
+  as the screen already, what is soft in them is Blender's own grain, and twice as fine would be 200 MB on the card. So the heaps are read askew through the torn wisps, which breaks their edges and folds up at the
+  screen's own size, an edge is firm at a head and thins out between, and a cloud before the Milky Way has some of its rose light, most at its edge (`uBand` in `greatclouds.js`). Phones too; no picture or memory more,
+  the clouds' own drawing a fifth heavier, under 1 % of a frame on the software card.
 - The white sun is the evening's own with slits (`fxA`'s second figure: over 1 it is that much larger). Its colours, white to rose, are `WHITE_SUN` in `realsky.js`,
   not the style's `discL` and `discH`: any sky with a sun over 1 in Riga has them.
 

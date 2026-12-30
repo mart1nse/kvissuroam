@@ -34,6 +34,7 @@ import { ALONG, WALL_ALONG, wallsAlong } from './world/alongwall.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
+import { lampsHere } from './cars/lampbase.js';
 import { LAMPS, POOLS_NEAR, lampsPut } from './world/lightrays.js';
 import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP, FINE, RAIN, lightGround, rainPut, dryPut, NOISE } from './world/terrain.js';
 import { BLADE_TONE, GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
@@ -590,18 +591,22 @@ const LAMPLIT = LOOK && BUILT_UP && LIGHT_LOOK && !isTouch && params.get('lampli
 // (and every car that is driven there has its lamps lit, a phone's page too: src/cars/carlights.js; ?carlights=0 without)
 const WORLD_LIT = !!parts[CITY].WORLD_BEAMS && params.get('worldlamps') !== '0';
 const CAR_LIT = LIGHT_LOOK && params.get('carlights') !== '0' && !!parts[CITY].createCarLights;
+// (one base for all cities' lamps, and the few figures that are this city's own: src/cars/lampbase.js)
+const LAMPS_HERE = CAR_LIT ? lampsHere(parts[CITY].CAR_LAMPS) : null;
 // (and what of that light shows in the air, in the pass of the sun's rays: two soft beams before each car, a glow in mist, steam, smoke, dust and whirled up leaves: CAR_AIR there; ?carrays=0 without)
 const CAR_RAYS = CAR_LIT && BUILT_UP && params.get('carrays') !== '0' && !!parts[CITY].CAR_BEAMS && !!parts[CITY].CAR_AIR;
 const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0', deep: (NORTH || EE_MORE) && params.get('deep') !== '0', lamps: LAMPLIT, beams: CAR_LIT ? (WORLD_LIT ? parts[CITY].WORLD_BEAMS : parts[CITY].CAR_BEAMS) : null, soaked: RAIN && !isTouch }) : null;
 if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5 + Math.log2(builtK(innerWidth * innerHeight * quality.pixelRatio ** 2)))));      // (by as much more as a big canvas's frame is drawn smaller)
 // (the light the finish adds round the sun, in the colour of the new sky's style: `skyTonePut` below)
-const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
+// (and every page without that sky, in a world whose sky is not Estonia's, has its own world's all the same, by its colours alone: src/sky/plainsky.js; ?plainsky=0 without)
+const PLAIN_SKY = !(NEW_SKY && LIGHT_LOOK) && params.get('plainsky') !== '0' && parts[CITY].plainSky ? parts[CITY].plainSky(parts[CITY].SKY_FIRST) : null;
+const SUN_AIR = ((NEW_SKY && !SKY_KEPT) || PLAIN_SKY) && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
 // (the sun's rays through the crowns, made anew for Finland's cities and Riga: src/rays/; ?sunrays=0 without)
 const RAYS_ANEW = NEW_RAYS && LIGHT_LOOK && params.get('sunrays') !== '0';
 // (Riga after rain: the street mirrored in its own wet stones, src/wetmirror.js; ?wetmirror=0 the picture round the car alone)
 const wetMirror = LOOK && RAIN && temporal && params.get('wetmirror') !== '0' ? parts[CITY].createWetMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain, noise: NOISE }) : null;
 // (the head lamps of Riga, Helsinki, Hämeenlinna and Rapla: what their light does once it has left them, src/cars/worldlamps.js; ?worldlamps=0 the beams alone)
-const worldLamps = CAR_LIT && temporal && WORLD_LIT ? parts[CITY].createWorldLamps({ noise: NOISE, phone: isTouch, city: parts[CITY].CAR_WORLD || null }) : null;
+const worldLamps = CAR_LIT && temporal && WORLD_LIT ? parts[CITY].createWorldLamps({ noise: NOISE, phone: isTouch, light: LAMPS_HERE }) : null;
 const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${import.meta.env.BASE_URL}data/`, stand: (NORTH || EE_MORE) && params.get('lampshade') !== '0' }) : null;
 const poolsPut = () => { POOLS_NEAR.value = lampLight.on && lampLight.strength > 0 ? 62 : 0; };
 // (and the damp air of its narrow streets, a computer's: src/streetair.js; ?air=0 without)
@@ -637,7 +642,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 skipHidden(scene);                // hidden places are not walked every frame (src/still.js)
-const carLights = CAR_LIT ? parts[CITY].createCarLights(scene, { phone: isTouch, beams: !!parts[CITY].CAR_BEAMS, night: parts[CITY].CAR_DARK || null, burn: parts[CITY].CAR_BURN || 0, fore: parts[CITY].CAR_FRONT ?? 1, heads: () => (props ? props.heads() : NO_HEADS()) }) : null;
+const carLights = CAR_LIT ? parts[CITY].createCarLights(scene, { phone: isTouch, beams: !!parts[CITY].CAR_BEAMS, night: LAMPS_HERE.night, burn: LAMPS_HERE.burn, fore: LAMPS_HERE.front, heads: () => (props ? props.heads() : NO_HEADS()) }) : null;
 scene.fog = new THREE.Fog(FOG_COLOR, 420, 2800);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, quality.far);
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
@@ -875,9 +880,7 @@ const LOW_ON = LIGHT_LOOK && !LEAN && params.get('haze') !== '0' && params.get('
 // (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
 const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
-// (Riga without it, an old phone's page by src/lighter.js: the sky after rain by its colours alone, src/world/riga/plainsky.js; ?plainsky=0 without)
-const RAIN_SKY = RIGA && !(NEW_SKY && LIGHT_LOOK) && params.get('plainsky') !== '0';
-const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || (RAIN_SKY && parts[CITY].createRainSky) || createSky;
+const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || PLAIN_SKY?.make || createSky;
 const sky = skyLast(makeSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
 // (another sky than the city's own is for trying alone, with `tune=1`: skyTry in src/sky/skypill.js)
 const skyTry = NEW_SKY && LIGHT_LOOK && parts[CITY].skyTry(params);
@@ -1538,7 +1541,7 @@ const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSpla
 const plunges = splash || (params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch, plain: true, rain: RAIN }) : null);
 // (Riga after rain: the lamps' streaks on the wet stones, src/world/wetstreaks.js, and a rainbow across from the sun, src/sky/rainbow.js; ?streaks=0, ?bow=0 without)
 const NO_HEADS = () => [];
-const wetStreaks = RAIN && wetMirror && params.get('streaks') !== '0' ? parts[CITY].createWetStreaks(scene, { phone: isTouch }) : null, rainbow = (RAIN || RAIN_SKY) && params.get('bow') !== '0' ? parts[CITY].createRainbow(scene, sunWay) : null;
+const wetStreaks = RAIN && wetMirror && params.get('streaks') !== '0' ? parts[CITY].createWetStreaks(scene, { phone: isTouch }) : null, rainbow = (RAIN || PLAIN_SKY?.bow) && params.get('bow') !== '0' ? parts[CITY].createRainbow(scene, sunWay) : null;
 // (Riga's air and light, what drifts, steams and shines there, its sliders with it: src/world/riga/ambience.js; and under the northern lights of Helsinki and
 // Hämeenlinna the steam of their drains, covers and chimneys and the mist on their water: src/north/air.js; ?ambience=0 without)
 const ambience = (RIGA || NORTH || EE_MORE) && LIGHT_LOOK && params.get('ambience') !== '0' ? parts[CITY].createAmbience(scene, { air: streetAir, jobs, warmer, mist: MIST_COL, sunWay, streaks: wetStreaks, phone: isTouch, clunk: (kind, level) => audio.cover?.(kind, level) }) : null;
@@ -2247,13 +2250,16 @@ function skyTonePut(t) {
   const cold = Math.min(1, Math.max(0, 1 - (t.hemi[0] * t.hemiK + t.sun[0] * t.sunK) / (t.hemi[1] * t.hemiK + t.sun[1] * t.sunK)) * 5);
   BLADE_TONE[0] = 1 + 0.2 * cold; BLADE_TONE[1] = 1 - 0.28 * cold; BLADE_TONE[2] = 1 + 0.3 * cold;
 }
-// (and with Riga's plain sky, whose colours do not change: the haze and the lights of it, a haze that begins nearer where the page has none of its own, the rainbow, lit rooms)
-function plainRain() {
-  skyTonePut(parts[CITY].RAIN_TONE);
+// (and with a world's own sky on a light page, whose colours do not change: the haze and the lights of it, a haze that begins nearer where the page has none of its own, the rainbow, lit rooms)
+function plainPut() {
+  // (without the finish, whose film draws a night down, its light is a sixth less, or the paving stands as white as snow)
+  const t = PLAIN_SKY.tone, k = PLAIN_SKY.night && !LIGHT_LOOK ? 0.84 : 1;
+  skyTonePut({ ...t, sunK: t.sunK * k, hemiK: t.hemiK * k });
   if (!HAZE) scene.fog.near = 60;
   if (rainbow) rainbow.k = 1.15;
-  if (!RICH) { TREE_LOOK.uTSat.value = 0.75; TREE_LOOK.uCon.value = 0.7; }      // (the plain page's trees stood a hard green under this sky)
-  lookSet([['litwin', 0.7], ['lamps', 1.6]].filter(([k]) => typeof lookGet(k) === 'number'));
+  if (PLAIN_SKY.night && LIGHT_LOOK) lookSet([['lowc', 0]]);      // (the evening's low clouds stood there as by day, and cost a phone more than all of this sky)
+  if (!RICH) { TREE_LOOK.uTSat.value = PLAIN_SKY.night ? 0.6 : 0.75; TREE_LOOK.uCon.value = 0.7; }      // (the plain page's trees stood a hard green under this sky)
+  if (RIGA) lookSet([['litwin', 0.7], ['lamps', 1.6]].filter(([k]) => typeof lookGet(k) === 'number'));
 }
 let skyPic = skyEnv;
 function skyEnvAgain() {
@@ -2263,7 +2269,7 @@ function skyEnvAgain() {
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
 // (in Estonia's cities the clouds alone are the new ones: the sky, the haze and the light keep their colours: SKY_KEPT)
-if (RAIN_SKY) plainRain();
+if (PLAIN_SKY) plainPut();
 if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); if (skyTry) parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, themes: parts[CITY].SKY_THEMES, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();

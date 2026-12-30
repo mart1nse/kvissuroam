@@ -7,7 +7,7 @@
 //   held sideways    for two seconds with the screen still upright: that same frame by itself. By the phone's own sense of what is down, which an
 //                    iPhone tells no page without a question, so there it takes the button. Never where the screen has turned once: there it works
 //   an app's browser (Facebook, Instagram ...) is named, with a button to the phone's own
-// The game is loaded behind this screen all the while, as before. It is the page's first script (src/start.js), so the frame comes before most of the load.
+// The game is loaded behind this screen all the while, as before, but on an iPhone (`onItsSide`). It is the page's first script (src/start.js), so the frame comes before most of the load.
 // /stats counts the visits played turned (`turned`). node tools/turn-test.mjs
 const MARK = 'kvissuroam.turned';
 const HELD = 2000;           // ms on its side with the screen upright before the picture is turned by itself
@@ -36,6 +36,23 @@ const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
 const ua = navigator.userAgent;
 const IOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// An iPhone held upright: the game's own start waits until the phone lies on its side (Martin, 30 Dec 2026, an iPhone 13 in Chrome: "Weird look on
+// opening": the phone on its side, Chrome's bars drawn out wide, and under them nothing but the top of the screen above, still laid out 390 px wide and
+// blown up to 844). That browser turns its picture together with the page and waits for the page's new layout, and in its first half minute the game
+// holds the page for up to two seconds at a time. So nothing is unpacked, built or drawn behind the screen that asks for the turn; the files come
+// meanwhile (tools/vite-preload.mjs), and the start goes on once the turn is done. Not in the frame, not on other phones, not for a turn later on.
+// (`window.orientation` goes by the phone, not by the page's layout: should the page keep its upright one all the same, the start does not wait for ever)
+const SETTLE = 450;          // ms from the turn to the start: iOS takes some 300 for it
+export async function onItsSide() {
+  if (outer || !/iPhone|iPod/.test(ua) || !upright.matches) return;
+  window.__upright = true;      // (index.html: the load is not late, it has not begun)
+  for (let since = 0; since < SETTLE;) {
+    await wait(50);
+    since = !upright.matches ? since + 50 : Math.abs(window.orientation) === 90 ? since + 10 : 0;
+  }
+  window.__upright = false;
+}
 
 let going = false;
 function lie(side = 0) {

@@ -1,5 +1,5 @@
 // The turn-your-phone screen and the game played on its side in a frame (src/turn.js, public/turned.html).
-//   node tools/turn-test.mjs [only=screen|held|button] [outdir]     (needs the dev server: npx vite --port 5198; half a minute a part, side by side)
+//   node tools/turn-test.mjs [only=screen|held|button|wait] [outdir]     (needs the dev server: npx vite --port 5198; half a minute a part, side by side)
 // Whether Facebook's browser on a real phone gives full screen or tells gravity this cannot say (/stats counts the visits played turned).
 import { createRequire } from 'node:module';
 import { launch, SAFARI, ANDROID } from './iphone-page.mjs';
@@ -102,6 +102,35 @@ if (part('button')) {
   await p.reload({ waitUntil: 'domcontentloaded' });
   ok(await lying(p), 'loaded again on an upright phone: turned at once');
   await ctx.close();
+}
+// 4 an iPhone held upright: nothing of the game runs until it lies on its side (a page held up by its start leaves the turned screen half done); others load on
+if (part('wait')) {
+  const begun = (p) => p.evaluate(() => performance.getEntriesByType('resource').some((r) => /\/src\/main\.js|\/assets\/main-/.test(r.name)) || !!window.__game);
+  const iphone = async () => {
+    const { ctx, p } = await page({ ua: SAFARI.replace('Version/26.0', 'CriOS/143.0.7499.108') });
+    await p.waitForFunction(() => window.__upright === true, null, { timeout: 60000 });
+    await p.waitForTimeout(4000);
+    ok(!(await begun(p)) && await seen(p), 'an iPhone upright: asked to turn it, the game has not begun');
+    await p.setViewportSize({ width: 750, height: 340 });
+    await p.waitForTimeout(250);
+    ok(!(await begun(p)), 'nor in the middle of the turn');
+    await p.waitForFunction(() => window.__game?.mode === 'menu' && document.getElementById('loading')?.classList.contains('hidden'), null, { timeout: 180000 });
+    ok(!(await seen(p)) && await p.evaluate(() => !window.__upright && innerWidth === 750), 'on its side: the game starts and the garage opens');
+    await ctx.close();
+  };
+  const stuck = async () => {
+    const { ctx, p } = await page({ ua: SAFARI });
+    await p.waitForFunction(() => window.__upright === true, null, { timeout: 60000 });
+    await p.evaluate(() => { Object.defineProperty(window, 'orientation', { value: 90, configurable: true }); });
+    ok(await p.waitForFunction(() => window.__upright === false, null, { timeout: 6000 }).then(() => true, () => false), 'a page that keeps its upright layout on a phone on its side starts all the same');
+    await ctx.close();
+  };
+  const android = async () => {
+    const { ctx, p } = await page();
+    ok(await p.waitForFunction(() => !!window.__game, null, { timeout: 120000 }).then(() => true, () => false) && await seen(p), 'an Android phone upright loads behind the screen as before');
+    await ctx.close();
+  };
+  await Promise.all([iphone(), stuck(), android()]);
 }
 await b.close();
 console.log(failed ? `${failed} FAILED` : 'all passed');

@@ -144,6 +144,7 @@ ${CLOUD_ART}
 ${VISION_GLSL}
 ${GALAXY_GLSL}
 ${STAR_CLOUDS ? `#ifdef STARLIT
+uniform vec3 uBand[4];      // the two Milky Ways: what each one's plane stands square on, and its middle
 ${STAR_GLSL}#endif` : ''}
 void main() {
 #ifdef GALAXY
@@ -160,19 +161,31 @@ void main() {
 #else
 #define SEEN_AT(t) texture2D(t, vUv).rg
 #endif
+#ifdef STARLIT
+  // (torn wisps, finer than any picture of the cloud: a heap's own picture is read askew through them, so its edge, its heads and its folds break up as fine as the
+  // screen is, curl and move)
+  vec2 wisp = vec2(0.0), wisp2 = vec2(0.0); float fast = 0.008 * uTime;
+  if (kind < 4) {
+    vec2 w = vIn * (kind < 2 ? 2.6 : 1.7);
+    wisp = texture2D(tT, w + vec2(fast, 0.4 * fast) + vShow.y).rg; wisp2 = texture2D(tT, w.yx * 2.9 + vec2(-0.7 * fast, fast)).rg;
+    if (kind < 2) { vec2 off = ((wisp - vec2(0.30, 0.5)) * 0.017 + (wisp2 - vec2(0.30, 0.5)) * 0.011) * (vCell.zw - vCell.xy) * uStars; u0 = inCell(u0 + off); u1 = inCell(u1 + off); }
+  }
+#endif
   vec2 a = SEEN_AT(tA);
 #ifdef STARLIT
   // (the edge: frayed by torn wisps that drift through one another, finer than its picture, so it feathers out, grows here and goes there. Martin, 30 Dec
   // 2026: "the clouds have fairly rough white edges")
-  float lie = 0.0;
+  float lie = 0.0, deep = 1.0, soft = 0.0;
   if (kind < 4) {
-    vec2 w = vIn * (kind < 2 ? 2.6 : 1.7); float fast = 0.008 * uTime;
-    lie = 0.62 * texture2D(tT, w + vec2(fast, 0.4 * fast) + vShow.y).g + 0.38 * texture2D(tT, w.yx * 2.9 + vec2(-0.7 * fast, fast)).g - 0.5; lie *= uStars;
+    lie = (0.62 * wisp.g + 0.38 * wisp2.g - 0.5) * uStars;
     float rim = 4.0 * a.x * (1.0 - a.x);
     if (kind < 2) {
       // (how deep inside the cloud: its cover read wide)
-      float lod = textureSize(tA, 0).x > 3000 ? 4.0 : 3.0, deep = 0.5 * (textureLod(tA, u0, lod).r + textureLod(tA, u1, lod + 1.0).r);
-      a.x = clamp(a.x + 0.7 * lie * rim, 0.0, 1.0) * smoothstep(0.20, 0.80, deep + 0.62 * lie);
+      float lod = textureSize(tA, 0).x > 3000 ? 4.0 : 3.0, near = textureLod(tA, u0, lod).r, wide = 0.5 * (textureLod(tA, u0, lod + 2.0).r + textureLod(tA, u1, lod + 2.0).r);
+      // (here a firm head, there a long way of thinning veil)
+      soft = smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(7.0 * vIn.x + 4.0 * sin(5.0 * vIn.y + vShow.y * 20.0) + vShow.y * 40.0));
+      deep = mix(near, wide, 0.35 + 0.55 * soft);
+      a.x = clamp(a.x + 0.5 * lie * rim, 0.0, 1.0) * smoothstep(0.14, 0.90, deep + 0.06 * (1.0 - soft) + 0.75 * lie) * smoothstep(0.06, 0.34, high + 0.30 * lie);
     } else a.x *= clamp(1.0 + 0.9 * lie, 0.0, 1.4);
   }
 #endif
@@ -189,6 +202,10 @@ void main() {
   float gone = 0.45 * (1.0 - vShow.x), cover = clamp((a.x - gone) / (1.0 - gone), 0.0, 1.0) * vShow.x;
   if (cover < 0.004) discard;
   vec2 b = SEEN_AT(tB), e = SEEN_AT(tC);
+#ifdef STARLIT
+  // (its folds drawn out against what lies round them: the light inside a cloud is soft, its billows are not)
+  float fold = 0.0; if (kind < 2) { vec2 round1 = textureLod(tB, u0, textureSize(tB, 0).x > 3000 ? 6.0 : 5.0).rg; fold = clamp((b.x - round1.x + b.y - round1.y) * smoothstep(0.4, 1.0, deep), -0.35, 0.35); }
+#endif
   a *= a; b *= b; e *= e;
   float way = length(vDir); vec3 dir = vDir / way;
   float mu = max(dot(dir, uSun), 0.0), over = a.y * 1.2, right = b.x * 1.2, left = b.y * 1.2, front = e.x, back = e.y * (1.1 + 1.9 * torn);
@@ -225,7 +242,12 @@ void main() {
 #ifdef STARLIT
   // (the stars behind a cloud shine through it where it is thin, and come and go with them)
   if (kind != 4 && starsOn() > 0.0) {
-    if (kind < 2) c *= vec3(0.94, 0.95, 1.16) * (1.0 + 0.55 * lie);      // (and its heads are as torn as its edges)
+    if (kind < 2) {
+      c *= vec3(0.90, 0.88, 1.14) * (1.0 + 0.9 * lie) * (1.0 + 2.0 * fold);      // (and its heads are as torn as its edges)
+      // (the Milky Way behind it: its rose light comes through where a cloud is thin, and lies on what is turned to it)
+      float by0 = dot(dir, uBand[0]), by1 = dot(dir, uBand[1]), band = exp(-22.0 * by0 * by0) * smoothstep(-0.1, 0.3, dot(dir, uBand[2])) + exp(-22.0 * by1 * by1) * smoothstep(-0.1, 0.3, dot(dir, uBand[3]));
+      c += vec3(0.62, 0.30, 0.24) * band * uStars * (0.10 + 0.55 * over + 2.2 * (1.0 - smoothstep(0.3, 1.0, deep)));
+    }
     vec2 st = starGlow(starAt(dir), 3.0); float lit = st.x * (0.45 + 1.0 * st.y) * starsOn();
     c += kind < 2 ? starHue(st.x) * lit * (0.16 + 1.3 * e.y + 0.35 * over) : starHue(st.x) * lit * (0.50 + 1.7 * right + 0.5 * (1.0 - a.x));
   }
@@ -275,13 +297,19 @@ export function createGreatClouds(scene, { name = 'great clouds', KINDS, HOW, LI
     return { cell, kind, km, x: Math.sin(a) * km * 1000, z: -Math.cos(a) * km * 1000, foot: foot * 1000, w: wide * 1000, own: Math.abs(own), turn: own < 0 ? -1 : 1 };
   }).sort((a, b) => b.km - a.km), N = list.length;
   const place = new Float32Array(N * 4), size = new Float32Array(N * 4), cell = new Float32Array(N * 4), kinds = new Float32Array(K * 4);
+  // (where the Milky Ways stand, as VERT tips them: their light lies on the clouds before them)
+  const bands = [0, 1, 2, 3].map(() => new THREE.Vector3(0, -1, 0));
+  if (more?.STARLIT) list.filter((o) => o.kind === 4).slice(0, 2).forEach((o, i) => {
+    const mid = new THREE.Vector3(o.x, o.foot + o.w * 0.21, o.z).normalize(), right = new THREE.Vector3(-mid.z, 0, mid.x).normalize(), up = new THREE.Vector3().crossVectors(right, mid);
+    bands[i].crossVectors(mid, right.multiplyScalar(0.643).addScaledVector(up, 0.766 * o.turn)).normalize(); bands[i + 2].copy(mid);
+  });
   HOW.forEach((h, i) => kinds.set([0, h[0], h[1], h[2]], i * 4));
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]);
   const A = [place, size, cell].map((v, i) => { const at = new THREE.InstancedBufferAttribute(v, 4); g.setAttribute(['aPlace', 'aSize', 'aCell'][i], at); return at; });
   g.instanceCount = N;
-  const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sun }, uTime: { value: 0 }, uGround: { value: 0 }, uIn: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uKind: { value: kinds }, uGo: { value: new Float32Array(HOW.flatMap((h) => [h[3], h[4]])) }, uAmber: { value: 0.35 }, uTone: TONES, ...(STAR_CLOUDS && more?.STARLIT ? STAR_PICS : {}) };
+  const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sun }, uTime: { value: 0 }, uGround: { value: 0 }, uIn: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uKind: { value: kinds }, uGo: { value: new Float32Array(HOW.flatMap((h) => [h[3], h[4]])) }, uAmber: { value: 0.35 }, uTone: TONES, ...(STAR_CLOUDS && more?.STARLIT ? { ...STAR_PICS, uBand: { value: bands } } : {}) };
   const mat = new THREE.ShaderMaterial({ name, uniforms: U, defines: more || {}, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = name;

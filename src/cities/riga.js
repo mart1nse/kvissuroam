@@ -30,7 +30,7 @@ export { createWetMirror } from '../wetmirror.js';
 export { createWetStreaks } from '../world/wetstreaks.js';
 export { createRainbow } from '../sky/rainbow.js';
 // (and the plain page's sky, an old phone's: Martin, 27 Dec 2026)
-export { createRainSky, RAIN_TONE } from '../world/riga/plainsky.js';
+export { plainSky } from '../sky/plainsky.js';
 // (its pigeons, crows and gulls; Martin, 26 Dec 2026)
 export { createNature } from '../world/riga/birds.js';
 // (its air and light: mist in the streets, steam, one wind; Martin, 26 Dec 2026)
@@ -39,8 +39,7 @@ export { createAmbience } from '../world/riga/ambience.js';
 // (every driven car's lamps lit, and what their light does on wet stones, walls, windows and signs; Martin, 29 Dec 2026)
 export { createCarLights, CAR_BEAMS, CAR_AIR } from '../cars/carlights.js';
 export { createWorldLamps, WORLD_BEAMS } from '../cars/worldlamps.js';
-export const CAR_DARK = () => 0.8;
-export const CAR_BURN = 1.25;      // (over the 0.8: this evening is a bright one; how dark its evenings are for them: dusk, not night)
+export const CAR_LAMPS = { dark: 0.8, lift: 2.4, wet: true };      // (dusk, not night: what is to show there is stronger; src/cars/lampbase.js)
 // (the street lamps' light through the crowns, leaf shadows on road and walls: Helsinki's own, Martin's 19 of twenty)
 export { createLampLight } from '../lamplight.js';
 // (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)

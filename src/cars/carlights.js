@@ -441,9 +441,9 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // phone: a phone's page; beams: false, the lit lamps alone, nothing of their light on the road or in the air (a city whose src/cities/<city>.js hands over no CAR_BEAMS);
 // night: how dark it is there, 0 to 1, asked each frame, in a city whose sky has no styles to go by; heads: the street lamps' lit heads there, a list of x, y, z a map square
 // (`heads` of src/world/props.js; one knocked over far under the ground)
-// fore: how strong the head lamps' light is, on the road, on what stands there and in the air (a city's CAR_FRONT; Rapla's a half, Martin, 30 Dec 2026: "reduce the intensity of the
+// fore: how strong the head lamps' light is, on the road, on what stands there and in the air (`front` of a city's CAR_LAMPS, src/cars/lampbase.js; Rapla's a half, Martin, 30 Dec 2026: "reduce the intensity of the
 // lights anyway by 50% in rapla"); the red behind stays as it is;
-// burn: how much the head lamps are seen to burn by whoever stands before the car (a city's CAR_BURN; 0: the lit glass alone, as in the Estonian cities whose lamps light no road)
+// burn: how much the head lamps are seen to burn by whoever stands before the car (lampbase.js; 0: the lit glass alone, as in the Estonian cities whose lamps light no road)
 export function createCarLights(scene, { phone = false, beams = true, night = null, heads = null, burn = 0, fore = 1 } = {}) {
   const MAX = phone ? 56 : 140, REACH = phone ? 260 : 400, NEAR = 60;
   const at = new Float32Array(MAX * 4), wide = new Float32Array(MAX * 4), tint = new Float32Array(MAX * 4), glow = new Float32Array(MAX * 2);

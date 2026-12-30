@@ -68,7 +68,7 @@ async function drive(b, computer, secs) {
   await p.waitForTimeout(5000);
   await p.evaluate(() => __madeUp.start());
   for (let left = secs; left > 0;) left = await p.evaluate((s) => __madeUp.run(s), left);
-  await p.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'o', bubbles: true })));
+  await p.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyI', key: 'i', bubbles: true })));
   await p.evaluate(() => __madeUp.run(1.2));
   const r = await p.evaluate(() => ({ fps: __madeUp.rate(5), sharp: __game.look.scale, wrong: !!__game.cardTrust?.wrong, extra: __game.pace.extra, drops: __game.hitches.recent.drops, text: document.querySelector('#opt-gfxnow').textContent }));
   await p.close();

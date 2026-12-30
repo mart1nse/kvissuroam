@@ -2150,7 +2150,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
   car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 50 times (`lens`), and a long one
   has a blur of its own, sharp at what stands in the picture's middle (`tele`, `sight`; `look.focus(d, t)`), whatever the look's LENS BLUR. It lands by `drone.land(true)` for whatever takes the car or the view
   (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
-- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|phone [q=city=...]` (dev server, a minute a part).
+- O sends it up and P fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
+  the drone goes along with the car from where it hung, over or nearer past a house between them, and the car is driven, so `body` is null and `drone.flying` false while `drone.on` is true: what asks whether the car's keys are its own
+  asks `flying`. OPTIONS are on I since then. P is the drag strip's practice on the strip, and anywhere in a visit in which the drone has not been up.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
@@ -3097,7 +3100,8 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   At Audru the ridge is painted on the road ahead too (29 Dec 2026, Martin: "teh marbkles appear when you are very close to them, so the road ahead seems without marbles"; `src/world/ee/farbits.js`): from where the
   models thin out to 230 m, strips with one tiling picture multiplied over the tarmac, bits twice as large and a lumpy shade coming in with distance, as a real bit is under a pixel from 25 m. Another lap has it by `far: true` in `MUCH`.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
-  them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`).
+  them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`), and since
+  30 Dec that light goes on to walls, signs and trees as in Riga (`src/cars/worldlamps.js`), a third as strong.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's (`BUILT_UP` in `src/city.js`; Finland's and Riga's pages have it on phones too).
 - A light worked out from the frame's depths asks first whether its pixel can have any (the same day): the lit landmarks are held to their boxes on the screen (`uFloodOn` in `src/floodlight.js`), the lamps' light to one smooth
@@ -3251,9 +3255,11 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - The cars' head lamps (29 Dec 2026; Martin: "in riga lets try a new sort of front lights ... lghts that interact with the world, create mirrorings on other places"; `src/cars/worldlamps.js`; `?worldlamps=0`
     Finland's lamps there; the look's `clworld` LAMPS ON THE WORLD). The beams are `carlights.js`'s; where their light goes on to is one pass at half the frame out of its depths, before the wet street's mirror, which
     reads it: up off the wet road onto walls and crowns, back from a street's windows, two shadows a post or parked car, the lamps in dark glass, signs and reflectors that answer. Which walls, posts and signs is asked
-    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so `GAIN` there is twelve times the dark cities'.
+    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so its `gain` is 12.
+    In Helsinki, Hämeenlinna and Rapla too since 30 Dec 2026 (Martin: "they look a m a z i n g", then "add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): `DARK` there, gain 5 and
+    Rapla's 4, a city's own figures in its `CAR_WORLD`. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`). Some 1 % of a frame in each on the software card, Riga the same.
     And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `CAR_BURN` in `src/cities/riga.js`, `burns` in `carlights.js`): a small white light in
-    each lamp and a glow that swells as the eye comes into its beam. The dark cities' lamps show without it.
+    each lamp and a glow that swells as the eye comes into its beam. 0.6 of that in the three others.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).

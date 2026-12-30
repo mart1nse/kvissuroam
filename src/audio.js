@@ -18,6 +18,7 @@ import { outside } from './hitches.js';
 import { jobs } from './jobs.js';
 import { createKerbRattle, createSettRumble } from './audio-kerb.js';
 import { coverClunk } from './audio-cover.js';
+import { createHorn } from './audio-horn.js';
 import { rattleAt } from './race/rattle.js';
 
 const ENGINE_LEVEL = 0.4;
@@ -58,7 +59,7 @@ export function createAudio() {
   let synth = null, synthGain = null, synthCfg = null, carId = null, punch = null, growl = 0, room = 0, roomGear = 0, roomDown = 0;
   let noiseSrc = null, workletReady = false, squeal = null, gravel = null, looseS = 0;
   const voices = [];
-  const shiftSound = createShiftSound();
+  const shiftSound = createShiftSound(), horns = createHorn();
 
   function start() {
     if (ctx) { if (!background) ctx.resume?.(); return; }
@@ -993,6 +994,9 @@ export function createAudio() {
     start, update, updateRemotes, updateSpace, chime, beep, drift, fanfare, portal, putt, smash, plunge, wood, rubber, panel,
     // (a wheel over a manhole cover or a grate: src/audio-cover.js)
     cover: (kind, level) => { if (ctx && ctx.state === 'running' && noiseBuf) coverClunk(ctx, noiseBuf, bus, kind, level); },
+    // the horn (V, src/audio-horn.js): ours, and another player's where their car stands
+    horn: (car) => { if (ctx && ctx.state === 'running') horns.own(ctx, bus, car); },
+    hornFrom: (id, car, x, y, z, cam) => !!ctx && ctx.state === 'running' && horns.other(ctx, master, lite ? null : space.remoteIn, id, car, x, y, z, cam),
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     get kerb() { return rattle ? rattle.state : null; },     // (for tests: the kerb rattle's last step)

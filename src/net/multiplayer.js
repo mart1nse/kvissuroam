@@ -399,7 +399,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, gate = null, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, wholeKinds = () => null, lodOf = () => null, warm = null, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onHorn = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, gate = null, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, wholeKinds = () => null, lodOf = () => null, warm = null, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -983,6 +983,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         const raw = (((Date.now() - m.c) % 60000) + 60000) % 60000, now = performance.now() / 1000;
         const late = o.base === undefined ? 0 : Math.max(0, Math.min(1500, ((raw - o.base + 90000) % 60000) - 30000));
         o.flip = { plan, t0: now - late / 1000 };
+        break;
+      }
+      case 'hn': {          // a horn (src/audio-horn.js): from where their car is drawn now
+        const o = others.get(m.id);
+        if (o?.pose) onHorn?.(o.id, o.car, o.pose);
         break;
       }
       case 'at': {          // where they are: map, garage or away
@@ -2370,6 +2375,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // the drag strip (src/race/drag.js, worker/drag.js): its messages, and our place to the other driver
     dragSend(m) { if (!STEALTH) send(m); },
     dragFeed(a) { if (!STEALTH && ws && ws.readyState === 1) ws.send(`{"t":"dp","a":${JSON.stringify(a)}}`); },
+    // our horn, for whoever is near (how often: src/net/hornrules.js, asked before this)
+    horn() { if (!STEALTH && online && others.size) send({ t: 'hn' }); },
     // our Rocket has left the ground on a kickflip: the plan of the whole flight, for the others to fly it by
     sendFlip(plan) {
       if (STEALTH || !others.size) return;

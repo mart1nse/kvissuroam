@@ -72,6 +72,7 @@ import { createInput } from './input.js';
 import { createPads, buttonName } from './controls/pads.js';
 import { createSetup } from './controls/setup.js';
 import { createAudio } from './audio.js';
+import { createHornGate } from './net/hornrules.js';
 import { updateShelters } from './world/shelter.js';
 import { updateFences } from './world/breakfence.js';
 import { createHud, tyreIcon } from './hud.js';
@@ -3588,6 +3589,8 @@ async function boot() {
       // (and who it was, a moment on the right of the screen: src/kudonote.js, Martin 2026-11-27)
       if (to === mp.id && who.name) kudoNote.show(who.name, who.colour);
     },
+    // another player's horn (V), heard where their car is; not under the big map, as their engines
+    onHorn: (id, kind, p) => { if (mode === 'drive' && !bigmap?.isOpen) audio.hornFrom(id, kind, p[0], p[2] + 0.6, p[1], camera); },
     // one taken back (src/carlike.js): its big sign goes if it is still up or waiting
     onUnkudos: (from, to, name) => {
       const on = to === mp.id ? (model ? { group: model.group } : null) : mp.carOf(to);
@@ -6154,6 +6157,13 @@ input.on('KeyT', toggleMap);
 input.on('Escape', () => (overlayOpen() ? closeOverlays() : openGarage()));
 input.on('KeyN', toggleSound);
 input.on('KeyF', () => { if (canFull) toggleFull(); });
+// V: the horn (Martin, 30 Dec 2026: "make V universal for the beep"), one short beep a press, for those near too
+const hornGate = createHornGate();
+input.on('KeyV', unlessMap(() => {
+  if (mode !== 'drive' || watch?.active || !hornGate(performance.now() / 1000)) return;
+  audio.horn(carId);
+  mp?.horn();
+}));
 // F and N in the garage and on the loading screen too (Martin, 16 Dec 2026: "is it posible to use fullscreen F and audio N
 // already in garage, and even better, in the loading screen when opening game?"): the driving keys are off there, so a
 // listener of its own, while they are off. A key press is a gesture that lets a page go full screen. Before this module

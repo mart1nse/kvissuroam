@@ -441,8 +441,10 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // phone: a phone's page; beams: false, the lit lamps alone, nothing of their light on the road or in the air (a city whose src/cities/<city>.js hands over no CAR_BEAMS);
 // night: how dark it is there, 0 to 1, asked each frame, in a city whose sky has no styles to go by; heads: the street lamps' lit heads there, a list of x, y, z a map square
 // (`heads` of src/world/props.js; one knocked over far under the ground)
+// fore: how strong the head lamps' light is, on the road, on what stands there and in the air (a city's CAR_FRONT; Rapla's a half, Martin, 30 Dec 2026: "reduce the intensity of the
+// lights anyway by 50% in rapla"); the red behind stays as it is;
 // burn: how much the head lamps are seen to burn by whoever stands before the car (a city's CAR_BURN; 0: the lit glass alone, as in the Estonian cities whose lamps light no road)
-export function createCarLights(scene, { phone = false, beams = true, night = null, heads = null, burn = 0 } = {}) {
+export function createCarLights(scene, { phone = false, beams = true, night = null, heads = null, burn = 0, fore = 1 } = {}) {
   const MAX = phone ? 56 : 140, REACH = phone ? 260 : 400, NEAR = 60;
   const at = new Float32Array(MAX * 4), wide = new Float32Array(MAX * 4), tint = new Float32Array(MAX * 4), glow = new Float32Array(MAX * 2);
   const geo = new THREE.InstancedBufferGeometry();
@@ -512,12 +514,12 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
     const f = -(R[6] * ex + R[7] * ey + R[8] * ez), H = L.head, za = L.at[0], zb = L.at[1], lat = R[0] * ex + R[1] * ey + R[2] * ez, side = Math.abs(lat), far = smooth(20, 90, d);
     const df = f + za, db = -f - zb, kf = smooth(-0.12, 0.5, df / Math.sqrt(df * df + side * side + ey * ey + 0.01)), kb = smooth(-0.12, 0.5, db / Math.sqrt(db * db + side * side + ey * ey + 0.01));
     if (kf > 0.02) {
-      const glass = (bare ? S.bare : S.front * L.add) * kf * on, ring = (S.frontGlow + S.frontFar * far) * kf * kf * on;
+      const glass = (bare ? S.bare : S.front * L.add) * kf * on, ring = (S.frontGlow + S.frontFar * far) * kf * kf * on * fore;
       // (and an eye that stands right on the edge of its beam, a little over the lamps' height, sees the glass itself blue, just over that edge lilac: the car nods and it flashes)
       const over = (R[3] * ex + R[4] * ey + R[5] * ez) / (df + 3) - 0.035, blue = S.cut * Math.exp(-(over * over) / 0.0005) * smooth(6, 14, d), lil = smooth(0, 0.03, over);
       for (let i = 0, w = smooth(80, 170, d); i < 3; i++) { const v = TINT[i] + (FAR[i] - TINT[i]) * w; pale[i] = v + (GLASS_BLUE[i] + (GLASS_LILAC[i] - GLASS_BLUE[i]) * lil - v) * blue; }
       pair(ox, oy, oz, H, za, H[0] + H[2] / 2, lat, df, pale, glass, ring, 0.5, Math.min(1, (bare ? 1 : S.frontCover * L.add) * kf * on));
-      if (burn > 0 && d < 170) burns(ox, oy, oz, H, za, lat, df, side, ey, kf * on * burn * (1 - smooth(110, 170, d)));
+      if (burn > 0 && d < 170) burns(ox, oy, oz, H, za, lat, df, side, ey, kf * on * burn * fore * (1 - smooth(110, 170, d)));
     }
     if (kb < 0.02) return;
     const q = kb * on, edge = L.edge || (L.edge = edgeOf(L)), ring = (S.rearGlow + S.stopGlow * brake + S.rearFar * far) * q;
@@ -608,8 +610,8 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
       const e = order[i], L = e.L, on = e.on * rays * (1 - smooth(gone * 0.85, gone, e.d)) * (e.id === '' ? 1 : 1 - smooth(NEAR * 0.9, NEAR + 25, e.d));
       if (on < 0.01) continue;
       const h = about(e);
-      const white = S.beam * on * clear * seen(e, S.behind, S.bonnet) * (1 - S.beamBy * h.lampN) * (1 + 0.4 * h.airF);
-      const front = thin(h.airF) * S.airFront * on, back = thin(h.airT) * (S.airRear + S.airStop * h.lampB) * on;
+      const white = S.beam * fore * on * clear * seen(e, S.behind, S.bonnet) * (1 - S.beamBy * h.lampN) * (1 + 0.4 * h.airF);
+      const front = thin(h.airF) * S.airFront * fore * on, back = thin(h.airT) * (S.airRear + S.airStop * h.lampB) * on;
       if (white + front + back < 0.0005) continue;
       // (a car that stands before a lamp has its beam end at its back, eased, or the beam would go out and come back at once as the two pass)
       let left = LONG, right = LONG;
@@ -699,8 +701,8 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
       const f = e.beam, L = e.L, h = about(e), on = e.on * share * (id === '' ? 1 : 1 - smooth(NEAR * 0.72, NEAR, e.d));
       if (on < 0.01) return null;
       f[4] = -L.ends[0]; f[5] = L.ends[1]; f[6] = L.head[1]; f[7] = L.head[0];
-      f[0] = S.head * on * seen(e, S.roadBehind, 1) * (1 - S.lampsBy * h.lampN); f[1] = (S.tail + S.stop * h.lampB) * on; f[2] = S.back * h.lampR * on; f[3] = (h.hueL + h.hueR) / 2;
-      f[8] = f[9] = f[10] = f[11] = 0; f[13] = S.head * on * (1 - S.lampsBy * h.lampN);
+      f[0] = S.head * fore * on * seen(e, S.roadBehind, 1) * (1 - S.lampsBy * h.lampN); f[1] = (S.tail + S.stop * h.lampB) * on; f[2] = S.back * h.lampR * on; f[3] = (h.hueL + h.hueR) / 2;
+      f[8] = f[9] = f[10] = f[11] = 0; f[13] = S.head * fore * on * (1 - S.lampsBy * h.lampN);
       // (another's as far as ours only close by: what lies furthest from it lies right before the camera, where it is most of the picture and least of its light)
       f[12] = id === '' ? 40 : 40 - 10 * smooth(12, 26, e.d);
       // what stands in it: the nearest car ahead, as wide as it stands across the way

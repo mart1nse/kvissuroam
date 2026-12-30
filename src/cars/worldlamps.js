@@ -34,20 +34,21 @@ export const WORLD_BEAMS = {
   glsl: /* glsl */ `
 uniform float uBeams, uWorldHave;
 uniform sampler2D tWorld, tWorldWas;  // the cars' light on what this frame shows, at half its size, and the last frame's
-uniform vec4 uWorldAt;                // its size, where in its pixel each looked
+uniform vec4 uWorldAt;                // its size, which of its four dots of the frame each looked at (0 or 1 each way)
 ${STONES}
 float farW(float d) { return -(uInv[2][2] * (d * 2.0 - 1.0) + uInv[3][2]) / (uInv[2][3] * (d * 2.0 - 1.0) + uInv[3][3]); }
 void beamsAt(vec3 v, float d, out vec3 now, out vec3 was) {
   now = was = vec3(0.0);
-  vec2 at = (vUv * uSize - uJit) / uSize, g = at * uWorldAt.xy - 0.5, i = floor(g), f = g - i;
+  vec2 g = (vUv * uSize - uJit) * 0.5 - 0.5, i = floor(g), f = g - i;
+  ivec2 end = ivec2(uSize) - 1, last = ivec2(uWorldAt.xy) - 1;
   float z = farW(d), ws = 1e-5;
   for (int k = 0; k < 4; k++) {
-    vec2 q = vec2(k & 1, k >> 1), uv = (i + q + 0.5) / uWorldAt.xy;
-    float w = (abs(1.0 - q.x - f.x) + 0.02) * (abs(1.0 - q.y - f.y) + 0.02) / (0.004 * z + abs(farW(textureLod(tDepth, uv + uWorldAt.zw, 0.0).r) - z));
-    now += textureLod(tWorld, uv, 0.0).rgb * w; ws += w;
+    vec2 q = vec2(k & 1, k >> 1); ivec2 m = clamp(ivec2(i + q), ivec2(0), last);
+    float w = (abs(1.0 - q.x - f.x) + 0.02) * (abs(1.0 - q.y - f.y) + 0.02) / (0.004 * z + abs(farW(texelFetch(tDepth, min(m * 2 + ivec2(uWorldAt.zw), end), 0).r) - z));
+    now += texelFetch(tWorld, m, 0).rgb * w; ws += w;
   }
   now /= ws; was = now;
-  if (uWorldHave > 0.0) { vec4 s = uWas * vec4(v, 1.0); vec2 u = s.xy / s.w * 0.5 + 0.5; if (s.w > 0.0 && all(greaterThan(u, vec2(0.0))) && all(lessThan(u, vec2(1.0)))) was = textureLod(tWorldWas, u, 0.0).rgb; }
+  if (uWorldHave > 0.0) { vec4 s = uWas * vec4(v, 1.0); vec2 u = s.xy / s.w * 0.5 + 0.5; if (s.w > 0.0 && all(greaterThan(u, vec2(0.0))) && all(lessThan(u, vec2(1.0)))) was = textureLod(tWorldWas, u * uSize / (2.0 * uWorldAt.xy), 0.0).rgb; }
 }
 `,
   // (the same call as the plain lamps': where the picture lies, and which stones this frame shows)
@@ -75,7 +76,7 @@ uniform highp sampler2D tDepth;
 uniform mat4 uInv;
 uniform mat3 uEye;
 uniform vec3 uCam;
-uniform vec2 uOff, uPx;
+uniform vec2 uDot;                    // which of its four dots of the frame each looks at this time (0 or 1 each way)
 uniform float uRain, uK, uGain, uRed;  // how wet the streets are here; how strong all but the beams is; and everything (gain)
 uniform vec2 uGlass;
 uniform vec3 uTint;
@@ -89,7 +90,12 @@ uniform vec4 uBack[${BACKS}];         // what sends the light straight back: whe
 uniform vec4 uBackK[${BACKS}];        // (in which colour, how strong)
 uniform vec4 uWall[${WALLS}], uWallK[${WALLS}], uWallAt[${WALLS}];      // a wall before us: a point of it, the way it faces; how much of it there is, along it and up to where its windows are counted from, how far off; where the beam meets it
 ${BEAM}
-vec3 spotAt(vec2 uv) { vec4 e = uInv * vec4(uv * 2.0 - 1.0, min(textureLod(tDepth, uv, 0.0).r, 0.99999) * 2.0 - 1.0, 1.0); return e.xyz / e.w; }
+// (by the frame's own dots, never by shares of the screen: where the frame's height is odd, this picture's middle row looked right between two rows of dots, a real card
+// took one row for both, the road there faced the eye and a bright line lay across it before the car, on in one frame and off in the next; 30 Dec 2026, Martin, in Rapla)
+vec3 spotAt(ivec2 q) {
+  ivec2 size = textureSize(tDepth, 0);
+  vec4 e = uInv * vec4((vec2(q) + 0.5) / vec2(size) * 2.0 - 1.0, min(texelFetch(tDepth, clamp(q, ivec2(0), size - 1), 0).r, 0.99999) * 2.0 - 1.0, 1.0); return e.xyz / e.w;
+}
 const vec3 LED = vec3(1.16, 1.06, 1.06), COLD = vec3(0.90, 0.96, 1.30);
 // a street's windows on a wall: s metres along it, h over the ground; soft at the panes' edges by e
 float panes(float s, float h, float e) {
@@ -97,13 +103,13 @@ float panes(float s, float h, float e) {
   return smoothstep(0.62 + e, 0.62 - e, a) * smoothstep(0.85 + e, 0.85 - e, b) * smoothstep(0.02, 0.05 + 0.5 * e, a) * smoothstep(-0.2, 0.4, h);
 }
 void main() {
-  vec2 at = vUv + uOff;
-  float z = textureLod(tDepth, at, 0.0).r;
+  ivec2 at = min(ivec2(gl_FragCoord.xy) * 2 + ivec2(uDot), textureSize(tDepth, 0) - 1);
+  float z = texelFetch(tDepth, at, 0).r;
   if (z >= uBeams) { outColor = vec4(0.0); return; }
   vec3 c = spotAt(at);
-  vec3 r = spotAt(at + vec2(uPx.x, 0.0)) - c, l = c - spotAt(at - vec2(uPx.x, 0.0)), u = spotAt(at + vec2(0.0, uPx.y)) - c, o = c - spotAt(at - vec2(0.0, uPx.y));
+  vec3 r = spotAt(at + ivec2(1, 0)) - c, l = c - spotAt(at - ivec2(1, 0)), u = spotAt(at + ivec2(0, 1)) - c, o = c - spotAt(at - ivec2(0, 1));
   vec3 n = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(o.z) ? u : o); n /= max(length(n), 1e-9);
-  vec4 here = textureLod(tNow, at, 0.0);
+  vec4 here = texelFetch(tNow, at, 0);
   #ifdef WET
   float wet = 1.0 - here.a;
   #else
@@ -215,7 +221,7 @@ export function createWorldLamps({ noise, phone = false, city = null }) {
   const v4 = (n) => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), v2 = () => ({ value: new THREE.Vector2() });
   const { tStones, uMapX, uMapZ, uCarThen, ...beams } = BASE.uniforms();
   const U = {
-    ...beams, tNow: { value: null }, tDepth: { value: null }, tNoise: noise, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Matrix3() }, uCam: { value: new THREE.Vector3() }, uOff: v2(), uPx: v2(),
+    ...beams, tNow: { value: null }, tDepth: { value: null }, tNoise: noise, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Matrix3() }, uCam: { value: new THREE.Vector3() }, uDot: v2(),
     uRain: { value: 0 }, uK: { value: 1 }, uGain: { value: 1 }, uRed: { value: C.red }, uGlass: { value: new THREE.Vector2(C.glass[0], C.glass[1]) }, uTint: { value: new THREE.Vector3(...C.tint) }, uCars: { value: 0 }, uOwn: { value: -1 }, uStands: { value: 0 }, uBacks: { value: 0 }, uWalls: { value: 0 }, uCarIn: { value: Array.from({ length: CARS }, () => new THREE.Matrix4()) },
     uLampW: v4(CARS), uAhead: { value: new THREE.Vector4() }, uStand: v4(STANDS), uStandK: { value: new Float32Array(STANDS) }, uBack: v4(BACKS), uBackK: v4(BACKS), uWall: v4(WALLS), uWallK: v4(WALLS), uWallAt: v4(WALLS),
   };
@@ -363,9 +369,9 @@ export function createWorldLamps({ noise, phone = false, city = null }) {
       const pic = pics[which];
       if (pic.width !== a || pic.height !== b) { for (const q of pics) q.setSize(a, b); now.have = 0; }
       U.tNow.value = frame.texture; U.tDepth.value = frame.depthTexture; U.uInv.value.copy(camera.projectionMatrixInverse); U.uEye.value.setFromMatrix4(camera.matrixWorld); U.uCam.value.set(e[12], e[13], e[14]);
-      U.uOff.value.set((no & 1 ? 0.5 : -0.5) / w, (no & 2 ? 0.5 : -0.5) / h); U.uPx.value.set(1 / w, 1 / h);
+      U.uDot.value.set(no & 1, (no >> 1) & 1);
       pass(mat, pic);
-      now.pic = pic.texture; now.was = pics[1 - which].texture; now.at.set(a, b, U.uOff.value.x, U.uOff.value.y); now.have++;
+      now.pic = pic.texture; now.was = pics[1 - which].texture; now.at.set(a, b, U.uDot.value.x, U.uDot.value.y); now.have++;
     },
   };
   return api;

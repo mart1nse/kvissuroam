@@ -132,17 +132,18 @@ float mirrored(vec3 v) {
 // round this one the ones that stand as far off as it does. uLamp: the lamps' colour against the evening's (what is lit has the evening's colour in it).
 uniform sampler2D tLamp;
 uniform vec4 uLamp;       // w: a little of the light whatever is under it: what is black under the trees is not black under a lamp
-uniform vec4 uLampAt;     // the light picture's size, where in its pixel each looked
+uniform vec4 uLampAt;     // the light picture's size, which of its four dots of the frame each looked at (0 or 1 each way)
 float lampLo = 0.0, lampHi = 0.0;      // (the least and the most light of the four last asked for)
 float farOf(float d) { return -(uInv[2][2] * (d * 2.0 - 1.0) + uInv[3][2]) / (uInv[2][3] * (d * 2.0 - 1.0) + uInv[3][3]); }
-float lampAt(vec2 at, float d) {
-  if (textureLod(tLamp, at, 0.0).r <= 0.0) return 0.0;      // (one smooth read goes over the same four: the most of a frame has no lamp's light)
-  vec2 g = at * uLampAt.xy - 0.5, i = floor(g), f = g - i;
+float lampAt(vec2 p, float d) {      // (p: in the frame's dots)
+  if (textureLod(tLamp, p * 0.5 / uLampAt.xy, 0.0).r <= 0.0) return 0.0;      // (one smooth read goes over the same four: the most of a frame has no lamp's light)
+  vec2 g = p * 0.5 - 0.5, i = floor(g), f = g - i;
+  ivec2 end = ivec2(uSize) - 1, last = ivec2(uLampAt.xy) - 1;
   float z = farOf(d), ws = 1e-5, s = 0.0;
   lampLo = 9.0;
   for (int k = 0; k < 4; k++) {
-    vec2 q = vec2(k & 1, k >> 1), uv = (i + q + 0.5) / uLampAt.xy;
-    float w = (abs(1.0 - q.x - f.x) + 0.02) * (abs(1.0 - q.y - f.y) + 0.02) / (0.004 * z + abs(farOf(textureLod(tDepth, uv + uLampAt.zw, 0.0).r) - z)), v = textureLod(tLamp, uv, 0.0).r;
+    vec2 q = vec2(k & 1, k >> 1); ivec2 m = clamp(ivec2(i + q), ivec2(0), last);
+    float w = (abs(1.0 - q.x - f.x) + 0.02) * (abs(1.0 - q.y - f.y) + 0.02) / (0.004 * z + abs(farOf(texelFetch(tDepth, min(m * 2 + ivec2(uLampAt.zw), end), 0).r) - z)), v = texelFetch(tLamp, m, 0).r;
     s += v * v * w; ws += w; lampLo = min(lampLo, v); lampHi = max(lampHi, v);
   }
   lampLo *= lampLo * ${LAMP_MAX.toFixed(1)}; lampHi *= lampHi * ${LAMP_MAX.toFixed(1)};
@@ -218,7 +219,7 @@ void main() {
   // (it goes on the frame's own part and on what bounds the kept part. Until 27 Dec 2026 it was laid on whole at the end, by the one point this frame looked at: a
   // fallen leaf or a kerb's edge, lit another way than the road beside it, then hopped between the two lights from frame to frame. Martin: "a touch of flickering
   // still happening, mainly leaves but for instance the kerb aswell")
-  float lamp = uLampAt.x > 0.0 && zc < 0.99999 ? lampAt(p / uSize, zc) : 0.0;
+  float lamp = uLampAt.x > 0.0 && zc < 0.99999 ? lampAt(p, zc) : 0.0;
   vec3 dark = wide.rgb, gain = lamp > 0.0 ? lampGain(dark, lamp) : vec3(1.0);
   #endif
   #ifdef CARLIT

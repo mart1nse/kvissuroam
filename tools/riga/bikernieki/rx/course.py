@@ -87,7 +87,7 @@ LINE = [
 ]
 
 
-SPAWN = 1230         # m: where a car is put for the lap, on the last bend's way out
+SPAWN = 1129         # m: where a car is put for the lap, 154 m before the line, ahead of the last hairpin (100 m further back since 30 Dec 2026, Martin)
 
 
 def course():

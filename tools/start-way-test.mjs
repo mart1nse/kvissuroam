@@ -115,7 +115,7 @@ const WAYS = {
     // (and the rallycross over the same line the other way: its button's place to the line)
     { name: 'RALLYCROSS', pts: along(J('bikrx').pts, J('bikrx').spawn + 2, J('bikrx').pts.length + 8), bus: along(J('bikrx').pts, J('bikrx').pts.length - 24, J('bikrx').pts.length - 22), runs: 'rx', put: true, out: along(J('bikrx').pts, 640, 656) },
     // (its speedway from its own button's place, 27 Dec 2026)
-    ...(() => { const S = J('speedway'), Q = S.pts; return [{ name: 'SPEEDWAY', pts: along(Q, 2, S.finish + 4), bus: along(Q, S.finish - 12, S.finish - 11), runs: 'speed', put: true, out: along(Q, 225, 233) }]; })()]; },
+    ...(() => { const S = J('speedway'), Q = S.pts; return [{ name: 'SPEEDWAY', pts: along(Q, S.spawn + 2, Q.length + S.finish + 4), bus: along(Q, S.finish - 12, S.finish - 11), runs: 'speed', put: true, out: along(Q, 225, 233) }]; })()]; },
   // (Majoraadi: its button puts a car on the line at once; driven to, the circle round the line does, so the bus stands before
   // that, on the way the stage's first metres point back along)
   tartu: () => {

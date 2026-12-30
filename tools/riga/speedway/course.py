@@ -14,7 +14,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..')
 OUT = os.path.join(ROOT, 'src/race/speedway.json')
 LINE = ((8060.0, -1529.5), (8071.0, -1534.5))      # the start line, from the white line to the fence
-SPAWN_BACK = 46                                    # m before the line: where a car is put, just out of the south bend
+SPAWN_BACK = 46                                    # m before the line: the course's first point, just out of the south bend
+SPAWN_M = 97                                       # m before the line: where a car is put, in that bend (50 m further back since 30 Dec 2026, Martin)
 
 
 def ring(p, n):
@@ -65,7 +66,7 @@ if __name__ == '__main__':
     r = lambda a: [[round(float(x), 2), round(float(z), 2)] for x, z in a]
     # (the way of the two straights: the borders have no bends there; the checkpoint is across the far straight's middle)
     out = dict(name='BIKERNIEKI SPEEDWAY', step=1, length=round(float(length), 1), pts=r(P), L=r(P + N * wl[:, None]), R=r(P - N * wr[:, None]),
-               gravel=[0, n], blend=0, spawn=0, finish=SPAWN_BACK, checkpoints=[(SPAWN_BACK + n // 2) % n], walls=[])
+               gravel=[0, n], blend=0, spawn=(SPAWN_BACK - SPAWN_M) % n, finish=SPAWN_BACK, checkpoints=[(SPAWN_BACK + n // 2) % n], walls=[])
     json.dump(out, open(OUT, 'w'), separators=(',', ':'))
     h = np.unwrap(np.arctan2(N[:, 0], N[:, 1])); print(n, 'm; turned', round(float(np.degrees(h[-1] - h[0]))), 'width', (wl + wr).min().round(1), (wl + wr).max().round(1))
-    print('line', P[SPAWN_BACK], 'spawn', P[0], 'cp', P[out['checkpoints'][0]])
+    print('line', P[SPAWN_BACK], 'spawn', P[out['spawn']], 'cp', P[out['checkpoints'][0]])

@@ -8,6 +8,8 @@
 // take over the controls of the car"): the drone then goes along with the car from where it hangs, the car is driven, and 8 has the drone back. The car brakes by itself and stands,
 // seen by the others as ever; no lap or race knows of the drone. A computer's alone. What of the game follows it, not the car, asks `body` (a stand-in with
 // a car's fields, at the ground under the drone; null while it is not flying): the map round it, the places, the minimap, the shadows.
+// 9 leaves it standing in the air where it hangs, as on a tripod ("for 9: if i drive the car, the drone shots stays where i put it and i can drive around in the frame or outside of it"): the
+// car is driven, `body` then stands some way before the camera, where it looks, and never moves. And D is 7's twin again where the arrows drive ("still add the option to open drone view from D aswell").
 // tools/drone-test.mjs holds the rules.
 import { setText } from './settext.js';
 
@@ -33,6 +35,9 @@ const BLUR = 0.95, BLUR_FROM = 1.4, BLUR_ALL = 4, SEES = 400;
 // The fixed shot: no further off than this (m; the map is loaded round the car, and the lens makes the car as large as it was), and how briskly it swings round as the car's
 // way turns, rises over what comes between it and the car or comes in, and goes back out (1/s)
 const FIX_FAR = 150, SWING = 1.7, WAY = 0.6, CLOSER = 4, WIDER = 0.9, RISES = [0, 0.12, 0.25, 0.4, 0.6], FIX_WIDE = 0.5;
+// The camera left standing: from nearer than this the way back to the car is a cut with the car driven on; from further off it waits, dark, until what stands near the car is there (m).
+// What is fine near the view is laid round a point before it, as far off as the lens and what it looks at ask, this much at most (m)
+const CUT = 200, AHEAD = 200, NOBODY = { x: 1e9, y: 0, z: 1e9 };
 const LOW_TILT = -1.45, HIGH_TILT = 0.35;
 
 const KEYS = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Digit1: 'up', Numpad1: 'up', Digit2: 'down', Numpad2: 'down',
@@ -52,7 +57,8 @@ export function createDrone(o) {
   const grad = [0, 0];
   let state = '';                           // '' not flying, 'up' coming from the car's view, 'fly', 'home' gliding back, 'dark' going dark on the way back,
                                             // 'back' at the car again, dark until what stands near it is there,
-                                            // 'fix' the car is driven and the drone goes along, 'off' gliding back from that
+                                            // 'fix' the car is driven and the drone goes along, 'spot' it is driven and the drone stays, 'off' gliding back from either,
+                                            // 'cut' dark on the way to another place of its own (`next`: what it is there)
   let mix = 0, t = 0, light = 0;
   let x = 0, y = 0, z = 0, yaw = 0, tilt = TILT, vx = 0, vz = 0, vy = 0, vYaw = 0, ground = 0;
   let world = null, body = null, shown = 0, pad = null;
@@ -60,6 +66,9 @@ export function createDrone(o) {
   let sight = 40, sightTo = 40, sightIn = 0;      // how far off it is sharp, where that goes to, and the frames until it is looked for again
   // the fixed shot, as it was taken: from the car, along its way and across it, over it, which way it looks against that way, its tilt, lens and distance; and as it stands now
   let shot = null, head = 0, wayX = 0, wayZ = 0, far = 0, rise = 0, lift = 0, wantFar = 0, wantRise = 0, seenIn = 0, roof = 0;
+  let spot = null, ahead0 = 0, stood = false, freeCar = false;      // the camera left standing last: its place and look; how far before it `body` is; leaving it, and with the car driven meanwhile
+  let next = '', put0 = null, there = false;                         // 'cut': what comes after it, what sets that up, and whether that is done
+  let gx = 0, gy = 0, gz = 0, gyaw = 0, gtilt = 0, glide = 0;        // RESET from near: how far off it still is, and how much of that is left (1 to 0)
   let el = null, elZ = null, elH = null, elD = null, wasdShown = null;
 
   const free = () => { for (const k in held) held[k] = 0; };
@@ -68,9 +77,12 @@ export function createDrone(o) {
     if (on && !el) {
       el = document.createElement('div');
       el.id = 'drone';
-      el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span><span><i class="z">1.0</i>×</span></div>'
-        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>3 4</kbd>LEFT, RIGHT</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd>8</kbd>FIX THE SHOT AND DRIVE</span><span><kbd>7</kbd>BACK TO YOUR CAR</span></div>';
+      el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span><span><i class="z">1.0</i>×</span><button type="button" class="re" tabindex="-1" title="Back to where the drone starts">RESET</button></div>'
+        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>3 4</kbd>LEFT, RIGHT</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd>8</kbd>DRIVE, IT FOLLOWS</span><span><kbd>9</kbd>DRIVE, IT STAYS</span><span><kbd>7</kbd>BACK TO YOUR CAR</span></div>';
       o.root.appendChild(el);
+      const re = el.querySelector('.re');
+      re.addEventListener('pointerdown', (e) => e.preventDefault());       // (the keys stay the page's)
+      re.addEventListener('click', () => { re.blur(); if (state === 'fly' && !o.busy()) asked = 3; });
       elH = el.querySelector('.h'); elZ = el.querySelector('.z'); elD = el.querySelector('.d');
     }
     if (on && wasdShown !== o.input.wasd) {
@@ -110,10 +122,9 @@ export function createDrone(o) {
 
   const standIn = (car) => Object.assign({}, car, { vx: 0, vy: 0, yawRate: 0, hit: 0, car0x: car.x, car0z: car.z, airborne: false, inWater: false, tipped: false, crash: null, mark: '#2ff3ff' });
 
-  function start(w, car, camYaw) {
-    if (state || !o.may()) return;
-    world = w;
-    yaw = camYaw; tilt = TILT;
+  // where it begins: over and behind the car
+  function first(car, way) {
+    yaw = way; tilt = TILT;
     // (as far behind as nothing stands there: right over the car at the least, which is in the open or it could not go up)
     let back = BACK;
     y = car.y + UP;
@@ -123,11 +134,16 @@ export function createDrone(o) {
     tilt = Math.min(TILT, 0.36 - Math.atan2(UP, back));      // (nearer, it looks down more: the car stays in the picture)
     ground = under(x, z, y);
     y = Math.max(y, ground + 6);
+  }
+  function start(w, car, camYaw) {
+    if (state || !o.may()) return;
+    world = w;
+    first(car, camYaw);
     vx = vy = vz = vYaw = 0;
     body = standIn(car);
     lens = lensTo = 1; sight = sightTo = 40; sightIn = 0;
     if (light > 0) o.fade(0);
-    state = 'up'; mix = t = light = shown = 0; pad = null;
+    state = 'up'; mix = t = light = shown = glide = 0; stood = freeCar = false; pad = null;
     follow();
     free();
     panel(true);
@@ -138,24 +154,29 @@ export function createDrone(o) {
     if (!state) return;
     free();
     if (now) { done(); return; }
-    if (state === 'off') return;
-    if (state === 'fix') { state = 'off'; return; }
-    if (state === 'home' || state === 'dark' || state === 'back') return;
+    if (state === 'off' || state === 'home' || state === 'dark' || state === 'back' || state === 'cut') return;
+    if (state === 'fix') { state = 'off'; stood = false; return; }
+    if (state === 'spot') {
+      const d = Math.sqrt((x - body.car0x) ** 2 + (z - body.car0z) ** 2);
+      stood = true;
+      if (d < NEAR) { state = 'off'; body = null; } else { state = 'dark'; t = 0; freeCar = d < CUT; }
+      return;
+    }
     const d = Math.sqrt((x - body.car0x) ** 2 + (z - body.car0z) ** 2);
     if (d < NEAR) state = 'home'; else { state = 'dark'; t = 0; }
     panel(false);
   }
-  const fixed = () => state === 'fix' || state === 'off';
+  const fixed = () => state === 'fix' || state === 'spot' || state === 'off';
 
   // ---- the fixed shot
   function fix(car, topY) {
-    if (state !== 'fly') return;
+    if (state !== 'fly' && state !== 'spot') return;
     const s = Math.sin(car.yaw), c = Math.cos(car.yaw), dx = x - car.x, dz = z - car.z;
     shot = { on: dx * s - dz * c, side: dx * c + dz * s, up: y - topY, yaw: yaw - car.yaw, tilt, lens: lensTo, dist: Math.max(3, Math.sqrt(dx * dx + dz * dz + (y - topY) * (y - topY))) };
     free(); panel(false);
     body = null; pad = null; dragId = -1; shown = 0; vx = vy = vz = vYaw = 0;
     state = 'fix'; along(car);
-    o.note('SHOT FIXED, DRIVE · 8 MOVES THE DRONE AGAIN · 7 BACK TO YOUR CAR');
+    o.note('THE DRONE FOLLOWS, DRIVE · 8 MOVES IT AGAIN · 9 LEAVES IT THERE · 7 BACK TO YOUR CAR');
   }
   function along(car) {
     head = car.yaw; wayX = Math.sin(head); wayZ = -Math.cos(head);
@@ -165,17 +186,62 @@ export function createDrone(o) {
   function again(w, car) {
     if (state || !shot || !o.shot()) return;
     if (light > 0) o.fade(0);
-    world = w; state = 'fix'; mix = light = 0; lens = lensTo = shot.lens; sight = sightTo = shot.dist; sightIn = 0;
+    world = w; state = 'fix'; mix = light = glide = 0; stood = false; lens = lensTo = shot.lens; sight = sightTo = shot.dist; sightIn = 0;
     along(car); far = wantFar;
   }
   // the drone flies again from where the shot hangs, the car brakes
   function release(car) {
     if (!o.may()) return;
     body = standIn(car);
-    lens = Math.max(WIDE, lens * far / shot.dist); lensTo = lens;
+    if (state === 'fix') { lens = Math.max(WIDE, lens * far / shot.dist); lensTo = lens; }
+    stood = false;
     ground = under(x, z, y); mix = 1; state = 'fly';
     follow(); free(); panel(true);
     o.started();
+  }
+  // ---- the camera left standing
+  function leave(car) {
+    if (state === 'fix') { if (roof > 0.3) return; lens = lensTo = Math.max(FIX_WIDE, lens * far / shot.dist); }
+    else if (state !== 'fly') return;
+    if (glide > 0) { const k = smooth(glide); x += gx * k; y += gy * k; z += gz * k; yaw += gyaw * k; tilt += gtilt * k; glide = 0; }
+    spot = { x, y, z, yaw, tilt, lens: lensTo };
+    stand(car); mix = 1;
+    o.note('THE DRONE STAYS HERE, DRIVE · 9 MOVES IT AGAIN · 8 LETS IT FOLLOW · 7 BACK TO YOUR CAR');
+  }
+  function stand(car) {
+    free(); panel(false);
+    ({ x, y, z, yaw, tilt } = spot);
+    pad = null; dragId = -1; shown = 0; vx = vy = vz = vYaw = 0; stood = freeCar = false;
+    body = standIn(car); state = 'spot'; ahead0 = 0; sightIn = 0;
+    before();
+  }
+  // What it looks at stands still: the point the fine things are laid round is set once, and again only as the lens has made it another
+  function before() {
+    let d = Math.min(AHEAD, 40 * Math.pow(Math.max(1, lens), 0.8), Math.max(6, looksAt(NOBODY) * Math.cos(tilt)));
+    while (d > 5 && !world.ready(x + Math.sin(yaw) * d, z - Math.cos(yaw) * d)) d /= 2;
+    if (Math.abs(d - ahead0) < 0.3 * ahead0) return;
+    ahead0 = d;
+    body.x = aim.x = x + Math.sin(yaw) * d; body.z = aim.z = z - Math.cos(yaw) * d;
+    body.y = aim.y = world.heightAt(body.x, body.z); body.yaw = yaw;
+  }
+  // from the car, where it was left last
+  function backTo(w, car) {
+    if (state || !spot || !o.shot()) return;
+    const d = Math.sqrt((spot.x - car.x) ** 2 + (spot.z - car.z) ** 2);
+    if (d > REACH) { o.note('YOUR CAMERA IS TOO FAR FROM HERE'); return; }
+    if (light > 0) o.fade(0);
+    world = w; light = glide = 0; lens = lensTo = spot.lens; sight = sightTo = Math.max(3, d);
+    if (d < NEAR) { mix = 0; stand(car); } else cut('spot', () => { mix = 1; stand(car); });
+  }
+  // dark, then somewhere else, seen once what stands there is made
+  function cut(to, set) { state = 'cut'; next = to; put0 = set; there = false; t = 0; free(); }
+  // RESET: where it began, over and behind the car, with its first look and lens
+  function reset(car) {
+    const again = () => { first(car, car.yaw); vx = vy = vz = vYaw = 0; lensTo = 1; follow(); };
+    if ((x - car.x) ** 2 + (z - car.z) ** 2 > NEAR * NEAR) { cut('fly', () => { again(); lens = 1; glide = 0; }); return; }
+    const k = glide > 0 ? smooth(glide) : 0, a = x + gx * k, b = y + gy * k, c = z + gz * k, d = yaw + gyaw * k, e = tilt + gtilt * k;
+    again();
+    gx = a - x; gy = b - y; gz = c - z; gyaw = Math.atan2(Math.sin(d - yaw), Math.cos(d - yaw)); gtilt = e - tilt; glide = 1;
   }
   // How far from the car, on the way out to the shot's place at this much more height, nothing stands between them (m)
   function clearTo(car, ax, az, el, full) {
@@ -226,7 +292,7 @@ export function createDrone(o) {
 
   function done(lit = 0) {
     const was = fixed();
-    state = ''; body = null; mix = 0; light = lit;
+    state = ''; body = null; mix = glide = 0; light = lit; stood = freeCar = false;
     panel(false);
     if (!was) o.landed();
   }
@@ -287,8 +353,8 @@ export function createDrone(o) {
   }
 
   // ---- the keys, before the car's own (a listener on the way down to the page; whatever counts keys as somebody being there still hears them)
-  const isUp = (c) => c === 'Digit7' || c === 'Numpad7', isFix = (c) => c === 'Digit8' || c === 'Numpad8';
-  let asked = 0;        // (8: done in the next frame, with the car and its height at hand)
+  const isUp = (c) => c === 'Digit7' || c === 'Numpad7' || (c === 'KeyD' && !o.input.wasd), isFix = (c) => c === 'Digit8' || c === 'Numpad8', isStay = (c) => c === 'Digit9' || c === 'Numpad9';
+  let asked = 0;        // (8 is 1, 9 is 2, RESET 3: done in the next frame, with the car and its height at hand)
   addEventListener('keydown', (e) => {
     if (!state || e.metaKey || e.altKey || e.ctrlKey || o.busy()) return;
     if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -296,14 +362,14 @@ export function createDrone(o) {
     // (a fixed shot: the car has every key but the drone's own)
     if (fixed()) {
       if (c === 'Digit5' || c === 'Digit6' || c === 'Numpad5' || c === 'Numpad6') { land(true); return; }
-      if (!isUp(c) && !isFix(c) && c !== 'KeyC' && c !== 'Escape') return;
-      if (!e.repeat) { if (!isFix(c)) land(); else if (state === 'fix') asked = 1; }
+      if (!isUp(c) && !isFix(c) && !isStay(c) && c !== 'KeyC' && c !== 'Escape') return;
+      if (!e.repeat) { if (!isFix(c) && !isStay(c)) land(); else if (state !== 'off') asked = isFix(c) ? 1 : 2; }
       e.preventDefault(); e.stopPropagation();
       return;
     }
     const k = KEYS[c] || (o.input.wasd ? WASD[c] : undefined);
     if (k) held[k] = 1;
-    else if (isFix(c)) { if (!e.repeat && state === 'fly') asked = 1; }
+    else if (isFix(c) || isStay(c)) { if (!e.repeat && state === 'fly') asked = isFix(c) ? 1 : 2; }
     else if (isUp(c) || c === 'KeyC' || c === 'Escape') { if (!e.repeat) land(); }
     else if (!REST.has(c)) return;
     e.preventDefault(); e.stopPropagation();
@@ -324,7 +390,7 @@ export function createDrone(o) {
   });
   // (a wheel counts in pixels, lines or pages; a touchpad's pinch comes as small steps with ctrl)
   o.canvas.addEventListener('wheel', (e) => {
-    if (state !== 'fly' && state !== 'up' && state !== 'fix' || o.busy()) return;
+    if (state !== 'fly' && state !== 'up' && state !== 'fix' && state !== 'spot' || o.busy()) return;
     e.preventDefault();
     const d = Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1) * (e.ctrlKey ? 6 : 1)));
     lensTo = Math.max(WIDE, Math.min(TELE, lensTo * Math.exp(-d * NOTCH)));
@@ -335,7 +401,11 @@ export function createDrone(o) {
   o.canvas.addEventListener('click', (e) => { if (gone > 6) { gone = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   function put(camera, look, k, zoom) {
-    const c = Math.cos(tilt) * 20, P = camera.position;
+    const P = camera.position, g = glide > 0 ? smooth(glide) : 0;
+    return aimAt(camera, P, look, k, zoom, x + gx * g, y + gy * g, z + gz * g, yaw + gyaw * g, tilt + gtilt * g);
+  }
+  function aimAt(camera, P, look, k, zoom, x, y, z, yaw, tilt) {
+    const c = Math.cos(tilt) * 20;
     P.x += (x - P.x) * k; P.y += (y - P.y) * k; P.z += (z - P.z) * k;
     look.x += (x + Math.sin(yaw) * c - look.x) * k; look.y += (y + Math.sin(tilt) * 20 - look.y) * k; look.z += (z - Math.cos(yaw) * c - look.z) * k;
     camera.fov += (Math.atan(T0 / zoom) * 360 / Math.PI - camera.fov) * k;
@@ -343,10 +413,13 @@ export function createDrone(o) {
   }
 
   return {
-    start, land, again,
+    start, land, again, backTo,
     get on() { return state !== ''; },
     // flying, its keys its own; false while the shot is fixed and the car is driven
-    get flying() { return state !== '' && !fixed(); },
+    get flying() { return state !== '' && !fixed() && !(state === 'dark' && freeCar); },
+    // left standing: the car is driven, anywhere
+    get stays() { return state === 'spot'; },
+    get spot() { return spot; },
     // the shot fixed last in this visit, if any
     get shot() { return shot; },
     get back() { return state === 'back'; },
@@ -354,7 +427,7 @@ export function createDrone(o) {
     get aim() { return aim; },
     get mix() { return mix; },
     // the long lens's blur just now, and how far off it is sharp
-    get tele() { return state === '' || state === 'back' ? 0 : BLUR * smooth(mix) * smooth(Math.min(1, Math.max(0, (lens - BLUR_FROM) / (BLUR_ALL - BLUR_FROM)))); },
+    get tele() { return state === '' || state === 'back' || (state === 'cut' && !there) ? 0 : BLUR * smooth(mix) * smooth(Math.min(1, Math.max(0, (lens - BLUR_FROM) / (BLUR_ALL - BLUR_FROM)))); },
     get sight() { return sight; },
     // m from the car (0 while it is not flying)
     get away() { return shown; },
@@ -379,7 +452,39 @@ export function createDrone(o) {
         if (!o.settling()) { state = ''; light = 1; }
         return false;
       }
-      if (asked) { asked = 0; if (state === 'fly') fix(car, topY); else if (state === 'fix') release(car); }
+      if (light > 0 && state !== 'dark' && state !== 'cut') { light = Math.max(0, light - rawDt / LIGHT); o.fade(smooth(light)); }
+      if (state === 'cut') {
+        t += rawDt;
+        if (t < DARK + 0.05) { o.fade(Math.min(1, t / DARK)); if (!body) return false; }
+        else {
+          o.fade(1);
+          if (!there) { there = true; put0(); state = 'cut'; o.settle(); } else if (!o.settling() && (world.ready(x, z) || t > 8)) { state = next; light = 1; }
+        }
+        return put(camera, look, 1, lens);
+      }
+      if (asked) {
+        const k = asked; asked = 0;
+        if (k === 3) { if (state === 'fly') reset(car); }
+        else if (state === 'fly') { if (k === 1) fix(car, topY); else leave(car); }
+        else if (state === 'fix') { if (k === 1) release(car); else leave(car); }
+        else if (state === 'spot') { if (k === 1) fix(car, topY); else release(car); }
+      }
+      if (state === 'spot' || (state === 'off' && stood) || (state === 'dark' && stood)) {
+        lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
+        if (--sightIn <= 0) {
+          sightIn = 8;
+          if (state === 'spot') { spot.lens = lensTo; if (Math.abs(lens / lensTo - 1) < 0.02) before(); }
+          if (lens > BLUR_FROM) sightTo = looksAt(car);
+        }
+        sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
+        if (state === 'spot') { body.car0x = car.x; body.car0z = car.z; mix = Math.min(1, mix + rawDt / GLIDE); }
+        else if (state === 'off') { mix -= rawDt / GLIDE; if (mix <= 0) { done(); return false; } }
+        else {
+          t += rawDt; o.fade(Math.min(1, t / DARK));
+          if (t >= DARK + 0.05) { const wait = !freeCar; done(1); camera.fov = FOV; if (wait) { state = 'back'; o.settle(); } return false; }
+        }
+        return put(camera, look, smooth(mix), lens);
+      }
       if (fixed()) {
         hang(dt, car, topY);
         lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
@@ -391,6 +496,7 @@ export function createDrone(o) {
         if (o.input.state.look) return false;        // (B held: the car's own look back)
         return put(camera, look, smooth(mix) * (1 - smooth(Math.min(1, Math.max(0, roof)))), Math.max(FIX_WIDE, lens * far / shot.dist));
       }
+      if (glide > 0) glide = Math.max(0, glide - rawDt / GLIDE);
       body.car0x = car.x; body.car0z = car.z;
       move(dt, car);
       follow();

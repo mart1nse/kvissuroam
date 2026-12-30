@@ -2166,7 +2166,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - 7 sends it up and 8 fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
   the drone goes along with the car from where it hung, over or nearer past a house between them, and the car is driven, so `body` is null and `drone.flying` false while `drone.on` is true: what asks whether the car's keys are its own
   asks `flying`. O is the options, P the drag strip's practice, as before the drone.
-- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|phone [q=city=...]` (dev server, a minute a part).
+- 9 leaves its camera standing where it hangs and the car is driven, in the picture or far out of it (the same day; Martin: "the drone shots stays where i put it"; `drone.stays`): `body` is then a point some way before the camera and never
+  moves, so what is laid finely stays with the picture, and the map comes in round the car too (`too` of `world.update`). A new hand-made place needs nothing for it (`placesByCar`); something laid near the view that follows it goes into
+  `NEAR_VIEW` there. What is the car's own on the screen (gauges, dial map) asks `drone.stays` before it takes `FD`. D is 7's twin where the arrows drive, RESET in its line puts it where it began.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|reset|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

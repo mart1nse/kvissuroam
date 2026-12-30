@@ -4,7 +4,7 @@
 // are a file of their own (src/cities/), and a page asks for its own city's alone. The game's file is on its way
 // meanwhile (tools/vite-preload.mjs puts it in the page's head), so nothing waits for the other.
 import './surefetch.js';
-import './turn.js';
+import { onItsSide } from './turn.js';
 import './lighter.js';
 import { CITY, TAPA, FIN_LOOK, LEAN_SHADE, EE_MORE } from './city.js';
 import { parts } from './cities/parts.js';
@@ -33,6 +33,7 @@ async function sure(get) {
   }
 }
 (async () => {
+  await onItsSide();      // (an iPhone held upright: src/turn.js)
   const look = FIN_LOOK ? sure(() => import('./cities/newlook.js')) : LEAN_SHADE ? sure(() => import('./cities/leanshade.js')) : null;      // (the new sky and trees, src/sky/ and src/trees/)
   const more = EE_MORE ? sure(() => import('./cities/estonia.js')) : null;      // (what the four Estonian cities got later, behind ?fin=1)
   parts[CITY] = await sure(LOAD[CITY]);

@@ -247,6 +247,20 @@ m = (gn[:, 2] > .3) & (gc[:, 2] > 1.75) & (abs(ro).max(1) < .07) & (gc[:, 1] > 1
 p = glass[m][:, :, :3]; dx = 2 * p[..., 0] * (fz[1] + fz[4] * p[..., 1]); dy = fz[2] + 2 * fz[3] * p[..., 1] + fz[4] * p[..., 0] ** 2; nn = np.stack([-dx, -dy, np.ones_like(dx)], -1); nn /= np.linalg.norm(nn, axis=-1)[..., None]
 glass[m, :, 3:6] = nn; print('rear pane', m.sum())
 
+# ---- the last pillar silver up to the roof (Martin, 30 Dec 2026: "change the last pillar to be silver up to the roof"): it was black from half way up,
+# along a bow in the picture. Between two lines, seen square on to it (u backwards to forwards, y up); the frames of the glass on both sides stay black
+for sg in (-1, 1):
+    u = lambda p: sg * p[:, 0] * .819 - p[:, 2] * .574
+    fore = lambda p: np.interp(p[:, 1], [1.05, 1.195, 1.3295, 1.4656, 1.485], [-.478, -.4888, -.5066, -.5171, -.5186]) - u(p)
+    aft = lambda p: u(p) - np.interp(p[:, 1], [1.235, 1.3295, 1.4656, 1.485], [-.5772, -.5791, -.5817, -.5820])
+    c, N = cen(T), nor(T); face = sg * N[:, 0] * .574 + N[:, 2] * .819
+    near = (sg * c[:, 0] > .48) & (c[:, 2] > 1.55) & (face > .1) & (T[:, :, 1].max(1) > 1.06) & (T[:, :, 1].min(1) < 1.485)
+    T, inn = cut(T, near, [lambda p: p[:, 1] - 1.06, lambda p: 1.485 - p[:, 1], lambda p: u(p) + .600, lambda p: -.470 - u(p)]); sub, rest = T[inn], T[~inn]
+    for y in (1.195, 1.235, 1.3295, 1.4656): sub, _ = split(sub, np.ones(len(sub), bool), lambda p, y=y: p[:, 1] - y)      # (the lines bend there)
+    for f in (fore, aft): sub, _ = split(sub, np.ones(len(sub), bool), f)
+    cc = cen(sub); high = cc[:, 1] > 1.235; a, b = fore(cc) > 0, aft(cc) > 0; on = a & b & (high | (u(cc) > -.55)); print('pillar', on.sum())
+    sub[on, :, 6:] = PAINT; sub[(~a & (cc[:, 1] < 1.4656)) | (~b & high & (cc[:, 1] < 1.4656)), :, 6:] = BLACK; T = np.concatenate([rest, sub])
+
 # ---- out again: corners that are alike shared
 T, glass = drop_thin(T), drop_thin(glass)
 def index(T, uv):

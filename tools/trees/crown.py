@@ -47,6 +47,9 @@ KIND = {
     # tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk, mor on the upperside too perhaps?")
     # mantle: from which share of the height to which, sprays on a computer and on a phone, how far out from the stem they hang (m)
     'pine-full': dict(H=20, C=8.0, base=9.4, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.1) ** 0.5, lobes=13, lobe=0.40, up=0.20, stem=0.27, hang=-0.20, sprays=(260, 135), size=(1.05, 1.45), crook=0.20, top=0.93, seed=73, flat=0.50, mantle=(0.49, 0.965, 40, 22, 0.55, 1.75)),
+    # and in Riga the other pines too, in the place of the plain ones (Martin, 30 Dec 2026, of the wood by Biķernieki: "just afew more branches and leaves covering the trun from half way up"):
+    # the plain pine's own crown, some sprays close before its stem, and the stem itself thinner inside its green (slim: by how much), as the spruce's is
+    'pine-half': dict(H=20, C=8.0, base=11.2, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.2) ** 0.5, lobes=10, lobe=0.36, up=0.20, stem=0.27, hang=-0.25, sprays=(230, 120), size=(1.05, 1.45), crook=0.26, top=0.93, seed=61, flat=0.45, mantle=(0.47, 0.95, 46, 26, 0.26, 1.05), slim=0.68),
 }
 
 # the greatest of them, a few in each city (Martin, the same day, with a photograph of an old bark: "a few perhaps larger and older trees?"): the crown is the very old ones' own, leaf by leaf, so they
@@ -100,6 +103,7 @@ def grown(name, lite, pic=None):
         if par[i] >= 0: load[par[i]] += load[i]
     bare = c.get('open', 0); rad = 0.0088 * load ** 0.58 if bare else 0.0075 * load ** 0.47; rad = np.minimum(rad, c['stem'] * 0.62); fine = rad
     ys = N[:trunk, 1]; stem = 0.022 + c['stem'] * np.clip(1 - ys / (c['H'] * c['top']), 0, 1) ** 0.85
+    if 'slim' in c: stem *= 1 - c['slim'] * np.clip((ys / c['H'] - 0.50) / 0.14, 0, 1)
     if bare:                                                   # (an open tree's wood is seen: a bough as thick as what it carries, and a stem that keeps its girth until boughs take their share)
         rad = np.minimum(0.0088 * load ** 0.70, c['stem'] * 0.62); stem = (0.022 + c['stem']) * np.sqrt(load[:trunk] / load[0]) * (1 - 0.42 * ys / ys[-1])
     if 'old' in c:                                             # (an old tree's boughs: thick, and bent slowly, not at every joint)

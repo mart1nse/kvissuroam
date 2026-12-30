@@ -2418,6 +2418,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   And a third of the pines and half the spruces have more leaves close before their stems, the most of them high up (`FULL` there, `mantle` in `tools/trees/crown.py`; Martin, 25 Dec 2026:
   "occasionally from more far away however you might see the tre trunk from bottom all the way to the top"), each by its own place, so one stands among others.
   The spruces cut short beside the Pirita-Kose road are all of that form: their stem stood in the driver's view as a line to the top.
+  In Riga the other pines have a lighter form of it, `pine-half` in the plain pine's own place (30 Dec 2026, Martin, at Biķernieki: "just afew more branches and leaves covering the trun from half way up"): no kind or picture more on the card.
 - The sun's rays made anew (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, whose CLOUD SUN RAYS and own strength on the mists do
   nothing here; the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
   trees or near them I would like to see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air", "Make sure that sun angle and sun location in

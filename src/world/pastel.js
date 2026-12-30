@@ -131,13 +131,15 @@ function softMesh(o, THREE) {
 
 // once, on a Tallinn page (main.js): what the places add while `pastel.on`, and what they paint on canvases then
 let installed = false;
+export let softPiece = () => {};                      // a piece that is not added as it is: its colours softened now (src/world/shelf.js)
 export function installPastel(THREE) {
   if (installed) return;
   installed = true;
   pastel.city = true;
+  softPiece = (o) => { if (pastel.on) o.traverse((q) => { if (q.isMesh || q.isPoints || q.isLine) softMesh(q, THREE); }); };
   const add = THREE.Object3D.prototype.add;
   THREE.Object3D.prototype.add = function (...objs) {
-    if (pastel.on) for (const o of objs) o?.traverse?.((q) => { if (q.isMesh || q.isPoints || q.isLine) softMesh(q, THREE); });
+    if (pastel.on) for (const o of objs) if (o?.traverse) softPiece(o);
     return add.apply(this, objs);
   };
   const hook = (proto, key) => {

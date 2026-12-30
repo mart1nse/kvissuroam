@@ -173,6 +173,8 @@ line and again before the PR. The sections under it say why and how; this is wha
     good, 10 MB of text on the page and 15 MB of Chrome's graphics process for the 159 programs of a drive in Tartu. The dev server and `?shadercheck=1` keep them.
   - A place made of hundreds of small pieces puts their lists on shared ones on phones (30 Dec 2026, Martin: "iphone 13 restarts in riga"; `createShelf(group, on)` in `src/world/shelf.js`; `?shelf=0`): `on.add(piece)` in the place of
     `group.add`, `yield* on.flush()` between a build's parts. Each list is an object of its own to an iPhone's card, with room round it: Biķernieki had 6,760 of them where Tartu's centre has 1,800, and has 2,900 since, the picture the same.
+    The Thunder circuit (4,800 to 3,300 on its lap, 23 MB less room), Ahvenisto (2,900 to 2,300) and every track's fine litter go so too since that day ("Check similar memory things in other places with new effects like finland"). What moves,
+    dents or is written again keeps to `on.real`, the plain group (thrown cones, tyres, a swan, a dented cloth).
     Only for what stands as long as the page does and is never written again. A phone packs such a place's own opaque pictures too, on the page: `yield* packedPhoto(map)` in `src/world/packfront.js`.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
   - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page

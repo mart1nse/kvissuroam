@@ -11,6 +11,7 @@
 // written again while driving stays out of it. `?shelf=0` without.
 import * as THREE from 'three';
 import { letGo } from './cardonly.js';
+import { softPiece } from './pastel.js';
 
 const OFF = typeof location !== 'undefined' && /[?&]shelf=0/.test(location.search), ROOM = 65536, SMALL = 12288, CELL = 160, plain = THREE.BufferAttribute.prototype.onUploadCallback;
 
@@ -24,6 +25,7 @@ class Slice extends THREE.InterleavedBufferAttribute {
     if (!this.data.array) return (this.view = null);
     return (this.view ||= this.data.array.subarray(this.first * this.data.stride, (this.first + this.n) * this.data.stride));
   }
+  getComponent(i, c) { const v = this.data.array[i * this.data.stride + this.offset + c]; return this.normalized ? THREE.MathUtils.denormalize(v, this.data.array) : v; }      // (three's asks `array`, which is this stretch alone here)
   get madeOf() { return this.data.madeOf; }
   get version() { return this.data.version; }
   get usage() { return this.data.usage; }
@@ -53,7 +55,16 @@ export function createShelf(group, on) {
   let bin = [], held = 0;
   return {
     real: group,
-    add(...m) { for (const o of m) { bin.push(o); o.traverse((q) => { if (q.geometry) for (const a of Object.values(q.geometry.attributes)) held += a.array?.byteLength || 0; }); } },
+    add(...m) { 
+      for (const o of m) {
+        const own = [];                                              // (the city's pastel pass softens a colour as its piece is added: here, while each list is its piece's own, not once they are shared)
+        o.traverse((q) => { for (const a of [q.geometry?.attributes.color, q.instanceColor]) if (a && a.version === 0) own.push(a); });
+        softPiece(o);
+        for (const a of own) if (a.version) a.version = 0;            // (none of them has been to the card yet)
+        bin.push(o);
+        o.traverse((q) => { if (q.geometry) for (const a of Object.values(q.geometry.attributes)) held += a.array?.byteLength || 0; });
+      }
+    },
     *flush(least = 0) {
       if (!bin.length || held < least * 1048576) return;
       const take = bin.map((o) => {

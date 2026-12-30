@@ -2188,6 +2188,9 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - 9 leaves its camera standing where it hangs and the car is driven, in the picture or far out of it (the same day; Martin: "the drone shots stays where i put it"; `drone.stays`): `body` is then a point some way before the camera and never
   moves, so what is laid finely stays with the picture, and the map comes in round the car too (`too` of `world.update`). A new hand-made place needs nothing for it (`placesByCar`); something laid near the view that follows it goes into
   `NEAR_VIEW` there. What is the car's own on the screen (gauges, dial map) asks `drone.stays` before it takes `FD`. D is 7's twin where the arrows drive, RESET in its line puts it where it began.
+- One's own car is heard from where that camera is (the same day; Martin: "a nice long low shot and the car coming toward or going awa"; `src/audio-ear.js`; `?dronesound=0`): level, air, the time sound takes and so the falling note,
+  its side, a house between, more of the street's ringing the further off. It is put in between only while the drone has the view (`drone.ears`), so the car's own views sound as they did; a new sound of our car needs nothing for it as long as it goes
+  into the car's bus or `space.burst`, never straight to `master`. `node tools/drone-sound-test.mjs` (no page, seconds); to hear it `tools/engine-space-demo.mjs <dir> cgt --by=260`.
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|reset|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)

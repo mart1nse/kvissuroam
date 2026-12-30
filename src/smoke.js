@@ -4,7 +4,7 @@
 // A diesel with a failing particulate filter (spec.dpfSmoke) also blows black soot out of its tailpipe
 // whenever the throttle goes down: only a wisp at first, building over a couple of seconds into a thick
 // cloud that keeps rolling out while the pedal is held. A gear change cuts it and it builds up again,
-// and at speed the wind thins it out. The figure is how much of it: 1 the Passat's, 0.4 the 530d's.
+// and at speed the wind thins it out. The figure is how much of it: 1 the Passat's, 0.2 the 530d's.
 // A car with spec.exhaust.flame also spits a small flame from its tailpipe when a downshift crackles (the
 // unburnt fuel of the blip going off in the hot exhaust): a quick lick or two, drawn with the same points.
 // And the white cloud a Rocket's thrusters blow up off the ground as it lifts off and sets down (mist), and the

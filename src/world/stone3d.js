@@ -155,6 +155,22 @@ const FILM_LINES = `#include <emissivemap_fragment>
         }
       }`;
 
+// Which way a stone leans where the eye meets it (g: metres up for a metre along the map). On dry paving that is there for the sun's light alone, and a flat stone's
+// light goes by how it leans towards the sun and hardly by anything else: so one look at the picture that way in place of two along its sides. A wet stone's
+// mirror (Riga) wants both. And the picture's smaller copies are read one at a time (`lod` is whole), not two and the mean of them. With the look saved
+// where the way meets a stone, a fifth off all that Helsinki's paving costs (30 Dec 2026, Martin, standing in the Senate Square: "some hitches in helsinki square"; `node tools/program-cost.cjs`).
+const LEAN = (o) => (RIGA ? `vec2 e = 1.2 / stP, g = vec2(${o.read('stU + vec2(e.x, 0.0)', 'lod')}, ${o.read('stU + vec2(0.0, e.y)', 'lod')}) - (1.0 - t - c);
+            g = (g / e) * stM * stZ * stK * show;`
+  : `#if NUM_DIR_LIGHTS > 0
+              vec2 sd = (vec4(directionalLights[0].direction, 0.0) * viewMatrix).xz;
+              sd = length(sd) > 1e-3 ? normalize(sd) : vec2(1.0, 0.0);
+            #else
+              vec2 sd = vec2(1.0, 0.0);
+            #endif
+            vec2 se = stM * sd;
+            float sl = 1.2 / max(length(se * stP), 1e-6);              // (m along the map for a little over a dot of the picture)
+            vec2 g = sd * ((${o.read('stU + se * sl', 'lod')} - (1.0 - t - c)) / sl * stZ * stK * show);`);
+
 // ---------------------------------------------------------------- a surface with a picture of stones: lines for a plain (Lambert) material
 // o.read(uv, lod): GLSL for how high the picture stands there (0 to 1); o.uv: the picture's place;
 // o.deep: GLSL for its depth in m, 0 where nothing stands up; o.px: how many dots the picture has along uv's 1 (two figures); o.hold: GLSL that keeps `stU` where
@@ -181,7 +197,7 @@ export function stoneTop(sh, o) {
           if (show > 0.0) {
             mat2 stM = mat2(stX, stY) * (mat2(stB.y, -stA.y, -stB.x, stA.x) / stQ);      // (the picture's uv a metre of the map)
             vec2 stP = vec2(${f(o.px[0])}, ${f(o.px[1])}), u0 = stU;
-            float lod = max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP))))), n = ${o.steps ? `min(${f(o.steps)}, stoneSteps(gDots))` : 'stoneSteps(gDots)'}, t = 0.0, c = 1.0 - (${o.read('stU', 'lod')});
+            float lod = floor(0.5 + max(0.0, log2(max(1e-6, min(length(stX * stP), length(stY * stP)))))), n = ${o.steps ? `min(${f(o.steps)}, stoneSteps(gDots))` : 'stoneSteps(gDots)'}, t = 0.0, c = 1.0 - (${o.read('stU', 'lod')});
             run = stM * run * show;
             for (int i = 0; i < ${STEPS}; i++) {
               if (c * gDots < ${f(NEAR)} || float(i) >= n) break;
@@ -189,12 +205,11 @@ export function stoneTop(sh, o) {
               t += s;
               stU = u0 + run * t; ${o.hold || ''}
               b = 1.0 - t - (${o.read('stU', 'lod')});
-              if (b < 0.0) { t += s * b / (c - b); stU = u0 + run * t; ${o.hold || ''} c = 1.0 - t - (${o.read('stU', 'lod')}); break; }
+              if (b < 0.0) { t += s * b / (c - b); stU = u0 + run * t; ${o.hold || ''} c = 0.0; break; }      // (the way meets the stone here: it is as high as the way)
               c = b;
             }
             // (which way it leans there: the height itself is known, 1 - t - c)
-            vec2 e = 1.2 / stP, g = vec2(${o.read('stU + vec2(e.x, 0.0)', 'lod')}, ${o.read('stU + vec2(0.0, e.y)', 'lod')}) - (1.0 - t - c);
-            g = (g / e) * stM * stZ * stK * show;                      // (a metre up for a metre along the map)
+            ${LEAN(o)}
             stN = -vec3(g.x, 0.0, g.y) * 0.8 * min(1.0, 1.5 / max(length(g), 1e-3));
           }
         }

@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { groundLook, LOOK } from './world/groundlook.js';
 import { haze } from './still.js';
 import { jobs } from './jobs.js';
-import { RIGA } from './city.js';
+import { CLAY, RIGA } from './city.js';
 
 const MAX_HERE = RIGA ? 14000 : 5000, MAX_PHONE = RIGA ? 5000 : 3000;     // quads kept (a computer about 1250 m of marks; more where tyres only roll over grass; in Riga some three laps of the speedway)
 const STEP = 0.25;         // metres between ribbon points
@@ -235,6 +235,8 @@ vec3 firmMark(float a, vec3 tint, float slip) {
   float loose = max(0.7 * side, torn * a * (1.0 - smoothstep(0.35, 1.0, ax)) * smoothstep(0.3, 0.6, worn));
   return mix(vec3(1.0), tint, rub * (1.0 - torn)) * (1.0 + 0.09 * band * (1.0 - torn)) * (1.0 + 1.5 * grit * loose);
 }
+#endif
+#if defined(FIRM_BED) || defined(CLAY)
 // The speedway's shale (Martin, 29 Dec 2026: "perhaps the car shoudl leave the exact same deep tracks that look liek the ones there are now?"): the same rut with the same soft
 // sides and the same heap beside it as tools/riga/speedway/blender/worn.py presses into its field (track there), in metres, lit by the same sum and coloured by the same figures as
 // the worn ones (wornShale in src/world/riga/speedway.js). T: how deep (3 cm), how high the heap (4 cm), half the mark's width (m), how packed. The picture of turf's soil is its clods.
@@ -246,6 +248,18 @@ vec3 shaleField(vec2 m, float w, vec4 T, float slip, float px) {
   float rim = exp(-x * x) * (0.075 / rw) * clamp(1.0 + 1.1 * slip * clamp(m.x / 0.1, -1.0, 1.0), 0.0, 1.7) * (0.75 + 0.5 * n);
   return vec3(-0.03 * T.x * inn + 0.04 * T.y * rim + 0.006 * n * rim * step(0.01, T.y), inn, rim);
 }
+#ifdef CLAY
+// Tapa's damp clay keeps the print of the tread itself (Martin, 30 Dec 2026, of a draft whose print had long bars at a slant: "screenshot has more tractor-y ones"): a gravel tyre's, five rows
+// of small blocks over the width, each row a little on from the next, some 4 cm along with thin walls of clay between them. (how high the clay stands between the blocks, 0 to 1)
+float treadOf(vec2 m, float w) {
+  float u = (m.x / w + 0.5) * 5.0, c = floor(u), s = m.y / 0.043 + 0.5 * mod(c, 2.0) + 0.22 * (u - 2.5) * (c < 2.0 ? -1.0 : 1.0), r = floor(s);
+  vec2 q = abs(vec2(u - c, s - r) - 0.5);
+  float wall = max(smoothstep(0.36, 0.47, q.x), smoothstep(0.30, 0.44, q.y));
+  // (the middle blocks have a fine slit across them)
+  float slit = 0.45 * (1.0 - smoothstep(0.02, 0.07, q.y)) * step(0.5, c) * step(c, 3.5);
+  return max(wall, slit) * step(0.0, u) * step(u, 5.0);
+}
+#endif
 vec3 shaleMark(float a, vec4 T, vec3 S) {
   float hw = max(T.z, 0.12), w = 2.0 * hw / ${SK.toFixed(2)};
   vec2 m = vec2((vUv.x * 2.0 - 1.0) * hw, vUv.y * TILE), sun = normalize(vec2(S.y * 2.0 * hw, S.z * TILE) + 1e-5);
@@ -254,7 +268,17 @@ vec3 shaleMark(float a, vec4 T, vec3 S) {
   float lie = clamp(1.0 - 0.8 * a * (up.x - h.x) / d, 0.6, 1.17);
   float edge = 1.0 - smoothstep(0.86, 1.0, abs(vUv.x * 2.0 - 1.0));
   float lo = edge * a * smoothstep(0.24, 0.75, h.z * T.y * 1.6), pk = a * T.w * h.y * (1.0 - lo) * (0.45 + 0.7 * texture2D(turf, vec2(vUv.x * 0.6 + 0.2, m.y * 0.045)).b);
+  #ifdef CLAY
+  // (the print is there where the tyre rolled, rubbed out as it slides; here and there the ground was too dry to take it)
+  float take = a * h.y * (1.0 - smoothstep(0.008, 0.03, px)) * (1.0 - smoothstep(0.25, 0.7, abs(S.x))) * (1.0 - smoothstep(0.75, 1.0, T.x)) * smoothstep(0.3, 0.55, texture2D(turf, vec2(vUv.x * 0.2 + 0.4, m.y * 0.071)).r + 0.2);
+  if (take > 0.01) {
+    float e = max(0.005, 0.7 * px), t = treadOf(m, w);
+    lie *= clamp(1.0 - 0.6 * take * (treadOf(m + sun * e, w) - t), 0.55, 1.35) * (1.0 + 0.24 * take * (t - 0.4));
+  }
+  return pow(lie, 1.45) * mix(vec3(1.0), vec3(0.60, 0.565, 0.53), pk) * mix(vec3(1.0), vec3(1.05, 1.0, 0.95), lo);
+  #else
   return pow(lie, 1.45) * mix(vec3(1.0), vec3(0.65, 0.585, 0.52), pk) * mix(vec3(1.0), vec3(1.13, 1.105, 1.065), lo);
+  #endif
 }
 #endif
 // gravel and dirt: q.x across the swept band's share of the mark (the band to about +-0.64, stones thrown out beyond),
@@ -320,6 +344,11 @@ void main() {
   vec3 f = one * (wR + vLook.y + abs(vLook.z) + vLook.x + abs(vLook.w));
   if (shale > 0.001) f -= shale * (one - shaleMark(a, vTurf, vSlip.xyz));
   if (firm > 0.001) f -= firm * (one - firmMark(a, tint, vSlip.x));
+  #elif defined(CLAY)
+  float shale = max(0.0, -vLook.w);
+  wR = max(0.0, wR - 2.0 * shale);
+  vec3 f = one * (wR + vLook.y + vLook.z + vLook.x + abs(vLook.w));
+  if (shale > 0.001) f -= shale * (one - shaleMark(a, vTurf, vSlip.xyz));
   #else
   vec3 f = one * (wR + vLook.y + vLook.z + vLook.x + vLook.w);
   #endif
@@ -390,7 +419,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
   geo.setAttribute('torn', aTorn);
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const mat = new THREE.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: RIGA ? { FIRM_BED: 1 } : {},
+    vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: RIGA ? { FIRM_BED: 1 } : CLAY ? { CLAY: 1 } : {},
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, turf: { value: null }, sunDir: { value: new THREE.Vector3(0.5, 0.44, -0.75).normalize() } }]),
     transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
@@ -532,7 +561,7 @@ export function createSkidMarks(world, { phone = false } = {}) {
     const c = cellAt(x, z), old = laidN - by[c] < MAX && !(who[c] === (w.id & 65535) && laidN - by[c] < 60);
     if (!old) had[c] = 0;
     const q = had[c] / 255;
-    tT[0] = lim((0.012 * some + 0.011 * dig) / 0.03); tT[1] = lim((0.011 * some + (0.010 + 0.012 * sb) * dig) / 0.04); tT[3] = lim(0.5 + 0.35 * some + 0.2 * dig) * (1 - 0.75 * q);
+    tT[0] = lim((0.012 * some + 0.011 * dig) / 0.03); tT[1] = lim((0.011 * some + (0.010 + 0.012 * sb) * dig) / 0.04); tT[3] = lim(0.5 + 0.35 * some + 0.2 * dig) * (1 - 0.75 * Math.max(q, world.wornAt !== undefined ? 0.8 * world.wornAt(x, z) : 0));
     had[c] = Math.max(had[c], 255 * lim(0.6 + tT[3])); by[c] = laidN; who[c] = w.id;
   }
 

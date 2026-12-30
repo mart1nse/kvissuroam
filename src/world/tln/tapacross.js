@@ -8,8 +8,10 @@ import { nearby, still } from '../../still.js';
 import { askBake, bakedCopies, bakedMesh, bakedModels } from './bake.js';
 import { flatPaint } from './culture.js';
 import { tallGrass } from '../rpl/tallgrass.js';
-import { DATA, RICH_TALLINN } from '../../city.js';
+import { CLAY, DATA, RICH_TALLINN } from '../../city.js';
 import { tapaTyres } from './tapatyres.js';
+import { tapaClay } from './tapaclay.js';
+import GROOVE from './tapagroove.json';
 import { createTape } from '../../race/tape.js';
 import { createRxHalo } from '../prn/rxhalo.js';
 import { paintScale } from '../paintscale.js';
@@ -88,6 +90,10 @@ export function tapaWorld(world) {
     return false;
   } });
   world.addSolids(tapaSolids());
+  if (CLAY) {                                                       // (where a tyre leaves its mark in the clay, src/skidmarks.js; and how packed everybody's line has it there already)
+    world.shaleAt = (x, z) => { if (x < 13100 || x > 13668 || z < 3230 || z > 3690) return false; const w = find(x, z); return w.i >= 0 && w.out < 0.3; };
+    world.wornAt = (x, z) => { const w = find(x, z); if (w.i < 0) return 0; const d = Math.abs(w.off + GROOVE.right[w.i]); return d < 1.2 ? 1 : d > 2.8 ? 0 : (2.8 - d) / 1.6; };
+  }
 }
 
 // the feathers' sails: cloth on Blender's bent rods, waving in the wind from the clock (one mesh, one program)
@@ -132,7 +138,7 @@ function sails(list, h) {
   return m;
 }
 
-export function createTapaCross(scene, world, { shadows = true, phone = false, water = null } = {}) {
+export function createTapaCross(scene, world, { shadows = true, phone = false, water = null, renderer = null, fine = false } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'tapa autocross';
   scene.add(group);
@@ -145,6 +151,10 @@ export function createTapaCross(scene, world, { shadows = true, phone = false, w
     askBake('tapacross'); askBake('tapapaddock');
     tyres = tapaTyres(world, at, half);
     yield;
+    if (CLAY) {
+      const clay = yield* tapaClay(group, world, { at, half, phone, fine, renderer });
+      if (clay) jobs.add(clay.sharpen, 'tapa clay, fine');
+    }
     const M = yield* bakedModels('tapacross');
     if (!M) { done = true; return; }
     yield* tyres.build(group, M, { shadows, phone });

@@ -74,7 +74,7 @@ if (SKY_KEPT) {
 const WET = { sunh: 20, rain: 1, dof: 0.15, wetk: 1.3, wets: 1, wleaf: 1, litwin: 0.9, lamps: 1, leafy: 0.55, creep: 0.35, airdeep: 0.45, airlight: 0.85, roofmist: 0.5, steam: 0.5, river: 1, flood: 1, glow: 0.35, knee: 0.86, shaft: 1.5, srays: 2.2, airsun: 0.5, film: 0.3, patch: 0.4, rough: 0.7, gloss: 0.7, streak: 2, gmist: 0.15, tsat: 0.7, feet: 0.95, curve: 0.36, dusk: 0.25, vig: 0.6, bgrain: 2, dside: 0.6, mdark: 0.25, wear: 0.05 };
 
 export const STYLES = [
-  { name: 'EVENING' },
+  { name: 'EVENING', great: NATURAL.great },      // (said here too: whoever asks a style which great clouds it has, as src/sky/index.js does, asks this one first in Estonia)
   // white night: a pale sky of eau de nil and cream, and clouds of mother of pearl, as the polar ones in a northern winter
   { name: 'PEARL',
     zen: [0.42, 0.57, 0.72], midA: [0.60, 0.73, 0.81], midS: [0.66, 0.74, 0.78], lowA: [0.81, 0.79, 0.87], lowS: [0.89, 0.79, 0.74],

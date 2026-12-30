@@ -2424,6 +2424,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   And a third of the pines and half the spruces have more leaves close before their stems, the most of them high up (`FULL` there, `mantle` in `tools/trees/crown.py`; Martin, 25 Dec 2026:
   "occasionally from more far away however you might see the tre trunk from bottom all the way to the top"), each by its own place, so one stands among others.
   The spruces cut short beside the Pirita-Kose road are all of that form: their stem stood in the driver's view as a line to the top.
+  In Riga the other pines have a lighter form of it, `pine-half` in the plain pine's own place (30 Dec 2026, Martin, at Biķernieki: "just afew more branches and leaves covering the trun from half way up"): no kind or picture more on the card.
 - The sun's rays made anew (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, whose CLOUD SUN RAYS and own strength on the mists do
   nothing here; the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
   trees or near them I would like to see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air", "Make sure that sun angle and sun location in
@@ -3301,6 +3302,9 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     Rapla's head lamps are half as strong in all of it since that afternoon (`CAR_FRONT` in `src/cities/estonia.js`; he: "reduce the intensity of the lights anyway by 50% in rapla"); the red behind is not.
     And a pass at half the frame reads the frame's depths by whole dots (`texelFetch` at twice its own pixel), never by shares of the screen: where the frame's height is odd the middle row looked right between two rows,
     which a real card takes for one, and a bright line lay flickering across the road before the car (the same day; `spotAt` there, `spot` in `src/lamplight.js`). No picture made on the test machine shows it. Some 1 % of a frame in each on the software card, Riga the same.
+    And at an edge (a leaf, a trunk or a wire before the sky) a pixel is two things, each lit by the light where it stands (30 Dec; he: "a lot of flickering in riga and finland ... when they shine on for insgtance rtrees";
+    `rim` in `src/temporal.js`): lit as one, the pale sky in it was lit as strongly as the leaf, a white rim that came and went. Any light laid on out of the frame's depths wants the same, and never asks leaves which way they face
+    (`rough` in `worldlamps.js`): that is another way in every frame. In a wood by Biķernieki a fifth of the pixels that jumped do now, as bright as before.
     And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `CAR_BURN` in `src/cities/riga.js`, `burns` in `carlights.js`): a small white light in
     each lamp and a glow that swells as the eye comes into its beam. 0.6 of that in the three others.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof

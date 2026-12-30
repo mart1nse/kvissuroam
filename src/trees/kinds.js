@@ -40,6 +40,9 @@ Object.assign(KINDS, { 11: open(0, 'lime-open'), 12: open(1, 'birch-open'), 13: 
 // see the tre trunk from bottom all the way to the top, perhaps a for a few trees every now and then add more leaves in front of the trunk").
 const full = (id, file) => ({ ...KINDS[id], file, leaves: id });
 Object.assign(KINDS, { 15: full(5, 'pine-full'), 16: full(4, 'spruce-full') });
+// In Riga the pines that are not of the fuller form have some sprays before their stems too, from half way up (Martin, 30 Dec 2026, of the wood by Biķernieki): the plain
+// pine's own crown, 46 sprays more (a phone 26) and a stem that is thinner inside its green. It stands in the plain one's place there (index.js), so no kind more on the card; `riga`: no other city asks for its file.
+KINDS[24] = { ...full(5, 'pine-half'), riga: true };
 // And very old limes, oaks and maples where a park or an avenue has its biggest trees, in Finland's two cities (Martin, 26 Dec 2026, of ten ideas for their northern lights:
 // big old park trees): their wood is made in Blender (tools/trees/oldwood.py). `?oldtrees=0` none, and then their files are not asked for.
 // (Tartu, Tallinn, Pärnu and Rapla behind `?fin=1` since the same day: "20 (all, but preserve phone memory)": a phone there gives them the far views and the shadow of the kind they are of, `as`,

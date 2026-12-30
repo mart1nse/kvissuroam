@@ -61,7 +61,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
   phone = small; far = tight ? 64 : small ? 96 : 128; sunFrom = sun; if (sun) SUN.value.copy(sun).normalize();
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (ready = Promise.resolve(null));
   const has = (k) => renderer.extensions.has(k), pack = has('EXT_texture_compression_rgtc') ? 'bc5' : has('WEBGL_compressed_texture_etc') ? 'eac' : '';
-  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), wants = (k) => !only || only.includes(+k) || only.some((o) => KINDS[o].leaves === +k), ids = Object.keys(KINDS).filter((k) => wants(k) && (KINDS[k].bloom ? RIGA || only : KINDS[k].old ? (OLD_TREES && (+k < 22 || GREAT_ON)) || only : OPEN_ON || +k < 10)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
+  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), wants = (k) => !only || only.includes(+k) || only.some((o) => KINDS[o].leaves === +k), ids = Object.keys(KINDS).filter((k) => wants(k) && (KINDS[k].bloom || KINDS[k].riga ? RIGA || only : KINDS[k].old ? (OLD_TREES && (+k < 22 || GREAT_ON)) || only : OPEN_ON || +k < 10)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
   ready = new Promise((ok) => {
     const files = {}, left = new Set(ids), hands = Array.from({ length: Math.min(small ? 2 : 3, ids.length) }, () => new Worker(new URL('./trees.worker.js', import.meta.url), { type: 'module' }));
     const end = (v) => { for (const w of hands) w.terminate(); ok(v); };
@@ -85,6 +85,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
     }
     const done = () => {
         for (const k of ids) { const from = files[KINDS[k].leaves]; if (from) { files[k].a = from.a; files[k].b = from.b; } }      // (an open form wears its kind's leaves)
+        if (RIGA && files[24] && files[5]) { files[5] = files[24]; delete files[24]; }      // (Riga's plain pine has a few sprays before its stem: kinds.js)
         if (TALLINN && files[4]) files[ROADSIDE] = byRoad(files[16] || files[4]);      // (of the fuller spruce: the road's side is the one we look at)
         end(files);
     };

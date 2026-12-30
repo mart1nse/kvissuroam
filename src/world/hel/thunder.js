@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
+import { createShelf } from '../shelf.js';
 import { DATA } from '../../city.js';
 import { SURFACE } from '../data.js';
 import { ktx2Ready } from '../../ktx2.js';
@@ -307,6 +308,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       for (const q of [l, r]) put('leg', q[0], h(q[0], q[1]) - 0.05, q[1], yaw);
     }
     yield;
+    const on = createShelf(group, phone);          // (a phone's many small lists on shared ones: src/world/shelf.js)
     // ---- the pieces: what is seen how far (m, a computer's; a phone's near half of it), in squares of ground `cut` wide. A kind with a far
     // form gives way to it at `near`, both of a square in one ball, so one of the two is drawn (still.js)
     const f = phone ? 0.5 : 1;
@@ -328,7 +330,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
         for (const [n, c] of fine) if (c.has(k)) F.push(...bakedCopies(told(n), c.get(k), { within: near, name: `thunder ${n}` }));
         const ball = F[0].boundingSphere.clone();
         for (const m of F) ball.union(m.boundingSphere);
-        for (const m of F) { m.boundingSphere = ball; group.add(m); }
+        for (const m of F) { m.boundingSphere = ball; on.add(m); }
         if (jobs.late()) yield;
       }
       for (const n of [K.far, ...K.fine]) lists.delete(n);
@@ -337,7 +339,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       if (!SEEN[name] || !told(name)) continue;
       const [within, cut] = SEEN[name];
       for (const c of cells(l, cut).values()) {
-        for (const m of bakedCopies(M[name], c, { shadows: shadows && !PLAIN.has(name), within: within > 400 ? within : within * f, name: `thunder ${name}` })) group.add(m);
+        for (const m of bakedCopies(M[name], c, { shadows: shadows && !PLAIN.has(name), within: within > 400 ? within : within * f, name: `thunder ${name}` })) on.add(m);
         if (jobs.late()) yield;
       }
       lists.delete(name);
@@ -348,9 +350,9 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       yield;
       const all = [];
       for (const [name, l] of lists) if ((name[0] === 'w') === flat && told(name)) for (const [x, y, z, yaw, , k] of l) all.push([x, y, z, M[name], yaw, k]);
-      for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) group.add(m);
+      for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) on.add(m);
     }
-    yield;
+    yield* on.flush();
     // ---- the tyres and the cones, which move (thundertyres.js)
     yield* tyres.build(group, M, h);
     yield;
@@ -371,12 +373,13 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     for (const j of painted(paint)) if (j || jobs.late()) yield;
     const lines = paint.mesh();
     lines.name = 'thunder paint'; lines.userData.within = 200;
-    group.add(lines);
+    on.add(lines);
     yield;
     // ---- the wear: iron in the road, leaves, what cars left on the wall, old markings (a slab with a board on it, or beside a long one, has none)
     const hidden = new Set();
     for (const [s, half] of boarded) { const i = W.indexOf(s), n = Math.max(0, Math.ceil((half - 1.2) / 2.4)); for (let j = i - n; j <= i + n; j++) hidden.add(j); }
-    wear = yield* thunderWear({ group, h, boards: hidden, phone });
+    wear = yield* thunderWear({ group: on, h, boards: hidden, phone });
+    yield* on.flush();
     // (and what lies loose, which a car's wind and wheels stir)
     yield* loose.build(group, h, wear?.bits ?? [], worn);
     land = null;

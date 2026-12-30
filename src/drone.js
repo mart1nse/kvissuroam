@@ -3,9 +3,9 @@
 // backward movement ... only for desktop. button to get back to my car, for instance C takes you back and D takes you back", then "are we using 1 and 2
 // anywhere? perhaps use those for up and down movmement").
 //
-// O sends it up behind the car (D, and V with WASD, until 30 Dec 2026: he, "have an option for drone shot and dron fix toggle to be near each other ... like O(verhead) and
-// P?"), and O, C or Esc bring the view back. P fixes its shot ("once i have found a very nice angle of the car, then perhaps i could fix the cam in its place with a button and
-// take over the controls of the car"): the drone then goes along with the car from where it hangs, the car is driven, and P has the drone back. The car brakes by itself and stands,
+// 7 sends it up behind the car (30 Dec 2026: he, "have an option for drone shot and dron fix toggle to be near each other", then of 7 and 8, beside the side views' 5 and 6: "ok, yes7 and
+// 8"; D until then, O and P for two hours), and 7, C or Esc bring the view back. 8 fixes its shot ("once i have found a very nice angle of the car, then perhaps i could fix the cam in its place with a button and
+// take over the controls of the car"): the drone then goes along with the car from where it hangs, the car is driven, and 8 has the drone back. The car brakes by itself and stands,
 // seen by the others as ever; no lap or race knows of the drone. A computer's alone. What of the game follows it, not the car, asks `body` (a stand-in with
 // a car's fields, at the ground under the drone; null while it is not flying): the map round it, the places, the minimap, the shadows.
 // tools/drone-test.mjs holds the rules.
@@ -59,7 +59,7 @@ export function createDrone(o) {
   let lens = 1, lensTo = 1;                  // as it stands, and as the wheel asks
   let sight = 40, sightTo = 40, sightIn = 0;      // how far off it is sharp, where that goes to, and the frames until it is looked for again
   // the fixed shot, as it was taken: from the car, along its way and across it, over it, which way it looks against that way, its tilt, lens and distance; and as it stands now
-  let shot = null, flown = false, head = 0, wayX = 0, wayZ = 0, far = 0, rise = 0, lift = 0, wantFar = 0, wantRise = 0, seenIn = 0, roof = 0;
+  let shot = null, head = 0, wayX = 0, wayZ = 0, far = 0, rise = 0, lift = 0, wantFar = 0, wantRise = 0, seenIn = 0, roof = 0;
   let el = null, elZ = null, elH = null, elD = null, wasdShown = null;
 
   const free = () => { for (const k in held) held[k] = 0; };
@@ -69,7 +69,7 @@ export function createDrone(o) {
       el = document.createElement('div');
       el.id = 'drone';
       el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span><span><i class="z">1.0</i>×</span></div>'
-        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>3 4</kbd>LEFT, RIGHT</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd>P</kbd>FIX THE SHOT AND DRIVE</span><span><kbd>O</kbd>BACK TO YOUR CAR</span></div>';
+        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>3 4</kbd>LEFT, RIGHT</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd>8</kbd>FIX THE SHOT AND DRIVE</span><span><kbd>7</kbd>BACK TO YOUR CAR</span></div>';
       o.root.appendChild(el);
       elH = el.querySelector('.h'); elZ = el.querySelector('.z'); elD = el.querySelector('.d');
     }
@@ -126,7 +126,6 @@ export function createDrone(o) {
     vx = vy = vz = vYaw = 0;
     body = standIn(car);
     lens = lensTo = 1; sight = sightTo = 40; sightIn = 0;
-    flown = true;
     if (light > 0) o.fade(0);
     state = 'up'; mix = t = light = shown = 0; pad = null;
     follow();
@@ -156,7 +155,7 @@ export function createDrone(o) {
     free(); panel(false);
     body = null; pad = null; dragId = -1; shown = 0; vx = vy = vz = vYaw = 0;
     state = 'fix'; along(car);
-    o.note('SHOT FIXED, DRIVE · P MOVES THE DRONE AGAIN · O BACK TO YOUR CAR');
+    o.note('SHOT FIXED, DRIVE · 8 MOVES THE DRONE AGAIN · 7 BACK TO YOUR CAR');
   }
   function along(car) {
     head = car.yaw; wayX = Math.sin(head); wayZ = -Math.cos(head);
@@ -288,7 +287,8 @@ export function createDrone(o) {
   }
 
   // ---- the keys, before the car's own (a listener on the way down to the page; whatever counts keys as somebody being there still hears them)
-  let asked = 0;        // (P: done in the next frame, with the car and its height at hand)
+  const isUp = (c) => c === 'Digit7' || c === 'Numpad7', isFix = (c) => c === 'Digit8' || c === 'Numpad8';
+  let asked = 0;        // (8: done in the next frame, with the car and its height at hand)
   addEventListener('keydown', (e) => {
     if (!state || e.metaKey || e.altKey || e.ctrlKey || o.busy()) return;
     if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -296,15 +296,15 @@ export function createDrone(o) {
     // (a fixed shot: the car has every key but the drone's own)
     if (fixed()) {
       if (c === 'Digit5' || c === 'Digit6' || c === 'Numpad5' || c === 'Numpad6') { land(true); return; }
-      if (c !== 'KeyO' && c !== 'KeyP' && c !== 'KeyC' && c !== 'Escape') return;
-      if (!e.repeat) { if (c !== 'KeyP') land(); else if (state === 'fix') asked = 1; }
+      if (!isUp(c) && !isFix(c) && c !== 'KeyC' && c !== 'Escape') return;
+      if (!e.repeat) { if (!isFix(c)) land(); else if (state === 'fix') asked = 1; }
       e.preventDefault(); e.stopPropagation();
       return;
     }
     const k = KEYS[c] || (o.input.wasd ? WASD[c] : undefined);
     if (k) held[k] = 1;
-    else if (c === 'KeyP') { if (!e.repeat && state === 'fly') asked = 1; }
-    else if (c === 'KeyO' || c === 'KeyC' || c === 'Escape') { if (!e.repeat) land(); }
+    else if (isFix(c)) { if (!e.repeat && state === 'fly') asked = 1; }
+    else if (isUp(c) || c === 'KeyC' || c === 'Escape') { if (!e.repeat) land(); }
     else if (!REST.has(c)) return;
     e.preventDefault(); e.stopPropagation();
   }, true);
@@ -347,8 +347,7 @@ export function createDrone(o) {
     get on() { return state !== ''; },
     // flying, its keys its own; false while the shot is fixed and the car is driven
     get flying() { return state !== '' && !fixed(); },
-    // whether it has been up in this visit, and whether a shot was fixed
-    get flown() { return flown; },
+    // the shot fixed last in this visit, if any
     get shot() { return shot; },
     get back() { return state === 'back'; },
     get body() { return body; },

@@ -383,6 +383,37 @@ if (ONLY.includes('page')) {
   ok('a lap past the gate and the cone goes on, 460 m of it', lap.running > 100 && lap.still, JSON.stringify(lap));
   ok('its walls are as hard as ever and the run\'s box never shows', lap.soft === 0 && lap.boxed === 0);
 
+  // Martin's flick, 30 Dec 2026: a lap's clock on, nobody asked for a run, and the car drifts from the first bend on: its walls give, and the one that does ends the lap
+  await p.evaluate(() => { __game.driftRuns().off(); __game.race().reset?.(); }); await p.click('[data-act="track-circuit"], [data-act="track-toome"], [data-act="track"]').catch(() => {}); await sleep(2500);
+  const flick = await p.evaluate(({ rec, lap }) => new Promise((done) => {
+    const g = __game, D = g.driftRuns(), up = D.update, w = g.world, o = { asked: null, lap: 0, soft: 0, early: 0, touched: 0, after: null, on: false }; let t0 = null, d = 0; const S = [], I = [];
+    // (the lap's own points from 40 m before the line to the good drive's first sample, then that drive)
+    let k0 = 0, bd = 1e9; lap.forEach((q, i) => { const e = Math.hypot(q[0] - rec[0][0], q[1] - rec[0][1]); if (i < 200 && e < bd) { bd = e; k0 = i; } });
+    for (let i = lap.length - 20; i < lap.length + k0; i++) { const q = lap[i % lap.length], u = S.at(-1); I.push(u ? I.at(-1) + Math.hypot(q[0] - u[0], q[1] - u[1]) : 0); S.push(q); }
+    I.push(I.at(-1) + Math.hypot(rec[0][0] - S.at(-1)[0], rec[0][1] - S.at(-1)[1])); S.push(rec[0]);
+    D.update = (car, ...a) => {
+      if (t0 == null) t0 = car.time;
+      const t = car.time - t0, T0 = I.at(-1) / 25, on = t < T0; let x, z, yaw, vx, vz;
+      if (on) { d = t * 25; let i = 0; while (i < I.length - 2 && I[i + 1] < d) i++; const l = I[i + 1] - I[i] || 1, f = (d - I[i]) / l, A = S[i], B = S[i + 1]; x = A[0] + (B[0] - A[0]) * f; z = A[1] + (B[1] - A[1]) * f; vx = (B[0] - A[0]) / l * 25; vz = (B[1] - A[1]) / l * 25; yaw = Math.atan2(vx, -vz); }
+      else { const f = (t - T0) * 10, i = Math.min(rec.length - 2, Math.floor(f)), k = Math.min(1, f - i), A = rec[i], B = rec[i + 1]; x = A[0] + (B[0] - A[0]) * k; z = A[1] + (B[1] - A[1]) * k; yaw = A[2] + (B[2] - A[2]) * k; vx = (B[0] - A[0]) * 10; vz = (B[1] - A[1]) * 10; if (f > 150) { D.update = up; o.on = D.judge.on; o.now = g.race().running; return done(o); } }
+      car.x = x; car.z = z; car.yaw = yaw; const s = Math.sin(yaw), c = Math.cos(yaw); car.vx = vx * s - vz * c; car.vy = vx * c + vz * s; car.yawRate = 0; car.y = w.heightAt(x, z);
+      const f = (t - T0) * 10;
+      if (g.race().running) { o.lap++; if (w.softWalls) { o.soft++; if (on && o.lap > 1) o.early++; if (f > 60 && !o.touched) { car.gaveAt = car.time; o.touched = 1; } } }
+      up(car, ...a);
+      if (o.touched === 1) { o.after = g.race().running; o.touched = 2; }
+    };
+  }), { rec: GOOD.map(([x, z, w]) => [x / 100, z / 100, w / 1000]), lap: LAP.pts });
+  ok('on a lap nobody asked a run on, the walls give once he plainly drifts, not before', flick.lap > 20 && flick.soft > 0 && flick.early === 0, JSON.stringify(flick));
+  ok('and the one that gives ends that lap, not the run', flick.touched === 2 && flick.after === false && flick.on);
+
+  // the nine zones' light lies on the road (30 Dec 2026: laid as the page started, on the coarse far ground, it hung up to metres over it)
+  const lit = await p.evaluate(() => {
+    const g = __game, m = g.scene.getObjectByName('drift zones'), P = m.geometry.attributes.position, a = m.matrixWorld.elements[13]; let n = 0, low = 9, high = -9, out = 0;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (!g.world.ready(x, z)) { out++; continue; } const d = P.getY(i) + a - g.world.topAt(x, z, 1); low = Math.min(low, d); high = Math.max(high, d); n++; }
+    return { n, out, low, high };
+  });
+  ok('the zones\' light lies on the road, all nine', lit.n > 100 && lit.out === 0 && lit.low > 0 && lit.high < 0.15, JSON.stringify(lit));
+
   console.log('\nFROM THE DRIFT BUTTON OVER THE LINE');
   await p.click('[data-act="track-drift"]'); await sleep(2500);
   // (straight up to the good drive's first sample at 90 km/h, then that drive; at 5 s into it a wall gives)
@@ -400,7 +431,7 @@ if (ONLY.includes('page')) {
       if (lap && f > 50 && w.softWalls && !o.touched) { car.gaveAt = car.time; o.touched = 1; }
       up(car, ...a);
       if (o.touched === 1) { o.after = g.race().running; o.touched = 2; }
-      if (lap) { o.frames++; if (document.querySelector('#lap').classList.contains('run')) o.box++; if (D.alone) o.alone++; if (!live && w.softWalls && !(D.judge.on && D.judge.live)) o.stiff++; if (D.judge.on && D.judge.live && w.softWalls) o.soft++; }
+      if (lap) { o.frames++; if (document.querySelector('#lap').classList.contains('run')) o.box++; if (D.alone) o.alone++; if (D.judge.on && D.judge.live) o.side = car.time; if (!live && w.softWalls && !(car.time - o.side < 0.9)) o.stiff++; if (D.judge.on && D.judge.live && w.softWalls) o.soft++; }
       if (f > 90) { D.update = up; o.on = D.judge.on; o.lap = g.race().running; done(o); }
     };
   }), { rec: GOOD.map(([x, z, w]) => [x / 100, z / 100, w / 1000]), from: SPOT });

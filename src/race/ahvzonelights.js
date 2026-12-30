@@ -11,6 +11,7 @@ import { keepAlpha } from '../fogblack.js';
 import { fader } from './fade.js';
 import { onCourse, ZONES, PERFECT } from './ahvdriftrun.js';
 
+const DEEP = -500;                          // where a zone lies until its own ground is in
 const EDGE = 1.7, POP = 0.5;                // m round a zone that the ring has to run out over, s it takes
 const N = ZONES.length;
 
@@ -74,7 +75,7 @@ void main() {
 }`;
 
 export function createZoneLights(scene, world) {
-  const pos = [], box = [], zi = [], idx = [], roof = (x, z) => (world.topAt ? world.topAt(x, z, 1) : world.heightAt(x, z));      // (the first zone lies on the tunnel's deck)
+  const pos = [], box = [], zi = [], idx = [], from = [], roof = (x, z) => (world.topAt ? world.topAt(x, z, 1) : world.heightAt(x, z));      // (the first zone lies on the tunnel's deck)
   ZONES.forEach((Z, k) => {
     const rows = strip(Z.ring), us = [0], mid = (r) => [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2];
     for (let i = 1; i < rows.length; i++) { const a = mid(rows[i - 1]), b = mid(rows[i]); us.push(us[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
@@ -82,22 +83,36 @@ export function createZoneLights(scene, world) {
     // (a row a margin before it and one after, straight on)
     const on = (a, b, m) => { const l = Math.hypot(mid(b)[0] - mid(a)[0], mid(b)[1] - mid(a)[1]) || 1; return [0, 1].map((j) => [b[j][0] + (mid(b)[0] - mid(a)[0]) / l * m, b[j][1] + (mid(b)[1] - mid(a)[1]) / l * m]); };
     all.push([on(rows[1], rows[0], EDGE), -EDGE]); rows.forEach((r, i) => all.push([r, us[i]])); all.push([on(rows[rows.length - 2], rows[rows.length - 1], EDGE), long + EDGE]);
-    const o = pos.length / 3;
+    const o = pos.length / 3; from.push(o);
     all.forEach(([[a, b], u], i) => {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ex = (b[0] - a[0]) / l, ez = (b[1] - a[1]) / l;
-      for (const [x, z, v] of [[a[0] - ex * EDGE, a[1] - ez * EDGE, -EDGE], [a[0], a[1], 0], [b[0], b[1], wide], [b[0] + ex * EDGE, b[1] + ez * EDGE, wide + EDGE]]) { pos.push(x, roof(x, z) + 0.05, z); box.push(u, v, long, wide); zi.push(k); }
+      for (const [x, z, v] of [[a[0] - ex * EDGE, a[1] - ez * EDGE, -EDGE], [a[0], a[1], 0], [b[0], b[1], wide], [b[0] + ex * EDGE, b[1] + ez * EDGE, wide + EDGE]]) { pos.push(x, DEEP, z); box.push(u, v, long, wide); zi.push(k); }
       if (i) for (let j = 0; j < 3; j++) { const p = o + i * 4 + j; idx.push(p - 4, p, p - 3, p - 3, p, p + 1); }
     });
   });
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aBox', new THREE.Float32BufferAttribute(box, 4)); g.setAttribute('aZ', new THREE.Float32BufferAttribute(zi, 1)); g.setIndex(idx);
+  const P = new THREE.Float32BufferAttribute(pos, 3); from.push(pos.length / 3);
+  g.setAttribute('position', P); g.setAttribute('aBox', new THREE.Float32BufferAttribute(box, 4)); g.setAttribute('aZ', new THREE.Float32BufferAttribute(zi, 1)); g.setIndex(idx);
   const state = ZONES.map(() => new THREE.Vector4(0, 0, 9, 0)), on = { value: 0 }, time = { value: 0 };
   const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT, fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
   const m = new THREE.Mesh(g, mat);
   m.name = 'drift zones'; m.visible = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
   scene.add(m);
   const fade = fader(0.6), want = new Float32Array(N), hit = new Uint8Array(N);
-  let was = 0;
+  let was = 0, left = N;
+  const laid = new Uint8Array(N);
+  // Each zone is laid once the map's own squares under it are in. Laid as the page started, on the coarse far ground, they hung up to 2 m over the road
+  // for the whole visit (Martin, 30 Dec 2026, of the long one by the wall: "the halo seems to be around 2m high up").
+  function lay() {
+    for (let k = 0; k < N; k++) {
+      if (laid[k]) continue;
+      let ok = true;
+      for (let i = from[k]; i < from[k + 1] && ok; i++) ok = world.ready(P.array[i * 3], P.array[i * 3 + 2]);
+      if (!ok) continue;
+      for (let i = from[k]; i < from[k + 1]; i++) P.array[i * 3 + 1] = roof(P.array[i * 3], P.array[i * 3 + 2]) + 0.05;
+      laid[k] = 1; left--; P.needsUpdate = true; g.computeBoundingSphere();
+    }
+  }
   return {
     // nothing driven yet: all of them to come
     fresh() { for (let k = 0; k < N; k++) { want[k] = 1; hit[k] = 0; state[k].y = 0; state[k].z = 9; state[k].w = 0; } },
@@ -111,6 +126,7 @@ export function createZoneLights(scene, world) {
       const f = fade(run || idle), dt = Math.min(0.1, Math.max(0, t - was)); was = t;
       m.visible = f > 0; on.value = f; time.value = t % 1000;
       if (!(f > 0)) return;
+      if (left) lay();
       for (let k = 0; k < N; k++) {
         const s = state[k], to = want[k] === 3 ? 3 : !run ? 0 : k === next ? 2 : 1;
         s.x += (to - s.x) * Math.min(1, dt * 9); if (s.z < 9) s.z += dt;

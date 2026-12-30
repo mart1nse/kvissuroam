@@ -23,3 +23,4 @@ jobs:
         with:
           node-version: 22
       - run: node tools/light-lint.mjs
+      - run: npx -y eslint@10 -c tools/undefined-names.config.mjs src worker   # (a name defined nowhere: some 20 s)

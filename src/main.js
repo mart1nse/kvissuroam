@@ -4248,7 +4248,7 @@ let settling = null;
 // when already on the track ... add a 0.5 safety delay before actually showint the pic"): the copy went after the warmer's first empty moment, and the
 // walls, trees and houses came in over the next 5 s of driving. 20 s at most (GETTING READY's own is 15).
 function arriveReveal(ghost) {
-  const t0 = performance.now(), calm = calmFor(), over = capFor(20000);
+  const t0 = performance.now(), CAP = 20000, calm = calmFor(), over = capFor(CAP);
   const dark = document.createElement('div');
   dark.id = 'arrivefade';
   document.body.appendChild(dark);
@@ -4259,7 +4259,8 @@ function arriveReveal(ghost) {
   const look = () => {
     if (!ghost.isConnected && !dark.isConnected) return;
     const now = performance.now();
-    const ok = world.ready(car.x, car.z) && !readyOn && !startBusy();
+    let ok = false;
+    try { ok = world.ready(car.x, car.z) && !readyOn && !startBusy(); } catch (err) { console.error(err); }      // (a look that fails must not leave the copy up for good: its cap goes on)
     if (ok && !round) { round = true; rounded = false; drawRound(); }      // (the scene round the spot drawn once each way, under the garage's copy: see drawRound)
     frames = ok ? frames + 1 : 0;
     if (!(calm(ok, now) && frames >= 3) && !over(now - t0) && !tabAside) { requestAnimationFrame(look); return; }
@@ -5774,7 +5775,7 @@ function goRx() {
 
 // Biķernieki's speedway: before its tapes, on gravel tyres (its button, card, star and H there)
 function goSpeed() {
-  if (!speed || mode !== 'drive') return;
+  if (!speedLap || mode !== 'drive') return;
   lapMove = 'home';
   watch?.stop();
   raceMode?.out('start');
@@ -8033,6 +8034,9 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
 
 boot().then(() => { warmer.countLights(); requestAnimationFrame(frame); }).catch((err) => {
   console.error(err);
+  // (also when it stops after the garage was called up: __loadFail left such a page alone, and the copy of the garage come from stood at LOADING for
+  // good, no frame ever drawn behind it; Martin, 30 Dec 2026: "clicked drive and it stopped loading at this point")
+  window.__gameUp = false;
   $('#loadmsg').textContent = `Could not load the game: ${err.message}`;
   window.__loadFail?.(`Could not load the game: ${err.message}`);      // (and the copy of the page left, if any, goes)
 });

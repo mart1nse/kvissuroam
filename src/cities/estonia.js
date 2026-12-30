@@ -3,6 +3,7 @@
 // it was. Most of it was built for Finland and Riga and is shared; what is Estonia's own, its places and values, is in src/world/ee/.
 import { CITY, RAPLA } from '../city.js';
 import * as lamps from '../cars/carlights.js';
+import * as world from '../cars/worldlamps.js';
 import parnu from '../world/prn/wearlist.json';
 import rapla from '../world/rpl/wearlist.json';
 import tartu from '../world/tartu/wearlist.json';
@@ -23,6 +24,8 @@ export const wearSquares = { tartu, tallinn, parnu, rapla }[CITY];
 // (Martin, the same day: "head ligths that light the road only rapla, all other car lights in all EE", and the night after: "add the same lights also to rapla": so there alone, too, the two
 // beams that stand before a car in Finland, and the soft glow of that light in mist, smoke, dust or whirled up leaves)
 export const CAR_BEAMS = RAPLA ? lamps.CAR_BEAMS : null, CAR_AIR = RAPLA ? lamps.CAR_AIR : null;
+// (and where that light goes on to, by the kart track and in the town: src/cars/worldlamps.js)
+export const WORLD_BEAMS = RAPLA ? world.WORLD_BEAMS : null, createWorldLamps = world.createWorldLamps, CAR_WORLD = { gain: 4 }, CAR_BURN = RAPLA ? 0.6 : 0;
 // how dark it is there for a lamp, 0 to 1 (the northern lights are 1): a dusk by the kart track, dark enough for the beams (`clear` in src/cars/carlights.js), a bright evening elsewhere
 const DARK = RAPLA ? 0.85 : 0.5;
 export const CAR_DARK = () => DARK;

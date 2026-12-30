@@ -2724,6 +2724,8 @@ asks that, and a page without it asks for none of its files.
   it. A fence built by hand after a photo gets its line in `BYHAND` there. Both tools' whole-town files stay in `tools/prn/town/`;
   `tools/prn/greensquares.py` cuts them into a file a map square (`public/data/{prn,rpl}/green/`, `s.green` by Tallinn's `greenfile.js`), 8 MB less
   on a phone: run it after either. `node tools/prn/yards-test.mjs`.
+- A whole house of today goes by Helsinki's landmark kit (30 Dec 2026, Martin: "revamp pärnu wasa in blender"): `tools/prn/blender/wasa.py` with `MARKS=prn` (4 s) writes the shapes, which map houses give way (`src/world/prn/remaster.json`)
+  and what a car meets beside them (`plan.json`); `src/world/prn/marksplan.js` sets them down. Another is a recipe like it, its drives in `tools/prn/drives/` (`CITY=parnu node tools/hel/marks-test.mjs`). A wrong wall is mended in the recipe.
 - Pictures: `node tools/prn/blend-shots.mjs <dir> [q=blender=0] [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
   own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
 

@@ -25,7 +25,6 @@ export const wearSquares = { tartu, tallinn, parnu, rapla }[CITY];
 // beams that stand before a car in Finland, and the soft glow of that light in mist, smoke, dust or whirled up leaves)
 export const CAR_BEAMS = RAPLA ? lamps.CAR_BEAMS : null, CAR_AIR = RAPLA ? lamps.CAR_AIR : null;
 // (and where that light goes on to, by the kart track and in the town: src/cars/worldlamps.js)
-export const WORLD_BEAMS = RAPLA ? world.WORLD_BEAMS : null, createWorldLamps = world.createWorldLamps, CAR_WORLD = { gain: 4 }, CAR_BURN = RAPLA ? 0.6 : 0, CAR_FRONT = RAPLA ? 0.5 : 1;
-// how dark it is there for a lamp, 0 to 1 (the northern lights are 1): a dusk by the kart track, dark enough for the beams (`clear` in src/cars/carlights.js), a bright evening elsewhere
-const DARK = RAPLA ? 0.85 : 0.5;
-export const CAR_DARK = () => DARK;
+export const WORLD_BEAMS = RAPLA ? world.WORLD_BEAMS : null, createWorldLamps = world.createWorldLamps;
+// (how the one base for all lamps is set there, src/cars/lampbase.js: a dusk by the kart track, its head lamps at half; a bright evening elsewhere and lit lamps alone)
+export const CAR_LAMPS = RAPLA ? { dark: 0.85, lift: 0.8, front: 0.5 } : { dark: 0.5, lift: 0 };

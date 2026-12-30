@@ -3289,17 +3289,20 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - The cars' head lamps (29 Dec 2026; Martin: "in riga lets try a new sort of front lights ... lghts that interact with the world, create mirrorings on other places"; `src/cars/worldlamps.js`; `?worldlamps=0`
     Finland's lamps there; the look's `clworld` LAMPS ON THE WORLD). The beams are `carlights.js`'s; where their light goes on to is one pass at half the frame out of its depths, before the wet street's mirror, which
     reads it: up off the wet road onto walls and crowns, back from a street's windows, two shadows a post or parked car, the lamps in dark glass, signs and reflectors that answer. Which walls, posts and signs is asked
-    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so its `gain` is 12.
-    In Helsinki, Hämeenlinna and Rapla too since 30 Dec 2026 (Martin: "they look a m a z i n g", then "add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): `DARK` there, gain 5 and
-    Rapla's 4, a city's own figures in its `CAR_WORLD`. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`).
-    Rapla's head lamps are half as strong in all of it since that afternoon (`CAR_FRONT` in `src/cities/estonia.js`; he: "reduce the intensity of the lights anyway by 50% in rapla"); the red behind is not.
+    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so its light is 2.4 times the northern cities' (`lift`, below).
+    In Helsinki, Hämeenlinna and Rapla too since 30 Dec 2026 (Martin: "they look a m a z i n g", then "add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): the same light as they
+    are dark. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`).
+    Rapla's head lamps are half as strong in all of it since that afternoon (`front`, below; he: "reduce the intensity of the lights anyway by 50% in rapla"); the red behind is not.
     And a pass at half the frame reads the frame's depths by whole dots (`texelFetch` at twice its own pixel), never by shares of the screen: where the frame's height is odd the middle row looked right between two rows,
     which a real card takes for one, and a bright line lay flickering across the road before the car (the same day; `spotAt` there, `spot` in `src/lamplight.js`). No picture made on the test machine shows it. Some 1 % of a frame in each on the software card, Riga the same.
     And at an edge (a leaf, a trunk or a wire before the sky) a pixel is two things, each lit by the light where it stands (30 Dec; he: "a lot of flickering in riga and finland ... when they shine on for insgtance rtrees";
     `rim` in `src/temporal.js`): lit as one, the pale sky in it was lit as strongly as the leaf, a white rim that came and went. Any light laid on out of the frame's depths wants the same, and never asks leaves which way they face
     (`rough` in `worldlamps.js`): that is another way in every frame. In a wood by Biķernieki a fifth of the pixels that jumped do now, as bright as before.
-    And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `CAR_BURN` in `src/cities/riga.js`, `burns` in `carlights.js`): a small white light in
-    each lamp and a glow that swells as the eye comes into its beam. 0.6 of that in the three others.
+    And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `burns` in `carlights.js`): a small white light in
+    each lamp and a glow that swells as the eye comes into its beam.
+    All of these lamps go by one base since 30 Dec 2026 (Martin: "lets think of abaseline value that is universal for all ... just a few parameters change here and there"): `src/cars/lampbase.js`, with `S` in `carlights.js`. A city says
+    in `CAR_LAMPS` of its `src/cities/<city>.js` only how `dark` it is, how much the light is to be raised to show there (`lift`: Riga 2.4, Finland 1, Rapla 0.8, 0 lit lamps alone), how strong its head lamps are (`front`: Rapla 0.5)
+    and whether it is `wet`. A wish for one city is one of those four figures; a wish for the look of the lamps is the base, and all cities get it. Never a fifth figure or an `if` on a city.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).

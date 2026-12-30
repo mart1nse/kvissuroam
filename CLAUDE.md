@@ -719,7 +719,8 @@ enough to make that happen at DRIVE.
   three seconds, or 1 in 10 at once), the game gives up what is least seen, a step at a time (`HOLD` in `src/main.js`):
   the car's mirror at five looks a second for ten, then the frame drawn 8 % and 15 % less sharp and stretched by the
   finish (`look.shrink`, as phones' `up`). On every level, HIGH too. Each step is judged by what the card did after it:
-  two in a row that bought nothing are given back and nothing is tried for five minutes, longer each time, and the
+  two in a row that bought nothing are given back (but for the first three, which nobody sees: those stay while the card is late, 30 Dec 2026, his
+  Mac at Ahvenisto) and nothing is tried for five minutes, longer each time, and the
   options window says the cause is outside the game. A step is given back after eight seconds in which no frame would
   have been at the limit without it; one that could not be held waits longer. Frames that sent something or drew a
   thing for the first time are not judged. The options window says what is held and what it bought; `__game.hold`.

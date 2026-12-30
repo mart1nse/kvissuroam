@@ -3370,7 +3370,7 @@ the sources, the tools in order and the checks.
 - The High Speed Ring, 3,654 m, clockwise, as both recordings drive it; its edges, heights and tilts are the laser flight's (6.5 % in the long rights by the forest).
   They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
 - Ground beside the lap that costs nothing, mostly out to behind the fences (30 Dec 2026, Martin's yellow lines on a picture from above): `src/race/bikrelax.js`, read by the page, the races, the server and the hidden gates as Ahvenisto's
-  `ahvrelax.js`. Two wheels 0.3 m past it cost there and on the rallycross, not four as elsewhere (his word, the same day; `two` in `biklimits.js` and `bikrxrules.js`).
+  `ahvrelax.js`. All four wheels 0.3 m past it cost there, on the rallycross two are enough (his word, the same day; `two` in `bikrxrules.js`).
   A line is changed there alone, then `node tools/bikernieki-limits-test.mjs` (`page` for the page's lap timer) and `node tools/race/pace-geometric.mjs bikernieki`.
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.

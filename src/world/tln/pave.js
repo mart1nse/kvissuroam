@@ -11,6 +11,7 @@
 // (`world.addBump`).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { warm } from '../../warm.js';
 import { haze, still } from '../../still.js';
 import { askShape, waitedOut } from '../shapework.js';
 import { offSteps } from '../groundcut.js';
@@ -32,7 +33,7 @@ const HIGH = 'heights.webp', TOP = [0.0152, 0.014, 0.0284, 0.0201].map((m, k) =>
 
 // ------------------------------------------------------------------ the material
 let made = null;
-function material(phone) {
+function material(phone, shadows = true) {
   if (made) return made;
   made = { mat: null, ready: false };
   const px = phone ? 128 : 256;
@@ -76,6 +77,7 @@ function material(phone) {
     mat.customProgramCacheKey = () => (high ? 'pavements with depth' : 'pavements');
     underLeaves(mat);
     made.tex = tex; made.mat = mat; made.ready = true;
+    warm.soon(mat, { shadows });
   }).catch((e) => { console.warn(`the pavements' pictures could not be loaded (${e.message})`); made.ready = true; });
   return made;
 }
@@ -95,11 +97,13 @@ function pieceOf(d) {
   return geo;
 }
 
+// (the program with the city's start, not as the first pavement comes near on the road: src/warm.js `soon`; Martin, 31 Dec 2026, his Xiaomi in Riga, 83 ms)
 export function createPave(scene, world, { phone = false, shadows = true, stride = 1, keep = null } = {}) {
   if (!PAVE || !paveSquares().length) return null;
   const group = still(new THREE.Group()), near = phone ? NEAR_PHONE : NEAR, keys = paveSquares().map((k) => k.split('_').map(Number));
   group.name = 'pavements';
   scene.add(group);
+  material(phone, shadows);
   // every tile's place in one table, so the wheels find theirs by two divisions
   const sx0 = Math.min(...keys.map((k) => k[0])), sx1 = Math.max(...keys.map((k) => k[0])) + 1, sz0 = Math.min(...keys.map((k) => k[1])), sz1 = Math.max(...keys.map((k) => k[1])) + 1;
   const X0 = G0 + sx0 * S, Z0 = G0 + sz0 * S, NX = (sx1 - sx0) * 4, table = new Array(NX * (sz1 - sz0) * 4).fill(null), live = new Map(), easing = new Set();
@@ -113,7 +117,7 @@ export function createPave(scene, world, { phone = false, shadows = true, stride
   const raw = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z), low = (x, z) => world.rawAt(x, z);
   let lastX = 1e9, lastZ = 1e9, again = 0, was = 0, at = null;
   function* build(k, e, sq, rec) {
-    const M = material(phone);
+    const M = material(phone, shadows);
     while (!M.ready) yield 'wait';
     if (!M.mat) return;
     if (M.tex && !M.sent) { M.sent = true; jobs.upload(M.tex); yield 'frame'; }

@@ -972,7 +972,7 @@ const cardTrust = createCardTrust();
 const strain = params.get('strain') !== '0' ? createStrain() : null;
 gpuTimer.each = (ms, what) => {
   if (what >= CARD_START) { startW?.note(what - CARD_START, ms); return; }      // (a view of the start's weighing, `startWeigh`: no frame)
-  const driving = mode === 'drive' && !readyOn && !document.hidden;
+  const driving = mode === 'drive' && !readyOn && !barOrGhost() && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
   { const w = weighing(); if (w) { if (!(what & (CARD_SENT | CARD_FIRST))) w.note(ms); return; } }      // (the effect weigh's frames: nothing else judges them)
@@ -1018,14 +1018,14 @@ let driveT = 0, openT = 0, menuT = 0;      // (DRIVE pressed; its loading bar go
 const NO_KINDS = [0, 0], ONE_KIND = [1, 40], TWO_KINDS = [2, 60];
 function wholeCars() {
   if (!(smallPhone || EARLY) || watch?.active) return null;
-  const s = mode !== 'drive' || driveBarUp ? 0 : (performance.now() - Math.max(driveT, openT)) / 1000;
+  const s = mode !== 'drive' || barOrGhost() ? 0 : (performance.now() - Math.max(driveT, openT)) / 1000;
   return s < (EARLY ? 25 : 12) || EARLY > 1 ? NO_KINDS : EARLY ? ONE_KIND : s < 60 ? TWO_KINDS : null;
 }
 // What an iPhone's page was at, kept by the crash guard's mark every second of its first two minutes and told to the statistics by the next
 // page if this one dies (src/stats.js): where (in the garage `g` says for how many seconds, -1 after a drive), how many others are online and drawn whole,
 // what is being built, the lighter start's step, how much less of the look (src/lighter.js).
 function deathClue() {
-  return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
+  return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : barOrGhost() ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
     g: drivenOnce ? -1 : Math.round((performance.now() - menuT) / 1000),
     o: mp?.count || 0, k: mp?.kinds || 0, w: RIGA ? hiddenAt() : carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES, c: OWN_PROCESS };
 }
@@ -2009,7 +2009,7 @@ if (waterMirror) useMirror(waterMirror.U);
 let waterHeld = false;
 // (the first half minute on the road: src/calmin.js)
 const calmIn = createCalmIn({ on: params.get('calmin') !== '0' });
-function calmInStep() { if (calmIn.step(mode === 'drive' && !driveBarUp && !readyOn, performance.now(), Math.max(driveT, openT), placedAt)) mirrorRate(); }
+function calmInStep() { if (calmIn.step(mode === 'drive' && !barOrGhost() && !readyOn, performance.now(), Math.max(driveT, openT), placedAt)) mirrorRate(); }
 const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); mp?.simple(true); try { fn(); } finally { mp?.simple(false); treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
 const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
 let waterDt = 1 / 60, waterT = 0;
@@ -2238,7 +2238,7 @@ function weighStart() {
 function weighFrame(dt) {
   if (quiet?.running) quiet.frame();
   if (!weigh) return;
-  const ok = mode === 'drive' && !readyOn && !document.hidden && !watch?.active && !bigmap?.isOpen;
+  const ok = mode === 'drive' && !readyOn && !barOrGhost() && !document.hidden && !watch?.active && !bigmap?.isOpen;
   const still = ok && Math.hypot(car.vx, car.vy) < 0.3;
   if (weigh.running) {
     if (!still) { weigh.stop(ok ? 'the car moved' : 'left the drive'); weighStill = 0; } else weigh.frame();
@@ -4280,7 +4280,7 @@ function arriveReveal(ghost) {
       ghost.style.transition = 'opacity .3s';
       ghost.style.opacity = '0';
       setTimeout(() => {
-        ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove();
+        ghost.remove(); document.documentElement.classList.remove('ghosted'); openT = performance.now(); $('#ghostvt')?.remove();
         if (mode === 'drive') input.enable(true); else gmap?.open(CITY, '');
         audio.setBackground?.(document.hidden || tabAside);
         requestAnimationFrame(() => { dark.style.opacity = '0'; setTimeout(() => dark.remove(), 760); });
@@ -4438,7 +4438,7 @@ function cityWake(fade) {
     setTimeout(() => {
       if (mode === 'drive') input.enable(true);
       setTimeout(() => audio.setBackground?.(document.hidden || tabAside), 500);   // (once the road shows through the blur's fade)
-      document.documentElement.classList.remove('ghosted');
+      document.documentElement.classList.remove('ghosted'); openT = performance.now();
       $('#ghostvt')?.remove();
       fade.out();
     }, 250);
@@ -4972,6 +4972,10 @@ function calmFor(ms = CALM_OPEN) { let from = 0; return (clear, now) => { if (!c
 // Xiaomi in Helsinki: the road was shown at the cap with the car's body and the walls still held back; "load a bit more before"). Coming in: some
 // count of what is left has changed within the last 5 s, so a file that never comes holds nobody.
 const ghosted = () => document.documentElement.classList.contains('ghosted');     // (the blur or the garage of the city come from still lies over the road)
+// Whether DRIVE's bar or such a copy lies over the road: nobody drives yet. Whatever counts or judges frames (hitches, the steady rate, the level, the
+// first half minute) asks this, and counts from `openT` (Martin, 31 Dec 2026, his Xiaomi come over to Biķernieki's rallycross: the shaders made one a frame
+// behind the copy stood in the account as hitches of the drive's first 30 s, and the rate went to 30 a second for them)
+const barOrGhost = () => driveBarUp || ghosted();
 const CAP_MOST = 45000;
 const leftNow = () => [jobs.pending, warmer.waiting, warmer.unbuilt, shadersLeft() ? 1 : 0, terrain?.pending() || 0, shrinker?.pending || 0, cardQueue.length, firstDraws.waiting, carWhole() ? 0 : 1];
 function capFor(cap) {
@@ -6482,7 +6486,7 @@ function sayHighGave() {
 }
 // (a picture of a drive on HIGH, for how the next visit opens; not the first seconds after DRIVE, which bring the city in, nor what a battery saver holds back)
 function highDrive(ms) {
-  if (gfx.mode !== 'high' || isTouch || mode !== 'drive' || driveBarUp || readyOn || document.hidden || settle > 0 || still || bigmap?.isOpen || weighing()) return;
+  if (gfx.mode !== 'high' || isTouch || mode !== 'drive' || barOrGhost() || readyOn || document.hidden || settle > 0 || still || bigmap?.isOpen || weighing()) return;
   if (performance.now() - Math.max(driveT, openT, placedAt) > 10000 && world.ready(car.x, car.z)) highFrame(ms, Math.min(+steadyPace.choice || 1e3, saver?.fps || 1e3) % 1e3);
 }
 document.getElementById('opt-gfx').addEventListener('click', (e) => {
@@ -7052,7 +7056,7 @@ function paceStepped() {
 // rate, the sharpness steps, a tired phone. ms: its length; js: the game's own code in it; every, capMs: how long it was to
 // stay (frame()); moved: the graphics level changed in it.
 function ratesFrame(ms, js, every, capMs, driving, moved) {
-  if (cardTrust.frame(ms, mode === 'drive' && !readyOn && !document.hidden && !weighing())) timerWrong();
+  if (cardTrust.frame(ms, mode === 'drive' && !readyOn && !barOrGhost() && !document.hidden && !weighing())) timerWrong();
   const card = cardNow(), judged = !weighing() && driving && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
   steadyPace.frame(ms, js, card, judged, paceBase, moved);
   // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
@@ -7351,7 +7355,7 @@ function buildStep() {
   const q0 = performance.now();
   sentNow = carSent = 0;
   // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
-  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp || ghosted());
+  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || barOrGhost());
   // (and after the picture there is only as much of it as the frame has left: src/buildroom.js)
   const share = Math.max(2.5, Math.min(14, frameMs * 0.3)), some = BUILD_LAST ? buildRoom(share, buildLeft(), jobs.waited) : share;
   warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : some, Math.max(12, frameMs * 0.25), hurry, BUILD_LAST && !hurry));
@@ -7377,7 +7381,7 @@ function buildStep() {
   // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
   // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
   // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
-  const covered = !jobs.live || readyOn > 0 || driveBarUp || ghosted(), phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
+  const covered = !jobs.live || readyOn > 0 || barOrGhost(), phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
   // (after the picture, with nothing left of the frame: every third frame only)
   const spent = BUILD_LAST && !covered && buildLeft() < 1 && warmerOut < 2;
   if (!jobs.live || wHurry || (q1 - q0 < Math.max(8, frameMs * 0.15) && !spent) || (phoneStep && hurry && warmerOut > 0)) {
@@ -7407,7 +7411,7 @@ let firstWait = 0;
 function firstDrawings() {
   if (!firstDraws.left && !firstDraws.unbuilt) return;
   if (careful?.on) return;                          // (a phone whose new things are drawn and noted one by one)
-  const road = mode === 'drive' && !readyOn && !driveBarUp;
+  const road = mode === 'drive' && !readyOn && !barOrGhost();
   if (road && (sentNow || carSent || jobs.sentPx) && ++firstWait < 10) return;
   firstWait = 0;
   firstDraws.put(road ? 1 : isTouch ? 4 : settling ? 12 : 4);
@@ -7423,7 +7427,7 @@ function frame(ts) {
   steadyPace.tick(gap);
   // (HIGH: every refresh of a fast screen while the device holds it, else as the others: src/highpace.js)
   if (gfx.mode !== 'high') highWas = false; else if (!highWas) { highWas = true; highPace.reset(); }
-  const steadyNow = mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000;
+  const steadyNow = mode === 'drive' && !readyOn && !barOrGhost() && !document.hidden && ts - Math.max(driveT, openT, placedAt) > 15000;
   // (a computer goes by the screen's own refresh, not the calls' mean: a card that cannot keep up misses calls, the mean
   // grew and a 120 Hz screen passed for one of 60, whose pictures of 17 and 25 ms in turn nothing took for uneven, 24 Dec 2026)
   // (phones too since 26 Dec 2026: an Android phone's mean went to and fro over the line between a screen of 60 and one of 120, and its pictures between 30 and 40 a second with it)
@@ -7466,7 +7470,7 @@ function frame(ts) {
   padMenu();
   if (!car) return;
   // (a frame that ends a quiet spell, or starts one, is not a felt freeze either)
-  if (mode !== 'drive' || readyOn || driveBarUp || dropping || respawning || overlayOpen() || document.hidden || !document.hasFocus() || !world.ready(car.x, car.z)) quietAt = performance.now();
+  if (mode !== 'drive' || readyOn || barOrGhost() || dropping || respawning || overlayOpen() || document.hidden || !document.hasFocus() || !world.ready(car.x, car.z)) quietAt = performance.now();
   // building work is spread over frames only while somebody drives and watches the road (src/jobs.js).
   // Not at a crawl either (under 5 frames a second for a while: drawing without a graphics card, a test taking
   // pictures): there a frame is too long to hide anything in, and the queue would take minutes.
@@ -7749,7 +7753,7 @@ function frame(ts) {
     run: stage?.running ? 'stage' : velo?.running ? 'velo' : speedLap?.running ? 'speed' : rx?.running ? (RIGA && raceMode?.ghost ? 'race' : 'rx') : race?.running ? (raceMode?.ghost ? 'race' : 'lap') : teletorn?.lift?.lapOn() ? 'tower' : '' });
   // short hitches (src/hitches.js): was the frame before late, and what was it busy with
   // (since: the time since the drive began or the car was last put somewhere, a race's grid or a stage's start)
-  const hit = hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, placedAt || 0)) / 1000 : 0 }, perCall, every);
+  const hit = hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, openT, placedAt || 0)) / 1000 : 0 }, perCall, every);
   // (and AUTO, where the card cannot be timed, takes a row of card hitches for a rung too heavy: src/quality.js rough)
   if (hit?.why === 'card') { const ch = gfx.rough(gpuTimer.ms); if (ch) console.info(`graphics level ${ch.from + 1} -> ${ch.to + 1} (${ch.why === 'rough' ? 'hitches from the graphics card' : 'the step down for card hitches bought nothing'})`); }
   lastFrame.net = netMs; lastFrame.car = 0;

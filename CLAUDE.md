@@ -3195,13 +3195,16 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   "lets build on it further"): TEAL AND ORANGE, STARDRIFT, STORM HEART, NEBULA, MILKY WAY, STAR SILK, on the SKY pill, on a slider of their own over the others of `?tune=1` (RIGA THEME) and by `&sky=after+rain`. A theme is a sky style whose
   `look` holds a few of the sliders' values (`src/sky/themes.js`): they come in with the sky and the page's own come back with the next one, so a theme makes no program, picture or
   drawing of its own and never touches how far the haze reaches (a phone would load more). `own: 'riga'` keeps it off other cities' pills; which ones a city goes through is
-  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with AFTER RAIN (Martin, 26 Dec 2026: "Riga sky to after rain default"). The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
+  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with STAR SILK (Martin, 30 Dec 2026: "super beautiful, lets put that one as default"; AFTER RAIN before). The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
   Their clouds no weather makes come as three files, each with its one piece, only to a page under a sky that has them (`dream`, `vision`, `galaxy` in a style; `src/sky/dreamclouds.js`; `tools/sky/README.md`, "The dream clouds"): a new
   formation goes into one of those, never into the live cities' great clouds. The galaxy's are lit in Blender with the sun behind them (`tools/sky/blendclouds.py`: a thin natural edge of silver, which our own light drew broad), move in
-  themselves (`GALAXY_GLSL` in `greatclouds.js`), and stand round the evening's slit sun in white. Which one opens the page is his to pick: it is AFTER RAIN until then.
+  themselves (`GALAXY_GLSL` in `greatclouds.js`), and stand round the evening's slit sun in white.
+  STAR SILK's stars gather in bright clouds (the same day; he: "some brighter aroudn them when they gather more to one place", "star formations brightening and dimming"; `src/sky/starclouds.js`, `tools/sky/stars.py`, two pictures
+  of Blender's, only under a galaxy sky): any style has them by `fxA`'s first figure over 2. What stands before them asks `starGlow` how much of their light comes through it. And a cloud before a dark sky gets no bright line all
+  round ("rough white edges"): silver only where the sun is behind it, elsewhere its edge is frayed by torn wisps (`STARLIT` in `greatclouds.js`).
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
@@ -3316,7 +3319,8 @@ the sources, the tools in order and the checks.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
   `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
 - It has a look of its own inside Riga's (29 Dec 2026; Martin, with a line of sliders: "new defaults to bikernieki race track and a few hundred meters to each side of it ... leav rest of riga as is"): his line stands in
-  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN alone (`src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A
+  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN, and under STAR SILK but for what is that sky's own (`SILK_KEEPS`;
+  `src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A
   value is put only where it differs from the city's, by the place of the view, so another place's own look is a file like it; nothing that makes a program may be in one. `node tools/bik-look-test.mjs`.
 
 ## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)

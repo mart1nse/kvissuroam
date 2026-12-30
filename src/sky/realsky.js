@@ -23,6 +23,7 @@ import { LOW, LOW_AT, LOW_SAT } from '../lowcloud.js';
 import { TONES, TONES_GLSL } from './styles.js';
 import { CURTAINS } from '../north/curtains.js';
 import { STARS } from '../north/stars.js';
+import { STAR_CLOUDS, STAR_PICS, STAR_GLSL, STAR_SKY_GLSL } from './starclouds.js';
 
 // what the air looks like that way (d: a way out of the eye, s: the way to the sun), as the screen has it; warm: the look's amber
 // (the colours are the style's, src/sky/styles.js: every material that has these lines takes `uTone: TONES`)
@@ -81,6 +82,9 @@ const EVENING_BAND = /* glsl */ `  if (uCloud > 0.0 && uLay.z > 0.0 && h > 0.02 
   }
 `;
 
+// (Riga's clouds of stars stand behind everything else of the night, dimmer round the sun)
+const STAR_NIGHT = STAR_CLOUDS ? `  if (T_fxA.x > 2.0 && uStars > 0.0 && h > 0.02) col += starsOn() * starClouds(d, h) * (1.0 - 0.80 * smoothstep(0.86, 0.985, mu));
+` : '';
 const NIGHT = /* glsl */ `  // (northern lights and stars, behind every cloud: nothing of either is worked out for a style without them)
   vec3 north = vec3(0.0);
   if (T_fxA.z > 0.0 && h > 0.0) { vec3 l = northernLights(d) * T_fxA.z; north = 0.80 * (1.0 - exp(-1.05 * l)); col = col * (1.0 - 0.35 * min(l.g, 1.0)) + north; }
@@ -148,7 +152,7 @@ ${SKY_TONE}
 ${CLOUD_ART}
 ${SKY_RAYS_GLSL}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-${SKY_KEPT ? '' : CURTAINS + STARS}// how far a way that climbs by y goes to a layer h km up over a round earth (km)
+${STAR_CLOUDS ? STAR_GLSL + STAR_SKY_GLSL + CURTAINS + STARS.replace('return pale +', 'return pale * (1.0 - starsOn()) +') : SKY_KEPT ? '' : CURTAINS + STARS}// how far a way that climbs by y goes to a layer h km up over a round earth (km)
 float sizeOf(float w) { return max(0.0, log2(w * float(textureSize(tL, 0).x))); }      // (which smaller copy of a picture has a dot as wide as w of it)
 float reach(float y, float h) { float b = 6371.0 * y; return sqrt(b * b + 12742.0 * h + h * h) - b; }
 
@@ -157,7 +161,7 @@ void main() {
   float h = d.y, mu = max(dot(d, uSun), 0.0);
   vec3 col = skyTone(d, uSun, uAmber);
   vec2 sw = normalize(uSun.xz);
-${SKY_KEPT ? SKY_STARS + EVENING_BAND : NIGHT}  float veil = 0.0;            // (how much stands before the sun)
+${SKY_KEPT ? SKY_STARS + EVENING_BAND : NIGHT + STAR_NIGHT}  float veil = 0.0;            // (how much stands before the sun)
   if (h > 0.012 && uLay.z > 0.0) {
     // (what is read blurred on purpose is read at a size worked out here, by how wide a pixel is up there, not by the card's own way of reading along a
     // slant: that took up to eight looks for each of these, and they were half of what the sky costs, itself a tenth of a frame. 28 Dec 2026)
@@ -236,7 +240,7 @@ export const STAR_PX = { value: 0.0011 };
 export function createRealSky({ amber = 0, rays = false, clouds = false, cloud = SKY_KEPT ? 0.7 : 1 } = {}) {
   const mat = new THREE.ShaderMaterial({
     name: 'real sky', vertexShader: VERT, fragmentShader: FRAG, defines: rays ? { FSKY: '' } : {},
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uStarPx: STAR_PX, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null }, uTone: TONES, ...LAYERS },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uStarPx: STAR_PX, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null }, uTone: TONES, ...LAYERS, ...(STAR_CLOUDS ? STAR_PICS : {}) },
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat);

@@ -18,6 +18,7 @@ import { haze } from '../still.js';
 import { sunDirection } from '../world/sky.js';
 import { SKY_TONE, CLOUD_ART } from './realsky.js';
 import { TONES } from './styles.js';
+import { STAR_CLOUDS, STAR_PICS, STAR_GLSL } from './starclouds.js';
 
 export const KINDS = ['storm', 'mother', 'wave', 'roll', 'jelly', 'mares', 'nacre'];
 const K = KINDS.length;
@@ -142,13 +143,15 @@ ${SKY_TONE}
 ${CLOUD_ART}
 ${VISION_GLSL}
 ${GALAXY_GLSL}
+${STAR_CLOUDS ? `#ifdef STARLIT
+${STAR_GLSL}#endif` : ''}
 void main() {
 #ifdef GALAXY
   int kind = int(vKind); vec2 u0 = vUv, u1 = vUv; float over1 = 0.0, high = (vCell.w - vUv.y) / (vCell.w - vCell.y);
   if (kind != 4) {
     vec2 way; float T, far;
-    if (kind < 2) { way = heapWay(vIn, uTime + vShow.y * 90.0) * smoothstep(0.02, 0.35, high); T = 38.0; far = 0.036; }
-    else { vec2 f = texture2D(tC, vUv).rg; f *= f; way = vec2(2.0 * f.x - 1.0, 1.0 - 6.0 * f.y); T = 34.0; far = 0.075; }
+    if (kind < 2) { way = heapWay(vIn, uTime + vShow.y * 90.0) * smoothstep(0.02, 0.35, high); T = 30.0; far = 0.042; }
+    else { vec2 f = texture2D(tC, vUv).rg; f *= f; way = vec2(2.0 * f.x - 1.0, 1.0 - 6.0 * f.y); T = 30.0; far = 0.095; }
     float at = uTime / T + vShow.y * 7.0 + 0.22 * sin(11.0 * vIn.x + 3.0 * sin(6.0 * vIn.y)) + 0.20 * sin(13.0 * vIn.y + 1.7), p = fract(at), q = fract(at + 0.5);
     way *= far * (vCell.w - vCell.y); over1 = smoothstep(0.28, 0.72, abs(2.0 * p - 1.0));
     u0 = inCell(vUv - way * (p - 0.5)); u1 = inCell(vUv - way * (q - 0.5));
@@ -158,6 +161,21 @@ void main() {
 #define SEEN_AT(t) texture2D(t, vUv).rg
 #endif
   vec2 a = SEEN_AT(tA);
+#ifdef STARLIT
+  // (the edge: frayed by torn wisps that drift through one another, finer than its picture, so it feathers out, grows here and goes there. Martin, 30 Dec
+  // 2026: "the clouds have fairly rough white edges")
+  float lie = 0.0;
+  if (kind < 4) {
+    vec2 w = vIn * (kind < 2 ? 2.6 : 1.7); float fast = 0.008 * uTime;
+    lie = 0.62 * texture2D(tT, w + vec2(fast, 0.4 * fast) + vShow.y).g + 0.38 * texture2D(tT, w.yx * 2.9 + vec2(-0.7 * fast, fast)).g - 0.5; lie *= uStars;
+    float rim = 4.0 * a.x * (1.0 - a.x);
+    if (kind < 2) {
+      // (how deep inside the cloud: its cover read wide)
+      float deep = 0.5 * (textureLod(tA, u0, 3.0).r + textureLod(tA, u1, 4.0).r);
+      a.x = clamp(a.x + 0.7 * lie * rim, 0.0, 1.0) * smoothstep(0.20, 0.80, deep + 0.62 * lie);
+    } else a.x *= clamp(1.0 + 0.9 * lie, 0.0, 1.4);
+  }
+#endif
   float thick = a.x, torn = 0.5;
   if (vShow.z > 0.0) {
     vec2 p = abs(fract(vIn * vFine.x * vec2(1.3, 1.6) + vShow.y * 5.0) * 2.0 - 1.0) * 0.94 + 0.03, q = abs(fract(vIn * vFine.x * vec2(5.3, 6.8) + vShow.y * 11.0) * 2.0 - 1.0) * 0.94 + 0.03;
@@ -190,11 +208,26 @@ void main() {
   float tw = 0.5 + 0.5 * dot(normalize(dir.xz), normalize(uSun.xz));
   if (kind < 2) {
     float wander = 0.85 + 0.30 * sin(0.21 * uTime + 7.0 * vIn.x + vShow.y * 30.0) * sin(0.13 * uTime - 9.0 * vIn.y);
-    c = T_cSun * 7.5 * e.y * (0.30 + 0.70 * tw) * wander + T_cSide * mix(left, right, vSide.x) * (0.45 + 0.55 * tw) + T_acSun * over * (0.08 + 1.3 * smoothstep(0.75, 0.10, high)) * (0.35 + 0.65 * tw) + T_cBase * front;
+#ifdef STARLIT
+    // (silver only where the sun is behind them, here strong and there gone; elsewhere an edge has no more than the stars' light)
+    float t2 = tw * tw; wander *= 0.45 + 1.3 * smoothstep(-0.25, 0.30, lie);
+    c = T_cSun * 7.0 * e.y * (0.05 + 0.95 * t2 * t2) * wander + T_ciA * (0.55 * e.y + 0.30 * front + 0.35 * over * smoothstep(0.1, 0.8, high)) +
+#else
+    c = T_cSun * 7.5 * e.y * (0.30 + 0.70 * tw) * wander +
+#endif
+      T_cSide * mix(left, right, vSide.x) * (0.45 + 0.55 * tw) + T_acSun * over * (0.08 + 1.3 * smoothstep(0.75, 0.10, high)) * (0.35 + 0.65 * tw) + T_cBase * front;
   } else {
     // (silk: right how folded it is there, left how much lies round it; mother of pearl by that, more where it is thick)
     vec3 bow = 0.5 + 0.5 * cos(6.2832 * (1.10 * left + 0.9 * vIn.y + 0.5 * vIn.x + vShow.y + vec3(0.02, 0.36, 0.64)));
     c = (T_ciA + T_ciS * right * (0.75 + 0.5 * tw) + T_fxB.y * 0.34 * bow * smoothstep(0.12, 0.65, left)) * (0.55 + 0.45 * tw);
+  }
+#endif
+#ifdef STARLIT
+  // (the stars behind a cloud shine through it where it is thin, and come and go with them)
+  if (kind != 4 && starsOn() > 0.0) {
+    if (kind < 2) c *= vec3(0.94, 0.95, 1.16) * (1.0 + 0.55 * lie);      // (and its heads are as torn as its edges)
+    vec2 st = starGlow(starAt(dir), 3.0); float lit = st.x * (0.45 + 1.0 * st.y) * starsOn();
+    c += kind < 2 ? starHue(st.x) * lit * (0.16 + 1.3 * e.y + 0.35 * over) : starHue(st.x) * lit * (0.50 + 1.7 * right + 0.5 * (1.0 - a.x));
   }
 #endif
   // (a thread or an edge is light all through: little stands before it, and its neighbours shine into it)
@@ -243,7 +276,7 @@ export function createGreatClouds(scene, { name = 'great clouds', KINDS, HOW, LI
   g.setIndex([0, 1, 2, 0, 2, 3]);
   const A = [place, size, cell].map((v, i) => { const at = new THREE.InstancedBufferAttribute(v, 4); g.setAttribute(['aPlace', 'aSize', 'aCell'][i], at); return at; });
   g.instanceCount = N;
-  const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sun }, uTime: { value: 0 }, uGround: { value: 0 }, uIn: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uKind: { value: kinds }, uGo: { value: new Float32Array(HOW.flatMap((h) => [h[3], h[4]])) }, uAmber: { value: 0.35 }, uTone: TONES };
+  const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sun }, uTime: { value: 0 }, uGround: { value: 0 }, uIn: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uKind: { value: kinds }, uGo: { value: new Float32Array(HOW.flatMap((h) => [h[3], h[4]])) }, uAmber: { value: 0.35 }, uTone: TONES, ...(STAR_CLOUDS && more?.STARLIT ? STAR_PICS : {}) };
   const mat = new THREE.ShaderMaterial({ name, uniforms: U, defines: more || {}, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = name;

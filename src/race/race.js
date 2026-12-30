@@ -144,6 +144,10 @@ function lapOf(T) {
 // inside kerbs drawn as a curve: [apex index, points either side, side of the turn (1 right, -1 left)]
 export const ROUND = TARTU ? [[628, 9, 1], [1035, 8, -1]] : [];
 
+// Riga's are the smaller ones of Rapla's SUPERMOTO (Martin, 30 Dec 2026: "riga tracks. perhaps lets try the smaller track edge halos ... check in riga that they track the gound but are
+// smooth"; `&smallhalo=0` the others'): a thin line of light low on the road just inside the white line, no fence of light on it, close over the ground right under it. The figures are those of createRxHalo.
+const THIN = RIGA && !/[?&]smallhalo=0/.test(globalThis.location?.search || '') ? { band: 0.45, lift: 0.03, spread: 0.1, a: 0.65, sm: 1, inset: 0.14 } : null;
+
 // translucent glowing bands along both kerbs, built piece by piece as the ground under them loads
 function createEdges(track, world) {
   const group = new THREE.Group();
@@ -258,7 +262,7 @@ function createEdges(track, world) {
   // Biķernieki's the same: its walls stand a step from the white line for half the lap (src/world/riga)
   if (HEL || RIGA) for (let i = 0; i < N; i++) {
     fixed.add(i);
-    for (const L of kerbs) { const dx = P[i][0] - L[i][0], dz = P[i][1] - L[i][1], k = 0.25 / (Math.hypot(dx, dz) || 1); L[i] = [L[i][0] + dx * k, L[i][1] + dz * k]; }
+    for (const L of kerbs) { const dx = P[i][0] - L[i][0], dz = P[i][1] - L[i][1], k = (THIN ? THIN.inset : 0.25) / (Math.hypot(dx, dz) || 1); L[i] = [L[i][0] + dx * k, L[i][1] + dz * k]; }
   }
   // where the lap passes the same junction twice, a kerb band of one pass would run across the road of
   // the other: fade it out there, so the two passes share one outline
@@ -339,7 +343,7 @@ function createEdges(track, world) {
 
   // per kerb: a flat band on the road just inside the kerb and a low see-through fence on it
   // (heights read PAD points past each end of a stretch and smoothed by edgeLevel, src/race/edgelevel.js: lap points ~2 m apart)
-  const SM = 3, PAD = pad(SM);
+  const SM = THIN ? THIN.sm : 3, SPREAD = THIN ? THIN.spread : 0.8, LIFT = THIN ? THIN.lift : 0.09, PAD = pad(SM);
   function* build(ch) {
     const n = ch.i1 - ch.i0 + 1;                 // one past, to close the gap to the next piece
     const pos = [], col = [], idx = [];
@@ -353,8 +357,8 @@ function createEdges(track, world) {
     const topNear = (x, z, i) => {
       const [tx, tz] = tan[i], lv = onSpan(i) ? 1 : 0;
       let y = -1e9;
-      for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, lv));
-      return y + 0.09;
+      for (const [a, b] of [[0, 0], [SPREAD, 0], [-SPREAD, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, lv));
+      return y + LIFT;
     };
     const level = (pts) => edgeLevel(pts.map(([x, z, i]) => topNear(x, z, i)), SM);
     const strip = function* (k, inner, h, a0, a1) {
@@ -382,7 +386,7 @@ function createEdges(track, world) {
         if (j) { const a = base + (j - 1) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
       }
     };
-    for (let k = 0; k < 2; k++) { yield* strip(k, 1.1, 0, 0.42, 0.0); if (jobs.late()) yield; yield* strip(k, 0, H, 0.5, 0); if (jobs.late()) yield; }
+    for (let k = 0; k < 2; k++) { if (THIN) { yield* strip(k, THIN.band, 0, THIN.a, 0); if (jobs.late()) yield; continue; } yield* strip(k, 1.1, 0, 0.42, 0.0); if (jobs.late()) yield; yield* strip(k, 0, H, 0.5, 0); if (jobs.late()) yield; }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));

@@ -10,7 +10,7 @@ const ALONG = 2048, OUT = 128, WIDE = 16, UP = 1 / 2000, SOFT = 1.8, STEEP = 0.1
 
 export function createRuts({ find, L, RX, RZ, WL, WR }) {
   const N = RX.length;
-  let H = null;
+  let H = null, gone = false;
   // a place as points along and out, between the two rows of the course it lies between: no seam where one point's row gives way to the next
   let U = 0, V = 0;
   function put(x, z) {
@@ -44,6 +44,7 @@ export function createRuts({ find, L, RX, RZ, WL, WR }) {
       out[1] = SOFT * 0.5 * (side(x2, z2, rx, rz) + side(x3, z3, rx, rz));
     },
     get here() { return H !== null; },
+    get gone() { return gone; },                   // (its file did not come: flat shale)
     async load() {
       try {
         const r = await fetch(`${import.meta.env.BASE_URL}data/riga/bake/speedway-ruts.bin`);
@@ -52,7 +53,7 @@ export function createRuts({ find, L, RX, RZ, WL, WR }) {
         if (new Uint8Array(b, 0, 1)[0] === 0x1f && b.byteLength !== ALONG * OUT) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         if (b.byteLength !== ALONG * OUT) throw new Error('not whole');
         H = new Uint8Array(b);
-      } catch (e) { console.warn('speedway-ruts.bin', e?.message || e); }
+      } catch (e) { gone = true; console.warn('speedway-ruts.bin', e?.message || e); }
       return true;
     },
   };

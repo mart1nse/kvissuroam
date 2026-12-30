@@ -3355,6 +3355,8 @@ the sources, the tools in order and the checks.
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
   `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
+- Its three tracks' glowing edges are SUPERMOTO's thin ones (30 Dec 2026, Martin; `THIN` in `src/race/race.js`, `SMALL` in `src/cities/riga.js`; `?smallhalo=0`): 0.45 m wide just inside the white line, 3 cm over the ground.
+  After a change to a border or the ground there: `node --import ./tools/draw-nothing.mjs tools/bik-halo-test.mjs` (dev server, two minutes) says how far over the drawn ground they lie. `createRxHalo` builds nothing until its `update` is called.
 - It has a look of its own inside Riga's (29 Dec 2026; Martin, with a line of sliders: "new defaults to bikernieki race track and a few hundred meters to each side of it ... leav rest of riga as is"): his line stands in
   `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN, and under STAR SILK but for what is that sky's own (`SILK_KEEPS`;
   `src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A

@@ -876,6 +876,8 @@ enough to make that happen at DRIVE.
   And no cover gives up while things are still coming in (30 Dec 2026; Martin's Xiaomi, Helsinki: "car was ... only wheels and walls were not there yet. Perhaps lose a bit more before?"): its cap runs on, 45 s at most, as long as what is
   left has changed in the last 5 s (`capFor` in `src/main.js`), and the player's own scan is waited for (`carWhole`). What was built under one never had its programs made there, in any city, for a slip in `src/warm.js`; now they are. A material
   first worn by something that comes later on the road says so as its city starts, `warm.soon(material, { shadows, bare, copies })`. `node tools/arrive-test.cjs [city=...]` (dev server, a minute) holds both on a slow phone.
+  After any change to a cover run it both ways, the city button's and `garage` (30 Dec 2026: every DRIVE into another city stood at LOADING for good, for a constant taken out and used once
+  more). A name defined nowhere fails on every pull request since (`tools/undefined-names.config.mjs`), and a start that stops shows TRY AGAIN.
 - What stands in the scene when a page starts (15 Dec 2026, the same pass at Rapla). What is built while the garage is
   up is in the scene at once, as at a jump, and on a computer a picture or a model of it that the garage's view never
   showed went to the graphics card in the drawing that first showed it, out on the road: at Rapla the bus shelters'

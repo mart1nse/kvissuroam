@@ -183,6 +183,11 @@ void main() {
   vec4 fine = vec4(0.0), wide = vec4(0.0), m1 = vec4(0.0), m2 = vec4(0.0), lo = vec4(9.0), hi = vec4(-9.0);
   float wf = 0.0, ww = 0.0, z = 1.0, zc = 1.0, zf = 0.0;
   ivec2 near = at;
+  #ifdef CARLIT
+  // (what stands as far off as the pixel's middle, apart from what stands before or behind it: at a leaf's edge the lamps light the one and not the other)
+  float own1 = 1.0 - texelFetch(tDepth, clamp(at, ivec2(0), end), 0).r, wo = 0.0;
+  vec3 fineOwn = vec3(0.0), wideOwn = vec3(0.0);
+  #endif
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     #ifdef FIVE
       if (i != 0 && j != 0) continue;
@@ -197,9 +202,15 @@ void main() {
     float zq = texelFetch(tDepth, q, 0).r;
     if (zq < z) { z = zq; near = q; }
     zf = max(zf, zq);
+    #ifdef CARLIT
+    if (1.0 - zq < 1.12 * own1 && own1 < 1.12 * (1.0 - zq)) { fineOwn += c.rgb * w; wideOwn += c.rgb * v; wo += v; }
+    #endif
     if (i == 0 && j == 0) zc = zq;
   }
   wide /= ww;
+  #ifdef CARLIT
+  wideOwn /= ww; wo /= ww;
+  #endif
   #ifdef CORNERS
   // The corner shade (src/corner.js) goes on the frame's own part before it is laid in, and on what bounds the kept part:
   // by the surface at the pixel's middle, less where it is lit (the shade is the sky's light missing, not the sun's)
@@ -211,7 +222,11 @@ void main() {
       #ifdef DEEP
       k += max(sh - 1.0, 0.0);      // (a worn edge: lighter)
       #endif
-      fine.rgb *= k; wide.rgb *= k; m1.xyz *= k; m2.xyz *= k * k; lo.xyz *= k; hi.xyz *= k;
+      fine.rgb *= k; wide.rgb *= k;
+      #ifdef CARLIT
+      fineOwn *= k; wideOwn *= k;
+      #endif
+      m1.xyz *= k; m2.xyz *= k * k; lo.xyz *= k; hi.xyz *= k;
     }
   }
   #endif
@@ -227,7 +242,11 @@ void main() {
   // the kept part, and the kept part is brought from the light it was kept in to the light of now (turned): the beams trail nothing behind them, and
   // a car's outline before the road it lights is as smooth as any (laid on at the end, it would hop from the one light to the other as the frame is set off)
   vec3 lit = vec3(0.0), litWas = vec3(0.0), glow = vec3(1.0), glowFar = vec3(1.0), turned = vec3(1.0);
-  bool rim = 1.0 - z >= 1.12 * (1.0 - zf);      // (an edge: what stands here and what lies far behind it are lit each their own way)
+  // An edge (rim): what stands here and what lies before or behind it are lit each their own way, and so is what of each is in this pixel (30 Dec 2026, Martin: "a lot of
+  // flickering in riga and finland ... when they shine on for insgtance rtrees"): lit all alike, the pale sky beside a leaf was as bright as if it hung there, a white rim
+  // round every leaf and trunk that came and went with the place the frame looked at.
+  bool rim = 1.0 - z >= 1.12 * (1.0 - zf) && wo < 0.999;
+  vec3 edgeLo = vec3(9.0), edgeHi = vec3(-9.0);      // (at an edge: the two as they are lit)
   float stone = 1.0, stoneWas = 1.0;            // (how much of their light this very stone of the road throws back, now and as it is in what is kept)
   if (zc < uBeams) {
     #ifdef LAMPLIT
@@ -239,12 +258,19 @@ void main() {
     vec4 ec = uInv * vec4(at2, zc * 2.0 - 1.0, 1.0);
     vec3 far = vec3(0.0), farWas;
     beamsAt(ec.xyz / ec.w, zc, lit, litWas);
-    if (rim && zf > zc && zf < uBeams) { vec4 ef = uInv * vec4(at2, zf * 2.0 - 1.0, 1.0); beamsAt(ef.xyz / ef.w, zf, far, farWas); }
+    float zo = own1 * 1.12 > 1.0 - z ? zf : z;      // (the other side's depth: behind, or before)
+    if (rim && zo < uBeams) { vec4 eo = uInv * vec4(at2, zo * 2.0 - 1.0, 1.0); beamsAt(eo.xyz / eo.w, zo, far, farWas); }
     if (max(max(lit.r, litWas.r), far.r) > 0.01) {      // (less is under half a step of eight bits)
-      vec3 l = max(wide.rgb * wide.rgb, 1e-5), bare = litBy(l, lampS, lampK, dim), own = ownLight(l) * shyOf(bare), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim), was3 = litBy(l, lampS + litWas * own, lampK + litWas.r, dim);
+      vec3 mine = rim ? wideOwn / wo : wide.rgb;
+      vec3 l = max(mine * mine, 1e-5), bare = litBy(l, lampS, lampK, dim), own = ownLight(l) * shyOf(bare), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim), was3 = litBy(l, lampS + litWas * own, lampK + litWas.r, dim);
       glow = min(sqrt(now3 / bare), 7.0); turned = sqrt(now3 / was3);
-      if (far.r > 0.01) glowFar = min(sqrt(litBy(l, lampS + far * own, lampK + far.r, dim) / bare), 7.0);
-      fine.rgb *= glow; wide.rgb *= glow;
+      if (rim) {
+        vec3 theirs = max((wide.rgb - wideOwn) / (1.0 - wo), 0.0), lo2 = max(theirs * theirs, 1e-5), bareO = litBy(lo2, lampS, lampK, dim), ownO = ownLight(lo2) * shyOf(bareO);
+        glowFar = min(sqrt(litBy(lo2, lampS + far * ownO, lampK + far.r, dim) / bareO), 7.0);
+        fine.rgb = fineOwn * glow + (fine.rgb - fineOwn) * glowFar; wide.rgb = wideOwn * glow + (wide.rgb - wideOwn) * glowFar;
+        edgeLo = min(toY(mine * glow), toY(theirs * glowFar)); edgeHi = max(toY(mine * glow), toY(theirs * glowFar));
+        turned = vec3(1.0);
+      } else { fine.rgb *= glow; wide.rgb *= glow; }
       #ifdef STONY
       // (ground lies flat, and the stones are this pixel's: taken off what is kept and laid on again at the end, they stay as sharp as they are)
       // Where the light is too faint for them to show they are not asked for
@@ -332,8 +358,7 @@ void main() {
   #ifdef CARLIT
   if (lit.r > 0.0 || glowFar.r > 1.0) {
     vec3 la = vec3(9.0), lb = vec3(-9.0);
-    boxIn(mid.xyz, half4.xyz, glow, la, lb);
-    if (rim) { boxIn(mid.xyz, half4.xyz, vec3(1.0), la, lb); boxIn(mid.xyz, half4.xyz, glowFar, la, lb); }
+    if (rim) { la = edgeLo - 0.5 * half4.xyz; lb = edgeHi + 0.5 * half4.xyz; } else boxIn(mid.xyz, half4.xyz, glow, la, lb);
     mid.xyz = 0.5 * (la + lb); half4.xyz = 0.5 * (lb - la);
   }
   #endif

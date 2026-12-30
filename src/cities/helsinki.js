@@ -32,11 +32,12 @@ export { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPac
 export { createLampLight } from '../lamplight.js';
 export { createCarLights, CAR_BEAMS, CAR_AIR } from '../cars/carlights.js';      // (and every driven car's lamps lit)
 export { createWorldLamps, WORLD_BEAMS } from '../cars/worldlamps.js';      // (and where their light goes on to: walls, windows, signs, shadows)
-export const CAR_WORLD = {}, CAR_BURN = 0.6;
+export const CAR_LAMPS = {};      // (the base as it stands, as dark as the sky's style is: src/cars/lampbase.js)
 export { createAmbience } from '../north/helair.js';
 export { createNorth, railMirror, NORTH_LOOK, NORTH_WATER, NORTH_WATER_GLSL, NORTH_WATER_BODY, LIVE_SKY } from '../north/index.js';
 // (the sky its pages open with, src/sky/styles.js; Martin, 25 Dec 2026: "Let's try adding ahvenisto northern lights look over all Finland, so Helsinki too")
 export const SKY_FIRST = 'AURORA';
+export { plainSky } from '../sky/plainsky.js';      // (the same sky on the light pages, by its colours alone)
 // (its woods' floor and the grass round it: src/world/trackwoods.js, `python3 tools/race/track-woods.py vantaa`)
 import { VANTAA_LAP as VK } from '../race/vantaalap.js';
 export const VANTAA_FLOOR = { name: 'vantaa', laps: [VK.pts], openNear: 30 };

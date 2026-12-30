@@ -24,6 +24,8 @@ might see the tre trunk from bottom all the way to the top, perhaps a for a few 
 perhaps?"): the same leaves and bark with sprays close round the stem on every side, more of them the higher up (`mantle` in `crown.py`; the spruce has twigs hanging across
 before its stem at every whorl). A third of the pines and half the spruces, each by its own place (`FULL` in `src/trees/index.js`), so one stands among others. 26 to 81 KB a file. The spruces right
 beside the Pirita-Kose road, whose boughs are cut short towards it (`byRoad`), are all made of the fuller one: their short side is the one a driver looks at.
+In Riga the plain pine itself is `pine-half` (24 in `kinds.js`; 30 Dec 2026, Martin, of the wood by Biķernieki: "just afew more branches and leaves covering the trun from half way up"): its own crown, 46 sprays close
+before the stem from 0.47 of the height (a phone 26) and a stem that thins inside the green (`slim`). It takes the plain one's place (`index.js`), so its far views and shadow follow by themselves and nothing more is on the card.
 
 17 to 19 are the **old ones** of the lime, the oak and the maple (Martin, 26 Dec 2026, of ideas for Hämeenlinna and Helsinki: "big old park trees"): the same leaves again on a tree a hundred years older, and
 its own wood. `oldwood.py` makes that in Blender: one skin over the stem, roots that run out over the ground, ribs up from them, burls, a hollow or two where a bough once was, the cracks of the

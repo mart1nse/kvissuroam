@@ -12,6 +12,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   past 58 KB of bytecode, leaves a ground photo or a big picture without its KTX2, grows a model's pictures, or adds a
   track to the perf check without its budget lines. Old code passes as it stood on 16 Dec (`tools/light-lint-baseline.json`);
   `--update` only with the reason in the commit, as for a budget.
+- No world falls back to the simple look to be lighter (Martin, 30 Dec 2026: "no world should revert pack to the simple look when potimizing things"). Whatever a page leaves out for a weak computer, an old phone, GRAPHICS LOW or
+  after a crash, it keeps its world's own sky, moon or sun, northern lights, haze and light, by a cheap form of them; what goes is how finely things are drawn. Weigh the cheap form beside what it replaces: as light or
+  lighter. `src/sky/plainsky.js` does it for the sky out of the city's own style ("The look on slower machines"); `node tools/plain-start-test.mjs` holds it.
 - `node --import ./tools/draw-nothing.mjs tools/cities-open-test.mjs` (dev server, some two minutes) before every PR that touches code more than one city runs, also when the change is "for Riga alone": it opens all
   seven cities' pages. On 30 Dec 2026 a change to Riga's sky stopped every Estonian city from starting, for all players, for the better part of an hour (their first sky style had no `great` list of its own).
 - Built while somebody drives: a generator in the work queue (`jobs.add(function* () {...}, 'name')`), the `built` flag
@@ -1119,6 +1122,9 @@ resources, even better if they take less"; of the ten "i think all are good idea
 - And there the damp picture of Rapla's laps and Audru's is painted into the light ground (`LEAN_DAMP` in terrain.js; `?leandamp=0`): puddles and damp tarmac that mirror that same environment, no measurable cost. No other city has it.
 - Where the corner shade's pass and the lamps' own light (`src/lamplight.js`) are not drawn, the houses' program does a little of both (`src/world/lowlight.js`; `?lowcorner=0`, `?lowlamps=0`): a broad shade at a wall's foot, on
   the ground beside it out of the ground's mask, and the nearest six lamps on the recipe houses' walls. No measurable cost, no picture, program or drawing. It shows under the northern lights, hardly in Estonia's bright evenings.
+- Every page without the new look's sky has its own world's by its colours alone (`src/sky/plainsky.js`; `?plainsky=0`; 30 Dec 2026; before, a light page in Finland stood under Estonia's pink evening): lines in the one sky's
+  program, worked out from the style in the city's `SKY_FIRST`, no picture, for what the old sky cost. What changes slowly over it is worked out at the sphere's corners: in the pixel it was twice as dear. A new city whose sky is
+  not Estonia's hands over `plainSky` beside `SKY_FIRST` and gets its line in `OWN` of `plain-start-test.mjs`.
 - Weighed and not built: one painted sky (the sky is 2 % of a frame), far streets as one piece (houses 3 to 6 %), sheets of sun rays on the laptops' page (they stood as torn patches before the crowns; phones have the real rays on every level).
   To judge an on and off pair here, wait 4 s after the switch: the picture built up over several frames still shows the one before.
 
@@ -2418,6 +2424,7 @@ and hitch free". In every city that has the richer look since 25 Dec 2026: `FIN_
   And a third of the pines and half the spruces have more leaves close before their stems, the most of them high up (`FULL` there, `mantle` in `tools/trees/crown.py`; Martin, 25 Dec 2026:
   "occasionally from more far away however you might see the tre trunk from bottom all the way to the top"), each by its own place, so one stands among others.
   The spruces cut short beside the Pirita-Kose road are all of that form: their stem stood in the driver's view as a line to the top.
+  In Riga the other pines have a lighter form of it, `pine-half` in the plain pine's own place (30 Dec 2026, Martin, at Biķernieki: "just afew more branches and leaves covering the trun from half way up"): no kind or picture more on the card.
 - The sun's rays made anew (`NEW_RAYS` in `src/city.js`, `src/rays/`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, whose CLOUD SUN RAYS and own strength on the mists do
   nothing here; the same day, Martin, of a yard in Helsinki whose rays began over a tree and ended half way down it: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under
   trees or near them I would like to see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air", "Make sure that sun angle and sun location in
@@ -3267,8 +3274,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - What goes along with a car at speed over the wet road left dark bands and steps of red behind it (the same day, his picture at 130 km/h): the street air's kept picture was read as if the road under the car went with it.
     Near a car it is read by the car's own way now (`uWasCar` in `src/streetair.js`), and the wet mirror's walk goes in steps of a hand's breadth through a car's box, or its lamps lie on the road as a cut-off strip.
     And water or road that reads the picture round the car is evened by the strength that picture was made with (`reflect.strength`), not by the slider's ("i think car mirroring also changed some parts of the orad mirrors").
-  And on a page without the new look, an old phone's by `src/lighter.js` (27 Dec 2026; Martin: "something can be added to the plain look there for old phones like iphone 13? rainbow for instance"): AFTER RAIN's colours, haze and light, heaps
-  of cloud and the rainbow (`src/world/riga/plainsky.js`; `?plainsky=0`), all lines in the one sky's program: no picture, no memory, the same frame time. What else such a page is to get costs as little, or it is what the phone died of. Its streets stay dry.
+  And on a page without the new look, an old phone's by `src/lighter.js` (27 Dec 2026; Martin: "something can be added to the plain look there for old phones like iphone 13? rainbow for instance"): the colours, haze and light of the sky its pages
+  open with (`src/sky/plainsky.js`, every city's since 30 Dec; under AFTER RAIN heaps of cloud and the rainbow too): no picture, no memory, the same frame time. What else such a page is to get costs as little, or it is what the phone died of. Its streets stay dry.
 - What drifts, steams and shines there (26 Dec 2026; Martin, of twenty things "that would add ambience, richness, fullness, interest, stunningness to the city": "Do, 1 2 3 4 5 8 9 ... 17 (BIG YES, try to add ato as
   many places as possible)", and of his picture of a narrow street after rain: "some kind of a dampness, mist flowing or haning around? Think of 5 ways"). One file makes it all, asks it once a frame and
   knows its sliders by name (`src/world/riga/ambience.js`; `?ambience=0`, `?air=0` without the street's air); AFTER RAIN has all of it, the other themes less (`look` in `src/sky/styles.js`):
@@ -3289,14 +3296,20 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - The cars' head lamps (29 Dec 2026; Martin: "in riga lets try a new sort of front lights ... lghts that interact with the world, create mirrorings on other places"; `src/cars/worldlamps.js`; `?worldlamps=0`
     Finland's lamps there; the look's `clworld` LAMPS ON THE WORLD). The beams are `carlights.js`'s; where their light goes on to is one pass at half the frame out of its depths, before the wet street's mirror, which
     reads it: up off the wet road onto walls and crowns, back from a street's windows, two shadows a post or parked car, the lamps in dark glass, signs and reflectors that answer. Which walls, posts and signs is asked
-    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so its `gain` is 12.
-    In Helsinki, Hämeenlinna and Rapla too since 30 Dec 2026 (Martin: "they look a m a z i n g", then "add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): `DARK` there, gain 5 and
-    Rapla's 4, a city's own figures in its `CAR_WORLD`. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`).
-    Rapla's head lamps are half as strong in all of it since that afternoon (`CAR_FRONT` in `src/cities/estonia.js`; he: "reduce the intensity of the lights anyway by 50% in rapla"); the red behind is not.
+    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so its light is 2.4 times the northern cities' (`lift`, below).
+    In Helsinki, Hämeenlinna and Rapla too since 30 Dec 2026 (Martin: "they look a m a z i n g", then "add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): the same light as they
+    are dark. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`).
+    Rapla's head lamps are half as strong in all of it since that afternoon (`front`, below; he: "reduce the intensity of the lights anyway by 50% in rapla"); the red behind is not.
     And a pass at half the frame reads the frame's depths by whole dots (`texelFetch` at twice its own pixel), never by shares of the screen: where the frame's height is odd the middle row looked right between two rows,
     which a real card takes for one, and a bright line lay flickering across the road before the car (the same day; `spotAt` there, `spot` in `src/lamplight.js`). No picture made on the test machine shows it. Some 1 % of a frame in each on the software card, Riga the same.
-    And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `CAR_BURN` in `src/cities/riga.js`, `burns` in `carlights.js`): a small white light in
-    each lamp and a glow that swells as the eye comes into its beam. 0.6 of that in the three others.
+    And at an edge (a leaf, a trunk or a wire before the sky) a pixel is two things, each lit by the light where it stands (30 Dec; he: "a lot of flickering in riga and finland ... when they shine on for insgtance rtrees";
+    `rim` in `src/temporal.js`): lit as one, the pale sky in it was lit as strongly as the leaf, a white rim that came and went. Any light laid on out of the frame's depths wants the same, and never asks leaves which way they face
+    (`rough` in `worldlamps.js`): that is another way in every frame. In a wood by Biķernieki a fifth of the pixels that jumped do now, as bright as before.
+    And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `burns` in `carlights.js`): a small white light in
+    each lamp and a glow that swells as the eye comes into its beam.
+    All of these lamps go by one base since 30 Dec 2026 (Martin: "lets think of abaseline value that is universal for all ... just a few parameters change here and there"): `src/cars/lampbase.js`, with `S` in `carlights.js`. A city says
+    in `CAR_LAMPS` of its `src/cities/<city>.js` only how `dark` it is, how much the light is to be raised to show there (`lift`: Riga 2.4, Finland 1, Rapla 0.8, 0 lit lamps alone), how strong its head lamps are (`front`: Rapla 0.5)
+    and whether it is `wet`. A wish for one city is one of those four figures; a wish for the look of the lamps is the base, and all cities get it. Never a fifth figure or an `if` on a city.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).

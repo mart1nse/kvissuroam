@@ -20,6 +20,8 @@
 //   --noshiftbov: no blow-off in the gap of an upshift on boost (shiftBlowOff), for a "before" clip.
 //   --drone: the camera where the drone view (C) puts it, 35-55 m up and back, and the space told how far
 //   off it is (setFar), as audio.js does.
+//   --by=<m>[,<m aside>,<m up>]: a camera left standing low beside the road that many metres on (the drone's, key 9;
+//   src/audio-ear.js), the car coming, going by and away; --by=... --noear: the same camera with the sound of before.
 //   --donut: full lock and full throttle, the engine bouncing off its limiter, a lift, and again.
 //   The room the revs add near the limiter (setRev) follows the shift sounds as audio.js does; --room=<er>,<rev>
 //   sets how much, after downshifts too (--room=0,0: none, the "before" clip).
@@ -61,6 +63,7 @@ const { SPIN_LEVEL, spinAmount } = await import('../src/audio.js').catch(() => (
 const TYRES = flag('tyres') ? Number(val('tyres') || SPIN_LEVEL || 0.05) : 0;
 const TURBO = flag('turbo') ? val('turbo') || 'new' : flag('shift') ? 'new' : null;
 const DRONE = !!flag('drone');
+const BY = val('by') ? val('by').split(',').map(Number) : null;
 const NOSHIFTBOV = !!flag('noshiftbov');   // no blow-off on upshifts (the "before" clip for 22 Nov)
 const SHIFT = flag('shift') ? val('shift') || 'new' : null;
 const { createShiftSound } = SHIFT === 'new' || DONUT || BURNOUT ? await import('../src/audio-shift.js') : {};
@@ -218,7 +221,7 @@ for (const id of ids) {
     let cutS = car.shiftCut ? 1 : 0;
     if (shs) { rpm = sh.rpm; if (sh.throttle !== undefined) { thr = sh.throttle; cutS = sh.shift ? 1 : 0; } }
     core.set({ rpm, throttle: thr, boost: car.boost || 0, shaft: car.shaft || 0, on: 1, redline: spec.engine.redline, idle: spec.engine.idle, cut: car.revCut > 0 ? 1 : 0, shift: cutS, blip: sh.blip, crackle: sh.crackle, over: sh.over, bark: sh.bark, yank: sh.yank || 0, yankId: sh.yankId || 0, yankTight: sh.yankTight || 0,
-      growl: DRONE || !chaseBack ? 0 : chaseBack(Math.hypot(camDist, 2.35)) });
+      growl: DRONE || BY || !chaseBack ? 0 : chaseBack(Math.hypot(camDist, 2.35)) });
     core.process(buf);
     mono.set(buf.subarray(0, Math.min(BLOCK, total - i)), i);
     const v = Math.hypot(car.vx, car.vy);
@@ -254,7 +257,10 @@ for (const id of ids) {
       camYaw += d * (1 - Math.exp(-(3 + v * 0.08) / FPS));
       camDist += (6.4 + Math.min(v, 55) * 0.035 + Math.min(v, 70) * 0.075 - camDist) * (1 - Math.exp(-5 / FPS));
       const cx = Math.sin(camYaw), cz = -Math.cos(camYaw);
-      if (DRONE) {
+      if (BY) {
+        const q = along(BY[0]), a = BY[1] ?? 4, qc = Math.cos(q.yaw), qs = Math.sin(q.yaw);
+        poses.push(p.x, p.z, p.yaw, q.x + qc * a, BY[2] ?? 1.1, q.z + qs * a, -qc, -qs);       // (looking back at where it comes from)
+      } else if (DRONE) {
         // (main.js: the drone turns with the travel direction, slowly, and rises and drops back with speed)
         if (droneYaw === null) droneYaw = p.yaw;
         let dd = p.yaw - droneYaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
@@ -303,7 +309,7 @@ for (const id of ids) {
     for (let k = 0; k < TY.length; k += 10) { pk = Math.max(pk, TY[k + 4]); if (TY[k + 4] > TYRES * 0.5) on++; }
     console.log(`  wheelspin: peak gain ${pk.toFixed(3)}, over half for ${(on / FPS).toFixed(1)} s`);
   }
-  const stats = await page.evaluate(async ({ SR, T, FPS, x0, z0, nx, nz, MIX, TB, SEV, SP, RM, TY, SQ }) => {
+  const stats = await page.evaluate(async ({ SR, T, FPS, x0, z0, nx, nz, MIX, TB, SEV, SP, RM, TY, SQ, EAR, BYE }) => {
     const { createSpace, chaseBack } = await import('/src/audio-space.js');
     const get = async (u) => new Float32Array(await (await fetch(u)).arrayBuffer());
     const mono = await get('/__in/mono'), poses = await get('/__in/poses'), grid = await get('/__in/grid'), trees = await get('/__in/trees');
@@ -315,7 +321,7 @@ for (const id of ids) {
       return (grid[i] * (1 - fx) + grid[i + 1] * fx) * (1 - fz) + (grid[i + nx] * (1 - fx) + grid[i + nx + 1] * fx) * fz;
     };
     const world = {
-      sdfAt: at,
+      sdfAt: at, heightAt: () => 0,
       sdfGrad(x, z, o) { const e = 0.35, gx = at(x + e, z) - at(x - e, z), gz = at(x, z + e) - at(x, z - e), l = Math.hypot(gx, gz); o[0] = l > 1e-6 ? gx / l : 0; o[1] = l > 1e-6 ? gz / l : 0; return o; },
       // (the map's trees, as world.treesNear gives them: a sector whose trees are [x, y, z, ...] in sixes)
       treesNear(x, z, reach, fn) {
@@ -440,12 +446,13 @@ for (const id of ids) {
       cam.matrixWorld.elements[0] = poses[o + 6]; cam.matrixWorld.elements[1] = 0; cam.matrixWorld.elements[2] = poses[o + 7];
       const cd = Math.hypot(cam.position.x - car.x, cam.position.y - car.y, cam.position.z - car.z);
       space.setFar?.(Math.min(1, Math.max(0, (cd - 16) / 16)));
+      if (EAR) space.listen(1, world, car, cam);
       // (and the chase camera dropping back with speed, as audio.js does)
-      if (chaseBack) space.setBack?.(chaseBack(cd));
+      if (chaseBack && !BYE) space.setBack?.(chaseBack(cd));
       // (and the room the revs add near the limiter, as audio.js does)
       if (RM.length > 3 * k + 2) space.setRev?.(RM[3 * k], RM[3 * k + 1], RM[3 * k + 2]);
       const built = space.update(world, car, cam, 1 / FPS);
-      if (k % 60 === 0) log.push(`${(k / FPS).toFixed(0)} s built ${built.toFixed(2)} tail ${space.tail.toFixed(2)} walls ${space.taps.map((t) => (t.d > 0 ? t.d.toFixed(0) : '-')).join(' ')}${space.wood !== undefined ? ` wood ${space.wood.toFixed(2)}` : ''}`);
+      if (k % 60 === 0) log.push(`${EAR ? `${space.ear.d.toFixed(0)} m x${space.ear.level.toFixed(2)} ${space.ear.air.toFixed(0)} Hz hid ${space.ear.hidden.toFixed(2)} ` : ''}${(k / FPS).toFixed(0)} s built ${built.toFixed(2)} tail ${space.tail.toFixed(2)} walls ${space.taps.map((t) => (t.d > 0 ? t.d.toFixed(0) : '-')).join(' ')}${space.wood !== undefined ? ` wood ${space.wood.toFixed(2)}` : ''}`);
     };
     step(0);
     for (let k = 1; k < n; k++) {
@@ -460,7 +467,7 @@ for (const id of ids) {
     const outb = new Float32Array(L.length * 2); outb.set(L, 0); outb.set(R, L.length);
     await fetch('/__out', { method: 'POST', body: outb });
     return { ms, log };
-  }, { SR, T, FPS, x0, z0, nx, nz, MIX, TY, SQ: { gv: GV, surf: SURF, gravel: Number(val('gravel') ?? 1), rumble: Number(val('rumble') ?? 1), squeal: Number(val('squeal') ?? 1), real: flag('real') ? Number(val('real') || 1) : 0, mass: Number(val('mass') || spec.mass) }, TB: TURBO && tb ? { old: TURBO === 'old', wh: tWh, ev: tEv, bov: tb.bov } : null, SEV: sEv, SP: sPunch, RM });
+  }, { SR, T, FPS, x0, z0, nx, nz, MIX, TY, SQ: { gv: GV, surf: SURF, gravel: Number(val('gravel') ?? 1), rumble: Number(val('rumble') ?? 1), squeal: Number(val('squeal') ?? 1), real: flag('real') ? Number(val('real') || 1) : 0, mass: Number(val('mass') || spec.mass) }, TB: TURBO && tb ? { old: TURBO === 'old', wh: tWh, ev: tEv, bov: tb.bov } : null, SEV: sEv, SP: sPunch, RM, EAR: !!BY && !flag('noear'), BYE: !!BY });
   await page.close();
   const ob = server.files.get('/__out'), all = new Float32Array(ob.buffer, ob.byteOffset, ob.length / 4);
   const L = all.subarray(0, all.length / 2), R = all.subarray(all.length / 2);

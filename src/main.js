@@ -7923,9 +7923,9 @@ function frame(ts) {
   if (mode === 'drive') hud.needle(hc, dt);
   showPedals();
   rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff, runThrust);
-  audio.update(car, mode === 'drive' && !bigmap.isOpen && !watch?.active && !(drone?.away > 150));      // (the drone far off: its own engine is not heard)
+  audio.update(car, mode === 'drive' && !bigmap.isOpen && !watch?.active);
   audio.updateRemotes(mp.remotes(), camera, mode === 'drive' && !bigmap.isOpen);
-  audio.updateSpace(around(car), car, camera, dt, mode === 'drive' && !bigmap.isOpen && !watch?.active);
+  audio.updateSpace(around(car), car, camera, dt, mode === 'drive' && !bigmap.isOpen && !watch?.active, drone ? drone.ears : 0);
 
   if (CALM) calmFrame();                         // (a phone's graphics programs, a few at a time)
   if (photos?.update(camera, dt)) {

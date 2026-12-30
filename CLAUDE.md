@@ -3007,7 +3007,8 @@ ground and the neon; the look's `rooms` LIT WINDOWS and `wear` WORN WALLS). `too
 - A room is a tile of one picture read in the window's own pixel, along the eye's way: no shape, piece or program more for a window, whichever it is. A new kind of house or glass asks
   `roomBehind`; which window is lit, and when it goes on or off, is worked out from its number and the clock (`roomLit`), the same in the wall's program, the light on the ground and the script.
 - No glass in the plane of another face (26 Dec 2026, Martin: "some windows flickering"): each pane has its own room, so two in one plane flicker. After a landmark's bake, any city's: `node
-  tools/coplanar.mjs public/data/<city>/bake [name]`, a few seconds. And a window keeps its light for 10 to 40 minutes, or a long house blinks.
+  tools/coplanar.mjs public/data/<city>/bake [name]`, a few seconds. The parts set on houses (`timber`, `houseparts`) keep a corner in steps of 5 mm: what lies on another
+  face there stands 5 mm off it at least (30 Dec: the wooden houses' doors, their panes 2 mm off, flickered). And a window keeps its light for 10 to 40 minutes, or a long house blinks.
 - Light on the ground is never a real light: sheets laid on what is there (`src/world/alive.js`), one shape for all of them, filled in the queue as the car goes. What throws some says so in a list
   (`GLOW` among a house's parts, `LIT_PLACES` for a landmark's shops and a wall's lamp), never by a mesh of its own. A home's pane is dim, a shop's warm: his "not too dramatic".
 - Colours of light are given as the screen shows them and blended there (the frame is 8 bits a colour as shown), so a figure worked out in linear light comes out pale.

@@ -3951,7 +3951,7 @@ async function boot() {
   }
   showTyres();
   raceMode = createRaceMode({
-    // (Riga's races: three laps of Biķernieki's rallycross; Martin, 27 Dec 2026: "shift the race part of bikernieki to this smaller track")
+    // (Riga's races: one lap of Biķernieki's rallycross; Martin, 27 Dec 2026: "shift the race part of bikernieki to this smaller track")
     ...(RIGA ? { course: BIKRX_LAP, laps: BIKRX_LAPS, lapBox: 'rxlap' } : {}),
     mp, track: RIGA ? createTrack(BIKRX_LAP) : race.track, cars: CARS, isTouch, toast: (t, ms) => hud.toast(t, ms), chime: (k) => audio.chime?.(k), fanfare: () => audio.fanfare?.(),
     // (put on Toomemägi's grid from the Raadi stage: the circuit's road tyres, as the TOOMEMÄGI button would)

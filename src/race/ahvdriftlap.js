@@ -18,6 +18,10 @@
 // clipping the rear in the outside barrier ... so you can just get away with a few brushes there") by the course while no timed lap
 // runs: a lap's walls and rails are as hard as they were, the circuit's and the rallycross's alike. On the run that was asked for they give
 // beside the lap's clock too, but only sideways, and the first that does ends that lap without a word: no lap is ever driven against a soft wall.
+// And on a lap that has plainly become a run (30 Dec 2026; he, of the flick down from the first bend: "when I go into the wall slightly with the rear when
+// drifting it wants to bog down into the wall": the lap's clock was on beside his slide, and that wall takes the speed of whoever leans on it, 85 km/h to 47 in a
+// second): DRIFTED s sideways since the first bend, and AT_ANGLE degrees now. The wall that gives ends that lap too, without a word. They stay soft for
+// FLICK s after the slide, as the tail comes round from one side to the other.
 //
 // The box is the drift pill of KART and Vantaa's kart track (src/race/drifthud.js: the points, the combo and its line, the angle, the
 // points at stake at the bottom, the light under the car, the marks that fly up, the soft sounds) with the nine zones under it, each
@@ -40,6 +44,7 @@ const KEY = 'kvissuroam.driftRuns.hameenlinna', KEPT = 60;
 const STAY = 14, STAY_OVER = 5;           // s the box stays after a finish, after a run that ended early
 const SHOW = 0.6;                         // s into the slide before the box shows to somebody who did not ask for a run
 const HELD = 0.5;                         // s sideways before it shows beside a timed lap's clock: a twitch on the way through opens nothing
+const DRIFTED = 1, AT_ANGLE = 20, FLICK = 0.8;     // (see the head)
 const BY_CONE = 'THE SLIDE BEGINS BY THE CONE';
 const SIGN = [290, 580];                  // m along it: from the first bend's end to just before the roads part, the sign over them shows
 const FORK = 625;                         // m along the course: a lap past it has gone on along the circuit
@@ -70,7 +75,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   const best = driftBest(box.querySelector('.ldr')), lights = createZoneLights(scene, world);
   let shown = false, armed = false, asked = false, prev = null, prevT = 0, clock = 0, carT = null, until = 0, farT = 0, slidT = 0, told = false, dims = null, hold = 2, carWas = null, nextWas = -2, judged = -1, judgedAt = 0, note = null, top = null, me = '';
   let lostN = 0, bankedN = 0, loss = '';          // (since the last frame: points lost, made safe, and what went wrong)
-  let ended = 0, stood = 0, beside = false, alone = false, held = 0, into = 0;       // (ended: the last run's points while they stand; stood: 1 finished, 2 over; held: s of this run sideways; into: m along the loop with no lap on)
+  let ended = 0, stood = 0, beside = false, alone = false, held = 0, sideT = -9, into = 0;       // (ended: the last run's points while they stand; stood: 1 finished, 2 over; held: s of this run sideways; into: m along the loop with no lap on)
   const tyT = { road: 0, gravel: 0 }, inpT = {};
   const at = { s: 0, off: 0, i: 0, d: 0 }, turned = otherTurn();
   // (the pill's own view of the run: what goes on stands still once the run has ended)
@@ -101,7 +106,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
   }
   const fresh = () => { for (let k = 0; k < ZONES.length; k++) cellPut(k, -1); lights.fresh(); elP.textContent = ''; judged = -1; ended = 0; stood = 0; };
   fresh();
-  const giveUp = () => { if (told) onMark('x', 0); told = false; held = 0; rec.cancel(); J.reset(); events.length = 0; };
+  const giveUp = () => { if (told) onMark('x', 0); told = false; held = 0; sideT = -9; rec.cancel(); J.reset(); events.length = 0; };
   // off onto another road, or into a race: whatever was on is gone, its box with it
   const away = () => { giveUp(); armed = asked = false; until = 0; stood = 0; into = 0; turned.reset(); };
 
@@ -151,7 +156,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
       if (world.softWalls && race.running && car.gaveAt > t0) race.cancel('', false, 'off', true);
       // (THRUST is no part of a timed lap: the clocks beside the run are over with its first breath)
       if (armed && car.thrustN > 0) lapsOff(asked);
-      world.softWalls = near && farT < 1 && (!race.running || (asked && J.on && J.live));
+      world.softWalls = near && farT < 1 && (!race.running || (J.on && clock - sideT < FLICK));
       if (!near) { if (J.on || rec.on) giveUp(); farT = 9; }
       else {
         const s0 = at.s, was = prev;
@@ -206,7 +211,7 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
       if (farT > FAR_S) { armed = asked = false; into = 0; }
       if (until && clock > until) { until = 0; if (!armed) stood = 0; else if (!J.on) { J.reset(); fresh(); say(BY_CONE); } }
       // ---- the box
-      if (J.on && J.live) held += Math.min(0.1, dt);
+      if (J.on && J.live) { held += Math.min(0.1, dt); if (asked || (held > DRIFTED && Math.abs(J.angle) >= AT_ANGLE)) sideT = clock; }
       const want = armed || !!until || (J.on && (held > HELD || (!race.running && clock - slidT > SHOW)));
       if (want && race.running !== beside) { beside = race.running; panel.classList.toggle('lapping', beside); }
       if (want !== shown) { shown = want; panel.classList.toggle('run', want); if (want) best(runs.map((r) => ({ drift: r.pts })), top, me); }

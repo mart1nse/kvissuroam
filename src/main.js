@@ -3117,7 +3117,7 @@ async function boot() {
   // Helsinki's: the lift up the Olympic Stadium's tower and the jump off it (src/world/hel/stadiontower.js)
   stadiumTower = HEL && HEL_PREVIEW ? createStadiumTower(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin) }) : null;
   tower = teletorn || stadiumTower;
-  piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
+  piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch, busy: () => !!velo?.running }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
   rocca = TALLINN ? createRocca(scene, world, { shadows: !isTouch }) : null; // the open-air museum at Rocca al Mare (src/world/tln/rocca.js)
   oleviste = TALLINN ? createOleviste(scene, world, { shadows: !isTouch }) : null; // Oleviste's spire (src/world/tln/oleviste.js)
@@ -4587,6 +4587,8 @@ function raceOf({ city, gid }) {
   return !!drag?.pairs?.some((p) => p[0]?.run && p[1]?.run && p.map((l) => l.name).join() !== over);
 }
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
+// (a computer on the lowest graphics because it can do no more: not GRAPHICS LOW picked by hand, nor a browser that draws in software; ?lownote=1 shows it)
+function lowNow() { return params.get('lownote') === '1' || (!isTouch && !chipGpu.software && gfx.mode === 'auto' && !navigator.webdriver && (!!xlow || gfx.level <= 1)); }
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone, calm: IOS || smallPhone,
@@ -4595,7 +4597,7 @@ function mapGarage({ createGarageMap }) {
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
     // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)
     onPlace: (p, gid) => { if (!p) { pick(gmTrack); return; } pick({ place: p }); board.pick(p.city, gid); layoutMenu(); },
-    fresh: () => !!gmPick || !drivenOnce });
+    fresh: () => !!gmPick || !drivenOnce, low: lowNow });
   // (a page come from another city goes straight onto the road: its garage sleeps until it is opened)
   if (arrival || mode === 'drive') { gmap.sleep(); gmap.rest(); }
 }

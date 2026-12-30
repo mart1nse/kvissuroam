@@ -1073,6 +1073,9 @@ drawn, whatever each holds. For every city:
   And what draws the scene once more in a frame (the car's look round, the water's mirror) waits for a frame with room for it, 20 and 8 frames at most (`createTurn` there,
   `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
+- What the player's own car still needs once its scan is there (its contact shading, its wheel wells) is worked out while its programs are being built, before the scan is shown (`put` in `src/cars/models/glbbody.js`; 30 Dec 2026, Martin's
+  T440s in Toomemägi's first corner: "a few very long hitches", 133 and 100 ms of "scanned car body"): Windows builds them for longer than DRIVE's bar waits, and whatever comes after that wait is done on the road.
+  The garage says in small words over DRIVE that the graphics are turned well down there (`src/garagemap/lownote.js`; `?lownote=1`): computers alone, never for LOW picked by hand.
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
 - Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, 30 frames a second, every frame prepared whole; a part of the perf check,
   `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for

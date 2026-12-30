@@ -57,6 +57,12 @@ export const RX_PART_S = 5;
 export const RX_MIN = 30000;
 export const RX_HOUR = 120;
 export const RX_MAX = 20000;
+// The Biķernieki speedway (Riga, track 'speed'; Martin 30 Dec 2026: "does it log laps too? make it record them perhaps"): as the
+// rallycross's, every lap's drive and the laps given up, to Riga's lobby marked 'speed' (GET /api/lines?city=riga&track=speed;
+// `CITY=riga TRACK=speed node tools/race/lap-lines.mjs fetch`). A lap is some 30 s, 6 to 10 KB. false ends it.
+export const LINE_SPEED = true;
+export const SPEED_HOUR = 300;
+export const SPEED_MAX = 20000;
 // Rapla's kart track (behind ?rapla=1; Martin 13 Dec 2026: "oh start logging the line too"): as the Audru circuit's, every
 // lap's drive, kept on the board or not, and the laps given up, to Rapla's own lobby (GET /api/lines?city=rapla;
 // `CITY=rapla node tools/race/lap-lines.mjs fetch`), from stealth pages and in the hidden cars too. A lap there is 35 to
@@ -79,7 +85,7 @@ export const lineAll = (city) => (city === 'tallinn' ? LINE_TALLINN : city === '
 export const partS = (city) => (city === 'rapla' ? RAPLA_PART_S : PART_S);
 export const lineHour = (city) => (city === 'rapla' ? RAPLA_HOUR : 20);
 export const partHour = (city) => (city === 'rapla' ? RAPLA_HOUR : PART_HOUR);
-export const lineStealth = (city) => city === 'parnu' || city === 'rapla';
+export const lineStealth = (city) => city === 'parnu' || city === 'rapla' || city === 'riga';
 // Drag launches at Ülenurme (Martin 2 Dec 2026: "start logging drag tire marks"): every run from the clutch drop
 // to the finish (or where it ended) goes as a replay-packed drive to Tartu's lobby (table drag_lines, GET
 // /api/draglines), DRAG_HOUR an hour from an address, at most DRAG_MAX kept; for laying the launches' rubber from later

@@ -3318,6 +3318,8 @@ implement everything without asking". `?riga=1&city=riga`, the BIKERNIEKI button
 the sources, the tools in order and the checks.
 - The High Speed Ring, 3,654 m, clockwise, as both recordings drive it; its edges, heights and tilts are the laser flight's (6.5 % in the long rights by the forest).
   They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
+- Ground beside the lap that costs nothing, mostly out to behind the fences (30 Dec 2026, Martin's yellow lines on a picture from above): `src/race/bikrelax.js`, read by the page, the races, the server and the hidden gates as Ahvenisto's
+  `ahvrelax.js`. A line is changed there alone, then `node tools/bikernieki-limits-test.mjs` (`page` for the page's lap timer) and `node tools/race/pace-geometric.mjs bikernieki`.
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
 - What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on
@@ -3340,6 +3342,8 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - A timed lap of the circuit starts on a clean road (29 Dec 2026, Martin; Audru too): `sweepTyres` in `src/cars/tyrewall.js` takes loose tyres and shoved stacks off it as the clock starts. Another circuit that shares
   its road with a rallycross says so where main.js calls it.
 - What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
+- Its limit runs behind the barriers all the way round, with his run-off areas (30 Dec 2026, Martin: "move the line behind the fence/barrier everywhere"): `src/race/bikrxrelax.js`. With a barrier moved its line moves too; then
+  `node tools/tapa-cuts-test.mjs track=bikrx part=1/4` to `4/4` side by side (a minute): no short cut over it pays.
 - It crosses the circuit's start line the other way, so nothing asks which track is meant: the way the car looks says it (`bikRxWay` in `src/race/bikrxrules.js`). Nothing solid of it may stand on the circuit's road.
 - Online races in Riga are one lap of it (30 Dec 2026, Martin) (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
 - Its tyre banks and the tyre walls outside its bends give under a car (29 Dec 2026; Martin: "soft so they compress a little", "a bit like the ahvenisto soft walls but perhaps not that

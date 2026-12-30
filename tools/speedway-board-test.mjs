@@ -31,13 +31,14 @@ check(room.city === 'riga', "Riga's room knows its city", room.city);
 room.lapClock = () => '';
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const posted = [], replays = [], answers = [], ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+const posted = [], replays = [], lines = [], answers = [], ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
 await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('kvissuroam.name', 'Robot'); sessionStorage.setItem('seeded', '1'); } });
 await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
 const ask = async (path, method, body, ip) => { const res = await room.fetch(new Request(`https://www.linnaring.com${path}`, { method, body, headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip } })); return [res.status, await res.text()]; };
 await ctx.route('**/api/**', async (r) => {
   const u = new URL(r.request().url()), q = u.pathname, post = r.request().method() === 'POST', riga = u.searchParams.get('city') === 'riga';
   if (q === '/api/lap') posted.push(...(r.request().postDataJSON()?.laps || []));
+  if (q === '/api/line') { lines.push(r.request().postDataJSON()); const [status, body] = await ask(`${q}${u.search}`, 'POST', r.request().postData(), '10.1.2.7'); lines.at(-1).got = status; return r.fulfill({ status, contentType: 'application/json', body }); }
   if (q === '/api/replay' && post) replays.push(r.request().postDataJSON());
   // (a ticket from ten minutes back, signed by the room: the robot drives its lap in a few seconds of the clock)
   if (q === '/api/ticket' && riga) { const s = `${(Date.now() - 600000).toString(36)}.0123456789abcdef`; return r.fulfill({ json: { key: `${s}.${await room.sign(s)}` } }); }
@@ -54,7 +55,7 @@ await ctx.route('**/api/**', async (r) => {
 });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto(`http://127.0.0.1:${arg('port', '5198')}/?drive&nointro&riga=1&city=riga&linelog=0&q=low`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg('port', '5198')}/?drive&nointro&riga=1&city=riga&linelog=1&q=low`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car && window.__game.mode === 'drive', null, { timeout: 300000 });
 await p.waitForTimeout(6000);
 // (a lap robot as tools/speedway-test.mjs has, over the line once more for the drive's end)
@@ -85,6 +86,8 @@ const kept = () => db.prepare("SELECT name, car, ms, splits, cp, hold FROM laps"
 const rep = answers.filter((a) => a.startsWith('/api/replay'));
 check(answers.some((a) => /^\/api\/lap 200/.test(a)), "Riga's room takes the lap", answers.filter((a) => a.startsWith('/api/lap')).join(' | '));
 check(replays.length >= 1 && rep.length >= 1 && rep.every((a) => /replay 200/.test(a)), "the record's drive passes the room's gates, car check and limits", rep.join(' | ') || 'none sent');
+for (let t = 0; t < 40 && !lines[0]?.got; t++) await p.waitForTimeout(500);
+check(lines.length >= 1 && lines.every((x) => x.track === 'speed' && x.got === 200) && !lines[0].part && lines[0].ms === laps[0].ms, "the lap's drive is logged for the worn line", lines.map((x) => `${x.track} ${x.ms} ${x.part || ''} ${x.got}`).join(' | ') || 'none sent');
 if (l) {
   const now = new Date().toISOString();
   sql.exec('DELETE FROM laps');

@@ -23,6 +23,8 @@ export function createSpeedTrack({ race, mp, raceMode, audio, stats, driving, ca
   const lap = createRxLap({
     rules: SPEED_RX, track: SPEED_TRACK, names: { lg: 'SPEEDWAY', sm: 'SW' }, key: 'kvissuroam.speedLaps.riga', own: here,
     rec: createRecorder(mp.pose),
+    // (every lap's drive and the laps given up, for its worn line later: src/race/laplines.js LINE_SPEED)
+    onPart: (trace, kind, id) => mp.sendRxLine(trace, id, { part: kind, track: SPEED_TRACK }),
     onSplit: (t, rec, fin) => mp.lapTell(fin ? 'f' : 'c', t * 1000, rec != null ? rec * 1000 : null),
     canStart: () => driving() && !raceMode()?.ghost && !raceMode()?.holding,
     hidden: () => !!race.running,
@@ -30,6 +32,7 @@ export function createSpeedTrack({ race, mp, raceMode, audio, stats, driving, ca
       timedOn(SPEED_TRACK);
       stats.short(SPEED_TRACK, 'finish', l.car);
       mp.lapMark('f', l.ms - (l.pen || 0) * 1000);
+      if (info.trace) mp.sendRxLine(info.trace, l.car, { ms: l.ms, pen: l.pen || 0, track: SPEED_TRACK });
       if ((info.send || info.record) && !l.loop) mp.submitLap({ ...l, cp: l.splits ? CPS.join(',') : undefined }, info.trace);
       const m = raceMode();
       if (m && !m.ghost) m.lap(l, { rec: info.record, prev: info.prev, own: info.mine });

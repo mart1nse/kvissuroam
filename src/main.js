@@ -1,6 +1,7 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
 import { createRichFlip, herePose } from './richflip.js';
-import { NEW_IPHONE, IPHONE, IOS } from './iphone.js';
+import { GAVE_WAY, highBad, highFrame, highPicked } from './highword.js';
+import { NEW_IPHONE, IPHONE, IOS, goPage } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
 import { EARLY, watchEarly } from './early.js';
 import { LIGHTER, PAGES, wholeLook } from './lighter.js';
@@ -415,8 +416,10 @@ try {
 } catch { /* no BroadcastChannel: say nothing */ }
 // (a page asked to think it has such a chip, `?chip=`, takes that chip's page also where the drawing is done in software: a test machine's, tools/freeze-profile.cjs `laptop`)
 const chipGpu = CHIP ? { ...gpu, software: false } : gpu;
+// (HIGH picked by hand has the whole game, not the light setups below: src/highword.js)
+const highSaid = !isTouch && !PLAIN_WHY && !gpu.software && stored('kvissuroam.gfx') === 'high';
 const xlow = isTouch || params.get('xlow') === '0' ? '' : params.has('xlow') ? 'asked for with ?xlow'
-  : navigator.webdriver && !CHIP ? '' : weakDesktop(chipGpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
+  : highSaid || (navigator.webdriver && !CHIP) ? '' : weakDesktop(chipGpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
 if (xlow) {
   Object.assign(quality, { terrainStride: 2, tileRadius: 380, treeShadows: false, thinTrees: true, anisotropy: 4, xTiles: false, roadTex: 512 });
   console.info('Extra low (simple ground, no edge smoothing):', xlow);
@@ -1915,7 +1918,7 @@ gfx.onChange(() => { dynres?.reset(); spotSharp?.forget(); });
 // on any computer, ?lite=0 turns it off. (Test runs draw without a graphics card: they stay full.)
 const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1; };
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
-  : navigator.webdriver ? '' : weakDesktop(chipGpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
+  : highSaid || navigator.webdriver ? '' : weakDesktop(chipGpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;
 // What a small graphics chip reads less of, for the visit (src/chips.js says which kind it is).
 function forSmallChip() {
@@ -1947,7 +1950,7 @@ watchEarly(() => mode === 'drive');
 // was (src/gfxloss.js). Nothing of it runs in a frame.
 gfxLoss.watch(canvas, {
   // (a computer's card lost while on screen: the page that loads again, and every one after, has the plain look)
-  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && (RICH_TOWN || LEAN)) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
+  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible') { highBad('lost'); if (RICH_TOWN || LEAN) markPlain('graphics lost'); } stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
   clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures, city: CITY, bar: $('#loadbar')?.style.width, p: renderer.info.programs?.length || 0, making: (calm?.doing || '').slice(0, 80), drawing: careful?.doing.slice(0, 260) || '', slow: careful?.slowest || '', less: LIGHTER, card: String(gpu.renderer || '').slice(0, 90), warm: warm < WARM_FRAMES ? warm : 0 }),
@@ -2393,7 +2396,7 @@ const DRAG_CALL = !TARTU && !DRAG && params.get('drag') !== '0';
 // (here after a yes to a challenge from the other city: its key, said to the room on arrival; out of the address so a
 // reload does not say it again)
 let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
-if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
+if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); window.history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
 let drone = null;                // the drone flown from the car (src/drone.js)
 let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
@@ -4790,6 +4793,7 @@ function startDriving(forced) {
   mode = 'drive';
   stats.drive();
   if (HERE) setTimeout(hereDrop, 0);
+  sayHighGave();
   driveT = performance.now();
   // the track picked on the start screen: DRIVE starts there. With Raadi picked always, unless the
   // car is at Raadi already (the line under DRIVE says RAADI; Martin 23 Nov: H, then the menu, then DRIVE stayed
@@ -5405,7 +5409,7 @@ function place(pose, keep = false) {
   ways?.put(keep ? 'same' : '');
   if (!keep) { veloAt = -1e9; veloRedo = false; }  // (H goes back to the velodrome only from a drive that was on it; R keeps it)
   watch?.stop();                                   // (put somewhere: back in your own car)
-  drone?.land(true);
+  if (!(keep && drone?.stays)) drone?.land(true);  // (R with the camera left standing: it goes on standing)
   recNote.hide();                                  // (and the other city's record pill goes)
   const moved = Math.hypot(car.x - pose.x, car.z - pose.z);
   placedAt = performance.now();
@@ -6031,6 +6035,8 @@ let HERE = herePose();
 function hereDrop() {
   const h = HERE;
   HERE = null;
+  // (once: a page loaded again later opens as ever. The page RICH · ON / OFF turns over keeps it)
+  if (!params.has('rich')) try { const u = new URL(location.href); u.searchParams.delete('here'); window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash); } catch { /* stays */ }
   if (h) dropAt(h.x, h.z, { x: h.x, z: h.z, yaw: h.yaw, name: 'SAME SPOT' });
 }
 async function dropAt(x, z, at = null) {
@@ -6370,6 +6376,7 @@ function showGfx(force) {
   if (!force && now - gfxShown < 500) return;
   gfxShown = now;
   for (const b of $('#opt-gfx').children) b.classList.toggle('on', b.dataset.gfx === gfx.mode);
+  showWhole();
   for (const b of $('#opt-pace').children) { b.classList.toggle('on', b.dataset.pace === steadyPace.choice); b.classList.toggle('hidden', !steadyPace.can(b.dataset.pace)); }
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
@@ -6385,12 +6392,39 @@ document.getElementById('opt-pace').addEventListener('click', (e) => {
   showGfx(true);
   hud.toast(`FRAME RATE ${b.dataset.pace === 'auto' || b.dataset.pace === 'full' ? b.dataset.pace.toUpperCase() : `${steadyPace.even(b.dataset.pace) ? 'STEADY' : 'AT MOST'} ${b.dataset.pace}`}`, 1600);
 });
+// HIGH picked on a page that started without the whole look: the look's programs and pieces are made as a page starts, so it comes with a page loaded again, when the player presses for it, never
+// by itself in the middle of a drive (src/highword.js). In the garage nothing is lost by it; from the road the car comes back to where it stood
+const lookWaits = () => gfx.mode === 'high' && !gpu.software && !isTouch && (!!PLAIN_WHY || !!xlow && !params.has('xlow'));
+function showWhole() { $('#opt-whole').classList.toggle('hidden', !lookWaits()); }
+$('#opt-whole button').addEventListener('click', () => {
+  highPicked();
+  try { localStorage.removeItem(PLAIN_KEY); } catch { /* kept */ }
+  const u = new URL(location.href);
+  u.searchParams.set('city', CITY);
+  if (mode === 'drive' && !car.inWater) u.searchParams.set('here', `${car.x.toFixed(1)},${car.z.toFixed(1)},${car.yaw.toFixed(3)}`);
+  goPage(u.pathname + u.search + u.hash);
+});
+// HIGH did not do well the last time: said once, on the road, where the toasts are seen
+let gaveSaid = !GAVE_WAY;
+function sayHighGave() {
+  if (gaveSaid) return;
+  gaveSaid = true;
+  // (once DRIVE's bar is gone and the road stands open)
+  const say = () => driveBarUp || mode !== 'drive' ? void setTimeout(say, 1000) : hud.toast(`${GAVE_WAY === 'slow' ? 'HIGH RAN SLOWLY' : 'THE GAME STOPPED ON HIGH'} LAST TIME · GRAPHICS ARE ON AUTO`, 6000);
+  setTimeout(say, 2500);
+}
+// (a picture of a drive on HIGH, for how the next visit opens; not the first seconds after DRIVE, which bring the city in, nor what a battery saver holds back)
+function highDrive(ms) {
+  if (gfx.mode !== 'high' || isTouch || mode !== 'drive' || driveBarUp || readyOn || document.hidden || settle > 0 || still || bigmap?.isOpen || weighing()) return;
+  if (performance.now() - Math.max(driveT, openT, placedAt) > 10000 && world.ready(car.x, car.z)) highFrame(ms, Math.min(+steadyPace.choice || 1e3, saver?.fps || 1e3) % 1e3);
+}
 document.getElementById('opt-gfx').addEventListener('click', (e) => {
   const b = e.target.closest('[data-gfx]');
   if (!b) return;
   gfx.setMode(b.dataset.gfx);
   // (HIGH asked for: the richer look again from the next page, if a lost card had put it aside: src/city.js PLAIN_WHY)
   if (b.dataset.gfx === 'high') try { localStorage.removeItem(PLAIN_KEY); } catch { /* kept */ }
+  highPicked();
   b.blur();
   showGfx(true);
   hud.toast(`GRAPHICS ${b.dataset.gfx.toUpperCase()}`, 1600);
@@ -6599,8 +6633,11 @@ function droneMay() {
 if (drone) {
   const up = unlessMap(() => drone.start(world, car, camYaw));
   // 8 from the car: the shot as it was fixed last in this visit
-  const again = unlessMap(() => { if (mode !== 'drive') return; if (drone.shot) drone.again(world, car); else hud.note('7 FLIES THE DRONE, THEN 8 FIXES ITS SHOT', 2400); });
-  for (const pad of ['Digit', 'Numpad']) { input.on(pad + 7, up); input.on(pad + 8, again); }
+  const again = unlessMap(() => { if (mode !== 'drive') return; if (drone.shot) drone.again(world, car); else hud.note('7 FLIES THE DRONE, THEN 8 LETS IT FOLLOW', 2400); });
+  // 9 from the car: the camera where it was left standing last
+  const back = unlessMap(() => { if (mode !== 'drive') return; if (drone.spot) drone.backTo(world, car); else hud.note('7 FLIES THE DRONE, THEN 9 LEAVES IT THERE', 2400); });
+  for (const pad of ['Digit', 'Numpad']) { input.on(pad + 7, up); input.on(pad + 8, again); input.on(pad + 9, back); }
+  input.on('KeyD', unlessMap(() => { if (!input.wasd) drone.start(world, car, camYaw); }));
 }
 // (what a race, a stage or a drag run takes the car for brings the view back to it)
 function droneFrame(dt, rawDt) {
@@ -6886,6 +6923,23 @@ function skipRefresh(ts, every, per, capMs = 0, screen = per) {
   return false;
 }
 let crawl = 4;                              // frames in a row that took over 0.2 s (a crawl until the first quick frame: the start's own work is done at once)
+// The drone's camera left standing (9, src/drone.js) and the car driven far from it: what is laid finely near the view stays with the camera, but a hand-made
+// place the car comes to is built there too, or it would drive through its walls. One place a frame, all of them once each 120 m of the car's way (a lap's worn
+// line lets go of what the camera is far from: asked all the time it would be built and thrown away again and again); the camera's word is the last.
+let byCarAt = -1, byCarX = 1e9, byCarZ = 1e9, NEAR_VIEW = null;
+function placesByCar(FD) {
+  if ((FD.x - car.x) ** 2 + (FD.z - car.z) ** 2 < 200 * 200) return;
+  if (byCarAt < 0) {
+    if ((byCarX - car.x) ** 2 + (byCarZ - car.z) ** 2 < 120 * 120) return;
+    byCarX = car.x; byCarZ = car.z; byCarAt = PLACES.length;
+  }
+  NEAR_VIEW ||= new Set([helTunnels, pave, roadWear, tartuParts, hmlParts, rigaParts, rigaOld, rigaTimber, rigaPetals, alive, nature, prnYards, prnGreens, hmlWalks, tartuKerbs, trackWoods, helRails, tapaRails, centreMarks, fuel, stores]);
+  const P = PLACES[--byCarAt];
+  if (!P || NEAR_VIEW.has(P)) return;
+  pastel.on = !TARTU && P !== velodroom && P !== linnahallGate;
+  jobs.place = true;
+  try { warmer.scope(() => { P.update(car); P.update(FD); }); } finally { pastel.on = jobs.place = false; }
+}
 let PLACES = null, placeAt = 0;             // the places that build on approach, and which one is asked first
 // For the freeze count in the stats (src/stats.js): when the game was last somewhere a long frame is not a
 // freeze a player feels while driving (garage, GETTING READY, a jump or reset, the city map or options open,
@@ -7466,13 +7520,14 @@ function frame(ts) {
     // has built (a long step), the others wait for later frames, and so does the queued work (src/jobs.js).
     // Three streets coming due in one frame used to be one freeze of their sum.
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
-    const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : FD || car;
+    const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : FD && !(drone.stays && (FD.x - car.x) ** 2 + (FD.z - car.z) ** 2 < 200 * 200) ? FD : car;
     if (!jobs.resting) {
       PLACES ||= RIGA ? [bikernieki, speedway, helRails, helStations, helQuays, rigaRiver, railLines, pave, roadWear, remaster, tartuParts, rigaParts, rigaOld, rigaTimber, rigaPetals, prnYards, prnGreens, trackWoods, nature, fuel, stores].filter(Boolean) : HEL ? [alive, thunder, stadiumTower, raketti, helMetro, skywheel, helRails, helStations, railLines, helTunnels, helQuays, pave, roadWear, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, nature, fuel, stores].filter(Boolean) : HML ? [alive, rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, roadWear, remaster, hmlParts, trackWoods, nature, fuel].filter(Boolean) : RAPLA ? [roadWear, tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, roadWear, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, roadWear, tartuParts, prnYards, prnGreens, centreMarks, helRails, helStations, railLines, tramTunnel, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, ferries, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, roadWear, tartuParts, tartuMarks, remaster, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, malls, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       if (driveIns && !PLACES.includes(driveIns)) PLACES.push(driveIns);
       if (portal && !PLACES.includes(portal)) PLACES.push(portal);
       if (tapaRails && !PLACES.includes(tapaRails)) PLACES.push(tapaRails);
       if (EE_MORE && !eePlaces) { eePlaces = [nature, alive, rigaOld, rigaTimber].filter(Boolean); for (const P of eePlaces) if (!PLACES.includes(P)) PLACES.push(P); }      // (what the Estonian cities got later: src/cities/estonia.js)
+      if (drone?.stays && !watch?.active) placesByCar(FD);
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];
@@ -7762,7 +7817,7 @@ function frame(ts) {
     }
     if (!jobs.resting) {
       const b0 = performance.now();
-      warmer.scope(() => { trackside.update(WF.x, WF.z); trackKerbs.update(WF.x, WF.z); });
+      warmer.scope(() => { trackside.update(WF.x, WF.z); trackKerbs.update(WF.x, WF.z); if (drone?.stays) { trackside.update(car.x, car.z); trackKerbs.update(car.x, car.z); } });
       if (jobs.live && performance.now() - b0 > 6) jobs.rest();
     }
     let sh = null;                 // (the Majoraadi stage's hold: see groundHold)
@@ -7772,7 +7827,7 @@ function frame(ts) {
     // iphones might start restarting". It holds one place at a time: our own surroundings stay only until the camera
     // is on the watched car, then they are let go as after a jump across the map, and GETTING READY brings them back)
     else if (watch?.active) world.update(WF.x, WF.z, loadR(), loadR() + 500, isTouch && watch.away && !WATCH_KEEP ? null : { x: car.x, z: car.z, r: 300 });
-    else if (FD) world.update(FD.x, FD.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 }, (sh = groundHold()) ? sh.pts : null, !!sh?.keep);      // (the drone's way: round it, a little round the car, and what a lap keeps)
+    else if (FD) world.update(FD.x, FD.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 }, (sh = groundHold()) ? sh.pts : null, !!sh?.keep, null, drone.stays ? { x: car.x, z: car.z, r: 350 } : null);      // (the drone's way: round it, a little round the car, and what a lap keeps)
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });
@@ -7798,7 +7853,7 @@ function frame(ts) {
   // (spectating: the watched car's speed, revs, street and minimap)
   const hc = watch?.view || car;
   if (hc !== car && hc.spec !== watchSpec) { watchSpec = hc.spec; hud.setCar(hc.spec); }
-  if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(FD && !WV ? FD : hc); }
+  if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(FD && !WV && !drone.stays ? FD : hc); }
   if (mode === 'drive') hud.needle(hc, dt);
   showPedals();
   rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff, runThrust);
@@ -7873,6 +7928,7 @@ function frame(ts) {
   const jsMs = performance.now() - t0 + (buildHere ? 0 : builtMs);      // (the page's work a frame: with the last building done after one)
   lastFrame.js = lastFrame.all = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
+  highDrive(rawDt * 1000);
   const ch = gfx.frame(rawDt * 1000, jsMs, cardTrust.wrong ? null : gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
   ratesFrame(rawDt * 1000, BUILD_LAST ? gapJs : jsMs, every, capMs, steadyNow, !!ch);
   if (back) {

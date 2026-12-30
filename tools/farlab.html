@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- What one sees of a hall from the street: each lit sheet that stands for it from afar (`far` of its bake) painted once with the hall's own inside, seen from some 12 m out
+     (tools/tartu/farviews.mjs drives this page on the dev server and writes the pictures). `view()` gives { sheets, w, h, webp }. -->
+<html><head><meta charset="utf-8"></head><body><script type="module">
+import * as THREE from 'three';
+import '/src/city.js';
+import { bakedModels, bakedMesh } from '/src/world/tln/bake.js';
+import { hallLight } from '/src/world/halllight.js';
+const q = new URL(performance.getEntriesByType('navigation')[0].name).searchParams, city = q.get('city') || 'tartu', hall = q.get('hall'), MAP = { helsinki: 'hel', hameenlinna: 'hml', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', riga: 'riga' }[city];
+const PLAN = await fetch(`/src/world/${MAP ? `${MAP}/halls/${hall}` : `tartu/${hall}plan`}.json`).then((r) => r.json()), FILE = `${PLAN.dir || 'tartu/bake'}/${PLAN.name || hall}`, [mu, mv] = PLAN.mid || [0, 0];
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(r.domElement); r.toneMapping = THREE.NoToneMapping;       // (the picture keeps the hall's own light: the game's look comes over it there)
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2430); scene.add(new THREE.HemisphereLight(0xd6cfe6, 0x8a7a78, 2.4));
+const run = async (g) => { for (;;) { const s = g.next(); if (s.done) return s.value; if (s.value === 'wait') await new Promise((f) => setTimeout(f, 20)); } };
+const T = [];                                                  // the sheets' triangles: { p: [[u, y, v] x 3], n: [nu, nv] }
+let light = null;
+for (const file of [...(PLAN.inside ? [] : [FILE]), `${FILE}in`]) {
+  const M = await run(bakedModels(file));
+  if (PLAN.light && file !== FILE) light = await run(hallLight(file, PLAN.light, false));
+  for (const [id, parts] of Object.entries(M || {})) for (const { part, geo } of parts) {
+    if (id.startsWith('far')) {
+      const P = geo.attributes.position, I = geo.index.array;
+      for (let i = 0; i < I.length; i += 3) {
+        const p = [0, 1, 2].map((j) => [P.getX(I[i + j]) + mu, P.getY(I[i + j]), P.getZ(I[i + j]) + mv]), a = p[0], b = p[1], c = p[2];
+        const n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])], l = Math.hypot(...n);
+        if (l > 1e-6 && Math.abs(n[1] / l) < 0.4) { const h = Math.hypot(n[0], n[2]); T.push({ p, n: [n[0] / h, n[2] / h] }); }
+      }
+    } else if (!id.startsWith('near')) { const m = bakedMesh(part, geo, { x: mu, z: mv, mat: light && geo.attributes.uv1 ? light.mat(part) : null }); scene.add(m); }
+  }
+}
+// (a hall whose outside is another file's has no sheets, and a glass front's leave its open doorways out: one behind each doorway that none covers)
+if (T.every((t) => Math.hypot(...[0, 1, 2].map((k) => t.p[0][k] - t.p[2][k])) < 0.1)) T.length = 0;       // (a speck is no sheet)
+// (how high such a sheet is: to just over the door's head, where the hall's own files have one, or to the ceiling behind it; higher it would stand out over a low porch)
+scene.updateMatrixWorld(true); scene.traverse((m) => { if (m.isMesh) m.material.side = THREE.DoubleSide; });
+const ray = new THREE.Raycaster(), hits = (o, d, f) => { ray.set(new THREE.Vector3(...o), new THREE.Vector3(...d)); ray.far = f; return ray.intersectObject(scene, true)[0]; };
+const headOf = (d) => {
+  const at = (s, k, y) => [d.a[0] + d.d[0] * s + d.n[0] * k, d.y + y, d.a[1] + d.d[1] * s + d.n[1] * k], S = [0.25, 0.5, 0.75].map((f) => f * d.w);
+  let h = 5.5;
+  for (let y = 2.2; y < 5.5; y += 0.1) if (S.every((s) => hits(at(s, 0.9, y), [-d.n[0], 0, -d.n[1]], 1.55))) { h = y + 0.2; break; }
+  const up = S.map((s) => hits(at(s, -1.2, 1.5), [0, 1, 0], 9)).filter(Boolean).map((q) => q.distance + 1.5);
+  if (up.length) h = Math.min(h, Math.max(...up) + 0.02);
+  return Math.max(2.6, h);
+};
+const covered = (d) => {
+  const at = (p) => [p[0] * d.n[1] - p[2] * d.n[0], p[1], p[0] * d.n[0] + p[2] * d.n[1]], [s, y, o] = at([d.a[0] + d.d[0] * d.w / 2, d.y + 1.2, d.a[1] + d.d[1] * d.w / 2]);
+  return T.some((t) => { if (t.own || t.n[0] * d.n[0] + t.n[1] * d.n[1] < 0.7) return false; const [a, b, c] = t.p.map(at), x = (p, q) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (s - p[0]), k = [x(a, b), x(b, c), x(c, a)]; return Math.abs(a[2] - o) < 8 && (k.every((v) => v >= 0) || k.every((v) => v <= 0)); });
+};
+for (const d of PLAN.doors) if (!covered(d)) {
+  const k = -0.7, x = 0.35, h = headOf(d), A = [d.a[0] - d.d[0] * x + d.n[0] * k, d.a[1] - d.d[1] * x + d.n[1] * k], B = [d.a[0] + d.d[0] * (d.w + x) + d.n[0] * k, d.a[1] + d.d[1] * (d.w + x) + d.n[1] * k], y = d.y - 0.02;
+  T.push({ own: true, p: [[A[0], y, A[1]], [B[0], y, B[1]], [B[0], y + h, B[1]]], n: d.n }, { own: true, p: [[A[0], y, A[1]], [B[0], y + h, B[1]], [A[0], y + h, A[1]]], n: d.n });
+}
+// those that hang together and look much the same way are one sheet (a bowed front with its short panes too)
+const near = (a, b) => a.p.some((p) => b.p.some((o) => Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) < 1.2)), left = new Set(T), S = [];
+while (left.size) {
+  const g = [left.values().next().value]; left.delete(g[0]);
+  for (let i = 0; i < g.length; i++) for (const t of left) if (t.own === g[0].own && t.n[0] * g[0].n[0] + t.n[1] * g[0].n[1] > 0.88 && near(g[i], t)) { g.push(t); left.delete(t); }
+  let nu = 0, nv = 0; for (const t of g) { nu += t.n[0]; nv += t.n[1]; }
+  const l = Math.hypot(nu, nv), n = [nu / l, nv / l], P = g.flatMap((t) => t.p), s = P.map((p) => p[0] * n[1] - p[2] * n[0]), o = P.map((p) => p[0] * n[0] + p[2] * n[1]), y = P.map((p) => p[1]);
+  S.push({ n, s: [Math.min(...s), Math.max(...s)], o: [Math.min(...o), Math.max(...o)], y: [Math.min(...y), Math.max(...y)], own: !!g[0].own });
+}
+S.sort((a, b) => (b.y[1] - b.y[0]) - (a.y[1] - a.y[0]));
+// how fine: 30 dots a metre, less where all of them would not go into 512 by 256, or 1024 by 128 (a mall's long front)
+const side = (v) => { for (let p = 32; ; p *= 2) if (p >= v) return p; };
+function lay(ppm, maxW = 512, maxH = 256) {
+  const W = side(Math.min(maxW, Math.max(...S.map((q) => Math.round((q.s[1] - q.s[0]) * ppm) + 2), Math.sqrt(S.reduce((k, q) => k + ((q.s[1] - q.s[0]) * ppm + 2) * ((q.y[1] - q.y[0]) * ppm + 2), 0)) * 1.1)));
+  let x = 0, y = 0, row = 0; const R = [];
+  for (const q of S) { const w = Math.max(4, Math.round((q.s[1] - q.s[0]) * ppm)), h = Math.max(4, Math.round((q.y[1] - q.y[0]) * ppm)); if (w + 2 > W) return null; if (x + w + 2 > W) { x = 0; y += row; row = 0; } R.push([x + 1, y + 1, w, h]); x += w + 2; row = Math.max(row, h + 2); }
+  const H = side(y + row); return H > maxH ? null : { W, H, R };
+}
+window.view = () => {
+  if (!S.length) return null;
+  let ppm = 30, L; while (!(L = lay(ppm) || lay(ppm, 1024, 128))) ppm *= 0.94;
+  const cv = Object.assign(document.createElement('canvas'), { width: L.W, height: L.H }), g = cv.getContext('2d'), cam = new THREE.PerspectiveCamera(); g.fillStyle = '#8a7a70'; g.fillRect(0, 0, L.W, L.H); g.imageSmoothingQuality = 'high';
+  S.forEach((q, i) => {
+    const [x, y, w, h] = L.R[i], wide = q.s[1] - q.s[0], far = Math.max(12, wide * 0.8), sm = (q.s[0] + q.s[1]) / 2, ey = q.y[0] + 2.2, o = q.o[1], K = 4;
+    // (the eye far out before its middle; what lies between it and the sheet is cut away, and the sheet's own edges are the picture's)
+    cam.position.set(sm * q.n[1] + (o + far) * q.n[0], ey, -sm * q.n[0] + (o + far) * q.n[1]); cam.rotation.set(0, Math.atan2(q.n[0], q.n[1]), 0); cam.updateMatrixWorld();
+    const z = far + 0.03, k = z / far; cam.projectionMatrix.makePerspective(-wide / 2 * k, wide / 2 * k, (q.y[1] - ey) * k, (q.y[0] - ey) * k, z, 400); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    r.setSize(w * K, h * K); r.render(scene, cam);
+    g.drawImage(r.domElement, x - 1, y - 1, w + 2, h + 2); g.drawImage(r.domElement, x, y, w, h);
+  });
+  const f = (v) => +v.toFixed(3);
+  return { w: L.W, h: L.H, webp: cv.toDataURL('image/webp', 0.84), sheets: S.map((q, i) => ({ n: q.n.map(f), s: q.s.map(f), o: q.o.map(f), y: q.y.map(f), r: L.R[i], ...(q.own ? { own: 1 } : null) })) };
+};
+document.title = 'ready';
+</script></body></html>

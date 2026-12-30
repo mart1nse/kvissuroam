@@ -1260,7 +1260,8 @@ export async function loadWorldData(onProgress = () => {}) {
     // ahead: { n, xz } points the car will be at in the next seconds (Hämeenlinna, ChatGPT's plan of 21 Dec 2026, #2274:
     // "Predict the next turn without expanding memory"): the same squares load and go as before, only their order changes,
     // a square near a point ahead coming before one as near behind the car (80 m of its own distance kept first)
-    update(x, z, rLoad, rKeep, hold = null, along = null, keepOnly = false, ahead = null) {
+    // too: { x, z, r } a second place that is loaded as well (the car, while the view stands elsewhere: src/drone.js)
+    update(x, z, rLoad, rKeep, hold = null, along = null, keepOnly = false, ahead = null, too = null) {
       // (some 800 squares in Helsinki, two figures written on each: every fourth frame does, as a square is 128 m wide and more, and at
       // once where the place asked about has gone 8 m or another rule asks; 27 Dec 2026)
       if (--upIn > 0 && Math.abs(x - upX) + Math.abs(z - upZ) < 8 && Math.abs(upR - rLoad) < 20 && Math.abs(upK - rKeep) < 20 && upA === along) return;
@@ -1274,7 +1275,8 @@ export async function loadWorldData(onProgress = () => {}) {
           s.pri = s.d < 80 ? s.d : Math.max(80, Math.min(s.d, 80 + ad));
         } else s.pri = s.d;
         if (along && s.alongFor !== along) { s.alongFor = along; s.alongD = Math.min(...along.map(([px, pz]) => rectDist(s, px, pz))); }
-        const d = along && !keepOnly ? Math.min(s.d, s.alongD) : s.d;
+        let d = along && !keepOnly ? Math.min(s.d, s.alongD) : s.d;
+        if (too !== null) { const e = rectDist(s, too.x, too.z); if (e < too.r) { d = 0; s.pri = Math.min(s.pri, e); } else if (e < too.r + 200) d = Math.min(d, rKeep); }
         // (its roofs for a car made in the queue before the car stands at a wall there, which made them at once: 60 ms by
         // Vabaduse väljak's houses, 23 Dec 2026)
         if (s.state === 'ready' && s.d < 60 && !s.rtris && !s.rjob && s.buildings) roofTris(s, false);

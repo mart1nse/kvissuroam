@@ -1065,6 +1065,9 @@ drawn, whatever each holds. For every city:
   has held a level with the richer look, and MEDIUM or HIGH picked by hand is always given. What the name cannot say (battery, heat, one memory module) four views round
   the car say, drawn some twelve times more behind the bar with the card's timer on (`src/startweigh.js`; `?startweigh=0`, `=1`; not on a Mac). The level held
   is what the next visit starts on, after one visit.
+- HIGH picked by hand is given whatever is known of the computer (30 Dec 2026; Martin: "force high does not put the game into the rich look"; `plainWhy` in `src/city.js`), and one that did badly (under 36 a second for a third of its
+  driving, graphics lost, page dead) opens on AUTO the next time (`src/highword.js`; computers alone). The look comes with a page loaded anew, by LOAD THE FULL LOOK in the options, never by itself while somebody drives. A new rule
+  that makes a page plainer or lighter lets HIGH by. `node tools/high-word-test.mjs`, `node tools/high-page-test.mjs`.
 - A battery-saving browser (Chrome's Energy Saver, Edge's efficiency mode) hands out 20 to 30 frames a second whatever is drawn: `src/saver.js` finds that in the calm
   garage and AUTO gives up no graphics for it (`?saver=0`; `node tools/saver-test.mjs`). In a small chip's first minute AUTO asks for more room before it climbs: its boost is short.
 - A laptop whose screen can be touched is a computer (`src/touch.js`, the one place that says so: `isTouch`, `TOUCH`; `?touch=1`, `0`; `node tools/touch-test.mjs`). Never tell a phone from a
@@ -2163,7 +2166,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - 7 sends it up and 8 fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
   the drone goes along with the car from where it hung, over or nearer past a house between them, and the car is driven, so `body` is null and `drone.flying` false while `drone.on` is true: what asks whether the car's keys are its own
   asks `flying`. O is the options, P the drag strip's practice, as before the drone.
-- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|phone [q=city=...]` (dev server, a minute a part).
+- 9 leaves its camera standing where it hangs and the car is driven, in the picture or far out of it (the same day; Martin: "the drone shots stays where i put it"; `drone.stays`): `body` is then a point some way before the camera and never
+  moves, so what is laid finely stays with the picture, and the map comes in round the car too (`too` of `world.update`). A new hand-made place needs nothing for it (`placesByCar`); something laid near the view that follows it goes into
+  `NEAR_VIEW` there. What is the car's own on the screen (gauges, dial map) asks `drone.stays` before it takes `FD`. D is 7's twin where the arrows drive, RESET in its line puts it where it began.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|reset|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
@@ -2604,6 +2610,10 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
   `src/main.js`, every city's; a car in a doorway always gets its hall. `node tools/tartu/halls-lap-test.mjs [city=]`. Whatever else one can drive into says the same.
 - An old house shows its own front until a car comes near (28 Dec 2026, Martin, the town hall as a tryout: "show the original facade from far with a small icon to it"; `src/world/closedfront.js`, `?fronts=0`): the
   opening is always there for the wheels, the real door in it is a small bake that dissolves, never a wall or a second model of the house. Malls and really open fronts have none. `node tools/closed-front-test.mjs`.
+  Fifteen houses have one since 30 Dec (Martin: "if at all the car fits through the house then have it stay open", "addb the onramp when coming near"): `front: [doors]` of a hall's line, its doors in the table of
+  `tools/tartu/blender/closedfronts.py` (seconds). A hall's own ramp before a shut door comes with the opening by itself. A house whose real doorway lets a car through gets none.
+- From afar an open door or a shop window shows a rough picture of its own inside (the same day; "have the rough inside look painted into the far view blank colour"; `src/world/tartu/farview.js`; `?farviews=0`): one small
+  picture a hall, 2 to 27 KB, on the sheets that stood there anyway. After a bake of a hall or of its house, or for a new one: `node tools/tartu/farviews.mjs port=5198 city=<city> <hall>` (dev server, seconds).
 - Two surfaces in one place flicker (28 Dec 2026, Martin, coming out of the Old Prison beside Häme Castle: "flickering here ... have seen some flickering in other insides too"): the house outside and the hall
   inside had both drawn the doorway's sides, a shop's sign lay in its wall. A hall's own surfaces are drawn 8 mm nearer now (`NEARER` in `src/world/halllight.js`), so whatever else is set in a doorway stands 2 cm
   or more off them. After every bake of a hall or of its house: `node --import ./tools/draw-nothing.mjs tools/same-place.mjs city=<city> <hall> mend` (dev server, a minute; it puts the bake's own file right, no light baked anew).
@@ -3328,7 +3338,8 @@ the sources, the tools in order and the checks.
 - The High Speed Ring, 3,654 m, clockwise, as both recordings drive it; its edges, heights and tilts are the laser flight's (6.5 % in the long rights by the forest).
   They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
 - Ground beside the lap that costs nothing, mostly out to behind the fences (30 Dec 2026, Martin's yellow lines on a picture from above): `src/race/bikrelax.js`, read by the page, the races, the server and the hidden gates as Ahvenisto's
-  `ahvrelax.js`. A line is changed there alone, then `node tools/bikernieki-limits-test.mjs` (`page` for the page's lap timer) and `node tools/race/pace-geometric.mjs bikernieki`.
+  `ahvrelax.js`. Two wheels 0.3 m past it cost there and on the rallycross, not four as elsewhere (his word, the same day; `two` in `biklimits.js` and `bikrxrules.js`).
+  A line is changed there alone, then `node tools/bikernieki-limits-test.mjs` (`page` for the page's lap timer) and `node tools/race/pace-geometric.mjs bikernieki`.
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
 - What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on
@@ -3624,7 +3635,8 @@ along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, a
 ## Nothing hangs over the ground (30 Dec 2026)
 Martin, with four pictures from Helsinki: "Some fences barriers and bollards low poles hanging in the air".
 - A height asked once for a whole ring, row or fence hangs where the ground falls away from it: each post asks `M.ground` at its own place. The laser saw a statue's own base as ground, so never take a square's height at its statue. A wall's list of
-  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now.
+  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now. So too its open ends (the same day,
+  of Uspenski's: "this part seems in the air"); better still, a wall on a hill goes on until it meets something. Pavement the registers have where a bank stands today is cut by a line in `tools/hel/pavestray.py`.
 - After a bake of any place: `<venv python> tools/bake/floating.py hel|hml|riga|tln|tartu|rpl <place>` (some seconds; numpy and bpy). It names what ends in the air or has no back, with a view for `tools/hel/shots.mjs`: look before mending, as most
   of what it names in a whole city hangs in life too or stands on a floor the camera is under.
 

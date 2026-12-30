@@ -29,6 +29,9 @@ const cases = [
   ['the same with ?rich=1', { cores: 4, memory: 8, chip: 'old', rich: true }, ''],
   ['a laptop of 2018 (UHD 620)', { cores: 8, memory: 8, chip: 'office' }, ''],
   ['a laptop of 2021 (Iris Xe)', { cores: 8, memory: 8, chip: 'newer' }, ''],
+  // (30 Dec 2026, Martin: "force high does not put the game into the rich look": HIGH picked by hand is given on every computer, but for a card that was lost)
+  ['HIGH, slow last time', { gfx: 'high', xlow: '1' }, ''], ['HIGH, two cores', { gfx: 'high', cores: 2 }, ''], ['HIGH, 4 GB', { gfx: 'high', memory: 4 }, ''],
+  ['HIGH, card lost', { gfx: 'high', mark: 'graphics lost' }, 'graphics lost'], ['MEDIUM, slow last time', { gfx: 'medium', xlow: '1' }, 'slow last time'],
 ];
 let bad = 0;
 for (const [what, flags, want] of cases) {

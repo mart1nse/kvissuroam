@@ -22,8 +22,8 @@ export const RX_TRACK = 'rx';
 //   red: { step, pen } a line that costs seconds (audruredline.js); finOutL: the finish gantry's left tower, m past the
 //   border; spawn: the spawn's point (or the file's); spawnAhead: the spawn faces the course this many points on; spawnLeft: m to the left of its middle;
 //   fromCorridor: the spawn is on the start corridor's line;
-//   wheels: { free, step, relax, edge } the limits by the car's four wheels on both sides, hidden gates and the wrong way by metres
-//   (rxwheels.js; relax: lines drawn further out, whose ground is the course's; edge: a border two wheels over cost at), instead of the middle's metres past a bend's inside and the sectors' wrong way. Tapa's.
+//   wheels: { free, step, relax, edge, two } the limits by the car's four wheels on both sides, hidden gates and the wrong way by metres
+//   (rxwheels.js; relax: lines drawn further out, whose ground is the course's; edge: a border two wheels over cost at; two: two wheels are enough everywhere), instead of the middle's metres past a bend's inside and the sectors' wrong way. Tapa's.
 export function rxRules(RX, O = {}) {
   const P = RX.pts, N = P.length;
   const LEN = N;                      // m (1 m a point)
@@ -238,7 +238,10 @@ export function rxRules(RX, O = {}) {
   const WHEELS = O.wheels ? rxWheels({ RX, P, N, NX, NZ, inCorridor }, O.wheels) : null;
   function judgeWheels(st, x, z, dt, yaw, dims) {
     const from = st.i < 0 ? FINISH_I : st.i, w = where(x, z, st.i), arch = archRoom(w), ease = st.ease || 0;
+    const far = w.out;
     w.out = WHEELS.wide(w, x, z) - ease - arch;
+    // (deep in ground drawn further out another stretch of the lap can be the nearer one: the car is still where it left the course, until it is back on one)
+    if (far > 6 && w.out <= 0) { const k = (w.sec - st.sec + SECTORS) % SECTORS; if (k >= 2 && k < SECTORS - 1) { w.i = from; w.sec = st.sec; } }
     st.i = w.i;
     if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
     const why = WHEELS.along(st, from, w);
@@ -259,7 +262,9 @@ export function rxRules(RX, O = {}) {
     let owed = over;
     // (two wheels over a border that asks for no more: the light seconds, whatever the other two do; a car's middle is still inside it then)
     if (WHEELS.edge && over <= 0 && w.off * WHEELS.edge[0] > 0 && w.out > -3
-      && WHEELS.pair(x, z, Number.isFinite(yaw) ? yaw : WHEELS.wayAt(w.i), dims || WHEELS.DIMS, w.i) - WHEELS.edge[1] - arch - ease > 0) owed = WHEELS.step;
+      && WHEELS.pair(x, z, Number.isFinite(yaw) ? yaw : WHEELS.wayAt(w.i), dims || WHEELS.DIMS, w.i, w.off) - WHEELS.edge[1] - arch - ease > 0) owed = WHEELS.step;
+    // (or both seconds by two wheels, on either side; the time off the course above stays all four's)
+    if (WHEELS.two && w.out > -3) owed = WHEELS.pair(x, z, Number.isFinite(yaw) ? yaw : WHEELS.wayAt(w.i), dims || WHEELS.DIMS, w.i, w.off) - WHEELS.free - arch - ease;
     const pen = owed > 0 ? WHEELS.owes(st, w.i, owed) : 0;
     if (!pen) return null;
     st.pen += pen;

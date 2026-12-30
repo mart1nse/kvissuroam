@@ -54,7 +54,7 @@ Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 an
 ## In the game
 - `src/world/riga/bikernieki.js` sets it down: `bikWorld` before the squares load (tarmac, beds, solids, the exact edge, kerbs a wheel feels), `createBikernieki` what is drawn, in the
   work queue as the car comes within 500 m. `biktrack.js` the lap's own measure, `bikkerbs.js` kerbs, `biklines.js` the white lines, `biksides.js` runs and things.
-- Rules: `src/race/biklimits.js` (all four wheels over the white line and 0.3 m: +2 s, a metre further +5 s, 1.5 m more on the outside of a bend; a hidden gate every 10 m), the same in the room (`worker/follow.js`).
+- Rules: `src/race/biklimits.js` (two wheels 0.3 m past the line of `src/race/bikrelax.js`, or past the white line where it has none: +2 s, a metre further +5 s, 1.5 m more on the outside of a bend; a hidden gate every 10 m), the same in the room (`worker/follow.js`).
   Searched on 27 Dec 2026: none of 164,000 short cuts inside the limits saves over 8 m, no ride along a wall beats the road, and the room holds a lap to where it saw the car (`node tools/lap-cheat-test.mjs`).
 - A run in a squares' pieces: fine bays near the car, a tenth of the triangles past that, which also cast the shadows. The far squares are not in the page as it is built, so the
   heights beside the lap are a small file of its own (`bake/bikernieki-ground.bin`, step 5).
@@ -77,7 +77,7 @@ bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit an
   the pieces of blacks lines, were the landing of the jump?", as the recordings have it): short black slabs in pairs behind the jump, a fan of thin streaks under the brakes, broken arcs and torn up grit round the bends,
   rubber across each of the four seams, the same lines on the tarmac's side as on the bed's, thinning out over some 35 m (30 Dec 2026). Which lies where is `rx/marks.py` (seconds; `LOOK=x.png` a picture of them), what they are painted with `rx/markpaint.py`; `line.py`'s soft ones stay on the tarmac. A car's own marks there
   (`LOOK.FIRM`, `firmMark` in `src/skidmarks.js`, where the world says `firmBed`) are the same kind by the same program, a slab under each tyre as it lands (its colour from dust brown to black by how hard it slides and how much worn rubber `marks.py` laid there, `world.rubberAt`): nothing is swept aside on such a bed, so no ruts.
-- **Rules**: `src/race/bikrxrules.js` (all four wheels 0.5 m past an edge +2 s, 1.5 m +5 s, hidden gates every 10 m). Track `rx` of Riga's room. Which of the two tracks a car is on where they share the road is
+- **Rules**: `src/race/bikrxrules.js` (two wheels 0.3 m past the line of `src/race/bikrxrelax.js` +2 s, 1.3 m +5 s, hidden gates every 10 m). Track `rx` of Riga's room. Which of the two tracks a car is on where they share the road is
   told by the way it looks (`bikRxWay`).
 - **Races** are here and not on the circuit: `src/race/bikrxrace.js` (`BIKRX_LAPS`, one since 30 Dec 2026; the server reads the same file). The circuit keeps its timed laps and its board.
 - The recordings and photographs were for looking at only; the names on the cloths (`rx/banners.py`) are made up, and there are no people.

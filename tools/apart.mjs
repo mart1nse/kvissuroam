@@ -34,7 +34,7 @@ function save(path, { gz, list }) {
 /** The file two pieces of the page come from (their names: a file's, a model's, a part's), and which of its meshes they are. */
 export function fileOf(city, a, b) {
   const name = a.file.split(' ')[0], dirs = ['bake', 'bake/halls', 'bake/forge'].map((d) => new URL(`${DIR[city]}/${d}/`, DATA)).filter((d) => existsSync(d));
-  for (const d of dirs) for (const f of [`${name}.bin`, `${name}in.bin`, `lm-${name}.bin`]) {
+  for (const d of dirs) for (const f of [`${name}.bin`, `${name}in.bin`, `${name}front.bin`, `lm-${name}.bin`]) {
     const path = new URL(f, d).pathname; if (!existsSync(path)) continue;
     if (!files.has(path)) files.set(path, open(path)?.list.map((m) => [`${m.q.model} ${m.q.part}`, m.q.n, m.q.t]) || []);
     const at = (p) => files.get(path).findIndex(([w, n, t]) => p.file.endsWith(` ${w}`) && n === p.count[0] && t === p.count[1]), i = at(a), j = at(b);

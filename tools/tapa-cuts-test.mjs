@@ -23,7 +23,7 @@ const root = new URL('..', import.meta.url).href;
 // cutAt: a bend whose inside the room's check is tried with, its points; midAt, midSide: a place with no line drawn; kinks: its borders turn sharply in places; all: a line is drawn all the way round, so nothing is counted from a border
 const TRACK = { tapa: ['src/race/taparules.js', 'TAPA_RX', 'TAPA_CHECK', { v: 19, free: 0.5, midAt: 600, cutAt: [326, 352, 1] }],
   vantaa: ['src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_CHECK', { v: 24, free: 0.2, midAt: 700, cutAt: [70, 110, 1] }],
-  bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.5, kinks: true, all: true, midAt: 700, cutAt: [432, 486, 1], relax: ['src/race/bikrxrelax.js', 'BIKRX_RELAX'] }],
+  bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.3, kinks: true, all: true, midAt: 700, cutAt: [432, 486, 1], relax: ['src/race/bikrxrelax.js', 'BIKRX_RELAX'] }],
   speedway: ['src/race/speedwayrules.js', 'SPEED_RX', 'SPEED_CHECK', { v: 17, free: 0.2, edge: 1, midAt: 20, cutAt: [100, 190, 1] }],
   ahvenisto: ['src/race/ahvrxrules.js', 'AHVRX_RX', 'AHVRX_CHECK', { v: 15, free: 0.5, kinks: true, midAt: 520, midSide: -1, cutAt: [264, 306, -1], relax: ['src/race/ahvrxrelax.js', 'AHVRX_RELAX'] }] }[process.argv.find((a) => a.startsWith('track='))?.slice(6) || 'tapa'];
 const R = (await import(root + TRACK[0]))[TRACK[1]], CFG = TRACK[3];
@@ -37,7 +37,9 @@ const wrap = (i) => ((i % N) + N) % N;
 // a place beside point i: m metres to the left of the middle (right under 0), and past(side, m): the car's middle so that its
 // near wheels are m past that border when it drives along it
 const at = (i, m) => [P[i][0] + NX[i] * m, P[i][1] + NZ[i] * m];
-const beyond = (i, side, m) => (side > 0 ? WL[i] + m + HALF : -(WR[i] + m + HALF));
+// (where two wheels are enough the outer pair is what counts, and the middle lies that much inside)
+const HERE = WHEELS.two ? -HALF : HALF, wheelsPast = WHEELS.two ? WHEELS.pair : WHEELS.least;
+const beyond = (i, side, m) => (side > 0 ? WL[i] + m + HERE : -(WR[i] + m + HERE));
 // ---- the lines drawn further out: each one's side (1 left), its first point and how many on it reaches
 const LINES = CFG.relax ? (await import(root + CFG.relax[0]))[CFG.relax[1]] : [];
 const nearEdge = (q) => { let b = null; for (const s of [1, -1]) for (let i = 0; i < N; i++) { const e = (s > 0 ? R.RX.L : R.RX.R)[i], d = Math.hypot(e[0] - q[0], e[1] - q[1]); if (!b || d < b.d) b = { d, s, i }; } return b; };
@@ -91,7 +93,7 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
   // once a part, the bigger of the two
   const st = newLap(), i = CFG.midAt; st.i = i - 8; st.sec = R.where(...at(i, 0)).sec;
   const row = (m) => Array.from({ length: 9 }, (_, k) => at(i - 4 + k, m)), sd = CFG.midSide || 1;
-  const off = (m) => (CFG.all ? sd * (out(i, sd) + m + HALF) : beyond(i, sd, m)), seq = [row(off(CFG.free + 0.2)), row(0), row(off(CFG.free + 0.3)), row(off(1.8)), row(off(1.9))].map((p) => { drive(p, { st }); return st.pen; });
+  const off = (m) => (CFG.all ? sd * (out(i, sd) + m + HERE) : beyond(i, sd, m)), seq = [row(off(CFG.free + 0.2)), row(0), row(off(CFG.free + 0.3)), row(off(1.8)), row(off(1.9))].map((p) => { drive(p, { st }); return st.pen; });
   check(seq.join() === '2,2,2,5,5', 'once a part of the lap, first a little and then far: 5 s in all', seq.join(' '));
 }
 // ---- the border that two wheels are enough for: the near pair 0.1 m past it is free, 0.3 m costs 2 s, beside every tenth point; also askew, as in a slide
@@ -100,7 +102,7 @@ if (CFG.edge) {
     const st = newLap(); st.i = i; st.sec = R.where(...at(i, 0)).sec;
     const s = CFG.edge, yaw = Math.atan2(P[wrap(i + 1)][0] - P[wrap(i - 1)][0], -(P[wrap(i + 1)][1] - P[wrap(i - 1)][1])) + turn;
     // (the middle moved out until the second deepest wheel is m past)
-    let e = 0; while (e < WL[i] + 6 && WHEELS.pair(...at(i, s * e), yaw, DIMS, i) < m) e += 0.01;
+    let e = 0; while (e < WL[i] + 6 && WHEELS.pair(...at(i, s * e), yaw, DIMS, i, s) < m) e += 0.01;
     judgeStep(st, ...at(i, s * e), 0.1, yaw, DIMS); const k = `${m}/${turn}`; (got[k] ||= {})[st.pen] = (got[k][st.pen] || 0) + 1;
   } };
   for (const turn of [0, 0.5, -0.5]) { near(0.1, turn); near(0.3, turn); }
@@ -116,8 +118,10 @@ if (ZONES.length) {
     const o = new Float64Array(N);
     for (const z of ZONES) {
       const a = rnd() * 7, b = rnd() * 7, w1 = 5 + rnd() * 20, w2 = 5 + rnd() * 9;
-      for (let k = 0; k <= z.n; k++) { const i = wrap(z.i + k), u = l ? Math.min(1, Math.max(0, 0.5 + 0.45 * Math.sin(k / w1 + a) + 0.25 * Math.sin(k / w2 + b))) : 1; o[i] = z.s * Math.max(0, out(i, z.s) - 0.3) * u * Math.min(1, k / 8, (z.n - k) / 8); }
+      for (let k = 0; k <= z.n; k++) { const i = wrap(z.i + k), u = l ? Math.min(1, Math.max(0, 0.5 + 0.45 * Math.sin(k / w1 + a) + 0.25 * Math.sin(k / w2 + b))) : 1; o[i] = z.s * Math.max(0, out(i, z.s) - (WHEELS.two ? 2.2 : 0.3)) * u * Math.min(1, k / 8, (z.n - k) / 8); }
     }
+    // (two wheels: a car goes out and in at 35 degrees at most, or its nose is over where a line comes in square)
+    if (WHEELS.two) for (const d of [1, -1]) for (let q = 0; q < 2 * N; q++) { const i = d > 0 ? q % N : N - 1 - q % N, b = o[wrap(i + d)]; o[i] = Math.sign(o[i]) * Math.min(Math.abs(o[i]), (Math.sign(b) === Math.sign(o[i]) ? Math.abs(b) : 0) + 0.7 * Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1])); }
     // (over the line inside its arch)
     for (let k = -9; k <= 9; k++) o[wrap(FINISH_I + k)] *= Math.min(1, Math.max(0, (Math.abs(k) - 3) / 6));
     const pts = [], raw = round((i) => o[i]);
@@ -130,20 +134,20 @@ if (ZONES.length) {
   check(!Object.keys(why).length, `${LAPS} laps all over it count with no seconds`, Object.keys(why).length ? JSON.stringify(why) : '');
   check(!Object.keys(no).length, 'the room takes each of them', Object.keys(no).length ? JSON.stringify(no) : '');
   // past a line, beside every 2 m of it: a car along it, its near wheels so far past
-  const got = { 0.3: {}, 0.9: {}, 2: {} };
-  for (const m of [0.3, 0.9, 2]) for (const z of ZONES) for (let j = 1; j + 2 < z.c.length; j++) {
+  const FR = +(CFG.free - 0.2).toFixed(1), got = { [FR]: {}, 0.9: {}, 2: {} };
+  for (const m of [FR, 0.9, 2]) for (const z of ZONES) for (let j = 1; j + 2 < z.c.length; j++) {
     const [ax, az] = z.c[j], [bx, bz] = z.c[j + 1], l = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / l, tz = (bz - az) / l;
     for (let u = 1; u < l; u += 2) {
-      const e = -z.s * (HALF + m), x = ax + tx * u - tz * e, y = az + tz * u + tx * e;
+      const e = -z.s * (HERE + m), x = ax + tx * u - tz * e, y = az + tz * u + tx * e;
       let i = z.i, b = Infinity;
       for (let k = 0; k <= z.n; k++) { const p = P[wrap(z.i + k)], v = Math.hypot(p[0] - x, p[1] - y); if (v < b) { b = v; i = wrap(z.i + k); } }
-      const w = R.where(x, y, i), v = WHEELS.least(x, y, Math.atan2(tx, -tz), DIMS, i, w.off) - WHEELS.free, key = v > WHEELS.step ? '+5' : v > 0 ? '+2' : '+0';
+      const w = R.where(x, y, i), v = wheelsPast(x, y, Math.atan2(tx, -tz), DIMS, i, w.off) - WHEELS.free, key = v > WHEELS.step ? '+5' : v > 0 ? '+2' : '+0';
       got[m][key] = (got[m][key] || 0) + 1;
     }
   }
   const part = (g, k) => (g[k] || 0) / Object.values(g).reduce((s, v) => s + v, 0);
   // (not in a bow of a line, or where a line comes back to its border: less than that has been left there)
-  check(part(got[0.3], '+0') > 0.999 && part(got[0.9], '+2') > 0.9 && part(got[2], '+5') > 0.9, '0.3 m past a line is free, 0.9 m costs 2 s, 2 m 5 s', JSON.stringify(got));
+  check(part(got[FR], '+0') > (WHEELS.two ? 0.996 : 0.999) && part(got[0.9], '+2') > 0.9 && part(got[2], '+5') > 0.9, `${FR} m past a line is free, 0.9 m costs 2 s, 2 m 5 s`, JSON.stringify(got));
 }
 // ---- the wrong way
 {
@@ -159,7 +163,7 @@ if (ZONES.length) {
 // ---- the short cuts: straight from the middle or 1.15 m past the border (the free half metre) at i to the same at j
 {
   const sec = (i) => Math.floor((wrap(i - FINISH_I) / N) * SECTORS) % SECTORS, tally = {}, best = [];
-  const ends = (i) => { const o = [at(i, 0), at(i, beyond(i, 1, CFG.free - 0.05)), at(i, beyond(i, -1, CFG.free - 0.05))]; for (const s of [1, -1]) if (drawn(i, s)) for (const u of [0.5, 1]) o.push(at(i, s * (out(i, s) * u + (s > 0 ? WL : WR)[i] * (1 - u) + (u === 1 ? HALF + CFG.free - 0.1 : 0)))); return o; };
+  const ends = (i) => { const o = [at(i, 0), at(i, beyond(i, 1, CFG.free - 0.05)), at(i, beyond(i, -1, CFG.free - 0.05))]; for (const s of [1, -1]) if (drawn(i, s)) for (const u of [0.5, 1]) o.push(at(i, s * (out(i, s) * u + (s > 0 ? WL : WR)[i] * (1 - u) + (u === 1 ? HERE + CFG.free - 0.1 : 0)))); return o; };
   for (let i = Math.floor((PART - 1) * N / PARTS / 3) * 3; i < Math.floor(PART * N / PARTS / 3) * 3 + (PART === PARTS ? 3 : 0) && i < N; i += CFG.all ? 6 : 3) for (let dj = 8; dj <= MAXD; dj += CFG.all ? 6 : 4) {
     const j = wrap(i + dj);
     if (wrap(j - FINISH_I) < wrap(i - FINISH_I)) continue;

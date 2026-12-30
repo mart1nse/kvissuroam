@@ -1321,6 +1321,10 @@ body.touch:has(#options:not(.hidden)) #touch { visibility: hidden; }
 #options .seg button { flex: 1; padding: 6px 0; font-size: 10px; letter-spacing: .12em; color: #fff; background: rgba(47, 243, 255, .14); border: none; border-radius: 999px; cursor: pointer; font-family: inherit; }
 #options .seg button.on { background: var(--hot); box-shadow: 0 0 10px rgba(255, 43, 214, .6); }
 #options #opt-gfxnow { margin: 6px 0 8px; }
+#options #opt-whole { margin: 8px 0 10px; }
+#options #opt-whole.hidden { display: none; }
+#options #opt-whole small { display: block; font-size: 11px; line-height: 1.35; opacity: .8; }
+#options #opt-whole button { width: 100%; margin-top: 6px; padding: 8px 0; letter-spacing: .12em; color: #fff; background: var(--hot); border: none; border-radius: 999px; cursor: pointer; font-family: inherit; }
 #options .optwarn { margin: 0 0 10px; font-size: 11px; line-height: 1.4; color: #ffd36b; }
 #options .optwarn.hidden { display: none; }
 
@@ -2341,6 +2345,8 @@ body.watching #stage, body.watching #stageagain { visibility: hidden; }
 #drone .who { display: flex; align-items: baseline; gap: 1.1em; padding: .5em 1.15em .55em; border-radius: 999px; background: rgba(18, 6, 43, .58);
   font-size: clamp(12px, 1.05vw, 17px); font-weight: 800; letter-spacing: .12em; color: #fff; text-shadow: 1px 1px 0 var(--ink); }
 #drone .who b { font: 400 1.12em 'Russo One', var(--font); letter-spacing: .06em; color: var(--cyan); }
+#drone .who .re { pointer-events: auto; cursor: pointer; margin: -.5em -1.15em -.55em -.55em; padding: .5em 1.15em .55em .55em; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-shadow: inherit; }
+#drone .who .re:hover { color: var(--cyan); }
 #drone .who i { display: inline-block; min-width: 1.6em; text-align: right; font-style: normal; font-variant-numeric: tabular-nums; }
 #drone .hint { font-size: clamp(9px, .75vw, 12px); font-weight: 800; letter-spacing: .16em; color: #fff; padding: .45em 1.2em; border-radius: 999px; background: rgba(18, 6, 43, .4); text-shadow: 1px 1px 0 var(--ink); }
 #drone .hint span + span { margin-left: 1.4em; }

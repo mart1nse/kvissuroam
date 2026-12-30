@@ -252,7 +252,7 @@ def stage(far=False):
         for w, u, v, o in words: say(k, w, u, y0 + .1, y1 - y0 - .2, LIME if v < 0 else 0xe8e6df, v - .012 if o is N else v + .012, out=o, place=None if o is N else (lambda a, b, u=u, v=v: (2 * u - a, v + .012, b)))
     deck([(-12, 0), (-9, -3.6), (9, -3.6), (12, 0), (9, 3.6), (-9, 3.6)], 0, .5, [('BIKERNIEKI', 4.5, -3.6, N), ('SPEEDWAY', -4.5, -3.6, N), ('BIKERNIEKI', 4.5, 3.6, SO), ('SPEEDWAY', -4.5, 3.6, SO)], INK)
     deck([(-7, 0), (-5, -2.2), (5, -2.2), (7, 0), (5, 2.2), (-5, 2.2)], .5, 1.1, [('HEAT 12', 2.6, -2.2, N), ('RIGA', -2.6, -2.2, N), ('HEAT 12', 2.6, 2.2, SO), ('RIGA', -2.6, 2.2, SO)], 0x3a3f49)
-    for s in (-1, 1): k.face('metal', [(s * 9.6, -1.3, .5), (s * 9.6, 1.3, .5), (s * 7, 1.3, .5), (s * 7, -1.3, .5)], 0x8d9498, UPW); k.face('metal', [(s * 14.6, -1.2, .02), (s * 14.6, 1.2, .02), (s * 11.2, .9, .5), (s * 11.2, -.9, .5)], 0x9aa1a5, UPW)
+    for s in (-1, 1): k.face('metal', [(s * 9.6, -1.3, .53), (s * 9.6, 1.3, .53), (s * 7, 1.3, .53), (s * 7, -1.3, .53)], 0x8d9498, UPW); k.face('metal', [(s * 14.6, -1.2, .02), (s * 14.6, 1.2, .02), (s * 11.2, .9, .53), (s * 11.2, -.9, .53)], 0x9aa1a5, UPW)
     return shaded(k, reach=.8, strength=.4, rays=12)
 
 
@@ -260,7 +260,9 @@ def leds(far=False):
     """Six lamps in a row, 12 m of them, each on its little foot with its cable."""
     k = Kit(seed=52)
     for i in range(6):
-        u = -5 + 2 * i; k.box('paint', u - .3, u + .3, -.12, .12, .05, .3, INK, skip='bn'); k.face('lamp', [(u - .28, -.13, .07), (u + .28, -.13, .07), (u + .28, -.09, .29), (u - .28, -.09, .29)], 0xdcf25a, N, lit=True); k.face('lamp', [(u - .28, -.09, .302), (u + .28, -.09, .302), (u + .28, .09, .302), (u - .28, .09, .302)], 0xcfe650, UPW, lit=True)
+        u = -5 + 2 * i; k.box('paint', u - .3, u + .3, -.12, .12, .05, .3, INK, skip='bnt'); k.face('lamp', [(u - .28, -.13, .07), (u + .28, -.13, .07), (u + .28, -.09, .29), (u - .28, -.09, .29)], 0xdcf25a, N, lit=True); k.face('lamp', [(u - .27, -.09, .3), (u + .27, -.09, .3), (u + .27, .09, .3), (u - .27, .09, .3)], 0xcfe650, UPW, lit=True)
+        # (its lit top lies IN the box's, with a rim round it: laid 2 mm over a whole dark top the two flickered; Martin, 30 Dec 2026)
+        for a, b, v0, v1 in ((-.3, .3, .09, .12), (-.3, .3, -.12, -.09), (-.3, -.27, -.09, .09), (.27, .3, -.09, .09)): flat(k, 'paint', u + a, u + b, v0, v1, .3, INK)
     if not far: flat(k, 'paint', -6, 6, .16, .2, .06, 0x33363c)
     return k
 
@@ -281,17 +283,17 @@ def cloth(kind):
     k = Kit(seed=61); a, b, v0, v1, y = -4.5, 4.5, -2.6, 2.6, .075
     if kind == 1:
         flat(k, 'paint', a, b, v0, v1, y, 0xb8505a); T, w = outline('RIGA'); s = 2.4
-        for t in T: k.face('paint', [((x - w / 2) * s * 1.1, -(-1.2 + c * s) , y + .01) for x, c in t], 0xf0ece4, UPW)
+        for t in T: k.face('paint', [((x - w / 2) * s * 1.1, -(-1.2 + c * s), y + .03) for x, c in t], 0xf0ece4, UPW)
     else:
         flat(k, 'paint', a, b, v0, v1, y, 0x3a3d45)
         for i in range(5):
-            u = -3.4 + i * 1.5; k.face('paint', [(u, v0 + .3, y + .01), (u + .8, v0 + .3, y + .01), (u + 1.6, v1 - .3, y + .01), (u + .8, v1 - .3, y + .01)], LIME, UPW)
+            u = -3.4 + i * 1.5; k.face('paint', [(u, v0 + .3, y + .03), (u + .8, v0 + .3, y + .03), (u + 1.6, v1 - .3, y + .03), (u + .8, v1 - .3, y + .03)], LIME, UPW)
     return k
 
 
 def boxes():
     k = Kit(seed=62)
-    for u, w, h in ((-1.3, .7, 1.05), (-.5, .7, .7), (.4, .9, .55), (1.35, .6, .9)): k.box('paint', u - w / 2, u + w / 2, -.35, .35, 0, h, INK, skip='b'); k.face('paint', [(u - w * .38, -.36, .1), (u + w * .38, -.36, .1), (u + w * .38, -.36, h - .1), (u - w * .38, -.36, h - .1)], 0x4d525b, N)
+    for u, w, h in ((-1.3, .7, 1.05), (-.5, .7, .7), (.4, .9, .55), (1.35, .6, .9)): k.box('paint', u - w / 2, u + w / 2, -.35, .35, 0, h, INK, skip='b'); k.face('paint', [(u - w * .38, -.38, .1), (u + w * .38, -.38, .1), (u + w * .38, -.38, h - .1), (u - w * .38, -.38, h - .1)], 0x4d525b, N)
     return shaded(k, reach=.5, strength=.4, rays=10)
 
 
@@ -350,7 +352,7 @@ def van(far=False):
     for (u0, y0), (u1, y1) in zip(P, P[1:]): k.face('paint', [(u0, -w, y0), (u1, -w, y1), (u1, w, y1), (u0, w, y0)], y if (u0, y0) != (1.2, 2.5) else 0x55646e, (-(y1 - y0) * -1, 0, u1 - u0) if u1 > u0 else (1 if u0 > 0 else -1, 0, 0))
     for s in (-1, 1):
         for i in range(1, len(P) - 1): k.face('paint', [(P[0][0], s * w, P[0][1]), (P[i][0], s * w, P[i][1]), (P[i + 1][0], s * w, P[i + 1][1])], lambda _, __, h: dim(y, .85) if h < .6 else y, (0, s, 0))
-        e = s * (w + .012); k.face('glass', [(.35, e, 1.6), (1.8, e, 1.6), (1.15, e, 2.35), (.35, e, 2.35)], 0x55646e, (0, s, 0)); k.face('paint', [(-2.9, e, 1.05), (2.6, e, 1.05), (2.6, e, 1.3), (-2.9, e, 1.3)], 0xc2504a, (0, s, 0))
+        e = s * (w + .022); k.face('glass', [(.35, e, 1.6), (1.8, e, 1.6), (1.15, e, 2.35), (.35, e, 2.35)], 0x55646e, (0, s, 0)); k.face('paint', [(-2.9, e, 1.05), (2.6, e, 1.05), (2.6, e, 1.3), (-2.9, e, 1.3)], 0xc2504a, (0, s, 0))
         c = (-1.6, 1.95)
         for a, b in ((.38, .13), (.13, .38)): k.face('paint', [(c[0] - a, e, c[1] - b), (c[0] + a, e, c[1] - b), (c[0] + a, e, c[1] + b), (c[0] - a, e, c[1] + b)], 0xc2504a, (0, s, 0))
         for u in (-1.75, 1.75):
@@ -359,7 +361,7 @@ def van(far=False):
                 a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; k.face('paint', [(u, s * (w + .03), .36), (u + .36 * math.cos(a), s * (w + .03), .36 + .36 * math.sin(a)), (u + .36 * math.cos(b), s * (w + .03), .36 + .36 * math.sin(b))], RUBBER, (0, s, 0)); k.face('paint', [(u, s * (w + .04), .36), (u + .2 * math.cos(a), s * (w + .04), .36 + .2 * math.sin(a)), (u + .2 * math.cos(b), s * (w + .04), .36 + .2 * math.sin(b))], 0xa9aeb2, (0, s, 0))
                 k.face('paint', [(u + .36 * math.cos(a), s * (w + .03), .36 + .36 * math.sin(a)), (u + .36 * math.cos(b), s * (w + .03), .36 + .36 * math.sin(b)), (u + .36 * math.cos(b), s * (w - .22), .36 + .36 * math.sin(b)), (u + .36 * math.cos(a), s * (w - .22), .36 + .36 * math.sin(a))], RUBBER, (math.cos((a + b) / 2), 0, math.sin((a + b) / 2)))
     k.box('paint', -2.8, 2.75, -w + .1, w - .1, .3, .46, d, skip=''); k.box('paint', .3, .9, -.7, .7, 2.5, 2.68, 0x5f8fd0, skip='b')
-    k.face('glass', [(-2.91, -.8, 1.6), (-2.91, .8, 1.6), (-2.91, .8, 2.3), (-2.91, -.8, 2.3)], 0x55646e, W_)
+    k.face('glass', [(-2.925, -.8, 1.6), (-2.925, .8, 1.6), (-2.925, .8, 2.3), (-2.925, -.8, 2.3)], 0x55646e, W_)
     return shaded(k, reach=.8, strength=.35, rays=12)
 
 

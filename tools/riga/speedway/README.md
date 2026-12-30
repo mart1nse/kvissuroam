@@ -68,8 +68,11 @@ shale, so riding it does not pay. Under 11.5 s no lap is believed.
 ## The flag, the white line, the stands from afar (30 Dec 2026)
 Martin: "one idea with the logn latvian flag for the grandstands", "in blender anw tih high quality and some small wavy wrinkles"; "the transition to the inside corner around the white line ... more unified";
 "th egrandstand detail can perhaps in good computers be kept"; "done down the darker patches ... just a touch"; "the timing small hut ... on the outer side of the barrier".
-- `blender/flag.py` (4 minutes; `keep`: a minute, the cloth as it fell last time): 38.7 by 7.1 m of cloth let fall by Blender over the seats of st3 and st4, over two ways and the gap. The game has its shape (161 by 30 points,
-  28 KB) and one picture with its folds lit (43 KB), one drawing (`flag` in `speedway.js`). A car never meets it.
+- `blender/flag.py` (4 minutes; `keep`: a minute, the cloth as it fell last time): 32.7 by 7.1 m of cloth let fall by Blender over the seats of st3 and st4, over two ways and the gap. The game has its shape (161 by 30 points,
+  28 KB) and one picture with its folds lit (43 KB), one drawing (`flag` in `speedway.js`). A car never meets it. Its ends are `U0`, `U1`, how deep it sinks over the two ways `DIP` (30 Dec 2026, Martin:
+  "make the sides shorter of the flag. also the outer row dips,make them more shallow").
+- The launches before the tapes (`worn.py`) begin each at its own place and come in from behind it: twelve holes in one row with their sand thrown back stood as a band straight across the track
+  (the same day, "fairly sharp cut to the speedway tracks on the line"). They have dice of their own (`st`), so the rest of the lap lies as it did.
 - The white line is drawn by the shale's own program (`LINE`), as wide as it is in every dot, buried here and there; the shale goes on some 2 m inside it as a see-through rim (`speedway rim`), grain by grain into the
   pale sand. Limits, surfaces and heights are as they were.
 - `KEPT`: a good computer keeps the stands fine within 270 m, so from anywhere on the oval; phones and weak computers go by `REACH`.

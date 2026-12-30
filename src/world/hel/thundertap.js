@@ -2,7 +2,8 @@
 // logos, can be with lower freequency and not make any graphics heavier. regarding the link I like to loose corner, coult the loose corner thext be the text tap in addiiton to the
 // arrow? make it open every now and then. perhaps thunder spawn is always open"). A drop falls into the mark every 8 s and its rings run out over the cloth, turning the letters
 // they pass teal (black on a teal board); every other time the board's upper left corner comes loose after them, TAP and an arrow under it. By the mark, never over the name (he, the
-// same day: "make the corner where the logo is on the left be opening up? then it would not go over the text"). `?adtap=0` without.
+// same day: "make the corner where the logo is on the left be opening up? then it would not go over the text"). By the spawn it opens and shuts all the time ("show tap for 2 sec, then close it for one second and then show again").
+// `?adtap=0` without.
 //
 // All of it is lines in the one program the boards were drawn with already: no shape, picture or drawing more, nothing worked out on the page but the clock. A corner says which board
 // it is by two bytes (`aTap`), the corners' program works out how far its drop and its corner are, and only an Anderson's own dots look at it. What is asked in dots is the
@@ -23,7 +24,11 @@ const VERT_AT = `
 {
 	float t = fract( uTapT / ${TURN}.0 + aTap.x ) * ${TURN}.0, a = 6.2831853 * uTapT / ${TURN}.0 + aTap.x * 40.0;
 	float o = smoothstep( 1.9, 2.7, t ) * ( 1.0 - smoothstep( 6.6, 7.3, t ) );
-	if ( aTap.y > 0.75 ) o = 1.0;
+	if ( aTap.y > 0.75 ) {
+		// (by the spawn, all of them in step: five times a turn, 2 s open, then shut and up again within 1.2)
+		float s = mod( uTapT, 3.2 );
+		o = 1.0 - smoothstep( 2.0, 2.3, s ) * ( 1.0 - smoothstep( 2.9, 3.2, s ) );
+	}
 	if ( abs( aTap.x - uTapOn.x ) < 0.002 ) o = max( o, uTapOn.y );
 	vTap = vec3( mod( t, 8.0 ) - 0.6, o * ( 1.0 + 0.035 * sin( 5.0 * a ) + 0.025 * sin( 13.0 * a + 1.0 ) ), step( 0.25, aTap.y ) );
 }`;
@@ -103,7 +108,7 @@ export function tapPaint(map) {
 }
 
 const code = (id) => (id * 89 + 31) % 256;                                                       // (a board's own time: no two alike, neighbours far apart)
-// which board each corner of a merged piece belongs to. laid: [[a model's parts, its number among the Anderson's or -1, its corner always open], ...] as they went into it
+// which board each corner of a merged piece belongs to. laid: [[a model's parts, its number among the Anderson's or -1, its corner in the spawn's quick turn], ...] as they went into it
 export function tapMarks(mesh, laid) {
   if (!mesh.material.userData.adTap) return;
   const a = new Uint8Array(mesh.geometry.attributes.position.count * 4);

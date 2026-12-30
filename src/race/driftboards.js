@@ -17,8 +17,9 @@ export const driftLap = (lap) => !!DRIFT_ON && (lap.track || 'toome') === DRIFT_
 // everybody else's, a Focus on keys that never spins: it counts and shows its scores, and sends none to a drift board (26 Dec 2026,
 // Martin: "Only the three cheats"). A new switch of that kind gets its name here. In Finland's cities and Riga it sends no laps either (submitLap in
 // src/net/multiplayer.js), and softcovers=0 is one too: Ahvenisto's tyre walls as hard as they were are other walls than everybody else's.
-const SWITCHES = ['opplock', 'rwdlock', 'hotlock', 'opprate', 'oppfrom', 'donut', 'turnin', 'inward', 'linegrip', 'softcovers', 'launch'];
+const SWITCHES = ['opplock', 'rwdlock', 'hotlock', 'opprate', 'oppfrom', 'donut', 'donutspin', 'turnin', 'inward', 'linegrip', 'softcovers', 'launch'];
 export const switchedIn = (search) => { const p = new URLSearchParams(search); return SWITCHES.some((k) => p.has(k)); };
 export const SWITCHED = typeof location !== 'undefined' && switchedIn(location.search);
-export const LAPS_STAY = SWITCHED && (HML || HEL || RIGA);
+// (?donutspin=1, on trial since 30 Dec 2026, sends none anywhere)
+export const LAPS_STAY = SWITCHED && (HML || HEL || RIGA || new URLSearchParams(location.search).has('donutspin'));
 if (SWITCHED && (DRIFT_ON || RUNS_ON)) console.info('steering switches in the address: drift scores (and in Finland and Riga laps) stay on this page');

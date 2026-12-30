@@ -67,7 +67,7 @@ import { TRACK as LAP_JSON } from './race/circuit.js';
 import { dimsOf } from './race/raplalimits.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
-import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, stickShift, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
+import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, stickShift, setDonutHelp, setDonutSpin, setTurnIn, setInward, setLaunch } from './cars/physics.js';
 import { sweepTyres } from './cars/tyrewall.js';
 import { buildPlaceholder } from './cars/placeholder.js';
 import { settleWheels, settleShare } from './cars/suspension.js';
@@ -335,6 +335,7 @@ else if (tightPhone) quality.tileRadius = EARLY ? 200 : 300;            // (EARL
 quality.realTrees = params.get('trees') !== 'old';
 quality.treePics = +params.get('treepics') || (smallPhone ? 0.5 : 1);      // (each way: PX in src/world/realtrees.js)
 if (params.get('donut') === '1') { setDonutHelp(true); console.info('donut helper on (?donut=1)'); }
+if (params.get('donutspin') === '1') { setDonutSpin(true); console.info('donuts of rear-driven cars go on turning (?donutspin=1, on trial)'); }
 if (params.get('turnin') === 'normal') { setTurnIn('normal'); console.info('old fixed steering into a slide (?turnin=normal)'); }
 if (params.get('inward') === '0') { setInward(false); console.info('held steering stops at the grip limit (?inward=0)'); }
 // cars with an engine start like manuals (clutch drop); ?launch=0 brings back the torque converter,

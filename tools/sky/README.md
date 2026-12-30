@@ -92,7 +92,7 @@ clouds. have some movement within the cloud formations, let them do cloudy stuff
   never merged). One picture of the whole sky says where the gas glows and in which turn each place breathes, one tile has fine glowing threads and the torn wisps that fray the clouds' edges; `src/sky/starclouds.js` reads
   them in the sky's own program, the gas alone for what the cars mirror. A new star cloud is a line in `clouds` in that tool.
 - Sharp at the screen's own size (Martin, the same day, of a screen 2,252 wide: "make all it (so basically hole sky) sharper, with better reso"). A picture over 80 degrees of sky is drawn out there, so: no star is in a picture,
-  each is worked out in the pixel (`starGrid`: four grids of cells, never smaller than a dot); the gas and the Milky Way get their fine drawing from the tile of threads; and computers with a card of their own take
+  each is worked out in the pixel (`starGrid`: four scatters, never smaller than a dot, a star anywhere in its cell: kept near the cells' middles they stood in rows); the gas and the Milky Way get their fine drawing from the tile of threads; and computers with a card of their own take
   `galaxy-l.bin`, the same clouds twice as fine each way (`galaxies.py --large`; 50 MB on the card for 17; `?skyfine=0`, `1`), phones, small chips and the lighter page what they had. In return `great.bin` comes only
   to a sky that has great clouds, which this one has not. A new cloud there is baked both ways.
 - The white sun is the evening's own with slits (`fxA`'s second figure: over 1 it is that much larger). Its colours, white to rose, are `WHITE_SUN` in `realsky.js`,

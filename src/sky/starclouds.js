@@ -32,22 +32,31 @@ const FINE = `float starThreads(vec2 q) {
 `;
 // the sky's own part: the gas, thousands of stars crowding where it glows, now and then a falling one.
 // The stars were read out of a tile, each some dots wide and soft: "make all it (so basically hole sky) sharper, with better reso" (Martin, 30 Dec 2026).
-// Now each is worked out in the pixel, as fine as the screen is: grids of cells laid over the dome, a star in some of a cell's middles, never drawn smaller
+// Now each is worked out in the pixel, as fine as the screen is: cells laid over the dome, a star anywhere in some of them, never drawn smaller
 // than a dot (what it lacks in size it gives up in brightness, or it blinks as the camera turns), and a grid whose cells are but two dots wide fades out.
 export const STAR_SKY_GLSL = /* glsl */ `
 ${FINE}
 float starHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-// (one grid: how many cells to the dome's half, how many of them hold a star, a dot's size on the dome and from the dome to the
-// screen's dots, so that a star is round at the picture's sides too, how far its light goes out round it)
-vec3 starGrid(vec2 q, float n, float full, float px, mat2 dots, float halo) {
-  vec2 p = q * n, cell = floor(p); float w = px * n, r = starHash(cell + n);
-  if (r > full || w > 0.5) return vec3(0.0);
-  float k = r / full, own = fract(k * 57.31), big = own * own; big *= big;
-  vec2 o = 0.5 + 0.56 * (vec2(starHash(cell.yx + 11.0 + n), starHash(cell + 5.0 + n)) - 0.5);
-  float d = length(dots * (p - cell - o)) / n, core = 0.74 + 0.78 * big * clamp(6e-4 / px, 0.35, 1.0);                                  // (in dots of the screen)
-  float lit = exp(-d * d / (core * core)) * (0.16 + 0.40 * own * own + 1.7 * big) + halo * big * 0.42 / (1.0 + 0.30 * d * d) * smoothstep(0.21, 0.05, length(p - cell - o));
-  vec3 hue = mix(mix(vec3(0.66, 0.82, 1.0), vec3(1.0), smoothstep(0.35, 0.7, k)), vec3(1.0, 0.80, 0.60), smoothstep(0.80, 0.97, k));
-  return hue * lit * (0.80 + 0.20 * sin(uTime * (1.3 + 2.4 * own) + r * 900.0)) * smoothstep(0.5, 0.24, w);
+// (one scatter: how many cells to the dome's half, how many of them hold a star, a dot's size on the dome and from the dome to the
+// screen's dots, so that a star is round at the picture's sides too, how far its light goes out round it, and which way the cells lie: each
+// scatter askew to the others and to the screen. A star stands anywhere in its cell, right up to the edge, so the four cells nearest a point are
+// asked: kept near the middles, as they were for a morning, the thick ones stood in rows like a woven mesh. Martin, 30 Dec 2026: "need a bit of randomness")
+vec3 starGrid(vec2 q, float n, float full, float px, mat2 dots, float halo, vec2 way) {
+  float w = px * n; if (w > 0.5) return vec3(0.0);
+  mat2 turn = mat2(way.x, way.y, -way.y, way.x);
+  vec2 p = turn * q * n, first = floor(p - 0.5); vec3 all = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec2 cell = first + vec2(i & 1, i >> 1); float r = starHash(cell + n);
+    if (r > full) continue;
+    vec2 to = p - cell - vec2(starHash(cell.yx + 11.0 + n), starHash(cell + 5.0 + n)); float far = dot(to, to);
+    if (far > 0.25) continue;
+    float k = r / full, own = fract(k * 57.31), big = own * own; big *= big;
+    float d = length(dots * (to * turn)) / n, core = 0.74 + 0.78 * big * clamp(6e-4 / px, 0.35, 1.0);                                  // (in dots of the screen)
+    float lit = exp(-d * d / (core * core)) * (0.16 + 0.40 * own * own + 1.7 * big) + halo * big * 0.42 / (1.0 + 0.30 * d * d) * smoothstep(0.21, 0.05, sqrt(far));
+    vec3 hue = mix(mix(vec3(0.66, 0.82, 1.0), vec3(1.0), smoothstep(0.35, 0.7, k)), vec3(1.0, 0.80, 0.60), smoothstep(0.80, 0.97, k));
+    all += hue * lit * (0.80 + 0.20 * sin(uTime * (1.3 + 2.4 * own) + r * 900.0));
+  }
+  return all * smoothstep(0.5, 0.24, w);
 }
 vec3 starClouds(vec3 d, float h) {
   vec2 q = starAt(d), s = starGlow(q, uEnv > 0.5 ? 2.0 : 0.0);
@@ -58,10 +67,10 @@ vec3 starClouds(vec3 d, float h) {
   vec2 jx = dFdx(q), jy = dFdy(q); float px = max(length(jx), length(jy)), area = jx.x * jy.y - jx.y * jy.x, breath = 0.35 + 1.1 * s.y;
   mat2 dots = mat2(jy.y, -jx.y, -jy.x, jx.x) / (abs(area) > 1e-12 ? area : 1e-12);
   // (dust of stars where they gather, plain ones everywhere, a few bright ones)
-  if (g > 0.03) c += starGrid(q, 330.0, min(0.80, 1.5 * g), px, dots, 0.0) * (0.35 + 0.9 * g) * breath;
-  c += starGrid(q, 150.0, 0.10 + min(0.62, 0.95 * g), px, dots, 0.0) * (0.62 + 0.9 * g * breath);
-  c += starGrid(q, 61.0, 0.15 + 0.55 * g, px, dots, 0.8) * (1.0 + 1.2 * g * breath);
-  c += starGrid(q, 17.0, 0.24 + 0.60 * g, px, dots, 1.3) * (1.5 + 1.1 * g * breath);
+  if (g > 0.03) c += starGrid(q, 330.0, min(0.80, 1.5 * g), px, dots, 0.0, vec2(0.8192, 0.5736)) * (0.35 + 0.9 * g) * breath;
+  c += starGrid(q, 150.0, 0.10 + min(0.62, 0.95 * g), px, dots, 0.0, vec2(0.3746, 0.9272)) * (0.62 + 0.9 * g * breath);
+  c += starGrid(q, 61.0, 0.15 + 0.55 * g, px, dots, 0.8, vec2(0.9613, 0.2756)) * (1.0 + 1.2 * g * breath);
+  c += starGrid(q, 17.0, 0.24 + 0.60 * g, px, dots, 1.3, vec2(0.6428, 0.7660)) * (1.5 + 1.1 * g * breath);
   // (a falling star every ten seconds or so, somewhere: half a second's streak)
   float n = floor(uTime / 9.0), t = (fract(uTime / 9.0) * 9.0 - 4.0 * hash(vec2(n, 3.0))) * 1.6;
   if (t > 0.0 && t < 1.0) {

@@ -202,7 +202,7 @@ const woven = (m, part) => {
   return m;
 };
 
-export const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
+export const settle = (m, { shadows = false, within = 0, beyond = 0, name = '', cut = false }, part) => {
   m.castShadow = shadows && !NO_SHADOW.has(part) && !part.startsWith('lit '); m.receiveShadow = part !== 'lamp' && part !== 'glow' && part !== 'skid' && part !== 'pool';
   if (part === 'skid') m.renderOrder = 2;
   if (within) m.userData.within = within;
@@ -211,7 +211,7 @@ export const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }
   m.name = `${name} ${part}`.trim();
   if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();         // (a shape made in the game: a phone has no corners to ask later)
   cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv', ...(m.geometry.attributes.aPane ? ['aPane', 'aRoom'] : []), ...(m.geometry.attributes.uv1 ? ['uv1'] : [])]);
-  cardOnlyIndex(m.geometry);
+  if (!cut) cardOnlyIndex(m.geometry);                          // (cut: a car may knock things out of it, src/world/loosecut.js)
   m.updateMatrix(); m.matrixAutoUpdate = false;
   return m;
 };
@@ -247,16 +247,18 @@ export function bakedCopies(parts, list, o = {}) {
 
 // many models standing once each, as one piece a part (a circuit's boards, tents and lorries: a drawing or two a stretch for some
 // tens of them). list of [a model's parts, x, y, z, yaw, size or none (one figure, or one each way)]; read before anything of the
-// models has gone to the card. A generator, for a queued job
+// models has gone to the card. A generator, for a queued job. `o.loose`: a Map of lines of the list a car may knock over -> what is told of each here: its
+// `pieces` ([mesh, [first, how many]] for src/world/loosecut.js) and the `box` round it
 export function* bakedLot(list, o = {}) {
   const by = new Map(), out = [];
-  for (const [parts, ...at] of list) for (const { part, geo } of parts) { let l = by.get(part); if (!l) by.set(part, (l = [])); l.push([geo, at]); }
+  for (const e of list) { const [parts, ...at] = e; for (const { part, geo } of parts) { let l = by.get(part); if (!l) by.set(part, (l = [])); l.push([geo, at, o.loose?.get(e)]); } }
   for (const [part, l] of by) {
+    const told = [];
     let n = 0, t = 0;
     for (const [g] of l) { n += g.attributes.position.count; t += g.index.count; }
     const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), uv = new Uint16Array(n * 2), idx = n < 65536 ? new Uint16Array(t) : new Uint32Array(t);
     n = t = 0;
-    for (const [g, [x, y, z, yaw, k = 1]] of l) { lay(g, x, y, z, Math.cos(yaw), Math.sin(yaw), Array.isArray(k) ? k : [k, k, k], pos, nor, col, uv, idx, n, t); n += g.attributes.position.count; t += g.index.count; if (jobs.late()) yield; }
+    for (const [g, [x, y, z, yaw, k = 1], own] of l) { lay(g, x, y, z, Math.cos(yaw), Math.sin(yaw), Array.isArray(k) ? k : [k, k, k], pos, nor, col, uv, idx, n, t); if (own) { told.push([own, [t, g.index.count]]); round(own.box, pos, n, g.attributes.position.count, x, y, z); } n += g.attributes.position.count; t += g.index.count; if (jobs.late()) yield; }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nor, 4), 3, 0, true));
@@ -265,10 +267,17 @@ export function* bakedLot(list, o = {}) {
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.boxed = true;
     const m = new THREE.Mesh(geo, bakeMat(part));
-    out.push(settle(m, o, part));
+    for (const [own, runs] of told) own.pieces.push([m, runs, !!o.beyond]);
+    out.push(settle(m, told.length ? { ...o, cut: true } : o, part));
     if (jobs.late()) yield;
   }
   return out;
+}
+function round(b, pos, n, m, x, y, z) {
+  for (let i = n * 3, e = (n + m) * 3; i < e; i += 3) {
+    const u = pos[i] - x, v = pos[i + 1] - y, w = pos[i + 2] - z;
+    if (u < b[0]) b[0] = u; if (v < b[1]) b[1] = v; if (w < b[2]) b[2] = w; if (u > b[3]) b[3] = u; if (v > b[4]) b[4] = v; if (w > b[5]) b[5] = w;
+  }
 }
 // (one model's lists into the piece's, turned and moved)
 function lay(g, x, y, z, c, s, k, pos, nor, col, uv, idx, n, t) {

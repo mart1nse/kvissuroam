@@ -84,7 +84,8 @@ if (doing('walls')) {
   const r = await p.evaluate(async ({ P, S, from, to }) => {
     const { default: plan } = await import('/src/world/riga/bikernieki-plan.json'), { find } = await import('/src/world/riga/biktrack.js'), g = __game, car = g.car, N = P.length, o = { driven: 0, held: 0, through: [] };
     // (a wall's middle line, from end to end: the car's middle may never cross one)
-    const walls = plan.solids.filter((b) => b[3] > 0.9 && b[5] < 3.5).map(([x, z, yaw, hx]) => { const c = Math.cos(yaw) * (hx - 0.1), s = Math.sin(yaw) * (hx - 0.1); return [x - c, z + s, x + c, z - s]; });
+    const { FIRM } = await import('/src/world/riga/bikloose.js'), firm = new Set(FIRM.map((b) => `${b[0]} ${b[1]}`));      // (what a car knocks over is no wall)
+    const walls = plan.solids.filter((b) => b[3] > 0.9 && b[5] < 3.5 && firm.has(`${b[0]} ${b[1]}`)).map(([x, z, yaw, hx]) => { const c = Math.cos(yaw) * (hx - 0.1), s = Math.sin(yaw) * (hx - 0.1); return [x - c, z + s, x + c, z - s]; });
     const side = (a, b, c, d, x, z) => (c - a) * (z - b) - (d - b) * (x - a);
     for (let i = Math.ceil(from / 10) * 10; i < to; i += 10) for (const way of [1, -1]) {
       // from the middle, 25 degrees across the course towards the border, 15 m/s

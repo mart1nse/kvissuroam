@@ -3579,6 +3579,16 @@ against one idea of where the road is (a middle line at its width, or a carriage
   over those lists passes them by.
 - It leaves what stands within 20 m of a timed lap and tells how many (41 in Tartu): the records were driven with them.
 
+## Posts and street things that give way, Riga and Helsinki (30 Dec 2026)
+Martin, beside a wire pole in Riga: "a few fairly heavy posts that dont move in riga ... make more of the road furniture and posts break and or move ... in helsinki as well". The trams' and trolleybuses' wire poles
+along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, and some 880 free-standing posts and small boxes at the two cities' Blender places fall now, as heavy as they are.
+- Whatever is drawn by a file of its own (a merged bake, copies) falls by `world.giveWay(key, list)` (`attach.guests` in `src/world/props.js`): where it stands, its box, its weight, and `make` and `hide`, which hand over its own
+  shape and take it out of what is drawn (`cutOut` in `src/world/loosecut.js` for a piece of merged lists). It is an ordinary prop from then on. So a new pole, lamp or sign gets a line there, never `addSolids` or `addPosts`.
+  Overhead wires stay up, and what holds a roof, a gate or a car on a lift stays firm, as do the railway's own masts and all things by the Thunder lap.
+- At a Blender place what may fall is worked out from its shapes: after ANY bake in Riga or Helsinki `node tools/loose/plan.mjs riga|hel` (seconds; `show` tells what it took), or that place's things stand firm again. One that
+  is to stay is a line in `STAY` there. At Biķernieki it is a weight by name in `src/world/riga/bikloose.js`; what has none is a wall to `tools/bikernieki-test.mjs`.
+- `node --import ./tools/draw-nothing.mjs tools/loose/drive-test.mjs city=riga|helsinki [at=x,z] [touch]` (dev server, a minute for two spots) drives at each: it falls, comes to rest lying, and lies there still after the car was away.
+
 ## Tyre tracks on grass, every city (29 Dec 2026)
 Martin, with six photographs: "rethink tracks on grass. have a lot of variety which is natural if the car is a bit more light, if it bounces down, if it is sideways, if it is straight. make it different avery x meters, fade
 them together". `src/skidmarks.js`: `turfOf` works out what each wheel did there (its weight in a bend, under brakes and over a hop, spin or sideways slide, a landing with its rebound, how soft and dry the ground is just there),

@@ -9,13 +9,14 @@
 //   lamps [[x, z, x, z ...]]      inside that outline none of the city's own lanterns, benches and bins stand (the recipe has its own; a bridge's stood in the water under it)
 import AREAS from './remaster.json';
 import PLAN from './plan.json';
+import LOOSE from './loose.json';
 import { RIGA_PREVIEW } from '../../city.js';
-import { planWorld } from '../placeplan.js';
+import { planWorld, standFirm } from '../placeplan.js';
 import { layAreas } from '../tln/remasterkit.js';
 
 export function marksWorld(world) {
   if (!RIGA_PREVIEW) return;
-  planWorld(AREAS, PLAN, world);
+  planWorld(AREAS, PLAN, world, LOOSE);
   for (const p of Object.values(PLAN)) for (const [x, z, rails] of p.decks || []) for (const d of world.decks) if (middle(d.pts, x, z) < 1.5) { d.bare = 1; if (rails !== undefined) d.rs = d.pts.map(() => rails); }
   const L = [], B = [];
   for (const p of Object.values(PLAN)) { for (const l of p.level || []) L.push(Float64Array.from(l)); for (const l of p.lamps || []) B.push([0, ...l]); }
@@ -57,4 +58,4 @@ function level(s, l, { n, res, scale, offset }) {
   }
 }
 
-export const createMarks = (scene, world, o) => (RIGA_PREVIEW ? layAreas(AREAS, scene, world, o) : null);
+export const createMarks = (scene, world, o) => (RIGA_PREVIEW ? layAreas(AREAS, scene, world, { ...o, loose: LOOSE, firm: (name, e) => standFirm(PLAN[name], e, world) }) : null);

@@ -2989,13 +2989,13 @@ export class Lobby extends DurableObject {
       if (!done) return;
       this.rl.delete(`k|${me.id}|${to}`);
       this.broadcast({ t: 'kx', id: me.id, to });
-    } else if (m.t === 'hn') {
+    } else if (m.t === 'hn' || m.t === 'hx') {
       // a horn (Martin, 30 Dec 2026: others hear it "but not too intrusively"): told only to those whose car is near, and
       // to whoever has none on the map (watching somebody: their page knows whether it is near). The page holds itself to
-      // HORN_MAX; two more here, for messages that come in a bunch.
+      // HORN_MAX; two more here, for messages that come in a bunch. (hx: they let go of the key)
       const at = this.poses.get(me.id);
-      if (me.ghost || !at || at.ws !== ws || this.over(`hn|${me.id}`, HORN_MAX + 2, HORN_WINDOW_S * 1000)) return;
-      const cars = new Map(), s = JSON.stringify({ t: 'hn', id: me.id });
+      if (me.ghost || !at || at.ws !== ws || this.over(`${m.t}|${me.id}`, HORN_MAX + 2, HORN_WINDOW_S * 1000)) return;
+      const cars = new Map(), s = JSON.stringify({ t: m.t, id: me.id });
       for (const e of this.poses.values()) cars.set(e.ws, e.p);
       for (const to of this.ctx.getWebSockets()) {
         const p = cars.get(to);

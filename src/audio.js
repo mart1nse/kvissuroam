@@ -996,7 +996,9 @@ export function createAudio() {
     cover: (kind, level) => { if (ctx && ctx.state === 'running' && noiseBuf) coverClunk(ctx, noiseBuf, bus, kind, level); },
     // the horn (V, src/audio-horn.js): ours, and another player's where their car stands
     horn: (car) => { if (ctx && ctx.state === 'running') horns.own(ctx, bus, car); },
-    hornFrom: (id, car, x, y, z, cam) => !!ctx && ctx.state === 'running' && horns.other(ctx, master, lite ? null : space.remoteIn, id, car, x, y, z, cam),
+    hornEnd: () => { if (ctx) horns.ownEnd(ctx); },
+    hornFrom: (id, car, where, cam) => !!ctx && ctx.state === 'running' && horns.other(ctx, master, lite ? null : space.remoteIn, id, car, where, cam),
+    hornFromEnd: (id) => { if (ctx) horns.otherEnd(ctx, id); },
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     get kerb() { return rattle ? rattle.state : null; },     // (for tests: the kerb rattle's last step)

@@ -1,5 +1,6 @@
 // The look of the blocks that stand 10 cm out of a wall (src/cars/snag.js; Martin, 30 Dec 2026: "take like 10cm of the wall out abruptly"): a slab's end that has come forward at
-// a concrete wall, a splice plate with its bolts round a steel rail, a post at an air fence. One shape a kind as copies, one drawing for a whole lap, near enough to the car
+// a concrete wall. (A steel rail's is an old crash, tools/fin/blender/build.py; the speedway's a bay put together badly,
+// tools/riga/speedway/blender/speedthings.py.) One shape as copies, one drawing for a whole lap, near enough to the car
 // alone. The faces the cars come at are worn yellow, as a wall's open end is, so one sees them in time.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,9 +10,7 @@ import { SNAG_OUT } from '../cars/snag.js';
 
 // [half as long along the wall, foot, top, how far back into the wall] (m), its grain and colours: the front, the faces the cars come at
 const KINDS = {
-  concrete: { box: [0.24, -0.25, 1.1, 0.12], grain: 'concrete', front: 0xb5b0a8, side: 0xd2a94e, bolts: false },
-  rail: { box: [0.17, 0.26, 1.0, 0.12], grain: 'metal', front: 0xb4b7bd, side: 0xd2a94e, bolts: true },
-  post: { box: [0.09, -0.3, 1.34, 0.12], grain: 'metal', front: 0xa9adb4, side: 0xd2a94e, bolts: true },
+  concrete: { box: [0.24, -0.25, 1.1, 0.12], grain: 'concrete', front: 0xb5b0a8, side: 0xd2a94e },
 };
 const shapes = new Map();
 function shapeOf(kind) {
@@ -28,9 +27,8 @@ function shapeOf(kind) {
   };
   // (z 0 is its front: the wall's face stands SNAG_OUT behind it)
   box(-w, w, y0, y1, -SNAG_OUT - back, 0);
-  if (K.bolts) { const dark = new THREE.Color(0x6d7078), b = 0.018; for (const y of [0.18, 0.5, 0.82]) for (const u of w > 0.12 ? [-0.55, 0.55] : [0]) { const q = y0 + (y1 - y0) * y; box(u * w - b, u * w + b, q - b, q + b, -0.01, 0.014, dark); } }
-  // (concrete: a yellow band along its top edge, broken by a joint)
-  else { const y = y1 - 0.2; box(-w - 0.004, w + 0.004, y, y1 + 0.004, -SNAG_OUT - back, 0.004, side); }
+  // (a yellow band along its top edge, broken by a joint)
+  { const y = y1 - 0.2; box(-w - 0.004, w + 0.004, y, y1 + 0.004, -SNAG_OUT - back, 0.004, side); }
   const g = metreUV(mergeGeometries(list), K.grain);
   shapes.set(kind, g);
   return g;

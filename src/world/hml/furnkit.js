@@ -36,8 +36,9 @@ function split(pieces) {
 
 // a unit, ready to lay: null when its files cannot be had (the run's plain shapes are built then)
 // wear: { kind, tex }, its painted faces worn (wear.js): `layRun`'s `wear` says how much
-export function* furnitureUnit(name, grain, unit = 2, wear = null) {
-  const b = yield* bakedBuilding(name, false);
+// plain: without its baked shade's picture (a phone's)
+export function* furnitureUnit(name, grain, unit = 2, wear = null, plain = false) {
+  const b = yield* bakedBuilding(name, plain);
   if (!b) return null;
   const { paint, own } = split(b.pieces);
   for (const g of [paint, own]) if (g) metreUV(g, grain);
@@ -49,7 +50,7 @@ export function* furnitureUnit(name, grain, unit = 2, wear = null) {
   };
 }
 
-// copies of a unit standing on their own: list of [x, y, z, yaw, colour], the unit's +v turned to yaw's way
+// copies of a unit standing on their own: list of [x, y, z, yaw, colour, how it goes with the slope (rad)], the unit's +v turned to yaw's way
 // (yaw = atan2(fx, fz) for a thing facing f); in clumps of at most `per`, each with one sphere for both its pieces
 export function placeUnits(kit, list, { shadows = false, within = 420, name = 'unit', per = 60 } = {}) {
   const out = [], up = new THREE.Vector3(0, 1, 0);
@@ -57,8 +58,8 @@ export function placeUnits(kit, list, { shadows = false, within = 420, name = 'u
     const part = list.slice(o, o + per), ms = [];
     if (kit.paint) ms.push(new THREE.InstancedMesh(kit.paint, kit.paintMat, part.length));
     if (kit.own) ms.push(new THREE.InstancedMesh(kit.own, kit.ownMat, part.length));
-    part.forEach(([x, y, z, yaw, c], k) => {
-      _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(up, yaw), _s.set(1, 1, 1));
+    part.forEach(([x, y, z, yaw, c, climb = 0], k) => {
+      _m.compose(_p.set(x, y, z), climb ? _q.setFromEuler(_e.set(0, yaw, climb)) : _q.setFromAxisAngle(up, yaw), _s.set(1, 1, 1));
       ms.forEach((m) => m.setMatrixAt(k, _m));
       if (kit.paint) ms[0].setColorAt(k, c);
     });
@@ -84,12 +85,16 @@ function finish(ms, { shadows, within, name }) {
 // where cars hit it); loose: metres each section stands out of line by its own chance (a wall's blocks). Both
 // pieces of copies get one bounding sphere, so whatever goes by it (`within`, a far form's `beyond`) takes them together
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YZX');
-export function* layRun(kit, q, hs, colourAt, { shadows = false, within = 420, name = 'run', wear = null, bend = null, loose = 0 } = {}) {
+export function* layRun(kit, q, hs, colourAt, { shadows = false, within = 420, name = 'run', wear = null, bend = null, loose = 0, gaps = null } = {}) {
   const cum = [0];
   for (let k = 1; k < q.length; k++) cum.push(cum[k - 1] + Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]));
   const L = cum[cum.length - 1];
   if (L < 0.5) return [];
-  const n = Math.max(1, Math.round(L / kit.unit)), step = L / n;
+  // where its sections begin and end: even ones, or (`gaps`: [from, to] m along it, in order) even ones between the gaps
+  const ends = [];
+  let g0 = 0;
+  for (const [a, b] of [...(gaps || []), [L, L]]) { const l = a - g0, k = l > 0.02 ? Math.max(1, Math.round(l / kit.unit)) : 0; for (let i = 0; i < k; i++) ends.push([g0 + l * i / k, g0 + l * (i + 1) / k]); g0 = b; }
+  const n = ends.length, step = L / Math.max(1, Math.round(L / kit.unit)), nth = (j) => Math.floor((ends[j][0] + ends[j][1]) / 2 / step);
   let seg = 0;
   const at = (t) => {
     while (seg < q.length - 2 && cum[seg + 1] < t) seg++;
@@ -99,16 +104,17 @@ export function* layRun(kit, q, hs, colourAt, { shadows = false, within = 420, n
   };
   const out = [];
   const list = kit.paint && kit.worn ? new Float32Array(n * 4) : null;
-  if (list && wear) for (let j = 0; j < n; j++) list.set(wear(j), j * 4);
+  if (list && wear) for (let j = 0; j < n; j++) list.set(wear(gaps ? nth(j) : j), j * 4);
   const pm = kit.paint ? new THREE.InstancedMesh(list ? withWear(kit.paint, list) : kit.paint, kit.paintMat, n) : null, om = kit.own ? new THREE.InstancedMesh(kit.own, kit.ownMat, n) : null;
   let a = at(0);
   for (let j = 0; j < n; j++) {
-    const b = at((j + 1) * step), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = Math.hypot(dx, dz) || 1e-6;
+    if (gaps && j && ends[j][0] > ends[j - 1][1] + 1e-6) a = at(ends[j][0]);
+    const b = at(gaps ? ends[j][1] : (j + 1) * step), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = Math.hypot(dx, dz) || 1e-6;
     // (u along a -> b on the level, pitched up the slope; v across; y up: posts lean by the slope's angle, under 6 degrees here)
     _e.set(0, Math.atan2(-dz, dx), Math.atan2(dy, h));
     if (loose) { const k = Math.sin(a[0] * 12.99 + a[2] * 78.2) * 43758.55, r = (k - Math.floor(k) - 0.5) * 2 * loose; _e.y += r * 0.35; _p.set(a[0] - dz / h * r, a[1], a[2] + dx / h * r); } else _p.set(a[0], a[1], a[2]);
     _m.compose(_p, _q.setFromEuler(_e), _s.set(Math.hypot(h, dy) / kit.unit, 1, 1));
-    if (pm) { pm.setMatrixAt(j, _m); pm.setColorAt(j, colourAt(j)); }
+    if (pm) { pm.setMatrixAt(j, _m); pm.setColorAt(j, colourAt(gaps ? nth(j) : j)); }
     if (om) om.setMatrixAt(j, _m);
     a = b;
     if (jobs.late()) yield;

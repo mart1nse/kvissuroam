@@ -103,6 +103,24 @@
    "ao": 24393,
    "aoSize": 256,
    "hash": "bef97b578726"
+  },
+  "railcrash": {
+   "unit": 2.0,
+   "pieces": 3,
+   "tris": 1094,
+   "bin": 65656,
+   "ao": 58602,
+   "aoSize": 256,
+   "hash": "2eca43be7c1d"
+  },
+  "railcrashl": {
+   "unit": 2.0,
+   "pieces": 3,
+   "tris": 1094,
+   "bin": 65656,
+   "ao": 58378,
+   "aoSize": 256,
+   "hash": "afaad42520a0"
   }
  },
  "houseparts": {

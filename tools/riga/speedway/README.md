@@ -78,3 +78,8 @@ Martin: "one idea with the logn latvian flag for the grandstands", "in blender a
   pale sand. Limits, surfaces and heights are as they were.
 - `KEPT`: a good computer keeps the stands fine within 270 m, so from anywhere on the oval; phones and weak computers go by `REACH`.
 - How dark the worn tracks are: the two colours and the clamp in `wornShale`, and the same in `shaleMark` (`src/skidmarks.js`): change both.
+
+## Sections of the fence somebody put together badly (30 Dec 2026)
+Martin: "redo also the speedway barriers, use blender and try to take an approach where it looks almost like usual, but with some irregulatiry due to how the people put them together etc".
+- Four in `speedthings.py`: `airb1`, `airb2` (cushions laid over the last one, held by straps, by tape and rope) and `brdb1`, `brdb2` (a sheet of plywood screwed on, cloth over loose boards). Their proud end is the 10 cm
+  bump that spins a car riding the fence (`src/cars/snag.js`), in the middle of the bay nearest to each 12 m (`fenceSnags` in `speedway.js`), where the solid is. All other bays stand a hair out of line, to the eye alone.

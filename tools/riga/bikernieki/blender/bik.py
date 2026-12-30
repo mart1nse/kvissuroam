@@ -7,8 +7,8 @@ the details in blender, as much as you can see"). Each recipe beside this file w
 
 A thing beside the track has u along the track and v away from it: the face a driver sees is v = 0 and looks to -v (south in the kit's
 own frame), its middle along the track u = 0, its foot y = 0. What is repeated along the lap is one bay whose ends meet the next bay's.
-Kinds seen near and far have a second shape, <name>far, of a tenth of the triangles. Nothing here is a picture: photographs and the two
-videos are looked at only. No people, no real firm's name.
+Kinds seen near and far have a second shape, <name>far, of a tenth of the triangles. The near shapes wear one picture rendered in Blender
+(gear.py, dress.py: worn paint, zinc, old boards, cloth); photographs and the two videos are looked at only. No people, no real firm's name.
 """
 import math
 import os
@@ -44,5 +44,7 @@ def bake(page, makers):
     kits = {}
     for name, fn in makers.items():
         if ONLY and name not in ONLY: continue
-        kits[name] = fn(); print(f'{name:22s} {tris(kits[name]):6d} triangles')
+        k = kits[name] = fn()
+        if page in ('pit', 'posts', 'more', 'fences', 'back', 'stands') and not name.endswith('far'): import dress; dress.wear(k, name)
+        print(f'{name:22s} {tris(kits[name]):6d} triangles')
     if not ONLY: write('bik' + page, kits)
